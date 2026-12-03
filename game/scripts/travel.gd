@@ -17,9 +17,11 @@ var busy=false
 var ticket=0
 var staged:WoodlandWorld
 var verification
+var city_textures:ResourceFormatLoader
 var rng=RandomNumberGenerator.new()
 const CATALOG="res://data/travel_places.json"
 const TileCheck=preload("res://scripts/tile_check.gd")
+const CityTextures=preload("res://scripts/city_textures.gd")
 
 func _ready():
  rng.randomize()
@@ -27,6 +29,10 @@ func _ready():
  if parsed is Dictionary and parsed.get("version",0)==1:
   for item in parsed.get("places",[]):
    if item is Dictionary:catalog.append(item)
+ city_textures=CityTextures.new(catalog)
+ # Prefer the photographs themselves, including when a partial editor import
+ # left a remap pointing to a missing cache file.
+ ResourceLoader.add_resource_format_loader(city_textures,true)
  var args=OS.get_cmdline_user_args()
  persist_history=not ("--smoke" in args or "--travel-smoke" in args or "--size-smoke" in args or "--ride-smoke" in args or "--activity-smoke" in args or "--test-session" in args)
  if persist_history:_load_history()
@@ -185,6 +191,8 @@ func _verify_pack(data:Dictionary,token:int)->String:
 func _exit_tree():
  if verification:
   verification.cancel();verification.finish();verification=null
+ if city_textures:
+  ResourceLoader.remove_resource_format_loader(city_textures);city_textures=null
 
 func _load_scene(path:String,token:int)->PackedScene:
  var existing=ResourceLoader.load_threaded_get_status(path)

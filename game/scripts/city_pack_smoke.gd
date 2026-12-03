@@ -17,6 +17,14 @@ func idle():
 func stop():game.controls.remote_until=0;game.controls.velocity_until=0
 func move(value,aux=Vector2.ZERO):
  game.controls.remote_move=value;game.controls.remote_aux=aux;game.controls.remote_until=Time.get_ticks_msec()/1000.0+30
+func has_photo(node:Node)->bool:
+ for mesh in node.find_children("*","MeshInstance3D",true,false):
+  for index in mesh.mesh.get_surface_count():
+   var material=mesh.mesh.surface_get_material(index)
+   if material is StandardMaterial3D and material.albedo_texture and material.albedo_texture.get_width()>1:
+    return true
+ return false
+
 func run():
  var ids=["helsinki_city_center","lyon_bellecour","strasbourg_cathedral"]
  for arg in OS.get_cmdline_user_args():
@@ -36,6 +44,9 @@ func run():
   if travel.current_id!=id:print("ARRIVAL_ERROR ",travel.last_error);continue
   check(WorldTiles.is_verified(data),id+": native render and collision checksums")
   var world=game.woodland
+  check(has_photo(world.overview),id+": distant overview has loaded photographs")
+  var detail_photos=world.resident.values().any(func(tile):return tile.lod==0 and has_photo(tile.node))
+  check(detail_photos,id+": streamed arrival scenery has loaded photographs")
   check(pilot.is_on_floor() and pilot.position.is_finite(),id+": frog stands on photographed source collision")
   check(is_equal_approx(pilot.metrics.factor,1),id+": arrival resets size")
   check(not ResourceLoader.has_cached(str(item.scene)),id+": no original whole scene loaded")

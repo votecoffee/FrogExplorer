@@ -68,6 +68,8 @@ Sources go in ignored `data/world_sources/PLACE/`; outputs go in ignored
 catalog entries but offers them in Places only when installed. The public
 runtime inventory continues to cover the 16 bundled maps, excluding these packs.
 Rebuild the ROS package after adding a pack if launching its installed game.
+The installed game loads city photographs and credits directly from the pack
+as they are needed. The mesh and collision bake still runs during preparation.
 
 Linux preparation uses `tools/world_data_env/bin/python`. Runtime entries remain
 Windows-qualified only. Linux and the 8 GB Raspberry Pi 5 need separate native
@@ -100,8 +102,8 @@ climbable trunks, bridge clearance and road navigation need separate authoring.
 The woodland pond retains authored swimming and climbing.
 
 For LAN, copy the same completed native pack and matching catalog entry to each
-computer, then rebuild/import there. Hashes participate in compatibility checks;
-asset transfer is not part of LAN play.
+computer, then rebuild any ROS installations. LAN compatibility checks compare
+pack hashes. Each computer supplies its own assets.
 
 ## Sources and credits
 

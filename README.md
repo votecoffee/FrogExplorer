@@ -133,9 +133,10 @@ The pond is available on every supported platform. Real-world packs currently re
 
 The Windows launcher reuses the imported base game on subsequent starts. It
 imports automatically when the base cache needs refreshing, then starts ROS
-when configured. To scan for newly installed optional assets or repair an
-optional pack's imports, run `.\Start-FrogExplorer.cmd -ImportAssets`. If
-startup stops, the console reports the phase and the log path under `state/`.
+when configured. The [HD city packs](docs/CITY_PACKS.md) load their source
+photographs as scenery streams in. Use `.\Start-FrogExplorer.cmd -ImportAssets`
+to rescan other custom assets. If startup stops, the console reports the phase
+and the log path under `state/`.
 
 Use Logitech **F710 or F310 controllers in X mode**. Keep the controller's MODE light off for the normal stick/D-pad arrangement. Keyboard controls work alongside the gamepad; a keyboard legend appears at the bottom right when no controller is detected. **F2** shows detected devices and axes.
 
