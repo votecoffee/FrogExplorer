@@ -96,6 +96,12 @@ the destination. Every player's position and velocity feed prefetch. The
 existing cell budget and two-second unload grace apply. F2 shows residency;
 streaming diagnostics also report LOD counts. A cell budget is not a RAM limit.
 
+If a tile cannot load during exploration, the game keeps the available detail
+or overview for that cell and continues streaming the rest of the city.
+Movement still requires the finest collision. Try another route around an
+unavailable area, or press H to return to the pond. F2 shows the number of
+affected cells and the most recent error.
+
 Walking, jumping, cars, balloons and parachutes use checked mesh collision.
 Photographed rivers and scanned trees remain static surfaces. Swimming volumes,
 climbable trunks, bridge clearance and road navigation need separate authoring.

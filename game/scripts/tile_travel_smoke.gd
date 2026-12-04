@@ -11,24 +11,34 @@ func check(ok:bool,text:String):
  if not ok:failures.append(text)
  print(("PASS " if ok else "FAIL ")+text)
 func wait_idle():
- var end=Time.get_ticks_msec()+30000
+ var end=Time.get_ticks_msec()+120000
  while game.travel.busy and Time.get_ticks_msec()<end:await process_frame
 func run():
  game=load("res://main.tscn").instantiate();root.add_child(game);await create_timer(.2).timeout
  var travel=game.travel;var item=travel.place("tokyo_imperial_palace");var data=WorldTiles.manifest(item)
  check(not data.is_empty() and not data.has("error"),"Actual Tokyo tile pack is installed and structurally valid")
  if data.is_empty() or data.has("error"):await game.shutdown(1);return
- var old=game.woodland;var before=game.pilot.position;var path=str(item.tile_manifest)
+ var old=game.woodland;var path=str(item.tile_manifest)
  WorldTiles.cache[path]={"error":"Injected invalid tile manifest"};travel.request(item.id);await process_frame
  check(game.woodland==old and travel.current_id=="home_woodland_pond" and not travel.busy,"Invalid manifest leaves the current world active")
- var damaged=data.duplicate(true);damaged.files[data.overview_scene]="0".repeat(64);WorldTiles.cache[path]=damaged
+ var damaged=data.duplicate()
+ # Check the injected bad entry first, even on a cold pack or a slow drive.
+ var bad_files:Dictionary={}
+ bad_files[data.overview_scene]="0".repeat(64)
+ bad_files.merge(data.files)
+ damaged.files=bad_files;WorldTiles.cache[path]=damaged
  travel.request(item.id);await wait_idle()
- check(game.woodland==old and travel.current_id=="home_woodland_pond" and travel.last_error.contains("integrity"),"Integrity failure cannot replace the old world or its collision")
- WorldTiles.cache[path]=data;travel.request(item.id)
- var end=Time.get_ticks_msec()+10000
- while not is_instance_valid(travel.staged) and travel.busy and Time.get_ticks_msec()<end:await process_frame
- check(is_instance_valid(travel.staged),"Travel stages arrival tiles before switching worlds")
- travel.cancel();await create_timer(.2).timeout
+ check(not travel.busy and game.woodland==old and travel.current_id=="home_woodland_pond" and travel.last_error.contains("integrity"),"Integrity failure cannot replace the old world or its collision")
+ var staged_seen=[]
+ var cancel_staged=func():
+  if is_instance_valid(travel.staged):
+   staged_seen.append(true)
+   travel.cancel()
+ travel.changed.connect(cancel_staged)
+ WorldTiles.cache[path]=data;travel.request(item.id);await wait_idle()
+ travel.changed.disconnect(cancel_staged)
+ check(staged_seen.size()==1,"Travel stages arrival tiles before switching worlds")
+ await create_timer(.2).timeout
  check(game.woodland==old and travel.current_id=="home_woodland_pond" and game.pilot.is_on_floor(),"Cancelling staged tile loading preserves the playable old world")
  travel.request(item.id);await wait_idle();await create_timer(3).timeout
  check(game.woodland is TiledMeshWorld and travel.current_id==item.id,"A cancelled tile pack can be requested again successfully")

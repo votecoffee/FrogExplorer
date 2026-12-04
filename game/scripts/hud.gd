@@ -111,7 +111,9 @@ func update(delta,pilot,camera,controls,link):
  if debug_enabled:debug_label.text="%s\nAxes: %s\nButtons: %s\nAnimation: %s  /  %.0f FPS"%[ExplorerGamepadProfile.diagnostics(controls.device_profile),str(controls.raw_axes),str(controls.raw_buttons),pilot.current_clip,Engine.get_frames_per_second()]
  if debug_enabled and pilot.woodland is TiledMeshWorld:
   var stream=pilot.woodland.streaming_state()
-  debug_label.text+="\nScenery: %d/%d tiles, %d pending\n%s"%[stream.resident,stream.total,stream.pending,stream.error]
+  debug_label.text+="\nScenery: %d/%d tiles, %d pending"%[stream.resident,stream.total,stream.pending]
+  if stream.unavailable_cells>0:
+   debug_label.text+="\nTiles with load errors: %d\n%s"%[stream.unavailable_cells,stream.error]
 
 func update_place(travel:WorldTravel):
  var item=travel.place(travel.current_id)

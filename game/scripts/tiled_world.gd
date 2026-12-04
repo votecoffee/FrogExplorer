@@ -15,6 +15,7 @@ var wanted={}
 var wanted_lod={}
 var pinned={}
 var urgent={}
+var failed_lods:Dictionary={}
 var layer=2
 var active=false
 var refresh_elapsed=0.0
@@ -22,7 +23,6 @@ var stream_error=""
 var stalls=0
 var peak_resident=0
 var frames=0
-var error_reported=false
 var notice_after=0
 const SOFT_LIMIT=96
 const TileCheck=preload("res://scripts/tile_check.gd")
@@ -102,11 +102,22 @@ func initial_ready()->bool:
 func _ready_cell(cell:Vector2i)->bool:
  return resident.has(cell) and int(resident[cell].get("lod",0))==0 and frames>=resident[cell].ready_frame
 
+func _target_level(cell:Vector2i)->int:
+ var level=int(wanted_lod.get(cell,0))
+ if not failed_lods.has(cell) or not failed_lods[cell].has(level):return level
+ if resident.has(cell) and int(resident[cell].lod)<level:return int(resident[cell].lod)
+ var count=tiles[cell].get("lods",[]).size()
+ for candidate in range(level+1,count):
+  if not failed_lods[cell].has(candidate):return candidate
+ return -1
+
 func surface_ready(point:Vector3,radius:float)->bool:
  var ready=true
  for cell in _region(point,radius):
   if not _ready_cell(cell):
-   urgent[cell]=Time.get_ticks_msec()+2000;wanted[cell]=-10000.0;wanted_lod[cell]=0;ready=false
+   if not failed_lods.has(cell) or not failed_lods[cell].has(0):
+    urgent[cell]=Time.get_ticks_msec()+2000;wanted[cell]=-10000.0;wanted_lod[cell]=0
+   ready=false
  return ready
 
 func allow_motion(body:CharacterBody3D,radius:float,delta:float)->bool:
@@ -115,7 +126,10 @@ func allow_motion(body:CharacterBody3D,radius:float,delta:float)->bool:
  var extent=radius+Vector2(next.x-body.position.x,next.z-body.position.z).length()*.5+.04
  if surface_ready(center,extent):return true
  if active and Time.get_ticks_msec()>notice_after:
-  game.party.tell("Loading nearby scenery...");notice_after=Time.get_ticks_msec()+4000
+  var blocked=_region(center,extent).any(func(cell):return failed_lods.has(cell) and failed_lods[cell].has(0))
+  var message="Scenery ahead is unavailable. Try another route or press H for the pond."
+  game.party.tell(message if blocked else "Loading nearby scenery...")
+  notice_after=Time.get_ticks_msec()+4000
  stalls+=1;return false
 
 func _physics_process(_delta):frames+=1
@@ -138,23 +152,28 @@ func _process(delta):
   if check:
    if check.is_alive():continue
    var reason=check.finish()
-   if not wanted.has(cell) or int(wanted_lod.get(cell,0))!=level:
+   if not reason.is_empty():
+    _fail_tile(cell,level,reason)
+    continue
+   if not wanted.has(cell) or _target_level(cell)!=level:
     pending.erase(cell)
     continue
-   if not reason.is_empty():
-    pending.erase(cell);stream_error=reason;break
    pending[cell].erase("check")
    _request_scene(cell,path)
    break
   var state=ResourceLoader.THREAD_LOAD_LOADED if headless_sources.has(cell) else ResourceLoader.load_threaded_get_status(path)
   if state==ResourceLoader.THREAD_LOAD_IN_PROGRESS:continue
   pending.erase(cell)
-  if state!=ResourceLoader.THREAD_LOAD_LOADED:
-   stream_error="Could not load nearby scenery: "+str(tiles[cell].id);break
-  var source=(headless_sources[cell] if headless_sources.has(cell) else ResourceLoader.load_threaded_get(path)) as PackedScene
-  headless_sources.erase(cell)
-  if not source:stream_error="Invalid scenery tile: "+str(tiles[cell].id);break
-  if not wanted.has(cell):break
+  var source:PackedScene
+  if headless_sources.has(cell):
+   source=headless_sources[cell] as PackedScene
+   headless_sources.erase(cell)
+  elif state!=ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+   source=ResourceLoader.load_threaded_get(path) as PackedScene
+  if not source:
+   _fail_tile(cell,level,"Could not load scenery: "+path)
+   continue
+  if not wanted.has(cell) or _target_level(cell)!=level:continue
   var detail=source.instantiate();add_child(detail);super.set_collision_layers(layer if level==0 else 0,detail)
   if resident.has(cell):
    var old=resident[cell];remove_child(old.node);old.node.queue_free();collision_count-=int(int(old.get("lod",0))==0)
@@ -162,37 +181,43 @@ func _process(delta):
   collision_count+=int(level==0);peak_resident=maxi(peak_resident,resident.size());break
  for cell in resident:
   if frames>=resident[cell].ready_frame:_overview_visible(cell,false)
- if not stream_error.is_empty():
-  if active and not error_reported:
-   game.party.tell("Nearby scenery could not load. H returns to the pond.");error_reported=true
-  return
+ # The travel controller aborts if staging ever loses a required arrival tile.
+ if not active and not stream_error.is_empty():return
  var queue=wanted.keys();queue.sort_custom(func(a,b):return wanted[a]<wanted[b])
  for cell in queue:
   # HD collision checks can proceed while both scenery slots are busy.
   if pending.size()>=2 and (not scene_integrity or pending.size()>=3 or wanted[cell]>=0):break
-  var level=int(wanted_lod.get(cell,0))
-  if pending.has(cell) or (resident.has(cell) and int(resident[cell].get("lod",0))==level):continue
+  var level=_target_level(cell)
+  if level<0 or pending.has(cell) or (resident.has(cell) and int(resident[cell].lod)==level):continue
   var lod=tiles[cell].lods[level] if tiles[cell].has("lods") else tiles[cell]
   var path=str(manifest.folder)+"/"+str(lod.scene)
   pending[cell]={"path":path,"lod":level}
   if scene_integrity and not scene_integrity.has_checked(path):
    var check=TileCheck.new()
    if check.start_scenes(scene_integrity,PackedStringArray([path]))!=OK:
-    pending.erase(cell)
-    stream_error="Could not check scenery tile: "+str(tiles[cell].id)
-    break
+    _fail_tile(cell,level,"Could not check scenery: "+path)
+    if not active:break
+    continue
    pending[cell]["check"]=check
   else:
    _request_scene(cell,path)
-   if DisplayServer.get_name()=="headless" or not stream_error.is_empty():break
+   if DisplayServer.get_name()=="headless" or (not active and not stream_error.is_empty()):break
+
+func _fail_tile(cell:Vector2i,level:int,reason:String):
+ pending.erase(cell)
+ if not failed_lods.has(cell):failed_lods[cell]={}
+ failed_lods[cell][level]=true
+ stream_error=reason
+ print("SCENERY_UNAVAILABLE %s LOD %d %s"%[tiles[cell].id,level,reason])
 
 func _request_scene(cell:Vector2i,path:String):
  # The dummy renderer cannot allocate mesh/texture RIDs on a loading worker.
- if DisplayServer.get_name()=="headless":
+ if not ResourceLoader.exists(path,"PackedScene"):
+  _fail_tile(cell,int(pending[cell].lod),"Missing scenery: "+path)
+ elif DisplayServer.get_name()=="headless":
   headless_sources[cell]=load(path)
  elif ResourceLoader.load_threaded_request(path,"PackedScene")!=OK:
-  pending.erase(cell)
-  stream_error="Could not request scenery tile: "+str(tiles[cell].id)
+  _fail_tile(cell,int(pending[cell].lod),"Could not request scenery: "+path)
 
 func _overview_visible(cell:Vector2i,value:bool):
  var node=overview.get_node_or_null(NodePath(str(tiles[cell].id)))
@@ -216,4 +241,4 @@ func streaming_state()->Dictionary:
  for cell in resident:
   var level=int(resident[cell].get("lod",0));levels[level]=int(levels.get(level,0))+1
   triangles+=int(tiles[cell].lods[level].triangles if tiles[cell].has("lods") else tiles[cell].triangles)
- return {"mode":"tiles","resident":resident.size(),"total":tiles.size(),"pending":pending.size(),"peak_resident":peak_resident,"detail_triangles":triangles,"lod_cells":levels,"overview_triangles":manifest.overview_triangles,"stalls":stalls,"error":stream_error}
+ return {"mode":"tiles","resident":resident.size(),"total":tiles.size(),"pending":pending.size(),"peak_resident":peak_resident,"detail_triangles":triangles,"lod_cells":levels,"overview_triangles":manifest.overview_triangles,"stalls":stalls,"unavailable_cells":failed_lods.size(),"error":stream_error}

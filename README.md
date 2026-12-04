@@ -391,7 +391,8 @@ The catalog includes **12 city areas and four historic destinations**: Helsinki,
 
 Three additional optional entries provide the larger Helsinki city centre,
 Lyon Bellecour and Strasbourg cathedral district. The game checks these maps
-in stages as you arrive and explore. The small Helsinki pack remains available
+in stages as you arrive and explore. If a tile is unavailable, you can continue
+exploring other routes. The small Helsinki pack remains available
 alongside the expanded one. See [coverage, preparation commands and
 limitations](docs/CITY_PACKS.md).
 
