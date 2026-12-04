@@ -39,11 +39,20 @@ func run():
   pilot.try_resize(4);var old=game.woodland
   travel.request(id);travel.cancel();await wait(.1)
   check(game.woodland==old and is_equal_approx(pilot.metrics.factor,4),id+": cancelled travel preserves current world and size")
-  var started=Time.get_ticks_msec();travel.request(id);await idle();await wait(.7)
+  var started=Time.get_ticks_msec();travel.request(id);await idle()
+  var arrival_ms=Time.get_ticks_msec()-started
+  await wait(.7)
   check(travel.current_id==id and game.woodland is TiledMeshWorld,id+": checked atomic arrival")
   if travel.current_id!=id:print("ARRIVAL_ERROR ",travel.last_error);continue
-  check(WorldTiles.is_verified(data),id+": native render and collision checksums")
   var world=game.woodland
+  var flight_distance=0.0
+  var integrity=world.scene_integrity
+  var checked_at_arrival=integrity.count() if integrity else 0
+  check(integrity and integrity.has_checked(data.folder+"/"+data.overview_scene)
+   and world.pinned.keys().all(func(cell):return integrity.has_checked(data.folder+"/"+str(world.tiles[cell].scene))),
+   id+": overview and pinned collision passed checksum checks")
+  check(checked_at_arrival>0 and checked_at_arrival<data.files.size() and not WorldTiles.is_verified(data),
+   id+": arrival does not wait for the rest of the pack")
   check(has_photo(world.overview),id+": distant overview has loaded photographs")
   var detail_photos=world.resident.values().any(func(tile):return tile.lod==0 and has_photo(tile.node))
   check(detail_photos,id+": streamed arrival scenery has loaded photographs")
@@ -66,8 +75,8 @@ func run():
    move(Vector2.ZERO,Vector2(0,-1));await wait(6);stop();await wait(.8)
    var flight_origin=rides.body.position
    move(Vector2(-1,0));await wait(8);stop();await wait(1.8)
-   var distance=Vector2(rides.body.position.x-flight_origin.x,rides.body.position.z-flight_origin.z).length()
-   check(distance>100,id+": fast balloon flight crosses multiple source cells")
+   flight_distance=Vector2(rides.body.position.x-flight_origin.x,rides.body.position.z-flight_origin.z).length()
+   check(flight_distance>100,id+": fast balloon flight crosses multiple source cells")
    check(world.stream_error.is_empty() and world.surface_ready(rides.body.position,1),id+": fine collision follows the moving balloon")
    rides.jump_out();await wait(.2)
    check(rides.kind=="PARACHUTE",id+": jump deploys a parachute")
@@ -77,13 +86,19 @@ func run():
    check(not rides.active() and pilot.is_on_floor(),id+": parachute lands on the newly streamed ground")
   stop();rides.clear_for_travel();pilot.reset_position();await wait(3)
   var state=world.streaming_state()
+  check(world.resident.keys().all(func(cell):
+   var level=int(world.resident[cell].lod)
+   return integrity.has_checked(data.folder+"/"+str(world.tiles[cell].lods[level].scene))),
+   id+": each resident scenery tile passed its checksum check")
   check(state.error.is_empty() and state.resident<state.total,id+": bounded subset of detailed cells remains resident")
   check(state.lod_cells.has(0) and (state.lod_cells.has(1) or state.lod_cells.has(2)),id+": near and distant source levels coexist")
   if id=="strasbourg_cathedral":
    var credits=game.hud.credit_logos.get_child_count()==3 and game.hud.credit_layer.visible and game.hud.credit_layer.get_parent()==game
    for logo in game.hud.credit_logos.get_children():credits=credits and logo.texture!=null and logo.texture.get_width()>1
    check(credits,id+": required source credit logos load on a layer shared by all views")
-  measurements.append({"id":id,"elapsed_ms":Time.get_ticks_msec()-started,"static_bytes":Performance.get_monitor(Performance.MEMORY_STATIC),"stream":state})
+  measurements.append({"id":id,"arrival_ms":arrival_ms,"checked_at_arrival":checked_at_arrival,
+   "pack_files":data.files.size(),"elapsed_ms":Time.get_ticks_msec()-started,
+   "flight_m":flight_distance,"static_bytes":Performance.get_monitor(Performance.MEMORY_STATIC),"stream":state})
   travel.request("home_woodland_pond");await idle();await wait(.35)
   check(travel.current_id=="home_woodland_pond" and pilot.is_on_floor(),id+": safe return to the pond")
  var report={"checks":checks,"failures":failures,"measurements":measurements,"scope":"Windows headless real source geometry, injected controls and physics. Offscreen appearance reviewed separately. No hardware controller, interactive FPS, Linux or Pi qualification."}

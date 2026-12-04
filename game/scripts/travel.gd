@@ -18,6 +18,7 @@ var ticket=0
 var staged:WoodlandWorld
 var verification
 var city_textures:ResourceFormatLoader
+var city_checks:Dictionary={}
 var rng=RandomNumberGenerator.new()
 const CATALOG="res://data/travel_places.json"
 const TileCheck=preload("res://scripts/tile_check.gd")
@@ -119,14 +120,20 @@ func _prepare(item:Dictionary,token:int):
  if not _valid(token):return
  var scene:PackedScene
  var tiles=WorldTiles.manifest(item)
+ var scene_integrity:WorldTiles.SceneIntegrity
  if item.provider=="local_mesh":
+  var path=str(item.scene) if tiles.is_empty() else str(tiles.folder)+"/"+str(tiles.overview_scene)
   if not tiles.is_empty():
-   var integrity=await _verify_pack(tiles,token)
+   var roots:=PackedStringArray([path])
+   if item.get("distribution")=="optional_download":
+    if not city_checks.has(tiles.path):city_checks[tiles.path]=WorldTiles.SceneIntegrity.new(tiles)
+    scene_integrity=city_checks[tiles.path]
+    roots.append_array(PackedStringArray(item.get("credit_logos",[])))
+   var integrity=await _verify_pack(tiles,token,scene_integrity,roots)
    if not _valid(token):return
    if not integrity.is_empty():_fail(integrity);return
   status="loading";message="Loading scenery...";changed.emit()
   if not _valid(token):return
-  var path=str(item.scene) if tiles.is_empty() else str(tiles.folder)+"/"+str(tiles.overview_scene)
   if DisplayServer.get_name()=="headless":
    # The dummy rendering backend cannot safely allocate mesh/texture RIDs
    # concurrently with the active scene. Keep headless server loading serial.
@@ -145,7 +152,9 @@ func _prepare(item:Dictionary,token:int):
  else:
   var local_world=LocalMeshWorld.new() if tiles.is_empty() else TiledMeshWorld.new()
   local_world.packed_scene=scene;local_world.pack=item
-  if local_world is TiledMeshWorld:local_world.manifest=tiles;local_world.game=game
+  if local_world is TiledMeshWorld:
+   local_world.manifest=tiles;local_world.game=game
+   local_world.scene_integrity=scene_integrity
   staged=local_world
  staged.staging=true;staged.visible=false;staged.name="IncomingWorld"
  game.add_child(staged) # Keep static bodies registered; layer 2 isolates them from the frog.
@@ -171,19 +180,21 @@ func _prepare(item:Dictionary,token:int):
  if spawn.is_empty():_fail("There is no clear, walkable ground at this arrival point. Staying here.");return
  _commit(item,spawn)
 
-func _verify_pack(data:Dictionary,token:int)->String:
+func _verify_pack(data:Dictionary,token:int,scene_integrity:WorldTiles.SceneIntegrity,roots:PackedStringArray)->String:
  # At most one hashing worker exists, including a recently cancelled visit.
  while verification:
   if not _valid(token):return "cancelled"
   await get_tree().process_frame
  if not _valid(token):return "cancelled"
- if WorldTiles.is_verified(data):return ""
+ if not scene_integrity and WorldTiles.is_verified(data):return ""
  var job=TileCheck.new();verification=job
- if job.start(data)!=OK:verification=null;return "Could not start the scene integrity check."
- status="checking";message="Checking scene pack...";changed.emit()
+ var result_code=job.start_scenes(scene_integrity,roots) if scene_integrity else job.start(data)
+ if result_code!=OK:verification=null;return "Could not start the scene integrity check."
+ status="checking";message="Checking the city overview..." if scene_integrity else "Checking scene pack..."
+ changed.emit()
  while job.is_alive():
   if not _valid(token):job.cancel()
-  else:progress=.02+.08*job.fraction()
+  elif not scene_integrity:progress=.02+.08*job.fraction()
   await get_tree().process_frame
  var result=job.finish();verification=null
  return result

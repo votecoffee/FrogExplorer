@@ -1,6 +1,6 @@
 extends RefCounted
 
-# File IO only: this worker never touches nodes, rendering or physics RIDs.
+# File and dependency metadata IO only. The worker never instantiates resources.
 var thread=Thread.new()
 var mutex=Mutex.new()
 var pack:Dictionary
@@ -10,6 +10,9 @@ var completed=0
 func start(data:Dictionary)->Error:
  pack=data.duplicate(true)
  return thread.start(_run)
+
+func start_scenes(integrity:WorldTiles.SceneIntegrity,paths:PackedStringArray)->Error:
+ return thread.start(integrity.verify.bind(paths, self))
 
 func _run()->String:return WorldTiles.verify(pack,self)
 func is_alive()->bool:return thread.is_alive()

@@ -5,6 +5,7 @@ extends LocalMeshWorld
 # The overview has no collision and never references the original full mesh.
 var manifest:Dictionary
 var game:Node3D
+var scene_integrity:WorldTiles.SceneIntegrity
 var overview:Node3D
 var tiles={}
 var resident={}
@@ -24,6 +25,7 @@ var frames=0
 var error_reported=false
 var notice_after=0
 const SOFT_LIMIT=96
+const TileCheck=preload("res://scripts/tile_check.gd")
 
 func _ready():
  _configure_pack()
@@ -83,6 +85,10 @@ func _refresh():
    var radius=maxf(16.0,1.0*pilot.metrics.factor)
    _demand(actor.position,radius,-5000,true)
    _demand(actor.position+actor.velocity*1.5,radius,-4000,true)
+   if scene_integrity:
+    # Begin checks for the following stretch before fast movement reaches it.
+    var ahead=Vector2(actor.velocity.x,actor.velocity.z).limit_length(float(manifest.tile_size)/2.5)
+    _demand(actor.position+Vector3(ahead.x,0,ahead.y)*4.0,radius,-3000,true)
    _demand(actor.position,float(manifest.detail_radius),10000)
  var ordered=wanted.keys();ordered.sort_custom(func(a,b):return wanted[a]<wanted[b])
  for i in range(SOFT_LIMIT,ordered.size()):
@@ -128,6 +134,18 @@ func _process(delta):
  # Integrate at most one tile per frame; baked shapes avoid synchronous mesh cooking.
  for cell in pending.keys():
   var path=str(pending[cell].path);var level=int(pending[cell].lod)
+  var check=pending[cell].get("check")
+  if check:
+   if check.is_alive():continue
+   var reason=check.finish()
+   if not wanted.has(cell) or int(wanted_lod.get(cell,0))!=level:
+    pending.erase(cell)
+    continue
+   if not reason.is_empty():
+    pending.erase(cell);stream_error=reason;break
+   pending[cell].erase("check")
+   _request_scene(cell,path)
+   break
   var state=ResourceLoader.THREAD_LOAD_LOADED if headless_sources.has(cell) else ResourceLoader.load_threaded_get_status(path)
   if state==ResourceLoader.THREAD_LOAD_IN_PROGRESS:continue
   pending.erase(cell)
@@ -150,19 +168,31 @@ func _process(delta):
   return
  var queue=wanted.keys();queue.sort_custom(func(a,b):return wanted[a]<wanted[b])
  for cell in queue:
-  if pending.size()>=2:break
+  # HD collision checks can proceed while both scenery slots are busy.
+  if pending.size()>=2 and (not scene_integrity or pending.size()>=3 or wanted[cell]>=0):break
   var level=int(wanted_lod.get(cell,0))
   if pending.has(cell) or (resident.has(cell) and int(resident[cell].get("lod",0))==level):continue
   var lod=tiles[cell].lods[level] if tiles[cell].has("lods") else tiles[cell]
-  var path=manifest.folder+"/"+str(lod.scene)
-  # Godot's dummy renderer has non-thread-safe RID owners (upstream #121949).
-  # Headless servers serialize one bounded tile per frame; interactive clients
-  # keep background IO and integrate nodes only on the main thread.
-  if DisplayServer.get_name()=="headless":
-   headless_sources[cell]=load(path);pending[cell]={"path":path,"lod":level};break
-  var error=ResourceLoader.load_threaded_request(path,"PackedScene")
-  if error!=OK:stream_error="Could not request scenery tile: "+str(tiles[cell].id);break
+  var path=str(manifest.folder)+"/"+str(lod.scene)
   pending[cell]={"path":path,"lod":level}
+  if scene_integrity and not scene_integrity.has_checked(path):
+   var check=TileCheck.new()
+   if check.start_scenes(scene_integrity,PackedStringArray([path]))!=OK:
+    pending.erase(cell)
+    stream_error="Could not check scenery tile: "+str(tiles[cell].id)
+    break
+   pending[cell]["check"]=check
+  else:
+   _request_scene(cell,path)
+   if DisplayServer.get_name()=="headless" or not stream_error.is_empty():break
+
+func _request_scene(cell:Vector2i,path:String):
+ # The dummy renderer cannot allocate mesh/texture RIDs on a loading worker.
+ if DisplayServer.get_name()=="headless":
+  headless_sources[cell]=load(path)
+ elif ResourceLoader.load_threaded_request(path,"PackedScene")!=OK:
+  pending.erase(cell)
+  stream_error="Could not request scenery tile: "+str(tiles[cell].id)
 
 func _overview_visible(cell:Vector2i,value:bool):
  var node=overview.get_node_or_null(NodePath(str(tiles[cell].id)))
@@ -172,7 +202,12 @@ func _exit_tree():
  # A cancelled visit still consumes its bounded outstanding requests. No stale
  # resource task is left behind to race the next visit to this pack.
  for cell in pending:
-  if not headless_sources.has(cell):ResourceLoader.load_threaded_get(str(pending[cell].path))
+  var check=pending[cell].get("check")
+  if check:check.cancel()
+ for cell in pending:
+  var check=pending[cell].get("check")
+  if check:check.finish()
+  elif not headless_sources.has(cell):ResourceLoader.load_threaded_get(str(pending[cell].path))
  pending.clear();headless_sources.clear()
 
 func streaming_state()->Dictionary:

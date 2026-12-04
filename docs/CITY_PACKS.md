@@ -77,12 +77,12 @@ graphics and memory qualification. Prepare these large packs on a desktop.
 
 ## Streaming and gameplay
 
-The first visit in each game session checks the pack's full checksum table.
-Helsinki's approximately 8 GB and 71,000 files can make this a lengthy step.
-The check runs in the background while the current world remains playable;
-Back / T can cancel it. Repeat visits reuse that session's successful result.
-Restart the game after changing pack files. Large-pack LAN sessions still need
-separate qualification.
+Before arrival, the game checks the overview, credits and nearby collision
+tiles against the pack manifest. The current world stays playable during this
+check. Back / T cancels the trip. As you explore, each additional tile and its
+dependencies are checked before they load. Successful checks are reused for
+the rest of the game session. Restart FrogExplorer after changing pack files.
+Large-pack LAN sessions still need separate qualification.
 
 Three independent source levels stream over a non-colliding far overview.
 There is no map-wide triangle decimation. Helsinki uses 250 m cells with

@@ -78,3 +78,55 @@ static func verify(data:Dictionary,job=null)->String:
  if job and job.is_cancelled():return "cancelled"
  verification_mutex.lock();verified[key]=true;verification_mutex.unlock()
  return ""
+
+# Optional cities check each scene and its dependencies before loading them.
+# A session can reuse a fully checked dependency tree across tiles and visits.
+class SceneIntegrity extends RefCounted:
+ var folder:String
+ var hashes:Dictionary
+ var checked:Dictionary={}
+ var mutex:=Mutex.new()
+
+ func _init(data:Dictionary):
+  folder=str(data.folder)+"/"
+  hashes=data.files.duplicate()
+  hashes.make_read_only()
+
+ func has_checked(path:String)->bool:
+  mutex.lock()
+  var found=checked.has(path)
+  mutex.unlock()
+  return found
+
+ func count()->int:
+  mutex.lock()
+  var total=checked.size()
+  mutex.unlock()
+  return total
+
+ func verify(roots:PackedStringArray,job)->String:
+  var pending:Array[String]=[]
+  pending.assign(roots)
+  var seen:Dictionary={}
+  while not pending.is_empty():
+   if job.is_cancelled():return "cancelled"
+   var path:String=pending.pop_back()
+   if seen.has(path) or has_checked(path):continue
+   var relative=path.trim_prefix(folder)
+   if relative==path or not WorldTiles.safe_relative(relative) or not hashes.has(relative):
+    return "Scenery dependency is outside the pack manifest: "+path
+   if FileAccess.get_sha256(path)!=hashes[relative]:
+    return "Tile pack integrity check failed: "+relative
+   seen[path]=true
+   job.advance()
+   for dependency in ResourceLoader.get_dependencies(path):
+    var reference=dependency.get_slice("::",0)
+    var uid=ResourceUID.text_to_id(reference) if reference.begins_with("uid://") else -1
+    if ResourceUID.has_id(uid):pending.append(ResourceUID.get_id_path(uid))
+    elif dependency.contains("::"):pending.append(dependency.get_slice("::",2))
+    else:pending.append(dependency)
+  if job.is_cancelled():return "cancelled"
+  mutex.lock()
+  checked.merge(seen)
+  mutex.unlock()
+  return ""

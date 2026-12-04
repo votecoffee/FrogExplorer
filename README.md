@@ -390,9 +390,10 @@ Each board has an action target and saves your fewest actions for a completed ru
 The catalog includes **12 city areas and four historic destinations**: Helsinki, five US cities, Tokyo, Shanghai, Berlin, Moscow, Montréal, Mexico City, Machu Picchu, a Great Wall section, Giza and the Colosseum. A fresh clone includes their runtime tiles and the pond; only present, device-qualified packs appear in the places list.
 
 Three additional optional entries provide the larger Helsinki city centre,
-Lyon Bellecour and Strasbourg cathedral district. See [coverage, preparation
-commands and limitations](docs/CITY_PACKS.md). The small Helsinki pack remains
-available alongside the expanded one.
+Lyon Bellecour and Strasbourg cathedral district. The game checks these maps
+in stages as you arrive and explore. The small Helsinki pack remains available
+alongside the expanded one. See [coverage, preparation commands and
+limitations](docs/CITY_PACKS.md).
 
 The Places list marks large maps (at least 1 km² of mapped bounds) with an
 expanding-map icon, and detailed municipal photomesh packs with an **HD** badge.

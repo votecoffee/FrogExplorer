@@ -32,6 +32,52 @@ func fixture():
   var file=FileAccess.open(folder+"/"+name,FileAccess.WRITE);file.store_buffer(name.repeat(4096).to_utf8_buffer());file.close()
   files[name]=FileAccess.get_sha256(folder+"/"+name)
  return {"folder":folder,"files":files}
+func scene_fixture()->Dictionary:
+ var folder="user://scene_check_"+str(Time.get_ticks_usec())
+ DirAccess.make_dir_recursive_absolute(folder)
+ var sources={
+  "overview.tscn":"[gd_scene format=3]\n\n[ext_resource type=\"Material\" path=\"%s/surface.tres\" id=\"1\"]\n\n[node name=\"Overview\" type=\"Node3D\"]\nmetadata/material = ExtResource(\"1\")\n"%folder,
+  "surface.tres":"[gd_resource type=\"StandardMaterial3D\" format=3]\n\n[ext_resource type=\"Texture2D\" path=\"%s/photo.tres\" id=\"1\"]\n\n[resource]\nalbedo_texture = ExtResource(\"1\")\n"%folder,
+  "photo.tres":"[gd_resource type=\"GradientTexture2D\" format=3]\n\n[resource]\n",
+ }
+ var files={"remote.tscn":"0".repeat(64)}
+ for name in sources:
+  var path=folder+"/"+name
+  var file=FileAccess.open(path,FileAccess.WRITE)
+  file.store_string(sources[name]);file.close()
+  files[name]=FileAccess.get_sha256(path)
+ return {"folder":folder,"files":files}
+
+func check_scenes():
+ var data=scene_fixture()
+ var path=str(data.folder)+"/overview.tscn"
+ var integrity=WorldTiles.SceneIntegrity.new(data)
+ var cancelled=PausedCheck.new()
+ cancelled.start_scenes(integrity,PackedStringArray([path]))
+ check(await paused(cancelled),"Scene integrity worker checks the root before resolving dependencies")
+ cancelled.cancel();cancelled.release.post()
+ check(await finished(cancelled)=="cancelled" and integrity.count()==0,"Cancellation leaves the scene and its dependencies unchecked")
+ var overview=TileCheck.new()
+ overview.start_scenes(integrity,PackedStringArray([path]))
+ check(await finished(overview)=="" and integrity.count()==3,"The overview checks transitive dependencies and skips unrelated files")
+ var remote=TileCheck.new()
+ remote.start_scenes(integrity,PackedStringArray([str(data.folder)+"/remote.tscn"]))
+ check((await finished(remote)).contains("remote.tscn"),"An unavailable distant tile fails when it is requested")
+ var damaged=data.duplicate(true)
+ damaged.files["photo.tres"]="0".repeat(64)
+ var damaged_integrity=WorldTiles.SceneIntegrity.new(damaged)
+ var photo=TileCheck.new()
+ photo.start_scenes(damaged_integrity,PackedStringArray([path]))
+ check((await finished(photo)).contains("photo.tres") and damaged_integrity.count()==0,
+  "A corrupted transitive dependency blocks its scene")
+ var unlisted=data.duplicate(true)
+ unlisted.files.erase("surface.tres")
+ var unlisted_integrity=WorldTiles.SceneIntegrity.new(unlisted)
+ var unlisted_job=TileCheck.new()
+ unlisted_job.start_scenes(unlisted_integrity,PackedStringArray([path]))
+ check((await finished(unlisted_job)).contains("outside the pack manifest"),
+  "A scene cannot pull resources absent from the manifest")
+
 func run():
  var data=fixture();var job=PausedCheck.new()
  check(job.start(data)==OK,"Integrity worker starts")
@@ -56,5 +102,6 @@ func run():
  check(await paused(snapshot),"A second worker takes its own snapshot")
  original.files["b.bin"]="0".repeat(64);snapshot.release.post()
  check(await finished(snapshot)=="" and not WorldTiles.is_verified(original),"Caller mutations cannot alter an in-flight file table")
+ await check_scenes()
  print("TILE_CHECK_SMOKE "+JSON.stringify({"checks":checks.size(),"failures":failures}))
  quit(0 if failures.is_empty() else 1)
