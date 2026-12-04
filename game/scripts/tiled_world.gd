@@ -173,7 +173,10 @@ func _process(delta):
   if not source:
    _fail_tile(cell,level,"Could not load scenery: "+path)
    continue
-  if not wanted.has(cell) or _target_level(cell)!=level:continue
+  if not wanted.has(cell):continue
+  # A completed request can still fill an empty cell after demand changes.
+  # Preserve resident fine collision when an older downgrade arrives late.
+  if resident.has(cell) and int(resident[cell].lod)<level and _target_level(cell)<level:continue
   var detail=source.instantiate();add_child(detail);super.set_collision_layers(layer if level==0 else 0,detail)
   if resident.has(cell):
    var old=resident[cell];remove_child(old.node);old.node.queue_free();collision_count-=int(int(old.get("lod",0))==0)
