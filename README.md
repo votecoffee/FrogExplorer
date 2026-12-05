@@ -191,7 +191,7 @@ The Montane frog, bullfrog, White’s tree frog, and both toads settle their fee
 
 Ground jumps start with a brief crouch. The pose follows takeoff, ascent and descent, then recovers when the frog touches down. Jumping out of the pond or off a tree pushes off immediately.
 
-Walk into a trunk and keep holding your approach direction to climb in any camera view. The right stick or J/L circles the trunk while you climb. Release movement or change direction to use up/down for ascent and descent and either horizontal input for circling. X/Space jumps away.
+Walk into a trunk and keep holding your approach direction to climb in any camera view. The right stick or J/L circles the trunk while you climb. Release movement or change direction to use up/down for ascent and descent and either horizontal input for circling. The climb animation follows the distance the frog moves, reverses on descent, and holds when the frog stops or hits an obstacle. X/Space jumps away.
 
 Enter the pond to swim. Hold right-stick down or K to dive. Releasing depth input floats toward the surface.
 
@@ -460,7 +460,7 @@ python scripts/repo_check.py
 
 The first three commands support the public installation. Building ROS requires its configured underlay. The bundled packs support the city/travel/tiling regressions; source-GLB comparisons and rebuilding scenery require the optional original reference files. Native scripts and world/vehicle exporters are in `scripts/`; world-data Python dependencies are pinned in `scripts/worlds/requirements.txt`. See [asset tooling](docs/ASSETS.md).
 
-The climbing suite checks 16 approach headings in all three cameras for each frog and exercises circling, descent and blocked attachment. Run it against an imported game.
+The climbing suite checks 16 approach headings in all three cameras for each frog. It also checks climb animation at different speeds and sizes, blocked strokes, complete orbits, and LAN pose interpolation. Run it against an imported game.
 
 ```powershell
 python scripts/wait_engine.py --log state/climb.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --script res://scripts/climb_smoke.gd -- --test-session --no-ros

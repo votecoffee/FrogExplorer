@@ -245,7 +245,11 @@ func route_local(slot):
 
 func _snapshot(r:Dictionary)->Dictionary:
  var p=r.slot.pilot;var ride=r.slot.rides
- return {"key":r.key,"position":p.position,"basis":p.visual_root.quaternion,"velocity":p.velocity,"species":p.species,"scale":p.metrics.factor,"mode":p.mode,"heading":p.heading,"climb_angle":p.climb_angle,"tree_index":p.tree_index,"clip":p.current_clip,"clip_time":p.player.current_animation_position,"clip_rate":0.0 if p.sampling_jump else p.player.speed_scale,"action_timer":p.action_timer,"action_name":p.action_name,"flies":p.flies_caught,"tongue":p.tongue.visible,"tongue_transform":p.tongue.global_transform,"ride":ride.kind,"ride_enabled":ride.enabled,"ride_speed":ride.speed,"body_position":ride.body.position if ride.active() else p.position}
+ var climbing=p.mode=="CLIMB" and p.current_clip=="Climb"
+ var sampled=p.sampling_jump or climbing
+ var data={"key":r.key,"position":p.position,"basis":p.visual_root.quaternion,"velocity":p.velocity,"species":p.species,"scale":p.metrics.factor,"mode":p.mode,"heading":p.heading,"climb_angle":p.climb_angle,"tree_index":p.tree_index,"clip":p.current_clip,"clip_time":p.player.current_animation_position,"clip_rate":0.0 if sampled else p.player.speed_scale,"action_timer":p.action_timer,"action_name":p.action_name,"flies":p.flies_caught,"tongue":p.tongue.visible,"tongue_transform":p.tongue.global_transform,"ride":ride.kind,"ride_enabled":ride.enabled,"ride_speed":ride.speed,"body_position":ride.body.position if ride.active() else p.position}
+ if climbing:data.climb_phase=p.climb_phase
+ return data
 
 func _receive_state(epoch:int,seq:int,clock:float,players:Array,elapsed:float,flies:Array):
  if role!="client" or epoch!=received_epoch or seq<=server_sequence or players.size()>party.MAX_PLAYERS:return
@@ -288,19 +292,28 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
  var size=clampf(float(data.scale),.25,16)
  if not is_equal_approx(p.metrics.factor,size):p._apply_size(size)
  var warp=bool(r.get("needs_warp",true));r.needs_warp=false
+ var changed_tree=p.tree_index!=int(data.tree_index)
  p.heading=float(data.heading);p.climb_angle=float(data.climb_angle);p.tree_index=int(data.tree_index)
  p.action_timer=float(data.action_timer);p.action_name=str(data.action_name);p.flies_caught=int(data.flies)
  rides.replicate(data,delta,warp)
+ var travel_weight=1-exp(-delta*18)
+ var snap_position=warp
  if not rides.active():
   var target:Vector3=data.position
-  p.position=target if warp or p.position.distance_to(target)>5*size else p.position.lerp(target,1-exp(-delta*18))
+  snap_position=warp or p.position.distance_to(target)>5*size
+  p.position=target if snap_position else p.position.lerp(target,travel_weight)
  p.mode=str(data.mode);p.velocity=data.velocity;p.visual_root.quaternion=p.visual_root.quaternion.slerp(data.basis,1-exp(-delta*25)) if not warp else data.basis
  var changed=p.current_clip!=str(data.clip)
  if not rides.active() and p.foot_plant and p.mode=="LAND" and data.clip=="Living_Idle":
   p.foot_plant.sample_standing(p,size,delta,false)
- p._play(str(data.clip),float(data.clip_rate))
- if p.sampling_jump or changed or absf(p.player.current_animation_position-float(data.clip_time))>.18:
-  p.player.seek(float(data.clip_time),true,p.sampling_jump)
+ if not rides.active() and p.mode=="CLIMB" and data.clip=="Climb":
+  # Keep whole cycles in snapshots so a skipped packet cannot reverse a stroke.
+  var phase=float(data.climb_phase)
+  p._sample_climb(phase if snap_position or changed or changed_tree else lerpf(p.climb_phase,phase,travel_weight))
+ else:
+  p._play(str(data.clip),float(data.clip_rate))
+  if p.sampling_jump or changed or absf(p.player.current_animation_position-float(data.clip_time))>.18:
+   p.player.seek(float(data.clip_time),true,p.sampling_jump)
  if not rides.active() and p.foot_plant and p.player.current_animation=="Slow_Walk":
   p.foot_plant.sample_remote_stride(p.player.current_animation_position/p.player.current_animation_length,size)
  if changed and data.clip=="Croak":p.sound.pitch_scale=FrogPilot.SPECIES[p.species].pitch;p.sound.play()

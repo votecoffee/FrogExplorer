@@ -23,6 +23,7 @@ const MAX_TURN_RATE = 3.0
 const FootPlant = preload("res://scripts/foot_plant.gd")
 const CLIMB_ENTRY_MIN = .10
 const CLIMB_ENTRY_COS = .94
+const CLIMB_CYCLE_DISTANCE = .46
 const TRUNK_OFFSET = .14
 const JUMP_PUSH_POSE = .20
 const JUMP_APEX_POSE = .48
@@ -60,6 +61,7 @@ var mode="LAND"
 var heading=PI
 var tree_index=-1
 var climb_angle=0.0
+var climb_phase=0.0
 var climb_entry_direction=Vector2.ZERO
 var grab_cooldown=0.0
 var action_timer=0.0
@@ -171,12 +173,13 @@ func _play(clip,rate=1.0):
   if not (clip=="Living_Idle" and foot_plant.standing):
    # Keep the torso settled as the first step leaves the standing pose.
    foot_plant.clear(foot_plant.standing and clip=="Slow_Walk")
- var sampled=clip=="Big_Jump" and is_zero_approx(rate)
+ var jump_sample=clip=="Big_Jump" and is_zero_approx(rate)
+ var sampled=jump_sample or (clip=="Climb" and mode=="CLIMB" and is_zero_approx(rate))
  player.speed_scale=1.0 if sampled else rate
- if current_clip!=clip or sampling_jump!=sampled:
+ if current_clip!=clip or sampling_jump!=jump_sample:
   # A zero clip speed still allows the incoming blend to advance.
   player.play(clip,.045 if sampled else .12,0.0 if sampled else 1.0)
-  current_clip=clip;sampling_jump=sampled
+  current_clip=clip;sampling_jump=jump_sample
 
 func _ground_animation(displacement:Vector3,yaw_delta:float,delta:float):
  var movement=Vector3(displacement.x,0,displacement.z)
@@ -213,6 +216,13 @@ func _sample_jump(phase:float):
  if player.current_animation=="Big_Jump":
   # Leave the player running so the next grounded clip can blend from this pose.
   player.seek(minf(phase,.999)*player.current_animation_length,true,true)
+
+func _sample_climb(phase:float):
+ if current_clip=="Climb" and phase==climb_phase:return
+ climb_phase=phase
+ _play("Climb",0.0)
+ if player.current_animation=="Climb":
+  player.seek(fposmod(phase,1.0)*player.current_animation_length,true,true)
 
 func _start_flight():
  jump_phase=JumpPhase.FLIGHT
@@ -427,7 +437,7 @@ func _try_climb(approach:Vector3,held_move:Vector2,size:float)->bool:
  position=contact;velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO
  visual_root.basis=facing_basis()*climb_correction
  for canopy in tree.canopy:canopy.visible=false
- _play("Climb",0.0)
+ _sample_climb(0.0)
  event_occurred.emit("climb",{})
  return true
 
@@ -463,7 +473,8 @@ func _physics_process(delta):
    motion=Vector2(controls.remote_velocity.y,controls.remote_velocity.x)
   elif not frozen:motion=_local_climb_motion(m,aux.x)
   var vertical=motion.y
-  var lateral=motion.x/maxf(.025,tree.radius+TRUNK_OFFSET*size)
+  var radius=maxf(.025,tree.radius+TRUNK_OFFSET*size)
+  var lateral=motion.x/radius
   var previous=position;var old_angle=climb_angle
   climb_angle=wrapf(climb_angle+lateral*delta,-PI,PI)
   var height=clampf(position.y+vertical*delta,tree.center.y+.16*size,tree.center.y+tree.height-.30*size)
@@ -472,7 +483,11 @@ func _physics_process(delta):
   visual_root.basis=facing_basis()*(climb_correction if action_timer<=0 else Basis.IDENTITY)
   velocity=Vector3.ZERO
   if position.y<=tree.center.y+.17*size and vertical<0:_leave_tree()
-  if action_timer<=0:_play("Climb",1.4 if absf(vertical)/size+absf(lateral)>.02 else 0.0)
+  elif action_timer<=0:
+   # Measure the accepted vertical and circumferential steps after limits and collisions.
+   var surface_step=Vector2(angle_difference(old_angle,climb_angle)*radius,position.y-previous.y)
+   var cycles=surface_step.length()/(CLIMB_CYCLE_DISTANCE*size)
+   _sample_climb(climb_phase+(cycles if surface_step.y>=0.0 else -cycles))
   return
  var wet=woodland.in_water(position+Vector3.UP*(.08*(size-1)))
  if mode=="SWIM" and not wet:
