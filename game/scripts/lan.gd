@@ -245,7 +245,7 @@ func route_local(slot):
 
 func _snapshot(r:Dictionary)->Dictionary:
  var p=r.slot.pilot;var ride=r.slot.rides
- return {"key":r.key,"position":p.position,"basis":p.visual_root.quaternion,"velocity":p.velocity,"species":p.species,"scale":p.metrics.factor,"mode":p.mode,"heading":p.heading,"climb_angle":p.climb_angle,"tree_index":p.tree_index,"clip":p.current_clip,"clip_time":p.player.current_animation_position,"clip_rate":p.player.speed_scale,"action_timer":p.action_timer,"action_name":p.action_name,"flies":p.flies_caught,"tongue":p.tongue.visible,"tongue_transform":p.tongue.global_transform,"ride":ride.kind,"ride_enabled":ride.enabled,"ride_speed":ride.speed,"body_position":ride.body.position if ride.active() else p.position}
+ return {"key":r.key,"position":p.position,"basis":p.visual_root.quaternion,"velocity":p.velocity,"species":p.species,"scale":p.metrics.factor,"mode":p.mode,"heading":p.heading,"climb_angle":p.climb_angle,"tree_index":p.tree_index,"clip":p.current_clip,"clip_time":p.player.current_animation_position,"clip_rate":0.0 if p.sampling_jump else p.player.speed_scale,"action_timer":p.action_timer,"action_name":p.action_name,"flies":p.flies_caught,"tongue":p.tongue.visible,"tongue_transform":p.tongue.global_transform,"ride":ride.kind,"ride_enabled":ride.enabled,"ride_speed":ride.speed,"body_position":ride.body.position if ride.active() else p.position}
 
 func _receive_state(epoch:int,seq:int,clock:float,players:Array,elapsed:float,flies:Array):
  if role!="client" or epoch!=received_epoch or seq<=server_sequence or players.size()>party.MAX_PLAYERS:return
@@ -297,7 +297,8 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
  p.mode=str(data.mode);p.velocity=data.velocity;p.visual_root.quaternion=p.visual_root.quaternion.slerp(data.basis,1-exp(-delta*25)) if not warp else data.basis
  var changed=p.current_clip!=str(data.clip)
  p._play(str(data.clip),float(data.clip_rate))
- if changed or absf(p.player.current_animation_position-float(data.clip_time))>.18:p.player.seek(float(data.clip_time),true)
+ if p.sampling_jump or changed or absf(p.player.current_animation_position-float(data.clip_time))>.18:
+  p.player.seek(float(data.clip_time),true,p.sampling_jump)
  if changed and data.clip=="Croak":p.sound.pitch_scale=FrogPilot.SPECIES[p.species].pitch;p.sound.play()
  p.tongue.visible=bool(data.tongue)
  if p.tongue.visible:p.tongue.global_transform=data.tongue_transform

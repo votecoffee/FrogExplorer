@@ -290,6 +290,95 @@ func check_planting():
  check(pilot.foot_plant==null,"Switching to a legacy rig releases the original rig's targets")
  board.queue_free()
 
+func check_jump_timing():
+ controls.neutralize()
+ pilot.try_resize(1.0)
+ var board=StaticBody3D.new()
+ board.position=pilot.woodland.spawn_point+Vector3.UP*1.8
+ var collision=CollisionShape3D.new()
+ var box=BoxShape3D.new()
+ box.size=Vector3(5,.2,5)
+ collision.shape=box
+ board.add_child(collision)
+ game.add_child(board)
+ var results={}
+ for species in FrogPilot.SPECIES.size():
+  pilot.select_species(species)
+  pilot.reset_position(board.position+Vector3.UP*.15)
+  await step(16)
+  var start=pilot.position
+  var rig=pilot.skeleton
+  var torso=rig.find_bone("DEF-spine.003" if species==4 else "DEF-spine")
+  var idle_torso_y=pilot.to_local(rig.to_global(rig.get_bone_global_pose(torso).origin)).y
+  pilot.request_action("jump")
+  var crouched=pilot.jump_phase==FrogPilot.JumpPhase.CROUCH and pilot.is_on_floor()
+  var ticks=0
+  while pilot.is_on_floor() and ticks<10:
+   await physics_frame
+   ticks+=1
+  var name=FrogPilot.SPECIES[species].name
+  check(crouched and ticks>=3 and ticks<=6 and pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT,
+   name+" crouches on the ground before pushing off")
+  var max_height=0.0
+  var torso_lift=0.0
+  var airborne_pose=true
+  var frames=0
+  while not pilot.is_on_floor() and frames<72:
+   airborne_pose=airborne_pose and pilot.current_clip=="Big_Jump" and pilot.jump_pose<=FrogPilot.JUMP_BRACE_POSE
+   max_height=maxf(max_height,pilot.position.y-start.y)
+   var torso_y=pilot.to_local(rig.to_global(rig.get_bone_global_pose(torso).origin)).y
+   torso_lift=maxf(torso_lift,torso_y-idle_torso_y)
+   await physics_frame
+   frames+=1
+  check(airborne_pose and frames>20 and max_height>.42 and pilot.is_on_floor()
+   and pilot.jump_phase==FrogPilot.JumpPhase.LANDING,name+" begins recovery on actual ground contact")
+  check(torso_lift<.04,name+" uses the physical trajectory without extra rig lift")
+  await step(13)
+  check(pilot.current_clip=="Living_Idle",name+" blends back to idle after contact")
+  results[FrogPilot.SPECIES[species].file]={"windup_frames":ticks,"flight_frames":frames,"height_m":max_height,
+   "max_rig_lift_m":torso_lift}
+
+ pilot.select_species(4)
+ pilot.reset_position(board.position+Vector3.UP*.15)
+ await step(16)
+ pilot.request_action("jump")
+ await step(12)
+ board.queue_free()
+ var stayed_in_flight=true
+ for i in range(43):
+  await physics_frame
+  stayed_in_flight=stayed_in_flight and pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT and pilot.current_clip=="Big_Jump"
+ var past_nominal=pilot.action_timer<=0 and not pilot.is_on_floor()
+ var descent=pilot.velocity.y
+ pilot.request_action("jump")
+ check(stayed_in_flight and past_nominal and pilot.velocity.y==descent,
+  "A long drop keeps the airborne pose and cannot add a second launch")
+ var wait_frames=0
+ while not pilot.is_on_floor() and wait_frames<55:
+  await physics_frame
+  wait_frames+=1
+ check(pilot.is_on_floor() and pilot.jump_phase==FrogPilot.JumpPhase.LANDING,
+  "The low surface triggers recovery when the frog reaches it")
+ measurements["jump_timing"]=results
+
+func check_jump_snapshots():
+ var source=game.party.record_for(game)
+ var remote=game.party.add_record(42,0,false)
+ remote.slot.pilot.set_physics_process(false)
+ var lan=game.party.lan
+ pilot._sample_jump(.31)
+ var first=lan._snapshot(source)
+ remote.needs_warp=true
+ lan._apply(remote,first,1.0/30.0)
+ pilot._sample_jump(.35)
+ var second=lan._snapshot(source)
+ lan._apply(remote,second,1.0/30.0)
+ var replica=remote.slot.pilot
+ check(first.clip_rate==0.0 and second.clip_rate==0.0 and replica.sampling_jump
+  and absf(replica.player.current_animation_position-second.clip_time)<.001,
+  "Remote frogs apply small authoritative jump pose updates")
+ game.party.remove_record(remote.key)
+
 func run():
  game=load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -307,6 +396,8 @@ func run():
  await check_movement()
  await check_turning()
  await check_planting()
+ await check_jump_timing()
+ check_jump_snapshots()
  controls.neutralize()
  var file=FileAccess.open("res://../state/gait_smoke.json",FileAccess.WRITE)
  file.store_string(JSON.stringify({"checks":checks,"failures":failures,"measurements":measurements,

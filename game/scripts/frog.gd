@@ -24,6 +24,10 @@ const FootPlant = preload("res://scripts/foot_plant.gd")
 const CLIMB_ENTRY_MIN = .10
 const CLIMB_ENTRY_COS = .94
 const TRUNK_OFFSET = .14
+const JUMP_PUSH_POSE = .20
+const JUMP_APEX_POSE = .48
+const JUMP_BRACE_POSE = .84
+enum JumpPhase { NONE, CROUCH, FLIGHT, LANDING }
 var rides:ExplorerRides
 var actor_layer=1
 var render_layer=0
@@ -34,6 +38,12 @@ var resize_message=""
 var resize_notice_after=0
 var jump_factor=1.0
 var jump_duration=.68
+var jump_phase=JumpPhase.NONE
+var jump_elapsed=0.0
+var jump_launch_speed=0.0
+var jump_pose=0.0
+var landing_pose=0.0
+var sampling_jump=false
 var last_safe_position=Vector3.ZERO
 var last_safe_world:WoodlandWorld
 var woodland:WoodlandWorld
@@ -115,7 +125,17 @@ func select_species(index):
   animation.loop_mode=Animation.LOOP_LINEAR if clip in LOOPING else Animation.LOOP_NONE
   for track in range(animation.get_track_count()):
    var path=animation.track_get_path(track)
-   if path.get_subname_count()>0 and path.get_subname(0)=="root":animation.track_set_enabled(track,false)
+   if path.get_subname_count()==0:continue
+   if path.get_subname(0)=="root":animation.track_set_enabled(track,false)
+   if clip=="Big_Jump" and path.get_subname(0)=="DEF-spine" and animation.track_get_type(track)==Animation.TYPE_POSITION_3D:
+    # Legacy clips lift the whole rig through a second, baked trajectory.
+    var standing_height=animation.track_get_key_value(track,0).y
+    for key in animation.track_get_key_count(track):
+     var offset:Vector3=animation.track_get_key_value(track,key)
+     var push_fraction=clampf(animation.track_get_key_time(track,key)/(animation.length*JUMP_PUSH_POSE),0.0,1.0)
+     var crouch=sin(push_fraction*PI)
+     offset.y=minf(offset.y,standing_height+.004-.009*crouch*crouch)
+     animation.track_set_key_value(track,key,offset)
  # AFK's Climb already pitches the skeleton upright. Remove that bulk pose
  # before orienting it onto the current trunk, so it is not rotated twice.
  var spine=skeleton.find_bone("DEF-spine.003")
@@ -126,7 +146,10 @@ func select_species(index):
  climb_correction=Basis((climb_rotation*idle_spine_rotation.inverse()).inverse())
  var call_path="res://assets/audio/"+str(SPECIES[species].get("call","croak.wav"))
  if ResourceLoader.exists(call_path):sound.stream=load(call_path)
- action_timer=0;catch_timer=-1;current_clip="";_play("Living_Idle")
+ catch_timer=-1;current_clip=""
+ if jump_phase==JumpPhase.NONE:
+  action_timer=0;_play("Living_Idle")
+ else:_sample_jump(jump_pose)
  event_occurred.emit("frog_switched",{"species":SPECIES[species].name})
 
 func set_render_layer(value:int,node:Node=null):
@@ -138,8 +161,12 @@ func _play(clip,rate=1.0):
  if not player.has_animation(clip):return
  if foot_plant and (clip!="Slow_Walk" or current_clip!=clip or signf(rate)!=signf(player.speed_scale)):
   foot_plant.clear()
- player.speed_scale=rate
- if current_clip!=clip:player.play(clip,.12);current_clip=clip
+ var sampled=clip=="Big_Jump" and is_zero_approx(rate)
+ player.speed_scale=1.0 if sampled else rate
+ if current_clip!=clip or sampling_jump!=sampled:
+  # A zero clip speed still allows the incoming blend to advance.
+  player.play(clip,.045 if sampled else .12,0.0 if sampled else 1.0)
+  current_clip=clip;sampling_jump=sampled
 
 func _ground_animation(displacement:Vector3,yaw_delta:float,delta:float):
  var movement=Vector3(displacement.x,0,displacement.z)
@@ -169,6 +196,72 @@ func _water_transition(clip):
  action_name=clip;action_timer=.60
  _play(clip,player.get_animation(clip).length/action_timer)
 
+func _sample_jump(phase:float):
+ jump_pose=phase
+ _play("Big_Jump",0.0)
+ if player.current_animation=="Big_Jump":
+  # Leave the player running so the next grounded clip can blend from this pose.
+  player.seek(minf(phase,.999)*player.current_animation_length,true,true)
+
+func _start_flight():
+ jump_phase=JumpPhase.FLIGHT
+ jump_launch_speed=velocity.y
+ action_timer=jump_duration
+ _sample_jump(JUMP_PUSH_POSE)
+ event_occurred.emit("jump",{})
+
+func _push_from_ground():
+ var launch=sqrt(jump_factor)
+ velocity.y=3.1*launch;hop_impulse=forward()*(1.1*launch);coyote=0
+ var takeoff=Vector2(velocity.x,velocity.z).limit_length(FrogBodyMetrics.WALK_SPEED*launch)
+ velocity.x=takeoff.x;velocity.z=takeoff.y
+ _start_flight()
+
+func _request_jump():
+ if jump_phase in [JumpPhase.CROUCH,JumpPhase.FLIGHT]:return
+ if mode!="CLIMB" and mode!="SWIM" and not is_on_floor() and coyote<=0:return
+ jump_factor=metrics.factor;jump_duration=.68*sqrt(jump_factor)
+ var launch=sqrt(jump_factor)
+ action_name="Big_Jump"
+ if mode=="CLIMB":
+  var radial=Vector3(sin(climb_angle),0,cos(climb_angle))
+  _leave_tree()
+  hop_impulse=radial*(1.8*launch);velocity=hop_impulse+Vector3.UP*(2.7*launch)
+  _start_flight()
+ elif mode=="SWIM":
+  mode="LAND";position.y=.12*jump_factor;velocity.y=2.6*launch
+  hop_impulse=forward()*(1.3*launch)
+  _start_flight()
+ elif is_on_floor():
+  jump_phase=JumpPhase.CROUCH;jump_elapsed=0.0;action_timer=0.0
+  _sample_jump(0.0)
+ else:_push_from_ground()
+
+func _clear_jump():
+ if jump_phase==JumpPhase.NONE:return
+ jump_phase=JumpPhase.NONE;action_timer=0.0;action_name=""
+ hop_impulse=Vector3.ZERO
+
+func _jump_recovery_time()->float:
+ return clampf(.13*sqrt(jump_factor),.08,.23)
+
+func _update_jump_pose(delta:float):
+ if jump_phase==JumpPhase.FLIGHT:
+  if is_on_floor() and velocity.y<=0:
+   jump_phase=JumpPhase.LANDING;jump_elapsed=0.0;landing_pose=jump_pose
+   hop_impulse=Vector3.ZERO;action_timer=0.0
+   return
+  var target=lerpf(JUMP_PUSH_POSE,JUMP_APEX_POSE,1.0-clampf(velocity.y/jump_launch_speed,0.0,1.0))
+  if velocity.y<0:
+   target=lerpf(JUMP_APEX_POSE,JUMP_BRACE_POSE,clampf(-velocity.y/jump_launch_speed,0.0,1.0))
+  # Limit the pose change after a head hit or a sudden downward collision.
+  _sample_jump(move_toward(jump_pose,maxf(jump_pose,target),delta*3.0))
+ elif jump_phase==JumpPhase.LANDING:
+  jump_elapsed+=delta
+  var recover=_jump_recovery_time()
+  if jump_elapsed>=recover or not is_on_floor():_clear_jump()
+  else:_sample_jump(lerpf(landing_pose,1.0,jump_elapsed/recover))
+
 func request_action(action):
  if action=="next_frog":select_species(species+1);return
  if action=="reset":reset_position();return
@@ -176,19 +269,10 @@ func request_action(action):
  if action=="jump" and rides and rides.active():rides.jump_out();return
  if action=="reset_size":try_resize(1.0);return
  if action=="jump":
-  if action_timer>0 and action_name=="Big_Jump" and (not is_on_floor() or velocity.y>0):return
-  var launch=sqrt(metrics.factor)
-  if mode=="CLIMB":
-   var tree=woodland.trees[tree_index];var radial=Vector3(sin(climb_angle),0,cos(climb_angle));_leave_tree();hop_impulse=radial*(1.8*launch);velocity=hop_impulse+Vector3.UP*(2.7*launch)
-  elif mode=="SWIM":
-   mode="LAND";position.y=.12*metrics.factor;velocity.y=2.6*launch;hop_impulse=forward()*(1.3*launch)
-  elif is_on_floor() or coyote>0:
-   velocity.y=3.1*launch;hop_impulse=forward()*(1.1*launch);coyote=0
-   var takeoff=Vector2(velocity.x,velocity.z).limit_length(FrogBodyMetrics.WALK_SPEED*launch);velocity.x=takeoff.x;velocity.z=takeoff.y
-  else:return
-  jump_factor=metrics.factor;jump_duration=.68*launch
-  action_timer=jump_duration;action_name="Big_Jump";_play("Big_Jump",player.get_animation("Big_Jump").length/jump_duration);event_occurred.emit("jump",{});return
+  _request_jump();return
+ if jump_phase in [JumpPhase.CROUCH,JumpPhase.FLIGHT]:return
  if action_timer>0 and not (action_name in ["Water_Entry","Shore_Exit"]):return
+ if action in ["catch_fly","croak","silly"]:_clear_jump()
  match action:
   "catch_fly":
    catch_index=woodland.nearest_fly(eye_position(),metrics.tongue_range());catch_timer=.32
@@ -203,6 +287,7 @@ func request_action(action):
    action_name=SILLY[rng.randi_range(0,SILLY.size()-1)];action_timer=player.get_animation(action_name).length;_play(action_name);event_occurred.emit("silly",{"clip":action_name})
 
 func release_contacts():
+ _clear_jump()
  if foot_plant:foot_plant.clear()
  if mode=="CLIMB":_leave_tree()
  tree_index=-1;catch_timer=-1;catch_index=-1;tongue.visible=false
@@ -223,6 +308,7 @@ func reset_position(checked_spawn:Variant=null):
   destination=result.position
  release_contacts()
  position=destination;velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO;heading=woodland.spawn_heading;mode="LAND";action_timer=0;grab_cooldown=1;current_clip="";visual_root.basis=Basis(Vector3.UP,heading)
+ coyote=0.0
  last_safe_position=destination;last_safe_world=woodland
  return true
 
@@ -381,9 +467,16 @@ func _physics_process(delta):
  if mode=="SWIM" and not wet:
   mode="LAND";position.y=maxf(position.y,woodland.ground_height(position.x,position.z)+.02*size)
   _water_transition("Shore_Exit");event_occurred.emit("shore_exit",{})
- elif wet and mode!="SWIM":
+ elif wet and mode!="SWIM" and not (jump_phase==JumpPhase.FLIGHT and velocity.y>0):
+  _clear_jump()
   mode="SWIM";hop_impulse=Vector3.ZERO
   _water_transition("Water_Entry");event_occurred.emit("water_entry",{})
+ if jump_phase==JumpPhase.CROUCH:
+  jump_elapsed+=delta
+  var windup=clampf(.052*sqrt(jump_factor),.035,.075)
+  if jump_elapsed<windup:_sample_jump(JUMP_PUSH_POSE*jump_elapsed/windup)
+  elif is_on_floor() or coyote>0:_push_from_ground()
+  else:_clear_jump()
  var frame_forward=camera_rig.planar_forward() if camera_rig else Vector3.FORWARD
  var frame_right=frame_forward.cross(Vector3.UP)
  var direction=(frame_right*m.x-frame_forward*m.y)
@@ -394,7 +487,7 @@ func _physics_process(delta):
   frame_forward=forward();frame_right=frame_forward.cross(Vector3.UP)
   direction=frame_forward*(-m.y)
  var speed=metrics.swim_speed() if mode=="SWIM" else metrics.walk_speed()
- var jumping=action_timer>0 and action_name=="Big_Jump"
+ var jumping=action_timer>0 and jump_phase==JumpPhase.FLIGHT
  if jumping:speed=FrogBodyMetrics.WALK_SPEED*sqrt(jump_factor)
  var planar_input=(direction+frame_right*aux.x).limit_length()
  var desired=planar_input*speed
@@ -403,14 +496,20 @@ func _physics_process(delta):
   heading+=controls.remote_velocity.w*delta
   desired=forward()*controls.remote_velocity.x+forward().cross(Vector3.UP)*controls.remote_velocity.y
  if jumping:desired+=hop_impulse
+ if jump_phase==JumpPhase.CROUCH:desired=Vector3.ZERO
  var crawling=mode=="LAND" and is_on_floor() and not (jumping or frozen or remote)
  if crawling:
   var horizontal=Vector2(velocity.x,velocity.z)
   var target=Vector2(desired.x,desired.z)
   # Brake to rest before accelerating in the opposite direction.
   if horizontal.dot(target)<0:target=Vector2.ZERO
-  var ramp=CRAWL_BRAKING if target.length_squared()<horizontal.length_squared() else CRAWL_ACCELERATION
-  horizontal=horizontal.move_toward(target,delta*ramp*size)
+  var braking=target.length_squared()<horizontal.length_squared()
+  var ramp=(CRAWL_BRAKING if braking else CRAWL_ACCELERATION)*size
+  if jump_phase==JumpPhase.LANDING and braking:
+   # Absorb the excess landing speed across the bracing pose.
+   var remaining=maxf(_jump_recovery_time()-jump_elapsed,delta)
+   ramp=maxf(ramp,horizontal.distance_to(target)/remaining)
+  horizontal=horizontal.move_toward(target,delta*ramp)
   velocity.x=horizontal.x;velocity.z=horizontal.y
  else:
   var acceleration=3.5 if jumping else 3.5*size
@@ -437,6 +536,8 @@ func _physics_process(delta):
  if position.y < woodland.recovery_floor:reset_position();event_occurred.emit("recovered",{});return
  if is_on_floor():last_safe_position=position;last_safe_world=woodland
  visual_root.basis=Basis(Vector3.UP,heading)
+ _update_jump_pose(delta)
+ if jump_phase!=JumpPhase.NONE:return
  if mode=="LAND" and grab_cooldown<=0 and action_timer<=0 and (remote or direction.length()>CLIMB_ENTRY_MIN):
   var approach=desired if remote else planar_input
   if _try_climb(approach,m,size):return

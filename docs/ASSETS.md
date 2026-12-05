@@ -415,6 +415,22 @@ movement with light strafe on level ground and backward movement on a
 fully weighted stance. Pad contact across every toe, balance and tall-step
 negotiation remain separate from this solve.
 
+### Jump poses
+
+The five older `Big_Jump` clips include roughly half a meter of upward
+translation in the root spine at default game scale. Godot limits that
+track to a small amount of posture movement and supplies the jump height
+through the collision body. The older rigs get a shallow crouch before
+push-off. The original red-eyed rig uses its authored crouch and brace.
+
+The jump samples the authored pose through ascent and descent using
+vertical velocity. It holds the brace near the end of a long fall and
+starts recovery on floor contact. Landing brakes toward the player's
+requested ground speed during the recovery pose. Jump height and the
+impulse at launch use the frog's launch size. The gait suite exercises
+this timing on all six models and checks that a long drop keeps the
+airborne pose.
+
 The v4 pass refined the shoulder and hip attachments with
 buried root rims and a gradual blend from torso skin weights into the upper
 limbs. Tapered calves, narrower ankles and softer joint folds distinguish the
