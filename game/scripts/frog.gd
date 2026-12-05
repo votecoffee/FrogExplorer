@@ -9,12 +9,17 @@ const SPECIES = [
  {"name":"White’s tree frog","file":"whites","pitch":0.95},
  {"name":"Red-eyed tree frog","file":"red_eye_original","pitch":1.3,"walk_contact_speed":.2016},
  {"name":"American toad","file":"american_toad","pitch":1.0,"call":"american_toad.wav"}]
-const LOOPING=["Idle","Living_Idle","Slow_Walk","Swim","Climb","Toe_Tap","Swamp_Shuffle","Disco_Frog"]
+const LOOPING=["Idle","Living_Idle","Slow_Walk","Turn_Left","Turn_Right","Swim","Climb","Toe_Tap","Swamp_Shuffle","Disco_Frog"]
+const REVERSED_TURN_CLIPS=["montane","toad","bullfrog","whites","american_toad"]
 const SILLY=["Toe_Tap","Foot_Wave","Swamp_Shuffle","Disco_Frog","Victory_Ribbit","Breakdance"]
 const CRAWL_ACCELERATION = .65
 const CRAWL_BRAKING = 2.6
 const WALK_CADENCE_REFERENCE = .20
 const MAX_WALK_RATE = 2.8
+const STEERING_RATE = 1.8
+const TURN_CYCLE_ANGLE = PI/3.0
+const MIN_TURN_SPEED = .12
+const MAX_TURN_RATE = 3.0
 const FootPlant = preload("res://scripts/foot_plant.gd")
 const CLIMB_ENTRY_MIN = .10
 const CLIMB_ENTRY_COS = .94
@@ -61,6 +66,7 @@ var rng=RandomNumberGenerator.new()
 var climb_correction=Basis.IDENTITY
 var idle_spine_rotation=Quaternion.IDENTITY
 var walk_reference_speed=WALK_CADENCE_REFERENCE
+var reversed_turn_clips=false
 var foot_plant:FootPlant
 
 func _ready():
@@ -88,8 +94,11 @@ func select_species(index):
   model=(load(asset_path) as PackedScene).instantiate()
  else:model=StarterFrog.create(species)
  walk_reference_speed=WALK_CADENCE_REFERENCE
+ reversed_turn_clips=false
  if not model.get_meta("starter_model",false):
   walk_reference_speed=float(SPECIES[species].get("walk_contact_speed",WALK_CADENCE_REFERENCE))
+  # The imported legacy labels oppose the spine lean in Godot's yaw convention.
+  reversed_turn_clips=SPECIES[species].file in REVERSED_TURN_CLIPS
  model.scale=Vector3.ONE*(2.8*metrics.factor);visual_root.add_child(model)
  set_render_layer(render_layer)
  player=null;skeleton=null;_find_nodes(model)
@@ -132,10 +141,18 @@ func _play(clip,rate=1.0):
  player.speed_scale=rate
  if current_clip!=clip:player.play(clip,.12);current_clip=clip
 
-func _ground_animation(displacement:Vector3,delta:float):
+func _ground_animation(displacement:Vector3,yaw_delta:float,delta:float):
  var movement=Vector3(displacement.x,0,displacement.z)
  var speed=movement.length()/delta
  if speed<=.025*metrics.factor:
+  var yaw_speed=absf(yaw_delta)/delta
+  if yaw_speed>MIN_TURN_SPEED:
+   var turn_left=(yaw_delta>0.0)!=reversed_turn_clips
+   var clip="Turn_Left" if turn_left else "Turn_Right"
+   if player.has_animation(clip):
+    var duration=player.get_animation(clip).length
+    _play(clip,minf(yaw_speed*duration/TURN_CYCLE_ANGLE,MAX_TURN_RATE))
+    return
   _play("Living_Idle")
   return
  var rate=minf(speed/(walk_reference_speed*metrics.factor),MAX_WALK_RATE)
@@ -370,8 +387,10 @@ func _physics_process(delta):
  var frame_forward=camera_rig.planar_forward() if camera_rig else Vector3.FORWARD
  var frame_right=frame_forward.cross(Vector3.UP)
  var direction=(frame_right*m.x-frame_forward*m.y)
- if camera_rig and camera_rig.view_mode!=0:
-  heading-=m.x*delta*1.8
+ var steering=camera_rig and camera_rig.view_mode!=0
+ var heading_before=heading
+ if steering:
+  heading-=m.x*delta*STEERING_RATE
   frame_forward=forward();frame_right=frame_forward.cross(Vector3.UP)
   direction=frame_forward*(-m.y)
  var speed=metrics.swim_speed() if mode=="SWIM" else metrics.walk_speed()
@@ -379,7 +398,7 @@ func _physics_process(delta):
  if jumping:speed=FrogBodyMetrics.WALK_SPEED*sqrt(jump_factor)
  var planar_input=(direction+frame_right*aux.x).limit_length()
  var desired=planar_input*speed
- if direction.length()>.05 and (not camera_rig or camera_rig.view_mode==0):heading=lerp_angle(heading,atan2(direction.x,direction.z),minf(1,delta*10))
+ if direction.length()>.05 and not steering:heading=lerp_angle(heading,atan2(direction.x,direction.z),minf(1,delta*10))
  if remote:
   heading+=controls.remote_velocity.w*delta
   desired=forward()*controls.remote_velocity.x+forward().cross(Vector3.UP)*controls.remote_velocity.y
@@ -424,7 +443,9 @@ func _physics_process(delta):
  if action_timer<=0:
   if mode=="SWIM":_play("Swim",1.2 if desired.length()>.1*size else .55)
   elif not is_on_floor():_play("Hop")
-  else:_ground_animation(position-movement_origin,delta)
+  else:
+   var yaw_delta=angle_difference(heading_before,heading) if steering or remote else 0.0
+   _ground_animation(position-movement_origin,yaw_delta,delta)
 
 func _catch_update(delta):
  tongue.visible=false

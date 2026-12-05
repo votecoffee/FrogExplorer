@@ -150,6 +150,83 @@ func check_movement():
  check(pilot.current_clip=="Slow_Walk" and pilot.get_real_velocity().dot(pilot.forward())>.40,
   "The same held movement resumes the walk when the wall clears")
 
+func check_turning():
+ controls.neutralize()
+ pilot.try_resize(1.0)
+ var results={}
+ for species in FrogPilot.SPECIES.size():
+  pilot.select_species(species)
+  var reversed=species!=4 and not pilot.model.get_meta("starter_model",false)
+  var name=FrogPilot.SPECIES[species].name
+  var turns=[]
+  for view in [1,2]:
+   game.camera_rig.view_mode=view
+   controls.neutralize()
+   pilot.reset_position()
+   await step(8)
+   var origin=pilot.position
+   var correct=true
+   for side in [-1.0,1.0]:
+    var from_yaw=pilot.heading
+    hold(Vector2(side,0))
+    await step(20)
+    var yaw=angle_difference(from_yaw,pilot.heading)
+    var expected="Turn_Left" if (side<0.0)!=reversed else "Turn_Right"
+    var rate=pilot.player.speed_scale
+    correct=correct and pilot.current_clip==expected and -side*yaw>.55 and rate>0.0
+    turns.append({"camera":ExplorerCamera.NAMES[view],"clip":pilot.current_clip,
+     "yaw_deg":rad_to_deg(yaw),"rate":rate})
+   var planar_drift=Vector2(pilot.position.x-origin.x,pilot.position.z-origin.z).length()
+   check(correct and planar_drift<.005,name+" steps both ways in "+ExplorerCamera.NAMES[view])
+  results[FrogPilot.SPECIES[species].file]=turns
+ measurements["pivot_turns"]=results
+
+ # Use the original rig for the playback, transitions and ROS yaw checks.
+ pilot.select_species(4)
+ game.camera_rig.view_mode=1
+ controls.neutralize()
+ pilot.reset_position()
+ await step(12)
+ hold(Vector2(.35,0))
+ await step(20)
+ var partial_rate=pilot.player.speed_scale
+ hold(Vector2.RIGHT)
+ await step(12)
+ var full_rate=pilot.player.speed_scale
+ check(pilot.current_clip=="Turn_Right" and absf(partial_rate/full_rate-.35)<.025,
+  "Partial steering plays a slower step cycle")
+ var length=pilot.player.current_animation_length
+ var phase_before=pilot.player.current_animation_position/length
+ var yaw_before=pilot.heading
+ await step(82)
+ var phase_advanced=pilot.player.current_animation_position/length-phase_before
+ var expected_phase=absf(angle_difference(yaw_before,pilot.heading))/FrogPilot.TURN_CYCLE_ANGLE
+ check(pilot.current_clip=="Turn_Right" and expected_phase>2.0
+  and absf(wrapf(phase_advanced-expected_phase,-.5,.5))<.08,
+  "Held steering repeats steps across multiple turns in proportion to yaw")
+ controls.neutralize()
+ yaw_before=pilot.heading
+ await step(10)
+ check(pilot.current_clip=="Living_Idle" and absf(angle_difference(yaw_before,pilot.heading))<.005,
+  "Releasing steering stops rotation and returns to living idle")
+ hold(Vector2(.45,-.89))
+ await step(35)
+ check(pilot.current_clip=="Slow_Walk","Translating while steering uses the walk cycle")
+
+ controls.neutralize()
+ game.camera_rig.view_mode=0
+ pilot.reset_position()
+ await step(10)
+ for i in range(20):
+  controls.accept_remote({"kind":"velocity","yaw":.6,"ttl":.5})
+  await physics_frame
+ check(pilot.current_clip=="Turn_Left" and pilot.get_real_velocity().length()<.02,
+  "ROS yaw alone uses a ground turn even in the overhead view")
+ controls.neutralize()
+ game.camera_rig.view_mode=1
+ pilot.reset_position()
+ await step(12)
+
 func sample_contacts():
  var rig=pilot.skeleton
  for limb in pilot.foot_plant.limbs:
@@ -228,6 +305,7 @@ func run():
  pilot.select_species(4)
  check(absf(authored-pilot.walk_reference_speed)<.007,"The red-eyed frog cadence agrees with native marker samples")
  await check_movement()
+ await check_turning()
  await check_planting()
  controls.neutralize()
  var file=FileAccess.open("res://../state/gait_smoke.json",FileAccess.WRITE)

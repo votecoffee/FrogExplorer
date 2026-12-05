@@ -183,6 +183,8 @@ In menus, use the left stick/D-pad or arrows to select, **A / Enter** to activat
 
 On land, hold a movement key or the D-pad to reach full crawl speed in about 0.8 seconds. A partial stick deflection ramps toward a slower speed. Releasing movement brakes the frog to rest. The walk animation follows how far the frog moves, reverses when backing up, and returns to idle when a wall blocks movement.
 
+In the behind and first-person views, steer left or right while standing still to take small steps in place. A light stick deflection steps more slowly. Add forward or backward input to steer while walking.
+
 The red-eyed tree frog plants its feet on the ground between steps, including when backing up on a gentle slope.
 
 Walk into a trunk and keep holding your approach direction to climb in any camera view. The right stick or J/L circles the trunk while you climb. Release movement or change direction to use up/down for ascent and descent and either horizontal input for circling. X/Space jumps away.
@@ -460,7 +462,7 @@ The climbing suite checks 16 approach headings in all three cameras for each fro
 python scripts/wait_engine.py --log state/climb.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --script res://scripts/climb_smoke.gd -- --test-session --no-ros
 ```
 
-The gait suite samples the six full frog models and checks cadence at three sizes, reverse playback and blocked movement. It measures the red-eyed tree frog's planted toe positions on level and sloped collision surfaces and checks contact release during resizing, jumping and switching frogs. Run it with the imported frog assets.
+The gait suite samples the six full frog models and checks cadence at three sizes, reverse playback, blocked movement and turns in place. It measures the red-eyed tree frog's planted toe positions on level and sloped collision surfaces and checks contact release during resizing, jumping and switching frogs. Run it with the imported frog assets.
 
 ```powershell
 python scripts/wait_engine.py --log state/gait.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --fixed-fps 60 --script res://scripts/gait_smoke.gd -- --test-session --no-ros

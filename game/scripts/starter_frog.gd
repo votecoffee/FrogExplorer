@@ -62,20 +62,23 @@ static func create(species:int)->Node3D:
  var library=AnimationLibrary.new();player.add_animation_library("",library)
  for clip in CLIPS:
   var animation=Animation.new();animation.length=2.0 if clip in ["Living_Idle","Idle"] else 1.2
-  var spine=[];var jaw=[];var left=[];var right=[];var legs=[]
+  var spine=[];var jaw=[];var left=[];var right=[];var left_leg=[];var right_leg=[]
+  var turn=1.0 if clip=="Turn_Left" else -1.0 if clip=="Turn_Right" else 0.0
   for step in range(9):
    var phase=step/8.0;var wave=sin(phase*TAU);var pulse=sin(phase*PI)
    var dance=clip in ["Breakdance","Disco_Frog","Swamp_Shuffle","Victory_Ribbit"]
    var moving=clip in ["Slow_Walk","Swim","Climb","Hop","Toe_Tap","Foot_Wave","Shore_Exit","Water_Entry"]
-   spine.append(Vector3(.025*wave,0,.18*wave if dance else 0))
+   spine.append(Vector3(.025*wave,.10*turn*pulse*pulse,.18*wave if dance else 0))
    jaw.append(Vector3(.5*pulse if clip in ["Croak","Catch_Fly","Catch_Fly_Swallow","Tongue_Snap","Swallow","Victory_Ribbit"] else 0,0,0))
    var amount=.35*wave if moving or dance else .02*wave
+   if turn!=0.0:amount=.24*turn*wave
    if clip=="Big_Jump":amount=-.7*pulse
    if clip=="Face_Wipe":amount=-.9*pulse
    left.append(Vector3(amount,0,.08*wave));right.append(Vector3(-amount,0,-.08*wave))
-   legs.append(Vector3(.5*pulse if clip=="Big_Jump" else amount,0,0))
+   var leg=.5*pulse if clip=="Big_Jump" else amount
+   left_leg.append(Vector3(-leg if turn!=0.0 else leg,0,0));right_leg.append(Vector3(leg,0,0))
   rotation_track(animation,"DEF-spine.003",spine);rotation_track(animation,"FX-jaw",jaw)
   rotation_track(animation,"DEF-upper_arm.L",left);rotation_track(animation,"DEF-upper_arm.R",right)
-  rotation_track(animation,"DEF-thigh.L",legs);rotation_track(animation,"DEF-thigh.R",legs)
+  rotation_track(animation,"DEF-thigh.L",left_leg);rotation_track(animation,"DEF-thigh.R",right_leg)
   library.add_animation(clip,animation)
  return model

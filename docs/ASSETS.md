@@ -392,6 +392,13 @@ The five legacy walks keep the existing cadence reference. Their short strides
 would need more than 10 times their authored rate to match the 0.52 m/s crawl
 cap. Longer authored steps are needed to reduce their visible foot sliding.
 
+The imported turn clips return their toe markers to the starting positions.
+On the five legacy rigs, `Turn_Left` leans about 4.6° toward the frog's right
+and `Turn_Right` leans the other way. The original red-eyed clips lean about
+10.2° in the direction of their names. The game chooses the clip by the
+measured direction and plays one cycle per 60° of in-place pivot, up to
+3× playback. It uses the walk cycle once the frog is moving across the ground.
+
 ### Red-eyed tree frog foot planting
 
 During `Slow_Walk`, each foot samples the ground beneath its middle toe at
