@@ -392,6 +392,22 @@ The five legacy walks keep the existing cadence reference. Their short strides
 would need more than 10 times their authored rate to match the 0.52 m/s crawl
 cap. Longer authored steps are needed to reduce their visible foot sliding.
 
+### Red-eyed tree frog foot planting
+
+During `Slow_Walk`, each foot samples the ground beneath its middle toe at
+the start of its stance phase. The foot holds that world position until swing.
+Forefeet and hindfeet alternate in diagonal pairs, using the same phases in
+reverse when backing up. The post-animation solve preserves segment lengths
+and the authored bend direction. It blends out excessive corrections at the
+edge of a limb's reach. Changing clips, resizing, recovering or switching
+species clears the old ground targets.
+
+The gait suite compares unmodified and planted toe markers during forward
+movement with light strafe on level ground and backward movement on a
+9-degree slope. These measurements cover the middle toe of each foot during
+fully weighted stance. Pad contact across every toe, balance and tall-step
+negotiation remain separate from this solve.
+
 The v4 pass refined the shoulder and hip attachments with
 buried root rims and a gradual blend from torso skin weights into the upper
 limbs. Tapered calves, narrower ankles and softer joint folds distinguish the

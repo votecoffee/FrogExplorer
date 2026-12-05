@@ -10,6 +10,8 @@ var controls:ExplorerControls
 var checks=[]
 var failures=[]
 var measurements={}
+var contact_errors:Array[float]=[]
+var contact_counts:Dictionary={}
 
 func _initialize():
  run.call_deferred()
@@ -148,6 +150,69 @@ func check_movement():
  check(pilot.current_clip=="Slow_Walk" and pilot.get_real_velocity().dot(pilot.forward())>.40,
   "The same held movement resumes the walk when the wall clears")
 
+func sample_contacts():
+ var rig=pilot.skeleton
+ for limb in pilot.foot_plant.limbs:
+  if not limb.planted or limb.weight<.99:continue
+  var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
+  contact_errors.append(tip.distance_to(limb.anchor)/pilot.metrics.factor)
+  var name=rig.get_bone_name(limb.tip)
+  contact_counts[name]=contact_counts.get(name,0)+1
+
+func contact_run(board:StaticBody3D,move:Vector2,strafe:float,apply:bool)->Dictionary:
+ controls.neutralize()
+ pilot.reset_position(board.position+Vector3.UP*.15)
+ pilot.foot_plant.active=apply
+ await step(15)
+ controls.remote_aux=Vector2(strafe,0)
+ hold(move)
+ await step(66)
+ contact_errors.clear()
+ contact_counts.clear()
+ pilot.skeleton.skeleton_updated.connect(sample_contacts)
+ await step(95)
+ pilot.skeleton.skeleton_updated.disconnect(sample_contacts)
+ var middle=median(contact_errors) if not contact_errors.is_empty() else INF
+ return {"samples":contact_counts.duplicate(),"median_error_m":middle,
+  "max_error_m":contact_errors.max() if not contact_errors.is_empty() else INF}
+
+func check_planting():
+ controls.neutralize()
+ pilot.try_resize(1.0)
+ var board=StaticBody3D.new()
+ board.position=pilot.woodland.spawn_point+Vector3.UP*1.5
+ var collision=CollisionShape3D.new()
+ var box=BoxShape3D.new()
+ box.size=Vector3(5,.2,5)
+ collision.shape=box
+ board.add_child(collision)
+ game.add_child(board)
+ for scenario in [["forward with slight strafe",Vector2.UP,.16,0.0],
+   ["backward on a 9-degree slope",Vector2.DOWN,0.0,9.0]]:
+  board.rotation_degrees.x=scenario[3]
+  var unmodified=await contact_run(board,scenario[1],scenario[2],false)
+  var planted=await contact_run(board,scenario[1],scenario[2],true)
+  measurements["plant_"+scenario[0]]={"authored":unmodified,"planted":planted}
+  check(unmodified.samples.size()==4 and planted.samples.size()==4 and planted.samples.values().min()>=10,
+   "All four feet use their stance phase "+scenario[0])
+  check(planted.median_error_m<.004 and planted.median_error_m<unmodified.median_error_m*.30,
+   "Planting reduces median toe drift "+scenario[0])
+ check(pilot.foot_plant.limbs.any(func(limb):return limb.planted),"Walking holds a world contact before resizing")
+ var resized=pilot.try_resize(1.5)
+ check(resized and pilot.foot_plant.limbs.all(func(limb):return not limb.planted),
+  "Resizing clears the old foot targets")
+ hold(Vector2.DOWN)
+ for i in range(60):
+  if pilot.foot_plant.limbs.any(func(limb):return limb.planted):break
+  await physics_frame
+ check(pilot.foot_plant.limbs.any(func(limb):return limb.planted),"Walking reacquires foot targets after resizing")
+ pilot.request_action("jump")
+ check(pilot.action_name=="Big_Jump" and pilot.foot_plant.limbs.all(func(limb):return not limb.planted),
+  "Jumping releases every stance target")
+ pilot.select_species(2)
+ check(pilot.foot_plant==null,"Switching to a legacy rig releases the original rig's targets")
+ board.queue_free()
+
 func run():
  game=load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -163,6 +228,7 @@ func run():
  pilot.select_species(4)
  check(absf(authored-pilot.walk_reference_speed)<.007,"The red-eyed frog cadence agrees with native marker samples")
  await check_movement()
+ await check_planting()
  controls.neutralize()
  var file=FileAccess.open("res://../state/gait_smoke.json",FileAccess.WRITE)
  file.store_string(JSON.stringify({"checks":checks,"failures":failures,"measurements":measurements,

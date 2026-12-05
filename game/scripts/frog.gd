@@ -15,6 +15,7 @@ const CRAWL_ACCELERATION = .65
 const CRAWL_BRAKING = 2.6
 const WALK_CADENCE_REFERENCE = .20
 const MAX_WALK_RATE = 2.8
+const FootPlant = preload("res://scripts/foot_plant.gd")
 const CLIMB_ENTRY_MIN = .10
 const CLIMB_ENTRY_COS = .94
 const TRUNK_OFFSET = .14
@@ -60,6 +61,7 @@ var rng=RandomNumberGenerator.new()
 var climb_correction=Basis.IDENTITY
 var idle_spine_rotation=Quaternion.IDENTITY
 var walk_reference_speed=WALK_CADENCE_REFERENCE
+var foot_plant:FootPlant
 
 func _ready():
  rng.randomize();floor_snap_length=.18;floor_max_angle=deg_to_rad(55)
@@ -78,6 +80,8 @@ func _find_nodes(node):
 
 func select_species(index):
  species=posmod(index,SPECIES.size())
+ if foot_plant:foot_plant.clear()
+ foot_plant=null
  if is_instance_valid(model):model.queue_free()
  var asset_path="res://assets/frogs/"+SPECIES[species].file+".glb"
  if ResourceLoader.exists(asset_path) and not "--starter-models" in OS.get_cmdline_user_args():
@@ -90,6 +94,12 @@ func select_species(index):
  set_render_layer(render_layer)
  player=null;skeleton=null;_find_nodes(model)
  assert(player!=null and skeleton!=null,"Frog asset missing its rig")
+ if SPECIES[species].file=="red_eye_original" and not model.get_meta("starter_model",false):
+  var modifier=FootPlant.new()
+  if modifier.bind_rig(skeleton):
+   foot_plant=modifier
+   skeleton.add_child(foot_plant)
+  else:modifier.free()
  # Physical movement belongs to CharacterBody3D. Cancel baked root offsets.
  for clip in player.get_animation_list():
   var animation=player.get_animation(clip)
@@ -117,6 +127,8 @@ func set_render_layer(value:int,node:Node=null):
 
 func _play(clip,rate=1.0):
  if not player.has_animation(clip):return
+ if foot_plant and (clip!="Slow_Walk" or current_clip!=clip or signf(rate)!=signf(player.speed_scale)):
+  foot_plant.clear()
  player.speed_scale=rate
  if current_clip!=clip:player.play(clip,.12);current_clip=clip
 
@@ -130,6 +142,9 @@ func _ground_animation(displacement:Vector3,delta:float):
  # The forward stride's contact sweep must reverse when the frog backs up.
  if movement.dot(forward())<-.5*movement.length():rate=-rate
  _play("Slow_Walk",rate)
+ if foot_plant and player.current_animation=="Slow_Walk":
+  foot_plant.sample_ground(self,player.current_animation_position/player.current_animation_length,
+   metrics.factor,delta)
 
 func _water_transition(clip):
  if not player or not player.has_animation(clip):return
@@ -171,6 +186,7 @@ func request_action(action):
    action_name=SILLY[rng.randi_range(0,SILLY.size()-1)];action_timer=player.get_animation(action_name).length;_play(action_name);event_occurred.emit("silly",{"clip":action_name})
 
 func release_contacts():
+ if foot_plant:foot_plant.clear()
  if mode=="CLIMB":_leave_tree()
  tree_index=-1;catch_timer=-1;catch_index=-1;tongue.visible=false
 
@@ -219,6 +235,7 @@ func _fits_size(size:float)->bool:
  return FrogPlacement.fits(get_world_3d().direct_space_state,foot,size,1,[get_rid()])
 
 func _apply_size(factor:float):
+ if foot_plant:foot_plant.clear()
  metrics.factor=factor
  collision_shape.shape=FrogBodyMetrics.capsule(factor);collision_shape.position.y=.15*factor
  model.scale=Vector3.ONE*(2.8*factor);floor_snap_length=.18*factor;safe_margin=.001*factor;sound.max_distance=15*factor
@@ -310,7 +327,9 @@ func _local_climb_motion(move:Vector2,strafe:float)->Vector2:
  return Vector2(move.x+strafe,-move.y).limit_length()*metrics.climb_speed()
 
 func _physics_process(delta):
- if not woodland or not controls or paused:return
+ if not woodland or not controls or paused:
+  if foot_plant:foot_plant.clear()
+  return
  if rides and rides.active():
   action_timer=maxf(0,action_timer-delta);_catch_update(delta);rides.physics_update(delta);return
  _resize_input(delta)
@@ -388,6 +407,7 @@ func _physics_process(delta):
   else:coyote=maxf(0,coyote-delta)
   velocity.y-=9.0*delta
  if not woodland.allow_motion(self,metrics.radius(),delta):
+  if foot_plant:foot_plant.clear()
   velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO;return
  var was_grounded=is_on_floor()
  var movement_origin=position
