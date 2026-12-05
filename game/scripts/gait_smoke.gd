@@ -257,12 +257,15 @@ func contact_run(board:StaticBody3D,move:Vector2,strafe:float,apply:bool)->Dicti
  controls.remote_aux=Vector2(strafe,0)
  hold(move)
  await step(66)
+ return await sample_contact_frames(95)
+
+func sample_contact_frames(ticks:int)->Dictionary:
  contact_errors.clear()
  contact_counts.clear()
  min_toe_gap=INF
  min_planted_feet=4
  pilot.skeleton.skeleton_updated.connect(sample_contacts)
- await step(95)
+ await step(ticks)
  pilot.skeleton.skeleton_updated.disconnect(sample_contacts)
  var middle=median(contact_errors) if not contact_errors.is_empty() else INF
  var motion=pilot.get_real_velocity()
@@ -359,12 +362,34 @@ func check_procedural_stride(species:int):
  var stance_sweep=pilot.foot_plant.cycle_distance*(1.0-stance_start)
  check(remote_plant.stride_playing and absf(forward_toe-remote_plant.limbs[0].stride_target.z)>.97*stance_sweep,
   "LAN snapshots reproduce the "+frog_name+" stride")
- party.remove_record(replica.key)
  controls.neutralize()
- await step(20)
- check(pilot.current_clip=="Living_Idle" and not pilot.foot_plant.stride_playing,
-  frog_name+" settles to idle after walking")
+ var walking_anchors={}
+ for tick in range(36):
+  if pilot.current_clip=="Slow_Walk":
+   walking_anchors.clear()
+   for i in pilot.foot_plant.limbs.size():
+    if pilot.foot_plant.limbs[i].planted:walking_anchors[i]=pilot.foot_plant.limbs[i].anchor
+  await physics_frame
+ var retained=walking_anchors.keys().any(func(i):
+  return pilot.foot_plant.limbs[i].planted and pilot.foot_plant.limbs[i].anchor.is_equal_approx(walking_anchors[i]))
+ check(retained and pilot.current_clip=="Living_Idle" and pilot.foot_plant.standing,
+  frog_name+" retains a planted foot as it settles from walking")
+ var standing_flat=await sample_contact_frames(24)
+ check(standing_flat.min_planted_feet==4 and standing_flat.max_error_m<.008,
+  frog_name+" holds all feet while standing at double size")
+ party.lan._apply(replica,party.lan._snapshot(party.record_for(game)),1.0/30.0)
+ check(remote_plant.standing and remote_plant.limbs.all(func(limb):return limb.planted),
+  "LAN snapshots reproduce the standing "+frog_name)
+ party.remove_record(replica.key)
+ board.rotation_degrees.x=7.0
+ pilot.reset_position(board.position+Vector3.UP*.15)
  pilot.try_resize(1.0)
+ await step(36)
+ var standing_slope=await sample_contact_frames(24)
+ check(standing_slope.min_planted_feet==4 and standing_slope.max_error_m<.008,
+  frog_name+" finds all four standing contacts on a slope")
+ results["standing_flat"]=standing_flat
+ results["standing_slope"]=standing_slope
  board.queue_free()
 
 func check_jump_timing():

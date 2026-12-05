@@ -168,7 +168,9 @@ func set_render_layer(value:int,node:Node=null):
 func _play(clip,rate=1.0):
  if not player.has_animation(clip):return
  if foot_plant and (current_clip!=clip or (clip=="Slow_Walk" and signf(rate)!=signf(player.speed_scale))):
-  foot_plant.clear(current_clip=="Slow_Walk" and clip=="Living_Idle")
+  if not (clip=="Living_Idle" and foot_plant.standing):
+   # Keep the torso settled as the first step leaves the standing pose.
+   foot_plant.clear(foot_plant.standing and clip=="Slow_Walk")
  var sampled=clip=="Big_Jump" and is_zero_approx(rate)
  player.speed_scale=1.0 if sampled else rate
  if current_clip!=clip or sampling_jump!=sampled:
@@ -188,6 +190,7 @@ func _ground_animation(displacement:Vector3,yaw_delta:float,delta:float):
     var duration=player.get_animation(clip).length
     _play(clip,minf(yaw_speed*duration/TURN_CYCLE_ANGLE,MAX_TURN_RATE))
     return
+  if foot_plant:foot_plant.sample_standing(self,metrics.factor,delta)
   _play("Living_Idle")
   return
  var rate=minf(speed/(walk_reference_speed*metrics.factor),walk_max_rate)

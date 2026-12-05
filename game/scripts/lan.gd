@@ -296,6 +296,8 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
   p.position=target if warp or p.position.distance_to(target)>5*size else p.position.lerp(target,1-exp(-delta*18))
  p.mode=str(data.mode);p.velocity=data.velocity;p.visual_root.quaternion=p.visual_root.quaternion.slerp(data.basis,1-exp(-delta*25)) if not warp else data.basis
  var changed=p.current_clip!=str(data.clip)
+ if not rides.active() and p.foot_plant and p.mode=="LAND" and data.clip=="Living_Idle":
+  p.foot_plant.sample_standing(p,size,delta,false)
  p._play(str(data.clip),float(data.clip_rate))
  if p.sampling_jump or changed or absf(p.player.current_animation_position-float(data.clip_time))>.18:
   p.player.seek(float(data.clip_time),true,p.sampling_jump)

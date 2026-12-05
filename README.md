@@ -187,6 +187,8 @@ In the behind and first-person views, steer left or right while standing still t
 
 All six frogs plant their feet between steps, including when backing up on gentle slopes. The toads place one foot at a time and keep three feet planted during steady walking.
 
+The Montane frog, bullfrog, White’s tree frog, and both toads settle their feet when they stop and hold that stance during idle.
+
 Ground jumps start with a brief crouch. The pose follows takeoff, ascent and descent, then recovers when the frog touches down. Jumping out of the pond or off a tree pushes off immediately.
 
 Walk into a trunk and keep holding your approach direction to climb in any camera view. The right stick or J/L circles the trunk while you climb. Release movement or change direction to use up/down for ascent and descent and either horizontal input for circling. X/Space jumps away.
@@ -464,7 +466,7 @@ The climbing suite checks 16 approach headings in all three cameras for each fro
 python scripts/wait_engine.py --log state/climb.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --script res://scripts/climb_smoke.gd -- --test-session --no-ros
 ```
 
-The gait suite samples the six full frog models and checks cadence at three sizes, reverse playback, blocked movement and turns in place. It measures planted toe positions, checks the toads' three-foot support, and verifies jump timing, torso lift and landing after a long drop. Run it with the imported frog assets.
+The gait suite samples the six full frog models and checks cadence at three sizes, reverse playback, blocked movement and turns in place. It measures walking and standing toe contacts, checks the toads' three-foot support, and verifies jump timing, torso lift and landing after a long drop. Run it with the imported frog assets.
 
 ```powershell
 python scripts/wait_engine.py --log state/gait.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --fixed-fps 60 --script res://scripts/gait_smoke.gd -- --test-session --no-ros

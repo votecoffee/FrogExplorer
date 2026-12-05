@@ -1,9 +1,10 @@
 extends SkeletonModifier3D
-## Walking contact and limb placement for the calibrated frog rigs.
+## Ground contact and limb placement for the calibrated frog rigs.
 
 const TIP_CLEARANCE_M = .0087
 const FULL_CORRECTION_M = .055
 const MAX_CORRECTION_M = .10
+const STANDING_SETTLE_TIME = .18
 const TOAD_STRIDE = {
  "cycle_m":.15,"max_cycles_per_second":3.6,"stance_start":.25,"hind_phase_lead":.25,
  "fore_offset_m":.024,"hind_offset_m":.035,"fore_lift_m":.018,"hind_lift_m":.024,
@@ -39,12 +40,16 @@ class Limb:
  var swing_lift=0.0
  var rearward_offset=0.0
  var floor_drop=0.0
+ var settle_from=Vector3.ZERO
 
 var limbs:Array[Limb]=[]
 var body_scale=1.0
 var stride_frame:Node3D
 var stride_blend=0.0
 var stride_playing=false
+var standing=false
+var stand_progress=0.0
+var stand_origin=Vector3.ZERO
 var cycle_distance=0.0
 var max_cycles_per_second=0.0
 var stance_start=.5
@@ -107,6 +112,7 @@ func capture_standing_pose(rig:Skeleton3D,frame:Node3D,size:float):
 
 func clear(fade_stride:bool=false):
  stride_playing=false
+ standing=false
  if not fade_stride:stride_blend=0.0
  for limb in limbs:
   limb.planted=false
@@ -128,6 +134,7 @@ func _stride_target(limb:Limb,step:float)->Vector3:
  return target
 
 func sample_ground(pilot:CharacterBody3D,phase:float,size:float,delta:float):
+ if standing:clear(true)
  body_scale=size
  var rig=get_skeleton()
  var space=pilot.get_world_3d().direct_space_state
@@ -142,18 +149,67 @@ func sample_ground(pilot:CharacterBody3D,phase:float,size:float,delta:float):
   if not limb.planted:
    var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
    if stride_playing:tip=stride_frame.to_global(limb.stride_target*size)
-   var query=PhysicsRayQueryParameters3D.create(tip+Vector3.UP*.065*size,
-    tip-Vector3.UP*.085*size,pilot.collision_mask,[pilot.get_rid()])
-   var floor_hit=space.intersect_ray(query)
-   if floor_hit.is_empty() or floor_hit.normal.dot(Vector3.UP)<.65:continue
+   var floor_hit=_find_floor(space,pilot,tip)
+   if floor_hit.is_empty():continue
    var clearance=limb.home.y if stride_playing else TIP_CLEARANCE_M
    limb.anchor=floor_hit.position+Vector3.UP*clearance*size
    limb.planted=true
   var envelope=smoothstep(stance_start,stance_start+.07,step)*(1.0-smoothstep(.93,1.0,step))
   limb.weight=move_toward(limb.weight,envelope,delta*24.0)
 
+func _find_floor(space:PhysicsDirectSpaceState3D,pilot:CharacterBody3D,tip:Vector3)->Dictionary:
+ var query=PhysicsRayQueryParameters3D.create(tip+Vector3.UP*.065*body_scale,
+  tip-Vector3.UP*.085*body_scale,pilot.collision_mask,[pilot.get_rid()])
+ var hit=space.intersect_ray(query)
+ return hit if not hit.is_empty() and hit.normal.dot(Vector3.UP)>=.65 else {}
+
+func sample_standing(pilot:CharacterBody3D,size:float,delta:float,use_collision:bool=true):
+ if cycle_distance<=0.0:return
+ body_scale=size
+ if not standing or stand_origin.distance_to(pilot.global_position)>.025*size:
+  _settle_feet(pilot,use_collision)
+ stand_progress=minf(1.0,stand_progress+delta/STANDING_SETTLE_TIME)
+
+func _settle_feet(pilot:CharacterBody3D,use_collision:bool):
+ var rig=get_skeleton()
+ var space=pilot.get_world_3d().direct_space_state if use_collision else null
+ for limb in limbs:
+  var neutral=stride_frame.to_global(limb.home*body_scale)
+  var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
+  if stride_playing:tip=tip.lerp(_walk_target(limb),stride_blend)
+  elif standing and limb.planted:tip=_standing_target(limb)
+  limb.settle_from=tip
+  # Keep an existing reachable contact when the frog stops between steps.
+  if stride_playing and limb.planted and limb.anchor.distance_to(neutral)<.10*body_scale:
+   limb.weight=1.0
+   continue
+  var target=neutral
+  if stride_playing or standing:
+   var planar=Vector3(tip.x-neutral.x,0.0,tip.z-neutral.z)
+   target+=planar.limit_length(.08*body_scale)
+  if space:
+   var hit=_find_floor(space,pilot,target)
+   limb.planted=not hit.is_empty()
+   if limb.planted:limb.anchor=hit.position+Vector3.UP*limb.home.y*body_scale
+  else:
+   limb.planted=true
+   limb.anchor=target
+  limb.weight=1.0 if limb.planted else 0.0
+ stand_origin=pilot.global_position
+ stand_progress=0.0
+ standing=true
+ stride_playing=false
+
+func _standing_target(limb:Limb)->Vector3:
+ return limb.settle_from.lerp(limb.anchor,smoothstep(0.0,1.0,stand_progress))
+
+func _walk_target(limb:Limb)->Vector3:
+ var target=stride_frame.to_global(limb.stride_target*body_scale)
+ return target.lerp(limb.anchor,_anchor_weight(limb,target)) if limb.planted else target
+
 func sample_remote_stride(phase:float,size:float):
  if cycle_distance<=0.0:return
+ if standing:clear(true)
  body_scale=size
  stride_playing=true
  for limb in limbs:
@@ -164,7 +220,7 @@ func sample_remote_stride(phase:float,size:float):
 func _process_modification_with_delta(delta:float):
  var rig=get_skeleton()
  if cycle_distance>0.0:
-  stride_blend=move_toward(stride_blend,1.0 if stride_playing else 0.0,delta*12.0)
+  stride_blend=move_toward(stride_blend,1.0 if stride_playing or standing else 0.0,delta*12.0)
   if stride_blend<=0.0:return
   if torso>=0:
    var pose=rig.get_bone_global_pose(torso)
@@ -174,8 +230,8 @@ func _process_modification_with_delta(delta:float):
     pose.basis=Basis(torso_pitch_axis,torso_pitch*stride_blend)*pose.basis
    rig.set_bone_global_pose(torso,pose)
   for limb in limbs:
-   var target=stride_frame.to_global(limb.stride_target*body_scale)
-   if limb.planted:target=target.lerp(limb.anchor,_anchor_weight(limb,target))
+   if standing and not limb.planted:continue
+   var target=_standing_target(limb) if standing else _walk_target(limb)
    _place_limb(rig,limb,rig.to_local(target),stride_blend)
   return
  for limb in limbs:

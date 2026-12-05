@@ -456,6 +456,15 @@ toe targets have individual height offsets based on the skinned soles in
 the imported stance. The gait suite checks planted contacts at full crawl
 speed, while reversing on a slope and at double size.
 
+### Standing contacts
+
+The five fitted-stride rigs carry their ground stance into `Living_Idle`.
+When a frog stops, reachable stance feet hold their last contact and any
+raised feet settle to the sampled surface over about 0.18 seconds. Idle
+breathing continues through the imported pose while the limb solver holds
+the feet. The gait suite checks that contacts survive braking and checks
+standing both at twice the default size and on a gentle slope.
+
 ### Jump poses
 
 The five older `Big_Jump` clips include roughly half a meter of upward
