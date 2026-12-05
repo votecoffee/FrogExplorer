@@ -370,6 +370,28 @@ All v4 meshes, painted pixels and joint rests are retained, as are the curves
 in the other 25 clips. Godot still supplies world travel and jump height.
 The receipt records source hashes and the largest IK target residual.
 
+### Ground cadence measurements
+
+The Godot gait suite samples four forefoot and hindfoot markers on each
+imported rig at 90 Hz and default game scale. For each marker, it measures
+the longest low rearward stroke in `Slow_Walk` and takes the median across the
+four markers. The joint positions estimate foot travel before world movement.
+The suite also records lift spans for both turn clips and `Big_Jump`.
+
+| Frog | Walk cycle (s) | Rearward stroke (m) | Median rearward speed (m/s) |
+|---|---:|---:|---:|
+| Montane brown frog | 2.400 | 0.089 | 0.050 |
+| Japanese toad | 2.400 | 0.056 | 0.031 |
+| American bullfrog | 2.400 | 0.068 | 0.048 |
+| White’s tree frog | 2.400 | 0.035 | 0.030 |
+| Red-eyed tree frog | 1.333 | 0.146 | 0.201 |
+| American toad | 2.400 | 0.056 | 0.031 |
+
+The red-eyed model uses a reference of 0.2016 m/s based on its authored stance.
+The five legacy walks keep the existing cadence reference. Their short strides
+would need more than 10 times their authored rate to match the 0.52 m/s crawl
+cap. Longer authored steps are needed to reduce their visible foot sliding.
+
 The v4 pass refined the shoulder and hip attachments with
 buried root rims and a gradual blend from torso skin weights into the upper
 limbs. Tapered calves, narrower ankles and softer joint folds distinguish the

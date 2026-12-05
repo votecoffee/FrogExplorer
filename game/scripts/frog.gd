@@ -7,12 +7,14 @@ const SPECIES = [
  {"name":"Japanese toad","file":"toad","pitch":0.75},
  {"name":"American bullfrog","file":"bullfrog","pitch":0.65},
  {"name":"White’s tree frog","file":"whites","pitch":0.95},
- {"name":"Red-eyed tree frog","file":"red_eye_original","pitch":1.3},
+ {"name":"Red-eyed tree frog","file":"red_eye_original","pitch":1.3,"walk_contact_speed":.2016},
  {"name":"American toad","file":"american_toad","pitch":1.0,"call":"american_toad.wav"}]
 const LOOPING=["Idle","Living_Idle","Slow_Walk","Swim","Climb","Toe_Tap","Swamp_Shuffle","Disco_Frog"]
 const SILLY=["Toe_Tap","Foot_Wave","Swamp_Shuffle","Disco_Frog","Victory_Ribbit","Breakdance"]
 const CRAWL_ACCELERATION = .65
 const CRAWL_BRAKING = 2.6
+const WALK_CADENCE_REFERENCE = .20
+const MAX_WALK_RATE = 2.8
 const CLIMB_ENTRY_MIN = .10
 const CLIMB_ENTRY_COS = .94
 const TRUNK_OFFSET = .14
@@ -57,6 +59,7 @@ var coyote=0.0
 var rng=RandomNumberGenerator.new()
 var climb_correction=Basis.IDENTITY
 var idle_spine_rotation=Quaternion.IDENTITY
+var walk_reference_speed=WALK_CADENCE_REFERENCE
 
 func _ready():
  rng.randomize();floor_snap_length=.18;floor_max_angle=deg_to_rad(55)
@@ -80,6 +83,9 @@ func select_species(index):
  if ResourceLoader.exists(asset_path) and not "--starter-models" in OS.get_cmdline_user_args():
   model=(load(asset_path) as PackedScene).instantiate()
  else:model=StarterFrog.create(species)
+ walk_reference_speed=WALK_CADENCE_REFERENCE
+ if not model.get_meta("starter_model",false):
+  walk_reference_speed=float(SPECIES[species].get("walk_contact_speed",WALK_CADENCE_REFERENCE))
  model.scale=Vector3.ONE*(2.8*metrics.factor);visual_root.add_child(model)
  set_render_layer(render_layer)
  player=null;skeleton=null;_find_nodes(model)
@@ -113,6 +119,17 @@ func _play(clip,rate=1.0):
  if not player.has_animation(clip):return
  player.speed_scale=rate
  if current_clip!=clip:player.play(clip,.12);current_clip=clip
+
+func _ground_animation(displacement:Vector3,delta:float):
+ var movement=Vector3(displacement.x,0,displacement.z)
+ var speed=movement.length()/delta
+ if speed<=.025*metrics.factor:
+  _play("Living_Idle")
+  return
+ var rate=minf(speed/(walk_reference_speed*metrics.factor),MAX_WALK_RATE)
+ # The forward stride's contact sweep must reverse when the frog backs up.
+ if movement.dot(forward())<-.5*movement.length():rate=-rate
+ _play("Slow_Walk",rate)
 
 func _water_transition(clip):
  if not player or not player.has_animation(clip):return
@@ -372,7 +389,9 @@ func _physics_process(delta):
   velocity.y-=9.0*delta
  if not woodland.allow_motion(self,metrics.radius(),delta):
   velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO;return
- var was_grounded=is_on_floor();move_and_slide()
+ var was_grounded=is_on_floor()
+ var movement_origin=position
+ move_and_slide()
  if not was_grounded and is_on_floor() and velocity.y<=0:hop_impulse=Vector3.ZERO
  var bounds=woodland.travel_bounds.grow(-metrics.radius())
  position.x=clampf(position.x,bounds.position.x,bounds.end.x);position.z=clampf(position.z,bounds.position.y,bounds.end.y)
@@ -385,12 +404,7 @@ func _physics_process(delta):
  if action_timer<=0:
   if mode=="SWIM":_play("Swim",1.2 if desired.length()>.1*size else .55)
   elif not is_on_floor():_play("Hop")
-  elif crawling:
-   var actual_speed=Vector2(velocity.x,velocity.z).length()
-   if actual_speed>.025*size:_play("Slow_Walk",clampf(actual_speed/(.20*size),.35,2.8))
-   else:_play("Living_Idle")
-  elif desired.length()>.05*size:_play("Slow_Walk",clampf(desired.length()/(.20*size),.7,2.8))
-  else:_play("Living_Idle")
+  else:_ground_animation(position-movement_origin,delta)
 
 func _catch_update(delta):
  tongue.visible=false
