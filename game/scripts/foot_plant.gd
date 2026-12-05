@@ -4,13 +4,20 @@ extends SkeletonModifier3D
 const TIP_CLEARANCE_M = .0087
 const FULL_CORRECTION_M = .055
 const MAX_CORRECTION_M = .10
+const TOAD_STRIDE = {
+ "cycle_m":.15,"max_cycles_per_second":3.6,"stance_start":.25,"hind_phase_lead":.25,
+ "fore_offset_m":.024,"hind_offset_m":.035,"fore_lift_m":.018,"hind_lift_m":.024,
+ "fore_drop_m":Vector2(.029,-.004),"hind_drop_m":Vector2(.058,.058),"torso_drop_m":.036
+}
 const STRIDE_PROFILES = {
  "bullfrog":{
   "cycle_m":.25,"max_cycles_per_second":2.4,"stance_start":.44,
   "fore_offset_m":.04,"hind_offset_m":.04,"fore_lift_m":.023,"hind_lift_m":.028},
  "whites":{
   "cycle_m":.20,"max_cycles_per_second":3.0,"stance_start":.45,
-  "fore_offset_m":.012,"hind_offset_m":.032,"fore_lift_m":.026,"hind_lift_m":.036}
+  "fore_offset_m":.012,"hind_offset_m":.032,"fore_lift_m":.026,"hind_lift_m":.036},
+ "toad":TOAD_STRIDE,
+ "american_toad":TOAD_STRIDE
 }
 
 class Limb:
@@ -26,6 +33,7 @@ class Limb:
  var stride_target=Vector3.ZERO
  var swing_lift=0.0
  var rearward_offset=0.0
+ var floor_drop=0.0
 
 var limbs:Array[Limb]=[]
 var body_scale=1.0
@@ -35,6 +43,8 @@ var stride_playing=false
 var cycle_distance=0.0
 var max_cycles_per_second=0.0
 var stance_start=.5
+var torso=-1
+var torso_drop=0.0
 
 func bind_rig(rig:Skeleton3D,variant:String)->bool:
  var profile:Dictionary=STRIDE_PROFILES.get(variant,{})
@@ -42,19 +52,27 @@ func bind_rig(rig:Skeleton3D,variant:String)->bool:
   cycle_distance=profile.cycle_m
   max_cycles_per_second=profile.max_cycles_per_second
   stance_start=profile.stance_start
+  torso_drop=profile.get("torso_drop_m",0.0)
+  if torso_drop>0.0:torso=rig.find_bone("DEF-spine")
+ var hind_lead:float=profile.get("hind_phase_lead",.5)
+ var fore_drop:Vector2=profile.get("fore_drop_m",Vector2.ZERO)
+ var hind_drop:Vector2=profile.get("hind_drop_m",Vector2.ZERO)
  for side in [".L",".R"]:
-  var phase=0.0 if side==".L" else .5
+  var side_index=0 if side==".L" else 1
+  var phase=side_index*.5
+  var hind_phase=fposmod(phase+hind_lead,1.0)
   if cycle_distance>0.0:
    _bind_limb(rig,["DEF-upper_arm","DEF-forearm","DEF-hand","DEF-f_toe"+side],
-    side,phase,profile.fore_lift_m,profile.fore_offset_m)
+    side,phase,profile.fore_lift_m,profile.fore_offset_m,fore_drop[side_index])
    _bind_limb(rig,["DEF-thigh","DEF-shin","DEF-foot","DEF-r_toe"+side],
-    side,.5-phase,profile.hind_lift_m,profile.hind_offset_m)
+    side,hind_phase,profile.hind_lift_m,profile.hind_offset_m,hind_drop[side_index])
   else:
    _bind_limb(rig,["DEF-upper_arm","DEF-forearm","DEF-hand","Digit_hand_3"+side+"_tip"],side,phase)
    _bind_limb(rig,["DEF-thigh","DEF-shin","DEF-tarsus","Digit_foot_3"+side+"_tip"],side,.5-phase)
- return limbs.size()==4
+ return limbs.size()==4 and (torso_drop<=0.0 or torso>=0)
 
-func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float,lift:float=0.0,offset:float=0.0):
+func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float,
+ lift:float=0.0,offset:float=0.0,drop:float=0.0):
  var limb=Limb.new()
  limb.upper=rig.find_bone(names[0]+side)
  limb.joint=rig.find_bone(names[1]+side)
@@ -64,6 +82,7 @@ func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float,lift:
  limb.phase_offset=phase
  limb.swing_lift=lift
  limb.rearward_offset=offset
+ limb.floor_drop=drop
  limbs.append(limb)
 
 func capture_standing_pose(rig:Skeleton3D,frame:Node3D,size:float):
@@ -72,6 +91,7 @@ func capture_standing_pose(rig:Skeleton3D,frame:Node3D,size:float):
   var point=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
   limb.home=frame.to_local(point)/size
   limb.home.z-=limb.rearward_offset
+  limb.home.y-=limb.floor_drop
 
 func clear(fade_stride:bool=false):
  stride_playing=false
@@ -134,6 +154,11 @@ func _process_modification_with_delta(delta:float):
  if cycle_distance>0.0:
   stride_blend=move_toward(stride_blend,1.0 if stride_playing else 0.0,delta*12.0)
   if stride_blend<=0.0:return
+  if torso>=0:
+   var pose=rig.get_bone_global_pose(torso)
+   var lowered=rig.to_global(pose.origin)-Vector3.UP*torso_drop*body_scale*stride_blend
+   pose.origin=rig.to_local(lowered)
+   rig.set_bone_global_pose(torso,pose)
   for limb in limbs:
    var target=stride_frame.to_global(limb.stride_target*body_scale)
    if limb.planted:target=target.lerp(limb.anchor,_anchor_weight(limb,target))

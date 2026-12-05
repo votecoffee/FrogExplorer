@@ -185,7 +185,7 @@ On land, hold a movement key or the D-pad to reach full crawl speed in about 0.8
 
 In the behind and first-person views, steer left or right while standing still to take small steps in place. A light stick deflection steps more slowly. Add forward or backward input to steer while walking.
 
-The red-eyed tree frog, American bullfrog, and White’s tree frog plant their feet between steps, including when backing up on gentle slopes. The bullfrog and White’s use strides fitted to their leg reach and movement speed.
+The red-eyed tree frog, American bullfrog, White’s tree frog, and both toads plant their feet between steps, including when backing up on gentle slopes. The toads place one foot at a time and keep three feet planted during steady walking.
 
 Ground jumps start with a brief crouch. The pose follows takeoff, ascent and descent, then recovers when the frog touches down. Jumping out of the pond or off a tree pushes off immediately.
 
@@ -464,7 +464,7 @@ The climbing suite checks 16 approach headings in all three cameras for each fro
 python scripts/wait_engine.py --log state/climb.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --script res://scripts/climb_smoke.gd -- --test-session --no-ros
 ```
 
-The gait suite samples the six full frog models and checks cadence at three sizes, reverse playback, blocked movement and turns in place. It measures planted toe positions for the red-eyed tree frog, bullfrog, and White’s tree frog, and checks jump timing, torso lift and landing after a long drop. Run it with the imported frog assets.
+The gait suite samples the six full frog models and checks cadence at three sizes, reverse playback, blocked movement and turns in place. It measures planted toe positions, checks the toads' three-foot support, and verifies jump timing, torso lift and landing after a long drop. Run it with the imported frog assets.
 
 ```powershell
 python scripts/wait_engine.py --log state/gait.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --fixed-fps 60 --script res://scripts/gait_smoke.gd -- --test-session --no-ros

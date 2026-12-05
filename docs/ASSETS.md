@@ -388,9 +388,9 @@ The suite also records lift spans for both turn clips and `Big_Jump`.
 | American toad | 2.400 | 0.056 | 0.031 |
 
 The red-eyed model uses a reference of 0.2016 m/s based on its authored stance.
-The imported bullfrog and White’s tree frog clips provide baselines for the
-runtime strides below. The three other legacy clips need longer steps to
-reduce their visible foot sliding at the 0.52 m/s crawl cap.
+The imported bullfrog, White’s tree frog, and toad clips provide baselines
+for the runtime strides below. The montane brown frog's imported walk still
+has a short stance stroke at the 0.52 m/s crawl cap.
 
 The imported turn clips return their toe markers to the starting positions.
 On the five legacy rigs, `Turn_Left` leans about 4.6° toward the frog's right
@@ -431,6 +431,22 @@ reconstruct the stride from the synchronized walk phase. The gait suite
 checks forward travel, reversing on a slope, and foot placement at twice
 the default size. It also measures the distance between the forefoot and
 hindfoot markers on each side through each sampled step.
+
+### American and Japanese toad strides
+
+The two rigs have matching foot positions and limb reach in their imported
+walking poses. They share a 15 cm body-travel cycle at default size. The
+feet touch down a quarter cycle apart and each foot spends 75% of the
+cycle in stance. This overlapping support draws on observations of slow
+common-toad walking. [Barclay, *The Mechanics of Amphibian Locomotion*](https://doi.org/10.1242/jeb.23.2.177)
+
+The solver lowers the torso 3.6 cm during the walk and uses separate
+ground offsets for the left forefoot, right forefoot and hindfeet. Those
+offsets come from the lowest skinned vertices in the imported standing
+pose. On level ground, samples of the moving soles during fully weighted
+stance had about 4–6 mm of clearance at default size. The gait suite checks
+three-foot support and toe-marker contact on level ground, on a reverse
+slope and at double size.
 
 ### Jump poses
 

@@ -13,6 +13,7 @@ var measurements={}
 var contact_errors:Array[float]=[]
 var contact_counts:Dictionary={}
 var min_toe_gap=INF
+var min_planted_feet=4
 
 func _initialize():
  run.call_deferred()
@@ -232,6 +233,10 @@ func sample_contacts():
  var rig=pilot.skeleton
  var plant=pilot.foot_plant
  if plant.cycle_distance>0.0:
+  var planted_feet=0
+  for limb in plant.limbs:
+   if limb.planted:planted_feet+=1
+  min_planted_feet=mini(min_planted_feet,planted_feet)
   for i in [0,2]:
    var fore=rig.to_global(rig.get_bone_global_pose(plant.limbs[i].tip).origin)
    var hind=rig.to_global(rig.get_bone_global_pose(plant.limbs[i+1].tip).origin)
@@ -255,6 +260,7 @@ func contact_run(board:StaticBody3D,move:Vector2,strafe:float,apply:bool)->Dicti
  contact_errors.clear()
  contact_counts.clear()
  min_toe_gap=INF
+ min_planted_feet=4
  pilot.skeleton.skeleton_updated.connect(sample_contacts)
  await step(95)
  pilot.skeleton.skeleton_updated.disconnect(sample_contacts)
@@ -263,7 +269,9 @@ func contact_run(board:StaticBody3D,move:Vector2,strafe:float,apply:bool)->Dicti
  var result={"samples":contact_counts.duplicate(),"median_error_m":middle,
   "max_error_m":contact_errors.max() if not contact_errors.is_empty() else INF,
   "speed_mps":Vector2(motion.x,motion.z).length()}
- if pilot.foot_plant.cycle_distance>0.0:result.min_toe_gap_m=min_toe_gap
+ if pilot.foot_plant.cycle_distance>0.0:
+  result.min_toe_gap_m=min_toe_gap
+  result.min_planted_feet=min_planted_feet
  return result
 
 func check_planting():
@@ -299,7 +307,7 @@ func check_planting():
  pilot.request_action("jump")
  check(pilot.action_name=="Big_Jump" and pilot.foot_plant.limbs.all(func(limb):return not limb.planted),
   "Jumping releases every stance target")
- pilot.select_species(5)
+ pilot.select_species(0)
  check(pilot.foot_plant==null,"Switching to a rig without contact correction clears the old targets")
  board.queue_free()
 
@@ -330,6 +338,8 @@ func check_procedural_stride(species:int):
    frog_name+" holds stance contacts "+scenario[0])
   check(planted.min_toe_gap_m>.025,
    frog_name+" keeps its forefoot and hindfoot markers apart "+scenario[0])
+  if species in [1,5]:
+   check(planted.min_planted_feet>=3,frog_name+" keeps three feet planted "+scenario[0])
  measurements[FrogPilot.SPECIES[species].file+"_stride"]=results
  var party=game.party
  var replica=party.add_record(42,0,false)
@@ -462,6 +472,8 @@ func run():
  await check_planting()
  await check_procedural_stride(2)
  await check_procedural_stride(3)
+ await check_procedural_stride(1)
+ await check_procedural_stride(5)
  await check_jump_timing()
  check_jump_snapshots()
  controls.neutralize()
