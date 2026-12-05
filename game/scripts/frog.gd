@@ -13,6 +13,9 @@ const LOOPING=["Idle","Living_Idle","Slow_Walk","Swim","Climb","Toe_Tap","Swamp_
 const SILLY=["Toe_Tap","Foot_Wave","Swamp_Shuffle","Disco_Frog","Victory_Ribbit","Breakdance"]
 const CRAWL_ACCELERATION = .65
 const CRAWL_BRAKING = 2.6
+const CLIMB_ENTRY_MIN = .10
+const CLIMB_ENTRY_COS = .94
+const TRUNK_OFFSET = .14
 var rides:ExplorerRides
 var actor_layer=1
 var render_layer=0
@@ -39,6 +42,7 @@ var mode="LAND"
 var heading=PI
 var tree_index=-1
 var climb_angle=0.0
+var climb_entry_direction=Vector2.ZERO
 var grab_cooldown=0.0
 var action_timer=0.0
 var action_name=""
@@ -180,11 +184,15 @@ func _resize_warning(reason:String):
 func _can_climb(tree:Dictionary,size:float)->bool:
  return FrogBodyMetrics.BASE_RADIUS*size<=float(tree.radius)*2 and float(tree.height)>.5*size
 
+func _trunk_position(tree:Dictionary,angle:float,height:float,size:float)->Vector3:
+ var radial=Vector3(sin(angle),0,cos(angle))
+ var foot=tree.center+radial*(tree.radius+TRUNK_OFFSET*size)
+ foot.y=height
+ return foot
+
 func _resized_position(size:float)->Vector3:
  if mode!="CLIMB" or tree_index<0:return position
- var tree=woodland.trees[tree_index];var radial=Vector3(sin(climb_angle),0,cos(climb_angle))
- var proposed=tree.center+radial*(tree.radius+.14*size);proposed.y=position.y
- return proposed
+ return _trunk_position(woodland.trees[tree_index],climb_angle,position.y,size)
 
 func _fits_size(size:float)->bool:
  var foot=_resized_position(size)
@@ -251,7 +259,38 @@ func eye_position():
 func _leave_tree():
  if tree_index>=0:
   for canopy in woodland.trees[tree_index].canopy:canopy.visible=true
- mode="LAND";tree_index=-1;grab_cooldown=1.2;visual_root.basis=Basis(Vector3.UP,heading)
+ mode="LAND";tree_index=-1;climb_entry_direction=Vector2.ZERO
+ grab_cooldown=1.2;visual_root.basis=Basis(Vector3.UP,heading)
+
+func _try_climb(approach:Vector3,held_move:Vector2,size:float)->bool:
+ if approach.length()<=CLIMB_ENTRY_MIN:return false
+ var candidate=woodland.nearest_tree(position,.33*size)
+ if candidate<0:return false
+ var tree:Dictionary=woodland.trees[candidate]
+ if not _can_climb(tree,size):return false
+ var offset=Vector3(position.x-tree.center.x,0,position.z-tree.center.z)
+ if approach.normalized().dot(-offset.normalized())<=.45:return false
+ var angle=atan2(offset.x,offset.z)
+ var height=minf(maxf(position.y,tree.center.y+.22*size),tree.center.y+tree.height-.30*size)
+ var contact=_trunk_position(tree,angle,height,size)
+ if not FrogPlacement.fits(get_world_3d().direct_space_state,contact,size,1,[get_rid()]):return false
+ tree_index=candidate;mode="CLIMB";climb_angle=angle
+ climb_entry_direction=held_move.normalized() if held_move.length()>CLIMB_ENTRY_MIN else Vector2.ZERO
+ position=contact;velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO
+ visual_root.basis=facing_basis()*climb_correction
+ for canopy in tree.canopy:canopy.visible=false
+ _play("Climb",0.0)
+ event_occurred.emit("climb",{})
+ return true
+
+func _local_climb_motion(move:Vector2,strafe:float)->Vector2:
+ if not climb_entry_direction.is_zero_approx():
+  var strength=move.length()
+  # Preserve the initial ground direction until the player releases or steers away.
+  if strength>CLIMB_ENTRY_MIN and move.dot(climb_entry_direction)>=strength*CLIMB_ENTRY_COS:
+   return Vector2(strafe,strength).limit_length()*metrics.climb_speed()
+  climb_entry_direction=Vector2.ZERO
+ return Vector2(move.x+strafe,-move.y).limit_length()*metrics.climb_speed()
 
 func _physics_process(delta):
  if not woodland or not controls or paused:return
@@ -268,14 +307,17 @@ func _physics_process(delta):
  if frozen:m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  if mode=="CLIMB":
   var tree=woodland.trees[tree_index]
-  var vertical=-m.y*metrics.climb_speed()
-  var lateral=(m.x+aux.x)*1.45*(tree.radius+.14)*size/(tree.radius+.14*size)
-  if remote:vertical=controls.remote_velocity.x;lateral=controls.remote_velocity.y/maxf(.025,tree.radius+.14*size)
+  var motion=Vector2.ZERO
+  if remote:
+   climb_entry_direction=Vector2.ZERO
+   motion=Vector2(controls.remote_velocity.y,controls.remote_velocity.x)
+  elif not frozen:motion=_local_climb_motion(m,aux.x)
+  var vertical=motion.y
+  var lateral=motion.x/maxf(.025,tree.radius+TRUNK_OFFSET*size)
   var previous=position;var old_angle=climb_angle
-  climb_angle+=lateral*delta
-  position.y=clampf(position.y+vertical*delta,tree.center.y+.16*size,tree.center.y+tree.height-.30*size)
-  var radial=Vector3(sin(climb_angle),0,cos(climb_angle))
-  position.x=tree.center.x+radial.x*(tree.radius+.14*size);position.z=tree.center.z+radial.z*(tree.radius+.14*size)
+  climb_angle=wrapf(climb_angle+lateral*delta,-PI,PI)
+  var height=clampf(position.y+vertical*delta,tree.center.y+.16*size,tree.center.y+tree.height-.30*size)
+  position=_trunk_position(tree,climb_angle,height,size)
   if not FrogPlacement.fits(get_world_3d().direct_space_state,position,size,1,[get_rid()]):position=previous;climb_angle=old_angle
   visual_root.basis=facing_basis()*(climb_correction if action_timer<=0 else Basis.IDENTITY)
   velocity=Vector3.ZERO
@@ -299,7 +341,8 @@ func _physics_process(delta):
  var speed=metrics.swim_speed() if mode=="SWIM" else metrics.walk_speed()
  var jumping=action_timer>0 and action_name=="Big_Jump"
  if jumping:speed=FrogBodyMetrics.WALK_SPEED*sqrt(jump_factor)
- var desired=(direction+frame_right*aux.x).limit_length()*speed
+ var planar_input=(direction+frame_right*aux.x).limit_length()
+ var desired=planar_input*speed
  if direction.length()>.05 and (not camera_rig or camera_rig.view_mode==0):heading=lerp_angle(heading,atan2(direction.x,direction.z),minf(1,delta*10))
  if remote:
   heading+=controls.remote_velocity.w*delta
@@ -336,15 +379,9 @@ func _physics_process(delta):
  if position.y < woodland.recovery_floor:reset_position();event_occurred.emit("recovered",{});return
  if is_on_floor():last_safe_position=position;last_safe_world=woodland
  visual_root.basis=Basis(Vector3.UP,heading)
- var approach=desired if remote else direction
- if mode=="LAND" and grab_cooldown<=0 and approach.length()>.1 and action_timer<=0:
-  var tree=woodland.nearest_tree(position,.33*size)
-  if tree>=0 and _can_climb(woodland.trees[tree],size):
-   var center=woodland.trees[tree].center;var toward=Vector3(center.x-position.x,0,center.z-position.z).normalized()
-   if approach.normalized().dot(toward)>.45:
-    tree_index=tree;mode="CLIMB";climb_angle=atan2(position.x-center.x,position.z-center.z);position.y=maxf(position.y,center.y+.22*size)
-    for canopy in woodland.trees[tree].canopy:canopy.visible=false
-    event_occurred.emit("climb",{})
+ if mode=="LAND" and grab_cooldown<=0 and action_timer<=0 and (remote or direction.length()>CLIMB_ENTRY_MIN):
+  var approach=desired if remote else planar_input
+  if _try_climb(approach,m,size):return
  if action_timer<=0:
   if mode=="SWIM":_play("Swim",1.2 if desired.length()>.1*size else .55)
   elif not is_on_floor():_play("Hop")

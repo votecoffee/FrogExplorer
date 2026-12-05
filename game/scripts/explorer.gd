@@ -146,7 +146,7 @@ func player_event(slot,kind,details):
  match kind:
   "frog_switched":target.toast(details.species)
   "fly_caught":target.toast("Got it!  %d flies caught."%details.count)
-  "climb":target.toast("Climbing · left stick up / down, right stick sideways")
+  "climb":target.toast("Climbing · hold your approach to ascend · right stick circles")
   "water_entry":target.toast("Swimming · right stick up / down to dive or surface")
   "resize_blocked":target.toast(details.reason)
   "silly":target.toast(details.clip.replace("_"," "))

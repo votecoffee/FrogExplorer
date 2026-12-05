@@ -183,7 +183,9 @@ In menus, use the left stick/D-pad or arrows to select, **A / Enter** to activat
 
 On land, hold a movement key or the D-pad to reach full crawl speed in about 0.8 seconds. A partial stick deflection ramps toward a slower speed. Releasing movement brakes the frog to rest, and the walking cadence follows its speed.
 
-Walk into a trunk and keep pressing forward to climb. Either stick's horizontal input moves around the trunk; X/Space jumps away. Enter the pond to swim. Hold right-stick down or K to dive; releasing depth input floats toward the surface.
+Walk into a trunk and keep holding your approach direction to climb in any camera view. The right stick or J/L circles the trunk while you climb. Release movement or change direction to use up/down for ascent and descent and either horizontal input for circling. X/Space jumps away.
+
+Enter the pond to swim. Hold right-stick down or K to dive. Releasing depth input floats toward the surface.
 
 Pond entry and shore exit play short transition animations. Movement and depth controls remain active; jump, fly-catching, croak and silly-motion buttons can interrupt a transition. Reversing across the shoreline switches to the matching transition.
 
@@ -449,6 +451,12 @@ python scripts/repo_check.py
 ```
 
 The first three commands support the public installation. Building ROS requires its configured underlay. The bundled packs support the city/travel/tiling regressions; source-GLB comparisons and rebuilding scenery require the optional original reference files. Native scripts and world/vehicle exporters are in `scripts/`; world-data Python dependencies are pinned in `scripts/worlds/requirements.txt`. See [asset tooling](docs/ASSETS.md).
+
+The climbing suite checks 16 approach headings in all three cameras for each frog and exercises circling, descent and blocked attachment. Run it against an imported game.
+
+```powershell
+python scripts/wait_engine.py --log state/climb.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --script res://scripts/climb_smoke.gd -- --test-session --no-ros
+```
 
 The public source has Windows headless and ROS checks. Physical controllers, rendered frame rate, Linux/Pi operation and separate physical LAN computers require native acceptance. Generated validation reports stay local; no automated GitHub Actions jobs consume build minutes.
 
