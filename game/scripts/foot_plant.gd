@@ -4,9 +4,14 @@ extends SkeletonModifier3D
 const TIP_CLEARANCE_M = .0087
 const FULL_CORRECTION_M = .055
 const MAX_CORRECTION_M = .10
-const BULLFROG_CYCLE_M = .25
-const BULLFROG_MAX_CYCLES_PER_SECOND = 2.4
-const BULLFROG_STANCE_START = .44
+const STRIDE_PROFILES = {
+ "bullfrog":{
+  "cycle_m":.25,"max_cycles_per_second":2.4,"stance_start":.44,
+  "fore_offset_m":.04,"hind_offset_m":.04,"fore_lift_m":.023,"hind_lift_m":.028},
+ "whites":{
+  "cycle_m":.20,"max_cycles_per_second":3.0,"stance_start":.45,
+  "fore_offset_m":.012,"hind_offset_m":.032,"fore_lift_m":.026,"hind_lift_m":.036}
+}
 
 class Limb:
  var upper:int
@@ -20,27 +25,36 @@ class Limb:
  var home=Vector3.ZERO
  var stride_target=Vector3.ZERO
  var swing_lift=0.0
+ var rearward_offset=0.0
 
 var limbs:Array[Limb]=[]
 var body_scale=1.0
 var stride_frame:Node3D
 var stride_blend=0.0
 var stride_playing=false
-var bullfrog_stride=false
+var cycle_distance=0.0
+var max_cycles_per_second=0.0
+var stance_start=.5
 
 func bind_rig(rig:Skeleton3D,variant:String)->bool:
- bullfrog_stride=variant=="bullfrog"
+ var profile:Dictionary=STRIDE_PROFILES.get(variant,{})
+ if not profile.is_empty():
+  cycle_distance=profile.cycle_m
+  max_cycles_per_second=profile.max_cycles_per_second
+  stance_start=profile.stance_start
  for side in [".L",".R"]:
   var phase=0.0 if side==".L" else .5
-  if bullfrog_stride:
-   _bind_limb(rig,["DEF-upper_arm","DEF-forearm","DEF-hand","DEF-f_toe"+side],side,phase,.023)
-   _bind_limb(rig,["DEF-thigh","DEF-shin","DEF-foot","DEF-r_toe"+side],side,.5-phase,.028)
+  if cycle_distance>0.0:
+   _bind_limb(rig,["DEF-upper_arm","DEF-forearm","DEF-hand","DEF-f_toe"+side],
+    side,phase,profile.fore_lift_m,profile.fore_offset_m)
+   _bind_limb(rig,["DEF-thigh","DEF-shin","DEF-foot","DEF-r_toe"+side],
+    side,.5-phase,profile.hind_lift_m,profile.hind_offset_m)
   else:
    _bind_limb(rig,["DEF-upper_arm","DEF-forearm","DEF-hand","Digit_hand_3"+side+"_tip"],side,phase)
    _bind_limb(rig,["DEF-thigh","DEF-shin","DEF-tarsus","Digit_foot_3"+side+"_tip"],side,.5-phase)
  return limbs.size()==4
 
-func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float,lift:float=0.0):
+func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float,lift:float=0.0,offset:float=0.0):
  var limb=Limb.new()
  limb.upper=rig.find_bone(names[0]+side)
  limb.joint=rig.find_bone(names[1]+side)
@@ -49,6 +63,7 @@ func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float,lift:
  if mini(mini(limb.upper,limb.joint),mini(limb.end,limb.tip))<0:return
  limb.phase_offset=phase
  limb.swing_lift=lift
+ limb.rearward_offset=offset
  limbs.append(limb)
 
 func capture_standing_pose(rig:Skeleton3D,frame:Node3D,size:float):
@@ -56,8 +71,7 @@ func capture_standing_pose(rig:Skeleton3D,frame:Node3D,size:float):
  for limb in limbs:
   var point=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
   limb.home=frame.to_local(point)/size
-  # The forelimbs have more travel behind the stock toe position.
-  limb.home.z-=.04
+  limb.home.z-=limb.rearward_offset
 
 func clear(fade_stride:bool=false):
  stride_playing=false
@@ -67,48 +81,47 @@ func clear(fade_stride:bool=false):
   limb.weight=0.0
 
 func _stride_target(limb:Limb,step:float)->Vector3:
- var half_stride=BULLFROG_CYCLE_M*(1.0-BULLFROG_STANCE_START)*.5
+ var half_stride=cycle_distance*(1.0-stance_start)*.5
  var target=limb.home
- if step<BULLFROG_STANCE_START:
-  var swing=step/BULLFROG_STANCE_START
+ if step<stance_start:
+  var swing=step/stance_start
   var lift=sin(PI*swing)
   # Match the rearward stance velocity at both ends of the swing.
-  var tangent=-BULLFROG_CYCLE_M*BULLFROG_STANCE_START
+  var tangent=-cycle_distance*stance_start
   var tangent_weight=swing*(swing-1.0)*(2.0*swing-1.0)
   target.z+=lerpf(-half_stride,half_stride,smoothstep(0.0,1.0,swing))+tangent*tangent_weight
   target.y+=limb.swing_lift*lift*lift
  else:
-  target.z+=lerpf(half_stride,-half_stride,(step-BULLFROG_STANCE_START)/(1.0-BULLFROG_STANCE_START))
+  target.z+=lerpf(half_stride,-half_stride,(step-stance_start)/(1.0-stance_start))
  return target
 
 func sample_ground(pilot:CharacterBody3D,phase:float,size:float,delta:float):
  body_scale=size
  var rig=get_skeleton()
  var space=pilot.get_world_3d().direct_space_state
- var stance_start=BULLFROG_STANCE_START if bullfrog_stride else .5
- stride_playing=bullfrog_stride
+ stride_playing=cycle_distance>0.0
  for limb in limbs:
   var step=fposmod(phase+limb.phase_offset,1.0)
-  if bullfrog_stride:limb.stride_target=_stride_target(limb,step)
+  if stride_playing:limb.stride_target=_stride_target(limb,step)
   if step<stance_start:
    limb.planted=false
    limb.weight=0.0
    continue
   if not limb.planted:
    var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
-   if bullfrog_stride:tip=stride_frame.to_global(limb.stride_target*size)
+   if stride_playing:tip=stride_frame.to_global(limb.stride_target*size)
    var query=PhysicsRayQueryParameters3D.create(tip+Vector3.UP*.065*size,
     tip-Vector3.UP*.085*size,pilot.collision_mask,[pilot.get_rid()])
    var floor_hit=space.intersect_ray(query)
    if floor_hit.is_empty() or floor_hit.normal.dot(Vector3.UP)<.65:continue
-   var clearance=limb.home.y if bullfrog_stride else TIP_CLEARANCE_M
+   var clearance=limb.home.y if stride_playing else TIP_CLEARANCE_M
    limb.anchor=floor_hit.position+Vector3.UP*clearance*size
    limb.planted=true
   var envelope=smoothstep(stance_start,stance_start+.07,step)*(1.0-smoothstep(.93,1.0,step))
   limb.weight=move_toward(limb.weight,envelope,delta*24.0)
 
 func sample_remote_stride(phase:float,size:float):
- if not bullfrog_stride:return
+ if cycle_distance<=0.0:return
  body_scale=size
  stride_playing=true
  for limb in limbs:
@@ -118,7 +131,7 @@ func sample_remote_stride(phase:float,size:float):
 
 func _process_modification_with_delta(delta:float):
  var rig=get_skeleton()
- if bullfrog_stride:
+ if cycle_distance>0.0:
   stride_blend=move_toward(stride_blend,1.0 if stride_playing else 0.0,delta*12.0)
   if stride_blend<=0.0:return
   for limb in limbs:

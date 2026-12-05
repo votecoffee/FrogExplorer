@@ -388,9 +388,9 @@ The suite also records lift spans for both turn clips and `Big_Jump`.
 | American toad | 2.400 | 0.056 | 0.031 |
 
 The red-eyed model uses a reference of 0.2016 m/s based on its authored stance.
-The American bullfrog's imported clip is the baseline for the runtime stride
-below. The four other legacy clips have short strokes and need longer steps
-to reduce their visible foot sliding at the 0.52 m/s crawl cap.
+The imported bullfrog and White’s tree frog clips provide baselines for the
+runtime strides below. The three other legacy clips need longer steps to
+reduce their visible foot sliding at the 0.52 m/s crawl cap.
 
 The imported turn clips return their toe markers to the starting positions.
 On the five legacy rigs, `Turn_Left` leans about 4.6° toward the frog's right
@@ -415,20 +415,22 @@ movement with light strafe on level ground and backward movement on a
 fully weighted stance. Pad contact across every toe, balance and tall-step
 negotiation remain separate from this solve.
 
-### American bullfrog stride
+### American bullfrog and White’s tree frog strides
 
-The bullfrog uses a 25 cm body-travel cycle at default size. During the
-56% stance phase, each foot sweeps back 14 cm relative to the body. The
-forefeet and hindfeet alternate diagonally. The step targets sit slightly
-behind the resting toes to use the forelegs' available reach, and the swing
-curve matches the stance velocity at touchdown and lift-off.
+The bullfrog uses a 25 cm body-travel cycle and a 14 cm stance stroke at
+default size. White’s tree frog uses a 20 cm cycle and an 11 cm stance
+stroke. White’s forefeet and hindfeet rest closer together, so its hind-foot
+targets sit farther back to give the feet room to pass. Both frogs alternate
+diagonal foot pairs, and their swing curves match the stance velocity at
+touchdown and lift-off.
 
-The shared contact solver uses the bullfrog's shoulder, elbow, wrist, hip,
+The shared contact solver uses the shoulder, elbow, wrist, hip,
 knee and ankle chains. It applies the longer stride over the imported pose
 and anchors the toe markers to the ground during stance. LAN clients
 reconstruct the stride from the synchronized walk phase. The gait suite
 checks forward travel, reversing on a slope, and foot placement at twice
-the default size.
+the default size. It also measures the distance between the forefoot and
+hindfoot markers on each side through each sampled step.
 
 ### Jump poses
 

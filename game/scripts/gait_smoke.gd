@@ -12,6 +12,7 @@ var failures=[]
 var measurements={}
 var contact_errors:Array[float]=[]
 var contact_counts:Dictionary={}
+var min_toe_gap=INF
 
 func _initialize():
  run.call_deferred()
@@ -229,7 +230,14 @@ func check_turning():
 
 func sample_contacts():
  var rig=pilot.skeleton
- for limb in pilot.foot_plant.limbs:
+ var plant=pilot.foot_plant
+ if plant.cycle_distance>0.0:
+  for i in [0,2]:
+   var fore=rig.to_global(rig.get_bone_global_pose(plant.limbs[i].tip).origin)
+   var hind=rig.to_global(rig.get_bone_global_pose(plant.limbs[i+1].tip).origin)
+   var gap=Vector2(fore.x-hind.x,fore.z-hind.z).length()/pilot.metrics.factor
+   min_toe_gap=minf(min_toe_gap,gap)
+ for limb in plant.limbs:
   if not limb.planted or limb.weight<.99:continue
   var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
   contact_errors.append(tip.distance_to(limb.anchor)/pilot.metrics.factor)
@@ -246,14 +254,17 @@ func contact_run(board:StaticBody3D,move:Vector2,strafe:float,apply:bool)->Dicti
  await step(66)
  contact_errors.clear()
  contact_counts.clear()
+ min_toe_gap=INF
  pilot.skeleton.skeleton_updated.connect(sample_contacts)
  await step(95)
  pilot.skeleton.skeleton_updated.disconnect(sample_contacts)
  var middle=median(contact_errors) if not contact_errors.is_empty() else INF
  var motion=pilot.get_real_velocity()
- return {"samples":contact_counts.duplicate(),"median_error_m":middle,
+ var result={"samples":contact_counts.duplicate(),"median_error_m":middle,
   "max_error_m":contact_errors.max() if not contact_errors.is_empty() else INF,
   "speed_mps":Vector2(motion.x,motion.z).length()}
+ if pilot.foot_plant.cycle_distance>0.0:result.min_toe_gap_m=min_toe_gap
+ return result
 
 func check_planting():
  controls.neutralize()
@@ -288,13 +299,14 @@ func check_planting():
  pilot.request_action("jump")
  check(pilot.action_name=="Big_Jump" and pilot.foot_plant.limbs.all(func(limb):return not limb.planted),
   "Jumping releases every stance target")
- pilot.select_species(3)
+ pilot.select_species(5)
  check(pilot.foot_plant==null,"Switching to a rig without contact correction clears the old targets")
  board.queue_free()
 
-func check_bullfrog_stride():
+func check_procedural_stride(species:int):
  controls.neutralize()
- pilot.select_species(2)
+ pilot.select_species(species)
+ var frog_name=FrogPilot.SPECIES[species].name
  pilot.try_resize(1.0)
  var board=StaticBody3D.new()
  board.position=pilot.woodland.spawn_point+Vector3.UP*1.5
@@ -313,28 +325,32 @@ func check_bullfrog_stride():
   var planted=await contact_run(board,scenario[1],0.0,true)
   results[scenario[0]]=planted
   check(planted.speed_mps>.48*scenario[3] and planted.samples.size()==4 and planted.samples.values().min()>=12,
-   "The bullfrog uses all four feet at normal crawl speed "+scenario[0])
+   frog_name+" uses all four feet at normal crawl speed "+scenario[0])
   check(planted.median_error_m<.004 and planted.max_error_m<.008,
-   "The bullfrog holds stance contacts "+scenario[0])
- measurements["bullfrog_stride"]=results
+   frog_name+" holds stance contacts "+scenario[0])
+  check(planted.min_toe_gap_m>.025,
+   frog_name+" keeps its forefoot and hindfoot markers apart "+scenario[0])
+ measurements[FrogPilot.SPECIES[species].file+"_stride"]=results
  var party=game.party
  var replica=party.add_record(42,0,false)
  replica.slot.pilot.set_physics_process(false)
  var frame=party.lan._snapshot(party.record_for(game))
  var duration=pilot.player.current_animation_length
- frame.clip_time=.44*duration
+ var stance_start=pilot.foot_plant.stance_start
+ frame.clip_time=stance_start*duration
  party.lan._apply(replica,frame,1.0/30.0)
  var remote_plant=replica.slot.pilot.foot_plant
  var forward_toe=remote_plant.limbs[0].stride_target.z
  frame.clip_time=.99*duration
  party.lan._apply(replica,frame,1.0/30.0)
- check(remote_plant.stride_playing and absf(forward_toe-remote_plant.limbs[0].stride_target.z)>.13,
-  "LAN snapshots reproduce the longer bullfrog step")
+ var stance_sweep=pilot.foot_plant.cycle_distance*(1.0-stance_start)
+ check(remote_plant.stride_playing and absf(forward_toe-remote_plant.limbs[0].stride_target.z)>.97*stance_sweep,
+  "LAN snapshots reproduce the "+frog_name+" stride")
  party.remove_record(replica.key)
  controls.neutralize()
  await step(20)
  check(pilot.current_clip=="Living_Idle" and not pilot.foot_plant.stride_playing,
-  "The bullfrog settles to idle after walking")
+  frog_name+" settles to idle after walking")
  pilot.try_resize(1.0)
  board.queue_free()
 
@@ -444,7 +460,8 @@ func run():
  await check_movement()
  await check_turning()
  await check_planting()
- await check_bullfrog_stride()
+ await check_procedural_stride(2)
+ await check_procedural_stride(3)
  await check_jump_timing()
  check_jump_snapshots()
  controls.neutralize()

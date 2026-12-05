@@ -138,14 +138,14 @@ func select_species(index):
  player.play("Living_Idle");player.seek(.1,true);player.advance(0)
  idle_spine_rotation=skeleton.get_bone_global_pose(spine).basis.get_rotation_quaternion()
  var variant:String=SPECIES[species].file
- if variant in ["red_eye_original","bullfrog"] and not model.get_meta("starter_model",false):
+ if (variant=="red_eye_original" or FootPlant.STRIDE_PROFILES.has(variant)) and not model.get_meta("starter_model",false):
   var modifier=FootPlant.new()
   if modifier.bind_rig(skeleton,variant):
-   if modifier.bullfrog_stride:
+   if modifier.cycle_distance>0.0:
     var duration=player.get_animation("Slow_Walk").length
     modifier.capture_standing_pose(skeleton,visual_root,metrics.factor)
-    walk_reference_speed=FootPlant.BULLFROG_CYCLE_M/duration
-    walk_max_rate=FootPlant.BULLFROG_MAX_CYCLES_PER_SECOND*duration
+    walk_reference_speed=modifier.cycle_distance/duration
+    walk_max_rate=modifier.max_cycles_per_second*duration
    foot_plant=modifier
    skeleton.add_child(foot_plant)
   else:modifier.free()
