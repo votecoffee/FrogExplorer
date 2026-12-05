@@ -307,8 +307,11 @@ func check_planting():
  pilot.request_action("jump")
  check(pilot.action_name=="Big_Jump" and pilot.foot_plant.limbs.all(func(limb):return not limb.planted),
   "Jumping releases every stance target")
+ var original=pilot.foot_plant
  pilot.select_species(0)
- check(pilot.foot_plant==null,"Switching to a rig without contact correction clears the old targets")
+ check(pilot.foot_plant!=null and pilot.foot_plant!=original
+  and pilot.foot_plant.limbs.all(func(limb):return not limb.planted),
+  "Switching rigs starts with fresh contact targets")
  board.queue_free()
 
 func check_procedural_stride(species:int):
@@ -470,6 +473,7 @@ func run():
  await check_movement()
  await check_turning()
  await check_planting()
+ await check_procedural_stride(0)
  await check_procedural_stride(2)
  await check_procedural_stride(3)
  await check_procedural_stride(1)

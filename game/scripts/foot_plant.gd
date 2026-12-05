@@ -10,6 +10,11 @@ const TOAD_STRIDE = {
  "fore_drop_m":Vector2(.029,-.004),"hind_drop_m":Vector2(.058,.058),"torso_drop_m":.036
 }
 const STRIDE_PROFILES = {
+ "montane":{
+  "cycle_m":.18,"max_cycles_per_second":3.1,"stance_start":.45,
+  "fore_offset_m":.024,"hind_offset_m":.026,"fore_lift_m":.026,"hind_lift_m":.029,
+  "fore_drop_m":Vector2(.076,.048),"hind_drop_m":Vector2(-.004,.010),
+  "torso_drop_m":.06,"torso_pitch_degrees":10.0},
  "bullfrog":{
   "cycle_m":.25,"max_cycles_per_second":2.4,"stance_start":.44,
   "fore_offset_m":.04,"hind_offset_m":.04,"fore_lift_m":.023,"hind_lift_m":.028},
@@ -45,6 +50,8 @@ var max_cycles_per_second=0.0
 var stance_start=.5
 var torso=-1
 var torso_drop=0.0
+var torso_pitch=0.0
+var torso_pitch_axis=Vector3.RIGHT
 
 func bind_rig(rig:Skeleton3D,variant:String)->bool:
  var profile:Dictionary=STRIDE_PROFILES.get(variant,{})
@@ -53,7 +60,10 @@ func bind_rig(rig:Skeleton3D,variant:String)->bool:
   max_cycles_per_second=profile.max_cycles_per_second
   stance_start=profile.stance_start
   torso_drop=profile.get("torso_drop_m",0.0)
-  if torso_drop>0.0:torso=rig.find_bone("DEF-spine")
+  torso_pitch=deg_to_rad(profile.get("torso_pitch_degrees",0.0))
+  if torso_drop>0.0 or torso_pitch!=0.0:
+   torso=rig.find_bone("DEF-spine")
+   if torso<0:return false
  var hind_lead:float=profile.get("hind_phase_lead",.5)
  var fore_drop:Vector2=profile.get("fore_drop_m",Vector2.ZERO)
  var hind_drop:Vector2=profile.get("hind_drop_m",Vector2.ZERO)
@@ -69,7 +79,7 @@ func bind_rig(rig:Skeleton3D,variant:String)->bool:
   else:
    _bind_limb(rig,["DEF-upper_arm","DEF-forearm","DEF-hand","Digit_hand_3"+side+"_tip"],side,phase)
    _bind_limb(rig,["DEF-thigh","DEF-shin","DEF-tarsus","Digit_foot_3"+side+"_tip"],side,.5-phase)
- return limbs.size()==4 and (torso_drop<=0.0 or torso>=0)
+ return limbs.size()==4
 
 func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float,
  lift:float=0.0,offset:float=0.0,drop:float=0.0):
@@ -87,6 +97,8 @@ func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float,
 
 func capture_standing_pose(rig:Skeleton3D,frame:Node3D,size:float):
  stride_frame=frame
+ if torso_pitch!=0.0:
+  torso_pitch_axis=(rig.global_basis.inverse()*frame.global_basis.x).normalized()
  for limb in limbs:
   var point=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
   limb.home=frame.to_local(point)/size
@@ -158,6 +170,8 @@ func _process_modification_with_delta(delta:float):
    var pose=rig.get_bone_global_pose(torso)
    var lowered=rig.to_global(pose.origin)-Vector3.UP*torso_drop*body_scale*stride_blend
    pose.origin=rig.to_local(lowered)
+   if torso_pitch!=0.0:
+    pose.basis=Basis(torso_pitch_axis,torso_pitch*stride_blend)*pose.basis
    rig.set_bone_global_pose(torso,pose)
   for limb in limbs:
    var target=stride_frame.to_global(limb.stride_target*body_scale)

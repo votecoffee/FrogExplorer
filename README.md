@@ -185,7 +185,7 @@ On land, hold a movement key or the D-pad to reach full crawl speed in about 0.8
 
 In the behind and first-person views, steer left or right while standing still to take small steps in place. A light stick deflection steps more slowly. Add forward or backward input to steer while walking.
 
-The red-eyed tree frog, American bullfrog, White’s tree frog, and both toads plant their feet between steps, including when backing up on gentle slopes. The toads place one foot at a time and keep three feet planted during steady walking.
+All six frogs plant their feet between steps, including when backing up on gentle slopes. The toads place one foot at a time and keep three feet planted during steady walking.
 
 Ground jumps start with a brief crouch. The pose follows takeoff, ascent and descent, then recovers when the frog touches down. Jumping out of the pond or off a tree pushes off immediately.
 

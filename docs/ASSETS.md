@@ -388,9 +388,8 @@ The suite also records lift spans for both turn clips and `Big_Jump`.
 | American toad | 2.400 | 0.056 | 0.031 |
 
 The red-eyed model uses a reference of 0.2016 m/s based on its authored stance.
-The imported bullfrog, White’s tree frog, and toad clips provide baselines
-for the runtime strides below. The montane brown frog's imported walk still
-has a short stance stroke at the 0.52 m/s crawl cap.
+The five older imported clips provide baselines for the runtime strides
+below. Each rig now has a fitted walk cycle for the 0.52 m/s crawl cap.
 
 The imported turn clips return their toe markers to the starting positions.
 On the five legacy rigs, `Turn_Left` leans about 4.6° toward the frog's right
@@ -447,6 +446,15 @@ pose. On level ground, samples of the moving soles during fully weighted
 stance had about 4–6 mm of clearance at default size. The gait suite checks
 three-foot support and toe-marker contact on level ground, on a reverse
 slope and at double size.
+
+### Montane brown frog stride
+
+The Montane brown frog uses an 18 cm body-travel cycle and a roughly 10 cm
+stance stroke at default size. During walking the torso settles 6 cm and
+pitches 10° forward so the short forelimbs can reach the ground. The four
+toe targets have individual height offsets based on the skinned soles in
+the imported stance. The gait suite checks planted contacts at full crawl
+speed, while reversing on a slope and at double size.
 
 ### Jump poses
 
