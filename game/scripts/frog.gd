@@ -76,6 +76,7 @@ var rng=RandomNumberGenerator.new()
 var climb_correction=Basis.IDENTITY
 var idle_spine_rotation=Quaternion.IDENTITY
 var walk_reference_speed=WALK_CADENCE_REFERENCE
+var walk_max_rate=MAX_WALK_RATE
 var reversed_turn_clips=false
 var foot_plant:FootPlant
 
@@ -104,6 +105,7 @@ func select_species(index):
   model=(load(asset_path) as PackedScene).instantiate()
  else:model=StarterFrog.create(species)
  walk_reference_speed=WALK_CADENCE_REFERENCE
+ walk_max_rate=MAX_WALK_RATE
  reversed_turn_clips=false
  if not model.get_meta("starter_model",false):
   walk_reference_speed=float(SPECIES[species].get("walk_contact_speed",WALK_CADENCE_REFERENCE))
@@ -113,12 +115,6 @@ func select_species(index):
  set_render_layer(render_layer)
  player=null;skeleton=null;_find_nodes(model)
  assert(player!=null and skeleton!=null,"Frog asset missing its rig")
- if SPECIES[species].file=="red_eye_original" and not model.get_meta("starter_model",false):
-  var modifier=FootPlant.new()
-  if modifier.bind_rig(skeleton):
-   foot_plant=modifier
-   skeleton.add_child(foot_plant)
-  else:modifier.free()
  # Physical movement belongs to CharacterBody3D. Cancel baked root offsets.
  for clip in player.get_animation_list():
   var animation=player.get_animation(clip)
@@ -141,6 +137,18 @@ func select_species(index):
  var spine=skeleton.find_bone("DEF-spine.003")
  player.play("Living_Idle");player.seek(.1,true);player.advance(0)
  idle_spine_rotation=skeleton.get_bone_global_pose(spine).basis.get_rotation_quaternion()
+ var variant:String=SPECIES[species].file
+ if variant in ["red_eye_original","bullfrog"] and not model.get_meta("starter_model",false):
+  var modifier=FootPlant.new()
+  if modifier.bind_rig(skeleton,variant):
+   if modifier.bullfrog_stride:
+    var duration=player.get_animation("Slow_Walk").length
+    modifier.capture_standing_pose(skeleton,visual_root,metrics.factor)
+    walk_reference_speed=FootPlant.BULLFROG_CYCLE_M/duration
+    walk_max_rate=FootPlant.BULLFROG_MAX_CYCLES_PER_SECOND*duration
+   foot_plant=modifier
+   skeleton.add_child(foot_plant)
+  else:modifier.free()
  player.play("Climb");player.seek(.1,true);player.advance(0)
  var climb_rotation=skeleton.get_bone_global_pose(spine).basis.get_rotation_quaternion()
  climb_correction=Basis((climb_rotation*idle_spine_rotation.inverse()).inverse())
@@ -159,8 +167,8 @@ func set_render_layer(value:int,node:Node=null):
 
 func _play(clip,rate=1.0):
  if not player.has_animation(clip):return
- if foot_plant and (clip!="Slow_Walk" or current_clip!=clip or signf(rate)!=signf(player.speed_scale)):
-  foot_plant.clear()
+ if foot_plant and (current_clip!=clip or (clip=="Slow_Walk" and signf(rate)!=signf(player.speed_scale))):
+  foot_plant.clear(current_clip=="Slow_Walk" and clip=="Living_Idle")
  var sampled=clip=="Big_Jump" and is_zero_approx(rate)
  player.speed_scale=1.0 if sampled else rate
  if current_clip!=clip or sampling_jump!=sampled:
@@ -182,7 +190,7 @@ func _ground_animation(displacement:Vector3,yaw_delta:float,delta:float):
     return
   _play("Living_Idle")
   return
- var rate=minf(speed/(walk_reference_speed*metrics.factor),MAX_WALK_RATE)
+ var rate=minf(speed/(walk_reference_speed*metrics.factor),walk_max_rate)
  # The forward stride's contact sweep must reverse when the frog backs up.
  if movement.dot(forward())<-.5*movement.length():rate=-rate
  _play("Slow_Walk",rate)

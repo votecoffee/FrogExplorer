@@ -1,9 +1,12 @@
 extends SkeletonModifier3D
-## Ground contacts for the original red-eyed model's authored Slow_Walk.
+## Walking contact and limb placement for the calibrated frog rigs.
 
 const TIP_CLEARANCE_M = .0087
 const FULL_CORRECTION_M = .055
 const MAX_CORRECTION_M = .10
+const BULLFROG_CYCLE_M = .25
+const BULLFROG_MAX_CYCLES_PER_SECOND = 2.4
+const BULLFROG_STANCE_START = .44
 
 class Limb:
  var upper:int
@@ -14,18 +17,30 @@ class Limb:
  var planted=false
  var anchor=Vector3.ZERO
  var weight=0.0
+ var home=Vector3.ZERO
+ var stride_target=Vector3.ZERO
+ var swing_lift=0.0
 
 var limbs:Array[Limb]=[]
 var body_scale=1.0
+var stride_frame:Node3D
+var stride_blend=0.0
+var stride_playing=false
+var bullfrog_stride=false
 
-func bind_rig(rig:Skeleton3D)->bool:
+func bind_rig(rig:Skeleton3D,variant:String)->bool:
+ bullfrog_stride=variant=="bullfrog"
  for side in [".L",".R"]:
   var phase=0.0 if side==".L" else .5
-  _bind_limb(rig,["DEF-upper_arm","DEF-forearm","DEF-hand","Digit_hand_3"+side+"_tip"],side,phase)
-  _bind_limb(rig,["DEF-thigh","DEF-shin","DEF-tarsus","Digit_foot_3"+side+"_tip"],side,.5-phase)
+  if bullfrog_stride:
+   _bind_limb(rig,["DEF-upper_arm","DEF-forearm","DEF-hand","DEF-f_toe"+side],side,phase,.023)
+   _bind_limb(rig,["DEF-thigh","DEF-shin","DEF-foot","DEF-r_toe"+side],side,.5-phase,.028)
+  else:
+   _bind_limb(rig,["DEF-upper_arm","DEF-forearm","DEF-hand","Digit_hand_3"+side+"_tip"],side,phase)
+   _bind_limb(rig,["DEF-thigh","DEF-shin","DEF-tarsus","Digit_foot_3"+side+"_tip"],side,.5-phase)
  return limbs.size()==4
 
-func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float):
+func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float,lift:float=0.0):
  var limb=Limb.new()
  limb.upper=rig.find_bone(names[0]+side)
  limb.joint=rig.find_bone(names[1]+side)
@@ -33,49 +48,100 @@ func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float):
  limb.tip=rig.find_bone(names[3])
  if mini(mini(limb.upper,limb.joint),mini(limb.end,limb.tip))<0:return
  limb.phase_offset=phase
+ limb.swing_lift=lift
  limbs.append(limb)
 
-func clear():
+func capture_standing_pose(rig:Skeleton3D,frame:Node3D,size:float):
+ stride_frame=frame
+ for limb in limbs:
+  var point=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
+  limb.home=frame.to_local(point)/size
+  # The forelimbs have more travel behind the stock toe position.
+  limb.home.z-=.04
+
+func clear(fade_stride:bool=false):
+ stride_playing=false
+ if not fade_stride:stride_blend=0.0
  for limb in limbs:
   limb.planted=false
   limb.weight=0.0
+
+func _stride_target(limb:Limb,step:float)->Vector3:
+ var half_stride=BULLFROG_CYCLE_M*(1.0-BULLFROG_STANCE_START)*.5
+ var target=limb.home
+ if step<BULLFROG_STANCE_START:
+  var swing=step/BULLFROG_STANCE_START
+  var lift=sin(PI*swing)
+  # Match the rearward stance velocity at both ends of the swing.
+  var tangent=-BULLFROG_CYCLE_M*BULLFROG_STANCE_START
+  var tangent_weight=swing*(swing-1.0)*(2.0*swing-1.0)
+  target.z+=lerpf(-half_stride,half_stride,smoothstep(0.0,1.0,swing))+tangent*tangent_weight
+  target.y+=limb.swing_lift*lift*lift
+ else:
+  target.z+=lerpf(half_stride,-half_stride,(step-BULLFROG_STANCE_START)/(1.0-BULLFROG_STANCE_START))
+ return target
 
 func sample_ground(pilot:CharacterBody3D,phase:float,size:float,delta:float):
  body_scale=size
  var rig=get_skeleton()
  var space=pilot.get_world_3d().direct_space_state
+ var stance_start=BULLFROG_STANCE_START if bullfrog_stride else .5
+ stride_playing=bullfrog_stride
  for limb in limbs:
   var step=fposmod(phase+limb.phase_offset,1.0)
-  if step<.5:
+  if bullfrog_stride:limb.stride_target=_stride_target(limb,step)
+  if step<stance_start:
    limb.planted=false
    limb.weight=0.0
    continue
   if not limb.planted:
    var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
+   if bullfrog_stride:tip=stride_frame.to_global(limb.stride_target*size)
    var query=PhysicsRayQueryParameters3D.create(tip+Vector3.UP*.065*size,
     tip-Vector3.UP*.085*size,pilot.collision_mask,[pilot.get_rid()])
    var floor_hit=space.intersect_ray(query)
    if floor_hit.is_empty() or floor_hit.normal.dot(Vector3.UP)<.65:continue
-   limb.anchor=floor_hit.position+Vector3.UP*TIP_CLEARANCE_M*size
+   var clearance=limb.home.y if bullfrog_stride else TIP_CLEARANCE_M
+   limb.anchor=floor_hit.position+Vector3.UP*clearance*size
    limb.planted=true
-  var envelope=smoothstep(.5,.57,step)*(1.0-smoothstep(.93,1.0,step))
+  var envelope=smoothstep(stance_start,stance_start+.07,step)*(1.0-smoothstep(.93,1.0,step))
   limb.weight=move_toward(limb.weight,envelope,delta*24.0)
 
-func _process_modification_with_delta(_delta:float):
+func sample_remote_stride(phase:float,size:float):
+ if not bullfrog_stride:return
+ body_scale=size
+ stride_playing=true
+ for limb in limbs:
+  limb.planted=false
+  limb.weight=0.0
+  limb.stride_target=_stride_target(limb,fposmod(phase+limb.phase_offset,1.0))
+
+func _process_modification_with_delta(delta:float):
  var rig=get_skeleton()
+ if bullfrog_stride:
+  stride_blend=move_toward(stride_blend,1.0 if stride_playing else 0.0,delta*12.0)
+  if stride_blend<=0.0:return
+  for limb in limbs:
+   var target=stride_frame.to_global(limb.stride_target*body_scale)
+   if limb.planted:target=target.lerp(limb.anchor,_anchor_weight(limb,target))
+   _place_limb(rig,limb,rig.to_local(target),stride_blend)
+  return
  for limb in limbs:
   if not limb.planted or limb.weight<=0.0:continue
-  _place_limb(rig,limb)
+  var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
+  _place_limb(rig,limb,rig.to_local(limb.anchor),_anchor_weight(limb,tip))
 
-func _place_limb(rig:Skeleton3D,limb:Limb):
+func _anchor_weight(limb:Limb,tip:Vector3)->float:
+ var error=tip.distance_to(limb.anchor)/body_scale
+ return limb.weight*(1.0-smoothstep(FULL_CORRECTION_M,MAX_CORRECTION_M,error))
+
+func _place_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float):
+ if weight<=0.0:return
  var upper=rig.get_bone_global_pose(limb.upper)
  var joint=rig.get_bone_global_pose(limb.joint)
  var end=rig.get_bone_global_pose(limb.end)
  var tip=rig.get_bone_global_pose(limb.tip).origin
- var offset=rig.to_local(limb.anchor)-tip
- var correction=rig.to_global(tip).distance_to(limb.anchor)/body_scale
- var weight=limb.weight*(1.0-smoothstep(FULL_CORRECTION_M,MAX_CORRECTION_M,correction))
- if weight<=0.0:return
+ var offset=target-tip
  var first=joint.origin-upper.origin
  var second=end.origin-joint.origin
  var first_length=first.length()

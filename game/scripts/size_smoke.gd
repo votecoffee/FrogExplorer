@@ -82,7 +82,7 @@ func run(owner_game):
   check(absf(speed/(.52*size)-1)<.15,"Physical walking speed is proportional at %.2fx"%size)
   var actual_velocity=p.get_real_velocity()
   var actual_speed=Vector2(actual_velocity.x,actual_velocity.z).length()
-  var expected_rate=minf(actual_speed/(p.walk_reference_speed*size),FrogPilot.MAX_WALK_RATE)
+  var expected_rate=minf(actual_speed/(p.walk_reference_speed*size),p.walk_max_rate)
   check(p.current_clip=="Slow_Walk" and absf(p.player.speed_scale-expected_rate)<.03,
    "Walking cadence matches actual travel at %.2fx"%size)
   stop();await wait(.25)

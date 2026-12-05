@@ -299,6 +299,8 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
  p._play(str(data.clip),float(data.clip_rate))
  if p.sampling_jump or changed or absf(p.player.current_animation_position-float(data.clip_time))>.18:
   p.player.seek(float(data.clip_time),true,p.sampling_jump)
+ if not rides.active() and p.foot_plant and p.player.current_animation=="Slow_Walk":
+  p.foot_plant.sample_remote_stride(p.player.current_animation_position/p.player.current_animation_length,size)
  if changed and data.clip=="Croak":p.sound.pitch_scale=FrogPilot.SPECIES[p.species].pitch;p.sound.play()
  p.tongue.visible=bool(data.tongue)
  if p.tongue.visible:p.tongue.global_transform=data.tongue_transform
