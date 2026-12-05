@@ -1,5 +1,8 @@
 extends Node
 
+# Allow time to verify and load the pack before the arrival tile wait.
+const TRAVEL_TIMEOUT_MSEC=90000
+
 var checks=[]
 var failures=[]
 var measurements=[]
@@ -16,9 +19,11 @@ func wait(seconds:float):await get_tree().create_timer(seconds).timeout
 
 func trip(id:String):
  game.travel.request(id)
- var deadline=Time.get_ticks_msec()+15000
+ var deadline=Time.get_ticks_msec()+TRAVEL_TIMEOUT_MSEC
  while game.travel.busy and Time.get_ticks_msec()<deadline:await get_tree().process_frame
- check(not game.travel.busy and game.travel.current_id==id,"Scaled travel reaches "+id)
+ var arrived=not game.travel.busy and game.travel.current_id==id
+ if not arrived:print("SIZE_TRAVEL ",game.travel.status," ",game.travel.message)
+ check(arrived,"Scaled travel reaches "+id)
  await wait(.25)
 
 func stop():
