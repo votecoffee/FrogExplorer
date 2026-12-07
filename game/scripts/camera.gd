@@ -3,6 +3,10 @@ extends Camera3D
 
 const NAMES=["Overhead","Behind the frog","First person"]
 const CLIMB_TURN_RATE=10.0
+const WATER_FOG_DEPTH=.16
+const WATER_FADE_TIME=.24
+const WATER_FOG_DENSITY=.22
+const WATER_FOG_COLOR=Color(.06,.25,.22)
 var pilot:FrogPilot
 var woodland:WoodlandWorld
 var view_mode=0
@@ -10,6 +14,7 @@ var initialized=false
 var view_index=-1
 var shared_views=false
 var environment_world:WoodlandWorld
+var water_blend=0.0
 var eye_facing=Quaternion.IDENTITY
 var eye_climbing=false
 var eye_turning=false
@@ -40,6 +45,26 @@ func _eye_basis(delta:float)->Basis:
   eye_turning=false
  eye_facing=aim
  return Basis(eye_facing)
+
+func _update_waterline(delta:float):
+ if environment_world!=woodland:
+  environment_world=woodland
+  environment=null
+  water_blend=0.0
+ if not environment:
+  if not woodland.environment:return
+  # Each viewport can cross the surface independently in the same world.
+  environment=woodland.environment.duplicate()
+  environment.fog_density=woodland.dry_fog_density
+  environment.fog_light_color=woodland.dry_fog_color
+ var eye=global_position
+ var depth=woodland.water_level_at(eye.x,eye.z)-eye.y
+ var immersion=smoothstep(0.0,WATER_FOG_DEPTH,depth) if depth>0.0 else 0.0
+ var next=move_toward(water_blend,immersion,delta/WATER_FADE_TIME)
+ if next==water_blend:return
+ water_blend=next
+ environment.fog_density=lerpf(woodland.dry_fog_density,WATER_FOG_DENSITY,water_blend)
+ environment.fog_light_color=woodland.dry_fog_color.lerp(WATER_FOG_COLOR,water_blend)
 
 func _process(delta):
  if not pilot:return
@@ -81,10 +106,4 @@ func _process(delta):
      if cutaway:canopy.layers &= ~(1<<(16+view_index))
      else:canopy.layers |= 1<<(16+view_index)
     else:canopy.visible=not cutaway
-  var underwater=woodland.in_water(global_position) and global_position.y<-.025
-  if shared_views and (environment_world!=woodland or environment==null):
-   environment=woodland.environment.duplicate();environment_world=woodland
-  if not shared_views:environment=null;environment_world=null
-  var fog=environment if shared_views else woodland.environment
-  fog.fog_density=.22 if underwater else woodland.dry_fog_density
-  fog.fog_light_color=Color(.06,.25,.22) if underwater else woodland.dry_fog_color
+  _update_waterline(delta)

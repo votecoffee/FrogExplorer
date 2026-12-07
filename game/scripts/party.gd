@@ -145,7 +145,7 @@ func _layers():
  for tree in game.woodland.trees:
   for canopy in tree.canopy:canopy.layers=(15<<16) if shared else 1;canopy.visible=true
  for i in range(local_records().size()):
-  var camera=local_records()[i].slot.camera_rig;camera.shared_views=shared;camera.view_index=i;camera.environment_world=null
+  var camera=local_records()[i].slot.camera_rig;camera.shared_views=shared;camera.view_index=i
 
 func _layout():
  for view in panels:

@@ -1,5 +1,11 @@
 extends Node3D
 
+const POND_AMBIENCE_BUS=&"Pond Ambience"
+const AMBIENCE_DRY_DB=-17.0
+const AMBIENCE_WET_DB=-27.0
+const AMBIENCE_DRY_CUTOFF=20000.0
+const AMBIENCE_WET_CUTOFF=950.0
+
 var woodland:WoodlandWorld
 var controls:ExplorerControls
 var pilot:FrogPilot
@@ -11,6 +17,9 @@ var hud:ExplorerHUD
 var ros:ExplorerRosLink
 var ambience:AudioStreamPlayer
 var pond_ambience_active := true
+var ambience_bus=-1
+var ambience_filter:AudioEffectLowPassFilter
+var ambience_water_blend=-1.0
 var marker:Label3D
 var party:ExplorerParty
 var activities:CanvasLayer
@@ -30,7 +39,12 @@ func _ready():
  camera_rig=ExplorerCamera.new();camera_rig.pilot=pilot;camera_rig.woodland=woodland;pilot.camera_rig=camera_rig;add_child(camera_rig)
  hud=ExplorerHUD.new();add_child(hud);hud.toast("Welcome. Head for the pond — or climb the nearest tree.")
  marker=Label3D.new();marker.text="F / Y";marker.font_size=42;marker.pixel_size=.003;marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;marker.modulate=Color(1,.88,.28);marker.outline_size=10;add_child(marker)
- ambience=AudioStreamPlayer.new();ambience.volume_db=-17;add_child(ambience)
+ ambience=AudioStreamPlayer.new();add_child(ambience)
+ ambience_bus=AudioServer.get_bus_index(POND_AMBIENCE_BUS)
+ if ambience_bus>=0 and AudioServer.get_bus_effect_count(ambience_bus)>0:
+  ambience.bus=POND_AMBIENCE_BUS
+  ambience_filter=AudioServer.get_bus_effect(ambience_bus,0) as AudioEffectLowPassFilter
+ _update_pond_audio(0.0)
  # The headless audio driver has no output and can retain this looping stream at exit.
  if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/audio/woodland.wav"):
   ambience.stream=load("res://assets/audio/woodland.wav");ambience.stream.loop_mode=AudioStreamWAV.LOOP_FORWARD;ambience.stream.loop_end=int(ambience.stream.get_length()*ambience.stream.mix_rate);ambience.play()
@@ -100,6 +114,7 @@ func tick_player(slot,_delta):
 
 func _process(delta):
  if not hud:return
+ _update_pond_audio(camera_rig.water_blend)
  clock+=delta;hud.update(delta,pilot,camera_rig,controls,ros);ros.travel_state=travel.state();ros.travel_state.merge(rides.state())
  if party:ros.travel_state.merge(party.state())
  ros.publish(delta,pilot,camera_rig,clock)
@@ -116,8 +131,20 @@ func _notification(what):
 
 func set_pond_ambience(active: bool) -> void:
  pond_ambience_active = active
+ _update_pond_audio(0.0)
  if ambience.stream != null:
   ambience.stream_paused = not active
+
+func _update_pond_audio(camera_blend:float):
+ var amount=camera_blend if pond_ambience_active else 0.0
+ if is_equal_approx(amount,ambience_water_blend):return
+ ambience_water_blend=amount
+ ambience.volume_db=lerpf(AMBIENCE_DRY_DB,AMBIENCE_WET_DB,amount)
+ if not ambience_filter:return
+ ambience_filter.cutoff_hz=AMBIENCE_DRY_CUTOFF*pow(AMBIENCE_WET_CUTOFF/AMBIENCE_DRY_CUTOFF,amount)
+ var enabled=amount>0.0001
+ if AudioServer.is_bus_effect_enabled(ambience_bus,0)!=enabled:
+  AudioServer.set_bus_effect_enabled(ambience_bus,0,enabled)
 
 func shutdown(code=0):
  if quitting:return
@@ -128,7 +155,9 @@ func shutdown(code=0):
  if pilot:
   pilot.paused=true
   if pilot.sound:pilot.sound.stop();pilot.sound.stream=null
- if ambience:ambience.stop();ambience.stream=null
+ if ambience:
+  _update_pond_audio(0.0)
+  ambience.stop();ambience.stream=null
  # Give the audio mixer time to release its looping WAV playback.
  await get_tree().create_timer(.15).timeout
  get_tree().quit(code)

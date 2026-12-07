@@ -301,6 +301,109 @@ func check_shallow_shelf():
  game.remove_child(shelf)
  shelf.queue_free()
 
+func set_camera_depth(camera:ExplorerCamera,eye_height:float,ticks:int):
+ camera.global_position=Vector3(0,eye_height,0)
+ for tick in ticks:camera._update_waterline(1.0/60.0)
+
+func check_waterline():
+ var primary:ExplorerCamera=game.camera_rig
+ primary.set_process(false)
+ set_camera_depth(primary,.08,20)
+ var dry_fog=primary.environment.fog_density
+ set_camera_depth(primary,-.32,1)
+ var first_fog=primary.environment.fog_density
+ check(first_fog>dry_fog and first_fog<dry_fog+.025,"Crossing below the surface starts a gradual fog transition")
+ set_camera_depth(primary,-.08,20)
+ var middle_fog=primary.environment.fog_density
+ check(absf(primary.water_blend-.5)<.001 and absf(middle_fog-lerpf(dry_fog,ExplorerCamera.WATER_FOG_DENSITY,.5))<.001,
+  "The camera has an intermediate fog density halfway through the surface layer")
+ set_camera_depth(primary,-.32,20)
+ var underwater_fog=primary.environment.fog_density
+ set_camera_depth(primary,.08,1)
+ check(is_equal_approx(underwater_fog,ExplorerCamera.WATER_FOG_DENSITY)
+  and primary.environment.fog_density>dry_fog and primary.environment.fog_density<underwater_fog,
+  "Surfacing fades back from the full underwater fog")
+
+ pilot.position=Vector3(0,-.60,0)
+ pilot.velocity=Vector3.ZERO
+ primary.view_mode=2
+ primary.initialized=false
+ for tick in 20:primary._process(1.0/60.0)
+ check(primary.global_position.y<-.16 and is_equal_approx(primary.water_blend,1.0),
+  "The first-person camera sees underwater fog while its eyes are submerged")
+ primary.view_mode=0
+ primary.initialized=false
+ for tick in 20:primary._process(1.0/60.0)
+ check(primary.global_position.y>0.0 and is_zero_approx(primary.water_blend),
+  "An overhead camera stays clear over the same submerged frog")
+ measurements["waterline_fog"]={"dry":dry_fog,"first_submerged_tick":first_fog,"half_depth":middle_fog,"fully_submerged":underwater_fog}
+
+ pilot.reset_position()
+ if game.party.local_records()[0].device<0:game.party.join_local(41)
+ game.party.join_local(42)
+ var locals=game.party.local_records()
+ if locals.size()!=2:
+  check(false,"A second local view joins for the waterline checks")
+  primary.set_process(true)
+  return
+ var second:ExplorerCamera=locals[1].slot.camera_rig
+ primary.set_process(false)
+ second.set_process(false)
+ set_camera_depth(primary,.08,20)
+ set_camera_depth(second,-.32,20)
+ await step(3)
+ check(primary.environment!=second.environment and primary.environment!=game.woodland.environment
+  and is_zero_approx(primary.water_blend) and is_equal_approx(second.water_blend,1.0)
+  and is_equal_approx(game.woodland.environment.fog_density,dry_fog),
+  "Submerging one split-screen camera leaves the other view and world fog dry")
+
+ var bus=AudioServer.get_bus_index(game.POND_AMBIENCE_BUS)
+ var filter:AudioEffectLowPassFilter=game.ambience_filter
+ check(bus>0 and game.ambience.bus==game.POND_AMBIENCE_BUS and filter!=null,
+  "The pond ambience loads its dedicated low-pass bus from the installed project")
+ if filter:
+  check(not AudioServer.is_bus_effect_enabled(bus,0) and is_equal_approx(game.ambience.volume_db,game.AMBIENCE_DRY_DB),
+   "Submerging Player 2 does not muffle the shared sound while Player 1 is above water")
+  set_camera_depth(primary,-.08,20)
+  await step(3)
+  var middle_cutoff=filter.cutoff_hz
+  check(AudioServer.is_bus_effect_enabled(bus,0) and middle_cutoff>game.AMBIENCE_WET_CUTOFF
+   and middle_cutoff<game.AMBIENCE_DRY_CUTOFF and is_equal_approx(game.ambience.volume_db,-22.0),
+   "The pond ambience is partly filtered at intermediate camera depth")
+  set_camera_depth(primary,-.32,20)
+  await step(3)
+  check(is_equal_approx(filter.cutoff_hz,game.AMBIENCE_WET_CUTOFF)
+   and is_equal_approx(game.ambience.volume_db,game.AMBIENCE_WET_DB),
+   "Player 1's fully submerged camera uses the quieter underwater mix")
+  measurements["pond_audio"]={"half_depth_cutoff_hz":middle_cutoff,"submerged_cutoff_hz":filter.cutoff_hz,
+   "submerged_volume_db":game.ambience.volume_db}
+  set_camera_depth(primary,.08,1)
+  await step(3)
+  check(game.ambience.volume_db>game.AMBIENCE_WET_DB and game.ambience.volume_db<game.AMBIENCE_DRY_DB
+   and AudioServer.is_bus_effect_enabled(bus,0),"The sound starts to clear gradually as Player 1 surfaces")
+  set_camera_depth(primary,.08,20)
+  await step(3)
+  check(is_equal_approx(game.ambience.volume_db,game.AMBIENCE_DRY_DB) and not AudioServer.is_bus_effect_enabled(bus,0),
+   "Above water, the pond loop returns to its dry level and bypasses the filter")
+  set_camera_depth(primary,-.32,20)
+  await step(3)
+
+ var dry=ExplorerActivityWorld.new()
+ game.add_child(dry)
+ dry.activate()
+ primary.woodland=dry
+ primary._update_waterline(1.0/60.0)
+ game.set_pond_ambience(false)
+ check(is_zero_approx(primary.water_blend) and is_equal_approx(primary.environment.fog_density,dry.dry_fog_density)
+  and (not filter or not AudioServer.is_bus_effect_enabled(bus,0)) and not game.pond_ambience_active,
+  "Switching to a dry world clears the previous pond's fog and audio filter")
+ primary.woodland=game.woodland
+ set_camera_depth(primary,.08,20)
+ game.set_pond_ambience(true)
+ game.remove_child(dry)
+ dry.queue_free()
+ game.party.remove_record(locals[1].key)
+
 func check_obstruction():
  await enter()
  var wall=StaticBody3D.new()
@@ -372,6 +475,7 @@ func run():
  await check_obstruction()
  await check_replica()
  await check_shallow_shelf()
+ await check_waterline()
  controls.neutralize()
  var report={"checks":checks,"failures":failures,"measurements":measurements,
   "scope":"Windows headless physics and injected input in Woodland Pond"}

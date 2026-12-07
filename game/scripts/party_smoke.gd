@@ -41,7 +41,8 @@ func run():
  check(game.camera_rig.view_mode==0 and second.camera_rig.view_mode==1,"RB changes only that player's camera")
  second.camera_rig.view_mode=0
  var origin=a.position;var other=b.position
- axis(41,JOY_AXIS_LEFT_X,1);await wait(.6);axis(41,JOY_AXIS_LEFT_X,0);await wait(.2)
+ # Give the current crawl ramp enough time to cover the isolation check's distance.
+ axis(41,JOY_AXIS_LEFT_X,1);await wait(.8);axis(41,JOY_AXIS_LEFT_X,0);await wait(.2)
  check(b.position.x>other.x+.15 and a.position.distance_to(origin)<.03,"Player 2 stick moves only Player 2")
  axis(40,JOY_AXIS_TRIGGER_LEFT,1);await wait(.4);axis(40,JOY_AXIS_TRIGGER_LEFT,0);await wait(.1)
  check(a.metrics.factor>1.2 and is_equal_approx(b.metrics.factor,1),"LT resizing is isolated per player")

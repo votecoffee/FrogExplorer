@@ -65,8 +65,11 @@ func run():
  while not game.quitting and Time.get_ticks_msec()-started<240000:
   var path=folder+"/"+label+"_command_%06d.json"%(processed+1)
   if FileAccess.file_exists(path):
-   var data=JSON.parse_string(FileAccess.get_file_as_string(path))
-   if data is Dictionary and int(data.get("seq",-1))>processed:processed=int(data.seq);command(data)
+   var source=FileAccess.get_file_as_string(path)
+   # A command can briefly be unreadable while Windows publishes the file.
+   if not source.is_empty():
+    var data=JSON.parse_string(source)
+    if data is Dictionary and int(data.get("seq",-1))>processed:processed=int(data.seq);command(data)
   if not hold.is_empty():
    var record=find_local(int(hold.get("player",0)))
    if not record.is_empty():

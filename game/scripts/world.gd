@@ -94,7 +94,7 @@ func _lighting():
  sky_mat.ground_bottom_color=Color(0.08,0.14,0.11);sky_mat.ground_horizon_color=Color(0.44,0.55,0.44)
  sky.sky_material=sky_mat;environment.sky=sky
  environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;environment.ambient_light_color=Color(0.68,0.77,0.70);environment.ambient_light_energy=0.85
- environment.fog_enabled=true;environment.fog_light_color=Color(0.45,0.62,0.55);environment.fog_density=0.008
+ environment.fog_enabled=true;environment.fog_light_color=dry_fog_color;environment.fog_density=dry_fog_density
  var env=WorldEnvironment.new();env.environment=environment;add_child(env)
  var sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-54,-35,0);sun.light_color=Color(1.0,0.92,0.75);sun.light_energy=1.25;sun.shadow_enabled=true;sun.directional_shadow_max_distance=25;add_child(sun)
 
