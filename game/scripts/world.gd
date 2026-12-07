@@ -17,6 +17,8 @@ const LILY_FLY_REST=1.60
 const LILY_FLY_TRANSITION=.44
 const POND_RIPPLE_LIMIT=12 # water.gdshader has the same uniform capacity.
 const POND_RIPPLE_LIFE=1.15
+const POND_DROPLET_LIMIT=96
+const POND_DROPLET_GRAVITY=9.0
 var trees: Array[Dictionary] = []
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
@@ -43,6 +45,8 @@ var pond_water_enabled=false
 var pond_material:ShaderMaterial
 var pond_tracks:Dictionary={}
 var pond_ripples:Array[Dictionary]=[]
+var pond_spray:MultiMesh
+var pond_droplets:Array[Dictionary]=[]
 
 func activate():
  staging=false
@@ -161,6 +165,7 @@ func _pond():
  pond_material=ShaderMaterial.new()
  pond_material.shader=load("res://shaders/water.gdshader")
  mesh_instance(st.commit(),pond_material,Vector3.ZERO)
+ _create_pond_spray()
  var pad_mesh=CylinderMesh.new();pad_mesh.top_radius=1;pad_mesh.bottom_radius=1;pad_mesh.height=.018;pad_mesh.radial_segments=20
  var pad_mat=material("lily",Color(0.16,0.33,0.09))
  var flight_area=WEST_SHELF_CENTER+Vector2(.65,0)
@@ -188,23 +193,78 @@ func _pond():
  lily_fly_pad.scale=Vector3.ONE
  _add_solid(lily_fly_pad)
 
+func _create_pond_spray():
+ var droplet=SphereMesh.new()
+ droplet.radius=.5;droplet.height=1.25;droplet.radial_segments=6;droplet.rings=3
+ pond_spray=MultiMesh.new()
+ pond_spray.transform_format=MultiMesh.TRANSFORM_3D
+ pond_spray.mesh=droplet
+ pond_spray.instance_count=POND_DROPLET_LIMIT
+ pond_spray.visible_instance_count=0
+ # Cover the entire pond and all spray arcs without rebuilding bounds each frame.
+ pond_spray.custom_aabb=AABB(Vector3(-POND.x-4.0,0,-POND.y-4.0),Vector3(2*POND.x+8.0,2.0,2*POND.y+8.0))
+ var spray=MultiMeshInstance3D.new()
+ spray.name="PondSpray"
+ spray.multimesh=pond_spray
+ spray.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ spray.material_override=material("pond_spray",Color(.57,.86,.81),.23)
+ add_child(spray)
+
+func _emit_pond_splash(at:Vector3,size_scale:float,power:float):
+ var count=4+roundi(8.0*power)
+ for _discard in maxi(0,pond_droplets.size()+count-POND_DROPLET_LIMIT):
+  pond_droplets.pop_front()
+ for i in count:
+  var angle=i*2.4+at.x+at.z
+  var variation=fposmod(i*.618,1.0)
+  var outward=Vector3(cos(angle),0.0,sin(angle))
+  var spread=lerpf(.30,1.00,power)*lerpf(.72,1.22,variation)
+  var lift=lerpf(.52,1.67,power)*lerpf(.80,1.20,variation)
+  var velocity=(outward*spread+Vector3.UP*lift)*size_scale
+  var origin=at+outward*(.045*size_scale)+Vector3.UP*.018
+  var diameter=lerpf(.011,.024,power)*size_scale*lerpf(.75,1.20,variation)
+  pond_droplets.append({"position":origin,"velocity":velocity,"diameter":diameter})
+
+func _update_pond_spray(delta:float):
+ if pond_droplets.is_empty():return
+ var remaining:Array[Dictionary]=[]
+ var gravity=Vector3.DOWN*POND_DROPLET_GRAVITY
+ for drop in pond_droplets:
+  drop.position+=(drop.velocity+.5*gravity*delta)*delta
+  drop.velocity+=gravity*delta
+  var height:float=drop.position.y-WATER
+  if height<=0.0:continue
+  # Shrink the last part of each arc as the droplet rejoins the pond.
+  var fade=smoothstep(0.0,.030,height) if drop.velocity.y<0.0 else 1.0
+  var basis=Basis.from_scale(Vector3.ONE*(drop.diameter*fade))
+  pond_spray.set_instance_transform(remaining.size(),Transform3D(basis,drop.position))
+  remaining.append(drop)
+ pond_droplets=remaining
+ pond_spray.visible_instance_count=remaining.size()
+
 func update_pond_ripples(players:Array[Dictionary],delta:float):
  if not pond_material:return
  # Sample both authoritative frogs and the poses rendered for LAN replicas.
  var next_tracks:Dictionary={}
+ var sample_duration=maxf(delta,1.0/Engine.physics_ticks_per_second)
  for record in players:
   var frog=record.slot.pilot
   if frog.rides.active() or frog.mode=="CLIMB":continue
   var key:int=frog.get_instance_id()
   var at=to_local(frog.global_position)
   var size:float=frog.metrics.factor
+  var vertical_speed:float=frog.velocity.y
   var stride=0.0
   var previous:Dictionary=pond_tracks.get(key,{})
   if not previous.is_empty() and is_equal_approx(size,previous.size):
-   stride=_pond_ripple_step(at,previous.position,size,frog.mode,previous.stride,delta)
-  next_tracks[key]={"position":at,"size":size,"stride":stride}
+   # Sliding along a pad rim can lower the capsule even with zero vertical velocity.
+   var downward_motion=(previous.position.y-at.y)/sample_duration
+   var impact_speed=maxf(downward_motion,-minf(vertical_speed,previous.vertical_speed))
+   stride=_pond_ripple_step(at,previous.position,size,frog.mode,previous.stride,impact_speed)
+  next_tracks[key]={"position":at,"size":size,"stride":stride,"vertical_speed":vertical_speed}
  pond_tracks=next_tracks
 
+ _update_pond_spray(delta)
  if pond_ripples.is_empty():return
  var shader_ripples:Array[Vector4]=[]
  shader_ripples.resize(POND_RIPPLE_LIMIT)
@@ -220,17 +280,19 @@ func update_pond_ripples(players:Array[Dictionary],delta:float):
  pond_material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
  if not pond_ripples.is_empty():pond_material.set_shader_parameter("pond_ripples",shader_ripples)
 
-func _pond_ripple_step(at:Vector3,from:Vector3,size:float,mode:String,stride:float,delta:float)->float:
+func _pond_ripple_step(at:Vector3,from:Vector3,size:float,mode:String,stride:float,impact_speed:float)->float:
  var travel=at-from
  # Large pose discontinuities are travel or reset, not surface contact.
  if travel.length()>.26*maxf(1.0,size) or not is_finite(water_level_at(at.x+global_position.x,at.z+global_position.z)):
   return 0.0
  var center=Vector2(at.x,at.z)
  var radius_scale=clampf(sqrt(size),.5,2.5)
- if travel.y<-.30*sqrt(size)*delta:
+ if travel.y<0.0 and impact_speed>.30*sqrt(size):
   if from.y>WATER and at.y<=WATER:
    var entry=from.lerp(at,inverse_lerp(from.y,at.y,WATER))
-   _add_pond_ripple(Vector2(entry.x,entry.z),radius_scale,.88)
+   var power=smoothstep(.65,3.0,impact_speed/sqrt(size))
+   _add_pond_ripple(Vector2(entry.x,entry.z),radius_scale*lerpf(.68,1.20,power),lerpf(.40,.92,power))
+   _emit_pond_splash(entry,radius_scale,power)
    return 0.0
   var pad=lily_fly_pad.position
   var leaf=lily_fly_pad.get_aabb().end

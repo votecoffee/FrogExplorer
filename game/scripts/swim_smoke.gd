@@ -816,7 +816,8 @@ func check_pond_ripples():
  var world=game.woodland as WoodlandWorld
  await enter()
  await step(80)
- check(world.pond_ripples.is_empty(),"A frog floating still leaves the pond surface calm")
+ check(world.pond_ripples.is_empty() and world.pond_spray.visible_instance_count==0,
+  "A frog floating still leaves the pond surface calm")
  hold(Vector2.UP)
  await step(44)
  check(world.pond_ripples.any(func(ring):return is_equal_approx(ring.strength,.42)),
@@ -825,8 +826,8 @@ func check_pond_ripples():
  await step(82)
  hold(Vector2.RIGHT,Vector2.DOWN*.35)
  await step(44)
- check(pilot.mode=="SWIM" and pilot.position.y<-.30 and world.pond_ripples.is_empty(),
-  "Swimming at depth leaves no surface trail")
+ check(pilot.mode=="SWIM" and pilot.position.y<-.30 and world.pond_ripples.is_empty() and world.pond_spray.visible_instance_count==0,
+  "Swimming at depth leaves no surface trail or spray")
 
  await enter()
  pilot.request_action("jump")
@@ -837,20 +838,42 @@ func check_pond_ripples():
   impact=world.pond_ripples.front()
   break
  var count=world.pond_material.get_shader_parameter("pond_ripple_count")
+ var splash_drops=world.pond_spray.visible_instance_count
+ var height_gain=0.0
+ var outward_travel=0.0
  var first=Vector4.ZERO
  var expanded=Vector4.ZERO
  if count==1:
   first=world.pond_material.get_shader_parameter("pond_ripples")[0]
-  await step(26)
+  var first_drop:Vector3=world.pond_droplets.front().position if splash_drops>0 else Vector3.ZERO
+  await step(6)
+  if splash_drops>0 and not world.pond_droplets.is_empty():
+   var moved:Vector3=world.pond_droplets.front().position-first_drop
+   height_gain=moved.y
+   outward_travel=Vector2(moved.x,moved.z).length()
+  await step(20)
   expanded=world.pond_material.get_shader_parameter("pond_ripples")[0]
- check(not impact.is_empty() and is_equal_approx(impact.strength,.88) and first.w>.80
+ check(not impact.is_empty() and impact.strength>.84 and is_equal_approx(impact.strength,first.w)
   and expanded.z>first.z+.15 and expanded.w<first.w,
   "A frog reentering the pond sends an expanding, fading ring through the water material")
+ check(splash_drops>=10 and height_gain>.06 and outward_travel>.035,
+  "A swimming jump sends droplets rising and spreading from the point of entry")
  await step(80)
  check(world.pond_ripples.is_empty() and world.pond_material.get_shader_parameter("pond_ripple_count")==0,
   "The water material clears the ripple after it fades")
+ check(world.pond_spray.visible_instance_count==0 and world.pond_droplets.is_empty(),
+  "The splash mesh clears after every droplet returns to the pond")
  measurements["pond_ripples"]={"initial_radius_m":first.z,"later_radius_m":expanded.z,
-  "initial_strength":first.w,"later_strength":expanded.w}
+  "initial_strength":first.w,"later_strength":expanded.w,"splash_droplets":splash_drops,
+  "droplet_rise_m":height_gain,"droplet_outward_travel_m":outward_travel}
+ for i in 9:
+  world._emit_pond_splash(Vector3((i-4)*.1,0,0),1.0,1.0)
+ await step(2)
+ var peak_spray=world.pond_spray.visible_instance_count
+ await step(42)
+ check(peak_spray==WoodlandWorld.POND_DROPLET_LIMIT and world.pond_spray.visible_instance_count==0,
+  "Overlapping splashes share a bounded spray mesh and clear after landing")
+ measurements["pond_ripples"]["peak_visible_droplets"]=peak_spray
 
 func check_lily_pad_landing():
  var world=game.woodland as WoodlandWorld
@@ -886,17 +909,29 @@ func check_lily_pad_landing():
  check(was_swimming and launched and apex>surface+.25 and supported_by(leaf),
   "A surface jump from nearby water lands on the western lily pad")
 
- await step(42)
+ var pad_sprayed=false
+ for tick in 42:
+  await physics_frame
+  pad_sprayed=pad_sprayed or world.pond_spray.visible_instance_count>0
  var settled=pilot.position
- check(world.pond_ripples.any(func(ring):return is_equal_approx(ring.strength,.52)),
-  "Landing on the lily pad sends out a gentler ring")
+ check(not pad_sprayed and world.pond_ripples.any(func(ring):return is_equal_approx(ring.strength,.52)),
+  "Landing on the lily pad makes a ring without water droplets")
  check(pilot.mode=="LAND" and pilot.is_on_floor() and absf(settled.y-surface)<.006
   and Vector2(settled.x-center.x,settled.z-center.z).length()<.24 and pilot.current_clip=="Living_Idle",
   "The frog settles into its idle pose on the leaf")
  hold(lake_side)
+ var step_drops=0
+ var step_ripple_strength=0.0
+ var step_ripple_scale=0.0
  for tick in 100:
   await physics_frame
+  if step_drops==0 and world.pond_spray.visible_instance_count>0:
+   step_drops=world.pond_spray.visible_instance_count
+   step_ripple_strength=world.pond_ripples.back().strength
+   step_ripple_scale=world.pond_ripples.back().scale
   if pilot.mode=="SWIM":break
+ check(step_drops>=4 and step_drops<=7 and step_ripple_strength>.38 and step_ripple_strength<.64 and step_ripple_scale<.95,
+  "Stepping off the pad sends fewer droplets and a smaller ring than a jump")
  var water_entry=pilot.mode=="SWIM" and pilot.current_clip=="Water_Entry"
  hold(Vector2.ZERO)
  var entry_depth=water-pilot.position.y
@@ -913,7 +948,9 @@ func check_lily_pad_landing():
  measurements["lily_pad_landing"]={"leaf_top_m":surface,"jump_apex_m":apex,
   "touchdown_m":touchdown,"settled_m":settled,"departure_m":pilot.position,
   "departure_entry_depth_m":entry_depth,"departure_peak_depth_m":peak_depth,
-  "departure_depth_after_100_ticks_m":recovery_depth,"departure_touched_bed":touched_bed}
+  "departure_depth_after_100_ticks_m":recovery_depth,"departure_touched_bed":touched_bed,
+  "departure_splash_droplets":step_drops,"departure_ripple_strength":step_ripple_strength,
+  "departure_ripple_scale":step_ripple_scale}
 
 func check_lily_pad_fly():
  var world=game.woodland as WoodlandWorld
