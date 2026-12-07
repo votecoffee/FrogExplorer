@@ -159,7 +159,7 @@ Linux equivalents are `--host 24970` and `--join 192.168.1.20:24970`.
 | Right stick left/right | J/L or Z/E | Strafe; move around a tree trunk |
 | Right stick up/down | I/K or Page Up/Down | Swim depth; balloon altitude |
 | X | Space / X | Jump; detach from tree; jump out of vehicle |
-| Y | F / Y | Catch a fly and swallow |
+| Y | F / Y | Catch a fly and pull it back to the mouth |
 | A | V | Croak |
 | B | G / B | Random silly motion |
 | LB | Tab / Q | Switch frog |

@@ -56,6 +56,7 @@ const JUMP_PUSH_POSE = .20
 const JUMP_APEX_POSE = .48
 const JUMP_BRACE_POSE = .84
 const TONGUE_EXTEND_TIME = .32
+const TONGUE_RETRACT_TIME = .28
 enum JumpPhase { NONE, CROUCH, FLIGHT, LANDING }
 var rides:ExplorerRides
 var actor_layer=1
@@ -102,6 +103,7 @@ var catch_index=-1
 var catch_timer=-1.0
 var catch_endpoint=Vector3.ZERO
 var tongue:MeshInstance3D
+var carried_fly:Node3D
 var hop_impulse=Vector3.ZERO
 var coyote=0.0
 var rng=RandomNumberGenerator.new()
@@ -128,6 +130,10 @@ func _ready():
  if ResourceLoader.exists("res://assets/audio/croak.wav"):sound.stream=load("res://assets/audio/croak.wav")
  var mesh=CylinderMesh.new();mesh.top_radius=.009;mesh.bottom_radius=.012;mesh.height=1;mesh.radial_segments=8
  tongue=MeshInstance3D.new();tongue.mesh=mesh;var mat=StandardMaterial3D.new();mat.albedo_color=Color(.65,.24,.24);mat.roughness=.4;tongue.material_override=mat;tongue.visible=false;add_child(tongue)
+ carried_fly=woodland.make_fly_visual()
+ carried_fly.name="CarriedFly"
+ carried_fly.hide()
+ add_child(carried_fly)
  select_species(0)
 
 func _find_nodes(node):
@@ -194,7 +200,7 @@ func select_species(index):
  climb_correction=Basis((climb_rotation*idle_spine_rotation.inverse()).inverse())
  var call_path="res://assets/audio/"+str(SPECIES[species].get("call","croak.wav"))
  if ResourceLoader.exists(call_path):sound.stream=load(call_path)
- catch_timer=-1;current_clip=""
+ _clear_catch();current_clip=""
  if jump_phase==JumpPhase.NONE:
   action_timer=0;_play("Living_Idle")
  else:_sample_jump(jump_pose)
@@ -477,7 +483,8 @@ func release_contacts():
  _clear_climb_pose()
  swim_pitch=0.0
  shore_exit_pending=false
- tree_index=-1;catch_timer=-1;catch_index=-1;tongue.visible=false
+ tree_index=-1
+ _clear_catch()
 
 func reset_position(checked_spawn:Variant=null):
  var destination=woodland.spawn_point
@@ -577,7 +584,7 @@ func try_resize(requested:float,continuous:=false)->bool:
   var planting=foot_plant and (current_clip=="Slow_Walk" or foot_plant.standing)
   var keep_ground_contacts=continuous and planting and is_on_floor() and mode in ["LAND","WADE"]
   position=_resized_position(target);_apply_size(target,keep_ground_contacts)
-  if catch_index>=0 and _tongue_origin().distance_to(catch_endpoint)>metrics.tongue_range():catch_index=-1;tongue.visible=false
+  if catch_index>=0 and _tongue_origin().distance_to(catch_endpoint)>metrics.tongue_range():_clear_catch()
   if is_on_floor():last_safe_position=position;last_safe_world=woodland
  return complete
 
@@ -868,13 +875,26 @@ func _physics_process(delta):
    var yaw_delta=angle_difference(heading_before,heading) if steering or remote else 0.0
    _ground_animation(displacement,yaw_delta,delta)
 
+func _clear_catch():
+ catch_timer=-1;catch_index=-1
+ tongue.hide()
+ carried_fly.hide()
+
+func set_tongue_fly_visible(carrying:bool):
+ carried_fly.visible=carrying and tongue.visible
+ if carried_fly.visible:
+  carried_fly.global_position=tongue.to_global(Vector3.UP*.5)
+  carried_fly.global_rotation=Vector3(.3,heading,0)
+
 func _catch_update(delta):
- tongue.visible=false
+ tongue.hide()
+ carried_fly.hide()
  if catch_timer==-1:return
  var extending=catch_timer>0.0
  catch_timer-=delta
- if catch_timer<-.28:
-  catch_timer=-1;catch_index=-1;return
+ if catch_timer<=-TONGUE_RETRACT_TIME:
+  _clear_catch()
+  return
  if catch_index<0:return
 
  var start=_tongue_origin()
@@ -885,11 +905,15 @@ func _catch_update(delta):
    catch_index=-1
    return
   catch_endpoint=endpoint
-  if catch_timer<=0.0 and woodland.catch_fly(catch_index):
+  if catch_timer<=0.0:
+   if not woodland.catch_fly(catch_index):
+    _clear_catch()
+    return
    flies_caught+=1
    event_occurred.emit("fly_caught",{"count":flies_caught})
 
- var progress=clampf(1-absf(catch_timer)/TONGUE_EXTEND_TIME,0,1)
+ var duration=TONGUE_EXTEND_TIME if catch_timer>0.0 else TONGUE_RETRACT_TIME
+ var progress=clampf(1-absf(catch_timer)/duration,0,1)
  var end=start.lerp(catch_endpoint,progress)
  var d=end-start
  if d.length()<=.01:return
@@ -897,3 +921,4 @@ func _catch_update(delta):
  tongue.visible=true
  tongue.global_position=(start+end)*.5
  tongue.global_basis=Basis(Quaternion(Vector3.UP,d.normalized()))*Basis.from_scale(Vector3(metrics.factor,d.length(),metrics.factor))
+ set_tongue_fly_visible(catch_timer<=0.0)

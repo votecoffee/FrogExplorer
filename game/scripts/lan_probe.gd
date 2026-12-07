@@ -41,7 +41,7 @@ func observe()->Dictionary:
  var players=[]
  for r in game.party.records:
   var p=r.slot.pilot;var ride=r.slot.rides
-  players.append({"key":r.key,"peer":r.peer,"index":r.index,"local":r.local,"position":[p.position.x,p.position.y,p.position.z],"scale":p.metrics.factor,"species":p.species,"mode":p.mode,"clip":p.current_clip,"ride":ride.kind,"ride_notice":ride.last_notice,"ride_prop":is_instance_valid(ride.prop),"parachute_lines":ride.suspension.size(),"ride_collision":ride.body.collision_layer if ride.active() else -1,"physics":p.is_physics_processing(),"score":p.flies_caught,"camera":r.slot.camera_rig.view_mode})
+  players.append({"key":r.key,"peer":r.peer,"index":r.index,"local":r.local,"position":[p.position.x,p.position.y,p.position.z],"scale":p.metrics.factor,"species":p.species,"mode":p.mode,"clip":p.current_clip,"ride":ride.kind,"ride_notice":ride.last_notice,"ride_prop":is_instance_valid(ride.prop),"parachute_lines":ride.suspension.size(),"ride_collision":ride.body.collision_layer if ride.active() else -1,"physics":p.is_physics_processing(),"score":p.flies_caught,"carried_fly":p.carried_fly.visible,"camera":r.slot.camera_rig.view_mode})
  var flies=[]
  for fly in game.woodland.flies:flies.append(fly.respawn)
  return {"role":game.party.lan.role,"status":game.party.lan.status,"own_peer":game.party.own_peer,"place":game.travel.current_id,"epoch":game.travel.map_epoch,"net_epoch":game.party.lan.network_epoch,"busy":game.travel.busy,"players":players,"views":game.party.panels.size(),"processed":processed,"flies":flies,"snapshots":game.party.lan.snapshots.size(),"server_sequence":game.party.lan.server_sequence,"ros_client_mode":game.ros.client_mode}

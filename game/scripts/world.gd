@@ -334,26 +334,31 @@ func _ferns():
  var ferns=MultiMeshInstance3D.new();ferns.multimesh=mm;ferns.material_override=mat;add_child(ferns)
 
 func _flies():
- fly_mesh=SphereMesh.new();fly_mesh.radial_segments=6;fly_mesh.rings=3
- var body=material("fly",Color(.065,.045,.025));var wings=material("wing",Color(.65,.73,.65))
  for i in range(16):
   var a=i*TAU/16;var r=1.02 if i%2 else .8
   var home=Vector3(cos(a)*POND.x*r,maxf(.20,ground_height(cos(a)*POND.x*r,sin(a)*POND.y*r)+.30),sin(a)*POND.y*r)
   if i>=12:home=trunk_point(trees[i-12],Vector3(.45,1.2+float(i%2)*.7,.35))
   if i==0:home=Vector3(2.35,.42,2.75)
-  _add_fly(home,body,wings)
+  _add_fly(home)
  var tree=trees[UPPER_PERCH_TREE]
- var canopy_fly=_add_fly(trunk_point(tree,tree.perch.fly_home),body,wings)
+ var canopy_fly=_add_fly(trunk_point(tree,tree.perch.fly_home))
  canopy_fly.name="UpperPerchFly"
 
-func _add_fly(home:Vector3,body:Material,wings:Material)->Node3D:
- var fly=Node3D.new()
+func _add_fly(home:Vector3)->Node3D:
+ var fly=make_fly_visual()
  fly.position=home
  add_child(fly)
+ flies.append({"node":fly,"home":home,"phase":flies.size()*2.7,"respawn":0.0})
+ return fly
+
+func make_fly_visual()->Node3D:
+ if fly_mesh==null:
+  fly_mesh=SphereMesh.new();fly_mesh.radial_segments=6;fly_mesh.rings=3
+ var body=material("fly",Color(.065,.045,.025));var wings=material("wing",Color(.65,.73,.65))
+ var fly=Node3D.new()
  mesh_instance(fly_mesh,body,Vector3.ZERO,Vector3(.018,.015,.025),fly)
  mesh_instance(fly_mesh,wings,Vector3(.018,.009,0),Vector3(.024,.003,.018),fly)
  mesh_instance(fly_mesh,wings,Vector3(-.018,.009,0),Vector3(.024,.003,.018),fly)
- flies.append({"node":fly,"home":home,"phase":flies.size()*2.7,"respawn":0.0})
  return fly
 
 func _process(delta):

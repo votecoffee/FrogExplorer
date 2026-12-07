@@ -71,6 +71,8 @@ def main():
         # Place an owned frog at a known catch location on the authoritative host.
         send('host','setup_catch',key=client_key);time.sleep(.2);send('client','action',action='catch_fly')
         check(wait(lambda:player('host',client_key)['score']==1 and player('client',client_key)['score']==1),'Fly catch and score are decided by the host and replicated')
+        check(wait(lambda:player('client',client_key).get('carried_fly',False)),'The captured fly is visible on the returning tongue on the client')
+        check(wait(lambda:not player('host',client_key)['carried_fly'] and not player('client',client_key)['carried_fly']),'The fly disappears at the mouth on the host and client')
         check(any(v>0 for v in state('client')['flies']),'Clients share the host fly respawn state')
         send('client','action',action='ride_balloon')
         check(wait(lambda:player('host',client_key)['ride']=='BALLOON' and player('client',client_key)['ride']=='BALLOON'),'Remote balloon boarding replicates its vehicle visual')

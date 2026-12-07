@@ -254,6 +254,7 @@ func _snapshot(r:Dictionary)->Dictionary:
   data.climb_grip=p.climb_grip_weight()
  if swimming:data.swim_phase=p.swim_phase
  if p.swim_jump_pending:data.swim_jump_pending=true
+ if p.carried_fly.visible:data.tongue_fly=true
  if p.visual_root.position!=Vector3.ZERO:data.visual_offset=p.visual_root.position
  return data
 
@@ -335,6 +336,7 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
  if changed and data.clip=="Croak":p.sound.pitch_scale=FrogPilot.SPECIES[p.species].pitch;p.sound.play()
  p.tongue.visible=bool(data.tongue)
  if p.tongue.visible:p.tongue.global_transform=data.tongue_transform
+ p.set_tongue_fly_visible(bool(data.get("tongue_fly",false)))
  p.collision_layer=0;p.collision_mask=0
 
 func _physics_process(delta):

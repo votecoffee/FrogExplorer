@@ -893,12 +893,34 @@ func check_upper_perch_fly(world:WoodlandWorld,upper:MeshInstance3D)->Dictionary
   and game.marker.visible and game.marker.global_position.distance_to(fly_node.global_position)<.15,
   "An ordinary-size frog can target the canopy fly from the branch while the forest floor is out of range")
  var before=pilot.flies_caught
+ var carried_frames=0
+ var longest_distance=0.0
+ var shortest_distance=INF
+ var tip_error=0.0
+ var carried_after_contact=true
+ var carried_snapshot={}
+ var lan=game.party.lan
+ var record=game.party.record_for(game)
  controls.pending.append("catch_fly")
- await step(30)
+ for tick in 47:
+  await physics_frame
+  if not pilot.carried_fly.visible:continue
+  carried_frames+=1
+  var prey=pilot.carried_fly.global_position
+  var distance=prey.distance_to(pilot.tongue.to_global(Vector3.DOWN*.5))
+  longest_distance=maxf(longest_distance,distance)
+  shortest_distance=minf(shortest_distance,distance)
+  tip_error=maxf(tip_error,prey.distance_to(pilot.tongue.to_global(Vector3.UP*.5)))
+  carried_after_contact=carried_after_contact and pilot.flies_caught==before+1 and not fly_node.visible
+  if carried_snapshot.is_empty():carried_snapshot=lan._snapshot(record)
  var scored=pilot.flies_caught==before+1
  var hidden=fly.respawn>0 and not fly_node.visible
  check(scored and hidden and not game.marker.visible and on_perch(upper),
   "The usual tongue action catches the canopy fly and increases the score once")
+ var reached_mouth=carried_frames>=8 and carried_after_contact and longest_distance>.12 and shortest_distance<.045
+ reached_mouth=reached_mouth and tip_error<.002 and not pilot.carried_fly.visible and not pilot.tongue.visible
+ check(reached_mouth,"The captured fly stays on the tongue tip and disappears at the mouth")
+ var replica_ok=check_carried_fly_replica(lan,record,carried_snapshot)
  var wait_ticks=0
  for tick in 350:
   if fly.respawn<=0 and fly_node.visible:break
@@ -910,7 +932,27 @@ func check_upper_perch_fly(world:WoodlandWorld,upper:MeshInstance3D)->Dictionary
  var respawned=wait_ticks>200 and fly_node.visible and nearby and near_home and game.marker.visible
  check(respawned and pilot.flies_caught==before+1,"The fly respawns near the upper branch and can be targeted again")
  return {"distance_from_frog_m":distance_m,"scored_once":scored,"hidden_after_catch":hidden,
-  "respawned_at_perch":respawned,"remaining_cooldown_ticks":wait_ticks}
+  "respawned_at_perch":respawned,"remaining_cooldown_ticks":wait_ticks,"carried_frames":carried_frames,
+  "max_tip_error_m":tip_error,"closest_to_mouth_m":shortest_distance,"reached_mouth":reached_mouth,"replica_ok":replica_ok}
+
+func check_carried_fly_replica(lan,record:Dictionary,carried_snapshot:Dictionary)->bool:
+ if not carried_snapshot.get("tongue_fly",false):
+  check(false,"LAN snapshots attach the fly to the tongue and hide it after swallowing")
+  return false
+ var after=lan._snapshot(record)
+ var original_layer=pilot.collision_layer
+ var original_mask=pilot.collision_mask
+ var original_warp=record.get("needs_warp",true)
+ record.needs_warp=true
+ lan._apply(record,carried_snapshot,1.0/60.0)
+ var carries=pilot.carried_fly.visible and pilot.tongue.visible
+ carries=carries and pilot.carried_fly.global_position.is_equal_approx(pilot.tongue.to_global(Vector3.UP*.5))
+ record.needs_warp=true
+ lan._apply(record,after,1.0/60.0)
+ pilot.collision_layer=original_layer;pilot.collision_mask=original_mask;record.needs_warp=original_warp
+ var replicated=carries and not pilot.carried_fly.visible and not after.has("tongue_fly")
+ check(replicated,"LAN snapshots attach the fly to the tongue and hide it after swallowing")
+ return replicated
 
 func check_perch_transfers(perch:MeshInstance3D,foot:Vector3):
  var held=await jump_from_perch(perch,foot,false)
@@ -1123,7 +1165,7 @@ func check_obstructed_catches():
  blocker.collision_layer=1
  await step(26)
  var interrupted=clear_prompt and extension_started and pilot.catch_index<0 and pilot.flies_caught==score
- interrupted=interrupted and not pilot.tongue.visible and test_flies[0].respawn==0.0
+ interrupted=interrupted and not pilot.tongue.visible and not pilot.carried_fly.visible and test_flies[0].respawn==0.0
  check(interrupted,"An obstacle entering the tongue path cancels a catch mid-strike")
 
  blocker.collision_layer=0
