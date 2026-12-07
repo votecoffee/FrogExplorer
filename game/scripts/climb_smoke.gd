@@ -14,6 +14,7 @@ var bark_measurements={}
 var grab_position_change=0.0
 var grab_rotation_change=0.0
 var transition_measurements={}
+var resize_measurements={}
 
 func _initialize():
  run.call_deferred()
@@ -519,6 +520,46 @@ func check_interrupted_climb_turn():
  check(pilot.mode=="LAND" and pilot.tree_index==-1 and pilot.visual_root.position.is_zero_approx()
   and pilot.climb_pose_time==FrogPilot.CLIMB_POSE_TIME,"Reset during a grab clears its body turn and model offset")
 
+func check_resize_at_trunk_ends():
+ if not await approach(PI*.5,0):
+  check(false,"The frog attaches for the trunk-end resize checks")
+  return
+ hold(Vector2.ZERO)
+ await step(12)
+ for end in ["base","top"]:
+  var near_base=end=="base"
+  var height:float=tree.center.y+(.21 if near_base else tree.height-.39)
+  pilot.position=pilot._trunk_position(tree,pilot.climb_angle,height,pilot.metrics.factor)
+  await step(4)
+  var anchor=pilot.position.y
+  var angle=pilot.climb_angle
+  var input={"kind":"size","factor":2.0}
+  controls.accept_remote(input)
+  await step(14)
+  var size=pilot.metrics.factor
+  var vertical_shift=pilot.position.y-anchor
+  check(pilot.mode=="CLIMB" and absf(vertical_shift)<.002 and absf(angle_change(angle))<.001
+   and size>1.25 and size<1.33 and pilot.resize_blocked,
+   "Growing near the trunk "+end+" stops at clearance without sliding the frog vertically")
+  controls.accept_remote({"kind":"size","factor":1.0})
+  await step(8)
+  check(is_equal_approx(pilot.metrics.factor,1.0) and absf(pilot.position.y-anchor)<.002,
+   "Shrinking near the trunk "+end+" preserves the attachment height")
+  hold(Vector2.UP if near_base else Vector2.DOWN)
+  await step(42)
+  hold(Vector2.ZERO)
+  await step(4)
+  var moved_height=pilot.position.y
+  controls.accept_remote(input)
+  await step(12)
+  check(pilot.mode=="CLIMB" and is_equal_approx(pilot.metrics.factor,2.0) and not pilot.resize_blocked
+   and absf(pilot.position.y-moved_height)<.002,
+   "Moving away from the trunk "+end+" allows the requested size")
+  resize_measurements[end]={"limited_size":size,"vertical_shift_m":vertical_shift,
+   "clearance_travel_m":absf(moved_height-anchor),"size_after_moving":pilot.metrics.factor}
+  controls.accept_remote({"kind":"size","factor":1.0})
+  await step(6)
+
 func run():
  game=load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -538,10 +579,11 @@ func run():
  await check_climb_pose_transition()
  await check_base_pose_transition()
  await check_interrupted_climb_turn()
+ await check_resize_at_trunk_ends()
  await check_blocked_cadence()
  controls.neutralize()
  if pilot.mode=="CLIMB":await check_replica_cadence()
- var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,
+ var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,
   "scope":"Windows headless physics and injected controls"}
  var file=FileAccess.open("res://../state/climb_smoke.json",FileAccess.WRITE)
  file.store_string(JSON.stringify(report,"\t")+"\n")

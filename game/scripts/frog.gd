@@ -482,6 +482,18 @@ func _resize_warning(reason:String):
 func _can_climb(tree:Dictionary,size:float)->bool:
  return FrogBodyMetrics.BASE_RADIUS*size<=float(tree.radius)*2 and float(tree.height)>.5*size
 
+func _climb_height_range(tree:Dictionary,size:float)->Vector2:
+ return Vector2(tree.center.y+.16*size,tree.center.y+tree.height-.30*size)
+
+func _climb_resize_obstruction(size:float)->String:
+ if mode!="CLIMB":return ""
+ var tree=woodland.trees[tree_index]
+ if not _can_climb(tree,size):return "Trunk is too small. Jump off to grow."
+ var heights=_climb_height_range(tree,size)
+ if position.y<heights.x or position.y>heights.y:
+  return "Move away from the end of the trunk to grow."
+ return ""
+
 func _trunk_position(tree:Dictionary,angle:float,height:float,size:float)->Vector3:
  var radial=Vector3(sin(angle),0,cos(angle))
  var foot=tree.center+radial*(tree.radius+TRUNK_OFFSET*size)
@@ -493,8 +505,9 @@ func _resized_position(size:float)->Vector3:
  return _trunk_position(woodland.trees[tree_index],climb_angle,position.y,size)
 
 func _fits_size(size:float)->bool:
+ # The current contact must still be legal after the next climb update.
+ if not _climb_resize_obstruction(size).is_empty():return false
  var foot=_resized_position(size)
- if mode=="CLIMB" and not _can_climb(woodland.trees[tree_index],size):return false
  if not FrogPlacement.within_bounds(woodland,foot,size):return false
  if not woodland.surface_ready(foot,FrogBodyMetrics.BASE_RADIUS*size):return false
  return FrogPlacement.fits(get_world_3d().direct_space_state,foot,size,1,[get_rid()])
@@ -520,6 +533,7 @@ func try_resize(requested:float)->bool:
  if is_equal_approx(target,old):return true
  var complete=_fits_size(target)
  if not complete:
+  var obstruction=_climb_resize_obstruction(target)
   var low=old;var high=target
   # Keep the largest safe growth, or the nearest safe shrink on a trunk.
   for i in range(10):
@@ -527,7 +541,7 @@ func try_resize(requested:float)->bool:
    if _fits_size(mid):low=mid
    else:high=mid
   target=low
-  _resize_warning("Trunk is too small. Jump off to grow." if mode=="CLIMB" and not _can_climb(woodland.trees[tree_index],requested) else "Space is too tight to resize here.")
+  _resize_warning("Space is too tight to resize here." if obstruction.is_empty() else obstruction)
  if absf(target-old)>.000001:
   position=_resized_position(target);_apply_size(target)
   if catch_index>=0 and eye_position().distance_to(catch_endpoint)>metrics.tongue_range():catch_index=-1;tongue.visible=false
@@ -601,7 +615,7 @@ func _try_climb(approach:Vector3,held_move:Vector2,size:float)->bool:
  var offset=Vector3(position.x-tree.center.x,0,position.z-tree.center.z)
  if approach.normalized().dot(-offset.normalized())<=.45:return false
  var angle=atan2(offset.x,offset.z)
- var height=minf(maxf(position.y,tree.center.y+.22*size),tree.center.y+tree.height-.30*size)
+ var height=minf(maxf(position.y,tree.center.y+.22*size),_climb_height_range(tree,size).y)
  var contact=_trunk_position(tree,angle,height,size)
  if not FrogPlacement.fits(get_world_3d().direct_space_state,contact,size,1,[get_rid()]):return false
  var visual_origin=visual_root.global_position
@@ -652,7 +666,8 @@ func _physics_process(delta):
   var lateral=motion.x/radius
   var previous=position;var old_angle=climb_angle
   climb_angle=wrapf(climb_angle+lateral*delta,-PI,PI)
-  var height=clampf(position.y+vertical*delta,tree.center.y+.16*size,tree.center.y+tree.height-.30*size)
+  var heights=_climb_height_range(tree,size)
+  var height=clampf(position.y+vertical*delta,heights.x,heights.y)
   position=_trunk_position(tree,climb_angle,height,size)
   if not FrogPlacement.fits(get_world_3d().direct_space_state,position,size,1,[get_rid()]):position=previous;climb_angle=old_angle
   _update_climb_pose(facing_basis()*(climb_correction if action_timer<=0 else Basis.IDENTITY),delta)
