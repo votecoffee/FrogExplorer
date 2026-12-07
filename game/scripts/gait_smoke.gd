@@ -310,6 +310,7 @@ func check_planting():
  pilot.request_action("jump")
  check(pilot.action_name=="Big_Jump" and pilot.foot_plant.limbs.all(func(limb):return not limb.planted),
   "Jumping releases every stance target")
+ measurements["red_eye_original_walking_resize"]=await check_walk_resize(board,FrogPilot.SPECIES[4].name)
  var original=pilot.foot_plant
  pilot.select_species(0)
  check(pilot.foot_plant!=null and pilot.foot_plant!=original
@@ -325,6 +326,9 @@ func sample_walk_resize(amount:float)->Dictionary:
  var consecutive_contacts=0
  var previous_contacts=0
  var initial_size=pilot.metrics.factor
+ contact_errors.clear()
+ contact_counts.clear()
+ pilot.skeleton.skeleton_updated.connect(sample_contacts)
  for tick in 42:
   var anchors={}
   for limb in plant.limbs:
@@ -336,8 +340,11 @@ func sample_walk_resize(amount:float)->Dictionary:
    previous_contacts+=1
    if limb.planted and limb.anchor.distance_to(anchors[limb.tip])<.001:
     consecutive_contacts+=1
+ pilot.skeleton.skeleton_updated.disconnect(sample_contacts)
+ var median_error=median(contact_errors) if not contact_errors.is_empty() else INF
  return {"from_size":initial_size,"to_size":pilot.metrics.factor,"minimum_stride_blend":weakest_blend,
-  "retained_contact_rate":float(consecutive_contacts)/maxi(previous_contacts,1)}
+  "retained_contact_rate":float(consecutive_contacts)/maxi(previous_contacts,1),
+  "toe_samples":contact_errors.size(),"median_normalized_toe_error_m":median_error}
 
 func check_walk_resize(board:StaticBody3D,frog_name:String)->Dictionary:
  controls.neutralize()
@@ -349,10 +356,16 @@ func check_walk_resize(board:StaticBody3D,frog_name:String)->Dictionary:
  await step(66)
  var growth=await sample_walk_resize(1.0)
  var shrink=await sample_walk_resize(-1.0)
- check(growth.to_size>growth.from_size*1.50 and growth.minimum_stride_blend>.95
+ var procedural=pilot.foot_plant.cycle_distance>0.0
+ check(growth.to_size>growth.from_size*1.50 and (not procedural or growth.minimum_stride_blend>.95)
   and growth.retained_contact_rate>.75,frog_name+" continues its planted stride while growing")
- check(shrink.to_size<shrink.from_size*.69 and shrink.minimum_stride_blend>.95
+ check(shrink.to_size<shrink.from_size*.69 and (not procedural or shrink.minimum_stride_blend>.95)
   and shrink.retained_contact_rate>.75,frog_name+" continues its planted stride while shrinking")
+ if not procedural:
+  check(growth.toe_samples>15 and growth.median_normalized_toe_error_m<.012,
+   frog_name+" keeps its animated toes near the growth contacts")
+  check(shrink.toe_samples>15 and shrink.median_normalized_toe_error_m<.012,
+   frog_name+" keeps its animated toes near the shrink contacts")
  controls.neutralize()
  return {"grow":growth,"shrink":shrink}
 

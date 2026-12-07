@@ -171,20 +171,18 @@ func sample_ground(pilot:CharacterBody3D,phase:float,size:float,delta:float):
    limb.planted=false
    limb.weight=0.0
    continue
-  if resized and stride_playing and limb.planted:
-   # Keep a world-space stance target only while the resized stride can reach it.
-   var scaled_target=stride_frame.to_global(limb.stride_target*size)
-   if scaled_target.distance_to(limb.anchor)>MAX_CORRECTION_M*size:
-    limb.planted=false
-    limb.weight=0.0
-  if not limb.planted:
+  if resized or not limb.planted:
    var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
    if stride_playing:tip=stride_frame.to_global(limb.stride_target*size)
-   var floor_hit=_find_floor(space,pilot,tip)
-   if floor_hit.is_empty():continue
-   var clearance=limb.home.y if stride_playing else TIP_CLEARANCE_M
-   limb.anchor=floor_hit.position+Vector3.UP*clearance*size
-   limb.planted=true
+   # The resized pose can keep its previous anchor while it is still in reach.
+   if not limb.planted or tip.distance_to(limb.anchor)>MAX_CORRECTION_M*size:
+    limb.planted=false
+    limb.weight=0.0
+    var floor_hit=_find_floor(space,pilot,tip)
+    if floor_hit.is_empty():continue
+    var clearance=limb.home.y if stride_playing else TIP_CLEARANCE_M
+    limb.anchor=floor_hit.position+Vector3.UP*clearance*size
+    limb.planted=true
   var envelope=smoothstep(stance_start,stance_start+.07,step)*(1.0-smoothstep(.93,1.0,step))
   limb.weight=move_toward(limb.weight,envelope,delta*24.0)
 

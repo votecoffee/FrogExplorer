@@ -543,7 +543,7 @@ func try_resize(requested:float,continuous:=false)->bool:
   target=low
   _resize_warning("Space is too tight to resize here." if obstruction.is_empty() else obstruction)
  if absf(target-old)>.000001:
-  var keep_stride=continuous and mode in ["LAND","WADE"] and is_on_floor() and foot_plant and foot_plant.stride_playing
+  var keep_stride=continuous and mode in ["LAND","WADE"] and is_on_floor() and current_clip=="Slow_Walk"
   position=_resized_position(target);_apply_size(target,keep_stride)
   if catch_index>=0 and eye_position().distance_to(catch_endpoint)>metrics.tongue_range():catch_index=-1;tongue.visible=false
   if is_on_floor():last_safe_position=position;last_safe_world=woodland
