@@ -26,6 +26,15 @@ const SWIM_GLIDE_PHASE = .42
 const SWIM_GLIDE_POSE_RATE = 2.2
 const SWIM_GLIDE_DRAG = 3.0
 const SWIM_STOP_SPEED = .020
+const SWIM_VERTICAL_SPEED = .60
+const SWIM_VERTICAL_ACCEL = 2.0
+const SWIM_RISE_DEPTH = .06
+const SWIM_FLOAT_DEPTH = .08
+const SWIM_FLOAT_SPEED = .18
+const SWIM_RISE_GAIN = 5.0
+const SWIM_FLOAT_GAIN = 1.8
+const SWIM_PITCH_LIMIT = PI/10.0
+const SWIM_PITCH_RATE = 2.2
 const FootPlant = preload("res://scripts/foot_plant.gd")
 const CLIMB_ENTRY_MIN = .10
 const CLIMB_ENTRY_COS = .94
@@ -87,6 +96,7 @@ var climb_pose_time=CLIMB_POSE_TIME
 var climb_pose_from=Quaternion.IDENTITY
 var climb_pose_offset=Vector3.ZERO
 var swim_phase=0.0
+var swim_pitch=0.0
 var idle_spine_rotation=Quaternion.IDENTITY
 var walk_reference_speed=WALK_CADENCE_REFERENCE
 var walk_max_rate=MAX_WALK_RATE
@@ -259,6 +269,31 @@ func _swim_animation(displacement:Vector3,planar_input:bool,depth_input:bool,del
   var glide=swim_phase+wrapf(SWIM_GLIDE_PHASE-swim_phase,-.5,.5)
   _sample_swim(move_toward(swim_phase,glide,delta*SWIM_GLIDE_POSE_RATE))
 
+func _swim_vertical_velocity(command:float,controlled:bool,delta:float)->float:
+ var size=metrics.factor
+ var acceleration=SWIM_VERTICAL_ACCEL*size
+ if controlled and command<0.0:return move_toward(velocity.y,command,acceleration*delta)
+ var distance=-(SWIM_RISE_DEPTH if controlled else SWIM_FLOAT_DEPTH)*size-position.y
+ var float_speed=SWIM_FLOAT_SPEED*size
+ var gain=SWIM_RISE_GAIN if controlled else SWIM_FLOAT_GAIN
+ var speed=clampf(distance*gain,-float_speed,command if controlled else float_speed)
+ # Reserve this tick's travel before budgeting the remaining braking distance.
+ var brake_step=acceleration*delta
+ var safe_speed=sqrt(brake_step*brake_step+2.0*acceleration*absf(distance))-brake_step
+ var next=move_toward(velocity.y,clampf(speed,-safe_speed,safe_speed),brake_step)
+ if next>0.0 and distance>=0.0:return minf(next,distance/delta)
+ if next<0.0 and distance<=0.0:return maxf(next,distance/delta)
+ return next
+
+func _update_free_pose(vertical_step:float,depth_input:bool,delta:float):
+ var target_pitch=0.0
+ if mode=="SWIM" and depth_input and action_timer<=0.0:
+  var vertical_speed=vertical_step/(delta*metrics.factor)
+  target_pitch=-SWIM_PITCH_LIMIT*clampf(vertical_speed/SWIM_VERTICAL_SPEED,-1.0,1.0)
+ # Ease back to level during an unpowered float, a shore exit, or a leap.
+ swim_pitch=move_toward(swim_pitch,target_pitch,SWIM_PITCH_RATE*delta)
+ _update_climb_pose(Basis(Vector3.UP,heading)*Basis(Vector3.RIGHT,swim_pitch),delta)
+
 func _start_flight():
  jump_phase=JumpPhase.FLIGHT
  jump_launch_speed=velocity.y
@@ -348,6 +383,7 @@ func release_contacts():
  if foot_plant:foot_plant.clear()
  if mode=="CLIMB":_leave_tree()
  _clear_climb_pose()
+ swim_pitch=0.0
  tree_index=-1;catch_timer=-1;catch_index=-1;tongue.visible=false
 
 func reset_position(checked_spawn:Variant=null):
@@ -505,6 +541,7 @@ func _try_climb(approach:Vector3,held_move:Vector2,size:float)->bool:
  climb_entry_direction=held_move.normalized() if held_move.length()>CLIMB_ENTRY_MIN else Vector2.ZERO
  position=contact;velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO
  _begin_climb_pose(visual_origin)
+ swim_pitch=0.0
  for canopy in tree.canopy:canopy.visible=false
  _sample_climb(0.0,0.0)
  event_occurred.emit("climb",{})
@@ -618,12 +655,10 @@ func _physics_process(delta):
   velocity.x=move_toward(velocity.x,desired.x,delta*acceleration);velocity.z=move_toward(velocity.z,desired.z,delta*acceleration)
  var swim_depth_input=false
  if mode=="SWIM":
-  var up=-aux.y*.60*size
+  var up=-aux.y*SWIM_VERTICAL_SPEED*size
   if remote:up=controls.remote_velocity.z
   swim_depth_input=absf(up)>=(.02 if remote else .02*size)
-  if not swim_depth_input:up=clampf((-.08*size-position.y)*1.8,-.18*size,.18*size)
-  velocity.y=move_toward(velocity.y,up,delta*2*size)
-  if position.y>=-.06*size and velocity.y>0:velocity.y=0;position.y=-.06*size
+  velocity.y=_swim_vertical_velocity(up,swim_depth_input,delta)
  else:
   if is_on_floor() and velocity.y<=0:coyote=.12
   else:coyote=maxf(0,coyote-delta)
@@ -639,18 +674,19 @@ func _physics_process(delta):
  position.x=clampf(position.x,bounds.position.x,bounds.end.x);position.z=clampf(position.z,bounds.position.y,bounds.end.y)
  if position.y < woodland.recovery_floor:reset_position();event_occurred.emit("recovered",{});return
  if is_on_floor():last_safe_position=position;last_safe_world=woodland
- _update_climb_pose(Basis(Vector3.UP,heading),delta)
+ var displacement=position-movement_origin
+ _update_free_pose(displacement.y,swim_depth_input,delta)
  _update_jump_pose(delta)
  if jump_phase!=JumpPhase.NONE:return
  if mode=="LAND" and grab_cooldown<=0 and action_timer<=0 and (remote or direction.length()>CLIMB_ENTRY_MIN):
   var approach=desired if remote else planar_input
   if _try_climb(approach,m,size):return
  if action_timer<=0:
-  if mode=="SWIM":_swim_animation(position-movement_origin,not desired.is_zero_approx(),swim_depth_input,delta)
+  if mode=="SWIM":_swim_animation(displacement,not desired.is_zero_approx(),swim_depth_input,delta)
   elif not is_on_floor():_play("Hop")
   else:
    var yaw_delta=angle_difference(heading_before,heading) if steering or remote else 0.0
-   _ground_animation(position-movement_origin,yaw_delta,delta)
+   _ground_animation(displacement,yaw_delta,delta)
 
 func _catch_update(delta):
  tongue.visible=false

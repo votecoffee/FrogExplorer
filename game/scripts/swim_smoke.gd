@@ -134,6 +134,97 @@ func check_depth_and_strafe():
   "Combined forward and dive input uses one stroke count for the diagonal distance")
  measurements["depth_and_strafe"]={"dive":dive,"rise":rise,"half_size_strafe":strafe,"diagonal":diagonal}
 
+func measure_surface_rise(size:float,ros:=false)->Dictionary:
+ await enter(size)
+ pilot.position.y=-.40*size
+ pilot.velocity=Vector3.ZERO
+ if not ros:hold(Vector2.ZERO,Vector2.UP)
+ var highest=pilot.position.y
+ var peak_speed=0.0
+ var peak_braking=0.0
+ var near_surface_speed=0.0
+ for tick in 155:
+  if ros and tick%12==0:controls.accept_remote({"kind":"velocity","vertical":.7,"ttl":.5})
+  var previous=pilot.velocity.y
+  await physics_frame
+  peak_speed=maxf(peak_speed,pilot.velocity.y)
+  peak_braking=maxf(peak_braking,previous-pilot.velocity.y)
+  highest=maxf(highest,pilot.position.y)
+  if pilot.position.y>=-.10*size:near_surface_speed=maxf(near_surface_speed,pilot.velocity.y)
+ return {"highest_y_m":highest,"peak_speed_mps":peak_speed,"peak_braking_mps_per_tick":peak_braking,
+  "near_surface_speed_mps":near_surface_speed,"settled_height_m":pilot.position.y}
+
+func check_surface_control():
+ var rises={}
+ for size in [.5,1.0,2.0]:
+  var result=await measure_surface_rise(size)
+  rises[str(size)]=result
+  check(pilot.mode=="SWIM" and result.peak_speed_mps>.53*size and result.near_surface_speed_mps<.25*size
+   and result.peak_braking_mps_per_tick<.037*size,"A held rise eases off its cruise speed at %.1fx"%size)
+  check(result.highest_y_m<=-.0599*size and absf(result.settled_height_m+.06*size)<.002*size,
+   "Holding up settles below the waterline without overshoot at %.1fx"%size)
+ var ros_rise=await measure_surface_rise(.5,true)
+ check(ros_rise.peak_speed_mps>.38 and ros_rise.peak_braking_mps_per_tick<.024
+  and ros_rise.highest_y_m<=-.0599*.5 and absf(ros_rise.settled_height_m+.06*.5)<.002,
+  "A faster ROS rise command at half size also brakes within the distance to the surface")
+ rises["ros_half_size"]=ros_rise
+ measurements["surface_rise"]=rises
+
+ await enter()
+ pilot.position.y=-.48
+ pilot.velocity=Vector3.ZERO
+ var highest=pilot.position.y
+ for tick in range(240):
+  await physics_frame
+  highest=maxf(highest,pilot.position.y)
+ check(highest<=-.0798 and absf(pilot.position.y+.08)<.003 and in_glide(),
+  "Passive buoyancy converges on the deeper float height without a kick or overshoot")
+ measurements["passive_surface_height_m"]=pilot.position.y
+
+func check_swim_pitch():
+ await enter()
+ var camera=game.camera_rig
+ camera.view_mode=2
+ camera.initialized=false
+ pilot.position.y=-.24
+ pilot.velocity=Vector3.ZERO
+ hold(Vector2.ZERO,Vector2.DOWN)
+ await step(28)
+ var dive_pitch=pilot.visual_root.basis.z.y
+ check(dive_pitch<-.20 and dive_pitch>=-sin(FrogPilot.SWIM_PITCH_LIMIT)-.001,
+  "Diving tilts the frog down while staying within the pitch limit")
+ hold(Vector2.ZERO,Vector2.UP)
+ var rise_pitch=0.0
+ for tick in range(60):
+  await physics_frame
+  rise_pitch=maxf(rise_pitch,pilot.visual_root.basis.z.y)
+ check(rise_pitch>.20 and rise_pitch<=sin(FrogPilot.SWIM_PITCH_LIMIT)+.001,
+  "Ascent pitches the frog upward only once it is actually rising")
+ check(absf(camera.global_basis.z.y)<.005 and camera.global_basis.y.dot(Vector3.UP)>.99,
+  "The first-person camera keeps its horizon while the body pitches")
+ hold(Vector2.ZERO)
+ await step(32)
+ check(pilot.visual_root.basis.y.dot(Vector3.UP)>.999 and in_glide(),"Passive floating levels the frog into its glide pose")
+ measurements["pitch"]={"dive_forward_y":dive_pitch,"rise_forward_y":rise_pitch}
+ camera.view_mode=0
+ camera.initialized=false
+
+func check_depth_stop():
+ await enter()
+ pilot.position.y=-.83
+ pilot.velocity=Vector3.ZERO
+ hold(Vector2.ZERO,Vector2.DOWN)
+ await step(94)
+ var bed_height=pilot.position.y
+ await step(20)
+ check(pilot.is_on_floor() and bed_height<-1.0 and absf(pilot.position.y-bed_height)<.002
+  and absf(pilot.visual_root.basis.z.y)<.005 and in_glide(),
+  "Holding dive against the pond bed levels the frog and stops the kick")
+ hold(Vector2.ZERO)
+ pilot.reset_position()
+ check(pilot.mode=="LAND" and is_zero_approx(pilot.swim_pitch) and pilot.visual_root.basis.y.dot(Vector3.UP)>.999,
+  "Resetting onto the bank clears the swim tilt")
+
 func check_obstruction():
  await enter()
  var wall=StaticBody3D.new()
@@ -198,6 +289,9 @@ func run():
  await check_roster()
  await check_coast()
  await check_depth_and_strafe()
+ await check_surface_control()
+ await check_swim_pitch()
+ await check_depth_stop()
  await check_obstruction()
  await check_replica()
  controls.neutralize()
