@@ -19,6 +19,10 @@ const POND_RIPPLE_LIMIT=12 # water.gdshader has the same uniform capacity.
 const POND_RIPPLE_LIFE=1.15
 const POND_DROPLET_LIMIT=96
 const POND_DROPLET_GRAVITY=9.0
+const POND_AMBIENCE_BUS=&"Pond Ambience"
+const POND_SPLASH_VOICES=8
+const POND_PLIP=preload("res://assets/audio/pond_plip.tres")
+const POND_SPLASH=preload("res://assets/audio/pond_splash.tres")
 var trees: Array[Dictionary] = []
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
@@ -47,6 +51,8 @@ var pond_tracks:Dictionary={}
 var pond_ripples:Array[Dictionary]=[]
 var pond_spray:MultiMesh
 var pond_droplets:Array[Dictionary]=[]
+var pond_splash_voices:Array[AudioStreamPlayer3D]=[]
+var next_pond_splash_voice=0
 
 func activate():
  staging=false
@@ -166,6 +172,7 @@ func _pond():
  pond_material.shader=load("res://shaders/water.gdshader")
  mesh_instance(st.commit(),pond_material,Vector3.ZERO)
  _create_pond_spray()
+ _create_pond_splash_audio()
  var pad_mesh=CylinderMesh.new();pad_mesh.top_radius=1;pad_mesh.bottom_radius=1;pad_mesh.height=.018;pad_mesh.radial_segments=20
  var pad_mat=material("lily",Color(0.16,0.33,0.09))
  var flight_area=WEST_SHELF_CENTER+Vector2(.65,0)
@@ -210,7 +217,27 @@ func _create_pond_spray():
  spray.material_override=material("pond_spray",Color(.57,.86,.81),.23)
  add_child(spray)
 
+func _create_pond_splash_audio():
+ for _index in POND_SPLASH_VOICES:
+  var voice=AudioStreamPlayer3D.new()
+  voice.bus=POND_AMBIENCE_BUS
+  voice.unit_size=3.5
+  voice.max_distance=14.0
+  add_child(voice)
+  pond_splash_voices.append(voice)
+
+func _play_pond_splash(at:Vector3,size_scale:float,power:float):
+ var voice=pond_splash_voices[next_pond_splash_voice]
+ next_pond_splash_voice=(next_pond_splash_voice+1)%POND_SPLASH_VOICES
+ voice.stop()
+ voice.position=at+Vector3.UP*.018
+ voice.stream=POND_PLIP if power<.50 else POND_SPLASH
+ voice.volume_db=lerpf(-10.0,-1.5,power)
+ voice.pitch_scale=clampf(lerpf(1.10,.95,power)/sqrt(size_scale),.65,1.38)
+ voice.play()
+
 func _emit_pond_splash(at:Vector3,size_scale:float,power:float):
+ _play_pond_splash(at,size_scale,power)
  var count=4+roundi(8.0*power)
  for _discard in maxi(0,pond_droplets.size()+count-POND_DROPLET_LIMIT):
   pond_droplets.pop_front()

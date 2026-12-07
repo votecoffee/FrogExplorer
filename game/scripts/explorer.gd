@@ -1,6 +1,6 @@
 extends Node3D
 
-const POND_AMBIENCE_BUS=&"Pond Ambience"
+const POND_AMBIENCE_BUS=WoodlandWorld.POND_AMBIENCE_BUS
 const AMBIENCE_DRY_DB=-17.0
 const AMBIENCE_WET_DB=-27.0
 const AMBIENCE_DRY_CUTOFF=20000.0

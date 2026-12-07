@@ -830,6 +830,7 @@ func check_pond_ripples():
   "Swimming at depth leaves no surface trail or spray")
 
  await enter()
+ var splash_voice=world.pond_splash_voices[world.next_pond_splash_voice]
  pilot.request_action("jump")
  var impact:Dictionary={}
  for tick in 115:
@@ -839,6 +840,9 @@ func check_pond_ripples():
   break
  var count=world.pond_material.get_shader_parameter("pond_ripple_count")
  var splash_drops=world.pond_spray.visible_instance_count
+ var splash_volume=splash_voice.volume_db
+ var splash_started=splash_voice.playing
+ var sound_position=Vector2(splash_voice.position.x,splash_voice.position.z)
  var height_gain=0.0
  var outward_travel=0.0
  var first=Vector4.ZERO
@@ -858,6 +862,10 @@ func check_pond_ripples():
   "A frog reentering the pond sends an expanding, fading ring through the water material")
  check(splash_drops>=10 and height_gain>.06 and outward_travel>.035,
   "A swimming jump sends droplets rising and spreading from the point of entry")
+ check(not impact.is_empty() and splash_started and splash_voice.stream==WoodlandWorld.POND_SPLASH
+  and splash_volume>-4.0 and sound_position.distance_to(impact.center)<.002
+  and splash_voice.bus==game.POND_AMBIENCE_BUS and splash_voice.max_distance>0.0,
+  "A strong splash plays at the point of entry through the pond audio bus")
  await step(80)
  check(world.pond_ripples.is_empty() and world.pond_material.get_shader_parameter("pond_ripple_count")==0,
   "The water material clears the ripple after it fades")
@@ -865,7 +873,10 @@ func check_pond_ripples():
   "The splash mesh clears after every droplet returns to the pond")
  measurements["pond_ripples"]={"initial_radius_m":first.z,"later_radius_m":expanded.z,
   "initial_strength":first.w,"later_strength":expanded.w,"splash_droplets":splash_drops,
-  "droplet_rise_m":height_gain,"droplet_outward_travel_m":outward_travel}
+  "droplet_rise_m":height_gain,"droplet_outward_travel_m":outward_travel,
+  "splash_sample":splash_voice.stream.resource_path.get_file() if splash_voice.stream else "",
+  "splash_volume_db":splash_volume,"splash_position_m":splash_voice.position}
+ var first_voice=world.next_pond_splash_voice
  for i in 9:
   world._emit_pond_splash(Vector3((i-4)*.1,0,0),1.0,1.0)
  await step(2)
@@ -873,6 +884,9 @@ func check_pond_ripples():
  await step(42)
  check(peak_spray==WoodlandWorld.POND_DROPLET_LIMIT and world.pond_spray.visible_instance_count==0,
   "Overlapping splashes share a bounded spray mesh and clear after landing")
+ check(world.pond_splash_voices.size()==WoodlandWorld.POND_SPLASH_VOICES
+  and world.next_pond_splash_voice==(first_voice+9)%WoodlandWorld.POND_SPLASH_VOICES,
+  "Overlapping splashes reuse a fixed number of positional audio players")
  measurements["pond_ripples"]["peak_visible_droplets"]=peak_spray
 
 func check_lily_pad_landing():
@@ -920,6 +934,8 @@ func check_lily_pad_landing():
   and Vector2(settled.x-center.x,settled.z-center.z).length()<.24 and pilot.current_clip=="Living_Idle",
   "The frog settles into its idle pose on the leaf")
  hold(lake_side)
+ var plip_voice=world.pond_splash_voices[world.next_pond_splash_voice]
+ var plip_started=false
  var step_drops=0
  var step_ripple_strength=0.0
  var step_ripple_scale=0.0
@@ -929,9 +945,12 @@ func check_lily_pad_landing():
    step_drops=world.pond_spray.visible_instance_count
    step_ripple_strength=world.pond_ripples.back().strength
    step_ripple_scale=world.pond_ripples.back().scale
+   plip_started=plip_voice.playing
   if pilot.mode=="SWIM":break
  check(step_drops>=4 and step_drops<=7 and step_ripple_strength>.38 and step_ripple_strength<.64 and step_ripple_scale<.95,
   "Stepping off the pad sends fewer droplets and a smaller ring than a jump")
+ check(plip_started and plip_voice.stream==WoodlandWorld.POND_PLIP and plip_voice.volume_db<-8.0 and plip_voice.pitch_scale>1.0,
+  "Stepping off the pad plays the quieter, higher-pitched plip")
  var water_entry=pilot.mode=="SWIM" and pilot.current_clip=="Water_Entry"
  hold(Vector2.ZERO)
  var entry_depth=water-pilot.position.y
@@ -950,7 +969,8 @@ func check_lily_pad_landing():
   "departure_entry_depth_m":entry_depth,"departure_peak_depth_m":peak_depth,
   "departure_depth_after_100_ticks_m":recovery_depth,"departure_touched_bed":touched_bed,
   "departure_splash_droplets":step_drops,"departure_ripple_strength":step_ripple_strength,
-  "departure_ripple_scale":step_ripple_scale}
+  "departure_ripple_scale":step_ripple_scale,"departure_sound_db":plip_voice.volume_db,
+  "departure_sound_sample":plip_voice.stream.resource_path.get_file() if plip_voice.stream else ""}
 
 func check_lily_pad_fly():
  var world=game.woodland as WoodlandWorld
