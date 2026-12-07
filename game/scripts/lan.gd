@@ -314,7 +314,7 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
  var visual_offset:Vector3=data.get("visual_offset",Vector3.ZERO)
  p.visual_root.position=visual_offset if snap_position else p.visual_root.position.lerp(visual_offset,travel_weight)
  var changed=p.current_clip!=str(data.clip)
- if not rides.active() and p.foot_plant and p.mode=="LAND" and data.clip=="Living_Idle":
+ if not rides.active() and p.foot_plant and p.mode in ["LAND","WADE"] and data.clip=="Living_Idle":
   p.foot_plant.sample_standing(p,size,delta,false)
  if not rides.active() and p.mode=="CLIMB" and data.clip=="Climb":
   # Keep whole cycles in snapshots so a skipped packet cannot reverse a stroke.

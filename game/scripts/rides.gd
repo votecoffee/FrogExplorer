@@ -119,7 +119,7 @@ func request(ride:String):
  # bottom hemisphere can overlap a hill even when the smaller frog fits.
  if ride=="BALLOON":foot+=Vector3.UP*(.08*ride_scale)
  if ride=="CAR":
-  if not pilot.is_on_floor() or pilot.mode in ["SWIM","CLIMB"] or pilot.woodland.in_water(foot):
+  if not pilot.is_on_floor() or pilot.mode in ["WADE","SWIM","CLIMB"] or pilot.woodland.in_water(foot):
    notify("The car needs dry ground. Use the balloon from open space.");return
   var ground=_ground(foot)
   if ground.is_empty() or ground.normal.dot(Vector3.UP)<.88:notify("Find a more level place for the car.");return

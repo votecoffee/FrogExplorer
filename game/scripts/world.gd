@@ -24,6 +24,7 @@ var surface_top=150.0
 var surface_bottom=-100.0
 var recovery_floor=-60.0
 var flight_ceiling=120.0
+var pond_water_enabled=false
 
 func activate():
  staging=false
@@ -61,8 +62,12 @@ func ground_height(x: float,z: float):
  var bed = -1.18*(1-smoothstep(0.18,1.0,r))+0.10*smoothstep(0.88,1.15,r)
  return lerpf(bed,land,smoothstep(1.0,1.28,r))
 
+func water_level_at(x:float,z:float)->float:
+ if not pond_water_enabled or Vector2(x/POND.x,z/POND.y).length_squared()>=1.0:return -INF
+ return WATER if ground_height(x,z)<WATER else -INF
+
 func in_water(p: Vector3):
- return pond_radius(p.x,p.z)<1.02 and ground_height(p.x,p.z)<-0.16 and p.y<0.10
+ return p.y<water_level_at(p.x,p.z)+.10
 
 func mesh_instance(mesh: Mesh,mat: Material,p: Vector3,scale_value=Vector3.ONE,parent:Node=self):
  var n = MeshInstance3D.new()
@@ -116,6 +121,7 @@ func _terrain():
  var body=StaticBody3D.new();body.collision_layer=1;var collision=CollisionShape3D.new();var shape=mesh.create_trimesh_shape();shape.backface_collision=true;collision.shape=shape;body.add_child(collision);ground.add_child(body)
 
 func _pond():
+ pond_water_enabled=true
  var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
  for i in range(128):
   var a=i*TAU/128;var b=(i+1)*TAU/128

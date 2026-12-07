@@ -91,7 +91,10 @@ func run(game):
   p.reset_position();p.select_species(index);await wait(.05)
   p.position=Vector3(0,-.3,0);p.velocity=Vector3.ZERO;await wait(.08)
   check(p.current_clip=="Water_Entry","Water entry clip plays for "+FrogPilot.SPECIES[index].name)
-  p.position=game.woodland.spawn_point;p.velocity=Vector3.ZERO;await wait(.08)
+  p.position=game.woodland.spawn_point;p.velocity=Vector3.ZERO
+  for tick in range(20):
+   await get_tree().physics_frame
+   if p.current_clip=="Shore_Exit" and p.is_on_floor():break
   check(p.current_clip=="Shore_Exit","Shore exit clip plays for "+FrogPilot.SPECIES[index].name)
  p.reset_position();await wait(.2)
  var tree=game.woodland.trees[0];p.position=tree.center+Vector3(0,0,tree.radius+.30);p.position.y=game.woodland.ground_height(p.position.x,p.position.z)+.01;p.grab_cooldown=0

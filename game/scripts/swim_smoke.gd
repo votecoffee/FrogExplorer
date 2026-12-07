@@ -225,6 +225,82 @@ func check_depth_stop():
  check(pilot.mode=="LAND" and is_zero_approx(pilot.swim_pitch) and pilot.visual_root.basis.y.dot(Vector3.UP)>.999,
   "Resetting onto the bank clears the swim tilt")
 
+func prepare_bank(size:float,bank:Vector2):
+ controls.neutralize()
+ pilot._apply_size(size)
+ var y=game.woodland.ground_height(bank.x,bank.y)
+ pilot.reset_position(Vector3(bank.x,y+.04*size,bank.y))
+ await step(32)
+
+func cross_bank(move:Vector2,target_mode:String)->Dictionary:
+ var modes=[pilot.mode]
+ var grounded_wade=false
+ var transition=""
+ var max_y_step=0.0
+ hold(move)
+ for tick in 480:
+  var before=pilot.position.y
+  await physics_frame
+  max_y_step=maxf(max_y_step,absf(pilot.position.y-before))
+  if pilot.mode!=modes[-1]:
+   modes.append(pilot.mode)
+   if pilot.mode=="WADE":
+    grounded_wade=pilot.is_on_floor()
+    if pilot.current_clip=="Shore_Exit":transition=pilot.current_clip
+  if pilot.mode==target_mode:break
+ return {"modes":modes,"grounded_wade":grounded_wade,"max_y_step_m":max_y_step,
+  "exit_clip_on_wade":transition,"last_clip":pilot.current_clip}
+
+func check_bank_round_trip(size:float,bank:Vector2,inward:Vector2,label:String):
+ await prepare_bank(size,bank)
+ var enter_bank=await cross_bank(inward,"SWIM")
+ check(enter_bank.modes==["LAND","WADE","SWIM"] and enter_bank.grounded_wade
+  and enter_bank.last_clip=="Water_Entry" and enter_bank.max_y_step_m<.035*size,
+  label+" walks and wades into swimming without a height jump")
+ await step(45)
+ var exit_bank=await cross_bank(-inward,"LAND")
+ check(exit_bank.modes==["SWIM","WADE","LAND"] and exit_bank.grounded_wade
+  and exit_bank.exit_clip_on_wade=="Shore_Exit" and exit_bank.max_y_step_m<.035*size,
+  label+" finds footing, wades, and walks out")
+ measurements[label]={"into_pond":enter_bank,"onto_bank":exit_bank}
+
+func check_banks():
+ for index in FrogPilot.SPECIES.size():
+  pilot.select_species(index)
+  await check_bank_round_trip(1.0,Vector2(3.75,0.0),Vector2.LEFT,FrogPilot.SPECIES[index].name)
+ await check_bank_round_trip(.5,Vector2(0.0,3.05),Vector2.UP,"Half size on the north bank")
+ await check_bank_round_trip(2.0,Vector2(3.75,0.0),Vector2.LEFT,"Double size on the east bank")
+ await enter()
+ pilot.position=game.woodland.spawn_point+Vector3.UP*.40
+ pilot.velocity=Vector3.ZERO
+ await step(6)
+ check(not pilot.is_on_floor() and pilot.current_clip!="Shore_Exit" and pilot.shore_exit_pending
+  and pilot.position.y<game.woodland.spawn_point.y+.39,
+  "A swimmer leaving the water without footing falls toward the bank before playing the exit")
+ await step(23)
+ check(pilot.is_on_floor() and pilot.current_clip=="Shore_Exit" and not pilot.shore_exit_pending,
+  "The deferred shore-exit clip plays once the feet touch down")
+
+func check_shallow_shelf():
+ var shelf=StaticBody3D.new()
+ shelf.position=Vector3(0,-.11,0)
+ var collision=CollisionShape3D.new()
+ var box=BoxShape3D.new()
+ box.size=Vector3(1.25,.12,1.25)
+ collision.shape=box
+ shelf.add_child(collision)
+ game.add_child(shelf)
+ controls.neutralize()
+ pilot.reset_position(Vector3(0,0,0))
+ await step(50)
+ check(pilot.mode=="WADE" and pilot.is_on_floor() and pilot.current_clip=="Living_Idle"
+  and game.hud.state_label.text.begins_with("Wading"),"A shallow submerged shelf supports wading and a grounded idle")
+ game.rides.request("CAR")
+ check(not game.rides.active() and "dry ground" in game.rides.last_notice,
+  "The car cannot spawn on the submerged shelf")
+ game.remove_child(shelf)
+ shelf.queue_free()
+
 func check_obstruction():
  await enter()
  var wall=StaticBody3D.new()
@@ -292,8 +368,10 @@ func run():
  await check_surface_control()
  await check_swim_pitch()
  await check_depth_stop()
+ await check_banks()
  await check_obstruction()
  await check_replica()
+ await check_shallow_shelf()
  controls.neutralize()
  var report={"checks":checks,"failures":failures,"measurements":measurements,
   "scope":"Windows headless physics and injected input in Woodland Pond"}

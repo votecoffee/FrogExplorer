@@ -35,6 +35,11 @@ const SWIM_RISE_GAIN = 5.0
 const SWIM_FLOAT_GAIN = 1.8
 const SWIM_PITCH_LIMIT = PI/10.0
 const SWIM_PITCH_RATE = 2.2
+const WADE_ENTER_DEPTH = .022
+const WADE_DRY_DEPTH = .010
+const SWIM_ENTER_DEPTH = .14
+const SWIM_EXIT_DEPTH = .105
+const WADE_SPEED_FACTOR = .68
 const FootPlant = preload("res://scripts/foot_plant.gd")
 const CLIMB_ENTRY_MIN = .10
 const CLIMB_ENTRY_COS = .94
@@ -97,6 +102,7 @@ var climb_pose_from=Quaternion.IDENTITY
 var climb_pose_offset=Vector3.ZERO
 var swim_phase=0.0
 var swim_pitch=0.0
+var shore_exit_pending=false
 var idle_spine_rotation=Quaternion.IDENTITY
 var walk_reference_speed=WALK_CADENCE_REFERENCE
 var walk_max_rate=MAX_WALK_RATE
@@ -232,6 +238,27 @@ func _water_transition(clip):
  if action_timer>0 and not (action_name in ["Water_Entry","Shore_Exit"]):return
  action_name=clip;action_timer=.60
  _play(clip,player.get_animation(clip).length/action_timer)
+
+func _update_water_contact(size:float):
+ var depth=woodland.water_level_at(position.x,position.z)-position.y
+ var grounded=is_on_floor()
+ if mode=="SWIM":
+  if depth>=-.02*size and not (grounded and depth<=SWIM_EXIT_DEPTH*size):return
+  mode="LAND"
+  shore_exit_pending=true
+ if depth>=SWIM_ENTER_DEPTH*size and not (jump_phase==JumpPhase.FLIGHT and velocity.y>0.0):
+  shore_exit_pending=false
+  _clear_jump()
+  mode="SWIM";hop_impulse=Vector3.ZERO;swim_phase=0.0
+  _water_transition("Water_Entry");event_occurred.emit("water_entry",{})
+  return
+ if grounded:
+  var wet_threshold=WADE_DRY_DEPTH if mode=="WADE" else WADE_ENTER_DEPTH
+  mode="WADE" if depth>=wet_threshold*size else "LAND"
+  if shore_exit_pending:
+   shore_exit_pending=false
+   _water_transition("Shore_Exit");event_occurred.emit("shore_exit",{})
+ elif depth<=0.0 and mode=="WADE":mode="LAND"
 
 func _sample_jump(phase:float):
  jump_pose=phase
@@ -384,6 +411,7 @@ func release_contacts():
  if mode=="CLIMB":_leave_tree()
  _clear_climb_pose()
  swim_pitch=0.0
+ shore_exit_pending=false
  tree_index=-1;catch_timer=-1;catch_index=-1;tongue.visible=false
 
 func reset_position(checked_spawn:Variant=null):
@@ -542,6 +570,7 @@ func _try_climb(approach:Vector3,held_move:Vector2,size:float)->bool:
  position=contact;velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO
  _begin_climb_pose(visual_origin)
  swim_pitch=0.0
+ shore_exit_pending=false
  for canopy in tree.canopy:canopy.visible=false
  _sample_climb(0.0,0.0)
  event_occurred.emit("climb",{})
@@ -597,14 +626,7 @@ func _physics_process(delta):
    var cycles=surface_step.length()/(CLIMB_CYCLE_DISTANCE*size)
    _sample_climb(climb_phase+(cycles if surface_step.y>=0.0 else -cycles),climb_grip_weight())
   return
- var wet=woodland.in_water(position+Vector3.UP*(.08*(size-1)))
- if mode=="SWIM" and not wet:
-  mode="LAND";position.y=maxf(position.y,woodland.ground_height(position.x,position.z)+.02*size)
-  _water_transition("Shore_Exit");event_occurred.emit("shore_exit",{})
- elif wet and mode!="SWIM" and not (jump_phase==JumpPhase.FLIGHT and velocity.y>0):
-  _clear_jump()
-  mode="SWIM";hop_impulse=Vector3.ZERO;swim_phase=0.0
-  _water_transition("Water_Entry");event_occurred.emit("water_entry",{})
+ _update_water_contact(size)
  if jump_phase==JumpPhase.CROUCH:
   jump_elapsed+=delta
   var windup=clampf(.052*sqrt(jump_factor),.035,.075)
@@ -621,6 +643,7 @@ func _physics_process(delta):
   frame_forward=forward();frame_right=frame_forward.cross(Vector3.UP)
   direction=frame_forward*(-m.y)
  var speed=metrics.swim_speed() if mode=="SWIM" else metrics.walk_speed()
+ if mode=="WADE":speed*=WADE_SPEED_FACTOR
  var jumping=action_timer>0 and jump_phase==JumpPhase.FLIGHT
  if jumping:speed=FrogBodyMetrics.WALK_SPEED*sqrt(jump_factor)
  var planar_input=(direction+frame_right*aux.x).limit_length()
@@ -631,7 +654,7 @@ func _physics_process(delta):
   desired=forward()*controls.remote_velocity.x+forward().cross(Vector3.UP)*controls.remote_velocity.y
  if jumping:desired+=hop_impulse
  if jump_phase==JumpPhase.CROUCH:desired=Vector3.ZERO
- var crawling=mode=="LAND" and is_on_floor() and not (jumping or frozen or remote)
+ var crawling=mode in ["LAND","WADE"] and is_on_floor() and not (jumping or frozen or remote)
  if crawling:
   var horizontal=Vector2(velocity.x,velocity.z)
   var target=Vector2(desired.x,desired.z)
