@@ -384,9 +384,11 @@ func _request_jump():
  _prepare_jump()
  if mode=="CLIMB":
   var launch=sqrt(jump_factor)
-  var radial=Vector3(sin(climb_angle),0,cos(climb_angle))
+  var radial:Vector3=facing_basis().y
+  radial.y=0.0
+  radial=radial.normalized()
   _leave_tree(true)
-  heading=climb_angle
+  heading=atan2(radial.x,radial.z)
   hop_impulse=radial*(1.8*launch);velocity=hop_impulse+Vector3.UP*(2.7*launch)
   _start_flight()
  elif is_on_floor():
@@ -482,29 +484,32 @@ func _can_climb(tree:Dictionary,size:float)->bool:
  return FrogBodyMetrics.BASE_RADIUS*size<=float(tree.radius)*2 and float(tree.height)>.5*size
 
 func _climb_height_range(tree:Dictionary,size:float)->Vector2:
- return Vector2(tree.center.y+.16*size,tree.center.y+tree.height-.30*size)
+ return Vector2(.16*size,tree.height-.30*size)
 
 func _climb_resize_obstruction(size:float)->String:
  if mode!="CLIMB":return ""
  var tree=woodland.trees[tree_index]
  if not _can_climb(tree,size):return "Trunk is too small. Jump off to grow."
  var heights=_climb_height_range(tree,size)
- if position.y<heights.x or position.y>heights.y:
+ var height=WoodlandWorld.trunk_local_point(tree,position).y
+ if height<heights.x or height>heights.y:
   return "Move away from the end of the trunk to grow."
  return ""
 
-func _climb_radius(tree:Dictionary,height:float,size:float)->float:
- return WoodlandWorld.trunk_radius_at(tree,height)+TRUNK_OFFSET*size
+func _climb_radius(tree:Dictionary,angle:float,height:float,size:float)->float:
+ var radial:Vector3=tree.basis*Vector3(sin(angle),0,cos(angle))
+ # The upright capsule needs extra room where the trunk leans over its upper end.
+ var lean_clearance=maxf(0.0,-radial.y)*(FrogBodyMetrics.BASE_HEIGHT-FrogBodyMetrics.BASE_RADIUS)
+ return WoodlandWorld.trunk_radius_at(tree,height)+(TRUNK_OFFSET+lean_clearance)*size
 
 func _trunk_position(tree:Dictionary,angle:float,height:float,size:float)->Vector3:
- var radial=Vector3(sin(angle),0,cos(angle))
- var foot=tree.center+radial*_climb_radius(tree,height,size)
- foot.y=height
- return foot
+ var radius=_climb_radius(tree,angle,height,size)
+ return WoodlandWorld.trunk_point(tree,Vector3(radius*sin(angle),height,radius*cos(angle)))
 
 func _resized_position(size:float)->Vector3:
  if mode!="CLIMB" or tree_index<0:return position
- return _trunk_position(woodland.trees[tree_index],climb_angle,position.y,size)
+ var tree=woodland.trees[tree_index]
+ return _trunk_position(tree,climb_angle,WoodlandWorld.trunk_local_point(tree,position).y,size)
 
 func _fits_size(size:float)->bool:
  # The current contact must still be legal after the next climb update.
@@ -564,7 +569,7 @@ func forward():
 func facing_basis():
  if mode=="CLIMB":
   var radial=Vector3(sin(climb_angle),0,cos(climb_angle))
-  return Basis(radial.cross(Vector3.UP),radial,Vector3.UP)
+  return woodland.trees[tree_index].basis*Basis(radial.cross(Vector3.UP),radial,Vector3.UP)
  return Basis(Vector3.UP,heading)
 
 func eye_position():
@@ -616,10 +621,12 @@ func _try_climb(approach:Vector3,held_move:Vector2,size:float)->bool:
  if candidate<0:return false
  var tree:Dictionary=woodland.trees[candidate]
  if not _can_climb(tree,size):return false
- var offset=Vector3(position.x-tree.center.x,0,position.z-tree.center.z)
+ var local=WoodlandWorld.trunk_local_point(tree,position)
+ var offset:Vector3=tree.basis*Vector3(local.x,0,local.z)
+ offset.y=0.0
  if approach.normalized().dot(-offset.normalized())<=.45:return false
- var angle=atan2(offset.x,offset.z)
- var height=minf(maxf(position.y,tree.center.y+.22*size),_climb_height_range(tree,size).y)
+ var angle=atan2(local.x,local.z)
+ var height=clampf(local.y,.22*size,_climb_height_range(tree,size).y)
  var contact=_trunk_position(tree,angle,height,size)
  if not FrogPlacement.fits(get_world_3d().direct_space_state,contact,size,1,[get_rid()]):return false
  var visual_origin=visual_root.global_position
@@ -666,22 +673,24 @@ func _physics_process(delta):
    motion=Vector2(controls.remote_velocity.y,controls.remote_velocity.x)
   elif not frozen:motion=_local_climb_motion(m,aux.x)
   var vertical=motion.y
-  var radius=_climb_radius(tree,position.y,size)
-  var lateral=motion.x/radius
   var previous=position;var old_angle=climb_angle
-  climb_angle=wrapf(climb_angle+lateral*delta,-PI,PI)
+  var old_height=WoodlandWorld.trunk_local_point(tree,previous).y
+  var radius=_climb_radius(tree,old_angle,old_height,size)
+  climb_angle=wrapf(climb_angle+motion.x/radius*delta,-PI,PI)
   var heights=_climb_height_range(tree,size)
-  var height=clampf(position.y+vertical*delta,heights.x,heights.y)
+  var height=clampf(old_height+vertical*delta,heights.x,heights.y)
   position=_trunk_position(tree,climb_angle,height,size)
-  if not FrogPlacement.fits(get_world_3d().direct_space_state,position,size,1,[get_rid()]):position=previous;climb_angle=old_angle
+  if not FrogPlacement.fits(get_world_3d().direct_space_state,position,size,1,[get_rid()]):
+   position=previous;climb_angle=old_angle;height=old_height
   _update_climb_pose(facing_basis()*(climb_correction if action_timer<=0 else Basis.IDENTITY),delta)
   velocity=Vector3.ZERO
-  if position.y<=tree.center.y+.17*size and vertical<0:
+  if height<=.17*size and vertical<0:
+   var radial:Vector3=facing_basis().y
    _leave_tree(true)
-   heading=wrapf(climb_angle+PI,-PI,PI)
+   heading=wrapf(atan2(radial.x,radial.z)+PI,-PI,PI)
   elif action_timer<=0:
    # Measure the accepted vertical and circumferential steps after limits and collisions.
-   var surface_step=Vector2(angle_difference(old_angle,climb_angle)*radius,position.y-previous.y)
+   var surface_step=Vector2(angle_difference(old_angle,climb_angle)*radius,height-old_height)
    var cycles=surface_step.length()/(CLIMB_CYCLE_DISTANCE*size)
    _sample_climb(climb_phase+(cycles if surface_step.y>=0.0 else -cycles),climb_grip_weight())
   return

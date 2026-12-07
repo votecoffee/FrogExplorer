@@ -258,14 +258,15 @@ func sample_remote_stride(phase:float,size:float):
 
 func sample_bark(tree:Dictionary,origin:Vector3,phase:float,size:float,distance_per_cycle:float,grip:float):
  if bark_root<0:return
- var center:Vector3=tree.center
- var radial=Vector3(origin.x-center.x,0.0,origin.z-center.z).normalized()
- var tangent=radial.cross(Vector3.UP)
+ var local=WoodlandWorld.trunk_local_point(tree,origin)
+ var up:Vector3=tree.basis.y
+ var radial:Vector3=tree.basis*Vector3(local.x,0.0,local.z).normalized()
+ var tangent=radial.cross(up)
  if bark_tree.is_empty():
   bark_axis=Vector2(0.0,1.0)
  elif not is_equal_approx(phase,bark_phase):
   var travel=origin-bark_origin
-  var step=Vector2(travel.dot(tangent),travel.y)
+  var step=Vector2(travel.dot(tangent),travel.dot(up))
   if step.length_squared()>.00000001:
    bark_axis=step.normalized()*signf(phase-bark_phase)
  bark_tree=tree
@@ -284,8 +285,8 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
  var to_rig=rig.global_basis.inverse()
  body.origin+=to_rig*(bark_body_delta*bark_blend)
  rig.set_bone_global_pose(bark_root,body)
- var radial=bark_tangent.cross(Vector3.DOWN)
- var center:Vector3=bark_tree.center
+ var up:Vector3=bark_tree.basis.y
+ var radial=bark_tangent.cross(-up)
  var half_stride=bark_cycle_distance*(1.0-BARK_SWING)*.5
  for limb in limbs:
   var phase=bark_phase+limb.phase_offset
@@ -298,7 +299,7 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
   var side=signf(limb.bark_home.x)
   offset.x=side*maxf(.024*body_scale,offset.x*side)
   var clearance=BARK_PAD_CLEARANCE if in_stance else BARK_PAD_CLEARANCE+BARK_SWING_LIFT*pow(sin(progress*PI),2)
-  var target=WoodlandWorld.bark_point(bark_tree,bark_origin+bark_tangent*offset.x+Vector3.UP*offset.y,clearance*body_scale)
+  var target=WoodlandWorld.bark_point(bark_tree,bark_origin+bark_tangent*offset.x+up*offset.y,clearance*body_scale)
   if in_stance:
    var stroke=floori(phase)
    if not limb.planted or limb.bark_step!=stroke:
@@ -310,7 +311,8 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
    target=target.lerp(limb.anchor,hold)
   else:limb.planted=false
   # Turn the whole palm with the trunk's curvature so the inner digits stay outside.
-  var normal=Vector3(target.x-center.x,0.0,target.z-center.z)
+  var local=WoodlandWorld.trunk_local_point(bark_tree,target)
+  var normal:Vector3=bark_tree.basis*Vector3(local.x,0.0,local.z)
   var pad_turn=Quaternion((to_rig*radial).normalized(),(to_rig*normal).normalized())
   _place_limb(rig,limb,rig.to_local(target),bark_blend,pad_turn)
 

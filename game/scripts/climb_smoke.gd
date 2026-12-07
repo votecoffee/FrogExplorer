@@ -16,6 +16,7 @@ var grab_rotation_change=0.0
 var transition_measurements={}
 var resize_measurements={}
 var taper_measurements={}
+var lean_measurements={}
 
 func _initialize():
  run.call_deferred()
@@ -399,7 +400,7 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
  await step(2)
  pilot.foot_plant.clear()
  pilot.climb_angle=PI-.055
- pilot.position=pilot._trunk_position(tree,pilot.climb_angle,tree.center.y+height,pilot.metrics.factor)
+ pilot.position=pilot._trunk_position(tree,pilot.climb_angle,height,pilot.metrics.factor)
  hold(move,strafe)
  await step(46)
  bark_coverage.clear()
@@ -564,7 +565,7 @@ func check_resize_at_trunk_ends():
  await step(12)
  for end in ["base","top"]:
   var near_base=end=="base"
-  var height:float=tree.center.y+(.21 if near_base else tree.height-.39)
+  var height:float=.21 if near_base else tree.height-.39
   pilot.position=pilot._trunk_position(tree,pilot.climb_angle,height,pilot.metrics.factor)
   await step(4)
   var anchor=pilot.position.y
@@ -596,6 +597,93 @@ func check_resize_at_trunk_ends():
   controls.accept_remote({"kind":"size","factor":1.0})
   await step(6)
 
+func check_leaning_tree():
+ var upright=tree
+ tree=game.woodland.trees[1]
+ var basis:Basis=tree.get("basis",Basis.IDENTITY)
+ var axis=basis.y
+ var base:Vector3=tree.center
+ var lean=rad_to_deg(axis.angle_to(Vector3.UP))
+ check(lean>8.0 and lean<12.0,"The west-bank tree has a ten-degree lean")
+ var plane=base+axis*(tree.height-.35)
+ var gap=0.0
+ var ray_count=0
+ for heading in 4:
+  var angle=heading*TAU/4
+  var radial=basis*Vector3(sin(angle),0.0,cos(angle))
+  var outside=plane+radial*(tree.radius+.3)
+  var ray=PhysicsRayQueryParameters3D.create(outside,plane,1,[pilot.get_rid()])
+  var hit=pilot.get_world_3d().direct_space_state.intersect_ray(ray)
+  if hit.is_empty():continue
+  gap=maxf(gap,hit.position.distance_to(WoodlandWorld.bark_point(tree,outside,0.0)))
+  ray_count+=1
+ check(ray_count==4 and gap<.0025,"Collision also matches the bark high on the leaning trunk")
+ pilot.select_species(4)
+ for view in ExplorerCamera.NAMES.size():
+  for heading in 4:
+   var attached=await approach(float(heading)*TAU/4,view)
+   var at=pilot.position
+   var from=pilot.climb_angle
+   await step(20)
+   check(attached and pilot.mode=="CLIMB" and pilot.tree_index==1
+    and (pilot.position-at).dot(axis)>.15 and absf(angle_change(from))<.01,
+    "The leaning tree accepts a held approach in %s, heading %d"%[ExplorerCamera.NAMES[view],heading])
+
+ if await approach(PI*.5,0):
+  var lower=pilot.position
+  await step(140)
+  var upper=pilot.position
+  var rise=(upper-lower).dot(axis)
+  var horizontal=Vector2(upper.x-lower.x,upper.z-lower.z).length()
+  check(pilot.mode=="CLIMB" and rise>1.3 and horizontal>.15
+   and pilot.facing_basis().z.dot(axis)>.999,"Ascent and the frog's pose follow the tilted trunk axis")
+  hold(Vector2.ZERO)
+  await step(4)
+  var grip_height=(pilot.position-base).dot(axis)
+  var grew=pilot.try_resize(1.35)
+  await step(6)
+  var resize_drift=absf((pilot.position-base).dot(axis)-grip_height)
+  check(grew and pilot.mode=="CLIMB" and resize_drift<.002,
+   "Growth on the leaning tree holds the grip height along its axis")
+  pilot.try_resize(1.0)
+  hold(Vector2.ZERO,1.0)
+  # Let the feet complete the transition to the lateral stroke before measuring stance contacts.
+  await step(46)
+  var before_orbit=(pilot.position-base).dot(axis)
+  var previous_angle=pilot.climb_angle
+  var real_turn=0.0
+  var hung_clear=true
+  bark_coverage.clear()
+  bark_errors.clear()
+  pilot.skeleton.skeleton_updated.connect(sample_bark_contacts)
+  for tick in 285:
+   await physics_frame
+   real_turn+=angle_change(previous_angle)
+   previous_angle=pilot.climb_angle
+   hung_clear=hung_clear and pilot.mode=="CLIMB"
+  pilot.skeleton.skeleton_updated.disconnect(sample_bark_contacts)
+  var drift=absf((pilot.position-base).dot(axis)-before_orbit)
+  check(hung_clear and real_turn>=TAU and drift<.012,
+   "A full orbit of the leaning tree holds its height along the bark")
+  var max_error=bark_errors.max() if not bark_errors.is_empty() else INF
+  check(bark_coverage.size()==4 and max_error<.035,
+   "The red-eyed tree frog places all four pads while circling the leaning tree")
+  var from=pilot.position
+  var outward:Vector3=pilot.facing_basis().y
+  outward.y=0.0
+  outward=outward.normalized()
+  hold(Vector2.ZERO)
+  pilot.request_action("jump")
+  await step(14)
+  var away=(pilot.position-from).dot(outward)
+  check(pilot.mode=="LAND" and away>.14 and pilot.forward().dot(outward)>.995,
+   "A jump from the leaning bark travels away from its surface")
+  lean_measurements={"tilt_deg":lean,"largest_collision_gap_m":gap,"resize_drift_m":resize_drift,
+   "rise_m":rise,"horizontal_travel_m":horizontal,
+   "orbit_radians":real_turn,"orbit_axis_drift_m":drift,"max_pad_error_m":max_error,"jump_away_m":away}
+ else:check(false,"The frog attaches for the leaning-tree orbit")
+ tree=upright
+
 func run():
  game=load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -617,10 +705,11 @@ func run():
  await check_base_pose_transition()
  await check_interrupted_climb_turn()
  await check_resize_at_trunk_ends()
+ await check_leaning_tree()
  await check_blocked_cadence()
  controls.neutralize()
  if pilot.mode=="CLIMB":await check_replica_cadence()
- var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,"trunk_taper":taper_measurements,
+ var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,"trunk_taper":taper_measurements,"leaning_trunk":lean_measurements,
   "scope":"Windows headless physics and injected controls"}
  var file=FileAccess.open("res://../state/climb_smoke.json",FileAccess.WRITE)
  file.store_string(JSON.stringify(report,"\t")+"\n")

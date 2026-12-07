@@ -156,20 +156,25 @@ func _pond():
 const TRUNK_SIDES=12
 const TRUNK_TOP_RATIO=.70
 
-static func trunk_radius_at(tree:Dictionary,y:float)->float:
- var fraction=clampf((y-tree.center.y)/tree.bark_height,0.0,1.0)
+static func trunk_local_point(tree:Dictionary,point:Vector3)->Vector3:
+ return tree.basis.transposed()*(point-tree.center)
+
+static func trunk_point(tree:Dictionary,local:Vector3)->Vector3:
+ return tree.center+tree.basis*local
+
+static func trunk_radius_at(tree:Dictionary,height:float)->float:
+ var fraction=clampf(height/tree.bark_height,0.0,1.0)
  return float(tree.radius)*lerpf(1.0,TRUNK_TOP_RATIO,fraction)
 
 static func bark_point(tree:Dictionary,point:Vector3,clearance:float)->Vector3:
- var center:Vector3=tree.center
- var height:float=tree.bark_height
- var y=clampf(point.y,center.y,center.y+height)
- var angle=atan2(point.x-center.x,point.z-center.z)
+ var local=trunk_local_point(tree,point)
+ var y=clampf(local.y,0.0,tree.bark_height)
+ var angle=atan2(local.x,local.z)
  var half_side=PI/TRUNK_SIDES
  var facet_angle=wrapf(angle,0.0,2.0*half_side)-half_side
  var radius=trunk_radius_at(tree,y)
  radius=radius*cos(half_side)/cos(facet_angle)+clearance
- return Vector3(center.x+radius*sin(angle),y,center.z+radius*cos(angle))
+ return trunk_point(tree,Vector3(radius*sin(angle),y,radius*cos(angle)))
 
 func _woodland():
  leaf_mesh=SphereMesh.new();leaf_mesh.radial_segments=10;leaf_mesh.rings=5
@@ -181,19 +186,22 @@ func _woodland():
   var a=i*TAU/22;var r=rng.randf_range(5.2,9.7);positions.append(Vector2(cos(a)*r,sin(a)*r))
  for i in range(positions.size()):
   var p=positions[i];var h=rng.randf_range(3.5,5.0);var radius=rng.randf_range(.18,.29);var base=Vector3(p.x,ground_height(p.x,p.y),p.y)
-  var tree=Node3D.new();tree.name="ClimbableTree_%02d"%i;add_child(tree)
+  var basis=Basis(Vector3.BACK,deg_to_rad(10.0)) if i==1 else Basis.IDENTITY
+  var tree=Node3D.new();tree.name="ClimbableTree_%02d"%i
+  tree.transform=Transform3D(basis,base)
+  add_child(tree)
   var trunk=CylinderMesh.new()
   trunk.top_radius=radius*TRUNK_TOP_RATIO;trunk.bottom_radius=radius;trunk.height=h;trunk.radial_segments=TRUNK_SIDES
-  var trunk_instance=mesh_instance(trunk,bark,base+Vector3(0,h*.5,0),Vector3.ONE,tree)
+  var trunk_instance=mesh_instance(trunk,bark,Vector3(0,h*.5,0),Vector3.ONE,tree)
   _add_solid(trunk_instance)
   var canopy=[]
   for j in range(4):
-   var a=j*TAU/4+rng.randf_range(-.3,.3);var top=base+Vector3(cos(a)*.65,h-0.25+sin(j)*.3,sin(a)*.65)
+   var a=j*TAU/4+rng.randf_range(-.3,.3);var top=Vector3(cos(a)*.65,h-0.25+sin(j)*.3,sin(a)*.65)
    var foliage=mesh_instance(leaf_mesh,material("leaves%d"%(i%4),[Color(.12,.26,.075),Color(.19,.32,.09),Color(.20,.29,.07),Color(.14,.29,.13)][i%4]),top,Vector3(1.05,.75,1.0),tree);canopy.append(foliage)
-   _branch(tree,bark,base+Vector3(0,h*.68,0),top,.08)
+   _branch(tree,bark,Vector3(0,h*.68,0),top,.08)
   for j in range(4):
-   var a=j*TAU/4;_branch(tree,bark,base+Vector3(0,.25,0),base+Vector3(cos(a)*radius*2,.03,sin(a)*radius*2),.07)
-  trees.append({"center":base,"radius":radius,"height":h-.45,"bark_height":h,"canopy":canopy})
+   var a=j*TAU/4;_branch(tree,bark,Vector3(0,.25,0),Vector3(cos(a)*radius*2,.03,sin(a)*radius*2),.07)
+  trees.append({"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":canopy})
 
 func _branch(parent,mat,a:Vector3,b:Vector3,radius:float)->MeshInstance3D:
  var axis=b-a
@@ -303,7 +311,7 @@ func _flies():
  for i in range(16):
   var a=i*TAU/16;var r=1.02 if i%2 else .8
   var home=Vector3(cos(a)*POND.x*r,maxf(.20,ground_height(cos(a)*POND.x*r,sin(a)*POND.y*r)+.30),sin(a)*POND.y*r)
-  if i>=12:home=trees[i-12].center+Vector3(.45,1.2+float(i%2)*.7,.35)
+  if i>=12:home=trunk_point(trees[i-12],Vector3(.45,1.2+float(i%2)*.7,.35))
   if i==0:home=Vector3(2.35,.42,2.75)
   var fly=Node3D.new();add_child(fly);mesh_instance(fly_mesh,body,Vector3.ZERO,Vector3(.018,.015,.025),fly)
   mesh_instance(fly_mesh,wings,Vector3(.018,.009,0),Vector3(.024,.003,.018),fly);mesh_instance(fly_mesh,wings,Vector3(-.018,.009,0),Vector3(.024,.003,.018),fly)
@@ -336,8 +344,9 @@ func nearest_tree(p:Vector3,max_distance=.55):
  var best=-1;var distance=max_distance
  for i in range(trees.size()):
   var tree=trees[i]
-  var d=Vector2(p.x-tree.center.x,p.z-tree.center.z).length()-trunk_radius_at(tree,p.y)
-  if d<distance and p.y<tree.center.y+tree.height:best=i;distance=d
+  var local=trunk_local_point(tree,p)
+  var d=Vector2(local.x,local.z).length()-trunk_radius_at(tree,local.y)
+  if d<distance and local.y<tree.height:best=i;distance=d
  return best
 
 # Query collision along a vertical line only once the provider's detail is ready.
