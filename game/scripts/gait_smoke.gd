@@ -318,7 +318,7 @@ func check_planting():
   "Switching rigs starts with fresh contact targets")
  board.queue_free()
 
-func sample_walk_resize(amount:float)->Dictionary:
+func sample_ground_resize(amount:float,ticks:=42)->Dictionary:
  controls.remote_size_axis=amount
  controls.size_until=Time.get_ticks_msec()/1000.0+8
  var plant=pilot.foot_plant
@@ -328,8 +328,9 @@ func sample_walk_resize(amount:float)->Dictionary:
  var initial_size=pilot.metrics.factor
  contact_errors.clear()
  contact_counts.clear()
+ min_planted_feet=4
  pilot.skeleton.skeleton_updated.connect(sample_contacts)
- for tick in 42:
+ for tick in ticks:
   var anchors={}
   for limb in plant.limbs:
    if limb.planted:anchors[limb.tip]=limb.anchor
@@ -344,7 +345,8 @@ func sample_walk_resize(amount:float)->Dictionary:
  var median_error=median(contact_errors) if not contact_errors.is_empty() else INF
  return {"from_size":initial_size,"to_size":pilot.metrics.factor,"minimum_stride_blend":weakest_blend,
   "retained_contact_rate":float(consecutive_contacts)/maxi(previous_contacts,1),
-  "toe_samples":contact_errors.size(),"median_normalized_toe_error_m":median_error}
+  "toe_samples":contact_errors.size(),"median_normalized_toe_error_m":median_error,
+  "minimum_planted_feet":min_planted_feet}
 
 func check_walk_resize(board:StaticBody3D,frog_name:String)->Dictionary:
  controls.neutralize()
@@ -354,8 +356,8 @@ func check_walk_resize(board:StaticBody3D,frog_name:String)->Dictionary:
  await step(16)
  hold(Vector2.UP)
  await step(66)
- var growth=await sample_walk_resize(1.0)
- var shrink=await sample_walk_resize(-1.0)
+ var growth=await sample_ground_resize(1.0)
+ var shrink=await sample_ground_resize(-1.0)
  var procedural=pilot.foot_plant.cycle_distance>0.0
  check(growth.to_size>growth.from_size*1.50 and (not procedural or growth.minimum_stride_blend>.95)
   and growth.retained_contact_rate>.75,frog_name+" continues its planted stride while growing")
@@ -368,6 +370,47 @@ func check_walk_resize(board:StaticBody3D,frog_name:String)->Dictionary:
    frog_name+" keeps its animated toes near the shrink contacts")
  controls.neutralize()
  return {"grow":growth,"shrink":shrink}
+
+func check_standing_resize(board:StaticBody3D,frog_name:String,slope:float)->Dictionary:
+ controls.neutralize()
+ board.rotation_degrees.x=slope
+ pilot.reset_position(board.position+Vector3.UP*.15)
+ pilot.try_resize(1.0)
+ await step(40)
+ var origin=pilot.position
+ var growth=await sample_ground_resize(1.0)
+ var shrink=await sample_ground_resize(-1.0)
+ controls.neutralize()
+ var label="on level ground" if slope==0.0 else "on a slope"
+ check(growth.to_size>1.50 and growth.minimum_stride_blend>.95 and growth.minimum_planted_feet==4
+  and growth.retained_contact_rate>.85 and growth.median_normalized_toe_error_m<.009,
+  frog_name+" holds its standing contacts while growing "+label)
+ check(absf(shrink.to_size-1.0)<.03 and shrink.minimum_stride_blend>.95 and shrink.minimum_planted_feet==4
+  and shrink.retained_contact_rate>.85 and shrink.median_normalized_toe_error_m<.009,
+  frog_name+" holds its standing contacts while shrinking "+label)
+ check(pilot.is_on_floor() and pilot.foot_plant.standing and pilot.position.distance_to(origin)<.02,
+  frog_name+" stays grounded in the same spot throughout resizing "+label)
+ return {"grow":growth,"shrink":shrink}
+
+func check_standing_reseat(board:StaticBody3D)->Dictionary:
+ controls.neutralize()
+ board.rotation_degrees.x=0.0
+ pilot.reset_position(board.position+Vector3.UP*.15)
+ pilot.try_resize(2.0)
+ await step(45)
+ var plant=pilot.foot_plant
+ var old_contacts=plant.limbs.map(func(limb):return limb.anchor)
+ var shrink=await sample_ground_resize(-1.0,150)
+ controls.neutralize()
+ await step(20)
+ var changed=0
+ for i in plant.limbs.size():
+  if plant.limbs[i].anchor.distance_to(old_contacts[i])>.05:changed+=1
+ var held=await sample_contact_frames(24)
+ check(shrink.to_size<.39 and plant.standing and changed>=2 and pilot.is_on_floor()
+  and held.min_planted_feet==4 and held.max_error_m<.008,
+  "A large standing shrink reseats the feet inside the smaller frog's reach")
+ return {"shrink":shrink,"feet_reseated":changed,"final_contacts":held}
 
 func check_procedural_stride(species:int):
  controls.neutralize()
@@ -443,6 +486,9 @@ func check_procedural_stride(species:int):
  results["standing_flat"]=standing_flat
  results["standing_slope"]=standing_slope
  results["walking_resize"]=await check_walk_resize(board,frog_name)
+ results["standing_resize_flat"]=await check_standing_resize(board,frog_name,0.0)
+ results["standing_resize_slope"]=await check_standing_resize(board,frog_name,7.0)
+ if species==2:results["standing_reseat"]=await check_standing_reseat(board)
  board.queue_free()
 
 func check_jump_timing():

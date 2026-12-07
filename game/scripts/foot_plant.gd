@@ -56,6 +56,7 @@ var stride_playing=false
 var standing=false
 var stand_progress=0.0
 var stand_origin=Vector3.ZERO
+var stand_contact_size=1.0
 var cycle_distance=0.0
 var max_cycles_per_second=0.0
 var stance_start=.5
@@ -197,9 +198,17 @@ func sample_standing(pilot:CharacterBody3D,size:float,delta:float,use_collision:
  body_scale=size
  if not standing or stand_origin.distance_to(pilot.global_position)>.025*size:
   _settle_feet(pilot,use_collision)
+ elif stand_progress>=1.0 and not is_equal_approx(stand_contact_size,size):
+  stand_contact_size=size
+  if limbs.any(_standing_contact_needs_reseat):_settle_feet(pilot,use_collision,true)
  stand_progress=minf(1.0,stand_progress+delta/STANDING_SETTLE_TIME)
 
-func _settle_feet(pilot:CharacterBody3D,use_collision:bool):
+func _standing_contact_needs_reseat(limb:Limb)->bool:
+ if not limb.planted:return true
+ var offset=limb.anchor-stride_frame.to_global(limb.home*body_scale)
+ return Vector2(offset.x,offset.z).length()>MAX_CORRECTION_M*body_scale
+
+func _settle_feet(pilot:CharacterBody3D,use_collision:bool,reseat:=false):
  var rig=get_skeleton()
  var space=pilot.get_world_3d().direct_space_state if use_collision else null
  for limb in limbs:
@@ -208,12 +217,13 @@ func _settle_feet(pilot:CharacterBody3D,use_collision:bool):
   if stride_playing:tip=tip.lerp(_walk_target(limb),stride_blend)
   elif standing and limb.planted:tip=_standing_target(limb)
   limb.settle_from=tip
+  if reseat and not _standing_contact_needs_reseat(limb):continue
   # Keep an existing reachable contact when the frog stops between steps.
   if stride_playing and limb.planted and limb.anchor.distance_to(neutral)<.10*body_scale:
    limb.weight=1.0
    continue
   var target=neutral
-  if stride_playing or standing:
+  if stride_playing or (standing and not reseat):
    var planar=Vector3(tip.x-neutral.x,0.0,tip.z-neutral.z)
    target+=planar.limit_length(.08*body_scale)
   if space:
@@ -225,6 +235,7 @@ func _settle_feet(pilot:CharacterBody3D,use_collision:bool):
    limb.anchor=target
   limb.weight=1.0 if limb.planted else 0.0
  stand_origin=pilot.global_position
+ stand_contact_size=body_scale
  stand_progress=0.0
  standing=true
  stride_playing=false
