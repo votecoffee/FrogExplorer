@@ -12,12 +12,16 @@ const FLY_ORBIT_RATES=Vector3(2.3,3.7,2.7)
 const FLY_DART_RATE=1.9
 const FLY_DART_AMPLITUDE=.36
 const FLY_WING_RATE=18.5
+const LILY_FLY_CYCLE=6.5
+const LILY_FLY_REST=1.60
+const LILY_FLY_TRANSITION=.44
 var trees: Array[Dictionary] = []
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
 var rng = RandomNumberGenerator.new()
 var environment: Environment
 var fly_mesh: Mesh
+var lily_fly_pad:MeshInstance3D
 var leaf_mesh: Mesh
 var stone_mesh: Mesh
 var materials = {}
@@ -152,12 +156,19 @@ func _pond():
  var mat=ShaderMaterial.new();mat.shader=load("res://shaders/water.gdshader");mesh_instance(st.commit(),mat,Vector3.ZERO)
  var pad_mesh=CylinderMesh.new();pad_mesh.top_radius=1;pad_mesh.bottom_radius=1;pad_mesh.height=.018;pad_mesh.radial_segments=20
  var pad_mat=material("lily",Color(0.16,0.33,0.09))
+ var flight_area=WEST_SHELF_CENTER+Vector2(.65,0)
+ var nearest_pad=INF
  for i in range(17):
   var a=rng.randf_range(0,TAU);var r=rng.randf_range(.15,.80);var p=Vector3(cos(a)*POND.x*r,.025,sin(a)*POND.y*r);var s=rng.randf_range(.12,.26)
-  mesh_instance(pad_mesh,pad_mat,p,Vector3(s,1,s*.85))
+  var pad=mesh_instance(pad_mesh,pad_mat,p,Vector3(s,1,s*.85))
   if i%5==0:
    var blossom=SphereMesh.new();blossom.radial_segments=8;blossom.rings=4
    mesh_instance(blossom,material("blossom",Color(.94,.68,.69)),p+Vector3(0,.04,0),Vector3(.075,.045,.075))
+  else:
+   var distance=flight_area.distance_squared_to(Vector2(p.x,p.z))
+   if distance<nearest_pad:
+    nearest_pad=distance
+    lily_fly_pad=pad
 
 const TRUNK_SIDES=12
 const TRUNK_TOP_RATIO=.70
@@ -348,6 +359,11 @@ func _flies():
  var tree=trees[UPPER_PERCH_TREE]
  var canopy_fly=_add_fly(trunk_point(tree,tree.perch.fly_home))
  canopy_fly.name="UpperPerchFly"
+ if lily_fly_pad:
+  var landing=lily_fly_pad.position+Vector3.UP*(lily_fly_pad.get_aabb().end.y+.009)
+  var lily_fly=_add_fly(landing+Vector3.UP*.20)
+  lily_fly.name="LilyPadFly"
+  flies.back().landing=landing
 
 func _add_fly(home:Vector3)->Node3D:
  var fly=make_fly_visual()
@@ -383,24 +399,46 @@ func draw_flies(time:float):
   node.visible=fly.respawn<=0.0
   if node.visible:_animate_fly(fly,time)
 
+func _lily_landing_blend(time:float)->Vector2:
+ var phase=fposmod(time,LILY_FLY_CYCLE)
+ var takeoff=clampf((phase-LILY_FLY_REST)/LILY_FLY_TRANSITION,0.0,1.0)
+ var descent=clampf((phase-(LILY_FLY_CYCLE-LILY_FLY_TRANSITION))/LILY_FLY_TRANSITION,0.0,1.0)
+ var weight=1.0-smoothstep(0.0,1.0,takeoff)+smoothstep(0.0,1.0,descent)
+ # Derivative of the same easing curve, used to face the landing or takeoff path.
+ var slope=6.0*(descent*(1.0-descent)-takeoff*(1.0-takeoff))/LILY_FLY_TRANSITION
+ return Vector2(weight,slope)
+
 func _animate_fly(fly:Dictionary,time:float):
  # Derive the whole flight pose from the same clock on both peers.
  var t=time+float(fly.phase)
- var orbit_time=t+FLY_DART_AMPLITUDE*sin(t*FLY_DART_RATE)
+ var dart_angle=t*FLY_DART_RATE
+ var orbit_time=t+FLY_DART_AMPLITUDE*sin(dart_angle)
  var angles=FLY_ORBIT_RATES*orbit_time
  var offset=FLY_ORBIT*Vector3(sin(angles.x),sin(angles.y),cos(angles.z))
  var tangent=FLY_ORBIT*FLY_ORBIT_RATES*Vector3(cos(angles.x),cos(angles.y),-sin(angles.z))
  var acceleration=-offset*FLY_ORBIT_RATES*FLY_ORBIT_RATES
  var planar_speed=Vector2(tangent.x,tangent.z).length()
  var side_acceleration=(tangent.z*acceleration.x-tangent.x*acceleration.z)/maxf(.04,planar_speed)
- var pitch=clampf(-atan2(tangent.y,planar_speed),-.35,.35)
+ var flight_position:Vector3=fly.home+offset
+ var direction=tangent
+ var settled=0.0
+ if fly.has("landing"):
+  var landing:Vector3=fly.landing
+  var blend=_lily_landing_blend(t)
+  settled=blend.x
+  var orbit_speed=1.0+FLY_DART_AMPLITUDE*FLY_DART_RATE*cos(dart_angle)
+  direction=tangent*orbit_speed*(1.0-settled)+(landing-flight_position)*blend.y
+  flight_position=flight_position.lerp(landing,settled)
+ var pitch=clampf(-atan2(direction.y,Vector2(direction.x,direction.z).length()),-.35,.35)
  var bank=clampf(-.36*side_acceleration,-.40,.40)
+ var heading=lerp_angle(atan2(direction.x,direction.z),0.0,settled)
  var node:Node3D=fly.node
- node.position=fly.home+offset
- node.rotation=Vector3(pitch,atan2(tangent.x,tangent.z),bank)
- var flap=.72*sin(t*TAU*FLY_WING_RATE)
- fly.left_wing.rotation.z=-flap
- fly.right_wing.rotation.z=flap
+ node.position=flight_position
+ node.rotation=Vector3(pitch*(1.0-settled),heading,bank*(1.0-settled))
+ var flap=.72*sin(t*TAU*FLY_WING_RATE)*(1.0-settled)
+ var fold=.58*settled
+ fly.left_wing.rotation=Vector3(0,-fold,-flap)
+ fly.right_wing.rotation=Vector3(0,fold,flap)
 
 func tongue_path_clear(from:Vector3,to:Vector3,exclude:Array[RID])->bool:
  if from.is_equal_approx(to):return true

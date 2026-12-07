@@ -788,6 +788,69 @@ func check_water_elevation():
  pilot.reset_position()
  await step(8)
 
+func check_lily_pad_fly():
+ var world=game.woodland as WoodlandWorld
+ var node=world.get_node_or_null("LilyPadFly") as Node3D
+ var fly_index=-1
+ for index in world.flies.size():
+  if world.flies[index].node==node:fly_index=index;break
+ check(world.lily_fly_pad!=null and fly_index>=0,"A real western lily pad has a fly that can land on it")
+ if world.lily_fly_pad==null or fly_index<0:return
+ var fly=world.flies[fly_index]
+ var landing:Vector3=fly.landing
+ var leaf=world.lily_fly_pad
+ var leaf_top=leaf.position.y+leaf.get_aabb().end.y
+ var cycle_start=world.elapsed-fposmod(world.elapsed+float(fly.phase),WoodlandWorld.LILY_FLY_CYCLE)
+ var touchdown=cycle_start+WoodlandWorld.LILY_FLY_CYCLE
+ var last=Vector3.ZERO
+ var largest_step=0.0
+ var lower_limit=INF
+ for tick in 33:
+  world.draw_flies(touchdown-.48+tick/60.0)
+  if tick>0:largest_step=maxf(largest_step,node.position.distance_to(last))
+  last=node.position
+  lower_limit=minf(lower_limit,node.position.y)
+ var resting=node.position
+ world.draw_flies(touchdown+.60)
+ var held=node.position.is_equal_approx(resting)
+ var folded=absf(fly.left_wing.rotation.y)>.40 and absf(fly.right_wing.rotation.y)>.40 and absf(fly.left_wing.rotation.z)<.001
+ check(held and folded and resting.distance_to(landing)<.001 and absf(resting.y-leaf_top-.009)<.001
+  and lower_limit>=leaf_top and largest_step<.040,"The fly settles onto the leaf smoothly and holds its wings folded")
+
+ var takeoff=touchdown+WoodlandWorld.LILY_FLY_REST
+ world.draw_flies(takeoff+WoodlandWorld.LILY_FLY_TRANSITION+.04)
+ var rise=node.position.y-resting.y
+ var airborne=rise>.10 and absf(fly.left_wing.rotation.y)<.001
+ check(airborne,"The lily-pad fly leaves the leaf and resumes its flight pose")
+ world.draw_flies(world.elapsed)
+
+ controls.neutralize()
+ pilot.select_species(4)
+ var lake_side=Vector2(-landing.x,-landing.z).normalized()
+ var start=landing+Vector3(lake_side.x,0,lake_side.y)*.46
+ var bed=world.ground_height(start.x,start.z)
+ start.y=maxf(bed+.035,world.water_level_at(start.x,start.z)-.21)
+ pilot.arrive_at_default_size(start)
+ await step(65)
+ var was_swimming=pilot.mode=="SWIM"
+ var previous_elapsed=world.elapsed
+ world.elapsed=previous_elapsed-fposmod(previous_elapsed+float(fly.phase),WoodlandWorld.LILY_FLY_CYCLE)+WoodlandWorld.LILY_FLY_CYCLE+.15
+ var rest_time=world.elapsed
+ world.draw_flies(rest_time)
+ await step(3)
+ var target_in_range=pilot.fly_target()==fly_index and game.marker.visible
+ var tongue_distance=pilot._tongue_origin().distance_to(node.global_position)
+ var previous_score=pilot.flies_caught
+ controls.pending.append("catch_fly")
+ await step(40)
+ var caught=pilot.flies_caught==previous_score+1 and fly.respawn>0.0 and not node.visible
+ check(was_swimming and target_in_range and caught and pilot.mode=="SWIM",
+  "The frog can catch the resting lily-pad fly from the water")
+ measurements["lily_pad_fly"]={"leaf_top_m":leaf_top,"resting_position_m":resting,"landing_step_max_m":largest_step,
+  "takeoff_rise_m":rise,"swimming":was_swimming,"mouth_to_fly_m":tongue_distance,"selected":target_in_range,"caught":caught}
+ world.elapsed=previous_elapsed+world.elapsed-rest_time
+ world.draw_flies(world.elapsed)
+
 func run():
  game=load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -813,6 +876,7 @@ func run():
  await check_shallow_shelf()
  await check_waterline()
  await check_water_elevation()
+ await check_lily_pad_fly()
  controls.neutralize()
  var report={"checks":checks,"failures":failures,"measurements":measurements,
   "scope":"Windows headless physics and injected input in Woodland Pond"}
