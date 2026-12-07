@@ -229,7 +229,8 @@ func check_water_jumps():
  var rows={}
  for size in [.5,1.0,2.0]:
   await enter(size)
-  pilot.position.y=-.40*size
+  # Leave enough deep water in the direction of the jump at double size.
+  pilot.position=Vector3(-.70,-.40*size,0.0)
   pilot.velocity=Vector3.ZERO
   var start=pilot.position
   var events=[]
@@ -261,8 +262,21 @@ func check_water_jumps():
    if pilot.mode=="SWIM":break
   check(apex>.35*size and pilot.mode=="SWIM" and events.size()==1,
    "The leap clears the water and returns to swimming at %.1fx"%size)
+  var entry_depth=-pilot.position.y
+  var peak_depth=entry_depth
+  var touched_bed=false
+  for tick in 72:
+   await physics_frame
+   peak_depth=maxf(peak_depth,-pilot.position.y)
+   touched_bed=touched_bed or pilot.is_on_floor()
+  var recovering_depth=-pilot.position.y
+  check(not touched_bed and pilot.mode=="SWIM" and peak_depth>entry_depth+.045*size
+   and peak_depth<.49*size and recovering_depth<peak_depth-.065*size,
+   "Water brakes the descending frog into a short dip and buoyant recovery at %.1fx"%size)
   rows[str(size)]={"launch_tick":launch_tick,"launch_height_m":events[0] if events.size()==1 else null,
-   "maximum_ascent_step_m":max_step,"apex_m":apex}
+   "maximum_ascent_step_m":max_step,"apex_m":apex,"landing_entry_depth_m":entry_depth,
+   "landing_peak_depth_m":peak_depth,"landing_depth_after_72_ticks_m":recovering_depth,
+   "landing_touched_bed":touched_bed}
   pilot.event_occurred.disconnect(collect)
  measurements["water_jumps"]=rows
 
@@ -287,6 +301,16 @@ func check_water_jumps():
  pilot.request_action("jump")
  pilot.reset_position()
  check(not pilot.swim_jump_pending and pilot.mode=="LAND","Reset clears the queued water jump")
+
+ await enter(.5)
+ var dive_start=pilot.position.y
+ for tick in 48:
+  if tick%12==0:controls.accept_remote({"kind":"velocity","vertical":-.7,"ttl":.5})
+  await physics_frame
+ var commanded_dive=dive_start-pilot.position.y
+ check(pilot.mode=="SWIM" and pilot.velocity.y<-.68 and commanded_dive>.28,
+  "A ROS dive command can still exceed the standard gamepad dive speed")
+ measurements["water_jumps"]["commanded_dive"]={"speed_mps":-pilot.velocity.y,"distance_m":commanded_dive}
 
 func check_blocked_water_jump():
  await enter()
@@ -875,11 +899,21 @@ func check_lily_pad_landing():
   if pilot.mode=="SWIM":break
  var water_entry=pilot.mode=="SWIM" and pilot.current_clip=="Water_Entry"
  hold(Vector2.ZERO)
- await step(100)
- check(water_entry and not pilot.is_on_floor() and in_glide(),
-  "Stepping off the leaf returns the frog to swimming")
+ var entry_depth=water-pilot.position.y
+ var peak_depth=entry_depth
+ var touched_bed=false
+ for tick in 100:
+  await physics_frame
+  peak_depth=maxf(peak_depth,water-pilot.position.y)
+  touched_bed=touched_bed or pilot.is_on_floor()
+ var recovery_depth=water-pilot.position.y
+ check(water_entry and in_glide() and not touched_bed and peak_depth>entry_depth
+  and peak_depth<.30 and recovery_depth<.16,
+  "Stepping off the leaf produces a shallow dip and a return to gliding")
  measurements["lily_pad_landing"]={"leaf_top_m":surface,"jump_apex_m":apex,
-  "touchdown_m":touchdown,"settled_m":settled,"departure_m":pilot.position}
+  "touchdown_m":touchdown,"settled_m":settled,"departure_m":pilot.position,
+  "departure_entry_depth_m":entry_depth,"departure_peak_depth_m":peak_depth,
+  "departure_depth_after_100_ticks_m":recovery_depth,"departure_touched_bed":touched_bed}
 
 func check_lily_pad_fly():
  var world=game.woodland as WoodlandWorld

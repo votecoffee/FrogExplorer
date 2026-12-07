@@ -28,6 +28,7 @@ const SWIM_GLIDE_DRAG = 3.0
 const SWIM_STOP_SPEED = .020
 const SWIM_VERTICAL_SPEED = .60
 const SWIM_VERTICAL_ACCEL = 2.0
+const SWIM_IMPACT_DRAG = 24.0
 const SWIM_RISE_DEPTH = .06
 const SWIM_FLOAT_DEPTH = .08
 const SWIM_FLOAT_SPEED = .18
@@ -868,17 +869,23 @@ func _physics_process(delta):
   velocity.x=move_toward(velocity.x,desired.x,delta*acceleration);velocity.z=move_toward(velocity.z,desired.z,delta*acceleration)
  var swim_depth_input=false
  var swim_jump_rise_attempt=false
+ var dive_speed=SWIM_VERTICAL_SPEED*size
  if mode=="SWIM":
-  var up=-aux.y*SWIM_VERTICAL_SPEED*size
+  var up=-aux.y*dive_speed
   if remote:up=controls.remote_velocity.z
-  if swim_jump_pending:up=SWIM_VERTICAL_SPEED*size
+  if swim_jump_pending:up=dive_speed
   swim_depth_input=swim_jump_pending or absf(up)>=(.02 if remote else .02*size)
   velocity.y=_swim_vertical_velocity(up,swim_depth_input,water_depth,delta)
   swim_jump_rise_attempt=swim_jump_pending and velocity.y>0.0
+  dive_speed=maxf(dive_speed,-up)
  else:
   if is_on_floor() and velocity.y<=0:coyote=.12
   else:coyote=maxf(0,coyote-delta)
   velocity.y-=9.0*delta
+ # Apply drag to excess sinking speed as the body enters the water.
+ if water_depth>0.0 and velocity.y<-dive_speed:
+  var immersion=clampf(water_depth/(SWIM_ENTER_DEPTH*size),0.0,1.0)
+  velocity.y=-dive_speed+(velocity.y+dive_speed)*exp(-SWIM_IMPACT_DRAG*immersion*delta)
  if not woodland.allow_motion(self,metrics.radius(),delta):
   if foot_plant:foot_plant.clear()
   velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO;return
