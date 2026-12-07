@@ -103,6 +103,8 @@ var catch_index=-1
 var catch_timer=-1.0
 var catch_endpoint=Vector3.ZERO
 var tongue:MeshInstance3D
+var tongue_anchor_bone=-1
+var tongue_anchor_offset=Vector3.ZERO
 var carried_fly:Node3D
 var hop_impulse=Vector3.ZERO
 var coyote=0.0
@@ -161,6 +163,7 @@ func select_species(index):
  set_render_layer(render_layer)
  player=null;skeleton=null;_find_nodes(model)
  assert(player!=null and skeleton!=null,"Frog asset missing its rig")
+ _bind_tongue_anchor()
  # Physical movement belongs to CharacterBody3D. Cancel baked root offsets.
  for clip in player.get_animation_list():
   var animation=player.get_animation(clip)
@@ -612,7 +615,19 @@ func eye_position():
    return eyes+bark_pose_offset()
  return position+Vector3(0,.23*metrics.factor,0)
 
+func _bind_tongue_anchor():
+ tongue_anchor_bone=skeleton.find_bone("Tongue")
+ if tongue_anchor_bone<0:tongue_anchor_bone=skeleton.find_bone("FX_tongue_1")
+ tongue_anchor_offset=Vector3.ZERO
+ if tongue_anchor_bone<0 and model.get_meta("starter_model",false):
+  tongue_anchor_bone=skeleton.find_bone("FX-jaw")
+  # The starter mesh's lower lip extends forward of its jaw hinge.
+  tongue_anchor_offset=Vector3(0,.003,.020)
+
 func _tongue_origin()->Vector3:
+ if tongue_anchor_bone>=0:
+  var local=skeleton.get_bone_global_pose(tongue_anchor_bone)*tongue_anchor_offset
+  return skeleton.to_global(local)+bark_pose_offset()
  return eye_position()-facing_basis().y*(.055*metrics.factor)
 
 func fly_target()->int:

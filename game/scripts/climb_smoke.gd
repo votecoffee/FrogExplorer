@@ -21,6 +21,7 @@ var lean_measurements={}
 var transfer_measurements={}
 var perch_measurements={}
 var tongue_measurements={}
+var mouth_anchor_measurements={}
 
 func _initialize():
  run.call_deferred()
@@ -897,6 +898,7 @@ func check_upper_perch_fly(world:WoodlandWorld,upper:MeshInstance3D)->Dictionary
  var longest_distance=0.0
  var shortest_distance=INF
  var tip_error=0.0
+ var mouth_error=0.0
  var carried_after_contact=true
  var carried_snapshot={}
  var lan=game.party.lan
@@ -911,6 +913,7 @@ func check_upper_perch_fly(world:WoodlandWorld,upper:MeshInstance3D)->Dictionary
   longest_distance=maxf(longest_distance,distance)
   shortest_distance=minf(shortest_distance,distance)
   tip_error=maxf(tip_error,prey.distance_to(pilot.tongue.to_global(Vector3.UP*.5)))
+  mouth_error=maxf(mouth_error,pilot.tongue.to_global(Vector3.DOWN*.5).distance_to(pilot._tongue_origin()))
   carried_after_contact=carried_after_contact and pilot.flies_caught==before+1 and not fly_node.visible
   if carried_snapshot.is_empty():carried_snapshot=lan._snapshot(record)
  var scored=pilot.flies_caught==before+1
@@ -920,6 +923,7 @@ func check_upper_perch_fly(world:WoodlandWorld,upper:MeshInstance3D)->Dictionary
  var reached_mouth=carried_frames>=8 and carried_after_contact and longest_distance>.12 and shortest_distance<.045
  reached_mouth=reached_mouth and tip_error<.002 and not pilot.carried_fly.visible and not pilot.tongue.visible
  check(reached_mouth,"The captured fly stays on the tongue tip and disappears at the mouth")
+ check(reached_mouth and mouth_error<.020,"The drawn tongue starts at the moving mouth during the perch catch")
  var replica_ok=check_carried_fly_replica(lan,record,carried_snapshot)
  var wait_ticks=0
  for tick in 350:
@@ -933,7 +937,7 @@ func check_upper_perch_fly(world:WoodlandWorld,upper:MeshInstance3D)->Dictionary
  check(respawned and pilot.flies_caught==before+1,"The fly respawns near the upper branch and can be targeted again")
  return {"distance_from_frog_m":distance_m,"scored_once":scored,"hidden_after_catch":hidden,
   "respawned_at_perch":respawned,"remaining_cooldown_ticks":wait_ticks,"carried_frames":carried_frames,
-  "max_tip_error_m":tip_error,"closest_to_mouth_m":shortest_distance,"reached_mouth":reached_mouth,"replica_ok":replica_ok}
+  "max_tip_error_m":tip_error,"max_mouth_anchor_error_m":mouth_error,"closest_to_mouth_m":shortest_distance,"reached_mouth":reached_mouth,"replica_ok":replica_ok}
 
 func check_carried_fly_replica(lan,record:Dictionary,carried_snapshot:Dictionary)->bool:
  if not carried_snapshot.get("tongue_fly",false):
@@ -1113,6 +1117,55 @@ func check_branch_perch():
  controls.neutralize()
  tree=original
 
+func check_tongue_anchors():
+ controls.neutralize()
+ pilot.reset_position()
+ pilot.set_physics_process(false)
+ var previous_species=pilot.species
+ for species in FrogPilot.SPECIES.size():
+  pilot.select_species(species)
+  var file:String=FrogPilot.SPECIES[species].file
+  var skel=pilot.skeleton
+  var starter=pilot.model.get_meta("starter_model",false)
+  var reference_name="Tongue" if file=="red_eye_original" else "FX_tongue_1"
+  if starter:reference_name="FX-jaw"
+  var joint=skel.find_bone(reference_name)
+  check(joint>=0 and pilot.tongue_anchor_bone==joint,"The mouth anchor binds to the authored feeding joint for "+file)
+  if joint<0:continue
+  var offset=Vector3(0,.003,.020) if starter else Vector3.ZERO
+  pilot.player.play("Catch_Fly_Swallow")
+  pilot.player.advance(0)
+  var initial=pilot._tongue_origin()
+  var travel=0.0
+  var error=0.0
+  for fraction in [.12,.28,.44]:
+   pilot.player.seek(pilot.player.current_animation_length*fraction,true)
+   var actual=pilot._tongue_origin()
+   var expected=skel.to_global(skel.get_bone_global_pose(joint)*offset)
+   error=maxf(error,expected.distance_to(actual))
+   travel=maxf(travel,initial.distance_to(actual))
+  check(error<.001 and travel>.004,"The tongue origin follows the animated jaw for "+file)
+  mouth_anchor_measurements[file]={"joint":reference_name,"movement_m":travel,"max_error_m":error}
+ pilot.select_species(previous_species)
+ pilot.set_physics_process(true)
+
+func check_climbing_mouth_anchor():
+ pilot.select_species(4)
+ if not await approach(0.0,0):
+  check(false,"The original red-eyed frog's mouth anchor follows its bark-aligned rig")
+  return
+ await step(55)
+ controls.neutralize()
+ await step(4)
+ var skel=pilot.skeleton
+ var joint=skel.find_bone("Tongue")
+ var error=INF
+ if joint>=0:
+  var expected=skel.to_global(skel.get_bone_global_pose(joint).origin)+pilot.bark_pose_offset()
+  error=pilot._tongue_origin().distance_to(expected)
+ check(error<.001 and pilot.mode=="CLIMB","The original red-eyed frog's mouth anchor follows its bark-aligned rig")
+ mouth_anchor_measurements["climbing_error_m"]=error
+
 func check_obstructed_catches():
  var world=game.woodland as WoodlandWorld
  controls.neutralize()
@@ -1210,10 +1263,12 @@ func run():
  await check_tree_transfers()
  await check_branch_perch()
  await check_obstructed_catches()
+ await check_tongue_anchors()
+ await check_climbing_mouth_anchor()
  await check_blocked_cadence()
  controls.neutralize()
  if pilot.mode=="CLIMB":await check_replica_cadence()
- var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,"trunk_taper":taper_measurements,"leaning_trunk":lean_measurements,"tree_transfers":transfer_measurements,"branch_perch":perch_measurements,"tongue_obstacles":tongue_measurements,
+ var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,"trunk_taper":taper_measurements,"leaning_trunk":lean_measurements,"tree_transfers":transfer_measurements,"branch_perch":perch_measurements,"tongue_obstacles":tongue_measurements,"mouth_anchors":mouth_anchor_measurements,
   "scope":"Windows headless physics and injected controls"}
  var file=FileAccess.open("res://../state/climb_smoke.json",FileAccess.WRITE)
  file.store_string(JSON.stringify(report,"\t")+"\n")
