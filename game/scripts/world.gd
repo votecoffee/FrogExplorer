@@ -208,7 +208,8 @@ func _woodland():
 func _west_bank_perch(tree:Node3D,bark:Material)->Dictionary:
  var shoulder=Vector3(-.52,2.44,0)
  _branch(tree,bark,Vector3(-.08,2.31,0),shoulder,.26)
- var tip=Vector3(-2.18,2.66,.08)
+ # The branch ends within jumping distance of the neighboring trunk.
+ var tip=Vector3(-2.18,2.66,-.15)
  var perch=_branch(tree,bark,shoulder,tip,.205)
  perch.name="WestBankBranch"
  var collider=_add_solid(perch)
@@ -357,6 +358,13 @@ func tree_index_for_collider(collider:Object)->int:
  if collider==null:return -1
  for i in trees.size():
   if trees[i].collider==collider:return i
+ return -1
+
+func tree_index_for_perch(collider:Object)->int:
+ if collider==null:return -1
+ for i in trees.size():
+  var perch:Dictionary=trees[i].get("perch",{})
+  if perch.get("collider")==collider:return i
  return -1
 
 func nearest_tree(p:Vector3,max_distance=.55):

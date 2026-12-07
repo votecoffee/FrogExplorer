@@ -754,6 +754,90 @@ func on_perch(perch:MeshInstance3D)->bool:
  var hit=world.ground_hit(point+Vector3.UP*.06,point.y-.18,1,[pilot.get_rid()])
  return not hit.is_empty() and hit.collider.get_parent()==perch
 
+func walk_to_perch_tip(perch:MeshInstance3D,foot:Vector3)->bool:
+ controls.neutralize()
+ pilot.arrive_at_default_size(foot+Vector3.UP*.05)
+ await step(18)
+ var axis=perch.global_basis.y
+ var direction=Vector2(axis.x,axis.z).normalized()
+ var half_length=(perch.mesh as CylinderMesh).height*.5
+ var tip=perch.to_global(Vector3(0,half_length,0))
+ hold(direction)
+ for tick in 240:
+  await physics_frame
+  if not on_perch(perch):return false
+  if Vector2(pilot.position.x-tip.x,pilot.position.z-tip.z).dot(direction)>=-.075:return true
+ return false
+
+func jump_from_perch(perch:MeshInstance3D,foot:Vector3,release_approach:bool)->Dictionary:
+ if not await walk_to_perch_tip(perch,foot):return {}
+ var target_index=14
+ var target_center:Vector3=game.woodland.trees[target_index].center
+ var approach=Vector2(target_center.x-pilot.position.x,target_center.z-pilot.position.z).normalized()
+ hold(approach)
+ await step(4)
+ var launch=pilot.position
+ pilot.request_action("jump")
+ var source=pilot.jump_source_tree
+ var caught=false
+ var released=false
+ var touched_trunk=false
+ var air_ticks=0
+ for tick in 105:
+  await physics_frame
+  for slide in pilot.get_slide_collision_count():
+   var hit=pilot.get_slide_collision(slide)
+   if game.woodland.tree_index_for_collider(hit.get_collider())==target_index:touched_trunk=true
+  if pilot.mode=="CLIMB":
+   caught=pilot.tree_index==target_index
+   break
+  if pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT:
+   air_ticks+=1
+   var gap=Vector2(target_center.x-pilot.position.x,target_center.z-pilot.position.z).length()
+   if release_approach and not released and gap<.48:
+    controls.neutralize()
+    released=true
+  elif air_ticks>0:break
+ var arrival=pilot.position
+ await step(20)
+ return {"launch_tree":source,"caught":caught,"released":released,"touched_trunk":touched_trunk,
+  "air_ticks":air_ticks,"horizontal_m":Vector2(arrival.x-launch.x,arrival.z-launch.z).length(),
+  "rise_after_grab_m":pilot.position.y-arrival.y}
+
+func ground_jump_at_neighbor()->bool:
+ var target_index=14
+ var center:Vector3=game.woodland.trees[target_index].center
+ var start=center+Vector3.RIGHT*.80
+ start.y=game.woodland.ground_height(start.x,start.z)+.035
+ controls.neutralize()
+ pilot.arrive_at_default_size(start)
+ await step(25)
+ pilot.heading=-PI*.5
+ hold(Vector2.LEFT)
+ pilot.request_action("jump")
+ if pilot.jump_phase!=FrogPilot.JumpPhase.CROUCH or pilot.jump_source_tree>=0:return false
+ for tick in 58:
+  await physics_frame
+  if pilot.mode=="CLIMB":return false
+  if pilot.jump_phase!=FrogPilot.JumpPhase.FLIGHT:continue
+  for slide in pilot.get_slide_collision_count():
+   var hit=pilot.get_slide_collision(slide)
+   if game.woodland.tree_index_for_collider(hit.get_collider())==target_index:return true
+ return false
+
+func check_perch_transfers(perch:MeshInstance3D,foot:Vector3):
+ var held=await jump_from_perch(perch,foot,false)
+ check(held.get("launch_tree")==1 and held.get("caught",false) and held.get("touched_trunk",false) and held.get("air_ticks",0)>16,
+  "Jumping from the branch reaches the neighboring trunk before landing")
+ check(held.get("caught",false) and pilot.mode=="CLIMB" and held.get("rise_after_grab_m",0.0)>.13,
+  "Holding the jump direction keeps the frog climbing from the branch transfer")
+ var released=await jump_from_perch(perch,foot,true)
+ check(released.get("launch_tree")==1 and released.get("released",false) and released.get("touched_trunk",false) and not released.get("caught",false),
+  "Releasing movement before contact prevents a grab from the branch")
+ var ground_jump=await ground_jump_at_neighbor()
+ check(ground_jump,"A jump from the forest floor meets the same trunk without an airborne grab")
+ return {"held":held,"released":released,"ground_jump_preserved":ground_jump}
+
 func check_perch_return(perch:MeshInstance3D):
  var size=pilot.metrics.factor
  var label="%.2fx frog"%size
@@ -861,6 +945,7 @@ func check_branch_perch():
 
  var returns={"default":await check_perch_return(perch)}
  var descents={"default":await check_perch_descent(perch)}
+ var jumps=await check_perch_transfers(perch,walked)
  for factor in [.75,1.25]:
   controls.neutralize()
   pilot.arrive_at_default_size(walked+Vector3.UP*.05)
@@ -894,7 +979,7 @@ func check_branch_perch():
  else:check(false,"The frog can descend past branch height on the opposite side of the trunk")
  perch_measurements={"branch_midpoint_y_m":hit.position.y,"launch_y_m":launch.y,"apex_y_m":apex,
   "branch_landing_tick":landing_tick,"walked_outward_m":landed.x-walked.x,
-  "branch_landing_y_m":landed.y,"ground_landing_y_m":ground_landing_y,"return_to_trunk":returns,"descend_to_perch":descents}
+  "branch_landing_y_m":landed.y,"ground_landing_y_m":ground_landing_y,"return_to_trunk":returns,"descend_to_perch":descents,"jumps_to_neighbor":jumps}
  controls.neutralize()
  tree=original
 

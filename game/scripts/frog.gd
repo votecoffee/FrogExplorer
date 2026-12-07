@@ -376,6 +376,19 @@ func _update_swim_jump(rise_attempt:bool,step_y:float,delta:float)->bool:
  else:swim_jump_blocked_time=0.0
  return false
 
+func _grounded_perch_tree()->int:
+ var walkable=cos(floor_max_angle)
+ for i in get_slide_collision_count():
+  var hit=get_slide_collision(i)
+  if hit.get_normal().y<walkable:continue
+  var index=woodland.tree_index_for_perch(hit.get_collider())
+  if index>=0:return index
+ # Floor snapping can support the frog without a recorded slide collision.
+ var reach=.06*metrics.factor
+ var floor_hit=woodland.ground_hit(position+Vector3.UP*reach,position.y-reach,collision_mask,[get_rid()])
+ if floor_hit.is_empty() or floor_hit.normal.y<walkable:return -1
+ return woodland.tree_index_for_perch(floor_hit.collider)
+
 func _request_jump():
  if jump_phase in [JumpPhase.CROUCH,JumpPhase.FLIGHT]:return
  if mode=="SWIM":
@@ -399,6 +412,7 @@ func _request_jump():
   hop_impulse=radial*(1.8*launch);velocity=hop_impulse+Vector3.UP*(2.7*launch)
   _start_flight()
  elif is_on_floor():
+  jump_source_tree=_grounded_perch_tree()
   jump_phase=JumpPhase.CROUCH;jump_elapsed=0.0;action_timer=0.0
   _sample_jump(0.0)
  else:_push_from_ground()
