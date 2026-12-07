@@ -193,7 +193,7 @@ func _woodland():
   var trunk=CylinderMesh.new()
   trunk.top_radius=radius*TRUNK_TOP_RATIO;trunk.bottom_radius=radius;trunk.height=h;trunk.radial_segments=TRUNK_SIDES
   var trunk_instance=mesh_instance(trunk,bark,Vector3(0,h*.5,0),Vector3.ONE,tree)
-  _add_solid(trunk_instance)
+  var trunk_collider=_add_solid(trunk_instance)
   var canopy=[]
   for j in range(4):
    var a=j*TAU/4+rng.randf_range(-.3,.3);var top=Vector3(cos(a)*.65,h-0.25+sin(j)*.3,sin(a)*.65)
@@ -201,7 +201,7 @@ func _woodland():
    _branch(tree,bark,Vector3(0,h*.68,0),top,.08)
   for j in range(4):
    var a=j*TAU/4;_branch(tree,bark,Vector3(0,.25,0),Vector3(cos(a)*radius*2,.03,sin(a)*radius*2),.07)
-  trees.append({"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":canopy})
+  trees.append({"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":canopy,"collider":trunk_collider})
 
 func _branch(parent,mat,a:Vector3,b:Vector3,radius:float)->MeshInstance3D:
  var axis=b-a
@@ -210,13 +210,14 @@ func _branch(parent,mat,a:Vector3,b:Vector3,radius:float)->MeshInstance3D:
  branch.basis=Basis(Quaternion(Vector3.UP,axis.normalized()))
  return branch
 
-func _add_solid(instance:MeshInstance3D):
+func _add_solid(instance:MeshInstance3D)->StaticBody3D:
  var body=StaticBody3D.new()
  body.collision_layer=1;body.collision_mask=0
  var collision=CollisionShape3D.new()
  collision.shape=instance.mesh.create_convex_shape()
  body.add_child(collision)
  instance.add_child(body)
+ return body
 
 func _shore_objects():
  var log=_branch(self,material("fallen",Color(.20,.20,.09)),
@@ -339,6 +340,12 @@ func catch_fly(index):
  if index<0 or index>=flies.size() or flies[index].respawn>0:return false
  flies[index].respawn=5.0;flies[index].node.visible=false
  return true
+
+func tree_index_for_collider(collider:Object)->int:
+ if collider==null:return -1
+ for i in trees.size():
+  if trees[i].collider==collider:return i
+ return -1
 
 func nearest_tree(p:Vector3,max_distance=.55):
  var best=-1;var distance=max_distance

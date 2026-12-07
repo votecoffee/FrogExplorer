@@ -17,6 +17,7 @@ var transition_measurements={}
 var resize_measurements={}
 var taper_measurements={}
 var lean_measurements={}
+var transfer_measurements={}
 
 func _initialize():
  run.call_deferred()
@@ -684,6 +685,67 @@ func check_leaning_tree():
  else:check(false,"The frog attaches for the leaning-tree orbit")
  tree=upright
 
+func prepare_transfer(source:int,target:int,view:int)->Vector3:
+ tree=game.woodland.trees[source]
+ var direction:Vector3=game.woodland.trees[target].center-tree.center
+ direction.y=0.0
+ direction=direction.normalized()
+ if not await approach(atan2(direction.x,direction.z),view):return Vector3.ZERO
+ await step(126)
+ return direction if pilot.mode=="CLIMB" and pilot.tree_index==source else Vector3.ZERO
+
+func check_tree_transfers():
+ var original=tree
+ for scenario in [[21,22,0],[21,22,1],[21,22,2],[22,21,0]]:
+  var source:int=scenario[0]
+  var target:int=scenario[1]
+  var view:int=scenario[2]
+  var direction=await prepare_transfer(source,target,view)
+  var label="%d to %d in %s"%[source,target,ExplorerCamera.NAMES[view]]
+  if direction.is_zero_approx():
+   check(false,"Frog reaches the launch side of trunk "+label)
+   continue
+  var launch=pilot.position
+  pilot.request_action("jump")
+  hold(Vector2(direction.x,direction.z) if view==0 else Vector2.UP)
+  var airborne=pilot.mode=="LAND" and pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT
+  var air_ticks=0
+  var touched_ground=false
+  var capture_step=INF
+  for tick in 85:
+   var previous=pilot.position
+   await physics_frame
+   air_ticks=tick+1
+   touched_ground=touched_ground or pilot.is_on_floor() or pilot.jump_phase==FrogPilot.JumpPhase.LANDING
+   if pilot.mode=="CLIMB":
+    capture_step=pilot.position.distance_to(previous)
+    break
+  var caught_at=pilot.position
+  var caught=pilot.mode=="CLIMB" and pilot.tree_index==target and not touched_ground
+  check(airborne and caught and air_ticks>16 and capture_step<.085 and pilot.jump_phase==FrogPilot.JumpPhase.NONE,
+   "Jump catches the next trunk in midair, "+label)
+  await step(20)
+  check(caught and pilot.mode=="CLIMB" and pilot.tree_index==target and pilot.position.y>caught_at.y+.17,
+   "Continuing to hold the approach climbs the new trunk, "+label)
+  transfer_measurements[label]={"air_ticks":air_ticks,"caught_midair":caught,
+   "touched_ground":touched_ground,"capture_step_m":capture_step,
+   "horizontal_distance_m":Vector2(caught_at.x-launch.x,caught_at.z-launch.z).length(),
+   "height_after_capture_m":pilot.position.y-caught_at.y}
+
+ var direction=await prepare_transfer(21,22,0)
+ var touched=false
+ if not direction.is_zero_approx():
+  pilot.request_action("jump")
+  controls.neutralize()
+  for tick in 85:
+   await physics_frame
+   for i in pilot.get_slide_collision_count():
+    var hit=pilot.get_slide_collision(i)
+    if hit.get_normal().dot(direction)<-.75:touched=true
+ check(touched and pilot.mode!="CLIMB","Contact with the next trunk needs held movement to catch it")
+ transfer_measurements["released_input"]={"touched_trunk":touched,"mode":pilot.mode}
+ tree=original
+
 func run():
  game=load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -706,10 +768,11 @@ func run():
  await check_interrupted_climb_turn()
  await check_resize_at_trunk_ends()
  await check_leaning_tree()
+ await check_tree_transfers()
  await check_blocked_cadence()
  controls.neutralize()
  if pilot.mode=="CLIMB":await check_replica_cadence()
- var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,"trunk_taper":taper_measurements,"leaning_trunk":lean_measurements,
+ var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,"trunk_taper":taper_measurements,"leaning_trunk":lean_measurements,"tree_transfers":transfer_measurements,
   "scope":"Windows headless physics and injected controls"}
  var file=FileAccess.open("res://../state/climb_smoke.json",FileAccess.WRITE)
  file.store_string(JSON.stringify(report,"\t")+"\n")

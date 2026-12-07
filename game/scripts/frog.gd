@@ -88,6 +88,7 @@ var climb_angle=0.0
 var climb_phase=0.0
 var climb_entry_direction=Vector2.ZERO
 var grab_cooldown=0.0
+var jump_source_tree=-1
 var action_timer=0.0
 var action_name=""
 var paused=false
@@ -384,6 +385,7 @@ func _request_jump():
  _prepare_jump()
  if mode=="CLIMB":
   var launch=sqrt(jump_factor)
+  jump_source_tree=tree_index
   var radial:Vector3=facing_basis().y
   radial.y=0.0
   radial=radial.normalized()
@@ -397,6 +399,7 @@ func _request_jump():
  else:_push_from_ground()
 
 func _clear_jump():
+ jump_source_tree=-1
  _cancel_swim_jump()
  if jump_phase==JumpPhase.NONE:return
  jump_phase=JumpPhase.NONE;action_timer=0.0;action_name=""
@@ -615,9 +618,20 @@ func _leave_tree(blend_pose:bool=false):
  mode="LAND";tree_index=-1;climb_entry_direction=Vector2.ZERO
  grab_cooldown=1.2
 
-func _try_climb(approach:Vector3,held_move:Vector2,size:float)->bool:
+func _try_jump_grab(approach:Vector3,held_move:Vector2,size:float)->bool:
+ if jump_source_tree<0 or mode!="LAND" or jump_phase!=JumpPhase.FLIGHT or is_on_floor():return false
  if approach.length()<=CLIMB_ENTRY_MIN:return false
- var candidate=woodland.nearest_tree(position,.33*size)
+ for i in get_slide_collision_count():
+  var hit=get_slide_collision(i)
+  if absf(hit.get_normal().y)>.55:continue
+  var candidate=woodland.tree_index_for_collider(hit.get_collider())
+  if candidate>=0 and candidate!=jump_source_tree and _try_climb(approach,held_move,size,candidate):
+   return true
+ return false
+
+func _try_climb(approach:Vector3,held_move:Vector2,size:float,candidate:=-1)->bool:
+ if approach.length()<=CLIMB_ENTRY_MIN:return false
+ if candidate<0:candidate=woodland.nearest_tree(position,.33*size)
  if candidate<0:return false
  var tree:Dictionary=woodland.trees[candidate]
  if not _can_climb(tree,size):return false
@@ -627,9 +641,12 @@ func _try_climb(approach:Vector3,held_move:Vector2,size:float)->bool:
  if approach.normalized().dot(-offset.normalized())<=.45:return false
  var angle=atan2(local.x,local.z)
  var height=clampf(local.y,.22*size,_climb_height_range(tree,size).y)
+ var from_jump=jump_phase==JumpPhase.FLIGHT
+ if from_jump and absf(height-local.y)>.002:return false
  var contact=_trunk_position(tree,angle,height,size)
  if not FrogPlacement.fits(get_world_3d().direct_space_state,contact,size,1,[get_rid()]):return false
  var visual_origin=visual_root.global_position
+ if from_jump:_clear_jump()
  tree_index=candidate;mode="CLIMB";climb_angle=angle
  climb_entry_direction=held_move.normalized() if held_move.length()>CLIMB_ENTRY_MIN else Vector2.ZERO
  position=contact;velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO
@@ -717,10 +734,12 @@ func _physics_process(delta):
  if jumping:speed=FrogBodyMetrics.WALK_SPEED*sqrt(jump_factor)
  var planar_input=(direction+frame_right*aux.x).limit_length()
  var desired=planar_input*speed
+ var climb_intent=planar_input
  if direction.length()>.05 and not steering:heading=lerp_angle(heading,atan2(direction.x,direction.z),minf(1,delta*10))
  if remote:
   heading+=controls.remote_velocity.w*delta
   desired=forward()*controls.remote_velocity.x+forward().cross(Vector3.UP)*controls.remote_velocity.y
+  climb_intent=desired
  if jumping:desired+=hop_impulse
  if jump_phase==JumpPhase.CROUCH:desired=Vector3.ZERO
  var crawling=mode in ["LAND","WADE"] and is_on_floor() and not (jumping or frozen or remote)
@@ -772,11 +791,11 @@ func _physics_process(delta):
  var displacement=position-movement_origin
  _update_free_pose(displacement.y,swim_depth_input,delta)
  if _update_swim_jump(swim_jump_rise_attempt,displacement.y,delta):return
+ if _try_jump_grab(climb_intent,m,size):return
  _update_jump_pose(delta)
  if jump_phase!=JumpPhase.NONE:return
  if mode=="LAND" and grab_cooldown<=0 and action_timer<=0 and (remote or direction.length()>CLIMB_ENTRY_MIN):
-  var approach=desired if remote else planar_input
-  if _try_climb(approach,m,size):return
+  if _try_climb(climb_intent,m,size):return
  if action_timer<=0:
   if mode=="SWIM":_swim_animation(displacement,not desired.is_zero_approx(),swim_depth_input,delta)
   elif not is_on_floor():_play("Hop")
