@@ -20,6 +20,12 @@ const STEERING_RATE = 1.8
 const TURN_CYCLE_ANGLE = PI/3.0
 const MIN_TURN_SPEED = .12
 const MAX_TURN_RATE = 3.0
+const SWIM_CYCLE_DISTANCE = .60
+const SWIM_MAX_CYCLES_PER_SECOND = 2.7
+const SWIM_GLIDE_PHASE = .42
+const SWIM_GLIDE_POSE_RATE = 2.2
+const SWIM_GLIDE_DRAG = 3.0
+const SWIM_STOP_SPEED = .020
 const FootPlant = preload("res://scripts/foot_plant.gd")
 const CLIMB_ENTRY_MIN = .10
 const CLIMB_ENTRY_COS = .94
@@ -80,6 +86,7 @@ var climb_correction=Basis.IDENTITY
 var climb_pose_time=CLIMB_POSE_TIME
 var climb_pose_from=Quaternion.IDENTITY
 var climb_pose_offset=Vector3.ZERO
+var swim_phase=0.0
 var idle_spine_rotation=Quaternion.IDENTITY
 var walk_reference_speed=WALK_CADENCE_REFERENCE
 var walk_max_rate=MAX_WALK_RATE
@@ -179,7 +186,8 @@ func _play(clip,rate=1.0):
    # Keep the torso settled as the first step leaves the standing pose.
    foot_plant.clear(foot_plant.standing and clip=="Slow_Walk")
  var jump_sample=clip=="Big_Jump" and is_zero_approx(rate)
- var sampled=jump_sample or (clip=="Climb" and mode=="CLIMB" and is_zero_approx(rate))
+ var surface_sample=(clip=="Climb" and mode=="CLIMB") or (clip=="Swim" and mode=="SWIM")
+ var sampled=jump_sample or (surface_sample and is_zero_approx(rate))
  player.speed_scale=1.0 if sampled else rate
  if current_clip!=clip or sampling_jump!=jump_sample:
   # A zero clip speed still allows the incoming blend to advance.
@@ -225,11 +233,31 @@ func _sample_jump(phase:float):
 func _sample_climb(phase:float,grip:float=1.0):
  if current_clip!="Climb" or phase!=climb_phase:
   climb_phase=phase
-  _play("Climb",0.0)
-  if player.current_animation=="Climb":
-   player.seek(fposmod(phase,1.0)*player.current_animation_length,true,true)
+  _sample_loop("Climb",phase)
  if foot_plant and tree_index>=0 and tree_index<woodland.trees.size():
   foot_plant.sample_bark(woodland.trees[tree_index],global_position,phase,metrics.factor,CLIMB_CYCLE_DISTANCE,grip)
+
+func _sample_loop(clip:String,phase:float):
+ _play(clip,0.0)
+ if player.current_animation==clip:
+  player.seek(fposmod(phase,1.0)*player.current_animation_length,true,true)
+
+func _sample_swim(phase:float):
+ if current_clip=="Swim" and phase==swim_phase:return
+ swim_phase=phase
+ _sample_loop("Swim",phase)
+
+func _swim_animation(displacement:Vector3,planar_input:bool,depth_input:bool,delta:float):
+ var kick_step=displacement if planar_input else Vector3.UP*displacement.y
+ if not depth_input:kick_step.y=0.0
+ var distance=kick_step.length()/metrics.factor
+ if distance>SWIM_STOP_SPEED*delta:
+  var cycles=minf(distance/SWIM_CYCLE_DISTANCE,SWIM_MAX_CYCLES_PER_SECOND*delta)
+  _sample_swim(swim_phase+cycles)
+ else:
+  # Relax to the closest extended pose without playing an extra kick.
+  var glide=swim_phase+wrapf(SWIM_GLIDE_PHASE-swim_phase,-.5,.5)
+  _sample_swim(move_toward(swim_phase,glide,delta*SWIM_GLIDE_POSE_RATE))
 
 func _start_flight():
  jump_phase=JumpPhase.FLIGHT
@@ -538,7 +566,7 @@ func _physics_process(delta):
   _water_transition("Shore_Exit");event_occurred.emit("shore_exit",{})
  elif wet and mode!="SWIM" and not (jump_phase==JumpPhase.FLIGHT and velocity.y>0):
   _clear_jump()
-  mode="SWIM";hop_impulse=Vector3.ZERO
+  mode="SWIM";hop_impulse=Vector3.ZERO;swim_phase=0.0
   _water_transition("Water_Entry");event_occurred.emit("water_entry",{})
  if jump_phase==JumpPhase.CROUCH:
   jump_elapsed+=delta
@@ -580,13 +608,20 @@ func _physics_process(delta):
    ramp=maxf(ramp,horizontal.distance_to(target)/remaining)
   horizontal=horizontal.move_toward(target,delta*ramp)
   velocity.x=horizontal.x;velocity.z=horizontal.y
+ elif mode=="SWIM" and desired.is_zero_approx() and not frozen:
+  # Retain momentum after a stroke. Water drag is proportional to speed.
+  var glide=Vector2(velocity.x,velocity.z)*exp(-SWIM_GLIDE_DRAG*delta)
+  if glide.length()<SWIM_STOP_SPEED*size:glide=Vector2.ZERO
+  velocity.x=glide.x;velocity.z=glide.y
  else:
   var acceleration=3.5 if jumping else 3.5*size
   velocity.x=move_toward(velocity.x,desired.x,delta*acceleration);velocity.z=move_toward(velocity.z,desired.z,delta*acceleration)
+ var swim_depth_input=false
  if mode=="SWIM":
   var up=-aux.y*.60*size
   if remote:up=controls.remote_velocity.z
-  if absf(up)<(.02 if remote else .02*size):up=clampf((-.08*size-position.y)*1.8,-.18*size,.18*size)
+  swim_depth_input=absf(up)>=(.02 if remote else .02*size)
+  if not swim_depth_input:up=clampf((-.08*size-position.y)*1.8,-.18*size,.18*size)
   velocity.y=move_toward(velocity.y,up,delta*2*size)
   if position.y>=-.06*size and velocity.y>0:velocity.y=0;position.y=-.06*size
  else:
@@ -611,7 +646,7 @@ func _physics_process(delta):
   var approach=desired if remote else planar_input
   if _try_climb(approach,m,size):return
  if action_timer<=0:
-  if mode=="SWIM":_play("Swim",1.2 if desired.length()>.1*size else .55)
+  if mode=="SWIM":_swim_animation(position-movement_origin,not desired.is_zero_approx(),swim_depth_input,delta)
   elif not is_on_floor():_play("Hop")
   else:
    var yaw_delta=angle_difference(heading_before,heading) if steering or remote else 0.0

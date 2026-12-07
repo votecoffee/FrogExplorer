@@ -246,11 +246,13 @@ func route_local(slot):
 func _snapshot(r:Dictionary)->Dictionary:
  var p=r.slot.pilot;var ride=r.slot.rides
  var climbing=p.mode=="CLIMB" and p.current_clip=="Climb"
- var sampled=p.sampling_jump or climbing
+ var swimming=p.mode=="SWIM" and p.current_clip=="Swim"
+ var sampled=p.sampling_jump or climbing or swimming
  var data={"key":r.key,"position":p.position,"basis":p.visual_root.quaternion,"velocity":p.velocity,"species":p.species,"scale":p.metrics.factor,"mode":p.mode,"heading":p.heading,"climb_angle":p.climb_angle,"tree_index":p.tree_index,"clip":p.current_clip,"clip_time":p.player.current_animation_position,"clip_rate":0.0 if sampled else p.player.speed_scale,"action_timer":p.action_timer,"action_name":p.action_name,"flies":p.flies_caught,"tongue":p.tongue.visible,"tongue_transform":p.tongue.global_transform,"ride":ride.kind,"ride_enabled":ride.enabled,"ride_speed":ride.speed,"body_position":ride.body.position if ride.active() else p.position}
  if climbing:
   data.climb_phase=p.climb_phase
   data.climb_grip=p.climb_grip_weight()
+ if swimming:data.swim_phase=p.swim_phase
  if p.visual_root.position!=Vector3.ZERO:data.visual_offset=p.visual_root.position
  return data
 
@@ -319,6 +321,9 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
   var phase=float(data.climb_phase)
   p._sample_climb(phase if snap_position or changed or changed_tree else lerpf(p.climb_phase,phase,travel_weight),
    float(data.climb_grip))
+ elif not rides.active() and p.mode=="SWIM" and data.clip=="Swim":
+  var phase=float(data.swim_phase)
+  p._sample_swim(phase if snap_position or changed else lerpf(p.swim_phase,phase,travel_weight))
  else:
   p._play(str(data.clip),float(data.clip_rate))
   if p.sampling_jump or changed or absf(p.player.current_animation_position-float(data.clip_time))>.18:
