@@ -86,7 +86,11 @@ func run(game):
  p.position=Vector3(0,-.3,0);p.velocity=Vector3.ZERO;await wait(.12);p.request_action("croak")
  check(p.current_clip=="Croak","Action buttons can interrupt a water transition")
  p.action_timer=0;p.mode="LAND";p.position=Vector3(0,-.3,0);await wait(.12);p.request_action("jump")
- check(p.current_clip=="Big_Jump" and p.mode=="LAND","Jump interrupts water entry and exits the pond")
+ var queued=p.swim_jump_pending
+ for tick in range(95):
+  await get_tree().physics_frame
+  if p.jump_phase==FrogPilot.JumpPhase.FLIGHT:break
+ check(queued and p.current_clip=="Big_Jump" and p.mode=="LAND","Jump interrupts water entry, rises, and jumps from the surface")
  for index in range(FrogPilot.SPECIES.size()):
   p.reset_position();p.select_species(index);await wait(.05)
   p.position=Vector3(0,-.3,0);p.velocity=Vector3.ZERO;await wait(.08)

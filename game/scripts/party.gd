@@ -188,7 +188,8 @@ func _process(delta):
   var r=view.record;var slot=r.slot;var p=slot.pilot
   var legend="X jump · Y fly · A croak · B silly\nLB frog · RB camera · L3 trigger mode\nStart help · F4 multiplayer"
   if slot.controls.device<0 and slot.controls.keyboard_enabled:legend="WASD move · Space jump · F fly · V croak\nTab frog · C camera · +/- size · F3 rides\n1 balloon · 2 car · I/K altitude · J/L strafe\nEsc help · F4 multiplayer"
-  view.label.text="P%d · %s\n%s\n%s · %s · %.2fx\n%s\nFlies %d · %s\n\n%s"%[r.index+1,FrogPilot.SPECIES[p.species].name,slot.controls.device_name,p.mode,ExplorerCamera.NAMES[slot.camera_rig.view_mode],p.metrics.factor,game.travel.place(game.travel.current_id).get("name",""),p.flies_caught,("LT balloon / RT car" if slot.rides.enabled else "LT grow / RT shrink"),slot.hud.notice_label.text if slot.hud.toast_time>0 else (message if notice_time>0 else legend)]
+  var mode="Rising to jump" if p.swim_jump_pending else p.mode
+  view.label.text="P%d · %s\n%s\n%s · %s · %.2fx\n%s\nFlies %d · %s\n\n%s"%[r.index+1,FrogPilot.SPECIES[p.species].name,slot.controls.device_name,mode,ExplorerCamera.NAMES[slot.camera_rig.view_mode],p.metrics.factor,game.travel.place(game.travel.current_id).get("name",""),p.flies_caught,("LT balloon / RT car" if slot.rides.enabled else "LT grow / RT shrink"),slot.hud.notice_label.text if slot.hud.toast_time>0 else (message if notice_time>0 else legend)]
   if p.paused:view.label.text+="\n\nPAUSED · Start resumes\nLeft stick move / climb\nRight stick strafe / swim / balloon altitude"
  status_label.text=lan.status+"\n%d local · %d frogs in this place\n%s"%[local_records().size(),records.size(),message]
 

@@ -225,6 +225,97 @@ func check_depth_stop():
  check(pilot.mode=="LAND" and is_zero_approx(pilot.swim_pitch) and pilot.visual_root.basis.y.dot(Vector3.UP)>.999,
   "Resetting onto the bank clears the swim tilt")
 
+func check_water_jumps():
+ var rows={}
+ for size in [.5,1.0,2.0]:
+  await enter(size)
+  pilot.position.y=-.40*size
+  pilot.velocity=Vector3.ZERO
+  var start=pilot.position
+  var events=[]
+  var collect=func(kind:String,_details:Dictionary):
+   if kind=="jump":events.append(pilot.position.y)
+  pilot.event_occurred.connect(collect)
+  pilot.request_action("jump")
+  check(pilot.swim_jump_pending and pilot.mode=="SWIM" and pilot.position==start and events.is_empty(),
+   "A submerged jump starts a swim ascent without moving instantly at %.1fx"%size)
+  hold(Vector2.RIGHT*.35)
+  var max_step=0.0
+  var launch_tick=-1
+  for tick in range(145):
+   var before=pilot.position.y
+   await physics_frame
+   max_step=maxf(max_step,absf(pilot.position.y-before))
+   if pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT:
+    launch_tick=tick+1
+    break
+  check(launch_tick>18 and events.size()==1 and pilot.mode=="LAND" and not pilot.swim_jump_pending
+   and pilot.position.y>=-.091*size and pilot.position.y<=-.058*size
+   and max_step<.011*size and pilot.position.x>start.x+.06*size,
+   "The frog can steer during the ascent and launches once at the waterline at %.1fx"%size)
+  var apex=pilot.position.y
+  hold(Vector2.ZERO)
+  for tick in range(115):
+   await physics_frame
+   apex=maxf(apex,pilot.position.y)
+   if pilot.mode=="SWIM":break
+  check(apex>.35*size and pilot.mode=="SWIM" and events.size()==1,
+   "The leap clears the water and returns to swimming at %.1fx"%size)
+  rows[str(size)]={"launch_tick":launch_tick,"launch_height_m":events[0] if events.size()==1 else null,
+   "maximum_ascent_step_m":max_step,"apex_m":apex}
+  pilot.event_occurred.disconnect(collect)
+ measurements["water_jumps"]=rows
+
+ await enter()
+ pilot.position.y=-.08
+ pilot.velocity=Vector3.ZERO
+ var level=pilot.position.y
+ pilot.request_action("jump")
+ check(pilot.position.y==level and pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT and not pilot.swim_jump_pending,
+  "A frog already at the surface jumps immediately without a height snap")
+
+ await enter()
+ pilot.position.y=-.5
+ pilot.request_action("jump")
+ await step(10)
+ var was_pending=pilot.swim_jump_pending
+ pilot.request_action("jump")
+ await step(72)
+ check(was_pending and not pilot.swim_jump_pending and pilot.mode=="SWIM" and pilot.position.y<0.0
+  and pilot.jump_phase==FrogPilot.JumpPhase.NONE,"Pressing jump again cancels the queued takeoff")
+ pilot.position.y=-.5
+ pilot.request_action("jump")
+ pilot.reset_position()
+ check(not pilot.swim_jump_pending and pilot.mode=="LAND","Reset clears the queued water jump")
+
+func check_blocked_water_jump():
+ await enter()
+ pilot.position.y=-.8
+ pilot.velocity=Vector3.ZERO
+ var ceiling=StaticBody3D.new()
+ ceiling.position=Vector3(0,-.36,0)
+ var collision=CollisionShape3D.new()
+ var box=BoxShape3D.new()
+ box.size=Vector3(2,.08,2)
+ collision.shape=box
+ ceiling.add_child(collision)
+ game.add_child(ceiling)
+ await step(3)
+ pilot.request_action("jump")
+ await step(108)
+ check(pilot.mode=="SWIM" and not pilot.swim_jump_pending and pilot.position.y<-.64
+  and pilot.jump_phase==FrogPilot.JumpPhase.NONE,"An overhead obstruction stops the ascent and cancels takeoff")
+ game.remove_child(ceiling)
+ ceiling.queue_free()
+ await step(28)
+ check(pilot.mode=="SWIM" and not pilot.swim_jump_pending and pilot.jump_phase==FrogPilot.JumpPhase.NONE,
+  "Removing the obstruction does not revive an expired takeoff")
+ pilot.request_action("jump")
+ for tick in range(145):
+  await physics_frame
+  if pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT:break
+ check(pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT,"A new jump can ascend after the obstruction clears")
+
 func prepare_bank(size:float,bank:Vector2):
  controls.neutralize()
  pilot._apply_size(size)
@@ -429,7 +520,9 @@ func check_obstruction():
 
 func check_replica():
  await enter()
+ pilot.position.y=-.45
  pilot._sample_swim(.97)
+ pilot.request_action("jump")
  var lan=game.party.lan
  var local=game.party.record_for(game)
  var remote=game.party.add_record(42,0,false)
@@ -440,11 +533,14 @@ func check_replica():
  lan._apply(remote,first,1.0/60.0)
  check(first.clip_rate==0.0 and is_equal_approx(float(first.swim_phase),.97)
   and is_equal_approx(float(replica.swim_phase),.97),"LAN snapshots preserve the authoritative swim phase")
+ check(replica.swim_jump_pending,"The LAN replica receives the pending swim jump state")
+ pilot.request_action("jump")
  pilot._sample_swim(1.64)
  var second=lan._snapshot(local)
  lan._apply(remote,second,1.0/60.0)
  check(replica.swim_phase>1.0 and replica.swim_phase<1.64,
   "A LAN replica advances across the stroke seam even after a skipped update")
+ check(not replica.swim_jump_pending,"The LAN replica clears the pending state on cancellation")
  pilot._sample_swim(1.0+FrogPilot.SWIM_GLIDE_PHASE)
  var glide=lan._snapshot(local)
  for tick in 60:
@@ -471,6 +567,8 @@ func run():
  await check_surface_control()
  await check_swim_pitch()
  await check_depth_stop()
+ await check_water_jumps()
+ await check_blocked_water_jump()
  await check_banks()
  await check_obstruction()
  await check_replica()

@@ -253,6 +253,7 @@ func _snapshot(r:Dictionary)->Dictionary:
   data.climb_phase=p.climb_phase
   data.climb_grip=p.climb_grip_weight()
  if swimming:data.swim_phase=p.swim_phase
+ if p.swim_jump_pending:data.swim_jump_pending=true
  if p.visual_root.position!=Vector3.ZERO:data.visual_offset=p.visual_root.position
  return data
 
@@ -311,6 +312,7 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
    # Carry the last bark correction into the offset as the client releases its pads.
    p.visual_root.global_position+=p.bark_pose_offset()
  p.mode=str(data.mode);p.velocity=data.velocity;p.visual_root.quaternion=p.visual_root.quaternion.slerp(data.basis,1-exp(-delta*25)) if not warp else data.basis
+ p.swim_jump_pending=bool(data.get("swim_jump_pending",false))
  var visual_offset:Vector3=data.get("visual_offset",Vector3.ZERO)
  p.visual_root.position=visual_offset if snap_position else p.visual_root.position.lerp(visual_offset,travel_weight)
  var changed=p.current_clip!=str(data.clip)

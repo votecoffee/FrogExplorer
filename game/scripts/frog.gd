@@ -35,6 +35,9 @@ const SWIM_RISE_GAIN = 5.0
 const SWIM_FLOAT_GAIN = 1.8
 const SWIM_PITCH_LIMIT = PI/10.0
 const SWIM_PITCH_RATE = 2.2
+const SWIM_JUMP_DEPTH = .09
+const SWIM_JUMP_SPEED = 3.2
+const SWIM_JUMP_BLOCK_TIME = .35
 const WADE_ENTER_DEPTH = .022
 const WADE_DRY_DEPTH = .010
 const SWIM_ENTER_DEPTH = .14
@@ -102,6 +105,8 @@ var climb_pose_from=Quaternion.IDENTITY
 var climb_pose_offset=Vector3.ZERO
 var swim_phase=0.0
 var swim_pitch=0.0
+var swim_jump_pending=false
+var swim_jump_blocked_time=0.0
 var shore_exit_pending=false
 var idle_spine_rotation=Quaternion.IDENTITY
 var walk_reference_speed=WALK_CADENCE_REFERENCE
@@ -244,6 +249,7 @@ func _update_water_contact(size:float):
  var grounded=is_on_floor()
  if mode=="SWIM":
   if depth>=-.02*size and not (grounded and depth<=SWIM_EXIT_DEPTH*size):return
+  _cancel_swim_jump()
   mode="LAND"
   shore_exit_pending=true
  if depth>=SWIM_ENTER_DEPTH*size and not (jump_phase==JumpPhase.FLIGHT and velocity.y>0.0):
@@ -335,21 +341,54 @@ func _push_from_ground():
  velocity.x=takeoff.x;velocity.z=takeoff.y
  _start_flight()
 
+func _prepare_jump():
+ jump_factor=metrics.factor;jump_duration=.68*sqrt(jump_factor)
+ action_name="Big_Jump"
+
+func _can_launch_from_water()->bool:
+ var surface=woodland.water_level_at(position.x,position.z)
+ return is_finite(surface) and position.y>=surface-SWIM_JUMP_DEPTH*metrics.factor
+
+func _cancel_swim_jump():
+ swim_jump_pending=false
+ swim_jump_blocked_time=0.0
+
+func _push_from_water():
+ _cancel_swim_jump()
+ _prepare_jump()
+ var launch=sqrt(jump_factor)
+ mode="LAND";velocity.y=SWIM_JUMP_SPEED*launch
+ hop_impulse=forward()*(1.3*launch)
+ _start_flight()
+
+func _update_swim_jump(rise_attempt:bool,step_y:float,delta:float)->bool:
+ if not swim_jump_pending:return false
+ if _can_launch_from_water():
+  _push_from_water()
+  return true
+ if rise_attempt and step_y<=.0001*metrics.factor:
+  swim_jump_blocked_time+=delta
+  if swim_jump_blocked_time>=SWIM_JUMP_BLOCK_TIME:_cancel_swim_jump()
+ else:swim_jump_blocked_time=0.0
+ return false
+
 func _request_jump():
  if jump_phase in [JumpPhase.CROUCH,JumpPhase.FLIGHT]:return
- if mode!="CLIMB" and mode!="SWIM" and not is_on_floor() and coyote<=0:return
- jump_factor=metrics.factor;jump_duration=.68*sqrt(jump_factor)
- var launch=sqrt(jump_factor)
- action_name="Big_Jump"
+ if mode=="SWIM":
+  if swim_jump_pending:_cancel_swim_jump()
+  elif _can_launch_from_water():_push_from_water()
+  else:
+   _clear_jump()
+   action_timer=0.0;action_name="";swim_jump_pending=true
+  return
+ if mode!="CLIMB" and not is_on_floor() and coyote<=0:return
+ _prepare_jump()
  if mode=="CLIMB":
+  var launch=sqrt(jump_factor)
   var radial=Vector3(sin(climb_angle),0,cos(climb_angle))
   _leave_tree(true)
   heading=climb_angle
   hop_impulse=radial*(1.8*launch);velocity=hop_impulse+Vector3.UP*(2.7*launch)
-  _start_flight()
- elif mode=="SWIM":
-  mode="LAND";position.y=.12*jump_factor;velocity.y=2.6*launch
-  hop_impulse=forward()*(1.3*launch)
   _start_flight()
  elif is_on_floor():
   jump_phase=JumpPhase.CROUCH;jump_elapsed=0.0;action_timer=0.0
@@ -357,6 +396,7 @@ func _request_jump():
  else:_push_from_ground()
 
 func _clear_jump():
+ _cancel_swim_jump()
  if jump_phase==JumpPhase.NONE:return
  jump_phase=JumpPhase.NONE;action_timer=0.0;action_name=""
  hop_impulse=Vector3.ZERO
@@ -677,11 +717,14 @@ func _physics_process(delta):
   var acceleration=3.5 if jumping else 3.5*size
   velocity.x=move_toward(velocity.x,desired.x,delta*acceleration);velocity.z=move_toward(velocity.z,desired.z,delta*acceleration)
  var swim_depth_input=false
+ var swim_jump_rise_attempt=false
  if mode=="SWIM":
   var up=-aux.y*SWIM_VERTICAL_SPEED*size
   if remote:up=controls.remote_velocity.z
-  swim_depth_input=absf(up)>=(.02 if remote else .02*size)
+  if swim_jump_pending:up=SWIM_VERTICAL_SPEED*size
+  swim_depth_input=swim_jump_pending or absf(up)>=(.02 if remote else .02*size)
   velocity.y=_swim_vertical_velocity(up,swim_depth_input,delta)
+  swim_jump_rise_attempt=swim_jump_pending and velocity.y>0.0
  else:
   if is_on_floor() and velocity.y<=0:coyote=.12
   else:coyote=maxf(0,coyote-delta)
@@ -699,6 +742,7 @@ func _physics_process(delta):
  if is_on_floor():last_safe_position=position;last_safe_world=woodland
  var displacement=position-movement_origin
  _update_free_pose(displacement.y,swim_depth_input,delta)
+ if _update_swim_jump(swim_jump_rise_attempt,displacement.y,delta):return
  _update_jump_pose(delta)
  if jump_phase!=JumpPhase.NONE:return
  if mode=="LAND" and grab_cooldown<=0 and action_timer<=0 and (remote or direction.length()>CLIMB_ENTRY_MIN):

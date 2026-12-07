@@ -189,7 +189,7 @@ All six frogs plant their feet between steps, including when backing up on gentl
 
 The Montane frog, bullfrog, White’s tree frog, and both toads settle their feet when they stop and hold that stance during idle.
 
-Ground jumps start with a brief crouch. The pose follows takeoff, ascent and descent, then recovers when the frog touches down. Jumping out of the pond or off a tree pushes off immediately.
+Ground jumps start with a brief crouch. The pose follows takeoff, ascent and descent, then recovers when the frog touches down. Jumping off a tree pushes outward. In deep water, press X or Space to swim up and jump at the surface. You can steer while rising, and a second press cancels the pending jump. At the surface, the jump is immediate.
 
 Walk into a trunk and keep holding your approach direction to climb in any camera view. The right stick or J/L circles the trunk while you climb. Release movement or change direction to use up/down for ascent and descent and either horizontal input for circling. The climb animation follows the distance the frog moves, reverses on descent, and holds when the frog stops or hits an obstacle. The body and first-person camera ease into and out of the climb pose. X/Space turns the frog outward and jumps away.
 
@@ -476,7 +476,7 @@ The gait suite samples the six full frog models and checks cadence at three size
 python scripts/wait_engine.py --log state/gait.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --fixed-fps 60 --script res://scripts/gait_smoke.gd -- --test-session --no-ros
 ```
 
-The swim suite checks stroke timing for all six frogs, gliding, depth movement and buoyancy, scaled strafing, an underwater obstacle, and LAN pose interpolation. It measures surface braking, checks the first-person camera horizon, and exercises real shoreline crossings at three sizes plus a submerged shelf. It also checks independent fog in split-screen and the pond ambience bus at different camera depths.
+The swim suite checks stroke timing for all six frogs, gliding, depth movement and buoyancy, scaled strafing, underwater obstructions, and LAN pose interpolation. It measures surface braking and water jumps at three sizes, checks the first-person camera horizon, and exercises real shoreline crossings plus a submerged shelf. It also checks independent fog in split-screen and the pond ambience bus at different camera depths.
 
 ```powershell
 python scripts/wait_engine.py --log state/swim.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --fixed-fps 60 --script res://scripts/swim_smoke.gd -- --test-session --no-ros
