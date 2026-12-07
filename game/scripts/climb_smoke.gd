@@ -895,6 +895,12 @@ func check_upper_perch_fly(world:WoodlandWorld,upper:MeshInstance3D)->Dictionary
   "An ordinary-size frog can target the canopy fly from the branch while the forest floor is out of range")
  var before=pilot.flies_caught
  var carried_frames=0
+ var first_tongue_tick=0
+ var impact_tick=0
+ var jaw=pilot.skeleton.find_bone("FX-jaw")
+ var closed_jaw=pilot.skeleton.get_bone_pose_rotation(jaw)
+ var release_gape=0.0
+ var impact_gape=0.0
  var longest_distance=0.0
  var shortest_distance=INF
  var tip_error=0.0
@@ -906,6 +912,12 @@ func check_upper_perch_fly(world:WoodlandWorld,upper:MeshInstance3D)->Dictionary
  controls.pending.append("catch_fly")
  for tick in 47:
   await physics_frame
+  if pilot.tongue.visible and first_tongue_tick==0:
+   first_tongue_tick=tick+1
+   release_gape=pilot.skeleton.get_bone_pose_rotation(jaw).angle_to(closed_jaw)
+  if pilot.flies_caught>before and impact_tick==0:
+   impact_tick=tick+1
+   impact_gape=pilot.skeleton.get_bone_pose_rotation(jaw).angle_to(closed_jaw)
   if not pilot.carried_fly.visible:continue
   carried_frames+=1
   var prey=pilot.carried_fly.global_position
@@ -924,6 +936,8 @@ func check_upper_perch_fly(world:WoodlandWorld,upper:MeshInstance3D)->Dictionary
  reached_mouth=reached_mouth and tip_error<.002 and not pilot.carried_fly.visible and not pilot.tongue.visible
  check(reached_mouth,"The captured fly stays on the tongue tip and disappears at the mouth")
  check(reached_mouth and mouth_error<.020,"The drawn tongue starts at the moving mouth during the perch catch")
+ check(first_tongue_tick>=5 and first_tongue_tick<12 and impact_tick>=19 and impact_tick<=22 and release_gape>.20 and impact_gape>.28,
+  "The mouth winds up before the tongue appears and the catch still lands in about one third of a second")
  var replica_ok=check_carried_fly_replica(lan,record,carried_snapshot)
  var wait_ticks=0
  for tick in 350:
@@ -937,7 +951,9 @@ func check_upper_perch_fly(world:WoodlandWorld,upper:MeshInstance3D)->Dictionary
  check(respawned and pilot.flies_caught==before+1,"The fly respawns near the upper branch and can be targeted again")
  return {"distance_from_frog_m":distance_m,"scored_once":scored,"hidden_after_catch":hidden,
   "respawned_at_perch":respawned,"remaining_cooldown_ticks":wait_ticks,"carried_frames":carried_frames,
-  "max_tip_error_m":tip_error,"max_mouth_anchor_error_m":mouth_error,"closest_to_mouth_m":shortest_distance,"reached_mouth":reached_mouth,"replica_ok":replica_ok}
+  "max_tip_error_m":tip_error,"max_mouth_anchor_error_m":mouth_error,"closest_to_mouth_m":shortest_distance,"reached_mouth":reached_mouth,
+  "replica_ok":replica_ok,"first_tongue_tick":first_tongue_tick,"impact_tick":impact_tick,
+  "release_gape_rad":release_gape,"impact_gape_rad":impact_gape}
 
 func check_carried_fly_replica(lan,record:Dictionary,carried_snapshot:Dictionary)->bool:
  if not carried_snapshot.get("tongue_fly",false):
@@ -951,6 +967,8 @@ func check_carried_fly_replica(lan,record:Dictionary,carried_snapshot:Dictionary
  lan._apply(record,carried_snapshot,1.0/60.0)
  var carries=pilot.carried_fly.visible and pilot.tongue.visible
  carries=carries and pilot.carried_fly.global_position.is_equal_approx(pilot.tongue.to_global(Vector3.UP*.5))
+ carries=carries and is_zero_approx(float(carried_snapshot.clip_rate))
+ carries=carries and is_equal_approx(pilot.player.current_animation_position,float(carried_snapshot.clip_time))
  record.needs_warp=true
  lan._apply(record,after,1.0/60.0)
  pilot.collision_layer=original_layer;pilot.collision_mask=original_mask;record.needs_warp=original_warp
@@ -1145,9 +1163,34 @@ func check_tongue_anchors():
    error=maxf(error,expected.distance_to(actual))
    travel=maxf(travel,initial.distance_to(actual))
   check(error<.001 and travel>.004,"The tongue origin follows the animated jaw for "+file)
-  mouth_anchor_measurements[file]={"joint":reference_name,"movement_m":travel,"max_error_m":error}
+  var timing=check_feeding_pose_timing(file)
+  mouth_anchor_measurements[file]={"joint":reference_name,"movement_m":travel,"max_error_m":error,"feeding_timing":timing}
  pilot.select_species(previous_species)
  pilot.set_physics_process(true)
+
+func check_feeding_pose_timing(file:String)->Dictionary:
+ var skel=pilot.skeleton
+ var jaw=skel.find_bone("FX_jaw")
+ if jaw<0:jaw=skel.find_bone("FX-jaw")
+ if jaw<0:
+  check(false,"The feeding pose follows the open jaw through release, impact and return for "+file)
+  return {}
+ pilot._sample_feed_pose(0.0)
+ pilot.player.advance(.06)
+ pilot.player.seek(0.0,true,true)
+ var closed=skel.get_bone_pose_rotation(jaw)
+ var gap=[]
+ var pose_time=[]
+ for elapsed in [.10,FrogPilot.TONGUE_IMPACT_TIME,.57]:
+  pilot._sample_feed_pose(elapsed)
+  gap.append(skel.get_bone_pose_rotation(jaw).angle_to(closed))
+  pose_time.append(pilot.player.current_animation_position)
+ var last_strike_pose=pilot.player.current_animation_position
+ pilot._sample_feed_pose(pilot.feed_duration-.02)
+ var finishes_swallow=pilot.player.current_animation_position>last_strike_pose
+ check(gap[0]>.20 and gap[1]>.28 and gap[2]>.20 and finishes_swallow and pose_time[0]<pose_time[1] and pose_time[1]<pose_time[2],
+  "The feeding pose follows the open jaw through release, impact and return for "+file)
+ return {"jaw_angles_rad":gap,"clip_times_s":pose_time,"finishes_swallow":finishes_swallow}
 
 func check_climbing_mouth_anchor():
  pilot.select_species(4)

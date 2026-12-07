@@ -55,8 +55,14 @@ const TRUNK_OFFSET = .14
 const JUMP_PUSH_POSE = .20
 const JUMP_APEX_POSE = .48
 const JUMP_BRACE_POSE = .84
-const TONGUE_EXTEND_TIME = .32
+const FEED_CLIP = &"Catch_Fly_Swallow"
+const TONGUE_WINDUP_TIME = .08
+const TONGUE_IMPACT_TIME = .32
 const TONGUE_RETRACT_TIME = .28
+# Normalized clip times for preparation, visible tongue, impact, and return.
+const LEGACY_FEED_POSES = Vector4(.32,.373,.400,.428)
+const RED_EYE_FEED_POSES = Vector4(.10,.207,.360,.491)
+const STARTER_FEED_POSES = Vector4(0,.170,.500,.830)
 enum JumpPhase { NONE, CROUCH, FLIGHT, LANDING }
 var rides:ExplorerRides
 var actor_layer=1
@@ -102,6 +108,8 @@ var flies_caught=0
 var catch_index=-1
 var catch_timer=-1.0
 var catch_endpoint=Vector3.ZERO
+var feed_pose_times=Vector4.ZERO
+var feed_duration=0.0
 var tongue:MeshInstance3D
 var tongue_anchor_bone=-1
 var tongue_anchor_offset=Vector3.ZERO
@@ -164,6 +172,12 @@ func select_species(index):
  player=null;skeleton=null;_find_nodes(model)
  assert(player!=null and skeleton!=null,"Frog asset missing its rig")
  _bind_tongue_anchor()
+ var feed_profile=LEGACY_FEED_POSES
+ if model.get_meta("starter_model",false):feed_profile=STARTER_FEED_POSES
+ elif SPECIES[species].file=="red_eye_original":feed_profile=RED_EYE_FEED_POSES
+ var clip_length=player.get_animation(FEED_CLIP).length
+ feed_pose_times=feed_profile*clip_length
+ feed_duration=TONGUE_IMPACT_TIME+TONGUE_RETRACT_TIME+clip_length-feed_pose_times.w
  # Physical movement belongs to CharacterBody3D. Cancel baked root offsets.
  for clip in player.get_animation_list():
   var animation=player.get_animation(clip)
@@ -223,7 +237,7 @@ func _play(clip,rate=1.0):
    foot_plant.clear(foot_plant.standing and clip=="Slow_Walk")
  var jump_sample=clip=="Big_Jump" and is_zero_approx(rate)
  var surface_sample=(clip=="Climb" and mode=="CLIMB") or (clip=="Swim" and mode=="SWIM")
- var sampled=jump_sample or (surface_sample and is_zero_approx(rate))
+ var sampled=jump_sample or ((surface_sample or clip==FEED_CLIP) and is_zero_approx(rate))
  player.speed_scale=1.0 if sampled else rate
  if current_clip!=clip or sampling_jump!=jump_sample:
   # A zero clip speed still allows the incoming blend to advance.
@@ -467,11 +481,12 @@ func request_action(action):
  if action in ["catch_fly","croak","silly"]:_clear_jump()
  match action:
   "catch_fly":
-   catch_index=fly_target();catch_timer=TONGUE_EXTEND_TIME
+   catch_index=fly_target();catch_timer=TONGUE_IMPACT_TIME
    if catch_index>=0:
     catch_endpoint=woodland.flies[catch_index].node.global_position
     if mode!="CLIMB":heading=atan2(catch_endpoint.x-position.x,catch_endpoint.z-position.z)
-   action_name="Catch_Fly_Swallow";action_timer=player.get_animation(action_name).length;_play(action_name)
+   action_name=FEED_CLIP;action_timer=feed_duration
+   _sample_feed_pose(0.0)
    event_occurred.emit("tongue_snap",{"target_found":catch_index>=0})
   "croak":
    action_name="Croak";action_timer=player.get_animation("Croak").length;_play("Croak");sound.pitch_scale=SPECIES[species].pitch;sound.play();event_occurred.emit("croak",{})
@@ -758,7 +773,7 @@ func _physics_process(delta):
  _catch_update(delta)
  var m=controls.move;var aux=controls.auxiliary
  var remote=controls.velocity_active()
- var frozen=action_timer>0 and action_name in ["Croak","Catch_Fly_Swallow"]+SILLY
+ var frozen=action_timer>0 and action_name in ["Croak",FEED_CLIP]+SILLY
  if frozen:m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  var move_command=Vector2(controls.remote_velocity.y,-controls.remote_velocity.x) if remote else m
  if not perch_exit_input.is_zero_approx() and not frozen:
@@ -901,9 +916,24 @@ func set_tongue_fly_visible(carrying:bool):
   carried_fly.global_position=tongue.to_global(Vector3.UP*.5)
   carried_fly.global_rotation=Vector3(.3,heading,0)
 
+func _sample_feed_pose(elapsed:float):
+ var pose_time=feed_pose_times.w+elapsed-TONGUE_IMPACT_TIME-TONGUE_RETRACT_TIME
+ if elapsed<TONGUE_WINDUP_TIME:
+  pose_time=lerpf(feed_pose_times.x,feed_pose_times.y,elapsed/TONGUE_WINDUP_TIME)
+ elif elapsed<TONGUE_IMPACT_TIME:
+  var progress=inverse_lerp(TONGUE_WINDUP_TIME,TONGUE_IMPACT_TIME,elapsed)
+  pose_time=lerpf(feed_pose_times.y,feed_pose_times.z,progress)
+ elif elapsed<TONGUE_IMPACT_TIME+TONGUE_RETRACT_TIME:
+  var progress=(elapsed-TONGUE_IMPACT_TIME)/TONGUE_RETRACT_TIME
+  pose_time=lerpf(feed_pose_times.z,feed_pose_times.w,progress)
+ _play(FEED_CLIP,0.0)
+ player.seek(pose_time,true,true)
+
 func _catch_update(delta):
  tongue.hide()
  carried_fly.hide()
+ if action_name==FEED_CLIP and action_timer>0.0:
+  _sample_feed_pose(feed_duration-action_timer)
  if catch_timer==-1:return
  var extending=catch_timer>0.0
  catch_timer-=delta
@@ -927,7 +957,7 @@ func _catch_update(delta):
    flies_caught+=1
    event_occurred.emit("fly_caught",{"count":flies_caught})
 
- var duration=TONGUE_EXTEND_TIME if catch_timer>0.0 else TONGUE_RETRACT_TIME
+ var duration=TONGUE_IMPACT_TIME-TONGUE_WINDUP_TIME if catch_timer>0.0 else TONGUE_RETRACT_TIME
  var progress=clampf(1-absf(catch_timer)/duration,0,1)
  var end=start.lerp(catch_endpoint,progress)
  var d=end-start
