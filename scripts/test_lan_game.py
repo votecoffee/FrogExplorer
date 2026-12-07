@@ -45,6 +45,10 @@ def main():
     def player(role,key):return next((p for p in state(role).get('players',[]) if p['key']==key),{})
     def local(role,index=0):return next((p for p in state(role).get('players',[]) if p['local'] and p['index']==index),{})
     def distance(a,b):return math.dist(a,b)
+    def flight():return state('client').get('fly_animation',{})
+    def flight_at_limit():
+        motion=flight()
+        return math.isclose(motion.get('time',-1)-motion.get('host_time',0),.1,abs_tol=.0005)
     try:
         start('host');check(wait(lambda:state('host').get('role')=='host'),'Host opens a real loopback ENet server')
         start('client');check(wait(lambda:state('client').get('role')=='client' and state('client').get('snapshots')==4 and len(state('host').get('players',[]))==4,20),'Two computers with two local controllers each share four frogs')
@@ -52,6 +56,18 @@ def main():
         check(state('host')['views']==2 and state('client')['views']==2,'Each computer renders only its two local split-screen views')
         check(not state('host')['ros_client_mode'] and state('client')['ros_client_mode'],'LAN clients suspend local ROS ownership while the host retains Player 1 ROS')
         check(all(p['physics'] for p in state('host')['players']) and not any(p['physics'] for p in state('client')['players']),'Only the host simulates player physics')
+        check(wait(lambda:flight().get('moving_frames',0)>=6),'Client flies move and flap between host snapshots')
+        send('host','silence_snapshots',enabled=True)
+        try:
+            reached_limit=wait(flight_at_limit,2)
+            paused=flight()
+            time.sleep(.16)
+            held=flight()
+            check(reached_limit and math.isclose(held['time'],paused['time'],abs_tol=.0001)
+                  and held['moving_frames']==paused['moving_frames'],'Fly rendering holds at the extrapolation limit when host updates pause')
+        finally:
+            send('host','silence_snapshots',enabled=False)
+        check(wait(lambda:flight().get('moving_frames',0)>held['moving_frames']+2),'Client fly motion resumes when host updates return')
         before=player('host',client_key)['position'];host_before=player('host',host_key)['position']
         send('client','axes',move=[1,0],duration=.8)
         check(wait(lambda:player('host',client_key)['position'][0]>before[0]+.2),'Client stick input moves its authoritative frog on the host')
@@ -74,6 +90,8 @@ def main():
         check(wait(lambda:player('client',client_key).get('carried_fly',False)),'The captured fly is visible on the returning tongue on the client')
         check(wait(lambda:not player('host',client_key)['carried_fly'] and not player('client',client_key)['carried_fly']),'The fly disappears at the mouth on the host and client')
         check(any(v>0 for v in state('client')['flies']),'Clients share the host fly respawn state')
+        check(wait(lambda:flight().get('cooldown_frames',0)>=4) and flight()['cooldown_errors']==0,
+              'Fly cooldown and visibility stay host-authoritative between packets')
         send('client','action',action='ride_balloon')
         check(wait(lambda:player('host',client_key)['ride']=='BALLOON' and player('client',client_key)['ride']=='BALLOON'),'Remote balloon boarding replicates its vehicle visual')
         check(player('client',client_key)['ride_prop'] and player('client',client_key)['ride_collision']==0,'Client vehicle replicas are visible and non-authoritative')

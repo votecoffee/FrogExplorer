@@ -373,17 +373,19 @@ func make_fly_visual()->Node3D:
 
 func _process(delta):
  elapsed+=delta
+ draw_flies(elapsed)
  for fly in flies:
-  var node=fly.node
-  if fly.respawn>0:
-   fly.respawn-=delta;node.visible=false
-  else:
-   node.visible=true
-   _animate_fly(fly)
+  if fly.respawn>0:fly.respawn-=delta
 
-func _animate_fly(fly:Dictionary):
- # Use the shared world clock so a LAN snapshot recreates the whole flight pose.
- var t=elapsed+float(fly.phase)
+func draw_flies(time:float):
+ for fly in flies:
+  var node:Node3D=fly.node
+  node.visible=fly.respawn<=0.0
+  if node.visible:_animate_fly(fly,time)
+
+func _animate_fly(fly:Dictionary,time:float):
+ # Derive the whole flight pose from the same clock on both peers.
+ var t=time+float(fly.phase)
  var orbit_time=t+FLY_DART_AMPLITUDE*sin(t*FLY_DART_RATE)
  var angles=FLY_ORBIT_RATES*orbit_time
  var offset=FLY_ORBIT*Vector3(sin(angles.x),sin(angles.y),cos(angles.z))

@@ -4,6 +4,9 @@ extends Node
 # physics, fly catches, size, rides and world travel. Scenes are installed locally.
 const VERSION=1
 const DEFAULT_PORT=24970
+const SNAPSHOT_INTERVAL=.05
+const FLY_MAX_EXTRAPOLATION=2.0*SNAPSHOT_INTERVAL
+const FLY_CLOCK_MAX_RATE=1.25
 const ACTIONS=["jump","catch_fly","croak","silly","next_frog","reset","reset_size","toggle_trigger_mode","ride_balloon","ride_car","ride_exit"]
 var party:ExplorerParty
 var game:Node3D
@@ -15,6 +18,8 @@ var cached_fingerprint=""
 var content_hashes={}
 var send_elapsed=0.0
 var snapshot_elapsed=0.0
+var fly_visual_time=-1.0
+var fly_snapshot_age=0.0
 var sequence=0
 var seen_sequence={}
 var snapshots={}
@@ -187,6 +192,7 @@ func world_changed():
 func shared_world(id:String,epoch:int,clock:float):
  if not is_client():return
  desired_place=id;network_epoch=epoch;received_epoch=-1;snapshots.clear();game.clock=clock
+ fly_visual_time=-1.0
  for r in party.records:r.needs_warp=true
  for r in party.local_records():r.slot.controls.neutralize()
  if game.travel.busy:game.travel.cancel()
@@ -263,9 +269,16 @@ func _receive_state(epoch:int,seq:int,clock:float,players:Array,elapsed:float,fl
  server_sequence=seq;last_snapshot_time=Time.get_ticks_msec();game.clock=clock
  for row in players:
   if not party.record_key(str(row.key)).is_empty():snapshots[row.key]=row
- game.woodland.elapsed=elapsed
- for i in range(mini(flies.size(),game.woodland.flies.size())):game.woodland.flies[i].respawn=float(flies[i])
- game.woodland._process(0)
+ var world:WoodlandWorld=game.woodland
+ world.elapsed=elapsed
+ if world.flies.is_empty():
+  # Streamed scenes integrate tiles on snapshot ticks while their process is suspended.
+  world._process(0)
+ else:
+  for i in mini(flies.size(),world.flies.size()):world.flies[i].respawn=float(flies[i])
+  if fly_visual_time<0.0:fly_visual_time=elapsed
+  fly_snapshot_age=0.0
+  world.draw_flies(fly_visual_time)
 
 @rpc("authority","call_remote","unreliable_ordered",2)
 func state_chunk(epoch:int,seq:int,index:int,count:int,bytes:PackedByteArray):
@@ -357,11 +370,17 @@ func _process(delta):
    if game.travel.status=="failed" and game.travel.current_id!=desired_place:
     var reason="Could not load the shared place: "+game.travel.last_error;disconnect_session();status=reason;party.tell(reason);return
    if Time.get_ticks_msec()-last_snapshot_time>8000:disconnect_session();status="Host stopped sending state.";party.tell(status);return
+   if fly_visual_time>=0.0:
+    fly_snapshot_age=minf(fly_snapshot_age+delta,FLY_MAX_EXTRAPOLATION)
+    var estimated_host_time=game.woodland.elapsed+fly_snapshot_age
+    # Let a late packet catch up gradually. A burst of early packets never rewinds the flies.
+    fly_visual_time+=clampf(estimated_host_time-fly_visual_time,0.0,delta*FLY_CLOCK_MAX_RATE)
+    game.woodland.draw_flies(fly_visual_time)
    for r in party.records:
     if snapshots.has(r.key):_apply(r,snapshots[r.key],delta)
  elif role=="host":
   snapshot_elapsed+=delta
-  if snapshot_elapsed<.05 or game.travel.busy:return
+  if snapshot_elapsed<SNAPSHOT_INTERVAL or game.travel.busy:return
   snapshot_elapsed=0;sequence+=1
   var players=[];var flies=[]
   for r in party.records:players.append(_snapshot(r))
@@ -390,6 +409,8 @@ func close_peer():
 
 func disconnect_session():
  var was_client=is_client();role="local";close_peer();members.clear();snapshots.clear();seen_sequence.clear();action_windows.clear();assemblies.clear()
+ if fly_visual_time>=0.0:game.woodland.elapsed=fly_visual_time
+ fly_visual_time=-1.0
  for r in party.records.duplicate():
   if not r.local:party.remove_record(r.key)
  party.set_own_peer(1);game.travel.persist_history=not "--test-session" in OS.get_cmdline_user_args()

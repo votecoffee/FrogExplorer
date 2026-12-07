@@ -9,6 +9,10 @@ var processed=0
 var hold={}
 var hold_until=0
 var started=0
+var last_fly_frame={}
+var fly_motion_between_packets=0
+var fly_cooldown_between_packets=0
+var fly_cooldown_errors=0
 
 func _initialize():run.call_deferred()
 func vector(value:Array)->Vector2:return Vector2(float(value[0]),float(value[1]))
@@ -30,12 +34,30 @@ func command(data:Dictionary):
   "join":game.party.lan.join(str(data.address))
   "fingerprint":game.party.lan.cached_fingerprint=str(data.value)
   "silence_input":game.party.lan.set_physics_process(not bool(data.enabled))
+  "silence_snapshots":game.party.lan.set_process(not bool(data.enabled))
   "old_epoch":game.party.lan.input_frame.rpc_id(1,0,game.party.lan.network_epoch-1,999999,{"move":Vector2(1,0),"aux":Vector2.ZERO,"triggers":Vector2.ZERO,"resize":1.0})
   "setup_catch":
    if game.party.lan.role=="host":
     var record=game.party.record_key(str(data.key))
     if not record.is_empty():record.slot.rides.clear_for_travel();record.slot.pilot.reset_position(Vector3(2.4,.2,3.2))
   "quit":game.shutdown.call_deferred(0)
+
+func observe_fly_frame():
+ var lan=game.party.lan
+ if lan.role!="client" or lan.server_sequence<0 or game.woodland.flies.is_empty():
+  last_fly_frame.clear()
+  return
+ var fly=game.woodland.flies[0]
+ var position:Vector3=fly.node.position
+ var wing:float=fly.left_wing.rotation.z
+ var cooldown:float=fly.respawn
+ if last_fly_frame.get("seq",-1)==lan.server_sequence and last_fly_frame.get("epoch",-1)==lan.network_epoch:
+  if fly.node.visible and position.distance_to(last_fly_frame.position)>.0001 and absf(wing-last_fly_frame.wing)>.0001:
+   fly_motion_between_packets+=1
+  if last_fly_frame.cooldown>0.0:
+   fly_cooldown_between_packets+=1
+   if cooldown!=last_fly_frame.cooldown or fly.node.visible:fly_cooldown_errors+=1
+ last_fly_frame={"seq":lan.server_sequence,"epoch":lan.network_epoch,"position":position,"wing":wing,"cooldown":cooldown}
 
 func observe()->Dictionary:
  var players=[]
@@ -44,7 +66,9 @@ func observe()->Dictionary:
   players.append({"key":r.key,"peer":r.peer,"index":r.index,"local":r.local,"position":[p.position.x,p.position.y,p.position.z],"scale":p.metrics.factor,"species":p.species,"mode":p.mode,"clip":p.current_clip,"ride":ride.kind,"ride_notice":ride.last_notice,"ride_prop":is_instance_valid(ride.prop),"parachute_lines":ride.suspension.size(),"ride_collision":ride.body.collision_layer if ride.active() else -1,"physics":p.is_physics_processing(),"score":p.flies_caught,"carried_fly":p.carried_fly.visible,"camera":r.slot.camera_rig.view_mode})
  var flies=[]
  for fly in game.woodland.flies:flies.append(fly.respawn)
- return {"role":game.party.lan.role,"status":game.party.lan.status,"own_peer":game.party.own_peer,"place":game.travel.current_id,"epoch":game.travel.map_epoch,"net_epoch":game.party.lan.network_epoch,"busy":game.travel.busy,"players":players,"views":game.party.panels.size(),"processed":processed,"flies":flies,"snapshots":game.party.lan.snapshots.size(),"server_sequence":game.party.lan.server_sequence,"ros_client_mode":game.ros.client_mode}
+ var fly_animation={"moving_frames":fly_motion_between_packets,"cooldown_frames":fly_cooldown_between_packets,
+  "cooldown_errors":fly_cooldown_errors,"time":game.party.lan.fly_visual_time,"host_time":game.woodland.elapsed}
+ return {"fly_animation":fly_animation,"role":game.party.lan.role,"status":game.party.lan.status,"own_peer":game.party.own_peer,"place":game.travel.current_id,"epoch":game.travel.map_epoch,"net_epoch":game.party.lan.network_epoch,"busy":game.travel.busy,"players":players,"views":game.party.panels.size(),"processed":processed,"flies":flies,"snapshots":game.party.lan.snapshots.size(),"server_sequence":game.party.lan.server_sequence,"ros_client_mode":game.ros.client_mode}
 
 func run():
  var port=24971;var count=2
@@ -55,6 +79,7 @@ func run():
   if arg.begins_with("--probe-pads="):count=int(arg.trim_prefix("--probe-pads="))
  if folder.is_empty() or label.is_empty():quit(2);return
  game=load("res://main.tscn").instantiate();root.add_child(game)
+ process_frame.connect(observe_fly_frame)
  await create_timer(.3).timeout
  base_device=40 if label=="host" else 60
  game.party.records[0].device=base_device;game.controls.assign_device(base_device)

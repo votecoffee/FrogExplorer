@@ -142,7 +142,7 @@ Use Logitech **F710 or F310 controllers in X mode**. Keep the controller's MODE 
 
 Press **Start on each additional controller** to join up to four local frogs. Two players use left/right split screen; three or four use a grid. Each player owns their frog, size, camera and vehicle. Keyboard input belongs to Player 1.
 
-**F4** opens LAN host/join controls for up to eight frogs across computers. Install the same source revision, Godot version and optional asset set on every computer. The host's Player 1 chooses travel for the group. ENet uses UDP **24970** by default; allow that port on the host's local firewall when connecting from another computer. Asset files are not streamed to clients. LAN clients suspend their local ROS bridge ownership.
+**F4** opens LAN host/join controls for up to eight frogs across computers. Install the same source revision, Godot version and optional asset set on every computer. The host's Player 1 chooses travel for the group. ENet uses UDP **24970** by default; allow that port on the host's local firewall when connecting from another computer. Asset files are not streamed to clients. LAN clients suspend their local ROS bridge ownership. Flies animate between host updates, and the host decides catches and respawns.
 
 ```powershell
 .\scripts\run_windows.ps1 -HostLan
