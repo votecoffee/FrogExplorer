@@ -259,6 +259,9 @@ func _snapshot(r:Dictionary)->Dictionary:
   data.climb_phase=p.climb_phase
   data.climb_grip=p.climb_grip_weight()
  if swimming:data.swim_phase=p.swim_phase
+ if p.mode=="WADE" and not ride.active() and not p.wade_footfalls.is_empty():
+  data.wade_step=p.wade_step
+  data.wade_footfalls=p.wade_footfalls
  if p.swim_jump_pending:data.swim_jump_pending=true
  if p.carried_fly.visible:data.tongue_fly=true
  if p.visual_root.position!=Vector3.ZERO:data.visual_offset=p.visual_root.position
@@ -326,6 +329,11 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
    # Carry the last bark correction into the offset as the client releases its pads.
    p.visual_root.global_position+=p.bark_pose_offset()
  p.mode=str(data.mode);p.velocity=data.velocity;p.visual_root.quaternion=p.visual_root.quaternion.slerp(data.basis,1-exp(-delta*25)) if not warp else data.basis
+ var wade_step=int(data.get("wade_step",0))
+ if snap_position or wade_step>int(r.get("wade_step_seen",0)):
+  r.wade_step_seen=wade_step
+  if not snap_position and p.mode=="WADE" and not rides.active():
+   p.woodland.wading_footfalls(data.wade_footfalls,size)
  p.swim_jump_pending=bool(data.get("swim_jump_pending",false))
  var visual_offset:Vector3=data.get("visual_offset",Vector3.ZERO)
  p.visual_root.position=visual_offset if snap_position else p.visual_root.position.lerp(visual_offset,travel_weight)

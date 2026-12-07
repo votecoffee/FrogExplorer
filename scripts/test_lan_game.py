@@ -87,6 +87,14 @@ def main():
         check(player('host',second_key)['scale']==1 and player('host',host_key)['scale']==1,'Remote resizing leaves other frogs unchanged')
         send('client','axes',triggers=[0,0],resize=0,duration=.05);time.sleep(.25)
         send('client','action',action='reset_size');check(wait(lambda:abs(player('host',client_key)['scale']-1)<.001),'Remote reset size returns to baseline')
+        send('host','setup_wade',key=second_key)
+        check(wait(lambda:player('host',second_key)['mode']=='WADE' and player('client',second_key)['mode']=='WADE'),
+              'The remote frog finds footing in the pond shallows')
+        send('client','axes',player=1,move=[1,0],duration=1.05)
+        check(wait(lambda:player('host',second_key)['wade_step']>0
+                   and player('client',second_key)['wade_step_seen']>0 and state('client')['wading_rings']>0),
+              'Real LAN snapshots place remote footfall ripples in the shallows')
+        send('client','axes',player=1,duration=.05)
         # Place an owned frog at a known catch location on the authoritative host.
         send('host','setup_catch',key=client_key);time.sleep(.2);send('client','action',action='catch_fly')
         check(wait(lambda:player('host',client_key)['score']==1 and player('client',client_key)['score']==1),'Fly catch and score are decided by the host and replicated')

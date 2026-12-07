@@ -127,6 +127,8 @@ var swim_pitch=0.0
 var swim_jump_pending=false
 var swim_jump_blocked_time=0.0
 var shore_exit_pending=false
+var wade_step=0
+var wade_footfalls=PackedVector3Array()
 var idle_spine_rotation=Quaternion.IDENTITY
 var walk_reference_speed=WALK_CADENCE_REFERENCE
 var walk_max_rate=MAX_WALK_RATE
@@ -265,8 +267,11 @@ func _ground_animation(displacement:Vector3,yaw_delta:float,delta:float):
  if movement.dot(forward())<-.5*movement.length():rate=-rate
  _play("Slow_Walk",rate)
  if foot_plant and player.current_animation=="Slow_Walk":
-  foot_plant.sample_ground(self,woodland,player.current_animation_position/player.current_animation_length,
-   metrics.factor,delta)
+  var footfalls=foot_plant.sample_ground(self,woodland,
+   player.current_animation_position/player.current_animation_length,metrics.factor,delta,mode=="WADE")
+  if not footfalls.is_empty() and woodland.wading_footfalls(footfalls,metrics.factor):
+   wade_step+=1
+   wade_footfalls=footfalls
 
 func _water_transition(clip):
  if not player or not player.has_animation(clip):return
@@ -496,6 +501,7 @@ func request_action(action):
 
 func release_contacts():
  perch_exit_input=Vector2.ZERO
+ wade_footfalls.clear()
  _clear_jump()
  if foot_plant:foot_plant.clear()
  if mode=="CLIMB":_leave_tree()
@@ -816,6 +822,7 @@ func _physics_process(delta):
   return
  var water_depth=woodland.water_depth_at(global_position)
  _update_water_contact(size,water_depth)
+ if mode!="WADE":wade_footfalls.clear()
  if jump_phase==JumpPhase.CROUCH:
   jump_elapsed+=delta
   var windup=clampf(.052*sqrt(jump_factor),.035,.075)

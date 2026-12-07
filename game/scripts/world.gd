@@ -226,15 +226,31 @@ func _create_pond_splash_audio():
   add_child(voice)
   pond_splash_voices.append(voice)
 
-func _play_pond_splash(at:Vector3,size_scale:float,power:float):
+func _play_pond_splash(at:Vector3,size_scale:float,power:float,trim_db:=0.0):
  var voice=pond_splash_voices[next_pond_splash_voice]
  next_pond_splash_voice=(next_pond_splash_voice+1)%POND_SPLASH_VOICES
  voice.stop()
  voice.position=at+Vector3.UP*.018
  voice.stream=POND_PLIP if power<.50 else POND_SPLASH
- voice.volume_db=lerpf(-10.0,-1.5,power)
+ voice.volume_db=lerpf(-10.0,-1.5,power)+trim_db
  voice.pitch_scale=clampf(lerpf(1.10,.95,power)/sqrt(size_scale),.65,1.38)
  voice.play()
+
+func wading_footfalls(contacts:PackedVector3Array,size:float)->bool:
+ if not pond_material:return false
+ var scale_at_water=clampf(sqrt(size),.5,2.5)
+ var first_wet_contact=Vector3.INF
+ for floor_point in contacts:
+  var surface=water_level_at(floor_point.x,floor_point.z)
+  var depth=surface-floor_point.y
+  if depth<=.009*size or depth>.20*size:continue
+  var center=to_local(Vector3(floor_point.x,surface,floor_point.z))
+  _add_pond_ripple(Vector2(center.x,center.z),.48*scale_at_water,.25,.022)
+  if not first_wet_contact.is_finite():first_wet_contact=center
+ if not first_wet_contact.is_finite():return false
+ # Two feet can plant on the same beat. Give them separate rings and one tap.
+ _play_pond_splash(first_wet_contact,scale_at_water,0.0,-7.0)
+ return true
 
 func _emit_pond_splash(at:Vector3,size_scale:float,power:float):
  _play_pond_splash(at,size_scale,power)
@@ -287,7 +303,10 @@ func update_pond_ripples(players:Array[Dictionary],delta:float):
    # Sliding along a pad rim can lower the capsule even with zero vertical velocity.
    var downward_motion=(previous.position.y-at.y)/sample_duration
    var impact_speed=maxf(downward_motion,-minf(vertical_speed,previous.vertical_speed))
-   stride=_pond_ripple_step(at,previous.position,size,frog.mode,previous.stride,impact_speed)
+   var wake_strength=0.0
+   if frog.mode=="SWIM":wake_strength=.42
+   elif frog.mode=="WADE" and not frog.foot_plant:wake_strength=.28
+   stride=_pond_ripple_step(at,previous.position,size,wake_strength,previous.stride,impact_speed)
   next_tracks[key]={"position":at,"size":size,"stride":stride,"vertical_speed":vertical_speed}
  pond_tracks=next_tracks
 
@@ -307,7 +326,7 @@ func update_pond_ripples(players:Array[Dictionary],delta:float):
  pond_material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
  if not pond_ripples.is_empty():pond_material.set_shader_parameter("pond_ripples",shader_ripples)
 
-func _pond_ripple_step(at:Vector3,from:Vector3,size:float,mode:String,stride:float,impact_speed:float)->float:
+func _pond_ripple_step(at:Vector3,from:Vector3,size:float,wake_strength:float,stride:float,impact_speed:float)->float:
  var travel=at-from
  # Large pose discontinuities are travel or reset, not surface contact.
  if travel.length()>.26*maxf(1.0,size) or not is_finite(water_level_at(at.x+global_position.x,at.z+global_position.z)):
@@ -329,11 +348,11 @@ func _pond_ripple_step(at:Vector3,from:Vector3,size:float,mode:String,stride:flo
    _add_pond_ripple(center,radius_scale,.52,leaf.x)
    return 0.0
 
- if mode not in ["SWIM","WADE"] or WATER-at.y>.18*size:return 0.0
+ if wake_strength<=0.0 or WATER-at.y>.18*size:return 0.0
  stride+=Vector2(travel.x,travel.z).length()
  var spacing=.24*size
  if stride>=spacing:
-  _add_pond_ripple(center,radius_scale,.42 if mode=="SWIM" else .28)
+  _add_pond_ripple(center,radius_scale,wake_strength)
   stride=fposmod(stride,spacing)
  return stride
 

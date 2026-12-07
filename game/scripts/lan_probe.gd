@@ -40,6 +40,13 @@ func command(data:Dictionary):
    if game.party.lan.role=="host":
     var record=game.party.record_key(str(data.key))
     if not record.is_empty():record.slot.rides.clear_for_travel();record.slot.pilot.reset_position(Vector3(2.4,.2,3.2))
+  "setup_wade":
+   if game.party.lan.role=="host":
+    var record=game.party.record_key(str(data.key))
+    if not record.is_empty():
+     var shelf=WoodlandWorld.WEST_SHELF_CENTER
+     record.slot.pilot.select_species(4)
+     record.slot.pilot.arrive_at_default_size(Vector3(shelf.x-.27,.08,shelf.y))
   "quit":game.shutdown.call_deferred(0)
 
 func observe_fly_frame():
@@ -63,7 +70,8 @@ func observe()->Dictionary:
  var players=[]
  for r in game.party.records:
   var p=r.slot.pilot;var ride=r.slot.rides
-  players.append({"key":r.key,"peer":r.peer,"index":r.index,"local":r.local,"position":[p.position.x,p.position.y,p.position.z],"scale":p.metrics.factor,"species":p.species,"mode":p.mode,"clip":p.current_clip,"ride":ride.kind,"ride_notice":ride.last_notice,"ride_prop":is_instance_valid(ride.prop),"parachute_lines":ride.suspension.size(),"ride_collision":ride.body.collision_layer if ride.active() else -1,"physics":p.is_physics_processing(),"score":p.flies_caught,"carried_fly":p.carried_fly.visible,"camera":r.slot.camera_rig.view_mode})
+  players.append({"key":r.key,"peer":r.peer,"index":r.index,"local":r.local,"position":[p.position.x,p.position.y,p.position.z],"scale":p.metrics.factor,"species":p.species,"mode":p.mode,"clip":p.current_clip,"ride":ride.kind,"ride_notice":ride.last_notice,"ride_prop":is_instance_valid(ride.prop),"parachute_lines":ride.suspension.size(),"ride_collision":ride.body.collision_layer if ride.active() else -1,"physics":p.is_physics_processing(),"score":p.flies_caught,"carried_fly":p.carried_fly.visible,"camera":r.slot.camera_rig.view_mode,
+   "wade_step":p.wade_step,"wade_step_seen":int(r.get("wade_step_seen",0))})
  var flies=[]
  for fly in game.woodland.flies:flies.append(fly.respawn)
  var pose=[]
@@ -73,7 +81,8 @@ func observe()->Dictionary:
   pose=[position.x,position.y,position.z,fly.left_wing.rotation.z]
  var fly_animation={"moving_frames":fly_motion_between_packets,"cooldown_frames":fly_cooldown_between_packets,
   "cooldown_errors":fly_cooldown_errors,"time":game.party.lan.fly_visual_time,"host_time":game.woodland.elapsed,"pose":pose}
- return {"fly_animation":fly_animation,"role":game.party.lan.role,"status":game.party.lan.status,"own_peer":game.party.own_peer,"place":game.travel.current_id,"epoch":game.travel.map_epoch,"net_epoch":game.party.lan.network_epoch,"busy":game.travel.busy,"players":players,"views":game.party.panels.size(),"processed":processed,"flies":flies,"snapshots":game.party.lan.snapshots.size(),"server_sequence":game.party.lan.server_sequence,"ros_client_mode":game.ros.client_mode}
+ var wading_rings=game.woodland.pond_ripples.filter(func(ring):return is_equal_approx(ring.strength,.25)).size()
+ return {"fly_animation":fly_animation,"role":game.party.lan.role,"status":game.party.lan.status,"own_peer":game.party.own_peer,"place":game.travel.current_id,"epoch":game.travel.map_epoch,"net_epoch":game.party.lan.network_epoch,"busy":game.travel.busy,"players":players,"views":game.party.panels.size(),"processed":processed,"flies":flies,"snapshots":game.party.lan.snapshots.size(),"server_sequence":game.party.lan.server_sequence,"ros_client_mode":game.ros.client_mode,"wading_rings":wading_rings}
 
 func run():
  var port=24971;var count=2

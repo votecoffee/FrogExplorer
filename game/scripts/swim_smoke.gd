@@ -450,6 +450,78 @@ func check_west_bank_features():
   "Steering around the boulder reaches walkable shore without a jump in height")
  measurements["west_boulder"]={"blocked_x_m":stopped.x,"detour_z_m":clear_side,"detour_exit_x_m":pilot.position.x}
 
+func check_wading_footfalls():
+ var world=game.woodland as WoodlandWorld
+ var shelf=WoodlandWorld.WEST_SHELF_CENTER
+ var record=game.party.record_for(game)
+ controls.neutralize()
+ pilot.select_species(4)
+ pilot.arrive_at_default_size(Vector3(shelf.x-.27,.08,shelf.y))
+ await step(80)
+ var still=pilot.mode=="WADE" and pilot.current_clip=="Living_Idle"
+ var sequence=pilot.wade_step
+ var initial_voice=world.next_pond_splash_voice
+ await step(24)
+ still=still and pilot.wade_step==sequence and world.next_pond_splash_voice==initial_voice
+
+ var frames:Array[Dictionary]=[]
+ var aligned_rings=0
+ var loudest_tap=-INF
+ var sounds_match=true
+ hold(Vector2.RIGHT)
+ for tick in 85:
+  await physics_frame
+  if pilot.wade_step==sequence:continue
+  sequence=pilot.wade_step
+  frames.append(game.party.lan._snapshot(record))
+  var voice_index=posmod(world.next_pond_splash_voice-1,world.pond_splash_voices.size())
+  var voice=world.pond_splash_voices[voice_index]
+  sounds_match=sounds_match and voice.stream==WoodlandWorld.POND_PLIP and voice.playing
+  loudest_tap=maxf(loudest_tap,voice.volume_db)
+  for point in pilot.wade_footfalls:
+   var local=world.to_local(point)
+   var center=Vector2(local.x,local.z)
+   var planted=pilot.foot_plant.limbs.any(func(limb):
+    return limb.planted and Vector2(limb.anchor.x,limb.anchor.z).distance_to(Vector2(point.x,point.z))<.002)
+   var ripple=world.pond_ripples.any(func(ring):
+    return is_equal_approx(ring.strength,.25) and ring.center.distance_to(center)<.002)
+   if planted and ripple:aligned_rings+=1
+ check(frames.size()>=3 and aligned_rings>=4 and sounds_match and loudest_tap<=-16.0,
+  "Wading plays quiet taps and makes ripples under the planted toes")
+
+ controls.neutralize()
+ await step(40)
+ sequence=pilot.wade_step
+ initial_voice=world.next_pond_splash_voice
+ await step(35)
+ check(still and pilot.wade_step==sequence and world.next_pond_splash_voice==initial_voice,
+  "Standing in the shallows leaves the planted feet quiet")
+
+ var remote_ok=false
+ if frames.size()>=2:
+  var remote=game.party.add_record(42,0,false)
+  remote.slot.pilot.set_physics_process(false)
+  var lan=game.party.lan
+  initial_voice=world.next_pond_splash_voice
+  var first=frames[0]
+  var second=frames[1]
+  first.key=remote.key
+  second.key=remote.key
+  lan._apply(remote,first,1.0/30.0)
+  var no_past_step=world.next_pond_splash_voice==initial_voice
+  lan._apply(remote,second,1.0/30.0)
+  var new_voice=world.next_pond_splash_voice
+  lan._apply(remote,second,1.0/30.0)
+  remote_ok=(no_past_step and new_voice==(initial_voice+1)%WoodlandWorld.POND_SPLASH_VOICES
+   and world.next_pond_splash_voice==new_voice)
+  game.party.remove_record(remote.key)
+ check(remote_ok,"LAN replicas play each new wading footfall once")
+ var dry=world.lily_fly_pad.global_position+Vector3.UP*.01
+ check(not world.wading_footfalls(PackedVector3Array([dry]),1.0),
+  "A footfall on the dry top of the lily pad stays quiet")
+ measurements["wading_footfalls"]={"beats":frames.size(),"aligned_toe_ripples":aligned_rings,
+  "tap_volume_db":loudest_tap,"replica_once":remote_ok}
+
 func supported_by(surface:MeshInstance3D)->bool:
  if not pilot.is_on_floor():return false
  var at=pilot.global_position
@@ -1055,6 +1127,7 @@ func run():
  await check_banks()
  await check_woodland_log()
  await check_west_bank_features()
+ await check_wading_footfalls()
  await check_woodland_ledge()
  await check_obstruction()
  await check_replica()

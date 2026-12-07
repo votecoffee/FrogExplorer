@@ -37,6 +37,7 @@ class Limb:
  var tip:int
  var phase_offset:float
  var planted=false
+ var was_swinging=false
  var anchor=Vector3.ZERO
  var weight=0.0
  var home=Vector3.ZERO
@@ -141,6 +142,7 @@ func clear(fade_stride:bool=false):
  if not fade_stride:stride_blend=0.0
  for limb in limbs:
   limb.planted=false
+  limb.was_swinging=false
   limb.weight=0.0
 
 func _stride_target(limb:Limb,step:float)->Vector3:
@@ -158,8 +160,10 @@ func _stride_target(limb:Limb,step:float)->Vector3:
   target.z+=lerpf(half_stride,-half_stride,(step-stance_start)/(1.0-stance_start))
  return target
 
-func sample_ground(pilot:CharacterBody3D,world:WoodlandWorld,phase:float,size:float,delta:float):
+func sample_ground(pilot:CharacterBody3D,world:WoodlandWorld,phase:float,size:float,delta:float,
+ report_footfalls:=false)->PackedVector3Array:
  if standing:clear(true)
+ var footfalls=PackedVector3Array()
  var resized=not is_equal_approx(body_scale,size)
  body_scale=size
  var rig=get_skeleton()
@@ -169,6 +173,7 @@ func sample_ground(pilot:CharacterBody3D,world:WoodlandWorld,phase:float,size:fl
   if stride_playing:limb.stride_target=_stride_target(limb,step)
   if step<stance_start:
    limb.planted=false
+   limb.was_swinging=true
    limb.weight=0.0
    continue
   if resized or not limb.planted:
@@ -183,8 +188,11 @@ func sample_ground(pilot:CharacterBody3D,world:WoodlandWorld,phase:float,size:fl
     var clearance=limb.home.y if stride_playing else TIP_CLEARANCE_M
     limb.anchor=floor_hit.position+Vector3.UP*clearance*size
     limb.planted=true
+    if report_footfalls and limb.was_swinging:footfalls.append(floor_hit.position)
+    limb.was_swinging=false
   var envelope=smoothstep(stance_start,stance_start+.07,step)*(1.0-smoothstep(.93,1.0,step))
   limb.weight=move_toward(limb.weight,envelope,delta*24.0)
+ return footfalls
 
 func _find_floor(pilot:CharacterBody3D,world:WoodlandWorld,tip:Vector3)->Dictionary:
  var hit=world.ground_hit(tip+Vector3.UP*.065*body_scale,tip.y-.085*body_scale,
