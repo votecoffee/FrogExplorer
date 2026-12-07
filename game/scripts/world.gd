@@ -6,6 +6,7 @@ const POND = Vector2(3.45,2.7)
 const WEST_SHELF_CENTER=Vector2(-2.55,-.72)
 const WEST_SHELF_RADII=Vector2(.96,.78)
 const WEST_SHELF_DEPTH=.055
+const UPPER_PERCH_TREE=14
 var trees: Array[Dictionary] = []
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
@@ -203,7 +204,7 @@ func _woodland():
    var a=j*TAU/4;_branch(tree,bark,Vector3(0,.25,0),Vector3(cos(a)*radius*2,.03,sin(a)*radius*2),.07)
   var record={"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":canopy,"collider":trunk_collider}
   if i==1:record.perch=_west_bank_perch(tree,bark)
-  if i==14:record.perch=_upper_west_bank_perch(tree,bark)
+  if i==UPPER_PERCH_TREE:record.perch=_upper_west_bank_perch(tree,bark)
   trees.append(record)
 
 func _west_bank_perch(tree:Node3D,bark:Material)->Dictionary:
@@ -220,6 +221,7 @@ func _upper_west_bank_perch(tree:Node3D,bark:Material)->Dictionary:
  var tip=Vector3(-.12,3.28,-1.94)
  _branch(tree,bark,Vector3(0,2.95,-.05),shoulder,.23)
  var perch=_build_branch_perch(tree,bark,"UpperWestBankBranch",shoulder,tip)
+ perch.fly_home=shoulder.lerp(tip,.81)+Vector3.UP*.44
  _branch(tree,bark,Vector3(-.07,3.22,-1.35),Vector3(-.45,3.42,-1.75),.045)
  return perch
 
@@ -339,9 +341,20 @@ func _flies():
   var home=Vector3(cos(a)*POND.x*r,maxf(.20,ground_height(cos(a)*POND.x*r,sin(a)*POND.y*r)+.30),sin(a)*POND.y*r)
   if i>=12:home=trunk_point(trees[i-12],Vector3(.45,1.2+float(i%2)*.7,.35))
   if i==0:home=Vector3(2.35,.42,2.75)
-  var fly=Node3D.new();add_child(fly);mesh_instance(fly_mesh,body,Vector3.ZERO,Vector3(.018,.015,.025),fly)
-  mesh_instance(fly_mesh,wings,Vector3(.018,.009,0),Vector3(.024,.003,.018),fly);mesh_instance(fly_mesh,wings,Vector3(-.018,.009,0),Vector3(.024,.003,.018),fly)
-  flies.append({"node":fly,"home":home,"phase":i*2.7,"respawn":0.0})
+  _add_fly(home,body,wings)
+ var tree=trees[UPPER_PERCH_TREE]
+ var canopy_fly=_add_fly(trunk_point(tree,tree.perch.fly_home),body,wings)
+ canopy_fly.name="UpperPerchFly"
+
+func _add_fly(home:Vector3,body:Material,wings:Material)->Node3D:
+ var fly=Node3D.new()
+ fly.position=home
+ add_child(fly)
+ mesh_instance(fly_mesh,body,Vector3.ZERO,Vector3(.018,.015,.025),fly)
+ mesh_instance(fly_mesh,wings,Vector3(.018,.009,0),Vector3(.024,.003,.018),fly)
+ mesh_instance(fly_mesh,wings,Vector3(-.018,.009,0),Vector3(.024,.003,.018),fly)
+ flies.append({"node":fly,"home":home,"phase":flies.size()*2.7,"respawn":0.0})
+ return fly
 
 func _process(delta):
  elapsed+=delta

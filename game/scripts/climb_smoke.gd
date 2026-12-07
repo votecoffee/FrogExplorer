@@ -1,7 +1,7 @@
 extends SceneTree
 
 const HEADINGS=16
-const WEST_BANK_NEIGHBOR=14
+const WEST_BANK_NEIGHBOR=WoodlandWorld.UPPER_PERCH_TREE
 var game:Node3D
 var pilot:FrogPilot
 var controls:ExplorerControls
@@ -869,8 +869,47 @@ func check_upper_perch(lower_foot:Vector3)->Dictionary:
  var walked=Vector2(pilot.position.x-landed_at.x,pilot.position.z-landed_at.z).length()
  var walking_on_branch=on_perch(upper) and pilot.current_clip=="Slow_Walk"
  check(landed and walking_on_branch and walked>.60,"The upper branch supports a walk along its crown")
+ var fly=await check_upper_perch_fly(world,upper)
  return {"branch_height_m":branch_height,"height_gain_m":landed_at.y-lower_foot.y,"landed":landed,
-  "rise_on_trunk_m":reached_height-climb_start,"walked_m":walked,"walking_on_branch":walking_on_branch}
+  "rise_on_trunk_m":reached_height-climb_start,"walked_m":walked,"walking_on_branch":walking_on_branch,"fly":fly}
+
+func check_upper_perch_fly(world:WoodlandWorld,upper:MeshInstance3D)->Dictionary:
+ controls.neutralize()
+ await step(20)
+ var fly_node=world.get_node_or_null("UpperPerchFly") as Node3D
+ var fly_index=-1
+ for index in world.flies.size():
+  if world.flies[index].node==fly_node:fly_index=index;break
+ check(fly_index>=0,"The upper perch has a fly in the same roster as the pond flies")
+ if fly_index<0:return {}
+ var fly=world.flies[fly_index]
+ var range_m=pilot.metrics.tongue_range()
+ var distance_m=pilot.eye_position().distance_to(fly_node.global_position)
+ var target=world.nearest_fly(pilot.eye_position(),range_m)
+ var below=fly_node.global_position
+ below.y=world.ground_height(below.x,below.z)+.30
+ check(world.nearest_fly(below,range_m)!=fly_index and target==fly_index and on_perch(upper)
+  and game.marker.visible and game.marker.global_position.distance_to(fly_node.global_position)<.15,
+  "An ordinary-size frog can target the canopy fly from the branch while the forest floor is out of range")
+ var before=pilot.flies_caught
+ controls.pending.append("catch_fly")
+ await step(30)
+ var scored=pilot.flies_caught==before+1
+ var hidden=fly.respawn>0 and not fly_node.visible
+ check(scored and hidden and not game.marker.visible and on_perch(upper),
+  "The usual tongue action catches the canopy fly and increases the score once")
+ var wait_ticks=0
+ for tick in 350:
+  if fly.respawn<=0 and fly_node.visible:break
+  await physics_frame
+  wait_ticks=tick+1
+ await step(2)
+ var nearby=world.nearest_fly(pilot.eye_position(),range_m)==fly_index
+ var near_home=fly_node.position.distance_to(fly.home)<.25
+ var respawned=wait_ticks>200 and fly_node.visible and nearby and near_home and game.marker.visible
+ check(respawned and pilot.flies_caught==before+1,"The fly respawns near the upper branch and can be targeted again")
+ return {"distance_from_frog_m":distance_m,"scored_once":scored,"hidden_after_catch":hidden,
+  "respawned_at_perch":respawned,"remaining_cooldown_ticks":wait_ticks}
 
 func check_perch_transfers(perch:MeshInstance3D,foot:Vector3):
  var held=await jump_from_perch(perch,foot,false)
