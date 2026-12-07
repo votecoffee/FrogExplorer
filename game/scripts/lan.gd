@@ -258,7 +258,9 @@ func _snapshot(r:Dictionary)->Dictionary:
  if climbing:
   data.climb_phase=p.climb_phase
   data.climb_grip=p.climb_grip_weight()
- if swimming:data.swim_phase=p.swim_phase
+ if swimming:
+  data.swim_phase=p.swim_phase
+  if p.swim_kick_power>0.0:data.swim_kick_power=p.swim_kick_power
  if p.mode=="WADE" and not ride.active() and not p.wade_footfalls.is_empty():
   data.wade_step=p.wade_step
   data.wade_footfalls=p.wade_footfalls
@@ -329,6 +331,7 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
    # Carry the last bark correction into the offset as the client releases its pads.
    p.visual_root.global_position+=p.bark_pose_offset()
  p.mode=str(data.mode);p.velocity=data.velocity;p.visual_root.quaternion=p.visual_root.quaternion.slerp(data.basis,1-exp(-delta*25)) if not warp else data.basis
+ p.swim_kick_power=float(data.get("swim_kick_power",0.0))
  var wade_step=int(data.get("wade_step",0))
  if snap_position or wade_step>int(r.get("wade_step_seen",0)):
   r.wade_step_seen=wade_step

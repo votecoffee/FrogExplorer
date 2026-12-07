@@ -17,6 +17,8 @@ const LILY_FLY_REST=1.60
 const LILY_FLY_TRANSITION=.44
 const POND_RIPPLE_LIMIT=12 # water.gdshader has the same uniform capacity.
 const POND_RIPPLE_LIFE=1.15
+const POND_SWIM_KICK_PHASE=.22
+const POND_SWIM_WAKE_START_RADIUS=.035
 const POND_DROPLET_LIMIT=96
 const POND_DROPLET_GRAVITY=9.0
 const POND_AMBIENCE_BUS=&"Pond Ambience"
@@ -296,18 +298,22 @@ func update_pond_ripples(players:Array[Dictionary],delta:float):
   var key:int=frog.get_instance_id()
   var at=to_local(frog.global_position)
   var size:float=frog.metrics.factor
+  var swimming:bool=frog.mode=="SWIM" and frog.current_clip=="Swim" and frog.swim_kick_power>0.0
   var vertical_speed:float=frog.velocity.y
   var stride=0.0
   var previous:Dictionary=pond_tracks.get(key,{})
   if not previous.is_empty() and is_equal_approx(size,previous.size):
-   # Sliding along a pad rim can lower the capsule even with zero vertical velocity.
-   var downward_motion=(previous.position.y-at.y)/sample_duration
-   var impact_speed=maxf(downward_motion,-minf(vertical_speed,previous.vertical_speed))
-   var wake_strength=0.0
-   if frog.mode=="SWIM":wake_strength=.42
-   elif frog.mode=="WADE" and not frog.foot_plant:wake_strength=.28
-   stride=_pond_ripple_step(at,previous.position,size,wake_strength,previous.stride,impact_speed)
-  next_tracks[key]={"position":at,"size":size,"stride":stride,"vertical_speed":vertical_speed}
+   var from:Vector3=previous.position
+   # Skip resets and teleports before sampling contact or kick motion.
+   if at.distance_to(from)<=.26*maxf(1.0,size) and is_finite(water_level_at(frog.global_position.x,frog.global_position.z)):
+    # Sliding along a pad rim can lower the capsule even with zero vertical velocity.
+    var downward_motion=(from.y-at.y)/sample_duration
+    var impact_speed=maxf(downward_motion,-minf(vertical_speed,previous.vertical_speed))
+    var wade_fallback:bool=frog.mode=="WADE" and not frog.foot_plant
+    stride=_pond_ripple_step(at,from,size,wade_fallback,previous.stride,impact_speed)
+    if swimming and previous.swimming:_swim_wake_step(frog,(WATER-at.y)/size,previous.swim_phase)
+  next_tracks[key]={"position":at,"size":size,"stride":stride,"vertical_speed":vertical_speed,
+   "swimming":swimming,"swim_phase":frog.swim_phase}
  pond_tracks=next_tracks
 
  _update_pond_spray(delta)
@@ -326,11 +332,23 @@ func update_pond_ripples(players:Array[Dictionary],delta:float):
  pond_material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
  if not pond_ripples.is_empty():pond_material.set_shader_parameter("pond_ripples",shader_ripples)
 
-func _pond_ripple_step(at:Vector3,from:Vector3,size:float,wake_strength:float,stride:float,impact_speed:float)->float:
+func _swim_wake_step(frog,depth:float,previous_phase:float):
+ if depth>=.18:return
+ var phase:float=frog.swim_phase
+ var advance=phase-previous_phase
+ if advance<=0.0 or advance>.40:return
+ if floori(phase-POND_SWIM_KICK_PHASE)==floori(previous_phase-POND_SWIM_KICK_PHASE):return
+ var fade=1.0-smoothstep(.09,.18,depth)
+ var strength=lerpf(.24,.42,frog.swim_kick_power)*fade
+ var radius_scale=clampf(sqrt(frog.metrics.factor),.5,2.5)
+ # Project the hind-toe sweep onto the water so the pair trails the frog.
+ for point in frog.swim_wake_feet():
+  if not is_finite(water_level_at(point.x,point.z)):continue
+  var local=to_local(point)
+  _add_pond_ripple(Vector2(local.x,local.z),radius_scale*.80,strength,POND_SWIM_WAKE_START_RADIUS)
+
+func _pond_ripple_step(at:Vector3,from:Vector3,size:float,wade_fallback:bool,stride:float,impact_speed:float)->float:
  var travel=at-from
- # Large pose discontinuities are travel or reset, not surface contact.
- if travel.length()>.26*maxf(1.0,size) or not is_finite(water_level_at(at.x+global_position.x,at.z+global_position.z)):
-  return 0.0
  var center=Vector2(at.x,at.z)
  var radius_scale=clampf(sqrt(size),.5,2.5)
  if travel.y<0.0 and impact_speed>.30*sqrt(size):
@@ -348,11 +366,11 @@ func _pond_ripple_step(at:Vector3,from:Vector3,size:float,wake_strength:float,st
    _add_pond_ripple(center,radius_scale,.52,leaf.x)
    return 0.0
 
- if wake_strength<=0.0 or WATER-at.y>.18*size:return 0.0
+ if not wade_fallback or WATER-at.y>.18*size:return 0.0
  stride+=Vector2(travel.x,travel.z).length()
  var spacing=.24*size
  if stride>=spacing:
-  _add_pond_ripple(center,radius_scale,wake_strength)
+  _add_pond_ripple(center,radius_scale,.28)
   stride=fposmod(stride,spacing)
  return stride
 

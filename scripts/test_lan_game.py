@@ -95,6 +95,13 @@ def main():
                    and player('client',second_key)['wade_step_seen']>0 and state('client')['wading_rings']>0),
               'Real LAN snapshots place remote footfall ripples in the shallows')
         send('client','axes',player=1,duration=.05)
+        send('host','setup_swim',key=second_key)
+        check(wait(lambda:player('host',second_key)['mode']=='SWIM' and player('client',second_key)['mode']=='SWIM'),
+              'The remote frog floats in open water')
+        send('client','axes',player=1,move=[0,-1],duration=1.8)
+        check(wait(lambda:player('client',second_key)['swim_kick_power']>.4 and state('client')['swim_wake_rings']>=2),
+              'Real LAN snapshots drive a paired wake behind the remote frog')
+        send('client','axes',player=1,duration=.05)
         # Place an owned frog at a known catch location on the authoritative host.
         send('host','setup_catch',key=client_key);time.sleep(.2);send('client','action',action='catch_fly')
         check(wait(lambda:player('host',client_key)['score']==1 and player('client',client_key)['score']==1),'Fly catch and score are decided by the host and replicated')

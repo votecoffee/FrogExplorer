@@ -755,10 +755,12 @@ func check_replica():
  var replica=remote.slot.pilot
  replica.set_physics_process(false)
  remote.needs_warp=true
+ pilot.swim_kick_power=.65
  var first=lan._snapshot(local)
  lan._apply(remote,first,1.0/60.0)
  check(first.clip_rate==0.0 and is_equal_approx(float(first.swim_phase),.97)
-  and is_equal_approx(float(replica.swim_phase),.97),"LAN snapshots preserve the authoritative swim phase")
+  and is_equal_approx(float(replica.swim_phase),.97) and is_equal_approx(replica.swim_kick_power,.65),
+  "LAN snapshots preserve the authoritative swim phase and power")
  check(replica.swim_jump_pending,"The LAN replica receives the pending swim jump state")
  pilot.request_action("jump")
  pilot._sample_swim(1.64)
@@ -768,6 +770,7 @@ func check_replica():
   "A LAN replica advances across the stroke seam even after a skipped update")
  check(not replica.swim_jump_pending,"The LAN replica clears the pending state on cancellation")
  pilot._sample_swim(1.0+FrogPilot.SWIM_GLIDE_PHASE)
+ pilot.swim_kick_power=0.0
  var glide=lan._snapshot(local)
  for tick in 60:
   lan._apply(remote,glide,1.0/60.0)
@@ -775,7 +778,7 @@ func check_replica():
  var time=replica.player.current_animation_position
  await step(18)
  check(absf(time/replica.player.current_animation_length-FrogPilot.SWIM_GLIDE_PHASE)<.001
-  and absf(replica.player.current_animation_position-time)<.001,
+  and absf(replica.player.current_animation_position-time)<.001 and is_zero_approx(replica.swim_kick_power),
   "An unpowered replica settles and holds the same extended pose")
  game.party.remove_record(remote.key)
 
@@ -886,14 +889,57 @@ func check_water_elevation():
 
 func check_pond_ripples():
  var world=game.woodland as WoodlandWorld
+ pilot.select_species(4)
  await enter()
  await step(80)
  check(world.pond_ripples.is_empty() and world.pond_spray.visible_instance_count==0,
   "A frog floating still leaves the pond surface calm")
  hold(Vector2.UP)
- await step(44)
- check(world.pond_ripples.any(func(ring):return is_equal_approx(ring.strength,.42)),
-  "Swimming along the surface leaves a trail of small ripples")
+ for tick in 100:
+  await physics_frame
+  if not world.pond_ripples.is_empty():break
+ var kick_phase=clip_phase()
+ var full_rings=world.pond_ripples.duplicate(true)
+ var toe_error=INF
+ var full_strength=0.0
+ var both_behind=false
+ if full_rings.size()==2:
+  toe_error=0.0
+  both_behind=true
+  for index in 2:
+   var toe=world.to_local(pilot.swim_wake_feet()[index])
+   var center:Vector2=full_rings[index].center
+   toe_error=maxf(toe_error,center.distance_to(Vector2(toe.x,toe.z)))
+   var offset=world.to_global(Vector3(center.x,0,center.y))-pilot.global_position
+   both_behind=both_behind and offset.dot(pilot.forward())<-.05
+  full_strength=full_rings[0].strength
+ check(full_rings.size()==2 and both_behind and toe_error<.075 and full_strength>.38
+  and absf(kick_phase-WoodlandWorld.POND_SWIM_KICK_PHASE)<.04,
+  "A powered surface kick sends paired ripples from the hind-toe sweep")
+
+ for tick in 60:
+  await physics_frame
+  if clip_phase()>.94:break
+ var release_phase=pilot.swim_phase
+ hold(Vector2.ZERO)
+ await step(25)
+ var crossed_kick=floori(pilot.swim_phase-WoodlandWorld.POND_SWIM_KICK_PHASE)>floori(release_phase-WoodlandWorld.POND_SWIM_KICK_PHASE)
+ var trail_only=world.pond_ripples.size()==2 and world.pond_ripples.front().age>.60
+ await step(72)
+ check(crossed_kick and trail_only and world.pond_ripples.is_empty(),
+  "Coasting through the kick phase keeps the old wake fading without another pulse")
+
+ await enter()
+ hold(Vector2.UP*.35)
+ for tick in 180:
+  await physics_frame
+  if not world.pond_ripples.is_empty():break
+ var partial_strength=world.pond_ripples.front().strength if world.pond_ripples.size()==2 else 0.0
+ check(partial_strength>.18 and partial_strength<full_strength-.075,
+  "Partial-stick swimming produces a weaker pair of kick ripples")
+ measurements["swim_wake"]={"kick_phase":kick_phase,"full_strength":full_strength,
+  "partial_strength":partial_strength,"maximum_toe_offset_m":toe_error,"glide_left_trail_only":trail_only}
+
  hold(Vector2.ZERO,Vector2.DOWN)
  await step(82)
  hold(Vector2.RIGHT,Vector2.DOWN*.35)

@@ -123,6 +123,7 @@ var climb_pose_time=CLIMB_POSE_TIME
 var climb_pose_from=Quaternion.IDENTITY
 var climb_pose_offset=Vector3.ZERO
 var swim_phase=0.0
+var swim_kick_power=0.0
 var swim_pitch=0.0
 var swim_jump_pending=false
 var swim_jump_blocked_time=0.0
@@ -330,11 +331,26 @@ func _swim_animation(displacement:Vector3,planar_input:bool,depth_input:bool,del
  var distance=kick_step.length()/metrics.factor
  if distance>SWIM_STOP_SPEED*delta:
   var cycles=minf(distance/SWIM_CYCLE_DISTANCE,SWIM_MAX_CYCLES_PER_SECOND*delta)
+  if planar_input:
+   var planar_distance=Vector2(displacement.x,displacement.z).length()
+   swim_kick_power=clampf(planar_distance/(delta*metrics.swim_speed()),0.0,1.0)
   _sample_swim(swim_phase+cycles)
  else:
   # Relax to the closest extended pose without playing an extra kick.
   var glide=swim_phase+wrapf(SWIM_GLIDE_PHASE-swim_phase,-.5,.5)
   _sample_swim(move_toward(swim_phase,glide,delta*SWIM_GLIDE_POSE_RATE))
+
+func swim_wake_feet()->PackedVector3Array:
+ var points=PackedVector3Array()
+ if foot_plant:
+  for index in [1,3]:
+   var toe=foot_plant.limbs[index].tip
+   points.append(skeleton.to_global(skeleton.get_bone_global_pose(toe).origin))
+  return points
+ # Procedural starter frogs lack the calibrated hind-toe bones.
+ var rear=global_position-forward()*(.26*metrics.factor)
+ var side=forward().cross(Vector3.UP)*(.09*metrics.factor)
+ return PackedVector3Array([rear-side,rear+side])
 
 func _swim_vertical_velocity(command:float,controlled:bool,depth:float,delta:float)->float:
  var size=metrics.factor
@@ -768,6 +784,7 @@ func _local_climb_motion(move:Vector2,strafe:float)->Vector2:
  return Vector2(move.x+strafe,-move.y).limit_length()*metrics.climb_speed()
 
 func _physics_process(delta):
+ swim_kick_power=0.0
  if not woodland or not controls or paused:
   if foot_plant:foot_plant.clear()
   return
