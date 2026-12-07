@@ -1,10 +1,14 @@
 extends SkeletonModifier3D
-## Ground contact and limb placement for the calibrated frog rigs.
+## Ground and bark contact for the calibrated frog rigs.
 
 const TIP_CLEARANCE_M = .0087
 const FULL_CORRECTION_M = .055
 const MAX_CORRECTION_M = .10
 const STANDING_SETTLE_TIME = .18
+const BARK_SWING = .44
+const BARK_BODY_CLEARANCE = .016
+const BARK_PAD_CLEARANCE = .016
+const BARK_SWING_LIFT = .030
 const TOAD_STRIDE = {
  "cycle_m":.15,"max_cycles_per_second":3.6,"stance_start":.25,"hind_phase_lead":.25,
  "fore_offset_m":.024,"hind_offset_m":.035,"fore_lift_m":.018,"hind_lift_m":.024,
@@ -41,6 +45,8 @@ class Limb:
  var rearward_offset=0.0
  var floor_drop=0.0
  var settle_from=Vector3.ZERO
+ var bark_home=Vector2.ZERO
+ var bark_step=0
 
 var limbs:Array[Limb]=[]
 var body_scale=1.0
@@ -57,8 +63,18 @@ var torso=-1
 var torso_drop=0.0
 var torso_pitch=0.0
 var torso_pitch_axis=Vector3.RIGHT
+var bark_root=-1
+var bark_tree:Dictionary
+var bark_origin=Vector3.ZERO
+var bark_tangent=Vector3.ZERO
+var bark_axis=Vector2.UP
+var bark_phase=0.0
+var bark_blend=0.0
+var bark_cycle_distance=0.0
+var bark_body_delta=Vector3.ZERO
 
 func bind_rig(rig:Skeleton3D,variant:String)->bool:
+ if variant=="red_eye_original":bark_root=rig.find_bone("root")
  var profile:Dictionary=STRIDE_PROFILES.get(variant,{})
  if not profile.is_empty():
   cycle_distance=profile.cycle_m
@@ -84,6 +100,11 @@ func bind_rig(rig:Skeleton3D,variant:String)->bool:
   else:
    _bind_limb(rig,["DEF-upper_arm","DEF-forearm","DEF-hand","Digit_hand_3"+side+"_tip"],side,phase)
    _bind_limb(rig,["DEF-thigh","DEF-shin","DEF-tarsus","Digit_foot_3"+side+"_tip"],side,.5-phase)
+ if bark_root>=0 and limbs.size()==4:
+  limbs[0].bark_home=Vector2(-.116,.153)
+  limbs[1].bark_home=Vector2(-.105,-.045)
+  limbs[2].bark_home=Vector2(.116,.153)
+  limbs[3].bark_home=Vector2(.105,-.045)
  return limbs.size()==4
 
 func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float,
@@ -113,6 +134,8 @@ func capture_standing_pose(rig:Skeleton3D,frame:Node3D,size:float):
 func clear(fade_stride:bool=false):
  stride_playing=false
  standing=false
+ bark_tree={}
+ bark_blend=0.0
  if not fade_stride:stride_blend=0.0
  for limb in limbs:
   limb.planted=false
@@ -217,8 +240,67 @@ func sample_remote_stride(phase:float,size:float):
   limb.weight=0.0
   limb.stride_target=_stride_target(limb,fposmod(phase+limb.phase_offset,1.0))
 
+func sample_bark(tree:Dictionary,origin:Vector3,phase:float,size:float,distance_per_cycle:float):
+ if bark_root<0:return
+ var center:Vector3=tree.center
+ var radial=Vector3(origin.x-center.x,0.0,origin.z-center.z).normalized()
+ var tangent=radial.cross(Vector3.UP)
+ if bark_tree.is_empty():
+  bark_axis=Vector2(0.0,1.0)
+ elif not is_equal_approx(phase,bark_phase):
+  var travel=origin-bark_origin
+  var step=Vector2(travel.dot(tangent),travel.y)
+  if step.length_squared()>.00000001:
+   bark_axis=step.normalized()*signf(phase-bark_phase)
+ bark_tree=tree
+ bark_origin=origin
+ bark_body_delta=WoodlandWorld.bark_point(tree,origin,BARK_BODY_CLEARANCE*size)-origin
+ bark_tangent=tangent
+ bark_phase=phase
+ body_scale=size
+ bark_cycle_distance=distance_per_cycle*size
+
+func _place_on_bark(rig:Skeleton3D,delta:float):
+ bark_blend=move_toward(bark_blend,1.0,delta*12.0)
+ var body=rig.get_bone_global_pose(bark_root)
+ var to_rig=rig.global_basis.inverse()
+ body.origin+=to_rig*(bark_body_delta*bark_blend)
+ rig.set_bone_global_pose(bark_root,body)
+ var radial=bark_tangent.cross(Vector3.DOWN)
+ var center:Vector3=bark_tree.center
+ var half_stride=bark_cycle_distance*(1.0-BARK_SWING)*.5
+ for limb in limbs:
+  var phase=bark_phase+limb.phase_offset
+  var step=fposmod(phase,1.0)
+  var in_stance=step>=BARK_SWING
+  var progress=(step-BARK_SWING)/(1.0-BARK_SWING) if in_stance else step/BARK_SWING
+  var sweep=lerpf(half_stride,-half_stride,progress) if in_stance else lerpf(-half_stride,half_stride,smoothstep(0.0,1.0,progress))
+  var offset=limb.bark_home*body_scale+bark_axis*sweep
+  # Keep swing targets on their own side of the torso during a sideways step.
+  var side=signf(limb.bark_home.x)
+  offset.x=side*maxf(.024*body_scale,offset.x*side)
+  var clearance=BARK_PAD_CLEARANCE if in_stance else BARK_PAD_CLEARANCE+BARK_SWING_LIFT*pow(sin(progress*PI),2)
+  var target=WoodlandWorld.bark_point(bark_tree,bark_origin+bark_tangent*offset.x+Vector3.UP*offset.y,clearance*body_scale)
+  if in_stance:
+   var stroke=floori(phase)
+   if not limb.planted or limb.bark_step!=stroke:
+    limb.anchor=target
+    limb.bark_step=stroke
+   limb.planted=true
+   var hold=smoothstep(0.0,.12,progress)*(1.0-smoothstep(.88,1.0,progress))
+   hold*=1.0-smoothstep(FULL_CORRECTION_M,MAX_CORRECTION_M,target.distance_to(limb.anchor)/body_scale)
+   target=target.lerp(limb.anchor,hold)
+  else:limb.planted=false
+  # Turn the whole palm with the trunk's curvature so the inner digits stay outside.
+  var normal=Vector3(target.x-center.x,0.0,target.z-center.z)
+  var pad_turn=Quaternion((to_rig*radial).normalized(),(to_rig*normal).normalized())
+  _place_limb(rig,limb,rig.to_local(target),bark_blend,pad_turn)
+
 func _process_modification_with_delta(delta:float):
  var rig=get_skeleton()
+ if not bark_tree.is_empty():
+  _place_on_bark(rig,delta)
+  return
  if cycle_distance>0.0:
   stride_blend=move_toward(stride_blend,1.0 if stride_playing or standing else 0.0,delta*12.0)
   if stride_blend<=0.0:return
@@ -243,18 +325,19 @@ func _anchor_weight(limb:Limb,tip:Vector3)->float:
  var error=tip.distance_to(limb.anchor)/body_scale
  return limb.weight*(1.0-smoothstep(FULL_CORRECTION_M,MAX_CORRECTION_M,error))
 
-func _place_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float):
+func _place_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float,pad_turn:=Quaternion.IDENTITY):
  if weight<=0.0:return
  var upper=rig.get_bone_global_pose(limb.upper)
  var joint=rig.get_bone_global_pose(limb.joint)
  var end=rig.get_bone_global_pose(limb.end)
  var tip=rig.get_bone_global_pose(limb.tip).origin
- var offset=target-tip
+ var pad_rotation=Quaternion.IDENTITY.slerp(pad_turn,weight)
+ var tip_offset=tip-end.origin
  var first=joint.origin-upper.origin
  var second=end.origin-joint.origin
  var first_length=first.length()
  var second_length=second.length()
- var reach=end.origin+offset*weight-upper.origin
+ var reach=tip.lerp(target,weight)-pad_rotation*tip_offset-upper.origin
  if reach.length_squared()<.00000001:return
  var axis=reach.normalized()
  # Keep the knee or elbow on the animated side of the limb.
@@ -270,7 +353,8 @@ func _place_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float):
  joint.basis=Basis(Quaternion(second.normalized(),new_second.normalized()))*joint.basis
  joint.origin=upper.origin+new_first
  end.origin=joint.origin+new_second
- # The ankle and palm keep their authored orientation in skeleton space.
+ # Ground contacts keep the authored wrist and ankle orientation.
+ end.basis=Basis(pad_rotation)*end.basis
  rig.set_bone_global_pose(limb.upper,upper)
  rig.set_bone_global_pose(limb.joint,joint)
  rig.set_bone_global_pose(limb.end,end)

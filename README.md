@@ -193,6 +193,8 @@ Ground jumps start with a brief crouch. The pose follows takeoff, ascent and des
 
 Walk into a trunk and keep holding your approach direction to climb in any camera view. The right stick or J/L circles the trunk while you climb. Release movement or change direction to use up/down for ascent and descent and either horizontal input for circling. The climb animation follows the distance the frog moves, reverses on descent, and holds when the frog stops or hits an obstacle. X/Space jumps away.
 
+The red-eyed tree frog keeps its body close to the bark and alternates diagonal pairs of feet as it climbs.
+
 Enter the pond to swim. Hold right-stick down or K to dive. Releasing depth input floats toward the surface.
 
 Pond entry and shore exit play short transition animations. Movement and depth controls remain active; jump, fly-catching, croak and silly-motion buttons can interrupt a transition. Reversing across the shoreline switches to the matching transition.

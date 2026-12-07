@@ -169,7 +169,8 @@ func set_render_layer(value:int,node:Node=null):
 
 func _play(clip,rate=1.0):
  if not player.has_animation(clip):return
- if foot_plant and (current_clip!=clip or (clip=="Slow_Walk" and signf(rate)!=signf(player.speed_scale))):
+ if foot_plant and (current_clip!=clip or (mode!="CLIMB" and not foot_plant.bark_tree.is_empty())
+  or (clip=="Slow_Walk" and signf(rate)!=signf(player.speed_scale))):
   if not (clip=="Living_Idle" and foot_plant.standing):
    # Keep the torso settled as the first step leaves the standing pose.
    foot_plant.clear(foot_plant.standing and clip=="Slow_Walk")
@@ -218,11 +219,13 @@ func _sample_jump(phase:float):
   player.seek(minf(phase,.999)*player.current_animation_length,true,true)
 
 func _sample_climb(phase:float):
- if current_clip=="Climb" and phase==climb_phase:return
- climb_phase=phase
- _play("Climb",0.0)
- if player.current_animation=="Climb":
-  player.seek(fposmod(phase,1.0)*player.current_animation_length,true,true)
+ if current_clip!="Climb" or phase!=climb_phase:
+  climb_phase=phase
+  _play("Climb",0.0)
+  if player.current_animation=="Climb":
+   player.seek(fposmod(phase,1.0)*player.current_animation_length,true,true)
+ if foot_plant and tree_index>=0 and tree_index<woodland.trees.size():
+  foot_plant.sample_bark(woodland.trees[tree_index],global_position,phase,metrics.factor,CLIMB_CYCLE_DISTANCE)
 
 func _start_flight():
  jump_phase=JumpPhase.FLIGHT
@@ -411,10 +414,15 @@ func facing_basis():
 func eye_position():
  if skeleton:
   var l=skeleton.find_bone("FX_eye.L");var r=skeleton.find_bone("FX_eye.R")
-  if l>=0 and r>=0:return skeleton.global_transform*((skeleton.get_bone_global_pose(l).origin+skeleton.get_bone_global_pose(r).origin)*.5)
+  if l>=0 and r>=0:
+   var eyes=skeleton.to_global((skeleton.get_bone_global_pose(l).origin+skeleton.get_bone_global_pose(r).origin)*.5)
+   # Skeleton modifiers restore the raw bone poses after updating the skin.
+   if foot_plant and mode=="CLIMB":eyes+=foot_plant.bark_body_delta*foot_plant.bark_blend
+   return eyes
  return position+Vector3(0,.23*metrics.factor,0)
 
 func _leave_tree():
+ if foot_plant:foot_plant.clear()
  if tree_index>=0:
   for canopy in woodland.trees[tree_index].canopy:canopy.visible=true
  mode="LAND";tree_index=-1;climb_entry_direction=Vector2.ZERO

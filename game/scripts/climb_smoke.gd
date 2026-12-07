@@ -8,6 +8,9 @@ var tree:Dictionary
 var camera:ExplorerCamera
 var checks=[]
 var failures=[]
+var bark_coverage={}
+var bark_errors=[]
+var bark_measurements={}
 
 func _initialize():
  run.call_deferred()
@@ -273,6 +276,8 @@ func check_blocked_cadence():
  hold(Vector2.ZERO)
  await step(4)
  phase=clip_phase()
+ # This test observes the animation. Avoid leaving a one-shot WAV in the headless mixer.
+ pilot.sound.stream=null
  pilot.request_action("croak")
  check(pilot.current_clip=="Croak" and pilot.action_timer>0,"A frog can croak while attached to the trunk")
  await step(ceili(pilot.action_timer*Engine.physics_ticks_per_second)+4)
@@ -314,6 +319,82 @@ func check_replica_cadence():
  await step(20)
  check(absf(settled-.95)<.001 and absf(phase_change(settled))<.0001,
   "A LAN climb replica holds the last received pose between snapshots")
+ if pilot.foot_plant and pilot.foot_plant.bark_root>=0:
+  check(not pilot.foot_plant.bark_tree.is_empty() and pilot.foot_plant.limbs.any(func(limb):return limb.planted),
+   "The red-eyed LAN replica also plants feet on the shared trunk")
+
+func sample_bark_contacts():
+ var rig=pilot.skeleton
+ var plant=pilot.foot_plant
+ for limb in plant.limbs:
+  var phase=fposmod(pilot.climb_phase+limb.phase_offset,1.0)
+  if not limb.planted or phase<.54 or phase>.88:continue
+  var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
+  bark_errors.append(tip.distance_to(limb.anchor)/pilot.metrics.factor)
+  bark_coverage[limb.tip]=bark_coverage.get(limb.tip,0)+1
+
+func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
+ hold(Vector2.ZERO)
+ await step(2)
+ pilot.foot_plant.clear()
+ pilot.climb_angle=PI-.055
+ pilot.position=pilot._trunk_position(tree,pilot.climb_angle,tree.center.y+height,pilot.metrics.factor)
+ hold(move,strafe)
+ await step(46)
+ bark_coverage.clear()
+ bark_errors.clear()
+ pilot.skeleton.skeleton_updated.connect(sample_bark_contacts)
+ await step(99)
+ pilot.skeleton.skeleton_updated.disconnect(sample_bark_contacts)
+ var max_error=bark_errors.max() if not bark_errors.is_empty() else INF
+ bark_measurements[label]={"tips_sampled":bark_coverage.size(),"max_normalized_anchor_error_m":max_error}
+ check(pilot.mode=="CLIMB" and bark_coverage.size()==4 and max_error<.027,
+  "Red-eyed tree frog holds all four pad targets in turn during "+label)
+
+func check_bark_contact():
+ if "--starter-models" in OS.get_cmdline_user_args():return
+ pilot.select_species(4)
+ if not await approach(PI*.5,0):
+  check(false,"The red-eyed tree frog attaches for the bark placement checks")
+  return
+ if not pilot.foot_plant or pilot.foot_plant.bark_root<0:
+  check(false,"The red-eyed tree frog uses its four-limb bark placement rig")
+  return
+ await check_bark_traverse("ascent",Vector2.UP,0.0,.65)
+ await check_bark_traverse("descent",Vector2.DOWN,0.0,2.4)
+ await check_bark_traverse("circling across the angular seam",Vector2.ZERO,1.0,1.4)
+ hold(Vector2.ZERO)
+ await step(3)
+ var planted={}
+ for limb in pilot.foot_plant.limbs:
+  if limb.planted:planted[limb.tip]=limb.anchor
+ await step(24)
+ check(planted.size()>=2 and pilot.foot_plant.limbs.all(func(limb):
+  return not planted.has(limb.tip) or (limb.planted and planted[limb.tip].is_equal_approx(limb.anchor))),
+  "Pausing on a trunk keeps the existing world-space pad anchors")
+ var eye=pilot.eye_position()
+ var rig=pilot.skeleton
+ await rig.skeleton_updated
+ var left=rig.get_bone_global_pose(rig.find_bone("FX_eye.L")).origin
+ var right=rig.get_bone_global_pose(rig.find_bone("FX_eye.R")).origin
+ check(eye.distance_to(rig.to_global((left+right)*.5))<.005,
+  "The first-person eye origin follows the red-eyed frog's corrected bark pose")
+ await physics_frame
+ var resized=pilot.try_resize(.5)
+ check(resized and pilot.foot_plant.bark_tree.is_empty(),"Resizing clears the old pad anchors")
+ await check_bark_traverse("a half-size diagonal climb",Vector2.UP,1.0,1.4)
+ var plant=pilot.foot_plant
+ pilot.select_species(3)
+ await step(4)
+ check(pilot.mode=="CLIMB" and not is_instance_valid(plant) and pilot.foot_plant.bark_tree.is_empty(),
+  "Switching frogs while attached releases the old rig's pad anchors")
+ pilot.select_species(4)
+ await step(10)
+ hold(Vector2.ZERO)
+ pilot.request_action("jump")
+ check(pilot.mode=="LAND" and pilot.foot_plant.bark_tree.is_empty(),
+  "A jump off the trunk releases the bark contacts immediately")
+ pilot._apply_size(1.0)
 
 func run():
  game=load("res://main.tscn").instantiate()
@@ -330,10 +411,12 @@ func run():
  await check_circling()
  await check_detach_and_override()
  await check_cadence()
+ await check_bark_contact()
  await check_blocked_cadence()
  controls.neutralize()
  if pilot.mode=="CLIMB":await check_replica_cadence()
- var report={"checks":checks,"failures":failures,"scope":"Windows headless physics and injected controls"}
+ var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,
+  "scope":"Windows headless physics and injected controls"}
  var file=FileAccess.open("res://../state/climb_smoke.json",FileAccess.WRITE)
  file.store_string(JSON.stringify(report,"\t")+"\n")
  file.close()

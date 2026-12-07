@@ -131,6 +131,20 @@ func _pond():
    var blossom=SphereMesh.new();blossom.radial_segments=8;blossom.rings=4
    mesh_instance(blossom,material("blossom",Color(.94,.68,.69)),p+Vector3(0,.04,0),Vector3(.075,.045,.075))
 
+const TRUNK_SIDES=12
+const TRUNK_TOP_RATIO=.70
+
+static func bark_point(tree:Dictionary,point:Vector3,clearance:float)->Vector3:
+ var center:Vector3=tree.center
+ var height:float=tree.bark_height
+ var y=clampf(point.y,center.y,center.y+height)
+ var angle=atan2(point.x-center.x,point.z-center.z)
+ var half_side=PI/TRUNK_SIDES
+ var facet_angle=wrapf(angle,0.0,2.0*half_side)-half_side
+ var radius=float(tree.radius)*lerpf(1.0,TRUNK_TOP_RATIO,(y-center.y)/height)
+ radius=radius*cos(half_side)/cos(facet_angle)+clearance
+ return Vector3(center.x+radius*sin(angle),y,center.z+radius*cos(angle))
+
 func _woodland():
  leaf_mesh=SphereMesh.new();leaf_mesh.radial_segments=10;leaf_mesh.rings=5
  var bark=material("bark",Color.WHITE)
@@ -142,7 +156,7 @@ func _woodland():
  for i in range(positions.size()):
   var p=positions[i];var h=rng.randf_range(3.5,5.0);var radius=rng.randf_range(.18,.29);var base=Vector3(p.x,ground_height(p.x,p.y),p.y)
   var tree=Node3D.new();tree.name="ClimbableTree_%02d"%i;add_child(tree)
-  var trunk=CylinderMesh.new();trunk.top_radius=.70;trunk.bottom_radius=1;trunk.height=1;trunk.radial_segments=12
+  var trunk=CylinderMesh.new();trunk.top_radius=TRUNK_TOP_RATIO;trunk.bottom_radius=1;trunk.height=1;trunk.radial_segments=TRUNK_SIDES
   mesh_instance(trunk,bark,base+Vector3(0,h*.5,0),Vector3(radius,h,radius),tree)
   var body=StaticBody3D.new();body.collision_layer=1;var cs=CollisionShape3D.new();var shape=CylinderShape3D.new();shape.radius=radius;shape.height=h;cs.shape=shape;cs.position=base+Vector3(0,h*.5,0);body.add_child(cs);tree.add_child(body)
   var canopy=[]
@@ -152,7 +166,7 @@ func _woodland():
    _branch(tree,bark,base+Vector3(0,h*.68,0),top,.08)
   for j in range(4):
    var a=j*TAU/4;_branch(tree,bark,base+Vector3(0,.25,0),base+Vector3(cos(a)*radius*2,.03,sin(a)*radius*2),.07)
-  trees.append({"center":base,"radius":radius,"height":h-.45,"canopy":canopy})
+  trees.append({"center":base,"radius":radius,"height":h-.45,"bark_height":h,"canopy":canopy})
 
 func _branch(parent,mat,a,b,radius):
  var mesh=CylinderMesh.new();mesh.top_radius=.65;mesh.bottom_radius=1;mesh.height=1;mesh.radial_segments=7
