@@ -210,6 +210,47 @@ func _shore_objects():
   Vector3(-2.85,ground_height(-2.85,.68)+.06,.68))
  stone.name="BankBoulder"
  _add_solid(stone)
+ _bank_ledge()
+
+func _bank_ledge():
+ # The submerged base and steep face meet a bevel beneath the walkable top.
+ var outline=PackedVector2Array([Vector2(-.62,-.39),Vector2(.40,-.48),Vector2(.66,-.26),
+  Vector2(.64,.28),Vector2(.35,.43),Vector2(-.33,.51),Vector2(-.71,.31),Vector2(-.79,-.04)])
+ var heights=[-.74,.17,.24]
+ var widths=[1.09,1.0,.87]
+ var rings:Array[PackedVector3Array]=[]
+ for tier in heights.size():
+  var ring=PackedVector3Array()
+  for point in outline:ring.append(Vector3(point.x*widths[tier],heights[tier],point.y*widths[tier]))
+  rings.append(ring)
+ var tool=SurfaceTool.new()
+ tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+ tool.set_smooth_group(-1)
+ for side in outline.size():
+  var next=(side+1)%outline.size()
+  for tier in heights.size()-1:
+   var low=rings[tier]
+   var high=rings[tier+1]
+   var low_color=Color(.18,.20,.15) if tier==0 else Color(.34,.35,.28)
+   var high_color=Color(.34,.35,.28) if tier==0 else Color(.46,.47,.32)
+   for vertex in [low[side],low[next],high[side],high[side],low[next],high[next]]:
+    tool.set_color(high_color if vertex.y>heights[tier] else low_color)
+    tool.set_uv(Vector2(vertex.x+vertex.z,vertex.y)*1.8)
+    tool.add_vertex(vertex)
+  var top=rings[-1]
+  for vertex in [Vector3(0,heights[-1],0),top[side],top[next]]:
+   tool.set_color(Color(.39,.43,.25) if vertex.x<0.0 else Color(.47,.49,.33))
+   tool.set_uv(Vector2(vertex.x,vertex.z)*1.8)
+   tool.add_vertex(vertex)
+ tool.generate_normals()
+ var rock=material("bank_ledge",Color.WHITE)
+ rock.vertex_color_use_as_albedo=true
+ var grain=FastNoiseLite.new();grain.seed=38;grain.frequency=.19;grain.fractal_octaves=4
+ var tones=Gradient.new();tones.set_color(0,Color(.65,.67,.61));tones.set_color(1,Color.WHITE)
+ rock.albedo_texture=noise_texture(grain,128,128,tones)
+ var ledge=mesh_instance(tool.commit(),rock,Vector3(-1.32,0,-2.42))
+ ledge.name="BankLedge"
+ _add_solid(ledge)
 
 func _details():
  stone_mesh=SphereMesh.new();stone_mesh.radial_segments=8;stone_mesh.rings=4

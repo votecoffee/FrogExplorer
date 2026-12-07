@@ -393,9 +393,7 @@ func check_woodland_log():
  pilot.reset_position(log.position+Vector3.UP*.57)
  await step(44)
  var at=pilot.global_position
- var query=PhysicsRayQueryParameters3D.create(at+Vector3.UP*.04,at-Vector3.UP*.20,1,[pilot.get_rid()])
- var hit=pilot.get_world_3d().direct_space_state.intersect_ray(query)
- check(pilot.is_on_floor() and not hit.is_empty() and hit.collider.get_parent()==log
+ check(supported_by(log)
   and at.y>game.woodland.ground_height(at.x,at.z)+.10,"The log's visible top supports a landing")
  measurements["south_log"]={"ground_approach_z_m":before_jump.z,"jump_apex_m":highest,"supported_y_m":at.y}
 
@@ -427,6 +425,82 @@ func check_west_bank_features():
   and pilot.position.x<rock.position.x-.15 and exit_bank.max_y_step_m<.04,
   "Steering around the boulder reaches walkable shore without a jump in height")
  measurements["west_boulder"]={"blocked_x_m":stopped.x,"detour_z_m":clear_side,"detour_exit_x_m":pilot.position.x}
+
+func supported_by(surface:MeshInstance3D)->bool:
+ if not pilot.is_on_floor():return false
+ var at=pilot.global_position
+ var query=PhysicsRayQueryParameters3D.create(at+Vector3.UP*.04,at-Vector3.UP*.20,1,[pilot.get_rid()])
+ var hit=pilot.get_world_3d().direct_space_state.intersect_ray(query)
+ return not hit.is_empty() and hit.collider.get_parent()==surface
+
+func swim_to_ledge(size:float,center:Vector3):
+ controls.neutralize()
+ pilot._apply_size(size)
+ pilot.reset_position(Vector3(center.x,-.15*size,center.z+.96))
+ await step(24)
+ hold(Vector2.UP,Vector2.UP)
+ await step(185)
+
+func jump_at_ledge()->float:
+ pilot.request_action("jump")
+ var apex=pilot.position.y
+ for tick in 95:
+  await physics_frame
+  apex=maxf(apex,pilot.position.y)
+  if pilot.jump_phase==FrogPilot.JumpPhase.LANDING or (tick>12 and pilot.mode=="SWIM"):break
+ return apex
+
+func check_woodland_ledge():
+ var ledge=game.woodland.get_node("BankLedge") as MeshInstance3D
+ var center=ledge.position
+ var results={}
+ for index in FrogPilot.SPECIES.size():
+  pilot.select_species(index)
+  var name=FrogPilot.SPECIES[index].name
+  await swim_to_ledge(1.0,center)
+  var wall_position=pilot.position
+  await step(18)
+  check(pilot.mode=="SWIM" and pilot.is_on_wall() and not pilot.is_on_floor()
+   and pilot.position.y<0.0 and pilot.position.distance_to(wall_position)<.02,
+   name+" cannot swim up the steep rock face")
+  var apex=await jump_at_ledge()
+  check(apex>.35 and pilot.mode=="LAND" and pilot.jump_phase==FrogPilot.JumpPhase.LANDING
+   and supported_by(ledge),name+" jumps from the water and lands on the visible ledge")
+  results[FrogPilot.SPECIES[index].file]={"approach_y_m":wall_position.y,"jump_apex_m":apex,"landing_y_m":pilot.position.y}
+
+ await step(83)
+ check(pilot.mode=="LAND" and pilot.is_on_floor() and not supported_by(ledge) and pilot.position.z<center.z-.52,
+  "Continuing forward from the ledge reaches dry ground on the upper bank")
+
+ await swim_to_ledge(.5,center)
+ var apex=await jump_at_ledge()
+ await step(16)
+ check(pilot.mode=="LAND" and supported_by(ledge),"A half-size frog can also land on the ledge")
+ results["half_size"]={"jump_apex_m":apex,"landing_y_m":pilot.position.y}
+ var back_to_water=await cross_bank(Vector2.DOWN,"SWIM")
+ check(pilot.mode=="SWIM" and pilot.current_clip=="Water_Entry" and pilot.position.z>center.z+.35,
+  "Walking off the pond side of the ledge returns to swimming")
+
+ await swim_to_ledge(2.0,center)
+ var large_apex=await jump_at_ledge()
+ check(large_apex>.70 and pilot.mode=="LAND" and pilot.is_on_floor() and pilot.position.z<center.z,
+  "A double-size frog can jump past the steep face onto the upper bank")
+
+ await swim_to_ledge(.25,center)
+ var small_apex=await jump_at_ledge()
+ await step(28)
+ check(small_apex>.06 and small_apex<.20 and pilot.mode=="SWIM" and pilot.position.z>center.z+.43,
+  "A quarter-size jump falls back into the pond below the ledge")
+ hold(Vector2.RIGHT)
+ await step(410)
+ var detour_x=pilot.position.x
+ var exit_bank=await cross_bank(Vector2.UP,"LAND")
+ check(detour_x>center.x+.75 and exit_bank.modes==["SWIM","WADE","LAND"]
+  and exit_bank.grounded_wade and pilot.is_on_floor(),
+  "A quarter-size frog can swim around the ledge and wade out on the gentler bank")
+ results["double_size_apex_m"]=large_apex
+ results["quarter_size"]={"jump_apex_m":small_apex,"detour_x_m":detour_x,"exit":exit_bank}
+ measurements["northwest_ledge"]=results
 
 func check_shallow_shelf():
  var shelf=StaticBody3D.new()
@@ -628,6 +702,7 @@ func run():
  await check_banks()
  await check_woodland_log()
  await check_west_bank_features()
+ await check_woodland_ledge()
  await check_obstruction()
  await check_replica()
  await check_shallow_shelf()
