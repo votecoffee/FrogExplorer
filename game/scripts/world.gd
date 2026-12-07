@@ -7,6 +7,11 @@ const WEST_SHELF_CENTER=Vector2(-2.55,-.72)
 const WEST_SHELF_RADII=Vector2(.96,.78)
 const WEST_SHELF_DEPTH=.055
 const UPPER_PERCH_TREE=14
+const FLY_ORBIT=Vector3(.16,.08,.14)
+const FLY_ORBIT_RATES=Vector3(2.3,3.7,2.7)
+const FLY_DART_RATE=1.9
+const FLY_DART_AMPLITUDE=.36
+const FLY_WING_RATE=18.5
 var trees: Array[Dictionary] = []
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
@@ -348,7 +353,8 @@ func _add_fly(home:Vector3)->Node3D:
  var fly=make_fly_visual()
  fly.position=home
  add_child(fly)
- flies.append({"node":fly,"home":home,"phase":flies.size()*2.7,"respawn":0.0})
+ flies.append({"node":fly,"home":home,"phase":flies.size()*2.7,"respawn":0.0,
+  "left_wing":fly.get_node("LeftWing"),"right_wing":fly.get_node("RightWing")})
  return fly
 
 func make_fly_visual()->Node3D:
@@ -357,8 +363,12 @@ func make_fly_visual()->Node3D:
  var body=material("fly",Color(.065,.045,.025));var wings=material("wing",Color(.65,.73,.65))
  var fly=Node3D.new()
  mesh_instance(fly_mesh,body,Vector3.ZERO,Vector3(.018,.015,.025),fly)
- mesh_instance(fly_mesh,wings,Vector3(.018,.009,0),Vector3(.024,.003,.018),fly)
- mesh_instance(fly_mesh,wings,Vector3(-.018,.009,0),Vector3(.024,.003,.018),fly)
+ for side in [-1.0,1.0]:
+  var hinge=Node3D.new()
+  hinge.name="LeftWing" if side<0.0 else "RightWing"
+  hinge.position=Vector3(.006*side,.009,0)
+  fly.add_child(hinge)
+  mesh_instance(fly_mesh,wings,Vector3(.012*side,0,0),Vector3(.024,.003,.018),hinge)
  return fly
 
 func _process(delta):
@@ -368,8 +378,27 @@ func _process(delta):
   if fly.respawn>0:
    fly.respawn-=delta;node.visible=false
   else:
-   node.visible=true;var t=elapsed+fly.phase
-   node.position=fly.home+Vector3(sin(t*2.3)*.16,sin(t*3.7)*.08,cos(t*2.7)*.14);node.rotation.y=t*3
+   node.visible=true
+   _animate_fly(fly)
+
+func _animate_fly(fly:Dictionary):
+ # Use the shared world clock so a LAN snapshot recreates the whole flight pose.
+ var t=elapsed+float(fly.phase)
+ var orbit_time=t+FLY_DART_AMPLITUDE*sin(t*FLY_DART_RATE)
+ var angles=FLY_ORBIT_RATES*orbit_time
+ var offset=FLY_ORBIT*Vector3(sin(angles.x),sin(angles.y),cos(angles.z))
+ var tangent=FLY_ORBIT*FLY_ORBIT_RATES*Vector3(cos(angles.x),cos(angles.y),-sin(angles.z))
+ var acceleration=-offset*FLY_ORBIT_RATES*FLY_ORBIT_RATES
+ var planar_speed=Vector2(tangent.x,tangent.z).length()
+ var side_acceleration=(tangent.z*acceleration.x-tangent.x*acceleration.z)/maxf(.04,planar_speed)
+ var pitch=clampf(-atan2(tangent.y,planar_speed),-.35,.35)
+ var bank=clampf(-.36*side_acceleration,-.40,.40)
+ var node:Node3D=fly.node
+ node.position=fly.home+offset
+ node.rotation=Vector3(pitch,atan2(tangent.x,tangent.z),bank)
+ var flap=.72*sin(t*TAU*FLY_WING_RATE)
+ fly.left_wing.rotation.z=-flap
+ fly.right_wing.rotation.z=flap
 
 func tongue_path_clear(from:Vector3,to:Vector3,exclude:Array[RID])->bool:
  if from.is_equal_approx(to):return true

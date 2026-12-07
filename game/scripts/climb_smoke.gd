@@ -22,6 +22,7 @@ var transfer_measurements={}
 var perch_measurements={}
 var tongue_measurements={}
 var mouth_anchor_measurements={}
+var flight_measurements={}
 
 func _initialize():
  run.call_deferred()
@@ -1209,6 +1210,72 @@ func check_climbing_mouth_anchor():
  check(error<.001 and pilot.mode=="CLIMB","The original red-eyed frog's mouth anchor follows its bark-aligned rig")
  mouth_anchor_measurements["climbing_error_m"]=error
 
+func measure_fly_flight(world:WoodlandWorld,fly:Dictionary)->Dictionary:
+ var saved_time=world.elapsed
+ var node:Node3D=fly.node
+ var last=node.position
+ var previous_left=0.0
+ var peak_wing_motion=0.0
+ var wing_symmetry_error=0.0
+ var max_bank=0.0
+ var envelope_error=0.0
+ var min_speed=INF
+ var max_speed=0.0
+ var oriented_samples=0
+ var heading_samples=0
+ for tick in range(241):
+  world.elapsed=saved_time+tick/60.0
+  world._process(0)
+  var offset:Vector3=(node.position-fly.home).abs()-WoodlandWorld.FLY_ORBIT
+  envelope_error=maxf(envelope_error,maxf(offset.x,maxf(offset.y,offset.z)))
+  var displacement=node.position-last
+  if tick>0:
+   var speed=displacement.length()*60.0
+   min_speed=minf(min_speed,speed)
+   max_speed=maxf(max_speed,speed)
+   var planar_step=Vector2(displacement.x,displacement.z)
+   if planar_step.length()>.0012:
+    heading_samples+=1
+    var forward=node.basis.z
+    if Vector2(forward.x,forward.z).normalized().dot(planar_step.normalized())>.94:
+     oriented_samples+=1
+  last=node.position
+  max_bank=maxf(max_bank,absf(node.rotation.z))
+  var left:float=fly.left_wing.rotation.z
+  var right:float=fly.right_wing.rotation.z
+  if tick>0:peak_wing_motion=maxf(peak_wing_motion,absf(left-previous_left))
+  wing_symmetry_error=maxf(wing_symmetry_error,absf(left+right))
+  previous_left=left
+ var sample_time=world.elapsed
+ var expected=node.transform
+ world.elapsed+=.393
+ world._process(0)
+ world.elapsed=sample_time
+ world._process(0)
+ var same_pose=node.transform.is_equal_approx(expected) and is_equal_approx(previous_left,float(fly.left_wing.rotation.z))
+ world.elapsed=saved_time
+ world._process(0)
+ return {"min_speed_mps":min_speed,"max_speed_mps":max_speed,"heading_match":float(oriented_samples)/maxi(1,heading_samples),
+  "max_bank_rad":max_bank,"peak_wing_motion_rad":peak_wing_motion,"wing_symmetry_error_rad":wing_symmetry_error,
+  "envelope_error_m":envelope_error,"same_pose_at_same_time":same_pose}
+
+func check_fly_flight():
+ var world=game.woodland as WoodlandWorld
+ var canopy=world.get_node_or_null("UpperPerchFly")
+ var pond=world.flies[0].node
+ for fly in world.flies:
+  var node:Node3D=fly.node
+  if node!=pond and node!=canopy:continue
+  var label="pond" if node==pond else "upper perch"
+  var proof=measure_fly_flight(world,fly)
+  check(proof.envelope_error_m<.001 and proof.max_speed_mps>2.0*proof.min_speed_mps,
+   "The "+label+" fly darts and slows within its home area")
+  check(proof.heading_match>.95 and proof.max_bank_rad>.13,
+   "The "+label+" fly faces its travel and banks through turns")
+  check(proof.peak_wing_motion_rad>.65 and proof.wing_symmetry_error_rad<.001 and proof.same_pose_at_same_time,
+   "The "+label+" fly flaps mirrored wings and reproduces its pose from the shared clock")
+  flight_measurements[label]=proof
+
 func check_obstructed_catches():
  var world=game.woodland as WoodlandWorld
  controls.neutralize()
@@ -1305,13 +1372,14 @@ func run():
  await check_leaning_tree()
  await check_tree_transfers()
  await check_branch_perch()
+ await check_fly_flight()
  await check_obstructed_catches()
  await check_tongue_anchors()
  await check_climbing_mouth_anchor()
  await check_blocked_cadence()
  controls.neutralize()
  if pilot.mode=="CLIMB":await check_replica_cadence()
- var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,"trunk_taper":taper_measurements,"leaning_trunk":lean_measurements,"tree_transfers":transfer_measurements,"branch_perch":perch_measurements,"tongue_obstacles":tongue_measurements,"mouth_anchors":mouth_anchor_measurements,
+ var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,"trunk_taper":taper_measurements,"leaning_trunk":lean_measurements,"tree_transfers":transfer_measurements,"branch_perch":perch_measurements,"tongue_obstacles":tongue_measurements,"mouth_anchors":mouth_anchor_measurements,"fly_flight":flight_measurements,
   "scope":"Windows headless physics and injected controls"}
  var file=FileAccess.open("res://../state/climb_smoke.json",FileAccess.WRITE)
  file.store_string(JSON.stringify(report,"\t")+"\n")
