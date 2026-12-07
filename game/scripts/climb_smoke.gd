@@ -20,6 +20,7 @@ var taper_measurements={}
 var lean_measurements={}
 var transfer_measurements={}
 var perch_measurements={}
+var tongue_measurements={}
 
 func _initialize():
  run.call_deferred()
@@ -885,7 +886,7 @@ func check_upper_perch_fly(world:WoodlandWorld,upper:MeshInstance3D)->Dictionary
  var fly=world.flies[fly_index]
  var range_m=pilot.metrics.tongue_range()
  var distance_m=pilot.eye_position().distance_to(fly_node.global_position)
- var target=world.nearest_fly(pilot.eye_position(),range_m)
+ var target=pilot.fly_target()
  var below=fly_node.global_position
  below.y=world.ground_height(below.x,below.z)+.30
  check(world.nearest_fly(below,range_m)!=fly_index and target==fly_index and on_perch(upper)
@@ -904,7 +905,7 @@ func check_upper_perch_fly(world:WoodlandWorld,upper:MeshInstance3D)->Dictionary
   await physics_frame
   wait_ticks=tick+1
  await step(2)
- var nearby=world.nearest_fly(pilot.eye_position(),range_m)==fly_index
+ var nearby=pilot.fly_target()==fly_index
  var near_home=fly_node.position.distance_to(fly.home)<.25
  var respawned=wait_ticks>200 and fly_node.visible and nearby and near_home and game.marker.visible
  check(respawned and pilot.flies_caught==before+1,"The fly respawns near the upper branch and can be targeted again")
@@ -1070,6 +1071,78 @@ func check_branch_perch():
  controls.neutralize()
  tree=original
 
+func check_obstructed_catches():
+ var world=game.woodland as WoodlandWorld
+ controls.neutralize()
+ pilot.reset_position()
+ await step(20)
+ var origin=pilot._tongue_origin()
+ var saved_flies=world.flies
+ var was_processing=world.is_processing()
+ world.set_process(false)
+ var fixture=Node3D.new()
+ world.add_child(fixture)
+ var close_fly=Node3D.new()
+ fixture.add_child(close_fly)
+ close_fly.global_position=origin+Vector3.FORWARD*.73
+ var other_fly=Node3D.new()
+ fixture.add_child(other_fly)
+ other_fly.global_position=origin+Vector3(-.52,0,-.82)
+ var test_flies:Array[Dictionary]=[{"node":close_fly,"respawn":0.0},{"node":other_fly,"respawn":0.0}]
+ world.flies=test_flies
+ var blocker=StaticBody3D.new()
+ fixture.add_child(blocker)
+ blocker.global_position=origin+Vector3.FORWARD*.43
+ var collision=CollisionShape3D.new()
+ var box=BoxShape3D.new()
+ box.size=Vector3(.25,.50,.06)
+ collision.shape=box
+ blocker.add_child(collision)
+
+ await step(4)
+ var farther_target=pilot.fly_target()==1 and game.marker.visible
+ check(farther_target,"The catch prompt skips an obstructed fly in favor of a reachable fly")
+ test_flies[1].respawn=1.0
+ await step(3)
+ var prompt_hidden=pilot.fly_target()<0 and not game.marker.visible
+ var score=pilot.flies_caught
+ controls.pending.append("catch_fly")
+ await step(27)
+ var blocked=prompt_hidden and pilot.flies_caught==score and not pilot.tongue.visible and test_flies[0].respawn==0.0
+ check(blocked,"A solid obstacle hides the only target and prevents a catch")
+
+ blocker.collision_layer=0
+ for tick in 180:
+  if pilot.action_timer<=0.0:break
+  await physics_frame
+ await step(2)
+ var clear_prompt=pilot.fly_target()==0 and game.marker.visible
+ controls.pending.append("catch_fly")
+ await step(8)
+ var extension_started=pilot.catch_timer>0.0 and pilot.tongue.visible
+ blocker.collision_layer=1
+ await step(26)
+ var interrupted=clear_prompt and extension_started and pilot.catch_index<0 and pilot.flies_caught==score
+ interrupted=interrupted and not pilot.tongue.visible and test_flies[0].respawn==0.0
+ check(interrupted,"An obstacle entering the tongue path cancels a catch mid-strike")
+
+ blocker.collision_layer=0
+ for tick in 180:
+  if pilot.action_timer<=0.0:break
+  await physics_frame
+ await step(2)
+ controls.pending.append("catch_fly")
+ await step(8)
+ var reaching_fly=pilot.catch_timer>0.0 and pilot.tongue.visible
+ close_fly.global_position=origin+Vector3.FORWARD*1.65
+ await step(26)
+ var escaped=reaching_fly and pilot.catch_index<0 and pilot.flies_caught==score and test_flies[0].respawn==0.0
+ check(escaped,"A fly that leaves tongue range mid-strike remains uncaught")
+ tongue_measurements={"farther_target":farther_target,"blocked":blocked,"interrupted":interrupted,"escaped":escaped}
+ world.flies=saved_flies
+ world.set_process(was_processing)
+ fixture.queue_free()
+
 func run():
  game=load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -1094,10 +1167,11 @@ func run():
  await check_leaning_tree()
  await check_tree_transfers()
  await check_branch_perch()
+ await check_obstructed_catches()
  await check_blocked_cadence()
  controls.neutralize()
  if pilot.mode=="CLIMB":await check_replica_cadence()
- var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,"trunk_taper":taper_measurements,"leaning_trunk":lean_measurements,"tree_transfers":transfer_measurements,"branch_perch":perch_measurements,
+ var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,"trunk_taper":taper_measurements,"leaning_trunk":lean_measurements,"tree_transfers":transfer_measurements,"branch_perch":perch_measurements,"tongue_obstacles":tongue_measurements,
   "scope":"Windows headless physics and injected controls"}
  var file=FileAccess.open("res://../state/climb_smoke.json",FileAccess.WRITE)
  file.store_string(JSON.stringify(report,"\t")+"\n")

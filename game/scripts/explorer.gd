@@ -38,7 +38,7 @@ func _ready():
  pilot=FrogPilot.new();pilot.name="Frog";pilot.woodland=woodland;pilot.controls=controls;pilot.event_occurred.connect(_event);add_child(pilot);pilot.reset_position()
  camera_rig=ExplorerCamera.new();camera_rig.pilot=pilot;camera_rig.woodland=woodland;pilot.camera_rig=camera_rig;add_child(camera_rig)
  hud=ExplorerHUD.new();add_child(hud);hud.toast("Welcome. Head for the pond — or climb the nearest tree.")
- marker=Label3D.new();marker.text="F / Y";marker.font_size=42;marker.pixel_size=.003;marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;marker.modulate=Color(1,.88,.28);marker.outline_size=10;add_child(marker)
+ marker=Label3D.new();marker.text="F / Y";marker.font_size=42;marker.pixel_size=.003;marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;marker.modulate=Color(1,.88,.28);marker.outline_size=10;marker.visible=false;add_child(marker)
  ambience=AudioStreamPlayer.new();add_child(ambience)
  ambience_bus=AudioServer.get_bus_index(POND_AMBIENCE_BUS)
  if ambience_bus>=0 and AudioServer.get_bus_effect_count(ambience_bus)>0:
@@ -74,6 +74,10 @@ func _arguments():
 func _physics_process(delta):
  if not controls:return
  ros.poll();tick_player(self,delta)
+ var target=pilot.fly_target()
+ marker.visible=target>=0
+ if target>=0:marker.global_position=woodland.flies[target].node.global_position+Vector3.UP*(.10*pilot.metrics.factor)
+ marker.pixel_size=.003*pilot.metrics.factor
 
 func tick_player(slot,_delta):
  var input=slot.controls;input.sample()
@@ -119,10 +123,6 @@ func _process(delta):
  if party:ros.travel_state.merge(party.state())
  ros.publish(delta,pilot,camera_rig,clock)
  hud.update_place(travel)
- var target=woodland.nearest_fly(pilot.eye_position(),pilot.metrics.tongue_range())
- marker.visible=target>=0
- if target>=0:marker.global_position=woodland.flies[target].node.global_position+Vector3.UP*(.10*pilot.metrics.factor)
- marker.pixel_size=.003*pilot.metrics.factor
  frames+=1
  if quit_frames>0 and frames>=quit_frames:quit_frames=0;shutdown.call_deferred(0)
 

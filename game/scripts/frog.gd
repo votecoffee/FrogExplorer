@@ -55,6 +55,7 @@ const TRUNK_OFFSET = .14
 const JUMP_PUSH_POSE = .20
 const JUMP_APEX_POSE = .48
 const JUMP_BRACE_POSE = .84
+const TONGUE_EXTEND_TIME = .32
 enum JumpPhase { NONE, CROUCH, FLIGHT, LANDING }
 var rides:ExplorerRides
 var actor_layer=1
@@ -457,7 +458,7 @@ func request_action(action):
  if action in ["catch_fly","croak","silly"]:_clear_jump()
  match action:
   "catch_fly":
-   catch_index=woodland.nearest_fly(eye_position(),metrics.tongue_range());catch_timer=.32
+   catch_index=fly_target();catch_timer=TONGUE_EXTEND_TIME
    if catch_index>=0:
     catch_endpoint=woodland.flies[catch_index].node.global_position
     if mode!="CLIMB":heading=atan2(catch_endpoint.x-position.x,catch_endpoint.z-position.z)
@@ -576,7 +577,7 @@ func try_resize(requested:float,continuous:=false)->bool:
   var planting=foot_plant and (current_clip=="Slow_Walk" or foot_plant.standing)
   var keep_ground_contacts=continuous and planting and is_on_floor() and mode in ["LAND","WADE"]
   position=_resized_position(target);_apply_size(target,keep_ground_contacts)
-  if catch_index>=0 and eye_position().distance_to(catch_endpoint)>metrics.tongue_range():catch_index=-1;tongue.visible=false
+  if catch_index>=0 and _tongue_origin().distance_to(catch_endpoint)>metrics.tongue_range():catch_index=-1;tongue.visible=false
   if is_on_floor():last_safe_position=position;last_safe_world=woodland
  return complete
 
@@ -603,6 +604,12 @@ func eye_position():
    # Skeleton modifiers restore the raw bone poses after updating the skin.
    return eyes+bark_pose_offset()
  return position+Vector3(0,.23*metrics.factor,0)
+
+func _tongue_origin()->Vector3:
+ return eye_position()-facing_basis().y*(.055*metrics.factor)
+
+func fly_target()->int:
+ return woodland.nearest_fly(_tongue_origin(),metrics.tongue_range(),[get_rid()])
 
 func bark_pose_offset()->Vector3:
  if foot_plant and mode=="CLIMB":return foot_plant.bark_body_delta*foot_plant.bark_blend
@@ -864,12 +871,29 @@ func _physics_process(delta):
 func _catch_update(delta):
  tongue.visible=false
  if catch_timer==-1:return
+ var extending=catch_timer>0.0
  catch_timer-=delta
- if catch_index>=0:
-  if woodland.flies[catch_index].respawn<=0:catch_endpoint=woodland.flies[catch_index].node.global_position
-  var start=eye_position()-facing_basis().y*(.055*metrics.factor)
-  var progress=clampf(1-absf(catch_timer)/.32,0,1);var end=start.lerp(catch_endpoint,progress);var d=end-start
-  if d.length()>.01:
-   tongue.visible=true;tongue.global_position=(start+end)*.5;tongue.global_basis=Basis(Quaternion(Vector3.UP,d.normalized()))*Basis.from_scale(Vector3(metrics.factor,d.length(),metrics.factor))
-  if catch_timer<=0 and woodland.catch_fly(catch_index):flies_caught+=1;event_occurred.emit("fly_caught",{"count":flies_caught})
- if catch_timer<-.28:catch_timer=-1;catch_index=-1
+ if catch_timer<-.28:
+  catch_timer=-1;catch_index=-1;return
+ if catch_index<0:return
+
+ var start=_tongue_origin()
+ if extending:
+  var fly=woodland.flies[catch_index]
+  var endpoint:Vector3=fly.node.global_position
+  if fly.respawn>0.0 or start.distance_to(endpoint)>metrics.tongue_range() or not woodland.tongue_path_clear(start,endpoint,[get_rid()]):
+   catch_index=-1
+   return
+  catch_endpoint=endpoint
+  if catch_timer<=0.0 and woodland.catch_fly(catch_index):
+   flies_caught+=1
+   event_occurred.emit("fly_caught",{"count":flies_caught})
+
+ var progress=clampf(1-absf(catch_timer)/TONGUE_EXTEND_TIME,0,1)
+ var end=start.lerp(catch_endpoint,progress)
+ var d=end-start
+ if d.length()<=.01:return
+ if not extending and not woodland.tongue_path_clear(start,end,[get_rid()]):return
+ tongue.visible=true
+ tongue.global_position=(start+end)*.5
+ tongue.global_basis=Basis(Quaternion(Vector3.UP,d.normalized()))*Basis.from_scale(Vector3(metrics.factor,d.length(),metrics.factor))

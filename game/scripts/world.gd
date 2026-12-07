@@ -366,12 +366,19 @@ func _process(delta):
    node.visible=true;var t=elapsed+fly.phase
    node.position=fly.home+Vector3(sin(t*2.3)*.16,sin(t*3.7)*.08,cos(t*2.7)*.14);node.rotation.y=t*3
 
-func nearest_fly(p:Vector3,range_value:float):
+func tongue_path_clear(from:Vector3,to:Vector3,exclude:Array[RID])->bool:
+ if from.is_equal_approx(to):return true
+ var ray=PhysicsRayQueryParameters3D.create(from,to,1,exclude)
+ ray.hit_from_inside=true
+ return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func nearest_fly(p:Vector3,range_value:float,exclude:Array[RID]=[])->int:
  var best=-1;var dist=range_value
  for i in range(flies.size()):
   if flies[i].respawn>0:continue
-  var d=p.distance_to(flies[i].node.global_position)
-  if d<dist:best=i;dist=d
+  var endpoint:Vector3=flies[i].node.global_position
+  var d=p.distance_to(endpoint)
+  if d<dist and tongue_path_clear(p,endpoint,exclude):best=i;dist=d
  return best
 
 func catch_fly(index):
