@@ -788,6 +788,46 @@ func check_water_elevation():
  pilot.reset_position()
  await step(8)
 
+func check_pond_ripples():
+ var world=game.woodland as WoodlandWorld
+ await enter()
+ await step(80)
+ check(world.pond_ripples.is_empty(),"A frog floating still leaves the pond surface calm")
+ hold(Vector2.UP)
+ await step(44)
+ check(world.pond_ripples.any(func(ring):return is_equal_approx(ring.strength,.42)),
+  "Swimming along the surface leaves a trail of small ripples")
+ hold(Vector2.ZERO,Vector2.DOWN)
+ await step(82)
+ hold(Vector2.RIGHT,Vector2.DOWN*.35)
+ await step(44)
+ check(pilot.mode=="SWIM" and pilot.position.y<-.30 and world.pond_ripples.is_empty(),
+  "Swimming at depth leaves no surface trail")
+
+ await enter()
+ pilot.request_action("jump")
+ var impact:Dictionary={}
+ for tick in 115:
+  await physics_frame
+  if world.pond_ripples.is_empty():continue
+  impact=world.pond_ripples.front()
+  break
+ var count=world.pond_material.get_shader_parameter("pond_ripple_count")
+ var first=Vector4.ZERO
+ var expanded=Vector4.ZERO
+ if count==1:
+  first=world.pond_material.get_shader_parameter("pond_ripples")[0]
+  await step(26)
+  expanded=world.pond_material.get_shader_parameter("pond_ripples")[0]
+ check(not impact.is_empty() and is_equal_approx(impact.strength,.88) and first.w>.80
+  and expanded.z>first.z+.15 and expanded.w<first.w,
+  "A frog reentering the pond sends an expanding, fading ring through the water material")
+ await step(80)
+ check(world.pond_ripples.is_empty() and world.pond_material.get_shader_parameter("pond_ripple_count")==0,
+  "The water material clears the ripple after it fades")
+ measurements["pond_ripples"]={"initial_radius_m":first.z,"later_radius_m":expanded.z,
+  "initial_strength":first.w,"later_strength":expanded.w}
+
 func check_lily_pad_landing():
  var world=game.woodland as WoodlandWorld
  var leaf=world.lily_fly_pad
@@ -824,6 +864,8 @@ func check_lily_pad_landing():
 
  await step(42)
  var settled=pilot.position
+ check(world.pond_ripples.any(func(ring):return is_equal_approx(ring.strength,.52)),
+  "Landing on the lily pad sends out a gentler ring")
  check(pilot.mode=="LAND" and pilot.is_on_floor() and absf(settled.y-surface)<.006
   and Vector2(settled.x-center.x,settled.z-center.z).length()<.24 and pilot.current_clip=="Living_Idle",
   "The frog settles into its idle pose on the leaf")
@@ -928,6 +970,7 @@ func run():
  await check_shallow_shelf()
  await check_waterline()
  await check_water_elevation()
+ await check_pond_ripples()
  await check_lily_pad_landing()
  await check_lily_pad_fly()
  controls.neutralize()

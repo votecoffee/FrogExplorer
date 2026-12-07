@@ -15,6 +15,8 @@ const FLY_WING_RATE=18.5
 const LILY_FLY_CYCLE=6.5
 const LILY_FLY_REST=1.60
 const LILY_FLY_TRANSITION=.44
+const POND_RIPPLE_LIMIT=12 # water.gdshader has the same uniform capacity.
+const POND_RIPPLE_LIFE=1.15
 var trees: Array[Dictionary] = []
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
@@ -38,6 +40,9 @@ var surface_bottom=-100.0
 var recovery_floor=-60.0
 var flight_ceiling=120.0
 var pond_water_enabled=false
+var pond_material:ShaderMaterial
+var pond_tracks:Dictionary={}
+var pond_ripples:Array[Dictionary]=[]
 
 func activate():
  staging=false
@@ -153,7 +158,9 @@ func _pond():
   var a=i*TAU/128;var b=(i+1)*TAU/128
   for p in [Vector3.ZERO,Vector3(cos(b)*POND.x,0,sin(b)*POND.y),Vector3(cos(a)*POND.x,0,sin(a)*POND.y)]:
    st.set_normal(Vector3.UP);st.set_uv(Vector2(p.x,p.z));st.add_vertex(p+Vector3(0,.004,0))
- var mat=ShaderMaterial.new();mat.shader=load("res://shaders/water.gdshader");mesh_instance(st.commit(),mat,Vector3.ZERO)
+ pond_material=ShaderMaterial.new()
+ pond_material.shader=load("res://shaders/water.gdshader")
+ mesh_instance(st.commit(),pond_material,Vector3.ZERO)
  var pad_mesh=CylinderMesh.new();pad_mesh.top_radius=1;pad_mesh.bottom_radius=1;pad_mesh.height=.018;pad_mesh.radial_segments=20
  var pad_mat=material("lily",Color(0.16,0.33,0.09))
  var flight_area=WEST_SHELF_CENTER+Vector2(.65,0)
@@ -180,6 +187,70 @@ func _pond():
  lily_fly_pad.mesh=landing_pad
  lily_fly_pad.scale=Vector3.ONE
  _add_solid(lily_fly_pad)
+
+func update_pond_ripples(players:Array[Dictionary],delta:float):
+ if not pond_material:return
+ # Sample both authoritative frogs and the poses rendered for LAN replicas.
+ var next_tracks:Dictionary={}
+ for record in players:
+  var frog=record.slot.pilot
+  if frog.rides.active() or frog.mode=="CLIMB":continue
+  var key:int=frog.get_instance_id()
+  var at=to_local(frog.global_position)
+  var size:float=frog.metrics.factor
+  var stride=0.0
+  var previous:Dictionary=pond_tracks.get(key,{})
+  if not previous.is_empty() and is_equal_approx(size,previous.size):
+   stride=_pond_ripple_step(at,previous.position,size,frog.mode,previous.stride,delta)
+  next_tracks[key]={"position":at,"size":size,"stride":stride}
+ pond_tracks=next_tracks
+
+ if pond_ripples.is_empty():return
+ var shader_ripples:Array[Vector4]=[]
+ shader_ripples.resize(POND_RIPPLE_LIMIT)
+ while not pond_ripples.is_empty() and pond_ripples.front().age+delta>=POND_RIPPLE_LIFE:
+  pond_ripples.pop_front()
+ for index in pond_ripples.size():
+  var ripple=pond_ripples[index]
+  var progress:float=ripple.age/POND_RIPPLE_LIFE
+  var radius:float=ripple.radius+progress*.55*ripple.scale
+  var strength:float=ripple.strength*(1.0-smoothstep(.08,1.0,progress))
+  shader_ripples[index]=Vector4(ripple.center.x,ripple.center.y,radius,strength)
+  ripple.age+=delta
+ pond_material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
+ if not pond_ripples.is_empty():pond_material.set_shader_parameter("pond_ripples",shader_ripples)
+
+func _pond_ripple_step(at:Vector3,from:Vector3,size:float,mode:String,stride:float,delta:float)->float:
+ var travel=at-from
+ # Large pose discontinuities are travel or reset, not surface contact.
+ if travel.length()>.26*maxf(1.0,size) or not is_finite(water_level_at(at.x+global_position.x,at.z+global_position.z)):
+  return 0.0
+ var center=Vector2(at.x,at.z)
+ var radius_scale=clampf(sqrt(size),.5,2.5)
+ if travel.y<-.30*sqrt(size)*delta:
+  if from.y>WATER and at.y<=WATER:
+   var entry=from.lerp(at,inverse_lerp(from.y,at.y,WATER))
+   _add_pond_ripple(Vector2(entry.x,entry.z),radius_scale,.88)
+   return 0.0
+  var pad=lily_fly_pad.position
+  var leaf=lily_fly_pad.get_aabb().end
+  var top=pad.y+leaf.y
+  var contact=top+.007*sqrt(size)
+  if from.y>contact and at.y<=contact and at.y>=top-.003 and center.distance_squared_to(Vector2(pad.x,pad.z))<leaf.x*leaf.x:
+   _add_pond_ripple(center,radius_scale,.52,leaf.x)
+   return 0.0
+
+ if mode not in ["SWIM","WADE"] or WATER-at.y>.18*size:return 0.0
+ stride+=Vector2(travel.x,travel.z).length()
+ var spacing=.24*size
+ if stride>=spacing:
+  _add_pond_ripple(center,radius_scale,.42 if mode=="SWIM" else .28)
+  stride=fposmod(stride,spacing)
+ return stride
+
+func _add_pond_ripple(center:Vector2,radius_scale:float,strength:float,radius:=.045):
+ if pond_ripples.size()>=POND_RIPPLE_LIMIT:pond_ripples.pop_front()
+ pond_ripples.append({"center":center,"radius":radius,"scale":radius_scale,"strength":strength,"age":0.0})
 
 const TRUNK_SIDES=12
 const TRUNK_TOP_RATIO=.70
