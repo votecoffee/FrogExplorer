@@ -203,6 +203,7 @@ func _woodland():
    var a=j*TAU/4;_branch(tree,bark,Vector3(0,.25,0),Vector3(cos(a)*radius*2,.03,sin(a)*radius*2),.07)
   var record={"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":canopy,"collider":trunk_collider}
   if i==1:record.perch=_west_bank_perch(tree,bark)
+  if i==14:record.perch=_upper_west_bank_perch(tree,bark)
   trees.append(record)
 
 func _west_bank_perch(tree:Node3D,bark:Material)->Dictionary:
@@ -210,11 +211,22 @@ func _west_bank_perch(tree:Node3D,bark:Material)->Dictionary:
  _branch(tree,bark,Vector3(-.08,2.31,0),shoulder,.26)
  # The branch ends within jumping distance of the neighboring trunk.
  var tip=Vector3(-2.18,2.66,-.15)
- var perch=_branch(tree,bark,shoulder,tip,.205)
- perch.name="WestBankBranch"
- var collider=_add_solid(perch)
+ var perch=_build_branch_perch(tree,bark,"WestBankBranch",shoulder,tip)
  _branch(tree,bark,Vector3(-1.45,2.60,.035),Vector3(-1.97,2.85,.48),.055)
- return {"collider":collider,"entry":shoulder.lerp(tip,.09)}
+ return perch
+
+func _upper_west_bank_perch(tree:Node3D,bark:Material)->Dictionary:
+ var shoulder=Vector3(0,3.13,-.49)
+ var tip=Vector3(-.12,3.28,-1.94)
+ _branch(tree,bark,Vector3(0,2.95,-.05),shoulder,.23)
+ var perch=_build_branch_perch(tree,bark,"UpperWestBankBranch",shoulder,tip)
+ _branch(tree,bark,Vector3(-.07,3.22,-1.35),Vector3(-.45,3.42,-1.75),.045)
+ return perch
+
+func _build_branch_perch(tree:Node3D,bark:Material,branch_name:String,shoulder:Vector3,tip:Vector3)->Dictionary:
+ var perch=_branch(tree,bark,shoulder,tip,.205)
+ perch.name=branch_name
+ return {"collider":_add_solid(perch),"entry":shoulder.lerp(tip,.09)}
 
 func _branch(parent,mat,a:Vector3,b:Vector3,radius:float)->MeshInstance3D:
  var axis=b-a

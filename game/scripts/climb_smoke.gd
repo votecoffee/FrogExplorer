@@ -1,6 +1,7 @@
 extends SceneTree
 
 const HEADINGS=16
+const WEST_BANK_NEIGHBOR=14
 var game:Node3D
 var pilot:FrogPilot
 var controls:ExplorerControls
@@ -771,7 +772,7 @@ func walk_to_perch_tip(perch:MeshInstance3D,foot:Vector3)->bool:
 
 func jump_from_perch(perch:MeshInstance3D,foot:Vector3,release_approach:bool)->Dictionary:
  if not await walk_to_perch_tip(perch,foot):return {}
- var target_index=14
+ var target_index=WEST_BANK_NEIGHBOR
  var target_center:Vector3=game.woodland.trees[target_index].center
  var approach=Vector2(target_center.x-pilot.position.x,target_center.z-pilot.position.z).normalized()
  hold(approach)
@@ -805,7 +806,7 @@ func jump_from_perch(perch:MeshInstance3D,foot:Vector3,release_approach:bool)->D
   "rise_after_grab_m":pilot.position.y-arrival.y}
 
 func ground_jump_at_neighbor()->bool:
- var target_index=14
+ var target_index=WEST_BANK_NEIGHBOR
  var center:Vector3=game.woodland.trees[target_index].center
  var start=center+Vector3.RIGHT*.80
  start.y=game.woodland.ground_height(start.x,start.z)+.035
@@ -825,18 +826,65 @@ func ground_jump_at_neighbor()->bool:
    if game.woodland.tree_index_for_collider(hit.get_collider())==target_index:return true
  return false
 
+func check_upper_perch(lower_foot:Vector3)->Dictionary:
+ var world=game.woodland as WoodlandWorld
+ var upper=world.get_node_or_null("ClimbableTree_14/UpperWestBankBranch") as MeshInstance3D
+ var reached_tree=pilot.mode=="CLIMB" and pilot.tree_index==WEST_BANK_NEIGHBOR
+ check(upper!=null and reached_tree,"The branch transfer reaches the tree with the upper perch")
+ if upper==null or not reached_tree:return {}
+ var upper_tree=world.trees[WEST_BANK_NEIGHBOR]
+ var entry=WoodlandWorld.trunk_point(upper_tree,upper_tree.perch.entry)
+ var floor=world.ground_hit(entry+Vector3.UP*.35,entry.y,1,[pilot.get_rid()])
+ if floor.is_empty() or floor.collider.get_parent()!=upper:
+  check(false,"The upper perch has a reachable walkable crown")
+  return {}
+ var climb_start=pilot.position.y
+ var branch_height:float=floor.position.y
+ hold(Vector2.UP)
+ for tick in 130:
+  if pilot.position.y>branch_height+.10:break
+  await physics_frame
+ var reached_height=pilot.position.y
+ var local_entry:Vector3=upper_tree.perch.entry
+ var bearing=atan2(local_entry.x,local_entry.z)
+ for tick in 110:
+  var angle=angle_difference(pilot.climb_angle,bearing)
+  if absf(angle)<.05:break
+  hold(Vector2.ZERO,signf(angle)*.6)
+  await physics_frame
+ check(pilot.mode=="CLIMB" and pilot.tree_index==WEST_BANK_NEIGHBOR and reached_height>branch_height+.10
+  and absf(angle_difference(pilot.climb_angle,bearing))<.05,"Climbing and circling reaches the bark above the upper perch")
+
+ hold(Vector2.DOWN)
+ for tick in 100:
+  await physics_frame
+  if pilot.mode!="CLIMB":break
+ await step(30)
+ var landed=on_perch(upper) and pilot.mode=="LAND" and pilot.jump_phase==FrogPilot.JumpPhase.NONE
+ var landed_at=pilot.position
+ check(landed and landed_at.y>lower_foot.y+.50,"Climbing down lands on the higher branch without returning to the floor")
+ var axis=upper.global_basis.y
+ hold(Vector2(axis.x,axis.z).normalized())
+ await step(105)
+ var walked=Vector2(pilot.position.x-landed_at.x,pilot.position.z-landed_at.z).length()
+ var walking_on_branch=on_perch(upper) and pilot.current_clip=="Slow_Walk"
+ check(landed and walking_on_branch and walked>.60,"The upper branch supports a walk along its crown")
+ return {"branch_height_m":branch_height,"height_gain_m":landed_at.y-lower_foot.y,"landed":landed,
+  "rise_on_trunk_m":reached_height-climb_start,"walked_m":walked,"walking_on_branch":walking_on_branch}
+
 func check_perch_transfers(perch:MeshInstance3D,foot:Vector3):
  var held=await jump_from_perch(perch,foot,false)
  check(held.get("launch_tree")==1 and held.get("caught",false) and held.get("touched_trunk",false) and held.get("air_ticks",0)>16,
   "Jumping from the branch reaches the neighboring trunk before landing")
  check(held.get("caught",false) and pilot.mode=="CLIMB" and held.get("rise_after_grab_m",0.0)>.13,
   "Holding the jump direction keeps the frog climbing from the branch transfer")
+ var upper=await check_upper_perch(foot)
  var released=await jump_from_perch(perch,foot,true)
  check(released.get("launch_tree")==1 and released.get("released",false) and released.get("touched_trunk",false) and not released.get("caught",false),
   "Releasing movement before contact prevents a grab from the branch")
  var ground_jump=await ground_jump_at_neighbor()
  check(ground_jump,"A jump from the forest floor meets the same trunk without an airborne grab")
- return {"held":held,"released":released,"ground_jump_preserved":ground_jump}
+ return {"held":held,"released":released,"ground_jump_preserved":ground_jump,"upper_perch":upper}
 
 func check_perch_return(perch:MeshInstance3D):
  var size=pilot.metrics.factor
