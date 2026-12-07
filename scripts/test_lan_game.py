@@ -79,7 +79,10 @@ def main():
         check(player('client',client_key)['ride_prop'] and player('client',client_key)['ride_collision']==0,'Client vehicle replicas are visible and non-authoritative')
         before=player('host',client_key)['position'];send('client','axes',aux=[1,-1],duration=1.5)
         check(wait(lambda:player('host',client_key)['position'][1]>before[1]+.25 and abs(player('host',client_key)['position'][0]-before[0])>.2),'Remote right stick raises and strafes the balloon')
-        check(wait(lambda:player('host',client_key)['position'][1]>before[1]+2),'Remote balloon reaches a clear test altitude before jumping')
+        # Climb clear of the trees so the parachute checks do not depend on
+        # the angle from the previous fly catch or the network round trip.
+        send('client','axes',aux=[0,-1],duration=1.8)
+        check(wait(lambda:player('host',client_key)['position'][1]>before[1]+6),'Remote balloon climbs above the woodland canopy before jumping')
         send('client','axes',aux=[0,0],duration=.05);time.sleep(.2)
         send('client','action',action='jump')
         check(wait(lambda:player('host',client_key)['ride']=='PARACHUTE' and player('client',client_key)['ride']=='PARACHUTE'),'Remote jump changes balloon to parachute on both computers')
