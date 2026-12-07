@@ -193,7 +193,7 @@ Ground jumps start with a brief crouch. The pose follows takeoff, ascent and des
 
 Walk into a trunk and keep holding your approach direction to climb in any camera view. The right stick or J/L circles the trunk while you climb. Release movement or change direction to use up/down for ascent and descent and either horizontal input for circling. The climb animation follows the distance the frog moves, reverses on descent, and holds when the frog stops or hits an obstacle. The body and first-person camera ease into and out of the climb pose. X/Space turns the frog outward and jumps away. Circle to the side facing another trunk and jump while holding movement toward it to catch the bark and keep climbing. Try the close pair of trees on the north side of Woodland Pond.
 
-Woodland trunks narrow toward the top, and the frog follows that taper as it climbs. The leaning tree on the west bank has a wide branch perch. Climb to just below the branch, circle to face its tip, then jump outward and hold movement along the branch. Once you land, you can walk along it or hop sideways to the forest floor. The red-eyed tree frog alternates diagonal pairs of feet on the bark.
+Woodland trunks narrow toward the top, and the frog follows that taper as it climbs. The leaning tree on the west bank has a wide branch perch. Climb to just below the branch, circle to face its tip, then jump outward and hold movement along the branch. Once you land, you can walk along it or hop sideways to the forest floor. To continue climbing, turn back and hold movement toward the trunk as the frog takes hold of the bark. The red-eyed tree frog alternates diagonal pairs of feet on the bark.
 
 Enter the pond to swim. Hold right-stick down or K to dive and right-stick up or I to rise. The frog tilts as it changes depth, and the first-person view stays level. Kicks follow how far the frog swims, including during dives, rises, and strafing. Release movement to glide to a stop with the rear legs extended. A held rise brakes gently below the waterline. Releasing depth input floats the frog toward its resting depth in the same glide pose.
 
@@ -466,7 +466,7 @@ python scripts/repo_check.py
 
 The first three commands support the public installation. Building ROS requires its configured underlay. The bundled packs support the city/travel/tiling regressions; source-GLB comparisons and rebuilding scenery require the optional original reference files. Native scripts and world/vehicle exporters are in `scripts/`; world-data Python dependencies are pinned in `scripts/worlds/requirements.txt`. See [asset tooling](docs/ASSETS.md).
 
-The climbing suite checks 16 approach headings in all three cameras for each frog. It also checks tapered and leaning trunks, climb animation at different speeds and sizes, blocked strokes, complete orbits, jumps between trunks, branch landings, resize clearance at both ends of a trunk, and LAN pose interpolation. Run it against an imported game.
+The climbing suite checks 16 approach headings in all three cameras for each frog. It also checks tapered and leaning trunks, climb animation at different speeds and sizes, blocked strokes, complete orbits, jumps between trunks, branch landings and walk-on returns to the trunk, resize clearance at both ends of a trunk, and LAN pose interpolation. Run it against an imported game.
 
 ```powershell
 python scripts/wait_engine.py --log state/climb.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --script res://scripts/climb_smoke.gd -- --test-session --no-ros

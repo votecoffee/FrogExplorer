@@ -46,6 +46,8 @@ const WADE_SPEED_FACTOR = .68
 const FootPlant = preload("res://scripts/foot_plant.gd")
 const CLIMB_ENTRY_MIN = .10
 const CLIMB_ENTRY_COS = .94
+const ELEVATED_GRAB_HEIGHT = .65
+const ELEVATED_GRAB_REACH = .065
 const CLIMB_CYCLE_DISTANCE = .46
 const CLIMB_POSE_TIME = .18
 const TRUNK_OFFSET = .14
@@ -644,6 +646,9 @@ func _try_climb(approach:Vector3,held_move:Vector2,size:float,candidate:=-1)->bo
  var from_jump=jump_phase==JumpPhase.FLIGHT
  if from_jump and absf(height-local.y)>.002:return false
  var contact=_trunk_position(tree,angle,height,size)
+ # On elevated approaches, let the frog walk up to the bark before attaching.
+ if not from_jump and local.y>ELEVATED_GRAB_HEIGHT*size and position.distance_to(contact)>ELEVATED_GRAB_REACH*size:
+  return false
  if not FrogPlacement.fits(get_world_3d().direct_space_state,contact,size,1,[get_rid()]):return false
  var visual_origin=visual_root.global_position
  if from_jump:_clear_jump()

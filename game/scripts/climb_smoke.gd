@@ -754,6 +754,32 @@ func on_perch(perch:MeshInstance3D)->bool:
  var hit=world.ground_hit(point+Vector3.UP*.06,point.y-.18,1,[pilot.get_rid()])
  return not hit.is_empty() and hit.collider.get_parent()==perch
 
+func check_perch_return(perch:MeshInstance3D):
+ var size=pilot.metrics.factor
+ var label="%.2fx frog"%size
+ var started_on_perch=on_perch(perch)
+ var start=pilot.position
+ var lowest=start.y
+ var attachment_step=0.0
+ hold(Vector2.RIGHT)
+ for tick in 180:
+  var previous=pilot.position
+  await physics_frame
+  lowest=minf(lowest,pilot.position.y)
+  if pilot.mode=="CLIMB":
+   attachment_step=previous.distance_to(pilot.position)
+   break
+ var contact=pilot.position
+ var attached=pilot.mode=="CLIMB" and pilot.tree_index==1
+ await step(20)
+ var rise=pilot.position.y-contact.y
+ var drop=start.y-lowest
+ check(started_on_perch and attached and drop<.14*size and attachment_step<.075*size,
+  "Walking back from the branch reaches the bark smoothly, "+label)
+ check(attached and pilot.mode=="CLIMB" and pilot.current_clip=="Climb" and rise>.05*size,
+  "The same held movement climbs above the perch, "+label)
+ return {"started_on_perch":started_on_perch,"attached":attached,"drop_m":drop,"attachment_step_m":attachment_step,"rise_m":rise}
+
 func check_branch_perch():
  var perch=game.woodland.get_node_or_null("ClimbableTree_01/WestBankBranch") as MeshInstance3D
  check(perch!=null,"The leaning tree on the west bank has a branch perch")
@@ -793,7 +819,23 @@ func check_branch_perch():
  var walked=pilot.position
  check(landing_tick>0 and on_perch(perch) and pilot.current_clip=="Slow_Walk" and walked.x<landed.x-.16,
   "The frog can walk outward after landing on the branch")
+ if landing_tick==0:
+  controls.neutralize()
+  tree=original
+  return
 
+ var returns={"default":await check_perch_return(perch)}
+ for factor in [.75,1.25]:
+  controls.neutralize()
+  pilot.arrive_at_default_size(walked+Vector3.UP*.05)
+  await step(24)
+  check(pilot.try_resize(factor),"The perch has space for a %.2fx frog"%factor)
+  await step(60)
+  returns["%.2fx"%factor]=await check_perch_return(perch)
+
+ controls.neutralize()
+ pilot.arrive_at_default_size(walked+Vector3.UP*.05)
+ await step(18)
  hold(Vector2.UP)
  await step(8)
  pilot.request_action("jump")
@@ -806,7 +848,7 @@ func check_branch_perch():
   "A sideways hop from the branch lands on the woodland floor")
  perch_measurements={"branch_midpoint_y_m":hit.position.y,"launch_y_m":launch.y,"apex_y_m":apex,
   "branch_landing_tick":landing_tick,"walked_outward_m":landed.x-walked.x,
-  "branch_landing_y_m":landed.y,"ground_landing_y_m":pilot.position.y}
+  "branch_landing_y_m":landed.y,"ground_landing_y_m":pilot.position.y,"return_to_trunk":returns}
  controls.neutralize()
  tree=original
 
