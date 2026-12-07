@@ -50,6 +50,7 @@ const ELEVATED_GRAB_HEIGHT = .65
 const ELEVATED_GRAB_REACH = .065
 const CLIMB_CYCLE_DISTANCE = .46
 const CLIMB_POSE_TIME = .18
+const PERCH_ALIGNMENT = .96
 const TRUNK_OFFSET = .14
 const JUMP_PUSH_POSE = .20
 const JUMP_APEX_POSE = .48
@@ -89,6 +90,7 @@ var tree_index=-1
 var climb_angle=0.0
 var climb_phase=0.0
 var climb_entry_direction=Vector2.ZERO
+var perch_exit_input=Vector2.ZERO
 var grab_cooldown=0.0
 var jump_source_tree=-1
 var action_timer=0.0
@@ -384,6 +386,7 @@ func _request_jump():
    action_timer=0.0;action_name="";swim_jump_pending=true
   return
  if mode!="CLIMB" and not is_on_floor() and coyote<=0:return
+ perch_exit_input=Vector2.ZERO
  _prepare_jump()
  if mode=="CLIMB":
   var launch=sqrt(jump_factor)
@@ -452,6 +455,7 @@ func request_action(action):
    action_name=SILLY[rng.randi_range(0,SILLY.size()-1)];action_timer=player.get_animation(action_name).length;_play(action_name);event_occurred.emit("silly",{"clip":action_name})
 
 func release_contacts():
+ perch_exit_input=Vector2.ZERO
  _clear_jump()
  if foot_plant:foot_plant.clear()
  if mode=="CLIMB":_leave_tree()
@@ -620,6 +624,32 @@ func _leave_tree(blend_pose:bool=false):
  mode="LAND";tree_index=-1;climb_entry_direction=Vector2.ZERO
  grab_cooldown=1.2
 
+func _try_perch_descent(tree:Dictionary,next:Vector3,command:Vector2)->bool:
+ var perch:Dictionary=tree.get("perch",{})
+ if perch.is_empty():return false
+ var entry:Vector3=perch.entry
+ var bearing=Vector2(entry.x,entry.z).normalized()
+ if Vector2(sin(climb_angle),cos(climb_angle)).dot(bearing)<PERCH_ALIGNMENT:return false
+ var target=WoodlandWorld.trunk_point(tree,entry)
+ var hit=woodland.ground_hit(target+Vector3.UP*.35,target.y,1,[get_rid()])
+ if hit.is_empty() or hit.collider!=perch.collider or hit.normal.y<cos(floor_max_angle):return false
+ var support:Vector3=hit.position
+ var landing=support+Vector3.UP*(.035*metrics.factor)
+ if position.y<support.y or next.y>landing.y:return false
+ if not FrogPlacement.within_bounds(woodland,landing,metrics.factor):return false
+ if test_move(global_transform,landing-position):return false
+
+ var origin=visual_root.global_position+bark_pose_offset()
+ var outward:Vector3=tree.basis*Vector3(bearing.x,0,bearing.y)
+ _leave_tree()
+ position=landing
+ heading=atan2(outward.x,outward.z)
+ velocity=Vector3.ZERO
+ perch_exit_input=command.normalized()
+ _begin_climb_pose(origin)
+ _play("Living_Idle")
+ return true
+
 func _try_jump_grab(approach:Vector3,held_move:Vector2,size:float)->bool:
  if jump_source_tree<0 or mode!="LAND" or jump_phase!=JumpPhase.FLIGHT or is_on_floor():return false
  if approach.length()<=CLIMB_ENTRY_MIN:return false
@@ -687,6 +717,13 @@ func _physics_process(delta):
  var remote=controls.velocity_active()
  var frozen=action_timer>0 and action_name in ["Croak","Catch_Fly_Swallow"]+SILLY
  if frozen:m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
+ var move_command=Vector2(controls.remote_velocity.y,-controls.remote_velocity.x) if remote else m
+ if not perch_exit_input.is_zero_approx() and not frozen:
+  # Holding descent through the transfer should keep the frog on the branch.
+  var turn=controls.remote_velocity.w if remote else aux.x
+  if move_command.normalized().dot(perch_exit_input)>=CLIMB_ENTRY_COS and absf(turn)<=CLIMB_ENTRY_MIN:
+   m=Vector2.ZERO;remote=false
+  else:perch_exit_input=Vector2.ZERO
  if mode=="CLIMB":
   var tree=woodland.trees[tree_index]
   var motion=Vector2.ZERO
@@ -701,7 +738,9 @@ func _physics_process(delta):
   climb_angle=wrapf(climb_angle+motion.x/radius*delta,-PI,PI)
   var heights=_climb_height_range(tree,size)
   var height=clampf(old_height+vertical*delta,heights.x,heights.y)
-  position=_trunk_position(tree,climb_angle,height,size)
+  var target=_trunk_position(tree,climb_angle,height,size)
+  if vertical<0.0 and absf(motion.x)<-.16*vertical and _try_perch_descent(tree,target,move_command):return
+  position=target
   if not FrogPlacement.fits(get_world_3d().direct_space_state,position,size,1,[get_rid()]):
    position=previous;climb_angle=old_angle;height=old_height
   _update_climb_pose(facing_basis()*(climb_correction if action_timer<=0 else Basis.IDENTITY),delta)

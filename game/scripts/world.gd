@@ -201,16 +201,19 @@ func _woodland():
    _branch(tree,bark,Vector3(0,h*.68,0),top,.08)
   for j in range(4):
    var a=j*TAU/4;_branch(tree,bark,Vector3(0,.25,0),Vector3(cos(a)*radius*2,.03,sin(a)*radius*2),.07)
-  if i==1:_west_bank_perch(tree,bark)
-  trees.append({"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":canopy,"collider":trunk_collider})
+  var record={"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":canopy,"collider":trunk_collider}
+  if i==1:record.perch=_west_bank_perch(tree,bark)
+  trees.append(record)
 
-func _west_bank_perch(tree:Node3D,bark:Material):
+func _west_bank_perch(tree:Node3D,bark:Material)->Dictionary:
  var shoulder=Vector3(-.52,2.44,0)
  _branch(tree,bark,Vector3(-.08,2.31,0),shoulder,.26)
- var perch=_branch(tree,bark,shoulder,Vector3(-2.18,2.66,.08),.205)
+ var tip=Vector3(-2.18,2.66,.08)
+ var perch=_branch(tree,bark,shoulder,tip,.205)
  perch.name="WestBankBranch"
- _add_solid(perch)
+ var collider=_add_solid(perch)
  _branch(tree,bark,Vector3(-1.45,2.60,.035),Vector3(-1.97,2.85,.48),.055)
+ return {"collider":collider,"entry":shoulder.lerp(tip,.09)}
 
 func _branch(parent,mat,a:Vector3,b:Vector3,radius:float)->MeshInstance3D:
  var axis=b-a

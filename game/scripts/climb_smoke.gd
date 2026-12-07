@@ -780,6 +780,41 @@ func check_perch_return(perch:MeshInstance3D):
   "The same held movement climbs above the perch, "+label)
  return {"started_on_perch":started_on_perch,"attached":attached,"drop_m":drop,"attachment_step_m":attachment_step,"rise_m":rise}
 
+func check_perch_descent(perch:MeshInstance3D,velocity_command:=false):
+ var size=pilot.metrics.factor
+ var label="%.2fx frog"%size
+ var start=pilot.position
+ if velocity_command:
+  controls.neutralize()
+  controls.remote_velocity=Vector4(-pilot.metrics.climb_speed(),0,0,0)
+  controls.velocity_until=Time.get_ticks_msec()/1000.0+15.0
+  label+=" under velocity control"
+ else:hold(Vector2.DOWN)
+ var exited=false
+ var visual_step=INF
+ for tick in 80:
+  var old_visual=pilot.visual_root.global_position+pilot.bark_pose_offset()
+  await physics_frame
+  if pilot.mode!="CLIMB":
+   visual_step=old_visual.distance_to(pilot.visual_root.global_position)
+   exited=true
+   break
+ var placed=pilot.position
+ await step(30)
+ var held_drift=pilot.position.distance_to(placed)
+ var landed=exited and on_perch(perch) and pilot.mode=="LAND"
+ check(landed and pilot.jump_phase==FrogPilot.JumpPhase.NONE and placed.y<start.y and visual_step<.05*size,
+  "Climbing down steps onto the branch without a jump, "+label)
+ check(landed and held_drift<.045*size and pilot.current_clip=="Living_Idle",
+  "Holding the descent input keeps the frog on the branch, "+label)
+ hold(Vector2.LEFT)
+ await step(40)
+ var walked=placed.x-pilot.position.x
+ check(landed and on_perch(perch) and pilot.current_clip=="Slow_Walk" and walked>.10*size,
+  "Steering outward walks along the branch after descending, "+label)
+ return {"landed":landed,"descent_m":start.y-placed.y,"visual_step_m":visual_step,
+  "held_drift_m":held_drift,"walked_m":walked}
+
 func check_branch_perch():
  var perch=game.woodland.get_node_or_null("ClimbableTree_01/WestBankBranch") as MeshInstance3D
  check(perch!=null,"The leaning tree on the west bank has a branch perch")
@@ -825,6 +860,7 @@ func check_branch_perch():
   return
 
  var returns={"default":await check_perch_return(perch)}
+ var descents={"default":await check_perch_descent(perch)}
  for factor in [.75,1.25]:
   controls.neutralize()
   pilot.arrive_at_default_size(walked+Vector3.UP*.05)
@@ -832,6 +868,7 @@ func check_branch_perch():
   check(pilot.try_resize(factor),"The perch has space for a %.2fx frog"%factor)
   await step(60)
   returns["%.2fx"%factor]=await check_perch_return(perch)
+  descents["%.2fx"%factor]=await check_perch_descent(perch,factor>1.0)
 
  controls.neutralize()
  pilot.arrive_at_default_size(walked+Vector3.UP*.05)
@@ -846,9 +883,18 @@ func check_branch_perch():
   if left_branch and pilot.is_on_floor():break
  check(left_branch and pilot.is_on_floor() and pilot.mode=="LAND" and pilot.position.y<landed.y-1.2,
   "A sideways hop from the branch lands on the woodland floor")
+ var ground_landing_y=pilot.position.y
+ if await approach(PI*.5,0):
+  await step(300)
+  var opposite_start=pilot.position
+  hold(Vector2.DOWN)
+  await step(64)
+  check(opposite_start.y>hit.position.y and pilot.position.y<hit.position.y-.25 and pilot.mode=="CLIMB" and pilot.tree_index==1,
+   "The frog can descend past branch height on the opposite side of the trunk")
+ else:check(false,"The frog can descend past branch height on the opposite side of the trunk")
  perch_measurements={"branch_midpoint_y_m":hit.position.y,"launch_y_m":launch.y,"apex_y_m":apex,
   "branch_landing_tick":landing_tick,"walked_outward_m":landed.x-walked.x,
-  "branch_landing_y_m":landed.y,"ground_landing_y_m":pilot.position.y,"return_to_trunk":returns}
+  "branch_landing_y_m":landed.y,"ground_landing_y_m":ground_landing_y,"return_to_trunk":returns,"descend_to_perch":descents}
  controls.neutralize()
  tree=original
 
