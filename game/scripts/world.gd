@@ -156,6 +156,10 @@ func _pond():
 const TRUNK_SIDES=12
 const TRUNK_TOP_RATIO=.70
 
+static func trunk_radius_at(tree:Dictionary,y:float)->float:
+ var fraction=clampf((y-tree.center.y)/tree.bark_height,0.0,1.0)
+ return float(tree.radius)*lerpf(1.0,TRUNK_TOP_RATIO,fraction)
+
 static func bark_point(tree:Dictionary,point:Vector3,clearance:float)->Vector3:
  var center:Vector3=tree.center
  var height:float=tree.bark_height
@@ -163,7 +167,7 @@ static func bark_point(tree:Dictionary,point:Vector3,clearance:float)->Vector3:
  var angle=atan2(point.x-center.x,point.z-center.z)
  var half_side=PI/TRUNK_SIDES
  var facet_angle=wrapf(angle,0.0,2.0*half_side)-half_side
- var radius=float(tree.radius)*lerpf(1.0,TRUNK_TOP_RATIO,(y-center.y)/height)
+ var radius=trunk_radius_at(tree,y)
  radius=radius*cos(half_side)/cos(facet_angle)+clearance
  return Vector3(center.x+radius*sin(angle),y,center.z+radius*cos(angle))
 
@@ -178,9 +182,10 @@ func _woodland():
  for i in range(positions.size()):
   var p=positions[i];var h=rng.randf_range(3.5,5.0);var radius=rng.randf_range(.18,.29);var base=Vector3(p.x,ground_height(p.x,p.y),p.y)
   var tree=Node3D.new();tree.name="ClimbableTree_%02d"%i;add_child(tree)
-  var trunk=CylinderMesh.new();trunk.top_radius=TRUNK_TOP_RATIO;trunk.bottom_radius=1;trunk.height=1;trunk.radial_segments=TRUNK_SIDES
-  mesh_instance(trunk,bark,base+Vector3(0,h*.5,0),Vector3(radius,h,radius),tree)
-  var body=StaticBody3D.new();body.collision_layer=1;var cs=CollisionShape3D.new();var shape=CylinderShape3D.new();shape.radius=radius;shape.height=h;cs.shape=shape;cs.position=base+Vector3(0,h*.5,0);body.add_child(cs);tree.add_child(body)
+  var trunk=CylinderMesh.new()
+  trunk.top_radius=radius*TRUNK_TOP_RATIO;trunk.bottom_radius=radius;trunk.height=h;trunk.radial_segments=TRUNK_SIDES
+  var trunk_instance=mesh_instance(trunk,bark,base+Vector3(0,h*.5,0),Vector3.ONE,tree)
+  _add_solid(trunk_instance)
   var canopy=[]
   for j in range(4):
    var a=j*TAU/4+rng.randf_range(-.3,.3);var top=base+Vector3(cos(a)*.65,h-0.25+sin(j)*.3,sin(a)*.65)
@@ -330,7 +335,8 @@ func catch_fly(index):
 func nearest_tree(p:Vector3,max_distance=.55):
  var best=-1;var distance=max_distance
  for i in range(trees.size()):
-  var tree=trees[i];var d=Vector2(p.x-tree.center.x,p.z-tree.center.z).length()-tree.radius
+  var tree=trees[i]
+  var d=Vector2(p.x-tree.center.x,p.z-tree.center.z).length()-trunk_radius_at(tree,p.y)
   if d<distance and p.y<tree.center.y+tree.height:best=i;distance=d
  return best
 

@@ -493,9 +493,12 @@ func _climb_resize_obstruction(size:float)->String:
   return "Move away from the end of the trunk to grow."
  return ""
 
+func _climb_radius(tree:Dictionary,height:float,size:float)->float:
+ return WoodlandWorld.trunk_radius_at(tree,height)+TRUNK_OFFSET*size
+
 func _trunk_position(tree:Dictionary,angle:float,height:float,size:float)->Vector3:
  var radial=Vector3(sin(angle),0,cos(angle))
- var foot=tree.center+radial*(tree.radius+TRUNK_OFFSET*size)
+ var foot=tree.center+radial*_climb_radius(tree,height,size)
  foot.y=height
  return foot
 
@@ -663,7 +666,7 @@ func _physics_process(delta):
    motion=Vector2(controls.remote_velocity.y,controls.remote_velocity.x)
   elif not frozen:motion=_local_climb_motion(m,aux.x)
   var vertical=motion.y
-  var radius=maxf(.025,tree.radius+TRUNK_OFFSET*size)
+  var radius=_climb_radius(tree,position.y,size)
   var lateral=motion.x/radius
   var previous=position;var old_angle=climb_angle
   climb_angle=wrapf(climb_angle+lateral*delta,-PI,PI)

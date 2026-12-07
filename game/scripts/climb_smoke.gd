@@ -15,6 +15,7 @@ var grab_position_change=0.0
 var grab_rotation_change=0.0
 var transition_measurements={}
 var resize_measurements={}
+var taper_measurements={}
 
 func _initialize():
  run.call_deferred()
@@ -107,6 +108,40 @@ func check_other_approaches():
  await step(8)
  check(pilot.mode=="CLIMB","The same held approach can attach after the obstacle clears")
 
+func trunk_distance()->float:
+ return Vector2(pilot.position.x-tree.center.x,pilot.position.z-tree.center.z).length()
+
+func check_tapered_trunk():
+ var center:Vector3=tree.center
+ var biggest_gap=0.0
+ var rays=0
+ for height in [.3,float(tree.height)-.35]:
+  for heading in 8:
+   var angle=(heading+.5)*TAU/8
+   var radial=Vector3(sin(angle),0,cos(angle))
+   var at=center+Vector3.UP*height
+   var outside=at+radial*(tree.radius+.30)
+   var query=PhysicsRayQueryParameters3D.create(outside,at,1,[pilot.get_rid()])
+   var hit=pilot.get_world_3d().direct_space_state.intersect_ray(query)
+   if hit.is_empty():continue
+   var bark=WoodlandWorld.bark_point(tree,outside,0.0)
+   biggest_gap=maxf(biggest_gap,hit.position.distance_to(bark))
+   rays+=1
+ check(rays==16 and biggest_gap<.0025,"Trunk collision follows the visible bark at both heights")
+
+ if not await approach(PI*.5,0):
+  check(false,"Frog attaches for the tapered ascent")
+  return
+ var initial_radius=trunk_distance()
+ var initial_y=pilot.position.y
+ await step(205)
+ var y=pilot.position.y
+ var final_radius=trunk_distance()
+ check(pilot.mode=="CLIMB" and y>initial_y+1.8 and final_radius<initial_radius-.024,
+  "Continuing upward carries the frog inward along the narrowing trunk")
+ taper_measurements={"largest_collision_gap_m":biggest_gap,"rays":rays,
+  "start_radius_m":initial_radius,"upper_radius_m":final_radius,"ascent_m":y-initial_y}
+
 func check_circling():
  var attached=await approach(PI*.5,0)
  check(attached,"Side approach attaches for the combined-control checks")
@@ -114,7 +149,7 @@ func check_circling():
  await step(3)
  var height=pilot.position.y
  var angle=pilot.climb_angle
- var radius=float(tree.radius)+FrogPilot.TRUNK_OFFSET
+ var radius=trunk_distance()
  hold(Vector2.LEFT,1.0)
  await step(24)
  var arc=angle_change(angle)*radius
@@ -139,6 +174,7 @@ func check_circling():
  await step(64)
  check(pilot.position.y-height>2.0*pilot.metrics.height(),"The frog climbs more than two body lengths under continuous input")
 
+ radius=trunk_distance()
  var orbit_ticks=ceili((TAU+.20)*radius/pilot.metrics.climb_speed()*Engine.physics_ticks_per_second)
  for sign in [1.0,-1.0]:
   var total=0.0
@@ -266,7 +302,7 @@ func check_blocked_cadence():
  var angle=pilot.climb_angle
  hold(Vector2.UP,1.0)
  await step(10)
- var radius=float(tree.radius)+FrogPilot.TRUNK_OFFSET
+ var radius=trunk_distance()
  var expected=angle_change(angle)*radius/FrogPilot.CLIMB_CYCLE_DISTANCE
  check(expected>.10 and absf(phase_change(phase)-expected)<.002 and absf(pilot.position.y-top)<.001,
   "Circling at the top counts arc travel without adding blocked ascent")
@@ -573,6 +609,7 @@ func run():
  await check_approaches()
  await check_other_approaches()
  await check_circling()
+ await check_tapered_trunk()
  await check_detach_and_override()
  await check_cadence()
  await check_bark_contact()
@@ -583,7 +620,7 @@ func run():
  await check_blocked_cadence()
  controls.neutralize()
  if pilot.mode=="CLIMB":await check_replica_cadence()
- var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,
+ var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,"trunk_taper":taper_measurements,
   "scope":"Windows headless physics and injected controls"}
  var file=FileAccess.open("res://../state/climb_smoke.json",FileAccess.WRITE)
  file.store_string(JSON.stringify(report,"\t")+"\n")
