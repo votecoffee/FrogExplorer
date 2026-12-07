@@ -175,9 +175,9 @@ func select_species(index):
  if (variant=="red_eye_original" or FootPlant.STRIDE_PROFILES.has(variant)) and not model.get_meta("starter_model",false):
   var modifier=FootPlant.new()
   if modifier.bind_rig(skeleton,variant):
+   modifier.capture_standing_pose(skeleton,visual_root,metrics.factor)
    if modifier.cycle_distance>0.0:
     var duration=player.get_animation("Slow_Walk").length
-    modifier.capture_standing_pose(skeleton,visual_root,metrics.factor)
     walk_reference_speed=modifier.cycle_distance/duration
     walk_max_rate=modifier.max_cycles_per_second*duration
    foot_plant=modifier

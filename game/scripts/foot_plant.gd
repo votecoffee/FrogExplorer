@@ -194,7 +194,7 @@ func _find_floor(space:PhysicsDirectSpaceState3D,pilot:CharacterBody3D,tip:Vecto
  return hit if not hit.is_empty() and hit.normal.dot(Vector3.UP)>=.65 else {}
 
 func sample_standing(pilot:CharacterBody3D,size:float,delta:float,use_collision:bool=true):
- if cycle_distance<=0.0:return
+ if not stride_frame:return
  body_scale=size
  if not standing or stand_origin.distance_to(pilot.global_position)>.025*size:
   _settle_feet(pilot,use_collision)
@@ -214,16 +214,18 @@ func _settle_feet(pilot:CharacterBody3D,use_collision:bool,reseat:=false):
  for limb in limbs:
   var neutral=stride_frame.to_global(limb.home*body_scale)
   var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
+  var was_walking=stride_playing or (not standing and limb.planted)
   if stride_playing:tip=tip.lerp(_walk_target(limb),stride_blend)
   elif standing and limb.planted:tip=_standing_target(limb)
+  elif limb.planted:tip=tip.lerp(limb.anchor,_anchor_weight(limb,tip))
   limb.settle_from=tip
   if reseat and not _standing_contact_needs_reseat(limb):continue
   # Keep an existing reachable contact when the frog stops between steps.
-  if stride_playing and limb.planted and limb.anchor.distance_to(neutral)<.10*body_scale:
+  if was_walking and limb.planted and limb.anchor.distance_to(neutral)<.10*body_scale:
    limb.weight=1.0
    continue
   var target=neutral
-  if stride_playing or (standing and not reseat):
+  if was_walking or (standing and not reseat):
    var planar=Vector3(tip.x-neutral.x,0.0,tip.z-neutral.z)
    target+=planar.limit_length(.08*body_scale)
   if space:
@@ -320,7 +322,7 @@ func _process_modification_with_delta(delta:float):
  if not bark_tree.is_empty():
   _place_on_bark(rig,delta)
   return
- if cycle_distance>0.0:
+ if standing or cycle_distance>0.0:
   stride_blend=move_toward(stride_blend,1.0 if stride_playing or standing else 0.0,delta*12.0)
   if stride_blend<=0.0:return
   if torso>=0:

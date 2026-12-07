@@ -232,7 +232,7 @@ func check_turning():
 func sample_contacts():
  var rig=pilot.skeleton
  var plant=pilot.foot_plant
- if plant.cycle_distance>0.0:
+ if plant.cycle_distance>0.0 or plant.standing:
   var planted_feet=0
   for limb in plant.limbs:
    if limb.planted:planted_feet+=1
@@ -272,7 +272,7 @@ func sample_contact_frames(ticks:int)->Dictionary:
  var result={"samples":contact_counts.duplicate(),"median_error_m":middle,
   "max_error_m":contact_errors.max() if not contact_errors.is_empty() else INF,
   "speed_mps":Vector2(motion.x,motion.z).length()}
- if pilot.foot_plant.cycle_distance>0.0:
+ if pilot.foot_plant.cycle_distance>0.0 or pilot.foot_plant.standing:
   result.min_toe_gap_m=min_toe_gap
   result.min_planted_feet=min_planted_feet
  return result
@@ -310,7 +310,25 @@ func check_planting():
  pilot.request_action("jump")
  check(pilot.action_name=="Big_Jump" and pilot.foot_plant.limbs.all(func(limb):return not limb.planted),
   "Jumping releases every stance target")
- measurements["red_eye_original_walking_resize"]=await check_walk_resize(board,FrogPilot.SPECIES[4].name)
+ var frog_name=FrogPilot.SPECIES[4].name
+ measurements["red_eye_original_walking_resize"]=await check_walk_resize(board,frog_name)
+ var standing_flat=await check_standing_resize(board,frog_name,0.0)
+ var standing_slope=await check_standing_resize(board,frog_name,7.0)
+ var idle_phase=pilot.player.current_animation_position
+ await step(13)
+ check(pilot.foot_plant.standing and pilot.current_clip=="Living_Idle"
+  and absf(pilot.player.current_animation_position-idle_phase)>.10,
+  "The red-eyed tree frog keeps breathing while its standing contacts hold")
+ var party=game.party
+ var replica=party.add_record(42,0,false)
+ replica.slot.pilot.set_physics_process(false)
+ party.lan._apply(replica,party.lan._snapshot(party.record_for(game)),1.0/30.0)
+ var remote_plant=replica.slot.pilot.foot_plant
+ check(remote_plant.standing and remote_plant.limbs.all(func(limb):return limb.planted),
+  "A LAN snapshot reproduces the standing red-eyed tree frog's contacts")
+ party.remove_record(replica.key)
+ measurements["red_eye_original_standing_resize"]={"flat":standing_flat,"slope":standing_slope,
+  "large_shrink":await check_standing_reseat(board,frog_name)}
  var original=pilot.foot_plant
  pilot.select_species(0)
  check(pilot.foot_plant!=null and pilot.foot_plant!=original
@@ -392,7 +410,7 @@ func check_standing_resize(board:StaticBody3D,frog_name:String,slope:float)->Dic
   frog_name+" stays grounded in the same spot throughout resizing "+label)
  return {"grow":growth,"shrink":shrink}
 
-func check_standing_reseat(board:StaticBody3D)->Dictionary:
+func check_standing_reseat(board:StaticBody3D,frog_name:String)->Dictionary:
  controls.neutralize()
  board.rotation_degrees.x=0.0
  pilot.reset_position(board.position+Vector3.UP*.15)
@@ -409,7 +427,7 @@ func check_standing_reseat(board:StaticBody3D)->Dictionary:
  var held=await sample_contact_frames(24)
  check(shrink.to_size<.39 and plant.standing and changed>=2 and pilot.is_on_floor()
   and held.min_planted_feet==4 and held.max_error_m<.008,
-  "A large standing shrink reseats the feet inside the smaller frog's reach")
+  frog_name+" reseats its feet within reach during a large standing shrink")
  return {"shrink":shrink,"feet_reseated":changed,"final_contacts":held}
 
 func check_procedural_stride(species:int):
@@ -488,7 +506,7 @@ func check_procedural_stride(species:int):
  results["walking_resize"]=await check_walk_resize(board,frog_name)
  results["standing_resize_flat"]=await check_standing_resize(board,frog_name,0.0)
  results["standing_resize_slope"]=await check_standing_resize(board,frog_name,7.0)
- if species==2:results["standing_reseat"]=await check_standing_reseat(board)
+ if species==2:results["standing_reseat"]=await check_standing_reseat(board,frog_name)
  board.queue_free()
 
 func check_jump_timing():
