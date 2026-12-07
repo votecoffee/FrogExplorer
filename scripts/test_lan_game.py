@@ -48,7 +48,8 @@ def main():
     def flight():return state('client').get('fly_animation',{})
     def flight_at_limit():
         motion=flight()
-        return math.isclose(motion.get('time',-1)-motion.get('host_time',0),.1,abs_tol=.0005)
+        # A frame even slightly below the cap can still change the rendered wing pose.
+        return math.isclose(motion.get('time',-1)-motion.get('host_time',0),.1,rel_tol=0,abs_tol=1e-9)
     try:
         start('host');check(wait(lambda:state('host').get('role')=='host'),'Host opens a real loopback ENet server')
         start('client');check(wait(lambda:state('client').get('role')=='client' and state('client').get('snapshots')==4 and len(state('host').get('players',[]))==4,20),'Two computers with two local controllers each share four frogs')
