@@ -63,8 +63,10 @@ def main():
             paused=flight()
             time.sleep(.16)
             held=flight()
-            check(reached_limit and math.isclose(held['time'],paused['time'],abs_tol=.0001)
-                  and held['moving_frames']==paused['moving_frames'],'Fly rendering holds at the extrapolation limit when host updates pause')
+            check(reached_limit and held['host_time']==paused['host_time']
+                  and math.isclose(held['time'],paused['time'],abs_tol=.0001)
+                  and paused['pose'] and held['pose']==paused['pose'],
+                  'Fly rendering holds at the extrapolation limit when host updates pause')
         finally:
             send('host','silence_snapshots',enabled=False)
         check(wait(lambda:flight().get('moving_frames',0)>held['moving_frames']+2),'Client fly motion resumes when host updates return')
