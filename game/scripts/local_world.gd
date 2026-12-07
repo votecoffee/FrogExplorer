@@ -40,8 +40,7 @@ func in_water(_p:Vector3):return false
 
 func ground_height(x:float,z:float):
  if not is_inside_tree():return 0.0
- var query=PhysicsRayQueryParameters3D.create(Vector3(x,surface_top,z),Vector3(x,surface_bottom,z),1)
- var hit=get_world_3d().direct_space_state.intersect_ray(query)
+ var hit=ground_hit(Vector3(x,surface_top,z),surface_bottom,1)
  return float(hit.position.y) if not hit.is_empty() else surface_bottom
 
 func activate():

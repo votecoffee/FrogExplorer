@@ -334,6 +334,12 @@ func nearest_tree(p:Vector3,max_distance=.55):
   if d<distance and p.y<tree.center.y+tree.height:best=i;distance=d
  return best
 
+# Query collision along a vertical line only once the provider's detail is ready.
+func ground_hit(from:Vector3,bottom:float,mask:int,exclude:Array[RID]=[],radius:=0.0)->Dictionary:
+ if not is_inside_tree() or not surface_ready(from,radius):return {}
+ var ray=PhysicsRayQueryParameters3D.create(from,Vector3(from.x,bottom,from.z),mask,exclude)
+ return get_world_3d().direct_space_state.intersect_ray(ray)
+
 func surface_ready(_point:Vector3,_radius:float)->bool:return true
 func allow_motion(_body:CharacterBody3D,_radius:float,_delta:float)->bool:return true
 func streaming_state()->Dictionary:return {"mode":"whole_scene"}

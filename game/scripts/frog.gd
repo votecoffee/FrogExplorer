@@ -227,7 +227,7 @@ func _ground_animation(displacement:Vector3,yaw_delta:float,delta:float):
     var duration=player.get_animation(clip).length
     _play(clip,minf(yaw_speed*duration/TURN_CYCLE_ANGLE,MAX_TURN_RATE))
     return
-  if foot_plant:foot_plant.sample_standing(self,metrics.factor,delta)
+  if foot_plant:foot_plant.sample_standing(self,woodland,metrics.factor,delta)
   _play("Living_Idle")
   return
  var rate=minf(speed/(walk_reference_speed*metrics.factor),walk_max_rate)
@@ -235,7 +235,7 @@ func _ground_animation(displacement:Vector3,yaw_delta:float,delta:float):
  if movement.dot(forward())<-.5*movement.length():rate=-rate
  _play("Slow_Walk",rate)
  if foot_plant and player.current_animation=="Slow_Walk":
-  foot_plant.sample_ground(self,player.current_animation_position/player.current_animation_length,
+  foot_plant.sample_ground(self,woodland,player.current_animation_position/player.current_animation_length,
    metrics.factor,delta)
 
 func _water_transition(clip):

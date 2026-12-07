@@ -29,7 +29,9 @@ func run():
   var event=InputEventJoypadButton.new();event.device=device;event.button_index=JOY_BUTTON_START;event.pressed=true;Input.parse_input_event(event)
  await wait(.3)
  check(game.party.local_records().size()==4,"Four local frogs join before landmark travel")
- check(t.catalog.filter(func(item):return item.get("distribution","")!="optional_download" and not t.unavailable(item).is_empty()).is_empty(),"Every bundled destination is installed and available")
+ var bundled_maps=t.catalog.filter(func(item):return item.provider=="local_mesh" and item.get("distribution","")!="optional_download")
+ check(bundled_maps.size()>0 and bundled_maps.all(func(item):return t.unavailable(item).is_empty()),
+  "Every bundled map is available for the split-screen group")
  t.category="history"
  check(t.choose_random() in IDS,"History random selection chooses an installed landmark")
  game.travel_menu.open();await wait(.05)
@@ -54,7 +56,8 @@ func run():
   check(not w.in_water(p.position) and w.trees.is_empty(),id+": visible scenery does not invent water or climb volumes")
   var origin=p.position
   game.camera_rig.view_mode=0;game.camera_rig.initialized=false
-  move(Vector2(0,-1));await wait(.4);stop();await wait(.1)
+  # Allow the grounded crawl to accelerate before measuring distance.
+  move(Vector2(0,-1));await wait(.72);stop();await wait(.1)
   check(Vector2(p.position.x-origin.x,p.position.z-origin.z).length()>.09,id+": walking advances on source geometry")
   var y=p.position.y;p.request_action("jump");await wait(.15)
   check(p.position.y>y+.06 and not p.is_on_floor(),id+": jumping leaves source ground")

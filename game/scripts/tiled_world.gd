@@ -111,7 +111,12 @@ func _target_level(cell:Vector2i)->int:
   if not failed_lods[cell].has(candidate):return candidate
  return -1
 
+func _has_coverage(point:Vector3)->bool:
+ var size=float(manifest.tile_size)
+ return tiles.has(Vector2i(floori(point.x/size),floori(point.z/size)))
+
 func surface_ready(point:Vector3,radius:float)->bool:
+ if not _has_coverage(point):return false
  var ready=true
  for cell in _region(point,radius):
   if not _ready_cell(cell):
@@ -124,11 +129,14 @@ func allow_motion(body:CharacterBody3D,radius:float,delta:float)->bool:
  var next=body.position+body.velocity*delta
  var center=(body.position+next)*.5
  var extent=radius+Vector2(next.x-body.position.x,next.z-body.position.z).length()*.5+.04
- if surface_ready(center,extent):return true
+ var mapped=_has_coverage(next) and _has_coverage(center)
+ if mapped and surface_ready(center,extent):return true
  if active and Time.get_ticks_msec()>notice_after:
-  var blocked=_region(center,extent).any(func(cell):return failed_lods.has(cell) and failed_lods[cell].has(0))
-  var message="Scenery ahead is unavailable. Try another route or press H for the pond."
-  game.party.tell(message if blocked else "Loading nearby scenery...")
+  var message="Edge of the mapped scenery. Turn back or press H for the pond."
+  if mapped:
+   var blocked=_region(center,extent).any(func(cell):return failed_lods.has(cell) and failed_lods[cell].has(0))
+   message="Scenery ahead is unavailable. Try another route or press H for the pond." if blocked else "Loading nearby scenery..."
+  game.party.tell(message)
   notice_after=Time.get_ticks_msec()+4000
  stalls+=1;return false
 

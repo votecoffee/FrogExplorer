@@ -24,6 +24,7 @@ func fixture()->Dictionary:
  var overview=Node3D.new();var tiles=[]
  for x in range(10):
   for z in range(2):
+   if Vector2i(x,z)==Vector2i(5,1):continue
    var id="x%d_z%d"%[x,z];var tile=Node3D.new();tile.name=id;tile.position=Vector3(x*16,0,z*16)
    var mesh=MeshInstance3D.new();mesh.mesh=plane;mesh.position=Vector3(8,0,8);tile.add_child(mesh);mesh.owner=tile
    var body=StaticBody3D.new();body.collision_layer=2;body.collision_mask=0;tile.add_child(body);body.owner=tile
@@ -32,7 +33,7 @@ func fixture()->Dictionary:
    var far=MeshInstance3D.new();far.name=id;far.mesh=plane;far.position=Vector3(x*16+8,0,z*16+8);overview.add_child(far);far.owner=overview
    tiles.append({"id":id,"cell":[x,z],"origin":[x*16,0,z*16],"scene":id+".tscn","triangles":2})
  var far_scene=PackedScene.new();far_scene.pack(overview);overview.free()
- return {"scene":far_scene,"manifest":{"folder":folder,"tile_size":16,"tiles":tiles,"overview_triangles":40,"detail_radius":20}}
+ return {"scene":far_scene,"manifest":{"folder":folder,"tile_size":16,"tiles":tiles,"overview_triangles":tiles.size()*2,"detail_radius":20}}
 
 func run():
  game=load("res://main.tscn").instantiate();root.add_child(game);await wait(.2)
@@ -42,6 +43,10 @@ func run():
  var end=Time.get_ticks_msec()+10000
  while not world.initial_ready() and Time.get_ticks_msec()<end:await process_frame
  check(world.initial_ready(),"Arrival collision is registered before a tiled world becomes active")
+ var staged_floor=world.ground_hit(world.spawn_point+Vector3.UP*2,-1,2)
+ check(not staged_floor.is_empty() and absf(staged_floor.position.y)<.001
+  and staged_floor.normal.is_equal_approx(Vector3.UP) and staged_floor.collider.collision_layer==2,
+  "The world ground query returns staged collision and its surface normal")
  var arrival=FrogPlacement.arrival(world,world.spawn_point,1,2)
  check(not arrival.is_empty(),"Isolated staging collision supports a capsule-clear arrival")
  var old=game.woodland;old.set_collision_layers(0);game.remove_child(old);old.queue_free()
@@ -57,9 +62,26 @@ func run():
  check(pilot.position.is_equal_approx(frozen) and world.stalls>0,"Frog cannot fall or move into a tile whose collision is not ready")
  check(not pilot._fits_size(16),"Growth cannot claim clearance from an unloaded tile")
  check(not game.rides._fits("CAR",pilot.position,0),"Vehicle boarding cannot claim clearance from an unloaded tile")
+ var stand_in=StaticBody3D.new()
+ stand_in.position=Vector3(132,0,4)
+ var surface=CollisionShape3D.new()
+ var box=BoxShape3D.new();box.size=Vector3(2,.2,2);surface.shape=box
+ stand_in.add_child(surface);game.add_child(stand_in)
+ await physics_frame
+ await physics_frame
+ var ignore:Array[RID]=[pilot.get_rid()]
+ var ray=PhysicsRayQueryParameters3D.create(Vector3(132,3,4),Vector3(132,-1,4),1,ignore)
+ var ambient_hit=world.get_world_3d().direct_space_state.intersect_ray(ray)
+ check(not ambient_hit.is_empty() and ambient_hit.collider==stand_in
+  and world.ground_hit(ray.from,ray.to.y,1,ignore).is_empty(),
+  "The ground query waits for the tile instead of using unrelated collision")
+ game.remove_child(stand_in);stand_in.queue_free()
  world.set_process(true)
  check(await ready_at(world,pilot.position,3),"Deferred frontier demand loads when IO resumes")
  await wait(.9);check(pilot.is_on_floor(),"Frog resumes and lands after collision becomes ready")
+ var loaded_floor=world.ground_hit(pilot.position+Vector3.UP,-1,1,[pilot.get_rid()])
+ check(not loaded_floor.is_empty() and absf(loaded_floor.position.y)<.001,
+  "The ground query uses the tile once fine collision is registered")
  # Sweep a small capsule physically across a real cell boundary.
  await ready_at(world,Vector3(128,0,4),3)
  pilot.position=Vector3(127.7,.035,4);pilot.velocity=Vector3.ZERO;await wait(.15)
@@ -82,7 +104,27 @@ func run():
  pilot.position=Vector3(132,2,4)
  check(await ready_at(world,pilot.position,1),"Returning to an evicted region reloads its collision")
  check(WorldTiles.safe_relative("detail/tile.tscn") and not WorldTiles.safe_relative("../other.tscn") and not WorldTiles.safe_relative("C:/other.tscn"),"Manifest paths cannot escape their tile pack")
- var report={"checks":checks,"failures":failures,"stream":world.streaming_state()}
+ var edge=Vector3(79.66,.04,24)
+ check(await ready_at(world,edge,1),"The mapped side of a missing cell loads its collision")
+ var gap=Vector3(88,.04,24)
+ check(not world.surface_ready(gap,1) and not game.rides._fits("CAR",gap,0),
+  "An absent tile cannot claim ground readiness or vehicle clearance")
+ pilot.position=edge;pilot.velocity=Vector3.ZERO;pilot.paused=false
+ await wait(.25)
+ world.notice_after=0
+ game.controls.remote_move=Vector2.RIGHT;game.controls.remote_until=Time.get_ticks_msec()/1000.0+4
+ await wait(1.7)
+ var edge_stop=pilot.position
+ check(pilot.is_on_floor() and edge_stop.x>edge.x+.12 and edge_stop.x<80.0
+  and game.party.message.contains("mapped scenery"),
+  "The frog stops on its feet at the missing tile and shows the edge message")
+ game.controls.remote_move=Vector2.LEFT
+ await wait(.95)
+ game.controls.neutralize()
+ check(pilot.is_on_floor() and pilot.position.x<edge_stop.x-.22,
+  "The frog can walk back from the edge of an unmapped tile")
+ var report={"checks":checks,"failures":failures,"stream":world.streaming_state(),
+  "unmapped_edge":{"stopped_x":edge_stop.x,"retreated_x":pilot.position.x}}
  var file=FileAccess.open("res://../state/stream_smoke.json",FileAccess.WRITE);file.store_string(JSON.stringify(report," ")+"\n");file.close()
  print("STREAM_SMOKE "+JSON.stringify({"checks":checks.size(),"failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

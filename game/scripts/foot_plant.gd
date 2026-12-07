@@ -158,12 +158,11 @@ func _stride_target(limb:Limb,step:float)->Vector3:
   target.z+=lerpf(half_stride,-half_stride,(step-stance_start)/(1.0-stance_start))
  return target
 
-func sample_ground(pilot:CharacterBody3D,phase:float,size:float,delta:float):
+func sample_ground(pilot:CharacterBody3D,world:WoodlandWorld,phase:float,size:float,delta:float):
  if standing:clear(true)
  var resized=not is_equal_approx(body_scale,size)
  body_scale=size
  var rig=get_skeleton()
- var space=pilot.get_world_3d().direct_space_state
  stride_playing=cycle_distance>0.0
  for limb in limbs:
   var step=fposmod(phase+limb.phase_offset,1.0)
@@ -179,7 +178,7 @@ func sample_ground(pilot:CharacterBody3D,phase:float,size:float,delta:float):
    if not limb.planted or tip.distance_to(limb.anchor)>MAX_CORRECTION_M*size:
     limb.planted=false
     limb.weight=0.0
-    var floor_hit=_find_floor(space,pilot,tip)
+    var floor_hit=_find_floor(pilot,world,tip)
     if floor_hit.is_empty():continue
     var clearance=limb.home.y if stride_playing else TIP_CLEARANCE_M
     limb.anchor=floor_hit.position+Vector3.UP*clearance*size
@@ -187,20 +186,19 @@ func sample_ground(pilot:CharacterBody3D,phase:float,size:float,delta:float):
   var envelope=smoothstep(stance_start,stance_start+.07,step)*(1.0-smoothstep(.93,1.0,step))
   limb.weight=move_toward(limb.weight,envelope,delta*24.0)
 
-func _find_floor(space:PhysicsDirectSpaceState3D,pilot:CharacterBody3D,tip:Vector3)->Dictionary:
- var query=PhysicsRayQueryParameters3D.create(tip+Vector3.UP*.065*body_scale,
-  tip-Vector3.UP*.085*body_scale,pilot.collision_mask,[pilot.get_rid()])
- var hit=space.intersect_ray(query)
+func _find_floor(pilot:CharacterBody3D,world:WoodlandWorld,tip:Vector3)->Dictionary:
+ var hit=world.ground_hit(tip+Vector3.UP*.065*body_scale,tip.y-.085*body_scale,
+  pilot.collision_mask,[pilot.get_rid()])
  return hit if not hit.is_empty() and hit.normal.dot(Vector3.UP)>=.65 else {}
 
-func sample_standing(pilot:CharacterBody3D,size:float,delta:float,use_collision:bool=true):
+func sample_standing(pilot:CharacterBody3D,world:WoodlandWorld,size:float,delta:float,use_collision:bool=true):
  if not stride_frame:return
  body_scale=size
  if not standing or stand_origin.distance_to(pilot.global_position)>.025*size:
-  _settle_feet(pilot,use_collision)
+  _settle_feet(pilot,world,use_collision)
  elif stand_progress>=1.0 and not is_equal_approx(stand_contact_size,size):
   stand_contact_size=size
-  if limbs.any(_standing_contact_needs_reseat):_settle_feet(pilot,use_collision,true)
+  if limbs.any(_standing_contact_needs_reseat):_settle_feet(pilot,world,use_collision,true)
  stand_progress=minf(1.0,stand_progress+delta/STANDING_SETTLE_TIME)
 
 func _standing_contact_needs_reseat(limb:Limb)->bool:
@@ -208,9 +206,8 @@ func _standing_contact_needs_reseat(limb:Limb)->bool:
  var offset=limb.anchor-stride_frame.to_global(limb.home*body_scale)
  return Vector2(offset.x,offset.z).length()>MAX_CORRECTION_M*body_scale
 
-func _settle_feet(pilot:CharacterBody3D,use_collision:bool,reseat:=false):
+func _settle_feet(pilot:CharacterBody3D,world:WoodlandWorld,use_collision:bool,reseat:=false):
  var rig=get_skeleton()
- var space=pilot.get_world_3d().direct_space_state if use_collision else null
  for limb in limbs:
   var neutral=stride_frame.to_global(limb.home*body_scale)
   var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
@@ -228,8 +225,8 @@ func _settle_feet(pilot:CharacterBody3D,use_collision:bool,reseat:=false):
   if was_walking or (standing and not reseat):
    var planar=Vector3(tip.x-neutral.x,0.0,tip.z-neutral.z)
    target+=planar.limit_length(.08*body_scale)
-  if space:
-   var hit=_find_floor(space,pilot,target)
+  if use_collision:
+   var hit=_find_floor(pilot,world,target)
    limb.planted=not hit.is_empty()
    if limb.planted:limb.anchor=hit.position+Vector3.UP*limb.home.y*body_scale
   else:

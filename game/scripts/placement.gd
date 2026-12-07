@@ -16,12 +16,8 @@ static func fits(space:PhysicsDirectSpaceState3D,foot:Vector3,size:float,mask:in
 
 static func arrival(world:WoodlandWorld,expected:Vector3,size:float,mask:int,exclude:Array[RID]=[])->Dictionary:
  if not within_bounds(world,expected,size):return {}
- if not world.surface_ready(expected,FrogBodyMetrics.BASE_RADIUS*size):return {}
- var space=world.get_world_3d().direct_space_state
- var ray=PhysicsRayQueryParameters3D.create(expected+Vector3.UP*2,expected-Vector3.UP*3,mask)
- ray.exclude=exclude
- var hit=space.intersect_ray(ray)
+ var hit=world.ground_hit(expected+Vector3.UP*2,expected.y-3,mask,exclude,FrogBodyMetrics.BASE_RADIUS*size)
  if hit.is_empty() or hit.normal.dot(Vector3.UP)<.72:return {}
  var foot=hit.position+Vector3.UP*(.035*size)
- if not fits(space,foot,size,mask,exclude):return {}
+ if not fits(world.get_world_3d().direct_space_state,foot,size,mask,exclude):return {}
  return {"position":foot}

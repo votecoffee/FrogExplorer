@@ -177,11 +177,10 @@ func jump_out():
  game._event("ride_jump",{"from":previous,"mode":kind,"velocity":[momentum.x,momentum.y,momentum.z]})
 
 func _ground(at:Vector3)->Dictionary:
- var query=PhysicsRayQueryParameters3D.create(at+Vector3.UP*2,Vector3(at.x,pilot.woodland.surface_bottom,at.z),1)
+ var world=pilot.woodland
  var exclude:Array[RID]=[pilot.get_rid()]
  if is_instance_valid(body):exclude.append(body.get_rid())
- query.exclude=exclude
- return get_world_3d().direct_space_state.intersect_ray(query)
+ return world.ground_hit(at+Vector3.UP*2,world.surface_bottom,1,exclude)
 
 func physics_update(delta:float):
  if not active() or pilot.paused:return
