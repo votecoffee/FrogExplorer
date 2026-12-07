@@ -372,6 +372,62 @@ func check_banks():
  check(pilot.is_on_floor() and pilot.current_clip=="Shore_Exit" and not pilot.shore_exit_pending,
   "The deferred shore-exit clip plays once the feet touch down")
 
+func check_woodland_log():
+ var log=game.woodland.get_node("FallenLog")
+ await prepare_bank(1.0,Vector2(log.position.x,log.position.z+.56))
+ hold(Vector2.UP)
+ await step(95)
+ var before_jump=pilot.position
+ await step(18)
+ check(pilot.mode=="LAND" and pilot.is_on_floor() and pilot.position.z>log.position.z+.12
+  and pilot.position.distance_to(before_jump)<.025,"The south-bank log stops a grounded approach at its visible hull")
+ pilot.request_action("jump")
+ var highest=pilot.position.y
+ for tick in 75:
+  await physics_frame
+  highest=maxf(highest,pilot.position.y)
+ check(pilot.position.z<log.position.z-.15 and highest>log.position.y+.18,
+  "A jump clears the log and reaches the pond side")
+
+ controls.neutralize()
+ pilot.reset_position(log.position+Vector3.UP*.57)
+ await step(44)
+ var at=pilot.global_position
+ var query=PhysicsRayQueryParameters3D.create(at+Vector3.UP*.04,at-Vector3.UP*.20,1,[pilot.get_rid()])
+ var hit=pilot.get_world_3d().direct_space_state.intersect_ray(query)
+ check(pilot.is_on_floor() and not hit.is_empty() and hit.collider.get_parent()==log
+  and at.y>game.woodland.ground_height(at.x,at.z)+.10,"The log's visible top supports a landing")
+ measurements["south_log"]={"ground_approach_z_m":before_jump.z,"jump_apex_m":highest,"supported_y_m":at.y}
+
+func check_west_bank_features():
+ var shelf=WoodlandWorld.WEST_SHELF_CENTER
+ await check_bank_round_trip(1.0,Vector2(-3.75,shelf.y),Vector2.RIGHT,"West shelf route")
+ controls.neutralize()
+ pilot.reset_position(Vector3(shelf.x,.08,shelf.y))
+ await step(55)
+ check(pilot.mode=="WADE" and pilot.is_on_floor() and absf(pilot.position.y+WoodlandWorld.WEST_SHELF_DEPTH)<.015,
+  "The shallow west shelf supports wading at its displayed water depth")
+
+ var rock=game.woodland.get_node("BankBoulder")
+ pilot.reset_position(Vector3(rock.position.x+.85,-.18,rock.position.z))
+ await step(75)
+ var start=pilot.position.x
+ hold(Vector2.LEFT)
+ await step(94)
+ var stopped=pilot.position
+ await step(24)
+ check(pilot.mode=="SWIM" and pilot.is_on_wall() and stopped.x<start-.18
+  and stopped.x>rock.position.x+.21 and pilot.position.distance_to(stopped)<.03,
+  "The boulder blocks a direct swim approach without triggering a shore exit")
+ hold(Vector2.UP)
+ await step(86)
+ var clear_side=pilot.position.z
+ var exit_bank=await cross_bank(Vector2.LEFT,"LAND")
+ check(clear_side<rock.position.z-.55 and pilot.mode=="LAND" and pilot.is_on_floor()
+  and pilot.position.x<rock.position.x-.15 and exit_bank.max_y_step_m<.04,
+  "Steering around the boulder reaches walkable shore without a jump in height")
+ measurements["west_boulder"]={"blocked_x_m":stopped.x,"detour_z_m":clear_side,"detour_exit_x_m":pilot.position.x}
+
 func check_shallow_shelf():
  var shelf=StaticBody3D.new()
  shelf.position=Vector3(0,-.11,0)
@@ -570,6 +626,8 @@ func run():
  await check_water_jumps()
  await check_blocked_water_jump()
  await check_banks()
+ await check_woodland_log()
+ await check_west_bank_features()
  await check_obstruction()
  await check_replica()
  await check_shallow_shelf()

@@ -201,6 +201,8 @@ Fog fades in as the camera goes below the waterline. In split-screen, each view 
 
 Walk through the shallows to wade with your feet on the bed, then swim once the water is deep enough for your frog's size. On the way out, the shore-exit animation waits for footing before the frog wades back to dry ground. Movement controls remain active during the entry and exit animations. Jump, fly-catching, croak and silly-motion buttons can interrupt them.
 
+The west bank has a shallow shelf for wading and a boulder you can swim around. You can jump over the fallen log on the south bank or land on top of it.
+
 Size ranges from **0.25× to 16×**, subject to physical clearance. Movement speed and camera distance scale with size. In ride mode the frog hangs from a helium-balloon tether or drives a green convertible. Right-stick input raises/lowers and strafes the balloon. Jumping from a balloon deploys a parachute; a new balloon is allowed before landing, while a car requires touchdown. Jumping from a car removes it and decelerates the frog to a stop.
 
 Hold movement keys or the D-pad to ramp up balloon speed over about four seconds. At normal frog size, full joystick or digital input reaches **36 m/s** (about 130 km/h); small stick movements give finer control, and releasing the controls brakes to a hover. Balloon altitude controls reach **12 m/s**. The parachute accelerates to a **12 m/s** descent, so returning from a high flight is quicker. Ride speeds continue to scale with frog size, with upper limits.
@@ -476,7 +478,7 @@ The gait suite samples the six full frog models and checks cadence at three size
 python scripts/wait_engine.py --log state/gait.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --fixed-fps 60 --script res://scripts/gait_smoke.gd -- --test-session --no-ros
 ```
 
-The swim suite checks stroke timing for all six frogs, gliding, depth movement and buoyancy, scaled strafing, underwater obstructions, and LAN pose interpolation. It measures surface braking and water jumps at three sizes, checks the first-person camera horizon, and exercises real shoreline crossings plus a submerged shelf. It also checks independent fog in split-screen and the pond ambience bus at different camera depths.
+The swim suite checks stroke timing for all six frogs, gliding, depth movement and buoyancy, scaled strafing, underwater obstructions, and LAN pose interpolation. It measures surface braking and water jumps at three sizes, checks the first-person camera horizon, and exercises real shoreline crossings, the fallen log, the boulder, and wading on the shelf. It also checks independent fog in split-screen and the pond ambience bus at different camera depths.
 
 ```powershell
 python scripts/wait_engine.py --log state/swim.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --fixed-fps 60 --script res://scripts/swim_smoke.gd -- --test-session --no-ros

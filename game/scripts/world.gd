@@ -3,6 +3,9 @@ extends Node3D
 
 const WATER = 0.0
 const POND = Vector2(3.45,2.7)
+const WEST_SHELF_CENTER=Vector2(-2.55,-.72)
+const WEST_SHELF_RADII=Vector2(.96,.78)
+const WEST_SHELF_DEPTH=.055
 var trees: Array[Dictionary] = []
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
@@ -60,7 +63,13 @@ func ground_height(x: float,z: float):
  var r = pond_radius(x,z)
  var land = 0.13+0.065*sin(x*0.8)*cos(z*0.7)+0.025*sin(x*2+z)+.65*smoothstep(7.5,16.0,Vector2(x,z).length())
  var bed = -1.18*(1-smoothstep(0.18,1.0,r))+0.10*smoothstep(0.88,1.15,r)
- return lerpf(bed,land,smoothstep(1.0,1.28,r))
+ var height=lerpf(bed,land,smoothstep(1.0,1.28,r))
+ if height>=-WEST_SHELF_DEPTH:return height
+ var offset=Vector2(x,z)-WEST_SHELF_CENTER
+ var blend=1.0-smoothstep(.48,1.0,(offset/WEST_SHELF_RADII).length())
+ # The shelf slopes down into the pond at its inner edge.
+ var shelf=-WEST_SHELF_DEPTH-.45*maxf(0.0,offset.x-.35)
+ return lerpf(height,maxf(height,shelf),blend)
 
 func water_level_at(x:float,z:float)->float:
  if not pond_water_enabled or Vector2(x/POND.x,z/POND.y).length_squared()>=1.0:return -INF
@@ -174,9 +183,33 @@ func _woodland():
    var a=j*TAU/4;_branch(tree,bark,base+Vector3(0,.25,0),base+Vector3(cos(a)*radius*2,.03,sin(a)*radius*2),.07)
   trees.append({"center":base,"radius":radius,"height":h-.45,"bark_height":h,"canopy":canopy})
 
-func _branch(parent,mat,a,b,radius):
- var mesh=CylinderMesh.new();mesh.top_radius=.65;mesh.bottom_radius=1;mesh.height=1;mesh.radial_segments=7
- var n=mesh_instance(mesh,mat,(a+b)*.5,Vector3.ONE,parent);n.basis=Basis(Quaternion(Vector3.UP,(b-a).normalized()))*Basis.from_scale(Vector3(radius,(b-a).length(),radius))
+func _branch(parent,mat,a:Vector3,b:Vector3,radius:float)->MeshInstance3D:
+ var axis=b-a
+ var mesh=CylinderMesh.new();mesh.top_radius=.65*radius;mesh.bottom_radius=radius;mesh.height=axis.length();mesh.radial_segments=7
+ var branch=mesh_instance(mesh,mat,(a+b)*.5,Vector3.ONE,parent)
+ branch.basis=Basis(Quaternion(Vector3.UP,axis.normalized()))
+ return branch
+
+func _add_solid(instance:MeshInstance3D):
+ var body=StaticBody3D.new()
+ body.collision_layer=1;body.collision_mask=0
+ var collision=CollisionShape3D.new()
+ collision.shape=instance.mesh.create_convex_shape()
+ body.add_child(collision)
+ instance.add_child(body)
+
+func _shore_objects():
+ var log=_branch(self,material("fallen",Color(.20,.20,.09)),
+  Vector3(-1.5,ground_height(-1.5,3.25)+.126,3.25),Vector3(.2,ground_height(.2,3.55)+.082,3.55),.14)
+ log.name="FallenLog"
+ _add_solid(log)
+
+ var mesh=SphereMesh.new()
+ mesh.radius=.38;mesh.height=.64;mesh.radial_segments=9;mesh.rings=5
+ var stone=mesh_instance(mesh,material("bank_stone",Color(.28,.29,.25),.91),
+  Vector3(-2.85,ground_height(-2.85,.68)+.06,.68))
+ stone.name="BankBoulder"
+ _add_solid(stone)
 
 func _details():
  stone_mesh=SphereMesh.new();stone_mesh.radial_segments=8;stone_mesh.rings=4
@@ -193,8 +226,7 @@ func _details():
   mm.set_instance_transform(i,Transform3D(Basis(Vector3.UP,a+rng.randf()).scaled(Vector3(scale_value,scale_value,scale_value)),Vector3(x,ground_height(x,z)+.20*scale_value,z)))
  var blades=MultiMeshInstance3D.new();blades.multimesh=mm;blades.material_override=grass;add_child(blades)
  _ferns()
- # A moss-covered fallen branch on the bank.
- _branch(self,material("fallen",Color(.20,.20,.09)),Vector3(-1.5,.27,3.25),Vector3(.2,.24,3.55),.14)
+ _shore_objects()
 
 func _ferns():
  var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
