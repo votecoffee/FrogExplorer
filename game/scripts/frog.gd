@@ -512,8 +512,8 @@ func _fits_size(size:float)->bool:
  if not woodland.surface_ready(foot,FrogBodyMetrics.BASE_RADIUS*size):return false
  return FrogPlacement.fits(get_world_3d().direct_space_state,foot,size,1,[get_rid()])
 
-func _apply_size(factor:float):
- if foot_plant:foot_plant.clear()
+func _apply_size(factor:float,keep_stride:=false):
+ if foot_plant and not keep_stride:foot_plant.clear()
  metrics.factor=factor
  collision_shape.shape=FrogBodyMetrics.capsule(factor);collision_shape.position.y=.15*factor
  model.scale=Vector3.ONE*(2.8*factor);floor_snap_length=.18*factor;safe_margin=.001*factor;sound.max_distance=15*factor
@@ -525,7 +525,7 @@ func arrive_at_default_size(checked_spawn:Vector3):
  resize_blocked=false;resize_message="";resize_notice_after=0
  reset_position(checked_spawn)
 
-func try_resize(requested:float)->bool:
+func try_resize(requested:float,continuous:=false)->bool:
  if rides and rides.active():rides.notify("Step off the ride before resizing.");return false
  if not is_finite(requested) or requested<=0:return false
  var target=clampf(requested,FrogBodyMetrics.MIN_FACTOR,FrogBodyMetrics.MAX_FACTOR)
@@ -543,14 +543,15 @@ func try_resize(requested:float)->bool:
   target=low
   _resize_warning("Space is too tight to resize here." if obstruction.is_empty() else obstruction)
  if absf(target-old)>.000001:
-  position=_resized_position(target);_apply_size(target)
+  var keep_stride=continuous and mode in ["LAND","WADE"] and is_on_floor() and foot_plant and foot_plant.stride_playing
+  position=_resized_position(target);_apply_size(target,keep_stride)
   if catch_index>=0 and eye_position().distance_to(catch_endpoint)>metrics.tongue_range():catch_index=-1;tongue.visible=false
   if is_on_floor():last_safe_position=position;last_safe_world=woodland
  return complete
 
 func _resize_input(delta:float):
  if absf(controls.size_axis)>.001:
-  try_resize(metrics.factor*exp(controls.size_axis*FrogBodyMetrics.LOG_RATE*delta))
+  try_resize(metrics.factor*exp(controls.size_axis*FrogBodyMetrics.LOG_RATE*delta),true)
  elif Time.get_ticks_msec()>resize_notice_after:resize_blocked=false;resize_message=""
 
 

@@ -203,7 +203,7 @@ Walk through the shallows to wade with your feet on the bed, then swim once the 
 
 The west bank has a shallow shelf for wading and a boulder you can swim around. You can jump over the fallen log on the south bank or land on top of it. On the northwest bank, use Jump from the water to reach the flat rock ledge and walk onto dry ground. If your frog is too small to clear the face, swim around it to the gentler bank.
 
-Size ranges from **0.25× to 16×**, subject to physical clearance. Movement speed and camera distance scale with size. If growth stops near the base or top of a trunk, move toward the middle before growing further. In ride mode the frog hangs from a helium-balloon tether or drives a green convertible. Right-stick input raises/lowers and strafes the balloon. Jumping from a balloon deploys a parachute; a new balloon is allowed before landing, while a car requires touchdown. Jumping from a car removes it and decelerates the frog to a stop.
+Size ranges from **0.25× to 16×**, subject to physical clearance. Movement speed and camera distance scale with size. The Montane brown frog, bullfrog, White’s tree frog, and both toads keep reachable foot contacts while growing or shrinking mid-stride. If growth stops near the base or top of a trunk, move toward the middle before growing further. In ride mode the frog hangs from a helium-balloon tether or drives a green convertible. Right-stick input raises/lowers and strafes the balloon. Jumping from a balloon deploys a parachute; a new balloon is allowed before landing, while a car requires touchdown. Jumping from a car removes it and decelerates the frog to a stop.
 
 Hold movement keys or the D-pad to ramp up balloon speed over about four seconds. At normal frog size, full joystick or digital input reaches **36 m/s** (about 130 km/h); small stick movements give finer control, and releasing the controls brakes to a hover. Balloon altitude controls reach **12 m/s**. The parachute accelerates to a **12 m/s** descent, so returning from a high flight is quicker. Ride speeds continue to scale with frog size, with upper limits.
 
@@ -472,7 +472,7 @@ The climbing suite checks 16 approach headings in all three cameras for each fro
 python scripts/wait_engine.py --log state/climb.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --script res://scripts/climb_smoke.gd -- --test-session --no-ros
 ```
 
-The gait suite samples the six full frog models and checks cadence at three sizes, reverse playback, blocked movement and turns in place. It measures walking and standing toe contacts, checks the toads' three-foot support, and verifies jump timing, torso lift and landing after a long drop. Run it with the imported frog assets.
+The gait suite samples the six full frog models and checks cadence at three sizes and planted contacts while walking through a size change, reverse playback, blocked movement and turns in place. It measures walking and standing toe contacts, checks the toads' three-foot support, and verifies jump timing, torso lift and landing after a long drop. Run it with the imported frog assets.
 
 ```powershell
 python scripts/wait_engine.py --log state/gait.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --fixed-fps 60 --script res://scripts/gait_smoke.gd -- --test-session --no-ros

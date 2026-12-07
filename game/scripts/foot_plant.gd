@@ -159,6 +159,7 @@ func _stride_target(limb:Limb,step:float)->Vector3:
 
 func sample_ground(pilot:CharacterBody3D,phase:float,size:float,delta:float):
  if standing:clear(true)
+ var resized=not is_equal_approx(body_scale,size)
  body_scale=size
  var rig=get_skeleton()
  var space=pilot.get_world_3d().direct_space_state
@@ -170,6 +171,12 @@ func sample_ground(pilot:CharacterBody3D,phase:float,size:float,delta:float):
    limb.planted=false
    limb.weight=0.0
    continue
+  if resized and stride_playing and limb.planted:
+   # Keep a world-space stance target only while the resized stride can reach it.
+   var scaled_target=stride_frame.to_global(limb.stride_target*size)
+   if scaled_target.distance_to(limb.anchor)>MAX_CORRECTION_M*size:
+    limb.planted=false
+    limb.weight=0.0
   if not limb.planted:
    var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
    if stride_playing:tip=stride_frame.to_global(limb.stride_target*size)

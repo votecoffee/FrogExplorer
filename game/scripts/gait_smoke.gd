@@ -317,6 +317,45 @@ func check_planting():
   "Switching rigs starts with fresh contact targets")
  board.queue_free()
 
+func sample_walk_resize(amount:float)->Dictionary:
+ controls.remote_size_axis=amount
+ controls.size_until=Time.get_ticks_msec()/1000.0+8
+ var plant=pilot.foot_plant
+ var weakest_blend=1.0
+ var consecutive_contacts=0
+ var previous_contacts=0
+ var initial_size=pilot.metrics.factor
+ for tick in 42:
+  var anchors={}
+  for limb in plant.limbs:
+   if limb.planted:anchors[limb.tip]=limb.anchor
+  await physics_frame
+  weakest_blend=minf(weakest_blend,plant.stride_blend)
+  for limb in plant.limbs:
+   if not anchors.has(limb.tip):continue
+   previous_contacts+=1
+   if limb.planted and limb.anchor.distance_to(anchors[limb.tip])<.001:
+    consecutive_contacts+=1
+ return {"from_size":initial_size,"to_size":pilot.metrics.factor,"minimum_stride_blend":weakest_blend,
+  "retained_contact_rate":float(consecutive_contacts)/maxi(previous_contacts,1)}
+
+func check_walk_resize(board:StaticBody3D,frog_name:String)->Dictionary:
+ controls.neutralize()
+ pilot.reset_position(board.position+Vector3.UP*.15)
+ pilot.try_resize(1.0)
+ board.rotation_degrees.x=0.0
+ await step(16)
+ hold(Vector2.UP)
+ await step(66)
+ var growth=await sample_walk_resize(1.0)
+ var shrink=await sample_walk_resize(-1.0)
+ check(growth.to_size>growth.from_size*1.50 and growth.minimum_stride_blend>.95
+  and growth.retained_contact_rate>.75,frog_name+" continues its planted stride while growing")
+ check(shrink.to_size<shrink.from_size*.69 and shrink.minimum_stride_blend>.95
+  and shrink.retained_contact_rate>.75,frog_name+" continues its planted stride while shrinking")
+ controls.neutralize()
+ return {"grow":growth,"shrink":shrink}
+
 func check_procedural_stride(species:int):
  controls.neutralize()
  pilot.select_species(species)
@@ -390,6 +429,7 @@ func check_procedural_stride(species:int):
   frog_name+" finds all four standing contacts on a slope")
  results["standing_flat"]=standing_flat
  results["standing_slope"]=standing_slope
+ results["walking_resize"]=await check_walk_resize(board,frog_name)
  board.queue_free()
 
 func check_jump_timing():
