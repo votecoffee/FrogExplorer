@@ -2,6 +2,7 @@ class_name ExplorerCamera
 extends Camera3D
 
 const NAMES=["Overhead","Behind the frog","First person"]
+const CLIMB_TURN_RATE=10.0
 var pilot:FrogPilot
 var woodland:WoodlandWorld
 var view_mode=0
@@ -9,6 +10,9 @@ var initialized=false
 var view_index=-1
 var shared_views=false
 var environment_world:WoodlandWorld
+var eye_facing=Quaternion.IDENTITY
+var eye_climbing=false
+var eye_turning=false
 
 func _ready():
  fov=57;near=.025;far=65;current=true
@@ -21,11 +25,27 @@ func planar_forward():
  if pilot:return pilot.forward()
  return Vector3.FORWARD
 
+func _eye_basis(delta:float)->Basis:
+ var aim=pilot.facing_basis().get_rotation_quaternion()
+ var climbing=pilot.mode=="CLIMB"
+ if not initialized:eye_turning=false
+ elif climbing!=eye_climbing:eye_turning=true
+ eye_climbing=climbing
+ if eye_turning:
+  var remaining=eye_facing.angle_to(aim)
+  var step=delta*CLIMB_TURN_RATE
+  if remaining>step and remaining>.00001:
+   eye_facing=eye_facing.slerp(aim,step/remaining)
+   return Basis(eye_facing)
+  eye_turning=false
+ eye_facing=aim
+ return Basis(eye_facing)
+
 func _process(delta):
  if not pilot:return
  var size=pilot.metrics.factor
  near=.025*size
- var target=pilot.global_position+Vector3(0,.18*size,0)
+ var target=pilot.visual_root.global_position+Vector3(0,.18*size,0)
  var ride=pilot.rides if pilot.rides and pilot.rides.active() and pilot.rides.kind!="COAST" else null
  if ride:target=ride.camera_target()
  var goal=Vector3.ZERO
@@ -38,7 +58,8 @@ func _process(delta):
   elif pilot.mode=="CLIMB":goal=target+pilot.facing_basis().y*(2.0*size)+Vector3.UP*(.6*size)
   else:goal=target-forward*(2.0*size)+Vector3.UP*(.95*size)
  else:
-  var forward=pilot.facing_basis().z.normalized();up=pilot.facing_basis().y.normalized()
+  var aim=_eye_basis(delta)
+  var forward=aim.z;up=aim.y
   goal=pilot.eye_position()+forward*(.07*size);target=goal+forward*(3*size)
   if absf(forward.dot(up))>.98:up=Vector3.FORWARD
  if pilot.model:

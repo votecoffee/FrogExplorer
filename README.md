@@ -191,7 +191,7 @@ The Montane frog, bullfrog, White’s tree frog, and both toads settle their fee
 
 Ground jumps start with a brief crouch. The pose follows takeoff, ascent and descent, then recovers when the frog touches down. Jumping out of the pond or off a tree pushes off immediately.
 
-Walk into a trunk and keep holding your approach direction to climb in any camera view. The right stick or J/L circles the trunk while you climb. Release movement or change direction to use up/down for ascent and descent and either horizontal input for circling. The climb animation follows the distance the frog moves, reverses on descent, and holds when the frog stops or hits an obstacle. X/Space jumps away.
+Walk into a trunk and keep holding your approach direction to climb in any camera view. The right stick or J/L circles the trunk while you climb. Release movement or change direction to use up/down for ascent and descent and either horizontal input for circling. The climb animation follows the distance the frog moves, reverses on descent, and holds when the frog stops or hits an obstacle. The body and first-person camera ease into and out of the climb pose. X/Space turns the frog outward and jumps away.
 
 The red-eyed tree frog keeps its body close to the bark and alternates diagonal pairs of feet as it climbs.
 

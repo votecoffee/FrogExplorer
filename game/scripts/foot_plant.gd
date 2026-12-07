@@ -72,6 +72,7 @@ var bark_phase=0.0
 var bark_blend=0.0
 var bark_cycle_distance=0.0
 var bark_body_delta=Vector3.ZERO
+var bark_grip=1.0
 
 func bind_rig(rig:Skeleton3D,variant:String)->bool:
  if variant=="red_eye_original":bark_root=rig.find_bone("root")
@@ -240,7 +241,7 @@ func sample_remote_stride(phase:float,size:float):
   limb.weight=0.0
   limb.stride_target=_stride_target(limb,fposmod(phase+limb.phase_offset,1.0))
 
-func sample_bark(tree:Dictionary,origin:Vector3,phase:float,size:float,distance_per_cycle:float):
+func sample_bark(tree:Dictionary,origin:Vector3,phase:float,size:float,distance_per_cycle:float,grip:float):
  if bark_root<0:return
  var center:Vector3=tree.center
  var radial=Vector3(origin.x-center.x,0.0,origin.z-center.z).normalized()
@@ -259,9 +260,11 @@ func sample_bark(tree:Dictionary,origin:Vector3,phase:float,size:float,distance_
  bark_phase=phase
  body_scale=size
  bark_cycle_distance=distance_per_cycle*size
+ bark_grip=grip
 
 func _place_on_bark(rig:Skeleton3D,delta:float):
- bark_blend=move_toward(bark_blend,1.0,delta*12.0)
+ bark_blend=move_toward(bark_blend,bark_grip,delta*12.0)
+ if bark_blend<=0.0:return
  var body=rig.get_bone_global_pose(bark_root)
  var to_rig=rig.global_basis.inverse()
  body.origin+=to_rig*(bark_body_delta*bark_blend)

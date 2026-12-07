@@ -11,6 +11,9 @@ var failures=[]
 var bark_coverage={}
 var bark_errors=[]
 var bark_measurements={}
+var grab_position_change=0.0
+var grab_rotation_change=0.0
+var transition_measurements={}
 
 func _initialize():
  run.call_deferred()
@@ -52,8 +55,13 @@ func approach(angle:float,view:int,backwards=false,strength=1.0)->bool:
  var input=Vector2(inward.x,inward.z) if view==0 else (Vector2.DOWN if backwards else Vector2.UP)
  hold(input*strength)
  for i in range(30):
+  var origin=pilot.visual_root.global_position
+  var rotation=pilot.visual_root.quaternion
   await physics_frame
-  if pilot.mode=="CLIMB":return true
+  if pilot.mode=="CLIMB":
+   grab_position_change=pilot.visual_root.global_position.distance_to(origin)
+   grab_rotation_change=pilot.visual_root.quaternion.angle_to(rotation)
+   return true
  return false
 
 func check_approaches():
@@ -296,8 +304,15 @@ func check_replica_cadence():
   and absf(float(snapshot.clip_time)/duration-clip_phase())<.0001,
   "LAN snapshots carry the authoritative sampled climb pose")
  snapshot.climb_phase=.98
+ snapshot.visual_offset=Vector3(.05,0,.08)
+ snapshot.climb_grip=.40
  record.needs_warp=true
  lan._apply(record,snapshot,1.0/60.0)
+ check(pilot.visual_root.position.is_equal_approx(snapshot.visual_offset)
+  and (not pilot.foot_plant or pilot.foot_plant.bark_root<0 or is_equal_approx(pilot.foot_plant.bark_grip,.40)),
+  "LAN snapshots reproduce the transitional body offset and bark grip")
+ snapshot.erase("visual_offset")
+ snapshot.climb_grip=1.0
  var phase=clip_phase()
  snapshot.climb_phase=1.03
  lan._apply(record,snapshot,1.0/60.0)
@@ -319,9 +334,18 @@ func check_replica_cadence():
  await step(20)
  check(absf(settled-.95)<.001 and absf(phase_change(settled))<.0001,
   "A LAN climb replica holds the last received pose between snapshots")
+ check(pilot.visual_root.position.length()<.001,"The replicated body eases back to its normal offset")
  if pilot.foot_plant and pilot.foot_plant.bark_root>=0:
   check(not pilot.foot_plant.bark_tree.is_empty() and pilot.foot_plant.limbs.any(func(limb):return limb.planted),
    "The red-eyed LAN replica also plants feet on the shared trunk")
+  var bark_offset=pilot.bark_pose_offset()
+  var attached_origin=pilot.visual_root.global_position+bark_offset
+  snapshot.mode="LAND";snapshot.tree_index=-1;snapshot.clip="Hop";snapshot.clip_time=0.0
+  snapshot.visual_offset=bark_offset
+  lan._apply(record,snapshot,1.0/60.0)
+  check(bark_offset.length()>.05 and pilot.foot_plant.bark_tree.is_empty()
+   and pilot.visual_root.global_position.distance_to(attached_origin)<.003,
+   "A LAN dismount preserves the rendered origin while releasing the grip")
 
 func sample_bark_contacts():
  var rig=pilot.skeleton
@@ -396,6 +420,105 @@ func check_bark_contact():
   "A jump off the trunk releases the bark contacts immediately")
  pilot._apply_size(1.0)
 
+func check_climb_pose_transition():
+ pilot.select_species(4)
+ if not await approach(PI*.5,2):
+  check(false,"First-person approach attaches for the transition checks")
+  return
+ var target=pilot.facing_basis()*pilot.climb_correction
+ var initial_turn=pilot.visual_root.quaternion.angle_to(target.get_rotation_quaternion())
+ check(grab_position_change<.03 and grab_rotation_change<.10 and initial_turn>.5
+  and pilot.visual_root.position.length()>.05,"Grabbing preserves the rendered origin and starts the body turn from the ground pose")
+
+ var max_camera_step=0.0
+ var max_camera_travel=0.0
+ var max_body_step=0.0
+ # Drive one camera update per physics tick so render timing cannot mask a snap.
+ camera.set_process(false)
+ for tick in range(26):
+  var old_eye=camera.eye_facing
+  var old_eye_position=camera.global_position
+  var old_body=pilot.visual_root.quaternion
+  await physics_frame
+  camera._process(1.0/60.0)
+  max_camera_step=maxf(max_camera_step,old_eye.angle_to(camera.eye_facing))
+  max_camera_travel=maxf(max_camera_travel,old_eye_position.distance_to(camera.global_position))
+  max_body_step=maxf(max_body_step,old_body.angle_to(pilot.visual_root.quaternion))
+ var camera_gap=camera.eye_facing.angle_to(pilot.facing_basis().get_rotation_quaternion())
+ check(max_camera_step<.20 and max_camera_travel<.14 and camera_gap<.01,
+  "The first-person view moves and turns into the climb without a single-frame snap")
+ check(max_body_step<.40 and pilot.visual_root.position.length()<.001
+  and pilot.visual_root.quaternion.angle_to(target.get_rotation_quaternion())<.01,
+  "The body completes the turn while the collider continues climbing")
+
+ hold(Vector2.ZERO)
+ await step(4)
+ var origin=pilot.visual_root.global_position
+ if pilot.foot_plant:origin+=pilot.foot_plant.bark_body_delta*pilot.foot_plant.bark_blend
+ var body_rotation=pilot.visual_root.quaternion
+ var outward=pilot.facing_basis().y
+ pilot.request_action("jump")
+ check(pilot.mode=="LAND" and pilot.forward().dot(outward)>.99 and pilot.velocity.dot(outward)>1.0
+  and pilot.visual_root.global_position.distance_to(origin)<.003,
+  "Jumping releases support immediately while preserving the visible origin and facing outward")
+ max_camera_step=0.0
+ for tick in range(25):
+  var old_eye=camera.eye_facing
+  await physics_frame
+  camera._process(1.0/60.0)
+  max_camera_step=maxf(max_camera_step,old_eye.angle_to(camera.eye_facing))
+ check(max_camera_step<.20 and pilot.visual_root.position.length()<.001
+  and body_rotation.angle_to(pilot.visual_root.quaternion)>.5,
+  "The jump completes the body and camera turn back toward level flight")
+ camera.set_process(true)
+ camera.initialized=false
+ transition_measurements={"grab_origin_step_m":grab_position_change,"grab_body_step_rad":grab_rotation_change,
+  "max_body_step_while_grabbing_rad":max_body_step,"max_eye_step_after_jump_rad":max_camera_step,
+  "max_eye_position_step_entering_climb_m":max_camera_travel}
+
+func check_base_pose_transition():
+ if not await approach(PI*.5,1):
+  check(false,"Behind-camera approach attaches for the step-off check")
+  return
+ await step(20)
+ hold(Vector2.ZERO,1.0)
+ await step(20)
+ hold(Vector2.DOWN)
+ var detached=false
+ for tick in range(120):
+  var old_rotation=pilot.visual_root.quaternion
+  await physics_frame
+  if pilot.mode=="CLIMB":continue
+  detached=true
+  var outward=Vector3(sin(pilot.climb_angle),0.0,cos(pilot.climb_angle))
+  check(pilot.mode=="LAND" and pilot.forward().dot(outward)<-.99 and pilot.grab_cooldown>0
+   and old_rotation.angle_to(pilot.visual_root.quaternion)<.10,
+   "Stepping off after circling blends the body turn and keeps the frog facing the trunk")
+  break
+ if not detached:check(false,"The frog stepped off after circling and descending")
+ await step(20)
+ check(pilot.is_on_floor() and pilot.visual_root.position.length()<.001
+  and pilot.visual_root.basis.y.dot(Vector3.UP)>.99,"The frog settles into a level ground pose after stepping off")
+
+func check_interrupted_climb_turn():
+ if not await approach(PI*.5,0):
+  check(false,"The frog attaches for the interrupted turn check")
+  return
+ hold(Vector2.ZERO)
+ var origin=pilot.visual_root.global_position
+ pilot.request_action("jump")
+ check(pilot.mode=="LAND" and pilot.visual_root.global_position.distance_to(origin)<.003,
+  "Jumping during the initial turn starts from the current rendered pose")
+ await step(15)
+ check(pilot.visual_root.position.length()<.001,"An interrupted grab does not leave a persistent model offset")
+ if not await approach(PI*.5,0):
+  check(false,"The frog attaches for the reset check")
+  return
+ pilot.reset_position()
+ hold(Vector2.ZERO)
+ check(pilot.mode=="LAND" and pilot.tree_index==-1 and pilot.visual_root.position.is_zero_approx()
+  and pilot.climb_pose_time==FrogPilot.CLIMB_POSE_TIME,"Reset during a grab clears its body turn and model offset")
+
 func run():
  game=load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -412,10 +535,13 @@ func run():
  await check_detach_and_override()
  await check_cadence()
  await check_bark_contact()
+ await check_climb_pose_transition()
+ await check_base_pose_transition()
+ await check_interrupted_climb_turn()
  await check_blocked_cadence()
  controls.neutralize()
  if pilot.mode=="CLIMB":await check_replica_cadence()
- var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,
+ var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,
   "scope":"Windows headless physics and injected controls"}
  var file=FileAccess.open("res://../state/climb_smoke.json",FileAccess.WRITE)
  file.store_string(JSON.stringify(report,"\t")+"\n")

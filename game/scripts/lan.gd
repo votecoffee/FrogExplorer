@@ -248,7 +248,10 @@ func _snapshot(r:Dictionary)->Dictionary:
  var climbing=p.mode=="CLIMB" and p.current_clip=="Climb"
  var sampled=p.sampling_jump or climbing
  var data={"key":r.key,"position":p.position,"basis":p.visual_root.quaternion,"velocity":p.velocity,"species":p.species,"scale":p.metrics.factor,"mode":p.mode,"heading":p.heading,"climb_angle":p.climb_angle,"tree_index":p.tree_index,"clip":p.current_clip,"clip_time":p.player.current_animation_position,"clip_rate":0.0 if sampled else p.player.speed_scale,"action_timer":p.action_timer,"action_name":p.action_name,"flies":p.flies_caught,"tongue":p.tongue.visible,"tongue_transform":p.tongue.global_transform,"ride":ride.kind,"ride_enabled":ride.enabled,"ride_speed":ride.speed,"body_position":ride.body.position if ride.active() else p.position}
- if climbing:data.climb_phase=p.climb_phase
+ if climbing:
+  data.climb_phase=p.climb_phase
+  data.climb_grip=p.climb_grip_weight()
+ if p.visual_root.position!=Vector3.ZERO:data.visual_offset=p.visual_root.position
  return data
 
 func _receive_state(epoch:int,seq:int,clock:float,players:Array,elapsed:float,flies:Array):
@@ -302,14 +305,20 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
   var target:Vector3=data.position
   snap_position=warp or p.position.distance_to(target)>5*size
   p.position=target if snap_position else p.position.lerp(target,travel_weight)
+  if not snap_position and p.mode=="CLIMB" and data.mode!="CLIMB":
+   # Carry the last bark correction into the offset as the client releases its pads.
+   p.visual_root.global_position+=p.bark_pose_offset()
  p.mode=str(data.mode);p.velocity=data.velocity;p.visual_root.quaternion=p.visual_root.quaternion.slerp(data.basis,1-exp(-delta*25)) if not warp else data.basis
+ var visual_offset:Vector3=data.get("visual_offset",Vector3.ZERO)
+ p.visual_root.position=visual_offset if snap_position else p.visual_root.position.lerp(visual_offset,travel_weight)
  var changed=p.current_clip!=str(data.clip)
  if not rides.active() and p.foot_plant and p.mode=="LAND" and data.clip=="Living_Idle":
   p.foot_plant.sample_standing(p,size,delta,false)
  if not rides.active() and p.mode=="CLIMB" and data.clip=="Climb":
   # Keep whole cycles in snapshots so a skipped packet cannot reverse a stroke.
   var phase=float(data.climb_phase)
-  p._sample_climb(phase if snap_position or changed or changed_tree else lerpf(p.climb_phase,phase,travel_weight))
+  p._sample_climb(phase if snap_position or changed or changed_tree else lerpf(p.climb_phase,phase,travel_weight),
+   float(data.climb_grip))
  else:
   p._play(str(data.clip),float(data.clip_rate))
   if p.sampling_jump or changed or absf(p.player.current_animation_position-float(data.clip_time))>.18:

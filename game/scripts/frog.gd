@@ -24,6 +24,7 @@ const FootPlant = preload("res://scripts/foot_plant.gd")
 const CLIMB_ENTRY_MIN = .10
 const CLIMB_ENTRY_COS = .94
 const CLIMB_CYCLE_DISTANCE = .46
+const CLIMB_POSE_TIME = .18
 const TRUNK_OFFSET = .14
 const JUMP_PUSH_POSE = .20
 const JUMP_APEX_POSE = .48
@@ -76,6 +77,9 @@ var hop_impulse=Vector3.ZERO
 var coyote=0.0
 var rng=RandomNumberGenerator.new()
 var climb_correction=Basis.IDENTITY
+var climb_pose_time=CLIMB_POSE_TIME
+var climb_pose_from=Quaternion.IDENTITY
+var climb_pose_offset=Vector3.ZERO
 var idle_spine_rotation=Quaternion.IDENTITY
 var walk_reference_speed=WALK_CADENCE_REFERENCE
 var walk_max_rate=MAX_WALK_RATE
@@ -218,14 +222,14 @@ func _sample_jump(phase:float):
   # Leave the player running so the next grounded clip can blend from this pose.
   player.seek(minf(phase,.999)*player.current_animation_length,true,true)
 
-func _sample_climb(phase:float):
+func _sample_climb(phase:float,grip:float=1.0):
  if current_clip!="Climb" or phase!=climb_phase:
   climb_phase=phase
   _play("Climb",0.0)
   if player.current_animation=="Climb":
    player.seek(fposmod(phase,1.0)*player.current_animation_length,true,true)
  if foot_plant and tree_index>=0 and tree_index<woodland.trees.size():
-  foot_plant.sample_bark(woodland.trees[tree_index],global_position,phase,metrics.factor,CLIMB_CYCLE_DISTANCE)
+  foot_plant.sample_bark(woodland.trees[tree_index],global_position,phase,metrics.factor,CLIMB_CYCLE_DISTANCE,grip)
 
 func _start_flight():
  jump_phase=JumpPhase.FLIGHT
@@ -249,7 +253,8 @@ func _request_jump():
  action_name="Big_Jump"
  if mode=="CLIMB":
   var radial=Vector3(sin(climb_angle),0,cos(climb_angle))
-  _leave_tree()
+  _leave_tree(true)
+  heading=climb_angle
   hop_impulse=radial*(1.8*launch);velocity=hop_impulse+Vector3.UP*(2.7*launch)
   _start_flight()
  elif mode=="SWIM":
@@ -314,6 +319,7 @@ func release_contacts():
  _clear_jump()
  if foot_plant:foot_plant.clear()
  if mode=="CLIMB":_leave_tree()
+ _clear_climb_pose()
  tree_index=-1;catch_timer=-1;catch_index=-1;tongue.visible=false
 
 func reset_position(checked_spawn:Variant=null):
@@ -417,16 +423,42 @@ func eye_position():
   if l>=0 and r>=0:
    var eyes=skeleton.to_global((skeleton.get_bone_global_pose(l).origin+skeleton.get_bone_global_pose(r).origin)*.5)
    # Skeleton modifiers restore the raw bone poses after updating the skin.
-   if foot_plant and mode=="CLIMB":eyes+=foot_plant.bark_body_delta*foot_plant.bark_blend
-   return eyes
+   return eyes+bark_pose_offset()
  return position+Vector3(0,.23*metrics.factor,0)
 
-func _leave_tree():
+func bark_pose_offset()->Vector3:
+ if foot_plant and mode=="CLIMB":return foot_plant.bark_body_delta*foot_plant.bark_blend
+ return Vector3.ZERO
+
+func _begin_climb_pose(origin:Vector3):
+ climb_pose_from=visual_root.quaternion
+ visual_root.global_position=origin
+ climb_pose_offset=visual_root.position
+ climb_pose_time=0.0
+
+func _clear_climb_pose():
+ climb_pose_time=CLIMB_POSE_TIME
+ visual_root.position=Vector3.ZERO
+
+func climb_grip_weight()->float:
+ return smoothstep(.40,1.0,climb_pose_time/CLIMB_POSE_TIME)
+
+func _update_climb_pose(target:Basis,delta:float):
+ if climb_pose_time>=CLIMB_POSE_TIME:
+  visual_root.basis=target
+  return
+ climb_pose_time=minf(climb_pose_time+delta,CLIMB_POSE_TIME)
+ var weight=smoothstep(0.0,CLIMB_POSE_TIME,climb_pose_time)
+ visual_root.quaternion=climb_pose_from.slerp(target.get_rotation_quaternion(),weight)
+ visual_root.position=climb_pose_offset*(1.0-weight)
+
+func _leave_tree(blend_pose:bool=false):
+ if blend_pose:_begin_climb_pose(visual_root.global_position+bark_pose_offset())
  if foot_plant:foot_plant.clear()
  if tree_index>=0:
   for canopy in woodland.trees[tree_index].canopy:canopy.visible=true
  mode="LAND";tree_index=-1;climb_entry_direction=Vector2.ZERO
- grab_cooldown=1.2;visual_root.basis=Basis(Vector3.UP,heading)
+ grab_cooldown=1.2
 
 func _try_climb(approach:Vector3,held_move:Vector2,size:float)->bool:
  if approach.length()<=CLIMB_ENTRY_MIN:return false
@@ -440,12 +472,13 @@ func _try_climb(approach:Vector3,held_move:Vector2,size:float)->bool:
  var height=minf(maxf(position.y,tree.center.y+.22*size),tree.center.y+tree.height-.30*size)
  var contact=_trunk_position(tree,angle,height,size)
  if not FrogPlacement.fits(get_world_3d().direct_space_state,contact,size,1,[get_rid()]):return false
+ var visual_origin=visual_root.global_position
  tree_index=candidate;mode="CLIMB";climb_angle=angle
  climb_entry_direction=held_move.normalized() if held_move.length()>CLIMB_ENTRY_MIN else Vector2.ZERO
  position=contact;velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO
- visual_root.basis=facing_basis()*climb_correction
+ _begin_climb_pose(visual_origin)
  for canopy in tree.canopy:canopy.visible=false
- _sample_climb(0.0)
+ _sample_climb(0.0,0.0)
  event_occurred.emit("climb",{})
  return true
 
@@ -488,14 +521,16 @@ func _physics_process(delta):
   var height=clampf(position.y+vertical*delta,tree.center.y+.16*size,tree.center.y+tree.height-.30*size)
   position=_trunk_position(tree,climb_angle,height,size)
   if not FrogPlacement.fits(get_world_3d().direct_space_state,position,size,1,[get_rid()]):position=previous;climb_angle=old_angle
-  visual_root.basis=facing_basis()*(climb_correction if action_timer<=0 else Basis.IDENTITY)
+  _update_climb_pose(facing_basis()*(climb_correction if action_timer<=0 else Basis.IDENTITY),delta)
   velocity=Vector3.ZERO
-  if position.y<=tree.center.y+.17*size and vertical<0:_leave_tree()
+  if position.y<=tree.center.y+.17*size and vertical<0:
+   _leave_tree(true)
+   heading=wrapf(climb_angle+PI,-PI,PI)
   elif action_timer<=0:
    # Measure the accepted vertical and circumferential steps after limits and collisions.
    var surface_step=Vector2(angle_difference(old_angle,climb_angle)*radius,position.y-previous.y)
    var cycles=surface_step.length()/(CLIMB_CYCLE_DISTANCE*size)
-   _sample_climb(climb_phase+(cycles if surface_step.y>=0.0 else -cycles))
+   _sample_climb(climb_phase+(cycles if surface_step.y>=0.0 else -cycles),climb_grip_weight())
   return
  var wet=woodland.in_water(position+Vector3.UP*(.08*(size-1)))
  if mode=="SWIM" and not wet:
@@ -569,7 +604,7 @@ func _physics_process(delta):
  position.x=clampf(position.x,bounds.position.x,bounds.end.x);position.z=clampf(position.z,bounds.position.y,bounds.end.y)
  if position.y < woodland.recovery_floor:reset_position();event_occurred.emit("recovered",{});return
  if is_on_floor():last_safe_position=position;last_safe_world=woodland
- visual_root.basis=Basis(Vector3.UP,heading)
+ _update_climb_pose(Basis(Vector3.UP,heading),delta)
  _update_jump_pose(delta)
  if jump_phase!=JumpPhase.NONE:return
  if mode=="LAND" and grab_cooldown<=0 and action_timer<=0 and (remote or direction.length()>CLIMB_ENTRY_MIN):
