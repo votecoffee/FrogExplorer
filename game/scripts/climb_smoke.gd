@@ -18,6 +18,7 @@ var resize_measurements={}
 var taper_measurements={}
 var lean_measurements={}
 var transfer_measurements={}
+var perch_measurements={}
 
 func _initialize():
  run.call_deferred()
@@ -746,6 +747,69 @@ func check_tree_transfers():
  transfer_measurements["released_input"]={"touched_trunk":touched,"mode":pilot.mode}
  tree=original
 
+func on_perch(perch:MeshInstance3D)->bool:
+ if not pilot.is_on_floor():return false
+ var point=pilot.global_position
+ var world=game.woodland as WoodlandWorld
+ var hit=world.ground_hit(point+Vector3.UP*.06,point.y-.18,1,[pilot.get_rid()])
+ return not hit.is_empty() and hit.collider.get_parent()==perch
+
+func check_branch_perch():
+ var perch=game.woodland.get_node_or_null("ClimbableTree_01/WestBankBranch") as MeshInstance3D
+ check(perch!=null,"The leaning tree on the west bank has a branch perch")
+ if perch==null:return
+ var midpoint=perch.global_position
+ var world=game.woodland as WoodlandWorld
+ var hit=world.ground_hit(midpoint+Vector3.UP*.65,midpoint.y-.3,1,[pilot.get_rid()])
+ var surface_ok=not hit.is_empty() and hit.collider.get_parent()==perch and hit.normal.y>.65
+ check(surface_ok,"The visible branch has a walkable crown")
+ if not surface_ok:return
+ var original=tree
+ tree=game.woodland.trees[1]
+ pilot.select_species(4)
+ if not await approach(-PI*.5,0):
+  check(false,"The frog attaches below the branch perch")
+  tree=original
+  return
+ var launch_height:float=hit.position.y-.24
+ for tick in 340:
+  if pilot.position.y>=launch_height:break
+  await physics_frame
+ var launch=pilot.position
+ pilot.request_action("jump")
+ hold(Vector2.LEFT)
+ var apex=launch.y
+ var landing_tick=0
+ for tick in 115:
+  await physics_frame
+  apex=maxf(apex,pilot.position.y)
+  if on_perch(perch):
+   landing_tick=tick+1
+   break
+ check(landing_tick>14 and apex>hit.position.y+.055 and pilot.jump_phase==FrogPilot.JumpPhase.LANDING,
+  "A jump from the leaning trunk lands on the branch perch")
+ var landed=pilot.position
+ await step(24)
+ var walked=pilot.position
+ check(landing_tick>0 and on_perch(perch) and pilot.current_clip=="Slow_Walk" and walked.x<landed.x-.16,
+  "The frog can walk outward after landing on the branch")
+
+ hold(Vector2.UP)
+ await step(8)
+ pilot.request_action("jump")
+ var left_branch=false
+ for tick in 115:
+  await physics_frame
+  if pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT and not pilot.is_on_floor():left_branch=true
+  if left_branch and pilot.is_on_floor():break
+ check(left_branch and pilot.is_on_floor() and pilot.mode=="LAND" and pilot.position.y<landed.y-1.2,
+  "A sideways hop from the branch lands on the woodland floor")
+ perch_measurements={"branch_midpoint_y_m":hit.position.y,"launch_y_m":launch.y,"apex_y_m":apex,
+  "branch_landing_tick":landing_tick,"walked_outward_m":landed.x-walked.x,
+  "branch_landing_y_m":landed.y,"ground_landing_y_m":pilot.position.y}
+ controls.neutralize()
+ tree=original
+
 func run():
  game=load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -769,10 +833,11 @@ func run():
  await check_resize_at_trunk_ends()
  await check_leaning_tree()
  await check_tree_transfers()
+ await check_branch_perch()
  await check_blocked_cadence()
  controls.neutralize()
  if pilot.mode=="CLIMB":await check_replica_cadence()
- var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,"trunk_taper":taper_measurements,"leaning_trunk":lean_measurements,"tree_transfers":transfer_measurements,
+ var report={"checks":checks,"failures":failures,"bark_measurements":bark_measurements,"climb_transitions":transition_measurements,"trunk_end_resize":resize_measurements,"trunk_taper":taper_measurements,"leaning_trunk":lean_measurements,"tree_transfers":transfer_measurements,"branch_perch":perch_measurements,
   "scope":"Windows headless physics and injected controls"}
  var file=FileAccess.open("res://../state/climb_smoke.json",FileAccess.WRITE)
  file.store_string(JSON.stringify(report,"\t")+"\n")

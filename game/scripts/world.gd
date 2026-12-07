@@ -201,7 +201,16 @@ func _woodland():
    _branch(tree,bark,Vector3(0,h*.68,0),top,.08)
   for j in range(4):
    var a=j*TAU/4;_branch(tree,bark,Vector3(0,.25,0),Vector3(cos(a)*radius*2,.03,sin(a)*radius*2),.07)
+  if i==1:_west_bank_perch(tree,bark)
   trees.append({"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":canopy,"collider":trunk_collider})
+
+func _west_bank_perch(tree:Node3D,bark:Material):
+ var shoulder=Vector3(-.66,2.53,0)
+ _branch(tree,bark,Vector3(-.08,2.31,0),shoulder,.28)
+ var perch=_branch(tree,bark,shoulder,Vector3(-2.18,2.66,.08),.205)
+ perch.name="WestBankBranch"
+ _add_solid(perch)
+ _branch(tree,bark,Vector3(-1.45,2.60,.035),Vector3(-1.97,2.85,.48),.055)
 
 func _branch(parent,mat,a:Vector3,b:Vector3,radius:float)->MeshInstance3D:
  var axis=b-a
