@@ -788,6 +788,57 @@ func check_water_elevation():
  pilot.reset_position()
  await step(8)
 
+func check_lily_pad_landing():
+ var world=game.woodland as WoodlandWorld
+ var leaf=world.lily_fly_pad
+ var center=leaf.global_position
+ var surface=center.y+leaf.get_aabb().end.y
+ var water=world.water_level_at(center.x,center.z)
+ var lake_side=Vector2(-center.x,-center.z).normalized()
+ var outward=Vector3(lake_side.x,0,lake_side.y)
+ var near_edge=center+outward*.23
+ var hit=world.ground_hit(near_edge+Vector3.UP*.20,water-.05,1,[pilot.get_rid()])
+ check(not hit.is_empty() and hit.collider.get_parent()==leaf and hit.normal.y>.99
+  and absf(hit.position.y-surface)<.002 and surface>water,
+  "The western lily pad has a walkable top above the pond")
+
+ controls.neutralize()
+ pilot.select_species(4)
+ var start=center+outward*.71
+ start.y=water-.20
+ pilot.arrive_at_default_size(start)
+ pilot.heading=atan2(-outward.x,-outward.z)
+ await step(75)
+ var was_swimming=in_glide()
+ controls.pending.append("jump")
+ var launched=false
+ var apex=pilot.position.y
+ for tick in 65:
+  await physics_frame
+  launched=launched or pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT
+  apex=maxf(apex,pilot.position.y)
+  if launched and pilot.is_on_floor():break
+ var touchdown=pilot.position
+ check(was_swimming and launched and apex>surface+.25 and supported_by(leaf),
+  "A surface jump from nearby water lands on the western lily pad")
+
+ await step(42)
+ var settled=pilot.position
+ check(pilot.mode=="LAND" and pilot.is_on_floor() and absf(settled.y-surface)<.006
+  and Vector2(settled.x-center.x,settled.z-center.z).length()<.24 and pilot.current_clip=="Living_Idle",
+  "The frog settles into its idle pose on the leaf")
+ hold(lake_side)
+ for tick in 100:
+  await physics_frame
+  if pilot.mode=="SWIM":break
+ var water_entry=pilot.mode=="SWIM" and pilot.current_clip=="Water_Entry"
+ hold(Vector2.ZERO)
+ await step(100)
+ check(water_entry and not pilot.is_on_floor() and in_glide(),
+  "Stepping off the leaf returns the frog to swimming")
+ measurements["lily_pad_landing"]={"leaf_top_m":surface,"jump_apex_m":apex,
+  "touchdown_m":touchdown,"settled_m":settled,"departure_m":pilot.position}
+
 func check_lily_pad_fly():
  var world=game.woodland as WoodlandWorld
  var node=world.get_node_or_null("LilyPadFly") as Node3D
@@ -827,11 +878,12 @@ func check_lily_pad_fly():
  controls.neutralize()
  pilot.select_species(4)
  var lake_side=Vector2(-landing.x,-landing.z).normalized()
- var start=landing+Vector3(lake_side.x,0,lake_side.y)*.46
+ var start=leaf.position+Vector3(lake_side.x,0,lake_side.y)*.72
  var bed=world.ground_height(start.x,start.z)
  start.y=maxf(bed+.035,world.water_level_at(start.x,start.z)-.21)
  pilot.arrive_at_default_size(start)
- await step(65)
+ pilot.heading=atan2(-lake_side.x,-lake_side.y)
+ await step(100)
  var was_swimming=pilot.mode=="SWIM"
  var previous_elapsed=world.elapsed
  world.elapsed=previous_elapsed-fposmod(previous_elapsed+float(fly.phase),WoodlandWorld.LILY_FLY_CYCLE)+WoodlandWorld.LILY_FLY_CYCLE+.15
@@ -876,6 +928,7 @@ func run():
  await check_shallow_shelf()
  await check_waterline()
  await check_water_elevation()
+ await check_lily_pad_landing()
  await check_lily_pad_fly()
  controls.neutralize()
  var report={"checks":checks,"failures":failures,"measurements":measurements,

@@ -170,6 +170,17 @@ func _pond():
     nearest_pad=distance
     lily_fly_pad=pad
 
+ # Give the fly's leaf a full-width surface with an unscaled collision hull.
+ var landing_pad=pad_mesh.duplicate() as CylinderMesh
+ landing_pad.top_radius=.28
+ landing_pad.bottom_radius=.28
+ lily_fly_pad.name="WestLilyPad"
+ # Leave the shallow route straight off the west shelf open for wading.
+ lily_fly_pad.position.z=WEST_SHELF_CENTER.y-.55
+ lily_fly_pad.mesh=landing_pad
+ lily_fly_pad.scale=Vector3.ONE
+ _add_solid(lily_fly_pad)
+
 const TRUNK_SIDES=12
 const TRUNK_TOP_RATIO=.70
 
@@ -360,7 +371,10 @@ func _flies():
  var canopy_fly=_add_fly(trunk_point(tree,tree.perch.fly_home))
  canopy_fly.name="UpperPerchFly"
  if lily_fly_pad:
-  var landing=lily_fly_pad.position+Vector3.UP*(lily_fly_pad.get_aabb().end.y+.009)
+  var leaf_edge=lily_fly_pad.get_aabb().end
+  var landing=lily_fly_pad.position+Vector3.UP*(leaf_edge.y+.009)
+  var lakeward=Vector3(-landing.x,0,-landing.z).normalized()
+  landing+=lakeward*(leaf_edge.x-.025)
   var lily_fly=_add_fly(landing+Vector3.UP*.20)
   lily_fly.name="LilyPadFly"
   flies.back().landing=landing
