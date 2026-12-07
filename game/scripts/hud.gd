@@ -91,7 +91,8 @@ func update(delta,pilot,camera,controls,link):
  toast_time=maxf(0,toast_time-delta)
  if toast_time==0:notice_label.text=""
  species_label.text=FrogPilot.SPECIES[pilot.species].name
- var mode={"LAND":"On land","WADE":"Wading","SWIM":"Swimming · %.2f m deep"%maxf(0,-pilot.position.y),"CLIMB":"Climbing"}.get(pilot.mode,pilot.mode)
+ var mode={"LAND":"On land","WADE":"Wading","CLIMB":"Climbing"}.get(pilot.mode,pilot.mode)
+ if pilot.mode=="SWIM":mode="Swimming · %.2f m deep"%maxf(0,pilot.woodland.water_depth_at(pilot.global_position))
  if pilot.swim_jump_pending:mode="Rising to jump"
  state_label.text=mode+"\n"+ExplorerCamera.NAMES[camera.view_mode]
  size_label.text="Size %.2fx  |  Walk %.2f m/s"%[pilot.metrics.factor,pilot.metrics.walk_speed()]

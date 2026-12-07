@@ -57,8 +57,7 @@ func _update_waterline(delta:float):
   environment=woodland.environment.duplicate()
   environment.fog_density=woodland.dry_fog_density
   environment.fog_light_color=woodland.dry_fog_color
- var eye=global_position
- var depth=woodland.water_level_at(eye.x,eye.z)-eye.y
+ var depth=woodland.water_depth_at(global_position)
  var immersion=smoothstep(0.0,WATER_FOG_DEPTH,depth) if depth>0.0 else 0.0
  var next=move_toward(water_blend,immersion,delta/WATER_FADE_TIME)
  if next==water_blend:return

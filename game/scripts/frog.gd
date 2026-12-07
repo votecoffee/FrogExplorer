@@ -244,8 +244,7 @@ func _water_transition(clip):
  action_name=clip;action_timer=.60
  _play(clip,player.get_animation(clip).length/action_timer)
 
-func _update_water_contact(size:float):
- var depth=woodland.water_level_at(position.x,position.z)-position.y
+func _update_water_contact(size:float,depth:float):
  var grounded=is_on_floor()
  if mode=="SWIM":
   if depth>=-.02*size and not (grounded and depth<=SWIM_EXIT_DEPTH*size):return
@@ -302,11 +301,11 @@ func _swim_animation(displacement:Vector3,planar_input:bool,depth_input:bool,del
   var glide=swim_phase+wrapf(SWIM_GLIDE_PHASE-swim_phase,-.5,.5)
   _sample_swim(move_toward(swim_phase,glide,delta*SWIM_GLIDE_POSE_RATE))
 
-func _swim_vertical_velocity(command:float,controlled:bool,delta:float)->float:
+func _swim_vertical_velocity(command:float,controlled:bool,depth:float,delta:float)->float:
  var size=metrics.factor
  var acceleration=SWIM_VERTICAL_ACCEL*size
  if controlled and command<0.0:return move_toward(velocity.y,command,acceleration*delta)
- var distance=-(SWIM_RISE_DEPTH if controlled else SWIM_FLOAT_DEPTH)*size-position.y
+ var distance=depth-(SWIM_RISE_DEPTH if controlled else SWIM_FLOAT_DEPTH)*size
  var float_speed=SWIM_FLOAT_SPEED*size
  var gain=SWIM_RISE_GAIN if controlled else SWIM_FLOAT_GAIN
  var speed=clampf(distance*gain,-float_speed,command if controlled else float_speed)
@@ -346,8 +345,8 @@ func _prepare_jump():
  action_name="Big_Jump"
 
 func _can_launch_from_water()->bool:
- var surface=woodland.water_level_at(position.x,position.z)
- return is_finite(surface) and position.y>=surface-SWIM_JUMP_DEPTH*metrics.factor
+ var depth=woodland.water_depth_at(global_position)
+ return is_finite(depth) and depth<=SWIM_JUMP_DEPTH*metrics.factor
 
 func _cancel_swim_jump():
  swim_jump_pending=false
@@ -683,7 +682,8 @@ func _physics_process(delta):
    var cycles=surface_step.length()/(CLIMB_CYCLE_DISTANCE*size)
    _sample_climb(climb_phase+(cycles if surface_step.y>=0.0 else -cycles),climb_grip_weight())
   return
- _update_water_contact(size)
+ var water_depth=woodland.water_depth_at(global_position)
+ _update_water_contact(size,water_depth)
  if jump_phase==JumpPhase.CROUCH:
   jump_elapsed+=delta
   var windup=clampf(.052*sqrt(jump_factor),.035,.075)
@@ -740,7 +740,7 @@ func _physics_process(delta):
   if remote:up=controls.remote_velocity.z
   if swim_jump_pending:up=SWIM_VERTICAL_SPEED*size
   swim_depth_input=swim_jump_pending or absf(up)>=(.02 if remote else .02*size)
-  velocity.y=_swim_vertical_velocity(up,swim_depth_input,delta)
+  velocity.y=_swim_vertical_velocity(up,swim_depth_input,water_depth,delta)
   swim_jump_rise_attempt=swim_jump_pending and velocity.y>0.0
  else:
   if is_on_floor() and velocity.y<=0:coyote=.12

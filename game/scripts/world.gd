@@ -71,12 +71,19 @@ func ground_height(x: float,z: float):
  var shelf=-WEST_SHELF_DEPTH-.45*maxf(0.0,offset.x-.35)
  return lerpf(height,maxf(height,shelf),blend)
 
+# Water providers report surface elevation in the active gameplay frame.
 func water_level_at(x:float,z:float)->float:
- if not pond_water_enabled or Vector2(x/POND.x,z/POND.y).length_squared()>=1.0:return -INF
- return WATER if ground_height(x,z)<WATER else -INF
+ if not pond_water_enabled:return -INF
+ var offset=global_position
+ var point=Vector2(x-offset.x,z-offset.z)
+ if (point/POND).length_squared()>=1.0:return -INF
+ return offset.y+WATER if ground_height(point.x,point.y)<WATER else -INF
+
+func water_depth_at(point:Vector3)->float:
+ return water_level_at(point.x,point.z)-point.y
 
 func in_water(p: Vector3):
- return p.y<water_level_at(p.x,p.z)+.10
+ return water_depth_at(p)>-.10
 
 func mesh_instance(mesh: Mesh,mat: Material,p: Vector3,scale_value=Vector3.ONE,parent:Node=self):
  var n = MeshInstance3D.new()

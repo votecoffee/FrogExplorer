@@ -49,7 +49,7 @@ func publish(delta,pilot:FrogPilot,camera:ExplorerCamera,clock:float):
  accumulated=0
  var forward=pilot.facing_basis().z.normalized();var up=pilot.facing_basis().y.normalized()
  var p=pilot.global_position
- var state={"v":1,"kind":"state","session":session,"seq":sequence,"time":clock,"position":[p.x,p.y,p.z],"forward":[forward.x,forward.y,forward.z],"up":[up.x,up.y,up.z],"species":FrogPilot.SPECIES[pilot.species].name,"mode":pilot.mode,"camera":ExplorerCamera.NAMES[camera.view_mode],"animation":pilot.current_clip,"flies_caught":pilot.flies_caught,"depth":maxf(0,-p.y),"fps":Engine.get_frames_per_second(),"axes":input.raw_axes,"buttons":input.raw_buttons,"events":events.duplicate()}
+ var state={"v":1,"kind":"state","session":session,"seq":sequence,"time":clock,"position":[p.x,p.y,p.z],"forward":[forward.x,forward.y,forward.z],"up":[up.x,up.y,up.z],"species":FrogPilot.SPECIES[pilot.species].name,"mode":pilot.mode,"camera":ExplorerCamera.NAMES[camera.view_mode],"animation":pilot.current_clip,"flies_caught":pilot.flies_caught,"depth":maxf(0,pilot.woodland.water_depth_at(p)),"fps":Engine.get_frames_per_second(),"axes":input.raw_axes,"buttons":input.raw_buttons,"events":events.duplicate()}
  state.merge({"scale":pilot.metrics.factor,"scale_limits":[FrogBodyMetrics.MIN_FACTOR,FrogBodyMetrics.MAX_FACTOR],"body_height_m":pilot.metrics.height(),"collision_radius_m":pilot.metrics.radius(),"walk_speed_mps":pilot.metrics.walk_speed(),"swim_speed_mps":pilot.metrics.swim_speed(),"climb_speed_mps":pilot.metrics.climb_speed(),"resize_blocked":pilot.resize_blocked})
  state.merge(travel_state)
  transmit.put_packet(JSON.stringify(state).to_utf8_buffer());sequence+=1;events.clear()

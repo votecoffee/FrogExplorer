@@ -187,7 +187,7 @@ In the behind and first-person views, steer left or right while standing still t
 
 All six frogs plant their feet between steps, including when backing up on gentle slopes. The toads place one foot at a time and keep three feet planted during steady walking.
 
-The Montane frog, bullfrog, White’s tree frog, and both toads settle their feet when they stop and hold that stance during idle.
+All six frogs settle their feet when they stop and hold that stance during idle.
 
 Ground jumps start with a brief crouch. The pose follows takeoff, ascent and descent, then recovers when the frog touches down. Jumping off a tree pushes outward. In deep water, press X or Space to swim up and jump at the surface. You can steer while rising, and a second press cancels the pending jump. At the surface, the jump is immediate.
 
@@ -197,7 +197,7 @@ The red-eyed tree frog keeps its body close to the bark and alternates diagonal 
 
 Enter the pond to swim. Hold right-stick down or K to dive and right-stick up or I to rise. The frog tilts as it changes depth, and the first-person view stays level. Kicks follow how far the frog swims, including during dives, rises, and strafing. Release movement to glide to a stop with the rear legs extended. A held rise brakes gently below the waterline. Releasing depth input floats the frog toward its resting depth in the same glide pose.
 
-Fog fades in as the camera goes below the waterline. In split-screen, each view has its own fog and the shared pond ambience gets quieter and more muffled as Player 1's camera goes under.
+Swimming depth and camera effects follow the local water surface, even when it sits above or below the location's zero elevation. Fog fades in as the camera goes below the waterline. In split-screen, each view has its own fog and the shared pond ambience gets quieter and more muffled as Player 1's camera goes under.
 
 Walk through the shallows to wade with your feet on the bed, then swim once the water is deep enough for your frog's size. On the way out, the shore-exit animation waits for footing before the frog wades back to dry ground. Movement controls remain active during the entry and exit animations. Jump, fly-catching, croak and silly-motion buttons can interrupt them.
 
@@ -436,7 +436,7 @@ ros2 topic echo /frog_explorer/state
 |---|---|---|
 | `/frog_explorer/pose` | `geometry_msgs/PoseStamped` | Host Player 1 pose |
 | `/tf` | `tf2_msgs/TFMessage` | Local `woodland` → `frog_base` transform |
-| `/frog_explorer/state` | `std_msgs/String` | JSON state, world/epoch, vehicles and player roster |
+| `/frog_explorer/state` | `std_msgs/String` | JSON state, water depth in meters, world/epoch, vehicles and player roster |
 | `/frog_explorer/events` | `std_msgs/String` | Actions and transitions |
 | `/frog_explorer/input/joy` | `sensor_msgs/Joy` | Native controller state |
 | `/frog_explorer/cmd_vel` | `geometry_msgs/Twist` | Forward/left/up m/s; yaw rad/s |
@@ -478,7 +478,7 @@ The gait suite samples the six full frog models and checks cadence at three size
 python scripts/wait_engine.py --log state/gait.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --fixed-fps 60 --script res://scripts/gait_smoke.gd -- --test-session --no-ros
 ```
 
-The swim suite checks stroke timing for all six frogs, gliding, depth movement and buoyancy, scaled strafing, underwater obstructions, and LAN pose interpolation. It measures surface braking and water jumps at three sizes, checks the first-person camera horizon, and exercises real shoreline crossings, the fallen log, the boulder, wading on the shelf, and jumping from the water onto the rock ledge. It also checks independent fog in split-screen and the pond ambience bus at different camera depths.
+The swim suite checks stroke timing for all six frogs, gliding, depth movement and buoyancy, scaled strafing, underwater obstructions, and LAN pose interpolation. It measures surface braking and water jumps at three sizes, checks the first-person camera horizon, and exercises real shoreline crossings, the fallen log, the boulder, wading on the shelf, and jumping from the water onto the rock ledge. It also checks independent fog in split-screen, the pond ambience bus, and swim behavior and depth reporting when the pond is moved above or below zero elevation.
 
 ```powershell
 python scripts/wait_engine.py --log state/swim.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --fixed-fps 60 --script res://scripts/swim_smoke.gd -- --test-session --no-ros

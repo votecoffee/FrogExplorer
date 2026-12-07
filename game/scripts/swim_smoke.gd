@@ -683,6 +683,111 @@ func check_replica():
   "An unpowered replica settles and holds the same extended pose")
  game.party.remove_record(remote.key)
 
+func read_ros_depth()->float:
+ # Capture the actual published state without touching the installed bridge's ports.
+ var receiver=PacketPeerUDP.new()
+ if receiver.bind(0,"127.0.0.1")!=OK:return INF
+ var endpoint=ExplorerRosLink.new()
+ endpoint.input=controls
+ endpoint.transmit.set_dest_address("127.0.0.1",receiver.get_local_port())
+ endpoint.publish(.05,pilot,game.camera_rig,game.clock)
+ for i in 12:
+  if receiver.get_available_packet_count()>0:break
+  await process_frame
+ var packet=JSON.parse_string(receiver.get_packet().get_string_from_utf8()) if receiver.get_available_packet_count()>0 else null
+ endpoint.free()
+ receiver.close()
+ return float(packet.get("depth",INF)) if packet is Dictionary else INF
+
+func check_water_elevation():
+ var world=game.woodland as WoodlandWorld
+ var original=world.position
+ var surface=4.75
+ world.position=original+Vector3.UP*surface
+ controls.neutralize()
+ pilot._apply_size(1.0)
+ pilot.reset_position(Vector3(0,surface-.18,0))
+ await step(80)
+ var float_y=pilot.position.y
+ check(is_equal_approx(world.water_level_at(0,0),surface) and pilot.mode=="SWIM"
+  and absf(float_y-(surface-.08))<.015 and in_glide(),
+  "The frog floats below the raised pond surface")
+ var displayed=game.hud.state_label.text
+ var expected_depth=surface-float_y
+ var ros_depth=await read_ros_depth()
+ check(displayed.contains("%.2f m deep"%expected_depth) and absf(ros_depth-expected_depth)<.004,
+  "The HUD and published ROS state agree on the raised pond depth")
+
+ hold(Vector2.ZERO,Vector2.DOWN)
+ await step(42)
+ var dived=pilot.position.y
+ check(dived<float_y-.23 and pilot.mode=="SWIM","Dive input increases depth in the raised pond")
+ hold(Vector2.ZERO,Vector2.UP)
+ await step(120)
+ check(absf(pilot.position.y-(surface-.06))<.015 and in_glide(),
+  "Held rise brakes just below the raised surface")
+
+ hold(Vector2.ZERO,Vector2.DOWN)
+ await step(39)
+ var jump_start=pilot.position.y
+ controls.neutralize()
+ pilot.request_action("jump")
+ var queued=pilot.swim_jump_pending
+ var launch_height=jump_start
+ for tick in 170:
+  await physics_frame
+  if pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT:
+   launch_height=pilot.position.y
+   break
+ check(queued and pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT and launch_height>jump_start+.15
+  and launch_height>=surface-.092 and launch_height<=surface-.055,
+  "A queued dive jump launches at the raised waterline")
+ var apex=pilot.position.y
+ for tick in 110:
+  await physics_frame
+  apex=maxf(apex,pilot.position.y)
+  if pilot.mode=="SWIM" and not pilot.swim_jump_pending:break
+ check(apex>surface+.35 and pilot.mode=="SWIM","A raised-pond leap clears the surface and returns to swimming")
+
+ var camera=game.camera_rig
+ camera.set_process(false)
+ set_camera_depth(camera,surface-.32,20)
+ await step(3)
+ var wet_blend=camera.water_blend
+ var wet_audio=game.ambience_water_blend
+ set_camera_depth(camera,surface+.08,20)
+ await step(3)
+ check(is_equal_approx(wet_blend,1.0) and is_equal_approx(wet_audio,1.0)
+  and is_zero_approx(camera.water_blend) and is_zero_approx(game.ambience_water_blend),
+  "The raised pond triggers fog and muffles the ambience only below its surface")
+ camera.set_process(true)
+ camera.initialized=false
+
+ world.position=original+Vector3.DOWN*3.0
+ await step(6)
+ pilot.reset_position(world.to_global(world.spawn_point))
+ await step(45)
+ var dry_y=pilot.position.y
+ var dry_grounded=pilot.is_on_floor()
+ var dry_mode=pilot.mode
+ var dry_depth=await read_ros_depth()
+ check(dry_mode=="LAND" and dry_grounded and dry_y<-2 and is_zero_approx(dry_depth),
+  "Dry ground below zero elevation reports zero swim depth")
+ pilot.reset_position(Vector3(0,-3.18,0))
+ await step(75)
+ var lowered=pilot.position.y
+ check(pilot.mode=="SWIM" and absf(lowered+3.08)<.015 and in_glide(),
+  "The frog also floats at the local surface of a pond below zero elevation")
+
+ measurements["water_elevation"]={"raised_surface_m":surface,"raised_float_y_m":float_y,
+  "raised_dive_y_m":dived,"raised_launch_y_m":launch_height,"raised_apex_y_m":apex,
+  "raised_ros_depth_m":ros_depth,"raised_hud_state":displayed,"wet_camera_blend":wet_blend,
+  "dry_below_zero_ros_depth_m":dry_depth,"dry_y_m":dry_y,"dry_mode":dry_mode,"dry_grounded":dry_grounded,
+  "lowered_surface_m":-3.0,"lowered_float_y_m":lowered}
+ world.position=original
+ pilot.reset_position()
+ await step(8)
+
 func run():
  game=load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -707,6 +812,7 @@ func run():
  await check_replica()
  await check_shallow_shelf()
  await check_waterline()
+ await check_water_elevation()
  controls.neutralize()
  var report={"checks":checks,"failures":failures,"measurements":measurements,
   "scope":"Windows headless physics and injected input in Woodland Pond"}
