@@ -1,6 +1,10 @@
 # FrogExplorer
 
+<img src="game/icon.svg" width="64" align="right" alt="FrogExplorer logo">
+
 A Godot frog exploration game with an optional ROS 2 Lyrical bridge. Walk around a woodland pond, jump, catch flies, croak, climb trees, swim, grow or shrink, fly under a helium balloon, and drive a convertible.
+
+![FrogExplorer on Windows showing a red-eyed tree frog on a lily pad in Woodland Pond](docs/images/frogexplorer-windows.jpg)
 
 The ROS package is named `frog_explorer`. This repository contains its source, the Godot project, reviewed runtime assets, asset-building tools and installation scripts. ROS itself, downloaded tools, generated workspaces and original asset downloads live outside Git.
 
