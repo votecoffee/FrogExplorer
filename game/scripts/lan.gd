@@ -43,6 +43,13 @@ func is_client()->bool:return role in ["client","connecting"]
 
 func fingerprint()->String:
  if not cached_fingerprint.is_empty():return cached_fingerprint
+ if OS.has_feature("frog_portable"):
+  # Compare the complete shipped project, including Godot's remapped imports.
+  var pack:=OS.get_executable_path().get_basename()+".pck"
+  cached_fingerprint="portable:"+FileAccess.get_sha256(pack)
+  cached_fingerprint+=":"+str("--starter-models" in OS.get_cmdline_user_args())
+  cached_fingerprint+=":"+str("--whole-scenes" in OS.get_cmdline_user_args())
+  return cached_fingerprint
  var files=["res://data/travel_places.json"]
  var folder=DirAccess.open("res://scripts")
  for file in folder.get_files():

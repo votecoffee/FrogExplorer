@@ -4,6 +4,8 @@
 
 A Godot frog exploration game with an optional ROS 2 Lyrical bridge. Walk around a woodland pond, jump, catch flies, croak, climb trees, swim, grow or shrink, fly under a helium balloon, and drive a convertible.
 
+**[Download FrogExplorer for Windows x64](https://github.com/votecoffee/FrogExplorer/releases/latest/download/FrogExplorer-windows-x64.zip)** · [Release notes and checksum](https://github.com/votecoffee/FrogExplorer/releases/latest)
+
 ![FrogExplorer on Windows showing a red-eyed tree frog on a lily pad in Woodland Pond](docs/images/frogexplorer-windows.jpg)
 
 The ROS package is named `frog_explorer`. This repository contains its source, the Godot project, reviewed runtime assets, asset-building tools and installation scripts. ROS itself, downloaded tools, generated workspaces and original asset downloads live outside Git.
@@ -22,7 +24,11 @@ The ROS package is named `frog_explorer`. This repository contains its source, t
 
 ## Install
 
-### Prerequisites
+### Windows x64 portable download
+
+Extract the [Windows ZIP](https://github.com/votecoffee/FrogExplorer/releases/latest/download/FrogExplorer-windows-x64.zip) and run `FrogExplorer.exe` from the extracted folder. Keep the files together. The download includes Godot, Python for Lily Code Garden, six frogs and 16 base city and landmark packs. It is unsigned. Use the source setup below for ROS 2 or optional high-resolution city packs.
+
+### Source installation prerequisites
 
 - Windows x64, Linux x64, or Linux ARM64 with an OpenGL-capable graphics driver.
 - [Python 3.10 or newer](https://www.python.org/downloads/) on `PATH` and [Git](https://git-scm.com/downloads).
@@ -146,7 +152,7 @@ Use Logitech **F710 or F310 controllers in X mode**. Keep the controller's MODE 
 
 Press **Start on each additional controller** to join up to four local frogs. Two players use left/right split screen; three or four use a grid. Each player owns their frog, size, camera and vehicle. Keyboard input belongs to Player 1.
 
-**F4** opens LAN host/join controls for up to eight frogs across computers. Install the same source revision, Godot version and optional asset set on every computer. The host's Player 1 chooses travel for the group. ENet uses UDP **24970** by default; allow that port on the host's local firewall when connecting from another computer. Asset files are not streamed to clients. LAN clients suspend their local ROS bridge ownership. Flies animate between host updates, and the host decides catches and respawns.
+**F4** opens LAN host/join controls for up to eight frogs across computers. Use the same Windows download on every computer, or match the source revision, Godot version and optional assets across source installations. The host's Player 1 chooses travel for the group. ENet uses UDP **24970** by default; allow that port on the host's local firewall when connecting from another computer. Asset files are not streamed to clients. LAN clients suspend their local ROS bridge ownership. Flies animate between host updates, and the host decides catches and respawns.
 
 ```powershell
 .\scripts\run_windows.ps1 -HostLan
@@ -469,6 +475,11 @@ python scripts/repo_check.py
 ```
 
 The first three commands support the public installation. Building ROS requires its configured underlay. The bundled packs support the city/travel/tiling regressions; source-GLB comparisons and rebuilding scenery require the optional original reference files. Native scripts and world/vehicle exporters are in `scripts/`; world-data Python dependencies are pinned in `scripts/worlds/requirements.txt`. See [asset tooling](docs/ASSETS.md).
+
+Build the portable Windows ZIP from a fresh checkout with
+`python scripts/build_windows_portable.py --help`. Use the Godot editor and
+Windows x64 release template from the same [upstream Godot release](https://github.com/godotengine/godot-builds/releases/tag/4.7.2-stable),
+its license and copyright notices, and the [Windows x64 Python embeddable package](https://www.python.org/downloads/release/python-31317/).
 
 The climbing suite checks 16 approach headings in all three cameras for each frog. It also checks tapered and leaning trunks, climb animation at different speeds and sizes, blocked strokes, complete orbits, jumps between trunks and from the branch tip to the next tree, branch landings, climb-down dismounts onto the branch, walk-on returns to the trunk, resize clearance at both ends of a trunk, and LAN pose interpolation. Run it against an imported game.
 

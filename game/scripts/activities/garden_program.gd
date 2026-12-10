@@ -662,6 +662,12 @@ static func compile_python(source: String) -> Dictionary:
  if source.length() > 8192:
   return _error(0, "Programs can contain up to 8,192 characters.")
  var compiler := ProjectSettings.globalize_path(PYTHON_COMPILER)
+ var python := OS.get_environment("FROG_GARDEN_PYTHON")
+ if OS.has_feature("frog_portable"):
+  var runtime := OS.get_executable_path().get_base_dir().path_join("runtime")
+  compiler = runtime.path_join("garden_python.py")
+  if python.is_empty():
+   python = runtime.path_join("python.exe")
  if not FileAccess.file_exists(compiler):
   return _error(0, "The garden Python compiler is missing from this installation.")
  var temporary := FileAccess.create_temp(FileAccess.WRITE, "frog-garden", "py", true)
@@ -674,7 +680,6 @@ static func compile_python(source: String) -> Dictionary:
  if write_error != OK:
   DirAccess.remove_absolute(draft_path)
   return _error(0, "Could not prepare this draft for Python.")
- var python := OS.get_environment("FROG_GARDEN_PYTHON")
  if python.is_empty():
   python = "python.exe" if OS.get_name() == "Windows" else "python3"
  var output: Array = []
