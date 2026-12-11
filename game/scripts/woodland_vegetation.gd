@@ -1,16 +1,12 @@
 extends Node3D
-## Visual woodland layers. The backdrop lies beyond the walkable boundary;
-## understory and leaf litter sit on the existing terrain without collision.
+## Batched native understory and leaf litter around the starting pond.
 
-const FOREST_RING_COUNT := 32
+const Plants = preload("res://scripts/woodland_plants.gd")
 const SHRUB_PATCHES := [
  Vector2(4.25, 1.6), Vector2(4.8, -2.05), Vector2(2.15, -3.87),
  Vector2(-.18, -4.8), Vector2(-3.05, -3.7), Vector2(-4.6, -.14),
  Vector2(-3.80, 3.18), Vector2(-1.95, 4.88), Vector2(.7, 5.2),
  Vector2(4.63, 4.37),
-]
-const CANOPY_COLORS := [
- Color(.53, .68, .51), Color(.66, .73, .47), Color(.71, .76, .57), Color(.52, .66, .59),
 ]
 const LITTER_COLORS := [
  Color(.16, .073, .027), Color(.25, .127, .038), Color(.125, .061, .032),
@@ -19,14 +15,11 @@ const LITTER_COLORS := [
 
 var ground_at: Callable
 var tree_centers: PackedVector3Array
-var travel_bounds: Rect2
-var backdrop_bark: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
  _rng.seed = 319374
- _build_backdrop()
  _build_understory()
  _build_litter()
 
@@ -62,102 +55,28 @@ func _ground(p: Vector2, lift := 0.0) -> Vector3:
  return Vector3(p.x, float(ground_at.call(p.x, p.y)) + lift, p.y)
 
 
-func _build_backdrop() -> void:
- var stems: Array[Transform3D] = []
- var stem_colors := PackedColorArray()
- var crowns: Array[Transform3D] = []
- var crown_colors := PackedColorArray()
- for layer in 2:
-  for i in FOREST_RING_COUNT:
-   var angle := (float(i) + .5 * layer + _rng.randf_range(-.32, .32)) * TAU / FOREST_RING_COUNT
-   var radial := Vector2.from_angle(angle)
-   # Sample a rounded square outside the playable square but on the terrain.
-   var distance := _rng.randf_range(11.85, 13.5) if layer == 0 else _rng.randf_range(14.45, 16.7)
-   var p := radial * (distance / maxf(absf(radial.x), absf(radial.y)))
-   if travel_bounds.grow(.6).has_point(p):
-    continue
-   var base := _ground(p)
-   var height := _rng.randf_range(4.2, 7.2) if i % 4 != 0 else _rng.randf_range(2.1, 3.9)
-   var radius := _rng.randf_range(.12, .23)
-   var lean := Basis(Vector3.BACK, _rng.randf_range(-.095, .095))
-   stems.append(Transform3D(lean.scaled_local(Vector3(radius, height, radius)),
-                            base + lean.y * height * .5))
-   stem_colors.append(Color(.55, .49, .42).lerp(Color(.82, .79, .72), _rng.randf()))
-   var spread := _rng.randf_range(.95, 1.22)
-   var center := base + lean.y * (height - .33)
-   var tone: Color = CANOPY_COLORS[(i + layer) % CANOPY_COLORS.size()]
-   crowns.append(Transform3D(Basis.IDENTITY.scaled_local(Vector3(2.65, 2.45, 2.4) * spread), center))
-   crown_colors.append(tone)
-   for lobe in 4:
-    var offset := Vector3(cos(lobe * TAU * .25 + angle), _rng.randf_range(-.28, .8),
-                          sin(lobe * TAU * .25 + angle)) * spread
-    var b := Basis(Vector3.UP, angle + float(lobe)).scaled_local(Vector3(1.95, 1.75, 1.91) * spread)
-    crowns.append(Transform3D(b, center + offset))
-    crown_colors.append(tone.lerp(CANOPY_COLORS[(i + lobe + 1) % CANOPY_COLORS.size()], .32))
- var cylinder := CylinderMesh.new()
- cylinder.top_radius = .48
- cylinder.bottom_radius = 1.0
- cylinder.height = 1.0
- cylinder.radial_segments = 7
- cylinder.rings = 0
- var crown := SphereMesh.new()
- crown.radial_segments = 9
- crown.rings = 5
- var bark: StandardMaterial3D = backdrop_bark.duplicate()
- bark.vertex_color_use_as_albedo = true
- bark.albedo_color = Color("#969c89")
- _batch("DistantTrunks", cylinder, bark, stems, stem_colors)
- _batch("DistantCrowns", crown, _plant_material(Color("#526f43")), crowns, crown_colors)
-
-
 func _build_understory() -> void:
- var greenery: Array[Transform3D] = []
- var colors := PackedColorArray()
- for center in SHRUB_PATCHES:
-  for i in 4:
-   var p: Vector2 = center + Vector2.from_angle(_rng.randf_range(0, TAU)) * _rng.randf_range(.16, .69)
-   _place_shrub(p, _rng.randf_range(.55, 1.05), greenery, colors)
- for i in 42:
-  var a := i * TAU / 42.0 + _rng.randf_range(-.08, .08)
-  var p := Vector2.from_angle(a) * _rng.randf_range(7.5, 12.7)
-  _place_shrub(p, _rng.randf_range(.95, 1.70), greenery, colors)
- # Lower foliage fills the gaps beneath the distant crowns.
- for i in 28:
-  var ray := Vector2.from_angle((float(i) + _rng.randf()) * TAU / 28.0)
-  var p := ray * (_rng.randf_range(13.05, 15.6) / maxf(absf(ray.x), absf(ray.y)))
-  _place_shrub(p, _rng.randf_range(1.45, 1.95), greenery, colors)
- _batch("UnderstoryShrubs", _shrub_mesh(), _plant_material(Color("#687e47")), greenery, colors)
-
-
-func _place_shrub(p: Vector2, scale_value: float, transforms: Array[Transform3D], colors: PackedColorArray) -> void:
- var scale_axes := Vector3(1.0, _rng.randf_range(.76, 1.28), 1.0) * scale_value
- var b := Basis(Vector3.UP, _rng.randf_range(0, TAU)).scaled_local(scale_axes)
- transforms.append(Transform3D(b, _ground(p, -.035)))
- colors.append(Color(.62, .79, .67).lerp(Color(.97, .95, .72), _rng.randf()))
-
-
-func _shrub_mesh() -> ArrayMesh:
- var surface := SurfaceTool.new()
- surface.begin(Mesh.PRIMITIVE_TRIANGLES)
- for sprig in 10:
-  var azimuth := float(sprig) * 2.40
-  var outward := Vector3(cos(azimuth), .0, sin(azimuth))
-  var side := outward.cross(Vector3.UP)
-  var reach := .44 + .15 * sin(sprig * 1.82)
-  var tip := outward * reach + Vector3.UP * (.59 + .25 * cos(sprig * 2.16))
-  var stem := Vector3.UP * .022
-  _triangle(surface, stem - side*.018, stem + side*.018, tip, Color(.35, .27, .12))
-  for n in range(2, 7):
-   var t := n / 7.0
-   var anchor := stem.lerp(tip, t)
-   for handedness: float in [-1.0, 1.0]:
-    var axis := (outward * .55 + side * handedness + Vector3.UP * (.22 - t*.43)).normalized()
-    var blade := lerpf(.31, .12, t)
-    var tone := Color(.68, .81, .54).lerp(Color(.94, .99, .79), .5 + .5 * sin(sprig + n*2.13))
-    var roll := handedness * (.62 + .48 * sin(sprig * 1.53 + n * 1.86))
-    _leaf(surface, anchor, axis, blade, tone, roll)
-  _leaf(surface, tip, (tip - stem).normalized(), .115, Color(.91, .98, .71))
- return surface.commit()
+ var palette := Plants.material()
+ var plantings := {
+  Plants.FERN:[Vector2(4.5,2.8),Vector2(3.4,-2.8),Vector2(-2.9,-3.7),Vector2(-4.7,2.4),Vector2(-.60,4.5),Vector2(7,-4),Vector2(-7,-4)],
+  Plants.BLUEBERRY:SHRUB_PATCHES,
+  Plants.CABBAGE:[Vector2(-2.3,2.62),Vector2(3.23,-1.74),Vector2(-3.51,-.82)],
+  Plants.IRIS:[Vector2(-1.65,2.57),Vector2(2.17,-2.45),Vector2(3.33,1.22)]
+ }
+ for species: StringName in plantings:
+  var transforms: Array[Transform3D] = []
+  var colors := PackedColorArray()
+  for center: Vector2 in plantings[species]:
+   for index in 4:
+    var point := center+Vector2.from_angle(_rng.randf_range(0,TAU))*_rng.randf_range(.03,.47)
+    var foot := _ground(point,-.018)
+    if foot.y<-.08:
+     continue
+    var size := _rng.randf_range(.65,1.17)
+    var pose := Basis(Vector3.UP,_rng.randf_range(0,TAU)).scaled_local(Vector3.ONE*size)
+    transforms.append(Transform3D(pose,foot))
+    colors.append(Color(1.0,.99,.95).darkened(_rng.randf_range(.0,.13)))
+  _batch(String(species),Plants.mesh_for(species,palette),palette,transforms,colors)
 
 
 func _build_litter() -> void:

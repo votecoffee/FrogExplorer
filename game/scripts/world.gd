@@ -42,6 +42,10 @@ const POND_SPLASH=preload("res://assets/audio/pond_splash.tres")
 const PondWildlife = preload("res://scripts/pond_wildlife.gd")
 const WoodlandVegetation = preload("res://scripts/woodland_vegetation.gd")
 const WoodlandExpansion = preload("res://scripts/woodland_expansion.gd")
+const Forms = preload("res://scripts/woodland_forms.gd")
+const Trees = preload("res://scripts/woodland_trees.gd")
+const Plants = preload("res://scripts/woodland_plants.gd")
+const Stone = preload("res://scripts/woodland_stone.gd")
 var trees: Array[Dictionary] = []
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
@@ -49,7 +53,6 @@ var rng = RandomNumberGenerator.new()
 var environment: Environment
 var fly_mesh: Mesh
 var lily_fly_pad:MeshInstance3D
-var leaf_mesh: Mesh
 var stone_mesh: Mesh
 var materials = {}
 var staging=false
@@ -161,8 +164,6 @@ func _ready():
  vegetation = WoodlandVegetation.new()
  vegetation.name = "WoodlandVegetation"
  vegetation.ground_at = ground_height
- vegetation.travel_bounds = travel_bounds
- vegetation.backdrop_bark = materials["bark"]
  for tree in trees:
   vegetation.tree_centers.append(tree.center)
  add_child(vegetation)
@@ -184,6 +185,9 @@ func _expand_woodland() -> void:
  var grass_path: String = FLOOR_TEXTURES["grass_texture"]
  if ResourceLoader.exists(grass_path):
   expansion.forest_floor = _scenery_texture(grass_path)
+ if foreground_bark is ShaderMaterial:
+  expansion.bark_color = foreground_bark.get_shader_parameter("bark_color")
+  expansion.bark_normal = foreground_bark.get_shader_parameter("bark_normal")
  add_child(expansion)
  _large_lake()
  _add_great_oak()
@@ -388,8 +392,7 @@ func _pond_depth_texture(center := Vector2.ZERO, extent := POND, depth_range := 
 
 func _pond_reflection() -> void:
  # Capture the static tree line once. Dynamic actors and the water are excluded.
- for layer_name in ["DistantTrunks", "DistantCrowns", "UnderstoryShrubs"]:
-  var layer: MultiMeshInstance3D = vegetation.get_node(layer_name)
+ for layer: MultiMeshInstance3D in vegetation.get_children():
   layer.layers |= POND_REFLECTION_SOURCES
  pond_reflection = ReflectionProbe.new()
  pond_reflection.name = "PondReflection"
@@ -653,38 +656,53 @@ static func bark_point(tree:Dictionary,point:Vector3,clearance:float)->Vector3:
  return trunk_point(tree,Vector3(radius*sin(angle),y,radius*cos(angle)))
 
 func _woodland():
- leaf_mesh=SphereMesh.new();leaf_mesh.radial_segments=10;leaf_mesh.rings=5
  var distant_bark=material("bark",Color.WHITE)
  var noise=FastNoiseLite.new();noise.seed=72;noise.frequency=.055;noise.fractal_octaves=4
  var gradient=Gradient.new();gradient.set_color(0,Color(.10,.065,.03));gradient.set_color(1,Color(.35,.25,.13));distant_bark.albedo_texture=noise_texture(noise,128,256,gradient);distant_bark.uv1_scale=Vector3(2,5,1)
  foreground_bark = _wood_material(distant_bark)
  var bark := foreground_bark
+ var birch_bark := Trees.bark_material(Trees.BIRCH,null,null)
+ var foliage := Plants.material()
+ var roots := Forms.start()
+ var shared_bark := _shared_bark()
  var positions=[Vector2(3.6,3.4),Vector2(-3.9,2.5),Vector2(4.2,-1.4),Vector2(-3.5,-3.5)]
  for i in range(22):
   var a=i*TAU/22;var r=rng.randf_range(5.2,9.7);positions.append(Vector2(cos(a)*r,sin(a)*r))
  for i in range(positions.size()):
   var p=positions[i];var h=rng.randf_range(3.5,5.0);var radius=rng.randf_range(.18,.29);var base=Vector3(p.x,ground_height(p.x,p.y),p.y)
-  var basis=Basis(Vector3.BACK,deg_to_rad(10.0)) if i==1 else Basis.IDENTITY
+  var landmark := i in [0,1,UPPER_PERCH_TREE]
+  var species: StringName = Trees.OAK if landmark else [Trees.OAK,Trees.PINE,Trees.BIRCH][i%3]
+  var basis := Basis(Vector3.BACK,deg_to_rad(10.0)) if i==1 else Basis.IDENTITY
+  if not landmark:
+   radius *= .70+.70*absf(sin(i*1.754))
+   h *= 1.16 if species==Trees.PINE else .93+.16*sin(i*2.7)
+   basis = Basis.from_euler(Vector3(.085*sin(i*3.61),0,.068*cos(i*1.9)))
   var tree=Node3D.new();tree.name="ClimbableTree_%02d"%i
   tree.transform=Transform3D(basis,base)
   add_child(tree)
   var trunk=CylinderMesh.new()
   trunk.top_radius=radius*TRUNK_TOP_RATIO;trunk.bottom_radius=radius;trunk.height=h;trunk.radial_segments=TRUNK_SIDES
-  var trunk_instance=mesh_instance(trunk,bark,Vector3(0,h*.5,0),Vector3.ONE,tree)
+  var trunk_bark := birch_bark if species==Trees.BIRCH else bark
+  var trunk_instance=mesh_instance(trunk,trunk_bark,Vector3(0,h*.5,0),Vector3.ONE,tree)
   _set_wood_profile(trunk_instance, trunk, Vector2(.85, 0.0), false)
   trunk_instance.layers |= POND_REFLECTION_SOURCES
   var trunk_collider=_add_solid(trunk_instance)
-  var canopy=[]
+  # Keep the seeded scenery sequence used by the fly and shoreline placements.
   for j in range(4):
-   var a=j*TAU/4+rng.randf_range(-.3,.3);var top=Vector3(cos(a)*.65,h-0.25+sin(j)*.3,sin(a)*.65)
-   var foliage=mesh_instance(leaf_mesh,material("leaves%d"%(i%4),[Color(.12,.26,.075),Color(.19,.32,.09),Color(.20,.29,.07),Color(.14,.29,.13)][i%4]),top,Vector3(1.05,.75,1.0),tree);canopy.append(foliage)
-   _branch(tree,bark,Vector3(0,h*.68,0),top,.08)
-  for j in range(4):
-   var a=j*TAU/4;_branch(tree,bark,Vector3(0,.25,0),Vector3(cos(a)*radius*2,.03,sin(a)*radius*2),.07,Vector2(0.0,.67))
-  var record={"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":canopy,"collider":trunk_collider}
+   rng.randf_range(-.3,.3)
+  var crown := Trees.starter_crown(species,h,radius,737+i)
+  var forks: MeshInstance3D = mesh_instance(crown[0],birch_bark if species==Trees.BIRCH else shared_bark,Vector3.ZERO,Vector3.ONE,tree)
+  forks.layers |= POND_REFLECTION_SOURCES
+  var canopy: MeshInstance3D = mesh_instance(crown[1],foliage,Vector3.ZERO,Vector3.ONE,tree)
+  canopy.layers |= POND_REFLECTION_SOURCES
+  Forms.roots(roots,base,radius,5,457+i,ground_height,Color(.68,.63,.46))
+  var record={"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":[canopy],"collider":trunk_collider,"species":species}
   if i==1:record.perch=_west_bank_perch(tree,bark)
   if i==UPPER_PERCH_TREE:record.perch=_upper_west_bank_perch(tree,bark)
   trees.append(record)
+ var roots_layer: MeshInstance3D = mesh_instance(Forms.finish(roots),shared_bark,Vector3.ZERO)
+ roots_layer.name = "ClearingTreeRoots"
+ roots_layer.layers |= POND_REFLECTION_SOURCES
 
 func _west_bank_perch(tree:Node3D,bark:Material)->Dictionary:
  var shoulder=Vector3(-.52,2.44,0)
@@ -726,34 +744,31 @@ func _add_great_oak() -> void:
  var stem: MeshInstance3D = mesh_instance(trunk,foreground_bark,Vector3(0,HEIGHT*.5,0),Vector3.ONE,tree)
  _set_wood_profile(stem,trunk,Vector2(1.1,0),false)
  var collider := _add_solid(stem)
- # Keep the many limbs on a shared material within the Compatibility instance limit.
- var limbs: Material = materials["bark"]
- if foreground_bark is ShaderMaterial:
-  var surface := StandardMaterial3D.new()
-  surface.albedo_texture = foreground_bark.get_shader_parameter("bark_color")
-  surface.albedo_color = Color(.59,.53,.46)
-  surface.normal_enabled = true
-  surface.normal_texture = foreground_bark.get_shader_parameter("bark_normal")
-  surface.normal_scale = .65
-  surface.roughness = .88
-  surface.uv1_triplanar = true
-  surface.uv1_world_triplanar = true
-  limbs = surface
+ var limbs := _shared_bark()
  var shoulder := Vector3(1.36,4.5,.10)
  _branch(tree,limbs,Vector3(.3,4.20,0),shoulder,.59)
  var record := {"center":base,"basis":Basis.IDENTITY,"radius":RADIUS,"height":HEIGHT-.45,
-  "bark_height":HEIGHT,"canopy":[],"collider":collider,
+  "bark_height":HEIGHT,"canopy":[],"collider":collider,"species":Trees.OAK,
   "perch":_build_branch_perch(tree,limbs,"GreatOakPerch",shoulder,Vector3(5.6,5.3,.65),.52)}
- for index in 7:
-  var radial := Vector3(cos(index*TAU/7),0,sin(index*TAU/7))
-  _branch(tree,limbs,radial*.64+Vector3.UP*.68,radial*(2.5+.6*cos(index*2.7))+Vector3.UP*.11,.39)
+ var roots := Forms.start()
+ var root_layout := Forms.roots(roots,base,RADIUS,8,55827,ground_height,Color(.69,.70,.51))
+ stem.mesh = Forms.rooted_trunk(base,RADIUS,HEIGHT,TRUNK_TOP_RATIO,TRUNK_SIDES,root_layout,ground_height)
+ var root_mesh: MeshInstance3D = mesh_instance(Forms.finish(roots),limbs,-base,Vector3.ONE,tree)
+ root_mesh.name = "SurfaceRoots"
+ var main_fork := Forms.start()
+ Forms.tube(main_fork,[Vector3(.12,5.6,0),Vector3(.64,8.7,-.07),Vector3(1.72,12.1,-.80),Vector3(3.1,15.1,-1.62),Vector3(3.55,17.0,-2.16)],
+  [1.02,.91,.64,.39,.13],Color.WHITE,12)
+ mesh_instance(Forms.finish(main_fork),limbs,Vector3.ZERO,Vector3.ONE,tree)
+ var leaves := Plants.material()
+ var foliage_rng := RandomNumberGenerator.new()
+ foliage_rng.seed = 10799
  for index in 14:
   var a := (index+.61)*2.39996
   var outward := Vector3(cos(a),0,sin(a))
   var sideways := Vector3(-outward.z,0,outward.x)
   var h := 5.6+index*.69
   var spread := (1.0-smoothstep(5.0,17.0,h))*3.8+2.7
-  var shoulder_point := Vector3.UP*h+outward*.62
+  var shoulder_point := Vector3.UP*h+outward*.62+Vector3(maxf(0.0, h-7.0)*.164,0,maxf(0.0, 7.0-h)*-.07)
   var bend := shoulder_point+outward*spread*.57+Vector3.UP*(.49+.12*(index%4))
   var tip := bend+outward*spread*.57+sideways*(.55*cos(index*1.4))+Vector3.UP*(1.38+.18*(index%3))
   var base_limb := _branch(tree,limbs,shoulder_point,bend,maxf(.24,.54-index*.018))
@@ -764,14 +779,31 @@ func _add_great_oak() -> void:
    var fork := bend.lerp(tip,.29)
    var end: Vector3 = tip+sideways*side*(1.35+.55*sin(index))+Vector3.UP*(.69+.16*side)
    _branch(tree,limbs,fork,end,.17)
-   var shape := Vector3(3.05+.54*sin(index*2.3),1.9+.47*cos(index),2.8+.35*cos(index*1.9))
-   var crown: MeshInstance3D = mesh_instance(leaf_mesh,materials["leaves%d"%(index%4)],end+Vector3.UP*.53,shape,tree)
+   var shape := Vector3(1.80+.28*sin(index*2.3),.96+.36*cos(index),1.5+.24*cos(index*1.9))
+   var foliage := Forms.start()
+   Trees.leaf_bough(foliage,Vector3.ZERO,shape,foliage_rng,true,Trees.OAK)
+   var crown: MeshInstance3D = mesh_instance(Forms.finish(foliage),leaves,end+Vector3.UP*.53,Vector3.ONE,tree)
    record.canopy.append(crown)
-   var spray: MeshInstance3D = mesh_instance(leaf_mesh,materials["leaves%d"%((index+1)%4)],end+sideways*side*.82+Vector3.UP*.92,shape*.65,tree)
-   record.canopy.append(spray)
- var crown: MeshInstance3D = mesh_instance(leaf_mesh,materials["leaves1"],Vector3(0,18.1,0),Vector3(5.1,2.7,4.7),tree)
+ var top := Forms.start()
+ Trees.leaf_bough(top,Vector3.ZERO,Vector3(2.7,1.4,2.48),foliage_rng,true,Trees.OAK)
+ var crown: MeshInstance3D = mesh_instance(Forms.finish(top),leaves,Vector3(1.1,18.1,-.75),Vector3.ONE,tree)
  record.canopy.append(crown)
  trees.append(record)
+
+func _shared_bark() -> Material:
+ if not foreground_bark is ShaderMaterial:
+  return materials["bark"]
+ var surface := StandardMaterial3D.new()
+ surface.albedo_texture = foreground_bark.get_shader_parameter("bark_color")
+ surface.albedo_color = Color(.59,.53,.46)
+ surface.normal_enabled = true
+ surface.normal_texture = foreground_bark.get_shader_parameter("bark_normal")
+ surface.normal_scale = .65
+ surface.roughness = .88
+ surface.vertex_color_use_as_albedo = true
+ surface.uv1_triplanar = true
+ surface.uv1_world_triplanar = true
+ return surface
 
 func _wood_material(fallback: Material) -> Material:
  var moss_path: String = FLOOR_TEXTURES["moss_texture"]
@@ -785,7 +817,7 @@ func _wood_material(fallback: Material) -> Material:
  return wood
 
 func _set_wood_profile(part: MeshInstance3D, cylinder: CylinderMesh, moss: Vector2, cut_ends: bool) -> void:
- if part.material_override is ShaderMaterial:
+ if part.material_override==foreground_bark and foreground_bark is ShaderMaterial:
   part.set_instance_shader_parameter("wood_size", Vector3(cylinder.height, cylinder.bottom_radius, cylinder.top_radius))
   part.set_instance_shader_parameter("moss_profile", moss)
   part.set_instance_shader_parameter("cut_ends", cut_ends)
@@ -815,7 +847,7 @@ func _shore_objects():
 
  var mesh=SphereMesh.new()
  mesh.radius=.38;mesh.height=.64;mesh.radial_segments=9;mesh.rings=5
- var stone=mesh_instance(mesh,material("bank_stone",Color(.28,.29,.25),.91),
+ var stone=mesh_instance(mesh,Stone.material(0,.62),
   Vector3(-2.85,ground_height(-2.85,.68)+.06,.68))
  stone.name="BankBoulder"
  _add_solid(stone)
@@ -852,11 +884,7 @@ func _bank_ledge():
    tool.set_uv(Vector2(vertex.x,vertex.z)*1.8)
    tool.add_vertex(vertex)
  tool.generate_normals()
- var rock=material("bank_ledge",Color.WHITE)
- rock.vertex_color_use_as_albedo=true
- var grain=FastNoiseLite.new();grain.seed=38;grain.frequency=.19;grain.fractal_octaves=4
- var tones=Gradient.new();tones.set_color(0,Color(.65,.67,.61));tones.set_color(1,Color.WHITE)
- rock.albedo_texture=noise_texture(grain,128,128,tones)
+ var rock := Stone.material(1,.57)
  var ledge=mesh_instance(tool.commit(),rock,Vector3(-1.32,0,-2.42))
  ledge.name="BankLedge"
  _add_solid(ledge)
@@ -866,16 +894,19 @@ func _details():
  for i in range(130):
   var a=rng.randf_range(0,TAU);var r=rng.randf_range(.98,1.30);var x=cos(a)*POND.x*r;var z=sin(a)*POND.y*r;var s=rng.randf_range(.035,.13)
   mesh_instance(stone_mesh,material("stone%d"%(i%3),[Color(.34,.34,.27),Color(.28,.30,.24),Color(.43,.40,.31)][i%3]),Vector3(x,ground_height(x,z)+s*.25,z),Vector3(s,s*.6,s*1.2))
- var blade_tool=SurfaceTool.new();blade_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
- for v in [Vector3(-.025,-.22,0),Vector3(.025,-.22,0),Vector3(.045,.23,.03)]:blade_tool.set_normal(Vector3.UP);blade_tool.add_vertex(v)
- var blade=blade_tool.commit()
- var grass=material("grass",Color(.22,.33,.10));grass.cull_mode=BaseMaterial3D.CULL_DISABLED
- var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=blade;mm.instance_count=650
+ var mm:=MultiMesh.new()
+ mm.transform_format=MultiMesh.TRANSFORM_3D
+ mm.mesh=Plants.mesh_for(Plants.DRY_SEDGE,Plants.material())
+ mm.instance_count=650
  for i in range(650):
   var a=rng.randf_range(0,TAU);var r=rng.randf_range(1.03,2.9);var x=cos(a)*POND.x*r;var z=sin(a)*POND.y*r;var scale_value=rng.randf_range(.45,1.3)
-  mm.set_instance_transform(i,Transform3D(Basis(Vector3.UP,a+rng.randf()).scaled(Vector3(scale_value,scale_value,scale_value)),Vector3(x,ground_height(x,z)+.20*scale_value,z)))
- var blades=MultiMeshInstance3D.new();blades.multimesh=mm;blades.material_override=grass;add_child(blades)
- _ferns()
+  var basis:=Basis(Vector3.UP,a+rng.randf()).scaled_local(Vector3.ONE*scale_value)
+  mm.set_instance_transform(i,Transform3D(basis,Vector3(x,ground_height(x,z)-.014,z)))
+ var sedges:=MultiMeshInstance3D.new()
+ sedges.name="PennsylvaniaSedge"
+ sedges.multimesh=mm
+ sedges.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(sedges)
  _shore_objects()
 
 func _pond_gravel() -> void:
@@ -920,27 +951,10 @@ func _pond_margin() -> void:
  # Break up the bank into stands, leaving open gaps on the approach routes.
  var patches := [Vector2(2.62, -1.49), Vector2(1.07, -2.42), Vector2(-.64, -2.58),
                  Vector2(-2.51, -1.74), Vector2(-2.75, 1.54), Vector2(-1.21, 2.48)]
- var sedge := SurfaceTool.new()
- sedge.begin(Mesh.PRIMITIVE_TRIANGLES)
- for blade in 9:
-  var angle := blade * 2.40
-  var out := Vector3(cos(angle), 0.0, sin(angle))
-  var side := Vector3(-out.z, .12, out.x)
-  var height := .27 + .045 * blade
-  var bend := .13 + .02 * (blade % 3)
-  var root := out * .024
-  var knee := root + out * bend * .30 + Vector3.UP * height * .64
-  var tip := root + out * bend + Vector3.UP * height
-  var points := [root - side * .016, root + side * .016, knee + side * .013,
-                 root - side * .016, knee + side * .013, knee - side * .013,
-                 knee - side * .013, knee + side * .013, tip]
-  for i in points.size():
-   sedge.set_normal((Vector3.UP * .60 + out).normalized())
-   sedge.set_color(Color("#677443") if i == 8 else Color("#3b502a"))
-   sedge.add_vertex(points[i])
+ var sedge_material := Plants.material()
  var plants := MultiMesh.new()
  plants.transform_format = MultiMesh.TRANSFORM_3D
- plants.mesh = sedge.commit()
+ plants.mesh = Plants.mesh_for(Plants.SEDGE,sedge_material)
  plants.instance_count = patches.size() * 13
  var margin_rng := RandomNumberGenerator.new()
  margin_rng.seed = 817
@@ -952,32 +966,13 @@ func _pond_margin() -> void:
  var bank := MultiMeshInstance3D.new()
  bank.name = "ShorelineSedge"
  bank.multimesh = plants
- var sedge_material := StandardMaterial3D.new()
- sedge_material.vertex_color_use_as_albedo = true
- sedge_material.cull_mode = BaseMaterial3D.CULL_DISABLED
  bank.material_override = sedge_material
  bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(bank)
  var bask := PondWildlife.BASK_POINT
- var rock: MeshInstance3D = mesh_instance(stone_mesh, material("basking_rock", Color("#777061")),
+ var rock: MeshInstance3D = mesh_instance(stone_mesh, Stone.material(2,.39),
   Vector3(bask.x, maxf(.035, ground_height(bask.x, bask.y)), bask.y), Vector3(.57, .11, .48))
  rock.name = "BaskingStone"
-
-func _ferns():
- var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
- for frond in range(7):
-  var a=frond*TAU/7;var outward=Vector3(cos(a),0,sin(a));var side=Vector3(-sin(a),0,cos(a))
-  for leaf in range(1,7):
-   var t=leaf/7.0;var center=outward*t*.34+Vector3.UP*(sin(t*PI*.8)*.22)
-   for sign_value in [-1.0,1.0]:
-    var tip=center+side*sign_value*(1-t)*.105+outward*.04
-    for v in [center-outward*.018,tip,center+outward*.035]:st.set_normal(Vector3.UP);st.add_vertex(v)
- var mesh=st.commit();var mat=material("fern",Color(.10,.29,.075));mat.cull_mode=BaseMaterial3D.CULL_DISABLED
- var mm=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=mesh;mm.instance_count=85
- for i in range(85):
-  var a=rng.randf_range(0,TAU);var r=rng.randf_range(1.12,2.7);var x=cos(a)*POND.x*r;var z=sin(a)*POND.y*r;var s=rng.randf_range(.65,1.4)
-  mm.set_instance_transform(i,Transform3D(Basis(Vector3.UP,rng.randf_range(0,TAU)).scaled(Vector3.ONE*s),Vector3(x,ground_height(x,z)+.02,z)))
- var ferns=MultiMeshInstance3D.new();ferns.multimesh=mm;ferns.material_override=mat;add_child(ferns)
 
 func _flies():
  for i in range(16):

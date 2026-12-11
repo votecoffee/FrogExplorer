@@ -223,6 +223,14 @@ Ducks and geese paddle on the surface, fish swim below it, and crawdads walk
 along the shallower bed. Mist drifts over the north shore, and large boulders
 line several banks.
 
+The woodland follows a northeastern North American plant palette. Broad white
+oaks and tiered eastern white pines grow inland, with white-barked paper birch
+groves along the trail and curved black willows near the lake. Look for
+Christmas fern, lowbush blueberry, and Pennsylvania sedge on the forest floor, and skunk cabbage,
+tussock sedge, broadleaf cattails, and northern blue flag at the water's edge.
+Granite, slate, and sandstone show different grain, layering, moss, and lichen
+when you get close. [Woodland reference species](ASSET_CREDITS.md#woodland-species-and-rock-references)
+
 Woodland trunks narrow toward the top, and the frog follows that taper as it climbs. The leaning tree on the west bank has a wide branch perch. Climb to just below the branch, circle to face its tip, then jump outward and hold movement along the branch. You can also circle to the side above the branch and climb down with the left stick, S, or Down. On the branch, change direction to walk along it or hop sideways to the forest floor. You can turn back and walk onto the same trunk, or follow the branch to its tip and jump toward the next trunk. Keep holding movement toward the next tree to catch the bark and climb. Above the higher branch, circle to the north side of that trunk and climb down onto the second perch. Walk toward the tip to get within tongue range of the fly above the branch. Watch for short darts between slower stretches of flight. The jaw opens before the tongue extends, and the frog finishes the swallow after the tongue returns. The catch prompt appears when a fly is in range with a clear path, and the tongue needs that path until it reaches the fly. The red-eyed tree frog alternates diagonal pairs of feet on the bark.
 
 Enter the pond to swim. Water slows a falling frog as it submerges, so a hop ends with a brief dip before the frog floats back up. Hold right-stick down or K to dive and right-stick up or I to rise. The frog tilts as it changes depth, and the first-person view stays level. Kicks follow how far the frog swims, including during dives, rises, and strafing. Release movement to glide to a stop with the rear legs extended. A held rise brakes gently below the waterline. Releasing depth input floats the frog toward its resting depth in the same glide pose.

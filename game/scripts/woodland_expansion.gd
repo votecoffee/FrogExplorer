@@ -1,6 +1,9 @@
 extends Node3D
 
 const LakeWildlife = preload("res://scripts/lake_wildlife.gd")
+const Trees = preload("res://scripts/woodland_trees.gd")
+const Plants = preload("res://scripts/woodland_plants.gd")
+const Stone = preload("res://scripts/woodland_stone.gd")
 const PLAY_HALF := 210.0
 const TILE_SIZE := 36.0
 const TILE_HALF := TILE_SIZE / 2.0
@@ -15,6 +18,8 @@ const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -
 
 var ground_at: Callable
 var forest_floor: Texture2D
+var bark_color: Texture2D
+var bark_normal: Texture2D
 var rng := RandomNumberGenerator.new()
 
 static func lake_radius(point: Vector2) -> float:
@@ -71,7 +76,7 @@ func _ready() -> void:
    _terrain_tile(terrain, area.position, steps, floor_material)
  _forest()
  _rocks()
- _shore_reeds()
+ _understory()
  _mist()
  _add_sign(Vector2(5.4, 1.9), "Great Oak  •  Woodland Lake\nNortheast  ↗")
  _add_sign(Vector2(22.5, -8.2), "Great Oak  •  Woodland Lake\nFollow the shore trail  →")
@@ -106,7 +111,7 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int, floor_material: 
    var color := bank.lerp(green, smoothstep(.08, .62, elevation))
    if path_area.has_point(point):
     var distance := trail_distance(point) + variation * .55
-    color = color.lerp(Color(.95, .77, .48), 1.0 - smoothstep(.7, 2.4, distance))
+    color = color.lerp(Color(.75, .63, .43), 1.0 - smoothstep(.7, 2.4, distance))
    colors.append(color)
    if row < steps and column < steps:
     var a := row * side + column
@@ -128,91 +133,111 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int, floor_material: 
  tile.create_trimesh_collision()
 
 func _forest() -> void:
- var trunk := CylinderMesh.new()
- trunk.bottom_radius = .5
- trunk.top_radius = .29
- trunk.height = 1.0
- trunk.radial_segments = 5
- var crown := SphereMesh.new()
- crown.radial_segments = 8
- crown.rings = 4
- var bark := _material(Color(.19, .12, .066))
- var leaves := _material(Color.WHITE)
- leaves.vertex_color_use_as_albedo = true
- var colors := [Color(.15,.25,.10), Color(.22,.29,.14), Color(.10,.22,.14), Color(.25,.32,.14)]
+ var grove := Node3D.new()
+ grove.name = "MixedForest"
+ add_child(grove)
+ var foliage := Plants.material()
+ var detailed_meshes: Dictionary = {}
+ var simple_meshes: Dictionary = {}
+ for species: StringName in Trees.SPECIES:
+  var bark := Trees.bark_material(species,bark_color,bark_normal)
+  detailed_meshes[species] = Trees.prototype(species,bark,foliage,true)
+  simple_meshes[species] = Trees.prototype(species,bark,foliage,false)
+ _trail_groves(grove,detailed_meshes)
  for row in range(-3, 4):
   for column in range(-3, 4):
-   var stems: Array[Transform3D] = []
-   var crowns: Array[Transform3D] = []
-   var tints: Array[Color] = []
+   var center := Vector2(column,row)*63.0
+   var tall_forest := Node3D.new()
+   tall_forest.name = "Grove_%d_%d"%[column+3,row+3]
+   grove.add_child(tall_forest)
+   var batches: Dictionary = {}
+   for species: StringName in Trees.SPECIES:
+    batches[species] = []
    for index in 58:
-    var point := Vector2(column, row) * 63.0 + Vector2(rng.randf_range(-31, 31), rng.randf_range(-31, 31))
-    if maxf(absf(point.x), absf(point.y)) < 12.4 or lake_radius(point) < 1.055:
+    var point := center+Vector2(rng.randf_range(-31,31),rng.randf_range(-31,31))
+    var shore := lake_radius(point)
+    if maxf(absf(point.x),absf(point.y))<12.4 or shore<1.053:
      continue
-    if point.distance_to(OAK_POINT) < 8.0 or trail_distance(point) < 2.25:
+    if point.distance_to(OAK_POINT)<7.8 or trail_distance(point)<2.25:
      continue
-    var height := rng.randf_range(3.4, 12.5)
-    var width := rng.randf_range(.32, .74) * height
-    var base := Vector3(point.x, ground_at.call(point.x, point.y) - .16, point.y)
-    var lean := Basis.from_euler(Vector3(rng.randf_range(-.13,.13),0,rng.randf_range(-.13,.13)))
-    stems.append(Transform3D(lean.scaled_local(Vector3(.083*height,height,.083*height)),base+lean.y*height*.50))
-    var top := base+lean.y*height*.87
-    var tone: Color = colors[rng.randi_range(0, colors.size()-1)]
-    var near_lake := point.distance_squared_to(LAKE_CENTER) < 72.0*72.0 or point.distance_squared_to(OAK_POINT)<26.0*26.0
-    var broadleaf := index%4 != 1
-    var shape := Vector3(width,height*(.39 if broadleaf else .64),width*(1.0 if broadleaf else .65))
-    crowns.append(Transform3D(lean.scaled_local(shape),top))
-    tints.append(tone)
-    if near_lake:
-     var angle := rng.randf_range(0, TAU)
-     for lobe in 2:
-      var radial := Vector3(cos(angle+lobe*2.7),0,sin(angle+lobe*2.7))
-      var branch := radial*(width*.41)+Vector3.UP*(height*(-.10+.075*lobe))
-      crowns.append(Transform3D(lean.scaled_local(shape*(.64+.13*lobe)), top+branch))
-      tints.append(tone.lightened(.045*lobe))
-      var joint := base+lean.y*height*.54
-      var axis := top+branch-joint
-      var limb := Basis(Quaternion(Vector3.UP,axis.normalized())).scaled_local(Vector3(.041*height,axis.length(),.041*height))
-      stems.append(Transform3D(limb,joint+axis*.5))
-   _forest_batch(trunk, bark, stems)
-   _forest_batch(crown, leaves, crowns, tints)
+    var roll := rng.randf()
+    var species := Trees.PINE
+    if shore<1.25 and roll<.69:
+     species = Trees.WILLOW
+    elif roll<.34:
+     species = Trees.OAK
+    elif roll<.62:
+     species = Trees.BIRCH
+    batches[species].append(_tree_placement(point,species))
+   var meshes := detailed_meshes if center.length()<30.0 or center.distance_to(LAKE_CENTER)<43.0 else simple_meshes
+   for species: StringName in Trees.SPECIES:
+    _batch(tall_forest,species,meshes[species],batches[species])
 
-func _forest_batch(mesh: Mesh, material: Material, transforms: Array[Transform3D], colors: Array[Color] = []) -> void:
+func _trail_groves(grove: Node3D, meshes: Dictionary) -> void:
+ var specimens := {
+  Trees.OAK:[Vector2(15,-12),Vector2(38,-9),Vector2(65,8)],
+  Trees.PINE:[Vector2(12.8,5),Vector2(-12,2),Vector2(17,6),Vector2(29,-23)],
+  Trees.BIRCH:[Vector2(13,-6),Vector2(15.4,-7.9),Vector2(27,-5.0),Vector2(33,-8.8),Vector2(40,-12.4)],
+  Trees.WILLOW:[Vector2(37,-26.7),Vector2(49,-43.7),Vector2(76,1.0),Vector2(86,-9.7)]
+ }
+ var trailside := Node3D.new()
+ trailside.name = "TrailsideTrees"
+ grove.add_child(trailside)
+ for species: StringName in specimens:
+  var transforms := []
+  for point: Vector2 in specimens[species]:
+   var place := _tree_placement(point,species)
+   if place.origin.y>-.12:
+    transforms.append(place)
+  _batch(trailside,species,meshes[species],transforms)
+
+func _tree_placement(point: Vector2, species: StringName) -> Transform3D:
+ var height := rng.randf_range(.62,1.49)
+ if species==Trees.PINE:
+  height *= 1.21
+ var width := (height*.40+.60)*rng.randf_range(.58,1.35)
+ var yaw := Basis(Vector3.UP,rng.randf_range(0,TAU))
+ var scale := Vector3(width,height,width*rng.randf_range(.86,1.17))
+ var foot := Vector3(point.x,ground_at.call(point.x,point.y)-.022,point.y)
+ return Transform3D(yaw.scaled_local(scale),foot)
+
+func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array) -> void:
+ if transforms.is_empty():
+  return
  var batch := MultiMesh.new()
  batch.transform_format = MultiMesh.TRANSFORM_3D
- batch.use_colors = not colors.is_empty()
  batch.mesh = mesh
  batch.instance_count = transforms.size()
  for index in transforms.size():
   batch.set_instance_transform(index, transforms[index])
-  if batch.use_colors:
-   batch.set_instance_color(index, colors[index])
  var instance := MultiMeshInstance3D.new()
+ instance.name = label
  instance.multimesh = batch
- instance.material_override = material
  instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- add_child(instance)
+ parent.add_child(instance)
 
 func _rocks() -> void:
  var formation := Node3D.new()
  formation.name = "LakeBoulders"
  add_child(formation)
- var shelf := SphereMesh.new()
- shelf.radial_segments = 8
- shelf.rings = 4
  var quarry := [Vector3(38, 2.2, -34), Vector3(41, 1.3, -36), Vector3(45, 3.3, -46),
   Vector3(68, 3.8, -47), Vector3(71, 2.7, -49), Vector3(81, 1.9, -40),
   Vector3(91, 2.0, -26), Vector3(86, 3.2, -11), Vector3(87.5, 1.7, -7.4),
   Vector3(61, 2.8, 2.7), Vector3(57.5, 1.9, 4.4), Vector3(44, 2.3, -1.6),
   Vector3(26, 2.9, -18.5), Vector3(-22, 3.5, 14), Vector3(-50, 3, -38)]
- var slate := _material(Color(.29, .30, .27))
- var moss := _material(Color(.24, .29, .19))
+ var exposed := []
+ var mossy := []
+ for kind in Stone.NAMES.size():
+  exposed.append(Stone.material(kind,.26))
+  mossy.append(Stone.material(kind,.77))
  for index in quarry.size():
   var rock: Vector3 = quarry[index]
-  var scale := Vector3(rock.y*(1.35+.38*sin(index)),rock.y*(.75+.37*cos(index*2.1)),rock.y)
+  var kind := index%Stone.NAMES.size()
+  var scale := Vector3(rock.y*(1.32+.29*sin(index)),rock.y*(.95+.27*cos(index*2.1)),rock.y)
   var mesh := MeshInstance3D.new()
-  mesh.mesh = shelf
-  mesh.material_override = moss if index % 3 == 0 else slate
+  mesh.name = "%s_%02d"%[Stone.NAMES[kind],index]
+  mesh.mesh = Stone.rock_mesh(kind,float(index)*1.9)
+  mesh.material_override = mossy[kind] if index%4<2 else exposed[kind]
   var basis := Basis.from_euler(Vector3(.19*sin(index*1.72),index*2.4,.26*cos(index))).scaled_local(scale)
   mesh.transform = Transform3D(basis, Vector3(rock.x, ground_at.call(rock.x, rock.z) + scale.y * .23, rock.z))
   formation.add_child(mesh)
@@ -235,42 +260,49 @@ func _mist() -> void:
   instance.rotation = Vector3(.108 + (index % 2)*.055, .07 * index, -.025)
   patches.add_child(instance)
 
-func _shore_reeds() -> void:
- var blades := CylinderMesh.new()
- blades.height = 1.0
- blades.bottom_radius = .5
- blades.top_radius = .045
- blades.radial_segments = 4
- var spikes := CylinderMesh.new()
- spikes.height = 1.0
- spikes.bottom_radius = .5
- spikes.top_radius = .40
- spikes.radial_segments = 5
- var stems: Array[Transform3D] = []
- var heads: Array[Transform3D] = []
- var tints: Array[Color] = []
- var leaf := _material(Color.WHITE)
- leaf.vertex_color_use_as_albedo = true
- for clump in 150:
-  var angle := rng.randf_range(-PI, PI)
-  var radial := Vector2.from_angle(angle) * LAKE_RADII
-  var shore := LAKE_CENTER + radial * (.985 / lake_radius(LAKE_CENTER + radial))
-  if shore.distance_to(TRAIL[-1]) < 4.8:
-   continue
-  for index in rng.randi_range(4, 10):
-   var point := shore + Vector2(rng.randf_range(-1.7, 1.7), rng.randf_range(-1.7, 1.7))
-   var y: float = ground_at.call(point.x, point.y)
-   if y < -.48 or y > .33:
+func _understory() -> void:
+ var group := Node3D.new()
+ group.name = "NativeUnderstory"
+ add_child(group)
+ var clusters := {}
+ for species: StringName in Plants.SPECIES:
+  clusters[species] = []
+ for clump in 90:
+  var angle := rng.randf_range(-PI,PI)
+  var radial := Vector2.from_angle(angle)*LAKE_RADII
+  var bank := LAKE_CENTER+radial*(1.0/lake_radius(LAKE_CENTER+radial))
+  var roll := rng.randf()
+  for index in rng.randi_range(3,7):
+   var point := bank+Vector2(rng.randf_range(-1.75,1.75),rng.randf_range(-1.75,1.75))
+   var elevation: float = ground_at.call(point.x,point.y)
+   if point.distance_to(TRAIL[-1])<3.75 or elevation<-.39:
     continue
-   var base := Vector3(point.x, y -.04, point.y)
-   var angle_basis := Basis.from_euler(Vector3(rng.randf_range(-.22,.22), 0, rng.randf_range(-.21,.21)))
-   var height := rng.randf_range(.48, 1.31)
-   stems.append(Transform3D(angle_basis.scaled_local(Vector3(.055,height,.022)), base+angle_basis.y*height*.50))
-   tints.append(Color(.25,.34,.12).lerp(Color(.58,.52,.22), rng.randf()))
-   if index % 3 == 0:
-    heads.append(Transform3D(angle_basis.scaled_local(Vector3(.061,.19,.061)), base+angle_basis.y*(height-.047)))
- _forest_batch(blades, leaf, stems, tints)
- _forest_batch(spikes, _material(Color(.26,.145,.067)), heads)
+   var species := Plants.SEDGE
+   if elevation<-.05:
+    species = Plants.CATTAIL
+   elif roll<.20:
+    species = Plants.IRIS
+   elif roll<.42 and elevation>.06:
+    species = Plants.CABBAGE
+   _plant(clusters[species],point,elevation,rng.randf_range(.57,1.12))
+ for clump in 110:
+  var along_trail := clump<40
+  var center := Vector2(14,-6).lerp(Vector2(36,-16),rng.randf()) if along_trail else LAKE_CENTER+Vector2(rng.randf_range(-45,45),rng.randf_range(-37,37))
+  var offset := rng.randf_range(2.4,6.3) if along_trail else rng.randf_range(.54,2.1)
+  var dry_species := [Plants.FERN,Plants.BLUEBERRY,Plants.DRY_SEDGE]
+  var species: StringName = dry_species[clump%dry_species.size()]
+  for index in 4:
+   var point := center+Vector2.from_angle(rng.randf_range(0,TAU))*rng.randf_range(.94,1.34)*offset
+   var elevation: float = ground_at.call(point.x,point.y)
+   if trail_distance(point)>1.83 and elevation>.26:
+    _plant(clusters[species],point,elevation,rng.randf_range(.55,1.20))
+ var leaves := Plants.material()
+ for species: StringName in Plants.SPECIES:
+  _batch(group,species,Plants.mesh_for(species,leaves),clusters[species])
+
+func _plant(batch: Array, point: Vector2, elevation: float, size: float) -> void:
+ var yaw := Basis(Vector3.UP,rng.randf_range(0,TAU))
+ batch.append(Transform3D(yaw.scaled_local(Vector3.ONE*size),Vector3(point.x,elevation-.012,point.y)))
 
 func _add_sign(point: Vector2, words: String) -> void:
  var signpost := Node3D.new()

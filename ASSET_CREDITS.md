@@ -5,6 +5,28 @@ original procedural starter geometry/keyframes, synthesized audio and small
 procedurally modeled balloon, convertible and parachute included in this repo.
 See LICENSE. Starter models are authored stand-ins, not repackaged scans.
 
+## Woodland species and rock references
+
+The tree forms, understory meshes, birch bark pattern, and rock surfaces are
+procedural FrogExplorer artwork. These references informed their shapes and placement.
+
+| Woodland species | Field reference |
+| --- | --- |
+| White oak (*Quercus alba*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/quercus-alba/) |
+| Eastern white pine (*Pinus strobus*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/pinus-strobus/) |
+| Paper birch (*Betula papyrifera*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/betula-papyrifera/) |
+| Black willow (*Salix nigra*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/salix-nigra/) |
+| Christmas fern (*Polystichum acrostichoides*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/polystichum-acrostichoides/) |
+| Lowbush blueberry (*Vaccinium angustifolium*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/vaccinium-angustifolium/) |
+| Skunk cabbage (*Symplocarpus foetidus*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/symplocarpus-foetidus/) |
+| Tussock sedge (*Carex stricta*) | [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/Carex/stricta/) |
+| Pennsylvania sedge (*Carex pensylvanica*) | [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/carex/pensylvanica/) |
+| Broadleaf cattail (*Typha latifolia*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/typha-latifolia/) |
+| Northern blue flag (*Iris versicolor*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/iris-versicolor/) |
+
+The rock materials use distinct patterns for granite crystals, slate cleavage,
+and sandstone bedding. [National Park Service rock identification guide](https://home.nps.gov/romo/learn/education/upload/Geology-Teacher-Guide-for-web.pdf#page=48)
+
 ## Woodland Pond recordings
 
 The game uses trimmed, filtered mono excerpts of these field recordings as

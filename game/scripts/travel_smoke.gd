@@ -375,6 +375,19 @@ func check_expanded_woodland(game) -> void:
  check(mist.get_child_count()==4 and rocks.get_child_count()>=12
   and rocks.get_children().all(func(rock): return rock.get_child(0) is StaticBody3D),
   "Localized mist and solid boulder formations are present at the lake")
+ var stone_types := {}
+ for rock: MeshInstance3D in rocks.get_children():
+  var surface := rock.material_override as ShaderMaterial
+  if surface:
+   stone_types[surface.get_shader_parameter("stone_type")] = true
+ check(stone_types.size()==3,"Lake boulders use granite, slate and sandstone surface profiles")
+ var grove := expansion.get_node("MixedForest/TrailsideTrees")
+ var understory := expansion.get_node("NativeUnderstory")
+ check(pond.Trees.SPECIES.all(func(species):return grove.has_node(NodePath(species)))
+  and pond.Plants.SPECIES.all(func(species):return understory.has_node(NodePath(species))),
+  "The route and lakeshore contain all four tree species and seven understory species")
+ check(pond.has_node("GreatOak/SurfaceRoots") and pond.has_node("ClearingTreeRoots"),
+  "Curved surface roots are present at the Great Oak and in the starting clearing")
  var wildlife := expansion.get_node("LakeWildlife")
  var residents := {"Duck":0,"Goose":0,"Fish":0,"Crawdad":0}
  var habitat_ok := true
@@ -479,14 +492,13 @@ func run(game):
   and (water.layers & pond.pond_reflection.reflection_mask)!=0,
   "The static woodland reflection applies to the surface without capturing itself")
  var woodland_plants: Node3D = game.woodland.vegetation
- check(is_instance_valid(woodland_plants) and woodland_plants.get_child_count()==4
+ check(is_instance_valid(woodland_plants) and woodland_plants.has_node("ChristmasFern")
+  and woodland_plants.has_node("ForestFloorLeaves")
   and woodland_plants.get_children().all(func(layer):return layer is MultiMeshInstance3D and layer.multimesh.instance_count>0),
-  "The pond builds populated batches for its distant stems, crowns, shrubs and forest-floor leaves")
+  "The clearing builds populated batches for native understory and forest-floor leaves")
  if is_instance_valid(woodland_plants):
-  var stems: MultiMesh = woodland_plants.get_node("DistantTrunks").multimesh
-  check(stems.instance_count==2*woodland_plants.FOREST_RING_COUNT
-   and woodland_plants.find_children("*", "CollisionObject3D", true, false).is_empty(),
-   "The complete two-ring backdrop and understory add no collision")
+  check(woodland_plants.find_children("*", "CollisionObject3D", true, false).is_empty(),
+   "The understory leaves travel and approach routes clear of collision")
  var wildlife=game.woodland.wildlife
  check(is_instance_valid(wildlife) and wildlife.birds.size()==2 and wildlife.dragonflies.size()==4
   and wildlife.swimming_turtle!=null and wildlife.basking_turtle!=null and wildlife.squirrel!=null,
@@ -589,8 +601,8 @@ func run(game):
  check(t.current_id=="home_woodland_pond" and p.is_on_floor() and game.woodland.trees.size()>=20,"Return home rebuilds the pond, collision and tree semantics")
  check(is_instance_valid(game.woodland.wildlife) and game.woodland.wildlife.swimming_turtle!=null,
   "Returning home restores wildlife with the rebuilt pond")
- check(is_instance_valid(game.woodland.vegetation) and game.woodland.vegetation.get_node_or_null("UnderstoryShrubs")!=null,
-  "Returning home restores the woodland understory and backdrop")
+ check(is_instance_valid(game.woodland.vegetation) and game.woodland.vegetation.has_node("LowbushBlueberry"),
+  "Returning home restores the native woodland understory")
  check(is_instance_valid(game.woodland.pond_reflection),"Returning home rebuilds the pond reflection")
  check(game.woodland.travel_bounds.size==Vector2(420,420) and is_instance_valid(game.woodland.lake_material)
   and game.woodland.has_node("GreatOak"),"Returning home restores the large lake and Great Oak")
