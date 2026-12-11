@@ -25,6 +25,7 @@ var bark_color: Texture2D
 var bark_normal: Texture2D
 var rng := RandomNumberGenerator.new()
 var litter_sites: Array[Dictionary] = []
+var lake_wildlife: LakeWildlife
 
 static func lake_radius(point: Vector2) -> float:
  var relative := (point - LAKE_CENTER) / LAKE_RADII
@@ -89,11 +90,11 @@ func _ready() -> void:
  _mist()
  _add_sign(Vector2(5.4, 1.9), "Great Oak  •  Woodland Lake\nNortheast  ↗")
  _add_sign(Vector2(22.5, -8.2), "Great Oak  •  Woodland Lake\nFollow the shore trail  →")
- var wildlife := LakeWildlife.new()
- wildlife.name = "LakeWildlife"
- wildlife.position = Vector3(LAKE_CENTER.x, 0, LAKE_CENTER.y)
- wildlife.ground_at = ground_at
- add_child(wildlife)
+ lake_wildlife = LakeWildlife.new()
+ lake_wildlife.name = "LakeWildlife"
+ lake_wildlife.position = Vector3(LAKE_CENTER.x, 0, LAKE_CENTER.y)
+ lake_wildlife.ground_at = ground_at
+ add_child(lake_wildlife)
 
 static func _terrain_steps(area: Rect2) -> int:
  var lake_bounds := Rect2(LAKE_CENTER-LAKE_EXTENT,LAKE_EXTENT*2.0).grow(4.0)

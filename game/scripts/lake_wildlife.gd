@@ -3,6 +3,12 @@ extends "res://scripts/woodland_animal_rig.gd"
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const INK := Color("#232628")
 const CREAM := Color("#bbb3a2")
+const SCHOOL_NOTICE := 1.75
+const RESPONSE := {
+ "bird": {"notice":2.85,"retreat":2.55,"bed_limit":-.14},
+ "fish": {"notice":SCHOOL_NOTICE,"retreat":2.80,"bed_limit":-.54},
+ "crawdad": {"notice":1.16,"retreat":1.10,"bed_limit":-.09},
+}
 
 var ground_at: Callable
 var elapsed := 0.0
@@ -10,6 +16,7 @@ var animals: Array[Dictionary] = []
 var fin_material := StandardMaterial3D.new()
 var wake_mesh: ArrayMesh
 var wake_material := StandardMaterial3D.new()
+var frog_positions := PackedVector3Array()
 
 
 func _ready() -> void:
@@ -29,6 +36,9 @@ func _ready() -> void:
   _fish(index)
  for index in 5:
   _crawdad(index)
+ for animal in animals:
+  animal.offset = Vector2.ZERO
+  animal.extra_beat = 0.0
  _process(0.0)
 
 
@@ -212,7 +222,7 @@ func _fish(index: int) -> void:
  center += Vector2((index%3)*.78,(index%4)*.64)
  animals.append({"node":fish,"center":center,"radii":Vector2(6.4,4.2),
   "rate":.23 if school==0 else -.18,"phase":school*1.8+(index%5)*.15,
-  "depth":.65+index*.13,"tail":tail,"paddle":paddle,"kind":"fish"})
+  "depth":.65+index*.13,"tail":tail,"paddle":paddle,"kind":"fish","school":school})
 
 
 func _blade(parent: Node3D, normal: Vector3, root: Vector3, rays: PackedVector3Array,
@@ -326,30 +336,101 @@ func _wake_ribbons() -> ArrayMesh:
  return surface.commit()
 
 
+func track_frogs(players: Array[Dictionary]) -> void:
+ frog_positions.clear()
+ for player in players:
+  var frog: Node3D = player.slot.pilot
+  if not is_instance_valid(frog) or not frog.is_visible_in_tree():
+   continue
+  var point := to_local(frog.global_position)
+  if Vector2(point.x,point.z).length_squared()<38.0*38.0 and point.y>-8.0 and point.y<4.0:
+   frog_positions.append(point)
+
+
+func _avoid_frog(point: Vector3, radius: float) -> Vector2:
+ var nearest := radius*radius
+ var away := Vector2.ZERO
+ for frog in frog_positions:
+  var gap := point-frog
+  var distance := gap.length_squared()
+  if distance<nearest:
+   nearest = distance
+   away = Vector2(gap.x,gap.z)
+ if nearest>=radius*radius:
+  return Vector2.ZERO
+ var direction := Vector2.RIGHT if away.is_zero_approx() else away.normalized()
+ return direction*(1.0-smoothstep(radius*.14,radius,sqrt(nearest)))
+
+
+func _school_responses() -> Array[Vector2]:
+ var responses: Array[Vector2] = [Vector2.ZERO,Vector2.ZERO]
+ if frog_positions.is_empty():
+  return responses
+ for animal in animals:
+  if animal.kind=="fish":
+   var school: int = animal.school
+   var retreat := _avoid_frog(animal.node.position,SCHOOL_NOTICE)
+   if retreat.length_squared()>responses[school].length_squared():
+    responses[school] = retreat
+ return responses
+
+
+func _stay_in_water(home: Vector2, offset: Vector2, bed_limit: float) -> Vector2:
+ if offset.is_zero_approx() or _bed(home+offset)<bed_limit:
+  return offset
+ # Shorten a retreat before it crosses the shallow shelf or reaches dry land.
+ var wet := 0.0
+ var dry := 1.0
+ for step in 6:
+  var middle := (wet+dry)*.5
+  if _bed(home+offset*middle)<bed_limit:
+   wet = middle
+  else:
+   dry = middle
+ return offset*wet
+
+
 func _process(delta: float) -> void:
  elapsed += delta
+ var school_responses := _school_responses()
  for animal in animals:
   var node: Node3D = animal.node
   var radius: Vector2 = animal.radii
   var t: float = elapsed*animal.rate+animal.phase
-  var point: Vector2 = animal.center+Vector2(cos(t),sin(t))*radius
+  var home: Vector2 = animal.center+Vector2(cos(t),sin(t))*radius
   var heading := Vector2(-sin(t)*radius.x,cos(t)*radius.y)*signf(animal.rate)
-  var beat: float = elapsed+animal.phase*3.3
+  var response: Dictionary = RESPONSE[animal.kind]
+  var retreat := school_responses[animal.school] if animal.kind=="fish" else _avoid_frog(node.position,response.notice)
+  var settle_rate := .57 if retreat.length_squared()<.004 else 3.8
+  var offset: Vector2 = animal.offset
+  offset = _stay_in_water(home,offset.lerp(retreat*response.retreat,1.0-exp(-delta*settle_rate)),response.bed_limit)
+  animal.offset = offset
+  var alert: float = offset.length()/response.retreat
+  var point := home+offset
+  if delta>0.0 and (alert>.02 or not retreat.is_zero_approx()):
+   var displacement := point-Vector2(node.position.x,node.position.z)
+   if displacement.length_squared()>.000001:
+    heading = displacement
+   if animal.kind=="crawdad" and alert>.09 and not retreat.is_zero_approx():
+    heading = -retreat
+  animal.extra_beat += delta*alert*.92
+  var beat: float = elapsed+animal.phase*3.3+animal.extra_beat
   var y := .015+.020*sin(beat*2.4)
-  var yaw := atan2(-heading.x,-heading.y)
+  var yaw := _yaw(heading)
   match animal.kind:
    "bird":
     animal.neck.rotation.x = .047*sin(beat*3.65)+.034*sin(beat*.91)
     animal.neck.rotation.y = .105*sin(beat*1.19)
     animal.wake.position.y = (.012-y)/node.scale.y
-    animal.wake.scale.z = 1.0+.085*sin(beat*3.7)
+    animal.wake.scale.x = 1.0+.24*alert
+    animal.wake.scale.z = 1.0+.085*sin(beat*3.7)+.72*alert
     for side in 2:
      animal.feet[side].rotation.x = .55*sin(beat*6.5+side*PI)
    "fish":
-    y = clampf(-animal.depth+.20*sin(t*4.0),_bed(point)+.22,-.22)
+    y = clampf(-animal.depth+.20*sin(t*4.0)-.50*alert,_bed(point)+.22,-.22)
     var flick := sin(beat*10.8)
     yaw += .046*flick
-    animal.tail.rotation.y = .36*sin(beat*10.8-.68)
+    animal.tail.rotation.y = (.36+.30*alert)*sin(beat*10.8-.68)
     for side in 2:
      animal.paddle[side].rotation.y = .21*sin(beat*6.2+side*1.7)
    "crawdad":
@@ -360,10 +441,11 @@ func _process(delta: float) -> void:
      animal.legs[index].rotation.z = .17*maxf(0.0,cos(stride))*(1.0 if index<4 else -1.0)
     for side in 2:
      var reach := (1.0 if side==0 else -1.0)
-     animal.claws[side].rotation.y = .14*sin(beat*2.7+side*1.6)
-     animal.jaws[side].rotation.y = reach*(.04+.23*smoothstep(-.3,.8,sin(beat*1.7+side)))
+     animal.claws[side].rotation.x = .62*alert
+     animal.claws[side].rotation.y = .14*sin(beat*2.7+side*1.6)+reach*.32*alert
+     animal.jaws[side].rotation.y = reach*(.04+.23*smoothstep(-.3,.8,sin(beat*1.7+side))+.18*alert)
   node.position = Vector3(point.x,y,point.y)
-  node.rotation.y = yaw
+  node.rotation.y = lerp_angle(node.rotation.y,yaw,1.0-exp(-delta*8.2)) if delta>0.0 else yaw
 
 
 func _bed(point: Vector2) -> float:

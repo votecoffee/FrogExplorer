@@ -59,6 +59,8 @@ and [Canada geese](https://www.allaboutbirds.org/guide/Canada_Goose/id), and the
 Missouri Department of Conservation profiles of [golden shiners](https://mdc.mo.gov/discover-nature/field-guide/golden-shiner),
 [yellow perch](https://mdc.mo.gov/discover-nature/field-guide/yellow-perch), and
 [northern crayfish](https://mdc.mo.gov/discover-nature/field-guide/virile-crayfish-northern-crayfish).
+The responses to a passing frog draw on observations of [schooling fish turning to escape](https://pmc.ncbi.nlm.nih.gov/articles/PMC3680440/)
+and [crayfish guarding or retreating](https://pubmed.ncbi.nlm.nih.gov/16547306/).
 
 ## Woodland Pond recordings
 

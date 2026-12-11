@@ -81,6 +81,7 @@ var pond_droplets:Array[Dictionary]=[]
 var pond_splash_voices:Array[AudioStreamPlayer3D]=[]
 var next_pond_splash_voice=0
 var wildlife: PondWildlife
+var lake_wildlife: Node3D
 var bird_perches: Array[Transform3D] = []
 var vegetation: WoodlandVegetation
 var foreground_bark: Material
@@ -200,6 +201,7 @@ func _expand_woodland(clearing_material: Material) -> void:
   expansion.bark_color = foreground_bark.get_shader_parameter("bark_color")
   expansion.bark_normal = foreground_bark.get_shader_parameter("bark_normal")
  add_child(expansion)
+ lake_wildlife = expansion.lake_wildlife
  _large_lake()
  _add_great_oak()
  visitors = WoodlandVisitors.new()
@@ -571,6 +573,10 @@ func _update_pond_spray(delta:float):
   remaining.append(drop)
  pond_droplets=remaining
  pond_spray.visible_instance_count=remaining.size()
+
+func update_lake_wildlife(players: Array[Dictionary]) -> void:
+ if is_instance_valid(lake_wildlife):
+  lake_wildlife.track_frogs(players)
 
 func update_pond_ripples(players:Array[Dictionary],delta:float):
  if not pond_material:return

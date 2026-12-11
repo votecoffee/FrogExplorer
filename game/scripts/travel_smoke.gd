@@ -451,6 +451,7 @@ func check_expanded_woodland(game) -> void:
   "The lake animates webbed feet, fish tails and claw joints while the wake stays at the waterline")
  wildlife.elapsed = lake_time
  wildlife._process(0.0)
+ check_lake_reactions(game,wildlife)
  var visitors := pond.visitors
  check(visitors.herons.size()==2 and visitors.muskrats.size()==2 and visitors.salamanders.size()==3
   and visitors.swallowtails.size()==4 and visitors.striders.size()==10
@@ -535,6 +536,48 @@ func check_expanded_woodland(game) -> void:
  controls.neutralize()
  pilot.reset_position()
  await wait(.30)
+
+func sample_lake_frog(game, point: Vector3) -> void:
+ var frog: Node3D = game.pilot
+ var original := frog.global_position
+ frog.global_position = point
+ game.woodland.update_lake_wildlife(game.party.records)
+ frog.global_position = original
+
+func check_lake_reactions(game, wildlife: Node3D) -> void:
+ var clock: float = wildlife.elapsed
+ var duck: Dictionary = wildlife.animals[0]
+ var fish: Dictionary = wildlife.animals[7]
+ var schoolmate: Dictionary = wildlife.animals[8]
+ var other_school: Dictionary = wildlife.animals[12]
+ var crawdad: Dictionary = wildlife.animals[16]
+ sample_lake_frog(game,fish.node.global_position+Vector3.RIGHT*.24)
+ wildlife._process(.24)
+ check(fish.offset.x<-.72 and schoolmate.offset.x<-.72 and other_school.offset.is_zero_approx()
+  and fish.node.position.y<-.22,
+  "A nearby frog startles one fish school and its neighbors turn away together below the surface")
+ sample_lake_frog(game,duck.node.global_position+Vector3.RIGHT*.34)
+ wildlife._process(.24)
+ check(duck.offset.x<-.65 and duck.wake.scale.z>1.20 and absf(duck.node.position.y)<.06,
+  "The duck paddles away from a nearby frog and leaves a longer surface wake")
+ sample_lake_frog(game,crawdad.node.global_position+Vector3.RIGHT*.24)
+ wildlife._process(.24)
+ var retreat: float = crawdad.offset.length()
+ var claw: Node3D = crawdad.claws[0]
+ var position: Vector3 = crawdad.node.global_position
+ var ground: float = game.woodland.ground_height(position.x,position.z)
+ check(crawdad.offset.x<-.30 and claw.rotation.x>.18 and absf(position.y-ground-.015)<.002,
+  "The crawdad backs away with raised claws while staying on the lakebed")
+ game.woodland.update_lake_wildlife(game.party.records)
+ wildlife._process(.85)
+ var safe: Vector2 = wildlife._stay_in_water(Vector2.ZERO,Vector2(36,0),-.14)
+ check(crawdad.offset.length()<retreat*.71 and safe.x>0.0 and safe.x<36.0 and wildlife._bed(safe)<-.14,
+  "Wildlife settles back toward its route and retreats stop before dry ground")
+ wildlife.elapsed = clock
+ for animal in wildlife.animals:
+  animal.offset = Vector2.ZERO
+  animal.extra_beat = 0.0
+ wildlife._process(0.0)
 
 func check_woodland_fauna(pond: WoodlandWorld) -> void:
  var land := pond.land_fauna
