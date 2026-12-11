@@ -150,16 +150,31 @@ const ALDER_CROSSING := {
  "hints":["The banks have different shapes and need different amounts of water.",
           "Try making a route that starts and ends at a spring. Use your position to decide which bank to handle next."],
 }
-const GARDENS := PUZZLES + [OPEN_NURSERY, WILLOW_NURSERY, LOTUS_MARSH, STONE_RING_NURSERY, ALDER_CROSSING]
+const POND_CAMPAIGN := {
+ "id":"pond_campaign", "name":"Pond campaign", "practice":true, "campaign":true,
+ "rows":["~R"],
+ "goal":"Gather reeds to fund a larger garden.",
+ "hints":["The reed east of the spring starts ripe. It grows back after two more actions.",
+          "Check ripe() before gathering. A loop can wait while the reed grows."],
+}
+const GARDENS := PUZZLES + [OPEN_NURSERY, WILLOW_NURSERY, LOTUS_MARSH, STONE_RING_NURSERY, ALDER_CROSSING, POND_CAMPAIGN]
 const DIRECTIONS = {"north":Vector2i(0,-1), "east":Vector2i(1,0), "south":Vector2i(0,1), "west":Vector2i(-1,0)}
 const CONDITIONS := ["always", "spring", "has_water", "empty_bed", "lily", "thirsty", "growing", "ripe", "has_reach_tool", "has_harvest_hook"]
 const NUMERIC_SENSORS := ["water_level", "tank_capacity", "row", "column", "harvest_count", "action_count", "harvest_target"]
 const COMPARISONS := ["<", "<=", "==", "!=", ">=", ">"]
 const NEIGHBOR_ACTIONS := ["plant", "water", "gather"]
 const LOTUS_BED := "X"
-const SEEDBEDS := ["B", LOTUS_BED]
-const PLOT_DOSES := {"B":1, "L":1, "H":2, LOTUS_BED:2}
+const REED_PLOT := "R"
+const ROOT_BED := "T"
+const SEEDBEDS := ["B", LOTUS_BED, ROOT_BED]
+const PLOT_DOSES := {"B":1, "L":1, "H":2, LOTUS_BED:2, REED_PLOT:0, ROOT_BED:2}
 const EMPTY_BED := "Empty bed"
+const UNTILLED_SOIL := "Untilled soil"
+const CAMPAIGN_FIELD := ["~R.", ".T."]
+const REED_CELL := Vector2i(1, 0)
+const ROOT_CELL := Vector2i(1, 1)
+const EXPANSION_COST := 3
+const ROOT_COST := 1
 const CAPACITY = 3
 const RESERVOIR_CAPACITY := 6
 const DEFAULT_HARVEST_TARGET := 32
@@ -176,6 +191,10 @@ const PYTHON_COMPILER := "res://scripts/activities/garden_python.py"
 var rows: Array = []
 var plants: Dictionary = {}
 var practice := false
+var campaign := false
+var campaign_expanded := false
+var reeds := 0
+var marshroots := 0
 var cell := Vector2i.ZERO
 var tank := 0
 var water_capacity := CAPACITY
@@ -390,8 +409,8 @@ static func compile(source: String, case_sensitive := false, details: Dictionary
    if blocks.size() < 2 or not blocks[1].has("routine"):
     return _error(index, "Use return inside a function.")
    instruction = detail.merged({"line":index})
-  elif words.size() != 1 or command not in ["fill", "plant", "water", "wait", "gather"]:
-   return _error(index, "Use hop, fill, plant, water, wait, gather, repeat, routine, call, if, while, break, or continue.")
+  elif words.size() != 1 or command not in ["fill", "plant", "water", "wait", "gather", "till"]:
+   return _error(index, "Use hop, fill, till, plant, water, wait, gather, repeat, routine, call, if, while, break, or continue.")
   if _instruction_count(steps) >= MAX_STEPS:
    return _error(index, "Programs can contain up to 256 instructions after expansion.")
   steps.append(instruction)
@@ -586,6 +605,10 @@ func load_puzzle(index: int, has_reservoir := false, has_reach_tool := false, ha
  var item: Dictionary = GARDENS[index]
  rows = item.rows
  practice = item.get("practice", false)
+ campaign = item.get("campaign", false)
+ campaign_expanded = false
+ reeds = 0
+ marshroots = 0
  plants.clear()
  tank = 0
  configure_nursery_tools(has_reservoir, has_reach_tool, has_harvest_hook)
@@ -600,7 +623,69 @@ func load_puzzle(index: int, has_reservoir := false, has_reach_tool := false, ha
     cell = location
    elif PLOT_DOSES.has(plot):
     var planted := plot not in SEEDBEDS
-    plants[location] = {"need":PLOT_DOSES[plot] if planted else 0, "ready":-1, "harvested":false, "planted":planted}
+    plants[location] = {"need":PLOT_DOSES[plot] if planted else 0, "ready":0 if plot == REED_PLOT else -1, "harvested":false, "planted":planted}
+
+func _expand_campaign_field() -> void:
+ rows = CAMPAIGN_FIELD
+ campaign_expanded = true
+ plants[ROOT_CELL] = {"need":0, "ready":-1, "harvested":false, "planted":false, "tilled":false}
+
+func campaign_goal_met() -> bool:
+ return marshroots > 0 if campaign_expanded else reeds >= EXPANSION_COST
+
+func expand_campaign() -> bool:
+ if not campaign or campaign_expanded or reeds < EXPANSION_COST:
+  return false
+ reeds -= EXPANSION_COST
+ _expand_campaign_field()
+ return true
+
+func campaign_snapshot() -> Dictionary:
+ return {"version":1, "expanded":campaign_expanded, "position":[cell.x, cell.y],
+         "turn":turn, "tank":tank, "harvested":harvested, "reeds":reeds, "marshroots":marshroots,
+         "reed_ready":plants[REED_CELL].ready, "root":plants.get(ROOT_CELL, {}).duplicate()}
+
+static func _save_integer(value: Variant, minimum: int, maximum: int) -> bool:
+ return (value is int or value is float) and value >= minimum and value <= maximum and value == floor(value)
+
+func restore_campaign(snapshot: Dictionary) -> bool:
+ if not campaign or snapshot.get("version") != 1 or not snapshot.get("expanded") is bool:
+  return false
+ if not _save_integer(snapshot.get("tank"), 0, CAPACITY):
+  return false
+ for key in ["turn", "harvested", "reeds", "marshroots", "reed_ready"]:
+  if not _save_integer(snapshot.get(key), 0, MAX_VALUE):
+   return false
+ var field: Array = CAMPAIGN_FIELD if snapshot.expanded else POND_CAMPAIGN.rows
+ var position = snapshot.get("position")
+ if not position is Array or position.size() != 2:
+  return false
+ if not _save_integer(position[0], 0, field[0].length() - 1) or not _save_integer(position[1], 0, field.size() - 1):
+  return false
+ var root = snapshot.get("root")
+ if snapshot.expanded:
+  if not root is Dictionary or not (root.get("tilled") is bool and root.get("planted") is bool):
+   return false
+  if not _save_integer(root.get("need"), 0, PLOT_DOSES[ROOT_BED]) or not _save_integer(root.get("ready"), -1, MAX_VALUE):
+   return false
+  if root.get("harvested") != false:
+   return false
+  if root.planted and (not root.tilled or (root.need == 0) != (root.ready >= 0)):
+   return false
+  if not root.planted and (root.need != 0 or root.ready != -1):
+   return false
+  _expand_campaign_field()
+  plants[ROOT_CELL] = {"need":int(root.need), "ready":int(root.ready), "harvested":false,
+                       "planted":root.planted, "tilled":root.tilled}
+ cell = Vector2i(int(position[0]), int(position[1]))
+ turn = int(snapshot.turn)
+ tank = int(snapshot.tank)
+ harvested = int(snapshot.harvested)
+ reeds = int(snapshot.reeds)
+ marshroots = int(snapshot.marshroots)
+ plants[REED_CELL].ready = int(snapshot.reed_ready)
+ reset_program()
+ return true
 
 func reset_program() -> void:
  starting_turn = turn
@@ -643,9 +728,9 @@ func inspect_call_stack() -> Array[Dictionary]:
  return calls
 
 func configure_nursery_tools(has_reservoir: bool, has_reach_tool: bool, has_harvest_hook: bool) -> void:
- water_capacity = RESERVOIR_CAPACITY if practice and has_reservoir else CAPACITY
- reach_tool = practice and has_reach_tool
- harvest_hook = practice and has_harvest_hook
+ water_capacity = RESERVOIR_CAPACITY if practice and not campaign and has_reservoir else CAPACITY
+ reach_tool = practice and not campaign and has_reach_tool
+ harvest_hook = practice and not campaign and has_harvest_hook
  tank = mini(tank, water_capacity)
 
 func copy_board() -> RefCounted:
@@ -653,6 +738,10 @@ func copy_board() -> RefCounted:
  copy.rows = rows
  copy.plants = plants.duplicate(true)
  copy.practice = practice
+ copy.campaign = campaign
+ copy.campaign_expanded = campaign_expanded
+ copy.reeds = reeds
+ copy.marshroots = marshroots
  copy.cell = cell
  copy.tank = tank
  copy.water_capacity = water_capacity
@@ -677,6 +766,8 @@ func plant_status(location: Vector2i) -> String:
  if plant.is_empty():
   return ""
  if not plant.planted:
+  if tile(location) == ROOT_BED and not plant.tilled:
+   return UNTILLED_SOIL
   return EMPTY_BED
  if plant.harvested:
   return "Gathered"
@@ -1016,7 +1107,7 @@ func _meets_condition(condition: String, direction: String) -> bool:
   "has_harvest_hook":
    return harvest_hook
   "empty_bed":
-   return not plants.get(location, {}).get("planted", true)
+   return plant_status(location) == EMPTY_BED
   "lily":
    return plants.has(location) and plants[location].planted and not plants[location].harvested
   "thirsty":
@@ -1052,9 +1143,19 @@ func step(action: Dictionary) -> String:
     return "Fill at the spring."
    tank = water_capacity
    run_fills += 1
+  "till":
+   if plot != ROOT_BED or plant.planted or plant.tilled:
+    return "Till an unworked marshroot plot."
+   plant.tilled = true
   "plant":
    if plant.get("planted", true):
     return "Plant on a prepared empty bed."
+   if plot == ROOT_BED:
+    if not plant.tilled:
+     return "Till the soil before planting a marshroot."
+    if reeds < ROOT_COST:
+     return "Planting a marshroot costs one reed."
+    reeds -= ROOT_COST
    plant.planted = true
    plant.need = PLOT_DOSES[plot]
   "water":
@@ -1073,10 +1174,17 @@ func step(action: Dictionary) -> String:
    if plant_status(target) != "Ripe":
     if plot == LOTUS_BED:
      return "Gather a ripe lotus. After its final watering, give it three more actions."
+    if plot == REED_PLOT or plot == ROOT_BED:
+     return "Wait for this crop to ripen before gathering."
     return "Gather a ripe lily. A freshly watered lily needs one more turn."
-   if practice and plot in SEEDBEDS:
+   if plot == REED_PLOT:
+    reeds += 1
+    plant.ready = turn + 3
+   elif practice and plot in SEEDBEDS:
     plant.planted = false
     plant.ready = -1
+    if plot == ROOT_BED:
+     marshroots += 1
    else:
     plant.harvested = true
    harvested += 3 if plot == LOTUS_BED else 1

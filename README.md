@@ -238,8 +238,14 @@ write save automatically. Press **Tab** to indent or **Shift+Tab** to unindent.
 The [Lily Code Garden roadmap](docs/LILY_CODE_GARDEN_ROADMAP.md) tracks
 challenge coverage, missing gameplay systems, and planned work.
 
+In source builds, choose **Pond campaign** from the board selector to start a
+garden that carries over between programs and sessions. Gather three reeds to
+unlock an expansion, then grow your first marshroot on the new soil. The goal
+updates as you progress, and hints explain how each crop works. The campaign
+saves its field, inventory, and draft separately from lesson and nursery progress.
+
 Use **Check** to forecast your program. Check starts lessons from a fresh
-board and previews nurseries from their current state. It reports the expected
+board and previews nurseries and the campaign from their current state. It reports the expected
 harvest and action count or marks the command that would fail. Open **Review**
 and use the slider or **Left/Right** to see Pondbot's position, water supply,
 and plants after each action. Choose **Back to board** to return to play.

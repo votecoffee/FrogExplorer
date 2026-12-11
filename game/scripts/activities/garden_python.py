@@ -6,15 +6,15 @@ from pathlib import Path
 import sys
 
 
-ACTIONS = {"fill", "hop", "plant", "water", "wait", "gather"}
+ACTIONS = {"fill", "hop", "plant", "water", "wait", "gather", "till"}
 SENSORS = {"clear", "spring", "has_water", "empty_bed", "lily", "thirsty", "growing", "ripe", "has_reach_tool", "has_harvest_hook"}
 NUMERIC_SENSORS = {"water_level", "tank_capacity", "row", "column", "harvest_count", "action_count", "harvest_target"}
 COMPARISONS = {ast.Lt: "<", ast.LtE: "<=", ast.Eq: "==", ast.NotEq: "!=", ast.GtE: ">=", ast.Gt: ">"}
 DIRECTIONS = {"north", "east", "south", "west"}
 # Preserve names available to older drafts before these commands and readings were added.
-RESERVED_NAMES = (ACTIONS | SENSORS | DIRECTIONS | {"range"}) - {"plant", "empty_bed", "has_reach_tool", "has_harvest_hook"}
+RESERVED_NAMES = (ACTIONS | SENSORS | DIRECTIONS | {"range"}) - {"plant", "till", "empty_bed", "has_reach_tool", "has_harvest_hook"}
 VARIABLE_RESERVED_NAMES = (ACTIONS | SENSORS | NUMERIC_SENSORS | DIRECTIONS | {"print", "range", "_"}) - {
-    "tank_capacity", "has_reach_tool", "has_harvest_hook", "harvest_count", "action_count", "harvest_target",
+    "tank_capacity", "has_reach_tool", "has_harvest_hook", "harvest_count", "action_count", "harvest_target", "till",
 }
 VALUE_TYPES = {"int", "bool"}
 MAX_SOURCE = 8192
@@ -181,7 +181,7 @@ def lower(source):
                     }
                     emit("diagnostic", node.lineno)
                     continue
-                if command in ACTIONS and command not in routines:
+                if command in ACTIONS and command not in routines and (command != "till" or command not in routine_names):
                     counts = (0, 1) if command in {"plant", "water", "gather"} else (int(command == "hop"),)
                     if len(args) not in counts:
                         raise GardenError(node, f"Check the arguments for {command}().")

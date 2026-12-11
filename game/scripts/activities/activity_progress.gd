@@ -38,6 +38,7 @@ const MAX_DRAFT_NAME := 48
 const NURSERY_BEST_PREFIX := "nursery-best-"
 const NURSERY_TALLY_PREFIX := "nursery-yield-"
 const NURSERY_TALLY_SUFFIX := ".txt"
+const CAMPAIGN_FILE := "pond-campaign-v1.json"
 
 var best: Dictionary = {}
 var split_records: Dictionary = {}
@@ -56,6 +57,8 @@ var nursery_bests: Dictionary = {}
 var nursery_harvested := 0
 var session_harvests := 0
 var nursery_tally := ""
+var campaign_save: Dictionary = {}
+var campaign_load_error := false
 var folder := ""
 var pending: Dictionary = {}
 
@@ -72,10 +75,20 @@ func load_from(path: String) -> void:
  draft_names.clear()
  draft_selections.clear()
  draft_breakpoint_records.clear()
+ campaign_save.clear()
+ campaign_load_error = false
  if not DirAccess.dir_exists_absolute(folder):
   return
  var names := DirAccess.get_files_at(folder)
  _load_nursery(names)
+ if CAMPAIGN_FILE in names:
+  var saved_field := JSON.new()
+  var field := Programs.new()
+  field.load_puzzle(Programs.GARDENS.find(Programs.POND_CAMPAIGN))
+  if saved_field.parse(FileAccess.get_file_as_string(folder.path_join(CAMPAIGN_FILE))) == OK and saved_field.data is Dictionary and field.restore_campaign(saved_field.data):
+   campaign_save = field.campaign_snapshot()
+  else:
+   campaign_load_error = true
  for course: String in COURSES:
   var prefix := "best-" + course + "-"
   for name in names:
@@ -154,6 +167,11 @@ func load_from(path: String) -> void:
 
 func comparison(course: String, layout: String, checkpoints: int) -> Array:
  return split_records.get(_split_key(course, layout, checkpoints), [])
+
+func remember_campaign(board: Programs) -> void:
+ campaign_save = board.campaign_snapshot()
+ if not folder.is_empty() and not campaign_load_error:
+  pending[CAMPAIGN_FILE] = JSON.stringify(campaign_save) + "\n"
 
 func record_run(course: String, seconds: float, layout: String, splits: PackedFloat64Array) -> Error:
  if course not in COURSES or not is_finite(seconds) or seconds <= 0 or splits.is_empty():
@@ -313,7 +331,7 @@ func _load_nursery_bests(names: PackedStringArray) -> void:
   _remember_nursery_best(record[0], result, source, python)
 
 func record_nursery_best(id: String, board: Programs, source: String, python: bool) -> Error:
- if source.is_empty() or not board.practice or board.starting_turn != 0 or board.run_harvest_count() < board.harvest_target or not board.runtime_error.is_empty():
+ if source.is_empty() or not board.practice or board.campaign or board.starting_turn != 0 or board.run_harvest_count() < board.harvest_target or not board.runtime_error.is_empty():
   return ERR_INVALID_PARAMETER
  var key := _nursery_best_key(id, board)
  var result := Vector3i(board.run_action_count(), board.run_water_used, board.run_fills)

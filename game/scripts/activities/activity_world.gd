@@ -215,7 +215,7 @@ func show_garden(garden) -> void:
     soil = Color("#725386")
    _box(at + Vector3.UP * .08, Vector3(1.23, .16, 1.23), material("plot_" + tile, soil), 0, false, garden_root)
    var status: String = garden.plant_status(cell)
-   if status not in ["", "Gathered", Gardens.EMPTY_BED]:
+   if status not in ["", "Gathered", Gardens.EMPTY_BED, Gardens.UNTILLED_SOIL]:
     mesh_instance(sphere, foliage, at + Vector3.UP * .23, Vector3(.52, .19, .52), garden_root)
     if status == "Ripe":
      var bloom := ripe_lotus if tile == Gardens.LOTUS_BED else ripe

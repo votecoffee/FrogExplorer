@@ -478,6 +478,79 @@ for stop in range(1, 3):
  popup._process(.25)
  check(not popup.best_panel.visible and not popup.review_controls.visible and popup.review_playback_button.text == "Play" and popup.review_slider.value == second_stop, "Closing Best program stops the preview clock")
 
+func check_pond_campaign(popup) -> void:
+ var index: int = Program.GARDENS.find(Program.POND_CAMPAIGN)
+ var balance: int = popup.progress.nursery_balance()
+ if not popup.steps.is_empty():
+  popup.stop_button.pressed.emit()
+ popup.chooser.item_selected.emit(index)
+ popup.language.item_selected.emit(0)
+ check(popup.garden.campaign and popup.garden.rows == ["~R"] and popup.source.text.is_empty() and
+       popup.campaign_expand_button.disabled and not popup.reset_button.visible and not popup.nursery_upgrade_button.visible,
+       "Pond campaign opens with an empty Python editor and its first goal")
+ popup.hint_button.pressed.emit()
+ check(popup.hint.visible and "starts ripe" in popup.hint.text and popup.source.text.is_empty(),
+       "Campaign hints explain the reed behavior without supplying a program")
+ var harvest := "hop(east)\nfor _ in range(4):\n    while not ripe():\n        wait()\n    gather()\n"
+ popup.source.text = harvest
+ popup.check_button.pressed.emit()
+ var forecast: Dictionary = popup.checked_route
+ check(forecast.has("preview") and forecast.preview.reeds == 4 and forecast.campaign_goal == 8 and
+       popup.garden.reeds == 0 and popup.garden.turn == 0, "Checking the campaign harvest leaves the live field and stock intact")
+ await finish_by_steps(popup, harvest)
+ check(popup.garden.reeds == 4 and not popup.campaign_expand_button.disabled and popup.progress.nursery_balance() == balance,
+       "A Python loop harvests regrowing reeds without crediting the nursery")
+ popup.campaign_expand_button.pressed.emit()
+ popup.campaign_expand_button.pressed.emit()
+ check(popup.garden.campaign_expanded and popup.garden.rows == Program.CAMPAIGN_FIELD and popup.garden.reeds == 1 and
+       popup.garden.plant_status(Program.ROOT_CELL) == Program.UNTILLED_SOIL and not popup.campaign_expand_button.visible,
+       "The expansion adds unworked soil and charges for it once")
+ popup.source.text = "hop(south)\nplant()\n"
+ popup.check_button.pressed.emit()
+ check("Till the soil" in popup.status.text and popup.garden.cell == Program.REED_CELL and popup.garden.reeds == 1,
+       "Marshroot planting requires tilled soil and a failed check spends nothing")
+ var planting := "hop(west)\nfill()\nhop(east)\nhop(south)\ntill()\nplant()\nwater()\n"
+ await finish_by_steps(popup, planting)
+ var partial: Dictionary = popup.garden.campaign_snapshot()
+ check(popup.garden.reeds == 0 and popup.garden.tank == 2 and popup.garden.plant_status(Program.ROOT_CELL) == "Thirsty ×1" and
+       popup.progress.campaign_save == partial, "The live editor saves position, water, inventory and partial crop state")
+ popup.chooser.item_selected.emit(0)
+ popup.chooser.item_selected.emit(index)
+ check(popup.garden.campaign_snapshot() == partial and popup.source.text == planting and not popup.hint.visible,
+       "Switching away and back restores the field and Python draft")
+ var path := "user://campaign-smoke-" + str(Time.get_ticks_usec())
+ var progress := Progress.new()
+ progress.load_from(path)
+ progress.remember_campaign(popup.garden)
+ var saved := progress.edit_draft(Program.POND_CAMPAIGN.id, planting, true)
+ var reopened := Progress.new()
+ reopened.load_from(path)
+ var restored := Program.new()
+ restored.load_puzzle(index)
+ var loaded := restored.restore_campaign(reopened.campaign_save)
+ check(saved == OK and loaded and restored.campaign_snapshot() == partial and
+       reopened.python_drafts.get(Program.POND_CAMPAIGN.id) == planting, "A fresh disk profile reloads the expansion and in-progress marshroot")
+ await finish_by_steps(popup, "water()\nwait()\ngather()\n")
+ check(popup.garden.marshroots == 1 and popup.garden.plant_status(Program.ROOT_CELL) == Program.EMPTY_BED and
+       "First marshroot gathered" in popup.goal.text, "Continuing the program harvests the marshroot and preserves its prepared bed")
+ if loaded:
+  reopened.remember_campaign(popup.garden)
+  var flushed := reopened.flush()
+  progress.load_from(path)
+  check(flushed == OK and progress.campaign_save == popup.garden.campaign_snapshot(),
+        "Saving again replaces the campaign snapshot with the harvested state")
+ var save_file := ProjectSettings.globalize_path(path).path_join(Progress.CAMPAIGN_FILE)
+ var malformed := FileAccess.open(save_file, FileAccess.WRITE)
+ if malformed:
+  malformed.store_string("{")
+  malformed.close()
+  reopened.load_from(path)
+  reopened.remember_campaign(popup.garden)
+  check(reopened.campaign_load_error and reopened.flush() == OK and FileAccess.get_file_as_string(save_file) == "{",
+        "An unreadable campaign save remains available for recovery")
+ else:
+  check(false, "Create a malformed campaign save for recovery testing")
+
 func check_nursery_storage() -> void:
  var temporary := DirAccess.create_temp("frog-nursery-progress")
  check(temporary != null, "Nursery save checks have an isolated directory")
@@ -4184,6 +4257,7 @@ if not (3 <= water_level() <= 7) and column() > row():
   check_review_playback(popup)
   check_review_print_playback(popup)
   check_muted_breakpoints(popup)
+  await check_pond_campaign(popup)
 
  check(await travel(game, "home_woodland_pond"), "Return home from activities")
  print("ACTIVITY_SMOKE " + JSON.stringify({"checks":checks, "failures":failures}))

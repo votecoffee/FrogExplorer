@@ -119,6 +119,9 @@ var info: Label
 var score: Label
 var nursery_wallet: Label
 var nursery_upgrade_button: Button
+var campaign_expand_button: Button
+var reset_button: Button
+var board_legend: Label
 var nursery_target_row: HBoxContainer
 var nursery_target: SpinBox
 var goal: Label
@@ -238,7 +241,7 @@ func _ready() -> void:
  step_button = _button(actions, "Step · F10", _step)
  step_button.tooltip_text = "Step one command. In the editor, Ctrl+F10 runs to the command at the cursor."
  stop_button = _button(actions, "Stop", _stop)
- _button(actions, "Reset board", _reset)
+ reset_button = _button(actions, "Reset board", _reset)
  draft_bar = HBoxContainer.new()
  left.add_child(draft_bar)
  draft_choice = OptionButton.new()
@@ -461,6 +464,7 @@ func _ready() -> void:
  nursery_target_row.add_child(nursery_target)
  right.add_child(nursery_target_row)
  nursery_upgrade_button = _button(right, "", _buy_nursery_upgrade)
+ campaign_expand_button = _button(right, "Expand garden · %d reeds" % Programs.EXPANSION_COST, _expand_campaign)
  breakpoints_button = _button(right, "Breakpoints · Ctrl+F9", _toggle_breakpoint_panel)
  breakpoints_button.toggle_mode = true
  best_button = _button(right, "Best program", _toggle_best_program)
@@ -547,8 +551,8 @@ func _ready() -> void:
  source.breakpoint_toggled.connect(_on_draft_breakpoint_toggled)
  review_controls.hide()
  board = _board_grid(right)
- var legend: Label = hud.label("● Pondbot     ~ Spring     # Stone\nA watered lily ripens on the next turn.", 14)
- right.add_child(legend)
+ board_legend = hud.label("", 14)
+ right.add_child(board_legend)
  status = hud.label("", 17, Color("#f3ebb4"))
  status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  outer.add_child(status)
@@ -858,7 +862,7 @@ func _continue_lessons() -> void:
   source.grab_focus()
 
 func _buy_nursery_upgrade() -> void:
- if not steps.is_empty() or not garden.practice or best_panel.visible:
+ if not steps.is_empty() or not garden.practice or garden.campaign or best_panel.visible:
   return
  var upgrade := progress.next_nursery_upgrade()
  if upgrade.is_empty():
@@ -892,6 +896,17 @@ func _buy_nursery_upgrade() -> void:
    status.text = "Harvest hook fitted. Use gather(east) on a neighboring ripe bed."
   _draw()
 
+func _expand_campaign() -> void:
+ if not steps.is_empty() or not garden.expand_campaign():
+  return
+ _close_draft_comparison()
+ _discard_check()
+ _hide_hints()
+ progress.remember_campaign(garden)
+ status.text = "The new soil is ready to till."
+ flush_draft()
+ _draw()
+
 func _apply_nursery_tools() -> void:
  var previous_capacity := garden.water_capacity
  var previous_reach := garden.reach_tool
@@ -904,7 +919,7 @@ func _apply_nursery_tools() -> void:
  _refresh_speed_choice()
 
 func _refresh_speed_choice() -> void:
- speed_choice.visible = garden.practice and progress.has_nursery_upgrade(Progress.SPEED_CONTROL_MARKER)
+ speed_choice.visible = garden.practice and not garden.campaign and progress.has_nursery_upgrade(Progress.SPEED_CONTROL_MARKER)
 
 func _select_language(index: int) -> void:
  if not steps.is_empty():
@@ -1209,11 +1224,12 @@ func _toggle_draft_comparison() -> void:
  comparison_totals_choice.select(remembered.get("totals", ComparisonTotals.SELECTED_ACTION))
  for editor in [comparison_current_code, comparison_other_code]:
   _color_code(editor, python_mode)
- comparison_context.text = "Starting board" if garden.practice else "Starting board · Fresh lesson"
+ comparison_context.text = "Starting board" if garden.practice and not garden.campaign else (
+  "Starting board · Current campaign field" if garden.campaign else "Starting board · Fresh lesson")
  var best_target: bool = comparison_choice.get_item_metadata(selected) == COMPARISON_BEST
  var default_start := ComparisonStart.FRESH if best_target and garden.practice else ComparisonStart.LIVE
  comparison_start.select(remembered.get("start", default_start))
- comparison_start.visible = garden.practice
+ comparison_start.visible = garden.practice and not garden.campaign
  comparison_limit = remembered.get("limit", Programs.MAX_STEPS)
  comparison_source = source.text
  comparison_current_code.text = comparison_source
@@ -1422,12 +1438,17 @@ func _show_comparison_delta(label: Label, delta: int, available: bool) -> void:
  label.modulate = Color(COMPARISON_GOLD) if available and delta != 0 else Color.WHITE
 
 func _update_comparison_goal() -> void:
- var goal := garden.harvest_target if garden.practice else garden.plants.size()
- comparison_goal_label.text = "First reaches %d %s" % [goal, "lily" if goal == 1 else "lilies"]
- comparison_goal_actions = Vector2i(
-  _first_harvest_goal_action(comparison_current_route, goal),
-  _first_harvest_goal_action(comparison_other_route, goal),
- )
+ if garden.campaign:
+  comparison_goal_label.text = "First marshroot" if garden.campaign_expanded else "First reaches %d reeds" % Programs.EXPANSION_COST
+  comparison_goal_actions = Vector2i(comparison_current_route.get("campaign_goal", -1),
+                                     comparison_other_route.get("campaign_goal", -1))
+ else:
+  var goal := garden.harvest_target if garden.practice else garden.plants.size()
+  comparison_goal_label.text = "First reaches %d %s" % [goal, "lily" if goal == 1 else "lilies"]
+  comparison_goal_actions = Vector2i(
+   _first_harvest_goal_action(comparison_current_route, goal),
+   _first_harvest_goal_action(comparison_other_route, goal),
+  )
  _show_goal_button(comparison_current_goal, comparison_current_route, comparison_goal_actions.x)
  _show_goal_button(comparison_other_goal, comparison_other_route, comparison_goal_actions.y)
  var both_reached := comparison_goal_actions.x >= 0 and comparison_goal_actions.y >= 0
@@ -1724,6 +1745,11 @@ func _hide_hints() -> void:
 
 func _refresh_hints() -> void:
  var hints: Array = Programs.GARDENS[puzzle].hints
+ if garden.campaign_expanded:
+  hints = ["The new soil is south of the reed bed. Till it once before you plant.",
+           "Planting costs one reed. A marshroot needs two doses and one more action to ripen."]
+ if not python_mode and garden.campaign and not garden.campaign_expanded:
+  hints = [hints[0], "Check the ripe condition before gathering. A loop can wait while the reed grows."]
  hint.visible = revealed_hints > 0
  hint.text = "\n\n".join(PackedStringArray(hints.slice(0, revealed_hints)))
  hint_button.text = "Show hint · F6" if revealed_hints == 0 else "Next hint · F6"
@@ -1738,6 +1764,8 @@ func _load_draft(reset_board := true) -> void:
  source.indent_automatic = python_mode
  source.placeholder_text = "Type Python for Pondbot" if python_mode else "Type Pondbot commands"
  guide.text = PYTHON_GUIDE if python_mode else CLASSIC_GUIDE
+ if Programs.GARDENS[puzzle].get("campaign", false):
+  guide.text += "\n\n%s prepares new soil for a marshroot." % ("till()" if python_mode else "till")
  restoring_breakpoints = true
  source.clear_breakpointed_lines()
  source.text = loaded_draft
@@ -1776,15 +1804,22 @@ func _reset() -> void:
                     progress.has_nursery_upgrade(Progress.REACH_TOOL_MARKER),
                     progress.has_nursery_upgrade(Progress.HARVEST_HOOK_MARKER))
  _refresh_speed_choice()
- nursery_target_row.visible = garden.practice
- if garden.practice:
+ nursery_target_row.visible = garden.practice and not garden.campaign
+ if garden.campaign:
+  if not progress.campaign_save.is_empty():
+   garden.restore_campaign(progress.campaign_save)
+  status.text = ("Could not read the saved field. Field changes apply to this session only."
+                 if progress.campaign_load_error else "The campaign field saves as Pondbot works.")
+ elif garden.practice:
   garden.harvest_target = progress.nursery_target(Programs.GARDENS[puzzle].id)
   _show_nursery_target()
- status.text = "Run or Step starts from the current nursery." if garden.practice else "Run or Step starts from a fresh board."
+  status.text = "Run or Step starts from the current nursery."
+ else:
+  status.text = "Run or Step starts from a fresh board."
  _draw()
 
 func _commit_target_edit() -> void:
- if garden.practice and steps.is_empty() and not best_panel.visible:
+ if garden.practice and not garden.campaign and steps.is_empty() and not best_panel.visible:
   nursery_target.apply()
 
 func _show_nursery_target() -> void:
@@ -1792,7 +1827,7 @@ func _show_nursery_target() -> void:
  nursery_target.get_line_edit().text = str(garden.harvest_target)
 
 func _set_nursery_target(value: float) -> void:
- if not garden.practice or not steps.is_empty() or best_panel.visible:
+ if not garden.practice or garden.campaign or not steps.is_empty() or best_panel.visible:
   _show_nursery_target()
   return
  if garden.harvest_target == int(value):
@@ -1847,7 +1882,7 @@ func _check_code() -> void:
   _line_error("Check · Line %d · %s" % [line + 1, checked_route.error], line, preview)
  elif preview.practice:
   status.text = "Check · " + _nursery_summary(preview) + (" · Preview limit" if checked_route.limited else "")
-  if preview.starting_turn == 0 and preview.run_harvest_count() >= preview.harvest_target and not checked_route.limited:
+  if not preview.campaign and preview.starting_turn == 0 and preview.run_harvest_count() >= preview.harvest_target and not checked_route.limited:
    var best := progress.nursery_best(Programs.GARDENS[puzzle].id, preview)
    if best != Vector3i.ZERO:
     var change := Vector3i(preview.run_action_count(), preview.run_water_used, preview.run_fills) - best
@@ -1868,7 +1903,7 @@ func _trace(commands: Array, fresh_board := false, practice_limit := Programs.MA
  var initial := Programs.new()
  if not garden.practice:
   initial.load_puzzle(puzzle)
- elif fresh_board:
+ elif fresh_board and not garden.campaign:
   initial.load_puzzle(puzzle, garden.water_capacity == Programs.RESERVOIR_CAPACITY, garden.reach_tool, garden.harvest_hook)
   initial.harvest_target = garden.harvest_target
  else:
@@ -1887,6 +1922,7 @@ func _trace(commands: Array, fresh_board := false, practice_limit := Programs.MA
   variable_source_history.append(preview.variable_sources)
  var output_history: Array[Array] = [preview.output.duplicate()]
  var totals_history: Array[Vector4i] = []
+ var campaign_goal := 0 if preview.campaign and preview.campaign_goal_met() else -1
  if capture_comparison:
   totals_history.append(_comparison_totals(preview))
  while index < commands.size() and (not preview.practice or traced.size() < practice_limit):
@@ -1895,8 +1931,11 @@ func _trace(commands: Array, fresh_board := false, practice_limit := Programs.MA
   if not error.is_empty():
    return {"actions":traced, "initial":initial, "preview":preview, "line":action.line,
            "error":error, "variable_history":variable_history, "output_history":output_history,
-           "totals_history":totals_history, "call_history":call_history, "variable_source_history":variable_source_history}
+           "totals_history":totals_history, "call_history":call_history, "variable_source_history":variable_source_history,
+           "campaign_goal":campaign_goal}
   traced.append(action)
+  if preview.campaign and campaign_goal == -1 and preview.campaign_goal_met():
+   campaign_goal = traced.size()
   var complete := preview.is_complete()
   var revision := preview.variable_revision
   var call_revision := preview.call_revision
@@ -1918,7 +1957,7 @@ func _trace(commands: Array, fresh_board := false, practice_limit := Programs.MA
  return {"actions":traced, "initial":initial, "preview":preview, "line":preview.runtime_error_line,
          "error":preview.runtime_error, "limited":preview.practice and index < commands.size(),
          "variable_history":variable_history, "output_history":output_history, "totals_history":totals_history,
-         "call_history":call_history, "variable_source_history":variable_source_history}
+         "call_history":call_history, "variable_source_history":variable_source_history, "campaign_goal":campaign_goal}
 
 func _toggle_review() -> void:
  if best_panel.visible:
@@ -2322,7 +2361,9 @@ func _show_progress() -> void:
  status.text = "%s · %d actions · next line %d" % [
   "Running" if running else "Paused", garden.run_action_count(), next.line + 1,
  ]
- if garden.practice:
+ if garden.campaign:
+  status.text += " · %d crops this run" % garden.run_harvest_count()
+ elif garden.practice:
   status.text += " · %d / %d lilies this run" % [garden.run_harvest_count(), garden.harvest_target]
  if run_to_line >= 0:
   status.text += " · Cursor line %d" % (run_to_line + 1)
@@ -2406,7 +2447,11 @@ func _advance() -> void:
   live_previous_variables = before_variables
   _mark_line(source, action.line)
   var harvest := garden.harvested - before
-  if garden.practice and harvest > 0 and progress.record_nursery_harvest(harvest) != OK:
+  if garden.campaign:
+   progress.remember_campaign(garden)
+   if draft_timer.is_stopped():
+    draft_timer.start()
+  elif garden.practice and harvest > 0 and progress.record_nursery_harvest(harvest) != OK:
    hud.toast("Could not save the nursery harvest.")
   if garden.is_complete():
    var completed_program := submitted_program
@@ -2459,7 +2504,7 @@ func _finish_incomplete() -> void:
   _line_error("Line %d · %s" % [line + 1, garden.runtime_error], line, garden)
  elif garden.practice:
   status.text = "Program ended · " + _nursery_summary(garden)
-  if garden.starting_turn == 0 and garden.run_harvest_count() >= garden.harvest_target:
+  if not garden.campaign and garden.starting_turn == 0 and garden.run_harvest_count() >= garden.harvest_target:
    var id: String = Programs.GARDENS[puzzle].id
    var previous := progress.nursery_best(id, garden)
    if progress.record_nursery_best(id, garden, completed_program, python_mode) != OK:
@@ -2477,15 +2522,29 @@ func _nursery_summary(view: Programs) -> String:
  var actions_count := view.run_action_count()
  var unit := "action" if actions_count == 1 else "actions"
  var harvest := "Harvested %d in %d %s" % [count, actions_count, unit]
+ if view.campaign:
+  return "%s · %s · %s" % [harvest, _campaign_inventory(view), _water_summary(view)]
  var shortfall := view.harvest_target - count
  var target := "Target %d met" % view.harvest_target if shortfall <= 0 else "%d short of %d" % [shortfall, view.harvest_target]
  return "%s · %s · %s" % [harvest, target, _water_summary(view)]
 
+func _campaign_inventory(view: Programs) -> String:
+ return "Reeds %d · Marshroots %d" % [view.reeds, view.marshroots]
+
 func _draw() -> void:
  var item: Dictionary = Programs.GARDENS[puzzle]
- goal.text = ("Goal · %d lilies in one run\n" % garden.harvest_target if garden.practice else "Goal\n") + str(item.goal)
- var nursery_record := progress.nursery_record(item.id, garden) if garden.practice else {}
- if garden.practice:
+ var nursery := garden.practice and not garden.campaign
+ goal.text = ("Goal · %d lilies in one run\n" % garden.harvest_target if nursery else "Goal\n") + str(item.goal)
+ var nursery_record := progress.nursery_record(item.id, garden) if nursery else {}
+ if garden.campaign:
+  score.hide()
+  if not garden.campaign_expanded:
+   goal.text = "Goal\nGather %d reeds and expand the garden." % Programs.EXPANSION_COST
+  elif garden.marshroots == 0:
+   goal.text = "Goal\nGrow and gather your first marshroot."
+  else:
+   goal.text = "First marshroot gathered\nKeep tending the field to build your stock."
+ elif nursery:
   var nursery_best: Vector3i = nursery_record.get("score", Vector3i.ZERO)
   score.visible = nursery_best != Vector3i.ZERO
   if score.visible:
@@ -2500,10 +2559,10 @@ func _draw() -> void:
   score.text = "%s · %d actions\nPersonal best · %s" % [target_status, item.target, best_text]
  var active := not steps.is_empty()
  var balance := progress.nursery_balance()
- nursery_wallet.visible = garden.practice
+ nursery_wallet.visible = nursery
  nursery_wallet.text = "Nursery lilies · %d" % balance
  var upgrade := progress.next_nursery_upgrade()
- nursery_upgrade_button.visible = garden.practice and not upgrade.is_empty()
+ nursery_upgrade_button.visible = nursery and not upgrade.is_empty()
  if nursery_upgrade_button.visible:
   var cost: int = Progress.NURSERY_UPGRADE_COSTS[upgrade]
   var label := "Buy reach tool"
@@ -2524,6 +2583,12 @@ func _draw() -> void:
     label = "Unlock Alder Crossing"
   nursery_upgrade_button.text = "%s · %d lilies" % [label, cost]
   nursery_upgrade_button.disabled = active or best_panel.visible or balance < cost
+ campaign_expand_button.visible = garden.campaign and not garden.campaign_expanded
+ campaign_expand_button.disabled = active or garden.reeds < Programs.EXPANSION_COST
+ reset_button.visible = not garden.campaign
+ board_legend.text = "● Pondbot     ~ Spring     # Stone"
+ if not garden.campaign:
+  board_legend.text += "\nA watered lily ripens on the next turn."
  best_button.visible = not nursery_record.get("source", "").is_empty() if garden.practice else progress.garden_best_programs.has(item.id)
  best_button.disabled = active
  check_button.disabled = active
@@ -2860,6 +2925,8 @@ func _board_grid(parent: Container) -> GridContainer:
 
 func _draw_board(view: Programs, blocked := false) -> void:
  var harvest := "Harvested %d" % view.harvested if view.practice else "Lilies %d / %d" % [view.harvested, view.plants.size()]
+ if view.campaign:
+  harvest = _campaign_inventory(view)
  info.text = "Water %d / %d    %s" % [view.tank, view.water_capacity, harvest]
  _draw_grid(board, view, blocked)
 
@@ -2881,7 +2948,9 @@ func _draw_grid(grid: GridContainer, view: Programs, blocked := false, peer: Pro
     style.bg_color = Color("#784b30") if blocked else Color("#1f5950")
    elif tile == Programs.LOTUS_BED:
     style.bg_color = Color("#513c62")
-   elif tile == "B":
+   elif tile == Programs.REED_PLOT:
+    style.bg_color = Color("#36513d")
+   elif tile == "B" or tile == Programs.ROOT_BED:
     style.bg_color = Color("#694f35")
    else:
     style.bg_color = Color("#214355") if tile == "~" else Color("#424744") if tile == "#" else Color("#293b27")
@@ -2894,6 +2963,10 @@ func _draw_grid(grid: GridContainer, view: Programs, blocked := false, peer: Pro
    var heading := "● " if cell == view.cell else ""
    if tile == Programs.LOTUS_BED:
     heading += "Lotus"
+   elif tile == Programs.REED_PLOT:
+    heading += "Reeds"
+   elif tile == Programs.ROOT_BED:
+    heading += "Marshroot"
    var caption := plant if not plant.is_empty() else "Spring" if tile == "~" else "#" if tile == "#" else "·"
    var label: Label = hud.label(heading + "\n" + caption if not heading.is_empty() else caption, 12)
    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
