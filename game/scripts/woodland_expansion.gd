@@ -4,10 +4,12 @@ const LakeWildlife = preload("res://scripts/lake_wildlife.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
+const GroundCover = preload("res://scripts/woodland_ground_cover.gd")
 const PLAY_HALF := 210.0
 const TILE_SIZE := 36.0
 const TILE_HALF := TILE_SIZE / 2.0
 const STEPS := 16
+const CLEARING_STEPS := 128
 const STEP := TILE_SIZE / STEPS
 const LAKE_CENTER := Vector2(62, -22)
 const LAKE_RADII := Vector2(29, 24)
@@ -17,10 +19,11 @@ const OAK_POINT := Vector2(24, -12.7)
 const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(37, -18)]
 
 var ground_at: Callable
-var forest_floor: Texture2D
+var floor_material: Material
 var bark_color: Texture2D
 var bark_normal: Texture2D
 var rng := RandomNumberGenerator.new()
+var litter_sites: Array[Dictionary] = []
 
 static func lake_radius(point: Vector2) -> float:
  var relative := (point - LAKE_CENTER) / LAKE_RADII
@@ -29,6 +32,10 @@ static func lake_radius(point: Vector2) -> float:
   return radius
  var angle := relative.angle()
  return radius / (1.0 + .058 * sin(angle * 3.0) + .042 * cos(angle * 5.0))
+
+static func shoreline_at(angle: float) -> Vector2:
+ var radial := Vector2.from_angle(angle)*LAKE_RADII
+ return LAKE_CENTER+radial/lake_radius(LAKE_CENTER+radial)
 
 static func height_at(x: float, z: float) -> float:
  var dry := 1.12 + .48 * sin(x * .048) * cos(z * .057)
@@ -58,25 +65,26 @@ static func trail_distance(point: Vector2) -> float:
 
 func _ready() -> void:
  rng.seed = 450176
- var floor_material := StandardMaterial3D.new()
- floor_material.vertex_color_use_as_albedo = true
- floor_material.albedo_texture = forest_floor
- floor_material.roughness = .94
  var terrain := Node3D.new()
  terrain.name = "TerrainTiles"
  add_child(terrain)
- var lake_bounds := Rect2(LAKE_CENTER - LAKE_EXTENT, LAKE_EXTENT * 2.0).grow(4.0)
  for row in range(-6, 7):
   for column in range(-6, 7):
    if row == 0 and column == 0:
     continue
    var center := Vector2(column, row) * TILE_SIZE
    var area := Rect2(center - Vector2.ONE * TILE_HALF, Vector2.ONE * TILE_SIZE)
-   var steps := STEPS * 2 if lake_bounds.intersects(area) else STEPS
-   _terrain_tile(terrain, area.position, steps, floor_material)
+   _terrain_tile(terrain, area.position, _terrain_steps(area))
  _forest()
  _rocks()
  _understory()
+ var cover := GroundCover.new()
+ cover.name = "GroundCover"
+ cover.surface_at = terrain_pose
+ cover.shoreline_at = shoreline_at
+ cover.bark_color = bark_color
+ cover.tree_sites = litter_sites
+ add_child(cover)
  _mist()
  _add_sign(Vector2(5.4, 1.9), "Great Oak  •  Woodland Lake\nNortheast  ↗")
  _add_sign(Vector2(22.5, -8.2), "Great Oak  •  Woodland Lake\nFollow the shore trail  →")
@@ -86,7 +94,42 @@ func _ready() -> void:
  wildlife.ground_at = ground_at
  add_child(wildlife)
 
-func _terrain_tile(parent: Node3D, corner: Vector2, steps: int, floor_material: Material) -> void:
+static func _terrain_steps(area: Rect2) -> int:
+ var lake_bounds := Rect2(LAKE_CENTER-LAKE_EXTENT,LAKE_EXTENT*2.0).grow(4.0)
+ return STEPS*2 if lake_bounds.intersects(area) else STEPS
+
+func _vertex_height(corner: Vector2, grid: Vector2i, steps: int, step: float) -> float:
+ var point := corner+Vector2(grid)*step
+ return seam_height(point,grid.x==0 or grid.x==steps,grid.y==0 or grid.y==steps,ground_at)
+
+func terrain_pose(point: Vector2) -> Transform3D:
+ # Sample the same triangles used for drawing and collision, including tile seams.
+ var tile_index := ((point+Vector2.ONE*TILE_HALF)/TILE_SIZE).floor()
+ var corner := tile_index*TILE_SIZE-Vector2.ONE*TILE_HALF
+ var steps := CLEARING_STEPS if tile_index.is_zero_approx() else _terrain_steps(Rect2(corner,Vector2.ONE*TILE_SIZE))
+ var step := TILE_SIZE/steps
+ var grid := (point-corner)/step
+ var cell := Vector2i(grid.floor()).clamp(Vector2i.ZERO,Vector2i(steps-1,steps-1))
+ var inside := grid-Vector2(cell)
+ var upper_right := _vertex_height(corner,cell+Vector2i.RIGHT,steps,step)
+ var lower_left := _vertex_height(corner,cell+Vector2i.DOWN,steps,step)
+ var elevation: float
+ var dx: float
+ var dz: float
+ if inside.x+inside.y<=1.0:
+  var upper_left := _vertex_height(corner,cell,steps,step)
+  dx = upper_right-upper_left
+  dz = lower_left-upper_left
+  elevation = upper_left+dx*inside.x+dz*inside.y
+ else:
+  var lower_right := _vertex_height(corner,cell+Vector2i.ONE,steps,step)
+  dx = lower_right-lower_left
+  dz = lower_right-upper_right
+  elevation = lower_right-dx*(1.0-inside.x)-dz*(1.0-inside.y)
+ var normal := Vector3(-dx,step,-dz).normalized()
+ return Transform3D(Basis(Quaternion(Vector3.UP,normal)),Vector3(point.x,elevation,point.y))
+
+func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
  var vertices := PackedVector3Array()
  var normals := PackedVector3Array()
  var colors := PackedColorArray()
@@ -94,25 +137,25 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int, floor_material: 
  var indices := PackedInt32Array()
  var step := TILE_SIZE / steps
  var side := steps + 1
- var path_area := Rect2(5, -22, 36, 26)
+ var use_fallback := not floor_material is ShaderMaterial
  for row in side:
   for column in side:
    var local := Vector2(column, row) * step
    var point := corner + local
-   var elevation := seam_height(point, column == 0 or column == steps, row == 0 or row == steps, ground_at)
+   var elevation := _vertex_height(corner,Vector2i(column,row),steps,step)
    vertices.append(Vector3(local.x, elevation, local.y))
    var dx: float = ground_at.call(point.x - .15, point.y) - ground_at.call(point.x + .15, point.y)
    var dz: float = ground_at.call(point.x, point.y - .15) - ground_at.call(point.x, point.y + .15)
    normals.append(Vector3(dx, .30, dz).normalized())
-   uvs.append(point * .43)
-   var variation := .5 + .5 * sin(point.x * .413) * cos(point.y * .347)
-   var green := Color(.39, .51, .30).lerp(Color(.74, .78, .52), variation)
-   var bank := Color(.48, .37, .245)
-   var color := bank.lerp(green, smoothstep(.08, .62, elevation))
-   if path_area.has_point(point):
-    var distance := trail_distance(point) + variation * .55
-    color = color.lerp(Color(.75, .63, .43), 1.0 - smoothstep(.7, 2.4, distance))
-   colors.append(color)
+   uvs.append(point)
+   if use_fallback:
+    var variation := .5+.5*sin(point.x*.413)*cos(point.y*.347)
+    var grass := Color(.24,.35,.17).lerp(Color(.53,.62,.37),variation)
+    var bank := Color(.38,.27,.16)
+    var color := bank.lerp(grass,smoothstep(.08,.62,elevation))
+    if Rect2(4,-22,36,26).has_point(point):
+     color = color.lerp(bank,1.0-smoothstep(.60,1.8,trail_distance(point)))
+    colors.append(color)
    if row < steps and column < steps:
     var a := row * side + column
     indices.append_array(PackedInt32Array([a, a + 1, a + side, a + 1, a + side + 1, a + side]))
@@ -120,7 +163,8 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int, floor_material: 
  arrays.resize(Mesh.ARRAY_MAX)
  arrays[Mesh.ARRAY_VERTEX] = vertices
  arrays[Mesh.ARRAY_NORMAL] = normals
- arrays[Mesh.ARRAY_COLOR] = colors
+ if use_fallback:
+  arrays[Mesh.ARRAY_COLOR] = colors
  arrays[Mesh.ARRAY_TEX_UV] = uvs
  arrays[Mesh.ARRAY_INDEX] = indices
  var mesh := ArrayMesh.new()
@@ -144,6 +188,7 @@ func _forest() -> void:
   detailed_meshes[species] = Trees.prototype(species,bark,foliage,true)
   simple_meshes[species] = Trees.prototype(species,bark,foliage,false)
  _trail_groves(grove,detailed_meshes)
+ litter_sites.append({"point":OAK_POINT,"species":Trees.OAK,"spread":4.1})
  for row in range(-3, 4):
   for column in range(-3, 4):
    var center := Vector2(column,row)*63.0
@@ -169,6 +214,8 @@ func _forest() -> void:
     elif roll<.62:
      species = Trees.BIRCH
     batches[species].append(_tree_placement(point,species))
+    if index%2==0 and (point.distance_squared_to(LAKE_CENTER)<43.0*43.0 or trail_distance(point)<8.0):
+     litter_sites.append({"point":point,"species":species,"spread":1.65})
    var meshes := detailed_meshes if center.length()<30.0 or center.distance_to(LAKE_CENTER)<43.0 else simple_meshes
    for species: StringName in Trees.SPECIES:
     _batch(tall_forest,species,meshes[species],batches[species])
@@ -189,6 +236,7 @@ func _trail_groves(grove: Node3D, meshes: Dictionary) -> void:
    var place := _tree_placement(point,species)
    if place.origin.y>-.12:
     transforms.append(place)
+    litter_sites.append({"point":point,"species":species,"spread":2.35})
   _batch(trailside,species,meshes[species],transforms)
 
 func _tree_placement(point: Vector2, species: StringName) -> Transform3D:
@@ -269,8 +317,7 @@ func _understory() -> void:
   clusters[species] = []
  for clump in 90:
   var angle := rng.randf_range(-PI,PI)
-  var radial := Vector2.from_angle(angle)*LAKE_RADII
-  var bank := LAKE_CENTER+radial*(1.0/lake_radius(LAKE_CENTER+radial))
+  var bank := shoreline_at(angle)
   var roll := rng.randf()
   for index in rng.randi_range(3,7):
    var point := bank+Vector2(rng.randf_range(-1.75,1.75),rng.randf_range(-1.75,1.75))

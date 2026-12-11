@@ -176,15 +176,16 @@ func _ready():
  var outer := WoodlandExpansion.PLAY_HALF
  travel_bounds = Rect2(-outer,-outer,outer*2.0,outer*2.0)
  camera_far = 265.0
- _expand_woodland()
+ _expand_woodland(terrain.material_override)
 
-func _expand_woodland() -> void:
+func _expand_woodland(clearing_material: Material) -> void:
  var expansion := WoodlandExpansion.new()
  expansion.name = "WoodlandExpansion"
  expansion.ground_at = ground_height
- var grass_path: String = FLOOR_TEXTURES["grass_texture"]
- if ResourceLoader.exists(grass_path):
-  expansion.forest_floor = _scenery_texture(grass_path)
+ expansion.floor_material = clearing_material
+ if clearing_material is ShaderMaterial:
+  expansion.floor_material = clearing_material.duplicate()
+  expansion.floor_material.set_shader_parameter("exterior_tile",true)
  if foreground_bark is ShaderMaterial:
   expansion.bark_color = foreground_bark.get_shader_parameter("bark_color")
   expansion.bark_normal = foreground_bark.get_shader_parameter("bark_normal")
@@ -210,7 +211,7 @@ func _lighting():
 
 func _terrain() -> MeshInstance3D:
  var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
- var size=TERRAIN_HALF_EXTENT;var n=128;var step=size*2/n
+ var size=TERRAIN_HALF_EXTENT;var n=WoodlandExpansion.CLEARING_STEPS;var step=size*2/n
  for iz in range(n):
   for ix in range(n):
    var x=-size+ix*step;var z=-size+iz*step
@@ -243,6 +244,11 @@ func _cover_terrain(ground: MeshInstance3D) -> void:
   floor_material.set_shader_parameter(parameter, _scenery_texture(path))
  floor_material.set_shader_parameter("floor_regions", _floor_regions())
  floor_material.set_shader_parameter("terrain_half_extent", TERRAIN_HALF_EXTENT)
+ floor_material.set_shader_parameter("exterior_tile",false)
+ floor_material.set_shader_parameter("trail",PackedVector2Array(WoodlandExpansion.TRAIL))
+ floor_material.set_shader_parameter("oak_position",WoodlandExpansion.OAK_POINT)
+ floor_material.set_shader_parameter("lake_center",WoodlandExpansion.LAKE_CENTER)
+ floor_material.set_shader_parameter("lake_extent",WoodlandExpansion.LAKE_EXTENT)
  ground.material_override = floor_material
 
 func _scenery_texture(path: String, normal_map := false) -> Texture2D:
@@ -696,7 +702,7 @@ func _woodland():
   var canopy: MeshInstance3D = mesh_instance(crown[1],foliage,Vector3.ZERO,Vector3.ONE,tree)
   canopy.layers |= POND_REFLECTION_SOURCES
   Forms.roots(roots,base,radius,5,457+i,ground_height,Color(.68,.63,.46))
-  var record={"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":[canopy],"collider":trunk_collider,"species":species}
+  var record={"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":[canopy,forks],"collider":trunk_collider,"species":species}
   if i==1:record.perch=_west_bank_perch(tree,bark)
   if i==UPPER_PERCH_TREE:record.perch=_upper_west_bank_perch(tree,bark)
   trees.append(record)

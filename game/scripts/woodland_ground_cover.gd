@@ -1,0 +1,160 @@
+extends Node3D
+
+const Forms = preload("res://scripts/woodland_forms.gd")
+const Trees = preload("res://scripts/woodland_trees.gd")
+const LITTER_NAMES := {
+ Trees.OAK:&"OakLeafLitter", Trees.PINE:&"PineNeedleLitter",
+ Trees.BIRCH:&"BirchLeafLitter", Trees.WILLOW:&"WillowLeafLitter"
+}
+const LITTER_TONES := {
+ Trees.OAK:[Color("#875737"),Color("#63432e"),Color("#a78253")],
+ Trees.PINE:[Color("#8f6740"),Color("#77563b"),Color("#ab7947")],
+ Trees.BIRCH:[Color("#a98449"),Color("#927a3c"),Color("#6e502d")],
+ Trees.WILLOW:[Color("#686246"),Color("#9d8747"),Color("#876747")]
+}
+
+var surface_at: Callable
+var shoreline_at: Callable
+var bark_color: Texture2D
+var tree_sites: Array[Dictionary] = []
+var rng := RandomNumberGenerator.new()
+
+func _ready() -> void:
+ rng.seed = 839107
+ _leaf_litter()
+ _waterline_debris()
+
+func _leaf_litter() -> void:
+ var placements := {}
+ var tints := {}
+ for species: StringName in Trees.SPECIES:
+  placements[species] = []
+  tints[species] = []
+ for site in tree_sites:
+  var species: StringName = site.species
+  var center: Vector2 = site.point
+  var spread: float = site.spread
+  var colors: Array = LITTER_TONES[species]
+  var count := 68 if spread>3.0 else 28
+  for index in count:
+   var radial := Vector2.from_angle(rng.randf_range(-PI,PI))
+   var point := center+radial*spread*sqrt(rng.randf_range(.10,1.0))
+   var contact: Transform3D = surface_at.call(point)
+   if contact.origin.y < .022:
+    continue
+   var scale := rng.randf_range(.066,.169)
+   var axes := Vector3(rng.randf_range(.81,1.23),.85,rng.randf_range(.76,1.17))*scale
+   var frame := _grounded(contact,axes,.008)
+   placements[species].append(frame)
+   tints[species].append(colors[rng.randi_range(0,colors.size()-1)])
+ var litter_material := _material(Color.WHITE)
+ litter_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ for species: StringName in Trees.SPECIES:
+  _batch(LITTER_NAMES[species],_litter_mesh(species),litter_material,placements[species],PackedColorArray(tints[species]))
+
+func _litter_mesh(species: StringName) -> ArrayMesh:
+ var surface := Forms.start()
+ if species==Trees.PINE:
+  # A small scattered group of fallen five-needle fascicles.
+  for fan in 3:
+   var base := Vector3((fan-1)*.24,.005*fan,.22*sin(fan*2.4))
+   var direction := Vector3(cos(fan*2.75),0,sin(fan*2.75))
+   var across := Vector3(-direction.z,0,direction.x)
+   for needle in range(-2,3):
+    var tip := base+direction*(.69+.13*cos(fan+needle))+across*needle*.077
+    Forms.leaflet(surface,base,tip,across,.014,.026,Color.WHITE.darkened(.043*absf(needle)))
+ else:
+  var edge := [0.0,.19,.32,.29,.24,.16,0.0]
+  match species:
+   Trees.OAK: edge = [0.0,.22,.12,.36,.19,.39,.18,.24,0.0]
+   Trees.WILLOW: edge = [0.0,.091,.126,.122,.097,.06,0.0]
+  var prev := Vector3.ZERO
+  for index in range(1,edge.size()):
+   var t := float(index)/(edge.size()-1)
+   var crease := Vector3(.063*sin(PI*t),.076*sin(PI*t),t)
+   for side: float in [-1.0,1.0]:
+    var shade := Color.WHITE.darkened(.16 if side<0.0 else .02)
+    var a := prev+Vector3(side*float(edge[index-1]),-.012,0)
+    var b := crease+Vector3(side*float(edge[index]),-.018,.023*side*sin(t*PI))
+    Forms.triangle(surface,prev,a,b,shade)
+    Forms.triangle(surface,prev,b,crease,shade)
+   prev = crease
+ return Forms.finish(surface)
+
+func _waterline_debris() -> void:
+ var stones := []
+ var wood := []
+ var stone_colors := PackedColorArray()
+ var wood_colors := PackedColorArray()
+ for bar in 35:
+  var angle := bar*TAU/35.0+rng.randf_range(-.09,.09)
+  var bank: Vector2 = shoreline_at.call(angle)
+  var tangent := (Vector2(shoreline_at.call(angle+.08))-bank).normalized()
+  var cross_bank := tangent.orthogonal()
+  var edge: Transform3D = surface_at.call(bank)
+  var gradient := -Vector2(edge.basis.y.x,edge.basis.y.z)/edge.basis.y.y
+  bank += gradient.normalized()*clampf((-.036-edge.origin.y)/maxf(.14,gradient.length()),-1.35,1.35)
+  var stone_tone := Color("#596358").lerp(Color("#847760"),rng.randf())
+  for index in rng.randi_range(29,51):
+   var point := bank+tangent*rng.randfn(0,1.42)+cross_bank*rng.randfn(0,.68)
+   var contact: Transform3D = surface_at.call(point)
+   if contact.origin.y < -.52 or contact.origin.y > .29:
+    continue
+   var size := lerpf(.034,.37,pow(rng.randf(),2.42))
+   var axes := Vector3(size,size*rng.randf_range(.48,.72),size*rng.randf_range(.78,1.46))
+   stones.append(_grounded(contact,axes,axes.y*.11))
+   var wet := 1.0-smoothstep(-.07,.18,contact.origin.y)
+   var hue := stone_tone.lerp(Color("#ad9c82"),rng.randf_range(.0,.47))
+   stone_colors.append(hue.darkened(.27*wet))
+  for index in rng.randi_range(2,6):
+   var point := bank+tangent*rng.randfn(0,2.02)+cross_bank*rng.randfn(0,1.44)
+   var contact: Transform3D = surface_at.call(point)
+   if contact.origin.y < -.08 or contact.origin.y > .56:
+    continue
+   var size := rng.randf_range(.32,1.24)
+   var alignment := atan2(tangent.y,tangent.x)+rng.randf_range(-.37,.37)
+   var twist := Basis(Vector3.UP,-alignment)
+   var axes := Vector3(size,rng.randf_range(.63,.92),rng.randf_range(.59,.89))
+   var frame := Transform3D((contact.basis*twist).scaled_local(axes),contact.origin+contact.basis.y*.023)
+   wood.append(frame)
+   wood_colors.append(Color("#594b3a").lerp(Color("#9a8770"),rng.randf()))
+ var surface := Forms.start()
+ Forms.cluster(surface,Vector3.ZERO,Vector3(.48,.39,.55),.24,Color.WHITE,7,4)
+ _batch(&"ShorePebbleBars",Forms.finish(surface),_material(Color.WHITE),stones,stone_colors)
+ var drift := Forms.start()
+ Forms.tube(drift,[Vector3(-.52,.016,.031),Vector3(-.23,.037,-.034),Vector3(.10,.026,-.014),Vector3(.43,.067,.062),Vector3(.56,.088,.084)],
+  [.012,.040,.029,.016,.006],Color.WHITE,7)
+ Forms.tube(drift,[Vector3(-.22,.031,-.022),Vector3(.10,.055,.123),Vector3(.25,.037,.239)],
+  [.027,.012,.004],Color(.88,.82,.73),6)
+ Forms.tube(drift,[Vector3(.10,.026,-.014),Vector3(.37,.12,-.105),Vector3(.47,.118,-.19)],
+  [.021,.014,.003],Color(.90,.83,.77),5)
+ var weathered := _material(Color.WHITE)
+ weathered.albedo_texture = bark_color
+ _batch(&"WaterlineDriftwood",Forms.finish(drift),weathered,wood,wood_colors)
+
+func _material(color: Color) -> StandardMaterial3D:
+ var result := StandardMaterial3D.new()
+ result.albedo_color = color
+ result.vertex_color_use_as_albedo = true
+ result.roughness = .94
+ return result
+
+func _grounded(contact: Transform3D, axes: Vector3, offset: float) -> Transform3D:
+ var twist := Basis(Vector3.UP,rng.randf_range(-PI,PI))
+ return Transform3D((contact.basis*twist).scaled_local(axes),contact.origin+contact.basis.y*offset)
+
+func _batch(label: StringName, mesh: Mesh, material: Material, transforms: Array, colors: PackedColorArray) -> void:
+ var batch := MultiMesh.new()
+ batch.transform_format = MultiMesh.TRANSFORM_3D
+ batch.use_colors = true
+ batch.mesh = mesh
+ batch.instance_count = transforms.size()
+ for index in transforms.size():
+  batch.set_instance_transform(index,transforms[index])
+  batch.set_instance_color(index,colors[index])
+ var instance := MultiMeshInstance3D.new()
+ instance.name = label
+ instance.multimesh = batch
+ instance.material_override = material
+ instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(instance)

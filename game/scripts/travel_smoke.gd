@@ -370,6 +370,26 @@ func check_expanded_woodland(game) -> void:
   if not terrain.is_empty():
    seams_are_solid = seams_are_solid and absf(terrain.position.y-pond.ground_height(point.x,point.y)) < .15
  check(seams_are_solid,"Terrain collision is continuous from the clearing across tile seams to the edge")
+ var cover := expansion.get_node("GroundCover")
+ check(cover.get_child_count()==6
+  and cover.get_children().all(func(batch):return batch is MultiMeshInstance3D and batch.multimesh.instance_count>0)
+  and cover.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Species-specific litter, pebble bars and driftwood populate the map without blocking it")
+ var exact_contacts := true
+ for point: Vector2 in [Vector2(8.13,-4.81),Vector2(17.997,-6.13),Vector2(18.004,-6.13),
+   Vector2(36.76,-26.27),Vector2(54.01,-13.73),Vector2(69.12,-1.81)]:
+  var foot: Transform3D = expansion.terrain_pose(point)
+  var support := pond.ground_hit(foot.origin+Vector3.UP*.08,foot.origin.y-.08,1)
+  exact_contacts = exact_contacts and not support.is_empty()
+  if not support.is_empty():
+   exact_contacts = exact_contacts and support.position.distance_to(foot.origin)<.002 and support.normal.dot(foot.basis.y)>.995
+ check(exact_contacts,"Litter and pebbles follow the exact terrain triangles across the clearing seam and lakebed")
+ var clearing_floor := pond.get_node("PondGround").material_override as ShaderMaterial
+ var outer_floor := expansion.floor_material as ShaderMaterial
+ check(clearing_floor!=null and outer_floor!=null and outer_floor.shader==clearing_floor.shader
+  and outer_floor.get_shader_parameter("exterior_tile")==true
+  and clearing_floor.get_shader_parameter("exterior_tile")==false,
+  "The clearing and terrain tiles share the mud, moss and trail shader")
  var mist := expansion.get_node("LakeMist")
  var rocks := expansion.get_node("LakeBoulders")
  check(mist.get_child_count()==4 and rocks.get_child_count()>=12
