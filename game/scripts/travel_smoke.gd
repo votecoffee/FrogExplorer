@@ -640,6 +640,27 @@ func run(game):
   check(wildlife.swimming_turtle.position.distance_to(turtle_before)>.02
    and wildlife.birds[0].position.distance_to(bird_before)>.10,
    "Pond wildlife moves during normal play")
+  var clock: float = wildlife.time
+  wildlife.time = .63
+  wildlife._update_turtles()
+  wildlife._update_squirrel()
+  var swimmer: Array = wildlife.swimming_turtle.get_meta("legs")
+  var basking_head: Node3D = wildlife.basking_turtle.get_meta("head")
+  var squirrel_feet: Array = wildlife.squirrel.get_meta("feet")
+  var wing_joints: Array = wildlife.dragonflies[0].get_meta("wings")
+  var paddle_angle: float = swimmer[0].rotation.y
+  var basking_angle := basking_head.rotation.y
+  var bound_angle: float = squirrel_feet[0].rotation.x
+  wildlife.time += .18
+  wildlife._update_turtles()
+  wildlife._update_squirrel()
+  check(wing_joints.size()==4 and absf(swimmer[0].rotation.y-paddle_angle)>.04
+   and absf(basking_head.rotation.y-basking_angle)>.012
+   and absf(squirrel_feet[0].rotation.x-bound_angle)>.05,
+   "Painted turtles paddle and bask, the squirrel bounds, and the darner has four wing joints")
+  wildlife.time = clock
+  wildlife._update_turtles()
+  wildlife._update_squirrel()
   var cues=wildlife.get_children().filter(func(node):return node is AudioStreamPlayer3D)
   check(cues.size()==3 and cues.all(func(cue):return cue.bus==game.POND_AMBIENCE_BUS and cue.stream.get_length()>2.0),
    "Spatial bird, frog and cricket clips share the pond's underwater audio bus")

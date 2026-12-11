@@ -2,7 +2,7 @@ extends RefCounted
 
 const Forms = preload("res://scripts/woodland_forms.gd")
 const COAT = preload("res://shaders/woodland_animal_surface.gdshader")
-enum { FUR, SCALES, FEATHERS, SKIN, AMPHIBIAN, SHELL }
+enum { FUR, SCALES, FEATHERS, SKIN, AMPHIBIAN, SHELL, PAINTED_TURTLE }
 
 static func material(type: int, stripes: bool = false, density: float = 1.0) -> ShaderMaterial:
  var surface := ShaderMaterial.new()

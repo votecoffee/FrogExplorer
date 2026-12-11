@@ -45,6 +45,12 @@ and [giant water bugs](https://mdc.mo.gov/discover-nature/field-guide/giant-wate
 and Butterflies and Moths of North America's profiles of [luna moths](https://www.butterfliesandmoths.org/species/Actias-luna)
 and [monarch butterflies](https://www.butterfliesandmoths.org/species/Danaus-plexippus).
 
+The starting pond wildlife took its markings and proportions from the
+[Tennessee Wildlife Resources Agency's eastern painted turtle profile](https://www.tn.gov/twra/wildlife/reptiles/turtle/eastern-painted-turtle.html),
+the [Cornell Lab's black-capped chickadee guide](https://www.allaboutbirds.org/guide/black-capped_chickadee),
+the [National Park Service's common green darner profile](https://www.nps.gov/articles/000/common-green-darner.htm),
+and the [Missouri Department of Conservation's eastern gray squirrel guide](https://mdc.mo.gov/magazines/missouri-conservationist/2025-12/wild-guide-eastern-gray-squirrel).
+
 The lake animals use the Cornell Lab guides to [mallards](https://www.allaboutbirds.org/guide/Mallard/id)
 and [Canada geese](https://www.allaboutbirds.org/guide/Canada_Goose/id), and the
 Missouri Department of Conservation profiles of [golden shiners](https://mdc.mo.gov/discover-nature/field-guide/golden-shiner),

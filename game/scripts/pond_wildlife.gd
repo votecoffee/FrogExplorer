@@ -1,6 +1,9 @@
-extends Node3D
+extends "res://scripts/woodland_animal_rig.gd"
 ## Small, non-colliding animals authored at pond scale.
 
+const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
+const MEMBRANE = preload("res://shaders/pond_dragonfly_wing.gdshader")
+const INK := Color("#272a2a")
 const SQUIRREL_PATH := [
  Vector2(1.60, 3.24), Vector2(.95, 3.74), Vector2(.22, 4.13), Vector2(-.72, 4.02), Vector2(-1.55, 4.36),
 ]
@@ -25,16 +28,18 @@ var time := 0.0
 var next_wake := .8
 var _wake: MeshInstance3D
 var _wake_material: StandardMaterial3D
-var _materials := {}
-var _body := SphereMesh.new()
+var _flight_feathers := StandardMaterial3D.new()
+var _wing_membrane := ShaderMaterial.new()
 var _calls: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 var _audio_enabled := false
 
 
 func _ready() -> void:
- _body.radial_segments = 10
- _body.rings = 6
+ _flight_feathers.vertex_color_use_as_albedo = true
+ _flight_feathers.cull_mode = BaseMaterial3D.CULL_DISABLED
+ _flight_feathers.roughness = .81
+ _wing_membrane.shader = MEMBRANE
  _rng.seed = 1374
  _audio_enabled = DisplayServer.get_name() != "headless"
  for cue in CALLS:
@@ -51,7 +56,7 @@ func _ready() -> void:
  for i in 2:
   birds.append(_bird("Chickadee%d" % (i + 1)))
  for i in DRAGONFLY_HOMES.size():
-  dragonflies.append(_dragonfly("Dragonfly%d" % (i + 1)))
+  dragonflies.append(_dragonfly("Dragonfly%d" % (i + 1), i==2))
  swimming_turtle = _turtle("SwimmingTurtle")
  _make_wake()
  basking_turtle = _turtle("BaskingTurtle")
@@ -69,43 +74,25 @@ func _animal(label: String) -> Node3D:
  return root
 
 
-func _paint(color: Color, sheet := false) -> StandardMaterial3D:
- if _materials.has(color):
-  return _materials[color]
- var material := StandardMaterial3D.new()
- material.albedo_color = color
- material.roughness = .85
- if sheet:
-  material.cull_mode = BaseMaterial3D.CULL_DISABLED
- _materials[color] = material
- return material
-
-
-func _part(parent: Node3D, center: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
- var part := MeshInstance3D.new()
- part.mesh = _body
- part.material_override = _paint(color)
- part.position = center
- part.scale = size
- # The animals are small enough that separate moving shadows add little.
- part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- parent.add_child(part)
- return part
-
-
-func _wing(parent: Node3D, side: int, outline: PackedVector2Array, color: Color) -> Node3D:
- var pivot := Node3D.new()
- pivot.position.x = side * .022
- parent.add_child(pivot)
- var surface := SurfaceTool.new()
- surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+func _wing(parent: Node3D, side: float, hinge: Vector3, outline: PackedVector2Array,
+           material: Material) -> Node3D:
+ var pivot := _pivot(parent, hinge)
+ var surface := Forms.start()
+ var bounds := Rect2(outline[0], Vector2.ZERO)
+ for point in outline:
+  bounds = bounds.expand(point)
  for i in range(1, outline.size() - 1):
   for p in [outline[0], outline[i], outline[i + 1]]:
+   var uv: Vector2 = (p-bounds.position)/bounds.size
    surface.set_normal(Vector3.UP)
-   surface.add_vertex(Vector3(side * p.x, 0.0, p.y))
+   surface.set_uv(uv)
+   var coverts := Color("#797f7c").lerp(Color("#383e3e"), smoothstep(.43, .86, uv.x))
+   var edging := .13 if i%2==0 and p==outline[i+1] and uv.x>.50 else 0.0
+   surface.set_color(coverts.lightened(edging))
+   surface.add_vertex(Vector3(side*p.x, sin(uv.y*PI)*.006*(1.0-uv.x), p.y))
  var wing := MeshInstance3D.new()
  wing.mesh = surface.commit()
- wing.material_override = _paint(color, true)
+ wing.material_override = material
  wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  pivot.add_child(wing)
  return pivot
@@ -113,58 +100,131 @@ func _wing(parent: Node3D, side: int, outline: PackedVector2Array, color: Color)
 
 func _bird(label: String) -> Node3D:
  var bird := _animal(label)
- var slate := Color("#626864")
- var black := Color("#23272a")
- var cream := Color("#e3dfc3")
- _part(bird, Vector3(0, -.009, .014), Vector3(.083, .081, .162), cream)
- _part(bird, Vector3(0, .020, .017), Vector3(.083, .055, .152), slate)
- _part(bird, Vector3(0, .036, -.061), Vector3(.054, .057, .067), black)
- _part(bird, Vector3(0, .028, -.098), Vector3(.022, .017, .034), black)
- _part(bird, Vector3(0, .006, .100), Vector3(.044, .018, .114), slate)
+ var slate := Color("#6f7470")
+ var cream := Color("#bfb69d")
+ var feathers := Meshes.material(Meshes.FEATHERS)
+ Meshes.loft(bird, [
+  Vector4(-.079,.008,.010,.016),Vector4(-.058,.004,.029,.031),
+  Vector4(-.019,-.004,.042,.043),Vector4(.026,-.001,.040,.032),
+  Vector4(.060,.006,.028,.021),Vector4(.089,.010,.010,.009)
+ ],slate,cream,feathers,20)
+ var face := Meshes.material(Meshes.FEATHERS,false,1.23)
+ face.set_shader_parameter("chickadee_cheeks",true)
+ Meshes.loft(bird, [
+  Vector4(-.101,.026,.005,.007),Vector4(-.089,.031,.019,.022),
+  Vector4(-.074,.032,.031,.028),Vector4(-.051,.031,.033,.029),
+  Vector4(-.027,.027,.021,.022),Vector4(-.015,.014,.008,.009)
+ ],INK,INK.darkened(.11),face,20)
+ _taper(bird,[Vector3(0,.024,-.091),Vector3(0,.022,-.107),Vector3(0,.020,-.125)],
+  [.011,.007,.001],INK,8)
+ Meshes.loft(bird,[
+  Vector4(.063,.009,.012,.007),Vector4(.093,.006,.019,.006),
+  Vector4(.147,.013,.023,.004),Vector4(.160,.014,.018,.002)
+ ],Color("#535c5a"),Color("#75786d"),feathers,14)
  var pivots: Array[Node3D] = []
- for side in [-1, 1]:
-  _part(bird, Vector3(.019 * side, .029, -.064), Vector3(.019, .026, .044), Color("#efe9d5"))
-  pivots.append(_wing(bird, side, PackedVector2Array([
-   Vector2(0, -.046), Vector2(.080, -.085), Vector2(.171, -.068), Vector2(.156, -.012),
-   Vector2(.125, .036), Vector2(.072, .059), Vector2(0, .053),
-  ]), Color("#424b4d")))
+ for side: float in [-1.0,1.0]:
+  _piece(bird,Color("#171a1a"),Vector3(side*.028,.039,-.079),Vector3.ONE*.010)
+  _link(bird,Color("#666461"),Vector3(side*.020,-.035,.012),Vector3(side*.024,-.039,.057),.009)
+  var wing := _wing(bird,side,Vector3(side*.029,.020,-.010),PackedVector2Array([
+   Vector2(0,-.029),Vector2(.043,-.050),Vector2(.106,-.054),Vector2(.151,-.032),
+   Vector2(.161,-.020),Vector2(.154,-.010),Vector2(.150,-.011),Vector2(.150,-.004),
+   Vector2(.137,.010),Vector2(.132,.010),Vector2(.129,.017),Vector2(.118,.027),
+   Vector2(.111,.025),Vector2(.106,.032),Vector2(.092,.039),Vector2(.083,.038),
+   Vector2(.070,.047),Vector2(.047,.042),Vector2(.017,.031)
+  ]),_flight_feathers)
+  Meshes.loft(wing,[
+   Vector4(-.015,.002,.010,.005),Vector4(.014,.004,.029,.009),
+   Vector4(.047,.005,.032,.009),Vector4(.080,.003,.027,.007),
+   Vector4(.108,.002,.017,.004),Vector4(.122,.001,.003,.002)
+  ],Color("#68726e"),Color("#717770"),feathers,14).rotation.y = side*PI*.5
+  pivots.append(wing)
  bird.set_meta("wings", pivots)
  return bird
 
 
-func _dragonfly(label: String) -> Node3D:
+func _dragonfly(label: String, female: bool) -> Node3D:
  var insect := _animal(label)
- _part(insect, Vector3(0, 0, .030), Vector3(.018, .021, .133), Color("#2e797b"))
- _part(insect, Vector3(0, 0, -.037), Vector3(.033, .026, .052), Color("#32665a"))
- _part(insect, Vector3(0, .009, -.065), Vector3(.039, .024, .025), Color("#294c42"))
+ var green := Color("#62744c")
+ var shell := Meshes.material(Meshes.SHELL,false,1.20)
+ Meshes.loft(insect,[
+  Vector4(-.043,.002,.006,.008),Vector4(-.030,.003,.014,.014),
+  Vector4(-.011,.002,.015,.013),Vector4(.008,.001,.010,.009),
+  Vector4(.023,0,.006,.008)
+ ],green,Color("#818663"),shell,16)
+ Meshes.loft(insect,[
+  Vector4(.012,-.001,.008,.007),Vector4(.035,-.002,.009,.008),
+  Vector4(.076,-.003,.007,.006),Vector4(.112,-.003,.006,.005),
+  Vector4(.143,-.002,.003,.003),Vector4(.156,-.001,.001,.001)
+ ],Color("#253936"),Color("#47686a"),shell,14)
+ _piece(insect,green,Vector3(0,.005,-.046),Vector3(.029,.022,.021))
  var pivots: Array[Node3D] = []
- for side in [-1, 1]:
-  pivots.append(_wing(insect, side, PackedVector2Array([
-   Vector2(0, -.032), Vector2(.083, -.058), Vector2(.111, -.047), Vector2(.087, -.026), Vector2(0, -.018),
-  ]), Color("#adcbd0")))
-  pivots.append(_wing(insect, side, PackedVector2Array([
-   Vector2(0, -.013), Vector2(.092, .005), Vector2(.118, .023), Vector2(.068, .034), Vector2(0, .001),
-  ]), Color("#b8d0c9")))
+ for side: float in [-1.0,1.0]:
+  var eye := _piece(insect,Color("#49633f"),Vector3(side*.009,.010,-.049),Vector3(.018,.019,.020))
+  var glass := (eye.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+  glass.roughness = .35
+  eye.material_override = glass
+  for segment in 7:
+   var reduction := 1.0-segment*.096
+   var band := Color("#6299ac") if segment<5 else Color("#545c53")
+   if female:
+    band = band.lerp(Color("#906d58"),.79)
+   _piece(insect,band,Vector3(side*.005*reduction,.0025,.031+segment*.016),
+    Vector3(.0085*reduction,.009*reduction,.013))
+  for leg in 3:
+   var foot := Vector3(side*(.018+leg*.004),-.017,-.036+leg*.018)
+   _link(insect,INK,Vector3(side*.009,-.004,-.028+leg*.012),foot,.0025)
+   _link(insect,INK,foot,foot+Vector3(side*.006,-.010,-.009),.0012)
+  pivots.append(_wing(insect,side,Vector3(side*.011,.009,-.017),PackedVector2Array([
+   Vector2(0,-.007),Vector2(.038,-.015),Vector2(.094,-.024),Vector2(.134,-.024),
+   Vector2(.151,-.016),Vector2(.143,-.005),Vector2(.111,.006),Vector2(.047,.007),Vector2(.012,.002)
+  ]),_wing_membrane))
+  pivots.append(_wing(insect,side,Vector3(side*.012,.007,.002),PackedVector2Array([
+   Vector2(0,-.005),Vector2(.052,-.005),Vector2(.111,.009),Vector2(.140,.025),Vector2(.145,.037),
+   Vector2(.131,.046),Vector2(.095,.044),Vector2(.044,.022),Vector2(.008,.003)
+  ]),_wing_membrane))
  insect.set_meta("wings", pivots)
  return insect
 
 
 func _turtle(label: String) -> Node3D:
  var turtle := _animal(label)
- var olive := Color("#49614a")
- var bronze := Color("#ab8150")
- _part(turtle, Vector3(0, .006, 0), Vector3(.233, .057, .323), bronze)
- _part(turtle, Vector3(0, .039, .006), Vector3(.224, .105, .308), Color("#514936"))
- _part(turtle, Vector3(0, .044, -.173), Vector3(.062, .068, .103), olive)
- _part(turtle, Vector3(0, .029, -.116), Vector3(.049, .046, .119), olive)
- _part(turtle, Vector3(0, -.012, .167), Vector3(.034, .027, .071), olive)
+ var olive := Color("#414b3c")
+ var bronze := Color("#97764d")
+ var shell := Meshes.material(Meshes.PAINTED_TURTLE)
+ Meshes.loft(turtle,[
+  Vector4(-.154,.030,.013,.009),Vector4(-.141,.035,.066,.021),
+  Vector4(-.101,.041,.101,.040),Vector4(-.043,.043,.117,.049),
+  Vector4(.017,.043,.124,.052),Vector4(.080,.039,.111,.045),
+  Vector4(.127,.035,.084,.030),Vector4(.154,.027,.047,.014),Vector4(.168,.024,.011,.005)
+ ],Color("#424535"),bronze,shell,32)
+ var flesh := Meshes.material(Meshes.SCALES,false,1.45)
+ flesh.set_shader_parameter("painted_turtle_stripes",true)
+ var head := _pivot(turtle,Vector3(0,.024,-.118))
+ Meshes.loft(head,[
+  Vector4(-.127,.021,.006,.006),Vector4(-.115,.024,.016,.009),
+  Vector4(-.091,.027,.026,.017),Vector4(-.067,.026,.025,.019),
+  Vector4(-.043,.018,.017,.013),Vector4(-.014,.011,.014,.011),Vector4(.023,.012,.009,.006)
+ ],olive,Color("#68634b"),flesh,22)
+ _taper(turtle,[Vector3(0,.016,.128),Vector3(.004,.006,.159),
+  Vector3(.010,-.005,.197),Vector3(.021,-.007,.215)],[.017,.013,.007,.001],olive,8)
  var legs: Array[Node3D] = []
- for side in [-1, 1]:
-  _part(turtle, Vector3(.025 * side, .041, -.191), Vector3(.012, .012, .041), Color("#d7af61"))
-  _part(turtle, Vector3(.025 * side, .057, -.197), Vector3(.011, .011, .010), Color("#242822"))
-  for z in [-.085, .090]:
-   var flipper := _part(turtle, Vector3(.106 * side, -.012, z), Vector3(.082, .034, .041), olive)
-   legs.append(flipper)
+ for side: float in [-1.0,1.0]:
+  _piece(head,Color("#867a52"),Vector3(side*.023,.032,-.100),Vector3(.012,.012,.013))
+  _piece(head,INK,Vector3(side*.027,.033,-.101),Vector3.ONE*.008)
+  _link(head,INK,Vector3(side*.007,.016,-.126),Vector3(side*.021,.016,-.094),.0029)
+  for z: float in [-.086,.091]:
+   var hip := _pivot(turtle,Vector3(side*.067,.021,z))
+   var knuckle := Vector3(side*.054,-.015,.017)
+   var palm := Vector3(side*.082,-.020,-.010 if z<0 else .022)
+   _link(hip,olive,Vector3.ZERO,knuckle,.027)
+   _link(hip,olive,knuckle,palm,.019)
+   _piece(hip,olive,palm,Vector3(.035,.018,.038)).rotation.y = side*.29
+   _link(hip,Color("#8d5835"),Vector3(side*.033,.009,.006),Vector3(side*.068,-.009,.013),.005)
+   for digit in 4:
+    var offset := Vector3(side*digit*.002,.001,.009*(digit-1.5))
+    _link(hip,Color("#b6a581"),palm+offset,palm+offset+Vector3(side*.018,-.003,offset.z*.7),.0024)
+   legs.append(hip)
+ turtle.set_meta("head",head)
  turtle.set_meta("legs", legs)
  return turtle
 
@@ -194,25 +254,51 @@ func _make_wake() -> void:
 
 func _squirrel() -> Node3D:
  var animal := _animal("BankSquirrel")
- var russet := Color("#815134")
- var pale := Color("#ceac80")
- _part(animal, Vector3(0, .098, .013), Vector3(.126, .141, .237), russet)
- _part(animal, Vector3(0, .062, -.030), Vector3(.097, .091, .141), pale)
- _part(animal, Vector3(0, .135, -.126), Vector3(.099, .097, .117), russet)
- _part(animal, Vector3(0, .113, -.187), Vector3(.053, .043, .059), pale)
- _part(animal, Vector3(0, .122, -.211), Vector3(.025, .020, .022), Color("#272321"))
- for side in [-1, 1]:
-  _part(animal, Vector3(.030 * side, .181, -.103), Vector3(.032, .056, .038), russet)
-  _part(animal, Vector3(.041 * side, .146, -.154), Vector3(.012, .014, .011), Color("#272321"))
-  for z in [-.099, .075]:
-   _part(animal, Vector3(.046 * side, .023, z), Vector3(.053, .048, .071), russet)
- var tail := Node3D.new()
- tail.position = Vector3(0, .10, .10)
- animal.add_child(tail)
- var base := _part(tail, Vector3(0, .065, .077), Vector3(.106, .185, .215), Color("#71462e"))
- base.rotation.x = -.67
- var tip := _part(tail, Vector3(0, .185, .127), Vector3(.120, .203, .164), russet)
- tip.rotation.x = .25
+ var grizzled := Color("#6d6b62")
+ var pale := Color("#b7b0a0")
+ var fur := Meshes.material(Meshes.FUR,false,1.30)
+ Meshes.loft(animal,[
+  Vector4(-.177,.129,.004,.005),Vector4(-.159,.125,.031,.039),
+  Vector4(-.104,.111,.053,.050),Vector4(-.054,.111,.055,.048),
+  Vector4(.015,.103,.059,.051),Vector4(.069,.113,.069,.064),
+  Vector4(.115,.122,.055,.055),Vector4(.151,.122,.028,.024),Vector4(.167,.124,.003,.004)
+ ],grizzled,pale,fur,28)
+ var head := _pivot(animal,Vector3(0,.143,-.139))
+ Meshes.loft(head,[
+  Vector4(-.103,-.015,.009,.007),Vector4(-.087,-.012,.022,.014),
+  Vector4(-.066,-.004,.032,.026),Vector4(-.035,.008,.046,.040),
+  Vector4(-.008,.010,.045,.039),Vector4(.023,.006,.035,.035),Vector4(.040,.000,.007,.008)
+ ],grizzled,pale,fur,22)
+ _piece(head,INK,Vector3(0,-.012,-.104),Vector3(.023,.014,.018))
+ var feet: Array[Node3D] = []
+ for side: float in [-1.0,1.0]:
+  _piece(head,grizzled,Vector3(side*.035,.050,.008),Vector3(.027,.037,.018)).rotation.z = side*-.28
+  _piece(head,Color("#7a6860"),Vector3(side*.037,.053,.000),Vector3(.016,.026,.008)).rotation.z = side*-.28
+  _piece(head,Color("#a49780"),Vector3(side*.041,.017,-.053),Vector3(.014,.016,.017))
+  _piece(head,INK,Vector3(side*.046,.018,-.053),Vector3(.010,.013,.014))
+  for whisker in 2:
+   _link(head,Color("#b4a793"),Vector3(side*.018,-.014,-.091),
+    Vector3(side*(.045+.008*whisker),-.011-whisker*.010,-.108+whisker*.016),.0012)
+  for z: float in [-.100,.083]:
+   var leg := _pivot(animal,Vector3(side*.049,.084,z))
+   var thigh := Vector3(side*.007,-.033,.021 if z>0 else -.005)
+   var heel := Vector3(side*.011,-.068,-.021 if z>0 else -.016)
+   _taper(leg,[Vector3(0,.009,.002),thigh,heel+Vector3(0,.013,.005),heel],
+    [.029 if z>0 else .018,.020 if z>0 else .014,.010,.008],grizzled,10)
+   _piece(leg,Color("#716453"),heel+Vector3(0,-.004,-.015),Vector3(.025,.018,.046))
+   for digit in 3:
+    var base := heel+Vector3((digit-1)*.006,-.005,-.026)
+    _link(leg,Color("#847666"),base,base+Vector3(0,-.003,-.011),.0039)
+   feet.append(leg)
+ var tail := _pivot(animal,Vector3(0,.131,.145))
+ Meshes.loft(tail,[
+  Vector4(-.008,0,.010,.011),Vector4(.026,-.004,.020,.021),
+  Vector4(.076,-.016,.039,.033),Vector4(.134,-.014,.061,.049),
+  Vector4(.194,.003,.068,.053),Vector4(.250,.026,.060,.048),
+  Vector4(.296,.067,.043,.036),Vector4(.323,.101,.021,.018),Vector4(.340,.141,.002,.002)
+ ],Color("#57574f"),Color("#ada492"),Meshes.material(Meshes.FUR,false,.86),26).rotation.x = -1.04
+ animal.set_meta("head",head)
+ animal.set_meta("feet",feet)
  animal.set_meta("tail", tail)
  return animal
 
@@ -228,10 +314,6 @@ func _insect_position(t: float, index: int) -> Vector3:
  return DRAGONFLY_HOMES[index] + Vector3(.48 * stretch * absf(stretch), .12 * sin(t * 4.6 + phase), .36 * sin(t * 2.23 + phase))
 
 
-func _face(node: Node3D, towards: Vector3) -> void:
- node.rotation.y = atan2(-towards.x, -towards.z)
-
-
 func _process(delta: float) -> void:
  time += delta
  for call in _calls:
@@ -245,19 +327,29 @@ func _process(delta: float) -> void:
   var bird := birds[i]
   var phase := i * 2.04
   bird.position = _bird_position(time, phase)
-  _face(bird, _bird_position(time + .04, phase) - bird.position)
-  bird.rotation.z = -.21
-  var amplitude := .24 + .63 * smoothstep(-.45, .75, sin(time * 2.45 + phase))
+  var vector := _bird_position(time+.04,phase)-bird.position
+  _face(bird,Vector2(vector.x,vector.z))
+  bird.rotation.x = clampf(vector.y*3.2,-.17,.17)
+  bird.rotation.z = -.17+.074*sin(time*1.44+phase)
+  var power := smoothstep(-.40,.67,sin(time*2.45+phase))
+  var beat := sin(time*40.0+phase)
   var wings: Array = bird.get_meta("wings")
-  wings[0].rotation.z = sin(time * 38.0 + phase) * amplitude
-  wings[1].rotation.z = -wings[0].rotation.z
+  for n in wings.size():
+   var side := -1.0 if n==0 else 1.0
+   wings[n].rotation.y = side*(.20+.45*(1.0-power)+.10*beat*power)
+   wings[n].rotation.z = side*(.10+.72*beat)*(.26+.74*power)
  for i in dragonflies.size():
   var insect := dragonflies[i]
   insect.position = _insect_position(time, i)
-  _face(insect, _insect_position(time + .06, i) - insect.position)
+  var vector := _insect_position(time+.06,i)-insect.position
+  _face(insect,Vector2(vector.x,vector.z))
+  insect.rotation.x = clampf(vector.y*2.9,-.24,.24)
   var wings: Array = insect.get_meta("wings")
   for n in wings.size():
-   wings[n].rotation.z = sin(time * 84.0 - n * .55 + i) * .45 * (-1.0 if n >= 2 else 1.0)
+   var side := -1.0 if n<2 else 1.0
+   var beat := time*103.0-(n%2)*1.21+i
+   wings[n].rotation.z = side*(.53*sin(beat)+.08)
+   wings[n].rotation.y = side*.15*cos(beat-.38)
  _update_turtles()
  _update_squirrel()
 
@@ -271,10 +363,15 @@ func _update_turtles() -> void:
  var a := time * .34 + .68
  var p := Vector3(.32 + 1.12 * cos(a), -.036 + .012 * sin(time * 3.0), .48 + .68 * sin(a))
  swimming_turtle.position = p
- _face(swimming_turtle, Vector3(-1.12 * sin(a), 0, .68 * cos(a)))
+ _face(swimming_turtle,Vector2(-1.12*sin(a),.68*cos(a)))
  var legs: Array = swimming_turtle.get_meta("legs")
  for i in legs.size():
-  legs[i].rotation.y = (.24 if i < 2 else -.24) * sin(time * 4.1 + i * 1.5)
+  var stroke: float = time*5.3+(i%2)*1.12+(0.0 if i<2 else PI)
+  var side := -1.0 if i<2 else 1.0
+  legs[i].rotation.y = side*(.08+.41*sin(stroke))
+  legs[i].rotation.z = side*.17*cos(stroke)
+ var swimmer_head: Node3D = swimming_turtle.get_meta("head")
+ swimmer_head.rotation.x = .07+.10*sin(time*5.3-.42)
  if time >= next_wake:
   _wake.position = Vector3(p.x, .011, p.z)
   _wake.show()
@@ -284,6 +381,9 @@ func _update_turtles() -> void:
   _wake.scale = Vector3.ONE * lerpf(.88, 2.65, progress)
   _wake_material.albedo_color = Color(.63, .76, .71, .27 * (1.0 - progress))
  basking_turtle.rotation.x = .038 + .015 * sin(time * 1.65)
+ var basking_head: Node3D = basking_turtle.get_meta("head")
+ basking_head.rotation.y = .15*sin(time*.79)
+ basking_head.rotation.x = -.062+.032*sin(time*1.9)
 
 
 func _update_squirrel() -> void:
@@ -300,7 +400,15 @@ func _update_squirrel() -> void:
  var p := start.lerp(finish, moving)
  var bound := sin(minf(moving * PI * 3.0, PI * 3.0))
  squirrel.position = Vector3(p.x, ground_at.call(p.x, p.y) + .043 * bound * bound, p.y)
- _face(squirrel, Vector3(finish.x - start.x, 0.0, finish.y - start.y))
+ _face(squirrel,finish-start)
+ var trot := smoothstep(.16,.29,progress)*(1.0-smoothstep(.84,.96,progress))
+ var feet: Array = squirrel.get_meta("feet")
+ for n in feet.size():
+  var phase := (.44 if n>=2 else 0.0)+PI*(n%2)
+  feet[n].rotation.x = .57*trot*sin(moving*TAU*3.0+phase)
+ var head: Node3D = squirrel.get_meta("head")
+ head.rotation.x = -.16*(1.0-trot)*(.38+.62*sin(time*2.5))+.11*trot*bound
+ head.rotation.y = .19*(1.0-trot)*sin(time*1.48)
  var tail: Node3D = squirrel.get_meta("tail")
- tail.rotation.x = .19 * sin(time * 7.8) + .08 * bound
- tail.rotation.z = .14 * sin(time * 4.1)
+ tail.rotation.x = .09*sin(time*4.2)+.15*trot*bound
+ tail.rotation.z = .12*sin(time*2.9)
