@@ -75,6 +75,8 @@ The flock reactions draw on [Cornell Lab observations of mallards feeding in gro
 and [waterfowl research on vigilance and interrupted feeding](https://pmc.ncbi.nlm.nih.gov/articles/PMC3080407/).
 The responses to a passing frog draw on observations of [schooling fish turning to escape](https://pmc.ncbi.nlm.nih.gov/articles/PMC3680440/)
 and [crayfish guarding or retreating](https://pubmed.ncbi.nlm.nih.gov/16547306/).
+The crayfish's backward swim and curling abdomen follow the [Missouri Department of Conservation's tail-flip description](https://mdc.mo.gov/magazines/xplor/2026-05/how-catch-crayfish)
+and [research on crayfish escape swimming](https://pmc.ncbi.nlm.nih.gov/articles/PMC11288282/).
 The staggered fish escape takes cues from [measured startle waves in golden shiners](https://pmc.ncbi.nlm.nih.gov/articles/PMC4403201/)
 and [research on fast-start body bends](https://pubmed.ncbi.nlm.nih.gov/29487155/).
 

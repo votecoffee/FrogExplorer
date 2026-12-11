@@ -270,7 +270,9 @@ When a frog gets close, nearby ducks or geese follow the first bird to notice
 it. They raise their heads, stop feeding and paddle clear with room between
 them. Startled shiners and perch flick their tails into a quick turn. The
 reaction travels through the school as the fish spread out and dive, then
-they come back together. Crayfish raise their claws as they back away.
+they come back together. Crayfish raise their claws and back away. Get
+closer in deeper water and they curl their tails to shoot backward before
+settling on the lakebed.
 Nearby crowns filter light through gaps in the leaves. The breeze moves
 the crowns, fern fronds, and cattail tops while the roots stay in place.
 

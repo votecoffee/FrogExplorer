@@ -453,6 +453,7 @@ func check_expanded_woodland(game) -> void:
  wildlife._process(0.0)
  check_lake_reactions(game,wildlife)
  check_fish_escape_wave(game,wildlife)
+ check_crayfish_tail_flip(game,wildlife)
  check_waterfowl_flocks(game,wildlife)
  check_waterfowl_feeding(game,wildlife)
  var visitors := pond.visitors
@@ -922,13 +923,16 @@ func check_lake_reactions(game, wildlife: Node3D) -> void:
  wildlife._process(.24)
  check(duck.offset.x<-.65 and duck.wake.scale.z>1.20 and absf(duck.node.position.y)<.06,
   "The duck paddles away from a nearby frog and leaves a longer surface wake")
- sample_wildlife_frog(game,crawdad.node.global_position+Vector3.RIGHT*.24)
- wildlife._process(.24)
- var retreat: float = crawdad.offset.length()
  var claw: Node3D = crawdad.claws[0]
+ var defended := false
+ sample_wildlife_frog(game,crawdad.node.global_position+Vector3.RIGHT*.59)
+ for step in 16:
+  wildlife._process(.02)
+  defended = defended or claw.rotation.x>.19
+ var retreat: float = crawdad.offset.length()
  var position: Vector3 = crawdad.node.global_position
  var ground: float = game.woodland.ground_height(position.x,position.z)
- check(crawdad.offset.x<-.30 and claw.rotation.x>.18 and absf(position.y-ground-.015)<.002,
+ check(crawdad.offset.x<-.16 and defended and crawdad.flip.is_empty() and absf(position.y-ground-.015)<.002,
   "The crawdad backs away with raised claws while staying on the lakebed")
  game.woodland.update_wildlife_players(game.party.records)
  wildlife._process(.85)
@@ -943,7 +947,85 @@ func check_lake_reactions(game, wildlife: Node3D) -> void:
    reset_waterfowl_alarm(animal)
   elif animal.kind=="fish":
    animal.escape_at = -INF
+  elif animal.kind=="crawdad":
+   reset_crayfish_motion(animal)
  wildlife.school_ready_at.fill(0.0)
+ wildlife._process(0.0)
+
+func reset_crayfish_motion(crayfish: Dictionary) -> void:
+ crayfish.guard = 0.0
+ crayfish.flip = {}
+ crayfish.next_flip = 0.0
+ crayfish.offset = Vector2.ZERO
+
+func check_crayfish_tail_flip(game, wildlife: Node3D) -> void:
+ var clock: float = wildlife.elapsed
+ var wave_ready: PackedFloat64Array = wildlife.school_ready_at.duplicate()
+ var originals: Array[Dictionary] = []
+ for index in wildlife.animals.size():
+  originals.append(wildlife.animals[index])
+  wildlife.animals[index] = originals[-1].duplicate(true)
+ var world: WoodlandWorld = game.woodland
+ var crayfish: Dictionary = wildlife.animals[16]
+ var node: Node3D = crayfish.node
+ var tail: Node3D = crayfish.fan
+ var front_leg: Node3D = crayfish.legs[0]
+ reset_crayfish_motion(crayfish)
+ crayfish.center = Vector2(-17.9,7.7)
+ crayfish.radii = Vector2.ZERO
+ wildlife.elapsed = .76
+ wildlife._process(0.0)
+ var start := node.global_position
+ var other: Dictionary = wildlife.animals[17]
+ sample_wildlife_frog(game,start+Vector3.RIGHT*.26)
+ wildlife._process(.02)
+ check(not crayfish.flip.is_empty() and start.distance_to(node.global_position)<.004 and other.flip.is_empty(),
+  "Only the close crayfish braces and starts its tail flip from the existing foothold")
+ if not crayfish.flip.is_empty():
+  var landing: Vector2 = crayfish.flip.from+crayfish.flip.path
+  for step in 14:
+   wildlife._process(.02)
+  var curl := 0.0
+  for joint in crayfish.abdomen:
+   curl += joint.rotation.x
+  var at := node.global_position
+  var bed: float = world.ground_height(at.x,at.z)
+  var backward := (node.global_position-start).dot(node.global_transform.basis.z)
+  check(curl>2.1 and tail.rotation.x>.16 and backward>.45 and at.y>bed+.12
+   and absf(front_leg.rotation.z)>.25 and at.y<-.19,
+   "The segmented abdomen curls under the body, the legs tuck, and the crayfish jets backward above the bed")
+  world.update_wildlife_players(game.party.records)
+  var limit: float = wildlife.elapsed+1.0
+  while not crayfish.flip.is_empty() and wildlife.elapsed<limit:
+   wildlife._process(.02)
+  var landed := node.global_position
+  check(crayfish.flip.is_empty() and Vector2(node.position.x,node.position.z).distance_to(landing)<.006
+   and absf(landed.y-world.ground_height(landed.x,landed.z)-.015)<.005
+   and absf(tail.rotation.x)<.02 and absf(node.rotation.x)<.02,
+   "The crayfish unfolds and returns to the lakebed at the end of the escape")
+  var stride := front_leg.rotation.y
+  wildlife._process(.18)
+  check(absf(front_leg.rotation.y-stride)>.035 and node.global_position.distance_to(landed)>.06,
+   "Walking resumes after the tail flip ends")
+
+ reset_crayfish_motion(crayfish)
+ crayfish.center = wildlife._feeding_shoal(Vector2(19,8),.175,0.0)
+ wildlife._process(0.0)
+ var bank := node.global_position
+ var inward: Vector2 = -crayfish.center.normalized()
+ sample_wildlife_frog(game,bank+Vector3(inward.x,0,inward.y)*.19)
+ for step in 24:
+  wildlife._process(.02)
+ var near_bank := node.global_position
+ check(crayfish.flip.is_empty() and crayfish.guard>.28
+  and is_finite(world.water_level_at(near_bank.x,near_bank.z))
+  and absf(near_bank.y-world.ground_height(near_bank.x,near_bank.z)-.015)<.005,
+  "A threatened crayfish stays grounded where the water is too shallow to tail flip")
+ world.update_wildlife_players(game.party.records)
+ for index in originals.size():
+  wildlife.animals[index] = originals[index]
+ wildlife.school_ready_at = wave_ready
+ wildlife.elapsed = clock
  wildlife._process(0.0)
 
 func arrange_school(wildlife: Node3D, centers: Array[Vector2]) -> void:

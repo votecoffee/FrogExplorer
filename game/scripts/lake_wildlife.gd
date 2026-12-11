@@ -9,6 +9,10 @@ const FISH_ESCAPE_INTERVAL := 2.45
 const FORAGE_BOUT := 4.8
 const WATERFOWL_NOTICE := 2.85
 const ALARM_THRESHOLD := .23
+const CRAYFISH_FLIP_RADIUS := .54
+const CRAYFISH_FLIP_RANGE := 1.51
+const CRAYFISH_FLIP_TIME := .96
+const CRAYFISH_FLIP_BED := -.24
 const RESPONSE := {
  "bird": {"notice":WATERFOWL_NOTICE,"retreat":2.55,"bed_limit":-.14},
  "fish": {"notice":SCHOOL_NOTICE,"retreat":2.80,"bed_limit":-.54},
@@ -288,24 +292,33 @@ func _crawdad(index: int) -> void:
   Vector4(-.020,.103,.077,.052),Vector4(.048,.099,.075,.044),
   Vector4(.080,.086,.059,.035)
  ],olive,underside,shell,24)
+ var abdomen: Array[Node3D] = []
+ var tail_base := crawdad
  for segment in 6:
-  var z := .059+segment*.025
+  var band := _pivot(tail_base,Vector3(0,.082,.059) if segment==0 else Vector3(0,-.005,.025))
+  band.name = "Abdomen%d" % (segment+1)
+  abdomen.append(band)
+  tail_base = band
   var width := .065-segment*.006
   var height := .034-segment*.003
-  var center := .082-segment*.005
-  Meshes.loft(crawdad,[
-   Vector4(z,center,width*.93,height*.82),Vector4(z+.010,center,width,height),
-   Vector4(z+.027,center,width*.90,height*.86)
+  Meshes.loft(band,[
+   Vector4(-.003,0,width*.93,height*.80),Vector4(.010,0,width,height),
+   Vector4(.027,0,width*.90,height*.86)
   ],clay.darkened(.025*segment),underside,shell,16)
+  _piece(band,hinge,Vector3.ZERO,Vector3(width*1.58,height*1.58,.021))
   for side: float in [-1.0,1.0]:
-   _piece(crawdad,hinge,Vector3(side*width*.57,center+height*.85,z+.016),Vector3(width*.35,.006,.017))
+   _piece(band,hinge,Vector3(side*width*.57,height*.85,.016),Vector3(width*.35,.006,.017))
+ var fan := _pivot(tail_base,Vector3(0,-.011,.015))
+ fan.name = "TailFan"
+ var lobes: Array[Node3D] = []
  for lobe in 5:
-  var tail := _pivot(crawdad,Vector3((lobe-2)*.014,.046,.199))
+  var tail := _pivot(fan,Vector3((lobe-2)*.014,0.0,0.0))
   tail.rotation.y = (lobe-2)*.18
   Meshes.loft(tail,[
    Vector4(-.010,.002,.006,.006),Vector4(.016,.000,.014,.006),
    Vector4(.044,-.002,.013,.004),Vector4(.061,-.002,.006,.002)
   ],olive,underside,shell,10)
+  lobes.append(tail)
  var legs: Array[Node3D] = []
  var claws: Array[Node3D] = []
  var jaws: Array[Node3D] = []
@@ -350,7 +363,8 @@ func _crawdad(index: int) -> void:
    legs.append(hip)
  var homes := [Vector2(-19,7),Vector2(-14,12.9),Vector2(-22,-2.0),Vector2(7,18),Vector2(19,9)]
  animals.append({"node":crawdad,"center":homes[index],"radii":Vector2(1.3,1.1),
-  "rate":.18,"phase":index*1.74,"legs":legs,"claws":claws,"jaws":jaws,"kind":"crawdad"})
+  "rate":.18,"phase":index*1.74,"legs":legs,"claws":claws,"jaws":jaws,"kind":"crawdad",
+  "abdomen":abdomen,"fan":fan,"lobes":lobes,"guard":0.0,"flip":{},"next_flip":0.0})
 
 
 func _wake_ribbons() -> ArrayMesh:
@@ -691,6 +705,107 @@ func _stay_in_water(home: Vector2, offset: Vector2, bed_limit: float) -> Vector2
    dry = middle
  return offset*wet
 
+func _crayfish_wet_path(origin: Vector2, path: Vector2) -> Vector2:
+ # Stop at the first shallow part of the path even if the endpoint is wet.
+ var wet := 0.0
+ for step in range(1,13):
+  var fraction := step/12.0
+  if _bed(origin+path*fraction)>=CRAYFISH_FLIP_BED:
+   return path*wet
+  wet = fraction
+ return path
+
+func _begin_crayfish_flip(animal: Dictionary, node: Node3D, observer: Vector3) -> void:
+ var origin := Vector2(node.position.x,node.position.z)
+ var away := origin-Vector2(observer.x,observer.z)
+ if away.is_zero_approx():
+  away = Vector2(node.basis.z.x,node.basis.z.z)
+ away = away.normalized()
+ var path := Vector2.ZERO
+ if _bed(origin)<CRAYFISH_FLIP_BED:
+  path = _crayfish_wet_path(origin,away*CRAYFISH_FLIP_RANGE)
+  if path.length_squared()<.64:
+   for bank: float in [-.89,.89]:
+    var alternate := _crayfish_wet_path(origin,away.rotated(bank)*CRAYFISH_FLIP_RANGE)
+    if alternate.length_squared()>path.length_squared():
+     path = alternate
+ if path.length_squared()<.16:
+  animal.next_flip = elapsed+.39
+  return
+ var landing := origin+path
+ animal.flip = {"at":elapsed,"from":origin,"path":path,"start_y":node.position.y,
+  "end_y":_bed(landing)+.015,"initial_yaw":node.rotation.y,"backward_yaw":_yaw(-path)}
+ animal.next_flip = elapsed+2.64
+
+func _step_crayfish(animal: Dictionary, node: Node3D, home: Vector2, heading: Vector2, delta: float) -> void:
+ var response: Dictionary = RESPONSE.crawdad
+ var retreat := _avoid_frog(node.position,response.notice)
+ animal.guard = move_toward(animal.guard,smoothstep(.035,.46,retreat.length()),delta*5.0)
+ if delta>0.0 and animal.flip.is_empty() and elapsed>=animal.next_flip:
+  var frog := nearest_frog(node.position,frog_positions,CRAYFISH_FLIP_RADIUS)
+  if frog.is_finite():
+   _begin_crayfish_flip(animal,node,frog)
+ if not animal.flip.is_empty():
+  _swim_crayfish_backward(animal,node,home)
+  return
+ var last: Vector2 = animal.offset
+ var settle := .57 if retreat.length_squared()<.004 else 3.8
+ var offset := _stay_in_water(home,last.lerp(retreat*response.retreat,1.0-exp(-delta*settle)),response.bed_limit)
+ var point := home+offset
+ animal.offset = offset
+ if not retreat.is_zero_approx():
+  heading = -retreat
+ elif delta>0.0 and not offset.is_zero_approx():
+  var movement := point-Vector2(node.position.x,node.position.z)
+  if movement.length_squared()>.000001:
+   heading = movement
+ var yaw := _yaw(heading)
+ node.position = Vector3(point.x,_bed(point)+.015,point.y)
+ node.rotation = Vector3(0,lerp_angle(node.rotation.y,yaw,1.0-exp(-delta*8.2)) if delta>0.0 else yaw,0)
+ animal.extra_beat += delta*float(animal.guard)*.92
+ _pose_crayfish(animal,float(animal.guard),0.0,0.0)
+
+func _swim_crayfish_backward(animal: Dictionary, node: Node3D, home: Vector2) -> void:
+ var flip: Dictionary = animal.flip
+ var age: float = elapsed-flip.at
+ var power := smoothstep(.12,.43,age)
+ var glide := smoothstep(.31,CRAYFISH_FLIP_TIME,age)
+ var point: Vector2 = flip.from+flip.path*(.78*power+.22*glide)
+ var ground := _bed(point)+.015
+ var rise := smoothstep(.105,.38,age)*(1.0-smoothstep(.51,CRAYFISH_FLIP_TIME,age))
+ var y := lerpf(flip.start_y,flip.end_y,power*.72+glide*.28)+.26*rise
+ y = clampf(y,ground,-.19)
+ var yaw := lerp_angle(flip.initial_yaw,flip.backward_yaw,smoothstep(.0,.21,age))
+ var curl := smoothstep(.105,.248,age)*(1.0-smoothstep(.30,.55,age))
+ var brace := 1.0-smoothstep(.07,.25,age)
+ var feet_up := smoothstep(.085,.22,age)*(1.0-smoothstep(.63,.95,age))
+ var belly_pitch := .32*curl-.13*smoothstep(.42,.63,age)*(1.0-smoothstep(.68,.93,age))
+ node.position = Vector3(point.x,y,point.y)
+ node.rotation = Vector3(belly_pitch,yaw,0.0)
+ animal.offset = point-home
+ _pose_crayfish(animal,maxf(float(animal.guard)*.57,brace),curl,feet_up)
+ if age>=CRAYFISH_FLIP_TIME:
+  animal.flip = {}
+
+func _pose_crayfish(animal: Dictionary, guard: float, curl: float, feet_up: float) -> void:
+ var beat: float = elapsed+animal.phase*3.3+animal.extra_beat
+ for index: int in range(animal.abdomen.size()):
+  var joint: Node3D = animal.abdomen[index]
+  joint.rotation.x = (.013*sin(beat*4.8-index*.56))*(1.0-feet_up)+lerpf(.40,.48,index/5.0)*curl
+ animal.fan.rotation.x = .22*curl
+ for index: int in range(animal.lobes.size()):
+  animal.lobes[index].rotation.y = (index-2)*(.18-.081*curl)
+ for index: int in range(animal.legs.size()):
+  var stride := beat*8.4+(index+int(index>=4))*PI
+  var side := -1.0 if index<4 else 1.0
+  animal.legs[index].rotation.y = .24*sin(stride)*(1.0-feet_up)-side*.37*feet_up
+  animal.legs[index].rotation.z = side*(.17*maxf(0.0,cos(stride))*(1.0-feet_up)+.33*feet_up)
+ for side in 2:
+  var outward := 1.0 if side==0 else -1.0
+  animal.claws[side].rotation.x = .66*guard*(1.0-feet_up)-.21*feet_up
+  animal.claws[side].rotation.y = .14*sin(beat*2.7+side*1.6)*(1.0-feet_up)+outward*(.34*guard-.18*feet_up)
+  animal.jaws[side].rotation.y = outward*(.04+.23*smoothstep(-.3,.8,sin(beat*1.7+side))+.24*guard)*(1.0-.83*feet_up)
+
 
 func _process(delta: float) -> void:
  elapsed += delta
@@ -702,6 +817,9 @@ func _process(delta: float) -> void:
   var t: float = elapsed*animal.rate+animal.phase
   var home: Vector2 = animal.center+Vector2(cos(t),sin(t))*radius
   var heading := Vector2(-sin(t)*radius.x,cos(t)*radius.y)*signf(animal.rate)
+  if animal.kind=="crawdad":
+   _step_crayfish(animal,node,home,heading,delta)
+   continue
   var response: Dictionary = RESPONSE[animal.kind]
   var retreat: Vector2
   var escape := Vector3.ZERO
@@ -711,8 +829,6 @@ func _process(delta: float) -> void:
    "fish":
     escape = _fish_escape_motion(animal)
     retreat = Vector2(escape.x,escape.z)/float(response.retreat)
-   _:
-    retreat = _avoid_frog(node.position,response.notice)
   if animal.kind=="bird":
    home = _forage_home(animal,home,heading,retreat,delta)
    if not animal.feed_heading.is_zero_approx():
@@ -730,8 +846,6 @@ func _process(delta: float) -> void:
    var displacement := point-Vector2(node.position.x,node.position.z)
    if displacement.length_squared()>.000001:
     heading = displacement
-   if animal.kind=="crawdad" and alert>.09 and not retreat.is_zero_approx():
-    heading = -retreat
   animal.extra_beat += delta*alert*(1.56 if animal.kind=="fish" else .92)
   var beat: float = elapsed+animal.phase*3.3+animal.extra_beat
   var y := .015+.020*sin(beat*2.4)
@@ -742,17 +856,6 @@ func _process(delta: float) -> void:
    "fish":
     y = clampf(-animal.depth+.20*sin(t*4.0)+escape.y,_bed(point)+.22,-.22)
     yaw = _pose_lake_fish(animal,node,beat,alert,y,yaw,delta)
-   "crawdad":
-    y = _bed(point)+.015
-    for index: int in range(animal.legs.size()):
-     var stride := beat*8.4+(index+int(index>=4))*PI
-     animal.legs[index].rotation.y = .24*sin(stride)
-     animal.legs[index].rotation.z = .17*maxf(0.0,cos(stride))*(1.0 if index<4 else -1.0)
-    for side in 2:
-     var reach := (1.0 if side==0 else -1.0)
-     animal.claws[side].rotation.x = .62*alert
-     animal.claws[side].rotation.y = .14*sin(beat*2.7+side*1.6)+reach*.32*alert
-     animal.jaws[side].rotation.y = reach*(.04+.23*smoothstep(-.3,.8,sin(beat*1.7+side))+.18*alert)
   node.position = Vector3(point.x,y,point.y)
   node.rotation.y = lerp_angle(node.rotation.y,yaw,1.0-exp(-delta*8.2)) if delta>0.0 else yaw
   if animal.kind=="bird":
