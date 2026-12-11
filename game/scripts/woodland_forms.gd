@@ -94,7 +94,7 @@ static func cluster(surface: SurfaceTool, center: Vector3, size: Vector3, phase:
   triangle(surface,rings[-1][side],center-Vector3.UP*size.y,rings[-1][next],tint.darkened(.08))
 
 static func roots(surface: SurfaceTool, foot: Vector3, radius: float, count: int, seed: int,
-                  ground_at: Callable, tone: Color) -> PackedVector2Array:
+                  ground_at: Callable, tone: Color, profile := Vector3.ONE) -> PackedVector2Array:
  var rng := RandomNumberGenerator.new()
  rng.seed = seed
  var layout := PackedVector2Array()
@@ -103,7 +103,7 @@ static func roots(surface: SurfaceTool, foot: Vector3, radius: float, count: int
   var heading := Vector2.from_angle(angle)
   var turn := rng.randf_range(-.83,.80)
   var dominant := index%3==0
-  var length := radius*rng.randf_range(2.15,4.10)*(1.12 if dominant else .82)
+  var length := radius*rng.randf_range(2.15,4.10)*(1.12 if dominant else .82)*profile.x
   var thickness := radius*rng.randf_range(.15,.28)*(1.24 if dominant else .82)
   layout.append(Vector2(angle,thickness/radius))
   var path := PackedVector3Array()
@@ -115,8 +115,8 @@ static func roots(surface: SurfaceTool, foot: Vector3, radius: float, count: int
    var step := direction*lerpf(radius*.55,length,t)
    var point := foot+Vector3(step.x,0,step.y)
    var floor := _root_bed(point,foot.y,ground_at)
-   var exposure := .042*sin(t*11.0+pitch)*sin(t*PI)-.074*smoothstep(.53,1.0,t)
-   point.y = floor+radius*(.49*pow(1.0-t,4.5)+exposure)
+   var exposure := .042*sin(t*11.0+pitch)*sin(t*PI)-.074*profile.z*smoothstep(.53,1.0,t)
+   point.y = floor+radius*(.49*profile.y*pow(1.0-t,4.5)+exposure)
    path.append(point)
    sizes.append(thickness*(.018+.982*pow(1.0-t,1.17))*(1.0+.11*sin(row*1.29+pitch)))
   var tint := tone.lightened(rng.randf_range(-.08,.10))
@@ -160,10 +160,9 @@ static func plant_roots(surface: SurfaceTool, collar: Vector3, width: float, rea
    var fork := start+radial*length*.42-Vector3.UP*width*.31
    _root_branch(surface,fork,offset.rotated(Vector3.UP,.82)*.47,thickness*.44,collar.y-.002,Callable(),color.darkened(.08),4)
 
-static func rooted_trunk(foot: Vector3, radius: float, height: float, top_ratio: float, trunk_sides: int,
-                         layout: PackedVector2Array, ground_at: Callable) -> ArrayMesh:
- # Keep the upper trunk aligned to the climbing hull and grow its ridges down
- # into the surface roots through the same continuous bark mesh.
+static func rooted_trunk(radius: float, height: float, top_ratio: float, trunk_sides: int,
+                         layout: PackedVector2Array, local_bed: Callable, shoulder: float = 1.0) -> ArrayMesh:
+ # Preserve the faceted climbing hull above the flare. The bottom rings follow the soil.
  var surface := start()
  var sides := trunk_sides*4
  var facet := PI/trunk_sides
@@ -179,13 +178,13 @@ static func rooted_trunk(foot: Vector3, radius: float, height: float, top_ratio:
     for root in layout:
      var distance := absf(angle_difference(angle,root.x))
      ridge = maxf(ridge,root.y*(1.0-smoothstep(.035,.32,distance)))
-   var flare := (1.0-smoothstep(-.07,.51,level))*(.033+ridge*1.64)
+   var flare := (1.0-smoothstep(-.07,.51,level))*(.033+ridge*1.64)*shoulder
    var shell := lerpf(1.0,top_ratio,clampf(local_height/height,0,1))
    var radial := radius*(shell*cos(facet)/cos(wrapf(angle,0,facet*2.0)-facet)+flare)
    var point := Vector3(cos(angle)*radial,local_height-height*.5,sin(angle)*radial)
    if level<.54:
-    var floor: float = ground_at.call(point.x+foot.x,point.z+foot.z)
-    point.y += (floor-foot.y)*(1.0-smoothstep(.0,.54,level))
+    var floor: float = local_bed.call(point.x,point.z)
+    point.y += floor*(1.0-smoothstep(.0,.54,level))
    ring.append(point)
   rings.append(ring)
  for row in range(1,heights.size()):

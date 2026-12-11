@@ -433,8 +433,7 @@ func check_expanded_woodland(game) -> void:
   and trail_oak.surface_get_material(1)==pond.canopy_material
   and distant_oak.surface_get_material(1) is StandardMaterial3D,
   "Near crowns and shoreline plants use the wind material while distant crowns use their simpler material")
- check(pond.has_node("GreatOak/SurfaceRoots") and pond.has_node("ClearingTreeRoots"),
-  "Curved surface roots are present at the Great Oak and in the starting clearing")
+ check_grounded_woodland(pond,expansion)
  var wildlife := expansion.get_node("LakeWildlife")
  var residents := {"Duck":0,"Goose":0,"Fish":0,"Crawdad":0}
  var habitat_ok := true
@@ -1427,6 +1426,23 @@ func check_land_reactions(game, land: Node3D) -> void:
   animal.retreat = Vector2.ZERO
   animal.extra_time = 0.0
  land._process(0.0)
+
+func check_grounded_woodland(pond: WoodlandWorld, expansion: Node3D) -> void:
+ var roots := pond.get_node("ClearingTreeRoots")
+ var anchored := true
+ for tree in pond.trees:
+  var trunk: MeshInstance3D = tree.collider.get_parent()
+  anchored = anchored and trunk.mesh is ArrayMesh and trunk.mesh.get_aabb().position.y < -tree.bark_height*.5
+  if tree!=pond.trees.back():
+   anchored = anchored and roots.has_node(NodePath(tree.species))
+ check(anchored and pond.has_node("GreatOak/SurfaceRoots") and roots.get_child_count()==6
+  and roots.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Climbable trunks flare into terrain-following roots, grouped by bark species")
+ var edge_pose: Transform3D = expansion.terrain_pose(Vector2(-1.72,2.08))
+ var planting := WoodlandWorld.Plants.planting_pose(edge_pose,.85,.92,.012)
+ check((planting.origin+planting.basis.y.normalized()*.012).distance_to(edge_pose.origin)<.0001
+  and planting.basis.y.normalized().angle_to(Vector3.UP)<=.341,
+  "Understory planting follows the terrain while keeping a near-upright stem")
 
 func check_field_guide(game: Node3D, pond: WoodlandWorld) -> void:
  var index := pond.field_guide

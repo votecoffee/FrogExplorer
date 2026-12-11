@@ -350,7 +350,8 @@ func _understory() -> void:
   var roll := rng.randf()
   for index in rng.randi_range(3,7):
    var point := bank+Vector2(rng.randf_range(-1.75,1.75),rng.randf_range(-1.75,1.75))
-   var elevation: float = ground_at.call(point.x,point.y)
+   var support := terrain_pose(point)
+   var elevation := support.origin.y
    if point.distance_to(TRAIL[-1])<3.75 or elevation<-.39:
     continue
    var species := Plants.SEDGE
@@ -360,7 +361,7 @@ func _understory() -> void:
     species = Plants.IRIS
    elif roll<.42 and elevation>.06:
     species = Plants.CABBAGE
-   _plant(clusters[species],point,elevation,rng.randf_range(.57,1.12))
+   _plant(clusters[species],support,rng.randf_range(.57,1.12))
  for clump in 110:
   var along_trail := clump<40
   var center := Vector2(14,-6).lerp(Vector2(36,-16),rng.randf()) if along_trail else LAKE_CENTER+Vector2(rng.randf_range(-45,45),rng.randf_range(-37,37))
@@ -369,9 +370,9 @@ func _understory() -> void:
   var species: StringName = dry_species[clump%dry_species.size()]
   for index in 4:
    var point := center+Vector2.from_angle(rng.randf_range(0,TAU))*rng.randf_range(.94,1.34)*offset
-   var elevation: float = ground_at.call(point.x,point.y)
-   if trail_distance(point)>1.83 and elevation>.26:
-    _plant(clusters[species],point,elevation,rng.randf_range(.55,1.20))
+   var support := terrain_pose(point)
+   if trail_distance(point)>1.83 and support.origin.y>.26:
+    _plant(clusters[species],support,rng.randf_range(.55,1.20))
  for index in 27:
   var heading := float(index)*2.39996
   var wet := shore_height_point(LAKE_CENTER,shoreline_at(heading),.20)
@@ -380,18 +381,17 @@ func _understory() -> void:
   for patch: Vector2 in [wet,off_path]:
    for count in 3:
     var point := patch+Vector2.from_angle(heading+count*2.4)*rng.randf_range(.20,.65)
-    var foot := terrain_pose(point).origin
-    if foot.y<.015 or trail_distance(point)<1.90:
+    var support := terrain_pose(point)
+    if support.origin.y<.015 or trail_distance(point)<1.90:
      continue
     var species: StringName = Plants.MAYAPPLE if patch==off_path else Plants.MARIGOLD if index%2==0 else Plants.CARDINAL
-    _plant(clusters[species],point,foot.y,rng.randf_range(.70,1.19))
+    _plant(clusters[species],support,rng.randf_range(.70,1.19))
  var leaves := Plants.material()
  for species: StringName in Plants.SPECIES:
   _batch(group,species,Plants.mesh_for(species,leaves),clusters[species])
 
-func _plant(batch: Array, point: Vector2, elevation: float, size: float) -> void:
- var yaw := Basis(Vector3.UP,rng.randf_range(0,TAU))
- batch.append(Transform3D(yaw.scaled_local(Vector3.ONE*size),Vector3(point.x,elevation-.012,point.y)))
+func _plant(batch: Array, support: Transform3D, size: float) -> void:
+ batch.append(Plants.planting_pose(support,rng.randf_range(0,TAU),size,.012))
 
 func shore_height_point(center: Vector2, bank: Vector2, elevation: float) -> Vector2:
  # Both basins rise toward the bank. Use the rendered terrain triangles at the waterline.

@@ -12,6 +12,9 @@ procedural FrogExplorer artwork. These references informed their shapes and plac
 The bark profiles draw on the [Cornell tree identification guide](https://smallfarms.cornell.edu/2021/01/features-of-trees-useful-for-identification/),
 the [USDA hemlock reference](https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_tsca.pdf),
 and the [USDA northern white cedar reference](https://www.fpl.fs.usda.gov/documnts/usda/amwood/227nwhce.pdf).
+The wider surface roots follow the USDA rooting profiles for
+[northern white cedar](https://research.fs.usda.gov/silvics/northern-white-cedar)
+and [red maple](https://research.fs.usda.gov/silvics/red-maple).
 
 | Woodland species | Field reference |
 | --- | --- |

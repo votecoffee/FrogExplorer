@@ -2,6 +2,7 @@ extends RefCounted
 
 const Forms = preload("res://scripts/woodland_forms.gd")
 const BARK_SHADER = preload("res://shaders/woodland_bark.gdshader")
+const BIRCH_SHADER = preload("res://shaders/paper_birch.gdshader")
 const OAK := &"WhiteOak"
 const PINE := &"EasternWhitePine"
 const BIRCH := &"PaperBirch"
@@ -26,12 +27,19 @@ const BARK_STRUCTURE := {
  WILLOW:Vector4(11,2.7,.43,.27), MAPLE:Vector4(8,4.2,.31,.83),
  HEMLOCK:Vector4(10,2.25,.62,.68), CEDAR:Vector4(17,1.22,.44,.19)
 }
+# Lateral reach, collar height, and how quickly the tips dive into the soil.
+const ROOT_PROFILES := {
+ OAK:Vector3(1.0,1.12,1.0), PINE:Vector3(.86,.78,1.21), BIRCH:Vector3(.78,.66,1.16),
+ WILLOW:Vector3(1.25,.76,.94), MAPLE:Vector3(1.30,.85,.82),
+ HEMLOCK:Vector3(1.01,.94,.91), CEDAR:Vector3(1.40,1.02,.80)
+}
+const ROOT_COUNTS := {OAK:5,PINE:4,BIRCH:4,WILLOW:7,MAPLE:6,HEMLOCK:5,CEDAR:7}
 
 static func bark_material(species: StringName, albedo: Texture2D, normal: Texture2D,
  moss: Texture2D = null, along_tubes: bool = false) -> Material:
  if species==BIRCH:
   var birch := ShaderMaterial.new()
-  birch.shader = preload("res://shaders/paper_birch.gdshader")
+  birch.shader = BIRCH_SHADER
   birch.set_shader_parameter("tube_uv",along_tubes)
   return birch
  if albedo and normal and moss:
@@ -69,7 +77,8 @@ static func prototype(species: StringName, bark: Material, foliage: Material, de
   HEMLOCK,CEDAR: _evergreen(wood,leaves,rng,detailed,species)
  var radii := {OAK:.40,PINE:.30,BIRCH:.20,WILLOW:.31,MAPLE:.32,HEMLOCK:.31,CEDAR:.38}
  if detailed:
-  Forms.roots(wood,Vector3.ZERO,radii[species],5,5537+SPECIES.find(species),Callable(),Color(.69,.64,.50))
+  Forms.roots(wood,Vector3.ZERO,radii[species],ROOT_COUNTS[species],
+   5537+SPECIES.find(species),Callable(),Color(.69,.64,.50),ROOT_PROFILES[species])
  var mesh := Forms.finish(wood,null,true)
  Forms.finish(leaves,mesh)
  mesh.surface_set_material(0,bark)

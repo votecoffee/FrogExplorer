@@ -19,6 +19,14 @@ const AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY]
 const SPATTERDOCK_STEM_DEPTH := .92
 const SOIL_TONE := Color(.165,.115,.073)
 
+static func planting_pose(support: Transform3D, yaw: float, size: float, embed: float) -> Transform3D:
+ # The roots follow the bank, while the leaves and stems stay closer to upright.
+ var incline := support.basis.get_rotation_quaternion()
+ var tilt := minf(.70,.34/maxf(.001,incline.get_angle()))
+ var bank := Basis(Quaternion.IDENTITY.slerp(incline,tilt))
+ var turn := bank*Basis(Vector3.UP,yaw)
+ return Transform3D(turn.scaled_local(Vector3.ONE*size),support.origin-bank.y*embed)
+
 static func material() -> ShaderMaterial:
  var leaves := ShaderMaterial.new()
  leaves.shader = preload("res://shaders/woodland_foliage.gdshader")

@@ -14,7 +14,7 @@ const LITTER_COLORS := [
  Color(.122, .10, .052), Color(.19, .109, .053),
 ]
 
-var ground_at: Callable
+var surface_at: Callable
 var field_guide: FieldGuide
 var tree_centers: PackedVector3Array
 var _rng := RandomNumberGenerator.new()
@@ -54,10 +54,6 @@ func _plant_material(tint: Color) -> StandardMaterial3D:
  return material
 
 
-func _ground(p: Vector2, lift := 0.0) -> Vector3:
- return Vector3(p.x, float(ground_at.call(p.x, p.y)) + lift, p.y)
-
-
 func _build_understory() -> void:
  var palette := Plants.material()
  var plantings := {
@@ -75,12 +71,11 @@ func _build_understory() -> void:
   for center: Vector2 in plantings[species]:
    for index in 4:
     var point := center+Vector2.from_angle(_rng.randf_range(0,TAU))*_rng.randf_range(.03,.47)
-    var foot := _ground(point,-.018)
-    if foot.y<-.08:
+    var foot: Transform3D = surface_at.call(point)
+    if foot.origin.y<-.062:
      continue
     var size := _rng.randf_range(.65,1.17)
-    var pose := Basis(Vector3.UP,_rng.randf_range(0,TAU)).scaled_local(Vector3.ONE*size)
-    transforms.append(Transform3D(pose,foot))
+    transforms.append(Plants.planting_pose(foot,_rng.randf_range(0,TAU),size,.009))
     colors.append(Color(1.0,.99,.95).darkened(_rng.randf_range(.0,.13)))
   var mesh := Plants.mesh_for(species,palette)
   _batch(String(species),mesh,palette,transforms,colors)
@@ -98,12 +93,11 @@ func _build_litter() -> void:
   for i in 25:
    var radial := Vector2.from_angle(_rng.randf_range(0, TAU)) * _rng.randf_range(.34, 1.62)
    var p := Vector2(tree.x, tree.z) + radial
-   var at := _ground(p, .012 + _rng.randf_range(0, .006))
+   var base: Transform3D = surface_at.call(p)
+   var at := base.origin+base.basis.y*(.008+_rng.randf_range(0,.006))
    if at.y < .082:
     continue
-   var n := Vector3(float(ground_at.call(p.x - .04, p.y)) - float(ground_at.call(p.x + .04, p.y)), .08,
-                    float(ground_at.call(p.x, p.y - .04)) - float(ground_at.call(p.x, p.y + .04))).normalized()
-   var b := Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, _rng.randf_range(0, TAU))
+   var b := base.basis * Basis(Vector3.UP, _rng.randf_range(0, TAU))
    var size := _rng.randf_range(.050, .156)
    leaves.append(Transform3D(b.scaled_local(Vector3(_rng.randf_range(.7, 1.18), .54, 1) * size), at))
    colors.append(LITTER_COLORS[_rng.randi_range(0, LITTER_COLORS.size() - 1)])
