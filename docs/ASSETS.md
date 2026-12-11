@@ -56,6 +56,11 @@ are shipped as native audio resources. To regenerate the excerpts, download
 the original files to a work folder as `bird.wav`, `frog.wav`, and `cricket.ogg`,
 then run `python scripts/make_audio.py --pond-recordings <folder> --ffmpeg <ffmpeg>`.
 
+The [woodland ground textures](../ASSET_CREDITS.md#woodland-pond-ground-textures)
+use the 1K JPG color maps, downsampled to 512 × 512 and saved as JPGs with quality 92.
+Godot imports them with the other game resources. The terrain generates its
+own blend map when the pond loads.
+
 The earlier third-party frog retargeting/sculpting source archives are outside this code repository. Import their prepared GLBs to retain the established skins, rigs and 28-clip libraries. The starter path runs only when a species GLB is absent, or when the explicit development flag `--starter-models` is supplied.
 
 ## Rebuild the original red-eyed tree frog

@@ -357,6 +357,16 @@ func run(game):
   push_error("Travel smoke currently requires the Windows-qualified Helsinki pack.");await game.shutdown(1);return
  check(t.current_id=="home_woodland_pond","Starts at the home pond")
  var pond: WoodlandWorld = game.woodland
+ var ground: MeshInstance3D = pond.get_node("PondGround")
+ var floor_material := ground.material_override as ShaderMaterial
+ check(floor_material!=null and floor_material.get_shader_parameter("floor_regions") is Texture2D
+  and floor_material.get_shader_parameter("grass_texture") is Texture2D
+  and floor_material.get_shader_parameter("mud_texture") is Texture2D
+  and floor_material.get_shader_parameter("moss_texture") is Texture2D,
+  "The starting woodland loads the grass, mud and moss maps on its terrain")
+ check(ground.get_child_count()==1 and ground.get_child(0) is StaticBody3D
+  and ground.get_child(0).get_child(0).shape is ConcavePolygonShape3D,
+  "The textured forest floor uses the original terrain collision mesh")
  var depth_map: Texture2D = pond.pond_material.get_shader_parameter("bed_depth")
  var water: MeshInstance3D = pond.get_node("PondSurface")
  check(depth_map!=null and depth_map.get_size()==Vector2(pond.POND_DEPTH_MAP_SIZE)

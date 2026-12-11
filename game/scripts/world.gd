@@ -3,6 +3,13 @@ extends Node3D
 
 const WATER = 0.0
 const POND = Vector2(3.45,2.7)
+const TERRAIN_HALF_EXTENT := 18.0
+const FLOOR_REGION_SIZE := 192
+const FLOOR_TEXTURES := {
+ "grass_texture":"res://assets/woodland/leafy_grass.jpg",
+ "mud_texture":"res://assets/woodland/forest_mud.jpg",
+ "moss_texture":"res://assets/woodland/moss_floor.jpg",
+}
 const WEST_SHELF_CENTER=Vector2(-2.55,-.72)
 const WEST_SHELF_RADII=Vector2(.96,.78)
 const WEST_SHELF_DEPTH=.055
@@ -132,9 +139,10 @@ func _ready():
  for p in [Vector2(0,5),Vector2(-2,4),Vector2(4.5,0),Vector2(0,0)]:recovery_points.append(Vector3(p.x,ground_height(p.x,p.y),p.y))
  rng.seed=7102026
  _lighting()
- _terrain()
+ var terrain := _terrain()
  _pond()
  _woodland()
+ _cover_terrain(terrain)
  _details()
  _pond_gravel()
  _flies()
@@ -167,9 +175,9 @@ func _lighting():
  var env=WorldEnvironment.new();env.environment=environment;add_child(env)
  var sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-54,-35,0);sun.light_color=Color(1.0,0.92,0.75);sun.light_energy=1.25;sun.shadow_enabled=true;sun.directional_shadow_max_distance=25;add_child(sun)
 
-func _terrain():
+func _terrain() -> MeshInstance3D:
  var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
- var size=18.0;var n=128;var step=size*2/n
+ var size=TERRAIN_HALF_EXTENT;var n=128;var step=size*2/n
  for iz in range(n):
   for ix in range(n):
    var x=-size+ix*step;var z=-size+iz*step
@@ -183,11 +191,84 @@ func _terrain():
     st.set_color(color);st.set_uv(p*.3)
     st.set_normal(Vector3(ground_height(p.x-.02,p.y)-ground_height(p.x+.02,p.y),.04,ground_height(p.x,p.y-.02)-ground_height(p.x,p.y+.02)).normalized())
     st.add_vertex(Vector3(p.x,y,p.y))
- var mesh=st.commit();var mat=StandardMaterial3D.new();mat.vertex_color_use_as_albedo=true;mat.roughness=1;mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+ var mesh=st.commit()
+ var ground: MeshInstance3D = mesh_instance(mesh,null,Vector3.ZERO)
+ ground.name = "PondGround"
+ var body=StaticBody3D.new();body.collision_layer=1;var collision=CollisionShape3D.new();var shape=mesh.create_trimesh_shape();shape.backface_collision=true;collision.shape=shape;body.add_child(collision);ground.add_child(body)
+ return ground
+
+func _cover_terrain(ground: MeshInstance3D) -> void:
+ var floor_material := ShaderMaterial.new()
+ floor_material.shader = preload("res://shaders/woodland_floor.gdshader")
+ for parameter: String in FLOOR_TEXTURES:
+  var path: String = FLOOR_TEXTURES[parameter]
+  if not ResourceLoader.exists(path):
+   # Fresh headless runs may start before Godot has imported the photographs.
+   ground.material_override = _procedural_ground_material()
+   return
+  floor_material.set_shader_parameter(parameter, _floor_texture(path))
+ floor_material.set_shader_parameter("floor_regions", _floor_regions())
+ floor_material.set_shader_parameter("terrain_half_extent", TERRAIN_HALF_EXTENT)
+ ground.material_override = floor_material
+
+func _floor_texture(path: String) -> Texture2D:
+ var texture := load(path) as Texture2D
+ if DisplayServer.get_name() == "headless":
+  return texture
+ var image := texture.get_image()
+ if image == null or image.is_empty() or image.has_mipmaps():
+  return texture
+ if image.is_compressed() and image.decompress() != OK:
+  return texture
+ # These maps are assigned by code, so the importer may have left out 3D mipmaps.
+ return ImageTexture.create_from_image(image) if image.generate_mipmaps() == OK else texture
+
+func _procedural_ground_material() -> StandardMaterial3D:
+ var mat := StandardMaterial3D.new()
+ mat.vertex_color_use_as_albedo = true
+ mat.roughness = 1
+ mat.cull_mode = BaseMaterial3D.CULL_DISABLED
  var dirt=FastNoiseLite.new();dirt.seed=19;dirt.frequency=.10;dirt.fractal_octaves=4
  var tones=Gradient.new();tones.set_color(0,Color(.50,.50,.50));tones.set_color(1,Color(1,1,1));mat.albedo_texture=noise_texture(dirt,256,256,tones)
- var ground=mesh_instance(mesh,mat,Vector3.ZERO)
- var body=StaticBody3D.new();body.collision_layer=1;var collision=CollisionShape3D.new();var shape=mesh.create_trimesh_shape();shape.backface_collision=true;collision.shape=shape;body.add_child(collision);ground.add_child(body)
+ return mat
+
+func _floor_regions() -> ImageTexture:
+ var image := Image.create_empty(FLOOR_REGION_SIZE, FLOOR_REGION_SIZE, false, Image.FORMAT_RGBA8)
+ var noise := FastNoiseLite.new()
+ noise.seed = 614
+ noise.frequency = .40
+ noise.fractal_octaves = 3
+ var step := 2.0 * TERRAIN_HALF_EXTENT / FLOOR_REGION_SIZE
+ for row in FLOOR_REGION_SIZE:
+  var z := (row + .5) * step - TERRAIN_HALF_EXTENT
+  for column in FLOOR_REGION_SIZE:
+   var x := (column + .5) * step - TERRAIN_HALF_EXTENT
+   var broad := noise.get_noise_2d(x, z)
+   var detail := noise.get_noise_2d(x * 2.65 + 16.0, z * 2.65 - 19.0)
+   var shore: float = pond_radius(x, z) + .085 * broad + .11 * detail
+   var submerged := 1.0 - smoothstep(-.045, .045, ground_height(x, z))
+   var damp := maxf(submerged, 1.0 - smoothstep(1.02, 1.23, shore))
+   var bank := 1.0 - smoothstep(1.06, 1.39, shore)
+   var clearing := smoothstep(.04, .53, broad + .36 * detail) * .73
+   var soil := maxf(bank, maxf(submerged, clearing))
+   image.set_pixel(column, row, Color(soil, 0.0, damp, .54 + .45 * broad))
+ for tree in trees:
+  _stamp_root_moss(image, Vector2(tree.center.x, tree.center.z), float(tree.radius), step, noise)
+ return ImageTexture.create_from_image(image)
+
+func _stamp_root_moss(image: Image, root: Vector2, trunk_radius: float, step: float, noise: FastNoiseLite) -> void:
+ var span := .63 + 1.4 * trunk_radius
+ var center := Vector2i((root + Vector2.ONE * TERRAIN_HALF_EXTENT) / step)
+ var reach := ceili((span + .26) / step)
+ for row in range(maxi(0, center.y - reach), mini(FLOOR_REGION_SIZE, center.y + reach + 1)):
+  for column in range(maxi(0, center.x - reach), mini(FLOOR_REGION_SIZE, center.x + reach + 1)):
+   var p := (Vector2(column, row) + Vector2(.5, .5)) * step - Vector2.ONE * TERRAIN_HALF_EXTENT
+   var fringe := .27 * noise.get_noise_2d(p.x * 3.8, p.y * 3.8)
+   var distance := p.distance_to(root) + fringe
+   var mask := image.get_pixel(column, row)
+   var moss := (1.0 - smoothstep(span * .28, span, distance)) * (1.0 - mask.b)
+   mask.g = maxf(mask.g, moss)
+   image.set_pixel(column, row, mask)
 
 func _pond():
  pond_water_enabled=true

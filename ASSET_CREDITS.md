@@ -17,6 +17,17 @@ background bed are authored for FrogExplorer.
 | `pond_frogs.tres` | [Pig Frogs 10 seconds](https://commons.wikimedia.org/wiki/File:Pig_Frogs_10_seconds_-_220608_2764.wav) by Navydad3 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `pond_cricket.tres` | [Acheta domesticus stridulation](https://commons.wikimedia.org/wiki/File:Acheta-domesticus-Stridulation.ogg) by Morray | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
+## Woodland Pond ground textures
+
+The 512-pixel albedo textures in `game/assets/woodland/` use the following
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) sources:
+
+- `leafy_grass.jpg` from [Leafy Grass](https://polyhaven.com/a/leafy_grass) by Charlotte Baglioni.
+- `forest_mud.jpg` from [Mud Forest](https://polyhaven.com/a/mud_forest) by eye-candy.xyz.
+- `moss_floor.jpg` from [Ground 037](https://ambientcg.com/a/Ground037) by ambientCG.
+
+FrogExplorer generates the shoreline, moss, and ground-cover blending map.
+
 ## Included frogs
 
 Six prepared, self-contained GLBs are included. The public inventory in
