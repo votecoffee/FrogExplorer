@@ -277,6 +277,10 @@ At frog height, look for the oak's branching roots disappearing into the
 soil, peeling birch bark, narrow cedar ridges, and veins on the leaves.
 The clearing's climbable trunks flare into roots near the ground. Cedar and
 red maple have wider surface roots, and bank plants sit into the slope.
+Fern crowns, blueberry shrubs, skunk cabbage, and mayapple vary from one
+plant to the next. Look for stocking-shaped fern leaflets, lowbush blueberries
+at different stages of ripeness, and mayapple flowers or fruit under a fork
+between the two leaves.
 Granite, slate, and sandstone show different grain, layering, moss, and lichen
 when you get close. [Woodland reference species](ASSET_CREDITS.md#woodland-species-and-rock-references)
 

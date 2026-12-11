@@ -132,7 +132,7 @@ static func _root_bed(at: Vector3, fallback: float, ground_at: Callable) -> floa
  return float(ground_at.call(at.x,at.z)) if ground_at.is_valid() else fallback
 
 static func _root_branch(surface: SurfaceTool, collar: Vector3, offset: Vector3, width: float,
- floor: float, ground_at: Callable, tone: Color, sides: int) -> void:
+ floor: float, ground_at: Callable, tone: Color, sides: int) -> PackedVector3Array:
  var path := PackedVector3Array([collar])
  var sizes := PackedFloat32Array([width])
  for row in range(1,5):
@@ -143,22 +143,25 @@ static func _root_branch(surface: SurfaceTool, collar: Vector3, offset: Vector3,
   path.append(point)
   sizes.append(width*maxf(.025,1.0-t))
  tube(surface,path,sizes,tone,sides,.66,.14)
+ return path
 
 static func plant_roots(surface: SurfaceTool, collar: Vector3, width: float, reach: float,
  count: int, seed: int, color: Color) -> void:
  var rng := RandomNumberGenerator.new()
  rng.seed = seed
+ cluster(surface,collar-Vector3.UP*width*.08,Vector3(width*.41,width*.24,width*.41),
+  float(seed),color,7,3)
  for branch in count:
   var angle := branch*2.39996+rng.randf_range(-.32,.32)
   var length := reach*rng.randf_range(.44,1.22)
   var offset := Vector3(cos(angle),0,sin(angle))*length
   var radial := offset.normalized()
-  var start := collar+radial*width*1.14+Vector3.UP*width*.43
-  var thickness := width*rng.randf_range(.11,.28)
-  _root_branch(surface,start,offset,thickness,collar.y,Callable(),color,5)
+  var start := collar+radial*width*.22+Vector3.UP*width*.09
+  var thickness := width*rng.randf_range(.08,.20)
+  var primary := _root_branch(surface,start,offset,thickness,collar.y,Callable(),color,5)
   if branch%2==0:
-   var fork := start+radial*length*.42-Vector3.UP*width*.31
-   _root_branch(surface,fork,offset.rotated(Vector3.UP,.82)*.47,thickness*.44,collar.y-.002,Callable(),color.darkened(.08),4)
+   _root_branch(surface,primary[2],offset.rotated(Vector3.UP,.82)*.47,thickness*.44,collar.y-.002,
+    Callable(),color.darkened(.08),4)
 
 static func rooted_trunk(radius: float, height: float, top_ratio: float, trunk_sides: int,
                          layout: PackedVector2Array, local_bed: Callable, shoulder: float = 1.0) -> ArrayMesh:

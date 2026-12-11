@@ -77,10 +77,10 @@ func _build_understory() -> void:
     var size := _rng.randf_range(.65,1.17)
     transforms.append(Plants.planting_pose(foot,_rng.randf_range(0,TAU),size,.009))
     colors.append(Color(1.0,.99,.95).darkened(_rng.randf_range(.0,.13)))
-  var mesh := Plants.mesh_for(species,palette)
-  _batch(String(species),mesh,palette,transforms,colors)
-  if field_guide:
-   field_guide.add_batch(species,transforms,mesh.get_aabb())
+  for sample in Plants.planting_batches(species,transforms,palette,colors):
+   _batch(String(sample.label),sample.mesh,palette,sample.poses,sample.colors)
+   if field_guide:
+    field_guide.add_batch(species,sample.poses,sample.mesh.get_aabb())
 
 
 func _build_litter() -> void:

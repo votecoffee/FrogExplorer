@@ -406,6 +406,7 @@ func check_expanded_woodland(game) -> void:
  check(pond.Trees.SPECIES.all(func(species):return grove.has_node(NodePath(species)))
   and pond.Plants.SPECIES.all(func(species):return understory.has_node(NodePath(species))),
   "The route and lakeshore contain all seven tree species and ten understory species")
+ check_understory_variants(pond,understory)
  check_aquatic_plants(pond,expansion)
  check_green_frog_life(pond,float(game.clock))
  check_field_guide(game,pond)
@@ -1426,6 +1427,23 @@ func check_land_reactions(game, land: Node3D) -> void:
   animal.retreat = Vector2.ZERO
   animal.extra_time = 0.0
  land._process(0.0)
+
+func check_understory_variants(pond: WoodlandWorld, understory: Node3D) -> void:
+ var distinct := true
+ var variants := 0
+ for placement in [pond.vegetation,understory]:
+  for species: StringName in pond.Plants.VARIED_SPECIES:
+   var meshes := {}
+   for variant in 3:
+    var label := String(species) if variant==0 else "%s_%d" % [species,variant+1]
+    var batch := placement.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+    if batch==null or batch.multimesh.instance_count==0:
+     distinct = false
+     continue
+    meshes[batch.multimesh.mesh] = true
+    variants += 1
+   distinct = distinct and meshes.size()==3
+ check(distinct and variants==24,"Four native understory species use three different forms in both areas")
 
 func check_grounded_woodland(pond: WoodlandWorld, expansion: Node3D) -> void:
  var roots := pond.get_node("ClearingTreeRoots")

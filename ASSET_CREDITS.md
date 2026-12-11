@@ -15,6 +15,11 @@ and the [USDA northern white cedar reference](https://www.fpl.fs.usda.gov/documn
 The wider surface roots follow the USDA rooting profiles for
 [northern white cedar](https://research.fs.usda.gov/silvics/northern-white-cedar)
 and [red maple](https://research.fs.usda.gov/silvics/red-maple).
+Understory shapes also follow Native Plant Trust profiles for
+[Christmas fern](https://gobotany.nativeplanttrust.org/species/polystichum/acrostichoides/)
+and [lowbush blueberry](https://gobotany.nativeplanttrust.org/species/vaccinium/angustifolium/),
+with leaf and flower details from [UW–Madison Extension's skunk cabbage profile](https://hort.extension.wisc.edu/articles/skunk-cabbage-symplocarpus-foetidus/)
+and [NC State Extension's mayapple profile](https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/common-name/mayapple/).
 
 | Woodland species | Field reference |
 | --- | --- |

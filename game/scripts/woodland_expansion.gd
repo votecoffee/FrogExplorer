@@ -275,7 +275,7 @@ func _tree_placement(point: Vector2, species: StringName) -> Transform3D:
  var foot := Vector3(point.x,ground_at.call(point.x,point.y)-.022,point.y)
  return Transform3D(yaw.scaled_local(scale),foot)
 
-func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array) -> void:
+func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array, species: StringName = &"") -> void:
  if transforms.is_empty():
   return
  var batch := MultiMesh.new()
@@ -291,7 +291,8 @@ func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array) ->
  instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  parent.add_child(instance)
  if field_guide:
-  field_guide.add_batch(label,transforms,mesh.get_aabb(),label in Trees.SPECIES)
+  var taxon := label if species.is_empty() else species
+  field_guide.add_batch(taxon,transforms,mesh.get_aabb(),taxon in Trees.SPECIES)
 
 func _rocks() -> void:
  var formation := Node3D.new()
@@ -388,7 +389,8 @@ func _understory() -> void:
     _plant(clusters[species],support,rng.randf_range(.70,1.19))
  var leaves := Plants.material()
  for species: StringName in Plants.SPECIES:
-  _batch(group,species,Plants.mesh_for(species,leaves),clusters[species])
+  for sample in Plants.planting_batches(species,clusters[species],leaves):
+   _batch(group,sample.label,sample.mesh,sample.poses,species)
 
 func _plant(batch: Array, support: Transform3D, size: float) -> void:
  batch.append(Plants.planting_pose(support,rng.randf_range(0,TAU),size,.012))
