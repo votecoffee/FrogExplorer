@@ -210,12 +210,16 @@ func _forest() -> void:
      continue
     var roll := rng.randf()
     var species := Trees.PINE
-    if shore<1.25 and roll<.69:
-     species = Trees.WILLOW
-    elif roll<.34:
+    if shore<1.24 and roll<.70:
+     species = Trees.CEDAR if roll<.36 else Trees.WILLOW
+    elif roll<.27:
      species = Trees.OAK
-    elif roll<.62:
+    elif roll<.45:
+     species = Trees.MAPLE
+    elif roll<.64:
      species = Trees.BIRCH
+    elif roll<.82:
+     species = Trees.HEMLOCK
     batches[species].append(_tree_placement(point,species))
     if index%2==0 and (point.distance_squared_to(LAKE_CENTER)<43.0*43.0 or trail_distance(point)<8.0):
      litter_sites.append({"point":point,"species":species,"spread":1.65})
@@ -233,6 +237,19 @@ func _trail_groves(grove: Node3D, meshes: Dictionary) -> void:
  var trailside := Node3D.new()
  trailside.name = "TrailsideTrees"
  grove.add_child(trailside)
+ _add_specimens(trailside,meshes,specimens)
+ var landscape_seed := rng.state
+ var cedars: Array[Vector2] = []
+ for angle: float in [2.43,1.65,-2.58,-1.76]:
+  cedars.append(LAKE_CENTER.lerp(shoreline_at(angle),1.076))
+ _add_specimens(trailside,meshes,{
+  Trees.MAPLE:[Vector2(10.1,-4.4),Vector2(21.5,-5.35),Vector2(31.3,-4.8)],
+  Trees.HEMLOCK:[Vector2(16.3,-15.0),Vector2(15.6,-1.2),Vector2(40,-2)],
+  Trees.CEDAR:cedars
+ })
+ rng.state = landscape_seed
+
+func _add_specimens(trailside: Node3D, meshes: Dictionary, specimens: Dictionary) -> void:
  for species: StringName in specimens:
   var transforms := []
   for point: Vector2 in specimens[species]:
@@ -244,9 +261,11 @@ func _trail_groves(grove: Node3D, meshes: Dictionary) -> void:
 
 func _tree_placement(point: Vector2, species: StringName) -> Transform3D:
  var height := rng.randf_range(.62,1.49)
- if species==Trees.PINE:
+ if species==Trees.PINE or species==Trees.HEMLOCK:
   height *= 1.21
  var width := (height*.40+.60)*rng.randf_range(.58,1.35)
+ if species==Trees.CEDAR:
+  width *= .83
  var yaw := Basis(Vector3.UP,rng.randf_range(0,TAU))
  var scale := Vector3(width,height,width*rng.randf_range(.86,1.17))
  var foot := Vector3(point.x,ground_at.call(point.x,point.y)-.022,point.y)

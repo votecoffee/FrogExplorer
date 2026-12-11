@@ -371,7 +371,7 @@ func check_expanded_woodland(game) -> void:
    seams_are_solid = seams_are_solid and absf(terrain.position.y-pond.ground_height(point.x,point.y)) < .15
  check(seams_are_solid,"Terrain collision is continuous from the clearing across tile seams to the edge")
  var cover := expansion.get_node("GroundCover")
- check(cover.get_child_count()==6
+ check(cover.get_child_count()==pond.Trees.SPECIES.size()+2
   and cover.get_children().all(func(batch):return batch is MultiMeshInstance3D and batch.multimesh.instance_count>0)
   and cover.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Species-specific litter, pebble bars and driftwood populate the map without blocking it")
@@ -405,7 +405,22 @@ func check_expanded_woodland(game) -> void:
  var understory := expansion.get_node("NativeUnderstory")
  check(pond.Trees.SPECIES.all(func(species):return grove.has_node(NodePath(species)))
   and pond.Plants.SPECIES.all(func(species):return understory.has_node(NodePath(species))),
-  "The route and lakeshore contain all four tree species and seven understory species")
+  "The route and lakeshore contain all seven tree species and seven understory species")
+ var added_trees := [pond.Trees.MAPLE,pond.Trees.HEMLOCK,pond.Trees.CEDAR]
+ var batches_ready := true
+ for index in added_trees.size():
+  var species: StringName = added_trees[index]
+  var batch: MultiMeshInstance3D = grove.get_node_or_null(NodePath(species))
+  var litter: StringName = [&"MapleLeafLitter",&"HemlockNeedleLitter",&"CedarSprayLitter"][index]
+  var climbable := pond.trees.any(func(tree):return tree.species==species and is_instance_valid(tree.collider))
+  var specimens := batch.multimesh.instance_count if is_instance_valid(batch) else 0
+  var crown := batch.multimesh.mesh.get_surface_count()==2 if is_instance_valid(batch) else false
+  var has_litter := cover.has_node(NodePath(litter))
+  if specimens<3 or not crown or not has_litter or not climbable:
+   print("NEW_TREE %s trailside=%d separate_crown=%s litter=%s climbable=%s" %
+    [species,specimens,crown,has_litter,climbable])
+  batches_ready = batches_ready and specimens>=3 and crown and has_litter and climbable
+ check(batches_ready,"New tree species have trailside crowns, leaf litter and climbable trunks in the clearing")
  var cattail: Mesh = understory.get_node("BroadleafCattail").multimesh.mesh
  var leaves := cattail.surface_get_material(0) as ShaderMaterial
  var trail_oak: Mesh = grove.get_node("WhiteOak").multimesh.mesh
@@ -493,6 +508,7 @@ func check_expanded_woodland(game) -> void:
  check_heron_flight(game,visitors)
  check_shore_wildlife_reactions(game,visitors)
  check_woodland_fauna(pond)
+ check_western_ny_wildlife(game,pond.edge_fauna)
  check_land_reactions(game,pond.land_fauna)
 
  var pilot: FrogPilot = game.pilot
@@ -551,6 +567,75 @@ func sample_wildlife_frog(game, point: Vector3) -> void:
  frog.global_position = point
  game.woodland.update_wildlife_players(game.party.records)
  frog.global_position = original
+
+func check_western_ny_wildlife(game, wildlife: Node3D) -> void:
+ var world: WoodlandWorld = game.woodland
+ check(wildlife.deer.size()==2 and wildlife.rabbits.size()==4 and wildlife.kingfishers.size()==2
+  and wildlife.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "White-tailed deer, eastern cottontails and belted kingfishers inhabit the woodland")
+ var saved_time: float = wildlife.seconds
+ var doe: Dictionary = wildlife.deer[0]
+ var doe_clock: float = doe.clock
+ doe.clock = 6.36
+ wildlife._walk_deer(0.0)
+ var hoof: Vector3 = doe.legs[0].hoof.global_position
+ var pose: Transform3D = wildlife.terrain_at.call(Vector2(hoof.x,hoof.z))
+ var looked_down: bool = doe.neck.rotation.x< -1.25 and absf(hoof.y-pose.origin.y-.032)<.006
+ sample_wildlife_frog(game,doe.node.global_position+Vector3.RIGHT*1.1)
+ for step in 24:
+  wildlife.seconds += .02
+  wildlife._walk_deer(.02)
+ check(looked_down and doe.alert>.98 and doe.neck.rotation.x>.09
+  and absf(doe.neck.rotation.y)>.21,
+  "A white-tailed deer grazes with grounded hooves, then raises its head to watch the frog")
+ world.update_wildlife_players(game.party.records)
+ var rabbit: Dictionary = wildlife.rabbits[0]
+ var rabbit_clock: float = rabbit.clock
+ rabbit.clock = .55
+ wildlife._hop_rabbits(0.0)
+ var apex: Vector3 = rabbit.node.global_position
+ var hop_bed: Transform3D = wildlife.terrain_at.call(Vector2(apex.x,apex.z))
+ rabbit.clock = 1.27
+ wildlife._hop_rabbits(0.0)
+ var resting: Vector3 = rabbit.node.global_position
+ sample_wildlife_frog(game,resting+Vector3.RIGHT*.38)
+ for step in 14:
+  wildlife.seconds += .02
+  wildlife._hop_rabbits(.02)
+ check(apex.y-hop_bed.origin.y>.14 and rabbit.node.global_position.distance_to(resting)<.01
+  and rabbit.alert>.95 and rabbit.ears[0].rotation.x<-.23,
+  "An eastern cottontail hops above the trail edge and holds still when the frog comes close")
+ world.update_wildlife_players(game.party.records)
+
+ var kingfisher: Dictionary = wildlife.kingfishers[0]
+ var kingfisher_clock: float = kingfisher.clock
+ var lake_bird: Dictionary = wildlife.kingfishers[1]
+ var lake_clock: float = lake_bird.clock
+ kingfisher.clock = wildlife.KINGFISHER_REST+1.12
+ lake_bird.clock = wildlife.KINGFISHER_REST+1.12
+ wildlife._fly_kingfishers(0.0)
+ var pool_dives := true
+ for bird in wildlife.kingfishers:
+  var dip: Vector3 = bird.node.global_position
+  var water := world.water_level_at(dip.x,dip.z)
+  pool_dives = pool_dives and is_finite(water) and dip.y<water-.05 and bird.ring.visible
+ kingfisher.clock += 2.78
+ lake_bird.clock += 2.78
+ wildlife._fly_kingfishers(0.0)
+ check(pool_dives and kingfisher.node.position.distance_to(kingfisher.perch)<.004
+  and lake_bird.node.position.distance_to(lake_bird.perch)<.004,
+  "Kingfishers plunge into both pools, make a ripple, and return to their perches")
+
+ doe.clock = doe_clock
+ doe.alert = 0.0
+ doe.watch_until = -INF
+ rabbit.clock = rabbit_clock
+ rabbit.alert = 0.0
+ rabbit.watch_until = -INF
+ kingfisher.clock = kingfisher_clock
+ lake_bird.clock = lake_clock
+ wildlife.seconds = saved_time
+ wildlife._process(0.0)
 
 func check_heron_behavior(game, visitors: Node3D) -> void:
  var clock: float = visitors.seconds

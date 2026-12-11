@@ -225,6 +225,9 @@ rings at both ends.
 The woodland extends 420 × 420 m. Follow the signs northeast from the starting
 pond to the Great Oak and Woodland Lake. Climb the oak's thick trunk and step
 onto its lower branch. The lake is roughly 58 × 48 m and reaches about 7 m deep.
+Watch for white-tailed deer grazing along the trail and eastern cottontails
+hopping at the edge of the brush. Belted kingfishers perch above the starting
+pond and the larger lake, then plunge into the water.
 Ducks and geese paddle on the surface, fish swim below it, and crawdads walk
 along the shallower bed. Mist drifts over the north shore, and large boulders
 line several banks.
@@ -251,9 +254,11 @@ As a frog approaches, opossums pause and look up, chipmunks bolt into low
 brush and wait for the frog to leave, and rat snakes slip away across dry
 ground.
 
-The woodland follows a northeastern North American plant palette. Broad white
-oaks and tiered eastern white pines grow inland, with white-barked paper birch
-groves along the trail and curved black willows near the lake. Look for
+The woodland draws from native Western New York plants. Broad white
+oaks, tiered eastern white pines, red maples, and drooping eastern hemlocks grow
+inland. Paper birches line the trail, while black willows and narrow northern
+white cedars grow near the lake. The starting clearing also has climbable red
+maples, hemlocks, and cedars. Look for
 Christmas fern, lowbush blueberry, and Pennsylvania sedge on the forest floor, and skunk cabbage,
 tussock sedge, broadleaf cattails, and northern blue flag at the water's edge.
 Granite, slate, and sandstone show different grain, layering, moss, and lichen

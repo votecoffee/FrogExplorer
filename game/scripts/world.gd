@@ -43,6 +43,7 @@ const PondWildlife = preload("res://scripts/pond_wildlife.gd")
 const WoodlandVegetation = preload("res://scripts/woodland_vegetation.gd")
 const WoodlandExpansion = preload("res://scripts/woodland_expansion.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
+const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
 const WoodlandLandFauna = preload("res://scripts/woodland_land_fauna.gd")
 const WoodlandSmallFauna = preload("res://scripts/woodland_small_fauna.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
@@ -87,6 +88,7 @@ var vegetation: WoodlandVegetation
 var foreground_bark: Material
 var canopy_material: ShaderMaterial
 var visitors: WoodlandVisitors
+var edge_fauna: WoodlandEdgeFauna
 var land_fauna: WoodlandLandFauna
 var small_fauna: WoodlandSmallFauna
 
@@ -224,6 +226,13 @@ func _expand_woodland(clearing_material: Material) -> void:
  small_fauna.shoreline_at = WoodlandExpansion.shoreline_at
  small_fauna.lake_center = WoodlandExpansion.LAKE_CENTER
  add_child(small_fauna)
+ edge_fauna = WoodlandEdgeFauna.new()
+ edge_fauna.name = "WoodlandEdgeFauna"
+ edge_fauna.terrain_at = expansion.terrain_pose
+ edge_fauna.shoreline_at = WoodlandExpansion.shoreline_at
+ edge_fauna.water_at = water_level_at
+ edge_fauna.lake_center = WoodlandExpansion.LAKE_CENTER
+ add_child(edge_fauna)
  var center := WoodlandExpansion.LAKE_CENTER
  for p: Vector2 in [Vector2(38,-14), WoodlandExpansion.OAK_POINT + Vector2(-4,3), center + Vector2(7,26)]:
   recovery_points.append(Vector3(p.x,ground_height(p.x,p.y)+.04,p.y))
@@ -581,7 +590,7 @@ func wildlife_ground_dry(point: Vector2) -> bool:
 
 func update_wildlife_players(players: Array[Dictionary]) -> void:
  if not is_instance_valid(wildlife) and not is_instance_valid(land_fauna) \
-  and not is_instance_valid(lake_wildlife) and not is_instance_valid(visitors):
+  and not is_instance_valid(lake_wildlife) and not is_instance_valid(visitors) and not is_instance_valid(edge_fauna):
   return
  var positions := PackedVector3Array()
  for player in players:
@@ -594,6 +603,8 @@ func update_wildlife_players(players: Array[Dictionary]) -> void:
   wildlife.frog_positions = positions
  if is_instance_valid(visitors):
   visitors.frog_positions = positions
+ if is_instance_valid(edge_fauna):
+  edge_fauna.frog_positions = positions
  if is_instance_valid(lake_wildlife):
   lake_wildlife.track_frogs(positions)
 
@@ -724,24 +735,30 @@ func _woodland():
  canopy_material = Plants.canopy_material(Plants.crown_texture())
  var roots := Forms.start()
  var shared_bark := _shared_bark()
+ var species_bark := {Trees.BIRCH:birch_bark}
+ for species in [Trees.MAPLE,Trees.HEMLOCK,Trees.CEDAR]:
+  var tinted := shared_bark.duplicate() as StandardMaterial3D
+  tinted.albedo_color = Trees.BARK_TONES[species]
+  species_bark[species] = tinted
  var positions=[Vector2(3.6,3.4),Vector2(-3.9,2.5),Vector2(4.2,-1.4),Vector2(-3.5,-3.5)]
  for i in range(22):
   var a=i*TAU/22;var r=rng.randf_range(5.2,9.7);positions.append(Vector2(cos(a)*r,sin(a)*r))
  for i in range(positions.size()):
   var p=positions[i];var h=rng.randf_range(3.5,5.0);var radius=rng.randf_range(.18,.29);var base=Vector3(p.x,ground_height(p.x,p.y),p.y)
   var landmark := i in [0,1,UPPER_PERCH_TREE]
-  var species: StringName = Trees.OAK if landmark else [Trees.OAK,Trees.PINE,Trees.BIRCH][i%3]
+  var choices := [Trees.OAK,Trees.PINE,Trees.BIRCH,Trees.MAPLE,Trees.HEMLOCK,Trees.CEDAR]
+  var species: StringName = Trees.OAK if landmark else choices[i%choices.size()]
   var basis := Basis(Vector3.BACK,deg_to_rad(10.0)) if i==1 else Basis.IDENTITY
   if not landmark:
    radius *= .70+.70*absf(sin(i*1.754))
-   h *= 1.16 if species==Trees.PINE else .93+.16*sin(i*2.7)
+   h *= 1.16 if species==Trees.PINE or species==Trees.HEMLOCK else .93+.16*sin(i*2.7)
    basis = Basis.from_euler(Vector3(.085*sin(i*3.61),0,.068*cos(i*1.9)))
   var tree=Node3D.new();tree.name="ClimbableTree_%02d"%i
   tree.transform=Transform3D(basis,base)
   add_child(tree)
   var trunk=CylinderMesh.new()
   trunk.top_radius=radius*TRUNK_TOP_RATIO;trunk.bottom_radius=radius;trunk.height=h;trunk.radial_segments=TRUNK_SIDES
-  var trunk_bark := birch_bark if species==Trees.BIRCH else bark
+  var trunk_bark: Material = species_bark.get(species,bark)
   var trunk_instance=mesh_instance(trunk,trunk_bark,Vector3(0,h*.5,0),Vector3.ONE,tree)
   _set_wood_profile(trunk_instance, trunk, Vector2(.85, 0.0), false)
   trunk_instance.layers |= POND_REFLECTION_SOURCES
@@ -750,7 +767,7 @@ func _woodland():
   for j in range(4):
    rng.randf_range(-.3,.3)
   var crown := Trees.starter_crown(species,h,radius,737+i)
-  var forks: MeshInstance3D = mesh_instance(crown[0],birch_bark if species==Trees.BIRCH else shared_bark,Vector3.ZERO,Vector3.ONE,tree)
+  var forks: MeshInstance3D = mesh_instance(crown[0],species_bark.get(species,shared_bark),Vector3.ZERO,Vector3.ONE,tree)
   forks.layers |= POND_REFLECTION_SOURCES
   var canopy: MeshInstance3D = mesh_instance(crown[1],canopy_material,Vector3.ZERO,Vector3.ONE,tree)
   canopy.extra_cull_margin = .20

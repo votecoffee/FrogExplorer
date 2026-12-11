@@ -4,13 +4,17 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const LITTER_NAMES := {
  Trees.OAK:&"OakLeafLitter", Trees.PINE:&"PineNeedleLitter",
- Trees.BIRCH:&"BirchLeafLitter", Trees.WILLOW:&"WillowLeafLitter"
+ Trees.BIRCH:&"BirchLeafLitter", Trees.WILLOW:&"WillowLeafLitter",
+ Trees.MAPLE:&"MapleLeafLitter", Trees.HEMLOCK:&"HemlockNeedleLitter", Trees.CEDAR:&"CedarSprayLitter"
 }
 const LITTER_TONES := {
  Trees.OAK:[Color("#875737"),Color("#63432e"),Color("#a78253")],
  Trees.PINE:[Color("#8f6740"),Color("#77563b"),Color("#ab7947")],
  Trees.BIRCH:[Color("#a98449"),Color("#927a3c"),Color("#6e502d")],
- Trees.WILLOW:[Color("#686246"),Color("#9d8747"),Color("#876747")]
+ Trees.WILLOW:[Color("#686246"),Color("#9d8747"),Color("#876747")],
+ Trees.MAPLE:[Color("#a94c28"),Color("#bf732f"),Color("#8e4b2b")],
+ Trees.HEMLOCK:[Color("#63513d"),Color("#837143"),Color("#746147")],
+ Trees.CEDAR:[Color("#895d32"),Color("#866f39"),Color("#796647")]
 }
 
 var surface_at: Callable
@@ -54,15 +58,18 @@ func _leaf_litter() -> void:
 
 func _litter_mesh(species: StringName) -> ArrayMesh:
  var surface := Forms.start()
- if species==Trees.PINE:
-  # A small scattered group of fallen five-needle fascicles.
+ if species==Trees.MAPLE:
+  Trees.maple_leaf(surface,Vector3.ZERO,Vector3(.18,.08,1.02),Vector3(1,0,-.16),Color.WHITE)
+ elif species in Trees.CONIFERS:
   for fan in 3:
    var base := Vector3((fan-1)*.24,.005*fan,.22*sin(fan*2.4))
    var direction := Vector3(cos(fan*2.75),0,sin(fan*2.75))
    var across := Vector3(-direction.z,0,direction.x)
    for needle in range(-2,3):
-    var tip := base+direction*(.69+.13*cos(fan+needle))+across*needle*.077
-    Forms.leaflet(surface,base,tip,across,.014,.026,Color.WHITE.darkened(.043*absf(needle)))
+    var length := (.69 if species==Trees.PINE else .41)+.13*cos(fan+needle)
+    var tip := base+direction*length+across*needle*.077
+    var width := .049 if species==Trees.CEDAR else .014
+    Forms.leaflet(surface,base,tip,across,width,.026,Color.WHITE.darkened(.043*absf(needle)))
  else:
   var edge := [0.0,.19,.32,.29,.24,.16,0.0]
   match species:

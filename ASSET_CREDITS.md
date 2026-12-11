@@ -16,6 +16,9 @@ procedural FrogExplorer artwork. These references informed their shapes and plac
 | Eastern white pine (*Pinus strobus*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/pinus-strobus/) |
 | Paper birch (*Betula papyrifera*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/betula-papyrifera/) |
 | Black willow (*Salix nigra*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/salix-nigra/) |
+| Red maple (*Acer rubrum*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/acer-rubrum/) |
+| Eastern hemlock (*Tsuga canadensis*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/tsuga-canadensis/) |
+| Northern white cedar (*Thuja occidentalis*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/thuja-occidentalis/) |
 | Christmas fern (*Polystichum acrostichoides*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/polystichum-acrostichoides/) |
 | Lowbush blueberry (*Vaccinium angustifolium*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/vaccinium-angustifolium/) |
 | Skunk cabbage (*Symplocarpus foetidus*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/symplocarpus-foetidus/) |
@@ -28,6 +31,15 @@ The rock materials use distinct patterns for granite crystals, slate cleavage,
 and sandstone bedding. [National Park Service rock identification guide](https://home.nps.gov/romo/learn/education/upload/Geology-Teacher-Guide-for-web.pdf#page=48)
 
 ## Woodland wildlife references
+
+The added trees follow the [Buffalo Niagara Waterkeeper Western New York Native Plant Guide](https://bnwaterkeeper.org/nativeplantguide/).
+The new woodland-edge and shore animals use the regional habitat descriptions
+from the [Erie Canalway National Heritage Corridor](https://eriecanalway.org/learn/nature-science/plants)
+and the [New York State DEC mammal guide](https://extapps.dec.ny.gov/docs/administration_pdf/mammals2.pdf).
+The authored deer, cottontail, and kingfisher models also use field references
+for [white-tailed deer](https://mdc.mo.gov/discover-nature/field-guide/white-tailed-deer),
+[eastern cottontail](https://mdc.mo.gov/discover-nature/field-guide/eastern-cottontail-cottontail-rabbit),
+and [belted kingfisher](https://www.allaboutbirds.org/guide/Belted_Kingfisher/lifehistory).
 
 The new woodland visitors use authored models or procedural sprites. References
 for those designs and behaviors include the [Cornell Lab of Ornithology's great
