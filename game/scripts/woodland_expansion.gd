@@ -94,6 +94,7 @@ func _ready() -> void:
  lake_wildlife.name = "LakeWildlife"
  lake_wildlife.position = Vector3(LAKE_CENTER.x, 0, LAKE_CENTER.y)
  lake_wildlife.ground_at = ground_at
+ lake_wildlife.shoreline_at = shoreline_at
  add_child(lake_wildlife)
 
 static func _terrain_steps(area: Rect2) -> int:

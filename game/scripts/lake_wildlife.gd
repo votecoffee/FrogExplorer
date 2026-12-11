@@ -4,6 +4,7 @@ const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const INK := Color("#232628")
 const CREAM := Color("#bbb3a2")
 const SCHOOL_NOTICE := 1.75
+const FORAGE_BOUT := 4.8
 const RESPONSE := {
  "bird": {"notice":2.85,"retreat":2.55,"bed_limit":-.14},
  "fish": {"notice":SCHOOL_NOTICE,"retreat":2.80,"bed_limit":-.54},
@@ -11,11 +12,13 @@ const RESPONSE := {
 }
 
 var ground_at: Callable
+var shoreline_at: Callable
 var elapsed := 0.0
 var animals: Array[Dictionary] = []
 var fin_material := StandardMaterial3D.new()
 var wake_mesh: ArrayMesh
 var wake_material := StandardMaterial3D.new()
+var forage_ring := TorusMesh.new()
 var frog_positions := PackedVector3Array()
 
 
@@ -28,6 +31,10 @@ func _ready() -> void:
  wake_material.cull_mode = BaseMaterial3D.CULL_DISABLED
  wake_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
  wake_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ forage_ring.inner_radius = .073
+ forage_ring.outer_radius = .085
+ forage_ring.rings = 24
+ forage_ring.ring_segments = 5
  for index in 4:
   _bird(false,index)
  for index in 3:
@@ -44,6 +51,8 @@ func _ready() -> void:
 
 func _bird(goose: bool, index: int) -> void:
  var bird := _new_animal("Goose" if goose else "Duck",index)
+ var hull := _pivot(bird,Vector3.ZERO)
+ hull.name = "Body"
  var hen := not goose and index%3==2
  var drake := not goose and not hen
  var back := Color("#584c3d") if goose else (Color("#6b513c") if hen else Color("#827d70"))
@@ -53,7 +62,7 @@ func _bird(goose: bool, index: int) -> void:
  mantle.set_shader_parameter("feather_bar_strength",.55 if goose else 1.0)
  if drake:
   mantle.set_shader_parameter("breast_tint",Color("#673b2e"))
- Meshes.loft(bird,[
+ Meshes.loft(hull,[
   Vector4(-.370,.111,.005,.006),Vector4(-.330,.132,.075,.081),
   Vector4(-.267,.119,.123,.112),Vector4(-.139,.093,.168,.128),
   Vector4(.014,.084,.183,.119),Vector4(.154,.101,.153,.103),
@@ -64,7 +73,7 @@ func _bird(goose: bool, index: int) -> void:
  plumage.set_shader_parameter("feather_bars",true)
  plumage.set_shader_parameter("feather_bar_strength",.58 if not hen else 1.0)
  for side: float in [-1.0,1.0]:
-  var wing := _pivot(bird,Vector3(side*.116,.142,.015))
+  var wing := _pivot(hull,Vector3(side*.116,.142,.015))
   wing.rotation.y = side*-.18
   Meshes.loft(wing,[
    Vector4(-.175,.007,.011,.013),Vector4(-.128,.012,.059,.039),
@@ -75,15 +84,15 @@ func _bird(goose: bool, index: int) -> void:
    _piece(wing,Color("#233049"),Vector3(side*.064,-.016,.087),Vector3(.043,.035,.175)).rotation.y = side*-.33
    _link(wing,Color("#565388"),Vector3(side*.082,-.016,.041),Vector3(side*.065,-.019,.145),.025)
    _link(wing,CREAM,Vector3(side*.078,-.024,.041),Vector3(side*.061,-.026,.153),.008)
- var tail := _pivot(bird,Vector3(0,.163,.265))
+ var tail := _pivot(hull,Vector3(0,.163,.265))
  Meshes.loft(tail,[
   Vector4(-.039,0,.066,.028),Vector4(.036,.019,.069,.022),
   Vector4(.131,.034,.041,.010),Vector4(.177,.025,.005,.002)
  ],INK if not hen else Color("#665449"),belly,plumage,16)
- var neck := _waterfowl_head(bird,goose,hen)
+ var neck := _waterfowl_head(hull,goose,hen)
  var feet: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
-  var foot := _pivot(bird,Vector3(side*.083,-.018,.039))
+  var foot := _pivot(hull,Vector3(side*.083,-.018,.039))
   var toe := Color("#855b2c") if not goose else Color("#49423c")
   _link(foot,toe,Vector3.ZERO,Vector3(side*.019,-.089,.057),.021)
   _blade(foot,Vector3.UP,Vector3(side*.025,-.093,.058),PackedVector3Array([
@@ -99,10 +108,13 @@ func _bird(goose: bool, index: int) -> void:
  wake.material_override = wake_material
  wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  bird.add_child(wake)
+ var ring := _feeding_ripple(bird)
  animals.append({"node":bird,"center":Vector2(6,2) if goose else Vector2(-13,3.3),
   "radii":Vector2(10,7) if goose else Vector2(6.5,7.5),
   "rate":.085 if goose else .11,"phase":(-.7-index*.12 if goose else .42-index*.18),
-  "neck":neck,"feet":feet,"wake":wake,"kind":"bird"})
+  "hull":hull,"neck":neck,"feet":feet,"wake":wake,"tail":tail,"bill":neck.get_node("Head/BillTip"),
+  "kind":"bird","goose":goose,"feed_index":index,"next_feed":(10.0 if goose else 7.5)+index*6.0,
+  "foraging":{},"feeding":0.0,"wake_factor":1.0,"wet_bill":false,"ring":ring,"ring_at":-INF})
 
 
 func _waterfowl_head(bird: Node3D, goose: bool, hen: bool) -> Node3D:
@@ -126,6 +138,7 @@ func _waterfowl_head(bird: Node3D, goose: bool, hen: bool) -> Node3D:
  ]
  Meshes.loft(neck,goose_neck if goose else duck_neck,tone,tone.lightened(.05),neck_shape).rotation.x = tilt
  var skull := _pivot(neck,Vector3(0,.430,-.145) if goose else Vector3(0,.167,-.082))
+ skull.name = "Head"
  Meshes.loft(skull,[
   Vector4(-.140,-.011,.020,.016),Vector4(-.109,.007,.045,.035),
   Vector4(-.061,.022,.062,.052),Vector4(-.008,.019,.065,.054),
@@ -145,6 +158,7 @@ func _waterfowl_head(bird: Node3D, goose: bool, hen: bool) -> Node3D:
   Vector4(-.124,-.009,.037,.023),Vector4(-.104,-.002,.020,.017)
  ]
  Meshes.loft(skull,goose_bill if goose else duck_bill,bill,bill.darkened(.24),bill_surface,20)
+ _pivot(skull,Vector3(0,-.038,-.251) if goose else Vector3(0,-.033,-.273)).name = "BillTip"
  for side: float in [-1.0,1.0]:
   _piece(skull,Color("#68533d"),Vector3(side*.055,.034,-.084),Vector3(.014,.016,.018))
   _piece(skull,INK,Vector3(side*.060,.035,-.084),Vector3(.010,.012,.013))
@@ -335,6 +349,127 @@ func _wake_ribbons() -> ArrayMesh:
     surface.add_vertex(Vector3(side*(.120+.32*t+.033*point.y),0,-.15+.96*t))
  return surface.commit()
 
+func _feeding_ripple(bird: Node3D) -> MeshInstance3D:
+ var ring := MeshInstance3D.new()
+ ring.name = "FeedingRipple"
+ ring.mesh = forage_ring
+ var tone := StandardMaterial3D.new()
+ tone.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ tone.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ ring.material_override = tone
+ ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ ring.top_level = true
+ ring.hide()
+ bird.add_child(ring)
+ return ring
+
+func _feeding_shoal(start: Vector2, depth: float, lean: float) -> Vector2:
+ var bank: Vector2 = shoreline_at.call(start.angle()+lean)
+ var across := bank-Vector2(position.x,position.z)
+ var deep := .79
+ var shallow := 1.08
+ for sample in 11:
+  var middle := (deep+shallow)*.5
+  if _bed(across*middle)<-depth:
+   deep = middle
+  else:
+   shallow = middle
+ return across*deep
+
+func _start_foraging(animal: Dictionary, start: Vector2, heading: Vector2) -> void:
+ var depth := .72 if animal.goose else .60
+ var bias: float = (animal.feed_index-1.0)*.065
+ var patch := _feeding_shoal(start,depth,bias)
+ var inland := -patch.normalized()
+ var side := Vector2(-inland.y,inland.x)
+ if heading.dot(side)<0.0:
+  side = -side
+ var distance := start.distance_to(patch)
+ var face := side.lerp(inland,.24).normalized()
+ # Keep the last control point inside the shoal while turning along the bank.
+ var entrance := patch-side*.94+inland*.28
+ animal.foraging = {"started":elapsed,"from":start,"out":start+heading.normalized()*minf(distance*.17,2.3),
+  "entrance":entrance,"patch":patch,"face":face,"previous":start,
+  "travel":clampf(distance/1.58,2.0,15.0),"leave_at":INF}
+
+func _forage_home(animal: Dictionary, nominal: Vector2, heading: Vector2, retreat: Vector2, delta: float) -> Vector2:
+ var perturbed := retreat.length_squared()>.01
+ var plan: Dictionary = animal.foraging
+ animal.feed_target = 0.0
+ animal.feed_heading = Vector2.ZERO
+ if plan.is_empty():
+  if delta<=0.0 or elapsed<animal.next_feed or perturbed or animal.offset.length_squared()>.12:
+   return nominal
+  var node: Node3D = animal.node
+  _start_foraging(animal,Vector2(node.position.x,node.position.z)-animal.offset,heading)
+  plan = animal.foraging
+ var age: float = elapsed-plan.started
+ var feeding_age: float = age-plan.travel
+ if delta>0.0 and not is_finite(plan.leave_at) and (perturbed or feeding_age>=FORAGE_BOUT):
+  plan.leave_at = elapsed
+  plan.leave_from = plan.previous
+  plan.return_time = clampf(plan.leave_from.distance_to(nominal)/1.66,1.65,14.0)
+ var point: Vector2
+ if is_finite(plan.leave_at):
+  var leave: float = (elapsed-plan.leave_at)/plan.return_time
+  point = plan.leave_from.lerp(nominal,smoothstep(0.0,1.0,leave))
+  if leave>=1.0:
+   animal.foraging = {}
+   animal.next_feed = elapsed+19.0+float(animal.feed_index)*4.0
+ elif feeding_age<0.0:
+  var from: Vector2 = plan.from
+  var t := smoothstep(0.0,1.0,age/float(plan.travel))
+  point = from.bezier_interpolate(plan.out,plan.entrance,plan.patch,t)
+  animal.feed_heading = from.bezier_derivative(plan.out,plan.entrance,plan.patch,t)
+ else:
+  point = plan.patch
+  animal.feed_heading = plan.face
+  var beat := fposmod(feeding_age,FORAGE_BOUT/2.0)
+  animal.feed_target = smoothstep(.16,.71,beat)*(1.0-smoothstep(1.37,1.92,beat))
+ if delta>0.0 and (is_finite(plan.leave_at) or animal.feed_heading.is_zero_approx()):
+  animal.feed_heading = point-plan.previous
+ plan.previous = point
+ return point
+
+func _pose_waterfowl(animal: Dictionary, node: Node3D, y: float, beat: float, alert: float, delta: float) -> void:
+ var goal: float = animal.feed_target
+ var feed: float = move_toward(animal.feeding,goal,delta*(5.6 if goal<animal.feeding else 3.7))
+ animal.feeding = feed
+ var goose: bool = animal.goose
+ var plan: Dictionary = animal.foraging
+ var stationary: bool = not plan.is_empty() and not is_finite(plan.leave_at) and elapsed>=plan.started+plan.travel
+ var body_tilt := (.36 if goose else 1.13)*feed
+ var nod := .047*sin(beat*3.65)+.034*sin(beat*.91)
+ var reach := (.94 if goose else .105)*feed
+ animal.hull.rotation.x = -body_tilt+.022*sin(beat*2.5)*(1.0-feed)
+ animal.neck.rotation.x = nod*(1.0-feed)-reach
+ animal.neck.rotation.y = .105*sin(beat*1.19)*(1.0-feed)+.034*sin(beat*12.6)*feed
+ animal.tail.rotation.x = .13*feed
+ animal.wake.position.y = (.012-y)/node.scale.y
+ var wake := move_toward(animal.wake_factor,.52 if stationary else 1.0,delta*2.4)
+ animal.wake_factor = wake
+ animal.wake.scale.x = wake+.24*alert
+ animal.wake.scale.z = wake+.085*sin(beat*3.7)+.72*alert
+ for side in 2:
+  var foot: Node3D = animal.feet[side]
+  foot.position.z = .039-.083*feed
+  foot.rotation.x = (.46+.19*feed+.16*alert)*sin(beat*(6.5+1.2*feed)+side*PI)-.28*feed
+
+func _update_feed_ripple(animal: Dictionary, delta: float) -> void:
+ var ring: MeshInstance3D = animal.ring
+ var tip := to_local(animal.bill.global_position)
+ var underwater := tip.y<0.0
+ var point := Vector2(tip.x,tip.z)
+ if delta>0.0 and underwater and not animal.wet_bill and animal.feeding>.10 and _bed(point)<-.045:
+  ring.global_position = to_global(Vector3(tip.x,.009,tip.z))
+  animal.ring_at = elapsed
+ animal.wet_bill = underwater
+ var life := clampf((elapsed-animal.ring_at)/.79,0.0,1.0)
+ ring.visible = life<1.0
+ if ring.visible:
+  ring.scale = Vector3(lerpf(.60,3.3,life),.25,lerpf(.60,3.3,life))
+  ring.material_override.albedo_color = Color(.58,.73,.70,.37*(1.0-life))
+
 
 func track_frogs(positions: PackedVector3Array) -> void:
  frog_positions.clear()
@@ -393,6 +528,10 @@ func _process(delta: float) -> void:
   var heading := Vector2(-sin(t)*radius.x,cos(t)*radius.y)*signf(animal.rate)
   var response: Dictionary = RESPONSE[animal.kind]
   var retreat := school_responses[animal.school] if animal.kind=="fish" else _avoid_frog(node.position,response.notice)
+  if animal.kind=="bird":
+   home = _forage_home(animal,home,heading,retreat,delta)
+   if not animal.feed_heading.is_zero_approx():
+    heading = animal.feed_heading
   var settle_rate := .57 if retreat.length_squared()<.004 else 3.8
   var offset: Vector2 = animal.offset
   offset = _stay_in_water(home,offset.lerp(retreat*response.retreat,1.0-exp(-delta*settle_rate)),response.bed_limit)
@@ -411,13 +550,7 @@ func _process(delta: float) -> void:
   var yaw := _yaw(heading)
   match animal.kind:
    "bird":
-    animal.neck.rotation.x = .047*sin(beat*3.65)+.034*sin(beat*.91)
-    animal.neck.rotation.y = .105*sin(beat*1.19)
-    animal.wake.position.y = (.012-y)/node.scale.y
-    animal.wake.scale.x = 1.0+.24*alert
-    animal.wake.scale.z = 1.0+.085*sin(beat*3.7)+.72*alert
-    for side in 2:
-     animal.feet[side].rotation.x = .55*sin(beat*6.5+side*PI)
+    _pose_waterfowl(animal,node,y,beat,alert,delta)
    "fish":
     y = clampf(-animal.depth+.20*sin(t*4.0)-.50*alert,_bed(point)+.22,-.22)
     var flick := sin(beat*10.8)
@@ -438,6 +571,8 @@ func _process(delta: float) -> void:
      animal.jaws[side].rotation.y = reach*(.04+.23*smoothstep(-.3,.8,sin(beat*1.7+side))+.18*alert)
   node.position = Vector3(point.x,y,point.y)
   node.rotation.y = lerp_angle(node.rotation.y,yaw,1.0-exp(-delta*8.2)) if delta>0.0 else yaw
+  if animal.kind=="bird":
+   _update_feed_ripple(animal,delta)
 
 
 func _bed(point: Vector2) -> float:

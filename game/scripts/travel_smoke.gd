@@ -452,6 +452,7 @@ func check_expanded_woodland(game) -> void:
  wildlife.elapsed = lake_time
  wildlife._process(0.0)
  check_lake_reactions(game,wildlife)
+ check_waterfowl_feeding(game,wildlife)
  var visitors := pond.visitors
  check(visitors.herons.size()==2 and visitors.muskrats.size()==2 and visitors.salamanders.size()==3
   and visitors.swallowtails.size()==4 and visitors.striders.size()==10
@@ -935,6 +936,92 @@ func check_lake_reactions(game, wildlife: Node3D) -> void:
  for animal in wildlife.animals:
   animal.offset = Vector2.ZERO
   animal.extra_beat = 0.0
+ wildlife._process(0.0)
+
+func check_waterfowl_feeding(game, wildlife: Node3D) -> void:
+ var clock: float = wildlife.elapsed
+ var pond: WoodlandWorld = game.woodland
+ var waterfowl: Array[Dictionary] = []
+ var ring_positions: Array[Vector3] = []
+ for index in 7:
+  var original: Dictionary = wildlife.animals[index]
+  waterfowl.append(original)
+  ring_positions.append(original.ring.global_position)
+  wildlife.animals[index] = original.duplicate(true)
+  var member: Dictionary = wildlife.animals[index]
+  member.foraging = {}
+  member.feeding = 0.0
+  member.wake_factor = 1.0
+  member.wet_bill = false
+  member.ring_at = -INF
+  member.next_feed = INF
+  member.offset = Vector2.ZERO
+ var duck: Dictionary = wildlife.animals[0]
+ var goose: Dictionary = wildlife.animals[4]
+ wildlife.elapsed = .60
+ wildlife._process(0.0)
+ var first_position: Vector3 = duck.node.global_position
+ duck.next_feed = wildlife.elapsed
+ wildlife._process(.02)
+ check(not duck.foraging.is_empty() and duck.node.global_position.distance_to(first_position)<.008
+  and goose.foraging.is_empty(),"One mallard starts toward the shallows without snapping off its route or moving the geese")
+
+ if not duck.foraging.is_empty():
+  var depth_valid := true
+  var feed_peak: float = duck.foraging.started+duck.foraging.travel+1.05
+  while wildlife.elapsed<feed_peak:
+   wildlife._process(.025)
+   var p: Vector3 = duck.node.position
+   depth_valid = depth_valid and wildlife._bed(Vector2(p.x,p.z))<-.14
+  var duck_bill: Vector3 = duck.bill.global_position
+  var duck_bank: float = pond.ground_height(duck_bill.x,duck_bill.z)
+  var rear: Vector3 = duck.tail.to_global(Vector3(0,.025,.170))
+  check(depth_valid and duck.hull.rotation.x<-.98 and absf(duck.node.position.y)<.08
+   and duck_bill.y<-.30 and duck_bill.y>duck_bank+.03 and rear.y>.33,
+   "A feeding mallard reaches the shoal, submerges its bill above the bed and tips its tail out of the water")
+  var ripple: MeshInstance3D = duck.ring
+  var at := ripple.global_position
+  check(ripple.visible and absf(at.y-.009)<.002 and is_finite(pond.water_level_at(at.x,at.z))
+   and absf(duck.wake.global_position.y-.012)<.002 and duck.wake.scale.z<.72,
+   "Feeding makes a small bill ripple while the flat swimming wake contracts")
+  var near: Vector3 = duck.node.global_position+Vector3.RIGHT*.32
+  var old_root: Vector3 = duck.node.global_position
+  sample_wildlife_frog(game,near)
+  wildlife._process(.025)
+  var no_jump: bool = duck.node.global_position.distance_to(old_root)<.32
+  for frame in 18:
+   wildlife._process(.025)
+  check(no_jump and is_finite(duck.foraging.leave_at) and duck.feeding<.08
+   and duck.bill.global_position.y>.12 and duck.wake.scale.z>1.0,
+   "A nearby frog interrupts the dive and the mallard paddles away upright with a stronger wake")
+  pond.update_wildlife_players(game.party.records)
+
+ goose.next_feed = wildlife.elapsed
+ wildlife._process(.025)
+ if goose.foraging.is_empty():
+  check(false,"A Canada goose can start an independent feeding trip")
+ else:
+  var feed_peak: float = goose.foraging.started+goose.foraging.travel+1.10
+  while wildlife.elapsed<feed_peak:
+   wildlife._process(.025)
+  var goose_bill: Vector3 = goose.bill.global_position
+  var bed: float = pond.ground_height(goose_bill.x,goose_bill.z)
+  check(goose.neck.rotation.x<-.84 and goose.hull.rotation.x>-.49 and goose.hull.rotation.x<-.28
+   and goose_bill.y<-.20 and goose_bill.y>bed+.03,
+   "A Canada goose reaches underwater with its long neck and a shallower body tilt")
+  var patch: Vector2 = goose.foraging.patch
+  var max_run: float = wildlife.elapsed+19.0
+  while not goose.foraging.is_empty() and wildlife.elapsed<max_run:
+   wildlife._process(.04)
+  var position: Vector3 = goose.node.position
+  check(goose.foraging.is_empty() and goose.next_feed>wildlife.elapsed and goose.feeding<.05
+   and Vector2(position.x,position.z).distance_to(patch)>3.0 and wildlife._bed(Vector2(position.x,position.z))<-.14,
+   "After feeding, the goose returns to its regular swimming route")
+ for index in waterfowl.size():
+  wildlife.animals[index] = waterfowl[index]
+  var ring: MeshInstance3D = waterfowl[index].ring
+  ring.global_position = ring_positions[index]
+ wildlife.elapsed = clock
  wildlife._process(0.0)
 
 func check_land_reactions(game, land: Node3D) -> void:

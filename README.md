@@ -264,8 +264,10 @@ oak and birch litter, pine needle bundles, and patches of moss around the trees.
 The larger lake has pebble bars and driftwood along the shallows. Look for
 mallards and Canada geese leaving wakes, schools of golden shiners and yellow
 perch, and northern crayfish opening their claws near the lakebed.
+At the shallow feeding spots, mallards tip tail-up and geese stretch their
+necks underwater. Watch for small ripples where their bills enter the lake.
 Approach the wildlife and watch the fish turn away as a school, the waterfowl
-paddle clear, and the crayfish raise their claws as they back away.
+stop feeding and paddle clear, and the crayfish raise their claws as they back away.
 Nearby crowns filter light through gaps in the leaves. The breeze moves
 the crowns, fern fronds, and cattail tops while the roots stay in place.
 
