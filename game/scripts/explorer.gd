@@ -121,7 +121,9 @@ func _process(delta):
  woodland.update_pond_ripples(party.records,delta)
  woodland.update_wildlife_players(party.records)
  _update_pond_audio(camera_rig.water_blend)
- clock+=delta;hud.update(delta,pilot,camera_rig,controls,ros);ros.travel_state=travel.state();ros.travel_state.merge(rides.state())
+ clock+=delta
+ if woodland.frog_life:woodland.frog_life.pose_at(clock)
+ hud.update(delta,pilot,camera_rig,controls,ros);ros.travel_state=travel.state();ros.travel_state.merge(rides.state())
  if party:ros.travel_state.merge(party.state())
  ros.publish(delta,pilot,camera_rig,clock)
  hud.update_place(travel)

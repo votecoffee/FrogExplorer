@@ -62,7 +62,10 @@ func _build_understory() -> void:
   Plants.FERN:[Vector2(4.5,2.8),Vector2(3.4,-2.8),Vector2(-2.9,-3.7),Vector2(-4.7,2.4),Vector2(-.60,4.5),Vector2(7,-4),Vector2(-7,-4)],
   Plants.BLUEBERRY:SHRUB_PATCHES,
   Plants.CABBAGE:[Vector2(-2.3,2.62),Vector2(3.23,-1.74),Vector2(-3.51,-.82)],
-  Plants.IRIS:[Vector2(-1.65,2.57),Vector2(2.17,-2.45),Vector2(3.33,1.22)]
+  Plants.IRIS:[Vector2(-1.65,2.57),Vector2(2.17,-2.45),Vector2(3.33,1.22)],
+  Plants.MAYAPPLE:[Vector2(4.91,2.65),Vector2(-4.5,1.45),Vector2(-1.21,-4.25)],
+  Plants.MARIGOLD:[Vector2(1.62,2.68),Vector2(2.96,1.60),Vector2(-1.54,-2.61)],
+  Plants.CARDINAL:[Vector2(3.57,1.06),Vector2(-3.62,.66),Vector2(.54,-2.85)]
  }
  for species: StringName in plantings:
   var transforms: Array[Transform3D] = []

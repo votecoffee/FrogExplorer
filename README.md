@@ -232,6 +232,13 @@ Ducks and geese paddle on the surface, fish swim below it, and crawdads walk
 along the shallower bed. Mist drifts over the north shore, and large boulders
 line several banks.
 
+Look for green frog spawn along the starting pond's southeast bank and at the
+western edge of Woodland Lake. Over ten minutes of play, a fresh clutch hatches
+into tadpoles, develops hind legs and then front legs, and becomes froglets
+that come ashore as their tails shrink. Adults remain by the banks, and
+staggered clutches let you see several stages in one visit. The clutches keep
+their age when you travel during the same session.
+
 Great blue herons take deliberate steps along the shallows, stand still to
 watch for prey, and leave a ripple when they strike. Get close and a heron will
 plant both feet and lift its head to watch you. Move closer and it takes wing,
@@ -258,9 +265,12 @@ The woodland draws from native Western New York plants. Broad white
 oaks, tiered eastern white pines, red maples, and drooping eastern hemlocks grow
 inland. Paper birches line the trail, while black willows and narrow northern
 white cedars grow near the lake. The starting clearing also has climbable red
-maples, hemlocks, and cedars. Look for
-Christmas fern, lowbush blueberry, and Pennsylvania sedge on the forest floor, and skunk cabbage,
-tussock sedge, broadleaf cattails, and northern blue flag at the water's edge.
+maples, hemlocks, and cedars. Look for mayapple, Christmas fern, lowbush
+blueberry, and Pennsylvania sedge on the forest floor. Marsh marigold and
+cardinal flower join skunk cabbage, tussock sedge, broadleaf cattail, and
+northern blue flag on the banks. In both ponds, purple pickerelweed rises from
+the shallows, yellow-flowered spatterdock floats at the surface, and wild celery
+forms ribbons you can swim through below it.
 Granite, slate, and sandstone show different grain, layering, moss, and lichen
 when you get close. [Woodland reference species](ASSET_CREDITS.md#woodland-species-and-rock-references)
 

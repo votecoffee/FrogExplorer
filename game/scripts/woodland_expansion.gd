@@ -366,6 +366,19 @@ func _understory() -> void:
    var elevation: float = ground_at.call(point.x,point.y)
    if trail_distance(point)>1.83 and elevation>.26:
     _plant(clusters[species],point,elevation,rng.randf_range(.55,1.20))
+ for index in 27:
+  var heading := float(index)*2.39996
+  var wet := shore_height_point(LAKE_CENTER,shoreline_at(heading),.20)
+  var path: Vector2 = TRAIL[index%TRAIL.size()]
+  var off_path := path+Vector2.from_angle(heading)*rng.randf_range(3.4,7.0)
+  for patch: Vector2 in [wet,off_path]:
+   for count in 3:
+    var point := patch+Vector2.from_angle(heading+count*2.4)*rng.randf_range(.20,.65)
+    var foot := terrain_pose(point).origin
+    if foot.y<.015 or trail_distance(point)<1.90:
+     continue
+    var species: StringName = Plants.MAYAPPLE if patch==off_path else Plants.MARIGOLD if index%2==0 else Plants.CARDINAL
+    _plant(clusters[species],point,foot.y,rng.randf_range(.70,1.19))
  var leaves := Plants.material()
  for species: StringName in Plants.SPECIES:
   _batch(group,species,Plants.mesh_for(species,leaves),clusters[species])
@@ -373,6 +386,75 @@ func _understory() -> void:
 func _plant(batch: Array, point: Vector2, elevation: float, size: float) -> void:
  var yaw := Basis(Vector3.UP,rng.randf_range(0,TAU))
  batch.append(Transform3D(yaw.scaled_local(Vector3.ONE*size),Vector3(point.x,elevation-.012,point.y)))
+
+func shore_height_point(center: Vector2, bank: Vector2, elevation: float) -> Vector2:
+ # Both basins rise toward the bank. Use the rendered terrain triangles at the waterline.
+ var lower := .54
+ var upper := 1.27
+ for step in 14:
+  var middle := (lower+upper)*.5
+  if terrain_pose(center.lerp(bank,middle)).origin.y<elevation:
+   lower = middle
+  else:
+   upper = middle
+ return center.lerp(bank,(lower+upper)*.5)
+
+func add_aquatic_plants(pond_bank: Callable, water_at: Callable) -> void:
+ var beds := Node3D.new()
+ beds.name = "AquaticPlants"
+ add_child(beds)
+ var leaf_material := Plants.material()
+ var submerged := Plants.material()
+ submerged.set_shader_parameter("wind_strength",.060)
+ var meshes := {
+  Plants.PICKEREL:Plants.mesh_for(Plants.PICKEREL,leaf_material),
+  Plants.SPATTERDOCK:Plants.mesh_for(Plants.SPATTERDOCK,submerged),
+  Plants.CELERY:Plants.mesh_for(Plants.CELERY,submerged)
+ }
+ var layout := aquatic_placements(pond_bank,water_at)
+ for pool_name: StringName in layout:
+  var waterbody := Node3D.new()
+  waterbody.name = pool_name
+  beds.add_child(waterbody)
+  for species: StringName in Plants.AQUATIC_SPECIES:
+   _batch(waterbody,species,meshes[species],layout[pool_name][species])
+
+func aquatic_placements(pond_bank: Callable, water_at: Callable) -> Dictionary:
+ var layout := {}
+ var seeding := RandomNumberGenerator.new()
+ seeding.seed = 204917
+ for large: bool in [false,true]:
+  var center := LAKE_CENTER if large else Vector2.ZERO
+  var waterbody := {}
+  for index in Plants.AQUATIC_SPECIES.size():
+   var species: StringName = Plants.AQUATIC_SPECIES[index]
+   var transforms: Array[Transform3D] = []
+   var preferred_depth: float = [.22,.43,.79][index]
+   var clumps := 17 if large else 6
+   for group in clumps:
+    var angle := index*.42+group*TAU/clumps
+    var bank: Vector2 = shoreline_at(angle) if large else pond_bank.call(angle)
+    var at := shore_height_point(center,bank,-preferred_depth)
+    for sample in (4 if large else 3):
+     var point := at+Vector2.from_angle(seeding.randf_range(0.0,TAU))*seeding.randf_range(.035,.55 if large else .18)
+     var foot := terrain_pose(point).origin
+     var world_point := to_global(foot)
+     var surface: float = water_at.call(world_point.x,world_point.z)-global_position.y
+     var depth := surface-foot.y
+     if not is_finite(depth) or absf(depth-preferred_depth)>(.17 if index<2 else .23):
+      continue
+     var size := seeding.randf_range(.67,1.23)
+     var shape := Vector3.ONE*size
+     if species==Plants.CELERY:
+      shape.y = minf(shape.y,(depth-.075)/.56)
+     if species==Plants.SPATTERDOCK:
+      foot.y = surface
+      shape.y = depth/Plants.SPATTERDOCK_STEM_DEPTH
+     var basis := Basis(Vector3.UP,seeding.randf_range(0.0,TAU)).scaled_local(shape)
+     transforms.append(Transform3D(basis,foot))
+   waterbody[species] = transforms
+  layout[&"WoodlandLake" if large else &"SmallPond"] = waterbody
+ return layout
 
 func _add_sign(point: Vector2, words: String) -> void:
  var signpost := Node3D.new()

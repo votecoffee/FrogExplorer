@@ -26,11 +26,21 @@ procedural FrogExplorer artwork. These references informed their shapes and plac
 | Pennsylvania sedge (*Carex pensylvanica*) | [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/carex/pensylvanica/) |
 | Broadleaf cattail (*Typha latifolia*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/typha-latifolia/) |
 | Northern blue flag (*Iris versicolor*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/iris-versicolor/) |
+| Mayapple (*Podophyllum peltatum*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/) |
+| Marsh marigold (*Caltha palustris*) | [Finger Lakes Native Plant Society](https://flnps.org/plants/native-garden) |
+| Cardinal flower (*Lobelia cardinalis*) | [Buffalo Niagara Waterkeeper](https://bnwaterkeeper.org/nativeplantguide/) |
+| Pickerelweed (*Pontederia cordata*) | [Adirondack Wildflowers](https://wildadirondacks.org/adirondack-wildflowers.html) |
+| Spatterdock (*Nuphar variegata*) | [New York State DEC wetland survey](https://extapps.dec.ny.gov/docs/lands_forests_pdf/bogriver.pdf#page=22) |
+| Wild celery (*Vallisneria americana*) | [New York State DEC wetland survey](https://extapps.dec.ny.gov/docs/lands_forests_pdf/bogriver.pdf#page=22) |
 
 The rock materials use distinct patterns for granite crystals, slate cleavage,
 and sandstone bedding. [National Park Service rock identification guide](https://home.nps.gov/romo/learn/education/upload/Geology-Teacher-Guide-for-web.pdf#page=48)
 
 ## Woodland wildlife references
+
+Green frog development follows the [New York State DEC frog guide](https://extapps.dec.ny.gov/docs/administration_pdf/frogs.pdf)
+and the [Wisconsin DNR green frog profile](https://dnr.wisconsin.gov/topic/WildlifeHabitat/Herps/6136).
+The game compresses egg, tadpole, froglet and adult development into ten minutes.
 
 The added trees follow the [Buffalo Niagara Waterkeeper Western New York Native Plant Guide](https://bnwaterkeeper.org/nativeplantguide/).
 The new woodland-edge and shore animals use the regional habitat descriptions

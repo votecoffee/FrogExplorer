@@ -44,6 +44,7 @@ const WoodlandVegetation = preload("res://scripts/woodland_vegetation.gd")
 const WoodlandExpansion = preload("res://scripts/woodland_expansion.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
+const PondFrogLife = preload("res://scripts/pond_frog_life.gd")
 const WoodlandLandFauna = preload("res://scripts/woodland_land_fauna.gd")
 const WoodlandSmallFauna = preload("res://scripts/woodland_small_fauna.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
@@ -89,6 +90,7 @@ var foreground_bark: Material
 var canopy_material: ShaderMaterial
 var visitors: WoodlandVisitors
 var edge_fauna: WoodlandEdgeFauna
+var frog_life: PondFrogLife
 var land_fauna: WoodlandLandFauna
 var small_fauna: WoodlandSmallFauna
 
@@ -121,6 +123,10 @@ func noise_texture(noise:FastNoiseLite,width:int,height:int,gradient:Gradient):
 func pond_radius(x: float,z: float):
  var angle = atan2(z/POND.y,x/POND.x)
  return Vector2(x/POND.x,z/POND.y).length()/(1+0.045*sin(angle*3)+0.025*cos(angle*5))
+
+func _pond_shoreline(angle: float) -> Vector2:
+ var radial := Vector2.from_angle(angle)*POND
+ return radial/float(pond_radius(radial.x,radial.y))
 
 func ground_height(x: float,z: float):
  var edge := maxf(absf(x), absf(z))
@@ -205,6 +211,8 @@ func _expand_woodland(clearing_material: Material) -> void:
  add_child(expansion)
  lake_wildlife = expansion.lake_wildlife
  _large_lake()
+ expansion.add_aquatic_plants(_pond_shoreline,water_level_at)
+ _add_frog_clutches(expansion)
  _add_great_oak()
  visitors = WoodlandVisitors.new()
  visitors.name = "WoodlandVisitors"
@@ -236,6 +244,26 @@ func _expand_woodland(clearing_material: Material) -> void:
  var center := WoodlandExpansion.LAKE_CENTER
  for p: Vector2 in [Vector2(38,-14), WoodlandExpansion.OAK_POINT + Vector2(-4,3), center + Vector2(7,26)]:
   recovery_points.append(Vector3(p.x,ground_height(p.x,p.y)+.04,p.y))
+
+func _add_frog_clutches(expansion: WoodlandExpansion) -> void:
+ frog_life = PondFrogLife.new()
+ frog_life.name = "PondFrogLife"
+ frog_life.terrain_at = expansion.terrain_pose
+ add_child(frog_life)
+ for large: bool in [false,true]:
+  var center := WoodlandExpansion.LAKE_CENTER if large else Vector2.ZERO
+  var angles := [2.68,1.93,-.47] if large else [1.02,-.81,2.34]
+  var ages := [0.0,195.0,421.0] if large else [0.0,310.0,565.0]
+  for index in angles.size():
+   var angle: float = angles[index]
+   var edge := WoodlandExpansion.shoreline_at(angle) if large else _pond_shoreline(angle)
+   var pool := expansion.shore_height_point(center,edge,-.26)
+   var bank := expansion.shore_height_point(center,edge,.18)
+   var point := to_global(Vector3(pool.x,0,pool.y))
+   var water := water_level_at(point.x,point.z)-global_position.y
+   if is_finite(water):
+    frog_life.add_clutch(pool,bank,water,ages[index])
+ frog_life.pose_at(0.0)
 
 func _lighting():
  if staging:return

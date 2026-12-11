@@ -405,7 +405,9 @@ func check_expanded_woodland(game) -> void:
  var understory := expansion.get_node("NativeUnderstory")
  check(pond.Trees.SPECIES.all(func(species):return grove.has_node(NodePath(species)))
   and pond.Plants.SPECIES.all(func(species):return understory.has_node(NodePath(species))),
-  "The route and lakeshore contain all seven tree species and seven understory species")
+  "The route and lakeshore contain all seven tree species and ten understory species")
+ check_aquatic_plants(pond,expansion)
+ check_green_frog_life(pond,float(game.clock))
  var added_trees := [pond.Trees.MAPLE,pond.Trees.HEMLOCK,pond.Trees.CEDAR]
  var batches_ready := true
  for index in added_trees.size():
@@ -1425,6 +1427,91 @@ func check_land_reactions(game, land: Node3D) -> void:
   animal.extra_time = 0.0
  land._process(0.0)
 
+func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
+ const Plants = WoodlandWorld.Plants
+ var beds := expansion.get_node("AquaticPlants")
+ var plan: Dictionary = expansion.aquatic_placements(pond._pond_shoreline,pond.water_level_at)
+ var headless := DisplayServer.get_name()=="headless"
+ var all_cohorts := true
+ var correctly_rooted := true
+ for waterbody in beds.get_children():
+  for species: StringName in Plants.AQUATIC_SPECIES:
+   var batch := waterbody.get_node_or_null(NodePath(species)) as MultiMeshInstance3D
+   if batch==null or batch.multimesh.instance_count<4:
+    all_cohorts = false
+    continue
+   var placements: Array[Transform3D] = plan[waterbody.name][species]
+   all_cohorts = all_cohorts and batch.multimesh.instance_count==placements.size()
+   var mesh_bounds := batch.multimesh.mesh.get_aabb()
+   for index in placements.size():
+    # Godot's headless rendering backend does not retain MultiMesh transforms.
+    var planting := placements[index] if headless else batch.multimesh.get_instance_transform(index)
+    if not headless:
+     correctly_rooted = correctly_rooted and planting.is_equal_approx(placements[index])
+    var foot := planting.origin
+    var floor_pose: Transform3D = expansion.terrain_pose(Vector2(foot.x,foot.z))
+    var level := pond.water_level_at(foot.x,foot.z)
+    var crown := foot.y+planting.basis.y.y*mesh_bounds.end.y
+    var rooted := is_finite(level)
+    if species==Plants.SPATTERDOCK:
+     var stem_base := foot.y-planting.basis.y.y*Plants.SPATTERDOCK_STEM_DEPTH
+     rooted = rooted and absf(foot.y-level)<.001 and absf(stem_base-floor_pose.origin.y)<.001
+    else:
+     rooted = rooted and absf(foot.y-floor_pose.origin.y)<.001
+     rooted = rooted and (crown<level-.04 if species==Plants.CELERY else crown>level+.08)
+    if not rooted:
+     print("AQUATIC_PLANT %s %s anchor=%.3f bed=%.3f crown=%.3f surface=%.3f" %
+      [waterbody.name,species,foot.y,floor_pose.origin.y,crown,level])
+    correctly_rooted = correctly_rooted and rooted
+ check(beds.get_child_count()==2 and all_cohorts and beds.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Both ponds have nonblocking pickerelweed, floating spatterdock and submerged wild celery beds")
+ check(correctly_rooted,"Water plants follow the pondbed and keep leaves above, on or below the surface by species")
+
+func check_green_frog_life(pond: WoodlandWorld, scene_clock: float) -> void:
+ var life := pond.frog_life
+ var stages = pond.PondFrogLife.Stage
+ check(life.clutches.size()==6 and life.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Six green frog clutches occupy the two waters without blocking travel")
+ if life.clutches.size()!=6:
+  return
+ var tracks: Array[Dictionary] = [life.clutches[0],life.clutches[3]]
+ var times := [0.0,120.0,300.0,460.0,525.0,600.0]
+ var growth_stages := [stages.EGGS,stages.TADPOLE,stages.HIND_LEGS,stages.FOUR_LEGS,stages.FROGLET,stages.ADULT]
+ var staged := true
+ var shaped := true
+ var placed := true
+ for index in times.size():
+  life.pose_at(times[index])
+  for actor in tracks:
+   var frog: Node3D = actor.frog
+   staged = staged and actor.stage==growth_stages[index]
+   shaped = shaped and actor.eggs.visible==(index==0) and frog.visible==(index>0)
+   if index==0:
+    placed = placed and absf(actor.eggs.position.y-float(actor.water))<.001
+    continue
+   var rear: Node3D = actor.back_legs[0].hip
+   var fore: Node3D = actor.front_legs[0].hip
+   var tail: Node3D = actor.tail
+   shaped = shaped and rear.visible==(index>=2) and fore.visible==(index>=3)
+   shaped = shaped and tail.visible==(index<5) and (index!=4 or tail.scale.z<.48)
+   if index<=3:
+    placed = placed and frog.position.y<pond.water_level_at(frog.position.x,frog.position.z)
+   var floor_pose: Transform3D = life.terrain_at.call(Vector2(frog.position.x,frog.position.z))
+   placed = placed and frog.position.y>floor_pose.origin.y
+   if index==5:
+    placed = placed and floor_pose.origin.y>actor.water and frog.position.y-floor_pose.origin.y<.20
+ check(staged and life.stage_at(599.999)==stages.FROGLET and life.stage_at(600.0)==stages.ADULT,
+  "A fresh clutch takes exactly ten minutes to reach adult stage through six distinct phases")
+ check(shaped and placed,"Tadpoles swim, grow hind then front legs, absorb their tails and leave the water")
+ life.pose_at(5.0)
+ var initial_stages := {}
+ for actor in life.clutches:
+  initial_stages[actor.stage] = true
+ life.pose_at(life.CLUTCH_PERIOD)
+ check(initial_stages.size()==5 and tracks.all(func(actor):return actor.eggs.visible and not actor.frog.visible),
+  "Clutches are staggered for observation and fresh eggs appear after the adult interval")
+ life.pose_at(scene_clock)
+
 func check_woodland_fauna(pond: WoodlandWorld) -> void:
  var land := pond.land_fauna
  var small := pond.small_fauna
@@ -1667,6 +1754,8 @@ func run(game):
  t.catalog=t.catalog.filter(func(item):return not str(item.id).ends_with("_test"))
  await check_places_filters(game)
  p.try_resize(4);game.controls.device=42
+ var clock_before_life_test: float = game.clock
+ game.clock = 260.0
  var held=InputEventJoypadMotion.new();held.device=42;held.axis=JOY_AXIS_TRIGGER_LEFT;held.axis_value=1;Input.parse_input_event(held)
  t.request("home_woodland_pond");await finish_trip(t)
  check(is_equal_approx(p.metrics.factor,1),"Holding LT through travel cannot undo the default-size arrival")
@@ -1677,6 +1766,10 @@ func run(game):
  check(t.current_id=="home_woodland_pond" and p.is_on_floor() and game.woodland.trees.size()>=20,"Return home rebuilds the pond, collision and tree semantics")
  check(is_instance_valid(game.woodland.wildlife) and game.woodland.wildlife.swimming_turtle!=null,
   "Returning home restores wildlife with the rebuilt pond")
+ var resumed := game.woodland.frog_life as Node3D
+ check(is_instance_valid(resumed) and resumed.clutches.size()==6 and resumed.clutches[0].stage==game.woodland.PondFrogLife.Stage.HIND_LEGS,
+  "Green frog clutches resume their expedition age after travelling away and back")
+ game.clock = clock_before_life_test
  check(is_instance_valid(game.woodland.vegetation) and game.woodland.vegetation.has_node("LowbushBlueberry"),
   "Returning home restores the native woodland understory")
  check(is_instance_valid(game.woodland.pond_reflection),"Returning home rebuilds the pond reflection")
