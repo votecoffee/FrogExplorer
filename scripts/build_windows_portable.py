@@ -1,6 +1,8 @@
 """Build the portable Windows x64 download from a fresh FrogExplorer checkout."""
 import argparse
 from contextlib import ExitStack
+import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -118,11 +120,70 @@ def build_bundle(args, bundle, export_log):
     shutil.copy2(ROOT / "docs/WINDOWS_PORTABLE.md", bundle / "START_HERE.md")
 
 
+def run_portable_check(exe, log, profile, environment, game_args):
+    command = [
+        str(exe), "--headless", "--log-file", str(log), "--max-fps", "120",
+        "--", "--no-ros", "--test-session", *game_args,
+    ]
+    log.write_bytes(b"")
+    try:
+        result = subprocess.run(command, cwd=profile, env=environment, timeout=150, capture_output=True)
+    except subprocess.TimeoutExpired as error:
+        raise SystemExit(f"Portable check timed out. See {log}") from error
+    except OSError as error:
+        raise SystemExit(f"Could not launch the portable executable. {error}") from error
+
+    output = log.read_text(encoding="utf-8", errors="replace")
+    console = (result.stdout + result.stderr).decode("utf-8", errors="replace")
+    logged = set(output.splitlines())
+    additional = [line for line in console.splitlines() if line and line not in logged]
+    if additional:
+        output += "\n" + "\n".join(additional) + "\n"
+        log.write_text(output, encoding="utf-8", newline="\n")
+    errors = ("ERROR:", "Parse Error", "TRAVEL_FAILED")
+    if result.returncode or "Godot Engine " not in output or any(token in output for token in errors):
+        raise SystemExit(f"Portable check failed. See {log}")
+    return output.splitlines()
+
+
+def verify_bundle(bundle, output):
+    exe = bundle.resolve() / "FrogExplorer.exe"
+    travel_log = output.resolve() / "portable-helsinki.log"
+    activity_log = output.resolve() / "portable-activities.log"
+    with TemporaryDirectory(prefix="frogexplorer-test-", dir=output) as profile:
+        environment = dict(os.environ)
+        environment.pop("FROG_GARDEN_PYTHON", None)
+        for variable in ("APPDATA", "LOCALAPPDATA", "TEMP", "TMP"):
+            environment[variable] = profile
+        lines = run_portable_check(
+            exe, travel_log, profile, environment,
+            ("--place=helsinki_senate_square", "--quit-frames=1200"),
+        )
+        if not any(line.startswith("TRAVEL_ARRIVED helsinki_senate_square epoch=") for line in lines):
+            raise SystemExit(f"The portable game did not reach Helsinki. See {travel_log}")
+        print("Packaged travel to Helsinki passed.", flush=True)
+        lines = run_portable_check(exe, activity_log, profile, environment, ("--activity-smoke",))
+
+    marker = "ACTIVITY_SMOKE "
+    report_line = next((line.removeprefix(marker) for line in lines if line.startswith(marker)), "{}")
+    try:
+        report = json.loads(report_line)
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"The activity report is unreadable. See {activity_log}") from error
+    checks = report.get("checks") if isinstance(report, dict) else None
+    if type(checks) is not int or checks <= 0 or report.get("failures") != []:
+        raise SystemExit(f"Packaged activity checks did not pass. See {activity_log}")
+    print(f"Passed {checks} packaged activity checks.", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for argument in ("godot", "template", "python-zip", "godot-license", "godot-copyright", "output"):
         parser.add_argument("--" + argument, required=True, type=Path)
+    parser.add_argument("--test", action="store_true", help="Run headless checks of the exported game before zipping it")
     args = parser.parse_args()
+    if args.test and os.name != "nt":
+        parser.error("--test requires a Windows host to run the exported game.")
     output = args.output.resolve()
     archive_path = output / "FrogExplorer-windows-x64.zip"
     checksum_path = archive_path.with_suffix(".zip.sha256")
@@ -167,6 +228,8 @@ def main():
         with TemporaryDirectory(dir=staging) as directory:
             bundle = Path(directory) / "FrogExplorer"
             build_bundle(args, bundle, output / "export.log")
+            if args.test:
+                verify_bundle(bundle, output)
             write_release_archive(bundle, archive_path, checksum_path)
     finally:
         staging.rmdir()

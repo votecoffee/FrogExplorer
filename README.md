@@ -485,6 +485,10 @@ the Windows x64 template and embedded Python ZIP before export, then writes both
 `FrogExplorer-windows-x64.zip` and its `.zip.sha256` checksum file.
 It keeps `export.log` and clears temporary staging on exit, so a failed export
 can be retried in the same directory.
+On Windows, pass `--test` to launch the exported game headlessly and verify
+Helsinki travel and the activity suite, including Lily Code Garden with its
+bundled Python. The builder writes the ZIP only after both checks pass and
+keeps the `portable-*.log` files in the output directory.
 
 The climbing suite checks 16 approach headings in all three cameras for each frog. It also checks tapered and leaning trunks, climb animation at different speeds and sizes, blocked strokes, complete orbits, jumps between trunks and from the branch tip to the next tree, branch landings, climb-down dismounts onto the branch, walk-on returns to the trunk, resize clearance at both ends of a trunk, and LAN pose interpolation. Run it against an imported game.
 

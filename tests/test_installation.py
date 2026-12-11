@@ -224,6 +224,32 @@ class PortableInputTests(unittest.TestCase):
             self.assertEqual(archive.read("FrogExplorer/FrogExplorer.pck"), b"synthetic game")
             self.assertEqual(archive.read("FrogExplorer/runtime/garden_python.py"), b"# fixture\n")
 
+    @unittest.skipUnless(os.name == "nt", "requires Windows build-test mode")
+    def test_portable_smoke_failure_leaves_no_release_archive(self):
+        self.write_python_bundle(0x8664)
+        with (
+            patch.object(sys, "argv", [*self.argv, "--test"]),
+            patch.object(portable, "ROOT", self.root),
+            patch.object(portable.subprocess, "check_output", return_value=b""),
+            patch.object(portable, "verify_runtime", return_value={}),
+            patch.object(portable, "build_bundle"),
+            patch.object(portable, "verify_bundle", side_effect=SystemExit("simulated smoke failure")),
+            patch.object(portable, "write_release_archive") as archive,
+            patch("builtins.print"),
+        ):
+            with self.assertRaisesRegex(SystemExit, "simulated smoke failure"):
+                portable.main()
+        archive.assert_not_called()
+        self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_portable_check_requires_fresh_engine_output(self):
+        log = self.root / "portable-travel.log"
+        log.write_bytes(b"Godot Engine v4.7.2\nTRAVEL_ARRIVED helsinki_senate_square epoch=1\n")
+        with patch.object(portable.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b"", b"")):
+            with self.assertRaisesRegex(SystemExit, "Portable check failed"):
+                portable.run_portable_check(self.root / "FrogExplorer.exe", log, self.root, {}, ())
+        self.assertEqual(log.read_bytes(), b"")
+
 
 class WorkspaceSettingsTests(unittest.TestCase):
     def test_configured_ros_workspace_survives_a_later_install(self):
