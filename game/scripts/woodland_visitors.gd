@@ -1,7 +1,6 @@
-extends Node3D
+extends "res://scripts/woodland_animal_rig.gd"
 
 const Sprites = preload("res://scripts/woodland_insect_sprites.gd")
-const Forms = preload("res://scripts/woodland_forms.gd")
 const SWALLOWTAIL_HOMES := [Vector2(3.45,1.27),Vector2(-2.48,3.12),Vector2(.88,-2.95),Vector2(38.4,-14.8)]
 const SALAMANDER_HOMES := [Vector2(-3.41,3.75),Vector2(3.13,-2.25),Vector2(28.4,-14.9)]
 const STRIDER_HOMES := [Vector2(-1.59,.63),Vector2(-.98,1.19),Vector2(.39,1.12),
@@ -16,12 +15,8 @@ var swallowtails: Array[Dictionary] = []
 var salamanders: Array[Dictionary] = []
 var striders: Array[Dictionary] = []
 var seconds := 0.0
-var oval := SphereMesh.new()
-var palette := {}
 
 func _ready() -> void:
- oval.radial_segments = 9
- oval.rings = 5
  for angle in [2.79,.70]:
   _heron(angle)
  for angle in [2.50,1.22]:
@@ -37,52 +32,6 @@ func _ready() -> void:
  for angle: float in [2.82,2.90,-2.66,-2.75]:
   _strider(_lake_point(angle,.87),.38,strider_texture)
  _process(0.0)
-
-func _new_animal(label: String, index: int) -> Node3D:
- var animal := Node3D.new()
- animal.name = "%s_%02d"%[label,index+1]
- add_child(animal)
- return animal
-
-func _pivot(parent: Node3D, point: Vector3) -> Node3D:
- var joint := Node3D.new()
- joint.position = point
- parent.add_child(joint)
- return joint
-
-func _piece(parent: Node3D, color: Color, at: Vector3, size: Vector3) -> MeshInstance3D:
- if not palette.has(color):
-  var material := StandardMaterial3D.new()
-  material.albedo_color = color
-  material.roughness = .92
-  palette[color] = material
- var piece := MeshInstance3D.new()
- piece.mesh = oval
- piece.material_override = palette[color]
- piece.position = at
- piece.scale = size
- piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- parent.add_child(piece)
- return piece
-
-func _link(parent: Node3D, color: Color, start: Vector3, end: Vector3, width: float) -> MeshInstance3D:
- var axis := end-start
- var piece := _piece(parent,color,(start+end)*.5,Vector3(width,axis.length()+width*.5,width))
- piece.quaternion = Quaternion(Vector3.UP,axis.normalized())
- return piece
-
-func _taper(parent: Node3D, path: PackedVector3Array, radii: PackedFloat32Array, color: Color,
-            sides: int = 8) -> void:
- var surface := Forms.start()
- Forms.tube(surface,path,radii,color,sides)
- var mesh := MeshInstance3D.new()
- mesh.mesh = Forms.finish(surface)
- var material := StandardMaterial3D.new()
- material.vertex_color_use_as_albedo = true
- material.roughness = .88
- mesh.material_override = material
- mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- parent.add_child(mesh)
 
 func _heron(angle: float) -> void:
  var bird := _new_animal("GreatBlueHeron",herons.size())
@@ -163,36 +112,14 @@ func _salamander(home: Vector2) -> void:
  salamanders.append({"node":amphibian,"tail":tail,"feet":feet,"home":home,"phase":salamanders.size()*2.4})
 
 func _swallowtail(home: Vector2, texture: Texture2D) -> void:
- var insect := _new_animal("TigerSwallowtail",swallowtails.size())
- var wing_pivots: Array[Node3D] = []
- var dark := Color("#312832")
- _piece(insect,dark,Vector3.ZERO,Vector3(.014,.017,.077))
- _piece(insect,dark,Vector3(0,.002,-.036),Vector3.ONE*.026)
- for side: float in [-1.0,1.0]:
-  var hinge := _pivot(insect,Vector3(side*.005,.007,0))
-  var wing := Sprite3D.new()
-  wing.texture = texture
-  wing.pixel_size = .00072
-  wing.axis = Vector3.AXIS_Y
-  wing.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-  wing.alpha_scissor_threshold = .20
-  wing.position.x = .035*side
-  wing.flip_h = side<0
-  hinge.add_child(wing)
-  wing_pivots.append(hinge)
-  _link(insect,dark,Vector3(side*.006,.002,-.039),Vector3(side*.019,.017,-.059),.003)
- swallowtails.append({"node":insect,"wings":wing_pivots,"home":home,"phase":swallowtails.size()*2.23})
+ var insect := _winged_rig("TigerSwallowtail",swallowtails.size(),texture,Color("#312832"))
+ insect.home = home
+ insect.phase = swallowtails.size()*2.23
+ swallowtails.append(insect)
 
 func _strider(home: Vector2, reach: float, texture: Texture2D) -> void:
  var insect := _new_animal("WaterStrider",striders.size())
- var sprite := Sprite3D.new()
- sprite.texture = texture
- sprite.hframes = 3
- sprite.axis = Vector3.AXIS_Y
- sprite.pixel_size = .00135
- sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
- sprite.alpha_scissor_threshold = .25
- insect.add_child(sprite)
+ var sprite := _flat_sprite(insect,texture,.00135,3)
  striders.append({"node":insect,"sprite":sprite,"home":home,"reach":reach,"phase":striders.size()*1.37})
 
 func _process(delta: float) -> void:
@@ -267,8 +194,7 @@ func _fly_swallowtails() -> void:
   insect.position = ground.origin+Vector3.UP*(.032+flight*(.43+.16*sin(time*4.1)))
   _face(insect,Vector2(cos(time*1.87),-sin(time*1.23)))
   var flap := lerpf(.73,sin(time*60.0)*.94,flight)
-  actor.wings[0].rotation.z = -flap
-  actor.wings[1].rotation.z = flap
+  _flap(actor.wings,flap)
 
 func _skate_striders() -> void:
  for actor in striders:
@@ -298,10 +224,3 @@ func _wading_point(angle: float) -> Vector2:
    best = point
    best_error = error
  return best
-
-func _yaw(direction: Vector2) -> float:
- return atan2(-direction.x,-direction.y)
-
-func _face(node: Node3D, direction: Vector2) -> void:
- if direction.length_squared()>.0000001:
-  node.rotation.y = _yaw(direction)

@@ -90,3 +90,56 @@ static func _distance_to_leg(point: Vector2, base: Vector2, elbow: Vector2, tip:
  var a := Geometry2D.get_closest_point_to_segment(point,base,elbow)
  var b := Geometry2D.get_closest_point_to_segment(point,elbow,tip)
  return minf(point.distance_to(a),point.distance_to(b))
+
+static func woodland_wing(luna: bool) -> ImageTexture:
+ const SIZE := 112
+ var fore := PackedVector2Array([
+  Vector2(.046,.51),Vector2(.21,.30),Vector2(.49,.111),Vector2(.81,.058),
+  Vector2(.96,.092),Vector2(.934,.223),Vector2(.814,.399),Vector2(.637,.525),Vector2(.32,.575)])
+ var hind := PackedVector2Array([
+  Vector2(.038,.50),Vector2(.34,.441),Vector2(.63,.458),Vector2(.77,.549),
+  Vector2(.742,.676),Vector2(.63,.763),Vector2(.46,.815),Vector2(.27,.793),Vector2(.114,.676)])
+ if luna:
+  hind = PackedVector2Array([
+   Vector2(.05,.53),Vector2(.40,.42),Vector2(.68,.50),Vector2(.75,.603),
+   Vector2(.675,.703),Vector2(.647,.815),Vector2(.504,.967),Vector2(.40,.994),
+   Vector2(.44,.921),Vector2(.54,.807),Vector2(.522,.755),Vector2(.374,.759),Vector2(.20,.705),Vector2(.11,.621)])
+ var image := Image.create_empty(SIZE,SIZE,false,Image.FORMAT_RGBA8)
+ for y in SIZE:
+  for x in SIZE:
+   var point := (Vector2(x,y)+Vector2.ONE*.5)/SIZE
+   var color := Color.TRANSPARENT
+   if Geometry2D.is_point_in_polygon(point,hind):
+    color = _woodland_pattern(point,hind,luna,true)
+   if Geometry2D.is_point_in_polygon(point,fore):
+    color = _woodland_pattern(point,fore,luna,false)
+   image.set_pixel(x,y,color)
+ image.generate_mipmaps()
+ return ImageTexture.create_from_image(image)
+
+static func _woodland_pattern(point: Vector2, edge: PackedVector2Array, luna: bool, hind: bool) -> Color:
+ var margin := INF
+ for index in edge.size():
+  var near := Geometry2D.get_closest_point_to_segment(point,edge[index],edge[(index+1)%edge.size()])
+  margin = minf(margin,point.distance_to(near))
+ var wing_base := Vector2(.12,.50)
+ var vein := (point-wing_base).angle()
+ if luna:
+  var tone := Color("#96bf82").lerp(Color("#d5d8a1"),smoothstep(.13,.75,point.x))
+  if margin<.018:
+   return Color("#928d75") if point.y>.31 else Color("#824f5c")
+  var eyespot := Vector2(.526,.595) if hind else Vector2(.574,.327)
+  var ray := (point-eyespot).rotated(.39)/Vector2(.050,.032)
+  if ray.length_squared()<1.0:
+   return Color("#7e6658") if ray.length_squared()>.50 else Color("#e2d8a2")
+  return tone.darkened(.10*sin(vein*13.0+.9*point.x))
+ var dark := Color("#272023")
+ if margin<.06:
+  var fleck := absf(sin(vein*32.0+point.x*9.6))
+  if margin>.015 and margin<.041 and fleck>.78:
+   return Color("#f1e4c8")
+  return dark
+ var gold := Color("#cb5624").lerp(Color("#f59534"),smoothstep(.10,.81,point.x))
+ if absf(sin(vein*(10.8 if hind else 8.6)+point.x*2.45))<.10:
+  return dark
+ return gold

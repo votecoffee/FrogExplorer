@@ -43,6 +43,8 @@ const PondWildlife = preload("res://scripts/pond_wildlife.gd")
 const WoodlandVegetation = preload("res://scripts/woodland_vegetation.gd")
 const WoodlandExpansion = preload("res://scripts/woodland_expansion.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
+const WoodlandLandFauna = preload("res://scripts/woodland_land_fauna.gd")
+const WoodlandSmallFauna = preload("res://scripts/woodland_small_fauna.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
@@ -83,6 +85,8 @@ var vegetation: WoodlandVegetation
 var foreground_bark: Material
 var canopy_material: ShaderMaterial
 var visitors: WoodlandVisitors
+var land_fauna: WoodlandLandFauna
+var small_fauna: WoodlandSmallFauna
 
 func activate():
  staging=false
@@ -202,6 +206,18 @@ func _expand_woodland(clearing_material: Material) -> void:
  visitors.shoreline_at = WoodlandExpansion.shoreline_at
  visitors.lake_center = WoodlandExpansion.LAKE_CENTER
  add_child(visitors)
+ land_fauna = WoodlandLandFauna.new()
+ land_fauna.name = "WoodlandLandFauna"
+ land_fauna.terrain_at = expansion.terrain_pose
+ land_fauna.bark_at = bark_point
+ land_fauna.perch_trees.assign([trees[0],trees.back()])
+ add_child(land_fauna)
+ small_fauna = WoodlandSmallFauna.new()
+ small_fauna.name = "WoodlandSmallFauna"
+ small_fauna.terrain_at = expansion.terrain_pose
+ small_fauna.shoreline_at = WoodlandExpansion.shoreline_at
+ small_fauna.lake_center = WoodlandExpansion.LAKE_CENTER
+ add_child(small_fauna)
  var center := WoodlandExpansion.LAKE_CENTER
  for p: Vector2 in [Vector2(38,-14), WoodlandExpansion.OAK_POINT + Vector2(-4,3), center + Vector2(7,26)]:
   recovery_points.append(Vector3(p.x,ground_height(p.x,p.y)+.04,p.y))

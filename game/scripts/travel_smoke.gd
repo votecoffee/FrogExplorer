@@ -467,6 +467,7 @@ func check_expanded_woodland(game) -> void:
  check(visitors.herons[0].neck.rotation.x< -1.0,"A wading heron lowers its neck in a fishing strike")
  visitors.seconds = clock
  visitors._process(0.0)
+ check_woodland_fauna(pond)
 
  var pilot: FrogPilot = game.pilot
  var controls: ExplorerControls = game.controls
@@ -517,6 +518,50 @@ func check_expanded_woodland(game) -> void:
  controls.neutralize()
  pilot.reset_position()
  await wait(.30)
+
+func check_woodland_fauna(pond: WoodlandWorld) -> void:
+ var land := pond.land_fauna
+ var small := pond.small_fauna
+ check(land.opossums.size()==2 and land.chipmunks.size()==3 and land.snakes.size()==2 and land.woodpeckers.size()==2
+  and small.crickets.size()==5 and small.water_bugs.size()==4 and small.ants.size()==14
+  and small.pillbugs.size()==6 and small.worms.size()==4 and small.moths.size()==3 and small.butterflies.size()==4,
+  "The woodland spawns all eleven additional wildlife types")
+ var habitats := true
+ for actor in small.water_bugs:
+  var at: Vector3 = actor.node.global_position
+  var level := pond.water_level_at(at.x,at.z)
+  habitats = habitats and is_finite(level) and level-at.y>.016
+ for actor in land.opossums+land.chipmunks+land.snakes+small.crickets+small.ants+small.pillbugs+small.worms:
+  habitats = habitats and not pond.in_water(actor.node.global_position)
+ check(habitats,"Water bugs swim below the surface while the land animals stay on dry ground")
+ var clock := land.seconds
+ var small_clock := small.seconds
+ land.seconds = 1.21
+ small.seconds = 1.21
+ land._process(0.0)
+ small._process(0.0)
+ var snake_at: Vector3 = land.snakes[0].segments[7].position
+ var head_at: float = land.woodpeckers[0].head.rotation.x
+ var opossum_at: Vector3 = land.opossums[0].node.position
+ var ant_at: Vector3 = small.ants[0].node.position
+ var wing_at: float = small.butterflies[0].wings[0].rotation.z
+ land._process(.16)
+ small._process(.16)
+ check(snake_at.distance_to(land.snakes[0].segments[7].position)>.012
+  and opossum_at.distance_to(land.opossums[0].node.position)>.01
+  and absf(head_at-land.woodpeckers[0].head.rotation.x)>.04
+  and ant_at.distance_to(small.ants[0].node.position)>.012
+  and absf(wing_at-small.butterflies[0].wings[0].rotation.z)>.02,
+  "The snake slithers, opossum walks, woodpecker pecks, ants march and monarch wings move")
+ small.seconds = 6.1
+ small._process(0.0)
+ check(small.pillbugs[0].sprite.frame==3 and small.worms[0].sprite.hframes==4
+  and small.water_bugs[0].sprite.hframes==4,
+  "Pillbugs curl and earthworms and water bugs have animated sprite frames")
+ land.seconds = clock
+ small.seconds = small_clock
+ land._process(0.0)
+ small._process(0.0)
 
 func run(game):
  var t:WorldTravel=game.travel;var p:FrogPilot=game.pilot
@@ -670,6 +715,9 @@ func run(game):
   and game.woodland.has_node("GreatOak"),"Returning home restores the large lake and Great Oak")
  check(is_instance_valid(game.woodland.visitors) and game.woodland.visitors.striders.size()==10,
   "Returning home restores the woodland visitors and their sprite animations")
+ check(is_instance_valid(game.woodland.land_fauna) and is_instance_valid(game.woodland.small_fauna)
+  and game.woodland.land_fauna.snakes.size()==2 and game.woodland.small_fauna.ants.size()==14,
+  "Returning home restores the new animals and insects")
  check(game.pond_ambience_active and (game.ambience.stream == null or not game.ambience.stream_paused) and p.species==4 and p.flies_caught==7,"Returning home restores ambience and preserves the chosen frog and score")
  check(t.history.back()=="home_woodland_pond" and t.history.has("helsinki_senate_square"),"Travel history records successful arrivals")
  game.controls.accept_remote({"kind":"travel","place_id":"helsinki_senate_square"});await wait(.1);await finish_trip(t)

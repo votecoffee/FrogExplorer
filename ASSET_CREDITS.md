@@ -37,6 +37,13 @@ blue heron guide](https://www.allaboutbirds.org/guide/GREAT_BLUE_HERON/id),
 [Butterflies and Moths of North America's tiger swallowtail guide](https://www.butterfliesandmoths.org/species/Papilio-glaucus),
 and the [Missouri Department of Conservation's water strider guide](https://mdc.mo.gov/discover-nature/field-guide/water-striders).
 
+Additional models and sprites use the [MassWildlife opossum guide](https://www.mass.gov/info-details/learn-about-opossums),
+the [Cornell Lab of Ornithology's downy woodpecker guide](https://www.allaboutbirds.org/guide/downy_woodpecker/id),
+the Missouri Department of Conservation guides to [rat snakes](https://mdc.mo.gov/discover-nature/field-guide/western-ratsnake)
+and [giant water bugs](https://mdc.mo.gov/discover-nature/field-guide/giant-water-bugs),
+and Butterflies and Moths of North America's profiles of [luna moths](https://www.butterfliesandmoths.org/species/Actias-luna)
+and [monarch butterflies](https://www.butterfliesandmoths.org/species/Danaus-plexippus).
+
 ## Woodland Pond recordings
 
 The game uses trimmed, filtered mono excerpts of these field recordings as

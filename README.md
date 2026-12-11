@@ -228,6 +228,12 @@ reed beds. At the starting pond and along the trail, look for tiger swallowtails
 above damp patches and spotted salamanders crawling among fallen leaves.
 Water striders skate across both pools. [Wildlife references](ASSET_CREDITS.md#woodland-wildlife-references)
 
+Opossums, chipmunks, and black rat snakes roam the forest floor, and downy
+woodpeckers climb and peck on the trunks. Look closely for hopping crickets,
+ant trails, roly-polies that curl into balls, and earthworms in damp soil.
+Giant water bugs paddle just below the surface. Luna moths flutter in the
+shade, and orange monarch butterflies join the tiger swallowtails.
+
 The woodland follows a northeastern North American plant palette. Broad white
 oaks and tiered eastern white pines grow inland, with white-barked paper birch
 groves along the trail and curved black willows near the lake. Look for
