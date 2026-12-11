@@ -201,8 +201,9 @@ func _highlight():
    if browse_filter==BrowseFilter.RECENT:details.text="No recent destinations are available. Visit a place to add it here."
  elif id=="@category":details.text="Choose the kind of place for random travel. Only installed, checked packs are eligible. The 120-place research list is not playable yet."
  elif id=="@random":
-  var count=game.travel.available_places().filter(func(item):return item.get("random_eligible",false)).size()
-  details.text="%d real-world packs are available to everyone in this game. Random travel excludes this place and prefers places you have not visited recently. Choose city areas or historic landmarks. Scene coverage and close-up detail vary."%count
+  var count:int=game.travel.random_candidates().size()
+  var category:String=game.travel.category
+  details.text="%d available for random travel in %s. Recently visited destinations are picked less often."%[count,"all categories" if category=="any" else category]
  else:details.text="Return to your frog without changing location."
 
 func _scroll_to_selection():

@@ -11,6 +11,7 @@ var progress=0.0
 var message=""
 var last_error=""
 var attempted_id=""
+var failed_hd_trips:Dictionary={}
 var history:Array[String]=[]
 var favorites:Array[String]=[]
 var persist_history=true
@@ -118,13 +119,20 @@ func toggle_favorite(id:String)->bool:
  favorites.assign(updated)
  return true
 
-func choose_random()->String:
+func random_candidates()->Array[Dictionary]:
  var options:Array[Dictionary]=[]
  for item in available_places():
-  if item.id!=current_id and item.get("provider","")!="activity" and item.get("random_eligible",false) and (category=="any" or item.get("category","")==category):options.append(item)
+  if item.id==current_id or failed_hd_trips.has(item.id):continue
+  if item.get("provider","")=="activity" or not item.get("random_eligible",false):continue
+  if category=="any" or item.get("category","")==category:options.append(item)
+ return options
+
+func choose_random()->String:
+ var options=random_candidates()
  if options.is_empty():return ""
  # Prefer places absent from the last ten visits, shorten for a small pool.
- var fresh=options.filter(func(item):return not item.id in history.slice(maxi(0,history.size()-10)))
+ var recent=history.slice(maxi(0,history.size()-10))
+ var fresh=options.filter(func(item):return item.id not in recent)
  if not fresh.is_empty():options.assign(fresh)
  return str(options[rng.randi_range(0,options.size()-1)].id)
 
@@ -132,7 +140,7 @@ func random_trip():
  if busy:cancel();return
  var id=choose_random()
  if id.is_empty():
-  game.hud.toast("No other installed place in this category. N opens places; H returns to the pond.")
+  game.hud.toast("No other destination is available for random travel. N opens Places.")
   return
  request(id)
 
@@ -281,6 +289,7 @@ func _commit(item:Dictionary,spawn:Dictionary):
  game.controls.size_axis=0;game.controls.resize_wait_for_release=true
  game.set_pond_ambience(item.provider=="pond")
  staged=null;current_id=item.id;map_epoch+=1;busy=false;status="idle";progress=1.0
+ failed_hd_trips.erase(current_id)
  if game.party:game.party.after_travel()
  history.append(current_id)
  if history.size()>50:history.pop_front()
@@ -300,6 +309,8 @@ func _safe_spawn(world:WoodlandWorld,expected:Vector3)->Dictionary:
 
 func _fail(reason:String):
  print("TRAVEL_FAILED "+reason)
+ if busy and place(attempted_id).get("distribution","")=="optional_download":
+  failed_hd_trips[attempted_id]=true
  _discard_stage();busy=false;status="failed";progress=0;last_error=reason;message=reason
  changed.emit();game.hud.toast(reason);game._event("travel_failed",{"reason":reason,"place_id":current_id})
 

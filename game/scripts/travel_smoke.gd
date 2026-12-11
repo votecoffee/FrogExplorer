@@ -264,6 +264,9 @@ func check_hd_trip_failure(game):
  var epoch=travel.map_epoch
  var history=travel.history.duplicate()
 
+ check(travel.random_candidates().has(pack),"A ready HD map is eligible for random travel")
+ travel.request(pack.id);travel.cancel()
+ check(travel.random_candidates().has(pack),"Cancelling a trip leaves the HD map eligible for random travel")
  menu.open()
  menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.DETAIL].pressed.emit()
  menu.search.text=pack.name;menu.search.text_changed.emit(pack.name)
@@ -273,6 +276,12 @@ func check_hd_trip_failure(game):
  await finish_trip(travel)
  check(not menu.visible and travel.status=="failed" and game.woodland==old and travel.map_epoch==epoch and travel.history==history,
   "A missing HD dependency preserves the current scenery and travel history")
+ check(not travel.random_candidates().has(pack) and travel.available_places().has(pack),
+  "A failed HD map leaves the random pool and remains available for manual retry")
+ var catalog=travel.catalog.duplicate()
+ travel.catalog.assign([pack])
+ check(travel.choose_random().is_empty(),"Random travel skips a failed HD map even when it is the only option")
+ travel.catalog.assign(catalog)
  menu.open()
  check(menu.destinations[menu.selected]==pack.id and "last trip failed" in menu.buttons[menu.selected].text,
   "Reopening Places selects and marks the failed HD map in the active filter")
@@ -280,7 +289,8 @@ func check_hd_trip_failure(game):
   "The failed map keeps the exact filename and the HD setup guide available after the toast")
  check(menu.destinations.find(action)==menu.selected+1,"A failed Helsinki HD trip offers the smaller map beside the retry")
 
- if OS.has_feature("frog_portable"):
+ var portable=OS.has_feature("frog_portable")
+ if portable:
   # Exported tiles resolve through Godot's resource remaps. A source-only HD
   # retry needs the original pack files. Unshare the injected manifest before
   # selecting Senate Square, which uses the same fixture geometry.
@@ -301,7 +311,12 @@ func check_hd_trip_failure(game):
  check(not menu.destinations.has(action),"A successful trip removes the smaller-map recovery action")
  menu.close()
  travel.request("home_woodland_pond");await finish_trip(travel)
+ if portable:
+  check(not travel.random_candidates().has(pack),"Successful travel to the smaller map preserves the HD exclusion")
+ else:
+  check(travel.random_candidates().has(pack),"Successful HD retry restores random eligibility after leaving the map")
  travel.catalog[index]=original
+ travel.failed_hd_trips.erase(pack.id)
  travel.city_checks.erase(pack.tile_manifest)
  WorldTiles.cache[pack.tile_manifest]=manifest
 
