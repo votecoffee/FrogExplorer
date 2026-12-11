@@ -15,6 +15,10 @@ func wait_idle():
  while game.travel.busy and Time.get_ticks_msec()<end:await process_frame
 func run():
  game=load("res://main.tscn").instantiate();root.add_child(game);await create_timer(.2).timeout
+ var debug_key=InputEventKey.new();debug_key.physical_keycode=KEY_F2;debug_key.pressed=true
+ Input.parse_input_event(debug_key);await create_timer(.12).timeout
+ debug_key.pressed=false;Input.parse_input_event(debug_key)
+ check(game.hud.debug_enabled and not game.hud.coverage_panel.visible,"F2 enables diagnostics and hides the coverage map at the pond")
  var travel=game.travel;var item=travel.place("tokyo_imperial_palace");var data=WorldTiles.manifest(item)
  check(not data.is_empty() and not data.has("error"),"Actual Tokyo tile pack is installed and structurally valid")
  if data.is_empty() or data.has("error"):await game.shutdown(1);return
@@ -49,10 +53,17 @@ func run():
   var stream=game.woodland.streaming_state()
   check(stream.resident<stream.total and stream.pending==0 and stream.error.is_empty(),"Settled arrival keeps only nearby detail resources resident")
   check(game.pilot.is_on_floor() and game.pilot.position.distance_to(game.woodland.spawn_point)<.2,"Checked arrival stands on real source collision")
+  var map=game.hud.coverage_map
+  check(game.hud.coverage_panel.visible and map.world==game.woodland,"F2 shows the coverage map for a streamed destination")
+  var marker=Vector2(game.pilot.position.x,game.pilot.position.z)/float(game.woodland.manifest.tile_size)
+  check(marker.is_equal_approx(map.marker_cell) and map.cell_bounds.has_point(Vector2i(marker.floor())),"The position marker uses the same tile coordinates as coverage")
+  check(game.woodland.tiles.keys().all(func(cell):return map.cell_bounds.has_point(cell)),"The coverage map fits every tile, including negative grid coordinates")
  travel.request("rome_colosseum");await wait_idle();await create_timer(.5).timeout
  check(game.woodland is TiledMeshWorld and travel.current_id=="rome_colosseum" and game.pilot.is_on_floor(),"Travel between two tiled packs registers the correct collision")
+ check(game.hud.coverage_panel.visible and game.hud.coverage_map.world==game.woodland,"The coverage map switches to the newly loaded destination")
  travel.request("home_woodland_pond");await wait_idle();await create_timer(.3).timeout
  check(not game.woodland is TiledMeshWorld and game.pilot.is_on_floor(),"Returning to the procedural pond restores the original world contract")
+ check(not game.hud.coverage_panel.visible,"Returning to the pond hides the coverage map")
  var missing=item.duplicate();missing.tile_manifest="res://assets/worlds/not_installed/manifest.json"
  check(WorldTiles.manifest(missing).is_empty(),"An absent optional tile pack retains compatibility with original asset imports")
  var file=FileAccess.open("res://../state/tile_travel_smoke.json",FileAccess.WRITE);file.store_string(JSON.stringify({"checks":checks,"failures":failures}," ")+"\n");file.close()

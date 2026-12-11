@@ -14,12 +14,63 @@ var score_label:Label
 var connection_label:Label
 var notice_label:Label
 var debug_label:Label
+var coverage_panel:PanelContainer
+var coverage_map:CoverageMap
 var help:PanelContainer
 var gamepad_legend:PanelContainer
 var trigger_legend:Label
 var keyboard_legend:Label
 var toast_time=0.0
 var debug_enabled=false
+
+class CoverageMap extends Control:
+ const MAPPED=Color(.32,.49,.48)
+ const READY=Color(.59,.85,.45)
+ const BLOCKED=Color(.96,.43,.34)
+ const LEGEND=[["Mapped",MAPPED],["Ground ready",READY],["Blocked",BLOCKED]]
+ const REDRAW_INTERVAL=.1
+
+ var world:TiledMeshWorld
+ var cell_bounds:Rect2i
+ var marker_cell=Vector2.ZERO
+ var elapsed=0.0
+
+ func update_map(delta:float,incoming:TiledMeshWorld,point:Vector3):
+  if world!=incoming:
+   world=incoming
+   var low:Vector2i=world.tiles.keys()[0]
+   var high=low
+   for cell:Vector2i in world.tiles:
+    low=low.min(cell)
+    high=high.max(cell)
+   cell_bounds=Rect2i(low,high-low+Vector2i.ONE)
+   elapsed=REDRAW_INTERVAL
+  marker_cell=Vector2(point.x,point.z)/float(world.manifest.tile_size)
+  elapsed+=delta
+  if elapsed>=REDRAW_INTERVAL:
+   elapsed=0.0
+   queue_redraw()
+
+ func cell_color(cell:Vector2i)->Color:
+  if world.failed_lods.get(cell,{}).has(0):return BLOCKED
+  if world._ready_cell(cell):return READY
+  return MAPPED
+
+ func _draw():
+  if not is_instance_valid(world) or not world.is_inside_tree():return
+  var extent=Vector2(cell_bounds.size)
+  var inner=size-Vector2(16,16)
+  var tile_width=minf(inner.x/extent.x,inner.y/extent.y)
+  var origin=(size-extent*tile_width)*.5
+  var first=Vector2(cell_bounds.position)
+  var gutter=minf(.8,tile_width*.12)
+  draw_rect(Rect2(Vector2.ZERO,size),Color(.027,.065,.072))
+  for cell:Vector2i in world.tiles:
+   var top_left=origin+(Vector2(cell)-first)*tile_width
+   draw_rect(Rect2(top_left,Vector2.ONE*tile_width).grow(-gutter*.5),cell_color(cell))
+  var marker=(origin+(marker_cell-first)*tile_width).clamp(Vector2(6,6),size-Vector2(6,6))
+  draw_circle(marker,5.0,Color(.027,.065,.072))
+  draw_circle(marker,3.5,Color.WHITE)
 
 func label(text,size=18,color=Color(.9,.94,.83)):
  var n=Label.new();n.text=text;n.add_theme_font_size_override("font_size",size);n.add_theme_color_override("font_color",color);return n
@@ -41,12 +92,23 @@ func _ready():
  credit_logos=HBoxContainer.new();credit_logos.add_theme_constant_override("separation",16);credits_box.add_child(credit_logos)
  var status=panel();status.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT);status.position=Vector2(-345,20);status.custom_minimum_size=Vector2(323,105);root.add_child(status)
  var stack=VBoxContainer.new();status.add_child(stack);species_label=label("",20);state_label=label("",15);score_label=label("",15,Color(.88,.79,.42));stack.add_child(species_label);stack.add_child(state_label);size_label=label("",15,Color(.73,.87,.88));stack.add_child(size_label);stack.add_child(score_label)
+ coverage_panel=panel();coverage_panel.visible=false;coverage_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;root.add_child(coverage_panel)
+ coverage_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+ coverage_panel.offset_left=-258;coverage_panel.offset_right=-22;coverage_panel.offset_top=176
+ status.resized.connect(func():coverage_panel.position.y=status.position.y+status.size.y+8)
+ var coverage_box=VBoxContainer.new();coverage_box.mouse_filter=Control.MOUSE_FILTER_IGNORE;coverage_panel.add_child(coverage_box)
+ coverage_box.add_child(label("Map coverage · ● You",14))
+ coverage_map=CoverageMap.new();coverage_map.custom_minimum_size=Vector2(200,160);coverage_map.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ coverage_box.add_child(coverage_map)
+ var coverage_legend=HBoxContainer.new();coverage_legend.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ coverage_legend.add_theme_constant_override("separation",8);coverage_box.add_child(coverage_legend)
+ for item in CoverageMap.LEGEND:coverage_legend.add_child(label(item[0],13,item[1]))
  gamepad_legend=panel();gamepad_legend.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT);gamepad_legend.position=Vector2(22,-148);gamepad_legend.visible=false;root.add_child(gamepad_legend)
  var cb=VBoxContainer.new();gamepad_legend.add_child(cb);cb.add_child(label("Gamepad:  X  Jump    Y  Catch a fly    A  Croak    B  Be silly",17));cb.add_child(label("LB  Switch frog    RB  Camera    Left stick  Move    Right stick  Strafe / depth",14,Color(.68,.79,.68)))
  trigger_legend=label("",14,Color(.68,.79,.68));cb.add_child(trigger_legend)
  cb.add_child(label("L3  Trigger mode    Back  Travel    R3  Places    Start  Help",14,Color(.68,.79,.68)))
  cb.add_child(label("Extra controller: Start to join    F4: multiplayer",14,Color(.68,.79,.68)))
- keyboard_legend=label("KEYBOARD\nWASD / arrows  Move / climb\nSpace / X  Jump\nF / Y  Catch a fly    V  Croak\nB / G  Silly    Tab / Q  Switch frog\nC  Camera    J / L  Strafe / circle tree\nI / K  Swim up / down\n+ / -  Grow / shrink    0  Normal size\nF3  Trigger mode    1  Balloon    2  Car\nSpace / X  Jump out    3  Controlled exit\nR  Recover here    H  Return to pond\nT  Travel / cancel    N  Places    M  Mute\nEsc / F1  Help / pause    F2  Input details\nF4  Multiplayer / LAN host or join",15)
+ keyboard_legend=label("KEYBOARD\nWASD / arrows  Move / climb\nSpace / X  Jump\nF / Y  Catch a fly    V  Croak\nB / G  Silly    Tab / Q  Switch frog\nC  Camera    J / L  Strafe / circle tree\nI / K  Swim up / down\n+ / -  Grow / shrink    0  Normal size\nF3  Trigger mode    1  Balloon    2  Car\nSpace / X  Jump out    3  Controlled exit\nR  Recover here    H  Return to pond\nT  Travel / cancel    N  Places    M  Mute\nEsc / F1  Help / pause    F2  Map / input details\nF4  Multiplayer / LAN host or join",15)
  keyboard_legend.name="KeyboardLegend";keyboard_legend.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;keyboard_legend.mouse_filter=Control.MOUSE_FILTER_IGNORE;keyboard_legend.visible=false
  keyboard_legend.add_theme_color_override("font_outline_color",Color(.015,.025,.02,.95));keyboard_legend.add_theme_constant_override("outline_size",4)
  keyboard_legend.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -74,7 +136,7 @@ func _ready():
  hb.add_child(label("Tab / Q: switch frog    C: change camera",17))
  hb.add_child(label("J / L or Z / E: strafe    I / K or PgUp / PgDn: swim",17))
  hb.add_child(label("Hold + / -: grow / shrink    0: normal size",17))
- hb.add_child(label("R: recover here    H: home pond    M: mute    F2: input details",17))
+ hb.add_child(label("R: recover here    H: home pond    M: mute    F2: map / input details",17))
  hb.add_child(label("Back / T: random travel    R3 / N: places    Esc: cancel travel",16))
  hb.add_child(label("Esc / F1 / Start: resume",18,Color(.93,.92,.66)))
  hb.add_child(label("Extra controller: Start joins    F4: split screen / LAN options",16))
@@ -110,6 +172,10 @@ func update(delta,pilot,camera,controls,link):
  score_label.text="Flies caught  %02d"%pilot.flies_caught
  connection_label.text=("ROS 2 connected" if link.connected else "Local play · ROS 2 offline")+"  /  "+("Gamepad" if controls.device>=0 else "Keyboard")
  debug_label.visible=debug_enabled
+ coverage_panel.visible=visible and debug_enabled and pilot.woodland is TiledMeshWorld
+ if coverage_panel.visible:
+  var actor:Node3D=rides.body if rides and is_instance_valid(rides.body) else pilot
+  coverage_map.update_map(delta,pilot.woodland,actor.position)
  if debug_enabled:debug_label.text="%s\nAxes: %s\nButtons: %s\nAnimation: %s  /  %.0f FPS"%[ExplorerGamepadProfile.diagnostics(controls.device_profile),str(controls.raw_axes),str(controls.raw_buttons),pilot.current_clip,Engine.get_frames_per_second()]
  if debug_enabled and pilot.woodland is TiledMeshWorld:
   var stream=pilot.woodland.streaming_state()

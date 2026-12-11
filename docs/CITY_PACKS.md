@@ -113,7 +113,8 @@ If a tile cannot load during exploration, the game keeps the available detail
 or overview for that cell and continues streaming the rest of the city.
 Movement still requires the finest collision. Try another route around an
 unavailable area, or press H to return to the pond. F2 shows the number of
-affected cells and the most recent error.
+affected cells and the most recent error. The coverage map marks cells whose
+fine collision failed to load.
 
 Walking, jumping, cars, balloons and parachutes use checked mesh collision.
 Photographed rivers and scanned trees remain static surfaces. Swimming volumes,

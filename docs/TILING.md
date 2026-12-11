@@ -13,6 +13,11 @@ The loader prefetches around every frog, including authoritative remote players 
 
 Movement, growth and boarding queries require nearby collision to be ready. On slow storage the frog or vehicle waits at the frontier. A failed tile load leaves already loaded ground available and displays a notice. **H** returns to the pond. Incoming travel remains isolated on a staging collision layer until the arrival is checked. Invalid packs, failed integrity checks and cancelled travel preserve the old world.
 
+In the single-view HUD, **F2** shows the streamed map's coverage. The white dot
+follows the frog or its vehicle. Muted cells have mapped scenery and green cells
+have their fine collision ready. Red cells have a fine tile load error. A cell
+shows the tile footprint, which can contain gaps in the captured surface.
+
 ## Rebuild the included packs
 
 First install the original realistic world assets and Godot as described in [the asset guide](ASSETS.md). Use Python 3.11 or newer for the pinned world-building environment; Blender is not needed for this splitting step. The normal game installer still supports Python 3.10 or newer.

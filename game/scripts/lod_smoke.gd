@@ -58,12 +58,17 @@ func run():
  check(not arrival.is_empty(),"Finest staging mesh supports a clear arrival")
  var old=game.woodland;old.set_collision_layers(0);game.remove_child(old);old.queue_free()
  game.woodland=world;game.pilot.woodland=world;game.camera_rig.woodland=world;world.set_collision_layers(1);world.activate()
+ game.hud.debug_enabled=true
  game.pilot.arrive_at_default_size(arrival.get("position",world.spawn_point));await wait(.4)
  var cell=Vector2i(3,0)
  check(await ready(world,cell,1),"Distant cells use a coarser source LOD")
  check(world.resident[cell].node.find_children("*","CollisionObject3D",true,false).is_empty(),"Coarse visual LOD has no accidental floor collision")
  check(world.layer==1,"Loading visual-only scenery preserves the world's active collision layer")
  check(world.streaming_state().lod_cells.has(1),"Streaming diagnostics report resident LODs")
+ var map=game.hud.coverage_map
+ check(game.hud.coverage_panel.visible and map.cell_color(Vector2i(0,0))==ExplorerHUD.CoverageMap.READY
+  and map.cell_color(cell)==ExplorerHUD.CoverageMap.MAPPED,
+  "The coverage map distinguishes ready collision from distant scenery")
  var pilot=game.pilot;pilot.paused=true;world.set_process(false);pilot.position=Vector3(52,2,4)
  var previous=world.resident[cell].node
  check(not world.surface_ready(pilot.position,1),"A coarse visual cell cannot claim precise ground readiness")
@@ -85,6 +90,7 @@ func run():
  remote.slot.pilot.position=Vector3(40,.035,4)
  world._refresh()
  check(await failed(world,coarse_failure,1),"A damaged coarse tile is recorded")
+ check(map.cell_color(coarse_failure)!=ExplorerHUD.CoverageMap.BLOCKED,"A coarse visual failure does not mark the ground as blocked")
  world.surface_ready(Vector3(72,.035,24),1)
  check(await ready(world,coarse_failure,0),"A healthy fine tile can load after its coarse version failed")
  await wait(2.3)
@@ -95,6 +101,7 @@ func run():
  world.surface_ready(Vector3(120,.035,8),1)
  check(await failed(world,fine_failure,0),"A damaged fine tile is recorded outside the arrival area")
  check(await ready(world,fine_failure,1),"A damaged fine tile falls back to coarse scenery")
+ check(map.cell_color(fine_failure)==ExplorerHUD.CoverageMap.BLOCKED,"The coverage map marks a blocked tile even when the coarse scenery still shows")
  check(not world.surface_ready(Vector3(120,.035,8),1),"Fallback scenery cannot stand in for precise collision")
  world.surface_ready(Vector3(104,.035,8),1)
  check(await ready(world,Vector2i(6,0),0),"A healthy tile still streams next to the damaged area")
@@ -123,6 +130,12 @@ func run():
  check(arrival_failed and not incoming.initial_ready() and not incoming.stream_error.is_empty()
   and game.woodland==world,"A required arrival tile still prevents a world swap")
  game.remove_child(incoming);incoming.queue_free()
+ pilot.paused=false;await wait(.18)
+ game.rides.request("CAR");await wait(.15)
+ var car=game.rides.body
+ check(is_instance_valid(car) and map.marker_cell.is_equal_approx(Vector2(car.position.x,car.position.z)/float(world.manifest.tile_size))
+  and not map.marker_cell.is_equal_approx(Vector2(pilot.position.x,pilot.position.z)/float(world.manifest.tile_size)),
+  "The map follows the vehicle body when the frog is seated off-center")
  var report={"checks":checks,"failures":failures,"stream":world.streaming_state(),"scope":"Windows headless LOD selection and real collision; no rendered FPS or Pi measurement."}
  var file=FileAccess.open("res://../state/lod_smoke.json",FileAccess.WRITE);file.store_string(JSON.stringify(report,"\t")+"\n");file.close()
  print("LOD_SMOKE "+JSON.stringify({"checks":checks.size(),"failures":failures}));await game.shutdown(0 if failures.is_empty() else 1)
