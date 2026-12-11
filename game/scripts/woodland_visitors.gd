@@ -146,7 +146,7 @@ func _swallowtail(home: Vector2, texture: Texture2D) -> void:
 
 func _strider(home: Vector2, reach: float, texture: Texture2D) -> void:
  var insect := _new_animal("WaterStrider",striders.size())
- var sprite := _flat_sprite(insect,texture,.108/texture.get_height(),3)
+ var sprite := _flat_sprite(insect,texture,.108/texture.get_height(),Sprites.STRIDER_FRAMES)
  striders.append({"node":insect,"sprite":sprite,"home":home,"reach":reach,"phase":striders.size()*1.37,
   "escape_at":-INF,"escape_from":home,"escape_to":home})
 
@@ -283,7 +283,7 @@ func _skate_striders(delta: float) -> void:
    if frog.is_finite() and _start_escape(actor,frog,heading,.62,true):
     age = 0.0
   var lift := 0.0
-  var frame := floori(time*13.0)%3
+  var frame := floori(time*13.0)%Sprites.STRIDER_STROKES
   if age<STRIDER_REJOIN:
    var from: Vector2 = actor.escape_from
    var target: Vector2 = actor.escape_to
@@ -294,7 +294,9 @@ func _skate_striders(delta: float) -> void:
    heading = (target-from).normalized().lerp(heading,rejoin)
    lift = .19*hop*(1.0-hop)
    if age<STRIDER_REST:
-    frame = mini(2,floori(hop*3.0))
+    frame = mini(Sprites.STRIDER_STROKES-1,floori(hop*Sprites.STRIDER_STROKES))
+    if lift>0.0:
+     frame += Sprites.STRIDER_STROKES
   insect.position = Vector3(point.x,.013+lift,point.y)
   _face(insect,heading)
   actor.sprite.frame = frame

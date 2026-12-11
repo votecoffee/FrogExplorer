@@ -1,5 +1,8 @@
 extends RefCounted
 
+const STRIDER_STROKES := 3
+const STRIDER_FRAMES := STRIDER_STROKES*2
+
 static var swallowtail_texture: ImageTexture
 static var strider_texture: ImageTexture
 static var woodland_textures: Dictionary[bool, ImageTexture] = {}
@@ -65,18 +68,20 @@ static func strider_sheet() -> ImageTexture:
  if strider_texture!=null:
   return strider_texture
  const SIZE := 104
- const FRAMES := 3
- var image := Image.create_empty(SIZE*FRAMES,SIZE,false,Image.FORMAT_RGBA8)
+ var image := Image.create_empty(SIZE*STRIDER_FRAMES,SIZE,false,Image.FORMAT_RGBA8)
  var ink := Color("#302b29")
- for frame in FRAMES:
-  var bend := 0.12*float(frame-1)
+ for frame in STRIDER_FRAMES:
+  var pose := frame%STRIDER_STROKES
+  var in_air := frame>=STRIDER_STROKES
+  var bend := 0.12*float(pose-1)
   var strokes: Array[PackedVector2Array] = []
   var reaches := [.21,.39,.34]
   var angles := [.22,.51+bend,.79-bend*.38]
+  var tuck := .80 if in_air else 1.0
   for side: float in [-1.0,1.0]:
    for leg in 3:
     var base := Vector2(.50+side*.028,.40+leg*.091)
-    var tip := Vector2(.50+side*float(reaches[leg]),angles[leg])
+    var tip := Vector2(.50+side*float(reaches[leg])*tuck,angles[leg])
     var elbow := base.lerp(tip,.59)+Vector2(0,-.044-.028*leg)
     strokes.append(PackedVector2Array([base,elbow,tip]))
   for y in SIZE:
@@ -99,8 +104,8 @@ static func strider_sheet() -> ImageTexture:
       var tone := ink.lightened(joint*.12)
       tone.a = 1.0-smoothstep(width-.004,width+.004,distance)
       color = color.blend(tone)
-     elif paddling and color.a<.1:
-      var ring := absf(point.distance_to(stroke[2])-(.026+.009*frame))
+     elif paddling and not in_air and color.a<.1:
+      var ring := absf(point.distance_to(stroke[2])-(.026+.009*pose))
       color = Color(.52,.72,.72,.46*(1.0-smoothstep(.003,.010,ring)))
     image.set_pixel(frame*SIZE+x,y,color)
  image.fix_alpha_edges()

@@ -570,17 +570,20 @@ func check_shore_wildlife_reactions(game, visitors: Node3D) -> void:
   "The muskrat resurfaces in the lake")
 
  var strider: Node3D = visitors.striders[0].node
+ var strider_sprite: Sprite3D = visitors.striders[0].sprite
  var at := strider.global_position
  sample_wildlife_frog(game,at+Vector3.RIGHT*.19)
  visitors._process(.02)
  var begins_here := at.distance_to(strider.global_position)<.002
  visitors._process(.12)
  check(begins_here and strider.global_position.x<at.x-.30 and strider.position.y>.04
+  and strider_sprite.frame>=strider_sprite.hframes/2.0
   and is_finite(world.water_level_at(strider.position.x,strider.position.z)),
   "Water striders hop sharply away from a nearby frog without jumping positions or leaving the pond")
  world.update_wildlife_players(game.party.records)
  visitors._process(.20)
- check(absf(strider.position.y-.013)<.002 and is_finite(world.water_level_at(strider.position.x,strider.position.z)),
+ check(absf(strider.position.y-.013)<.002 and strider_sprite.frame<strider_sprite.hframes/2.0
+  and is_finite(world.water_level_at(strider.position.x,strider.position.z)),
   "The strider lands on the surface after its escape hop")
  var edge := Vector2(at.x,at.z)
  for step in 60:
