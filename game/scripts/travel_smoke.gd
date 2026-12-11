@@ -635,12 +635,45 @@ func run(game):
   "The starting pond has birds, dragonflies, turtles and a shoreline squirrel")
  if is_instance_valid(wildlife):
   var turtle_before:Vector3=wildlife.swimming_turtle.position
-  var bird_before:Vector3=wildlife.birds[0].position
   await wait(.20)
-  check(wildlife.swimming_turtle.position.distance_to(turtle_before)>.02
-   and wildlife.birds[0].position.distance_to(bird_before)>.10,
-   "Pond wildlife moves during normal play")
+  check(wildlife.swimming_turtle.position.distance_to(turtle_before)>.02,
+   "The painted turtle swims during normal play")
   var clock: float = wildlife.time
+  var bird: Node3D = wildlife.birds[0]
+  var wing: Node3D = bird.get_meta("wings")[0]
+  wildlife.time = .64
+  wildlife._update_birds()
+  var perch := bird.position
+  var folded: bool = absf(wing.rotation.y)>1.2 and bird.get_meta("feet")[0].rotation.x==0.0
+  wildlife.time = wildlife.BIRD_REST + .62
+  wildlife._update_birds()
+  var flying := bird.position.distance_to(perch)>.25 and absf(wing.rotation.y)<.6
+  wildlife.time = wildlife.BIRD_REST + wildlife.BIRD_FLIGHT - .02
+  wildlife._update_birds()
+  check(folded and flying and bird.position.distance_to(perch)<.004
+   and perch.distance_to(wildlife.bird_perches[0].origin+Vector3.UP*wildlife.BIRD_FOOT_HEIGHT)<.001,
+   "The chickadee folds its wings on the branch, takes off, and returns to the same perch")
+  var insect: Node3D = wildlife.dragonflies[0]
+  wildlife.time = .62
+  wildlife._update_darners()
+  var hangs := insect.rotation.x>1.15 and absf(insect.get_meta("wings")[0].rotation.z)<.12
+  wildlife.time = wildlife.DARNER_REST + wildlife.DARNER_FLIGHT * .48
+  wildlife._update_darners()
+  var hover := insect.position
+  wildlife.time = wildlife.DARNER_REST + wildlife.DARNER_FLIGHT * .54
+  wildlife._update_darners()
+  check(hangs and absf(insect.rotation.x)<.30
+   and Vector2(insect.position.x,insect.position.z).distance_to(Vector2(hover.x,hover.z))<.002,
+   "The green darner grips a reed head-up and holds its place during a hover")
+  wildlife.time = 3.69
+  wildlife._update_squirrel()
+  var stopped: Vector3 = wildlife.squirrel.position
+  var muzzle: Node3D = wildlife.squirrel.get_meta("head")
+  wildlife.time += .19
+  wildlife._update_squirrel()
+  check(wildlife.squirrel.position.distance_to(stopped)<.001 and muzzle.position.y<.11
+   and muzzle.to_global(Vector3(0,-.012,-.104)).distance_to(wildlife.get_node("ShoreAcorn").global_position)<.085,
+   "The gray squirrel stops on the bank and lowers its muzzle to an acorn")
   wildlife.time = .63
   wildlife._update_turtles()
   wildlife._update_squirrel()
@@ -659,6 +692,8 @@ func run(game):
    and absf(squirrel_feet[0].rotation.x-bound_angle)>.05,
    "Painted turtles paddle and bask, the squirrel bounds, and the darner has four wing joints")
   wildlife.time = clock
+  wildlife._update_birds()
+  wildlife._update_darners()
   wildlife._update_turtles()
   wildlife._update_squirrel()
   var cues=wildlife.get_children().filter(func(node):return node is AudioStreamPlayer3D)

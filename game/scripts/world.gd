@@ -81,6 +81,7 @@ var pond_droplets:Array[Dictionary]=[]
 var pond_splash_voices:Array[AudioStreamPlayer3D]=[]
 var next_pond_splash_voice=0
 var wildlife: PondWildlife
+var bird_perches: Array[Transform3D] = []
 var vegetation: WoodlandVegetation
 var foreground_bark: Material
 var canopy_material: ShaderMaterial
@@ -179,6 +180,7 @@ func _ready():
  wildlife.name = "PondWildlife"
  wildlife.ground_at = ground_height
  wildlife.ambience_bus = POND_AMBIENCE_BUS
+ wildlife.bird_perches = bird_perches
  add_child(wildlife)
  var outer := WoodlandExpansion.PLAY_HALF
  travel_bounds = Rect2(-outer,-outer,outer*2.0,outer*2.0)
@@ -732,10 +734,27 @@ func _woodland():
   var record={"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":[canopy,forks],"collider":trunk_collider,"species":species}
   if i==1:record.perch=_west_bank_perch(tree,bark)
   if i==UPPER_PERCH_TREE:record.perch=_upper_west_bank_perch(tree,bark)
+  if i in [0,2]:
+   _pond_bird_perch(tree,shared_bark,i==0)
   trees.append(record)
  var roots_layer: MeshInstance3D = mesh_instance(Forms.finish(roots),shared_bark,Vector3.ZERO)
  roots_layer.name = "ClearingTreeRoots"
  roots_layer.layers |= POND_REFLECTION_SOURCES
+
+func _pond_bird_perch(tree: Node3D, bark: Material, south_bank: bool) -> void:
+ var height := 1.54 if south_bank else 1.70
+ var shoulder := Vector3(-.12,height-.13,-.06)
+ var elbow := Vector3(-.59,height,.025)
+ var tip := Vector3(-1.14,height+.11,.17)
+ _branch(tree,bark,shoulder,elbow,.073)
+ var twig := _branch(tree,bark,elbow,tip,.038)
+ twig.name = "ChickadeePerch"
+ twig.layers |= POND_REFLECTION_SOURCES
+ _branch(tree,bark,elbow.lerp(tip,.32),Vector3(-.99,height+.28,-.20),.022)
+ const GRIP := .77
+ var surface := elbow.lerp(tip,GRIP)+Vector3.UP*lerpf(.038,.038*.65,GRIP)
+ var forward := Vector3.FORWARD if south_bank else Vector3.BACK
+ bird_perches.append(tree.transform*Transform3D(Basis.looking_at(forward),surface))
 
 func _west_bank_perch(tree:Node3D,bark:Material)->Dictionary:
  var shoulder=Vector3(-.52,2.44,0)

@@ -7,9 +7,16 @@ const INK := Color("#272a2a")
 const SQUIRREL_PATH := [
  Vector2(1.60, 3.24), Vector2(.95, 3.74), Vector2(.22, 4.13), Vector2(-.72, 4.02), Vector2(-1.55, 4.36),
 ]
-const DRAGONFLY_HOMES := [
- Vector3(1.25, .48, 1.33), Vector3(-1.45, .42, -.95), Vector3(.82, .51, -1.78), Vector3(2.48, .38, -.30),
+const SQUIRREL_FORAGE_INDEX := 2
+const SQUIRREL_FORAGE_SPAN := 1.35
+const DARNER_REEDS := [
+ Vector2(2.10,1.09), Vector2(-2.08,-.79), Vector2(.78,-1.91), Vector2(2.34,-.62),
 ]
+const BIRD_REST := 2.05
+const BIRD_FLIGHT := 4.45
+const DARNER_REST := 2.25
+const DARNER_FLIGHT := 4.05
+const BIRD_FOOT_HEIGHT := .064
 const BASK_POINT := Vector2(2.79, 1.12)
 const CALLS := [
  ["Crickets", preload("res://assets/audio/pond_cricket.tres"), Vector3(1.62, .21, 2.55), 1.3, 4.6, 8.2, -15.0],
@@ -19,6 +26,7 @@ const CALLS := [
 
 var ground_at: Callable
 var ambience_bus: StringName
+var bird_perches: Array[Transform3D] = []
 var birds: Array[Node3D] = []
 var dragonflies: Array[Node3D] = []
 var swimming_turtle: Node3D
@@ -33,6 +41,7 @@ var _wing_membrane := ShaderMaterial.new()
 var _calls: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 var _audio_enabled := false
+var _darner_perches: Array[Transform3D] = []
 
 
 func _ready() -> void:
@@ -53,9 +62,10 @@ func _ready() -> void:
   voice.volume_db = cue[6]
   add_child(voice)
   _calls.append({"voice":voice, "at":cue[3], "interval":Vector2(cue[4], cue[5])})
- for i in 2:
+ for i in bird_perches.size():
   birds.append(_bird("Chickadee%d" % (i + 1)))
- for i in DRAGONFLY_HOMES.size():
+ for i in DARNER_REEDS.size():
+  _add_darner_reed(i)
   dragonflies.append(_dragonfly("Dragonfly%d" % (i + 1), i==2))
  swimming_turtle = _turtle("SwimmingTurtle")
  _make_wake()
@@ -64,6 +74,7 @@ func _ready() -> void:
  basking_turtle.position = Vector3(bask.x, maxf(.035, ground_at.call(bask.x, bask.y)) + .055, bask.y)
  basking_turtle.rotation.y = -.81
  squirrel = _squirrel()
+ _add_forage_acorn()
  _process(0.0)
 
 
@@ -110,21 +121,32 @@ func _bird(label: String) -> Node3D:
  ],slate,cream,feathers,20)
  var face := Meshes.material(Meshes.FEATHERS,false,1.23)
  face.set_shader_parameter("chickadee_cheeks",true)
- Meshes.loft(bird, [
-  Vector4(-.101,.026,.005,.007),Vector4(-.089,.031,.019,.022),
-  Vector4(-.074,.032,.031,.028),Vector4(-.051,.031,.033,.029),
-  Vector4(-.027,.027,.021,.022),Vector4(-.015,.014,.008,.009)
+ var head := _pivot(bird,Vector3(0,.031,-.051))
+ Meshes.loft(head, [
+  Vector4(-.050,-.005,.005,.007),Vector4(-.038,.000,.019,.022),
+  Vector4(-.023,.001,.031,.028),Vector4(.000,.000,.033,.029),
+  Vector4(.024,-.004,.021,.022),Vector4(.036,-.017,.008,.009)
  ],INK,INK.darkened(.11),face,20)
- _taper(bird,[Vector3(0,.024,-.091),Vector3(0,.022,-.107),Vector3(0,.020,-.125)],
+ _taper(head,[Vector3(0,-.007,-.040),Vector3(0,-.009,-.056),Vector3(0,-.011,-.074)],
   [.011,.007,.001],INK,8)
  Meshes.loft(bird,[
   Vector4(.063,.009,.012,.007),Vector4(.093,.006,.019,.006),
   Vector4(.147,.013,.023,.004),Vector4(.160,.014,.018,.002)
  ],Color("#535c5a"),Color("#75786d"),feathers,14)
  var pivots: Array[Node3D] = []
+ var feet: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
-  _piece(bird,Color("#171a1a"),Vector3(side*.028,.039,-.079),Vector3.ONE*.010)
-  _link(bird,Color("#666461"),Vector3(side*.020,-.035,.012),Vector3(side*.024,-.039,.057),.009)
+  _piece(head,Color("#171a1a"),Vector3(side*.028,.008,-.028),Vector3.ONE*.010)
+  var foot := _pivot(bird,Vector3(side*.020,-.030,.008))
+  var toes := Color("#6c675f")
+  _taper(foot,[Vector3.ZERO,Vector3(0,-.020,.005),Vector3(0,-.031,-.004)],
+   [.0045,.0035,.0028],toes,7)
+  for digit in [-1,0,1]:
+   var tip := Vector3(digit*.007,-.035,-.019+.003*absi(digit))
+   _taper(foot,[Vector3(0,-.031,-.004),tip+Vector3(0,.002,.004),tip],
+    [.0027,.0018,.0009],toes,6)
+  _link(foot,toes,Vector3(0,-.031,-.004),Vector3(0,-.035,.011),.0037)
+  feet.append(foot)
   var wing := _wing(bird,side,Vector3(side*.029,.020,-.010),PackedVector2Array([
    Vector2(0,-.029),Vector2(.043,-.050),Vector2(.106,-.054),Vector2(.151,-.032),
    Vector2(.161,-.020),Vector2(.154,-.010),Vector2(.150,-.011),Vector2(.150,-.004),
@@ -139,6 +161,8 @@ func _bird(label: String) -> Node3D:
   ],Color("#68726e"),Color("#717770"),feathers,14).rotation.y = side*PI*.5
   pivots.append(wing)
  bird.set_meta("wings", pivots)
+ bird.set_meta("feet",feet)
+ bird.set_meta("head",head)
  return bird
 
 
@@ -158,6 +182,7 @@ func _dragonfly(label: String, female: bool) -> Node3D:
  ],Color("#253936"),Color("#47686a"),shell,14)
  _piece(insect,green,Vector3(0,.005,-.046),Vector3(.029,.022,.021))
  var pivots: Array[Node3D] = []
+ var legs: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
   var eye := _piece(insect,Color("#49633f"),Vector3(side*.009,.010,-.049),Vector3(.018,.019,.020))
   var glass := (eye.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
@@ -171,9 +196,12 @@ func _dragonfly(label: String, female: bool) -> Node3D:
    _piece(insect,band,Vector3(side*.005*reduction,.0025,.031+segment*.016),
     Vector3(.0085*reduction,.009*reduction,.013))
   for leg in 3:
+   var base := Vector3(side*.009,-.004,-.028+leg*.012)
+   var joint := _pivot(insect,base)
    var foot := Vector3(side*(.018+leg*.004),-.017,-.036+leg*.018)
-   _link(insect,INK,Vector3(side*.009,-.004,-.028+leg*.012),foot,.0025)
-   _link(insect,INK,foot,foot+Vector3(side*.006,-.010,-.009),.0012)
+   _link(joint,INK,Vector3.ZERO,foot-base,.0025)
+   _link(joint,INK,foot-base,foot-base+Vector3(side*.006,-.010,-.009),.0012)
+   legs.append(joint)
   pivots.append(_wing(insect,side,Vector3(side*.011,.009,-.017),PackedVector2Array([
    Vector2(0,-.007),Vector2(.038,-.015),Vector2(.094,-.024),Vector2(.134,-.024),
    Vector2(.151,-.016),Vector2(.143,-.005),Vector2(.111,.006),Vector2(.047,.007),Vector2(.012,.002)
@@ -183,7 +211,28 @@ func _dragonfly(label: String, female: bool) -> Node3D:
    Vector2(.131,.046),Vector2(.095,.044),Vector2(.044,.022),Vector2(.008,.003)
   ]),_wing_membrane))
  insect.set_meta("wings", pivots)
+ insect.set_meta("legs",legs)
  return insect
+
+
+func _add_darner_reed(index: int) -> void:
+ var home: Vector2 = DARNER_REEDS[index]
+ var into_pond := Vector3(-home.x,0,-home.y).normalized()
+ var root := Vector3(home.x,ground_at.call(home.x,home.y),home.y)
+ var bend := Vector3(home.x,.19,home.y)+into_pond*.055
+ var grip := Vector3(home.x,.35+.037*(index%3),home.y)+into_pond*.11
+ var tip := grip+Vector3.UP*.12+into_pond*.07
+ var stem := _animal("DarnerReed%d" % (index+1))
+ # The top of the reed leans into the clearing to leave a bare grip below its seed head.
+ _taper(stem,[root,root.lerp(bend,.49),bend,grip,tip],
+  [.011,.008,.006,.0045,.0017],Color("#7f8453"),8)
+ _link(stem,Color("#776240"),tip-Vector3.UP*.013,tip+Vector3.UP*.035,.018)
+ for side: float in [-1.0,1.0]:
+  var lateral := Vector3.UP.cross(into_pond)*side
+  var leaf := root.lerp(bend,.70)+Vector3.UP*.023
+  _taper(stem,[leaf,leaf+lateral*.077+Vector3.UP*.052,leaf+lateral*.151+Vector3.UP*.048],
+   [.012,.010,.0008],Color("#64864a"),6)
+ _darner_perches.append(Transform3D(Basis.looking_at(into_pond),grip))
 
 
 func _turtle(label: String) -> Node3D:
@@ -303,15 +352,16 @@ func _squirrel() -> Node3D:
  return animal
 
 
-func _bird_position(t: float, phase: float) -> Vector3:
- var a := t * .72 + phase
- return Vector3(3.83 * cos(a), 1.12 + .34 * sin(a * 2.0 + phase), 2.80 * sin(a) - .48)
-
-
-func _insect_position(t: float, index: int) -> Vector3:
- var phase := index * 1.97
- var stretch := sin(t * 1.22 + phase)
- return DRAGONFLY_HOMES[index] + Vector3(.48 * stretch * absf(stretch), .12 * sin(t * 4.6 + phase), .36 * sin(t * 2.23 + phase))
+func _add_forage_acorn() -> void:
+ var stop: Vector2 = SQUIRREL_PATH[SQUIRREL_FORAGE_INDEX]
+ var next: Vector2 = SQUIRREL_PATH[SQUIRREL_FORAGE_INDEX+1]
+ var point := stop+(next-stop).normalized()*.232
+ var acorn := _animal("ShoreAcorn")
+ acorn.position = Vector3(point.x,ground_at.call(point.x,point.y)+.012,point.y)
+ _face(acorn,next-stop)
+ _piece(acorn,Color("#825237"),Vector3.ZERO,Vector3(.024,.023,.041))
+ _piece(acorn,Color("#695339"),Vector3(0,.002,.015),Vector3(.026,.024,.021))
+ _link(acorn,Color("#53432a"),Vector3(0,.002,.021),Vector3(.003,.009,.029),.0046)
 
 
 func _process(delta: float) -> void:
@@ -323,35 +373,74 @@ func _process(delta: float) -> void:
    call.voice.pitch_scale = _rng.randf_range(.94, 1.06)
    call.voice.play()
   call.at = time + _rng.randf_range(call.interval.x, call.interval.y)
- for i in birds.size():
-  var bird := birds[i]
-  var phase := i * 2.04
-  bird.position = _bird_position(time, phase)
-  var vector := _bird_position(time+.04,phase)-bird.position
-  _face(bird,Vector2(vector.x,vector.z))
-  bird.rotation.x = clampf(vector.y*3.2,-.17,.17)
-  bird.rotation.z = -.17+.074*sin(time*1.44+phase)
-  var power := smoothstep(-.40,.67,sin(time*2.45+phase))
-  var beat := sin(time*40.0+phase)
-  var wings: Array = bird.get_meta("wings")
-  for n in wings.size():
-   var side := -1.0 if n==0 else 1.0
-   wings[n].rotation.y = side*(.20+.45*(1.0-power)+.10*beat*power)
-   wings[n].rotation.z = side*(.10+.72*beat)*(.26+.74*power)
- for i in dragonflies.size():
-  var insect := dragonflies[i]
-  insect.position = _insect_position(time, i)
-  var vector := _insect_position(time+.06,i)-insect.position
-  _face(insect,Vector2(vector.x,vector.z))
-  insect.rotation.x = clampf(vector.y*2.9,-.24,.24)
-  var wings: Array = insect.get_meta("wings")
-  for n in wings.size():
-   var side := -1.0 if n<2 else 1.0
-   var beat := time*103.0-(n%2)*1.21+i
-   wings[n].rotation.z = side*(.53*sin(beat)+.08)
-   wings[n].rotation.y = side*.15*cos(beat-.38)
+ _update_birds()
+ _update_darners()
  _update_turtles()
  _update_squirrel()
+
+
+func _update_birds() -> void:
+ for i: int in range(birds.size()):
+  var bird := birds[i]
+  var perch := bird_perches[i]
+  var heading := -perch.basis.z
+  var perch_yaw := _yaw(Vector2(heading.x,heading.z))
+  var rest := perch.origin+Vector3.UP*BIRD_FOOT_HEIGHT
+  var phase := fposmod(time+i*3.21,BIRD_REST+BIRD_FLIGHT)
+  var flight := clampf((phase-BIRD_REST)/BIRD_FLIGHT,0.0,1.0)
+  var t := smoothstep(0.0,1.0,flight)
+  var airborne := smoothstep(.0,.11,flight)*(1.0-smoothstep(.85,1.0,flight))
+  var out := rest+heading*2.65+Vector3(-1.20,.92,0)
+  var approach := rest-heading*1.67+Vector3(-1.90,.36,0)
+  bird.position = rest.bezier_interpolate(out,approach,rest,t)
+  var course := rest.bezier_derivative(out,approach,rest,t).normalized()
+  var flight_yaw := _yaw(Vector2(course.x,course.z))
+  bird.rotation.y = lerp_angle(perch_yaw,flight_yaw,airborne)
+  bird.rotation.x = clampf(course.y*.68,-.31,.31)*airborne
+  bird.rotation.z = (-.19+.10*sin(phase*2.2))*airborne
+  var power := .80+.20*sin(phase*5.60)
+  var beat := sin(phase*45.0)
+  var wings: Array = bird.get_meta("wings")
+  var feet: Array = bird.get_meta("feet")
+  var head: Node3D = bird.get_meta("head")
+  head.rotation.y = (1.0-airborne)*.38*sin(phase*4.3)
+  head.rotation.x = (1.0-airborne)*.17*sin(phase*5.9+.6)
+  for n: int in range(wings.size()):
+   var side := -1.0 if n==0 else 1.0
+   wings[n].rotation.y = side*lerpf(-1.37,-.18-.20*(1.0-power)+.12*beat,airborne)
+   wings[n].rotation.z = side*lerpf(-.27,.10+.79*beat*power,airborne)
+   feet[n].rotation.x = .98*airborne
+
+
+func _update_darners() -> void:
+ for i: int in range(dragonflies.size()):
+  var insect := dragonflies[i]
+  var perch := _darner_perches[i]
+  var heading := -perch.basis.z
+  var lateral := perch.basis.x
+  var rest := perch.origin-heading*.021-Vector3.UP*.034
+  var phase := fposmod(time+i*1.54,DARNER_REST+DARNER_FLIGHT)
+  var flight := clampf((phase-DARNER_REST)/DARNER_FLIGHT,0.0,1.0)
+  var t := .43*smoothstep(.0,.43,flight)+.57*smoothstep(.59,1.0,flight)
+  var hover := smoothstep(.37,.43,flight)*(1.0-smoothstep(.59,.65,flight))
+  var airborne := smoothstep(.0,.10,flight)*(1.0-smoothstep(.87,1.0,flight))
+  var out := rest+heading*1.53+lateral*.60+Vector3.UP*.36
+  var approach := rest+heading*1.09-lateral*.72+Vector3.UP*.27
+  insect.position = rest.bezier_interpolate(out,approach,rest,t)+Vector3.UP*(.017*sin(phase*18.0)*hover)
+  var course := rest.bezier_derivative(out,approach,rest,t).normalized()
+  var perch_yaw := _yaw(Vector2(heading.x,heading.z))
+  insect.rotation.y = lerp_angle(perch_yaw,_yaw(Vector2(course.x,course.z)),airborne)
+  insect.rotation.x = lerpf(1.28,clampf(course.y*.37,-.28,.28),airborne)
+  insect.rotation.z = .16*(1.0-hover)*airborne*sin(phase*5.1)
+  var legs: Array = insect.get_meta("legs")
+  for leg in legs:
+   leg.rotation.x = .65*airborne
+  var wings: Array = insect.get_meta("wings")
+  for n: int in range(wings.size()):
+   var side := -1.0 if n<2 else 1.0
+   var beat := phase*103.0-(n%2)*1.21
+   wings[n].rotation.z = side*lerpf(-.08,.53*sin(beat)+.08,airborne)
+   wings[n].rotation.y = side*lerpf(-.19,.15*cos(beat-.38),airborne)
 
 func stop_calls() -> void:
  _audio_enabled = false
@@ -388,7 +477,12 @@ func _update_turtles() -> void:
 
 func _update_squirrel() -> void:
  var count := SQUIRREL_PATH.size() - 1
- var stride := fposmod(time * .63 + .16, float(2 * count))
+ var route := fposmod(time*.63+.16,2.0*count+SQUIRREL_FORAGE_SPAN)
+ var forage_phase := route-SQUIRREL_FORAGE_INDEX
+ var stopped := forage_phase>=0.0 and forage_phase<SQUIRREL_FORAGE_SPAN
+ var stride := minf(route,SQUIRREL_FORAGE_INDEX) if stopped else route
+ if forage_phase>=SQUIRREL_FORAGE_SPAN:
+  stride -= SQUIRREL_FORAGE_SPAN
  var segment := int(stride)
  var progress := fposmod(stride, 1.0)
  var reverse := segment >= count
@@ -407,8 +501,11 @@ func _update_squirrel() -> void:
   var phase := (.44 if n>=2 else 0.0)+PI*(n%2)
   feet[n].rotation.x = .57*trot*sin(moving*TAU*3.0+phase)
  var head: Node3D = squirrel.get_meta("head")
- head.rotation.x = -.16*(1.0-trot)*(.38+.62*sin(time*2.5))+.11*trot*bound
- head.rotation.y = .19*(1.0-trot)*sin(time*1.48)
+ var nose_down := smoothstep(.0,.24,forage_phase)*(1.0-smoothstep(.93,SQUIRREL_FORAGE_SPAN,forage_phase))
+ head.position.y = .143-.053*nose_down
+ var nod := -.16*(1.0-trot)*(.38+.62*sin(time*2.5))+.11*trot*bound
+ head.rotation.x = lerpf(nod,-.55+.07*sin(time*10.4),nose_down)
+ head.rotation.y = .19*(1.0-trot)*(1.0-.72*nose_down)*sin(time*1.48)
  var tail: Node3D = squirrel.get_meta("tail")
  tail.rotation.x = .09*sin(time*4.2)+.15*trot*bound
  tail.rotation.z = .12*sin(time*2.9)
