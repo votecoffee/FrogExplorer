@@ -280,15 +280,23 @@ func check_hd_trip_failure(game):
   "The failed map keeps the exact filename and the HD setup guide available after the toast")
  check(menu.destinations.find(action)==menu.selected+1,"A failed Helsinki HD trip offers the smaller map beside the retry")
 
- # Restore a valid request against the real bundled tile geometry.
- pack.credit_logos=[]
- await press_places_key(KEY_ENTER)
- await finish_trip(travel)
- check(travel.current_id==pack.id and travel.map_epoch==epoch+1 and travel.last_error.is_empty() and game.pilot.is_on_floor(),
-  "Retrying a working pack arrives on its collision and clears the travel error")
+ if OS.has_feature("frog_portable"):
+  # Exported tiles resolve through Godot's resource remaps. A source-only HD
+  # retry needs the original pack files, so exercise the bundled recovery here.
+  await press_places_key(KEY_DOWN)
+  await press_places_key(KEY_ENTER)
+  await finish_trip(travel)
+  check(travel.current_id=="helsinki_senate_square" and travel.map_epoch==epoch+1 and travel.last_error.is_empty() and game.pilot.is_on_floor(),
+   "The portable game recovers from an HD file error by travelling to Senate Square")
+ else:
+  pack.credit_logos=[]
+  await press_places_key(KEY_ENTER)
+  await finish_trip(travel)
+  check(travel.current_id==pack.id and travel.map_epoch==epoch+1 and travel.last_error.is_empty() and game.pilot.is_on_floor(),
+   "Retrying a working pack arrives on its collision and clears the travel error")
  menu.open()
- check(menu.buttons.all(func(button):return not "last trip failed" in button.text),"A successful retry clears the Places failure marker")
- check(not menu.destinations.has(action),"A successful retry removes the smaller-map recovery action")
+ check(menu.buttons.all(func(button):return not "last trip failed" in button.text),"A successful trip clears the Places failure marker")
+ check(not menu.destinations.has(action),"A successful trip removes the smaller-map recovery action")
  menu.close()
  travel.request("home_woodland_pond");await finish_trip(travel)
  travel.catalog[index]=original
