@@ -266,8 +266,10 @@ mallards and Canada geese leaving wakes, schools of golden shiners and yellow
 perch, and northern crayfish opening their claws near the lakebed.
 At the shallow feeding spots, mallards tip tail-up and geese stretch their
 necks underwater. Watch for small ripples where their bills enter the lake.
-Approach the wildlife and watch the fish turn away as a school, the waterfowl
-stop feeding and paddle clear, and the crayfish raise their claws as they back away.
+When a frog gets close, nearby ducks or geese follow the first bird to notice
+it. They raise their heads, stop feeding and paddle clear with room between
+them. The fish turn away as a school, and crayfish raise their claws as they
+back away.
 Nearby crowns filter light through gaps in the leaves. The breeze moves
 the crowns, fern fronds, and cattail tops while the roots stay in place.
 

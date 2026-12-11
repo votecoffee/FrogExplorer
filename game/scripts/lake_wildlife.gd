@@ -5,8 +5,10 @@ const INK := Color("#232628")
 const CREAM := Color("#bbb3a2")
 const SCHOOL_NOTICE := 1.75
 const FORAGE_BOUT := 4.8
+const WATERFOWL_NOTICE := 2.85
+const ALARM_THRESHOLD := .23
 const RESPONSE := {
- "bird": {"notice":2.85,"retreat":2.55,"bed_limit":-.14},
+ "bird": {"notice":WATERFOWL_NOTICE,"retreat":2.55,"bed_limit":-.14},
  "fish": {"notice":SCHOOL_NOTICE,"retreat":2.80,"bed_limit":-.54},
  "crawdad": {"notice":1.16,"retreat":1.10,"bed_limit":-.09},
 }
@@ -114,7 +116,10 @@ func _bird(goose: bool, index: int) -> void:
   "rate":.085 if goose else .11,"phase":(-.7-index*.12 if goose else .42-index*.18),
   "hull":hull,"neck":neck,"feet":feet,"wake":wake,"tail":tail,"bill":neck.get_node("Head/BillTip"),
   "kind":"bird","goose":goose,"feed_index":index,"next_feed":(10.0 if goose else 7.5)+index*6.0,
-  "foraging":{},"feeding":0.0,"wake_factor":1.0,"wet_bill":false,"ring":ring,"ring_at":-INF})
+  "foraging":{},"feeding":0.0,"wake_factor":1.0,"wet_bill":false,"ring":ring,"ring_at":-INF,
+  "nearby_frog":Vector2.ZERO,"retreat":Vector2.ZERO,"alarm_from":0.0,"alarm_until":-INF,
+  "signal":Vector2.ZERO,"signal_origin":Vector2.ZERO,"heard":Vector2.ZERO,"heard_until":-INF,
+  "spacing":Vector2.ZERO,"watch":0.0})
 
 
 func _waterfowl_head(bird: Node3D, goose: bool, hen: bool) -> Node3D:
@@ -441,8 +446,10 @@ func _pose_waterfowl(animal: Dictionary, node: Node3D, y: float, beat: float, al
  var body_tilt := (.36 if goose else 1.13)*feed
  var nod := .047*sin(beat*3.65)+.034*sin(beat*.91)
  var reach := (.94 if goose else .105)*feed
+ var watch: float = animal.watch*(1.0-feed)
  animal.hull.rotation.x = -body_tilt+.022*sin(beat*2.5)*(1.0-feed)
- animal.neck.rotation.x = nod*(1.0-feed)-reach
+ animal.neck.position.y = .134+(.046 if goose else .031)*watch
+ animal.neck.rotation.x = nod*(1.0-feed)-reach+.19*watch
  animal.neck.rotation.y = .105*sin(beat*1.19)*(1.0-feed)+.034*sin(beat*12.6)*feed
  animal.tail.rotation.x = .13*feed
  animal.wake.position.y = (.012-y)/node.scale.y
@@ -501,6 +508,71 @@ func _school_responses() -> Array[Vector2]:
     responses[school] = retreat
  return responses
 
+func _waterfowl_reactions(delta: float) -> void:
+ var birds: Array[Dictionary] = []
+ # Read every bird's position before any of them move.
+ for bird in animals:
+  if bird.kind!="bird":
+   continue
+  birds.append(bird)
+  bird.nearby_frog = _avoid_frog(bird.node.position,WATERFOWL_NOTICE)
+  if delta>0.0 and bird.nearby_frog.length_squared()>ALARM_THRESHOLD*ALARM_THRESHOLD:
+   if elapsed>=bird.alarm_until:
+    bird.alarm_from = elapsed
+    bird.signal = Vector2.ZERO
+   bird.alarm_until = elapsed+.58
+   var direction: Vector2 = bird.nearby_frog.normalized()
+   var peak := maxf(bird.nearby_frog.length(),bird.signal.length()*exp(-delta*1.42))
+   bird.signal = direction*peak
+   var source := nearest_frog(bird.node.position,frog_positions,WATERFOWL_NOTICE)
+   bird.signal_origin = Vector2(source.x,source.z)
+ for index in birds.size():
+  var bird := birds[index]
+  var at: Vector3 = bird.node.position
+  var awareness := 4.2 if bird.goose else 3.65
+  var gap := 1.22 if bird.goose else .89
+  var cue := Vector2.ZERO
+  var room := Vector2.ZERO
+  for neighbor_index in birds.size():
+   if neighbor_index==index:
+    continue
+   var peer := birds[neighbor_index]
+   var difference: Vector3 = at-peer.node.position
+   var apart := Vector2(difference.x,difference.z)
+   var distance := apart.length()
+   if distance<gap:
+    var away := apart/distance if distance>.001 else (Vector2.LEFT if index<neighbor_index else Vector2.RIGHT)
+    room += away*(1.0-smoothstep(0.0,gap,distance))
+   if peer.goose==bird.goose and distance<awareness and elapsed<peer.alarm_until:
+    var delay := .12+distance*.069+float(bird.feed_index)*.018
+    if elapsed-peer.alarm_from>=delay:
+     var strength := lerpf(.83,.49,smoothstep(0.0,awareness,distance))
+     var away := (Vector2(at.x,at.z)-Vector2(peer.signal_origin)).normalized()
+     var source_heading: Vector2 = peer.signal.normalized()
+     var inherited := away.lerp(source_heading,.36*maxf(0.0,away.dot(source_heading))).normalized()
+     inherited *= peer.signal.length()*strength
+     if inherited.length_squared()>cue.length_squared():
+      cue = inherited
+  if delta>0.0:
+   if not cue.is_zero_approx():
+    var strength := cue.length()
+    if elapsed<bird.heard_until:
+     strength = maxf(strength,bird.heard.length()-delta*.18)
+    bird.heard = cue.normalized()*strength
+    bird.heard_until = elapsed+.71
+   bird.spacing = bird.spacing.lerp(room.limit_length(1.0)*.54,1.0-exp(-delta*4.4))
+  var social: Vector2 = bird.heard if elapsed<bird.heard_until else Vector2.ZERO
+  var direct: Vector2 = bird.nearby_frog
+  var retreat := direct
+  # A bird that sees the frog keeps an escape heading it can verify itself.
+  if direct.is_zero_approx():
+   retreat = social
+  elif social.length_squared()>direct.length_squared() and direct.dot(social)>.0:
+   retreat = direct.normalized().lerp(social.normalized(),.34).normalized()*social.length()
+  bird.retreat = retreat
+  var alert := smoothstep(.05,.57,retreat.length())
+  bird.watch = move_toward(bird.watch,alert,delta*(3.2 if alert>bird.watch else 1.2))
+
 
 func _stay_in_water(home: Vector2, offset: Vector2, bed_limit: float) -> Vector2:
  if offset.is_zero_approx() or _bed(home+offset)<bed_limit:
@@ -520,6 +592,7 @@ func _stay_in_water(home: Vector2, offset: Vector2, bed_limit: float) -> Vector2
 func _process(delta: float) -> void:
  elapsed += delta
  var school_responses := _school_responses()
+ _waterfowl_reactions(delta)
  for animal in animals:
   var node: Node3D = animal.node
   var radius: Vector2 = animal.radii
@@ -527,7 +600,14 @@ func _process(delta: float) -> void:
   var home: Vector2 = animal.center+Vector2(cos(t),sin(t))*radius
   var heading := Vector2(-sin(t)*radius.x,cos(t)*radius.y)*signf(animal.rate)
   var response: Dictionary = RESPONSE[animal.kind]
-  var retreat := school_responses[animal.school] if animal.kind=="fish" else _avoid_frog(node.position,response.notice)
+  var retreat: Vector2
+  match animal.kind:
+   "bird":
+    retreat = animal.retreat
+   "fish":
+    retreat = school_responses[animal.school]
+   _:
+    retreat = _avoid_frog(node.position,response.notice)
   if animal.kind=="bird":
    home = _forage_home(animal,home,heading,retreat,delta)
    if not animal.feed_heading.is_zero_approx():
@@ -538,7 +618,10 @@ func _process(delta: float) -> void:
   animal.offset = offset
   var alert: float = offset.length()/response.retreat
   var point := home+offset
-  if delta>0.0 and (alert>.02 or not retreat.is_zero_approx()):
+  var side_step: bool = animal.kind=="bird" and not animal.spacing.is_zero_approx()
+  if side_step:
+   point = home+_stay_in_water(home,offset+animal.spacing,response.bed_limit)
+  if delta>0.0 and (alert>.02 or not retreat.is_zero_approx() or side_step):
    var displacement := point-Vector2(node.position.x,node.position.z)
    if displacement.length_squared()>.000001:
     heading = displacement

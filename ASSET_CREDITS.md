@@ -71,6 +71,8 @@ Missouri Department of Conservation profiles of [golden shiners](https://mdc.mo.
 [northern crayfish](https://mdc.mo.gov/discover-nature/field-guide/virile-crayfish-northern-crayfish).
 The feeding animations use the Cornell Lab's observations of [mallard dabbling](https://www.allaboutbirds.org/guide/Mallard/lifehistory)
 and [Canada geese reaching underwater](https://www.allaboutbirds.org/guide/Canada_Goose/lifehistory).
+The flock reactions draw on [Cornell Lab observations of mallards feeding in groups](https://academy.allaboutbirds.org/a-couple-of-mallards-dabble-and-feed-on-aquatic-vegetation/)
+and [waterfowl research on vigilance and interrupted feeding](https://pmc.ncbi.nlm.nih.gov/articles/PMC3080407/).
 The responses to a passing frog draw on observations of [schooling fish turning to escape](https://pmc.ncbi.nlm.nih.gov/articles/PMC3680440/)
 and [crayfish guarding or retreating](https://pubmed.ncbi.nlm.nih.gov/16547306/).
 

@@ -452,6 +452,7 @@ func check_expanded_woodland(game) -> void:
  wildlife.elapsed = lake_time
  wildlife._process(0.0)
  check_lake_reactions(game,wildlife)
+ check_waterfowl_flocks(game,wildlife)
  check_waterfowl_feeding(game,wildlife)
  var visitors := pond.visitors
  check(visitors.herons.size()==2 and visitors.muskrats.size()==2 and visitors.salamanders.size()==3
@@ -936,6 +937,92 @@ func check_lake_reactions(game, wildlife: Node3D) -> void:
  for animal in wildlife.animals:
   animal.offset = Vector2.ZERO
   animal.extra_beat = 0.0
+  if animal.kind=="bird":
+   reset_waterfowl_alarm(animal)
+ wildlife._process(0.0)
+
+func reset_waterfowl_alarm(bird: Dictionary) -> void:
+ bird.nearby_frog = Vector2.ZERO
+ bird.retreat = Vector2.ZERO
+ bird.signal = Vector2.ZERO
+ bird.alarm_until = -INF
+ bird.heard = Vector2.ZERO
+ bird.heard_until = -INF
+ bird.spacing = Vector2.ZERO
+ bird.watch = 0.0
+
+func flock_fixture(wildlife: Node3D, centers: Array[Vector2]) -> void:
+ for index in centers.size():
+  var bird: Dictionary = wildlife.animals[index]
+  reset_waterfowl_alarm(bird)
+  bird.offset = Vector2.ZERO
+  bird.foraging = {}
+  bird.next_feed = INF
+  bird.center = centers[index]
+  bird.radii = Vector2.ZERO
+ wildlife._process(0.0)
+
+func check_waterfowl_flocks(game, wildlife: Node3D) -> void:
+ var clock: float = wildlife.elapsed
+ var originals: Array[Dictionary] = []
+ for index in wildlife.animals.size():
+  originals.append(wildlife.animals[index])
+  wildlife.animals[index] = originals[-1].duplicate(true)
+ var world: WoodlandWorld = game.woodland
+ var leader: Dictionary = wildlife.animals[0]
+ var follower: Dictionary = wildlife.animals[1]
+ var remote: Dictionary = wildlife.animals[2]
+ var goose: Dictionary = wildlife.animals[4]
+ wildlife.elapsed = .60
+ flock_fixture(wildlife,[Vector2(-10,4.5),Vector2(-6.65,4.5),Vector2(-3.35,4.5),Vector2(-12,12),
+  Vector2(-6.55,6.0),Vector2(6,1),Vector2(10,1)])
+ var threat: Vector3 = leader.node.global_position+Vector3.LEFT*.72
+ var original: Vector3 = follower.node.global_position
+ sample_wildlife_frog(game,threat)
+ for step in 6:
+  wildlife._process(.02)
+ check(leader.offset.x>.38 and leader.watch>.22 and follower.nearby_frog.is_zero_approx()
+  and follower.retreat.is_zero_approx() and absf(follower.node.global_position.x-original.x)<.015,
+  "The nearest mallard reacts first while an unsighted neighbor stays on course briefly")
+ var followed := false
+ for step in 28:
+  wildlife._process(.02)
+  followed = followed or (follower.heard.x>.28 and follower.watch>.30 and follower.neck.position.y>.143)
+ check(follower.nearby_frog.is_zero_approx() and followed and follower.offset.x>.48,
+  "The other mallard reads its nearby flockmate's cue, raises its head, and paddles away")
+ check(remote.retreat.is_zero_approx() and goose.retreat.is_zero_approx() and goose.nearby_frog.is_zero_approx(),
+  "The cue reaches neither a distant mallard nor a nearby goose outside the flock")
+ world.update_wildlife_players(game.party.records)
+ for step in 200:
+  wildlife._process(.045)
+ check(follower.retreat.is_zero_approx() and follower.watch<.02
+  and absf(follower.node.global_position.x-original.x)<.05,
+  "Once the area is quiet, the mallards lower their heads and rejoin their previous route")
+
+ flock_fixture(wildlife,[Vector2(-12,9),Vector2(-11.69,9),Vector2(-7,4),Vector2(-12,14),
+  Vector2(5,1),Vector2(8.5,1),Vector2(13,2)])
+ var initial_gap: float = follower.node.position.distance_to(leader.node.position)
+ for step in 33:
+  wildlife._process(.02)
+ var follower_at: Vector3 = follower.node.global_position
+ var leader_at: Vector3 = leader.node.global_position
+ check(follower_at.distance_to(leader_at)>initial_gap+.22 and follower_at.x>leader_at.x
+  and is_finite(world.water_level_at(follower_at.x,follower_at.z))
+  and leader.retreat.is_zero_approx() and follower.retreat.is_zero_approx(),
+  "Nearby mallards make room for each other on the surface without an alarm")
+ var goose_follower: Dictionary = wildlife.animals[5]
+ sample_wildlife_frog(game,goose.node.global_position+Vector3.LEFT*.74)
+ var goose_followed := false
+ for step in 36:
+  wildlife._process(.02)
+  goose_followed = goose_followed or (goose_follower.heard.x>.25 and goose_follower.watch>.28)
+ check(goose_follower.nearby_frog.is_zero_approx() and goose_followed and goose_follower.offset.x>.40,
+  "Canada geese respond to a nearby goose's alarm with the same delayed group behavior")
+
+ world.update_wildlife_players(game.party.records)
+ for index in originals.size():
+  wildlife.animals[index] = originals[index]
+ wildlife.elapsed = clock
  wildlife._process(0.0)
 
 func check_waterfowl_feeding(game, wildlife: Node3D) -> void:
@@ -949,6 +1036,7 @@ func check_waterfowl_feeding(game, wildlife: Node3D) -> void:
   ring_positions.append(original.ring.global_position)
   wildlife.animals[index] = original.duplicate(true)
   var member: Dictionary = wildlife.animals[index]
+  reset_waterfowl_alarm(member)
   member.foraging = {}
   member.feeding = 0.0
   member.wake_factor = 1.0
