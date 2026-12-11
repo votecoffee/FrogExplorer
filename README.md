@@ -204,7 +204,8 @@ Ground jumps start with a brief crouch. The pose follows takeoff, ascent and des
 Walk into a trunk and keep holding your approach direction to climb in any camera view. The right stick or J/L circles the trunk while you climb. Release movement or change direction to use up/down for ascent and descent and either horizontal input for circling. The climb animation follows the distance the frog moves, reverses on descent, and holds when the frog stops or hits an obstacle. The body and first-person camera ease into and out of the climb pose. X/Space turns the frog outward and jumps away. Circle to the side facing another trunk and jump while holding movement toward it to catch the bark and keep climbing. Try the close pair of trees on the north side of Woodland Pond.
 
 At Woodland Pond, watch for dragonflies over the sedge, turtles in the shallows,
-chickadees above the water, and a squirrel along the bank. Spatial recordings
+chickadees above the water, and a squirrel along the bank. Shrub thickets,
+fallen leaves, and a deeper tree line surround the clearing. Spatial recordings
 of birds, frogs, and crickets play from different parts of the pond and become
 muffled underwater. [Recording credits](ASSET_CREDITS.md#woodland-pond-recordings)
 

@@ -26,6 +26,7 @@ const POND_SPLASH_VOICES=8
 const POND_PLIP=preload("res://assets/audio/pond_plip.tres")
 const POND_SPLASH=preload("res://assets/audio/pond_splash.tres")
 const PondWildlife = preload("res://scripts/pond_wildlife.gd")
+const WoodlandVegetation = preload("res://scripts/woodland_vegetation.gd")
 var trees: Array[Dictionary] = []
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
@@ -57,6 +58,7 @@ var pond_droplets:Array[Dictionary]=[]
 var pond_splash_voices:Array[AudioStreamPlayer3D]=[]
 var next_pond_splash_voice=0
 var wildlife: PondWildlife
+var vegetation: WoodlandVegetation
 
 func activate():
  staging=false
@@ -130,6 +132,14 @@ func _ready():
  _details()
  _flies()
  _pond_margin()
+ vegetation = WoodlandVegetation.new()
+ vegetation.name = "WoodlandVegetation"
+ vegetation.ground_at = ground_height
+ vegetation.travel_bounds = travel_bounds
+ vegetation.backdrop_bark = materials["bark"]
+ for tree in trees:
+  vegetation.tree_centers.append(tree.center)
+ add_child(vegetation)
  wildlife = PondWildlife.new()
  wildlife.name = "PondWildlife"
  wildlife.ground_at = ground_height

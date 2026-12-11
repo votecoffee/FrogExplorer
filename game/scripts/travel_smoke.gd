@@ -356,6 +356,15 @@ func run(game):
  if t.profile()!="windows":
   push_error("Travel smoke currently requires the Windows-qualified Helsinki pack.");await game.shutdown(1);return
  check(t.current_id=="home_woodland_pond","Starts at the home pond")
+ var woodland_plants: Node3D = game.woodland.vegetation
+ check(is_instance_valid(woodland_plants) and woodland_plants.get_child_count()==4
+  and woodland_plants.get_children().all(func(layer):return layer is MultiMeshInstance3D and layer.multimesh.instance_count>0),
+  "The pond builds populated batches for its distant stems, crowns, shrubs and forest-floor leaves")
+ if is_instance_valid(woodland_plants):
+  var stems: MultiMesh = woodland_plants.get_node("DistantTrunks").multimesh
+  check(stems.instance_count==2*woodland_plants.FOREST_RING_COUNT
+   and woodland_plants.find_children("*", "CollisionObject3D", true, false).is_empty(),
+   "The complete two-ring backdrop and understory add no collision")
  var wildlife=game.woodland.wildlife
  check(is_instance_valid(wildlife) and wildlife.birds.size()==2 and wildlife.dragonflies.size()==4
   and wildlife.swimming_turtle!=null and wildlife.basking_turtle!=null and wildlife.squirrel!=null,
@@ -404,6 +413,8 @@ func run(game):
  check(not game.pond_ambience_active and (game.ambience.stream == null or game.ambience.stream_paused),"City travel pauses pond ambience")
  check(game.woodland.wildlife==null and (not is_instance_valid(wildlife) or not wildlife.is_inside_tree()),
   "City travel removes pond wildlife and its spatial sound sources")
+ check(game.woodland.vegetation==null and (not is_instance_valid(woodland_plants) or not woodland_plants.is_inside_tree()),
+  "City travel removes the pond vegetation batches")
  check(game.woodland.collision_count>0,"Loaded world geometry has registered collision")
  var source=t.state().geographic_anchor
  check(source.horizontal_crs=="EPSG:3879" and source.source_srs=="EPSG:3879+5773","Geographic anchor retains the archive's declared CRS and vertical datum")
@@ -455,6 +466,8 @@ func run(game):
  check(t.current_id=="home_woodland_pond" and p.is_on_floor() and game.woodland.trees.size()>=20,"Return home rebuilds the pond, collision and tree semantics")
  check(is_instance_valid(game.woodland.wildlife) and game.woodland.wildlife.swimming_turtle!=null,
   "Returning home restores wildlife with the rebuilt pond")
+ check(is_instance_valid(game.woodland.vegetation) and game.woodland.vegetation.get_node_or_null("UnderstoryShrubs")!=null,
+  "Returning home restores the woodland understory and backdrop")
  check(game.pond_ambience_active and (game.ambience.stream == null or not game.ambience.stream_paused) and p.species==4 and p.flies_caught==7,"Returning home restores ambience and preserves the chosen frog and score")
  check(t.history.back()=="home_woodland_pond" and t.history.has("helsinki_senate_square"),"Travel history records successful arrivals")
  game.controls.accept_remote({"kind":"travel","place_id":"helsinki_senate_square"});await wait(.1);await finish_trip(t)
