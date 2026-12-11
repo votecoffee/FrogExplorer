@@ -186,8 +186,10 @@ func check_hd_place_status(game):
  var history=travel.history.duplicate()
  var epoch=travel.map_epoch
  var pack=travel.place("helsinki_city_center").duplicate()
- pack.id="hd_status_test";pack.name="Test HD district";pack.status="planned"
- travel.catalog.append(pack)
+ pack.name="Test HD district";pack.status="planned"
+ travel.catalog[travel.catalog.find(travel.place(pack.id))]=pack
+ var smaller=travel.place("helsinki_senate_square")
+ var action=ExplorerTravelMenu.SMALLER_MAP_ACTION+str(smaller.id)
  menu.open()
  menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.ALL].pressed.emit()
  check(not menu.destinations.has(pack.id),"The main Places list shows destinations available for travel")
@@ -201,8 +203,24 @@ func check_hd_place_status(game):
  await press_places_key(KEY_F,102)
  check(menu.visible and not travel.busy and travel.map_epoch==epoch and travel.history==history,"Activating an unavailable HD pack keeps Places open and preserves the trip")
  check(pack.id not in travel.favorites,"Unavailable HD packs cannot be starred from their status row")
- menu.handle_action("help")
+ check(menu.destinations.find(action)==menu.selected+1,"Search keeps the smaller Helsinki map action next to the unavailable larger map")
+
+ var ready_status=smaller.status
+ smaller.status="planned";menu.search.text_changed.emit(menu.search.text)
+ check(not menu.destinations.has(action),"Places hides the smaller map action when its scenery is unavailable")
+ smaller.status=ready_status;menu.search.text_changed.emit(menu.search.text)
+ await press_places_key(KEY_DOWN)
+ check(menu.destinations[menu.selected]==action and "Mapped extent" in menu.details.text,"Down selects the smaller map and shows its coverage")
+ await press_places_key(KEY_ENTER)
+ await finish_trip(travel)
+ check(not menu.visible and travel.current_id==smaller.id and travel.map_epoch==epoch+1 and game.pilot.is_on_floor(),
+  "Enter travels directly to the bundled Senate Square collision")
+ check(travel.history.size()==history.size()+1 and travel.history.back()==smaller.id,"Only the selected smaller map is added to travel history")
+ menu.open()
+ check(not menu.destinations.has(action),"The smaller map action is hidden when already there")
+ menu.close()
  travel.catalog.assign(catalog)
+ travel.request("home_woodland_pond");await finish_trip(travel)
 
 func check_hd_pack_diagnostics(travel:WorldTravel):
  var item=travel.place("helsinki_city_center").duplicate()
@@ -230,15 +248,18 @@ func check_hd_pack_diagnostics(travel:WorldTravel):
 func check_hd_trip_failure(game):
  var menu:ExplorerTravelMenu=game.travel_menu
  var travel:WorldTravel=game.travel
+ var original=travel.place("helsinki_city_center")
+ var index=travel.catalog.find(original)
  var pack=travel.place("helsinki_senate_square").duplicate()
- pack.id="hd_trip_test";pack.name="Test HD trip";pack.distribution="optional_download";pack.detail_tier="high"
+ pack.id=original.id;pack.name="Test HD trip";pack.distribution="optional_download";pack.detail_tier="high"
+ var action=ExplorerTravelMenu.SMALLER_MAP_ACTION+"helsinki_senate_square"
  var manifest=WorldTiles.manifest(pack)
  var damaged=manifest.duplicate(true)
  var missing="missing_hd_test_credit.png"
  damaged.files[missing]="0".repeat(64)
  pack.credit_logos=[manifest.folder+"/"+missing]
  WorldTiles.cache[pack.tile_manifest]=damaged
- travel.catalog.append(pack)
+ travel.catalog[index]=pack
  var old=game.woodland
  var epoch=travel.map_epoch
  var history=travel.history.duplicate()
@@ -247,6 +268,7 @@ func check_hd_trip_failure(game):
  menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.DETAIL].pressed.emit()
  menu.search.text=pack.name;menu.search.text_changed.emit(pack.name)
  check(menu.destinations[menu.selected]==pack.id and not menu.unavailable_places.has(pack.id),"An HD map can pass availability before its dependencies are checked")
+ check(not menu.destinations.has(action),"A ready larger map does not show a recovery action before a failed trip")
  await press_places_key(KEY_ENTER)
  await finish_trip(travel)
  check(not menu.visible and travel.status=="failed" and game.woodland==old and travel.map_epoch==epoch and travel.history==history,
@@ -256,6 +278,7 @@ func check_hd_trip_failure(game):
   "Reopening Places selects and marks the failed HD map in the active filter")
  check(("The scenery file %s is missing."%missing) in menu.details.text and menu.destinations.has("@hd_setup"),
   "The failed map keeps the exact filename and the HD setup guide available after the toast")
+ check(menu.destinations.find(action)==menu.selected+1,"A failed Helsinki HD trip offers the smaller map beside the retry")
 
  # Restore a valid request against the real bundled tile geometry.
  pack.credit_logos=[]
@@ -265,9 +288,10 @@ func check_hd_trip_failure(game):
   "Retrying a working pack arrives on its collision and clears the travel error")
  menu.open()
  check(menu.buttons.all(func(button):return not "last trip failed" in button.text),"A successful retry clears the Places failure marker")
+ check(not menu.destinations.has(action),"A successful retry removes the smaller-map recovery action")
  menu.close()
  travel.request("home_woodland_pond");await finish_trip(travel)
- travel.catalog.erase(pack)
+ travel.catalog[index]=original
  travel.city_checks.erase(pack.tile_manifest)
  WorldTiles.cache[pack.tile_manifest]=manifest
 

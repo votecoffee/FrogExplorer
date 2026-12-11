@@ -427,6 +427,8 @@ expanding-map icon, and detailed municipal photomesh packs with an **HD** badge.
 **High detail** also shows unavailable optional packs. Select one to see its
 status, or open the **HD map setup guide** from that filter. Reopen Places after
 a failed HD trip to see the error again or retry the destination.
+If the larger Helsinki map is unavailable or fails to load, choose **Visit
+smaller map** below it to travel to Senate Square.
 Press left/right on the keyboard or D-pad to filter the list by city, landmark,
 activity, size, or detail. You can also click a filter. Press `/` or click
 **Search places** to search within the active filter by name. Use up/down to change

@@ -18,6 +18,8 @@ var browse_filter=BrowseFilter.ALL
 const FILTER_LABELS=["All","Cities","Landmarks","Activities","Large maps","High detail","Recent","Favorites"]
 const CATEGORIES=["any","city","history","nature"]
 const HD_SETUP_GUIDE="https://github.com/votecoffee/FrogExplorer/blob/main/docs/CITY_PACKS.md"
+const SMALLER_MAPS={"helsinki_city_center":"helsinki_senate_square"}
+const SMALLER_MAP_ACTION="@smaller/"
 const BADGE_ICONS={
  "large":preload("res://ui/icons/place_large.svg"),
  "detail":preload("res://ui/icons/place_detail.svg"),
@@ -115,6 +117,11 @@ func _populate(keep:String=""):
     unavailable_places[id]=reason
     suffix="  · unavailable"
   destinations.append(id);_button(str(item.name)+suffix,item)
+  if (id==failed_id or unavailable_places.has(id)) and SMALLER_MAPS.has(id):
+   var alternate:Dictionary=game.travel.place(SMALLER_MAPS[id])
+   if game.travel.unavailable(alternate).is_empty() and alternate.id!=game.travel.current_id:
+    destinations.append(SMALLER_MAP_ACTION+str(alternate.id))
+    _button("Visit smaller map · "+str(alternate.name))
  if destinations.is_empty() and (browse_filter!=BrowseFilter.ALL or not terms.is_empty()):
   destinations.append("@show_all");_button("Show all places")
  if browse_filter==BrowseFilter.DETAIL:
@@ -183,6 +190,8 @@ func _highlight():
   details.text=str(unavailable_places[id])+"\nSee the HD map setup guide for source installation and platform requirements."
  elif id==_failed_hd_place():
   details.text="Last trip failed. "+game.travel.last_error+"\nSee the HD map setup guide under High detail. Select the map again to retry."
+ elif id.begins_with(SMALLER_MAP_ACTION):
+  details.text=_place_details(game.travel.place(id.trim_prefix(SMALLER_MAP_ACTION)))
  elif not id.begins_with("@"):details.text=_place_details(game.travel.place(id))
  elif id=="@hd_setup":details.text="Open the setup guide for the optional Helsinki, Lyon, and Strasbourg maps."
  elif id=="@show_all":
@@ -212,7 +221,7 @@ func _activate():
   game.travel.category=CATEGORIES[(CATEGORIES.find(game.travel.category)+1)%CATEGORIES.size()];_populate(id);return
  close()
  if id=="@random":game.travel.random_trip()
- elif id!="@close":game.travel.request(id)
+ elif id!="@close":game.travel.request(id.trim_prefix(SMALLER_MAP_ACTION))
 
 func handle_action(action:String)->bool:
  match action:
