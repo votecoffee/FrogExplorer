@@ -45,6 +45,12 @@ and [giant water bugs](https://mdc.mo.gov/discover-nature/field-guide/giant-wate
 and Butterflies and Moths of North America's profiles of [luna moths](https://www.butterfliesandmoths.org/species/Actias-luna)
 and [monarch butterflies](https://www.butterfliesandmoths.org/species/Danaus-plexippus).
 
+The lake animals use the Cornell Lab guides to [mallards](https://www.allaboutbirds.org/guide/Mallard/id)
+and [Canada geese](https://www.allaboutbirds.org/guide/Canada_Goose/id), and the
+Missouri Department of Conservation profiles of [golden shiners](https://mdc.mo.gov/discover-nature/field-guide/golden-shiner),
+[yellow perch](https://mdc.mo.gov/discover-nature/field-guide/yellow-perch), and
+[northern crayfish](https://mdc.mo.gov/discover-nature/field-guide/virile-crayfish-northern-crayfish).
+
 ## Woodland Pond recordings
 
 The game uses trimmed, filtered mono excerpts of these field recordings as

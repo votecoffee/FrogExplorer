@@ -5,6 +5,13 @@ uniform bool chipmunk_stripes = false;
 uniform bool chipmunk_face = false;
 uniform bool salamander_spots = false;
 uniform float pattern_scale = 1.0;
+uniform vec4 breast_tint : source_color = vec4(0.0);
+uniform bool feather_bars = false;
+uniform float feather_bar_strength = 1.0;
+uniform bool mallard_collar = false;
+uniform bool goose_chinstrap = false;
+uniform bool perch_bars = false;
+uniform bool shiner_line = false;
 
 float hair_hash(vec2 cell) {
  vec3 p = fract(vec3(cell.xyx) * 0.1031);
@@ -59,17 +66,45 @@ void fragment() {
   tone *= 0.97 + visible * (0.24 * (hair_hash(floor(tile)) - 0.5) - 0.29 * seam);
   roughness = 0.54 + 0.17 * seam;
   specular = 0.39;
+  float flank = abs(fract(UV.x + 0.5) - 0.5);
+  if (perch_bars) {
+   float bands = abs(sin((UV.y * 7.25 + flank * 1.18) * PI));
+   float mask = smoothstep(0.28, 0.62, bands) * smoothstep(0.24, 0.36, UV.y) *
+    (1.0 - smoothstep(0.82, 0.94, UV.y)) * (1.0 - smoothstep(0.24, 0.40, flank));
+   tone *= 1.0 - mask * 0.59;
+  }
+  if (shiner_line) {
+   float line = 1.0 - smoothstep(0.017, 0.047, abs(flank - 0.224 - 0.023 * sin(UV.y * PI)));
+   tone *= 1.0 - 0.20 * line * smoothstep(0.22, 0.38, UV.y);
+  }
  } else if (surface_type == 2) {
+  tone = mix(tone, breast_tint.rgb, breast_tint.a * (1.0 - smoothstep(0.20, 0.47, UV.y)));
+  if (mallard_collar) {
+   float collar = smoothstep(0.36, 0.40, UV.y) * (1.0 - smoothstep(0.45, 0.50, UV.y));
+   tone = mix(tone, vec3(0.72, 0.70, 0.62), collar);
+  }
+  if (goose_chinstrap) {
+   float side = abs(fract(UV.x + 0.5) - 0.5);
+   float cheek = smoothstep(0.17, 0.23, side) * smoothstep(0.28, 0.38, UV.y) *
+    (1.0 - smoothstep(0.68, 0.82, UV.y + (0.50 - side) * 0.33));
+   tone = mix(tone, vec3(0.72, 0.70, 0.62), cheek);
+  }
   vec2 barb = UV * vec2(102.0, 44.0) * pattern_scale;
   float tuft = fur_grain(vec2(barb.x + sin(barb.y * 0.28), barb.y));
   tone *= 0.85 + 0.31 * tuft;
+  if (feather_bars) {
+   vec2 covert = UV * vec2(21.0, 18.0) * pattern_scale;
+   covert.y += 0.40 * abs(fract(covert.x) - 0.5) + 0.27 * mod(floor(covert.x), 2.0);
+   float edge = smoothstep(0.67, 0.94, fract(covert.y));
+   tone *= mix(1.0, 0.73 + 0.43 * edge + 0.12 * tuft, feather_bar_strength);
+  }
   roughness = 0.74;
  } else if (surface_type == 3) {
   float folds = sin(UV.y * 188.0 + sin(UV.x * TAU * 8.0));
   float pore = fur_grain(UV * vec2(62.0, 110.0));
   tone *= 0.85 + 0.23 * pore + 0.11 * folds;
   roughness = 0.69;
- } else {
+ } else if (surface_type == 4) {
   vec2 cells = UV * vec2(94.0, 106.0);
   float pores = fur_grain(cells);
   if (salamander_spots) {
@@ -85,6 +120,12 @@ void fragment() {
   tone *= 0.89 + 0.20 * pores;
   roughness = 0.49;
   specular = 0.37;
+ } else {
+  float mottles = fur_grain(UV * vec2(15.0, 21.0));
+  float pits = fur_grain(UV * vec2(63.0, 82.0));
+  tone *= 0.64 + 0.58 * mottles + 0.11 * pits;
+  roughness = 0.48 + 0.17 * pits;
+  specular = 0.43;
  }
  ALBEDO = tone;
  ROUGHNESS = roughness;

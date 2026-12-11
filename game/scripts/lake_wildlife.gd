@@ -1,188 +1,370 @@
-extends Node3D
+extends "res://scripts/woodland_animal_rig.gd"
+
+const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
+const INK := Color("#232628")
+const CREAM := Color("#bbb3a2")
 
 var ground_at: Callable
 var elapsed := 0.0
 var animals: Array[Dictionary] = []
-var oval := SphereMesh.new()
-var palette := {}
-var fish_body: ArrayMesh
-var tail_fin: ArrayMesh
+var fin_material := StandardMaterial3D.new()
+var wake_mesh: ArrayMesh
+var wake_material := StandardMaterial3D.new()
+
 
 func _ready() -> void:
- oval.radial_segments = 9
- oval.rings = 5
- var tones := {
-  "slate": Color(.36, .37, .34), "brown": Color(.265, .12, .071), "cream": Color(.83, .81, .69),
-  "black": Color(.048, .056, .049), "green": Color(.047, .32, .17), "bill": Color(.89, .57, .12),
-  "silver": Color(.65, .72, .55), "olive": Color(.29, .38, .19), "red": Color(.48, .19, .08),
-  "rust": Color(.35, .115, .073), "dark": Color(.14, .085, .065), "white": Color(.91, .88, .77)}
- for key: String in tones:
-  var material := StandardMaterial3D.new()
-  material.albedo_color = tones[key]
-  material.roughness = .54 if key in ["silver", "green", "black"] else .84
-  palette[key] = material
- for color: String in ["olive", "silver"]:
-  palette[color].vertex_color_use_as_albedo = true
- var fin: StandardMaterial3D = palette["olive"].duplicate()
- fin.cull_mode = BaseMaterial3D.CULL_DISABLED
- palette["fin"] = fin
- fish_body = _fish_body_mesh()
- tail_fin = _tail_mesh()
+ fin_material.vertex_color_use_as_albedo = true
+ fin_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ fin_material.roughness = .62
+ wake_mesh = _wake_ribbons()
+ wake_material.vertex_color_use_as_albedo = true
+ wake_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ wake_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ wake_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
  for index in 4:
-  _bird(false, index)
+  _bird(false,index)
  for index in 3:
-  _bird(true, index)
+  _bird(true,index)
  for index in 9:
   _fish(index)
  for index in 5:
   _crawdad(index)
  _process(0.0)
 
-func _animal(stem: String, index: int) -> Node3D:
- var node := Node3D.new()
- node.name = "%s_%02d" % [stem, index + 1]
- add_child(node)
- return node
-
-func _shape(parent: Node3D, color: String, center: Vector3, size: Vector3) -> MeshInstance3D:
- var part := MeshInstance3D.new()
- part.mesh = oval
- part.material_override = palette[color]
- part.position = center
- part.scale = size
- part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- parent.add_child(part)
- return part
-
-func _joint(parent: Node3D, color: String, start: Vector3, finish: Vector3, width: float) -> MeshInstance3D:
- var direction := finish - start
- var piece := _shape(parent, color, (start + finish) * .5, Vector3(width, direction.length() + width * .62, width))
- piece.quaternion = Quaternion(Vector3.UP, direction.normalized())
- return piece
 
 func _bird(goose: bool, index: int) -> void:
- var bird := _animal("Goose" if goose else "Duck", index)
- var is_hen := not goose and index % 3 == 2
- var body := "slate" if goose or not is_hen else "brown"
- var head := "black" if goose else ("brown" if is_hen else "green")
- _shape(bird, body, Vector3(0, .09, .01), Vector3(.35, .32, .71))
- _shape(bird, "cream" if goose else "brown", Vector3(0, .125, -.20), Vector3(.29, .30, .33))
- for side in [-1, 1]:
-  _shape(bird, body, Vector3(side * .116, .157, .07), Vector3(.15, .20, .51))
- _shape(bird, "white" if goose else "black", Vector3(0, .16, .33), Vector3(.20, .105, .28)).rotation.x = .17
- var neck_top := .53 if goose else .31
- _joint(bird, head, Vector3(0, .16, -.22), Vector3(0, neck_top, -.29), .115)
- if not goose and not is_hen:
-  _shape(bird, "white", Vector3(0, .233, -.245), Vector3(.123, .035, .13))
- _shape(bird, head, Vector3(0, neck_top, -.315), Vector3(.145, .158, .20))
- _shape(bird, "black" if goose else "bill", Vector3(0, neck_top - .026, -.451), Vector3(.105, .053, .18))
- for side in [-1, 1]:
-  if goose:
-   _shape(bird, "white", Vector3(side * .058, neck_top - .035, -.305), Vector3(.035, .062, .108))
-  _shape(bird, "black", Vector3(side * .066, neck_top + .022, -.352), Vector3.ONE * .024)
- bird.scale *= 1.38 if goose else (1.0 - .035 * index)
- var center := Vector2(6, 2) if goose else Vector2(-13, 3.3)
- var radii := Vector2(10, 7) if goose else Vector2(6.5, 7.5)
- animals.append({"node": bird, "center": center, "radii": radii,
-  "rate": .085 if goose else .11, "phase": -.7 - index * .12 if goose else .42 - index * .18, "kind": "bird"})
+ var bird := _new_animal("Goose" if goose else "Duck",index)
+ var hen := not goose and index%3==2
+ var drake := not goose and not hen
+ var back := Color("#584c3d") if goose else (Color("#6b513c") if hen else Color("#827d70"))
+ var belly := Color("#aaa18b") if goose else (Color("#958168") if hen else Color("#b2b0a7"))
+ var mantle := Meshes.material(Meshes.FEATHERS)
+ mantle.set_shader_parameter("feather_bars",not drake)
+ mantle.set_shader_parameter("feather_bar_strength",.55 if goose else 1.0)
+ if drake:
+  mantle.set_shader_parameter("breast_tint",Color("#673b2e"))
+ Meshes.loft(bird,[
+  Vector4(-.370,.111,.005,.006),Vector4(-.330,.132,.075,.081),
+  Vector4(-.267,.119,.123,.112),Vector4(-.139,.093,.168,.128),
+  Vector4(.014,.084,.183,.119),Vector4(.154,.101,.153,.103),
+  Vector4(.256,.130,.109,.074),Vector4(.338,.160,.067,.040),
+  Vector4(.415,.168,.006,.006)
+ ],back,belly,mantle,28)
+ var plumage := Meshes.material(Meshes.FEATHERS,false,1.24)
+ plumage.set_shader_parameter("feather_bars",true)
+ plumage.set_shader_parameter("feather_bar_strength",.58 if not hen else 1.0)
+ for side: float in [-1.0,1.0]:
+  var wing := _pivot(bird,Vector3(side*.116,.142,.015))
+  wing.rotation.y = side*-.18
+  Meshes.loft(wing,[
+   Vector4(-.175,.007,.011,.013),Vector4(-.128,.012,.059,.039),
+   Vector4(-.024,.008,.091,.042),Vector4(.079,-.004,.079,.028),
+   Vector4(.172,-.007,.045,.019),Vector4(.247,-.005,.008,.004)
+  ],back.darkened(.09),belly.darkened(.19),plumage,18)
+  if not goose:
+   _piece(wing,Color("#233049"),Vector3(side*.064,-.016,.087),Vector3(.043,.035,.175)).rotation.y = side*-.33
+   _link(wing,Color("#565388"),Vector3(side*.082,-.016,.041),Vector3(side*.065,-.019,.145),.025)
+   _link(wing,CREAM,Vector3(side*.078,-.024,.041),Vector3(side*.061,-.026,.153),.008)
+ var tail := _pivot(bird,Vector3(0,.163,.265))
+ Meshes.loft(tail,[
+  Vector4(-.039,0,.066,.028),Vector4(.036,.019,.069,.022),
+  Vector4(.131,.034,.041,.010),Vector4(.177,.025,.005,.002)
+ ],INK if not hen else Color("#665449"),belly,plumage,16)
+ var neck := _waterfowl_head(bird,goose,hen)
+ var feet: Array[Node3D] = []
+ for side: float in [-1.0,1.0]:
+  var foot := _pivot(bird,Vector3(side*.083,-.018,.039))
+  var toe := Color("#855b2c") if not goose else Color("#49423c")
+  _link(foot,toe,Vector3.ZERO,Vector3(side*.019,-.089,.057),.021)
+  _blade(foot,Vector3.UP,Vector3(side*.025,-.093,.058),PackedVector3Array([
+   Vector3(side*.017,-.092,.041),Vector3(side*.073,-.094,.097),
+   Vector3(side*.046,-.093,.141),Vector3(side*.021,-.094,.131),
+   Vector3(-side*.011,-.093,.111)
+  ]),toe.lightened(.09),toe.darkened(.26))
+  feet.append(foot)
+ bird.scale *= 1.38 if goose else (1.0-.035*index)
+ var wake := MeshInstance3D.new()
+ wake.name = "Wake"
+ wake.mesh = wake_mesh
+ wake.material_override = wake_material
+ wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ bird.add_child(wake)
+ animals.append({"node":bird,"center":Vector2(6,2) if goose else Vector2(-13,3.3),
+  "radii":Vector2(10,7) if goose else Vector2(6.5,7.5),
+  "rate":.085 if goose else .11,"phase":(-.7-index*.12 if goose else .42-index*.18),
+  "neck":neck,"feet":feet,"wake":wake,"kind":"bird"})
+
+
+func _waterfowl_head(bird: Node3D, goose: bool, hen: bool) -> Node3D:
+ var tone := INK if goose else (Color("#78654e") if hen else Color("#25483d"))
+ var neck := _pivot(bird,Vector3(0,.134,-.241))
+ var neck_shape := Meshes.material(Meshes.FEATHERS)
+ neck_shape.set_shader_parameter("mallard_collar",not goose and not hen)
+ var head_shape := Meshes.material(Meshes.FEATHERS,false,1.31)
+ head_shape.set_shader_parameter("goose_chinstrap",goose)
+ var tilt := 1.26 if goose else 1.10
+ var goose_neck: Array[Vector4] = [
+  Vector4(-.464,.010,.047,.042),Vector4(-.412,.033,.051,.045),
+  Vector4(-.314,.044,.047,.042),Vector4(-.208,.034,.050,.045),
+  Vector4(-.102,.002,.063,.060),Vector4(.012,-.014,.079,.080),
+  Vector4(.075,-.012,.081,.072)
+ ]
+ var duck_neck: Array[Vector4] = [
+  Vector4(-.186,.007,.046,.040),Vector4(-.142,.020,.049,.048),
+  Vector4(-.098,.022,.051,.055),Vector4(-.055,.010,.060,.059),
+  Vector4(.010,-.009,.078,.065),Vector4(.048,-.012,.083,.061)
+ ]
+ Meshes.loft(neck,goose_neck if goose else duck_neck,tone,tone.lightened(.05),neck_shape).rotation.x = tilt
+ var skull := _pivot(neck,Vector3(0,.430,-.145) if goose else Vector3(0,.167,-.082))
+ Meshes.loft(skull,[
+  Vector4(-.140,-.011,.020,.016),Vector4(-.109,.007,.045,.035),
+  Vector4(-.061,.022,.062,.052),Vector4(-.008,.019,.065,.054),
+  Vector4(.042,.010,.050,.044),Vector4(.076,.001,.023,.023),
+  Vector4(.089,.000,.002,.002)
+ ],tone,tone.darkened(.09),head_shape,24)
+ var bill := Color("#3e3f3f") if goose else (Color("#a26f36") if hen else Color("#c1983f"))
+ var bill_surface := Meshes.material(Meshes.SKIN,false,1.4)
+ var goose_bill: Array[Vector4] = [
+  Vector4(-.251,-.038,.004,.003),Vector4(-.241,-.034,.019,.011),
+  Vector4(-.214,-.026,.030,.015),Vector4(-.169,-.013,.041,.023),
+  Vector4(-.128,-.005,.041,.024),Vector4(-.104,-.005,.021,.016)
+ ]
+ var duck_bill: Array[Vector4] = [
+  Vector4(-.273,-.033,.005,.002),Vector4(-.254,-.031,.033,.009),
+  Vector4(-.221,-.024,.041,.013),Vector4(-.178,-.022,.039,.016),
+  Vector4(-.124,-.009,.037,.023),Vector4(-.104,-.002,.020,.017)
+ ]
+ Meshes.loft(skull,goose_bill if goose else duck_bill,bill,bill.darkened(.24),bill_surface,20)
+ for side: float in [-1.0,1.0]:
+  _piece(skull,Color("#68533d"),Vector3(side*.055,.034,-.084),Vector3(.014,.016,.018))
+  _piece(skull,INK,Vector3(side*.060,.035,-.084),Vector3(.010,.012,.013))
+  _piece(skull,INK,Vector3(side*.029,-.004,-.167),Vector3(.008,.006,.020))
+  var edge := bill.darkened(.44)
+  _link(skull,edge,Vector3(side*.033,-.029,-.132),Vector3(side*.035,-.036,-.211),.003)
+ if hen:
+  _piece(skull,Color("#514631"),Vector3(0,-.006,-.166),Vector3(.052,.018,.109))
+ return neck
+
 
 func _fish(index: int) -> void:
- var fish := _animal("Fish", index)
- var tone := "olive" if index >= 5 else "silver"
- _shape(fish, tone, Vector3.ZERO, Vector3.ONE).mesh = fish_body
- _shape(fish, "olive", Vector3(0, .083, .025), Vector3(.018, .12, .20)).rotation.x = -.18
- for side in [-1, 1]:
-  _shape(fish, "black", Vector3(side * .056, .033, -.174), Vector3.ONE * .026)
-  _shape(fish, "olive", Vector3(side*.063,-.025,-.020),Vector3(.034,.042,.15)).rotation.y = side * .37
- var fin := Node3D.new()
- fin.position.z = .235
- fish.add_child(fin)
- _shape(fin, "fin", Vector3.ZERO, Vector3.ONE).mesh = tail_fin
- fish.scale *= .78 + .11 * (index % 5)
- var school := 0 if index < 5 else 1
- var center := Vector2(-12, 4) if school == 0 else Vector2(9, -4)
- center += Vector2((index % 3) * .78, (index % 4) * .64)
- animals.append({"node": fish, "center": center, "radii": Vector2(6.4, 4.2),
-  "rate": .23 if school == 0 else -.18, "phase": school * 1.8 + (index % 5) * .15,
-  "depth": .65 + index * .13, "fin": fin, "kind": "fish"})
+ var fish := _new_animal("Fish",index)
+ var perch := index>=5
+ var coat := Meshes.material(Meshes.SCALES,false,.71)
+ coat.set_shader_parameter("perch_bars",perch)
+ coat.set_shader_parameter("shiner_line",not perch)
+ var olive := Color("#777b39") if perch else Color("#687356")
+ var silver := Color("#c7bd7a") if perch else Color("#c2c3a9")
+ var perch_rings: Array[Vector4] = [
+  Vector4(-.263,-.008,.006,.007),Vector4(-.238,-.009,.036,.023),
+  Vector4(-.187,.002,.053,.053),Vector4(-.103,.008,.060,.077),
+  Vector4(-.009,.004,.058,.073),Vector4(.093,.000,.044,.055),
+  Vector4(.182,.001,.026,.035),Vector4(.258,.001,.012,.019)
+ ]
+ var shiner_rings: Array[Vector4] = [
+  Vector4(-.248,-.013,.004,.004),Vector4(-.227,-.007,.023,.019),
+  Vector4(-.177,.002,.041,.044),Vector4(-.092,.001,.048,.062),
+  Vector4(.008,-.004,.043,.058),Vector4(.111,-.005,.031,.043),
+  Vector4(.177,-.004,.020,.029),Vector4(.228,-.004,.009,.016)
+ ]
+ Meshes.loft(fish,perch_rings if perch else shiner_rings,olive,silver,coat,24)
+ var fin_color := Color("#867e48") if perch else Color("#aca078")
+ var dorsal := PackedVector3Array([
+  Vector3(0,.061,-.115),Vector3(0,.155,-.080),Vector3(0,.144,-.061),Vector3(0,.150,-.045),
+  Vector3(0,.129,-.038),Vector3(0,.131,-.018),Vector3(0,.111,-.009),Vector3(0,.113,.012),
+  Vector3(0,.088,.026),Vector3(0,.058,.034)
+ ]) if perch else PackedVector3Array([
+  Vector3(0,.048,-.012),Vector3(0,.111,.016),Vector3(0,.100,.038),
+  Vector3(0,.080,.075),Vector3(0,.048,.108)
+ ])
+ _blade(fish,Vector3.RIGHT,Vector3(0,.063,.014),dorsal,fin_color,olive)
+ if perch:
+  _blade(fish,Vector3.RIGHT,Vector3(0,.049,.086),PackedVector3Array([
+   Vector3(0,.050,.056),Vector3(0,.100,.086),Vector3(0,.094,.111),Vector3(0,.069,.146),
+   Vector3(0,.036,.178)
+  ]),fin_color.lightened(.12),olive)
+ _blade(fish,Vector3.RIGHT,Vector3(0,-.051,.090),PackedVector3Array([
+  Vector3(0,-.048,.042),Vector3(0,-.090,.065),Vector3(0,-.080,.108),Vector3(0,-.057,.144),
+  Vector3(0,-.031,.180)
+ ]),fin_color,olive)
+ var paddle: Array[Node3D] = []
+ for side: float in [-1.0,1.0]:
+  var eye_x := side*(.047 if perch else .036)
+  _piece(fish,Color("#9f8450"),Vector3(eye_x,.018,-.186),Vector3(.024,.024,.023))
+  _piece(fish,INK,Vector3(eye_x+side*.008,.019,-.188),Vector3(.014,.014,.015))
+  var seam := Color("#626343") if perch else Color("#797e69")
+  _taper(fish,[Vector3(side*.046,.039,-.148),Vector3(side*.056,.013,-.139),
+   Vector3(side*.055,-.021,-.134),Vector3(side*.044,-.047,-.145)],[.0012,.0019,.0019,.001],seam,5)
+  var pectoral := _pivot(fish,Vector3(side*.043,-.019,-.095))
+  _blade(pectoral,Vector3.UP,Vector3(side*.009,-.002,.011),PackedVector3Array([
+   Vector3(0,0,0),Vector3(side*.052,-.013,.024),Vector3(side*.072,-.019,.056),
+   Vector3(side*.056,-.027,.086),Vector3(side*.017,-.023,.055)
+  ]),Color("#ab7647") if perch else fin_color,fin_color.darkened(.25))
+  paddle.append(pectoral)
+ var tail := _pivot(fish,Vector3(0,0,.245 if perch else .218))
+ _blade(tail,Vector3.RIGHT,Vector3(0,0,.044),PackedVector3Array([
+  Vector3(0,.017,-.009),Vector3(0,.064,.053),Vector3(0,.091,.132),Vector3(0,.054,.128),
+  Vector3(0,.004,.087),Vector3(0,-.047,.124),Vector3(0,-.083,.129),
+  Vector3(0,-.064,.058),Vector3(0,-.015,-.009)
+ ]),fin_color,olive.darkened(.13))
+ fish.scale *= (.93 if perch else .73)+.08*(index%5)
+ var school := 0 if not perch else 1
+ var center := Vector2(-12,4) if school==0 else Vector2(9,-4)
+ center += Vector2((index%3)*.78,(index%4)*.64)
+ animals.append({"node":fish,"center":center,"radii":Vector2(6.4,4.2),
+  "rate":.23 if school==0 else -.18,"phase":school*1.8+(index%5)*.15,
+  "depth":.65+index*.13,"tail":tail,"paddle":paddle,"kind":"fish"})
 
-func _fish_body_mesh() -> ArrayMesh:
- # Rings store longitudinal position, half-width and half-height.
- var rings := [Vector3(-.268,.004,.005), Vector3(-.235,.037,.033), Vector3(-.171,.061,.065),
-  Vector3(-.079,.079,.091), Vector3(.031,.071,.085), Vector3(.125,.049,.059),
-  Vector3(.211,.025,.035), Vector3(.264,.014,.026)]
+
+func _blade(parent: Node3D, normal: Vector3, root: Vector3, rays: PackedVector3Array,
+            outer: Color, inner: Color) -> void:
  var surface := SurfaceTool.new()
  surface.begin(Mesh.PRIMITIVE_TRIANGLES)
- const SIDES := 12
- for row in range(rings.size()-1):
-  for side in SIDES:
-   var section := [Vector2i(row,side),Vector2i(row+1,side),Vector2i(row,side+1),
-    Vector2i(row,side+1),Vector2i(row+1,side),Vector2i(row+1,side+1)]
-   for index: Vector2i in section:
-    var ring: Vector3 = rings[index.x]
-    var angle := float(index.y%SIDES)*TAU/SIDES
-    var gradient := .5+.5*sin(angle)
-    surface.set_color(Color(.96,.96,.91).lerp(Color(.42,.53,.31),gradient))
-    surface.add_vertex(Vector3(ring.y*cos(angle),ring.z*sin(angle),ring.x))
- surface.generate_normals()
- return surface.commit()
+ for index in range(rays.size()-1):
+  var edge := rays[index].lerp(rays[index+1],.50)
+  for triangle: Array in [[root,rays[index],edge],[root,edge,rays[index+1]]]:
+   for point: Vector3 in triangle:
+    surface.set_normal(normal)
+    surface.set_color(inner if point==root else (outer.darkened(.12) if point==edge else outer))
+    surface.add_vertex(point)
+ var membrane := MeshInstance3D.new()
+ membrane.mesh = surface.commit()
+ membrane.material_override = fin_material
+ membrane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ parent.add_child(membrane)
 
-func _tail_mesh() -> ArrayMesh:
- var outline := [Vector3(0,.026,-.012),Vector3(0,.106,.143),Vector3(0,.013,.108),
-  Vector3(0,-.088,.142),Vector3(0,-.026,-.012)]
- var surface := SurfaceTool.new()
- surface.begin(Mesh.PRIMITIVE_TRIANGLES)
- for index in outline.size():
-  var shade := Color(.82,.79,.59) if index%2 == 0 else Color(.60,.63,.46)
-  for point in [Vector3(.009,0,.063),outline[index],outline[(index+1)%outline.size()]]:
-   surface.set_color(shade)
-   surface.add_vertex(point)
- surface.generate_normals()
- return surface.commit()
 
 func _crawdad(index: int) -> void:
- var crawdad := _animal("Crawdad", index)
- _shape(crawdad, "red", Vector3(0, .11, -.035), Vector3(.16, .135, .24))
- for segment in 4:
-  var width := .14 - segment * .023
-  _shape(crawdad, "rust" if segment % 2 == 0 else "red", Vector3(0, .095 - segment * .012, .069 + segment * .040), Vector3(width, width * .74, .088))
- _shape(crawdad, "dark", Vector3(0, .045, .217), Vector3(.105, .03, .08))
- var legs: Array[MeshInstance3D] = []
- for side in [-1, 1]:
-  _shape(crawdad, "black", Vector3(side * .05, .154, -.111), Vector3.ONE * .028)
-  _joint(crawdad, "dark", Vector3(side * .038, .13, -.127), Vector3(side * .112, .175, -.304), .010)
-  _joint(crawdad, "rust", Vector3(side * .063, .10, -.082), Vector3(side * .197, .104, -.170), .039)
-  _shape(crawdad, "red", Vector3(side * .195, .116, -.205), Vector3(.091, .059, .110))
-  for tip in [-1, 1]:
-   _joint(crawdad, "red", Vector3(side * .198 + tip * .023, .116, -.213), Vector3(side * .203 + tip * .048, .11, -.277), .033)
-  for leg in 3:
-   var z := -.053 + .049 * leg
-   var limb := _joint(crawdad, "dark", Vector3(side * .06, .105, z), Vector3(side * .14, .023, z + .04), .019)
-   legs.append(limb)
- var homes := [Vector2(-19, 7), Vector2(-14, 12.9), Vector2(-22, -2.0), Vector2(7, 18), Vector2(19, 9)]
- animals.append({"node": crawdad, "center": homes[index], "radii": Vector2(1.3, 1.1),
-  "rate": .18, "phase": index * 1.74, "legs": legs, "kind": "crawdad"})
+ var crawdad := _new_animal("Crawdad",index)
+ var olive := Color("#70644a")
+ var clay := Color("#8c6244")
+ var underside := Color("#94816a")
+ var hinge := Color("#393d32")
+ var teal := Color("#46645b")
+ var orange := Color("#ae7048")
+ var shell := Meshes.material(Meshes.SHELL)
+ Meshes.loft(crawdad,[
+  Vector4(-.170,.122,.004,.004),Vector4(-.150,.116,.022,.016),
+  Vector4(-.119,.102,.043,.040),Vector4(-.078,.104,.067,.054),
+  Vector4(-.020,.103,.077,.052),Vector4(.048,.099,.075,.044),
+  Vector4(.080,.086,.059,.035)
+ ],olive,underside,shell,24)
+ for segment in 6:
+  var z := .059+segment*.025
+  var width := .065-segment*.006
+  var height := .034-segment*.003
+  var center := .082-segment*.005
+  Meshes.loft(crawdad,[
+   Vector4(z,center,width*.93,height*.82),Vector4(z+.010,center,width,height),
+   Vector4(z+.027,center,width*.90,height*.86)
+  ],clay.darkened(.025*segment),underside,shell,16)
+  for side: float in [-1.0,1.0]:
+   _piece(crawdad,hinge,Vector3(side*width*.57,center+height*.85,z+.016),Vector3(width*.35,.006,.017))
+ for lobe in 5:
+  var tail := _pivot(crawdad,Vector3((lobe-2)*.014,.046,.199))
+  tail.rotation.y = (lobe-2)*.18
+  Meshes.loft(tail,[
+   Vector4(-.010,.002,.006,.006),Vector4(.016,.000,.014,.006),
+   Vector4(.044,-.002,.013,.004),Vector4(.061,-.002,.006,.002)
+  ],olive,underside,shell,10)
+ var legs: Array[Node3D] = []
+ var claws: Array[Node3D] = []
+ var jaws: Array[Node3D] = []
+ for side: float in [-1.0,1.0]:
+  _link(crawdad,hinge,Vector3(side*.024,.130,-.131),Vector3(side*.038,.142,-.148),.010)
+  _piece(crawdad,INK,Vector3(side*.039,.143,-.151),Vector3.ONE*.017)
+  _taper(crawdad,[Vector3(side*.018,.108,-.143),Vector3(side*.067,.122,-.191),Vector3(side*.112,.148,-.249),
+   Vector3(side*.168,.150,-.311),Vector3(side*.184,.155,-.362)],[.006,.004,.003,.002,.0006],hinge,6)
+  _taper(crawdad,[Vector3(side*.013,.102,-.149),Vector3(side*.035,.113,-.180),Vector3(side*.046,.118,-.206)],
+   [.004,.002,.0006],clay,5)
+  var arm := _pivot(crawdad,Vector3(side*.052,.085,-.085))
+  var elbow := Vector3(side*.074,-.011,.014)
+  var wrist := Vector3(side*.108,.004,-.088)
+  _link(arm,clay,Vector3.ZERO,elbow,.041)
+  _link(arm,olive,elbow,wrist,.036)
+  var palm := _pivot(arm,wrist)
+  palm.rotation.y = side*-.13
+  Meshes.loft(palm,[
+   Vector4(-.078,.002,.018,.012),Vector4(-.067,.005,.029,.022),
+   Vector4(-.037,.006,.035,.022),Vector4(-.010,.005,.024,.017),
+   Vector4(.011,.000,.013,.013)
+  ],teal,teal.lightened(.14),shell,18)
+  _taper(palm,[Vector3(side*.019,.003,-.061),Vector3(side*.039,.004,-.099),
+   Vector3(side*.029,.002,-.142),Vector3(side*.016,.001,-.150)],[.016,.014,.008,.002],teal,10)
+  var jaw := _pivot(palm,Vector3(-side*.019,.001,-.062))
+  _taper(jaw,[Vector3.ZERO,Vector3(-side*.012,.004,-.033),Vector3(side*.002,.001,-.072)],
+   [.014,.011,.002],teal.lightened(.08),10)
+  _link(palm,orange,Vector3(side*.025,.003,-.141),Vector3(side*.016,.001,-.153),.006)
+  _link(jaw,orange,Vector3(-side*.002,.002,-.065),Vector3(side*.002,.001,-.073),.005)
+  for bump in 3:
+   _piece(palm,Color("#a59c70"),Vector3(side*(.024-.003*bump),.012,-.075-.012*bump),Vector3.ONE*.005)
+  claws.append(arm)
+  jaws.append(jaw)
+  for leg in 4:
+   var z := -.034+.035*leg
+   var hip := _pivot(crawdad,Vector3(side*.050,.077,z))
+   var knee := Vector3(side*(.053+.004*leg),-.009,-.017+.010*leg)
+   var heel := Vector3(side*(.080+.006*leg),-.053,.006+.007*leg)
+   _link(hip,clay,Vector3.ZERO,knee,.022)
+   _link(hip,hinge,knee,heel,.016)
+   _link(hip,olive,heel,heel+Vector3(side*.014,-.018,-.013),.008)
+   legs.append(hip)
+ var homes := [Vector2(-19,7),Vector2(-14,12.9),Vector2(-22,-2.0),Vector2(7,18),Vector2(19,9)]
+ animals.append({"node":crawdad,"center":homes[index],"radii":Vector2(1.3,1.1),
+  "rate":.18,"phase":index*1.74,"legs":legs,"claws":claws,"jaws":jaws,"kind":"crawdad"})
+
+
+func _wake_ribbons() -> ArrayMesh:
+ var surface := SurfaceTool.new()
+ surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for side: float in [-1.0,1.0]:
+  for row in 8:
+   for point: Vector2i in [Vector2i(row,0),Vector2i(row+1,0),Vector2i(row,1),
+    Vector2i(row,1),Vector2i(row+1,0),Vector2i(row+1,1)]:
+    var t := point.x/8.0
+    surface.set_color(Color(.55,.72,.68,.27*sin(t*PI)))
+    surface.add_vertex(Vector3(side*(.120+.32*t+.033*point.y),0,-.15+.96*t))
+ return surface.commit()
+
 
 func _process(delta: float) -> void:
  elapsed += delta
  for animal in animals:
   var node: Node3D = animal.node
   var radius: Vector2 = animal.radii
-  var t: float = elapsed * animal.rate + animal.phase
-  var point: Vector2 = animal.center + Vector2(cos(t), sin(t)) * radius
-  var heading := Vector2(-sin(t) * radius.x, cos(t) * radius.y) * signf(animal.rate)
-  var y := .015 + .027 * sin(elapsed * 2.28 + animal.phase)
-  if animal.kind == "fish":
-   var bed := _bed(point)
-   y = clampf(-animal.depth + .20 * sin(t * 4.0), bed + .22, -.22)
-   animal.fin.rotation.y = .44 * sin(elapsed * 10.0 + animal.phase)
-  elif animal.kind == "crawdad":
-   y = _bed(point) + .015
-   var legs: Array[MeshInstance3D] = animal.legs
-   for index in legs.size():
-    legs[index].rotation.y = .12 * sin(elapsed * 5.0 + index * 2.0 + animal.phase)
-  node.position = Vector3(point.x, y, point.y)
-  node.rotation.y = atan2(-heading.x, -heading.y)
+  var t: float = elapsed*animal.rate+animal.phase
+  var point: Vector2 = animal.center+Vector2(cos(t),sin(t))*radius
+  var heading := Vector2(-sin(t)*radius.x,cos(t)*radius.y)*signf(animal.rate)
+  var beat: float = elapsed+animal.phase*3.3
+  var y := .015+.020*sin(beat*2.4)
+  var yaw := atan2(-heading.x,-heading.y)
+  match animal.kind:
+   "bird":
+    animal.neck.rotation.x = .047*sin(beat*3.65)+.034*sin(beat*.91)
+    animal.neck.rotation.y = .105*sin(beat*1.19)
+    animal.wake.position.y = (.012-y)/node.scale.y
+    animal.wake.scale.z = 1.0+.085*sin(beat*3.7)
+    for side in 2:
+     animal.feet[side].rotation.x = .55*sin(beat*6.5+side*PI)
+   "fish":
+    y = clampf(-animal.depth+.20*sin(t*4.0),_bed(point)+.22,-.22)
+    var flick := sin(beat*10.8)
+    yaw += .046*flick
+    animal.tail.rotation.y = .36*sin(beat*10.8-.68)
+    for side in 2:
+     animal.paddle[side].rotation.y = .21*sin(beat*6.2+side*1.7)
+   "crawdad":
+    y = _bed(point)+.015
+    for index: int in range(animal.legs.size()):
+     var stride := beat*8.4+(index+int(index>=4))*PI
+     animal.legs[index].rotation.y = .24*sin(stride)
+     animal.legs[index].rotation.z = .17*maxf(0.0,cos(stride))*(1.0 if index<4 else -1.0)
+    for side in 2:
+     var reach := (1.0 if side==0 else -1.0)
+     animal.claws[side].rotation.y = .14*sin(beat*2.7+side*1.6)
+     animal.jaws[side].rotation.y = reach*(.04+.23*smoothstep(-.3,.8,sin(beat*1.7+side)))
+  node.position = Vector3(point.x,y,point.y)
+  node.rotation.y = yaw
+
 
 func _bed(point: Vector2) -> float:
- return ground_at.call(point.x + position.x, point.y + position.z)
+ return ground_at.call(point.x+position.x,point.y+position.z)

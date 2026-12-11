@@ -434,6 +434,23 @@ func check_expanded_woodland(game) -> void:
    habitat_ok = habitat_ok and absf(position.y-pond.ground_height(position.x,position.z))<.03 and position.y<surface
  check(habitat_ok and residents=={"Duck":4,"Goose":3,"Fish":9,"Crawdad":5},
   "Ducks and geese paddle on the surface while fish swim below and crawdads follow the bed")
+ var lake_time: float = wildlife.elapsed
+ wildlife.elapsed = 0.0
+ wildlife._process(0.0)
+ var duck: Dictionary = wildlife.animals[0]
+ var fish: Dictionary = wildlife.animals[7]
+ var crayfish: Dictionary = wildlife.animals[16]
+ var wake: MeshInstance3D = duck.wake
+ var foot_angle: float = duck.feet[0].rotation.x
+ var tail_angle: float = fish.tail.rotation.y
+ var claw_angle: float = crayfish.jaws[0].rotation.y
+ wildlife._process(.17)
+ check(absf(duck.feet[0].rotation.x-foot_angle)>.1 and absf(fish.tail.rotation.y-tail_angle)>.1
+  and absf(crayfish.jaws[0].rotation.y-claw_angle)>.03
+  and absf(wake.global_position.y-pond.water_level_at(wake.global_position.x,wake.global_position.z)-.012)<.002,
+  "The lake animates webbed feet, fish tails and claw joints while the wake stays at the waterline")
+ wildlife.elapsed = lake_time
+ wildlife._process(0.0)
  var visitors := pond.visitors
  check(visitors.herons.size()==2 and visitors.muskrats.size()==2 and visitors.salamanders.size()==3
   and visitors.swallowtails.size()==4 and visitors.striders.size()==10
