@@ -28,6 +28,14 @@ The 512-pixel albedo textures in `game/assets/woodland/` use the following
 
 FrogExplorer generates the shoreline, moss, and ground-cover blending map.
 
+## Woodland Pond bark
+
+The bark color and OpenGL normal maps are 512-pixel derivatives of Rob
+Tuytel’s [Tree Bark 03](https://polyhaven.com/a/tree_bark_03), released under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+FrogExplorer generates the log’s growth rings and cracks and uses the
+credited moss texture for root and log weathering.
+
 ## Included frogs
 
 Six prepared, self-contained GLBs are included. The public inventory in

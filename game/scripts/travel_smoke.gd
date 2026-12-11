@@ -367,6 +367,15 @@ func run(game):
  check(ground.get_child_count()==1 and ground.get_child(0) is StaticBody3D
   and ground.get_child(0).get_child(0).shape is ConcavePolygonShape3D,
   "The textured forest floor uses the original terrain collision mesh")
+ var log: MeshInstance3D = pond.get_node("FallenLog")
+ var trunk: MeshInstance3D = pond.trees[0].collider.get_parent()
+ var wood := log.material_override as ShaderMaterial
+ check(wood!=null and trunk.material_override==wood and wood.get_shader_parameter("bark_normal") is Texture2D
+  and log.get_instance_shader_parameter("cut_ends")==true
+  and trunk.get_instance_shader_parameter("cut_ends")==false,
+  "The trunks and fallen log share detailed bark, with exposed end grain on the log")
+ check(log.get_child(0) is StaticBody3D and pond.trees[0].collider.get_parent()==trunk,
+  "The bark material is applied to the existing climb and log collision geometry")
  var depth_map: Texture2D = pond.pond_material.get_shader_parameter("bed_depth")
  var water: MeshInstance3D = pond.get_node("PondSurface")
  check(depth_map!=null and depth_map.get_size()==Vector2(pond.POND_DEPTH_MAP_SIZE)

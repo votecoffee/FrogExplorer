@@ -61,6 +61,11 @@ use the 1K JPG color maps, downsampled to 512 × 512 and saved as JPGs with qual
 Godot imports them with the other game resources. The terrain generates its
 own blend map when the pond loads.
 
+Woodland Pond uses the [credited bark](../ASSET_CREDITS.md#woodland-pond-bark)
+from the 1K JPG diffuse and 1K PNG OpenGL normal maps, downsampled to
+512 × 512. The normal map is renormalized and stored as a PNG. The material
+generates the exposed end grain directly on the fallen log.
+
 The earlier third-party frog retargeting/sculpting source archives are outside this code repository. Import their prepared GLBs to retain the established skins, rigs and 28-clip libraries. The starter path runs only when a species GLB is absent, or when the explicit development flag `--starter-models` is supplied.
 
 ## Rebuild the original red-eyed tree frog

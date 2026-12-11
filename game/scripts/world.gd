@@ -10,6 +10,8 @@ const FLOOR_TEXTURES := {
  "mud_texture":"res://assets/woodland/forest_mud.jpg",
  "moss_texture":"res://assets/woodland/moss_floor.jpg",
 }
+const BARK_TEXTURE := "res://assets/woodland/bark_color.jpg"
+const BARK_NORMAL := "res://assets/woodland/bark_normal.png"
 const WEST_SHELF_CENTER=Vector2(-2.55,-.72)
 const WEST_SHELF_RADII=Vector2(.96,.78)
 const WEST_SHELF_DEPTH=.055
@@ -72,6 +74,7 @@ var pond_splash_voices:Array[AudioStreamPlayer3D]=[]
 var next_pond_splash_voice=0
 var wildlife: PondWildlife
 var vegetation: WoodlandVegetation
+var foreground_bark: Material
 
 func activate():
  staging=false
@@ -206,12 +209,12 @@ func _cover_terrain(ground: MeshInstance3D) -> void:
    # Fresh headless runs may start before Godot has imported the photographs.
    ground.material_override = _procedural_ground_material()
    return
-  floor_material.set_shader_parameter(parameter, _floor_texture(path))
+  floor_material.set_shader_parameter(parameter, _scenery_texture(path))
  floor_material.set_shader_parameter("floor_regions", _floor_regions())
  floor_material.set_shader_parameter("terrain_half_extent", TERRAIN_HALF_EXTENT)
  ground.material_override = floor_material
 
-func _floor_texture(path: String) -> Texture2D:
+func _scenery_texture(path: String, normal_map := false) -> Texture2D:
  var texture := load(path) as Texture2D
  if DisplayServer.get_name() == "headless":
   return texture
@@ -221,7 +224,7 @@ func _floor_texture(path: String) -> Texture2D:
  if image.is_compressed() and image.decompress() != OK:
   return texture
  # These maps are assigned by code, so the importer may have left out 3D mipmaps.
- return ImageTexture.create_from_image(image) if image.generate_mipmaps() == OK else texture
+ return ImageTexture.create_from_image(image) if image.generate_mipmaps(normal_map) == OK else texture
 
 func _procedural_ground_material() -> StandardMaterial3D:
  var mat := StandardMaterial3D.new()
@@ -598,9 +601,11 @@ static func bark_point(tree:Dictionary,point:Vector3,clearance:float)->Vector3:
 
 func _woodland():
  leaf_mesh=SphereMesh.new();leaf_mesh.radial_segments=10;leaf_mesh.rings=5
- var bark=material("bark",Color.WHITE)
+ var distant_bark=material("bark",Color.WHITE)
  var noise=FastNoiseLite.new();noise.seed=72;noise.frequency=.055;noise.fractal_octaves=4
- var gradient=Gradient.new();gradient.set_color(0,Color(.10,.065,.03));gradient.set_color(1,Color(.35,.25,.13));bark.albedo_texture=noise_texture(noise,128,256,gradient);bark.uv1_scale=Vector3(2,5,1)
+ var gradient=Gradient.new();gradient.set_color(0,Color(.10,.065,.03));gradient.set_color(1,Color(.35,.25,.13));distant_bark.albedo_texture=noise_texture(noise,128,256,gradient);distant_bark.uv1_scale=Vector3(2,5,1)
+ foreground_bark = _wood_material(distant_bark)
+ var bark := foreground_bark
  var positions=[Vector2(3.6,3.4),Vector2(-3.9,2.5),Vector2(4.2,-1.4),Vector2(-3.5,-3.5)]
  for i in range(22):
   var a=i*TAU/22;var r=rng.randf_range(5.2,9.7);positions.append(Vector2(cos(a)*r,sin(a)*r))
@@ -613,6 +618,7 @@ func _woodland():
   var trunk=CylinderMesh.new()
   trunk.top_radius=radius*TRUNK_TOP_RATIO;trunk.bottom_radius=radius;trunk.height=h;trunk.radial_segments=TRUNK_SIDES
   var trunk_instance=mesh_instance(trunk,bark,Vector3(0,h*.5,0),Vector3.ONE,tree)
+  _set_wood_profile(trunk_instance, trunk, Vector2(.85, 0.0), false)
   trunk_instance.layers |= POND_REFLECTION_SOURCES
   var trunk_collider=_add_solid(trunk_instance)
   var canopy=[]
@@ -621,7 +627,7 @@ func _woodland():
    var foliage=mesh_instance(leaf_mesh,material("leaves%d"%(i%4),[Color(.12,.26,.075),Color(.19,.32,.09),Color(.20,.29,.07),Color(.14,.29,.13)][i%4]),top,Vector3(1.05,.75,1.0),tree);canopy.append(foliage)
    _branch(tree,bark,Vector3(0,h*.68,0),top,.08)
   for j in range(4):
-   var a=j*TAU/4;_branch(tree,bark,Vector3(0,.25,0),Vector3(cos(a)*radius*2,.03,sin(a)*radius*2),.07)
+   var a=j*TAU/4;_branch(tree,bark,Vector3(0,.25,0),Vector3(cos(a)*radius*2,.03,sin(a)*radius*2),.07,Vector2(0.0,.67))
   var record={"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":canopy,"collider":trunk_collider}
   if i==1:record.perch=_west_bank_perch(tree,bark)
   if i==UPPER_PERCH_TREE:record.perch=_upper_west_bank_perch(tree,bark)
@@ -650,11 +656,29 @@ func _build_branch_perch(tree:Node3D,bark:Material,branch_name:String,shoulder:V
  perch.name=branch_name
  return {"collider":_add_solid(perch),"entry":shoulder.lerp(tip,.09)}
 
-func _branch(parent,mat,a:Vector3,b:Vector3,radius:float)->MeshInstance3D:
+func _wood_material(fallback: Material) -> Material:
+ var moss_path: String = FLOOR_TEXTURES["moss_texture"]
+ if not ResourceLoader.exists(BARK_TEXTURE) or not ResourceLoader.exists(BARK_NORMAL) or not ResourceLoader.exists(moss_path):
+  return fallback
+ var wood := ShaderMaterial.new()
+ wood.shader = preload("res://shaders/woodland_bark.gdshader")
+ wood.set_shader_parameter("bark_color", _scenery_texture(BARK_TEXTURE))
+ wood.set_shader_parameter("bark_normal", _scenery_texture(BARK_NORMAL, true))
+ wood.set_shader_parameter("moss_color", _scenery_texture(moss_path))
+ return wood
+
+func _set_wood_profile(part: MeshInstance3D, cylinder: CylinderMesh, moss: Vector2, cut_ends: bool) -> void:
+ if part.material_override is ShaderMaterial:
+  part.set_instance_shader_parameter("wood_size", Vector3(cylinder.height, cylinder.bottom_radius, cylinder.top_radius))
+  part.set_instance_shader_parameter("moss_profile", moss)
+  part.set_instance_shader_parameter("cut_ends", cut_ends)
+
+func _branch(parent,mat,a:Vector3,b:Vector3,radius:float,moss:=Vector2.ZERO,cut_ends:=false)->MeshInstance3D:
  var axis=b-a
  var mesh=CylinderMesh.new();mesh.top_radius=.65*radius;mesh.bottom_radius=radius;mesh.height=axis.length();mesh.radial_segments=7
  var branch=mesh_instance(mesh,mat,(a+b)*.5,Vector3.ONE,parent)
  branch.basis=Basis(Quaternion(Vector3.UP,axis.normalized()))
+ _set_wood_profile(branch, mesh, moss, cut_ends)
  return branch
 
 func _add_solid(instance:MeshInstance3D)->StaticBody3D:
@@ -667,8 +691,8 @@ func _add_solid(instance:MeshInstance3D)->StaticBody3D:
  return body
 
 func _shore_objects():
- var log=_branch(self,material("fallen",Color(.20,.20,.09)),
-  Vector3(-1.5,ground_height(-1.5,3.25)+.126,3.25),Vector3(.2,ground_height(.2,3.55)+.082,3.55),.14)
+ var log=_branch(self,foreground_bark,
+  Vector3(-1.5,ground_height(-1.5,3.25)+.126,3.25),Vector3(.2,ground_height(.2,3.55)+.082,3.55),.14,Vector2(0.0,.92),true)
  log.name="FallenLog"
  _add_solid(log)
 
