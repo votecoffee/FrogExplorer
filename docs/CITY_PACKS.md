@@ -72,6 +72,10 @@ Rebuild the ROS package after adding a pack if launching its installed game.
 The installed game loads city photographs and credits directly from the pack
 as they are needed. The mesh and collision bake still runs during preparation.
 
+If Places reports that the HD pack manifest or overview is missing, finish
+preparation and run the registration step for that pack. During travel,
+scenery checks name the file that is missing or failed its checksum check.
+
 Linux preparation uses `tools/world_data_env/bin/python`. Runtime entries remain
 Windows-qualified only. Linux and the 8 GB Raspberry Pi 5 need separate native
 graphics and memory qualification. Prepare these large packs on a desktop.

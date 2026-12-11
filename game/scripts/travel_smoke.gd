@@ -204,6 +204,29 @@ func check_hd_place_status(game):
  menu.handle_action("help")
  travel.catalog.assign(catalog)
 
+func check_hd_pack_diagnostics(travel:WorldTravel):
+ var item=travel.place("helsinki_city_center").duplicate()
+ item.scene="res://assets/worlds/hd_diagnostics_test/no_scene.glb"
+ item.tile_manifest=""
+ check("Register this HD pack" in travel.unavailable(item),"HD diagnostics distinguish unregistered packs")
+ item.tile_manifest="res://assets/worlds/hd_diagnostics_test/manifest.json"
+ check("Install this HD pack" in travel.unavailable(item),"HD diagnostics distinguish packs whose files are absent")
+
+ var bundled=travel.place("helsinki_senate_square")
+ var path=str(bundled.tile_manifest)
+ item.tile_manifest=path.get_base_dir()+"/missing_hd_test_manifest.json"
+ check("manifest is missing" in travel.unavailable(item),"HD diagnostics distinguish an existing folder without its manifest")
+
+ var manifest=WorldTiles.manifest(bundled)
+ item.tile_manifest=path
+ WorldTiles.cache[path]={"error":"Synthetic manifest error"}
+ check("manifest is invalid" in travel.unavailable(item),"HD diagnostics distinguish a malformed manifest")
+ var partial=manifest.duplicate()
+ partial.overview_scene="missing_hd_test_overview.tscn"
+ WorldTiles.cache[path]=partial
+ check("overview is missing" in travel.unavailable(item),"HD diagnostics distinguish a manifest with a missing overview")
+ WorldTiles.cache[path]=manifest
+
 func run(game):
  var t:WorldTravel=game.travel;var p:FrogPilot=game.pilot
  if t.profile()!="windows":
@@ -300,6 +323,7 @@ func run(game):
  await check_places_favorites(game)
  await check_recent_places(game)
  await check_hd_place_status(game)
+ check_hd_pack_diagnostics(t)
  var report={"checks":checks,"failures":failures,"scope":"Windows headless Godot physics and injected input/protocol; physical F710, rendered frame rate, Linux and Pi untested."}
  var file=FileAccess.open(ProjectSettings.globalize_path("res://../state/travel_smoke.json"),FileAccess.WRITE);file.store_string(JSON.stringify(report,"\t")+"\n");file.close()
  print("TRAVEL_SMOKE "+JSON.stringify(report));await game.shutdown(0 if failures.is_empty() else 1)

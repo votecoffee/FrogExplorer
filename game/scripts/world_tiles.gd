@@ -78,7 +78,9 @@ static func verify(data:Dictionary,job=null)->String:
    # The builder verifies the original bytes. The PCK contains Godot's
    # imported resources, so their runtime paths can resolve through remaps.
    if not ResourceLoader.exists(path):return "Packaged scenery is missing: "+str(file)
-  elif not FileAccess.file_exists(path) or FileAccess.get_sha256(path)!=data.files[file]:return "Tile pack integrity check failed: "+str(file)
+  else:
+   if not FileAccess.file_exists(path):return "The scenery file %s is missing."%file
+   if FileAccess.get_sha256(path)!=data.files[file]:return "The scenery file %s failed its checksum check."%file
   if job:job.advance()
  if job and job.is_cancelled():return "cancelled"
  verification_mutex.lock();verified[key]=true;verification_mutex.unlock()
@@ -120,8 +122,10 @@ class SceneIntegrity extends RefCounted:
    var relative=path.trim_prefix(folder)
    if relative==path or not WorldTiles.safe_relative(relative) or not hashes.has(relative):
     return "Scenery dependency is outside the pack manifest: "+path
+   if not FileAccess.file_exists(path):
+    return "The scenery file %s is missing."%relative
    if FileAccess.get_sha256(path)!=hashes[relative]:
-    return "Tile pack integrity check failed: "+relative
+    return "The scenery file %s failed its checksum check."%relative
    seen[path]=true
    job.advance()
    for dependency in ResourceLoader.get_dependencies(path):

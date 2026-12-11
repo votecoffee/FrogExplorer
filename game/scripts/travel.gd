@@ -70,12 +70,25 @@ func unavailable(item:Dictionary)->String:
    return "Activities are for single-player sessions."
   return "" if item.get("activity","") in ExplorerActivityWorld.ACTIVITIES else "This activity is not installed."
  if item.get("provider","")!="local_mesh":return "This world provider is not installed."
+ var optional=item.get("distribution","")=="optional_download"
  var tiles=WorldTiles.manifest(item)
- if tiles.has("error"):return tiles.error
+ if tiles.has("error"):
+  if optional:return "The HD pack manifest is invalid. Rebuild and register this pack."
+  return tiles.error
  var path=str(item.get("scene","")) if tiles.is_empty() else str(tiles.folder)+"/"+str(tiles.overview_scene)
- if not path.begins_with("res://assets/worlds/") or not ResourceLoader.exists(path):return "The scene pack is missing."
+ if not path.begins_with("res://assets/worlds/") or not ResourceLoader.exists(path):
+  return _missing_hd_pack(item,tiles) if optional else "The scene pack is missing."
  if not item.has("spawn") or item.spawn.size()!=3 or not item.has("bounds") or item.bounds.size()!=4:return "The scene pack has no safe arrival definition."
  return ""
+
+func _missing_hd_pack(item:Dictionary,tiles:Dictionary)->String:
+ if not tiles.is_empty():return "The HD pack overview is missing. Finish preparing and registering this pack."
+ if "--whole-scenes" in OS.get_cmdline_user_args():return "This HD map uses streamed tiles. Restart with tiled scenery enabled."
+ var path=str(item.get("tile_manifest",""))
+ if path.is_empty():return "Register this HD pack after preparing it."
+ if path.begins_with("res://assets/worlds/") and not ".." in path.split("/") and DirAccess.open(path.get_base_dir())!=null:
+  return "The HD pack folder is present, but its manifest is missing. Finish preparation and register it."
+ return "Install this HD pack through the source setup."
 
 func available_places()->Array[Dictionary]:
  var result:Array[Dictionary]=[]
