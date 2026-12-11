@@ -3,6 +3,7 @@ import argparse
 import base64
 from pathlib import Path
 import math,random,struct,wave
+import subprocess
 OUT=Path(__file__).resolve().parents[1]/'game/assets/audio'
 OUT.mkdir(parents=True,exist_ok=True)
 rate=22050
@@ -28,14 +29,38 @@ def croak(t):
  return result
 random.seed(710);phases=[random.uniform(0,math.tau) for _ in range(20)]
 def woodland(t):
- water=sum(math.sin(math.tau*(37+i*13)*t+phases[i])*.004 for i in range(20))
- birds=0
- for start,pitch in [(2,2100),(6,2600),(11,1850),(15,2300)]:
-  u=t-start
-  if 0<u<.8:
-   env=math.sin(math.pi*u/.8)**2
-   birds+=math.sin(math.tau*(pitch*u+130*math.sin(u*19)))*env*.06
- return water+birds
+ water = sum(math.sin(math.tau*(37+i*13.35)*t+phases[i])*.004 for i in range(20))
+ rustle = sum(math.sin(math.tau*(191+i*i*7.35)*t+phases[-1-i])*.003 for i in range(20))
+ breeze = .56 + .25*math.sin(math.tau*.15*t) + .12*math.sin(math.tau*.35*t)
+ return water + rustle*breeze
+
+
+def write_native_stream(name, pcm):
+    """Write small mono PCM clips without requiring a Godot import scan."""
+    data = base64.b64encode(pcm).decode("ascii")
+    (OUT / name).write_text(
+        '[gd_resource type="AudioStreamWAV" format=4]\n\n'
+        f'[resource]\nformat = 1\nmix_rate = {rate}\ndata = PackedByteArray("{data}")\n',
+        encoding="utf-8",
+        newline="\n",
+    )
+
+
+def pond_recordings(source, ffmpeg):
+    clips = [
+        ("cricket.ogg", "pond_cricket.tres", 0, 2.5, 700, .62),
+        ("frog.wav", "pond_frogs.tres", 0, 4.65, 55, .90),
+        ("bird.wav", "pond_bird.tres", 5.8, 5.55, 650, 1.15),
+    ]
+    for original, output, start, duration, cutoff, gain in clips:
+        effects = f"highpass=f={cutoff},volume={gain},afade=t=in:d=0.08,afade=t=out:st={duration - .18:.3f}:d=0.18"
+        pcm = subprocess.check_output([
+            ffmpeg, "-v", "error", "-ss", str(start), "-i", str(source / original),
+            "-af", effects, "-t", str(duration), "-ar", str(rate), "-ac", "1", "-f", "s16le", "-",
+        ])
+        if len(pcm) != round(duration * rate) * 2:
+            raise ValueError(f"{original} does not contain the full excerpt")
+        write_native_stream(output, pcm)
 
 def save_splash(name, duration, seed, spray_gain, spray_decay, bubbles):
     """Layer a short rush of water over damped, upward-sweeping bubble pops."""
@@ -58,20 +83,19 @@ def save_splash(name, duration, seed, spray_gain, spray_decay, bubbles):
             water += gain * envelope * (math.sin(phase) + 0.14 * math.sin(phase * 2.0))
         return water * min(1.0, (duration - t) / 0.018)
 
-    # Native AudioStreamWAV resources can load without a project-wide import scan.
-    data = base64.b64encode(pcm16(duration, sample)).decode("ascii")
-    (OUT / name).write_text(
-        '[gd_resource type="AudioStreamWAV" format=4]\n\n'
-        f'[resource]\nformat = 1\nmix_rate = {rate}\ndata = PackedByteArray("{data}")\n',
-        encoding="utf-8",
-        newline="\n",
-    )
+    write_native_stream(name, pcm16(duration, sample))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pond-splashes", action="store_true", help="Generate only the two splash sounds.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--pond-splashes", action="store_true", help="Generate only the two splash sounds.")
+    mode.add_argument("--pond-recordings", type=Path, help="Convert the three credited pond field recordings.")
+    parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg executable for pond recording conversion.")
     args = parser.parse_args()
+    if args.pond_recordings:
+        pond_recordings(args.pond_recordings, args.ffmpeg)
+        return
     if not args.pond_splashes:
         save("croak.wav", 0.70, croak)
         save("woodland.wav", 20, woodland)

@@ -25,6 +25,7 @@ const POND_AMBIENCE_BUS=&"Pond Ambience"
 const POND_SPLASH_VOICES=8
 const POND_PLIP=preload("res://assets/audio/pond_plip.tres")
 const POND_SPLASH=preload("res://assets/audio/pond_splash.tres")
+const PondWildlife = preload("res://scripts/pond_wildlife.gd")
 var trees: Array[Dictionary] = []
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
@@ -55,6 +56,7 @@ var pond_spray:MultiMesh
 var pond_droplets:Array[Dictionary]=[]
 var pond_splash_voices:Array[AudioStreamPlayer3D]=[]
 var next_pond_splash_voice=0
+var wildlife: PondWildlife
 
 func activate():
  staging=false
@@ -127,6 +129,12 @@ func _ready():
  _woodland()
  _details()
  _flies()
+ _pond_margin()
+ wildlife = PondWildlife.new()
+ wildlife.name = "PondWildlife"
+ wildlife.ground_at = ground_height
+ wildlife.ambience_bus = POND_AMBIENCE_BUS
+ add_child(wildlife)
 
 func _lighting():
  if staging:return
@@ -175,16 +183,20 @@ func _pond():
  mesh_instance(st.commit(),pond_material,Vector3.ZERO)
  _create_pond_spray()
  _create_pond_splash_audio()
- var pad_mesh=CylinderMesh.new();pad_mesh.top_radius=1;pad_mesh.bottom_radius=1;pad_mesh.height=.018;pad_mesh.radial_segments=20
- var pad_mat=material("lily",Color(0.16,0.33,0.09))
+ var pad_mesh := _lily_leaf()
+ var blossom := _lily_blossom()
+ var pad_mat := StandardMaterial3D.new()
+ pad_mat.vertex_color_use_as_albedo = true
+ pad_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+ pad_mat.roughness = .78
  var flight_area=WEST_SHELF_CENTER+Vector2(.65,0)
  var nearest_pad=INF
  for i in range(17):
   var a=rng.randf_range(0,TAU);var r=rng.randf_range(.15,.80);var p=Vector3(cos(a)*POND.x*r,.025,sin(a)*POND.y*r);var s=rng.randf_range(.12,.26)
   var pad=mesh_instance(pad_mesh,pad_mat,p,Vector3(s,1,s*.85))
+  pad.rotation.y = a * 1.83
   if i%5==0:
-   var blossom=SphereMesh.new();blossom.radial_segments=8;blossom.rings=4
-   mesh_instance(blossom,material("blossom",Color(.94,.68,.69)),p+Vector3(0,.04,0),Vector3(.075,.045,.075))
+   mesh_instance(blossom,pad_mat,p+Vector3(0,.025,0))
   else:
    var distance=flight_area.distance_squared_to(Vector2(p.x,p.z))
    if distance<nearest_pad:
@@ -192,15 +204,63 @@ func _pond():
     lily_fly_pad=pad
 
  # Give the fly's leaf a full-width surface with an unscaled collision hull.
- var landing_pad=pad_mesh.duplicate() as CylinderMesh
+ var landing_pad := CylinderMesh.new()
  landing_pad.top_radius=.28
  landing_pad.bottom_radius=.28
+ landing_pad.height=.018
+ landing_pad.radial_segments=20
  lily_fly_pad.name="WestLilyPad"
  # Leave the shallow route straight off the west shelf open for wading.
  lily_fly_pad.position.z=WEST_SHELF_CENTER.y-.55
  lily_fly_pad.mesh=landing_pad
  lily_fly_pad.scale=Vector3.ONE
+ lily_fly_pad.rotation.y = 0
+ lily_fly_pad.layers = 0
  _add_solid(lily_fly_pad)
+ var landing_leaf: MeshInstance3D = mesh_instance(pad_mesh,pad_mat,Vector3.ZERO,Vector3(.28,1,.28),lily_fly_pad)
+ landing_leaf.rotation.y = 2.40
+
+func _lily_leaf() -> ArrayMesh:
+ var leaf := SurfaceTool.new()
+ leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
+ # A radial cleft, raised lip and several lighter veins break up the disc.
+ for i in 36:
+  var a := lerpf(.27, TAU - .27, float(i) / 36.0)
+  var b := lerpf(.27, TAU - .27, float(i + 1) / 36.0)
+  var points := [Vector3.ZERO, _leaf_point(a, .72), _leaf_point(b, .72),
+                 _leaf_point(a, .72), _leaf_point(a, 1), _leaf_point(b, 1),
+                 _leaf_point(a, .72), _leaf_point(b, 1), _leaf_point(b, .72)]
+  for n in points.size():
+   leaf.set_normal(Vector3.UP)
+   var tone := .51 + .19 * sin(float(i) * 1.63) + (.20 if n in [4, 5, 7] else .0)
+   leaf.set_color(Color("#375127").lerp(Color("#72884a"), tone))
+   leaf.add_vertex(points[n])
+  if i % 4 == 0:
+   for point in [_leaf_point(a, .14), _leaf_point(a + .020, .82), _leaf_point(a - .020, .82)]:
+    leaf.set_normal(Vector3.UP)
+    leaf.set_color(Color("#779152"))
+    leaf.add_vertex(point + Vector3.UP * .006)
+ return leaf.commit()
+
+func _leaf_point(angle: float, radius: float) -> Vector3:
+ var edge := 1.0 + .038*sin(angle * 8.0) + .028*sin(angle*3.0)
+ return Vector3(cos(angle)*edge*radius, .012*radius*radius, sin(angle)*edge*radius)
+
+func _lily_blossom() -> ArrayMesh:
+ var flower := SurfaceTool.new()
+ flower.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for i in 9:
+  var a := TAU * i / 9.0
+  var out := Vector3(cos(a), 0, sin(a))
+  var side := Vector3(-out.z, 0, out.x)
+  var rim := out*.047 + Vector3.UP*.021
+  var positions := [Vector3.ZERO, rim - side*.019, out*.078 + Vector3.UP*.042,
+                    Vector3.ZERO, out*.078 + Vector3.UP*.042, rim + side*.019]
+  for n in positions.size():
+   flower.set_normal(Vector3.UP)
+   flower.set_color(Color("#f1c87b") if n in [0, 3] else Color("#f1b2bb") if i % 2 else Color("#f5cbd1"))
+   flower.add_vertex(positions[n])
+ return flower.commit()
 
 func _create_pond_spray():
  var droplet=SphereMesh.new()
@@ -540,6 +600,53 @@ func _details():
  var blades=MultiMeshInstance3D.new();blades.multimesh=mm;blades.material_override=grass;add_child(blades)
  _ferns()
  _shore_objects()
+
+func _pond_margin() -> void:
+ # Break up the bank into stands, leaving open gaps on the approach routes.
+ var patches := [Vector2(2.62, -1.49), Vector2(1.07, -2.42), Vector2(-.64, -2.58),
+                 Vector2(-2.51, -1.74), Vector2(-2.75, 1.54), Vector2(-1.21, 2.48)]
+ var sedge := SurfaceTool.new()
+ sedge.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for blade in 9:
+  var angle := blade * 2.40
+  var out := Vector3(cos(angle), 0.0, sin(angle))
+  var side := Vector3(-out.z, .12, out.x)
+  var height := .27 + .045 * blade
+  var bend := .13 + .02 * (blade % 3)
+  var root := out * .024
+  var knee := root + out * bend * .30 + Vector3.UP * height * .64
+  var tip := root + out * bend + Vector3.UP * height
+  var points := [root - side * .016, root + side * .016, knee + side * .013,
+                 root - side * .016, knee + side * .013, knee - side * .013,
+                 knee - side * .013, knee + side * .013, tip]
+  for i in points.size():
+   sedge.set_normal((Vector3.UP * .60 + out).normalized())
+   sedge.set_color(Color("#677443") if i == 8 else Color("#3b502a"))
+   sedge.add_vertex(points[i])
+ var plants := MultiMesh.new()
+ plants.transform_format = MultiMesh.TRANSFORM_3D
+ plants.mesh = sedge.commit()
+ plants.instance_count = patches.size() * 13
+ var margin_rng := RandomNumberGenerator.new()
+ margin_rng.seed = 817
+ for i in plants.instance_count:
+  var p: Vector2 = patches[int(i / 13.0)] + Vector2(margin_rng.randfn(0, .21), margin_rng.randfn(0, .13)).limit_length(.52)
+  var size := margin_rng.randf_range(.69, 1.22)
+  var basis := Basis(Vector3.UP, margin_rng.randf_range(0, TAU)).scaled(Vector3.ONE * size)
+  plants.set_instance_transform(i, Transform3D(basis, Vector3(p.x, maxf(-.06, ground_height(p.x, p.y)), p.y)))
+ var bank := MultiMeshInstance3D.new()
+ bank.name = "ShorelineSedge"
+ bank.multimesh = plants
+ var sedge_material := StandardMaterial3D.new()
+ sedge_material.vertex_color_use_as_albedo = true
+ sedge_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ bank.material_override = sedge_material
+ bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(bank)
+ var bask := PondWildlife.BASK_POINT
+ var rock: MeshInstance3D = mesh_instance(stone_mesh, material("basking_rock", Color("#777061")),
+  Vector3(bask.x, maxf(.035, ground_height(bask.x, bask.y)), bask.y), Vector3(.57, .11, .48))
+ rock.name = "BaskingStone"
 
 func _ferns():
  var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)

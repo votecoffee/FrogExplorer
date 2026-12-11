@@ -51,6 +51,11 @@ All 16 exports can be split into streaming packs without modifying their origina
 
 `python scripts/make_audio.py` regenerates croak/woodland synthesis. The separate authored American-toad trill is included as a small audio asset. Run `scripts/rides/build_props.py` in Blender to rebuild the balloon, convertible and parachute. `game/scripts/starter_frog.gd` creates its own primitive geometry and simple animation keys at runtime; Blender is not required for starter play.
 
+The [credited woodland recordings](../ASSET_CREDITS.md#woodland-pond-recordings)
+are shipped as native audio resources. To regenerate the excerpts, download
+the original files to a work folder as `bird.wav`, `frog.wav`, and `cricket.ogg`,
+then run `python scripts/make_audio.py --pond-recordings <folder> --ffmpeg <ffmpeg>`.
+
 The earlier third-party frog retargeting/sculpting source archives are outside this code repository. Import their prepared GLBs to retain the established skins, rigs and 28-clip libraries. The starter path runs only when a species GLB is absent, or when the explicit development flag `--starter-models` is supplied.
 
 ## Rebuild the original red-eyed tree frog

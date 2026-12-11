@@ -156,6 +156,8 @@ func shutdown(code=0):
  if pilot:
   pilot.paused=true
   if pilot.sound:pilot.sound.stop();pilot.sound.stream=null
+ if woodland and woodland.wildlife:
+  woodland.wildlife.stop_calls()
  if ambience:
   _update_pond_audio(0.0)
   ambience.stop();ambience.stream=null

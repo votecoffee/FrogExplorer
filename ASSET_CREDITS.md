@@ -5,6 +5,18 @@ original procedural starter geometry/keyframes, synthesized audio and small
 procedurally modeled balloon, convertible and parachute included in this repo.
 See LICENSE. Starter models are authored stand-ins, not repackaged scans.
 
+## Woodland Pond recordings
+
+The game uses trimmed, filtered mono excerpts of these field recordings as
+spatial calls. The pond wildlife geometry, movement, and synthesized
+background bed are authored for FrogExplorer.
+
+| Included audio | Recording and author | License |
+| --- | --- | --- |
+| `pond_bird.tres` | [Black-capped Chickadee 201947598](https://commons.wikimedia.org/wiki/File:Black-capped_Chickadee_201947598.wav) by `*ngoomie` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `pond_frogs.tres` | [Pig Frogs 10 seconds](https://commons.wikimedia.org/wiki/File:Pig_Frogs_10_seconds_-_220608_2764.wav) by Navydad3 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `pond_cricket.tres` | [Acheta domesticus stridulation](https://commons.wikimedia.org/wiki/File:Acheta-domesticus-Stridulation.ogg) by Morray | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+
 ## Included frogs
 
 Six prepared, self-contained GLBs are included. The public inventory in

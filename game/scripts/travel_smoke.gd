@@ -356,6 +356,20 @@ func run(game):
  if t.profile()!="windows":
   push_error("Travel smoke currently requires the Windows-qualified Helsinki pack.");await game.shutdown(1);return
  check(t.current_id=="home_woodland_pond","Starts at the home pond")
+ var wildlife=game.woodland.wildlife
+ check(is_instance_valid(wildlife) and wildlife.birds.size()==2 and wildlife.dragonflies.size()==4
+  and wildlife.swimming_turtle!=null and wildlife.basking_turtle!=null and wildlife.squirrel!=null,
+  "The starting pond has birds, dragonflies, turtles and a shoreline squirrel")
+ if is_instance_valid(wildlife):
+  var turtle_before:Vector3=wildlife.swimming_turtle.position
+  var bird_before:Vector3=wildlife.birds[0].position
+  await wait(.20)
+  check(wildlife.swimming_turtle.position.distance_to(turtle_before)>.02
+   and wildlife.birds[0].position.distance_to(bird_before)>.10,
+   "Pond wildlife moves during normal play")
+  var cues=wildlife.get_children().filter(func(node):return node is AudioStreamPlayer3D)
+  check(cues.size()==3 and cues.all(func(cue):return cue.bus==game.POND_AMBIENCE_BUS and cue.stream.get_length()>2.0),
+   "Spatial bird, frog and cricket clips share the pond's underwater audio bus")
  check(t.catalog.filter(func(item):return item.get("distribution","")!="optional_download" and not t.unavailable(item).is_empty()).is_empty(),"Every bundled catalog entry is ready on Windows")
  check(ExplorerControls.BUTTONS[JOY_BUTTON_BACK]=="travel_random" and ExplorerControls.KEYS[KEY_T]=="travel_random","Back / Select and T request travel")
  check(ExplorerControls.KEYS[KEY_H]=="travel_home" and ExplorerControls.KEYS[KEY_N]=="travel_menu","Keyboard can return home and open places")
@@ -388,6 +402,8 @@ func run(game):
  check(game.clock>started and t.map_epoch==epoch+1,"Clock continues and map epoch changes exactly once")
  check(game.woodland.trees.is_empty() and not game.woodland.in_water(Vector3.ZERO),"City scan does not invent climbable trunks or water volumes")
  check(not game.pond_ambience_active and (game.ambience.stream == null or game.ambience.stream_paused),"City travel pauses pond ambience")
+ check(game.woodland.wildlife==null and (not is_instance_valid(wildlife) or not wildlife.is_inside_tree()),
+  "City travel removes pond wildlife and its spatial sound sources")
  check(game.woodland.collision_count>0,"Loaded world geometry has registered collision")
  var source=t.state().geographic_anchor
  check(source.horizontal_crs=="EPSG:3879" and source.source_srs=="EPSG:3879+5773","Geographic anchor retains the archive's declared CRS and vertical datum")
@@ -437,6 +453,8 @@ func run(game):
  check(p.metrics.factor>1.04,"Releasing and pressing LT after travel resumes normal growing")
  held.axis_value=0;Input.parse_input_event(held);game.controls._find_device()
  check(t.current_id=="home_woodland_pond" and p.is_on_floor() and game.woodland.trees.size()>=20,"Return home rebuilds the pond, collision and tree semantics")
+ check(is_instance_valid(game.woodland.wildlife) and game.woodland.wildlife.swimming_turtle!=null,
+  "Returning home restores wildlife with the rebuilt pond")
  check(game.pond_ambience_active and (game.ambience.stream == null or not game.ambience.stream_paused) and p.species==4 and p.flies_caught==7,"Returning home restores ambience and preserves the chosen frog and score")
  check(t.history.back()=="home_woodland_pond" and t.history.has("helsinki_senate_square"),"Travel history records successful arrivals")
  game.controls.accept_remote({"kind":"travel","place_id":"helsinki_senate_square"});await wait(.1);await finish_trip(t)
