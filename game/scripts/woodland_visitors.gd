@@ -6,10 +6,19 @@ const SWALLOWTAIL_HOMES := [Vector2(3.45,1.27),Vector2(-2.48,3.12),Vector2(.88,-
 const SALAMANDER_HOMES := [Vector2(-3.41,3.75),Vector2(3.13,-2.25),Vector2(28.4,-14.9)]
 const STRIDER_HOMES := [Vector2(-1.59,.63),Vector2(-.98,1.19),Vector2(.39,1.12),
  Vector2(1.59,-.97),Vector2(.45,-1.33),Vector2(-1.06,-1.05)]
+const STRIDER_HOP := .24
+const STRIDER_REST := .59
+const STRIDER_REJOIN := 1.20
+const SALAMANDER_DASH := .51
+const SALAMANDER_REJOIN := 1.30
+const MUSKRAT_RECOVERY := 2.75
+const MUSKRAT_DIVE_TRAVEL := 1.25
 
 var terrain_at: Callable
 var shoreline_at: Callable
+var dry_at: Callable
 var lake_center: Vector2
+var frog_positions := PackedVector3Array()
 var herons: Array[Dictionary] = []
 var muskrats: Array[Dictionary] = []
 var swallowtails: Array[Dictionary] = []
@@ -97,7 +106,8 @@ func _muskrat(angle: float) -> void:
  var tail := _pivot(rat,Vector3(0,-.046,.227))
  _taper(tail,[Vector3.ZERO,Vector3(.020,.014,.135),Vector3(.071,.002,.263),Vector3(.126,-.014,.404)],
   [.027,.022,.013,.003],Color("#4b3d38"),7)
- muskrats.append({"node":rat,"head":head,"tail":tail,"angle":angle,"phase":muskrats.size()*2.93})
+ muskrats.append({"node":rat,"head":head,"tail":tail,"angle":angle,
+  "phase":muskrats.size()*2.93,"dive_at":-INF})
 
 func _salamander(home: Vector2) -> void:
  var amphibian := _new_animal("SpottedSalamander",salamanders.size())
@@ -125,7 +135,8 @@ func _salamander(home: Vector2) -> void:
    _link(foot,skin,Vector3.ZERO,Vector3(side*.032,-.018,.021),.022)
    _piece(foot,skin,Vector3(side*.043,-.021,.008),Vector3(.027,.016,.041))
    feet.append(foot)
- salamanders.append({"node":amphibian,"tail":tail,"feet":feet,"home":home,"phase":salamanders.size()*2.4})
+ salamanders.append({"node":amphibian,"tail":tail,"feet":feet,"home":home,"phase":salamanders.size()*2.4,
+  "escape_at":-INF,"rest_until":-INF,"escape_from":home,"escape_to":home,"escape_beat":0.0})
 
 func _swallowtail(home: Vector2, texture: Texture2D) -> void:
  var insect := _winged_rig("TigerSwallowtail",swallowtails.size(),texture,Color("#312832"))
@@ -136,15 +147,16 @@ func _swallowtail(home: Vector2, texture: Texture2D) -> void:
 func _strider(home: Vector2, reach: float, texture: Texture2D) -> void:
  var insect := _new_animal("WaterStrider",striders.size())
  var sprite := _flat_sprite(insect,texture,.108/texture.get_height(),3)
- striders.append({"node":insect,"sprite":sprite,"home":home,"reach":reach,"phase":striders.size()*1.37})
+ striders.append({"node":insect,"sprite":sprite,"home":home,"reach":reach,"phase":striders.size()*1.37,
+  "escape_at":-INF,"escape_from":home,"escape_to":home})
 
 func _process(delta: float) -> void:
  seconds += delta
  _walk_herons()
- _swim_muskrats()
- _crawl_salamanders()
+ _swim_muskrats(delta)
+ _crawl_salamanders(delta)
  _fly_swallowtails()
- _skate_striders()
+ _skate_striders(delta)
 
 func _walk_herons() -> void:
  const PERIOD := 10.8
@@ -170,7 +182,7 @@ func _walk_herons() -> void:
   actor.legs[0].rotation.x = .38*sin(beats*8.4)*step_power
   actor.legs[1].rotation.x = -.38*sin(beats*8.4)*step_power
 
-func _swim_muskrats() -> void:
+func _swim_muskrats(delta: float) -> void:
  for actor in muskrats:
   var time: float = seconds+actor.phase
   var angle: float = actor.angle+sin(time*.28)*.192
@@ -179,24 +191,69 @@ func _swim_muskrats() -> void:
   var point := _lake_point(angle,radius)
   var next := _lake_point(future,.886+.027*cos((time+.10)*.49))
   var rat: Node3D = actor.node
-  rat.position = Vector3(point.x,.002+.012*sin(time*3.7),point.y)
-  _face(rat,next-point)
-  actor.tail.rotation.y = .42*sin(time*5.4)
-  actor.head.rotation.x = .094*sin(time*3.2+.30)
+  var age: float = seconds-actor.dive_at
+  if delta>0.0 and age>MUSKRAT_RECOVERY and nearest_frog(rat.global_position,frog_positions,1.34).is_finite():
+   actor.dive_at = seconds
+   age = 0.0
+  var start_dive := smoothstep(.13,.60,age)
+  var submerged := start_dive*(1.0-smoothstep(1.35,2.44,age))
+  var inward := (lake_center-point).normalized()
+  var facing := (next-point).normalized().lerp(inward,.81*submerged)
+  point += inward*MUSKRAT_DIVE_TRAVEL*submerged
+  var depth := .002+.012*sin(time*3.7)-.43*submerged
+  if submerged>0.0:
+   var bed: Transform3D = terrain_at.call(point)
+   depth = maxf(depth,bed.origin.y+.12)
+  rat.position = Vector3(point.x,depth,point.y)
+  _face(rat,facing)
+  var descent := start_dive*(1.0-smoothstep(.50,.89,age))
+  rat.rotation.x = -.36*descent+.15*smoothstep(1.37,1.70,age)*(1.0-smoothstep(2.10,2.42,age))
+  var lift := smoothstep(.0,.08,age)*(1.0-smoothstep(.10,.22,age))
+  var slap := smoothstep(.12,.21,age)*(1.0-smoothstep(.21,.37,age))
+  actor.tail.rotation.x = -.46*lift+.22*slap
+  actor.tail.rotation.y = (.42+.15*submerged)*sin(time*5.4+.6*submerged)
+  actor.head.rotation.x = .094*sin(time*3.2+.30)-.15*descent
 
-func _crawl_salamanders() -> void:
+func _crawl_salamanders(delta: float) -> void:
  for actor in salamanders:
   var time: float = seconds+actor.phase
   var drift := Vector2(.37,.23)
   var phase := time*.42
   var point: Vector2 = actor.home+Vector2(cos(phase),sin(phase))*drift
   var direction := Vector2(-sin(phase),cos(phase))*drift
-  var ground: Transform3D = terrain_at.call(point)
   var amphibian: Node3D = actor.node
+  var beat := time*6.4
+  var stride := 1.0
+  var rest_left: float = actor.rest_until-seconds
+  if delta>0.0 and rest_left<=-SALAMANDER_REJOIN:
+   var frog := nearest_frog(amphibian.global_position,frog_positions,.83)
+   if frog.is_finite() and _start_escape(actor,frog,direction,.64,false):
+    actor.rest_until = seconds+SALAMANDER_DASH+.63
+    actor.escape_beat = beat
+    rest_left = actor.rest_until-seconds
+  if rest_left>-SALAMANDER_REJOIN:
+   var from: Vector2 = actor.escape_from
+   var target: Vector2 = actor.escape_to
+   var age: float = seconds-actor.escape_at
+   var dash := smoothstep(0.0,SALAMANDER_DASH,age)
+   var rejoin := smoothstep(0.0,SALAMANDER_REJOIN,-rest_left)
+   if rest_left>=0.0 and age>=SALAMANDER_DASH and delta>0.0:
+    var from_ground: Transform3D = terrain_at.call(from)
+    if nearest_frog(to_global(from_ground.origin),frog_positions,.83).is_finite() \
+     or nearest_frog(amphibian.global_position,frog_positions,.76).is_finite():
+     actor.rest_until = maxf(actor.rest_until,seconds+.63)
+   var toward_route := point-target
+   var heading := (target-from).normalized().lerp(toward_route.normalized(),rejoin)
+   direction = heading.lerp(direction,rejoin)
+   var escape_point := from.lerp(target,dash)
+   point = escape_point.lerp(_clip_escape(target,point,false),rejoin) if rejoin>0.0 else escape_point
+   beat = lerpf(actor.escape_beat+minf(age,SALAMANDER_DASH)*21.0,beat,rejoin)
+   stride = maxf(1.34*(1.0-smoothstep(.32,SALAMANDER_DASH,age)),rejoin)
+  var ground: Transform3D = terrain_at.call(point)
   amphibian.transform = Transform3D(ground.basis*Basis(Vector3.UP,_yaw(direction)),ground.origin+ground.basis.y*.009)
-  actor.tail.rotation.y = .46*sin(time*6.4)
+  actor.tail.rotation.y = .46*sin(beat)*stride
   for foot in actor.feet.size():
-   actor.feet[foot].rotation.y = .41*sin(time*6.4+foot*2.7)
+   actor.feet[foot].rotation.y = .41*sin(beat+foot*2.7)*stride
 
 func _fly_swallowtails() -> void:
  for actor in swallowtails:
@@ -212,16 +269,63 @@ func _fly_swallowtails() -> void:
   var flap := lerpf(.73,sin(time*60.0)*.94,flight)
   _flap(actor.wings,flap)
 
-func _skate_striders() -> void:
+func _skate_striders(delta: float) -> void:
  for actor in striders:
   var time: float = seconds+actor.phase
   var phase := time*.80+.095*sin(time*8.1)
   var direction := Vector2.from_angle(phase)
   var point: Vector2 = actor.home+direction*float(actor.reach)
   var insect: Node3D = actor.node
-  insect.position = Vector3(point.x,.013,point.y)
-  _face(insect,Vector2(-direction.y,direction.x))
-  actor.sprite.frame = floori(time*13.0)%3
+  var heading := Vector2(-direction.y,direction.x)
+  var age: float = seconds-actor.escape_at
+  if delta>0.0 and age>=STRIDER_REJOIN:
+   var frog := nearest_frog(insect.global_position,frog_positions,.56)
+   if frog.is_finite() and _start_escape(actor,frog,heading,.62,true):
+    age = 0.0
+  var lift := 0.0
+  var frame := floori(time*13.0)%3
+  if age<STRIDER_REJOIN:
+   var from: Vector2 = actor.escape_from
+   var target: Vector2 = actor.escape_to
+   var hop := clampf(age/STRIDER_HOP,0.0,1.0)
+   var rejoin := smoothstep(STRIDER_REST,STRIDER_REJOIN,age)
+   var escape_point := from.lerp(target,1.0-pow(1.0-hop,2.0))
+   point = escape_point.lerp(_clip_escape(target,point,true),rejoin) if rejoin>0.0 else escape_point
+   heading = (target-from).normalized().lerp(heading,rejoin)
+   lift = .19*hop*(1.0-hop)
+   if age<STRIDER_REST:
+    frame = mini(2,floori(hop*3.0))
+  insect.position = Vector3(point.x,.013+lift,point.y)
+  _face(insect,heading)
+  actor.sprite.frame = frame
+
+func _start_escape(actor: Dictionary, frog: Vector3, heading: Vector2, reach: float, water: bool) -> bool:
+ var at: Vector3 = actor.node.position
+ var local_frog := to_local(frog)
+ var from := Vector2(at.x,at.z)
+ var away := from-Vector2(local_frog.x,local_frog.z)
+ away = away.normalized() if away.length_squared()>.0001 else heading.normalized()
+ var best := _clip_escape(from,from+away*reach,water)
+ if from.distance_squared_to(best)<.35*reach*reach:
+  for turn: float in [1.02,-1.02]:
+   var alternative := _clip_escape(from,from+away.rotated(turn)*reach,water)
+   if from.distance_squared_to(alternative)>from.distance_squared_to(best):
+    best = alternative
+ if from.distance_squared_to(best)<.0064:
+  return false
+ actor.escape_at = seconds
+ actor.escape_from = from
+ actor.escape_to = best
+ return true
+
+func _clip_escape(from: Vector2, target: Vector2, water: bool) -> Vector2:
+ var last := from
+ for step in range(1,7):
+  var point := from.lerp(target,step/6.0)
+  if dry_at.call(point)==water:
+   break
+  last = point
+ return last
 
 func _lake_point(angle: float, factor: float) -> Vector2:
  var edge: Vector2 = shoreline_at.call(angle)

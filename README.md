@@ -232,7 +232,9 @@ line several banks.
 Great blue herons stalk the shallow margins, and muskrats swim along the lake's
 reed beds. At the starting pond and along the trail, look for tiger swallowtails
 above damp patches and spotted salamanders crawling among fallen leaves.
-Water striders skate across both pools. [Wildlife references](ASSET_CREDITS.md#woodland-wildlife-references)
+Water striders skate across both pools. Get too close and striders skip across
+the surface, muskrats slap the water before diving, and salamanders hurry away
+then wait for the frog to leave. [Wildlife references](ASSET_CREDITS.md#woodland-wildlife-references)
 
 Opossums, chipmunks, and black rat snakes roam the forest floor, and downy
 woodpeckers climb and peck on the trunks. Look closely for hopping crickets,

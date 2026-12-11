@@ -208,6 +208,7 @@ func _expand_woodland(clearing_material: Material) -> void:
  visitors.name = "WoodlandVisitors"
  visitors.terrain_at = expansion.terrain_pose
  visitors.shoreline_at = WoodlandExpansion.shoreline_at
+ visitors.dry_at = wildlife_ground_dry
  visitors.lake_center = WoodlandExpansion.LAKE_CENTER
  add_child(visitors)
  land_fauna = WoodlandLandFauna.new()
@@ -579,7 +580,8 @@ func wildlife_ground_dry(point: Vector2) -> bool:
  return not is_finite(water_level_at(point.x+global_position.x,point.y+global_position.z))
 
 func update_wildlife_players(players: Array[Dictionary]) -> void:
- if not is_instance_valid(wildlife) and not is_instance_valid(land_fauna) and not is_instance_valid(lake_wildlife):
+ if not is_instance_valid(wildlife) and not is_instance_valid(land_fauna) \
+  and not is_instance_valid(lake_wildlife) and not is_instance_valid(visitors):
   return
  var positions := PackedVector3Array()
  for player in players:
@@ -590,6 +592,8 @@ func update_wildlife_players(players: Array[Dictionary]) -> void:
   land_fauna.frog_positions = positions
  if is_instance_valid(wildlife):
   wildlife.frog_positions = positions
+ if is_instance_valid(visitors):
+  visitors.frog_positions = positions
  if is_instance_valid(lake_wildlife):
   lake_wildlife.track_frogs(positions)
 

@@ -36,6 +36,8 @@ blue heron guide](https://www.allaboutbirds.org/guide/GREAT_BLUE_HERON/id),
 [Animal Diversity Web's spotted salamander profile](https://animaldiversity.org/accounts/Ambystoma_maculatum/),
 [Butterflies and Moths of North America's tiger swallowtail guide](https://www.butterfliesandmoths.org/species/Papilio-glaucus),
 and the [Missouri Department of Conservation's water strider guide](https://mdc.mo.gov/discover-nature/field-guide/water-striders).
+MassWildlife's muskrat observations informed the tail slap and dive. The
+strider's escape hop follows the [National Park Service's water strider profile](https://home.nps.gov/articles/pecies-spotlight-water-strider.htm).
 
 Additional models and sprites use the [MassWildlife opossum guide](https://www.mass.gov/info-details/learn-about-opossums),
 the [Cornell Lab of Ornithology's downy woodpecker guide](https://www.allaboutbirds.org/guide/downy_woodpecker/id),

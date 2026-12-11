@@ -485,6 +485,7 @@ func check_expanded_woodland(game) -> void:
  check(visitors.herons[0].neck.rotation.x< -1.0,"A wading heron lowers its neck in a fishing strike")
  visitors.seconds = clock
  visitors._process(0.0)
+ check_shore_wildlife_reactions(game,visitors)
  check_woodland_fauna(pond)
  check_land_reactions(game,pond.land_fauna)
 
@@ -544,6 +545,80 @@ func sample_wildlife_frog(game, point: Vector3) -> void:
  frog.global_position = point
  game.woodland.update_wildlife_players(game.party.records)
  frog.global_position = original
+
+func check_shore_wildlife_reactions(game, visitors: Node3D) -> void:
+ var clock: float = visitors.seconds
+ var world: WoodlandWorld = game.woodland
+ visitors.seconds = .84
+ visitors._process(0.0)
+ var rat: Node3D = visitors.muskrats[0].node
+ var tail: Node3D = visitors.muskrats[0].tail
+ sample_wildlife_frog(game,rat.global_position+Vector3.UP*.22)
+ visitors._process(.02)
+ visitors._process(.08)
+ var raised := tail.rotation.x<-.32 and rat.position.y>-.03
+ visitors._process(.13)
+ check(raised and tail.rotation.x>.15 and rat.position.y>-.10,
+  "A nearby frog makes the muskrat raise and slap its tail before diving")
+ visitors._process(.61)
+ check(world.water_depth_at(rat.global_position)>.32 and rat.position.y>world.ground_height(rat.position.x,rat.position.z)
+  and visitors.muskrats[1].node.position.y>-.05,
+  "The startled muskrat dives without crossing the bed or startling a distant muskrat")
+ world.update_wildlife_players(game.party.records)
+ visitors._process(2.1)
+ check(absf(rat.position.y)<.02 and is_finite(world.water_level_at(rat.position.x,rat.position.z)),
+  "The muskrat resurfaces in the lake")
+
+ var strider: Node3D = visitors.striders[0].node
+ var at := strider.global_position
+ sample_wildlife_frog(game,at+Vector3.RIGHT*.19)
+ visitors._process(.02)
+ var begins_here := at.distance_to(strider.global_position)<.002
+ visitors._process(.12)
+ check(begins_here and strider.global_position.x<at.x-.30 and strider.position.y>.04
+  and is_finite(world.water_level_at(strider.position.x,strider.position.z)),
+  "Water striders hop sharply away from a nearby frog without jumping positions or leaving the pond")
+ world.update_wildlife_players(game.party.records)
+ visitors._process(.20)
+ check(absf(strider.position.y-.013)<.002 and is_finite(world.water_level_at(strider.position.x,strider.position.z)),
+  "The strider lands on the surface after its escape hop")
+ var edge := Vector2(at.x,at.z)
+ for step in 60:
+  if world.wildlife_ground_dry(edge+Vector2.LEFT*.05):
+   break
+  edge += Vector2.LEFT*.05
+ var shore_limit: Vector2 = visitors._clip_escape(edge,edge+Vector2.LEFT*.62,true)
+ check(not world.wildlife_ground_dry(shore_limit) and world.wildlife_ground_dry(edge+Vector2.LEFT*.62),
+  "An escape aimed at dry shore stops inside the water")
+
+ var salamander: Node3D = visitors.salamanders[0].node
+ var before := salamander.global_position
+ sample_wildlife_frog(game,before+Vector3.RIGHT*.18)
+ visitors._process(.02)
+ for step in 27:
+  visitors._process(.02)
+ var sheltered := salamander.global_position
+ var out_of_water := world.wildlife_ground_dry(Vector2(sheltered.x,sheltered.z))
+ visitors._process(.22)
+ visitors._process(.32)
+ visitors._process(.46)
+ check(sheltered.x<before.x-.45 and out_of_water and sheltered.distance_to(salamander.global_position)<.005,
+  "The spotted salamander scurries across dry ground and waits there while a frog remains close")
+ world.update_wildlife_players(game.party.records)
+ for step in 105:
+  visitors._process(.02)
+ check(sheltered.distance_to(salamander.global_position)>.35
+  and world.wildlife_ground_dry(Vector2(salamander.position.x,salamander.position.z)),
+  "The salamander returns to its dry route after the frog leaves")
+
+ for actor in visitors.muskrats:
+  actor.dive_at = -INF
+ for actor in visitors.striders+visitors.salamanders:
+  actor.escape_at = -INF
+ for actor in visitors.salamanders:
+  actor.rest_until = -INF
+ visitors.seconds = clock
+ visitors._process(0.0)
 
 func check_pond_reactions(game, wildlife: Node3D) -> void:
  var clock: float = wildlife.time
