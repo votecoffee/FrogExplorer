@@ -38,6 +38,8 @@ blue heron guide](https://www.allaboutbirds.org/guide/GREAT_BLUE_HERON/id),
 and the [Missouri Department of Conservation's water strider guide](https://mdc.mo.gov/discover-nature/field-guide/water-striders).
 MassWildlife's muskrat observations informed the tail slap and dive. The
 strider's escape hop follows the [National Park Service's water strider profile](https://home.nps.gov/articles/pecies-spotlight-water-strider.htm).
+The heron's slow wading, still hunting posture, and rapid strike follow the
+[Audubon field guide to the great blue heron](https://www.audubon.org/field-guide/bird/great-blue-heron).
 
 Additional models and sprites use the [MassWildlife opossum guide](https://www.mass.gov/info-details/learn-about-opossums),
 the [Cornell Lab of Ornithology's downy woodpecker guide](https://www.allaboutbirds.org/guide/downy_woodpecker/id),

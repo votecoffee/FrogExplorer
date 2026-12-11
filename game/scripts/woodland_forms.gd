@@ -18,7 +18,7 @@ static func triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, t
  surface.add_vertex(c)
 
 static func tube(surface: SurfaceTool, points: PackedVector3Array, radii: PackedFloat32Array,
-                 tone: Color, sides: int = 7, oval: float = 1.0) -> void:
+                 tone: Color, sides: int = 7, oval: float = 1.0, irregularity: float = .08) -> void:
  var rings: Array[PackedVector3Array] = []
  var lengths := PackedFloat32Array([0.0])
  var initial := (points[1]-points[0]).normalized()
@@ -30,7 +30,7 @@ static func tube(surface: SurfaceTool, points: PackedVector3Array, radii: Packed
   var ring := PackedVector3Array()
   for side in sides:
    var angle := side*TAU/sides
-   var thickness := radii[row]*(1.0+.08*sin(side*2.8+float(row)*.74))
+   var thickness := radii[row]*(1.0+irregularity*sin(side*2.8+float(row)*.74))
    ring.append(points[row]+(across*cos(angle)+up*oval*sin(angle))*thickness)
   rings.append(ring)
   if row>0:

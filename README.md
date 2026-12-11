@@ -229,7 +229,9 @@ Ducks and geese paddle on the surface, fish swim below it, and crawdads walk
 along the shallower bed. Mist drifts over the north shore, and large boulders
 line several banks.
 
-Great blue herons stalk the shallow margins, and muskrats swim along the lake's
+Great blue herons take deliberate steps along the shallows, stand still to
+watch for prey, and leave a ripple when they strike. Get close and a heron will
+plant both feet and lift its head to watch you. Muskrats swim along the lake's
 reed beds. At the starting pond and along the trail, look for tiger swallowtails
 above damp patches and spotted salamanders crawling among fallen leaves.
 Water striders skate across both pools. Get too close and striders skip across

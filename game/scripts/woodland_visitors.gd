@@ -6,6 +6,13 @@ const SWALLOWTAIL_HOMES := [Vector2(3.45,1.27),Vector2(-2.48,3.12),Vector2(.88,-
 const SALAMANDER_HOMES := [Vector2(-3.41,3.75),Vector2(3.13,-2.25),Vector2(28.4,-14.9)]
 const STRIDER_HOMES := [Vector2(-1.59,.63),Vector2(-.98,1.19),Vector2(.39,1.12),
  Vector2(1.59,-.97),Vector2(.45,-1.33),Vector2(-1.06,-1.05)]
+const HERON_PASS := 10.8
+const HERON_WADE_START := .25
+const HERON_WADE_END := 4.65
+const HERON_STEPS := 6
+const HERON_THIGH := .266
+const HERON_SHIN := .337
+const HERON_BILL_TIP := Vector3(0,-.026,-.303)
 const STRIDER_HOP := .24
 const STRIDER_REST := .59
 const STRIDER_REJOIN := 1.20
@@ -55,32 +62,79 @@ func _heron(angle: float) -> void:
   Vector4(.103,.108,.106,.097),Vector4(.189,.124,.071,.061),
   Vector4(.252,.132,.042,.033),Vector4(.315,.135,.015,.008)
  ],slate,Color("#b2ada1"),Meshes.material(Meshes.FEATHERS))
- var legs: Array[Node3D] = []
+ var legs: Array[Dictionary] = []
  for side: float in [-1.0,1.0]:
   _piece(chest,Color("#526b80"),Vector3(side*.075,.105,.042),Vector3(.14,.19,.42)).rotation.z = side*.10
-  var leg := _pivot(bird,Vector3(side*.072,.56,.055))
-  var knee := Vector3(0,-.25,.077)
-  var sole := Vector3(0,-.545,-.028)
-  _link(leg,dark,Vector3.ZERO,knee,.034)
-  _link(leg,Color("#585647"),knee,sole,.025)
+  var hip := Vector3(side*.072,.55,.025)
+  var joint := hip-Vector3.UP*HERON_THIGH
+  var sole := _pivot(bird,Vector3(side*.072,.014,.025))
+  var upper := _link(bird,dark,hip,joint,.035)
+  var lower := _link(bird,Color("#585647"),joint,sole.position,.026)
+  var toes: Array[MeshInstance3D] = []
   for toe in [-1,0,1]:
-   _link(leg,dark,sole,sole+Vector3(toe*.039,-.012,-.087),.013)
-  legs.append(leg)
+   toes.append(_link(sole,dark,Vector3.ZERO,Vector3(toe*.035,-.009,-.077),.011))
+  _link(sole,dark,Vector3.ZERO,Vector3(0,-.007,.043),.012)
+  legs.append({"hip":hip,"upper":upper,"lower":lower,"sole":sole,"toes":toes})
  var neck := _pivot(chest,Vector3(0,.13,-.146))
- _taper(neck,[Vector3.ZERO,Vector3(0,.072,-.091),Vector3(0,.121,-.122),Vector3(0,.172,-.108),
-  Vector3(0,.223,-.070),Vector3(0,.282,-.061),Vector3(0,.349,-.109),Vector3(0,.391,-.20)],
-  [.086,.078,.068,.058,.052,.048,.047,.051],Color("#afb1ad"),10)
+ _heron_neck(neck)
  var head := _pivot(neck,Vector3(0,.390,-.205))
  _piece(head,Color("#d1cec2"),Vector3.ZERO,Vector3(.104,.108,.196))
  _piece(head,dark,Vector3(0,.033,.007),Vector3(.101,.046,.149))
  _link(head,dark,Vector3(0,.047,.058),Vector3(0,.018,.152),.021)
  _taper(head,[Vector3(0,-.016,-.061),Vector3(0,-.017,-.156),Vector3(0,-.026,-.303)],
-  [.045,.027,.0014],bill,6)
+  [.035,.020,.0014],bill,6)
+ var jaw := _pivot(head,Vector3(0,-.030,-.070))
+ _taper(jaw,[Vector3.ZERO,Vector3(0,-.007,-.078),Vector3(0,.003,-.230)],
+  [.022,.015,.0012],Color("#9b7c46"),6)
  for side: float in [-1.0,1.0]:
   _piece(head,Color("#d7b46b"),Vector3(side*.046,.013,-.050),Vector3.ONE*.022)
   _piece(head,dark,Vector3(side*.054,.014,-.052),Vector3.ONE*.011)
- herons.append({"node":bird,"chest":chest,"neck":neck,"legs":legs,
-  "start":_wading_point(angle-.068),"end":_wading_point(angle+.068),"phase":herons.size()*4.3})
+ var route := PackedVector2Array()
+ for index in range(HERON_STEPS+1):
+  route.append(_wading_point(angle+lerpf(-.034,.034,index/float(HERON_STEPS))))
+ var ring := TorusMesh.new()
+ ring.inner_radius = .048
+ ring.outer_radius = .062
+ ring.rings = 24
+ ring.ring_segments = 5
+ var ripple := MeshInstance3D.new()
+ ripple.name = "%sStrikeRipple" % bird.name
+ ripple.mesh = ring
+ ripple.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ var water := StandardMaterial3D.new()
+ water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ water.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ ripple.material_override = water
+ ripple.hide()
+ add_child(ripple)
+ herons.append({"node":bird,"chest":chest,"neck":neck,"head":head,"jaw":jaw,"legs":legs,"route":route,
+  "phase":herons.size()*4.3,"paused_for":0.0,"watch_until":-INF,"alert":0.0,"look_yaw":0.0,
+  "skipped_pass":-1,"ripple":ripple,"ripple_at":-INF})
+
+func _heron_neck(neck: Node3D) -> void:
+ # A smooth S profile in the sagittal plane, with a vertical first segment to fix the tube frame.
+ var profile := PackedVector3Array([Vector3(0,-.025,.016),Vector3(0,.032,-.015),
+  Vector3(0,.091,-.085),Vector3(0,.136,-.113),Vector3(0,.188,-.100),
+  Vector3(0,.231,-.076),Vector3(0,.283,-.072),Vector3(0,.337,-.107),Vector3(0,.391,-.207)])
+ var widths := PackedFloat32Array([.078,.073,.064,.052,.044,.038,.037,.039,.045])
+ var path := PackedVector3Array()
+ var radii := PackedFloat32Array()
+ for row in profile.size()-1:
+  for sample in 4:
+   var blend := sample*.25
+   path.append(profile[row].cubic_interpolate(profile[row+1],profile[maxi(row-1,0)],
+    profile[mini(row+2,profile.size()-1)],blend))
+   radii.append(lerpf(widths[row],widths[row+1],blend))
+ path.append(profile[-1])
+ radii.append(widths[-1])
+ var surface := Forms.start()
+ Forms.tube(surface,path,radii,Color("#b8b5aa"),18,.91,0.0)
+ var skin := Meshes.material(Meshes.FEATHERS,false,.78)
+ var mesh := MeshInstance3D.new()
+ mesh.mesh = Forms.finish(surface)
+ mesh.material_override = skin
+ mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ neck.add_child(mesh)
 
 func _muskrat(angle: float) -> void:
  var rat := _new_animal("Muskrat",muskrats.size())
@@ -152,35 +206,141 @@ func _strider(home: Vector2, reach: float, texture: Texture2D) -> void:
 
 func _process(delta: float) -> void:
  seconds += delta
- _walk_herons()
+ _walk_herons(delta)
  _swim_muskrats(delta)
  _crawl_salamanders(delta)
  _fly_swallowtails()
  _skate_striders(delta)
 
-func _walk_herons() -> void:
- const PERIOD := 10.8
+func _walk_herons(delta: float) -> void:
  for actor in herons:
-  var time: float = seconds+actor.phase
-  var beats := fposmod(time,PERIOD)
-  var retreat := floori(time/PERIOD)%2==1
-  var start: Vector2 = actor.end if retreat else actor.start
-  var end: Vector2 = actor.start if retreat else actor.end
-  var progress := smoothstep(.25,2.7,beats)
-  var point := start.lerp(end,progress)
-  var step_power := smoothstep(.25,.65,beats)*(1.0-smoothstep(2.43,2.7,beats))
-  var hunt := smoothstep(5.75,6.08,beats)*(1.0-smoothstep(6.28,6.77,beats))
   var bird: Node3D = actor.node
+  var route: PackedVector2Array = actor.route
+  var time := maxf(0.0,seconds+actor.phase-actor.paused_for)
+  var pass_number := floori(time/HERON_PASS)
+  var frog := nearest_frog(bird.to_global(Vector3.UP*.48),frog_positions,2.35)
+  if delta>0.0 and frog.is_finite():
+   actor.watch_until = seconds+1.15
+  var watch: bool = seconds<actor.watch_until
+  if delta>0.0:
+   if watch:
+    var last_beat := fposmod(maxf(0.0,time-delta),HERON_PASS)
+    if last_beat>=5.18 and last_beat<6.74:
+     actor.skipped_pass = pass_number
+    var last_mark := _heron_mark(time-delta)
+    var step := fposmod(last_mark,1.0)
+    if last_mark>=HERON_STEPS or step<=.13 or step>=.95:
+     actor.paused_for += delta
+     time = maxf(0.0,time-delta)
+   actor.alert = move_toward(actor.alert,1.0 if watch else 0.0,delta*(4.7 if watch else 1.6))
+  pass_number = floori(time/HERON_PASS)
+  var beats := fposmod(time,HERON_PASS)
+  var backwards := pass_number%2==1
+  var mark := _heron_mark(time)
+  var point := _heron_path(route,mark,backwards)
+  var facing := _heron_heading(route,point,mark,backwards)
+  var alert: float = actor.alert
+  var poised := smoothstep(5.18,5.83,beats)*(1.0-smoothstep(5.97,6.14,beats))
+  var strike := smoothstep(5.96,6.12,beats)*(1.0-smoothstep(6.19,6.74,beats))
+  # A pause before the strike skips it. A pause mid-strike lifts the head smoothly.
+  if actor.skipped_pass==pass_number and not watch:
+   poised = 0.0
+   strike = 0.0
+  poised *= 1.0-alert
+  strike *= 1.0-alert
+  var head: Node3D = actor.head
+  var old_tip := head.to_global(HERON_BILL_TIP)
   var ground: Transform3D = terrain_at.call(point)
   bird.position = ground.origin
-  var turn := smoothstep(.0,.38,beats)*(1.0-smoothstep(2.18,3.05,beats))
-  var facing := (lake_center-point).normalized().lerp((end-start).normalized(),turn)
   _face(bird,facing)
-  actor.chest.position.y = .58-.11*hunt+.012*step_power*sin(12.0*beats)
-  actor.chest.rotation.x = -.38*hunt
-  actor.neck.rotation.x = .045*sin(beats*1.8)-1.52*hunt
-  actor.legs[0].rotation.x = .38*sin(beats*8.4)*step_power
-  actor.legs[1].rotation.x = -.38*sin(beats*8.4)*step_power
+  if delta>0.0 and (frog.is_finite() or not watch):
+   var yaw := 0.0
+   if frog.is_finite():
+    var threat := to_local(frog)
+    var bearing := _yaw(Vector2(threat.x,threat.z)-point)
+    yaw = clampf(angle_difference(bird.rotation.y,bearing),-1.55,1.55)
+   actor.look_yaw = move_toward(actor.look_yaw,yaw,delta*4.1)
+  var step_index := mini(floori(mark),HERON_STEPS-1)
+  var swing := clampf(mark-step_index,0.0,1.0)
+  var blend := smoothstep(.13,.95,swing)
+  var lift := sin(blend*PI)
+  actor.chest.position.y = .58-.038*poised-.11*strike+.027*alert+.012*lift
+  actor.chest.rotation.x = -.075*poised-.38*strike+.045*alert
+  actor.neck.rotation.x = -.19*poised-1.52*strike+.32*alert
+  actor.neck.rotation.y = actor.look_yaw*.71*alert
+  head.rotation.y = actor.look_yaw*.29*alert
+  actor.jaw.rotation.x = -.18*smoothstep(5.99,6.07,beats)*(1.0-smoothstep(6.14,6.26,beats))*strike
+  for index in 2:
+   var swinging := step_index%2==index
+   var start_index := step_index-2 if swinging else step_index-1
+   var side := -1.0 if index==0 else 1.0
+   var contact := _heron_footfall(route,start_index,backwards,side)
+   var foot_lift := lift if swinging else 0.0
+   if swinging:
+    var next := _heron_footfall(route,step_index,backwards,side)
+    contact = contact.interpolate_with(next,blend)
+   var foot := contact.origin+Vector3.UP*(.157*foot_lift)
+   _pose_heron_leg(bird,actor.legs[index],foot,contact.basis.z,foot_lift)
+  _heron_ripple(actor,old_tip,head.to_global(HERON_BILL_TIP),strike,delta)
+
+func _heron_mark(time: float) -> float:
+ var beats := fposmod(time,HERON_PASS)
+ return HERON_STEPS*smoothstep(HERON_WADE_START,HERON_WADE_END,beats)
+
+func _heron_path(route: PackedVector2Array, mark: float, backwards: bool) -> Vector2:
+ var cursor := HERON_STEPS-mark if backwards else mark
+ var index := mini(floori(cursor),HERON_STEPS-1)
+ return route[index].lerp(route[index+1],cursor-index)
+
+func _heron_heading(route: PackedVector2Array, point: Vector2, mark: float, backwards: bool) -> Vector2:
+ var before := _heron_path(route,maxf(mark-.5,0.0),backwards)
+ var after := _heron_path(route,minf(mark+.5,HERON_STEPS),backwards)
+ var weight := .88*smoothstep(0.0,1.45,mark)*(1.0-smoothstep(HERON_STEPS-1.45,HERON_STEPS,mark))
+ return (lake_center-point).normalized().lerp((after-before).normalized(),weight).normalized()
+
+func _heron_footfall(route: PackedVector2Array, step: int, backwards: bool, side: float) -> Transform3D:
+ var mark: float = 0.0 if step<0 else (HERON_STEPS if step>=HERON_STEPS-2 else step+1.43)
+ var center := _heron_path(route,mark,backwards)
+ var heading := _heron_heading(route,center,mark,backwards)
+ var foot := center+Vector2(-heading.y,heading.x)*side*.079
+ var ground: Transform3D = terrain_at.call(foot)
+ return Transform3D(Basis(Vector3.UP,_yaw(heading)),ground.origin+Vector3.UP*.016)
+
+func _pose_heron_leg(bird: Node3D, leg: Dictionary, foot: Vector3, heel: Vector3, lift: float) -> void:
+ var bottom := bird.transform.affine_inverse()*foot
+ var hip: Vector3 = leg.hip
+ var span := bottom-hip
+ var axis := span.normalized()
+ var distance := clampf(span.length(),.15,HERON_THIGH+HERON_SHIN-.001)
+ var along := (HERON_THIGH*HERON_THIGH-HERON_SHIN*HERON_SHIN+distance*distance)/(2.0*distance)
+ var bend := sqrt(maxf(0.0,HERON_THIGH*HERON_THIGH-along*along))
+ var knee := hip+axis*along+Vector3.BACK.slide(axis).normalized()*bend
+ _pose_heron_segment(leg.upper,hip,knee,.035)
+ _pose_heron_segment(leg.lower,knee,bottom,.026)
+ leg.sole.position = bottom
+ leg.sole.rotation = Vector3(-.56*lift,_yaw(Vector2(-heel.x,-heel.z))-bird.rotation.y,0)
+ var toe_spread := .035*(1.0-.64*lift)
+ _pose_heron_segment(leg.toes[0],Vector3.ZERO,Vector3(-toe_spread,-.009,-.077),.011)
+ _pose_heron_segment(leg.toes[2],Vector3.ZERO,Vector3(toe_spread,-.009,-.077),.011)
+
+func _pose_heron_segment(mesh: MeshInstance3D, from: Vector3, to: Vector3, width: float) -> void:
+ var axis := to-from
+ mesh.position = (from+to)*.5
+ mesh.quaternion = Quaternion(Vector3.UP,axis.normalized())
+ mesh.scale = Vector3(width,axis.length()+width*.50,width)
+
+func _heron_ripple(actor: Dictionary, previous: Vector3, current: Vector3, strike: float, delta: float) -> void:
+ var ripple: MeshInstance3D = actor.ripple
+ var tip := to_local(current)
+ if delta>0.0 and strike>.55 and previous.y>global_position.y and tip.y<=0.0 \
+  and not dry_at.call(Vector2(tip.x,tip.z)):
+  ripple.position = Vector3(tip.x,.009,tip.z)
+  actor.ripple_at = seconds
+ var life := clampf((seconds-actor.ripple_at)/.79,0.0,1.0)
+ ripple.visible = life<1.0
+ if ripple.visible:
+  ripple.scale = Vector3(lerpf(.65,3.0,life),.24,lerpf(.65,3.0,life))
+  ripple.material_override.albedo_color = Color(.63,.77,.73,.34*(1.0-life))
 
 func _swim_muskrats(delta: float) -> void:
  for actor in muskrats:

@@ -475,7 +475,7 @@ func check_expanded_woodland(game) -> void:
  var swimmer_before: Vector3 = visitors.muskrats[0].node.position
  var wing_before: float = visitors.swallowtails[0].wings[0].rotation.z
  visitors._process(.17)
- check(heron_before.distance_to(visitors.herons[0].node.position)>.06
+ check(heron_before.distance_to(visitors.herons[0].node.position)>.035
   and swimmer_before.distance_to(visitors.muskrats[0].node.position)>.03
   and wing_before!=visitors.swallowtails[0].wings[0].rotation.z
   and strider_before!=visitors.striders[0].sprite.frame,
@@ -485,6 +485,7 @@ func check_expanded_woodland(game) -> void:
  check(visitors.herons[0].neck.rotation.x< -1.0,"A wading heron lowers its neck in a fishing strike")
  visitors.seconds = clock
  visitors._process(0.0)
+ check_heron_behavior(game,visitors)
  check_shore_wildlife_reactions(game,visitors)
  check_woodland_fauna(pond)
  check_land_reactions(game,pond.land_fauna)
@@ -545,6 +546,99 @@ func sample_wildlife_frog(game, point: Vector3) -> void:
  frog.global_position = point
  game.woodland.update_wildlife_players(game.party.records)
  frog.global_position = original
+
+func check_heron_behavior(game, visitors: Node3D) -> void:
+ var clock: float = visitors.seconds
+ var world: WoodlandWorld = game.woodland
+ var actor: Dictionary = visitors.herons[0]
+ var bird: Node3D = actor.node
+ var left: Node3D = actor.legs[0].sole
+ var right: Node3D = actor.legs[1].sole
+ var neck: Node3D = actor.neck
+ var ripple: Node3D = actor.ripple
+ visitors.seconds = 1.52
+ visitors._process(0.0)
+ var stance := left.global_position
+ var lifted := right.global_position
+ visitors._process(.11)
+ var moving := right.global_position.distance_to(lifted)>.025
+ var foot_bed: Transform3D = visitors.terrain_at.call(Vector2(stance.x,stance.z))
+ check(moving and left.global_position.distance_to(stance)<.002 and absf(stance.y-foot_bed.origin.y-.016)<.002,
+  "The heron swings one foot while the opposite foot remains on the same spot on the bed")
+
+ var continuous_shallows := true
+ for sample in 48:
+  visitors.seconds = .4+sample*.44
+  visitors._process(0.0)
+  for candidate in visitors.herons:
+   var point: Vector3 = candidate.node.global_position
+   var surface := world.water_level_at(point.x,point.z)
+   continuous_shallows = continuous_shallows and is_finite(surface) and surface-point.y<.24
+ check(continuous_shallows,"Both heron paths remain in wading depth on outbound and return passes")
+ visitors.seconds = visitors.HERON_PASS-.002
+ visitors._process(0.0)
+ var end_left := left.global_position
+ var end_right := right.global_position
+ visitors.seconds += .004
+ visitors._process(0.0)
+ check(left.global_position.distance_to(end_left)<.003 and right.global_position.distance_to(end_right)<.003,
+  "The heron reverses its route without a jump in either planted foot")
+
+ visitors.seconds = 5.77
+ visitors._process(0.0)
+ for step in 22:
+  visitors._process(.02)
+ var at := ripple.global_position
+ check(ripple.visible and absf(at.y-world.water_level_at(at.x,at.z)-.009)<.002
+  and Vector2(at.x,at.z).distance_to(Vector2(bird.position.x,bird.position.z))>.29,
+  "A fishing strike places its expanding ripple at the submerged bill tip")
+
+ actor.ripple_at = -INF
+ visitors.seconds = 5.90
+ visitors._process(0.0)
+ var hunting_spot := bird.global_position
+ sample_wildlife_frog(game,bird.to_global(Vector3(.94,.36,-.38)))
+ for step in 45:
+  visitors._process(.02)
+ check(bird.global_position.distance_to(hunting_spot)<.003 and neck.rotation.x>.26
+  and absf(neck.rotation.y)>.42 and not ripple.visible and visitors.herons[1].alert==0.0,
+  "A nearby frog interrupts the heron's strike and the bird watches the frog without disturbing the other heron")
+ world.update_wildlife_players(game.party.records)
+ for step in 145:
+  visitors._process(.02)
+ check(absf(neck.rotation.y)<.003 and not ripple.visible and actor.alert==0.0,
+  "The heron relaxes after the frog leaves without replaying the interrupted strike")
+
+ actor.paused_for = 0.0
+ actor.skipped_pass = -1
+ visitors.seconds = 1.63
+ visitors._process(0.0)
+ var walking_spot := bird.global_position
+ sample_wildlife_frog(game,bird.to_global(Vector3(.92,.36,-.33)))
+ for step in 48:
+  visitors._process(.02)
+ var stop := bird.global_position
+ var left_bed: Transform3D = visitors.terrain_at.call(Vector2(left.global_position.x,left.global_position.z))
+ var right_bed: Transform3D = visitors.terrain_at.call(Vector2(right.global_position.x,right.global_position.z))
+ visitors._process(.20)
+ check(stop.distance_to(walking_spot)>.04 and stop.distance_to(bird.global_position)<.003
+  and absf(left.global_position.y-left_bed.origin.y-.016)<.003
+  and absf(right.global_position.y-right_bed.origin.y-.016)<.003,
+  "A walking heron finishes the step in progress and waits on both feet")
+ world.update_wildlife_players(game.party.records)
+ for step in 89:
+  visitors._process(.02)
+ check(stop.distance_to(bird.global_position)>.10,
+  "The heron resumes wading from the paused step after the frog moves away")
+ for candidate in visitors.herons:
+  candidate.paused_for = 0.0
+  candidate.skipped_pass = -1
+  candidate.watch_until = -INF
+  candidate.ripple_at = -INF
+  candidate.alert = 0.0
+  candidate.look_yaw = 0.0
+ visitors.seconds = clock
+ visitors._process(0.0)
 
 func check_shore_wildlife_reactions(game, visitors: Node3D) -> void:
  var clock: float = visitors.seconds
