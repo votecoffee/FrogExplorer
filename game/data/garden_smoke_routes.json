@@ -1,0 +1,67 @@
+{
+  "first_bloom": {
+    "draft": "# Harvest two lilies\nfill\nrepeat 2\n  hop east\n  water\n  wait\n  gather\nend\n",
+    "python_draft": "# Harvest two lilies one at a time\nfill()\nhop(east)\nwater()\nwait()\ngather()\nhop(east)\nwater()\nwait()\ngather()\n"
+  },
+  "stone_spillway": {
+    "draft": "# Reuse this routine after a lily's final dose\nroutine finish_lily\n  wait\n  gather\nend\n\nfill\nhop east\nwater\ncall finish_lily\n"
+  },
+  "patchwork_beds": {
+    "draft": "# Tend the lower bed, then reuse tend_plot in the upper bed\nroutine tend_plot\n  repeat 2\n    if thirsty\n      water\n    end\n  end\n  if growing\n    wait\n  end\n  if ripe\n    gather\n  end\nend\n\nfill\nrepeat 3\n  hop east\n  call tend_plot\nend\n"
+  },
+  "forked_banks": {
+    "draft": "# Reach both beds by checking whether east is open\nroutine to_lily\n  if clear east\n    repeat 2\n      hop east\n    end\n  else\n    hop south\n    repeat 2\n      hop east\n    end\n    hop north\n  end\nend\n\nfill\ncall to_lily\nwater\n"
+  },
+  "lantern_rows": {
+    "draft": "# Sweep the short bed, then reuse sweep_east on the long bed\nroutine tend_plot\n  repeat 2\n    if thirsty\n      water\n    end\n  end\n  if growing\n    wait\n  end\n  if ripe\n    gather\n  end\nend\nroutine sweep_east\n  while clear east\n    hop east\n    call tend_plot\n  end\nend\n\nfill\ncall sweep_east\n"
+  },
+  "spring_relay": {
+    "draft": "# Sweep the lower bed, then plan two trips along the upper bed\nroutine tend_plot\n  while thirsty and has_water\n    water\n  end\n  if growing or ripe\n    if growing\n      wait\n    end\n    gather\n  end\nend\nroutine sweep_east\n  while clear east and has_water\n    hop east\n    call tend_plot\n  end\nend\n\nfill\ncall sweep_east\n"
+  },
+  "side_channels": {
+    "draft": "# Look for lilies off the center path before hopping\nroutine tend_plot\n  water\n  wait\n  gather\nend\nroutine sweep_east\n  while clear east and has_water\n    hop east\n    if lily north\n      hop north\n      call tend_plot\n      hop south\n    end\n    if lily south and has_water\n      hop south\n      call tend_plot\n      hop north\n    end\n  end\nend\n\nfill\ncall sweep_east\n"
+  },
+  "compass_banks": {
+    "draft": "# Sweep west, then reuse the routine with different directions\nroutine tend_bed toward back\n  hop toward\n  while thirsty and has_water\n    water\n  end\n  wait\n  gather\n  hop back\nend\nroutine sweep along branch return_path\n  while clear along and has_water\n    hop along\n    if lily branch\n      call tend_bed branch return_path\n    end\n  end\nend\n\nfill\ncall sweep west north south\n"
+  },
+  "low_water_row": {
+    "draft": "# Leave the row to refill when a plot still needs water\nroutine sweep\n  while clear east\n    hop east\n    if not lily\n      continue\n    end\n    while thirsty and has_water\n      water\n    end\n    if thirsty\n      break\n    end\n    wait\n    gather\n  end\nend\n\nfill\ncall sweep\n",
+    "python_draft": "# End the sweep early if a lily still needs water\ndef sweep():\n    while clear(east):\n        hop(east)\n        if not lily():\n            continue\n        while thirsty() and has_water():\n            water()\n        if thirsty():\n            return\n        wait()\n        gather()\n\nfill()\nsweep()\n"
+  },
+  "nursery_beds": {
+    "draft": "# Tend the first bed, then reuse the routine along the row\nroutine tend\n  if empty_bed\n    plant\n  end\n  if lily\n    water\n    wait\n    gather\n  end\nend\n\nfill\nhop east\ncall tend\n",
+    "python_draft": "# Tend the first bed, then reuse the function along the row\ndef tend():\n    if empty_bed():\n        plant()\n    if lily():\n        water()\n        wait()\n        gather()\n\nfill()\nhop(east)\ntend()\n"
+  },
+  "switchback_beds": {
+    "draft": "# Tend the two west stops\nroutine tend_spur toward back\n  repeat 2\n    hop toward\n  end\n  while thirsty\n    water\n  end\n  wait\n  gather\n  repeat 2\n    hop back\n  end\nend\n\nfill\nhop west\ncall tend_spur north south\nhop west\ncall tend_spur south north\n\n# Return to the spring and plan the two east stops\n",
+    "python_draft": "# Reuse this route from each stop on the causeway\ndef tend_spur(toward, back):\n    for _ in range(2):\n        hop(toward)\n    while thirsty():\n        water()\n    wait()\n    gather()\n    for _ in range(2):\n        hop(back)\n\nspring_column = column()\nfill()\nfor stop in range(1, 3):\n    hop(west)\n    if stop == 1:\n        tend_spur(north, south)\n    else:\n        tend_spur(south, north)\n\n# Return to spring_column and mirror the sweep on the east side\n"
+  },
+  "open_nursery": {
+    "draft": "# Keep both nursery rows growing\nroutine tend_row toward back\n  fill\n  hop toward\n  repeat 2\n    hop east\n    if empty_bed\n      plant\n    end\n    if thirsty\n      water\n    end\n    if growing\n      wait\n    end\n    if ripe\n      gather\n    end\n  end\n  repeat 2\n    hop west\n  end\n  hop back\nend\n\n# Find the spring even if the previous run stopped between beds\nwhile clear west\n  hop west\nend\nif not spring\n  if spring north\n    hop north\n  else\n    hop south\n  end\nend\n\nwhile always\n  call tend_row north south\n  call tend_row south north\nend\n",
+    "python_draft": "# Keep both nursery rows growing\ndef tend_row(toward, back):\n    fill()\n    hop(toward)\n    for _ in range(2):\n        hop(east)\n        if empty_bed():\n            plant()\n        if thirsty():\n            water()\n        if growing():\n            wait()\n        if ripe():\n            gather()\n    for _ in range(2):\n        hop(west)\n    hop(back)\n\n# Find the spring even if the previous run stopped between beds\nwhile clear(west):\n    hop(west)\nif not spring():\n    if spring(north):\n        hop(north)\n    else:\n        hop(south)\n\nwhile True:\n    tend_row(north, south)\n    tend_row(south, north)\n"
+  },
+  "willow_nursery": {
+    "python_draft": "# Tend one bed, then extend the route to both banks\ndef tend():\n    if empty_bed():\n        plant()\n    if thirsty() and has_water():\n        water()\n    if growing():\n        wait()\n    if ripe():\n        gather()\n\nfill()\nhop(north)\nhop(east)\ntend()\n"
+  },
+  "lotus_marsh": {
+    "draft": "# Tend a lotus and its neighbor. Extend the route to the south bank.\nroutine tend_ahead heading\n  if empty_bed heading\n    plant heading\n  end\n  while thirsty heading and has_water\n    water heading\n  end\nend\n\nfill\nhop north\ncall tend_ahead east\nhop east\ncall tend_ahead east\ngather\nhop east\ngather\n",
+    "python_draft": "# Tend a lotus and its neighbor. Extend the route to the south bank.\ndef tend_ahead(heading):\n    if empty_bed(heading):\n        plant(heading)\n    while thirsty(heading) and has_water():\n        water(heading)\n\nfill()\nhop(north)\ntend_ahead(east)\nhop(east)\ntend_ahead(east)\ngather()\nhop(east)\ngather()\n"
+  },
+  "stone_ring_nursery": {
+    "draft": "# Run one bank from either spring.\nroutine tend heading\n  if ripe heading\n    gather heading\n  end\n  if empty_bed heading\n    plant heading\n  end\n  while thirsty heading and has_water\n    water heading\n  end\nend\n\nroutine sweep along across\n  fill\n  hop across\n  hop across\n  while not spring\n    call tend across\n    hop along\n  end\nend\n\nif spring\n  if column == 0\n    call sweep east north\n  else\n    call sweep west south\n  end\nend\n",
+    "python_draft": "# Run one bank from either spring. Loop the last block to automate both.\ndef tend(heading):\n    if ripe(heading):\n        gather(heading)\n    if empty_bed(heading):\n        plant(heading)\n    while thirsty(heading) and has_water():\n        water(heading)\n\ndef sweep(along, across):\n    fill()\n    hop(across)\n    hop(across)\n    while not spring():\n        tend(across)\n        hop(along)\n\nif spring():\n    if column() == 0:\n        sweep(east, north)\n    else:\n        sweep(west, south)\n"
+  },
+  "alder_crossing": {
+    "draft": "# Harvest the bank by your spring, then cross to the next one.\nroutine tend heading\n  if empty_bed heading\n    plant heading\n  end\n  while thirsty heading and has_water\n    water heading\n  end\nend\n\nroutine collect heading\n  while growing heading\n    wait\n  end\n  if ripe heading\n    gather heading\n  end\nend\n\nroutine south_bank\n  repeat 3\n    hop west\n    call tend south\n  end\n  repeat 2\n    call collect south\n    hop east\n  end\n  call collect south\n  hop north\n  hop north\n  hop west\n  hop west\nend\n\nroutine north_bank\n  repeat 3\n    hop east\n    call tend north\n  end\n  call tend east\n  call collect east\n  call collect north\n  repeat 2\n    hop west\n    call collect north\n  end\n  hop east\n  hop south\n  hop south\n  hop east\nend\n\nif spring\n  fill\n  if row == 3\n    call south_bank\n  else\n    call north_bank\n  end\nend\n",
+    "python_draft": "# Harvest the bank by your spring, then cross to the next one.\ndef tend(heading):\n    if empty_bed(heading):\n        plant(heading)\n    while thirsty(heading) and has_water():\n        water(heading)\n\ndef collect(heading):\n    while growing(heading):\n        wait()\n    if ripe(heading):\n        gather(heading)\n\ndef south_bank():\n    for _ in range(3):\n        hop(west)\n        tend(south)\n    for _ in range(2):\n        collect(south)\n        hop(east)\n    collect(south)\n    hop(north)\n    hop(north)\n    hop(west)\n    hop(west)\n\ndef north_bank():\n    for _ in range(3):\n        hop(east)\n        tend(north)\n    tend(east)\n    collect(east)\n    collect(north)\n    for _ in range(2):\n        hop(west)\n        collect(north)\n    hop(east)\n    hop(south)\n    hop(south)\n    hop(east)\n\nif spring():\n    fill()\n    if row() == 3:\n        south_bank()\n    else:\n        north_bank()\n"
+  },
+  "paired_springs": {
+    "python_draft": "fill()\nhop(east)\nplant()\nwater()\nhop(east)\nwater()\nwater()\nwait()\ngather()\nhop(west)\ngather()\nhop(west)\nfor _ in range(2):\n    hop(north)\nfill()\nhop(east)\nwater()\nhop(east)\nplant()\nwater()\nhop(west)\ngather()\nhop(east)\ngather()\n"
+  },
+  "spur_survey": {
+    "python_draft": "def tend(side, back):\n    hop(side)\n    if empty_bed():\n        plant()\n    while thirsty():\n        water()\n    wait()\n    gather()\n    hop(back)\n\nfill()\nhop(east)\ntend(north, south)\nhop(east)\ntend(south, north)\nfor _ in range(2):\n    hop(west)\nfill()\nfor _ in range(3):\n    hop(east)\ntend(north, south)\nhop(east)\ntend(south, north)\n"
+  },
+  "causeway_circuit": {
+    "python_draft": "def tend():\n    if empty_bed():\n        plant()\n    while thirsty():\n        water()\n    wait()\n    gather()\n\nfill()\nfor _ in range(2):\n    hop(east)\n    tend()\nfor _ in range(2):\n    hop(west)\nfill()\nhop(west)\nfor _ in range(2):\n    hop(north)\ntend()\nfor _ in range(4):\n    hop(east)\ntend()\nfor _ in range(2):\n    hop(north)\nhop(west)\nfill()\nfor _ in range(2):\n    hop(west)\n    tend()\n"
+  }
+}

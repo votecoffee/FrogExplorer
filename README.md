@@ -227,23 +227,24 @@ Open Places with **N / R3** to select these single-player destinations. Random t
 | --- | --- |
 | Kingfisher Circuit | Board the convertible and drive two timed laps. The first start-line crossing starts the clock. Drive through each gate in order. |
 | Cloudring Course | Launch a helium balloon and fly through eight rings in order. The next ring glows gold. Use the right stick or I/K and J/L for altitude and strafe. |
-| Lily Code Garden | Type Python in a popup editor and program Pondbot to water and gather lilies across fifteen grid puzzles and four renewable nurseries. |
+| Lily Code Garden | Type Python in a popup editor and program Pondbot to water and gather lilies across 18 scored puzzles and five renewable nurseries. |
 
 Press **F5 / A** again to restart a race. The course shows your current time and saved personal best. After your first timed finish, the HUD compares each gate or ring to your fastest run with recorded splits. Existing personal best times carry over. Use **H** or Places to return to the pond.
 
-In the garden, use **Check** to preview your draft on a fresh board. It reports the expected harvest and action count or marks a command that would fail. Open **Review** and use the slider or the **Left/Right** arrow keys to inspect Pondbot's predicted position, water supply and lilies after each action. Choose **Back to board** to return to the live garden. Use **Run** or **Ctrl+Enter** to start, pause, or resume and record a completed run. Use **Step** or **F10** to execute one command and see its source line. Click beside a line number or press **F9** on a command to toggle a breakpoint. **Run** pauses before the marked command each time a loop reaches it. **Resume** runs that command and continues. Use **Stop** to edit your code while keeping the current board visible, or **Reset board** to start over. **Esc** closes the editor. The board shows Pondbot, its water supply, and how many lilies remain. Fill at a spring, hop onto a plot, water it, then allow another turn before gathering. Twin terraces has two matching beds for nested repeats. Reedbank loop needs two tankfuls and a route around the stones. Stone spillway has two beds with double lilies and a starter routine. Patchwork beds uses conditions to tend mixed plots. Forked banks uses a direct path and a detour to reach two lily beds. Lantern rows has beds of different lengths for practicing **while**. Spring relay uses combined conditions to stop a sweep when the tank runs dry. The keyboard editor opens in **Python**. Press **Tab** to indent or **Shift+Tab** to unindent. The first puzzle includes this complete example:
+Lily Code Garden opens each new board with a **Goal** and an empty Python
+editor. Choose **Show hint** or press **F6** for a clue, and choose **Next hint**
+if you need more help. **Commands** opens the language reference. Drafts you
+write save automatically. Press **Tab** to indent or **Shift+Tab** to unindent.
 
-```python
-fill()
-hop(east)
-water()
-wait()
-gather()
-hop(east)
-water()
-wait()
-gather()
-```
+Use **Check** to forecast your program. Check starts lessons from a fresh
+board and previews nurseries from their current state. It reports the expected
+harvest and action count or marks the command that would fail. Open **Review**
+and use the slider or **Left/Right** to see Pondbot's position, water supply,
+and plants after each action. Choose **Back to board** to return to play.
+Use **Run / Ctrl+Enter** to run or pause, **Step / F10** for one command, and
+**F9** to place a breakpoint at the cursor. **Stop** lets you edit while keeping
+the current board visible. **Reset board** returns it to its starting state.
+**Esc** closes the editor.
 
 In **Review** or **Best program**, choose **Play** or press **Space** with the timeline focused to watch the preview advance. Choose **Pause** or move the slider to stop at an action. Playing again at the end restarts the preview.
 
@@ -263,7 +264,7 @@ Choose **Breakpoints** or press **Ctrl+F9** to list all the marks in the current
 
 Choose **Mute all** in the panel to skip line breakpoints during live runs. You can still navigate the marks in Review and use temporary stops such as **Run to action**. Choose **Unmute** or close the editor to restore the pauses.
 
-The first three lessons are available when you arrive. A completed puzzle adds its lilies to the garden total once. Later sets open at **2**, **8**, **18**, and **26** earned lilies. The lesson list shows the requirement beside each locked puzzle. After a clear, press **Ctrl+Page Down** or choose **Next lesson** to open the first available unfinished puzzle. Earlier drafts and completed boards stay accessible.
+The first three lessons are available when you arrive. A completed puzzle adds its lilies to the garden total once. Later sets open at **2**, **8**, **18**, and **26** earned lilies. **Paired springs**, **Spur survey**, and **Causeway circuit** unlock at **36**, **42**, and **48** earned lilies. The lesson list shows the requirement beside each locked puzzle. After a clear, press **Ctrl+Page Down** or choose **Next lesson** to open the first available unfinished puzzle. Earlier drafts and completed boards stay accessible.
 
 Lily Code Garden uses Python 3.10 or newer to parse the garden language. The supported subset includes Pondbot calls, `def`, `if` / `elif` / `else`, `while`, `for` with `range()`, `break`, and `continue`. The game interprets these through Pondbot's board simulator. The Python executable is found on `PATH`. Set `FROG_GARDEN_PYTHON` to its full path if needed.
 
@@ -271,13 +272,21 @@ Use `hop(east)` to move one tile. The game provides `north`, `east`, `south`, an
 
 In **Nursery beds**, sow a lily on a prepared brown bed with `plant()`. Test for a bed with `empty_bed()` or look ahead with `empty_bed(east)`. A new lily needs water before it can grow. The harvest target includes both seedbeds and lilies already planted.
 
-**Switchback beds** opens at 26 earned lilies. Use the stop number in a `for` loop to choose which way to turn off the causeway. The Python starter tends the two west beds and remembers the spring column. Plan a refill and the mirrored east sweep to harvest all four lilies. The action target is 36.
+**Switchback beds** opens at 26 earned lilies. Its spurs branch off a central
+causeway, and its action target is 36.
 
-**Open nursery** is a practice board that opens at 26 earned lilies. Harvested beds can be planted again. Its starter program uses `while True` to tend two rows until you pause or stop it. New runs start from the current position and crops. **Reset board** clears the board and returns Pondbot to the spring. **Check** previews up to 256 actions on a copy of the live board.
+**Open nursery** also opens at 26 earned lilies. Harvested beds can be planted
+again. Write a program that can keep producing, or set a **Harvest target**
+and see how efficiently Pondbot can reach it. New runs start from the current
+position and crops. **Reset board** clears the board and returns Pondbot to the
+spring. **Check** previews up to 256 actions on a copy of the live board.
 
-Each live harvest in a nursery adds one nursery lily to your saved balance. When Pondbot is stopped in Open nursery, spend **12 nursery lilies** to unlock **Willow nursery**. It has five renewable seedbeds and a gap in the south row. Extend the starter to tend both banks and keep earning lilies. Lesson unlocks use the lilies from first clears of scored puzzles.
+Live nursery harvests build a shared balance for upgrades. While Pondbot is
+stopped in Open nursery, spend **12 nursery lilies** to unlock **Willow
+nursery**, with five renewable beds and a gap in the south row. First clears of
+scored puzzles fund lesson unlocks.
 
-After unlocking Willow nursery, spend **24 nursery lilies** on the reservoir upgrade. The next fill gives Pondbot six doses in every nursery. In Willow nursery, move `fill()` ahead of the two bank sweeps to tend all five beds on one fill. Scored lessons use a three-dose tank.
+After unlocking Willow nursery, spend **24 nursery lilies** on the reservoir upgrade. The next fill gives Pondbot six doses in every nursery. Willow nursery's five beds can be watered from one full reservoir. Scored lessons use a three-dose tank.
 
 After fitting the reservoir, spend **32 nursery lilies** on the reach tool. It lets Pondbot plant or water an adjacent bed in the nurseries. A lily watered before a hop can ripen during the hop. Use `has_reach_tool()` to check availability in Python. Classic Pondbot uses commands such as `plant east` and `water east`.
 
@@ -289,44 +298,22 @@ if has_reach_tool() and empty_bed(east) and has_water():
     gather()
 ```
 
-Spend **40 nursery lilies** after buying the reach tool to unlock **Lotus marsh**. Its purple lotus beds need two water doses and ripen three actions after their final watering. A ripe lotus adds three nursery lilies to your balance. Tend the neighboring lily while the lotus ripens. The starter shows one pair, and a six-dose fill can cover both pairs for eight nursery lilies per circuit.
+Spend **40 nursery lilies** after buying the reach tool to unlock **Lotus marsh**. Its purple lotus beds need two water doses and ripen three actions after their final watering. A ripe lotus adds three nursery lilies to your balance.
 
 After opening Lotus marsh, spend **56 nursery lilies** on the harvest hook. Use `gather(direction)` from the neighboring tile when a crop is ripe. Check ownership with `has_harvest_hook()` in Python. Classic Pondbot uses commands such as `gather north`.
 
-In Willow nursery, the center path gives Pondbot access to both banks. Tend each bed on the way out and gather on the way back. The same route also works in Lotus marsh.
-
-```python
-def tend(heading):
-    if empty_bed(heading):
-        plant(heading)
-    while thirsty(heading):
-        water(heading)
-
-def collect(heading):
-    if ripe(heading):
-        gather(heading)
-
-fill()
-for _ in range(3):
-    hop(east)
-    tend(north)
-    tend(south)
-
-for _ in range(3):
-    collect(north)
-    collect(south)
-    hop(west)
-```
-
-After buying the harvest hook, spend **72 nursery lilies** to unlock **Stone ring nursery**. Each bank has two lotus beds and two lily beds and needs a full six-dose tank. The starter tends one bank and stops at the opposite spring. Run it again to tend the next bank, or change its outer `if spring():` to `while spring():` in Python to keep circling. The first circuit plants and waters all eight beds. Each later circuit gathers **16 nursery lilies** and replants while staying on the path. If you stop mid-sweep, hop to either spring before starting the script again.
+After buying the harvest hook, spend **72 nursery lilies** to unlock **Stone
+ring nursery**. Each bank has two lotus beds and two lily beds, which need six
+doses of water in total. There are two springs on the circuit.
 
 After unlocking Stone ring nursery, spend **96 nursery lilies** on **Speed control**. In any nursery, choose 1×, 2×, or 4× beside **Run**, or press **F8** to cycle through them. You can change speed during a run. Crops still ripen after the same number of actions, and **Step** and breakpoints work at every speed.
 
-After fitting speed control, spend **128 nursery lilies** to unlock **Alder Crossing**. The south bank needs four doses and yields five lilies. The north bank needs six doses and yields eight. The Python and Classic starters work from either spring. They harvest the nearby bank and cross to the other spring. In Python, replace the final `if spring():` with `while spring() and harvest_count() < harvest_target():` to repeat the route, checking the target at each spring.
+After fitting speed control, spend **128 nursery lilies** to unlock **Alder
+Crossing**. The two banks have different shapes and different water needs.
 
 Use `harvest_count()` for lilies earned by the current program and `action_count()` for completed board actions. A new run starts both at zero even when the nursery already has crops. Pausing, stepping, or resuming an active run keeps its counts. A lotus adds three to the harvest count. Check and Review use their own preview counts. In Classic Pondbot, use `harvest_count` and `action_count` in comparisons.
 
-Set **Harvest target** in a nursery and read it with `harvest_target()` in Python or `harvest_target` in Classic Pondbot. Each nursery remembers its own target. In Stone ring nursery, replace the starter's final `if spring():` with `while spring() and harvest_count() < harvest_target():` and keep its indented body. Change the field to reuse the code for a new quota. Pondbot checks the target at each spring, so it finishes the current bank before stopping. Scored lessons report the board's required harvest.
+Set **Harvest target** in a nursery and read it with `harvest_target()` in Python or `harvest_target` in Classic Pondbot. Each nursery remembers its own target. Read the target from your program so you can reuse the same code with a new quota. Decide where to check it and when to end the run. Scored lessons report the board's required harvest.
 
 Nursery summaries show how many lilies the program gathered, how many actions it completed, whether it met the target, and how many water doses and fills it used. Check reports the preview. Run and Stop report the live program. In Review, scrub through the preview to see its water use and fills at each step. Every successful `fill()` counts, including top-ups.
 
@@ -381,7 +368,7 @@ print("Started at", start, "and hopped", hops, "times")
 
 Use `for bed in range(2):` to count from zero or `for bed in range(2, 0, -1):` to count down. A range takes up to 16 iterations, excludes its stop value, and reads its bounds once on entry. Bounds can come from variables or garden readings. Use `for _ in range(...):` when you just need repetition.
 
-Define reusable functions above their first call. Functions can accept direction parameters, as in `def seek(heading):` with `hop(heading)` inside. `seek(north)` then uses north for that call. Use a bare `return` to end a function early and resume just after its call. The Python starter in **Low water row** uses it to end a sweep when the tank runs dry.
+Define reusable functions above their first call. Functions can accept direction parameters, as in `def seek(heading):` with `hop(heading)` inside. `seek(north)` then uses north for that call. Use a bare `return` to end a function early and resume just after its call.
 
 Use `int` for whole-number parameters and `bool` for parameters that accept `True` or `False`. Leave direction parameters unannotated. A call evaluates its inputs before running the function, so the same route can take a different direction, count, or sensor result each time.
 

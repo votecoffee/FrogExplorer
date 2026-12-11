@@ -121,7 +121,11 @@ var nursery_wallet: Label
 var nursery_upgrade_button: Button
 var nursery_target_row: HBoxContainer
 var nursery_target: SpinBox
+var goal: Label
 var hint: Label
+var hint_button: Button
+var hide_hints_button: Button
+var revealed_hints := 0
 var guide: Label
 var chooser: OptionButton
 var lesson_status: Label
@@ -419,11 +423,28 @@ func _ready() -> void:
  right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
  right.add_theme_constant_override("separation", 9)
  sidebar_scroll.add_child(right)
+ goal = hud.label("", 16, Color("#f3ebb4"))
+ goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ right.add_child(goal)
  info = hud.label("", 17, Color("#b9dccc"))
  right.add_child(info)
  score = hud.label("", 15, Color("#b9dccc"))
  score.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  right.add_child(score)
+ var help_row := HBoxContainer.new()
+ right.add_child(help_row)
+ hint_button = _button(help_row, "Show hint · F6", _reveal_hint)
+ hide_hints_button = _button(help_row, "Hide hints", _hide_hints)
+ var command_button := _button(help_row, "Commands", func(): guide.visible = not guide.visible)
+ command_button.toggle_mode = true
+ command_button.tooltip_text = "Show the command reference for the current language."
+ hint = hud.label("", 15)
+ hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ right.add_child(hint)
+ guide = hud.label("", 15, Color("#b9dccc"))
+ guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ guide.hide()
+ right.add_child(guide)
  nursery_target_row = HBoxContainer.new()
  nursery_wallet = hud.label("", 15, Color("#b9dccc"))
  nursery_wallet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -526,11 +547,6 @@ func _ready() -> void:
  source.breakpoint_toggled.connect(_on_draft_breakpoint_toggled)
  review_controls.hide()
  board = _board_grid(right)
- hint = hud.label("", 15)
- hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
- right.add_child(hint)
- guide = hud.label("", 15, Color("#b9dccc"))
- right.add_child(guide)
  var legend: Label = hud.label("● Pondbot     ~ Spring     # Stone\nA watered lily ripens on the next turn.", 14)
  right.add_child(legend)
  status = hud.label("", 17, Color("#f3ebb4"))
@@ -827,6 +843,8 @@ func _choose(index: int) -> void:
  _commit_target_edit()
  flush_draft()
  _close_best_program()
+ if puzzle != index:
+  revealed_hints = 0
  puzzle = index
  chooser.select(index)
  _load_draft()
@@ -851,19 +869,19 @@ func _buy_nursery_upgrade() -> void:
   return
  if upgrade == Progress.WILLOW_MARKER:
   _choose(Programs.GARDENS.find(Programs.WILLOW_NURSERY))
-  status.text = "Willow nursery unlocked. Run or Step to tend the new beds."
+  status.text = "Willow nursery unlocked. Plan a program for both banks."
  elif upgrade == Progress.LOTUS_MARSH_MARKER:
   _choose(Programs.GARDENS.find(Programs.LOTUS_MARSH))
   status.text = "Lotus marsh unlocked. Tend a neighboring lily while the lotus ripens."
  elif upgrade == Progress.STONE_RING_MARKER:
   _choose(Programs.GARDENS.find(Programs.STONE_RING_NURSERY))
-  status.text = "Stone ring nursery unlocked. Run the starter from either spring to tend one bank."
+  status.text = "Stone ring nursery unlocked. Write a route between the springs."
  elif upgrade == Progress.SPEED_CONTROL_MARKER:
   _refresh_speed_choice()
   status.text = "Speed control fitted. Choose a speed or press F8."
  elif upgrade == Progress.ALDER_CROSSING_MARKER:
   _choose(Programs.GARDENS.find(Programs.ALDER_CROSSING))
-  status.text = "Alder Crossing unlocked. Run the starter to tend the bank by your spring."
+  status.text = "Alder Crossing unlocked. Plan how to tend and cross between the banks."
  else:
   _apply_nursery_tools()
   if upgrade == Progress.RESERVOIR_MARKER:
@@ -1691,13 +1709,29 @@ func _close_draft_comparison() -> void:
   compare_drafts_button.text = "Compare drafts"
 
 func _draft_source(key: String) -> String:
- var item: Dictionary = Programs.GARDENS[puzzle]
  var saved := progress.python_drafts if python_mode else progress.drafts
- return str(saved.get(key, item.python_draft if python_mode else item.draft))
+ return str(saved.get(key, ""))
+
+func _reveal_hint() -> void:
+ if hint_button.disabled:
+  return
+ revealed_hints += 1
+ _refresh_hints()
+
+func _hide_hints() -> void:
+ revealed_hints = 0
+ _refresh_hints()
+
+func _refresh_hints() -> void:
+ var hints: Array = Programs.GARDENS[puzzle].hints
+ hint.visible = revealed_hints > 0
+ hint.text = "\n\n".join(PackedStringArray(hints.slice(0, revealed_hints)))
+ hint_button.text = "Show hint · F6" if revealed_hints == 0 else "Next hint · F6"
+ hint_button.disabled = revealed_hints >= hints.size()
+ hide_hints_button.visible = hint.visible
 
 func _load_draft(reset_board := true) -> void:
  _cancel_draft_rename()
- var item: Dictionary = Programs.GARDENS[puzzle]
  loaded_draft = _draft_source(_draft_key())
  _refresh_draft_choice()
  _color_code(source, python_mode)
@@ -1717,7 +1751,7 @@ func _load_draft(reset_board := true) -> void:
  else:
   _discard_check()
   _stop()
- hint.text = item.hint
+ _refresh_hints()
 
 func _clear_program() -> void:
  running = false
@@ -1746,7 +1780,7 @@ func _reset() -> void:
  if garden.practice:
   garden.harvest_target = progress.nursery_target(Programs.GARDENS[puzzle].id)
   _show_nursery_target()
- status.text = "Run or Step tends the current nursery." if garden.practice else "Harvest every lily. Run or Step starts from a fresh board."
+ status.text = "Run or Step starts from the current nursery." if garden.practice else "Run or Step starts from a fresh board."
  _draw()
 
 func _commit_target_edit() -> void:
@@ -1785,6 +1819,10 @@ func _compile(text: String, python: bool) -> Dictionary:
  return Programs.compile_python(text) if python else Programs.compile(text)
 
 func _compile_draft() -> Array:
+ if source.text.strip_edges().is_empty():
+  status.text = "Type a command in the editor. Use Show hint if you need a starting point."
+  source.grab_focus()
+  return []
  var result := _compile(source.text, python_mode)
  if result.has("error"):
   _line_error(result.error, result.line)
@@ -2445,6 +2483,7 @@ func _nursery_summary(view: Programs) -> String:
 
 func _draw() -> void:
  var item: Dictionary = Programs.GARDENS[puzzle]
+ goal.text = ("Goal · %d lilies in one run\n" % garden.harvest_target if garden.practice else "Goal\n") + str(item.goal)
  var nursery_record := progress.nursery_record(item.id, garden) if garden.practice else {}
  if garden.practice:
   var nursery_best: Vector3i = nursery_record.get("score", Vector3i.ZERO)
@@ -2886,6 +2925,9 @@ func _input(event: InputEvent) -> void:
    get_viewport().set_input_as_handled()
   elif event.ctrl_pressed and event.keycode == KEY_PAGEDOWN and next_lesson_button.visible:
    _continue_lessons()
+   get_viewport().set_input_as_handled()
+  elif event.keycode == KEY_F6 and event.get_modifiers_mask() == 0:
+   _reveal_hint()
    get_viewport().set_input_as_handled()
   elif event.keycode == KEY_SPACE and comparison_slider.has_focus() and event.get_modifiers_mask() == 0:
    _toggle_comparison_playback()

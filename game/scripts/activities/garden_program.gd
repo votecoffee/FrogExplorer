@@ -2,404 +2,153 @@ extends RefCounted
 ## Bounded in-game commands. Programs never execute engine or system code.
 
 const PUZZLES = [
- {"id":"first_bloom", "name":"First bloom", "rows":["~LL"], "target":9, "hint":"Fill at the spring. For each lily: hop east, water, wait, gather.", "draft":"# Harvest two lilies\nfill\nrepeat 2\n  hop east\n  water\n  wait\n  gather\nend\n", "python_draft":"# Harvest two lilies one at a time\nfill()\nhop(east)\nwater()\nwait()\ngather()\nhop(east)\nwater()\nwait()\ngather()\n"},
- {"id":"around_the_stones", "name":"Around the stones", "rows":["~.L#", "##.L", "..L."], "target":16, "hint":"Stones block hops. Use the open corridor to reach all three lilies.", "draft":"# Start at the spring\nfill\nhop east\nhop east\n", "python_draft":"# Start at the spring\nfill()\nhop(east)\nhop(east)\n"},
- {"id":"a_second_drink", "name":"A second drink", "rows":["~.H.", "##.#", ".HL."], "target":21, "hint":"Double lilies need two doses. Return to the spring whenever your tank is empty.", "draft":"# Plan a refill for the double lilies\nfill\n", "python_draft":"# Plan a refill for the double lilies\nfill()\n"},
- {"id":"twin_terraces", "name":"Twin terraces", "unlock_lilies":2, "rows":[".##", "~LL", "~LL"], "target":19, "hint":"Start at the lower spring. The two terraces have the same route. After each bed, return to the spring column and hop north.", "draft":"# Repeat a trip along each terrace\nrepeat 2\n  fill\n  # Tend the row and return west\n  hop north\nend\n", "python_draft":"# Repeat a trip along each terrace\nfor _ in range(2):\n    fill()\n    # Tend the row and return west\n    hop(north)\n"},
- {"id":"reedbank_loop", "name":"Reedbank loop", "unlock_lilies":2, "rows":["~.H#", ".#..", "L#.L", ".H.."], "target":28, "hint":"The tank holds three doses. Pair a double lily with a single lily on each trip, then use the lanes around the stones to refill.", "draft":"# Plan two trips from the spring\nfill\n", "python_draft":"# Plan two trips from the spring\nfill()\n"},
- {"id":"stone_spillway", "name":"Stone spillway", "unlock_lilies":2, "rows":[".###","~LHL",".###","~LHL"], "target":36, "hint":"Start at the lower spring. Each bed has a double lily between two single lilies. Reuse finish_lily after the last dose and refill in the west column.", "draft":"# Reuse this routine after a lily's final dose\nroutine finish_lily\n  wait\n  gather\nend\n\nfill\nhop east\nwater\ncall finish_lily\n", "python_draft":"# Reuse this routine after a lily's final dose\ndef finish_lily():\n    wait()\n    gather()\n\nfill()\nhop(east)\nwater()\nfinish_lily()\n"},
- {"id":"patchwork_beds", "name":"Patchwork beds", "unlock_lilies":8, "rows":["~L.H",".###","~.HL"], "target":26, "hint":"The beds mix empty spaces, single lilies, and double lilies. The starter tends the lower bed. Refill on the west bank to tend the upper bed.", "draft":"# Tend the lower bed, then reuse tend_plot in the upper bed\nroutine tend_plot\n  repeat 2\n    if thirsty\n      water\n    end\n  end\n  if growing\n    wait\n  end\n  if ripe\n    gather\n  end\nend\n\nfill\nrepeat 3\n  hop east\n  call tend_plot\nend\n", "python_draft":"# Tend the lower bed, then reuse tend_plot in the upper bed\ndef tend_plot():\n    for _ in range(2):\n        if thirsty():\n            water()\n    if growing():\n        wait()\n    if ripe():\n        gather()\n\nfill()\nfor _ in range(3):\n    hop(east)\n    tend_plot()\n"},
- {"id":"forked_banks", "name":"Forked banks", "unlock_lilies":8, "rows":["~.L#",".###","~#H#","...#"], "target":20, "hint":"Start at the lower spring. The stone blocks the direct east route here. Reuse the same route routine from the upper spring, where east is open.", "draft":"# Reach both beds by checking whether east is open\nroutine to_lily\n  if clear east\n    repeat 2\n      hop east\n    end\n  else\n    hop south\n    repeat 2\n      hop east\n    end\n    hop north\n  end\nend\n\nfill\ncall to_lily\nwater\n", "python_draft":"# Reach both beds by checking whether east is open\ndef to_lily():\n    if clear(east):\n        for _ in range(2):\n            hop(east)\n    else:\n        hop(south)\n        for _ in range(2):\n            hop(east)\n        hop(north)\n\nfill()\nto_lily()\nwater()\n"},
- {"id":"lantern_rows", "name":"Lantern rows", "unlock_lilies":8, "rows":["~.L.L",".####","~.H##"], "target":22, "hint":"Start at the short bed. Sweep east until the path closes. Walk west to the spring column, hop north twice, then refill and sweep the long bed.", "draft":"# Sweep the short bed, then reuse sweep_east on the long bed\nroutine tend_plot\n  repeat 2\n    if thirsty\n      water\n    end\n  end\n  if growing\n    wait\n  end\n  if ripe\n    gather\n  end\nend\nroutine sweep_east\n  while clear east\n    hop east\n    call tend_plot\n  end\nend\n\nfill\ncall sweep_east\n", "python_draft":"# Sweep the short bed, then reuse sweep_east on the long bed\ndef tend_plot():\n    for _ in range(2):\n        if thirsty():\n            water()\n    if growing():\n        wait()\n    if ripe():\n        gather()\ndef sweep_east():\n    while clear(east):\n        hop(east)\n        tend_plot()\n\nfill()\nsweep_east()\n"},
- {"id":"spring_relay", "name":"Spring relay", "unlock_lilies":8, "rows":["~LHL.",".####","~.HL."], "target":35, "hint":"Sweep the lower bed. Go back west to the spring column and hop north twice. The upper bed takes two tankfuls. Already gathered plots can be crossed again.", "draft":"# Sweep the lower bed, then plan two trips along the upper bed\nroutine tend_plot\n  while thirsty and has_water\n    water\n  end\n  if growing or ripe\n    if growing\n      wait\n    end\n    gather\n  end\nend\nroutine sweep_east\n  while clear east and has_water\n    hop east\n    call tend_plot\n  end\nend\n\nfill\ncall sweep_east\n", "python_draft":"# Sweep the lower bed, then plan two trips along the upper bed\ndef tend_plot():\n    while thirsty() and has_water():\n        water()\n    if growing() or ripe():\n        if growing():\n            wait()\n        gather()\ndef sweep_east():\n    while clear(east) and has_water():\n        hop(east)\n        tend_plot()\n\nfill()\nsweep_east()\n"},
- {"id":"side_channels", "name":"Side channels", "unlock_lilies":18, "rows":["##L#L","~....","#L#L#"], "target":31, "hint":"Follow the center path and look for lilies to the north or south. Return west to refill after the third lily. A second sweep can skip the lilies you already gathered.", "draft":"# Look for lilies off the center path before hopping\nroutine tend_plot\n  water\n  wait\n  gather\nend\nroutine sweep_east\n  while clear east and has_water\n    hop east\n    if lily north\n      hop north\n      call tend_plot\n      hop south\n    end\n    if lily south and has_water\n      hop south\n      call tend_plot\n      hop north\n    end\n  end\nend\n\nfill\ncall sweep_east\n", "python_draft":"# Look for lilies off the center path before hopping\ndef tend_plot():\n    water()\n    wait()\n    gather()\ndef sweep_east():\n    while clear(east) and has_water():\n        hop(east)\n        if lily(north):\n            hop(north)\n            tend_plot()\n            hop(south)\n        if lily(south) and has_water():\n            hop(south)\n            tend_plot()\n            hop(north)\n\nfill()\nsweep_east()\n"},
- {"id":"compass_banks", "name":"Compass banks", "unlock_lilies":18, "rows":["L####","..~..","####H"], "target":17, "hint":"The spring is between two mirrored paths. After the west sweep, return east to the spring. Call sweep again with east along the bank, south toward the lily, and north back to the path.", "draft":"# Sweep west, then reuse the routine with different directions\nroutine tend_bed toward back\n  hop toward\n  while thirsty and has_water\n    water\n  end\n  wait\n  gather\n  hop back\nend\nroutine sweep along branch return_path\n  while clear along and has_water\n    hop along\n    if lily branch\n      call tend_bed branch return_path\n    end\n  end\nend\n\nfill\ncall sweep west north south\n", "python_draft":"# Sweep west, then reuse the routine with different directions\ndef tend_bed(toward, back):\n    hop(toward)\n    while thirsty() and has_water():\n        water()\n    wait()\n    gather()\n    hop(back)\ndef sweep(along, branch, return_path):\n    while clear(along) and has_water():\n        hop(along)\n        if lily(branch):\n            tend_bed(branch, return_path)\n\nfill()\nsweep(west, north, south)\n"},
- {"id":"low_water_row", "name":"Low water row", "unlock_lilies":18, "rows":["~LLHL"], "target":25, "hint":"The first sweep runs out of water at the double lily. Return to the spring, refill, and sweep again. The routine skips plots you already gathered.", "draft":"# Leave the row to refill when a plot still needs water\nroutine sweep\n  while clear east\n    hop east\n    if not lily\n      continue\n    end\n    while thirsty and has_water\n      water\n    end\n    if thirsty\n      break\n    end\n    wait\n    gather\n  end\nend\n\nfill\ncall sweep\n", "python_draft":"# End the sweep early if a lily still needs water\ndef sweep():\n    while clear(east):\n        hop(east)\n        if not lily():\n            continue\n        while thirsty() and has_water():\n            water()\n        if thirsty():\n            return\n        wait()\n        gather()\n\nfill()\nsweep()\n"},
- {"id":"nursery_beds", "name":"Nursery beds", "unlock_lilies":26, "rows":["~B.BL"], "target":16, "hint":"Plant the brown seedbeds, then water and gather their lilies. The starter tends the first bed. Keep moving east and reuse tend to handle a blank path, another seedbed, and a lily already planted.", "draft":"# Tend the first bed, then reuse the routine along the row\nroutine tend\n  if empty_bed\n    plant\n  end\n  if lily\n    water\n    wait\n    gather\n  end\nend\n\nfill\nhop east\ncall tend\n", "python_draft":"# Tend the first bed, then reuse the function along the row\ndef tend():\n    if empty_bed():\n        plant()\n    if lily():\n        water()\n        wait()\n        gather()\n\nfill()\nhop(east)\ntend()\n"},
+ {
+  "id":"first_bloom", "name":"First bloom", "rows":["~LL"], "target":9,
+  "goal":"Harvest both lilies beside the spring.",
+  "hints":["Pondbot starts with an empty tank. The blue tile under it is a spring.",
+           "Try fill() as your first line, then Step to see what changes. A watered lily needs another action before it is ripe."],
+ },
+ {
+  "id":"around_the_stones", "name":"Around the stones", "rows":["~.L#", "##.L", "..L."], "target":16,
+  "goal":"Reach and harvest the three lilies between the stones.",
+  "hints":["A stone blocks a hop, but Pondbot can cross a plot after gathering its lily.",
+           "Trace a walkable route between the plots. Check the movement on its own before you add the growing actions."],
+ },
+ {
+  "id":"a_second_drink", "name":"A second drink", "rows":["~.H.", "##.#", ".HL."], "target":21,
+  "goal":"Harvest all three lilies, including two that need extra water.",
+  "hints":["Check how many drinks the double lilies ask for. The tank holds only three.",
+           "Plan where Pondbot can refill. Water stays in the soil while you make a trip back to the spring."],
+ },
+ {
+  "id":"twin_terraces", "name":"Twin terraces", "unlock_lilies":2, "rows":[".##", "~LL", "~LL"], "target":19,
+  "goal":"Harvest the four lilies on the twin terraces.",
+  "hints":["Look for work that repeats within a terrace and work that repeats between terraces.",
+           "Try writing a function for one terrace. Think about where Pondbot should be when it returns."],
+ },
+ {
+  "id":"reedbank_loop", "name":"Reedbank loop", "unlock_lilies":2, "rows":["~.H#", ".#..", "L#.L", ".H.."], "target":28,
+  "goal":"Harvest four lilies scattered around the reedbank.",
+  "hints":["Count water doses before committing to a trip around the rocks.",
+           "Look for pairs of plants that fit in one tank. Consider whether you can move while a watered plot ripens."],
+ },
+ {
+  "id":"stone_spillway", "name":"Stone spillway", "unlock_lilies":2, "rows":[".###","~LHL",".###","~LHL"], "target":36,
+  "goal":"Harvest both beds along the spillway, six lilies in all.",
+  "hints":["One bed needs four doses, which is more than Pondbot can carry.",
+           "Separate the job of finishing a ripe plant from the route that keeps the tank supplied."],
+ },
+ {
+  "id":"patchwork_beds", "name":"Patchwork beds", "unlock_lilies":8, "rows":["~L.H",".###","~.HL"], "target":26,
+  "goal":"Harvest all four lilies among the empty plots.",
+  "hints":["Walking across the two beds is similar. The plants underfoot can be different.",
+           "Use the crop tests to decide which actions belong on the current tile. Try your plant routine on one bed first."],
+ },
+ {
+  "id":"forked_banks", "name":"Forked banks", "unlock_lilies":8, "rows":["~.L#",".###","~#H#","...#"], "target":20,
+  "goal":"Harvest the two lilies on banks with different paths.",
+  "hints":["The same hop can work at one spring and fail at the other.",
+           "A direction check like clear(east) can help a route function decide whether to take a detour."],
+ },
+ {
+  "id":"lantern_rows", "name":"Lantern rows", "unlock_lilies":8, "rows":["~.L.L",".####","~.H##"], "target":22,
+  "goal":"Harvest three lilies across a short row and a long row.",
+  "hints":["The rows have different lengths. Find a condition that tells you when a row ends.",
+           "A while loop can stop when the path closes. Keep the walking rule separate from the plant checks."],
+ },
+ {
+  "id":"spring_relay", "name":"Spring relay", "unlock_lilies":8, "rows":["~LHL.",".####","~.HL."], "target":35,
+  "goal":"Harvest all five lilies with refills along the spring column.",
+  "hints":["The larger bed alone needs more than one tankful.",
+           "Before continuing a sweep, check both the path and the water level. Use crop tests when revisiting worked ground."],
+ },
+ {
+  "id":"side_channels", "name":"Side channels", "unlock_lilies":18, "rows":["##L#L","~....","#L#L#"], "target":31,
+  "goal":"Harvest four lilies tucked beside the center path.",
+  "hints":["The center path is a useful place to look for side plots.",
+           "Pass a direction to lily() to inspect a neighboring plot before you leave the path."],
+ },
+ {
+  "id":"compass_banks", "name":"Compass banks", "unlock_lilies":18, "rows":["L####","..~..","####H"], "target":17,
+  "goal":"Harvest the lilies on opposite sides of the spring.",
+  "hints":["The two paths share a shape but face different directions.",
+           "Try passing directions into a function so the same idea works on both sides."],
+ },
+ {
+  "id":"low_water_row", "name":"Low water row", "unlock_lilies":18, "rows":["~LLHL"], "target":25,
+  "goal":"Harvest the four lilies despite the small tank.",
+  "hints":["The water supply can run out halfway through a plot.",
+           "Separate skipping an already tended plot from ending a sweep that needs a refill. Python has continue and return for those choices."],
+ },
+ {
+  "id":"nursery_beds", "name":"Nursery beds", "unlock_lilies":26, "rows":["~B.BL"], "target":16,
+  "goal":"Raise and harvest the two empty beds and the lily already planted.",
+  "hints":["The brown tiles are prepared beds, and the bare path is just a path.",
+           "Use empty_bed() to find a place for plant(). An already planted lily does not need that step."],
+ },
  {
   "id":"switchback_beds", "name":"Switchback beds", "unlock_lilies":26, "target":36,
   "rows":["#L##H", "#.##.", "..~..", ".##.#", "H##L#"],
-  "hint":"The lilies are two hops off the causeway. The west stops branch north then south. Return to the spring, refill, and mirror that pattern on the east side.",
-  "draft":"""# Tend the two west stops
-routine tend_spur toward back
-  repeat 2
-    hop toward
-  end
-  while thirsty
-    water
-  end
-  wait
-  gather
-  repeat 2
-    hop back
-  end
-end
-
-fill
-hop west
-call tend_spur north south
-hop west
-call tend_spur south north
-
-# Return to the spring and plan the two east stops
-""",
-  "python_draft":"""# Reuse this route from each stop on the causeway
-def tend_spur(toward, back):
-    for _ in range(2):
-        hop(toward)
-    while thirsty():
-        water()
-    wait()
-    gather()
-    for _ in range(2):
-        hop(back)
-
-spring_column = column()
-fill()
-for stop in range(1, 3):
-    hop(west)
-    if stop == 1:
-        tend_spur(north, south)
-    else:
-        tend_spur(south, north)
-
-# Return to spring_column and mirror the sweep on the east side
-""",
+  "goal":"Harvest all four lilies reached by the spurs off the causeway.",
+  "hints":["From the causeway, different stops lead to plots on different sides. Each spur is two hops deep.",
+           "A loop index or position reading can help choose a direction. Try sharing one function for visiting a spur and returning."],
+ },
+ {
+  "id":"paired_springs", "name":"Paired springs", "unlock_lilies":36, "target":24,
+  "rows":["~LB..", ".###.", "~BH.."],
+  "goal":"Raise and harvest four lilies across two beds with separate springs.",
+  "hints":["The two banks have different mixes of seedbeds and lilies. Check their water needs separately.",
+           "A hop or another growing action can give a watered lily time to ripen. Look for useful work while you wait."],
+ },
+ {
+  "id":"spur_survey", "name":"Spur survey", "unlock_lilies":42, "target":31,
+  "rows":["#L#B#", "~....", "##H#L"],
+  "goal":"Raise and harvest four plots branching from the footpath.",
+  "hints":["A side plot might be empty or already planted. Look ahead before leaving the path.",
+           "Try one function for a side trip. Give it directions for leaving the path and getting back."],
+ },
+ {
+  "id":"causeway_circuit", "name":"Causeway circuit", "unlock_lilies":48, "target":41,
+  "rows":[".HL~.", ".###.", "L...B", ".###.", ".~BH."],
+  "goal":"Raise and harvest six lilies across both banks and the middle causeway.",
+  "hints":["The springs sit at opposite ends of the garden. Decide which plots belong to each tankful.",
+           "Separate movement between beds from tending a plot. A function can handle empty beds, doubles and plants that are already ripe."],
  },
 ]
 const OPEN_NURSERY := {
  "id":"open_nursery", "name":"Open nursery", "unlock_lilies":26, "practice":true,
  "rows":[".BB","~..",".BB"],
- "hint":"Harvested beds are ready to plant again. Stop keeps the current garden. Reset board clears it and returns Pondbot to the spring.",
- "draft":"""# Keep both nursery rows growing
-routine tend_row toward back
-  fill
-  hop toward
-  repeat 2
-    hop east
-    if empty_bed
-      plant
-    end
-    if thirsty
-      water
-    end
-    if growing
-      wait
-    end
-    if ripe
-      gather
-    end
-  end
-  repeat 2
-    hop west
-  end
-  hop back
-end
-
-# Find the spring even if the previous run stopped between beds
-while clear west
-  hop west
-end
-if not spring
-  if spring north
-    hop north
-  else
-    hop south
-  end
-end
-
-while always
-  call tend_row north south
-  call tend_row south north
-end
-""",
- "python_draft":"""# Keep both nursery rows growing
-def tend_row(toward, back):
-    fill()
-    hop(toward)
-    for _ in range(2):
-        hop(east)
-        if empty_bed():
-            plant()
-        if thirsty():
-            water()
-        if growing():
-            wait()
-        if ripe():
-            gather()
-    for _ in range(2):
-        hop(west)
-    hop(back)
-
-# Find the spring even if the previous run stopped between beds
-while clear(west):
-    hop(west)
-if not spring():
-    if spring(north):
-        hop(north)
-    else:
-        hop(south)
-
-while True:
-    tend_row(north, south)
-    tend_row(south, north)
-""",
+ "goal":"Keep the four seedbeds producing new harvests.",
+ "hints":["A harvested seedbed is ready for another planting.",
+          "Try automating one bed from planting to gathering. Then ask how the program can get back to a spring and repeat."],
 }
 const WILLOW_NURSERY := {
  "id":"willow_nursery", "name":"Willow nursery", "practice":true,
  "rows":[".BBB","~...",".B.B"],
- "hint":"Tend both banks, including the gap in the south row. Three water doses cover the north bank. Harvested beds can be planted again.",
- "draft":"""# Tend one bed, then extend the route to both banks
-routine tend
-  if empty_bed
-    plant
-  end
-  if thirsty and has_water
-    water
-  end
-  if growing
-    wait
-  end
-  if ripe
-    gather
-  end
-end
-
-fill
-hop north
-hop east
-call tend
-""",
- "python_draft":"""# Tend one bed, then extend the route to both banks
-def tend():
-    if empty_bed():
-        plant()
-    if thirsty() and has_water():
-        water()
-    if growing():
-        wait()
-    if ripe():
-        gather()
-
-fill()
-hop(north)
-hop(east)
-tend()
-""",
+ "goal":"Keep harvesting from both banks around the gap in the south row.",
+ "hints":["Which positions along the center path line up with beds?",
+          "Before attempting to plant, look for an empty bed. Plan a refill if a single tank cannot cover the beds you chose."],
 }
 const LOTUS_MARSH := {
  "id":"lotus_marsh", "name":"Lotus marsh", "practice":true,
  "rows":[".XB.","~...",".BX."],
- "hint":"Lotus beds need two doses and ripen three actions after the final watering. Tend a neighboring lily while you wait. Each ripe lotus earns three nursery lilies.",
- "draft":"""# Tend a lotus and its neighbor. Extend the route to the south bank.
-routine tend_ahead heading
-  if empty_bed heading
-    plant heading
-  end
-  while thirsty heading and has_water
-    water heading
-  end
-end
-
-fill
-hop north
-call tend_ahead east
-hop east
-call tend_ahead east
-gather
-hop east
-gather
-""",
- "python_draft":"""# Tend a lotus and its neighbor. Extend the route to the south bank.
-def tend_ahead(heading):
-    if empty_bed(heading):
-        plant(heading)
-    while thirsty(heading) and has_water():
-        water(heading)
-
-fill()
-hop(north)
-tend_ahead(east)
-hop(east)
-tend_ahead(east)
-gather()
-hop(east)
-gather()
-""",
+ "goal":"Farm both lotuses and lilies to reach the harvest target.",
+ "hints":["A lotus needs two doses and earns three nursery lilies when gathered.",
+          "A lotus needs three more actions after its final watering. See what work you can do at another crop during that time."],
 }
 const STONE_RING_NURSERY := {
  "id":"stone_ring_nursery", "name":"Stone ring nursery", "practice":true,
  "rows":["BXXB#", "....~", ".###.", "~....", "#BXXB"],
- "hint":"Fill at each spring and sweep the next bank. Each bank takes six doses. The first circuit plants the crops. Return on the next circuit to harvest and replant from the path.",
- "draft":"""# Run one bank from either spring.
-routine tend heading
-  if ripe heading
-    gather heading
-  end
-  if empty_bed heading
-    plant heading
-  end
-  while thirsty heading and has_water
-    water heading
-  end
-end
-
-routine sweep along across
-  fill
-  hop across
-  hop across
-  while not spring
-    call tend across
-    hop along
-  end
-end
-
-if spring
-  if column == 0
-    call sweep east north
-  else
-    call sweep west south
-  end
-end
-""",
- "python_draft":"""# Run one bank from either spring. Loop the last block to automate both.
-def tend(heading):
-    if ripe(heading):
-        gather(heading)
-    if empty_bed(heading):
-        plant(heading)
-    while thirsty(heading) and has_water():
-        water(heading)
-
-def sweep(along, across):
-    fill()
-    hop(across)
-    hop(across)
-    while not spring():
-        tend(across)
-        hop(along)
-
-if spring():
-    if column() == 0:
-        sweep(east, north)
-    else:
-        sweep(west, south)
-""",
+ "goal":"Automate repeated harvests around the ring of beds.",
+ "hints":["Each bank needs a full reservoir. There are two springs around the ring.",
+          "Consider letting crops ripen while Pondbot visits the opposite bank. Use crop tests so the next lap can harvest and replant."],
 }
 const ALDER_CROSSING := {
  "id":"alder_crossing", "name":"Alder Crossing", "practice":true,
  "rows":[".BXX#", "~...B", "##.#.", "...~.", "BXB##"],
- "hint":"The south bank takes four doses and the north takes six. Tend the bank by your spring, then take the central crossing to the other one.",
- "draft":"""# Harvest the bank by your spring, then cross to the next one.
-routine tend heading
-  if empty_bed heading
-    plant heading
-  end
-  while thirsty heading and has_water
-    water heading
-  end
-end
-
-routine collect heading
-  while growing heading
-    wait
-  end
-  if ripe heading
-    gather heading
-  end
-end
-
-routine south_bank
-  repeat 3
-    hop west
-    call tend south
-  end
-  repeat 2
-    call collect south
-    hop east
-  end
-  call collect south
-  hop north
-  hop north
-  hop west
-  hop west
-end
-
-routine north_bank
-  repeat 3
-    hop east
-    call tend north
-  end
-  call tend east
-  call collect east
-  call collect north
-  repeat 2
-    hop west
-    call collect north
-  end
-  hop east
-  hop south
-  hop south
-  hop east
-end
-
-if spring
-  fill
-  if row == 3
-    call south_bank
-  else
-    call north_bank
-  end
-end
-""",
- "python_draft":"""# Harvest the bank by your spring, then cross to the next one.
-def tend(heading):
-    if empty_bed(heading):
-        plant(heading)
-    while thirsty(heading) and has_water():
-        water(heading)
-
-def collect(heading):
-    while growing(heading):
-        wait()
-    if ripe(heading):
-        gather(heading)
-
-def south_bank():
-    for _ in range(3):
-        hop(west)
-        tend(south)
-    for _ in range(2):
-        collect(south)
-        hop(east)
-    collect(south)
-    hop(north)
-    hop(north)
-    hop(west)
-    hop(west)
-
-def north_bank():
-    for _ in range(3):
-        hop(east)
-        tend(north)
-    tend(east)
-    collect(east)
-    collect(north)
-    for _ in range(2):
-        hop(west)
-        collect(north)
-    hop(east)
-    hop(south)
-    hop(south)
-    hop(east)
-
-if spring():
-    fill()
-    if row() == 3:
-        south_bank()
-    else:
-        north_bank()
-""",
+ "goal":"Keep the two banks productive through repeated crossings.",
+ "hints":["The banks have different shapes and need different amounts of water.",
+          "Try making a route that starts and ends at a spring. Use your position to decide which bank to handle next."],
 }
 const GARDENS := PUZZLES + [OPEN_NURSERY, WILLOW_NURSERY, LOTUS_MARSH, STONE_RING_NURSERY, ALDER_CROSSING]
 const DIRECTIONS = {"north":Vector2i(0,-1), "east":Vector2i(1,0), "south":Vector2i(0,1), "west":Vector2i(-1,0)}

@@ -6,6 +6,34 @@ const Progress = preload("res://scripts/activities/activity_progress.gd")
 const IDS = ["car_circuit", "balloon_rings", "lily_code_garden"]
 var failures: Array[String] = []
 var checks := 0
+var routes: Dictionary
+
+func fixture_route(id: String, python := false) -> String:
+ return routes[id]["python_draft" if python else "draft"]
+
+func check_expanded_lessons(popup) -> void:
+ var fresh := Progress.new()
+ for id: String in ["paired_springs", "spur_survey", "causeway_circuit"]:
+  var index := Program.PUZZLES.find_custom(func(item: Dictionary) -> bool: return item.id == id)
+  var lesson: Dictionary = Program.PUZZLES[index]
+  var threshold: int = lesson.unlock_lilies
+  check(not fresh.lesson_available(lesson, threshold - 1) and fresh.lesson_available(lesson, threshold),
+   "%s unlocks at %d earned lilies" % [lesson.name, threshold])
+  popup.chooser.item_selected.emit(index)
+  check(popup.puzzle == index and popup.source.text.is_empty() and lesson.goal in popup.goal.text and not popup.hint.visible,
+   "%s starts with a goal, an empty draft, and hidden hints" % lesson.name)
+  press_key(KEY_F6)
+  check(popup.hint.text == lesson.hints[0] and popup.source.text.is_empty(), "%s opens a clue without adding code" % lesson.name)
+  var before: int = popup.progress.earned_lilies()
+  var harvest := Program.puzzle_lilies(lesson)
+  var route := fixture_route(id, true)
+  popup.source.text = route
+  popup.check_button.pressed.emit()
+  check("%d actions to harvest all %d lilies" % [lesson.target, harvest] in popup.status.text and popup.garden.turn == 0,
+   "%s has a Python route at its action target" % lesson.name)
+  await finish_by_steps(popup, route)
+  check(popup.progress.solved.has(id) and popup.progress.earned_lilies() == before + harvest,
+   "%s credits the first completed harvest" % lesson.name)
 
 func check(value: bool, message: String) -> void:
  checks += 1
@@ -349,7 +377,8 @@ func check_switchback_beds(popup, index: int) -> void:
  var earned: int = popup.progress.earned_lilies()
  popup.chooser.item_selected.emit(index)
  check(popup.puzzle == index and not popup.chooser.is_item_disabled(index) and popup.board.columns == 5 and popup.board.get_child_count() == 25 and popup.garden.cell == Vector2i(2, 2), "Switchback beds opens with a five-by-five board and a central spring")
- var starter: String = popup.source.text
+ var starter := fixture_route("switchback_beds", true)
+ popup.source.text = starter
  popup.check_button.pressed.emit()
  check("2 of 4 lilies harvested in 18 actions" in popup.status.text and popup.garden.turn == 0 and popup.progress.earned_lilies() == earned, "The starter uses the stop number to reach the two west beds")
 
@@ -592,7 +621,7 @@ func check_willow_nursery(popup, open_nursery: int) -> void:
  var earned: int = popup.progress.earned_lilies()
  var balance: int = popup.progress.nursery_balance()
  check(balance > 0 and balance < Progress.WILLOW_COST and popup.nursery_upgrade_button.disabled and popup.chooser.is_item_disabled(willow), "Live harvests remain in the nursery balance and Willow nursery starts locked")
- popup.source.text = Program.OPEN_NURSERY.python_draft
+ popup.source.text = fixture_route(Program.OPEN_NURSERY.id, true)
  press_key(KEY_ENTER, true)
  for action in Program.MAX_STEPS:
   if not popup.running or popup.progress.nursery_balance() >= Progress.WILLOW_COST:
@@ -602,10 +631,11 @@ func check_willow_nursery(popup, open_nursery: int) -> void:
  popup.stop_button.pressed.emit()
  popup.nursery_upgrade_button.pressed.emit()
  check(popup.puzzle == willow and popup.garden.practice and popup.garden.plants.size() == 5 and popup.progress.nursery_balance() == 0 and popup.progress.earned_lilies() == earned and "Upgrade reservoir" in popup.nursery_upgrade_button.text, "Buying Willow nursery opens five renewable beds and shows the next upgrade")
+ popup.source.text = fixture_route(Program.WILLOW_NURSERY.id, true)
  popup.check_button.pressed.emit()
  check("Harvested 1 in 7 actions" in popup.status.text and popup.progress.nursery_balance() == 0 and popup.garden.turn == 0, "Check forecasts the Willow starter without crediting its harvest")
 
- popup.source.text = Program.OPEN_NURSERY.python_draft.replace("range(2)", "range(3)")
+ popup.source.text = fixture_route(Program.OPEN_NURSERY.id, true).replace("range(2)", "range(3)")
  press_key(KEY_ENTER, true)
  for action in Program.MAX_STEPS:
   if not popup.running or popup.garden.harvested >= 5:
@@ -619,7 +649,7 @@ func check_willow_nursery(popup, open_nursery: int) -> void:
 func check_nursery_reservoir(popup, open_nursery: int) -> void:
  var willow := Program.GARDENS.find(Program.WILLOW_NURSERY)
  popup.chooser.item_selected.emit(willow)
- var bank_sweep: String = Program.OPEN_NURSERY.python_draft.replace("range(2)", "range(3)")
+ var bank_sweep: String = fixture_route(Program.OPEN_NURSERY.id, true).replace("range(2)", "range(3)")
  popup.source.text = bank_sweep
  press_key(KEY_ENTER, true)
  for action in Program.MAX_STEPS:
@@ -658,7 +688,7 @@ func check_reach_tool(popup) -> String:
  popup.check_button.pressed.emit()
  check(popup.output_text.text.ends_with(" · False") and "requires the reach tool" in popup.status.text and popup.checked_route.actions.is_empty(), "Directional planting waits for the nursery upgrade")
 
- popup.source.text = Program.OPEN_NURSERY.python_draft.replace("range(2)", "range(3)")
+ popup.source.text = fixture_route(Program.OPEN_NURSERY.id, true).replace("range(2)", "range(3)")
  press_key(KEY_ENTER, true)
  for action in Program.MAX_STEPS:
   if not popup.running or popup.progress.nursery_balance() >= Progress.REACH_TOOL_COST:
@@ -733,9 +763,11 @@ func check_lotus_marsh(popup, reach_route: String) -> String:
  popup.nursery_upgrade_button.pressed.emit()
  check(popup.puzzle == marsh and not popup.chooser.is_item_disabled(marsh) and popup.progress.nursery_balance() == 0 and popup.nursery_upgrade_button.disabled and "Buy harvest hook" in popup.nursery_upgrade_button.text and popup.garden.water_capacity == 6 and popup.garden.reach_tool and popup.garden.plants.size() == 4, "Lotus marsh opens four renewable beds and offers the harvest hook")
 
+ popup.source.text = fixture_route(Program.LOTUS_MARSH.id, true)
  popup.check_button.pressed.emit()
  check("Harvested 4 in 11 actions" in popup.status.text and popup.garden.turn == 0 and popup.progress.nursery_balance() == 0, "The Python starter tends one pair for four lilies without spending live water or crediting the balance")
  popup.language.item_selected.emit(1)
+ popup.source.text = fixture_route(Program.LOTUS_MARSH.id)
  popup.check_button.pressed.emit()
  check("Harvested 4 in 11 actions" in popup.status.text, "The Classic starter also tends a lotus and its neighbor")
  popup.language.item_selected.emit(0)
@@ -878,10 +910,12 @@ func check_stone_ring_nursery(popup, hook_route: String) -> void:
  var remaining := balance - Progress.STONE_RING_COST
  check(popup.puzzle == ring and popup.nursery_upgrade_button.disabled and "Buy speed control" in popup.nursery_upgrade_button.text and popup.garden.cell == Vector2i(0, 3) and popup.garden.water_capacity == 6 and popup.garden.reach_tool and popup.garden.harvest_hook and popup.garden.plants.size() == 8 and popup.progress.nursery_balance() == remaining, "The purchase opens eight beds at the west spring and preserves the change")
 
- var starter: String = popup.source.text
+ var starter := fixture_route(Program.STONE_RING_NURSERY.id, true)
+ popup.source.text = starter
  popup.check_button.pressed.emit()
  check("Harvested 0 in 17 actions" in popup.status.text and popup.checked_route.preview.cell == Vector2i(4, 1) and popup.checked_route.preview.tank == 0 and popup.garden.turn == 0, "The Python starter waters the first bank on one tank and ends at the east spring")
  popup.language.item_selected.emit(1)
+ popup.source.text = fixture_route(Program.STONE_RING_NURSERY.id)
  popup.check_button.pressed.emit()
  check("Harvested 0 in 17 actions" in popup.status.text and popup.checked_route.preview.cell == Vector2i(4, 1), "Classic Pondbot surveys the same bank and reaches the east spring")
  popup.language.item_selected.emit(0)
@@ -907,7 +941,7 @@ func check_stone_ring_nursery(popup, hook_route: String) -> void:
 func check_nursery_speed(popup) -> void:
  press_key(KEY_F8)
  check(not popup.speed_choice.visible and popup.speed_choice.get_selected_id() == 1, "Nursery speeds stay locked before purchase")
- popup.source.text = Program.STONE_RING_NURSERY.python_draft.replace("\nif spring():", "\nwhile spring():")
+ popup.source.text = fixture_route(Program.STONE_RING_NURSERY.id, true).replace("\nif spring():", "\nwhile spring():")
  press_key(KEY_ENTER, true)
  for action in Program.MAX_STEPS:
   if not popup.running or popup.progress.nursery_balance() >= Progress.SPEED_CONTROL_COST:
@@ -968,12 +1002,12 @@ func check_nursery_speed(popup) -> void:
 func check_run_counters(popup, hook_route: String) -> void:
  popup.chooser.item_selected.emit(Program.GARDENS.find(Program.STONE_RING_NURSERY))
  var balance: int = popup.progress.nursery_balance()
- popup.source.text = Program.STONE_RING_NURSERY.python_draft.replace("\nif spring():", "\nwhile spring() and harvest_count() < 32:")
+ popup.source.text = fixture_route(Program.STONE_RING_NURSERY.id, true).replace("\nif spring():", "\nwhile spring() and harvest_count() < 32:")
  popup.check_button.pressed.emit()
  check("Harvested 32 in 118 actions" in popup.status.text and popup.checked_route.preview.cell == Vector2i(0, 3) and popup.progress.nursery_balance() == balance, "The Stone ring harvest quota stops at the spring after earning 32 lilies in Check")
 
  popup.chooser.item_selected.emit(Program.GARDENS.find(Program.LOTUS_MARSH))
- await finish_by_steps(popup, Program.LOTUS_MARSH.python_draft + "hop(west)\nhop(west)\nhop(south)\n")
+ await finish_by_steps(popup, fixture_route(Program.LOTUS_MARSH.id, true) + "hop(west)\nhop(west)\nhop(south)\n")
  var starting_turn: int = popup.garden.turn
  var starting_harvest: int = popup.garden.harvested
  var starting_balance: int = popup.progress.nursery_balance()
@@ -1027,7 +1061,7 @@ func check_nursery_target(popup) -> void:
  var marsh := Program.GARDENS.find(Program.LOTUS_MARSH)
  popup.chooser.item_selected.emit(ring)
  var starting_balance: int = popup.progress.nursery_balance()
- var program: String = Program.STONE_RING_NURSERY.python_draft.replace("\nif spring():", "\nwhile spring() and harvest_count() < harvest_target():")
+ var program: String = fixture_route(Program.STONE_RING_NURSERY.id, true).replace("\nif spring():", "\nwhile spring() and harvest_count() < harvest_target():")
  popup.source.text = program
  popup.check_button.pressed.emit()
  check(popup.nursery_target_row.visible and int(popup.nursery_target.value) == 32 and "Harvested 32 in 118 actions" in popup.status.text, "Python reads Stone ring's default harvest target")
@@ -1941,8 +1975,9 @@ func check_alder_crossing(popup) -> void:
  var buy: Button = popup.nursery_upgrade_button
  var offer := buy.visible and not buy.disabled and buy.text == "Unlock Alder Crossing · 128 lilies"
  buy.pressed.emit()
- var starter: String = Program.ALDER_CROSSING.python_draft
- check(saved == OK and offer and popup.puzzle == alder and not popup.chooser.is_item_disabled(alder) and popup.source.text == starter and popup.garden.cell == Vector2i(3, 3) and popup.garden.water_capacity == 6 and popup.garden.reach_tool and popup.garden.harvest_hook and popup.speed_choice.visible and popup.garden.plants.size() == 7 and popup.world.garden_root.get_child_count() > 25 and popup.progress.nursery_balance() == balance, "Buying Alder Crossing opens seven beds and both banks with its starter and prior tools")
+ var starter: String = fixture_route(Program.ALDER_CROSSING.id, true)
+ check(saved == OK and offer and popup.puzzle == alder and not popup.chooser.is_item_disabled(alder) and popup.source.text.is_empty() and popup.garden.cell == Vector2i(3, 3) and popup.garden.water_capacity == 6 and popup.garden.reach_tool and popup.garden.harvest_hook and popup.speed_choice.visible and popup.garden.plants.size() == 7 and popup.world.garden_root.get_child_count() > 25 and popup.progress.nursery_balance() == balance, "Buying Alder Crossing opens seven beds with an empty draft and retains prior tools")
+ popup.source.text = starter
 
  popup.check_button.pressed.emit()
  var south: Program = popup.checked_route.get("preview")
@@ -1958,7 +1993,7 @@ func check_alder_crossing(popup) -> void:
  popup.language.item_selected.emit(1)
  popup.nursery_target.value = 13
  popup._reset()
- var classic_loop: String = Program.ALDER_CROSSING.draft.replace("\nif spring\n", "\nwhile spring and harvest_count < harvest_target\n")
+ var classic_loop: String = fixture_route(Program.ALDER_CROSSING.id).replace("\nif spring\n", "\nwhile spring and harvest_count < harvest_target\n")
  popup.source.text = classic_loop
  popup.check_button.pressed.emit()
  var circuit: Program = popup.checked_route.get("preview")
@@ -3241,6 +3276,12 @@ func travel(game, id: String) -> bool:
  return game.travel.current_id == id
 
 func run(game) -> void:
+ var route_data = JSON.parse_string(FileAccess.get_file_as_string("res://data/garden_smoke_routes.json"))
+ if not route_data is Dictionary:
+  push_error("Missing Lily Code Garden smoke-test routes.")
+  await game.shutdown(1)
+  return
+ routes = route_data
  var t: WorldTravel = game.travel
  check(game.activities.progress.folder.is_empty(), "Activity smoke keeps records and garden drafts in memory")
  check_nursery_storage()
@@ -3404,13 +3445,13 @@ func run(game) -> void:
  var patchwork_solution := "routine water_plot\n  repeat 2\n    if thirsty\n      if has_water\n        water\n      end\n    end\n  end\nend\nroutine finish_plot\n  if growing\n    wait\n  end\n  if ripe\n    gather\n  end\nend\nfill\nhop east\nhop east\ncall water_plot\nhop east\ncall water_plot\ncall finish_plot\nhop west\ncall finish_plot\nhop west\nhop west\nhop north\nhop north\nfill\nhop east\ncall water_plot\ncall finish_plot\nhop east\nhop east\ncall water_plot\ncall finish_plot"
  var banks_solution := "routine to_lily\n  if clear east\n    repeat 2\n      hop east\n    end\n  else\n    hop south\n    repeat 2\n      hop east\n    end\n    hop north\n  end\nend\nroutine to_spring\n  if clear west\n    repeat 2\n      hop west\n    end\n  else\n    hop south\n    repeat 2\n      hop west\n    end\n    hop north\n  end\nend\nroutine tend\n  repeat 2\n    if thirsty\n      water\n    end\n  end\n  wait\n  gather\nend\nfill\ncall to_lily\ncall tend\ncall to_spring\nrepeat 2\n  hop north\nend\ncall to_lily\ncall tend\n"
  var lantern_solution := "routine tend_plot\n  repeat 2\n    if thirsty\n      water\n    end\n  end\n  if growing\n    wait\n  end\n  if ripe\n    gather\n  end\nend\nroutine sweep_east\n  while clear east\n    hop east\n    call tend_plot\n  end\nend\nfill\ncall sweep_east\nwhile clear west\n  hop west\nend\nrepeat 2\n  hop north\nend\nfill\ncall sweep_east\n"
- var relay_solution: String = Program.PUZZLES[9].draft + "while not spring and clear west\n  hop west\nend\nrepeat 2\n  hop north\nend\nfill\ncall sweep_east\nwhile not spring and clear west\n  hop west\nend\nfill\ncall sweep_east\n"
- var channels_solution: String = Program.PUZZLES[10].draft + "while not spring\n  hop west\nend\nfill\ncall sweep_east\n"
- var compass_solution: String = Program.PUZZLES[11].draft + "while not spring\n  hop east\nend\ncall sweep east south north\n"
- var low_water_solution: String = Program.PUZZLES[12].draft + "while not spring\n  hop west\nend\nfill\ncall sweep\n"
- var nursery_sweep: String = Program.PUZZLES[13].draft + "while clear east\n  hop east\n  call tend\nend\n"
- var switchback := Program.PUZZLES.size() - 1
- var switchback_solution: String = Program.PUZZLES[switchback].draft + "while not spring\n  hop east\nend\nfill\nhop east\ncall tend_spur south north\nhop east\ncall tend_spur north south\n"
+ var relay_solution: String = fixture_route(Program.PUZZLES[9].id) + "while not spring and clear west\n  hop west\nend\nrepeat 2\n  hop north\nend\nfill\ncall sweep_east\nwhile not spring and clear west\n  hop west\nend\nfill\ncall sweep_east\n"
+ var channels_solution: String = fixture_route(Program.PUZZLES[10].id) + "while not spring\n  hop west\nend\nfill\ncall sweep_east\n"
+ var compass_solution: String = fixture_route(Program.PUZZLES[11].id) + "while not spring\n  hop east\nend\ncall sweep east south north\n"
+ var low_water_solution: String = fixture_route(Program.PUZZLES[12].id) + "while not spring\n  hop west\nend\nfill\ncall sweep\n"
+ var nursery_sweep: String = fixture_route(Program.PUZZLES[13].id) + "while clear east\n  hop east\n  call tend\nend\n"
+ var switchback := Program.PUZZLES.find_custom(func(item: Dictionary) -> bool: return item.id == "switchback_beds")
+ var switchback_solution: String = fixture_route(Program.PUZZLES[switchback].id) + "while not spring\n  hop east\nend\nfill\nhop east\ncall tend_spur south north\nhop east\ncall tend_spur north south\n"
  var solutions := [
   "fill\nrepeat 2\nhop east\nwater\nwait\ngather\nend",
   "fill\nhop east\nhop east\nwater\nwait\ngather\nhop south\nhop east\nwater\nwait\ngather\nhop west\nhop south\nwater\nwait\ngather",
@@ -3428,7 +3469,7 @@ func run(game) -> void:
   nursery_sweep,
   switchback_solution,
  ]
- check(solutions.size() == Program.PUZZLES.size(), "Every garden has a smoke-test solution")
+ check(switchback == solutions.size() - 1, "The original scored gardens retain their smoke-test routes")
  for index in solutions.size():
   var program := Program.new()
   program.load_puzzle(index)
@@ -3471,7 +3512,17 @@ func run(game) -> void:
   popup.progress.drafts.erase("compass_banks")
   popup.progress.python_drafts.erase("low_water_row")
   popup._draw()
-  check(popup.python_mode and popup.language.selected == 0 and popup.source.indent_use_spaces and "fill()" in popup.source.text, "The keyboard editor opens in Python")
+  check(popup.python_mode and popup.language.selected == 0 and popup.source.indent_use_spaces and popup.source.text.is_empty(), "The editor opens with an empty Python draft")
+  check("Harvest both lilies" in popup.goal.text and not popup.hint.visible and not popup.guide.visible, "The goal is visible before the optional hints or command reference")
+  popup.check_button.pressed.emit()
+  check("Type a command" in popup.status.text and popup.garden.turn == 0 and not popup.review_button.visible, "Checking an empty draft offers a starting point without running anything")
+  press_key(KEY_F6)
+  check(popup.hint.visible and popup.hint.text == Program.PUZZLES[0].hints[0] and popup.source.has_focus(), "F6 reveals only the first hint and leaves keyboard focus in the draft")
+  popup.hint_button.pressed.emit()
+  check(Program.PUZZLES[0].hints[1] in popup.hint.text and popup.hint_button.disabled and popup.source.text.is_empty(), "Next hint reveals the second clue without inserting code")
+  popup.hide_hints_button.pressed.emit()
+  check(not popup.hint.visible and not popup.hint_button.disabled, "Hiding hints restores the goal-only view")
+  popup.source.text = fixture_route("first_bloom", true)
   popup.check_button.pressed.emit()
   check("9 actions to harvest all 2 lilies" in popup.status.text and popup.garden.turn == 0 and popup.progress.earned_lilies() == 0, "Check previews a Python starter without moving Pondbot or earning lilies")
   press_key(KEY_F10)
@@ -3486,11 +3537,12 @@ func run(game) -> void:
   popup.check_button.pressed.emit()
   check("Line 2" in popup.status.text and popup.source.get_executing_lines() == PackedInt32Array([1]), "Python syntax errors mark the original editor line")
   popup.language.item_selected.emit(1)
-  check(not popup.python_mode and popup.source.text == Program.PUZZLES[0].draft and popup.progress.python_drafts.get("first_bloom") == "fill()\nif spring()\n    wait()", "Switching language saves the Python draft and opens the classic starter")
+  check(not popup.python_mode and popup.source.text.is_empty() and popup.progress.python_drafts.get("first_bloom") == "fill()\nif spring()\n    wait()", "Switching language saves the Python draft and opens an empty Classic draft")
   game.controls.pending.append("travel_home")
   await frames(4)
   check(t.current_id == IDS[2] and not t.busy, "Game shortcuts are suspended while editing")
-  var starter: String = popup.source.text
+  var starter := fixture_route(Program.PUZZLES[0].id)
+  popup.source.text = starter
   var first_card: Node = popup.board.get_child(0)
   var first_plot: Node = popup.world.garden_root.get_child(0)
   var puzzle_id: String = Program.PUZZLES[0].id
@@ -3690,7 +3742,8 @@ func run(game) -> void:
   popup.chooser.item_selected.emit(5)
   check(not popup.best_panel.visible and not popup.best_button.visible and not popup.review_controls.visible and popup.source.visible, "Changing puzzles closes the saved replay and opens the other draft")
   var spillway: Dictionary = Program.PUZZLES[popup.puzzle]
-  check(spillway.id == "stone_spillway" and popup.board.get_child_count() == 16 and popup.garden.cell == Vector2i(0, 3) and "routine finish_lily" in popup.source.text, "Stone spillway opens at its lower spring with a reusable routine in the draft")
+  check(spillway.id == "stone_spillway" and popup.board.get_child_count() == 16 and popup.garden.cell == Vector2i(0, 3) and popup.source.text.is_empty(), "Stone spillway opens at its lower spring with an empty draft")
+  popup.source.text = fixture_route(spillway.id)
   popup.check_button.pressed.emit()
   check("1 of 6 lilies harvested" in popup.status.text, "The starter routine tends one lily")
   popup.source.text = spillway_solution
@@ -3712,7 +3765,8 @@ func run(game) -> void:
   check(popup.garden.harvested == 6 and popup.progress.garden_best.get(spillway.id, 0) == 36, "Stepping through routine calls completes Stone spillway at the target")
   popup.chooser.item_selected.emit(6)
   var patchwork: Dictionary = Program.PUZZLES[popup.puzzle]
-  check(patchwork.id == "patchwork_beds" and popup.board.get_child_count() == 12 and popup.garden.cell == Vector2i(0, 2) and "if thirsty" in popup.source.text, "Patchwork beds opens with empty plots and a conditional starter program")
+  check(patchwork.id == "patchwork_beds" and popup.board.get_child_count() == 12 and popup.garden.cell == Vector2i(0, 2) and popup.source.text.is_empty(), "Patchwork beds opens with an empty draft and mixed plots")
+  popup.source.text = fixture_route(patchwork.id)
   popup.check_button.pressed.emit()
   check("2 of 4 lilies harvested in 11 actions" in popup.status.text, "The starter handles an empty plot, a double lily, and a single lily")
   popup.source.text = "if ripe\nhop north\nend"
@@ -3746,7 +3800,8 @@ func run(game) -> void:
   check(popup.progress.earned_lilies() == 20 and not popup.chooser.is_item_disabled(12) and popup.chooser.is_item_disabled(13) and "Next unlock · 26" in popup.lesson_status.text, "Eighteen earned lilies open the advanced sweeps and show the nursery milestone")
   popup.chooser.item_selected.emit(7)
   var banks: Dictionary = Program.PUZZLES[popup.puzzle]
-  check(banks.id == "forked_banks" and popup.board.get_child_count() == 16 and popup.garden.cell == Vector2i(0, 2) and "if clear east" in popup.source.text, "Forked banks starts at the blocked bank with a route routine")
+  check(banks.id == "forked_banks" and popup.board.get_child_count() == 16 and popup.garden.cell == Vector2i(0, 2) and popup.source.text.is_empty(), "Forked banks starts at the blocked bank with an empty draft")
+  popup.source.text = fixture_route(banks.id)
   popup.check_button.pressed.emit()
   check("0 of 2 lilies harvested in 6 actions" in popup.status.text, "The starter takes the detour to the double lily")
   popup.source.text = "if not has_water\nfill\nelse\nhop east\nend"
@@ -3776,7 +3831,8 @@ func run(game) -> void:
   check(popup.garden.harvested == 2 and popup.progress.garden_best.get(banks.id, 0) == 20, "The reusable route completes Forked banks at its action target")
   popup.chooser.item_selected.emit(8)
   var lantern: Dictionary = Program.PUZZLES[popup.puzzle]
-  check(lantern.id == "lantern_rows" and popup.board.get_child_count() == 15 and popup.garden.cell == Vector2i(0, 2) and "while clear east" in popup.source.text, "Lantern rows opens with a sweep routine and beds of different lengths")
+  check(lantern.id == "lantern_rows" and popup.board.get_child_count() == 15 and popup.garden.cell == Vector2i(0, 2) and popup.source.text.is_empty(), "Lantern rows opens with beds of different lengths and an empty draft")
+  popup.source.text = fixture_route(lantern.id)
   popup.check_button.pressed.emit()
   check("1 of 3 lilies harvested in 7 actions" in popup.status.text, "The starter sweeps the short bed and stops at the stone")
   popup.source.text = "while ripe\nhop north\nend"
@@ -3827,7 +3883,8 @@ func run(game) -> void:
 
   popup.chooser.item_selected.emit(9)
   var relay: Dictionary = Program.PUZZLES[popup.puzzle]
-  check(relay.id == "spring_relay" and popup.garden.cell == Vector2i(0, 2) and popup.board.get_child_count() == 15 and popup.garden.plants.size() == 5 and "while thirsty and has_water" in popup.source.text, "Spring relay opens with a compound test and five lilies")
+  check(relay.id == "spring_relay" and popup.garden.cell == Vector2i(0, 2) and popup.board.get_child_count() == 15 and popup.garden.plants.size() == 5 and popup.source.text.is_empty(), "Spring relay opens with five lilies and an empty draft")
+  popup.source.text = fixture_route(relay.id)
   popup.check_button.pressed.emit()
   check("2 of 5 lilies harvested in 11 actions" in popup.status.text, "The starter completes the lower bed with one tank")
   popup.review_button.pressed.emit()
@@ -3847,7 +3904,8 @@ func run(game) -> void:
 
   popup.chooser.item_selected.emit(10)
   var channels: Dictionary = Program.PUZZLES[popup.puzzle]
-  check(channels.id == "side_channels" and popup.garden.cell == Vector2i(0, 1) and popup.garden.plants.size() == 4 and "lily north" in popup.source.text, "Side channels opens at the west spring with four off-path lilies")
+  check(channels.id == "side_channels" and popup.garden.cell == Vector2i(0, 1) and popup.garden.plants.size() == 4 and popup.source.text.is_empty(), "Side channels opens at the west spring with four off-path lilies and an empty draft")
+  popup.source.text = fixture_route(channels.id)
   popup.check_button.pressed.emit()
   check("3 of 4 lilies harvested in 19 actions" in popup.status.text, "The Side channels starter checks both sides and tends three lilies on one tank")
   var look_ahead := "fill\nhop east\nif spring west and not spring and thirsty south and not lily north\n  hop south\nend\nwater\nhop north\nif ripe south and lily south and not thirsty south\n  hop south\n  gather\nend\nif lily\n  hop west\nend"
@@ -3864,7 +3922,8 @@ func run(game) -> void:
 
   popup.chooser.item_selected.emit(11)
   var compass: Dictionary = Program.PUZZLES[popup.puzzle]
-  check(compass.id == "compass_banks" and popup.garden.cell == Vector2i(2, 1) and "routine sweep along branch return_path" in popup.source.text, "Compass banks opens with a mirrored route and direction parameters")
+  check(compass.id == "compass_banks" and popup.garden.cell == Vector2i(2, 1) and popup.source.text.is_empty(), "Compass banks opens at its central spring with an empty draft")
+  popup.source.text = fixture_route(compass.id)
   popup.check_button.pressed.emit()
   check("1 of 2 lilies harvested in 8 actions" in popup.status.text, "The starter forwards directions to reach the west lily and return to the bank")
   popup.source.text = compass_solution
@@ -3893,7 +3952,8 @@ func run(game) -> void:
 
   popup.chooser.item_selected.emit(12)
   var low_water: Dictionary = Program.PUZZLES[popup.puzzle]
-  check(low_water.id == "low_water_row" and popup.garden.plants.size() == 4 and "continue" in popup.source.text and "break" in popup.source.text, "Low water row opens with a sweep that can skip and exit")
+  check(low_water.id == "low_water_row" and popup.garden.plants.size() == 4 and popup.source.text.is_empty(), "Low water row opens with four lilies and an empty draft")
+  popup.source.text = fixture_route(low_water.id)
   popup.check_button.pressed.emit()
   check("2 of 4 lilies harvested in 11 actions" in popup.status.text, "The starter leaves the double lily half watered when the tank runs dry")
   var nested_control := "repeat 3\n  while spring\n    wait\n    break\n    hop west\n  end\n  continue\n  hop east\nend\nfill"
@@ -3919,7 +3979,8 @@ func run(game) -> void:
   check(skipped_again and "Best run · 25 / 25 actions" == popup.review_position.text and "Lilies 4 / 4" in popup.info.text, "Replay skips gathered lilies on the second sweep and shows the final harvest")
 
   popup.language.item_selected.emit(0)
-  var low_water_python: String = popup.source.text
+  var low_water_python := fixture_route(low_water.id, true)
+  popup.source.text = low_water_python
   popup.check_button.pressed.emit()
   check("            return" in low_water_python and "2 of 4 lilies harvested in 11 actions" in popup.status.text, "The Python Low water row starter ends its sweep with return")
   low_water_python += "while not spring():\n    hop(west)\nfill()\nsweep()\n"
@@ -3947,7 +4008,8 @@ func run(game) -> void:
   var nursery: Dictionary = Program.PUZZLES[popup.puzzle]
   check(nursery.id == "nursery_beds" and "Lilies 0 / 3" in popup.info.text and "Empty bed" in popup.board.get_child(1).get_child(0).text, "Nursery beds opens with its two seedbeds counted in the harvest goal")
   var bare_scene_size: int = popup.world.garden_root.get_child_count()
-  var nursery_starter: String = popup.source.text
+  var nursery_starter := fixture_route(nursery.id, true)
+  popup.source.text = nursery_starter
   popup.check_button.pressed.emit()
   check("1 of 3 lilies harvested in 6 actions" in popup.status.text and popup.garden.turn == 0, "Check predicts planting and tending the first bed")
   popup.review_button.pressed.emit()
@@ -3982,10 +4044,11 @@ func run(game) -> void:
   best_print_pause.set_pressed_no_signal(false)
 
   await check_switchback_beds(popup, switchback)
+  await check_expanded_lessons(popup)
   var earned_for_practice: int = popup.progress.earned_lilies()
   popup.chooser.item_selected.emit(open_nursery)
-  var practice_start: String = popup.source.text
-  check(popup.puzzle == open_nursery and popup.garden.practice and not popup.score.visible and "while True:" in practice_start, "Open nursery offers continuous Python practice without an action target")
+  var practice_start := fixture_route(Program.OPEN_NURSERY.id, true)
+  check(popup.puzzle == open_nursery and popup.garden.practice and not popup.score.visible and popup.source.text.is_empty() and "32 lilies in one run" in popup.goal.text, "Open nursery offers an empty draft and a configurable harvest goal")
   popup.source.text = "while True:\n    continue\n"
   popup.check_button.pressed.emit()
   check("Line 1" in popup.status.text and "without doing an action" in popup.status.text, "The nursery stops a loop that cannot advance")
@@ -4005,7 +4068,7 @@ func run(game) -> void:
   await finish_by_steps(popup, "hop(north)\nhop(east)\nplant()\n")
   check(popup.garden.turn == 34 and popup.garden.harvested == 4 and popup.garden.plant_status(Vector2i(1, 0)) == "Thirsty ×1", "A new program starts at the current nursery position")
   popup.language.item_selected.emit(1)
-  check(popup.garden.turn == 34 and "while always" in popup.source.text, "Changing source format keeps the nursery state")
+  check(popup.garden.turn == 34 and popup.source.text.is_empty(), "Changing to an empty Classic draft keeps the nursery state")
   popup.language.item_selected.emit(0)
   popup.source.text = "water()\nwait()\ngather()\n"
   popup.check_button.pressed.emit()
