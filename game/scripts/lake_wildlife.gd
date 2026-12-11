@@ -4,6 +4,8 @@ const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const INK := Color("#232628")
 const CREAM := Color("#bbb3a2")
 const SCHOOL_NOTICE := 1.75
+const SCHOOL_WAVE_REACH := 5.35
+const FISH_ESCAPE_INTERVAL := 2.45
 const FORAGE_BOUT := 4.8
 const WATERFOWL_NOTICE := 2.85
 const ALARM_THRESHOLD := .23
@@ -22,6 +24,7 @@ var wake_mesh: ArrayMesh
 var wake_material := StandardMaterial3D.new()
 var forage_ring := TorusMesh.new()
 var frog_positions := PackedVector3Array()
+var school_ready_at := PackedFloat64Array([0.0,0.0])
 
 
 func _ready() -> void:
@@ -205,16 +208,20 @@ func _fish(index: int) -> void:
   Vector3(0,.048,-.012),Vector3(0,.111,.016),Vector3(0,.100,.038),
   Vector3(0,.080,.075),Vector3(0,.048,.108)
  ])
- _blade(fish,Vector3.RIGHT,Vector3(0,.063,.014),dorsal,fin_color,olive)
+ var fins: Array[Dictionary] = []
+ var upper := _blade(fish,Vector3.RIGHT,Vector3(0,.063,.014),dorsal,fin_color,olive)
+ fins.append({"mesh":upper,"anchor":.018 if perch else .050})
  if perch:
-  _blade(fish,Vector3.RIGHT,Vector3(0,.049,.086),PackedVector3Array([
+  var rear_dorsal := _blade(fish,Vector3.RIGHT,Vector3(0,.049,.086),PackedVector3Array([
    Vector3(0,.050,.056),Vector3(0,.100,.086),Vector3(0,.094,.111),Vector3(0,.069,.146),
    Vector3(0,.036,.178)
   ]),fin_color.lightened(.12),olive)
- _blade(fish,Vector3.RIGHT,Vector3(0,-.051,.090),PackedVector3Array([
+  fins.append({"mesh":rear_dorsal,"anchor":.104})
+ var anal := _blade(fish,Vector3.RIGHT,Vector3(0,-.051,.090),PackedVector3Array([
   Vector3(0,-.048,.042),Vector3(0,-.090,.065),Vector3(0,-.080,.108),Vector3(0,-.057,.144),
   Vector3(0,-.031,.180)
  ]),fin_color,olive)
+ fins.append({"mesh":anal,"anchor":.096})
  var paddle: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
   var eye_x := side*(.047 if perch else .036)
@@ -229,7 +236,8 @@ func _fish(index: int) -> void:
    Vector3(side*.056,-.027,.086),Vector3(side*.017,-.023,.055)
   ]),Color("#ab7647") if perch else fin_color,fin_color.darkened(.25))
   paddle.append(pectoral)
- var tail := _pivot(fish,Vector3(0,0,.245 if perch else .218))
+ var tail_socket := .245 if perch else .218
+ var tail := _pivot(fish,Vector3(0,0,tail_socket))
  _blade(tail,Vector3.RIGHT,Vector3(0,0,.044),PackedVector3Array([
   Vector3(0,.017,-.009),Vector3(0,.064,.053),Vector3(0,.091,.132),Vector3(0,.054,.128),
   Vector3(0,.004,.087),Vector3(0,-.047,.124),Vector3(0,-.083,.129),
@@ -241,11 +249,13 @@ func _fish(index: int) -> void:
  center += Vector2((index%3)*.78,(index%4)*.64)
  animals.append({"node":fish,"center":center,"radii":Vector2(6.4,4.2),
   "rate":.23 if school==0 else -.18,"phase":school*1.8+(index%5)*.15,
-  "depth":.65+index*.13,"tail":tail,"paddle":paddle,"kind":"fish","school":school})
+  "depth":.65+index*.13,"tail":tail,"tail_socket":tail_socket,"paddle":paddle,"fins":fins,"coat":coat,
+  "kind":"fish","school":school,"escape_at":-INF,"escape_heading":Vector2.ZERO,
+  "escape_power":0.0,"escape_lane":Vector2.ZERO,"escape_turn":1.0,"escape_dive":.36+(index%3)*.13})
 
 
 func _blade(parent: Node3D, normal: Vector3, root: Vector3, rays: PackedVector3Array,
-            outer: Color, inner: Color) -> void:
+            outer: Color, inner: Color) -> MeshInstance3D:
  var surface := SurfaceTool.new()
  surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  for index in range(rays.size()-1):
@@ -260,6 +270,7 @@ func _blade(parent: Node3D, normal: Vector3, root: Vector3, rays: PackedVector3A
  membrane.material_override = fin_material
  membrane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  parent.add_child(membrane)
+ return membrane
 
 
 func _crawdad(index: int) -> void:
@@ -496,17 +507,109 @@ func _avoid_frog(point: Vector3, radius: float) -> Vector2:
  return direction*(1.0-smoothstep(radius*.14,radius,gap.length()))
 
 
-func _school_responses() -> Array[Vector2]:
- var responses: Array[Vector2] = [Vector2.ZERO,Vector2.ZERO]
- if frog_positions.is_empty():
-  return responses
+func _signal_fish_schools(delta: float) -> void:
+ if delta<=0.0 or frog_positions.is_empty():
+  return
+ var leaders: Array[Dictionary] = [{},{}]
+ var sightings: Array[Dictionary] = []
  for animal in animals:
-  if animal.kind=="fish":
-   var school: int = animal.school
-   var retreat := _avoid_frog(animal.node.position,SCHOOL_NOTICE)
-   if retreat.length_squared()>responses[school].length_squared():
-    responses[school] = retreat
- return responses
+  if animal.kind!="fish" or _fish_recovering(animal):
+   continue
+  var at: Vector3 = animal.node.position
+  var threat := nearest_frog(at,frog_positions,SCHOOL_NOTICE)
+  if not threat.is_finite():
+   continue
+  var power := 1.0-smoothstep(SCHOOL_NOTICE*.14,SCHOOL_NOTICE,at.distance_to(threat))
+  if power<.29:
+   continue
+  var school: int = animal.school
+  var sighting := {"fish":animal,"at":at,"threat":threat,"power":power}
+  sightings.append(sighting)
+  if leaders[school].is_empty() or power>leaders[school].power:
+   leaders[school] = sighting
+ for sighting in sightings:
+  var school: int = sighting.fish.school
+  var leader: Dictionary = leaders[school]
+  _start_fish_escape(sighting.fish,sighting.threat,leader.at,sighting.power,0.0)
+ for school in leaders.size():
+  var leader := leaders[school]
+  if leader.is_empty() or elapsed<school_ready_at[school]:
+   continue
+  school_ready_at[school] = elapsed+FISH_ESCAPE_INTERVAL
+  for animal in animals:
+   if animal.kind!="fish" or animal.school!=school or _fish_recovering(animal):
+    continue
+   var position: Vector3 = animal.node.position
+   var distance: float = position.distance_to(leader.at)
+   if distance<=SCHOOL_WAVE_REACH:
+    var power := float(leader.power)*lerpf(.90,.61,distance/SCHOOL_WAVE_REACH)
+    var delay := .060+distance*.087
+    _start_fish_escape(animal,leader.threat,leader.at,power,delay)
+
+func _fish_recovering(fish: Dictionary) -> bool:
+ var age: float = elapsed-fish.escape_at
+ return age>=0.0 and age<FISH_ESCAPE_INTERVAL
+
+func _start_fish_escape(fish: Dictionary, threat: Vector3, first: Vector3, power: float, delay: float) -> void:
+ var node: Node3D = fish.node
+ var offset := node.position-threat
+ var away := Vector2(offset.x,offset.z).normalized()
+ if away.is_zero_approx():
+  var nose := -node.basis.z
+  away = Vector2(nose.x,nose.z).normalized()
+ var side := Vector2(-away.y,away.x)
+ var step := node.position-first
+ var lane := clampf(Vector2(step.x,step.z).dot(side)*.54,-.78,.78)
+ fish.escape_at = elapsed+delay
+ fish.escape_heading = away
+ fish.escape_power = power
+ fish.escape_lane = side*lane
+ fish.escape_turn = 1.0 if angle_difference(node.rotation.y,_yaw(away))>=0.0 else -1.0
+
+func _fish_escape_motion(fish: Dictionary) -> Vector3:
+ var age: float = elapsed-fish.escape_at
+ if age<0.0 or age>=FISH_ESCAPE_INTERVAL:
+  return Vector3.ZERO
+ var dart := smoothstep(.07,.38,age)*(1.0-smoothstep(.74,1.90,age))
+ var fan := smoothstep(.16,.61,age)*(1.0-smoothstep(.93,2.05,age))
+ var path: Vector2 = fish.escape_heading*2.86*dart+fish.escape_lane*fan
+ return Vector3(path.x,-fish.escape_dive*fan,path.y)*float(fish.escape_power)
+
+func _fish_arc(socket: float, bend: float) -> Transform3D:
+ if absf(bend)<=.001:
+  return Transform3D(Basis.IDENTITY,Vector3(0,0,socket))
+ var radius := .30/bend
+ var turn := (socket+.06)/radius
+ return Transform3D(Basis(Vector3.UP,turn),Vector3(radius*(1.0-cos(turn)),0,-.06+radius*sin(turn)))
+
+func _pose_lake_fish(fish: Dictionary, node: Node3D, beat: float, alert: float,
+ desired_y: float, yaw: float, delta: float) -> float:
+ var age: float = elapsed-fish.escape_at
+ var coil := smoothstep(.0,.047,age)*(1.0-smoothstep(.060,.115,age))
+ var push := smoothstep(.078,.144,age)*(1.0-smoothstep(.164,.244,age))
+ var flick := sin(beat*10.8)
+ var kick: float = fish.escape_turn*fish.escape_power*(1.26*coil-.83*push)
+ var bend := (.16+.14*alert)*flick+kick
+ fish.coat.set_shader_parameter("fish_bend",bend)
+ for fin in fish.fins:
+  var arc := _fish_arc(fin.anchor,bend)
+  arc.origin -= arc.basis*Vector3(0,0,fin.anchor)
+  fin.mesh.transform = arc
+ var tail := _fish_arc(fish.tail_socket,bend)
+ var sweep := (.25+.23*alert)*sin(beat*10.8-.69)-.20*kick
+ tail.basis = tail.basis*Basis(Vector3.UP,sweep)
+ fish.tail.transform = tail
+ for side in 2:
+  fish.paddle[side].rotation.y = .21*sin(beat*6.2+side*1.7)-.16*coil
+ if delta>0.0:
+  var pitch := clampf((desired_y-node.position.y)*.46/delta,-.43,.31)
+  node.rotation.x = lerpf(node.rotation.x,pitch,1.0-exp(-delta*7.1))
+  node.rotation.z = lerpf(node.rotation.z,-bend*.17,1.0-exp(-delta*9.0))
+ else:
+  node.rotation.x = 0.0
+  node.rotation.z = 0.0
+ var turn := smoothstep(.015,.18,age)*(1.0-smoothstep(.29,.56,age))
+ return lerp_angle(yaw,_yaw(fish.escape_heading),turn*.91)+.035*flick
 
 func _waterfowl_reactions(delta: float) -> void:
  var birds: Array[Dictionary] = []
@@ -591,7 +694,7 @@ func _stay_in_water(home: Vector2, offset: Vector2, bed_limit: float) -> Vector2
 
 func _process(delta: float) -> void:
  elapsed += delta
- var school_responses := _school_responses()
+ _signal_fish_schools(delta)
  _waterfowl_reactions(delta)
  for animal in animals:
   var node: Node3D = animal.node
@@ -601,11 +704,13 @@ func _process(delta: float) -> void:
   var heading := Vector2(-sin(t)*radius.x,cos(t)*radius.y)*signf(animal.rate)
   var response: Dictionary = RESPONSE[animal.kind]
   var retreat: Vector2
+  var escape := Vector3.ZERO
   match animal.kind:
    "bird":
     retreat = animal.retreat
    "fish":
-    retreat = school_responses[animal.school]
+    escape = _fish_escape_motion(animal)
+    retreat = Vector2(escape.x,escape.z)/float(response.retreat)
    _:
     retreat = _avoid_frog(node.position,response.notice)
   if animal.kind=="bird":
@@ -627,7 +732,7 @@ func _process(delta: float) -> void:
     heading = displacement
    if animal.kind=="crawdad" and alert>.09 and not retreat.is_zero_approx():
     heading = -retreat
-  animal.extra_beat += delta*alert*.92
+  animal.extra_beat += delta*alert*(1.56 if animal.kind=="fish" else .92)
   var beat: float = elapsed+animal.phase*3.3+animal.extra_beat
   var y := .015+.020*sin(beat*2.4)
   var yaw := _yaw(heading)
@@ -635,12 +740,8 @@ func _process(delta: float) -> void:
    "bird":
     _pose_waterfowl(animal,node,y,beat,alert,delta)
    "fish":
-    y = clampf(-animal.depth+.20*sin(t*4.0)-.50*alert,_bed(point)+.22,-.22)
-    var flick := sin(beat*10.8)
-    yaw += .046*flick
-    animal.tail.rotation.y = (.36+.30*alert)*sin(beat*10.8-.68)
-    for side in 2:
-     animal.paddle[side].rotation.y = .21*sin(beat*6.2+side*1.7)
+    y = clampf(-animal.depth+.20*sin(t*4.0)+escape.y,_bed(point)+.22,-.22)
+    yaw = _pose_lake_fish(animal,node,beat,alert,y,yaw,delta)
    "crawdad":
     y = _bed(point)+.015
     for index: int in range(animal.legs.size()):

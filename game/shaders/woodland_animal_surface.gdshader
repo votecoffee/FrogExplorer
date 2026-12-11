@@ -14,6 +14,19 @@ uniform bool perch_bars = false;
 uniform bool shiner_line = false;
 uniform bool painted_turtle_stripes = false;
 uniform bool chickadee_cheeks = false;
+uniform float fish_bend = 0.0;
+
+void vertex() {
+ if (abs(fish_bend) > 0.001 && VERTEX.z > -0.06) {
+  float bend_radius = 0.30 / fish_bend;
+  float angle = (VERTEX.z + 0.06) / bend_radius;
+  float c = cos(angle);
+  float s = sin(angle);
+  VERTEX.xz = vec2(VERTEX.x * c + bend_radius * (1.0 - c),
+   -0.06 + (bend_radius - VERTEX.x) * s);
+  NORMAL.xz = vec2(NORMAL.x * c + NORMAL.z * s, NORMAL.z * c - NORMAL.x * s);
+ }
+}
 
 float hair_hash(vec2 cell) {
  vec3 p = fract(vec3(cell.xyx) * 0.1031);

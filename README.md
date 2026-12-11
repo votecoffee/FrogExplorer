@@ -268,8 +268,9 @@ At the shallow feeding spots, mallards tip tail-up and geese stretch their
 necks underwater. Watch for small ripples where their bills enter the lake.
 When a frog gets close, nearby ducks or geese follow the first bird to notice
 it. They raise their heads, stop feeding and paddle clear with room between
-them. The fish turn away as a school, and crayfish raise their claws as they
-back away.
+them. Startled shiners and perch flick their tails into a quick turn. The
+reaction travels through the school as the fish spread out and dive, then
+they come back together. Crayfish raise their claws as they back away.
 Nearby crowns filter light through gaps in the leaves. The breeze moves
 the crowns, fern fronds, and cattail tops while the roots stay in place.
 

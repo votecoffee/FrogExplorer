@@ -452,6 +452,7 @@ func check_expanded_woodland(game) -> void:
  wildlife.elapsed = lake_time
  wildlife._process(0.0)
  check_lake_reactions(game,wildlife)
+ check_fish_escape_wave(game,wildlife)
  check_waterfowl_flocks(game,wildlife)
  check_waterfowl_feeding(game,wildlife)
  var visitors := pond.visitors
@@ -912,8 +913,9 @@ func check_lake_reactions(game, wildlife: Node3D) -> void:
  var other_school: Dictionary = wildlife.animals[12]
  var crawdad: Dictionary = wildlife.animals[16]
  sample_wildlife_frog(game,fish.node.global_position+Vector3.RIGHT*.24)
- wildlife._process(.24)
- check(fish.offset.x<-.72 and schoolmate.offset.x<-.72 and other_school.offset.is_zero_approx()
+ for step in 30:
+  wildlife._process(.02)
+ check(fish.offset.x<-.68 and schoolmate.offset.length()>.33 and other_school.offset.is_zero_approx()
   and fish.node.position.y<-.22,
   "A nearby frog startles one fish school and its neighbors turn away together below the surface")
  sample_wildlife_frog(game,duck.node.global_position+Vector3.RIGHT*.34)
@@ -939,6 +941,90 @@ func check_lake_reactions(game, wildlife: Node3D) -> void:
   animal.extra_beat = 0.0
   if animal.kind=="bird":
    reset_waterfowl_alarm(animal)
+  elif animal.kind=="fish":
+   animal.escape_at = -INF
+ wildlife.school_ready_at.fill(0.0)
+ wildlife._process(0.0)
+
+func arrange_school(wildlife: Node3D, centers: Array[Vector2]) -> void:
+ wildlife.school_ready_at.fill(0.0)
+ for index in centers.size():
+  var fish: Dictionary = wildlife.animals[index+7]
+  fish.center = centers[index]
+  fish.radii = Vector2.ZERO
+  fish.escape_at = -INF
+  fish.offset = Vector2.ZERO
+  fish.extra_beat = 0.0
+ wildlife._process(0.0)
+
+func check_fish_escape_wave(game, wildlife: Node3D) -> void:
+ var clock: float = wildlife.elapsed
+ var prior_wave: PackedFloat64Array = wildlife.school_ready_at.duplicate()
+ var originals: Array[Dictionary] = []
+ for index in wildlife.animals.size():
+  originals.append(wildlife.animals[index])
+  wildlife.animals[index] = originals[-1].duplicate(true)
+ var world: WoodlandWorld = game.woodland
+ var first: Dictionary = wildlife.animals[7]
+ var follower: Dictionary = wildlife.animals[8]
+ var near_side: Dictionary = wildlife.animals[9]
+ var far_side: Dictionary = wildlife.animals[10]
+ var perch: Dictionary = wildlife.animals[12]
+ wildlife.elapsed = .64
+ var stations: Array[Vector2] = [
+  Vector2(-10,4.5),Vector2(-7.98,4.8),Vector2(-8.4,5.7),Vector2(-8.05,3.5),Vector2(-6.86,4.5),
+  Vector2(7,-5),Vector2(9,-5.4),Vector2(7.9,-6.3),Vector2(8.7,-4.2)]
+ arrange_school(wildlife,stations)
+ var initial_width: float = near_side.node.position.z-far_side.node.position.z
+ var initial_depth: float = follower.node.position.y
+ var follower_at: Vector3 = follower.node.global_position
+ sample_wildlife_frog(game,first.node.global_position+Vector3.LEFT*.29)
+ wildlife._process(.02)
+ check(first.escape_at<=wildlife.elapsed and follower.escape_at>wildlife.elapsed+.10
+  and follower.node.global_position.distance_to(follower_at)<.015 and not is_finite(perch.escape_at),
+  "The shiner nearest the frog starts the escape while its neighbors respond later and perch stay on course")
+ for step in 2:
+  wildlife._process(.02)
+ var body_bend: float = first.coat.get_shader_parameter("fish_bend")
+ check(absf(body_bend)>.77 and absf(first.tail.position.x)>.09 and first.offset.length()<.09,
+  "The startled fish coils its body and shifts its tail socket before darting")
+ world.update_wildlife_players(game.party.records)
+ for step in 32:
+  wildlife._process(.02)
+ var expanded: float = near_side.node.position.z-far_side.node.position.z
+ check(follower.offset.x>.50 and follower.node.position.y<initial_depth-.17
+  and expanded>initial_width+.48 and not is_finite(perch.escape_at),
+  "The escape wave continues after the frog passes, sending shiners into different lanes and depths")
+ for step in 200:
+  wildlife._process(.03)
+ check(follower.offset.length()<.10 and absf(near_side.node.position.z-far_side.node.position.z-initial_width)<.15,
+  "The shiners close their gaps and return to their cruising route after the escape")
+
+ var shallows: Vector2 = wildlife._feeding_shoal(Vector2(20,7),.81,0.0)
+ var outward := shallows.normalized()
+ var across := Vector2(-outward.y,outward.x)
+ stations[5] = shallows-outward*.13
+ stations[6] = shallows-outward*1.30+across*.94
+ stations[7] = shallows-outward*1.72-across*.66
+ stations[8] = shallows-outward*2.67
+ arrange_school(wildlife,stations)
+ var shore_start: Vector3 = perch.node.global_position
+ sample_wildlife_frog(game,shore_start-Vector3(outward.x,0,outward.y)*.35)
+ var clear := true
+ for step in 38:
+  wildlife._process(.022)
+  for index in range(12,16):
+   var point: Vector3 = wildlife.animals[index].node.global_position
+   var below_surface := point.y<world.water_level_at(point.x,point.z)-.19
+   clear = clear and below_surface and point.y>world.ground_height(point.x,point.z)+.18
+ check(clear and is_finite(perch.escape_at) and wildlife.animals[13].offset.length()>.21
+  and not is_finite(first.escape_at),
+  "Yellow perch transmit their own escape wave and stay underwater and above the lakebed near shore")
+ world.update_wildlife_players(game.party.records)
+ for index in originals.size():
+  wildlife.animals[index] = originals[index]
+ wildlife.school_ready_at = prior_wave
+ wildlife.elapsed = clock
  wildlife._process(0.0)
 
 func reset_waterfowl_alarm(bird: Dictionary) -> void:
