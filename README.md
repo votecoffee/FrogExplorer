@@ -208,6 +208,9 @@ swimming in the shallows or basking on the bank, black-capped chickadees
 above the water, and an eastern gray squirrel bounding along the shoreline.
 Chickadees rest on low branches, darners hang from reeds between flights,
 and the squirrel pauses to sniff an acorn.
+Approach slowly to watch the wildlife. A frog that gets too close sends turtles
+underwater and prompts perched chickadees and darners to take flight early.
+Give the basking turtle some room and it will climb back onto its stone.
 Shrub thickets, fallen leaves, and a deeper tree line surround the clearing. Spatial recordings
 of birds, frogs, and crickets play from different parts of the pond and become
 muffled underwater. [Recording credits](ASSET_CREDITS.md#woodland-pond-recordings)

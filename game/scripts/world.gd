@@ -579,7 +579,7 @@ func wildlife_ground_dry(point: Vector2) -> bool:
  return not is_finite(water_level_at(point.x+global_position.x,point.y+global_position.z))
 
 func update_wildlife_players(players: Array[Dictionary]) -> void:
- if not is_instance_valid(land_fauna) and not is_instance_valid(lake_wildlife):
+ if not is_instance_valid(wildlife) and not is_instance_valid(land_fauna) and not is_instance_valid(lake_wildlife):
   return
  var positions := PackedVector3Array()
  for player in players:
@@ -588,6 +588,8 @@ func update_wildlife_players(players: Array[Dictionary]) -> void:
    positions.append(frog.global_position)
  if is_instance_valid(land_fauna):
   land_fauna.frog_positions = positions
+ if is_instance_valid(wildlife):
+  wildlife.frog_positions = positions
  if is_instance_valid(lake_wildlife):
   lake_wildlife.track_frogs(positions)
 

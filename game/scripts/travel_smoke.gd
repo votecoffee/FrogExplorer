@@ -545,6 +545,108 @@ func sample_wildlife_frog(game, point: Vector3) -> void:
  game.woodland.update_wildlife_players(game.party.records)
  frog.global_position = original
 
+func check_pond_reactions(game, wildlife: Node3D) -> void:
+ var clock: float = wildlife.time
+ var wake_time: float = wildlife.next_wake
+ var wake: MeshInstance3D = wildlife._wake
+ var wake_transform := wake.transform
+ var wake_visible := wake.visible
+ var wake_color: Color = wildlife._wake_material.albedo_color
+ var bird_phases: PackedFloat32Array = wildlife._bird_flight_advance.duplicate()
+ var darner_phases: PackedFloat32Array = wildlife._darner_flight_advance.duplicate()
+ var turtle: Node3D = wildlife.basking_turtle
+ var bask_position: Vector3 = wildlife.to_global(wildlife._bask_home)
+ var bask_yaw := turtle.rotation.y
+
+ wildlife.time = .70
+ wildlife.next_wake = wildlife.time+1.25
+ sample_wildlife_frog(game,bask_position+Vector3.RIGHT*.30)
+ var entered_with_ripple := false
+ for step in 20:
+  var above_water := turtle.position.y>0.0
+  wildlife.time += .04
+  wildlife._update_turtles(.04)
+  if above_water and turtle.position.y<=0.0:
+   var crossing := turtle.global_position
+   var ripple := wake.global_position
+   entered_with_ripple = wake.visible and absf(ripple.y-.011)<.002 and is_equal_approx(wildlife.next_wake,wildlife.time+1.25)
+   entered_with_ripple = entered_with_ripple and Vector2(crossing.x,crossing.z).distance_to(Vector2(ripple.x,ripple.z))<.002
+ var underwater := turtle.global_position
+ check(game.woodland.water_depth_at(underwater)>.20 and underwater.distance_to(bask_position)>1.0
+  and entered_with_ripple,
+  "The basking painted turtle slides off the stone and breaks the surface with a ripple")
+ for step in 67:
+  wildlife.time += .04
+  wildlife._update_turtles(.04)
+ check(turtle.global_position.distance_to(underwater)<.002,
+  "The turtle stays in the water while the frog waits beside its basking stone")
+ game.woodland.update_wildlife_players(game.party.records)
+ for step in 120:
+  wildlife.time += .04
+  wildlife._update_turtles(.04)
+ check(turtle.global_position.distance_to(bask_position)<.002,
+  "The turtle returns to the original stone after the frog moves away")
+
+ var swimmer: Node3D = wildlife.swimming_turtle
+ sample_wildlife_frog(game,swimmer.global_position+Vector3.RIGHT*.30)
+ for step in 10:
+  wildlife.time += .04
+  wildlife._update_turtles(.04)
+ wildlife.next_wake = wildlife.time
+ wildlife.time += .12
+ wildlife._update_turtles(.12)
+ check(swimmer.global_position.y<-.20 and wildlife.next_wake<wildlife.time,
+  "The swimming painted turtle dives away from a frog and leaves no new wakes while submerged")
+ game.woodland.update_wildlife_players(game.party.records)
+ for step in 75:
+  wildlife.time += .04
+  wildlife._update_turtles(.04)
+ check(swimmer.global_position.y>-.10 and wildlife.next_wake>wildlife.time,
+  "The swimming turtle resurfaces and resumes making wakes once the frog leaves")
+
+ wildlife.time = .70
+ wildlife._update_birds()
+ var bird: Node3D = wildlife.birds[0]
+ var twig := bird.global_position
+ sample_wildlife_frog(game,twig+Vector3.RIGHT*.25)
+ wildlife._update_birds(.02)
+ var push_off := bird.global_position.distance_to(twig)<.01
+ wildlife.time += .34
+ wildlife._update_birds(.34)
+ check(push_off and bird.global_position.distance_to(twig)>.04
+  and wildlife.time<wildlife.BIRD_REST,
+  "A close frog startles the chickadee into a continuous early takeoff from its branch")
+
+ wildlife.time = .70
+ wildlife._update_darners()
+ var darner: Node3D = wildlife.dragonflies[0]
+ var reed := darner.global_position
+ sample_wildlife_frog(game,reed+Vector3.RIGHT*.25)
+ wildlife._update_darners(.02)
+ var let_go := darner.global_position.distance_to(reed)<.01
+ wildlife.time += .34
+ wildlife._update_darners(.34)
+ check(let_go and darner.global_position.distance_to(reed)>.04
+  and wildlife.time<wildlife.DARNER_REST,
+  "A close frog startles the hanging darner into an early flight without jumping positions")
+
+ game.woodland.update_wildlife_players(game.party.records)
+ wildlife.time = clock
+ wildlife._bird_flight_advance = bird_phases
+ wildlife._darner_flight_advance = darner_phases
+ wildlife._bask_progress = 0.0
+ wildlife._bask_hold = 0.0
+ wildlife._swimmer_dive = 0.0
+ wildlife._swimmer_hold = 0.0
+ wildlife.next_wake = wake_time
+ turtle.rotation.y = bask_yaw
+ wake.transform = wake_transform
+ wake.visible = wake_visible
+ wildlife._wake_material.albedo_color = wake_color
+ wildlife._update_turtles()
+ wildlife._update_birds()
+ wildlife._update_darners()
+
 func check_lake_reactions(game, wildlife: Node3D) -> void:
  var clock: float = wildlife.elapsed
  var duck: Dictionary = wildlife.animals[0]
@@ -800,6 +902,7 @@ func run(game):
   wildlife._update_darners()
   wildlife._update_turtles()
   wildlife._update_squirrel()
+  check_pond_reactions(game,wildlife)
   var cues=wildlife.get_children().filter(func(node):return node is AudioStreamPlayer3D)
   check(cues.size()==3 and cues.all(func(cue):return cue.bus==game.POND_AMBIENCE_BUS and cue.stream.get_length()>2.0),
    "Spatial bird, frog and cricket clips share the pond's underwater audio bus")

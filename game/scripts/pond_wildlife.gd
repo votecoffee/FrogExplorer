@@ -18,6 +18,10 @@ const DARNER_REST := 2.25
 const DARNER_FLIGHT := 4.05
 const BIRD_FOOT_HEIGHT := .064
 const BASK_POINT := Vector2(2.79, 1.12)
+const BASK_NOTICE := .88
+const BASK_DIVE_DISTANCE := 1.34
+const BASK_CLEAR_DELAY := 2.50
+const SWIMMER_NOTICE := .79
 const CALLS := [
  ["Crickets", preload("res://assets/audio/pond_cricket.tres"), Vector3(1.62, .21, 2.55), 1.3, 4.6, 8.2, -15.0],
  ["FrogCalls", preload("res://assets/audio/pond_frogs.tres"), Vector3(-2.15, .14, -1.16), 3.4, 9.5, 15.0, -11.0],
@@ -32,6 +36,7 @@ var dragonflies: Array[Node3D] = []
 var swimming_turtle: Node3D
 var basking_turtle: Node3D
 var squirrel: Node3D
+var frog_positions := PackedVector3Array()
 var time := 0.0
 var next_wake := .8
 var _wake: MeshInstance3D
@@ -42,6 +47,13 @@ var _calls: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 var _audio_enabled := false
 var _darner_perches: Array[Transform3D] = []
+var _bird_flight_advance := PackedFloat32Array()
+var _darner_flight_advance := PackedFloat32Array()
+var _bask_home: Vector3
+var _bask_progress := 0.0
+var _bask_hold := 0.0
+var _swimmer_dive := 0.0
+var _swimmer_hold := 0.0
 
 
 func _ready() -> void:
@@ -67,12 +79,15 @@ func _ready() -> void:
  for i in DARNER_REEDS.size():
   _add_darner_reed(i)
   dragonflies.append(_dragonfly("Dragonfly%d" % (i + 1), i==2))
+ _bird_flight_advance.resize(birds.size())
+ _darner_flight_advance.resize(dragonflies.size())
  swimming_turtle = _turtle("SwimmingTurtle")
  _make_wake()
  basking_turtle = _turtle("BaskingTurtle")
  var bask := BASK_POINT
- basking_turtle.position = Vector3(bask.x, maxf(.035, ground_at.call(bask.x, bask.y)) + .055, bask.y)
- basking_turtle.rotation.y = -.81
+ _bask_home = Vector3(bask.x, maxf(.035, ground_at.call(bask.x, bask.y)) + .055, bask.y)
+ basking_turtle.position = _bask_home
+ _face(basking_turtle,-BASK_POINT)
  squirrel = _squirrel()
  _add_forage_acorn()
  _process(0.0)
@@ -373,20 +388,23 @@ func _process(delta: float) -> void:
    call.voice.pitch_scale = _rng.randf_range(.94, 1.06)
    call.voice.play()
   call.at = time + _rng.randf_range(call.interval.x, call.interval.y)
- _update_birds()
- _update_darners()
- _update_turtles()
+ _update_birds(delta)
+ _update_darners(delta)
+ _update_turtles(delta)
  _update_squirrel()
 
 
-func _update_birds() -> void:
+func _update_birds(delta: float = 0.0) -> void:
  for i: int in range(birds.size()):
   var bird := birds[i]
   var perch := bird_perches[i]
   var heading := -perch.basis.z
   var perch_yaw := _yaw(Vector2(heading.x,heading.z))
   var rest := perch.origin+Vector3.UP*BIRD_FOOT_HEIGHT
-  var phase := fposmod(time+i*3.21,BIRD_REST+BIRD_FLIGHT)
+  var phase := fposmod(time+i*3.21+_bird_flight_advance[i],BIRD_REST+BIRD_FLIGHT)
+  if delta>0.0 and phase<BIRD_REST and nearest_frog(to_global(rest),frog_positions,.85).is_finite():
+   _bird_flight_advance[i] = fposmod(_bird_flight_advance[i]+BIRD_REST-phase,BIRD_REST+BIRD_FLIGHT)
+   phase = BIRD_REST
   var flight := clampf((phase-BIRD_REST)/BIRD_FLIGHT,0.0,1.0)
   var t := smoothstep(0.0,1.0,flight)
   var airborne := smoothstep(.0,.11,flight)*(1.0-smoothstep(.85,1.0,flight))
@@ -412,14 +430,17 @@ func _update_birds() -> void:
    feet[n].rotation.x = .98*airborne
 
 
-func _update_darners() -> void:
+func _update_darners(delta: float = 0.0) -> void:
  for i: int in range(dragonflies.size()):
   var insect := dragonflies[i]
   var perch := _darner_perches[i]
   var heading := -perch.basis.z
   var lateral := perch.basis.x
   var rest := perch.origin-heading*.021-Vector3.UP*.034
-  var phase := fposmod(time+i*1.54,DARNER_REST+DARNER_FLIGHT)
+  var phase := fposmod(time+i*1.54+_darner_flight_advance[i],DARNER_REST+DARNER_FLIGHT)
+  if delta>0.0 and phase<DARNER_REST and nearest_frog(to_global(rest),frog_positions,.62).is_finite():
+   _darner_flight_advance[i] = fposmod(_darner_flight_advance[i]+DARNER_REST-phase,DARNER_REST+DARNER_FLIGHT)
+   phase = DARNER_REST
   var flight := clampf((phase-DARNER_REST)/DARNER_FLIGHT,0.0,1.0)
   var t := .43*smoothstep(.0,.43,flight)+.57*smoothstep(.59,1.0,flight)
   var hover := smoothstep(.37,.43,flight)*(1.0-smoothstep(.59,.65,flight))
@@ -448,31 +469,73 @@ func stop_calls() -> void:
   call.voice.stop()
 
 
-func _update_turtles() -> void:
+func _update_turtles(delta: float = 0.0) -> void:
  var a := time * .34 + .68
  var p := Vector3(.32 + 1.12 * cos(a), -.036 + .012 * sin(time * 3.0), .48 + .68 * sin(a))
+ if delta>0.0:
+  var watch := nearest_frog(swimming_turtle.global_position,frog_positions,SWIMMER_NOTICE).is_finite()
+  _swimmer_hold = 1.35 if watch else maxf(0.0,_swimmer_hold-delta)
+  _swimmer_dive = move_toward(_swimmer_dive,1.0 if _swimmer_hold>0.0 else 0.0,
+   delta*(2.9 if _swimmer_hold>0.0 else .78))
+ p.y -= .28*_swimmer_dive
  swimming_turtle.position = p
  _face(swimming_turtle,Vector2(-1.12*sin(a),.68*cos(a)))
- var legs: Array = swimming_turtle.get_meta("legs")
- for i in legs.size():
-  var stroke: float = time*5.3+(i%2)*1.12+(0.0 if i<2 else PI)
-  var side := -1.0 if i<2 else 1.0
-  legs[i].rotation.y = side*(.08+.41*sin(stroke))
-  legs[i].rotation.z = side*.17*cos(stroke)
+ swimming_turtle.rotation.x = -.21*_swimmer_dive
+ _paddle_turtle(swimming_turtle,time*5.3+.81*_swimmer_dive,1.0)
  var swimmer_head: Node3D = swimming_turtle.get_meta("head")
  swimmer_head.rotation.x = .07+.10*sin(time*5.3-.42)
- if time >= next_wake:
-  _wake.position = Vector3(p.x, .011, p.z)
-  _wake.show()
-  next_wake = time + 1.25
+ if p.y>-.10 and time>=next_wake:
+  _turtle_ripple(p)
+ _update_basking_turtle(delta)
  if _wake.visible:
   var progress := clampf(1.0 - (next_wake - time) / 1.25, 0, 1)
   _wake.scale = Vector3.ONE * lerpf(.88, 2.65, progress)
   _wake_material.albedo_color = Color(.63, .76, .71, .27 * (1.0 - progress))
- basking_turtle.rotation.x = .038 + .015 * sin(time * 1.65)
+
+func _turtle_ripple(point: Vector3) -> void:
+ _wake.position = Vector3(point.x,.011,point.z)
+ _wake.show()
+ next_wake = time+1.25
+
+
+func _paddle_turtle(turtle: Node3D, cadence: float, amount: float) -> void:
+ var legs: Array = turtle.get_meta("legs")
+ for i: int in range(legs.size()):
+  var stroke := cadence+(i%2)*1.12+(0.0 if i<2 else PI)
+  var side := -1.0 if i<2 else 1.0
+  legs[i].rotation.y = side*(.08+.41*sin(stroke))*amount
+  legs[i].rotation.z = side*.17*cos(stroke)*amount
+
+
+func _update_basking_turtle(delta: float) -> void:
+ var before := _bask_progress
+ var old_height := basking_turtle.position.y
+ if delta>0.0:
+  var watch := nearest_frog(to_global(_bask_home),frog_positions,BASK_NOTICE).is_finite()
+  watch = watch or nearest_frog(basking_turtle.global_position,frog_positions,BASK_NOTICE).is_finite()
+  _bask_hold = BASK_CLEAR_DELAY if watch else maxf(0.0,_bask_hold-delta)
+  var hiding := _bask_hold>0.0
+  _bask_progress = move_toward(before,1.0 if hiding else 0.0,delta*(1.52 if hiding else .48))
+ var inward := -BASK_POINT.normalized()
+ var slide := smoothstep(0.0,1.0,_bask_progress)
+ var point := BASK_POINT+inward*BASK_DIVE_DISTANCE*slide
+ var dip := smoothstep(.14,.84,slide)
+ var depth := lerpf(_bask_home.y,-.36,dip)
+ basking_turtle.position = Vector3(point.x,maxf(depth,ground_at.call(point.x,point.y)+.027),point.y)
+ var returning := _bask_progress<before
+ if delta>0.0:
+  var face := -inward if returning and _bask_progress>0.0 else inward
+  basking_turtle.rotation.y = lerp_angle(basking_turtle.rotation.y,_yaw(face),minf(delta*7.2,1.0))
+ var angle := .038+.015*sin(time*1.65)
+ var tilt := smoothstep(.04,.22,slide)*(1.0-smoothstep(.76,.98,slide))
+ basking_turtle.rotation.x = angle+tilt*(.22 if returning else -.38)
+ var moving := 0.0 if is_equal_approx(_bask_progress,before) else smoothstep(.02,.24,slide)
+ _paddle_turtle(basking_turtle,time*6.7,moving)
  var basking_head: Node3D = basking_turtle.get_meta("head")
- basking_head.rotation.y = .15*sin(time*.79)
- basking_head.rotation.x = -.062+.032*sin(time*1.9)
+ basking_head.rotation.y = .15*sin(time*.79)*(1.0-dip)
+ basking_head.rotation.x = lerpf(-.062+.032*sin(time*1.9),.09,dip)
+ if before<_bask_progress and old_height>.0 and basking_turtle.position.y<=.0:
+  _turtle_ripple(basking_turtle.position)
 
 
 func _update_squirrel() -> void:
