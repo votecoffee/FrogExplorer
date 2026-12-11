@@ -282,7 +282,9 @@ func check_hd_trip_failure(game):
 
  if OS.has_feature("frog_portable"):
   # Exported tiles resolve through Godot's resource remaps. A source-only HD
-  # retry needs the original pack files, so exercise the bundled recovery here.
+  # retry needs the original pack files. Unshare the injected manifest before
+  # selecting Senate Square, which uses the same fixture geometry.
+  WorldTiles.cache[pack.tile_manifest]=manifest
   await press_places_key(KEY_DOWN)
   await press_places_key(KEY_ENTER)
   await finish_trip(travel)
