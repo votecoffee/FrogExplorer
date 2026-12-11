@@ -13,11 +13,47 @@ func check(ok:bool,text:String):
 func wait_idle():
  var end=Time.get_ticks_msec()+120000
  while game.travel.busy and Time.get_ticks_msec()<end:await process_frame
+func press(event):
+ event.pressed=true;Input.parse_input_event(event)
+ await create_timer(.09).timeout
+ event.pressed=false;Input.parse_input_event(event)
+func press_pad(button:int):
+ var event=InputEventJoypadButton.new();event.device=game.controls.device;event.button_index=button
+ await press(event)
+func check_coverage_toggle(debug_key:InputEventKey):
+ var travel=game.travel
+ var menu:ExplorerTravelMenu=game.travel_menu
+ var action=ExplorerTravelMenu.COVERAGE_ACTION
+ var epoch=travel.map_epoch
+ var history=travel.history.duplicate()
+ var previous_device:int=game.controls.device
+ game.controls.assign_device(42)
+ await press(debug_key)
+ check(not game.hud.coverage_panel.visible and not game.hud.debug_enabled,"F2 closes the map and diagnostics together")
+ await press_pad(JOY_BUTTON_RIGHT_STICK)
+ check(menu.visible and menu.destinations.back()==action and menu.buttons.back().text=="Show coverage map",
+  "R3 opens Places with the map control at the bottom")
+ await press_pad(JOY_BUTTON_DPAD_UP)
+ check(menu.destinations[menu.selected]==action,"D-pad Up wraps to the map control")
+ await press_pad(JOY_BUTTON_A)
+ check(game.hud.coverage_panel.visible and not game.hud.debug_label.visible and not menu.visible and not game.pilot.paused,
+  "A opens coverage alone and resumes play")
+ await press_pad(JOY_BUTTON_RIGHT_STICK)
+ check(menu.buttons.back().text=="Hide coverage map","Places offers to hide the active coverage map")
+ await press_pad(JOY_BUTTON_DPAD_UP)
+ await press_pad(JOY_BUTTON_A)
+ check(not game.hud.coverage_panel.visible and not menu.visible and not game.pilot.paused,
+  "The same controller action hides coverage and returns to play")
+ await press_pad(JOY_BUTTON_RIGHT_STICK)
+ await press_pad(JOY_BUTTON_DPAD_UP)
+ await press_pad(JOY_BUTTON_A)
+ check(game.hud.coverage_panel.visible and not travel.busy and travel.map_epoch==epoch and travel.history==history,
+  "Opening and closing coverage leaves the destination and travel history intact")
+ game.controls.assign_device(previous_device)
 func run():
  game=load("res://main.tscn").instantiate();root.add_child(game);await create_timer(.2).timeout
- var debug_key=InputEventKey.new();debug_key.physical_keycode=KEY_F2;debug_key.pressed=true
- Input.parse_input_event(debug_key);await create_timer(.12).timeout
- debug_key.pressed=false;Input.parse_input_event(debug_key)
+ var debug_key=InputEventKey.new();debug_key.physical_keycode=KEY_F2
+ await press(debug_key)
  check(game.hud.debug_enabled and not game.hud.coverage_panel.visible,"F2 enables diagnostics and hides the coverage map at the pond")
  var travel=game.travel;var item=travel.place("tokyo_imperial_palace");var data=WorldTiles.manifest(item)
  check(not data.is_empty() and not data.has("error"),"Actual Tokyo tile pack is installed and structurally valid")
@@ -58,12 +94,16 @@ func run():
   var marker=Vector2(game.pilot.position.x,game.pilot.position.z)/float(game.woodland.manifest.tile_size)
   check(marker.is_equal_approx(map.marker_cell) and map.cell_bounds.has_point(Vector2i(marker.floor())),"The position marker uses the same tile coordinates as coverage")
   check(game.woodland.tiles.keys().all(func(cell):return map.cell_bounds.has_point(cell)),"The coverage map fits every tile, including negative grid coordinates")
+  await check_coverage_toggle(debug_key)
  travel.request("rome_colosseum");await wait_idle();await create_timer(.5).timeout
  check(game.woodland is TiledMeshWorld and travel.current_id=="rome_colosseum" and game.pilot.is_on_floor(),"Travel between two tiled packs registers the correct collision")
  check(game.hud.coverage_panel.visible and game.hud.coverage_map.world==game.woodland,"The coverage map switches to the newly loaded destination")
  travel.request("home_woodland_pond");await wait_idle();await create_timer(.3).timeout
  check(not game.woodland is TiledMeshWorld and game.pilot.is_on_floor(),"Returning to the procedural pond restores the original world contract")
  check(not game.hud.coverage_panel.visible,"Returning to the pond hides the coverage map")
+ game.travel_menu.open()
+ check(not game.travel_menu.destinations.has(ExplorerTravelMenu.COVERAGE_ACTION),"Places omits the map control at the pond")
+ game.travel_menu.close()
  var missing=item.duplicate();missing.tile_manifest="res://assets/worlds/not_installed/manifest.json"
  check(WorldTiles.manifest(missing).is_empty(),"An absent optional tile pack retains compatibility with original asset imports")
  var file=FileAccess.open("res://../state/tile_travel_smoke.json",FileAccess.WRITE);file.store_string(JSON.stringify({"checks":checks,"failures":failures}," ")+"\n");file.close()

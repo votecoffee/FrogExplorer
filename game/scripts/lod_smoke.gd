@@ -58,7 +58,7 @@ func run():
  check(not arrival.is_empty(),"Finest staging mesh supports a clear arrival")
  var old=game.woodland;old.set_collision_layers(0);game.remove_child(old);old.queue_free()
  game.woodland=world;game.pilot.woodland=world;game.camera_rig.woodland=world;world.set_collision_layers(1);world.activate()
- game.hud.debug_enabled=true
+ game.hud.toggle_diagnostics()
  game.pilot.arrive_at_default_size(arrival.get("position",world.spawn_point));await wait(.4)
  var cell=Vector2i(3,0)
  check(await ready(world,cell,1),"Distant cells use a coarser source LOD")

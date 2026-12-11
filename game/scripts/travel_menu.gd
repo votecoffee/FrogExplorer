@@ -20,6 +20,7 @@ const CATEGORIES=["any","city","history","nature"]
 const HD_SETUP_GUIDE="https://github.com/votecoffee/FrogExplorer/blob/main/docs/CITY_PACKS.md"
 const SMALLER_MAPS={"helsinki_city_center":"helsinki_senate_square"}
 const SMALLER_MAP_ACTION="@smaller/"
+const COVERAGE_ACTION="@coverage"
 const BADGE_ICONS={
  "large":preload("res://ui/icons/place_large.svg"),
  "detail":preload("res://ui/icons/place_detail.svg"),
@@ -129,6 +130,9 @@ func _populate(keep:String=""):
  destinations.append("@random");_button("Take me somewhere new")
  destinations.append("@category");_button("Random travel category: "+game.travel.category.capitalize())
  destinations.append("@close");_button("Keep exploring")
+ if game.hud.supports_coverage(game.woodland):
+  destinations.append(COVERAGE_ACTION)
+  _button("Hide coverage map" if game.hud.coverage_enabled else "Show coverage map")
  selected=maxi(0,destinations.find(keep));_highlight()
 
 func _coverage(item:Dictionary)->Vector2:
@@ -205,6 +209,7 @@ func _highlight():
   var count:int=game.travel.random_candidates().size()
   var category:String=game.travel.category
   details.text="%d available for random travel in %s. Recently visited destinations are picked less often."%[count,"all categories" if category=="any" else category]
+ elif id==COVERAGE_ACTION:details.text="Toggle the current map's coverage overlay and resume play."
  else:details.text="Return to your frog without changing location."
 
 func _scroll_to_selection():
@@ -223,6 +228,8 @@ func _activate():
   game.travel.category=CATEGORIES[(CATEGORIES.find(game.travel.category)+1)%CATEGORIES.size()];_populate(id);return
  close()
  if id=="@random":game.travel.random_trip()
+ elif id==COVERAGE_ACTION:
+  if game.hud.supports_coverage(game.woodland):game.hud.coverage_enabled=not game.hud.coverage_enabled
  elif id!="@close":game.travel.request(id.trim_prefix(SMALLER_MAP_ACTION))
 
 func handle_action(action:String)->bool:

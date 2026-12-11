@@ -113,7 +113,7 @@ func tick_player(slot,_delta):
     if travel.busy and slot==self:travel.cancel()
     else:slot.pilot.paused=not slot.pilot.paused;slot.hud.help.visible=slot.pilot.paused
    "mute":AudioServer.set_bus_mute(0,not AudioServer.is_bus_mute(0))
-   "debug":slot.hud.debug_enabled=not slot.hud.debug_enabled
+   "debug":slot.hud.toggle_diagnostics()
    _:slot.pilot.request_action(action)
 
 func _process(delta):

@@ -22,6 +22,7 @@ var trigger_legend:Label
 var keyboard_legend:Label
 var toast_time=0.0
 var debug_enabled=false
+var coverage_enabled=false
 
 class CoverageMap extends Control:
  const MAPPED=Color(.32,.49,.48)
@@ -106,7 +107,7 @@ func _ready():
  gamepad_legend=panel();gamepad_legend.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT);gamepad_legend.position=Vector2(22,-148);gamepad_legend.visible=false;root.add_child(gamepad_legend)
  var cb=VBoxContainer.new();gamepad_legend.add_child(cb);cb.add_child(label("Gamepad:  X  Jump    Y  Catch a fly    A  Croak    B  Be silly",17));cb.add_child(label("LB  Switch frog    RB  Camera    Left stick  Move    Right stick  Strafe / depth",14,Color(.68,.79,.68)))
  trigger_legend=label("",14,Color(.68,.79,.68));cb.add_child(trigger_legend)
- cb.add_child(label("L3  Trigger mode    Back  Travel    R3  Places    Start  Help",14,Color(.68,.79,.68)))
+ cb.add_child(label("L3  Trigger mode    Back  Travel    R3  Places / map    Start  Help",14,Color(.68,.79,.68)))
  cb.add_child(label("Extra controller: Start to join    F4: multiplayer",14,Color(.68,.79,.68)))
  keyboard_legend=label("KEYBOARD\nWASD / arrows  Move / climb\nSpace / X  Jump\nF / Y  Catch a fly    V  Croak\nB / G  Silly    Tab / Q  Switch frog\nC  Camera    J / L  Strafe / circle tree\nI / K  Swim up / down\n+ / -  Grow / shrink    0  Normal size\nF3  Trigger mode    1  Balloon    2  Car\nSpace / X  Jump out    3  Controlled exit\nR  Recover here    H  Return to pond\nT  Travel / cancel    N  Places    M  Mute\nEsc / F1  Help / pause    F2  Map / input details\nF4  Multiplayer / LAN host or join",15)
  keyboard_legend.name="KeyboardLegend";keyboard_legend.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;keyboard_legend.mouse_filter=Control.MOUSE_FILTER_IGNORE;keyboard_legend.visible=false
@@ -144,6 +145,13 @@ func _ready():
 func toast(text):
  notice_label.text=text;toast_time=3.5
 
+func toggle_diagnostics():
+ debug_enabled=not debug_enabled
+ coverage_enabled=debug_enabled
+
+func supports_coverage(world:WoodlandWorld)->bool:
+ return visible and world is TiledMeshWorld
+
 func _exit_tree():
  if is_instance_valid(credit_layer):credit_layer.queue_free()
 
@@ -172,7 +180,7 @@ func update(delta,pilot,camera,controls,link):
  score_label.text="Flies caught  %02d"%pilot.flies_caught
  connection_label.text=("ROS 2 connected" if link.connected else "Local play · ROS 2 offline")+"  /  "+("Gamepad" if controls.device>=0 else "Keyboard")
  debug_label.visible=debug_enabled
- coverage_panel.visible=visible and debug_enabled and pilot.woodland is TiledMeshWorld
+ coverage_panel.visible=coverage_enabled and supports_coverage(pilot.woodland)
  if coverage_panel.visible:
   var actor:Node3D=rides.body if rides and is_instance_valid(rides.body) else pilot
   coverage_map.update_map(delta,pilot.woodland,actor.position)

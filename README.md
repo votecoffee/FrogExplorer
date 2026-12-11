@@ -180,7 +180,7 @@ Linux equivalents are `--host 24970` and `--join 192.168.1.20:24970`.
 | — | 3 | Controlled vehicle landing / dismount |
 | — | 0 | Attempt default 1× size |
 | Back / Select | T | Random travel; cancel an in-progress trip |
-| R3 | N | Places list |
+| R3 | N | Places list and coverage map toggle |
 | A at an activity | F5 | Start or restart a race, or open the garden editor |
 | Select Woodland pond | H | Return home |
 | — | R | Recover at current arrival point |
@@ -446,7 +446,7 @@ first. Select a destination there to revisit it.
 
 Worlds have bounded coverage and varying detail. At a gap in mapped scenery, the frog stops at the edge so you can turn back and take another route. Montréal is a short sidewalk scan; Shanghai is simplified architecture. Water and trees in imported scenes do not gain swimming or climbing volumes automatically. Travel restores every frog to default size and clears vehicles; failed or cancelled travel preserves the old world. City/history category preferences and recent visits influence random selection.
 
-All 16 city/landmark packs use **streamed tiles**: full detail and collision near each frog, a coarse distant overview for balloon exploration, and unloading outside the group's active regions. Tile size follows the area's scale, from 16 m for short scans to 256 m for wide city cuts. Small scans can fit entirely in the nearby region. Original scene imports remain compatible. Press **F2** in a streamed map to see tile coverage, ground readiness and your position. See [the tiling guide](docs/TILING.md).
+All 16 city/landmark packs use **streamed tiles**: full detail and collision near each frog, a coarse distant overview for balloon exploration, and unloading outside the group's active regions. Tile size follows the area's scale, from 16 m for short scans to 256 m for wide city cuts. Small scans can fit entirely in the nearby region. Original scene imports remain compatible. In a streamed map, press **F2** for coverage and diagnostics, or open Places with **R3 / N** and select **Show coverage map** to see coverage alone. See [the tiling guide](docs/TILING.md).
 
 ## ROS interface
 

@@ -13,10 +13,12 @@ The loader prefetches around every frog, including authoritative remote players 
 
 Movement, growth and boarding queries require nearby collision to be ready. On slow storage the frog or vehicle waits at the frontier. A failed tile load leaves already loaded ground available and displays a notice. **H** returns to the pond. Incoming travel remains isolated on a staging collision layer until the arrival is checked. Invalid packs, failed integrity checks and cancelled travel preserve the old world.
 
-In the single-view HUD, **F2** shows the streamed map's coverage. The white dot
-follows the frog or its vehicle. Muted cells have mapped scenery and green cells
-have their fine collision ready. Red cells have a fine tile load error. A cell
-shows the tile footprint, which can contain gaps in the captured surface.
+In the single-view HUD, **F2** toggles the streamed map's coverage and input
+diagnostics. To toggle coverage alone, open Places with **R3 / N**, select
+**Show coverage map** or **Hide coverage map** at the bottom, and press **A / Enter**.
+The white dot follows the frog or its vehicle. Muted cells have mapped scenery
+and green cells have their fine collision ready. Red cells have a fine tile load
+error. A cell shows the tile footprint, which can contain gaps in the captured surface.
 
 ## Rebuild the included packs
 

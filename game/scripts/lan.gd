@@ -251,7 +251,7 @@ func route_local(slot):
  for action in c.drain():
   if action=="next_camera":slot.camera_rig.cycle()
   elif action=="help":slot.pilot.paused=not slot.pilot.paused;slot.hud.help.visible=slot.pilot.paused
-  elif action=="debug":slot.hud.debug_enabled=not slot.hud.debug_enabled
+  elif action=="debug":slot.hud.toggle_diagnostics()
   elif action=="mute":AudioServer.set_bus_mute(0,not AudioServer.is_bus_mute(0))
   elif action in ACTIONS and role=="client" and not (party.menu.visible and slot==game):player_action.rpc_id(1,int(r.index),network_epoch,action)
   elif action in ["travel_random","travel_home","travel_menu","travel_cancel"]:party.tell("The host's Player 1 chooses travel for the group.")

@@ -125,7 +125,8 @@ func check_places_favorites(game):
  game.controls.device=device
  check(montreal in travel.favorites,"Y on the assigned gamepad stars the selected destination")
  await press_places_key(KEY_LEFT)
- check(menu.browse_filter==ExplorerTravelMenu.BrowseFilter.FAVORITES and menu.destinations.slice(0,2)==[helsinki,montreal] and menu.destinations.size()==5,"Favorites lists the two starred destinations")
+ var shown_places=menu.destinations.filter(func(id):return not id.begins_with("@"))
+ check(menu.browse_filter==ExplorerTravelMenu.BrowseFilter.FAVORITES and shown_places==[helsinki,montreal],"Favorites lists the two starred destinations")
 
  var path="res://../state/favorites-smoke.json"
  var saved=WorldTravel.new()
@@ -168,10 +169,12 @@ func check_recent_places(game):
  var visits=[helsinki,home,montreal,helsinki,unavailable.id]
  travel.history.assign(visits)
  menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.RECENT].pressed.emit()
- check(menu.destinations.slice(0,3)==[helsinki,montreal,home] and menu.destinations.size()==6,"Recent shows each available destination once, newest visit first")
+ var shown_places=menu.destinations.filter(func(id):return not id.begins_with("@"))
+ check(shown_places==[helsinki,montreal,home],"Recent shows each available destination once, newest visit first")
  check(travel.history==visits,"Browsing Recent preserves the complete travel history")
  menu.search.text="pond";menu.search.text_changed.emit(menu.search.text)
- check(menu.destinations[menu.selected]==home and menu.destinations.size()==4,"Search can narrow the Recent list")
+ shown_places=menu.destinations.filter(func(id):return not id.begins_with("@"))
+ check(menu.destinations[menu.selected]==home and shown_places==[home],"Search can narrow the Recent list")
 
  travel.catalog.assign(catalog);travel.history.assign(history)
  var epoch=travel.map_epoch
