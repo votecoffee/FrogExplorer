@@ -434,6 +434,39 @@ func check_expanded_woodland(game) -> void:
    habitat_ok = habitat_ok and absf(position.y-pond.ground_height(position.x,position.z))<.03 and position.y<surface
  check(habitat_ok and residents=={"Duck":4,"Goose":3,"Fish":9,"Crawdad":5},
   "Ducks and geese paddle on the surface while fish swim below and crawdads follow the bed")
+ var visitors := pond.visitors
+ check(visitors.herons.size()==2 and visitors.muskrats.size()==2 and visitors.salamanders.size()==3
+  and visitors.swallowtails.size()==4 and visitors.striders.size()==10
+  and visitors.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "The woodland adds five ambient wildlife types without blocking frog movement")
+ var marsh_ready := true
+ for actor in visitors.herons+visitors.muskrats+visitors.striders:
+  var at: Vector3 = actor.node.global_position
+  var level := pond.water_level_at(at.x,at.z)
+  marsh_ready = marsh_ready and is_finite(level) and absf(at.y-level)<.22
+ var salamanders_ready := true
+ for actor in visitors.salamanders:
+  salamanders_ready = salamanders_ready and not pond.in_water(actor.node.global_position) and pond.nearest_tree(actor.node.position,.08)<0
+ check(marsh_ready and salamanders_ready,
+  "Herons wade in the shallows, muskrats and striders stay at the surface, and salamanders stay on land")
+ var clock := visitors.seconds
+ visitors.seconds = 1.03
+ visitors._process(0.0)
+ var heron_before: Vector3 = visitors.herons[0].node.position
+ var strider_before: int = visitors.striders[0].sprite.frame
+ var swimmer_before: Vector3 = visitors.muskrats[0].node.position
+ var wing_before: float = visitors.swallowtails[0].wings[0].rotation.z
+ visitors._process(.17)
+ check(heron_before.distance_to(visitors.herons[0].node.position)>.06
+  and swimmer_before.distance_to(visitors.muskrats[0].node.position)>.03
+  and wing_before!=visitors.swallowtails[0].wings[0].rotation.z
+  and strider_before!=visitors.striders[0].sprite.frame,
+  "The new wildlife plays its movement and insect sprite animations")
+ visitors.seconds = 6.18
+ visitors._process(0.0)
+ check(visitors.herons[0].neck.rotation.x< -1.0,"A wading heron lowers its neck in a fishing strike")
+ visitors.seconds = clock
+ visitors._process(0.0)
 
  var pilot: FrogPilot = game.pilot
  var controls: ExplorerControls = game.controls
@@ -635,6 +668,8 @@ func run(game):
  check(is_instance_valid(game.woodland.pond_reflection),"Returning home rebuilds the pond reflection")
  check(game.woodland.travel_bounds.size==Vector2(420,420) and is_instance_valid(game.woodland.lake_material)
   and game.woodland.has_node("GreatOak"),"Returning home restores the large lake and Great Oak")
+ check(is_instance_valid(game.woodland.visitors) and game.woodland.visitors.striders.size()==10,
+  "Returning home restores the woodland visitors and their sprite animations")
  check(game.pond_ambience_active and (game.ambience.stream == null or not game.ambience.stream_paused) and p.species==4 and p.flies_caught==7,"Returning home restores ambience and preserves the chosen frog and score")
  check(t.history.back()=="home_woodland_pond" and t.history.has("helsinki_senate_square"),"Travel history records successful arrivals")
  game.controls.accept_remote({"kind":"travel","place_id":"helsinki_senate_square"});await wait(.1);await finish_trip(t)

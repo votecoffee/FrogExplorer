@@ -223,6 +223,11 @@ Ducks and geese paddle on the surface, fish swim below it, and crawdads walk
 along the shallower bed. Mist drifts over the north shore, and large boulders
 line several banks.
 
+Great blue herons stalk the shallow margins, and muskrats swim along the lake's
+reed beds. At the starting pond and along the trail, look for tiger swallowtails
+above damp patches and spotted salamanders crawling among fallen leaves.
+Water striders skate across both pools. [Wildlife references](ASSET_CREDITS.md#woodland-wildlife-references)
+
 The woodland follows a northeastern North American plant palette. Broad white
 oaks and tiered eastern white pines grow inland, with white-barked paper birch
 groves along the trail and curved black willows near the lake. Look for

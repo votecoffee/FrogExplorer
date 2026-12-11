@@ -27,6 +27,16 @@ procedural FrogExplorer artwork. These references informed their shapes and plac
 The rock materials use distinct patterns for granite crystals, slate cleavage,
 and sandstone bedding. [National Park Service rock identification guide](https://home.nps.gov/romo/learn/education/upload/Geology-Teacher-Guide-for-web.pdf#page=48)
 
+## Woodland wildlife references
+
+The new woodland visitors use authored models or procedural sprites. References
+for those designs and behaviors include the [Cornell Lab of Ornithology's great
+blue heron guide](https://www.allaboutbirds.org/guide/GREAT_BLUE_HERON/id),
+[MassWildlife's muskrat profile](https://www.mass.gov/news/muskrats-masters-of-the-marsh),
+[Animal Diversity Web's spotted salamander profile](https://animaldiversity.org/accounts/Ambystoma_maculatum/),
+[Butterflies and Moths of North America's tiger swallowtail guide](https://www.butterfliesandmoths.org/species/Papilio-glaucus),
+and the [Missouri Department of Conservation's water strider guide](https://mdc.mo.gov/discover-nature/field-guide/water-striders).
+
 ## Woodland Pond recordings
 
 The game uses trimmed, filtered mono excerpts of these field recordings as

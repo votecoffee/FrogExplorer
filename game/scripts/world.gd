@@ -42,6 +42,7 @@ const POND_SPLASH=preload("res://assets/audio/pond_splash.tres")
 const PondWildlife = preload("res://scripts/pond_wildlife.gd")
 const WoodlandVegetation = preload("res://scripts/woodland_vegetation.gd")
 const WoodlandExpansion = preload("res://scripts/woodland_expansion.gd")
+const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
@@ -81,6 +82,7 @@ var wildlife: PondWildlife
 var vegetation: WoodlandVegetation
 var foreground_bark: Material
 var canopy_material: ShaderMaterial
+var visitors: WoodlandVisitors
 
 func activate():
  staging=false
@@ -194,6 +196,12 @@ func _expand_woodland(clearing_material: Material) -> void:
  add_child(expansion)
  _large_lake()
  _add_great_oak()
+ visitors = WoodlandVisitors.new()
+ visitors.name = "WoodlandVisitors"
+ visitors.terrain_at = expansion.terrain_pose
+ visitors.shoreline_at = WoodlandExpansion.shoreline_at
+ visitors.lake_center = WoodlandExpansion.LAKE_CENTER
+ add_child(visitors)
  var center := WoodlandExpansion.LAKE_CENTER
  for p: Vector2 in [Vector2(38,-14), WoodlandExpansion.OAK_POINT + Vector2(-4,3), center + Vector2(7,26)]:
   recovery_points.append(Vector3(p.x,ground_height(p.x,p.y)+.04,p.y))
