@@ -435,6 +435,8 @@ artifacts can remain.
 Click a star beside a place, or select the place and press **Y** on the
 controller or **F** on the keyboard. The **Favorites** filter shows your
 starred destinations and remembers them across game sessions.
+**Recent** lists available destinations from your travel history, newest
+first. Select a destination there to revisit it.
 
 Worlds have bounded coverage and varying detail. At a gap in mapped scenery, the frog stops at the edge so you can turn back and take another route. Montréal is a short sidewalk scan; Shanghai is simplified architecture. Water and trees in imported scenes do not gain swimming or climbing volumes automatically. Travel restores every frog to default size and clears vehicles; failed or cancelled travel preserves the old world. City/history category preferences and recent visits influence random selection.
 

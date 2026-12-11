@@ -83,6 +83,18 @@ func available_places()->Array[Dictionary]:
   if unavailable(item).is_empty():result.append(item)
  return result
 
+func recent_places()->Array[Dictionary]:
+ var result:Array[Dictionary]=[]
+ if history.is_empty():return result
+ var available={}
+ for item in available_places():available[str(item.id)]=item
+ for index in range(history.size()-1,-1,-1):
+  var id=history[index]
+  if not available.has(id):continue
+  result.append(available[id])
+  available.erase(id)
+ return result
+
 func toggle_favorite(id:String)->bool:
  if place(id).is_empty():return false
  var updated=favorites.duplicate()

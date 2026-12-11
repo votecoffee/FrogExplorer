@@ -147,6 +147,38 @@ func check_places_favorites(game):
  check(menu.visible and travel.map_epoch==epoch and travel.history==history and not travel.busy,"Starring and unstarring preserve the current map and travel history")
  menu.handle_action("help")
 
+func check_recent_places(game):
+ var menu:ExplorerTravelMenu=game.travel_menu
+ var travel:WorldTravel=game.travel
+ var home="home_woodland_pond"
+ var helsinki="helsinki_senate_square"
+ var montreal="montreal_sainte_elisabeth"
+ var history=travel.history.duplicate()
+ var catalog=travel.catalog.duplicate()
+ var unavailable=travel.place(helsinki).duplicate()
+ unavailable.id="recent_unavailable";unavailable.status="planned"
+ travel.catalog.append(unavailable)
+
+ travel.history.clear()
+ menu.open()
+ await press_places_key(KEY_LEFT)
+ check(menu.browse_filter==ExplorerTravelMenu.BrowseFilter.RECENT and menu.destinations[menu.selected]=="@show_all","Recent offers Show all places when the history is empty")
+ check("No recent destinations" in menu.details.text,"Recent explains how to start a travel history")
+
+ var visits=[helsinki,home,montreal,helsinki,unavailable.id]
+ travel.history.assign(visits)
+ menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.RECENT].pressed.emit()
+ check(menu.destinations.slice(0,3)==[helsinki,montreal,home] and menu.destinations.size()==6,"Recent shows each available destination once, newest visit first")
+ check(travel.history==visits,"Browsing Recent preserves the complete travel history")
+ menu.search.text="pond";menu.search.text_changed.emit(menu.search.text)
+ check(menu.destinations[menu.selected]==home and menu.destinations.size()==4,"Search can narrow the Recent list")
+
+ travel.catalog.assign(catalog);travel.history.assign(history)
+ var epoch=travel.map_epoch
+ await press_places_key(KEY_ENTER)
+ await finish_trip(travel)
+ check(not menu.visible and travel.current_id==home and travel.map_epoch==epoch+1,"Enter revisits the selected recent destination")
+
 func run(game):
  var t:WorldTravel=game.travel;var p:FrogPilot=game.pilot
  if t.profile()!="windows":
@@ -241,6 +273,7 @@ func run(game):
  check(t.current_id=="home_woodland_pond","Protocol return-home action works")
  await check_places_search(game)
  await check_places_favorites(game)
+ await check_recent_places(game)
  var report={"checks":checks,"failures":failures,"scope":"Windows headless Godot physics and injected input/protocol; physical F710, rendered frame rate, Linux and Pi untested."}
  var file=FileAccess.open(ProjectSettings.globalize_path("res://../state/travel_smoke.json"),FileAccess.WRITE);file.store_string(JSON.stringify(report,"\t")+"\n");file.close()
  print("TRAVEL_SMOKE "+JSON.stringify(report));await game.shutdown(0 if failures.is_empty() else 1)

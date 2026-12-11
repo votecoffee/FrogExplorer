@@ -7,15 +7,14 @@ var rows:VBoxContainer
 var scroll:ScrollContainer
 var search:LineEdit
 var details:Label
-var history_label:Label
 var buttons:Array[Button]=[]
 var filter_buttons:Array[Button]=[]
 var destinations:Array[String]=[]
 var selected=0
 var was_paused=false
-enum BrowseFilter {ALL, CITIES, LANDMARKS, ACTIVITIES, LARGE, DETAIL, FAVORITES}
+enum BrowseFilter {ALL, CITIES, LANDMARKS, ACTIVITIES, LARGE, DETAIL, RECENT, FAVORITES}
 var browse_filter=BrowseFilter.ALL
-const FILTER_LABELS=["All","Cities","Landmarks","Activities","Large maps","High detail","Favorites"]
+const FILTER_LABELS=["All","Cities","Landmarks","Activities","Large maps","High detail","Recent","Favorites"]
 const CATEGORIES=["any","city","history","nature"]
 const BADGE_ICONS={
  "large":preload("res://ui/icons/place_large.svg"),
@@ -30,7 +29,7 @@ func _ready():
  var box=VBoxContainer.new();box.add_theme_constant_override("separation",10);panel.add_child(box)
  box.add_child(game.hud.label("WHERE SHALL WE HOP?",25,Color(.93,.92,.66)))
  box.add_child(game.hud.label("Left / right filters · up / down selects · A / Enter goes",16))
- var filters=HBoxContainer.new();filters.name="PlaceFilters";box.add_child(filters)
+ var filters=GridContainer.new();filters.name="PlaceFilters";filters.columns=4;box.add_child(filters)
  for index in FILTER_LABELS.size():
   var button=Button.new();button.text=FILTER_LABELS[index];button.toggle_mode=true
   button.focus_mode=Control.FOCUS_NONE;button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -50,7 +49,6 @@ func _ready():
  scroll=ScrollContainer.new();scroll.custom_minimum_size=Vector2(650,250);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;box.add_child(scroll)
  rows=VBoxContainer.new();rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rows.add_theme_constant_override("separation",8);scroll.add_child(rows)
  details=game.hud.label("",16);details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;details.custom_minimum_size=Vector2(650,90);box.add_child(details)
- history_label=game.hud.label("",14,Color(.67,.79,.70));history_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(history_label)
  box.add_child(game.hud.label("Y / F stars a place · B / Esc closes · H home · Back / T random",15))
 
 func open():
@@ -86,7 +84,8 @@ func _populate(keep:String=""):
  for row in rows.get_children():rows.remove_child(row);row.queue_free()
  buttons.clear();destinations.clear()
  var terms=Array(search.text.to_lower().split(" ",false))
- for item in game.travel.available_places():
+ var places=game.travel.recent_places() if browse_filter==BrowseFilter.RECENT else game.travel.available_places()
+ for item in places:
   if not _matches_filter(item):continue
   var searchable=("%s %s"%[item.name,str(item.id).replace("_"," ")]).to_lower()
   if not terms.all(func(word):return searchable.contains(word)):continue
@@ -97,10 +96,6 @@ func _populate(keep:String=""):
  destinations.append("@category");_button("Random travel category: "+game.travel.category.capitalize())
  destinations.append("@close");_button("Keep exploring")
  selected=maxi(0,destinations.find(keep));_highlight()
- var names=[]
- for id in game.travel.history.slice(maxi(0,game.travel.history.size()-4)):
-  names.append(str(game.travel.place(id).get("name",id)))
- history_label.text="Recent visits: "+(" → ".join(names) if not names.is_empty() else "Your first journey awaits.")
 
 func _coverage(item:Dictionary)->Vector2:
  var bounds=item.get("bounds",[])
@@ -156,7 +151,10 @@ func _highlight():
  var id=destinations[selected]
  if not id.begins_with("@"):details.text=_place_details(game.travel.place(id))
  elif id=="@show_all":
-  details.text="Star a place in All to add it here." if browse_filter==BrowseFilter.FAVORITES and search.text.strip_edges().is_empty() else "No installed places match."
+  details.text="No installed places match."
+  if search.text.strip_edges().is_empty():
+   if browse_filter==BrowseFilter.FAVORITES:details.text="Star a place in All to add it here."
+   if browse_filter==BrowseFilter.RECENT:details.text="No recent destinations are available. Visit a place to add it here."
  elif id=="@category":details.text="Choose the kind of place for random travel. Only installed, checked packs are eligible. The 120-place research list is not playable yet."
  elif id=="@random":
   var count=game.travel.available_places().filter(func(item):return item.get("random_eligible",false)).size()
