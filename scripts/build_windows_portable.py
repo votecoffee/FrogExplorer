@@ -5,6 +5,7 @@ import shutil
 import subprocess
 from zipfile import ZipFile, ZIP_DEFLATED
 
+from manage_assets import sha256
 from runtime_assets import verify as verify_runtime
 from wait_engine import run_engine
 
@@ -30,6 +31,17 @@ codesign/enable=false
 '''
 
 
+def write_release_archive(bundle, archive_path, checksum_path):
+    with ZipFile(archive_path, "x", compression=ZIP_DEFLATED, compresslevel=3) as archive:
+        for path in sorted(bundle.rglob("*")):
+            if path.is_file():
+                archive.write(path, path.relative_to(bundle.parent))
+
+    digest = sha256(archive_path)
+    with checksum_path.open("x", encoding="ascii", newline="\n") as checksum:
+        checksum.write(f"{digest}  {archive_path.name}\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for argument in ("godot", "template", "python-zip", "godot-license", "godot-copyright", "output"):
@@ -37,6 +49,13 @@ def main():
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
+    archive_path = output / "FrogExplorer-windows-x64.zip"
+    checksum_path = archive_path.with_suffix(".zip.sha256")
+    bundle = output / "FrogExplorer"
+    for path in (archive_path, checksum_path, bundle):
+        if path.exists() or path.is_symlink():
+            parser.error(f"Use an unused output directory. Already present: {path}")
+
     game = ROOT / "game"
     preset = game / "export_presets.cfg"
     tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "game"], cwd=ROOT)
@@ -54,7 +73,6 @@ def main():
     if extra_assets:
         parser.error(f"Build from a fresh checkout without local assets ({extra_assets[0]})")
     print(f"Verified bundled runtime assets: {verify_runtime(ROOT)}", flush=True)
-    bundle = output / "FrogExplorer"
     bundle.mkdir()
     exe = bundle / "FrogExplorer.exe"
     engine = str(args.godot.resolve())
@@ -79,12 +97,9 @@ def main():
     shutil.copy2(args.godot_license, bundle / "Godot-LICENSE.txt")
     shutil.copy2(args.godot_copyright, bundle / "Godot-COPYRIGHT.txt")
     shutil.copy2(ROOT / "docs/WINDOWS_PORTABLE.md", bundle / "START_HERE.md")
-    archive_path = output / "FrogExplorer-windows-x64.zip"
-    with ZipFile(archive_path, "x", compression=ZIP_DEFLATED, compresslevel=3) as archive:
-        for path in sorted(bundle.rglob("*")):
-            if path.is_file():
-                archive.write(path, path.relative_to(output))
+    write_release_archive(bundle, archive_path, checksum_path)
     print(archive_path)
+    print(checksum_path)
 
 
 if __name__ == "__main__":

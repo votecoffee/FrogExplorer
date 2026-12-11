@@ -17,6 +17,7 @@ from manage_assets import import_assets,safe_path
 import bootstrap
 from bootstrap import unpack,platform_key
 from build_ros_windows import link_game, stage_game
+from build_windows_portable import write_release_archive
 from prepare_windows_game import cache_is_current
 
 
@@ -74,6 +75,24 @@ class ArchiveTests(unittest.TestCase):
                 output.writestr("valid",b"safe");output.writestr("../escape",b"bad")
             with self.assertRaises(ValueError):unpack(archive,root/"unpack")
             self.assertFalse((root/"unpack/valid").exists());self.assertFalse((root/"escape").exists())
+
+    def test_portable_checksum_matches_completed_zip(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            bundle = output / "FrogExplorer"
+            bundle.mkdir()
+            exe = bundle / "FrogExplorer.exe"
+            exe.write_bytes(b"synthetic Windows executable")
+            archive_path = output / "FrogExplorer-windows-x64.zip"
+            checksum_path = archive_path.with_suffix(".zip.sha256")
+
+            write_release_archive(bundle, archive_path, checksum_path)
+
+            with zipfile.ZipFile(archive_path) as archive:
+                self.assertIsNone(archive.testzip())
+                self.assertEqual(archive.read("FrogExplorer/FrogExplorer.exe"), exe.read_bytes())
+            digest = hashlib.sha256(archive_path.read_bytes()).hexdigest()
+            self.assertEqual(checksum_path.read_bytes(), f"{digest}  {archive_path.name}\n".encode("ascii"))
 
 
 class WorkspaceSettingsTests(unittest.TestCase):
