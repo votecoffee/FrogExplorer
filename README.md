@@ -413,7 +413,7 @@ Each board has an action target and saves your fewest actions for a completed ru
 
 ### Real-world maps
 
-The catalog includes **12 city areas and four historic destinations**: Helsinki, five US cities, Tokyo, Shanghai, Berlin, Moscow, Montréal, Mexico City, Machu Picchu, a Great Wall section, Giza and the Colosseum. A fresh clone includes their runtime tiles and the pond; only present, device-qualified packs appear in the places list.
+The catalog includes **12 city areas and four historic destinations**: Helsinki, five US cities, Tokyo, Shanghai, Berlin, Moscow, Montréal, Mexico City, Machu Picchu, a Great Wall section, Giza and the Colosseum. A fresh clone includes their runtime tiles and the pond. Places offers travel to installed maps that are qualified for your device.
 
 Three additional optional entries provide the larger Helsinki city centre,
 Lyon Bellecour and Strasbourg cathedral district. The game checks these maps
@@ -424,6 +424,8 @@ limitations](docs/CITY_PACKS.md).
 
 The Places list marks large maps (at least 1 km² of mapped bounds) with an
 expanding-map icon, and detailed municipal photomesh packs with an **HD** badge.
+**High detail** also shows unavailable optional packs. Select one to see its
+status, or open the **HD map setup guide** from that filter.
 Press left/right on the keyboard or D-pad to filter the list by city, landmark,
 activity, size, or detail. You can also click a filter. Press `/` or click
 **Search places** to search within the active filter by name. Use up/down to change

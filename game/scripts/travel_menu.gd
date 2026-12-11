@@ -10,12 +10,14 @@ var details:Label
 var buttons:Array[Button]=[]
 var filter_buttons:Array[Button]=[]
 var destinations:Array[String]=[]
+var unavailable_places:Dictionary={}
 var selected=0
 var was_paused=false
 enum BrowseFilter {ALL, CITIES, LANDMARKS, ACTIVITIES, LARGE, DETAIL, RECENT, FAVORITES}
 var browse_filter=BrowseFilter.ALL
 const FILTER_LABELS=["All","Cities","Landmarks","Activities","Large maps","High detail","Recent","Favorites"]
 const CATEGORIES=["any","city","history","nature"]
+const HD_SETUP_GUIDE="https://github.com/votecoffee/FrogExplorer/blob/main/docs/CITY_PACKS.md"
 const BADGE_ICONS={
  "large":preload("res://ui/icons/place_large.svg"),
  "detail":preload("res://ui/icons/place_detail.svg"),
@@ -82,16 +84,30 @@ func _matches_filter(item:Dictionary)->bool:
 
 func _populate(keep:String=""):
  for row in rows.get_children():rows.remove_child(row);row.queue_free()
- buttons.clear();destinations.clear()
+ buttons.clear();destinations.clear();unavailable_places.clear()
  var terms=Array(search.text.to_lower().split(" ",false))
- var places=game.travel.recent_places() if browse_filter==BrowseFilter.RECENT else game.travel.available_places()
+ var places:Array[Dictionary]
+ match browse_filter:
+  BrowseFilter.RECENT:places=game.travel.recent_places()
+  BrowseFilter.DETAIL:places=game.travel.catalog
+  _:places=game.travel.available_places()
  for item in places:
   if not _matches_filter(item):continue
   var searchable=("%s %s"%[item.name,str(item.id).replace("_"," ")]).to_lower()
   if not terms.all(func(word):return searchable.contains(word)):continue
-  destinations.append(str(item.id));_button(str(item.name)+( "  · you are here" if item.id==game.travel.current_id else ""),item)
+  var id=str(item.id)
+  var suffix="  · you are here" if id==game.travel.current_id else ""
+  if browse_filter==BrowseFilter.DETAIL:
+   var reason:String=game.travel.unavailable(item)
+   if not reason.is_empty():
+    if item.get("distribution","")!="optional_download":continue
+    unavailable_places[id]=reason
+    suffix="  · unavailable"
+  destinations.append(id);_button(str(item.name)+suffix,item)
  if destinations.is_empty() and (browse_filter!=BrowseFilter.ALL or not terms.is_empty()):
   destinations.append("@show_all");_button("Show all places")
+ if browse_filter==BrowseFilter.DETAIL:
+  destinations.append("@hd_setup");_button("HD map setup guide (opens browser)")
  destinations.append("@random");_button("Take me somewhere new")
  destinations.append("@category");_button("Random travel category: "+game.travel.category.capitalize())
  destinations.append("@close");_button("Keep exploring")
@@ -123,21 +139,22 @@ func _place_details(item:Dictionary)->String:
 func _button(text:String,item:Dictionary={}):
  var row=HBoxContainer.new();rows.add_child(row)
  var index=buttons.size();var button=Button.new();button.text=text;button.alignment=HORIZONTAL_ALIGNMENT_LEFT
+ var id=str(item.get("id",""))
  var kind=_badge_kind(item)
  if not kind.is_empty():button.icon=BADGE_ICONS[kind];button.add_theme_constant_override("h_separation",10)
- button.tooltip_text=_place_details(item).get_slice("\n",0)
+ button.tooltip_text=unavailable_places.get(id,_place_details(item).get_slice("\n",0))
  button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.custom_minimum_size.y=39
  button.add_theme_font_size_override("font_size",18);button.focus_mode=Control.FOCUS_NONE
  button.pressed.connect(_click.bind(index));row.add_child(button);buttons.append(button)
- if item.is_empty():return
- var id=str(item.id);var favored=id in game.travel.favorites
+ if item.is_empty() or unavailable_places.has(id):return
+ var favored=id in game.travel.favorites
  var star=Button.new();star.name="Favorite";star.text="★" if favored else "☆"
  star.tooltip_text="Remove from Favorites" if favored else "Add to Favorites"
  star.custom_minimum_size.x=44;star.add_theme_font_size_override("font_size",23);star.focus_mode=Control.FOCUS_NONE
  star.pressed.connect(_toggle_favorite.bind(id));row.add_child(star)
 
 func _toggle_favorite(id:String):
- if id.begins_with("@"):return
+ if id.begins_with("@") or unavailable_places.has(id):return
  if not game.travel.toggle_favorite(id):
   details.text="Could not save Favorites."
   return
@@ -146,10 +163,15 @@ func _toggle_favorite(id:String):
 func _click(index:int):selected=index;_activate()
 
 func _highlight():
- for i in range(buttons.size()):buttons[i].modulate=Color(1,1,.60) if selected==i else Color(.78,.87,.81)
+ for i in range(buttons.size()):
+  var color=Color(.63,.70,.66) if unavailable_places.has(destinations[i]) else Color(.78,.87,.81)
+  buttons[i].modulate=Color(1,1,.60) if selected==i else color
  _scroll_to_selection.call_deferred()
  var id=destinations[selected]
- if not id.begins_with("@"):details.text=_place_details(game.travel.place(id))
+ if unavailable_places.has(id):
+  details.text=str(unavailable_places[id])+"\nSee the HD map setup guide for source installation and platform requirements."
+ elif not id.begins_with("@"):details.text=_place_details(game.travel.place(id))
+ elif id=="@hd_setup":details.text="Open the setup guide for the optional Helsinki, Lyon, and Strasbourg maps."
  elif id=="@show_all":
   details.text="No installed places match."
   if search.text.strip_edges().is_empty():
@@ -166,6 +188,11 @@ func _scroll_to_selection():
 
 func _activate():
  var id=destinations[selected]
+ if unavailable_places.has(id):
+  _highlight();return
+ if id=="@hd_setup":
+  if OS.shell_open(HD_SETUP_GUIDE)!=OK:details.text="Open docs/CITY_PACKS.md from the FrogExplorer repository."
+  return
  if id=="@show_all":
   search.text="";_set_filter(BrowseFilter.ALL);return
  if id=="@category":

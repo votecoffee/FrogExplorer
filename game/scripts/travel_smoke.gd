@@ -179,6 +179,31 @@ func check_recent_places(game):
  await finish_trip(travel)
  check(not menu.visible and travel.current_id==home and travel.map_epoch==epoch+1,"Enter revisits the selected recent destination")
 
+func check_hd_place_status(game):
+ var menu:ExplorerTravelMenu=game.travel_menu
+ var travel:WorldTravel=game.travel
+ var catalog=travel.catalog.duplicate()
+ var history=travel.history.duplicate()
+ var epoch=travel.map_epoch
+ var pack=travel.place("helsinki_city_center").duplicate()
+ pack.id="hd_status_test";pack.name="Test HD district";pack.status="planned"
+ travel.catalog.append(pack)
+ menu.open()
+ menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.ALL].pressed.emit()
+ check(not menu.destinations.has(pack.id),"The main Places list shows destinations available for travel")
+
+ menu.search.text="test HD district";menu.search.text_changed.emit(menu.search.text)
+ menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.DETAIL].pressed.emit()
+ check(menu.destinations[menu.selected]==pack.id and "unavailable" in menu.buttons[menu.selected].text,"High detail search shows unavailable optional packs with a status label")
+ check(menu.unavailable_places.has(pack.id) and "still being prepared" in menu.details.text,"Selecting an unavailable pack explains why travel is unavailable")
+ check(menu.destinations.has("@hd_setup"),"HD setup guide remains available when searching for a pack")
+ await press_places_key(KEY_ENTER)
+ await press_places_key(KEY_F,102)
+ check(menu.visible and not travel.busy and travel.map_epoch==epoch and travel.history==history,"Activating an unavailable HD pack keeps Places open and preserves the trip")
+ check(pack.id not in travel.favorites,"Unavailable HD packs cannot be starred from their status row")
+ menu.handle_action("help")
+ travel.catalog.assign(catalog)
+
 func run(game):
  var t:WorldTravel=game.travel;var p:FrogPilot=game.pilot
  if t.profile()!="windows":
@@ -274,6 +299,7 @@ func run(game):
  await check_places_search(game)
  await check_places_favorites(game)
  await check_recent_places(game)
+ await check_hd_place_status(game)
  var report={"checks":checks,"failures":failures,"scope":"Windows headless Godot physics and injected input/protocol; physical F710, rendered frame rate, Linux and Pi untested."}
  var file=FileAccess.open(ProjectSettings.globalize_path("res://../state/travel_smoke.json"),FileAccess.WRITE);file.store_string(JSON.stringify(report,"\t")+"\n");file.close()
  print("TRAVEL_SMOKE "+JSON.stringify(report));await game.shutdown(0 if failures.is_empty() else 1)
