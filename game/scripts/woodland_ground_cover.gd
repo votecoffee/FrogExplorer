@@ -2,6 +2,7 @@ extends Node3D
 
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
+const Deadwood = preload("res://scripts/woodland_deadwood.gd")
 const LITTER_NAMES := {
  Trees.OAK:&"OakLeafLitter", Trees.PINE:&"PineNeedleLitter",
  Trees.BIRCH:&"BirchLeafLitter", Trees.WILLOW:&"WillowLeafLitter",
@@ -20,6 +21,7 @@ const LITTER_TONES := {
 var surface_at: Callable
 var shoreline_at: Callable
 var bark_color: Texture2D
+var deadwood_bark: Material
 var tree_sites: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
 
@@ -120,24 +122,22 @@ func _waterline_debris() -> void:
     continue
    var size := rng.randf_range(.32,1.24)
    var alignment := atan2(tangent.y,tangent.x)+rng.randf_range(-.37,.37)
-   var twist := Basis(Vector3.UP,-alignment)
-   var axes := Vector3(size,rng.randf_range(.63,.92),rng.randf_range(.59,.89))
-   var frame := Transform3D((contact.basis*twist).scaled_local(axes),contact.origin+contact.basis.y*.023)
+   var twist := Basis(Vector3.UP,-alignment)*Basis(Vector3.BACK,-PI*.5)
+   var axes := Vector3(rng.randf_range(.63,.92),size,rng.randf_range(.59,.89))
+   var frame := Transform3D((contact.basis*twist).scaled_local(axes),contact.origin+contact.basis.y*.019)
    wood.append(frame)
    wood_colors.append(Color("#594b3a").lerp(Color("#9a8770"),rng.randf()))
  var surface := Forms.start()
  Forms.cluster(surface,Vector3.ZERO,Vector3(.48,.39,.55),.24,Color.WHITE,7,4)
  _batch(&"ShorePebbleBars",Forms.finish(surface),_material(Color.WHITE),stones,stone_colors)
- var drift := Forms.start()
- Forms.tube(drift,[Vector3(-.52,.016,.031),Vector3(-.23,.037,-.034),Vector3(.10,.026,-.014),Vector3(.43,.067,.062),Vector3(.56,.088,.084)],
-  [.012,.040,.029,.016,.006],Color.WHITE,7)
- Forms.tube(drift,[Vector3(-.22,.031,-.022),Vector3(.10,.055,.123),Vector3(.25,.037,.239)],
-  [.027,.012,.004],Color(.88,.82,.73),6)
- Forms.tube(drift,[Vector3(.10,.026,-.014),Vector3(.37,.12,-.105),Vector3(.47,.118,-.19)],
-  [.021,.014,.003],Color(.90,.83,.77),5)
  var weathered := _material(Color.WHITE)
  weathered.albedo_texture = bark_color
- _batch(&"WaterlineDriftwood",Forms.finish(drift),weathered,wood,wood_colors)
+ const BASE := .052
+ const TIP := .023
+ const LENGTH := 1.13
+ var drift := Deadwood.mesh(LENGTH,BASE,TIP,693,.92)
+ var driftwood := _batch(&"WaterlineDriftwood",drift,deadwood_bark if deadwood_bark else weathered,wood,wood_colors)
+ Deadwood.configure(driftwood,LENGTH,BASE,TIP,.92,.21)
 
 func _material(color: Color) -> StandardMaterial3D:
  var result := StandardMaterial3D.new()
@@ -150,7 +150,7 @@ func _grounded(contact: Transform3D, axes: Vector3, offset: float) -> Transform3
  var twist := Basis(Vector3.UP,rng.randf_range(-PI,PI))
  return Transform3D((contact.basis*twist).scaled_local(axes),contact.origin+contact.basis.y*offset)
 
-func _batch(label: StringName, mesh: Mesh, material: Material, transforms: Array, colors: PackedColorArray) -> void:
+func _batch(label: StringName, mesh: Mesh, material: Material, transforms: Array, colors: PackedColorArray) -> MultiMeshInstance3D:
  var batch := MultiMesh.new()
  batch.transform_format = MultiMesh.TRANSFORM_3D
  batch.use_colors = true
@@ -165,3 +165,4 @@ func _batch(label: StringName, mesh: Mesh, material: Material, transforms: Array
  instance.material_override = material
  instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(instance)
+ return instance

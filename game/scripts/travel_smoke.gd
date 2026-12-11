@@ -375,6 +375,7 @@ func check_expanded_woodland(game) -> void:
   and cover.get_children().all(func(batch):return batch is MultiMeshInstance3D and batch.multimesh.instance_count>0)
   and cover.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Species-specific litter, pebble bars and driftwood populate the map without blocking it")
+ check_deadwood(pond,expansion,cover)
  var exact_contacts := true
  for point: Vector2 in [Vector2(8.13,-4.81),Vector2(17.997,-6.13),Vector2(18.004,-6.13),
    Vector2(36.76,-26.27),Vector2(54.01,-13.73),Vector2(69.12,-1.81)]:
@@ -1428,6 +1429,23 @@ func check_land_reactions(game, land: Node3D) -> void:
   animal.extra_time = 0.0
  land._process(0.0)
 
+func check_deadwood(pond: WoodlandWorld, expansion: Node3D, cover: Node3D) -> void:
+ var deadwood := expansion.get_node("WoodlandDeadwood")
+ var weathering := {}
+ var grounded := true
+ for log: MeshInstance3D in deadwood.get_children():
+  var center := log.global_position
+  var support := pond.ground_hit(center+Vector3.UP,center.y-.80,1)
+  grounded = grounded and not support.is_empty() and support.collider==log.get_child(0)
+  grounded = grounded and pond.WoodlandExpansion.trail_distance(Vector2(center.x,center.z))>2.30
+  weathering[log.get_instance_shader_parameter("wood_decay")] = true
+ var drift := cover.get_node("WaterlineDriftwood") as MultiMeshInstance3D
+ check(grounded and deadwood.get_child_count()==3 and weathering.size()==3
+  and deadwood.get_node("TrailsideLog").has_node("SnappedLimb")
+  and deadwood.get_node("LakesideLog").get_child_count()==1
+  and drift.get_instance_shader_parameter("wood_decay")>.80,
+  "Logs at different stages of decay sit off the trail and driftwood stays weathered at the waterline")
+
 func check_understory_variants(pond: WoodlandWorld, understory: Node3D) -> void:
  var distinct := true
  var variants := 0
@@ -1668,8 +1686,9 @@ func run(game):
   and log.get_instance_shader_parameter("cut_ends")==true
   and trunk.get_instance_shader_parameter("cut_ends")==false,
   "The trunks and fallen log share detailed bark, with exposed end grain on the log")
- check(log.get_child(0) is StaticBody3D and pond.trees[0].collider.get_parent()==trunk,
-  "The bark material is applied to the existing climb and log collision geometry")
+ check(log.get_child(0) is StaticBody3D and log.mesh is ArrayMesh
+  and log.get_instance_shader_parameter("wood_decay")>.20 and pond.trees[0].collider.get_parent()==trunk,
+  "The south-bank log has a fractured visual shell around the original landing hull")
  var depth_map: Texture2D = pond.pond_material.get_shader_parameter("bed_depth")
  var water: MeshInstance3D = pond.get_node("PondSurface")
  check(depth_map!=null and depth_map.get_size()==Vector2(pond.POND_DEPTH_MAP_SIZE)

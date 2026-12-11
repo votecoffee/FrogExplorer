@@ -46,6 +46,7 @@ const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
 const PondFrogLife = preload("res://scripts/pond_frog_life.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
+const Deadwood = preload("res://scripts/woodland_deadwood.gd")
 const WoodlandLandFauna = preload("res://scripts/woodland_land_fauna.gd")
 const WoodlandSmallFauna = preload("res://scripts/woodland_small_fauna.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
@@ -206,6 +207,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  expansion.name = "WoodlandExpansion"
  expansion.field_guide = field_guide
  expansion.canopy_material = canopy_material
+ expansion.deadwood_bark = foreground_bark
  expansion.floor_material = clearing_material
  if clearing_material is ShaderMaterial:
   expansion.floor_material = clearing_material.duplicate()
@@ -1017,6 +1019,11 @@ func _shore_objects():
   Vector3(-1.5,ground_height(-1.5,3.25)+.126,3.25),Vector3(.2,ground_height(.2,3.55)+.082,3.55),.14,Vector2(0.0,.92),true)
  log.name="FallenLog"
  _add_solid(log)
+ log.layers |= POND_REFLECTION_SOURCES
+ # Shape the visible fracture around the existing landing surface.
+ var cylinder := log.mesh as CylinderMesh
+ log.mesh = Deadwood.mesh(cylinder.height,cylinder.bottom_radius,cylinder.top_radius,417,.46,cylinder.radial_segments)
+ Deadwood.configure(log,cylinder.height,cylinder.bottom_radius,cylinder.top_radius,.46,.92)
 
  var mesh=SphereMesh.new()
  mesh.radius=.38;mesh.height=.64;mesh.radial_segments=9;mesh.rings=5

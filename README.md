@@ -286,7 +286,9 @@ when you get close. [Woodland reference species](ASSET_CREDITS.md#woodland-speci
 
 The trail's worn soil continues from the clearing into the woodland. Look for
 oak and birch litter, pine needle bundles, and patches of moss around the trees.
-The larger lake has pebble bars and driftwood along the shallows. Look for
+The larger lake has pebble bars and stripped driftwood along the shallows.
+Off the trail, fallen trunks range from newly broken wood with snapped limbs to
+moss-covered logs that have begun to sink into the soil. Look for
 mallards and Canada geese leaving wakes, schools of golden shiners and yellow
 perch, and northern crayfish opening their claws near the lakebed.
 At the shallow feeding spots, mallards tip tail-up and geese stretch their

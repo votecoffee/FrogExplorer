@@ -6,6 +6,7 @@ const Plants = preload("res://scripts/woodland_plants.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
 const GroundCover = preload("res://scripts/woodland_ground_cover.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
+const Deadwood = preload("res://scripts/woodland_deadwood.gd")
 const PLAY_HALF := 210.0
 const TILE_SIZE := 36.0
 const TILE_HALF := TILE_SIZE / 2.0
@@ -26,6 +27,7 @@ var canopy_material: Material
 var bark_color: Texture2D
 var bark_normal: Texture2D
 var bark_moss: Texture2D
+var deadwood_bark: Material
 var rng := RandomNumberGenerator.new()
 var litter_sites: Array[Dictionary] = []
 var lake_wildlife: LakeWildlife
@@ -83,11 +85,13 @@ func _ready() -> void:
  _forest()
  _rocks()
  _understory()
+ _fallen_wood()
  var cover := GroundCover.new()
  cover.name = "GroundCover"
  cover.surface_at = terrain_pose
  cover.shoreline_at = shoreline_at
  cover.bark_color = bark_color
+ cover.deadwood_bark = deadwood_bark
  cover.tree_sites = litter_sites
  add_child(cover)
  _mist()
@@ -293,6 +297,64 @@ func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array, sp
  if field_guide:
   var taxon := label if species.is_empty() else species
   field_guide.add_batch(taxon,transforms,mesh.get_aabb(),taxon in Trees.SPECIES)
+
+func _fallen_wood() -> void:
+ var stand := Node3D.new()
+ stand.name = "WoodlandDeadwood"
+ add_child(stand)
+ var angle := 3.50
+ var shore := shoreline_at(angle)
+ var along := shore.direction_to(shoreline_at(angle+.10))
+ var bench := shore_height_point(LAKE_CENTER,shore,.38)
+ var specimens := [
+  {"label":&"TrailsideLog","a":Vector2(13.36,-9.28),"b":Vector2(16.42,-10.49),
+   "base":.242,"tip":.139,"decay":.37,"moss":.31},
+  {"label":&"OakGroveLog","a":Vector2(22.85,-15.05),"b":Vector2(19.62,-15.87),
+   "base":.322,"tip":.210,"decay":.68,"moss":.85},
+  {"label":&"LakesideLog","a":bench-along*1.39,"b":bench+along*1.16,
+   "base":.190,"tip":.104,"decay":.84,"moss":.42}
+ ]
+ for index in specimens.size():
+  var site: Dictionary = specimens[index]
+  var decay: float = site.decay
+  var lift := lerpf(.72,.38,decay)
+  var foot := terrain_pose(site.a).origin+Vector3.UP*float(site.base)*lift
+  var end := terrain_pose(site.b).origin+Vector3.UP*float(site.tip)*lift
+  var axis := end-foot
+  var length := axis.length()
+  var forward := axis.normalized()
+  var crown := (Vector3.UP-forward*forward.y).normalized()
+  var log := MeshInstance3D.new()
+  log.name = site.label
+  log.transform = Transform3D(Basis(crown,forward,crown.cross(forward)),(foot+end)*.5)
+  log.mesh = Deadwood.mesh(length,site.base,site.tip,891+index*127,decay)
+  log.material_override = deadwood_bark
+  Deadwood.configure(log,length,site.base,site.tip,decay,site.moss)
+  stand.add_child(log)
+  var obstacle := StaticBody3D.new()
+  obstacle.collision_layer = 1
+  obstacle.collision_mask = 0
+  var shape := CollisionShape3D.new()
+  shape.shape = log.mesh.create_convex_shape()
+  obstacle.add_child(shape)
+  log.add_child(obstacle)
+  if decay<.78:
+   _snapped_limb(log,length,site.base,site.tip,decay,1392+index)
+
+func _snapped_limb(log: MeshInstance3D, length: float, base: float, tip: float,
+ decay: float, seed: int) -> void:
+ var radial := Vector3(.45,0,.89).normalized()
+ var join := radial*lerpf(base,tip,.37)*.79+Vector3.DOWN*(length*.13)
+ var branch := radial*(.29-decay*.21)+Vector3.UP*.07
+ var radius := lerpf(.072,.041,decay)
+ var remnant := MeshInstance3D.new()
+ remnant.name = "SnappedLimb"
+ remnant.position = join+branch*.5
+ remnant.quaternion = Quaternion(Vector3.UP,branch.normalized())
+ remnant.mesh = Deadwood.mesh(branch.length(),radius,radius*.57,seed,decay)
+ remnant.material_override = deadwood_bark
+ Deadwood.configure(remnant,branch.length(),radius,radius*.57,decay,.19)
+ log.add_child(remnant)
 
 func _rocks() -> void:
  var formation := Node3D.new()

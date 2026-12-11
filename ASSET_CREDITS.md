@@ -15,6 +15,8 @@ and the [USDA northern white cedar reference](https://www.fpl.fs.usda.gov/documn
 The wider surface roots follow the USDA rooting profiles for
 [northern white cedar](https://research.fs.usda.gov/silvics/northern-white-cedar)
 and [red maple](https://research.fs.usda.gov/silvics/red-maple).
+The downed wood uses bark loss, exposed sapwood, and changing log shape from
+the [USDA Forest Inventory deadwood field guide](https://research.fs.usda.gov/sites/default/files/2024-09/wo-v9-4_sep2024_fg_nfi_natl.pdf#page=196).
 Understory shapes also follow Native Plant Trust profiles for
 [Christmas fern](https://gobotany.nativeplanttrust.org/species/polystichum/acrostichoides/)
 and [lowbush blueberry](https://gobotany.nativeplanttrust.org/species/vaccinium/angustifolium/),
