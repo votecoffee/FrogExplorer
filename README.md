@@ -233,6 +233,9 @@ woodpeckers climb and peck on the trunks. Look closely for hopping crickets,
 ant trails, roly-polies that curl into balls, and earthworms in damp soil.
 Giant water bugs paddle just below the surface. Luna moths flutter in the
 shade, and orange monarch butterflies join the tiger swallowtails.
+At frog height, look for the rat snake's bending body, the chipmunk's coat
+stripes, overlapping plates on roly-polies, and the different patterns on
+each moth and butterfly.
 
 The woodland follows a northeastern North American plant palette. Broad white
 oaks and tiered eastern white pines grow inland, with white-barked paper birch

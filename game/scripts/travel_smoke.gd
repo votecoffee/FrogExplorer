@@ -540,14 +540,20 @@ func check_woodland_fauna(pond: WoodlandWorld) -> void:
  small.seconds = 1.21
  land._process(0.0)
  small._process(0.0)
- var snake_at: Vector3 = land.snakes[0].segments[7].position
+ var snake: Dictionary = land.snakes[0]
+ var spine: Skeleton3D = snake.spine
+ var scales: MeshInstance3D = snake.node.get_node("ScaledBody")
+ check(scales.mesh.get_surface_count()==1 and scales.skin.get_bind_count()==spine.get_bone_count()
+  and spine.get_bone_count()>=24 and scales.get_node(scales.skeleton)==spine,
+  "The rat snake uses a continuous skinned body")
+ var snake_at := spine.get_bone_pose_position(7)
  var head_at: float = land.woodpeckers[0].head.rotation.x
  var opossum_at: Vector3 = land.opossums[0].node.position
  var ant_at: Vector3 = small.ants[0].node.position
  var wing_at: float = small.butterflies[0].wings[0].rotation.z
  land._process(.16)
  small._process(.16)
- check(snake_at.distance_to(land.snakes[0].segments[7].position)>.012
+ check(snake_at.distance_to(spine.get_bone_pose_position(7))>.012
   and opossum_at.distance_to(land.opossums[0].node.position)>.01
   and absf(head_at-land.woodpeckers[0].head.rotation.x)>.04
   and ant_at.distance_to(small.ants[0].node.position)>.012

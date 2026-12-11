@@ -1,6 +1,7 @@
 extends "res://scripts/woodland_animal_rig.gd"
 
 const Sprites = preload("res://scripts/woodland_insect_sprites.gd")
+const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const SWALLOWTAIL_HOMES := [Vector2(3.45,1.27),Vector2(-2.48,3.12),Vector2(.88,-2.95),Vector2(38.4,-14.8)]
 const SALAMANDER_HOMES := [Vector2(-3.41,3.75),Vector2(3.13,-2.25),Vector2(28.4,-14.9)]
 const STRIDER_HOMES := [Vector2(-1.59,.63),Vector2(-.98,1.19),Vector2(.39,1.12),
@@ -39,9 +40,12 @@ func _heron(angle: float) -> void:
  var bill := Color("#b99a59")
  var dark := Color("#333839")
  var chest := _pivot(bird,Vector3(0,.58,0))
- _piece(chest,slate,Vector3(0,.08,.008),Vector3(.26,.28,.49)).rotation.x = -.12
- _piece(chest,Color("#b4afa0"),Vector3(0,.07,-.14),Vector3(.18,.22,.34))
- _piece(chest,Color("#556c80"),Vector3(0,.091,.20),Vector3(.15,.11,.27)).rotation.x = -.13
+ Meshes.loft(chest,[
+  Vector4(-.263,.082,.018,.025),Vector4(-.202,.076,.081,.102),
+  Vector4(-.106,.083,.112,.136),Vector4(-.019,.094,.130,.143),
+  Vector4(.103,.108,.106,.097),Vector4(.189,.124,.071,.061),
+  Vector4(.252,.132,.042,.033),Vector4(.315,.135,.015,.008)
+ ],slate,Color("#b2ada1"),Meshes.material(Meshes.FEATHERS))
  var legs: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
   _piece(chest,Color("#526b80"),Vector3(side*.075,.105,.042),Vector3(.14,.19,.42)).rotation.z = side*.10
@@ -73,10 +77,16 @@ func _muskrat(angle: float) -> void:
  var rat := _new_animal("Muskrat",muskrats.size())
  var coat := Color("#5c463c")
  var head := _pivot(rat,Vector3(0,.060,-.151))
- _piece(rat,coat,Vector3(0,-.029,.035),Vector3(.247,.181,.46))
- _piece(rat,Color("#7d6450"),Vector3(0,.012,.008),Vector3(.204,.123,.36))
- _piece(head,Color("#655044"),Vector3.ZERO,Vector3(.183,.165,.209))
- _piece(head,Color("#897664"),Vector3(0,-.021,-.073),Vector3(.147,.108,.139))
+ Meshes.loft(rat,[
+  Vector4(-.199,.008,.045,.034),Vector4(-.154,-.004,.085,.074),
+  Vector4(-.092,-.017,.107,.076),Vector4(.016,-.026,.122,.090),
+  Vector4(.120,-.034,.101,.078),Vector4(.201,-.039,.057,.042),Vector4(.238,-.046,.013,.011)
+ ],coat,Color("#8a7967"),Meshes.material(Meshes.FUR))
+ Meshes.loft(head,[
+  Vector4(-.146,-.017,.011,.009),Vector4(-.125,-.021,.041,.030),
+  Vector4(-.087,-.013,.061,.045),Vector4(-.035,.004,.080,.061),
+  Vector4(.023,.014,.087,.064),Vector4(.075,.005,.061,.058),Vector4(.106,-.002,.020,.017)
+ ],Color("#655044"),Color("#897664"),Meshes.material(Meshes.FUR,false,1.30))
  _piece(head,Color("#392d2a"),Vector3(0,-.017,-.144),Vector3(.048,.035,.037))
  for side: float in [-1.0,1.0]:
   _piece(head,coat,Vector3(side*.071,.056,.025),Vector3(.046,.054,.034))
@@ -92,18 +102,24 @@ func _muskrat(angle: float) -> void:
 func _salamander(home: Vector2) -> void:
  var amphibian := _new_animal("SpottedSalamander",salamanders.size())
  var skin := Color("#303536")
- _piece(amphibian,skin,Vector3(0,.035,.015),Vector3(.084,.063,.173))
- _piece(amphibian,skin,Vector3(0,.040,-.088),Vector3(.085,.066,.116))
+ var gloss := Meshes.material(Meshes.AMPHIBIAN)
+ gloss.set_shader_parameter("salamander_spots",true)
+ Meshes.loft(amphibian,[
+  Vector4(-.146,.031,.005,.004),Vector4(-.132,.034,.022,.016),
+  Vector4(-.109,.041,.037,.023),Vector4(-.075,.036,.040,.025),
+  Vector4(-.041,.033,.036,.023),Vector4(.003,.031,.042,.028),
+  Vector4(.047,.032,.039,.025),Vector4(.090,.033,.026,.018),
+  Vector4(.112,.033,.012,.011)
+ ],skin,Color("#6e695d"),gloss)
  var tail := _pivot(amphibian,Vector3(0,.035,.090))
- _taper(tail,[Vector3.ZERO,Vector3(.014,-.011,.059),Vector3(.045,-.018,.124),Vector3(.058,-.022,.169)],
-  [.031,.023,.014,.002],skin,7)
+ Meshes.loft(tail,[
+  Vector4(-.008,.001,.019,.014),Vector4(.032,-.002,.015,.015),
+  Vector4(.068,-.010,.012,.012),Vector4(.116,-.014,.008,.008),Vector4(.171,-.020,.001,.001)
+ ],skin,Color("#656053"),gloss,12)
  var feet: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
-  _piece(amphibian,Color("#161e23"),Vector3(side*.035,.053,-.105),Vector3.ONE*.017)
-  for spot in 5:
-   var z := -.112+spot*.043
-   _piece(amphibian,Color("#ebbb48"),Vector3(side*(.021+.004*sin(2.7*spot)),.064+.004*cos(spot*1.2),z),
-    Vector3(.017-.001*(spot%2),.009,.014+spot*.0005))
+  _piece(amphibian,Color("#79643c"),Vector3(side*.039,.053,-.104),Vector3.ONE*.014)
+  _piece(amphibian,Color("#161e23"),Vector3(side*.044,.054,-.106),Vector3.ONE*.011)
   for z: float in [-.062,.064]:
    var foot := _pivot(amphibian,Vector3(side*.026,.028,z))
    _link(foot,skin,Vector3.ZERO,Vector3(side*.032,-.018,.021),.022)
@@ -119,7 +135,7 @@ func _swallowtail(home: Vector2, texture: Texture2D) -> void:
 
 func _strider(home: Vector2, reach: float, texture: Texture2D) -> void:
  var insect := _new_animal("WaterStrider",striders.size())
- var sprite := _flat_sprite(insect,texture,.00135,3)
+ var sprite := _flat_sprite(insect,texture,.108/texture.get_height(),3)
  striders.append({"node":insect,"sprite":sprite,"home":home,"reach":reach,"phase":striders.size()*1.37})
 
 func _process(delta: float) -> void:

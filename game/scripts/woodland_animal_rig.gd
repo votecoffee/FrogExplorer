@@ -69,6 +69,8 @@ func _flat_sprite(parent: Node3D, texture: Texture2D, pixel_size: float,
  sprite.pixel_size = pixel_size
  sprite.axis = Vector3.AXIS_Y
  sprite.hframes = frames
+ sprite.shaded = true
+ sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
  sprite.alpha_scissor_threshold = threshold
  parent.add_child(sprite)
@@ -77,15 +79,20 @@ func _flat_sprite(parent: Node3D, texture: Texture2D, pixel_size: float,
 func _winged_rig(label: String, index: int, texture: Texture2D, color: Color, size: float = 1.0) -> Dictionary:
  var insect := _new_animal(label,index)
  var wing_pivots: Array[Node3D] = []
- _piece(insect,color,Vector3.ZERO,Vector3(.014,.017,.077))
- _piece(insect,color,Vector3(0,.002,-.036),Vector3.ONE*.026)
+ _piece(insect,color.darkened(.12),Vector3(0,-.002,.020),Vector3(.010,.011,.046))
+ _piece(insect,color,Vector3(0,.003,-.007),Vector3(.017,.018,.035))
+ _piece(insect,color,Vector3(0,.002,-.026),Vector3.ONE*.015)
  for side: float in [-1.0,1.0]:
   var hinge := _pivot(insect,Vector3(side*.005,.007,0))
-  var wing := _flat_sprite(hinge,texture,.075/texture.get_width(),1,.20)
-  wing.position.x = .035*side
+  var wing := _flat_sprite(hinge,texture,.075/texture.get_width(),1,.31)
+  wing.position.x = .033*side
   wing.flip_h = side<0
   wing_pivots.append(hinge)
-  _link(insect,color,Vector3(side*.006,.002,-.039),Vector3(side*.019,.017,-.059),.003)
+  var elbow := Vector3(side*.012,.009,-.045)
+  var tip := Vector3(side*.018,.013,-.056)
+  _link(insect,color,Vector3(side*.004,.006,-.029),elbow,.0015)
+  _link(insect,color,elbow,tip,.0013)
+  _piece(insect,color,tip,Vector3.ONE*.0033)
  insect.scale = Vector3.ONE*size
  return {"node":insect,"wings":wing_pivots}
 

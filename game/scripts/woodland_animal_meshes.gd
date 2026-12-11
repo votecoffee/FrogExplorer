@@ -1,0 +1,87 @@
+extends RefCounted
+
+const Forms = preload("res://scripts/woodland_forms.gd")
+const COAT = preload("res://shaders/woodland_animal_surface.gdshader")
+enum { FUR, SCALES, FEATHERS, SKIN, AMPHIBIAN }
+
+static func material(type: int, stripes: bool = false, density: float = 1.0) -> ShaderMaterial:
+ var surface := ShaderMaterial.new()
+ surface.shader = COAT
+ surface.set_shader_parameter("surface_type",type)
+ surface.set_shader_parameter("chipmunk_stripes",stripes)
+ surface.set_shader_parameter("pattern_scale",density)
+ return surface
+
+static func loft(parent: Node3D, rows: Array[Vector4], upper: Color, lower: Color,
+                 surface: Material, sides: int = 24) -> MeshInstance3D:
+ # Each ring specifies its z, vertical center, half-width and half-height.
+ var tool := Forms.start()
+ var range_z := rows[-1].x-rows[0].x
+ for ring in range(rows.size()-1):
+  for side in sides:
+   for sample: Vector2i in [Vector2i(ring,side),Vector2i(ring,side+1),Vector2i(ring+1,side),
+    Vector2i(ring,side+1),Vector2i(ring+1,side+1),Vector2i(ring+1,side)]:
+    var row := rows[sample.x]
+    var low := rows[maxi(sample.x-1,0)]
+    var high := rows[mini(sample.x+1,rows.size()-1)]
+    var around := float(sample.y)/sides
+    var x := sin(around*TAU)
+    var y := cos(around*TAU)
+    var dx := x*(high.z-low.z)/(high.x-low.x)
+    var dy := (high.y-low.y+y*(high.w-low.w))/(high.x-low.x)
+    var nx := x*row.w
+    var ny := y*row.z
+    tool.set_normal(Vector3(nx,ny,-dx*nx-dy*ny).normalized())
+    tool.set_uv(Vector2(around,(row.x-rows[0].x)/range_z))
+    var belly := smoothstep(-.12,.75,-y)
+    tool.set_color(upper.lerp(lower,belly))
+    tool.add_vertex(Vector3(row.z*x,row.y+row.w*y,row.x))
+ tool.index()
+ var model := MeshInstance3D.new()
+ model.mesh = tool.commit()
+ model.material_override = surface
+ model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ parent.add_child(model)
+ return model
+
+static func snake_body(parent: Node3D, ring_count: int, upper: Color, lower: Color) -> Skeleton3D:
+ const SIDES := 12
+ var ring_spacing := 1.343/(ring_count-1)
+ var skeleton := Skeleton3D.new()
+ skeleton.name = "Spine"
+ parent.add_child(skeleton)
+ var skin := Skin.new()
+ for ring in ring_count:
+  skeleton.add_bone("ring_%02d"%ring)
+  var rest := Transform3D(Basis.IDENTITY,Vector3(0,0,ring_spacing*ring))
+  skeleton.set_bone_rest(ring,rest)
+  skin.add_bind(ring,rest.affine_inverse())
+ skeleton.reset_bone_poses()
+ var surface := SurfaceTool.new()
+ surface.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
+ surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for ring in range(ring_count-1):
+  for side in SIDES:
+   for point: Vector2i in [Vector2i(ring,side),Vector2i(ring,side+1),Vector2i(ring+1,side),
+    Vector2i(ring,side+1),Vector2i(ring+1,side+1),Vector2i(ring+1,side)]:
+    var progress := float(point.x)/(ring_count-1)
+    var width := (.024+.011*sin(progress*PI))*lerpf(1.0,.018,smoothstep(.56,1.0,progress))
+    var around := float(point.y)/SIDES
+    var radial := Vector2(sin(around*TAU),cos(around*TAU))
+    surface.set_bones(PackedInt32Array([point.x,0,0,0]))
+    surface.set_weights(PackedFloat32Array([1,0,0,0]))
+    surface.set_color(upper.lerp(lower,smoothstep(.32,.92,-radial.y)))
+    surface.set_normal(Vector3(radial.x*.79,radial.y,0).normalized())
+    surface.set_uv(Vector2(around,progress))
+    surface.add_vertex(Vector3(width*radial.x,width*.79*radial.y,ring_spacing*point.x))
+ surface.index()
+ var body := MeshInstance3D.new()
+ body.name = "ScaledBody"
+ body.mesh = surface.commit()
+ body.material_override = material(SCALES)
+ body.skin = skin
+ body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ body.extra_cull_margin = 1.85
+ parent.add_child(body)
+ body.skeleton = body.get_path_to(skeleton)
+ return skeleton

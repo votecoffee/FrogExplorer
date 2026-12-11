@@ -1,7 +1,13 @@
 extends RefCounted
 
+static var swallowtail_texture: ImageTexture
+static var strider_texture: ImageTexture
+static var woodland_textures: Dictionary[bool, ImageTexture] = {}
+
 static func swallowtail_wing() -> ImageTexture:
- const SIZE := 104
+ if swallowtail_texture!=null:
+  return swallowtail_texture
+ const SIZE := 144
  var fore := PackedVector2Array([
   Vector2(.063,.49),Vector2(.19,.30),Vector2(.42,.10),Vector2(.78,.036),
   Vector2(.95,.072),Vector2(.92,.23),Vector2(.80,.45),Vector2(.64,.55),Vector2(.30,.58)])
@@ -10,6 +16,8 @@ static func swallowtail_wing() -> ImageTexture:
   Vector2(.74,.67),Vector2(.63,.72),Vector2(.63,.80),Vector2(.55,.82),
   Vector2(.47,.97),Vector2(.42,.98),Vector2(.45,.82),Vector2(.29,.79),
   Vector2(.19,.72),Vector2(.10,.62)])
+ fore = _round_outline(fore)
+ hind = _round_outline(hind)
  var image := Image.create_empty(SIZE,SIZE,false,Image.FORMAT_RGBA8)
  for y in SIZE:
   for x in SIZE:
@@ -19,9 +27,11 @@ static func swallowtail_wing() -> ImageTexture:
     color = _paint_wing(point,hind,Vector2(.17,.55),true)
    if Geometry2D.is_point_in_polygon(point,fore):
     color = _paint_wing(point,fore,Vector2(.18,.51),false)
-   image.set_pixel(x,y,color)
+   image.set_pixel(x,y,_wing_scales(color,point))
+ image.fix_alpha_edges()
  image.generate_mipmaps()
- return ImageTexture.create_from_image(image)
+ swallowtail_texture = ImageTexture.create_from_image(image)
+ return swallowtail_texture
 
 static func _paint_wing(point: Vector2, edge: PackedVector2Array, hinge: Vector2, hind: bool) -> Color:
  var delta := point-hinge
@@ -52,7 +62,9 @@ static func _paint_wing(point: Vector2, edge: PackedVector2Array, hinge: Vector2
  return golden
 
 static func strider_sheet() -> ImageTexture:
- const SIZE := 80
+ if strider_texture!=null:
+  return strider_texture
+ const SIZE := 104
  const FRAMES := 3
  var image := Image.create_empty(SIZE*FRAMES,SIZE,false,Image.FORMAT_RGBA8)
  var ink := Color("#302b29")
@@ -73,18 +85,28 @@ static func strider_sheet() -> ImageTexture:
     var color := Color.TRANSPARENT
     var body := (point-Vector2(.50,.515))/Vector2(.045,.162)
     if body.length_squared()<1.0:
-     color = Color("#645740") if point.x<.493 else ink
+     var arch := sqrt(1.0-body.length_squared())
+     color = ink.lerp(Color("#817053"),arch*(.57-.27*body.x))
     if point.distance_to(Vector2(.50,.325))<.036:
      color = ink
     for index in strokes.size():
      var stroke := strokes[index]
      var paddling := index%3==1
-     if _distance_to_leg(point,stroke[0],stroke[1],stroke[2])<(.009 if paddling else .007):
-      color = ink
-     elif paddling and color.a<.1 and absf(point.distance_to(stroke[2])-(.025+.009*frame))<.008:
-      color = Color(.62,.82,.80,.56)
+     var distance := _distance_to_leg(point,stroke[0],stroke[1],stroke[2])
+     var width := .009 if paddling else .007
+     if distance<width+.004:
+      var joint := clampf(1.0-point.distance_to(stroke[1])*11.0,0.0,1.0)
+      var tone := ink.lightened(joint*.12)
+      tone.a = 1.0-smoothstep(width-.004,width+.004,distance)
+      color = color.blend(tone)
+     elif paddling and color.a<.1:
+      var ring := absf(point.distance_to(stroke[2])-(.026+.009*frame))
+      color = Color(.52,.72,.72,.46*(1.0-smoothstep(.003,.010,ring)))
     image.set_pixel(frame*SIZE+x,y,color)
- return ImageTexture.create_from_image(image)
+ image.fix_alpha_edges()
+ image.generate_mipmaps()
+ strider_texture = ImageTexture.create_from_image(image)
+ return strider_texture
 
 static func _distance_to_leg(point: Vector2, base: Vector2, elbow: Vector2, tip: Vector2) -> float:
  var a := Geometry2D.get_closest_point_to_segment(point,base,elbow)
@@ -92,7 +114,9 @@ static func _distance_to_leg(point: Vector2, base: Vector2, elbow: Vector2, tip:
  return minf(point.distance_to(a),point.distance_to(b))
 
 static func woodland_wing(luna: bool) -> ImageTexture:
- const SIZE := 112
+ if woodland_textures.has(luna):
+  return woodland_textures[luna]
+ const SIZE := 160
  var fore := PackedVector2Array([
   Vector2(.046,.51),Vector2(.21,.30),Vector2(.49,.111),Vector2(.81,.058),
   Vector2(.96,.092),Vector2(.934,.223),Vector2(.814,.399),Vector2(.637,.525),Vector2(.32,.575)])
@@ -102,8 +126,11 @@ static func woodland_wing(luna: bool) -> ImageTexture:
  if luna:
   hind = PackedVector2Array([
    Vector2(.05,.53),Vector2(.40,.42),Vector2(.68,.50),Vector2(.75,.603),
-   Vector2(.675,.703),Vector2(.647,.815),Vector2(.504,.967),Vector2(.40,.994),
-   Vector2(.44,.921),Vector2(.54,.807),Vector2(.522,.755),Vector2(.374,.759),Vector2(.20,.705),Vector2(.11,.621)])
+   Vector2(.675,.703),Vector2(.632,.812),Vector2(.560,.908),Vector2(.454,.974),
+   Vector2(.379,.972),Vector2(.435,.935),Vector2(.504,.861),Vector2(.538,.782),
+   Vector2(.485,.747),Vector2(.374,.758),Vector2(.20,.705),Vector2(.11,.621)])
+ fore = _round_outline(fore)
+ hind = _round_outline(hind)
  var image := Image.create_empty(SIZE,SIZE,false,Image.FORMAT_RGBA8)
  for y in SIZE:
   for x in SIZE:
@@ -113,9 +140,12 @@ static func woodland_wing(luna: bool) -> ImageTexture:
     color = _woodland_pattern(point,hind,luna,true)
    if Geometry2D.is_point_in_polygon(point,fore):
     color = _woodland_pattern(point,fore,luna,false)
-   image.set_pixel(x,y,color)
+   image.set_pixel(x,y,_wing_scales(color,point))
+ image.fix_alpha_edges()
  image.generate_mipmaps()
- return ImageTexture.create_from_image(image)
+ var texture := ImageTexture.create_from_image(image)
+ woodland_textures[luna] = texture
+ return texture
 
 static func _woodland_pattern(point: Vector2, edge: PackedVector2Array, luna: bool, hind: bool) -> Color:
  var margin := INF
@@ -125,21 +155,46 @@ static func _woodland_pattern(point: Vector2, edge: PackedVector2Array, luna: bo
  var wing_base := Vector2(.12,.50)
  var vein := (point-wing_base).angle()
  if luna:
-  var tone := Color("#96bf82").lerp(Color("#d5d8a1"),smoothstep(.13,.75,point.x))
-  if margin<.018:
-   return Color("#928d75") if point.y>.31 else Color("#824f5c")
+  var tone := Color("#91b67a").lerp(Color("#c2d699"),smoothstep(.13,.75,point.x))
+  if not hind and point.y<.51-.41*point.x:
+   tone = Color("#804d54").lerp(tone,smoothstep(.010,.027,margin))
   var eyespot := Vector2(.526,.595) if hind else Vector2(.574,.327)
   var ray := (point-eyespot).rotated(.39)/Vector2(.050,.032)
-  if ray.length_squared()<1.0:
-   return Color("#7e6658") if ray.length_squared()>.50 else Color("#e2d8a2")
-  return tone.darkened(.10*sin(vein*13.0+.9*point.x))
+  var eye := ray.length()
+  var rim := Color("#85685a").lerp(Color("#687a46"),smoothstep(.61,.88,eye))
+  var center := Color("#e0d8a3").lerp(rim,smoothstep(.43,.61,eye))
+  tone = center.lerp(tone,smoothstep(.87,1.07,eye))
+  return tone.darkened(.13*(1.0-smoothstep(.01,.14,absf(sin(vein*14.0+.9*point.x)))))
  var dark := Color("#272023")
- if margin<.06:
-  var fleck := absf(sin(vein*32.0+point.x*9.6))
-  if margin>.015 and margin<.041 and fleck>.78:
-   return Color("#f1e4c8")
-  return dark
- var gold := Color("#cb5624").lerp(Color("#f59534"),smoothstep(.10,.81,point.x))
- if absf(sin(vein*(10.8 if hind else 8.6)+point.x*2.45))<.10:
-  return dark
- return gold
+ var copper := Color("#a83f1f").lerp(Color("#d5782f"),smoothstep(.10,.81,point.x))
+ var border_width := .039+.027*smoothstep(.45,.84,point.x)
+ var pigment := smoothstep(border_width-.004,border_width+.006,margin)
+ var direction := vein+(.21 if hind else -.09)*point.x
+ var veins := absf(sin(direction*(11.0 if hind else 9.2)))
+ var main_veins := smoothstep(.057,.171,veins)
+ var fork := absf(sin(direction*19.6+point.x*3.9))
+ var branches := lerpf(1.0,smoothstep(.026,.092,fork),smoothstep(.38,.71,point.x))
+ var ivory := Color("#f3e7ca")
+ var dots := absf(sin(vein*29.0+point.x*16.3))
+ var inner_dots := absf(sin(vein*24.0+point.x*13.3+1.25))
+ var speckles := smoothstep(.76,.96,dots)*(1.0-smoothstep(.004,.011,absf(margin-.014)))
+ speckles += smoothstep(.87,.99,inner_dots)*(1.0-smoothstep(.003,.011,absf(margin-.037)))
+ var band := dark.lerp(ivory,clampf(speckles,0.0,1.0))
+ return band.lerp(dark.lerp(copper,main_veins*branches),pigment)
+
+static func _wing_scales(color: Color, point: Vector2) -> Color:
+ var grain := fposmod(sin(point.dot(Vector2(1817.21,1999.64)))*946.539,1.0)
+ var ridges := sin((point.y+.37*point.x)*723.0)
+ var tone := color*(.938+.092*grain+.024*ridges)
+ tone.a = color.a
+ return tone
+
+static func _round_outline(points: PackedVector2Array) -> PackedVector2Array:
+ var outline := PackedVector2Array()
+ for index in points.size():
+  var previous := points[index-1]
+  var current := points[index]
+  var next := points[(index+1)%points.size()]
+  outline.append(previous.lerp(current,.82))
+  outline.append(current.lerp(next,.18))
+ return outline
