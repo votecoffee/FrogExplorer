@@ -424,8 +424,11 @@ limitations](docs/CITY_PACKS.md).
 
 The Places list marks large maps (at least 1 km² of mapped bounds) with an
 expanding-map icon, and detailed municipal photomesh packs with an **HD** badge.
-The selected location shows its mapped dimensions. HD describes aerial mesh
-detail; close-up reconstruction artifacts can remain.
+Press left/right on the keyboard or D-pad to filter the list by city, landmark,
+activity, size, or detail. You can also click a filter. The browse filter leaves
+your random travel category unchanged. The selected location shows its mapped
+dimensions. HD describes aerial mesh detail, and close-up reconstruction
+artifacts can remain.
 
 Worlds have bounded coverage and varying detail. At a gap in mapped scenery, the frog stops at the edge so you can turn back and take another route. Montréal is a short sidewalk scan; Shanghai is simplified architecture. Water and trees in imported scenes do not gain swimming or climbing volumes automatically. Travel restores every frog to default size and clears vehicles; failed or cancelled travel preserves the old world. City/history category preferences and recent visits influence random selection.
 

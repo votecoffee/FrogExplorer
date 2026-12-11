@@ -15,6 +15,49 @@ func finish_trip(travel:WorldTravel):
  check(not travel.busy,"Travel completes within 15 seconds")
  await wait(.25)
 
+func check_places_filters(game):
+ var menu:ExplorerTravelMenu=game.travel_menu
+ var filters=ExplorerTravelMenu.BrowseFilter
+ var travel:WorldTravel=game.travel
+ var random_category=travel.category
+ var device:int=game.controls.device
+ menu.open()
+ check(game.pilot.paused and menu.destinations.has("home_woodland_pond"),"Places opens on All with the frog paused")
+
+ var right=InputEventKey.new();right.keycode=KEY_RIGHT;right.physical_keycode=KEY_RIGHT;right.pressed=true
+ Input.parse_input_event(right);await wait(.05)
+ right.pressed=false;Input.parse_input_event(right)
+ check(menu.browse_filter==filters.CITIES and menu.destinations.has("helsinki_senate_square"),"Right arrow selects the Cities filter")
+ check(menu.destinations.all(func(id):return id.begins_with("@") or travel.place(id).category=="city"),"Cities shows only available city destinations")
+
+ game.controls.device=42
+ var pad=InputEventJoypadButton.new();pad.device=42;pad.button_index=JOY_BUTTON_DPAD_RIGHT;pad.pressed=true
+ Input.parse_input_event(pad);await wait(.05)
+ pad.pressed=false;Input.parse_input_event(pad)
+ game.controls.device=device
+ check(menu.browse_filter==filters.LANDMARKS and menu.destinations.has("machu_picchu"),"The assigned D-pad can switch to Landmarks")
+
+ menu.filter_buttons[filters.ACTIVITIES].pressed.emit()
+ check(menu.destinations.has("lily_code_garden") and not menu.destinations.has("helsinki_senate_square"),"Activity filter shows Lily Code Garden and hides city destinations")
+ menu.filter_buttons[filters.LARGE].pressed.emit()
+ check(menu.destinations.has("tokyo_imperial_palace") and menu.destinations.all(func(id):return id.begins_with("@") or menu._badge_kind(travel.place(id)) in ["large","large_detail"]),"Large maps uses the same coverage rule as the map badge")
+
+ var catalog=travel.catalog.duplicate()
+ var helsinki=travel.place("helsinki_senate_square").duplicate()
+ helsinki.detail_tier="high"
+ travel.catalog.assign([helsinki,travel.place("home_woodland_pond")])
+ menu.filter_buttons[filters.DETAIL].pressed.emit()
+ check(menu.destinations.has("helsinki_senate_square") and not menu.destinations.has("home_woodland_pond"),"High detail shows only available places with the HD badge")
+ travel.catalog.assign(catalog.filter(func(item):return item.get("detail_tier","")!="high"))
+ menu.filter_buttons[filters.DETAIL].pressed.emit()
+ check(menu.destinations[menu.selected]=="@show_all" and "No installed places" in menu.details.text,"An empty filter offers a return to All")
+ menu.handle_action("croak")
+ travel.catalog.assign(catalog)
+ check(menu.visible and menu.browse_filter==filters.ALL and menu.destinations.has("home_woodland_pond"),"Show all resets the filter and keeps Places open")
+ check(travel.category==random_category,"Browsing filters preserve the random travel category")
+ menu.handle_action("help")
+ check(not game.pilot.paused and not menu.visible,"Closing Places restores the previous pause state")
+
 func run(game):
  var t:WorldTravel=game.travel;var p:FrogPilot=game.pilot
  if t.profile()!="windows":
@@ -91,8 +134,7 @@ func run(game):
  check(t.current_id=="baseline_test" and is_equal_approx(p.metrics.factor,1),"A default-only pack validates and receives a 1x frog")
  t.request("helsinki_senate_square");await finish_trip(t)
  t.catalog=t.catalog.filter(func(item):return not str(item.id).ends_with("_test"))
- game.travel_menu.open();check(p.paused and game.travel_menu.buttons.size()>=5,"Places menu pauses movement and offers installed destinations")
- game.travel_menu.handle_action("help");check(not p.paused and not game.travel_menu.visible,"Closing places restores the previous pause state")
+ await check_places_filters(game)
  p.try_resize(4);game.controls.device=42
  var held=InputEventJoypadMotion.new();held.device=42;held.axis=JOY_AXIS_TRIGGER_LEFT;held.axis_value=1;Input.parse_input_event(held)
  t.request("home_woodland_pond");await finish_trip(t)
