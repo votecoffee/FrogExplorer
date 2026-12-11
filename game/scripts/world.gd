@@ -213,6 +213,7 @@ func _expand_woodland(clearing_material: Material) -> void:
  land_fauna = WoodlandLandFauna.new()
  land_fauna.name = "WoodlandLandFauna"
  land_fauna.terrain_at = expansion.terrain_pose
+ land_fauna.dry_at = wildlife_ground_dry
  land_fauna.bark_at = bark_point
  land_fauna.perch_trees.assign([trees[0],trees.back()])
  add_child(land_fauna)
@@ -574,9 +575,21 @@ func _update_pond_spray(delta:float):
  pond_droplets=remaining
  pond_spray.visible_instance_count=remaining.size()
 
-func update_lake_wildlife(players: Array[Dictionary]) -> void:
+func wildlife_ground_dry(point: Vector2) -> bool:
+ return not is_finite(water_level_at(point.x+global_position.x,point.y+global_position.z))
+
+func update_wildlife_players(players: Array[Dictionary]) -> void:
+ if not is_instance_valid(land_fauna) and not is_instance_valid(lake_wildlife):
+  return
+ var positions := PackedVector3Array()
+ for player in players:
+  var frog: Node3D = player.slot.pilot
+  if is_instance_valid(frog) and frog.is_visible_in_tree():
+   positions.append(frog.global_position)
+ if is_instance_valid(land_fauna):
+  land_fauna.frog_positions = positions
  if is_instance_valid(lake_wildlife):
-  lake_wildlife.track_frogs(players)
+  lake_wildlife.track_frogs(positions)
 
 func update_pond_ripples(players:Array[Dictionary],delta:float):
  if not pond_material:return

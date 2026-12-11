@@ -44,6 +44,9 @@ the Missouri Department of Conservation guides to [rat snakes](https://mdc.mo.go
 and [giant water bugs](https://mdc.mo.gov/discover-nature/field-guide/giant-water-bugs),
 and Butterflies and Moths of North America's profiles of [luna moths](https://www.butterfliesandmoths.org/species/Actias-luna)
 and [monarch butterflies](https://www.butterfliesandmoths.org/species/Danaus-plexippus).
+Cornell Wildlife Health Lab's [Virginia opossum profile](https://cwhl.vet.cornell.edu/article/weird-wonderful-wildlife-opossum)
+and Animal Diversity Web's chipmunk alarm response notes informed the
+pausing and sheltering animations.
 
 The starting pond wildlife took its markings and proportions from the
 [Tennessee Wildlife Resources Agency's eastern painted turtle profile](https://www.tn.gov/twra/wildlife/reptiles/turtle/eastern-painted-turtle.html),

@@ -62,6 +62,16 @@ func _face(node: Node3D, direction: Vector2) -> void:
  if direction.length_squared()>.0000001:
   node.rotation.y = _yaw(direction)
 
+static func nearest_frog(point: Vector3, positions: PackedVector3Array, radius: float) -> Vector3:
+ var nearest := radius*radius
+ var selected := Vector3.INF
+ for frog in positions:
+  var distance := point.distance_squared_to(frog)
+  if distance<nearest:
+   nearest = distance
+   selected = frog
+ return selected
+
 func _flat_sprite(parent: Node3D, texture: Texture2D, pixel_size: float,
                   frames: int = 1, threshold: float = .25) -> Sprite3D:
  var sprite := Sprite3D.new()

@@ -336,30 +336,22 @@ func _wake_ribbons() -> ArrayMesh:
  return surface.commit()
 
 
-func track_frogs(players: Array[Dictionary]) -> void:
+func track_frogs(positions: PackedVector3Array) -> void:
  frog_positions.clear()
- for player in players:
-  var frog: Node3D = player.slot.pilot
-  if not is_instance_valid(frog) or not frog.is_visible_in_tree():
-   continue
-  var point := to_local(frog.global_position)
+ for frog in positions:
+  var point := to_local(frog)
   if Vector2(point.x,point.z).length_squared()<38.0*38.0 and point.y>-8.0 and point.y<4.0:
    frog_positions.append(point)
 
 
 func _avoid_frog(point: Vector3, radius: float) -> Vector2:
- var nearest := radius*radius
- var away := Vector2.ZERO
- for frog in frog_positions:
-  var gap := point-frog
-  var distance := gap.length_squared()
-  if distance<nearest:
-   nearest = distance
-   away = Vector2(gap.x,gap.z)
- if nearest>=radius*radius:
+ var frog := nearest_frog(point,frog_positions,radius)
+ if not frog.is_finite():
   return Vector2.ZERO
+ var gap := point-frog
+ var away := Vector2(gap.x,gap.z)
  var direction := Vector2.RIGHT if away.is_zero_approx() else away.normalized()
- return direction*(1.0-smoothstep(radius*.14,radius,sqrt(nearest)))
+ return direction*(1.0-smoothstep(radius*.14,radius,gap.length()))
 
 
 func _school_responses() -> Array[Vector2]:

@@ -239,6 +239,9 @@ shade, and orange monarch butterflies join the tiger swallowtails.
 At frog height, look for the rat snake's bending body, the chipmunk's coat
 stripes, overlapping plates on roly-polies, and the different patterns on
 each moth and butterfly.
+As a frog approaches, opossums pause and look up, chipmunks bolt into low
+brush and wait for the frog to leave, and rat snakes slip away across dry
+ground.
 
 The woodland follows a northeastern North American plant palette. Broad white
 oaks and tiered eastern white pines grow inland, with white-barked paper birch

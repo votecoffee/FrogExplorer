@@ -119,7 +119,7 @@ func tick_player(slot,_delta):
 func _process(delta):
  if not hud:return
  woodland.update_pond_ripples(party.records,delta)
- woodland.update_lake_wildlife(party.records)
+ woodland.update_wildlife_players(party.records)
  _update_pond_audio(camera_rig.water_blend)
  clock+=delta;hud.update(delta,pilot,camera_rig,controls,ros);ros.travel_state=travel.state();ros.travel_state.merge(rides.state())
  if party:ros.travel_state.merge(party.state())

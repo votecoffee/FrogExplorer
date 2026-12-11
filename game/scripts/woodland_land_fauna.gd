@@ -1,8 +1,14 @@
 extends "res://scripts/woodland_animal_rig.gd"
 
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
+const Plants = preload("res://scripts/woodland_plants.gd")
 const SNAKE_RINGS := 32
+const CHIPMUNK_NOTICE := 1.62
+const BOLT := .64
+const SHELTER := 1.40
+const REJOIN := 2.44
 var terrain_at: Callable
+var dry_at: Callable
 var bark_at: Callable
 var perch_trees: Array[Dictionary] = []
 var opossums: Array[Dictionary] = []
@@ -10,13 +16,15 @@ var chipmunks: Array[Dictionary] = []
 var snakes: Array[Dictionary] = []
 var woodpeckers: Array[Dictionary] = []
 var seconds := 0.0
+var frog_positions := PackedVector3Array()
 
 func _ready() -> void:
  _opossum(Vector2(-2.0,4.25))
  _opossum(Vector2(31.0,-14.5))
- _chipmunk(Vector2(-2.37,-3.59))
- _chipmunk(Vector2(10.17,-1.22))
- _chipmunk(Vector2(34.3,-7.2))
+ _chipmunk(Vector2(-2.37,-3.59),PackedVector2Array([Vector2(-3.10,-4.48),Vector2(-1.25,-4.43)]))
+ _chipmunk(Vector2(10.17,-1.22),PackedVector2Array([Vector2(9.68,-2.62),Vector2(11.0,-2.44)]))
+ _chipmunk(Vector2(34.3,-7.2),PackedVector2Array([Vector2(33.0,-8.02),Vector2(34.92,-5.84)]))
+ _chipmunk_cover()
  _snake(Vector2(0,-4.28))
  _snake(Vector2(32,-20.2))
  for tree in perch_trees:
@@ -64,9 +72,10 @@ func _opossum(home: Vector2) -> void:
  ],Color("#856e72"),Color("#ad9390"),Meshes.material(Meshes.SKIN),14)
  tail_shape.rotation.y = .19
  var legs := _small_feet(body,fur,dark,.100,.103,.121,.127)
- opossums.append({"node":possum,"body":body,"head":head,"tail":tail,"legs":legs,"home":home,"phase":opossums.size()*3.6})
+ opossums.append({"node":possum,"body":body,"head":head,"tail":tail,"legs":legs,"home":home,
+  "phase":opossums.size()*3.6,"alert":0.0,"rest_time":0.0,"look_yaw":0.0})
 
-func _chipmunk(home: Vector2) -> void:
+func _chipmunk(home: Vector2, shelters: PackedVector2Array) -> void:
  var chipmunk := _new_animal("Chipmunk",chipmunks.size())
  var russet := Color("#866344")
  var underfur := Color("#bfa78b")
@@ -102,7 +111,27 @@ func _chipmunk(home: Vector2) -> void:
   Vector4(.153,.047,.013,.015), Vector4(.190,.048,.005,.008), Vector4(.212,.045,.001,.002)
  ],Color("#77533d"),Color("#bd926a"),Meshes.material(Meshes.FUR,false,1.35),16)
  var legs := _small_feet(body,russet,stripe,.047,.053,.055,.060)
- chipmunks.append({"node":chipmunk,"body":body,"head":head,"tail":tail,"legs":legs,"home":home,"phase":chipmunks.size()*2.4})
+ chipmunks.append({"node":chipmunk,"body":body,"head":head,"tail":tail,"legs":legs,"home":home,
+  "phase":chipmunks.size()*2.4,"shelters":shelters,"cover_clock":-1.0,
+  "cover_from":home,"cover_to":home})
+
+func _chipmunk_cover() -> void:
+ var plants := MultiMesh.new()
+ plants.transform_format = MultiMesh.TRANSFORM_3D
+ plants.mesh = Plants.mesh_for(Plants.BLUEBERRY,Plants.material())
+ plants.instance_count = chipmunks.size()*2
+ for i in chipmunks.size():
+  var shelter: PackedVector2Array = chipmunks[i].shelters
+  for j in shelter.size():
+   var pose: Transform3D = terrain_at.call(shelter[j])
+   pose.basis = (pose.basis*Basis(Vector3.UP,(i*2+j)*1.81)).scaled_local(Vector3.ONE*1.12)
+   plants.set_instance_transform(i*2+j,pose)
+ var brush := MultiMeshInstance3D.new()
+ brush.name = "ChipmunkBrush"
+ brush.multimesh = plants
+ brush.extra_cull_margin = .18
+ brush.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(brush)
 
 func _small_feet(body: Node3D, fur: Color, toes: Color, x: float, front: float, back: float, reach: float) -> Array[Node3D]:
  var legs: Array[Node3D] = []
@@ -140,7 +169,8 @@ func _snake(home: Vector2) -> void:
  _link(tongue,tongue_color,Vector3.ZERO,Vector3(0,0,-.025),.003)
  for side: float in [-1.0,1.0]:
   _link(tongue,tongue_color,Vector3(0,0,-.021),Vector3(side*.005,0,-.037),.002)
- snakes.append({"node":snake,"head":head,"tongue":tongue,"spine":skeleton,"home":home,"phase":snakes.size()*2.9})
+ snakes.append({"node":snake,"head":head,"tongue":tongue,"spine":skeleton,"home":home,
+  "phase":snakes.size()*2.9,"retreat":Vector2.ZERO,"extra_time":0.0})
 
 func _woodpecker(tree: Dictionary) -> void:
  var bird := _new_animal("Woodpecker",woodpeckers.size())
@@ -188,25 +218,39 @@ func _woodpecker(tree: Dictionary) -> void:
 
 func _process(delta: float) -> void:
  seconds += delta
- _walk_opossums()
- _dash_chipmunks()
- _slither_snakes()
+ _walk_opossums(delta)
+ _dash_chipmunks(delta)
+ _slither_snakes(delta)
  _peck_trunks()
 
-func _walk_opossums() -> void:
+func _walk_opossums(delta: float) -> void:
  for actor in opossums:
-  var time: float = seconds+actor.phase
+  var node: Node3D = actor.node
+  var frog := nearest_frog(node.global_position,frog_positions,1.54)
+  var noticed := frog.is_finite()
+  actor.alert = move_toward(actor.alert,1.0 if noticed else 0.0,delta*(6.5 if noticed else 1.6))
+  actor.rest_time += actor.alert*delta
+  var time: float = seconds+actor.phase-actor.rest_time
   var angle := time*.37
   var radii := Vector2(.68,.37)
   var point: Vector2 = actor.home+Vector2.from_angle(angle)*radii
-  _ground_actor(actor.node,point,Vector2(-sin(angle),cos(angle))*radii)
+  var heading := Vector2(-sin(angle),cos(angle))*radii
+  var look := 0.0
+  if noticed:
+   var delta_to_frog := frog-node.global_position
+   if Vector2(delta_to_frog.x,delta_to_frog.z).length_squared()>.004:
+    look = clampf(angle_difference(_yaw(heading),_yaw(Vector2(delta_to_frog.x,delta_to_frog.z))),-1.18,1.18)
+  actor.look_yaw = move_toward(actor.look_yaw,look,delta*3.8)
+  var stance: float = actor.look_yaw*.27*actor.alert
+  _ground_actor(node,point,heading.rotated(-stance))
+  actor.head.rotation.y = actor.look_yaw*actor.alert-stance
   var gait := sin(time*8.0)
-  actor.body.position.y = .151+absf(gait)*.012
-  actor.head.rotation.x = -.08+.097*sin(time*4.0)
-  actor.tail.rotation.y = .31*sin(time*4.0-.8)
-  _step_feet(actor.legs,time*8.0,.34)
+  actor.body.position.y = .151+absf(gait)*.012*(1.0-actor.alert)+.003*sin(seconds*3.5)*actor.alert
+  actor.head.rotation.x = lerpf(-.08+.097*sin(time*4.0),.15,actor.alert)
+  actor.tail.rotation.y = .31*sin(time*4.0-.8)*(1.0-actor.alert)
+  _step_feet(actor.legs,time*8.0,.34*(1.0-actor.alert))
 
-func _dash_chipmunks() -> void:
+func _dash_chipmunks(delta: float) -> void:
  const CYCLE := 5.6
  for actor in chipmunks:
   var time: float = seconds+actor.phase
@@ -214,22 +258,90 @@ func _dash_chipmunks() -> void:
   var stride := smoothstep(.12,.40,step)*(1.0-smoothstep(1.98,2.28,step))
   var angle := (floorf(time/CYCLE)+smoothstep(.12,2.28,step))*.93
   var radii := Vector2(.44,.33)
-  var point: Vector2 = actor.home+Vector2.from_angle(angle)*radii
-  _ground_actor(actor.node,point,Vector2(-sin(angle),cos(angle))*radii)
+  var baseline: Vector2 = actor.home+Vector2.from_angle(angle)*radii
+  var heading := Vector2(-sin(angle),cos(angle))*radii
+  var node: Node3D = actor.node
+  var before := Vector2(node.position.x,node.position.z)
+  var point := _chipmunk_retreat(actor,baseline,delta)
   var sit := smoothstep(2.28,2.76,step)*(1.0-smoothstep(5.04,5.59,step))
-  var bound := absf(sin(time*11.6))*stride
-  actor.body.position.y = .085+.033*bound+.016*sit
-  actor.body.rotation.x = -.43*sit+.14*stride*sin(time*11.6)
-  actor.head.rotation.x = .29*sit
-  actor.tail.rotation.y = .23*sin(time*7.5)
-  _step_feet(actor.legs,time*11.6,.62*stride)
+  var crouch := 0.0
+  var gait := time*11.6
+  if actor.cover_clock>=0.0:
+   var cover_clock: float = actor.cover_clock
+   var displacement := point-before
+   if displacement.length_squared()>.000001:
+    heading = displacement
+   else:
+    heading = -Vector2(node.basis.z.x,node.basis.z.z)
+   crouch = smoothstep(BOLT-.12,BOLT+.12,cover_clock)*(1.0-smoothstep(SHELTER,SHELTER+.23,cover_clock))
+   stride = (1.0-crouch)*(1.0-smoothstep(REJOIN-.22,REJOIN,cover_clock))
+   sit = 0.0
+   gait = cover_clock*23.0
+  _ground_actor(node,point,heading)
+  var bound := absf(sin(gait))*stride
+  actor.body.position.y = .085+.033*bound+.016*sit-.021*crouch
+  actor.body.rotation.x = -.43*sit+.14*stride*sin(gait)+.15*crouch
+  actor.head.rotation.x = .29*sit-.13*crouch
+  actor.tail.rotation.y = .23*sin(time*7.5)*(1.0-crouch)
+  _step_feet(actor.legs,gait,.62*stride)
 
-func _slither_snakes() -> void:
+func _chipmunk_retreat(actor: Dictionary, baseline: Vector2, delta: float) -> Vector2:
+ var node: Node3D = actor.node
+ var frog := nearest_frog(node.global_position,frog_positions,CHIPMUNK_NOTICE)
+ var clock: float = actor.cover_clock
+ if delta>0.0 and frog.is_finite() and (clock<0.0 or clock>SHELTER):
+  var start := Vector2(node.position.x,node.position.z)
+  actor.cover_from = start
+  actor.cover_to = _choose_shelter(start,Vector2(frog.x,frog.z),actor.shelters)
+  clock = 0.0
+ if clock<0.0:
+  return baseline
+ clock += delta
+ if frog.is_finite() and clock>SHELTER:
+  clock = SHELTER
+ if clock>=REJOIN:
+  actor.cover_clock = -1.0
+  return baseline
+ actor.cover_clock = clock
+ var shelter: Vector2 = actor.cover_to
+ if clock<BOLT:
+  return actor.cover_from.lerp(shelter,smoothstep(0.0,BOLT,clock))
+ return shelter.lerp(baseline,smoothstep(SHELTER,REJOIN,clock))
+
+func _choose_shelter(start: Vector2, frog: Vector2, shelters: PackedVector2Array) -> Vector2:
+ var chosen := start
+ var distance := start.distance_squared_to(frog)
+ for shelter: Vector2 in shelters:
+  var across := shelter.distance_squared_to(frog)
+  if across<=distance:
+   continue
+  var dry := true
+  for step in range(1,7):
+   if not dry_at.call(start.lerp(shelter,step/6.0)):
+    dry = false
+    break
+  if dry:
+   distance = across
+   chosen = shelter
+ return chosen
+
+func _slither_snakes(delta: float) -> void:
  for actor in snakes:
-  var time: float = seconds+actor.phase
+  var head: Node3D = actor.head
+  var frog := nearest_frog(head.global_position,frog_positions,1.27)
+  var away := Vector2.ZERO
+  if frog.is_finite():
+   var gap := head.global_position-frog
+   var direction := Vector2(gap.x,gap.z)
+   away = (Vector2.RIGHT if direction.is_zero_approx() else direction.normalized())*.86
+  var retreat: Vector2 = actor.retreat
+  retreat = retreat.lerp(away,1.0-exp(-delta*(2.9 if frog.is_finite() else .74)))
+  actor.retreat = retreat
+  actor.extra_time += delta*retreat.length()*.87
+  var time: float = seconds+actor.phase+actor.extra_time
   var snake: Node3D = actor.node
   var home: Vector2 = actor.home
-  var positions := PackedVector3Array()
+  var track := PackedVector2Array()
   var angle := time*.28
   snake.position = Vector3(home.x,0,home.y)
   var spine: Skeleton3D = actor.spine
@@ -237,7 +349,12 @@ func _slither_snakes() -> void:
    var along := float(index)/(SNAKE_RINGS-1)
    var path := angle-along*1.207
    var wave := Vector2.from_angle(path*2.0)*(.056*sin(along*14.45-time*4.5))
-   var point := home+Vector2.from_angle(path)*Vector2(1.51,.69)+wave
+   track.append(home+Vector2.from_angle(path)*Vector2(1.51,.69)+wave)
+  var safe := _snake_clearance(track,retreat)
+  var positions := PackedVector3Array()
+  for index in track.size():
+   var along := float(index)/(SNAKE_RINGS-1)
+   var point := track[index]+retreat*safe*(1.0-.38*along)
    var support: Transform3D = terrain_at.call(point)
    positions.append(support.origin+support.basis.y*lerpf(.028,.006,along)-snake.position)
   for index in positions.size():
@@ -245,12 +362,31 @@ func _slither_snakes() -> void:
    spine.set_bone_pose_position(index,positions[index])
    if not ahead.is_zero_approx():
     spine.set_bone_pose_rotation(index,Basis.looking_at(ahead,Vector3.UP).get_rotation_quaternion())
-  var head: Node3D = actor.head
   head.position = positions[0]
   var forward := positions[0]-positions[1]
   if not forward.is_zero_approx():
    head.basis = Basis.looking_at(forward,Vector3.UP)
-  actor.tongue.visible = fposmod(time,2.23)>.2 and fposmod(time,2.23)<.39
+  actor.tongue.visible = retreat.length_squared()<.09 and fposmod(time,2.23)>.2 and fposmod(time,2.23)<.39
+
+func _snake_clearance(track: PackedVector2Array, retreat: Vector2) -> float:
+ if retreat.is_zero_approx():
+  return 1.0
+ # Limit the whole body's steering together so its outline stays continuous near water.
+ var safe := 1.0
+ for index in track.size():
+  var step := retreat*(1.0-.38*float(index)/(track.size()-1))
+  if dry_at.call(track[index]+step*safe):
+   continue
+  var wet := safe
+  var dry := 0.0
+  for probe in 6:
+   var middle := (dry+wet)*.5
+   if dry_at.call(track[index]+step*middle):
+    dry = middle
+   else:
+    wet = middle
+  safe = dry
+ return safe
 
 func _peck_trunks() -> void:
  for actor in woodpeckers:

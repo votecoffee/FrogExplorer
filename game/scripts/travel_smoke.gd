@@ -486,6 +486,7 @@ func check_expanded_woodland(game) -> void:
  visitors.seconds = clock
  visitors._process(0.0)
  check_woodland_fauna(pond)
+ check_land_reactions(game,pond.land_fauna)
 
  var pilot: FrogPilot = game.pilot
  var controls: ExplorerControls = game.controls
@@ -537,11 +538,11 @@ func check_expanded_woodland(game) -> void:
  pilot.reset_position()
  await wait(.30)
 
-func sample_lake_frog(game, point: Vector3) -> void:
+func sample_wildlife_frog(game, point: Vector3) -> void:
  var frog: Node3D = game.pilot
  var original := frog.global_position
  frog.global_position = point
- game.woodland.update_lake_wildlife(game.party.records)
+ game.woodland.update_wildlife_players(game.party.records)
  frog.global_position = original
 
 func check_lake_reactions(game, wildlife: Node3D) -> void:
@@ -551,16 +552,16 @@ func check_lake_reactions(game, wildlife: Node3D) -> void:
  var schoolmate: Dictionary = wildlife.animals[8]
  var other_school: Dictionary = wildlife.animals[12]
  var crawdad: Dictionary = wildlife.animals[16]
- sample_lake_frog(game,fish.node.global_position+Vector3.RIGHT*.24)
+ sample_wildlife_frog(game,fish.node.global_position+Vector3.RIGHT*.24)
  wildlife._process(.24)
  check(fish.offset.x<-.72 and schoolmate.offset.x<-.72 and other_school.offset.is_zero_approx()
   and fish.node.position.y<-.22,
   "A nearby frog startles one fish school and its neighbors turn away together below the surface")
- sample_lake_frog(game,duck.node.global_position+Vector3.RIGHT*.34)
+ sample_wildlife_frog(game,duck.node.global_position+Vector3.RIGHT*.34)
  wildlife._process(.24)
  check(duck.offset.x<-.65 and duck.wake.scale.z>1.20 and absf(duck.node.position.y)<.06,
   "The duck paddles away from a nearby frog and leaves a longer surface wake")
- sample_lake_frog(game,crawdad.node.global_position+Vector3.RIGHT*.24)
+ sample_wildlife_frog(game,crawdad.node.global_position+Vector3.RIGHT*.24)
  wildlife._process(.24)
  var retreat: float = crawdad.offset.length()
  var claw: Node3D = crawdad.claws[0]
@@ -568,7 +569,7 @@ func check_lake_reactions(game, wildlife: Node3D) -> void:
  var ground: float = game.woodland.ground_height(position.x,position.z)
  check(crawdad.offset.x<-.30 and claw.rotation.x>.18 and absf(position.y-ground-.015)<.002,
   "The crawdad backs away with raised claws while staying on the lakebed")
- game.woodland.update_lake_wildlife(game.party.records)
+ game.woodland.update_wildlife_players(game.party.records)
  wildlife._process(.85)
  var safe: Vector2 = wildlife._stay_in_water(Vector2.ZERO,Vector2(36,0),-.14)
  check(crawdad.offset.length()<retreat*.71 and safe.x>0.0 and safe.x<36.0 and wildlife._bed(safe)<-.14,
@@ -578,6 +579,66 @@ func check_lake_reactions(game, wildlife: Node3D) -> void:
   animal.offset = Vector2.ZERO
   animal.extra_beat = 0.0
  wildlife._process(0.0)
+
+func check_land_reactions(game, land: Node3D) -> void:
+ var clock: float = land.seconds
+ land.seconds = 1.21
+ land._process(0.0)
+ var possum: Dictionary = land.opossums[0]
+ var possum_start: Vector3 = possum.node.global_position
+ sample_wildlife_frog(game,possum_start+Vector3.RIGHT*.39)
+ land._process(.31)
+ check(possum.alert>.9 and possum.node.global_position.distance_to(possum_start)<.045
+  and absf(possum.head.rotation.y)>.29,
+  "An opossum pauses its walk and turns its head toward the frog")
+ var chipmunk: Dictionary = land.chipmunks[0]
+ var chip_start: Vector3 = chipmunk.node.global_position
+ sample_wildlife_frog(game,chip_start+Vector3.RIGHT*.32)
+ land._process(.32)
+ var running: bool = chipmunk.cover_clock>0.0 and chipmunk.cover_clock<land.BOLT
+ running = running and chipmunk.node.global_position.distance_to(chip_start)>.39
+ land._process(.40)
+ var cover: Vector2 = chipmunk.cover_to
+ var sheltered: Vector3 = chipmunk.node.global_position
+ check(running and chipmunk.shelters.has(cover) and Vector2(sheltered.x,sheltered.z).distance_to(cover)<.015
+  and land.has_node("ChipmunkBrush") and not game.woodland.in_water(sheltered),
+  "A chipmunk dashes into the farther dry brush when approached")
+ sample_wildlife_frog(game,sheltered+Vector3.BACK*.38)
+ land._process(1.0)
+ var waits: bool = chipmunk.node.global_position.distance_to(sheltered)<.015
+ game.woodland.update_wildlife_players(game.party.records)
+ land._process(.52)
+ check(waits and chipmunk.node.global_position.distance_to(sheltered)>.20,
+  "The chipmunk waits in cover until the frog leaves, then rejoins its route")
+ var snake: Dictionary = land.snakes[0]
+ var head: Node3D = snake.head
+ var snake_start := head.global_position
+ sample_wildlife_frog(game,snake_start+Vector3.RIGHT*.32)
+ land._process(.39)
+ var spine: Skeleton3D = snake.spine
+ var all_dry := true
+ for index in spine.get_bone_count():
+  all_dry = all_dry and not game.woodland.in_water(snake.node.to_global(spine.get_bone_pose_position(index)))
+ check(snake.retreat.x<-.46 and head.global_position.x<snake_start.x-.25
+  and all_dry and not snake.tongue.visible,
+  "The rat snake retreats from the frog while its entire body stays on dry ground")
+ var shore_track := PackedVector2Array([Vector2(33.6,-22),Vector2(33.5,-21.9),Vector2(33.4,-21.8)])
+ var shore_retreat := Vector2(5,0)
+ var limit: float = land._snake_clearance(shore_track,shore_retreat)
+ check(limit>0.0 and limit<1.0 and game.woodland.wildlife_ground_dry(shore_track[0]+shore_retreat*limit),
+  "All snake segments share a shortened retreat at the lake edge")
+ game.woodland.update_wildlife_players(game.party.records)
+ land.seconds = clock
+ for animal in land.opossums:
+  animal.alert = 0.0
+  animal.rest_time = 0.0
+  animal.look_yaw = 0.0
+ for animal in land.chipmunks:
+  animal.cover_clock = -1.0
+ for animal in land.snakes:
+  animal.retreat = Vector2.ZERO
+  animal.extra_time = 0.0
+ land._process(0.0)
 
 func check_woodland_fauna(pond: WoodlandWorld) -> void:
  var land := pond.land_fauna
