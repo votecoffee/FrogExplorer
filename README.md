@@ -425,8 +425,10 @@ limitations](docs/CITY_PACKS.md).
 The Places list marks large maps (at least 1 km² of mapped bounds) with an
 expanding-map icon, and detailed municipal photomesh packs with an **HD** badge.
 Press left/right on the keyboard or D-pad to filter the list by city, landmark,
-activity, size, or detail. You can also click a filter. The browse filter leaves
-your random travel category unchanged. The selected location shows its mapped
+activity, size, or detail. You can also click a filter. Press `/` or click
+**Search places** to search within the active filter by name. Use up/down to change
+the selected result, Enter to travel, and Esc to leave the search field. The
+browse filter leaves your random travel category unchanged. The selected location shows its mapped
 dimensions. HD describes aerial mesh detail, and close-up reconstruction
 artifacts can remain.
 

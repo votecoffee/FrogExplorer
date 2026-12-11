@@ -58,6 +58,51 @@ func check_places_filters(game):
  menu.handle_action("help")
  check(not game.pilot.paused and not menu.visible,"Closing Places restores the previous pause state")
 
+func press_places_key(key:Key, codepoint:int=0):
+ var event=InputEventKey.new()
+ event.keycode=key;event.physical_keycode=key;event.unicode=codepoint;event.pressed=true
+ Input.parse_input_event(event);await wait(.05)
+ event.pressed=false;Input.parse_input_event(event)
+
+func check_places_search(game):
+ var menu:ExplorerTravelMenu=game.travel_menu
+ var travel:WorldTravel=game.travel
+ menu.open()
+ await press_places_key(KEY_SLASH,47)
+ check(menu.search.has_focus() and menu.search.text.is_empty(),"Slash focuses the Places search field")
+ await press_places_key(KEY_H,104)
+ await press_places_key(KEY_N,110)
+ await press_places_key(KEY_T,116)
+ check(menu.visible and not travel.busy and menu.search.text=="hnt","Typing H, N, and T searches without invoking travel shortcuts")
+
+ menu.search.text="MONTREAL";menu.search.text_changed.emit(menu.search.text)
+ check(menu.destinations[menu.selected]=="montreal_sainte_elisabeth","A case-insensitive search finds Montréal by its unaccented identifier")
+ menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.ACTIVITIES].pressed.emit()
+ check(menu.destinations[menu.selected]=="@show_all","Search respects the active browse filter")
+ await press_places_key(KEY_ENTER)
+ check(menu.visible and menu.search.text.is_empty() and menu.browse_filter==ExplorerTravelMenu.BrowseFilter.ALL,"Show all clears both search and filter without travelling")
+
+ menu.search.text="FINLAND  Senate";menu.search.text_changed.emit(menu.search.text)
+ check(menu.destinations[menu.selected]=="helsinki_senate_square","Search matches multiple words in any order")
+ menu.search.caret_column=menu.search.text.length()
+ await press_places_key(KEY_LEFT)
+ check(menu.search.caret_column==menu.search.text.length()-1 and menu.browse_filter==ExplorerTravelMenu.BrowseFilter.ALL,"Left moves the text cursor while search has focus")
+ await press_places_key(KEY_DOWN)
+ check(menu.destinations[menu.selected]=="@random","Down moves through search results while the field has focus")
+ await press_places_key(KEY_UP)
+ await press_places_key(KEY_ESCAPE)
+ check(menu.visible and not menu.search.has_focus(),"Escape leaves search focus and keeps Places open")
+ await press_places_key(KEY_ESCAPE)
+ check(not menu.visible,"Escape closes Places after leaving the field")
+
+ menu.open()
+ check(menu.search.text.is_empty(),"Reopening Places starts with a blank search")
+ await press_places_key(KEY_SLASH,47)
+ menu.search.text="senate finland";menu.search.text_changed.emit(menu.search.text)
+ await press_places_key(KEY_ENTER)
+ await finish_trip(travel)
+ check(not menu.visible and travel.current_id=="helsinki_senate_square","Enter in Search travels to the selected destination")
+
 func run(game):
  var t:WorldTravel=game.travel;var p:FrogPilot=game.pilot
  if t.profile()!="windows":
@@ -150,6 +195,7 @@ func run(game):
  check(t.current_id=="helsinki_senate_square","Named protocol travel reaches the requested place")
  game.controls.accept_remote({"kind":"action","action":"travel_home"});await wait(.1);await finish_trip(t)
  check(t.current_id=="home_woodland_pond","Protocol return-home action works")
+ await check_places_search(game)
  var report={"checks":checks,"failures":failures,"scope":"Windows headless Godot physics and injected input/protocol; physical F710, rendered frame rate, Linux and Pi untested."}
  var file=FileAccess.open(ProjectSettings.globalize_path("res://../state/travel_smoke.json"),FileAccess.WRITE);file.store_string(JSON.stringify(report,"\t")+"\n");file.close()
  print("TRAVEL_SMOKE "+JSON.stringify(report));await game.shutdown(0 if failures.is_empty() else 1)

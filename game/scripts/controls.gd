@@ -4,6 +4,7 @@ extends Node
 var device = -1
 var auto_assign=true
 var keyboard_enabled=true
+var keyboard_text_entry:Control
 var hardware_enabled=true
 var move = Vector2.ZERO
 var auxiliary = Vector2.ZERO
@@ -48,6 +49,7 @@ func _input(event):
  if hardware_enabled and event is InputEventJoypadButton and event.device == device and event.pressed:
   if BUTTONS.has(event.button_index): pending.append(BUTTONS[event.button_index])
  if keyboard_enabled and event is InputEventKey and event.pressed and not event.echo:
+  if is_instance_valid(keyboard_text_entry) and keyboard_text_entry.has_focus():return
   if KEYS.has(event.physical_keycode): pending.append(KEYS[event.physical_keycode])
 
 func _axis(value):
