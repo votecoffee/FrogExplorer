@@ -432,6 +432,10 @@ browse filter leaves your random travel category unchanged. The selected locatio
 dimensions. HD describes aerial mesh detail, and close-up reconstruction
 artifacts can remain.
 
+Click a star beside a place, or select the place and press **Y** on the
+controller or **F** on the keyboard. The **Favorites** filter shows your
+starred destinations and remembers them across game sessions.
+
 Worlds have bounded coverage and varying detail. At a gap in mapped scenery, the frog stops at the edge so you can turn back and take another route. Montréal is a short sidewalk scan; Shanghai is simplified architecture. Water and trees in imported scenes do not gain swimming or climbing volumes automatically. Travel restores every frog to default size and clears vehicles; failed or cancelled travel preserves the old world. City/history category preferences and recent visits influence random selection.
 
 All 16 city/landmark packs use **streamed tiles**: full detail and collision near each frog, a coarse distant overview for balloon exploration, and unloading outside the group's active regions. Tile size follows the area's scale, from 16 m for short scans to 256 m for wide city cuts. Small scans can fit entirely in the nearby region. Original scene imports remain compatible. See [the tiling guide](docs/TILING.md); **F2** shows tile residency diagnostics.

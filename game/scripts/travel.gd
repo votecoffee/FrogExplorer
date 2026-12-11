@@ -11,6 +11,7 @@ var progress=0.0
 var message=""
 var last_error=""
 var history:Array[String]=[]
+var favorites:Array[String]=[]
 var persist_history=true
 var category="any"
 var busy=false
@@ -21,6 +22,7 @@ var city_textures:ResourceFormatLoader
 var city_checks:Dictionary={}
 var rng=RandomNumberGenerator.new()
 const CATALOG="res://data/travel_places.json"
+const FAVORITES_PATH="user://travel_favorites.json"
 const TileCheck=preload("res://scripts/tile_check.gd")
 const CityTextures=preload("res://scripts/city_textures.gd")
 
@@ -36,7 +38,9 @@ func _ready():
  ResourceLoader.add_resource_format_loader(city_textures,true)
  var args=OS.get_cmdline_user_args()
  persist_history=not ("--smoke" in args or "--travel-smoke" in args or "--size-smoke" in args or "--ride-smoke" in args or "--activity-smoke" in args or "--test-session" in args)
- if persist_history:_load_history()
+ if persist_history:
+  _load_history()
+  _load_favorites()
 
 func place(id:String)->Dictionary:
  for item in catalog:
@@ -78,6 +82,15 @@ func available_places()->Array[Dictionary]:
  for item in catalog:
   if unavailable(item).is_empty():result.append(item)
  return result
+
+func toggle_favorite(id:String)->bool:
+ if place(id).is_empty():return false
+ var updated=favorites.duplicate()
+ if id in updated:updated.erase(id)
+ else:updated.append(id)
+ if persist_history and _save_favorites(updated)!=OK:return false
+ favorites.assign(updated)
+ return true
 
 func choose_random()->String:
  var options:Array[Dictionary]=[]
@@ -284,3 +297,24 @@ func _save_history():
  if not persist_history:return
  var file=FileAccess.open("user://travel_history.json",FileAccess.WRITE)
  if file:file.store_string(JSON.stringify(history)+"\n")
+
+func _load_favorites(path:String=FAVORITES_PATH):
+ favorites.clear()
+ if not FileAccess.file_exists(path):return
+ var parsed=JSON.parse_string(FileAccess.get_file_as_string(path))
+ if not parsed is Array:return
+ for id in parsed:
+  if id is String and id not in favorites and not place(id).is_empty():favorites.append(id)
+
+func _save_favorites(values:Array[String],path:String=FAVORITES_PATH)->Error:
+ var destination=ProjectSettings.globalize_path(path)
+ var temporary="%s.%d.%d.part"%[destination,OS.get_process_id(),Time.get_ticks_usec()]
+ var file=FileAccess.open(temporary,FileAccess.WRITE)
+ if not file:return FileAccess.get_open_error()
+ file.store_string(JSON.stringify(values)+"\n")
+ file.flush()
+ var error=file.get_error()
+ file.close()
+ if error==OK:error=DirAccess.rename_absolute(temporary,destination)
+ if error!=OK:DirAccess.remove_absolute(temporary)
+ return error

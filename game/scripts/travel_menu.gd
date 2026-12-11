@@ -13,9 +13,9 @@ var filter_buttons:Array[Button]=[]
 var destinations:Array[String]=[]
 var selected=0
 var was_paused=false
-enum BrowseFilter {ALL, CITIES, LANDMARKS, ACTIVITIES, LARGE, DETAIL}
+enum BrowseFilter {ALL, CITIES, LANDMARKS, ACTIVITIES, LARGE, DETAIL, FAVORITES}
 var browse_filter=BrowseFilter.ALL
-const FILTER_LABELS=["All","Cities","Landmarks","Activities","Large maps","High detail"]
+const FILTER_LABELS=["All","Cities","Landmarks","Activities","Large maps","High detail","Favorites"]
 const CATEGORIES=["any","city","history","nature"]
 const BADGE_ICONS={
  "large":preload("res://ui/icons/place_large.svg"),
@@ -51,7 +51,7 @@ func _ready():
  rows=VBoxContainer.new();rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rows.add_theme_constant_override("separation",8);scroll.add_child(rows)
  details=game.hud.label("",16);details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;details.custom_minimum_size=Vector2(650,90);box.add_child(details)
  history_label=game.hud.label("",14,Color(.67,.79,.70));history_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(history_label)
- box.add_child(game.hud.label("B / Esc closes · H returns home · Back / T travels at random",15))
+ box.add_child(game.hud.label("Y / F stars a place · B / Esc closes · H home · Back / T random",15))
 
 func open():
  if visible:return
@@ -79,10 +79,11 @@ func _matches_filter(item:Dictionary)->bool:
   BrowseFilter.ACTIVITIES:return category=="activity"
   BrowseFilter.LARGE:return _badge_kind(item) in ["large","large_detail"]
   BrowseFilter.DETAIL:return _badge_kind(item) in ["detail","large_detail"]
+  BrowseFilter.FAVORITES:return str(item.id) in game.travel.favorites
  return true
 
 func _populate(keep:String=""):
- for button in buttons:rows.remove_child(button);button.queue_free()
+ for row in rows.get_children():rows.remove_child(row);row.queue_free()
  buttons.clear();destinations.clear()
  var terms=Array(search.text.to_lower().split(" ",false))
  for item in game.travel.available_places():
@@ -125,12 +126,27 @@ func _place_details(item:Dictionary)->String:
  return (summary+"\n" if not summary.is_empty() else "")+str(item.get("description",""))
 
 func _button(text:String,item:Dictionary={}):
+ var row=HBoxContainer.new();rows.add_child(row)
  var index=buttons.size();var button=Button.new();button.text=text;button.alignment=HORIZONTAL_ALIGNMENT_LEFT
  var kind=_badge_kind(item)
  if not kind.is_empty():button.icon=BADGE_ICONS[kind];button.add_theme_constant_override("h_separation",10)
  button.tooltip_text=_place_details(item).get_slice("\n",0)
- button.custom_minimum_size=Vector2(650,39);button.add_theme_font_size_override("font_size",18);button.focus_mode=Control.FOCUS_NONE
- button.pressed.connect(_click.bind(index));rows.add_child(button);buttons.append(button)
+ button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.custom_minimum_size.y=39
+ button.add_theme_font_size_override("font_size",18);button.focus_mode=Control.FOCUS_NONE
+ button.pressed.connect(_click.bind(index));row.add_child(button);buttons.append(button)
+ if item.is_empty():return
+ var id=str(item.id);var favored=id in game.travel.favorites
+ var star=Button.new();star.name="Favorite";star.text="★" if favored else "☆"
+ star.tooltip_text="Remove from Favorites" if favored else "Add to Favorites"
+ star.custom_minimum_size.x=44;star.add_theme_font_size_override("font_size",23);star.focus_mode=Control.FOCUS_NONE
+ star.pressed.connect(_toggle_favorite.bind(id));row.add_child(star)
+
+func _toggle_favorite(id:String):
+ if id.begins_with("@"):return
+ if not game.travel.toggle_favorite(id):
+  details.text="Could not save Favorites."
+  return
+ _populate(id)
 
 func _click(index:int):selected=index;_activate()
 
@@ -139,7 +155,8 @@ func _highlight():
  _scroll_to_selection.call_deferred()
  var id=destinations[selected]
  if not id.begins_with("@"):details.text=_place_details(game.travel.place(id))
- elif id=="@show_all":details.text="No installed places match."
+ elif id=="@show_all":
+  details.text="Star a place in All to add it here." if browse_filter==BrowseFilter.FAVORITES and search.text.strip_edges().is_empty() else "No installed places match."
  elif id=="@category":details.text="Choose the kind of place for random travel. Only installed, checked packs are eligible. The 120-place research list is not playable yet."
  elif id=="@random":
   var count=game.travel.available_places().filter(func(item):return item.get("random_eligible",false)).size()
@@ -163,6 +180,7 @@ func handle_action(action:String)->bool:
  match action:
   "help","travel_menu","silly":close()
   "jump","croak":_activate()
+  "catch_fly":_toggle_favorite(destinations[selected])
   "travel_random":close();game.travel.random_trip()
   "travel_home":close();game.travel.cancel();game.travel.request("home_woodland_pond")
   "travel_cancel":game.travel.cancel();close()

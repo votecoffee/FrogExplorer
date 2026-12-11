@@ -103,6 +103,50 @@ func check_places_search(game):
  await finish_trip(travel)
  check(not menu.visible and travel.current_id=="helsinki_senate_square","Enter in Search travels to the selected destination")
 
+func check_places_favorites(game):
+ var menu:ExplorerTravelMenu=game.travel_menu
+ var travel:WorldTravel=game.travel
+ var helsinki="helsinki_senate_square"
+ var montreal="montreal_sainte_elisabeth"
+ var epoch=travel.map_epoch
+ var history=travel.history.duplicate()
+ menu.open()
+ menu.selected=menu.destinations.find(helsinki);menu._highlight()
+ await press_places_key(KEY_F,102)
+ var star:Button=menu.buttons[menu.selected].get_parent().get_node("Favorite")
+ check(helsinki in travel.favorites and star.text=="★","F stars the selected destination and fills its star")
+
+ menu.selected=menu.destinations.find(montreal);menu._highlight()
+ var device:int=game.controls.device
+ game.controls.device=42
+ var pad=InputEventJoypadButton.new();pad.device=42;pad.button_index=JOY_BUTTON_Y;pad.pressed=true
+ Input.parse_input_event(pad);await wait(.05)
+ pad.pressed=false;Input.parse_input_event(pad)
+ game.controls.device=device
+ check(montreal in travel.favorites,"Y on the assigned gamepad stars the selected destination")
+ await press_places_key(KEY_LEFT)
+ check(menu.browse_filter==ExplorerTravelMenu.BrowseFilter.FAVORITES and menu.destinations.slice(0,2)==[helsinki,montreal] and menu.destinations.size()==5,"Favorites lists the two starred destinations")
+
+ var path="res://../state/favorites-smoke.json"
+ var saved=WorldTravel.new()
+ saved.catalog.assign(travel.catalog)
+ check(travel._save_favorites(travel.favorites,path)==OK,"Favorites can be saved to the test profile")
+ saved._load_favorites(path)
+ check(saved.favorites==travel.favorites,"A new travel instance loads both stored favorites")
+
+ star=menu.buttons[menu.selected].get_parent().get_node("Favorite")
+ star.pressed.emit()
+ check(travel.favorites==[helsinki] and not menu.destinations.has(montreal),"Clicking a filled star removes the place from Favorites")
+ check(travel._save_favorites(travel.favorites,path)==OK,"Updating favorites replaces the previous save")
+ saved._load_favorites(path)
+ check(saved.favorites==[helsinki],"Reloaded favorites reflect the removal")
+ saved.free()
+
+ await press_places_key(KEY_F,102)
+ check(travel.favorites.is_empty() and menu.destinations[menu.selected]=="@show_all","Removing the last favorite offers Show all places")
+ check(menu.visible and travel.map_epoch==epoch and travel.history==history and not travel.busy,"Starring and unstarring preserve the current map and travel history")
+ menu.handle_action("help")
+
 func run(game):
  var t:WorldTravel=game.travel;var p:FrogPilot=game.pilot
  if t.profile()!="windows":
@@ -196,6 +240,7 @@ func run(game):
  game.controls.accept_remote({"kind":"action","action":"travel_home"});await wait(.1);await finish_trip(t)
  check(t.current_id=="home_woodland_pond","Protocol return-home action works")
  await check_places_search(game)
+ await check_places_favorites(game)
  var report={"checks":checks,"failures":failures,"scope":"Windows headless Godot physics and injected input/protocol; physical F710, rendered frame rate, Linux and Pi untested."}
  var file=FileAccess.open(ProjectSettings.globalize_path("res://../state/travel_smoke.json"),FileAccess.WRITE);file.store_string(JSON.stringify(report,"\t")+"\n");file.close()
  print("TRAVEL_SMOKE "+JSON.stringify(report));await game.shutdown(0 if failures.is_empty() else 1)
