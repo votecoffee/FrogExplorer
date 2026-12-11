@@ -235,6 +235,8 @@ Lily Code Garden opens each new board with a **Goal** and an empty Python
 editor. Choose **Show hint** or press **F6** for a clue, and choose **Next hint**
 if you need more help. **Commands** opens the language reference. Drafts you
 write save automatically. Press **Tab** to indent or **Shift+Tab** to unindent.
+The [Lily Code Garden roadmap](docs/LILY_CODE_GARDEN_ROADMAP.md) tracks
+challenge coverage, missing gameplay systems, and planned work.
 
 Use **Check** to forecast your program. Check starts lessons from a fresh
 board and previews nurseries from their current state. It reports the expected
