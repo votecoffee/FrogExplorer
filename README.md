@@ -425,9 +425,9 @@ limitations](docs/CITY_PACKS.md).
 The Places list marks large maps (at least 1 km² of mapped bounds) with an
 expanding-map icon, and detailed municipal photomesh packs with an **HD** badge.
 **High detail** also shows unavailable optional packs. Select one to see its
-status, or open the **HD map setup guide** from that filter. Reopen Places after
-a failed HD trip to see the error again or retry the destination. Random travel
-skips that map for the rest of the session unless a manual retry succeeds.
+status, or open the **HD map setup guide** from that filter. Places keeps each
+HD map's latest load error during the session, even if you travel elsewhere.
+Random travel skips the map until a manual retry succeeds or you restart.
 If the larger Helsinki map is unavailable or fails to load, choose **Visit
 smaller map** below it to travel to Senate Square.
 Press left/right on the keyboard or D-pad to filter the list by city, landmark,

@@ -49,6 +49,9 @@ func place(id:String)->Dictionary:
   if item.get("id","")==id:return item
  return {}
 
+func hd_trip_error(id:String)->String:
+ return failed_hd_trips.get(id,"")
+
 func profile()->String:
  if OS.get_name()=="Windows":return "windows"
  return "pi5" if Engine.get_architecture_name() in ["arm64","arm32"] else "linux"
@@ -310,7 +313,7 @@ func _safe_spawn(world:WoodlandWorld,expected:Vector3)->Dictionary:
 func _fail(reason:String):
  print("TRAVEL_FAILED "+reason)
  if busy and place(attempted_id).get("distribution","")=="optional_download":
-  failed_hd_trips[attempted_id]=true
+  failed_hd_trips[attempted_id]=reason
  _discard_stage();busy=false;status="failed";progress=0;last_error=reason;message=reason
  changed.emit();game.hud.toast(reason);game._event("travel_failed",{"reason":reason,"place_id":current_id})
 

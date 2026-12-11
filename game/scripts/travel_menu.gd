@@ -59,7 +59,7 @@ func _ready():
 func open():
  if visible:return
  search.text=""
- was_paused=game.pilot.paused;game.pilot.paused=true;visible=true;_populate(_failed_hd_place())
+ was_paused=game.pilot.paused;game.pilot.paused=true;visible=true;_populate(_latest_failed_hd_place())
 
 func close():
  search.release_focus()
@@ -75,9 +75,9 @@ func _refresh_places():
  _populate("" if keep.begins_with("@") else keep)
 
 func _on_travel_changed():
- if visible and game.travel.status=="failed":_refresh_places()
+ if visible and not game.travel.busy:_refresh_places()
 
-func _failed_hd_place()->String:
+func _latest_failed_hd_place()->String:
  if game.travel.status!="failed":return ""
  var id:String=game.travel.attempted_id
  return id if game.travel.place(id).get("distribution","")=="optional_download" else ""
@@ -97,7 +97,6 @@ func _populate(keep:String=""):
  for row in rows.get_children():rows.remove_child(row);row.queue_free()
  buttons.clear();destinations.clear();unavailable_places.clear()
  var terms=Array(search.text.to_lower().split(" ",false))
- var failed_id=_failed_hd_place()
  var places:Array[Dictionary]
  match browse_filter:
   BrowseFilter.RECENT:places=game.travel.recent_places()
@@ -108,8 +107,9 @@ func _populate(keep:String=""):
   var searchable=("%s %s"%[item.name,str(item.id).replace("_"," ")]).to_lower()
   if not terms.all(func(word):return searchable.contains(word)):continue
   var id=str(item.id)
+  var failed:bool=not game.travel.hd_trip_error(id).is_empty()
   var suffix="  · you are here" if id==game.travel.current_id else ""
-  if id==failed_id:suffix="  · last trip failed"
+  if failed:suffix="  · last trip failed"
   if browse_filter==BrowseFilter.DETAIL:
    var reason:String=game.travel.unavailable(item)
    if not reason.is_empty():
@@ -117,7 +117,7 @@ func _populate(keep:String=""):
     unavailable_places[id]=reason
     suffix="  · unavailable"
   destinations.append(id);_button(str(item.name)+suffix,item)
-  if (id==failed_id or unavailable_places.has(id)) and SMALLER_MAPS.has(id):
+  if (failed or unavailable_places.has(id)) and SMALLER_MAPS.has(id):
    var alternate:Dictionary=game.travel.place(SMALLER_MAPS[id])
    if game.travel.unavailable(alternate).is_empty() and alternate.id!=game.travel.current_id:
     destinations.append(SMALLER_MAP_ACTION+str(alternate.id))
@@ -186,10 +186,11 @@ func _highlight():
   buttons[i].modulate=Color(1,1,.60) if selected==i else color
  _scroll_to_selection.call_deferred()
  var id=destinations[selected]
+ var trip_error:String=game.travel.hd_trip_error(id)
  if unavailable_places.has(id):
   details.text=str(unavailable_places[id])+"\nSee the HD map setup guide for source installation and platform requirements."
- elif id==_failed_hd_place():
-  details.text="Last trip failed. "+game.travel.last_error+"\nSee the HD map setup guide under High detail. Select the map again to retry."
+ elif not trip_error.is_empty():
+  details.text="Last trip failed. "+trip_error+"\nSee the HD map setup guide under High detail. Select the map again to retry."
  elif id.begins_with(SMALLER_MAP_ACTION):
   details.text=_place_details(game.travel.place(id.trim_prefix(SMALLER_MAP_ACTION)))
  elif not id.begins_with("@"):details.text=_place_details(game.travel.place(id))

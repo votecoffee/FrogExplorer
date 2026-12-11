@@ -256,8 +256,13 @@ func check_hd_trip_failure(game):
  var manifest=WorldTiles.manifest(pack)
  var damaged=manifest.duplicate(true)
  var missing="missing_hd_test_credit.png"
+ var other_missing="other_missing_hd_test_credit.png"
  damaged.files[missing]="0".repeat(64)
+ damaged.files[other_missing]="0".repeat(64)
  pack.credit_logos=[manifest.folder+"/"+missing]
+ var other=pack.duplicate()
+ other.id="other_hd_test";other.name="Another HD district"
+ other.credit_logos=[manifest.folder+"/"+other_missing]
  WorldTiles.cache[pack.tile_manifest]=damaged
  travel.catalog[index]=pack
  var old=game.woodland
@@ -289,6 +294,17 @@ func check_hd_trip_failure(game):
   "The failed map keeps the exact filename and the HD setup guide available after the toast")
  check(menu.destinations.find(action)==menu.selected+1,"A failed Helsinki HD trip offers the smaller map beside the retry")
 
+ menu.close()
+ travel.catalog.append(other)
+ travel.request(other.id);await finish_trip(travel)
+ menu.open()
+ check(menu.destinations[menu.selected]==other.id and ("The scenery file %s is missing."%other_missing) in menu.details.text,
+  "Places selects the newest failure and shows that destination's own filename")
+ menu.search.text=pack.name;menu.search.text_changed.emit(pack.name)
+ check(menu.destinations[menu.selected]==pack.id and "last trip failed" in menu.buttons[menu.selected].text
+  and ("The scenery file %s is missing."%missing) in menu.details.text and menu.destinations.find(action)==menu.selected+1,
+  "A second HD failure preserves the earlier error and smaller-map option")
+
  var portable=OS.has_feature("frog_portable")
  if portable:
   # Exported tiles resolve through Godot's resource remaps. A source-only HD
@@ -307,7 +323,17 @@ func check_hd_trip_failure(game):
   check(travel.current_id==pack.id and travel.map_epoch==epoch+1 and travel.last_error.is_empty() and game.pilot.is_on_floor(),
    "Retrying a working pack arrives on its collision and clears the travel error")
  menu.open()
- check(menu.buttons.all(func(button):return not "last trip failed" in button.text),"A successful trip clears the Places failure marker")
+ menu.search.text=other.name;menu.search.text_changed.emit(other.name)
+ check(menu.destinations[menu.selected]==other.id and "last trip failed" in menu.buttons[menu.selected].text
+  and ("The scenery file %s is missing."%other_missing) in menu.details.text,
+  "A successful visit elsewhere preserves the other HD map's error")
+ menu.search.text=pack.name;menu.search.text_changed.emit(pack.name)
+ if portable:
+  check("last trip failed" in menu.buttons[menu.selected].text and ("The scenery file %s is missing."%missing) in menu.details.text,
+   "The smaller map visit keeps the larger map's error visible")
+ else:
+  check("you are here" in menu.buttons[menu.selected].text and "Mapped extent" in menu.details.text,
+   "A successful HD retry clears only that destination's failure marker")
  check(not menu.destinations.has(action),"A successful trip removes the smaller-map recovery action")
  menu.close()
  travel.request("home_woodland_pond");await finish_trip(travel)
@@ -316,7 +342,9 @@ func check_hd_trip_failure(game):
  else:
   check(travel.random_candidates().has(pack),"Successful HD retry restores random eligibility after leaving the map")
  travel.catalog[index]=original
+ travel.catalog.erase(other)
  travel.failed_hd_trips.erase(pack.id)
+ travel.failed_hd_trips.erase(other.id)
  travel.city_checks.erase(pack.tile_manifest)
  WorldTiles.cache[pack.tile_manifest]=manifest
 

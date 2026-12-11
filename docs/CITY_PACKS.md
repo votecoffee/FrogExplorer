@@ -77,8 +77,9 @@ preparation and run the registration step for that pack. During travel,
 scenery checks name the file that is missing or failed its checksum check.
 Reopen Places after a failed HD trip to see the error again. If the map is in
 the current filter, Places selects it so you can check the error or retry.
-Random travel skips maps that failed to load during the current session. A
-successful manual retry puts that map back in the random pool.
+Places keeps each HD map's latest load error for the current session, including
+after you travel elsewhere. A successful retry clears the error for that map
+and puts it back in the random pool.
 When the larger Helsinki map is unavailable or a trip there fails, its row
 offers the bundled Senate Square map if it is available. Select **Visit
 smaller map** to travel there.
