@@ -540,18 +540,22 @@ func check_pond_campaign(popup) -> void:
   check(flushed == OK and progress.campaign_save == popup.garden.campaign_snapshot(),
         "Saving again replaces the campaign snapshot with the harvested state")
  var save_file := ProjectSettings.globalize_path(path).path_join(Progress.CAMPAIGN_FILE)
- var legacy := partial.duplicate(true)
- legacy.version = 1
- legacy.root = legacy.beds[0]
- legacy.erase("beds")
- legacy.erase("research")
- var legacy_file := FileAccess.open(save_file, FileAccess.WRITE)
- if legacy_file:
-  legacy_file.store_string(JSON.stringify(legacy))
-  legacy_file.close()
-  reopened.load_from(path)
- check(legacy_file != null and reopened.campaign_save == partial and not reopened.campaign_load_error,
-       "A version-one campaign save migrates its growing crop without granting research")
+ for version in [1, 2]:
+  var legacy := partial.duplicate(true)
+  legacy.version = version
+  legacy.erase("watermint")
+  legacy.beds[0].erase("crop")
+  if version == 1:
+   legacy.root = legacy.beds[0]
+   legacy.erase("beds")
+   legacy.erase("research")
+  var legacy_file := FileAccess.open(save_file, FileAccess.WRITE)
+  if legacy_file:
+   legacy_file.store_string(JSON.stringify(legacy))
+   legacy_file.close()
+   reopened.load_from(path)
+  check(legacy_file != null and reopened.campaign_save == partial and not reopened.campaign_load_error,
+        "A version-%d campaign save restores its growing marshroot without granting watermint" % version)
  var malformed := FileAccess.open(save_file, FileAccess.WRITE)
  if malformed:
   malformed.store_string("{")
@@ -590,6 +594,10 @@ func check_campaign_research(popup) -> void:
  check(popup.checked_route.is_empty() and popup.garden.marshroots == 3 and popup.garden.water_capacity == Program.CISTERN_CAPACITY and
        popup.garden.tank == existing_water and "Unlocked" in cistern.text and not bank.disabled,
        "Cistern research charges once and increases capacity without refilling the tank")
+ popup.source.text = 'plant("watermint")\n'
+ popup.check_button.pressed.emit()
+ check("Unlock East bank" in popup.status.text and popup.garden.crop_at(Program.ROOT_CELL).is_empty(),
+       "Watermint planting is blocked until East bank research")
  bank.pressed.emit()
  check(popup.garden.marshroots == 0 and popup.garden.rows == Program.CAMPAIGN_BANK_FIELD and "Unlocked" in bank.text and
        popup.garden.plant_status(Program.ROOT_CELL) == Program.EMPTY_BED and "Research complete" in popup.goal.text,
@@ -714,6 +722,45 @@ print(stock("reeds"), stock("marshroots"), tank_capacity(), researched("east_ban
  popup.flush_draft()
  popup.progress = prior
  popup.chooser.item_selected.emit(index)
+
+func check_campaign_crop_selection(popup) -> void:
+ var planting := ("hop(north)\nhop(west)\nhop(west)\nfor _ in range(3):\n    while not ripe():\n        wait()\n    gather()\n"
+                 + 'hop(south)\nplant("watermint")\n')
+ var initial: Dictionary = popup.garden.campaign_snapshot()
+ popup.source.text = planting
+ popup.check_button.pressed.emit()
+ var preview: Program = popup.checked_route.get("preview")
+ check(preview != null and popup.checked_route.line == -1 and preview.reeds == 1 and
+       preview.crop_at(Program.ROOT_CELL) == Program.WATERMINT and preview.crop_at(Program.BANK_ROOT_CELL) == Program.MARSHROOT and
+       preview.plant_status(Program.ROOT_CELL) == "Thirsty ×1" and popup.garden.campaign_snapshot() == initial,
+       "Check shows both crops on the same board and charges only the forecast for the chosen seed")
+ await finish_by_steps(popup, planting)
+ await finish_by_steps(popup, 'water()\nprint(crop_is("watermint"), seed_cost("watermint"), stock("watermint"))\n')
+ check(popup.garden.plant_status(Program.ROOT_CELL) == "Growing" and "True 2 0" in popup.output_text.text and popup.garden.tank == 3,
+       "Watermint uses one dose and Python reports the crop, seed cost and stock")
+ var mixed: Dictionary = popup.garden.campaign_snapshot()
+ popup.source.text = "wait()\ngather()\n"
+ popup.check_button.pressed.emit()
+ check(popup.checked_route.line == 1 and "ripen" in popup.status.text and popup.garden.campaign_snapshot() == mixed,
+       "Watermint is still growing after the first action following watering")
+ var progress := Progress.new()
+ var path := "user://campaign-crops-smoke-" + str(Time.get_ticks_usec())
+ progress.load_from(path)
+ progress.remember_campaign(popup.garden)
+ var saved := progress.flush()
+ var reopened := Progress.new()
+ reopened.load_from(path)
+ check(saved == OK and reopened.campaign_save == mixed,
+       "Saving and reopening keeps both crop identities and the watermint ripening timer")
+ await finish_by_steps(popup, "wait()\nwait()\ngather()\n")
+ check(popup.garden.watermint == 1 and popup.garden.marshroots == 0 and "Watermint 1" in popup.info.text and
+       popup.garden.plant_status(Program.ROOT_CELL) == Program.EMPTY_BED and popup.garden.crop_at(Program.BANK_ROOT_CELL) == Program.MARSHROOT,
+       "Watermint ripens after two actions, fills its own inventory and leaves the bed prepared for another crop")
+ progress.remember_campaign(popup.garden)
+ saved = progress.flush()
+ reopened.load_from(path)
+ check(saved == OK and reopened.campaign_save == popup.garden.campaign_snapshot(),
+       "Watermint stock is retained after restarting the campaign")
 
 func check_nursery_storage() -> void:
  var temporary := DirAccess.create_temp("frog-nursery-progress")
@@ -4424,6 +4471,7 @@ if not (3 <= water_level() <= 7) and column() > row():
   await check_pond_campaign(popup)
   await check_campaign_research(popup)
   await check_scripted_research(popup)
+  await check_campaign_crop_selection(popup)
 
  check(await travel(game, "home_woodland_pond"), "Return home from activities")
  print("ACTIVITY_SMOKE " + JSON.stringify({"checks":checks, "failures":failures}))

@@ -9,6 +9,21 @@ LOWER = runpy.run_path(
 
 
 class GardenPythonTests(unittest.TestCase):
+    def test_crop_selection_preserves_directional_planting(self):
+        source = '''plant()
+plant(east)
+plant("west")
+plant("watermint")
+print(seed_cost("watermint"), crop_is("watermint"))
+'''
+        result = LOWER(source)
+        self.assertEqual(result["source"], "plant\nplant east\nplant west\nplant\ndiagnostic")
+        self.assertEqual(result["details"]["3"], {"crop_id": "watermint"})
+        self.assertEqual(result["details"]["4"]["output"], [
+            {"op": "campaign_query", "name": "seed_cost", "item": "watermint"},
+            {"op": "campaign_query", "name": "crop_is", "item": "watermint"},
+        ])
+
     def test_campaign_purchases_and_queries_preserve_arguments_and_source_lines(self):
         source = '''price = research_cost("cistern")
 if stock("marshroots") >= price and can_research("cistern"):

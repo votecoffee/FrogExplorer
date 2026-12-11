@@ -198,6 +198,8 @@ func show_garden(garden) -> void:
   garden_root.remove_child(child)
   child.queue_free()
  var foliage: StandardMaterial3D = material("leaf", Color("#69a541"))
+ var mint_foliage: StandardMaterial3D = material("watermint_leaf", Color("#43a68a"))
+ var mint_bloom: StandardMaterial3D = material("watermint_bloom", Color("#ad88da"))
  var ripe: StandardMaterial3D = material("ripe", Color("#ffbfdf"))
  var ripe_lotus: StandardMaterial3D = material("ripe_lotus", Color("#c18be9"))
  var sphere := SphereMesh.new()
@@ -216,9 +218,10 @@ func show_garden(garden) -> void:
    _box(at + Vector3.UP * .08, Vector3(1.23, .16, 1.23), material("plot_" + tile, soil), 0, false, garden_root)
    var status: String = garden.plant_status(cell)
    if status not in ["", "Gathered", Gardens.EMPTY_BED, Gardens.UNTILLED_SOIL]:
-    mesh_instance(sphere, foliage, at + Vector3.UP * .23, Vector3(.52, .19, .52), garden_root)
+    var mint: bool = garden.crop_at(cell) == Gardens.WATERMINT
+    mesh_instance(sphere, mint_foliage if mint else foliage, at + Vector3.UP * .23, Vector3(.52, .19, .52), garden_root)
     if status == "Ripe":
-     var bloom := ripe_lotus if tile == Gardens.LOTUS_BED else ripe
+     var bloom := mint_bloom if mint else ripe_lotus if tile == Gardens.LOTUS_BED else ripe
      mesh_instance(sphere, bloom, at + Vector3.UP * .41, Vector3(.38, .24, .38), garden_root)
    if garden.cell == cell:
     mesh_instance(sphere, material("pond_bot", Color("#ffd370")), at + Vector3.UP * .64, Vector3(.50, .43, .50), garden_root)

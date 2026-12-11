@@ -244,8 +244,8 @@ unlock an expansion, then grow your first marshroot on the new soil. The goal
 updates as you progress, and hints explain how each crop works. The campaign
 saves its field, inventory, research, and draft separately from lesson and
 nursery progress. Spend marshroots in **Research** to fit a five-dose cistern
-or open a second growing bed on the east bank. The cistern increases capacity
-at your next fill.
+or open a second growing bed and unlock watermint. The cistern increases
+capacity at your next fill.
 
 Python programs can read the campaign inventory with `stock("reeds")` or
 `stock("marshroots")`. Pass a quoted research name to `research_cost()`,
@@ -254,6 +254,15 @@ it can be bought now. `buy_research()` spends one turn on a successful
 purchase. The names are `"expansion"` for the reed purchase and `"cistern"`
 or `"east_bank"` for marshroot purchases. **Check** and **Review** simulate
 these purchases on a copy of the field.
+
+Either prepared bed can grow either crop once **East bank** is unlocked.
+`seed_cost()` gives the price in reeds and `crop_is()` checks the current
+bed. Use `stock("watermint")` to read the new harvest balance.
+
+| Python call | Reeds to plant | Water doses | Actions to ripen after the final watering |
+| --- | --- | --- | --- |
+| `plant("marshroot")` or `plant()` | 1 | 2 | 1 |
+| `plant("watermint")` | 2 | 1 | 2 |
 
 Use **Check** to forecast your program. Check starts lessons from a fresh
 board and previews nurseries and the campaign from their current state. It reports the expected

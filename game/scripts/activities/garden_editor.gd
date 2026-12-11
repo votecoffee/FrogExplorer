@@ -432,6 +432,7 @@ func _ready() -> void:
  goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  right.add_child(goal)
  info = hud.label("", 17, Color("#b9dccc"))
+ info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  right.add_child(info)
  score = hud.label("", 15, Color("#b9dccc"))
  score.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1365,7 +1366,8 @@ func _find_board_differences(current: Dictionary, other: Dictionary) -> Array[in
   var left: Dictionary = current_actions[index]
   var right: Dictionary = other_actions[index]
   if (left.command != right.command or left.get("direction", "") != right.get("direction", "")
-      or left.get("research_id", "") != right.get("research_id", "")):
+      or left.get("research_id", "") != right.get("research_id", "")
+      or left.get("crop_id", Programs.MARSHROOT) != right.get("crop_id", Programs.MARSHROOT)):
    differences.append(index + 1)
  var different_end := _comparison_interruption(current, shared_steps) != _comparison_interruption(other, shared_steps)
  var different_lengths := current_actions.size() != other_actions.size()
@@ -1711,6 +1713,8 @@ func _comparison_snapshot(route: Dictionary, index: int, preview: Programs, incl
   var command := (str(action.command) + " " + str(action.get("direction", ""))).strip_edges()
   if action.has("research_id"):
    command = 'buy_research("%s")' % action.research_id
+  elif action.has("crop_id"):
+   command = 'plant("%s")' % action.crop_id
   step += " · Line %d · %s" % [action.line + 1, command]
  var position := "Row %d · Column %d · Tank %d / %d" % [preview.cell.y, preview.cell.x, preview.tank, preview.water_capacity]
  var snapshot := "%s\n%s" % [step, position]
@@ -1789,9 +1793,12 @@ func _load_draft(reset_board := true) -> void:
  source.placeholder_text = "Type Python for Pondbot" if python_mode else "Type Pondbot commands"
  guide.text = PYTHON_GUIDE if python_mode else CLASSIC_GUIDE
  if Programs.GARDENS[puzzle].get("campaign", false):
-  guide.text += "\n\n%s prepares new soil for a marshroot." % ("till()" if python_mode else "till")
+  guide.text += "\n\n%s prepares new soil for planting." % ("till()" if python_mode else "till")
   if python_mode:
-   guide.text += ('\n\nstock("reeds") or stock("marshroots") reads inventory.\n'
+   guide.text += ('\nplant("marshroot") costs 1 reed and needs 2 doses.\n'
+                 + 'East bank unlocks plant("watermint"). It costs 2 reeds, needs 1 dose, and takes 2 more actions to ripen.\n'
+                 + 'seed_cost(name) reads the reed cost. crop_is(name) checks the current bed.\n'
+                 + '\nstock("reeds"), stock("marshroots"), or stock("watermint") reads inventory.\n'
                  + "research_cost(name) reads the price.\n"
                  + "can_research(name) checks cost and prerequisites.\n"
                  + "researched(name) checks ownership.\n"
@@ -2561,7 +2568,10 @@ func _nursery_summary(view: Programs) -> String:
  return "%s · %s · %s" % [harvest, target, _water_summary(view)]
 
 func _campaign_inventory(view: Programs) -> String:
- return "Reeds %d · Marshroots %d" % [view.reeds, view.marshroots]
+ var stock := "Reeds %d · Marshroots %d" % [view.reeds, view.marshroots]
+ if view.has_researched(Programs.EAST_BANK):
+  stock += " · Watermint %d" % view.watermint
+ return stock
 
 func _draw() -> void:
  var item: Dictionary = Programs.GARDENS[puzzle]
@@ -2575,7 +2585,7 @@ func _draw() -> void:
   elif not garden.campaign_goal_met():
    goal.text = "Goal\nGrow and gather your first marshroot."
   elif garden.research.size() == Programs.CAMPAIGN_RESEARCH.size():
-   goal.text = "Research complete\nTend both beds with your larger tank."
+   goal.text = "Research complete\nGrow your first watermint." if garden.watermint == 0 else "Research complete\nTend both beds and build your crop stock."
   elif not garden.research.is_empty():
    goal.text = "Goal\nHarvest more marshroots to unlock the other upgrade."
   else:
@@ -2971,7 +2981,8 @@ func _draw_board(view: Programs, blocked := false) -> void:
  var harvest := "Harvested %d" % view.harvested if view.practice else "Lilies %d / %d" % [view.harvested, view.plants.size()]
  if view.campaign:
   harvest = _campaign_inventory(view)
- info.text = "Water %d / %d    %s" % [view.tank, view.water_capacity, harvest]
+ var separator := "\n" if view.has_researched(Programs.EAST_BANK) else "    "
+ info.text = "Water %d / %d%s%s" % [view.tank, view.water_capacity, separator, harvest]
  _draw_grid(board, view, blocked)
 
 func _draw_grid(grid: GridContainer, view: Programs, blocked := false, peer: Programs = null, card_size := Vector2(67, 44)) -> void:
@@ -2986,6 +2997,7 @@ func _draw_grid(grid: GridContainer, view: Programs, blocked := false, peer: Pro
    var cell := Vector2i(x, y)
    var tile: String = view.tile(cell)
    var plant: String = view.plant_status(cell)
+   var crop := view.crop_at(cell)
    var card := PanelContainer.new()
    var style := StyleBoxFlat.new()
    if cell == view.cell:
@@ -2994,12 +3006,14 @@ func _draw_grid(grid: GridContainer, view: Programs, blocked := false, peer: Pro
     style.bg_color = Color("#513c62")
    elif tile == Programs.REED_PLOT:
     style.bg_color = Color("#36513d")
+   elif crop == Programs.WATERMINT:
+    style.bg_color = Color("#4f3d61")
    elif tile == "B" or tile == Programs.ROOT_BED:
     style.bg_color = Color("#694f35")
    else:
     style.bg_color = Color("#214355") if tile == "~" else Color("#424744") if tile == "#" else Color("#293b27")
    style.set_corner_radius_all(6)
-   if peer != null and ((cell == view.cell) != (cell == peer.cell) or plant != peer.plant_status(cell)):
+   if peer != null and ((cell == view.cell) != (cell == peer.cell) or plant != peer.plant_status(cell) or crop != peer.crop_at(cell)):
     style.border_color = Color(COMPARISON_GOLD)
     style.set_border_width_all(2)
    card.add_theme_stylebox_override("panel", style)
@@ -3010,7 +3024,7 @@ func _draw_grid(grid: GridContainer, view: Programs, blocked := false, peer: Pro
    elif tile == Programs.REED_PLOT:
     heading += "Reeds"
    elif tile == Programs.ROOT_BED:
-    heading += "Marshroot"
+    heading += "Soil" if crop.is_empty() else str(Programs.CAMPAIGN_CROPS[crop].name)
    var caption := plant if not plant.is_empty() else "Spring" if tile == "~" else "#" if tile == "#" else "·"
    var label: Label = hud.label(heading + "\n" + caption if not heading.is_empty() else caption, 12)
    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

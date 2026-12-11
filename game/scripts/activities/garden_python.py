@@ -9,7 +9,7 @@ import sys
 ACTIONS = {"fill", "hop", "plant", "water", "wait", "gather", "till"}
 SENSORS = {"clear", "spring", "has_water", "empty_bed", "lily", "thirsty", "growing", "ripe", "has_reach_tool", "has_harvest_hook"}
 NUMERIC_SENSORS = {"water_level", "tank_capacity", "row", "column", "harvest_count", "action_count", "harvest_target"}
-CAMPAIGN_QUERIES = {"stock", "research_cost", "researched", "can_research"}
+CAMPAIGN_QUERIES = {"stock", "research_cost", "researched", "can_research", "seed_cost", "crop_is"}
 COMPARISONS = {ast.Lt: "<", ast.LtE: "<=", ast.Eq: "==", ast.NotEq: "!=", ast.GtE: ">=", ast.Gt: ">"}
 DIRECTIONS = {"north", "east", "south", "west"}
 # Preserve names available to older drafts before these commands and readings were added.
@@ -197,7 +197,12 @@ def lower(source):
                     counts = (0, 1) if command in {"plant", "water", "gather"} else (int(command == "hop"),)
                     if len(args) not in counts:
                         raise GardenError(node, f"Check the arguments for {command}().")
-                    emit(" ".join([command, *(direction(arg) for arg in args)]), node.lineno)
+                    if (command == "plant" and args and isinstance(args[0], ast.Constant)
+                            and isinstance(args[0].value, str) and args[0].value not in DIRECTIONS):
+                        details[str(len(lines))] = {"crop_id": args[0].value}
+                        emit("plant", node.lineno)
+                    else:
+                        emit(" ".join([command, *(direction(arg) for arg in args)]), node.lineno)
                 else:
                     emit_call(command, args, node.lineno)
             elif isinstance(node, (ast.Assign, ast.AugAssign)):
