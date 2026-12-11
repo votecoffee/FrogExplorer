@@ -1,20 +1,35 @@
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_opaque;
-uniform vec3 shallow_color : source_color = vec3(0.21, 0.46, 0.34);
-uniform vec3 deep_color : source_color = vec3(0.045, 0.24, 0.23);
+uniform vec3 shallow_color : source_color = vec3(0.27, 0.39, 0.25);
+uniform vec3 deep_color : source_color = vec3(0.065, 0.20, 0.22);
+uniform sampler2D bed_depth : filter_linear, repeat_disable;
+uniform vec2 pond_half_extent = vec2(3.45, 2.7);
+uniform float depth_range = 1.2;
 uniform int pond_ripple_count = 0;
 uniform vec4 pond_ripples[12];
 varying vec3 world_position;
 varying vec2 pond_position;
 void vertex() {
  pond_position = VERTEX.xz;
- VERTEX.y += sin(VERTEX.x * 4.3 + TIME * 1.1) * 0.007 + cos(VERTEX.z * 5.1 - TIME * 0.8) * 0.005;
+ VERTEX.y += sin(VERTEX.x * 4.3 + TIME * 1.1) * 0.005 + cos(VERTEX.z * 5.1 - TIME * 0.8) * 0.004;
  world_position = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
- NORMAL = normalize(vec3(-cos(VERTEX.x*4.3+TIME*1.1)*0.0301,1.0,sin(VERTEX.z*5.1-TIME*0.8)*0.0255));
 }
 void fragment() {
- float wave = sin(world_position.x * 13.0 + TIME) * cos(world_position.z * 9.0 - TIME * 0.7);
- float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+ vec2 pond_uv = pond_position / (2.0 * pond_half_extent) + 0.5;
+ float depth = texture(bed_depth, pond_uv).r * depth_range;
+ float wet = smoothstep(0.004, 0.045, depth);
+ float wave_a = dot(pond_position, vec2(4.3, 1.7)) + TIME * 1.1;
+ float wave_b = dot(pond_position, vec2(-2.8, 5.1)) - TIME * 0.8;
+ float wave_c = dot(pond_position, vec2(13.0, -7.4)) + TIME * 1.6;
+ vec2 slope = vec2(0.026, 0.010) * cos(wave_a)
+  + vec2(-0.013, 0.023) * cos(wave_b) + vec2(0.012, -0.007) * cos(wave_c);
+ float above = step(world_position.y, CAMERA_POSITION_WORLD.y);
+ vec3 normal_world = normalize(vec3(-slope.x, 1.0, -slope.y)) * mix(-1.0, 1.0, above);
+ NORMAL = mat3(VIEW_MATRIX) * normal_world;
+ float sight = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+ float fresnel = pow(1.0 - sight, 4.0);
+ // Longer sight lines through a shallow bank still absorb more light.
+ float submerged = smoothstep(0.045, 1.08, depth / max(0.48, sight));
  float crest = 0.0;
  for (int i = 0; i < pond_ripple_count; i++) {
   vec4 ring = pond_ripples[i];
@@ -29,9 +44,13 @@ void fragment() {
   }
  }
  crest = clamp(crest, 0.0, 1.0);
- ALBEDO = mix(deep_color, shallow_color, 0.63 + wave * 0.08 + fresnel * 0.25)
-  + vec3(0.04,0.09,0.07)*smoothstep(0.94,1.0,wave) + vec3(0.20,0.30,0.26)*crest;
- ROUGHNESS = mix(0.24, 0.16, crest);
- METALLIC = 0.1;
- ALPHA = 0.55 + fresnel * 0.15;
+ vec3 water_color = mix(shallow_color, deep_color, submerged);
+ ALBEDO = mix(shallow_color, water_color, above)
+  + vec3(0.018, 0.027, 0.020) * (0.5 + 0.5 * sin(wave_a + wave_c))
+  + vec3(0.10, 0.17, 0.13) * crest;
+ ROUGHNESS = mix(0.24, 0.15, submerged) + 0.06 * crest;
+ SPECULAR = mix(0.30, 0.78, above);
+ METALLIC = 0.08 * above;
+ float surface_opacity = mix(0.10, 0.61, submerged) + 0.27 * fresnel;
+ ALPHA = wet * min(0.89, mix(0.31, surface_opacity, above) + 0.10 * crest);
 }

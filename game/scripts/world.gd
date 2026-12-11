@@ -16,6 +16,11 @@ const LILY_FLY_CYCLE=6.5
 const LILY_FLY_REST=1.60
 const LILY_FLY_TRANSITION=.44
 const POND_RIPPLE_LIMIT=12 # water.gdshader has the same uniform capacity.
+const POND_DEPTH_MAP_SIZE := Vector2i(96, 80)
+const POND_DEPTH_RANGE := 1.20
+# Keep the capture set and its receiving surface on separate rendering layers.
+const POND_REFLECTION_SOURCES := 1 << 13
+const POND_REFLECTION_WATER := 1 << 14
 const POND_RIPPLE_LIFE=1.15
 const POND_SWIM_KICK_PHASE=.22
 const POND_SWIM_WAKE_START_RADIUS=.035
@@ -51,6 +56,7 @@ var recovery_floor=-60.0
 var flight_ceiling=120.0
 var pond_water_enabled=false
 var pond_material:ShaderMaterial
+var pond_reflection: ReflectionProbe
 var pond_tracks:Dictionary={}
 var pond_ripples:Array[Dictionary]=[]
 var pond_spray:MultiMesh
@@ -130,6 +136,7 @@ func _ready():
  _pond()
  _woodland()
  _details()
+ _pond_gravel()
  _flies()
  _pond_margin()
  vegetation = WoodlandVegetation.new()
@@ -140,6 +147,7 @@ func _ready():
  for tree in trees:
   vegetation.tree_centers.append(tree.center)
  add_child(vegetation)
+ _pond_reflection()
  wildlife = PondWildlife.new()
  wildlife.name = "PondWildlife"
  wildlife.ground_at = ground_height
@@ -190,7 +198,13 @@ func _pond():
    st.set_normal(Vector3.UP);st.set_uv(Vector2(p.x,p.z));st.add_vertex(p+Vector3(0,.004,0))
  pond_material=ShaderMaterial.new()
  pond_material.shader=load("res://shaders/water.gdshader")
- mesh_instance(st.commit(),pond_material,Vector3.ZERO)
+ pond_material.set_shader_parameter("bed_depth", _pond_depth_texture())
+ pond_material.set_shader_parameter("pond_half_extent", POND)
+ pond_material.set_shader_parameter("depth_range", POND_DEPTH_RANGE)
+ var surface: MeshInstance3D = mesh_instance(st.commit(),pond_material,Vector3.ZERO)
+ surface.name = "PondSurface"
+ surface.layers |= POND_REFLECTION_WATER
+ surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  _create_pond_spray()
  _create_pond_splash_audio()
  var pad_mesh := _lily_leaf()
@@ -229,6 +243,36 @@ func _pond():
  _add_solid(lily_fly_pad)
  var landing_leaf: MeshInstance3D = mesh_instance(pad_mesh,pad_mat,Vector3.ZERO,Vector3(.28,1,.28),lily_fly_pad)
  landing_leaf.rotation.y = 2.40
+
+func _pond_depth_texture() -> ImageTexture:
+ # Sample bathymetry in pond-local coordinates so it follows a moved pond.
+ var image := Image.create_empty(POND_DEPTH_MAP_SIZE.x, POND_DEPTH_MAP_SIZE.y, false, Image.FORMAT_R8)
+ for row in POND_DEPTH_MAP_SIZE.y:
+  var z := ((float(row) + .5) / POND_DEPTH_MAP_SIZE.y * 2.0 - 1.0) * POND.y
+  for column in POND_DEPTH_MAP_SIZE.x:
+   var x := ((float(column) + .5) / POND_DEPTH_MAP_SIZE.x * 2.0 - 1.0) * POND.x
+   var depth := clampf((WATER - ground_height(x, z)) / POND_DEPTH_RANGE, 0.0, 1.0)
+   image.set_pixel(column, row, Color(depth, 0, 0))
+ return ImageTexture.create_from_image(image)
+
+func _pond_reflection() -> void:
+ # Capture the static tree line once. Dynamic actors and the water are excluded.
+ for layer_name in ["DistantTrunks", "DistantCrowns", "UnderstoryShrubs"]:
+  var layer: MultiMeshInstance3D = vegetation.get_node(layer_name)
+  layer.layers |= POND_REFLECTION_SOURCES
+ pond_reflection = ReflectionProbe.new()
+ pond_reflection.name = "PondReflection"
+ pond_reflection.position = Vector3(0, .20, 0)
+ pond_reflection.size = Vector3(8.5, 2.9, 7.0)
+ pond_reflection.max_distance = 22.0
+ pond_reflection.origin_offset = Vector3(0, .37, 0)
+ pond_reflection.box_projection = true
+ pond_reflection.update_mode = ReflectionProbe.UPDATE_ONCE
+ pond_reflection.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+ pond_reflection.intensity = .72
+ pond_reflection.cull_mask = POND_REFLECTION_SOURCES
+ pond_reflection.reflection_mask = POND_REFLECTION_WATER
+ add_child(pond_reflection)
 
 func _lily_leaf() -> ArrayMesh:
  var leaf := SurfaceTool.new()
@@ -488,6 +532,7 @@ func _woodland():
   var trunk=CylinderMesh.new()
   trunk.top_radius=radius*TRUNK_TOP_RATIO;trunk.bottom_radius=radius;trunk.height=h;trunk.radial_segments=TRUNK_SIDES
   var trunk_instance=mesh_instance(trunk,bark,Vector3(0,h*.5,0),Vector3.ONE,tree)
+  trunk_instance.layers |= POND_REFLECTION_SOURCES
   var trunk_collider=_add_solid(trunk_instance)
   var canopy=[]
   for j in range(4):
@@ -610,6 +655,44 @@ func _details():
  var blades=MultiMeshInstance3D.new();blades.multimesh=mm;blades.material_override=grass;add_child(blades)
  _ferns()
  _shore_objects()
+
+func _pond_gravel() -> void:
+ var gravel_rng := RandomNumberGenerator.new()
+ gravel_rng.seed = 7031
+ var stones: Array[Transform3D] = []
+ var hues := PackedColorArray()
+ for i in 155:
+  var angle := gravel_rng.randf_range(0.0, TAU)
+  var radial := gravel_rng.randf_range(.69, .995)
+  var x := cos(angle) * POND.x * radial
+  var z := sin(angle) * POND.y * radial
+  var bed: float = ground_height(x, z)
+  var depth := WATER - bed
+  if depth < .024 or depth > .33:
+   continue
+  var size := lerpf(.028, .17, pow(gravel_rng.randf(), 1.9))
+  var axes := Vector3(size, size * .53, size * gravel_rng.randf_range(.75, 1.34))
+  var basis := Basis(Vector3.UP, gravel_rng.randf_range(0, TAU)).scaled_local(axes)
+  stones.append(Transform3D(basis, Vector3(x, bed + .14 * size, z)))
+  hues.append(Color(.58, .64, .49).lerp(Color(.90, .78, .62), gravel_rng.randf()))
+ var gravel := MultiMesh.new()
+ gravel.transform_format = MultiMesh.TRANSFORM_3D
+ gravel.use_colors = true
+ gravel.mesh = stone_mesh
+ gravel.instance_count = stones.size()
+ for i in stones.size():
+  gravel.set_instance_transform(i, stones[i])
+  gravel.set_instance_color(i, hues[i])
+ var bed_stones := MultiMeshInstance3D.new()
+ bed_stones.name = "PondGravel"
+ bed_stones.multimesh = gravel
+ var surface := StandardMaterial3D.new()
+ surface.albedo_color = Color("#777361")
+ surface.vertex_color_use_as_albedo = true
+ surface.roughness = .91
+ bed_stones.material_override = surface
+ bed_stones.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(bed_stones)
 
 func _pond_margin() -> void:
  # Break up the bank into stands, leaving open gaps on the approach routes.

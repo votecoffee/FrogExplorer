@@ -356,6 +356,16 @@ func run(game):
  if t.profile()!="windows":
   push_error("Travel smoke currently requires the Windows-qualified Helsinki pack.");await game.shutdown(1);return
  check(t.current_id=="home_woodland_pond","Starts at the home pond")
+ var pond: WoodlandWorld = game.woodland
+ var depth_map: Texture2D = pond.pond_material.get_shader_parameter("bed_depth")
+ var water: MeshInstance3D = pond.get_node("PondSurface")
+ check(depth_map!=null and depth_map.get_size()==Vector2(pond.POND_DEPTH_MAP_SIZE)
+  and pond.get_node("PondGravel").multimesh.instance_count>0,
+  "The pond supplies a compact depth map and a batch of visible shallow-water gravel")
+ check(pond.pond_reflection.update_mode==ReflectionProbe.UPDATE_ONCE
+  and (water.layers & pond.pond_reflection.cull_mask)==0
+  and (water.layers & pond.pond_reflection.reflection_mask)!=0,
+  "The static woodland reflection applies to the surface without capturing itself")
  var woodland_plants: Node3D = game.woodland.vegetation
  check(is_instance_valid(woodland_plants) and woodland_plants.get_child_count()==4
   and woodland_plants.get_children().all(func(layer):return layer is MultiMeshInstance3D and layer.multimesh.instance_count>0),
@@ -415,6 +425,7 @@ func run(game):
   "City travel removes pond wildlife and its spatial sound sources")
  check(game.woodland.vegetation==null and (not is_instance_valid(woodland_plants) or not woodland_plants.is_inside_tree()),
   "City travel removes the pond vegetation batches")
+ check(game.woodland.pond_reflection==null,"City travel has no pond reflection probe")
  check(game.woodland.collision_count>0,"Loaded world geometry has registered collision")
  var source=t.state().geographic_anchor
  check(source.horizontal_crs=="EPSG:3879" and source.source_srs=="EPSG:3879+5773","Geographic anchor retains the archive's declared CRS and vertical datum")
@@ -468,6 +479,7 @@ func run(game):
   "Returning home restores wildlife with the rebuilt pond")
  check(is_instance_valid(game.woodland.vegetation) and game.woodland.vegetation.get_node_or_null("UnderstoryShrubs")!=null,
   "Returning home restores the woodland understory and backdrop")
+ check(is_instance_valid(game.woodland.pond_reflection),"Returning home rebuilds the pond reflection")
  check(game.pond_ambience_active and (game.ambience.stream == null or not game.ambience.stream_paused) and p.species==4 and p.flies_caught==7,"Returning home restores ambience and preserves the chosen frog and score")
  check(t.history.back()=="home_woodland_pond" and t.history.has("helsinki_senate_square"),"Travel history records successful arrivals")
  game.controls.accept_remote({"kind":"travel","place_id":"helsinki_senate_square"});await wait(.1);await finish_trip(t)
