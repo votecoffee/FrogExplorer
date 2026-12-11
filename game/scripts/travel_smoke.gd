@@ -351,11 +351,104 @@ func check_hd_trip_failure(game):
  travel.city_checks.erase(pack.tile_manifest)
  WorldTiles.cache[pack.tile_manifest]=manifest
 
+func check_expanded_woodland(game) -> void:
+ var pond: WoodlandWorld = game.woodland
+ var expansion := pond.get_node("WoodlandExpansion")
+ var lake := WoodlandWorld.WoodlandExpansion.LAKE_CENTER
+ check(pond.travel_bounds.size == Vector2(420,420) and pond.pond_material != pond.lake_material,
+  "Home expands to 420 m square with two independent water surfaces")
+ var origin := Vector3(lake.x,0,lake.y)
+ var bed := pond.ground_hit(origin+Vector3.UP*10,-8,1)
+ check(is_equal_approx(pond.water_level_at(origin.x,origin.z),0.0)
+  and not bed.is_empty() and bed.position.y < -7.0
+  and not is_finite(pond.water_level_at(205,199)),
+  "The lake holds over 7 m of water with a solid bottom and dry outer woodland")
+ var seams_are_solid := true
+ for point: Vector2 in [Vector2(18,-4.7),Vector2(53.998,-14),Vector2(54.002,-14),Vector2(209,203)]:
+  var terrain := pond.ground_hit(Vector3(point.x,22,point.y),-9,1)
+  seams_are_solid = seams_are_solid and not terrain.is_empty()
+  if not terrain.is_empty():
+   seams_are_solid = seams_are_solid and absf(terrain.position.y-pond.ground_height(point.x,point.y)) < .15
+ check(seams_are_solid,"Terrain collision is continuous from the clearing across tile seams to the edge")
+ var mist := expansion.get_node("LakeMist")
+ var rocks := expansion.get_node("LakeBoulders")
+ check(mist.get_child_count()==4 and rocks.get_child_count()>=12
+  and rocks.get_children().all(func(rock): return rock.get_child(0) is StaticBody3D),
+  "Localized mist and solid boulder formations are present at the lake")
+ var wildlife := expansion.get_node("LakeWildlife")
+ var residents := {"Duck":0,"Goose":0,"Fish":0,"Crawdad":0}
+ var habitat_ok := true
+ for animal: Node3D in wildlife.get_children():
+  var kind := str(animal.name).get_slice("_",0)
+  residents[kind] += 1
+  var position := animal.global_position
+  var surface := pond.water_level_at(position.x,position.z)
+  habitat_ok = habitat_ok and is_finite(surface)
+  if kind == "Duck" or kind == "Goose":
+   habitat_ok = habitat_ok and absf(position.y-surface)<.10
+  elif kind == "Fish":
+   habitat_ok = habitat_ok and surface-position.y>.20
+  else:
+   habitat_ok = habitat_ok and absf(position.y-pond.ground_height(position.x,position.z))<.03 and position.y<surface
+ check(habitat_ok and residents=={"Duck":4,"Goose":3,"Fish":9,"Crawdad":5},
+  "Ducks and geese paddle on the surface while fish swim below and crawdads follow the bed")
+
+ var pilot: FrogPilot = game.pilot
+ var controls: ExplorerControls = game.controls
+ pilot.reset_position(origin+Vector3.DOWN*.18)
+ controls.remote_until = Time.get_ticks_msec()/1000.0+10.0
+ controls.remote_move = Vector2.UP
+ controls.remote_aux = Vector2.DOWN
+ await wait(1.65)
+ check(pilot.mode=="SWIM" and pilot.position.y < -1.0 and pilot.position.z < origin.z-.45,
+  "The frog swims forward and dives below the old pond's depth with normal input")
+ controls.remote_move = Vector2.ZERO
+ controls.remote_aux = Vector2.UP
+ await wait(.65)
+ check(pilot.mode=="SWIM" and pilot.velocity.y>.20,"The frog can ascend from deeper water")
+
+ var tree: Dictionary = pond.trees.back()
+ var tree_index := pond.trees.size()-1
+ var perch: Dictionary = tree.perch
+ check(pond.tree_index_for_collider(tree.collider)==tree_index
+  and pond.tree_index_for_perch(perch.collider)==tree_index and tree.canopy.size()>=20,
+  "The Great Oak registers its thick trunk and lower branch with the climb system")
+ var direction := .40
+ var radial := Vector3(sin(direction),0,cos(direction))
+ var foot: Vector3 = tree.center+radial*(tree.radius+.16)
+ foot.y = pond.ground_height(foot.x,foot.z)+.02
+ pilot.reset_position(foot)
+ pilot.grab_cooldown = 0
+ pilot.velocity = -radial*pilot.metrics.walk_speed()
+ controls.remote_move = Vector2(-radial.x,-radial.z)
+ controls.remote_aux = Vector2.ZERO
+ await wait(.55)
+ var angle: float = pilot.climb_angle
+ check(pilot.mode=="CLIMB" and pilot.tree_index==tree_index and pilot.position.y>foot.y+.19,
+  "Walking into the Great Oak attaches the frog and continues upward")
+ controls.remote_move = Vector2.ZERO
+ controls.remote_aux = Vector2.RIGHT
+ await wait(.4)
+ check(pilot.mode=="CLIMB" and absf(angle_difference(angle,pilot.climb_angle))>.035,
+  "The frog can circle around the Great Oak's trunk")
+ var entry: Vector3 = perch.entry
+ pilot.climb_angle = atan2(entry.x,entry.z)
+ pilot.position = pilot._trunk_position(tree,pilot.climb_angle,entry.y+.77,pilot.metrics.factor)
+ controls.remote_move = Vector2.DOWN
+ controls.remote_aux = Vector2.ZERO
+ await wait(.75)
+ check(pilot.mode=="LAND" and pilot.is_on_floor() and pilot._grounded_perch_tree()==tree_index,
+  "Climbing down the Great Oak steps onto its broad lower branch")
+ controls.neutralize()
+ pilot.reset_position()
+ await wait(.30)
+
 func run(game):
  var t:WorldTravel=game.travel;var p:FrogPilot=game.pilot
  if t.profile()!="windows":
   push_error("Travel smoke currently requires the Windows-qualified Helsinki pack.");await game.shutdown(1);return
  check(t.current_id=="home_woodland_pond","Starts at the home pond")
+ await check_expanded_woodland(game)
  var pond: WoodlandWorld = game.woodland
  var ground: MeshInstance3D = pond.get_node("PondGround")
  var floor_material := ground.material_override as ShaderMaterial
@@ -499,6 +592,8 @@ func run(game):
  check(is_instance_valid(game.woodland.vegetation) and game.woodland.vegetation.get_node_or_null("UnderstoryShrubs")!=null,
   "Returning home restores the woodland understory and backdrop")
  check(is_instance_valid(game.woodland.pond_reflection),"Returning home rebuilds the pond reflection")
+ check(game.woodland.travel_bounds.size==Vector2(420,420) and is_instance_valid(game.woodland.lake_material)
+  and game.woodland.has_node("GreatOak"),"Returning home restores the large lake and Great Oak")
  check(game.pond_ambience_active and (game.ambience.stream == null or not game.ambience.stream_paused) and p.species==4 and p.flies_caught==7,"Returning home restores ambience and preserves the chosen frog and score")
  check(t.history.back()=="home_woodland_pond" and t.history.has("helsinki_senate_square"),"Travel history records successful arrivals")
  game.controls.accept_remote({"kind":"travel","place_id":"helsinki_senate_square"});await wait(.1);await finish_trip(t)

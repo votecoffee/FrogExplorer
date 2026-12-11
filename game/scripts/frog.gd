@@ -712,7 +712,7 @@ func _try_perch_descent(tree:Dictionary,next:Vector3,command:Vector2)->bool:
  var bearing=Vector2(entry.x,entry.z).normalized()
  if Vector2(sin(climb_angle),cos(climb_angle)).dot(bearing)<PERCH_ALIGNMENT:return false
  var target=WoodlandWorld.trunk_point(tree,entry)
- var hit=woodland.ground_hit(target+Vector3.UP*.35,target.y,1,[get_rid()])
+ var hit=woodland.ground_hit(target+Vector3.UP*float(perch.probe_height),target.y,1,[get_rid()])
  if hit.is_empty() or hit.collider!=perch.collider or hit.normal.y<cos(floor_max_angle):return false
  var support:Vector3=hit.position
  var landing=support+Vector3.UP*(.035*metrics.factor)

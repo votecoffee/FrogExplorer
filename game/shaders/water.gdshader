@@ -5,22 +5,25 @@ uniform vec3 deep_color : source_color = vec3(0.065, 0.20, 0.22);
 uniform sampler2D bed_depth : filter_linear, repeat_disable;
 uniform vec2 pond_half_extent = vec2(3.45, 2.7);
 uniform float depth_range = 1.2;
+uniform vec2 ripple_origin = vec2(0.0);
+uniform float wave_scale = 1.0;
 uniform int pond_ripple_count = 0;
 uniform vec4 pond_ripples[12];
 varying vec3 world_position;
 varying vec2 pond_position;
 void vertex() {
  pond_position = VERTEX.xz;
- VERTEX.y += sin(VERTEX.x * 4.3 + TIME * 1.1) * 0.005 + cos(VERTEX.z * 5.1 - TIME * 0.8) * 0.004;
+ VERTEX.y += sin(VERTEX.x * 4.3 * wave_scale + TIME * 1.1) * 0.005 + cos(VERTEX.z * 5.1 * wave_scale - TIME * 0.8) * 0.004;
  world_position = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
 }
 void fragment() {
  vec2 pond_uv = pond_position / (2.0 * pond_half_extent) + 0.5;
  float depth = texture(bed_depth, pond_uv).r * depth_range;
  float wet = smoothstep(0.004, 0.045, depth);
- float wave_a = dot(pond_position, vec2(4.3, 1.7)) + TIME * 1.1;
- float wave_b = dot(pond_position, vec2(-2.8, 5.1)) - TIME * 0.8;
- float wave_c = dot(pond_position, vec2(13.0, -7.4)) + TIME * 1.6;
+ vec2 wave_position = pond_position * wave_scale;
+ float wave_a = dot(wave_position, vec2(4.3, 1.7)) + TIME * 1.1;
+ float wave_b = dot(wave_position, vec2(-2.8, 5.1)) - TIME * 0.8;
+ float wave_c = dot(wave_position, vec2(13.0, -7.4)) + TIME * 1.6;
  vec2 slope = vec2(0.026, 0.010) * cos(wave_a)
   + vec2(-0.013, 0.023) * cos(wave_b) + vec2(0.012, -0.007) * cos(wave_c);
  float above = step(world_position.y, CAMERA_POSITION_WORLD.y);
@@ -33,7 +36,7 @@ void fragment() {
  float crest = 0.0;
  for (int i = 0; i < pond_ripple_count; i++) {
   vec4 ring = pond_ripples[i];
-  vec2 offset = pond_position - ring.xy;
+  vec2 offset = pond_position + ripple_origin - ring.xy;
   float outer = ring.z + 0.035;
   float distance_squared = dot(offset, offset);
   if (distance_squared < outer * outer) {
