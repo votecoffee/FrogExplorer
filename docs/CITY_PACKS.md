@@ -75,6 +75,8 @@ as they are needed. The mesh and collision bake still runs during preparation.
 If Places reports that the HD pack manifest or overview is missing, finish
 preparation and run the registration step for that pack. During travel,
 scenery checks name the file that is missing or failed its checksum check.
+Reopen Places after a failed HD trip to see the error again. If the map is in
+the current filter, Places selects it so you can check the error or retry.
 
 Linux preparation uses `tools/world_data_env/bin/python`. Runtime entries remain
 Windows-qualified only. Linux and the 8 GB Raspberry Pi 5 need separate native

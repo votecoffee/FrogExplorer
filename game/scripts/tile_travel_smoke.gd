@@ -28,7 +28,9 @@ func run():
  bad_files.merge(data.files)
  damaged.files=bad_files;WorldTiles.cache[path]=damaged
  travel.request(item.id);await wait_idle()
- check(not travel.busy and game.woodland==old and travel.current_id=="home_woodland_pond" and travel.last_error.contains("integrity"),"Integrity failure cannot replace the old world or its collision")
+ check(not travel.busy and game.woodland==old and travel.current_id=="home_woodland_pond"
+  and travel.last_error=="The scenery file %s failed its checksum check."%data.overview_scene,
+  "A failed overview checksum names the file and preserves the old world and collision")
  var staged_seen=[]
  var cancel_staged=func():
   if is_instance_valid(travel.staged):

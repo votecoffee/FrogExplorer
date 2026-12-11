@@ -52,11 +52,12 @@ func _ready():
  rows=VBoxContainer.new();rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rows.add_theme_constant_override("separation",8);scroll.add_child(rows)
  details=game.hud.label("",16);details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;details.custom_minimum_size=Vector2(650,90);box.add_child(details)
  box.add_child(game.hud.label("Y / F stars a place · B / Esc closes · H home · Back / T random",15))
+ game.travel.changed.connect(_on_travel_changed)
 
 func open():
  if visible:return
  search.text=""
- was_paused=game.pilot.paused;game.pilot.paused=true;visible=true;selected=0;_populate()
+ was_paused=game.pilot.paused;game.pilot.paused=true;visible=true;_populate(_failed_hd_place())
 
 func close():
  search.release_focus()
@@ -70,6 +71,14 @@ func _set_filter(index:int):
 func _refresh_places():
  var keep=destinations[selected] if not destinations.is_empty() else ""
  _populate("" if keep.begins_with("@") else keep)
+
+func _on_travel_changed():
+ if visible and game.travel.status=="failed":_refresh_places()
+
+func _failed_hd_place()->String:
+ if game.travel.status!="failed":return ""
+ var id:String=game.travel.attempted_id
+ return id if game.travel.place(id).get("distribution","")=="optional_download" else ""
 
 func _matches_filter(item:Dictionary)->bool:
  var category=str(item.get("category",""))
@@ -86,6 +95,7 @@ func _populate(keep:String=""):
  for row in rows.get_children():rows.remove_child(row);row.queue_free()
  buttons.clear();destinations.clear();unavailable_places.clear()
  var terms=Array(search.text.to_lower().split(" ",false))
+ var failed_id=_failed_hd_place()
  var places:Array[Dictionary]
  match browse_filter:
   BrowseFilter.RECENT:places=game.travel.recent_places()
@@ -97,6 +107,7 @@ func _populate(keep:String=""):
   if not terms.all(func(word):return searchable.contains(word)):continue
   var id=str(item.id)
   var suffix="  · you are here" if id==game.travel.current_id else ""
+  if id==failed_id:suffix="  · last trip failed"
   if browse_filter==BrowseFilter.DETAIL:
    var reason:String=game.travel.unavailable(item)
    if not reason.is_empty():
@@ -170,6 +181,8 @@ func _highlight():
  var id=destinations[selected]
  if unavailable_places.has(id):
   details.text=str(unavailable_places[id])+"\nSee the HD map setup guide for source installation and platform requirements."
+ elif id==_failed_hd_place():
+  details.text="Last trip failed. "+game.travel.last_error+"\nSee the HD map setup guide under High detail. Select the map again to retry."
  elif not id.begins_with("@"):details.text=_place_details(game.travel.place(id))
  elif id=="@hd_setup":details.text="Open the setup guide for the optional Helsinki, Lyon, and Strasbourg maps."
  elif id=="@show_all":

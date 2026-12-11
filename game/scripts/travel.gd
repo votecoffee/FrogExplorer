@@ -10,6 +10,7 @@ var status="idle"
 var progress=0.0
 var message=""
 var last_error=""
+var attempted_id=""
 var history:Array[String]=[]
 var favorites:Array[String]=[]
 var persist_history=true
@@ -141,8 +142,9 @@ func request(id:String):
  if busy:return
  var item=place(id)
  var reason=unavailable(item)
+ if reason.is_empty() and id==current_id:game.hud.toast("You are already here.");return
+ attempted_id=id
  if not reason.is_empty():_fail(reason);return
- if id==current_id:game.hud.toast("You are already here.");return
  ticket+=1;busy=true;last_error="";progress=.02;status="checking";message="Preparing "+str(item.name)+"...";changed.emit()
  _prepare.call_deferred(item,ticket)
 

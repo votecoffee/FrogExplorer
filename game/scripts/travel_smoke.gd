@@ -227,6 +227,50 @@ func check_hd_pack_diagnostics(travel:WorldTravel):
  check("overview is missing" in travel.unavailable(item),"HD diagnostics distinguish a manifest with a missing overview")
  WorldTiles.cache[path]=manifest
 
+func check_hd_trip_failure(game):
+ var menu:ExplorerTravelMenu=game.travel_menu
+ var travel:WorldTravel=game.travel
+ var pack=travel.place("helsinki_senate_square").duplicate()
+ pack.id="hd_trip_test";pack.name="Test HD trip";pack.distribution="optional_download";pack.detail_tier="high"
+ var manifest=WorldTiles.manifest(pack)
+ var damaged=manifest.duplicate(true)
+ var missing="missing_hd_test_credit.png"
+ damaged.files[missing]="0".repeat(64)
+ pack.credit_logos=[manifest.folder+"/"+missing]
+ WorldTiles.cache[pack.tile_manifest]=damaged
+ travel.catalog.append(pack)
+ var old=game.woodland
+ var epoch=travel.map_epoch
+ var history=travel.history.duplicate()
+
+ menu.open()
+ menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.DETAIL].pressed.emit()
+ menu.search.text=pack.name;menu.search.text_changed.emit(pack.name)
+ check(menu.destinations[menu.selected]==pack.id and not menu.unavailable_places.has(pack.id),"An HD map can pass availability before its dependencies are checked")
+ await press_places_key(KEY_ENTER)
+ await finish_trip(travel)
+ check(not menu.visible and travel.status=="failed" and game.woodland==old and travel.map_epoch==epoch and travel.history==history,
+  "A missing HD dependency preserves the current scenery and travel history")
+ menu.open()
+ check(menu.destinations[menu.selected]==pack.id and "last trip failed" in menu.buttons[menu.selected].text,
+  "Reopening Places selects and marks the failed HD map in the active filter")
+ check(("The scenery file %s is missing."%missing) in menu.details.text and menu.destinations.has("@hd_setup"),
+  "The failed map keeps the exact filename and the HD setup guide available after the toast")
+
+ # Restore a valid request against the real bundled tile geometry.
+ pack.credit_logos=[]
+ await press_places_key(KEY_ENTER)
+ await finish_trip(travel)
+ check(travel.current_id==pack.id and travel.map_epoch==epoch+1 and travel.last_error.is_empty() and game.pilot.is_on_floor(),
+  "Retrying a working pack arrives on its collision and clears the travel error")
+ menu.open()
+ check(menu.buttons.all(func(button):return not "last trip failed" in button.text),"A successful retry clears the Places failure marker")
+ menu.close()
+ travel.request("home_woodland_pond");await finish_trip(travel)
+ travel.catalog.erase(pack)
+ travel.city_checks.erase(pack.tile_manifest)
+ WorldTiles.cache[pack.tile_manifest]=manifest
+
 func run(game):
  var t:WorldTravel=game.travel;var p:FrogPilot=game.pilot
  if t.profile()!="windows":
@@ -324,6 +368,7 @@ func run(game):
  await check_recent_places(game)
  await check_hd_place_status(game)
  check_hd_pack_diagnostics(t)
+ await check_hd_trip_failure(game)
  var report={"checks":checks,"failures":failures,"scope":"Windows headless Godot physics and injected input/protocol; physical F710, rendered frame rate, Linux and Pi untested."}
  var file=FileAccess.open(ProjectSettings.globalize_path("res://../state/travel_smoke.json"),FileAccess.WRITE);file.store_string(JSON.stringify(report,"\t")+"\n");file.close()
  print("TRAVEL_SMOKE "+JSON.stringify(report));await game.shutdown(0 if failures.is_empty() else 1)

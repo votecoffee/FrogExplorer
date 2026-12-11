@@ -425,7 +425,8 @@ limitations](docs/CITY_PACKS.md).
 The Places list marks large maps (at least 1 km² of mapped bounds) with an
 expanding-map icon, and detailed municipal photomesh packs with an **HD** badge.
 **High detail** also shows unavailable optional packs. Select one to see its
-status, or open the **HD map setup guide** from that filter.
+status, or open the **HD map setup guide** from that filter. Reopen Places after
+a failed HD trip to see the error again or retry the destination.
 Press left/right on the keyboard or D-pad to filter the list by city, landmark,
 activity, size, or detail. You can also click a filter. Press `/` or click
 **Search places** to search within the active filter by name. Use up/down to change
