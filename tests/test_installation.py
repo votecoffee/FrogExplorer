@@ -95,6 +95,22 @@ class ArchiveTests(unittest.TestCase):
             digest = hashlib.sha256(archive_path.read_bytes()).hexdigest()
             self.assertEqual(checksum_path.read_bytes(), f"{digest}  {archive_path.name}\n".encode("ascii"))
 
+    def test_packaging_failure_removes_new_zip_and_preserves_existing_checksum(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            bundle = output / "FrogExplorer"
+            bundle.mkdir()
+            (bundle / "FrogExplorer.exe").write_bytes(b"synthetic Windows executable")
+            archive_path = output / "FrogExplorer-windows-x64.zip"
+            checksum_path = archive_path.with_suffix(".zip.sha256")
+            checksum_path.write_bytes(b"existing checksum")
+
+            with self.assertRaises(FileExistsError):
+                portable.write_release_archive(bundle, archive_path, checksum_path)
+
+            self.assertFalse(archive_path.exists())
+            self.assertEqual(checksum_path.read_bytes(), b"existing checksum")
+
 
 class PortableInputTests(unittest.TestCase):
     @staticmethod
@@ -159,6 +175,54 @@ class PortableInputTests(unittest.TestCase):
                 self.assertFalse(self.output.exists())
                 export.assert_not_called()
                 verify_assets.assert_not_called()
+
+    def test_failed_export_cleans_staging_and_can_retry_in_place(self):
+        self.write_python_bundle(0x8664)
+        checkout = self.root / "checkout"
+        game = checkout / "game"
+        activity = game / "scripts" / "activities"
+        activity.mkdir(parents=True)
+        (activity / "garden_python.py").write_bytes(b"# fixture\n")
+        (checkout / "docs").mkdir()
+        for name in ("LICENSE", "ASSET_CREDITS.md", "docs/WINDOWS_PORTABLE.md"):
+            (checkout / name).write_bytes(b"fixture\n")
+
+        errors = iter((1, 0))
+
+        def export(command, log):
+            result = next(errors)
+            exe = Path(command[-1])
+            exe.write_bytes(b"synthetic executable")
+            log.write_bytes(b"failed export\n" if result else b"successful export\n")
+            if not result:
+                exe.with_suffix(".pck").write_bytes(b"synthetic game")
+            return result
+
+        with (
+            patch.object(sys, "argv", self.argv),
+            patch.object(portable, "ROOT", checkout),
+            patch.object(portable.subprocess, "check_output", return_value=b""),
+            patch.object(portable, "verify_runtime", return_value={}),
+            patch.object(portable, "run_engine", side_effect=export),
+            patch("builtins.print"),
+        ):
+            with self.assertRaisesRegex(SystemExit, "Godot export failed"):
+                portable.main()
+            self.assertEqual([path.name for path in self.output.iterdir()], ["export.log"])
+            self.assertEqual((self.output / "export.log").read_bytes(), b"failed export\n")
+            self.assertFalse((game / "export_presets.cfg").exists())
+
+            portable.main()
+
+        archive_path = self.output / "FrogExplorer-windows-x64.zip"
+        self.assertEqual(
+            {path.name for path in self.output.iterdir()},
+            {"export.log", archive_path.name, f"{archive_path.name}.sha256"},
+        )
+        self.assertFalse((game / "export_presets.cfg").exists())
+        with zipfile.ZipFile(archive_path) as archive:
+            self.assertEqual(archive.read("FrogExplorer/FrogExplorer.pck"), b"synthetic game")
+            self.assertEqual(archive.read("FrogExplorer/runtime/garden_python.py"), b"# fixture\n")
 
 
 class WorkspaceSettingsTests(unittest.TestCase):

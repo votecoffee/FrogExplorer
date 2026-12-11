@@ -1,9 +1,11 @@
 """Build the portable Windows x64 download from a fresh FrogExplorer checkout."""
 import argparse
+from contextlib import ExitStack
 from pathlib import Path
 import re
 import shutil
 import subprocess
+from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
 from zlib import error as ZlibError
 
@@ -71,14 +73,49 @@ def validate_python_bundle(zip_path, destination):
 
 
 def write_release_archive(bundle, archive_path, checksum_path):
-    with ZipFile(archive_path, "x", compression=ZIP_DEFLATED, compresslevel=3) as archive:
-        for path in sorted(bundle.rglob("*")):
-            if path.is_file():
-                archive.write(path, path.relative_to(bundle.parent))
+    with ExitStack() as rollback:
+        with archive_path.open("xb") as stream:
+            rollback.callback(archive_path.unlink, missing_ok=True)
+            with ZipFile(stream, "w", compression=ZIP_DEFLATED, compresslevel=3) as archive:
+                for path in sorted(bundle.rglob("*")):
+                    if path.is_file():
+                        archive.write(path, path.relative_to(bundle.parent))
 
-    digest = sha256(archive_path)
-    with checksum_path.open("x", encoding="ascii", newline="\n") as checksum:
-        checksum.write(f"{digest}  {archive_path.name}\n")
+        digest = sha256(archive_path)
+        with checksum_path.open("x", encoding="ascii", newline="\n") as checksum:
+            rollback.callback(checksum_path.unlink, missing_ok=True)
+            checksum.write(f"{digest}  {archive_path.name}\n")
+        rollback.pop_all()
+
+
+def build_bundle(args, bundle, export_log):
+    game = ROOT / "game"
+    preset = game / "export_presets.cfg"
+    exe = bundle / "FrogExplorer.exe"
+    engine = str(args.godot.resolve())
+    bundle.mkdir()
+
+    preset_stream = preset.open("x", encoding="utf-8", newline="\n")
+    try:
+        with preset_stream:
+            preset_stream.write(PRESET.format(template=args.template.resolve().as_posix()))
+        command = [engine, "--headless", "--path", str(game), "--export-release", "Windows Desktop", str(exe)]
+        if run_engine(command, export_log):
+            raise SystemExit(f"Godot export failed. See {export_log}")
+    finally:
+        preset.unlink()
+    if not exe.is_file() or not exe.with_suffix(".pck").is_file():
+        raise SystemExit("Godot did not produce both Windows release files.")
+
+    runtime = bundle / "runtime"
+    runtime.mkdir()
+    unpack(args.python_zip, runtime)
+    shutil.copy2(game / "scripts/activities/garden_python.py", runtime)
+    shutil.copy2(ROOT / "LICENSE", bundle / "LICENSE.txt")
+    shutil.copy2(ROOT / "ASSET_CREDITS.md", bundle)
+    shutil.copy2(args.godot_license, bundle / "Godot-LICENSE.txt")
+    shutil.copy2(args.godot_copyright, bundle / "Godot-COPYRIGHT.txt")
+    shutil.copy2(ROOT / "docs/WINDOWS_PORTABLE.md", bundle / "START_HERE.md")
 
 
 def main():
@@ -89,26 +126,21 @@ def main():
     output = args.output.resolve()
     archive_path = output / "FrogExplorer-windows-x64.zip"
     checksum_path = archive_path.with_suffix(".zip.sha256")
-    bundle = output / "FrogExplorer"
-    for path in (archive_path, checksum_path, bundle):
-        if path.exists() or path.is_symlink():
-            parser.error(f"Use an unused output directory. Already present: {path}")
+    staging = output / ".frogexplorer-build"
 
     for argument in ("godot", "template", "python_zip", "godot_license", "godot_copyright"):
         path = getattr(args, argument)
         if not path.is_file() or not path.stat().st_size:
             parser.error(f"--{argument.replace('_', '-')} requires a nonempty file. Given: {path}")
 
-    runtime = bundle / "runtime"
     try:
         with args.template.open("rb") as stream:
             require_windows_x64(stream, "Godot export template")
-        validate_python_bundle(args.python_zip, runtime)
+        validate_python_bundle(args.python_zip, staging / "runtime")
     except (BadZipFile, OSError, RuntimeError, ValueError, ZlibError) as error:
         parser.error(f"Invalid portable build input. {error}")
 
     game = ROOT / "game"
-    preset = game / "export_presets.cfg"
     tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "game"], cwd=ROOT)
     tracked_paths = {ROOT / path.decode("utf-8") for path in tracked.split(b"\0") if path}
     extracted_prefixes = tuple(
@@ -123,30 +155,21 @@ def main():
     ]
     if extra_assets:
         parser.error(f"Build from a fresh checkout without local assets ({extra_assets[0]})")
-    print(f"Verified bundled runtime assets: {verify_runtime(ROOT)}", flush=True)
-    bundle.mkdir(parents=True)
-    exe = bundle / "FrogExplorer.exe"
-    engine = str(args.godot.resolve())
-    with preset.open("x", encoding="utf-8", newline="\n") as stream:
-        stream.write(PRESET.format(template=args.template.resolve().as_posix()))
     try:
-        export_log = output / "export.log"
-        if run_engine([engine, "--headless", "--path", str(game), "--export-release", "Windows Desktop", str(exe)], export_log):
-            raise SystemExit(f"Godot export failed. See {export_log}")
+        staging.mkdir(parents=True)
+    except FileExistsError:
+        parser.error(f"Build staging already exists. Choose another output directory: {staging}")
+    try:
+        for path in (archive_path, checksum_path):
+            if path.exists() or path.is_symlink():
+                parser.error(f"Use an output directory without release files. Already present: {path}")
+        print(f"Verified bundled runtime assets: {verify_runtime(ROOT)}", flush=True)
+        with TemporaryDirectory(dir=staging) as directory:
+            bundle = Path(directory) / "FrogExplorer"
+            build_bundle(args, bundle, output / "export.log")
+            write_release_archive(bundle, archive_path, checksum_path)
     finally:
-        preset.unlink()
-    if not exe.is_file() or not exe.with_suffix(".pck").is_file():
-        raise SystemExit("Godot did not produce both Windows release files.")
-
-    runtime.mkdir()
-    unpack(args.python_zip, runtime)
-    shutil.copy2(game / "scripts/activities/garden_python.py", runtime)
-    shutil.copy2(ROOT / "LICENSE", bundle / "LICENSE.txt")
-    shutil.copy2(ROOT / "ASSET_CREDITS.md", bundle)
-    shutil.copy2(args.godot_license, bundle / "Godot-LICENSE.txt")
-    shutil.copy2(args.godot_copyright, bundle / "Godot-COPYRIGHT.txt")
-    shutil.copy2(ROOT / "docs/WINDOWS_PORTABLE.md", bundle / "START_HERE.md")
-    write_release_archive(bundle, archive_path, checksum_path)
+        staging.rmdir()
     print(archive_path)
     print(checksum_path)
 
