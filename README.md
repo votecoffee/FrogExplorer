@@ -480,7 +480,8 @@ Build the portable Windows ZIP from a fresh checkout with
 `python scripts/build_windows_portable.py --help`. Use the Godot editor and
 Windows x64 release template from the same [upstream Godot release](https://github.com/godotengine/godot-builds/releases/tag/4.7.2-stable),
 its license and copyright notices, and the [Windows x64 Python embeddable package](https://www.python.org/downloads/release/python-31317/).
-Choose an unused output directory. The builder writes both
+Choose an unused output directory. The builder checks the Windows x64 template
+and the embedded Python ZIP before export, then writes both
 `FrogExplorer-windows-x64.zip` and its `.zip.sha256` checksum file.
 
 The climbing suite checks 16 approach headings in all three cameras for each frog. It also checks tapered and leaning trunks, climb animation at different speeds and sizes, blocked strokes, complete orbits, jumps between trunks and from the branch tip to the next tree, branch landings, climb-down dismounts onto the branch, walk-on returns to the trunk, resize clearance at both ends of a trunk, and LAN pose interpolation. Run it against an imported game.

@@ -1,6 +1,7 @@
 """Installer boundary checks use synthetic tiny assets, never private models."""
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -17,7 +18,7 @@ from manage_assets import import_assets,safe_path
 import bootstrap
 from bootstrap import unpack,platform_key
 from build_ros_windows import link_game, stage_game
-from build_windows_portable import write_release_archive
+import build_windows_portable as portable
 from prepare_windows_game import cache_is_current
 
 
@@ -86,13 +87,78 @@ class ArchiveTests(unittest.TestCase):
             archive_path = output / "FrogExplorer-windows-x64.zip"
             checksum_path = archive_path.with_suffix(".zip.sha256")
 
-            write_release_archive(bundle, archive_path, checksum_path)
+            portable.write_release_archive(bundle, archive_path, checksum_path)
 
             with zipfile.ZipFile(archive_path) as archive:
                 self.assertIsNone(archive.testzip())
                 self.assertEqual(archive.read("FrogExplorer/FrogExplorer.exe"), exe.read_bytes())
             digest = hashlib.sha256(archive_path.read_bytes()).hexdigest()
             self.assertEqual(checksum_path.read_bytes(), f"{digest}  {archive_path.name}\n".encode("ascii"))
+
+
+class PortableInputTests(unittest.TestCase):
+    @staticmethod
+    def windows_binary(machine):
+        return b"MZ" + bytes(58) + b"\x40\0\0\0PE\0\0" + machine.to_bytes(2, "little")
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.python_zip = self.root / "python.zip"
+        self.output = self.root / "release"
+        template = self.root / "template.exe"
+        template.write_bytes(self.windows_binary(0x8664))
+        license_file = self.root / "license.txt"
+        license_file.write_bytes(b"synthetic license")
+        self.argv = [
+            "build_windows_portable.py", "--godot", str(template), "--template", str(template),
+            "--python-zip", str(self.python_zip), "--godot-license", str(license_file),
+            "--godot-copyright", str(license_file), "--output", str(self.output),
+        ]
+
+    def write_python_bundle(self, machine):
+        binary = self.windows_binary(machine)
+        with zipfile.ZipFile(self.python_zip, "w") as archive:
+            for name in ("python.exe", "python3.dll", "python313.dll"):
+                archive.writestr(name, binary)
+            archive.writestr("python313.zip", b"synthetic standard library")
+            archive.writestr("python313._pth", b"python313.zip\n")
+            archive.writestr("LICENSE.txt", b"synthetic license")
+
+    def test_embedded_x64_python_is_accepted_without_extracting(self):
+        self.write_python_bundle(0x8664)
+        portable.validate_python_bundle(self.python_zip, self.output)
+        self.assertFalse(self.output.exists())
+
+    def test_invalid_python_is_rejected_before_export(self):
+        self.write_python_bundle(0x14C)
+        x86_zip = self.python_zip.read_bytes()
+        self.write_python_bundle(0x8664)
+        damaged_zip = self.python_zip.read_bytes().replace(b"synthetic license", b"synthetic LICENSE")
+        with zipfile.ZipFile(self.python_zip, "w") as archive:
+            archive.writestr("python313.zip", b"synthetic standard library")
+        incomplete_zip = self.python_zip.read_bytes()
+        for payload, message in (
+            (x86_zip, "python.exe must be a Windows x64 binary"),
+            (damaged_zip, "Python ZIP is corrupt at LICENSE.txt"),
+            (incomplete_zip, "Python ZIP is missing a nonempty python.exe"),
+        ):
+            with (
+                self.subTest(message=message),
+                patch.object(sys, "argv", self.argv),
+                patch("sys.stderr", new_callable=io.StringIO) as stderr,
+                patch.object(portable, "run_engine") as export,
+                patch.object(portable, "verify_runtime") as verify_assets,
+            ):
+                self.python_zip.write_bytes(payload)
+                with self.assertRaises(SystemExit) as caught:
+                    portable.main()
+                self.assertEqual(caught.exception.code, 2)
+                self.assertIn(message, stderr.getvalue())
+                self.assertFalse(self.output.exists())
+                export.assert_not_called()
+                verify_assets.assert_not_called()
 
 
 class WorkspaceSettingsTests(unittest.TestCase):

@@ -23,11 +23,16 @@ def platform_key():
     return system+"-"+architecture
 
 
+def validate_archive_paths(zipped, destination):
+    for item in zipped.infolist():
+        safe_path(destination, item.filename.rstrip("/"))
+        if stat.S_ISLNK(item.external_attr >> 16):
+            raise ValueError("Archive symlinks are not accepted")
+
+
 def unpack(archive,destination):
     with zipfile.ZipFile(archive) as zipped:
-        for item in zipped.infolist():
-            safe_path(destination,item.filename.rstrip("/"))
-            if stat.S_ISLNK(item.external_attr>>16):raise ValueError("Archive symlinks are not accepted")
+        validate_archive_paths(zipped, destination)
         zipped.extractall(destination)
 
 

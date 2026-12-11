@@ -1,10 +1,13 @@
 """Build the portable Windows x64 download from a fresh FrogExplorer checkout."""
 import argparse
 from pathlib import Path
+import re
 import shutil
 import subprocess
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
+from zlib import error as ZlibError
 
+from bootstrap import unpack, validate_archive_paths
 from manage_assets import sha256
 from runtime_assets import verify as verify_runtime
 from wait_engine import run_engine
@@ -31,6 +34,42 @@ codesign/enable=false
 '''
 
 
+def require_windows_x64(stream, name):
+    header = stream.read(64)
+    if len(header) == 64 and header[:2] == b"MZ":
+        pe_offset = int.from_bytes(header[60:64], "little")
+        if pe_offset >= len(header):
+            stream.seek(pe_offset)
+            if stream.read(6) == b"PE\0\0\x64\x86":
+                return
+    raise ValueError(f"{name} must be a Windows x64 binary")
+
+
+def validate_python_bundle(zip_path, destination):
+    with ZipFile(zip_path) as archive:
+        validate_archive_paths(archive, destination)
+        files = {item.filename: item.file_size for item in archive.infolist() if not item.is_dir()}
+        standard_libraries = [
+            name.removesuffix(".zip") for name in files
+            if (match := re.fullmatch(r"python3(\d+)\.zip", name)) and int(match[1]) >= 10
+        ]
+        if len(standard_libraries) != 1:
+            raise ValueError("Python ZIP must contain one root-level Python 3.10+ standard library")
+
+        version = standard_libraries[0]
+        binaries = ("python.exe", "python3.dll", f"{version}.dll")
+        for name in (*binaries, f"{version}.zip", f"{version}._pth", "LICENSE.txt"):
+            if not files.get(name):
+                raise ValueError(f"Python ZIP is missing a nonempty {name}")
+        for name in binaries:
+            with archive.open(name) as stream:
+                require_windows_x64(stream, name)
+
+        damaged = archive.testzip()
+        if damaged is not None:
+            raise ValueError(f"Python ZIP is corrupt at {damaged}")
+
+
 def write_release_archive(bundle, archive_path, checksum_path):
     with ZipFile(archive_path, "x", compression=ZIP_DEFLATED, compresslevel=3) as archive:
         for path in sorted(bundle.rglob("*")):
@@ -48,13 +87,25 @@ def main():
         parser.add_argument("--" + argument, required=True, type=Path)
     args = parser.parse_args()
     output = args.output.resolve()
-    output.mkdir(parents=True, exist_ok=True)
     archive_path = output / "FrogExplorer-windows-x64.zip"
     checksum_path = archive_path.with_suffix(".zip.sha256")
     bundle = output / "FrogExplorer"
     for path in (archive_path, checksum_path, bundle):
         if path.exists() or path.is_symlink():
             parser.error(f"Use an unused output directory. Already present: {path}")
+
+    for argument in ("godot", "template", "python_zip", "godot_license", "godot_copyright"):
+        path = getattr(args, argument)
+        if not path.is_file() or not path.stat().st_size:
+            parser.error(f"--{argument.replace('_', '-')} requires a nonempty file. Given: {path}")
+
+    runtime = bundle / "runtime"
+    try:
+        with args.template.open("rb") as stream:
+            require_windows_x64(stream, "Godot export template")
+        validate_python_bundle(args.python_zip, runtime)
+    except (BadZipFile, OSError, RuntimeError, ValueError, ZlibError) as error:
+        parser.error(f"Invalid portable build input. {error}")
 
     game = ROOT / "game"
     preset = game / "export_presets.cfg"
@@ -73,7 +124,7 @@ def main():
     if extra_assets:
         parser.error(f"Build from a fresh checkout without local assets ({extra_assets[0]})")
     print(f"Verified bundled runtime assets: {verify_runtime(ROOT)}", flush=True)
-    bundle.mkdir()
+    bundle.mkdir(parents=True)
     exe = bundle / "FrogExplorer.exe"
     engine = str(args.godot.resolve())
     with preset.open("x", encoding="utf-8", newline="\n") as stream:
@@ -87,10 +138,8 @@ def main():
     if not exe.is_file() or not exe.with_suffix(".pck").is_file():
         raise SystemExit("Godot did not produce both Windows release files.")
 
-    runtime = bundle / "runtime"
     runtime.mkdir()
-    with ZipFile(args.python_zip) as archive:
-        archive.extractall(runtime)
+    unpack(args.python_zip, runtime)
     shutil.copy2(game / "scripts/activities/garden_python.py", runtime)
     shutil.copy2(ROOT / "LICENSE", bundle / "LICENSE.txt")
     shutil.copy2(ROOT / "ASSET_CREDITS.md", bundle)
