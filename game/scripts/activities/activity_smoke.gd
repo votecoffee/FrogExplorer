@@ -540,6 +540,18 @@ func check_pond_campaign(popup) -> void:
   check(flushed == OK and progress.campaign_save == popup.garden.campaign_snapshot(),
         "Saving again replaces the campaign snapshot with the harvested state")
  var save_file := ProjectSettings.globalize_path(path).path_join(Progress.CAMPAIGN_FILE)
+ var legacy := partial.duplicate(true)
+ legacy.version = 1
+ legacy.root = legacy.beds[0]
+ legacy.erase("beds")
+ legacy.erase("research")
+ var legacy_file := FileAccess.open(save_file, FileAccess.WRITE)
+ if legacy_file:
+  legacy_file.store_string(JSON.stringify(legacy))
+  legacy_file.close()
+  reopened.load_from(path)
+ check(legacy_file != null and reopened.campaign_save == partial and not reopened.campaign_load_error,
+       "A version-one campaign save migrates its growing crop without granting research")
  var malformed := FileAccess.open(save_file, FileAccess.WRITE)
  if malformed:
   malformed.store_string("{")
@@ -550,6 +562,62 @@ func check_pond_campaign(popup) -> void:
         "An unreadable campaign save remains available for recovery")
  else:
   check(false, "Create a malformed campaign save for recovery testing")
+
+func check_campaign_research(popup) -> void:
+ var cistern: Button = popup.research_buttons[Program.CISTERN]
+ var bank: Button = popup.research_buttons[Program.EAST_BANK]
+ var first_root: Dictionary = popup.garden.campaign_snapshot()
+ cistern.pressed.emit()
+ bank.pressed.emit()
+ check(popup.research_panel.visible and cistern.disabled and bank.disabled and popup.garden.campaign_snapshot() == first_root,
+       "Research shows both costs and refuses to spend an insufficient harvest")
+ var harvest := ("hop(north)\nfor _ in range(5):\n    while not ripe():\n        wait()\n    gather()\n"
+                + "hop(south)\nfor _ in range(4):\n    hop(north)\n    hop(west)\n    fill()\n"
+                + "    hop(east)\n    hop(south)\n    plant()\n    water()\n    water()\n    wait()\n    gather()\n")
+ await finish_by_steps(popup, harvest)
+ check(popup.garden.marshroots == 5 and not cistern.disabled and not bank.disabled,
+       "A program can earn enough marshroots to choose either research branch")
+ popup.source.text = "wait()\nwait()\n"
+ popup.step_button.pressed.emit()
+ cistern.pressed.emit()
+ check(cistern.disabled and bank.disabled and popup.garden.marshroots == 5,
+       "Research purchases are blocked during a paused program")
+ popup.stop_button.pressed.emit()
+ var existing_water: int = popup.garden.tank
+ popup.check_button.pressed.emit()
+ cistern.pressed.emit()
+ cistern.pressed.emit()
+ check(popup.checked_route.is_empty() and popup.garden.marshroots == 3 and popup.garden.water_capacity == Program.CISTERN_CAPACITY and
+       popup.garden.tank == existing_water and "Unlocked" in cistern.text and not bank.disabled,
+       "Cistern research charges once and increases capacity without refilling the tank")
+ bank.pressed.emit()
+ check(popup.garden.marshroots == 0 and popup.garden.rows == Program.CAMPAIGN_BANK_FIELD and "Unlocked" in bank.text and
+       popup.garden.plant_status(Program.ROOT_CELL) == Program.EMPTY_BED and "Research complete" in popup.goal.text,
+       "East bank adds the second bed without disturbing the first or resetting the goal")
+ var plant_bank := "hop(north)\nhop(west)\nfill()\nhop(east)\nhop(east)\nhop(east)\nhop(south)\ntill()\nplant()\nwater()\n"
+ popup.source.text = plant_bank
+ popup.check_button.pressed.emit()
+ var forecast: Dictionary = popup.checked_route
+ check(forecast.has("preview") and forecast.preview.tank == 4 and forecast.preview.plant_status(Program.BANK_ROOT_CELL) == "Thirsty ×1" and
+       popup.garden.plant_status(Program.BANK_ROOT_CELL) == Program.UNTILLED_SOIL and popup.garden.reeds == 1,
+       "Check uses the larger cistern and new bed without applying its changes to the campaign")
+ await finish_by_steps(popup, plant_bank)
+ var state: Dictionary = popup.garden.campaign_snapshot()
+ var path := "user://campaign-research-smoke-" + str(Time.get_ticks_usec())
+ var progress := Progress.new()
+ progress.load_from(path)
+ progress.remember_campaign(popup.garden)
+ var saved := progress.flush()
+ var reopened := Progress.new()
+ reopened.load_from(path)
+ var restored := Program.new()
+ restored.load_puzzle(Program.GARDENS.find(Program.POND_CAMPAIGN))
+ var loaded := restored.restore_campaign(reopened.campaign_save)
+ restored.configure_nursery_tools(false, false, false)
+ check(saved == OK and loaded and restored.campaign_snapshot() == state and restored.tank == 4 and
+       restored.water_capacity == Program.CISTERN_CAPACITY and restored.cell == Program.BANK_ROOT_CELL and
+       restored.plant_status(Program.BANK_ROOT_CELL) == "Thirsty ×1" and not restored.can_buy_research(Program.CISTERN),
+       "Reload restores both purchases, the larger tank and the in-progress crop on the east bank")
 
 func check_nursery_storage() -> void:
  var temporary := DirAccess.create_temp("frog-nursery-progress")
@@ -4258,6 +4326,7 @@ if not (3 <= water_level() <= 7) and column() > row():
   check_review_print_playback(popup)
   check_muted_breakpoints(popup)
   await check_pond_campaign(popup)
+  await check_campaign_research(popup)
 
  check(await travel(game, "home_woodland_pond"), "Return home from activities")
  print("ACTIVITY_SMOKE " + JSON.stringify({"checks":checks, "failures":failures}))

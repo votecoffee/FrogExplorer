@@ -242,7 +242,10 @@ In source builds, choose **Pond campaign** from the board selector to start a
 garden that carries over between programs and sessions. Gather three reeds to
 unlock an expansion, then grow your first marshroot on the new soil. The goal
 updates as you progress, and hints explain how each crop works. The campaign
-saves its field, inventory, and draft separately from lesson and nursery progress.
+saves its field, inventory, research, and draft separately from lesson and
+nursery progress. Spend marshroots in **Research** to fit a five-dose cistern
+or open a second growing bed on the east bank. The cistern increases capacity
+at your next fill.
 
 Use **Check** to forecast your program. Check starts lessons from a fresh
 board and previews nurseries and the campaign from their current state. It reports the expected

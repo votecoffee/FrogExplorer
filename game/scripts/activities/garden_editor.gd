@@ -120,6 +120,8 @@ var score: Label
 var nursery_wallet: Label
 var nursery_upgrade_button: Button
 var campaign_expand_button: Button
+var research_panel: VBoxContainer
+var research_buttons: Dictionary = {}
 var reset_button: Button
 var board_legend: Label
 var nursery_target_row: HBoxContainer
@@ -465,6 +467,14 @@ func _ready() -> void:
  right.add_child(nursery_target_row)
  nursery_upgrade_button = _button(right, "", _buy_nursery_upgrade)
  campaign_expand_button = _button(right, "Expand garden · %d reeds" % Programs.EXPANSION_COST, _expand_campaign)
+ research_panel = VBoxContainer.new()
+ right.add_child(research_panel)
+ research_panel.add_child(hud.label("Research · Spend marshroots", 15, Color("#b9dccc")))
+ for id: String in Programs.CAMPAIGN_RESEARCH:
+  var item: Dictionary = Programs.CAMPAIGN_RESEARCH[id]
+  var button := _button(research_panel, "", _buy_research.bind(id))
+  button.tooltip_text = item.effect
+  research_buttons[id] = button
  breakpoints_button = _button(right, "Breakpoints · Ctrl+F9", _toggle_breakpoint_panel)
  breakpoints_button.toggle_mode = true
  best_button = _button(right, "Best program", _toggle_best_program)
@@ -906,6 +916,17 @@ func _expand_campaign() -> void:
  status.text = "The new soil is ready to till."
  flush_draft()
  _draw()
+
+func _buy_research(id: String) -> void:
+ if not steps.is_empty() or not garden.buy_research(id):
+  return
+ _discard_check()
+ var item: Dictionary = Programs.CAMPAIGN_RESEARCH[id]
+ status.text = "%s unlocked. %s" % [item.name, item.effect]
+ progress.remember_campaign(garden)
+ flush_draft()
+ _draw()
+ source.grab_focus()
 
 func _apply_nursery_tools() -> void:
  var previous_capacity := garden.water_capacity
@@ -2540,10 +2561,14 @@ func _draw() -> void:
   score.hide()
   if not garden.campaign_expanded:
    goal.text = "Goal\nGather %d reeds and expand the garden." % Programs.EXPANSION_COST
-  elif garden.marshroots == 0:
+  elif not garden.campaign_goal_met():
    goal.text = "Goal\nGrow and gather your first marshroot."
+  elif garden.research.size() == Programs.CAMPAIGN_RESEARCH.size():
+   goal.text = "Research complete\nTend both beds with your larger tank."
+  elif not garden.research.is_empty():
+   goal.text = "Goal\nHarvest more marshroots to unlock the other upgrade."
   else:
-   goal.text = "First marshroot gathered\nKeep tending the field to build your stock."
+   goal.text = "First marshroot gathered\nHarvest more to buy your first research upgrade."
  elif nursery:
   var nursery_best: Vector3i = nursery_record.get("score", Vector3i.ZERO)
   score.visible = nursery_best != Vector3i.ZERO
@@ -2585,6 +2610,14 @@ func _draw() -> void:
   nursery_upgrade_button.disabled = active or best_panel.visible or balance < cost
  campaign_expand_button.visible = garden.campaign and not garden.campaign_expanded
  campaign_expand_button.disabled = active or garden.reeds < Programs.EXPANSION_COST
+ research_panel.visible = garden.campaign_expanded
+ if research_panel.visible:
+  for id: String in research_buttons:
+   var button: Button = research_buttons[id]
+   var upgrade_info: Dictionary = Programs.CAMPAIGN_RESEARCH[id]
+   var owned := id in garden.research
+   button.text = "%s · Unlocked" % upgrade_info.name if owned else "%s · %d marshroots" % [upgrade_info.name, upgrade_info.cost]
+   button.disabled = active or not garden.can_buy_research(id)
  reset_button.visible = not garden.campaign
  board_legend.text = "● Pondbot     ~ Spring     # Stone"
  if not garden.campaign:

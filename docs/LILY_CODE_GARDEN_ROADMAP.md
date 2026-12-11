@@ -128,7 +128,7 @@ Issues are grouped in the [Lily Code Garden automation roadmap milestone](https:
 
 | Order | Work | Acceptance |
 | --- | --- | --- |
-| 1 | Persistent field and research tree [#1](https://github.com/votecoffee/FrogExplorer/issues/1) | The first source-build milestone is playable in **Pond campaign**. Automate the reed harvest, buy an expansion, grow marshroots, and reload the field and draft. Next, add further expansion tiers, crop selection, and a research tree with manual and scriptable unlocks. |
+| 1 | Persistent field and research tree [#1](https://github.com/votecoffee/FrogExplorer/issues/1) | **Pond campaign** supports reed-funded expansion and two manual research branches. Marshroots pay for a cistern or a second growing bed. The field, draft, and upgrades survive reload. Next, add crop selection, additional research tiers, and queries and scripted purchases. |
 | 2 | Python collections and script workspace [#2](https://github.com/votecoffee/FrogExplorer/issues/2) | Use a saved module and collections to survey a field. Report cyclic or invalid imports at the source, and exercise existing debugging and draft flows. |
 | 3 | Crop logistics and specialty harvests [#3](https://github.com/votecoffee/FrogExplorer/issues/3) | Ship original goals and optional hints for irrigation, spacing, treatment, companions, merging, ranking, and sorting. Test resource costs, wrong harvest orders, and crop recovery. |
 | 4 | Seeded mazes and growing trails [#4](https://github.com/votecoffee/FrogExplorer/issues/4) | Solve more than one seed, repeat a maze after passages change, and complete both a short and board-filling trail. |
