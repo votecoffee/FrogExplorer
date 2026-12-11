@@ -45,6 +45,7 @@ const WoodlandExpansion = preload("res://scripts/woodland_expansion.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
 const PondFrogLife = preload("res://scripts/pond_frog_life.gd")
+const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 const WoodlandLandFauna = preload("res://scripts/woodland_land_fauna.gd")
 const WoodlandSmallFauna = preload("res://scripts/woodland_small_fauna.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
@@ -91,6 +92,7 @@ var canopy_material: ShaderMaterial
 var visitors: WoodlandVisitors
 var edge_fauna: WoodlandEdgeFauna
 var frog_life: PondFrogLife
+var field_guide: FieldGuide
 var land_fauna: WoodlandLandFauna
 var small_fauna: WoodlandSmallFauna
 
@@ -166,6 +168,7 @@ func mesh_instance(mesh: Mesh,mat: Material,p: Vector3,scale_value=Vector3.ONE,p
  return n
 
 func _ready():
+ field_guide = FieldGuide.new()
  spawn_point=Vector3(2.8,ground_height(2.8,3.5)+.04,3.5)
  for p in [Vector2(0,5),Vector2(-2,4),Vector2(4.5,0),Vector2(0,0)]:recovery_points.append(Vector3(p.x,ground_height(p.x,p.y),p.y))
  rng.seed=7102026
@@ -181,6 +184,7 @@ func _ready():
  vegetation = WoodlandVegetation.new()
  vegetation.name = "WoodlandVegetation"
  vegetation.ground_at = ground_height
+ vegetation.field_guide = field_guide
  for tree in trees:
   vegetation.tree_centers.append(tree.center)
  add_child(vegetation)
@@ -200,6 +204,7 @@ func _expand_woodland(clearing_material: Material) -> void:
  var expansion := WoodlandExpansion.new()
  expansion.name = "WoodlandExpansion"
  expansion.ground_at = ground_height
+ expansion.field_guide = field_guide
  expansion.canopy_material = canopy_material
  expansion.floor_material = clearing_material
  if clearing_material is ShaderMaterial:
@@ -208,12 +213,13 @@ func _expand_woodland(clearing_material: Material) -> void:
  if foreground_bark is ShaderMaterial:
   expansion.bark_color = foreground_bark.get_shader_parameter("bark_color")
   expansion.bark_normal = foreground_bark.get_shader_parameter("bark_normal")
+  expansion.bark_moss = foreground_bark.get_shader_parameter("moss_color")
  add_child(expansion)
  lake_wildlife = expansion.lake_wildlife
  _large_lake()
  expansion.add_aquatic_plants(_pond_shoreline,water_level_at)
  _add_frog_clutches(expansion)
- _add_great_oak()
+ _add_great_oak(expansion)
  visitors = WoodlandVisitors.new()
  visitors.name = "WoodlandVisitors"
  visitors.terrain_at = expansion.terrain_pose
@@ -241,6 +247,8 @@ func _expand_woodland(clearing_material: Material) -> void:
  edge_fauna.water_at = water_level_at
  edge_fauna.lake_center = WoodlandExpansion.LAKE_CENTER
  add_child(edge_fauna)
+ for herd in [wildlife,lake_wildlife,visitors,land_fauna,small_fauna,edge_fauna,frog_life]:
+  field_guide.add_animals(herd.field_animals)
  var center := WoodlandExpansion.LAKE_CENTER
  for p: Vector2 in [Vector2(38,-14), WoodlandExpansion.OAK_POINT + Vector2(-4,3), center + Vector2(7,26)]:
   recovery_points.append(Vector3(p.x,ground_height(p.x,p.y)+.04,p.y))
@@ -405,9 +413,11 @@ func _pond():
  pad_mat.roughness = .78
  var flight_area=WEST_SHELF_CENTER+Vector2(.65,0)
  var nearest_pad=INF
+ var pads: Array[MeshInstance3D] = []
  for i in range(17):
   var a=rng.randf_range(0,TAU);var r=rng.randf_range(.15,.80);var p=Vector3(cos(a)*POND.x*r,.025,sin(a)*POND.y*r);var s=rng.randf_range(.12,.26)
   var pad=mesh_instance(pad_mesh,pad_mat,p,Vector3(s,1,s*.85))
+  pads.append(pad)
   pad.rotation.y = a * 1.83
   if i%5==0:
    mesh_instance(blossom,pad_mat,p+Vector3(0,.025,0))
@@ -433,6 +443,8 @@ func _pond():
  _add_solid(lily_fly_pad)
  var landing_leaf: MeshInstance3D = mesh_instance(pad_mesh,pad_mat,Vector3.ZERO,Vector3(.28,1,.28),lily_fly_pad)
  landing_leaf.rotation.y = 2.40
+ for leaf in pads:
+  field_guide.add_plant(&"FragrantWaterLily",leaf.position,.05,.28 if leaf==lily_fly_pad else leaf.scale.x)
 
 func _large_lake() -> void:
  var center := WoodlandExpansion.LAKE_CENTER
@@ -759,15 +771,15 @@ func _woodland():
  var gradient=Gradient.new();gradient.set_color(0,Color(.10,.065,.03));gradient.set_color(1,Color(.35,.25,.13));distant_bark.albedo_texture=noise_texture(noise,128,256,gradient);distant_bark.uv1_scale=Vector3(2,5,1)
  foreground_bark = _wood_material(distant_bark)
  var bark := foreground_bark
- var birch_bark := Trees.bark_material(Trees.BIRCH,null,null)
  canopy_material = Plants.canopy_material(Plants.crown_texture())
  var roots := Forms.start()
  var shared_bark := _shared_bark()
- var species_bark := {Trees.BIRCH:birch_bark}
- for species in [Trees.MAPLE,Trees.HEMLOCK,Trees.CEDAR]:
-  var tinted := shared_bark.duplicate() as StandardMaterial3D
-  tinted.albedo_color = Trees.BARK_TONES[species]
-  species_bark[species] = tinted
+ var species_bark := {Trees.OAK:bark}
+ var species_tubes := {}
+ for species: StringName in Trees.SPECIES:
+  if species!=Trees.OAK:
+   species_bark[species] = _species_wood(species,false)
+  species_tubes[species] = _species_wood(species,true)
  var positions=[Vector2(3.6,3.4),Vector2(-3.9,2.5),Vector2(4.2,-1.4),Vector2(-3.5,-3.5)]
  for i in range(22):
   var a=i*TAU/22;var r=rng.randf_range(5.2,9.7);positions.append(Vector2(cos(a)*r,sin(a)*r))
@@ -795,7 +807,7 @@ func _woodland():
   for j in range(4):
    rng.randf_range(-.3,.3)
   var crown := Trees.starter_crown(species,h,radius,737+i)
-  var forks: MeshInstance3D = mesh_instance(crown[0],species_bark.get(species,shared_bark),Vector3.ZERO,Vector3.ONE,tree)
+  var forks: MeshInstance3D = mesh_instance(crown[0],species_tubes[species],Vector3.ZERO,Vector3.ONE,tree)
   forks.layers |= POND_REFLECTION_SOURCES
   var canopy: MeshInstance3D = mesh_instance(crown[1],canopy_material,Vector3.ZERO,Vector3.ONE,tree)
   canopy.extra_cull_margin = .20
@@ -807,7 +819,8 @@ func _woodland():
   if i in [0,2]:
    _pond_bird_perch(tree,shared_bark,i==0)
   trees.append(record)
- var roots_layer: MeshInstance3D = mesh_instance(Forms.finish(roots),shared_bark,Vector3.ZERO)
+  field_guide.add_plant(species,base,h,radius)
+ var roots_layer: MeshInstance3D = mesh_instance(Forms.finish(roots,null,true),_species_wood(Trees.OAK,true,.54),Vector3.ZERO)
  roots_layer.name = "ClearingTreeRoots"
  roots_layer.layers |= POND_REFLECTION_SOURCES
 
@@ -849,7 +862,7 @@ func _build_branch_perch(tree:Node3D,bark:Material,branch_name:String,shoulder:V
  perch.name=branch_name
  return {"collider":_add_solid(perch),"entry":shoulder.lerp(tip,.09),"probe_height":maxf(.35,radius+.10)}
 
-func _add_great_oak() -> void:
+func _add_great_oak(expansion: WoodlandExpansion) -> void:
  var point := WoodlandExpansion.OAK_POINT
  var base := Vector3(point.x,ground_height(point.x,point.y)-.08,point.y)
  var tree := Node3D.new()
@@ -873,14 +886,15 @@ func _add_great_oak() -> void:
   "bark_height":HEIGHT,"canopy":[],"collider":collider,"species":Trees.OAK,
   "perch":_build_branch_perch(tree,limbs,"GreatOakPerch",shoulder,Vector3(5.6,5.3,.65),.52)}
  var roots := Forms.start()
- var root_layout := Forms.roots(roots,base,RADIUS,8,55827,ground_height,Color(.69,.70,.51))
- stem.mesh = Forms.rooted_trunk(base,RADIUS,HEIGHT,TRUNK_TOP_RATIO,TRUNK_SIDES,root_layout,ground_height)
- var root_mesh: MeshInstance3D = mesh_instance(Forms.finish(roots),limbs,-base,Vector3.ONE,tree)
+ var bed := func(x: float,z: float) -> float: return expansion.terrain_pose(Vector2(x,z)).origin.y
+ var root_layout := Forms.roots(roots,base,RADIUS,8,55827,bed,Color(.69,.70,.51))
+ stem.mesh = Forms.rooted_trunk(base,RADIUS,HEIGHT,TRUNK_TOP_RATIO,TRUNK_SIDES,root_layout,bed)
+ var root_mesh: MeshInstance3D = mesh_instance(Forms.finish(roots,null,true),_species_wood(Trees.OAK,true,.72),-base,Vector3.ONE,tree)
  root_mesh.name = "SurfaceRoots"
  var main_fork := Forms.start()
  Forms.tube(main_fork,[Vector3(.12,5.6,0),Vector3(.64,8.7,-.07),Vector3(1.72,12.1,-.80),Vector3(3.1,15.1,-1.62),Vector3(3.55,17.0,-2.16)],
   [1.02,.91,.64,.39,.13],Color.WHITE,12)
- mesh_instance(Forms.finish(main_fork),limbs,Vector3.ZERO,Vector3.ONE,tree)
+ mesh_instance(Forms.finish(main_fork,null,true),_species_wood(Trees.OAK,true),Vector3.ZERO,Vector3.ONE,tree)
  var foliage_rng := RandomNumberGenerator.new()
  foliage_rng.seed = 10799
  for index in 14:
@@ -912,6 +926,7 @@ func _add_great_oak() -> void:
  crown.extra_cull_margin = .20
  record.canopy.append(crown)
  trees.append(record)
+ field_guide.add_plant(Trees.OAK,base,HEIGHT,RADIUS)
 
 func _shared_bark() -> Material:
  if not foreground_bark is ShaderMaterial:
@@ -932,15 +947,20 @@ func _wood_material(fallback: Material) -> Material:
  var moss_path: String = FLOOR_TEXTURES["moss_texture"]
  if not ResourceLoader.exists(BARK_TEXTURE) or not ResourceLoader.exists(BARK_NORMAL) or not ResourceLoader.exists(moss_path):
   return fallback
- var wood := ShaderMaterial.new()
- wood.shader = preload("res://shaders/woodland_bark.gdshader")
- wood.set_shader_parameter("bark_color", _scenery_texture(BARK_TEXTURE))
- wood.set_shader_parameter("bark_normal", _scenery_texture(BARK_NORMAL, true))
- wood.set_shader_parameter("moss_color", _scenery_texture(moss_path))
+ return Trees.bark_material(Trees.OAK,_scenery_texture(BARK_TEXTURE),_scenery_texture(BARK_NORMAL,true),
+  _scenery_texture(moss_path))
+
+func _species_wood(species: StringName, tubes: bool, moss := 0.0) -> Material:
+ if not foreground_bark is ShaderMaterial:
+  return Trees.bark_material(species,null,null)
+ var wood := Trees.bark_material(species,foreground_bark.get_shader_parameter("bark_color"),
+  foreground_bark.get_shader_parameter("bark_normal"),foreground_bark.get_shader_parameter("moss_color"),tubes)
+ if wood is ShaderMaterial and wood.shader==Trees.BARK_SHADER:
+  wood.set_shader_parameter("tube_moss",moss)
  return wood
 
 func _set_wood_profile(part: MeshInstance3D, cylinder: CylinderMesh, moss: Vector2, cut_ends: bool) -> void:
- if part.material_override==foreground_bark and foreground_bark is ShaderMaterial:
+ if part.material_override is ShaderMaterial and part.material_override.shader==Trees.BARK_SHADER:
   part.set_instance_shader_parameter("wood_size", Vector3(cylinder.height, cylinder.bottom_radius, cylinder.top_radius))
   part.set_instance_shader_parameter("moss_profile", moss)
   part.set_instance_shader_parameter("cut_ends", cut_ends)
@@ -1086,7 +1106,9 @@ func _pond_margin() -> void:
   var p: Vector2 = patches[int(i / 13.0)] + Vector2(margin_rng.randfn(0, .21), margin_rng.randfn(0, .13)).limit_length(.52)
   var size := margin_rng.randf_range(.69, 1.22)
   var basis := Basis(Vector3.UP, margin_rng.randf_range(0, TAU)).scaled(Vector3.ONE * size)
-  plants.set_instance_transform(i, Transform3D(basis, Vector3(p.x, maxf(-.06, ground_height(p.x, p.y)), p.y)))
+  var foot := Vector3(p.x,maxf(-.06,ground_height(p.x,p.y)),p.y)
+  plants.set_instance_transform(i,Transform3D(basis,foot))
+  field_guide.add_plant(Plants.SEDGE,foot,.32*size,.22*size)
  var bank := MultiMeshInstance3D.new()
  bank.name = "ShorelineSedge"
  bank.multimesh = plants
@@ -1122,6 +1144,7 @@ func _add_fly(home:Vector3)->Node3D:
  var fly=make_fly_visual()
  fly.position=home
  add_child(fly)
+ field_guide.animals.append({"node":fly,"name":FieldGuide.ANIMAL_NAMES["Fly"],"center":0.0})
  flies.append({"node":fly,"home":home,"phase":flies.size()*2.7,"respawn":0.0,
   "left_wing":fly.get_node("LeftWing"),"right_wing":fly.get_node("RightWing")})
  return fly

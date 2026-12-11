@@ -34,6 +34,7 @@ void vertex() {
 void fragment() {
  vec3 tone = COLOR.rgb;
  float coverage = 1.0;
+ float leaf_detail = 0.0;
  if (canopy && COLOR.a < 0.9) {
   vec3 projection = max(abs(normalize(leaf_normal)) - 0.27, vec3(0.0));
   projection *= projection;
@@ -45,10 +46,26 @@ void fragment() {
   tone *= 0.68 + 0.62 * leaf.rgb;
   coverage = leaf.a;
  }
+ if (UV2.y >= 0.0) {
+  float spread = abs(UV2.x - 0.5);
+  float tip = clamp(UV2.y, 0.0, 1.0);
+  float width = max(fwidth(UV2.x), 0.007);
+  float rib = (1.0 - smoothstep(width, width * 2.2 + 0.018 * (1.0 - tip), spread))
+   * (1.0 - smoothstep(0.10, 0.30, width));
+  float v = 7.0 * tip - 2.67 * pow(spread * 2.0, 0.72);
+  float bar = abs(fract(v) - 0.5);
+  float branches = (1.0 - smoothstep(0.008, 0.074 + min(0.12, fwidth(v)), bar))
+   * (1.0 - smoothstep(0.12, 0.43, fwidth(v)));
+  float tissue = sin(UV2.x * 26.0 + tip * 16.0) * cos(tip * 22.0 - UV2.x * 15.0);
+  tone *= 0.96 + 0.08 * tip + 0.045 * tissue - 0.12 * smoothstep(0.24, 0.50, spread);
+  tone = mix(tone, tone * vec3(1.36, 1.29, 0.88) + vec3(0.017, 0.014, 0.004),
+   max(0.66 * rib, 0.39 * branches));
+  leaf_detail = 1.0;
+ }
  ALBEDO = tone;
- ROUGHNESS = 0.85;
- SPECULAR = 0.22;
- BACKLIGHT = tone * 0.12;
+ ROUGHNESS = mix(0.86, 0.61, leaf_detail);
+ SPECULAR = mix(0.22, 0.34, leaf_detail);
+ BACKLIGHT = tone * mix(0.12, 0.31, leaf_detail);
  ALPHA = coverage;
  ALPHA_SCISSOR_THRESHOLD = 0.47;
 }

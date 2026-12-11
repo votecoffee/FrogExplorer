@@ -5,6 +5,7 @@ const Trees = preload("res://scripts/woodland_trees.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
 const GroundCover = preload("res://scripts/woodland_ground_cover.gd")
+const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 const PLAY_HALF := 210.0
 const TILE_SIZE := 36.0
 const TILE_HALF := TILE_SIZE / 2.0
@@ -19,10 +20,12 @@ const OAK_POINT := Vector2(24, -12.7)
 const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(37, -18)]
 
 var ground_at: Callable
+var field_guide: FieldGuide
 var floor_material: Material
 var canopy_material: Material
 var bark_color: Texture2D
 var bark_normal: Texture2D
+var bark_moss: Texture2D
 var rng := RandomNumberGenerator.new()
 var litter_sites: Array[Dictionary] = []
 var lake_wildlife: LakeWildlife
@@ -188,7 +191,8 @@ func _forest() -> void:
  var simple_meshes: Dictionary = {}
  for species: StringName in Trees.SPECIES:
   var bark := Trees.bark_material(species,bark_color,bark_normal)
-  detailed_meshes[species] = Trees.prototype(species,bark,canopy_material,true)
+  var detailed_bark := Trees.bark_material(species,bark_color,bark_normal,bark_moss,true)
+  detailed_meshes[species] = Trees.prototype(species,detailed_bark,canopy_material,true)
   simple_meshes[species] = Trees.prototype(species,bark,distant_foliage,false)
  _trail_groves(grove,detailed_meshes)
  litter_sites.append({"point":OAK_POINT,"species":Trees.OAK,"spread":4.1})
@@ -286,6 +290,8 @@ func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array) ->
  instance.extra_cull_margin = .20
  instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  parent.add_child(instance)
+ if field_guide:
+  field_guide.add_batch(label,transforms,mesh.get_aabb(),label in Trees.SPECIES)
 
 func _rocks() -> void:
  var formation := Node3D.new()

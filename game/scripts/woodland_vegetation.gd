@@ -2,6 +2,7 @@ extends Node3D
 ## Batched native understory and leaf litter around the starting pond.
 
 const Plants = preload("res://scripts/woodland_plants.gd")
+const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 const SHRUB_PATCHES := [
  Vector2(4.25, 1.6), Vector2(4.8, -2.05), Vector2(2.15, -3.87),
  Vector2(-.18, -4.8), Vector2(-3.05, -3.7), Vector2(-4.6, -.14),
@@ -14,6 +15,7 @@ const LITTER_COLORS := [
 ]
 
 var ground_at: Callable
+var field_guide: FieldGuide
 var tree_centers: PackedVector3Array
 var _rng := RandomNumberGenerator.new()
 
@@ -80,7 +82,10 @@ func _build_understory() -> void:
     var pose := Basis(Vector3.UP,_rng.randf_range(0,TAU)).scaled_local(Vector3.ONE*size)
     transforms.append(Transform3D(pose,foot))
     colors.append(Color(1.0,.99,.95).darkened(_rng.randf_range(.0,.13)))
-  _batch(String(species),Plants.mesh_for(species,palette),palette,transforms,colors)
+  var mesh := Plants.mesh_for(species,palette)
+  _batch(String(species),mesh,palette,transforms,colors)
+  if field_guide:
+   field_guide.add_batch(species,transforms,mesh.get_aabb())
 
 
 func _build_litter() -> void:

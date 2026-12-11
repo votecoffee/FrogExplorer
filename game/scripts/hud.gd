@@ -20,6 +20,11 @@ var help:PanelContainer
 var gamepad_legend:PanelContainer
 var trigger_legend:Label
 var keyboard_legend:Label
+var encounter_label: Label
+var encountered_species := {}
+var encounter_remaining := 0.0
+var encounter_scan := 0.0
+const ENCOUNTER_DURATION := 3.0
 var toast_time=0.0
 var debug_enabled=false
 var coverage_enabled=false
@@ -118,6 +123,7 @@ func _ready():
  root.add_child(keyboard_legend)
  connection_label=label("",13,Color(.64,.75,.65));connection_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT);connection_label.position=Vector2(-330,-35);root.add_child(connection_label)
  notice_label=label("",18,Color(.95,.92,.64));notice_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM);notice_label.position=Vector2(-260,-160);notice_label.size=Vector2(520,32);notice_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;root.add_child(notice_label)
+ encounter_label = make_encounter_label(root)
  debug_label=label("",13);debug_label.position=Vector2(24,150);debug_label.visible=false;root.add_child(debug_label)
  help=panel();help.set_anchors_and_offsets_preset(Control.PRESET_CENTER);help.position=Vector2(-370,-310);help.custom_minimum_size=Vector2(740,620);help.visible=false;root.add_child(help)
  var hb=VBoxContainer.new();hb.add_theme_constant_override("separation",8);help.add_child(hb)
@@ -144,6 +150,55 @@ func _ready():
 
 func toast(text):
  notice_label.text=text;toast_time=3.5
+
+func make_encounter_label(parent: Control) -> Label:
+ var caption := Label.new()
+ caption.name = "WildlifeEncounter"
+ caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ caption.add_theme_font_size_override("font_size",21)
+ caption.add_theme_color_override("font_color",Color("#f8f2db"))
+ caption.add_theme_color_override("font_outline_color",Color("#101c16"))
+ caption.add_theme_constant_override("outline_size",8)
+ parent.add_child(caption)
+ caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+ caption.offset_left = -168
+ caption.offset_right = 168
+ caption.offset_top = -70
+ caption.offset_bottom = -40
+ caption.hide()
+ return caption
+
+func update_encounter(delta: float, pilot: FrogPilot, can_observe: bool) -> void:
+ encounter_remaining = maxf(0.0,encounter_remaining-delta)
+ if encounter_remaining>0.0:
+  return
+ if encounter_label.visible:
+  clear_encounter()
+  return
+ if not can_observe or pilot.woodland.field_guide==null:
+  return
+ encounter_scan -= delta
+ if encounter_scan>0.0:
+  return
+ encounter_scan = .12
+ var world := pilot.woodland
+ var frog := world.to_local(pilot.global_position)
+ var radius := clampf(.66+.45*sqrt(pilot.metrics.factor),.75,1.55)
+ var species := world.field_guide.nearest(frog,world.global_position,radius,encountered_species)
+ if species.is_empty():
+  return
+ encountered_species[species] = true
+ encounter_label.text = species
+ encounter_label.show()
+ encounter_remaining = ENCOUNTER_DURATION
+
+func clear_encounter() -> void:
+ encounter_label.hide()
+ encounter_label.text = ""
+ encounter_remaining = 0.0
+ encounter_scan = 0.0
 
 func toggle_diagnostics():
  debug_enabled=not debug_enabled

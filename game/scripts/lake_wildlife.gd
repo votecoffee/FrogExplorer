@@ -185,6 +185,7 @@ func _waterfowl_head(bird: Node3D, goose: bool, hen: bool) -> Node3D:
 func _fish(index: int) -> void:
  var fish := _new_animal("Fish",index)
  var perch := index>=5
+ _field_tag(fish,"Perch" if perch else "Shiner",0.0)
  var coat := Meshes.material(Meshes.SCALES,false,.71)
  coat.set_shader_parameter("perch_bars",perch)
  coat.set_shader_parameter("shiner_line",not perch)

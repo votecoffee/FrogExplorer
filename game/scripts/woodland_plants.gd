@@ -58,12 +58,13 @@ static func crown_texture() -> ImageTexture:
     var pixel := Vector2(x,y)+Vector2(.5,.5)
     var along := pixel.dot(direction)/length
     var across_leaf := pixel.dot(across)/width
-    var edge := absf(across_leaf)+along*along
+    var edge := absf(across_leaf)+along*along+.040*sin(along*31.0+3*across_leaf)
     if edge>=1.0:
      continue
     var margin := 1.0-smoothstep(.80,1.0,edge)
     var vein := (1.0-smoothstep(.015,.13,absf(across_leaf)))*.13
-    var shade := clampf(tone*(.89+.14*across_leaf)+vein,0.0,1.0)
+    var branching := (1.0-smoothstep(.035,.16,absf(fposmod(along*4.8-absf(across_leaf)*1.1,1.0)-.5)))*.066
+    var shade := clampf(tone*(.86+.19*across_leaf)+vein+branching,0.0,1.0)
     var at := Vector2i(posmod(center.x+x,SIZE),posmod(center.y+y,SIZE))
     var previous := image.get_pixelv(at)
     image.set_pixelv(at,previous.blend(Color(shade,shade,shade,margin)))
@@ -95,26 +96,35 @@ static func _radial(angle: float) -> Vector3:
  return Vector3(cos(angle),0,sin(angle))
 
 static func _ribbon(surface: SurfaceTool, path: PackedVector3Array, width: float,
-                    across: Vector3, tone: Color, ribbed: bool = false) -> void:
- var left := PackedVector3Array()
- var right := PackedVector3Array()
+                    across: Vector3, tone: Color, ribbed: bool = false, veined: bool = true) -> void:
+ var rows: Array[PackedVector3Array] = []
+ var segments := 4 if ribbed else 2
  var ends := path.size()-1
  for row in path.size():
   var t := float(row)/ends
-  var spread := width*(.05+.95*pow(sin(PI*t),.64))*(1.16-.41*t)
-  var pleat := sin(row*2.8)*width*.12 if ribbed else 0.0
-  var center := path[row]-Vector3.UP*(spread*.15+pleat)
-  left.append(center-across*spread)
-  right.append(center+across*spread)
+  var lobes := 1.0+.068*sin(t*57.0) if ribbed else 1.0
+  var spread := width*(.05+.95*pow(sin(PI*t),.64))*(1.16-.41*t)*lobes
+  var pleat := sin(t*42.0)*width*.052 if ribbed else 0.0
+  var cross_section := PackedVector3Array()
+  for edge in range(segments+1):
+   var side := 2.0*edge/segments-1.0
+   var bend := pow(absf(side),1.55)
+   var camber := (spread*.32+pleat)*bend if ribbed else spread*.15*bend
+   cross_section.append(path[row]+across*spread*side-Vector3.UP*camber)
+  rows.append(cross_section)
  for row in ends:
-  var tint := tone.lightened(.12+(.03*sin(row*2.8) if ribbed else 0.0))
-  Forms.triangle(surface,left[row],left[row+1],path[row],tone)
-  Forms.triangle(surface,left[row+1],path[row+1],path[row],tone)
-  Forms.triangle(surface,path[row],path[row+1],right[row],tint)
-  Forms.triangle(surface,path[row+1],right[row+1],right[row],tint)
+  var v0 := float(row)/ends if veined else -1.0
+  var v1 := float(row+1)/ends if veined else -1.0
+  for edge in segments:
+   var u0 := float(edge)/segments
+   var u1 := float(edge+1)/segments
+   Forms.leaf_triangle(surface,rows[row][edge],rows[row+1][edge],rows[row][edge+1],
+    Vector2(u0,v0),Vector2(u0,v1),Vector2(u1,v0),tone)
+   Forms.leaf_triangle(surface,rows[row+1][edge],rows[row+1][edge+1],rows[row][edge+1],
+    Vector2(u0,v1),Vector2(u1,v1),Vector2(u1,v0),tone)
 
 static func _fern(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
- Forms.roots(surface,Vector3.ZERO,.048,4,17,Callable(),SOIL_TONE)
+ Forms.plant_roots(surface,Vector3.ZERO,.031,.165,6,17,SOIL_TONE)
  for stem in 8:
   var direction := _radial(stem*2.4+rng.randf_range(-.12,.12))
   var across := Vector3(-direction.z,0,direction.x)
@@ -139,7 +149,7 @@ static func _fern(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
      Forms.leaflet(surface,base,auricle,across,.010,.003,tone)
 
 static func _blueberry(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
- Forms.roots(surface,Vector3.ZERO,.07,5,19,Callable(),SOIL_TONE)
+ Forms.plant_roots(surface,Vector3.ZERO,.049,.212,7,19,SOIL_TONE)
  for stem in 7:
   var outward := _radial(stem*2.4)
   var side := Vector3(-outward.z,0,outward.x)
@@ -156,7 +166,7 @@ static func _blueberry(surface: SurfaceTool, rng: RandomNumberGenerator) -> void
    Forms.cluster(surface,point,Vector3(.016,.014,.016),float(fruit),Color(.20,.27,.43),6,3)
 
 static func _cabbage(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
- Forms.roots(surface,Vector3.DOWN*.012,.08,4,23,Callable(),SOIL_TONE)
+ Forms.plant_roots(surface,Vector3.DOWN*.005,.044,.204,7,23,SOIL_TONE)
  for stem in 6:
   var direction := _radial(stem*2.4)
   var across := Vector3(-direction.z,0,direction.x)
@@ -166,14 +176,14 @@ static func _cabbage(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
   var tip := start+Vector3.UP*height*.45+direction*reach
   Forms.tube(surface,[Vector3.DOWN*.022,start,start.lerp(tip,.36)],[.017,.012,.004],Color(.23,.35,.096),5)
   var strip := PackedVector3Array()
-  for row in 9:
-   var t := row/8.0
-   strip.append(start.lerp(tip,t)+Vector3.UP*sin(t*PI)*.14)
+  for row in 15:
+   var t := row/14.0
+   strip.append(start.lerp(tip,t)+Vector3.UP*sin(t*PI)*.14+across*.031*sin(PI*t)*float(stem%2*2-1))
   _ribbon(surface,strip,.145,across,Color(.19,.37,.092),true)
 
 static func _sedge(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
  Forms.cluster(surface,Vector3(0,.013,0),Vector3(.14,.063,.125),.19,SOIL_TONE,8,4)
- Forms.roots(surface,Vector3(0,.025,0),.085,7,27,Callable(),Color(.25,.19,.108))
+ Forms.plant_roots(surface,Vector3(0,.018,0),.063,.217,10,27,Color(.25,.19,.108))
  for blade in 27:
   var direction := _radial(blade*2.4+.12)
   var height := rng.randf_range(.145,.37)
@@ -190,7 +200,7 @@ static func _dry_sedge(surface: SurfaceTool, rng: RandomNumberGenerator) -> void
   _blade(surface,direction,base,height,reach,.009,tone,true)
 
 static func _cattail(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
- Forms.roots(surface,Vector3.DOWN*.042,.065,4,31,Callable(),Color(.29,.22,.14))
+ Forms.plant_roots(surface,Vector3.DOWN*.015,.044,.231,7,31,Color(.29,.22,.14))
  for index in 3:
   var direction := _radial(index*2.4)
   var root := direction*.105-Vector3.UP*.03
@@ -203,7 +213,7 @@ static func _cattail(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
    _blade(surface,leaf_tip,root,rng.randf_range(.31,.91),rng.randf_range(.13,.42),.030,Color(.26,.40,.13),false)
 
 static func _iris(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
- Forms.roots(surface,Vector3.DOWN*.028,.051,4,43,Callable(),SOIL_TONE)
+ Forms.plant_roots(surface,Vector3.DOWN*.008,.039,.165,7,43,SOIL_TONE)
  for blade in 9:
   var angle := float(blade%2)*PI+(blade/2)*.18
   var direction := _radial(angle)
@@ -215,7 +225,7 @@ static func _iris(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
    var direction := _radial(petal*TAU/3+.38*stem)
    var across := Vector3(-direction.z,0,direction.x)
    _ribbon(surface,[tip,tip+direction*.047+Vector3.UP*.020,tip+direction*.088+Vector3.UP*.002,tip+direction*.115-Vector3.UP*.036],
-    .027,across,Color(.295,.24,.61))
+    .027,across,Color(.295,.24,.61),false,false)
    Forms.leaflet(surface,tip+direction*.018,tip+direction*.057+Vector3.UP*.006,across,.010,.005,Color(.75,.69,.28))
    Forms.leaflet(surface,tip,tip+direction.rotated(Vector3.UP,1.05)*.039+Vector3.UP*.068,across,.024,.005,Color(.44,.40,.76))
 
@@ -229,26 +239,29 @@ static func _blade(surface: SurfaceTool, direction: Vector3, base: Vector3, heig
  _ribbon(surface,path,width,Vector3(-direction.z,0,direction.x),tone)
 
 static func _mayapple(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
+ Forms.plant_roots(surface,Vector3.DOWN*.004,.024,.139,5,36,SOIL_TONE)
  for index in 3:
   var heading := _radial(index*2.4)
   var fork := heading*.10+Vector3.UP*.22
   var crown := heading*.22+Vector3.UP*rng.randf_range(.31,.46)
   Forms.tube(surface,[heading*.074, fork, crown],[.012,.009,.005],Color("#5b7042"),5)
   var blade := PackedVector3Array()
-  for edge in 28:
-   var angle := edge*TAU/28
-   var lobes := (.78+.22*cos(angle*7))*.187
-   blade.append(crown+_radial(angle)*lobes+Vector3.UP*(.024+.014*cos(angle*7)))
+  for edge in 49:
+   var angle := edge*TAU/49
+   var lobes := (.74+.26*cos(angle*7))*(.180+.023*sin(angle+index))
+   var serration := 1.0+.027*sin(edge*2.4)
+   blade.append(crown+_radial(angle)*lobes*serration+Vector3.UP*(.024+.018*cos(angle*7)-.011*sin(angle*3.0)))
   for edge in blade.size():
-   var vein := crown.lerp(blade[edge],.53)+Vector3.UP*.017
+   var vein := crown.lerp(blade[edge],.56)+Vector3.UP*(.019+.008*cos(edge*TAU/7))
    var next := blade[(edge+1)%blade.size()]
-   var green := Color("#3c671f").lightened(.075*sin(edge*2.4))
+   var green := Color("#3c671f").lightened(.058*cos(edge*TAU/7)+.019*sin(edge*2.4))
    Forms.triangle(surface,crown,vein,next,green.lightened(.09))
    Forms.triangle(surface,vein,blade[edge],next,green)
   if index==0:
    _bloom(surface,fork+heading*.070+Vector3.UP*.072,.052,Color("#e2ddc1"),7)
 
 static func _marigold(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
+ Forms.plant_roots(surface,Vector3.ZERO,.024,.112,6,47,SOIL_TONE)
  for index in 6:
   var heading := _radial(index*2.4)
   var fork := heading*.090+Vector3.UP*.12
@@ -263,6 +276,7 @@ static func _flower_spikes(surface: SurfaceTool, rng: RandomNumberGenerator, spe
  var pickerel := species==PICKEREL
  var green := Color("#42682b") if pickerel else Color("#354d29")
  var flower := Color("#9878da") if pickerel else Color("#dc282b")
+ Forms.plant_roots(surface,Vector3.DOWN*.008,.029,.17,6,83,SOIL_TONE)
  for stem in 3:
   var heading := _radial(stem*2.4)
   var across := heading.cross(Vector3.UP)
@@ -309,10 +323,11 @@ static func _spatterdock(surface: SurfaceTool, rng: RandomNumberGenerator) -> vo
   var heading := _radial(petal*TAU/6)
   var outside := top+heading*.038+Vector3.UP*.024
   _ribbon(surface,[top-Vector3.UP*.018,outside,outside+Vector3.UP*.025],
-   .021,heading.cross(Vector3.UP),Color("#ebb52b"))
+   .021,heading.cross(Vector3.UP),Color("#ebb52b"),false,false)
  Forms.cluster(surface,top+Vector3.UP*.037,Vector3(.024,.014,.024),.3,Color("#a9861c"),8,4)
 
 static func _wild_celery(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
+ Forms.plant_roots(surface,Vector3.ZERO,.018,.166,7,113,SOIL_TONE)
  for leaf in 9:
   var heading := _radial(leaf*2.4)
   var across := heading.cross(Vector3.UP)
@@ -335,13 +350,17 @@ static func _heart_leaf(surface: SurfaceTool, base: Vector3, heading: Vector3, s
   border.append(base+heading*(tip+notch)+across*(sin(angle)*contour*size)+Vector3.UP*(.013*forward))
  for edge in border.size():
   var tint := tone.lightened(.07*sin(edge*1.46))
-  Forms.triangle(surface,base+Vector3.UP*.014,border[edge],border[(edge+1)%border.size()],tint)
+  var first := border[edge]-base
+  var second := border[(edge+1)%border.size()]-base
+  var first_uv := Vector2(.5+first.dot(across)/(2.1*size),clampf((first.dot(heading)/size+.45)/1.94,0,1))
+  var second_uv := Vector2(.5+second.dot(across)/(2.1*size),clampf((second.dot(heading)/size+.45)/1.94,0,1))
+  Forms.leaf_triangle(surface,base+Vector3.UP*.014,base+first,base+second,Vector2(.5,.23),first_uv,second_uv,tint)
 
 static func _bloom(surface: SurfaceTool, center: Vector3, size: float, tint: Color, petals: int) -> void:
  for petal in petals:
   var heading := _radial(petal*TAU/petals)
   var tip := center+heading*size+Vector3.UP*size*.19
   _ribbon(surface,[center,center.lerp(tip,.50),tip],size*.37,
-   heading.cross(Vector3.UP),tint.lightened(.045*sin(petal*2.7)))
+   heading.cross(Vector3.UP),tint.lightened(.045*sin(petal*2.7)),false,false)
  Forms.cluster(surface,center+Vector3.UP*size*.11,Vector3(size*.29,size*.15,size*.29),
   .4,Color("#d99625"),6,3)

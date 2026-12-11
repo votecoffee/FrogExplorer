@@ -1,9 +1,11 @@
 extends Node3D
 
 const Forms = preload("res://scripts/woodland_forms.gd")
+const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 
 var oval := SphereMesh.new()
 var palette := {}
+var field_animals: Array[Dictionary] = []
 
 func _init() -> void:
  oval.radial_segments = 9
@@ -13,7 +15,12 @@ func _new_animal(label: String, index: int) -> Node3D:
  var animal := Node3D.new()
  animal.name = "%s_%02d"%[label,index+1]
  add_child(animal)
+ if FieldGuide.ANIMAL_NAMES.has(label):
+  _field_tag(animal,label,.67 if label=="WhiteTailedDeer" else .045)
  return animal
+
+func _field_tag(animal: Node3D, species: String, center: float = .045) -> void:
+ field_animals.append({"node":animal,"name":FieldGuide.ANIMAL_NAMES[species],"center":center})
 
 func _pivot(parent: Node3D, point: Vector3) -> Node3D:
  var joint := Node3D.new()

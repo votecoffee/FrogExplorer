@@ -231,6 +231,8 @@ pond and the larger lake, then plunge into the water.
 Ducks and geese paddle on the surface, fish swim below it, and crawdads walk
 along the shallower bed. Mist drifts over the north shore, and large boulders
 line several banks.
+The first close encounter with each plant or animal species shows its name for
+three seconds. In split-screen, each player discovers species independently.
 
 Look for green frog spawn along the starting pond's southeast bank and at the
 western edge of Woodland Lake. Over ten minutes of play, a fresh clutch hatches
@@ -271,6 +273,8 @@ cardinal flower join skunk cabbage, tussock sedge, broadleaf cattail, and
 northern blue flag on the banks. In both ponds, purple pickerelweed rises from
 the shallows, yellow-flowered spatterdock floats at the surface, and wild celery
 forms ribbons you can swim through below it.
+At frog height, look for the oak's branching roots disappearing into the
+soil, peeling birch bark, narrow cedar ridges, and veins on the leaves.
 Granite, slate, and sandstone show different grain, layering, moss, and lichen
 when you get close. [Woodland reference species](ASSET_CREDITS.md#woodland-species-and-rock-references)
 

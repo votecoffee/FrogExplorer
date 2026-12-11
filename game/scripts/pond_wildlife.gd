@@ -126,6 +126,7 @@ func _wing(parent: Node3D, side: float, hinge: Vector3, outline: PackedVector2Ar
 
 func _bird(label: String) -> Node3D:
  var bird := _animal(label)
+ _field_tag(bird,"Chickadee")
  var slate := Color("#6f7470")
  var cream := Color("#bfb69d")
  var feathers := Meshes.material(Meshes.FEATHERS)
@@ -183,6 +184,7 @@ func _bird(label: String) -> Node3D:
 
 func _dragonfly(label: String, female: bool) -> Node3D:
  var insect := _animal(label)
+ _field_tag(insect,"Dragonfly",0.0)
  var green := Color("#62744c")
  var shell := Meshes.material(Meshes.SHELL,false,1.20)
  Meshes.loft(insect,[
@@ -252,6 +254,7 @@ func _add_darner_reed(index: int) -> void:
 
 func _turtle(label: String) -> Node3D:
  var turtle := _animal(label)
+ _field_tag(turtle,"PaintedTurtle")
  var olive := Color("#414b3c")
  var bronze := Color("#97764d")
  var shell := Meshes.material(Meshes.PAINTED_TURTLE)
@@ -318,6 +321,7 @@ func _make_wake() -> void:
 
 func _squirrel() -> Node3D:
  var animal := _animal("BankSquirrel")
+ _field_tag(animal,"BankSquirrel",.12)
  var grizzled := Color("#6d6b62")
  var pale := Color("#b7b0a0")
  var fur := Meshes.material(Meshes.FUR,false,1.30)

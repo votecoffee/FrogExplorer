@@ -34,6 +34,25 @@ func run():
  check(party.panels[0].camera==game.camera_rig and party.panels[1].camera==second.camera_rig,"Each split view has its own current camera")
  check(party.panels[0].container.position==Vector2.ZERO and party.panels[1].container.position.x>0 and party.panels[1].container.position.y==0,"Two players use a complete left/right layout")
  check(not game.hud.visible and party.panels[1].label.visible,"Compact per-player HUD replaces the full-screen HUD")
+ var original := [a.global_position,b.global_position]
+ var tree_site: Vector3 = game.woodland.trees[0].center+Vector3(0,.40,.34)
+ game.hud.clear_encounter()
+ second.hud.clear_encounter()
+ var known := {"White oak":true}
+ for label in game.woodland.FieldGuide.PLANT_NAMES.values():
+  known[label] = true
+ for label in game.woodland.FieldGuide.ANIMAL_NAMES.values():
+  known[label] = true
+ game.hud.encountered_species = known.duplicate()
+ second.hud.encountered_species = known.duplicate()
+ second.hud.encountered_species.erase("White oak")
+ a.global_position = tree_site
+ b.global_position = tree_site
+ party._process(.13)
+ check(not party.panels[0].encounter.visible and party.panels[1].encounter.visible
+  and party.panels[1].encounter.text=="White oak","Split-screen captions use each player's own first encounters")
+ a.global_position = original[0]
+ b.global_position = original[1]
  var species=a.species;var previous=b.species
  button(41,JOY_BUTTON_LEFT_SHOULDER);await wait(.12)
  check(a.species==species and b.species==posmod(previous+1,FrogPilot.SPECIES.size()),"LB changes only the owning controller's frog")

@@ -116,6 +116,7 @@ func nearby_spawn(world:WoodlandWorld,base:Vector3,index:int,mask:int)->Vector3:
 
 func before_travel():
  for r in records:
+  r.slot.hud.clear_encounter()
   if r.slot==game:continue
   r.slot.rides.clear_for_travel();r.slot.pilot.release_contacts()
 
@@ -165,7 +166,8 @@ func _layout():
    var camera=r.slot.camera_rig;camera.reparent(viewport);camera.set_process(true);camera.make_current();camera.initialized=false
    var overlay=Label.new();overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE;overlay.position=Vector2(12,12);overlay.add_theme_font_size_override("font_size",16)
    overlay.add_theme_color_override("font_outline_color",Color(.01,.02,.01));overlay.add_theme_constant_override("outline_size",5);container.add_child(overlay)
-   panels.append({"container":container,"viewport":viewport,"camera":camera,"label":overlay,"record":r})
+   var encounter: Label = r.slot.hud.make_encounter_label(container)
+   panels.append({"container":container,"viewport":viewport,"camera":camera,"label":overlay,"encounter":encounter,"record":r})
  _rects();_layers()
 
 func _rects():
@@ -184,6 +186,9 @@ func _process(delta):
  if get_viewport().get_visible_rect().size!=view_size:_rects()
  for r in records:
   if r.slot!=game:r.slot.hud.update(delta,r.slot.pilot,r.slot.camera_rig,r.slot.controls,game.ros)
+  if r.local:
+   var can_observe: bool = not r.slot.pilot.paused and not menu.visible and not game.travel_menu.visible
+   r.slot.hud.update_encounter(delta,r.slot.pilot,can_observe)
  for view in panels:
   var r=view.record;var slot=r.slot;var p=slot.pilot
   var legend="X jump · Y fly · A croak · B silly\nLB frog · RB camera · L3 trigger mode\nStart help · F4 multiplayer"
@@ -191,6 +196,8 @@ func _process(delta):
   var mode="Rising to jump" if p.swim_jump_pending else p.mode
   view.label.text="P%d · %s\n%s\n%s · %s · %.2fx\n%s\nFlies %d · %s\n\n%s"%[r.index+1,FrogPilot.SPECIES[p.species].name,slot.controls.device_name,mode,ExplorerCamera.NAMES[slot.camera_rig.view_mode],p.metrics.factor,game.travel.place(game.travel.current_id).get("name",""),p.flies_caught,("LT balloon / RT car" if slot.rides.enabled else "LT grow / RT shrink"),slot.hud.notice_label.text if slot.hud.toast_time>0 else (message if notice_time>0 else legend)]
   if p.paused:view.label.text+="\n\nPAUSED · Start resumes\nLeft stick move / climb\nRight stick strafe / swim / balloon altitude"
+  view.encounter.text = slot.hud.encounter_label.text
+  view.encounter.visible = slot.hud.encounter_label.visible
  status_label.text=lan.status+"\n%d local · %d frogs in this place\n%s"%[local_records().size(),records.size(),message]
 
 func _menu():

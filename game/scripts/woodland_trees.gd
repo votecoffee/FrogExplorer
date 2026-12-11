@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Forms = preload("res://scripts/woodland_forms.gd")
+const BARK_SHADER = preload("res://shaders/woodland_bark.gdshader")
 const OAK := &"WhiteOak"
 const PINE := &"EasternWhitePine"
 const BIRCH := &"PaperBirch"
@@ -20,12 +21,30 @@ const LEAF_TONES := {
  BIRCH:Color(.28,.40,.12), WILLOW:Color(.19,.35,.16),
  MAPLE:Color(.41,.21,.084), HEMLOCK:Color(.084,.23,.143), CEDAR:Color(.19,.33,.188)
 }
+const BARK_STRUCTURE := {
+ OAK:Vector4(9,1.8,.46,.55), PINE:Vector4(7,1.52,.54,.77),
+ WILLOW:Vector4(11,2.7,.43,.27), MAPLE:Vector4(8,4.2,.31,.83),
+ HEMLOCK:Vector4(10,2.25,.62,.68), CEDAR:Vector4(17,1.22,.44,.19)
+}
 
-static func bark_material(species: StringName, albedo: Texture2D, normal: Texture2D) -> Material:
+static func bark_material(species: StringName, albedo: Texture2D, normal: Texture2D,
+ moss: Texture2D = null, along_tubes: bool = false) -> Material:
  if species==BIRCH:
   var birch := ShaderMaterial.new()
   birch.shader = preload("res://shaders/paper_birch.gdshader")
+  birch.set_shader_parameter("tube_uv",along_tubes)
   return birch
+ if albedo and normal and moss:
+  var detail := ShaderMaterial.new()
+  detail.shader = BARK_SHADER
+  detail.set_shader_parameter("bark_color",albedo)
+  detail.set_shader_parameter("bark_normal",normal)
+  detail.set_shader_parameter("moss_color",moss)
+  var tint: Color = BARK_TONES[species].lightened(.15)
+  detail.set_shader_parameter("bark_tint",Vector3(tint.r,tint.g,tint.b))
+  detail.set_shader_parameter("bark_profile",BARK_STRUCTURE[species])
+  detail.set_shader_parameter("tube_uv",along_tubes)
+  return detail
  var bark := StandardMaterial3D.new()
  bark.albedo_color = BARK_TONES[species]
  bark.albedo_texture = albedo
@@ -51,7 +70,7 @@ static func prototype(species: StringName, bark: Material, foliage: Material, de
  var radii := {OAK:.40,PINE:.30,BIRCH:.20,WILLOW:.31,MAPLE:.32,HEMLOCK:.31,CEDAR:.38}
  if detailed:
   Forms.roots(wood,Vector3.ZERO,radii[species],5,5537+SPECIES.find(species),Callable(),Color(.69,.64,.50))
- var mesh := Forms.finish(wood)
+ var mesh := Forms.finish(wood,null,true)
  Forms.finish(leaves,mesh)
  mesh.surface_set_material(0,bark)
  mesh.surface_set_material(1,foliage)
@@ -88,7 +107,7 @@ static func starter_crown(species: StringName, height: float, radius: float, see
   if species==CEDAR:
    shape = Vector3(.41,.46,.42)
   leaf_bough(leaves,tip,shape,rng,true,species)
- return [Forms.finish(wood),Forms.finish(leaves)]
+ return [Forms.finish(wood,null,true),Forms.finish(leaves)]
 
 static func _oak(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
  Forms.tube(wood,[Vector3(0,-.16,0),Vector3(0,.32,0),Vector3(.09,1.85,-.08),Vector3(-.10,3.6,.16),Vector3(.24,5.8,.24),Vector3(.67,7.4,.12)],

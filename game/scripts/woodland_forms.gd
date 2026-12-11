@@ -4,10 +4,13 @@ static func start() -> SurfaceTool:
  var surface := SurfaceTool.new()
  surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  surface.set_uv(Vector2.ZERO)
+ surface.set_uv2(Vector2(-1,-1))
  return surface
 
-static func finish(surface: SurfaceTool, mesh: ArrayMesh = null) -> ArrayMesh:
+static func finish(surface: SurfaceTool, mesh: ArrayMesh = null, tangents: bool = false) -> ArrayMesh:
  surface.generate_normals()
+ if tangents:
+  surface.generate_tangents()
  surface.index()
  return surface.commit(mesh)
 
@@ -16,6 +19,17 @@ static func triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, t
  surface.add_vertex(a)
  surface.add_vertex(b)
  surface.add_vertex(c)
+
+static func leaf_triangle(surface: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,
+ uva: Vector2,uvb: Vector2,uvc: Vector2,tone: Color) -> void:
+ surface.set_color(tone)
+ surface.set_uv2(uva)
+ surface.add_vertex(a)
+ surface.set_uv2(uvb)
+ surface.add_vertex(b)
+ surface.set_uv2(uvc)
+ surface.add_vertex(c)
+ surface.set_uv2(Vector2(-1,-1))
 
 static func tube(surface: SurfaceTool, points: PackedVector3Array, radii: PackedFloat32Array,
                  tone: Color, sides: int = 7, oval: float = 1.0, irregularity: float = .08) -> void:
@@ -49,10 +63,15 @@ static func leaflet(surface: SurfaceTool, base: Vector3, tip: Vector3, side: Vec
  var across := side.normalized()*width
  var shoulder := base.lerp(tip,.39)
  var ridge := shoulder+Vector3.UP*rise
- triangle(surface,base,shoulder-across,ridge,tone.darkened(.11))
- triangle(surface,shoulder-across,tip,ridge,tone.darkened(.11))
- triangle(surface,base,ridge,shoulder+across,tone.lightened(.08))
- triangle(surface,ridge,tip,shoulder+across,tone.lightened(.08))
+ var foot_uv := Vector2(.5,0)
+ var spine_uv := Vector2(.5,.39)
+ var end_uv := Vector2(.5,1)
+ var west := Vector2(0,.39)
+ var east := Vector2(1,.39)
+ leaf_triangle(surface,base,shoulder-across,ridge,foot_uv,west,spine_uv,tone.darkened(.07))
+ leaf_triangle(surface,shoulder-across,tip,ridge,west,end_uv,spine_uv,tone.darkened(.07))
+ leaf_triangle(surface,base,ridge,shoulder+across,foot_uv,spine_uv,east,tone.lightened(.05))
+ leaf_triangle(surface,ridge,tip,shoulder+across,spine_uv,end_uv,east,tone.lightened(.05))
 
 static func cluster(surface: SurfaceTool, center: Vector3, size: Vector3, phase: float,
                     tone: Color, sides: int = 7, rows: int = 4) -> void:
@@ -80,32 +99,66 @@ static func roots(surface: SurfaceTool, foot: Vector3, radius: float, count: int
  rng.seed = seed
  var layout := PackedVector2Array()
  for index in count:
-  var angle := (index+rng.randf_range(-.26,.26))*TAU/count
+  var angle := (index+rng.randf_range(-.45,.45))*TAU/count
   var heading := Vector2.from_angle(angle)
-  var turn := rng.randf_range(.48,.94)*(1.0 if index%2==0 else -1.0)
-  var length := radius*rng.randf_range(1.8,3.7)
-  var thickness := radius*rng.randf_range(.145,.255)
+  var turn := rng.randf_range(-.83,.80)
+  var dominant := index%3==0
+  var length := radius*rng.randf_range(2.15,4.10)*(1.12 if dominant else .82)
+  var thickness := radius*rng.randf_range(.15,.28)*(1.24 if dominant else .82)
   layout.append(Vector2(angle,thickness/radius))
   var path := PackedVector3Array()
   var sizes := PackedFloat32Array()
-  for row in 8:
-   var t := row/7.0
-   var direction := heading.rotated(turn*pow(t,1.35)+.15*sin(t*5.6)*t)
-   var step := direction*lerpf(radius*.56,length,t)
+  var pitch := rng.randf_range(-PI,PI)
+  for row in 11:
+   var t := row/10.0
+   var direction := heading.rotated(turn*pow(t,1.35)+.16*sin(t*6.4+pitch)*t)
+   var step := direction*lerpf(radius*.55,length,t)
    var point := foot+Vector3(step.x,0,step.y)
-   var floor: float = ground_at.call(point.x,point.z) if ground_at.is_valid() else foot.y
-   point.y = floor+radius*(.48*pow(1.0-t,4.1)-.10*t+.036*sin(t*9.6+index)*t)
+   var floor := _root_bed(point,foot.y,ground_at)
+   var exposure := .042*sin(t*11.0+pitch)*sin(t*PI)-.074*smoothstep(.53,1.0,t)
+   point.y = floor+radius*(.49*pow(1.0-t,4.5)+exposure)
    path.append(point)
-   sizes.append(thickness*(.025+.975*pow(1.0-t,1.2))*(1.0+.09*sin(row*1.29+index)))
-  tube(surface,path,sizes,tone,8,.57)
-  if index%2==0:
-   var mid := path[4]
-   var offset := heading.rotated(turn+(1.03 if index%4==0 else -.93))*length*.42
-   var tip := mid+Vector3(offset.x,0,offset.y)
-   tip.y = (ground_at.call(tip.x,tip.z) if ground_at.is_valid() else foot.y)-thickness*.21
-   tube(surface,[mid,mid.lerp(tip,.31)+Vector3.UP*thickness*.09,mid.lerp(tip,.70),tip],
-    [thickness*.42,thickness*.29,thickness*.14,thickness*.015],tone,6,.61)
+   sizes.append(thickness*(.018+.982*pow(1.0-t,1.17))*(1.0+.11*sin(row*1.29+pitch)))
+  var tint := tone.lightened(rng.randf_range(-.08,.10))
+  tube(surface,path,sizes,tint,9,.56,.19)
+  for fork in (2 if dominant else 1):
+   var join := rng.randi_range(3,5)+fork*2
+   var direction := heading.rotated(turn+(1 if fork==0 else -1)*rng.randf_range(.50,1.27))
+   var offset := direction*length*rng.randf_range(.21,.41)
+   _root_branch(surface,path[join],Vector3(offset.x,0,offset.y),sizes[join]*.70,foot.y,ground_at,tint,6)
  return layout
+
+static func _root_bed(at: Vector3, fallback: float, ground_at: Callable) -> float:
+ return float(ground_at.call(at.x,at.z)) if ground_at.is_valid() else fallback
+
+static func _root_branch(surface: SurfaceTool, collar: Vector3, offset: Vector3, width: float,
+ floor: float, ground_at: Callable, tone: Color, sides: int) -> void:
+ var path := PackedVector3Array([collar])
+ var sizes := PackedFloat32Array([width])
+ for row in range(1,5):
+  var t := row/4.0
+  var bend := offset.cross(Vector3.UP)*sin(PI*t)*.15
+  var point := collar+offset*t+bend
+  point.y = _root_bed(point,floor,ground_at)+width*(.28-.83*t)
+  path.append(point)
+  sizes.append(width*maxf(.025,1.0-t))
+ tube(surface,path,sizes,tone,sides,.66,.14)
+
+static func plant_roots(surface: SurfaceTool, collar: Vector3, width: float, reach: float,
+ count: int, seed: int, color: Color) -> void:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = seed
+ for branch in count:
+  var angle := branch*2.39996+rng.randf_range(-.32,.32)
+  var length := reach*rng.randf_range(.44,1.22)
+  var offset := Vector3(cos(angle),0,sin(angle))*length
+  var radial := offset.normalized()
+  var start := collar+radial*width*1.14+Vector3.UP*width*.43
+  var thickness := width*rng.randf_range(.11,.28)
+  _root_branch(surface,start,offset,thickness,collar.y,Callable(),color,5)
+  if branch%2==0:
+   var fork := start+radial*length*.42-Vector3.UP*width*.31
+   _root_branch(surface,fork,offset.rotated(Vector3.UP,.82)*.47,thickness*.44,collar.y-.002,Callable(),color.darkened(.08),4)
 
 static func rooted_trunk(foot: Vector3, radius: float, height: float, top_ratio: float, trunk_sides: int,
                          layout: PackedVector2Array, ground_at: Callable) -> ArrayMesh:
@@ -145,4 +198,4 @@ static func rooted_trunk(foot: Vector3, radius: float, height: float, top_ratio:
     surface.add_vertex(point)
  for side in sides:
   triangle(surface,Vector3.UP*height*.5,rings[-1][side],rings[-1][(side+1)%sides],Color.WHITE)
- return finish(surface)
+ return finish(surface,null,true)

@@ -408,6 +408,7 @@ func check_expanded_woodland(game) -> void:
   "The route and lakeshore contain all seven tree species and ten understory species")
  check_aquatic_plants(pond,expansion)
  check_green_frog_life(pond,float(game.clock))
+ check_field_guide(game,pond)
  var added_trees := [pond.Trees.MAPLE,pond.Trees.HEMLOCK,pond.Trees.CEDAR]
  var batches_ready := true
  for index in added_trees.size():
@@ -1426,6 +1427,53 @@ func check_land_reactions(game, land: Node3D) -> void:
   animal.retreat = Vector2.ZERO
   animal.extra_time = 0.0
  land._process(0.0)
+
+func check_field_guide(game: Node3D, pond: WoodlandWorld) -> void:
+ var index := pond.field_guide
+ var plant_names := {}
+ for cell: Array in index.cells.values():
+  for plant in cell:
+   plant_names[plant.name] = true
+ var animal_names := {}
+ for animal in index.animals:
+  animal_names[animal.name] = true
+ check(plant_names.size()==pond.FieldGuide.PLANT_NAMES.size() and animal_names.size()>=28
+  and animal_names.has("Yellow perch") and animal_names.has("Golden shiner"),
+  "The field guide indexes individual plants and moving wildlife in both ponds")
+ var hud: ExplorerHUD = game.hud
+ var pilot: FrogPilot = game.pilot
+ var start := pilot.global_position
+ var seen := hud.encountered_species
+ var other_species := plant_names.duplicate()
+ other_species.merge(animal_names)
+ other_species.erase("White oak")
+ hud.encountered_species = other_species
+ hud.clear_encounter()
+ pilot.global_position = pond.to_global(Vector3(197,110,177))
+ hud.update_encounter(.13,pilot,true)
+ var out_of_range := not hud.encounter_label.visible
+ var tree: Dictionary = pond.trees[0]
+ pilot.global_position = pond.to_global(tree.center+Vector3(.65,.34,0))
+ hud.update_encounter(.13,pilot,true)
+ var on_first_contact := hud.encounter_label.visible and hud.encounter_label.text=="White oak" and hud.encounter_remaining==3.0
+ hud.update_encounter(2.999,pilot,true)
+ var stays_up := hud.encounter_label.visible
+ hud.update_encounter(.002,pilot,true)
+ var expires := not hud.encounter_label.visible
+ hud.update_encounter(.13,pilot,true)
+ check(out_of_range and on_first_contact and stays_up and expires and not hud.encounter_label.visible,
+  "The first nearby species name appears for three seconds and stays discovered")
+ var deer: Node3D = pond.edge_fauna.deer[0].node
+ other_species.erase("White-tailed deer")
+ var near_deer := pond.to_local(deer.global_position)+Vector3.UP*.67
+ var detects_deer := index.nearest(near_deer,pond.global_position,.16,other_species)=="White-tailed deer"
+ deer.hide()
+ var ignores_hidden := index.nearest(near_deer,pond.global_position,.16,other_species).is_empty()
+ deer.show()
+ check(detects_deer and ignores_hidden,"Nearby wildlife labels follow visible actors at their current locations")
+ hud.clear_encounter()
+ hud.encountered_species = seen
+ pilot.global_position = start
 
 func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  const Plants = WoodlandWorld.Plants
