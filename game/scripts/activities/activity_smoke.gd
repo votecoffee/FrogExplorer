@@ -619,6 +619,102 @@ func check_campaign_research(popup) -> void:
        restored.plant_status(Program.BANK_ROOT_CELL) == "Thirsty ×1" and not restored.can_buy_research(Program.CISTERN),
        "Reload restores both purchases, the larger tank and the in-progress crop on the east bank")
 
+func check_scripted_research(popup) -> void:
+ var index: int = Program.GARDENS.find(Program.POND_CAMPAIGN)
+ var prior: Progress = popup.progress
+ var path := "user://campaign-script-smoke-" + str(Time.get_ticks_usec())
+ popup.progress = Progress.new()
+ popup.progress.load_from(path)
+ popup.chooser.item_selected.emit(index)
+ var initial: Dictionary = popup.garden.campaign_snapshot()
+ popup.source.text = "buy_research(\"cistern\")\n"
+ popup.check_button.pressed.emit()
+ var blocked: bool = popup.checked_route.line == 0 and "Expand the garden" in popup.status.text
+ popup.source.text = "buy_research(\"expansion\")\n"
+ popup.check_button.pressed.emit()
+ check(blocked and popup.checked_route.line == 0 and "costs 3 reeds" in popup.status.text and
+       popup.garden.campaign_snapshot() == initial, "Blocked scripted purchases report their missing prerequisite or currency without advancing")
+ var script := """if not researched("expansion"):
+    hop(east)
+    seed_stock = research_cost("expansion") + 6
+    while stock("reeds") < seed_stock:
+        while not ripe():
+            wait()
+        gather()
+    if can_research("expansion"):
+        buy_research("expansion")
+    hop(south)
+    till()
+for _ in range(5):
+    hop(north)
+    hop(west)
+    fill()
+    hop(east)
+    hop(south)
+    plant()
+    water()
+    water()
+    wait()
+    gather()
+if not researched("cistern") and can_research("cistern"):
+    buy_research("cistern")
+if stock("marshroots") >= research_cost("east_bank") and can_research("east_bank"):
+    buy_research("east_bank")
+print(stock("reeds"), stock("marshroots"), tank_capacity(), researched("east_bank"))
+"""
+ popup.source.text = script
+ popup.check_button.pressed.emit()
+ var route: Dictionary = popup.checked_route
+ var forecast: Program = route.get("preview")
+ check(forecast != null and route.line == -1 and forecast.has_researched(Program.EXPANSION) and
+       forecast.has_researched(Program.CISTERN) and forecast.has_researched(Program.EAST_BANK) and
+       forecast.reeds == 1 and forecast.marshroots == 0 and forecast.water_capacity == 5 and
+       popup.garden.campaign_snapshot() == initial and popup.progress.campaign_save.is_empty(),
+       "Check can start fresh and forecast both expansions and the cistern without spending live stock")
+ if forecast == null or route.line >= 0:
+  popup.progress = prior
+  popup.chooser.item_selected.emit(index)
+  return
+ var expansion_index := -1
+ for action_index in route.actions.size():
+  if route.actions[action_index].get("research_id", "") == Program.EXPANSION:
+   expansion_index = action_index
+   break
+ if expansion_index >= 0:
+  popup.review_button.pressed.emit()
+  popup.review_slider.value = expansion_index
+  var before: Program = popup._board_after_actions(route, expansion_index)
+  popup.review_slider.value = expansion_index + 1
+  var after: Program = popup._board_after_actions(route, expansion_index + 1)
+  check(before.reeds - after.reeds == Program.EXPANSION_COST and not before.campaign_expanded and after.campaign_expanded and
+        popup.garden.campaign_snapshot() == initial, "Review shows the field and stock change on the purchase action")
+ else:
+  check(false, "The expansion appears as its own action in Review")
+ var forecast_state := forecast.campaign_snapshot()
+ await finish_by_steps(popup, script)
+ check(popup.garden.campaign_snapshot() == forecast_state and "Research complete" in popup.goal.text and
+       "1 0 5 True" in popup.output_text.text, "Running the same program matches Check and reports the resulting stock and ownership")
+ var live: Dictionary = popup.garden.campaign_snapshot()
+ popup.source.text = "buy_research(\"east_bank\")\n"
+ popup.step_button.pressed.emit()
+ check("already unlocked" in popup.status.text and popup.garden.campaign_snapshot() == live,
+       "Repeating a scripted purchase leaves the stock and turn unchanged")
+ popup.source.text = "print(research_cost(\"lantern\"))\nwait()\n"
+ popup.check_button.pressed.emit()
+ check("Unknown research option" in popup.status.text and popup.source.get_executing_lines() == PackedInt32Array([0]),
+       "An unknown research name is reported at its Python source line")
+ popup.flush_draft()
+ var reopened := Progress.new()
+ reopened.load_from(path)
+ check(reopened.campaign_save == live, "Script purchases are restored from the same campaign file as manual purchases")
+ popup.chooser.item_selected.emit(0)
+ popup.source.text = "print(stock(\"reeds\"))\n"
+ popup.check_button.pressed.emit()
+ check("available in Pond campaign" in popup.status.text, "Scored lessons report that the stock API belongs to the campaign")
+ popup.flush_draft()
+ popup.progress = prior
+ popup.chooser.item_selected.emit(index)
+
 func check_nursery_storage() -> void:
  var temporary := DirAccess.create_temp("frog-nursery-progress")
  check(temporary != null, "Nursery save checks have an isolated directory")
@@ -4327,6 +4423,7 @@ if not (3 <= water_level() <= 7) and column() > row():
   check_muted_breakpoints(popup)
   await check_pond_campaign(popup)
   await check_campaign_research(popup)
+  await check_scripted_research(popup)
 
  check(await travel(game, "home_woodland_pond"), "Return home from activities")
  print("ACTIVITY_SMOKE " + JSON.stringify({"checks":checks, "failures":failures}))

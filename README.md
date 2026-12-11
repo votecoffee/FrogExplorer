@@ -247,6 +247,14 @@ nursery progress. Spend marshroots in **Research** to fit a five-dose cistern
 or open a second growing bed on the east bank. The cistern increases capacity
 at your next fill.
 
+Python programs can read the campaign inventory with `stock("reeds")` or
+`stock("marshroots")`. Pass a quoted research name to `research_cost()`,
+`researched()`, or `can_research()` to check the cost, ownership, or whether
+it can be bought now. `buy_research()` spends one turn on a successful
+purchase. The names are `"expansion"` for the reed purchase and `"cistern"`
+or `"east_bank"` for marshroot purchases. **Check** and **Review** simulate
+these purchases on a copy of the field.
+
 Use **Check** to forecast your program. Check starts lessons from a fresh
 board and previews nurseries and the campaign from their current state. It reports the expected
 harvest and action count or marks the command that would fail. Open **Review**

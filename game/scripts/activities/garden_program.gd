@@ -177,6 +177,7 @@ const ROOT_CELL := Vector2i(1, 1)
 const BANK_ROOT_CELL := Vector2i(3, 1)
 const EXPANSION_COST := 3
 const ROOT_COST := 1
+const EXPANSION := "expansion"
 const CISTERN := "cistern"
 const EAST_BANK := "east_bank"
 const CISTERN_CAPACITY := 5
@@ -411,6 +412,8 @@ static func compile(source: String, case_sensitive := false, details: Dictionary
    if not _is_direction(words[1], parameters):
     return _error(index, "Use a compass direction or a routine parameter with %s." % command)
    instruction.direction = words[1]
+  elif command == "buy_research" and words.size() == 1 and detail.has("research_id"):
+   instruction.research_id = detail.research_id
   elif command in ["break", "continue"]:
    if words.size() != 1 or not blocks.any(func(block): return block.has("times") or block.get("loop", false)):
     return _error(index, "Put %s on its own line inside a loop." % command)
@@ -648,21 +651,51 @@ func campaign_goal_met() -> bool:
  return marshroots > 0 or not research.is_empty() if campaign_expanded else reeds >= EXPANSION_COST
 
 func expand_campaign() -> bool:
- if not campaign or campaign_expanded or reeds < EXPANSION_COST:
+ if not can_buy_research(EXPANSION):
   return false
  reeds -= EXPANSION_COST
  _expand_campaign_field()
  return true
 
+func research_cost(id: String) -> int:
+ if id == EXPANSION:
+  return EXPANSION_COST
+ if CAMPAIGN_RESEARCH.has(id):
+  return CAMPAIGN_RESEARCH[id].cost
+ return -1
+
+func has_researched(id: String) -> bool:
+ return campaign_expanded if id == EXPANSION else id in research
+
 func can_buy_research(id: String) -> bool:
- return campaign_expanded and CAMPAIGN_RESEARCH.has(id) and id not in research and marshroots >= CAMPAIGN_RESEARCH[id].cost
+ if not campaign or has_researched(id):
+  return false
+ if id == EXPANSION:
+  return reeds >= EXPANSION_COST
+ return campaign_expanded and CAMPAIGN_RESEARCH.has(id) and marshroots >= research_cost(id)
 
 func buy_research(id: String) -> bool:
+ if id == EXPANSION:
+  return expand_campaign()
  if not can_buy_research(id):
   return false
  marshroots -= int(CAMPAIGN_RESEARCH[id].cost)
  _unlock_research(id)
  return true
+
+func _script_research(id: String) -> String:
+ if not campaign:
+  return "Research is available in Pond campaign."
+ var cost := research_cost(id)
+ if cost < 0:
+  return "Unknown research option '%s'." % id
+ if has_researched(id):
+  return "Research '%s' is already unlocked." % id
+ if id != EXPANSION and not campaign_expanded:
+  return "Expand the garden before buying '%s'." % id
+ if not buy_research(id):
+  return "Research '%s' costs %d %s." % [id, cost, "reeds" if id == EXPANSION else "marshroots"]
+ return ""
 
 func _unlock_research(id: String) -> void:
  research.append(id)
@@ -1122,6 +1155,8 @@ func _expression_value(expression: Dictionary) -> Variant:
    if expression.name in NUMERIC_SENSORS:
     return _read_number(expression.name)
    return _meets_condition(expression.name, expression.direction)
+  "campaign_query":
+   return _campaign_query(expression.name, expression.item)
 
  var args: Array = expression.args
  var left: Variant = _expression_value(args[0])
@@ -1156,6 +1191,31 @@ func _expression_value(expression: Dictionary) -> Variant:
     return result
    runtime_error = "The result is outside the 32-bit integer range."
    return null
+ return null
+
+func _campaign_query(query: String, item: String) -> Variant:
+ if not campaign:
+  runtime_error = "Research and stock readings are available in Pond campaign."
+  return null
+ if query == "stock":
+  match item:
+   "reeds":
+    return reeds
+   "marshroots":
+    return marshroots
+  runtime_error = "Unknown crop '%s'. Use reeds or marshroots." % item
+  return null
+ var cost := research_cost(item)
+ if cost < 0:
+  runtime_error = "Unknown research option '%s'." % item
+  return null
+ match query:
+  "research_cost":
+   return cost
+  "researched":
+   return has_researched(item)
+  "can_research":
+   return can_buy_research(item)
  return null
 
 func _meets_condition(condition: String, direction: String) -> bool:
@@ -1212,6 +1272,10 @@ func step(action: Dictionary) -> String:
     return "Fill at the spring."
    tank = water_capacity
    run_fills += 1
+  "buy_research":
+   var error := _script_research(action.research_id)
+   if not error.is_empty():
+    return error
   "till":
    if plot != ROOT_BED or plant.planted or plant.tilled:
     return "Till an unworked marshroot plot."

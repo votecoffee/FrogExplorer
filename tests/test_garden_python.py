@@ -9,6 +9,37 @@ LOWER = runpy.run_path(
 
 
 class GardenPythonTests(unittest.TestCase):
+    def test_campaign_purchases_and_queries_preserve_arguments_and_source_lines(self):
+        source = '''price = research_cost("cistern")
+if stock("marshroots") >= price and can_research("cistern"):
+    buy_research("cistern")
+print(researched("cistern"))
+'''
+        result = LOWER(source)
+        self.assertEqual(result["source"], "assign\nif\nbuy_research\nend\ndiagnostic")
+        self.assertEqual(result["lines"], [0, 1, 2, 2, 3])
+        self.assertEqual(result["details"]["2"], {"research_id": "cistern"})
+        self.assertEqual(result["details"]["0"]["value"], {
+            "op": "campaign_query", "name": "research_cost", "item": "cistern",
+        })
+        self.assertEqual(result["details"]["4"]["output"], [
+            {"op": "campaign_query", "name": "researched", "item": "cistern"},
+        ])
+
+    def test_campaign_calls_require_one_quoted_name(self):
+        for source in ('buy_research(cistern)', 'buy_research()',
+                       'print(stock(3))', 'price = research_cost("cistern", "east_bank")'):
+            with self.subTest(source=source):
+                result = LOWER("# Check arguments\n" + source)
+                self.assertEqual(result["line"], 1)
+                self.assertIn("Pass one quoted name", result["error"])
+
+    def test_campaign_calls_preserve_existing_user_defined_functions(self):
+        source = "def buy_research():\n    wait()\nbuy_research()\ndef stock():\n    return 5\namount = stock()"
+        result = LOWER(source)
+        self.assertIn("call buy_research", result["source"])
+        self.assertTrue(result["source"].endswith("call stock"))
+
     def test_lowering_preserves_original_source_lines(self):
         result = LOWER("# Start\nfor _ in range(2):\n    hop(east)\n    wait()\n")
         self.assertEqual(result["source"], "for\nhop east\nwait\nend")

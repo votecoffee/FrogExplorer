@@ -1364,7 +1364,8 @@ func _find_board_differences(current: Dictionary, other: Dictionary) -> Array[in
  for index in shared_steps:
   var left: Dictionary = current_actions[index]
   var right: Dictionary = other_actions[index]
-  if left.command != right.command or left.get("direction", "") != right.get("direction", ""):
+  if (left.command != right.command or left.get("direction", "") != right.get("direction", "")
+      or left.get("research_id", "") != right.get("research_id", "")):
    differences.append(index + 1)
  var different_end := _comparison_interruption(current, shared_steps) != _comparison_interruption(other, shared_steps)
  var different_lengths := current_actions.size() != other_actions.size()
@@ -1708,6 +1709,8 @@ func _comparison_snapshot(route: Dictionary, index: int, preview: Programs, incl
  elif count > 0:
   var action: Dictionary = traced[count - 1]
   var command := (str(action.command) + " " + str(action.get("direction", ""))).strip_edges()
+  if action.has("research_id"):
+   command = 'buy_research("%s")' % action.research_id
   step += " · Line %d · %s" % [action.line + 1, command]
  var position := "Row %d · Column %d · Tank %d / %d" % [preview.cell.y, preview.cell.x, preview.tank, preview.water_capacity]
  var snapshot := "%s\n%s" % [step, position]
@@ -1787,6 +1790,12 @@ func _load_draft(reset_board := true) -> void:
  guide.text = PYTHON_GUIDE if python_mode else CLASSIC_GUIDE
  if Programs.GARDENS[puzzle].get("campaign", false):
   guide.text += "\n\n%s prepares new soil for a marshroot." % ("till()" if python_mode else "till")
+  if python_mode:
+   guide.text += ('\n\nstock("reeds") or stock("marshroots") reads inventory.\n'
+                 + "research_cost(name) reads the price.\n"
+                 + "can_research(name) checks cost and prerequisites.\n"
+                 + "researched(name) checks ownership.\n"
+                 + 'buy_research(name) buys the upgrade. Use "expansion" for reeds and "cistern" or "east_bank" for marshroots.')
  restoring_breakpoints = true
  source.clear_breakpointed_lines()
  source.text = loaded_draft
@@ -2469,6 +2478,8 @@ func _advance() -> void:
   _mark_line(source, action.line)
   var harvest := garden.harvested - before
   if garden.campaign:
+   if action.get("research_id", "") == Programs.EXPANSION:
+    _hide_hints()
    progress.remember_campaign(garden)
    if draft_timer.is_stopped():
     draft_timer.start()

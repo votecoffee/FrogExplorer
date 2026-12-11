@@ -9,6 +9,7 @@ import sys
 ACTIONS = {"fill", "hop", "plant", "water", "wait", "gather", "till"}
 SENSORS = {"clear", "spring", "has_water", "empty_bed", "lily", "thirsty", "growing", "ripe", "has_reach_tool", "has_harvest_hook"}
 NUMERIC_SENSORS = {"water_level", "tank_capacity", "row", "column", "harvest_count", "action_count", "harvest_target"}
+CAMPAIGN_QUERIES = {"stock", "research_cost", "researched", "can_research"}
 COMPARISONS = {ast.Lt: "<", ast.LtE: "<=", ast.Eq: "==", ast.NotEq: "!=", ast.GtE: ">=", ast.Gt: ">"}
 DIRECTIONS = {"north", "east", "south", "west"}
 # Preserve names available to older drafts before these commands and readings were added.
@@ -55,15 +56,20 @@ def direction(node):
     raise GardenError(node, "Use a compass direction such as east, or a direction parameter.")
 
 
-def sensor_call(node):
-    sensor, args = arguments(node)
+def sensor_direction(node, sensor, args):
     if sensor not in SENSORS | NUMERIC_SENSORS:
         raise GardenError(node, "Use a garden test such as empty_bed(north) or has_water().")
     if sensor in NUMERIC_SENSORS and args:
         raise GardenError(node, f"Use {sensor}() without arguments.")
     if len(args) > 1 or (sensor == "clear" and not args) or (sensor in {"has_water", "has_reach_tool", "has_harvest_hook"} and args):
         raise GardenError(node, "Check the direction arguments for this garden test.")
-    return sensor, direction(args[0]) if args else ""
+    return direction(args[0]) if args else ""
+
+
+def campaign_argument(node, command, args):
+    if len(args) != 1 or not isinstance(args[0], ast.Constant) or not isinstance(args[0].value, str):
+        raise GardenError(node, f"Pass one quoted name to {command}().")
+    return args[0].value
 
 
 def expression(node, routines, parameters, local_names, depth=0):
@@ -84,7 +90,10 @@ def expression(node, routines, parameters, local_names, depth=0):
     if isinstance(node, ast.Call):
         if isinstance(node.func, ast.Name) and node.func.id in routines:
             raise GardenError(node, "Assign the function result to a variable before using it here.")
-        sensor, target = sensor_call(node)
+        sensor, args = arguments(node)
+        if sensor in CAMPAIGN_QUERIES:
+            return {"op": "campaign_query", "name": sensor, "item": campaign_argument(node, sensor, args)}
+        target = sensor_direction(node, sensor, args)
         if target and target not in DIRECTIONS and target not in parameters:
             raise GardenError(node, "Use a compass direction or a direction parameter.")
         return {"op": "sensor", "name": sensor, "direction": target}
@@ -181,7 +190,10 @@ def lower(source):
                     }
                     emit("diagnostic", node.lineno)
                     continue
-                if command in ACTIONS and command not in routines and (command != "till" or command not in routine_names):
+                if command == "buy_research" and command not in routines and command not in routine_names:
+                    details[str(len(lines))] = {"research_id": campaign_argument(node.value, command, args)}
+                    emit("buy_research", node.lineno)
+                elif command in ACTIONS and command not in routines and (command != "till" or command not in routine_names):
                     counts = (0, 1) if command in {"plant", "water", "gather"} else (int(command == "hop"),)
                     if len(args) not in counts:
                         raise GardenError(node, f"Check the arguments for {command}().")
