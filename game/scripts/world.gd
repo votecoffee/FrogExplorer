@@ -80,6 +80,7 @@ var next_pond_splash_voice=0
 var wildlife: PondWildlife
 var vegetation: WoodlandVegetation
 var foreground_bark: Material
+var canopy_material: ShaderMaterial
 
 func activate():
  staging=false
@@ -182,6 +183,7 @@ func _expand_woodland(clearing_material: Material) -> void:
  var expansion := WoodlandExpansion.new()
  expansion.name = "WoodlandExpansion"
  expansion.ground_at = ground_height
+ expansion.canopy_material = canopy_material
  expansion.floor_material = clearing_material
  if clearing_material is ShaderMaterial:
   expansion.floor_material = clearing_material.duplicate()
@@ -668,7 +670,7 @@ func _woodland():
  foreground_bark = _wood_material(distant_bark)
  var bark := foreground_bark
  var birch_bark := Trees.bark_material(Trees.BIRCH,null,null)
- var foliage := Plants.material()
+ canopy_material = Plants.canopy_material(Plants.crown_texture())
  var roots := Forms.start()
  var shared_bark := _shared_bark()
  var positions=[Vector2(3.6,3.4),Vector2(-3.9,2.5),Vector2(4.2,-1.4),Vector2(-3.5,-3.5)]
@@ -699,7 +701,8 @@ func _woodland():
   var crown := Trees.starter_crown(species,h,radius,737+i)
   var forks: MeshInstance3D = mesh_instance(crown[0],birch_bark if species==Trees.BIRCH else shared_bark,Vector3.ZERO,Vector3.ONE,tree)
   forks.layers |= POND_REFLECTION_SOURCES
-  var canopy: MeshInstance3D = mesh_instance(crown[1],foliage,Vector3.ZERO,Vector3.ONE,tree)
+  var canopy: MeshInstance3D = mesh_instance(crown[1],canopy_material,Vector3.ZERO,Vector3.ONE,tree)
+  canopy.extra_cull_margin = .20
   canopy.layers |= POND_REFLECTION_SOURCES
   Forms.roots(roots,base,radius,5,457+i,ground_height,Color(.68,.63,.46))
   var record={"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":[canopy,forks],"collider":trunk_collider,"species":species}
@@ -765,7 +768,6 @@ func _add_great_oak() -> void:
  Forms.tube(main_fork,[Vector3(.12,5.6,0),Vector3(.64,8.7,-.07),Vector3(1.72,12.1,-.80),Vector3(3.1,15.1,-1.62),Vector3(3.55,17.0,-2.16)],
   [1.02,.91,.64,.39,.13],Color.WHITE,12)
  mesh_instance(Forms.finish(main_fork),limbs,Vector3.ZERO,Vector3.ONE,tree)
- var leaves := Plants.material()
  var foliage_rng := RandomNumberGenerator.new()
  foliage_rng.seed = 10799
  for index in 14:
@@ -788,11 +790,13 @@ func _add_great_oak() -> void:
    var shape := Vector3(1.80+.28*sin(index*2.3),.96+.36*cos(index),1.5+.24*cos(index*1.9))
    var foliage := Forms.start()
    Trees.leaf_bough(foliage,Vector3.ZERO,shape,foliage_rng,true,Trees.OAK)
-   var crown: MeshInstance3D = mesh_instance(Forms.finish(foliage),leaves,end+Vector3.UP*.53,Vector3.ONE,tree)
+   var crown: MeshInstance3D = mesh_instance(Forms.finish(foliage),canopy_material,end+Vector3.UP*.53,Vector3.ONE,tree)
+   crown.extra_cull_margin = .20
    record.canopy.append(crown)
  var top := Forms.start()
  Trees.leaf_bough(top,Vector3.ZERO,Vector3(2.7,1.4,2.48),foliage_rng,true,Trees.OAK)
- var crown: MeshInstance3D = mesh_instance(Forms.finish(top),leaves,Vector3(1.1,18.1,-.75),Vector3.ONE,tree)
+ var crown: MeshInstance3D = mesh_instance(Forms.finish(top),canopy_material,Vector3(1.1,18.1,-.75),Vector3.ONE,tree)
+ crown.extra_cull_margin = .20
  record.canopy.append(crown)
  trees.append(record)
 
@@ -911,6 +915,7 @@ func _details():
  var sedges:=MultiMeshInstance3D.new()
  sedges.name="PennsylvaniaSedge"
  sedges.multimesh=mm
+ sedges.extra_cull_margin=.16
  sedges.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(sedges)
  _shore_objects()
@@ -973,6 +978,7 @@ func _pond_margin() -> void:
  bank.name = "ShorelineSedge"
  bank.multimesh = plants
  bank.material_override = sedge_material
+ bank.extra_cull_margin = .16
  bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(bank)
  var bask := PondWildlife.BASK_POINT

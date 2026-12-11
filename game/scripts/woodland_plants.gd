@@ -11,12 +11,56 @@ const DRY_SEDGE := &"PennsylvaniaSedge"
 const SPECIES := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE]
 const SOIL_TONE := Color(.165,.115,.073)
 
-static func material() -> StandardMaterial3D:
+static func material() -> ShaderMaterial:
+ var leaves := ShaderMaterial.new()
+ leaves.shader = preload("res://shaders/woodland_foliage.gdshader")
+ return leaves
+
+static func canopy_material(pattern: Texture2D) -> ShaderMaterial:
+ var leaves := material()
+ leaves.set_shader_parameter("canopy",true)
+ leaves.set_shader_parameter("wind_strength",.19)
+ leaves.set_shader_parameter("crown_leaves",pattern)
+ return leaves
+
+static func distant_material() -> StandardMaterial3D:
  var leaves := StandardMaterial3D.new()
  leaves.vertex_color_use_as_albedo = true
  leaves.cull_mode = BaseMaterial3D.CULL_DISABLED
  leaves.roughness = .91
  return leaves
+
+static func crown_texture() -> ImageTexture:
+ # A repeating grayscale pattern of overlapping leaves. The canopy meshes supply tint.
+ const SIZE := 192
+ var image := Image.create_empty(SIZE,SIZE,false,Image.FORMAT_RGBA8)
+ image.fill(Color(0,0,0,0))
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 29721
+ for index in 424:
+  var center := Vector2i(rng.randi_range(0,SIZE-1),rng.randi_range(0,SIZE-1))
+  var length := rng.randf_range(5.2,10.3)
+  var width := length*rng.randf_range(.39,.65)
+  var direction := Vector2.from_angle(rng.randf_range(0,TAU))
+  var across := direction.orthogonal()
+  var tone := rng.randf_range(.53,.99)
+  var extent := ceili(length)+1
+  for y in range(-extent,extent+1):
+   for x in range(-extent,extent+1):
+    var pixel := Vector2(x,y)+Vector2(.5,.5)
+    var along := pixel.dot(direction)/length
+    var across_leaf := pixel.dot(across)/width
+    var edge := absf(across_leaf)+along*along
+    if edge>=1.0:
+     continue
+    var margin := 1.0-smoothstep(.80,1.0,edge)
+    var vein := (1.0-smoothstep(.015,.13,absf(across_leaf)))*.13
+    var shade := clampf(tone*(.89+.14*across_leaf)+vein,0.0,1.0)
+    var at := Vector2i(posmod(center.x+x,SIZE),posmod(center.y+y,SIZE))
+    var previous := image.get_pixelv(at)
+    image.set_pixelv(at,previous.blend(Color(shade,shade,shade,margin)))
+ image.generate_mipmaps()
+ return ImageTexture.create_from_image(image)
 
 static func mesh_for(species: StringName, leaves: Material) -> ArrayMesh:
  var surface := Forms.start()

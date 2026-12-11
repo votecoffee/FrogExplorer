@@ -59,7 +59,7 @@ static func starter_crown(species: StringName, height: float, radius: float, see
  var crown := Vector3.UP*height
  var leader := crown+direction*(height*.15)+Vector3.UP*(height*.19)
  Forms.tube(wood,[crown-Vector3.UP*(height*.19),crown+direction*.06,leader],[radius*.68,radius*.41,.018],Color.WHITE,7)
- Forms.cluster(leaves,leader,Vector3(.53,.64,.57),rng.randf(),tone,9,5)
+ _crown_clump(leaves,leader,Vector3(.53,.64,.57),rng.randf(),tone,9,5)
  var pine := species==PINE
  var slender := species==BIRCH
  for branch in 12 if pine else 7:
@@ -92,7 +92,7 @@ static func _oak(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenera
    var offshoot := elbow+lateral*.83+span*.31+Vector3.UP*1.07
    Forms.tube(wood,[elbow,elbow.lerp(offshoot,.58),offshoot],[.070,.039,.009],Color.WHITE,5)
    leaf_bough(leaves,offshoot,Vector3(.82,.55,.68),rng,false,OAK)
- Forms.cluster(leaves,Vector3(.54,7.31,.21),Vector3(1.34,1.04,1.14),.2,LEAF_TONES[OAK])
+ _crown_clump(leaves,Vector3(.54,7.31,.21),Vector3(1.34,1.04,1.14),.2,LEAF_TONES[OAK])
 
 static func _pine(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
  Forms.tube(wood,[Vector3(0,-.12,0),Vector3(.03,.7,0),Vector3(.07,2.8,.10),Vector3(-.08,5.1,.08),Vector3(.23,7.5,.18),Vector3(.46,8.35,.10)],
@@ -108,14 +108,14 @@ static func _pine(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGener
    var tip := start+radial*length+Vector3.UP*rng.randf_range(.16,.43)
    Forms.tube(wood,[start,elbow,tip],[.11-tier*.014,.043,.010],Color.WHITE,5)
    var tone: Color = LEAF_TONES[PINE]
-   Forms.cluster(leaves,elbow.lerp(tip,.63),Vector3(.77,.38,.67)*(1.0-tier*.064),angle,tone,7,3)
+   _crown_clump(leaves,elbow.lerp(tip,.63),Vector3(.77,.38,.67)*(1.0-tier*.064),angle,tone,7,3)
    if detailed:
     var side := Vector3(-radial.z,0,radial.x)
     for offset in [-1,1]:
      var spray: Vector3 = tip-radial*.35+side*offset*length*.25
-     Forms.cluster(leaves,spray,Vector3(.62,.22,.47),angle+offset,tone.lightened(.035),6,3)
+     _crown_clump(leaves,spray,Vector3(.62,.22,.47),angle+offset,tone.lightened(.035),6,3)
      _twig_sprays(leaves,spray,Vector3(.47,.25,.43),tone,rng,PINE)
- Forms.cluster(leaves,Vector3(.27,7.99,.15),Vector3(.53,.75,.49),2.4,LEAF_TONES[PINE])
+ _crown_clump(leaves,Vector3(.27,7.99,.15),Vector3(.53,.75,.49),2.4,LEAF_TONES[PINE])
 
 static func _birch(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
  for trunk in 3:
@@ -133,7 +133,7 @@ static func _birch(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGene
    var tip := elbow.lerp(terminal,.66)+outward*rng.randf_range(.65,1.19)
    Forms.tube(wood,[fork,fork.lerp(tip,.58)+outward*.13,tip],[.071,.031,.009],Color.WHITE,5)
    leaf_bough(leaves,tip,Vector3(.84,.68,.73),rng,detailed,BIRCH)
-  Forms.cluster(leaves,terminal,Vector3(.92,.76,.72),angle,LEAF_TONES[BIRCH],7,4)
+  _crown_clump(leaves,terminal,Vector3(.92,.76,.72),angle,LEAF_TONES[BIRCH],7,4)
 
 static func _willow(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
  Forms.tube(wood,[Vector3(0,-.20,0),Vector3(.04,.41,.03),Vector3(.28,1.63,-.16),Vector3(.80,3.37,-.34),Vector3(1.51,5.2,-.67)],
@@ -146,8 +146,8 @@ static func _willow(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGen
   var tip := arch+direction*rng.randf_range(.59,1.16)+Vector3.UP*.31
   Forms.tube(wood,[start,start.lerp(arch,.45)-direction*.18,arch,tip],[.144-.012*branch,.104,.050,.011],Color.WHITE,6)
   var tone: Color = LEAF_TONES[WILLOW]
-  Forms.cluster(leaves,arch+direction*.32,Vector3(1.06,.59,.95),angle,tone,8,4)
-  Forms.cluster(leaves,tip-Vector3.UP*.38,Vector3(.64,.96,.57),angle,tone.lightened(.03),7,4)
+  _crown_clump(leaves,arch+direction*.32,Vector3(1.06,.59,.95),angle,tone,8,4)
+  _crown_clump(leaves,tip-Vector3.UP*.38,Vector3(.64,.96,.57),angle,tone.lightened(.03),7,4)
   if detailed:
    for index in 3:
     var sideways := direction.rotated(Vector3.UP,-.8+.8*index)
@@ -158,11 +158,23 @@ static func _willow(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGen
 static func leaf_bough(surface: SurfaceTool, center: Vector3, size: Vector3,
                        rng: RandomNumberGenerator, detailed: bool, species: StringName) -> void:
  var tone: Color = LEAF_TONES[species]
- Forms.cluster(surface,center,size,rng.randf()*TAU,tone,8 if detailed else 6,4 if detailed else 3)
- if detailed:
-  var offset := Vector3(rng.randf_range(-.65,.65),.31,rng.randf_range(-.63,.63))*size
-  Forms.cluster(surface,center+offset,size*.61,rng.randf()*TAU,tone.lightened(.04),6,3)
-  _twig_sprays(surface,center,size,tone,rng,species)
+ var phase := rng.randf()*TAU
+ if not detailed:
+  _crown_clump(surface,center,size,phase,tone,6,3)
+  return
+ _crown_clump(surface,center,size*.79,phase,tone,9,4)
+ for index in 3:
+  var angle := phase+2.37*index
+  var rise := .28 if species==PINE else .59
+  var offset := Vector3(cos(angle)*.60,rng.randf_range(-.31,rise),sin(angle)*.60)*size
+  var shape := size*rng.randf_range(.45,.60)
+  _crown_clump(surface,center+offset,shape,angle,tone.lightened(.028*(index+1)),6,3)
+ _twig_sprays(surface,center,size,tone,rng,species)
+
+static func _crown_clump(surface: SurfaceTool, center: Vector3, size: Vector3, angle: float,
+                         tone: Color, sides: int = 7, rows: int = 4) -> void:
+ tone.a = .56
+ Forms.cluster(surface,center,size,angle,tone,sides,rows)
 
 static func _twig_sprays(surface: SurfaceTool, center: Vector3, size: Vector3, tone: Color,
                          rng: RandomNumberGenerator, species: StringName) -> void:

@@ -38,6 +38,7 @@ func _batch(label: String, mesh: Mesh, material: Material,
  batch.name = label
  batch.multimesh = instances
  batch.material_override = material
+ batch.extra_cull_margin = .16
  batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(batch)
 

@@ -234,6 +234,8 @@ when you get close. [Woodland reference species](ASSET_CREDITS.md#woodland-speci
 The trail's worn soil continues from the clearing into the woodland. Look for
 oak and birch litter, pine needle bundles, and patches of moss around the trees.
 The larger lake has pebble bars and driftwood along the shallows.
+Nearby crowns filter light through gaps in the leaves. The breeze moves
+the crowns, fern fronds, and cattail tops while the roots stay in place.
 
 Woodland trunks narrow toward the top, and the frog follows that taper as it climbs. The leaning tree on the west bank has a wide branch perch. Climb to just below the branch, circle to face its tip, then jump outward and hold movement along the branch. You can also circle to the side above the branch and climb down with the left stick, S, or Down. On the branch, change direction to walk along it or hop sideways to the forest floor. You can turn back and walk onto the same trunk, or follow the branch to its tip and jump toward the next trunk. Keep holding movement toward the next tree to catch the bark and climb. Above the higher branch, circle to the north side of that trunk and climb down onto the second perch. Walk toward the tip to get within tongue range of the fly above the branch. Watch for short darts between slower stretches of flight. The jaw opens before the tongue extends, and the frog finishes the swallow after the tongue returns. The catch prompt appears when a fly is in range with a clear path, and the tongue needs that path until it reaches the fly. The red-eyed tree frog alternates diagonal pairs of feet on the bark.
 

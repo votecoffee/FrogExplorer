@@ -20,6 +20,7 @@ const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -
 
 var ground_at: Callable
 var floor_material: Material
+var canopy_material: Material
 var bark_color: Texture2D
 var bark_normal: Texture2D
 var rng := RandomNumberGenerator.new()
@@ -180,13 +181,13 @@ func _forest() -> void:
  var grove := Node3D.new()
  grove.name = "MixedForest"
  add_child(grove)
- var foliage := Plants.material()
+ var distant_foliage := Plants.distant_material()
  var detailed_meshes: Dictionary = {}
  var simple_meshes: Dictionary = {}
  for species: StringName in Trees.SPECIES:
   var bark := Trees.bark_material(species,bark_color,bark_normal)
-  detailed_meshes[species] = Trees.prototype(species,bark,foliage,true)
-  simple_meshes[species] = Trees.prototype(species,bark,foliage,false)
+  detailed_meshes[species] = Trees.prototype(species,bark,canopy_material,true)
+  simple_meshes[species] = Trees.prototype(species,bark,distant_foliage,false)
  _trail_groves(grove,detailed_meshes)
  litter_sites.append({"point":OAK_POINT,"species":Trees.OAK,"spread":4.1})
  for row in range(-3, 4):
@@ -261,6 +262,7 @@ func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array) ->
  var instance := MultiMeshInstance3D.new()
  instance.name = label
  instance.multimesh = batch
+ instance.extra_cull_margin = .20
  instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  parent.add_child(instance)
 

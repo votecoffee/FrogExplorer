@@ -406,6 +406,15 @@ func check_expanded_woodland(game) -> void:
  check(pond.Trees.SPECIES.all(func(species):return grove.has_node(NodePath(species)))
   and pond.Plants.SPECIES.all(func(species):return understory.has_node(NodePath(species))),
   "The route and lakeshore contain all four tree species and seven understory species")
+ var cattail: Mesh = understory.get_node("BroadleafCattail").multimesh.mesh
+ var leaves := cattail.surface_get_material(0) as ShaderMaterial
+ var trail_oak: Mesh = grove.get_node("WhiteOak").multimesh.mesh
+ var distant_oak: Mesh = expansion.get_node("MixedForest/Grove_0_0/WhiteOak").multimesh.mesh
+ check(leaves!=null and leaves.shader==pond.canopy_material.shader
+  and pond.canopy_material.get_shader_parameter("crown_leaves") is Texture2D
+  and trail_oak.surface_get_material(1)==pond.canopy_material
+  and distant_oak.surface_get_material(1) is StandardMaterial3D,
+  "Near crowns and shoreline plants use the wind material while distant crowns use their simpler material")
  check(pond.has_node("GreatOak/SurfaceRoots") and pond.has_node("ClearingTreeRoots"),
   "Curved surface roots are present at the Great Oak and in the starting clearing")
  var wildlife := expansion.get_node("LakeWildlife")
