@@ -486,6 +486,7 @@ func check_expanded_woodland(game) -> void:
  visitors.seconds = clock
  visitors._process(0.0)
  check_heron_behavior(game,visitors)
+ check_heron_flight(game,visitors)
  check_shore_wildlife_reactions(game,visitors)
  check_woodland_fauna(pond)
  check_land_reactions(game,pond.land_fauna)
@@ -639,6 +640,88 @@ func check_heron_behavior(game, visitors: Node3D) -> void:
   candidate.look_yaw = 0.0
  visitors.seconds = clock
  visitors._process(0.0)
+
+func check_heron_flight(game, visitors: Node3D) -> void:
+ var clock: float = visitors.seconds
+ var world: WoodlandWorld = game.woodland
+ var actor: Dictionary = visitors.herons[0]
+ var bird: Node3D = actor.node
+ var wing: Node3D = actor.wings[0].shoulder
+ visitors.seconds = 5.44
+ visitors._walk_herons(0.0)
+ var start := bird.global_position
+ var original_contact: Vector3 = actor.legs[0].sole.global_position
+ var near := bird.to_global(Vector3(.32,.20,-.16))
+ sample_wildlife_frog(game,near)
+ visitors.seconds += .02
+ visitors._walk_herons(.02)
+ check(not actor.flight.is_empty() and bird.global_position.distance_to(start)<.004
+  and visitors.herons[1].flight.is_empty(),
+  "A frog within the flush radius launches one heron without jumping its position")
+ if not actor.flight.is_empty():
+  var shallow_water := true
+  for frame in 95:
+   visitors.seconds += .02
+   visitors._walk_herons(.02)
+   shallow_water = shallow_water and not world.wildlife_ground_dry(Vector2(bird.position.x,bird.position.z))
+  var stroke := wing.rotation.z
+  visitors.seconds += .17
+  visitors._walk_herons(.17)
+  check(shallow_water and bird.position.y>2.30 and bird.global_position.distance_to(start)>4.0
+   and wing.visible and absf(wing.rotation.z-stroke)>.15 and actor.neck_mesh.scale.y<.5
+   and actor.legs[0].sole.position.z>.40,
+   "The heron flies over open water with active wings, a tucked neck and trailing feet")
+  var earlier_approach: float = actor.flight.next_approach
+  while visitors.seconds<earlier_approach+.14:
+   visitors.seconds += .02
+   visitors._walk_herons(.02)
+  check(not is_finite(actor.flight.landing_at) and actor.flight.next_approach>=earlier_approach+5.0
+   and bird.position.y>2.30,
+   "The heron stays on its circuit when a frog blocks the landing area")
+
+  world.update_wildlife_players(game.party.records)
+  var open_approach: float = actor.flight.next_approach
+  while visitors.seconds<open_approach+.52:
+   visitors.seconds += .02
+   visitors._walk_herons(.02)
+  var approaching := is_finite(actor.flight.landing_at) and bird.position.y<2.40
+  var before_abort := bird.global_position
+  sample_wildlife_frog(game,near)
+  visitors.seconds += .02
+  visitors._walk_herons(.02)
+  var smooth_abort := bird.global_position.distance_to(before_abort)<.005 and not is_finite(actor.flight.landing_at)
+  world.update_wildlife_players(game.party.records)
+  for frame in 39:
+   visitors.seconds += .02
+   visitors._walk_herons(.02)
+  check(approaching and smooth_abort and bird.global_position.y>before_abort.y+.10,
+   "A frog entering during descent sends the heron back up from its current position")
+  var deadline: float = actor.flight.next_approach+2.0
+  while not actor.flight.is_empty() and visitors.seconds<deadline:
+   visitors.seconds += .02
+   visitors._walk_herons(.02)
+  var above_bed := bird.position.y>-.25 and not world.wildlife_ground_dry(Vector2(bird.position.x,bird.position.z))
+  check(actor.flight.is_empty() and bird.global_position.distance_to(start)<.005 and above_bed
+   and not wing.visible and absf(bird.rotation.z)<.002
+   and actor.legs[0].sole.global_position.distance_to(original_contact)<.004,
+   "The clear approach ends at the original shallow foothold with wings folded and bank removed")
+  visitors.seconds += .02
+  visitors._walk_herons(.02)
+  check(bird.global_position.distance_to(start)<.015 and actor.neck_mesh.scale.is_equal_approx(Vector3.ONE),
+   "The grounded heron resumes its routine with no step or neck-shape jump")
+
+ world.update_wildlife_players(game.party.records)
+ for candidate in visitors.herons:
+  candidate.flight = {}
+  candidate.flight_cooldown = 0.0
+  candidate.paused_for = 0.0
+  candidate.skipped_pass = -1
+  candidate.watch_until = -INF
+  candidate.ripple_at = -INF
+  candidate.alert = 0.0
+  candidate.look_yaw = 0.0
+ visitors.seconds = clock
+ visitors._walk_herons(0.0)
 
 func check_shore_wildlife_reactions(game, visitors: Node3D) -> void:
  var clock: float = visitors.seconds

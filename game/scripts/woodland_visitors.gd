@@ -13,6 +13,15 @@ const HERON_STEPS := 6
 const HERON_THIGH := .266
 const HERON_SHIN := .337
 const HERON_BILL_TIP := Vector3(0,-.026,-.303)
+const HERON_FLUSH_RADIUS := .74
+const HERON_LANDING_RADIUS := 1.68
+const HERON_LIFTOFF := 1.60
+const HERON_LAP := 5.75
+const HERON_APPROACH := 1.78
+const HERON_FLIGHT_HEIGHT := 2.65
+const HERON_INLAND_STRETCH := 4.10
+const HERON_BANK_STRETCH := 3.20
+const HERON_OFFSHORE_ENTRY := 5.55
 const STRIDER_HOP := .24
 const STRIDER_REST := .59
 const STRIDER_REJOIN := 1.20
@@ -63,8 +72,10 @@ func _heron(angle: float) -> void:
   Vector4(.252,.132,.042,.033),Vector4(.315,.135,.015,.008)
  ],slate,Color("#b2ada1"),Meshes.material(Meshes.FEATHERS))
  var legs: Array[Dictionary] = []
+ var wings: Array[Dictionary] = []
  for side: float in [-1.0,1.0]:
   _piece(chest,Color("#526b80"),Vector3(side*.075,.105,.042),Vector3(.14,.19,.42)).rotation.z = side*.10
+  wings.append(_heron_wing(chest,side))
   var hip := Vector3(side*.072,.55,.025)
   var joint := hip-Vector3.UP*HERON_THIGH
   var sole := _pivot(bird,Vector3(side*.072,.014,.025))
@@ -76,7 +87,7 @@ func _heron(angle: float) -> void:
   _link(sole,dark,Vector3.ZERO,Vector3(0,-.007,.043),.012)
   legs.append({"hip":hip,"upper":upper,"lower":lower,"sole":sole,"toes":toes})
  var neck := _pivot(chest,Vector3(0,.13,-.146))
- _heron_neck(neck)
+ var neck_mesh := _heron_neck(neck)
  var head := _pivot(neck,Vector3(0,.390,-.205))
  _piece(head,Color("#d1cec2"),Vector3.ZERO,Vector3(.104,.108,.196))
  _piece(head,dark,Vector3(0,.033,.007),Vector3(.101,.046,.149))
@@ -107,11 +118,12 @@ func _heron(angle: float) -> void:
  ripple.material_override = water
  ripple.hide()
  add_child(ripple)
- herons.append({"node":bird,"chest":chest,"neck":neck,"head":head,"jaw":jaw,"legs":legs,"route":route,
+ herons.append({"node":bird,"chest":chest,"neck":neck,"neck_mesh":neck_mesh,"head":head,"jaw":jaw,
+  "legs":legs,"wings":wings,"route":route,"flight":{},"flight_cooldown":0.0,
   "phase":herons.size()*4.3,"paused_for":0.0,"watch_until":-INF,"alert":0.0,"look_yaw":0.0,
   "skipped_pass":-1,"ripple":ripple,"ripple_at":-INF})
 
-func _heron_neck(neck: Node3D) -> void:
+func _heron_neck(neck: Node3D) -> MeshInstance3D:
  # A smooth S profile in the sagittal plane, with a vertical first segment to fix the tube frame.
  var profile := PackedVector3Array([Vector3(0,-.025,.016),Vector3(0,.032,-.015),
   Vector3(0,.091,-.085),Vector3(0,.136,-.113),Vector3(0,.188,-.100),
@@ -135,6 +147,55 @@ func _heron_neck(neck: Node3D) -> void:
  mesh.material_override = skin
  mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  neck.add_child(mesh)
+ return mesh
+
+func _heron_wing(chest: Node3D, side: float) -> Dictionary:
+ var shoulder := _pivot(chest,Vector3(side*.081,.102,-.064))
+ var wrist := _pivot(shoulder,Vector3(side*.414,0.0,.014))
+ # Span, leading edge, feathered trailing edge, and camber in each cross-section.
+ _heron_feathers(shoulder,side,[
+  Vector4(0,-.059,.145,.022),Vector4(.081,-.087,.250,.048),
+  Vector4(.183,-.092,.269,.044),Vector4(.275,-.087,.245,.032),
+  Vector4(.347,-.072,.208,.019),Vector4(.449,-.042,.163,.010)
+ ],Color("#74889b"))
+ _heron_feathers(wrist,side,[
+  Vector4(-.035,-.066,.161,.016),Vector4(.044,-.057,.182,.022),
+  Vector4(.137,-.047,.187,.020),Vector4(.221,-.014,.192,.017),
+  Vector4(.297,.027,.207,.013),Vector4(.363,.062,.205,.010),
+  Vector4(.415,.095,.194,.006),Vector4(.444,.122,.174,.004),
+  Vector4(.455,.146,.151,.002)
+ ],Color("#586c83"))
+ shoulder.hide()
+ return {"shoulder":shoulder,"wrist":wrist,"side":side}
+
+func _heron_feathers(hinge: Node3D, side: float, profile: Array[Vector4], coverts: Color) -> void:
+ const CHORD := 7
+ var surface := Forms.start()
+ var ink := Color("#344350")
+ for face: float in [-1.0,1.0]:
+  for row in profile.size()-1:
+   for column in CHORD:
+    var a := Vector2i(row,column)
+    var b := Vector2i(row,column+1)
+    var c := Vector2i(row+1,column)
+    var d := Vector2i(row+1,column+1)
+    var corners := [a,c,b,b,c,d] if face*side>0.0 else [a,b,c,b,d,c]
+    for corner: Vector2i in corners:
+     var band := profile[corner.x]
+     var chord := corner.y/float(CHORD)
+     var tint := coverts.lerp(ink,smoothstep(.40,.95,chord))
+     if face<0.0:
+      tint = tint.darkened(.20)
+     surface.set_color(tint)
+     surface.set_uv(Vector2(chord,band.x))
+     var fray := .010*sin(corner.x*2.15)*smoothstep(.63,1.0,chord)*smoothstep(.006,.10,band.z-band.y)
+     var camber := band.w*(sin(PI*chord)*(.65+.35*face)+.16*(1.0-chord))
+     surface.add_vertex(Vector3(side*band.x,camber,lerpf(band.y,band.z,chord)+fray))
+ var mesh := MeshInstance3D.new()
+ mesh.mesh = Forms.finish(surface)
+ mesh.material_override = Meshes.material(Meshes.FEATHERS)
+ mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ hinge.add_child(mesh)
 
 func _muskrat(angle: float) -> void:
  var rat := _new_animal("Muskrat",muskrats.size())
@@ -215,8 +276,13 @@ func _process(delta: float) -> void:
 func _walk_herons(delta: float) -> void:
  for actor in herons:
   var bird: Node3D = actor.node
+  if not actor.flight.is_empty():
+   _fly_heron(actor,delta)
+   continue
   var route: PackedVector2Array = actor.route
   var time := maxf(0.0,seconds+actor.phase-actor.paused_for)
+  var previous_time := maxf(0.0,time-delta)
+  var grounded := _heron_on_both_feet(previous_time)
   var pass_number := floori(time/HERON_PASS)
   var frog := nearest_frog(bird.to_global(Vector3.UP*.48),frog_positions,2.35)
   if delta>0.0 and frog.is_finite():
@@ -224,15 +290,19 @@ func _walk_herons(delta: float) -> void:
   var watch: bool = seconds<actor.watch_until
   if delta>0.0:
    if watch:
-    var last_beat := fposmod(maxf(0.0,time-delta),HERON_PASS)
+    var last_beat := fposmod(previous_time,HERON_PASS)
     if last_beat>=5.18 and last_beat<6.74:
      actor.skipped_pass = pass_number
-    var last_mark := _heron_mark(time-delta)
-    var step := fposmod(last_mark,1.0)
-    if last_mark>=HERON_STEPS or step<=.13 or step>=.95:
+    if grounded:
      actor.paused_for += delta
-     time = maxf(0.0,time-delta)
+     time = previous_time
    actor.alert = move_toward(actor.alert,1.0 if watch else 0.0,delta*(4.7 if watch else 1.6))
+   if seconds>=actor.flight_cooldown and grounded:
+    var too_close := nearest_frog(bird.to_global(Vector3.UP*.24),frog_positions,HERON_FLUSH_RADIUS)
+    if too_close.is_finite():
+     _launch_heron(actor,previous_time,too_close)
+     _fly_heron(actor,delta)
+     continue
   pass_number = floori(time/HERON_PASS)
   var beats := fposmod(time,HERON_PASS)
   var backwards := pass_number%2==1
@@ -282,6 +352,161 @@ func _walk_herons(delta: float) -> void:
    var foot := contact.origin+Vector3.UP*(.157*foot_lift)
    _pose_heron_leg(bird,actor.legs[index],foot,contact.basis.z,foot_lift)
   _heron_ripple(actor,old_tip,head.to_global(HERON_BILL_TIP),strike,delta)
+
+func _heron_on_both_feet(time: float) -> bool:
+ var mark := _heron_mark(maxf(0.0,time))
+ var swing := fposmod(mark,1.0)
+ return mark>=HERON_STEPS or swing<=.13 or swing>=.95
+
+func _launch_heron(actor: Dictionary, wade_time: float, frog: Vector3) -> void:
+ var bird: Node3D = actor.node
+ var point := Vector2(bird.position.x,bird.position.z)
+ var inward := (lake_center-point).normalized()
+ var lateral := Vector2(inward.y,-inward.x)
+ var threat := to_local(frog)-bird.position
+ if lateral.dot(Vector2(threat.x,threat.z))>0.0:
+  lateral = -lateral
+ var feet := PackedVector3Array()
+ for leg in actor.legs:
+  feet.append(bird.transform*leg.sole.position)
+ actor.flight = {
+  "started_at":seconds,"wade_time":wade_time,"perch":bird.position,"yaw":bird.rotation.y,
+  "inland":inward,"alongshore":lateral,"feet":feet,
+  "neck_rotation":actor.neck.rotation,"head_yaw":actor.head.rotation.y,
+  "chest_height":actor.chest.position.y,"chest_pitch":actor.chest.rotation.x,"jaw":actor.jaw.rotation.x,
+  "leg_start":bird.position,"leg_yaw":bird.rotation.y,"leg_at":seconds,
+  "leg_wings":0.0,"leg_tuck":0.0,"leg_feet":0.0,"leg_bank":0.0,
+  "wings":0.0,"tuck":0.0,"feet_trailing":0.0,
+  "landing_at":INF,"next_approach":seconds+HERON_LIFTOFF+HERON_LAP*.75
+ }
+ actor.skipped_pass = floori(wade_time/HERON_PASS)
+
+func _heron_go_around(flight: Dictionary, bird: Node3D) -> void:
+ flight.leg_start = bird.position
+ flight.leg_yaw = bird.rotation.y
+ flight.leg_at = seconds
+ flight.leg_wings = flight.wings
+ flight.leg_tuck = flight.tuck
+ flight.leg_feet = flight.feet_trailing
+ flight.leg_bank = bird.rotation.z
+ flight.landing_at = INF
+ flight.next_approach = seconds+HERON_LIFTOFF+HERON_LAP*.75
+
+func _fly_heron(actor: Dictionary, delta: float) -> void:
+ var flight: Dictionary = actor.flight
+ var bird: Node3D = actor.node
+ var perch: Vector3 = flight.perch
+ var inland: Vector2 = flight.inland
+ var side: Vector2 = flight.alongshore
+ var home := Vector2(perch.x,perch.z)
+ var entry := home+inland*HERON_OFFSHORE_ENTRY
+ var height := perch.y+HERON_FLIGHT_HEIGHT
+ var landing := is_finite(flight.landing_at)
+ if delta>0.0 and (landing or seconds>=flight.next_approach):
+  var blocked := nearest_frog(to_global(perch+Vector3.UP*.28),frog_positions,HERON_LANDING_RADIUS).is_finite()
+  if landing and blocked:
+   _heron_go_around(flight,bird)
+   landing = false
+  elif not landing:
+   if blocked:
+    var loops := 1+floori((seconds-flight.next_approach)/HERON_LAP)
+    flight.next_approach += HERON_LAP*loops
+   else:
+    flight.landing_at = flight.next_approach
+    landing = true
+ var leg_age: float = seconds-flight.leg_at
+ var flight_age: float = seconds-flight.started_at
+ var bank := -.24*signf(inland.cross(side))
+ var yaw: float
+ var point: Vector2
+ var y := height
+ var wings := 1.0
+ var tuck := 1.0
+ var feet := 1.0
+ var reached_water := false
+ if landing:
+  var approach := clampf((seconds-flight.landing_at)/HERON_APPROACH,0.0,1.0)
+  var t := approach*(2.0-approach)
+  var exit_point := entry-inland*HERON_INLAND_STRETCH+side*HERON_BANK_STRETCH
+  var turn := exit_point-side*.88
+  var brake := home-inland*.23+side*.45
+  point = exit_point.bezier_interpolate(turn,brake,home,t)
+  var bearing := exit_point.bezier_derivative(turn,brake,home,t)
+  yaw = lerp_angle(_yaw(bearing),flight.yaw,smoothstep(.46,.97,approach))
+  y = lerpf(height,perch.y,smoothstep(.08,1.0,approach))
+  bank *= 1.0-smoothstep(0.0,.43,approach)
+  tuck = 1.0-smoothstep(.37,.94,approach)
+  feet = 1.0-smoothstep(.28,.98,approach)
+  wings = 1.0-smoothstep(.73,1.0,approach)
+  reached_water = approach>=1.0
+ elif leg_age<HERON_LIFTOFF:
+  var t := clampf(leg_age/HERON_LIFTOFF,0.0,1.0)
+  var start: Vector3 = flight.leg_start
+  var from := Vector2(start.x,start.z)
+  var heading := inland.rotated(-angle_difference(_yaw(inland),flight.leg_yaw)*.28)
+  var push := from+heading*1.04
+  var arrive := entry-inland*2.29
+  point = from.bezier_interpolate(push,arrive,entry,t)
+  var bearing := from.bezier_derivative(push,arrive,entry,t)
+  yaw = lerp_angle(flight.leg_yaw,_yaw(bearing),smoothstep(.04,.69,leg_age))
+  y = lerpf(start.y,height,smoothstep(.085,.97,t))
+  bank = lerpf(flight.leg_bank,bank,smoothstep(.40,1.0,t))
+  wings = lerpf(flight.leg_wings,1.0,smoothstep(.0,.34,leg_age))
+  tuck = lerpf(flight.leg_tuck,1.0,smoothstep(.26,1.22,leg_age))
+  feet = lerpf(flight.leg_feet,1.0,smoothstep(.02,.28,leg_age))
+ else:
+  var phase := fposmod((leg_age-HERON_LIFTOFF)/HERON_LAP,1.0)*TAU
+  point = entry+inland*(sin(phase)*HERON_INLAND_STRETCH)+side*((1.0-cos(phase))*HERON_BANK_STRETCH)
+  yaw = _yaw(inland*(cos(phase)*HERON_INLAND_STRETCH)+side*(sin(phase)*HERON_BANK_STRETCH))
+ bird.position = Vector3(point.x,y,point.y)
+ bird.rotation = Vector3(0.0,yaw,bank)
+ _pose_heron_flight(actor,wings,tuck,feet,flight_age)
+ actor.paused_for = seconds+actor.phase-flight.wade_time
+ var head: Node3D = actor.head
+ var bill := head.to_global(HERON_BILL_TIP)
+ _heron_ripple(actor,bill,bill,0.0,delta)
+ if reached_water:
+  actor.flight = {}
+  actor.alert = 0.0
+  actor.look_yaw = 0.0
+  actor.flight_cooldown = seconds+.95
+
+func _pose_heron_flight(actor: Dictionary, spread: float, tuck: float, feet: float, age: float) -> void:
+ var flight: Dictionary = actor.flight
+ var bird: Node3D = actor.node
+ var chest: Node3D = actor.chest
+ var neck: Node3D = actor.neck
+ var head: Node3D = actor.head
+ var beat := age*TAU*1.78
+ var relax := smoothstep(.0,.42,age)
+ var tuck_pitch := .94*tuck
+ var neck_shape := Vector3(1.0,1.0-.64*tuck,1.0-.30*tuck)
+ chest.position.y = lerpf(flight.chest_height,.58,relax)-.028*sin(PI*smoothstep(.0,.30,age))
+ chest.rotation.x = lerpf(flight.chest_pitch,0.0,relax)+(.05+.041*cos(beat))*spread
+ neck.position = Vector3(0,.13-.032*tuck,-.146+.047*tuck)
+ neck.rotation = Vector3(lerpf(flight.neck_rotation.x,0.0,relax)+tuck_pitch,flight.neck_rotation.y*(1.0-relax),0.0)
+ actor.neck_mesh.scale = neck_shape
+ head.position = Vector3(0,.390,-.205)*neck_shape
+ head.rotation = Vector3(-.96*tuck_pitch,flight.head_yaw*(1.0-relax),0.0)
+ actor.jaw.rotation.x = flight.jaw*(1.0-relax)
+ for wing in actor.wings:
+  var sign: float = wing.side
+  var shoulder: Node3D = wing.shoulder
+  shoulder.visible = spread>.01
+  shoulder.rotation = Vector3(.04,-sign*(1.04*(1.0-spread)+.12*cos(beat)*spread),
+   sign*lerpf(-.39,.04+.69*sin(beat),spread))
+  shoulder.scale = Vector3(lerpf(.38,1.0,spread),lerpf(.67,1.0,spread),lerpf(.58,1.0,spread))
+  wing.wrist.rotation.y = -sign*.95*(1.0-spread)
+  wing.wrist.rotation.z = sign*(.16+.28*sin(beat-.55))*spread
+ for index in 2:
+  var side := -1.0 if index==0 else 1.0
+  var trail := bird.transform*Vector3(side*.066,.36+.027*cos(beat),.554)
+  var contact: Vector3 = flight.feet[index]
+  var heel := Basis(Vector3.UP,lerp_angle(flight.yaw,bird.rotation.y,feet)).z
+  _pose_heron_leg(bird,actor.legs[index],contact.lerp(trail,feet),heel,feet)
+ flight.wings = spread
+ flight.tuck = tuck
+ flight.feet_trailing = feet
 
 func _heron_mark(time: float) -> float:
  var beats := fposmod(time,HERON_PASS)

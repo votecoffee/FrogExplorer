@@ -231,7 +231,8 @@ line several banks.
 
 Great blue herons take deliberate steps along the shallows, stand still to
 watch for prey, and leave a ripple when they strike. Get close and a heron will
-plant both feet and lift its head to watch you. Muskrats swim along the lake's
+plant both feet and lift its head to watch you. Move closer and it takes wing,
+circling over the lake until its landing spot is clear. Muskrats swim along the lake's
 reed beds. At the starting pond and along the trail, look for tiger swallowtails
 above damp patches and spotted salamanders crawling among fallen leaves.
 Water striders skate across both pools. Get too close and striders skip across
