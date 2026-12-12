@@ -1659,6 +1659,46 @@ func check_woodland_wetlands(pond: WoodlandWorld, expansion: Node3D) -> void:
   and not site.get_node(^"MapleSwamp/SwampDeadfall_00").find_children("*","StaticBody3D",true,false).is_empty(),
   "The swamp has dry tree mounds, solid deadfall and discoverable Jack-in-the-pulpit beside flooded willows")
  check_allegheny_vine(pond,site.get_node(^"MapleSwamp"))
+ check_sphagnum_bog(pond,expansion,site.get_node_or_null(^"SphagnumBog"))
+
+func check_sphagnum_bog(pond: WoodlandWorld, expansion: Node3D, habitat: Node3D) -> void:
+ const Wetlands = WoodlandWorld.WoodlandWetlands
+ const Bog = Wetlands.Bog
+ var center := Bog.CENTER
+ var saddle: Vector2 = center.lerp(Wetlands.SWAMP,.26)
+ var floor: Transform3D = expansion.terrain_pose(center)
+ var hit := pond.ground_hit(floor.origin+Vector3.UP,-.75,1)
+ var wet := is_zero_approx(pond.water_level_at(center.x,center.y)) and floor.origin.y<-.16
+ var separated := not is_finite(pond.water_level_at(saddle.x,saddle.y))
+ var signs := expansion.find_children("*","Label3D",true,false)
+ var signed := signs.any(func(label: Label3D) -> bool: return "Sphagnum Bog" in label.text)
+ check(wet and separated and signed and not hit.is_empty() and absf(hit.position.y-floor.origin.y)<.015,
+  "A signed rise separates the sphagnum bog's shallow playable pool from the swamp")
+
+ var layout := Bog.pitcher_layout(expansion.terrain_pose)
+ var rooted := habitat!=null and layout.size()>=20
+ var rendered := 0
+ var moss := 0
+ if habitat:
+  for stand: MultiMeshInstance3D in habitat.get_children():
+   if String(stand.name).begins_with("PurplePitcherPlant"):
+    var leaves := stand.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+    rooted = rooted and bool(leaves.get_shader_parameter("pitcher_veins"))
+    rendered += stand.multimesh.instance_count
+   elif String(stand.name).begins_with("SphagnumTufts"):
+    moss += stand.multimesh.instance_count
+ var seen := {}
+ for label: String in pond.FieldGuide.PLANT_NAMES.values():
+  if label!="Purple pitcher plant":
+   seen[label] = true
+ for pose in layout:
+  var foot := pose.origin
+  var point := Vector2(foot.x,foot.z)
+  rooted = rooted and Bog.mat_cover(point)>.40 and foot.y>.045
+  rooted = rooted and not is_finite(pond.water_level_at(point.x,point.y))
+  rooted = rooted and pond.field_guide.nearest(foot+Vector3.UP*.09,pond.global_position,.14,seen)=="Purple pitcher plant"
+ check(rooted and rendered==layout.size() and moss>135,
+  "Discoverable purple pitcher plants grow among sphagnum tufts on raised hummocks")
 
 func check_allegheny_vine(pond: WoodlandWorld, swamp: Node3D) -> void:
  var supported := true

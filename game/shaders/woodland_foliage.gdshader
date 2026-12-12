@@ -14,6 +14,7 @@ uniform float submerged_stem_depth = 0.0;
 uniform bool loose_stems = false;
 uniform bool parallel_veins = false;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
+uniform bool pitcher_veins = false;
 
 void vertex() {
  vec3 world_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -76,6 +77,19 @@ void fragment() {
   // Modeled leaves and bracts in a canopy share the spray material.
   leaf_detail = 0.74;
   transmission = 0.53;
+ } else if (pitcher_veins && UV2.y >= 0.0) {
+  float tip = UV2.y;
+  float main = UV2.x * 9.0 + 0.13 * sin(tip * 9.0 + UV2.x * 13.0);
+  float branch = 9.8 * tip + 0.66 * sin(main * TAU + tip * 1.8) + 0.28 * sin(main * 1.9);
+  float vein = abs(fract(main + 0.5) - 0.5);
+  float cross_vein = abs(fract(branch + 0.5) - 0.5);
+  float ribs = 1.0 - smoothstep(0.020, 0.072 + 0.5 * fwidth(main), vein);
+  float net = 1.0 - smoothstep(0.013, 0.058 + 0.34 * fwidth(branch), cross_vein);
+  float detail = 1.0 - smoothstep(0.18, 0.72, max(fwidth(main), fwidth(branch)));
+  vec3 wine = tone * vec3(0.86, 0.36, 0.62) + vec3(0.047, 0.004, 0.018);
+  tone = mix(tone * (0.88 + 0.17 * tip), wine, detail * max(0.86 * ribs, 0.49 * net));
+  leaf_detail = 0.91;
+  transmission = 0.49;
  } else if (UV2.y >= 0.0) {
   float signed_spread = UV2.x - 0.5;
   float spread = abs(signed_spread);

@@ -26,6 +26,10 @@
   purple-striped Jack-in-the-pulpit grows on the damp swamp floor. Allegheny
   vine grips broken limbs on fallen wood and hangs pale pink flowers over
   the bank. Young plants form leafy rosettes nearby.
+- Beyond Maple Swamp, Sphagnum Bog has a shallow pool surrounded by raised
+  moss hummocks. Purple pitcher plants grow in clusters on the hummocks,
+  with open pitchers and a few nodding red flowers. The peatland draws on
+  [Moss Lake Preserve](https://dec.ny.gov/things-to-do/watchable-wildlife/sites/moss-lake-preserve).
 - Pennsylvania sedge forms broken drifts on the lake slopes. Christmas
   ferns gather in sheltered pockets, and lowbush blueberry grows on drier
   shoulders. Soil darkens under the plants, trunk bases meet the downhill
@@ -80,8 +84,7 @@
 
 ## Planned work
 
-- [ ] Add a sphagnum bog pocket for purple pitcher plant and round-leaved
-  sundew, drawing on [Moss Lake Preserve](https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/central-moss-lake/).
+- [ ] Add round-leaved sundew to the open, damp edges of the Sphagnum Bog hummocks.
 - [ ] Use the marl fens and cedar swamps of [Bergen Swamp](https://www.wnyprism.org/field-notes-2023-bergen-swamp/)
   as references for an orchid habitat. Place showy lady's slipper on rich
   fen margins and ram's-head lady's slipper on cool, shaded cedar ground.

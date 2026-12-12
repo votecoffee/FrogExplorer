@@ -280,6 +280,8 @@ Swim across the open pool or follow the channel into the shaded swamp, where
 red maples and willows grow on raised root mounds. Look for Jack-in-the-pulpit
 on the damp soil between the trees and pale Allegheny vine flowers hanging
 from branches on fallen logs.
+Beyond the swamp, a sign points over the low rise to **Sphagnum Bog**.
+Look for purple pitcher plants on the moss hummocks around its shallow pool.
 
 Look for green frog spawn along the starting pond's southeast bank and at the
 western edge of Woodland Lake. Over ten minutes of play, a fresh clutch hatches

@@ -23,6 +23,7 @@ varying float floor_height;
 varying vec2 sediment_masks;
 varying float creek_depth;
 varying vec2 wetland_masks;
+varying float bog_cover;
 
 void vertex() {
  floor_position = exterior_tile ? UV : VERTEX.xz;
@@ -30,9 +31,11 @@ void vertex() {
  sediment_masks = exterior_tile ? UV2 : vec2(0.0);
  creek_depth = COLOR.r - 0.5;
  wetland_masks = vec2(0.0);
+ bog_cover = 0.0;
  if (exterior_tile && all(greaterThanEqual(floor_position, wetland_region.xy))
      && all(lessThanEqual(floor_position, wetland_region.zw))) {
   wetland_masks = COLOR.gb;
+  bog_cover = COLOR.a;
  }
 }
 
@@ -227,6 +230,18 @@ void fragment() {
  vec3 moss = texture(moss_texture, vec2(turn.y, -turn.x) * 0.79).rgb * vec3(0.52, 0.66, 0.47);
  moss_cover *= 0.69 + 0.43 * debris;
  vec3 floor_color = mix(mix(grass, soil, exposed), moss, moss_cover);
+ if (bog_cover > 0.002) {
+  float cushion = ground_noise(turn * vec2(6.8, 7.3));
+  float tips = ground_noise(position * vec2(67.0, 58.0));
+  float damp = smoothstep(-0.12, 0.15, floor_height + 0.05 * (cushion - 0.5));
+  float live = smoothstep(0.18, 0.81, 0.74 * cushion + 0.26 * broad);
+  vec3 peat = vec3(0.087, 0.069, 0.038) * (0.71 + 0.54 * cushion);
+  vec3 olive = mix(vec3(0.223, 0.236, 0.081), vec3(0.354, 0.311, 0.113), live);
+  vec3 rusty = vec3(0.267, 0.156, 0.073) * (0.76 + 0.56 * live);
+  vec3 sphagnum = mix(olive, rusty, smoothstep(0.49, 0.76, ground_noise(turn * 2.47)));
+  sphagnum *= 0.88 + 0.27 * tips;
+  floor_color = mix(floor_color, mix(peat, sphagnum, damp), bog_cover);
+ }
  float litter_edge = track.y * (1.0 - bare_bank) * smoothstep(0.28, 0.72, 0.62 * detail + 0.38 * debris);
  vec3 duff = mix(scattered_leaves * vec3(0.56, 0.48, 0.36), soil * vec3(0.92, 0.84, 0.75), 0.51);
  floor_color = mix(floor_color, duff, 0.64 * litter_edge);

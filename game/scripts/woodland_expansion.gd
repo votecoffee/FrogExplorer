@@ -217,6 +217,7 @@ func _ready() -> void:
  _add_sign(Vector2(22.5, -8.2), "Great Oak  •  Woodland Lake\nFollow the shore trail  →")
  _add_sign(Vector2(28.92,-13.43), "Marsh & Maple Swamp\nFollow the narrow trail")
  _add_sign(Vector2(27.94,-22.13), "Woodland Marsh\nMaple Swamp  •  Beyond the reeds")
+ _add_sign(Vector2(18.10,-37.62), "Sphagnum Bog\nJust over the low rise")
  lake_wildlife = LakeWildlife.new()
  lake_wildlife.name = "LakeWildlife"
  lake_wildlife.position = Vector3(LAKE_CENTER.x, 0, LAKE_CENTER.y)
@@ -297,6 +298,7 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
      mask.y = -_talus_soil(point,fans)
     ground_masks.append(mask)
    var wetland_mask := Wetlands.sediment(point,elevation) if wetland_tile else Vector2.ZERO
+   var bog_cover := Wetlands.Bog.mat_cover(point) if wetland_tile else 0.0
    if use_fallback:
     var variation := .5+.5*sin(point.x*.413)*cos(point.y*.347)
     var grass := Color(.24,.35,.17).lerp(Color(.53,.62,.37),variation)
@@ -304,11 +306,12 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
     var color := bank.lerp(grass,smoothstep(.08,.62,elevation))
     if Rect2(4,-22,36,26).has_point(point):
      color = color.lerp(bank,1.0-smoothstep(.60,1.8,trail_distance(point)))
-    colors.append(color.lerp(Color(.20,.16,.099),wetland_mask.x))
+    color = color.lerp(Color(.20,.16,.099),wetland_mask.x)
+    colors.append(color.lerp(Color(.42,.43,.22),bog_cover))
    elif creek_tile or wetland_tile:
     # Creek floor shading needs the local waterline at each vertex on the sloping bed.
     var depth := Creek.grade(point.x)-elevation
-    colors.append(Color(clampf(.5+depth,0.0,1.0),wetland_mask.x,wetland_mask.y))
+    colors.append(Color(clampf(.5+depth,0.0,1.0),wetland_mask.x,wetland_mask.y,bog_cover))
    if row < steps and column < steps:
     var a := row * side + column
     indices.append_array(PackedInt32Array([a, a + 1, a + side, a + 1, a + side + 1, a + side]))

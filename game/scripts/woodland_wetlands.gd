@@ -5,8 +5,9 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
 const Vines = preload("res://scripts/woodland_vines.gd")
+const Bog = preload("res://scripts/woodland_bog.gd")
 
-const AREA := Rect2(4.0,-40.9,29.8,22.0)
+const AREA := Rect2(4.0,-45.0,29.8,26.1)
 const MARSH := Vector2(25.0,-27.55)
 const SWAMP := Vector2(13.65,-32.1)
 const CHANNEL := Vector2(19.46,-30.15)
@@ -54,7 +55,7 @@ static func _nearest(basin: Vector3) -> float:
  return minf(basin.x,minf(basin.y,basin.z))
 
 static func contains_surface(point: Vector2) -> bool:
- return AREA.has_point(point) and _nearest(basins(point))<1.10
+ return AREA.has_point(point) and (Bog.contains_surface(point) or _nearest(basins(point))<1.10)
 
 static func path_distance(point: Vector2) -> float:
  if not TRAIL_REGION.has_point(point):
@@ -66,7 +67,7 @@ static func path_distance(point: Vector2) -> float:
  return sqrt(distance)
 
 static func terrain_height(point: Vector2, height: float) -> float:
- return _approach_height(point,_basin_height(point,height))
+ return Bog.height_at(point,_approach_height(point,_basin_height(point,height)))
 
 static func _approach_height(point: Vector2, height: float) -> float:
  if not TRAIL_REGION.has_point(point):
@@ -127,6 +128,7 @@ func _ready() -> void:
  _wetland_trees(woods,root_sites)
  _wetland_trees(meadow,FLOODED_WILLOWS,true)
  _swamp_deadwood(woods)
+ Bog.plant(self,terrain_at,batch_at,REFLECTION_SOURCES)
 
 func _water() -> void:
  var extent := AREA.size*.5
@@ -134,7 +136,7 @@ func _water() -> void:
  var sheet := PlaneMesh.new()
  sheet.size = AREA.size
  sheet.subdivide_width = 64
- sheet.subdivide_depth = 46
+ sheet.subdivide_depth = 55
  var surface := MeshInstance3D.new()
  surface.name = "WetlandSurface"
  surface.mesh = sheet
@@ -151,6 +153,7 @@ func _water() -> void:
  water_material.set_shader_parameter("shallow_color",Color(.32,.36,.23))
  water_material.set_shader_parameter("deep_color",Color(.14,.21,.15))
  water_material.set_shader_parameter("absorption_strength",1.23)
+ water_material.set_shader_parameter("peat_pool",Vector4(Bog.CENTER.x,Bog.CENTER.y,3.5,2.6))
  surface.material_override = water_material
  add_child(surface)
  var reflection := ReflectionProbe.new()
@@ -168,7 +171,7 @@ func _water() -> void:
  add_child(reflection)
 
 func _depth_texture() -> ImageTexture:
- const RESOLUTION := Vector2i(156,116)
+ const RESOLUTION := Vector2i(156,138)
  var texture := Image.create_empty(RESOLUTION.x,RESOLUTION.y,false,Image.FORMAT_R8)
  for row in RESOLUTION.y:
   for column in RESOLUTION.x:
