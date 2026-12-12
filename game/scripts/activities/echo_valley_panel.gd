@@ -16,7 +16,7 @@ const HISTORY_PAGE_SIZE := 5
 const TITLES := {
  "lesson":"Learning Center", "placement":"Listening Check", "sound_check":"Sound Counting Check",
  "spelling_check":"Spelling Check", "review":"Review", "schedule":"Review Schedule",
- "plan":"Practice Plan",
+ "plan":"Practice Plan", "study":"Word Study Focus", "study_setup":"Choose focus areas",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
  "story":"Story Trail", "speak":"Sound Practice", "sort":"Vowel Team Sort", "pairs":"Sound Pairs",
@@ -25,6 +25,9 @@ const TITLES := {
 }
 const MINT := Color("#a8e1c0")
 const GOLD := Color("#f1c682")
+const STUDY_LABELS := {
+ "syllables":"Read longer words", "dictation":"Spell from audio", "decode":"Decode made-up words"
+}
 
 var curriculum := Curriculum.new()
 var journal := Journal.new()
@@ -56,6 +59,7 @@ var take_analysis_backend := ""
 var earlier_take_result := ""
 var mode := ""
 var selected := 0
+var from_study_focus := false
 var sort_lesson := -1
 var sort_sentence: Label
 var pair_practice_position := ""
@@ -269,6 +273,10 @@ func _back() -> void:
   close()
  elif mode in ["schedule", "plan"]:
   _learning_center()
+ elif mode == "study":
+  _learning_center()
+ elif mode == "study_setup" or (from_study_focus and mode in Journal.STUDY_ACTIVITIES):
+  _study_focus()
  elif mode == "speak":
   _introduction(selected)
  elif mode == "pair_menu":
@@ -302,6 +310,8 @@ func _back() -> void:
 
 func _begin_screen(next_mode: String, subtitle := "") -> void:
  mode = next_mode
+ if mode not in Journal.STUDY_ACTIVITIES:
+  from_study_focus = false
  _reset_analysis()
  _stop_paired_playback()
  microphone.clear()
@@ -323,6 +333,10 @@ func _begin_screen(next_mode: String, subtitle := "") -> void:
  back_button.text = "Close" if mode.is_empty() else "Outpost"
  if mode == "speak":
   back_button.text = "Lesson"
+ elif mode == "study":
+  back_button.text = "Learning Center"
+ elif mode == "study_setup" or from_study_focus:
+  back_button.text = "Word Study Focus"
  elif mode == "pair_menu":
   back_button.text = "Arcade"
  elif mode == "pair_guide" or (mode == "pairs" and selected == Curriculum.MIXED_SOUND_PAIRS):
@@ -372,6 +386,9 @@ func _learning_center() -> void:
   due = schedule[0].lesson
  selected = maxi(0, next)
  var primary: Button
+ var focus_count := _study_entries().size()
+ var focus_title := "Word Study Focus · %d selected" % focus_count if focus_count > 0 else "Word Study Focus"
+ var focus := _button(body, focus_title, _study_focus)
  _label(body, "Next up", 28, GOLD)
  if checkpoint >= 0:
   selected = checkpoint
@@ -399,7 +416,9 @@ func _learning_center() -> void:
  var browse := _row(body)
  _picker(browse, selected).size_flags_horizontal = SIZE_EXPAND_FILL
  var lesson_button := _button(browse, "Open lesson", func() -> void: _introduction(selected))
- if primary == null:
+ if focus_count > 0:
+  focus.grab_focus()
+ elif primary == null:
   lesson_button.grab_focus()
  else:
   primary.grab_focus()
@@ -658,6 +677,99 @@ func _practice_plan() -> void:
  _plan_listening().grab_focus()
  _plan_sound_counting()
  _plan_spelling()
+ _button(body, "Word Study Focus", _study_focus)
+
+func _study_topics(activity: String) -> Array:
+ return curriculum.syllable_sets if activity == "syllables" else curriculum.lessons
+
+func _study_entries() -> Array[Dictionary]:
+ var entries: Array[Dictionary] = []
+ for item: Dictionary in journal.study_focus:
+  var topics := _study_topics(item.activity)
+  var index := Journal.lesson_index(topics, item.topic)
+  if index >= 0:
+   entries.append({"target":item, "index":index, "title":topics[index].title})
+ return entries
+
+func _study_focus() -> void:
+ _begin_screen("study")
+ var entries := _study_entries()
+ var configure := _button(body, "Choose focus areas", _study_focus_editor)
+ if entries.is_empty():
+  configure.grab_focus()
+  _button(body, "Try two-syllable words", _start_round.bind("syllables", 0, false, true))
+  var spelling := journal.spelling_check_summary(curriculum.lessons)
+  if spelling.suggestion >= 0:
+   var lesson: Dictionary = curriculum.lessons[spelling.suggestion]
+   _button(body, "Add spelling check target · %s" % lesson.title, _add_suggested_study_focus.bind(lesson.id))
+ else:
+  for entry: Dictionary in entries:
+   var target: Dictionary = entry.target
+   var practice := _button(body, "%s · %s" % [STUDY_LABELS[target.activity], entry.title],
+    _start_round.bind(target.activity, entry.index, false, true))
+   if entry == entries[0]:
+    practice.grab_focus()
+ _button(body, "Take spelling check", _spelling_check_intro)
+
+func _add_suggested_study_focus(topic: String) -> void:
+ journal.add_study_focus("dictation", topic)
+ _study_focus()
+ _save_progress()
+
+func _study_focus_editor(activity_index := 0, topic := "") -> void:
+ _begin_screen("study_setup")
+ _label(body, "Choose targets from a teacher or specialist’s recommendations, or from your practice checks.", 22)
+ var activity := OptionButton.new()
+ activity.name = "StudyActivity"
+ activity.custom_minimum_size.y = 43
+ for kind: String in Journal.STUDY_ACTIVITIES:
+  activity.add_item(STUDY_LABELS[kind])
+ activity.select(activity_index)
+ body.add_child(activity)
+ var topics := OptionButton.new()
+ topics.name = "StudyTopic"
+ topics.custom_minimum_size.y = 43
+ body.add_child(topics)
+ _fill_study_topics(topics, Journal.STUDY_ACTIVITIES[activity_index], topic)
+ activity.item_selected.connect(func(index: int) -> void: _fill_study_topics(topics, Journal.STUDY_ACTIVITIES[index]))
+ activity.grab_focus()
+ _button(body, "Add to focus", _add_study_focus.bind(activity, topics))
+ for entry: Dictionary in _study_entries():
+  var target: Dictionary = entry.target
+  var row := _row(body)
+  var detail := _label(row, "%s · %s" % [STUDY_LABELS[target.activity], entry.title], 18, MINT)
+  detail.size_flags_horizontal = SIZE_EXPAND_FILL
+  detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+  var remove := _button(row, "Remove", _remove_study_focus.bind(target, activity, topics))
+  remove.tooltip_text = "Remove %s from Word Study Focus" % entry.title
+ _button(body, "Back to practice", _study_focus)
+
+func _fill_study_topics(topics: OptionButton, activity: String, preferred := "") -> void:
+ topics.clear()
+ var selected_topic := 0
+ for topic: Dictionary in _study_topics(activity):
+  topics.add_item(topic.title)
+  var item := topics.item_count - 1
+  topics.set_item_metadata(item, topic.id)
+  if topic.id == preferred:
+   selected_topic = item
+ if topics.item_count > 0:
+  topics.select(selected_topic)
+
+func _add_study_focus(activity: OptionButton, topics: OptionButton) -> void:
+ if topics.selected < 0:
+  return
+ var topic := str(topics.get_selected_metadata())
+ if journal.add_study_focus(Journal.STUDY_ACTIVITIES[activity.selected], topic):
+  _study_focus_editor(activity.selected, topic)
+  _save_progress()
+ else:
+  footer.text = "This area is already in Word Study Focus."
+
+func _remove_study_focus(target: Dictionary, activity: OptionButton, topics: OptionButton) -> void:
+ journal.study_focus.erase(target)
+ _study_focus_editor(activity.selected, str(topics.get_selected_metadata()))
+ _save_progress()
 
 func _plan_listening() -> Button:
  var title := "Listening and matching"
@@ -879,8 +991,9 @@ func _start_sort(index: int, from_lesson := -1) -> void:
  sort_lesson = from_lesson
  _start_round("sort", index)
 
-func _start_round(kind: String, index: int, resume := false) -> void:
+func _start_round(kind: String, index: int, resume := false, study_focus := false) -> void:
  selected = index
+ from_study_focus = study_focus
  pair_practice_position = ""
  pair_review_indices.clear()
  _begin_round(kind, curriculum.questions(kind, index), resume)
@@ -1467,11 +1580,13 @@ func _finish(kind: String) -> void:
   journal.record_decoding(course.id, decode_compared, round_questions.size(), _now())
   _label(body, "Trail complete", 29, GOLD)
   _label(body, "References opened for %d of %d words." % [decode_compared, round_questions.size()])
-  if kind == "syllables":
+  if from_study_focus:
+   _button(body, "Back to Word Study Focus", _study_focus).grab_focus()
+  elif kind == "syllables":
    _button(body, "Choose another set", _syllable_sets.bind(int(course.get("syllable_count", 2)))).grab_focus()
   else:
    _button(body, "Choose another pattern", _arcade).grab_focus()
-  _button(body, "Read these words again", _start_round.bind(kind, selected))
+  _button(body, "Read these words again", _start_round.bind(kind, selected, false, from_study_focus))
  elif kind == "story":
   var story: Dictionary = curriculum.stories[selected]
   var total := round_questions.size()
@@ -1502,12 +1617,14 @@ func _finish(kind: String) -> void:
    _label(body, _goal_status(), 20, MINT)
   if correct < total:
    _label(body, "You can revisit the pattern and try again.")
-  if kind == "review":
+  if from_study_focus:
+   _button(body, "Back to Word Study Focus", _study_focus).grab_focus()
+  elif kind == "review":
    _button(body, "Review schedule", _review_schedule).grab_focus()
    _button(body, "Open Learning Center", _learning_center)
   else:
    _button(body, "Choose another pattern", _learning_center if kind == "lesson" else _arcade).grab_focus()
-  _button(body, "Try this round again", _start_round.bind(kind, selected))
+  _button(body, "Try this round again", _start_round.bind(kind, selected, false, from_study_focus))
  _save_progress()
  var lit := lit_crystals()
  for crystal: Dictionary in Journal.CRYSTALS:

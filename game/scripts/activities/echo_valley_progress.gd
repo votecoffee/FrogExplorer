@@ -7,6 +7,7 @@ const PLACEMENT_AGREEMENT := 2
 const RECENT_ROUND_LIMIT := 50
 const GOAL_ACTIVITIES := ["crossing", "forge", "segment", "dictation"]
 const GOAL_ROUND_LIMIT := 5
+const STUDY_ACTIVITIES := ["syllables", "dictation", "decode"]
 const CRYSTALS := [
  {"id":"listening", "title":"Listening", "color":"#6de3ff",
   "goal":"Match all three words in a Lily Pad Crossing round on the pond or in the panel."},
@@ -35,6 +36,7 @@ var previous_spelling_check_results: Array[Dictionary] = []
 var checkpoint: Dictionary = {}
 var recent_rounds: Array[Dictionary] = []
 var practice_goal: Dictionary = {}
+var study_focus: Array[Dictionary] = []
 var load_failed := false
 
 func load_from(save_path: String) -> void:
@@ -71,10 +73,22 @@ func load_from(save_path: String) -> void:
   set_practice_goal(str(goal.get("topic", "")), str(goal.get("activity", "")), int(goal.get("target", 0)))
   if not practice_goal.is_empty():
    practice_goal.completed = clampi(int(goal.get("completed", 0)), 0, practice_goal.target)
+ study_focus.clear()
+ if data.get("study_focus") is Array:
+  for entry in data.study_focus:
+   if entry is Dictionary and entry.get("activity") is String and entry.get("topic") is String:
+    add_study_focus(entry.activity, entry.topic)
 
 func set_practice_goal(topic: String, activity: String, target: int) -> void:
  if not topic.is_empty() and activity in GOAL_ACTIVITIES and target >= 1 and target <= GOAL_ROUND_LIMIT:
   practice_goal = {"topic":topic, "activity":activity, "target":target, "completed":0}
+
+func add_study_focus(activity: String, topic: String) -> bool:
+ var entry := {"activity":activity, "topic":topic}
+ if activity not in STUDY_ACTIVITIES or topic.is_empty() or entry in study_focus:
+  return false
+ study_focus.append(entry)
+ return true
 
 func record(id: String) -> Dictionary:
  var value: Variant = skills.get(id, {})
@@ -97,7 +111,8 @@ func save() -> Error:
   "previous_placement_results":previous_placement_results,
   "previous_sound_count_results":previous_sound_count_results,
   "previous_spelling_check_results":previous_spelling_check_results,
-  "checkpoint":checkpoint, "recent_rounds":recent_rounds, "practice_goal":practice_goal
+  "checkpoint":checkpoint, "recent_rounds":recent_rounds, "practice_goal":practice_goal,
+  "study_focus":study_focus
  }))
  file.flush()
  var result := file.get_error()

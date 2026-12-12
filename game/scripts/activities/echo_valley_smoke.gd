@@ -776,6 +776,83 @@ func check_practice_plan(panel: Control, path: String) -> void:
  check(panel.mode == "lesson" and FileAccess.get_sha256(path) == snapshot,
   "Leaving the plan returns to the Learning Center and the check results stay untouched")
 
+func check_study_focus(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".study-focus"
+ var file := FileAccess.open(fixture, FileAccess.WRITE)
+ var spelling := [{"word":"hat", "lesson":"short-a", "attempt":"het"}]
+ file.store_string(JSON.stringify({"version":1, "spelling_check_results":spelling}))
+ file.close()
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Focus")
+ check(journal.study_focus.is_empty() and find_button(panel, "Try two-syllable words") != null
+  and find_button(panel, "Take spelling check") != null,
+  "An older save offers direct longer-word practice and the existing spelling check")
+ click(panel, "Add spelling check target · Short A")
+ check(journal.study_focus == [{"activity":"dictation", "topic":"short-a"}],
+  "The saved spelling check can pin its suggested practice target")
+ click(panel, "Choose focus areas")
+ var mode_menu: OptionButton = panel.body.get_node("StudyActivity")
+ mode_menu.grab_focus()
+ await pad(JOY_BUTTON_DPAD_RIGHT)
+ await pad(JOY_BUTTON_DPAD_RIGHT)
+ var topics: OptionButton = panel.body.get_node("StudyTopic")
+ check(mode_menu.get_item_text(mode_menu.selected) == "Decode made-up words"
+  and topics.item_count == panel.curriculum.lessons.size(),
+  "Gamepad selection changes the activity and replaces the word-set picker")
+ select_study_topic(topics, "initial-blends")
+ click(panel, "Add to focus")
+ click(panel, "Add to focus")
+ check(journal.study_focus.size() == 2 and "already in Word Study Focus" in panel.footer.text,
+  "Adding the same activity and topic twice keeps a single target")
+ mode_menu = panel.body.get_node("StudyActivity")
+ mode_menu.select(0)
+ mode_menu.item_selected.emit(0)
+ topics = panel.body.get_node("StudyTopic")
+ select_study_topic(topics, "decode-prefix-ing")
+ click(panel, "Add to focus")
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ check(reopened.study_focus.size() == 3 and reopened.spelling_check_results == spelling,
+  "Reloading keeps all three selected targets and the earlier spelling result")
+ panel.journal = reopened
+ panel.open_station("lesson")
+ var focus := find_button(panel, "Word Study Focus · 3 selected")
+ check(focus != null and focus.has_focus(), "Saved selections focus Word Study in the Learning Center")
+ await key(KEY_ENTER)
+ click(panel, "Read longer words · Prefixes + -ing")
+ check(panel.mode == "syllables" and panel.section_title.text.ends_with("Prefixes + -ing")
+  and panel.back_button.text == "Word Study Focus",
+  "The selected longer-word set starts directly from Word Study Focus")
+ await pad(JOY_BUTTON_B)
+ check(panel.mode == "study", "Back returns to the selected study targets")
+ click(panel, "Decode made-up words · Initial blends")
+ check(panel.mode == "decode" and panel.selected == Journal.lesson_index(panel.curriculum.lessons, "initial-blends"),
+  "Decoding starts on the requested spelling pattern")
+ for index in panel.round_questions.size():
+  click(panel, "Skip")
+ click(panel, "Back to Word Study Focus")
+ click(panel, "Spell from audio · Short A")
+ check(panel.mode == "dictation" and panel.round_questions[0].kind == "dictation",
+  "The spelling target opens the chosen Word Dictation round")
+ await key(KEY_ESCAPE)
+ click(panel, "Choose focus areas")
+ click(panel, "Remove")
+ reopened.load_from(fixture)
+ check(reopened.study_focus.size() == 2 and reopened.study_focus[0].activity == "decode",
+  "Removing one selection keeps the other saved targets")
+ panel.journal = saved
+ panel.open_station("lesson")
+
+func select_study_topic(topics: OptionButton, id: String) -> void:
+ for index in topics.item_count:
+  if topics.get_item_metadata(index) == id:
+   topics.select(index)
+   return
+
 func comparison_cells(panel: Control, key: String) -> Array:
  var tables: Array[Node] = panel.body.find_children("*", "GridContainer", false, false)
  if tables.is_empty():
@@ -2302,6 +2379,7 @@ func run() -> void:
  await check_sound_counting(panel)
  await check_spelling_sample(panel)
  await check_practice_plan(panel, path)
+ await check_study_focus(panel, path)
  await check_attempt_comparison(panel, path)
  check_vowel_teams(panel)
  await check_vowel_sort(panel, path)

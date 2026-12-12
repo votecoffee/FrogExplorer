@@ -408,6 +408,12 @@ the controller alphabet with **X**. Replay with **F6 / Y** and compare
 your answers after the check.
 Open **Practice plan** in the Learning Center to see what each check
 suggests and start the matching lesson, Sound Boxes round, or Word Dictation.
+For focused word study, open **Learning Center → Word Study Focus**.
+Choose **Choose focus areas** to add one or more spelling patterns, sets
+of made-up words to decode, or longer-word sets. A parent or tutor can use
+recommendations from an independent assessment to select these targets.
+You can also add the suggested spelling target from the in-game check or
+try two-syllable words directly.
 After finishing the same check again, choose **Compare attempts** from its
 results. Listening compares patterns, and the other checks pair shared words.
 In the Practice Arcade, pick a pattern and choose **Lily Pad Crossing ·

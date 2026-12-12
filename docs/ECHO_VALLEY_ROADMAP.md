@@ -58,6 +58,8 @@ The spelling check shuffles 12 spoken words across all ten starter patterns. Lea
 
 The Learning Center's **Practice plan** brings the three checks together. Each row explains the available evidence and links to the related lesson, Sound Boxes, or Word Dictation. A missing check offers a starting action, and completed checks link to their individual results. The plan is derived from saved results when opened. Scheduled reviews, paused lessons, and the optional practice goal use their own existing rules.
 
+**Word Study Focus** gives families a direct practice path for readers who know their letters and need more work with whole words. Choose any available dictation pattern, made-up-word decoding pattern, or longer-word set. Families can use a specialist’s recommendations to select multiple targets, or opt into the available target from the existing starter spelling check. The game saves the selected activity and topic IDs locally.
+
 After a completed retake, **Compare attempts** shows the latest and previous result side by side. Listening compares pattern outcomes because the third prompt depends on earlier answers. Sound counting and spelling pair the same words across both attempts and show skips separately from misses. The journal keeps one previous result per check. The first retake after upgrading can use the result that was already saved, and leaving a retake early preserves both completed attempts.
 
 Reviews initially come due the next day. Independent success extends the intervals to three, seven, fourteen, then thirty days. Hints and corrected answers count as practice, and skips carry no penalty. Open the Review Schedule from the Learning Center, Progress, or a review result. Due patterns appear oldest first, and upcoming patterns show their wait times.
@@ -74,9 +76,17 @@ The lessons are in [game/data/echo_valley_lessons.json](../game/data/echo_valley
 
 A practice goal is optional and saves locally. Choose a pattern, one of four activities, and one to five rounds. Each matching round solved in full counts, including rounds completed with hints or retries. Lily Pad Crossing and Word Forge count the matching panel and outpost versions toward the same goal. Open the goal from Progress or use the tally in the Learning Center.
 
+## Older-reader word study
+
+The next placement increment should be an optional, adult-guided starting check that samples real and unfamiliar words aloud and a short dictation set. Start with word and syllable patterns the learner may need help with. Let the adult mark independent reading, help needed, or skipped, and use the results to suggest separate decoding and spelling targets. Keep the current listening-choice and spelling checks available as practice guidance. [IES practice guide for grades 4–9](https://ies.ed.gov/ncee/wwc/PracticeGuide/29) · [CKLA Grade 4 assessment and remediation resources](https://www.coreknowledge.org/free-resource/ckla-ancillary-materials-fourth-grade/)
+
+Build paired reading and spelling practice around two- and three-syllable words, then longer words with affixes. Add r-controlled vowels, the ending patterns **-tch** and **-dge**, and spelling changes when adding suffixes. Carry those patterns into age-appropriate short texts, such as field notes or repair instructions. Use original prompts and passages informed by the published teaching sequences. [Open Source Phonics lessons](https://www.opensourcephonics.org/120-lessons/) · [UFLI scope and sequence](https://ufli.education.ufl.edu/wp-content/uploads/2022/06/UFLI-Scope2.pdf#page=1) · [Reading Universe phonics resources](https://readinguniverse.org/explore-teaching-topics/word-recognition/phonics)
+
+Use CKLA’s upper-elementary materials for models of age-appropriate content and look for additional practice ideas with OER Commons’ grade and license filters. Check the individual resource terms before incorporating any external content into a release. [Core Knowledge language arts](https://www.coreknowledge.org/ckla-tools/) · [OER Commons search guide](https://help.oercommons.org/support/solutions/articles/42000120388-use-advanced-search)
+
 ## Next milestones
 
 1. **Evaluate speech feedback.** Use the [offline benchmark](ECHO_VALLEY_SPEECH.md#offline-benchmark) with microphone recordings from different readers, including blends, minimal pairs, pseudowords, and longer words. Run the same set on the Pi and compare response time and peak memory before allowing model output to affect progress. Retain manual review and a no-microphone route.
-2. **Expand instruction and placement.** Add more word-part patterns and connected reading tied to those spellings. Expand the samples and add follow-up practice that can be revisited after repeating a check.
+2. **Expand older-reader placement and instruction.** Add the adult-guided reading and spelling check and the next longer-word patterns. Link each observation to an appropriate practice target in Word Study Focus.
 3. **Move more practice into the outpost.** Build on Lily Pad Crossing, Word Forge, Story Walk, and the Lantern Lookout repair with more practice routes and destinations. Keep the lesson panel available for quick access.
 4. **Extend the curriculum.** Continue through vowel teams, r-controlled vowels, more complex spellings, syllable types, morphology, fluency, and comprehension. Add new regions after the lesson and speech workflows are useful on their own.
