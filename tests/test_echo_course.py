@@ -14,6 +14,51 @@ class EchoCourseTests(unittest.TestCase):
         self.course = echo_course.read_json(echo_course.DOC / "course.json")
         self.checks = echo_course.read_json(echo_course.DOC / "checks.json")
 
+    def test_consonant_inventory_and_boundaries(self):
+        bank = self.checks["focus"]["consonants"]
+        echo_course.validate_consonants(bank)
+        cards = bank["cards"]
+        self.assertEqual(len(cards["F025.squ"]["loci"]), 3)
+        self.assertEqual(len(cards["F025.thr"]["loci"]), 2)
+        self.assertEqual(cards["F040.wind"]["modes"], {"read": "context"})
+        self.assertEqual(cards["F029.c"]["modes"], {"read": "word", "spell": "pair"})
+        self.assertEqual(cards["F017.end"]["modes"], {"read": "pair", "spell": "word"})
+        self.assertTrue(all(len(c["forms"][f]) == 2 for c in cards.values() for f in "AB"))
+        del cards["F027.pt"]
+        with self.assertRaisesRegex(ValueError, "Consonant features"):
+            echo_course.validate_consonants(bank)
+
+    def test_consonant_rejects_unmatched_features(self):
+        for key, change, reason in [
+                ("F040.wind", {"meaning": "turn · rhymes with lined"}, "meaning"),
+                ("F028.open", {"isolate": ["plug", "best"]}, "isolated comparisons"),
+                ("F014.start", {"part": ["t", "h", "in"]}, "private target"),
+                ("F021.onk", {"word": "bonnet", "cue": "a bonnet"}, "private target"),
+                ("F033.i", {"word": "curl", "cue": "a curl", "part": ["", "c", "url"]}, "private target"),
+                ("F026.lk", {"word": "walk", "cue": "walk now"}, "private target"),
+                ("F018.wh", {"word": "whole", "cue": "whole apple"}, "private target"),
+                ("F027.pt", {"cue": "spelling cue"}, "cue")]:
+            with self.subTest(key=key):
+                bank = copy.deepcopy(self.checks["focus"]["consonants"])
+                bank["cards"][key]["forms"]["A"][0].update(change)
+                with self.assertRaisesRegex(ValueError, reason):
+                    echo_course.validate_consonants(bank)
+
+    def test_consonant_limits_and_reserve(self):
+        for key, attr, value, reason in [
+                ("F025.thr", "loci", ["First in group", "Second in group", "Third in group"], "positions"),
+                ("F035.gn", "modes", {"read": "pair", "spell": "pair"}, "directions"),
+                ("F040.wind", "modes", {"read": "context", "spell": "word"}, "directions")]:
+            with self.subTest(key=key):
+                bank = copy.deepcopy(self.checks["focus"]["consonants"])
+                bank["cards"][key][attr] = value
+                with self.assertRaisesRegex(ValueError, reason):
+                    echo_course.validate_consonants(bank)
+        bank = copy.deepcopy(self.checks["focus"]["consonants"])
+        bank["lessons"]["F021"]["line"] = "Yank the rope."
+        with self.assertRaisesRegex(ValueError, "later word"):
+            echo_course.validate_consonants(bank)
+
     def test_first_steps_preserve_the_later_pair(self):
         steps = self.checks["focus"]["first_steps"]
         echo_course.validate_first_steps(steps)

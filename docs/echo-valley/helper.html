@@ -225,9 +225,131 @@ function playRecord(){
 // First steps use a separate, private log. Never infer a letter history from a word score.
 const early=b.focus.first_steps, histories={read:new Set(),spell:new Set()}, earlyVisits=[], earlyPicks=new Set();
 const firstSeven="mastipn", letterKeys=Object.keys(early.letters);
-const earlyName=id=>early.words[id]?id+" · "+early.words[id].title:id+" · "+id[1]+" / "+id[1].toLowerCase();
+const earlyName=id=>edgeCards[id]?edgeTitle(id):early.words[id]?id+" · "+early.words[id].title:id+" · "+id[1]+" / "+id[1].toLowerCase();
 const directionName=dir=>dir==="read"?"Read":"Spell";
 const knownLabel=dir=>[...histories[dir]].join(" ")||"Open";
+// Consonant pairs share the private first-steps log, never the scored route queue.
+const edgeBank=b.focus.consonants,edgeCards=edgeBank.cards;
+const edgeId=key=>key.split(".")[0];
+const edgeTitle=key=>edgeId(key)+" · "+edgeCards[key].title;
+const edgeStatus={pair:"Matched feature",word:"Individual words only",context:"Meaning in context"};
+const edgeParts=["Open","Observed","Changed","With support","Unclear"];
+function edgeMenu(id="",f="A",dir="read"){
+ let s='<section><small>PRIVATE · FORM '+f+'</small><h1>Consonants and spelling choices</h1>'+
+  '<p>Choose one position or spelling. Keep the other form for a later visit. A pair can be fresh in one direction only. Print the plan privately before closing.</p>'+
+  '<div class="row">'+btn("Use Form "+(f==="A"?"B":"A"),"edgeMenu('"+id+"','"+(f==="A"?"B":"A")+"','"+dir+"')")+
+  ["read","spell"].map(d=>btn(directionName(d),"edgeMenu('"+id+"','"+f+"','"+d+"')",d===dir)).join("")+
+  (id?btn("All 20 lessons","edgeMenu('','"+f+"','"+dir+"')"):"")+'</div></section>';
+ for(const [code,lesson] of Object.entries(edgeBank.lessons)){
+  if(id&&id!==code)continue;
+  let keys=Object.keys(edgeCards).filter(k=>edgeId(k)===code&&edgeCards[k].modes[dir]);
+  s+='<section><h3>'+code+' · '+safe(lesson.title)+'</h3><div class="grid">'+keys.map(k=>
+    btn(safe(edgeCards[k].title)+'<small>'+edgeStatus[edgeCards[k].modes[dir]]+'</small>',"edgePreview('"+k+"','"+f+"','"+dir+"')")).join("")+'</div>'+
+    (code==="F040"&&dir==="spell"?'<p>Use reading for the two meanings of wind.</p>':"")+
+    (code==="F020"||code==="F021"?btn("Mix four vowels after teaching","edgeMix('"+code+"')"):"")+'</section>';
+ }
+ draw(s);
+}
+function edgePreview(key,f,dir){
+ const card=edgeCards[key],pair=card.forms[f],mode=card.modes[dir];
+ if(!mode)return;
+ const seen=[...new Set(pair.filter(x=>exposed.has(x.word)).map(x=>x.word))];
+ const label=mode==="pair"?"Two attempts on one feature may suggest a short practice activity.":"Record each example separately. No general recommendation.";
+ const args="'"+key+"','"+f+"','"+dir+"'",other=f==="A"?"B":"A";
+ const reserve=mode!=="context"&&!seen.length;
+ draw('<section><small>PRIVATE · FORM '+f+' · '+directionName(dir)+'</small><h1>'+safe(edgeTitle(key))+'</h1>'+
+  '<p>'+edgeStatus[mode]+' · '+label+'</p><aside>'+safe(card.watch)+'</aside>'+
+  '<p>Private preview · '+pair.map(x=>safe(x.line||x.word)).join(" / ")+'</p>'+
+  '<p>Check spoken familiarity, other spellings, local speech and earlier visits. Use paper notes too. Choose practice if you need to supply a word, vowel or meaning. Use B on a later day.</p>'+
+  (seen.length?'<aside>Earlier encounter · '+seen.join(" / ")+'</aside>':"")+
+  '<div class="row">'+(reserve?btn(f==="A"?"Both unused · begin":"Later day, both unused · begin","edgeBegin("+args+",true)",true):"")+
+  btn(mode==="context"?"Read in context":"Practice or prior exposure","edgeBegin("+args+",false)")+
+  btn("Review Form "+other,"edgePreview('"+key+"','"+other+"','"+dir+"')")+
+  btn("Other features","edgeMenu('"+edgeId(key)+"','"+f+"','"+dir+"')")+'</div></section>'+edgeTeaching(key));
+}
+function edgeBegin(key,f,dir,confirmed){
+ const card=edgeCards[key];
+ if(!card?.forms?.[f]||!Object.hasOwn(card.modes,dir))return;
+ const pair=card.forms[f],mode=card.modes[dir];
+ const fresh=confirmed===true&&mode!=="context"&&!pair.some(x=>exposed.has(x.word));
+ const n=earlyVisits.push({id:key,f,dir,pair,edge:mode,fresh,rows:[{},{}],turn:0})-1;
+ earlyTurn(n);
+}
+function edgeTask(v){
+ const card=edgeCards[v.id],x=v.pair[v.turn],spell=v.dir==="spell";
+ const ask=spell?"Dictate "+x.word+". Say “"+x.cue+"”. Repeat the word. Ask for the whole spelling. Keep the screen covered.":
+    x.line?"Show the plain sentence. Listen to the target in context and ask what it means.":"Show the plain word. Listen before asking the learner to identify any part.";
+ const note=card.watch+(x.meaning?" Here the meaning is "+x.meaning+".":"")+
+    (v.id.startsWith("F025.")?" After the attempt ask for the opening sounds in order.":"");
+ return {title:directionName(v.dir)+" · "+edgeStatus[v.edge]+" · "+(v.turn+1)+" of 2",ask,note,print:spell?"":x.line||x.word};
+}
+function edgeFields(v,n){
+ const item=v.pair[v.turn],row=v.rows[v.turn],parts=edgeCards[v.id].loci;
+ const mark=item.edges?item.edges.join(" / "):item.part[1];
+ return '<p>Helper focus · '+safe(mark)+'</p>'+(parts.length?
+  '<p>Check each part before marking the attempt. Leave uncertain parts open.</p><div class="grid">'+parts.map((part,i)=>
+  '<label>'+safe(part)+' <select onchange="edgePart('+n+','+i+',this.value)">'+edgeParts.map(val=>
+  '<option '+(row.parts?.[i]===val?"selected":"")+'>'+val+'</option>').join("")+'</select></label>').join("")+'</div>':"");
+}
+function edgePart(n,i,value){
+ const v=earlyVisits[n];
+ if(!v?.edge||!Number.isInteger(i)||!edgeCards[v.id].loci[i]||!edgeParts.includes(value))return;
+ const row=v.rows[v.turn];
+ (row.parts??=[])[i]=value;
+}
+function edgeOutcome(v){
+ if(v.edge==="context")return "Meaning in context";
+ if(!v.fresh||v.rows.some(row=>row.replay))return "Rehearsal only";
+ if(v.rows.some(r=>!r.mark))return "Partial visit";
+ if(v.edge==="word")return "Individual words only";
+ const parts=edgeCards[v.id].loci;
+ if(!parts.length)return earlyOutcome(v);
+ if(v.rows.every(r=>r.mark==="ok"&&parts.every((_,i)=>r.parts?.[i]==="Observed")))return "Observed twice";
+ if(!v.rows.every(r=>r.mark==="target"))return "Leave open";
+ const hit=parts.findIndex((_,i)=>v.rows.every(r=>r.parts?.[i]==="Changed"));
+ if(hit<0||!v.rows.every(r=>parts.every((_,i)=>i===hit||r.parts?.[i]==="Observed")))return "Leave open";
+ if(v.id.startsWith("F040.")&&hit!==0)return "Check the ending separately";
+ return "Try focused practice · "+parts[hit];
+}
+function edgePractice(n,board="line",side=0){
+ const v=earlyVisits[n];
+ if(!v?.edge||!v.rows.every(r=>r.mark))return;
+ const print=board==="line"?edgeBank.lessons[edgeId(v.id)].line:
+   board==="isolate"&&[0,1].includes(side)?v.pair[v.turn].isolate?.[side]:null;
+ if(!print)return;
+ expose(print);
+ const shown=v.shown??=[];
+ if(!shown.includes(print))shown.push(print);
+ draw('<article><div class="word">'+safe(print)+'</div>'+btn("Back to helper","earlyCover("+n+")")+'</article>',false);
+}
+function edgeTeaching(key,n){
+ const v=earlyVisits[n];
+ const card=edgeCards[key],lesson=edgeBank.lessons[edgeId(key)];
+ const isolated=v?.pair.filter(x=>x.isolate).map(x=>'<p>'+safe(x.word)+' · Try the opening in '+safe(x.isolate[0])+
+   ' and the ending in '+safe(x.isolate[1])+'. Recheck the affected edge in a different two-edge word.</p>').join("")||"";
+ return '<article><h3>After checking</h3><p>Finish the pair before teaching. Open the examples privately. The tab records possible exposure.</p>'+
+  '<details ontoggle="if(this.open)noteExtra(this)"><summary>Model, repair and transfer</summary>'+
+  '<p>'+safe(card.watch)+'</p><h3>Show one</h3><p>'+safe(lesson.model)+'</p><h3>Try together</h3><p>'+safe(lesson.together)+'</p>'+
+  '<h3>If support helps</h3><p>'+safe(lesson.repair)+'</p>'+isolated+'<h3>Read together</h3><p>'+safe(lesson.line)+'</p><p>'+safe(lesson.transfer)+'</p></details>'+
+  (v?'<div class="row">'+btn("Show the transfer line","edgePractice("+n+")",true)+
+     (v.pair[v.turn].isolate?btn("Try this opening alone","edgePractice("+n+",\'isolate\',0)")+
+      btn("Try this ending alone","edgePractice("+n+",\'isolate\',1)"):"")+'</div>'+
+     '<label>Practice response and support, separate from the check<input class="response" maxlength="160" autocomplete="off" value="'+safe(v.transfer||"")+'" oninput="earlyNote('+n+',\'transfer\',this.value)"></label>':"")+
+  btn(earlyPicks.has(key)?"Remove from my plan":"Choose this practice","pickEarly('"+key+"')")+'</article>';
+}
+function edgeMix(id,show=false){
+ if(!["F020","F021"].includes(id))return;
+ const words=id==="F020"?["song","sang","sung","sing"]:["pink","sunk","bank","honk"];
+ if(show){
+  expose(words.join(" "));
+  draw('<article><div class="word">'+words.join(" · ")+'</div>'+btn("Back to helper","edgeMix('"+id+"')")+'</article>',false);
+  return;
+ }
+ draw('<section><h2>Guided vowel mix</h2><p>Use after teaching all four endings. Point to one word at a time. Ask for the vowel and ending, then change the order. Keep a local pronunciation open. This is practice only.</p>'+
+  btn("Show practice words","edgeMix('"+id+"',true)",true)+btn("Return to checks","edgeMenu('"+id+"')")+'</section>');
+}
+Object.assign(window,{edgeMenu,edgePreview,edgeBegin,edgePart,edgeMix,edgePractice});
+
 function firstMenu(f="A",dir="read"){
  const known=histories[dir];
  const switchForm=f==="A"?"B":"A",switchDir=dir==="read"?"spell":"read";
@@ -346,32 +468,34 @@ function earlyTurn(n,i){
  const v=earlyVisits[n];if(!v)return;
  if(i===0||i===1&&v.dir)v.turn=i;
  const row=v.rows[v.turn],card=early.words[v.id],item=v.pair?.[v.turn];
- const task=v.task||{title:directionName(v.dir)+" · "+(v.turn+1)+" of 2",print:v.dir==="read"?item.word:"",
+ const task=(v.edge?edgeTask(v):v.task)||{title:directionName(v.dir)+" · "+(v.turn+1)+" of 2",print:v.dir==="read"?item.word:"",
    ask:v.dir==="read"?"Show the single word and ask the learner to read it.":"Say "+item.word+", then “"+item.cue+"”, then "+item.word+" again. "+
       (v.id==="F008"?"Ask for the first two letters only.":v.id==="F010"?"Ask for the first letter only.":"Ask the learner to spell it."),
    note:card.watch};
  if(v.dir==="spell")earlyOpen(v);
  const returned=item&&!row.opened&&exposed.has(item.word);
- const back=v.dir?"firstMenu('"+v.f+"','"+v.dir+"')":"letterMenu('"+v.id+"','"+v.f+"')";
+ const back=v.edge?"edgeMenu('"+edgeId(v.id)+"','"+v.f+"','"+v.dir+"')":
+   v.dir?"firstMenu('"+v.f+"','"+v.dir+"')":"letterMenu('"+v.id+"','"+v.f+"')";
  let s='<section class="review"><small>PRIVATE · FORM '+v.f+'</small><h1>'+earlyName(v.id)+'</h1><h3>'+task.title+'</h3>'+
  '<p>'+safe(task.ask)+'</p><aside>'+safe(task.note)+'</aside>'+
  (item?'<p>Helper word · '+item.word+'</p>':"")+
- ((v.dir&&!v.fresh)||returned||row.replay?'<aside>Practice only. Check history and prior exposure.</aside>':"")+
+ (v.edge!=="context"&&((v.dir&&!v.fresh)||returned||row.replay)?'<aside>Practice only. Check history and prior exposure.</aside>':"")+
  (task.print?btn("Show learner card","earlyBoard("+n+")",true):'<p>Keep the helper screen out of view. Use a blank surface or the learner’s usual response method.</p>')+
  '<p>Keep the first attempt separate from help. Record any supplied sound, name or example as support. Leave another feature, a language difference or an access barrier open.</p>'+
  '<label>First response and any cue, without personal details<input class="response" maxlength="160" autocomplete="off" value="'+safe(row.note||"")+'" oninput="earlyNote('+n+',\'note\',this.value)"></label>'+
  '<label>Response mode <select onchange="earlyNote('+n+',\'mode\',this.value)">'+earlyModes.map(m=>'<option '+(m===row.mode?"selected":"")+'>'+m+'</option>').join("")+'</select></label>'+
- '<p>Observation · '+(earlyMarks[row.mark]||"Open")+'</p><div class="row">'+
+ (v.edge?edgeFields(v,n):"")+'<p>Observation · '+(earlyMarks[row.mark]||"Open")+'</p><div class="row">'+
  Object.entries(earlyMarks).map(([k,title])=>btn(title,"earlyMark("+n+",'"+k+"')",row.mark===k)).join("")+'</div>'+
  '<div class="row">'+(v.dir&&(v.turn||row.mark)?btn(v.turn?"First turn":"Second turn","earlyTurn("+n+","+(1-v.turn)+")"):"")+
  btn("Pause or finish","plan()")+btn("Return to activities",back)+'</div></section>';
- if(row.mark&&(!v.dir||v.rows.every(r=>r.mark)))s+=earlyTeach(v.id);
+ if(row.mark&&(!v.dir||v.rows.every(r=>r.mark)))s+=v.edge?edgeTeaching(v.id,n):earlyTeach(v.id);
  draw(s);
 }
 function earlyNote(n,k,value){
  const v=earlyVisits[n];if(!v||typeof value!=="string")return;
  const r=v.rows[v.turn];
  if(k==="note")r.note=value.slice(0,160);
+ if(k==="transfer"&&v.edge&&v.rows.every(row=>row.mark))v.transfer=value.slice(0,160);
  if(k==="mode"&&earlyModes.includes(value))r.mode=value;
 }
 function earlyOpen(v){
@@ -381,6 +505,7 @@ function earlyOpen(v){
   const word=v.pair[v.turn].word;
   row.replay=exposed.has(word);
   expose(word);
+  if(v.edge&&v.dir==="read"&&v.pair[v.turn].line)expose(v.pair[v.turn].line);
  }
  row.opened=true;
 }
@@ -393,7 +518,7 @@ function earlyMark(n,k){
 }
 function earlyBoard(n){
  const v=earlyVisits[n];if(!v||v.dir==="spell")return;
- const print=v.task?v.task.print:v.pair[v.turn].word;
+ const print=v.edge?edgeTask(v).print:v.task?v.task.print:v.pair[v.turn].word;
  if(!print)return;
  earlyOpen(v);
  draw('<article><div class="word" style="white-space:pre-wrap">'+safe(print)+'</div>'+btn("Back to helper","earlyCover("+n+")")+'</article>',false);
@@ -402,6 +527,7 @@ function earlyCover(n){
  draw('<section><h2>Pause here</h2><p>Hand the screen to the helper.</p>'+btn("Resume with helper","earlyTurn("+n+")",true)+'</section>',false);
 }
 function earlyTeach(id){
+ if(edgeCards[id])return edgeTeaching(id);
  const card=early.words[id]||early.letters[id];
  const lines=early.words[id]?[["Show one",card.model],["Try together",card.together],["If support helps",card.repair],["Read together",card.line],["Use it",card.transfer]]:
    [["Listen together",card.anchors.join(" · ")],["Show one",card.model],["Lowercase",card.lower],["Uppercase",card.upper],["Use it",card.apply]];
@@ -411,25 +537,30 @@ function earlyTeach(id){
  btn(earlyPicks.has(id)?"Remove from my plan":"Choose this practice","pickEarly('"+id+"')")+'</article>';
 }
 function pickEarly(id){
- if(!early.letters[id]&&!early.words[id])return;
+ if(!early.letters[id]&&!early.words[id]&&!edgeCards[id])return;
  if(earlyPicks.has(id))earlyPicks.delete(id);else earlyPicks.add(id);
  plan();
 }
 function earlyRecord(){
  if(!earlyVisits.length&&!earlyPicks.size&&!histories.read.size&&!histories.spell.size)return "";
- let s='<section class="review"><small>PRIVATE · FIRST STEPS</small><h2>Letters and first words</h2>'+
- '<p>Reading history · '+knownLabel("read")+'<br>Spelling history · '+knownLabel("spell")+'</p>'+
- '<p>Use a recorded pattern to choose a few minutes of practice. No score or automatic placement. Add the date and language on paper.</p>'+btn("Back to first steps","firstMenu()");
+ let s='<section class="review"><small>PRIVATE · EARLY WORD READING</small>'+
+ '<p>Use a recorded pattern to choose a few minutes of practice. No score or automatic placement. Add the date and language on paper.</p>';
+ if(histories.read.size||histories.spell.size||earlyVisits.some(v=>!v.edge)||[...earlyPicks].some(id=>!edgeCards[id]))
+  s+='<h2>Letters and first words</h2><p>Reading history · '+knownLabel("read")+'<br>Spelling history · '+knownLabel("spell")+'</p>'+btn("Back to first steps","firstMenu()");
+ if(earlyVisits.some(v=>v.edge)||[...earlyPicks].some(id=>edgeCards[id]))s+='<h2>Consonants and spelling choices</h2>'+btn("Browse consonant checks","edgeMenu()");
  for(const id of earlyPicks)s+='<h3>'+earlyName(id)+' · family choice</h3>'+earlyTeach(id);
  for(const [n,v] of earlyVisits.entries()){
   const desc=v.dir?directionName(v.dir):v.task.title;
-  s+='<article><h3>'+earlyName(v.id)+' · '+v.f+' · '+desc+'</h3><p><b>'+earlyOutcome(v)+'</b></p>'+
-    (v.dir?'<p>History at start · '+v.history+(v.missing.length?'<br>Still open · '+v.missing.join(" "):"")+'</p>':"");
+  s+='<article><h3>'+earlyName(v.id)+' · '+v.f+' · '+desc+'</h3><p><b>'+(v.edge?edgeOutcome(v):earlyOutcome(v))+'</b></p>'+
+    (v.dir&&!v.edge?'<p>History at start · '+v.history+(v.missing.length?'<br>Still open · '+v.missing.join(" "):"")+'</p>':"");
   for(const [i,row] of v.rows.entries()){
-   const item=v.dir?(i+1)+" · "+v.pair[i].word:"Response";
+   const item=v.dir?(i+1)+" · "+safe(v.pair[i].line||v.pair[i].word):"Response";
    s+='<p>'+item+' · '+(earlyMarks[row.mark]||"Open")+(row.replay?" · Prior exposure":"")+
        (row.mode?" · "+row.mode:"")+(row.note?" · "+safe(row.note):"")+'</p>';
+   if(v.edge&&row.parts)s+='<p>'+edgeCards[v.id].loci.map((part,j)=>safe(part)+" · "+(row.parts[j]||"Open")).join(" / ")+'</p>';
   }
+  if(v.shown)s+='<p>Practice shown · '+safe(v.shown.join(" / "))+'</p>';
+  if(v.transfer)s+='<p>After teaching · '+safe(v.transfer)+'</p>';
   s+=btn("Resume visit","earlyTurn("+n+")");
   if(!earlyPicks.has(v.id))s+=btn("Choose this practice","pickEarly('"+v.id+"')");
   s+="</article>";
@@ -501,7 +632,7 @@ function focusMenu(){
  const ids=all.map(x=>x.id).filter(id=>variants(id).length);
  draw('<section><small>HELPER VIEW · FOCUSED CHECKS</small><h1>Choose the exact skill</h1>'+
  '<p>Pick a single skill or compare related patterns below. Keep this screen private.</p>'+
- reserveBtn()+
+ reserveBtn()+btn("Consonants and spelling choices","edgeMenu()",true)+
  '<div class="row"><input type="search" aria-label="Find a focused check" placeholder="Skill, ID or exact word" oninput="findFocus(this.value)">'+btn("Secondary reading pilot","pilotMenu()",true)+'</div><div id="found" aria-live="polite"></div>'+
  '<h2>Mixed visits</h2><p>Choose either spelling or reading. Each pattern keeps its own record.</p>'+
  '<div class="grid">'+comparisons().map(compareBtn).join("")+'</div><h2>One skill</h2>'+
@@ -1041,6 +1172,7 @@ function passage(id){
 }
 function lesson(id){
  let x=by[id],s='<section><small>TEACHING / '+id+'</small><h1>'+label(x)+'</h1>';
+ if(edgeBank.lessons[id])s+=btn("Choose a consonant or vowel check","edgeMenu('"+id+"')",true);
  if(early.letters[id])s+=btn("Check one letter action","letterMenu('"+id+"','A')",true);
  if(early.words[id])s+='<aside>Review the letter history and reserve a fresh pair before teaching. The earlier lesson below may use later spellings.</aside>'+
    btn("First steps · reading","earlyPreview('"+id+"','A','read')",true)+btn("First steps · spelling","earlyPreview('"+id+"','A','spell')");

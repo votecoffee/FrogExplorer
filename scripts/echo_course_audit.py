@@ -79,6 +79,42 @@ def first_inventory(steps, targets, paired, play, pools):
     }
 
 
+def consonant_inventory(bank, targets, paired, play, first, pools):
+    """Report possible encounters. A helper still confirms the learner's own history."""
+    instruction, prompts, comparisons = defaultdict(set), defaultdict(list), defaultdict(set)
+    modes = defaultdict(int)
+    for lesson, data in bank["lessons"].items():
+        for w in words(" ".join(data.values())):
+            instruction[w].add(lesson)
+    for key, card in bank["cards"].items():
+        for direction, value in card["modes"].items():
+            modes[direction + "." + value] += 1
+        for form, pair in card["forms"].items():
+            for i, item in enumerate(pair):
+                ref = f"{key}.{form}.{i}"
+                prompts[item["word"]].append(ref)
+                for w in words(item.get("line", "")) - {item["word"]}:
+                    comparisons[w].add(ref)
+                for w in item.get("isolate", []):
+                    comparisons[w].add(ref + ".isolate")
+    locations = dict(sorted(prompts.items()))
+    own = {ref: w for w, refs in locations.items() for ref in refs if ref.split(".")[0] in instruction.get(w, ())}
+    return {
+        "lessons": list(bank["lessons"]),
+        "cards": list(bank["cards"]),
+        "by_direction": dict(modes),
+        "prompts": locations,
+        "in_core": {w: targets[w] for w in locations if w in targets},
+        "in_paired_checks": {w: paired[w] for w in locations if w in paired},
+        "in_play_print": {w: play[w] for w in locations if w in play},
+        "in_first_steps": {w: first[w] for w in locations if w in first},
+        "in_instruction": {w: sorted(instruction[w]) for w in locations if w in instruction},
+        "in_own_instruction": own,
+        "in_other_print_or_comparisons": {w: sorted(comparisons[w]) for w in locations if w in comparisons},
+        "in_earlier_pools": {name: sorted(prompts.keys() & pool) for name, pool in pools.items()},
+    }
+
+
 def focused_overlap(focus, targets, pools):
     """Keep the reviewed 1,000-word baseline separate from the additional practice text."""
     teaching = defaultdict(set)
@@ -168,10 +204,13 @@ def focused_overlap(focus, targets, pools):
             } for f, tasks in route["forms"].items()},
         }
     play = play_inventory(focus["play_cards"], targets, prompts)
+    first = first_inventory(focus["first_steps"], targets, prompts, play["possible_print"], pools)
     return {
         "subject_visit_map": linked,
         "shared_play": play,
-        "first_steps": first_inventory(focus["first_steps"], targets, prompts, play["possible_print"], pools),
+        "first_steps": first,
+        "consonants": consonant_inventory(focus["consonants"], targets, prompts, play["possible_print"],
+                                           first["prompts"], pools),
         "private_review_targets": dict(review_targets),
         "comparison_words": dict(sorted(comparisons.items())),
         "shared_comparison_words": sorted(w for w, refs in comparisons.items() if len(refs) > 1),

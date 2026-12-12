@@ -32,11 +32,27 @@ class PhonicsAuditTests(unittest.TestCase):
         first = self.report["focus"]["first_steps"]
         revised = set(first["letter_cards"] + first["word_cards"])
         self.assertEqual(revised, set((rows[1][2] + rows[1][3]).split()) | {"LC", "LK", "LQ"})
-        self.assertEqual([sum(len(row[i].split()) for row in rows[2:]) for i in (2, 3)], [52, 17])
+        cards = self.report["focus"]["consonants"]
+        self.assertEqual(set(cards["lessons"]), set((rows[2][2] + rows[2][3]).split()))
+        self.assertEqual([sum(len(row[i].split()) for row in rows[3:]) for i in (2, 3)], [35, 14])
         for i, category in [(2, "Revise"), (3, "Extend")]:
             planned = [lesson for row in rows for lesson in row[i].split()]
             original = re.findall(r"^\| (\w+) \| [^|]+ \| " + category + r" \|", self.register, re.MULTILINE)
             self.assertCountEqual(planned, original)
+
+    def test_consonant_later_words_and_comparisons_are_accounted_for(self):
+        cards = self.report["focus"]["consonants"]
+        self.assertEqual((len(cards["lessons"]), len(cards["cards"]), len(cards["prompts"])), (20, 76, 301))
+        self.assertEqual([w for w, refs in cards["prompts"].items() if len(refs) > 1], ["wind"])
+        self.assertEqual(len(cards["prompts"]["wind"]), 4)
+        self.assertEqual({ref for ref in cards["in_own_instruction"] if ".B." in ref},
+                         {"F040.wind.B.0", "F040.wind.B.1"})
+        self.assertEqual(cards["by_direction"], {"read.pair": 62, "read.word": 13, "read.context": 1,
+                                                  "spell.pair": 48, "spell.word": 27})
+        self.assertEqual([len(cards[k]) for k in ("in_core", "in_paired_checks", "in_play_print",
+                                                  "in_first_steps")], [88, 11, 12, 3])
+        self.assertEqual(len(cards["in_earlier_pools"]["other routes combined"]), 177)
+        self.assertIn("F028.open.A.1.isolate", cards["in_other_print_or_comparisons"]["plum"])
 
     def test_initial_reserve_is_clear_of_planned_instruction_and_play_print(self):
         first = self.report["focus"]["first_steps"]

@@ -56,6 +56,78 @@ const activate=(win,key,direction="read",letter="A",later=false)=>{
   controls.notice.textContent=""; win.setup(id,key); win.start();
 };
 const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
+// Each consonant form is one pair in a chosen direction. Never award a second
+// fresh result for the same words by switching from reading to spelling.
+let edgePaths=0;
+for(const [key,card] of Object.entries(b.focus.consonants.cards)){
+ const id=key.split(".")[0],lesson=b.focus.consonants.lessons[id];
+ for(const [dir,policy] of Object.entries(card.modes))for(const f of "AB"){
+  const p=fresh();
+  p.edgeMenu(id,f,dir);see(card.title);
+  p.edgePreview(key,f,dir);see(card.watch);see(lesson.model);see(lesson.line);
+  if(policy==="context")absent("both unused");else see("unused · begin");
+  p.edgeBegin(key,f,dir,true);
+  for(const [i,x] of card.forms[f].entries()){
+   if(i)p.earlyTurn(0,1);
+   see("PRIVATE");see("Helper word · "+x.word);
+   if(x.meaning)see(x.meaning);
+   if(dir==="read"){
+    p.earlyBoard(0);see(">"+(x.line||x.word)+"</div>");absent("Helper focus");absent("PRIVATE");absent("<mark>");
+    if(x.meaning)absent(x.meaning);
+    p.earlyCover(0);absent("Helper word");p.earlyTurn(0);
+   }else{
+    see(x.cue);absent("Show learner card");p.earlyBoard(0);see("PRIVATE");
+   }
+   p.earlyNote(0,"note","<turn "+i+">");p.earlyNote(0,"mode","Speech");
+   card.loci.forEach((part,j)=>{see(part);p.edgePart(0,j,j?"Observed":"Changed")});
+   p.earlyMark(0,"target");
+   if(!i){
+    p.edgePractice(0);absent("Show the transfer line");p.plan();absent("Try focused practice");
+    if(policy!=="context")see("Partial visit");
+   }
+  }
+  see(lesson.repair);see("Show the transfer line");
+  if(id==="F028"){
+   const x=card.forms[f][1];
+   for(const side of [0,1]){
+    p.edgePractice(0,"isolate",side);see(">"+x.isolate[side]+"</div>");absent("Helper word");
+    p.earlyCover(0);p.earlyTurn(0);
+   }
+  }
+  p.edgePractice(0);see(lesson.line);absent("PRIVATE");absent("First response");p.earlyCover(0);p.earlyTurn(0);
+  p.earlyNote(0,"transfer","<with help>");p.plan();see("&lt;turn 0&gt;");see("&lt;turn 1&gt;");see("After teaching · &lt;with help&gt;");
+  if(policy==="pair")see("Try focused practice");
+  else{absent("Try focused practice");see(policy==="context"?"Meaning in context":"Individual words only")}
+  p.pickEarly(key);see("family choice");p.edgePreview(key,f,dir);see("Earlier encounter");absent("unused · begin");
+  if(policy!=="context"){
+   p.edgeBegin(key,f,dir==="read"?"spell":"read",true);
+   p.earlyMark(1,"target");p.earlyTurn(1,1);p.earlyMark(1,"target");p.plan();see("Rehearsal only");
+  }
+  edgePaths++;
+ }
+}
+assert.equal(edgePaths,302);
+for(const [second,mark,result] of [
+ [0,"target","Try focused practice · Vowel"],[1,"target","Leave open"],[2,"target","Leave open"],
+ [0,"help","Leave open"],[0,"unclear","Leave open"],[0,"skip","Leave open"],[-1,"target","Leave open"]
+]){
+ const p=fresh();p.edgeBegin("F021.onk","B","spell",true);
+ for(const [i,changed] of [0,second].entries()){
+  if(i)p.earlyTurn(0,i);
+  for(let j=0;j<3;j++)p.edgePart(0,j,changed===-1?"Open":j===changed?"Changed":"Observed");
+  p.earlyMark(0,i?mark:"target");
+ }
+ p.plan();see(result);if(second!==0||mark!=="target")absent("Try focused practice");
+}
+{
+ const p=fresh();
+ p.edgeBegin("F026.mp","B","read",true);p.earlyMark(0,"ok");p.noteExtra({textContent:"damp"});
+ p.earlyTurn(0,1);p.earlyBoard(0);p.earlyCover(0);p.earlyTurn(0);p.earlyMark(0,"ok");p.plan();
+ see("Rehearsal only");absent("Observed twice");p.edgeMix("F021",true);see("pink · sunk · bank · honk");absent("PRIVATE");
+ p.edgePreview("F021.onk","A","read");see("Earlier encounter");
+ p.edgeMenu("F040","A","spell");absent("Two meanings of wind");
+}
+console.log("OK: 302 consonant and context paths, separate parts, read-only wind, transfer lines and direction changes");
 // First steps keep case, movement, spelling, speech and prior exposure independent.
 let letterTrials=0,firstWords=0;
 for(const [id,card] of Object.entries(b.focus.first_steps.letters)){

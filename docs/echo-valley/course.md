@@ -1,5 +1,7 @@
 # Echo Valley phonics fieldbook
 
+**For consonants and spelling choices**, choose **Focused checks → Consonants and spelling choices**. The [guide to the 20 lessons](focused-checks.md#consonants-and-spelling-choices) identifies what to listen for, which spellings are word memories and when a teaching example may reveal a later target. Start with one group in one direction before opening the older lessons for F011–015, F017–023, F025–029, F033, F035 and F040.
+
 **For letters and first words**, choose **First words** on the start screen. Follow the [first steps guide](focused-checks.md#letters-and-first-words) before opening a lesson. You can start with one letter action or use an experienced reader’s familiar mappings for a short reading or spelling sample. Use the new checks first for F001–006, F008 and F010. **Earlier first word checks** keeps the original materials available for practice.
 
 **For shared play**, open [one invitation](focused-checks.md#shared-play). Choose a story, a two-line page or a sound activity. The helper can record a gesture, a spoken answer or another way of responding and choose what to try together. This is also an entry point for older readers who want to revisit a sound.

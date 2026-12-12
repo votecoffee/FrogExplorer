@@ -938,6 +938,141 @@ def validate_first_steps(steps):
                 key + " keep later words out of instruction")
 
 
+# Keys identify a specific position or comparison. A word memory never becomes a
+# pattern recommendation merely because two examples use the same letters.
+CONSONANT_FEATURES = {
+    "F011": "voice air", "F012": "ff ll single", "F013": "ss zz single",
+    "F014": "start end", "F015": "start middle end", "F017": "start end",
+    "F018": "wh h", "F019": "start end", "F020": "ang ing ong ung",
+    "F021": "ank ink onk unk", "F022": "bl cl pl sl fl gl",
+    "F023": "br cr gr pr fr dr tr", "F025": "spr str scr spl squ thr",
+    "F026": "ft ld lf lk lt mp nd", "F027": "nt pt sk sp st", "F028": "open close",
+    "F029": "c k exception", "F033": "hard e i y", "F035": "kn wr gn",
+    "F040": "old olt ost ild ind wind",
+}
+CONSONANT_MEMORY = {
+    "F011.voice", "F012.single", "F013.single", "F015.end", "F018.h", "F028.open",
+    "F028.close", "F029.exception", "F035.gn", "F040.ost", "F040.ild",
+}
+
+
+def consonant_modes(key):
+    if key == "F040.wind":
+        return {"read": "context"}
+    if key in CONSONANT_MEMORY:
+        return {"read": "word", "spell": "word"}
+    if key.startswith("F029."):
+        return {"read": "word", "spell": "pair"}
+    word_only = key.startswith(("F011.", "F015.", "F018.", "F019.", "F033.", "F035.", "F040."))
+    return {"read": "pair", "spell": "word" if word_only or key == "F017.end" else "pair"}
+
+
+def consonant_match(key, word):
+    lesson, feature = key.split(".")
+    special = {
+        "F011.voice": ("s$", {"is", "his", "has", "as"}),
+        "F011.air": ("s$", {"us", "gas", "yes", "bus"}),
+        "F012.single": ("[fl]$", {"if", "chef", "pal", "gal"}),
+        "F013.single": ("[sz]$", {"quiz", "fez", "thus", "plus"}),
+        "F014.start": ("^th", {"thin", "thud", "thank", "thump"}),
+        "F014.end": ("th$", {"moth", "math", "path", "bath"}),
+        "F015.start": ("^th", {"this", "that", "then", "them"}),
+        "F015.middle": ("(?<=[a-z])th(?=[aeiou])", {"father", "brother", "other", "weather"}),
+        "F015.end": ("th(?=e?$)", {"bathe", "smooth", "soothe", "clothe"}),
+        "F018.wh": ("^wh", {"when", "whip", "whiz", "wham"}),
+        "F018.h": ("^wh", {"who", "whose", "whom", "whoever"}),
+        "F026.lk": ("lk$", {"milk", "silk", "bulk", "sulk"}),
+        "F028.open": ("^pl", {"plant", "plump", "plank", "plink"}),
+        "F028.close": ("nt$", {"print", "slant", "front", "grunt"}),
+        "F029.exception": ("^k", {"kangaroo", "kayak", "koala", "karate"}),
+        "F040.ost": ("ost$", {"most", "post", "lost", "cost"}),
+        "F040.ild": ("ild$", {"mild", "wild", "gild", "child"}),
+        "F040.wind": ("^wind$", {"wind"}),
+    }
+    if key in special:
+        expression, allowed = special[key]
+        return re.search(expression, word) if word in allowed else None
+    if lesson in {"F017", "F019"}:
+        group = "ch" if lesson == "F017" else "ph"
+        return re.search("^" + group if feature == "start" else group + "$", word)
+    if lesson == "F029":
+        return re.match("c(?=[aou])" if feature == "c" else "k(?=[ei])", word)
+    if lesson == "F033":
+        after = "[aou]" if feature == "hard" else feature
+        return re.match("c(?=" + after + ")", word)
+    if lesson in {"F022", "F023", "F025", "F035"}:
+        return re.match(feature + "(?=[aeiou])", word)
+    return re.search(feature + "$", word)
+
+
+def consonant_loci(key):
+    lesson, feature = key.split(".")
+    if lesson in {"F022", "F023", "F025", "F026", "F027"}:
+        third = ["Third in group"] if lesson == "F025" and feature != "thr" else []
+        return ["First in group", "Second in group"] + third
+    if key == "F040.wind":
+        return ["Vowel", "Meaning"]
+    return {
+        "F019": ["Sound", "Exact letters"], "F020": ["Vowel", "Nasal ending"],
+        "F021": ["Vowel", "Nasal sound", "Last k"], "F028": ["Opening group", "Ending group"],
+        "F040": ["Vowel", "Ending"],
+    }.get(lesson, [])
+
+
+def validate_consonants(section):
+    require(isinstance(section, dict) and set(section) == {"lessons", "cards"}, "Consonant bank")
+    lessons, cards = section["lessons"], section["cards"]
+    require(set(lessons) == set(CONSONANT_FEATURES), "Consonant lessons")
+    expected = {k + "." + x for k, parts in CONSONANT_FEATURES.items() for x in parts.split()}
+    require(set(cards) == expected, "Consonant features")
+    for code, lesson in lessons.items():
+        require(set(lesson) == {"title", "model", "together", "repair", "line", "transfer"}
+                and all(isinstance(t, str) and t.strip() for t in lesson.values()), code + " teaching")
+    used = set()
+    for key, card in cards.items():
+        code = key.split(".")[0]
+        require(set(card) == {"title", "watch", "modes", "loci", "forms"}
+                and all(isinstance(card[k], str) and card[k].strip() for k in ("title", "watch"))
+                and card["modes"] == consonant_modes(key) and set(card["forms"]) == {"A", "B"},
+                key + " directions")
+        require(card["loci"] == consonant_loci(key), key + " observation positions")
+        teaching = tokens(" ".join(lessons[code].values()).replace("’", "'"))
+        for form, items in card["forms"].items():
+            require(isinstance(items, list) and len(items) == 2, key + " pair")
+            for i, item in enumerate(items):
+                fields = {"word", "cue", "part"}
+                word = item.get("word")
+                require(isinstance(word, str) and re.fullmatch("[a-z]+", word)
+                        and isinstance(item.get("cue"), str) and word in tokens(item["cue"]), key + " cue")
+                require(key == "F040.wind" or word not in used, key + " duplicate " + word)
+                used.add(word)
+                match = consonant_match(key, word)
+                require(match and item.get("part") == [word[:match.start()], match.group(), word[match.end():]],
+                        key + " private target")
+                if key in {"F011.voice", "F040.wind"}:
+                    fields.add("line")
+                    require(item.get("line") == item["cue"] and len(item["line"].split()) >= 3,
+                            key + " context")
+                if key == "F040.wind":
+                    fields.add("meaning")
+                    air = (form == "A") == (i == 0)
+                    ending = "pinned" if air else "lined"
+                    require(item.get("meaning", "").endswith(ending)
+                            and ("A cold" in item["line"] or "shook" in item["line"]) == air,
+                            key + " meaning")
+                elif form == "B":
+                    require(word not in teaching, key + " later word in teaching")
+                if code == "F028":
+                    fields.update({"edges", "isolate"})
+                    require(item.get("edges") == [word[:2], word[-2:]] and len(item.get("isolate", [])) == 2,
+                            key + " both edges")
+                    first, last = item["isolate"]
+                    require(first.startswith(word[:2]) and last.endswith(word[-2:])
+                            and first[2] in "aeiou" and last[-3] in "aeiou"
+                            and first != word and last != word, key + " isolated comparisons")
+                require(set(item) == fields, key + " unexpected field")
+
+
 def validate(course, bank):
     require(course["version"] == bank["version"] == 1, "Unsupported course version")
     groups = course["groups"]
@@ -1022,12 +1157,14 @@ def validate(course, bank):
     validate_focus(focus, known, bank["words"])
     validate_play(focus)
     validate_first_steps(focus.get("first_steps"))
+    validate_consonants(focus.get("consonants"))
     return (f"{len(groups)} groups, {len(known)} teaching targets, {len(targets)} core words, "
             f"{len(novel)} invented words, 55 contrasts, {len(focus['routes'])} focused checks, "
             f"{len(focus['review_cards'])} observation cards, {len(focus['mixed'])} mixed visits, "
             f"{len(focus['secondary'])} secondary pilot cards, {len(focus['play_cards'])} play cards, "
             f"{len(focus['first_steps']['letters'])} letter cards, "
-            f"{len(focus['first_steps']['words'])} first word cards")
+            f"{len(focus['first_steps']['words'])} first word cards, "
+            f"{len(focus['consonants']['cards'])} consonant and vowel-context cards")
 
 
 def main():

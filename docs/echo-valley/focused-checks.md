@@ -2,7 +2,7 @@
 
 **For a family or tutor** · Pick a single question about the reader’s work. The fieldbook gives the helper a private prompt, a teaching example and a way to try it again in context. A result can suggest the next few minutes of practice. These materials have yet to undergo educator review, form comparison or trials with readers.
 
-**For the game developer** · The data extension addresses all 52 decisions marked Hold in the [lesson review](lesson-audit.md). All 52 now have narrower drafts across 219 routes. The original broad tasks retain their limitations. See the [game contract](#game-contract) for the distinction between supported client behavior and fieldbook activities. Existing chapter checks keep their original IDs. The separate [shared play handoff](#shared-play-handoff) covers O01–O12 and has no scoring path. See the [first steps handoff](#first-steps-handoff) for direction-specific history, privacy and the new letter and word records.
+**For the game developer** · The data extension addresses all 52 decisions marked Hold in the [lesson review](lesson-audit.md). All 52 now have narrower drafts across 219 routes. The original broad tasks retain their limitations. See the [game contract](#game-contract) for the distinction between supported client behavior and fieldbook activities. Existing chapter checks keep their original IDs. The separate [shared play handoff](#shared-play-handoff) covers O01–O12 and has no scoring path. See the [first steps handoff](#first-steps-handoff) for direction-specific history, privacy and the new letter and word records. The [consonant handoff](#consonant-handoff) adds observations by sound position, spelling and meaning.
 
 ## One short visit
 
@@ -82,6 +82,49 @@ For **LX**, try **Separate final sounds** without print. Listen for /k/ then /s/
 | F010 | Initial consonant y only | Listen for the glide or request the first letter. Keep vowel y for F055, F059 and F060. |
 
 **Example.** For F003 reading, a learner says *fog* for *fig* and *win* for *wig*. Record one vowel change and one ending change. Leave the pair open. If both errors instead involved the short vowel alone, try a short i contrast. Neither visit establishes spelling ability.
+
+## Consonants and spelling choices
+
+Open **Focused checks → Consonants and spelling choices**. These 20 lessons have 76 short checks. Choose one feature at a time. Any reader can use them. An older reader can try the word in a caption or a sentence from a current subject after the check.
+
+1. Select **Read** or **Spell** and choose a feature. Ask about spoken familiarity and earlier practice without showing the written words. Check the family’s record and other activities. The private preview preserves the pair. If either item is familiar from print or testing, or the helper must teach a meaning, choose **Practice or prior exposure**.
+2. Each form contains two examples shared by both directions. Using a pair for reading makes it familiar for spelling too. Save B for another day. Check exposure even on B. The game, a paper activity or an unrelated lesson may already have used it. Neither form has established difficulty or grade norms.
+3. For reading, use **Show learner card**. The learner sees an unmarked word or a plain sentence. Return through the cover before entering notes. For spelling, keep the screen private, dictate the word, say the cue and repeat the word. Offer paper, tiles or a keyboard. Check only the named part. A changed vowel, unfamiliar word or another difficult spelling may call for a separate check.
+4. Record the first attempt, any help and the response mode. Where part controls appear, choose **Observed** for each part preserved and **Changed** for the part that changed. Leave uncertain parts open. Use **With support** when a prompt was needed. Then mark the whole attempt. Stop at any time. **Pause or finish → Resume visit** retains the first record.
+5. Finish both examples before teaching. Open **Model, repair and transfer** privately. Show the short line after working together. Enter support and later responses in the separate practice field. They never replace the first attempt. Print **My plan** privately before leaving the tab.
+
+### Choosing the next activity
+
+| Label | Decision |
+| --- | --- |
+| Matched feature | Two unused, unaided attempts in the same direction may suggest short practice. Where the card has parts, the same single part must change twice and the other parts must be observed both times. A different error on each word, incomplete evidence or help leaves the question open. |
+| Individual words only | Record each response separately. This includes words whose spelling could not be chosen by sound alone. Choose practice voluntarily. Never generalize a pair of exceptions into a rule. |
+| Meaning in context | F040.wind uses two sentences. Ask what the word means and how the learner read it. Each form deliberately repeats the spelling with the senses in opposite order. The task is reading only. |
+| Rehearsal only | Use familiar material for teaching. No new recommendation follows, including when an item was encountered during a pause. |
+
+**Two different outcomes.** On F021.onk, a reader says *bon* and *hon* for *bonk* and *honk*. If the vowel and nasal sound remain clear, record **Changed** for the last k on both. Try holding the nasal sound before releasing k and blend the word again. If the nasal sound changes in the second word instead, keep the comparison open. On F028.open, a reader says *pant* for *plant* and *plum* for *plump*. The first change is at the opening, the second at the ending. Use **Try this opening alone** or **Try this ending alone** for the current word after both attempts. Try another two-edge word on a later visit.
+
+### What each lesson covers
+
+| Lesson | Keep these decisions separate | Follow-up |
+| --- | --- | --- |
+| F011 | Final quiet s and buzzing s in a sentence | Read *is* and *his* in context. Return to a longer example such as *season*. |
+| F012–013 | ff, ll, ss and zz, then remembered single endings | Ask how many sounds the final letters represent. Compare a correct sound and a missing second letter. |
+| F014–015 | Quiet th at either edge and voiced th initially, medially and finally | Accept local production. Use D03 for another final comparison. A word containing final e may need vowel support. |
+| F017 | Initial and final ch | Keep a plausible tch ending as a spelling issue. Recall *such* individually. |
+| F018 | Ordinary wh and words related to *who* | Preserve w and breathier wh pronunciations. Use D04 for the h reading. |
+| F019 | Initial and final ph | Compare f, ff and ph. Check spoken familiarity before a longer word. A plausible written f preserves a sound. |
+| F020 | ang, ing, ong and ung in separate pairs | Use **Mix four vowels after teaching** for guided practice. Compare *singer* and *finger* separately in D05. |
+| F021 | ank, ink, onk and unk | Record vowel, nasal sound and final k independently before mixing. Explain informal *conk* or *zonk* if needed and keep that attempt supported. |
+| F022 | bl, cl, fl, gl, pl and sl | Try the transfer line with *flash* and *glen*. Check vocabulary and vowels separately. |
+| F023 | br, cr, dr, fr, gr, pr and tr | Accept natural joining of dr or tr. Check the written start with unused material on a later day. |
+| F025 | spr, str, scr, spl, squ and thr | Ask for the sounds in order. Squ has s, k and w. Thr has th and r. Use D07 to follow up. |
+| F026–027 | ft, ld, lf, lk, lt, mp, nd, nt, pt, sk, sp and st | Locate the first or second sound. Compare an omitted final sound with a changed vowel. Keep the long vowel of *bold* separate. |
+| F028 | Both edges in the same word | Check each edge alone, then return to another two-edge word. Keep the results word specific. |
+| F029 | Initial c before a, o or u, initial k before e or i and remembered exceptions | Check the next letter. Hearing a k sound cannot decide the written choice. The k in *sky* follows s and is a teaching comparison only. |
+| F033 | Hard c and separate soft readings before e, i and y | Check only the first c in *cycle*. Leave the later c and more difficult vowels for teaching. No pair depends on *price*. |
+| F035 | Initial kn, wr and gn | Treat gn as word memory. Check vocabulary and use D13 after the visit. |
+| F040 | old, olt, ost, ild and ind plus two readings of *wind* | Try *lost* against *most*, *gild* against *mild* and the two senses of *wind*. *Doll* and *rot* change the ending. Those examples cannot show an exception within old or olt. |
 
 ## Which decision can this turn support?
 
@@ -272,6 +315,18 @@ Use the existing [game guide](game-guide.md) for player storage and the controll
 - Store the version, full key, form, direction, prompt index, presented word or choices, visit, support, marks and status separately from legacy results. Scope records and resume state per player. C terminates the joining question for a component check. M terminates ownership for meaning review. O, mixed, interrupted, rehearsed and skipped turns provide no new automatic practice recommendation. A prior suggestion survives until reviewed. Do not merge across visits, spelling variants or directions.
 - Consult actual presentation history before each prompt. Record presented choices and printed practice, including apostrophes. Resuming the current turn should preserve its initial exposure flag. Distinguish a repeated within-visit exposure from planned recall on a later visit. A letter presented in another case is a case observation. Save old drafts under their original bank version. A missing item on resume should offer a new check without converting old evidence.
 - The offline helper conservatively flags opened words, choices, teaching text and repeated prompts within the tab. Adult wording can cause false alarms. It cannot inspect another tab or game, verify dates or identify every spoken cue. Ask the helper about previous use. Letter case displays and play prompts can repeat by design. A web page with a private view still requires the helper to control the screen.
+
+### Consonant handoff
+
+The fieldbook is the working reference. Read the optional `checks.focus.consonants` section alongside the existing course. The new data loads with the game bank. The corresponding game screens and persistence remain to be implemented.
+
+1. Link `lessons[lesson_id]` to its full `cards[lesson_id.feature]` keys. Use the card title in the menu and keep `watch` private. List only directions present in `modes`. The read menu has 76 cards and the spell menu has 75. Keep `pair`, `word` and `context` distinct even when the same feature has different modes in different directions.
+2. Select `forms.A` or `forms.B` in stored order. Both directions share that array. Show only `line` when provided, otherwise `word`, on a reading surface. Keep the spelling surface blank. Never expose `cue`, `meaning`, `part`, `edges`, `isolate`, helper notes or highlights on the initial learner surface or accessibility labels. The three strings of `part` join to the word. The middle one is the private focus. For F028 use both entries in `edges` instead.
+3. Store the full key, direction, mode, form, date, exposure confirmation, visit ID, cursor and two independent rows per player. Each row holds its presentation state, prior exposure, response mode, first response, mark and the ordered observations for `loci`. Resume the same visit after a break. Recheck unseen words against intervening exposure. Mark all visible words in a displayed sentence and any comparison or practice line actually opened. A private preview alone leaves both items available.
+4. Mirror `edgeOutcome` and the decision table above. A pair with parts needs all parts observed to count two independent successes. A consistent ending difficulty on a vowel card calls for checking the ending separately. A missing observation, support or different affected positions cannot produce a practice suggestion. Keep word memory and context visits separate from placement. Retain voluntary choices by full feature ID and permit clearing them.
+5. Use the lesson’s `model`, `together`, `repair`, `line` and `transfer` after the observation. For F028, offer the current word’s opening and ending comparisons from `isolate` only after both turns. Store the actual practice displays and transfer note separately. Never use a prompted repair to improve the earlier result. Preserve existing saves and keep notes out of public output.
+
+**Acceptance walkthrough.** Verify cross-direction rehearsal, an intervening exposure after pause, unmatched parts on F021, separate edges and single-edge follow-ups on F028, the two sound spaces on F025.thr and both unmarked sentences on F040.wind. Compare old and new player saves after restart. Check text size, screen reader order and controller navigation on the target device. Software tests cannot establish educational validity.
 
 ### First steps handoff
 

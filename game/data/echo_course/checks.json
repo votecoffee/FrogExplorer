@@ -24426,6 +24426,4279 @@
           }
         }
       }
+    },
+    "consonants": {
+      "lessons": {
+        "F011": {
+          "title": "Two sounds of s",
+          "model": "Read “This is his cap.” Underline the last letter of is and his. Compare the sound at the end of class. Keep your voice on for the first two examples.",
+          "together": "Sort the s sounds in sits and runs. Compare the two sounds of s in season. Teach suffixes on another day.",
+          "repair": "If the reader says a quiet s everywhere, alternate the sounds slowly. Try another familiar word and listen in the reader’s speech.",
+          "line": "His rose is red.",
+          "transfer": "Ask which s sounds alike. Help with the vowel in rose. Keep familiar words available for practice."
+        },
+        "F012": {
+          "title": "One sound with ff or ll",
+          "model": "Build puff and pull. Touch two final letters once for the last sound. Compare if and pal. A short vowel often precedes a double ending in these short words.",
+          "together": "Build cliff, then fill. Say the final sound before looking at the number of letters.",
+          "repair": "If the reader says the ending once but writes one letter, compare a doubled ending with a remembered exception. Keep a vowel error separate.",
+          "line": "If I pull, will it fall?",
+          "transfer": "Compare the letters after the vowel. Supply the vowel in fall and discuss its sound separately."
+        },
+        "F013": {
+          "title": "One sound with ss or zz",
+          "model": "Contrast the air in class and the buzz in jazz. Each ending has two letters and one sound. Compare single endings in bus and quiz.",
+          "together": "Build dress and buzz with one counter for the final sound. Hide the words and rebuild the endings with tiles.",
+          "repair": "If the sound is right but one letter is missing, show the final pair and cover it again. Keep single endings as word memories.",
+          "line": "The bus can pass us.",
+          "transfer": "Compare the endings aloud and then on paper. Ask for the exact spelling of quiz separately."
+        },
+        "F014": {
+          "title": "Quiet th at either edge",
+          "model": "Find th at the start of thick and the end of bath. Hold the air briefly without adding a vowel. Accept the learner’s usual articulation.",
+          "together": "Slide the th tile from the start of a row to the end. Say the whole word at each position. Contrast t and h across the join in boathouse.",
+          "repair": "If the pair splits, move one counter and point to both letters. If speech differs, check the spelling or a choice with the helper.",
+          "line": "A thick cloth can help.",
+          "transfer": "Point to each quiet th. Model the opening blend in cloth if needed."
+        },
+        "F015": {
+          "title": "Voiced th in three positions",
+          "model": "Listen for voice in the, mother and breathe. Keep th together at each position. The final e in breathe helps distinguish it from breath.",
+          "together": "Compare teeth with teethe. Say each in a short sentence. Use D03 for another final comparison once the vowel is known.",
+          "repair": "When the ending is unfamiliar, try a familiar initial example. Record local th production without treating it as a missed letter.",
+          "line": "The baby can breathe.",
+          "transfer": "Help with the long vowel. Ask where the th occurs and what sound the learner uses."
+        },
+        "F017": {
+          "title": "Ch at the beginning or end",
+          "model": "Point to ch in chip. Use one sound counter. Move to the end of lunch. Keep the n before it.",
+          "together": "Compare chop and shop. Next, say much and ask for its last sound. Return to the exact spelling after the sound is clear.",
+          "repair": "For a plausible tch spelling, keep the sound observation. Compare the actual word with a later tch example. Teach such as a remembered spelling.",
+          "line": "Such a big lunch!",
+          "transfer": "Read the line together. Find the word with another consonant sound before its final ch."
+        },
+        "F018": {
+          "title": "Wh in familiar words",
+          "model": "Compare the openings of which and wish. Accept identical sounds or a breathier wh. In who the opening sound is h.",
+          "together": "Say each in a question. Sort the printed beginnings separately from what the reader hears. Revisit the h words in D04.",
+          "repair": "If the learner writes w, check what they meant before showing the exact spelling. A local merger cannot settle the spelling.",
+          "line": "Who will win?",
+          "transfer": "Ask the question naturally. Compare the printed beginnings of the first and last words."
+        },
+        "F019": {
+          "title": "Spelling the sound of f",
+          "model": "Sort fan, cliff and phone by the letters for the sound of f. Trace both letters in ph with one continuous sound.",
+          "together": "Link photo to photograph. Cover the rest of each word to compare the opening. Let the reader explain a photograph first.",
+          "repair": "When a reader writes f for ph, keep the sound match. Compare a familiar relative and return to that exact spelling later.",
+          "line": "A photo can tell a story.",
+          "transfer": "Describe a picture. Expand photo to photographer and find the two places where ph appears."
+        },
+        "F020": {
+          "title": "Four vowels before ng",
+          "model": "Change one vowel in sang, sing, song and sung. Keep one sound at the end for ng in the usual reading of these words.",
+          "together": "Compare a familiar pair before mixing all four. In D05 compare singer with finger. Keep the extra g sound question separate.",
+          "repair": "If the reader adds a separate g, listen to a familiar word first. Keep a consistent local pronunciation open. Mark a changed vowel in its own place.",
+          "line": "We sang a song.",
+          "transfer": "Try another time word and change the verb with help. Keep tense and ending judgments separate."
+        },
+        "F021": {
+          "title": "Four vowels before nk",
+          "model": "Move from sin to sing to sink. For the last word show the back nasal sound then k. Use two counters under nk.",
+          "together": "Swap the vowel through bank, pink, honk and sunk. Point first to the nasal sound and then to k.",
+          "repair": "If k drops, say the word slowly and move the last counter. If the nasal drops, hold it before releasing k. Rejoin at a natural pace.",
+          "line": "A pink pig can honk.",
+          "transfer": "Change the caption to fit an animal that honks. Then mix the four vowel environments."
+        },
+        "F022": {
+          "title": "Keep l in an opening blend",
+          "model": "Show black, clam, flap, glad, plan and slip. Slide through both opening sounds with no extra vowel.",
+          "together": "Start with lap and build flap. Remove the first tile, then put it back. Check both l and the following vowel.",
+          "repair": "If l drops, build the rest of the word from l onward and add the first sound. If the vowel changes, hold the blend still.",
+          "line": "A flash lit the glen.",
+          "transfer": "Supply the ending of flash or the meaning of glen if needed. Reserve the line for transfer after the check."
+        },
+        "F023": {
+          "title": "Keep r in an opening blend",
+          "model": "Compare brim, crab, drum, frog, grin, press and trap. Listen for the movement into r even when d or t sounds different before it.",
+          "together": "Start with rip and add a beginning for trip. Build drum beside it. Check the written letters independently.",
+          "repair": "If r is hard to hear, check a different opening such as fr and ask for a tile spelling. Accept natural blending of dr or tr.",
+          "line": "A frog can drum on a log.",
+          "transfer": "Find the opening sounds in two words. Ask for another written example with fr."
+        },
+        "F025": {
+          "title": "Count sounds in longer openings",
+          "model": "Build scrap, split, spring and strip. Count the first three sounds of each. In squid use s, k and w. In three use th then r.",
+          "together": "Use three spaces for the start of square and two for the start of three. Compare letters with sounds. Revisit D07 for th before r.",
+          "repair": "If the count matches the letters by accident, ask for the sounds in order. Keep th on one tile. Let qu cover two sound spaces.",
+          "line": "Three frogs splash in a square pond.",
+          "transfer": "Find the starts with two and three sounds. Supply any unfamiliar vowel patterns."
+        },
+        "F026": {
+          "title": "Two sounds at the end",
+          "model": "Say soft, held, shelf, milk, belt, camp and hand. Move two counters for the ending in each word. Leave the vowel in bold for F040.",
+          "together": "Choose one ending. Say the word without the last sound, then restore it and compare both versions.",
+          "repair": "If one sound drops, start at the affected end. Add the preceding vowel and then the rest. Check an uncertain vowel separately.",
+          "line": "A lamp lit the path.",
+          "transfer": "Check the two sounds in the ending of lamp. Find another object with a two-sound ending."
+        },
+        "F027": {
+          "title": "Hear the last sound",
+          "model": "Say tent, kept, desk, wasp and list. Touch each letter in the last pair. Compare the two stops at the end of kept.",
+          "together": "Write the ending in stop, then say stopped and listen to the last two sounds. Show that kept ends in pt. Revisit ed with suffixes.",
+          "repair": "For an omitted final sound, contrast the spoken word with a shortened version. Ask the learner to write just the final pair after listening.",
+          "line": "A wasp sat on the desk.",
+          "transfer": "Find the two final pairs and listen to the order of the sounds. Keep spelling of the vowel in wasp separate."
+        },
+        "F028": {
+          "title": "Check both edges",
+          "model": "Build pan, plan and plant. Keep one finger under the start and another under the end. Compare the two groups separately.",
+          "together": "Remove the last sound from plant and restore it. Change the opening to make slant. Name just the edge that changed.",
+          "repair": "Use the single-edge comparison for the part that changed. Return to a fresh word with both edges. Keep a middle vowel change separate.",
+          "line": "A swift crab can sprint.",
+          "transfer": "Supply any complex opening. Mark the opening and ending of swift separately."
+        },
+        "F029": {
+          "title": "Choosing initial c or k",
+          "model": "Build cat, cot and cup. Use c before these vowels as a first try. In keg and kid try k. Compare the k before y in sky after s.",
+          "together": "Cover the initial letter of cap and kid. Look at the following vowel. Try a choice, then uncover it. Later compare kangaroo as a word to remember.",
+          "repair": "If the sound is plausible, check the next letter before showing a spelling. Do not derive the correct letter from the sound alone.",
+          "line": "A kid can kick.",
+          "transfer": "Help with final ck. Look only at the opening choices. Ask which next letter helped."
+        },
+        "F033": {
+          "title": "Hard or soft c",
+          "model": "Compare the first sound in cap, cent, city and cycle. In cycle the first c sounds like s and the second like k. Circle the following letter.",
+          "together": "Sort by the letter after c, then say the sound. Check c before e, i and y in separate turns. Supply unfamiliar vowel patterns.",
+          "repair": "If the learner uses k everywhere, compare a familiar soft example with a hard one. A plausible s spelling is a separate word memory.",
+          "line": "A city can have a cycle path.",
+          "transfer": "Locate the three initial c letters. Read the line together, then find the other c in cycle."
+        },
+        "F035": {
+          "title": "Initial kn, wr and gn",
+          "model": "Read knee, write and gnat. Touch both first letters and say the opening sound once. Keep the first letter when spelling.",
+          "together": "Compare rap and wrap in two meaningful phrases. Cover the word and restore the missing beginning. Revisit D13 only with familiar vocabulary.",
+          "repair": "When the reader supplies a plausible n or r spelling, acknowledge the sound. Reveal the exact beginning and add a familiar relative.",
+          "line": "I can wrap my knee.",
+          "transfer": "Read as a first-aid note. Ask which letters are written but have no separate sound here."
+        },
+        "F040": {
+          "title": "Try a vowel and check meaning",
+          "model": "Try the vowel in cold, bolt, most, mild and find. Contrast the vowel in lost and gild. The following consonants give a clue with exceptions.",
+          "together": "Say both readings of wind in a sentence about air and a sentence about turning a handle. Keep the meaning judgment separate.",
+          "repair": "If the long vowel does not fit, try a different vowel. Compare a known word with the same ending. Keep a local vowel difference open.",
+          "line": "A cold gust can lift a flag.",
+          "transfer": "Replace cold with a different describing word. Revisit a word with two readings in a fresh context."
+        }
+      },
+      "cards": {
+        "F011.voice": {
+          "title": "Final s with voice",
+          "watch": "Listen for the buzzing ending in the small word named on your key. Record these familiar words individually.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "is",
+                "cue": "Is it hot?",
+                "line": "Is it hot?",
+                "part": [
+                  "i",
+                  "s",
+                  ""
+                ]
+              },
+              {
+                "word": "his",
+                "cue": "This is his bag.",
+                "line": "This is his bag.",
+                "part": [
+                  "hi",
+                  "s",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "has",
+                "cue": "It has a tail.",
+                "line": "It has a tail.",
+                "part": [
+                  "ha",
+                  "s",
+                  ""
+                ]
+              },
+              {
+                "word": "as",
+                "cue": "We ran as fast.",
+                "line": "We ran as fast.",
+                "part": [
+                  "a",
+                  "s",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F011.air": {
+          "title": "Final s without voice",
+          "watch": "Listen for quiet s at the end of the word. Keep an extra vowel or a changed middle sound separate.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "us",
+                "cue": "Come with us.",
+                "part": [
+                  "u",
+                  "s",
+                  ""
+                ]
+              },
+              {
+                "word": "gas",
+                "cue": "a tank of gas",
+                "part": [
+                  "ga",
+                  "s",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "yes",
+                "cue": "say yes",
+                "part": [
+                  "ye",
+                  "s",
+                  ""
+                ]
+              },
+              {
+                "word": "bus",
+                "cue": "a school bus",
+                "part": [
+                  "bu",
+                  "s",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F012.ff": {
+          "title": "Double f",
+          "watch": "Listen for one final f sound. Check two letters in the spelling.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "cuff",
+                "cue": "a shirt cuff",
+                "part": [
+                  "cu",
+                  "ff",
+                  ""
+                ]
+              },
+              {
+                "word": "staff",
+                "cue": "a staff meeting",
+                "part": [
+                  "sta",
+                  "ff",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "sniff",
+                "cue": "sniff the air",
+                "part": [
+                  "sni",
+                  "ff",
+                  ""
+                ]
+              },
+              {
+                "word": "huff",
+                "cue": "huff and puff",
+                "part": [
+                  "hu",
+                  "ff",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F012.ll": {
+          "title": "Double l",
+          "watch": "Listen for the final l used locally. Check both letters separately from the vowel.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "bell",
+                "cue": "ring a bell",
+                "part": [
+                  "be",
+                  "ll",
+                  ""
+                ]
+              },
+              {
+                "word": "hill",
+                "cue": "up a hill",
+                "part": [
+                  "hi",
+                  "ll",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "sell",
+                "cue": "sell a book",
+                "part": [
+                  "se",
+                  "ll",
+                  ""
+                ]
+              },
+              {
+                "word": "dull",
+                "cue": "a dull pencil",
+                "part": [
+                  "du",
+                  "ll",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F012.single": {
+          "title": "Single f or l",
+          "watch": "Remember these individual words. Identify the ending without assuming the same spelling elsewhere.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "if",
+                "cue": "if it rains",
+                "part": [
+                  "i",
+                  "f",
+                  ""
+                ]
+              },
+              {
+                "word": "pal",
+                "cue": "a close pal",
+                "part": [
+                  "pa",
+                  "l",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "chef",
+                "cue": "a hotel chef",
+                "part": [
+                  "che",
+                  "f",
+                  ""
+                ]
+              },
+              {
+                "word": "gal",
+                "cue": "a friendly gal",
+                "part": [
+                  "ga",
+                  "l",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F013.ss": {
+          "title": "Double s",
+          "watch": "One quiet s sound closes each word. Check the doubled spelling independently.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "miss",
+                "cue": "miss a turn",
+                "part": [
+                  "mi",
+                  "ss",
+                  ""
+                ]
+              },
+              {
+                "word": "kiss",
+                "cue": "a goodnight kiss",
+                "part": [
+                  "ki",
+                  "ss",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "mess",
+                "cue": "a big mess",
+                "part": [
+                  "me",
+                  "ss",
+                  ""
+                ]
+              },
+              {
+                "word": "loss",
+                "cue": "a small loss",
+                "part": [
+                  "lo",
+                  "ss",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F013.zz": {
+          "title": "Double z",
+          "watch": "One buzzing sound closes each word. Both z letters belong to the spelling.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "jazz",
+                "cue": "a jazz band",
+                "part": [
+                  "ja",
+                  "zz",
+                  ""
+                ]
+              },
+              {
+                "word": "buzz",
+                "cue": "the buzz of a bee",
+                "part": [
+                  "bu",
+                  "zz",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "fuzz",
+                "cue": "soft fuzz on a peach",
+                "part": [
+                  "fu",
+                  "zz",
+                  ""
+                ]
+              },
+              {
+                "word": "fizz",
+                "cue": "a drink with fizz",
+                "part": [
+                  "fi",
+                  "zz",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F013.single": {
+          "title": "Single s or z",
+          "watch": "Keep each single ending a word memory. Supply the opening of quiz or the meaning of a shortened word when needed.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "plus",
+                "cue": "two plus two",
+                "part": [
+                  "plu",
+                  "s",
+                  ""
+                ]
+              },
+              {
+                "word": "quiz",
+                "cue": "a short quiz",
+                "part": [
+                  "qui",
+                  "z",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "thus",
+                "cue": "thus far",
+                "part": [
+                  "thu",
+                  "s",
+                  ""
+                ]
+              },
+              {
+                "word": "fez",
+                "cue": "a red hat called a fez",
+                "part": [
+                  "fe",
+                  "z",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F014.start": {
+          "title": "Quiet th at the start",
+          "watch": "Listen for the first sound only. Treat a local alternative as a pronunciation to check.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "thin",
+                "cue": "a thin sheet",
+                "part": [
+                  "",
+                  "th",
+                  "in"
+                ]
+              },
+              {
+                "word": "thud",
+                "cue": "a heavy thud",
+                "part": [
+                  "",
+                  "th",
+                  "ud"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "thank",
+                "cue": "thank a friend",
+                "part": [
+                  "",
+                  "th",
+                  "ank"
+                ]
+              },
+              {
+                "word": "thump",
+                "cue": "a loud thump",
+                "part": [
+                  "",
+                  "th",
+                  "ump"
+                ]
+              }
+            ]
+          }
+        },
+        "F014.end": {
+          "title": "Quiet th at the end",
+          "watch": "Keep th together at the end. Listen for the local sound. Ignore vowel changes in this judgment.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "moth",
+                "cue": "a gray moth",
+                "part": [
+                  "mo",
+                  "th",
+                  ""
+                ]
+              },
+              {
+                "word": "bath",
+                "cue": "a warm bath",
+                "part": [
+                  "ba",
+                  "th",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "math",
+                "cue": "a math book",
+                "part": [
+                  "ma",
+                  "th",
+                  ""
+                ]
+              },
+              {
+                "word": "path",
+                "cue": "a garden path",
+                "part": [
+                  "pa",
+                  "th",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F015.start": {
+          "title": "Voiced th at the start",
+          "watch": "Listen for the initial voiced sound in a familiar word. Keep these short spellings word specific.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "this",
+                "cue": "this chair",
+                "part": [
+                  "",
+                  "th",
+                  "is"
+                ]
+              },
+              {
+                "word": "that",
+                "cue": "that bag",
+                "part": [
+                  "",
+                  "th",
+                  "at"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "then",
+                "cue": "then we left",
+                "part": [
+                  "",
+                  "th",
+                  "en"
+                ]
+              },
+              {
+                "word": "them",
+                "cue": "tell them",
+                "part": [
+                  "",
+                  "th",
+                  "em"
+                ]
+              }
+            ]
+          }
+        },
+        "F015.middle": {
+          "title": "Voiced th inside",
+          "watch": "Listen for th inside a word. Supply meaning or an unfamiliar vowel as support.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "father",
+                "cue": "my father",
+                "part": [
+                  "fa",
+                  "th",
+                  "er"
+                ]
+              },
+              {
+                "word": "brother",
+                "cue": "my brother",
+                "part": [
+                  "bro",
+                  "th",
+                  "er"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "other",
+                "cue": "the other shoe",
+                "part": [
+                  "o",
+                  "th",
+                  "er"
+                ]
+              },
+              {
+                "word": "weather",
+                "cue": "sunny weather",
+                "part": [
+                  "wea",
+                  "th",
+                  "er"
+                ]
+              }
+            ]
+          }
+        },
+        "F015.end": {
+          "title": "Voiced th at the end",
+          "watch": "Listen for a voiced ending. In words ending in the letters the, e has no separate sound. Compare D03 after this visit.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "bathe",
+                "cue": "bathe the dog",
+                "part": [
+                  "ba",
+                  "th",
+                  "e"
+                ]
+              },
+              {
+                "word": "smooth",
+                "cue": "a smooth edge",
+                "part": [
+                  "smoo",
+                  "th",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "soothe",
+                "cue": "soothe a baby",
+                "part": [
+                  "soo",
+                  "th",
+                  "e"
+                ]
+              },
+              {
+                "word": "clothe",
+                "cue": "clothe a child",
+                "part": [
+                  "clo",
+                  "th",
+                  "e"
+                ]
+              }
+            ]
+          }
+        },
+        "F017.start": {
+          "title": "Ch at the start",
+          "watch": "Listen for one opening sound and keep both letters for it. Leave an ending change separate.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "chin",
+                "cue": "lift your chin",
+                "part": [
+                  "",
+                  "ch",
+                  "in"
+                ]
+              },
+              {
+                "word": "chat",
+                "cue": "a short chat",
+                "part": [
+                  "",
+                  "ch",
+                  "at"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "chug",
+                "cue": "trains chug",
+                "part": [
+                  "",
+                  "ch",
+                  "ug"
+                ]
+              },
+              {
+                "word": "chum",
+                "cue": "a school chum",
+                "part": [
+                  "",
+                  "ch",
+                  "um"
+                ]
+              }
+            ]
+          }
+        },
+        "F017.end": {
+          "title": "Ch at the end",
+          "watch": "Listen for one closing sound. These specific spellings do not decide when to use tch.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "much",
+                "cue": "so much rain",
+                "part": [
+                  "mu",
+                  "ch",
+                  ""
+                ]
+              },
+              {
+                "word": "such",
+                "cue": "such a mess",
+                "part": [
+                  "su",
+                  "ch",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "rich",
+                "cue": "a rich color",
+                "part": [
+                  "ri",
+                  "ch",
+                  ""
+                ]
+              },
+              {
+                "word": "which",
+                "cue": "which one",
+                "part": [
+                  "whi",
+                  "ch",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F018.wh": {
+          "title": "Ordinary wh",
+          "watch": "Accept w or a breathier opening. A plausible w spelling alone gives no evidence of a speech difficulty.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "when",
+                "cue": "when we go",
+                "part": [
+                  "",
+                  "wh",
+                  "en"
+                ]
+              },
+              {
+                "word": "whip",
+                "cue": "whip the cream",
+                "part": [
+                  "",
+                  "wh",
+                  "ip"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "whiz",
+                "cue": "cars whiz past",
+                "part": [
+                  "",
+                  "wh",
+                  "iz"
+                ]
+              },
+              {
+                "word": "wham",
+                "cue": "a loud wham",
+                "part": [
+                  "",
+                  "wh",
+                  "am"
+                ]
+              }
+            ]
+          }
+        },
+        "F018.h": {
+          "title": "Wh with an h sound",
+          "watch": "Listen for h in a familiar member of the who family. Check the exact opening as word memory. Compare D04.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "who",
+                "cue": "who is there",
+                "part": [
+                  "",
+                  "wh",
+                  "o"
+                ]
+              },
+              {
+                "word": "whose",
+                "cue": "whose book",
+                "part": [
+                  "",
+                  "wh",
+                  "ose"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "whom",
+                "cue": "for whom",
+                "part": [
+                  "",
+                  "wh",
+                  "om"
+                ]
+              },
+              {
+                "word": "whoever",
+                "cue": "whoever wins",
+                "part": [
+                  "",
+                  "wh",
+                  "oever"
+                ]
+              }
+            ]
+          }
+        },
+        "F019.start": {
+          "title": "Initial ph",
+          "watch": "Listen for f at the start. A written f can preserve the sound. Keep exact spelling tied to the word.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [
+            "Sound",
+            "Exact letters"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "phone",
+                "cue": "a phone call",
+                "part": [
+                  "",
+                  "ph",
+                  "one"
+                ]
+              },
+              {
+                "word": "photo",
+                "cue": "a family photo",
+                "part": [
+                  "",
+                  "ph",
+                  "oto"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "phonics",
+                "cue": "learning phonics",
+                "part": [
+                  "",
+                  "ph",
+                  "onics"
+                ]
+              },
+              {
+                "word": "phantom",
+                "cue": "a pretend phantom",
+                "part": [
+                  "",
+                  "ph",
+                  "antom"
+                ]
+              }
+            ]
+          }
+        },
+        "F019.end": {
+          "title": "Final ph",
+          "watch": "Listen for f at the end. Separate the opening or extra syllables. Check the exact spelling after discussing meaning.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [
+            "Sound",
+            "Exact letters"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "graph",
+                "cue": "a bar graph",
+                "part": [
+                  "gra",
+                  "ph",
+                  ""
+                ]
+              },
+              {
+                "word": "photograph",
+                "cue": "an old photograph",
+                "part": [
+                  "photogra",
+                  "ph",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "paragraph",
+                "cue": "a short paragraph",
+                "part": [
+                  "paragra",
+                  "ph",
+                  ""
+                ]
+              },
+              {
+                "word": "autograph",
+                "cue": "a signed autograph",
+                "part": [
+                  "autogra",
+                  "ph",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F020.ang": {
+          "title": "Ang ending",
+          "watch": "Listen for the familiar vowel followed by the nasal ending. Check the vowel and ng separately.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "Vowel",
+            "Nasal ending"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "hang",
+                "cue": "hang a coat",
+                "part": [
+                  "h",
+                  "ang",
+                  ""
+                ]
+              },
+              {
+                "word": "bang",
+                "cue": "a loud bang",
+                "part": [
+                  "b",
+                  "ang",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "rang",
+                "cue": "a bell rang",
+                "part": [
+                  "r",
+                  "ang",
+                  ""
+                ]
+              },
+              {
+                "word": "fang",
+                "cue": "a sharp fang",
+                "part": [
+                  "f",
+                  "ang",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F020.ing": {
+          "title": "Ing in a base word",
+          "watch": "Listen for the vowel and nasal sound at the end of a single base word. Leave suffixes for later.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "Vowel",
+            "Nasal ending"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "ring",
+                "cue": "a gold ring",
+                "part": [
+                  "r",
+                  "ing",
+                  ""
+                ]
+              },
+              {
+                "word": "king",
+                "cue": "a kind king",
+                "part": [
+                  "k",
+                  "ing",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "wing",
+                "cue": "a bird wing",
+                "part": [
+                  "w",
+                  "ing",
+                  ""
+                ]
+              },
+              {
+                "word": "ding",
+                "cue": "a bell goes ding",
+                "part": [
+                  "d",
+                  "ing",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F020.ong": {
+          "title": "Ong ending",
+          "watch": "Keep the reader’s local vowel before ng. Ask about the vowel and the nasal sound separately.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "Vowel",
+            "Nasal ending"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "long",
+                "cue": "a long walk",
+                "part": [
+                  "l",
+                  "ong",
+                  ""
+                ]
+              },
+              {
+                "word": "gong",
+                "cue": "strike the gong",
+                "part": [
+                  "g",
+                  "ong",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "strong",
+                "cue": "a strong rope",
+                "part": [
+                  "str",
+                  "ong",
+                  ""
+                ]
+              },
+              {
+                "word": "wrong",
+                "cue": "the wrong turn",
+                "part": [
+                  "wr",
+                  "ong",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F020.ung": {
+          "title": "Ung ending",
+          "watch": "Listen for the vowel and final nasal sound. A change in the opening blend belongs elsewhere.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "Vowel",
+            "Nasal ending"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "lung",
+                "cue": "breathe with a lung",
+                "part": [
+                  "l",
+                  "ung",
+                  ""
+                ]
+              },
+              {
+                "word": "hung",
+                "cue": "hung a coat",
+                "part": [
+                  "h",
+                  "ung",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "rung",
+                "cue": "a ladder rung",
+                "part": [
+                  "r",
+                  "ung",
+                  ""
+                ]
+              },
+              {
+                "word": "stung",
+                "cue": "a bee stung me",
+                "part": [
+                  "st",
+                  "ung",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F021.ank": {
+          "title": "Ank ending",
+          "watch": "Listen for the vowel, nasal sound and final k. Record the first changed part.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "Vowel",
+            "Nasal sound",
+            "Last k"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "tank",
+                "cue": "a water tank",
+                "part": [
+                  "t",
+                  "ank",
+                  ""
+                ]
+              },
+              {
+                "word": "sank",
+                "cue": "the boat sank",
+                "part": [
+                  "s",
+                  "ank",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "rank",
+                "cue": "first in rank",
+                "part": [
+                  "r",
+                  "ank",
+                  ""
+                ]
+              },
+              {
+                "word": "yank",
+                "cue": "yank a rope",
+                "part": [
+                  "y",
+                  "ank",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F021.ink": {
+          "title": "Ink ending",
+          "watch": "Separate the final k from the preceding nasal sound and the vowel.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "Vowel",
+            "Nasal sound",
+            "Last k"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "link",
+                "cue": "a chain link",
+                "part": [
+                  "l",
+                  "ink",
+                  ""
+                ]
+              },
+              {
+                "word": "wink",
+                "cue": "wink at me",
+                "part": [
+                  "w",
+                  "ink",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "mink",
+                "cue": "a furry mink",
+                "part": [
+                  "m",
+                  "ink",
+                  ""
+                ]
+              },
+              {
+                "word": "rink",
+                "cue": "an ice rink",
+                "part": [
+                  "r",
+                  "ink",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F021.onk": {
+          "title": "Onk ending",
+          "watch": "Accept the local vowel. Listen for the nasal sound followed by k. Confirm the meanings of the sound words first.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "Vowel",
+            "Nasal sound",
+            "Last k"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "bonk",
+                "cue": "a gentle bonk",
+                "part": [
+                  "b",
+                  "onk",
+                  ""
+                ]
+              },
+              {
+                "word": "honk",
+                "cue": "cars honk",
+                "part": [
+                  "h",
+                  "onk",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "conk",
+                "cue": "to conk out",
+                "part": [
+                  "c",
+                  "onk",
+                  ""
+                ]
+              },
+              {
+                "word": "zonk",
+                "cue": "to zonk out",
+                "part": [
+                  "z",
+                  "onk",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F021.unk": {
+          "title": "Unk ending",
+          "watch": "Check vowel, nasal sound and final k in order. Leave a meaning change separate.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "Vowel",
+            "Nasal sound",
+            "Last k"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "junk",
+                "cue": "a pile of junk",
+                "part": [
+                  "j",
+                  "unk",
+                  ""
+                ]
+              },
+              {
+                "word": "bunk",
+                "cue": "a top bunk",
+                "part": [
+                  "b",
+                  "unk",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "dunk",
+                "cue": "dunk a ball",
+                "part": [
+                  "d",
+                  "unk",
+                  ""
+                ]
+              },
+              {
+                "word": "trunk",
+                "cue": "a tree trunk",
+                "part": [
+                  "tr",
+                  "unk",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F022.bl": {
+          "title": "Opening bl",
+          "watch": "Listen for b then l before the vowel.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "black",
+                "cue": "black ink",
+                "part": [
+                  "",
+                  "bl",
+                  "ack"
+                ]
+              },
+              {
+                "word": "block",
+                "cue": "a wood block",
+                "part": [
+                  "",
+                  "bl",
+                  "ock"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "blot",
+                "cue": "a wet blot",
+                "part": [
+                  "",
+                  "bl",
+                  "ot"
+                ]
+              },
+              {
+                "word": "blip",
+                "cue": "a tiny blip",
+                "part": [
+                  "",
+                  "bl",
+                  "ip"
+                ]
+              }
+            ]
+          }
+        },
+        "F022.cl": {
+          "title": "Opening cl",
+          "watch": "Listen for k then l. Check the c in writing separately.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "clap",
+                "cue": "clap twice",
+                "part": [
+                  "",
+                  "cl",
+                  "ap"
+                ]
+              },
+              {
+                "word": "clam",
+                "cue": "a clam shell",
+                "part": [
+                  "",
+                  "cl",
+                  "am"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "clip",
+                "cue": "a paper clip",
+                "part": [
+                  "",
+                  "cl",
+                  "ip"
+                ]
+              },
+              {
+                "word": "club",
+                "cue": "a chess club",
+                "part": [
+                  "",
+                  "cl",
+                  "ub"
+                ]
+              }
+            ]
+          }
+        },
+        "F022.pl": {
+          "title": "Opening pl",
+          "watch": "Keep the p release close to l. Mark the first or second sound separately.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "plan",
+                "cue": "a trip plan",
+                "part": [
+                  "",
+                  "pl",
+                  "an"
+                ]
+              },
+              {
+                "word": "plum",
+                "cue": "a ripe plum",
+                "part": [
+                  "",
+                  "pl",
+                  "um"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "plot",
+                "cue": "a small plot",
+                "part": [
+                  "",
+                  "pl",
+                  "ot"
+                ]
+              },
+              {
+                "word": "plug",
+                "cue": "a sink plug",
+                "part": [
+                  "",
+                  "pl",
+                  "ug"
+                ]
+              }
+            ]
+          }
+        },
+        "F022.sl": {
+          "title": "Opening sl",
+          "watch": "Listen for s followed by l. Keep the vowel separate.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "slip",
+                "cue": "slip on ice",
+                "part": [
+                  "",
+                  "sl",
+                  "ip"
+                ]
+              },
+              {
+                "word": "slug",
+                "cue": "a garden slug",
+                "part": [
+                  "",
+                  "sl",
+                  "ug"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "slab",
+                "cue": "a flat slab",
+                "part": [
+                  "",
+                  "sl",
+                  "ab"
+                ]
+              },
+              {
+                "word": "slim",
+                "cue": "a slim book",
+                "part": [
+                  "",
+                  "sl",
+                  "im"
+                ]
+              }
+            ]
+          }
+        },
+        "F022.fl": {
+          "title": "Opening fl",
+          "watch": "Listen for f and l in order. Keep a vowel change separate.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "flag",
+                "cue": "a tall flag",
+                "part": [
+                  "",
+                  "fl",
+                  "ag"
+                ]
+              },
+              {
+                "word": "flat",
+                "cue": "a flat rock",
+                "part": [
+                  "",
+                  "fl",
+                  "at"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "flip",
+                "cue": "flip a coin",
+                "part": [
+                  "",
+                  "fl",
+                  "ip"
+                ]
+              },
+              {
+                "word": "flop",
+                "cue": "a soft flop",
+                "part": [
+                  "",
+                  "fl",
+                  "op"
+                ]
+              }
+            ]
+          }
+        },
+        "F022.gl": {
+          "title": "Opening gl",
+          "watch": "Listen for g and l. Accept a natural transition into the vowel.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "glad",
+                "cue": "I am glad",
+                "part": [
+                  "",
+                  "gl",
+                  "ad"
+                ]
+              },
+              {
+                "word": "glum",
+                "cue": "a glum face",
+                "part": [
+                  "",
+                  "gl",
+                  "um"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "glob",
+                "cue": "a glob of paint",
+                "part": [
+                  "",
+                  "gl",
+                  "ob"
+                ]
+              },
+              {
+                "word": "glass",
+                "cue": "a glass dish",
+                "part": [
+                  "",
+                  "gl",
+                  "ass"
+                ]
+              }
+            ]
+          }
+        },
+        "F023.br": {
+          "title": "Opening br",
+          "watch": "Listen for b and r before the vowel.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "brick",
+                "cue": "a red brick",
+                "part": [
+                  "",
+                  "br",
+                  "ick"
+                ]
+              },
+              {
+                "word": "brim",
+                "cue": "a hat brim",
+                "part": [
+                  "",
+                  "br",
+                  "im"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "brush",
+                "cue": "a soft brush",
+                "part": [
+                  "",
+                  "br",
+                  "ush"
+                ]
+              },
+              {
+                "word": "brag",
+                "cue": "brag a bit",
+                "part": [
+                  "",
+                  "br",
+                  "ag"
+                ]
+              }
+            ]
+          }
+        },
+        "F023.cr": {
+          "title": "Opening cr",
+          "watch": "Listen for k then r. Check the initial c in spelling.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "crab",
+                "cue": "a red crab",
+                "part": [
+                  "",
+                  "cr",
+                  "ab"
+                ]
+              },
+              {
+                "word": "crop",
+                "cue": "a corn crop",
+                "part": [
+                  "",
+                  "cr",
+                  "op"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "crack",
+                "cue": "a small crack",
+                "part": [
+                  "",
+                  "cr",
+                  "ack"
+                ]
+              },
+              {
+                "word": "crash",
+                "cue": "a loud crash",
+                "part": [
+                  "",
+                  "cr",
+                  "ash"
+                ]
+              }
+            ]
+          }
+        },
+        "F023.gr": {
+          "title": "Opening gr",
+          "watch": "Check both the hard g and r at the start.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "grin",
+                "cue": "a wide grin",
+                "part": [
+                  "",
+                  "gr",
+                  "in"
+                ]
+              },
+              {
+                "word": "grab",
+                "cue": "grab a bag",
+                "part": [
+                  "",
+                  "gr",
+                  "ab"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "grip",
+                "cue": "a firm grip",
+                "part": [
+                  "",
+                  "gr",
+                  "ip"
+                ]
+              },
+              {
+                "word": "grub",
+                "cue": "a white grub",
+                "part": [
+                  "",
+                  "gr",
+                  "ub"
+                ]
+              }
+            ]
+          }
+        },
+        "F023.pr": {
+          "title": "Opening pr",
+          "watch": "Check p before r. Keep changes to the middle or end separate.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "press",
+                "cue": "press a button",
+                "part": [
+                  "",
+                  "pr",
+                  "ess"
+                ]
+              },
+              {
+                "word": "prop",
+                "cue": "prop a door",
+                "part": [
+                  "",
+                  "pr",
+                  "op"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "prim",
+                "cue": "a prim collar",
+                "part": [
+                  "",
+                  "pr",
+                  "im"
+                ]
+              },
+              {
+                "word": "prank",
+                "cue": "a silly prank",
+                "part": [
+                  "",
+                  "pr",
+                  "ank"
+                ]
+              }
+            ]
+          }
+        },
+        "F023.fr": {
+          "title": "Opening fr",
+          "watch": "Check both f and r before the vowel. Listen for the local r sound.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "fret",
+                "cue": "try not to fret",
+                "part": [
+                  "",
+                  "fr",
+                  "et"
+                ]
+              },
+              {
+                "word": "frog",
+                "cue": "a green frog",
+                "part": [
+                  "",
+                  "fr",
+                  "og"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "from",
+                "cue": "from a friend",
+                "part": [
+                  "",
+                  "fr",
+                  "om"
+                ]
+              },
+              {
+                "word": "fresh",
+                "cue": "fresh air",
+                "part": [
+                  "",
+                  "fr",
+                  "esh"
+                ]
+              }
+            ]
+          }
+        },
+        "F023.dr": {
+          "title": "Opening dr",
+          "watch": "A blended or affricated dr can preserve both sounds. Confirm the written start separately.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "drop",
+                "cue": "a drop of rain",
+                "part": [
+                  "",
+                  "dr",
+                  "op"
+                ]
+              },
+              {
+                "word": "drag",
+                "cue": "drag a sled",
+                "part": [
+                  "",
+                  "dr",
+                  "ag"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "dress",
+                "cue": "a red dress",
+                "part": [
+                  "",
+                  "dr",
+                  "ess"
+                ]
+              },
+              {
+                "word": "drip",
+                "cue": "a slow drip",
+                "part": [
+                  "",
+                  "dr",
+                  "ip"
+                ]
+              }
+            ]
+          }
+        },
+        "F023.tr": {
+          "title": "Opening tr",
+          "watch": "Accept naturally blended tr. Ask for the spelling independently before assuming r was lost.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "trap",
+                "cue": "a sand trap",
+                "part": [
+                  "",
+                  "tr",
+                  "ap"
+                ]
+              },
+              {
+                "word": "trip",
+                "cue": "a short trip",
+                "part": [
+                  "",
+                  "tr",
+                  "ip"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "trick",
+                "cue": "a magic trick",
+                "part": [
+                  "",
+                  "tr",
+                  "ick"
+                ]
+              },
+              {
+                "word": "track",
+                "cue": "a running track",
+                "part": [
+                  "",
+                  "tr",
+                  "ack"
+                ]
+              }
+            ]
+          }
+        },
+        "F025.spr": {
+          "title": "Three sounds in spr",
+          "watch": "Ask for s, p and r in order. Keep the rest of the word open.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group",
+            "Third in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "spring",
+                "cue": "a spring day",
+                "part": [
+                  "",
+                  "spr",
+                  "ing"
+                ]
+              },
+              {
+                "word": "sprint",
+                "cue": "a fast sprint",
+                "part": [
+                  "",
+                  "spr",
+                  "int"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "sprout",
+                "cue": "a new sprout",
+                "part": [
+                  "",
+                  "spr",
+                  "out"
+                ]
+              },
+              {
+                "word": "spray",
+                "cue": "a light spray",
+                "part": [
+                  "",
+                  "spr",
+                  "ay"
+                ]
+              }
+            ]
+          }
+        },
+        "F025.str": {
+          "title": "Three sounds in str",
+          "watch": "Listen for s, t and r. Accept a locally blended tr without assuming a sound was omitted.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group",
+            "Third in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "strip",
+                "cue": "a paper strip",
+                "part": [
+                  "",
+                  "str",
+                  "ip"
+                ]
+              },
+              {
+                "word": "string",
+                "cue": "a ball of string",
+                "part": [
+                  "",
+                  "str",
+                  "ing"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "strap",
+                "cue": "a bag strap",
+                "part": [
+                  "",
+                  "str",
+                  "ap"
+                ]
+              },
+              {
+                "word": "stream",
+                "cue": "a narrow stream",
+                "part": [
+                  "",
+                  "str",
+                  "eam"
+                ]
+              }
+            ]
+          }
+        },
+        "F025.scr": {
+          "title": "Three sounds in scr",
+          "watch": "Listen for s, k and r. Check the letter c only in the written start.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group",
+            "Third in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "scrap",
+                "cue": "a scrap of paper",
+                "part": [
+                  "",
+                  "scr",
+                  "ap"
+                ]
+              },
+              {
+                "word": "scrub",
+                "cue": "scrub a pot",
+                "part": [
+                  "",
+                  "scr",
+                  "ub"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "screen",
+                "cue": "a small screen",
+                "part": [
+                  "",
+                  "scr",
+                  "een"
+                ]
+              },
+              {
+                "word": "scream",
+                "cue": "a loud scream",
+                "part": [
+                  "",
+                  "scr",
+                  "eam"
+                ]
+              }
+            ]
+          }
+        },
+        "F025.spl": {
+          "title": "Three sounds in spl",
+          "watch": "Ask for s, p and l. Accept an explanation by moving counters and identifying the sounds.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group",
+            "Third in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "split",
+                "cue": "split the bill",
+                "part": [
+                  "",
+                  "spl",
+                  "it"
+                ]
+              },
+              {
+                "word": "splash",
+                "cue": "a big splash",
+                "part": [
+                  "",
+                  "spl",
+                  "ash"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "splat",
+                "cue": "a paint splat",
+                "part": [
+                  "",
+                  "spl",
+                  "at"
+                ]
+              },
+              {
+                "word": "splint",
+                "cue": "a firm splint",
+                "part": [
+                  "",
+                  "spl",
+                  "int"
+                ]
+              }
+            ]
+          }
+        },
+        "F025.squ": {
+          "title": "Three sounds in squ",
+          "watch": "Listen for s, k and w. Ask which two sounds go with qu. A count alone leaves the order open.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group",
+            "Third in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "squid",
+                "cue": "a small squid",
+                "part": [
+                  "",
+                  "squ",
+                  "id"
+                ]
+              },
+              {
+                "word": "squint",
+                "cue": "squint at the light",
+                "part": [
+                  "",
+                  "squ",
+                  "int"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "squash",
+                "cue": "a yellow squash",
+                "part": [
+                  "",
+                  "squ",
+                  "ash"
+                ]
+              },
+              {
+                "word": "squeak",
+                "cue": "a small squeak",
+                "part": [
+                  "",
+                  "squ",
+                  "eak"
+                ]
+              }
+            ]
+          }
+        },
+        "F025.thr": {
+          "title": "Two sounds in thr",
+          "watch": "Listen for quiet th and r. Treat th as one sound. Use D07 separately.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "three",
+                "cue": "three dots",
+                "part": [
+                  "",
+                  "thr",
+                  "ee"
+                ]
+              },
+              {
+                "word": "throw",
+                "cue": "throw a ball",
+                "part": [
+                  "",
+                  "thr",
+                  "ow"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "thread",
+                "cue": "a sewing thread",
+                "part": [
+                  "",
+                  "thr",
+                  "ead"
+                ]
+              },
+              {
+                "word": "throat",
+                "cue": "a sore throat",
+                "part": [
+                  "",
+                  "thr",
+                  "oat"
+                ]
+              }
+            ]
+          }
+        },
+        "F026.ft": {
+          "title": "Final ft",
+          "watch": "Listen for air through f before the last stop t.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "left",
+                "cue": "turn left",
+                "part": [
+                  "le",
+                  "ft",
+                  ""
+                ]
+              },
+              {
+                "word": "lift",
+                "cue": "lift the lid",
+                "part": [
+                  "li",
+                  "ft",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "gift",
+                "cue": "a small gift",
+                "part": [
+                  "gi",
+                  "ft",
+                  ""
+                ]
+              },
+              {
+                "word": "raft",
+                "cue": "a log raft",
+                "part": [
+                  "ra",
+                  "ft",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F026.ld": {
+          "title": "Final ld",
+          "watch": "Keep l before d. Supply an unfamiliar vowel team as support on the later form.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "held",
+                "cue": "held my hand",
+                "part": [
+                  "he",
+                  "ld",
+                  ""
+                ]
+              },
+              {
+                "word": "weld",
+                "cue": "weld two parts",
+                "part": [
+                  "we",
+                  "ld",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "field",
+                "cue": "a green field",
+                "part": [
+                  "fie",
+                  "ld",
+                  ""
+                ]
+              },
+              {
+                "word": "shield",
+                "cue": "a round shield",
+                "part": [
+                  "shie",
+                  "ld",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F026.lf": {
+          "title": "Final lf",
+          "watch": "Listen for the local l before f. Avoid judging the vowel from this response.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "elf",
+                "cue": "a helpful elf",
+                "part": [
+                  "e",
+                  "lf",
+                  ""
+                ]
+              },
+              {
+                "word": "shelf",
+                "cue": "a book shelf",
+                "part": [
+                  "she",
+                  "lf",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "gulf",
+                "cue": "a deep gulf",
+                "part": [
+                  "gu",
+                  "lf",
+                  ""
+                ]
+              },
+              {
+                "word": "self",
+                "cue": "my own self",
+                "part": [
+                  "se",
+                  "lf",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F026.lk": {
+          "title": "Final lk",
+          "watch": "Listen for a pronounced l before k. The silent l in walk is a separate spelling.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "milk",
+                "cue": "cold milk",
+                "part": [
+                  "mi",
+                  "lk",
+                  ""
+                ]
+              },
+              {
+                "word": "silk",
+                "cue": "soft silk",
+                "part": [
+                  "si",
+                  "lk",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "bulk",
+                "cue": "buy in bulk",
+                "part": [
+                  "bu",
+                  "lk",
+                  ""
+                ]
+              },
+              {
+                "word": "sulk",
+                "cue": "sit and sulk",
+                "part": [
+                  "su",
+                  "lk",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F026.lt": {
+          "title": "Final lt",
+          "watch": "Check the l and the final t independently.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "belt",
+                "cue": "a tool belt",
+                "part": [
+                  "be",
+                  "lt",
+                  ""
+                ]
+              },
+              {
+                "word": "melt",
+                "cue": "melt the ice",
+                "part": [
+                  "me",
+                  "lt",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "felt",
+                "cue": "soft felt",
+                "part": [
+                  "fe",
+                  "lt",
+                  ""
+                ]
+              },
+              {
+                "word": "tilt",
+                "cue": "tilt the cup",
+                "part": [
+                  "ti",
+                  "lt",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F026.mp": {
+          "title": "Final mp",
+          "watch": "Listen for the nasal m before the last p.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "camp",
+                "cue": "a day camp",
+                "part": [
+                  "ca",
+                  "mp",
+                  ""
+                ]
+              },
+              {
+                "word": "jump",
+                "cue": "jump high",
+                "part": [
+                  "ju",
+                  "mp",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "pump",
+                "cue": "a bike pump",
+                "part": [
+                  "pu",
+                  "mp",
+                  ""
+                ]
+              },
+              {
+                "word": "damp",
+                "cue": "a damp sock",
+                "part": [
+                  "da",
+                  "mp",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F026.nd": {
+          "title": "Final nd",
+          "watch": "Listen for the nasal n before the last d. Record any reduced pronunciation separately.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "hand",
+                "cue": "a helping hand",
+                "part": [
+                  "ha",
+                  "nd",
+                  ""
+                ]
+              },
+              {
+                "word": "send",
+                "cue": "send a note",
+                "part": [
+                  "se",
+                  "nd",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "sand",
+                "cue": "warm sand",
+                "part": [
+                  "sa",
+                  "nd",
+                  ""
+                ]
+              },
+              {
+                "word": "pond",
+                "cue": "a still pond",
+                "part": [
+                  "po",
+                  "nd",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F027.nt": {
+          "title": "Final nt",
+          "watch": "Check the nasal sound and the final t separately.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "tent",
+                "cue": "a big tent",
+                "part": [
+                  "te",
+                  "nt",
+                  ""
+                ]
+              },
+              {
+                "word": "hint",
+                "cue": "a small hint",
+                "part": [
+                  "hi",
+                  "nt",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "dent",
+                "cue": "a car dent",
+                "part": [
+                  "de",
+                  "nt",
+                  ""
+                ]
+              },
+              {
+                "word": "hunt",
+                "cue": "a treasure hunt",
+                "part": [
+                  "hu",
+                  "nt",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F027.pt": {
+          "title": "Final pt",
+          "watch": "Check the p closure and final t. Neither needs a vowel after it.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "kept",
+                "cue": "kept a promise",
+                "part": [
+                  "ke",
+                  "pt",
+                  ""
+                ]
+              },
+              {
+                "word": "wept",
+                "cue": "wept with joy",
+                "part": [
+                  "we",
+                  "pt",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "leapt",
+                "cue": "leapt over a log",
+                "part": [
+                  "lea",
+                  "pt",
+                  ""
+                ]
+              },
+              {
+                "word": "crept",
+                "cue": "crept up slowly",
+                "part": [
+                  "cre",
+                  "pt",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F027.sk": {
+          "title": "Final sk",
+          "watch": "Listen for s before k. If the order changes, check the actual spelling independently.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "desk",
+                "cue": "a school desk",
+                "part": [
+                  "de",
+                  "sk",
+                  ""
+                ]
+              },
+              {
+                "word": "mask",
+                "cue": "a face mask",
+                "part": [
+                  "ma",
+                  "sk",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "task",
+                "cue": "a new task",
+                "part": [
+                  "ta",
+                  "sk",
+                  ""
+                ]
+              },
+              {
+                "word": "tusk",
+                "cue": "a long tusk",
+                "part": [
+                  "tu",
+                  "sk",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F027.sp": {
+          "title": "Final sp",
+          "watch": "Listen for the air in s before p. Keep a vowel change separate.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "wasp",
+                "cue": "a flying wasp",
+                "part": [
+                  "wa",
+                  "sp",
+                  ""
+                ]
+              },
+              {
+                "word": "gasp",
+                "cue": "a loud gasp",
+                "part": [
+                  "ga",
+                  "sp",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "rasp",
+                "cue": "a wood rasp",
+                "part": [
+                  "ra",
+                  "sp",
+                  ""
+                ]
+              },
+              {
+                "word": "wisp",
+                "cue": "a wisp of fog",
+                "part": [
+                  "wi",
+                  "sp",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F027.st": {
+          "title": "Final st",
+          "watch": "Check s and t in order. Keep an altered vowel separate.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "loci": [
+            "First in group",
+            "Second in group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "list",
+                "cue": "a short list",
+                "part": [
+                  "li",
+                  "st",
+                  ""
+                ]
+              },
+              {
+                "word": "dust",
+                "cue": "fine dust",
+                "part": [
+                  "du",
+                  "st",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "rest",
+                "cue": "take a rest",
+                "part": [
+                  "re",
+                  "st",
+                  ""
+                ]
+              },
+              {
+                "word": "best",
+                "cue": "my best work",
+                "part": [
+                  "be",
+                  "st",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F028.open": {
+          "title": "Both edges with initial pl",
+          "watch": "Check the opening and ending separately. If one changes, use its single-edge example, then another word with two edges.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "loci": [
+            "Opening group",
+            "Ending group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "plant",
+                "cue": "a green plant",
+                "part": [
+                  "",
+                  "pl",
+                  "ant"
+                ],
+                "edges": [
+                  "pl",
+                  "nt"
+                ],
+                "isolate": [
+                  "plug",
+                  "hunt"
+                ]
+              },
+              {
+                "word": "plump",
+                "cue": "a plump plum",
+                "part": [
+                  "",
+                  "pl",
+                  "ump"
+                ],
+                "edges": [
+                  "pl",
+                  "mp"
+                ],
+                "isolate": [
+                  "plum",
+                  "hump"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "plank",
+                "cue": "a wooden plank",
+                "part": [
+                  "",
+                  "pl",
+                  "ank"
+                ],
+                "edges": [
+                  "pl",
+                  "nk"
+                ],
+                "isolate": [
+                  "plan",
+                  "tank"
+                ]
+              },
+              {
+                "word": "plink",
+                "cue": "a soft plink",
+                "part": [
+                  "",
+                  "pl",
+                  "ink"
+                ],
+                "edges": [
+                  "pl",
+                  "nk"
+                ],
+                "isolate": [
+                  "plot",
+                  "sink"
+                ]
+              }
+            ]
+          }
+        },
+        "F028.close": {
+          "title": "Both edges with final nt",
+          "watch": "Trace both edges independently. Check an affected group alone, then listen in a different two-edge word.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "loci": [
+            "Opening group",
+            "Ending group"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "print",
+                "cue": "print a page",
+                "part": [
+                  "pri",
+                  "nt",
+                  ""
+                ],
+                "edges": [
+                  "pr",
+                  "nt"
+                ],
+                "isolate": [
+                  "press",
+                  "mint"
+                ]
+              },
+              {
+                "word": "slant",
+                "cue": "a slight slant",
+                "part": [
+                  "sla",
+                  "nt",
+                  ""
+                ],
+                "edges": [
+                  "sl",
+                  "nt"
+                ],
+                "isolate": [
+                  "sled",
+                  "ant"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "front",
+                "cue": "the front door",
+                "part": [
+                  "fro",
+                  "nt",
+                  ""
+                ],
+                "edges": [
+                  "fr",
+                  "nt"
+                ],
+                "isolate": [
+                  "fret",
+                  "tent"
+                ]
+              },
+              {
+                "word": "grunt",
+                "cue": "a low grunt",
+                "part": [
+                  "gru",
+                  "nt",
+                  ""
+                ],
+                "edges": [
+                  "gr",
+                  "nt"
+                ],
+                "isolate": [
+                  "grin",
+                  "punt"
+                ]
+              }
+            ]
+          }
+        },
+        "F029.c": {
+          "title": "Initial c before a, o or u",
+          "watch": "Compare the vowel after the first sound. Ask for only the initial letter in spelling. A spoken k sound leaves the letter choice open.",
+          "modes": {
+            "read": "word",
+            "spell": "pair"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "cot",
+                "cue": "a camp cot",
+                "part": [
+                  "",
+                  "c",
+                  "ot"
+                ]
+              },
+              {
+                "word": "cup",
+                "cue": "a red cup",
+                "part": [
+                  "",
+                  "c",
+                  "up"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "cab",
+                "cue": "a yellow cab",
+                "part": [
+                  "",
+                  "c",
+                  "ab"
+                ]
+              },
+              {
+                "word": "cut",
+                "cue": "cut a strip",
+                "part": [
+                  "",
+                  "c",
+                  "ut"
+                ]
+              }
+            ]
+          }
+        },
+        "F029.k": {
+          "title": "Initial k before e or i",
+          "watch": "Look at the following letter. Check only the first spelling. A correct sound alone cannot establish the written choice.",
+          "modes": {
+            "read": "word",
+            "spell": "pair"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "keg",
+                "cue": "a wooden keg",
+                "part": [
+                  "",
+                  "k",
+                  "eg"
+                ]
+              },
+              {
+                "word": "kid",
+                "cue": "a little kid",
+                "part": [
+                  "",
+                  "k",
+                  "id"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "kelp",
+                "cue": "green kelp",
+                "part": [
+                  "",
+                  "k",
+                  "elp"
+                ]
+              },
+              {
+                "word": "kit",
+                "cue": "a sewing kit",
+                "part": [
+                  "",
+                  "k",
+                  "it"
+                ]
+              }
+            ]
+          }
+        },
+        "F029.exception": {
+          "title": "Remember initial k before another vowel",
+          "watch": "Explain the words first. Keep each spelling a word memory rather than a new spelling rule.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "kangaroo",
+                "cue": "a jumping kangaroo",
+                "part": [
+                  "",
+                  "k",
+                  "angaroo"
+                ]
+              },
+              {
+                "word": "kayak",
+                "cue": "a blue kayak",
+                "part": [
+                  "",
+                  "k",
+                  "ayak"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "koala",
+                "cue": "a sleepy koala",
+                "part": [
+                  "",
+                  "k",
+                  "oala"
+                ]
+              },
+              {
+                "word": "karate",
+                "cue": "a karate class",
+                "part": [
+                  "",
+                  "k",
+                  "arate"
+                ]
+              }
+            ]
+          }
+        },
+        "F033.hard": {
+          "title": "Hard c before a, o or u",
+          "watch": "Check initial k for c before a, o or u. Keep the spelling of later sounds separate.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "can",
+                "cue": "a tin can",
+                "part": [
+                  "",
+                  "c",
+                  "an"
+                ]
+              },
+              {
+                "word": "cop",
+                "cue": "a traffic cop",
+                "part": [
+                  "",
+                  "c",
+                  "op"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "cub",
+                "cue": "a bear cub",
+                "part": [
+                  "",
+                  "c",
+                  "ub"
+                ]
+              },
+              {
+                "word": "cat",
+                "cue": "a black cat",
+                "part": [
+                  "",
+                  "c",
+                  "at"
+                ]
+              }
+            ]
+          }
+        },
+        "F033.e": {
+          "title": "Soft c before e",
+          "watch": "Check initial s before e. Ask which following letter gave a clue after the attempt.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "cent",
+                "cue": "one cent",
+                "part": [
+                  "",
+                  "c",
+                  "ent"
+                ]
+              },
+              {
+                "word": "cell",
+                "cue": "a plant cell",
+                "part": [
+                  "",
+                  "c",
+                  "ell"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "center",
+                "cue": "the center line",
+                "part": [
+                  "",
+                  "c",
+                  "enter"
+                ]
+              },
+              {
+                "word": "cereal",
+                "cue": "breakfast cereal",
+                "part": [
+                  "",
+                  "c",
+                  "ereal"
+                ]
+              }
+            ]
+          }
+        },
+        "F033.i": {
+          "title": "Soft c before i",
+          "watch": "Listen for initial s before i. Help with later syllables after the attempt.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "city",
+                "cue": "a busy city",
+                "part": [
+                  "",
+                  "c",
+                  "ity"
+                ]
+              },
+              {
+                "word": "circle",
+                "cue": "a round circle",
+                "part": [
+                  "",
+                  "c",
+                  "ircle"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "cinder",
+                "cue": "a tiny cinder",
+                "part": [
+                  "",
+                  "c",
+                  "inder"
+                ]
+              },
+              {
+                "word": "cinema",
+                "cue": "a local cinema",
+                "part": [
+                  "",
+                  "c",
+                  "inema"
+                ]
+              }
+            ]
+          }
+        },
+        "F033.y": {
+          "title": "Soft c before y",
+          "watch": "Listen for initial s before y. Check only the first c. The next c may have a different sound.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "cycle",
+                "cue": "a water cycle",
+                "part": [
+                  "",
+                  "c",
+                  "ycle"
+                ]
+              },
+              {
+                "word": "cylinder",
+                "cue": "a metal cylinder",
+                "part": [
+                  "",
+                  "c",
+                  "ylinder"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "cyclist",
+                "cue": "a fast cyclist",
+                "part": [
+                  "",
+                  "c",
+                  "yclist"
+                ]
+              },
+              {
+                "word": "cypress",
+                "cue": "a cypress tree",
+                "part": [
+                  "",
+                  "c",
+                  "ypress"
+                ]
+              }
+            ]
+          }
+        },
+        "F035.kn": {
+          "title": "Silent k in kn",
+          "watch": "Listen for n without a separate k. A written n alone is a plausible sound match.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "knee",
+                "cue": "bend a knee",
+                "part": [
+                  "",
+                  "kn",
+                  "ee"
+                ]
+              },
+              {
+                "word": "knot",
+                "cue": "tie a knot",
+                "part": [
+                  "",
+                  "kn",
+                  "ot"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "knob",
+                "cue": "a door knob",
+                "part": [
+                  "",
+                  "kn",
+                  "ob"
+                ]
+              },
+              {
+                "word": "knock",
+                "cue": "knock on wood",
+                "part": [
+                  "",
+                  "kn",
+                  "ock"
+                ]
+              }
+            ]
+          }
+        },
+        "F035.wr": {
+          "title": "Silent w in wr",
+          "watch": "Listen for r without a separate w. Check the whole written pair only as word memory.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "wrap",
+                "cue": "wrap a gift",
+                "part": [
+                  "",
+                  "wr",
+                  "ap"
+                ]
+              },
+              {
+                "word": "write",
+                "cue": "write a note",
+                "part": [
+                  "",
+                  "wr",
+                  "ite"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "wrist",
+                "cue": "a sore wrist",
+                "part": [
+                  "",
+                  "wr",
+                  "ist"
+                ]
+              },
+              {
+                "word": "wreck",
+                "cue": "a ship wreck",
+                "part": [
+                  "",
+                  "wr",
+                  "eck"
+                ]
+              }
+            ]
+          }
+        },
+        "F035.gn": {
+          "title": "Silent g in gn",
+          "watch": "Use only words the reader knows. Ask for n at the opening and later for the exact letters. Compare D13 separately.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "loci": [],
+          "forms": {
+            "A": [
+              {
+                "word": "gnat",
+                "cue": "a tiny gnat",
+                "part": [
+                  "",
+                  "gn",
+                  "at"
+                ]
+              },
+              {
+                "word": "gnome",
+                "cue": "a garden gnome",
+                "part": [
+                  "",
+                  "gn",
+                  "ome"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "gnaw",
+                "cue": "gnaw on a stick",
+                "part": [
+                  "",
+                  "gn",
+                  "aw"
+                ]
+              },
+              {
+                "word": "gnash",
+                "cue": "gnash your teeth",
+                "part": [
+                  "",
+                  "gn",
+                  "ash"
+                ]
+              }
+            ]
+          }
+        },
+        "F040.old": {
+          "title": "Long o in old",
+          "watch": "Check the vowel separately from ld. Compare doll as a changed ending, not as an old exception.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [
+            "Vowel",
+            "Ending"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "gold",
+                "cue": "a gold ring",
+                "part": [
+                  "g",
+                  "old",
+                  ""
+                ]
+              },
+              {
+                "word": "fold",
+                "cue": "fold a map",
+                "part": [
+                  "f",
+                  "old",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "hold",
+                "cue": "hold my hand",
+                "part": [
+                  "h",
+                  "old",
+                  ""
+                ]
+              },
+              {
+                "word": "told",
+                "cue": "told a tale",
+                "part": [
+                  "t",
+                  "old",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F040.olt": {
+          "title": "Long o in olt",
+          "watch": "Check the vowel separately from lt. Contrast rot with a changed ending. No ordinary short example with this exact ending is assumed.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [
+            "Vowel",
+            "Ending"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "bolt",
+                "cue": "a door bolt",
+                "part": [
+                  "b",
+                  "olt",
+                  ""
+                ]
+              },
+              {
+                "word": "colt",
+                "cue": "a young colt",
+                "part": [
+                  "c",
+                  "olt",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "jolt",
+                "cue": "a quick jolt",
+                "part": [
+                  "j",
+                  "olt",
+                  ""
+                ]
+              },
+              {
+                "word": "molt",
+                "cue": "birds molt",
+                "part": [
+                  "m",
+                  "olt",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F040.ost": {
+          "title": "Two readings of ost",
+          "watch": "Compare long o in most or post with the local vowel in lost or cost. Record the actual word and vowel.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "loci": [
+            "Vowel",
+            "Ending"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "most",
+                "cue": "most days",
+                "part": [
+                  "m",
+                  "ost",
+                  ""
+                ]
+              },
+              {
+                "word": "lost",
+                "cue": "a lost key",
+                "part": [
+                  "l",
+                  "ost",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "post",
+                "cue": "a fence post",
+                "part": [
+                  "p",
+                  "ost",
+                  ""
+                ]
+              },
+              {
+                "word": "cost",
+                "cue": "the cost of a book",
+                "part": [
+                  "c",
+                  "ost",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F040.ild": {
+          "title": "Compare vowels in ild",
+          "watch": "Compare the long vowel in mild with the short vowel in gild, meaning cover with gold. Expect long i in both later examples.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "loci": [
+            "Vowel",
+            "Ending"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "mild",
+                "cue": "a mild day",
+                "part": [
+                  "m",
+                  "ild",
+                  ""
+                ]
+              },
+              {
+                "word": "gild",
+                "cue": "gild a frame",
+                "part": [
+                  "g",
+                  "ild",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "child",
+                "cue": "a young child",
+                "part": [
+                  "ch",
+                  "ild",
+                  ""
+                ]
+              },
+              {
+                "word": "wild",
+                "cue": "a wild animal",
+                "part": [
+                  "w",
+                  "ild",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F040.ind": {
+          "title": "Long i in ind",
+          "watch": "Check the long vowel in these words and nd separately. Compare short i in the air sense of wind on the context card.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "loci": [
+            "Vowel",
+            "Ending"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "kind",
+                "cue": "a kind act",
+                "part": [
+                  "k",
+                  "ind",
+                  ""
+                ]
+              },
+              {
+                "word": "find",
+                "cue": "find the path",
+                "part": [
+                  "f",
+                  "ind",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "mind",
+                "cue": "change my mind",
+                "part": [
+                  "m",
+                  "ind",
+                  ""
+                ]
+              },
+              {
+                "word": "bind",
+                "cue": "bind a book",
+                "part": [
+                  "b",
+                  "ind",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F040.wind": {
+          "title": "Two meanings of wind",
+          "watch": "Use the meaning of the sentence. Moving air rhymes with pinned. Turning something rhymes with lined. Check understanding and reading separately.",
+          "modes": {
+            "read": "context"
+          },
+          "loci": [
+            "Vowel",
+            "Meaning"
+          ],
+          "forms": {
+            "A": [
+              {
+                "word": "wind",
+                "cue": "The wind shook the tent.",
+                "line": "The wind shook the tent.",
+                "meaning": "moving air · rhymes with pinned",
+                "part": [
+                  "",
+                  "wind",
+                  ""
+                ]
+              },
+              {
+                "word": "wind",
+                "cue": "Please wind the clock.",
+                "line": "Please wind the clock.",
+                "meaning": "turn or wrap · rhymes with lined",
+                "part": [
+                  "",
+                  "wind",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "wind",
+                "cue": "Can you wind the thread?",
+                "line": "Can you wind the thread?",
+                "meaning": "turn or wrap · rhymes with lined",
+                "part": [
+                  "",
+                  "wind",
+                  ""
+                ]
+              },
+              {
+                "word": "wind",
+                "cue": "A cold wind blew.",
+                "line": "A cold wind blew.",
+                "meaning": "moving air · rhymes with pinned",
+                "part": [
+                  "",
+                  "wind",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      }
     }
   }
 }
