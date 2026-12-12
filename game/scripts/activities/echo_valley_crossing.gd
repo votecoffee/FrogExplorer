@@ -3,7 +3,7 @@ extends Node3D
 signal completed(total: int, independent: int)
 
 const WaterLily = preload("res://scripts/woodland_water_lily.gd")
-const Curriculum = preload("res://scripts/activities/echo_valley_lessons.gd")
+const Voice = preload("res://scripts/activities/echo_valley_voice.gd")
 const ROWS := 3
 const ROW_DISTANCE := 1.75
 const PAD_RADIUS := 0.51
@@ -18,7 +18,7 @@ const RETRY_COLOR := Color("#ffb38a")
 var pads: Array[Array] = []
 var tasks: Array[Dictionary] = []
 var player: FrogPilot
-var voice: AudioStreamPlayer
+var voice: Voice
 var sign: Node3D
 var cursor := 0
 var independent := 0
@@ -73,7 +73,7 @@ func build(world) -> void:
  sign = Node3D.new()
  add_child(sign)
  world._label("LILY PAD CROSSING", Vector3(0, 1.17, 1.72), .010, sign)
- voice = AudioStreamPlayer.new()
+ voice = Voice.new()
  add_child(voice)
 
 func _pad_surface(at: Vector3) -> void:
@@ -116,7 +116,7 @@ func stop() -> void:
  running = false
  finished = false
  sign.show()
- voice.stop()
+ voice.stop_reference()
  for labels in pads:
   for label in labels:
    label.hide()
@@ -124,10 +124,8 @@ func stop() -> void:
 func replay() -> void:
  if not running or finished:
   return
- var path := Curriculum.audio_path(tasks[cursor].word)
- if ResourceLoader.exists(path):
-  voice.stream = load(path)
-  voice.play()
+ var word: String = tasks[cursor].word
+ voice.speak(word, word)
 
 func _prompt() -> void:
  var choices: Array = tasks[cursor].choices
@@ -172,7 +170,7 @@ func _land(index: int) -> void:
  player.reset_position(dock_point(cursor))
  if cursor == tasks.size():
   finished = true
-  voice.stop()
+  voice.stop_reference()
   completed.emit(tasks.size(), independent)
  else:
   status = "Good landing. Listen for the next word."

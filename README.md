@@ -424,6 +424,10 @@ In **Echo Valley**, use **F5 / A** anywhere for quick access. At a station's
 porch the same button opens that station directly. Use the arrows or D-pad
 to move between controls, **Enter / A** to select, **L / Y** to replay the
 current word during an exercise, and **Esc / B** to go back.
+Model words and story narration use live text-to-speech through an installed
+English system voice. Bundled Piper synthesis covers the specific
+pronunciations of made-up words and supplies a fallback where a system
+voice is unavailable.
 The Learning Center offers ten starter lessons, six vowel-team lessons,
 and spaced review. Lessons, checkpoints, and firefly rewards save locally.
 Under **Browse lessons**, practice **AI** and **AY** for long A, **OA** and

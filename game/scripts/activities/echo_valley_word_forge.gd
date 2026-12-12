@@ -2,7 +2,7 @@ extends Node3D
 
 signal completed(total: int, independent: int)
 
-const Curriculum = preload("res://scripts/activities/echo_valley_lessons.gd")
+const Voice = preload("res://scripts/activities/echo_valley_voice.gd")
 const VIEW_OFFSET := Vector3(0, 5.15, 3.25)
 const STONES := [
  Vector2(-.94, .23), Vector2(0, .23), Vector2(.94, .23),
@@ -22,7 +22,7 @@ var idle: Material
 var ready_tile: Material
 var used: Material
 var brass: Material
-var voice: AudioStreamPlayer
+var voice: Voice
 var player: FrogPilot
 var tasks: Array[Dictionary] = []
 var draft: Array[int] = []
@@ -58,7 +58,7 @@ func build(world) -> void:
  sign = Node3D.new()
  add_child(sign)
  world._label("WORD FORGE", Vector3(0, .98, 2.17), .012, sign)
- voice = AudioStreamPlayer.new()
+ voice = Voice.new()
  add_child(voice)
 
 func _tile_label(text: String, at: Vector3, pixel: float) -> Label3D:
@@ -92,7 +92,7 @@ func begin(pilot: FrogPilot, questions: Array[Dictionary]) -> void:
 func stop() -> void:
  running = false
  finished = false
- voice.stop()
+ voice.stop_reference()
  sign.show()
  check_sign.hide()
  check_stone.material_override = idle
@@ -107,10 +107,8 @@ func reset_player() -> void:
 func replay() -> void:
  if not running or finished:
   return
- var path := Curriculum.audio_path(tasks[cursor].word)
- if ResourceLoader.exists(path):
-  voice.stream = load(path)
-  voice.play()
+ var word: String = tasks[cursor].word
+ voice.speak(word, word)
 
 func draft_text() -> String:
  var task := tasks[cursor]
@@ -194,7 +192,7 @@ func _check_word() -> void:
  cursor += 1
  if cursor == tasks.size():
   finished = true
-  voice.stop()
+  voice.stop_reference()
   check_sign.text = "Done"
   completed.emit(tasks.size(), independent)
  else:

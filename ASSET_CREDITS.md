@@ -381,16 +381,11 @@ asset-tool dependencies retain their original licenses as well.
 
 ## Echo Valley pronunciation audio
 
-The recorded **cat** and **cap** prompts are spoken by Dvortygirl. The
-recordings were decoded from Ogg Vorbis to mono PCM WAV at the original sample
-rate and volume. Both WAVs are distributed under
-[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). [Cat source](https://commons.wikimedia.org/wiki/File:En-us-cat.ogg) · [Cap source](https://commons.wikimedia.org/wiki/File:En-us-cap.ogg)
-
 The synthesized U.S. English word clips in `game/assets/audio/echo_valley/`
 were generated for FrogExplorer with [Piper's LJ Speech medium voice](https://huggingface.co/rhasspy/piper-voices/blob/bae641d/en/en_US/ljspeech/medium/MODEL_CARD).
 The underlying [LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/)
 is in the public domain. Decode Trail uses the same voice with the phoneme
-sequences specified for its made-up words and two-syllable compounds. Story
-Trail uses the same voice for its read-aloud passages. The game bundles the
-generated audio as WAV files. The synthesizer and voice model are development
-tools.
+sequences specified for its made-up words. Godot uses an installed English
+system voice for live synthesis of ordinary words and narration. The
+bundled Piper clips supply the fixed pronunciation targets and the
+fallback on systems without an English voice.

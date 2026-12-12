@@ -2,7 +2,7 @@ extends Node3D
 
 signal completed(total: int, independent: int)
 
-const Curriculum = preload("res://scripts/activities/echo_valley_lessons.gd")
+const Voice = preload("res://scripts/activities/echo_valley_voice.gd")
 const VIEW_OFFSET := Vector3(0, 5.4, 3.85)
 const START := Vector3(0, .04, 3.25)
 const CLEARING := Vector3(0, .04, -2.51)
@@ -23,7 +23,7 @@ var idle: Material
 var open_marker: Material
 var right_marker: Material
 var wrong_marker: Material
-var voice: AudioStreamPlayer
+var voice: Voice
 var player: FrogPilot
 var tasks: Array[Dictionary] = []
 var story: Dictionary = {}
@@ -70,7 +70,7 @@ func build(world) -> void:
  trail_sign = Node3D.new()
  add_child(trail_sign)
  world._label("STORY TRAIL", Vector3(0, .95, 3.65), .014, trail_sign)
- voice = AudioStreamPlayer.new()
+ voice = Voice.new()
  add_child(voice)
 
 func _label_at(text: String, at: Vector3, pixel: float) -> Label3D:
@@ -112,7 +112,7 @@ func stop() -> void:
  running = false
  finished = false
  answered = false
- voice.stop()
+ voice.stop_reference()
  trail_sign.show()
  next_sign.hide()
  for sign in signs:
@@ -133,11 +133,8 @@ func reading_complete() -> bool:
 func replay() -> void:
  if not running or finished:
   return
- var path := Curriculum.audio_path(story.id)
- if ResourceLoader.exists(path):
+ if voice.speak(" ".join(story.sentences), story.id):
   heard_story = true
-  voice.stream = load(path)
-  voice.play()
 
 func hint() -> void:
  if not running or finished or answered or not reading_complete():
@@ -229,7 +226,7 @@ func _advance() -> void:
  cursor += 1
  if cursor == tasks.size():
   finished = true
-  voice.stop()
+  voice.stop_reference()
   next_sign.text = "Done"
   completed.emit(tasks.size(), independent)
   return

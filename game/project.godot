@@ -26,3 +26,4 @@ common/physics_ticks_per_second=60
 
 [audio]
 driver/enable_input=true
+general/text_to_speech=true

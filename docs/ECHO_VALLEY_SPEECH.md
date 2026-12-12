@@ -4,13 +4,17 @@ In Echo Valley, open **Speech Laboratory**, choose a word, record it, then selec
 
 **Compare both** shows the compact OpenPronounce result as soon as it is ready, then adds the Pasketti result. **Cancel analysis** stops the remaining work and keeps the take available for playback or another attempt. An early OpenPronounce result stays visible if you cancel or the second recognizer times out.
 
-After recording, use **Hear both** to play the example and then your take. The button shows which clip is playing. Press it again to stop and keep the take ready for replay. You can use paired playback with microphone recording alone or while the local recognizers work.
+After recording, use **Hear both** to hear the example and then your take. The button shows which is playing. Press it again to stop and keep the take ready for replay. You can use paired playback with microphone recording alone or while the local recognizers work.
 
 Record the same word twice to enable **Hear both takes**. It plays the earlier recording followed by the latest, with a label for each. The lab keeps the latest two usable takes in memory. A silent or too-short attempt leaves them available. **Analyze** processes the latest usable take. Changing words, changing microphones, or leaving the lab clears both takes.
 
 Select Pasketti Phonetic or OpenPronounce and choose **Analyze both takes** to use that recognizer on both recordings. The worker loads the recognizer once and sends the earlier result as soon as it is ready. You can listen to both takes during analysis. If you cancel partway through, any result already shown and both recordings stay available.
 
 Analysis runs on the CPU after setup. The time beside each result includes any model load for that take. The game passes audio to the recognizer through a local pipe. FrogExplorer keeps the takes and result in memory and clears them when you switch words or leave the Speech Lab.
+
+## Model voice and narration
+
+Echo Valley speaks authored words and passages through Godot's system text-to-speech engine. It prefers a U.S. English voice when available. Windows supplies local voices. On Linux, install and configure your distribution's speech system with an English voice to enable live playback. The game uses bundled Piper-generated audio when there is no English system voice, and for the authored sounds of made-up words. [Godot text-to-speech setup](https://docs.godotengine.org/en/4.7/tutorials/audio/text_to_speech.html)
 
 ## Optional model setup
 

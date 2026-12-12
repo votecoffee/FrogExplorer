@@ -6,6 +6,7 @@ signal world_practice_requested(kind: String, lesson_index: int)
 signal practice_completed
 
 const Curriculum = preload("res://scripts/activities/echo_valley_lessons.gd")
+const Voice = preload("res://scripts/activities/echo_valley_voice.gd")
 const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
 const WordCheck = Journal.WordCheck
 const CourseView = preload("res://scripts/activities/echo_valley_course_view.gd")
@@ -36,7 +37,7 @@ var curriculum := Curriculum.new()
 var journal := Journal.new()
 var course_view := CourseView.new()
 var microphone: Node
-var audio_reference: AudioStreamPlayer
+var audio_reference: Voice
 var body: VBoxContainer
 var balance: Label
 var section_title: Label
@@ -51,7 +52,7 @@ var hear_both_takes: Button
 var paired_button: Button
 var paired_caption := ""
 var paired_next_caption := ""
-var queued_clip: AudioStream
+var queued_reference: Variant = null
 var pronunciation := Pronunciation.new()
 var analysis_button: Button
 var take_analysis_button: Button
@@ -146,7 +147,7 @@ func _ready() -> void:
  scroll.add_child(body)
  layout.add_child(HSeparator.new())
  footer = _label(layout, "Arrows or D-pad to move · Enter or A to select · Esc or B to go back", 15, MINT)
- audio_reference = AudioStreamPlayer.new()
+ audio_reference = Voice.new()
  add_child(audio_reference)
  audio_reference.finished.connect(_advance_paired_playback)
  microphone = Microphone.new()
@@ -209,7 +210,7 @@ func close() -> void:
  _reset_analysis()
  _stop_paired_playback()
  microphone.clear()
- audio_reference.stop()
+ audio_reference.stop_reference()
  hide()
  dismissed.emit()
 
@@ -328,7 +329,7 @@ func _begin_screen(next_mode: String, subtitle := "") -> void:
  _reset_analysis()
  _stop_paired_playback()
  microphone.clear()
- audio_reference.stop()
+ audio_reference.stop_reference()
  listen = null
  sound_boxes = null
  dictation_input = null
@@ -1091,7 +1092,7 @@ func _toggle_guide_pair(pair: Dictionary) -> void:
   return
  var first: String = pair.pair_words[0].word
  var second: String = pair.pair_words[1].word
- _play_reference_pair(listen, _reference_audio(first), _reference_audio(second), first, second)
+ _play_reference_pair(listen, first, second, first, second)
 
 func _story_menu(walk := false) -> void:
  _begin_screen("story", "Story Trail  /  Story Walk" if walk else "")
@@ -1109,7 +1110,7 @@ func _read_story(index: int) -> void:
  _begin_screen("story", "Story Trail  /  " + str(story.title))
  _label(body, "Read aloud at your own pace.", 24)
  _story_passage(story)
- listen = _button(body, "Hear story  ·  L / Y", _play_story.bind(story.id))
+ listen = _button(body, "Hear story  ·  L / Y", _play_story.bind(story))
  _button(body, "Answer questions", _start_round.bind("story", index)).grab_focus()
 
 func _story_passage(story: Dictionary) -> void:
@@ -1127,10 +1128,11 @@ func _story_passage(story: Dictionary) -> void:
   story_lines.append(_label(lines, sentence, font_size))
  _record_course_print(" ".join(story.sentences))
 
-func _play_story(id: String) -> void:
- story_audio_used = true
- assisted = true
- _play(id)
+func _play_story(story: Dictionary) -> void:
+ _stop_paired_playback()
+ if _speak_reference(" ".join(story.sentences), story.id):
+  story_audio_used = true
+  assisted = true
 
 func _syllable_sets(count := 2) -> void:
  var title := "Three syllables" if count == 3 else "Two syllables"
@@ -1256,7 +1258,7 @@ func _question(kind: String) -> void:
   sort_sentence = _label(body, task.sentence, 26, GOLD)
   replay_label = "Hear the missing word  ·  L / Y"
   printed.append(task.sentence)
- listen = _button(body, replay_label, _play.bind(task.get("audio", task.word)))
+ listen = _button(body, replay_label, _play.bind(task.get("audio", task.word), task.word))
  listen.grab_focus()
  if task.kind == "build":
   built_word = _label(body, "□ ".repeat(task.tiles.size()).strip_edges(), 34, GOLD)
@@ -1350,7 +1352,7 @@ func _story_question(task: Dictionary) -> void:
   _hint(task.hint)
   _mark_story_clues(task.evidence)
  )
- listen = _button(actions, "Hear story  ·  L / Y", _play_story.bind(story.id))
+ listen = _button(actions, "Hear story  ·  L / Y", _play_story.bind(story))
  _button(actions, "Skip", _skip)
  _record_course_print(task.prompt + " " + " ".join(task.choices))
 
@@ -1483,25 +1485,33 @@ func _spellings_for(row: HBoxContainer, task: Dictionary, with_phones := true) -
   silent.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
   silent.autowrap_mode = TextServer.AUTOWRAP_OFF
 
-func _play(word: String) -> void:
+func _play(word: String, spoken_text := "") -> void:
  _stop_paired_playback()
- var clip := _reference_audio(word)
- if clip != null:
-  _play_clip(clip)
+ _speak_reference(word if spoken_text.is_empty() else spoken_text, word, mode == "decode")
 
-func _reference_audio(word: String) -> AudioStream:
- var path := Curriculum.audio_path(word)
- if not ResourceLoader.exists(path):
-  footer.text = "This recording is unavailable."
-  return null
- return load(path) as AudioStream
-
-func _play_clip(clip: AudioStream) -> void:
+func _speak_reference(text: String, fallback_word: String, exact := false) -> bool:
  microphone.stop_playback()
- audio_reference.stream = clip
+ var started := audio_reference.speak(text, fallback_word, exact)
+ _playback_status(started)
+ return started
+
+func _play_pair_item(item: Variant) -> bool:
+ if item is String:
+  return _speak_reference(item, item)
+ if not item is AudioStream:
+  return false
+ microphone.stop_playback()
+ audio_reference.stop_reference()
+ audio_reference.stream = item
  audio_reference.play()
+ _playback_status(true)
+ return true
+
+func _playback_status(started: bool) -> void:
  if AudioServer.is_bus_mute(0):
   footer.text = "Game audio is muted. Close the outpost and press M to unmute."
+ elif not started:
+  footer.text = "Speech is unavailable. An English system voice can read this prompt."
 
 func _add_tile(index: int) -> void:
  if not index in selected_tiles and selected_tiles.size() < round_questions[cursor].tiles.size():
@@ -2135,7 +2145,7 @@ func _speech() -> void:
  var record := _button(row, "Record", _toggle_microphone.bind(true))
  var playback := _button(row, "Play my recording", func() -> void:
   _stop_paired_playback()
-  audio_reference.stop()
+  audio_reference.stop_reference()
   microphone.play_recording()
  )
  playback.disabled = true
@@ -2197,39 +2207,41 @@ func _toggle_paired_playback(compare_takes := false) -> void:
   return
  if microphone.recording == null or not microphone.operation.is_empty():
   return
- var first: AudioStream = microphone.previous_recording if compare_takes else _reference_audio(analysis_target)
+ var first: Variant = microphone.previous_recording if compare_takes else analysis_target
  _play_reference_pair(button, first, microphone.recording, "Earlier take" if compare_takes else "Example",
   "Latest take" if compare_takes else "Your take")
 
-func _play_reference_pair(button: Button, first: AudioStream, second: AudioStream, first_label: String, second_label: String) -> void:
+func _play_reference_pair(button: Button, first: Variant, second: Variant, first_label: String, second_label: String) -> void:
  if first == null or second == null:
   return
  _stop_paired_playback()
  paired_button = button
  paired_caption = button.text
  paired_next_caption = "Stop · " + second_label
- queued_clip = second
+ queued_reference = second
  button.text = "Stop · " + first_label
- _play_clip(first)
+ if not _play_pair_item(first):
+  _stop_paired_playback()
 
 func _advance_paired_playback() -> void:
- if queued_clip == null:
+ if queued_reference == null or AudioServer.is_bus_mute(0):
   _stop_paired_playback()
   return
  paired_button.text = paired_next_caption
- var clip := queued_clip
- queued_clip = null
- _play_clip(clip)
+ var item: Variant = queued_reference
+ queued_reference = null
+ if not _play_pair_item(item):
+  _stop_paired_playback()
 
 func _stop_paired_playback() -> void:
  if paired_button == null:
   return
  paired_button.text = paired_caption
  paired_button = null
- queued_clip = null
+ queued_reference = null
  paired_caption = ""
  paired_next_caption = ""
- audio_reference.stop()
+ audio_reference.stop_reference()
  audio_reference.stream = null
 
 func _toggle_sound_guide() -> void:
@@ -2238,7 +2250,7 @@ func _toggle_sound_guide() -> void:
 
 func _set_speech_word(word: Label, words: Array[String], step: int) -> void:
  _stop_paired_playback()
- audio_reference.stop()
+ audio_reference.stop_reference()
  word.text = words[0 if step == 0 else posmod(words.find(word.text) + step, words.size())]
  _clear_analysis(word.text)
  microphone.clear_recording()
@@ -2266,7 +2278,7 @@ func _show_input_level(db: float) -> void:
 
 func _toggle_microphone(take_recording: bool) -> void:
  _stop_paired_playback()
- audio_reference.stop()
+ audio_reference.stop_reference()
  if microphone.operation.is_empty():
   _clear_analysis(analysis_target)
  microphone.toggle(take_recording)
