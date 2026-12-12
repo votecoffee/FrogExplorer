@@ -90,6 +90,12 @@ func _run() -> void:
  legacy.fireflies = 31
  legacy.add_study_focus("dictation", TOPIC)
  legacy.checkpoint = {"topic":TOPIC,"cursor":1}
+ legacy.word_check.start("A")
+ for code: String in ["H", "H", "I", "I", "I"]:
+  legacy.word_check.mark(code)
+ legacy.word_check.finish(1000)
+ legacy.word_check.start("B")
+ legacy.word_check.mark("S")
  _check(legacy.save() == OK, "Seed a pre-profile Echo Valley journal")
  var original := FileAccess.get_sha256(Journal.SAVE_PATH)
  var legacy_activities := Progress.new()
@@ -145,6 +151,8 @@ func _run() -> void:
  var other: Journal = game.activities.echo.journal
  _check(other.fireflies == 0 and other.study_focus.is_empty() and other.checkpoint.is_empty(),
   "A new player starts with no Echo Valley progress, focus areas, or checkpoint")
+ _check(other.word_check.observations.is_empty() and other.word_check.draft.is_empty(),
+  "A new player starts without the first player's completed check or draft")
  _check(game.activities.progress.drafts.is_empty() and game.activities.progress.best.is_empty(),
   "The new slot starts with no Lily Code Garden draft or race record")
  _check(game.travel.favorites.is_empty() and game.travel.history.is_empty(),
@@ -155,6 +163,8 @@ func _run() -> void:
 
  other.fireflies = 7
  other.add_study_focus("decode", TOPIC)
+ other.word_check.start("A")
+ other.word_check.mark("I")
  _check(other.save() == OK, "The second journal saves")
  _check(game.activities.progress.edit_draft(PUZZLE, "hop west") == OK, "The second draft saves")
  _check(game.activities.progress.record_run("car_circuit", 42.0, LAYOUT, PackedFloat64Array([22.0, 42.0])) == OK,
@@ -190,6 +200,9 @@ func _run() -> void:
  game = current_scene
  _check(game.activities.echo.journal.fireflies == 31 and game.activities.progress.drafts.get(PUZZLE) == "hop east"
   and game.activities.progress.best.get("car_circuit") == 30.0, "Switching back restores Player 1's own activities")
+ var word_check = game.activities.echo.journal.word_check
+ _check(word_check.observations["ai-spelling"].marks == ["H", "H"] and word_check.draft.form == "B",
+  "Switching back restores the first player's own results and unfinished retake")
  _check(game.travel.favorites == [PLACE] and game.travel.history == [PLACE], "Player 1's travel favorites and history return")
  _check(game.pilot.character_index() == 2 and game.camera_rig.view_mode == 1 and game.controls.vehicle_triggers
   and AudioServer.is_bus_mute(0) and game.travel.category == "city"
@@ -203,6 +216,9 @@ func _run() -> void:
   _check(game.activities.echo.journal.fireflies == 7 and game.activities.echo.journal.study_focus == [{"activity":"decode","topic":TOPIC}]
    and game.activities.progress.drafts.get(PUZZLE) == "hop west"
    and game.activities.progress.best.get("car_circuit") == 42.0, "The second player's own records survive independent re-entry")
+  word_check = game.activities.echo.journal.word_check
+  _check(word_check.draft.marks == {"ai-spelling":["I"]} and word_check.observations.is_empty(),
+   "The second player's unfinished Form A is independent of the first player's Form B")
   _check(game.pilot.character_index() == squirrel and game.camera_rig.view_mode == 0 and not game.controls.vehicle_triggers
    and not AudioServer.is_bus_mute(0) and game.travel.category == "any"
    and game.travel.favorites == [OTHER_PLACE] and game.travel.history == [OTHER_PLACE], "The second player's character and preferences restore independently")

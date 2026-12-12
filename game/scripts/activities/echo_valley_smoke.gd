@@ -853,6 +853,99 @@ func select_study_topic(topics: OptionButton, id: String) -> void:
    topics.select(index)
    return
 
+func check_word_study_check(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".word-check"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ journal.fireflies = 9
+ journal.placement = 2
+ journal.add_study_focus("decode", "initial-blends")
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Check")
+ click(panel, "Start Form A")
+ var has_word := func(word: String) -> bool:
+  for label: Label in panel.body.find_children("*", "Label", true, false):
+   if word in label.text:
+    return true
+  return false
+ check(not has_word.call("trail") and find_button(panel, "Independent").disabled,
+  "Dictation keeps the word private until the helper reveals it")
+ await pad(JOY_BUTTON_A)
+ check(has_word.call("trail") and not find_button(panel, "Independent").disabled,
+  "The controller reveals a word and sentence for the helper")
+ click(panel, "Target needed help")
+ check(journal.word_check.next_prompt().word == "claim" and not has_word.call("claim"),
+  "Target help offers a fresh word in the same spelling pattern")
+ await key(KEY_ESCAPE)
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ panel.journal = reopened
+ check(panel.mode == "word_check" and reopened.word_check.draft.marks == {"ai-spelling":["H"]},
+  "Pause keeps the draft and no completed check is recorded")
+ click(panel, "Resume Form A")
+ for attempt in 3:
+  click(panel, "Show helper word")
+  click(panel, "Target needed help")
+ check(has_word.call("faip") and not has_word.call("Rhymes"),
+  "Reading starts after dictation with the prompt visible and the helper note private")
+ click(panel, "Independent")
+ click(panel, "Target needed help")
+ click(panel, "Target needed help")
+ check(panel.mode == "word_check_results" and reopened.word_check.draft.is_empty(),
+  "The completed check closes the draft and shows results")
+ var results := reopened.word_check.observations.duplicate(true)
+ check(results["ai-spelling"].marks == ["H", "H"] and results["ai-reading"].marks == ["I"]
+  and results["closed-reading"].marks == ["H", "H"] and results["closed-spelling"].marks == ["H", "H"],
+  "The check keeps reading and spelling observations separate")
+ check(panel.body.get_node_or_null("Pin_ai_reading") == null and panel.body.get_node_or_null("Pin_ai_spelling") != null
+  and reopened.study_focus == [{"activity":"decode","topic":"initial-blends"}],
+  "Only repeated difficulty suggests a target and family selections stay in place")
+ click(panel, "Open longer-word spelling practice on paper")
+ check(panel.mode == "word_check_paper" and has_word.call("pigpen"), "Longer-word spelling opens its helper-led paper activity")
+ await key(KEY_ESCAPE)
+ panel.body.get_node("Pin_closed_reading").pressed.emit()
+ check(reopened.study_focus.has({"activity":"syllables","topic":"decode-closed"}) and reopened.study_focus.size() == 2
+  and panel.body.get_node("Pin_closed_reading").disabled and reopened.fireflies == 9 and reopened.placement == 2,
+  "Pinning one suggested route leaves earlier focus, rewards, and starter placement intact")
+
+ var retry := Journal.new()
+ retry.load_from(fixture)
+ check(retry.word_check.observations == results and retry.study_focus.size() == 2,
+  "Completed observations and selected focus areas reopen from disk")
+ retry.word_check.start("B")
+ for code in ["S", "S", "H", "I", "S"]:
+  retry.word_check.mark(code)
+ retry.word_check.finish(12345)
+ check(retry.word_check.observations["ai-spelling"] == results["ai-spelling"]
+  and retry.word_check.observations["ai-reading"].marks == ["H", "I"],
+  "A skipped retake preserves earlier evidence and mixed results do not inherit old marks")
+ panel.journal = reopened
+ click(panel, "Open Word Study Focus")
+ click(panel, "Read longer words · Two closed syllables")
+ check(panel.mode == "syllables" and panel.selected == Journal.lesson_index(panel.curriculum.syllable_sets, "decode-closed"),
+  "The pinned route starts the exact longer-word practice set")
+ panel.open_station("lesson")
+ click(panel, "Word Study Check")
+ click(panel, "Start Form B")
+ click(panel, "Skip")
+ await key(KEY_ESCAPE)
+ click(panel, "Discard unfinished check")
+ click(panel, "Discard this check")
+ check(reopened.word_check.draft.is_empty() and reopened.word_check.observations == results
+  and find_button(panel, "Rehearse Form B") != null,
+  "Discarding a retake preserves saved results and marks that form as seen")
+ click(panel, "Rehearse Form B")
+ for i in 4:
+  click(panel, "Skip")
+ check(panel.mode == "word_check_results" and has_word.call("Rehearsal complete")
+  and reopened.word_check.observations == results,
+  "Repeating a used form with skips keeps all prior observations")
+
+ panel.journal = saved
+ panel.open_station("lesson")
+
 func comparison_cells(panel: Control, key: String) -> Array:
  var tables: Array[Node] = panel.body.find_children("*", "GridContainer", false, false)
  if tables.is_empty():
@@ -2380,6 +2473,7 @@ func run() -> void:
  await check_spelling_sample(panel)
  await check_practice_plan(panel, path)
  await check_study_focus(panel, path)
+ await check_word_study_check(panel, path)
  await check_attempt_comparison(panel, path)
  check_vowel_teams(panel)
  await check_vowel_sort(panel, path)

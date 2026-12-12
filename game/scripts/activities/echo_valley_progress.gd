@@ -2,6 +2,7 @@ extends RefCounted
 ## Stores practice totals, recent rounds and a lesson checkpoint. Voice recordings are in memory.
 
 const SAVE_PATH := "user://echo-valley-v1.json"
+const WordCheck = preload("res://scripts/activities/echo_valley_word_check.gd")
 const REVIEW_DAYS := [1, 3, 7, 14, 30]
 const PLACEMENT_AGREEMENT := 2
 const RECENT_ROUND_LIMIT := 50
@@ -37,16 +38,19 @@ var checkpoint: Dictionary = {}
 var recent_rounds: Array[Dictionary] = []
 var practice_goal: Dictionary = {}
 var study_focus: Array[Dictionary] = []
+var word_check := WordCheck.new()
 var load_failed := false
 
 func load_from(save_path: String) -> void:
  path = save_path
+ word_check.restore(null)
  if not FileAccess.file_exists(path):
   return
  var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
  if not data is Dictionary or data.get("version") != 1:
   load_failed = true
   return
+ word_check.restore(data.get("word_check"))
  fireflies = maxi(0, int(data.get("fireflies", 0)))
  placement = int(data.get("placement", -1))
  placement_results = _read_placement(data.get("placement_results"))
@@ -112,7 +116,7 @@ func save() -> Error:
   "previous_sound_count_results":previous_sound_count_results,
   "previous_spelling_check_results":previous_spelling_check_results,
   "checkpoint":checkpoint, "recent_rounds":recent_rounds, "practice_goal":practice_goal,
-  "study_focus":study_focus
+  "study_focus":study_focus, "word_check":word_check.snapshot()
  }))
  file.flush()
  var result := file.get_error()

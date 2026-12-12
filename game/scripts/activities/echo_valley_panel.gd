@@ -7,6 +7,7 @@ signal practice_completed
 
 const Curriculum = preload("res://scripts/activities/echo_valley_lessons.gd")
 const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
+const WordCheck = Journal.WordCheck
 const Microphone = preload("res://scripts/activities/echo_valley_microphone.gd")
 const Pronunciation = preload("res://scripts/activities/echo_valley_pronunciation.gd")
 const DictationInput = preload("res://scripts/activities/echo_valley_dictation_input.gd")
@@ -17,6 +18,7 @@ const TITLES := {
  "lesson":"Learning Center", "placement":"Listening Check", "sound_check":"Sound Counting Check",
  "spelling_check":"Spelling Check", "review":"Review", "schedule":"Review Schedule",
  "plan":"Practice Plan", "study":"Word Study Focus", "study_setup":"Choose focus areas",
+ "word_check":"Word Study Check", "word_check_results":"Word Study Check Results",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
  "story":"Story Trail", "speak":"Sound Practice", "sort":"Vowel Team Sort", "pairs":"Sound Pairs",
@@ -275,6 +277,12 @@ func _back() -> void:
   _learning_center()
  elif mode == "study":
   _learning_center()
+ elif mode == "word_check":
+  _learning_center()
+ elif mode in ["word_check_prompt", "word_check_results", "word_check_discard"]:
+  _word_check_intro()
+ elif mode == "word_check_paper":
+  _word_check_results()
  elif mode == "study_setup" or (from_study_focus and mode in Journal.STUDY_ACTIVITIES):
   _study_focus()
  elif mode == "speak":
@@ -333,8 +341,14 @@ func _begin_screen(next_mode: String, subtitle := "") -> void:
  back_button.text = "Close" if mode.is_empty() else "Outpost"
  if mode == "speak":
   back_button.text = "Lesson"
- elif mode == "study":
+ elif mode in ["study", "word_check"]:
   back_button.text = "Learning Center"
+ elif mode in ["word_check_results", "word_check_discard"]:
+  back_button.text = "Word Study Check"
+ elif mode == "word_check_prompt":
+  back_button.text = "Save and pause"
+ elif mode == "word_check_paper":
+  back_button.text = "Check results"
  elif mode == "study_setup" or from_study_focus:
   back_button.text = "Word Study Focus"
  elif mode == "pair_menu":
@@ -389,6 +403,7 @@ func _learning_center() -> void:
  var focus_count := _study_entries().size()
  var focus_title := "Word Study Focus · %d selected" % focus_count if focus_count > 0 else "Word Study Focus"
  var focus := _button(body, focus_title, _study_focus)
+ _button(body, "Word Study Check · with a helper", _word_check_intro)
  _label(body, "Next up", 28, GOLD)
  if checkpoint >= 0:
   selected = checkpoint
@@ -715,6 +730,137 @@ func _add_suggested_study_focus(topic: String) -> void:
  journal.add_study_focus("dictation", topic)
  _study_focus()
  _save_progress()
+
+func _word_check_intro() -> void:
+ _begin_screen("word_check")
+ _label(body, "Try four to eight words with a helper. Spell on paper, then read aloud. The helper records what happened.", 22)
+ var check := journal.word_check
+ if not check.draft.is_empty():
+  _button(body, "Resume Form " + str(check.draft.form), _word_check_prompt).grab_focus()
+  _button(body, "Discard unfinished check", _word_check_discard_confirmation)
+ else:
+  var first: Button
+  var next_form := "B" if "A" in check.used_forms and not "B" in check.used_forms else "A"
+  for form: String in WordCheck.FORMS:
+   var action := "Rehearse" if form in check.used_forms else "Start"
+   var button := _button(body, "%s Form %s" % [action, form], _start_word_check.bind(form))
+   if form == next_form:
+    first = button
+  first.grab_focus()
+ if not check.observations.is_empty():
+  _button(body, "View saved results", _word_check_results)
+ _button(body, "Open Word Study Focus", _study_focus)
+
+func _start_word_check(form: String) -> void:
+ if journal.word_check.start(form):
+  _word_check_prompt()
+  _save_progress()
+
+func _word_check_prompt(show_key := false) -> void:
+ var check := journal.word_check
+ var item := check.next_prompt()
+ if item.is_empty():
+  var rehearsal: bool = check.draft.get("rehearsal", false)
+  var observed := check.finish(_now())
+  var status := "" if observed else "Your saved results are unchanged."
+  if rehearsal:
+   status = "Rehearsal complete. Your earlier observations are still saved."
+  _word_check_results(status)
+  return
+ var route: Dictionary = WordCheck.ROUTES[item.route]
+ var phase := "Follow-up" if item.follow_up else ("Dictation" if route.spell else "Read aloud")
+ _begin_screen("word_check_prompt", "Word Study Check · Form %s · %s" % [check.draft.form, phase])
+ if check.draft.rehearsal:
+  _label(body, "Rehearsal · This form has been opened before.", 16, MINT)
+ if route.spell:
+  _label(body, "Helper, face the screen toward yourself. Say the word, read the sentence, and repeat the word. Let the learner write it on paper.", 20)
+ else:
+  _label(body, "Read this word aloud", 22)
+  _label(body, item.word, 42, GOLD)
+  if item.route == "ai-reading":
+   _label(body, "This is a made-up word.")
+ var focus: Button
+ if show_key:
+  if route.spell:
+   _label(body, item.word, 32, GOLD)
+  if not item.helper.is_empty():
+   _label(body, item.helper, 21)
+  _label(body, route.key, 18, MINT)
+ else:
+  var caption := "Show helper word" if route.spell else "Show helper note"
+  focus = _button(body, caption, _word_check_prompt.bind(true))
+  if not route.spell:
+   focus.tooltip_text = "Keep the helper note private until the learner has tried."
+ _label(body, "Helper, mark the first attempt. Skip if the learner already heard a model or you’re unsure.", 17)
+ for code: String in WordCheck.MARKS:
+  var mark_button := _button(body, WordCheck.MARKS[code], _mark_word_check.bind(code))
+  mark_button.disabled = route.spell and not show_key and code != "S"
+  if focus == null:
+   focus = mark_button
+ focus.grab_focus()
+
+func _mark_word_check(code: String) -> void:
+ if journal.word_check.mark(code):
+  _word_check_prompt()
+  _save_progress()
+
+func _word_check_discard_confirmation() -> void:
+ _begin_screen("word_check_discard", "Discard the unfinished check?")
+ _label(body, "Your completed results and focus areas will stay saved.")
+ _button(body, "Keep unfinished check", _word_check_intro).grab_focus()
+ _button(body, "Discard this check", _discard_word_check)
+
+func _discard_word_check() -> void:
+ journal.word_check.draft.clear()
+ _word_check_intro()
+ _save_progress()
+
+func _word_check_results(status := "") -> void:
+ _begin_screen("word_check_results")
+ if not status.is_empty():
+  _label(body, status, 19, MINT)
+ var go_to_focus := _button(body, "Open Word Study Focus", _study_focus)
+ go_to_focus.grab_focus()
+ for id: String in WordCheck.ROUTES:
+  var route: Dictionary = WordCheck.ROUTES[id]
+  var result: Dictionary = journal.word_check.observations.get(id, {})
+  _label(body, route.title, 22, GOLD)
+  if result.is_empty():
+   _label(body, "No saved observation.", 17)
+   continue
+  var date := Time.get_date_string_from_unix_time(result.at)
+  var marks: Array = result.marks
+  var reason: String
+  match marks:
+   ["H", "H"]: reason = "The target needed help on two words. Try practice for this pattern."
+   ["H", "I"]: reason = "Mixed result. One word needed help and one was independent."
+   ["H", "O"], ["H", "S"]: reason = "The follow-up did not confirm the first difficulty."
+   ["I"]: reason = "Independent on this sample. Try a new word later." if result.improvement else "Independent on this sample."
+   _: reason = "Another difficulty came up. Check it with your helper."
+  _label(body, "Form %s · %s\n%s" % [result.form, date, reason], 17)
+  if marks != ["H", "H"]:
+   continue
+  if route.activity.is_empty():
+   _button(body, "Open longer-word spelling practice on paper", _word_check_paper)
+  elif Journal.lesson_index(_study_topics(route.activity), route.topic) >= 0:
+   var target := {"activity":route.activity, "topic":route.topic}
+   var added: bool = target in journal.study_focus
+   var caption := "Saved in Word Study Focus" if added else "Add to Word Study Focus"
+   var pin := _button(body, caption, _pin_word_check_target.bind(route))
+   pin.name = "Pin_" + id.replace("-", "_")
+   pin.tooltip_text = route.title
+   pin.disabled = added
+
+func _pin_word_check_target(route: Dictionary) -> void:
+ if journal.add_study_focus(route.activity, route.topic):
+  _word_check_results("Practice added to Word Study Focus.")
+  _save_progress()
+
+func _word_check_paper() -> void:
+ _begin_screen("word_check_paper", "Practice spelling longer words")
+ _label(body, "Helper, dictate pigpen, dishpan, and catfish one at a time. Ask the learner to say both parts, write the whole word, and read it back.", 23)
+ _label(body, "Try a new word later, such as bedspread or eggshell.", 20, MINT)
+ _button(body, "Back to check results", _word_check_results).grab_focus()
 
 func _study_focus_editor(activity_index := 0, topic := "") -> void:
  _begin_screen("study_setup")

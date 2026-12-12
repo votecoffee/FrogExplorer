@@ -469,8 +469,19 @@ of made-up words to decode, or longer-word sets. A parent or tutor can use
 recommendations from an independent assessment to select these targets.
 You can also add the suggested spelling target from the in-game check or
 try two-syllable words directly.
+
+Open **Learning Center → Word Study Check · with a helper** for an optional
+starting check on the **AI vowel team** and **words with two closed
+syllables**. The helper dictates the spelling words for paper responses,
+then listens to the learner read. A second word checks the same pattern
+when a first attempt needs help. Reading and spelling results are separate.
+You can pause and resume, or add an individual suggestion to Word Study
+Focus. The check saves observations for the active player slot and uses
+no microphone or typed responses.
+
 After finishing the same check again, choose **Compare attempts** from its
-results. Listening compares patterns, and the other checks pair shared words.
+results on the starter checks. Listening compares patterns, and the other
+starter checks pair shared words.
 In the Practice Arcade, pick a pattern and choose **Lily Pad Crossing ·
 jump onto word pads**. Move along the dock with **WASD / left stick**, then
 use **Space / X** to land on the pad with the word you heard. **F / Y**

@@ -125,11 +125,12 @@ The spelling observation leads to U09 spelling only. U03 stays under review. A f
 
 ## First playable milestone
 
-Build **one complete route** before scaling the bank. Use U03 (AI) and U07 (two closed parts) as a deliberately limited pilot with existing practice. A helper can dictate from the paper key. The game need only collect judgments, keep state, show reasons and launch the correct activity. No new recordings, microphone, network connection or external account is required.
+The Learning Center's **Word Study Check** implements the limited U03 (AI) and U07 (two closed parts) pilot with existing practice. Spell on paper first, then read aloud. The helper reveals private dictation items and records the observations. Two observations of the same target needing help can suggest practice. A hint, skip or unrelated difficulty does not count as confirmation. No new recordings, microphone, network connection or external account is required.
 
 - U03 reading → Decode Trail, `decode / long-a-ai`. U03 spelling → Word Dictation, `dictation / long-a-ai`.
 - U07 reading → Decode Trail, `syllables / decode-closed`. U07 spelling → the paper exercise until a corresponding in-game dictation set exists. Never substitute an unrelated one-syllable dictation.
 - A reader with U03 spelling H/H, U03 reading I and U07 reading H/H should see two proposed units. Accepting only U07 adds only the longer-word route. Restart, verify the plan and family choices, then return directly to the chosen set.
+- The pilot marks a form as seen when it is opened and keeps unfinished responses in the active player's draft. Resume uses the same form and prompt. Starting a seen form again is rehearsal and preserves earlier observations. Completed suggestions require an explicit selection before they appear in Word Study Focus.
 - Before presenting the whole short check in-game, make every resulting direction actionable in the game or explicitly label it as a helper-led paper activity.
 
 ## Build order
