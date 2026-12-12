@@ -19,7 +19,7 @@ const TITLES := {
  "plan":"Practice Plan",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
- "story":"Story Trail", "speak":"Sound Practice", "sort":"Vowel Team Sort",
+ "story":"Story Trail", "speak":"Sound Practice", "sort":"Vowel Team Sort", "pairs":"Sound Pairs",
  "arcade":"Practice Arcade", "shop":"Reward Shop", "crystals":"Crystal Garden", "journal":"Progress",
  "history":"Recent Practice", "export":"Export Progress", "goal":"Practice Goal"
 }
@@ -266,6 +266,8 @@ func _back() -> void:
   _learning_center()
  elif mode == "speak":
   _introduction(selected)
+ elif mode == "pairs":
+  _arcade()
  elif mode == "sort":
   if sort_lesson >= 0:
    _introduction(sort_lesson)
@@ -309,6 +311,8 @@ func _begin_screen(next_mode: String, subtitle := "") -> void:
  back_button.text = "Close" if mode.is_empty() else "Outpost"
  if mode == "speak":
   back_button.text = "Lesson"
+ elif mode == "pairs":
+  back_button.text = "Arcade"
  elif mode == "sort":
   back_button.text = "Lesson" if sort_lesson >= 0 else "Arcade"
  footer.text = "Arrows or D-pad to move · Enter or A to select · Esc or B to go back"
@@ -750,6 +754,7 @@ func _arcade() -> void:
  _button(body, "Word Forge · build with floor tiles", func() -> void: world_practice_requested.emit("forge", selected))
  _button(body, "Word Forge · practice in the panel", func() -> void: _start_round("forge", selected))
  _button(body, "Sound Boxes · tap once per sound", func() -> void: _start_round("segment", selected))
+ _button(body, "Sound Pairs · hear one sound change", _start_round.bind("pairs", 0))
  _button(body, "Word Dictation · spell the word you hear", func() -> void: _start_round("dictation", selected))
  for index in curriculum.sort_sets.size():
   _button(body, "Vowel Team Sort · " + str(curriculum.sort_sets[index].title), _start_sort.bind(index))
@@ -855,7 +860,7 @@ func _question(kind: String) -> void:
   subtitle += "  /  " + str(curriculum.stories[selected].title)
  elif kind == "sort":
   subtitle += "  /  " + str(curriculum.sort_sets[selected].title)
- elif kind not in ["placement", "sound_check", "spelling_check"]:
+ elif kind not in ["placement", "sound_check", "spelling_check", "pairs"]:
   subtitle += "  /  " + str(curriculum.lessons[task.lesson].title)
  _begin_screen(kind, subtitle)
  if kind in ["sound_check", "spelling_check"]:
@@ -882,10 +887,14 @@ func _question(kind: String) -> void:
   prompt = "Listen, then add one box per sound."
  elif task.kind == "dictation":
   prompt = "Listen, say the word, then spell it."
+ elif task.kind == "pairs":
+  prompt = "Listen to the word, then choose its spelling."
  elif task.kind == "sort":
   prompt = "Read the sentence. Which spelling fits?" if task.has("sentence") else (
    "Which vowel team spells the %s you hear?" % curriculum.sort_sets[selected].vowel)
  var instruction := _label(body, prompt, 29)
+ if task.kind == "pairs":
+  instruction.name = "SoundPairPrompt"
  var replay_label := "Listen  ·  F6 / Y" if task.kind == "dictation" else "Listen  ·  L / Y"
  if task.has("sentence"):
   sort_sentence = _label(body, task.sentence, 26, GOLD)
@@ -915,6 +924,8 @@ func _question(kind: String) -> void:
   body.add_child(dictation_input)
  else:
   var choices := _row(body)
+  if task.kind == "pairs":
+   choices.name = "SoundPairChoices"
   for word in task.choices:
    var pick := _button(choices, word, _answer.bind(word))
    pick.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -929,6 +940,8 @@ func _question(kind: String) -> void:
   var clue: String
   if kind == "sort":
    clue = task.get("hint", "Say the word slowly. Do you hear any sounds after %s?" % curriculum.sort_sets[selected].vowel)
+  elif kind == "pairs":
+   clue = "Listen for the %s sound." % task.position
   else:
    clue = task.get("hint", curriculum.lessons[task.lesson].rule)
   _button(question_controls, "Hint", _hint.bind(clue))
@@ -1236,11 +1249,20 @@ func _grade(is_correct: bool) -> void:
   var spelling := _row(body)
   for group: String in task.spelling:
    _add_sound_visual(spelling, group, course.sound if group == task.team else "", GOLD if group == task.team else Color.WHITE)
+ elif task.kind == "pairs":
+  var pair_prompt := body.get_node("SoundPairPrompt") as Label
+  pair_prompt.text = "Compare the two words."
+  listen.text = "Replay prompt  ·  L / Y"
+  feedback.text = "You heard %s. The %s sound changes." % [task.word, task.position]
+  body.get_node("SoundPairChoices").hide()
+  question_controls.hide()
  else:
   feedback.text = "That's right. The word is " + str(task.word) + "."
  for child in body.find_children("*", "Button", true, false):
   if child != listen:
    child.disabled = true
+ if task.kind == "pairs":
+  _show_pair(task)
  var continue_row: Control = body
  if task.kind == "story":
   continue_row = listen.get_parent()
@@ -1248,6 +1270,20 @@ func _grade(is_correct: bool) -> void:
    if control != listen:
     control.hide()
  _button(continue_row, "Continue", _advance).grab_focus()
+
+func _show_pair(task: Dictionary) -> void:
+ var comparison := _row(body)
+ comparison.name = "SoundPairComparison"
+ for entry: Dictionary in task.pair_words:
+  var column := VBoxContainer.new()
+  column.size_flags_horizontal = SIZE_EXPAND_FILL
+  comparison.add_child(column)
+  _button(column, "Hear %s" % entry.word, _play.bind(entry.word))
+  var sounds := _row(column)
+  sounds.alignment = BoxContainer.ALIGNMENT_CENTER
+  for index in entry.spelling.size():
+   _add_sound_visual(sounds, entry.spelling[index], entry.phones[index],
+    GOLD if index == task.contrast else Color.WHITE)
 
 func _finish_dictation(solved: bool) -> void:
  if revealed:
@@ -1334,6 +1370,13 @@ func _finish(kind: String) -> void:
   _label(body, "Sound practice complete", 29, GOLD)
   _button(body, "Back to lesson", _introduction.bind(selected)).grab_focus()
   _button(body, "Practice again", _start_round.bind(kind, selected))
+  return
+ if kind == "pairs":
+  _begin_screen(kind)
+  _label(body, "Sound Pairs complete", 29, GOLD)
+  _label(body, "%d of %d matched · %d on the first try without hints" % [correct, round_questions.size(), independent])
+  _button(body, "Play again", _start_round.bind(kind, selected)).grab_focus()
+  _button(body, "Back to Practice Arcade", _arcade)
   return
  if kind == "placement":
   journal.finish_placement(curriculum.starter_lessons, placement_rows)

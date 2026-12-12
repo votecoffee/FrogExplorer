@@ -1074,6 +1074,79 @@ func finish_sound_boxes(panel: Control) -> void:
   click(panel, "Check sounds")
   click(panel, "Continue")
 
+func check_sound_pairs(panel: Control) -> void:
+ var save_path: String = panel.journal.path
+ var before := FileAccess.get_sha256(save_path)
+ panel.open_station("arcade")
+ click(panel, "Sound Pairs · hear one sound change")
+ var heard_words: Array[String] = []
+ var positions := {"first":0, "middle":0, "last":0}
+ var valid := true
+ for task: Dictionary in panel.round_questions:
+  heard_words.append(task.word)
+  positions[task.position] += 1
+  var left: Dictionary = task.pair_words[0]
+  var right: Dictionary = task.pair_words[1]
+  valid = valid and left.phones.size() == left.spelling.size() and right.phones.size() == right.spelling.size()
+  for index in left.phones.size():
+   valid = valid and ((left.phones[index] != right.phones[index]) == (index == task.contrast))
+  valid = valid and ResourceLoader.exists(Curriculum.audio_path(task.word))
+ heard_words.sort()
+ check(valid and heard_words == ["bat", "bit", "cap", "cat", "pin", "thin"]
+  and positions == {"first":2, "middle":2, "last":2},
+  "Sound Pairs prompts each of the six words once, with one changed sound per pair")
+ var task: Dictionary = panel.round_questions[0]
+ var other: String = task.choices[1] if task.choices[0] == task.word else task.choices[0]
+ await key(KEY_L)
+ check(panel.audio_reference.stream.resource_path == Curriculum.audio_path(task.word)
+  and panel.body.get_node_or_null("SoundPairComparison") == null,
+  "Keyboard replay plays the prompt without showing the sound comparison")
+ click(panel, "Hint")
+ check(panel.feedback.text == "Listen for the %s sound." % task.position and not panel.revealed,
+  "A hint names the sound position and keeps the answer open")
+ find_button(panel, other).grab_focus()
+ await pad(JOY_BUTTON_A)
+ check(panel.cursor == 0 and not panel.revealed and panel.body.get_node_or_null("SoundPairComparison") == null,
+  "A wrong gamepad choice allows another listen before the answer is shown")
+ find_button(panel, task.word).grab_focus()
+ await key(KEY_ENTER)
+ var comparison := panel.body.get_node_or_null("SoundPairComparison") as HBoxContainer
+ var prompt := panel.body.get_node_or_null("SoundPairPrompt") as Label
+ check(comparison != null and panel.revealed and panel.correct == 1 and panel.independent == 0
+  and prompt != null and prompt.text == "Compare the two words."
+  and panel.feedback.text == "You heard %s. The %s sound changes." % [task.word, task.position],
+  "A correct keyboard choice opens the comparison and counts earlier help")
+ if comparison != null:
+  var highlights: Array[String] = []
+  for label: Label in comparison.find_children("*", "Label", true, false):
+   if label.get_theme_color("font_color") == Color("#f1c682"):
+    highlights.append(label.text)
+  check(highlights == [task.pair_words[0].spelling[task.contrast], task.pair_words[1].spelling[task.contrast]],
+   "The side-by-side comparison highlights only the changed spellings")
+ click(panel, "Hear " + other)
+ check(panel.audio_reference.stream.resource_path == Curriculum.audio_path(other),
+  "Each word can be played on its own after answering")
+ await pad(JOY_BUTTON_Y)
+ check(panel.audio_reference.stream.resource_path == Curriculum.audio_path(task.word),
+  "Gamepad replay still plays the question word after hearing the other word")
+ click(panel, "Continue")
+ click(panel, "Skip")
+ for index in range(2, panel.round_questions.size()):
+  click(panel, panel.round_questions[index].word)
+  click(panel, "Continue")
+ var summary: Array[String] = []
+ for label: Label in panel.body.find_children("*", "Label", true, false):
+  summary.append(label.text)
+ check("Sound Pairs complete" in summary and "5 of 6 matched · 4 on the first try without hints" in summary
+  and FileAccess.get_sha256(save_path) == before,
+  "Skipping and using hints appear in the round tally without changing saved progress")
+ click(panel, "Play again")
+ check(panel.mode == "pairs" and panel.cursor == 0 and panel.correct == 0,
+  "Playing again starts a fresh round")
+ await pad(JOY_BUTTON_B)
+ check(panel.mode == "arcade" and not panel.audio_reference.playing,
+  "Gamepad Back returns to the arcade and stops reference audio")
+
 func check_sound_boxes(panel: Control) -> void:
  panel.open_station("arcade")
  var options: Array[Node] = panel.body.find_children("*", "OptionButton", true, false)
@@ -2094,6 +2167,7 @@ func run() -> void:
  check(panel.journal.finish("short-a", "review", 3, 3, 3, due) == 30 and panel.journal.fireflies == currency + 30
   and int(panel.journal.record("short-a").due) == due + 3 * 86400, "A due independent review earns a bonus and schedules a longer interval")
  await check_goal_setup(panel)
+ await check_sound_pairs(panel)
  panel.open_station("arcade")
  choose_crossing_pattern(panel, 0)
  click(panel, "Lily Pad Crossing · practice in the panel")
