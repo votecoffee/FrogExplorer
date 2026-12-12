@@ -466,6 +466,8 @@ func _grove_species(shore: float, roll: float) -> StringName:
    return Trees.SYCAMORE
  if shore<1.50 and roll<.14:
   return Trees.TULIP
+ if shore>=1.24 and shore<1.57 and roll>=.23 and roll<.29:
+  return Trees.BASSWOOD
  # The forest interior mixes mesic hardwoods and conifers.
  const WOODS := [Trees.OAK,Trees.SUGAR_MAPLE,Trees.BEECH,Trees.MAPLE,Trees.HICKORY,Trees.TULIP,
   Trees.BIRCH,Trees.HEMLOCK,Trees.PINE,Trees.HEMLOCK]
@@ -499,7 +501,8 @@ func _trail_groves(grove: Node3D, meshes: Dictionary, roots: Dictionary[StringNa
   Trees.BEECH:[Vector2(11.5,.5),Vector2(18.8,-12.8),Vector2(27.2,-17.6)],
   Trees.HICKORY:[Vector2(12.4,-10.9),Vector2(22.7,-5.1),Vector2(32.7,-6.7)],
   Trees.TULIP:[Vector2(14.2,.8),Vector2(24.95,-6.7),Vector2(31.4,-20.9)],
-  Trees.SYCAMORE:sycamores
+  Trees.SYCAMORE:sycamores,
+  Trees.BASSWOOD:[Vector2(17.6,-11.0),Vector2(24.75,-16.9),Vector2(27.35,-9.14),Vector2(41.2,-42.3)]
  },roots)
  rng.state = landscape_seed
 

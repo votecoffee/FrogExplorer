@@ -69,6 +69,7 @@ sepals, violet veins, and angled capsules follow the
 | Shagbark hickory (*Carya ovata*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/carya-ovata/) |
 | Tulip tree (*Liriodendron tulipifera*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/liriodendron-tulipifera/) |
 | American sycamore (*Platanus occidentalis*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/platanus-occidentalis/) |
+| American basswood (*Tilia americana*) | [Erie County tree species booklet](https://www3.erie.gov/environment/sites/www3.erie.gov.environment/files/2026-03/accessible-final-tree-species-booklet-5.5-x-8.5-in.pdf#page=4) and [Cornell's Know Your Trees](https://cpb-us-e1.wpmucdn.com/blogs.cornell.edu/dist/d/5957/files/2020/03/Know-Your-Trees-2014.pdf#page=34) |
 | Christmas fern (*Polystichum acrostichoides*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/polystichum-acrostichoides/) |
 | Lowbush blueberry (*Vaccinium angustifolium*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/vaccinium-angustifolium/) |
 | Skunk cabbage (*Symplocarpus foetidus*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/symplocarpus-foetidus/) |

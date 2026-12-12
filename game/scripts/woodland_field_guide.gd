@@ -6,7 +6,7 @@ const PLANT_NAMES := {
  &"PaperBirch":"Paper birch", &"BlackWillow":"Black willow", &"RedMaple":"Red maple",
  &"EasternHemlock":"Eastern hemlock", &"NorthernWhiteCedar":"Northern white cedar",
  &"SugarMaple":"Sugar maple", &"AmericanBeech":"American beech", &"ShagbarkHickory":"Shagbark hickory",
- &"TulipTree":"Tulip tree", &"AmericanSycamore":"American sycamore",
+ &"TulipTree":"Tulip tree", &"AmericanSycamore":"American sycamore", &"AmericanBasswood":"American basswood",
  &"ChristmasFern":"Christmas fern", &"LowbushBlueberry":"Lowbush blueberry",
  &"SkunkCabbage":"Skunk cabbage", &"TussockSedge":"Tussock sedge",
  &"BroadleafCattail":"Broadleaf cattail", &"NorthernBlueFlag":"Northern blue flag",

@@ -6,7 +6,7 @@ uniform sampler2D moss_color : source_color, filter_linear_mipmap, repeat_enable
 uniform vec3 bark_tint = vec3(0.62, 0.55, 0.46);
 // Columns per material repeat, plates per meter, relief, and broken seams.
 uniform vec4 bark_profile = vec4(9.0, 1.8, 0.46, 0.55);
-// Smooth beech, shaggy hickory, and exfoliating sycamore use distinct bark patterns.
+// Species with distinctive bark use dedicated grain patterns.
 uniform int hardwood_bark = 0;
 uniform bool tube_uv = false;
 uniform float tube_moss = 0.0;
@@ -165,6 +165,25 @@ void fragment() {
    bark *= (1.0 - 0.32 * old_bark) * (0.91 + 0.15 * grain);
    bark *= 0.86 + 0.14 * smoothstep(0.0, 0.055, plates.y);
    grain_depth = 0.27;
+  } else if (hardwood_bark == 4) {
+   float mature = tube_uv ? smoothstep(0.72, 1.0, COLOR.r) : 1.0;
+   float fork = sin(grain_uv.y * 5.3 + TAU * grain_uv.x * 3.0);
+   float seam = grain_uv.x * 16.0 + 0.22 * fork + 0.12 * sin(grain_uv.y * 13.1 + TAU * grain_uv.x * 5.0);
+   float edge = fract(seam) - 0.5;
+   float band = abs(edge) * 2.0;
+   float plate = bark_hash(vec2(mod(floor(seam), 16.0), 34.0));
+   float offset = 0.19 * sin(TAU * grain_uv.x * 9.0);
+   float split_ridge = smoothstep(0.79, 0.995, sin(grain_uv.y * (5.9 + 1.5 * plate) + offset + 8.3 * plate));
+   float broken = smoothstep(-0.68, 0.62, sin(grain_uv.y * (3.1 + 2.0 * plate) + 11.1 * plate));
+   float furrow = smoothstep(0.67 + 0.13 * plate, 0.97, band + 0.08 * split_ridge) * (0.44 + 0.56 * broken);
+   float grain = dot(texture(bark_color, displaced * vec2(1.8, 1.2)).rgb, vec3(0.29, 0.57, 0.14));
+   vec3 gray = mix(vec3(0.23, 0.221, 0.198), vec3(0.40, 0.38, 0.33), 0.31 + 0.47 * plate + 0.22 * grain);
+   vec3 young = vec3(0.24, 0.247, 0.19) * (0.78 + 0.48 * grain);
+   vec3 ridged = mix(gray * (0.82 + 0.35 * grain), bark, 0.24);
+   ridged *= 1.0 - 0.42 * furrow - 0.092 * split_ridge;
+   bark = mix(young, ridged, mature);
+   grain_normal = vec2(-sign(edge) * furrow * 0.12, split_ridge * 0.05) * mature;
+   grain_depth = mix(0.19, 0.57, mature);
   }
   float near_ground = 1.0 - smoothstep(0.12, 0.82, root_height);
   float top_cover = 0.22 + 0.78 * smoothstep(-0.22, 0.66, upward);

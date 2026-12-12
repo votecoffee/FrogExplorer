@@ -12,7 +12,8 @@ const LITTER_NAMES := {
  Trees.BIRCH:&"BirchLeafLitter", Trees.WILLOW:&"WillowLeafLitter",
  Trees.MAPLE:&"MapleLeafLitter", Trees.HEMLOCK:&"HemlockNeedleLitter", Trees.CEDAR:&"CedarSprayLitter",
  Trees.SUGAR_MAPLE:&"SugarMapleLeafLitter", Trees.BEECH:&"BeechLeafLitter",
- Trees.HICKORY:&"HickoryLeafLitter", Trees.TULIP:&"TulipTreeLeafLitter", Trees.SYCAMORE:&"SycamoreLeafLitter"
+ Trees.HICKORY:&"HickoryLeafLitter", Trees.TULIP:&"TulipTreeLeafLitter", Trees.SYCAMORE:&"SycamoreLeafLitter",
+ Trees.BASSWOOD:&"BasswoodLeafLitter"
 }
 const LITTER_TONES := {
  Trees.OAK:[Color("#875737"),Color("#63432e"),Color("#a78253")],
@@ -26,7 +27,8 @@ const LITTER_TONES := {
  Trees.BEECH:[Color("#ab7e49"),Color("#a38a5a"),Color("#795237")],
  Trees.HICKORY:[Color("#ad9646"),Color("#8b7545"),Color("#947341")],
  Trees.TULIP:[Color("#c49b43"),Color("#ab782f"),Color("#746238")],
- Trees.SYCAMORE:[Color("#977852"),Color("#6c593b"),Color("#94643d")]
+ Trees.SYCAMORE:[Color("#977852"),Color("#6c593b"),Color("#94643d")],
+ Trees.BASSWOOD:[Color("#958347"),Color("#ad8c46"),Color("#786345")]
 }
 
 var surface_at: Callable
@@ -91,6 +93,8 @@ func _litter_mesh(species: StringName) -> ArrayMesh:
  var surface := Forms.start()
  if species in [Trees.MAPLE,Trees.SUGAR_MAPLE,Trees.TULIP,Trees.SYCAMORE]:
   Trees.lobed_leaf(surface,species,Vector3.ZERO,Vector3(.18,.08,1.02),Vector3(1,0,-.16),Color.WHITE)
+ elif species==Trees.BASSWOOD:
+  Trees.basswood_leaf(surface,Vector3.ZERO,Vector3(.04,.048,1.02),Vector3.RIGHT,Color.WHITE)
  elif species==Trees.HICKORY:
   var stem := Vector3(.06,.025,.64)
   Forms.tube(surface,[Vector3.ZERO,stem],[.008,.003],Color.WHITE.darkened(.25),4)

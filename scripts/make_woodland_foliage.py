@@ -14,9 +14,10 @@ TILE = 256
 SUPERSAMPLE = 3
 # Tile order matches SPECIES in woodland_trees.gd.
 SPECIES = ("oak", "pine", "birch", "willow", "maple", "hemlock", "cedar",
-           "sugar_maple", "beech", "hickory", "tulip", "sycamore")
+           "sugar_maple", "beech", "hickory", "tulip", "sycamore", "basswood")
 VARIANTS = 2
-COLUMNS, ROWS = 6, 4
+COLUMNS = 6
+ROWS = (len(SPECIES) * VARIANTS + COLUMNS - 1) // COLUMNS
 
 # Coordinates run from the petiole to the tip, with signed half-width.
 OAK = ((0, 0), (.13, .27), (.25, .51), (.35, .29), (.43, .76),
@@ -37,15 +38,17 @@ TULIP = ((0, 0), (.10, .34), (.25, .68), (.40, .95), (.46, .67),
          (.56, .66), (.76, .83), (.91, .78), (.87, .47), (.79, .24), (.74, 0))
 SYCAMORE = ((0, 0), (.04, .31), (.13, .64), (.14, .89), (.29, .75), (.36, 1),
             (.48, .70), (.53, .46), (.64, .48), (.82, .34), (.78, .24), (1, 0))
+BASSWOOD = ((0, 0), (-.106, .34), (-.092, .63), (.037, .86), (.21, .93),
+            (.37, .89), (.54, .71), (.67, .53), (.82, .28), (.93, .12), (1, 0))
 LEAF_OUTLINES = {
     "oak": OAK, "maple": MAPLE, "birch": BIRCH, "willow": WILLOW,
     "sugar_maple": SUGAR_MAPLE, "beech": BEECH, "hickory": HICKORY,
-    "tulip": TULIP, "sycamore": SYCAMORE,
+    "tulip": TULIP, "sycamore": SYCAMORE, "basswood": BASSWOOD,
 }
 LEAF_DIMENSIONS = {
     "oak": (24, 13), "maple": (25, 15), "birch": (22, 13), "willow": (35, 4.4),
     "sugar_maple": (24, 16), "beech": (24, 10.5), "hickory": (32, 4.8),
-    "tulip": (26, 15), "sycamore": (28, 18),
+    "tulip": (26, 15), "sycamore": (28, 18), "basswood": (26, 14.5),
 }
 
 
@@ -73,10 +76,10 @@ def leaf_outline(species):
                     for a, b, c in zip(before, joint, after)
                 ))
         return rounded + [points[-1]]
-    if species in ("birch", "beech", "hickory"):
+    if species in ("birch", "beech", "hickory", "basswood"):
         # Beech and hickory have finer teeth than the double-toothed birch.
         points = LEAF_OUTLINES[species]
-        tooth = .095 if species == "birch" else .065
+        tooth = .095 if species in ("birch", "basswood") else .065
         notch = .035 if species == "birch" else .024
         serrated = [points[0]]
         for (a, width_a), (b, width_b) in zip(points, points[1:]):
@@ -111,12 +114,18 @@ def broad_leaf(draw, species, joint, angle, length, width, rng):
     for side in (-1, 1):
         half_tone = tone + side * 7
         edge = [(t, w * side * (curled if side < 0 else 1.0)) for t, w in outline]
+        if species == "basswood":
+            edge = [(t + side * .068 * max(0.0, 1.0 - abs(t) * 3.3) * abs(w), w) for t, w in edge]
         for amount in (1.0, .84, .57, .28):
             band = [at(t, w * amount * (1.0 + .06 * sin(t * 11.0))) for t, w in edge]
             shade = half_tone + round((1.0 - amount) * 24)
             shade -= 17 if weathered and amount == 1.0 else 0
             draw.polygon(pixels(band + [at(.52), at(0)]), fill=gray(shade))
-        if species in ("maple", "sugar_maple", "sycamore", "tulip"):
+        if species == "basswood":
+            for t, span in ((.13, .77), (.31, .74), (.48, .62), (.65, .44)):
+                line(draw, [at(0), at(t * .64, side * span * .57), at(t, side * span)],
+                     half_tone + 15, .33)
+        elif species in ("maple", "sugar_maple", "sycamore", "tulip"):
             for t, span in ((.34, .59), (.55, .47), (.68, .22)):
                 line(draw, [at(.06), at(t * .71, side * span * .64), at(t, side * span)],
                      half_tone + 13, .34)

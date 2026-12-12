@@ -20,13 +20,15 @@ void vertex() {
  float ripple = sin(dot(world_point, vec3(0.71, 0.83, -0.53)) - TIME * 2.37);
  float anchor = smoothstep(0.07, 1.02, VERTEX.y);
  float flutter = 0.0;
- if (canopy) {
+ if (canopy && UV2.y >= 0.0) {
   // The shoot bends slowly, while the outer leaves pivot farther from its axis.
   float along_shoot = UV2.x;
   float across_shoot = 2.0 * UV2.y - 1.0;
   anchor = 0.064 + 0.76 * along_shoot * along_shoot;
   float pulse = dot(world_point, vec3(1.14, 1.9, -1.72)) - TIME * 5.3;
   flutter = 0.24 * across_shoot * sin(pulse + along_shoot * 1.85);
+ } else if (canopy) {
+  anchor = 0.0;
  }
  vec3 breeze = wind_strength * anchor * vec3(0.61 * gust + 0.27 * ripple + flutter,
   (0.12 * gust + flutter) * 0.28, 0.42 * gust - 0.19 * ripple);
@@ -60,7 +62,7 @@ void fragment() {
  float cutoff = 0.39;
  float leaf_detail = 0.0;
  float transmission = 0.0;
- if (canopy) {
+ if (canopy && UV2.y >= 0.0) {
   vec4 spray = texture(crown_leaves, UV);
   tone *= 0.48 + 0.68 * spray.rgb;
   coverage = spray.a;
@@ -69,6 +71,10 @@ void fragment() {
   cutoff = mix(0.39, 0.16, smoothstep(1.8, 8.0, texel_span));
   leaf_detail = 0.62;
   transmission = 0.38 + 0.32 * spray.g;
+ } else if (canopy) {
+  // Modeled leaves and bracts in a canopy share the spray material.
+  leaf_detail = 0.74;
+  transmission = 0.53;
  } else if (UV2.y >= 0.0) {
   float signed_spread = UV2.x - 0.5;
   float spread = abs(signed_spread);

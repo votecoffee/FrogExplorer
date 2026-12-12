@@ -35,6 +35,9 @@
 - Eastern white pines mix tapered crowns with the wider, uneven crowns of
   older trees. Eastern hemlock carries layered, drooping sprays. Northern
   white cedar has low branches and upright fans of scale-like foliage.
+- American basswood grows in the clearing and on sheltered woodland slopes.
+  Heart-shaped leaves shade the trunk, leafy shoots rise from the base, and
+  clusters of nutlets hang beneath pale, narrow bracts.
 - Tree roots follow the new slopes. Ferns, sedges, jewelweed, and red-osier
   dogwood grow along the creek, with wet gravel and sediment around the
   waterline. Bands of scouring rush occupy the damp bank while flowering

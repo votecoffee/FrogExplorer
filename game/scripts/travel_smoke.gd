@@ -483,10 +483,15 @@ func check_expanded_woodland(game) -> void:
  for index in pond.Trees.SPECIES.size():
   var species: StringName = pond.Trees.SPECIES[index]
   var mesh: Mesh = grove.get_node(NodePath(species)).multimesh.mesh
-  var uv: PackedVector2Array = mesh.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV]
+  var arrays := mesh.surface_get_arrays(1)
+  var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+  var shading: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
   var used := {}
   crown_sprays = crown_sprays and mesh.surface_get_material(1)==pond.canopy_material and uv.size()>=12
-  for point: Vector2 in uv:
+  for vertex in uv.size():
+   if shading[vertex].y<0.0:
+    continue
+   var point := uv[vertex]
    var valid_tile := false
    for variant in variants:
     var slot := index*variants+variant
@@ -498,6 +503,7 @@ func check_expanded_woodland(game) -> void:
    crown_sprays = crown_sprays and valid_tile
   crown_sprays = crown_sprays and used.size()==variants
  check(crown_sprays,"Each trailside crown mixes its own two branch sprays and folds the nearby foliage")
+ check_basswood(grove)
  check_grounded_woodland(pond,expansion)
  check_woodland_saplings(pond,expansion)
  var wildlife := expansion.get_node("LakeWildlife")
@@ -2073,10 +2079,10 @@ func check_regional_hardwoods(pond: WoodlandWorld, expansion: Node3D, grove: Nod
     bark_patterns[species] = skin.get_shader_parameter("hardwood_bark") if skin else -1
     break
   all_climbable = all_climbable and bark_patterns.has(species)
- check(all_planted and all_climbable,"Five regional hardwoods have trailside specimens, their own litter, and climbable trunks")
+ check(all_planted and all_climbable,"Regional hardwoods have trailside specimens, their own litter, and climbable trunks")
  check(bark_patterns.get(Trees.BEECH,-1)==1 and bark_patterns.get(Trees.HICKORY,-1)==2
-  and bark_patterns.get(Trees.SYCAMORE,-1)==3,
-  "Beech, hickory and sycamore use their own smooth, shaggy and peeling bark")
+  and bark_patterns.get(Trees.SYCAMORE,-1)==3 and bark_patterns.get(Trees.BASSWOOD,-1)==4,
+  "Beech, hickory, sycamore and basswood use their own smooth, shaggy, peeling and ridged bark")
  var shoreline_trees := 0
  var common_name: String = pond.FieldGuide.PLANT_NAMES[Trees.SYCAMORE]
  for cell: Array in pond.field_guide.cells.values():
@@ -2087,6 +2093,38 @@ func check_regional_hardwoods(pond: WoodlandWorld, expansion: Node3D, grove: Nod
     if shoreline>1.0 and shoreline<1.24:
      shoreline_trees += 1
  check(shoreline_trees>=4,"The field guide indexes American sycamores on the dry side of the lake bank")
+
+func check_basswood(grove: Node3D) -> void:
+ const Trees = WoodlandWorld.Trees
+ var stand := grove.get_node_or_null(^"AmericanBasswood") as MultiMeshInstance3D
+ if not stand:
+  check(false,"Basswood has leafy basal shoots and modeled bracts with hanging nutlets")
+  return
+ var mesh := stand.multimesh.mesh
+ var arrays := mesh.surface_get_arrays(1)
+ var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var sprays: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+ var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+ var low_leaves := 0
+ var bracts := 0
+ var nuts := 0
+ for index in vertices.size():
+  if sprays[index].y>=0.0:
+   continue
+  var y := vertices[index].y
+  var tone := colors[index]
+  if y<1.45 and tone.g>tone.r*1.16:
+   low_leaves += 1
+  elif y>3.0 and tone.r>.66 and tone.g>.60 and tone.b>.39:
+   bracts += 1
+  elif y>3.0 and tone.r>.52 and tone.g>.44 and tone.b>.30:
+   nuts += 1
+ var material := mesh.surface_get_material(1) as ShaderMaterial
+ var atlas := material.get_shader_parameter("crown_leaves") as Texture2D
+ var tiles_fit := atlas!=null and atlas.get_width()==Trees.CROWN_ATLAS_GRID.x*256
+ tiles_fit = tiles_fit and atlas.get_height()==Trees.CROWN_ATLAS_GRID.y*256
+ check(low_leaves>100 and bracts>6 and nuts>24 and tiles_fit,
+  "Basswood has leafy basal shoots and modeled bracts with hanging nutlets")
 
 func check_lake_outcrops(pond: WoodlandWorld, expansion: Node3D, reflection_mask: int) -> void:
  var outcrops := expansion.get_node("LakesideOutcrops")

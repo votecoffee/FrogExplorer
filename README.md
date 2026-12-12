@@ -306,8 +306,10 @@ oaks, tiered eastern white pines, red maples, and drooping eastern hemlocks grow
 inland. Along the trail, look for paper birches, sugar maples, smooth gray
 American beeches, and shagbark hickories with five leaflets. Tulip trees have
 tall trunks and notched leaves. American sycamores with patchy pale bark grow
-near the lake alongside black willows and northern white cedars. Around the
-starting clearing you can climb the five new hardwoods alongside red maples,
+near the lake alongside black willows and northern white cedars. American
+basswood has a broad crown, toothed heart-shaped leaves, and pale bracts
+with small hanging nutlets. Look for leafy shoots around the base. Around the
+starting clearing you can climb the regional hardwoods alongside red maples,
 hemlocks, and cedars. Low hemlocks and beech saplings fill gaps under taller
 crowns. Look for young paper birches at the edge of the clearing and red
 maple saplings on the damp banks.
