@@ -5,6 +5,7 @@ const MARKS = preload("res://scripts/activities/echo_valley_word_check.gd").MARK
 const JOIN_MARKS := {"H":"Both parts work alone, join needs help", "C":"One part needs checking"}
 const OWNERSHIP_MARKS := {"H":"Written number or ownership needs help", "M":"Meaning unclear"}
 const MAX_TARGETS := 2
+const NEXT_PRACTICE_LIMIT := 2
 const REVIEW_FIELDS := {
  "spelling":{"label":"Target spelling", "options":["As expected", "Plausible alternative", "Needs practice", "Supported", "Unclear"]},
  "pronunciation":{"label":"Vowel or ending", "options":["As expected", "Local variant", "Needs practice", "Supported", "Unclear"]},
@@ -27,6 +28,7 @@ var focused_visits: Dictionary = {}
 var exposures: Dictionary = {}
 var recall_exposure_days: Dictionary = {}
 var goals: Array[String] = []
+var practice_order: Array[String] = []
 var secondary_draft: Dictionary = {}
 var secondary_records: Dictionary = {}
 var secondary_goals: Array[String] = []
@@ -414,7 +416,47 @@ func add_goal(lesson: String, direction: String) -> bool:
  elif not catalog.has_check(lesson) or direction not in allowed:
   return false
  goals.append(key)
+ if lesson not in practice_order:
+  practice_order.append(lesson)
  return true
+
+func practice_units() -> Array[Dictionary]:
+ var remaining := {}
+ for goal: String in goals:
+  var lesson := goal.rsplit(".", true, 1)[0]
+  if not remaining.has(lesson):
+   remaining[lesson] = {"key":lesson,"id":lesson,"subject":false,"tasks":[]}
+  remaining[lesson].tasks.append(goal)
+ for id: String in secondary_goals:
+  var key := "subject:" + id
+  remaining[key] = {"key":key,"id":id,"subject":true,"tasks":[id]}
+ var ordered: Array[Dictionary] = []
+ for key: String in practice_order:
+  if remaining.has(key):
+   ordered.append(remaining[key])
+   remaining.erase(key)
+ ordered.append_array(remaining.values())
+ return ordered
+
+func move_practice_unit(key: String, next: bool) -> bool:
+ var order := _practice_keys()
+ var position := order.find(key)
+ var destination := 0 if next else order.size() - 1
+ if position < 0 or position == destination:
+  return false
+ order.remove_at(position)
+ order.insert(destination, key)
+ practice_order = order
+ return true
+
+func refresh_practice_order() -> void:
+ practice_order = _practice_keys()
+
+func _practice_keys() -> Array[String]:
+ var order: Array[String] = []
+ for unit: Dictionary in practice_units():
+  order.append(unit.key)
+ return order
 
 func start_secondary(id: String, form: String, edit := false) -> bool:
  if not available() or not secondary_draft.is_empty() or not catalog.secondary_cards.has(id) or form not in Catalog.FORMS:
@@ -446,6 +488,7 @@ func add_secondary_goal(id: String) -> bool:
  if not available() or not catalog.secondary_cards.has(id) or id in secondary_goals:
   return false
  secondary_goals.append(id)
+ practice_order.append("subject:" + id)
  return true
 
 func _secondary_notes(notes: Variant) -> Dictionary:
@@ -487,7 +530,7 @@ func snapshot() -> Variant:
  if unreadable != null:
   return unreadable
  return {"version":1,"draft":draft,"observations":observations,"focused_visits":focused_visits,
-  "exposures":exposures.keys(),"recall_exposure_days":recall_exposure_days,"goals":goals,
+  "exposures":exposures.keys(),"recall_exposure_days":recall_exposure_days,"goals":goals,"practice_order":practice_order,
   "secondary":{"draft":secondary_draft,"records":secondary_records,"goals":secondary_goals},
   "ea":{"draft":ea_draft,"exposures":ea_exposures,"observations":ea_observations}}
 
@@ -498,6 +541,7 @@ func restore(value: Variant) -> void:
  exposures.clear()
  recall_exposure_days.clear()
  goals.clear()
+ practice_order.clear()
  secondary_draft = {}
  secondary_records = {}
  secondary_goals.clear()
@@ -546,6 +590,12 @@ func restore(value: Variant) -> void:
  _restore_draft(value.get("draft"))
  _restore_secondary(value.get("secondary"))
  _restore_ea(value.get("ea"))
+ if value.get("practice_order") is Array:
+  practice_order.clear()
+  for key: Variant in value.practice_order:
+   if key is String:
+    practice_order.append(key)
+  refresh_practice_order()
 
 func _restore_draft(value: Variant) -> void:
  if not value is Dictionary or value.get("form") not in Catalog.FORMS:

@@ -202,11 +202,13 @@ func show_practice(id: String, back_to: Callable) -> void:
 
 func _pin_goal(id: String, back_to: Callable) -> void:
  var state: State = panel.journal.course
+ var order := state.practice_order.duplicate()
  if state.add_secondary_goal(id):
   if panel.journal.save() == OK:
    show_practice(id, back_to)
   else:
    state.secondary_goals.erase(id)
+   state.practice_order = order
    panel.footer.text = "The practice choice could not be saved. Try again."
 
 func _confirm_discard() -> void:

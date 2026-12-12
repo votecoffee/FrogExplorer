@@ -529,6 +529,9 @@ saved encounters include words from the same family, such as *daybreak*.
 Use **Find practice** to look up a skill or lesson ID, or browse the
 results by chapter. Open a word lesson, guided card, focused skill or
 subject-vocabulary card and save the practice you want in **My Course Plan**.
+The plan groups a skill's reading and spelling tasks and puts the first
+two skills **Up next**. Use **Practice next** or **Move to later** to
+change the order for the active player.
 
 After finishing the same check again, choose **Compare attempts** from its
 results on the starter checks. Listening compares patterns, and the other

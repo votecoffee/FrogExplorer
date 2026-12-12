@@ -88,6 +88,8 @@ The three F109 ownership routes offer paper dictation and a written-choice direc
 
 **Find practice** searches lesson IDs, public skill titles, chapter names and group names. Chapter browsing works with the D-pad on the chapter picker. Search comes back to the selected result after a practice card. A helper can add a focused reading, spelling or written-choice direction directly to the active player's plan. Search leaves private check prompts and exposure records untouched until the helper opens a practice activity.
 
+**My Course Plan** groups tasks by exact skill and places the first two units **Up next**. New skills join the end of the queue, and additional units stay under **Saved for later**. **Practice next** places a unit first, and **Move to later** places it at the end. Remove an individual direction using the button beside that task. Course and subject-vocabulary choices share an order saved with the active player. Earlier saves start in their existing selection order.
+
 Add an optional course entry beside Word Study Check in [the Learning Center panel](../../game/scripts/activities/echo_valley_panel.gd). Keep the existing check available. Build F050 and F089 with private dictation and unmarked reading prompts. Use the existing panel’s focus, Back, helper reveal and confirmation patterns. No audio or microphone dependency.
 
 | Course result | Existing destination | What still needs the course panel |

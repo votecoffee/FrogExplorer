@@ -1862,7 +1862,7 @@ func check_subject_vocabulary(panel: Control, path: String) -> void:
  check(card.teach in visible_text.call() and card.transfer in visible_text.call(),
   "My Course Plan opens the saved family’s guided practice")
  await key(KEY_ESCAPE)
- var family_remove: Button = panel.body.find_children("*", "Button", true, false).back()
+ var family_remove: Button = panel.body.find_child("PracticeRemove_subject_F123_family", true, false)
  family_remove.pressed.emit()
  check(state.secondary_goals.is_empty() and state.goals == ["F050.read"],
   "Removing the family keeps existing course practice choices")
@@ -1934,10 +1934,10 @@ func check_guided_course_practice(panel: Control, path: String) -> void:
   "The voluntary card, earlier reading goals and new exposure survive reload in this player only")
  panel.course_view.show_home()
  click(panel, "My Course Plan")
- click(panel, state.catalog.title(id) + " · Guided practice")
+ click(panel, "Guided practice")
  check(panel.mode == "course_guided_card" and text.call(card.teach), "My Course Plan reopens the exact guided card")
  await key(KEY_ESCAPE)
- var remove: Button = panel.body.find_children("*", "Button", true, false).back()
+ var remove: Button = panel.body.find_child("PracticeRemove_F121_guided", true, false)
  remove.pressed.emit()
  check(state.goals == [id + ".read", "F109.read"], "Removing the card keeps previously chosen reading goals")
  check(state.start("A", ["F096.le"], ["read"]), "A narrower check from a reviewed lesson still starts independently")
@@ -2139,6 +2139,75 @@ func check_practice_finder(panel: Control, path: String) -> void:
   await process_frame
   check(not entries.call().is_empty() and entries.call()[0].text != first_title and find_button(panel, "Previous results") != null,
    "The selected chapter can be browsed across pages")
+ panel.journal = saved
+ panel.open_station("lesson")
+
+func check_prioritized_course_plan(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".prioritized-plan"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ var choices := ["F073.au.read", "F073.au.spell", "F096.le.spell", "F073.aw.read"]
+ var subject := "subject:F121.tele"
+ state.restore({"version":1,"goals":choices,"secondary":{"goals":["F121.tele"]}})
+ var keys := func() -> Array:
+  return state.practice_units().map(func(unit: Dictionary) -> String: return unit.key)
+ var units := state.practice_units()
+ check(keys.call() == ["F073.au","F096.le","F073.aw",subject] and units[0].tasks == choices.slice(0, 2),
+  "Earlier flat selections group by exact skill, retaining both directions and the subject choice")
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "My Course Plan")
+ var labels: Array = panel.body.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+ check("Up next" in labels and "Saved for later" in labels and state.catalog.title("F073.au") in labels
+  and find_button(panel, "Reading") != null and find_button(panel, "Spelling") != null,
+  "The plan shows two upcoming skills and gives grouped directions their own actions")
+ click(panel, "Spelling")
+ check(panel.mode == "course_focus_practice" and panel.section_title.text.ends_with("· Spelling"),
+  "The grouped spelling button opens the exact spelling practice")
+ await key(KEY_ESCAPE)
+ var original_focus := panel.get_viewport().gui_get_focus_owner() as Button
+ check(original_focus != null and original_focus.text == "Reading",
+  "Back restores focus to the same skill in the plan")
+ var promote: Button = panel.body.find_child("PracticeNext_subject_F121_tele", true, false)
+ promote.grab_focus()
+ await pad(JOY_BUTTON_A)
+ var focus := panel.get_viewport().gui_get_focus_owner() as Button
+ check(keys.call() == [subject,"F073.au","F096.le","F073.aw"] and focus != null
+  and focus.text == state.catalog.secondary_cards["F121.tele"].title,
+  "Selecting Practice next promotes a saved subject family and focuses its activity")
+ var defer: Button = panel.body.find_child("PracticeLater_F073_au", true, false)
+ defer.pressed.emit()
+ check(keys.call() == [subject,"F096.le","F073.aw","F073.au"] and state.goals == choices
+  and state.secondary_goals == ["F121.tele"], "Moving a skill to later keeps all selected tasks")
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ var reopened_keys := reopened.course.practice_units().map(func(unit: Dictionary) -> String: return unit.key)
+ check(reopened_keys == keys.call() and Journal.new().course.practice_units().is_empty(),
+  "The custom order survives restart in this slot only")
+ var repaired := Journal.new()
+ var old: Dictionary = JSON.parse_string(JSON.stringify(reopened.course.snapshot()))
+ old.practice_order = ["missing",subject,subject,"F073.aw"]
+ repaired.course.restore(old)
+ check(repaired.course.practice_order == [subject,"F073.aw","F073.au","F096.le"],
+  "Unavailable and duplicate order entries are filtered while other choices remain")
+ var read_remove: Button = panel.body.find_child("PracticeRemove_F073_au_read", true, false)
+ read_remove.pressed.emit()
+ check(keys.call().back() == "F073.au" and state.practice_units().back().tasks == ["F073.au.spell"],
+  "Removing one direction leaves the other in its saved position")
+ var spell_remove: Button = panel.body.find_child("PracticeRemove_F073_au_spell", true, false)
+ spell_remove.pressed.emit()
+ check(keys.call() == [subject,"F096.le","F073.aw"] and "F073.au" not in state.practice_order,
+  "Removing the last direction drops that skill from the order")
+ var new_plan := Journal.new().course
+ new_plan.add_secondary_goal("F121.tele")
+ new_plan.add_secondary_goal("F120.port")
+ new_plan.add_goal("F050", "spell")
+ new_plan.add_goal("F050", "read")
+ check(new_plan.practice_order == [subject,"subject:F120.port","F050"] and new_plan.practice_units().back().tasks.size() == 2,
+  "New choices join the end of the queue and a second direction stays with its skill")
  panel.journal = saved
  panel.open_station("lesson")
 
@@ -3757,6 +3826,7 @@ func run() -> void:
  await check_guided_course_practice(panel, path)
  await check_reserved_ea_family(panel, path)
  await check_practice_finder(panel, path)
+ await check_prioritized_course_plan(panel, path)
  await check_mixed_course_visits(panel, path)
  await check_focused_menu_navigation(panel)
  await check_focused_menu_navigation(panel, true)

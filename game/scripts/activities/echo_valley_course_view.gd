@@ -123,14 +123,14 @@ func back() -> void:
    if lesson_stage != "model":
     _show_lesson(lesson_id, lesson_parent)
    elif lesson_parent == "course_plan":
-    _show_plan()
+    _show_plan(lesson_id)
    elif lesson_parent == "course_find_practice":
     finder.show()
    else:
     _show_chapter(chapter)
   "course_focus_practice":
    match lesson_parent:
-    "course_plan": _show_plan()
+    "course_plan": _show_plan(lesson_id)
     "course_results": _show_results()
     "course_recall_form": _show_recall_form(lesson_id, recall_direction)
     "course_find_practice": finder.show()
@@ -218,41 +218,109 @@ func _show_lesson(id: String, parent: String, stage := "model") -> void:
  if state.record_exposure(visible_words):
   panel._save_progress()
 
-func _show_plan() -> void:
+func _show_plan(selected_unit := "") -> void:
  _begin("course_plan", "My Course Plan", "Word Study Course")
  var state: State = panel.journal.course
- if state.goals.is_empty() and state.secondary_goals.is_empty():
+ var units := state.practice_units()
+ if units.is_empty():
   panel._label(panel.body, "Choose practice from a lesson or your check results.")
   _button("Browse word lessons", _show_chapters).grab_focus()
   return
+ panel._label(panel.body, "Up next", 21, panel.GOLD)
  var first: Button
- for goal: String in state.goals:
-  var parts := goal.rsplit(".", true, 1)
-  var id := parts[0]
-  var direction := parts[1]
-  var action: Callable
-  if direction == "guided":
-   action = _show_guided_card.bind(id, _show_plan, "My Course Plan")
-  elif state.catalog.focused_checks.has(id):
-   action = _show_focus_practice.bind(id, "course_plan", direction)
-  else:
-   action = _show_lesson.bind(id, "course_plan", direction)
-  var row: HBoxContainer = panel._row(panel.body)
-  var lesson_button: Button = panel._button(row, "%s · %s" % [state.catalog.title(id), LABELS[direction]],
-   action)
-  lesson_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-  panel._button(row, "Remove", _remove_goal.bind(goal))
+ var selected: Button
+ var navigation: Array[Button] = []
+ for index in units.size():
+  var unit: Dictionary = units[index]
+  if index == State.NEXT_PRACTICE_LIMIT:
+   panel._label(panel.body, "Saved for later", 21, panel.MINT)
+  var box := VBoxContainer.new()
+  panel.body.add_child(box)
+  var task := _show_practice_unit(unit, box, navigation)
   if first == null:
-   first = lesson_button
- for id: String in state.secondary_goals:
-  var row: HBoxContainer = panel._row(panel.body)
-  var card: Dictionary = state.catalog.secondary_cards[id]
-  var practice: Button = panel._button(row, card.title, secondary.show_practice.bind(id, _show_plan))
+   first = task
+  if unit.key == selected_unit:
+   selected = task
+  var can_defer := index < State.NEXT_PRACTICE_LIMIT and units.size() > State.NEXT_PRACTICE_LIMIT
+  if index > 0 or can_defer:
+   var controls: HBoxContainer = panel._row(box)
+   var promote: Button
+   if index > 0:
+    promote = panel._button(controls, "Practice next", _move_practice_unit.bind(unit.key, true))
+    promote.name = "PracticeNext_" + unit.key.replace(":", "_").replace(".", "_")
+    navigation.append(promote)
+   if can_defer:
+    var later: Button = panel._button(controls, "Move to later", _move_practice_unit.bind(unit.key, false))
+    later.name = "PracticeLater_" + unit.key.replace(":", "_").replace(".", "_")
+    if promote == null:
+     navigation.append(later)
+    else:
+     promote.focus_neighbor_right = promote.get_path_to(later)
+     later.focus_neighbor_left = later.get_path_to(promote)
+ _link_practice_rows(navigation)
+ if selected != null:
+  _restore_focused_button(selected)
+ else:
+  first.grab_focus()
+
+func _show_practice_unit(unit: Dictionary, box: Control, navigation: Array[Button]) -> Button:
+ var state: State = panel.journal.course
+ var id: String = unit.id
+ var title: String = state.catalog.secondary_cards[id].title if unit.subject else state.catalog.title(id)
+ var multiple: bool = unit.tasks.size() > 1
+ if multiple:
+  panel._label(box, title, 20, panel.MINT)
+ var back_to_plan := _show_plan.bind(unit.key)
+ var first: Button
+ for goal: String in unit.tasks:
+  var caption := title
+  var action: Callable
+  if unit.subject:
+   action = secondary.show_practice.bind(id, back_to_plan)
+  else:
+   var direction := goal.rsplit(".", true, 1)[1]
+   caption = LABELS[direction] if multiple else "%s · %s" % [title, LABELS[direction]]
+   if direction == "guided":
+    action = _show_guided_card.bind(id, back_to_plan, "My Course Plan")
+   elif state.catalog.focused_checks.has(id):
+    action = _show_focus_practice.bind(id, "course_plan", direction)
+   else:
+    action = _show_lesson.bind(id, "course_plan", direction)
+  var row: HBoxContainer = panel._row(box)
+  var practice: Button = panel._button(row, caption, action)
   practice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-  panel._button(row, "Remove", _remove_goal.bind(id, true))
+  var remove: Button = panel._button(row, "Remove", _remove_goal.bind(goal, unit.subject, unit.key))
+  var suffix := ("subject_" if unit.subject else "") + goal.replace(".", "_")
+  remove.name = "PracticeRemove_" + suffix
+  remove.tooltip_text = "Remove %s from My Course Plan" % caption
+  practice.focus_neighbor_right = practice.get_path_to(remove)
+  remove.focus_neighbor_left = remove.get_path_to(practice)
+  navigation.append(practice)
   if first == null:
    first = practice
- first.grab_focus()
+ return first
+
+func _link_practice_rows(rows: Array[Button]) -> void:
+ for index in range(1, rows.size()):
+  var above := rows[index - 1]
+  var below := rows[index]
+  above.focus_neighbor_bottom = above.get_path_to(below)
+  below.focus_neighbor_top = below.get_path_to(above)
+  if not above.focus_neighbor_right.is_empty():
+   var right := above.get_node(above.focus_neighbor_right) as Button
+   right.focus_neighbor_bottom = right.get_path_to(below)
+  if not below.focus_neighbor_right.is_empty():
+   var right := below.get_node(below.focus_neighbor_right) as Button
+   right.focus_neighbor_top = right.get_path_to(above)
+
+func _move_practice_unit(key: String, next: bool) -> void:
+ var state: State = panel.journal.course
+ var order := state.practice_order.duplicate()
+ if state.move_practice_unit(key, next):
+  if _save_selection():
+   _show_plan(key if next else "")
+  else:
+   state.practice_order = order
 
 func _save_goal(lesson: String, direction: String, from_results: bool) -> void:
  if _commit_goal(lesson, direction):
@@ -263,24 +331,29 @@ func _save_goal(lesson: String, direction: String, from_results: bool) -> void:
 
 func _commit_goal(lesson: String, direction: String) -> bool:
  var state: State = panel.journal.course
+ var order := state.practice_order.duplicate()
  if not state.add_goal(lesson, direction):
   return false
  if _save_selection():
   return true
  state.goals.erase(lesson + "." + direction)
+ state.practice_order = order
  return false
 
-func _remove_goal(goal: String, subject_vocabulary := false) -> void:
+func _remove_goal(goal: String, subject_vocabulary: bool, unit_key: String) -> void:
  var state: State = panel.journal.course
  var goals := state.secondary_goals if subject_vocabulary else state.goals
  var index := goals.find(goal)
  if index < 0:
   return
+ var order := state.practice_order.duplicate()
  goals.remove_at(index)
+ state.refresh_practice_order()
  if not _save_selection():
   goals.insert(index, goal)
+  state.practice_order = order
   return
- _show_plan()
+ _show_plan(unit_key)
 
 func _show_guided_practice(selected := "") -> void:
  _begin("course_guided_menu", "Guided practice", "Word Study Course")
