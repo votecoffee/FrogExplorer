@@ -545,10 +545,14 @@ Choose **Subject vocabulary** for a short helper-led visit with words from
 reports and field notes. Dictate on paper, then show the learner the
 unmarked words and passage. Each player can save observations by form and
 choose a word family for **My Course Plan**.
-Open **Guided practice** for 42 helper-led cards you can use without a
+Open **Guided practice** for helper-led cards you can use without a
 check. Each card offers something to listen for, an example to model,
 and a task to try together. You can also open the cards from the matching
 word lessons or lesson observations and save them to **My Course Plan**.
+Choose **Long vowels & final e** for 19 reading practice lessons. Each
+opens on a sentence for the learner. **Show helper notes** reveals the
+model and follow-up activities. A helper can record the full set of
+examples after sharing it so later checks can account for familiar words.
 Choose **Reserve an ea family** to set aside one unfamiliar word family,
 teach the other two, and record one reading or paper-spelling attempt.
 Check prior work with the helper before starting. The active player's

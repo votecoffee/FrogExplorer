@@ -71,7 +71,7 @@ func _build_entries(catalog: Catalog) -> void:
   var lesson: Dictionary = catalog.lessons[id]
   _add_entry("lesson", id, lesson.title, lesson, chapter_names, catalog)
   if catalog.review_cards.has(id):
-   _add_entry("guided", id, lesson.title, lesson, chapter_names, catalog)
+   _add_entry("guided", id, catalog.review_cards[id].get("title", lesson.title), lesson, chapter_names, catalog)
  for id: String in catalog.focused_checks:
   _add_entry("focus", id, catalog.title(id), catalog.lessons[id.get_slice(".", 0)], chapter_names, catalog)
  for id: String in catalog.secondary_cards:

@@ -57,6 +57,8 @@ func show_home() -> void:
  _button("Find practice", _open_practice_finder)
  if not state.catalog.review_cards.is_empty():
   _button("Guided practice · with a helper", _show_guided_practice)
+  if state.catalog.review_cards.values().any(func(card: Dictionary) -> bool: return card.has("line")):
+   _button("Long vowels & final e · with a helper", _show_guided_practice.bind("", true))
  if not state.catalog.secondary_cards.is_empty():
   secondary.panel = panel
   secondary.return_to_course = show_home
@@ -280,6 +282,8 @@ func _show_practice_unit(unit: Dictionary, box: Control, navigation: Array[Butto
    var direction := goal.rsplit(".", true, 1)[1]
    caption = LABELS[direction] if multiple else "%s · %s" % [title, LABELS[direction]]
    if direction == "guided":
+    if not multiple:
+     caption = "%s · %s" % [state.catalog.review_cards[id].get("title", title), LABELS[direction]]
     action = _show_guided_card.bind(id, back_to_plan, "My Course Plan")
    elif state.catalog.focused_checks.has(id):
     action = _show_focus_practice.bind(id, "course_plan", direction)
@@ -354,21 +358,23 @@ func _remove_goal(goal: String, subject_vocabulary: bool, unit_key: String) -> v
   return
  _show_plan(unit_key)
 
-func _show_guided_practice(selected := "") -> void:
- _begin("course_guided_menu", "Guided practice", "Word Study Course")
+func _show_guided_practice(selected := "", vowels_only := false) -> void:
+ var heading := "Long vowels & final e" if vowels_only else "Guided practice"
+ _begin("course_guided_menu", heading, "Word Study Course")
  panel._label(panel.body, "Choose a skill to model and practice together.", 21)
  var state: State = panel.journal.course
  var first: Button
  var previous: Button
  for group: Dictionary in state.catalog.chapters:
   var ids := state.catalog.review_cards.keys().filter(func(id: String) -> bool:
-   return state.catalog.lessons[id].chapter == group.id)
+   var same_chapter: bool = state.catalog.lessons[id].chapter == group.id
+   return same_chapter and (not vowels_only or state.catalog.review_cards[id].has("line")))
   if ids.is_empty():
    continue
   panel._label(panel.body, group.name, 19, panel.MINT)
   for id: String in ids:
-   var button := _button(state.catalog.title(id),
-    _show_guided_card.bind(id, _show_guided_practice.bind(id), "Guided practice"))
+   var title: String = state.catalog.review_cards[id].get("title", state.catalog.title(id))
+   var button := _button(title, _show_guided_card.bind(id, _show_guided_practice.bind(id, vowels_only), heading))
    if first == null:
     first = button
    if id == selected:
@@ -378,27 +384,39 @@ func _show_guided_practice(selected := "") -> void:
  elif first != null:
   first.grab_focus()
 
-func _show_guided_card(id: String, parent: Callable, back_text: String) -> void:
+func _show_guided_card(id: String, parent: Callable, back_text: String, helper := false) -> void:
  return_from_guided_practice = parent
  var state: State = panel.journal.course
  var card: Dictionary = state.catalog.review_cards[id]
- _begin("course_guided_card", state.catalog.title(id), back_text)
- panel._label(panel.body, "What to look for", 20, panel.MINT)
- panel._label(panel.body, card.look, 21)
- panel._label(panel.body, "Model and compare", 20, panel.GOLD)
- panel._label(panel.body, card.teach, 22)
- panel._label(panel.body, "Try it in context", 20, panel.GOLD)
- panel._label(panel.body, card.apply, 22)
+ _begin("course_guided_card", card.get("title", state.catalog.title(id)), back_text)
+ if card.has("line"):
+  panel._label(panel.body, "Read the sentence", 20, panel.MINT)
+  panel._label(panel.body, card.line, 28)
+  _button("Hide helper notes" if helper else "Show helper notes", _show_guided_card.bind(id, parent, back_text, not helper))
+  if helper:
+   for section: Array in [["Model",card.look],["Practice together",card.teach],["If the reader gets stuck",card.repair],["Try next",card.apply]]:
+    panel._label(panel.body, section[0], 20, panel.GOLD)
+    panel._label(panel.body, section[1], 22)
+   var words: String = card.look + " " + card.teach + " " + card.repair + " " + card.apply
+   _button("Record all examples as shared", panel._record_course_print.bind(words))
+  panel._record_course_print(card.line)
+ else:
+  panel._label(panel.body, "What to look for", 20, panel.MINT)
+  panel._label(panel.body, card.look, 21)
+  panel._label(panel.body, "Model and compare", 20, panel.GOLD)
+  panel._label(panel.body, card.teach, 22)
+  panel._label(panel.body, "Try it in context", 20, panel.GOLD)
+  panel._label(panel.body, card.apply, 22)
+  panel._record_course_print(card.look + " " + card.teach + " " + card.apply)
  var saved := id + ".guided" in state.goals
  var pin := _button("Saved in My Course Plan" if saved else "Keep guided practice in My Course Plan",
-  _keep_guided_card.bind(id, parent, back_text))
+  _keep_guided_card.bind(id, parent, back_text, helper))
  pin.disabled = saved
  panel.back_button.grab_focus()
- panel._record_course_print(card.look + " " + card.teach + " " + card.apply)
 
-func _keep_guided_card(id: String, parent: Callable, back_text: String) -> void:
+func _keep_guided_card(id: String, parent: Callable, back_text: String, helper: bool) -> void:
  if _commit_goal(id, "guided"):
-  _show_guided_card(id, parent, back_text)
+  _show_guided_card(id, parent, back_text, helper)
 
 func _open_practice_finder() -> void:
  finder.panel = panel

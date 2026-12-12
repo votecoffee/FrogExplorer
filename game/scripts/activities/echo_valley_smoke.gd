@@ -1873,6 +1873,52 @@ func check_subject_vocabulary(panel: Control, path: String) -> void:
  panel.journal = saved
  panel.open_station("lesson")
 
+func check_guided_vowel_practice(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".guided-vowel-practice"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ panel.journal = journal
+ var state := journal.course
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Long vowels & final e")
+ check(panel.mode == "course_guided_menu" and panel.body.find_children("*", "Button", false, false).size() == 19,
+  "Long vowels and final e opens all 19 vowel practice cards")
+ var ea: Dictionary = state.catalog.review_cards.get("F054", {})
+ var final_e: Dictionary = state.catalog.review_cards.get("F044", {})
+ if ea.is_empty() or final_e.is_empty():
+  panel.journal = saved
+  return
+ click(panel, ea.title)
+ var text := func(value: String) -> bool:
+  return panel.body.find_children("*", "Label", true, false).any(func(label: Label) -> bool:
+   return value in label.text)
+ check(text.call(ea.line) and not text.call(ea.look) and state.exposures.has("team"),
+  "The learner sees the reading line first and its visible words count as practice")
+ await key(KEY_ESCAPE)
+ click(panel, final_e.title)
+ click(panel, "Show helper notes")
+ check(text.call(final_e.repair) and not state.exposures.has("give"),
+  "Opening private helper notes leaves unshared examples out of exposure history")
+ click(panel, "Record all examples as shared")
+ check(state.exposures.has("give") and state.draft.is_empty() and state.observations.is_empty(),
+  "Sharing examples records exposure without creating assessment marks")
+ click(panel, "Keep guided practice in My Course Plan")
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ check(reopened.course.goals.has("F044.guided") and reopened.course.exposures.has("give") and
+  reopened.course.exposures.has("team") and Journal.new().course.goals.is_empty(),
+  "Vowel practice and exposure reopen for the active player")
+ panel.journal = reopened
+ panel.course_view.show_home()
+ click(panel, "My Course Plan")
+ click(panel, final_e.title)
+ check(text.call(final_e.line) and not text.call(final_e.repair),
+  "Reopening a saved practice card starts on the learner sentence")
+ panel.close()
+ panel.journal = saved
+
 func check_guided_course_practice(panel: Control, path: String) -> void:
  var saved: RefCounted = panel.journal
  var fixture := path + ".guided-course-practice"
@@ -1895,7 +1941,7 @@ func check_guided_course_practice(panel: Control, path: String) -> void:
  check(invalid.load_pair(course, bank) and not invalid.review_cards.has(id) and invalid.observation_lessons.has(id)
   and invalid.review_cards.has("F123") and invalid.has_check("F050"),
   "Guided cards survive missing focused routes and a malformed card keeps its broad observation policy")
- check(state.add_goal(id, "read") and state.add_goal("F109", "read") and not state.add_goal("F050", "guided")
+ check(state.add_goal(id, "read") and state.add_goal("F109", "read") and not state.add_goal("F001", "guided")
   and not state.add_goal("F096.le", "guided"), "Guided choices are recorded only for known teaching cards")
  panel.journal = journal
  panel.open_station("lesson")
@@ -3985,6 +4031,7 @@ func run() -> void:
  await check_short_course_session(panel, path)
  await check_subject_vocabulary(panel, path)
  await check_guided_course_practice(panel, path)
+ await check_guided_vowel_practice(panel, path)
  await check_reserved_ea_family(panel, path)
  await check_practice_finder(panel, path)
  await check_prioritized_course_plan(panel, path)

@@ -179,6 +179,7 @@ func _index_focused_checks(section: Variant) -> void:
  if not section is Dictionary or section.get("version") != 1:
   return
  _index_review_cards(section.get("review_cards"), section.get("review_only"))
+ _index_vowel_practice(section.get("vowels"))
  if not section.get("routes") is Dictionary:
   return
  for key: Variant in section.routes:
@@ -245,6 +246,29 @@ func _index_review_cards(entries: Variant, review_only: Variant) -> void:
   var card: Variant = entries[id]
   if card is Dictionary and _has_text(card, ["look", "teach", "apply"]):
    review_cards[id] = card
+
+func _index_vowel_practice(section: Variant) -> void:
+ if not section is Dictionary or not section.get("lessons") is Dictionary:
+  return
+ for id: Variant in section.lessons:
+  var entry: Variant = section.lessons[id]
+  if not id is String or not lessons.has(id) or review_cards.has(id) or not entry is Dictionary:
+   continue
+  if _has_text(entry, ["title","model","together","repair","line","transfer"]):
+   review_cards[id] = {"title":entry.title,"line":entry.line,"look":entry.model,
+    "teach":entry.together,"repair":entry.repair,"apply":entry.transfer}
+ # Record practice exposure to these words before the vowel checks are offered.
+ if not section.get("cards") is Dictionary:
+  return
+ for entry: Variant in section.cards.values():
+  if not entry is Dictionary or not entry.get("forms") is Dictionary:
+   continue
+  for form: String in FORMS:
+   var items: Variant = entry.forms.get(form)
+   if items is Array:
+    for item: Variant in items:
+     if item is Dictionary and _has_text(item, ["word"]):
+      probe_words[normalize_word(item.word)] = true
 
 func _index_secondary_cards(entries: Variant) -> void:
  if not entries is Dictionary:
