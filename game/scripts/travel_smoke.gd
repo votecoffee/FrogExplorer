@@ -1530,12 +1530,27 @@ func check_woodland_creek(pond: WoodlandWorld, expansion: Node3D) -> void:
   and not is_finite(pond.water_level_at(bank.x,bank.y)) and creek.get_child_count()>=10,
   "The rocky creek runs downhill into the lake with a walkable dry bank")
  var water_material := flow.material_override as ShaderMaterial
+ var wake_count := int(water_material.get_shader_parameter("wake_count"))
+ var wakes: PackedVector4Array = water_material.get_shader_parameter("rock_wakes")
+ var wakes_fit := wake_count>=2 and wake_count<=wakes.size()
+ var shaped := false
+ for index in mini(wake_count,wakes.size()):
+  var wake := wakes[index]
+  wakes_fit = wakes_fit and wake.z>=.13 and wake.w>=.12
+  var source := Vector2(wake.y+Creek.SOURCE,Creek.center(wake.y+Creek.SOURCE)+wake.x)
+  var rock_found := false
+  for node: Node3D in creek.get_children():
+   if String(node.name).begins_with("CreekStone_"):
+    rock_found = rock_found or source.distance_to(Vector2(node.position.x,node.position.z))<.001
+  wakes_fit = wakes_fit and rock_found
+  shaped = shaped or absf(wake.z-wake.w)>.045
  var inlet: Vector4 = pond.lake_material.get_shader_parameter("creek_inlet")
  var inlet_point := Vector2(inlet.x,inlet.y)+WoodlandWorld.WoodlandExpansion.LAKE_CENTER
- check(int(water_material.get_shader_parameter("wake_count"))>=2
+ check(wakes_fit and shaped
   and absf(inlet_point.y-Creek.center(inlet_point.x))<.01
   and is_equal_approx(Vector2(inlet.z,inlet.w).length(),1.0),
-  "Creek wakes use the placed rocks and the inlet follows the channel into the lake")
+  "Creek wakes carry the placed rocks' distinct cross-stream and downstream radii")
+ check_creek_current(flow.mesh)
  check_creek_bed(pond,expansion,creek)
  var trail_clear := true
  var trail := WoodlandWorld.WoodlandExpansion.TRAIL
@@ -1553,6 +1568,35 @@ func check_woodland_creek(pond: WoodlandWorld, expansion: Node3D) -> void:
   var trunk := expansion.get_node_or_null("HollowTreeTrunk") as Node3D
   check(trunk!=null and not trunk.find_children("*","StaticBody3D",true,false).is_empty(),
    "The local hollow trunk loads with collision along its visible surfaces")
+
+func check_creek_current(mesh: Mesh) -> void:
+ const Creek = WoodlandWorld.WoodlandCreek
+ var surface := mesh.surface_get_arrays(0)
+ var positions: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV]
+ var current: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV2]
+ var times := {}
+ for index in positions.size():
+  if absf(positions[index].x)<.001:
+   times[positions[index].y] = current[index]
+ var stations := times.keys()
+ stations.sort()
+ var runs_downstream := stations.size()>100
+ var riffle_rates := Vector2.ZERO
+ var pool_rates := Vector2.ZERO
+ for index in stations.size():
+  var distance: float = stations[index]
+  var x := distance+Creek.SOURCE
+  var clock: Vector2 = times[distance]
+  if index>0:
+   var previous: Vector2 = times[stations[index-1]]
+   runs_downstream = runs_downstream and clock.x>previous.x
+  if Creek.riffle_strength(x)>.78:
+   riffle_rates += Vector2(clock.y,1)
+  elif Creek.riffle_strength(x)<.12:
+   pool_rates += Vector2(clock.y,1)
+ check(runs_downstream and riffle_rates.y>0 and pool_rates.y>0
+  and riffle_rates.x/riffle_rates.y>1.8*pool_rates.x/pool_rates.y,
+  "The creek surface carries increasing travel time and moves faster over riffles than in pools")
 
 func check_creek_bed(pond: WoodlandWorld, expansion: Node3D, creek: Node3D) -> void:
  const Creek = WoodlandWorld.WoodlandCreek

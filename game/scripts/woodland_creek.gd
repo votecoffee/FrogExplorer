@@ -98,20 +98,32 @@ static func water_mesh(terrain_at: Callable) -> ArrayMesh:
  var points := PackedVector3Array()
  var colors := PackedColorArray()
  var uvs := PackedVector2Array()
+ var travel := PackedVector2Array()
+ var elapsed := 0.0
+ var previous_center := Vector3.ZERO
+ var previous_speed := .29
  for row in rows+1:
   var x := lerpf(SOURCE,MOUTH,float(row)/rows)
   var flow := grade(x)
   var drop := clampf((grade(x-.14)-grade(x+.14))/.28,0.0,1.0)
-  var riffle := maxf(drop,riffle_strength(x)*.66)
+  var riffle := maxf(drop,riffle_strength(x)*.77)
+  var speed := .27+.71*riffle
+  var midpoint := Vector3(x,flow,center(x))
+  if row>0:
+   # Integrate the time along the curved channel so a crest slows down as it leaves a riffle.
+   elapsed += midpoint.distance_to(previous_center)*.5*(1.0/previous_speed+1.0/speed)
+  previous_center = midpoint
+  previous_speed = speed
   var fade := smoothstep(19.65,21.0,x)*(1.0-smoothstep(34.55,35.80,x))
   for column in segments+1:
    var offset := lerpf(-1.18,1.18,float(column)/segments)
    var side := offset*width(x)
-   var point := Vector2(x,center(x)+side)
+   var point := Vector2(x,midpoint.z+side)
    var bed: Transform3D = terrain_at.call(point)
    points.append(Vector3(x,flow+.008,point.y))
    colors.append(Color(clampf((flow-bed.origin.y)*2.2,0.0,1.0),fade,riffle))
    uvs.append(Vector2(side,x-SOURCE))
+   travel.append(Vector2(elapsed,speed))
  for row in rows:
   for column in segments:
    var first := row*(segments+1)+column
@@ -119,5 +131,6 @@ static func water_mesh(terrain_at: Callable) -> ArrayMesh:
    for index: int in [first,next,first+1,first+1,next,next+1]:
     surface.set_color(colors[index])
     surface.set_uv(uvs[index])
+    surface.set_uv2(travel[index])
     surface.add_vertex(points[index])
  return Forms.finish(surface,null,true)

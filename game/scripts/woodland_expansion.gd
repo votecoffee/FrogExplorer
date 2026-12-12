@@ -793,8 +793,9 @@ func _creek() -> void:
    var across := Vector3(-center_slope,0.0,1.0)
    var half := stone.get_aabb().size*.5
    var radius := absf(across.dot(basis.x))*half.x+absf(across.dot(basis.z))*half.z
-   radius = clampf(radius*.83,.13,.67)
-   wakes.append(Vector4(point.y-Creek.center(x),x-Creek.SOURCE,radius,1.08+radius*1.81))
+   var length := absf(basis.x.x)*half.x+absf(basis.z.x)*half.z
+   wakes.append(Vector4(point.y-Creek.center(x),x-Creek.SOURCE,
+    clampf(radius*.83,.13,.67),clampf(length*.84,.12,.71)))
  material.set_shader_parameter("wake_count",wakes.size())
  wakes.resize(CREEK_STONES.size())
  material.set_shader_parameter("rock_wakes",wakes)

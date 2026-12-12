@@ -262,8 +262,9 @@ three seconds. In split-screen, each player discovers species independently.
 
 Look for the rocky creek below the south side of the trail. Follow it downhill
 from shallow cobble riffles through clearer pools to the lake's west inlet.
-Gravel gathers on the inside of the bends, and small wakes split around the
-larger stones. The [Woodland roadmap](docs/WOODLAND_ROADMAP.md) tracks scenery
+Gravel gathers on the inside of the bends. Foam rides the faster riffles,
+splits around the larger stones, and curls behind them.
+The [Woodland roadmap](docs/WOODLAND_ROADMAP.md) tracks scenery
 work and describes how to install the optional hollow trunk.
 
 Look for green frog spawn along the starting pond's southeast bank and at the
