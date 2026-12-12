@@ -19,6 +19,7 @@ uniform bool opossum_tail = false;
 uniform float tail_bend = 0.0;
 uniform bool deer_throat = false;
 uniform bool cottontail_coat = false;
+uniform bool retriever_coat = false;
 uniform bool chickadee_cheeks = false;
 uniform float fish_bend = 0.0;
 
@@ -86,7 +87,19 @@ void fragment() {
   float strands = fur_grain(hair_uv + vec2(1.55 * sin(UV.y * 14.0), 0.0));
   float tips = fur_grain(UV * vec2(61.0, 73.0) * pattern_scale);
   float fine = 1.0 - smoothstep(0.30, 1.25, length(fwidth(hair_uv)));
-  tone *= 0.87 + 0.22 * tips + fine * 0.22 * (strands - 0.49);
+  if (retriever_coat) {
+   vec2 lay = UV * vec2(152.0, 35.0) * pattern_scale;
+   lay.x += 0.86 * sin(UV.y * 19.0 + UV.x * 18.0);
+   float guard = fur_grain(lay);
+   float locks = fur_grain(UV * vec2(32.0, 17.0) + vec2(0.48 * sin(UV.y * 21.0), 0.0));
+   float shine = smoothstep(0.50, 0.92, guard);
+   float visible_guard = 1.0 - smoothstep(0.32, 1.30, length(fwidth(lay)));
+   tone *= 0.94 + 0.11 * locks + visible_guard * (0.10 * (shine - 0.28) + 0.13 * fine * (strands - 0.49));
+   tone += vec3(0.020, 0.013, 0.007) * shine * visible_guard;
+   roughness = 0.79 + 0.12 * (1.0 - shine);
+  } else {
+   tone *= 0.87 + 0.22 * tips + fine * 0.22 * (strands - 0.49);
+  }
   if (opossum_coat) {
    vec2 bundles = UV * vec2(97.0, 17.0);
    bundles.x += 1.8 * fur_grain(UV * vec2(17.0, 9.0));

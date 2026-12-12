@@ -172,6 +172,8 @@ func check_retriever(pilot: FrogPilot) -> void:
  check(dog!=null and dog.legs.size()==4 and dog.ears.size()==2 and pilot.sound.stream!=null,
   "The retriever loads its four articulated legs, drop ears and bark")
  if not dog:return
+ check(dog.legs.all(func(leg):return leg.skin_mesh.skin!=null and leg.skin_mesh.skin.get_bind_count()==8),
+  "The retriever's continuous leg meshes are bound to the articulated limb rig")
  var start := pilot.position
  var initial_gait := dog.gait
  key(KEY_W)
