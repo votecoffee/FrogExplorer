@@ -257,6 +257,8 @@ line several banks.
 The first close encounter with each plant or animal species shows its name for
 three seconds. In split-screen, each player discovers species independently.
 
+The [Woodland roadmap](docs/WOODLAND_ROADMAP.md) tracks planned scenery improvements.
+
 Look for green frog spawn along the starting pond's southeast bank and at the
 western edge of Woodland Lake. Over ten minutes of play, a fresh clutch hatches
 into tadpoles, develops hind legs and then front legs, and becomes froglets
