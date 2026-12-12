@@ -148,7 +148,8 @@ func check_speaking_data(curriculum) -> void:
  check(valid, "All 48 speaking prompts have recordings, cues, and the intended target sounds")
 
 func check_sound_practice(panel: Control, path: String) -> void:
- var save_hash := FileAccess.get_sha256(path)
+ var saved_progress: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+ saved_progress.erase("course_v1")
  var practiced: int = panel.journal.recent_rounds.size()
  var fireflies: int = panel.journal.fireflies
  panel.open_station("lesson")
@@ -170,10 +171,12 @@ func check_sound_practice(panel: Control, path: String) -> void:
  check(panel.audio_reference.stream.resource_path.ends_with("/hope.wav"), "Gamepad Y plays the next word's reference")
  click(panel, "Next word")
  click(panel, "Finish practice")
+ var current_progress: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+ current_progress.erase("course_v1")
  check(find_button(panel, "Back to lesson") != null and panel.microphone.recording == null
   and practiced == panel.journal.recent_rounds.size() and fireflies == panel.journal.fireflies
-  and FileAccess.get_sha256(path) == save_hash,
-  "Finishing spoken practice uses no recording and leaves the saved score and history intact")
+  and current_progress == saved_progress,
+  "Finishing spoken practice uses no recording and preserves saved scores and round history")
  await key(KEY_ENTER)
  check(panel.mode == "lesson" and panel.section_title.text.ends_with("Silent E"), "Sound practice returns to the same lesson")
  panel._introduction(8)
@@ -1128,6 +1131,66 @@ func check_targeted_course_session(panel: Control, path: String) -> void:
  check(state.start("A", ["F109"], ["spell"]) and state.next_prompt().get("word") == "cat's"
   and state.record_exposure("one cat’s tail") and state.present() and state.rehearsal(state.next_prompt()),
   "Possessive punctuation is sampled in spelling and smart apostrophes count toward rehearsal")
+ panel.journal = saved
+ panel.open_station("lesson")
+
+func check_course_print_history(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".course-print"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ check(state.start("A", ["F044"], ["read"]) and state.present() and state.mark("I") and state.finish(125),
+  "A previous fresh reading remains available for comparison")
+ var previous: Dictionary = state.observations.duplicate(true)
+ panel.journal = journal
+ panel.open_station("lesson")
+ state.start("B", ["F044"], ["read"])
+ click(panel, "Word Study Course")
+ click(panel, "Resume course check")
+ check(state.next_prompt().get("word") == "line" and not state.rehearsal(state.next_prompt()),
+  "An unseen word is fresh when the check first presents it")
+ await key(KEY_ESCAPE)
+ panel._story_menu()
+ check(not state.exposures.has("gust"), "Browsing stories leaves unopened text out of the word history")
+ click(panel, "The Kite at the Lake")
+ check(state.exposures.has("gust") and state.rehearsal(state.next_prompt()),
+  "Printed story words include a word already reserved by the paused check")
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ panel.journal = reopened
+ state = reopened.course
+ check(state.exposures.has("gust") and state.rehearsal(state.next_prompt()),
+  "Reopening the journal preserves both printed words and the reservation's rehearsal status")
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Resume course check")
+ var notice := func(text: String) -> bool:
+  for label: Label in panel.body.find_children("*", "Label", true, false):
+   if text in label.text:
+    return true
+  return false
+ check(notice.call("This word has appeared before"), "The resumed prompt tells the helper that the word is rehearsal")
+ click(panel, state.MARKS["H"])
+ click(panel, state.MARKS["H"])
+ check(state.observations == previous and notice.call("Rehearsal words count as practice"),
+  "Rehearsal preserves the earlier observation and explains the result")
+
+ panel._start_round("crossing", panel._lesson_index("short-o"))
+ check(state.exposures.has("pat") and not state.exposures.has("leg"),
+  "A printed distractor counts while an option from a later exercise stays unexposed")
+
+ var dictation: Array[Dictionary] = [{"kind":"dictation", "lesson":panel._lesson_index("long-a-ai"),
+  "word":"paint", "spelling":["p","ai","n","t"], "phones":PackedStringArray(["p","eɪ","n","t"]), "silent":""}]
+ panel._begin_round("dictation", dictation)
+ click(panel, "Listen")
+ check(panel.audio_reference.playing and not state.exposures.has("paint"),
+  "Playing an audio-only sample keeps the spelling out of print history")
+ panel.dictation_input.entry.text = "nine"
+ panel.dictation_input.submitted.emit("nine")
+ click(panel, "Show spelling")
+ check(state.exposures.has("paint") and not state.exposures.has("nine"),
+  "Revealing the expected spelling records it without recording the learner's typed attempt")
  panel.journal = saved
  panel.open_station("lesson")
 
@@ -2653,6 +2716,7 @@ func run() -> void:
  await check_word_study_check(panel, path)
  await check_word_study_course(panel, path)
  await check_targeted_course_session(panel, path)
+ await check_course_print_history(panel, path)
  await check_attempt_comparison(panel, path)
  check_vowel_teams(panel)
  await check_vowel_sort(panel, path)

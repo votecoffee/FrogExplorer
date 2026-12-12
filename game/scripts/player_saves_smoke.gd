@@ -184,6 +184,7 @@ func _run() -> void:
  game.travel._save_history()
  var export = game.activities.echo
  export.open_station("lesson")
+ export._read_story(4)
  export._save_export()
  var export_root: String = ProjectSettings.globalize_path(other.path).get_base_dir().path_join("echo-valley-exports")
  _check(DirAccess.get_directories_at(export_root).size() == 1 and not DirAccess.dir_exists_absolute("user://echo-valley-exports"),
@@ -211,7 +212,8 @@ func _run() -> void:
  _check(word_check.observations["ai-spelling"].marks == ["H", "H"] and word_check.draft.form == "B",
   "Switching back restores the first player's own results and unfinished retake")
  var course = game.activities.echo.journal.course
- _check(course.next_prompt().word == "paint" and course.draft.directions == ["spell", "read"] and not course.exposures.has("dentist"),
+ _check(course.next_prompt().word == "paint" and course.draft.directions == ["spell", "read"]
+  and not course.exposures.has("dentist") and not course.exposures.has("gust"),
   "The first player's course draft resumes at their own follow-up")
  _check(game.travel.favorites == [PLACE] and game.travel.history == [PLACE], "Player 1's travel favorites and history return")
  _check(game.pilot.character_index() == 2 and game.camera_rig.view_mode == 1 and game.controls.vehicle_triggers
@@ -231,7 +233,7 @@ func _run() -> void:
    "The second player's unfinished Form A is independent of the first player's Form B")
   course = game.activities.echo.journal.course
   _check(course.next_prompt().word == "dentist" and course.draft.directions == ["read"]
-   and course.exposures.has("dentist") and not course.exposures.has("paid"),
+   and course.exposures.has("dentist") and course.exposures.has("gust") and not course.exposures.has("paid"),
    "Re-entry restores the second player's course reservation with separate exposure history")
   _check(game.pilot.character_index() == squirrel and game.camera_rig.view_mode == 0 and not game.controls.vehicle_triggers
    and not AudioServer.is_bus_mute(0) and game.travel.category == "any"

@@ -25,6 +25,8 @@ func _make_draft(form: String, lessons: Array, directions: Array) -> Dictionary:
   func(direction: String) -> bool: return direction in directions),"marks":{},"shown":{}}
 
 func record_exposure(text: String) -> bool:
+ if text.is_empty() or not available():
+  return false
  var changed := false
  var item := next_prompt()
  for word: String in catalog.tokens(text):

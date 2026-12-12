@@ -486,6 +486,8 @@ reading and spelling tasks you choose. Open **Choose a course check**
 to pick up to two patterns and sample reading, spelling on paper, or
 both with a helper. The active player can resume an unfinished check
 or revisit their **Saved course check results** by pattern.
+Words already shown in the course or in outpost reading and spelling
+panels are marked as rehearsal when they come up in a course check.
 
 After finishing the same check again, choose **Compare attempts** from its
 results on the starter checks. Listening compares patterns, and the other

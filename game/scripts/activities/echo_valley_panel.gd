@@ -370,6 +370,10 @@ func _save_progress() -> void:
  if journal.save() != OK:
   footer.text = "Progress could not be saved. This session can still be played."
 
+func _record_course_print(text: String) -> void:
+ if journal.course.record_exposure(text):
+  _save_progress()
+
 func _now() -> int:
  return int(Time.get_unix_time_from_system())
 
@@ -601,10 +605,13 @@ func _spelling_check_words() -> void:
  _begin_screen("spelling_check_words", "Spelling Check  /  Word results")
  back_button.text = "Results"
  var rows: Array = []
+ var spellings := PackedStringArray()
  for entry: Dictionary in journal.spelling_check_results:
   var outcome := Journal.spelling_outcome(entry).capitalize()
   rows.append([entry.word, "—" if entry.attempt.is_empty() else entry.attempt, outcome])
+  spellings.append(entry.word)
  _check_results_table(["Expected spelling", "You typed", "Result"], rows)
+ _record_course_print(" ".join(spellings))
  back_button.grab_focus()
 
 func _placement_summary() -> void:
@@ -783,6 +790,7 @@ func _word_check_prompt(show_key := false) -> void:
  else:
   _label(body, "Read this word aloud", 22)
   _label(body, item.word, 42, GOLD)
+  _record_course_print(item.word)
   if item.route == "ai-reading":
    _label(body, "This is a made-up word.")
  var focus: Button
@@ -1004,10 +1012,13 @@ func _introduction(index: int) -> void:
  _label(body, lesson.rule, 22)
  listen = _button(body, "Listen · " + str(lesson.example), _play.bind(lesson.example))
  listen.grab_focus()
+ var examples := "%s %s" % [lesson.rule, lesson.example]
  if lesson.id == "silent-e":
   var pair := _row(body)
   for word in ["cap", "cape", "hop", "hope"]:
    _button(pair, word, _play.bind(word)).size_flags_horizontal = SIZE_EXPAND_FILL
+  examples += " cap cape hop hope"
+ _record_course_print(examples)
  _button(body, "Start lesson", _start_round.bind("lesson", index))
  _button(body, "Say the sound", _start_round.bind("speak", index))
  _button(body, "Practice sound boxes", _start_round.bind("segment", index))
@@ -1050,6 +1061,7 @@ func _sound_pairs_menu() -> void:
  _label(body, "Choose a sound position or listen to a pair.", 25)
  _button(body, "Start mixed round", _start_round.bind("pairs", Curriculum.MIXED_SOUND_PAIRS)).grab_focus()
  var groups := _row(body)
+ var examples := PackedStringArray()
  for position: String in Curriculum.SOUND_PAIR_POSITIONS:
   var column := VBoxContainer.new()
   column.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -1059,7 +1071,10 @@ func _sound_pairs_menu() -> void:
   for index: int in curriculum.sound_pair_indices(position):
    var pair: Dictionary = curriculum.sound_pair(index)
    var words: Array = pair.pair_words
-   _button(column, "%s / %s" % [words[0].word, words[1].word], _sound_pair_guide.bind(index))
+   var title := "%s / %s" % [words[0].word, words[1].word]
+   _button(column, title, _sound_pair_guide.bind(index))
+   examples.append(title)
+ _record_course_print(" ".join(examples))
 
 func _sound_pair_guide(index: int) -> void:
  var pair: Dictionary = curriculum.sound_pair(index)
@@ -1110,6 +1125,7 @@ func _story_passage(story: Dictionary) -> void:
  var font_size := 20 if longer else 25
  for sentence: String in story.sentences:
   story_lines.append(_label(lines, sentence, font_size))
+ _record_course_print(" ".join(story.sentences))
 
 func _play_story(id: String) -> void:
  story_audio_used = true
@@ -1235,9 +1251,11 @@ func _question(kind: String) -> void:
  if task.kind == "pairs":
   instruction.name = "SoundPairPrompt"
  var replay_label := "Listen  ·  F6 / Y" if task.kind == "dictation" else "Listen  ·  L / Y"
+ var printed := PackedStringArray()
  if task.has("sentence"):
   sort_sentence = _label(body, task.sentence, 26, GOLD)
   replay_label = "Hear the missing word  ·  L / Y"
+  printed.append(task.sentence)
  listen = _button(body, replay_label, _play.bind(task.get("audio", task.word)))
  listen.grab_focus()
  if task.kind == "build":
@@ -1266,6 +1284,7 @@ func _question(kind: String) -> void:
   if task.kind == "pairs":
    choices.name = "SoundPairChoices"
   for word in task.choices:
+   printed.append(word)
    var pick := _button(choices, word, _answer.bind(word))
    pick.size_flags_horizontal = SIZE_EXPAND_FILL
    pick.add_theme_font_size_override("font_size", 30)
@@ -1288,6 +1307,8 @@ func _question(kind: String) -> void:
  if task.kind == "dictation" and kind != "spelling_check":
   reveal_spelling = _button(question_controls, "Show spelling", _finish_dictation.bind(false))
   reveal_spelling.hide()
+ if journal.course.record_exposure(" ".join(printed)) and kind != "lesson":
+  _save_progress()
  _checkpoint()
 
 func _speaking_question(task: Dictionary) -> void:
@@ -1310,6 +1331,7 @@ func _speaking_question(task: Dictionary) -> void:
  listen = _button(body, "Listen to %s · L / Y" % task.word, _play.bind(task.word))
  listen.grab_focus()
  _button(body, "Finish practice" if cursor + 1 == round_questions.size() else "Next word", _advance)
+ _record_course_print(task.word)
 
 func _story_question(task: Dictionary) -> void:
  var story: Dictionary = curriculum.stories[selected]
@@ -1330,6 +1352,7 @@ func _story_question(task: Dictionary) -> void:
  )
  listen = _button(actions, "Hear story  ·  L / Y", _play_story.bind(story.id))
  _button(actions, "Skip", _skip)
+ _record_course_print(task.prompt + " " + " ".join(task.choices))
 
 func _mark_story_clues(evidence: PackedInt32Array) -> void:
  for index in evidence:
@@ -1341,6 +1364,7 @@ func _decode_question(task: Dictionary) -> void:
  var instruction := _label(body, prompt, 24)
  var word := _label(body, task.word, 52, GOLD)
  word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ _record_course_print(task.word)
  var groups := _row(body)
  groups.alignment = BoxContainer.ALIGNMENT_CENTER
  var actions := _row(body)
@@ -1602,6 +1626,8 @@ func _grade(is_correct: bool) -> void:
    child.disabled = true
  if task.kind == "pairs":
   _show_pair(task)
+ elif task.kind != "story":
+  _record_course_print(task.word)
  var continue_row: Control = body
  if task.kind == "story":
   continue_row = listen.get_parent()
@@ -1613,11 +1639,13 @@ func _grade(is_correct: bool) -> void:
 func _show_pair(task: Dictionary) -> void:
  var comparison := _row(body)
  comparison.name = "SoundPairComparison"
+ var examples := PackedStringArray()
  for entry: Dictionary in task.pair_words:
   var column := VBoxContainer.new()
   column.size_flags_horizontal = SIZE_EXPAND_FILL
   comparison.add_child(column)
   _button(column, "Hear %s" % entry.word, _play.bind(entry.word))
+  examples.append(entry.word)
   var sounds := _row(column)
   sounds.alignment = BoxContainer.ALIGNMENT_CENTER
   for index in entry.spelling.size():
@@ -1626,6 +1654,7 @@ func _show_pair(task: Dictionary) -> void:
  var note: String = task.note
  if not note.is_empty():
   _label(body, note, 17, MINT)
+ _record_course_print(" ".join(examples))
 
 func _finish_dictation(solved: bool) -> void:
  if revealed:
@@ -1642,6 +1671,7 @@ func _finish_dictation(solved: bool) -> void:
  question_controls.hide()
  _spellings_for(_row(body), task)
  _button(body, "Continue", _advance).grab_focus()
+ _record_course_print(task.word)
 
 func _skip() -> void:
  if mode == "spelling_check":

@@ -62,7 +62,7 @@ Example input from F050 A follows. Its second spelling prompt is conditional. Af
 
 ### 1. Add a small independent loader and exercise one route
 
-The runtime has the independent loader, word lesson screens, A/B word checks, saved results by lesson and a per-player course plan. The course tracks items revealed in its checks and words displayed in its lesson screens. Other gameplay modes should feed the same exposure history as their content becomes eligible for course placement.
+The runtime has the independent loader, word lesson screens, A/B word checks, saved results by lesson and a per-player course plan. The course tracks items revealed in its checks and words displayed in its lesson screens. The outpost panel feeds the same per-player history from printed practice words, story text and displayed choices, dictation reveals and reviewed spellings. This is exact-word appearance history. Think of it as a conservative rehearsal flag for recognizable print. Its scope can grow to cover the world activities and additional forms of supported practice.
 
 F050 and F089 use the reviewed follow-up and practice suggestions from the first course check. The other lessons record helper marks and let families choose course practice. Keep oral reading out of the F109 possessive punctuation check, which requires written spelling. A saved draft from the first course check defaults to spelling followed by reading.
 

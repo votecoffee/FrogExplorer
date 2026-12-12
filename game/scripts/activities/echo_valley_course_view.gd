@@ -293,8 +293,12 @@ func _show_prompt(show_key := false) -> void:
   result_lessons = state.draft.get("lessons", [])
   result_directions = state.draft.get("directions", [])
   results_from_history = false
+  var rehearsal: bool = state.draft.get("shown", {}).values().has(true)
   var changed := state.finish(panel._now())
-  _show_results("" if changed else "Your saved course observations are still available.")
+  var message := "" if changed else "Your saved course observations are still available."
+  if rehearsal:
+   message = "Rehearsal words count as practice. Saved observations use fresh words."
+  _show_results(message)
   panel._save_progress()
   return
  var spelling: bool = item.direction == "spell"
