@@ -31,7 +31,7 @@ class EchoCourseTests(unittest.TestCase):
     def test_focus_inventory_and_prior_decisions(self):
         focus = self.checks["focus"]
         parents = {k.split(".")[0] for k in focus["routes"]}
-        self.assertEqual((len(parents), len(focus["routes"]), len(focus["review_only"])), (40, 164, 12))
+        self.assertEqual((len(parents), len(focus["routes"]), len(focus["review_only"])), (48, 205, 4))
         self.assertTrue(parents.isdisjoint(focus["review_only"]))
         del focus["review_only"][0]
         with self.assertRaisesRegex(ValueError, "Unresolved audit decisions"):
@@ -79,6 +79,14 @@ class EchoCourseTests(unittest.TestCase):
             ("F086.ure", "read", "word", "picture", "application word"),
             ("F087.initialA", "read", "word", "apple", "feature mismatch"),
             ("F096.el", "read", "word", "table", "feature mismatch"),
+            ("F103.compare", "read", "word", "builder", "feature mismatch"),
+            ("F105.softC", "read", "word", "manageable", "application word"),
+            ("F106.past", "read", "word", "played", "feature mismatch"),
+            ("F107.final", "read", "word", "listening", "feature mismatch"),
+            ("F111.pre", "read", "word", "pretend", "feature mismatch"),
+            ("F114.fulLy", "read", "word", "evenly", "feature mismatch"),
+            ("F117.doubleS", "read", "word", "omission", "feature mismatch"),
+            ("F118.cial", "read", "word", "essential", "feature mismatch"),
             ("F089.join", "read", "parts", ["sun", "set"], "parts"),
             ("F109.one", "meaning", "options", ["bike's"] * 3, "choices"),
             ("F109.one", "meaning", "answer", "birds'", "answer"),
@@ -105,7 +113,7 @@ class EchoCourseTests(unittest.TestCase):
     def test_mixed_visits_preserve_pattern_and_word_practice_contracts(self):
         focus = self.checks["focus"]
         grouped = echo_course.validate_mixed(focus["mixed"])
-        self.assertEqual(len(grouped), 119)
+        self.assertEqual(len(grouped), 159)
         for key in grouped:
             kind = "application" if key in echo_course.APPLICATION_WORDS else "pattern"
             self.assertEqual(focus["routes"][key]["kind"], kind, key)
@@ -182,6 +190,16 @@ class EchoCourseTests(unittest.TestCase):
             ("F085.bear", "A", "read", "lines", ["Please tear it."], "learner context"),
             ("F096.le", "A", "read", "focus_part", ["an", "kle", ""], "review spelling"),
             ("F096.al", "A", "read", "after", "Give a clue.", "unexpected question"),
+            ("F096.al", "A", "read", "source_word", "mental", "unexpected source word"),
+            ("F105.drop", "A", "spell", "source_word", "hid", "source word"),
+            ("F106.plural", "A", "spell", "source_word", "penni", "source word"),
+            ("F106.ie", "B", "read", "after", "Compare with lie. Keep the final letters.", "review question"),
+            ("F107.final", "A", "spell", "focus_part", ["forget", "t", "ing"], "review spelling"),
+            ("F111.sub", "A", "read", "focus_part", ["sub", "zero", ""], "review spelling"),
+            ("F114.fulLy", "A", "spell", "focus_part", ["cheerful", "ly", ""], "review spelling"),
+            ("F117.mit", "A", "spell", "source_word", "submiss", "source word"),
+            ("F118.tial", "A", "spell", "source_word", "resident", "source word"),
+            ("F118.choices", "B", "read", "lines", ["A field of grass."], "learner context"),
         ]
         for key, form, direction, field, value, error in cases:
             with self.subTest(key=key, field=field):
@@ -193,7 +211,7 @@ class EchoCourseTests(unittest.TestCase):
     def test_review_prompts_rebuild_the_word_and_protect_earlier_checks(self):
         routes = self.checks["focus"]["routes"]
         for key, route in routes.items():
-            if key.split(".")[0] in echo_course.REVIEW_LESSONS:
+            if key.split(".")[0] in echo_course.REVIEW_LESSONS or key in echo_course.WORD_CHANGES:
                 for form in route["forms"].values():
                     for items in form.values():
                         for item in items:
@@ -201,6 +219,33 @@ class EchoCourseTests(unittest.TestCase):
         routes["F087.family"]["forms"]["B"]["read"][0]["after"] += " Use grieve."
         with self.assertRaisesRegex(ValueError, "Focused prompt in a teaching card"):
             echo_course.validate(self.course, self.checks)
+
+    def test_word_change_guide_separates_paired_checks_from_word_practice(self):
+        guide = (echo_course.DOC / "focused-checks.md").read_text(encoding="utf-8")
+        section = guide.split("### Word changes and affixes")[1].split("###")[0]
+        listed = {}
+        for row in section.splitlines():
+            if not row.startswith("| F"):
+                continue
+            _, lesson, paired, practice, _ = row.split("|")
+            for column, kind in [(paired, "pattern"), (practice, "application")]:
+                for part in re.findall(r"`(\w+)`", column):
+                    key = lesson.split()[0] + "." + part
+                    self.assertNotIn(key, listed)
+                    listed[key] = kind
+        routes = self.checks["focus"]["routes"]
+        self.assertEqual(listed, {key: routes[key]["kind"] for key in echo_course.WORD_CHANGES})
+
+    def test_mixed_word_changes_need_fresh_bases_across_both_forms(self):
+        focus = self.checks["focus"]
+        self.assertEqual(len(echo_course.WORD_CHANGES), 41)
+        for key in echo_course.WORD_CHANGES:
+            route = focus["routes"][key]
+            items = [p for form in route["forms"].values() for prompts in form.values() for p in prompts]
+            self.assertEqual(len({p["source_word"] for p in items}), len(items), key)
+        focus["routes"]["F106.vowelS"]["forms"]["B"]["read"][0]["source_word"] = "penny"
+        with self.assertRaisesRegex(ValueError, "repeated source penny"):
+            echo_course.validate_mixed_cues(focus)
 
     def test_limit_practice_to_the_intended_word(self):
         focus = self.checks["focus"]

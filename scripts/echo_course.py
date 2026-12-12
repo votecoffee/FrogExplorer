@@ -54,6 +54,19 @@ def reserved():
 
 # A mixed visit orders focused checks. Word-specific applications remain practice only.
 MIXED_GROUPS = {
+    "F103.actions": "ing en material",
+    "F103.roles": "compare person est",
+    "F105.finalE": "drop keep special",
+    "F105.soft": "softC softG",
+    "F106.number": "plural vowelS",
+    "F106.time": "past vowelEd",
+    "F106.ing": "keepIng ie",
+    "F107.stress": "one final weak region",
+    "F111.meaning": "dis pre non sub trans",
+    "F114.letters": "ful less fulLy",
+    "F114.jobs": "ly ness ment",
+    "F117.nouns": "voiced quiet doubleS mit",
+    "F118.endings": "cian cial tial choices",
     "F079.orOre": "or ore",
     "F079.alternatives": "oar oor our",
     "F080.afterW": "war wor",
@@ -91,6 +104,17 @@ MIXED_GROUPS = {
     "F048.final": "ve short s z roles",
 }
 APPLICATION_WORDS = {
+    "F103.material": {"wooden", "silken", "golden", "earthen"},
+    "F105.softC": {"noticeable", "traceable", "replaceable", "enforceable"},
+    "F105.softG": {"manageable", "changeable", "exchangeable", "knowledgeable"},
+    "F105.special": {"dyeing", "singeing", "canoeing", "hoeing"},
+    "F106.ie": {"tying", "lying", "dying", "vying"},
+    "F107.region": {"traveling", "canceled", "labeled", "modeling"},
+    "F111.bound": {"translate", "pretend", "subject", "disturb"},
+    "F117.voiced": {"decision", "exclusion", "confusion", "persuasion"},
+    "F117.quiet": {"extension", "suspension", "expansion", "comprehension"},
+    "F117.mit": {"submission", "transmission", "omission", "emission"},
+    "F118.choices": {"provincial", "spatial", "initial", "artificial"},
     "F079.oar": {"roar", "boar", "oar", "soar"},
     "F079.oor": {"door", "flooring", "floor", "indoor"},
     "F079.our": {"four", "course", "pour", "court"},
@@ -162,6 +186,36 @@ APPLICATION_WORDS = {
 # Identical spellings can represent different sounds or syllable structures. Pin each
 # selected set independently of form order so a replacement needs an explicit review.
 CONTEXT_PATTERNS = {
+    "F103.ing": "cooking folding jumping painting planting resting shouting waiting",
+    "F103.compare": "colder deeper faster higher louder older shorter sweeter",
+    "F103.person": "builder climber farmer gardener owner painter printer singer",
+    "F103.est": "coolest freshest kindest longest sharpest softest thickest wildest",
+    "F103.en": "blacken dampen darken harden sharpen shorten sweeten weaken",
+    "F105.drop": "diving hiding hiking riding saving sliding smiling trading",
+    "F105.keep": "careless homeless hopeless lifeless nameless shameless tireless useless",
+    "F106.plural": "babies bunnies cherries factories fairies hobbies libraries pennies",
+    "F106.past": "applied buried copied hurried married studied tried worried",
+    "F106.vowelS": "boys holidays jerseys journeys keys rays trays valleys",
+    "F106.vowelEd": "annoyed delayed displayed employed enjoyed played prayed sprayed",
+    "F106.keepIng": "applying burying copying hurrying replying studying trying worrying",
+    "F107.one": "chatting clapping dropping fitting hugging planning running tapping",
+    "F107.final": "committing controlling forgetting permitting referring regretting submitting upsetting",
+    "F107.weak": "answering entering gathering happening limiting listening visiting wondering",
+    "F111.dis": "disallow disappear disapprove disconnect dishonest disloyal disrespect distrust",
+    "F111.pre": "precook prejudge preorder preschool preselect pretest preview prewash",
+    "F111.non": "nondairy nonfat nonliving nonmember nonprofit nonsmoker nontoxic nonviolent",
+    "F111.sub": "subclass subdivide subheading submarine subsection subset subsoil subzero",
+    "F111.trans": "transatlantic transcontinental transform transnational transoceanic transpacific transplant transpolar",
+    "F114.ful": "colorful harmful joyful painful peaceful powerful wasteful wonderful",
+    "F114.less": "endless faultless mindless motionless restless sleepless speechless weightless",
+    "F114.ly": "evenly firmly gladly loudly neatly proudly quietly smoothly",
+    "F114.ness": "fairness fitness freshness illness kindness politeness softness weakness",
+    "F114.ment": "enjoyment equipment improvement investment payment shipment statement treatment",
+    "F114.fulLy": "beautifully cheerfully faithfully gracefully helpfully hopefully playfully truthfully",
+    "F117.doubleS": "compression confession depression discussion impression obsession possession progression",
+    "F118.cian": "electrician magician mathematician optician pediatrician politician statistician technician",
+    "F118.cial": "beneficial commercial facial financial glacial judicial official racial",
+    "F118.tial": "confidential consequential differential essential influential presidential residential substantial",
     "F079.or": "cork fork horn porch snort stork torch torn",
     "F079.ore": "bore chore core pore score swore tore wore",
     "F083.ur": "blur burn churn fur nurse slurp spur turf",
@@ -200,6 +254,8 @@ CONTEXT_PATTERNS = {
 
 # Contextual applications show an unmarked sentence, never the helper cue.
 CONTEXT_LINES = {
+    "singeing": 1, "hoeing": 1, "lying": 1, "vying": 1, "canceled": 1, "modeling": 1,
+    "pretend": 1, "disturb": 1, "exclusion": 1, "persuasion": 1, "spatial": 1, "artificial": 1,
     "dollar": 1, "bull": 1, "hull": 1, "dove": 1, "use": 2, "close": 2,
     "survey": 2, "reign": 1, "rein": 1, "neither": 1, "either": 1, "die": 1,
     "tries": 1, "replies": 1, "ties": 1, "lies": 1, "echoes": 1, "undergoes": 1,
@@ -208,6 +264,10 @@ CONTEXT_LINES = {
     "sheer": 1, "tire": 1, "mature": 1, "brochure": 1,
 }
 RELATED_LESSONS = {
+    "F103.person": "F114", "F105.keep": "F114", "F105.softC": "F115", "F105.softG": "F115",
+    "F105.special": "F106", "F106.ie": "F105", "F107.one": "F104", "F107.final": "F087",
+    "F111.bound": "F120", "F114.fulLy": "F103", "F117.voiced": "F039", "F117.doubleS": "F116",
+    "F118.tial": "F123",
     "F039.ture": "F119", "F052.ei": "F077", "F055.ey": "F052", "F059.yChange": "F106",
     "F059.keepIE": "F106", "F063.ou": "F042", "F074.al": "F041",
     "F083.ear": "F085", "F085.bear": "F083", "F086.ure": "F119",
@@ -232,8 +292,108 @@ AFTER_WORDS = {
 }
 
 
+# Source words and highlights belong to the private review after an attempt.
+# These rules describe only the approved words in this bank.
+WORD_CHANGES = {
+    "F103.ing": ("add", "ing"),
+    "F103.compare": ("add", "er"),
+    "F103.person": ("add", "er"),
+    "F103.est": ("add", "est"),
+    "F103.en": ("add", "en"),
+    "F103.material": ("add", "en"),
+    "F114.ful": ("add", "ful"),
+    "F114.less": ("add", "less"),
+    "F114.ly": ("add", "ly"),
+    "F114.ness": ("add", "ness"),
+    "F114.ment": ("add", "ment"),
+    "F114.fulLy": ("add", "ly"),
+    "F117.doubleS": ("add", "ion"),
+    "F105.drop": ("drop", "ing"),
+    "F105.keep": ("keepE", "less"),
+    "F105.softC": ("keepE", "able"),
+    "F105.softG": ("keepE", "able"),
+    "F105.special": ("keepE", "ing"),
+    "F106.plural": ("changeY", "es"),
+    "F106.past": ("changeY", "ed"),
+    "F106.vowelS": ("vowelY", "s"),
+    "F106.vowelEd": ("vowelY", "ed"),
+    "F106.keepIng": ("keepY", "ing"),
+    "F106.ie": ("ie", "ing"),
+    "F107.one": ("double", "ing"),
+    "F107.final": ("double", "ing"),
+    "F107.weak": ("single", "ing"),
+    "F107.region": ("regional", "variant"),
+    "F111.dis": ("prefix", "dis"),
+    "F111.pre": ("prefix", "pre"),
+    "F111.non": ("prefix", "non"),
+    "F111.sub": ("prefix", "sub"),
+    "F111.trans": ("prefix", "trans"),
+    "F111.bound": ("relative", "start"),
+    "F117.voiced": ("relative", "sion"),
+    "F118.cian": ("relative", "cian"),
+    "F118.cial": ("relative", "cial"),
+    "F118.tial": ("relative", "tial"),
+    "F118.choices": ("relative", "final"),
+    "F117.quiet": ("nd", "sion"),
+    "F117.mit": ("mit", "ssion"),
+}
+WORD_RELATIVES = {
+    "translate": "translation", "pretend": "pretending", "subject": "subjects", "disturb": "disturbing",
+    "decision": "decide", "exclusion": "exclude", "confusion": "confuse", "persuasion": "persuade",
+    "magician": "magic", "electrician": "electric", "technician": "technical", "statistician": "statistics",
+    "optician": "optics", "mathematician": "mathematics", "politician": "politics", "pediatrician": "pediatrics",
+    "official": "office", "commercial": "commerce", "beneficial": "benefit", "financial": "finance",
+    "facial": "face", "judicial": "judge", "racial": "race", "glacial": "glacier",
+    "residential": "residence", "confidential": "confidence", "influential": "influence",
+    "substantial": "substance", "presidential": "president", "essential": "essence",
+    "consequential": "consequence", "differential": "difference",
+    "provincial": "province", "spatial": "space", "initial": "initiate", "artificial": "artifice",
+}
+
+
+def comparison_parts(key, word):
+    """Return the base or related word and the precise written span to discuss."""
+    change, ending = WORD_CHANGES[key]
+    if change == "prefix":
+        return word[len(ending):], ["", ending, word[len(ending):]]
+    if ending == "start":
+        part = next(p for p in ("trans", "pre", "sub", "dis") if word.startswith(p))
+        return WORD_RELATIVES[word], ["", part, word[len(part):]]
+    if ending == "variant":
+        ending = "ing" if word.endswith("ing") else "ed"
+    if ending == "final":
+        ending = word[-4:]
+    stem = word[:-len(ending)]
+    if change == "relative":
+        return WORD_RELATIVES[word], [stem, ending, ""]
+    if change in {"keepE", "keepY", "vowelY", "single", "regional"}:
+        n = 2 if change == "vowelY" else 1
+        return stem, [stem[:-n], stem[-n:], ending]
+    if change == "drop":
+        return stem + "e", [stem, ending, ""]
+    if change in {"changeY", "ie"}:
+        return stem[:-1] + ("y" if change == "changeY" else "ie"), [stem[:-1], stem[-1:], ending]
+    if change == "double":
+        return stem[:-1], [stem[:-2], stem[-2:], ending]
+    if change in {"nd", "mit"}:
+        return stem + ("d" if change == "nd" else "t"), [stem, ending, ""]
+    if key == "F114.fulLy":
+        return stem, [stem[:-1], "ll", "y"]
+    if key == "F117.doubleS":
+        return stem, [stem[:-2], "ssion", ""]
+    return stem, [stem, ending, ""]
+
+
 def validate_review(key, item):
-    """Reject a misplaced vowel even if the three pieces form the right word."""
+    """Check the exact span and the comparison that follows an attempt."""
+    if key in WORD_CHANGES:
+        source, parts = comparison_parts(key, item["word"])
+        require(item.get("source_word") == source, key + " source word")
+        require(item.get("focus_part") == parts and "".join(parts) == item["word"], key + " review spelling")
+        require(isinstance(item.get("after"), str) and item["after"].startswith(f"Compare with {source}. ")
+                and len(item["after"].split()) >= 7, key + " review question")
+        return
+    require("source_word" not in item, key + " unexpected source word")
     parent, feature = key.split(".")
     if parent not in REVIEW_LESSONS:
         require("focus_part" not in item and "after" not in item, key + " unexpected review")
@@ -300,6 +460,7 @@ def matches_pattern(key, word):
 def validate_mixed_cues(focus):
     """An earlier phrase or learner sentence must not supply another target on that form."""
     for group, order in focus["mixed"].items():
+        sources = set()
         for form in "AB":
             entries = [focus["routes"][key] for key in order[form]]
             paired = {item["word"] for entry in entries if entry["kind"] == "pattern"
@@ -307,6 +468,10 @@ def validate_mixed_cues(focus):
             for entry in entries:
                 for direction, prompts in entry["forms"][form].items():
                     for item in prompts:
+                        if "source_word" in item:
+                            source = item["source_word"]
+                            require(source not in sources, f"{group} repeated source {source}")
+                            sources.add(source)
                         text = item["cue"] if direction == "spell" else " ".join(item.get("lines", []))
                         leaked = (tokens(text.replace("’", "'")) - {item["word"]}) & paired
                         require(not leaked, f"{group}.{form} mixed cue reveals {sorted(leaked)}")

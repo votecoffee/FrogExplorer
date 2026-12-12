@@ -33,15 +33,15 @@ class PhonicsAuditTests(unittest.TestCase):
 
     def test_focused_comparisons_preserve_the_original_pools(self):
         focus = self.report["focus"]
-        self.assertEqual(focus["pattern_and_join_count"], 504)
+        self.assertEqual(focus["pattern_and_join_count"], 744)
         self.assertEqual(focus["pattern_and_join_in_card_text"], [])
         self.assertEqual(focus["pattern_and_join_in_core"]["napkin"], "F089.A.spell.0")
         locations = focus["pattern_and_join_locations"]
         self.assertEqual(focus["pattern_and_join_in_practice_sentences"], [])
-        self.assertEqual(len(focus["still_observation_only"]), 12)
+        self.assertEqual(focus["still_observation_only"], ["F120", "F121", "F122", "F123"])
         self.assertEqual({w: data["core"] for w, data in locations.items() if data["core"]},
                          focus["pattern_and_join_in_core"])
-        self.assertEqual(len(focus["pattern_and_join_in_core"]), 44)
+        self.assertEqual(len(focus["pattern_and_join_in_core"]), 60)
         other = {word: ref for word, ref in focus["pattern_and_join_in_core"].items()
                  if locations[word]["focused"].startswith("F032.")}
         self.assertFalse(any(v["focused"].startswith("F034.") and w in {"age", "stage"}
@@ -56,9 +56,20 @@ class PhonicsAuditTests(unittest.TestCase):
 
     def test_private_review_targets(self):
         review = self.report["focus"]["private_review_targets"]
-        self.assertEqual(sum(len(v) for v in review.values()), 152)
+        self.assertEqual(sum(len(v) for v in review.values()), 436)
         self.assertEqual(review["F087"]["F087.family.A.read.0"], ["comp", "o", "sition"])
         self.assertEqual(review["F096"]["F096.al.B.spell.0"], ["ment", "al", ""])
+
+    def test_related_words_stay_visible_in_a_separate_inventory(self):
+        focus = self.report["focus"]
+        sources = focus["comparison_words"]
+        self.assertEqual((len(sources), sum(map(len, sources.values()))), (260, 284))
+        self.assertEqual(len(focus["shared_comparison_words"]), 24)
+        self.assertIn("try", focus["shared_comparison_words"])
+        self.assertEqual(sources["try"], {"F106.past.A.read.1": "tried", "F106.keepIng.A.spell.0": "trying"})
+        self.assertEqual(sources["vie"], {"F106.ie.B.read.0": "vying"})
+        self.assertEqual(sources["submit"]["F117.mit.A.spell.0"], "submission")
+        self.assertEqual(len(focus["comparison_words_in_core"]), 45)
 
     def test_earlier_family_and_memory_word_sources(self):
         focus = self.report["focus"]

@@ -67,6 +67,8 @@ win.filterList("Remember enough"); assert.ok(list.innerHTML.includes("F125"));
 let count=0;
 for(const [key,r] of Object.entries(b.focus.routes)){
   win.helperSheet(key); see("Form A"); see("Form B"); see(r.criterion); see("Print this sheet");
+  if(r.forms.A.spell?.[0]?.source_word)see("Base or related word from memory");
+  else absent("Base or related word from memory");
   for(const f of Object.values(r.forms))for(const prompts of Object.values(f)){
     for(const item of prompts){see(item.word); see(item.cue); if(item.answer)see(item.answer)}
   }
@@ -103,7 +105,7 @@ for(const [key,r] of Object.entries(b.focus.routes)){
     }
   }
 }
-assert.equal(count,652);
+assert.equal(count,816);
 let postCount=0;
 for(const [key,r] of Object.entries(b.focus.routes)){
  for(const [letter,formData] of Object.entries(r.forms)){
@@ -119,7 +121,14 @@ for(const [key,r] of Object.entries(b.focus.routes)){
     t.markTurn("H");
    }
    see("Review responses");t.reviewTurn(0);see("AFTER THE ATTEMPT");
-   see(dir==="spell"?"Target spelling":"Vowel or ending");
+   see(dir==="spell"?"Target spelling":items[0].source_word?"Reading the target part":"Vowel or ending");
+   if(items[0].source_word){
+    see("from memory before revealing the comparison");
+    see(key.startsWith("F118.")||["F111.bound","F117.voiced"].includes(key)?"Related word":"Base word");
+    if(key.startsWith("F107."))see("Stress");
+    if(["F103","F111","F114"].includes(key.split(".")[0]))see("Affix meaning");
+    if(dir==="read")absent("Spelling change");
+   }
    absent(dir==="read"?"Target spelling":"Vowel or ending");
    for(const [i,v] of items.entries()){
     const [left,part,right]=v.focus_part;
@@ -131,7 +140,22 @@ for(const [key,r] of Object.entries(b.focus.routes)){
   }
  }
 }
-assert.equal(postCount,152);
+assert.equal(postCount,436);
+const wordChange=fresh();
+activate(wordChange,"F106.past","spell");wordChange.markTurn("I");
+wordChange.setup("F106","F106.keepIng");see("A related word was opened earlier");
+absent("These items will count as rehearsal");absent("Compare with hurry.");
+activate(wordChange,"F106.keepIng","read");absent("rehearsal only");
+wordChange.markTurn("H");see("hurrying");absent("rehearsal only");
+wordChange.markTurn("I");wordChange.plan();see("Check again");
+wordChange.setup("F106","F106.past");see("These items will count as rehearsal");
+activate(wordChange,"F106.plural","spell");wordChange.markTurn("I");wordChange.reviewTurn(2);
+see("Spelling change");absent("Compare with penny.");
+for(const field of [0,1,2,3])controls["review-0-"+field]={textContent:""};
+wordChange.saveReview(2,0,0,"As expected");wordChange.saveReview(2,0,1,"Recovered");
+wordChange.saveReview(2,0,2,"Needs practice");wordChange.saveReview(2,0,3,"Understood");
+wordChange.plan();see("Base word · Recovered");see("Spelling change · Needs practice");
+see("Word meaning · Understood");absent("<b>Practice</b>");
 const review=fresh();
 activate(review,"F087.family","read");review.markTurn("I");review.reviewTurn(0);
 see("Stress");absent("Compare compose");absent("Target spelling");
@@ -161,6 +185,8 @@ for(const [group,visit] of Object.entries(b.focus.mixed)){
   for(const f of ["A","B"])for(const d of ["spell","read"]){
     const t=fresh();
     compare(t,group,f,d,true); see("Print this sheet");
+    const rows=visit[f].filter(key=>b.focus.routes[key].forms[f][d][0].source_word);
+    assert.equal((app.innerHTML.match(/Base or related word from memory/g)||[]).length,rows.length);
     for(const key of visit[f]){
       for(const item of b.focus.routes[key].forms[f][d]){
         see(item.word);
@@ -190,7 +216,7 @@ for(const [group,visit] of Object.entries(b.focus.mixed)){
     mixedCount++;
   }
 }
-assert.equal(mixedCount,156);
+assert.equal(mixedCount,208);
 for(const root of ["break","great","steak"]){
  for(const dir of ["read","spell"]){
   const t=fresh(),key="F077."+root;

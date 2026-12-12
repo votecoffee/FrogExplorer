@@ -6620,14 +6620,6 @@
   "focus": {
     "version": 1,
     "review_only": [
-      "F103",
-      "F105",
-      "F106",
-      "F107",
-      "F111",
-      "F114",
-      "F117",
-      "F118",
       "F120",
       "F121",
       "F122",
@@ -14794,6 +14786,4040 @@
             ]
           }
         }
+      },
+      "F103.ing": {
+        "title": "Keep the whole base before ing",
+        "kind": "pattern",
+        "teach": "Build help and add ing on a separate tile. Read the two parts together and uncover the whole base.",
+        "transfer": "Write “We are helping.” Change the subject and say the new line. Cover ing to find the action.",
+        "criterion": "Check that the whole base stays when ing is added. If the base itself is uncertain, check it on its own. An error in the ending alone is separate. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "planting",
+                "cue": "we are planting seeds",
+                "source_word": "plant",
+                "focus_part": [
+                  "plant",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with plant. Find the action word. Put ing after the complete base and describe the action."
+              },
+              {
+                "word": "painting",
+                "cue": "she is painting a sign",
+                "source_word": "paint",
+                "focus_part": [
+                  "paint",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with paint. Find the action word. Put ing after the complete base and describe the action."
+              }
+            ],
+            "read": [
+              {
+                "word": "waiting",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "wait",
+                "focus_part": [
+                  "wait",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with wait. Find the action word. Put ing after the complete base and describe the action."
+              },
+              {
+                "word": "folding",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "fold",
+                "focus_part": [
+                  "fold",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with fold. Find the action word. Put ing after the complete base and describe the action."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "shouting",
+                "cue": "the crowd is shouting together",
+                "source_word": "shout",
+                "focus_part": [
+                  "shout",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with shout. Find the action word. Put ing after the complete base and describe the action."
+              },
+              {
+                "word": "jumping",
+                "cue": "we are jumping high",
+                "source_word": "jump",
+                "focus_part": [
+                  "jump",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with jump. Find the action word. Put ing after the complete base and describe the action."
+              }
+            ],
+            "read": [
+              {
+                "word": "cooking",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "cook",
+                "focus_part": [
+                  "cook",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with cook. Find the action word. Put ing after the complete base and describe the action."
+              },
+              {
+                "word": "resting",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "rest",
+                "focus_part": [
+                  "rest",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with rest. Find the action word. Put ing after the complete base and describe the action."
+              }
+            ]
+          }
+        }
+      },
+      "F103.compare": {
+        "title": "Comparative er with an unchanged base",
+        "kind": "pattern",
+        "teach": "Compare tall with taller. Point to two buildings and use er to tell which has more height. Remove er to check the base.",
+        "transfer": "Compare two buildings in writing. Circle er in taller and show what is left when you hide it.",
+        "criterion": "Check er for a comparison between two things and keep the base intact. Leave a noun naming a person for a separate check. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "louder",
+                "cue": "this drum is louder than that one",
+                "source_word": "loud",
+                "focus_part": [
+                  "loud",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with loud. Identify the quality first. Add er to compare two things."
+              },
+              {
+                "word": "deeper",
+                "cue": "the river is deeper here",
+                "source_word": "deep",
+                "focus_part": [
+                  "deep",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with deep. Identify the quality first. Add er to compare two things."
+              }
+            ],
+            "read": [
+              {
+                "word": "sweeter",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "sweet",
+                "focus_part": [
+                  "sweet",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with sweet. Identify the quality first. Add er to compare two things."
+              },
+              {
+                "word": "older",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "old",
+                "focus_part": [
+                  "old",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with old. Identify the quality first. Add er to compare two things."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "shorter",
+                "cue": "one trail is shorter than the other",
+                "source_word": "short",
+                "focus_part": [
+                  "short",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with short. Identify the quality first. Add er to compare two things."
+              },
+              {
+                "word": "faster",
+                "cue": "the new bus is faster than ours",
+                "source_word": "fast",
+                "focus_part": [
+                  "fast",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with fast. Identify the quality first. Add er to compare two things."
+              }
+            ],
+            "read": [
+              {
+                "word": "colder",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "cold",
+                "focus_part": [
+                  "cold",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with cold. Identify the quality first. Add er to compare two things."
+              },
+              {
+                "word": "higher",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "high",
+                "focus_part": [
+                  "high",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with high. Identify the quality first. Add er to compare two things."
+              }
+            ]
+          }
+        }
+      },
+      "F103.person": {
+        "title": "Er naming someone who acts",
+        "kind": "pattern",
+        "teach": "Build read and reader. Ask who does the action. Contrast the job of er in taller.",
+        "transfer": "Write “The reader took a turn.” Cover er and read the remaining verb. Explain who did what.",
+        "criterion": "Attend to er naming a person. Ask for the action after the attempt. Keep comparison and silent letters in the base separate. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "farmer",
+                "cue": "a farmer grows crops",
+                "source_word": "farm",
+                "focus_part": [
+                  "farm",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with farm. Find the action. Which person does it? Attach er without losing a letter."
+              },
+              {
+                "word": "painter",
+                "cue": "a portrait painter",
+                "source_word": "paint",
+                "focus_part": [
+                  "paint",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with paint. Find the action. Which person does it? Attach er without losing a letter."
+              }
+            ],
+            "read": [
+              {
+                "word": "singer",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "sing",
+                "focus_part": [
+                  "sing",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with sing. Find the action. Which person does it? Attach er without losing a letter."
+              },
+              {
+                "word": "printer",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "print",
+                "focus_part": [
+                  "print",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with print. Find the action. Which person does it? Attach er without losing a letter."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "gardener",
+                "cue": "a gardener grows flowers",
+                "source_word": "garden",
+                "focus_part": [
+                  "garden",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with garden. Find the action. Which person does it? Attach er without losing a letter."
+              },
+              {
+                "word": "climber",
+                "cue": "a mountain climber",
+                "source_word": "climb",
+                "focus_part": [
+                  "climb",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with climb. Find the action. Which person does it? Attach er without losing a letter."
+              }
+            ],
+            "read": [
+              {
+                "word": "owner",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "own",
+                "focus_part": [
+                  "own",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with own. Find the action. Which person does it? Attach er without losing a letter."
+              },
+              {
+                "word": "builder",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "build",
+                "focus_part": [
+                  "build",
+                  "er",
+                  ""
+                ],
+                "after": "Compare with build. Find the action. Which person does it? Attach er without losing a letter."
+              }
+            ]
+          }
+        },
+        "related": "F114"
+      },
+      "F103.est": {
+        "title": "Superlative est with an unchanged base",
+        "kind": "pattern",
+        "teach": "Set out three objects of different heights. Add est to tall. Point to one object and explain what tallest tells us.",
+        "transfer": "Write a caption for the tallest of three buildings. Separate the ending and recover tall.",
+        "criterion": "Check est when selecting an extreme from a set. Keep a missing sound in a final cluster separate from uncertainty about the base. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "softest",
+                "cue": "the softest of three blankets",
+                "source_word": "soft",
+                "focus_part": [
+                  "soft",
+                  "est",
+                  ""
+                ],
+                "after": "Compare with soft. Recover the describing word. Add est to pick out an extreme in a set."
+              },
+              {
+                "word": "kindest",
+                "cue": "the kindest of the neighbors",
+                "source_word": "kind",
+                "focus_part": [
+                  "kind",
+                  "est",
+                  ""
+                ],
+                "after": "Compare with kind. Recover the describing word. Add est to pick out an extreme in a set."
+              }
+            ],
+            "read": [
+              {
+                "word": "sharpest",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "sharp",
+                "focus_part": [
+                  "sharp",
+                  "est",
+                  ""
+                ],
+                "after": "Compare with sharp. Recover the describing word. Add est to pick out an extreme in a set."
+              },
+              {
+                "word": "thickest",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "thick",
+                "focus_part": [
+                  "thick",
+                  "est",
+                  ""
+                ],
+                "after": "Compare with thick. Recover the describing word. Add est to pick out an extreme in a set."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "coolest",
+                "cue": "the coolest day of the week",
+                "source_word": "cool",
+                "focus_part": [
+                  "cool",
+                  "est",
+                  ""
+                ],
+                "after": "Compare with cool. Recover the describing word. Add est to pick out an extreme in a set."
+              },
+              {
+                "word": "freshest",
+                "cue": "the freshest of the rolls",
+                "source_word": "fresh",
+                "focus_part": [
+                  "fresh",
+                  "est",
+                  ""
+                ],
+                "after": "Compare with fresh. Recover the describing word. Add est to pick out an extreme in a set."
+              }
+            ],
+            "read": [
+              {
+                "word": "wildest",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "wild",
+                "focus_part": [
+                  "wild",
+                  "est",
+                  ""
+                ],
+                "after": "Compare with wild. Recover the describing word. Add est to pick out an extreme in a set."
+              },
+              {
+                "word": "longest",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "long",
+                "focus_part": [
+                  "long",
+                  "est",
+                  ""
+                ],
+                "after": "Compare with long. Recover the describing word. Add est to pick out an extreme in a set."
+              }
+            ]
+          }
+        }
+      },
+      "F103.en": {
+        "title": "En meaning to make or become",
+        "kind": "pattern",
+        "teach": "Read thick and thicken. Mark the base. Show how the second word describes a change.",
+        "transfer": "Write a recipe step with thicken. Cover en and say what the food becomes.",
+        "criterion": "Check the unchanged base plus en in a verb. Accept a light final vowel or syllabic n. Check an adjective about a material separately. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "harden",
+                "cue": "let the clay harden",
+                "source_word": "hard",
+                "focus_part": [
+                  "hard",
+                  "en",
+                  ""
+                ],
+                "after": "Compare with hard. Find the quality or state and show how en makes a verb of change."
+              },
+              {
+                "word": "darken",
+                "cue": "the clouds darken the sky",
+                "source_word": "dark",
+                "focus_part": [
+                  "dark",
+                  "en",
+                  ""
+                ],
+                "after": "Compare with dark. Find the quality or state and show how en makes a verb of change."
+              }
+            ],
+            "read": [
+              {
+                "word": "shorten",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "short",
+                "focus_part": [
+                  "short",
+                  "en",
+                  ""
+                ],
+                "after": "Compare with short. Find the quality or state and show how en makes a verb of change."
+              },
+              {
+                "word": "weaken",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "weak",
+                "focus_part": [
+                  "weak",
+                  "en",
+                  ""
+                ],
+                "after": "Compare with weak. Find the quality or state and show how en makes a verb of change."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "sweeten",
+                "cue": "to sweeten the tea",
+                "source_word": "sweet",
+                "focus_part": [
+                  "sweet",
+                  "en",
+                  ""
+                ],
+                "after": "Compare with sweet. Find the quality or state and show how en makes a verb of change."
+              },
+              {
+                "word": "sharpen",
+                "cue": "to sharpen a pencil",
+                "source_word": "sharp",
+                "focus_part": [
+                  "sharp",
+                  "en",
+                  ""
+                ],
+                "after": "Compare with sharp. Find the quality or state and show how en makes a verb of change."
+              }
+            ],
+            "read": [
+              {
+                "word": "blacken",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "black",
+                "focus_part": [
+                  "black",
+                  "en",
+                  ""
+                ],
+                "after": "Compare with black. Find the quality or state and show how en makes a verb of change."
+              },
+              {
+                "word": "dampen",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "damp",
+                "focus_part": [
+                  "damp",
+                  "en",
+                  ""
+                ],
+                "after": "Compare with damp. Find the quality or state and show how en makes a verb of change."
+              }
+            ]
+          }
+        }
+      },
+      "F103.material": {
+        "title": "En in descriptions of materials",
+        "kind": "application",
+        "teach": "Set wool beside woolen. Find the material in the describing word. Allow woollen as another spelling.",
+        "transfer": "Label a coat with a material and a related describing word. Point out the lighter final syllable.",
+        "criterion": "Check the material meaning in this word alone. Some of these forms have other meanings. A light vowel in the ending is acceptable.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "wooden",
+                "cue": "a wooden chair",
+                "source_word": "wood",
+                "focus_part": [
+                  "wood",
+                  "en",
+                  ""
+                ],
+                "after": "Compare with wood. Name the material, then add en and describe what the object is made of."
+              }
+            ],
+            "read": [
+              {
+                "word": "silken",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "silk",
+                "focus_part": [
+                  "silk",
+                  "en",
+                  ""
+                ],
+                "after": "Compare with silk. Name the material, then add en and describe what the object is made of."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "golden",
+                "cue": "a golden ring",
+                "source_word": "gold",
+                "focus_part": [
+                  "gold",
+                  "en",
+                  ""
+                ],
+                "after": "Compare with gold. Name the material, then add en and describe what the object is made of."
+              }
+            ],
+            "read": [
+              {
+                "word": "earthen",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "earth",
+                "focus_part": [
+                  "earth",
+                  "en",
+                  ""
+                ],
+                "after": "Compare with earth. Name the material, then add en and describe what the object is made of."
+              }
+            ]
+          }
+        }
+      },
+      "F105.drop": {
+        "title": "Drop final e before ing",
+        "kind": "pattern",
+        "teach": "Build make. Take away e before attaching ing. Read making. Put e back when you recover the base.",
+        "transfer": "Write “We are making a map.” Hide ing and rebuild make. Compare with a base that needs no change.",
+        "criterion": "Check the missing base e only after confirming that the learner knows the original spelling. Keep spelling the ending and reading the long vowel separate. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "hiding",
+                "cue": "a bird is hiding nearby",
+                "source_word": "hide",
+                "focus_part": [
+                  "hid",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with hide. Restore final e to recover the base. Remove it before ing."
+              },
+              {
+                "word": "saving",
+                "cue": "we are saving water",
+                "source_word": "save",
+                "focus_part": [
+                  "sav",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with save. Restore final e to recover the base. Remove it before ing."
+              }
+            ],
+            "read": [
+              {
+                "word": "riding",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "ride",
+                "focus_part": [
+                  "rid",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with ride. Restore final e to recover the base. Remove it before ing."
+              },
+              {
+                "word": "smiling",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "smile",
+                "focus_part": [
+                  "smil",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with smile. Restore final e to recover the base. Remove it before ing."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "sliding",
+                "cue": "the children are sliding downhill",
+                "source_word": "slide",
+                "focus_part": [
+                  "slid",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with slide. Restore final e to recover the base. Remove it before ing."
+              },
+              {
+                "word": "trading",
+                "cue": "the team is trading cards",
+                "source_word": "trade",
+                "focus_part": [
+                  "trad",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with trade. Restore final e to recover the base. Remove it before ing."
+              }
+            ],
+            "read": [
+              {
+                "word": "diving",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "dive",
+                "focus_part": [
+                  "div",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with dive. Restore final e to recover the base. Remove it before ing."
+              },
+              {
+                "word": "hiking",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "hike",
+                "focus_part": [
+                  "hik",
+                  "ing",
+                  ""
+                ],
+                "after": "Compare with hike. Restore final e to recover the base. Remove it before ing."
+              }
+            ]
+          }
+        }
+      },
+      "F105.keep": {
+        "title": "Keep final e before less",
+        "kind": "pattern",
+        "teach": "Build safe and safely. Point to the l after the e. Compare hope with hopeful. Add less to shape and keep the whole base.",
+        "transfer": "Sketch a shapeless cloud. Write a label, cover less and recover shape.",
+        "criterion": "Check that the e before less survives. A mistake in the suffix alone belongs to a separate less check. Avoid an inference from the vowel sound alone. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "nameless",
+                "cue": "a nameless character",
+                "source_word": "name",
+                "focus_part": [
+                  "nam",
+                  "e",
+                  "less"
+                ],
+                "after": "Compare with name. Find the final e of the base. Keep it when adding less."
+              },
+              {
+                "word": "careless",
+                "cue": "a careless mistake",
+                "source_word": "care",
+                "focus_part": [
+                  "car",
+                  "e",
+                  "less"
+                ],
+                "after": "Compare with care. Find the final e of the base. Keep it when adding less."
+              }
+            ],
+            "read": [
+              {
+                "word": "lifeless",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "life",
+                "focus_part": [
+                  "lif",
+                  "e",
+                  "less"
+                ],
+                "after": "Compare with life. Find the final e of the base. Keep it when adding less."
+              },
+              {
+                "word": "homeless",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "home",
+                "focus_part": [
+                  "hom",
+                  "e",
+                  "less"
+                ],
+                "after": "Compare with home. Find the final e of the base. Keep it when adding less."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "shameless",
+                "cue": "a shameless boast",
+                "source_word": "shame",
+                "focus_part": [
+                  "sham",
+                  "e",
+                  "less"
+                ],
+                "after": "Compare with shame. Find the final e of the base. Keep it when adding less."
+              },
+              {
+                "word": "tireless",
+                "cue": "a tireless volunteer",
+                "source_word": "tire",
+                "focus_part": [
+                  "tir",
+                  "e",
+                  "less"
+                ],
+                "after": "Compare with tire. Find the final e of the base. Keep it when adding less."
+              }
+            ],
+            "read": [
+              {
+                "word": "hopeless",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "hope",
+                "focus_part": [
+                  "hop",
+                  "e",
+                  "less"
+                ],
+                "after": "Compare with hope. Find the final e of the base. Keep it when adding less."
+              },
+              {
+                "word": "useless",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "use",
+                "focus_part": [
+                  "us",
+                  "e",
+                  "less"
+                ],
+                "after": "Compare with use. Find the final e of the base. Keep it when adding less."
+              }
+            ]
+          }
+        },
+        "related": "F114"
+      },
+      "F105.softC": {
+        "title": "Keep e to preserve soft c before able",
+        "kind": "application",
+        "teach": "Underline ce in service. Add able to make serviceable. Listen to the sound of c before you cover the suffix.",
+        "transfer": "Write a note about a serviceable tool. Remove able and recover service with its e.",
+        "criterion": "Check the preserved e and the sound of c separately. Confirm the spoken meaning. Keep the result tied to this word.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "noticeable",
+                "cue": "a noticeable change",
+                "source_word": "notice",
+                "focus_part": [
+                  "notic",
+                  "e",
+                  "able"
+                ],
+                "after": "Compare with notice. Find ce and keep e before able so that c keeps its soft sound."
+              }
+            ],
+            "read": [
+              {
+                "word": "traceable",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "trace",
+                "focus_part": [
+                  "trac",
+                  "e",
+                  "able"
+                ],
+                "after": "Compare with trace. Find ce and keep e before able so that c keeps its soft sound."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "replaceable",
+                "cue": "a replaceable part",
+                "source_word": "replace",
+                "focus_part": [
+                  "replac",
+                  "e",
+                  "able"
+                ],
+                "after": "Compare with replace. Find ce and keep e before able so that c keeps its soft sound."
+              }
+            ],
+            "read": [
+              {
+                "word": "enforceable",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "enforce",
+                "focus_part": [
+                  "enforc",
+                  "e",
+                  "able"
+                ],
+                "after": "Compare with enforce. Find ce and keep e before able so that c keeps its soft sound."
+              }
+            ]
+          }
+        },
+        "related": "F115"
+      },
+      "F105.softG": {
+        "title": "Keep e to preserve soft g before able",
+        "kind": "application",
+        "teach": "Read recharge and rechargeable. Leave e in place when adding able. Listen to the final sound of the base.",
+        "transfer": "Write a note about a rechargeable battery. Mark the e that helps keep the sound of g and cover the suffix.",
+        "criterion": "Check ge before able in this word. Accept familiar pronunciations. Discuss the meaning of the whole adjective separately.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "manageable",
+                "cue": "a manageable task",
+                "source_word": "manage",
+                "focus_part": [
+                  "manag",
+                  "e",
+                  "able"
+                ],
+                "after": "Compare with manage. Keep ge together before able. Listen to the final sound of the base."
+              }
+            ],
+            "read": [
+              {
+                "word": "changeable",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "change",
+                "focus_part": [
+                  "chang",
+                  "e",
+                  "able"
+                ],
+                "after": "Compare with change. Keep ge together before able. Listen to the final sound of the base."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "exchangeable",
+                "cue": "an exchangeable ticket",
+                "source_word": "exchange",
+                "focus_part": [
+                  "exchang",
+                  "e",
+                  "able"
+                ],
+                "after": "Compare with exchange. Keep ge together before able. Listen to the final sound of the base."
+              }
+            ],
+            "read": [
+              {
+                "word": "knowledgeable",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "knowledge",
+                "focus_part": [
+                  "knowledg",
+                  "e",
+                  "able"
+                ],
+                "after": "Compare with knowledge. Keep ge together before able. Listen to the final sound of the base."
+              }
+            ]
+          }
+        },
+        "related": "F115"
+      },
+      "F105.special": {
+        "title": "Keeping e in selected ing words",
+        "kind": "application",
+        "teach": "Compare dye with die. Keep the e of dye before ing to identify coloring. Study singe and singeing separately.",
+        "transfer": "Use dyeing in a sentence about cloth. Hide the ending and identify the base before rebuilding it.",
+        "criterion": "Check this exact word. The retained letters serve different purposes. Use context and avoid extending a single explanation to every example.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "dyeing",
+                "cue": "we are dyeing fabric",
+                "source_word": "dye",
+                "focus_part": [
+                  "dy",
+                  "e",
+                  "ing"
+                ],
+                "after": "Compare with dye. Remove ing and check what the ending of the original word contributes. Contrast the word for coloring with the word for losing life."
+              }
+            ],
+            "read": [
+              {
+                "word": "singeing",
+                "cue": "Check singeing in the sense of slight burning. Compare with making music only after reading.",
+                "lines": [
+                  "The heat is singeing the cloth."
+                ],
+                "source_word": "singe",
+                "focus_part": [
+                  "sing",
+                  "e",
+                  "ing"
+                ],
+                "after": "Compare with singe. Remove ing and check what the ending of the original word contributes. Compare the result if the final e is removed. The meaning would shift to making music."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "canoeing",
+                "cue": "the group is canoeing today",
+                "source_word": "canoe",
+                "focus_part": [
+                  "cano",
+                  "e",
+                  "ing"
+                ],
+                "after": "Compare with canoe. Remove ing and check what the ending of the original word contributes. Trace oe in the name of the boat."
+              }
+            ],
+            "read": [
+              {
+                "word": "hoeing",
+                "cue": "Check hoeing in the sense of using a garden tool.",
+                "lines": [
+                  "We are hoeing the soil."
+                ],
+                "source_word": "hoe",
+                "focus_part": [
+                  "ho",
+                  "e",
+                  "ing"
+                ],
+                "after": "Compare with hoe. Remove ing and check what the ending of the original word contributes. Trace oe in the name of the tool."
+              }
+            ]
+          }
+        },
+        "related": "F106"
+      },
+      "F106.plural": {
+        "title": "Consonant plus y before a plural ending",
+        "kind": "pattern",
+        "teach": "Build city. Replace y with i and add es to make cities. Mark the consonant just before y in the base.",
+        "transfer": "Write the names of two cities. Cover ies and restore the y of city.",
+        "criterion": "Ask for one before explaining the plural. Check the y change separately from choosing the plural ending and saying its last sound. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "pennies",
+                "cue": "two shiny pennies",
+                "source_word": "penny",
+                "focus_part": [
+                  "penn",
+                  "i",
+                  "es"
+                ],
+                "after": "Compare with penny. Name one. Replace y with i before adding es to name more than one."
+              },
+              {
+                "word": "hobbies",
+                "cue": "several favorite hobbies",
+                "source_word": "hobby",
+                "focus_part": [
+                  "hobb",
+                  "i",
+                  "es"
+                ],
+                "after": "Compare with hobby. Name one. Replace y with i before adding es to name more than one."
+              }
+            ],
+            "read": [
+              {
+                "word": "bunnies",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "bunny",
+                "focus_part": [
+                  "bunn",
+                  "i",
+                  "es"
+                ],
+                "after": "Compare with bunny. Name one. Replace y with i before adding es to name more than one."
+              },
+              {
+                "word": "fairies",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "fairy",
+                "focus_part": [
+                  "fair",
+                  "i",
+                  "es"
+                ],
+                "after": "Compare with fairy. Name one. Replace y with i before adding es to name more than one."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "babies",
+                "cue": "three small babies",
+                "source_word": "baby",
+                "focus_part": [
+                  "bab",
+                  "i",
+                  "es"
+                ],
+                "after": "Compare with baby. Name one. Replace y with i before adding es to name more than one."
+              },
+              {
+                "word": "libraries",
+                "cue": "two public libraries",
+                "source_word": "library",
+                "focus_part": [
+                  "librar",
+                  "i",
+                  "es"
+                ],
+                "after": "Compare with library. Name one. Replace y with i before adding es to name more than one."
+              }
+            ],
+            "read": [
+              {
+                "word": "cherries",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "cherry",
+                "focus_part": [
+                  "cherr",
+                  "i",
+                  "es"
+                ],
+                "after": "Compare with cherry. Name one. Replace y with i before adding es to name more than one."
+              },
+              {
+                "word": "factories",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "factory",
+                "focus_part": [
+                  "factor",
+                  "i",
+                  "es"
+                ],
+                "after": "Compare with factory. Name one. Replace y with i before adding es to name more than one."
+              }
+            ]
+          }
+        }
+      },
+      "F106.past": {
+        "title": "Change final y before ed",
+        "kind": "pattern",
+        "teach": "Build cry and cried. Cover ed. Replace i with y to recover cry. Compare a word ending in a vowel plus y.",
+        "transfer": "Write “We cried with joy.” Cover the past ending, restore cry and explain the change.",
+        "criterion": "Check the change to i before ed. Confirm the base and keep the final sound of ed separate. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "hurried",
+                "cue": "we hurried home",
+                "source_word": "hurry",
+                "focus_part": [
+                  "hurr",
+                  "i",
+                  "ed"
+                ],
+                "after": "Compare with hurry. Recover the present form. After a consonant, replace y with i before ed."
+              },
+              {
+                "word": "buried",
+                "cue": "the dog buried a bone",
+                "source_word": "bury",
+                "focus_part": [
+                  "bur",
+                  "i",
+                  "ed"
+                ],
+                "after": "Compare with bury. Recover the present form. After a consonant, replace y with i before ed."
+              }
+            ],
+            "read": [
+              {
+                "word": "married",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "marry",
+                "focus_part": [
+                  "marr",
+                  "i",
+                  "ed"
+                ],
+                "after": "Compare with marry. Recover the present form. After a consonant, replace y with i before ed."
+              },
+              {
+                "word": "tried",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "try",
+                "focus_part": [
+                  "tr",
+                  "i",
+                  "ed"
+                ],
+                "after": "Compare with try. Recover the present form. After a consonant, replace y with i before ed."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "studied",
+                "cue": "they studied the stars",
+                "source_word": "study",
+                "focus_part": [
+                  "stud",
+                  "i",
+                  "ed"
+                ],
+                "after": "Compare with study. Recover the present form. After a consonant, replace y with i before ed."
+              },
+              {
+                "word": "applied",
+                "cue": "she applied for a job",
+                "source_word": "apply",
+                "focus_part": [
+                  "appl",
+                  "i",
+                  "ed"
+                ],
+                "after": "Compare with apply. Recover the present form. After a consonant, replace y with i before ed."
+              }
+            ],
+            "read": [
+              {
+                "word": "worried",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "worry",
+                "focus_part": [
+                  "worr",
+                  "i",
+                  "ed"
+                ],
+                "after": "Compare with worry. Recover the present form. After a consonant, replace y with i before ed."
+              },
+              {
+                "word": "copied",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "copy",
+                "focus_part": [
+                  "cop",
+                  "i",
+                  "ed"
+                ],
+                "after": "Compare with copy. Recover the present form. After a consonant, replace y with i before ed."
+              }
+            ]
+          }
+        }
+      },
+      "F106.vowelS": {
+        "title": "Keep vowel plus y before plural s",
+        "kind": "pattern",
+        "teach": "Mark ay in day. Add s to make days. Compare city and cities only after the first attempt.",
+        "transfer": "Write a note about rainy days. Separate the plural s and check the two letters that stay together.",
+        "criterion": "Check that y remains after a vowel letter. Keep the decision about number separate from the written base. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "boys",
+                "cue": "three boys arrived",
+                "source_word": "boy",
+                "focus_part": [
+                  "b",
+                  "oy",
+                  "s"
+                ],
+                "after": "Compare with boy. Find the vowel letter before y. Keep y when adding plural s."
+              },
+              {
+                "word": "trays",
+                "cue": "a stack of trays",
+                "source_word": "tray",
+                "focus_part": [
+                  "tr",
+                  "ay",
+                  "s"
+                ],
+                "after": "Compare with tray. Find the vowel letter before y. Keep y when adding plural s."
+              }
+            ],
+            "read": [
+              {
+                "word": "keys",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "key",
+                "focus_part": [
+                  "k",
+                  "ey",
+                  "s"
+                ],
+                "after": "Compare with key. Find the vowel letter before y. Keep y when adding plural s."
+              },
+              {
+                "word": "rays",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "ray",
+                "focus_part": [
+                  "r",
+                  "ay",
+                  "s"
+                ],
+                "after": "Compare with ray. Find the vowel letter before y. Keep y when adding plural s."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "journeys",
+                "cue": "two long journeys",
+                "source_word": "journey",
+                "focus_part": [
+                  "journ",
+                  "ey",
+                  "s"
+                ],
+                "after": "Compare with journey. Find the vowel letter before y. Keep y when adding plural s."
+              },
+              {
+                "word": "holidays",
+                "cue": "several spring holidays",
+                "source_word": "holiday",
+                "focus_part": [
+                  "holid",
+                  "ay",
+                  "s"
+                ],
+                "after": "Compare with holiday. Find the vowel letter before y. Keep y when adding plural s."
+              }
+            ],
+            "read": [
+              {
+                "word": "valleys",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "valley",
+                "focus_part": [
+                  "vall",
+                  "ey",
+                  "s"
+                ],
+                "after": "Compare with valley. Find the vowel letter before y. Keep y when adding plural s."
+              },
+              {
+                "word": "jerseys",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "jersey",
+                "focus_part": [
+                  "jers",
+                  "ey",
+                  "s"
+                ],
+                "after": "Compare with jersey. Find the vowel letter before y. Keep y when adding plural s."
+              }
+            ]
+          }
+        }
+      },
+      "F106.vowelEd": {
+        "title": "Keep vowel plus y before ed",
+        "kind": "pattern",
+        "teach": "Keep ay together in stay. Attach ed to make stayed. Ask which letter comes just before y.",
+        "transfer": "Write “We stayed for lunch.” Cover ed and recover the base. Compare with cried on a later visit.",
+        "criterion": "Check the intact vowel plus y before ed. Check the sound of the last consonant separately. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "enjoyed",
+                "cue": "we enjoyed the show",
+                "source_word": "enjoy",
+                "focus_part": [
+                  "enj",
+                  "oy",
+                  "ed"
+                ],
+                "after": "Compare with enjoy. Find the vowel letter before y. Keep y before ed."
+              },
+              {
+                "word": "delayed",
+                "cue": "rain delayed the game",
+                "source_word": "delay",
+                "focus_part": [
+                  "del",
+                  "ay",
+                  "ed"
+                ],
+                "after": "Compare with delay. Find the vowel letter before y. Keep y before ed."
+              }
+            ],
+            "read": [
+              {
+                "word": "prayed",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "pray",
+                "focus_part": [
+                  "pr",
+                  "ay",
+                  "ed"
+                ],
+                "after": "Compare with pray. Find the vowel letter before y. Keep y before ed."
+              },
+              {
+                "word": "displayed",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "display",
+                "focus_part": [
+                  "displ",
+                  "ay",
+                  "ed"
+                ],
+                "after": "Compare with display. Find the vowel letter before y. Keep y before ed."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "annoyed",
+                "cue": "the buzz annoyed me",
+                "source_word": "annoy",
+                "focus_part": [
+                  "ann",
+                  "oy",
+                  "ed"
+                ],
+                "after": "Compare with annoy. Find the vowel letter before y. Keep y before ed."
+              },
+              {
+                "word": "sprayed",
+                "cue": "they sprayed water",
+                "source_word": "spray",
+                "focus_part": [
+                  "spr",
+                  "ay",
+                  "ed"
+                ],
+                "after": "Compare with spray. Find the vowel letter before y. Keep y before ed."
+              }
+            ],
+            "read": [
+              {
+                "word": "employed",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "employ",
+                "focus_part": [
+                  "empl",
+                  "oy",
+                  "ed"
+                ],
+                "after": "Compare with employ. Find the vowel letter before y. Keep y before ed."
+              },
+              {
+                "word": "played",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "play",
+                "focus_part": [
+                  "pl",
+                  "ay",
+                  "ed"
+                ],
+                "after": "Compare with play. Find the vowel letter before y. Keep y before ed."
+              }
+            ]
+          }
+        }
+      },
+      "F106.keepIng": {
+        "title": "Keep consonant plus y before ing",
+        "kind": "pattern",
+        "teach": "Build cry and crying. Keep y before ing. Compare cried and explain which ending is different.",
+        "transfer": "Write “The baby is crying.” Cover ing and find the complete base.",
+        "criterion": "Check y before ing after a consonant. Check a different base spelling separately. Accept natural syllable compression. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "trying",
+                "cue": "we are trying again",
+                "source_word": "try",
+                "focus_part": [
+                  "tr",
+                  "y",
+                  "ing"
+                ],
+                "after": "Compare with try. Keep y after the consonant because ing already starts with i."
+              },
+              {
+                "word": "studying",
+                "cue": "she is studying maps",
+                "source_word": "study",
+                "focus_part": [
+                  "stud",
+                  "y",
+                  "ing"
+                ],
+                "after": "Compare with study. Keep y after the consonant because ing already starts with i."
+              }
+            ],
+            "read": [
+              {
+                "word": "copying",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "copy",
+                "focus_part": [
+                  "cop",
+                  "y",
+                  "ing"
+                ],
+                "after": "Compare with copy. Keep y after the consonant because ing already starts with i."
+              },
+              {
+                "word": "hurrying",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "hurry",
+                "focus_part": [
+                  "hurr",
+                  "y",
+                  "ing"
+                ],
+                "after": "Compare with hurry. Keep y after the consonant because ing already starts with i."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "replying",
+                "cue": "we are replying today",
+                "source_word": "reply",
+                "focus_part": [
+                  "repl",
+                  "y",
+                  "ing"
+                ],
+                "after": "Compare with reply. Keep y after the consonant because ing already starts with i."
+              },
+              {
+                "word": "applying",
+                "cue": "the team is applying paint",
+                "source_word": "apply",
+                "focus_part": [
+                  "appl",
+                  "y",
+                  "ing"
+                ],
+                "after": "Compare with apply. Keep y after the consonant because ing already starts with i."
+              }
+            ],
+            "read": [
+              {
+                "word": "worrying",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "worry",
+                "focus_part": [
+                  "worr",
+                  "y",
+                  "ing"
+                ],
+                "after": "Compare with worry. Keep y after the consonant because ing already starts with i."
+              },
+              {
+                "word": "burying",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "bury",
+                "focus_part": [
+                  "bur",
+                  "y",
+                  "ing"
+                ],
+                "after": "Compare with bury. Keep y after the consonant because ing already starts with i."
+              }
+            ]
+          }
+        }
+      },
+      "F106.ie": {
+        "title": "Change ie to y before ing",
+        "kind": "application",
+        "teach": "Compare lie and lying. Take off ie, put in y and add ing. Set dyeing beside it to talk about a different base.",
+        "transfer": "Write a line about lying on a mat. Hide ying and recover the two final letters of lie.",
+        "criterion": "Check this small set by word. Confirm the meaning first. Use F105 for dyeing and F059 for the simple ie bases.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "tying",
+                "cue": "she is tying a knot",
+                "source_word": "tie",
+                "focus_part": [
+                  "t",
+                  "y",
+                  "ing"
+                ],
+                "after": "Compare with tie. Put ie back to recover the base. Replace ie with y before ing."
+              }
+            ],
+            "read": [
+              {
+                "word": "lying",
+                "cue": "Use lying in the sense of being at rest.",
+                "lines": [
+                  "The towel is lying on the shelf."
+                ],
+                "source_word": "lie",
+                "focus_part": [
+                  "l",
+                  "y",
+                  "ing"
+                ],
+                "after": "Compare with lie. Put ie back to recover the base. Replace ie with y before ing."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "dying",
+                "cue": "a dying leaf",
+                "source_word": "die",
+                "focus_part": [
+                  "d",
+                  "y",
+                  "ing"
+                ],
+                "after": "Compare with die. Put ie back to recover the base. Replace ie with y before ing."
+              }
+            ],
+            "read": [
+              {
+                "word": "vying",
+                "cue": "Check vying in the sense of competing. Leave an unfamiliar term open.",
+                "lines": [
+                  "Two teams are vying for the prize."
+                ],
+                "source_word": "vie",
+                "focus_part": [
+                  "v",
+                  "y",
+                  "ing"
+                ],
+                "after": "Compare with vie. Put ie back to recover the base. Replace ie with y before ing."
+              }
+            ]
+          }
+        },
+        "related": "F105"
+      },
+      "F107.one": {
+        "title": "Double after one short stressed vowel",
+        "kind": "pattern",
+        "teach": "Use dig and digging. Say the short vowel. Check that one consonant follows it in the base. Add another g before ing.",
+        "transfer": "Write a note about digging. Cover ing and one g. Compare with a word ending in two consonants.",
+        "criterion": "Confirm a one-syllable base with one short vowel letter and one final consonant. Check doubling in writing. An oral reading cannot establish a doubled letter. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "planning",
+                "cue": "we are planning a trip",
+                "source_word": "plan",
+                "focus_part": [
+                  "pla",
+                  "nn",
+                  "ing"
+                ],
+                "after": "Compare with plan. Find the short stressed vowel. Repeat the last consonant before ing."
+              },
+              {
+                "word": "clapping",
+                "cue": "they are clapping along",
+                "source_word": "clap",
+                "focus_part": [
+                  "cla",
+                  "pp",
+                  "ing"
+                ],
+                "after": "Compare with clap. Find the short stressed vowel. Repeat the last consonant before ing."
+              }
+            ],
+            "read": [
+              {
+                "word": "chatting",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "chat",
+                "focus_part": [
+                  "cha",
+                  "tt",
+                  "ing"
+                ],
+                "after": "Compare with chat. Find the short stressed vowel. Repeat the last consonant before ing."
+              },
+              {
+                "word": "fitting",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "fit",
+                "focus_part": [
+                  "fi",
+                  "tt",
+                  "ing"
+                ],
+                "after": "Compare with fit. Find the short stressed vowel. Repeat the last consonant before ing."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "running",
+                "cue": "a child is running home",
+                "source_word": "run",
+                "focus_part": [
+                  "ru",
+                  "nn",
+                  "ing"
+                ],
+                "after": "Compare with run. Find the short stressed vowel. Repeat the last consonant before ing."
+              },
+              {
+                "word": "tapping",
+                "cue": "she is tapping a rhythm",
+                "source_word": "tap",
+                "focus_part": [
+                  "ta",
+                  "pp",
+                  "ing"
+                ],
+                "after": "Compare with tap. Find the short stressed vowel. Repeat the last consonant before ing."
+              }
+            ],
+            "read": [
+              {
+                "word": "dropping",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "drop",
+                "focus_part": [
+                  "dro",
+                  "pp",
+                  "ing"
+                ],
+                "after": "Compare with drop. Find the short stressed vowel. Repeat the last consonant before ing."
+              },
+              {
+                "word": "hugging",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "hug",
+                "focus_part": [
+                  "hu",
+                  "gg",
+                  "ing"
+                ],
+                "after": "Compare with hug. Find the short stressed vowel. Repeat the last consonant before ing."
+              }
+            ]
+          }
+        },
+        "related": "F104"
+      },
+      "F107.final": {
+        "title": "Double after a stressed final syllable",
+        "kind": "pattern",
+        "teach": "Tap the last beat in begin. Inspect the ending of begin and build beginning with another n. Compare visit and visited.",
+        "transfer": "Write the beginning of a report. Cover ing, undo the doubled consonant and find begin.",
+        "criterion": "Check the stress of the base and the consonant spelling separately. A local stress difference leaves the doubling inference open. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "forgetting",
+                "cue": "we are forgetting a step",
+                "source_word": "forget",
+                "focus_part": [
+                  "forge",
+                  "tt",
+                  "ing"
+                ],
+                "after": "Compare with forget. Tap the final strong beat in the base. Repeat its last consonant before ing."
+              },
+              {
+                "word": "submitting",
+                "cue": "they are submitting a draft",
+                "source_word": "submit",
+                "focus_part": [
+                  "submi",
+                  "tt",
+                  "ing"
+                ],
+                "after": "Compare with submit. Tap the final strong beat in the base. Repeat its last consonant before ing."
+              }
+            ],
+            "read": [
+              {
+                "word": "regretting",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "regret",
+                "focus_part": [
+                  "regre",
+                  "tt",
+                  "ing"
+                ],
+                "after": "Compare with regret. Tap the final strong beat in the base. Repeat its last consonant before ing."
+              },
+              {
+                "word": "permitting",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "permit",
+                "focus_part": [
+                  "permi",
+                  "tt",
+                  "ing"
+                ],
+                "after": "Compare with permit. Tap the final strong beat in the base. Repeat its last consonant before ing."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "controlling",
+                "cue": "the team is controlling the pace",
+                "source_word": "control",
+                "focus_part": [
+                  "contro",
+                  "ll",
+                  "ing"
+                ],
+                "after": "Compare with control. Tap the final strong beat in the base. Repeat its last consonant before ing."
+              },
+              {
+                "word": "upsetting",
+                "cue": "the delay is upsetting our plans",
+                "source_word": "upset",
+                "focus_part": [
+                  "upse",
+                  "tt",
+                  "ing"
+                ],
+                "after": "Compare with upset. Tap the final strong beat in the base. Repeat its last consonant before ing."
+              }
+            ],
+            "read": [
+              {
+                "word": "referring",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "refer",
+                "focus_part": [
+                  "refe",
+                  "rr",
+                  "ing"
+                ],
+                "after": "Compare with refer. Tap the final strong beat in the base. Repeat its last consonant before ing."
+              },
+              {
+                "word": "committing",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "commit",
+                "focus_part": [
+                  "commi",
+                  "tt",
+                  "ing"
+                ],
+                "after": "Compare with commit. Tap the final strong beat in the base. Repeat its last consonant before ing."
+              }
+            ]
+          }
+        },
+        "related": "F087"
+      },
+      "F107.weak": {
+        "title": "Keep a single consonant after an unstressed syllable",
+        "kind": "pattern",
+        "teach": "Tap the strong first beat in offer. Read offering naturally and mark one r before ing. Compare beginning.",
+        "transfer": "Write “We are offering help.” Cover ing and identify the unstressed last beat of offer.",
+        "criterion": "Check stress on the base before the written choice. Do not require an exaggerated weak syllable or infer consonant count from reading. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "visiting",
+                "cue": "we are visiting a friend",
+                "source_word": "visit",
+                "focus_part": [
+                  "visi",
+                  "t",
+                  "ing"
+                ],
+                "after": "Compare with visit. Tap the earlier strong beat of the base. Leave a single consonant before ing."
+              },
+              {
+                "word": "happening",
+                "cue": "the show is happening now",
+                "source_word": "happen",
+                "focus_part": [
+                  "happe",
+                  "n",
+                  "ing"
+                ],
+                "after": "Compare with happen. Tap the earlier strong beat of the base. Leave a single consonant before ing."
+              }
+            ],
+            "read": [
+              {
+                "word": "entering",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "enter",
+                "focus_part": [
+                  "ente",
+                  "r",
+                  "ing"
+                ],
+                "after": "Compare with enter. Tap the earlier strong beat of the base. Leave a single consonant before ing."
+              },
+              {
+                "word": "gathering",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "gather",
+                "focus_part": [
+                  "gathe",
+                  "r",
+                  "ing"
+                ],
+                "after": "Compare with gather. Tap the earlier strong beat of the base. Leave a single consonant before ing."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "limiting",
+                "cue": "the rule is limiting noise",
+                "source_word": "limit",
+                "focus_part": [
+                  "limi",
+                  "t",
+                  "ing"
+                ],
+                "after": "Compare with limit. Tap the earlier strong beat of the base. Leave a single consonant before ing."
+              },
+              {
+                "word": "listening",
+                "cue": "the class is listening well",
+                "source_word": "listen",
+                "focus_part": [
+                  "liste",
+                  "n",
+                  "ing"
+                ],
+                "after": "Compare with listen. Tap the earlier strong beat of the base. Leave a single consonant before ing."
+              }
+            ],
+            "read": [
+              {
+                "word": "wondering",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "wonder",
+                "focus_part": [
+                  "wonde",
+                  "r",
+                  "ing"
+                ],
+                "after": "Compare with wonder. Tap the earlier strong beat of the base. Leave a single consonant before ing."
+              },
+              {
+                "word": "answering",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "answer",
+                "focus_part": [
+                  "answe",
+                  "r",
+                  "ing"
+                ],
+                "after": "Compare with answer. Tap the earlier strong beat of the base. Leave a single consonant before ing."
+              }
+            ]
+          }
+        }
+      },
+      "F107.region": {
+        "title": "Regional spellings before endings",
+        "kind": "application",
+        "teach": "Read travel and compare traveling with travelling. Ask which form is familiar and keep the writer’s chosen convention.",
+        "transfer": "Draft a line about traveling or travelling. Edit a second sentence using the same convention.",
+        "criterion": "Accept both standard single and double l spellings in this activity. Identify the chosen convention and keep each word separate.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "traveling",
+                "cue": "we are traveling by train",
+                "source_word": "travel",
+                "focus_part": [
+                  "trave",
+                  "l",
+                  "ing"
+                ],
+                "after": "Compare with travel. Identify the base. Accept the single or doubled l before the suffix in this family. Travelling is also accepted."
+              }
+            ],
+            "read": [
+              {
+                "word": "canceled",
+                "cue": "Check canceled. Accept either spelling in any written follow-up.",
+                "lines": [
+                  "The trip was canceled."
+                ],
+                "source_word": "cancel",
+                "focus_part": [
+                  "cance",
+                  "l",
+                  "ed"
+                ],
+                "after": "Compare with cancel. Identify the base. Accept the single or doubled l before the suffix in this family. Cancelled is also accepted."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "labeled",
+                "cue": "she labeled the jars",
+                "source_word": "label",
+                "focus_part": [
+                  "labe",
+                  "l",
+                  "ed"
+                ],
+                "after": "Compare with label. Identify the base. Accept the single or doubled l before the suffix in this family. Labelled is also accepted."
+              }
+            ],
+            "read": [
+              {
+                "word": "modeling",
+                "cue": "Check modeling. Accept familiar stress and vowel differences.",
+                "lines": [
+                  "She is modeling a coat."
+                ],
+                "source_word": "model",
+                "focus_part": [
+                  "mode",
+                  "l",
+                  "ing"
+                ],
+                "after": "Compare with model. Identify the base. Accept the single or doubled l before the suffix in this family. Modelling is also accepted."
+              }
+            ]
+          }
+        }
+      },
+      "F111.dis": {
+        "title": "Dis at the start of a word",
+        "kind": "pattern",
+        "teach": "Compare like with dislike. Remove dis and ask how the meaning changes. A prefix can have more than one meaning.",
+        "transfer": "Write one thing you dislike. Cover the prefix, read the base and explain how the sentence changes.",
+        "criterion": "Check dis as a written and spoken unit. Confirm the meaning separately. A familiar pronunciation can vary with the following sound. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "dishonest",
+                "cue": "a dishonest answer",
+                "source_word": "honest",
+                "focus_part": [
+                  "",
+                  "dis",
+                  "honest"
+                ],
+                "after": "Compare with honest. Check how dis changes the meaning. Try a negative or reversing sense and test it in context."
+              },
+              {
+                "word": "disapprove",
+                "cue": "I disapprove of that choice",
+                "source_word": "approve",
+                "focus_part": [
+                  "",
+                  "dis",
+                  "approve"
+                ],
+                "after": "Compare with approve. Check how dis changes the meaning. Try a negative or reversing sense and test it in context."
+              }
+            ],
+            "read": [
+              {
+                "word": "distrust",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "trust",
+                "focus_part": [
+                  "",
+                  "dis",
+                  "trust"
+                ],
+                "after": "Compare with trust. Check how dis changes the meaning. Try a negative or reversing sense and test it in context."
+              },
+              {
+                "word": "disloyal",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "loyal",
+                "focus_part": [
+                  "",
+                  "dis",
+                  "loyal"
+                ],
+                "after": "Compare with loyal. Check how dis changes the meaning. Try a negative or reversing sense and test it in context."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "disappear",
+                "cue": "the clouds disappear at noon",
+                "source_word": "appear",
+                "focus_part": [
+                  "",
+                  "dis",
+                  "appear"
+                ],
+                "after": "Compare with appear. Check how dis changes the meaning. Try a negative or reversing sense and test it in context."
+              },
+              {
+                "word": "disconnect",
+                "cue": "we disconnect the cable",
+                "source_word": "connect",
+                "focus_part": [
+                  "",
+                  "dis",
+                  "connect"
+                ],
+                "after": "Compare with connect. Check how dis changes the meaning. Try a negative or reversing sense and test it in context."
+              }
+            ],
+            "read": [
+              {
+                "word": "disrespect",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "respect",
+                "focus_part": [
+                  "",
+                  "dis",
+                  "respect"
+                ],
+                "after": "Compare with respect. Check how dis changes the meaning. Try a negative or reversing sense and test it in context."
+              },
+              {
+                "word": "disallow",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "allow",
+                "focus_part": [
+                  "",
+                  "dis",
+                  "allow"
+                ],
+                "after": "Compare with allow. Check how dis changes the meaning. Try a negative or reversing sense and test it in context."
+              }
+            ]
+          }
+        }
+      },
+      "F111.pre": {
+        "title": "Pre meaning before or in advance",
+        "kind": "pattern",
+        "teach": "Build preheat from pre and heat. Ask which action happens before a dish enters the oven. Remove the prefix and compare the instructions.",
+        "transfer": "Write a recipe step with preheat. Cover pre and explain what information disappears.",
+        "criterion": "Check pre separately from the base. Accept an appropriate hyphenated variant and record the chosen style. Give no reading credit for knowing the meaning alone. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "preview",
+                "cue": "a preview of a show",
+                "source_word": "view",
+                "focus_part": [
+                  "",
+                  "pre",
+                  "view"
+                ],
+                "after": "Compare with view. Ask what happens first or in advance. Check how pre changes the meaning."
+              },
+              {
+                "word": "prewash",
+                "cue": "please prewash the cloth",
+                "source_word": "wash",
+                "focus_part": [
+                  "",
+                  "pre",
+                  "wash"
+                ],
+                "after": "Compare with wash. Ask what happens first or in advance. Check how pre changes the meaning."
+              }
+            ],
+            "read": [
+              {
+                "word": "preschool",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "school",
+                "focus_part": [
+                  "",
+                  "pre",
+                  "school"
+                ],
+                "after": "Compare with school. Ask what happens first or in advance. Check how pre changes the meaning."
+              },
+              {
+                "word": "pretest",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "test",
+                "focus_part": [
+                  "",
+                  "pre",
+                  "test"
+                ],
+                "after": "Compare with test. Ask what happens first or in advance. Check how pre changes the meaning."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "preorder",
+                "cue": "we preorder our meals",
+                "source_word": "order",
+                "focus_part": [
+                  "",
+                  "pre",
+                  "order"
+                ],
+                "after": "Compare with order. Ask what happens first or in advance. Check how pre changes the meaning."
+              },
+              {
+                "word": "prejudge",
+                "cue": "do not prejudge the result",
+                "source_word": "judge",
+                "focus_part": [
+                  "",
+                  "pre",
+                  "judge"
+                ],
+                "after": "Compare with judge. Ask what happens first or in advance. Check how pre changes the meaning."
+              }
+            ],
+            "read": [
+              {
+                "word": "preselect",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "select",
+                "focus_part": [
+                  "",
+                  "pre",
+                  "select"
+                ],
+                "after": "Compare with select. Ask what happens first or in advance. Check how pre changes the meaning."
+              },
+              {
+                "word": "precook",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "cook",
+                "focus_part": [
+                  "",
+                  "pre",
+                  "cook"
+                ],
+                "after": "Compare with cook. Ask what happens first or in advance. Check how pre changes the meaning."
+              }
+            ]
+          }
+        }
+      },
+      "F111.non": {
+        "title": "Non marking an exclusion or absence",
+        "kind": "pattern",
+        "teach": "Put non before fiction. Explain which books a nonfiction shelf holds. Compare a meaning of no or without in other words.",
+        "transfer": "Label two shelves, one for fiction and one for nonfiction. Cover the prefix and reclassify a sample book.",
+        "criterion": "Check non at the beginning. Accept a conventional hyphen. A content or vocabulary misunderstanding does not show a prefix difficulty. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "nonfat",
+                "cue": "a nonfat snack",
+                "source_word": "fat",
+                "focus_part": [
+                  "",
+                  "non",
+                  "fat"
+                ],
+                "after": "Compare with fat. Ask what is absent or excluded. Compare the word with and without non."
+              },
+              {
+                "word": "nontoxic",
+                "cue": "a nontoxic paint",
+                "source_word": "toxic",
+                "focus_part": [
+                  "",
+                  "non",
+                  "toxic"
+                ],
+                "after": "Compare with toxic. Ask what is absent or excluded. Compare the word with and without non."
+              }
+            ],
+            "read": [
+              {
+                "word": "nonmember",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "member",
+                "focus_part": [
+                  "",
+                  "non",
+                  "member"
+                ],
+                "after": "Compare with member. Ask what is absent or excluded. Compare the word with and without non."
+              },
+              {
+                "word": "nonprofit",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "profit",
+                "focus_part": [
+                  "",
+                  "non",
+                  "profit"
+                ],
+                "after": "Compare with profit. Ask what is absent or excluded. Compare the word with and without non."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "nondairy",
+                "cue": "a nondairy drink",
+                "source_word": "dairy",
+                "focus_part": [
+                  "",
+                  "non",
+                  "dairy"
+                ],
+                "after": "Compare with dairy. Ask what is absent or excluded. Compare the word with and without non."
+              },
+              {
+                "word": "nonliving",
+                "cue": "a nonliving thing",
+                "source_word": "living",
+                "focus_part": [
+                  "",
+                  "non",
+                  "living"
+                ],
+                "after": "Compare with living. Ask what is absent or excluded. Compare the word with and without non."
+              }
+            ],
+            "read": [
+              {
+                "word": "nonsmoker",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "smoker",
+                "focus_part": [
+                  "",
+                  "non",
+                  "smoker"
+                ],
+                "after": "Compare with smoker. Ask what is absent or excluded. Compare the word with and without non."
+              },
+              {
+                "word": "nonviolent",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "violent",
+                "focus_part": [
+                  "",
+                  "non",
+                  "violent"
+                ],
+                "after": "Compare with violent. Ask what is absent or excluded. Compare the word with and without non."
+              }
+            ]
+          }
+        }
+      },
+      "F111.sub": {
+        "title": "Sub for a lower position or smaller group",
+        "kind": "pattern",
+        "teach": "Read subway beside a map. Trace the first three letters. Show one line below a street. Compare the smaller unit in a subunit.",
+        "transfer": "Draw a subway line on a town map. Cover sub, then restore it and explain the location.",
+        "criterion": "Check the letters and sound of sub. Ask whether it signals below, a smaller unit or another meaning. Skip a word if its base is unfamiliar. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "subsoil",
+                "cue": "a garden with sandy subsoil",
+                "source_word": "soil",
+                "focus_part": [
+                  "",
+                  "sub",
+                  "soil"
+                ],
+                "after": "Compare with soil. Ask whether sub signals a lower position or a smaller unit."
+              },
+              {
+                "word": "subheading",
+                "cue": "a subheading in a report",
+                "source_word": "heading",
+                "focus_part": [
+                  "",
+                  "sub",
+                  "heading"
+                ],
+                "after": "Compare with heading. Ask whether sub signals a lower position or a smaller unit."
+              }
+            ],
+            "read": [
+              {
+                "word": "subzero",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "zero",
+                "focus_part": [
+                  "",
+                  "sub",
+                  "zero"
+                ],
+                "after": "Compare with zero. Ask whether sub signals a lower position or a smaller unit."
+              },
+              {
+                "word": "subclass",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "class",
+                "focus_part": [
+                  "",
+                  "sub",
+                  "class"
+                ],
+                "after": "Compare with class. Ask whether sub signals a lower position or a smaller unit."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "submarine",
+                "cue": "a yellow submarine dives",
+                "source_word": "marine",
+                "focus_part": [
+                  "",
+                  "sub",
+                  "marine"
+                ],
+                "after": "Compare with marine. Ask whether sub signals a lower position or a smaller unit."
+              },
+              {
+                "word": "subsection",
+                "cue": "one subsection of a book",
+                "source_word": "section",
+                "focus_part": [
+                  "",
+                  "sub",
+                  "section"
+                ],
+                "after": "Compare with section. Ask whether sub signals a lower position or a smaller unit."
+              }
+            ],
+            "read": [
+              {
+                "word": "subset",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "set",
+                "focus_part": [
+                  "",
+                  "sub",
+                  "set"
+                ],
+                "after": "Compare with set. Ask whether sub signals a lower position or a smaller unit."
+              },
+              {
+                "word": "subdivide",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "divide",
+                "focus_part": [
+                  "",
+                  "sub",
+                  "divide"
+                ],
+                "after": "Compare with divide. Ask whether sub signals a lower position or a smaller unit."
+              }
+            ]
+          }
+        }
+      },
+      "F111.trans": {
+        "title": "Trans for crossing or change",
+        "kind": "pattern",
+        "teach": "Read transport and mark trans. Ask what moves across a distance. Compare the idea of change in a different word with the same prefix.",
+        "transfer": "Describe a way to transport food. Trace the prefix, cover it and restore it in a sentence.",
+        "criterion": "Check trans alone. Accept familiar voicing, capital letters and conventional hyphenation. Distinguish crossing from change. Confirm geography terms before using them independently. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "transcontinental",
+                "cue": "a transcontinental rail line",
+                "source_word": "continental",
+                "focus_part": [
+                  "",
+                  "trans",
+                  "continental"
+                ],
+                "after": "Compare with continental. Ask whether trans signals crossing a boundary, moving or changing."
+              },
+              {
+                "word": "transform",
+                "cue": "to transform a room",
+                "source_word": "form",
+                "focus_part": [
+                  "",
+                  "trans",
+                  "form"
+                ],
+                "after": "Compare with form. Ask whether trans signals crossing a boundary, moving or changing."
+              }
+            ],
+            "read": [
+              {
+                "word": "transatlantic",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "atlantic",
+                "focus_part": [
+                  "",
+                  "trans",
+                  "atlantic"
+                ],
+                "after": "Compare with atlantic. Ask whether trans signals crossing a boundary, moving or changing."
+              },
+              {
+                "word": "transnational",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "national",
+                "focus_part": [
+                  "",
+                  "trans",
+                  "national"
+                ],
+                "after": "Compare with national. Ask whether trans signals crossing a boundary, moving or changing."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "transoceanic",
+                "cue": "a transoceanic flight",
+                "source_word": "oceanic",
+                "focus_part": [
+                  "",
+                  "trans",
+                  "oceanic"
+                ],
+                "after": "Compare with oceanic. Ask whether trans signals crossing a boundary, moving or changing."
+              },
+              {
+                "word": "transplant",
+                "cue": "to transplant a seedling",
+                "source_word": "plant",
+                "focus_part": [
+                  "",
+                  "trans",
+                  "plant"
+                ],
+                "after": "Compare with plant. Ask whether trans signals crossing a boundary, moving or changing."
+              }
+            ],
+            "read": [
+              {
+                "word": "transpolar",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "polar",
+                "focus_part": [
+                  "",
+                  "trans",
+                  "polar"
+                ],
+                "after": "Compare with polar. Ask whether trans signals crossing a boundary, moving or changing."
+              },
+              {
+                "word": "transpacific",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "pacific",
+                "focus_part": [
+                  "",
+                  "trans",
+                  "pacific"
+                ],
+                "after": "Compare with pacific. Ask whether trans signals crossing a boundary, moving or changing."
+              }
+            ]
+          }
+        }
+      },
+      "F111.bound": {
+        "title": "When removing letters leaves no familiar base",
+        "kind": "application",
+        "teach": "Try to remove pre from prefer. Ask whether the remaining letters give a familiar word with a suitable meaning. A beginning that looks familiar can mislead.",
+        "transfer": "Use prefer in a sentence about food. Compare it with preheat. Explain which beginning helps you predict the whole meaning.",
+        "criterion": "Ask what the word means before analyzing letters. The first group may be historical or part of a whole word. Accept an explanation without an invented base.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "translate",
+                "cue": "we translate the note",
+                "source_word": "translation",
+                "focus_part": [
+                  "",
+                  "trans",
+                  "late"
+                ],
+                "after": "Compare with translation. Check the meaning first. Compare a relative without forcing an independent base. What changes when a message moves between languages?"
+              }
+            ],
+            "read": [
+              {
+                "word": "pretend",
+                "cue": "Check pretend as a whole word. Save any analysis for later.",
+                "lines": [
+                  "We pretend to be pilots."
+                ],
+                "source_word": "pretending",
+                "focus_part": [
+                  "",
+                  "pre",
+                  "tend"
+                ],
+                "after": "Compare with pretending. Check the meaning first. Compare a relative without forcing an independent base. Does the first part really mean before in this word?"
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "subject",
+                "cue": "the subject of a story",
+                "source_word": "subjects",
+                "focus_part": [
+                  "",
+                  "sub",
+                  "ject"
+                ],
+                "after": "Compare with subjects. Check the meaning first. Compare a relative without forcing an independent base. Here the word names a topic. Add a plural ending to name more than one."
+              }
+            ],
+            "read": [
+              {
+                "word": "disturb",
+                "cue": "Check disturb as a verb. Save discussion of its first letters for later.",
+                "lines": [
+                  "We try to avoid noises that disturb the birds."
+                ],
+                "source_word": "disturbing",
+                "focus_part": [
+                  "",
+                  "dis",
+                  "turb"
+                ],
+                "after": "Compare with disturbing. Check the meaning first. Compare a relative without forcing an independent base. Here the word means to interrupt. Does reversing an action explain that meaning?"
+              }
+            ]
+          }
+        },
+        "related": "F120"
+      },
+      "F114.ful": {
+        "title": "One l in the suffix ful",
+        "kind": "pattern",
+        "teach": "Build helpful from help and ful. Compare the spelling of the ending with the separate word full. Mark the single l.",
+        "transfer": "Describe a helpful neighbor. Cover ful and restore the ending. Explain the quality it adds.",
+        "criterion": "Check ful with one l. A change in the spelling of the base or a regional base variant stays separate. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "joyful",
+                "cue": "a joyful song",
+                "source_word": "joy",
+                "focus_part": [
+                  "joy",
+                  "ful",
+                  ""
+                ],
+                "after": "Compare with joy. Add ful with a single l. Explain the quality that the ending describes."
+              },
+              {
+                "word": "wasteful",
+                "cue": "a wasteful habit",
+                "source_word": "waste",
+                "focus_part": [
+                  "waste",
+                  "ful",
+                  ""
+                ],
+                "after": "Compare with waste. Add ful with a single l. Explain the quality that the ending describes."
+              }
+            ],
+            "read": [
+              {
+                "word": "painful",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "pain",
+                "focus_part": [
+                  "pain",
+                  "ful",
+                  ""
+                ],
+                "after": "Compare with pain. Add ful with a single l. Explain the quality that the ending describes."
+              },
+              {
+                "word": "colorful",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "color",
+                "focus_part": [
+                  "color",
+                  "ful",
+                  ""
+                ],
+                "after": "Compare with color. Add ful with a single l. Explain the quality that the ending describes."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "powerful",
+                "cue": "a powerful engine",
+                "source_word": "power",
+                "focus_part": [
+                  "power",
+                  "ful",
+                  ""
+                ],
+                "after": "Compare with power. Add ful with a single l. Explain the quality that the ending describes."
+              },
+              {
+                "word": "harmful",
+                "cue": "a harmful habit",
+                "source_word": "harm",
+                "focus_part": [
+                  "harm",
+                  "ful",
+                  ""
+                ],
+                "after": "Compare with harm. Add ful with a single l. Explain the quality that the ending describes."
+              }
+            ],
+            "read": [
+              {
+                "word": "peaceful",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "peace",
+                "focus_part": [
+                  "peace",
+                  "ful",
+                  ""
+                ],
+                "after": "Compare with peace. Add ful with a single l. Explain the quality that the ending describes."
+              },
+              {
+                "word": "wonderful",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "wonder",
+                "focus_part": [
+                  "wonder",
+                  "ful",
+                  ""
+                ],
+                "after": "Compare with wonder. Add ful with a single l. Explain the quality that the ending describes."
+              }
+            ]
+          }
+        }
+      },
+      "F114.less": {
+        "title": "Less meaning without",
+        "kind": "pattern",
+        "teach": "Read helpless. Cover less and say what help means. Compare helpful and ask what changes.",
+        "transfer": "Write about a helpless animal. Explain what it needs, then rebuild the word with less.",
+        "criterion": "Check less as one suffix. Keep its meaning separate from spelling its two s letters. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "sleepless",
+                "cue": "a sleepless night",
+                "source_word": "sleep",
+                "focus_part": [
+                  "sleep",
+                  "less",
+                  ""
+                ],
+                "after": "Compare with sleep. Add less with two s letters. Explain what is absent."
+              },
+              {
+                "word": "faultless",
+                "cue": "a faultless game",
+                "source_word": "fault",
+                "focus_part": [
+                  "fault",
+                  "less",
+                  ""
+                ],
+                "after": "Compare with fault. Add less with two s letters. Explain what is absent."
+              }
+            ],
+            "read": [
+              {
+                "word": "endless",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "end",
+                "focus_part": [
+                  "end",
+                  "less",
+                  ""
+                ],
+                "after": "Compare with end. Add less with two s letters. Explain what is absent."
+              },
+              {
+                "word": "weightless",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "weight",
+                "focus_part": [
+                  "weight",
+                  "less",
+                  ""
+                ],
+                "after": "Compare with weight. Add less with two s letters. Explain what is absent."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "restless",
+                "cue": "a restless child",
+                "source_word": "rest",
+                "focus_part": [
+                  "rest",
+                  "less",
+                  ""
+                ],
+                "after": "Compare with rest. Add less with two s letters. Explain what is absent."
+              },
+              {
+                "word": "motionless",
+                "cue": "a motionless bird",
+                "source_word": "motion",
+                "focus_part": [
+                  "motion",
+                  "less",
+                  ""
+                ],
+                "after": "Compare with motion. Add less with two s letters. Explain what is absent."
+              }
+            ],
+            "read": [
+              {
+                "word": "mindless",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "mind",
+                "focus_part": [
+                  "mind",
+                  "less",
+                  ""
+                ],
+                "after": "Compare with mind. Add less with two s letters. Explain what is absent."
+              },
+              {
+                "word": "speechless",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "speech",
+                "focus_part": [
+                  "speech",
+                  "less",
+                  ""
+                ],
+                "after": "Compare with speech. Add less with two s letters. Explain what is absent."
+              }
+            ]
+          }
+        }
+      },
+      "F114.ly": {
+        "title": "Ly describing how something happens",
+        "kind": "pattern",
+        "teach": "Add ly to slow to make slowly. Read “We walked slowly.” Ask what the added word tells about the action.",
+        "transfer": "Write a sentence about moving slowly. Replace the describing word with another ly word you know.",
+        "criterion": "Check the whole ly ending. Ask what action it describes. Keep a change inside the base separate. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "quietly",
+                "cue": "listen quietly to the birds",
+                "source_word": "quiet",
+                "focus_part": [
+                  "quiet",
+                  "ly",
+                  ""
+                ],
+                "after": "Compare with quiet. Give the describing word. Add ly and use the result to describe an action."
+              },
+              {
+                "word": "firmly",
+                "cue": "hold it firmly",
+                "source_word": "firm",
+                "focus_part": [
+                  "firm",
+                  "ly",
+                  ""
+                ],
+                "after": "Compare with firm. Give the describing word. Add ly and use the result to describe an action."
+              }
+            ],
+            "read": [
+              {
+                "word": "proudly",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "proud",
+                "focus_part": [
+                  "proud",
+                  "ly",
+                  ""
+                ],
+                "after": "Compare with proud. Give the describing word. Add ly and use the result to describe an action."
+              },
+              {
+                "word": "loudly",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "loud",
+                "focus_part": [
+                  "loud",
+                  "ly",
+                  ""
+                ],
+                "after": "Compare with loud. Give the describing word. Add ly and use the result to describe an action."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "neatly",
+                "cue": "she folded it neatly",
+                "source_word": "neat",
+                "focus_part": [
+                  "neat",
+                  "ly",
+                  ""
+                ],
+                "after": "Compare with neat. Give the describing word. Add ly and use the result to describe an action."
+              },
+              {
+                "word": "smoothly",
+                "cue": "the wheel turns smoothly",
+                "source_word": "smooth",
+                "focus_part": [
+                  "smooth",
+                  "ly",
+                  ""
+                ],
+                "after": "Compare with smooth. Give the describing word. Add ly and use the result to describe an action."
+              }
+            ],
+            "read": [
+              {
+                "word": "gladly",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "glad",
+                "focus_part": [
+                  "glad",
+                  "ly",
+                  ""
+                ],
+                "after": "Compare with glad. Give the describing word. Add ly and use the result to describe an action."
+              },
+              {
+                "word": "evenly",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "even",
+                "focus_part": [
+                  "even",
+                  "ly",
+                  ""
+                ],
+                "after": "Compare with even. Give the describing word. Add ly and use the result to describe an action."
+              }
+            ]
+          }
+        }
+      },
+      "F114.ness": {
+        "title": "Ness naming a quality or state",
+        "kind": "pattern",
+        "teach": "Join dark and ness. Use darkness in a sentence. Recover dark and name the quality. Compare happy and happiness separately.",
+        "transfer": "Write a line about darkness. Mark ness and explain what the noun names.",
+        "criterion": "Check ness and its two s letters. Keep the adjective intact in this set. A y change belongs on another turn. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "illness",
+                "cue": "a short illness",
+                "source_word": "ill",
+                "focus_part": [
+                  "ill",
+                  "ness",
+                  ""
+                ],
+                "after": "Compare with ill. Add ness with two s letters to name a quality or state."
+              },
+              {
+                "word": "softness",
+                "cue": "the softness of a rug",
+                "source_word": "soft",
+                "focus_part": [
+                  "soft",
+                  "ness",
+                  ""
+                ],
+                "after": "Compare with soft. Add ness with two s letters to name a quality or state."
+              }
+            ],
+            "read": [
+              {
+                "word": "fairness",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "fair",
+                "focus_part": [
+                  "fair",
+                  "ness",
+                  ""
+                ],
+                "after": "Compare with fair. Add ness with two s letters to name a quality or state."
+              },
+              {
+                "word": "weakness",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "weak",
+                "focus_part": [
+                  "weak",
+                  "ness",
+                  ""
+                ],
+                "after": "Compare with weak. Add ness with two s letters to name a quality or state."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "freshness",
+                "cue": "the freshness of fruit",
+                "source_word": "fresh",
+                "focus_part": [
+                  "fresh",
+                  "ness",
+                  ""
+                ],
+                "after": "Compare with fresh. Add ness with two s letters to name a quality or state."
+              },
+              {
+                "word": "kindness",
+                "cue": "show kindness to others",
+                "source_word": "kind",
+                "focus_part": [
+                  "kind",
+                  "ness",
+                  ""
+                ],
+                "after": "Compare with kind. Add ness with two s letters to name a quality or state."
+              }
+            ],
+            "read": [
+              {
+                "word": "fitness",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "fit",
+                "focus_part": [
+                  "fit",
+                  "ness",
+                  ""
+                ],
+                "after": "Compare with fit. Add ness with two s letters to name a quality or state."
+              },
+              {
+                "word": "politeness",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "polite",
+                "focus_part": [
+                  "polite",
+                  "ness",
+                  ""
+                ],
+                "after": "Compare with polite. Add ness with two s letters to name a quality or state."
+              }
+            ]
+          }
+        }
+      },
+      "F114.ment": {
+        "title": "Ment naming an action, state or result",
+        "kind": "pattern",
+        "teach": "Build excitement from excite and ment. Circle the final e that stays. Ask what the noun can name.",
+        "transfer": "Write about the excitement of a trip. Hide ment and rebuild the verb before adding the ending again.",
+        "criterion": "Check ment as a unit. Accept a natural weak vowel. Record the base, the final t and the meaning separately. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "shipment",
+                "cue": "a shipment of goods",
+                "source_word": "ship",
+                "focus_part": [
+                  "ship",
+                  "ment",
+                  ""
+                ],
+                "after": "Compare with ship. Add ment and explain what action, state or result the noun names."
+              },
+              {
+                "word": "statement",
+                "cue": "a clear statement of purpose",
+                "source_word": "state",
+                "focus_part": [
+                  "state",
+                  "ment",
+                  ""
+                ],
+                "after": "Compare with state. Add ment and explain what action, state or result the noun names."
+              }
+            ],
+            "read": [
+              {
+                "word": "enjoyment",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "enjoy",
+                "focus_part": [
+                  "enjoy",
+                  "ment",
+                  ""
+                ],
+                "after": "Compare with enjoy. Add ment and explain what action, state or result the noun names."
+              },
+              {
+                "word": "equipment",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "equip",
+                "focus_part": [
+                  "equip",
+                  "ment",
+                  ""
+                ],
+                "after": "Compare with equip. Add ment and explain what action, state or result the noun names."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "treatment",
+                "cue": "a long treatment plan",
+                "source_word": "treat",
+                "focus_part": [
+                  "treat",
+                  "ment",
+                  ""
+                ],
+                "after": "Compare with treat. Add ment and explain what action, state or result the noun names."
+              },
+              {
+                "word": "improvement",
+                "cue": "a real improvement in speed",
+                "source_word": "improve",
+                "focus_part": [
+                  "improve",
+                  "ment",
+                  ""
+                ],
+                "after": "Compare with improve. Add ment and explain what action, state or result the noun names."
+              }
+            ],
+            "read": [
+              {
+                "word": "payment",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "pay",
+                "focus_part": [
+                  "pay",
+                  "ment",
+                  ""
+                ],
+                "after": "Compare with pay. Add ment and explain what action, state or result the noun names."
+              },
+              {
+                "word": "investment",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "invest",
+                "focus_part": [
+                  "invest",
+                  "ment",
+                  ""
+                ],
+                "after": "Compare with invest. Add ment and explain what action, state or result the noun names."
+              }
+            ]
+          }
+        }
+      },
+      "F114.fulLy": {
+        "title": "Two l letters where ful and ly meet",
+        "kind": "pattern",
+        "teach": "Build careful and then carefully. Point to the l in ful and the l in ly. Compare the two jobs in a careful step and walk carefully.",
+        "transfer": "Give a written instruction ending in carefully. Remove ly, check the remaining l and rebuild both parts.",
+        "criterion": "Check the two l letters across the boundary in writing. In reading, check the final syllables naturally. A single audible l is expected. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "cheerfully",
+                "cue": "she offered help cheerfully",
+                "source_word": "cheerful",
+                "focus_part": [
+                  "cheerfu",
+                  "ll",
+                  "y"
+                ],
+                "after": "Compare with cheerful. Keep the l in ful and add ly. Point to the two l letters at the join."
+              },
+              {
+                "word": "truthfully",
+                "cue": "he spoke truthfully to us",
+                "source_word": "truthful",
+                "focus_part": [
+                  "truthfu",
+                  "ll",
+                  "y"
+                ],
+                "after": "Compare with truthful. Keep the l in ful and add ly. Point to the two l letters at the join."
+              }
+            ],
+            "read": [
+              {
+                "word": "helpfully",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "helpful",
+                "focus_part": [
+                  "helpfu",
+                  "ll",
+                  "y"
+                ],
+                "after": "Compare with helpful. Keep the l in ful and add ly. Point to the two l letters at the join."
+              },
+              {
+                "word": "gracefully",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "graceful",
+                "focus_part": [
+                  "gracefu",
+                  "ll",
+                  "y"
+                ],
+                "after": "Compare with graceful. Keep the l in ful and add ly. Point to the two l letters at the join."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "hopefully",
+                "cue": "the team waited hopefully",
+                "source_word": "hopeful",
+                "focus_part": [
+                  "hopefu",
+                  "ll",
+                  "y"
+                ],
+                "after": "Compare with hopeful. Keep the l in ful and add ly. Point to the two l letters at the join."
+              },
+              {
+                "word": "playfully",
+                "cue": "the children played playfully together",
+                "source_word": "playful",
+                "focus_part": [
+                  "playfu",
+                  "ll",
+                  "y"
+                ],
+                "after": "Compare with playful. Keep the l in ful and add ly. Point to the two l letters at the join."
+              }
+            ],
+            "read": [
+              {
+                "word": "faithfully",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "faithful",
+                "focus_part": [
+                  "faithfu",
+                  "ll",
+                  "y"
+                ],
+                "after": "Compare with faithful. Keep the l in ful and add ly. Point to the two l letters at the join."
+              },
+              {
+                "word": "beautifully",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "beautiful",
+                "focus_part": [
+                  "beautifu",
+                  "ll",
+                  "y"
+                ],
+                "after": "Compare with beautiful. Keep the l in ful and add ly. Point to the two l letters at the join."
+              }
+            ]
+          }
+        },
+        "related": "F103"
+      },
+      "F117.voiced": {
+        "title": "Voiced sion in related nouns",
+        "kind": "application",
+        "teach": "Compare revise and revision. Mark the written ending of the noun. Listen to the voiced sound in the weak last syllable.",
+        "transfer": "Use revision in a sentence about a draft. Recover revise and compare the letters before ion.",
+        "criterion": "Attend to the voiced ending and the written sion separately. Check the related verb after the attempt. Interpret unfamiliar terms cautiously.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "decision",
+                "cue": "a difficult decision",
+                "source_word": "decide",
+                "focus_part": [
+                  "deci",
+                  "sion",
+                  ""
+                ],
+                "after": "Compare with decide. Compare the related verb with the noun. Listen to the voiced ending and trace sion."
+              }
+            ],
+            "read": [
+              {
+                "word": "exclusion",
+                "cue": "Check the last syllable of exclusion. Leave a vocabulary issue open.",
+                "lines": [
+                  "The group discussed exclusion from a club."
+                ],
+                "source_word": "exclude",
+                "focus_part": [
+                  "exclu",
+                  "sion",
+                  ""
+                ],
+                "after": "Compare with exclude. Compare the related verb with the noun. Listen to the voiced ending and trace sion."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "confusion",
+                "cue": "a moment of confusion",
+                "source_word": "confuse",
+                "focus_part": [
+                  "confu",
+                  "sion",
+                  ""
+                ],
+                "after": "Compare with confuse. Compare the related verb with the noun. Listen to the voiced ending and trace sion."
+              }
+            ],
+            "read": [
+              {
+                "word": "persuasion",
+                "cue": "Check the last syllable of persuasion. Accept a familiar local pronunciation.",
+                "lines": [
+                  "It took some persuasion to win the vote."
+                ],
+                "source_word": "persuade",
+                "focus_part": [
+                  "persua",
+                  "sion",
+                  ""
+                ],
+                "after": "Compare with persuade. Compare the related verb with the noun. Listen to the voiced ending and trace sion."
+              }
+            ]
+          }
+        },
+        "related": "F039"
+      },
+      "F117.quiet": {
+        "title": "Unvoiced sion after n",
+        "kind": "application",
+        "teach": "Compare ascend and ascension. Replace d with sion. Listen for the unvoiced sound at the start of the last syllable.",
+        "transfer": "Write a caption about the ascension of a balloon. Cover sion and restore the verb.",
+        "criterion": "Check unvoiced sion after n. Ask for the related verb separately. A change to an earlier vowel or consonant cannot establish an ending difficulty.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "extension",
+                "cue": "a rail line extension",
+                "source_word": "extend",
+                "focus_part": [
+                  "exten",
+                  "sion",
+                  ""
+                ],
+                "after": "Compare with extend. Restore the d of the verb. Replace that d with sion and listen for an unvoiced ending."
+              }
+            ],
+            "read": [
+              {
+                "word": "suspension",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "suspend",
+                "focus_part": [
+                  "suspen",
+                  "sion",
+                  ""
+                ],
+                "after": "Compare with suspend. Restore the d of the verb. Replace that d with sion and listen for an unvoiced ending."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "expansion",
+                "cue": "the expansion of a town",
+                "source_word": "expand",
+                "focus_part": [
+                  "expan",
+                  "sion",
+                  ""
+                ],
+                "after": "Compare with expand. Restore the d of the verb. Replace that d with sion and listen for an unvoiced ending."
+              }
+            ],
+            "read": [
+              {
+                "word": "comprehension",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "comprehend",
+                "focus_part": [
+                  "comprehen",
+                  "sion",
+                  ""
+                ],
+                "after": "Compare with comprehend. Restore the d of the verb. Replace that d with sion and listen for an unvoiced ending."
+              }
+            ]
+          }
+        }
+      },
+      "F117.doubleS": {
+        "title": "Keep final ss and add ion",
+        "kind": "pattern",
+        "teach": "Compare express and expression. The two s letters belong to express. Add ion and mark the last written group ssion.",
+        "transfer": "Write about an expression of joy. Cover ion and recover express. Check the number of s letters at the end of the base.",
+        "criterion": "Check the ssion spelling or the weak final syllable. In these words ss already ends the verb. Record difficulty finding the verb separately. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "discussion",
+                "cue": "a class discussion",
+                "source_word": "discuss",
+                "focus_part": [
+                  "discu",
+                  "ssion",
+                  ""
+                ],
+                "after": "Compare with discuss. Keep the ss in the verb and add ion. Mark the entire written group ssion."
+              },
+              {
+                "word": "confession",
+                "cue": "an honest confession",
+                "source_word": "confess",
+                "focus_part": [
+                  "confe",
+                  "ssion",
+                  ""
+                ],
+                "after": "Compare with confess. Keep the ss in the verb and add ion. Mark the entire written group ssion."
+              }
+            ],
+            "read": [
+              {
+                "word": "compression",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "compress",
+                "focus_part": [
+                  "compre",
+                  "ssion",
+                  ""
+                ],
+                "after": "Compare with compress. Keep the ss in the verb and add ion. Mark the entire written group ssion."
+              },
+              {
+                "word": "possession",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "possess",
+                "focus_part": [
+                  "posse",
+                  "ssion",
+                  ""
+                ],
+                "after": "Compare with possess. Keep the ss in the verb and add ion. Mark the entire written group ssion."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "impression",
+                "cue": "a lasting impression",
+                "source_word": "impress",
+                "focus_part": [
+                  "impre",
+                  "ssion",
+                  ""
+                ],
+                "after": "Compare with impress. Keep the ss in the verb and add ion. Mark the entire written group ssion."
+              },
+              {
+                "word": "progression",
+                "cue": "the progression of a pattern",
+                "source_word": "progress",
+                "focus_part": [
+                  "progre",
+                  "ssion",
+                  ""
+                ],
+                "after": "Compare with progress. Keep the ss in the verb and add ion. Mark the entire written group ssion."
+              }
+            ],
+            "read": [
+              {
+                "word": "obsession",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "obsess",
+                "focus_part": [
+                  "obse",
+                  "ssion",
+                  ""
+                ],
+                "after": "Compare with obsess. Keep the ss in the verb and add ion. Mark the entire written group ssion."
+              },
+              {
+                "word": "depression",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "depress",
+                "focus_part": [
+                  "depre",
+                  "ssion",
+                  ""
+                ],
+                "after": "Compare with depress. Keep the ss in the verb and add ion. Mark the entire written group ssion."
+              }
+            ]
+          }
+        },
+        "related": "F116"
+      },
+      "F117.mit": {
+        "title": "Compare mit with mission in related nouns",
+        "kind": "application",
+        "teach": "Set permit beside permission. Compare mit in the verb with miss before ion in the noun. Explain how their meanings connect.",
+        "transfer": "Write a note asking for permission. Underline the noun ending and compare it with permit from memory.",
+        "criterion": "Check ssion and the change from mit to miss separately. The relation is a family clue. Avoid extending it to every word ending in it.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "submission",
+                "cue": "a writing submission",
+                "source_word": "submit",
+                "focus_part": [
+                  "submi",
+                  "ssion",
+                  ""
+                ],
+                "after": "Compare with submit. Compare final mit in the verb with miss before ion in the noun."
+              }
+            ],
+            "read": [
+              {
+                "word": "transmission",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "transmit",
+                "focus_part": [
+                  "transmi",
+                  "ssion",
+                  ""
+                ],
+                "after": "Compare with transmit. Compare final mit in the verb with miss before ion in the noun."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "omission",
+                "cue": "a missing word is an omission",
+                "source_word": "omit",
+                "focus_part": [
+                  "omi",
+                  "ssion",
+                  ""
+                ],
+                "after": "Compare with omit. Compare final mit in the verb with miss before ion in the noun."
+              }
+            ],
+            "read": [
+              {
+                "word": "emission",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "emit",
+                "focus_part": [
+                  "emi",
+                  "ssion",
+                  ""
+                ],
+                "after": "Compare with emit. Compare final mit in the verb with miss before ion in the noun."
+              }
+            ]
+          }
+        }
+      },
+      "F118.cian": {
+        "title": "Cian in names of people",
+        "kind": "pattern",
+        "teach": "Read music and musician. Mark c in the first word and cian in the second. A musician is a person who plays or creates music.",
+        "transfer": "Write a program note about a musician. Cover the ending, recover music and add ian.",
+        "criterion": "Check the final cian spelling or spoken ending. Explain an unfamiliar job before practice and mark that item supported. Separate stress and earlier letters. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "magician",
+                "cue": "a skilled magician",
+                "source_word": "magic",
+                "focus_part": [
+                  "magi",
+                  "cian",
+                  ""
+                ],
+                "after": "Compare with magic. Name the field or activity. Check the written group cian and explain what the person does. Who performs tricks?"
+              },
+              {
+                "word": "electrician",
+                "cue": "a trained electrician",
+                "source_word": "electric",
+                "focus_part": [
+                  "electri",
+                  "cian",
+                  ""
+                ],
+                "after": "Compare with electric. Name the field or activity. Check the written group cian and explain what the person does. Who works on wiring?"
+              }
+            ],
+            "read": [
+              {
+                "word": "technician",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "technical",
+                "focus_part": [
+                  "techni",
+                  "cian",
+                  ""
+                ],
+                "after": "Compare with technical. Name the field or activity. Check the written group cian and explain what the person does. Who maintains complex tools?"
+              },
+              {
+                "word": "statistician",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "statistics",
+                "focus_part": [
+                  "statisti",
+                  "cian",
+                  ""
+                ],
+                "after": "Compare with statistics. Name the field or activity. Check the written group cian and explain what the person does. Who interprets data?"
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "optician",
+                "cue": "an optician fits glasses",
+                "source_word": "optics",
+                "focus_part": [
+                  "opti",
+                  "cian",
+                  ""
+                ],
+                "after": "Compare with optics. Name the field or activity. Check the written group cian and explain what the person does. Who fits glasses?"
+              },
+              {
+                "word": "mathematician",
+                "cue": "a mathematician studies numbers",
+                "source_word": "mathematics",
+                "focus_part": [
+                  "mathemati",
+                  "cian",
+                  ""
+                ],
+                "after": "Compare with mathematics. Name the field or activity. Check the written group cian and explain what the person does. Who studies numbers and patterns?"
+              }
+            ],
+            "read": [
+              {
+                "word": "politician",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "politics",
+                "focus_part": [
+                  "politi",
+                  "cian",
+                  ""
+                ],
+                "after": "Compare with politics. Name the field or activity. Check the written group cian and explain what the person does. Who might run for public office?"
+              },
+              {
+                "word": "pediatrician",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "pediatrics",
+                "focus_part": [
+                  "pediatri",
+                  "cian",
+                  ""
+                ],
+                "after": "Compare with pediatrics. Name the field or activity. Check the written group cian and explain what the person does. Who provides medical care for children?"
+              }
+            ]
+          }
+        }
+      },
+      "F118.cial": {
+        "title": "Cial in describing words",
+        "kind": "pattern",
+        "teach": "Underline cial in social and special. Contrast the noun ending of musician. Ask what each describing word tells about a noun.",
+        "transfer": "Write about a special event. Restore the final four letters and use the adjective in another sentence.",
+        "criterion": "Check cial separately in reading and writing. Related words offer clues of different strengths. Use a separate spelling memory when the usual clue fails. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "official",
+                "cue": "an official notice",
+                "source_word": "office",
+                "focus_part": [
+                  "offi",
+                  "cial",
+                  ""
+                ],
+                "after": "Compare with office. Compare the relative with the adjective. Check cial in this family."
+              },
+              {
+                "word": "commercial",
+                "cue": "a commercial flight",
+                "source_word": "commerce",
+                "focus_part": [
+                  "commer",
+                  "cial",
+                  ""
+                ],
+                "after": "Compare with commerce. Compare the relative with the adjective. Check cial in this family."
+              }
+            ],
+            "read": [
+              {
+                "word": "beneficial",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "benefit",
+                "focus_part": [
+                  "benefi",
+                  "cial",
+                  ""
+                ],
+                "after": "Compare with benefit. Compare the relative with the adjective. Check cial in this family."
+              },
+              {
+                "word": "financial",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "finance",
+                "focus_part": [
+                  "finan",
+                  "cial",
+                  ""
+                ],
+                "after": "Compare with finance. Compare the relative with the adjective. Check cial in this family."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "facial",
+                "cue": "a facial expression",
+                "source_word": "face",
+                "focus_part": [
+                  "fa",
+                  "cial",
+                  ""
+                ],
+                "after": "Compare with face. Compare the relative with the adjective. Check cial in this family."
+              },
+              {
+                "word": "judicial",
+                "cue": "a judicial ruling",
+                "source_word": "judge",
+                "focus_part": [
+                  "judi",
+                  "cial",
+                  ""
+                ],
+                "after": "Compare with judge. Compare the relative with the adjective. Check cial in this family."
+              }
+            ],
+            "read": [
+              {
+                "word": "racial",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "race",
+                "focus_part": [
+                  "ra",
+                  "cial",
+                  ""
+                ],
+                "after": "Compare with race. Compare the relative with the adjective. Check cial in this family."
+              },
+              {
+                "word": "glacial",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "glacier",
+                "focus_part": [
+                  "gla",
+                  "cial",
+                  ""
+                ],
+                "after": "Compare with glacier. Compare the relative with the adjective. Check cial in this family."
+              }
+            ]
+          }
+        }
+      },
+      "F118.tial": {
+        "title": "Tial in describing words",
+        "kind": "pattern",
+        "teach": "Compare part and partial. Mark t in the base and tial in the longer word. Read the ending as a weak syllable.",
+        "transfer": "Write a partial list. Say why it is incomplete. Recover part before rebuilding the adjective.",
+        "criterion": "Check the final tial spelling or spoken ending. Check stress, earlier syllables and the related noun separately. Use only familiar subject vocabulary. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "residential",
+                "cue": "a residential street",
+                "source_word": "residence",
+                "focus_part": [
+                  "residen",
+                  "tial",
+                  ""
+                ],
+                "after": "Compare with residence. Compare the relative with the adjective. Check tial in this family."
+              },
+              {
+                "word": "confidential",
+                "cue": "a confidential report",
+                "source_word": "confidence",
+                "focus_part": [
+                  "confiden",
+                  "tial",
+                  ""
+                ],
+                "after": "Compare with confidence. Compare the relative with the adjective. Check tial in this family."
+              }
+            ],
+            "read": [
+              {
+                "word": "influential",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "influence",
+                "focus_part": [
+                  "influen",
+                  "tial",
+                  ""
+                ],
+                "after": "Compare with influence. Compare the relative with the adjective. Check tial in this family."
+              },
+              {
+                "word": "substantial",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "substance",
+                "focus_part": [
+                  "substan",
+                  "tial",
+                  ""
+                ],
+                "after": "Compare with substance. Compare the relative with the adjective. Check tial in this family."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "presidential",
+                "cue": "a presidential speech",
+                "source_word": "president",
+                "focus_part": [
+                  "presiden",
+                  "tial",
+                  ""
+                ],
+                "after": "Compare with president. Compare the relative with the adjective. Check tial in this family."
+              },
+              {
+                "word": "essential",
+                "cue": "an essential part",
+                "source_word": "essence",
+                "focus_part": [
+                  "essen",
+                  "tial",
+                  ""
+                ],
+                "after": "Compare with essence. Compare the relative with the adjective. Check tial in this family."
+              }
+            ],
+            "read": [
+              {
+                "word": "consequential",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "consequence",
+                "focus_part": [
+                  "consequen",
+                  "tial",
+                  ""
+                ],
+                "after": "Compare with consequence. Compare the relative with the adjective. Check tial in this family."
+              },
+              {
+                "word": "differential",
+                "cue": "Show only the word. Accept a natural reading.",
+                "source_word": "difference",
+                "focus_part": [
+                  "differen",
+                  "tial",
+                  ""
+                ],
+                "after": "Compare with difference. Compare the relative with the adjective. Check tial in this family."
+              }
+            ]
+          }
+        },
+        "related": "F123"
+      },
+      "F118.choices": {
+        "title": "When the preceding letter is a weak clue",
+        "kind": "application",
+        "teach": "Compare special and partial. Look just before the written ending. This position can help with some choices. Study individual exceptions separately.",
+        "transfer": "Write “A special event.” Recover the last four letters. Compare another familiar describing word before you try a new one.",
+        "criterion": "Check this particular word only. Cial often follows a vowel letter and tial often follows a consonant. Keep exceptions and the family meaning visible.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "provincial",
+                "cue": "a provincial capital",
+                "source_word": "province",
+                "focus_part": [
+                  "provin",
+                  "cial",
+                  ""
+                ],
+                "after": "Compare with province. Compare the related word. Judge the actual spelling before generalizing from the preceding letter."
+              }
+            ],
+            "read": [
+              {
+                "word": "spatial",
+                "cue": "Check spatial in the sense of position in space.",
+                "lines": [
+                  "Maps can show spatial relationships."
+                ],
+                "source_word": "space",
+                "focus_part": [
+                  "spa",
+                  "tial",
+                  ""
+                ],
+                "after": "Compare with space. Compare the related word. Judge the actual spelling before generalizing from the preceding letter."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "initial",
+                "cue": "an initial step",
+                "source_word": "initiate",
+                "focus_part": [
+                  "ini",
+                  "tial",
+                  ""
+                ],
+                "after": "Compare with initiate. Compare the related word. Judge the actual spelling before generalizing from the preceding letter."
+              }
+            ],
+            "read": [
+              {
+                "word": "artificial",
+                "cue": "Check artificial in the sense of made by people.",
+                "lines": [
+                  "The field has artificial grass."
+                ],
+                "source_word": "artifice",
+                "focus_part": [
+                  "artifi",
+                  "cial",
+                  ""
+                ],
+                "after": "Compare with artifice. Compare the related word. Judge the actual spelling before generalizing from the preceding letter."
+              }
+            ]
+          }
+        }
       }
     },
     "review_cards": {
@@ -15518,6 +19544,177 @@
           "F096.le",
           "F096.el",
           "F096.al"
+        ]
+      },
+      "F103.actions": {
+        "title": "Actions, change and materials",
+        "A": [
+          "F103.ing",
+          "F103.en",
+          "F103.material"
+        ],
+        "B": [
+          "F103.material",
+          "F103.ing",
+          "F103.en"
+        ]
+      },
+      "F103.roles": {
+        "title": "Comparisons and names for people",
+        "A": [
+          "F103.compare",
+          "F103.person",
+          "F103.est"
+        ],
+        "B": [
+          "F103.est",
+          "F103.compare",
+          "F103.person"
+        ]
+      },
+      "F105.finalE": {
+        "title": "Dropping or keeping the last e",
+        "A": [
+          "F105.drop",
+          "F105.keep",
+          "F105.special"
+        ],
+        "B": [
+          "F105.special",
+          "F105.drop",
+          "F105.keep"
+        ]
+      },
+      "F105.soft": {
+        "title": "Preserving ce and ge before able",
+        "A": [
+          "F105.softC",
+          "F105.softG"
+        ],
+        "B": [
+          "F105.softG",
+          "F105.softC"
+        ]
+      },
+      "F106.number": {
+        "title": "Plural endings after y",
+        "A": [
+          "F106.plural",
+          "F106.vowelS"
+        ],
+        "B": [
+          "F106.vowelS",
+          "F106.plural"
+        ]
+      },
+      "F106.time": {
+        "title": "Past endings after y",
+        "A": [
+          "F106.past",
+          "F106.vowelEd"
+        ],
+        "B": [
+          "F106.vowelEd",
+          "F106.past"
+        ]
+      },
+      "F106.ing": {
+        "title": "Final y or ie before ing",
+        "A": [
+          "F106.keepIng",
+          "F106.ie"
+        ],
+        "B": [
+          "F106.ie",
+          "F106.keepIng"
+        ]
+      },
+      "F107.stress": {
+        "title": "Consonant spelling and stress in the base",
+        "A": [
+          "F107.one",
+          "F107.final",
+          "F107.weak",
+          "F107.region"
+        ],
+        "B": [
+          "F107.weak",
+          "F107.region",
+          "F107.final",
+          "F107.one"
+        ]
+      },
+      "F111.meaning": {
+        "title": "Five prefixes in familiar words",
+        "A": [
+          "F111.dis",
+          "F111.pre",
+          "F111.non",
+          "F111.sub",
+          "F111.trans"
+        ],
+        "B": [
+          "F111.sub",
+          "F111.non",
+          "F111.trans",
+          "F111.dis",
+          "F111.pre"
+        ]
+      },
+      "F114.letters": {
+        "title": "Letter counts in ful, less and ful plus ly",
+        "A": [
+          "F114.ful",
+          "F114.less",
+          "F114.fulLy"
+        ],
+        "B": [
+          "F114.less",
+          "F114.fulLy",
+          "F114.ful"
+        ]
+      },
+      "F114.jobs": {
+        "title": "Adverbs and nouns in ly, ness and ment",
+        "A": [
+          "F114.ly",
+          "F114.ness",
+          "F114.ment"
+        ],
+        "B": [
+          "F114.ment",
+          "F114.ly",
+          "F114.ness"
+        ]
+      },
+      "F117.nouns": {
+        "title": "Related verbs and nouns in sion and ssion",
+        "A": [
+          "F117.voiced",
+          "F117.quiet",
+          "F117.doubleS",
+          "F117.mit"
+        ],
+        "B": [
+          "F117.doubleS",
+          "F117.mit",
+          "F117.quiet",
+          "F117.voiced"
+        ]
+      },
+      "F118.endings": {
+        "title": "People and adjectives in cian, cial and tial",
+        "A": [
+          "F118.cian",
+          "F118.cial",
+          "F118.tial",
+          "F118.choices"
+        ],
+        "B": [
+          "F118.tial",
+          "F118.choices",
+          "F118.cian",
+          "F118.cial"
         ]
       }
     },

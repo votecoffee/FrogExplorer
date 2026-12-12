@@ -22,7 +22,7 @@ details{border-top:1px solid var(--line);margin-top:16px;padding:12px 0}summary{
 li{margin:5px 0}mark{color:inherit;background:#cdeadc;padding:3px 7px;border-radius:5px}
 .choices{font:500 clamp(1.5rem,5vw,2.3rem)/1.5 Georgia,serif}.choices li{padding-left:6px}#notice{color:#852812}
 .passage{font:clamp(1.4rem,4vw,2.3rem)/1.6 Georgia,serif;max-width:36em}.printOnly{display:none}
-@media print{.printOnly{display:inline}}
+@media print{.printOnly{display:inline}mark{text-decoration:underline;padding:0}.sheet li{break-inside:avoid}}
 .sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}.sheet article{margin:0;padding:16px}
 .sheet li{margin:6px 0}.record{border-bottom:1px solid #769089;padding:12px 0 20px}
 .response{display:block;width:100%;margin-top:5px}.review{overflow-wrap:anywhere}.review label{display:block}.review select{max-width:100%}
@@ -132,6 +132,8 @@ function findFocus(query){
 }
 const linesFor=v=>v.lines?v.lines.map(safe).join("<br>"):"";
 const paperReview=v=>v.focus_part?'<br>After the attempt · '+highlightPart(v)+(v.after?" · "+safe(v.after):""):"";
+const compareAdvice='<aside>Finish the check before giving clues. Ask for the base or related word from memory before revealing the comparison. Record any help separately.</aside>';
+const paperComparison='<div class="record">Base or related word from memory</div><div class="record">Spelling change or spoken part · meaning · help given</div>';
 function highlightPart(v){
  const [left,letters,right]=v.focus_part;
  return safe(left)+'<mark>'+safe(letters)+'</mark>'+safe(right);
@@ -206,7 +208,7 @@ function mixedSetup(group,letter="A",dir="spell"){
  draw('<section><small>PRIVATE · MIXED VISIT</small><h1>'+safe(r.title)+'</h1>'+
   (group==="F077.families"?'<aside>These examples revisit all three families. To keep one aside, start here first. '+reserveBtn()+'</aside>':"")+
   '<p>Try one direction and stop at any time. Only paired checks offer a follow-up. Save teaching for the end.</p>'+
-  '<aside>'+r.A.length+' patterns · up to '+(r.A.length*2-single)+' turns. Use B on a later visit. To sample just one pattern, open the lesson below.</aside>'+
+  '<aside>'+r.A.length+' activities · up to '+(r.A.length*2-single)+' turns. Use B on a later visit. To sample just one skill, open the lesson below.</aside>'+
   '<ul>'+r.A.map(k=>'<li>'+safe(focused[k].title)+(focused[k].kind==="application"?" · word practice only":" · paired check")+'</li>').join("")+'</ul>'+priorWords(r.A)+
   '<div class="row"><select id="form" aria-label="Form">'+["A","B"].map(f=>'<option '+(f===letter?"selected":"")+'>'+f+'</option>').join("")+'</select>'+
   '<select id="mode" aria-label="Direction"><option value="spell">Spelling only</option><option value="read" '+(dir==="read"?"selected":"")+'>Reading only</option></select>'+
@@ -222,10 +224,12 @@ function beginMixed(group,sheet=false){
  if(sheet){
    let s='<section><small>PRIVATE · HELPER KEY · '+letter+' / '+dir.toUpperCase()+'</small><h1>'+safe(r.title)+'</h1>'+
      '<p>Keep this page private. Dictate a word, its phrase and the word again. For reading, show only the word or the supplied sentences. Only use a follow-up after a difficulty on the first item. Record single examples as practice only.</p>';
+   if(batch.some(t=>focused[t.key].forms[letter][dir][0].source_word))s+=compareAdvice;
    for(const t of batch){
      const focus=focused[t.key],items=focus.forms[letter][dir];
      s+='<article><h3>'+t.position+' · '+safe(focus.title)+'</h3>'+items.map((v,i)=>'<p>'+(items.length===1?"Word practice only":i?"Follow-up":"First")+' · <b>'+safe(v.word)+'</b> '+(v.lines?"<br>"+linesFor(v)+"<br>Private key · ":"")+safe(v.cue)+paperReview(v)+'</p>').join("")+
-       '<p>'+safe(focus.criterion)+'</p><div class="record">Response, marks and support</div></article>';
+       '<p>'+safe(focus.criterion)+'</p><div class="record">Response, marks and support</div>'+
+       (items[0].source_word?paperComparison:"")+'</article>';
    }
    draw(s+'</section><div class="row">'+btn("Print this sheet","print()",true)+btn("Back to mixed visit","mixedSetup('"+group+"','"+letter+"','"+dir+"')")+'</div>');
    return;
@@ -234,9 +238,10 @@ function beginMixed(group,sheet=false){
 }
 function helperSheet(key){
  const r=focused[key];
+ const comparison=r.forms.A.spell?.[0]?.source_word;
  let s='<section><small>PRIVATE HELPER SHEET · '+safe(key)+'</small><h1>'+safe(r.title)+'</h1>'+
    '<p>Keep both forms covered. Copy only the word or the supplied sentences and choices onto a blank slip. Dictate before showing print. Use B on another day.</p>'+
-   '<aside>'+safe(r.criterion)+'</aside><div class="sheet">';
+   '<aside>'+safe(r.criterion)+'</aside>'+(comparison?compareAdvice:"")+'<div class="sheet">';
  for(const [f,record] of Object.entries(r.forms)){
    s+='<article><h3>Form '+f+'</h3>';
    for(const [dir,items] of Object.entries(record)){
@@ -251,7 +256,8 @@ function helperSheet(key){
  }
  s+='</div><p>'+(r.kind==="play"?"Record what happened without a score.":r.kind==="recall"?"One direction today. For B confirm a later date before showing a model.":r.kind==="application"?"Describe this word only. Choose practice manually.":"Use the second item only after a difficulty with this feature, before teaching. A different error, help or uncertainty leaves the result open.")+'</p>'+
    '<h3>After the check</h3><p>'+safe(r.teach)+'</p><p>'+safe(r.transfer)+'</p>'+
-   '<div class="record">Date, form, direction and actual response</div><div class="record">Support, earlier exposure and what to try next</div></section>';
+   '<div class="record">Date, form, direction and actual response</div>'+(comparison?paperComparison:"")+
+   '<div class="record">Support, earlier exposure and what to try next</div></section>';
  draw(s+'<div class="row">'+btn("Print this sheet","print()",true)+btn("Set up this check","setup('"+key.split(".")[0]+"','"+key+"')")+'</div>');
 }
 function teachFocus(key){
@@ -263,20 +269,34 @@ function teachFocus(key){
  '<aside>'+safe(r.criterion)+'</aside><p>Use a fresh prompt on another visit. Check a memory word again before showing its spelling.</p>'+
  '<div class="row">'+btn("Choose practice","pin('"+key+"')")+relatedBtn(r)+lessonBtn(id)+btn("Set up a later check","setup('"+id+"','"+key+"')")+btn("My plan","plan()")+'</div></section>');
 }
+// A shared base can cue a new word. Only an exact repeat forces rehearsal.
+const relatives=new Map();
+for(const route of Object.values(focused))for(const form of Object.values(route.forms))
+ for(const items of Object.values(form))for(const item of items)if(item.source_word){
+   if(!relatives.has(item.source_word))relatives.set(item.source_word,[item.source_word]);
+   relatives.get(item.source_word).push(item.word);
+ }
 function priorWords(keys){
- const hits=[];
+ const hits=[],related=[];
  for(const letter of ["A","B"])for(const dir of ["spell","read"]){
    const opened=[];
+   let familiar=false;
    for(const key of keys){
      const r=focused[key];
      if(!r||!["pattern","application","join","recall"].includes(r.kind))continue;
-     for(const item of r.forms[letter][dir])if(exposed.has(item.word.toLowerCase()))opened.push(item.word);
+     for(const item of r.forms[letter][dir]){
+       if(exposed.has(item.word.toLowerCase()))opened.push(item.word);
+       else if(item.source_word&&relatives.get(item.source_word).some(w=>exposed.has(w)))familiar=true;
+     }
    }
+   if(familiar)related.push("Form "+letter+" · "+dir);
    if(opened.length)hits.push("Form "+letter+" · "+dir+" · "+opened.map(safe).join(", "));
  }
- if(!hits.length)return "";
- return '<aside><b>Already opened in this tab</b><br>'+hits.join("<br>")+
-   '<p>These items will count as rehearsal. Use an unexposed form on an appropriate visit, or choose practice. Check earlier visits on paper.</p></aside>';
+ let note=hits.length?'<aside><b>Already opened in this tab</b><br>'+hits.join("<br>")+
+   '<p>These items will count as rehearsal. Use an unexposed form on an appropriate visit, or choose practice. Check earlier visits on paper.</p></aside>':"";
+ if(related.length)note+='<aside><b>A related word was opened earlier</b><br>'+related.join("<br>")+
+   '<p>Check whether the learner received a clue. A shared base alone leaves the new word open. If the learner had help, record support or skip it.</p></aside>';
+ return note;
 }
 function refreshPrior(select){
  const id=select.id.slice(6),later=document.getElementById("later-"+id);
@@ -461,10 +481,19 @@ function reviewedItems(t){
  return items[0]?.focus_part?items:[];
 }
 function reviewFields(t){
+ const comparison=reviewedItems(t)[0]?.source_word;
  const fields=t.dir==="spell"?
    [["Target spelling",["As expected","Plausible alternative","Needs practice","Supported","Unclear"]]]:
-   [["Vowel or ending",["As expected","Local variant","Needs practice","Supported","Unclear"]]];
- if(t.dir==="read"&&["F086","F087","F096"].includes(t.id))
+   [[comparison?"Reading the target part":"Vowel or ending",["As expected","Local variant","Needs practice","Supported","Unclear"]]];
+ if(comparison){
+   fields.push([t.id==="F118"||t.key==="F111.bound"||t.key==="F117.voiced"?"Related word":"Base word",
+     ["Recovered","Check again","Supplied","Unclear"]]);
+   if(t.dir==="spell"&&["F105","F106","F107","F117"].includes(t.id))
+     fields.push(["Spelling change",["As expected","Accepted variant","Needs practice","Supported","Unclear"]]);
+   if(["F103","F111","F114"].includes(t.id))
+     fields.push(["Affix meaning",["Explained","Check again","Supplied","Unclear"]]);
+ }
+ if((t.dir==="read"&&["F086","F087","F096"].includes(t.id))||t.id==="F107")
    fields.push(["Stress",["Natural","Check again","Supported","Unclear"]]);
  fields.push(["Word meaning",["Understood","Check meaning","Supplied","Unclear"]]);
  return fields;
@@ -492,6 +521,7 @@ function reviewTurn(n){
  let s='<section class="review"><small>PRIVATE · AFTER THE ATTEMPT</small><h1>'+label(by[t.id])+'</h1>'+
   '<p>Form '+t.form+' · '+directionFor(t)+' · '+safe(t.marks.join("/"))+'</p>'+
   '<aside>Record the original response before comparing words. Accept natural speech. Leave anything untested open. These notes stay in this tab and do not change the marks or assign practice.</aside>';
+ if(items[0].source_word)s+=compareAdvice;
  items.forEach((v,i)=>{
    if(t.marks[i]==="S")return;
    const row=t.notes?.[i]||{};
