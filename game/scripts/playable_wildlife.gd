@@ -9,6 +9,12 @@ const Edge = preload("res://scripts/woodland_edge_fauna.gd")
 const FrogLife = preload("res://scripts/pond_frog_life.gd")
 const BirdFlight = preload("res://scripts/bird_flight.gd")
 
+const SWIM_TUNING := {
+ &"Duck":{"speed":.96,"accel":2.6,"drag":1.75,"draft":.09,"waterline":.047,"cycle":.37,"tip":1.08,"reach":.12},
+ &"Goose":{"speed":1.08,"accel":1.85,"drag":1.25,"draft":.11,"waterline":.061,"cycle":.49,"tip":.42,"reach":.91},
+ &"PaintedTurtle":{"speed":.55,"accel":1.45,"drag":2.25,"draft":.085,"waterline":.040,"cycle":.34},
+}
+
 const ROSTER := [
  {"id":&"BankSquirrel","group":"Mammal","scale":.93,"speed":1.65,"climbs":true},
  {"id":&"Muskrat","group":"Mammal","scale":.76,"speed":1.12},
@@ -29,6 +35,7 @@ const ROSTER := [
 ]
 
 var profile: Dictionary
+var swim_tuning: Dictionary
 var rig: Dictionary
 var animal: Node3D
 var feet: Array = []
@@ -40,6 +47,7 @@ var phase := 0.0
 var beat := 0.0
 var flight_seconds := 0.0
 var flight_cadence := 0.0
+var paddle_effort := 0.0
 
 static func display_name(index: int) -> String:
  return Guide.ANIMAL_NAMES[ROSTER[index].id]
@@ -47,6 +55,7 @@ static func display_name(index: int) -> String:
 func configure(index: int) -> void:
  profile = ROSTER[index]
  var id: StringName = profile.id
+ swim_tuning = SWIM_TUNING.get(id,{})
  flight_cadence = float(BirdFlight.TUNING.get(id,{}).get("beat",0.0))
  var builder
  match id:
@@ -140,10 +149,24 @@ func flight_capable() -> bool:
 func resting_speed() -> float:
  return float(profile.speed)
 
-func animate(delta: float, movement: Vector3, mode: String, airborne: bool, action: String, remaining: float, flight_pose := Vector4.ZERO) -> void:
+func surface_swimmer() -> bool:
+ return swim_tuning.has("tip")
+
+func paddle_tips() -> PackedVector3Array:
+ var tips := PackedVector3Array()
+ if surface_swimmer():
+  for foot: Node3D in feet:
+   tips.append(foot.to_global(Vector3(signf(foot.position.x)*.03,-.093,.115)))
+ elif profile.id==&"PaintedTurtle":
+  for index in [1,3]:
+   var leg: Node3D = feet[index]
+   tips.append(leg.to_global(Vector3(signf(leg.position.x)*.093,-.020,.022)))
+ return tips
+
+func animate(delta: float, movement: Vector3, mode: String, airborne: bool, action: String, remaining: float, flight_pose := Vector4.ZERO, swim_pose := Vector3.ZERO) -> void:
  var moving := clampf(Vector2(movement.x,movement.z).length()/.52,0,1.35)
  var flying := mode=="FLY"
- var swimming := mode in ["SWIM","WADE"]
+ var swimming := mode=="SWIM" or (mode=="WADE" and swim_tuning.is_empty())
  var jumping := airborne and not swimming and not flying and mode!="CLIMB"
  var climbing := mode=="CLIMB"
  var activity := moving
@@ -211,6 +234,42 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
  if tail and tail.visible:
   var rest: Dictionary = pivots[tail]
   tail.rotation = rest.rotation+Vector3(.06*sin(beat),sin(phase)*stride*.29+.26*gesture,0)
+ if not swim_tuning.is_empty():
+  _pose_aquatic(mode=="SWIM",movement,swim_pose,delta)
+
+func _pose_aquatic(swimming: bool, movement: Vector3, stroke: Vector3, delta: float) -> void:
+ var surface := surface_swimmer()
+ if surface:
+  var neck: Node3D = rig.neck
+  neck.rotation = pivots[neck].rotation
+  if swimming:
+   neck.rotation.x -= float(swim_tuning.reach)*stroke.z
+ if not swimming:
+  paddle_effort=0.0
+  for foot: Node3D in feet:foot.position=pivots[foot].position
+  return
+ var phase_angle := stroke.x*TAU
+ var target_effort := stroke.y if surface else maxf(stroke.y,clampf(absf(movement.y)*1.7,0.0,1.0))
+ paddle_effort=move_toward(paddle_effort,target_effort,delta*5.0)
+ # The collision body controls buoyancy. Place the rig's authored waterline at its idle depth.
+ animal.position.y = float(swim_tuning.draft)-float(swim_tuning.waterline)*animal.scale.y
+ animal.position.y += .005*cos(beat)+.010*cos(phase_angle*2.0)*paddle_effort
+ animal.rotation.z = .034*sin(phase_angle)*paddle_effort*(1.0-stroke.z)
+ if surface:
+  animal.rotation.x = -float(swim_tuning.tip)*stroke.z+.040*cos(phase_angle*2.0)*paddle_effort
+  for index in feet.size():
+   var foot: Node3D = feet[index]
+   var angle := phase_angle+float(index)*PI
+   var reach := cos(angle)*paddle_effort+.23*cos(beat*2.0+float(index)*PI)*stroke.z
+   var recovery := maxf(-sin(angle),0.0)*paddle_effort
+   foot.position = pivots[foot].position+Vector3(0,.026*recovery,-.047*reach-.058*stroke.z)
+   foot.rotation = pivots[foot].rotation+Vector3(.62*reach-.24*stroke.z,0,.48*recovery*signf(foot.position.x))
+ else:
+  for index in feet.size():
+   var leg: Node3D = feet[index]
+   var side := signf(leg.position.x)
+   var angle := phase_angle+(PI if side>0.0 else 0.0)+float(index%2)*1.14
+   leg.rotation = pivots[leg].rotation+Vector3(0,side*(.14-.64*cos(angle)*paddle_effort),side*(.10+.26*sin(angle)*paddle_effort))
 
 func _heron_neck(tuck: float) -> void:
  var neck: Node3D = rig.neck

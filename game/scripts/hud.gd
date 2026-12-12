@@ -131,6 +131,7 @@ func _ready():
  hb.add_child(label("Move into a tree trunk to grab it automatically.",18))
  hb.add_child(label("Climbing: left stick up / down, right stick sideways.",17))
  hb.add_child(label("Swimming: right stick up / down changes depth.",17))
+ hb.add_child(label("Mallard and goose: hold right stick down / K to dabble.",17))
  hb.add_child(label("X jumps from land, out of water, or away from a tree.",17))
  hb.add_child(label("LB opens characters. D-pad or left stick to browse, A to select. RB cycles views.",17))
  hb.add_child(label("Hold LT to grow; RT to shrink. Speed follows size.",17))
@@ -219,13 +220,16 @@ func update(delta,pilot,camera,controls,link):
  var mode={"LAND":"On land","WADE":"Wading","CLIMB":"Climbing","FLY":"Flying"}.get(pilot.mode,pilot.mode)
  if pilot.mode=="FLY" and pilot.bird_flight.approaching:mode="Landing · X / Space to cancel"
  if pilot.mode=="SWIM":mode="Swimming · %.2f m deep"%maxf(0,pilot.woodland.water_depth_at(pilot.global_position))
+ if pilot.mode=="SWIM" and pilot.animal_avatar and pilot.animal_avatar.surface_swimmer():
+  mode="Dabbling" if pilot.swim_dabble>.15 else ("Paddling · K to dabble" if controls.device<0 else "Paddling · Right stick down to dabble")
  if pilot.swim_jump_pending:mode="Rising to jump"
  state_label.text=mode+"\n"+ExplorerCamera.NAMES[camera.view_mode]
  var walk_speed: float=pilot.metrics.walk_speed()*(pilot.animal_avatar.resting_speed() if pilot.animal_avatar else 1.0)
  size_label.text="Size %.2fx  |  Walk %.2f m/s"%[pilot.metrics.factor,walk_speed]
- if pilot.mode=="FLY":
-  var airspeed := Vector2(pilot.velocity.x,pilot.velocity.z).length()
-  size_label.text="Size %.2fx  |  Flight %.2f m/s"%[pilot.metrics.factor,airspeed]
+ if pilot.mode in ["FLY","SWIM"]:
+  var speed: float = pilot.velocity.length() if pilot.mode=="SWIM" else Vector2(pilot.velocity.x,pilot.velocity.z).length()
+  var motion := "Flight" if pilot.mode=="FLY" else "Swim"
+  size_label.text="Size %.2fx  |  %s %.2f m/s"%[pilot.metrics.factor,motion,speed]
  if pilot.resize_blocked:size_label.text+="  (blocked)"
  var rides=pilot.rides
  trigger_legend.text="LT  Balloon    RT  Convertible    X  Jump out" if rides and rides.enabled else "LT  Grow    RT  Shrink    Hold both equally to keep size"

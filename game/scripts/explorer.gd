@@ -202,7 +202,11 @@ func player_event(slot,kind,details):
   "frog_switched":target.toast(details.species)
   "fly_caught":target.toast("Got it!  %d flies caught."%details.count)
   "climb":target.toast("Climbing · hold your approach to ascend · right stick circles")
-  "water_entry":target.toast("Swimming · right stick up / down to dive or surface")
+  "water_entry":
+   var animal: FrogPilot.Wildlife=slot.pilot.animal_avatar
+   if animal and animal.surface_swimmer():
+    target.toast("On the water · hold K to dabble" if slot.controls.device<0 else "On the water · hold right stick down to dabble")
+   else:target.toast("Swimming · right stick up / down to dive or surface")
   "resize_blocked":target.toast(details.reason)
   "silly":target.toast(details.clip.replace("_"," "))
 

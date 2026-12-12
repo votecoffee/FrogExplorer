@@ -622,6 +622,11 @@ func set_camera_depth(camera:ExplorerCamera,eye_height:float,ticks:int):
  camera.global_position=Vector3(0,eye_height,0)
  for tick in ticks:camera._update_waterline(1.0/60.0)
 
+func wait_for_ambience_update():
+ # The ambience reads the primary camera during _process, after the process_frame signal.
+ await process_frame
+ await process_frame
+
 func check_waterline():
  var primary:ExplorerCamera=game.camera_rig
  primary.set_process(false)
@@ -668,7 +673,7 @@ func check_waterline():
  second.set_process(false)
  set_camera_depth(primary,.08,20)
  set_camera_depth(second,-.32,20)
- await step(3)
+ await wait_for_ambience_update()
  check(primary.environment!=second.environment and primary.environment!=game.woodland.environment
   and is_zero_approx(primary.water_blend) and is_equal_approx(second.water_blend,1.0)
   and is_equal_approx(game.woodland.environment.fog_density,dry_fog),
@@ -682,28 +687,28 @@ func check_waterline():
   check(not AudioServer.is_bus_effect_enabled(bus,0) and is_equal_approx(game.ambience.volume_db,game.AMBIENCE_DRY_DB),
    "Submerging Player 2 does not muffle the shared sound while Player 1 is above water")
   set_camera_depth(primary,-.08,20)
-  await step(3)
+  await wait_for_ambience_update()
   var middle_cutoff=filter.cutoff_hz
   check(AudioServer.is_bus_effect_enabled(bus,0) and middle_cutoff>game.AMBIENCE_WET_CUTOFF
    and middle_cutoff<game.AMBIENCE_DRY_CUTOFF and is_equal_approx(game.ambience.volume_db,-22.0),
    "The pond ambience is partly filtered at intermediate camera depth")
   set_camera_depth(primary,-.32,20)
-  await step(3)
+  await wait_for_ambience_update()
   check(is_equal_approx(filter.cutoff_hz,game.AMBIENCE_WET_CUTOFF)
    and is_equal_approx(game.ambience.volume_db,game.AMBIENCE_WET_DB),
    "Player 1's fully submerged camera uses the quieter underwater mix")
   measurements["pond_audio"]={"half_depth_cutoff_hz":middle_cutoff,"submerged_cutoff_hz":filter.cutoff_hz,
    "submerged_volume_db":game.ambience.volume_db}
   set_camera_depth(primary,.08,1)
-  await step(3)
+  await wait_for_ambience_update()
   check(game.ambience.volume_db>game.AMBIENCE_WET_DB and game.ambience.volume_db<game.AMBIENCE_DRY_DB
    and AudioServer.is_bus_effect_enabled(bus,0),"The sound starts to clear gradually as Player 1 surfaces")
   set_camera_depth(primary,.08,20)
-  await step(3)
+  await wait_for_ambience_update()
   check(is_equal_approx(game.ambience.volume_db,game.AMBIENCE_DRY_DB) and not AudioServer.is_bus_effect_enabled(bus,0),
    "Above water, the pond loop returns to its dry level and bypasses the filter")
   set_camera_depth(primary,-.32,20)
-  await step(3)
+  await wait_for_ambience_update()
 
  var dry=ExplorerActivityWorld.new()
  game.add_child(dry)
@@ -780,6 +785,21 @@ func check_replica():
  check(absf(time/replica.player.current_animation_length-FrogPilot.SWIM_GLIDE_PHASE)<.001
   and absf(replica.player.current_animation_position-time)<.001 and is_zero_approx(replica.swim_kick_power),
   "An unpowered replica settles and holds the same extended pose")
+ var previous_character: int=pilot.character_index()
+ for index in FrogPilot.Wildlife.ROSTER.size():
+  if FrogPilot.Wildlife.ROSTER[index].id==&"Duck":
+   pilot.select_character(FrogPilot.SPECIES.size()+index)
+   break
+ pilot.swim_dabble=.92
+ remote.needs_warp=true
+ lan._apply(remote,lan._snapshot(local),1.0/60.0)
+ check(replica.character_index()==pilot.character_index() and replica.animal_avatar.surface_swimmer()
+  and is_equal_approx(replica.swim_dabble,.92),"A LAN replica receives the mallard's dabbling pose")
+ pilot.swim_dabble=0.0
+ var upright=lan._snapshot(local)
+ for tick in 30:lan._apply(remote,upright,1.0/60.0)
+ check(not upright.has("swim_dabble") and replica.swim_dabble<.005,"The LAN mallard settles upright when the input ends")
+ pilot.select_character(previous_character)
  game.party.remove_record(remote.key)
 
 func read_ros_depth()->float:

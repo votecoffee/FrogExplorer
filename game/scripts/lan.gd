@@ -287,6 +287,7 @@ func _snapshot(r:Dictionary)->Dictionary:
  if swimming:
   data.swim_phase=p.swim_phase
   if p.swim_kick_power>0.0:data.swim_kick_power=p.swim_kick_power
+ if p.mode=="SWIM" and p.swim_dabble>0.0:data.swim_dabble=p.swim_dabble
  if p.mode=="WADE" and not ride.active() and not p.wade_footfalls.is_empty():
   data.wade_step=p.wade_step
   data.wade_footfalls=p.wade_footfalls
@@ -361,6 +362,8 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
  var flight_pose: Vector4=data.get("flight_pose",Vector4.ZERO)
  p.bird_flight.pose=p.bird_flight.pose.lerp(flight_pose,travel_weight) if p.mode=="FLY" and not snap_position else flight_pose
  p.swim_kick_power=float(data.get("swim_kick_power",0.0))
+ var dabble := float(data.get("swim_dabble",0.0))
+ p.swim_dabble=lerpf(p.swim_dabble,dabble,travel_weight) if p.mode=="SWIM" and not snap_position else dabble
  var wade_step=int(data.get("wade_step",0))
  if snap_position or wade_step>int(r.get("wade_step_seen",0)):
   r.wade_step_seen=wade_step

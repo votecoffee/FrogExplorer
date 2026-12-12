@@ -690,12 +690,17 @@ func _swim_wake_step(frog,depth:float,previous_phase:float):
  var phase:float=frog.swim_phase
  var advance=phase-previous_phase
  if advance<=0.0 or advance>.40:return
- if floori(phase-POND_SWIM_KICK_PHASE)==floori(previous_phase-POND_SWIM_KICK_PHASE):return
+ var strokes_per_cycle := 2 if frog.animal_avatar and frog.animal_avatar.surface_swimmer() else 1
+ var stroke := floori((phase-POND_SWIM_KICK_PHASE)*strokes_per_cycle)
+ if stroke==floori((previous_phase-POND_SWIM_KICK_PHASE)*strokes_per_cycle):return
  var fade=1.0-smoothstep(.09,.18,depth)
  var strength=lerpf(.24,.42,frog.swim_kick_power)*fade
  var radius_scale=clampf(sqrt(frog.metrics.factor),.5,2.5)
- # Project the hind-toe sweep onto the water so the pair trails the frog.
- for point in frog.swim_wake_feet():
+ # Waterfowl alternate feet. Frogs and turtles leave paired wakes at the rear.
+ var points: PackedVector3Array=frog.swim_wake_feet()
+ for index in points.size():
+  if strokes_per_cycle==2 and index!=posmod(stroke,2):continue
+  var point := points[index]
   if not is_finite(water_level_at(point.x,point.z)):continue
   var local=to_local(point)
   _add_pond_ripple(Vector2(local.x,local.z),radius_scale*.80,strength,POND_SWIM_WAKE_START_RADIUS)

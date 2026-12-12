@@ -75,6 +75,19 @@ func run() -> void:
  pilot.velocity=Vector3.ZERO
  await wait(.22)
  check(pilot.mode=="SWIM","The turtle enters swimming in the pond")
+ var turtle := pilot.animal_avatar
+ var dive_start := pilot.position.y
+ var cycle_start: float = pilot.swim_phase
+ key(KEY_K)
+ await wait(.62)
+ key(KEY_K,false)
+ check(pilot.position.y<dive_start-.17 and pilot.swim_phase>cycle_start+.35 and turtle.paddle_effort>.35,
+  "The painted turtle dives under depth input and strokes with its legs")
+ var bottom := pilot.position.y
+ key(KEY_I)
+ await wait(1.05)
+ key(KEY_I,false)
+ check(pilot.position.y>bottom+.13 and pilot.mode=="SWIM","The painted turtle can swim back toward the surface")
  game.choose_character(game,seen[&"Chickadee"])
  pilot.reset_position()
  await wait(.12)
@@ -127,6 +140,9 @@ func run() -> void:
  key(KEY_X);key(KEY_X,false)
  await wait(2.50)
  check(pilot.mode=="SWIM","The mallard transitions to swimming after landing on open water")
+ await check_waterfowl(pilot,surface)
+ game.choose_character(game,seen[&"Goose"])
+ await check_waterfowl(pilot,surface)
  var flight_profiles := FrogPilot.BirdFlight.TUNING
  check(flight_profiles.size()==6 and flight_profiles[&"Goose"].cruise>flight_profiles[&"Chickadee"].cruise and
   flight_profiles[&"GreatBlueHeron"].beat<flight_profiles[&"Woodpecker"].beat,
@@ -143,3 +159,48 @@ func run() -> void:
  DirAccess.make_dir_recursive_absolute(path.get_base_dir())
  FileAccess.open(path,FileAccess.WRITE).store_string(JSON.stringify({"checks":checks,"failures":failures}, " "))
  await game.shutdown(0 if failures.is_empty() else 1)
+
+func check_waterfowl(pilot: FrogPilot, surface: float) -> void:
+ var name := pilot.character_name()
+ var bird := pilot.animal_avatar
+ pilot.position=Vector3(0,surface-.17,0)
+ pilot.velocity=Vector3.ZERO
+ await wait(.65)
+ var draft := float(bird.swim_tuning.draft)
+ var bill: Node3D = bird.rig.head.get_node("BillTip")
+ check(pilot.mode=="SWIM" and absf(pilot.position.y-(surface-draft))<.035 and bill.global_position.y>surface,
+  name+" settles onto the surface with the bill above water")
+ key(KEY_W)
+ await wait(.66)
+ var first: Node3D = bird.feet[0]
+ var second: Node3D = bird.feet[1]
+ var sweep := absf(first.position.z-second.position.z)
+ await wait(.08)
+ sweep=maxf(sweep,absf(first.position.z-second.position.z))
+ key(KEY_W,false)
+ var speed := Vector2(pilot.velocity.x,pilot.velocity.z).length()
+ check(speed>.73 and bird.paddle_effort>.55 and sweep>.02,
+  name+" accelerates and alternates its paddles")
+ var phase: float = pilot.swim_phase
+ await wait(.24)
+ var glide := Vector2(pilot.velocity.x,pilot.velocity.z).length()
+ check(glide>speed*.50 and glide<speed*.87 and absf(pilot.swim_phase-phase)<.07,
+  name+" coasts without another power stroke when movement is released")
+ # Check the two half-cycle wake events at a stable surface position.
+ pilot.woodland.pond_ripples.clear()
+ pilot.swim_kick_power=.8
+ pilot.swim_phase=.23
+ pilot.woodland._swim_wake_step(pilot,draft,.21)
+ var first_wakes: int = pilot.woodland.pond_ripples.size()
+ pilot.swim_phase=.73
+ pilot.woodland._swim_wake_step(pilot,draft,.71)
+ var ripples: Array = pilot.woodland.pond_ripples
+ check(first_wakes==1 and ripples.size()==2 and ripples[0].center.distance_to(ripples[1].center)>.07,
+  name+" generates alternating wakes at the two feet")
+ key(KEY_K)
+ await wait(.50)
+ key(KEY_K,false)
+ check(pilot.swim_dabble>.87 and bill.global_position.y<surface-.05 and absf(pilot.position.y-(surface-draft))<.035,
+  name+" tips its bill underwater while the body stays afloat")
+ await wait(.30)
+ check(pilot.swim_dabble<.08 and bill.global_position.y>surface,name+" returns upright when depth-down is released")

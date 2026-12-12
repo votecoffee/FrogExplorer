@@ -129,6 +129,7 @@ var climb_pose_from=Quaternion.IDENTITY
 var climb_pose_offset=Vector3.ZERO
 var swim_phase=0.0
 var swim_kick_power=0.0
+var swim_dabble := 0.0
 var swim_pitch=0.0
 var swim_jump_pending=false
 var swim_jump_blocked_time=0.0
@@ -166,6 +167,7 @@ func select_species(index):
   animal_avatar.queue_free()
   animal_avatar=null
  wildlife_index=-1
+ swim_dabble=0.0
  if mode=="FLY":mode="LAND"
  bird_flight.configure(&"")
  species=posmod(index,SPECIES.size())
@@ -275,6 +277,7 @@ func select_character(index: int) -> void:
   foot_plant=null
  animal_avatar=Wildlife.new()
  wildlife_index=index-SPECIES.size()
+ swim_dabble=0.0
  animal_avatar.configure(wildlife_index)
  bird_flight.configure(animal_avatar.profile.id)
  animal_avatar.scale=Vector3.ONE*metrics.factor
@@ -292,7 +295,8 @@ func select_character(index: int) -> void:
 
 func _process(delta: float) -> void:
  if is_instance_valid(animal_avatar) and not paused:
-  animal_avatar.animate(delta,velocity/maxf(metrics.factor,.001),mode,not is_on_floor(),action_name,action_timer,bird_flight.pose)
+  var swim_pose := Vector3(swim_phase,swim_kick_power,swim_dabble)
+  animal_avatar.animate(delta,velocity/maxf(metrics.factor,.001),mode,not is_on_floor(),action_name,action_timer,bird_flight.pose,swim_pose)
 
 func set_render_layer(value:int,node:Node=null):
  if node==null:render_layer=value;node=visual_root
@@ -392,22 +396,28 @@ func _sample_swim(phase:float):
  swim_phase=phase
  _sample_loop("Swim",phase)
 
-func _swim_animation(displacement:Vector3,planar_input:bool,depth_input:bool,delta:float):
+func _swim_animation(displacement:Vector3,planar_input:bool,depth_input:bool,delta:float,tuning:Dictionary={}):
  var kick_step=displacement if planar_input else Vector3.UP*displacement.y
  if not depth_input:kick_step.y=0.0
  var distance=kick_step.length()/metrics.factor
  if distance>SWIM_STOP_SPEED*delta:
-  var cycles=minf(distance/SWIM_CYCLE_DISTANCE,SWIM_MAX_CYCLES_PER_SECOND*delta)
+  var cycle_distance := float(tuning.get("cycle",SWIM_CYCLE_DISTANCE))
+  var cycles=minf(distance/cycle_distance,SWIM_MAX_CYCLES_PER_SECOND*delta)
   if planar_input:
    var planar_distance=Vector2(displacement.x,displacement.z).length()
-   swim_kick_power=clampf(planar_distance/(delta*metrics.swim_speed()),0.0,1.0)
+   var speed: float = float(tuning.get("speed",FrogBodyMetrics.SWIM_SPEED))*metrics.factor
+   swim_kick_power=clampf(planar_distance/(delta*speed),0.0,1.0)
   _sample_swim(swim_phase+cycles)
- else:
+ elif tuning.is_empty():
   # Relax to the closest extended pose without playing an extra kick.
   var glide=swim_phase+wrapf(SWIM_GLIDE_PHASE-swim_phase,-.5,.5)
   _sample_swim(move_toward(swim_phase,glide,delta*SWIM_GLIDE_POSE_RATE))
+ else:
+  _sample_swim(swim_phase)
 
 func swim_wake_feet()->PackedVector3Array:
+ if animal_avatar and not animal_avatar.swim_tuning.is_empty():
+  return animal_avatar.paddle_tips()
  var points=PackedVector3Array()
  if foot_plant:
   for index in [1,3]:
@@ -419,11 +429,11 @@ func swim_wake_feet()->PackedVector3Array:
  var side=forward().cross(Vector3.UP)*(.09*metrics.factor)
  return PackedVector3Array([rear-side,rear+side])
 
-func _swim_vertical_velocity(command:float,controlled:bool,depth:float,delta:float)->float:
+func _swim_vertical_velocity(command:float,controlled:bool,depth:float,delta:float,draft:=SWIM_FLOAT_DEPTH)->float:
  var size=metrics.factor
  var acceleration=SWIM_VERTICAL_ACCEL*size
  if controlled and command<0.0:return move_toward(velocity.y,command,acceleration*delta)
- var distance=depth-(SWIM_RISE_DEPTH if controlled else SWIM_FLOAT_DEPTH)*size
+ var distance=depth-(SWIM_RISE_DEPTH if controlled else draft)*size
  var float_speed=SWIM_FLOAT_SPEED*size
  var gain=SWIM_RISE_GAIN if controlled else SWIM_FLOAT_GAIN
  var speed=clampf(distance*gain,-float_speed,command if controlled else float_speed)
@@ -606,6 +616,7 @@ func release_contacts():
  if mode=="CLIMB":_leave_tree()
  if mode=="FLY":mode="LAND"
  bird_flight.reset()
+ swim_dabble=0.0
  _clear_climb_pose()
  swim_pitch=0.0
  shore_exit_pending=false
@@ -946,8 +957,14 @@ func _physics_process(delta):
   heading-=m.x*delta*STEERING_RATE
   frame_forward=forward();frame_right=frame_forward.cross(Vector3.UP)
   direction=frame_forward*(-m.y)
+ var aquatic: Dictionary = animal_avatar.swim_tuning if animal_avatar and mode=="SWIM" else {}
+ var waterfowl := aquatic.has("tip")
+ var swim_input: float = controls.remote_velocity.z if remote else -aux.y*SWIM_VERTICAL_SPEED*size
+ var dabble := clampf(-swim_input/(SWIM_VERTICAL_SPEED*size),0.0,1.0) if waterfowl else 0.0
+ swim_dabble=move_toward(swim_dabble,dabble,delta*(3.0 if dabble>swim_dabble else 4.3)) if waterfowl else 0.0
  var speed=metrics.swim_speed() if mode=="SWIM" else metrics.walk_speed()
- if animal_avatar and mode!="FLY":speed*=animal_avatar.resting_speed()
+ if not aquatic.is_empty():speed=float(aquatic.speed)*size
+ elif animal_avatar and mode!="FLY":speed*=animal_avatar.resting_speed()
  if mode=="FLY":speed=float(bird_flight.profile.cruise)*size
  if mode=="WADE":speed*=WADE_SPEED_FACTOR
  var jumping=action_timer>0 and jump_phase==JumpPhase.FLIGHT
@@ -963,6 +980,7 @@ func _physics_process(delta):
   desired=forward()*controls.remote_velocity.x+forward().cross(Vector3.UP)*controls.remote_velocity.y
   climb_intent=desired
  if jumping:desired+=hop_impulse
+ if waterfowl:desired*=lerpf(1.0,.24,swim_dabble)
  if jump_phase==JumpPhase.CROUCH:desired=Vector3.ZERO
  var crawling=mode in ["LAND","WADE"] and is_on_floor() and not (jumping or frozen or remote)
  if mode=="FLY":
@@ -986,21 +1004,22 @@ func _physics_process(delta):
   velocity.x=horizontal.x;velocity.z=horizontal.y
  elif mode=="SWIM" and desired.is_zero_approx() and not frozen:
   # Retain momentum after a stroke. Water drag is proportional to speed.
-  var glide=Vector2(velocity.x,velocity.z)*exp(-SWIM_GLIDE_DRAG*delta)
+  var swim_drag := float(aquatic.get("drag",SWIM_GLIDE_DRAG))
+  var glide=Vector2(velocity.x,velocity.z)*exp(-swim_drag*delta)
   if glide.length()<SWIM_STOP_SPEED*size:glide=Vector2.ZERO
   velocity.x=glide.x;velocity.z=glide.y
  else:
   var acceleration=3.5 if jumping else 3.5*size
+  if not aquatic.is_empty():acceleration=float(aquatic.accel)*size
   velocity.x=move_toward(velocity.x,desired.x,delta*acceleration);velocity.z=move_toward(velocity.z,desired.z,delta*acceleration)
  var swim_depth_input=false
  var swim_jump_rise_attempt=false
  var dive_speed=SWIM_VERTICAL_SPEED*size
  if mode=="SWIM":
-  var up=-aux.y*dive_speed
-  if remote:up=controls.remote_velocity.z
+  var up=0.0 if waterfowl else swim_input
   if swim_jump_pending:up=dive_speed
   swim_depth_input=swim_jump_pending or absf(up)>=(.02 if remote else .02*size)
-  velocity.y=_swim_vertical_velocity(up,swim_depth_input,water_depth,delta)
+  velocity.y=_swim_vertical_velocity(up,swim_depth_input,water_depth,delta,float(aquatic.get("draft",SWIM_FLOAT_DEPTH)))
   swim_jump_rise_attempt=swim_jump_pending and velocity.y>0.0
   dive_speed=maxf(dive_speed,-up)
  elif mode!="FLY":
@@ -1037,7 +1056,7 @@ func _physics_process(delta):
  if mode=="LAND" and grab_cooldown<=0 and action_timer<=0 and (remote or direction.length()>CLIMB_ENTRY_MIN):
   if _try_climb(climb_intent,m,size):return
  if action_timer<=0:
-  if mode=="SWIM":_swim_animation(displacement,not desired.is_zero_approx(),swim_depth_input,delta)
+  if mode=="SWIM":_swim_animation(displacement,not desired.is_zero_approx(),swim_depth_input,delta,aquatic)
   elif mode=="FLY":_play("Living_Idle")
   elif not is_on_floor():_play("Hop")
   else:
