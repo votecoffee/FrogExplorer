@@ -371,6 +371,9 @@ to move between controls, **Enter / A** to select, **L / Y** to replay the
 current word during an exercise, and **Esc / B** to go back.
 The Learning Center provides ten starter lessons, a placement sampler,
 and spaced review. Lessons, checkpoints, and firefly rewards save locally.
+**Next up** prioritizes a paused lesson, the oldest due review, then a
+suggested lesson. Open **Review schedule** from the Learning Center or
+Progress to start any due review and see which patterns are coming up.
 Choose **Check where to start** for a listening check. Each pattern starts
 with two words, with a third if the answers split or you skip a word.
 Results separate skips from misses and suggest the first pattern with

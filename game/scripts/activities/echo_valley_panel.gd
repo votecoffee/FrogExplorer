@@ -12,7 +12,7 @@ const Pronunciation = preload("res://scripts/activities/echo_valley_pronunciatio
 const DictationInput = preload("res://scripts/activities/echo_valley_dictation_input.gd")
 const MAX_SOUND_BOXES := 8
 const TITLES := {
- "lesson":"Learning Center", "placement":"Listening Check", "review":"Review",
+ "lesson":"Learning Center", "placement":"Listening Check", "review":"Review", "schedule":"Review Schedule",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
  "story":"Story Trail",
@@ -241,6 +241,8 @@ func _replay() -> void:
 func _back() -> void:
  if mode.is_empty():
   close()
+ elif mode == "schedule":
+  _learning_center()
  else:
   _hub()
 
@@ -280,32 +282,93 @@ func _hub() -> void:
  if journal.load_failed:
   footer.text = "The existing progress file could not be opened. Practice is available for this session."
 
-func _picker(index: int) -> OptionButton:
+func _picker(parent: Control, index: int) -> OptionButton:
  var chooser := OptionButton.new()
  chooser.custom_minimum_size.y = 43
  for lesson in curriculum.lessons:
   chooser.add_item("%s  ·  %s" % [lesson.title, lesson.unit])
  chooser.select(index)
  chooser.item_selected.connect(func(value: int) -> void: selected = value)
- body.add_child(chooser)
+ parent.add_child(chooser)
  return chooser
 
 func _learning_center() -> void:
  _begin_screen("lesson")
- selected = journal.suggested(curriculum.lessons, _now())
- var index := _checkpoint_index()
- if index >= 0:
-  _button(body, "Resume " + str(curriculum.lessons[index].title), _start_round.bind("lesson", index, true)).grab_focus()
- _label(body, "Choose a lesson or check where to start.", 26)
- _picker(selected)
- var lesson_button := _button(body, "Open lesson", func() -> void: _introduction(selected))
- if index < 0:
+ var now := _now()
+ var schedule := journal.review_schedule(curriculum.lessons)
+ var next := journal.next_lesson(curriculum.lessons)
+ var checkpoint := _checkpoint_index()
+ var due := -1
+ if not schedule.is_empty() and schedule[0].due <= now:
+  due = schedule[0].lesson
+ selected = maxi(0, next)
+ var primary: Button
+ _label(body, "Next up", 28, GOLD)
+ if checkpoint >= 0:
+  selected = checkpoint
+  _label(body, "Continue the lesson you paused.")
+  primary = _button(body, "Resume " + str(curriculum.lessons[checkpoint].title), _start_round.bind("lesson", checkpoint, true))
+ elif due >= 0:
+  selected = due
+  _label(body, "This pattern has the oldest review due.")
+  primary = _button(body, "Review due · " + str(curriculum.lessons[due].title), _start_round.bind("review", due))
+ elif next >= 0:
+  var reason := "This lesson is next in the learning sequence."
+  if next == journal.placement:
+   reason = "Your listening check suggested this pattern."
+  _label(body, reason)
+  primary = _button(body, "Suggested lesson · " + str(curriculum.lessons[next].title), _introduction.bind(next))
+ elif journal.placement == curriculum.lessons.size():
+  _label(body, "Your listening check is complete. Choose any pattern to practice.")
+ else:
+  _label(body, "You completed every starter lesson. Revisit any pattern.")
+ _button(body, "Review schedule", _review_schedule)
+
+ _label(body, "Browse lessons", 23, MINT)
+ var browse := _row(body)
+ _picker(browse, selected).size_flags_horizontal = SIZE_EXPAND_FILL
+ var lesson_button := _button(browse, "Open lesson", func() -> void: _introduction(selected))
+ if primary == null:
   lesson_button.grab_focus()
+ else:
+  primary.grab_focus()
  _button(body, "Check where to start", _placement_intro)
  if not journal.placement_results.is_empty():
   _button(body, "Latest listening check results", _placement_summary)
- var due := int(journal.record(curriculum.lessons[selected].id).get("due", 0))
- _button(body, "Review due: " + str(curriculum.lessons[selected].title), _start_round.bind("review", selected)).visible = due > 0 and due <= _now()
+
+func _review_schedule() -> void:
+ _begin_screen("schedule")
+ back_button.text = "Learning Center"
+ var now := _now()
+ var schedule := journal.review_schedule(curriculum.lessons)
+ var first: Button
+ _label(body, "Due now", 27, GOLD)
+ for review in schedule:
+  if review.due > now:
+   break
+  var title: String = curriculum.lessons[review.lesson].title
+  var button := _button(body, "Review " + title, _start_round.bind("review", review.lesson))
+  if first == null:
+   first = button
+ if first == null:
+  var detail := "You’re caught up."
+  if schedule.is_empty():
+   detail = "Finish a lesson to schedule your first review."
+  _label(body, detail)
+ var upcoming := false
+ for review in schedule:
+  if review.due <= now:
+   continue
+  if not upcoming:
+   _label(body, "Upcoming", 23, MINT)
+   upcoming = true
+  var days := ceili((float(review.due) - now) / 86400.0)
+  var when := "Within a day" if days == 1 else "Within %d days" % days
+  _label(body, "%s · %s" % [curriculum.lessons[review.lesson].title, when])
+ if first == null:
+  back_button.grab_focus()
+ else:
+  first.grab_focus()
 
 func _placement_intro() -> void:
  _begin_screen("placement")
@@ -379,7 +442,7 @@ func _arcade() -> void:
  _begin_screen("arcade")
  _label(body, "Pick a pattern for the outpost games.", 25)
  selected = journal.suggested(curriculum.lessons, _now())
- _picker(selected)
+ _picker(body, selected)
  _button(body, "Lily Pad Crossing · jump onto word pads", func() -> void: world_practice_requested.emit("crossing", selected)).grab_focus()
  _button(body, "Lily Pad Crossing · practice in the panel", func() -> void: _start_round("crossing", selected))
  _button(body, "Word Forge · build with floor tiles", func() -> void: world_practice_requested.emit("forge", selected))
@@ -859,7 +922,11 @@ func _finish(kind: String) -> void:
    _label(body, "+%d fireflies" % reward, 24, GOLD)
   if correct < total:
    _label(body, "You can revisit the pattern and try again.")
-  _button(body, "Choose another pattern", _learning_center if kind in ["lesson", "review"] else _arcade).grab_focus()
+  if kind == "review":
+   _button(body, "Review schedule", _review_schedule).grab_focus()
+   _button(body, "Open Learning Center", _learning_center)
+  else:
+   _button(body, "Choose another pattern", _learning_center if kind == "lesson" else _arcade).grab_focus()
   _button(body, "Try this round again", _start_round.bind(kind, selected))
  _save_progress()
  var lit := lit_crystals()
@@ -904,7 +971,8 @@ func _progress_screen() -> void:
    detail = "%d%% first try · %d exercises" % [roundi(100.0 * float(skill.independent) / total), total]
   if skill.get("completed", false):
    detail += " · lesson complete"
-   if _now() >= int(skill.get("due", 0)):
+   var due := int(skill.get("due", 0))
+   if due > 0 and _now() >= due:
     detail += " · review due"
   _label(body, "%s  /  %s" % [lesson.title, detail], 17)
   for exercise in ["segment", "dictation"]:
@@ -919,6 +987,7 @@ func _progress_screen() -> void:
   var practice := journal.record(story.id)
   if int(practice.get("total", 0)) > 0:
    _label(body, "%s · %d of %d story questions first try" % [story.title, practice.independent, practice.total], 15, MINT)
+ _button(body, "Review schedule", _review_schedule)
  _button(body, "Open Learning Center", _learning_center)
  back_button.grab_focus()
 
@@ -951,7 +1020,7 @@ func _speech() -> void:
  _label(heading, "Echo Chamber", 27, GOLD).size_flags_horizontal = SIZE_EXPAND_FILL
  _button(heading, "Sound guide", _toggle_sound_guide)
  selected = journal.suggested(curriculum.lessons, _now())
- var chooser := _picker(selected)
+ var chooser := _picker(body, selected)
  var guide := _label(body, str(curriculum.lessons[selected].rule), 17, MINT)
  guide.name = "SpeechSoundGuide"
  guide.hide()

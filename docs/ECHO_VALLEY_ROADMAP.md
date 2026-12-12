@@ -6,7 +6,7 @@ Echo Valley is a small FrogExplorer travel destination for learning and practici
 
 | Station | What works |
 | --- | --- |
-| Learning Center | Ten short lessons covering short vowels, digraphs, initial blends, and silent E. Each lesson has spoken examples, listening choices, and word-building tiles. Choose any lesson, take the listening check, or resume the saved exercise. |
+| Learning Center | Ten short lessons covering short vowels, digraphs, initial blends, and silent E. Each lesson has spoken examples, listening choices, and word-building tiles. Next up offers a paused lesson, the oldest due review, or a suggested lesson. Browse every lesson or take the listening check at any time. |
 | Practice Arcade | Lily Pad Crossing matches spoken words on a 3D pond or in the practice panel. Word Forge builds words from tiles in a courtyard or the panel. Sound Boxes separates words into sounds. Word Dictation spells from audio. Decode Trail covers made-up words and compounds. Story Trail supports short passages in the panel or on a trail with numbered posts. |
 | Speech Laboratory | Echo Chamber rotates through lesson words with reference playback and a sound guide. Choose a microphone, check its level, then record and listen back. Recordings are temporary and self-reviewed. With the [optional local model](ECHO_VALLEY_SPEECH.md), compare the reference sounds with either recognizer or view both transcriptions for the same take. |
 | Reward Shop | First completions and independent due reviews earn fireflies. Spend them on visible outpost beacon colors. |
@@ -36,7 +36,7 @@ On the Story Walk, approaching a numbered post displays one sentence. The answer
 
 The listening check offers three spellings for each spoken word. Two matches or two misses settle a pattern. Split or skipped answers can use a third word. The first pattern with two misses becomes the suggested starting lesson. The results show correct answers, skips, and patterns needing more answers. Every lesson stays available. The local journal retains the latest completed check. [Reading Rockets phonics scope and sequence](https://www.readingrockets.org/classroom/scope-and-sequence)
 
-Reviews initially come due the next day. Independent success extends the intervals to three, seven, fourteen, then thirty days. Hints and corrected answers count as practice, and skips carry no penalty.
+Reviews initially come due the next day. Independent success extends the intervals to three, seven, fourteen, then thirty days. Hints and corrected answers count as practice, and skips carry no penalty. Open the Review Schedule from the Learning Center, Progress, or a review result. Due patterns appear oldest first, and upcoming patterns show their wait times.
 
 The original starter lessons are in [game/data/echo_valley_lessons.json](../game/data/echo_valley_lessons.json). Each practice entry provides a target, a contrasting spelling, and the tiles used to construct it. Sound Boxes pairs those tiles with the reference phones in `game/data/echo_valley_ipa.json`. A lesson can declare a `silent_final` tile to display it alongside the box row. Each `probes` row contains the listening target and two contrasting spellings. Bundle reference audio for each new example, practice target, and listening-check target in `game/assets/audio/echo_valley`. Check generated or recorded audio for the intended sound before shipping. [Open Source Phonics](https://www.opensourcephonics.org/) is a curriculum reference.
 

@@ -207,6 +207,9 @@ func check_listening_check(panel: Control) -> void:
   and labels.any(func(label: Label) -> bool: return label.text == "More answers needed"),
   "The results show the recommendation and distinguish incomplete patterns")
  click(panel, "Browse lessons")
+ var suggested := find_button(panel, "Suggested lesson · Short I")
+ check(suggested != null and suggested.has_focus(),
+  "The Learning Center promotes the listening check suggestion when no review is due")
  click(panel, "Latest listening check results")
  click(panel, "Open suggested lesson")
  check(panel.section_title.text.ends_with("Short I"), "The saved-results shortcut opens the recommended lesson")
@@ -217,6 +220,71 @@ func check_listening_check(panel: Control) -> void:
  await key(KEY_ESCAPE)
  check(panel.journal.placement_results == results and panel.journal.placement == 1,
   "Leaving a retake midway keeps the previous completed result")
+
+func check_review_schedule(panel: Control) -> void:
+ var saved: RefCounted = panel.journal
+ var lessons: Array = panel.curriculum.lessons
+ var journal := Journal.new()
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Review schedule")
+ check(panel.mode == "schedule" and panel.back_button.has_focus(),
+  "An empty schedule focuses the return control")
+ await key(KEY_ESCAPE)
+ check(panel.mode == "lesson", "Escape returns from the schedule to the Learning Center")
+ var now := int(Time.get_unix_time_from_system())
+ journal.placement = 9
+ journal.skills["silent-e"] = {"completed":true}
+ check(journal.next_lesson(lessons) == 0,
+  "Finishing the final recommended lesson returns to the earliest unfinished lesson")
+ journal.placement = lessons.size()
+ check(journal.next_lesson(lessons) == -1,
+  "A listening check with every pattern matched opens browsing without choosing a lesson")
+ journal.placement = 2
+ journal.skills["short-a"] = {"completed":true, "due":now - 600}
+ journal.skills["short-i"] = {"completed":true, "due":now - 86400}
+ journal.skills["short-o"] = {"completed":true, "due":now + 43200}
+ journal.skills["short-u"] = {"completed":true, "due":now - 600}
+ journal.checkpoint = {"lesson":"short-e", "cursor":1, "correct":1, "independent":1}
+ panel.open_station("lesson")
+ var resume := find_button(panel, "Resume Short E")
+ check(resume != null and resume.has_focus(), "A paused lesson takes priority over due reviews")
+ journal.checkpoint.clear()
+ panel.open_station("lesson")
+ var primary := find_button(panel, "Review due · Short I")
+ check(primary != null and primary.has_focus() and journal.suggested(lessons, now) == 1,
+  "The oldest due review takes priority regardless of lesson order")
+ click(panel, "Review schedule")
+ await process_frame
+ var oldest := find_button(panel, "Review Short I")
+ var second := find_button(panel, "Review Short A")
+ var third := find_button(panel, "Review Short U")
+ var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(oldest != null and second != null and third != null and oldest.has_focus()
+  and oldest.get_index() < second.get_index() and second.get_index() < third.get_index(),
+  "Due reviews are listed oldest first and ties follow the lesson sequence")
+ check(find_button(panel, "Review Short O") == null
+  and labels.any(func(label: Label) -> bool: return label.text == "Short O · Within a day"),
+  "Future reviews appear separately with their wait time")
+ await pad(JOY_BUTTON_DPAD_DOWN)
+ check(second != null and second.has_focus(), "The D-pad can select a different due review")
+ await pad(JOY_BUTTON_DPAD_UP)
+ await pad(JOY_BUTTON_A)
+ check(panel.mode == "review" and panel.selected == 1, "Gamepad A starts the chosen review")
+ for i in range(3):
+  drive_answer(panel)
+ check(journal.fireflies == 30 and int(journal.record("short-i").due) >= now + 3 * 86400,
+  "Finishing the oldest review keeps the existing bonus and advances its due date")
+ await key(KEY_ENTER)
+ var remaining := find_button(panel, "Review Short A")
+ check(panel.mode == "schedule" and find_button(panel, "Review Short I") == null
+  and remaining != null and remaining.has_focus(), "The review result returns to the next due pattern")
+ panel.journal = saved
+ panel.open_station()
+ click(panel, "Progress")
+ click(panel, "Review schedule")
+ check(panel.mode == "schedule", "Progress links to the schedule")
+ panel.open_station()
 
 func check_crystal_lights(expected: Array[String], message: String) -> void:
  var all_match: bool = game.woodland.echo_crystals.size() == Journal.CRYSTALS.size()
@@ -1033,6 +1101,7 @@ func run() -> void:
  check(panel.journal.fireflies == 0 and panel.journal.beacon == "amber" and game.woodland.echo_beacon.emission == Color("#ffd17e"),
   "A purchased beacon changes the outpost lights")
  await check_listening_check(panel)
+ await check_review_schedule(panel)
  var due: int = panel.journal.record("short-a").due
  var currency: int = panel.journal.fireflies
  check(panel.journal.finish("short-a", "review", 3, 3, 3, due - 1) == 0, "Early review carries no bonus")

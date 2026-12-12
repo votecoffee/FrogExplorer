@@ -138,15 +138,34 @@ func lit_crystals(lessons: Array, stories: Array) -> Array[String]:
   lit.append("reading")
  return lit
 
-func suggested(lessons: Array, now: int) -> int:
+func review_schedule(lessons: Array) -> Array[Dictionary]:
+ var schedule: Array[Dictionary] = []
  for index in lessons.size():
   var due := int(record(lessons[index].id).get("due", 0))
-  if due > 0 and due <= now:
-   return index
- for index in range(clampi(placement, 0, lessons.size()), lessons.size()):
+  if due > 0:
+   schedule.append({"lesson":index, "due":due})
+ schedule.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+  if a.due == b.due:
+   return a.lesson < b.lesson
+  return a.due < b.due
+ )
+ return schedule
+
+func next_lesson(lessons: Array) -> int:
+ if placement == lessons.size():
+  return -1
+ var start := clampi(placement, 0, maxi(0, lessons.size() - 1))
+ for offset in lessons.size():
+  var index := (start + offset) % lessons.size()
   if not record(lessons[index].id).get("completed", false):
    return index
- return 0
+ return -1
+
+func suggested(lessons: Array, now: int) -> int:
+ var schedule := review_schedule(lessons)
+ if not schedule.is_empty() and schedule[0].due <= now:
+  return schedule[0].lesson
+ return maxi(0, next_lesson(lessons))
 
 func choose_beacon(id: String) -> bool:
  if not SHOP.has(id):
