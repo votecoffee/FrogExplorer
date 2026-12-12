@@ -82,6 +82,7 @@ func _ready():
  character_picker=CharacterPicker.new();character_picker.game=self;add_child(character_picker)
  game_menu=GameMenu.new();game_menu.game=self;add_child(game_menu)
  game_menu.action_chosen.connect(_run_menu_action)
+ travel_menu.return_to_travel.connect(func(action:String):open_game_menu(self,false,action))
  _refresh_player_button()
  travel.changed.connect(_refresh_player_button)
  if travel.persist_history:
@@ -94,24 +95,26 @@ func _ready():
  if switching:hud.toast("Now playing as "+player_saves.title(player_slot)+".")
  else:_arguments()
 
-func open_game_menu(slot:Node3D, guide_only:=false) -> void:
+func open_game_menu(slot:Node3D, guide_only:=false, travel_action:="") -> void:
  if quitting or game_menu.visible or player_menu.visible or character_picker.visible:return
  if party.menu.visible or activities.editor_open():return
  if travel_menu.visible:travel_menu.close()
- game_menu.open(slot,guide_only)
+ game_menu.open(slot,guide_only,travel_action)
 
 func menu_action_available(slot:Node3D, action:String) -> bool:
+ if GameMenu.TRAVEL_FILTERS.has(action):return party.can_travel(slot) and not travel.busy
  match action:
   "players":return slot==self and party.records.size()==1 and party.lan.role=="local" and not travel.busy
   "multiplayer":return slot==self
-  "travel_menu","travel_random","travel_home":return party.can_travel(slot) and not travel.busy
+  "travel_random","travel_home":return party.can_travel(slot) and not travel.busy
   "travel_cancel":return party.can_travel(slot) and travel.busy
   "next_frog":return not travel.busy
   _:return true
 
 func _run_menu_action(slot:Node3D, action:String) -> void:
  if not menu_action_available(slot,action):return
- if action=="multiplayer":party.toggle_menu()
+ if GameMenu.TRAVEL_FILTERS.has(action):travel_menu.open(GameMenu.TRAVEL_FILTERS[action],action)
+ elif action=="multiplayer":party.toggle_menu()
  else:slot.controls.pending.append(action)
 
 func open_player_menu() -> void:
@@ -225,7 +228,7 @@ func tick_player(slot,_delta):
   return
  if "help" in input.pending:
   input.neutralize()
-  if slot==self and travel_menu.visible:travel_menu.close()
+  if slot==self and travel_menu.visible:travel_menu.dismiss()
   elif travel.busy and slot==self and party.can_travel(slot):travel.cancel()
   else:open_game_menu(slot)
   return

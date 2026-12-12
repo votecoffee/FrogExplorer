@@ -164,8 +164,10 @@ Linux equivalents are `--host 24970` and `--join 192.168.1.20:24970`.
 ## Controls
 
 Click **Menu**, press **Esc**, or press **Start** on your assigned controller.
-Choose **Travel** to browse places, pick a random destination, or return to
-Woodland Pond. The menu also opens **Players & saves**, **Characters**, and
+Choose **Travel** to browse places, open your **Favorites** or **Recent
+destinations**, jump to the **Activities** filter, pick a random
+destination, or return to Woodland Pond. **Back to Travel** returns to the
+menu item you opened. The menu also opens **Players & saves**, **Characters**, and
 **Rides & size**, and shows shortcuts beside the actions they trigger.
 
 Open the scrollable **Controls** popup from the menu or press **F1** while

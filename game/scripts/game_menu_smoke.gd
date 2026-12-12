@@ -78,8 +78,35 @@ func _run() -> void:
   and _has_label("Return to Woodland Pond"), "Travel can be opened with arrows and Enter and teaches the existing shortcuts")
  await _key(KEY_ENTER)
  _check(not menu.visible and game.travel_menu.visible, "Selecting Browse places opens the existing Places list")
+ _check(game.travel_menu.browse_filter == ExplorerTravelMenu.BrowseFilter.ALL, "Browse places opens the All filter")
+ await _key(KEY_SLASH)
  await _key(KEY_ESCAPE)
- _check(not game.travel_menu.visible and not game.pilot.paused, "Esc in Places closes that list and resumes play")
+ _check(game.travel_menu.visible and not game.travel_menu.search.has_focus(), "Esc leaves the search before leaving Places")
+ await _key(KEY_ESCAPE)
+ _check(menu.visible and menu.screen == "travel" and menu.rows.get_node("travel_menu").has_focus() and game.pilot.paused,
+  "Esc returns to the same Travel row while keeping gameplay paused")
+ await _select("travel_favorites")
+ _check(game.travel_menu.visible and game.travel_menu.browse_filter == ExplorerTravelMenu.BrowseFilter.FAVORITES
+  and "Star a place" in game.travel_menu.details.text, "Empty Favorites opens directly with guidance")
+ await _key(KEY_ESCAPE)
+ _check(game.travel.toggle_favorite("echo_valley"), "The active player can star Echo Valley")
+ await _select("travel_favorites")
+ _check(game.travel_menu.destinations.filter(func(id: String) -> bool: return not id.begins_with("@")) == ["echo_valley"],
+  "Favorites shows the active profile's starred destinations")
+ game.travel_menu.back_button.pressed.emit()
+ _check(menu.screen == "travel" and menu.rows.get_node("travel_favorites").has_focus(), "The visible Back button restores Favorites focus")
+ game.travel.history.assign(["lily_code_garden", "echo_valley", "lily_code_garden"])
+ await _select("travel_recent")
+ _check(game.travel_menu.browse_filter == ExplorerTravelMenu.BrowseFilter.RECENT
+  and game.travel_menu.destinations.filter(func(id: String) -> bool: return not id.begins_with("@")) == ["lily_code_garden", "echo_valley"],
+  "Recent destinations opens with the latest visit first and no duplicates")
+ await _key(KEY_ESCAPE)
+ await _key(KEY_ESCAPE)
+ await _key(KEY_ESCAPE)
+ await _key(KEY_N)
+ _check(game.travel_menu.visible and game.travel_menu.back_button.text == "Close", "The N shortcut opens Places independently")
+ await _key(KEY_ESCAPE)
+ _check(not game.travel_menu.visible and not menu.visible and not game.pilot.paused, "Closing Places opened directly resumes play")
  game.hud.menu_button.pressed.emit()
  await _select("players")
  _check(game.player_menu.visible and not menu.visible, "The game menu opens the existing player picker")
@@ -111,8 +138,18 @@ func _run() -> void:
  _check(not menu.visible and game.camera_rig.view_mode == 1, "A menu action follows the ordinary camera command")
  game.hud.set_world_practice_controls("")
 
- game.travel.request("echo_valley")
+ await _key(KEY_ESCAPE)
+ await _select("travel")
+ await _select("travel_activities")
+ var places = game.travel_menu
+ _check(places.visible and places.browse_filter == ExplorerTravelMenu.BrowseFilter.ACTIVITIES
+  and "echo_valley" in places.destinations and "lily_code_garden" in places.destinations
+  and not "home_woodland_pond" in places.destinations, "Activities opens the existing list filtered to games")
+ if "echo_valley" in places.destinations:
+  places.selected = places.destinations.find("echo_valley")
+  await _key(KEY_ENTER)
  if await _arrive("echo_valley"):
+  _check(not menu.visible and not places.visible, "Choosing a destination leaves both menus closed")
   await _key(KEY_ESCAPE)
   await _select("travel")
   await _select("travel_home")
@@ -121,6 +158,17 @@ func _run() -> void:
   _check(false, "Echo Valley is available for the return-to-pond check")
 
  _check(game.party.join_local(40), "Assign a controller to Player 1")
+ await _pad(40, JOY_BUTTON_START)
+ await _pad(40, JOY_BUTTON_DPAD_DOWN)
+ await _pad(40, JOY_BUTTON_A)
+ await _pad(40, JOY_BUTTON_DPAD_DOWN)
+ await _pad(40, JOY_BUTTON_A)
+ _check(places.visible and places.browse_filter == ExplorerTravelMenu.BrowseFilter.FAVORITES,
+  "Player 1 can open Favorites with D-pad and A")
+ await _pad(40, JOY_BUTTON_B)
+ _check(menu.visible and menu.screen == "travel" and menu.rows.get_node("travel_favorites").has_focus(),
+  "Controller B returns from Places to the matching action")
+ await _pad(40, JOY_BUTTON_START)
  _check(game.party.join_local(41), "Start a local second player")
  var other: Node3D = game.party.local_records()[1].slot
  await _pad(41, JOY_BUTTON_START)

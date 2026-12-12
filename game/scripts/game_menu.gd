@@ -3,7 +3,13 @@ extends CanvasLayer
 signal action_chosen(slot: Node3D, action: String)
 
 const MAIN := ["resume", "travel", "players", "next_frog", "next_camera", "rides", "more", "controls"]
-const TRAVEL := ["travel_menu", "travel_random", "travel_home"]
+const TRAVEL := ["travel_menu", "travel_favorites", "travel_recent", "travel_activities", "travel_random", "travel_home"]
+const TRAVEL_FILTERS := {
+ "travel_menu":ExplorerTravelMenu.BrowseFilter.ALL,
+ "travel_favorites":ExplorerTravelMenu.BrowseFilter.FAVORITES,
+ "travel_recent":ExplorerTravelMenu.BrowseFilter.RECENT,
+ "travel_activities":ExplorerTravelMenu.BrowseFilter.ACTIVITIES,
+}
 const RIDES := ["ride_balloon", "ride_car", "ride_exit", "toggle_trigger_mode", "reset_size"]
 const MORE := ["reset", "mute", "multiplayer", "debug"]
 const ACTIONS := {
@@ -13,6 +19,9 @@ const ACTIONS := {
  "next_frog":["Characters", "Tab / Q", "LB"],
  "travel":["Travel", "", ""],
  "travel_menu":["Browse places", "N", "R3"],
+ "travel_favorites":["Favorites", "", ""],
+ "travel_recent":["Recent destinations", "", ""],
+ "travel_activities":["Activities", "", ""],
  "next_camera":["Change camera", "C", "RB"],
  "rides":["Rides & size", "", ""],
  "more":["More actions", "", ""],
@@ -132,7 +141,7 @@ func _ready() -> void:
  _separator(layout)
  footer = _label(layout, "", 15, MUTED)
 
-func open(slot: Node3D, guide_only: bool) -> void:
+func open(slot: Node3D, guide_only: bool, travel_action := "") -> void:
  owner_slot = slot
  owner_slot.tree_exiting.connect(close, CONNECT_ONE_SHOT)
  was_paused = slot.pilot.paused
@@ -140,7 +149,10 @@ func open(slot: Node3D, guide_only: bool) -> void:
  slot.controls.neutralize()
  direct_guide = guide_only
  show()
- _show_screen("controls" if guide_only else "menu")
+ if travel_action.is_empty():
+  _show_screen("controls" if guide_only else "menu")
+ else:
+  _show_screen("travel", travel_action)
 
 func close() -> void:
  hide()
@@ -151,7 +163,7 @@ func close() -> void:
   owner_slot.controls.neutralize()
  owner_slot = null
 
-func _show_screen(next: String) -> void:
+func _show_screen(next: String, preferred_action := "") -> void:
  screen = next
  for child in rows.get_children():
   rows.remove_child(child)
@@ -173,7 +185,7 @@ func _show_screen(next: String) -> void:
   var first: Button
   for action: String in actions:
    var button := _action_button(action)
-   if first == null and not button.disabled:
+   if not button.disabled and (first == null or action == preferred_action):
     first = button
   if first != null:
    first.grab_focus()

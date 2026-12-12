@@ -1,6 +1,8 @@
 class_name ExplorerTravelMenu
 extends CanvasLayer
 
+signal return_to_travel(action: String)
+
 var game:Node3D
 var panel:PanelContainer
 var rows:VBoxContainer
@@ -13,6 +15,8 @@ var destinations:Array[String]=[]
 var unavailable_places:Dictionary={}
 var selected=0
 var was_paused=false
+var return_action := ""
+var back_button:Button
 enum BrowseFilter {ALL, CITIES, LANDMARKS, ACTIVITIES, LARGE, DETAIL, RECENT, FAVORITES}
 var browse_filter=BrowseFilter.ALL
 const FILTER_LABELS=["All","Cities","Landmarks","Activities","Large maps","High detail","Recent","Favorites"]
@@ -33,7 +37,11 @@ func _ready():
  panel=game.hud.panel();panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
  panel.position=Vector2(-350,-330);panel.custom_minimum_size=Vector2(700,660);add_child(panel)
  var box=VBoxContainer.new();box.add_theme_constant_override("separation",10);panel.add_child(box)
- box.add_child(game.hud.label("WHERE SHALL WE HOP?",25,Color(.93,.92,.66)))
+ var header:=HBoxContainer.new();box.add_child(header)
+ var heading:Label=game.hud.label("Places",25,Color(.93,.92,.66))
+ heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL;header.add_child(heading)
+ back_button=Button.new();back_button.focus_mode=Control.FOCUS_NONE;header.add_child(back_button)
+ back_button.pressed.connect(dismiss)
  box.add_child(game.hud.label("Left / right filters · up / down selects · A / Enter goes",16))
  var filters=GridContainer.new();filters.name="PlaceFilters";filters.columns=4;box.add_child(filters)
  for index in FILTER_LABELS.size():
@@ -55,22 +63,36 @@ func _ready():
  scroll=ScrollContainer.new();scroll.custom_minimum_size=Vector2(650,250);scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;box.add_child(scroll)
  rows=VBoxContainer.new();rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rows.add_theme_constant_override("separation",8);scroll.add_child(rows)
  details=game.hud.label("",16);details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;details.custom_minimum_size=Vector2(650,90);box.add_child(details)
- box.add_child(game.hud.label("Y / F stars a place · B / Esc closes · H home · Back / T random",15))
+ box.add_child(game.hud.label("Y / F stars a place · B / Esc goes back · H home · Back / T random",15))
  game.travel.changed.connect(_on_travel_changed)
 
-func open():
+func open(initial_filter: int = -1, opened_from: String = ""):
  if visible:return
+ return_action=opened_from
+ back_button.text="Back to Travel" if not return_action.is_empty() else "Close"
+ if initial_filter>=0:_select_filter(initial_filter)
  search.text=""
- was_paused=game.pilot.paused;game.pilot.paused=true;visible=true;_populate(_latest_failed_hd_place())
+ was_paused=game.pilot.paused;game.pilot.paused=true;visible=true
+ _populate(_latest_failed_hd_place() if initial_filter<0 else "")
 
 func close():
+ if not visible:return
  search.release_focus()
  visible=false;game.pilot.paused=was_paused
+ return_action=""
+
+func dismiss():
+ var action:=return_action
+ close()
+ if not action.is_empty():return_to_travel.emit(action)
 
 func _set_filter(index:int):
+ _select_filter(index)
+ _refresh_places()
+
+func _select_filter(index:int):
  browse_filter=index
  for i in filter_buttons.size():filter_buttons[i].set_pressed_no_signal(i==browse_filter)
- _refresh_places()
 
 func _refresh_places():
  var keep=destinations[selected] if not destinations.is_empty() else ""
@@ -132,7 +154,7 @@ func _populate(keep:String=""):
   destinations.append("@hd_setup");_button("HD map setup guide (opens browser)")
  destinations.append("@random");_button("Take me somewhere new")
  destinations.append("@category");_button("Random travel category: "+game.travel.category.capitalize())
- destinations.append("@close");_button("Keep exploring")
+ destinations.append("@close");_button("Back to Travel" if not return_action.is_empty() else "Keep exploring")
  if game.hud.supports_coverage(game.woodland):
   destinations.append(COVERAGE_ACTION)
   _button("Hide coverage map" if game.hud.coverage_enabled else "Show coverage map")
@@ -216,6 +238,7 @@ func _highlight():
   details.text="%d available for random travel in %s. Recently visited destinations are picked less often."%[count,"all categories" if category=="any" else category]
  elif id==COVERAGE_ACTION:details.text="Toggle the current map's coverage overlay and resume play."
  elif id==PLAYERS_ACTION:details.text="Choose who’s playing or add a new save slot."
+ elif id=="@close" and not return_action.is_empty():details.text="Return to the Travel menu."
  else:details.text="Return to your frog without changing location."
 
 func _scroll_to_selection():
@@ -235,15 +258,16 @@ func _activate():
   search.text="";_set_filter(BrowseFilter.ALL);return
  if id=="@category":
   game.travel.category=CATEGORIES[(CATEGORIES.find(game.travel.category)+1)%CATEGORIES.size()];_populate(id);return
+ if id=="@close":dismiss();return
  close()
  if id=="@random":game.travel.random_trip()
  elif id==COVERAGE_ACTION:
   if game.hud.supports_coverage(game.woodland):game.hud.coverage_enabled=not game.hud.coverage_enabled
- elif id!="@close":game.travel.request(id.trim_prefix(SMALLER_MAP_ACTION))
+ else:game.travel.request(id.trim_prefix(SMALLER_MAP_ACTION))
 
 func handle_action(action:String)->bool:
  match action:
-  "help","travel_menu","silly":close()
+  "help","travel_menu","silly":dismiss()
   "players":game.open_player_menu()
   "jump","croak":_activate()
   "catch_fly":_toggle_favorite(destinations[selected])
