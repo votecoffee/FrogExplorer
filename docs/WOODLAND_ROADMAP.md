@@ -9,6 +9,10 @@
   Shallow cobble riffles alternate with deeper pools.
   Gravel collects in bars at the bends, and wakes split around the larger
   creek stones.
+- Pennsylvania sedge forms broken drifts on the lake slopes. Christmas
+  ferns gather in sheltered pockets, and lowbush blueberry grows on drier
+  shoulders. Soil darkens under the plants, trunk bases meet the downhill
+  soil, and exposed ledges stay visible.
 - Sunlit cumulus and high cirrus share a baked daylight sky with the lake
   reflections. Sky-colored haze softens the distant hills and fades out
   as the camera goes underwater.

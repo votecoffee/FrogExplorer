@@ -60,6 +60,8 @@ const CREEK_STONES := [Vector4(20.8,.86,.653522,3.316867),Vector4(22.35,-.93,.89
 # Center, bed width scale, and stone type for the lakeside formations.
 const OUTCROP_SITES := [Vector4(47.8,-49.35,2.45,2),Vector4(57.2,-51.65,2.8,2),
  Vector4(75.42,-46.62,2.05,1),Vector4(85.4,-41.25,1.9,1),Vector4(95.6,-27.75,2.35,1)]
+const LAKE_GROUND_COVER := Rect2(19.0,-65.0,88.0,82.0)
+const GROUND_COVER_TEXELS := 256
 const SAPLING_PLOTS := {
  Trees.BEECH:[Vector2(-7.8,4.5),Vector2(11.7,1.9),Vector2(18.9,-13.8),Vector2(27.1,-17.0),Vector2(50.2,-49.4)],
  Trees.HEMLOCK:[Vector2(-8.8,-4.5),Vector2(13.0,-15.6),Vector2(26.8,-11.5),Vector2(42.6,-30.9)],
@@ -154,6 +156,7 @@ func _ready() -> void:
  _rocks()
  _creek()
  _understory()
+ _lake_ground_cover()
  var log_paths := _fallen_wood()
  Deadwood.add_hollow_trunk(self,terrain_pose(Vector2(26.5,-8.6)).origin,2.95)
  var cover := GroundCover.new()
@@ -468,7 +471,7 @@ func _add_specimens(trailside: Node3D, meshes: Dictionary, specimens: Dictionary
   var transforms := []
   for point: Vector2 in specimens[species]:
    var place := _tree_placement(point,species)
-   if place.origin.y>-.12 and Creek.bank_distance(point)>1.40:
+   if terrain_pose(point).origin.y>-.12 and Creek.bank_distance(point)>1.40:
     transforms.append(place)
     litter_sites.append({"point":point,"species":species,"spread":2.35})
   _batch(trailside,species,meshes[species],transforms)
@@ -488,6 +491,12 @@ func _tree_placement(point: Vector2, species: StringName) -> Transform3D:
  var tilt := minf(.34,.15/maxf(.001,incline.get_angle()))
  var roots := Basis(Quaternion.IDENTITY.slerp(incline,tilt))
  var embed := .022+minf(.19,(1.0-support.basis.y.y)*1.2*width)
+ if support.basis.y.y<.95:
+  var downhill := Vector2(support.basis.y.x,support.basis.y.z).normalized()
+  var rim := 1.32*float(Trees.TRUNK_RADII[species])*maxf(scale.x,scale.z)
+  var lower_soil := terrain_pose(point+downhill*rim).origin.y
+  # Bury the exposed downhill side of the collar, even on a steep bank.
+  embed = maxf(embed,support.origin.y-lower_soil-.08*height+.028)
  var foot := support.origin-Vector3.UP*embed
  return Transform3D((roots*yaw).scaled_local(scale),foot)
 
@@ -964,6 +973,109 @@ func _clearing_edge_plants(clusters: Dictionary) -> void:
    var species := accent if stem==0 and index%2==0 else Plants.DRY_SEDGE
    var size := patches.randf_range(.66,1.26)
    clusters[species].append(Plants.planting_pose(bed,patches.randf_range(0,TAU),size,.012))
+
+func lake_ground_cover_placements() -> Dictionary:
+ var planting := RandomNumberGenerator.new()
+ planting.seed = 345913
+ var soil := FastNoiseLite.new()
+ soil.seed = 68321
+ soil.frequency = .082
+ soil.fractal_octaves = 2
+ var stones: Array[Rect2] = []
+ for group: String in ["LakesideOutcrops","LakeBoulders"]:
+  for rock: MeshInstance3D in get_node(group).get_children():
+   var bounds := rock.transform*rock.get_aabb()
+   stones.append(Rect2(bounds.position.x,bounds.position.z,bounds.size.x,bounds.size.z).grow(.20))
+ var sectors := {}
+ const SPACING := 2.65
+ var grid := Vector2i((LAKE_GROUND_COVER.size/SPACING).ceil())
+ for row in grid.y:
+  for column in grid.x:
+   var stagger := Vector2(planting.randf_range(.05,.96),planting.randf_range(.05,.96))
+   var center := LAKE_GROUND_COVER.position+(Vector2(column,row)+stagger)*SPACING
+   var band := lake_radius(center)
+   if band<1.077 or band>1.69:
+    continue
+   var ground := terrain_pose(center)
+   var soil_cover := smoothstep(-.43,.43,soil.get_noise_2dv(center))
+   var grade_support := smoothstep(.64,.97,ground.basis.y.y)
+   var chance := (.50+.47*soil_cover)*lerpf(.69,1.0,grade_support)
+   if ground.origin.y<.39 or trail_distance(center)<1.72 or planting.randf()>chance:
+    continue
+   var phase := planting.randf_range(0,TAU)
+   var grade := Vector2(ground.basis.y.x,ground.basis.y.z)
+   var contour := (grade.orthogonal()+Vector2.from_angle(phase)*.19).normalized()
+   var width := planting.randf_range(1.14,2.44)*lerpf(.86,1.20,soil_cover)
+   var count := planting.randi_range(9,17)
+   var under_trees := litter_sites.any(func(tree: Dictionary) -> bool: return center.distance_squared_to(tree.point)<24.0)
+   var fern := under_trees or ground.origin.y<2.15
+   var accent := Plants.FERN if fern else Plants.BLUEBERRY
+   for shoot in count:
+    var spread := Vector2.from_angle(phase+shoot*2.399963)*sqrt((float(shoot)+.51)/count)
+    var point := center+(contour*spread.x+contour.orthogonal()*spread.y*.66)*width
+    _add_slope_plant(sectors,stones,planting,point,accent if shoot<2 else Plants.DRY_SEDGE)
+ return sectors
+
+func _lake_ground_cover() -> void:
+ var sectors := lake_ground_cover_placements()
+ var cover := Node3D.new()
+ cover.name = "LakesideGroundCover"
+ add_child(cover)
+ var carpet := Image.create_empty(GROUND_COVER_TEXELS,GROUND_COVER_TEXELS,false,Image.FORMAT_R8)
+ var leaves := Plants.material()
+ for sector: Vector2i in sectors:
+  var plot := Node3D.new()
+  plot.name = "Slope_%d_%d"%[sector.x,sector.y]
+  cover.add_child(plot)
+  for species: StringName in sectors[sector]:
+   var poses: Array = sectors[sector][species]
+   for sample in Plants.planting_batches(species,poses,leaves):
+    var batch := _batch(plot,sample.label,sample.mesh,sample.poses,species)
+    if species!=Plants.DRY_SEDGE:
+     batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+     batch.layers |= LAKE_REFLECTION_SOURCES
+   for pose: Transform3D in poses:
+    _stamp_ground_cover(carpet,Vector2(pose.origin.x,pose.origin.z),pose.basis.y.length(),species==Plants.DRY_SEDGE)
+ if floor_material is ShaderMaterial:
+  carpet.generate_mipmaps()
+  var bounds := LAKE_GROUND_COVER
+  floor_material.set_shader_parameter("lake_plant_cover",ImageTexture.create_from_image(carpet))
+  floor_material.set_shader_parameter("lake_plant_region",Vector4(bounds.position.x,bounds.position.y,bounds.size.x,bounds.size.y))
+
+func _add_slope_plant(sectors: Dictionary, stones: Array[Rect2], planting: RandomNumberGenerator,
+ point: Vector2, species: StringName) -> void:
+ if not LAKE_GROUND_COVER.has_point(point) or lake_radius(point)<1.070 or trail_distance(point)<2.16:
+  return
+ if Creek.bank_distance(point)<1.66 or stones.any(func(bounds: Rect2) -> bool: return bounds.has_point(point)):
+  return
+ if litter_sites.any(func(tree: Dictionary) -> bool: return point.distance_squared_to(tree.point)<.47*.47):
+  return
+ var bed := terrain_pose(point)
+ var minimum_up := .66 if species==Plants.DRY_SEDGE else .75
+ if bed.origin.y<.36 or bed.basis.y.y<minimum_up:
+  return
+ var axes := Vector2i(((point-LAKE_GROUND_COVER.position)/25.0).floor())
+ if not sectors.has(axes):
+  sectors[axes] = {}
+ if not sectors[axes].has(species):
+  sectors[axes][species] = []
+ var size := planting.randf_range(.66,1.38)*lerpf(.90,1.14,smoothstep(.82,.97,bed.basis.y.y))
+ var embed := .012+(1.0-bed.basis.y.y)*.085
+ sectors[axes][species].append(Plants.planting_pose(bed,planting.randf_range(0.0,TAU),size,embed))
+
+func _stamp_ground_cover(image: Image, point: Vector2, size: float, sedge: bool) -> void:
+ var step := LAKE_GROUND_COVER.size/float(GROUND_COVER_TEXELS)
+ var center := (point-LAKE_GROUND_COVER.position)/step-Vector2.ONE*.5
+ var reach := Vector2.ONE*((1.28 if sedge else 1.02)*size)/step
+ var first := Vector2i((center-reach).floor()).max(Vector2i.ZERO)
+ var last := Vector2i((center+reach).ceil()).min(Vector2i.ONE*(GROUND_COVER_TEXELS-1))
+ for row in range(first.y,last.y+1):
+  for column in range(first.x,last.x+1):
+   var radial := ((Vector2(column,row)-center)/reach).length_squared()
+   var coverage := (1.0-smoothstep(.12,1.0,radial))*(.86 if sedge else .64)
+   if coverage>0.0:
+    var prior := image.get_pixel(column,row).r
+    image.set_pixel(column,row,Color(1.0-(1.0-prior)*(1.0-coverage),0.0,0.0))
 
 func _creek_bank_plants(clusters: Dictionary) -> void:
  var planting := RandomNumberGenerator.new()

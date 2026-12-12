@@ -15,6 +15,8 @@ The references below informed the woodland shapes and placement. The choice of
 interior hardwoods and shoreline sycamores follows the regional forest
 communities in the [Erie Canalway guide](https://eriecanalway.org/learn/nature-science/plants)
 and the [Erie County tree guide](https://www3.erie.gov/environment/treeresources).
+Lakeside ground cover draws on the [NYS DEC sedge and fern guide](https://extapps.dec.ny.gov/docs/lands_forests_pdf/factnatives.pdf#page=4)
+and [Penn State Extension's lowbush blueberry profile](https://extension.psu.edu/keystone-shrubs-of-pennsylvania).
 Sapling placement draws on the USDA Forest Service profiles for
 [American beech](https://research.fs.usda.gov/silvics/american-beech),
 [eastern hemlock](https://research.fs.usda.gov/silvics/eastern-hemlock),

@@ -6,6 +6,8 @@ uniform sampler2D mud_texture : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D moss_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bedrock_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D floor_regions : filter_linear, repeat_disable;
+uniform sampler2D lake_plant_cover : filter_linear_mipmap, repeat_disable;
+uniform vec4 lake_plant_region = vec4(0.0);
 uniform float terrain_half_extent = 18.0;
 uniform bool exterior_tile = false;
 uniform vec2 trail[5];
@@ -127,12 +129,23 @@ void fragment() {
  vec3 moss = texture(moss_texture, vec2(turn.y, -turn.x) * 0.79).rgb * vec3(0.52, 0.66, 0.47);
  moss_cover *= 0.69 + 0.43 * debris;
  vec3 floor_color = mix(mix(grass, soil, exposed), moss, moss_cover);
+ float plants = 0.0;
+ if (exterior_tile && lake_plant_region.z > 0.0) {
+  vec2 patch_uv = (position - lake_plant_region.xy) / lake_plant_region.zw;
+  if (all(greaterThanEqual(patch_uv, vec2(0.0))) && all(lessThanEqual(patch_uv, vec2(1.0)))) {
+   plants = texture(lake_plant_cover, patch_uv).r;
+   plants *= smoothstep(0.16, 0.43, elevation) * (1.0 - max(path, max(bare_bank, 0.76 * talus)));
+   vec3 pockets = mix(soil * vec3(0.72, 0.78, 0.67), grass * vec3(0.68, 0.89, 0.69), 0.72 + 0.18 * debris);
+   floor_color = mix(floor_color, pockets, plants * (0.60 + 0.32 * debris));
+  }
+ }
  floor_color *= mix(0.74, 1.16, 0.66 * region.a + 0.34 * broad);
  floor_color *= 1.0 - bank_band * (0.10 + 0.17 * debris);
 
  float ridge = 1.0 - smoothstep(1.23, 1.84, length((position - lake_center) / lake_extent));
  float rock = smoothstep(0.16, 0.38, slope + 0.19 * (detail - 0.5));
  rock *= smoothstep(0.75, 2.9, elevation) * ridge * (1.0 - max(path, creek));
+ rock *= 1.0 - 0.62 * plants;
  if (rock > 0.001) {
   vec3 projection = pow(abs(landscape_normal), vec3(3.0));
   projection /= max(0.001, projection.x + projection.y + projection.z);
@@ -148,9 +161,10 @@ void fragment() {
   float bed = 1.0 - smoothstep(0.022, 0.16 + min(seam_edge, 0.24), abs(fract(seams) - 0.5));
   bed *= smoothstep(0.29, 0.79, fracture + 0.12 * detail) * (1.0 - smoothstep(0.16, 0.62, seam_edge));
   vec3 stone_tint = mix(vec3(0.75, 0.76, 0.72), vec3(1.00, 0.89, 0.72), broad);
-  vec3 weathered = ref * stone_tint * (0.79 + 0.24 * detail - 0.14 * bed);
+  float exposed_bedding = max(talus, smoothstep(0.60, 0.79, fracture + 0.13 * detail));
+  vec3 weathered = ref * stone_tint * (0.79 + 0.24 * detail - 0.14 * bed * exposed_bedding);
   float stone_cover = smoothstep(0.26, 0.69, 0.67 * fracture + 0.33 * detail);
-  floor_color = mix(floor_color, weathered, rock * (0.33 + 0.57 * stone_cover));
+  floor_color = mix(floor_color, weathered, rock * (0.23 + 0.66 * stone_cover));
  }
 
  // Low relief from the texture rides on the terrain geometry without changing contact.

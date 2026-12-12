@@ -385,13 +385,21 @@ static func _sedge(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
   _blade(surface,direction,Vector3.ZERO,height,length,.016,Color(.29,.40,.107).darkened(rng.randf_range(0,.23)),true)
 
 static func _dry_sedge(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
- for blade in 9:
-  var direction := _radial(blade*2.4)
-  var height := rng.randf_range(.12,.22)
-  var reach := rng.randf_range(.088,.26)
-  var base := direction*.023-Vector3.UP*.01
-  var tone := Color(.32,.41,.16).darkened(rng.randf_range(.0,.17))
-  _blade(surface,direction,base,height,reach,.009,tone,true)
+ for blade in 12:
+  var direction := _radial(blade*2.39996+rng.randf_range(-.26,.26))
+  var basal := blade>=5
+  var height := rng.randf_range(.08,.16) if basal else rng.randf_range(.15,.24)
+  var reach := rng.randf_range(.20,.39) if basal else rng.randf_range(.11,.25)
+  var root := direction*rng.randf_range(.008,.044)-Vector3.UP*.008
+  var fresh := Color(.31,.40,.15).lerp(Color(.45,.49,.23),rng.randf_range(0.0,.57))
+  var tone := Color(.47,.40,.21) if blade in [8,11] else fresh
+  var across := Vector3(-direction.z,0,direction.x)
+  var path := PackedVector3Array()
+  for row in 4:
+   var t := row/3.0
+   var rise := height*sin(t*(2.93 if basal else 2.18))
+   path.append(root+direction*reach*pow(t,1.65)+across*.039*sin(t*2.21)*t+Vector3.UP*rise)
+  _ribbon(surface,path,rng.randf_range(.0045,.0073),across,tone)
 
 static func _cattail(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  Forms.plant_roots(surface,Vector3.DOWN*.015,.044,.231,7,31,Color(.29,.22,.14))

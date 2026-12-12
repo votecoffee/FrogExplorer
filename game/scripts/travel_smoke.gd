@@ -440,6 +440,7 @@ func check_expanded_woodland(game) -> void:
   "The route and lakeshore contain all twelve tree species and sixteen understory species")
  check_regional_hardwoods(pond,expansion,grove,cover)
  check_understory_variants(pond,understory)
+ check_lake_ground_cover(pond,expansion)
  check_wetland_bands(pond,expansion,understory)
  check_regional_understory(pond,expansion,understory)
  check_aquatic_plants(pond,expansion)
@@ -1866,6 +1867,50 @@ func check_lake_outcrops(pond: WoodlandWorld, expansion: Node3D, reflection_mask
     break
  check(grounded and total>115 and soil_tiles>=3 and talus.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Angular talus sits in gravelly soil below the lake outcrops and leaves the banks passable")
+
+func check_lake_ground_cover(pond: WoodlandWorld, expansion: Node3D) -> void:
+ var colonies := expansion.get_node("LakesideGroundCover")
+ var floor_material: ShaderMaterial = expansion.floor_material
+ var carpet := floor_material.get_shader_parameter("lake_plant_cover") as Texture2D
+ var color := carpet.get_image()
+ var region: Rect2 = expansion.LAKE_GROUND_COVER
+ var pixel_size := Vector2(color.get_size())
+ var planned: Dictionary = expansion.lake_ground_cover_placements()
+ var grounded := colonies.get_child_count()==planned.size()
+ var counts := {}
+ var painted := 0
+ var steep := 0
+ for sector: Vector2i in planned:
+  var plot := colonies.get_node("Slope_%d_%d"%[sector.x,sector.y])
+  var rendered := {}
+  for batch: MultiMeshInstance3D in plot.get_children():
+   var label := StringName(String(batch.name).get_slice("_",0))
+   rendered[label] = rendered.get(label,0)+batch.multimesh.instance_count
+  for species: StringName in planned[sector]:
+   var poses: Array = planned[sector][species]
+   grounded = grounded and rendered.get(species,0)==poses.size()
+   counts[species] = counts.get(species,0)+poses.size()
+   for pose: Transform3D in poses:
+    var base := pose.origin
+    var point := Vector2(base.x,base.z)
+    var bed: Transform3D = expansion.terrain_pose(point)
+    var gap := bed.origin.y-base.y
+    grounded = grounded and gap>=.008 and gap<=.073 and region.has_point(point)
+    grounded = grounded and expansion.trail_distance(point)>2.11
+    grounded = grounded and WoodlandWorld.WoodlandCreek.bank_distance(point)>1.61
+    grounded = grounded and not is_finite(pond.water_level_at(point.x,point.y))
+    if species==pond.Plants.DRY_SEDGE and bed.basis.y.y<.80:
+     steep += 1
+    var pixel := Vector2i((point-region.position)/region.size*pixel_size)
+    if region.has_point(point) and color.get_pixelv(pixel).r>.25:
+     painted += 1
+ var total: int = counts.values().reduce(func(sum: int, count: int) -> int: return sum+count,0)
+ check(grounded and colonies.get_child_count()>=9 and counts.size()==3 and total>=1500 and steep>=30
+  and colonies.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Sedges, ferns and blueberry colonies follow the lake slopes and leave the trail, creek and water clear")
+ var lake_pixel := Vector2i((expansion.LAKE_CENTER-region.position)/region.size*pixel_size)
+ check(painted>.95*total and color.get_pixelv(lake_pixel).r==0.0 and color.has_mipmaps(),
+  "The terrain mask darkens the soil under the live colonies and stays clear of the open lake")
 
 func check_grounded_woodland(pond: WoodlandWorld, expansion: Node3D) -> void:
  var roots := pond.get_node("ClearingTreeRoots")
