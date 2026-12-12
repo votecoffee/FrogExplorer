@@ -12,6 +12,8 @@ const PLANT_NAMES := {
  &"BroadleafCattail":"Broadleaf cattail", &"NorthernBlueFlag":"Northern blue flag",
  &"PennsylvaniaSedge":"Pennsylvania sedge", &"Mayapple":"Mayapple",
  &"MarshMarigold":"Marsh marigold", &"CardinalFlower":"Cardinal flower",
+ &"WhiteTrillium":"White trillium", &"WildGinger":"Wild ginger", &"SensitiveFern":"Sensitive fern",
+ &"SpottedJewelweed":"Spotted jewelweed", &"NewEnglandAster":"New England aster", &"RedOsierDogwood":"Red-osier dogwood",
  &"Pickerelweed":"Pickerelweed", &"Spatterdock":"Spatterdock",
  &"WildCelery":"Wild celery", &"FragrantWaterLily":"Fragrant water lily",
  &"BroadleafArrowhead":"Broadleaf arrowhead", &"CommonDuckweed":"Common duckweed",

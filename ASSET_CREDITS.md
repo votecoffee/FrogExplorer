@@ -60,6 +60,12 @@ and [NC State Extension's mayapple profile](https://plants.ces.ncsu.edu/plants/p
 | Mayapple (*Podophyllum peltatum*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/) |
 | Marsh marigold (*Caltha palustris*) | [Finger Lakes Native Plant Society](https://flnps.org/plants/native-garden) |
 | Cardinal flower (*Lobelia cardinalis*) | [Buffalo Niagara Waterkeeper](https://bnwaterkeeper.org/nativeplantguide/) |
+| White trillium (*Trillium grandiflorum*) | [Buffalo Audubon](https://buffaloaudubon.org/blog/environmental-conservation/new-york-native-plants-in-western-new-york-your-guide-to-backyard-conservation/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/trillium/grandiflorum/) |
+| Wild ginger (*Asarum canadense*) | [Buffalo Niagara Waterkeeper](https://bnwaterkeeper.org/nativeplantguide/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/asarum/canadense/) |
+| Sensitive fern (*Onoclea sensibilis*) | [Erie County native plant list](https://www.foodisourmedicine.org/native-plants/native-plants-of-erie-county/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/onoclea/sensibilis/) |
+| Spotted jewelweed (*Impatiens capensis*) | [Erie County native plant list](https://www.foodisourmedicine.org/native-plants/native-plants-of-erie-county/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/impatiens/capensis/) |
+| New England aster (*Symphyotrichum novae-angliae*) | [Buffalo Niagara Waterkeeper](https://bnwaterkeeper.org/nativeplantguide/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/symphyotrichum/novae-angliae/) |
+| Red-osier dogwood (*Cornus sericea*) | [Buffalo Niagara Waterkeeper](https://bnwaterkeeper.org/nativeplantguide/) and [NC State Extension](https://plants.ces.ncsu.edu/plants/cornus-sericea/) |
 | Pickerelweed (*Pontederia cordata*) | [Adirondack Wildflowers](https://wildadirondacks.org/adirondack-wildflowers.html) |
 | Spatterdock (*Nuphar variegata*) | [New York State DEC wetland survey](https://extapps.dec.ny.gov/docs/lands_forests_pdf/bogriver.pdf#page=22) |
 | Wild celery (*Vallisneria americana*) | [New York State DEC wetland survey](https://extapps.dec.ny.gov/docs/lands_forests_pdf/bogriver.pdf#page=22) |

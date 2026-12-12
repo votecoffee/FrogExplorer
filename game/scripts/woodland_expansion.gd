@@ -536,6 +536,7 @@ func _understory() -> void:
     var species: StringName = Plants.MAYAPPLE if patch==off_path else Plants.MARIGOLD if index%2==0 else Plants.CARDINAL
     _plant(clusters[species],support,rng.randf_range(.70,1.19))
  _clearing_edge_plants(clusters)
+ _regional_understory(clusters)
  var leaves := Plants.material()
  for species: StringName in Plants.SPECIES:
   for sample in Plants.planting_batches(species,clusters[species],leaves):
@@ -561,6 +562,31 @@ func _clearing_edge_plants(clusters: Dictionary) -> void:
    var species := accent if stem==0 and index%2==0 else Plants.DRY_SEDGE
    var size := patches.randf_range(.66,1.26)
    clusters[species].append(Plants.planting_pose(bed,patches.randf_range(0,TAU),size,.012))
+
+func _regional_understory(clusters: Dictionary) -> void:
+ var woodland := {
+  Plants.TRILLIUM:[Vector2(10.66,-5.38),Vector2(13.24,-8.15),Vector2(19.12,-3.44),Vector2(25.4,-6.82),
+   Vector2(28.95,-17.24),Vector2(37.7,-8.68)],
+  Plants.GINGER:[Vector2(12.39,-.16),Vector2(14.48,-7.28),Vector2(16.69,-10.40),Vector2(22.64,-6.34),
+   Vector2(26.27,-16.2),Vector2(31.27,-10.4)],
+  Plants.ASTER:[Vector2(10.26,.35),Vector2(17.35,-1.60),Vector2(21.13,-5.61),Vector2(29.7,-10.3),
+   Vector2(33.11,-17.14),Vector2(39.05,-16.1)]
+ }
+ var banks := {
+  Plants.SENSITIVE_FERN:[2.86,3.55,1.97,1.49,-2.29,-.34],
+  Plants.JEWELWEED:[3.04,3.74,2.24,1.30,-2.47,-.57],
+  Plants.DOGWOOD:[3.25,3.83,2.17,1.07,-2.68,-.42]
+ }
+ for species: StringName in banks:
+  var damper: Array[Vector2] = []
+  var elevation := .39 if species==Plants.DOGWOOD else .22
+  for angle: float in banks[species]:
+   damper.append(shore_height_point(LAKE_CENTER,shoreline_at(angle),elevation))
+  woodland[species] = damper
+ var trail_clearance := func(point: Vector2) -> float: return trail_distance(point)
+ for species: StringName in Plants.REGIONAL_UNDERSTORY:
+  clusters[species].append_array(Plants.understory_colonies(
+   species,woodland[species],terrain_pose,815321,trail_clearance))
 
 func _plant(batch: Array, support: Transform3D, size: float) -> void:
  batch.append(Plants.planting_pose(support,rng.randf_range(0,TAU),size,.012))

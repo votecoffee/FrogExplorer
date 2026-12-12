@@ -427,9 +427,10 @@ func check_expanded_woodland(game) -> void:
  var understory := expansion.get_node("NativeUnderstory")
  check(pond.Trees.SPECIES.all(func(species):return grove.has_node(NodePath(species)))
   and pond.Plants.SPECIES.all(func(species):return understory.has_node(NodePath(species))),
-  "The route and lakeshore contain all twelve tree species and ten understory species")
+  "The route and lakeshore contain all twelve tree species and sixteen understory species")
  check_regional_hardwoods(pond,expansion,grove,cover)
  check_understory_variants(pond,understory)
+ check_regional_understory(pond,expansion,understory)
  check_aquatic_plants(pond,expansion)
  check_lake_water_lilies(pond,expansion)
  check_green_frog_life(pond,float(game.clock))
@@ -1517,7 +1518,40 @@ func check_understory_variants(pond: WoodlandWorld, understory: Node3D) -> void:
     meshes[batch.multimesh.mesh] = true
     variants += 1
    distinct = distinct and meshes.size()==3
- check(distinct and variants==24,"Four native understory species use three different forms in both areas")
+ check(distinct and variants==pond.Plants.VARIED_SPECIES.size()*6,
+  "Seven native understory species use three different forms in both areas")
+
+func check_regional_understory(pond: WoodlandWorld, expansion: Node3D, understory: Node3D) -> void:
+ const Plants = WoodlandWorld.Plants
+ var catalog := {}
+ for species: StringName in Plants.REGIONAL_UNDERSTORY:
+  catalog[pond.FieldGuide.PLANT_NAMES[species]] = species
+ var clearing := {}
+ var outer := {}
+ var grounded := true
+ for cell: Array in pond.field_guide.cells.values():
+  for specimen: Dictionary in cell:
+   if not catalog.has(specimen.name):
+    continue
+   var species: StringName = catalog[specimen.name]
+   var foot: Vector3 = specimen.base
+   var point := Vector2(foot.x,foot.z)
+   var support: Transform3D = expansion.terrain_pose(point)
+   var habitat: Vector3 = Plants.UNDERSTORY_HABITAT[species]
+   grounded = grounded and absf(foot.y-support.origin.y)<.018
+   grounded = grounded and support.origin.y>=habitat.y-.014 and support.origin.y<=habitat.z+.014
+   var around_pond := maxf(absf(point.x),absf(point.y))<8.0
+   var area := clearing if around_pond else outer
+   area[species] = area.get(species,0)+1
+   if not around_pond:
+    grounded = grounded and float(expansion.trail_distance(point))>=1.83
+ var colonies := true
+ for species: StringName in Plants.REGIONAL_UNDERSTORY:
+  colonies = colonies and clearing.get(species,0)>=6 and outer.get(species,0)>=6
+  colonies = colonies and pond.vegetation.has_node(NodePath(species)) and understory.has_node(NodePath(species))
+ check(colonies,"All six regional plants have colonies and field-guide entries around both waters")
+ check(grounded and understory.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Regional colonies follow the ground at their habitat elevations and leave the trail clear")
 
 func check_regional_hardwoods(pond: WoodlandWorld, expansion: Node3D, grove: Node3D, cover: Node3D) -> void:
  const Trees = WoodlandWorld.Trees
