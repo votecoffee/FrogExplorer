@@ -43,7 +43,7 @@ Use the `speech_openpronounce_model` key in `.local/settings.json` to remember i
 
 ## Offline benchmark
 
-From the source checkout, run the benchmark with the same local settings or environment variables used by the launcher. The default suite uses twelve bundled synthetic clips covering minimal pairs, blends, pseudowords, and two- and three-syllable words. Use an existing local directory for the output.
+From the source checkout, run the benchmark with the same local settings or environment variables used by the launcher. The default suite uses twelve bundled clips covering minimal pairs, blends, pseudowords, and two- and three-syllable words. Each bundled clip is marked as recorded or synthesized in the report. Use an existing local directory for the output.
 
 ```text
 python scripts/benchmark_echo_valley_speech.py --output .local/speech-controls.json

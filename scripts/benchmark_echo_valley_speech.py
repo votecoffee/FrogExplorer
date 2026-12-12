@@ -29,6 +29,7 @@ CONTROLS = {
     "pseudowords": ("vab", "fime"),
     "multisyllable": ("sunset", "cupcake", "unpacking", "retelling"),
 }
+RECORDED_CONTROLS = {"cat", "cap"}
 IPA_MARKS = str.maketrans("", "", "ˈˌːˑ\u0361\u035c")
 
 
@@ -38,6 +39,7 @@ class Sample:
     group: str
     wav: Path
     expected: tuple[str, ...]
+    origin: str = "caller-supplied"
 
 
 def normalized_phones(value):
@@ -55,7 +57,8 @@ def bundled_samples():
         for parts in lesson["words"]:
             word = "".join("".join(part["letters"]) for part in parts)
             phones[word] = " ".join(part["sounds"] for part in parts)
-    return [Sample(word, group, audio / f"{word}.wav", (phones[word],))
+    return [Sample(word, group, audio / f"{word}.wav", (phones[word],),
+                   "recorded" if word in RECORDED_CONTROLS else "synthetic")
             for group, words in CONTROLS.items() for word in words]
 
 
@@ -207,7 +210,7 @@ def main():
     clips = []
     for index, sample in enumerate(samples, 1):
         print(f"Clip {index}/{len(samples)}", file=sys.stderr, flush=True)
-        row = {"id": sample.id, "group": sample.group, "expected": sample.expected}
+        row = {"id": sample.id, "group": sample.group, "expected": sample.expected, "origin": sample.origin}
         try:
             audio = read_pcm(sample.wav)
         except ValueError as exc:
@@ -231,7 +234,7 @@ def main():
             group: summarize([clip["results"][backend] for clip in clips if clip["group"] == group])
             for group in groups
         }
-    report = {"schema_version": 1, "source": "manifest" if args.manifest else "bundled-synthetic",
+    report = {"schema_version": 1, "source": "manifest" if args.manifest else "bundled-controls",
               "system": platform.system(), "machine": platform.machine(),
               "timeout_seconds": args.timeout, "summary": summary, "clips": clips}
     try:
