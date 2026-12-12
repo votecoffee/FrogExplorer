@@ -82,6 +82,8 @@ The three F109 ownership routes offer paper dictation and a written-choice direc
 
 **Subject vocabulary** uses the 12 cards in `focus.secondary`. A helper opens dictation privately before the learner screens show the plain words and passage. After the passage, a cover screen lets the helper take over before opening the question or saving observations. The active step, one editable six-domain record per card and form, and any family chosen for **My Course Plan** belong to the active player. These records stand on their own without a score, reward or automatic practice assignment.
 
+**Guided practice** shows the `look`, `teach` and `apply` entries in the 42 review cards, organized by chapter and available without a check. A saved card reopens from **My Course Plan** in the active slot. The original word pairs for these lessons report helper observations. The helper can open the corresponding card and choose whether to save it. A check with a full focused route ID still offers practice for that exact skill and direction when the evidence supports it.
+
 Add an optional course entry beside Word Study Check in [the Learning Center panel](../../game/scripts/activities/echo_valley_panel.gd). Keep the existing check available. Build F050 and F089 with private dictation and unmarked reading prompts. Use the existing panel’s focus, Back, helper reveal and confirmation patterns. No audio or microphone dependency.
 
 | Course result | Existing destination | What still needs the course panel |

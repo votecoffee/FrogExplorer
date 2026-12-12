@@ -13,6 +13,8 @@ var checks: Dictionary = {}
 var focused_checks: Dictionary = {}
 var mixed_visits: Dictionary = {}
 var secondary_cards: Dictionary = {}
+var review_cards: Dictionary = {}
+var observation_lessons: Dictionary = {}
 var probe_words: Dictionary = {}
 var recall_words: Dictionary = {}
 var error := ""
@@ -35,6 +37,8 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  focused_checks.clear()
  mixed_visits.clear()
  secondary_cards.clear()
+ review_cards.clear()
+ observation_lessons.clear()
  probe_words.clear()
  recall_words.clear()
  error = "The Word Study Course data could not be opened."
@@ -156,7 +160,10 @@ func _index_forms(id: String, data: Variant) -> bool:
  return true
 
 func _index_focused_checks(section: Variant) -> void:
- if not section is Dictionary or section.get("version") != 1 or not section.get("routes") is Dictionary:
+ if not section is Dictionary or section.get("version") != 1:
+  return
+ _index_review_cards(section.get("review_cards"), section.get("review_only"))
+ if not section.get("routes") is Dictionary:
   return
  for key: Variant in section.routes:
   var entry: Variant = section.routes[key]
@@ -174,6 +181,21 @@ func _index_focused_checks(section: Variant) -> void:
     recall_words.merge(bank)
  _index_mixed_visits(section.get("mixed"))
  _index_secondary_cards(section.get("secondary"))
+
+func _index_review_cards(entries: Variant, review_only: Variant) -> void:
+ if review_only is Array:
+  for id: Variant in review_only:
+   if id is String and lessons.has(id):
+    observation_lessons[id] = true
+ if not entries is Dictionary:
+  return
+ for id: Variant in entries:
+  if not id is String or not lessons.has(id):
+   continue
+  observation_lessons[id] = true
+  var card: Variant = entries[id]
+  if card is Dictionary and _has_text(card, ["look", "teach", "apply"]):
+   review_cards[id] = card
 
 func _index_secondary_cards(entries: Variant) -> void:
  if not entries is Dictionary:

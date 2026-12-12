@@ -214,6 +214,8 @@ func _can_review_ownership(item: Dictionary) -> bool:
   item.direction != "meaning" or not written_choice(item).is_empty())
 
 func mark_options(lesson: String) -> Dictionary:
+ if catalog.observation_lessons.has(lesson):
+  return MARKS.merged({"H":"Word needed help"}, true)
  if catalog.is_join(lesson):
   return MARKS.merged(JOIN_MARKS, true)
  if catalog.is_ownership(lesson):
@@ -336,7 +338,12 @@ func review_fields(lesson: String, direction: String) -> Array[String]:
 func add_goal(lesson: String, direction: String) -> bool:
  var key := _route(lesson, direction)
  var allowed := catalog.directions_for(lesson) if catalog.focused_checks.has(lesson) else Catalog.DIRECTIONS
- if not available() or not catalog.has_check(lesson) or direction not in allowed or key in goals:
+ if not available() or key in goals:
+  return false
+ if direction == "guided":
+  if not catalog.review_cards.has(lesson):
+   return false
+ elif not catalog.has_check(lesson) or direction not in allowed:
   return false
  goals.append(key)
  return true

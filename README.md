@@ -518,6 +518,10 @@ Choose **Subject vocabulary** for a short helper-led visit with words from
 reports and field notes. Dictate on paper, then show the learner the
 unmarked words and passage. Each player can save observations by form and
 choose a word family for **My Course Plan**.
+Open **Guided practice** for 42 helper-led cards you can use without a
+check. Each card offers something to listen for, an example to model,
+and a task to try together. You can also open the cards from the matching
+word lessons or lesson observations and save them to **My Course Plan**.
 
 After finishing the same check again, choose **Compare attempts** from its
 results on the starter checks. Listening compares patterns, and the other

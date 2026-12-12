@@ -1869,6 +1869,87 @@ func check_subject_vocabulary(panel: Control, path: String) -> void:
  panel.journal = saved
  panel.open_station("lesson")
 
+func check_guided_course_practice(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".guided-course-practice"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ var id := "F121"
+ var guided_goal := id + ".guided"
+ var count: int = state.catalog.review_cards.size()
+ check(count >= 42 and state.catalog.review_cards.has(id),
+  "The course loads all published guided practice cards")
+ if not state.catalog.review_cards.has(id):
+  return
+ var card: Dictionary = state.catalog.review_cards[id]
+ var course: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "course.json"))
+ var bank: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "checks.json"))
+ bank.focus.review_cards[id].teach = ""
+ bank.focus.erase("routes")
+ var invalid := state.Catalog.new()
+ check(invalid.load_pair(course, bank) and not invalid.review_cards.has(id) and invalid.observation_lessons.has(id)
+  and invalid.review_cards.has("F123") and invalid.has_check("F050"),
+  "Guided cards survive missing focused routes and a malformed card keeps its broad observation policy")
+ check(state.add_goal(id, "read") and state.add_goal("F109", "read") and not state.add_goal("F050", "guided")
+  and not state.add_goal("F096.le", "guided"), "Guided choices are recorded only for known teaching cards")
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Guided practice")
+ check(panel.mode == "course_guided_menu" and panel.body.find_children("*", "Button", false, false).size() == count,
+  "The game lists every guided card independently of course checks")
+ click(panel, state.catalog.title("F123"))
+ check(state.draft.is_empty() and state.observations.is_empty() and panel.mode == "course_guided_card",
+  "A helper can open a teaching card without a check or recorded difficulty")
+ await key(KEY_ESCAPE)
+ await key(KEY_ESCAPE)
+ check(state.start("A", [id], ["read"]), "The original broad sample remains available")
+ panel.course_view.show_home()
+ click(panel, "Resume course check")
+ var text := func(value: String) -> bool:
+  return panel.body.find_children("*", "Label", true, false).any(func(label: Label) -> bool:
+   return value in label.text)
+ check(text.call("geometry") and not text.call(card.look) and not state.exposures.has("writing"),
+  "Neither the learner view nor the browser exposed the selected card ahead of the sample")
+ click(panel, "Show helper note")
+ check(text.call(card.look) and not text.call(card.teach), "The observation cue is private and the model waits until practice")
+ click(panel, "Word needed help")
+ click(panel, "Word needed help")
+ check(state.observations[id + ".read"].marks == ["H","H"] and text.call("Lesson observation")
+  and find_button(panel, "Choose practice for My Course Plan") == null and guided_goal not in state.goals,
+  "Two difficulties stay a lesson observation without an inferred practice suggestion")
+ click(panel, "Open guided practice")
+ check(text.call(card.look) and text.call(card.teach) and text.call(card.apply) and state.exposures.has("writing"),
+  "Opening guided practice shows the observation cue, model and application and records exposure")
+ click(panel, "Keep guided practice in My Course Plan")
+ await pad(JOY_BUTTON_B)
+ check(panel.mode == "course_results", "Back from the card returns to the completed check")
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ panel.journal = reopened
+ state = reopened.course
+ check(state.goals == [id + ".read", "F109.read", guided_goal] and state.exposures.has("writing")
+  and Journal.new().course.goals.is_empty(),
+  "The voluntary card, earlier reading goals and new exposure survive reload in this player only")
+ panel.course_view.show_home()
+ click(panel, "My Course Plan")
+ click(panel, state.catalog.title(id) + " · Guided practice")
+ check(panel.mode == "course_guided_card" and text.call(card.teach), "My Course Plan reopens the exact guided card")
+ await key(KEY_ESCAPE)
+ var remove: Button = panel.body.find_children("*", "Button", true, false).back()
+ remove.pressed.emit()
+ check(state.goals == [id + ".read", "F109.read"], "Removing the card keeps previously chosen reading goals")
+ check(state.start("A", ["F096.le"], ["read"]), "A narrower check from a reviewed lesson still starts independently")
+ panel.course_view.show_home()
+ click(panel, "Resume course check")
+ click(panel, "Target needed help")
+ click(panel, "Target needed help")
+ check(state.observations["F096.le.read"].marks == ["H","H"] and find_button(panel, "Choose practice for My Course Plan") != null,
+  "An exact spelling check can still offer its own specific practice")
+ panel.journal = saved
+ panel.open_station("lesson")
+
 func check_mixed_course_visits(panel: Control, path: String) -> void:
  var saved: RefCounted = panel.journal
  var fixture := path + ".mixed-course"
@@ -3481,6 +3562,7 @@ func run() -> void:
  await check_word_recall(panel, path)
  await check_private_word_review(panel, path)
  await check_subject_vocabulary(panel, path)
+ await check_guided_course_practice(panel, path)
  await check_mixed_course_visits(panel, path)
  await check_focused_menu_navigation(panel)
  await check_focused_menu_navigation(panel, true)
