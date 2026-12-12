@@ -47,7 +47,11 @@ const REGIONAL_AQUATIC_BEDS := {
  Plants.WATERWEED:{"pond":[.18,1.43,2.93,-1.14], "lake":[3.31,1.78,-1.57,-.41,.49],
   "depths":Vector2(.62,.91),"depth_range":.22},
  Plants.COONTAIL:{"pond":[.67,2.23,-1.34], "lake":[2.35,3.55,1.03,-.70,.16],
-  "depths":Vector2(.93,1.43),"depth_range":.27}
+  "depths":Vector2(.93,1.43),"depth_range":.27},
+ Plants.BULRUSH:{"pond":[.38,1.41,-1.86,-.45], "lake":[3.30,2.60,1.12,-1.75,-.44,.28],
+  "depths":Vector2(.39,.56),"depth_range":.19},
+ Plants.WATER_PLANTAIN:{"pond":[.66,2.21,-2.66,-1.38], "lake":[2.93,1.82,.63,-.24,-2.04,-2.85],
+  "depths":Vector2(.14,.20),"depth_range":.13}
 }
 const OAK_POINT := Vector2(24, -12.7)
 const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(33.7, -18.2)]
@@ -1198,11 +1202,15 @@ func _add_wetland_shoot(shoots: Array, point: Vector2, level: float, cattail: bo
    return
  shoots.append(Plants.planting_pose(bed,planting.randf_range(0.0,TAU),size,.009))
 
-func add_aquatic_plants(pond_bank: Callable, water_at: Callable) -> void:
+func add_aquatic_plants(pond_bank: Callable, water_at: Callable, pond_reflection_layer: int) -> void:
  var beds := Node3D.new()
  beds.name = "AquaticPlants"
  add_child(beds)
  var leaf_material := Plants.material()
+ var emergent := Plants.material()
+ emergent.set_shader_parameter("wind_strength",.080)
+ var plantain := emergent.duplicate() as ShaderMaterial
+ plantain.set_shader_parameter("parallel_veins",true)
  var submerged := Plants.material()
  submerged.set_shader_parameter("underwater_current",true)
  submerged.set_shader_parameter("wind_strength",.077)
@@ -1235,8 +1243,15 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable) -> void:
     material = surface_leaves
    elif species==Plants.DUCKWEED:
     material = floating
+   elif species==Plants.WATER_PLANTAIN:
+    material = plantain
+   elif species==Plants.BULRUSH:
+    material = emergent
    for sample in Plants.planting_batches(species,layout[pool_name][species],material):
-    _batch(waterbody,sample.label,sample.mesh,sample.poses,species)
+    var stand := _batch(waterbody,sample.label,sample.mesh,sample.poses,species)
+    if species in Plants.EMERGENT_SPECIES:
+     stand.layers |= LAKE_REFLECTION_SOURCES if large else pond_reflection_layer
+     stand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
  _lake_water_lilies(beds.get_node("WoodlandLake"),water_at)
 
 static func _creek_bank_point(x: float, side: float) -> Vector2:
@@ -1502,7 +1517,7 @@ func _regional_aquatic_placements(waterbody: Dictionary, center: Vector2, pond_b
  var planting_rng := RandomNumberGenerator.new()
  planting_rng.seed = 627139 if large else 310413
  var occupied_surface := PackedVector2Array()
- for species: StringName in Plants.REGIONAL_AQUATIC_SPECIES:
+ for species: StringName in Plants.REGIONAL_AQUATIC_SPECIES+Plants.EMERGENT_SPECIES:
   var profile: Dictionary = REGIONAL_AQUATIC_BEDS[species]
   var angles: Array = profile.lake if large else profile.pond
   var target_depth: float = profile.depths.y if large else profile.depths.x
@@ -1511,6 +1526,7 @@ func _regional_aquatic_placements(waterbody: Dictionary, center: Vector2, pond_b
   var occupied_bed := PackedVector2Array()
   var footprint: float = Plants.SHORE_PLANT_RADII.get(species,0.0)
   var submerged := species in Plants.SUBMERGED_HEIGHTS
+  var emergent := species in Plants.EMERGENT_SPECIES
   var patch_size := (10 if large else 8) if submerged else (7 if large else 5)
   for angle: float in angles:
    var spacing := (0.016 if large else 0.087)*(.83+.23*sin(angle*2.6))
@@ -1528,6 +1544,8 @@ func _regional_aquatic_placements(waterbody: Dictionary, center: Vector2, pond_b
     var spread_position := absf(sample-(patch_size-1)*.5)/((patch_size-1)*.5)
     var size := planting_rng.randf_range(.80,1.20)*lerpf(1.0,.88,spread_position)
     if not is_finite(depth) or absf(depth-target_depth)>float(profile.depth_range):
+     continue
+    if emergent and large and (trail_distance(point)<2.15 or Creek.bank_distance(point)<1.45):
      continue
     var shape := Vector3.ONE*size
     if submerged:

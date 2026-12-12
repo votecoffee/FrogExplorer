@@ -32,6 +32,8 @@ const STARGRASS := &"WaterStargrass"
 const PONDWEED := &"LargeLeafPondweed"
 const WATERWEED := &"CommonWaterweed"
 const COONTAIL := &"Coontail"
+const BULRUSH := &"SoftstemBulrush"
+const WATER_PLANTAIN := &"NorthernWaterPlantain"
 const SCOURING_RUSH := &"ScouringRush"
 const WATER_WILLOW := &"AmericanWaterWillow"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
@@ -41,8 +43,10 @@ const CREEPING_SPECIES := [STRAWBERRY,PARTRIDGEBERRY]
 const SPECIES := BASE_UNDERSTORY+REGIONAL_UNDERSTORY+CREEPING_SPECIES
 const AQUATIC_DEPTHS := {PICKEREL:.22,CELERY:.79,ARROWHEAD:.14}
 const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAIL]
-const AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
-const AQUATIC_VARIANTS := [SPATTERDOCK,DUCKWEED,PONDWEED,WATERWEED,COONTAIL]
+const EMERGENT_SPECIES := [BULRUSH,WATER_PLANTAIN]
+const BASE_AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
+const AQUATIC_SPECIES := BASE_AQUATIC_SPECIES+EMERGENT_SPECIES
+const AQUATIC_VARIANTS := [SPATTERDOCK,DUCKWEED,PONDWEED,WATERWEED,COONTAIL]+EMERGENT_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD,SENSITIVE_FERN,ASTER,CARDINAL,CATTAIL,IRIS]+CREEPING_SPECIES
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
@@ -58,7 +62,8 @@ const SURFACE_STEM_DEPTHS := {SPATTERDOCK:SPATTERDOCK_STEM_DEPTH,STARGRASS:STARG
 const SUBMERGED_HEIGHTS := {CELERY:.56,WATERWEED:.55,COONTAIL:.64}
 const COONTAIL_BED_CLEARANCE := .12
 const COONTAIL_RADIUS := .34
-const SHORE_PLANT_RADII := {SPATTERDOCK:.40,BUR_REED:.40,STARGRASS:.24,PONDWEED:.38}
+const SHORE_PLANT_RADII := {SPATTERDOCK:.40,BUR_REED:.40,STARGRASS:.24,PONDWEED:.38,
+ BULRUSH:.28,WATER_PLANTAIN:.30}
 const DUCKWEED_PATCH_RADIUS := .145
 # The fronds clear the shallow wave mesh. Their root tips hang below it.
 const DUCKWEED_FROND_HEIGHT := .009
@@ -190,7 +195,8 @@ static func planting_batches(species: StringName, poses: Array, leaves: Material
 
 static func mesh_for(species: StringName, leaves: Material, variant: int = 0) -> ArrayMesh:
  # The regional additions follow the existing models so their seeds stay stable.
- var index := (BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES+CREEPING_SPECIES).find(species)
+ var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
+  +CREEPING_SPECIES+EMERGENT_SPECIES).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -232,6 +238,8 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   PONDWEED: _pondweed(surface,rng,variant)
   WATERWEED: _waterweed(surface,rng,variant)
   COONTAIL: _coontail(surface,rng,variant)
+  BULRUSH: _bulrush(surface,rng,variant)
+  WATER_PLANTAIN: _water_plantain(surface,rng,variant)
   SCOURING_RUSH: _scouring_rush(surface,rng,variant)
   WATER_WILLOW: _water_willow(surface,rng,variant)
  return Forms.finish(surface)
@@ -1230,6 +1238,128 @@ static func _duckweed(surface: SurfaceTool, rng: RandomNumberGenerator, variant:
    var thickness := across*.00015
    Forms.triangle(surface,foot-thickness,foot+thickness,bend,Color("#75754d"))
    Forms.triangle(surface,foot-thickness,bend,root,Color("#858264"))
+
+static func _bulrush(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ Forms.plant_roots(surface,Vector3.DOWN*.011,.027,.17,6,281+variant,Color("#57543b"))
+ var phase := rng.randf_range(0.0,TAU)
+ for shoot in (4 if variant==0 else 5):
+  var facing := _radial(phase+shoot*2.39996+rng.randf_range(-.19,.19))
+  var foot := facing*rng.randf_range(.026,.112)-Vector3.UP*.012
+  var height := rng.randf_range(.90,1.17) if variant==0 else rng.randf_range(1.02,1.41)
+  var lean := facing*rng.randf_range(.068,.174)
+  var sheath_top := foot+Vector3.UP*height*.22+lean*.043
+  var fork := foot+Vector3.UP*height*.87+lean*.67
+  var tip := foot+Vector3.UP*height+lean
+  var width := rng.randf_range(.0083,.0121)
+  var tone := Color("#496d5a").lerp(Color("#6d815b"),rng.randf_range(.07,.76))
+  tone = tone.lerp(Color("#8e8161"),.27 if variant==2 and shoot%3==1 else 0.0)
+  Forms.tube(surface,[foot,foot.lerp(sheath_top,.61),sheath_top],
+   [width*1.12,width*.98,width*.82],tone.lerp(Color("#716046"),.45),7)
+  Forms.tube(surface,[sheath_top,foot+Vector3.UP*height*.48+lean*.24,fork,tip],
+   [width*.82,width*.73,width*.45,width*.087],tone,7)
+  if variant>0 and shoot!=3:
+   _bulrush_head(surface,fork,facing,rng,variant)
+
+static func _bulrush_head(surface: SurfaceTool, fork: Vector3, facing: Vector3,
+ rng: RandomNumberGenerator, variant: int) -> void:
+ var base := fork+facing*.016+Vector3.UP*.007
+ var straw := Color("#766442") if variant==2 else Color("#797444")
+ Forms.tube(surface,[fork,base],[.0031,.00195],straw,5)
+ for branch in rng.randi_range(3,5):
+  var heading := facing.rotated(Vector3.UP,rng.randf_range(-1.19,1.31))
+  var reach := rng.randf_range(.026,.083)
+  var bend := base+heading*reach*.55+Vector3.UP*rng.randf_range(.021,.041)
+  var tip := base+heading*reach+Vector3.UP*rng.randf_range(-.026,.019)
+  Forms.tube(surface,[base,bend,tip],[.00165,.00117,.00064],straw,4)
+  for spike in (3 if branch==0 else 2):
+   var turn := heading.rotated(Vector3.UP,spike*2.4)
+   var join := bend.lerp(tip,.35+.30*spike)
+   var stalk := join+turn*(.006+.002*spike)+Vector3.UP*rng.randf_range(-.005,.009)
+   Forms.tube(surface,[join,stalk],[.00069,.00037],straw,4)
+   var length := rng.randf_range(.009,.018)
+   var axis := Vector3.UP.lerp(turn,.29+.18*spike).normalized()
+   var center := stalk+axis*length*.48
+   var tone := (Color("#77472b") if variant==2 else Color("#977044")).lightened(rng.randf_range(0.0,.18))
+   Forms.tube(surface,[stalk,center,stalk+axis*length],[length*.12,length*.20,.0007],tone,6)
+   for scale in 8:
+    var side := turn.rotated(Vector3.UP,scale*2.39996)
+    var along := .25+float(scale)*.074
+    var root := stalk+axis*length*along+side*(length*.16)
+    Forms.leaflet(surface,root,root+axis*length*.21+side*length*.073,side.cross(axis),
+     length*.087,length*.043,tone.lightened(.094+.038*sin(scale*2.4)))
+
+static func _water_plantain(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ Forms.plant_roots(surface,Vector3.DOWN*.008,.030,.14,6,361+variant,Color("#595236"))
+ var phase := rng.randf_range(0.0,TAU)
+ var stem := Color("#60723c")
+ var rose := Color("#706347")
+ for blade in 7:
+  var heading := _radial(phase+blade*2.39996+rng.randf_range(-.22,.23))
+  var base := heading*.021-Vector3.UP*.011
+  var height := rng.randf_range(.27,.45) if blade<5 else rng.randf_range(.16,.29)
+  var reach := rng.randf_range(.082,.168)
+  var joint := base+heading*reach+Vector3.UP*height
+  var knee := base.lerp(joint,.53)-heading*.027
+  var green := Color("#3c6938").lerp(Color("#708645"),rng.randf_range(.08,.63))
+  Forms.tube(surface,[base,knee,joint],[.0071,.0054,.0033],stem,7,.69)
+  var length := rng.randf_range(.12,.221)*(1.0 if blade<5 else .68)
+  var pitch := Vector3.UP*rng.randf_range(.19,.58)
+  var tip := joint+(heading+pitch)*length
+  var path := PackedVector3Array()
+  for row in 9:
+   var t := row/8.0
+   path.append(joint.lerp(tip,t)+Vector3.UP*(length*.26*sin(t*PI)-length*.10*t*t))
+  _ribbon(surface,path,length*.313,heading.cross(Vector3.UP),green,true)
+ if variant==0:
+  return
+ var axis := _radial(phase+1.73)
+ var height := rng.randf_range(.74,.91)
+ var top := Vector3.UP*height+axis*.077
+ var first := Vector3.UP*height*.52+axis*.028
+ Forms.tube(surface,[Vector3.DOWN*.008,first,top],[.0066,.0049,.00135],stem.lerp(rose,.47),6)
+ for tier in 4:
+  var level := float(tier)/4.0
+  var fork := first.lerp(top,level)
+  for branch in 3:
+   var out := _radial(phase+branch*TAU/3.0+tier*.49+rng.randf_range(-.19,.23))
+   var spread := lerpf(.188,.050,level)*rng.randf_range(.79,1.17)
+   var elbow := fork+out*spread*.55+Vector3.UP*.023
+   var pedicel := elbow+out*spread*.45+Vector3.UP*rng.randf_range(.038,.086)
+   Forms.tube(surface,[fork,elbow,pedicel],[.0024,.00165,.00058],stem,4)
+   _plantain_head(surface,pedicel,out,variant,false)
+   if tier<3:
+    for side: float in [-1.0,1.0]:
+     var offshoot := out.rotated(Vector3.UP,side*rng.randf_range(.52,.85))
+     var bud := elbow+offshoot*spread*.26+Vector3.UP*rng.randf_range(.023,.058)
+     Forms.tube(surface,[elbow,bud],[.00125,.00052],stem,4)
+     _plantain_head(surface,bud,offshoot,variant,side<0.0 and tier%2==0)
+ _plantain_head(surface,top,axis,variant,true)
+
+static func _plantain_head(surface: SurfaceTool, center: Vector3, facing: Vector3, variant: int,
+ closed: bool) -> void:
+ var green := Color("#829249")
+ for sepal in 3:
+  var out := facing.rotated(Vector3.UP,sepal*TAU/3.0)
+  Forms.leaflet(surface,center,center+out*.0043+Vector3.UP*.0017,out.cross(Vector3.UP),.00155,.00058,green)
+ if variant==2:
+  # The flattened achenes form an open ring, above the three persistent sepals.
+  for husk in 11:
+   var out := facing.rotated(Vector3.UP,husk*TAU/11.0)
+   var base := center+Vector3.UP*.0034+out*.0012
+   Forms.leaflet(surface,base,base+out*.0042+Vector3.UP*.0015,out.cross(Vector3.UP),
+    .00145,.00107,green.lerp(Color("#a3935c"),.4+.15*sin(husk*2.31)))
+ elif closed:
+  Forms.cluster(surface,center+Vector3.UP*.0031,Vector3(.0032,.0039,.0032),.29,Color("#e0cbc2"),7,3)
+ else:
+  for petal in 3:
+   var out := facing.rotated(Vector3.UP,(petal+.48)*TAU/3.0)
+   var tip := center+out*.0082+Vector3.UP*.0018
+   _ribbon(surface,[center,center.lerp(tip,.62)+Vector3.UP*.0008,tip],.0037,
+    out.cross(Vector3.UP),Color("#efe5e3"),false,false)
+  for anther in 6:
+   var out := facing.rotated(Vector3.UP,anther*TAU/6.0)
+   Forms.cluster(surface,center+out*.002+Vector3.UP*.0026,Vector3(.00081,.00061,.00081),
+    .6,Color("#d5ae5e"),5,2)
 
 static func _bur_reed(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
  Forms.plant_roots(surface,Vector3.DOWN*.009,.027,.16,6,114,Color("#61563a"))

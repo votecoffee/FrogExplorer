@@ -11,6 +11,7 @@ uniform vec2 water_wave_origin = vec2(0.0);
 uniform bool free_floating = false;
 uniform bool underwater_current = false;
 uniform bool loose_stems = false;
+uniform bool parallel_veins = false;
 
 void vertex() {
  vec3 world_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -77,6 +78,15 @@ void fragment() {
   float bars = abs(fract(veins + 0.11 * sin(tip * 26.0)) - 0.5);
   float branches = (1.0 - smoothstep(0.013, 0.060 + min(0.11, vein_width), bars))
    * (1.0 - smoothstep(0.11, 0.36, vein_width)) * (1.0 - smoothstep(0.28, 0.5, spread));
+  if (parallel_veins) {
+   float lane = spread * 5.96;
+   float lane_width = fwidth(lane);
+   float rib_line = abs(fract(lane + 0.085 * sin(PI * tip)) - 0.5);
+   branches = (1.0 - smoothstep(0.028, 0.097 + 0.60 * lane_width, rib_line))
+    * (1.0 - smoothstep(0.13, 0.47, lane_width))
+    * smoothstep(0.035, 0.21, tip) * (1.0 - smoothstep(0.79, 0.99, tip))
+    * (1.0 - smoothstep(0.35, 0.49, spread));
+  }
   float tissue = sin(UV2.x * 28.0 + tip * 12.0) * cos(tip * 27.0 - UV2.x * 21.0);
   float fine_grain = sin(UV2.x * 157.0 + tip * 83.0) * cos(tip * 123.0 - UV2.x * 98.0);
   float detail = 1.0 - smoothstep(0.012, 0.044, max(width, fwidth(tip)));

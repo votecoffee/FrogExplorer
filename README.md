@@ -322,6 +322,8 @@ Along the creek and in sheltered lake coves, look for the dark bands on
 scouring rush stems above water and the pale, purple-marked flowers of
 American water-willow rooted in the shallows. In both ponds, purple
 pickerelweed and broadleaf arrowhead rise from the shallows.
+Look for northern water-plantain's open flower clusters near the muddy
+edge and softstem bulrush's round stems farther out in quiet coves.
 Look for spatterdock's notched floating leaves, yellow cups, and green seed
 pods. Thin reddish leaves grow on the same plant below the surface.
 Common duckweed collects in broken patches in quiet coves, with fine

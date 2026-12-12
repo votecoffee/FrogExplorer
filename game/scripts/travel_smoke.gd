@@ -2041,14 +2041,18 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  var wave_link := true
  var current_link := true
  var coontail_clearance := true
+ var emergent_bands := true
  for waterbody in beds.get_children():
   var large: bool = waterbody.name==&"WoodlandLake"
   var center: Vector2 = expansion.LAKE_CENTER if large else Vector2.ZERO
   var world_center: Vector3 = expansion.to_global(Vector3(center.x,0.0,center.y))
   var wave_origin := Vector2(world_center.x,world_center.z)
   var wave_scale: float = expansion.LAKE_WAVE_SCALE if large else 1.0
+  var reflection: ReflectionProbe = pond.get_node("LakeReflection") if large else pond.pond_reflection
   var coontail_lifts := Vector2(INF,-INF)
+  var emergent_depths := {}
   for species: StringName in Plants.AQUATIC_SPECIES:
+   var emergent := species in Plants.EMERGENT_SPECIES
    var placements: Array[Transform3D] = plan[waterbody.name][species]
    var variants := 3 if species in Plants.AQUATIC_VARIANTS else 1
    var batches: Array[MultiMeshInstance3D] = []
@@ -2072,9 +2076,15 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
      var material := mesh.surface_get_material(0) as ShaderMaterial
      current_link = current_link and material!=null and material.get_shader_parameter("underwater_current")==true
      current_link = current_link and (material.get_shader_parameter("loose_stems")==true)==(species==Plants.COONTAIL)
+    elif emergent:
+     var material := mesh.surface_get_material(0) as ShaderMaterial
+     emergent_bands = emergent_bands and material!=null and (batch.layers & reflection.cull_mask)!=0
+     emergent_bands = emergent_bands and batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+     emergent_bands = emergent_bands and (material.get_shader_parameter("parallel_veins")==true)==(species==Plants.WATER_PLANTAIN)
    if meshes.size()!=variants or count!=placements.size() or count<4:
     all_cohorts = false
     continue
+   var depth_total := 0.0
    for index in placements.size():
     var batch := batches[index%variants]
     var mesh_bounds := batch.multimesh.mesh.get_aabb()
@@ -2124,19 +2134,30 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
       rooted = rooted and absf(foot.y-floor_pose.origin.y)<.001
     else:
      rooted = rooted and absf(foot.y-floor_pose.origin.y)<.001 and crown>level+.08
+     if emergent:
+      depth_total += level-floor_pose.origin.y
+      if large:
+       emergent_bands = emergent_bands and expansion.trail_distance(position)>=2.15
+       emergent_bands = emergent_bands and WoodlandWorld.WoodlandCreek.bank_distance(position)>=1.45
     if not rooted:
      print("AQUATIC_PLANT %s %s anchor=%.3f bed=%.3f crown=%.3f surface=%.3f" %
       [waterbody.name,species,foot.y,floor_pose.origin.y,crown,level])
     correctly_rooted = correctly_rooted and rooted
+   if emergent:
+    emergent_depths[species] = depth_total/placements.size()
   coontail_clearance = coontail_clearance and coontail_lifts.y-coontail_lifts.x>.045
+  emergent_bands = emergent_bands and emergent_depths.size()==2
+  emergent_bands = emergent_bands and emergent_depths.get(Plants.BULRUSH,0.0)>emergent_depths.get(Plants.WATER_PLANTAIN,0.0)+.16
  check(beds.get_child_count()==2 and all_cohorts and beds.find_children("*","CollisionObject3D",true,false).is_empty(),
-  "Both ponds have ten kinds of nonblocking shoreline and aquatic plants")
+  "Both waters have twelve kinds of nonblocking shoreline and aquatic plants")
  check(correctly_rooted,"Aquatic plants sit at their habitat depths and leave the lily pad landing clear")
  var pond_surface: MeshInstance3D = pond.get_node("PondSurface")
  check(wave_link and pond_surface.mesh.surface_get_array_len(0)>1000,
   "Floating leaves use each basin's wave origin and the pond surface has interior wave vertices")
  check(current_link and coontail_clearance,
   "Rooted water plants bend in the current and loose coontail stays above the bed across its full spread")
+ check(emergent_bands,
+  "Bulrush grows in deeper water than water-plantain and both stands reflect clear of the creek approach")
 
 func check_riparian_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  const Plants = WoodlandWorld.Plants

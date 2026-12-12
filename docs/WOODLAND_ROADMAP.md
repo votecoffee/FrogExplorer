@@ -34,6 +34,10 @@
 - Broadleaf cattails form beds in the pond and lake shallows. Northern blue
   flag has folded buds, veined violet flowers, and green capsules on the
   banks above the cattails and beside the creek mouth.
+- Northern water-plantain grows at the muddy edge with ribbed leaves and
+  airy stems carrying three-petaled flowers. In deeper shallows, softstem
+  bulrush stands above the surface on round stems with small side clusters
+  of spikelets.
 - Spatterdock mixes submerged leaves with floating foliage, yellow flowers,
   and green pods. Broken mats of duckweed gather in coves, and both plants
   follow the small surface waves.
