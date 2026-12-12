@@ -96,11 +96,14 @@ func run() -> void:
  pilot.reset_position()
  await wait(.12)
  var ground := pilot.position.y
- key(KEY_X);key(KEY_X,false)
+ check(not game.rides.enabled, "Bird flight starts in the default size control profile")
+ key(KEY_1);key(KEY_1,false)
  key(KEY_I)
  await wait(.46)
  key(KEY_I,false)
  check(pilot.mode=="FLY" and pilot.position.y>ground+.20,"A bird takes flight and gains altitude with the flight controls")
+ check(not game.rides.active() and game.rides.body==null and pilot.collision_layer==pilot.actor_layer and
+  not game.rides.enabled, "The air shortcut launches native flight with normal collision and size triggers")
  # Use open air to measure flight without interference from starting-pond scenery.
  pilot.position.y=ground+7.0
  key(KEY_W)
@@ -122,9 +125,40 @@ func run() -> void:
  await wait(.24)
  check(pilot.mode=="FLY" and pilot.bird_flight.approaching and pilot.velocity.y<-.45,
   "The flight button starts a controlled descent")
- key(KEY_X);key(KEY_X,false)
+ key(KEY_1);key(KEY_1,false)
  await wait(.12)
- check(pilot.mode=="FLY" and not pilot.bird_flight.approaching,"The flight button cancels the approach")
+ check(pilot.mode=="FLY" and not pilot.bird_flight.approaching and pilot.bird_flight.launch_remaining==0.0 and
+  not game.rides.active(), "The air shortcut cancels an approach without restarting the launch")
+ pilot.reset_position()
+ await wait(.14)
+ game.open_game_menu(game)
+ game.game_menu._show_screen("rides")
+ var takeoff: Button = game.game_menu.rows.get_node("ride_balloon")
+ check(takeoff.accessibility_name=="Take off","The bird's rides menu offers Take off")
+ takeoff.pressed.emit()
+ await wait(.12)
+ check(not game.game_menu.visible and pilot.mode=="FLY" and not game.rides.active(),
+  "Selecting Take off in the menu makes the bird fly")
+ pilot.reset_position()
+ await wait(.14)
+ key(KEY_F3);key(KEY_F3,false)
+ var controls: ExplorerControls = game.controls
+ var device: int = controls.device
+ controls.device=42
+ var trigger := InputEventJoypadMotion.new()
+ trigger.device=42
+ trigger.axis=JOY_AXIS_TRIGGER_LEFT
+ Input.parse_input_event(trigger)
+ await wait(.08)
+ trigger.axis_value=1.0
+ Input.parse_input_event(trigger)
+ await wait(.14)
+ check(game.rides.enabled and pilot.mode=="FLY" and game.rides.body==null,
+  "LT in ride mode takes off without attaching a vehicle")
+ trigger.axis_value=0.0
+ Input.parse_input_event(trigger)
+ controls.device=device
+ key(KEY_F3);key(KEY_F3,false)
  pilot.reset_position()
  await wait(.14)
  key(KEY_X);key(KEY_X,false)

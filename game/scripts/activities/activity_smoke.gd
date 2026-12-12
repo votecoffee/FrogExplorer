@@ -66,7 +66,7 @@ func cross_next(game, tick: float) -> void:
  var center: Vector3 = gate.center
  var direction: Vector3 = gate.forward
  course.previous = center - direction * 2
- game.rides.body.position = center + direction * 2
+ game.activities.racer.position = center + direction * 2
  game.activities._physics_process(tick)
 
 func wait_for_garden_pause(popup) -> void:
@@ -3680,6 +3680,19 @@ func run(game) -> void:
     replay.elapsed = 0.0
     cross_next(game, .1)
     check(game.activities.split_status.visible and "Ring 1" in game.activities.split_status.text and "ahead" in game.activities.split_status.text, "The balloon HUD reports time gained at a ring")
+  game.choose_character(game, FrogPilot.character_for_key("wildlife/Chickadee"))
+  press_key(KEY_F5)
+  await frames(18)
+  var bird_run = game.activities.course
+  check(game.pilot.mode == "FLY" and game.rides.body == null and game.activities.racer == game.pilot and
+   bird_run.next_gate() == 0, "Cloudring starts with native flight for a bird")
+  if bird_run.next_gate() == 0:
+   cross_next(game, .2)
+   check(bird_run.cursor == 1, "The course counts a ring crossed by a bird")
+   game.pilot.reset_position()
+   await frames(3)
+   check(bird_run.next_gate() == -1, "Landing before the final ring ends the bird's timed run")
+  game.choose_character(game, 0)
 
  var has_garden := await travel(game, IDS[2])
  check(has_garden, "Travel arrives at Lily Code Garden")

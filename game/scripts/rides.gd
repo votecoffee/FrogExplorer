@@ -37,6 +37,9 @@ var last_pose_species=-1
 
 func active()->bool:return kind!="FOOT"
 
+func air_action_label() -> String:
+ return "Take off" if pilot.can_fly() else "Helium balloon"
+
 func notify(text:String):
  last_notice=text
  if Time.get_ticks_msec()>notice_after:
@@ -47,7 +50,7 @@ func toggle_profile():
  if active():
   profile_after_exit=true;exit_ride();return
  enabled=not enabled;controls.vehicle_triggers=enabled;controls.size_axis=0;trigger_armed=false
- game.hud.toast("Ride triggers: LT balloon / RT convertible" if enabled else "Size triggers: LT grow / RT shrink")
+ game.hud.toast("Ride triggers · LT %s / RT Convertible" % air_action_label() if enabled else "Size triggers: LT grow / RT shrink")
  game._event("trigger_mode",{"mode":"rides" if enabled else "size"})
 
 func sample_triggers():
@@ -100,8 +103,13 @@ func _fits(ride:String,foot:Vector3,yaw:float)->bool:
 func request(ride:String):
  if pilot.paused or game.travel.busy:return
  if ride not in ["BALLOON","CAR"]:return
+ var wants_flight := ride == "BALLOON" and pilot.can_fly()
  var inherited=Vector3.ZERO
- if kind in ["PARACHUTE","COAST"]:
+ if wants_flight and kind in ["BALLOON","PARACHUTE","COAST"]:
+  inherited=body.velocity
+  clear_for_travel()
+  pilot.velocity=inherited
+ elif kind in ["PARACHUTE","COAST"]:
   if ride=="CAR":notify("Land and finish stopping before calling the car.");return
   if not _fits("BALLOON",pilot.position,heading):notify("Not enough clear space to deploy a new balloon.");return
   inherited=body.velocity
@@ -112,6 +120,9 @@ func request(ride:String):
  if kind=="CAR" and absf(speed)>.2:
   next_ride=ride;exit_pending=true;notify("Braking before changing rides…");return
  if active() and not exit_ride():return
+ if wants_flight:
+  pilot.take_off()
+  return
  enabled=true;controls.vehicle_triggers=true;controls.size_axis=0;trigger_armed=false
  ride_scale=pilot.metrics.factor;heading=pilot.heading
  var foot=pilot.position
@@ -120,7 +131,7 @@ func request(ride:String):
  if ride=="BALLOON":foot+=Vector3.UP*(.08*ride_scale)
  if ride=="CAR":
   if not pilot.is_on_floor() or pilot.mode in ["WADE","SWIM","CLIMB"] or pilot.woodland.in_water(foot):
-   notify("The car needs dry ground. Use the balloon from open space.");return
+   notify("The car needs dry ground.");return
   var ground=_ground(foot)
   if ground.is_empty() or ground.normal.dot(Vector3.UP)<.88:notify("Find a more level place for the car.");return
   foot=ground.position+Vector3.UP*(.16*ride_scale)
@@ -167,7 +178,7 @@ func jump_out():
  if kind=="PARACHUTE":
   momentum.y=clampf(momentum.y,-minf(36,PARACHUTE_TERMINAL_SPEED*sqrt(size)),0)
   _visual_props()
-  game.hud.toast("Parachuting · left stick steers · LT deploys a new balloon · car after landing")
+  game.hud.toast("Parachuting · left stick steers · LT %s · car after landing" % air_action_label())
  else:
   momentum.y=maxf(momentum.y,3.1*sqrt(size));pilot.jump_duration=.68*sqrt(size);pilot.action_timer=pilot.jump_duration;pilot.action_name="Big_Jump"
   pilot._play("Big_Jump",pilot.player.get_animation("Big_Jump").length/pilot.jump_duration)
@@ -279,7 +290,7 @@ func _drive(delta:float):
  _move(delta);_bound(.84*ride_scale)
  var actual=Vector2(body.velocity.x,body.velocity.z).length()
  if body.is_on_wall() and actual<absf(speed)*.5:speed=signf(speed)*actual
- if pilot.woodland.in_water(body.position):body.position=last_dry;body.velocity=Vector3.ZERO;speed=0;notify("The convertible cannot swim. Try the balloon.")
+ if pilot.woodland.in_water(body.position):body.position=last_dry;body.velocity=Vector3.ZERO;speed=0;notify("The convertible cannot swim.")
  elif body.is_on_floor():last_dry=body.position
  for node in prop.find_children("Wheel_*","Node3D",true,false):node.rotate_x(speed*delta/(.148*ride_scale))
  if exit_pending and absf(speed)<.15:
@@ -345,7 +356,7 @@ func _raise_hand(side="L",offset=Vector3(-.10,.60,0)):
 
 func exit_ride()->bool:
  if not active():return true
- if kind=="PARACHUTE":notify("Parachuting to the ground. LT can deploy another balloon.");return false
+ if kind=="PARACHUTE":notify("Parachuting to the ground · LT %s" % air_action_label());return false
  if kind=="COAST":notify("Coasting to a stop. Release the stick to resume walking.");return false
  if kind=="BALLOON" and not body.is_on_floor():landing=true;notify("Descending to a clear landing. Right stick up cancels.");return false
  if kind=="CAR" and absf(speed)>.2:exit_pending=true;notify("Braking before stepping out…");return false

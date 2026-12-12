@@ -194,8 +194,14 @@ func _show_screen(next: String, preferred_action := "") -> void:
    back.grab_focus()
  scroll.set_deferred("scroll_vertical", 0)
 
-func _action_button(action: String) -> Button:
+func _action_entry(action: String) -> Array:
  var entry: Array = ACTIONS[action]
+ if action == "ride_balloon":
+  return [owner_slot.rides.air_action_label(), entry[1], entry[2]]
+ return entry
+
+func _action_button(action: String) -> Button:
+ var entry := _action_entry(action)
  var caption: String = entry[0]
  if action == "mute" and AudioServer.is_bus_mute(0):
   caption = "Unmute sound"
@@ -243,7 +249,7 @@ func _guide_section(section: String, items: Array) -> void:
   var row := HBoxContainer.new()
   row.custom_minimum_size.y = 28
   rows.add_child(row)
-  _guide_columns(row, ACTIONS[item] if item is String else item, INK)
+  _guide_columns(row, _action_entry(item) if item is String else item, INK)
 
 func _guide_columns(row: HBoxContainer, entry: Array, color: Color) -> void:
  _label(row, entry[0], 16, color).size_flags_horizontal = Control.SIZE_EXPAND_FILL

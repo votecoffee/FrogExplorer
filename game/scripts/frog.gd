@@ -603,19 +603,30 @@ func _update_jump_pose(delta:float):
   if jump_elapsed>=recover or not is_on_floor():_clear_jump()
   else:_sample_jump(lerpf(landing_pose,1.0,jump_elapsed/recover))
 
+func can_fly() -> bool:
+ return animal_avatar != null and animal_avatar.flight_capable()
+
+func take_off() -> void:
+ if paused or not can_fly() or (rides and rides.active()):
+  return
+ if mode == "FLY":
+  bird_flight.approaching = false
+  return
+ release_contacts()
+ mode = "FLY"
+ velocity.y = bird_flight.launch()*metrics.factor
+
 func request_action(action):
  if action=="reset":reset_position();return
  if paused:return
  if action=="jump" and rides and rides.active():rides.jump_out();return
  if action=="reset_size":try_resize(1.0);return
  if action=="jump":
-  if animal_avatar and animal_avatar.flight_capable():
+  if can_fly():
    if mode=="FLY":
     bird_flight.approaching=not bird_flight.approaching
    else:
-    release_contacts()
-    mode="FLY"
-    velocity.y=bird_flight.launch()*metrics.factor
+    take_off()
    return
   _request_jump();return
  if jump_phase in [JumpPhase.CROUCH,JumpPhase.FLIGHT]:return

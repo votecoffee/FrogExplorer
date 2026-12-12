@@ -18,7 +18,7 @@ var garden: PanelContainer
 var echo: Control
 var saved_pause := false
 var course := Course.new()
-var ride: CharacterBody3D
+var racer: CharacterBody3D
 var progress := Progress.new()
 var reference: Array = []
 var starting := false
@@ -93,7 +93,7 @@ func _travel_changed() -> void:
  current = next
  start_token += 1
  starting = false
- ride = null
+ racer = null
  course = Course.new()
  _clear_comparison()
  note = ""
@@ -247,7 +247,7 @@ func start_course() -> void:
  start_token += 1
  var token := start_token
  starting = true
- ride = null
+ racer = null
  note = ""
  course = Course.new()
  _clear_comparison()
@@ -266,11 +266,14 @@ func start_course() -> void:
   return
  var car := current.activity == "car_circuit"
  game.rides.request("CAR" if car else "BALLOON")
- if not game.rides.active():
-  note = "Could not board. A / F5 retries."
+ if game.rides.active():
+  racer = game.rides.body
+ elif not car and game.pilot.mode == "FLY":
+  racer = game.pilot
+ else:
+  note = "Could not start. A / F5 retries."
   return
- ride = game.rides.body
- course.setup(current.gates, CIRCUIT_LAPS if car else 0, ride.position)
+ course.setup(current.gates, CIRCUIT_LAPS if car else 0, racer.position)
  reference = progress.comparison(current.activity, course.layout, course.checkpoint_count)
  current.mark_gate(course.next_gate())
 
@@ -283,13 +286,15 @@ func _physics_process(delta: float) -> void:
   return
  if not is_instance_valid(current) or course.next_gate() < 0 or game.pilot.paused:
   return
- if not is_instance_valid(ride) or ride != game.rides.body:
+ var still_racing: bool = is_instance_valid(racer) and (
+  game.pilot.mode == "FLY" if racer == game.pilot else racer == game.rides.body)
+ if not still_racing:
   course.order.clear()
   _clear_comparison()
   note = "Run ended. A / F5 restarts."
   current.mark_gate(0)
   return
- if course.advance(ride.position, delta):
+ if course.advance(racer.position, delta):
   current.mark_gate(course.next_gate())
   _show_split()
   if course.finished:
@@ -354,7 +359,7 @@ func _update_panel() -> void:
    stats.text += "\nPersonal best · %.2f s" % progress.best[current.activity]
   return
  var gate: Dictionary = current.gates[index]
- var difference: Vector3 = gate.center - ride.position if is_instance_valid(ride) else Vector3.ZERO
+ var difference: Vector3 = gate.center - racer.position if is_instance_valid(racer) else Vector3.ZERO
  var next := "Gate %d / %d" % [index, current.gates.size() - 1] if car and index != 0 else "Start / finish" if car else "Ring %d / %d" % [index + 1, current.gates.size()]
  var lap := "Lap %d / %d · " % [mini(CIRCUIT_LAPS, 1 + int(maxi(0, course.cursor - 1) / current.gates.size())), CIRCUIT_LAPS] if car and course.timed else ""
  stats.text = "%s%s · %.0f m · %.2f s" % [lap, next, difference.length(), course.elapsed]

@@ -190,7 +190,7 @@ func _make_rings() -> void:
   _box(Vector3(center.x, .12, center.z), Vector3(5, .24, 5), beacon)
  var launch: StandardMaterial3D = material("launch_pad", Color("#e6ce8b"))
  _box(spawn_point - Vector3.UP * .029, Vector3(8, .02, 8), launch)
- _label("BALLOON LAUNCH", spawn_point + Vector3(0, 2.8, -6), .037)
+ _label("CLOUDRING LAUNCH", spawn_point + Vector3(0, 2.8, -6), .037)
 
 func _make_garden() -> void:
  _floor("garden_bank", Color("#607949"))

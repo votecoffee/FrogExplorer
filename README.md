@@ -204,7 +204,7 @@ at the top of the guide.
 | RB | C | Overhead → behind → first person |
 | LT / RT | + / - | Grow / shrink in size mode |
 | L3 | F3 | Toggle size controls / ride controls |
-| LT / RT in ride mode | 1 / 2 | Balloon / convertible |
+| LT / RT in ride mode | 1 / 2 | Balloon or bird takeoff / convertible |
 | — | 3 | Controlled vehicle landing / dismount |
 | — | 0 | Attempt default 1× size |
 | Back / Select | T | Random travel; cancel an in-progress trip |
@@ -230,12 +230,13 @@ woodpecker, and belted kingfisher. Each player chooses their own character.
 The golden retriever uses a bundled textured coat and articulated skeleton.
 It walks, trots, jumps and paddles at the water's surface.
 Press **A / V** to bark, **Y / F** to sniff, or **B / G** for a play bow.
-Birds use **X / Space** to take off. Steer with the left stick or movement
-keys and use the right stick up/down or **I / K** to change altitude.
+Birds take off under their own power with **X / Space**, **1**, **LT** in ride
+mode, or **Take off** in the **Rides & size** menu. Steer with the left stick or
+movement keys and use the right stick up/down or **I / K** to change altitude.
 Release the movement controls to glide. Press **X / Space** again for a
-controlled landing. You can steer during the approach or press the same
-button to resume flight. Each bird has its own flight speed, acceleration,
-and wingbeat.
+controlled landing. You can steer during the approach or use the jump or
+takeoff control to resume flight. Each bird has its own flight speed,
+acceleration, and wingbeat.
 
 The mallard and Canada goose paddle at the surface. Hold the right stick
 down or **K** to tip forward and dabble, then release to sit upright.
@@ -415,7 +416,7 @@ Open Places with **N / R3** to select these single-player destinations. Random t
 | Destination | Activity |
 | --- | --- |
 | Kingfisher Circuit | Board the convertible and drive two timed laps. The first start-line crossing starts the clock. Drive through each gate in order. |
-| Cloudring Course | Launch a helium balloon and fly through eight rings in order. The next ring glows gold. Use the right stick or I/K and J/L for altitude and strafe. |
+| Cloudring Course | Fly through eight rings in order as a bird or with a helium balloon. The next ring glows gold. Use the right stick or I/K and J/L for altitude and strafe. |
 | Lily Code Garden | Type Python in a popup editor and program Pondbot to water and gather lilies across 18 scored puzzles and five renewable nurseries. |
 | Echo Valley | Practice English phonics at a woodland outpost. Choose short lessons, try word and listening games, or record a word and compare it with a spoken example. |
 
