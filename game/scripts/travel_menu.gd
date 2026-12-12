@@ -34,6 +34,10 @@ const BADGE_ICONS={
 
 func _ready():
  visible=false;layer=5
+ var backdrop:=ColorRect.new()
+ backdrop.color=Color("#071513ba")
+ add_child(backdrop)
+ backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  panel=game.hud.panel();panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
  panel.position=Vector2(-350,-330);panel.custom_minimum_size=Vector2(700,660);add_child(panel)
  var box=VBoxContainer.new();box.add_theme_constant_override("separation",10);panel.add_child(box)
