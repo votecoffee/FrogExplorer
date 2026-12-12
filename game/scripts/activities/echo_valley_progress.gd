@@ -1,9 +1,10 @@
 extends RefCounted
-## Stores practice totals and a lesson checkpoint. Voice recordings are in memory.
+## Stores practice totals, recent rounds and a lesson checkpoint. Voice recordings are in memory.
 
 const SAVE_PATH := "user://echo-valley-v1.json"
 const REVIEW_DAYS := [1, 3, 7, 14, 30]
 const PLACEMENT_AGREEMENT := 2
+const RECENT_ROUND_LIMIT := 50
 const CRYSTALS := [
  {"id":"listening", "title":"Listening", "color":"#6de3ff",
   "goal":"Match all three words in a Lily Pad Crossing round on the pond or in the panel."},
@@ -25,6 +26,7 @@ var beacon := ""
 var placement := -1
 var placement_results: Dictionary = {}
 var checkpoint: Dictionary = {}
+var recent_rounds: Array[Dictionary] = []
 var load_failed := false
 
 func load_from(save_path: String) -> void:
@@ -46,6 +48,11 @@ func load_from(save_path: String) -> void:
   owned = data.owned
  if data.get("checkpoint") is Dictionary:
   checkpoint = data.checkpoint
+ recent_rounds.clear()
+ if data.get("recent_rounds") is Array:
+  for entry in data.recent_rounds.slice(0, RECENT_ROUND_LIMIT):
+   if entry is Dictionary and entry.has_all(["topic", "activity", "finished_at", "total"]):
+    recent_rounds.append(entry)
 
 func record(id: String) -> Dictionary:
  var value: Variant = skills.get(id, {})
@@ -62,7 +69,8 @@ func save() -> Error:
   return FileAccess.get_open_error()
  file.store_string(JSON.stringify({
   "version":1, "fireflies":fireflies, "skills":skills, "owned":owned,
-  "beacon":beacon, "placement":placement, "placement_results":placement_results, "checkpoint":checkpoint
+  "beacon":beacon, "placement":placement, "placement_results":placement_results,
+  "checkpoint":checkpoint, "recent_rounds":recent_rounds
  }))
  file.flush()
  var result := file.get_error()
@@ -82,7 +90,7 @@ func finish_placement(lessons: Array, results: Dictionary) -> void:
   all_matched = all_matched and int(result.get("matched", 0)) >= PLACEMENT_AGREEMENT
  placement = lessons.size() if all_matched else -1
 
-func finish(id: String, mode: String, correct: int, independent: int, total: int, now: int) -> int:
+func finish(id: String, mode: String, correct: int, independent: int, total: int, now: int, in_world := false) -> int:
  var skill := record(id)
  skill.correct = int(skill.get("correct", 0)) + correct
  skill.independent = int(skill.get("independent", 0)) + independent
@@ -111,13 +119,23 @@ func finish(id: String, mode: String, correct: int, independent: int, total: int
   reward = 10
  skills[id] = skill
  fireflies += reward
+ if total > 0:
+  _add_round({"topic":id, "activity":mode, "finished_at":now, "total":total,
+   "correct":correct, "first_try":independent, "in_world":in_world})
  return reward
 
-func record_decoding(id: String, compared: int) -> void:
+func record_decoding(id: String, compared: int, total: int, now: int) -> void:
  if compared > 0:
   var skill := record(id)
   skill.decode_compared = int(skill.get("decode_compared", 0)) + compared
   skills[id] = skill
+ if total > 0:
+  _add_round({"topic":id, "activity":"decode", "finished_at":now, "total":total, "references":compared})
+
+func _add_round(entry: Dictionary) -> void:
+ recent_rounds.push_front(entry)
+ if recent_rounds.size() > RECENT_ROUND_LIMIT:
+  recent_rounds.pop_back()
 
 func lit_crystals(lessons: Array, stories: Array) -> Array[String]:
  var lit: Array[String] = []

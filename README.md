@@ -374,6 +374,9 @@ and spaced review. Lessons, checkpoints, and firefly rewards save locally.
 **Next up** prioritizes a paused lesson, the oldest due review, then a
 suggested lesson. Open **Review schedule** from the Learning Center or
 Progress to start any due review and see which patterns are coming up.
+Open **Progress → Recent practice** to see your latest 50 finished rounds,
+with first-try counts for scored rounds and playback counts for Decode Trail.
+Round history starts with this update. Earlier practice totals remain available.
 Choose **Check where to start** for a listening check. Each pattern starts
 with two words, with a third if the answers split or you skip a word.
 Results separate skips from misses and suggest the first pattern with

@@ -228,7 +228,8 @@ func _stop_world_practice() -> void:
  game.camera_rig.initialized = false
 
 func _world_practice_finished(total: int, independent: int) -> void:
- practice_reward = echo.journal.finish(practice_topic.id, practice_kind, total, independent, total, int(Time.get_unix_time_from_system()))
+ practice_reward = echo.journal.finish(practice_topic.id, practice_kind, total, independent, total,
+  int(Time.get_unix_time_from_system()), true)
  var saved: bool = echo.journal.save() == OK
  var previously_lit := lit_crystals
  _refresh_crystals()

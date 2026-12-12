@@ -11,12 +11,14 @@ const Microphone = preload("res://scripts/activities/echo_valley_microphone.gd")
 const Pronunciation = preload("res://scripts/activities/echo_valley_pronunciation.gd")
 const DictationInput = preload("res://scripts/activities/echo_valley_dictation_input.gd")
 const MAX_SOUND_BOXES := 8
+const HISTORY_PAGE_SIZE := 5
 const TITLES := {
  "lesson":"Learning Center", "placement":"Listening Check", "review":"Review", "schedule":"Review Schedule",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
  "story":"Story Trail",
- "arcade":"Practice Arcade", "shop":"Reward Shop", "crystals":"Crystal Garden", "journal":"Progress"
+ "arcade":"Practice Arcade", "shop":"Reward Shop", "crystals":"Crystal Garden", "journal":"Progress",
+ "history":"Recent Practice"
 }
 const MINT := Color("#a8e1c0")
 const GOLD := Color("#f1c682")
@@ -243,6 +245,8 @@ func _back() -> void:
   close()
  elif mode == "schedule":
   _learning_center()
+ elif mode == "history":
+  _progress_screen()
  else:
   _hub()
 
@@ -894,7 +898,7 @@ func _finish(kind: String) -> void:
  _begin_screen(kind)
  if kind in ["decode", "syllables"]:
   var course: Dictionary = curriculum.syllable_sets[selected] if kind == "syllables" else curriculum.lessons[selected]
-  journal.record_decoding(course.id, decode_compared)
+  journal.record_decoding(course.id, decode_compared, round_questions.size(), _now())
   _label(body, "Trail complete", 29, GOLD)
   _label(body, "References opened for %d of %d words." % [decode_compared, round_questions.size()])
   if kind == "syllables":
@@ -962,6 +966,10 @@ func _crystal_garden() -> void:
 
 func _progress_screen() -> void:
  _begin_screen("journal")
+ var actions := _row(body)
+ _button(actions, "Recent practice", _practice_history).grab_focus()
+ _button(actions, "Review schedule", _review_schedule)
+ _button(actions, "Open Learning Center", _learning_center)
  _label(body, "Practice by pattern", 27, GOLD)
  for lesson in curriculum.lessons:
   var skill := journal.record(lesson.id)
@@ -987,9 +995,57 @@ func _progress_screen() -> void:
   var practice := journal.record(story.id)
   if int(practice.get("total", 0)) > 0:
    _label(body, "%s · %d of %d story questions first try" % [story.title, practice.independent, practice.total], 15, MINT)
- _button(body, "Review schedule", _review_schedule)
- _button(body, "Open Learning Center", _learning_center)
- back_button.grab_focus()
+
+func _practice_history(page := 0, go_back := false) -> void:
+ _begin_screen("history")
+ back_button.text = "Progress"
+ var count := journal.recent_rounds.size()
+ if count == 0:
+  _label(body, "Finish a round to start your practice history.", 23)
+  back_button.grab_focus()
+  return
+ var start := page * HISTORY_PAGE_SIZE
+ var stop := mini(start + HISTORY_PAGE_SIZE, count)
+ _label(body, "Rounds %d–%d of %d · Dates in UTC" % [start + 1, stop, count], 17, MINT)
+ if count > HISTORY_PAGE_SIZE:
+  var pages := _row(body)
+  var previous := _button(pages, "Previous", _practice_history.bind(page - 1, true))
+  previous.disabled = start == 0
+  var next := _button(pages, "Next", _practice_history.bind(page + 1))
+  next.disabled = stop == count
+  if not previous.disabled and (go_back or next.disabled):
+   previous.grab_focus()
+  else:
+   next.grab_focus()
+ else:
+  back_button.grab_focus()
+ var names := {}
+ for topics: Array in [curriculum.lessons, curriculum.syllable_sets, curriculum.stories]:
+  for topic: Dictionary in topics:
+   names[topic.id] = topic.title
+ for item: Dictionary in journal.recent_rounds.slice(start, stop):
+  var kind: String = item.get("activity", "")
+  var topic: String = item.get("topic", "")
+  var from_course: bool = item.get("in_world", false)
+  var activity: String = TITLES.get(kind, "Practice")
+  if kind == "lesson":
+   activity = "Lesson"
+  elif kind == "story" and from_course:
+   activity = "Story Walk"
+  var entry := VBoxContainer.new()
+  body.add_child(entry)
+  var header := _row(entry)
+  _label(header, "%s · %s" % [activity, names.get(topic, topic)], 20).size_flags_horizontal = SIZE_EXPAND_FILL
+  var day := Time.get_date_string_from_unix_time(int(item.get("finished_at", 0)))
+  _label(header, day, 16, MINT).autowrap_mode = TextServer.AUTOWRAP_OFF
+  var result: String
+  if item.has("references"):
+   result = "Opened %d of %d references" % [item.references, item.total]
+  else:
+   result = "%d of %d correct · %d first try" % [item.get("correct", 0), item.get("total", 0), item.get("first_try", 0)]
+  if from_course:
+   result += " · Outpost course"
+  _label(entry, result, 17, MINT)
 
 func _decode_progress(title: String, skill: Dictionary) -> void:
  var compared := int(skill.get("decode_compared", 0))

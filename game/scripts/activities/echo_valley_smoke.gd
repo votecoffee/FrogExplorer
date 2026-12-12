@@ -286,6 +286,57 @@ func check_review_schedule(panel: Control) -> void:
  check(panel.mode == "schedule", "Progress links to the schedule")
  panel.open_station()
 
+func check_history_storage(path: String) -> void:
+ var legacy_path := path + ".legacy"
+ if FileAccess.file_exists(legacy_path):
+  check(false, "The legacy fixture must use a fresh test path")
+  return
+ var file := FileAccess.open(legacy_path, FileAccess.WRITE)
+ check(file != null, "Can write an earlier-format journal fixture")
+ if file == null:
+  return
+ file.store_string(JSON.stringify({"version":1, "fireflies":40,
+  "skills":{"short-a":{"total":9, "independent":7, "completed":true}}}))
+ file.close()
+ var journal := Journal.new()
+ journal.load_from(legacy_path)
+ check(journal.fireflies == 40 and journal.record("short-a").total == 9 and journal.recent_rounds.is_empty(),
+  "An older journal retains its totals and starts with no dated rounds")
+ for index in range(52):
+  journal.finish("short-a", "crossing", 2, 1, 3, 10000 + index)
+ check(journal.recent_rounds.size() == 50 and journal.recent_rounds.front().finished_at == 10051
+  and journal.recent_rounds.back().finished_at == 10002 and journal.record("short-a").total == 165,
+  "History retains the newest fifty rounds and leaves lifetime totals intact")
+
+func check_practice_history(panel: Control) -> void:
+ var history: Array[Dictionary] = panel.journal.recent_rounds
+ var decoded := history.any(func(item: Dictionary) -> bool:
+  return item.topic == "decode-closed-silent-e" and item.get("references", 0) == 1 and not item.has("first_try"))
+ var panel_crossing := history.any(func(item: Dictionary) -> bool:
+  return item.activity == "crossing" and not item.in_world and item.first_try == 3)
+ var world_crossing := history.any(func(item: Dictionary) -> bool:
+  return item.activity == "crossing" and item.in_world and item.first_try == 2)
+ check(decoded and panel_crossing and world_crossing,
+  "The journal distinguishes panel and course rounds and separates reference playback from scores")
+ panel.open_station()
+ click(panel, "Progress")
+ var button := find_button(panel, "Recent practice")
+ check(button != null and button.has_focus(), "Recent practice is reachable directly from Progress")
+ await key(KEY_ENTER)
+ var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(panel.mode == "history" and labels[0].text.begins_with("Rounds 1–5 of ")
+  and labels.any(func(label: Label) -> bool: return label.text == "Story Walk · The Stuck Sled"),
+  "History opens with the five newest rounds and names the most recent outpost story")
+ await pad(JOY_BUTTON_A)
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(labels[0].text.begins_with("Rounds 6–10 of "), "Gamepad A advances to older rounds")
+ await pad(JOY_BUTTON_DPAD_LEFT)
+ await pad(JOY_BUTTON_A)
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(labels[0].text.begins_with("Rounds 1–5 of "), "Gamepad navigation returns to the newest rounds")
+ await key(KEY_ESCAPE)
+ check(panel.mode == "journal", "Returning from history restores the Progress screen")
+
 func check_crystal_lights(expected: Array[String], message: String) -> void:
  var all_match: bool = game.woodland.echo_crystals.size() == Journal.CRYSTALS.size()
  for crystal: Dictionary in Journal.CRYSTALS:
@@ -1034,6 +1085,7 @@ func run() -> void:
  check(good_audio, "Reference audio is imported for every example, practice word and placement prompt")
  check_crystal_rules(curriculum)
  check_placement_data(curriculum)
+ check_history_storage(path)
 
  game = load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -1101,6 +1153,7 @@ func run() -> void:
  check(panel.journal.fireflies == 0 and panel.journal.beacon == "amber" and game.woodland.echo_beacon.emission == Color("#ffd17e"),
   "A purchased beacon changes the outpost lights")
  await check_listening_check(panel)
+ check(panel.journal.recent_rounds.size() == 2, "Only the two finished lessons appear after the listening check")
  await check_review_schedule(panel)
  var due: int = panel.journal.record("short-a").due
  var currency: int = panel.journal.fireflies
@@ -1131,6 +1184,7 @@ func run() -> void:
  await check_world_crossing(panel)
  await check_world_forge(panel)
  await check_story_walk(panel)
+ await check_practice_history(panel)
  await check_crystal_board(panel)
  await check_lookout_walk(panel)
  panel.close()
@@ -1144,6 +1198,7 @@ func run() -> void:
  await key(KEY_H)
  check(await arrive("home_woodland_pond"), "Home travel returns from Echo Valley")
  check(game.activities.world_practice == null, "Travel away releases an unfinished crossing")
+ var finished_count: int = panel.journal.recent_rounds.size()
  reload = Journal.new()
  reload.load_from(path)
  check(reload.beacon == "amber" and reload.fireflies == 70 and reload.record("short-a").completed
@@ -1154,6 +1209,10 @@ func run() -> void:
   and reload.record("story-the-stuck-sled").get("correct") == 2
   and reload.placement == 1 and reload.placement_results.get("short-o", {}).get("skipped") == 2,
   "Progress, rewards and currency survive a fresh save load")
+ check(reload.recent_rounds.size() == finished_count and reload.recent_rounds.size() > 10
+  and reload.recent_rounds.front().topic == "story-the-stuck-sled"
+  and reload.recent_rounds.front().in_world,
+  "Recent rounds survive reload in completion order with the outpost route recorded")
  panel.journal = reload
  game.travel.request("echo_valley")
  if await arrive("echo_valley"):
