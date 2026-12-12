@@ -1807,6 +1807,7 @@ func check_speech(panel: Control) -> void:
  var analysis: Label = panel.body.find_child("PronunciationResult", true, false)
  check("Expected  /" in analysis.text, "Speech Lab shows an IPA reference before recording")
  check(find_button(panel, "Analyze").disabled, "Analysis requires a recording even when the backend is present")
+ check(not panel.take_analysis_button.visible, "Analysis of both takes requires an earlier recording")
  if "--echo-model-smoke" in OS.get_cmdline_user_args():
   await check_pronunciation_model(panel, mic, analysis)
  panel.close()
@@ -1918,12 +1919,57 @@ func check_pronunciation_model(panel: Control, mic: Node, analysis: Label) -> vo
  else:
   check("Expected  /" in analysis.text and "Model heard  /" in analysis.text,
    "The real offline model returns sounds to the Speech Lab: " + analysis.text.get_slice("\n", 1))
+ await check_take_analysis(panel, mic, analysis, models, word.text)
  check(panel.journal.fireflies == fireflies, "Model feedback leaves learning rewards independent")
- click(panel, "Analyze")
+ click(panel, "Analyze both takes")
  click(panel, "Next word")
  await process_frame
- check(not panel.pronunciation.busy() and " heard  /" not in analysis.text and mic.recording == null,
-  "Changing words cancels the worker and clears the model result and take")
+ check(not panel.pronunciation.busy() and " heard  /" not in analysis.text and mic.recording == null
+  and mic.previous_recording == null and not panel.take_analysis_button.visible,
+  "Changing words cancels the worker and clears both takes and their feedback")
+
+func check_take_analysis(panel: Control, mic: Node, analysis: Label, models: OptionButton, word: String) -> void:
+ var earlier: AudioStreamWAV = mic.recording
+ var other_word := "goat" if word != "goat" else "ship"
+ var other_example := load(Curriculum.audio_path(other_word)) as AudioStreamWAV
+ mic._begin(other_example, true)
+ await create_timer(other_example.get_length() + .35).timeout
+ click(panel, "Stop recording")
+ var latest: AudioStreamWAV = mic.recording
+ check(latest != earlier and mic.previous_recording == earlier and panel.take_analysis_button.visible,
+  "The two injected recordings enable take comparison")
+ if models.get_selected_metadata() == "compare":
+  check(panel.take_analysis_button.disabled, "Comparing two takes requires choosing one recognizer")
+ var backend := "openpronounce" if "openpronounce" in panel.pronunciation.engines() else "pasketti"
+ for index in models.item_count:
+  if models.get_item_metadata(index) == backend:
+   models.select(index)
+   models.item_selected.emit(index)
+   break
+ var label := str(models.get_item_text(models.selected))
+ click(panel, "Analyze both takes")
+ check(panel.pronunciation.busy() and "Listening to the earlier take" in analysis.text
+  and panel.take_analysis_button.disabled, "Take analysis starts with the earlier recording")
+ var deadline := Time.get_ticks_msec() + 65000
+ while panel.pronunciation.busy() and "Listening to the latest take" not in analysis.text and Time.get_ticks_msec() < deadline:
+  await process_frame
+ check(panel.pronunciation.busy() and "Earlier take heard  /" in analysis.text
+  and "Listening to the latest take" in analysis.text, "The earlier result appears before the latest")
+ click(panel, "Cancel analysis")
+ check(not panel.pronunciation.busy() and "Earlier take heard  /" in analysis.text and "Analysis canceled" in analysis.text
+  and mic.previous_recording == earlier and mic.recording == latest,
+  "Canceling the second pass keeps the earlier feedback and both recordings")
+ click(panel, "Analyze both takes")
+ deadline = Time.get_ticks_msec() + 125000
+ while panel.pronunciation.busy() and Time.get_ticks_msec() < deadline:
+  await process_frame
+ var earlier_phones := analysis.text.get_slice("\n", 2).get_slice("/", 1)
+ var latest_phones := analysis.text.get_slice("\n", 3).get_slice("/", 1)
+ check(not panel.pronunciation.busy() and not panel.take_analysis_button.disabled
+  and analysis.text.get_slice("\n", 1) == label and "Earlier take heard  /" in analysis.text
+  and "Latest take heard  /" in analysis.text and earlier_phones != latest_phones
+  and mic.previous_recording == earlier and mic.recording == latest,
+  "One recognizer reports the two different takes in order: " + analysis.text.replace("\n", " | "))
 
 func run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args() or not OS.has_environment("ECHO_VALLEY_TEST_SAVE"):

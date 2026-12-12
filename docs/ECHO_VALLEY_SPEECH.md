@@ -8,7 +8,9 @@ After recording, use **Hear both** to play the example and then your take. The b
 
 Record the same word twice to enable **Hear both takes**. It plays the earlier recording followed by the latest, with a label for each. The lab keeps the latest two usable takes in memory. A silent or too-short attempt leaves them available. **Analyze** processes the latest usable take. Changing words, changing microphones, or leaving the lab clears both takes.
 
-Analysis runs on the CPU after setup. Each take is passed to the model process through a local pipe. FrogExplorer keeps the take and result in memory and clears them when you switch words or leave the Speech Lab.
+Select Pasketti Phonetic or OpenPronounce and choose **Analyze both takes** to use that recognizer on both recordings. The earlier result appears while the latest take is being analyzed. You can listen to both takes during analysis. If you cancel partway through, any result already shown and both recordings stay available.
+
+Analysis runs on the CPU after setup. The time beside each result is how long the recognizer spent processing that take. The game passes audio to the recognizer through a local pipe. FrogExplorer keeps the takes and result in memory and clears them when you switch words or leave the Speech Lab.
 
 ## Optional model setup
 

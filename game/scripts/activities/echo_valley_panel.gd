@@ -45,10 +45,13 @@ var paired_button: Button
 var queued_take: AudioStreamWAV
 var pronunciation := Pronunciation.new()
 var analysis_button: Button
+var take_analysis_button: Button
 var analysis_engines: OptionButton
 var analysis_summary: Label
 var analysis_target := ""
 var analysis_preview: Dictionary = {}
+var take_analysis_backend := ""
+var earlier_take_result := ""
 var mode := ""
 var selected := 0
 var sort_lesson := -1
@@ -189,7 +192,7 @@ func open_station(station := "") -> void:
 func close() -> void:
  if not visible:
   return
- pronunciation.cancel()
+ _reset_analysis()
  _stop_paired_playback()
  microphone.clear()
  audio_reference.stop()
@@ -285,7 +288,7 @@ func _back() -> void:
 
 func _begin_screen(next_mode: String, subtitle := "") -> void:
  mode = next_mode
- pronunciation.cancel()
+ _reset_analysis()
  _stop_paired_playback()
  microphone.clear()
  audio_reference.stop()
@@ -1710,6 +1713,8 @@ func _speech() -> void:
  row.add_child(analysis_engines)
  analysis_button = _button(row, "Analyze", _analyze)
  analysis_button.disabled = true
+ take_analysis_button = _button(body, "Analyze both takes", _analyze_takes)
+ take_analysis_button.size_flags_horizontal = SIZE_SHRINK_BEGIN
  analysis_summary = _label(body, "", 17, MINT)
  analysis_summary.name = "PronunciationResult"
  _clear_analysis(word.text)
@@ -1730,6 +1735,7 @@ func _speech() -> void:
    _stop_paired_playback()
   analysis_engines.disabled = busy or analysis_engines.item_count < 2
   analysis_button.disabled = busy or not can_play or not pronunciation.available()
+  _update_take_analysis_button()
   listen.disabled = busy
   next_word.disabled = busy
   chooser.disabled = busy
@@ -1814,11 +1820,17 @@ func _toggle_microphone(take_recording: bool) -> void:
   _clear_analysis(analysis_target)
  microphone.toggle(take_recording)
 
-func _clear_analysis(word: String) -> void:
+func _reset_analysis() -> void:
  pronunciation.cancel()
  analysis_preview.clear()
+ take_analysis_backend = ""
+ earlier_take_result = ""
+
+func _clear_analysis(word: String) -> void:
+ _reset_analysis()
  analysis_target = word
  analysis_button.text = "Analyze"
+ _update_take_analysis_button()
  var expected := _expected_sounds()
  var help := "Record one word, then compare with the local model." if pronunciation.available() else "Local model setup is optional. See the Echo Valley guide."
  analysis_summary.text = expected + "\n" + help
@@ -1827,16 +1839,56 @@ func _expected_sounds() -> String:
  var phones := " ".join(curriculum.sounds(analysis_target))
  return "Expected  /%s/" % phones if not phones.is_empty() else "Expected sounds unavailable"
 
+func _update_take_analysis_button() -> void:
+ take_analysis_button.visible = microphone.previous_recording != null and analysis_engines.selected >= 0
+ if not take_analysis_button.visible:
+  return
+ var backend := str(analysis_engines.get_selected_metadata())
+ take_analysis_button.disabled = backend == "compare" or pronunciation.busy() or not microphone.operation.is_empty()
+ take_analysis_button.tooltip_text = ("Choose one recognizer to analyze both takes." if backend == "compare"
+  else "Use %s on the two recordings of this word." % Pronunciation.backend_label(backend))
+
+func _analyze_takes() -> void:
+ if not take_analysis_button.visible or take_analysis_button.disabled:
+  return
+ take_analysis_backend = str(analysis_engines.get_selected_metadata())
+ earlier_take_result = ""
+ if pronunciation.start(microphone.previous_recording, take_analysis_backend):
+  analysis_button.text = "Cancel analysis"
+  analysis_button.grab_focus()
+  _update_take_analysis_button()
+  _show_take_analysis("Listening to the earlier take…")
+ else:
+  _finish_take_analysis("Could not start the local analyzer.")
+
+func _show_take_analysis(status: String) -> void:
+ var lines := PackedStringArray([_expected_sounds(), Pronunciation.backend_label(take_analysis_backend)])
+ if not earlier_take_result.is_empty():
+  lines.append(earlier_take_result)
+ lines.append(status)
+ _show_analysis(lines)
+
+func _finish_take_analysis(status: String) -> void:
+ _show_take_analysis(status)
+ take_analysis_backend = ""
+ earlier_take_result = ""
+ analysis_button.text = "Analyze"
+ _update_take_analysis_button()
+
 func _analyze() -> void:
  if pronunciation.busy():
   pronunciation.cancel()
-  _analysis_finished({"error":"Analysis canceled. You can try again with this take."})
+  if take_analysis_backend.is_empty():
+   _analysis_finished({"error":"Analysis canceled. You can try again with this take."})
+  else:
+   _finish_take_analysis("Analysis canceled. Both takes are still available.")
   return
  if analysis_engines.selected < 0:
   return
  var backend := str(analysis_engines.get_selected_metadata())
  if pronunciation.start(microphone.recording, backend):
   analysis_button.text = "Cancel analysis"
+  _update_take_analysis_button()
   var status := "Listening with OpenPronounce first…" if backend == "compare" else "Listening with %s…" % Pronunciation.backend_label(backend)
   analysis_summary.text = _expected_sounds() + "\n" + status
  else:
@@ -1850,7 +1902,19 @@ func _analysis_partial(result: Dictionary) -> void:
 func _analysis_finished(result: Dictionary) -> void:
  if mode != "speech" or not visible:
   return
+ if not take_analysis_backend.is_empty():
+  if earlier_take_result.is_empty():
+   earlier_take_result = _heard_line("Earlier take heard", result)
+   if pronunciation.start(microphone.recording, take_analysis_backend):
+    _show_take_analysis("Listening to the latest take…")
+   else:
+    _finish_take_analysis("Latest take  ·  Could not start the local analyzer.")
+  else:
+   _finish_take_analysis(_heard_line("Latest take heard", result)
+    + "\nCompare by listening back. The model can miss sounds.")
+  return
  analysis_button.text = "Analyze"
+ _update_take_analysis_button()
  var lines := PackedStringArray([_expected_sounds()])
  if result.has("results"):
   for item: Dictionary in result.results:
@@ -1864,6 +1928,9 @@ func _analysis_finished(result: Dictionary) -> void:
   lines.append(_heard_line("Model heard", result))
   lines.append("Compare by listening back. The model can miss sounds.")
  analysis_preview.clear()
+ _show_analysis(lines)
+
+func _show_analysis(lines: PackedStringArray) -> void:
  analysis_summary.text = "\n".join(lines)
  var scroll := body.get_parent() as ScrollContainer
  scroll.ensure_control_visible.call_deferred(analysis_summary)
