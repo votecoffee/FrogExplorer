@@ -105,7 +105,7 @@ for(const [key,r] of Object.entries(b.focus.routes)){
     }
   }
 }
-assert.equal(count,816);
+assert.equal(count,872);
 let postCount=0;
 for(const [key,r] of Object.entries(b.focus.routes)){
  for(const [letter,formData] of Object.entries(r.forms)){
@@ -121,8 +121,13 @@ for(const [key,r] of Object.entries(b.focus.routes)){
     t.markTurn("H");
    }
    see("Review responses");t.reviewTurn(0);see("AFTER THE ATTEMPT");
-   see(dir==="spell"?"Target spelling":items[0].source_word?"Reading the target part":"Vowel or ending");
-   if(items[0].source_word){
+   const root=/^F12[01]\./.test(key);
+   see(dir==="spell"?"Target spelling":root?"Reading the word part":items[0].source_word?"Reading the target part":"Vowel or ending");
+   if(root){see("Other word part");see("Part meaning");absent("First word stress")}
+   if(items[0].stress){
+     if(dir==="read"){see("First word stress");see("Second word stress");absent("Base spelling")}
+     else{see("Base spelling");absent("First word stress")}
+   }else if(items[0].source_word){
     see("from memory before revealing the comparison");
     see(key.startsWith("F118.")||["F111.bound","F117.voiced"].includes(key)?"Related word":"Base word");
     if(key.startsWith("F107."))see("Stress");
@@ -140,7 +145,7 @@ for(const [key,r] of Object.entries(b.focus.routes)){
   }
  }
 }
-assert.equal(postCount,436);
+assert.equal(postCount,532);
 const wordChange=fresh();
 activate(wordChange,"F106.past","spell");wordChange.markTurn("I");
 wordChange.setup("F106","F106.keepIng");see("A related word was opened earlier");
@@ -216,7 +221,7 @@ for(const [group,visit] of Object.entries(b.focus.mixed)){
     mixedCount++;
   }
 }
-assert.equal(mixedCount,208);
+assert.equal(mixedCount,224);
 for(const root of ["break","great","steak"]){
  for(const dir of ["read","spell"]){
   const t=fresh(),key="F077."+root;
@@ -288,7 +293,30 @@ for(const id of b.focus.review_only){
     see(card.apply); t.reviewCard(id); see(card.look); see(card.teach); see(card.apply);
   }
 }
-let secondaryCount=0;
+let secondaryCount=0,linkedCount=0;
+for(const [key,route] of Object.entries(b.focus.routes)){
+ if(!route.transfer_card)continue;
+ assert.ok(!b.focus.routes[route.transfer_card]);
+ for(const f of ["A","B"]){
+  const t=fresh(),card=b.focus.secondary[route.transfer_card],v=card.forms[f];
+  activate(t,key,"read",f);t.showWord();absent("Compare with");absent(v.term);
+  t.pauseCheck();t.next();t.markTurn("I");see("Try a subject passage");
+  see("pilot('"+route.transfer_card+"','"+f+"')");absent(v.passage);
+  t.pilot(route.transfer_card,f);see("Open the focused check");see(v.build);absent(v.example);
+  const keyBox=controls["build-key"]=container();
+  t.revealBuild(route.transfer_card,f);assert.ok(keyBox.innerHTML.includes(v.example));
+  t.pilotNote(route.transfer_card,f,6,"Needed support");t.pilotNote(route.transfer_card,f,7,"Independent");
+  t.pilotNote(route.transfer_card,f,8,"Uncertain");t.plan();
+  see("Build a related word · Needed support");see("Meaning · Open");absent("<b>Practice</b>");absent("family choice");
+  if(v.read.length===2){see("First word stress · Independent");see("Second word stress · Uncertain")}
+  else{see("Other word part · Independent");absent("Second word stress")}
+  t.pilot(route.transfer_card,f==="A"?"B":"A");absent("selected>Needed support");
+  t.pilotView(route.transfer_card,f,"text");absent(v.build);absent(v.example);absent(v.question);
+  t.pilotView(route.transfer_card,f,"words");absent(v.build);absent(v.example);absent(v.note);
+  linkedCount++;
+ }
+}
+assert.equal(linkedCount,28);
 for(const [key,r] of Object.entries(b.focus.secondary)){
   for(const [f,v] of Object.entries(r.forms)){
     const t=fresh(); t.pilotMenu(); see(r.title);
@@ -305,8 +333,8 @@ for(const [key,r] of Object.entries(b.focus.secondary)){
     secondaryCount++;
   }
 }
-assert.equal(secondaryCount,24);
-console.log("OK: 24 secondary visits with private keys, separate observations and voluntary practice");
+assert.equal(secondaryCount,52);
+console.log("OK: 52 secondary visits including 28 linked transfers with separate word production and private keys");
 const split=fresh();
 activate(split,"F073.aw"); split.markTurn("H"); split.markTurn("O");
 activate(split,"F073.au"); split.markTurn("H"); split.markTurn("I");

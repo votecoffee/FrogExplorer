@@ -31,9 +31,9 @@ class EchoCourseTests(unittest.TestCase):
     def test_focus_inventory_and_prior_decisions(self):
         focus = self.checks["focus"]
         parents = {k.split(".")[0] for k in focus["routes"]}
-        self.assertEqual((len(parents), len(focus["routes"]), len(focus["review_only"])), (48, 205, 4))
+        self.assertEqual((len(parents), len(focus["routes"]), len(focus["review_only"])), (52, 219, 0))
         self.assertTrue(parents.isdisjoint(focus["review_only"]))
-        del focus["review_only"][0]
+        focus["review_only"].append("F121")
         with self.assertRaisesRegex(ValueError, "Unresolved audit decisions"):
             echo_course.validate(self.course, self.checks)
 
@@ -113,7 +113,7 @@ class EchoCourseTests(unittest.TestCase):
     def test_mixed_visits_preserve_pattern_and_word_practice_contracts(self):
         focus = self.checks["focus"]
         grouped = echo_course.validate_mixed(focus["mixed"])
-        self.assertEqual(len(grouped), 159)
+        self.assertEqual(len(grouped), 173)
         for key in grouped:
             kind = "application" if key in echo_course.APPLICATION_WORDS else "pattern"
             self.assertEqual(focus["routes"][key]["kind"], kind, key)
@@ -283,8 +283,8 @@ class EchoCourseTests(unittest.TestCase):
 
     def test_secondary_keys_and_pairs(self):
         focus = self.checks["focus"]
-        terms, examples = echo_course.validate_secondary(focus["secondary"], focus["review_only"])
-        self.assertEqual(len(terms), 76)
+        terms, examples = echo_course.validate_secondary(focus["secondary"], focus["review_cards"])
+        self.assertEqual(len(terms), 168)
         self.assertFalse(terms & examples)
         cases = [
             ("F120.port", "cue", "an unrelated noun", "context"),
@@ -293,13 +293,49 @@ class EchoCourseTests(unittest.TestCase):
             ("F122.ity", "read", ["active", "activate"], "suffix"),
             ("F123.family", "answer", "", "private key"),
             ("F123.family", "read", ["economy", "economy"], "distinct pilot terms"),
+            ("F120.fieldPort", "build", "", "private key"),
+            ("F121.fieldMicro", "example", "", "private key"),
+            ("F121.fieldBio", "read", ["micrographs"], "word part"),
+            ("F123.fieldShift", "read", ["symbolic", "symbol"], "transfer comparison"),
+            ("F122.fieldSteady", "read", ["impure", "equality"], "transfer comparison"),
         ]
         for key, field, invalid, why in cases:
             with self.subTest(key=key, field=field):
                 cards = copy.deepcopy(focus["secondary"])
                 cards[key]["forms"]["A"][field] = invalid
                 with self.assertRaisesRegex(ValueError, why):
-                    echo_course.validate_secondary(cards, focus["review_only"])
+                    echo_course.validate_secondary(cards, focus["review_cards"])
+
+    def test_subject_links_and_private_keys(self):
+        for route, field, value, reason in [
+            ("F120.carry", "focus_part", ["ex", "por", "ting"], "review spelling"),
+            ("F121.life", "after", "Discuss Earth and a map with the learner.", "root comparison"),
+            ("F122.shift", "stress", [1, 1], "stress pair"),
+            ("F122.steady", "source_word", "dens", "stress pair"),
+            ("F123.shift", "lines", ["atomic · atom"], "unmarked pair"),
+            ("F123.steady", "after", "The main beat moves to the last syllable.", "beat reference"),
+        ]:
+            with self.subTest(route=route):
+                bank = copy.deepcopy(self.checks)
+                bank["focus"]["routes"][route]["forms"]["A"]["read"][0][field] = value
+                with self.assertRaisesRegex(ValueError, reason):
+                    echo_course.validate(self.course, bank)
+        self.checks["focus"]["routes"]["F120.carry"]["transfer_card"] = "F120.fieldDict"
+        with self.assertRaisesRegex(ValueError, "transfer link"):
+            echo_course.validate(self.course, self.checks)
+
+    def test_reserve_transfer_items_across_forms_and_directions(self):
+        for field, text, reason in [
+            ("cue", "Note the word portage.", "dictation gives later word"),
+            ("passage", "We read about a supporter.", "passage repeats isolated"),
+            ("example", "Use the word exporting.", "transfer cue reveals"),
+            ("question", "Which is the prospectus?", "transfer cue reveals"),
+        ]:
+            with self.subTest(field=field, text=text):
+                bank = copy.deepcopy(self.checks)
+                bank["focus"]["secondary"]["F120.fieldPort"]["forms"]["A"][field] += " " + text
+                with self.assertRaisesRegex(ValueError, reason):
+                    echo_course.validate(self.course, bank)
 
     def test_game_data_matches_validated_authoring_pair(self):
         for name in echo_course.DATA_FILES:

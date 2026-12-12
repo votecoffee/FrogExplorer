@@ -141,23 +141,37 @@ function highlightPart(v){
 const relatedBtn=r=>r.related?btn("Continue with "+label(by[r.related]),"lesson('"+r.related+"')"):"";
 const secondary=b.focus.secondary, notes=new Map(), shownTerms=new Set();
 const domains=["Spelling","Whole-word reading","Meaningful parts","Stress","Passage reading","Meaning"];
+const fieldRoutes=new Map(Object.entries(focused).filter(([,v])=>v.transfer_card).map(([k,v])=>[v.transfer_card,k]));
+const linkedVisit=(key,letter="A")=>focused[key]?.transfer_card?
+ btn("Try a subject passage","pilot('"+focused[key].transfer_card+"','"+letter+"')"):"";
+function pilotFields(key){
+ if(!fieldRoutes.has(key))return domains;
+ return [...domains,"Build a related word",...(key.startsWith("F122.")||key.startsWith("F123.")?
+   ["First word stress","Second word stress"]:["Other word part"])];
+}
 const judgments=["Open","Independent","Needed support","Uncertain","Rehearsal","Skipped"];
 const pilotBtn=(key,f="A")=>btn(safe(secondary[key].title),"pilot('"+key+"','"+f+"')");
 function pilotMenu(){
  let s='<section><small>HELPER VIEW · SECONDARY READING PILOT</small><h1>Words in reports and field notes</h1>'+
  '<p>Choose one family. Record what the reader did in each task. Use Form B on another day. These activities never assign a lesson automatically.</p>';
  for(const id of ["F120","F121","F122","F123"]){
-   s+='<h3>'+label(by[id])+'</h3><div class="grid">'+Object.keys(secondary).filter(k=>k.startsWith(id+".")).map(k=>pilotBtn(k)).join("")+'</div>';
+   s+='<h3>'+label(by[id])+'</h3>';
+   const keys=Object.keys(secondary).filter(k=>k.startsWith(id+"."));
+   for(const [field,name] of [[false,"Initial observations"],[true,"Transfer to a new subject passage"]])
+     s+='<p>'+name+'</p><div class="grid">'+keys.filter(k=>fieldRoutes.has(k)===field).map(k=>pilotBtn(k)).join("")+'</div>';
  }
  draw(s+'</section>');
 }
 function pilot(key,f){
  const r=secondary[key],v=r.forms[f],other=f==="A"?"B":"A",ref=key+"/"+f;
  const old=notes.get(ref)||[];
+ const route=fieldRoutes.get(key);
  const seen=[v.word,...v.read,v.term].filter(w=>exposed.has(w)||shownTerms.has(w));
  let s='<section><small>PRIVATE · '+safe(key)+' / FORM '+f+'</small><h1>'+safe(r.title)+'</h1>'+
    '<div class="row">'+btn("Switch to Form "+other,"pilot('"+key+"','"+other+"')")+btn("All word families","pilotMenu()")+'</div>'+
    '<p>One family per visit. Hide this sheet. Give no help until after the first attempt. Skip an unfamiliar spoken word. Accept natural pronunciations and record any support.</p>';
+ if(route)s+='<aside>Separate transfer visit · '+safe(focused[route].title)+'. Use a different day if the learner has just practiced a related word. Ask for the new form only after the passage. The first and second words follow the order shown.</aside>'+
+   btn("Open the focused check","setup('"+route.split(".")[0]+"','"+route+"')");
  if(seen.length)s+='<aside>Previously opened here · '+seen.map(safe).join(", ")+'. Check what the reader actually saw and mark rehearsal where appropriate.</aside>';
  s+='<h3>1 · Dictate privately</h3><p>Say <b>'+safe(v.word)+'</b>, then “'+safe(v.cue)+'”, then the word again. Collect the spelling before revealing print. Mark the base and ending separately on paper.</p>'+
    '<h3>2 · Read in isolation</h3><p>'+v.read.map(safe).join(" · ")+'</p><p>'+safe(v.note)+'</p>'+
@@ -166,16 +180,25 @@ function pilot(key,f){
    btn("Show only the passage","pilotView('"+key+"','"+f+"','text')",true)+
    '<h3>4 · Ask after reading</h3><p>'+safe(v.question)+'</p><p>Private key · '+safe(v.answer)+'</p>'+
    '<p>Accept an equivalent answer. Ask for a related form and the meaning of one part. Mark stress only when interpretable. If needed, supply a word and check understanding separately.</p>'+
+   (route?'<h3>5 · Build a related word</h3><p>'+safe(v.build)+'</p><div id="build-key" aria-live="polite">'+
+     btn("Show a possible response","revealBuild('"+key+"','"+f+"')")+'</div>':"")+
    '<h3>Record each observation</h3><p>Leave unasked areas open. Changes stay in this tab. Print the plan before closing.</p><div class="grid">'+
-   domains.map((d,i)=>'<label>'+d+'<br><select onchange="pilotNote(\''+key+'\',\''+f+'\','+i+',this.value)">'+judgments.map(j=>'<option '+(j===old[i]?"selected":"")+'>'+j+'</option>').join("")+'</select><span class="printOnly"> · '+safe(old[i]||"Open")+'</span></label>').join("")+'</div>'+
+   pilotFields(key).map((d,i)=>'<label>'+d+'<br><select onchange="pilotNote(\''+key+'\',\''+f+'\','+i+',this.value)">'+judgments.map(j=>'<option '+(j===old[i]?"selected":"")+'>'+j+'</option>').join("")+'</select><span class="printOnly"> · '+safe(old[i]||"Open")+'</span></label>').join("")+'</div>'+
    '<div class="record">Date, actual response, uncertain part and support</div>'+
    '<h3>After the visit</h3><p>'+safe(r.teach)+'</p><p>'+safe(r.transfer)+'</p><div class="row">'+
    btn("Choose this family","pin('"+key+"')",true)+btn("Review observations","plan()")+'</div></section>';
  draw(s);
 }
+function revealBuild(key,f){
+ const v=secondary[key]?.forms[f];
+ if(!v?.example)return;
+ document.getElementById("build-key").innerHTML="<p>Possible response · "+safe(v.example)+"</p>";
+ expose(v.example);
+}
 function pilotNote(key,f,i,value){
- if(!secondary[key]?.forms[f]||!domains[i]||!judgments.includes(value))return;
- const ref=key+"/"+f,entry=notes.get(ref)||domains.map(()=>"Open");
+ if(!secondary[key]?.forms[f]||!Number.isInteger(i)||!pilotFields(key)[i]||!judgments.includes(value))return;
+ const ref=key+"/"+f,entry=notes.get(ref)||pilotFields(key).map(()=>"Open");
+ if(i===0&&!["Open","Skipped"].includes(value))expose(secondary[key].forms[f].word);
  entry[i]=value;
  if(entry.every(x=>x==="Open"))notes.delete(ref);else notes.set(ref,entry);
  const printLabels=document.querySelectorAll(".printOnly");
@@ -198,7 +221,7 @@ function pilotRecord(){
  for(const [ref,entry] of notes){
    const [key,f]=ref.split("/"),r=secondary[key],v=r.forms[f];
    s+='<article><h3>'+safe(r.title)+' · '+f+'</h3><p>'+[v.word,...v.read,v.term].map(safe).join(' · ')+'</p><ul>'+
-      domains.map((d,i)=>'<li>'+d+' · '+safe(entry[i])+'</li>').join("")+'</ul><div class="row">'+pilotBtn(key,f)+btn("Choose this family","pin('"+key+"')")+'</div></article>';
+      pilotFields(key).map((d,i)=>'<li>'+d+' · '+safe(entry[i])+'</li>').join("")+'</ul><div class="row">'+pilotBtn(key,f)+btn("Choose this family","pin('"+key+"')")+'</div></article>';
  }
  return s+'</section>';
 }
@@ -485,9 +508,21 @@ function reviewFields(t){
  const fields=t.dir==="spell"?
    [["Target spelling",["As expected","Plausible alternative","Needs practice","Supported","Unclear"]]]:
    [[comparison?"Reading the target part":"Vowel or ending",["As expected","Local variant","Needs practice","Supported","Unclear"]]];
+ if(["F120","F121"].includes(t.id)){
+   if(t.dir==="read")fields[0][0]="Reading the word part";
+   fields.push(["Other word part",["Independent","Check again","Supplied","Unclear"]],
+     ["Part meaning",["Explained","Check again","Supplied","Unclear"]]);
+ }
  if(comparison){
+   if(t.id==="F122"||t.id==="F123"){
+     if(t.dir==="read"){
+       for(const position of ["First","Second"])
+         fields.push([position+" word stress",["Natural","Local variant","Check again","Supported","Unclear"]]);
+     }else fields.push(["Base spelling",["Recovered","Check again","Supplied","Unclear"]]);
+   }else{
    fields.push([t.id==="F118"||t.key==="F111.bound"||t.key==="F117.voiced"?"Related word":"Base word",
      ["Recovered","Check again","Supplied","Unclear"]]);
+   }
    if(t.dir==="spell"&&["F105","F106","F107","F117"].includes(t.id))
      fields.push(["Spelling change",["As expected","Accepted variant","Needs practice","Supported","Unclear"]]);
    if(["F103","F111","F114"].includes(t.id))
@@ -521,7 +556,8 @@ function reviewTurn(n){
  let s='<section class="review"><small>PRIVATE · AFTER THE ATTEMPT</small><h1>'+label(by[t.id])+'</h1>'+
   '<p>Form '+t.form+' · '+directionFor(t)+' · '+safe(t.marks.join("/"))+'</p>'+
   '<aside>Record the original response before comparing words. Accept natural speech. Leave anything untested open. These notes stay in this tab and do not change the marks or assign practice.</aside>';
- if(items[0].source_word)s+=compareAdvice;
+ if(items[0].stress&&t.dir==="read")s+='<aside>Record both words in presentation order. Compare each main beat only after recording the whole attempt. The helper reference always names the base first.</aside>';
+ else if(items[0].source_word)s+=compareAdvice;
  items.forEach((v,i)=>{
    if(t.marks[i]==="S")return;
    const row=t.notes?.[i]||{};
@@ -580,7 +616,7 @@ function plan(){
    const ref=t.key||t.id;
    s+='<li>'+titleFor(t)+' · '+t.form+' · '+directionFor(t)+' · <b>'+t.status+'</b> ('+t.marks.join('/')+')'+
      '<br><small>'+(t.group?safe(mixed[t.group].title)+' · ':"")+safe(t.items.slice(0,t.marks.length).join(" / "))+'</small>'+reviewSummary(t,n)+'<div class="row noPrint">'+
-     (choices.includes(ref)?"":btn("Choose practice","pin('"+ref+"')"))+(t.key?focusBtn(t.key):reviewBtn(t.id))+'</div></li>';
+     (choices.includes(ref)?"":btn("Choose practice","pin('"+ref+"')"))+(t.key?focusBtn(t.key):reviewBtn(t.id))+linkedVisit(t.key,t.form)+'</div></li>';
  }
  draw(s+'</ol><small>I independent · H needs help · O other · S skip · R rehearsal · P shared play · C check a part · M meaning unclear</small></section>'+pilotRecord());
 }
@@ -631,7 +667,7 @@ function extras(id){
  return s+'<p>Record the specific feature and support on paper. Avoid assigning a broad need from a single error.</p>'
 }
 function noteExtra(node){expose(node.textContent)}
-Object.assign(window,{focusMenu,findFocus,refreshPrior,clearRecallConfirmation,reserveMenu,prepareFamily,beginFamily,pilotMenu,pilot,pilotNote,pilotView,pilotPause,mixedSetup,beginMixed,helperSheet,teachFocus,reviewCard,reviewTurn,revealReview,saveReview,defer,home,setup,start,markTurn,showWord,pauseCheck,stop,next,plan,pin,removeGoal,library,filterList,passage,lesson,noteExtra});
+Object.assign(window,{focusMenu,findFocus,refreshPrior,clearRecallConfirmation,reserveMenu,prepareFamily,beginFamily,pilotMenu,pilot,pilotNote,pilotView,pilotPause,revealBuild,mixedSetup,beginMixed,helperSheet,teachFocus,reviewCard,reviewTurn,revealReview,saveReview,defer,home,setup,start,markTurn,showWord,pauseCheck,stop,next,plan,pin,removeGoal,library,filterList,passage,lesson,noteExtra});
 home();
 }
 </script>

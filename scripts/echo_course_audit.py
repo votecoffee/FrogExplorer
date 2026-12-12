@@ -90,7 +90,24 @@ def focused_overlap(focus, targets, pools):
                               for name, pool in pools.items() if name != "other routes combined"
                               and any(root in w for w in pool)},
         }
+    linked = {}
+    for key, route in focus["routes"].items():
+        if "transfer_card" not in route:
+            continue
+        card = route["transfer_card"]
+        records = focus["secondary"][card]["forms"]
+        linked[key] = {
+            "card": card,
+            "forms": {f: {
+                "check": {direction: [item["word"] for item in items] for direction, items in tasks.items()},
+                "read_together": tasks["read"][0].get("lines", []),
+                "transfer_spelling": records[f]["word"],
+                "transfer_reading": records[f]["read"],
+                "passage_term": records[f]["term"],
+            } for f, tasks in route["forms"].items()},
+        }
     return {
+        "subject_visit_map": linked,
         "private_review_targets": dict(review_targets),
         "comparison_words": dict(sorted(comparisons.items())),
         "shared_comparison_words": sorted(w for w, refs in comparisons.items() if len(refs) > 1),

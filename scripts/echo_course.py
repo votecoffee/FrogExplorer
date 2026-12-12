@@ -54,6 +54,10 @@ def reserved():
 
 # A mixed visit orders focused checks. Word-specific applications remain practice only.
 MIXED_GROUPS = {
+    "F120.roots": "carry look say pull build",
+    "F121.forms": "distance small water life earth",
+    "F122.stress": "shift steady",
+    "F123.stress": "shift steady",
     "F103.actions": "ing en material",
     "F103.roles": "compare person est",
     "F105.finalE": "drop keep special",
@@ -104,6 +108,10 @@ MIXED_GROUPS = {
     "F048.final": "ve short s z roles",
 }
 APPLICATION_WORDS = {
+    "F122.shift": {"rigidity", "equality", "popularity", "solidity"},
+    "F122.steady": {"immensity", "density", "sincerity", "absurdity"},
+    "F123.shift": {"poetic", "atomic", "climatic", "historic"},
+    "F123.steady": {"seasonal", "global", "national", "functional"},
     "F103.material": {"wooden", "silken", "golden", "earthen"},
     "F105.softC": {"noticeable", "traceable", "replaceable", "enforceable"},
     "F105.softG": {"manageable", "changeable", "exchangeable", "knowledgeable"},
@@ -186,6 +194,16 @@ APPLICATION_WORDS = {
 # Identical spellings can represent different sounds or syllable structures. Pin each
 # selected set independently of form order so a replacement needs an explicit review.
 CONTEXT_PATTERNS = {
+    "F120.carry": "exported exporting imported importing porters reporter transportable transported",
+    "F120.look": "inspecting prospecting prospective respectful retrospective spectacles spectacular spectators",
+    "F120.say": "contradictory dictated dictating diction predictor predicts unpredictable verdict",
+    "F120.pull": "attracts contraction distracted distraction extracting retraction subtraction traction",
+    "F120.build": "constructed constructive destructive infrastructure instructed instructor restructure structured",
+    "F121.distance": "telecommute telegraphic telemedicine telephones teleprompter telescopic televised teleworker",
+    "F121.small": "microclimate microcomputer microgram microgravity microplastic microprocessor microsecond microwave",
+    "F121.water": "hydrofoil hydrograph hydrologist hydroponic hydrosphere hydrostatic hydrotherapy hydrothermal",
+    "F121.life": "biochemistry biodegradable bioenergy biofuel biographical biome biophysics biotechnology",
+    "F121.earth": "geocentric geochemistry geolocation geologic geologists geometric geophysics geosphere",
     "F103.ing": "cooking folding jumping painting planting resting shouting waiting",
     "F103.compare": "colder deeper faster higher louder older shorter sweeter",
     "F103.person": "builder climber farmer gardener owner painter printer singer",
@@ -254,6 +272,8 @@ CONTEXT_PATTERNS = {
 
 # Contextual applications show an unmarked sentence, never the helper cue.
 CONTEXT_LINES = {
+    "equality": 1, "solidity": 1, "density": 1, "absurdity": 1,
+    "atomic": 1, "historic": 1, "global": 1, "functional": 1,
     "singeing": 1, "hoeing": 1, "lying": 1, "vying": 1, "canceled": 1, "modeling": 1,
     "pretend": 1, "disturb": 1, "exclusion": 1, "persuasion": 1, "spatial": 1, "artificial": 1,
     "dollar": 1, "bull": 1, "hull": 1, "dove": 1, "use": 2, "close": 2,
@@ -384,8 +404,79 @@ def comparison_parts(key, word):
     return stem, [stem, ending, ""]
 
 
-def validate_review(key, item):
+# The transfer cards have their own IDs and observations, separate from paired marks.
+SUBJECT_LINKS = {
+    "F120.carry": ("port", "F120.fieldPort"),
+    "F120.look": ("spect", "F120.fieldSpect"),
+    "F120.say": ("dict", "F120.fieldDict"),
+    "F120.pull": ("tract", "F120.fieldTract"),
+    "F120.build": ("struct", "F120.fieldStruct"),
+    "F121.distance": ("tele", "F121.fieldTele"),
+    "F121.small": ("micro", "F121.fieldMicro"),
+    "F121.water": ("hydro", "F121.fieldHydro"),
+    "F121.life": ("bio", "F121.fieldBio"),
+    "F121.earth": ("geo", "F121.fieldGeo"),
+    "F122.shift": ("ity", "F122.fieldShift"),
+    "F122.steady": ("ity", "F122.fieldSteady"),
+    "F123.shift": ("ic", "F123.fieldShift"),
+    "F123.steady": ("al", "F123.fieldSteady"),
+}
+TRANSFER_PARTS = {card: part for part, card in SUBJECT_LINKS.values()}
+TRANSFER_PAIRS = {
+    "F122.fieldShift": ("neutral neutrality", "practicality practical"),
+    "F122.fieldSteady": ("impure impurity", "serenity serene"),
+    "F123.fieldShift": ("symbol symbolic", "ironic irony"),
+    "F123.fieldSteady": ("orbit orbital", "logical logic"),
+}
+# One-based main beats in source/derived order, independent of presentation order.
+STRESS_PAIRS = {
+    "rigidity": ("rigid", 1, 2),
+    "equality": ("equal", 1, 2),
+    "popularity": ("popular", 1, 3),
+    "solidity": ("solid", 1, 2),
+    "immensity": ("immense", 2, 2),
+    "density": ("dense", 1, 1),
+    "sincerity": ("sincere", 2, 2),
+    "absurdity": ("absurd", 2, 2),
+    "poetic": ("poet", 1, 2),
+    "atomic": ("atom", 1, 2),
+    "climatic": ("climate", 1, 2),
+    "historic": ("history", 1, 2),
+    "seasonal": ("season", 1, 1),
+    "global": ("globe", 1, 1),
+    "national": ("nation", 1, 1),
+    "functional": ("function", 1, 1),
+}
+
+
+def validate_subject_review(key, item, form, direction):
+    part = SUBJECT_LINKS[key][0]
+    word = item["word"]
+    index = word.rfind(part)
+    require(index >= 0 and item.get("focus_part") == [word[:index], part, word[index + len(part):]],
+            key + " review spelling")
+    after = item.get("after")
+    require(isinstance(after, str) and len(after.split()) >= 7, key + " review question")
+    if key not in APPLICATION_WORDS:
+        require(part in tokens(after) and "source_word" not in item and "stress" not in item,
+                key + " root comparison")
+        return
+    source, first, second = STRESS_PAIRS[word]
+    require(item.get("source_word") == source and item.get("stress") == [first, second]
+            and (first != second) == key.endswith(".shift"), key + " stress pair")
+    require(after.startswith(f"Compare with {source}. A common main beat is {first} in {source} "
+                             f"and {second} in {word}."), key + " beat reference")
+    if direction == "read":
+        pair = [source, word] if form == "A" else [word, source]
+        require(item.get("lines") == [" · ".join(pair)], key + " unmarked pair")
+
+
+def validate_review(key, item, form, direction):
     """Check the exact span and the comparison that follows an attempt."""
+    if key in SUBJECT_LINKS:
+        validate_subject_review(key, item, form, direction)
+        return
+    require("stress" not in item, key + " unexpected stress pair")
     if key in WORD_CHANGES:
         source, parts = comparison_parts(key, item["word"])
         require(item.get("source_word") == source, key + " source word")
@@ -477,20 +568,23 @@ def validate_mixed_cues(focus):
                         require(not leaked, f"{group}.{form} mixed cue reveals {sorted(leaked)}")
 
 
-def validate_secondary(cards, review_only):
+def validate_secondary(cards, review_cards):
     """Keep the older-reader pilot separate from pattern suggestions and single-word recall."""
     expected = {"F120": "port spect dict tract struct", "F121": "tele micro hydro bio geo",
                 "F122": "ity", "F123": "family"}
-    require(set(cards) == {p + "." + k for p, parts in expected.items() for k in parts.split()}
-            and set(expected) <= set(review_only), "Secondary pilot inventory")
+    pilot = {p + "." + k for p, parts in expected.items() for k in parts.split()}
+    require(set(cards) == pilot | set(TRANSFER_PARTS)
+            and set(expected) <= set(review_cards), "Secondary pilot inventory")
     reserved_terms, examples = set(), set()
     for key, card in cards.items():
         parent, feature = key.split(".")
         require(all(isinstance(card.get(k), str) and card[k].strip()
                     for k in ("title", "teach", "transfer")) and set(card["forms"]) == {"A", "B"}, key)
         examples.update(tokens(card["teach"] + " " + card["transfer"]))
-        for record in card["forms"].values():
+        for form, record in card["forms"].items():
             fields = {"word", "cue", "note", "term", "passage", "question", "answer"}
+            if key in TRANSFER_PARTS:
+                fields.update({"build", "example"})
             require(set(record) == fields | {"read"} and
                     all(isinstance(record[k], str) and record[k].strip() for k in fields), key + " private key")
             word, term, reading = record["word"], record["term"], record["read"]
@@ -499,15 +593,38 @@ def validate_secondary(cards, review_only):
             require(word in tokens(record["cue"]) and term in tokens(record["passage"])
                     and record["question"].endswith("?"), key + " context")
             if parent in {"F120", "F121"}:
-                require(all(feature in w for w in [word, term, *reading]), key + " word part")
+                part = TRANSFER_PARTS.get(key, feature)
+                require(all(part in w for w in [word, term, *reading]), key + " word part")
+            if key in TRANSFER_PAIRS:
+                require(reading == TRANSFER_PAIRS[key]["AB".index(form)].split(), key + " transfer comparison")
             if parent == "F122":
-                require(all(w.endswith("ity") for w in [word, term, reading[1]]), key + " suffix")
+                noun = reading[0] if key in TRANSFER_PAIRS and form == "B" else reading[1]
+                require(all(w.endswith("ity") for w in [word, term, noun]), key + " suffix")
             for w in [word, term, *reading]:
                 require(isinstance(w, str) and re.fullmatch("[a-z]+", w) and w not in reserved_terms,
                         key + " distinct pilot terms")
                 reserved_terms.add(w)
     require(not reserved_terms & examples, "Secondary prompt in a pilot teaching example")
     return reserved_terms, examples
+
+
+def validate_transfer(focus, independent, focused_words, core, teaching):
+    """A learner can visit the secondary material before or after the focused checks."""
+    require(focus["secondary"].keys().isdisjoint(focus["routes"]), "Shared goal ID")
+    forms = {key + "." + form: record for key in TRANSFER_PARTS
+             for form, record in focus["secondary"][key]["forms"].items()}
+    targets = {key: {r["word"], r["term"], *r["read"]} for key, r in forms.items()}
+    reserved = set().union(*targets.values())
+    original = {p if isinstance(p, str) else p["word"] for lesson in core.values()
+                for form in lesson.values() for prompts in form.values() for p in prompts}
+    require(not reserved & (original | focused_words | teaching), "Transfer target already in use")
+    for key, record in forms.items():
+        text = tokens(" ".join(v for v in record.values() if isinstance(v, str)))
+        require(not text & (independent | (reserved - targets[key])), key + " transfer cue reveals another check")
+        require(not tokens(record["passage"]) & {record["word"], *record["read"]},
+                key + " passage repeats isolated task")
+        require(not tokens(record["cue"]) & {record["term"], *record["read"]},
+                key + " dictation gives later word")
 
 
 def validate_focus(focus, known, core):
@@ -558,11 +675,12 @@ def validate_focus(focus, known, core):
         kind = entry["kind"]
         require(kind == expected_keys[key] and set(entry["forms"]) == {"A", "B"}, key)
         related = RELATED_LESSONS.get(key)
+        require(entry.get("transfer_card") == SUBJECT_LINKS.get(key, (None, None))[1], key + " transfer link")
         require(entry.get("related") == related and (not related or related in known), key + " related lesson")
         require(all(isinstance(entry[k], str) and entry[k].strip()
                     for k in ("title", "teach", "transfer", "criterion")), key)
         examples.update(tokens((entry["teach"] + " " + entry["transfer"]).replace("’", "'")))
-        for form in entry["forms"].values():
+        for letter, form in entry["forms"].items():
             require(set(form) == kinds[kind], key + " directions")
             for direction, prompts in form.items():
                 require(len(prompts) == (1 if kind in {"recall", "application"} else 2), key + " prompt count")
@@ -595,7 +713,7 @@ def validate_focus(focus, known, core):
                         require(matches_pattern(key, word), key + " feature mismatch")
                     if kind == "application":
                         require(word in APPLICATION_WORDS[key], key + " application word")
-                    validate_review(key, item)
+                    validate_review(key, item, letter, direction)
                     if "after" in item:
                         examples.update(tokens(item["after"]))
                     if kind == "ownership":
@@ -628,8 +746,9 @@ def validate_focus(focus, known, core):
     independent = distinct - set().union(*APPLICATION_WORDS.values())
     leaked = examples & independent
     require(not leaked, f"Focused prompt in a teaching card {sorted(leaked)}")
-    terms, secondary_examples = validate_secondary(focus["secondary"], deferred)
+    terms, secondary_examples = validate_secondary(focus["secondary"], cards)
     require(not independent & (terms | secondary_examples), "Secondary material repeats a focused check")
+    validate_transfer(focus, independent, distinct, core, examples)
     validate_mixed_cues(focus)
 
 

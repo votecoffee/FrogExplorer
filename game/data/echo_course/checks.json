@@ -6619,12 +6619,7 @@
   ],
   "focus": {
     "version": 1,
-    "review_only": [
-      "F120",
-      "F121",
-      "F122",
-      "F123"
-    ],
+    "review_only": [],
     "routes": {
       "O08.last": {
         "title": "Last sound",
@@ -18820,6 +18815,1378 @@
             ]
           }
         }
+      },
+      "F120.carry": {
+        "title": "Port in words about carrying",
+        "kind": "pattern",
+        "teach": "Draw a crate. Write import beside an arrow pointing in and export beside an arrow pointing out. Box port in each verb and blend it back with its beginning.",
+        "transfer": "Label two arrows on a trade map. Explain where a crate travels. Cover one label, write it again and check the four middle or final letters.",
+        "criterion": "Check port inside a complete word. Keep a changed prefix, a local r sound and a missing ending separate. Discuss the idea of carrying news in a figurative sense. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "imported",
+                "cue": "we imported fruit",
+                "focus_part": [
+                  "im",
+                  "port",
+                  "ed"
+                ],
+                "after": "Recover port. What is being carried in this example? Try a literal or figurative meaning."
+              },
+              {
+                "word": "transported",
+                "cue": "the van transported tools",
+                "focus_part": [
+                  "trans",
+                  "port",
+                  "ed"
+                ],
+                "after": "Recover port. What is being carried in this example? Try a literal or figurative meaning."
+              }
+            ],
+            "read": [
+              {
+                "word": "exporting",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "ex",
+                  "port",
+                  "ing"
+                ],
+                "after": "Recover port. What is being carried in this example? Try a literal or figurative meaning."
+              },
+              {
+                "word": "porters",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "port",
+                  "ers"
+                ],
+                "after": "Recover port. What is being carried in this example? Try a literal or figurative meaning."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "exported",
+                "cue": "they exported rice",
+                "focus_part": [
+                  "ex",
+                  "port",
+                  "ed"
+                ],
+                "after": "Recover port. What is being carried in this example? Try a literal or figurative meaning."
+              },
+              {
+                "word": "reporter",
+                "cue": "a reporter told the story",
+                "focus_part": [
+                  "re",
+                  "port",
+                  "er"
+                ],
+                "after": "Recover port. What is being carried in this example? Try a literal or figurative meaning."
+              }
+            ],
+            "read": [
+              {
+                "word": "importing",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "im",
+                  "port",
+                  "ing"
+                ],
+                "after": "Recover port. What is being carried in this example? Try a literal or figurative meaning."
+              },
+              {
+                "word": "transportable",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "trans",
+                  "port",
+                  "able"
+                ],
+                "after": "Recover port. What is being carried in this example? Try a literal or figurative meaning."
+              }
+            ]
+          }
+        },
+        "transfer_card": "F120.fieldPort"
+      },
+      "F120.look": {
+        "title": "Spect in words about looking",
+        "kind": "pattern",
+        "teach": "Write inspect. Mark spect, then cover it and rebuild the word. A person who inspects a bicycle looks closely at the parts. Ask which part of the word helps with that idea.",
+        "transfer": "Write a note asking someone to inspect a wheel. Change the object and read the instruction again. Ask what the person should do.",
+        "criterion": "Attend to the complete spect group. A difficult prefix or an unfamiliar figurative meaning is a separate question. Allow a natural consonant cluster in connected speech. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "inspecting",
+                "cue": "we are inspecting the roof",
+                "focus_part": [
+                  "in",
+                  "spect",
+                  "ing"
+                ],
+                "after": "Trace spect. Explain a connection to looking or considering something. Use a sentence if the link is indirect."
+              },
+              {
+                "word": "spectators",
+                "cue": "two spectators stood nearby",
+                "focus_part": [
+                  "",
+                  "spect",
+                  "ators"
+                ],
+                "after": "Trace spect. Explain a connection to looking or considering something. Use a sentence if the link is indirect."
+              }
+            ],
+            "read": [
+              {
+                "word": "spectacular",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "spect",
+                  "acular"
+                ],
+                "after": "Trace spect. Explain a connection to looking or considering something. Use a sentence if the link is indirect."
+              },
+              {
+                "word": "prospective",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "pro",
+                  "spect",
+                  "ive"
+                ],
+                "after": "Trace spect. Explain a connection to looking or considering something. Use a sentence if the link is indirect."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "respectful",
+                "cue": "a respectful reply",
+                "focus_part": [
+                  "re",
+                  "spect",
+                  "ful"
+                ],
+                "after": "Trace spect. Explain a connection to looking or considering something. Use a sentence if the link is indirect."
+              },
+              {
+                "word": "retrospective",
+                "cue": "a retrospective exhibition",
+                "focus_part": [
+                  "retro",
+                  "spect",
+                  "ive"
+                ],
+                "after": "Trace spect. Explain a connection to looking or considering something. Use a sentence if the link is indirect."
+              }
+            ],
+            "read": [
+              {
+                "word": "spectacles",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "spect",
+                  "acles"
+                ],
+                "after": "Trace spect. Explain a connection to looking or considering something. Use a sentence if the link is indirect."
+              },
+              {
+                "word": "prospecting",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "pro",
+                  "spect",
+                  "ing"
+                ],
+                "after": "Trace spect. Explain a connection to looking or considering something. Use a sentence if the link is indirect."
+              }
+            ]
+          }
+        },
+        "transfer_card": "F120.fieldSpect"
+      },
+      "F120.say": {
+        "title": "Dict in speech and judgment",
+        "kind": "pattern",
+        "teach": "Mark dict in predict. Place a card with pre before the root and say a result in advance. Compare dictate, where a speaker supplies words for someone else to record.",
+        "transfer": "Write what you predict about tomorrow. Underline dict and give another reason for your choice in speech.",
+        "criterion": "Check dict in reading or spelling. A local release of the last consonant can vary. A difficulty with an ending or a technical definition needs its own observation. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "predicts",
+                "cue": "the model predicts rain",
+                "focus_part": [
+                  "pre",
+                  "dict",
+                  "s"
+                ],
+                "after": "Recover dict. Explain how words, a claim or a judgment enter the meaning."
+              },
+              {
+                "word": "verdict",
+                "cue": "the jury gave a verdict",
+                "focus_part": [
+                  "ver",
+                  "dict",
+                  ""
+                ],
+                "after": "Recover dict. Explain how words, a claim or a judgment enter the meaning."
+              }
+            ],
+            "read": [
+              {
+                "word": "dictating",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "dict",
+                  "ating"
+                ],
+                "after": "Recover dict. Explain how words, a claim or a judgment enter the meaning."
+              },
+              {
+                "word": "contradictory",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "contra",
+                  "dict",
+                  "ory"
+                ],
+                "after": "Recover dict. Explain how words, a claim or a judgment enter the meaning."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "dictated",
+                "cue": "she dictated a note",
+                "focus_part": [
+                  "",
+                  "dict",
+                  "ated"
+                ],
+                "after": "Recover dict. Explain how words, a claim or a judgment enter the meaning."
+              },
+              {
+                "word": "unpredictable",
+                "cue": "an unpredictable event",
+                "focus_part": [
+                  "unpre",
+                  "dict",
+                  "able"
+                ],
+                "after": "Recover dict. Explain how words, a claim or a judgment enter the meaning."
+              }
+            ],
+            "read": [
+              {
+                "word": "diction",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "dict",
+                  "ion"
+                ],
+                "after": "Recover dict. Explain how words, a claim or a judgment enter the meaning."
+              },
+              {
+                "word": "predictor",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "pre",
+                  "dict",
+                  "or"
+                ],
+                "after": "Recover dict. Explain how words, a claim or a judgment enter the meaning."
+              }
+            ]
+          }
+        },
+        "transfer_card": "F120.fieldDict"
+      },
+      "F120.pull": {
+        "title": "Tract in pulling and taking away",
+        "kind": "pattern",
+        "teach": "Move a counter toward a center point in a drawing. Write attract. Move one counter out of a set and write subtract. Trace tract in both words and blend each whole word.",
+        "transfer": "Use subtract in a short story about tickets. Hide tract and restore it. Compare taking an amount away with drawing a person toward a display.",
+        "criterion": "Check tract as a written and spoken group. Accept a familiar pronunciation of tr. Keep earlier syllables and a change of meaning separate. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "attracts",
+                "cue": "a display attracts visitors",
+                "focus_part": [
+                  "at",
+                  "tract",
+                  "s"
+                ],
+                "after": "Find tract. Try a sense of drawing toward, drawing out or taking away. Check the whole meaning."
+              },
+              {
+                "word": "subtraction",
+                "cue": "a subtraction problem",
+                "focus_part": [
+                  "sub",
+                  "tract",
+                  "ion"
+                ],
+                "after": "Find tract. Try a sense of drawing toward, drawing out or taking away. Check the whole meaning."
+              }
+            ],
+            "read": [
+              {
+                "word": "distraction",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "dis",
+                  "tract",
+                  "ion"
+                ],
+                "after": "Find tract. Try a sense of drawing toward, drawing out or taking away. Check the whole meaning."
+              },
+              {
+                "word": "extracting",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "ex",
+                  "tract",
+                  "ing"
+                ],
+                "after": "Find tract. Try a sense of drawing toward, drawing out or taking away. Check the whole meaning."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "distracted",
+                "cue": "a distracted reader",
+                "focus_part": [
+                  "dis",
+                  "tract",
+                  "ed"
+                ],
+                "after": "Find tract. Try a sense of drawing toward, drawing out or taking away. Check the whole meaning."
+              },
+              {
+                "word": "retraction",
+                "cue": "a written retraction",
+                "focus_part": [
+                  "re",
+                  "tract",
+                  "ion"
+                ],
+                "after": "Find tract. Try a sense of drawing toward, drawing out or taking away. Check the whole meaning."
+              }
+            ],
+            "read": [
+              {
+                "word": "contraction",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "con",
+                  "tract",
+                  "ion"
+                ],
+                "after": "Find tract. Try a sense of drawing toward, drawing out or taking away. Check the whole meaning."
+              },
+              {
+                "word": "traction",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "tract",
+                  "ion"
+                ],
+                "after": "Find tract. Try a sense of drawing toward, drawing out or taking away. Check the whole meaning."
+              }
+            ]
+          }
+        },
+        "transfer_card": "F120.fieldTract"
+      },
+      "F120.build": {
+        "title": "Struct in building and arranging",
+        "kind": "pattern",
+        "teach": "Write construct below a bridge sketch. Add re at the front and discuss building again. Check the order of s, t and r, then blend the rest of the root.",
+        "transfer": "Draft a request to construct a shelter. Hide the root, restore it and point to the part of the plan that shows what to build.",
+        "criterion": "Attend to struct inside the whole word. Listen again after the attempt if the cluster is hard to hear. Separate a natural reduction, another affix and a difficulty explaining the word. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "constructed",
+                "cue": "workers constructed a bridge",
+                "focus_part": [
+                  "con",
+                  "struct",
+                  "ed"
+                ],
+                "after": "Locate struct. Ask what is built, arranged, taught or taken apart. A historical clue may be indirect."
+              },
+              {
+                "word": "instructor",
+                "cue": "a music instructor",
+                "focus_part": [
+                  "in",
+                  "struct",
+                  "or"
+                ],
+                "after": "Locate struct. Ask what is built, arranged, taught or taken apart. A historical clue may be indirect."
+              }
+            ],
+            "read": [
+              {
+                "word": "destructive",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "de",
+                  "struct",
+                  "ive"
+                ],
+                "after": "Locate struct. Ask what is built, arranged, taught or taken apart. A historical clue may be indirect."
+              },
+              {
+                "word": "restructure",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "re",
+                  "struct",
+                  "ure"
+                ],
+                "after": "Locate struct. Ask what is built, arranged, taught or taken apart. A historical clue may be indirect."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "instructed",
+                "cue": "the guide instructed us",
+                "focus_part": [
+                  "in",
+                  "struct",
+                  "ed"
+                ],
+                "after": "Locate struct. Ask what is built, arranged, taught or taken apart. A historical clue may be indirect."
+              },
+              {
+                "word": "structured",
+                "cue": "a structured plan",
+                "focus_part": [
+                  "",
+                  "struct",
+                  "ured"
+                ],
+                "after": "Locate struct. Ask what is built, arranged, taught or taken apart. A historical clue may be indirect."
+              }
+            ],
+            "read": [
+              {
+                "word": "constructive",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "con",
+                  "struct",
+                  "ive"
+                ],
+                "after": "Locate struct. Ask what is built, arranged, taught or taken apart. A historical clue may be indirect."
+              },
+              {
+                "word": "infrastructure",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "infra",
+                  "struct",
+                  "ure"
+                ],
+                "after": "Locate struct. Ask what is built, arranged, taught or taken apart. A historical clue may be indirect."
+              }
+            ]
+          }
+        },
+        "transfer_card": "F120.fieldStruct"
+      },
+      "F121.distance": {
+        "title": "Tele for distance",
+        "kind": "pattern",
+        "teach": "Read telephone and telegraph. Trace tele at the start of each word. Compare sending a voice with sending a written message across a distance.",
+        "transfer": "Draw two distant points and label the link with telephone. Cover tele, rebuild the label and explain what the second part contributes.",
+        "criterion": "Check tele independently of the rest of the word. Accept a familiar light vowel. The name of a device or an occupation may need explanation. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "televised",
+                "cue": "a televised debate",
+                "focus_part": [
+                  "",
+                  "tele",
+                  "vised"
+                ],
+                "after": "Mark tele. Explain what reaches across a distance and what the rest of the word contributes."
+              },
+              {
+                "word": "telecommute",
+                "cue": "we can telecommute from home",
+                "focus_part": [
+                  "",
+                  "tele",
+                  "commute"
+                ],
+                "after": "Mark tele. Explain what reaches across a distance and what the rest of the word contributes."
+              }
+            ],
+            "read": [
+              {
+                "word": "telephones",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "tele",
+                  "phones"
+                ],
+                "after": "Mark tele. Explain what reaches across a distance and what the rest of the word contributes."
+              },
+              {
+                "word": "teleprompter",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "tele",
+                  "prompter"
+                ],
+                "after": "Mark tele. Explain what reaches across a distance and what the rest of the word contributes."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "telegraphic",
+                "cue": "a telegraphic reply",
+                "focus_part": [
+                  "",
+                  "tele",
+                  "graphic"
+                ],
+                "after": "Mark tele. Explain what reaches across a distance and what the rest of the word contributes."
+              },
+              {
+                "word": "teleworker",
+                "cue": "a teleworker joined us",
+                "focus_part": [
+                  "",
+                  "tele",
+                  "worker"
+                ],
+                "after": "Mark tele. Explain what reaches across a distance and what the rest of the word contributes."
+              }
+            ],
+            "read": [
+              {
+                "word": "telescopic",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "tele",
+                  "scopic"
+                ],
+                "after": "Mark tele. Explain what reaches across a distance and what the rest of the word contributes."
+              },
+              {
+                "word": "telemedicine",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "tele",
+                  "medicine"
+                ],
+                "after": "Mark tele. Explain what reaches across a distance and what the rest of the word contributes."
+              }
+            ]
+          }
+        },
+        "transfer_card": "F121.fieldTele"
+      },
+      "F121.small": {
+        "title": "Micro for small scale",
+        "kind": "pattern",
+        "teach": "Compare a view of a leaf with a view through a microscope. Find micro and then scope. Say the complete word and explain what is small in this example.",
+        "transfer": "Write a label for a microscope drawing. Restore its first part. Describe what a viewer can see and how the second part helps.",
+        "criterion": "Attend to micro in the full word. Keep the second element, unit size and subject knowledge separate. Micro can indicate a specific scale in units. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "microplastic",
+                "cue": "a microplastic particle",
+                "focus_part": [
+                  "",
+                  "micro",
+                  "plastic"
+                ],
+                "after": "Trace micro. What is small in this example? Ask separately about the other part."
+              },
+              {
+                "word": "microsecond",
+                "cue": "a microsecond delay",
+                "focus_part": [
+                  "",
+                  "micro",
+                  "second"
+                ],
+                "after": "Trace micro. What is small in this example? Ask separately about the other part."
+              }
+            ],
+            "read": [
+              {
+                "word": "microwave",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "micro",
+                  "wave"
+                ],
+                "after": "Trace micro. What is small in this example? Ask separately about the other part."
+              },
+              {
+                "word": "microclimate",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "micro",
+                  "climate"
+                ],
+                "after": "Trace micro. What is small in this example? Ask separately about the other part."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "microcomputer",
+                "cue": "a microcomputer lab",
+                "focus_part": [
+                  "",
+                  "micro",
+                  "computer"
+                ],
+                "after": "Trace micro. What is small in this example? Ask separately about the other part."
+              },
+              {
+                "word": "microgram",
+                "cue": "one microgram of material",
+                "focus_part": [
+                  "",
+                  "micro",
+                  "gram"
+                ],
+                "after": "Trace micro. What is small in this example? Ask separately about the other part."
+              }
+            ],
+            "read": [
+              {
+                "word": "microprocessor",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "micro",
+                  "processor"
+                ],
+                "after": "Trace micro. What is small in this example? Ask separately about the other part."
+              },
+              {
+                "word": "microgravity",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "micro",
+                  "gravity"
+                ],
+                "after": "Trace micro. What is small in this example? Ask separately about the other part."
+              }
+            ]
+          }
+        },
+        "transfer_card": "F121.fieldMicro"
+      },
+      "F121.water": {
+        "title": "Hydro in words about water",
+        "kind": "pattern",
+        "teach": "Sketch a wheel turned by a stream. Compare it with a wind turbine. Mark hydro in hydroelectricity and discuss how water is involved. Blend the complete term.",
+        "transfer": "Write a caption about hydroelectricity using the sketch. Cover the first part, restore them and explain the next part.",
+        "criterion": "Check hydro only in a known spoken word with a water meaning. A later technical element or a science concept is a separate demand. Use the water sketch for supported practice if needed. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "hydrofoil",
+                "cue": "a hydrofoil boat",
+                "focus_part": [
+                  "",
+                  "hydro",
+                  "foil"
+                ],
+                "after": "Find hydro. Ask how water is involved. Leave the second element open if it needs teaching."
+              },
+              {
+                "word": "hydroponic",
+                "cue": "a hydroponic garden",
+                "focus_part": [
+                  "",
+                  "hydro",
+                  "ponic"
+                ],
+                "after": "Find hydro. Ask how water is involved. Leave the second element open if it needs teaching."
+              }
+            ],
+            "read": [
+              {
+                "word": "hydrosphere",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "hydro",
+                  "sphere"
+                ],
+                "after": "Find hydro. Ask how water is involved. Leave the second element open if it needs teaching."
+              },
+              {
+                "word": "hydrotherapy",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "hydro",
+                  "therapy"
+                ],
+                "after": "Find hydro. Ask how water is involved. Leave the second element open if it needs teaching."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "hydrologist",
+                "cue": "a hydrologist measured the stream",
+                "focus_part": [
+                  "",
+                  "hydro",
+                  "logist"
+                ],
+                "after": "Find hydro. Ask how water is involved. Leave the second element open if it needs teaching."
+              },
+              {
+                "word": "hydrothermal",
+                "cue": "a hydrothermal spring",
+                "focus_part": [
+                  "",
+                  "hydro",
+                  "thermal"
+                ],
+                "after": "Find hydro. Ask how water is involved. Leave the second element open if it needs teaching."
+              }
+            ],
+            "read": [
+              {
+                "word": "hydrostatic",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "hydro",
+                  "static"
+                ],
+                "after": "Find hydro. Ask how water is involved. Leave the second element open if it needs teaching."
+              },
+              {
+                "word": "hydrograph",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "hydro",
+                  "graph"
+                ],
+                "after": "Find hydro. Ask how water is involved. Leave the second element open if it needs teaching."
+              }
+            ]
+          }
+        },
+        "transfer_card": "F121.fieldHydro"
+      },
+      "F121.life": {
+        "title": "Bio in life science and life stories",
+        "kind": "pattern",
+        "teach": "Compare biology with biographer. Identify bio. One term concerns life as a field of study and the other refers to a person who writes about a life.",
+        "transfer": "Write a short description of a biographer. Cover bio and restore it. Explain why the same beginning occurs in biology.",
+        "criterion": "Check the three letters and their sound. Ask about life science and a life story separately. The rest of the word can add substantial vocabulary demands. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "biofuel",
+                "cue": "a biofuel made from plants",
+                "focus_part": [
+                  "",
+                  "bio",
+                  "fuel"
+                ],
+                "after": "Recover bio. Does the word concern living things or an account of a life? Explain the remaining part."
+              },
+              {
+                "word": "biographical",
+                "cue": "a biographical sketch",
+                "focus_part": [
+                  "",
+                  "bio",
+                  "graphical"
+                ],
+                "after": "Recover bio. Does the word concern living things or an account of a life? Explain the remaining part."
+              }
+            ],
+            "read": [
+              {
+                "word": "biochemistry",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "bio",
+                  "chemistry"
+                ],
+                "after": "Recover bio. Does the word concern living things or an account of a life? Explain the remaining part."
+              },
+              {
+                "word": "biome",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "bio",
+                  "me"
+                ],
+                "after": "Recover bio. Does the word concern living things or an account of a life? Explain the remaining part."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "biodegradable",
+                "cue": "a biodegradable bag",
+                "focus_part": [
+                  "",
+                  "bio",
+                  "degradable"
+                ],
+                "after": "Recover bio. Does the word concern living things or an account of a life? Explain the remaining part."
+              },
+              {
+                "word": "biotechnology",
+                "cue": "a biotechnology display",
+                "focus_part": [
+                  "",
+                  "bio",
+                  "technology"
+                ],
+                "after": "Recover bio. Does the word concern living things or an account of a life? Explain the remaining part."
+              }
+            ],
+            "read": [
+              {
+                "word": "biophysics",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "bio",
+                  "physics"
+                ],
+                "after": "Recover bio. Does the word concern living things or an account of a life? Explain the remaining part."
+              },
+              {
+                "word": "bioenergy",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "bio",
+                  "energy"
+                ],
+                "after": "Recover bio. Does the word concern living things or an account of a life? Explain the remaining part."
+              }
+            ]
+          }
+        },
+        "transfer_card": "F121.fieldBio"
+      },
+      "F121.earth": {
+        "title": "Geo in words about Earth and place",
+        "kind": "pattern",
+        "teach": "Read geology and geography. Trace geo. Sketch a rock and a map, then discuss why the study of Earth and describing a place share a beginning.",
+        "transfer": "Give a map a geography label. Restore geo and explain the purpose of the map. Discuss a word whose current sense is less literal.",
+        "criterion": "Check geo in the whole word. A term can have a less obvious connection to Earth. Keep the final part and subject knowledge separate. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "geologic",
+                "cue": "a geologic map",
+                "focus_part": [
+                  "",
+                  "geo",
+                  "logic"
+                ],
+                "after": "Find geo. Try a link to Earth, place or measurement. Check what the whole term means today."
+              },
+              {
+                "word": "geometric",
+                "cue": "a geometric design",
+                "focus_part": [
+                  "",
+                  "geo",
+                  "metric"
+                ],
+                "after": "Find geo. Try a link to Earth, place or measurement. Check what the whole term means today."
+              }
+            ],
+            "read": [
+              {
+                "word": "geophysics",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "geo",
+                  "physics"
+                ],
+                "after": "Find geo. Try a link to Earth, place or measurement. Check what the whole term means today."
+              },
+              {
+                "word": "geolocation",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "geo",
+                  "location"
+                ],
+                "after": "Find geo. Try a link to Earth, place or measurement. Check what the whole term means today."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "geologists",
+                "cue": "a team of geologists",
+                "focus_part": [
+                  "",
+                  "geo",
+                  "logists"
+                ],
+                "after": "Find geo. Try a link to Earth, place or measurement. Check what the whole term means today."
+              },
+              {
+                "word": "geocentric",
+                "cue": "a geocentric model",
+                "focus_part": [
+                  "",
+                  "geo",
+                  "centric"
+                ],
+                "after": "Find geo. Try a link to Earth, place or measurement. Check what the whole term means today."
+              }
+            ],
+            "read": [
+              {
+                "word": "geochemistry",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "geo",
+                  "chemistry"
+                ],
+                "after": "Find geo. Try a link to Earth, place or measurement. Check what the whole term means today."
+              },
+              {
+                "word": "geosphere",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "geo",
+                  "sphere"
+                ],
+                "after": "Find geo. Try a link to Earth, place or measurement. Check what the whole term means today."
+              }
+            ]
+          }
+        },
+        "transfer_card": "F121.fieldGeo"
+      },
+      "F122.shift": {
+        "title": "A moving beat before ity",
+        "kind": "application",
+        "teach": "Read active and activity. Tap once on the most prominent vowel in each word. Compare the first beat of the adjective with the next beat of the noun. Check the letters that changed.",
+        "transfer": "Write a caption about an activity. Cover the noun and recover active. Read both words naturally and compare the strongest beats again.",
+        "criterion": "Compare both spoken forms. Record each main beat, the ending in writing and the meaning separately. A spelling alone leaves stress open. Use familiar spoken words only.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "rigidity",
+                "cue": "the rigidity of a frame",
+                "focus_part": [
+                  "rigid",
+                  "ity",
+                  ""
+                ],
+                "source_word": "rigid",
+                "stress": [
+                  1,
+                  2
+                ],
+                "after": "Compare with rigid. A common main beat is 1 in rigid and 2 in rigidity. Accept familiar local patterns. Check the adjective and noun separately. Cover ity and recover the adjective."
+              }
+            ],
+            "read": [
+              {
+                "word": "equality",
+                "cue": "Show both words together. Hear both before discussing the main beat. Record each separately.",
+                "focus_part": [
+                  "equal",
+                  "ity",
+                  ""
+                ],
+                "source_word": "equal",
+                "stress": [
+                  1,
+                  2
+                ],
+                "lines": [
+                  "equal · equality"
+                ],
+                "after": "Compare with equal. A common main beat is 1 in equal and 2 in equality. Accept familiar local patterns. Check the adjective and noun separately. Cover ity and recover the adjective."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "popularity",
+                "cue": "the popularity of a sport",
+                "focus_part": [
+                  "popular",
+                  "ity",
+                  ""
+                ],
+                "source_word": "popular",
+                "stress": [
+                  1,
+                  3
+                ],
+                "after": "Compare with popular. A common main beat is 1 in popular and 3 in popularity. Accept familiar local patterns. Check the adjective and noun separately. Cover ity and recover the adjective."
+              }
+            ],
+            "read": [
+              {
+                "word": "solidity",
+                "cue": "Show both words together. Hear both before discussing the main beat. Record each separately.",
+                "focus_part": [
+                  "solid",
+                  "ity",
+                  ""
+                ],
+                "source_word": "solid",
+                "stress": [
+                  1,
+                  2
+                ],
+                "lines": [
+                  "solidity · solid"
+                ],
+                "after": "Compare with solid. A common main beat is 1 in solid and 2 in solidity. Accept familiar local patterns. Check the adjective and noun separately. Cover ity and recover the adjective."
+              }
+            ]
+          }
+        },
+        "transfer_card": "F122.fieldShift"
+      },
+      "F122.steady": {
+        "title": "An unchanged beat before ity",
+        "kind": "application",
+        "teach": "Compare pure and purity. Tap the main beat in each. Adding letters can change the number of syllables while the strongest beat stays in place. Trace the change in spelling.",
+        "transfer": "Write a short line about the purity of a sample. Recover pure and read both forms without stretching the weak vowel.",
+        "criterion": "Judge both words in this pair. Allow a natural vowel change and a familiar accent. Distinguish an unchanged stress position from a correct written ending.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "immensity",
+                "cue": "the immensity of space",
+                "focus_part": [
+                  "immens",
+                  "ity",
+                  ""
+                ],
+                "source_word": "immense",
+                "stress": [
+                  2,
+                  2
+                ],
+                "after": "Compare with immense. A common main beat is 2 in immense and 2 in immensity. Accept familiar local patterns. Use the adjective and noun in a sentence. Listen for a possible vowel change."
+              }
+            ],
+            "read": [
+              {
+                "word": "density",
+                "cue": "Show both words together. Hear both before discussing the main beat. Record each separately.",
+                "focus_part": [
+                  "dens",
+                  "ity",
+                  ""
+                ],
+                "source_word": "dense",
+                "stress": [
+                  1,
+                  1
+                ],
+                "lines": [
+                  "dense · density"
+                ],
+                "after": "Compare with dense. A common main beat is 1 in dense and 1 in density. Accept familiar local patterns. Use the adjective and noun in a sentence. Listen for a possible vowel change."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "sincerity",
+                "cue": "the sincerity of the reply",
+                "focus_part": [
+                  "sincer",
+                  "ity",
+                  ""
+                ],
+                "source_word": "sincere",
+                "stress": [
+                  2,
+                  2
+                ],
+                "after": "Compare with sincere. A common main beat is 2 in sincere and 2 in sincerity. Accept familiar local patterns. Use the adjective and noun in a sentence. Listen for a possible vowel change."
+              }
+            ],
+            "read": [
+              {
+                "word": "absurdity",
+                "cue": "Show both words together. Hear both before discussing the main beat. Record each separately.",
+                "focus_part": [
+                  "absurd",
+                  "ity",
+                  ""
+                ],
+                "source_word": "absurd",
+                "stress": [
+                  2,
+                  2
+                ],
+                "lines": [
+                  "absurdity · absurd"
+                ],
+                "after": "Compare with absurd. A common main beat is 2 in absurd and 2 in absurdity. Accept familiar local patterns. Use the adjective and noun in a sentence. Listen for a possible vowel change."
+              }
+            ]
+          }
+        },
+        "transfer_card": "F122.fieldSteady"
+      },
+      "F123.shift": {
+        "title": "A moving beat in adjectives ending in ic",
+        "kind": "application",
+        "teach": "Compare a photograph with a photographic record. Say both whole words. Tap the main beat and mark it only after the reading. Trace the letters that stay the same.",
+        "transfer": "Write a caption for a photographic record. Read the complete caption, recover the related noun and say both words again.",
+        "criterion": "Use both family members to check stress. Keep reading, recovering the noun and writing ic separate. Invite an explanation of the adjective in a subject sentence.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "poetic",
+                "cue": "a poetic image",
+                "focus_part": [
+                  "poet",
+                  "ic",
+                  ""
+                ],
+                "source_word": "poet",
+                "stress": [
+                  1,
+                  2
+                ],
+                "after": "Compare with poet. A common main beat is 1 in poet and 2 in poetic. Accept familiar local patterns. Recover the noun and trace the adjective ending. Describe the change in a sentence."
+              }
+            ],
+            "read": [
+              {
+                "word": "atomic",
+                "cue": "Show both words together. Hear both before discussing the main beat. Record each separately.",
+                "focus_part": [
+                  "atom",
+                  "ic",
+                  ""
+                ],
+                "source_word": "atom",
+                "stress": [
+                  1,
+                  2
+                ],
+                "lines": [
+                  "atom · atomic"
+                ],
+                "after": "Compare with atom. A common main beat is 1 in atom and 2 in atomic. Accept familiar local patterns. Recover the noun and trace the adjective ending. Describe the change in a sentence."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "climatic",
+                "cue": "a climatic region",
+                "focus_part": [
+                  "climat",
+                  "ic",
+                  ""
+                ],
+                "source_word": "climate",
+                "stress": [
+                  1,
+                  2
+                ],
+                "after": "Compare with climate. A common main beat is 1 in climate and 2 in climatic. Accept familiar local patterns. Recover the noun and trace the adjective ending. Describe the change in a sentence."
+              }
+            ],
+            "read": [
+              {
+                "word": "historic",
+                "cue": "Show both words together. Hear both before discussing the main beat. Record each separately.",
+                "focus_part": [
+                  "histor",
+                  "ic",
+                  ""
+                ],
+                "source_word": "history",
+                "stress": [
+                  1,
+                  2
+                ],
+                "lines": [
+                  "historic · history"
+                ],
+                "after": "Compare with history. A common main beat is 1 in history and 2 in historic. Accept familiar local patterns. Recover the noun and trace the adjective ending. Describe the change in a sentence."
+              }
+            ]
+          }
+        },
+        "transfer_card": "F123.fieldShift"
+      },
+      "F123.steady": {
+        "title": "A steady beat in adjectives ending in al",
+        "kind": "application",
+        "teach": "Read music and musical. Tap the main beat in each. Underline the shared letters and circle the added al. Ask how the second word describes a performance.",
+        "transfer": "Write a sentence about a musical event. Cover the ending and recover the noun. Say both forms with a natural light final syllable.",
+        "criterion": "Record whether stress stayed in place for this pair. Note a change of spelling or vowel quality separately. Ask about meaning after the reading.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "seasonal",
+                "cue": "a seasonal change",
+                "focus_part": [
+                  "season",
+                  "al",
+                  ""
+                ],
+                "source_word": "season",
+                "stress": [
+                  1,
+                  1
+                ],
+                "after": "Compare with season. A common main beat is 1 in season and 1 in seasonal. Accept familiar local patterns. Check the noun and adjective. Mark any change before al and explain the adjective."
+              }
+            ],
+            "read": [
+              {
+                "word": "global",
+                "cue": "Show both words together. Hear both before discussing the main beat. Record each separately.",
+                "focus_part": [
+                  "glob",
+                  "al",
+                  ""
+                ],
+                "source_word": "globe",
+                "stress": [
+                  1,
+                  1
+                ],
+                "lines": [
+                  "globe · global"
+                ],
+                "after": "Compare with globe. A common main beat is 1 in globe and 1 in global. Accept familiar local patterns. Check the noun and adjective. Mark any change before al and explain the adjective."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "national",
+                "cue": "a national survey",
+                "focus_part": [
+                  "nation",
+                  "al",
+                  ""
+                ],
+                "source_word": "nation",
+                "stress": [
+                  1,
+                  1
+                ],
+                "after": "Compare with nation. A common main beat is 1 in nation and 1 in national. Accept familiar local patterns. Check the noun and adjective. Mark any change before al and explain the adjective."
+              }
+            ],
+            "read": [
+              {
+                "word": "functional",
+                "cue": "Show both words together. Hear both before discussing the main beat. Record each separately.",
+                "focus_part": [
+                  "function",
+                  "al",
+                  ""
+                ],
+                "source_word": "function",
+                "stress": [
+                  1,
+                  1
+                ],
+                "lines": [
+                  "functional · function"
+                ],
+                "after": "Compare with function. A common main beat is 1 in function and 1 in functional. Accept familiar local patterns. Check the noun and adjective. Mark any change before al and explain the adjective."
+              }
+            ]
+          }
+        },
+        "transfer_card": "F123.fieldSteady"
       }
     },
     "review_cards": {
@@ -19716,6 +21083,62 @@
           "F118.cian",
           "F118.cial"
         ]
+      },
+      "F120.roots": {
+        "title": "Latin roots in familiar words",
+        "A": [
+          "F120.carry",
+          "F120.look",
+          "F120.say",
+          "F120.pull",
+          "F120.build"
+        ],
+        "B": [
+          "F120.say",
+          "F120.build",
+          "F120.carry",
+          "F120.pull",
+          "F120.look"
+        ]
+      },
+      "F121.forms": {
+        "title": "Combining forms in science and daily life",
+        "A": [
+          "F121.distance",
+          "F121.small",
+          "F121.water",
+          "F121.life",
+          "F121.earth"
+        ],
+        "B": [
+          "F121.life",
+          "F121.earth",
+          "F121.small",
+          "F121.distance",
+          "F121.water"
+        ]
+      },
+      "F122.stress": {
+        "title": "Compare the main beat before ity",
+        "A": [
+          "F122.shift",
+          "F122.steady"
+        ],
+        "B": [
+          "F122.steady",
+          "F122.shift"
+        ]
+      },
+      "F123.stress": {
+        "title": "Compare the main beat in subject adjectives",
+        "A": [
+          "F123.shift",
+          "F123.steady"
+        ],
+        "B": [
+          "F123.steady",
+          "F123.shift"
+        ]
       }
     },
     "secondary": {
@@ -20092,6 +21515,504 @@
             "passage": "The trail split near the ridge. A directional marker showed which path continued toward the summit.",
             "question": "What problem did the marker solve?",
             "answer": "It told walkers which way to go. Ask for direction and rebuild directional before a final unmarked reading."
+          }
+        }
+      },
+      "F120.fieldPort": {
+        "title": "Trade and travel · port",
+        "teach": "Map import and export with arrows pointing in opposite directions. Cover the written root and restore it in the complete word.",
+        "transfer": "Write a trade caption with a destination. Use the direction of the arrow to check the prefix.",
+        "forms": {
+          "A": {
+            "word": "supporter",
+            "cue": "a loyal supporter",
+            "read": [
+              "portage"
+            ],
+            "note": "Ask what was carried. Explain a boat journey on land only after the attempt.",
+            "term": "imports",
+            "passage": "The island grows no wheat. Its imports include flour from the mainland, unloaded each Friday.",
+            "question": "Why does the island bring in flour?",
+            "answer": "It grows no wheat of its own. Imports come into the island.",
+            "build": "Change the noun for the goods into a verb for bringing them in. Use it after “We”.",
+            "example": "We import flour. Removing the plural ending gives the verb here."
+          },
+          "B": {
+            "word": "reported",
+            "cue": "she reported an event",
+            "read": [
+              "exporters"
+            ],
+            "note": "Ask where goods travel. Leave the plural ending separate.",
+            "term": "transporting",
+            "passage": "Visitors leave their cars at the gate. Electric carts are transporting visitors to the distant lookout.",
+            "question": "What do the carts do for visitors?",
+            "answer": "They carry people from the gate to the lookout.",
+            "build": "Name the act as a verb. Complete “The carts can ... visitors”.",
+            "example": "Transport visitors. The root port stays in the verb."
+          }
+        }
+      },
+      "F120.fieldSpect": {
+        "title": "Public events and evidence · spect",
+        "teach": "Write inspect beside a sketch of a bridge. Trace spect. Ask what a careful observer would notice.",
+        "transfer": "Describe an object worth a closer look. Use inspect in an instruction.",
+        "forms": {
+          "A": {
+            "word": "inspections",
+            "cue": "several inspections",
+            "read": [
+              "introspection"
+            ],
+            "note": "Ask whether looking is outward or inward. Leave an unfamiliar term open.",
+            "term": "spectating",
+            "passage": "A park team is spectating at the canoe race today. Tomorrow the team will compete.",
+            "question": "How is the team taking part today?",
+            "answer": "They are watching the race from the sidelines.",
+            "build": "Name someone watching the race. Keep the root from the passage.",
+            "example": "A spectator watches. Accept the name for a watcher in an equivalent phrase."
+          },
+          "B": {
+            "word": "prospector",
+            "cue": "a young prospector",
+            "read": [
+              "respectfully"
+            ],
+            "note": "Ask what the ending adds to a way of behaving. Save the root question for later.",
+            "term": "prospectus",
+            "passage": "The club printed a prospectus listing next year’s courses and fees. Readers used it to plan their schedules.",
+            "question": "What could a reader find before choosing a course?",
+            "answer": "The booklet lists upcoming choices and costs.",
+            "build": "Build an adjective ending in ive for someone considering the course.",
+            "example": "Join prospect and ive. Use this adjective before applicant."
+          }
+        }
+      },
+      "F120.fieldDict": {
+        "title": "Forecasts and evidence · dict",
+        "teach": "Write predict beneath an unfinished chart. Point out pre and dict. Explain why forecasts come before the result.",
+        "transfer": "Complete a short forecast. Say what evidence supports it and what remains unknown.",
+        "forms": {
+          "A": {
+            "word": "dictates",
+            "cue": "the sign dictates the route",
+            "read": [
+              "contradicted"
+            ],
+            "note": "Ask how the beginning changes the sense. Leave the past ending separate.",
+            "term": "predictions",
+            "passage": "The club saved its weather predictions in a sealed folder. At the end of the month it compared them with the rain totals.",
+            "question": "Why save the forecasts before the rain was measured?",
+            "answer": "The original forecasts can be compared with what actually happened.",
+            "build": "Recover a verb for making one of these forecasts. Use it after “They can”.",
+            "example": "They can predict the weather. The root stays when the noun ending is removed."
+          },
+          "B": {
+            "word": "verdicts",
+            "cue": "a list of verdicts",
+            "read": [
+              "dictatorship"
+            ],
+            "note": "Check that the final part names a system. Leave civic knowledge open.",
+            "term": "contradicts",
+            "passage": "Two witnesses gave different times. Each account contradicts the other, so the editor checked a clock in an image.",
+            "question": "Why did the editor look for another source?",
+            "answer": "The accounts disagree about time.",
+            "build": "Turn the verb for disagreeing into a noun naming the conflict.",
+            "example": "A contradiction. Keep dict and add the noun ending."
+          }
+        }
+      },
+      "F120.fieldTract": {
+        "title": "Drawing and removing · tract",
+        "teach": "Draw a line toward a point for attract. Remove a counter for subtract. Locate the same root.",
+        "transfer": "Write a direction for a task involving counters. Choose the verb that describes the motion.",
+        "forms": {
+          "A": {
+            "word": "attracted",
+            "cue": "the light attracted moths",
+            "read": [
+              "retracted"
+            ],
+            "note": "Ask what moved back. Separate the ending from the root.",
+            "term": "extraction",
+            "passage": "A science class used a filter for the extraction of tiny stones from sand. The stones stayed on the mesh.",
+            "question": "What did the class separate from the sand?",
+            "answer": "The stones remained on the mesh and were taken out.",
+            "build": "Use the related verb in “We can ... the stones”.",
+            "example": "We can extract the stones. The root remains in the verb."
+          },
+          "B": {
+            "word": "subtracts",
+            "cue": "the program subtracts points",
+            "read": [
+              "distracting"
+            ],
+            "note": "Ask how attention changes. Keep ing separate.",
+            "term": "attracting",
+            "passage": "No one went outside in the rain. When the sun came out, the new slide began attracting a crowd.",
+            "question": "Why did pupils gather by the slide?",
+            "answer": "The slide drew people toward it after the rain.",
+            "build": "Remove ing to find a verb. Say what the slide can do.",
+            "example": "It can attract visitors. Accept a sentence that preserves the meaning of drawing people toward it."
+          }
+        }
+      },
+      "F120.fieldStruct": {
+        "title": "Rebuilding and arranging · struct",
+        "teach": "Set construct beside a diagram of a shelter. Add re at the beginning and explain what must already have happened.",
+        "transfer": "Write the two actions in order. Cover the shared letters, restore them and read the instructions.",
+        "forms": {
+          "A": {
+            "word": "reconstructed",
+            "cue": "the team reconstructed a model",
+            "read": [
+              "instructional"
+            ],
+            "note": "Ask what the adjective describes. Leave other syllables open.",
+            "term": "structuring",
+            "passage": "The group was structuring a debate. Each speaker got two minutes to present a proposal and one minute to respond.",
+            "question": "How did the group arrange the debate?",
+            "answer": "They gave speakers separate times to propose and respond.",
+            "build": "Recover a noun for the arrangement. Say what the debate has.",
+            "example": "The debate has a structure. Restore the final e after removing ing."
+          },
+          "B": {
+            "word": "constructs",
+            "cue": "the crew constructs shelters",
+            "read": [
+              "unstructured"
+            ],
+            "note": "Check the beginning and the final cluster separately.",
+            "term": "obstruction",
+            "passage": "A new bus route avoids the low arch. The arch was an obstruction for tall vehicles.",
+            "question": "Why did the route change?",
+            "answer": "The arch blocked the passage of tall vehicles.",
+            "build": "Change the noun to a verb describing what the arch can do.",
+            "example": "It can obstruct tall vehicles. The idea of a barrier matters more than a literal building."
+          }
+        }
+      },
+      "F121.fieldTele": {
+        "title": "Signals across distance · tele",
+        "teach": "Compare telephone and telegraph. Box tele in each. Ask how a message moves between two places.",
+        "transfer": "Label two locations and the link between them. Write one sentence about what crosses the distance.",
+        "forms": {
+          "A": {
+            "word": "televisions",
+            "cue": "public televisions",
+            "read": [
+              "telemarketing"
+            ],
+            "note": "Ask what takes place at a distance. Keep marketing separate.",
+            "term": "teleconferencing",
+            "passage": "The museum uses teleconferencing for school visits. The guide stands in the gallery while pupils ask questions from their classroom.",
+            "question": "How do pupils take part without traveling?",
+            "answer": "They talk with the guide from a distant room.",
+            "build": "Name one meeting of this kind. Replace the activity ending with a noun ending.",
+            "example": "A teleconference. Restore the last e."
+          },
+          "B": {
+            "word": "telecommuter",
+            "cue": "a telecommuter at home",
+            "read": [
+              "telecommunications"
+            ],
+            "note": "Check the number of syllables and the beginning separately.",
+            "term": "telecasts",
+            "passage": "The town station telecasts council meetings. Residents can watch the debate from home as it happens.",
+            "question": "How can a resident follow the debate at home?",
+            "answer": "The station sends a live program across a distance.",
+            "build": "Say what the station can do. Recover the verb after “can”.",
+            "example": "It can telecast the meetings. Remove the ending s."
+          }
+        }
+      },
+      "F121.fieldMicro": {
+        "title": "Small quantities and habitats · micro",
+        "teach": "Identify micro in microscope. Explain why the object viewed can be smaller than the instrument.",
+        "transfer": "Write a caption describing a small detail. Check the first part and the name of the instrument separately.",
+        "forms": {
+          "A": {
+            "word": "microbiology",
+            "cue": "a microbiology course",
+            "read": [
+              "microbes"
+            ],
+            "note": "Hear what follows the opening part. Avoid using the definition as a hint.",
+            "term": "microhabitat",
+            "passage": "Under a fallen tree the soil stayed damp even in summer. This microhabitat sheltered insects that were absent from the dry path.",
+            "question": "What made the area different from the path?",
+            "answer": "The small sheltered area stayed damp.",
+            "build": "Name the larger idea by removing the part that signals small size.",
+            "example": "Habitat means the place an organism lives."
+          },
+          "B": {
+            "word": "microliter",
+            "cue": "a single microliter",
+            "read": [
+              "microcosm"
+            ],
+            "note": "Leave the meaning open when the figurative use is unfamiliar.",
+            "term": "micrographs",
+            "passage": "The team took two micrographs of a leaf. In the enlarged images it could count the pores on either side.",
+            "question": "What did the images let the team do?",
+            "answer": "They showed tiny details clearly enough to count pores.",
+            "build": "Name one of the pictures and identify the part suggesting small scale.",
+            "example": "One micrograph. Micro identifies the small scale of the detail."
+          }
+        }
+      },
+      "F121.fieldHydro": {
+        "title": "Water and measurement · hydro",
+        "teach": "Trace hydro in hydroelectricity. Describe the role of flowing water at a dam and find the rest of the word.",
+        "transfer": "Make a caption for a dam diagram. Explain what water does before explaining how power is produced.",
+        "forms": {
+          "A": {
+            "word": "hydrological",
+            "cue": "a hydrological study",
+            "read": [
+              "hydrophones"
+            ],
+            "note": "Ask about the ending for sound after the whole reading. Accept help with the subject term.",
+            "term": "hydroponics",
+            "passage": "The greenhouse had no beds of soil. With hydroponics the plants received nutrients through water around their roots.",
+            "question": "How did nutrients reach the plants?",
+            "answer": "The water carried nutrients to the roots.",
+            "build": "Make an adjective for this type of garden by changing the last part.",
+            "example": "Use the term from the passage without its final s before garden."
+          },
+          "B": {
+            "word": "hydrometers",
+            "cue": "two hydrometers",
+            "read": [
+              "hydrogeology"
+            ],
+            "note": "Ask separately about the part for Earth science. Check the complete word first.",
+            "term": "hydrographs",
+            "passage": "A class compared two hydrographs of the stream. The line for April rose steeply after rain while the June line stayed flat.",
+            "question": "Which month showed the larger change in the stream?",
+            "answer": "April showed a rapid increase after rain.",
+            "build": "Name just one chart and explain the part for water.",
+            "example": "Remove the plural s. Hydro relates the graph to water."
+          }
+        }
+      },
+      "F121.fieldBio": {
+        "title": "Living systems · bio",
+        "teach": "Trace bio in biology and biographer. Explain how a person’s life differs from life as a field of study.",
+        "transfer": "Choose a heading for a life story and another for a lab notebook. Explain the choice.",
+        "forms": {
+          "A": {
+            "word": "biochemist",
+            "cue": "a biochemist at work",
+            "read": [
+              "biomimicry"
+            ],
+            "note": "Ask what a designer might borrow from a living thing. Leave mimicry separate.",
+            "term": "biofilm",
+            "passage": "Researchers watched a thin biofilm develop on a wet stone. Under a lens they saw a community of tiny living organisms on its surface.",
+            "question": "What made the layer a living community?",
+            "answer": "It contained many living cells.",
+            "build": "Explain what remains if bio is removed. Use both words in a sentence.",
+            "example": "Film can mean a thin layer. A biofilm is a layer formed by living organisms."
+          },
+          "B": {
+            "word": "biographers",
+            "cue": "two biographers",
+            "read": [
+              "bioengineering"
+            ],
+            "note": "Check the start of the word independently of the field name.",
+            "term": "biosafety",
+            "passage": "The lab posted its biosafety rules at the door. One rule asked everyone to keep food outside the room.",
+            "question": "What did visitors have to leave outside?",
+            "answer": "Food stayed outside the lab.",
+            "build": "Remove bio and name the purpose of the rules.",
+            "example": "Safety. The full term identifies a more specific kind of safety."
+          }
+        }
+      },
+      "F121.fieldGeo": {
+        "title": "Location and maps · geo",
+        "teach": "Identify geo in geography. Point to places on a map and contrast the location of a place with its description.",
+        "transfer": "Write a map caption. Identify which part of geography gives a clue to the subject.",
+        "forms": {
+          "A": {
+            "word": "geographers",
+            "cue": "two geographers",
+            "read": [
+              "geophysicist"
+            ],
+            "note": "Listen to the opening part. Check the occupation name separately.",
+            "term": "geotag",
+            "passage": "The class added a geotag to each photograph of a tree. On a map, every picture appeared at the place where the tree grew.",
+            "question": "What information did the tag add?",
+            "answer": "It linked the picture to a location.",
+            "build": "Name the label without its location prefix and explain the difference.",
+            "example": "A tag can label many things. A geotag adds location."
+          },
+          "B": {
+            "word": "geoscientist",
+            "cue": "a geoscientist at work",
+            "read": [
+              "geopolitical"
+            ],
+            "note": "Keep the final adjective and its subject meaning separate.",
+            "term": "geocaching",
+            "passage": "A group went geocaching in the park. They followed map coordinates to find a hidden container and signed the book inside.",
+            "question": "What directed pupils to the hidden container?",
+            "answer": "The map coordinates gave its location.",
+            "build": "Name one hidden object in this activity. Restore the e after taking off ing.",
+            "example": "A geocache. The first part connects it to a place."
+          }
+        }
+      },
+      "F122.fieldShift": {
+        "title": "Civics and measurement · moving stress",
+        "teach": "Read mobile and mobility. Trace the part that changes before ity. Compare the main beats before explaining how the meanings connect.",
+        "transfer": "Write a sentence describing a change in mobility. Restore the adjective and read both forms naturally.",
+        "forms": {
+          "A": {
+            "word": "formality",
+            "cue": "a school formality",
+            "read": [
+              "neutral",
+              "neutrality"
+            ],
+            "note": "Hear both forms. A common pattern is first beat in neutral and second in neutrality. Record the two readings separately.",
+            "term": "similarity",
+            "passage": "A designer tested two signs. Readers noticed a similarity in the shapes of the letters, even though one sign was much larger.",
+            "question": "What did the two signs have in common?",
+            "answer": "Readers noticed the shapes of the letters.",
+            "build": "Recover the adjective. Compare its strongest beat with the noun in the passage.",
+            "example": "Similar. Compare the first beat of similar with the third in similarity. Accept familiar local patterns."
+          },
+          "B": {
+            "word": "originality",
+            "cue": "the originality of the design",
+            "read": [
+              "practicality",
+              "practical"
+            ],
+            "note": "The noun comes first. Listen for the third beat of practicality and first of practical.",
+            "term": "probability",
+            "passage": "The class placed one blue and nine white counters in a bag. Without looking, a reader had a greater probability of picking a white counter.",
+            "question": "Why was a white counter more likely?",
+            "answer": "All but one of the counters were white.",
+            "build": "Recover the adjective that means likely. Compare the letters just before ity.",
+            "example": "Probable. The ending ble changes to bil before ity. Compare the beats in the two whole words."
+          }
+        }
+      },
+      "F122.fieldSteady": {
+        "title": "Description and distance · steady stress",
+        "teach": "Read pure and purity. The vowel may vary even if the main beat stays at the beginning. Trace the base and recover e.",
+        "transfer": "Describe the purity of a sample. Write the adjective again and explain what has changed in the spelling.",
+        "forms": {
+          "A": {
+            "word": "severity",
+            "cue": "the severity of a storm",
+            "read": [
+              "impure",
+              "impurity"
+            ],
+            "note": "Listen for the second beat in each word. Allow the vowel to change.",
+            "term": "diversity",
+            "passage": "The survey found a greater diversity of plants in the park. The team counted twelve different kinds there and only three beside the road.",
+            "question": "How did the team compare the two areas?",
+            "answer": "They counted how many different kinds of plants grew in each area.",
+            "build": "Describe a collection with many kinds using the related adjective. Compare your usual main beats.",
+            "example": "Diverse. Many speakers stress the second syllable of both forms. Keep a different local pattern open."
+          },
+          "B": {
+            "word": "obscurity",
+            "cue": "the obscurity of the poem",
+            "read": [
+              "serenity",
+              "serene"
+            ],
+            "note": "The noun comes first. Listen for the second beat of each word. Allow a vowel change.",
+            "term": "insecurity",
+            "passage": "The team had no permanent office. The insecurity of its rental agreement made it difficult to plan a move.",
+            "question": "What made a move hard to plan?",
+            "answer": "They could lose the use of the office.",
+            "build": "Come back to the adjective with a negative beginning. Use it to describe the agreement.",
+            "example": "Insecure. Restore final e. The main beat commonly stays on the last part of secure."
+          }
+        }
+      },
+      "F123.fieldShift": {
+        "title": "Art and literature · shifting stress",
+        "teach": "Read a caption about a photograph and a photographic print. Contrast the strongest beats. Trace the letters shared by both forms.",
+        "transfer": "Describe a print in a complete sentence using the adjective. Recover the noun before explaining the meaning.",
+        "forms": {
+          "A": {
+            "word": "energetic",
+            "cue": "an energetic performance",
+            "read": [
+              "symbol",
+              "symbolic"
+            ],
+            "note": "Listen for the first beat of symbol and second of symbolic. Compare the final vowel in the two forms.",
+            "term": "alphabetic",
+            "passage": "The guide places names in alphabetic order. Bell appears before Cole even though Cole joined the team first.",
+            "question": "Why is Bell listed first?",
+            "answer": "The names follow their initial letters, regardless of when people joined.",
+            "build": "Give the noun for the set of letters. Compare its main beat with the adjective.",
+            "example": "Alphabet. Compare the first beat in alphabet with the third in alphabetic."
+          },
+          "B": {
+            "word": "athletic",
+            "cue": "an athletic event",
+            "read": [
+              "ironic",
+              "irony"
+            ],
+            "note": "Listen to the adjective first. Compare the second beat in ironic with the first in irony.",
+            "term": "scientific",
+            "passage": "The class published a scientific report on local rainfall. It listed the method and all of the daily readings so others could repeat the study.",
+            "question": "Why did the class include its method?",
+            "answer": "Others could repeat the study and compare results.",
+            "build": "Recover the related subject noun. Compare the main beat in both forms.",
+            "example": "Science. Its main beat is at the beginning. Scientific commonly has the strongest beat on the third syllable."
+          }
+        }
+      },
+      "F123.fieldSteady": {
+        "title": "Field notes and design · steady stress",
+        "teach": "Read music and musical. Listen for the first beat in both. Trace the noun and check the extra syllable in the adjective.",
+        "transfer": "Write a description of a musical event. Read the line once for meaning and once to check the ending.",
+        "forms": {
+          "A": {
+            "word": "coastal",
+            "cue": "a coastal survey",
+            "read": [
+              "orbit",
+              "orbital"
+            ],
+            "note": "Listen for the first beat in both words. Recover the noun before discussing the ending.",
+            "term": "emotional",
+            "passage": "The book review described an emotional ending. Several readers said the final scene made them cry.",
+            "question": "What detail supports the description of the ending?",
+            "answer": "The readers cried during the final scene.",
+            "build": "Recover the noun that names a feeling. Which letters can you cover?",
+            "example": "Emotion. Cover al and compare the second beat of both forms."
+          },
+          "B": {
+            "word": "fictional",
+            "cue": "a fictional place",
+            "read": [
+              "logical",
+              "logic"
+            ],
+            "note": "Check the first beat in both forms. Also check the sound of c in both words.",
+            "term": "traditional",
+            "passage": "The museum borrowed traditional garments for a display. Several families explained how they had passed the designs from one generation to the next.",
+            "question": "Why were the clothes described this way?",
+            "answer": "Families continued designs passed down through generations.",
+            "build": "Find the noun naming the custom. Cover the final two letters and say the noun.",
+            "example": "Tradition. The main beat usually stays on the second syllable."
           }
         }
       }
