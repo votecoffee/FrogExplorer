@@ -346,6 +346,83 @@ func check_review_schedule(panel: Control) -> void:
  check(panel.mode == "schedule", "Progress links to the schedule")
  panel.open_station()
 
+func check_sound_counting(panel: Control) -> void:
+ var spelling: Dictionary = panel.journal.placement_results.duplicate(true)
+ var rounds: int = panel.journal.recent_rounds.size()
+ var fireflies: int = panel.journal.fireflies
+ panel.open_station("lesson")
+ click(panel, "Check where to start")
+ click(panel, "Sound counting check")
+ click(panel, "Start sound counting")
+ var prompts: Array[Dictionary] = panel.round_questions
+ var lengths := {}
+ var words := {}
+ var available := true
+ for task in prompts:
+  var count: int = task.phones.size()
+  lengths[count] = int(lengths.get(count, 0)) + 1
+  words[task.word] = true
+  available = available and ResourceLoader.exists(Curriculum.audio_path(task.word))
+ check(prompts.size() == 12 and words.size() == 12 and lengths == {2:2, 3:2, 4:4, 5:4} and available,
+  "The check uses twelve audio words with a mix of two, three, four and five sounds")
+ if prompts.is_empty():
+  return
+ var first: String = prompts[0].word
+ var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(not labels.any(func(label: Label) -> bool: return label.text == first)
+  and find_button(panel, "Hint") == null and panel.sound_count == 0,
+  "The check starts with an empty board and keeps the spelling and training hints hidden")
+ await key(KEY_L)
+ check(panel.audio_reference.stream.resource_path.ends_with("/%s.wav" % first), "L plays the first counting word")
+ await pad(JOY_BUTTON_Y)
+ check(panel.audio_reference.playing and panel.cursor == 0, "Y replays the word without submitting")
+ await pad(JOY_BUTTON_X)
+ await key(KEY_SPACE)
+ check(panel.sound_count == 2, "X and Space each mark one sound")
+ click(panel, "Undo sound")
+ check(panel.sound_count == 1, "Undo removes a sound before submission")
+ click(panel, "Undo sound")
+ var advances := true
+ for index in prompts.size():
+  var task := prompts[index]
+  var word: String = task.word
+  if word in ["up", "hope"]:
+   find_button(panel, "Skip").pressed.emit()
+  else:
+   var count: int = task.phones.size()
+   if word in ["at", "stamp"]:
+    count -= 1
+   for i in range(count):
+    find_button(panel, "Add sound").pressed.emit()
+   find_button(panel, "Check sounds").pressed.emit()
+  advances = advances and panel.cursor == index + 1 and not panel.revealed
+ check(advances, "Every answer or skip advances without marking answers during the check")
+ var results: Array[Dictionary] = panel.journal.sound_count_results.duplicate(true)
+ check(results.size() == 12 and results.count({"word":"at", "lesson":"short-a", "marked":1, "expected":2}) == 1
+  and results.count({"word":"up", "lesson":"short-u", "marked":-1, "expected":2}) == 1,
+  "The completed result stores the marked count, expected count and skips separately")
+ check(panel.journal.recent_rounds.size() == rounds and panel.journal.fireflies == fireflies
+  and panel.journal.placement_results == spelling,
+  "Counting leaves practice history, fireflies and listening placement intact")
+ click(panel, "Review word counts")
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(panel.mode == "sound_check_words" and labels.any(func(label: Label) -> bool: return label.text == "You marked")
+  and labels.any(func(label: Label) -> bool: return label.text == "stamp")
+  and labels.any(func(label: Label) -> bool: return label.text == "Skipped"),
+  "The word review shows actual counts and skips after the check")
+ await key(KEY_ESCAPE)
+ click(panel, "Practice Sound Boxes · Short A")
+ check(panel.mode == "segment" and panel.selected == 0, "The shortest missed word links to its Sound Boxes practice")
+ panel.open_station("lesson")
+ click(panel, "Check where to start")
+ click(panel, "Latest sound counting results")
+ click(panel, "Try again")
+ click(panel, "Start sound counting")
+ click(panel, "Skip")
+ await key(KEY_ESCAPE)
+ check(panel.journal.sound_count_results.size() == 12 and panel.journal.sound_count_results == results,
+  "Leaving a retake early keeps the previous completed sound check")
+
 func check_goal_rules() -> void:
  var journal := Journal.new()
  journal.finish("short-a", "crossing", 3, 3, 3, 1)
@@ -1429,6 +1506,7 @@ func run() -> void:
  check(panel.journal.fireflies == 0 and panel.journal.beacon == "amber" and game.woodland.echo_beacon.emission == Color("#ffd17e"),
   "A purchased beacon changes the outpost lights")
  await check_listening_check(panel)
+ await check_sound_counting(panel)
  check(panel.journal.recent_rounds.size() == 2, "Only the two finished lessons appear after the listening check")
  await check_review_schedule(panel)
  var due: int = panel.journal.record("short-a").due
@@ -1496,6 +1574,8 @@ func run() -> void:
   and reload.record("story-the-kite-at-the-lake").get("correct") == 6
   and reload.placement == 1 and reload.placement_results.get("short-o", {}).get("skipped") == 2,
   "Progress, rewards and currency survive a fresh save load")
+ check(reload.sound_count_results.size() == 12 and reload.sound_count_results == panel.journal.sound_count_results,
+  "A fresh save load restores every count and skip from the sound check")
  check(reload.recent_rounds.size() == finished_count and reload.recent_rounds.size() > 10
   and reload.recent_rounds.front().topic == "story-the-stuck-sled"
   and reload.recent_rounds.front().in_world,

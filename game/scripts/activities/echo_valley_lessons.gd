@@ -3,6 +3,7 @@ extends RefCounted
 
 const LESSON_PATH := "res://data/echo_valley_lessons.json"
 const IPA_PATH := "res://data/echo_valley_ipa.json"
+const SOUND_CHECK_PATH := "res://data/echo_valley_sound_check.json"
 const DECODE_PATH := "res://data/echo_valley_decode.json"
 const SYLLABLES_PATH := "res://data/echo_valley_syllables.json"
 const STORIES_PATH := "res://data/echo_valley_stories.json"
@@ -10,6 +11,7 @@ const AUDIO_DIR := "res://assets/audio/echo_valley"
 
 var lessons: Array = []
 var pronunciations: Dictionary = {}
+var sound_check_words: Array = []
 var decode_words: Dictionary = {}
 var syllable_sets: Array = []
 var stories: Array = []
@@ -21,6 +23,9 @@ func _init() -> void:
  var ipa: Variant = JSON.parse_string(FileAccess.get_file_as_string(IPA_PATH))
  if ipa is Dictionary:
   pronunciations = ipa
+ var sound_check: Variant = JSON.parse_string(FileAccess.get_file_as_string(SOUND_CHECK_PATH))
+ if sound_check is Array:
+  sound_check_words = sound_check
  var decoding: Variant = JSON.parse_string(FileAccess.get_file_as_string(DECODE_PATH))
  if decoding is Dictionary:
   decode_words = decoding
@@ -111,6 +116,14 @@ func _syllable_questions(index: int) -> Array[Dictionary]:
 
 func questions(mode: String, index: int) -> Array[Dictionary]:
  var result: Array[Dictionary] = []
+ if mode == "sound_check":
+  for entry: Dictionary in sound_check_words:
+   var lesson := lessons.find_custom(func(row: Dictionary) -> bool: return row.id == entry.lesson)
+   var phones := str(entry.get("sounds", pronunciations.get(entry.word, ""))).split(" ", false)
+   if lesson >= 0 and not phones.is_empty():
+    result.append({"kind":"segment", "lesson":lesson, "word":entry.word, "phones":phones})
+  result.shuffle()
+  return result
  if mode == "placement":
   for lesson_index in lessons.size():
    var probes: Array = lessons[lesson_index].probes

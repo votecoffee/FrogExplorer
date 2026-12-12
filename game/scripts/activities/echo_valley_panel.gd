@@ -14,7 +14,8 @@ const PracticeExport = preload("res://scripts/activities/echo_valley_export.gd")
 const MAX_SOUND_BOXES := 8
 const HISTORY_PAGE_SIZE := 5
 const TITLES := {
- "lesson":"Learning Center", "placement":"Listening Check", "review":"Review", "schedule":"Review Schedule",
+ "lesson":"Learning Center", "placement":"Listening Check", "sound_check":"Sound Counting Check",
+ "review":"Review", "schedule":"Review Schedule",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
  "story":"Story Trail", "speak":"Sound Practice",
@@ -49,6 +50,7 @@ var cursor := 0
 var correct := 0
 var independent := 0
 var placement_rows: Dictionary = {}
+var sound_check_rows: Array[Dictionary] = []
 var assisted := false
 var revealed := false
 var selected_tiles: Array[int] = []
@@ -249,6 +251,10 @@ func _back() -> void:
   _learning_center()
  elif mode == "speak":
   _introduction(selected)
+ elif mode == "sound_check_words":
+  _sound_check_summary()
+ elif mode == "sound_check":
+  _placement_intro()
  elif mode == "goal_setup" and _goal_index() >= 0:
   _goal_screen()
  elif mode in ["history", "export", "goal", "goal_setup"]:
@@ -388,12 +394,85 @@ func _review_schedule() -> void:
   first.grab_focus()
 
 func _placement_intro() -> void:
- _begin_screen("placement")
- _label(body, "Find a pattern to practice", 29, GOLD)
+ _begin_screen("placement", "Learning Center  /  Check where to start")
+ _label(body, "Listening check", 29, GOLD)
  _label(body, "Listen to a word and choose its spelling. Each pattern starts with two words.")
  _label(body, "If the answers split or you skip a word, you get a third. Your results suggest a lesson to try.")
  _button(body, "Start listening check", _start_round.bind("placement", 0)).grab_focus()
+ _label(body, "Sound counting", 24, GOLD)
+ _label(body, "Listen for the individual sounds inside a word.")
+ _button(body, "Sound counting check", _sound_check_intro)
+ if not journal.sound_count_results.is_empty():
+  _button(body, "Latest sound counting results", _sound_check_summary)
  _button(body, "Browse lessons", _learning_center)
+
+func _sound_check_intro() -> void:
+ _begin_screen("sound_check")
+ back_button.text = "Checks"
+ _label(body, "Count the sounds", 29, GOLD)
+ _label(body, "Listen to each word. Add one box for each sound you hear, then choose Check sounds.")
+ _label(body, "Replay or skip any of the %d words. The results appear at the end." % curriculum.sound_check_words.size())
+ _button(body, "Start sound counting", _start_round.bind("sound_check", 0)).grab_focus()
+
+func _sound_check_summary() -> void:
+ _begin_screen("sound_check", "Sound Counting Check  /  Results")
+ back_button.text = "Checks"
+ _label(body, "Your sound counting check", 29, GOLD)
+ var groups := {}
+ var suggestion := -1
+ var shortest_miss := MAX_SOUND_BOXES + 1
+ for entry: Dictionary in journal.sound_count_results:
+  var expected := int(entry.expected)
+  var marked := int(entry.marked)
+  var group: Dictionary = groups.get(expected, {"correct":0, "missed":0, "skipped":0})
+  var outcome := "skipped" if marked < 0 else ("correct" if marked == expected else "missed")
+  group[outcome] += 1
+  groups[expected] = group
+  if outcome == "missed" and expected < shortest_miss:
+   var lesson := _lesson_index(entry.lesson)
+   if lesson >= 0:
+    suggestion = lesson
+    shortest_miss = expected
+ if suggestion >= 0:
+  _button(body, "Practice Sound Boxes · " + str(curriculum.lessons[suggestion].title),
+   _start_round.bind("segment", suggestion)).grab_focus()
+ var actions := _row(body)
+ var details := _button(actions, "Review word counts", _sound_check_words)
+ if suggestion < 0:
+  details.grab_focus()
+ _button(actions, "Try again", _sound_check_intro)
+ var totals: Array = []
+ var counts := groups.keys()
+ counts.sort()
+ for count in counts:
+  var group: Dictionary = groups[count]
+  totals.append(["%d sounds" % count, group.correct, group.missed, group.skipped])
+ _sound_check_table(["Sounds in word", "Correct", "Missed", "Skipped"], totals)
+
+func _sound_check_words() -> void:
+ _begin_screen("sound_check_words", "Sound Counting Check  /  Word counts")
+ back_button.text = "Results"
+ var rows: Array = []
+ for entry: Dictionary in journal.sound_count_results:
+  var marked := int(entry.marked)
+  rows.append([entry.word, "Skipped" if marked < 0 else str(marked), int(entry.expected)])
+ _sound_check_table(["Word", "You marked", "Sound count"], rows)
+ back_button.grab_focus()
+
+func _sound_check_table(headers: Array, rows: Array) -> void:
+ var table := GridContainer.new()
+ table.columns = headers.size()
+ table.add_theme_constant_override("h_separation", 24)
+ table.add_theme_constant_override("v_separation", 6)
+ body.add_child(table)
+ for column in range(headers.size()):
+  var label := _label(table, headers[column], 17, MINT)
+  label.autowrap_mode = TextServer.AUTOWRAP_OFF
+  if column == 0:
+   label.size_flags_horizontal = SIZE_EXPAND_FILL
+ for row: Array in rows:
+  for value in row:
+   _label(table, str(value), 17).autowrap_mode = TextServer.AUTOWRAP_OFF
 
 func _placement_summary() -> void:
  _begin_screen("placement", "Listening Check  /  Results")
@@ -546,6 +625,7 @@ func _start_round(kind: String, index: int, resume := false) -> void:
  independent = 0
  decode_compared = 0
  placement_rows.clear()
+ sound_check_rows.clear()
  assisted = false
  if resume:
   cursor = clampi(int(journal.checkpoint.get("cursor", 0)), 0, round_questions.size() - 1)
@@ -561,9 +641,11 @@ func _question(kind: String) -> void:
   subtitle += "  /  " + str(curriculum.syllable_sets[selected].title)
  elif kind == "story":
   subtitle += "  /  " + str(curriculum.stories[selected].title)
- elif kind != "placement":
+ elif kind not in ["placement", "sound_check"]:
   subtitle += "  /  " + str(curriculum.lessons[task.lesson].title)
  _begin_screen(kind, subtitle)
+ if kind == "sound_check":
+  back_button.text = "Checks"
  revealed = false
  selected_tiles.clear()
  if kind == "placement":
@@ -622,7 +704,7 @@ func _question(kind: String) -> void:
     pick.add_theme_stylebox_override("hover", _surface("#396d4a", "#a8e1c0", 2, 15))
  feedback = _label(body, "", 20, MINT)
  question_controls = _row(body)
- if kind != "placement":
+ if kind not in ["placement", "sound_check"]:
   var clue: String = task.get("hint", lesson.rule)
   _button(question_controls, "Hint", _hint.bind(clue))
  _button(question_controls, "Skip", _skip)
@@ -762,7 +844,10 @@ func _update_sound_controls() -> void:
 func _check_sound_boxes() -> void:
  var phones: PackedStringArray = round_questions[cursor].phones
  if sound_count > 0:
-  _grade(sound_count == phones.size())
+  if mode == "sound_check":
+   _record_sound_count(sound_count)
+  else:
+   _grade(sound_count == phones.size())
 
 func _add_sound_visual(row: HBoxContainer, spelling: String, phoneme := "", spelling_color := GOLD) -> void:
  var box := PanelContainer.new()
@@ -925,9 +1010,18 @@ func _finish_dictation(solved: bool) -> void:
  _button(body, "Continue", _advance).grab_focus()
 
 func _skip() -> void:
+ if mode == "sound_check":
+  _record_sound_count(-1)
+  return
  if mode == "placement":
   _placement_answer("skipped")
   return
+ _advance()
+
+func _record_sound_count(marked: int) -> void:
+ var task := round_questions[cursor]
+ sound_check_rows.append({"word":task.word, "lesson":curriculum.lessons[task.lesson].id,
+  "marked":marked, "expected":task.phones.size()})
  _advance()
 
 func _placement_answer(outcome: String) -> void:
@@ -961,6 +1055,11 @@ func _checkpoint() -> void:
   _save_progress()
 
 func _finish(kind: String) -> void:
+ if kind == "sound_check":
+  journal.sound_count_results.assign(sound_check_rows)
+  _sound_check_summary()
+  _save_progress()
+  return
  if kind == "speak":
   _begin_screen(kind)
   _label(body, "Sound practice complete", 29, GOLD)

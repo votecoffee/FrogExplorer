@@ -1,0 +1,14 @@
+[
+  {"word": "up", "lesson": "short-u", "sounds": "ʌ p"},
+  {"word": "at", "lesson": "short-a", "sounds": "æ t"},
+  {"word": "cap", "lesson": "short-a"},
+  {"word": "hope", "lesson": "silent-e"},
+  {"word": "flag", "lesson": "initial-blends"},
+  {"word": "thump", "lesson": "th"},
+  {"word": "chest", "lesson": "ch", "sounds": "tʃ ɛ s t"},
+  {"word": "slip", "lesson": "initial-blends"},
+  {"word": "stamp", "lesson": "initial-blends", "sounds": "s t æ m p"},
+  {"word": "plant", "lesson": "initial-blends", "sounds": "p l æ n t"},
+  {"word": "crisp", "lesson": "initial-blends", "sounds": "k ɹ ɪ s p"},
+  {"word": "blend", "lesson": "initial-blends", "sounds": "b l ɛ n d"}
+]

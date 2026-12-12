@@ -27,6 +27,7 @@ var owned: Array = []
 var beacon := ""
 var placement := -1
 var placement_results: Dictionary = {}
+var sound_count_results: Array[Dictionary] = []
 var checkpoint: Dictionary = {}
 var recent_rounds: Array[Dictionary] = []
 var practice_goal: Dictionary = {}
@@ -44,6 +45,12 @@ func load_from(save_path: String) -> void:
  placement = int(data.get("placement", -1))
  if data.get("placement_results") is Dictionary:
   placement_results = data.placement_results
+ sound_count_results.clear()
+ if data.get("sound_count_results") is Array:
+  for entry in data.sound_count_results:
+   if entry is Dictionary and entry.has_all(["word", "lesson", "marked", "expected"]):
+    sound_count_results.append({"word":str(entry.word), "lesson":str(entry.lesson),
+     "marked":int(entry.marked), "expected":int(entry.expected)})
  beacon = str(data.get("beacon", ""))
  if data.get("skills") is Dictionary:
   skills = data.skills
@@ -83,6 +90,7 @@ func save() -> Error:
  file.store_string(JSON.stringify({
   "version":1, "fireflies":fireflies, "skills":skills, "owned":owned,
   "beacon":beacon, "placement":placement, "placement_results":placement_results,
+  "sound_count_results":sound_count_results,
   "checkpoint":checkpoint, "recent_rounds":recent_rounds, "practice_goal":practice_goal
  }))
  file.flush()

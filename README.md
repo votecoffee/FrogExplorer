@@ -390,6 +390,10 @@ Choose **Check where to start** for a listening check. Each pattern starts
 with two words, with a third if the answers split or you skip a word.
 Results separate skips from misses and suggest the first pattern with
 two misses. Reopen them with **Latest listening check results**.
+Under **Check where to start**, choose **Sound counting check** to hear
+12 words and mark one box per sound with **Space / X**. Press **L / Y** to
+hear a word again. Results show your counts and skips, with a shortcut to
+Sound Boxes practice.
 In the Practice Arcade, pick a pattern and choose **Lily Pad Crossing ·
 jump onto word pads**. Move along the dock with **WASD / left stick**, then
 use **Space / X** to land on the pad with the word you heard. **F / Y**
