@@ -131,7 +131,7 @@ func _ready() -> void:
  _rocks()
  _creek()
  _understory()
- _fallen_wood()
+ var log_paths := _fallen_wood()
  Deadwood.add_hollow_trunk(self,terrain_pose(Vector2(26.5,-8.6)).origin,2.95)
  var cover := GroundCover.new()
  cover.name = "GroundCover"
@@ -143,6 +143,10 @@ func _ready() -> void:
  cover.bark_color = bark_color
  cover.deadwood_bark = deadwood_bark
  cover.tree_sites = litter_sites
+ cover.log_paths = log_paths
+ cover.trail_distance = trail_distance
+ if floor_material is ShaderMaterial:
+  cover.moss_texture = floor_material.get_shader_parameter("moss_texture")
  add_child(cover)
  _mist()
  _add_sign(Vector2(5.4, 1.9), "Great Oak  •  Woodland Lake\nNortheast  ↗")
@@ -413,7 +417,8 @@ func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array, sp
  if field_guide and FieldGuide.PLANT_NAMES.has(taxon):
   field_guide.add_batch(taxon,transforms,mesh.get_aabb(),taxon in Trees.SPECIES)
 
-func _fallen_wood() -> void:
+func _fallen_wood() -> Array[PackedVector2Array]:
+ var paths: Array[PackedVector2Array] = []
  var stand := Node3D.new()
  stand.name = "WoodlandDeadwood"
  add_child(stand)
@@ -431,6 +436,7 @@ func _fallen_wood() -> void:
  ]
  for index in specimens.size():
   var site: Dictionary = specimens[index]
+  paths.append(PackedVector2Array([site.a,site.b]))
   var decay: float = site.decay
   var lift := lerpf(.72,.38,decay)
   var foot := terrain_pose(site.a).origin+Vector3.UP*float(site.base)*lift
@@ -466,6 +472,7 @@ func _fallen_wood() -> void:
      fungi.mount(log,profile,wood_seed,WoodlandFungi.PUFFBALL,.69,PI*.5)
     2:
      fungi.mount(log,profile,wood_seed,WoodlandFungi.OYSTER,.64,.47)
+ return paths
 
 func _snapped_limb(log: MeshInstance3D, length: float, base: float, tip: float,
  decay: float, seed: int) -> void:

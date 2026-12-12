@@ -327,7 +327,10 @@ plant to the next. Look for stocking-shaped fern leaflets, lowbush blueberries
 at different stages of ripeness, and mayapple flowers or fruit under a fork
 between the two leaves.
 Granite, slate, and sandstone show different grain, layering, moss, and lichen
-when you get close. [Woodland reference species](ASSET_CREDITS.md#woodland-species-and-rock-references)
+when you get close. Near the ground, look for low moss cushions on shaded
+soil, curled bark and twigs around fallen wood, and acorns or pine cones under
+their trees. Small patches of leaf debris collect along the creek bends.
+[Woodland reference species](ASSET_CREDITS.md#woodland-species-and-rock-references)
 
 The trail's worn soil continues from the clearing into the woodland. Look for
 oak and birch litter, pine needle bundles, and patches of moss around the trees.

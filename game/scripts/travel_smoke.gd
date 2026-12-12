@@ -385,12 +385,14 @@ func check_expanded_woodland(game) -> void:
  check(seams_are_solid,"Terrain collision is continuous from the clearing across tile seams to the edge")
  check_woodland_creek(pond,expansion)
  var cover := expansion.get_node("GroundCover")
- check(cover.get_child_count()==pond.Trees.SPECIES.size()+4
-  and cover.get_children().all(func(batch):return batch is MultiMeshInstance3D and batch.multimesh.instance_count>0)
+ var cover_batches := cover.get_children().filter(func(child): return child is MultiMeshInstance3D)
+ check(cover_batches.size()==pond.Trees.SPECIES.size()+4
+  and cover_batches.all(func(batch): return batch.multimesh.instance_count>0)
   and cover.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Species-specific litter, stranded leaves, pebble bars and driftwood populate the map without blocking it")
  check_deadwood(pond,expansion,cover)
  check_stranded_leaves(pond,expansion,cover)
+ check_forest_floor_detail(expansion,cover)
  check_log_fungi(pond)
  var exact_contacts := true
  for point: Vector2 in [Vector2(8.13,-4.81),Vector2(17.997,-6.13),Vector2(18.004,-6.13),
@@ -1542,6 +1544,37 @@ func check_stranded_leaves(pond: WoodlandWorld, expansion: Node3D, cover: Node3D
    aligned = aligned and near_water and pose.origin.y>.018 and pose.origin.y<bank_limit
    aligned = aligned and contact.origin.distance_to(pose.origin)<.009 and not hit.is_empty()
  check(aligned,"Stranded leaf fragments rest on the exposed wet ledges of both ponds")
+
+func check_forest_floor_detail(expansion: Node3D, cover: Node3D) -> void:
+ const Creek = WoodlandWorld.WoodlandCreek
+ var detail := cover.get_node("ForestFloorDetails")
+ var moss := detail.get_node("MossCushions") as MeshInstance3D
+ var vertices: PackedVector3Array = moss.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+ var grounded := vertices.size()>1000
+ for index in range(0,vertices.size(),47):
+  var at := vertices[index]
+  var bed: Transform3D = expansion.terrain_pose(Vector2(at.x,at.z))
+  var height := at.y-bed.origin.y
+  grounded = grounded and height>.002 and height<.038
+ var acorns := detail.get_node("WhiteOakAcorns") as MultiMeshInstance3D
+ var cones := detail.get_node("WhitePineCones") as MultiMeshInstance3D
+ var twigs := detail.get_node("FallenTwigs") as MeshInstance3D
+ var bark := detail.get_node("BarkFlakes") as MeshInstance3D
+ check(grounded and acorns.multimesh.instance_count>=10 and cones.multimesh.instance_count>=10
+  and twigs.mesh.get_surface_count()==1 and bark.mesh.get_surface_count()==1,
+  "Grounded moss cushions, twig fragments, acorns and pine cones populate the forest floor")
+ var creek_wrack := detail.get_node("CreekWrack") as MultiMeshInstance3D
+ var deposits: Array = cover.wrack_sites[&"CreekWrack"]
+ var creek_bends := {}
+ var follows_bank := deposits.size()>=12 and creek_wrack.multimesh.instance_count==deposits.size()
+ for patch: Transform3D in deposits:
+  var point := Vector2(patch.origin.x,patch.origin.z)
+  var bed: Transform3D = expansion.terrain_pose(point)
+  var above := bed.origin.y-Creek.grade(point.x)
+  follows_bank = follows_bank and patch.origin.distance_to(bed.origin)<.006
+  follows_bank = follows_bank and above>.010 and above<.090 and Creek.bank_distance(point)>.72
+  creek_bends[floori(point.x)] = true
+ check(follows_bank and creek_bends.size()>3,"Creek debris collects just above the water at several bends")
 
 func check_deadwood(pond: WoodlandWorld, expansion: Node3D, cover: Node3D) -> void:
  var deadwood := expansion.get_node("WoodlandDeadwood")

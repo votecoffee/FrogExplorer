@@ -10,8 +10,11 @@
 - Tree roots follow the new slopes. Ferns, sedges, jewelweed, and red-osier
   dogwood grow along the creek, with wet gravel and sediment around the
   waterline. Bands of scouring rush occupy the damp bank while flowering
-  American water-willow grows in the shallows beside it and in lake coves. Aquatic patches in the pond and lake vary in size from center
-  to edge.
+  American water-willow grows in the shallows beside it and in lake coves.
+  Aquatic patches in the pond and lake vary in size from center to edge.
+- Moss cushions follow the soil around roots and fallen logs. Bark flakes,
+  branches, acorns, and pine cones sit among the leaf litter. Creek debris
+  gathers in short strips above the water at bends.
 - The optional hollow trunk stands between the trail and the creek, with its
   opening facing the trail. Copy `hollow-tree-trunk.glb` into
   `user://woodland/` to load it on that machine. In a standard Windows
