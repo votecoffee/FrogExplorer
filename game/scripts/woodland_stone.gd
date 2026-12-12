@@ -2,12 +2,14 @@ extends RefCounted
 
 const Forms = preload("res://scripts/woodland_forms.gd")
 const NAMES := [&"Granite",&"Slate",&"Sandstone"]
-const TONES := [Color("#908b82"),Color("#68727a"),Color("#aa906a")]
+const TONES := [Color("#827f79"),Color("#616a73"),Color("#a28a6d")]
 const SURFACES := ["res://assets/woodland/stone_rounded.png","res://assets/woodland/stone_fractured.png"]
 const RADII := [Vector3(.56,.53,.51),Vector3(.63,.35,.55),Vector3(.60,.43,.54)]
 const BEVELS := [8.0,15.0,11.0]
+static var _scans := {}
 
-static func material(kind: int, moss: float, ground_level := -100.0, water_level := 0.0) -> ShaderMaterial:
+static func material(kind: int, moss: float, ground_level := -100.0, water_level := 0.0,
+                     pebbles := false) -> ShaderMaterial:
  var stone := ShaderMaterial.new()
  stone.shader = preload("res://shaders/woodland_stone.gdshader")
  stone.set_shader_parameter("stone_type",kind)
@@ -15,10 +17,26 @@ static func material(kind: int, moss: float, ground_level := -100.0, water_level
  stone.set_shader_parameter("moss_cover",moss)
  stone.set_shader_parameter("ground_level",ground_level)
  stone.set_shader_parameter("water_level",water_level)
- var texture: String = SURFACES[0 if kind<2 else 1]
- if ResourceLoader.exists(texture):
-  stone.set_shader_parameter("surface_scan",load(texture))
+ stone.set_shader_parameter("pebbles",pebbles)
+ var texture := _scan(SURFACES[0 if kind==0 else 1])
+ if texture:
+  stone.set_shader_parameter("surface_scan",texture)
  return stone
+
+static func _scan(path: String) -> Texture2D:
+ if _scans.has(path):
+  return _scans[path]
+ if not ResourceLoader.exists(path):
+  return null
+ var source := load(path) as Texture2D
+ if DisplayServer.get_name()!="headless":
+  var image := source.get_image()
+  if image and not image.is_empty() and not image.has_mipmaps():
+   if (not image.is_compressed() or image.decompress()==OK) and image.generate_mipmaps()==OK:
+    _scans[path] = ImageTexture.create_from_image(image)
+    return _scans[path]
+ _scans[path] = source
+ return source
 
 static func rock_mesh(kind: int, phase: float, detail := 3, radii := Vector3.ZERO) -> ArrayMesh:
  var random := RandomNumberGenerator.new()

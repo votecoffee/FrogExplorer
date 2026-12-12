@@ -6,6 +6,8 @@ uniform sampler2D moss_color : source_color, filter_linear_mipmap, repeat_enable
 uniform vec3 bark_tint = vec3(0.62, 0.55, 0.46);
 // Columns per material repeat, plates per meter, relief, and broken seams.
 uniform vec4 bark_profile = vec4(9.0, 1.8, 0.46, 0.55);
+// Smooth beech, shaggy hickory, and exfoliating sycamore use distinct bark patterns.
+uniform int hardwood_bark = 0;
 uniform bool tube_uv = false;
 uniform float tube_moss = 0.0;
 
@@ -49,6 +51,44 @@ vec3 end_grain(vec2 face) {
  return mix(grain, vec3(0.17, 0.109, 0.067), smoothstep(0.85, 0.98, outer + distortion * 0.07));
 }
 
+float bark_hash(vec2 cell) {
+ vec3 p = fract(vec3(cell.xyx) * 0.1031);
+ p += dot(p, p.yzx + 33.33);
+ return fract((p.x + p.y) * p.z);
+}
+
+vec2 sycamore_plates(vec2 uv) {
+ // Wrap the scale pattern at the cylindrical seam.
+ vec2 point = uv * vec2(10.0, 3.45);
+ point += vec2(0.24 * sin(uv.y * 10.3 + uv.x * TAU * 5.0),
+  0.29 * cos(uv.y * 7.1 - uv.x * TAU * 7.0));
+ point += 0.054 * vec2(sin(uv.x * TAU * 33.0 + uv.y * 39.0),sin(uv.x * TAU * 26.0 - uv.y * 43.0));
+ vec2 cell = floor(point);
+ vec2 local = fract(point);
+ float nearest_distance = 9.0;
+ float second = 9.0;
+ float shade = 0.0;
+ for (int y = -1; y <= 1; y++) {
+  for (int x = -1; x <= 1; x++) {
+   vec2 offset = vec2(float(x), float(y));
+   vec2 id = cell + offset;
+   id.x = mod(id.x, 10.0);
+   float pattern = bark_hash(id);
+   vec2 feature = vec2(pattern, bark_hash(id + 31.3)) * 0.79 + 0.10;
+   vec2 delta = offset + feature - local;
+   float distance = dot(delta, delta);
+   if (distance < nearest_distance) {
+    second = nearest_distance;
+    nearest_distance = distance;
+    shade = pattern;
+   } else {
+    second = min(second, distance);
+   }
+  }
+ }
+ return vec2(shade, second - nearest_distance);
+}
+
 void fragment() {
  bool marked_end = cut_ends && UV2.x > -0.55 && UV2.y > -0.55;
  bool end = !tube_uv && (marked_end || cap_face > 0.94);
@@ -89,6 +129,43 @@ void fragment() {
    bark = mix(bark * (1.0 - wood_decay * 0.09), sapwood * fibers, stripped);
   }
   float root_height = wood_position.y + wood_size.x * 0.5;
+  float region_height = tube_uv ? wood_position.y : root_height;
+  vec2 grain_uv = vec2(UV.x, -bark_uv.y);
+  float grain_depth = 1.0;
+  vec2 grain_normal = vec2(0.0);
+  if (hardwood_bark == 1) {
+   float bands = sin(grain_uv.y * 21.7 + 0.82 * sin(grain_uv.x * TAU * 4.0));
+   float streak = sin(grain_uv.x * TAU * 8.0 + 0.66 * sin(grain_uv.y * 2.81));
+   float mottling = 0.5 + 0.31 * streak + 0.073 * bands;
+   bark = mix(vec3(0.29, 0.30, 0.27), vec3(0.48, 0.48, 0.44), mottling);
+   grain_depth = 0.20;
+  } else if (hardwood_bark == 2) {
+   float plank = grain_uv.x * 17.0 + 0.15 * sin(grain_uv.y * 7.1);
+   float column = mod(floor(plank), 17.0);
+   float offset = bark_hash(vec2(column, 53.0));
+   float lengthwise = grain_uv.y * (1.18 + 0.77 * offset) + offset * 9.3;
+   float widthwise = abs(fract(plank) - 0.5) * 2.0;
+   float plate = fract(lengthwise + 0.071 * cos(plank * TAU));
+   float lip = smoothstep(0.78, 0.95, plate) * (1.0 - smoothstep(0.73, 0.99, widthwise));
+   float furrow = max(smoothstep(0.76, 0.99, widthwise), 1.0 - smoothstep(0.01, 0.105, plate));
+   float fiber = 0.5 + 0.5 * sin(plank * TAU * 4.0 + 0.27 * sin(grain_uv.y * 29.1));
+   vec3 shell = mix(vec3(0.21, 0.19, 0.16), vec3(0.42, 0.39, 0.33), 0.38 + 0.31 * offset + 0.24 * fiber);
+   bark = mix(bark, shell + lip * vec3(0.15, 0.134, 0.10), 0.83);
+   bark *= 1.0 - 0.52 * furrow;
+   grain_normal = vec2(-0.10 * sign(fract(plank) - 0.5) * furrow, lip * 0.22);
+   grain_depth = 0.74;
+  } else if (hardwood_bark == 3) {
+   vec2 plates = sycamore_plates(grain_uv);
+   float old_bark = 1.0 - smoothstep(0.40, 3.1, region_height);
+   float shell = smoothstep(0.34 - 0.23 * old_bark, 0.67 - 0.23 * old_bark, plates.x);
+   vec3 ivory = mix(vec3(0.52, 0.55, 0.45), vec3(0.75, 0.75, 0.67), smoothstep(0.04, 0.42, plates.x));
+   vec3 scale = mix(vec3(0.47, 0.46, 0.37), vec3(0.32, 0.30, 0.23), shell);
+   float grain = dot(texture(bark_color, displaced * 2.9).rgb, vec3(0.25, 0.55, 0.20));
+   bark = mix(ivory, scale, shell);
+   bark *= (1.0 - 0.32 * old_bark) * (0.91 + 0.15 * grain);
+   bark *= 0.86 + 0.14 * smoothstep(0.0, 0.055, plates.y);
+   grain_depth = 0.27;
+  }
   float near_ground = 1.0 - smoothstep(0.12, 0.82, root_height);
   float top_cover = 0.22 + 0.78 * smoothstep(-0.22, 0.66, upward);
   float cover = clamp(dot(moss_profile, vec2(near_ground, top_cover)) + tube_moss * top_cover, 0.0, 1.0);
@@ -103,6 +180,7 @@ void fragment() {
   if (!end) {
    vec3 bumps = texture(bark_normal, displaced).rgb;
    bumps.xy += bark_profile.z * vec2(0.16 * cos(TAU * column), -0.10 * bark_profile.w * split) * (1.0 - moss);
+   bumps.xy = mix(vec2(0.5), bumps.xy, grain_depth) + grain_normal * (1.0 - moss);
    NORMAL_MAP = bumps;
    NORMAL_MAP_DEPTH = mix(mix(0.67, 0.25, stripped), 0.24, moss);
   }

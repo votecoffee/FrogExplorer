@@ -1,9 +1,10 @@
 shader_type spatial;
 render_mode cull_disabled;
 
-uniform sampler2D grass_texture : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D mud_texture : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D moss_texture : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D grass_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D mud_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D moss_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bedrock_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D floor_regions : filter_linear, repeat_disable;
 uniform float terrain_half_extent = 18.0;
 uniform bool exterior_tile = false;
@@ -15,10 +16,12 @@ uniform vec2 lake_extent;
 
 varying vec2 floor_position;
 varying float floor_height;
+varying float creek_sediment;
 
 void vertex() {
  floor_position = exterior_tile ? UV : VERTEX.xz;
  floor_height = VERTEX.y;
+ creek_sediment = exterior_tile ? UV2.x : 0.0;
 }
 
 float ground_hash(vec2 cell) {
@@ -47,55 +50,119 @@ float worn_trail(vec2 position, float detail) {
   vec2 offset = position - start - segment * along;
   distance_squared = min(distance_squared, dot(offset, offset));
  }
- return 1.0 - smoothstep(0.55, 1.59, sqrt(distance_squared) + (detail - 0.5) * 0.65);
+ float scuff = ground_noise(position * 3.3 + vec2(-7.2, 5.1));
+ float edge = sqrt(distance_squared) + 0.55 * (detail - 0.5) + 0.19 * (scuff - 0.5);
+ return 1.0 - smoothstep(0.43, 1.50, edge);
 }
 
 vec4 woodland_regions(vec2 position, float elevation, float broad, float detail, float lake) {
  float waterline = elevation + (detail - 0.5) * 0.14;
  float bank = lake * (1.0 - smoothstep(0.09, 0.74, waterline));
- float breakup = broad * 0.71 + detail * 0.29;
- float soil = max(bank, 0.76 * smoothstep(0.42, 0.77, breakup));
+ float breakup = broad * 0.64 + detail * 0.36;
+ float soil = max(bank, 0.93 * smoothstep(0.36, 0.73, breakup));
  float oak_roots = 1.0 - smoothstep(1.55, 4.4, distance(position, oak_position) + detail * 0.64);
  float moss = max(oak_roots * 0.77, smoothstep(0.54, 0.86, 1.04 - breakup) * 0.73) * (1.0 - bank);
  return vec4(soil, moss, 0.0, 0.22 + 0.60 * broad);
 }
 
 void fragment() {
- float broad = ground_noise(floor_position * 0.103 + vec2(6.4, -22.1));
- float detail = ground_noise(floor_position * 0.87);
- float lake = 1.0 - smoothstep(0.94, 1.05, length((floor_position - lake_center) / lake_extent));
- vec4 region = woodland_regions(floor_position, floor_height, broad, detail, lake);
+ vec2 position = floor_position;
+ float broad = ground_noise(position * 0.103 + vec2(6.4, -22.1));
+ float detail = ground_noise(position * 0.87);
+ float lake = 1.0 - smoothstep(0.94, 1.05, length((position - lake_center) / lake_extent));
+ vec4 region = woodland_regions(position, floor_height, broad, detail, lake);
  if (!exterior_tile) {
-  vec4 clearing = texture(floor_regions, floor_position / (2.0 * terrain_half_extent) + 0.5);
-  float edge = max(abs(floor_position.x), abs(floor_position.y));
+  vec4 clearing = texture(floor_regions, position / (2.0 * terrain_half_extent) + 0.5);
+  float edge = max(abs(position.x), abs(position.y));
   region = mix(clearing, region, smoothstep(11.8, terrain_half_extent - 0.24, edge));
  }
- float path = worn_trail(floor_position, detail);
- float pond = 1.0 - smoothstep(1.16, 1.39, length(floor_position / pond_half_extent));
+ float path = worn_trail(position, detail);
+ float pond = 1.0 - smoothstep(1.16, 1.39, length(position / pond_half_extent));
  float shore = max(pond, lake);
  float elevation = floor_height + 0.10 * (detail - 0.5);
  float bare_bank = shore * (1.0 - smoothstep(0.055, mix(0.21, 0.44, lake), elevation));
- float saturation = shore * (1.0 - smoothstep(-0.035, mix(0.13, 0.23, lake), elevation));
- float exposed_soil = max(region.r, max(path * 0.97, bare_bank * 0.94));
- float moss_cover = region.g * (1.0 - max(path * 0.95, bare_bank * 0.89));
- // Stagger the texture directions so the three tile grids do not line up.
- vec2 mud_uv = mat2(vec2(0.866, 0.5), vec2(-0.5, 0.866)) * floor_position / 2.3;
- vec2 moss_uv = mat2(vec2(0.707, -0.707), vec2(0.707, 0.707)) * floor_position / 1.65;
- vec3 grass = texture(grass_texture, floor_position * 0.5).rgb * vec3(0.58, 0.70, 0.53);
- vec3 soil = texture(mud_texture, mud_uv).rgb * mix(1.25, 0.88, saturation);
- soil *= mix(vec3(1.0), vec3(1.14, 1.06, 0.94), path);
- float silt = shore * smoothstep(-1.65, -0.27, elevation) * (1.0 - smoothstep(-0.07, 0.09, elevation));
+ float creek = smoothstep(0.018, 0.78, creek_sediment * (0.91 + 0.18 * detail));
+ float saturation = max(creek * 0.83, shore * (1.0 - smoothstep(-0.035, mix(0.13, 0.23, lake), elevation)));
+ float bank_band = shore * (1.0 - smoothstep(0.045, 0.28, abs(elevation - 0.018)));
+ vec3 landscape_normal = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
+ float slope = 1.0 - clamp(landscape_normal.y, 0.0, 1.0);
+ float debris = ground_noise(position * 1.94 + vec2(5.3, 14.1));
+ bare_bank = max(bare_bank, creek);
+ float exposed = max(region.r, max(path, bare_bank * 0.95));
+ exposed = max(exposed, smoothstep(0.13, 0.36, slope + (debris - 0.5) * 0.08));
+ float moss_cover = region.g * (1.0 - max(path * 0.93, bare_bank * 0.90));
+ // Let patches switch texture alignment and scale without a lattice across the woods.
+ vec2 turn = mat2(vec2(0.866, 0.5), vec2(-0.5, 0.866)) * position;
+ vec2 grass_uv = position * 0.65;
+ vec3 leafy_grass = texture(grass_texture, grass_uv).rgb;
+ vec3 scattered_leaves = texture(grass_texture, turn * 0.34 + vec2(0.27, 0.41)).rgb;
+ float grass_mix = smoothstep(0.25, 0.71, 0.72 * debris + 0.28 * broad);
+ vec3 grass = mix(leafy_grass, scattered_leaves, grass_mix);
+ grass *= mix(vec3(0.53, 0.63, 0.48), vec3(0.75, 0.81, 0.64), broad);
+ vec3 soil = texture(mud_texture, turn * 0.57 + vec2(0.06, 0.29)).rgb;
+ soil *= mix(vec3(1.12, 1.06, 0.94), vec3(0.73, 0.76, 0.73), saturation);
+ soil = mix(soil, vec3(0.236, 0.212, 0.168) * (0.68 + 0.54 * debris), creek * 0.58);
+ float trampled = path * smoothstep(0.27, 0.79, 0.61 * detail + 0.39 * debris);
+ soil *= mix(vec3(1.0), vec3(1.40, 1.27, 1.09), trampled);
+ float silt = shore * smoothstep(-1.65, -0.20, elevation) * (1.0 - smoothstep(-0.08, 0.10, elevation));
  if (silt > 0.002) {
-  vec2 streaks = floor_position * vec2(2.4, 6.9) + vec2(5.9, -3.1) * detail;
-  float deposit = smoothstep(0.25, 0.82, ground_noise(streaks));
-  vec3 clay = vec3(0.235, 0.184, 0.117) * (0.78 + 0.39 * deposit);
-  soil = mix(soil, clay, silt * (0.29 + 0.28 * deposit));
+  vec2 streaks = position * vec2(3.1, 6.2) + vec2(4.9, -2.3) * detail;
+  float deposit = smoothstep(0.28, 0.81, ground_noise(streaks));
+  vec3 sediment = vec3(0.20, 0.164, 0.104) * (0.75 + 0.44 * deposit);
+  soil = mix(soil, sediment, silt * (0.27 + 0.29 * deposit));
  }
- vec3 moss = texture(moss_texture, moss_uv).rgb * vec3(0.54, 0.66, 0.44);
- vec3 floor_color = mix(grass, soil, exposed_soil);
- floor_color = mix(floor_color, moss, moss_cover);
- ALBEDO = floor_color * mix(0.79, 1.09, region.a);
- float wet_skin = saturation * exposed_soil * mix(0.63, 1.0, smoothstep(-0.32, -0.08, elevation));
- ROUGHNESS = mix(0.96, mix(0.45, 0.65, detail), wet_skin);
- SPECULAR = mix(0.24, 0.38, wet_skin);
+ vec3 moss = texture(moss_texture, vec2(turn.y, -turn.x) * 0.79).rgb * vec3(0.52, 0.66, 0.47);
+ moss_cover *= 0.69 + 0.43 * debris;
+ vec3 floor_color = mix(mix(grass, soil, exposed), moss, moss_cover);
+ floor_color *= mix(0.74, 1.16, 0.66 * region.a + 0.34 * broad);
+ floor_color *= 1.0 - bank_band * (0.10 + 0.17 * debris);
+
+ float ridge = 1.0 - smoothstep(1.23, 1.84, length((position - lake_center) / lake_extent));
+ float rock = smoothstep(0.16, 0.38, slope + 0.19 * (detail - 0.5));
+ rock *= smoothstep(0.75, 2.9, elevation) * ridge * (1.0 - max(path, creek));
+ if (rock > 0.001) {
+  vec3 projection = pow(abs(landscape_normal), vec3(3.0));
+  projection /= max(0.001, projection.x + projection.y + projection.z);
+  vec2 rock_z = vec2(position.x * 0.69, floor_height * 1.35 + 0.16 * position.x);
+  vec2 rock_x = vec2(position.y * 0.69, floor_height * 1.35 + 0.13 * position.y);
+  vec3 ref = texture(bedrock_texture, rock_x).rgb * projection.x
+   + texture(bedrock_texture, position * 0.57).rgb * projection.y
+   + texture(bedrock_texture, rock_z).rgb * projection.z;
+  float fracture = ground_noise(position * 0.41 + vec2(11.7, -2.6));
+  float seams = floor_height * 2.37 + dot(position, vec2(0.19, 0.13)) + 0.87 * fracture;
+  seams += 0.31 * sin(seams * 2.1);
+  float seam_edge = fwidth(seams);
+  float bed = 1.0 - smoothstep(0.022, 0.16 + min(seam_edge, 0.24), abs(fract(seams) - 0.5));
+  bed *= smoothstep(0.29, 0.79, fracture + 0.12 * detail) * (1.0 - smoothstep(0.16, 0.62, seam_edge));
+  vec3 stone_tint = mix(vec3(0.75, 0.76, 0.72), vec3(1.00, 0.89, 0.72), broad);
+  vec3 weathered = ref * stone_tint * (0.79 + 0.24 * detail - 0.14 * bed);
+  float stone_cover = smoothstep(0.26, 0.69, 0.67 * fracture + 0.33 * detail);
+  floor_color = mix(floor_color, weathered, rock * (0.33 + 0.57 * stone_cover));
+ }
+
+ // Low relief from the texture rides on the terrain geometry without changing contact.
+ float grain = dot(floor_color, vec3(0.28, 0.55, 0.17));
+ float relief = (grain + debris * 0.13) * mix(0.037, 0.017, trampled);
+ float near_detail = 1.0 - smoothstep(0.018, 0.13, length(fwidth(position)));
+ vec3 sx = dFdx(VERTEX);
+ vec3 sy = dFdy(VERTEX);
+ vec3 rx = cross(sy, NORMAL);
+ vec3 ry = cross(NORMAL, sx);
+ float determinant = dot(sx, rx);
+ vec3 gradient = (rx * dFdx(relief) + ry * dFdy(relief)) / max(abs(determinant), 0.000001);
+ NORMAL = normalize(NORMAL - sign(determinant) * near_detail * gradient);
+
+ // A weak caustic pattern lives in the shallows. It fades with depth and distance.
+ float shallow = shore * smoothstep(-0.84, -0.19, floor_height) * (1.0 - smoothstep(-0.060, 0.0, floor_height));
+ if (shallow > 0.002) {
+  float a = dot(position, vec2(6.9, -3.8)) + TIME * 1.13;
+  float b = dot(position, vec2(-4.4, 6.3)) - TIME * 0.91;
+  float weave = abs(sin(a + sin(b * 0.52) * 1.35) + sin(b + sin(a * 0.58) * 1.02));
+  float ribbons = 1.0 - smoothstep(0.018, 0.22, weave);
+  floor_color *= 1.0 + shallow * near_detail * ribbons * (0.11 + 0.22 * debris);
+ }
+ ALBEDO = floor_color;
+ float wet_skin = saturation * exposed * mix(0.55, 1.0, smoothstep(-0.32, -0.08, elevation));
+ ROUGHNESS = mix(0.97 - trampled * 0.10, 0.43 + 0.14 * detail, wet_skin);
+ SPECULAR = mix(0.22, 0.41, wet_skin);
 }

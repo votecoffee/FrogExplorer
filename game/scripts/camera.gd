@@ -64,6 +64,7 @@ func _update_waterline(delta:float):
  water_blend=next
  environment.fog_density=lerpf(woodland.dry_fog_density,WATER_FOG_DENSITY,water_blend)
  environment.fog_light_color=woodland.dry_fog_color.lerp(WATER_FOG_COLOR,water_blend)
+ environment.fog_sky_affect=lerpf(woodland.environment.fog_sky_affect,1.0,water_blend)
 
 func _process(delta):
  if not pilot:return

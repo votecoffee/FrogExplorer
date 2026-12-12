@@ -4,6 +4,34 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const BARK_SHADER = preload("res://shaders/woodland_bark.gdshader")
 const SECTIONS := [0.0,.047,.22,.46,.71,.946,1.0]
 
+const HOLLOW_TRUNK := "user://woodland/hollow-tree-trunk.glb"
+
+static func add_hollow_trunk(parent: Node3D, floor_point: Vector3, yaw: float) -> void:
+ if not FileAccess.file_exists(HOLLOW_TRUNK):
+  return
+ var document := GLTFDocument.new()
+ var state := GLTFState.new()
+ if document.append_from_file(HOLLOW_TRUNK,state)!=OK:
+  return
+ var trunk := document.generate_scene(state) as Node3D
+ if trunk==null:
+  return
+ trunk.name = "HollowTreeTrunk"
+ trunk.position = floor_point+Vector3.UP*.87
+ # The mesh's ground-level opening faces local +Z.
+ trunk.rotation.y = yaw
+ trunk.scale = Vector3.ONE*.97
+ parent.add_child(trunk)
+ for mesh: MeshInstance3D in trunk.find_children("*","MeshInstance3D",true,false):
+  for index in mesh.mesh.get_surface_count():
+   var bark := mesh.get_active_material(index) as BaseMaterial3D
+   if bark:
+    bark.metallic = 0.0
+    bark.roughness = .94
+    bark.normal_scale = .62
+    bark.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+  mesh.create_trimesh_collision()
+
 static func configure(piece: GeometryInstance3D, length: float, base: float, tip: float,
  decay: float, moss: float) -> void:
  var bark := piece.material_override as ShaderMaterial

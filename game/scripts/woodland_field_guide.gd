@@ -5,14 +5,21 @@ const PLANT_NAMES := {
  &"WhiteOak":"White oak", &"EasternWhitePine":"Eastern white pine",
  &"PaperBirch":"Paper birch", &"BlackWillow":"Black willow", &"RedMaple":"Red maple",
  &"EasternHemlock":"Eastern hemlock", &"NorthernWhiteCedar":"Northern white cedar",
+ &"SugarMaple":"Sugar maple", &"AmericanBeech":"American beech", &"ShagbarkHickory":"Shagbark hickory",
+ &"TulipTree":"Tulip tree", &"AmericanSycamore":"American sycamore",
  &"ChristmasFern":"Christmas fern", &"LowbushBlueberry":"Lowbush blueberry",
  &"SkunkCabbage":"Skunk cabbage", &"TussockSedge":"Tussock sedge",
  &"BroadleafCattail":"Broadleaf cattail", &"NorthernBlueFlag":"Northern blue flag",
  &"PennsylvaniaSedge":"Pennsylvania sedge", &"Mayapple":"Mayapple",
  &"MarshMarigold":"Marsh marigold", &"CardinalFlower":"Cardinal flower",
+ &"WhiteTrillium":"White trillium", &"WildGinger":"Wild ginger", &"SensitiveFern":"Sensitive fern",
+ &"SpottedJewelweed":"Spotted jewelweed", &"NewEnglandAster":"New England aster", &"RedOsierDogwood":"Red-osier dogwood",
  &"Pickerelweed":"Pickerelweed", &"Spatterdock":"Spatterdock",
  &"WildCelery":"Wild celery", &"FragrantWaterLily":"Fragrant water lily",
- &"BroadleafArrowhead":"Broadleaf arrowhead", &"CommonDuckweed":"Common duckweed"
+ &"BroadleafArrowhead":"Broadleaf arrowhead", &"CommonDuckweed":"Common duckweed",
+ &"GiantBurReed":"Giant bur-reed", &"WaterStargrass":"Water stargrass", &"LargeLeafPondweed":"Large-leaf pondweed",
+ &"CommonWaterweed":"Common waterweed", &"Coontail":"Coontail",
+ &"ScouringRush":"Scouring rush", &"AmericanWaterWillow":"American water-willow"
 }
 const ANIMAL_NAMES := {
  "Chickadee":"Black-capped chickadee", "Dragonfly":"Common green darner",

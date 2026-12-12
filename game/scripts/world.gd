@@ -9,6 +9,7 @@ const FLOOR_TEXTURES := {
  "grass_texture":"res://assets/woodland/leafy_grass.jpg",
  "mud_texture":"res://assets/woodland/forest_mud.jpg",
  "moss_texture":"res://assets/woodland/moss_floor.jpg",
+ "bedrock_texture":"res://assets/woodland/stone_fractured.png",
 }
 const BARK_TEXTURE := "res://assets/woodland/bark_color.jpg"
 const BARK_NORMAL := "res://assets/woodland/bark_normal.png"
@@ -42,6 +43,7 @@ const POND_SPLASH=preload("res://assets/audio/pond_splash.tres")
 const PondWildlife = preload("res://scripts/pond_wildlife.gd")
 const WoodlandVegetation = preload("res://scripts/woodland_vegetation.gd")
 const WoodlandExpansion = preload("res://scripts/woodland_expansion.gd")
+const WoodlandCreek = preload("res://scripts/woodland_creek.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
 const PondFrogLife = preload("res://scripts/pond_frog_life.gd")
@@ -55,6 +57,7 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
+const CLEARING_HARDWOODS := {4:Trees.SYCAMORE,7:Trees.BEECH,11:Trees.SUGAR_MAPLE,16:Trees.HICKORY,19:Trees.TULIP}
 var trees: Array[Dictionary] = []
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
@@ -71,8 +74,8 @@ var recovery_points:Array[Vector3]=[]
 var travel_bounds=Rect2(-10.5,-10.5,21,21)
 var camera_far=65.0
 var overhead_view_offset := Vector3(0, 5.2, 2)
-var dry_fog_density=.008
-var dry_fog_color=Color(.45,.62,.55)
+var dry_fog_density=.0054
+var dry_fog_color=Color(.59,.69,.75)
 var surface_top=150.0
 var surface_bottom=-100.0
 var recovery_floor=-60.0
@@ -100,6 +103,7 @@ var field_guide: FieldGuide
 var fungi: WoodlandFungi
 var land_fauna: WoodlandLandFauna
 var small_fauna: WoodlandSmallFauna
+var _woodland_surface: Callable
 
 func activate():
  staging=false
@@ -158,6 +162,11 @@ func water_level_at(x:float,z:float)->float:
  if not pond_water_enabled:return -INF
  var offset=global_position
  var point=Vector2(x-offset.x,z-offset.z)
+ if point.x>=19.65 and point.x<35.8 and WoodlandCreek.bank_distance(point)<1.18:
+  var level := WoodlandCreek.grade(point.x)
+  var bed: Transform3D = _woodland_surface.call(point)
+  if bed.origin.y<level:
+   return offset.y+level
  if (point/POND).length_squared()>=1.0 and WoodlandExpansion.lake_radius(point)>=1.11:return -INF
  return offset.y+WATER if ground_height(point.x,point.y)<WATER else -INF
 
@@ -185,7 +194,8 @@ func _ready():
  var terrain := _terrain()
  var expansion := WoodlandExpansion.new()
  expansion.ground_at = ground_height
- _pond(expansion.terrain_pose)
+ _woodland_surface = expansion.terrain_pose
+ _pond(_woodland_surface)
  expansion.lily_landing_center = Vector2(lily_fly_pad.position.x,lily_fly_pad.position.z)
  _woodland(expansion)
  _cover_terrain(terrain)
@@ -232,6 +242,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  lake_wildlife = expansion.lake_wildlife
  _large_lake()
  expansion.add_aquatic_plants(_pond_shoreline,water_level_at)
+ expansion.add_riparian_plants(water_level_at)
  _add_frog_clutches(expansion)
  _add_great_oak(expansion)
  visitors = WoodlandVisitors.new()
@@ -291,14 +302,30 @@ func _lighting():
  if staging:return
  environment=Environment.new()
  environment.background_mode=Environment.BG_SKY
- var sky=Sky.new();var sky_mat=ProceduralSkyMaterial.new()
- sky_mat.sky_top_color=Color(0.16,0.34,0.43);sky_mat.sky_horizon_color=Color(0.66,0.77,0.72)
- sky_mat.ground_bottom_color=Color(0.08,0.14,0.11);sky_mat.ground_horizon_color=Color(0.44,0.55,0.44)
- sky.sky_material=sky_mat;environment.sky=sky
- environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;environment.ambient_light_color=Color(0.68,0.77,0.70);environment.ambient_light_energy=0.85
- environment.fog_enabled=true;environment.fog_light_color=dry_fog_color;environment.fog_density=dry_fog_density
- var env=WorldEnvironment.new();env.environment=environment;add_child(env)
- var sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-54,-35,0);sun.light_color=Color(1.0,0.92,0.75);sun.light_energy=1.25;sun.shadow_enabled=true;sun.directional_shadow_max_distance=25;add_child(sun)
+ var clouds := ShaderMaterial.new()
+ clouds.shader = preload("res://shaders/woodland_sky.gdshader")
+ var sky := Sky.new()
+ sky.sky_material = clouds
+ sky.radiance_size = Sky.RADIANCE_SIZE_128
+ environment.sky = sky
+ environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+ environment.ambient_light_color = Color(.72,.81,.89)
+ environment.ambient_light_energy = .72
+ environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+ environment.fog_enabled = true
+ environment.fog_light_color = dry_fog_color
+ environment.fog_density = dry_fog_density
+ environment.fog_sky_affect = .14
+ var env := WorldEnvironment.new()
+ env.environment = environment
+ add_child(env)
+ var sun := DirectionalLight3D.new()
+ sun.rotation_degrees = Vector3(-54,-35,0)
+ sun.light_color = Color(1.0,.94,.82)
+ sun.light_energy = 1.19
+ sun.shadow_enabled = true
+ sun.directional_shadow_max_distance = 25
+ add_child(sun)
 
 func _terrain() -> MeshInstance3D:
  var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -489,14 +516,27 @@ func _large_lake() -> void:
  lake_material.shader = pond_material.shader
  lake_material.set_shader_parameter("pond_half_extent",extent)
  lake_material.set_shader_parameter("ripple_origin",center)
- lake_material.set_shader_parameter("wave_scale",.58)
+ lake_material.set_shader_parameter("wave_scale",.84)
+ lake_material.set_shader_parameter("wind_strength",.82)
+ var mouth_x := WoodlandCreek.MOUTH-1.75
+ var mouth := Vector2(mouth_x,WoodlandCreek.center(mouth_x))
+ var stream_heading := mouth.direction_to(Vector2(mouth_x+1.0,WoodlandCreek.center(mouth_x+1.0)))
+ var inlet := mouth-center
+ lake_material.set_shader_parameter("creek_inlet",Vector4(inlet.x,inlet.y,stream_heading.x,stream_heading.y))
  lake_material.set_shader_parameter("depth_range",WoodlandExpansion.LAKE_DEPTH)
  lake_material.set_shader_parameter("bed_depth",_pond_depth_texture(center,extent,WoodlandExpansion.LAKE_DEPTH,Vector2i(256,216)))
- lake_material.set_shader_parameter("shallow_color",Color(.30,.40,.28))
- lake_material.set_shader_parameter("deep_color",Color(.065,.23,.25))
+ lake_material.set_shader_parameter("shallow_color",Color(.24,.33,.26))
+ lake_material.set_shader_parameter("deep_color",Color(.063,.14,.17))
  var lake: MeshInstance3D = mesh_instance(plane,lake_material,Vector3(center.x,.004,center.y))
  lake.name = "WoodlandLake"
+ lake.layers |= POND_REFLECTION_WATER
  lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ var reflection := _water_reflection("LakeReflection", Vector3(center.x,.26,center.y),
+  Vector3(extent.x*2.1,2.6,extent.y*2.1), WoodlandExpansion.LAKE_REFLECTION_SOURCES)
+ reflection.max_distance = 89.0
+ reflection.origin_offset = Vector3.UP*.19
+ reflection.intensity = .88
+ add_child(reflection)
 
 func _pond_depth_texture(center := Vector2.ZERO, extent := POND, depth_range := POND_DEPTH_RANGE, resolution := POND_DEPTH_MAP_SIZE) -> ImageTexture:
  # Sample bathymetry in pond-local coordinates so it follows a moved pond.
@@ -505,27 +545,37 @@ func _pond_depth_texture(center := Vector2.ZERO, extent := POND, depth_range := 
   var z := center.y + ((float(row) + .5) / resolution.y * 2.0 - 1.0) * extent.y
   for column in resolution.x:
    var x := center.x + ((float(column) + .5) / resolution.x * 2.0 - 1.0) * extent.x
-   var depth := clampf((WATER - ground_height(x, z)) / depth_range, 0.0, 1.0)
-   image.set_pixel(column, row, Color(depth, 0, 0))
+   var bed: float = ground_height(x,z)
+   if depth_range==POND_DEPTH_RANGE or absf(bed-WATER)<1.4:
+    # Near shore, follow the same terrain triangles used for collision.
+    var contact: Transform3D = _woodland_surface.call(Vector2(x,z))
+    bed = contact.origin.y
+   var depth := clampf((WATER-bed)/depth_range,0.0,1.0)
+   # Square-root encoding saves precision in the shallows within a single texture channel.
+   image.set_pixel(column,row,Color(sqrt(depth),0,0))
  return ImageTexture.create_from_image(image)
 
 func _pond_reflection() -> void:
  # Capture the static tree line once. Dynamic actors and the water are excluded.
  for layer: MultiMeshInstance3D in vegetation.get_children():
   layer.layers |= POND_REFLECTION_SOURCES
- pond_reflection = ReflectionProbe.new()
- pond_reflection.name = "PondReflection"
- pond_reflection.position = Vector3(0, .20, 0)
- pond_reflection.size = Vector3(8.5, 2.9, 7.0)
+ pond_reflection = _water_reflection("PondReflection",Vector3(0,.20,0),Vector3(8.5,2.9,7.0),POND_REFLECTION_SOURCES)
  pond_reflection.max_distance = 22.0
- pond_reflection.origin_offset = Vector3(0, .37, 0)
- pond_reflection.box_projection = true
- pond_reflection.update_mode = ReflectionProbe.UPDATE_ONCE
- pond_reflection.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
- pond_reflection.intensity = .72
- pond_reflection.cull_mask = POND_REFLECTION_SOURCES
- pond_reflection.reflection_mask = POND_REFLECTION_WATER
+ pond_reflection.origin_offset = Vector3.UP*.37
+ pond_reflection.intensity = .79
  add_child(pond_reflection)
+
+func _water_reflection(label: String, center: Vector3, size: Vector3, source_layers: int) -> ReflectionProbe:
+ var reflection := ReflectionProbe.new()
+ reflection.name = label
+ reflection.position = center
+ reflection.size = size
+ reflection.box_projection = true
+ reflection.update_mode = ReflectionProbe.UPDATE_ONCE
+ reflection.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+ reflection.cull_mask = source_layers
+ reflection.reflection_mask = POND_REFLECTION_WATER
+ return reflection
 
 func _create_pond_spray():
  var droplet=SphereMesh.new()
@@ -777,18 +827,20 @@ func _woodland(expansion: WoodlandExpansion) -> void:
    species_bark[species] = _species_wood(species,false)
   species_tubes[species] = _species_wood(species,true)
  var positions=[Vector2(3.6,3.4),Vector2(-3.9,2.5),Vector2(4.2,-1.4),Vector2(-3.5,-3.5)]
+ var choices := [Trees.OAK,Trees.PINE,Trees.BIRCH,Trees.MAPLE,Trees.HEMLOCK,Trees.CEDAR]
  for i in range(22):
   var a=i*TAU/22;var r=rng.randf_range(5.2,9.7);positions.append(Vector2(cos(a)*r,sin(a)*r))
  for i in range(positions.size()):
   var p=positions[i];var h=rng.randf_range(3.5,5.0);var radius=rng.randf_range(.18,.29);var base=Vector3(p.x,ground_height(p.x,p.y),p.y)
   var landmark := i in [0,1,UPPER_PERCH_TREE]
-  var choices := [Trees.OAK,Trees.PINE,Trees.BIRCH,Trees.MAPLE,Trees.HEMLOCK,Trees.CEDAR]
   var species: StringName = Trees.OAK if landmark else choices[i%choices.size()]
   var basis := Basis(Vector3.BACK,deg_to_rad(10.0)) if i==1 else Basis.IDENTITY
   if not landmark:
    radius *= .70+.70*absf(sin(i*1.754))
    h *= 1.16 if species==Trees.PINE or species==Trees.HEMLOCK else .93+.16*sin(i*2.7)
    basis = Basis.from_euler(Vector3(.085*sin(i*3.61),0,.068*cos(i*1.9)))
+  # New bark and crowns fit the established climbable columns.
+  species = CLEARING_HARDWOODS.get(i,species)
   var tree=Node3D.new();tree.name="ClimbableTree_%02d"%i
   tree.transform=Transform3D(basis,base)
   add_child(tree)
@@ -810,7 +862,7 @@ func _woodland(expansion: WoodlandExpansion) -> void:
   # Keep the seeded scenery sequence used by the fly and shoreline placements.
   for j in range(4):
    rng.randf_range(-.3,.3)
-  var crown := Trees.starter_crown(species,h,radius,737+i)
+  var crown := Trees.starter_crown(species,h,radius,737+i,TRUNK_TOP_RATIO)
   var forks: MeshInstance3D = mesh_instance(crown[0],species_tubes[species],Vector3.ZERO,Vector3.ONE,tree)
   forks.layers |= POND_REFLECTION_SOURCES
   var canopy: MeshInstance3D = mesh_instance(crown[1],canopy_material,Vector3.ZERO,Vector3.ONE,tree)
@@ -1132,10 +1184,8 @@ func _small_stones(label: String, stones: Array[Transform3D], hues: PackedColorA
  var bed_stones := MultiMeshInstance3D.new()
  bed_stones.name = label
  bed_stones.multimesh = gravel
- var surface := StandardMaterial3D.new()
- surface.vertex_color_use_as_albedo = true
- surface.roughness = .60 if label=="PondGravel" else .88
- bed_stones.material_override = surface
+ var moss := .0 if label=="PondGravel" else .13
+ bed_stones.material_override = Stone.material(0,moss,-100.0,global_position.y+WATER,true)
  bed_stones.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(bed_stones)
 

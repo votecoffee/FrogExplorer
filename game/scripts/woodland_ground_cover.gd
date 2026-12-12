@@ -4,10 +4,15 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
+const Creek = preload("res://scripts/woodland_creek.gd")
+const CREEK_DEPOSITS := [Vector2(21.97,-1),Vector2(24.0,1),Vector2(26.85,1),
+ Vector2(28.18,-1),Vector2(31.39,-1),Vector2(33.05,1)]
 const LITTER_NAMES := {
  Trees.OAK:&"OakLeafLitter", Trees.PINE:&"PineNeedleLitter",
  Trees.BIRCH:&"BirchLeafLitter", Trees.WILLOW:&"WillowLeafLitter",
- Trees.MAPLE:&"MapleLeafLitter", Trees.HEMLOCK:&"HemlockNeedleLitter", Trees.CEDAR:&"CedarSprayLitter"
+ Trees.MAPLE:&"MapleLeafLitter", Trees.HEMLOCK:&"HemlockNeedleLitter", Trees.CEDAR:&"CedarSprayLitter",
+ Trees.SUGAR_MAPLE:&"SugarMapleLeafLitter", Trees.BEECH:&"BeechLeafLitter",
+ Trees.HICKORY:&"HickoryLeafLitter", Trees.TULIP:&"TulipTreeLeafLitter", Trees.SYCAMORE:&"SycamoreLeafLitter"
 }
 const LITTER_TONES := {
  Trees.OAK:[Color("#875737"),Color("#63432e"),Color("#a78253")],
@@ -16,7 +21,12 @@ const LITTER_TONES := {
  Trees.WILLOW:[Color("#686246"),Color("#9d8747"),Color("#876747")],
  Trees.MAPLE:[Color("#a94c28"),Color("#bf732f"),Color("#8e4b2b")],
  Trees.HEMLOCK:[Color("#63513d"),Color("#837143"),Color("#746147")],
- Trees.CEDAR:[Color("#895d32"),Color("#866f39"),Color("#796647")]
+ Trees.CEDAR:[Color("#895d32"),Color("#866f39"),Color("#796647")],
+ Trees.SUGAR_MAPLE:[Color("#c88b38"),Color("#ad552a"),Color("#916839")],
+ Trees.BEECH:[Color("#ab7e49"),Color("#a38a5a"),Color("#795237")],
+ Trees.HICKORY:[Color("#ad9646"),Color("#8b7545"),Color("#947341")],
+ Trees.TULIP:[Color("#c49b43"),Color("#ab782f"),Color("#746238")],
+ Trees.SYCAMORE:[Color("#977852"),Color("#6c593b"),Color("#94643d")]
 }
 
 var surface_at: Callable
@@ -27,6 +37,9 @@ var lake_center: Vector2
 var bark_color: Texture2D
 var deadwood_bark: Material
 var tree_sites: Array[Dictionary] = []
+var log_paths: Array[PackedVector2Array] = []
+var trail_distance: Callable
+var moss_texture: Texture2D
 var wrack_sites := {}
 var rng := RandomNumberGenerator.new()
 
@@ -34,7 +47,14 @@ func _ready() -> void:
  rng.seed = 839107
  _leaf_litter()
  _waterline_debris()
- _stranded_leaves()
+ var detail := Node3D.new()
+ detail.name = "ForestFloorDetails"
+ add_child(detail)
+ _stranded_leaves(detail)
+ rng.seed = 119320
+ _tree_fall(detail)
+ _fallen_fragments(detail)
+ _moss_colonies(detail)
 
 func _leaf_litter() -> void:
  var placements := {}
@@ -54,11 +74,14 @@ func _leaf_litter() -> void:
    var contact: Transform3D = surface_at.call(point)
    if contact.origin.y < .022:
     continue
+   var age := .5+.5*sin(index*2.39996+center.x*1.75+center.y*.81)
    var scale := rng.randf_range(.066,.169)
-   var axes := Vector3(rng.randf_range(.81,1.23),.85,rng.randf_range(.76,1.17))*scale
-   var frame := _grounded(contact,axes,.008)
+   var axes := Vector3(rng.randf_range(.81,1.23),lerpf(.94,.53,age),rng.randf_range(.76,1.17))*scale
+   var frame := _grounded(contact,axes,lerpf(.007,.004,age))
    placements[species].append(frame)
-   tints[species].append(colors[rng.randi_range(0,colors.size()-1)])
+   var tone: Color = colors[rng.randi_range(0,colors.size()-1)]
+   var damp := 1.0-smoothstep(.048,.55,contact.origin.y)
+   tints[species].append(tone.lerp(Color("#594638"),.56*age).darkened(.13*damp))
  var litter_material := _material(Color.WHITE)
  litter_material.cull_mode = BaseMaterial3D.CULL_DISABLED
  for species: StringName in Trees.SPECIES:
@@ -66,8 +89,17 @@ func _leaf_litter() -> void:
 
 func _litter_mesh(species: StringName) -> ArrayMesh:
  var surface := Forms.start()
- if species==Trees.MAPLE:
-  Trees.maple_leaf(surface,Vector3.ZERO,Vector3(.18,.08,1.02),Vector3(1,0,-.16),Color.WHITE)
+ if species in [Trees.MAPLE,Trees.SUGAR_MAPLE,Trees.TULIP,Trees.SYCAMORE]:
+  Trees.lobed_leaf(surface,species,Vector3.ZERO,Vector3(.18,.08,1.02),Vector3(1,0,-.16),Color.WHITE)
+ elif species==Trees.HICKORY:
+  var stem := Vector3(.06,.025,.64)
+  Forms.tube(surface,[Vector3.ZERO,stem],[.008,.003],Color.WHITE.darkened(.25),4)
+  for row in 2:
+   var joint := stem*(.32+row*.39)
+   for side: float in [-1.0,1.0]:
+    var heading := Vector3(side*(.29+row*.05),.035,.33+row*.05)
+    Forms.leaflet(surface,joint,joint+heading,heading.cross(Vector3.UP),.064+.015*row,.030,Color.WHITE)
+  Forms.leaflet(surface,stem,Vector3(.095,.067,1.06),Vector3.RIGHT,.09,.033,Color.WHITE)
  elif species in Trees.CONIFERS:
   for fan in 3:
    var base := Vector3((fan-1)*.24,.005*fan,.22*sin(fan*2.4))
@@ -83,6 +115,7 @@ func _litter_mesh(species: StringName) -> ArrayMesh:
   match species:
    Trees.OAK: edge = [0.0,.22,.12,.36,.19,.39,.18,.24,0.0]
    Trees.WILLOW: edge = [0.0,.091,.126,.122,.097,.06,0.0]
+   Trees.BEECH: edge = [0.0,.12,.23,.21,.32,.28,.34,.29,.28,.19,.18,.08,0.0]
   var prev := Vector3.ZERO
   for index in range(1,edge.size()):
    var t := float(index)/(edge.size()-1)
@@ -144,7 +177,7 @@ func _waterline_debris() -> void:
  var driftwood := _batch(&"WaterlineDriftwood",drift,deadwood_bark if deadwood_bark else weathered,wood,wood_colors)
  Deadwood.configure(driftwood,LENGTH,BASE,TIP,.92,.21)
 
-func _stranded_leaves() -> void:
+func _stranded_leaves(detail: Node3D) -> void:
  if not pond_shoreline_at.is_valid() or not waterline_point.is_valid():
   return
  var material := _material(Color.WHITE)
@@ -188,6 +221,218 @@ func _stranded_leaves() -> void:
     shades.append(Color("#a7a088").lerp(Color.WHITE,rng.randf()))
   wrack_sites[label] = deposits
   _batch(label,mesh,material,deposits,shades)
+ _creek_wrack(detail,mesh,material)
+
+func _creek_wrack(detail: Node3D, mesh: Mesh, material: Material) -> void:
+ var deposits: Array[Transform3D] = []
+ var shades := PackedColorArray()
+ for site: Vector2 in CREEK_DEPOSITS:
+  for index in 28:
+   var x := site.x+rng.randf_range(-.57,.57)
+   var side := site.y*rng.randf_range(.75,1.16)
+   var point := Vector2(x,Creek.center(x)+side*Creek.width(x))
+   var bed: Transform3D = surface_at.call(point)
+   var above := bed.origin.y-Creek.grade(x)
+   if above<.012 or above>.086 or bed.basis.y.y<.68:
+    continue
+   var downstream := Vector2(1.0,Creek.center(x+.5)-Creek.center(x-.5)).normalized()
+   var angle := atan2(downstream.x,downstream.y)+rng.randf_range(-.46,.46)
+   var width := rng.randf_range(.042,.085)
+   var axes := Vector3(.72,.50,1.18)*width
+   var flow := bed.basis*Basis(Vector3.UP,angle)
+   deposits.append(Transform3D(flow.scaled_local(axes),bed.origin+bed.basis.y*.003))
+   shades.append(Color("#75674e").lerp(Color("#c0a585"),rng.randf()))
+ wrack_sites[&"CreekWrack"] = deposits
+ _batch(&"CreekWrack",mesh,material,deposits,shades,detail)
+
+func _tree_fall(detail: Node3D) -> void:
+ var acorns: Array[Transform3D] = []
+ var cones: Array[Transform3D] = []
+ var acorn_colors := PackedColorArray()
+ var cone_colors := PackedColorArray()
+ for site in tree_sites:
+  if site.species!=Trees.OAK and site.species!=Trees.PINE:
+   continue
+  var acorn: bool = site.species==Trees.OAK
+  var center: Vector2 = site.point
+  var count := 24 if float(site.spread)>3.0 else 11
+  for index in count:
+   var heading := Vector2.from_angle(rng.randf_range(-PI,PI))
+   var point := center+heading*float(site.spread)*rng.randf_range(.28,.88)
+   var bed: Transform3D = surface_at.call(point)
+   if bed.basis.y.y<.76 or bed.origin.y<.073 or Creek.bank_distance(point)<1.18:
+    continue
+   var size := rng.randf_range(.75,1.18)
+   var axes := Vector3(1.0,.92,1.14)*size
+   var pose := _grounded(bed,axes,0.0)
+   var tone := Color("#b8a287").lerp(Color("#fff6de"),rng.randf())
+   if acorn:
+    acorns.append(pose)
+    acorn_colors.append(tone)
+   else:
+    cones.append(pose)
+    cone_colors.append(tone)
+ var surface := Forms.start()
+ Forms.cluster(surface,Vector3(0,.009,.0018),Vector3(.0077,.0079,.0128),9.41,Color("#a37143"),12,6)
+ Forms.cluster(surface,Vector3(0,.009,-.0091),Vector3(.0087,.0087,.0054),.83,Color("#6c6548"),12,5)
+ for index in 14:
+  var angle := float(index)*TAU/14.0
+  var knob := Vector3(cos(angle)*.0075,.009+sin(angle)*.0073,-.0075+.0013*sin(index*2.1))
+  Forms.cluster(surface,knob,Vector3(.0012,.0012,.0017),index,Color("#766a49"),5,2)
+ _batch(&"WhiteOakAcorns",Forms.finish(surface),_material(Color.WHITE),acorns,acorn_colors,detail)
+ surface = Forms.start()
+ Forms.tube(surface,[Vector3(0,.023,-.077),Vector3(-.005,.026,-.031),
+  Vector3(.004,.032,.036),Vector3(.014,.025,.074)],[.0055,.0096,.009,.004],Color("#5a422d"),8,.95)
+ for row in 9:
+  var along := -.058+.0143*row
+  var radius := .023+.005*sin(row*.64)-.013*smoothstep(5.1,8.2,float(row))
+  for scale_index in 6:
+   var angle := scale_index*TAU/6.0+row*.47
+   var radial := Vector3(cos(angle),sin(angle),0)
+   var base := Vector3(.01*float(row)/8.0,.030,along)+radial*radius*.35
+   var tip := base+radial*radius*.76+Vector3.BACK*.014
+   var tint := Color("#785638").lerp(Color("#b29a78"),.29+.24*sin(angle*2.2+row*1.7))
+   var side := radial.cross(Vector3.BACK)
+   var shoulder := base.lerp(tip,.53)+radial*.004
+   var ridge := shoulder+radial*.004
+   var left := shoulder+side*.0095
+   var right := shoulder-side*.0095
+   Forms.triangle(surface,base,left,ridge,tint.darkened(.13))
+   Forms.triangle(surface,base,ridge,right,tint.darkened(.19))
+   Forms.triangle(surface,ridge,left,tip,tint.lightened(.17))
+   Forms.triangle(surface,ridge,tip,right,tint.lightened(.07))
+   Forms.triangle(surface,left,right,tip,tint.darkened(.31))
+ var scale_material := _material(Color.WHITE)
+ scale_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ _batch(&"WhitePineCones",Forms.finish(surface),scale_material,cones,cone_colors,detail)
+
+func _fallen_fragments(detail: Node3D) -> void:
+ var twigs := Forms.start()
+ var bark := Forms.start()
+ for path in log_paths:
+  var across := path[0].direction_to(path[1]).orthogonal()
+  for index in 38:
+   var point := path[0].lerp(path[1],rng.randf())+across*rng.randf_range(-.94,.94)
+   var bed: Transform3D = surface_at.call(point)
+   if bed.origin.y<.045 or bed.basis.y.y<.71:
+    continue
+   var direction := Vector2.from_angle(rng.randf_range(-PI,PI))
+   var size := rng.randf_range(.045,.167)
+   if index%3!=0:
+    _bark_flake(bark,point,direction,size)
+    continue
+   var end := point+direction*(size*2.1)
+   var fork := point.lerp(end,.58)+direction.orthogonal()*size*.68
+   var thick := size*.085
+   var start := _surface_vertex(point,thick*.47)
+   var middle := _surface_vertex(point.lerp(end,.51),thick*.75)
+   var tip := _surface_vertex(end,.004)
+   var split := _surface_vertex(fork,thick*.55)
+   var tone := Color("#64533e").lerp(Color("#937b57"),rng.randf())
+   Forms.tube(twigs,[start,middle,tip],[thick,thick*.72,thick*.16],tone,7,.77,.12)
+   Forms.tube(twigs,[middle,split],[thick*.48,thick*.12],tone,6,.81)
+   Forms.cluster(twigs,start,Vector3.ONE*thick*.63,index,tone.lightened(.15),6,3)
+ var twig_material: Material = _material(Color.WHITE)
+ if deadwood_bark is ShaderMaterial:
+  twig_material = deadwood_bark.duplicate()
+  twig_material.set_shader_parameter("tube_uv",true)
+  twig_material.set_shader_parameter("bark_profile",Vector4(2.0,5.2,.31,.46))
+ _floor_mesh(detail,&"FallenTwigs",Forms.finish(twigs,null,true),twig_material)
+ var material := _material(Color.WHITE)
+ material.albedo_texture = bark_color
+ material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ _floor_mesh(detail,&"BarkFlakes",Forms.finish(bark),material)
+
+func _bark_flake(surface: SurfaceTool, point: Vector2, direction: Vector2, size: float) -> void:
+ var edge := PackedVector3Array()
+ var cross := direction.orthogonal()
+ var center := _surface_vertex(point,size*.11)
+ for corner in 7:
+  var around := Vector2.from_angle(corner*TAU/7)
+  var reach := size*rng.randf_range(.37,.63)
+  var offset := reach*(direction*around.x+cross*around.y*.44)
+  edge.append(_surface_vertex(point+offset,rng.randf_range(.008,.065)*size+.0024))
+ var tone := Color("#66513f").lerp(Color("#a38d67"),rng.randf())
+ for corner in edge.size():
+  surface.set_color(tone.lightened(.10*sin(corner*.92)))
+  for at: Vector3 in [center,edge[corner],edge[(corner+1)%edge.size()]]:
+   var offset := Vector2(at.x,at.z)-point
+   surface.set_uv(Vector2(.33+offset.dot(cross)*7.0,.65+offset.dot(direction)*4.5))
+   surface.add_vertex(at)
+
+func _moss_colonies(detail: Node3D) -> void:
+ var surface := Forms.start()
+ for path in log_paths:
+  var cross := path[0].direction_to(path[1]).orthogonal()
+  for index in 10:
+   var point := path[0].lerp(path[1],rng.randf())+cross*rng.randf_range(-.68,.68)
+   _moss_cushion(surface,point,.25,.026)
+ for index in range(0,tree_sites.size(),4):
+  var site := tree_sites[index]
+  var center: Vector2 = site.point
+  var direction := Vector2.from_angle(rng.randf_range(-PI,PI))
+  var point := center+direction*rng.randf_range(.44,1.05)
+  for fleck in 3:
+   _moss_cushion(surface,point+direction.orthogonal()*float(fleck-1)*.22,.17,.018)
+ for site: Vector2 in CREEK_DEPOSITS:
+  for index in 7:
+   var x := site.x+rng.randf_range(-.93,.93)
+   var distance := Creek.width(x)*site.y*rng.randf_range(1.06,1.42)
+   var point := Vector2(x,Creek.center(x)+distance)
+   _moss_cushion(surface,point,.23,.028)
+ var material := ShaderMaterial.new()
+ material.shader = preload("res://shaders/woodland_moss.gdshader")
+ if moss_texture:
+  material.set_shader_parameter("moss_texture",moss_texture)
+ _floor_mesh(detail,&"MossCushions",Forms.finish(surface),material)
+
+func _moss_cushion(surface: SurfaceTool, center: Vector2, scale: float, loft: float) -> void:
+ var bed: Transform3D = surface_at.call(center)
+ var level := Creek.grade(center.x) if Creek.bank_distance(center)<1.56 else 0.0
+ if bed.origin.y<level+.061 or bed.basis.y.y<.73 or float(trail_distance.call(center))<1.63:
+  return
+ var phase := rng.randf_range(0,TAU)
+ var extent := Vector2(1.0,rng.randf_range(.52,1.05))*scale*rng.randf_range(.69,1.55)
+ var tint := Color("#30432a").lerp(Color("#546536"),rng.randf_range(.13,.91))
+ const SIDES := 13
+ const RINGS := 4
+ var samples := PackedVector3Array([bed.origin+Vector3.UP*loft])
+ for row in range(1,RINGS+1):
+  var radius := float(row)/RINGS
+  for side in SIDES:
+   var angle := side*TAU/SIDES
+   var scallop := .91+.19*sin(angle*3.0+phase)+.10*cos(angle*7.0-phase)
+   var offset := (Vector2.from_angle(angle)*extent).rotated(phase)*radius*scallop
+   var height := .0038+loft*(1.0-smoothstep(.12,1.0,radius))*(.79+.21*cos(angle*5.0+phase))
+   samples.append(_surface_vertex(center+offset,height))
+ for side in SIDES:
+  var next := (side+1)%SIDES
+  for index: int in [0,1+side,1+next]:
+   _moss_corner(surface,samples[index],0.0 if index==0 else 1.0/RINGS,tint,phase)
+  for row in range(1,RINGS):
+   var first := 1+(row-1)*SIDES
+   var second := first+SIDES
+   for index: int in [first+side,second+side,first+next,first+next,second+side,second+next]:
+    var radius := float(row if index<second else row+1)/RINGS
+    _moss_corner(surface,samples[index],radius,tint,phase)
+
+func _moss_corner(surface: SurfaceTool, at: Vector3, radius: float, tint: Color, phase: float) -> void:
+ surface.set_color(tint)
+ surface.set_uv(Vector2(at.x,at.z))
+ surface.set_uv2(Vector2(radius,phase))
+ surface.add_vertex(at)
+
+func _surface_vertex(point: Vector2, lift: float) -> Vector3:
+ var contact: Transform3D = surface_at.call(point)
+ return contact.origin+Vector3.UP*lift
+
+func _floor_mesh(parent: Node3D, label: StringName, mesh: ArrayMesh, material: Material) -> void:
+ var detail := MeshInstance3D.new()
+ detail.name = label
+ detail.mesh = mesh
+ detail.material_override = material
+ detail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ parent.add_child(detail)
 
 func _material(color: Color) -> StandardMaterial3D:
  var result := StandardMaterial3D.new()
@@ -200,7 +445,8 @@ func _grounded(contact: Transform3D, axes: Vector3, offset: float) -> Transform3
  var twist := Basis(Vector3.UP,rng.randf_range(-PI,PI))
  return Transform3D((contact.basis*twist).scaled_local(axes),contact.origin+contact.basis.y*offset)
 
-func _batch(label: StringName, mesh: Mesh, material: Material, transforms: Array, colors: PackedColorArray) -> MultiMeshInstance3D:
+func _batch(label: StringName, mesh: Mesh, material: Material, transforms: Array,
+ colors: PackedColorArray, parent: Node3D = self) -> MultiMeshInstance3D:
  var batch := MultiMesh.new()
  batch.transform_format = MultiMesh.TRANSFORM_3D
  batch.use_colors = true
@@ -214,5 +460,5 @@ func _batch(label: StringName, mesh: Mesh, material: Material, transforms: Array
  instance.multimesh = batch
  instance.material_override = material
  instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- add_child(instance)
+ parent.add_child(instance)
  return instance
