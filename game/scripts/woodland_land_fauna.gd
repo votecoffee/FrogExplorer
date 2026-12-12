@@ -41,6 +41,7 @@ func opossum_model(index: int = 0) -> Dictionary:
  var possum := _new_animal("Opossum",index)
  var imported := ImportedOpossum.build_if_available(possum)
  if not imported.is_empty():
+  _opossum_features(imported.head,imported.jaw)
   return imported
  var fur := Color("#5b5957")
  var underfur := Color("#373332")
@@ -49,26 +50,26 @@ func opossum_model(index: int = 0) -> Dictionary:
  var coat := Meshes.material(Meshes.FUR)
  coat.set_shader_parameter("opossum_coat",true)
  var body_rings: Array[Vector4] = [
-  Vector4(-.263,.060,.014,.018),Vector4(-.245,.058,.052,.054),
-  Vector4(-.215,.050,.078,.077),Vector4(-.173,.049,.091,.094),
-  Vector4(-.127,.051,.104,.103),Vector4(-.082,.052,.111,.113),
-  Vector4(-.035,.052,.114,.121),Vector4(.013,.053,.119,.129),
-  Vector4(.058,.052,.120,.135),Vector4(.104,.046,.118,.128),
-  Vector4(.148,.039,.110,.110),Vector4(.187,.032,.092,.085),
+  Vector4(-.263,.032,.014,.018),Vector4(-.245,.033,.052,.054),
+  Vector4(-.215,.031,.076,.074),Vector4(-.173,.032,.088,.084),
+  Vector4(-.127,.035,.096,.092),Vector4(-.082,.039,.102,.100),
+  Vector4(-.035,.041,.107,.105),Vector4(.013,.044,.111,.112),
+  Vector4(.058,.045,.114,.116),Vector4(.104,.043,.114,.115),
+  Vector4(.148,.039,.107,.104),Vector4(.187,.032,.090,.085),
   Vector4(.222,.020,.061,.055),Vector4(.250,.014,.029,.031),
   Vector4(.261,.014,.009,.010)
  ]
  Meshes.loft(body,body_rings,fur,underfur,coat,48)
  _opossum_guard_hair(body,body_rings,fur,underfur,index)
- var head := _pivot(body,Vector3(0,.060,-.219))
+ var head := _pivot(body,Vector3(0,.024,-.225))
  head.name = "Skull"
  var face_fur := Meshes.material(Meshes.FUR,false,1.36)
  face_fur.set_shader_parameter("opossum_face",true)
  Meshes.loft(head,[
   Vector4(-.144,-.029,.009,.007),Vector4(-.138,-.028,.020,.010),
   Vector4(-.126,-.023,.028,.016),Vector4(-.112,-.019,.036,.023),
-  Vector4(-.094,-.011,.047,.034),Vector4(-.075,-.003,.055,.044),
-  Vector4(-.052,.007,.066,.053),Vector4(-.029,.018,.072,.062),
+  Vector4(-.094,-.011,.044,.034),Vector4(-.075,-.003,.054,.045),
+  Vector4(-.052,.007,.065,.055),Vector4(-.029,.018,.072,.063),
   Vector4(-.004,.024,.074,.065),Vector4(.024,.024,.072,.062),
   Vector4(.051,.019,.064,.054),Vector4(.075,.009,.046,.040),
   Vector4(.103,.006,.019,.022)
@@ -81,6 +82,8 @@ func opossum_model(index: int = 0) -> Dictionary:
   Vector4(-.040,-.023,.049,.016),Vector4(-.010,-.018,.053,.018),
   Vector4(.020,-.010,.048,.017),Vector4(.046,-.004,.032,.015)
  ],Color("#c2ae9d"),Color("#908276"),Meshes.material(Meshes.FUR,false,1.3),32,.83)
+ var mouth := _pivot(jaw,Vector3(0,-.017,0))
+ _opossum_mouth(mouth)
  var face_detail := SphereMesh.new()
  face_detail.radial_segments = 24
  face_detail.rings = 12
@@ -92,7 +95,7 @@ func opossum_model(index: int = 0) -> Dictionary:
  var vibrissae := Forms.start()
  for side: float in [-1.0,1.0]:
   _opossum_ear(head,side)
-  var eye := Vector3(side*.036,.026,-.077)
+  var eye := Vector3(side*.037,.025,-.077)
   var outward := Vector3(side*.73,.26,-.63).normalized()
   var rim := _piece(head,Color("#3e322f"),eye,Vector3(.025,.020,.011))
   var eye_frame := Basis.looking_at(-outward,Vector3.UP)
@@ -133,6 +136,57 @@ func opossum_model(index: int = 0) -> Dictionary:
  return {"node":possum,"body":body,"head":head,"jaw":jaw,"tail":tail,"tail_skin":tail_skin,
   "legs":limbs.legs,"paws":limbs.paws}
 
+
+func _opossum_features(head: Node3D, jaw: Node3D) -> void:
+ # The supplied muzzle and chin form one continuous mesh. A separate chin
+ # lets the animal expose a dark mouth and teeth without moving its nose.
+ var chin := Meshes.loft(jaw,[
+  Vector4(-.118,-.009,.006,.004),Vector4(-.108,-.010,.014,.008),
+  Vector4(-.081,-.011,.025,.012),Vector4(-.054,-.010,.033,.014),
+  Vector4(-.023,-.007,.039,.016),Vector4(.008,-.006,.040,.013),
+  Vector4(.030,-.002,.027,.010)
+ ],Color("#b3a99e"),Color("#a69c92"),null,28)
+ var chin_skin := StandardMaterial3D.new()
+ chin_skin.albedo_color = Color("#c2b8ad")
+ chin_skin.roughness = .91
+ chin.material_override = chin_skin
+ chin.scale.x = .71
+ _opossum_mouth(jaw)
+ var whiskers := Forms.start()
+ var sphere := SphereMesh.new()
+ sphere.radial_segments = 22
+ sphere.rings = 12
+ for side: float in [-1.0,1.0]:
+  var eye := Vector3(.024*side-.001,-.022,-.100)
+  var outward := Vector3(side*.81,.18,-.56).normalized()
+  var globe := _piece(head,Color("#191512"),eye,Vector3(.019,.019,.013))
+  globe.basis = Basis.looking_at(-outward,Vector3.UP)*Basis.from_scale(globe.scale)
+  globe.mesh = sphere
+  var iris := globe.material_override.duplicate() as StandardMaterial3D
+  iris.roughness = .16
+  globe.material_override = iris
+  _piece(head,Color("#e8e4d6"),eye+.007*outward+Vector3(0,.003,-.001),Vector3.ONE*.0025)
+  _piece(head,Color("#714b4d"),Vector3(side*.005,-.069,-.163),Vector3(.006,.004,.004))
+  for i in 7:
+   var fan := float(i)-3.0
+   var base := Vector3(side*.014,-.062+.002*fan,-.137+fan*.003)
+   var tip := Vector3(side*(.090-.004*absf(fan)),-.068+fan*.013,-.129+fan*.016)
+   Forms.tube(whiskers,[base,base.lerp(tip,.54)+Vector3.UP*.006,tip],
+    [.00058,.00038,.00008],Color("#d4c8b5"),5)
+ _colored_detail(head,whiskers,.70,true)
+
+func _opossum_mouth(jaw: Node3D) -> void:
+ var mouth := Forms.start()
+ _piece(jaw,Color("#793f41"),Vector3(0,.001,-.060),Vector3(.036,.008,.092))
+ for side: float in [-1.0,1.0]:
+  Forms.tube(mouth,[Vector3(side*.008,0,-.107),Vector3(side*.015,.002,-.083),
+   Vector3(side*.020,.003,-.054),Vector3(side*.024,.003,-.019)],
+   [.0014,.0022,.0027,.0020],Color("#49302f"),7)
+  for i in 4:
+   var base := Vector3(side*(.010+.0026*i),0,-.099+.014*i)
+   Forms.tube(mouth,[base,base+Vector3.UP*(.012 if i==0 else .005)],
+    [.0029,.00038],Color("#d6c7a8"),7)
+ _colored_detail(jaw,mouth,.56)
 
 func _opossum_guard_hair(parent: Node3D, rows: Array[Vector4], fur: Color, underfur: Color,
                         index: int, leg: bool = false) -> MeshInstance3D:
@@ -199,7 +253,7 @@ func _opossum_guard_hair(parent: Node3D, rows: Array[Vector4], fur: Color, under
 
 
 func _opossum_ear(head: Node3D, side: float) -> void:
- var ear := _pivot(head,Vector3(side*.065,.065,.013))
+ var ear := _pivot(head,Vector3(side*.067,.073,-.003))
  ear.name = "LeftPinna" if side<0.0 else "RightPinna"
  ear.rotation = Vector3(.15,side*-.52,side*-.31)
  # The outer rim curls forward around a dark recessed cup.

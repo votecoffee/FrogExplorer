@@ -73,8 +73,10 @@ func run() -> void:
  key(KEY_W,false)
  check(pilot.position.distance_to(start)>.08,"The deer walks under normal keyboard control")
  game.choose_character(game,seen[&"Opossum"])
+ check_ground_stride(&"Opossum")
  await check_opossum(pilot)
  game.choose_character(game,seen[&"PaintedTurtle"])
+ check_ground_stride(&"PaintedTurtle")
  await check_turtle_land(pilot)
  pilot.position=Vector3(0,-.30,0)
  pilot.velocity=Vector3.ZERO
@@ -166,6 +168,54 @@ func run() -> void:
  DirAccess.make_dir_recursive_absolute(path.get_base_dir())
  FileAccess.open(path,FileAccess.WRITE).store_string(JSON.stringify({"checks":checks,"failures":failures}, " "))
  await game.shutdown(0 if failures.is_empty() else 1)
+
+func check_ground_stride(id: StringName) -> void:
+ var avatar := FrogPilot.Wildlife.new()
+ avatar.configure(FrogPilot.Wildlife.ROSTER.find_custom(func(entry):return entry.id==id))
+ root.add_child(avatar)
+ var floor_hit := func(point: Vector3, _size: float) -> Dictionary:
+  return {"position":Vector3(point.x,0,point.z),"normal":Vector3.UP}
+ var supports := 0
+ var holds := 0
+ var recovered := {}
+ var stride := avatar.ground_stride
+ var turtle := id==&"PaintedTurtle"
+ for direction: Vector3 in [Vector3.BACK,Vector3.RIGHT,Vector3.FORWARD]:
+  avatar.release_footholds()
+  var velocity := direction*(.296 if turtle else .63)
+  for tick in 75:
+   avatar.position += velocity/60.0
+   avatar.animate(1.0/60,velocity,"LAND",false,"",0,Vector4.ZERO,Vector3.ZERO,floor_hit)
+   for leg in stride.legs:
+    var point: Vector3 = leg.palm.global_position
+    if leg.stance and leg.contact.is_finite():
+     supports += 1
+     if point.distance_to(leg.contact)<.002:holds+=1
+    elif point.y>leg.height*avatar.animal.scale.y+.009:
+     recovered[leg.palm]=true
+ check(supports>420 and holds>.90*supports,"%s holds ground contacts walking forward, sideways and backwards"%id)
+ check(recovered.size()==4,"%s lifts each foot during recovery"%id)
+ for tick in 155:
+  avatar.animate(1.0/60,Vector3.ZERO,"LAND",false,"",0,Vector4.ZERO,Vector3.ZERO,floor_hit)
+ check(avatar.idle_look.length()>.11,"%s looks around or samples a scent after stopping"%id)
+ avatar.animate(.1,Vector3.FORWARD,"SWIM",false,"",0,Vector4.ZERO,Vector3(.3,1,0))
+ check(stride.legs.all(func(leg):return not leg.contact.is_finite()),"%s releases all footholds on entering water"%id)
+ var draft := float(avatar.swim_tuning.draft)
+ avatar.position.y = -draft
+ avatar.animate(.40,Vector3.ZERO,"SWIM",false,"",0)
+ var nose: Vector3
+ if turtle:
+  var skull: Node3D = avatar.animal.get_meta("skull")
+  nose = skull.to_global(Vector3(0,.003,-.044))
+ else:
+  var head: Node3D = avatar.rig.head
+  nose = head.to_global(Vector3(0,-.069,-.16) if avatar.rig.has("skeleton") else Vector3(0,-.029,-.146))
+ check(avatar.camera_eye().y>.025 and nose.y>0 and avatar.animal.global_position.y<-.06,
+  "%s floats with its muzzle and first-person view above the water"%id)
+ if turtle:
+  avatar.position.y -= .15
+  check(avatar.camera_eye().y<-.06,"The turtle's first-person view follows it underwater")
+ avatar.free()
 
 func check_turtle_land(pilot: FrogPilot) -> void:
  pilot.reset_position()
@@ -344,6 +394,8 @@ func check_retriever(pilot: FrogPilot) -> void:
  key(KEY_K,false);key(KEY_W,false)
  check(pilot.mode=="SWIM" and pilot.position.y>surface-.16 and dog.paddling>.35 and avatar.paddle_tips().size()==2,
   "The retriever paddles at the surface with its forepaws")
+ check(avatar.camera_eye().y>surface and dog.head.global_position.y>surface and dog.loin.global_position.y<surface,
+  "The swimming retriever shows its head above the surface with the torso submerged")
  pilot.position=dry
  pilot.velocity=Vector3.ZERO
  var shakes := false
@@ -447,6 +499,18 @@ func check_retriever_footfalls(dog: FrogPilot.Wildlife.Retriever) -> void:
  dog.quaternion = original
  dog.release_footholds()
  check(raised,"Turning in place lifts and repositions the paws without forward input")
+ for tick in 160:
+  dog.pose(1.0/60.0,forward*.90,false,false,"",0.0,Vector3.ZERO)
+ var carried := dog.tail.rotation.x
+ for tick in 32:
+  dog.pose(1.0/60.0,Vector3.ZERO,false,false,"",0.0,Vector3.ZERO)
+ check(dog.jaw.rotation.x<-.036 and dog.tail.rotation.x>carried+.38,
+  "After a trot the retriever pants while lowering its tail")
+ for tick in 564:
+  dog.pose(1.0/60.0,Vector3.ZERO,false,false,"",0.0,Vector3.ZERO)
+ check(is_zero_approx(dog.exertion) and absf(dog.jaw.rotation.x)<.005 and dog.legs[2].paw.position.z<.14,
+  "The retriever settles its breathing and folds its hind legs forward into a sit")
+ dog.release_footholds()
 
 func check_muskrat(pilot: FrogPilot) -> void:
  var rat := pilot.animal_avatar

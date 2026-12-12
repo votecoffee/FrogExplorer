@@ -134,6 +134,10 @@ in the [GRCA illustrated study guide](https://grca.org/wp-content/uploads/2017/0
 The paw sweep and shake-off use high-speed observations of
 [domestic dog paddling](https://doi.org/10.1002/ar.24396) and
 [water shedding in mammals](https://pmc.ncbi.nlm.nih.gov/articles/PMC3481573/).
+The relaxed and raised tail positions and coat shading also reference the
+[Raad van Beheer breed photograph](https://www.houdenvanhonden.nl/hondenrassen/alle-rassen/fci-groep-8/golden-retriever/).
+The swimming waterline is based on a
+[retriever crossing open water](https://unsplash.com/it/foto/golden-retriever-in-acqua-durante-il-giorno-vdm1SFAqa9g).
 The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
 
 The new woodland visitors use authored models or procedural sprites. References
@@ -171,6 +175,8 @@ and the [U.S. Fish and Wildlife Service photo](https://www.fws.gov/rivers/media/
 The shoulder and haunch placement and low head at a walk were checked against
 [a side-on photograph in stride](https://commons.wikimedia.org/wiki/File:Didelphis_virginiana_189957925.jpg)
 and [shoulder cineradiography](https://doi.org/10.1111/j.1469-7998.1979.tb03423.x).
+The muzzle, ear profile, whiskers and guard hairs also draw on
+[Mark Wilson's foraging opossum](https://www.inaturalist.org/observations/78600167).
 The grasping posture and defensive roll draw on the [North Carolina Wildlife
 Resources Commission profile](https://www.ncwildlife.gov/media/2213/open).
 The surface paddle follows [Virginia opossum swimming kinematics](https://academic.oup.com/jmammal/article-abstract/74/2/275/1038958).
@@ -187,6 +193,10 @@ The staggered shell plates and dark plastron marking draw on the
 and the [COSEWIC Midland and Eastern painted turtle assessment](https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/midland-eastern-painted-turtle-2018.html).
 The basking posture and limb emergence from under the rim use the
 [Canadian Herpetological Society's Midland painted turtle photographs](https://canadianherpetology.ca/species/species_page.html?cname=Midland+Painted+Turtle).
+The red marginal markings and eye placement also reference the
+[painted turtle on grass](https://a-z-animals.com/animals/painted-turtle/).
+The surfacing pose references the
+[U.S. Fish and Wildlife Service photograph](https://www.fws.gov/sites/default/files/2021-10/KL_Painted%20Turtle.jpg).
 The diagonal rows and turning stroke use
 [painted turtle swimming measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC3052254/)
 and the [aquatic turning study](https://doi.org/10.1242/jeb.02488).

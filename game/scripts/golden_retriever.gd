@@ -53,6 +53,8 @@ var idle_seconds := 0.0
 var sit_blend := 0.0
 var wet := false
 var shake_remaining := 0.0
+var exertion := 0.0
+var tail_lift := 0.0
 
 func build_model() -> void:
  name = "GoldenRetriever"
@@ -218,6 +220,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
           action: String, remaining: float, swim_pose: Vector3, floor_probe := Callable(),
           jump_sample := 0.0, dry_ground := true) -> void:
  clock = fmod(clock+delta,TAU*10.0)
+ var active := swim_pose.y if swimming else smoothstep(.44,.88,Vector2(movement.x,movement.z).length())
+ exertion = move_toward(exertion,active,delta*(.44 if active>exertion else .115))
  var facing := global_basis.orthonormalized()
  var yaw := atan2(facing.z.x,facing.z.z)
  var turn_rate := clampf(angle_difference(last_yaw,yaw)/delta,-4.0,4.0) if delta>0.0 and is_finite(last_yaw) else 0.0
@@ -266,12 +270,18 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
     bow = smoothstep(0.0,.20,elapsed)*(1.0-smoothstep(.55,PLAY_DURATION,elapsed))
  bow *= 1.0-stride if not swimming else 0.0
  sniff *= 1.0-.56*stride if not swimming else 0.0
+ # Let the breathing settle over several seconds after a sustained trot.
+ var pant := exertion*(1.0-maxf(bark,sniff)) if not swimming else 0.0
+ var breath := sin(clock*16.4)*pant
+ var listen := fposmod(idle_seconds,11.0)
+ var attend := smoothstep(1.6,2.1,listen)*(1.0-smoothstep(3.1,3.9,listen))
+ attend -= .8*smoothstep(6.8,7.5,listen)*(1.0-smoothstep(8.8,9.6,listen))
  var swim_angle := swim_pose.x*TAU
- body.position = TORSO_AT+Vector3.UP*(.004*sin(clock*5.0)*(1.0-stride)-.016*sniff)
- body.rotation.x = -.32*bow+.013*cos(gait*2.0)*stride-.045*sniff
+ body.position = TORSO_AT+Vector3.UP*(.004*sin(clock*5.0)*(1.0-stride)-.041*sniff)
+ body.rotation.x = -.32*bow+.013*cos(gait*2.0)*stride-.12*sniff
  body.rotation.z = .036*sin(gait)*stride*(1.0-trot_blend)+.018*turn_rate*stride
- body.position += Vector3(0,-.118*sit,.025*sit)
- body.rotation.x += .48*sit
+ body.position += Vector3(0,-.137*sit+.0025*breath,.025*sit)
+ body.rotation.x += .38*sit
  if swimming:
   body.position.y += .008*cos(swim_angle*2.0)*paddling
   body.rotation.x = .10+.026*sin(swim_angle*2.0)*paddling
@@ -280,18 +290,26 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var back_effort := paddling*.5 if swimming else stride
  loin.rotation = Vector3(-.026*cos(2.0*back_cycle)*back_effort,.054*sin(back_cycle-.38)*back_effort,-body.rotation.z*.52)
  pelvis.rotation = Vector3(.035*sin(2.0*back_cycle-.52)*back_effort,.033*sin(back_cycle-.72)*back_effort,-body.rotation.z*.50)
- loin.rotation.x += .31*sit
+ loin.rotation.x += .41*sit
  pelvis.rotation.x += .24*sit
  _pose_head(bark,sniff,bow,stride,search)
  head.rotation.z = -.62*body.rotation.z
  if swimming:
   neck.rotation.x += .12+.075*paddling
   head.rotation.x -= .15
+  jaw.rotation.x = .064
  else:
   neck.rotation.x -= .11*trot_blend*stride+.34*sit
   head.rotation.x -= .035*trot_blend*stride+.19*sit
- _pose_tail(.16+.23*bow+.12*stride-.055*sniff,
-  -.09*bark+.055*sniff+.14*paddling+.48*sit,-.083*turn_rate*stride)
+  head.rotation.y += .30*attend
+  head.rotation.z += .14*attend
+  neck.rotation.y += .12*attend
+  jaw.rotation.x -= .085*pant+.038*breath
+  ears[0].rotation.z += .13*maxf(attend,0.0)
+  ears[1].rotation.z += .13*minf(attend,0.0)
+ tail_lift = move_toward(tail_lift,maxf(stride,maxf(bow,bark)),delta*3.5)
+ var wag := (.033+.14*tail_lift+.24*bow+.14*bark)*(1.0-.77*sit)
+ _pose_tail(wag,-.09*bark+.055*sniff+.14*paddling,-.083*turn_rate*stride,sit)
  if shake_remaining>0.0:
   _pose_shake(SHAKE_DURATION-shake_remaining)
  for leg in legs:
@@ -347,6 +365,7 @@ func _pose_bound(sample: float, airborne: bool, floor_probe: Callable) -> void:
  _pose_head(0.0,0.0,0.0,0.0)
  head.rotation.x -= .61*body.rotation.x-.048*reach
  head.rotation.z = 0.0
+ tail_lift = 1.0
  _pose_tail(.025,-.12*gather-.21*push-.15*tuck+.16*reach+.11*compression,0.0)
  for ear in ears:
   ear.rotate_object_local(Vector3.RIGHT,.22*push+.14*tuck-.17*compression)
@@ -397,12 +416,14 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
   pitch = .37*clearance*cos(swing*PI)*stride
   flex = clearance*stride
  if not leg.rear:
-  target.z -= bow*.084+.028*sit
+  target.z += .019*sit-bow*.084
  else:
-  target.z -= .113*sit
-  target.x += float(leg.side)*.014*sit
+  target.z = lerpf(target.z,.071+.012*float(leg.side),sit)
+  target.x += float(leg.side)*.021*sit
+  flex += 2.6*sit
  var grip := 1.0 if standing else smoothstep(0.0,.065,step)*(1.0-smoothstep(duty-.065,duty,step))
- grip *= 1.0-sit*(.90 if leg.rear else .35)
+ grip *= 1.0-.95*sit
+ if not leg.rear:grip *= 1.0-bow
  _apply_paw_pose(leg,target,pitch,stance,grip,floor_probe,flex)
 
 func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: bool, grip: float,
@@ -429,6 +450,8 @@ func release_footholds() -> void:
  last_yaw = NAN
  idle_seconds = 0.0
  sit_blend = 0.0
+ exertion = 0.0
+ tail_lift = 0.0
  wet = false
  shake_remaining = 0.0
  for leg in legs:
@@ -437,8 +460,8 @@ func release_footholds() -> void:
 func _pose_head(bark: float, sniff: float, bow: float, stride: float, search: float = 0.0) -> void:
  var sweep := sin(TAU*(search-.11))*sniff
  var breath := sin(5.0*TAU*search*CALL_DURATION)*sniff
- neck.rotation = Vector3(-.21*sniff+.055*bark,.18*sweep,.021*sweep)
- head.rotation.x = .15*bark-.26*sniff+.13*bow+.035*sin(gait)*stride+.024*breath
+ neck.rotation = Vector3(-.53*sniff+.055*bark,.18*sweep,.021*sweep)
+ head.rotation.x = .15*bark-.44*sniff+.13*bow+.035*sin(gait)*stride+.024*breath
  head.rotation.y = HEAD_YAW+.051*sin(clock*3.4)*(1.0-stride)*(1.0-sniff)+.21*sweep
  jaw.rotation.x = -.37*bark-.13*stride*(1.0-sniff)+.043*sniff
  for index in ears.size():
@@ -446,13 +469,16 @@ func _pose_head(bark: float, sniff: float, bow: float, stride: float, search: fl
   ears[index].rotation = Vector3(.11*stride*sin(gait+float(index)*.5)-.14*bark+.13*sniff,
    side*.055*sweep,side*.11*stride*cos(gait)+.063*sweep)
 
-func _pose_tail(wag: float, pitch: float, turn: float) -> void:
- # Lower the raised source pose into a rearward carriage. The plume follows
- # the base with a phase delay, with most lateral movement near the tip.
+func _pose_tail(wag: float, pitch: float, turn: float, sit := 0.0) -> void:
+ # The plume relaxes at rest and lines up with the back in
+ # motion. Compensate for the pelvis folding underneath the spine in a sit.
  var beat := clock*8.0
- tail.rotation = Vector3(.67+pitch+.04*cos(beat),sin(beat)*wag+turn,0)
- tail_middle.rotation = Vector3(.78-.34*pitch,sin(beat-.78)*wag*.45,0)
- tail_tip.rotation = Vector3(.34-.24*pitch,sin(beat-1.42)*wag*.36,0)
+ var carriage := lerpf(1.33,.71,tail_lift)
+ if paddling>0.0:carriage=lerpf(carriage,.86,paddling)
+ carriage = lerpf(carriage,.14,sit)
+ tail.rotation = Vector3(carriage+pitch+.022*cos(beat),sin(beat)*wag+turn+.18*sit,0)
+ tail_middle.rotation = Vector3(.93-.13*sit-.34*pitch,sin(beat-.78)*wag*.45+.21*sit,0)
+ tail_tip.rotation = Vector3(.38-.24*pitch,sin(beat-1.42)*wag*.36+.15*sit,0)
 
 func _sync_control_bones() -> void:
  for index in controls.size():

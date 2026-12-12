@@ -213,7 +213,8 @@ painted turtle and black rat snake; spotted salamander and adult green
 frog; and chickadee, mallard, Canada goose, great blue heron, downy
 woodpecker, and belted kingfisher. Each player chooses their own character.
 The golden retriever uses a bundled textured coat and articulated skeleton.
-It walks, trots, jumps and paddles at the water's surface. After swimming it
+It walks, trots, jumps and paddles at the water's surface. It pants after a
+sustained trot and relaxes its tail as it rests. After swimming it
 shakes off when you stop on dry ground. It sits after a longer pause and gets
 up when you move. Press **A / V** to bark, **Y / F** to sniff, or **B / G** for
 a play bow.
@@ -227,10 +228,12 @@ and wingbeat.
 The mallard and Canada goose paddle at the surface. Hold the right stick
 down or **K** to tip forward and dabble, then release to sit upright.
 The painted turtle crawls on land and rows with all four feet in the pond.
-Use the right stick or **I / K** to dive and surface. On land, press
+It slowly looks around when you stop on land. Use the right stick or
+**I / K** to dive and surface. On land, press
 **X / Space** or **A / V** to tuck under the shell and **B / G** to bask.
 Press **Y / F** to reach and snap at food on land or in water.
 The Virginia opossum walks, jumps, climbs trunks and paddles at the surface.
+At rest it sniffs the ground and pauses to listen.
 Press **A / V** to gape and hiss, **Y / F** to forage, or **B / G** to play
 dead on land. Move to get back up.
 The muskrat can also dive and surface with the right stick or **I / K**.

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
+const SURFACE = preload("res://shaders/painted_turtle.gdshader")
 const MODEL_PATH := "res://assets/woodland/painted_turtle.glb"
 const NECK_AT := Vector3(0,.041,-.115)
 const HEAD_AT := Vector3(0,.079,-.193)
@@ -9,8 +10,8 @@ const LIMB_SIZE := 3
 const FIRST_LIMB := 4
 const JAW := FIRST_LIMB+4*LIMB_SIZE
 # Shoulder/hip, elbow/knee and wrist/ankle in the normalized mesh.
-const FRONT := [Vector3(.074,.035,-.107),Vector3(.106,.021,-.135),Vector3(.124,.008,-.163)]
-const HIND := [Vector3(.073,.030,.100),Vector3(.103,.019,.121),Vector3(.126,.006,.138)]
+const FRONT := [Vector3(.074,.035,-.107),Vector3(.111,.023,-.124),Vector3(.124,.008,-.163)]
+const HIND := [Vector3(.073,.030,.100),Vector3(.108,.021,.107),Vector3(.115,.012,.132)]
 
 static var skin_mesh: ArrayMesh
 
@@ -92,13 +93,29 @@ static func _skin_model() -> ArrayMesh:
  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
  var bones := PackedInt32Array()
  var weights := PackedFloat32Array()
+ var coordinates := PackedVector2Array()
+ var regions := PackedColorArray()
  for point in vertices:
   _assign_vertex(point,bones,weights)
+  var joint := bones[bones.size()-3]
+  var amount := 1.0-weights[weights.size()-4]
+  coordinates.append(Vector2(point.x,point.z))
+  regions.append(Color(point.y*10.0,amount if joint>=FIRST_LIMB else 0.0,amount if joint==1 else 0.0))
+ arrays[Mesh.ARRAY_TEX_UV2] = coordinates
+ arrays[Mesh.ARRAY_COLOR] = regions
  arrays[Mesh.ARRAY_BONES] = bones
  arrays[Mesh.ARRAY_WEIGHTS] = weights
  var result := ArrayMesh.new()
  result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
- result.surface_set_material(0,surface.mesh.surface_get_material(0))
+ var original := surface.mesh.surface_get_material(0) as StandardMaterial3D
+ if original and original.albedo_texture and original.normal_texture:
+  var surface_skin := ShaderMaterial.new()
+  surface_skin.shader = SURFACE
+  surface_skin.set_shader_parameter("pigment",original.albedo_texture)
+  surface_skin.set_shader_parameter("scales",original.normal_texture)
+  result.surface_set_material(0,surface_skin)
+ else:
+  result.surface_set_material(0,original)
  instance.free()
  return result
 
@@ -126,7 +143,18 @@ static func _assign_vertex(point: Vector3, bones: PackedInt32Array, weights: Pac
  var limb := (smoothstep(lateral_rim-.014,lateral_rim+.011,x)*
   (1.0-smoothstep(.023,.042,point.y))*smoothstep(.044,.080,x)*
   smoothstep(.063,.111,absf(point.z)))
- var station := smoothstep(profile[1].x-.011,profile[1].x+.011,x)+smoothstep(profile[2].x-.009,profile[2].x+.008,x)
+ # The inner toes lie medial to the wrist. Bind them along the limb's
+ # length so the whole web stays with its palm through the recovery arc.
+ var depth := absf(point.z)
+ var web := smoothstep(.093,.112,depth) if rear else smoothstep(.129,.155,depth)
+ web *= smoothstep(.064,.085,x)*(1.0-smoothstep(.016,.032,point.y))
+ limb = maxf(limb,web)
+ var upper: Vector3 = profile[1]-profile[0]
+ var forearm: Vector3 = profile[2]-profile[1]
+ var relative: Vector3 = Vector3(x,point.y,point.z)-profile[1]
+ var station := smoothstep(-.012,.013,relative.dot(upper.normalized()))
+ station += smoothstep(-.014,.010,(relative-forearm).dot(forearm.normalized()))
+ station = maxf(station,web*smoothstep(.103 if rear else .139,.127 if rear else .166,depth)*2.0)
  var joint := mini(floori(station),1)
  var next := station-joint
  var index := (2 if point.x>0.0 else 0)+(1 if rear else 0)

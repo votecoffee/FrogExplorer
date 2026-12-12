@@ -11,6 +11,9 @@ void fragment() {
   smoothstep(0.015, 0.09, texel.g - texel.b);
  float brightness = dot(texel, vec3(0.2126, 0.7152, 0.0722));
  vec3 honey = mix(vec3(brightness), texel, 0.57) * vec3(0.94, 1.0, 0.98);
+ // Keep the warm saddle while opening the lighter feathering and ruff.
+ float fringe = smoothstep(0.32, 0.75, brightness);
+ honey = mix(honey, vec3(brightness) * vec3(1.11, 1.04, 0.87), 0.44 * fringe);
  ALBEDO = mix(texel, honey, fur);
  NORMAL_MAP = texture(coat_normal, UV).rgb;
  ROUGHNESS = coat_roughness;

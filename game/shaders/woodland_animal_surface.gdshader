@@ -142,6 +142,8 @@ void fragment() {
    tone *= 0.96 + 0.09 * mottling + fine * 0.13 * (strands - 0.5);
    tone = mix(tone, tone * vec3(0.31, 0.26, 0.23), eye_mask * 0.88);
    tone = mix(tone, tone * (0.21 + 0.27 * mottling), crown * 0.89);
+   float ruff = smoothstep(0.33, 0.66, UV.y + 0.10 * (mottling - 0.5) + 0.08 * side);
+   tone = mix(tone, vec3(0.090, 0.082, 0.074) * (0.6 + mottling), ruff);
   }
   if (deer_throat) {
    float around = abs(fract(UV.x + 0.5) - 0.5);
@@ -188,7 +190,9 @@ void fragment() {
     tone = mix(tone, vec3(0.80, 0.60, 0.17), max(1.0 - smoothstep(0.78, 1.0, post_eye), jaw * fade));
    } else {
     tone = mix(tone, vec3(0.74, 0.51, 0.12), upper * fade);
-    tone = mix(tone, vec3(0.62, 0.24, 0.092), jaw * fade * 0.86);
+    tone = mix(tone, vec3(0.56, 0.068, 0.021), jaw * fade * 0.91);
+    float stripe = abs(flank - 0.412 - 0.014 * sin(UV.y * 13.0));
+    tone = mix(tone, vec3(0.41, 0.052, 0.019), (1.0 - smoothstep(0.008, 0.025, stripe)) * fade);
    }
   }
  } else if (surface_type == 2) {
@@ -272,9 +276,10 @@ void fragment() {
   float rim_panel = fract(rim_station) - 0.5;
   float rim_variety = hair_hash(vec2(floor(rim_station), 17.0));
   float marginal_seam = (1.0 - smoothstep(0.015, 0.043, abs(abs(rim_panel) - 0.5))) * edge;
-  float rim_arc = length(vec2((rim_panel + (rim_variety - 0.5) * 0.13) * 3.05, (side - 0.281) * 19.0));
-  float rim = smoothstep(0.53, 0.64, rim_arc) * (1.0 - smoothstep(0.75, 0.87, rim_arc));
-  rim *= smoothstep(0.218, 0.241, side + 0.009 * sin(rim_station * TAU));
+  float arc_height = side - 0.275 + 0.019 * sin(rim_station * 7.5);
+  float rim_arc = length(vec2((rim_panel + (rim_variety - 0.5) * 0.19) * 2.37, arc_height * 15.0));
+  float rim = smoothstep(0.40, 0.56, rim_arc) * (1.0 - smoothstep(0.72, 0.89, rim_arc));
+  rim *= smoothstep(0.216, 0.241, side) * (1.0 - smoothstep(0.283, 0.32, side));
   float grain = fur_grain(UV * vec2(38.0, 49.0));
   float scute = length(vec2(fract(pleural) - 0.5, (side - step(shield, side) * 0.155) * 4.1));
   tone *= 0.87 + 0.21 * grain + 0.019 * sin(scute * 44.0 + grain * 0.9);

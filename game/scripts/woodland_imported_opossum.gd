@@ -7,7 +7,7 @@ const BODY_HEIGHT := .151
 const SCALE := Vector3(-.235,.266,-.370)
 const OFFSET := Vector3(-.032,.16032,.009)
 const SKULL := Vector3(0,.164,-.229)
-const JAW := Vector3(0,.093,-.264)
+const JAW := Vector3(0,.105,-.263)
 # These landmarks are measured on the supplied mesh after it is placed on the ground.
 const FRONT := [Vector3(.060,.148,-.146),Vector3(.053,.067,-.117),Vector3(.048,.024,-.157)]
 const REAR := [Vector3(.067,.154,.103),Vector3(.058,.073,.064),Vector3(.052,.025,.095)]
@@ -15,8 +15,9 @@ const TAIL := [Vector3(.007,.144,.191),Vector3(.001,.145,.227),Vector3(-.023,.13
  Vector3(-.081,.120,.349),Vector3(-.136,.107,.310),Vector3(-.158,.100,.249),
  Vector3(-.144,.108,.179)]
 const TAIL_START := 3
-# Counter the tight curl in the source pose while keeping a curved tip.
-const TAIL_REST_YAW := [.12,.28,1.03,.43,.34,.0]
+# Relative changes of tangent in the tightly curled source tail, from the
+# rump out to the tip. Leave some curvature in the last two caudal joints.
+const TAIL_REST_YAW := [.34,.43,1.31,.58,.26,.0]
 
 static var mesh: ArrayMesh
 
@@ -74,7 +75,7 @@ static func build_if_available(animal: Node3D) -> Dictionary:
 static func pose_tail(links: Array, bend: float) -> void:
  for index in links.size():
   var link: Node3D = links[index]
-  link.rotation.y = TAIL_REST_YAW[index]+bend*(.16+.038*index)
+  link.rotation.y = TAIL_REST_YAW[index]+bend*(.10+.052*index)
 
 static func _joint(parent: Node3D, skeleton: Skeleton3D, label: String, ancestor: int,
                    offset: Vector3) -> Node3D:
@@ -117,22 +118,32 @@ static func _build_mesh() -> ArrayMesh:
  var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
  for index in vertices.size():
   var position := vertices[index]*SCALE+OFFSET
-  # Keep the skull and cheekbones full while lengthening the nasal cone.
+  # Lower the high arched back and taper the nose. Lift only the underside
+  # of the fused chin so the independently hinged jaw seats below the palate.
   var t := clampf((-position.z-.263)/.069,0.0,1.0)
   var muzzle := t*t*(3.0-2.0*t)
   var slope := -6.0*t*(1.0-t)/.069
-  var width := 1.0-.18*muzzle
-  var depth := 1.0-.039*slope
-  var cross_slope := -.18*position.x*slope
-  vertices[index] = Vector3(position.x*width,position.y-BODY_HEIGHT,position.z-.039*muzzle)
+  var width := 1.0-.24*muzzle
+  var depth := 1.0-.052*slope
+  var cross_slope := -.24*position.x*slope
+  var at := Vector3(position.x*width,position.y,position.z-.052*muzzle)
+  var chin := smoothstep(.242,.293,-at.z)*(1.0-smoothstep(.35,.39,-at.z))
+  var back := smoothstep(-.225,-.083,at.z)
+  var height := 1.0-.30*chin*(1.0-smoothstep(.106,.145,at.y))-.29*back*smoothstep(.14,.20,at.y)
+  at.y = .14+(at.y-.14)*height
+  var pinna := smoothstep(.190,.225,at.y)*smoothstep(.030,.055,absf(at.x))
+  pinna *= smoothstep(.204,.240,-at.z)*(1.0-smoothstep(.270,.29,-at.z))
+  at.y += .016*pinna
+  vertices[index] = at-Vector3.UP*BODY_HEIGHT
   var normal := normals[index]/SCALE
   normal.x /= width
+  normal.y /= height
   normal.z = (normal.z-cross_slope*normal.x)/depth
   normals[index] = normal.normalized()
   if not tangents.is_empty():
    var address := index*4
    var tangent := Vector3(tangents[address],tangents[address+1],tangents[address+2])*SCALE
-   tangent = Vector3(width*tangent.x+cross_slope*tangent.z,tangent.y,depth*tangent.z).normalized()
+   tangent = Vector3(width*tangent.x+cross_slope*tangent.z,height*tangent.y,depth*tangent.z).normalized()
    tangents[address] = tangent.x
    tangents[address+1] = tangent.y
    tangents[address+2] = tangent.z
@@ -144,7 +155,14 @@ static func _build_mesh() -> ArrayMesh:
  material.metallic = 0.0
  material.roughness = .88
  material.normal_scale = .38
- material.albedo_color = Color("#e9dcd0")
+ material.albedo_color = Color("#fff1e2")
+ material.vertex_color_use_as_albedo = true
+ var colors := PackedColorArray()
+ for point in vertices:
+  var coat := smoothstep(-.255,-.19,point.z)*(1.0-smoothstep(.17,.23,point.z))
+  var soot := (1.0-smoothstep(-.074,.013,point.y))*coat
+  colors.append(Color.WHITE.lerp(Color("#797475"),soot))
+ arrays[Mesh.ARRAY_COLOR] = colors
  var result := ArrayMesh.new()
  _add_surface(result,arrays,material)
  _add_guard_hairs(result,arrays,material)
@@ -167,9 +185,8 @@ static func _assign(point: Vector3, bones: PackedInt32Array, weights: PackedFloa
  var neck_height := maxf(smoothstep(.048,.109,point.y),smoothstep(.219,.253,-point.z))
  var head := smoothstep(.175,.258,-point.z)*neck_height
  if head>0.0:
-  var jaw := smoothstep(.255,.291,-point.z)*(1.0-smoothstep(.084,.102,point.y))
-  bones.append_array([0,1,2,0])
-  weights.append_array([1.0-head,head*(1.0-jaw),head*jaw,0.0])
+  bones.append_array([0,1,0,0])
+  weights.append_array([1.0-head,head,0.0,0.0])
   return
  if _is_tail_region(point):
   var nearest := INF
@@ -186,8 +203,10 @@ static func _assign(point: Vector3, bones: PackedInt32Array, weights: PackedFloa
     along = t
   if nearest<.00125:
    var fade := smoothstep(.189,.231,point.z) if section==0 else 1.0
-   var blend := smoothstep(.21,.87,along)
-   var start := TAIL_START+section
+   # Cross-fade at the joint itself, not halfway along the preceding bone.
+   var joint := mini(section+int(along>=.5),TAIL.size()-1)
+   var blend := smoothstep(-.48,.48,section+along-joint) if joint>0 else 0.0
+   var start := TAIL_START+maxi(0,joint-1)
    bones.append_array([0,start,start+1,0])
    weights.append_array([1.0-fade,fade*(1.0-blend),fade*blend,0.0])
    return
@@ -241,7 +260,7 @@ static func _add_guard_hairs(result: ArrayMesh, arrays: Array, source_material: 
   var tip := root+flow*length+outward*length*rng.randf_range(.17,.39)
   var pixel := Vector2i(uv[i]*Vector2(image.get_size())).clamp(Vector2i.ZERO,image.get_size()-Vector2i.ONE)
   var base := (image.get_pixelv(pixel)*source_material.albedo_color).darkened(.03)
-  var silver := base.lerp(Color("#9d9388"),rng.randf_range(.12,.45)*maxf(.37,outward.y*.80))
+  var silver := base.lerp(Color("#dacfc0"),rng.randf_range(.20,.59)*maxf(.32,outward.y*.92))
   var points := PackedVector3Array([root,crest-across-outward*width,crest,crest+across-outward*width,tip])
   for index: int in [0,1,2,1,4,2,0,2,3,2,4,3]:
    coat.set_normal(outward)
