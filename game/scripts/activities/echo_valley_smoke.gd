@@ -125,9 +125,13 @@ func check_speech(panel: Control) -> void:
  # Feed a synthetic signal through the same AudioEffectCapture and record path.
  var mic: Node = panel.microphone
  mic._begin(test_signal(0.25), false)
- await create_timer(0.4).timeout
- check(meter.value > -18 and picker.disabled and find_button(panel, "Record").disabled,
-  "A microphone check displays the input level and locks the input selector")
+ check(picker.disabled and find_button(panel, "Record").disabled,
+  "A microphone check locks the input selector and record button")
+ # The audio thread and GUI update independently, especially in a warm headless launch.
+ var meter_deadline := Time.get_ticks_msec() + 1500
+ while meter.value <= -18 and Time.get_ticks_msec() < meter_deadline:
+  await process_frame
+ check(meter.value > -18, "The meter displays the input peak from the audio thread")
  click(panel, "Stop check")
  check("looks good" in status.text and mic.recording == null and AudioServer.get_bus_index(Microphone.BUS) == -1,
   "A level check releases its input bus and does not keep audio")
