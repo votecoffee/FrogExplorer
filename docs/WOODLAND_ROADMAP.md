@@ -45,6 +45,9 @@
   airy stems carrying three-petaled flowers. In deeper shallows, softstem
   bulrush stands above the surface on round stems with small side clusters
   of spikelets.
+- Beck's water-marigold grows in sheltered shallows. Its finely forked
+  underwater leaves give way to toothed leaves above the water, where buds,
+  yellow ray flowers, and spent heads top separate stems.
 - Spatterdock mixes submerged leaves with floating foliage, yellow flowers,
   and green pods. Broken mats of duckweed gather in coves, and both plants
   follow the small surface waves.

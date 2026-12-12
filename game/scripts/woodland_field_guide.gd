@@ -21,6 +21,7 @@ const PLANT_NAMES := {
  &"GiantBurReed":"Giant bur-reed", &"WaterStargrass":"Water stargrass", &"LargeLeafPondweed":"Large-leaf pondweed",
  &"CommonWaterweed":"Common waterweed", &"Coontail":"Coontail",
  &"SoftstemBulrush":"Softstem bulrush", &"NorthernWaterPlantain":"Northern water-plantain",
+ &"BecksWaterMarigold":"Beck's water-marigold",
  &"ScouringRush":"Scouring rush", &"AmericanWaterWillow":"American water-willow"
 }
 const ANIMAL_NAMES := {

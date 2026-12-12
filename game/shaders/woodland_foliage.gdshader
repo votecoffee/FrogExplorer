@@ -10,6 +10,7 @@ uniform float water_wave_scale = 0.0;
 uniform vec2 water_wave_origin = vec2(0.0);
 uniform bool free_floating = false;
 uniform bool underwater_current = false;
+uniform float submerged_stem_depth = 0.0;
 uniform bool loose_stems = false;
 uniform bool parallel_veins = false;
 
@@ -30,12 +31,14 @@ void vertex() {
  vec3 breeze = wind_strength * anchor * vec3(0.61 * gust + 0.27 * ripple + flutter,
   (0.12 * gust + flutter) * 0.28, 0.42 * gust - 0.19 * ripple);
  if (underwater_current) {
-  float bend = smoothstep(0.018, 0.53, VERTEX.y);
+  float bend = smoothstep(0.018, 0.53, VERTEX.y + submerged_stem_depth);
   float motion = loose_stems ? mix(0.24, 1.0, bend) : bend * bend;
   float flow = sin(dot(world_point.xz, vec2(0.38, 0.26)) - TIME * 0.63);
   float eddy = sin(dot(world_point.xz, vec2(-0.60, 0.45)) + TIME * 0.39);
-  breeze = wind_strength * motion * vec3(0.68 * flow + 0.19 * eddy,
+  vec3 current = wind_strength * motion * vec3(0.68 * flow + 0.19 * eddy,
    0.09 * eddy, 0.44 * flow - 0.23 * eddy);
+  // Stems modeled about the waterline transition from the current to wind above it.
+  breeze = submerged_stem_depth > 0.0 ? mix(current, breeze, smoothstep(-0.15, 0.035, VERTEX.y)) : current;
  }
  if (water_wave_scale > 0.0) {
   float surface_motion = free_floating ? 1.0 : smoothstep(-0.45, 0.0, VERTEX.y);

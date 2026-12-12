@@ -330,6 +330,8 @@ American water-willow rooted in the shallows. In both ponds, purple
 pickerelweed and broadleaf arrowhead rise from the shallows.
 Look for northern water-plantain's open flower clusters near the muddy
 edge and softstem bulrush's round stems farther out in quiet coves.
+Beck's water-marigold has finely divided leaves below the surface and
+toothed leaves with small yellow flowers above it.
 Look for spatterdock's notched floating leaves, yellow cups, and green seed
 pods. Thin reddish leaves grow on the same plant below the surface.
 Common duckweed collects in broken patches in quiet coves, with fine

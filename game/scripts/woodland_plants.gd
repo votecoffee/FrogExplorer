@@ -35,6 +35,7 @@ const WATERWEED := &"CommonWaterweed"
 const COONTAIL := &"Coontail"
 const BULRUSH := &"SoftstemBulrush"
 const WATER_PLANTAIN := &"NorthernWaterPlantain"
+const WATER_MARIGOLD := &"BecksWaterMarigold"
 const SCOURING_RUSH := &"ScouringRush"
 const WATER_WILLOW := &"AmericanWaterWillow"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
@@ -47,8 +48,8 @@ const AQUATIC_DEPTHS := {PICKEREL:.22,CELERY:.79,ARROWHEAD:.14}
 const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAIL]
 const EMERGENT_SPECIES := [BULRUSH,WATER_PLANTAIN]
 const BASE_AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
-const AQUATIC_SPECIES := BASE_AQUATIC_SPECIES+EMERGENT_SPECIES
-const AQUATIC_VARIANTS := [SPATTERDOCK,DUCKWEED,PONDWEED,WATERWEED,COONTAIL]+EMERGENT_SPECIES
+const AQUATIC_SPECIES := BASE_AQUATIC_SPECIES+EMERGENT_SPECIES+[WATER_MARIGOLD]
+const AQUATIC_VARIANTS := [SPATTERDOCK,DUCKWEED,PONDWEED,WATERWEED,COONTAIL]+EMERGENT_SPECIES+[WATER_MARIGOLD]
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD,SENSITIVE_FERN,ASTER,
  CARDINAL,CATTAIL,IRIS,SPICEBUSH]+CREEPING_SPECIES
 # Patch radius, minimum elevation above the water, and maximum elevation.
@@ -62,12 +63,14 @@ const UNDERSTORY_HABITAT := {
 const SPATTERDOCK_STEM_DEPTH := .92
 const STARGRASS_STEM_DEPTH := .72
 const PONDWEED_STEM_DEPTH := 1.04
-const SURFACE_STEM_DEPTHS := {SPATTERDOCK:SPATTERDOCK_STEM_DEPTH,STARGRASS:STARGRASS_STEM_DEPTH,PONDWEED:PONDWEED_STEM_DEPTH}
+const WATER_MARIGOLD_STEM_DEPTH := .68
+const SURFACE_STEM_DEPTHS := {SPATTERDOCK:SPATTERDOCK_STEM_DEPTH,STARGRASS:STARGRASS_STEM_DEPTH,
+ PONDWEED:PONDWEED_STEM_DEPTH,WATER_MARIGOLD:WATER_MARIGOLD_STEM_DEPTH}
 const SUBMERGED_HEIGHTS := {CELERY:.56,WATERWEED:.55,COONTAIL:.64}
 const COONTAIL_BED_CLEARANCE := .12
 const COONTAIL_RADIUS := .34
 const SHORE_PLANT_RADII := {SPATTERDOCK:.40,BUR_REED:.40,STARGRASS:.24,PONDWEED:.38,
- BULRUSH:.28,WATER_PLANTAIN:.30}
+ BULRUSH:.28,WATER_PLANTAIN:.30,WATER_MARIGOLD:.23}
 const DUCKWEED_PATCH_RADIUS := .145
 # The fronds clear the shallow wave mesh. Their root tips hang below it.
 const DUCKWEED_FROND_HEIGHT := .009
@@ -109,6 +112,12 @@ const SPICEBUSH_LEAF := [
  Vector2(0,0),Vector2(.32,.13),Vector2(.70,.32),Vector2(.96,.51),Vector2(.94,.66),
  Vector2(.68,.79),Vector2(.29,.90),Vector2(0,1),Vector2(-.27,.90),Vector2(-.65,.80),
  Vector2(-.92,.67),Vector2(-.95,.52),Vector2(-.71,.33),Vector2(-.34,.15)
+]
+const WATER_MARIGOLD_LEAF := [
+ Vector2(0,0),Vector2(.61,.19),Vector2(.95,.34),Vector2(.70,.38),Vector2(.96,.49),
+ Vector2(.67,.53),Vector2(.85,.64),Vector2(.49,.67),Vector2(.57,.78),Vector2(.25,.82),Vector2(0,1),
+ Vector2(-.23,.82),Vector2(-.57,.78),Vector2(-.46,.67),Vector2(-.85,.64),Vector2(-.64,.53),
+ Vector2(-.93,.49),Vector2(-.69,.38),Vector2(-.95,.33),Vector2(-.63,.18)
 ]
 const SPATTERDOCK_LEAF := [
  Vector2(0,0),Vector2(-.40,-.21),Vector2(-.76,-.18),Vector2(-.97,.10),
@@ -210,7 +219,7 @@ static func planting_batches(species: StringName, poses: Array, leaves: Material
 static func mesh_for(species: StringName, leaves: Material, variant: int = 0) -> ArrayMesh:
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -251,6 +260,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   BUR_REED: _bur_reed(surface,rng)
   STARGRASS: _stargrass(surface,rng)
   PONDWEED: _pondweed(surface,rng,variant)
+  WATER_MARIGOLD: _water_marigold(surface,rng,variant)
   WATERWEED: _waterweed(surface,rng,variant)
   COONTAIL: _coontail(surface,rng,variant)
   BULRUSH: _bulrush(surface,rng,variant)
@@ -1526,6 +1536,104 @@ static func _stargrass_flower(surface: SurfaceTool, center: Vector3, size: float
   var base := center+side*size*.062
   var tip := center+side*size*.145+Vector3.UP*size*.26
   Forms.tube(surface,[base,tip],[size*.024,size*.043],Color("#df992c"),4)
+
+static func _water_marigold(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var lean := _radial(phase)
+ var bank := lean.cross(Vector3.UP)
+ var reach := rng.randf_range(.044,.088)
+ var leaf_hue := Color("#486c32").lerp(Color("#71883f"),rng.randf_range(.14,.65))
+ var stem := Color("#637842")
+ var path := PackedVector3Array()
+ var radii := PackedFloat32Array()
+ for row in 8:
+  var t := row/7.0
+  var y := lerpf(-WATER_MARIGOLD_STEM_DEPTH,-.058,pow(t,.87))
+  var at := Vector3.UP*y+lean*reach*t+bank*.026*sin(t*PI*1.2)
+  path.append(at)
+  radii.append(lerpf(.0035,.0019,t))
+  if row>0:
+   var fan := (.035+.029*sin(t*PI*.82))*rng.randf_range(.87,1.14)
+   _water_marigold_fans(surface,at,phase+row*.48,fan,leaf_hue.lightened(.09*t))
+ var seam := path[-1]
+ for row in 2:
+  var at := seam+lean*(.009+.012*row)+Vector3.UP*(.100+.071*row)
+  path.append(at)
+  radii.append(.0018-.00021*row)
+  var leaf_phase := phase+.61+row*PI*.5
+  for side in 2:
+   var ray := _radial(leaf_phase+side*PI)
+   var length := rng.randf_range(.032,.046)*lerpf(1.0,.81,float(row))
+   var blade := at+ray*length+Vector3.UP*length*(.36-.13*row)
+   _outline_leaf(surface,WATER_MARIGOLD_LEAF,at,blade,ray.cross(Vector3.UP)*length*.22,
+    length*.077,leaf_hue.lightened(.12))
+ var tip := path[-1]+lean*.026+Vector3.UP*(.084+.018*variant)
+ path.append(tip)
+ radii.append(.0013)
+ Forms.tube(surface,path,radii,stem,6)
+ _water_marigold_head(surface,tip,phase,variant)
+
+static func _water_marigold_fans(surface: SurfaceTool, node: Vector3, phase: float,
+                                length: float, tint: Color) -> void:
+ # Two leaves divide at the stem into six main lobes with threadlike forks.
+ for leaf in 2:
+  for lobe in 3:
+   var ray := _radial(phase+leaf*PI+(lobe-1)*.72)
+   var edge := ray.cross(Vector3.UP)
+   var lift := -.15+.30*cos(phase+lobe*1.1)
+   var tip := node+(ray+Vector3.UP*lift)*length
+   Forms.leaflet(surface,node,tip,edge,.00146,.00056,tint)
+   for fork in 3:
+    var at := node.lerp(tip,.26+.22*fork)
+    for side: float in [-1.0,1.0]:
+     var prong := (ray*.61+edge*side*.77+Vector3.UP*(lift+.19*side)).normalized()
+     var middle := at+prong*length*(.29-.035*fork)
+     var end := middle+(prong*.80+ray*.20-Vector3.UP*.19)*length*.27
+     Forms.leaflet(surface,at,middle,edge,.00104,.00033,tint)
+     Forms.leaflet(surface,middle,end,edge,.00081,.00024,tint.lightened(.06))
+     var split := middle+(prong+edge*side*.36+Vector3.UP*.14)*length*.19
+     Forms.leaflet(surface,middle,split,edge,.00076,.00022,tint.darkened(.06))
+
+static func _water_marigold_head(surface: SurfaceTool, at: Vector3, phase: float, variant: int) -> void:
+ var green := Color("#6c7939")
+ Forms.cluster(surface,at,Vector3(.0048,.0039,.0048),phase,green,8,4)
+ for bract in 8:
+  var out := _radial(phase+bract*TAU/8)
+  var height := .0052 if variant==0 else .0009
+  Forms.leaflet(surface,at-Vector3.UP*.0032,at+out*.0064+Vector3.UP*height,
+   out.cross(Vector3.UP),.00165,.001,green.lightened(.12))
+ if variant==0:
+  Forms.cluster(surface,at+Vector3.UP*.004,Vector3(.0036,.0048,.0036),phase,Color("#c8a53b"),8,4)
+ elif variant==1:
+  var disk := at+Vector3.UP*.0036
+  Forms.cluster(surface,disk,Vector3(.0053,.0024,.0053),phase,Color("#c18c26"),11,4)
+  for floret in 23:
+   var ray := _radial(phase+floret*2.39996)
+   var center := disk+ray*.0046*sqrt((floret+.5)/23.0)+Vector3.UP*.0017
+   Forms.cluster(surface,center,Vector3(.00062,.0012,.00062),phase+floret,Color("#dcaa30"),5,2)
+  for ray_index in 8:
+   var ray := _radial(phase+ray_index*TAU/8.0)
+   var edge := ray.cross(Vector3.UP)
+   var base := disk+ray*.0042-Vector3.UP*.0015
+   var length := .0138+.0019*sin(ray_index*5.1)
+   var gold := Color("#e3b725").lightened(.13*sin(ray_index*3.2))
+   var shoulder := base+ray*length*.68+Vector3.UP*.0028
+   var end := base+ray*length+Vector3.UP*.0017
+   Forms.triangle(surface,base,shoulder-edge*.0027,shoulder,gold)
+   Forms.triangle(surface,base,shoulder,shoulder+edge*.0027,gold.lightened(.06))
+   Forms.triangle(surface,shoulder-edge*.0027,end-edge*.0015,shoulder,gold)
+   Forms.triangle(surface,shoulder,end-edge*.0015,end+edge*.0015,gold.lightened(.07))
+   Forms.triangle(surface,shoulder,end+edge*.0015,shoulder+edge*.0027,gold.lightened(.03))
+ else:
+  for seed in 8:
+   var out := _radial(phase+seed*TAU/8.0)
+   var edge := out.cross(Vector3.UP)
+   var base := at+out*.0026
+   var end := base+out*.0055+Vector3.UP*(.0075+.0012*sin(seed*3.1))
+   Forms.tube(surface,[base,end],[.00165,.0011],Color("#644e28"),5)
+   for side: float in [-1.0,1.0]:
+    var awn := end+out*.0024+edge*side*.0019+Vector3.UP*.007
+    Forms.tube(surface,[end,awn],[.00045,.00023],Color("#4e402b"),3)
 
 static func _pondweed(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var root := Vector3.DOWN*PONDWEED_STEM_DEPTH

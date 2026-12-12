@@ -2237,6 +2237,7 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  var current_link := true
  var coontail_clearance := true
  var emergent_bands := true
+ var marigold_forms := true
  for waterbody in beds.get_children():
   var large: bool = waterbody.name==&"WoodlandLake"
   var center: Vector2 = expansion.LAKE_CENTER if large else Vector2.ZERO
@@ -2267,6 +2268,12 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
      wave_link = wave_link and material!=null and is_equal_approx(material.get_shader_parameter("water_wave_scale"),wave_scale)
      wave_link = wave_link and material.get_shader_parameter("water_wave_origin")==wave_origin
      wave_link = wave_link and (material.get_shader_parameter("free_floating")==true)==(species==Plants.DUCKWEED)
+     if species==Plants.WATER_MARIGOLD:
+      marigold_forms = marigold_forms and material.get_shader_parameter("underwater_current")==true
+      marigold_forms = marigold_forms and is_equal_approx(material.get_shader_parameter("submerged_stem_depth"),
+       Plants.WATER_MARIGOLD_STEM_DEPTH) and (batch.layers & reflection.cull_mask)!=0
+      marigold_forms = marigold_forms and batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+      marigold_forms = marigold_forms and water_marigold_form(mesh,variant)
     elif species in Plants.SUBMERGED_HEIGHTS:
      var material := mesh.surface_get_material(0) as ShaderMaterial
      current_link = current_link and material!=null and material.get_shader_parameter("underwater_current")==true
@@ -2310,6 +2317,9 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
      var stem_base := foot.y-planting.basis.y.y*float(Plants.SURFACE_STEM_DEPTHS[species])
      rooted = rooted and absf(foot.y-level)<.001 and absf(stem_base-floor_pose.origin.y)<.001
      rooted = rooted and crown>level+.013
+     if species==Plants.WATER_MARIGOLD and large:
+      marigold_forms = marigold_forms and expansion.trail_distance(position)>=2.15
+      marigold_forms = marigold_forms and WoodlandWorld.WoodlandCreek.bank_distance(position)>=1.45
      for edge in 8:
       var rim := position+Vector2.from_angle(edge*TAU/8)*plant_radius
       var bed_at_rim: Transform3D = expansion.terrain_pose(rim)
@@ -2344,7 +2354,7 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
   emergent_bands = emergent_bands and emergent_depths.size()==2
   emergent_bands = emergent_bands and emergent_depths.get(Plants.BULRUSH,0.0)>emergent_depths.get(Plants.WATER_PLANTAIN,0.0)+.16
  check(beds.get_child_count()==2 and all_cohorts and beds.find_children("*","CollisionObject3D",true,false).is_empty(),
-  "Both waters have twelve kinds of nonblocking shoreline and aquatic plants")
+  "Both waters have every registered shoreline and aquatic plant without collision")
  check(correctly_rooted,"Aquatic plants sit at their habitat depths and leave the lily pad landing clear")
  var pond_surface: MeshInstance3D = pond.get_node("PondSurface")
  check(wave_link and pond_surface.mesh.surface_get_array_len(0)>1000,
@@ -2353,6 +2363,26 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
   "Rooted water plants bend in the current and loose coontail stays above the bed across its full spread")
  check(emergent_bands,
   "Bulrush grows in deeper water than water-plantain and both stands reflect clear of the creek approach")
+ check(marigold_forms,
+  "Water-marigold has submerged leaf fans, aerial leaves and flower stages with current and wave motion")
+
+func water_marigold_form(mesh: Mesh, variant: int) -> bool:
+ var arrays := mesh.surface_get_arrays(0)
+ var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var leaf_uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+ var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+ var underwater_leaves := 0
+ var aerial_leaves := 0
+ var yellow_rays := false
+ for index in vertices.size():
+  var y := vertices[index].y
+  if leaf_uv[index].y>=0.0 and y<-.020:
+   underwater_leaves += 1
+  if leaf_uv[index].y>=0.0 and y>.025 and y<.154:
+   aerial_leaves += 1
+  var tone := colors[index]
+  yellow_rays = yellow_rays or (y>.16 and tone.r>.83 and tone.g>.67 and tone.b<.25)
+ return underwater_leaves>8*aerial_leaves and aerial_leaves>30 and yellow_rays==(variant==1)
 
 func check_riparian_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  const Plants = WoodlandWorld.Plants

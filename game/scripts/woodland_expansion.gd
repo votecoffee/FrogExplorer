@@ -51,7 +51,9 @@ const REGIONAL_AQUATIC_BEDS := {
  Plants.BULRUSH:{"pond":[.38,1.41,-1.86,-.45], "lake":[3.30,2.60,1.12,-1.75,-.44,.28],
   "depths":Vector2(.39,.56),"depth_range":.19},
  Plants.WATER_PLANTAIN:{"pond":[.66,2.21,-2.66,-1.38], "lake":[2.93,1.82,.63,-.24,-2.04,-2.85],
-  "depths":Vector2(.14,.20),"depth_range":.13}
+  "depths":Vector2(.14,.20),"depth_range":.13},
+ Plants.WATER_MARIGOLD:{"pond":[.98,2.86,-.21,-2.44], "lake":[3.08,2.32,1.25,-2.78,-.57],
+  "depths":Vector2(.50,.62),"depth_range":.165}
 }
 const OAK_POINT := Vector2(24, -12.7)
 const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(33.7, -18.2)]
@@ -1365,6 +1367,9 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable, pond_reflection
   surface_leaves.set_shader_parameter("wind_strength",.052)
   surface_leaves.set_shader_parameter("water_wave_origin",Vector2(origin.x,origin.z))
   surface_leaves.set_shader_parameter("water_wave_scale",wave_scale)
+  var marigold := surface_leaves.duplicate() as ShaderMaterial
+  marigold.set_shader_parameter("underwater_current",true)
+  marigold.set_shader_parameter("submerged_stem_depth",Plants.WATER_MARIGOLD_STEM_DEPTH)
   var floating := surface_leaves.duplicate() as ShaderMaterial
   floating.set_shader_parameter("wind_strength",0.0)
   floating.set_shader_parameter("free_floating",true)
@@ -1374,6 +1379,8 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable, pond_reflection
     material = loose
    elif species in Plants.SUBMERGED_HEIGHTS:
     material = submerged
+   elif species==Plants.WATER_MARIGOLD:
+    material = marigold
    elif species in Plants.SURFACE_STEM_DEPTHS:
     material = surface_leaves
    elif species==Plants.DUCKWEED:
@@ -1384,7 +1391,7 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable, pond_reflection
     material = emergent
    for sample in Plants.planting_batches(species,layout[pool_name][species],material):
     var stand := _batch(waterbody,sample.label,sample.mesh,sample.poses,species)
-    if species in Plants.EMERGENT_SPECIES:
+    if species in Plants.EMERGENT_SPECIES or species==Plants.WATER_MARIGOLD:
      stand.layers |= LAKE_REFLECTION_SOURCES if large else pond_reflection_layer
      stand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
  _lake_water_lilies(beds.get_node("WoodlandLake"),water_at)
@@ -1652,7 +1659,7 @@ func _regional_aquatic_placements(waterbody: Dictionary, center: Vector2, pond_b
  var planting_rng := RandomNumberGenerator.new()
  planting_rng.seed = 627139 if large else 310413
  var occupied_surface := PackedVector2Array()
- for species: StringName in Plants.REGIONAL_AQUATIC_SPECIES+Plants.EMERGENT_SPECIES:
+ for species: StringName in Plants.REGIONAL_AQUATIC_SPECIES+Plants.EMERGENT_SPECIES+[Plants.WATER_MARIGOLD]:
   var profile: Dictionary = REGIONAL_AQUATIC_BEDS[species]
   var angles: Array = profile.lake if large else profile.pond
   var target_depth: float = profile.depths.y if large else profile.depths.x
@@ -1661,7 +1668,7 @@ func _regional_aquatic_placements(waterbody: Dictionary, center: Vector2, pond_b
   var occupied_bed := PackedVector2Array()
   var footprint: float = Plants.SHORE_PLANT_RADII.get(species,0.0)
   var submerged := species in Plants.SUBMERGED_HEIGHTS
-  var emergent := species in Plants.EMERGENT_SPECIES
+  var emergent := species in Plants.EMERGENT_SPECIES or species==Plants.WATER_MARIGOLD
   var patch_size := (10 if large else 8) if submerged else (7 if large else 5)
   for angle: float in angles:
    var spacing := (0.016 if large else 0.087)*(.83+.23*sin(angle*2.6))
