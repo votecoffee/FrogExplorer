@@ -1079,7 +1079,7 @@ func _understory() -> void:
    var batch := _batch(group,sample.label,sample.mesh,sample.poses,species)
    if species in wetland:
     batch.layers |= LAKE_REFLECTION_SOURCES
-   if species in wetland or species in Plants.CREEPING_SPECIES:
+   if species in wetland or species in Plants.CREEPING_SPECIES or species==Plants.SPICEBUSH:
     batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 func _clearing_edge_plants(clusters: Dictionary) -> void:
@@ -1252,11 +1252,22 @@ func _regional_understory(clusters: Dictionary) -> void:
    var offset := side*Creek.width(x)*(1.38 if species==Plants.DOGWOOD else 1.19)
    damper.append(Vector2(x,Creek.center(x)+offset))
   woodland[species] = damper
+ var shrub_sites := [Vector2(11.7,-5.65),Vector2(15.7,-.75),Vector2(24.3,-6.15),Vector2(29.3,-17.5),
+  shoreline_at(3.51).lerp(LAKE_CENTER,-.07),shoreline_at(2.62).lerp(LAKE_CENTER,-.06)]
+ for bank: Vector2 in [Vector2(21.17,1.87),Vector2(22.5,-1.85),Vector2(25.2,1.64),
+   Vector2(28.35,-1.64),Vector2(31.03,1.85),Vector2(33.51,1.82)]:
+  shrub_sites.append(_creek_bank_point(bank.x,bank.y))
+ woodland[Plants.SPICEBUSH] = shrub_sites
  var trail_clearance := func(point: Vector2) -> float:
   return minf(trail_distance(point),2.04*Creek.bank_distance(point))
- for species: StringName in Plants.REGIONAL_UNDERSTORY+Plants.CREEPING_SPECIES:
+ var shrub_clearance := func(point: Vector2) -> float:
+  if litter_sites.any(func(tree: Dictionary) -> bool: return point.distance_squared_to(tree.point)<.76*.76):
+   return 0.0
+  return trail_clearance.call(point)
+ for species: StringName in Plants.COLONY_SPECIES:
+  var clearance := shrub_clearance if species==Plants.SPICEBUSH else trail_clearance
   clusters[species].append_array(Plants.understory_colonies(
-   species,woodland[species],terrain_pose,815321,trail_clearance))
+   species,woodland[species],terrain_pose,815321,clearance))
 
 func _plant(batch: Array, support: Transform3D, size: float) -> void:
  batch.append(Plants.planting_pose(support,rng.randf_range(0,TAU),size,.012))

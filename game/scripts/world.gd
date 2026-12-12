@@ -209,6 +209,7 @@ func _ready():
  vegetation.name = "WoodlandVegetation"
  vegetation.surface_at = expansion.terrain_pose
  vegetation.field_guide = field_guide
+ vegetation.arrival_point = Vector2(spawn_point.x,spawn_point.z)
  vegetation.wetland_shoots = expansion.wetland_placements(false)
  for tree in trees:
   vegetation.tree_centers.append(tree.center)

@@ -437,12 +437,13 @@ func check_expanded_woodland(game) -> void:
  var understory := expansion.get_node("NativeUnderstory")
  check(pond.Trees.SPECIES.all(func(species):return grove.has_node(NodePath(species)))
   and pond.Plants.SPECIES.all(func(species):return understory.has_node(NodePath(species))),
-  "The route and lakeshore contain all twelve tree species and eighteen understory species")
+  "The route and lakeshore contain every woodland tree and understory species")
  check_regional_hardwoods(pond,expansion,grove,cover)
  check_understory_variants(pond,understory)
  check_lake_ground_cover(pond,expansion)
  check_wetland_bands(pond,expansion,understory)
  check_regional_understory(pond,expansion,understory)
+ check_spicebush(pond,expansion,understory)
  check_creeping_plants(understory)
  check_aquatic_plants(pond,expansion)
  check_riparian_plants(pond,expansion)
@@ -1901,7 +1902,7 @@ func check_regional_understory(pond: WoodlandWorld, expansion: Node3D, understor
  const Plants = WoodlandWorld.Plants
  const Creek = WoodlandWorld.WoodlandCreek
  var catalog := {}
- var species_list := Plants.REGIONAL_UNDERSTORY+Plants.CREEPING_SPECIES
+ var species_list := Plants.COLONY_SPECIES
  for species: StringName in species_list:
   catalog[pond.FieldGuide.PLANT_NAMES[species]] = species
  var clearing := {}
@@ -1935,6 +1936,48 @@ func check_regional_understory(pond: WoodlandWorld, expansion: Node3D, understor
  check(colonies,"Regional plants have colonies and field-guide entries around both waters")
  check(grounded and understory.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Regional colonies follow the ground at their habitat elevations and leave the trail clear")
+
+func check_spicebush(pond: WoodlandWorld, expansion: Node3D, understory: Node3D) -> void:
+ const Plants = WoodlandWorld.Plants
+ const Creek = WoodlandWorld.WoodlandCreek
+ var forms_fit := true
+ for variant in 3:
+  var label := String(Plants.SPICEBUSH) if variant==0 else "%s_%d"%[Plants.SPICEBUSH,variant+1]
+  var batch := understory.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if not batch:
+   forms_fit = false
+   continue
+  var mesh := batch.multimesh.mesh
+  var bounds := mesh.get_aabb()
+  var surface: Array = mesh.surface_get_arrays(0)
+  var coordinates: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV2]
+  var fruit_count := 0
+  for uv in coordinates:
+   if uv.y< -1.5:
+    fruit_count += 1
+  forms_fit = forms_fit and bounds.end.y>.91 and minf(bounds.size.x,bounds.size.z)>.56
+  forms_fit = forms_fit and (fruit_count>0)==(variant!=0)
+  forms_fit = forms_fit and batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+ var along_creek := 0
+ var clear := true
+ var label: String = pond.FieldGuide.PLANT_NAMES[Plants.SPICEBUSH]
+ var seen := {}
+ for name: String in pond.FieldGuide.PLANT_NAMES.values():
+  if name!=label:
+   seen[name] = true
+ for cell: Array in pond.field_guide.cells.values():
+  for specimen: Dictionary in cell:
+   if specimen.name!=label:
+    continue
+   var foot: Vector3 = specimen.base
+   var point := Vector2(foot.x,foot.z)
+   if Creek.bank_distance(point)>3.2:
+    continue
+   along_creek += 1
+   clear = clear and expansion.trail_distance(point)>=2.30
+   clear = clear and pond.field_guide.nearest(foot+Vector3.UP*.8,pond.global_position,.16,seen)==label
+ check(forms_fit and clear and along_creek>=4,
+  "Spicebush casts shade and grows leafy and fruiting forms along the creek within field-guide reach")
 
 func check_creeping_plants(understory: Node3D) -> void:
  const Plants = WoodlandWorld.Plants

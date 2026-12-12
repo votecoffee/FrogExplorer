@@ -20,6 +20,7 @@ const SENSITIVE_FERN := &"SensitiveFern"
 const JEWELWEED := &"SpottedJewelweed"
 const ASTER := &"NewEnglandAster"
 const DOGWOOD := &"RedOsierDogwood"
+const SPICEBUSH := &"NorthernSpicebush"
 const STRAWBERRY := &"WildStrawberry"
 const PARTRIDGEBERRY := &"Partridgeberry"
 const PICKEREL := &"Pickerelweed"
@@ -40,20 +41,23 @@ const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
 const BASE_UNDERSTORY := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL]
 const REGIONAL_UNDERSTORY := [TRILLIUM,GINGER,SENSITIVE_FERN,JEWELWEED,ASTER,DOGWOOD]
 const CREEPING_SPECIES := [STRAWBERRY,PARTRIDGEBERRY]
-const SPECIES := BASE_UNDERSTORY+REGIONAL_UNDERSTORY+CREEPING_SPECIES
+const COLONY_SPECIES := REGIONAL_UNDERSTORY+CREEPING_SPECIES+[SPICEBUSH]
+const SPECIES := BASE_UNDERSTORY+COLONY_SPECIES
 const AQUATIC_DEPTHS := {PICKEREL:.22,CELERY:.79,ARROWHEAD:.14}
 const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAIL]
 const EMERGENT_SPECIES := [BULRUSH,WATER_PLANTAIN]
 const BASE_AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
 const AQUATIC_SPECIES := BASE_AQUATIC_SPECIES+EMERGENT_SPECIES
 const AQUATIC_VARIANTS := [SPATTERDOCK,DUCKWEED,PONDWEED,WATERWEED,COONTAIL]+EMERGENT_SPECIES
-const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD,SENSITIVE_FERN,ASTER,CARDINAL,CATTAIL,IRIS]+CREEPING_SPECIES
+const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD,SENSITIVE_FERN,ASTER,
+ CARDINAL,CATTAIL,IRIS,SPICEBUSH]+CREEPING_SPECIES
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
  SENSITIVE_FERN:Vector3(.43,.055,.44), JEWELWEED:Vector3(.49,.052,.455),
  ASTER:Vector3(.58,.115,2.5), DOGWOOD:Vector3(.58,.128,.65),
- STRAWBERRY:Vector3(.62,.098,5.0), PARTRIDGEBERRY:Vector3(.54,.14,4.0)
+ STRAWBERRY:Vector3(.62,.098,5.0), PARTRIDGEBERRY:Vector3(.54,.14,4.0),
+ SPICEBUSH:Vector3(1.15,.10,3.15)
 }
 const SPATTERDOCK_STEM_DEPTH := .92
 const STARGRASS_STEM_DEPTH := .72
@@ -101,6 +105,11 @@ const ARROWHEAD_LEAF := [
  Vector2(-.35,.18),Vector2(-.66,.025),Vector2(-.78,.25),Vector2(-.68,.46),Vector2(-.42,.69)
 ]
 
+const SPICEBUSH_LEAF := [
+ Vector2(0,0),Vector2(.32,.13),Vector2(.70,.32),Vector2(.96,.51),Vector2(.94,.66),
+ Vector2(.68,.79),Vector2(.29,.90),Vector2(0,1),Vector2(-.27,.90),Vector2(-.65,.80),
+ Vector2(-.92,.67),Vector2(-.95,.52),Vector2(-.71,.33),Vector2(-.34,.15)
+]
 const SPATTERDOCK_LEAF := [
  Vector2(0,0),Vector2(-.40,-.21),Vector2(-.76,-.18),Vector2(-.97,.10),
  Vector2(-1.0,.45),Vector2(-.84,.75),Vector2(-.46,.94),Vector2(0,1.0),
@@ -120,18 +129,23 @@ static func understory_colonies(species: StringName, centers: Array, surface_at:
                                 seed: int, away_from_path := Callable()) -> Array[Transform3D]:
  var poses: Array[Transform3D] = []
  var rng := RandomNumberGenerator.new()
- rng.seed = seed+(REGIONAL_UNDERSTORY+CREEPING_SPECIES).find(species)*617
+ rng.seed = seed+COLONY_SPECIES.find(species)*617
  var habitat: Vector3 = UNDERSTORY_HABITAT[species]
  var creeping := species in CREEPING_SPECIES
+ var spicebush := species==SPICEBUSH
+ var shoots := 3 if spicebush else (4 if species==DOGWOOD else 6)
+ var clearance := 2.32 if spicebush else 1.84
  for center: Vector2 in centers:
   var phase := rng.randf_range(0.0,TAU)
-  for shoot in (4 if species==DOGWOOD else 6):
+  for shoot in shoots:
    var offset := Vector2.from_angle(phase+shoot*2.399963)*habitat.x*rng.randf_range(.17,1.0)
    var point := center+offset
-   if away_from_path.is_valid() and float(away_from_path.call(point))<1.84:
+   if away_from_path.is_valid() and float(away_from_path.call(point))<clearance:
     continue
    var foot: Transform3D = surface_at.call(point)
    if foot.origin.y<habitat.y or foot.origin.y>habitat.z or foot.basis.y.y<(.90 if creeping else .80):
+    continue
+   if spicebush and poses.any(func(plant: Transform3D) -> bool: return plant.origin.distance_squared_to(foot.origin)<.94*.94):
     continue
    var size := rng.randf_range(.75,1.16)
    if species==DOGWOOD:
@@ -196,7 +210,7 @@ static func planting_batches(species: StringName, poses: Array, leaves: Material
 static func mesh_for(species: StringName, leaves: Material, variant: int = 0) -> ArrayMesh:
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
-  +CREEPING_SPECIES+EMERGENT_SPECIES).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -227,6 +241,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   JEWELWEED: _jewelweed(surface,rng,variant)
   ASTER: _new_england_aster(surface,rng,variant)
   DOGWOOD: _dogwood(surface,rng,variant)
+  SPICEBUSH: _spicebush(surface,rng,variant)
   STRAWBERRY: _strawberry(surface,rng,variant)
   PARTRIDGEBERRY: _partridgeberry(surface,rng,variant)
   SPATTERDOCK: _spatterdock(surface,rng,variant)
@@ -940,6 +955,66 @@ static func _dogwood_leaves(surface: SurfaceTool, rng: RandomNumberGenerator, ro
     green = green.lerp(Color("#996b55"),rng.randf_range(.13,.42))
    _ribbon(surface,[blade,blade.lerp(tip,.38)+Vector3.UP*.012,blade.lerp(tip,.73),tip],
     .036,heading.cross(Vector3.UP),green)
+
+static func _spicebush(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ Forms.plant_roots(surface,Vector3.ZERO,.044,.21,6,771+variant,SOIL_TONE)
+ var phase := rng.randf_range(0.0,TAU)
+ var shoots := 4 if variant==1 else 3
+ for shoot in shoots:
+  var heading := _radial(phase+shoot*2.399963+rng.randf_range(-.28,.28))
+  var base := heading*rng.randf_range(.021,.087)+Vector3.DOWN*.013
+  var height := rng.randf_range(.88,1.34)+.23*variant
+  var spread := rng.randf_range(.29,.53)*lerpf(1.24,.91,variant*.5)
+  var arc := heading.cross(Vector3.UP)*rng.randf_range(-.084,.084)
+  var elbow := base+heading*spread*.25+Vector3.UP*height*.48+arc
+  var crown := base+heading*spread*.66+Vector3.UP*height*.78
+  var tip := base+heading*spread+Vector3.UP*height
+  var bark := Color("#4f4733").lerp(Color("#77714f"),rng.randf_range(.07,.63))
+  Forms.tube(surface,[base,elbow,crown,tip],[.019,.012,.006,.0019],bark,7)
+  _spicebush_twig(surface,rng,crown,tip,heading,variant,6)
+  for fork in 3:
+   var at := elbow.lerp(crown,(fork+.12)/3.0)
+   var side := -1.0 if fork%2==0 else 1.0
+   var outward := heading.rotated(Vector3.UP,side*rng.randf_range(.58,1.43))
+   var reach := rng.randf_range(.23,.41)
+   var bend := at+outward*reach*.59+Vector3.UP*reach*.53
+   var finish := at+outward*reach+Vector3.UP*reach*rng.randf_range(.72,1.23)
+   Forms.tube(surface,[at,bend],[.0069-.0011*fork,.0042],bark.lightened(.09),6)
+   _spicebush_twig(surface,rng,bend,finish,outward,variant,5)
+   if fork>0:
+    var spray := outward.rotated(Vector3.UP,-side*rng.randf_range(.89,1.51))
+    var sprig := bend+spray*rng.randf_range(.13,.22)+Vector3.UP*rng.randf_range(-.008,.072)
+    _spicebush_twig(surface,rng,bend,sprig,spray,variant,4)
+
+static func _spicebush_twig(surface: SurfaceTool, rng: RandomNumberGenerator, root: Vector3, tip: Vector3,
+                           heading: Vector3, variant: int, buds: int) -> void:
+ var bend := root.lerp(tip,.46)+Vector3.UP*.012
+ var stem := Color("#746f48")
+ Forms.tube(surface,[root,bend,tip],[.0041,.0026,.00125],stem,5)
+ for leaf in buds:
+  var t := (leaf+.23)/(buds-.54)
+  var node := root.lerp(bend,t/.46) if t<.46 else bend.lerp(tip,(t-.46)/.54)
+  var side := -1.0 if leaf%2==0 else 1.0
+  var forward := heading.rotated(Vector3.UP,side*rng.randf_range(.67,1.49))
+  var start := node+forward*rng.randf_range(.009,.017)+Vector3.UP*.004
+  var span := rng.randf_range(.081,.153)*lerpf(1.0,.67,smoothstep(.72,1.0,t))
+  var end := start+forward*span+Vector3.UP*span*rng.randf_range(-.36,.44)
+  var across := forward.cross(Vector3.UP).rotated(forward,rng.randf_range(-.39,.42))
+  var green := Color("#3b5e32").lerp(Color("#748e43"),rng.randf_range(.08,.78))
+  Forms.tube(surface,[node,start],[.0015,.00085],stem.lightened(.10),4)
+  _outline_leaf(surface,SPICEBUSH_LEAF,start,end,across*span*.224,span*.069,green)
+  if variant==0 or leaf>=buds-2 or rng.randf()>(.47 if variant==1 else .27):
+   continue
+  # The short fruit stalk grows out of the same node as the leaf petiole.
+  var fruit := node+forward*rng.randf_range(.012,.023)-Vector3.UP*rng.randf_range(.009,.019)
+  Forms.tube(surface,[node,fruit],[.00124,.00071],stem,4)
+  var size := rng.randf_range(.0039,.0053)
+  var tint := Color("#aa3329").lerp(Color("#c7482a"),rng.randf_range(.05,.82))
+  if variant==2:
+   tint = tint.lerp(Color("#9e8841"),rng.randf_range(.52,.94))
+  surface.set_uv2(Vector2(0,-2))
+  Forms.cluster(surface,fruit,Vector3(size,size*1.58,size*.94),t*13.0,tint,8,5)
+  surface.set_uv2(Vector2(-1,-1))
 
 static func _strawberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)

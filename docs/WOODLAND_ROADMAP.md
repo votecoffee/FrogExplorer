@@ -36,6 +36,8 @@
   dogwood grow along the creek, with wet gravel and sediment around the
   waterline. Bands of scouring rush occupy the damp bank while flowering
   American water-willow grows in the shallows beside it and in lake coves.
+- Northern spicebush fills the shrub layer around the pond and creek. Look
+  for alternate leaves on arching twigs, with small oval fruit on some shrubs.
 - Broadleaf cattails form beds in the pond and lake shallows. Northern blue
   flag has folded buds, veined violet flowers, and green capsules on the
   banks above the cattails and beside the creek mouth.
