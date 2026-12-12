@@ -1,6 +1,8 @@
 param([switch]$WithoutRos,[switch]$WithRos,[switch]$Editor,[switch]$Smoke,[switch]$TravelSmoke,[switch]$SizeSmoke,[switch]$RideSmoke,[string]$Place="",[switch]$HostLan,[string]$JoinLan="",[int]$LanPort=24970,[int]$DomainId=79,[string]$RosPrefix="",[switch]$ImportAssets)
 $ErrorActionPreference="Stop"
 . "$PSScriptRoot\project_paths.ps1"
+if (!$env:FROG_SPEECH_PYTHON -and $FrogSettings["speech_python"]) { $env:FROG_SPEECH_PYTHON = $FrogSettings["speech_python"] }
+if (!$env:FROG_SPEECH_MODEL -and $FrogSettings["speech_model"]) { $env:FROG_SPEECH_MODEL = $FrogSettings["speech_model"] }
 $Godot=Resolve-FrogGodot
 $EnginePython=(Get-Command python -ErrorAction Stop).Source
 $UseRos=(!$WithoutRos -and ($WithRos -or $FrogSettings['use_ros']))

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 FROG_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export FROG_SPEECH_PYTHON="${FROG_SPEECH_PYTHON:-$(python3 "$FROG_ROOT/scripts/settings.py" speech_python)}"
+export FROG_SPEECH_MODEL="${FROG_SPEECH_MODEL:-$(python3 "$FROG_ROOT/scripts/settings.py" speech_model)}"
 GODOT_BIN="${GODOT_BIN:-$(python3 "$FROG_ROOT/scripts/settings.py" godot)}"
 GODOT_BIN="${GODOT_BIN:-$(command -v godot4 || command -v godot || true)}"
 [[ -n "$GODOT_BIN" ]] || { echo 'Install Godot 4 and set GODOT_BIN.'; exit 1; }

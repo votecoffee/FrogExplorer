@@ -158,6 +158,38 @@ func check_speech(panel: Control) -> void:
  panel.close()
  check(mic.operation.is_empty() and mic.recording == null and AudioServer.get_bus_index(Microphone.BUS) == -1,
   "Leaving the Speech Lab stops an active capture and clears its audio")
+ panel.open_station("speech")
+ var analysis: Label = panel.body.find_child("PronunciationResult", true, false)
+ check("Expected  /" in analysis.text, "Speech Lab shows an IPA reference before recording")
+ check(find_button(panel, "Analyze").disabled, "Analysis requires a recording even when the backend is present")
+ if "--echo-model-smoke" in OS.get_cmdline_user_args():
+  await check_pronunciation_model(panel, mic, analysis)
+ panel.close()
+
+func check_pronunciation_model(panel: Control, mic: Node, analysis: Label) -> void:
+ if not panel.pronunciation.available():
+  check(false, "The explicitly requested model smoke has a local model and Python")
+  return
+ var word: Label = panel.body.find_child("SpeechWord", true, false)
+ var example := load(Curriculum.audio_path(word.text)) as AudioStreamWAV
+ mic._begin(example, true)
+ await create_timer(example.get_length() + .35).timeout
+ click(panel, "Stop recording")
+ if mic.recording == null:
+  check(false, "The reference voice produced a valid in-memory take")
+  return
+ var fireflies: int = panel.journal.fireflies
+ click(panel, "Analyze")
+ var deadline := Time.get_ticks_msec() + 65000
+ while panel.pronunciation.busy() and Time.get_ticks_msec() < deadline:
+  await process_frame
+ check("Expected  /" in analysis.text and "Model heard  /" in analysis.text,
+  "The real offline model returns sounds to the Speech Lab: " + analysis.text.get_slice("\n", 1))
+ check(panel.journal.fireflies == fireflies, "Model feedback leaves learning rewards independent")
+ click(panel, "Analyze")
+ click(panel, "Next word")
+ check(not panel.pronunciation.busy() and "Model heard" not in analysis.text and mic.recording == null,
+  "Changing words cancels the worker and clears the model result and take")
 
 func run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args() or not OS.has_environment("ECHO_VALLEY_TEST_SAVE"):

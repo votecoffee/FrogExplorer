@@ -6,6 +6,8 @@ signal beacon_changed(color: Color)
 const Curriculum = preload("res://scripts/activities/echo_valley_lessons.gd")
 const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
 const Microphone = preload("res://scripts/activities/echo_valley_microphone.gd")
+const Pronunciation = preload("res://scripts/activities/echo_valley_pronunciation.gd")
+const IPA_PATH := "res://data/echo_valley_ipa.json"
 const TITLES := {
  "lesson":"Learning Center", "placement":"Placement", "review":"Review",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "speech":"Speech Laboratory",
@@ -27,6 +29,11 @@ var feedback: Label
 var listen: Button
 var speech_meter: ProgressBar
 var speech_level: Label
+var pronunciation := Pronunciation.new()
+var pronunciation_words: Dictionary = {}
+var analysis_button: Button
+var analysis_summary: Label
+var analysis_target := ""
 var mode := ""
 var selected := 0
 var round_questions: Array[Dictionary] = []
@@ -95,6 +102,11 @@ func _ready() -> void:
  microphone = Microphone.new()
  add_child(microphone)
  microphone.level_changed.connect(_show_input_level)
+ add_child(pronunciation)
+ pronunciation.completed.connect(_analysis_finished)
+ var ipa_data: Variant = JSON.parse_string(FileAccess.get_file_as_string(IPA_PATH))
+ if ipa_data is Dictionary:
+  pronunciation_words = ipa_data
  hide()
 
 func _surface(fill: String, edge: String, width := 1, padding := 12) -> StyleBoxFlat:
@@ -144,6 +156,7 @@ func open_station(station := "") -> void:
 func close() -> void:
  if not visible:
   return
+ pronunciation.cancel()
  microphone.clear()
  audio_reference.stop()
  hide()
@@ -204,6 +217,7 @@ func _back() -> void:
 
 func _begin_screen(next_mode: String, subtitle := "") -> void:
  mode = next_mode
+ pronunciation.cancel()
  microphone.clear()
  audio_reference.stop()
  listen = null
@@ -543,6 +557,7 @@ func _speech() -> void:
  device_row.add_child(input)
  input.item_selected.connect(func(index: int) -> void:
   microphone.preferred_device = str(input.get_item_metadata(index))
+  _clear_analysis(word.text)
   microphone.clear_recording()
  )
  var status := _label(body, "Check your input or record the word, then listen back.", 17, MINT)
@@ -574,6 +589,11 @@ func _speech() -> void:
   microphone.play_recording()
  )
  playback.disabled = true
+ analysis_button = _button(row, "Analyze", _analyze)
+ analysis_button.disabled = true
+ analysis_summary = _label(body, "", 17, MINT)
+ analysis_summary.name = "PronunciationResult"
+ _clear_analysis(word.text)
  _label(body, "Recordings are cleared when you leave this screen.", 15, MINT)
 
  microphone.report = func(message: String, operation: String, can_play: bool) -> void:
@@ -584,6 +604,7 @@ func _speech() -> void:
   check.disabled = operation == "recording"
   record.disabled = operation == "checking"
   playback.disabled = busy or not can_play
+  analysis_button.disabled = busy or not can_play or not pronunciation.available()
   listen.disabled = busy
   next_word.disabled = busy
   chooser.disabled = busy
@@ -601,8 +622,9 @@ func _toggle_sound_guide() -> void:
 
 func _set_speech_word(word: Label, words: Array[String], step: int) -> void:
  audio_reference.stop()
- microphone.clear_recording()
  word.text = words[0 if step == 0 else posmod(words.find(word.text) + step, words.size())]
+ _clear_analysis(word.text)
+ microphone.clear_recording()
 
 func _refresh_devices(input: OptionButton, status: Label) -> void:
  input.clear()
@@ -613,6 +635,8 @@ func _refresh_devices(input: OptionButton, status: Label) -> void:
   input.set_item_metadata(input.item_count - 1, device)
  if index < 0:
   microphone.preferred_device = Microphone.DEFAULT_DEVICE
+  if is_instance_valid(analysis_summary) and analysis_summary.is_inside_tree():
+   _clear_analysis(analysis_target)
   microphone.clear_recording()
   status.text = "The previous microphone is unavailable. Choose an input."
  input.select(maxi(0, index))
@@ -625,4 +649,38 @@ func _show_input_level(db: float) -> void:
 
 func _toggle_microphone(take_recording: bool) -> void:
  audio_reference.stop()
+ if microphone.operation.is_empty():
+  _clear_analysis(analysis_target)
  microphone.toggle(take_recording)
+
+func _clear_analysis(word: String) -> void:
+ pronunciation.cancel()
+ analysis_target = word
+ analysis_button.text = "Analyze"
+ var expected := _expected_sounds()
+ var help := "Record one word, then compare with the local model." if pronunciation.available() else "Local model setup is optional. See the Echo Valley guide."
+ analysis_summary.text = expected + "\n" + help
+
+func _expected_sounds() -> String:
+ var phones := str(pronunciation_words.get(analysis_target, ""))
+ return "Expected  /%s/" % phones if not phones.is_empty() else "Expected sounds unavailable"
+
+func _analyze() -> void:
+ if pronunciation.busy():
+  _clear_analysis(analysis_target)
+ elif pronunciation.start(microphone.recording):
+  analysis_button.text = "Cancel analysis"
+  analysis_summary.text = _expected_sounds() + "\nListening with Pasketti Phonetic…"
+ else:
+  analysis_summary.text = _expected_sounds() + "\nCould not start the local analyzer."
+
+func _analysis_finished(result: Dictionary) -> void:
+ if mode != "speech" or not visible:
+  return
+ analysis_button.text = "Analyze"
+ if result.has("error"):
+  analysis_summary.text = _expected_sounds() + "\n" + str(result.error)
+ else:
+  analysis_summary.text = "%s\nModel heard  /%s/  ·  %.1f s\nCompare by listening back. The model can miss sounds." % [
+   _expected_sounds(), result.heard, float(result.get("seconds", 0))
+  ]

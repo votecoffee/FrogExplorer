@@ -375,7 +375,8 @@ In the optional Speech Laboratory, select your microphone and use **Check mic**
 to see the input level without keeping a recording. Choose **Record** and
 **Play my recording** to compare your take with the reference. **Next word**
 cycles through the selected pattern. The lab clears audio when you switch
-words or leave the screen.
+words or leave the screen. The optional local analyzer compares the expected
+sounds with what Pasketti Phonetic heard. See the [speech setup](docs/ECHO_VALLEY_SPEECH.md).
 See the [Echo Valley roadmap](docs/ECHO_VALLEY_ROADMAP.md) for the next milestones.
 
 Lily Code Garden opens each new board with a **Goal** and an empty Python
