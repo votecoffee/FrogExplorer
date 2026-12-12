@@ -4,8 +4,9 @@
 
 - Hills, hollows, and uneven banks shape the ground from Woodland Pond to
   Woodland Lake. A rocky creek runs below part of the trail and feeds the
-  lake at its west inlet. Patchy sandstone and slate outcrops break up the
-  steeper lake slopes. Shallow cobble riffles alternate with deeper pools.
+  lake at its west inlet. Fractured sandstone and shale beds step down the
+  steeper lake slopes, with angular fragments among the soil below.
+  Shallow cobble riffles alternate with deeper pools.
   Gravel collects in bars at the bends, and wakes split around the larger
   creek stones below layers of low clouds and high wisps.
 - Nearby crowns mix open and dense sprays, and the Great Oak tapers into

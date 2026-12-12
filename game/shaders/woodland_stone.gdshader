@@ -9,6 +9,9 @@ uniform float water_level = 0.0;
 uniform bool pebbles = false;
 uniform vec2 water_grade = vec2(0.0);
 uniform bool creek_pebbles = false;
+uniform bool bedded_outcrop = false;
+uniform vec4 bedding_plane = vec4(0.0, 1.0, 0.0, 0.0);
+uniform vec4 ground_grade = vec4(0.0);
 varying vec3 stone_position;
 varying vec3 stone_normal;
 varying vec3 world_position;
@@ -82,7 +85,12 @@ void fragment() {
   }
  } else {
   // Keep the sediment lines narrow and irregular, with larger breaks between beds.
-  float layer = (p.y + .13 * p.x - .055 * p.z + .052 * (coarse - .5)) * (stone_type==1 ? 13.1 : 6.4);
+  float bed_height = p.y + .13 * p.x - .055 * p.z;
+  if (bedded_outcrop) {
+   bed_height = dot(world_position, bedding_plane.xyz) - bedding_plane.w;
+   bed_height += 0.017 * (grain(world_position * vec3(1.1, 0.2, 1.1)) - 0.5);
+  }
+  float layer = (bed_height + .052 * (coarse - .5)) * (stone_type==1 ? 13.1 : 6.4);
   layer += 0.18 * sin(layer * 0.91) + 0.099 * sin(layer * 2.45);
   float phase = fract(layer);
   float aa = min(fwidth(layer),0.25);
@@ -93,7 +101,15 @@ void fragment() {
   tone *= 0.88 + 0.23 * stratum * exposed + 0.10 * coarse;
   tone *= 1.0 - bedding * exposed * breakup * (stone_type==1 ? .43 : .36);
   relief -= (stone_type==1 ? .013 : .016) * bedding * exposed * breakup;
-  if (stone_type==1) {
+  if (bedded_outcrop) {
+   float joint = dot(world_position.xz, vec2(0.64, -0.52));
+   joint += 0.075 * sin(world_position.y * 1.86) + 0.052 * (coarse - 0.5);
+   float crack = abs(fract(joint + 0.5) - 0.5);
+   float split = 1.0 - smoothstep(0.008, 0.029 + min(fwidth(joint), 0.12), crack);
+   float breaks = split * exposed * smoothstep(0.24, 0.69, coarse + stratum * 0.16);
+   tone *= COLOR.rgb * (1.0 - breaks * 0.36);
+   relief -= breaks * 0.012;
+  } else if (stone_type==1) {
    float quartz = 1.0 - smoothstep(0.012,0.036,abs(p.x + p.z * .68 - p.y * .24 - .63 + .045 * coarse));
    tone = mix(tone,vec3(.53,.51,.45),quartz * .49);
   }
@@ -106,7 +122,8 @@ void fragment() {
  float damp_height = world_position.y - level + .045 * (coarse - .5);
  float wet = 1.0 - smoothstep(.008,.127,damp_height);
  float algae = (1.0 - smoothstep(.013,.118,abs(damp_height + .022))) * smoothstep(.35,.66,coarse);
- float dust = (1.0 - smoothstep(.012,.34,world_position.y - ground_level)) * (.29 + .35 * coarse);
+ float bed_ground = ground_level + dot(world_position.xz - ground_grade.xy, ground_grade.zw);
+ float dust = (1.0 - smoothstep(.012,.34,world_position.y - bed_ground)) * (.29 + .35 * coarse);
  vec3 up = normalize(world_normal);
  float shelf = smoothstep(.02,.85,up.y);
  float colonies = grain(p * 8.4 + vec3(coarse * 1.36,2.5,1.7));

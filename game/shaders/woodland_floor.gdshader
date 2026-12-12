@@ -16,12 +16,12 @@ uniform vec2 lake_extent;
 
 varying vec2 floor_position;
 varying float floor_height;
-varying vec2 creek_sediment;
+varying vec2 sediment_masks;
 
 void vertex() {
  floor_position = exterior_tile ? UV : VERTEX.xz;
  floor_height = VERTEX.y;
- creek_sediment = exterior_tile ? UV2 : vec2(0.0);
+ sediment_masks = exterior_tile ? UV2 : vec2(0.0);
 }
 
 float ground_hash(vec2 cell) {
@@ -81,14 +81,16 @@ void fragment() {
  float shore = max(pond, lake);
  float elevation = floor_height + 0.10 * (detail - 0.5);
  float bare_bank = shore * (1.0 - smoothstep(0.055, mix(0.21, 0.44, lake), elevation));
- float creek = smoothstep(0.018, 0.78, creek_sediment.x * (0.91 + 0.18 * detail));
+ float creek = smoothstep(0.018, 0.78, sediment_masks.x * (0.91 + 0.18 * detail));
  float saturation = max(creek * 0.83, shore * (1.0 - smoothstep(-0.035, mix(0.13, 0.23, lake), elevation)));
  float bank_band = shore * (1.0 - smoothstep(0.045, 0.28, abs(elevation - 0.018)));
  vec3 landscape_normal = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
  float slope = 1.0 - clamp(landscape_normal.y, 0.0, 1.0);
  float debris = ground_noise(position * 1.94 + vec2(5.3, 14.1));
+ float talus = max(0.0, -sediment_masks.y) * smoothstep(0.08, 0.36, elevation);
+ talus *= smoothstep(0.12, 0.61, 0.68 * debris + 0.32 * detail);
  bare_bank = max(bare_bank, creek);
- float exposed = max(region.r, max(path, bare_bank * 0.95));
+ float exposed = max(max(region.r, talus * 0.88), max(path, bare_bank * 0.95));
  exposed = max(exposed, smoothstep(0.13, 0.36, slope + (debris - 0.5) * 0.08));
  float moss_cover = region.g * (1.0 - max(path * 0.93, bare_bank * 0.90));
  // Let patches switch texture alignment and scale without a lattice across the woods.
@@ -103,10 +105,15 @@ void fragment() {
  soil *= mix(vec3(1.12, 1.06, 0.94), vec3(0.73, 0.76, 0.73), saturation);
  if (creek > 0.002) {
   float grain = ground_noise(position * vec2(37.0, 27.0));
-  float coarse = smoothstep(0.09, 0.84, creek_sediment.y);
+  float coarse = smoothstep(0.09, 0.84, sediment_masks.y);
   vec3 silt_bed = vec3(0.203, 0.174, 0.133) * (0.76 + 0.35 * debris + 0.11 * grain);
   vec3 gravel_bed = vec3(0.265, 0.249, 0.213) * (0.56 + 0.59 * grain + 0.16 * debris);
   soil = mix(soil, mix(silt_bed, gravel_bed, coarse), creek * 0.70);
+ }
+ if (talus > 0.002) {
+  float grit = ground_noise(turn * vec2(19.1, 14.3));
+  vec3 gravel = mix(vec3(0.275, 0.241, 0.199),vec3(0.389, 0.352, 0.294), grit);
+  soil = mix(soil, gravel, 0.74 * talus);
  }
  float trampled = path * smoothstep(0.27, 0.79, 0.61 * detail + 0.39 * debris);
  soil *= mix(vec3(1.0), vec3(1.40, 1.27, 1.09), trampled);

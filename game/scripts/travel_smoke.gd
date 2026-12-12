@@ -426,16 +426,7 @@ func check_expanded_woodland(game) -> void:
   if surface:
    stone_types[surface.get_shader_parameter("stone_type")] = true
  check(stone_types.size()==3,"Lake boulders use granite, slate and sandstone surface profiles")
- var outcrops := expansion.get_node("LakesideOutcrops")
- var rock_layers := {}
- var grounded := outcrops.get_child_count()>=8
- for shelf: MeshInstance3D in outcrops.get_children():
-  var contact: Transform3D = expansion.terrain_pose(Vector2(shelf.position.x,shelf.position.z))
-  var surface := shelf.material_override as ShaderMaterial
-  grounded = grounded and shelf.position.y<contact.origin.y and shelf.get_child(0) is StaticBody3D
-  grounded = grounded and (shelf.layers & reflection.cull_mask)!=0
-  rock_layers[surface.get_shader_parameter("stone_type")] = true
- check(grounded and rock_layers.size()==2,"Sandstone and slate shelves are embedded in the slope and reflect in the lake")
+ check_lake_outcrops(pond,expansion,reflection.cull_mask)
  var forest_roots := expansion.get_node("ForestSurfaceRoots")
  check(forest_roots.get_child_count()==pond.Trees.SPECIES.size() and
   forest_roots.find_children("*","CollisionObject3D",true,false).is_empty(),
@@ -1795,6 +1786,62 @@ func check_regional_hardwoods(pond: WoodlandWorld, expansion: Node3D, grove: Nod
     if shoreline>1.0 and shoreline<1.24:
      shoreline_trees += 1
  check(shoreline_trees>=4,"The field guide indexes American sycamores on the dry side of the lake bank")
+
+func check_lake_outcrops(pond: WoodlandWorld, expansion: Node3D, reflection_mask: int) -> void:
+ var outcrops := expansion.get_node("LakesideOutcrops")
+ var types := {}
+ var embedded: bool = outcrops.get_child_count()==expansion.OUTCROP_SITES.size()*3
+ var bedding := Vector4.ZERO
+ for index in outcrops.get_child_count():
+  var shelf := outcrops.get_child(index) as MeshInstance3D
+  var body := shelf.get_child(0) as StaticBody3D
+  var collision := body.get_child(0) as CollisionShape3D
+  var shape := collision.shape as ConcavePolygonShape3D
+  var skin := shelf.material_override as ShaderMaterial
+  var contact: Transform3D = expansion.terrain_pose(Vector2(shelf.position.x,shelf.position.z))
+  var bounds := shelf.get_aabb()
+  var plane: Vector4 = skin.get_shader_parameter("bedding_plane")
+  if index%3==0:
+   bedding = plane
+  embedded = embedded and plane.is_equal_approx(bedding) and plane.y>.99 and skin.get_shader_parameter("bedded_outcrop")==true
+  embedded = embedded and shelf.position.y<contact.origin.y and (shelf.layers & reflection_mask)!=0
+  embedded = embedded and bounds.size.x>3.0 and bounds.size.x>bounds.size.y*2.0
+  embedded = embedded and shape!=null and shape.get_faces().size()==shelf.mesh.get_faces().size()
+  var supports := 0
+  for width: float in [-.23,.056,.22]:
+   var point := shelf.to_global(Vector3(bounds.size.x*width,bounds.end.y+.14,bounds.size.z*.19))
+   var hit := pond.ground_hit(point,point.y-2.8,1)
+   if hit.get("collider")==body and hit.normal.y>.59:
+    supports += 1
+  embedded = embedded and supports>=2
+  types[skin.get_shader_parameter("stone_type")] = true
+ check(embedded and types.size()==2,
+  "Sandstone and shale beds share layers, support the frog on their exposed surfaces and reflect in the lake")
+
+ var talus := expansion.get_node("LakesideTalus")
+ var plan: Array[Array] = expansion.talus_placements()
+ var total := 0
+ var grounded := talus.get_child_count()==plan.size()
+ for index in plan.size():
+  var batch := talus.get_child(index) as MultiMeshInstance3D
+  grounded = grounded and batch.multimesh.instance_count==plan[index].size()
+  total += plan[index].size()
+  for pose: Transform3D in plan[index]:
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var foot: Transform3D = expansion.terrain_pose(point)
+   grounded = grounded and foot.origin.y-pose.origin.y>.005 and foot.origin.y-pose.origin.y<.09
+   grounded = grounded and not is_finite(pond.water_level_at(point.x,point.y)) and expansion.trail_distance(point)>2.18
+ var soil_tiles := 0
+ for tile: MeshInstance3D in expansion.get_node("TerrainTiles").get_children():
+  if (tile.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2)==0:
+   continue
+  var masks: PackedVector2Array = tile.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  for mask: Vector2 in masks:
+   if mask.y<-.35:
+    soil_tiles += 1
+    break
+ check(grounded and total>115 and soil_tiles>=3 and talus.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Angular talus sits in gravelly soil below the lake outcrops and leaves the banks passable")
 
 func check_grounded_woodland(pond: WoodlandWorld, expansion: Node3D) -> void:
  var roots := pond.get_node("ClearingTreeRoots")

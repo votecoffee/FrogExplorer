@@ -57,6 +57,9 @@ const CREEK_STONES := [Vector4(20.8,.86,.653522,3.316867),Vector4(22.35,-.93,.89
  Vector4(28.5,1.03,.643697,5.099941),Vector4(29.63,.67,.734939,2.403261),
  Vector4(30.16,-.85,.949575,.159981),Vector4(32.37,1.03,.677741,4.081293),
  Vector4(34.16,-.78,.771749,2.376603)]
+# Center, bed width scale, and stone type for the lakeside formations.
+const OUTCROP_SITES := [Vector4(47.8,-49.35,2.45,2),Vector4(57.2,-51.65,2.8,2),
+ Vector4(75.42,-46.62,2.05,1),Vector4(85.4,-41.25,1.9,1),Vector4(95.6,-27.75,2.35,1)]
 const SAPLING_PLOTS := {
  Trees.BEECH:[Vector2(-7.8,4.5),Vector2(11.7,1.9),Vector2(18.9,-13.8),Vector2(27.1,-17.0),Vector2(50.2,-49.4)],
  Trees.HEMLOCK:[Vector2(-8.8,-4.5),Vector2(13.0,-15.6),Vector2(26.8,-11.5),Vector2(42.6,-30.9)],
@@ -220,9 +223,16 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
  var normals := PackedVector3Array()
  var colors := PackedColorArray()
  var uvs := PackedVector2Array()
- var sediment := PackedVector2Array()
+ var ground_masks := PackedVector2Array()
  var indices := PackedInt32Array()
- var creek_tile := Rect2(corner,Vector2.ONE*TILE_SIZE).intersects(Creek.REACH)
+ var area := Rect2(corner,Vector2.ONE*TILE_SIZE)
+ var creek_tile := area.intersects(Creek.REACH)
+ var fans := PackedVector4Array()
+ for site: Vector4 in OUTCROP_SITES:
+  var origin := Vector2(site.x,site.y)
+  if area.grow(site.z*3.6).has_point(origin):
+   var axis := _outcrop_axes(origin).z*site.z
+   fans.append(Vector4(site.x,site.y,axis.x,axis.z))
  var step := TILE_SIZE / steps
  var side := steps + 1
  var use_fallback := not floor_material is ShaderMaterial
@@ -236,8 +246,12 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
    var dz: float = ground_at.call(point.x, point.y - .15) - ground_at.call(point.x, point.y + .15)
    normals.append(Vector3(dx, .30, dz).normalized())
    uvs.append(point)
-   if creek_tile:
-    sediment.append(Creek.sediment(point,elevation))
+   if creek_tile or not fans.is_empty():
+    var mask := Creek.sediment(point,elevation) if creek_tile else Vector2.ZERO
+    if mask.x==0.0 and not fans.is_empty():
+     # Negative density marks dry talus and positive density marks creek gravel.
+     mask.y = -_talus_soil(point,fans)
+    ground_masks.append(mask)
    if use_fallback:
     var variation := .5+.5*sin(point.x*.413)*cos(point.y*.347)
     var grass := Color(.24,.35,.17).lerp(Color(.53,.62,.37),variation)
@@ -256,8 +270,8 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
  if use_fallback:
   arrays[Mesh.ARRAY_COLOR] = colors
  arrays[Mesh.ARRAY_TEX_UV] = uvs
- if creek_tile:
-  arrays[Mesh.ARRAY_TEX_UV2] = sediment
+ if not ground_masks.is_empty():
+  arrays[Mesh.ARRAY_TEX_UV2] = ground_masks
  arrays[Mesh.ARRAY_INDEX] = indices
  var mesh := ArrayMesh.new()
  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -593,7 +607,7 @@ func _rocks() -> void:
   formation.add_child(mesh)
   mesh.create_convex_collision()
   _rock_fragments(chips[kind],Vector2(rock.x,rock.z),scale,fragments)
- _rock_outcrops(chips,fragments)
+ _rock_outcrops()
  var skirts := Node3D.new()
  skirts.name = "LakeRockFragments"
  add_child(skirts)
@@ -602,37 +616,117 @@ func _rocks() -> void:
   chip.surface_set_material(0,Stone.material(kind,.20,-100.0,global_position.y))
   _batch(skirts,Stone.NAMES[kind],chip,chips[kind])
 
-func _rock_outcrops(chips: Array[Array], fragments: RandomNumberGenerator) -> void:
+func _rock_outcrops() -> void:
  var outcrops := Node3D.new()
  outcrops.name = "LakesideOutcrops"
  add_child(outcrops)
- # Align each group of shelves roughly along a contour on the exposed slope.
- var sites := [Vector4(47.8,-49.35,2.45,2),Vector4(57.2,-51.65,2.8,2),
-  Vector4(85.4,-41.25,1.9,1),Vector4(95.6,-27.75,2.35,1)]
- for index in sites.size():
-  var site: Vector4 = sites[index]
+ for index in OUTCROP_SITES.size():
+  var site: Vector4 = OUTCROP_SITES[index]
   var point := Vector2(site.x,site.y)
-  var normal := terrain_pose(point).basis.y
-  var downslope := Vector2(normal.x,normal.z).normalized()
-  var strike := downslope.orthogonal()
+  var axes := _outcrop_axes(point)
+  var strike := Vector2(axes.x.x,axes.x.z)
+  var downslope := Vector2(axes.z.x,axes.z.z)
   var kind := int(site.w)
+  var anchor := to_global(terrain_pose(point).origin)
+  var normal := Vector3(.030*sin(index*1.66),1.0,.030+.013*cos(index)).normalized()
+  var bedding := Vector4(normal.x,normal.y,normal.z,normal.dot(anchor)-.193*index)
   for layer in 3:
    var shift := float(layer-1)
-   var contact := point+strike*shift*site.z*.64+downslope*shift*site.z*.21
-   var bed := terrain_pose(contact).origin
-   var size := site.z*(1.0-.16*absf(shift)+.05*sin(index+layer*2.1))
-   var scale := Vector3(size*1.48,size*(.68+.17*cos(index+layer)),size*.95)
-   var yaw := atan2(-strike.y,strike.x)+.08*shift
+   var contact := point+strike*site.z*(.15*shift+.12*cos(index+layer))
+   contact += downslope*shift*site.z*.69
+   var bed := terrain_pose(contact)
+   var width := site.z*(2.23-.24*absf(shift)+.13*sin(index+layer*2.1))
+   var thickness := site.z*(.32+.05*cos(index+layer))
+   var reach := site.z*(.92+.13*sin(layer*2.1+index))
+   var root := bed.origin-Vector3.UP*thickness*.18
+   var floor_at := func(local: Vector2) -> float:
+    var at := root+axes*Vector3(local.x,0.0,local.y)
+    return terrain_pose(Vector2(at.x,at.z)).origin.y-root.y
    var shelf := MeshInstance3D.new()
-   shelf.name = "%s_%02d_%02d"%[Stone.NAMES[kind],index,layer]
-   shelf.mesh = Stone.rock_mesh(kind,33.41+index*1.6+layer*.49)
-   shelf.material_override = Stone.material(kind,.29+.095*layer,global_position.y+bed.y,global_position.y)
-   var basis := Basis.from_euler(Vector3(.08*sin(index),yaw,.12+shift*.034)).scaled_local(scale)
-   shelf.transform = Transform3D(basis,bed-Vector3.UP*scale.y*.19)
+   var rock_name := "Shale" if kind==1 else "Sandstone"
+   shelf.name = "%s_%02d_%02d"%[rock_name,index,layer]
+   shelf.mesh = Stone.ledge_mesh(Vector3(width,thickness,reach),index*1.71+layer*.83,14,floor_at)
+   var contact_world := to_global(bed.origin)
+   var skin := Stone.material(kind,.27+.08*layer,contact_world.y,global_position.y)
+   if kind==1:
+    skin.set_shader_parameter("base_tone",Color("#666c66"))
+   skin.set_shader_parameter("bedded_outcrop",true)
+   skin.set_shader_parameter("bedding_plane",bedding)
+   var grade := -Vector2(bed.basis.y.x,bed.basis.y.z)/maxf(bed.basis.y.y,.1)
+   skin.set_shader_parameter("ground_grade",Vector4(contact_world.x,contact_world.z,grade.x,grade.y))
+   shelf.material_override = skin
+   shelf.transform = Transform3D(axes,root)
    shelf.layers |= LAKE_REFLECTION_SOURCES
    outcrops.add_child(shelf)
-   shelf.create_convex_collision()
-   _rock_fragments(chips[kind],contact+downslope*.58,scale,fragments)
+   shelf.create_trimesh_collision()
+ _outcrop_talus()
+
+func _outcrop_axes(point: Vector2) -> Basis:
+ var normal := terrain_pose(point).basis.y
+ var downslope := Vector3(normal.x,0,normal.z).normalized()
+ return Basis(Vector3.UP.cross(downslope),Vector3.UP,downslope)
+
+static func _talus_soil(point: Vector2, fans: PackedVector4Array) -> float:
+ var density := 0.0
+ for fan: Vector4 in fans:
+  var offset := point-Vector2(fan.x,fan.y)
+  var axis := Vector2(fan.z,fan.w)
+  var scale := axis.length_squared()
+  var along := offset.dot(axis)/scale
+  if along<.62 or along>3.46:
+   continue
+  var across := absf(offset.cross(axis))/scale
+  var width := lerpf(.55,1.33,smoothstep(.85,3.17,along))
+  var edge := 1.0-smoothstep(width*.40,width,across)
+  var ends := smoothstep(.62,1.12,along)*(1.0-smoothstep(2.42,3.46,along))
+  density = maxf(density,edge*ends)
+ return density
+
+func _outcrop_talus() -> void:
+ var beds := Node3D.new()
+ beds.name = "LakesideTalus"
+ add_child(beds)
+ var layout := talus_placements()
+ for kind in [1,2]:
+  for coarse in 2:
+   var mesh := Stone.ledge_mesh(Vector3(1.05+coarse*.15,.52+coarse*.24,.87),kind*1.3+coarse*.67,5)
+   var skin := Stone.material(kind,.12+.054*coarse,-100.0,global_position.y)
+   if kind==1:
+    skin.set_shader_parameter("base_tone",Color("#717770"))
+   mesh.surface_set_material(0,skin)
+   var rock_name := "Shale" if kind==1 else "Sandstone"
+   var label := StringName("%s_%d"%[rock_name,coarse])
+   var batch := _batch(beds,label,mesh,layout[(kind-1)*2+coarse])
+   if batch and coarse==1:
+    batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    batch.layers |= LAKE_REFLECTION_SOURCES
+
+func talus_placements() -> Array[Array]:
+ var layout: Array[Array] = [[],[],[],[]]
+ var fragments := RandomNumberGenerator.new()
+ fragments.seed = 165417
+ for site: Vector4 in OUTCROP_SITES:
+  var center := Vector2(site.x,site.y)
+  var axes := _outcrop_axes(center)
+  var strike := Vector2(axes.x.x,axes.x.z)
+  var downslope := Vector2(axes.z.x,axes.z.z)
+  var kind := int(site.w)
+  for sample in 49:
+   var distance := lerpf(1.12,3.22,pow(fragments.randf(),1.42))
+   var spread := lerpf(.61,1.39,smoothstep(1.11,3.22,distance))
+   var lateral := fragments.randf_range(-spread,spread)+.21*sin(distance*6.3+site.x)
+   var point := center+site.z*(downslope*distance+strike*lateral)
+   var bed := terrain_pose(point)
+   if bed.origin.y<.089 or bed.basis.y.y<.62 or trail_distance(point)<2.2:
+    continue
+   var scale := lerpf(.085,.48,pow(fragments.randf(),1.43))
+   scale *= lerpf(.74,1.27,smoothstep(1.12,3.22,distance))
+   var basis := bed.basis*Basis(Vector3.UP,fragments.randf_range(0.0,TAU))
+   var dimensions := Vector3(1.09,fragments.randf_range(.76,1.18),fragments.randf_range(.62,1.17))*scale
+   var root := bed.origin-Vector3.UP*scale*.105
+   var coarse := int(scale>.23)
+   layout[(kind-1)*2+coarse].append(Transform3D(basis.scaled_local(dimensions),root))
+ return layout
 
 func _creek() -> void:
  var site := Node3D.new()
