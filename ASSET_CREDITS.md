@@ -85,8 +85,10 @@ blue heron guide](https://www.allaboutbirds.org/guide/GREAT_BLUE_HERON/id),
 [Animal Diversity Web's spotted salamander profile](https://animaldiversity.org/accounts/Ambystoma_maculatum/),
 [Butterflies and Moths of North America's tiger swallowtail guide](https://www.butterfliesandmoths.org/species/Papilio-glaucus),
 and the [Missouri Department of Conservation's water strider guide](https://mdc.mo.gov/discover-nature/field-guide/water-striders).
-MassWildlife's muskrat observations informed the tail slap and dive. The
-strider's escape hop follows the [National Park Service's water strider profile](https://home.nps.gov/articles/pecies-spotlight-water-strider.htm).
+MassWildlife's muskrat observations informed the tail slap and dive. The playable
+muskrat's tucked forefeet, alternating hind strokes, and trailing tail follow
+the [Missouri Department of Conservation's swimming observations](https://mdc.mo.gov/magazines/missouri-conservationist/2025-06/ask-mdc).
+The strider's escape hop follows the [National Park Service's water strider profile](https://home.nps.gov/articles/pecies-spotlight-water-strider.htm).
 The heron's slow wading, still hunting posture, and rapid strike follow the
 [Audubon field guide to the great blue heron](https://www.audubon.org/field-guide/bird/great-blue-heron).
 Its broad wings, folded neck, and trailing legs in flight follow the

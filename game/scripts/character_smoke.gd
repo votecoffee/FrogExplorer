@@ -88,6 +88,8 @@ func run() -> void:
  await wait(1.05)
  key(KEY_I,false)
  check(pilot.position.y>bottom+.13 and pilot.mode=="SWIM","The painted turtle can swim back toward the surface")
+ game.choose_character(game,seen[&"Muskrat"])
+ await check_muskrat(pilot)
  game.choose_character(game,seen[&"Chickadee"])
  pilot.reset_position()
  await wait(.12)
@@ -160,6 +162,53 @@ func run() -> void:
  FileAccess.open(path,FileAccess.WRITE).store_string(JSON.stringify({"checks":checks,"failures":failures}, " "))
  await game.shutdown(0 if failures.is_empty() else 1)
 
+func check_muskrat(pilot: FrogPilot) -> void:
+ var rat := pilot.animal_avatar
+ var surface := pilot.woodland.water_level_at(0.0,0.0)
+ var draft := float(rat.swim_tuning.draft)
+ pilot.reset_position(Vector3(0,surface-.17,0))
+ await wait(.95)
+ var head: Node3D = rat.rig.head
+ var nose: Node3D = rat.rig.nose
+ check(pilot.mode=="SWIM" and absf(pilot.position.y-(surface-draft))<.029 and nose.global_position.y>surface,
+  "The muskrat floats with its nose clear of the surface")
+ key(KEY_W)
+ await wait(.60)
+ var left_hind: Node3D = rat.feet[1]
+ var right_hind: Node3D = rat.feet[3]
+ var forepaw: Node3D = rat.feet[0]
+ var stroke := absf(left_hind.rotation.x-right_hind.rotation.x)
+ await wait(.08)
+ stroke=maxf(stroke,absf(left_hind.rotation.x-right_hind.rotation.x))
+ key(KEY_W,false)
+ var powered := Vector2(pilot.velocity.x,pilot.velocity.z).length()
+ check(powered>.96 and forepaw.rotation.x>.93 and stroke>.62,
+  "The muskrat accelerates with alternating hind strokes and tucked forepaws")
+ var coast_start: float=pilot.swim_phase
+ await wait(.25)
+ var glide := Vector2(pilot.velocity.x,pilot.velocity.z).length()
+ check(glide>powered*.50 and glide<powered*.82 and absf(pilot.swim_phase-coast_start)<.07,
+  "The muskrat coasts while its hind feet relax")
+ key(KEY_D)
+ await wait(.13)
+ key(KEY_D,false)
+ var tail: Node3D = rat.rig.tail
+ check(absf(tail.rotation.y)>.15,"The muskrat trails its rudder-like tail into a turn")
+ check_alternating_wakes(pilot,draft)
+ pilot.reset_position(Vector3(0,surface-.17,0))
+ await wait(.76)
+ key(KEY_K)
+ await wait(.67)
+ key(KEY_K,false)
+ var bottom := pilot.position.y
+ check(bottom<surface-.31 and pilot.swim_pitch>.1 and rat.paddle_effort>.43,
+  "Depth-down makes the muskrat dive and pitch forward while paddling")
+ key(KEY_I)
+ await wait(1.53)
+ key(KEY_I,false)
+ check(pilot.mode=="SWIM" and pilot.position.y>bottom+.19 and head.to_global(Vector3(0,.03,-.07)).y>surface-.02,
+  "Depth-up brings the muskrat back to the surface")
+
 func check_waterfowl(pilot: FrogPilot, surface: float) -> void:
  var name := pilot.character_name()
  var bird := pilot.animal_avatar
@@ -186,6 +235,16 @@ func check_waterfowl(pilot: FrogPilot, surface: float) -> void:
  var glide := Vector2(pilot.velocity.x,pilot.velocity.z).length()
  check(glide>speed*.50 and glide<speed*.87 and absf(pilot.swim_phase-phase)<.07,
   name+" coasts without another power stroke when movement is released")
+ check_alternating_wakes(pilot,draft)
+ key(KEY_K)
+ await wait(.50)
+ key(KEY_K,false)
+ check(pilot.swim_dabble>.87 and bill.global_position.y<surface-.05 and absf(pilot.position.y-(surface-draft))<.035,
+  name+" tips its bill underwater while the body stays afloat")
+ await wait(.30)
+ check(pilot.swim_dabble<.08 and bill.global_position.y>surface,name+" returns upright when depth-down is released")
+
+func check_alternating_wakes(pilot: FrogPilot, draft: float) -> void:
  # Check the two half-cycle wake events at a stable surface position.
  pilot.woodland.pond_ripples.clear()
  pilot.swim_kick_power=.8
@@ -196,11 +255,4 @@ func check_waterfowl(pilot: FrogPilot, surface: float) -> void:
  pilot.woodland._swim_wake_step(pilot,draft,.71)
  var ripples: Array = pilot.woodland.pond_ripples
  check(first_wakes==1 and ripples.size()==2 and ripples[0].center.distance_to(ripples[1].center)>.07,
-  name+" generates alternating wakes at the two feet")
- key(KEY_K)
- await wait(.50)
- key(KEY_K,false)
- check(pilot.swim_dabble>.87 and bill.global_position.y<surface-.05 and absf(pilot.position.y-(surface-draft))<.035,
-  name+" tips its bill underwater while the body stays afloat")
- await wait(.30)
- check(pilot.swim_dabble<.08 and bill.global_position.y>surface,name+" returns upright when depth-down is released")
+  pilot.character_name()+" generates alternating wakes at the two feet")

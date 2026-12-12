@@ -218,29 +218,45 @@ func muskrat_model(index: int = 0, walking: bool = false) -> Dictionary:
   Vector4(.120,-.034,.101,.078),Vector4(.201,-.039,.057,.042),Vector4(.238,-.046,.013,.011)
  ],coat,Color("#8a7967"),Meshes.material(Meshes.FUR))
  Meshes.loft(head,[
-  Vector4(-.146,-.017,.011,.009),Vector4(-.125,-.021,.041,.030),
-  Vector4(-.087,-.013,.061,.045),Vector4(-.035,.004,.080,.061),
-  Vector4(.023,.014,.087,.064),Vector4(.075,.005,.061,.058),Vector4(.106,-.002,.020,.017)
- ],Color("#655044"),Color("#897664"),Meshes.material(Meshes.FUR,false,1.30))
- _piece(head,Color("#392d2a"),Vector3(0,-.017,-.144),Vector3(.048,.035,.037))
+  Vector4(-.139,-.013,.024,.019),Vector4(-.130,-.015,.043,.030),
+  Vector4(-.112,-.016,.054,.037),Vector4(-.084,-.010,.068,.048),
+  Vector4(-.044,.001,.080,.058),Vector4(.006,.013,.086,.061),
+  Vector4(.049,.011,.080,.062),Vector4(.086,.000,.057,.051),Vector4(.108,-.003,.021,.019)
+ ],Color("#655044"),Color("#897664"),Meshes.material(Meshes.FUR,false,1.30),28)
+ var nose := _piece(head,Color("#392d2a"),Vector3(0,-.014,-.138),Vector3(.047,.033,.027))
  for side: float in [-1.0,1.0]:
-  _piece(head,coat,Vector3(side*.071,.056,.025),Vector3(.046,.054,.034))
-  _piece(head,Color("#b09275"),Vector3(side*.073,.062,.010),Vector3(.030,.038,.010))
-  _piece(head,Color("#231d1c"),Vector3(side*.079,.029,-.040),Vector3.ONE*.029)
-  for line in 2:
-   _link(head,Color("#ac9a82"),Vector3(side*.053,-.021,-.123),Vector3(side*(.123+.014*line),-.004-.030*line,-.152+.038*line),.003)
+  _piece(head,coat,Vector3(side*.072,.052,.034),Vector3(.037,.040,.033))
+  _piece(head,Color("#957865"),Vector3(side*.073,.058,.020),Vector3(.023,.024,.010))
+  _piece(head,Color("#231d1c"),Vector3(side*.079,.024,-.049),Vector3.ONE*.025)
+  for line in 4:
+   var spread := float(line)-1.5
+   _link(head,Color("#ad9580"),Vector3(side*.048,-.016+.003*spread,-.120+.003*spread),
+    Vector3(side*(.109+.011*absf(spread)),-.017+.014*spread,-.146+.015*spread),.0016)
  var tail := _pivot(rat,Vector3(0,-.046,.227))
- _taper(tail,[Vector3.ZERO,Vector3(.020,.014,.135),Vector3(.071,.002,.263),Vector3(.126,-.014,.404)],
-  [.027,.022,.013,.003],Color("#4b3d38"),7)
+ Meshes.loft(tail,[
+  Vector4(-.026,.001,.012,.016),Vector4(.012,.009,.012,.020),
+  Vector4(.065,.014,.010,.023),Vector4(.128,.016,.008,.022),
+  Vector4(.192,.010,.007,.017),Vector4(.264,.000,.005,.011),
+  Vector4(.339,-.009,.003,.006),Vector4(.398,-.016,.001,.0014)
+ ],Color("#463735"),Color("#63554a"),Meshes.material(Meshes.SCALES,false,.82),12)
  var feet: Array[Node3D] = []
  if walking:
   for side: float in [-1.0,1.0]:
    for z: float in [-.123,.117]:
     var hip := _pivot(rat,Vector3(side*.073,-.032,z))
-    _link(hip,coat,Vector3.ZERO,Vector3(side*.038,-.076,.026),.035)
-    _piece(hip,Color("#57473b"),Vector3(side*.042,-.082,-.012),Vector3(.043,.025,.065))
+    var hind := z>0.0
+    var hock := Vector3(side*.038,-.069,.032 if hind else .018)
+    var palm := Vector3(side*(.044 if hind else .039),-.085,-.013)
+    _link(hip,coat,Vector3.ZERO,hock,.041 if hind else .029)
+    _link(hip,Color("#57473b"),hock,palm,.031 if hind else .024)
+    _piece(hip,Color("#624e42"),palm,Vector3(.053,.022,.085) if hind else Vector3(.035,.020,.052))
+    for digit in 5:
+     var offset := float(digit-2)
+     var base := palm+Vector3(offset*(.009 if hind else .006),.002,-(.022 if hind else .015))
+     var tip := base+Vector3(offset*.002,-.003,-((.031 if hind else .017)-absf(offset)*.004))
+     _link(hip,Color("#745d50"),base,tip,.008 if hind else .006)
     feet.append(hip)
- return {"node":rat,"head":head,"tail":tail,"feet":feet}
+ return {"node":rat,"head":head,"nose":nose,"tail":tail,"feet":feet}
 
 func _salamander(home: Vector2) -> void:
  var actor := salamander_model(salamanders.size())

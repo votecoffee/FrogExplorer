@@ -385,6 +385,15 @@ func check_banks():
   await check_bank_round_trip(1.0,Vector2(3.75,0.0),Vector2.LEFT,FrogPilot.SPECIES[index].name)
  await check_bank_round_trip(.5,Vector2(0.0,3.05),Vector2.UP,"Half size on the north bank")
  await check_bank_round_trip(2.0,Vector2(3.75,0.0),Vector2.LEFT,"Double size on the east bank")
+ var previous_character: int=pilot.character_index()
+ for index in FrogPilot.Wildlife.ROSTER.size():
+  if FrogPilot.Wildlife.ROSTER[index].id==&"Muskrat":
+   pilot.select_character(FrogPilot.SPECIES.size()+index)
+   break
+ await check_bank_round_trip(1.0,Vector2(3.75,0.0),Vector2.LEFT,"Muskrat")
+ await step(20)
+ check(pilot.animal_avatar.muskrat_swim_blend==0.0,"The muskrat puts its forepaws back down on shore")
+ pilot.select_character(previous_character)
  await enter()
  pilot.position=game.woodland.spawn_point+Vector3.UP*.40
  pilot.velocity=Vector3.ZERO

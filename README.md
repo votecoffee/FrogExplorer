@@ -208,6 +208,9 @@ The mallard and Canada goose paddle at the surface. Hold the right stick
 down or **K** to tip forward and dabble, then release to sit upright.
 The painted turtle paddles with all four feet and uses the right stick
 or **I / K** to swim up and down.
+The muskrat uses the same depth controls. Its hind feet alternate through
+each stroke while the forepaws tuck. Release movement to glide, or steer
+up a shallow bank to wade out and resume walking.
 
 On land, hold a movement key or the D-pad to reach full crawl speed in about 0.8 seconds. A partial stick deflection ramps toward a slower speed. Releasing movement brakes the frog to rest. The walk animation follows how far the frog moves, reverses when backing up, and returns to idle when a wall blocks movement.
 
