@@ -339,6 +339,7 @@ func _process(delta: float) -> void:
  _dash_chipmunks(delta)
  _slither_snakes(delta)
  _peck_trunks()
+ _respect_habitats()
 
 func _walk_opossums(delta: float) -> void:
  for actor in opossums:

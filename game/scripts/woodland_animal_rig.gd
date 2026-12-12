@@ -6,6 +6,7 @@ const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 var oval := SphereMesh.new()
 var palette := {}
 var field_animals: Array[Dictionary] = []
+var wildlife_habitats: RefCounted
 
 func _init() -> void:
  oval.radial_segments = 9
@@ -20,7 +21,12 @@ func _new_animal(label: String, index: int) -> Node3D:
  return animal
 
 func _field_tag(animal: Node3D, species: String, center: float = .045) -> void:
- field_animals.append({"node":animal,"name":FieldGuide.ANIMAL_NAMES[species],"center":center})
+ field_animals.append({"node":animal,"name":FieldGuide.ANIMAL_NAMES[species],"center":center,"species":species})
+
+func _respect_habitats() -> void:
+ if wildlife_habitats!=null:
+  for resident in field_animals:
+   wildlife_habitats.update(resident)
 
 func _pivot(parent: Node3D, point: Vector3) -> Node3D:
  var joint := Node3D.new()

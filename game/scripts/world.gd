@@ -43,6 +43,7 @@ const POND_SPLASH=preload("res://assets/audio/pond_splash.tres")
 const PondWildlife = preload("res://scripts/pond_wildlife.gd")
 const WoodlandVegetation = preload("res://scripts/woodland_vegetation.gd")
 const WoodlandExpansion = preload("res://scripts/woodland_expansion.gd")
+const WoodlandHabitats = preload("res://scripts/woodland_habitats.gd")
 const WoodlandCreek = preload("res://scripts/woodland_creek.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
@@ -100,6 +101,7 @@ var visitors: WoodlandVisitors
 var edge_fauna: WoodlandEdgeFauna
 var frog_life: PondFrogLife
 var field_guide: FieldGuide
+var wildlife_habitats: WoodlandHabitats
 var fungi: WoodlandFungi
 var land_fauna: WoodlandLandFauna
 var small_fauna: WoodlandSmallFauna
@@ -195,6 +197,13 @@ func _ready():
  var expansion := WoodlandExpansion.new()
  expansion.ground_at = ground_height
  _woodland_surface = expansion.terrain_pose
+ wildlife_habitats = WoodlandHabitats.new()
+ wildlife_habitats.world = self
+ wildlife_habitats.terrain_at = _woodland_surface
+ wildlife_habitats.water_at = _wildlife_water_at
+ wildlife_habitats.bed_at = func(point: Vector2) -> float: return ground_height(point.x,point.y)
+ wildlife_habitats.read_regions()
+ expansion.wildlife_habitats = wildlife_habitats
  _pond(_woodland_surface)
  expansion.lily_landing_center = Vector2(lily_fly_pad.position.x,lily_fly_pad.position.z)
  _woodland(expansion)
@@ -213,6 +222,7 @@ func _ready():
  _pond_reflection()
  wildlife = PondWildlife.new()
  wildlife.name = "PondWildlife"
+ wildlife.wildlife_habitats = wildlife_habitats
  wildlife.ground_at = ground_height
  wildlife.ambience_bus = POND_AMBIENCE_BUS
  wildlife.bird_perches = bird_perches
@@ -247,6 +257,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  _add_great_oak(expansion)
  visitors = WoodlandVisitors.new()
  visitors.name = "WoodlandVisitors"
+ visitors.wildlife_habitats = wildlife_habitats
  visitors.terrain_at = expansion.terrain_pose
  visitors.shoreline_at = WoodlandExpansion.shoreline_at
  visitors.dry_at = wildlife_ground_dry
@@ -254,6 +265,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  add_child(visitors)
  land_fauna = WoodlandLandFauna.new()
  land_fauna.name = "WoodlandLandFauna"
+ land_fauna.wildlife_habitats = wildlife_habitats
  land_fauna.terrain_at = expansion.terrain_pose
  land_fauna.dry_at = wildlife_ground_dry
  land_fauna.bark_at = bark_point
@@ -261,12 +273,14 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  add_child(land_fauna)
  small_fauna = WoodlandSmallFauna.new()
  small_fauna.name = "WoodlandSmallFauna"
+ small_fauna.wildlife_habitats = wildlife_habitats
  small_fauna.terrain_at = expansion.terrain_pose
  small_fauna.shoreline_at = WoodlandExpansion.shoreline_at
  small_fauna.lake_center = WoodlandExpansion.LAKE_CENTER
  add_child(small_fauna)
  edge_fauna = WoodlandEdgeFauna.new()
  edge_fauna.name = "WoodlandEdgeFauna"
+ edge_fauna.wildlife_habitats = wildlife_habitats
  edge_fauna.terrain_at = expansion.terrain_pose
  edge_fauna.shoreline_at = WoodlandExpansion.shoreline_at
  edge_fauna.water_at = water_level_at
@@ -281,6 +295,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
 func _add_frog_clutches(expansion: WoodlandExpansion) -> void:
  frog_life = PondFrogLife.new()
  frog_life.name = "PondFrogLife"
+ frog_life.wildlife_habitats = wildlife_habitats
  frog_life.terrain_at = expansion.terrain_pose
  add_child(frog_life)
  for large: bool in [false,true]:
@@ -665,8 +680,11 @@ func _update_pond_spray(delta:float):
  pond_droplets=remaining
  pond_spray.visible_instance_count=remaining.size()
 
+func _wildlife_water_at(point: Vector2) -> float:
+ return water_level_at(point.x+global_position.x,point.y+global_position.z)-global_position.y
+
 func wildlife_ground_dry(point: Vector2) -> bool:
- return not is_finite(water_level_at(point.x+global_position.x,point.y+global_position.z))
+ return not is_finite(_wildlife_water_at(point))
 
 func update_wildlife_players(players: Array[Dictionary]) -> void:
  if not is_instance_valid(wildlife) and not is_instance_valid(land_fauna) \
@@ -1250,8 +1268,9 @@ func _add_fly(home:Vector3)->Node3D:
  var fly=make_fly_visual()
  fly.position=home
  add_child(fly)
- field_guide.animals.append({"node":fly,"name":FieldGuide.ANIMAL_NAMES["Fly"],"center":0.0})
- flies.append({"node":fly,"home":home,"phase":flies.size()*2.7,"respawn":0.0,
+ var resident := {"node":fly,"name":FieldGuide.ANIMAL_NAMES["Fly"],"center":0.0,"species":"Fly"}
+ field_guide.animals.append(resident)
+ flies.append({"node":fly,"home":home,"phase":flies.size()*2.7,"respawn":0.0,"habitat":resident,
   "left_wing":fly.get_node("LeftWing"),"right_wing":fly.get_node("RightWing")})
  return fly
 
@@ -1316,6 +1335,8 @@ func _animate_fly(fly:Dictionary,time:float):
  var heading=lerp_angle(atan2(direction.x,direction.z),0.0,settled)
  var node:Node3D=fly.node
  node.position=flight_position
+ if wildlife_habitats!=null:
+  wildlife_habitats.update(fly.habitat)
  node.rotation=Vector3(pitch*(1.0-settled),heading,bank*(1.0-settled))
  var flap=.72*sin(t*TAU*FLY_WING_RATE)*(1.0-settled)
  var fold=.58*settled

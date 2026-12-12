@@ -2,6 +2,7 @@ extends "res://scripts/woodland_animal_rig.gd"
 
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const DARK := Color("#302b29")
+const RABBIT_PATROL := Vector2(.87,.68)
 const PALE := Color("#e2d8c4")
 const KINGFISHER_REST := 4.25
 const KINGFISHER_PERIOD := 9.55
@@ -149,6 +150,8 @@ func _ear_cup(ear: Node3D, width: float, height: float, depth: float, rim: Color
  _colored_detail(ear,mesh,.81,true)
 
 func _cottontail(home: Vector2) -> void:
+ if wildlife_habitats!=null:
+  home = wildlife_habitats.land_patrol_home(home,RABBIT_PATROL,"EasternCottontail")
  var actor := rabbit_model(rabbits.size())
  actor.merge({"home":home,"clock":.37+rabbits.size()*.87,"watch_until":-INF,"alert":0.0})
  rabbits.append(actor)
@@ -310,6 +313,7 @@ func _process(delta: float) -> void:
  _walk_deer(delta)
  _hop_rabbits(delta)
  _fly_kingfishers(delta)
+ _respect_habitats()
 
 func _walk_deer(delta: float) -> void:
  const PERIOD := 10.6
@@ -398,10 +402,10 @@ func _hop_rabbits(delta: float) -> void:
   var reach := smoothstep(.42,.88,flight)*(1.0-smoothstep(.85,1.02,phase))
   var land := smoothstep(.72,.86,phase)*(1.0-smoothstep(.87,1.15,phase))
   var progress := (floorf(time/PERIOD)+hop)*.50
-  var point: Vector2 = actor.home+Vector2(cos(progress)*.87,sin(progress)*.68)
+  var point: Vector2 = actor.home+Vector2.from_angle(progress)*RABBIT_PATROL
   var bed: Transform3D = terrain_at.call(point)
   node.position = bed.origin+Vector3.UP*(.014+.152*spring-.013*gather)
-  _face(node,Vector2(-sin(progress)*.87,cos(progress)*.68))
+  _face(node,Vector2(-sin(progress),cos(progress))*RABBIT_PATROL)
   node.rotation.x = .20*thrust-.18*reach+.06*land-.065*gather
   actor.head.rotation.x = -.19*(1.0-spring)*(1.0-float(actor.alert))*maxf(0.0,sin(time*2.45))-.12*thrust+.11*reach
   actor.tail.rotation.x = -.41-.17*spring+.033*sin(seconds*3.8)

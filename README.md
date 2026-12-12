@@ -309,6 +309,11 @@ Water striders skate across both pools. Get too close and striders skip across
 the surface, muskrats slap the water before diving, and salamanders hurry away
 then wait for the frog to leave. [Wildlife references](ASSET_CREDITS.md#woodland-wildlife-references)
 
+Woodland NPCs have named habitats and movement rules. Land animals stay on
+dry footing, flying insects keep clearance above water, and fish and
+water-surface animals stay over water. See the [habitat map and authoring
+guide](docs/WOODLAND_HABITATS.md).
+
 Opossums, chipmunks, and black rat snakes roam the forest floor, and downy
 woodpeckers climb and peck on the trunks. Look closely for hopping crickets,
 ant trails, roly-polies that curl into balls, and earthworms in damp soil.

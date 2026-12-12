@@ -311,6 +311,7 @@ func _process(delta: float) -> void:
  _crawl_salamanders(delta)
  _fly_swallowtails()
  _skate_striders(delta)
+ _respect_habitats()
 
 func _walk_herons(delta: float) -> void:
  for actor in herons:

@@ -59,6 +59,7 @@ var deadwood_bark: Material
 var rng := RandomNumberGenerator.new()
 var litter_sites: Array[Dictionary] = []
 var lake_wildlife: LakeWildlife
+var wildlife_habitats: RefCounted
 
 static func lake_radius(point: Vector2) -> float:
  var relative := (point - LAKE_CENTER) / LAKE_RADII
@@ -154,6 +155,7 @@ func _ready() -> void:
  lake_wildlife = LakeWildlife.new()
  lake_wildlife.name = "LakeWildlife"
  lake_wildlife.position = Vector3(LAKE_CENTER.x, 0, LAKE_CENTER.y)
+ lake_wildlife.wildlife_habitats = wildlife_habitats
  lake_wildlife.ground_at = ground_at
  lake_wildlife.shoreline_at = shoreline_at
  add_child(lake_wildlife)

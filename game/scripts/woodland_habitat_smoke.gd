@@ -1,0 +1,135 @@
+extends SceneTree
+
+const Habitats = preload("res://scripts/woodland_habitats.gd")
+
+var game: Node3D
+var checks := 0
+var failures: Array[String] = []
+
+func _initialize() -> void:
+ _run.call_deferred()
+
+func _check(passed: bool, description: String) -> void:
+ checks += 1
+ if not passed:
+  failures.append(description)
+
+func _site_medium() -> void:
+ # The local origin is translated in the real game when maps are staged.
+ var map := Node3D.new()
+ map.position = Vector3(40,7,-60)
+ root.add_child(map)
+ var habitats := Habitats.new()
+ habitats.world = map
+ habitats.bed_at = func(point: Vector2) -> float: return -.45 if point.y<1.0 and point.x>1.4 and point.x<1.8 else .12
+ habitats.water_at = func(point: Vector2) -> float: return .32 if point.y<1.0 and point.x>1.4 and point.x<1.8 else -INF
+ habitats.terrain_at = func(point: Vector2) -> Transform3D:
+  return Transform3D(Basis.IDENTITY,Vector3(point.x,habitats.bed_at.call(point),point.y))
+ habitats.register_polygon(&"test_meadow","meadow",PackedVector2Array([
+  Vector2(-1,-1),Vector2(6,-1),Vector2(6,6),Vector2(4,6),Vector2(4,2),Vector2(2,2),Vector2(2,6),Vector2(-1,6)]))
+ var rabbit := Node3D.new()
+ rabbit.position = Vector3(1.0,.12,.5)
+ map.add_child(rabbit)
+ var resident := {"node":rabbit,"species":"EasternCottontail"}
+ habitats.update(resident)
+ rabbit.position = Vector3(2.3,.30,.5)
+ habitats.update(resident)
+ _check(rabbit.position.x<1.21 and rabbit.position.x>1.14 and absf(rabbit.position.y-.30)<.015
+  and rabbit.get_meta("habitat_type")=="meadow", "A rabbit stops before a flooded strip, preserving hop height and its assigned meadow")
+ rabbit.position = Vector3(1.0,.20,4.0)
+ habitats.update(resident)
+ rabbit.position = Vector3(5.0,.20,4.0)
+ habitats.update(resident)
+ _check(rabbit.position.x>1.92 and rabbit.position.x<2.001 and rabbit.get_meta("habitat_id")==&"test_meadow",
+  "Two points inside a concave meadow cannot be connected by hopping across the habitat boundary")
+ var fly := Node3D.new()
+ fly.position = Vector3(1.6,-1.0,.5)
+ map.add_child(fly)
+ var darner := {"node":fly,"species":"Dragonfly"}
+ habitats.update(darner)
+ _check(fly.position.y>=.419 and is_equal_approx(fly.position.x,1.6),
+  "The dragonfly can cross water and holds clearance above the local water surface")
+ var strider := Node3D.new()
+ strider.position = Vector3(1.6,-.4,.5)
+ map.add_child(strider)
+ var skater := {"node":strider,"species":"WaterStrider"}
+ habitats.update(skater)
+ strider.position = Vector3(2.1,.35,.5)
+ habitats.update(skater)
+ _check(strider.position.x<1.801 and absf(strider.position.y-.32)<.05,
+  "A water strider stays on the pool surface as its route reaches dry ground")
+ # Drop the callback retaining the test habitat before destroying the fixture.
+ habitats.terrain_at = Callable()
+ map.free()
+
+func _woodland() -> void:
+ var map: WoodlandWorld = game.woodland
+ var index = map.wildlife_habitats
+ _check(index.region_at(Vector2.ZERO)==&"pond_marsh" and index.region_at(Vector2(0,4.35))==&"pond_meadow"
+  and index.region_at(Vector2(64,-19))==&"woodland_lakeshore" and index.region_at(Vector2(-40,-26))==&"hardwood_forest",
+  "Woodland Pond resolves named marsh, meadow, lakeshore and forest areas")
+ var land_ok := true
+ var land_issues := {}
+ var flyers_ok := true
+ var swimmers_ok := true
+ var residents_ok := true
+ var rabbit_moves := false
+ var squirrel_forages := false
+ var dragonfly_skims := false
+ var seen := {}
+ var squirrel: Node3D = map.wildlife.squirrel
+ var rabbit: Node3D = map.edge_fauna.rabbits[3].node
+ var first := rabbit.position
+ for tick in 490:
+  var elapsed := float(tick)*.125
+  for herd in [map.wildlife,map.lake_wildlife,map.visitors,map.land_fauna,map.small_fauna,map.edge_fauna]:
+   herd._process(.125)
+  map.frog_life.pose_at(elapsed*15.0)
+  map.draw_flies(elapsed)
+  for resident in map.field_guide.animals:
+   var subject: Node3D = resident.node
+   if not subject.is_visible_in_tree():
+    continue
+   var at := subject.global_position
+   var surface := map.water_level_at(at.x,at.z)
+   var species: String = resident.species
+   seen[species] = true
+   residents_ok = residents_ok and subject.has_meta("habitat_id")
+   var profile: Array = Habitats.MOVEMENT.get(species,[Habitats.Medium.SHORE,0.0])
+   match profile[0]:
+    Habitats.Medium.LAND:
+     var dry := not is_finite(surface)
+     for direction: Vector2 in Habitats.LAND_EDGES:
+      var offset := direction*float(profile[1])
+      dry = dry and not is_finite(map.water_level_at(at.x+offset.x,at.z+offset.y))
+     land_ok = land_ok and dry
+     if not dry and not land_issues.has(subject.name):
+      land_issues[subject.name] = at
+    Habitats.Medium.AIR:
+     flyers_ok = flyers_ok and (not is_finite(surface) or at.y>=surface+float(profile[1])-.001)
+    Habitats.Medium.WATER,Habitats.Medium.SURFACE,Habitats.Medium.SUBMERGED,Habitats.Medium.BED:
+     swimmers_ok = swimmers_ok and is_finite(surface)
+   if species=="Dragonfly" and is_finite(surface) and at.y>surface+.09:
+    dragonfly_skims = true
+  rabbit_moves = rabbit_moves or first.distance_to(rabbit.position)>.2
+  var acorn: Node3D = map.wildlife.get_node("ShoreAcorn")
+  squirrel_forages = squirrel_forages or squirrel.position.distance_to(acorn.position)<.23
+ _check(residents_ok and seen.size()>=28, "The live woodland's visible NPCs have a named habitat")
+ _check(land_ok, "Rabbits, deer and woodland ground fauna stay dry throughout their real patrols: %s" % str(land_issues))
+ _check(rabbit_moves, "The lakeshore rabbit still moves on dry ground: %s → %s" % [str(first),str(rabbit.position)])
+ _check(flyers_ok and dragonfly_skims, "Flying insects can cross the pond and remain above its surface")
+ _check(swimmers_ok, "Fish, waterfowl, water bugs and striders remain over water")
+ _check(squirrel_forages, "The shoreline squirrel can still reach its acorn")
+
+func _run() -> void:
+ if not "--test-session" in OS.get_cmdline_user_args():
+  push_error("Run with --test-session")
+  quit(2)
+  return
+ _site_medium()
+ game = load("res://main.tscn").instantiate()
+ root.add_child(game)
+ await process_frame
+ _woodland()
+ print("WOODLAND_HABITAT_SMOKE " + JSON.stringify({"checks":checks,"failures":failures}))
+ await game.shutdown(0 if failures.is_empty() else 1)

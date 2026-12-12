@@ -70,6 +70,7 @@ func _process(delta: float) -> void:
  _inch_worms()
  _fly(moths,true)
  _fly(butterflies,false)
+ _respect_habitats()
 
 func _hop_crickets() -> void:
  for actor in crickets:

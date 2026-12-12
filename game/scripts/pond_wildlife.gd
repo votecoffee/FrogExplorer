@@ -440,6 +440,7 @@ func _process(delta: float) -> void:
  _update_darners(delta)
  _update_turtles(delta)
  _update_squirrel()
+ _respect_habitats()
 
 
 func _update_birds(delta: float = 0.0) -> void:

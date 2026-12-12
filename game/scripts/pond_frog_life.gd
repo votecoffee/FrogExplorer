@@ -114,6 +114,7 @@ func pose_at(seconds: float) -> void:
   frog.visible = age>=HATCH_AT
   if frog.visible:
    _pose_frog(actor,age)
+ _respect_habitats()
 
 func _pose_frog(actor: Dictionary, age: float) -> void:
  var frog: Node3D = actor.frog

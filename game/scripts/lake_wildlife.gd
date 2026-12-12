@@ -869,6 +869,7 @@ func _process(delta: float) -> void:
   node.rotation.y = lerp_angle(node.rotation.y,yaw,1.0-exp(-delta*8.2)) if delta>0.0 else yaw
   if animal.kind=="bird":
    _update_feed_ripple(animal,delta)
+ _respect_habitats()
 
 
 func _bed(point: Vector2) -> float:
