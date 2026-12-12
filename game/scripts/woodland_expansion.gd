@@ -297,7 +297,13 @@ func _forest() -> void:
   var detailed_bark := Trees.bark_material(species,bark_color,bark_normal,bark_moss,true)
   detailed_meshes[species] = Trees.prototype(species,detailed_bark,canopy_material,true)
   simple_meshes[species] = Trees.prototype(species,bark,distant_foliage,false)
- _trail_groves(grove,detailed_meshes,roots)
+ var pine: ArrayMesh = detailed_meshes[Trees.PINE]
+ var old_pine := Trees.prototype(Trees.PINE,pine.surface_get_material(0),canopy_material,true,true)
+ var distant_pine: ArrayMesh = simple_meshes[Trees.PINE]
+ var distant_old_pine := Trees.prototype(Trees.PINE,distant_pine.surface_get_material(0),distant_foliage,false,true)
+ var trailside_meshes := detailed_meshes.duplicate()
+ trailside_meshes[Trees.PINE] = old_pine
+ _trail_groves(grove,trailside_meshes,roots)
  litter_sites.append({"point":OAK_POINT,"species":Trees.OAK,"spread":4.1})
  for row in range(-3, 4):
   for column in range(-3, 4):
@@ -324,8 +330,12 @@ func _forest() -> void:
      litter_sites.append({"point":point,"species":species,"spread":1.65})
    var detailed := center.length()<30.0 or center.distance_to(LAKE_CENTER)<43.0
    var meshes := detailed_meshes if detailed else simple_meshes
+   var older_pines := posmod(row*11+column*7,3)==2
    for species: StringName in Trees.SPECIES:
-    _batch(tall_forest,species,meshes[species],batches[species])
+    var mesh: ArrayMesh = meshes[species]
+    if older_pines and species==Trees.PINE:
+     mesh = old_pine if detailed else distant_old_pine
+    _batch(tall_forest,species,mesh,batches[species])
     if detailed:
      _tree_roots(roots,species,batches[species])
  var rooted := Node3D.new()

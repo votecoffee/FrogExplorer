@@ -462,6 +462,7 @@ func check_expanded_woodland(game) -> void:
     [species,specimens,crown,has_litter,climbable])
   batches_ready = batches_ready and specimens>=3 and crown and has_litter and climbable
  check(batches_ready,"New tree species have trailside crowns, leaf litter and climbable trunks in the clearing")
+ check_conifer_crowns(expansion,grove)
  var cattail: Mesh = understory.get_node("BroadleafCattail").multimesh.mesh
  var leaves := cattail.surface_get_material(0) as ShaderMaterial
  var atlas := pond.canopy_material.get_shader_parameter("crown_leaves") as Texture2D
@@ -630,6 +631,27 @@ func sample_wildlife_frog(game, point: Vector3) -> void:
  frog.global_position = point
  game.woodland.update_wildlife_players(game.party.records)
  frog.global_position = original
+
+func check_conifer_crowns(expansion: Node3D, trailside: Node3D) -> void:
+ var forest := expansion.get_node("MixedForest")
+ var old: Mesh = trailside.get_node("EasternWhitePine").multimesh.mesh
+ var compact: MultiMeshInstance3D = forest.get_node_or_null("Grove_4_3/EasternWhitePine")
+ var ridge: MultiMeshInstance3D = forest.get_node_or_null("Grove_4_2/EasternWhitePine")
+ var compact_size := Vector3.ZERO if not compact else compact.multimesh.mesh.get_aabb().size
+ var old_size := old.get_aabb().size
+ check(compact!=null and ridge!=null and ridge.multimesh.mesh==old
+  and old_size.x*old_size.z>1.15*compact_size.x*compact_size.z,
+  "The shoreline ridge and trail carry broad old white pines while another grove grows tapered pines")
+ var crown_base: Array[float] = []
+ for species: String in ["NorthernWhiteCedar","EasternHemlock","EasternWhitePine"]:
+  var mesh: Mesh = trailside.get_node(species).multimesh.mesh
+  var points: PackedVector3Array = mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
+  var lowest := INF
+  for point in points:
+   lowest = minf(lowest,point.y)
+  crown_base.append(lowest/mesh.get_aabb().size.y)
+ check(crown_base[0]<.18 and crown_base[1]<.32 and crown_base[2]>.35,
+  "Cedar fans and hanging hemlock sprays reach lower on the trunk than the old pine crown")
 
 func check_western_ny_wildlife(game, wildlife: Node3D) -> void:
  var world: WoodlandWorld = game.woodland

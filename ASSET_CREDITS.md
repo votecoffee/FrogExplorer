@@ -20,6 +20,10 @@ Sapling placement draws on the USDA Forest Service profiles for
 [eastern hemlock](https://research.fs.usda.gov/silvics/eastern-hemlock),
 [paper birch](https://research.fs.usda.gov/feis/species-reviews/betpap), and
 [red maple](https://research.fs.usda.gov/feis/species-reviews/acerub).
+Conifer crown shapes draw on guides to
+[eastern white pine](https://ask.ifas.ufl.edu/publication/ST473),
+[eastern hemlock](https://www.fpl.fs.usda.gov/documnts/usda/amwood/239hemlo.pdf),
+and [northern white cedar](https://plants.ces.ncsu.edu/plants/thuja-occidentalis/).
 The bark profiles draw on the [Cornell tree identification guide](https://smallfarms.cornell.edu/2021/01/features-of-trees-useful-for-identification/),
 the [USDA hemlock reference](https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_tsca.pdf),
 and the [USDA northern white cedar reference](https://www.fpl.fs.usda.gov/documnts/usda/amwood/227nwhce.pdf).

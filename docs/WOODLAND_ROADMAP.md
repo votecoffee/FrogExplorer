@@ -16,6 +16,9 @@
   curved shoots. Paper birch, hemlock, beech, and red maple grow in small
   stands of seedlings and saplings. Fern fronds, flower buds, and seed
   heads vary across the understory.
+- Eastern white pines mix tapered crowns with the wider, uneven crowns of
+  older trees. Eastern hemlock carries layered, drooping sprays. Northern
+  white cedar has low branches and upright fans of scale-like foliage.
 - Tree roots follow the new slopes. Ferns, sedges, jewelweed, and red-osier
   dogwood grow along the creek, with wet gravel and sediment around the
   waterline. Bands of scouring rush occupy the damp bank while flowering
