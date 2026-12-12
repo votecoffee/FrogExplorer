@@ -1,0 +1,110 @@
+[
+  {
+    "id": "story-sams-cap",
+    "title": "Sam's Cap",
+    "focus": "Short vowels",
+    "sentences": [
+      "Sam has a red cap.",
+      "A cat sits on the cap.",
+      "Sam pats the cat.",
+      "The cat hops off, and Sam gets his cap."
+    ],
+    "questions": [
+      {
+        "prompt": "Who sits on the cap?",
+        "choices": ["A cat", "A dog", "A frog"],
+        "answer": "A cat",
+        "hint": "Reread the second sentence. Look at who is sitting.",
+        "evidence": 1
+      },
+      {
+        "prompt": "What color is Sam's cap?",
+        "choices": ["Red", "Tan", "Pink"],
+        "answer": "Red",
+        "hint": "Reread the first sentence. Find the word just before cap.",
+        "evidence": 0
+      }
+    ]
+  },
+  {
+    "id": "story-the-splash",
+    "title": "The Splash",
+    "focus": "SH, CH, and TH",
+    "sentences": [
+      "Chip and Beth sit on a log.",
+      "A fish bumps the log.",
+      "Splash!",
+      "Beth can spot the fish as it slips past."
+    ],
+    "questions": [
+      {
+        "prompt": "What bumps the log?",
+        "choices": ["A fish", "A duck", "A stick"],
+        "answer": "A fish",
+        "hint": "Reread the second sentence. Who or what is doing the bumping?",
+        "evidence": 1
+      },
+      {
+        "prompt": "Who spots the fish?",
+        "choices": ["Beth", "Chip", "Sam"],
+        "answer": "Beth",
+        "hint": "Reread the last sentence. Look for the name at the start.",
+        "evidence": 3
+      }
+    ]
+  },
+  {
+    "id": "story-the-stuck-sled",
+    "title": "The Stuck Sled",
+    "focus": "Initial blends",
+    "sentences": [
+      "Glen has a red sled.",
+      "The sled gets stuck in mud.",
+      "Fran grabs the sled.",
+      "Glen and Fran tug it back up."
+    ],
+    "questions": [
+      {
+        "prompt": "What does the sled get stuck in?",
+        "choices": ["Mud", "Grass", "Sand"],
+        "answer": "Mud",
+        "hint": "Reread the second sentence. Look at the word after in.",
+        "evidence": 1
+      },
+      {
+        "prompt": "Who helps Glen with the sled?",
+        "choices": ["Fran", "Beth", "Chip"],
+        "answer": "Fran",
+        "hint": "Reread the last sentence. Find the other name beside Glen.",
+        "evidence": 3
+      }
+    ]
+  },
+  {
+    "id": "story-cake-at-the-lake",
+    "title": "A Cake to Split",
+    "focus": "Silent E",
+    "sentences": [
+      "Kate has a cake.",
+      "She takes it to the lake.",
+      "Jake has a plate.",
+      "Kate and Jake sit and split the cake."
+    ],
+    "questions": [
+      {
+        "prompt": "Where does Kate take the cake?",
+        "choices": ["To the lake", "To a shop", "To a cave"],
+        "answer": "To the lake",
+        "hint": "Reread the second sentence. Find the place named at the end.",
+        "evidence": 1
+      },
+      {
+        "prompt": "What does Jake have?",
+        "choices": ["A plate", "A kite", "A rake"],
+        "answer": "A plate",
+        "hint": "Reread the third sentence. Look at the last word.",
+        "evidence": 2
+      }
+    ]
+  }
+]

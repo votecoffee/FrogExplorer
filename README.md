@@ -389,6 +389,10 @@ Choose **Decode Trail · read two syllables** for compound words such as
 **sunset** and **cupcake**. Start with the whole word or choose **Show syllables**
 to see where it splits. **L / Y** plays the full word and shows how the letters
 in each syllable map to sounds.
+Choose **Story Trail** to read short stories that practice short vowels,
+digraphs, blends, and silent E. Read at your own pace, then choose
+**Answer questions**. The passage stays visible. **Hint** points you to a
+sentence to reread, and **L / Y** reads the story aloud when you want help.
 In the optional Speech Laboratory, select your microphone and use **Check mic**
 to see the input level without keeping a recording. Choose **Record** and
 **Play my recording** to compare your take with the reference. **Next word**

@@ -13,6 +13,7 @@ const TITLES := {
  "lesson":"Learning Center", "placement":"Placement", "review":"Review",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
+ "story":"Story Trail",
  "arcade":"Practice Arcade", "shop":"Reward Shop", "journal":"Progress"
 }
 const MINT := Color("#a8e1c0")
@@ -61,6 +62,7 @@ var check_sounds: Button
 var dictation_input: DictationInput
 var reveal_spelling: Button
 var decode_compared := 0
+var story_audio_used := false
 
 func _ready() -> void:
  set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -327,7 +329,41 @@ func _arcade() -> void:
  _button(body, "Word Dictation · spell the word you hear", func() -> void: _start_round("dictation", selected))
  _button(body, "Decode Trail · sound out a made-up word", func() -> void: _start_round("decode", selected))
  _button(body, "Decode Trail · read two syllables", _syllable_sets)
+ _button(body, "Story Trail · read a short story", _story_menu)
  _button(body, "Echo Chamber · read a word and listen back", _speech)
+
+func _story_menu() -> void:
+ _begin_screen("story")
+ for index in curriculum.stories.size():
+  var story: Dictionary = curriculum.stories[index]
+  var button := _button(body, "%s  ·  %s" % [story.title, story.focus], _read_story.bind(index))
+  if index == 0:
+   button.grab_focus()
+ _button(body, "Return to Practice Arcade", _arcade)
+
+func _read_story(index: int) -> void:
+ var story: Dictionary = curriculum.stories[index]
+ story_audio_used = false
+ _begin_screen("story", "Story Trail  /  " + str(story.title))
+ _label(body, "Read aloud at your own pace.", 24)
+ _story_passage(story)
+ listen = _button(body, "Hear story  ·  L / Y", _play_story.bind(story.id))
+ _button(body, "Answer questions", _start_round.bind("story", index)).grab_focus()
+
+func _story_passage(story: Dictionary) -> void:
+ var card := PanelContainer.new()
+ card.add_theme_stylebox_override("panel", _surface("#203d3c", "#587f71", 1, 16))
+ body.add_child(card)
+ var lines := VBoxContainer.new()
+ lines.add_theme_constant_override("separation", 2)
+ card.add_child(lines)
+ for sentence: String in story.sentences:
+  _label(lines, sentence, 25)
+
+func _play_story(id: String) -> void:
+ story_audio_used = true
+ assisted = true
+ _play(id)
 
 func _syllable_sets() -> void:
  _begin_screen("syllables", "Decode Trail  /  Two syllables")
@@ -368,6 +404,8 @@ func _question(kind: String) -> void:
  var subtitle: String = TITLES[kind]
  if kind == "syllables":
   subtitle += "  /  " + str(curriculum.syllable_sets[selected].title)
+ elif kind == "story":
+  subtitle += "  /  " + str(curriculum.stories[selected].title)
  elif kind != "placement":
   subtitle += "  /  " + str(curriculum.lessons[task.lesson].title)
  _begin_screen(kind, subtitle)
@@ -376,6 +414,9 @@ func _question(kind: String) -> void:
  _label(body, "Exercise %d of %d" % [cursor + 1, round_questions.size()], 17, MINT)
  if task.kind == "decode":
   _decode_question(task)
+  return
+ if task.kind == "story":
+  _story_question(task)
   return
  var lesson: Dictionary = curriculum.lessons[task.lesson]
  var prompt := "Which word did you hear?"
@@ -428,6 +469,23 @@ func _question(kind: String) -> void:
   reveal_spelling = _button(question_controls, "Show spelling", _finish_dictation.bind(false))
   reveal_spelling.hide()
  _checkpoint()
+
+func _story_question(task: Dictionary) -> void:
+ var story: Dictionary = curriculum.stories[selected]
+ assisted = story_audio_used
+ _story_passage(story)
+ _label(body, task.prompt, 24, GOLD)
+ var choices := _row(body)
+ for choice: String in task.choices:
+  var option := _button(choices, choice, _answer.bind(choice))
+  option.size_flags_horizontal = SIZE_EXPAND_FILL
+  if choices.get_child_count() == 1:
+   option.grab_focus()
+ feedback = _label(body, "", 19, MINT)
+ var actions := _row(body)
+ _button(actions, "Hint", _hint.bind(task.hint))
+ listen = _button(actions, "Hear story  ·  L / Y", _play_story.bind(story.id))
+ _button(actions, "Skip", _skip)
 
 func _decode_question(task: Dictionary) -> void:
  var two_syllables := task.has("syllables")
@@ -615,6 +673,9 @@ func _grade(is_correct: bool) -> void:
    dictation_input.focus_for_retry()
    return
  if mode != "placement" and not is_correct:
+  if task.kind == "story":
+   _hint("Look back at the story and try again.")
+   return
   feedback.text = "Listen again and tap once for each sound you hear." if task.kind == "segment" else "Listen again. Try another spelling."
   assisted = true
   _checkpoint()
@@ -636,6 +697,9 @@ func _grade(is_correct: bool) -> void:
  if task.kind == "segment":
   _show_sound_mapping(task)
   feedback.text = "Listen again and say each sound in order."
+ elif task.kind == "story":
+  var story: Dictionary = curriculum.stories[selected]
+  feedback.text = "You found it. “%s”" % story.sentences[task.evidence]
  else:
   feedback.text = "That's right. The word is " + str(task.word) + "."
  for child in body.find_children("*", "Button", true, false):
@@ -693,6 +757,14 @@ func _finish(kind: String) -> void:
   else:
    _button(body, "Choose another pattern", _arcade).grab_focus()
   _button(body, "Read these words again", _start_round.bind(kind, selected))
+ elif kind == "story":
+  var story: Dictionary = curriculum.stories[selected]
+  var total := round_questions.size()
+  journal.finish(story.id, kind, correct, independent, total, _now())
+  _label(body, "Story complete", 29, GOLD)
+  _label(body, "%d of %d answered  ·  %d on the first try without help" % [correct, total, independent])
+  _button(body, "Choose another story", _story_menu).grab_focus()
+  _button(body, "Read it again", _read_story.bind(selected))
  elif kind == "placement":
   journal.placement = first_gap if first_gap >= 0 else curriculum.lessons.size()
   _label(body, "Placement complete", 29, GOLD)
@@ -741,6 +813,10 @@ func _progress_screen() -> void:
   _decode_progress("Decode Trail", skill)
  for course: Dictionary in curriculum.syllable_sets:
   _decode_progress(course.title, journal.record(course.id))
+ for story: Dictionary in curriculum.stories:
+  var practice := journal.record(story.id)
+  if int(practice.get("total", 0)) > 0:
+   _label(body, "%s · %d of %d story questions first try" % [story.title, practice.independent, practice.total], 15, MINT)
  _button(body, "Open Learning Center", _learning_center)
  back_button.grab_focus()
 

@@ -373,6 +373,64 @@ func check_two_syllables(panel: Control) -> void:
  check(labels.any(func(label: Label) -> bool: return label.text == "Closed + silent E · 1 reference opened"),
   "The progress journal shows reference use by syllable set")
 
+func check_story_trail(panel: Control) -> void:
+ var valid: bool = panel.curriculum.stories.size() == 4
+ for index in panel.curriculum.stories.size():
+  var story: Dictionary = panel.curriculum.stories[index]
+  var tasks: Array[Dictionary] = panel.curriculum.questions("story", index)
+  valid = valid and story.sentences.size() == 4 and tasks.size() == 2
+  valid = valid and ResourceLoader.exists(Curriculum.audio_path(story.id))
+  for task in tasks:
+   valid = valid and task.kind == "story" and task.choices.size() == 3 and task.word in task.choices
+   valid = valid and task.evidence in range(story.sentences.size()) and task.word not in task.hint
+ check(valid, "All four stories have reference audio, two questions, valid supporting lines and answer-free hints")
+
+ panel.open_station("arcade")
+ click(panel, "Story Trail")
+ await pad(JOY_BUTTON_A)
+ var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(panel.mode == "story" and labels.any(func(label: Label) -> bool: return label.text == "Sam has a red cap.")
+  and not labels.any(func(label: Label) -> bool: return label.text == "Who sits on the cap?")
+  and not panel.audio_reference.playing,
+  "Gamepad A opens a passage with no question or audio before the learner is ready")
+ await pad(JOY_BUTTON_A)
+ click(panel, "A dog")
+ check(not panel.revealed and panel.cursor == 0 and panel.assisted and "A cat" not in panel.feedback.text,
+  "A wrong answer invites rereading without revealing the answer")
+ click(panel, "Hint")
+ check("second sentence" in panel.feedback.text and "A cat" not in panel.feedback.text,
+  "The hint points back to the supporting sentence without quoting it")
+ click(panel, "A cat")
+ check(panel.revealed and "A cat sits on the cap." in panel.feedback.text and panel.independent == 0,
+  "The correct answer reveals the supporting text and records assisted practice")
+ await pad(JOY_BUTTON_A)
+ click(panel, "Red")
+ check(panel.revealed and panel.independent == 1 and "Sam has a red cap." in panel.feedback.text,
+  "A fresh question can still be answered independently")
+ click(panel, "Continue")
+ var record: Dictionary = panel.journal.record("story-sams-cap")
+ check(record.get("total") == 2 and record.get("correct") == 2 and record.get("independent") == 1
+  and panel.journal.fireflies == 60, "Story questions save separate practice without affecting fireflies")
+
+ click(panel, "Choose another story")
+ click(panel, "The Splash")
+ await key(KEY_L)
+ check(panel.story_audio_used and panel.audio_reference.stream.resource_path.ends_with("/story-the-splash.wav"),
+  "Keyboard L plays the selected story aloud")
+ click(panel, "Answer questions")
+ await pad(JOY_BUTTON_Y)
+ check(panel.assisted and panel.audio_reference.stream.resource_path.ends_with("/story-the-splash.wav"),
+  "Gamepad Y replays the passage and counts audio as help")
+ click(panel, "A fish")
+ click(panel, "Continue")
+ check(panel.assisted and panel.independent == 0, "Hearing the passage applies to later questions in the same round")
+ click(panel, "Skip")
+ panel.open_station()
+ click(panel, "Progress")
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(labels.any(func(label: Label) -> bool: return label.text == "Sam's Cap · 1 of 2 story questions first try"),
+  "Story comprehension appears independently in the progress journal")
+
 func check_speech(panel: Control) -> void:
  panel.open_station("speech")
  var picker: OptionButton = panel.body.find_child("MicrophoneDevice", true, false)
@@ -594,6 +652,7 @@ func run() -> void:
  await check_dictation(panel)
  await check_decoding(panel)
  await check_two_syllables(panel)
+ await check_story_trail(panel)
  await check_speech(panel)
 
  var porch: Vector3 = Outpost.STATIONS.shop.at
@@ -607,7 +666,8 @@ func run() -> void:
  reload.load_from(path)
  check(reload.beacon == "amber" and reload.fireflies == 60 and reload.record("short-a").completed
   and reload.record("silent-e").segment_total == 6 and reload.record("silent-e").decode_compared == 1
-  and reload.record("short-i").dictation_total == 6 and reload.record("decode-closed-silent-e").get("decode_compared") == 1,
+  and reload.record("short-i").dictation_total == 6 and reload.record("decode-closed-silent-e").get("decode_compared") == 1
+  and reload.record("story-sams-cap").get("independent") == 1,
   "Progress, rewards and currency survive a fresh save load")
  print("ECHO_VALLEY_SMOKE " + JSON.stringify({"checks":checks, "failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

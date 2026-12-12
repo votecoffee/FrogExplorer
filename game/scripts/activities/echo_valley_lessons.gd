@@ -5,12 +5,14 @@ const LESSON_PATH := "res://data/echo_valley_lessons.json"
 const IPA_PATH := "res://data/echo_valley_ipa.json"
 const DECODE_PATH := "res://data/echo_valley_decode.json"
 const SYLLABLES_PATH := "res://data/echo_valley_syllables.json"
+const STORIES_PATH := "res://data/echo_valley_stories.json"
 const AUDIO_DIR := "res://assets/audio/echo_valley"
 
 var lessons: Array = []
 var pronunciations: Dictionary = {}
 var decode_words: Dictionary = {}
 var syllable_sets: Array = []
+var stories: Array = []
 
 func _init() -> void:
  var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(LESSON_PATH))
@@ -25,6 +27,9 @@ func _init() -> void:
  var syllables: Variant = JSON.parse_string(FileAccess.get_file_as_string(SYLLABLES_PATH))
  if syllables is Array:
   syllable_sets = syllables
+ var reading: Variant = JSON.parse_string(FileAccess.get_file_as_string(STORIES_PATH))
+ if reading is Array:
+  stories = reading
 
 func listen_question(pair: Array, lesson_index: int) -> Dictionary:
  var choices: Array = [pair[0], pair[1]]
@@ -115,6 +120,13 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
   return result
  if mode == "syllables":
   return _syllable_questions(index)
+ if mode == "story":
+  for question: Dictionary in stories[index].questions:
+   var choices: Array = question.choices.duplicate()
+   choices.shuffle()
+   result.append({"kind":"story", "word":question.answer, "choices":choices,
+    "prompt":question.prompt, "hint":question.hint, "evidence":int(question.evidence)})
+  return result
  var rows: Array = lessons[index].practice
  for position in rows.size():
   var row: Array = rows[position]
