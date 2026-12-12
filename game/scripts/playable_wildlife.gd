@@ -64,6 +64,12 @@ var swim_view := false
 var surface_offset := 0.0
 var quiet_time := 0.0
 var idle_look := Vector3.ZERO
+var ground_mount: Node3D
+var sampled_origin := Vector3.INF
+var sampled_heading := Vector3.ZERO
+var sampled_size := 0.
+var ground_up := Vector3.UP
+var ground_y := 0.
 
 static func display_name(index: int) -> String:
  return Guide.ANIMAL_NAMES[ROSTER[index].id]
@@ -115,7 +121,18 @@ func configure(index: int) -> void:
  if builder:
   builder.remove_child(animal)
   builder.free()
- add_child(animal)
+ if id in [&"GoldenRetriever",&"PaintedTurtle",&"Opossum"]:
+  ground_mount = Node3D.new()
+  ground_mount.name = "GroundSupport"
+  add_child(ground_mount)
+  ground_mount.add_child(animal)
+  # The ambient wildlife skips shadow passes. Let the playable body cast
+  # a shadow under the feet and shell, leaving the small details alone.
+  for visual in animal.find_children("*","MeshInstance3D",true,false):
+   if visual.name in [&"SkinnedOpossum",&"SkinnedPaintedTurtle",&"CarapaceAndPlastron"]:
+    visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+ else:
+  add_child(animal)
  var bounds := _mesh_bounds(animal,Transform3D.IDENTITY)
  animal.scale *= float(profile.scale)
  resting_y = -bounds.position.y*animal.scale.y
@@ -166,7 +183,57 @@ func _prepare_legs() -> void:
    var foot: Node3D = entry.get("sole",entry.get("hoof"))
    _remember(foot)
 
+# Fit a support plane across the feet. Keep the collision capsule upright
+# and allow the animal to bank without tilting the controls or other players.
+func _follow_ground(delta: float, grounded: bool, probe: Callable) -> void:
+ if not grounded or not probe.is_valid():
+  _clear_ground()
+  return
+ var frame := global_basis.orthonormalized()
+ var origin := global_position
+ var size := global_basis.x.length()
+ var first := not sampled_origin.is_finite()
+ if first or origin.distance_squared_to(sampled_origin)>.0001*size*size or frame.z.dot(sampled_heading)<.997 or not is_equal_approx(size,sampled_size):
+  sampled_origin = origin
+  sampled_heading = frame.z
+  sampled_size = size
+  var hit: Dictionary = probe.call(origin,size)
+  if hit.is_empty():
+   _clear_ground()
+   return
+  # Sample the contact patch of this species, ignoring the far face of a step.
+  var span := Vector2(.076,.181) if animal is Retriever else Vector2(.067,.095) if profile.id==&"Opossum" else Vector2(.122,.132)
+  var across := _grade(probe,hit,frame.x,span.x,size)
+  var along := _grade(probe,hit,frame.z,span.y,size)
+  var grade := Vector2(across,along).limit_length(.58)
+  ground_up = Vector3(-grade.x,1.,-grade.y).normalized()
+  ground_y = clampf((hit.position.y-origin.y)/size,-.044,.029)
+ var blend := 1. if first else 1.-exp(-delta*22.)
+ ground_mount.quaternion = ground_mount.quaternion.slerp(Quaternion(Vector3.UP,ground_up),blend)
+ ground_mount.position.y = lerpf(ground_mount.position.y,ground_y,blend)
+
+static func _grade(probe: Callable, center: Dictionary, axis: Vector3, reach: float, size: float) -> float:
+ var normal: Vector3 = center.normal
+ var slope := -normal.dot(axis)/maxf(normal.y,.65)
+ var run := reach*size
+ var total := 0.
+ var count := 0
+ for side: float in [-1.,1.]:
+  var end: Dictionary = probe.call(center.position+axis*run*side,size)
+  if end.is_empty():continue
+  var rise: float = end.position.y-center.position.y
+  if absf(rise-run*side*slope)>.038*size:continue
+  total += rise*side/run
+  count += 1
+ return total/count if count else slope
+
+func _clear_ground() -> void:
+ if not sampled_origin.is_finite():return
+ sampled_origin = Vector3.INF
+ ground_mount.transform = Transform3D.IDENTITY
+
 func release_footholds() -> void:
+ _clear_ground()
  if animal is Retriever:animal.release_footholds()
  if ground_stride:ground_stride.release()
  quiet_time = 0.0
@@ -229,6 +296,8 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
  surface_offset = 0.0
  if swim_view and swim_tuning.get("surface_only",false) and is_finite(surface_depth):
   surface_offset = clampf(surface_depth-float(swim_tuning.draft),0.0,.22)
+ if ground_mount:
+  _follow_ground(delta,mode in ["LAND","WADE"] and not airborne,floor_probe)
  if animal is Retriever:
   animal.position.y = _waterline_height() if swimming else resting_y
   animal.pose(delta,movement,swimming,jumping,action,remaining,swim_pose,floor_probe,jump_sample,mode=="LAND")
@@ -342,14 +411,17 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  var direction := planar.limit_length(.26)/.26+Vector2(.48*turn,0)
  phase = ground_stride.cycle
  var tuck := _wildlife_action(remaining,1.05) if action in ["Wildlife_Shell","Wildlife_Call"] else 0.0
- var bask := _wildlife_action(remaining,profile.play_duration)*(1.0-stride) if action=="Wildlife_Play" else 0.0
+ var bask := _wildlife_action(remaining,profile.play_duration,.29)*(1.0-stride) if action=="Wildlife_Play" else 0.0
+ var settle := _wildlife_action(remaining,profile.play_duration,.19)*(1.0-stride) if action=="Wildlife_Play" else 0.0
  var feed := _wildlife_action(remaining,.45) if action=="Wildlife_Feed" else 0.0
  var bite := feed*smoothstep(.21,.33,remaining)
  tuck *= 1.0-.85*stride
  if airborne:
   tuck = maxf(tuck,.75)
   stride = 0.0
- animal.position.y = resting_y+.002*absf(sin(phase*TAU))*stride-.004*tuck
+ # Lower the plastron onto the bank before the rear legs leave the ground.
+ var clearance := .0054 if animal.has_node("SkinnedPaintedTurtle") else .025
+ animal.position.y = resting_y+.002*absf(sin(phase*TAU))*stride-clearance*maxf(settle,tuck)
  animal.rotation.x = -.027*feed+.016*cos(phase*TAU*2.0)*stride
  animal.rotation.z = .021*sin(phase*TAU)*stride
  # Pause between slow head turns. The forefeet support the shell while the
@@ -477,10 +549,13 @@ func _curl_opossum(amount: float) -> void:
  var body: Node3D = rig.body
  var head: Node3D = rig.head
  var tail: Node3D = rig.tail
- var chin := smoothstep(.18,1.,amount)
+ # Let the shoulder land before the muzzle folds into the chest.
+ var chin := smoothstep(.32,.96,amount)
  var fall := smoothstep(.13,.82,amount)
  var gather := smoothstep(.0,.52,amount)
- var roll := 1.77*fall
+ var on_side := 1.77
+ var roll := on_side*fall
+ var support_up := ground_mount.global_basis.y.normalized()
  var rest: Vector3 = pivots[body].position
  var center := rest.y+resting_y/animal.scale.y
  var support := lerpf(center,.095,gather)+.020*sin(fall*PI)
@@ -495,7 +570,7 @@ func _curl_opossum(amount: float) -> void:
  head.position = pivots[head].position+Vector3(-.043,-.074,.024)*chin
  tail.position = pivots[tail].position+Vector3(0,-.071,-.029)*arch
  head.rotation = Vector3(-.095-1.832*chin,.13*chin,-.18*chin)
- rig.jaw.rotation.x = -.412*smoothstep(0.,.43,amount)
+ rig.jaw.rotation.x = -.412*smoothstep(.37,.71,amount)
  for leg in ground_stride.legs:
   var fold := smoothstep(.0 if leg.side<0 else .16,.66,amount)
   var socket: Node3D = leg.socket
@@ -506,29 +581,45 @@ func _curl_opossum(amount: float) -> void:
   var hand := Basis(Vector3.RIGHT,(.61 if leg.hind else -1.49)*fold)*Basis(Vector3.UP,.25*leg.side*fold)
   target = target.lerp(tucked,fold)
   # During the tip the lower pair bears weight until the ribcage lands.
-  var local_up := body.global_basis.orthonormalized().transposed()*Vector3.UP
+  var local_up := body.global_basis.orthonormalized().transposed()*support_up
   var toe := hand*Vector3(0,-.018,-.047)
   var clearance := maxf(.021,.006-toe.dot(local_up))
   target += local_up*maxf(0.,clearance-support-target.dot(local_up))
   GroundStride._solve(leg,target,hand)
+  leg.digits.rotation.x = -.66*fold
+  if leg.thumb:leg.thumb.rotation.y = -.51*leg.side*fold
  # Let each link fall to the ground before sweeping the tip in a loose hook.
  var wrap := smoothstep(.30,1.,amount)
  if rig.has("tail_links"):
   var joint := tail
   var parent := Basis.IDENTITY
-  var up := body.global_basis.orthonormalized().transposed()*Vector3.UP
-  var scale_y := body.global_basis.x.length()
+  var relaxed := Basis.IDENTITY
+  var up := body.global_basis.orthonormalized().transposed()*support_up
+  var lateral := up.cross(Vector3.BACK)
+  var final_up := Vector3.UP.rotated(Vector3.BACK,-on_side)
+  var contact := smoothstep(.20,.73,amount)
   for index in rig.tail_links.size():
    var child: Node3D = rig.tail_links[index]
-   var arc: float = 1.28+.43*index
-   var tangent := Vector3(0,-sin(arc),cos(arc))
-   var direction := Vector3(0,-.11,1).normalized().slerp(tangent,wrap)
-   var height := joint.global_position.y/scale_y
+   relaxed *= joint.basis
+   var natural := relaxed*child.position.normalized()
+   # Interpolate the unwrapped heading. The last joint passes pi, so
+   # shortest-path interpolation would send just the tip the opposite way.
+   var hook: float = 1.28+.43*index
+   var arc := lerpf(atan2(natural.dot(lateral),natural.z),hook,wrap)
+   var direction := Vector3.BACK.rotated(up,arc)
+   var height := ground_mount.to_local(joint.global_position).y/animal.scale.y
    var slope := clampf((.026-.0032*index-height)/child.position.length(),-.71,.71)
-   var contact := smoothstep(.20,.73,amount)
-   var vertical := lerpf(direction.dot(up),slope,contact)
-   direction = direction.slide(up).normalized()*sqrt(maxf(0.,1.-vertical*vertical))+up*vertical
-   var bend := Basis(Quaternion(child.position.normalized(),direction))
+   var vertical := lerpf(natural.dot(up),slope,contact)
+   direction = direction*sqrt(maxf(0.,1.-vertical*vertical))+up*vertical
+   # Guide axial twist from the relaxed tail into the finished hook.
+   # The source mesh doubles back near its tip, so aligning each link
+   # from scratch can spin the skin even while the tip is moving slowly.
+   var axis := child.position.normalized()
+   var curled := Vector3.BACK.rotated(final_up,hook)
+   var dorsal := Basis(Quaternion(axis,curled))*Vector3.UP.slide(axis).normalized()
+   var twist := fposmod(final_up.signed_angle_to(dorsal,curled),TAU)
+   var guide := Basis.looking_at(direction,up)*Basis.looking_at(axis,Vector3.UP).inverse()
+   var bend := Basis(direction,twist*wrap)*guide
    joint.basis = parent.inverse()*bend
    parent = bend
    joint = child

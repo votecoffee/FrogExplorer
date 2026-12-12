@@ -32,6 +32,7 @@ func fit(animal: Node3D, sockets: Array, palms: Array, is_turtle: bool) -> void:
    pole = Vector3(side*.35,.34,pole.z).normalized()
   legs.append({"socket":socket,"hinge":hinge,"palm":palm,"rest":rest,
    "base":socket.position,"pole":pole,"hind":hind,"side":side,
+   "digits":palm.get_node_or_null("Digits"),"thumb":palm.get_node_or_null("Hallux"),
    "height":maxf(.005,rest.y+animal.position.y/animal.scale.y),
    "contact":Vector3.INF,"normal":Vector3.UP,"stance":false})
 
@@ -45,6 +46,8 @@ func release() -> void:
  for leg in legs:
   leg.contact = Vector3.INF
   leg.stance = false
+  if leg.digits:leg.digits.rotation.x = 0.
+  if leg.thumb:leg.thumb.rotation = Vector3.ZERO
 
 func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable) -> void:
  if prior_origin.is_finite():release()
@@ -54,7 +57,9 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
  if is_finite(last_heading) and delta>0:
   turn = clampf(angle_difference(last_heading,heading)/delta,-4.0,4.0)
  last_heading = heading
- var motion := frame.transposed()*Vector3(velocity.x,0,velocity.z)/animal.scale.x
+ var travel := Vector3(velocity.x,0,velocity.z)
+ travel.y = -travel.dot(frame.y)/maxf(.65,frame.y.y)
+ var motion := frame.transposed()*travel/animal.scale.x
  motion.y = 0
  var speed := maxf(motion.length(),absf(turn)*.17)
  var effort := smoothstep(.007,.14 if turtle else .28,speed)
@@ -81,13 +86,17 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
   target.y += (.020 if turtle else .034)*lift*lift
   if turtle:
    target.x += leg.side*(.006*lift-.011*absf(sweep)*effort)
+   # Replicas and previews can lack a floor ray. Keep the wrists above
+   # the local ground plane while the shell drops between them.
+   if not floor_probe.is_valid():
+    target.y = maxf(target.y,leg.height-animal.position.y/animal.scale.y)
   var normal := Vector3.UP
   if stance and floor_probe.is_valid():
    var world := animal.to_global(target)
    var contact: Vector3 = leg.contact
    if not leg.stance or not contact.is_finite() or contact.distance_to(world)>size*length*.43:
     var hit: Dictionary = floor_probe.call(world,size)
-    leg.contact = hit.position+Vector3.UP*(leg.height*size) if not hit.is_empty() else Vector3.INF
+    leg.contact = hit.position+hit.normal*(leg.height*size) if not hit.is_empty() else Vector3.INF
     leg.normal = hit.normal if not hit.is_empty() else Vector3.UP
    if leg.contact.is_finite():
     var grip := 1.0 if speed<.007 else 1.0-smoothstep(duty-.02,duty,step)
@@ -165,7 +174,12 @@ func climb(animal: Node3D, delta: float, phase: float, probe: Callable) -> void:
   socket.position = leg.base+Vector3((reach.x-leg.base.x)*.34,0,(reach.z-leg.base.z)*.49)
   var spread := -.48 if leg.hind else -.18
   var hand := Basis(Quaternion(Vector3.UP,normal))*Basis(Vector3.UP,leg.side*spread)
-  hand *= Basis(Vector3.RIGHT,-.09-.45*lift)
+  # Unhook the tips before bringing the wrist up to its next purchase.
+  hand *= Basis(Vector3.RIGHT,-.025+.30*lift)
+  var close := 1.-smoothstep(.05,.78,lift)
+  leg.digits.rotation.x = lerpf(.19,-.10,close)
+  if leg.thumb:
+   leg.thumb.rotation = Vector3(0.,leg.side*lerpf(.42,-.46,close),leg.side*.16*close)
   _solve(leg,reach,body.basis.inverse()*hand)
 
 static func _solve(leg: Dictionary, target: Vector3, palm_basis: Basis) -> void:

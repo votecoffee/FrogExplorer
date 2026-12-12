@@ -629,10 +629,12 @@ static func pose_turtle_land(turtle: Node3D, cycle: float, effort: float, direct
   var socket: Node3D = legs[index]
   var rest: Vector3 = socket.get_meta("rest_position")
   if hind and bask>0.0:
-   socket.position = socket.position.lerp(rest,bask)
-   socket.quaternion = socket.quaternion.slerp(Quaternion.from_euler(Vector3(0,-side*.64,side*.26)),bask)
-   hinge.quaternion = hinge.quaternion.slerp(Quaternion.IDENTITY,bask)
-   foot.quaternion = foot.quaternion.slerp(Quaternion(Vector3.RIGHT,.21),bask)
+   # Shift the weight onto the shell, then extend one leg ahead of the other.
+   var reach := smoothstep(.26 if side<0. else .53,.90 if side<0. else 1.,bask)
+   socket.position = socket.position.lerp(rest+Vector3.UP*.008,reach)
+   socket.quaternion = socket.quaternion.slerp(Quaternion.from_euler(Vector3(0,-side*.64,side*.26)),reach)
+   hinge.quaternion = hinge.quaternion.slerp(Quaternion.IDENTITY,reach)
+   foot.quaternion = foot.quaternion.slerp(Quaternion(Vector3.RIGHT,.21),reach)
   if tuck>0.0:
    var folded := Vector3(-side*.031,.008,-.029 if hind else .029)
    var angle := -1.06 if not hind else 1.06

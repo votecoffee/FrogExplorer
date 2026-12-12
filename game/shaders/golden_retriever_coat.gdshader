@@ -14,7 +14,9 @@ void fragment() {
  // Keep the warm saddle while opening the lighter feathering and ruff.
  float fringe = smoothstep(0.32, 0.75, brightness);
  honey = mix(honey, vec3(brightness) * vec3(1.11, 1.04, 0.87), 0.44 * fringe);
- ALBEDO = mix(texel, honey, fur);
+ // Preserve the individual strands in the sunlit ruff and pale leg feathers.
+ float highlight = smoothstep(0.29, 0.85, brightness);
+ ALBEDO = mix(texel, honey, fur) * (1.0 - 0.19 * highlight);
  NORMAL_MAP = texture(coat_normal, UV).rgb;
  ROUGHNESS = coat_roughness;
 }

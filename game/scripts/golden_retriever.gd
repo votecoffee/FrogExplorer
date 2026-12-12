@@ -159,11 +159,11 @@ func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat3
  # The plume curls forward above its widest part in the source mesh.
  var tail_mass := smoothstep(.355,.448,depth+maxf(height-.59,0.0)*.66)*smoothstep(.453,.567,height)
  if tail_mass>0.0:
-  var raised := smoothstep(.521,.618,height)+smoothstep(.646,.736,height)
-  var joint := mini(floori(raised),1)
-  var blend := raised-joint
-  bones.append_array([PELVIS,TAIL_BASE+joint,TAIL_BASE+joint+1,0])
-  weights.append_array([1.0-tail_mass,tail_mass*(1.0-blend),tail_mass*blend,0.0])
+  # Overlap the two bends across the feathering to avoid a crease in a sit.
+  var mid := smoothstep(.492,.694,height)
+  var tip := smoothstep(.621,.784,height)
+  bones.append_array([PELVIS,TAIL_BASE,TAIL_MIDDLE,TAIL_TIP])
+  weights.append_array([1.-tail_mass,tail_mass*(1.-mid),tail_mass*(mid-tip),tail_mass*tip])
   return
 
  var torso_station := smoothstep(0.0,.154,depth)+smoothstep(.163,.330,depth)
@@ -245,7 +245,10 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   _pose_bound(jump_sample if jump_sample>0.0 else fall_pose,jumping,floor_probe)
   return
  var horizontal := Vector3(movement.x,0.0,movement.z)
- var local_velocity := facing.transposed()*horizontal/maxf(scale.x,.001)
+ # The distance covered by the feet includes the rise along the bank.
+ var travel := horizontal
+ travel.y = -horizontal.dot(facing.y)/maxf(.65,facing.y.y)
+ var local_velocity := facing.transposed()*travel/maxf(scale.x,.001)
  local_velocity.y = 0.0
  var step_speed := maxf(local_velocity.length(),absf(turn_rate)*.26)
  var stride := smoothstep(.035,.95,step_speed)
@@ -315,6 +318,12 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   head.rotation.x -= .035*trot_blend*stride+.687*sit+.12*brace
   head.rotation.y += .30*attend
   head.rotation.z += .14*attend
+  # Stabilize the gaze on slopes while leaving the nose free to follow a scent.
+  var balance := (1.-sniff)*(1.-bow)
+  var incline := asin(clampf(-facing.z.y,-1.,1.))*balance
+  neck.rotation.x -= .39*incline
+  head.rotation.x -= .40*incline
+  head.rotation.z -= .68*asin(clampf(facing.x.y,-1.,1.))*balance
   neck.rotation.y += .12*attend
   jaw.rotation.x -= .085*pant+.038*breath
   ears[0].rotation.z += .13*maxf(attend,0.0)
@@ -465,7 +474,7 @@ func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: boo
   var contact: Vector3 = leg.contact
   if not leg.stance or contact.distance_to(predicted)>.16*world_scale:
    var hit: Dictionary = floor_probe.call(predicted,world_scale)
-   leg.contact = hit.position+Vector3.UP*(PAW_HEIGHT*world_scale) if not hit.is_empty() else Vector3.INF
+   leg.contact = hit.position+hit.normal*(PAW_HEIGHT*world_scale) if not hit.is_empty() else Vector3.INF
    leg.normal = hit.normal if not hit.is_empty() else Vector3.UP
   if leg.contact.is_finite():
    target = target.lerp(to_local(leg.contact),grip)
@@ -508,7 +517,7 @@ func _pose_tail(wag: float, pitch: float, turn: float, sit := 0.0) -> void:
  carriage = lerpf(carriage,-.397,sit)
  tail.rotation = Vector3(carriage+pitch+.022*cos(beat),sin(beat)*wag+turn+.39*sit,0)
  tail_middle.rotation = Vector3(.93+.392*sit-.34*pitch,sin(beat-.78)*wag*.45+.21*sit,0)
- tail_tip.rotation = Vector3(.38+.50*sit-.24*pitch,sin(beat-1.42)*wag*.36+.15*sit,0)
+ tail_tip.rotation = Vector3(.46+.71*sit-.24*pitch,sin(beat-1.42)*wag*.36+.15*sit,0)
 
 func _sync_control_bones() -> void:
  for index in controls.size():

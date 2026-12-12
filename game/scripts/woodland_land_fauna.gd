@@ -42,6 +42,8 @@ func opossum_model(index: int = 0) -> Dictionary:
  var imported := ImportedOpossum.build_if_available(possum)
  if not imported.is_empty():
   _opossum_features(imported.head,imported.jaw)
+  for i in imported.paws.size():
+   _opossum_digits(imported.paws[i],-1. if i<2 else 1.,i%2==1)
   return imported
  var fur := Color("#5b5957")
  var underfur := Color("#373332")
@@ -291,11 +293,38 @@ func _opossum_ear(head: Node3D, side: float) -> void:
  ear.add_child(cup)
 
 
+func _opossum_digits(palm: Node3D, side: float, hind: bool) -> void:
+ var pink := Color("#743e36")
+ var nail := Color("#88755c")
+ var fan := _pivot(palm,Vector3(0,-.013,-.019))
+ fan.name = "Digits"
+ var digits := Forms.start()
+ Forms.tube(digits,[Vector3(0,.005,.013),Vector3.ZERO,Vector3(0,0,-.007)],
+  [.013,.018,.012],Color("#442622"),12,.41)
+ for digit in (4 if hind else 5):
+  var offset := float(digit)-(1.5 if hind else 2.)
+  var base := Vector3(offset*.007,0,0)
+  var spread := offset*.0065
+  var knuckle := base+Vector3(.53*spread,-.001,-.012)
+  var tip := base+Vector3(spread,-.004,(-.031 if hind else -.027)+.004*absf(offset))
+  Forms.tube(digits,[base,knuckle,tip.lerp(knuckle,.28),tip],
+   [.0043,.0037,.0029,.0022],pink,9,.84)
+  Forms.tube(digits,[tip,tip+Vector3(0,-.001,-.004),tip+Vector3(0,-.004,-.006)],
+   [.0021,.0014,.00045],nail,7)
+ _colored_detail(fan,digits,.8)
+ if hind:
+  # The shorter opposing digit curls independently, without a claw.
+  var thumb := _pivot(palm,Vector3(-side*.012,-.010,-.008))
+  thumb.name = "Hallux"
+  var pad := Forms.start()
+  Forms.tube(pad,[Vector3.ZERO,Vector3(-side*.012,-.005,.002),
+   Vector3(-side*.024,-.006,0),Vector3(-side*.030,-.008,-.005),
+   Vector3(-side*.032,-.008,-.008)],[.0063,.0053,.0046,.0036,.0015],pink,10)
+  _colored_detail(thumb,pad,.82)
+
 func _opossum_feet(body: Node3D, fur: Color, dark: Color) -> Dictionary:
  var legs: Array[Node3D] = []
  var paws: Array[Node3D] = []
- var toes := Color("#ad8e83")
- var claws := Color("#c2ad9a")
  var short_fur := Meshes.material(Meshes.FUR,false,1.30)
  short_fur.set_shader_parameter("opossum_leg",true)
  var paw_fur := Meshes.material(Meshes.FUR,false,1.53)
@@ -326,22 +355,7 @@ func _opossum_feet(body: Node3D, fur: Color, dark: Color) -> Dictionary:
     Vector4(-.038,-.013,.009,.005),Vector4(-.028,-.010,.021,.011),
     Vector4(-.012,-.006,.021,.014),Vector4(.005,-.001,.018,.018),Vector4(.015,.001,.011,.011)
    ],Color("#302a2a"),Color("#5a4946"),paw_fur,24,.78)
-   var digits := Forms.start()
-   for digit in (4 if hind else 5):
-    var offset := float(digit)-(1.5 if hind else 2.0)
-    var base := Vector3(offset*.0075,-.012,-.023)
-    var knuckle := base+Vector3(offset*.005,-.003,-.013)
-    var tip := knuckle+Vector3(offset*.003,-.002,-.014+.003*absf(offset))
-    Forms.tube(digits,[base,knuckle,tip],[.0053,.0044,.0030],toes,9,.84)
-    Forms.tube(digits,[tip,tip+Vector3(0,-.001,-.004),tip+Vector3(0,-.004,-.006)],
-     [.0021,.0014,.00045],claws,7)
-   if hind:
-    # The medial hallux is opposable and clawless.
-    var base := Vector3(-side*.014,-.010,-.010)
-    var knuckle := Vector3(-side*.031,-.017,-.009)
-    var tip := Vector3(-side*.045,-.018,-.012)
-    Forms.tube(digits,[base,knuckle,tip],[.0064,.0051,.0038],toes,8)
-   _colored_detail(palm,digits,.77)
+   _opossum_digits(palm,side,hind)
    legs.append(socket)
    paws.append(palm)
  return {"legs":legs,"paws":paws}

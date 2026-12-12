@@ -185,6 +185,9 @@ Resources Commission profile](https://www.ncwildlife.gov/media/2213/open).
 For the alternating grips, belly clearance and hanging tail, see the
 [tree profile](https://commons.wikimedia.org/wiki/File:Virginia_Opossum_(Didelphis_virginiana)_(16747337145).jpg)
 and [Terry W. Johnson's Georgia wildlife photograph](https://georgiawildlife.com/out-my-backdoor-amazing-opossum-no-kidding).
+The independent hind toe, its angle and the shorter clawless tip follow
+[Mary Cummins' close-up of the hind foot](https://www.flickr.com/photos/marycummins/3736678487)
+and the [Missouri Department of Conservation field guide](https://mdc.mo.gov/discover-nature/field-guide/virginia-opossum).
 The defensive curl and jaw angle follow photographs of an opossum on its side
 from the [National University of Singapore biology blog](https://blog.nus.edu.sg/lsm1303student2013/2013/04/11/im-not-dead-opossum-plays-possum/)
 and [Tierchenwelt](https://www.tierchenwelt.de/beuteltiere/618-opossum-beutelratte.html).
@@ -202,6 +205,8 @@ The staggered shell plates and dark plastron marking draw on the
 and the [COSEWIC Midland and Eastern painted turtle assessment](https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/midland-eastern-painted-turtle-2018.html).
 The basking posture and limb emergence from under the rim use the
 [Canadian Herpetological Society's Midland painted turtle photographs](https://canadianherpetology.ca/species/species_page.html?cname=Midland+Painted+Turtle).
+The low shell and rear leg extension also reference
+[Rosemary Harris' basking turtle](https://www.flickr.com/photos/138176055%40N04/52197006800).
 The red marginal markings and eye placement also reference the
 [painted turtle on grass](https://a-z-animals.com/animals/painted-turtle/).
 The surfacing pose references the

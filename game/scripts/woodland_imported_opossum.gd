@@ -185,6 +185,11 @@ static func _build_mesh() -> ArrayMesh:
   var pinna := smoothstep(.190,.225,at.y)*smoothstep(.030,.055,absf(at.x))
   pinna *= smoothstep(.204,.240,-at.z)*(1.0-smoothstep(.270,.29,-at.z))
   at.y += .016*pinna
+  # End the fused tips at the metacarpals. Both rigs share the mobile toes.
+  if at.y<.052:
+   var wrist := -.174 if at.z<0. else .074
+   var distal := minf(0.,at.z-wrist)
+   at.z -= .84*distal*(1.-smoothstep(.024,.052,at.y))
   vertices[index] = at-Vector3.UP*BODY_HEIGHT
   var normal := normals[index]/SCALE
   normal.x /= width
@@ -212,7 +217,12 @@ static func _build_mesh() -> ArrayMesh:
  for point in vertices:
   var coat := smoothstep(-.255,-.19,point.z)*(1.0-smoothstep(.17,.23,point.z))
   var soot := (1.0-smoothstep(-.074,.013,point.y))*coat
-  colors.append(Color.WHITE.lerp(Color("#797475"),soot))
+  var tint := Color.WHITE.lerp(Color("#797475"),soot)
+  # Keep the pale face and naked tail legible in the clearing's direct sun.
+  tint = tint.lerp(Color("#c7c4bc"),smoothstep(.217,.288,-point.z))
+  if _is_tail_region(point+Vector3.UP*BODY_HEIGHT):
+   tint = tint.lerp(Color("#bd988e"),smoothstep(.196,.249,point.z+.33*absf(point.x)))
+  colors.append(tint)
  arrays[Mesh.ARRAY_COLOR] = colors
  var result := ArrayMesh.new()
  _add_surface(result,arrays,material)
