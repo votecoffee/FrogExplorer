@@ -7,6 +7,7 @@ const MAX_TARGETS := 2
 var catalog := Catalog.new()
 var draft: Dictionary = {}
 var observations: Dictionary = {}
+var focused_visits: Dictionary = {}
 var exposures: Dictionary = {}
 var goals: Array[String] = []
 var unreadable: Variant = null
@@ -87,6 +88,10 @@ func finish(at: int) -> bool:
     continue
    var route := _route(lesson, direction)
    var marks: Array = draft.marks[route]
+   if catalog.focused_checks.has(lesson):
+    _record_focused_visit(lesson, direction, marks, at)
+    if marks[0] == "H" and marks != ["H","H"] and observations.get(route, {}).get("marks") == ["H","H"]:
+     continue
    if marks[0] == "S" or ((marks[0] == "O" or marks == ["H","S"]) and observations.has(route)):
     continue
    var repeated := false
@@ -100,9 +105,20 @@ func finish(at: int) -> bool:
  draft = {}
  return changed
 
+func _record_focused_visit(lesson: String, direction: String, marks: Array, at: int) -> void:
+ var items: Array[Dictionary] = []
+ for index in marks.size():
+  var item := catalog.prompt(lesson, draft.form, direction, index)
+  items.append({"id":item.id,"index":index,"word":item.word if shown(item) else "",
+   "presented":shown(item),"rehearsal":rehearsal(item),"mark":marks[index]})
+ var route := _route(lesson, direction)
+ var visits: Array = focused_visits.get(route, [])
+ visits.append({"version":1,"focus":lesson,"direction":direction,"form":draft.form,"at":at,"items":items})
+ focused_visits[route] = visits
+
 func add_goal(lesson: String, direction: String) -> bool:
  var key := _route(lesson, direction)
- if not available() or not catalog.lessons.has(lesson) or direction not in Catalog.DIRECTIONS or key in goals:
+ if not available() or not catalog.has_check(lesson) or direction not in Catalog.DIRECTIONS or key in goals:
   return false
  goals.append(key)
  return true
@@ -110,11 +126,13 @@ func add_goal(lesson: String, direction: String) -> bool:
 func snapshot() -> Variant:
  if unreadable != null:
   return unreadable
- return {"version":1,"draft":draft,"observations":observations,"exposures":exposures.keys(),"goals":goals}
+ return {"version":1,"draft":draft,"observations":observations,"focused_visits":focused_visits,
+  "exposures":exposures.keys(),"goals":goals}
 
 func restore(value: Variant) -> void:
  draft = {}
  observations.clear()
+ focused_visits = {}
  exposures.clear()
  goals.clear()
  unreadable = null
@@ -127,19 +145,24 @@ func restore(value: Variant) -> void:
   for word: Variant in value.exposures:
    if word is String and catalog.probe_words.has(word):
     exposures[word] = true
+ if value.get("focused_visits") is Dictionary:
+  for route: Variant in value.focused_visits:
+   if route is String and value.focused_visits[route] is Array:
+    focused_visits[route] = value.focused_visits[route].duplicate(true)
  if value.get("goals") is Array:
   for key: Variant in value.goals:
-   if key is String and key.count(".") == 1:
-    add_goal(key.get_slice(".", 0), key.get_slice(".", 1))
+   if key is String:
+    var parts: PackedStringArray = key.rsplit(".", true, 1)
+    if parts.size() == 2:
+     add_goal(parts[0], parts[1])
  if value.get("observations") is Dictionary:
   for key: Variant in value.observations:
-   if not key is String or key.count(".") != 1:
+   if not key is String:
     continue
-   var lesson: String = key.get_slice(".", 0)
-   var direction: String = key.get_slice(".", 1)
+   var parts: PackedStringArray = key.rsplit(".", true, 1)
+   if parts.size() != 2 or not catalog.has_check(parts[0]) or not Catalog.supports_direction(parts[0], parts[1]):
+    continue
    var row: Variant = value.observations[key]
-   if not catalog.checks.has(lesson) or not Catalog.supports_direction(lesson, direction):
-    continue
    if not row is Dictionary or row.get("form") not in Catalog.FORMS:
     continue
    var marks := _marks(row.get("marks"))
@@ -179,7 +202,7 @@ func _route(lesson: String, direction: String) -> String:
 
 func _valid_check(lessons: Variant, directions: Variant) -> bool:
  if not lessons is Array or lessons.is_empty() or lessons.size() > MAX_TARGETS or not (
-  lessons.all(func(id: Variant) -> bool: return id is String and catalog.checks.has(id) and lessons.count(id) == 1)):
+  lessons.all(func(id: Variant) -> bool: return id is String and catalog.has_check(id) and lessons.count(id) == 1)):
   return false
  if not directions is Array or directions.is_empty() or not (
   directions.all(func(direction: Variant) -> bool: return direction in Catalog.DIRECTIONS and directions.count(direction) == 1)):

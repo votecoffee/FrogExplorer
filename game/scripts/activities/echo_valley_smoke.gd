@@ -1194,6 +1194,84 @@ func check_course_print_history(panel: Control, path: String) -> void:
  panel.journal = saved
  panel.open_station("lesson")
 
+func check_focused_pattern_course(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".focused-pattern"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ var ids := ["F016.initial","F016.final","F073.aw","F073.au"]
+ var loaded := ids.all(func(id: String) -> bool: return state.catalog.focused_checks.has(id))
+ check(loaded, "The bundled bank has separate focused checks for both sh positions and vowel spellings")
+ if not loaded:
+  return
+ for id: String in ids:
+  check(state.catalog.prompt(id, "A", "spell", 0).id.begins_with("focus.1." + id),
+   "The focused item has a versioned identity for " + id)
+ state.start("A", ["F073"], ["read"])
+ state.present()
+ state.mark("I")
+ state.finish(123)
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Focused pattern checks")
+ click(panel, "The vowel spelling au")
+ var text := func(value: String) -> bool:
+  for label: Label in panel.body.find_children("*", "Label", true, false):
+   if value in label.text:
+    return true
+  return false
+ click(panel, "Open this practice with a helper")
+ check(text.call("between consonants") and text.call("The sauce is hot"), "The exact focus has its own model and transfer")
+ await key(KEY_ESCAPE)
+ var modes: OptionButton = panel.body.get_node("CheckDirections")
+ modes.select(1)
+ click(panel, "Start course Form B")
+ check(text.call("daunt") and not text.call("local vowel mergers"),
+  "The check shows the au item and keeps its criterion in the private helper note")
+ click(panel, "Show helper note")
+ check(text.call("local vowel mergers"), "The helper can open the criterion for the exact vowel team")
+ click(panel, state.MARKS["H"])
+ await key(KEY_ESCAPE)
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ panel.journal = reopened
+ state = reopened.course
+ check(state.next_prompt().get("id") == "focus.1.F073.au.B.read.1" and state.next_prompt().get("word") == "fraud",
+  "Resuming retains the exact team, direction, form and follow-up")
+ click(panel, "Resume course check")
+ click(panel, state.MARKS["H"])
+ check(state.observations.has("F073.read") and state.observations["F073.au.read"].marks == ["H","H"]
+  and not state.observations.has("F073.aw.read") and state.goals.is_empty(),
+  "Two words in au establish an observation specific to that team and direction")
+ click(panel, "Choose practice for My Course Plan")
+ var saved_result := Journal.new()
+ saved_result.load_from(fixture)
+ var course := saved_result.course
+ var restored_visits: Array = course.focused_visits.get("F073.au.read", [])
+ check(course.goals == ["F073.au.read"] and course.observations == state.observations
+  and restored_visits.size() == 1 and restored_visits[0].form == "B"
+  and restored_visits[0].items.map(func(item: Dictionary) -> String: return item.word) == ["daunt","fraud"],
+  "The focused goal and visit survive restart alongside the broader observation")
+ click(panel, "View focused visits")
+ check(text.call("Form B") and text.call("Target needed help / Target needed help"),
+  "Visit history keeps the form and both helper marks")
+ await key(KEY_ESCAPE)
+ click(panel, "Open My Course Plan")
+ click(panel, "The vowel spelling au · Reading")
+ check(text.call("Build launch from parts") and not text.call("Box aw"),
+  "The saved target opens the matching practice card")
+ check(course.start("A", ["F073.au"], ["read"]) and course.present() and course.mark("O"),
+  "The other form can make a separate visit for the same direction")
+ course.finish(124)
+ var visits: Array = course.focused_visits["F073.au.read"]
+ check(visits.size() == 2 and visits[0].form == "B" and visits[1].form == "A" and visits[1].items[0].mark == "O"
+  and course.observations["F073.au.read"].form == "B",
+  "A later unrelated difficulty keeps both visits and the earlier focused observation")
+ panel.journal = saved
+ panel.open_station("lesson")
+
 func check_attempt_comparison(panel: Control, path: String) -> void:
  var saved: RefCounted = panel.journal
  var fixture := path + ".comparison"
@@ -2717,6 +2795,7 @@ func run() -> void:
  await check_word_study_course(panel, path)
  await check_targeted_course_session(panel, path)
  await check_course_print_history(panel, path)
+ await check_focused_pattern_course(panel, path)
  await check_attempt_comparison(panel, path)
  check_vowel_teams(panel)
  await check_vowel_sort(panel, path)

@@ -492,6 +492,9 @@ both with a helper. The active player can resume an unfinished check
 or revisit their **Saved course check results** by pattern.
 Words already shown in the course or in outpost reading and spelling
 panels are marked as rehearsal when they come up in a course check.
+Choose **Focused pattern checks** to work on initial or final **sh**,
+or on **aw** and **au** separately. Focused results keep each visit,
+with matching practice available for **My Course Plan**.
 
 After finishing the same check again, choose **Compare attempts** from its
 results on the starter checks. Listening compares patterns, and the other

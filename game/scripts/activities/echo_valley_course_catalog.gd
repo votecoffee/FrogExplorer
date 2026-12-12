@@ -8,6 +8,7 @@ const DIRECTIONS := ["spell", "read"]
 var chapters: Array[Dictionary] = []
 var lessons: Dictionary = {}
 var checks: Dictionary = {}
+var focused_checks: Dictionary = {}
 var probe_words: Dictionary = {}
 var error := ""
 var _words := RegEx.create_from_string("[a-z]+(?:[-'][a-z]+)*")
@@ -26,6 +27,7 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  chapters.clear()
  lessons.clear()
  checks.clear()
+ focused_checks.clear()
  probe_words.clear()
  error = "The Word Study Course data could not be opened."
  if not course is Dictionary or not bank is Dictionary or course.get("version") != 1 or bank.get("version") != 1:
@@ -52,10 +54,22 @@ func load_pair(course: Variant, bank: Variant) -> bool:
    return false
  if chapters.is_empty() or not PILOT_LESSONS.all(func(id: String) -> bool: return checks.has(id)):
   return false
+ _index_focused_checks(bank.get("focus"))
  error = ""
  return true
 
+func has_check(id: String) -> bool:
+ return checks.has(id) or focused_checks.has(id)
+
+func title(id: String) -> String:
+ var entry: Dictionary = focused_checks[id] if focused_checks.has(id) else lessons[id]
+ return entry.title
+
 func prompt(lesson: String, form: String, direction: String, index: int) -> Dictionary:
+ if focused_checks.has(lesson):
+  var focus: Dictionary = focused_checks[lesson].forms[form][direction][index]
+  var key := "focus.1.%s.%s.%s.%d" % [lesson, form, direction, index]
+  return {"id":key,"lesson":lesson,"direction":direction,"index":index,"word":focus.word,"context":focus.cue}
  var item: Variant = checks[lesson][form][direction][index]
  var id := "course.1.%s.%s.%s.%d" % [lesson, form, direction, index]
  if direction == "spell":
@@ -87,6 +101,41 @@ func _index_forms(id: String, data: Variant) -> bool:
    probe_words[spelling.word.to_lower()] = true
  checks[id] = data
  return true
+
+func _index_focused_checks(section: Variant) -> void:
+ if not section is Dictionary or section.get("version") != 1 or not section.get("routes") is Dictionary:
+  return
+ for key: Variant in section.routes:
+  var entry: Variant = section.routes[key]
+  if not key is String or key.count(".") != 1 or not lessons.has(key.get_slice(".", 0)) or key.ends_with("."):
+   continue
+  if not entry is Dictionary or entry.get("kind") != "pattern":
+   continue
+  if not _has_text(entry, ["title","teach","transfer","criterion"]) or not entry.get("forms") is Dictionary:
+   continue
+  var bank := _focused_words(entry.forms)
+  if not bank.is_empty():
+   focused_checks[key] = entry
+   probe_words.merge(bank)
+
+func _focused_words(forms: Dictionary) -> Dictionary:
+ var words := {}
+ for form: String in FORMS:
+  var directions: Variant = forms.get(form)
+  if not directions is Dictionary:
+   return {}
+  for direction: String in DIRECTIONS:
+   var prompts: Variant = directions.get(direction)
+   if not prompts is Array or prompts.size() != 2:
+    return {}
+   for item: Variant in prompts:
+    if not item is Dictionary or not _has_text(item, ["word","cue"]):
+     return {}
+    var word: String = item.word.to_lower()
+    if tokens(word) != [word] or words.has(word):
+     return {}
+    words[word] = true
+ return words
 
 func _has_text(row: Dictionary, keys: Array) -> bool:
  return keys.all(func(key: String) -> bool: return row.get(key) is String and not row[key].strip_edges().is_empty())
