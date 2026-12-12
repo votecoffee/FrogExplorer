@@ -3,6 +3,14 @@ extends RefCounted
 
 const SAVE_PATH := "user://echo-valley-v1.json"
 const REVIEW_DAYS := [1, 3, 7, 14, 30]
+const CRYSTALS := [
+ {"id":"listening", "title":"Listening", "color":"#6de3ff",
+  "goal":"Match all three words in a Lily Pad Crossing round on the pond or in the panel."},
+ {"id":"spelling", "title":"Spelling", "color":"#ffc677",
+  "goal":"Solve every word in a Word Forge or Word Dictation round."},
+ {"id":"reading", "title":"Reading", "color":"#d5a3ff",
+  "goal":"Answer two Story Trail questions correctly."}
+]
 const SHOP := {
  "amber": {"name":"Amber beacons", "cost":50, "color":"#ffd17e"},
  "mint": {"name":"Jade beacons", "cost":100, "color":"#8affc0"}
@@ -95,6 +103,25 @@ func record_decoding(id: String, compared: int) -> void:
   var skill := record(id)
   skill.decode_compared = int(skill.get("decode_compared", 0)) + compared
   skills[id] = skill
+
+func lit_crystals(lessons: Array, stories: Array) -> Array[String]:
+ var lit: Array[String] = []
+ var listening := false
+ var spelling := false
+ for lesson: Dictionary in lessons:
+  var skill := record(lesson.id)
+  listening = listening or bool(skill.get("crossing", false))
+  spelling = spelling or bool(skill.get("forge", false)) or bool(skill.get("dictation", false))
+ if listening:
+  lit.append("listening")
+ if spelling:
+  lit.append("spelling")
+ var story_correct := 0
+ for story: Dictionary in stories:
+  story_correct += int(record(story.id).get("correct", 0))
+ if story_correct >= 2:
+  lit.append("reading")
+ return lit
 
 func suggested(lessons: Array, now: int) -> int:
  for index in lessons.size():

@@ -13,6 +13,8 @@ var gate_lights: Array[Node3D] = []
 var garden_root: Node3D
 var echo_beacon: StandardMaterial3D
 var echo_crossing: Node3D
+var echo_crystals: Dictionary = {}
+var echo_crystal_ring: StandardMaterial3D
 
 func _ready() -> void:
  spawn_point = Vector3(0, 0.04, 0)

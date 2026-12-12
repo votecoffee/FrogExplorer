@@ -3,6 +3,7 @@ extends Control
 signal dismissed
 signal beacon_changed(color: Color)
 signal crossing_requested(lesson_index: int)
+signal practice_completed
 
 const Curriculum = preload("res://scripts/activities/echo_valley_lessons.gd")
 const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
@@ -15,7 +16,7 @@ const TITLES := {
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
  "story":"Story Trail",
- "arcade":"Practice Arcade", "shop":"Reward Shop", "journal":"Progress"
+ "arcade":"Practice Arcade", "shop":"Reward Shop", "crystals":"Crystal Garden", "journal":"Progress"
 }
 const MINT := Color("#a8e1c0")
 const GOLD := Color("#f1c682")
@@ -164,6 +165,7 @@ func open_station(station := "") -> void:
   "speech": _speech()
   "arcade": _arcade()
   "shop": _shop()
+  "crystals": _crystal_garden()
   _: _hub()
 
 func close() -> void:
@@ -270,7 +272,7 @@ func _now() -> int:
 func _hub() -> void:
  _begin_screen("")
  _label(body, "Choose a station", 28)
- for id in ["lesson", "arcade", "speech", "shop", "journal"]:
+ for id in ["lesson", "arcade", "speech", "shop", "crystals", "journal"]:
   var button := _button(body, TITLES[id], open_station.bind(id) if id != "journal" else _progress_screen)
   if id == "lesson":
    button.grab_focus()
@@ -749,6 +751,7 @@ func _checkpoint() -> void:
   _save_progress()
 
 func _finish(kind: String) -> void:
+ var previously_lit := lit_crystals()
  _begin_screen(kind)
  if kind in ["decode", "syllables"]:
   var course: Dictionary = curriculum.syllable_sets[selected] if kind == "syllables" else curriculum.lessons[selected]
@@ -793,6 +796,32 @@ func _finish(kind: String) -> void:
   _button(body, "Choose another pattern", _learning_center if kind in ["lesson", "review"] else _arcade).grab_focus()
   _button(body, "Try this round again", _start_round.bind(kind, selected))
  _save_progress()
+ var lit := lit_crystals()
+ for crystal: Dictionary in Journal.CRYSTALS:
+  if crystal.id in lit and crystal.id not in previously_lit:
+   _label(body, "%s crystal lit" % crystal.title, 20, Color(crystal.color))
+ practice_completed.emit()
+
+func lit_crystals() -> Array[String]:
+ return journal.lit_crystals(curriculum.lessons, curriculum.stories)
+
+func _crystal_garden() -> void:
+ _begin_screen("crystals")
+ var lit := lit_crystals()
+ _label(body, "%d of %d crystals lit" % [lit.size(), Journal.CRYSTALS.size()], 28, GOLD)
+ for crystal: Dictionary in Journal.CRYSTALS:
+  var active: bool = crystal.id in lit
+  var tint := Color(crystal.color) if active else MINT
+  var card := PanelContainer.new()
+  card.add_theme_stylebox_override("panel", _surface("#203d3c", "#56776c", 1, 12))
+  body.add_child(card)
+  var text := VBoxContainer.new()
+  card.add_child(text)
+  var row := _row(text)
+  _label(row, crystal.title, 21, tint).size_flags_horizontal = SIZE_EXPAND_FILL
+  _label(row, "Lit" if active else "Dormant", 17, tint).autowrap_mode = TextServer.AUTOWRAP_OFF
+  _label(text, crystal.goal, 17)
+ _button(body, "Open Practice Arcade", _arcade).grab_focus()
 
 func _progress_screen() -> void:
  _begin_screen("journal")

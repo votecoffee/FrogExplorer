@@ -124,6 +124,39 @@ func check_sound_box_data(curriculum) -> void:
   and exercises.get("cape", {}).get("phones") == PackedStringArray(["k", "eɪ", "p"]),
   "Blends split into separate consonants and the long vowel takes one box")
 
+func check_crystal_rules(curriculum) -> void:
+ var sample := Journal.new()
+ sample.finish("short-a", "dictation", 2, 2, 3, 100)
+ sample.finish("story-sams-cap", "story", 1, 1, 2, 100)
+ check(sample.lit_crystals(curriculum.lessons, curriculum.stories).is_empty(),
+  "Partial spelling and one story answer leave the crystals dormant")
+ sample.finish("short-a", "forge", 3, 2, 3, 100)
+ sample.finish("story-the-splash", "story", 1, 0, 2, 100)
+ check(sample.lit_crystals(curriculum.lessons, curriculum.stories) == ["spelling", "reading"]
+  and sample.fireflies == 10, "Word Forge and correct answers across two stories unlock without extra currency")
+
+func check_crystal_lights(expected: Array[String], message: String) -> void:
+ var all_match: bool = game.woodland.echo_crystals.size() == Journal.CRYSTALS.size()
+ for crystal: Dictionary in Journal.CRYSTALS:
+  var entry: Dictionary = game.woodland.echo_crystals[crystal.id]
+  var active: bool = crystal.id in expected
+  all_match = all_match and entry.light.visible == active and entry.material.emission_enabled == active
+ check(all_match and game.woodland.echo_crystal_ring.emission_enabled == (expected.size() == Journal.CRYSTALS.size()),
+  message)
+
+func check_crystal_board(panel: Control) -> void:
+ panel.close()
+ game.pilot.reset_position(Outpost.CRYSTAL_ENTRANCE + Vector3.UP * .04)
+ await key(KEY_F5)
+ var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(panel.visible and panel.mode == "crystals" and game.pilot.paused
+  and labels.any(func(label: Label) -> bool: return label.text == "3 of 3 crystals lit")
+  and labels.filter(func(label: Label) -> bool: return label.text == "Lit" and label.autowrap_mode == TextServer.AUTOWRAP_OFF).size() == 3
+  and labels.any(func(label: Label) -> bool: return "Story Trail questions" in label.text),
+  "F5 at the garden opens its board with milestone counts and goals")
+ click(panel, "Open Practice Arcade")
+ check(panel.mode == "arcade", "The crystal board offers a shortcut back to practice")
+
 func finish_sound_boxes(panel: Control) -> void:
  for position in range(panel.cursor, panel.round_questions.size()):
   if panel.mode != "segment" or panel.cursor != position:
@@ -664,6 +697,7 @@ func run() -> void:
    good_audio = good_audio and stream != null and stream.get_length() > .18
  check(valid_words, "Tile groups spell each practice word and every contrast is distinct")
  check(good_audio, "Reference audio is imported for every example, practice word and placement prompt")
+ check_crystal_rules(curriculum)
 
  game = load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -686,6 +720,7 @@ func run() -> void:
   await game.shutdown(1)
   return
  check(game.woodland.streaming_state().mode == "procedural_activity", "Echo Valley loads its bundled 3D outpost")
+ check_crystal_lights([], "The new outpost starts with three dormant crystals and an unlit ring")
  var panel: Control = game.activities.echo
  panel.journal.load_from(path)
  await key(KEY_F5)
@@ -746,16 +781,20 @@ func run() -> void:
  for i in range(3):
   drive_answer(panel)
  check(panel.journal.fireflies == 40, "The arcade awards its first completed crossing")
+ check_crystal_lights(["listening"], "Completing a panel crossing lights only the Listening crystal")
  panel.open_station("arcade")
  click(panel, "Word Forge")
  check(panel.mode == "forge" and panel.round_questions[0].kind == "build", "Word Forge uses the shared tile exercises")
  await check_sound_boxes(panel)
  await check_dictation(panel)
+ check_crystal_lights(["listening", "spelling"], "Completing dictation lights Spelling while Reading stays dormant")
  await check_decoding(panel)
  await check_two_syllables(panel)
  await check_story_trail(panel)
+ check_crystal_lights(["listening", "spelling", "reading"], "Two correct story answers light Reading and the garden ring")
  await check_speech(panel)
  await check_world_crossing(panel)
+ await check_crystal_board(panel)
  panel.close()
 
  var porch: Vector3 = Outpost.STATIONS.shop.at
@@ -774,5 +813,12 @@ func run() -> void:
   and reload.record("short-i").dictation_total == 6 and reload.record("decode-closed-silent-e").get("decode_compared") == 1
   and reload.record("story-sams-cap").get("independent") == 1,
   "Progress, rewards and currency survive a fresh save load")
+ panel.journal = reload
+ game.travel.request("echo_valley")
+ if await arrive("echo_valley"):
+  check_crystal_lights(["listening", "spelling", "reading"], "A freshly loaded save lights a newly built garden on arrival")
+  check(game.woodland.echo_beacon.emission == Color("#ffd17e"), "The garden lights preserve the equipped reward-shop beacon")
+ else:
+  check(false, "Can return to Echo Valley after reloading the save")
  print("ECHO_VALLEY_SMOKE " + JSON.stringify({"checks":checks, "failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

@@ -28,6 +28,7 @@ var crossing_lesson := -1
 var crossing_view := 0
 var crossing_offset := Vector3.ZERO
 var crossing_reward := 0
+var lit_crystals: Array[String] = []
 
 func _ready() -> void:
  layer = 6
@@ -65,6 +66,7 @@ func _ready() -> void:
  echo.dismissed.connect(_close_editor)
  echo.beacon_changed.connect(_set_beacon)
  echo.crossing_requested.connect(_start_crossing)
+ echo.practice_completed.connect(_refresh_crystals)
  add_child(echo)
  if game.travel.persist_history:
   echo.journal.load_from(echo.Journal.SAVE_PATH)
@@ -108,6 +110,7 @@ func _travel_changed() -> void:
     current.echo_crossing.completed.connect(_crossing_finished)
     var beacon: String = echo.journal.beacon
     _set_beacon(Color(echo.Journal.SHOP[beacon].color) if echo.Journal.SHOP.has(beacon) else EchoOutpost.DEFAULT_BEACON)
+    _refresh_crystals()
    _: guide.text = "A / F5 starts or restarts · N / R3 opens Places"
   _update_panel()
 
@@ -115,6 +118,12 @@ func _set_beacon(color: Color) -> void:
  if is_instance_valid(current) and current.echo_beacon != null:
   current.echo_beacon.emission = color
   current.echo_beacon.albedo_color = color.lightened(.30)
+
+func _refresh_crystals() -> void:
+ if not is_instance_valid(current) or current.activity != "echo_valley":
+  return
+ lit_crystals = echo.lit_crystals()
+ EchoOutpost.set_crystals(current, lit_crystals)
 
 func _close_editor() -> void:
  game.pilot.paused = saved_pause
@@ -200,6 +209,10 @@ func _crossing_finished(total: int, independent: int) -> void:
  crossing_reward = echo.journal.finish(lesson.id, "crossing", total, independent, total, int(Time.get_unix_time_from_system()))
  if echo.journal.save() != OK:
   game.hud.toast("Crossing progress could not be saved.")
+ var listening_was_lit := "listening" in lit_crystals
+ _refresh_crystals()
+ if not listening_was_lit and "listening" in lit_crystals:
+  game.hud.toast("Listening crystal lit")
 
 func start_course() -> void:
  start_token += 1
@@ -296,8 +309,8 @@ func _update_panel() -> void:
    return
   title.text = str(game.travel.place(game.travel.current_id).name)
   var station := EchoOutpost.nearest(game.pilot.global_position)
-  stats.text = "Practice phonics at the outpost"
-  guide.text = "A / F5 opens %s" % EchoOutpost.STATIONS[station].title if not station.is_empty() else "A / F5 opens the outpost menu"
+  stats.text = "Crystal Garden · %d of %d lit" % [lit_crystals.size(), echo.Journal.CRYSTALS.size()]
+  guide.text = "A / F5 opens %s" % EchoOutpost.station_title(station) if not station.is_empty() else "A / F5 opens the outpost menu"
   return
  var car := current.activity == "car_circuit"
  if course.finished:

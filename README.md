@@ -400,6 +400,12 @@ Choose **Story Trail** to read short stories that practice short vowels,
 digraphs, blends, and silent E. Read at your own pace, then choose
 **Answer questions**. The passage stays visible. **Hint** points you to a
 sentence to reread, and **L / Y** reads the story aloud when you want help.
+Open **Crystal Garden** from the outpost menu or press **F5 / A** near
+the stone circle north of the plaza. Match all three words in a **Lily Pad
+Crossing** round to light Listening, solve every word in a **Word Forge** or **Word Dictation**
+round to light Spelling, and answer two **Story Trail** questions correctly
+to light Reading. The ring glows when all three are lit. Existing practice
+progress counts automatically.
 In the optional Speech Laboratory, select your microphone and use **Check mic**
 to see the input level without keeping a recording. Choose **Record** and
 **Play my recording** to compare your take with the reference. **Next word**

@@ -1,7 +1,11 @@
 extends RefCounted
 
 const Crossing = preload("res://scripts/activities/echo_valley_crossing.gd")
+const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
 const DEFAULT_BEACON := Color("#8ccae0")
+const CRYSTAL_ENTRANCE := Vector3(0, 0, -3.8)
+const CRYSTAL_CENTER := Vector3(0, 0, -5.65)
+const DORMANT_CRYSTAL := Color("#546961")
 const STATIONS := {
  "lesson": {"title":"Learning Center", "at":Vector3(-7.5, 0, -6.5), "trim":"#e9bc7c"},
  "speech": {"title":"Speech Laboratory", "at":Vector3(7.5, 0, -6.5), "trim":"#9aafd5"},
@@ -15,7 +19,12 @@ static func nearest(point: Vector3) -> String:
   var porch := center - center.normalized() * 2.8
   if point.distance_squared_to(porch) < 9.0:
    return id
+ if point.distance_squared_to(CRYSTAL_ENTRANCE) < 5.3:
+  return "crystals"
  return ""
+
+static func station_title(id: String) -> String:
+ return "Crystal Garden" if id == "crystals" else STATIONS[id].title
 
 static func build(world) -> StandardMaterial3D:
  world.travel_bounds = Rect2(-27, -24, 54, 48)
@@ -48,11 +57,87 @@ static func build(world) -> StandardMaterial3D:
  world._label("ECHO VALLEY", Vector3(0, 2.3, 0), .037)
  for id in STATIONS:
   _station(world, id, loam, stone, timber, beacon)
+ _crystal_garden(world, stone)
  _grove(world)
  world.echo_crossing = Crossing.new()
  world.add_child(world.echo_crossing)
  world.echo_crossing.build(world)
  return beacon
+
+static func _crystal_garden(world, stone: Material) -> void:
+ var court := CylinderMesh.new()
+ court.top_radius = 2.64
+ court.bottom_radius = 2.74
+ court.height = .045
+ court.radial_segments = 32
+ world.mesh_instance(court, stone, CRYSTAL_CENTER + Vector3.UP * .023)
+ var inlay := TorusMesh.new()
+ inlay.inner_radius = 2.16
+ inlay.outer_radius = 2.21
+ inlay.rings = 48
+ inlay.ring_segments = 6
+ world.echo_crystal_ring = world.material("echo_crystal_ring", Color("#56665e"))
+ world.mesh_instance(inlay, world.echo_crystal_ring, CRYSTAL_CENTER + Vector3.UP * .055)
+ var shaft := CylinderMesh.new()
+ shaft.height = .62
+ shaft.top_radius = .19
+ shaft.bottom_radius = .23
+ shaft.radial_segments = 6
+ var tip := CylinderMesh.new()
+ tip.height = .39
+ tip.top_radius = 0
+ tip.bottom_radius = shaft.top_radius
+ tip.radial_segments = 6
+ var positions := [Vector3(-1.52, 0, .03), Vector3(0, 0, -1.11), Vector3(1.52, 0, .03)]
+ var footing: StandardMaterial3D = world.material("echo_crystal_footing", Color("#3f5753"))
+ for index in Journal.CRYSTALS.size():
+  var crystal: Dictionary = Journal.CRYSTALS[index]
+  var center: Vector3 = CRYSTAL_CENTER + positions[index]
+  var base := Node3D.new()
+  world.add_child(base)
+  base.position = center
+  world._box(Vector3.UP * .15, Vector3(.96, .30, .86), footing, 0, true, base)
+  world._box(Vector3.UP * .325, Vector3(.81, .07, .73), stone, 0, false, base)
+  var glow: StandardMaterial3D = world.material("echo_crystal_" + str(crystal.id), DORMANT_CRYSTAL, .42)
+  glow.emission = Color(crystal.color)
+  _crystal_point(world, base, shaft, tip, glow, Vector3.UP * .36, 1, index * .32, 0)
+  _crystal_point(world, base, shaft, tip, glow, Vector3(-.24, .36, .12), .50, -.54, .30)
+  _crystal_point(world, base, shaft, tip, glow, Vector3(.24, .36, .15), .61, .54, -.33)
+  var light := OmniLight3D.new()
+  light.light_color = Color(crystal.color)
+  light.light_energy = .6
+  light.omni_range = 1.65
+  light.position = Vector3.UP * .63
+  light.hide()
+  base.add_child(light)
+  world._label(crystal.title, Vector3(0, 1.56, .04), .012, base)
+  world.echo_crystals[crystal.id] = {"material":glow, "light":light}
+
+static func _crystal_point(world, base: Node3D, shaft: CylinderMesh, tip: CylinderMesh,
+ glow: Material, at: Vector3, scale: float, yaw: float, tilt: float) -> void:
+ var point := Node3D.new()
+ base.add_child(point)
+ point.position = at
+ point.rotation = Vector3(0, yaw, tilt)
+ point.scale = Vector3.ONE * scale
+ world.mesh_instance(shaft, glow, Vector3.UP * shaft.height * .5, Vector3.ONE, point)
+ world.mesh_instance(tip, glow, Vector3.UP * (shaft.height + tip.height * .5), Vector3.ONE, point)
+
+static func set_crystals(world, lit: Array[String]) -> void:
+ for crystal: Dictionary in Journal.CRYSTALS:
+  var node: Dictionary = world.echo_crystals[crystal.id]
+  var active: bool = crystal.id in lit
+  var tint := Color(crystal.color)
+  node.material.albedo_color = tint.darkened(.27) if active else DORMANT_CRYSTAL
+  node.material.emission_enabled = active
+  node.material.emission_energy_multiplier = .65
+  node.light.visible = active
+ var complete := lit.size() == Journal.CRYSTALS.size()
+ var ring: StandardMaterial3D = world.echo_crystal_ring
+ ring.albedo_color = Color("#e0ce8e") if complete else Color("#56665e")
+ ring.emission = Color("#ffde9b")
+ ring.emission_energy_multiplier = .5
+ ring.emission_enabled = complete
 
 static func _ground_material(world, mat: StandardMaterial3D, texture_path: String, repeat_scale: float) -> void:
  if ResourceLoader.exists(texture_path):
