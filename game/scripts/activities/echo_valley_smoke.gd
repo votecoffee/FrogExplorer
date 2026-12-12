@@ -257,6 +257,60 @@ func check_dictation(panel: Control) -> void:
  check(details.any(func(label: Label) -> bool: return "Word Dictation · 2 of 6 first try" in label.text),
   "The progress journal reports dictation practice separately")
 
+func check_decoding(panel: Control) -> void:
+ var unique := {}
+ var valid := true
+ for lesson_index in panel.curriculum.lessons.size():
+  var tasks: Array[Dictionary] = panel.curriculum.questions("decode", lesson_index)
+  valid = valid and tasks.size() == 2
+  for task in tasks:
+   valid = valid and "".join(task.spelling) + str(task.silent) == task.word
+   valid = valid and task.phones.size() == task.spelling.size() and task.kind == "decode"
+   valid = valid and panel.curriculum.sounds(task.word).is_empty()
+   valid = valid and ResourceLoader.exists(Curriculum.audio_path(task.word))
+   unique[task.word] = true
+ check(valid and unique.size() == 20, "All ten patterns include two new decoding prompts with distinct bundled clips")
+ panel.open_station("arcade")
+ var picker: OptionButton = panel.body.find_children("*", "OptionButton", true, false)[0]
+ var index: int = panel.curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == "silent-e")
+ picker.select(index)
+ picker.item_selected.emit(index)
+ var score: Dictionary = panel.journal.record("silent-e").duplicate()
+ click(panel, "Decode Trail")
+ var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(panel.mode == "decode" and not panel.revealed and not panel.audio_reference.playing
+  and labels.any(func(label: Label) -> bool: return label.text == "fime")
+  and not labels.any(func(label: Label) -> bool: return label.text == "/aɪ/"),
+  "Decode Trail presents the printed word before any audio or phonetic answer")
+ click(panel, "Show letter groups")
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(labels.any(func(label: Label) -> bool: return label.text == "e · silent")
+  and not labels.any(func(label: Label) -> bool: return label.text == "/aɪ/")
+  and not panel.audio_reference.playing and panel.decode_compared == 0,
+  "The optional group hint keeps the reference and phonemes hidden")
+ await key(KEY_L)
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(panel.revealed and panel.audio_reference.stream.resource_path.ends_with("/fime.wav")
+  and labels.any(func(label: Label) -> bool: return label.text == "/aɪ/")
+  and panel.decode_compared == 1,
+  "Keyboard L plays the reference and shows how the sound groups map to the printed word")
+ await pad(JOY_BUTTON_Y)
+ check(panel.audio_reference.stream.resource_path.ends_with("/fime.wav") and panel.decode_compared == 1,
+  "Gamepad Y replays the reference without counting a second review")
+ await pad(JOY_BUTTON_A)
+ check(panel.cursor == 1 and not panel.revealed and not panel.audio_reference.playing,
+  "Gamepad A advances to a fresh word with the audio hidden")
+ click(panel, "Skip")
+ var updated: Dictionary = panel.journal.record("silent-e")
+ check(updated.get("decode_compared") == 1 and updated.independent == score.independent
+  and updated.total == score.total and panel.journal.fireflies == 60,
+  "A decoding round saves reference use without awarding points or changing scored practice")
+ panel.open_station()
+ click(panel, "Progress")
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(labels.any(func(label: Label) -> bool: return label.text == "Decode Trail · 1 reference opened"),
+  "The progress journal shows decoding practice separately")
+
 func check_speech(panel: Control) -> void:
  panel.open_station("speech")
  var picker: OptionButton = panel.body.find_child("MicrophoneDevice", true, false)
@@ -476,6 +530,7 @@ func run() -> void:
  check(panel.mode == "forge" and panel.round_questions[0].kind == "build", "Word Forge uses the shared tile exercises")
  await check_sound_boxes(panel)
  await check_dictation(panel)
+ await check_decoding(panel)
  await check_speech(panel)
 
  var porch: Vector3 = Outpost.STATIONS.shop.at
@@ -488,7 +543,8 @@ func run() -> void:
  reload = Journal.new()
  reload.load_from(path)
  check(reload.beacon == "amber" and reload.fireflies == 60 and reload.record("short-a").completed
-  and reload.record("silent-e").segment_total == 6 and reload.record("short-i").dictation_total == 6,
+  and reload.record("silent-e").segment_total == 6 and reload.record("silent-e").decode_compared == 1
+  and reload.record("short-i").dictation_total == 6,
   "Progress, rewards and currency survive a fresh save load")
  print("ECHO_VALLEY_SMOKE " + JSON.stringify({"checks":checks, "failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

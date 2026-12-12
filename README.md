@@ -381,6 +381,10 @@ or press **X** to open the alphabet and use the **D-pad / A** to pick letters
 and check the spelling. Ask for a hint if you get stuck. The sound-by-sound
 spelling appears after a correct answer or when you choose **Show spelling**
 after a try.
+Open **Decode Trail** to sound out made-up words across the ten patterns.
+Read the word aloud, then press **L / Y** or choose **Hear and compare** to
+hear the reference and see its sounds. **Show letter groups** gives a hint
+before you listen. The journal counts references opened. No microphone is needed.
 In the optional Speech Laboratory, select your microphone and use **Check mic**
 to see the input level without keeping a recording. Choose **Record** and
 **Play my recording** to compare your take with the reference. **Next word**

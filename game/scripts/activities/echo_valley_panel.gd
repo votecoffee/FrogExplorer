@@ -12,7 +12,7 @@ const MAX_SOUND_BOXES := 8
 const TITLES := {
  "lesson":"Learning Center", "placement":"Placement", "review":"Review",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
- "dictation":"Word Dictation", "speech":"Speech Laboratory",
+ "dictation":"Word Dictation", "decode":"Decode Trail", "speech":"Speech Laboratory",
  "arcade":"Practice Arcade", "shop":"Reward Shop", "journal":"Progress"
 }
 const MINT := Color("#a8e1c0")
@@ -60,6 +60,7 @@ var undo_sound: Button
 var check_sounds: Button
 var dictation_input: DictationInput
 var reveal_spelling: Button
+var decode_compared := 0
 
 func _ready() -> void:
  set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -312,6 +313,7 @@ func _introduction(index: int) -> void:
  _button(body, "Start lesson", _start_round.bind("lesson", index))
  _button(body, "Practice sound boxes", _start_round.bind("segment", index))
  _button(body, "Practice word dictation", _start_round.bind("dictation", index))
+ _button(body, "Practice decoding", _start_round.bind("decode", index))
  if journal.record(lesson.id).get("completed", false):
   _button(body, "Practice review", _start_round.bind("review", index))
 
@@ -323,6 +325,7 @@ func _arcade() -> void:
  _button(body, "Word Forge · build the word from tiles", func() -> void: _start_round("forge", selected))
  _button(body, "Sound Boxes · tap once per sound", func() -> void: _start_round("segment", selected))
  _button(body, "Word Dictation · spell the word you hear", func() -> void: _start_round("dictation", selected))
+ _button(body, "Decode Trail · sound out a made-up word", func() -> void: _start_round("decode", selected))
  _button(body, "Echo Chamber · read a word and listen back", _speech)
 
 func _checkpoint_index() -> int:
@@ -338,6 +341,7 @@ func _start_round(kind: String, index: int, resume := false) -> void:
  cursor = 0
  correct = 0
  independent = 0
+ decode_compared = 0
  first_gap = -1
  assisted = false
  if resume:
@@ -355,6 +359,9 @@ func _question(kind: String) -> void:
  revealed = false
  selected_tiles.clear()
  _label(body, "Exercise %d of %d" % [cursor + 1, round_questions.size()], 17, MINT)
+ if task.kind == "decode":
+  _decode_question(task)
+  return
  var prompt := "Which word did you hear?"
  if task.kind == "build":
   prompt = "Build the word you hear."
@@ -405,6 +412,31 @@ func _question(kind: String) -> void:
   reveal_spelling = _button(question_controls, "Show spelling", _finish_dictation.bind(false))
   reveal_spelling.hide()
  _checkpoint()
+
+func _decode_question(task: Dictionary) -> void:
+ var instruction := _label(body, "Sound out this made-up word. Then say it as one word.", 24)
+ var word := _label(body, task.word, 52, GOLD)
+ word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ var groups := _row(body)
+ groups.alignment = BoxContainer.ALIGNMENT_CENTER
+ var actions := _row(body)
+ _button(actions, "Show letter groups", func() -> void:
+  _spellings_for(groups, task, false)
+  instruction.text = "Say the sounds from left to right. Then blend them."
+  listen.grab_focus()
+ )
+ _button(actions, "Skip", _skip)
+ listen = _button(body, "Hear and compare  ·  L / Y", func() -> void:
+  _play(task.word)
+  if not revealed:
+   revealed = true
+   decode_compared += 1
+   _spellings_for(groups, task)
+   instruction.text = "Compare with the reference. Try saying the word again."
+   actions.hide()
+   _button(body, "Next word", _advance).grab_focus()
+ )
+ listen.grab_focus()
 
 func _build_sound_box_controls() -> void:
  sound_count = 0
@@ -460,18 +492,18 @@ func _add_sound_visual(row: HBoxContainer, spelling: String, phoneme := "") -> v
   _label(column, "/%s/" % phoneme, 16, MINT).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _show_sound_mapping(task: Dictionary) -> void:
- for child in sound_boxes.get_children():
-  sound_boxes.remove_child(child)
-  child.queue_free()
  _spellings_for(sound_boxes, task)
  sound_prompt.text = "The sounds in %s" % task.word
  sound_count_label.text = "%d sounds" % task.phones.size()
  add_sound.get_parent().hide()
  question_controls.hide()
 
-func _spellings_for(row: HBoxContainer, task: Dictionary) -> void:
+func _spellings_for(row: HBoxContainer, task: Dictionary, with_phones := true) -> void:
+ for child in row.get_children():
+  row.remove_child(child)
+  child.queue_free()
  for index in task.phones.size():
-  _add_sound_visual(row, task.spelling[index], task.phones[index])
+  _add_sound_visual(row, task.spelling[index], task.phones[index] if with_phones else "")
  if not task.silent.is_empty():
   var silent := _label(row, "%s · silent" % task.silent, 17, MINT)
   silent.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -615,7 +647,13 @@ func _checkpoint() -> void:
 
 func _finish(kind: String) -> void:
  _begin_screen(kind)
- if kind == "placement":
+ if kind == "decode":
+  journal.record_decoding(curriculum.lessons[selected].id, decode_compared)
+  _label(body, "Trail complete", 29, GOLD)
+  _label(body, "References opened for %d of %d words." % [decode_compared, round_questions.size()])
+  _button(body, "Choose another pattern", _arcade).grab_focus()
+  _button(body, "Read these words again", _start_round.bind(kind, selected))
+ elif kind == "placement":
   journal.placement = first_gap if first_gap >= 0 else curriculum.lessons.size()
   _label(body, "Placement complete", 29, GOLD)
   if first_gap >= 0:
@@ -660,6 +698,10 @@ func _progress_screen() -> void:
    if practiced > 0:
     var first_try := int(skill.get(exercise + "_independent", 0))
     _label(body, "%s · %d of %d first try" % [TITLES[exercise], first_try, practiced], 15, MINT)
+  var compared := int(skill.get("decode_compared", 0))
+  if compared > 0:
+   var unit := "reference" if compared == 1 else "references"
+   _label(body, "Decode Trail · %d %s opened" % [compared, unit], 15, MINT)
  _button(body, "Open Learning Center", _learning_center)
  back_button.grab_focus()
 

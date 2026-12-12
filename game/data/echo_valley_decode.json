@@ -1,0 +1,42 @@
+{
+  "short-a": [
+    {"letters": ["v", "a", "b"], "sounds": "v æ b"},
+    {"letters": ["z", "a", "f"], "sounds": "z æ f"}
+  ],
+  "short-i": [
+    {"letters": ["f", "i", "m"], "sounds": "f ɪ m"},
+    {"letters": ["k", "i", "v"], "sounds": "k ɪ v"}
+  ],
+  "short-o": [
+    {"letters": ["z", "o", "d"], "sounds": "z ɑ d"},
+    {"letters": ["v", "o", "t"], "sounds": "v ɑ t"}
+  ],
+  "short-u": [
+    {"letters": ["f", "u", "b"], "sounds": "f ʌ b"},
+    {"letters": ["z", "u", "p"], "sounds": "z ʌ p"}
+  ],
+  "short-e": [
+    {"letters": ["p", "e", "m"], "sounds": "p ɛ m"},
+    {"letters": ["v", "e", "p"], "sounds": "v ɛ p"}
+  ],
+  "sh": [
+    {"letters": ["sh", "a", "b"], "sounds": "ʃ æ b"},
+    {"letters": ["sh", "i", "g"], "sounds": "ʃ ɪ ɡ"}
+  ],
+  "ch": [
+    {"letters": ["ch", "a", "b"], "sounds": "tʃ æ b"},
+    {"letters": ["ch", "e", "p"], "sounds": "tʃ ɛ p"}
+  ],
+  "th": [
+    {"letters": ["th", "a", "b"], "sounds": "θ æ b"},
+    {"letters": ["th", "e", "p"], "sounds": "θ ɛ p"}
+  ],
+  "initial-blends": [
+    {"letters": ["p", "l", "i", "m"], "sounds": "p l ɪ m"},
+    {"letters": ["f", "r", "a", "b"], "sounds": "f ɹ æ b"}
+  ],
+  "silent-e": [
+    {"letters": ["f", "i", "m", "e"], "sounds": "f aɪ m"},
+    {"letters": ["n", "o", "k", "e"], "sounds": "n oʊ k"}
+  ]
+}

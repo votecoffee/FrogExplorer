@@ -90,6 +90,12 @@ func finish(id: String, mode: String, correct: int, independent: int, total: int
  fireflies += reward
  return reward
 
+func record_decoding(id: String, compared: int) -> void:
+ if compared > 0:
+  var skill := record(id)
+  skill.decode_compared = int(skill.get("decode_compared", 0)) + compared
+  skills[id] = skill
+
 func suggested(lessons: Array, now: int) -> int:
  for index in lessons.size():
   var due := int(record(lessons[index].id).get("due", 0))

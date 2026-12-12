@@ -3,10 +3,12 @@ extends RefCounted
 
 const LESSON_PATH := "res://data/echo_valley_lessons.json"
 const IPA_PATH := "res://data/echo_valley_ipa.json"
+const DECODE_PATH := "res://data/echo_valley_decode.json"
 const AUDIO_DIR := "res://assets/audio/echo_valley"
 
 var lessons: Array = []
 var pronunciations: Dictionary = {}
+var decode_words: Dictionary = {}
 
 func _init() -> void:
  var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(LESSON_PATH))
@@ -15,6 +17,9 @@ func _init() -> void:
  var ipa: Variant = JSON.parse_string(FileAccess.get_file_as_string(IPA_PATH))
  if ipa is Dictionary:
   pronunciations = ipa
+ var decoding: Variant = JSON.parse_string(FileAccess.get_file_as_string(DECODE_PATH))
+ if decoding is Dictionary:
+  decode_words = decoding
 
 func listen_question(pair: Array, lesson_index: int) -> Dictionary:
  var choices: Array = [pair[0], pair[1]]
@@ -38,10 +43,8 @@ func build_question(row: Array, lesson_index: int) -> Dictionary:
 func sounds(word: String) -> PackedStringArray:
  return str(pronunciations.get(word, "")).split(" ", false)
 
-func sound_question(row: Array, lesson_index: int, kind := "segment") -> Dictionary:
- var word: String = row[0]
- var phones := sounds(word)
- var spelling: Array = row[2].duplicate()
+func _sound_groups(letters: Array, phones: PackedStringArray, lesson_index: int, kind: String) -> Dictionary:
+ var spelling := letters.duplicate()
  var silent: String = lessons[lesson_index].get("silent_final", "")
  if not silent.is_empty() and spelling.back() == silent:
   spelling.pop_back()
@@ -49,8 +52,15 @@ func sound_question(row: Array, lesson_index: int, kind := "segment") -> Diction
   silent = ""
  if phones.is_empty() or spelling.size() != phones.size():
   return {}
+ return {"kind":kind, "word":"".join(letters), "phones":phones, "spelling":spelling,
+  "silent":silent, "lesson":lesson_index}
+
+func sound_question(row: Array, lesson_index: int, kind: String) -> Dictionary:
+ var task := _sound_groups(row[2], sounds(row[0]), lesson_index, kind)
+ if task.is_empty():
+  return task
  var hint := "Say the word slowly and listen for each sound in order."
- if not silent.is_empty():
+ if not task.silent.is_empty():
   hint += " Count only sounds you can hear."
  elif lessons[lesson_index].unit == "Digraphs":
   hint += " Listen closely to how the word begins."
@@ -58,7 +68,7 @@ func sound_question(row: Array, lesson_index: int, kind := "segment") -> Diction
   hint += " Listen for each consonant before the vowel."
  if kind == "dictation":
   hint = "Say the word slowly and write a letter for each sound."
-  if not silent.is_empty():
+  if not task.silent.is_empty():
    hint = "Listen for a long vowel. A silent letter at the end helps mark it."
   elif lessons[lesson_index].unit == "Digraphs":
    hint = "The first sound needs two letters. Say it once before you write it."
@@ -66,14 +76,20 @@ func sound_question(row: Array, lesson_index: int, kind := "segment") -> Diction
    hint = "Listen for both consonants before the vowel. Each sound needs its own letter."
   else:
    hint = "Say the word slowly. Listen for the middle vowel, like the one in %s." % lessons[lesson_index].example
- return {"kind":kind, "word":word, "phones":phones, "spelling":spelling,
-  "silent":silent, "hint":hint, "lesson":lesson_index}
+ task.hint = hint
+ return task
 
 func questions(mode: String, index: int) -> Array[Dictionary]:
  var result: Array[Dictionary] = []
  if mode == "placement":
   for lesson_index in lessons.size():
    result.append(listen_question(lessons[lesson_index].probe, lesson_index))
+  return result
+ if mode == "decode":
+  for word: Dictionary in decode_words.get(lessons[index].id, []):
+   var task := _sound_groups(word.letters, str(word.sounds).split(" ", false), index, mode)
+   if not task.is_empty():
+    result.append(task)
   return result
  var rows: Array = lessons[index].practice
  for position in rows.size():
