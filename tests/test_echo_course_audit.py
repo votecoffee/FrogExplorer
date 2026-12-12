@@ -29,11 +29,27 @@ class PhonicsAuditTests(unittest.TestCase):
         self.assertEqual(len(rows), 8)
         drafted = set(self.report["focus"]["shared_play"]["cards"])
         self.assertEqual(drafted, set((rows[0][2] + rows[0][3]).split()) | {"O08"})
-        self.assertEqual([sum(len(row[i].split()) for row in rows[1:]) for i in (2, 3)], [77, 23])
+        first = self.report["focus"]["first_steps"]
+        revised = set(first["letter_cards"] + first["word_cards"])
+        self.assertEqual(revised, set((rows[1][2] + rows[1][3]).split()) | {"LC", "LK", "LQ"})
+        self.assertEqual([sum(len(row[i].split()) for row in rows[2:]) for i in (2, 3)], [52, 17])
         for i, category in [(2, "Revise"), (3, "Extend")]:
             planned = [lesson for row in rows for lesson in row[i].split()]
             original = re.findall(r"^\| (\w+) \| [^|]+ \| " + category + r" \|", self.register, re.MULTILINE)
             self.assertCountEqual(planned, original)
+
+    def test_initial_reserve_is_clear_of_planned_instruction_and_play_print(self):
+        first = self.report["focus"]["first_steps"]
+        self.assertEqual(len(first["prompts"]), 64)
+        self.assertEqual(first["in_play_print"], {})
+        later = {w for w, ref in first["prompts"].items() if ".B." in ref}
+        self.assertEqual(len(later), 32)
+        self.assertFalse(later.intersection(first["in_first_instruction"]))
+        self.assertEqual(len(first["in_core"]), 34)
+        self.assertEqual(len(first["in_paired_checks"]), 10)
+        self.assertEqual(len(first["in_earlier_pools"]["other routes combined"]), 46)
+        self.assertIn("pat", first["in_core"])
+        self.assertIn("sap", first["in_paired_checks"])
 
     def test_play_print_stays_separate_from_private_spoken_prompts(self):
         play = self.report["focus"]["shared_play"]

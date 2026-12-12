@@ -14,6 +14,40 @@ class EchoCourseTests(unittest.TestCase):
         self.course = echo_course.read_json(echo_course.DOC / "course.json")
         self.checks = echo_course.read_json(echo_course.DOC / "checks.json")
 
+    def test_first_steps_preserve_the_later_pair(self):
+        steps = self.checks["focus"]["first_steps"]
+        echo_course.validate_first_steps(steps)
+        self.assertEqual(set(steps["letters"]), set(self.checks["letters"]))
+        self.assertEqual(len(steps["words"]), 8)
+        card = steps["words"]["F001"]
+        self.assertEqual({ch for form in card["forms"].values()
+                          for word in form["read"] + [x["word"] for x in form["spell"]] for ch in word},
+                         set("mastipn"))
+        card["model"] += " Now sit."
+        with self.assertRaisesRegex(ValueError, "keep later words"):
+            echo_course.validate_first_steps(steps)
+
+    def test_first_steps_reject_early_load_and_frame_changes(self):
+        for key, word, reason in [
+                ("F001", "ran", "first seven"), ("F001", "tan", "reused word"),
+                ("F002", "rim", "target vowel"), ("F003", "fix", "plain frame"),
+                ("F006", "get", "plain frame"), ("F008", "quite", "initial qu"),
+                ("F010", "yoke", "initial y")]:
+            with self.subTest(key=key, word=word):
+                steps = copy.deepcopy(self.checks["focus"]["first_steps"])
+                steps["words"][key]["forms"]["A"]["read"][0] = word
+                with self.assertRaisesRegex(ValueError, reason):
+                    echo_course.validate_first_steps(steps)
+
+    def test_letter_examples_and_case_guidance(self):
+        for key, field, error in [("LX", "anchors", ["box", "exit"]), ("LQ", "anchors", ["qat", "quit"]),
+                                  ("LM", "foils", "mm"), ("LA", "upper", "")]:
+            with self.subTest(key=key):
+                steps = copy.deepcopy(self.checks["focus"]["first_steps"])
+                steps["letters"][key][field] = error
+                with self.assertRaisesRegex(ValueError, key):
+                    echo_course.validate_first_steps(steps)
+
     def test_shared_play_inventory_and_held_position_prompts(self):
         focus = self.checks["focus"]
         cards = focus["play_cards"]

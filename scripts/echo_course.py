@@ -871,6 +871,73 @@ def validate_play(focus):
                         key + " change one sound")
 
 
+FIRST_VOWELS = {"F002": "a", "F003": "i", "F004": "o", "F005": "u", "F006": "e"}
+FIRST_SEVEN = "mastipn"
+
+
+def validate_first_steps(steps):
+    """Bound the first word sample to its intended letter set and feature."""
+    require(isinstance(steps, dict) and set(steps) == {"letters", "words"}, "First steps")
+    letters = steps["letters"]
+    require(set(letters) == {"L" + chr(i) for i in range(65, 91)}, "Letter inventory")
+    for key, card in letters.items():
+        ch = key[1].lower()
+        require(set(card) == {"foils", "anchors", "model", "apply", "lower", "upper"}
+                and all(isinstance(card[k], str) and card[k].strip() for k in card if k != "anchors"),
+                key + " letter guidance")
+        require(re.fullmatch("[a-z]{2}", card["foils"]) and len(set(ch + card["foils"])) == 3,
+                key + " letter choices")
+        anchors = card["anchors"]
+        require(isinstance(anchors, list) and len(anchors) == 2 and all(
+            isinstance(w, str) and re.fullmatch("[a-z]+", w)
+            and (w.endswith(ch) if ch == "x" else w[1:2] == "o" if ch == "o"
+                 else w[1:2] == "e" if ch == "e" else w.startswith("qu" if ch == "q" else ch))
+            for w in anchors) and anchors[0] != anchors[1], key + " anchor position")
+    cards = steps["words"]
+    require(set(cards) == set(FIRST_VOWELS) | {"F001", "F008", "F010"}, "First word inventory")
+    fields = {"title", "watch", "model", "together", "repair", "line", "transfer"}
+    used = set()
+    for key, card in cards.items():
+        require(set(card) == fields | {"forms"} and all(isinstance(card[k], str)
+                and card[k].strip() for k in fields) and set(card["forms"]) == {"A", "B"},
+                key + " word guidance")
+        for form in card["forms"].values():
+            require(set(form) == {"spell", "read"} and all(isinstance(pair, list)
+                    and len(pair) == 2 for pair in form.values()), key + " two per direction")
+            for item in form["spell"]:
+                require(isinstance(item, dict) and set(item) == {"word", "cue"}
+                        and isinstance(item["cue"], str) and item["word"] in re.findall(
+                            "[a-z]+", item["cue"].lower()), key + " dictated context")
+            for direction, pair in form.items():
+                items = [x["word"] for x in pair] if direction == "spell" else pair
+                for word in items:
+                    require(isinstance(word, str) and word not in used, key + " reused word")
+                    used.add(word)
+                    if key == "F008":
+                        require(re.fullmatch("qui[dptz]" if direction == "read"
+                                             else "qu(?:ick|ack|ill|ilt)", word), key + " initial qu")
+                    elif key == "F010":
+                        require(re.fullmatch("y[aeiu][kmnpst]", word), key + " initial y")
+                    else:
+                        require(re.fullmatch("[bdfghjlmnprstvw][aeiou][bdfglmnprst]", word)
+                                and not word.startswith(("gi", "ge")), key + " plain frame")
+                        if key == "F001":
+                            require(set(word) <= set(FIRST_SEVEN), key + " first seven only")
+                        else:
+                            require(word[1] == FIRST_VOWELS[key], key + " target vowel")
+                if key == "F001":
+                    require({w[1] for w in items} == {"a", "i"}, key + " both vowels")
+                if key in FIRST_VOWELS:
+                    require(items[0][::2] != items[1][::2], key + " change frame")
+        if key == "F001":
+            require(set(re.sub("[^a-z]", "", card["line"].lower())) <= set(FIRST_SEVEN),
+                    key + " first line")
+        teaching = set(re.findall("[a-z]+", " ".join(card[k] for k in fields - {"title", "watch"}).lower()))
+        reserve = card["forms"]["B"]
+        require(teaching.isdisjoint(reserve["read"] + [item["word"] for item in reserve["spell"]]),
+                key + " keep later words out of instruction")
+
+
 def validate(course, bank):
     require(course["version"] == bank["version"] == 1, "Unsupported course version")
     groups = course["groups"]
@@ -954,10 +1021,13 @@ def validate(course, bank):
     focus = bank["focus"]
     validate_focus(focus, known, bank["words"])
     validate_play(focus)
+    validate_first_steps(focus.get("first_steps"))
     return (f"{len(groups)} groups, {len(known)} teaching targets, {len(targets)} core words, "
             f"{len(novel)} invented words, 55 contrasts, {len(focus['routes'])} focused checks, "
             f"{len(focus['review_cards'])} observation cards, {len(focus['mixed'])} mixed visits, "
-            f"{len(focus['secondary'])} secondary pilot cards, {len(focus['play_cards'])} play cards")
+            f"{len(focus['secondary'])} secondary pilot cards, {len(focus['play_cards'])} play cards, "
+            f"{len(focus['first_steps']['letters'])} letter cards, "
+            f"{len(focus['first_steps']['words'])} first word cards")
 
 
 def main():

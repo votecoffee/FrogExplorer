@@ -2,7 +2,7 @@
 
 **For a family or tutor** · Pick a single question about the reader’s work. The fieldbook gives the helper a private prompt, a teaching example and a way to try it again in context. A result can suggest the next few minutes of practice. These materials have yet to undergo educator review, form comparison or trials with readers.
 
-**For the game developer** · The data extension addresses all 52 decisions marked Hold in the [lesson review](lesson-audit.md). All 52 now have narrower drafts across 219 routes. The original broad tasks retain their limitations. See the [game contract](#game-contract) for the distinction between supported client behavior and fieldbook activities. Existing chapter checks keep their original IDs. The separate [shared play handoff](#shared-play-handoff) covers O01–O12 and has no scoring path.
+**For the game developer** · The data extension addresses all 52 decisions marked Hold in the [lesson review](lesson-audit.md). All 52 now have narrower drafts across 219 routes. The original broad tasks retain their limitations. See the [game contract](#game-contract) for the distinction between supported client behavior and fieldbook activities. Existing chapter checks keep their original IDs. The separate [shared play handoff](#shared-play-handoff) covers O01–O12 and has no scoring path. See the [first steps handoff](#first-steps-handoff) for direction-specific history, privacy and the new letter and word records.
 
 ## One short visit
 
@@ -40,6 +40,48 @@ Open **Shared play** in the fieldbook. Pick one activity based on interest and f
 | O12 | Replace one sound at the start, middle or end | Listen first. During practice let the learner select a tile and try a replacement. Record the two observations separately. |
 
 **Example.** For O02.return, read *Sun is up.* Stop under *up*. The learner points at the picture. After the helper traces back to the left edge, the learner points at *We*. Record the first point, the model and the later point in order. Try tracing two lines of a favorite book together. Leave decoding open.
+
+## Letters and first words
+
+Choose **First words**. For an older learner, start with a word relevant to the current difficulty. Use the learner’s preferred way to respond. Limit a visit to one question or a short pair. Use a neutral slip of paper for a word or letter when a device adds difficulty. Stop at any point. Print the plan privately before reloading.
+
+### Check a single letter
+
+Choose the letter and one action. Try the sound before giving the name, an example or a model. Each case has its own set of actions. Form B varies examples and positions while repeating the letter itself. Never count two views of one letter as two unfamiliar examples.
+
+| Action | Show or say | Keep separate |
+| --- | --- | --- |
+| Give the sound | Show one symbol. For q show qu. Accept a familiar reading and record the example used. | The name, other jobs of the letter and pronunciation variants |
+| Choose by sound | Say the anchor on the private screen. Let the learner point or gaze at a choice. | Speech production, free spelling and a choice by elimination |
+| Find by name | Say the name. Offer three letters in one case. | Producing the name and knowing a sound |
+| Match cases | Show one case above three choices in the other case. Try the reverse on another turn. | Letter orientation, name, sound and motor control |
+| Name the letter | Show the letter alone, including q. Accept familiar local names. | Naming compared with giving a sound |
+| Form from memory | Name the letter and case. Offer blank paper. After the attempt, model a starting point and motion together. | Copying, keyboard selection, handwriting and access needs |
+
+For **LX**, try **Separate final sounds** without print. Listen for /k/ then /s/ in *box* or *fox*. Recognizing x, counting twice and giving both sounds in sequence are three different observations. For **LC** and **LK**, a bare /k/ cannot establish a spelling preference. For **LQ**, try the existing LQ.qu check when ready to spell the pair. A local variation, a valid alternative reading or a speech difference can leave the intended question open. Use a familiar anchor to teach it afterward. A learner may use a different handwriting style from the suggested model, including a different form of a or g.
+
+**Example.** A learner correctly points to b after hearing *bag*, then cannot form lowercase b with a pencil. Record the choice as independent and the formation barrier separately. Offer accessible letter tiles for the next spelling activity. Use writing practice only if the learner wants it.
+
+### Reserve a word pair
+
+1. Choose **Read history** or **Spell history**. Include only the letter–sound mappings the learner has already used in that direction. A helper can enter prior evidence to skip familiar letter activities. **Include first seven** adds m, a, s, t, i, p and n to this list only. Use **Include all familiar mappings** only when every listed mapping is familiar. Remove uncertain entries.
+2. Preview the pair privately. Confirm familiarity with the spoken words and check that both items are unused in print and testing. Consult earlier notes, including shared play and the original course. Do not drill the reserved items first. Leave Form B for a later day. Use **Practice or prior exposure** when the history is incomplete or a word has been seen. If possible, dictate before giving any printed example.
+3. For reading, choose **Show learner card**. Use the neutral cover when returning to the helper. For spelling, say the word, the meaning cue and the word again. Keep the screen covered. A pencil, tiles or a keyboard are acceptable. For F008 and F010 ask only for the opening spelling. The rest of the word can be discussed later.
+4. Record the first response, response mode and assistance separately for each word. Use **Target difficulty** for an unaided attempt with difficulty on the named feature. Use **Other feature** for a different problem, **With support** after a clue, and the access, unclear or skip options as needed. Try the second item before giving a model. **Pause or finish** keeps an unasked item open.
+5. In **My plan**, look at the actual responses before choosing practice. When the same feature needs work on both fresh attempts in one direction, use the model and guided example. Then try the short line together. Supply any unfamiliar word in that line. The line is supported transfer. Use a different context on a later day. Two independent responses describe this pair only.
+
+| Lesson | Decision for each direction | Teaching response |
+| --- | --- | --- |
+| F001 | Blend or represent all three sounds in order using the first seven mappings. | Use counters for each sound. Sweep across the whole word. Check a missing letter sound separately before deciding that the difficulty is blending. |
+| F002 | Short a across changing consonants | Keep the ends fixed and compare *mat* and *met* when e is familiar. |
+| F003 | Short i without final x | Contrast *lap* and *lip*. Verify the consonants separately. |
+| F004 | The reader’s short o | Compare *cat* and *cot* if distinct for the reader. Document a different local vowel in *log*. |
+| F005 | Short u with the ending held separate | After e is familiar, change *bug* to *bog* to *beg*. Return to the last consonant if that changed. |
+| F006 | Short e in a plain frame | Compare *peg* and *pig* when distinct. No target requires a voiced plural ending or a decision about *get*. |
+| F008 | Initial qu in a single syllable | For reading listen for /k/ then /w/. For spelling ask for the opening pair. Supply a meaning for an unfamiliar word such as *quid* and keep that turn supported. |
+| F010 | Initial consonant y only | Listen for the glide or request the first letter. Keep vowel y for F055, F059 and F060. |
+
+**Example.** For F003 reading, a learner says *fog* for *fig* and *win* for *wig*. Record one vowel change and one ending change. Leave the pair open. If both errors instead involved the short vowel alone, try a short i contrast. Neither visit establishes spelling ability.
 
 ## Which decision can this turn support?
 
@@ -230,6 +272,27 @@ Use the existing [game guide](game-guide.md) for player storage and the controll
 - Store the version, full key, form, direction, prompt index, presented word or choices, visit, support, marks and status separately from legacy results. Scope records and resume state per player. C terminates the joining question for a component check. M terminates ownership for meaning review. O, mixed, interrupted, rehearsed and skipped turns provide no new automatic practice recommendation. A prior suggestion survives until reviewed. Do not merge across visits, spelling variants or directions.
 - Consult actual presentation history before each prompt. Record presented choices and printed practice, including apostrophes. Resuming the current turn should preserve its initial exposure flag. Distinguish a repeated within-visit exposure from planned recall on a later visit. A letter presented in another case is a case observation. Save old drafts under their original bank version. A missing item on resume should offer a new check without converting old evidence.
 - The offline helper conservatively flags opened words, choices, teaching text and repeated prompts within the tab. Adult wording can cause false alarms. It cannot inspect another tab or game, verify dates or identify every spoken cue. Ask the helper about previous use. Letter case displays and play prompts can repeat by design. A web page with a private view still requires the helper to control the screen.
+
+### First steps handoff
+
+The offline fieldbook implements this flow. Godot can read the enlarged bank. The new helper screens and save records still need game integration. Keep the existing IDs, spelling and reading records, LQ.qu and earlier letter and word checks intact. Add a separate menu when `checks.focus.first_steps` exists.
+
+1. Read `letters[lesson]` by stable ID. Each card has `anchors` in A/B order, two `foils`, `model`, `apply`, `lower` and `upper`. Mirror `letterTask` in the helper for the action, case, anchor position and choices. In particular, use the sound-specific alternatives for c, k, g, j, z and s. Show qu for sound work and q alone for naming. Never generate a scored letter result from a single choice, typing or motor performance.
+2. Keep two player-specific lists of familiar mappings. Require explicit confirmation in the chosen direction. F001 needs all seven mappings. F002–006 need the letters in the current pair. F008 and F010 target only qu and y respectively. Unfamiliar endings, meanings and language differences still require helper judgment. Never copy a history automatically across directions, players or devices.
+3. Read `words[lesson].forms[form][direction]`. Reading entries are strings. Each spelling entry has a private `word` and `cue`. Keep the ordered pair and snapshot the direction, form, date, eligibility, history and missing mappings at entry. Keep the two rows separately with first response, mode, mark and prior exposure. Use the same privacy controls as shared play. Retain partial visits without consuming an untouched second item. Support an explicit correction without counting a new trial.
+4. Confirm both words unused and, for B, a later day. Consult exposure from other routes and earlier visits. A private pair preview alone preserves the words. Presenting a reading card, starting dictation, marking a turn or opening instruction records possible exposure. Recheck each item at presentation. Returning to an already opened item within its own visit preserves the original status. If a new exposure intervened, treat the pair as rehearsal.
+5. Follow the decision table below in order. Keep practice choices voluntary and separate from the preexisting score queue. Use `watch` as the private criterion. Reveal `model`, `together`, `repair`, `line` and `transfer` for teaching after the check.
+
+| Condition | Result |
+| --- | --- |
+| Letter action | Letter observation |
+| Unverified history or familiarity, missing mapping, prior exposure or a practice visit | Rehearsal only |
+| Eligible pair with an unmarked row | Partial visit |
+| Both unaided attempts show difficulty with the named feature | Try focused practice |
+| Both attempts independently show the target | Observed twice |
+| All other combinations, including support, access, skip or a different feature | Leave open |
+
+**Acceptance walkthrough.** Confirm only the reading history for the first seven. F001 spelling stays open. Read *man*, pause, resume with a communication aid and try *sip*. Verify the first response survives. Repeat with *sip* shown elsewhere during the break and check for rehearsal. Test a later-day dictation of *sap* and *nip* with no displayed key. Try an uppercase match, choosing qu by sound, a motor barrier during formation and the independent LX oral task. Test old saves, two players, a device restart and large text before enabling the new menus.
 
 ### Shared play handoff
 

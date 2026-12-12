@@ -56,6 +56,81 @@ const activate=(win,key,direction="read",letter="A",later=false)=>{
   controls.notice.textContent=""; win.setup(id,key); win.start();
 };
 const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
+// First steps keep case, movement, spelling, speech and prior exposure independent.
+let letterTrials=0,firstWords=0;
+for(const [id,card] of Object.entries(b.focus.first_steps.letters)){
+ const p=fresh(),ch=id[1].toLowerCase();
+ let n=0;
+ p.letterMenu(id,"A");see(card.upper);see(card.lower);
+ for(const f of "AB"){
+  for(const casing of ["lower","upper"]){
+   const cap=x=>casing==="upper"?x.toUpperCase():x;
+   for(const act of ["find","pair","listen","name","sound","form"]){
+    p.beginLetter(id,f,act,casing);see("PRIVATE");see(casing+"case");
+    p.earlyNote(n,"note","<private>");p.earlyNote(n,"mode","Point or gaze");
+    if(act==="form"){
+     absent("Show learner card");p.earlyBoard(n);see("blank paper");
+    }else{
+     p.earlyBoard(n);absent("PRIVATE");absent("<nav>");absent("private");absent("Response");
+     const print=app.innerHTML.split('pre-wrap">')[1].split("</div>")[0];
+     if(act==="find"||act==="pair"){
+       const rows=print.split("\n");
+       if(act==="pair")assert.equal(rows.shift(),casing==="lower"?id[1]:ch);
+       assert.equal(rows.length,1);
+       assert.equal([...rows[0].replaceAll(" ","")].sort().join(""),[...cap(ch+card.foils)].sort().join(""));
+     }else if(act==="listen"){
+       const options=print.split("   ");
+       assert.equal(new Set(options).size,3);
+       assert.ok(options.includes(cap(id==="LQ"?"qu":ch)));
+       if(id==="LC"||id==="LK")assert.ok(!options.includes(cap(ch==="c"?"k":"c")));
+       assert.ok(!app.innerHTML.replace(/<[^>]*>/g," ").split(/\s+/).includes(card.anchors[f==="A"?0:1]));
+     }else assert.equal(print,cap(id==="LQ"&&act==="sound"?"qu":ch));
+     p.earlyCover(n);absent("private");p.earlyTurn(n);see("&lt;private&gt;");
+    }
+    p.earlyMark(n,act==="form"?"access":"ok");n++;letterTrials++;
+   }
+  }
+  if(id==="LX"){
+   p.beginLetter(id,f,"segment","lower");see("after the vowel");absent("Show learner card");p.earlyMark(n++,"other");letterTrials++;
+  }
+ }
+ p.plan();see("Letter observation");see("Access or motor barrier");absent("Try focused practice");
+}
+for(const [id,card] of Object.entries(b.focus.first_steps.words)){
+ for(const f of "AB")for(const dir of ["read","spell"]){
+  const p=fresh();
+  p.earlyPreview(id,f,dir);see("History still open");absent("unused · begin");
+  p.editHistory(dir,id==="F001"?"seven":"all",f);
+  p.earlyPreview(id,f,dir);see("unused · begin");p.beginEarly(id,f,dir,true);
+  for(const [i,x] of card.forms[f][dir].entries()){
+   p.earlyTurn(0,i);see("PRIVATE");see("of 2");
+   if(dir==="read"){
+    p.earlyBoard(0);see(">"+x+"</div>");absent("Helper word");absent("<nav>");p.earlyCover(0);p.earlyTurn(0);
+   }else{
+    absent("Show learner card");see(x.cue);p.earlyBoard(0);see("PRIVATE");
+   }
+   p.earlyMark(0,"target");firstWords++;
+   if(!i){p.plan();see("Partial visit");absent("Try focused practice")}
+  }
+  p.plan();see("Try focused practice");absent("family choice");p.pickEarly(id);see("family choice");see(card.line);
+  p.earlyPreview(id,f,dir);see("Already encountered here");absent("unused · begin");
+  p.beginEarly(id,f,dir,true);p.earlyMark(1,"target");p.earlyTurn(1,1);p.earlyMark(1,"target");p.plan();see("Rehearsal only");
+ }
+}
+{
+ const p=fresh();p.editHistory("read","seven","A");p.earlyPreview("F001","A","spell");see("History still open");
+ p.earlyPreview("F001","A","read");see("unused · begin");
+ p.beginEarly("F001","A","read",true);p.earlyNote(0,"mode","Paper");p.earlyMark(0,"target");
+ p.editHistory("read","clear","A");
+ p.noteExtra({textContent:"sip"});p.earlyTurn(0,1);see("Practice only");p.earlyMark(0,"target");p.plan();
+ see("Rehearsal only");see("History at start · m a s t i p n");absent("Try focused practice");
+ p.editHistory("read","seven","B");p.beginEarly("F001","B","read",true);p.earlyMark(1,"target");
+ p.earlyTurn(1,1);p.earlyMark(1,"other");p.plan();see("Leave open");absent("Try focused practice");
+ p.beginEarly("F001","B","spell",true);p.earlyMark(2,"target");p.earlyTurn(2,1);p.earlyMark(2,"target");p.plan();see("Still open · m a s t i p n");
+ p.beginPlay("O01.detail","A");p.playNote(0,0,"first","gesture");p.plan();see("gesture");see("Letters and first words");see("Prior exposure");
+}
+assert.equal(letterTrials,626);assert.equal(firstWords,64);
+console.log("OK: 626 letter observations and 64 first words, direction histories, rehearsal, partial visits and privacy");
 // Play offers descriptive notes for either invitation and never branches on accuracy.
 let playTurns=0;
 for(const [key,card] of Object.entries(b.focus.play_cards)){

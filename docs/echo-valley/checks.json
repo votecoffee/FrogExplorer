@@ -23790,6 +23790,642 @@
           ]
         }
       }
+    },
+    "first_steps": {
+      "letters": {
+        "LM": {
+          "foils": "sn",
+          "anchors": [
+            "moon",
+            "mug"
+          ],
+          "model": "Hold /m/ with lips closed. Contrast the air in s, then switch between m and n.",
+          "apply": "Slide from m into a in mat. Read am with m at the end.",
+          "lower": "Start at the middle line. Go down, climb back and make two humps.",
+          "upper": "Start at the top. Go down. From the top go down to the center, up to the far top and down."
+        },
+        "LA": {
+          "foils": "io",
+          "anchors": [
+            "apple",
+            "ant"
+          ],
+          "model": "Say the stressed short vowel in apple. Compare i only when it is familiar. Keep longer examples spoken.",
+          "apply": "Change the middle sound of mat to make met. Check the vowel your reader uses.",
+          "lower": "Start at the middle line. Circle left and close, then pull down the right side.",
+          "upper": "Start at the top. Slant down left, then from the top slant down right. Cross the middle."
+        },
+        "LS": {
+          "foils": "mz",
+          "anchors": [
+            "sun",
+            "sock"
+          ],
+          "model": "Let the air out quietly. Feel for buzzing in z. These examples use the unvoiced sound only.",
+          "apply": "Start sat and sip with the same sound. Revisit the buzzing s in F011.",
+          "lower": "Start high in the small space. Curve left, bend right and curve back left.",
+          "upper": "Start near the top. Sweep left, curl right through the middle and turn left at the bottom."
+        },
+        "LT": {
+          "foils": "dl",
+          "anchors": [
+            "top",
+            "tent"
+          ],
+          "model": "Tap out a brief /t/ without an extra vowel. Contrast the voice in d.",
+          "apply": "Start top and finish sat. Listen at the end separately from finding the letter.",
+          "lower": "Start above the middle. Pull down, curve right and cross near the middle.",
+          "upper": "From the top center go down. Draw the top bar across."
+        },
+        "LI": {
+          "foils": "ae",
+          "anchors": [
+            "it",
+            "if"
+          ],
+          "model": "Use the stressed vowel in it. Keep the vowel away from a following nasal for this comparison.",
+          "apply": "Switch the vowel in bad to make bid. Check the short sound before asking for the name.",
+          "lower": "Start at the middle. Pull straight down. Add a dot above.",
+          "upper": "From the top center go down. Draw short bars across the top and bottom."
+        },
+        "LP": {
+          "foils": "bd",
+          "anchors": [
+            "pet",
+            "pot"
+          ],
+          "model": "Let the lips release a short puff. Compare b by pointing before using a pencil.",
+          "apply": "Build pat and pit. Move p to the end of tap and listen there.",
+          "lower": "Start at the middle. Pull below the line. Return to the middle and curve right to the baseline.",
+          "upper": "Start at the top and pull down. Return to the top and curve right to the middle."
+        },
+        "LN": {
+          "foils": "mh",
+          "anchors": [
+            "net",
+            "nest"
+          ],
+          "model": "Hold /n/ without an extra vowel. Compare m with closed lips. Use one counter per sound.",
+          "apply": "Find n at the start of net and the end of sun. Say which position you heard.",
+          "lower": "From the middle go down. Climb back up, arch right and come down.",
+          "upper": "Start at the top and go down. From the top slant down right, then rise straight up."
+        },
+        "LF": {
+          "foils": "vt",
+          "anchors": [
+            "fan",
+            "fin"
+          ],
+          "model": "Keep the air moving. Compare v with voice on. Let the reader choose a familiar object.",
+          "apply": "Trade f for v in fan and van. Check final ff separately in F012.",
+          "lower": "Start near the top. Hook left and pull down, then cross the middle.",
+          "upper": "Start at the top and go down. Add a long top bar and a shorter middle bar."
+        },
+        "LO": {
+          "foils": "au",
+          "anchors": [
+            "hot",
+            "pot"
+          ],
+          "model": "Say the stressed middle vowel in hot. Record the local example. Accept a consistent local vowel.",
+          "apply": "Change hot to hut if the two vowels differ for the reader. Keep the ends fixed.",
+          "lower": "From the middle circle left down to the line and back around to close.",
+          "upper": "From the top circle left to the bottom and back up to close."
+        },
+        "LD": {
+          "foils": "bt",
+          "anchors": [
+            "dog",
+            "duck"
+          ],
+          "model": "Compare d with t by voice. Ask for d beside b before any writing.",
+          "apply": "Point out which way the round part faces in dog and bog. Form d on another turn.",
+          "lower": "From the middle draw a small circle to the left. Go up the right side to the top and pull down.",
+          "upper": "Start at the top and pull down. Return to the top and make a large right curve to the bottom."
+        },
+        "LR": {
+          "foils": "nv",
+          "anchors": [
+            "rat",
+            "red"
+          ],
+          "model": "Use the reader’s initial r. Word endings may sound different in the local variety.",
+          "apply": "Trade r for m in rat and mat. Revisit a vowel followed by r in F078–086.",
+          "lower": "From the middle go down. Climb up and curve a short arm right.",
+          "upper": "From the top go down. Curve a bowl from the top to the middle, then slant down right."
+        },
+        "LH": {
+          "foils": "nb",
+          "anchors": [
+            "hat",
+            "hop"
+          ],
+          "model": "Listen for air at the start in the reader’s speech. Accept pointing when producing h is difficult.",
+          "apply": "Build hat and hot. Leave h in sh for a different lesson.",
+          "lower": "Start at the top and pull down. Climb back to the middle, arch right and come down.",
+          "upper": "Pull down from the top on each side. Join the lines across the middle."
+        },
+        "LL": {
+          "foils": "it",
+          "anchors": [
+            "leg",
+            "leaf"
+          ],
+          "model": "Use the initial sound in leg for both forms. Compare it with the local final sound separately.",
+          "apply": "Start lip with l. Listen to l in bell and check its spelling on a different turn.",
+          "lower": "From the top pull straight down to the baseline.",
+          "upper": "From the top pull down and turn right along the baseline."
+        },
+        "LB": {
+          "foils": "dp",
+          "anchors": [
+            "bag",
+            "bus"
+          ],
+          "model": "Compare b with p by sound. Offer b beside d for visual selection and keep that result separate.",
+          "apply": "Build bat. Change b to p and listen. Try writing only after the sound choice.",
+          "lower": "From the top pull down. Climb to the middle and make a round part on the right.",
+          "upper": "Start at the top and pull down. Add two right curves, one above the other."
+        },
+        "LU": {
+          "foils": "oa",
+          "anchors": [
+            "up",
+            "us"
+          ],
+          "model": "Use a stressed up or us. Record the local vowel. Keep the letter name separate.",
+          "apply": "Swap the middle in hut and hot if the two vowels differ locally.",
+          "lower": "From the middle go down, turn right and go up. Pull down the right side.",
+          "upper": "From the top go down, curve around the bottom and rise to the top."
+        },
+        "LC": {
+          "foils": "ko",
+          "anchors": [
+            "cat",
+            "cup"
+          ],
+          "model": "Use hard c. A sound alone cannot decide between c and k. Accept either sound match when spelling is open.",
+          "apply": "Choose the first letter of the known word cat. Compare k in kit in F029.",
+          "lower": "Start near the middle on the right and curve left around the bottom. Leave the right side open.",
+          "upper": "Start near the top on the right. Swing left and around the bottom. Leave an opening."
+        },
+        "LK": {
+          "foils": "ch",
+          "anchors": [
+            "kit",
+            "kid"
+          ],
+          "model": "Use the initial sound shared with cat. Ask for k by name for visual selection.",
+          "apply": "Look at the first letter of kit and then cat. Use F029 for spelling choices.",
+          "lower": "Pull down from the top. Slant from the middle right to the stem, then out to the bottom right.",
+          "upper": "Go down from the top. From the upper right slant to the middle of the stem and out to the lower right."
+        },
+        "LE": {
+          "foils": "ia",
+          "anchors": [
+            "red",
+            "pet"
+          ],
+          "model": "Use the vowel in red or pet. If egg or end differs locally, change the example and record it.",
+          "apply": "Trade e for i in pet and pit only if the contrast is heard.",
+          "lower": "Start halfway up the small space. Go right, loop left over the top and curl around below.",
+          "upper": "Pull down from the top. Add bars at the top, middle and bottom."
+        },
+        "LG": {
+          "foils": "jd",
+          "anchors": [
+            "goat",
+            "game"
+          ],
+          "model": "Use the hard sound in goat. Accept a different valid reading of the bare letter and ask for this sound in context.",
+          "apply": "Build gas. Revisit gift and get alongside a soft g in F034.",
+          "lower": "Start at the middle. Make a small circle, pull down the right side below the line and hook left.",
+          "upper": "Start near the top right. Make an open C, then add a short bar inward from the right."
+        },
+        "LW": {
+          "foils": "vm",
+          "anchors": [
+            "web",
+            "win"
+          ],
+          "model": "Say the first glide in web with rounded lips. A spoken wh may sound the same.",
+          "apply": "Compare web with win. Ask for spelling in a known word rather than from a bare glide.",
+          "lower": "From the middle slant down, up, down and up across the small space.",
+          "upper": "From the top slant down, up to the top, down and up to the top again."
+        },
+        "LJ": {
+          "foils": "gi",
+          "anchors": [
+            "jam",
+            "jug"
+          ],
+          "model": "Listen to the beginning of jam. The same sound can occur with g or dge.",
+          "apply": "Write the start of jam. Leave other spellings for F032 and F034.",
+          "lower": "From the middle pull below the line and hook left. Dot above.",
+          "upper": "From the top pull down and curve left at the baseline. Add a top bar."
+        },
+        "LV": {
+          "foils": "fw",
+          "anchors": [
+            "van",
+            "vest"
+          ],
+          "model": "Compare the buzzing v with f using a familiar object or picture.",
+          "apply": "Switch the beginning of van to make fan. Check final ve later in F048.",
+          "lower": "Start at the middle. Slant down to a point and up to the middle.",
+          "upper": "Start at the top. Slant down to a point and rise to the top."
+        },
+        "LY": {
+          "foils": "vw",
+          "anchors": [
+            "yes",
+            "yam"
+          ],
+          "model": "Use the glide at the start of yes. Avoid giving the letter name as a sound clue.",
+          "apply": "Find the first sound of yam. Keep vowel y separate in F055, F059 and F060.",
+          "lower": "Slant from the middle down right. From the middle right slant left past the baseline.",
+          "upper": "From the top draw two slants meeting in the middle. Pull straight down."
+        },
+        "LZ": {
+          "foils": "sx",
+          "anchors": [
+            "zip",
+            "zoo"
+          ],
+          "model": "Use a steady buzzing sound. Accept zee or zed and other familiar local names.",
+          "apply": "Start zip with z. Compare the sound with s in is on a later turn.",
+          "lower": "From the middle go right, slant down left and go right on the baseline.",
+          "upper": "From the top go right, slant down left and go right on the baseline."
+        },
+        "LQ": {
+          "foils": "gp",
+          "anchors": [
+            "queen",
+            "quick"
+          ],
+          "model": "Name q alone. Show qu together for /k/ then /w/. Never require an isolated sound for q.",
+          "apply": "Build the two letters at the start of quit. Use LQ.qu for a separate spelling choice.",
+          "lower": "Draw a small circle from the middle. Pull down the right side below the line and flick right.",
+          "upper": "From the top draw a large closed oval. Add a short slant down right through the bottom."
+        },
+        "LX": {
+          "foils": "zk",
+          "anchors": [
+            "box",
+            "fox"
+          ],
+          "model": "Listen at the end. Map one x to /k/ then /s/. Keep the two sounds distinct from the letter name.",
+          "apply": "Point to final x, then move two counters for its sounds. Leave exam and initial x for later.",
+          "lower": "From the middle slant down right. From the opposite side slant down left across it.",
+          "upper": "From the top slant down right. From the opposite top slant down left across it."
+        }
+      },
+      "words": {
+        "F001": {
+          "title": "First seven letters",
+          "watch": "Blend in order or represent all three sounds in order. Listen separately for an unfamiliar letter sound.",
+          "model": "Stretch m into a, then add t. Sweep left to right and say mat. Build the word again from sounds.",
+          "together": "Slide three counters under sat. Move the counters away and read it together. Replace s with m and blend mat.",
+          "repair": "If a letter is unfamiliar, teach that mapping. If each sound is available, shorten the pauses. Reverse the steps with tiles for spelling.",
+          "line": "Sam sat in it.",
+          "transfer": "Keep the same words for a short stage direction. Ask who sat down.",
+          "forms": {
+            "A": {
+              "spell": [
+                {
+                  "word": "pat",
+                  "cue": "a gentle pat"
+                },
+                {
+                  "word": "tin",
+                  "cue": "a tin can"
+                }
+              ],
+              "read": [
+                "man",
+                "sip"
+              ]
+            },
+            "B": {
+              "spell": [
+                {
+                  "word": "sap",
+                  "cue": "sticky tree sap"
+                },
+                {
+                  "word": "nip",
+                  "cue": "a little nip of cold"
+                }
+              ],
+              "read": [
+                "tan",
+                "sit"
+              ]
+            }
+          }
+        },
+        "F002": {
+          "title": "Short a across frames",
+          "watch": "Attend to short a in the middle. Keep an unfamiliar first or last consonant separate.",
+          "model": "Blend mat. Hold m and t fixed as you change the middle to i and back.",
+          "together": "Compare bag and big. Ask which has the vowel in mat, then rebuild it together.",
+          "repair": "If only the ends change, try those consonants alone. If the vowel changes, return to the reader’s own example of short a.",
+          "line": "A cat sat.",
+          "transfer": "Read the line as a caption. Replace cat with a different animal.",
+          "forms": {
+            "A": {
+              "spell": [
+                {
+                  "word": "dab",
+                  "cue": "a dab of glue"
+                },
+                {
+                  "word": "pad",
+                  "cue": "a note pad"
+                }
+              ],
+              "read": [
+                "ham",
+                "rag"
+              ]
+            },
+            "B": {
+              "spell": [
+                {
+                  "word": "mad",
+                  "cue": "a mad dash"
+                },
+                {
+                  "word": "lad",
+                  "cue": "a young lad"
+                }
+              ],
+              "read": [
+                "ram",
+                "gap"
+              ]
+            }
+          }
+        },
+        "F003": {
+          "title": "Short i across frames",
+          "watch": "Listen for short i in a plain three-sound word. Separate an ending error from the vowel.",
+          "model": "Read bat and change a to i to make bit. Switch back.",
+          "together": "Compare lap and lip. Touch only the middle tile, then blend each word.",
+          "repair": "If the vowel is uncertain, match it to it. If a nasal changes the sound, choose a frame without one. Keep x for another lesson.",
+          "line": "It can fit.",
+          "transfer": "Treat the line as a clue and ask what it might describe.",
+          "forms": {
+            "A": {
+              "spell": [
+                {
+                  "word": "dim",
+                  "cue": "dim the lamp"
+                },
+                {
+                  "word": "rip",
+                  "cue": "a small rip"
+                }
+              ],
+              "read": [
+                "fig",
+                "wig"
+              ]
+            },
+            "B": {
+              "spell": [
+                {
+                  "word": "hit",
+                  "cue": "hit a ball"
+                },
+                {
+                  "word": "lid",
+                  "cue": "a pot lid"
+                }
+              ],
+              "read": [
+                "bib",
+                "rim"
+              ]
+            }
+          }
+        },
+        "F004": {
+          "title": "Short o across frames",
+          "watch": "Use the reader’s stressed vowel in hot. Record a local cot or log vowel and keep final x separate.",
+          "model": "Hold h and t steady in hat. Replace a with o. Say hot in the reader’s accent.",
+          "together": "Build cot from cat and compare the middle. Listen to log without assuming an identical vowel.",
+          "repair": "Use the reader’s familiar local example. When a contrast is absent, leave the vowel comparison open. Try a different ending for a consonant error.",
+          "line": "A dog can hop.",
+          "transfer": "Read the line as a movement cue. Change the action.",
+          "forms": {
+            "A": {
+              "spell": [
+                {
+                  "word": "dot",
+                  "cue": "a red dot"
+                },
+                {
+                  "word": "job",
+                  "cue": "a new job"
+                }
+              ],
+              "read": [
+                "rot",
+                "sob"
+              ]
+            },
+            "B": {
+              "spell": [
+                {
+                  "word": "nod",
+                  "cue": "nod yes"
+                },
+                {
+                  "word": "mob",
+                  "cue": "a noisy mob"
+                }
+              ],
+              "read": [
+                "rod",
+                "jog"
+              ]
+            }
+          }
+        },
+        "F005": {
+          "title": "Short u across frames",
+          "watch": "Listen to the middle of the word and record any change at the end separately.",
+          "model": "Build hut. Swap the middle to make hot. Restore hut and say each sound.",
+          "together": "When e is familiar, swap one vowel at a time in bug, bog and beg. Reverse the chain.",
+          "repair": "Contrast a familiar stressed u with the learner’s o. If only the ending changes, compare bun and bug with the vowel fixed.",
+          "line": "A pup dug it up.",
+          "transfer": "Read as a field note and suggest what the pup found.",
+          "forms": {
+            "A": {
+              "spell": [
+                {
+                  "word": "bud",
+                  "cue": "a flower bud"
+                },
+                {
+                  "word": "jug",
+                  "cue": "a water jug"
+                }
+              ],
+              "read": [
+                "bus",
+                "hum"
+              ]
+            },
+            "B": {
+              "spell": [
+                {
+                  "word": "nut",
+                  "cue": "a hard nut"
+                },
+                {
+                  "word": "tug",
+                  "cue": "tug the rope"
+                }
+              ],
+              "read": [
+                "rub",
+                "mud"
+              ]
+            }
+          }
+        },
+        "F006": {
+          "title": "Short e across frames",
+          "watch": "Check the stressed vowel in a familiar non-nasal frame. Leave an unavailable local contrast open.",
+          "model": "Start with bed, change e to i for bid and come back to bed.",
+          "together": "Swap e and i in peg and pig. Touch the two ends to check that they stayed in place.",
+          "repair": "Use a familiar short e such as red. Keep get, voiced final s and a local e and i merger out of the decision.",
+          "line": "A red hen sat.",
+          "transfer": "Read the line as a wildlife caption and point out the describing word.",
+          "forms": {
+            "A": {
+              "spell": [
+                {
+                  "word": "vet",
+                  "cue": "a pet vet"
+                },
+                {
+                  "word": "leg",
+                  "cue": "a desk leg"
+                }
+              ],
+              "read": [
+                "jet",
+                "web"
+              ]
+            },
+            "B": {
+              "spell": [
+                {
+                  "word": "set",
+                  "cue": "set it down"
+                },
+                {
+                  "word": "fed",
+                  "cue": "fed a pet"
+                }
+              ],
+              "read": [
+                "wet",
+                "bet"
+              ]
+            }
+          }
+        },
+        "F008": {
+          "title": "Initial qu in a short word",
+          "watch": "For spelling ask for the opening pair only. For reading listen for /k/ then /w/ at the start. Treat the remaining letters as a separate observation.",
+          "model": "Show qu. Slide a counter for /k/ and another for /w/. Name q on a separate turn.",
+          "together": "Build qu at the start of a spoken word like queen. Cover the rest if it competes with the opening.",
+          "repair": "If one sound drops, separate the two and bring them together. A letter name alone leaves the sounds open. Supply unfamiliar meanings and record support.",
+          "line": "A duck can quack.",
+          "transfer": "Supply duck and the ending of quack. Try a short sound caption together.",
+          "forms": {
+            "A": {
+              "spell": [
+                {
+                  "word": "quick",
+                  "cue": "a quick trip"
+                },
+                {
+                  "word": "quack",
+                  "cue": "a duck’s quack"
+                }
+              ],
+              "read": [
+                "quit",
+                "quip"
+              ]
+            },
+            "B": {
+              "spell": [
+                {
+                  "word": "quill",
+                  "cue": "a feather quill"
+                },
+                {
+                  "word": "quilt",
+                  "cue": "a warm quilt"
+                }
+              ],
+              "read": [
+                "quiz",
+                "quid"
+              ]
+            }
+          }
+        },
+        "F010": {
+          "title": "Initial consonant y",
+          "watch": "Listen for the initial glide or check just its spelling. Keep the rest of the word, the letter name and vowel y separate.",
+          "model": "Begin yes slowly, then blend at a normal pace. Point to the first letter.",
+          "together": "Use a familiar spoken name beginning with the same glide. Match its first sound to y.",
+          "repair": "Give the word orally and isolate the first sound together. If the word itself is unfamiliar, explain it first and keep that turn supported.",
+          "line": "Yes, I can.",
+          "transfer": "Read a short answer to a question. Compare vowel y only later in F055, F059 and F060.",
+          "forms": {
+            "A": {
+              "spell": [
+                {
+                  "word": "yam",
+                  "cue": "a baked yam"
+                },
+                {
+                  "word": "yip",
+                  "cue": "a pup’s yip"
+                }
+              ],
+              "read": [
+                "yes",
+                "yak"
+              ]
+            },
+            "B": {
+              "spell": [
+                {
+                  "word": "yap",
+                  "cue": "dogs yap"
+                },
+                {
+                  "word": "yen",
+                  "cue": "money called yen"
+                }
+              ],
+              "read": [
+                "yet",
+                "yum"
+              ]
+            }
+          }
+        }
+      }
     }
   }
 }

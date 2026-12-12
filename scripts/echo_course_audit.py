@@ -49,6 +49,36 @@ def play_inventory(cards, targets, paired):
     }
 
 
+def first_inventory(steps, targets, paired, play, pools):
+    """Surface prior opportunities to see a proposed word without assuming a learner saw it."""
+    locations = {}
+    letters = steps["letters"]
+    examples = defaultdict(set)
+    for key, entry in letters.items():
+        for word in words(" ".join([*entry["anchors"], entry["model"], entry["apply"]])):
+            examples[word].add(key)
+    for key, entry in steps["words"].items():
+        for word in words(" ".join(entry[k] for k in ("model", "together", "repair", "line", "transfer"))):
+            examples[word].add(key)
+        for form, tasks in entry["forms"].items():
+            for direction, pair in tasks.items():
+                for i, item in enumerate(pair):
+                    w = item if direction == "read" else item["word"]
+                    if w in locations:
+                        raise ValueError("Repeated first word " + w)
+                    locations[w] = f"{key}.{form}.{direction}.{i}"
+    return {
+        "letter_cards": list(letters),
+        "word_cards": list(steps["words"]),
+        "prompts": locations,
+        "in_play_print": {w: play[w] for w in sorted(locations.keys() & play.keys())},
+        "in_core": {w: targets[w] for w in sorted(locations.keys() & targets.keys())},
+        "in_paired_checks": {w: paired[w] for w in sorted(locations.keys() & paired.keys())},
+        "in_first_instruction": {w: sorted(examples[w]) for w in sorted(locations.keys() & examples.keys())},
+        "in_earlier_pools": {name: sorted(locations.keys() & pool) for name, pool in pools.items()},
+    }
+
+
 def focused_overlap(focus, targets, pools):
     """Keep the reviewed 1,000-word baseline separate from the additional practice text."""
     teaching = defaultdict(set)
@@ -137,9 +167,11 @@ def focused_overlap(focus, targets, pools):
                 "passage_term": records[f]["term"],
             } for f, tasks in route["forms"].items()},
         }
+    play = play_inventory(focus["play_cards"], targets, prompts)
     return {
         "subject_visit_map": linked,
-        "shared_play": play_inventory(focus["play_cards"], targets, prompts),
+        "shared_play": play,
+        "first_steps": first_inventory(focus["first_steps"], targets, prompts, play["possible_print"], pools),
         "private_review_targets": dict(review_targets),
         "comparison_words": dict(sorted(comparisons.items())),
         "shared_comparison_words": sorted(w for w, refs in comparisons.items() if len(refs) > 1),
