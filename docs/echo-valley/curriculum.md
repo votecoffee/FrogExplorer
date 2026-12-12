@@ -131,7 +131,7 @@ For a dictated homophone give a sentence that selects the intended meaning. For 
 
 ## Beyond the first ten units
 
-Next add new checks and examples for vowel alternatives and diphthongs, **er/ir/ur**, open syllables, consonant-le, schwa, **-ed**, final-y changes, **-tion/-sion**, and Greek and Latin word families. Carry a pattern into science notes, instructions and longer narratives. Test meaning separately from pronunciation. Add cumulative passages only after mapping their words to taught patterns, previously introduced irregular words and any explicitly supplied vocabulary.
+The [other starting points](pathways.md) already sample consonant-le, weak vowels, final-y changes, **-tion** and selected Greek and Latin word parts. The [remaining curriculum work](implementation.md#remaining-curriculum-work) identifies which patterns still need a teaching sequence, contrasting examples, independent spelling and later checks. Carry each pattern into science notes, instructions and longer narratives. Test meaning separately from pronunciation. Map each passage to taught patterns, previously introduced irregular words and explicitly supplied vocabulary.
 
 ## Sources for sequencing
 
