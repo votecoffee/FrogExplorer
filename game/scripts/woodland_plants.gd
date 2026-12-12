@@ -20,6 +20,8 @@ const SENSITIVE_FERN := &"SensitiveFern"
 const JEWELWEED := &"SpottedJewelweed"
 const ASTER := &"NewEnglandAster"
 const DOGWOOD := &"RedOsierDogwood"
+const STRAWBERRY := &"WildStrawberry"
+const PARTRIDGEBERRY := &"Partridgeberry"
 const PICKEREL := &"Pickerelweed"
 const SPATTERDOCK := &"Spatterdock"
 const CELERY := &"WildCelery"
@@ -35,17 +37,19 @@ const WATER_WILLOW := &"AmericanWaterWillow"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
 const BASE_UNDERSTORY := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL]
 const REGIONAL_UNDERSTORY := [TRILLIUM,GINGER,SENSITIVE_FERN,JEWELWEED,ASTER,DOGWOOD]
-const SPECIES := BASE_UNDERSTORY+REGIONAL_UNDERSTORY
+const CREEPING_SPECIES := [STRAWBERRY,PARTRIDGEBERRY]
+const SPECIES := BASE_UNDERSTORY+REGIONAL_UNDERSTORY+CREEPING_SPECIES
 const AQUATIC_DEPTHS := {PICKEREL:.22,CELERY:.79,ARROWHEAD:.14}
 const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAIL]
 const AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
 const AQUATIC_VARIANTS := [SPATTERDOCK,DUCKWEED,PONDWEED,WATERWEED,COONTAIL]
-const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD,SENSITIVE_FERN,ASTER,CARDINAL,CATTAIL,IRIS]
+const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD,SENSITIVE_FERN,ASTER,CARDINAL,CATTAIL,IRIS]+CREEPING_SPECIES
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
  SENSITIVE_FERN:Vector3(.43,.055,.44), JEWELWEED:Vector3(.49,.052,.455),
- ASTER:Vector3(.58,.115,2.5), DOGWOOD:Vector3(.58,.128,.65)
+ ASTER:Vector3(.58,.115,2.5), DOGWOOD:Vector3(.58,.128,.65),
+ STRAWBERRY:Vector3(.62,.098,5.0), PARTRIDGEBERRY:Vector3(.54,.14,4.0)
 }
 const SPATTERDOCK_STEM_DEPTH := .92
 const STARGRASS_STEM_DEPTH := .72
@@ -70,6 +74,21 @@ const BLUEBERRY_LEAF := [
  Vector2(-.41,.87),Vector2(0,1),Vector2(.47,.86),Vector2(.67,.69),
  Vector2(.89,.57),Vector2(.84,.46),Vector2(.96,.38),Vector2(.75,.28),
  Vector2(.80,.20),Vector2(.47,.11)
+]
+const STRAWBERRY_LEAF := [
+ Vector2(0,0),Vector2(-.47,.17),Vector2(-.64,.24),Vector2(-.55,.29),
+ Vector2(-.83,.38),Vector2(-.70,.43),Vector2(-.99,.55),Vector2(-.81,.58),
+ Vector2(-.99,.71),Vector2(-.79,.72),Vector2(-.83,.85),Vector2(-.63,.83),
+ Vector2(-.57,.97),Vector2(-.38,.89),Vector2(-.23,1.0),Vector2(-.09,.92),
+ Vector2(.032,.975),Vector2(.18,.91),Vector2(.31,.99),Vector2(.39,.88),
+ Vector2(.58,.943),Vector2(.62,.80),Vector2(.82,.84),Vector2(.79,.71),
+ Vector2(.97,.73),Vector2(.83,.60),Vector2(1.0,.55),Vector2(.73,.48),
+ Vector2(.86,.41),Vector2(.59,.32),Vector2(.68,.25),Vector2(.47,.17)
+]
+const PARTRIDGEBERRY_LEAF := [
+ Vector2(0,0),Vector2(-.65,.08),Vector2(-.94,.25),Vector2(-1.0,.48),Vector2(-.76,.75),
+ Vector2(-.44,.92),Vector2(0,1),Vector2(.53,.92),Vector2(.83,.72),Vector2(.99,.47),
+ Vector2(.91,.23),Vector2(.61,.07)
 ]
 const ARROWHEAD_LEAF := [
  Vector2(0,1),Vector2(.31,.74),Vector2(.64,.52),Vector2(.77,.32),
@@ -96,8 +115,9 @@ static func understory_colonies(species: StringName, centers: Array, surface_at:
                                 seed: int, away_from_path := Callable()) -> Array[Transform3D]:
  var poses: Array[Transform3D] = []
  var rng := RandomNumberGenerator.new()
- rng.seed = seed+REGIONAL_UNDERSTORY.find(species)*617
+ rng.seed = seed+(REGIONAL_UNDERSTORY+CREEPING_SPECIES).find(species)*617
  var habitat: Vector3 = UNDERSTORY_HABITAT[species]
+ var creeping := species in CREEPING_SPECIES
  for center: Vector2 in centers:
   var phase := rng.randf_range(0.0,TAU)
   for shoot in (4 if species==DOGWOOD else 6):
@@ -106,12 +126,18 @@ static func understory_colonies(species: StringName, centers: Array, surface_at:
    if away_from_path.is_valid() and float(away_from_path.call(point))<1.84:
     continue
    var foot: Transform3D = surface_at.call(point)
-   if foot.origin.y<habitat.y or foot.origin.y>habitat.z or foot.basis.y.y<.80:
+   if foot.origin.y<habitat.y or foot.origin.y>habitat.z or foot.basis.y.y<(.90 if creeping else .80):
     continue
    var size := rng.randf_range(.75,1.16)
    if species==DOGWOOD:
     size *= .85
-   poses.append(planting_pose(foot,rng.randf_range(0.0,TAU),size,.008))
+   var yaw := rng.randf_range(0.0,TAU)
+   if creeping:
+    # Low runners follow the soil plane. Their leaves and fruit sit only a few centimeters above it.
+    var basis := (foot.basis*Basis(Vector3.UP,yaw)).scaled_local(Vector3.ONE*size)
+    poses.append(Transform3D(basis,foot.origin))
+   else:
+    poses.append(planting_pose(foot,yaw,size,.008))
  return poses
 
 static func material() -> ShaderMaterial:
@@ -164,7 +190,7 @@ static func planting_batches(species: StringName, poses: Array, leaves: Material
 
 static func mesh_for(species: StringName, leaves: Material, variant: int = 0) -> ArrayMesh:
  # The regional additions follow the existing models so their seeds stay stable.
- var index := (BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES).find(species)
+ var index := (BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES+CREEPING_SPECIES).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -195,6 +221,8 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   JEWELWEED: _jewelweed(surface,rng,variant)
   ASTER: _new_england_aster(surface,rng,variant)
   DOGWOOD: _dogwood(surface,rng,variant)
+  STRAWBERRY: _strawberry(surface,rng,variant)
+  PARTRIDGEBERRY: _partridgeberry(surface,rng,variant)
   SPATTERDOCK: _spatterdock(surface,rng,variant)
   CELERY: _wild_celery(surface,rng)
   ARROWHEAD: _arrowhead(surface,rng)
@@ -904,6 +932,165 @@ static func _dogwood_leaves(surface: SurfaceTool, rng: RandomNumberGenerator, ro
     green = green.lerp(Color("#996b55"),rng.randf_range(.13,.42))
    _ribbon(surface,[blade,blade.lerp(tip,.38)+Vector3.UP*.012,blade.lerp(tip,.73),tip],
     .036,heading.cross(Vector3.UP),green)
+
+static func _strawberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var stem := Color("#697849")
+ var root := Vector3.UP*.007
+ Forms.plant_roots(surface,root,.014,.091,4,106+variant,SOIL_TONE)
+ _strawberry_rosette(surface,rng,root,phase,5,1.0)
+ for runner in (2 if variant==0 else 1):
+  var heading := _radial(phase+1.3+runner*2.58)
+  var across := heading.cross(Vector3.UP)
+  var reach := rng.randf_range(.23,.37)
+  var tip := root+heading*reach
+  var path := PackedVector3Array()
+  for knot in 6:
+   var t := float(knot)/5.0
+   path.append(root.lerp(tip,t)+sin(t*PI)*(across*.033+Vector3.UP*.009))
+  Forms.tube(surface,path,[.0021,.0020,.0018,.0017,.00145,.0013],Color("#765739"),5)
+  Forms.plant_roots(surface,tip,.007,.048,4,89+runner,SOIL_TONE)
+  _strawberry_rosette(surface,rng,tip,phase+runner,3,.48)
+ if variant==0:
+  return
+ for shoot in (3 if variant==1 else 2):
+  var heading := _radial(phase-.86+shoot*1.31)
+  var arch := root+heading*.051+Vector3.UP*rng.randf_range(.11,.15)
+  var end := arch+heading*rng.randf_range(.04,.062)+Vector3.UP*(.009 if variant==1 else -.048)
+  Forms.tube(surface,[root,arch,end],[.0027,.0019,.00135],stem,5)
+  var size := rng.randf_range(.82,1.2)
+  for sepal in 5:
+   var ray := _radial(phase+sepal*TAU/5.0)
+   Forms.leaflet(surface,end,end+ray*.010*size-Vector3.UP*.002,ray.cross(Vector3.UP),
+    .0027*size,.0007,stem)
+  if variant==1:
+   _strawberry_flower(surface,end+Vector3.UP*.001,heading,.017*size)
+  else:
+   _strawberry_fruit(surface,end-Vector3.UP*.010*size,size,
+    Color("#a62920") if shoot==0 else Color("#bd674d"))
+
+static func _strawberry_rosette(surface: SurfaceTool, rng: RandomNumberGenerator, root: Vector3,
+ phase: float, leaves: int, size: float) -> void:
+ for leaf in leaves:
+  var heading := _radial(phase+leaf*2.39996+rng.randf_range(-.25,.25))
+  var span := rng.randf_range(.048,.071)*size
+  var joint := root+heading*span*rng.randf_range(.74,1.32)+Vector3.UP*span*rng.randf_range(1.12,2.0)
+  var knee := root.lerp(joint,.52)-heading*.018*size
+  var tint := Color("#365a2b").lerp(Color("#58783b"),rng.randf_range(.04,.64))
+  Forms.tube(surface,[root,knee,joint],[.0028*size,.0021*size,.00135*size],
+   tint.darkened(.08),5)
+  for side: float in [-1.0,0.0,1.0]:
+   var central := side==0.0
+   var direction := heading.rotated(Vector3.UP,side*rng.randf_range(.85,1.12))
+   var base := joint+direction*span*(.19 if central else .035)
+   var tip := base+direction*span*(1.0 if central else .83)+Vector3.UP*span*rng.randf_range(-.16,.17)
+   var across := direction.cross(Vector3.UP)
+   if central:
+    Forms.tube(surface,[joint,base],[.0014*size,.00095*size],tint.lightened(.13),4)
+   _outline_leaf(surface,STRAWBERRY_LEAF,base,tip,across*span*(.365 if central else .32),
+    span*.083,tint.lightened(.06*side))
+
+static func _strawberry_flower(surface: SurfaceTool, center: Vector3, heading: Vector3, size: float) -> void:
+ const PETAL := [Vector2(0,.15),Vector2(-.24,.38),Vector2(-.325,.69),Vector2(-.24,.925),
+  Vector2(-.075,1.0),Vector2(.095,.977),Vector2(.26,.89),Vector2(.34,.68),Vector2(.25,.42)]
+ for petal in 5:
+  var ray := heading.rotated(Vector3.UP,petal*TAU/5.0)
+  var across := ray.cross(Vector3.UP)
+  var tint := Color("#e2dbcb").lightened(.05+.029*cos(petal*2.81))
+  var ridge := center+size*(ray*.65+Vector3.UP*.16)
+  for edge in PETAL.size():
+   var from: Vector2 = PETAL[edge]
+   var to: Vector2 = PETAL[(edge+1)%PETAL.size()]
+   var a := center+size*(ray*from.y+across*from.x+Vector3.UP*from.y*.18)
+   var b := center+size*(ray*to.y+across*to.x+Vector3.UP*to.y*.18)
+   Forms.triangle(surface,ridge,b,a,tint)
+ Forms.cluster(surface,center+Vector3.UP*size*.11,Vector3(.24,.14,.24)*size,.4,Color("#d6ae38"),8,4)
+
+static func _strawberry_fruit(surface: SurfaceTool, center: Vector3, size: float, tint: Color) -> void:
+ # Each panel dips under an achene so the seed sits in the surface.
+ const PROFILE := [Vector2(0,.010),Vector2(.009,.008),Vector2(.012,.002),
+  Vector2(.010,-.006),Vector2(.006,-.011),Vector2(0,-.013)]
+ const SIDES := 9
+ var rings: Array[PackedVector3Array] = []
+ for row in PROFILE.size():
+  var profile: Vector2 = PROFILE[row]*size
+  var ring := PackedVector3Array()
+  for index in SIDES:
+   ring.append(center+_radial(index*TAU/SIDES+row*.319)*profile.x+Vector3.UP*profile.y)
+  rings.append(ring)
+ for row in PROFILE.size()-1:
+  for index in SIDES:
+   var next := (index+1)%SIDES
+   var panel := [rings[row][index],rings[row+1][index],rings[row+1][next],rings[row][next]]
+   var top := row==0
+   var bottom := row==PROFILE.size()-2
+   var mid: Vector3 = (panel[0]+panel[1]+panel[2]+panel[3])*.25
+   var skin := tint.lightened(.038*sin(row*3.2+index*1.7))
+   var pit := mid.lerp(center,.115)
+   for edge in 4:
+    if (top and edge==3) or (bottom and edge==1):
+     continue
+    Forms.triangle(surface,panel[edge],panel[(edge+1)%4],pit,skin)
+   if not top and not bottom:
+    var outward := (mid-center).normalized()
+    var cross := outward.cross(Vector3.UP).normalized()*.00061*size
+    var axis := cross.normalized().cross(outward)*.00111*size
+    var seed := pit+outward*.00028*size
+    Forms.triangle(surface,seed+axis,seed-cross,seed+cross,Color("#cd9859"))
+    Forms.triangle(surface,seed-axis,seed+cross,seed-cross,Color("#a86134"))
+
+static func _partridgeberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var stem := Color("#6c6444")
+ for runner in 3:
+  var direction := _radial(phase+runner*2.19)
+  var cross := direction.cross(Vector3.UP)
+  var reach := rng.randf_range(.17,.245)
+  var curve := rng.randf_range(-.049,.059)
+  var path := PackedVector3Array([Vector3.UP*.006])
+  for knot in 6:
+   var t := float(knot+1)/6.0
+   var joint := direction*reach*t+cross*sin(t*2.05)*curve+Vector3.UP*(.009+.006*sin(knot*1.72+runner))
+   path.append(joint)
+   if knot%2==0:
+    Forms.tube(surface,[joint,joint+cross*.004-Vector3.UP*.029],[.0013,.00051],SOIL_TONE,4)
+   for side: float in [-1.0,1.0]:
+    var ray := direction.rotated(Vector3.UP,side*rng.randf_range(.96,1.48))
+    var length := rng.randf_range(.020,.032)*lerpf(1.0,.64,smoothstep(.60,1.0,t))
+    var base := joint+ray*.004+Vector3.UP*.002
+    var tip := base+ray*length+Vector3.UP*rng.randf_range(.004,.012)
+    var width := ray.cross(Vector3.UP)
+    var tint := Color("#325733").lerp(Color("#648448"),rng.randf_range(.06,.61))
+    Forms.tube(surface,[joint,base],[.0012,.00082],stem,4)
+    _outline_leaf(surface,PARTRIDGEBERRY_LEAF,base,tip,width*length*.49,.0027,tint)
+    var vein := base.lerp(tip,.39)+Vector3.UP*.00285
+    Forms.triangle(surface,base,width*.00043+vein,vein-width*.00043,Color("#81945d"))
+    Forms.triangle(surface,vein-width*.00043,vein+width*.00043,base.lerp(tip,.86)+Vector3.UP*.00112,
+     Color("#8f9e63"))
+  Forms.tube(surface,path,[.002,.0018,.00175,.0015,.0014,.0012,.00095],stem,5)
+  if variant>0:
+   _partridgeberry_tip(surface,path[5],direction,variant)
+
+static func _partridgeberry_tip(surface: SurfaceTool, node: Vector3, direction: Vector3, variant: int) -> void:
+ var cross := direction.cross(Vector3.UP)
+ var fork := node+direction*.004+Vector3.UP*.009
+ Forms.tube(surface,[node,fork],[.0017,.00125],Color("#63804a"),5)
+ if variant==1:
+  for side: float in [-1.0,1.0]:
+   var rim := fork+cross*side*.006+Vector3.UP*.009
+   var petal := Color("#efe8dc")
+   Forms.tube(surface,[fork,fork.lerp(rim,.63),rim],[.0016,.0019,.0030],petal,6)
+   for lobe in 4:
+    var ray := direction.rotated(Vector3.UP,lobe*PI*.5+.21*side)
+    var lip := rim+ray*.0061+Vector3.UP*.0011
+    _ribbon(surface,[rim,rim.lerp(lip,.57)+Vector3.UP*.002,lip],.00188,
+     ray.cross(Vector3.UP),petal,false,false)
+ else:
+  var fruit := fork+Vector3.UP*.0042
+  Forms.cluster(surface,fruit,Vector3(.0068,.00555,.0061),.83,Color("#981c20"),12,7)
+  for side: float in [-1.0,1.0]:
+   var scar := fruit+cross*side*.00247+Vector3.UP*.00492
+   Forms.cluster(surface,scar,Vector3(.00128,.00039,.00094),1.2,Color("#65281e"),6,3)
 
 static func _spatterdock(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var root := Vector3.DOWN*SPATTERDOCK_STEM_DEPTH

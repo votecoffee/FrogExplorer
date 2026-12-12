@@ -15,7 +15,9 @@ const REGIONAL_PATCHES := {
  Plants.SENSITIVE_FERN:[Vector2(-2.9,-2.17),Vector2(2.11,2.44),Vector2(3.49,-1.18),Vector2(-1.80,2.67)],
  Plants.JEWELWEED:[Vector2(-3.79,1.11),Vector2(3.39,-1.42),Vector2(-.81,-2.81),Vector2(2.17,2.78)],
  Plants.ASTER:[Vector2(-5.09,2.85),Vector2(4.53,3.54),Vector2(2.52,-5.24),Vector2(.31,4.53)],
- Plants.DOGWOOD:[Vector2(-4.11,-1.84),Vector2(4.05,1.93),Vector2(-1.92,3.68),Vector2(2.32,-3.55)]
+ Plants.DOGWOOD:[Vector2(-4.11,-1.84),Vector2(4.05,1.93),Vector2(-1.92,3.68),Vector2(2.32,-3.55)],
+ Plants.STRAWBERRY:[Vector2(4.95,1.03),Vector2(5.67,-2.47),Vector2(-3.43,4.47),Vector2(1.89,4.66)],
+ Plants.PARTRIDGEBERRY:[Vector2(-4.86,1.75),Vector2(-4.21,-3.03),Vector2(4.60,-2.77),Vector2(3.91,3.55)]
 }
 const LITTER_COLORS := [
  Color(.16, .073, .027), Color(.25, .127, .038), Color(.125, .061, .032),
@@ -86,7 +88,7 @@ func _build_understory() -> void:
     transforms.append(Plants.planting_pose(foot,_rng.randf_range(0,TAU),size,.009))
     colors.append(Color(1.0,.99,.95).darkened(_rng.randf_range(.0,.13)))
   _add_plant_batches(species,transforms,palette,colors)
- for species: StringName in Plants.REGIONAL_UNDERSTORY:
+ for species: StringName in Plants.REGIONAL_UNDERSTORY+Plants.CREEPING_SPECIES:
   var poses := Plants.understory_colonies(species,REGIONAL_PATCHES[species],surface_at,248317)
   var colors := PackedColorArray()
   for index in poses.size():
@@ -102,7 +104,8 @@ func _build_understory() -> void:
 
 func _add_plant_batches(species: StringName, poses: Array, palette: Material, colors: PackedColorArray) -> void:
  for sample in Plants.planting_batches(species,poses,palette,colors):
-  _batch(String(sample.label),sample.mesh,palette,sample.poses,sample.colors,species in wetland_shoots)
+  var casts_shadow := species in wetland_shoots or species in Plants.CREEPING_SPECIES
+  _batch(String(sample.label),sample.mesh,palette,sample.poses,sample.colors,casts_shadow)
   if field_guide:
    field_guide.add_batch(species,sample.poses,sample.mesh.get_aabb())
 

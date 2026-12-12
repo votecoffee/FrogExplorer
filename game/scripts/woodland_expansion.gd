@@ -951,6 +951,7 @@ func _understory() -> void:
    var batch := _batch(group,sample.label,sample.mesh,sample.poses,species)
    if species in wetland:
     batch.layers |= LAKE_REFLECTION_SOURCES
+   if species in wetland or species in Plants.CREEPING_SPECIES:
     batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 func _clearing_edge_plants(clusters: Dictionary) -> void:
@@ -1102,7 +1103,11 @@ func _regional_understory(clusters: Dictionary) -> void:
   Plants.GINGER:[Vector2(12.39,-.16),Vector2(14.48,-7.28),Vector2(16.69,-10.40),Vector2(22.64,-6.34),
    Vector2(26.27,-16.2),Vector2(31.27,-10.4)],
   Plants.ASTER:[Vector2(10.26,.35),Vector2(17.35,-1.60),Vector2(21.13,-5.61),Vector2(29.7,-10.3),
-   Vector2(33.11,-17.14),Vector2(39.05,-16.1)]
+   Vector2(33.11,-17.14),Vector2(39.05,-16.1)],
+  Plants.STRAWBERRY:[Vector2(9.94,1.25),Vector2(12.8,-.48),Vector2(16.67,-1.88),Vector2(24.18,-7.92),
+   Vector2(28.19,-9.75),Vector2(34.6,-12.65),Vector2(40.08,-14.51)],
+  Plants.PARTRIDGEBERRY:[Vector2(11.45,-6.8),Vector2(15.74,-9.97),Vector2(20.45,-12.27),
+   Vector2(24.52,-5.39),Vector2(27.6,-16.79),Vector2(32.3,-9.44),Vector2(40.16,-7.46)]
  }
  var banks := {
   Plants.SENSITIVE_FERN:[2.86,3.55,1.97,1.49,-2.29,-.34],
@@ -1121,7 +1126,7 @@ func _regional_understory(clusters: Dictionary) -> void:
   woodland[species] = damper
  var trail_clearance := func(point: Vector2) -> float:
   return minf(trail_distance(point),2.04*Creek.bank_distance(point))
- for species: StringName in Plants.REGIONAL_UNDERSTORY:
+ for species: StringName in Plants.REGIONAL_UNDERSTORY+Plants.CREEPING_SPECIES:
   clusters[species].append_array(Plants.understory_colonies(
    species,woodland[species],terrain_pose,815321,trail_clearance))
 

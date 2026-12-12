@@ -307,11 +307,12 @@ crowns. Look for young paper birches at the edge of the clearing and red
 maple saplings on the damp banks.
 Look for mayapple, Christmas fern, lowbush blueberry, and Pennsylvania
 sedge on the forest floor. White trillium and heart-leaved wild ginger grow
-under trees. New England asters along open trail edges carry buds, purple
-flowers, and dry seed heads. Look for green sensitive fern fronds and brown
-bead-like spore stalks on damp banks alongside spotted jewelweed. Red-osier
-dogwood has red stems and pale berries. Cardinal flower spikes on the
-banks range from closed buds to red blooms and seed capsules. Broadleaf
+under trees. Look close to the ground for wild strawberry on open edges
+and partridgeberry runners in the shade. New England asters along the trail
+carry buds, purple flowers, and dry seed heads. Look for green sensitive fern
+fronds and brown bead-like spore stalks on damp banks alongside spotted
+jewelweed. Red-osier dogwood has red stems and pale berries. Cardinal flower
+spikes on the banks range from closed buds to red blooms and seed capsules. Broadleaf
 cattails gather in beds in the shallows, with some spikes beginning to shed
 their down. Northern blue flag grows behind them and by the creek, with
 violet flowers, folded buds, and green seed pods.

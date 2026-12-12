@@ -437,12 +437,13 @@ func check_expanded_woodland(game) -> void:
  var understory := expansion.get_node("NativeUnderstory")
  check(pond.Trees.SPECIES.all(func(species):return grove.has_node(NodePath(species)))
   and pond.Plants.SPECIES.all(func(species):return understory.has_node(NodePath(species))),
-  "The route and lakeshore contain all twelve tree species and sixteen understory species")
+  "The route and lakeshore contain all twelve tree species and eighteen understory species")
  check_regional_hardwoods(pond,expansion,grove,cover)
  check_understory_variants(pond,understory)
  check_lake_ground_cover(pond,expansion)
  check_wetland_bands(pond,expansion,understory)
  check_regional_understory(pond,expansion,understory)
+ check_creeping_plants(understory)
  check_aquatic_plants(pond,expansion)
  check_riparian_plants(pond,expansion)
  check_lake_water_lilies(pond,expansion)
@@ -1753,7 +1754,8 @@ func check_wetland_bands(pond: WoodlandWorld, expansion: Node3D, understory: Nod
 func check_regional_understory(pond: WoodlandWorld, expansion: Node3D, understory: Node3D) -> void:
  const Plants = WoodlandWorld.Plants
  var catalog := {}
- for species: StringName in Plants.REGIONAL_UNDERSTORY:
+ var species_list := Plants.REGIONAL_UNDERSTORY+Plants.CREEPING_SPECIES
+ for species: StringName in species_list:
   catalog[pond.FieldGuide.PLANT_NAMES[species]] = species
  var clearing := {}
  var outer := {}
@@ -1775,12 +1777,35 @@ func check_regional_understory(pond: WoodlandWorld, expansion: Node3D, understor
    if not around_pond:
     grounded = grounded and float(expansion.trail_distance(point))>=1.83
  var colonies := true
- for species: StringName in Plants.REGIONAL_UNDERSTORY:
+ for species: StringName in species_list:
   colonies = colonies and clearing.get(species,0)>=6 and outer.get(species,0)>=6
   colonies = colonies and pond.vegetation.has_node(NodePath(species)) and understory.has_node(NodePath(species))
- check(colonies,"All six regional plants have colonies and field-guide entries around both waters")
+ check(colonies,"Regional plants have colonies and field-guide entries around both waters")
  check(grounded and understory.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Regional colonies follow the ground at their habitat elevations and leave the trail clear")
+
+func check_creeping_plants(understory: Node3D) -> void:
+ const Plants = WoodlandWorld.Plants
+ var correct := true
+ for species: StringName in Plants.CREEPING_SPECIES:
+  var height_limit := .085 if species==Plants.PARTRIDGEBERRY else .23
+  for variant in 3:
+   var label := String(species) if variant==0 else "%s_%d"%[species,variant+1]
+   var batch := understory.get_node_or_null(label) as MultiMeshInstance3D
+   if not batch:
+    correct = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var bounds := mesh.get_aabb()
+   var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+   var petals := false
+   var fruit := false
+   for tint in colors:
+    petals = petals or (tint.r>.72 and tint.g>.68 and tint.b>.60)
+    fruit = fruit or (tint.r>.55 and tint.g<.43 and tint.r>1.7*tint.g)
+   correct = correct and bounds.end.y<height_limit and minf(bounds.size.x,bounds.size.z)>.24
+   correct = correct and petals==(variant==1) and fruit==(variant==2)
+ check(correct,"Strawberry and partridgeberry spread close to the soil with distinct leaf, bloom and fruit stages")
 
 func check_regional_hardwoods(pond: WoodlandWorld, expansion: Node3D, grove: Node3D, cover: Node3D) -> void:
  const Trees = WoodlandWorld.Trees

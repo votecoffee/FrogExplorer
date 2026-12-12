@@ -13,6 +13,10 @@
   ferns gather in sheltered pockets, and lowbush blueberry grows on drier
   shoulders. Soil darkens under the plants, trunk bases meet the downhill
   soil, and exposed ledges stay visible.
+- Wild strawberry spreads by runners on open trail edges and carries
+  toothed leaflets, white flowers, and small fruit. Partridgeberry creeps
+  through shaded pockets with paired leaves, twin blooms, and two-scarred
+  berries. Both can be discovered in the field guide.
 - Sunlit cumulus and high cirrus share a baked daylight sky with the lake
   reflections. Sky-colored haze softens the distant hills and fades out
   as the camera goes underwater.
