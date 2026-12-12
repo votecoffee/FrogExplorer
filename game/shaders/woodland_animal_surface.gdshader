@@ -56,23 +56,28 @@ void fragment() {
  float specular = 0.26;
  if (chipmunk_stripes) {
   float back = abs(fract(UV.x + 0.5) - 0.5);
-  float straight = back + 0.015 * sin(UV.y * 11.0) + 0.013 * sin(UV.y * 5.0);
-  float black_stripe = min(abs(straight), min(abs(straight - 0.103), abs(straight - 0.202)));
-  float pale_stripe = min(abs(straight - 0.054), abs(straight - 0.151));
-  float length_mask = smoothstep(0.13, 0.24, UV.y) * (1.0 - smoothstep(0.81, 0.95, UV.y));
-  float line = (1.0 - smoothstep(0.012, 0.025, black_stripe)) * length_mask;
-  float cream = (1.0 - smoothstep(0.012, 0.024, pale_stripe)) * length_mask;
-  tone = mix(tone, vec3(0.12, 0.082, 0.063), line * 0.86);
-  tone = mix(tone, vec3(0.57, 0.48, 0.36), cream * 0.80);
+  float waviness = (sin(UV.y * 12.0) * 0.009 + sin(UV.y * 6.0) * 0.012);
+  float inner = abs(back - 0.108 + waviness);
+  float outer = abs(back - 0.215 + waviness * 1.34);
+  float center_length = smoothstep(0.12, 0.22, UV.y) * (1.0 - smoothstep(0.78, 0.89, UV.y));
+  float side_length = smoothstep(0.24, 0.34, UV.y) * (1.0 - smoothstep(0.69, 0.82, UV.y));
+  float middle = (1.0 - smoothstep(0.010, 0.022, back)) * center_length;
+  float stripe = max(1.0 - smoothstep(0.014, 0.025, inner), 1.0 - smoothstep(0.010, 0.023, outer));
+  float cream = (1.0 - smoothstep(0.028, 0.046, abs(back - 0.161 + waviness))) * side_length;
+  float rump = smoothstep(0.72, 0.89, UV.y) * (1.0 - smoothstep(0.28, 0.42, back));
+  tone = mix(tone, vec3(0.39, 0.30, 0.22), rump * 0.58);
+  tone = mix(tone, vec3(0.69, 0.58, 0.41), cream * 0.69);
+  tone = mix(tone, vec3(0.105, 0.072, 0.051), max(middle, stripe * side_length) * 0.90);
  }
  if (chipmunk_face) {
   float side = abs(fract(UV.x + 0.5) - 0.5);
-  float path = side - 0.21 + 0.1 * (UV.y - 0.53);
-  float length_mask = smoothstep(0.16, 0.38, UV.y) * (1.0 - smoothstep(0.68, 0.93, UV.y));
-  float dark = (1.0 - smoothstep(0.022, 0.062, abs(path))) * length_mask;
-  float pale = (1.0 - smoothstep(0.008, 0.028, min(abs(path - 0.065), abs(path + 0.056)))) * length_mask;
-  tone = mix(tone, vec3(0.20, 0.131, 0.096), dark * 0.7);
-  tone = mix(tone, vec3(0.65, 0.54, 0.42), pale * 0.75);
+  float path = side - 0.212 + 0.057 * (UV.y - 0.50);
+  float length_mask = smoothstep(0.14, 0.27, UV.y) * (1.0 - smoothstep(0.72, 0.93, UV.y));
+  float dark = (1.0 - smoothstep(0.013, 0.037, abs(path))) * length_mask;
+  float pale_distance = min(abs(path - 0.067), abs(path + 0.058));
+  float pale = (1.0 - smoothstep(0.012, 0.032, pale_distance)) * length_mask;
+  tone = mix(tone, vec3(0.16, 0.106, 0.074), dark * 0.85);
+  tone = mix(tone, vec3(0.76, 0.66, 0.54), pale * 0.88);
  }
  if (surface_type == 0) {
   vec2 hair_uv = UV * vec2(181.0, 39.0) * pattern_scale;

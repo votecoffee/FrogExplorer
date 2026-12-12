@@ -104,6 +104,9 @@ and [monarch butterflies](https://www.butterfliesandmoths.org/species/Danaus-ple
 Cornell Wildlife Health Lab's [Virginia opossum profile](https://cwhl.vet.cornell.edu/article/weird-wonderful-wildlife-opossum)
 and Animal Diversity Web's chipmunk alarm response notes informed the
 pausing and sheltering animations.
+The eastern chipmunk's cheek markings, five dorsal stripes, and unstriped rump
+draw on [Animal Diversity Web's species account](https://animaldiversity.org/accounts/Tamias_striatus/)
+and the [Missouri Department of Conservation field photographs](https://mdc.mo.gov/discover-nature/field-guide/eastern-chipmunk).
 The revised Virginia opossum's proportions, guard hairs, ears, and hind paws
 draw on the [Missouri Department of Conservation field guide](https://mdc.mo.gov/discover-nature/field-guide/virginia-opossum)
 and the [U.S. Fish and Wildlife Service photo](https://www.fws.gov/rivers/media/virginia-opossum-tree).
@@ -119,6 +122,8 @@ The other starting pond wildlife took its markings and proportions from the
 [Cornell Lab's black-capped chickadee guide](https://www.allaboutbirds.org/guide/black-capped_chickadee),
 the [National Park Service's common green darner profile](https://www.nps.gov/articles/000/common-green-darner.htm),
 and the [Missouri Department of Conservation's eastern gray squirrel guide](https://mdc.mo.gov/magazines/missouri-conservationist/2025-12/wild-guide-eastern-gray-squirrel).
+The eastern gray squirrel's pale underside and light-tipped tail fringe follow
+[SUNY ESF's Adirondack species account](https://www.esf.edu/aec/adks/mammals/gray_squirrel.php).
 The Cornell Lab's [chickadee perching observations](https://academy.allaboutbirds.org/why-chickadees-grab-seeds-and-go-feeder-bird-strategies/)
 and the National Park Service's darner behavior notes also informed the
 landing, hanging, and hovering animations. The turtle's escape from the basking

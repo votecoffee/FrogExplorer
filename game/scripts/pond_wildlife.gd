@@ -366,49 +366,49 @@ func _make_wake() -> void:
 func _squirrel() -> Node3D:
  var animal := _animal("BankSquirrel")
  _field_tag(animal,"BankSquirrel",.12)
- var grizzled := Color("#6d6b62")
- var pale := Color("#b7b0a0")
- var fur := Meshes.material(Meshes.FUR,false,1.30)
+ var grizzled := Color("#77746a")
+ var pale := Color("#dcd2bd")
+ var fur := Meshes.material(Meshes.FUR,false,1.16)
  Meshes.loft(animal,[
-  Vector4(-.177,.129,.004,.005),Vector4(-.159,.125,.031,.039),
-  Vector4(-.104,.111,.053,.050),Vector4(-.054,.111,.055,.048),
-  Vector4(.015,.103,.059,.051),Vector4(.069,.113,.069,.064),
-  Vector4(.115,.122,.055,.055),Vector4(.151,.122,.028,.024),Vector4(.167,.124,.003,.004)
- ],grizzled,pale,fur,28)
+  Vector4(-.174,.128,.006,.009),Vector4(-.158,.124,.029,.034),
+  Vector4(-.114,.110,.046,.045),Vector4(-.064,.103,.050,.044),
+  Vector4(.002,.103,.054,.053),Vector4(.057,.111,.066,.064),
+  Vector4(.108,.119,.063,.061),Vector4(.148,.122,.037,.041),Vector4(.174,.131,.007,.013)
+ ],grizzled,pale,fur,36)
  var head := _pivot(animal,Vector3(0,.143,-.139))
  Meshes.loft(head,[
-  Vector4(-.103,-.015,.009,.007),Vector4(-.087,-.012,.022,.014),
-  Vector4(-.066,-.004,.032,.026),Vector4(-.035,.008,.046,.040),
-  Vector4(-.008,.010,.045,.039),Vector4(.023,.006,.035,.035),Vector4(.040,.000,.007,.008)
- ],grizzled,pale,fur,22)
- _piece(head,INK,Vector3(0,-.012,-.104),Vector3(.023,.014,.018))
+  Vector4(-.104,-.012,.009,.006),Vector4(-.094,-.013,.018,.012),Vector4(-.074,-.010,.026,.018),
+  Vector4(-.048,.000,.039,.033),Vector4(-.024,.009,.044,.039),Vector4(.003,.011,.045,.040),
+  Vector4(.027,.007,.038,.033),Vector4(.051,.002,.009,.013)
+ ],Color("#898070"),Color("#cbbd9f"),fur,32)
+ _piece(head,Color("#282322"),Vector3(0,-.012,-.104),Vector3(.017,.012,.014))
+ var whiskers := Forms.start()
  var feet: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
-  _piece(head,grizzled,Vector3(side*.035,.050,.008),Vector3(.027,.037,.018)).rotation.z = side*-.28
-  _piece(head,Color("#7a6860"),Vector3(side*.037,.053,.000),Vector3(.016,.026,.008)).rotation.z = side*-.28
-  _piece(head,Color("#a49780"),Vector3(side*.041,.017,-.053),Vector3(.014,.016,.017))
-  _piece(head,INK,Vector3(side*.046,.018,-.053),Vector3(.010,.013,.014))
-  for whisker in 2:
-   _link(head,Color("#b4a793"),Vector3(side*.018,-.014,-.091),
-    Vector3(side*(.045+.008*whisker),-.011-whisker*.010,-.108+whisker*.016),.0012)
-  for z: float in [-.100,.083]:
-   var leg := _pivot(animal,Vector3(side*.049,.084,z))
-   var thigh := Vector3(side*.007,-.033,.021 if z>0 else -.005)
-   var heel := Vector3(side*.011,-.068,-.021 if z>0 else -.016)
-   _taper(leg,[Vector3(0,.009,.002),thigh,heel+Vector3(0,.013,.005),heel],
-    [.029 if z>0 else .018,.020 if z>0 else .014,.010,.008],grizzled,10)
-   _piece(leg,Color("#716453"),heel+Vector3(0,-.004,-.015),Vector3(.025,.018,.046))
-   for digit in 3:
-    var base := heel+Vector3((digit-1)*.006,-.005,-.026)
-    _link(leg,Color("#847666"),base,base+Vector3(0,-.003,-.011),.0039)
-   feet.append(leg)
- var tail := _pivot(animal,Vector3(0,.131,.145))
- Meshes.loft(tail,[
-  Vector4(-.008,0,.010,.011),Vector4(.026,-.004,.020,.021),
-  Vector4(.076,-.016,.039,.033),Vector4(.134,-.014,.061,.049),
-  Vector4(.194,.003,.068,.053),Vector4(.250,.026,.060,.048),
-  Vector4(.296,.067,.043,.036),Vector4(.323,.101,.021,.018),Vector4(.340,.141,.002,.002)
- ],Color("#57574f"),Color("#ada492"),Meshes.material(Meshes.FUR,false,.86),26).rotation.x = -1.04
+  _piece(head,Color("#8f806f"),Vector3(side*.035,.052,.006),Vector3(.026,.038,.017)).rotation.z=side*-.24
+  _piece(head,Color("#73625b"),Vector3(side*.036,.055,-.001),Vector3(.016,.024,.007)).rotation.z=side*-.24
+  _piece(head,Color("#b7a890"),Vector3(side*.033,.041,-.004),Vector3(.018,.014,.017))
+  var eye := Vector3(side*.038,.014,-.047)
+  _piece(head,Color("#b2a389"),eye,Vector3(.014,.018,.020))
+  _piece(head,Color("#211b19"),eye+Vector3(side*.006,.001,-.002),Vector3(.007,.013,.015))
+  _piece(head,Color("#dfd1b9"),eye+Vector3(side*.009,.004,-.006),Vector3.ONE*.0024)
+  for strand in 4:
+   var fan := float(strand)-1.5
+   var base := Vector3(side*.018,-.012+fan*.002,-.087)
+   var tip := Vector3(side*(.058-.005*absf(fan)),-.008+fan*.010,-.105+fan*.012)
+   Forms.tube(whiskers,[base,base.lerp(tip,.5),tip],[.00076,.00050,.00013],Color("#bdb2a1"),5)
+  feet.append(_rodent_leg(animal,Vector3(side*.044,.090,-.102),.090,false,grizzled,Color("#8a7761")))
+  feet.append(_rodent_leg(animal,Vector3(side*.052,.099,.090),.099,true,grizzled,Color("#8e7d66")))
+ _colored_detail(head,whiskers)
+ var tail := _pivot(animal,Vector3(0,.130,.155))
+ tail.rotation.x = -.86
+ Meshes.furred_tail(tail,[
+  Vector4(-.009,-.002,.009,.009),Vector4(.030,-.010,.019,.017),
+  Vector4(.077,-.017,.035,.031),Vector4(.123,-.015,.049,.047),
+  Vector4(.176,-.002,.061,.057),Vector4(.224,.023,.065,.060),
+  Vector4(.267,.061,.054,.054),Vector4(.305,.104,.039,.043),
+  Vector4(.332,.148,.022,.026),Vector4(.345,.177,.008,.012),Vector4(.351,.192,.001,.002)
+ ],Color("#656159"),Color("#b1a69a"),Color("#e1d6c7"),.019,920)
  animal.set_meta("head",head)
  animal.set_meta("feet",feet)
  animal.set_meta("tail", tail)
@@ -607,14 +607,15 @@ func _update_squirrel() -> void:
  var finish: Vector2 = SQUIRREL_PATH[to_index]
  var moving := smoothstep(.17, .94, progress)
  var p := start.lerp(finish, moving)
- var bound := sin(minf(moving * PI * 3.0, PI * 3.0))
- squirrel.position = Vector3(p.x, ground_at.call(p.x, p.y) + .043 * bound * bound, p.y)
- _face(squirrel,finish-start)
  var trot := smoothstep(.16,.29,progress)*(1.0-smoothstep(.84,.96,progress))
+ var phase := moving*3.1
+ var bound := pow(absf(sin(phase*PI)),1.36)
+ var rise := .046*bound*trot
+ squirrel.position = Vector3(p.x,ground_at.call(p.x,p.y)+rise,p.y)
+ _face(squirrel,finish-start)
+ squirrel.rotation.x = .11*sin(phase*TAU)*trot
  var feet: Array = squirrel.get_meta("feet")
- for n in feet.size():
-  var phase := (.44 if n>=2 else 0.0)+PI*(n%2)
-  feet[n].rotation.x = .57*trot*sin(moving*TAU*3.0+phase)
+ _pose_rodent_bounds(feet,phase,trot,rise,.096)
  var head: Node3D = squirrel.get_meta("head")
  var nose_down := smoothstep(.0,.24,forage_phase)*(1.0-smoothstep(.93,SQUIRREL_FORAGE_SPAN,forage_phase))
  head.position.y = .143-.053*nose_down
@@ -622,5 +623,5 @@ func _update_squirrel() -> void:
  head.rotation.x = lerpf(nod,-.55+.07*sin(time*10.4),nose_down)
  head.rotation.y = .19*(1.0-trot)*(1.0-.72*nose_down)*sin(time*1.48)
  var tail: Node3D = squirrel.get_meta("tail")
- tail.rotation.x = .09*sin(time*4.2)+.15*trot*bound
- tail.rotation.z = .12*sin(time*2.9)
+ tail.rotation.x = -.86+.16*nose_down+.16*trot*sin(phase*TAU-.62)
+ tail.rotation.z = .083*sin(time*3.7)*(.42+.58*trot)

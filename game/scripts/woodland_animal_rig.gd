@@ -66,6 +66,41 @@ func _colored_detail(parent: Node3D, surface: SurfaceTool, roughness: float = .8
  mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  parent.add_child(mesh)
 
+func _rodent_leg(parent: Node3D, socket: Vector3, reach: float, hind: bool, fur: Color, paw: Color) -> Node3D:
+ var limb := _pivot(parent,socket)
+ limb.set_meta("rest_position",socket)
+ var side := signf(socket.x)
+ var hock := Vector3(side*.16,-.49,.23 if hind else -.10)*reach
+ var heel := Vector3(side*.18,-.94,-.17)*reach
+ var lower_fur := fur.darkened(.09)
+ _link(limb,fur,Vector3.UP*reach*.24,hock+Vector3.DOWN*reach*.11,reach*(.38 if hind else .28))
+ _link(limb,lower_fur,hock+Vector3.UP*reach*.15,heel+Vector3.DOWN*reach*.045,reach*.24)
+ _piece(limb,lower_fur,hock,Vector3(.24,.28,.25)*reach)
+ var palm := heel+Vector3(0,-.025,-.14)*reach
+ _piece(limb,paw,palm,Vector3(.30,.18,.49 if hind else .33)*reach)
+ var mesh := Forms.start()
+ var digits := 5 if hind else 4
+ for digit in digits:
+  var fan := (float(digit)/(digits-1)-.5)*2.0
+  var base := palm+Vector3(fan*.098,-.03,-.12)*reach
+  var toe := base+Vector3(fan*.076,-.02,(-.25 if hind else -.20)+.064*absf(fan))*reach
+  Forms.tube(mesh,[base,base.lerp(toe,.59),toe],[.047*reach,.036*reach,.025*reach],paw,6)
+  Forms.tube(mesh,[toe,toe+Vector3(fan*.02,-.023,-.067)*reach],[.022*reach,.007*reach],
+   Color("#554638"),5)
+ _colored_detail(limb,mesh,.76)
+ return limb
+
+func _pose_rodent_bounds(legs: Array, cycle: float, effort: float, body_lift: float, reach: float) -> void:
+ for index in legs.size():
+  var paw: Node3D = legs[index]
+  var rest: Vector3 = paw.get_meta("rest_position")
+  var progress := fposmod(cycle+float(index%2)*.53+float(index>=2)*.042,1.0)
+  var planted := minf(progress/.60,1.0)
+  var swing := smoothstep(.60,1.0,progress)
+  var fore_aft := reach*(-.44+.88*planted-.88*swing)
+  paw.position=rest+Vector3(0,reach*.29*sin(swing*PI)*effort-body_lift,fore_aft*effort)
+  paw.rotation.x = .51*effort*sin(progress*TAU)
+
 func _yaw(direction: Vector2) -> float:
  return atan2(-direction.x,-direction.y)
 

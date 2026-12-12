@@ -192,40 +192,50 @@ func _chipmunk(home: Vector2, shelters: PackedVector2Array) -> void:
 
 func chipmunk_model(index: int = 0) -> Dictionary:
  var chipmunk := _new_animal("Chipmunk",index)
- var russet := Color("#866344")
- var underfur := Color("#bfa78b")
- var stripe := Color("#483731")
+ var russet := Color("#82634b")
+ var underfur := Color("#dbccb2")
  var body := _pivot(chipmunk,Vector3(0,.085,0))
  Meshes.loft(body,[
-  Vector4(-.124,.040,.004,.005), Vector4(-.101,.039,.026,.032),
-  Vector4(-.064,.020,.042,.052), Vector4(-.026,.023,.047,.056),
-  Vector4(.029,.026,.054,.063), Vector4(.075,.028,.052,.057),
-  Vector4(.103,.030,.043,.042), Vector4(.136,.039,.016,.020),
-  Vector4(.153,.046,.003,.004)
- ],russet,underfur,Meshes.material(Meshes.FUR,true),30)
- var head := _pivot(body,Vector3(0,.060,-.090))
- var cheek := Meshes.material(Meshes.FUR,false,1.33)
+  Vector4(-.129,.045,.005,.008),Vector4(-.110,.039,.025,.029),
+  Vector4(-.077,.023,.038,.043),Vector4(-.040,.022,.043,.051),
+  Vector4(.013,.027,.049,.057),Vector4(.054,.034,.054,.059),
+  Vector4(.086,.039,.050,.050),Vector4(.115,.042,.039,.037),
+  Vector4(.139,.045,.023,.022),Vector4(.153,.046,.005,.007)
+ ],russet,underfur,Meshes.material(Meshes.FUR,true,1.15),36)
+ var head := _pivot(body,Vector3(0,.052,-.089))
+ var cheek := Meshes.material(Meshes.FUR,false,1.26)
  cheek.set_shader_parameter("chipmunk_face",true)
  Meshes.loft(head,[
-  Vector4(-.103,.003,.002,.003), Vector4(-.091,.004,.013,.011),
-  Vector4(-.070,.012,.027,.019), Vector4(-.045,.023,.039,.032),
-  Vector4(-.010,.029,.046,.042), Vector4(.028,.025,.035,.033),
-  Vector4(.046,.014,.005,.007)
- ],Color("#795942"),underfur,cheek)
- _piece(head,stripe,Vector3(0,.007,-.097),Vector3(.015,.010,.014))
+  Vector4(-.100,.009,.005,.004),Vector4(-.090,.007,.016,.011),
+  Vector4(-.070,.013,.028,.020),Vector4(-.047,.022,.038,.029),
+  Vector4(-.021,.029,.042,.036),Vector4(.008,.028,.041,.038),
+  Vector4(.034,.025,.033,.030),Vector4(.055,.019,.013,.014)
+ ],Color("#806047"),underfur,cheek,32)
+ _piece(head,Color("#342826"),Vector3(0,.008,-.098),Vector3(.014,.010,.011))
+ var whiskers := Forms.start()
+ var legs: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
-  _piece(head,russet,Vector3(side*.032,.059,.007),Vector3(.028,.036,.017)).rotation.z = side*-.28
-  _piece(head,Color("#7d5e50"),Vector3(side*.035,.061,-.001),Vector3(.018,.025,.008)).rotation.z = side*-.28
-  var eye := _piece(head,Color("#231c18"),Vector3(side*.039,.039,-.035),Vector3(.010,.011,.014))
-  eye.rotation.y = side*-.32
-  _piece(head,Color("#bcb2a1"),Vector3(side*.043,.041,-.038),Vector3.ONE*.0022)
+  _piece(head,Color("#91765c"),Vector3(side*.030,.060,.008),Vector3(.025,.032,.016)).rotation.z=side*-.23
+  _piece(head,Color("#7a594a"),Vector3(side*.031,.062,.001),Vector3(.016,.021,.008)).rotation.z=side*-.23
+  var eye := Vector3(side*.036,.034,-.039)
+  _piece(head,Color("#ba9c77"),eye,Vector3(.010,.014,.016))
+  _piece(head,Color("#211b18"),eye+Vector3(side*.005,0,-.001),Vector3(.006,.012,.013))
+  _piece(head,Color("#ddc8a7"),eye+Vector3(side*.008,.003,-.005),Vector3.ONE*.0021)
+  for strand in 4:
+   var fan := float(strand)-1.5
+   var base := Vector3(side*.017,.006+.0017*fan,-.081)
+   var tip := Vector3(side*(.052-.005*absf(fan)),.009+.010*fan,-.099+.013*fan)
+   Forms.tube(whiskers,[base,base.lerp(tip,.54),tip],[.00066,.00039,.00013],Color("#bbaa8b"),5)
+  legs.append(_rodent_leg(body,Vector3(side*.032,-.010,-.058),.075,false,russet,Color("#a98d71")))
+  legs.append(_rodent_leg(body,Vector3(side*.034,-.001,.067),.084,true,russet,Color("#b09070")))
+ _colored_detail(head,whiskers)
  var tail := _pivot(body,Vector3(0,.069,.108))
- Meshes.loft(tail,[
-  Vector4(.0,-.008,.007,.009), Vector4(.038,.014,.014,.017),
-  Vector4(.076,.034,.019,.022), Vector4(.112,.043,.018,.020),
-  Vector4(.153,.047,.013,.015), Vector4(.190,.048,.005,.008), Vector4(.212,.045,.001,.002)
- ],Color("#77533d"),Color("#bd926a"),Meshes.material(Meshes.FUR,false,1.35),16)
- var legs := _small_feet(body,russet,stripe,.047,.053,.055,.060)
+ Meshes.furred_tail(tail,[
+  Vector4(-.009,-.005,.005,.006),Vector4(.025,-.001,.010,.009),
+  Vector4(.061,.009,.014,.011),Vector4(.100,.020,.015,.012),
+  Vector4(.136,.030,.012,.010),Vector4(.165,.039,.007,.006),
+  Vector4(.192,.046,.001,.001)
+ ],Color("#534638"),Color("#9d744e"),Color("#b79b75"),.012,250)
  return {"node":chipmunk,"body":body,"head":head,"tail":tail,"legs":legs}
 
 func _chipmunk_cover() -> void:
@@ -245,22 +255,6 @@ func _chipmunk_cover() -> void:
  brush.extra_cull_margin = .18
  brush.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(brush)
-
-func _small_feet(body: Node3D, fur: Color, toes: Color, x: float, front: float, back: float, reach: float) -> Array[Node3D]:
- var legs: Array[Node3D] = []
- for side: float in [-1.0,1.0]:
-  for z: float in [-front,back]:
-   var hip := _pivot(body,Vector3(side*x,0,z))
-   var knee := Vector3(side*reach*.12,-reach*.55,reach*.22 if z>0 else reach*-.13)
-   var foot := Vector3(side*reach*.14,-reach,reach*.18)
-   _link(hip,fur,Vector3.ZERO,knee,reach*.35)
-   _link(hip,toes,knee,foot,reach*.23)
-   _piece(hip,toes,foot+Vector3(0,0,-reach*.10),Vector3(reach*.31,reach*.23,reach*.45))
-   for digit in [-1,0,1]:
-    var base := foot+Vector3(digit*reach*.085,0,-reach*.14)
-    _link(hip,toes,base,base+Vector3(digit*reach*.044,-reach*.024,-reach*.15),reach*.052)
-   legs.append(hip)
- return legs
 
 func _snake(home: Vector2) -> void:
  var actor := snake_model(snakes.size())
@@ -400,7 +394,7 @@ func _dash_chipmunks(delta: float) -> void:
   var point := _chipmunk_retreat(actor,baseline,delta)
   var sit := smoothstep(2.28,2.76,step)*(1.0-smoothstep(5.04,5.59,step))
   var crouch := 0.0
-  var gait := time*11.6
+  var gait := time*TAU*1.82
   if actor.cover_clock>=0.0:
    var cover_clock: float = actor.cover_clock
    var displacement := point-before
@@ -411,14 +405,19 @@ func _dash_chipmunks(delta: float) -> void:
    crouch = smoothstep(BOLT-.12,BOLT+.12,cover_clock)*(1.0-smoothstep(SHELTER,SHELTER+.23,cover_clock))
    stride = (1.0-crouch)*(1.0-smoothstep(REJOIN-.22,REJOIN,cover_clock))
    sit = 0.0
-   gait = cover_clock*23.0
+   gait = cover_clock*TAU*3.7
   _ground_actor(node,point,heading)
-  var bound := absf(sin(gait))*stride
-  actor.body.position.y = .085+.033*bound+.016*sit-.021*crouch
-  actor.body.rotation.x = -.43*sit+.14*stride*sin(gait)+.15*crouch
-  actor.head.rotation.x = .29*sit-.13*crouch
-  actor.tail.rotation.y = .23*sin(time*7.5)*(1.0-crouch)
-  _step_feet(actor.legs,gait,.62*stride)
+  var rise := .031*pow(absf(sin(gait*.5)),1.35)*stride
+  actor.body.position.y = .085+rise+.006*sit-.019*crouch
+  actor.body.rotation.x = .30*sit+.13*stride*sin(gait)-.13*crouch
+  actor.head.rotation.x = -.23*sit+.08*crouch
+  actor.tail.rotation.x = -.40*stride-.19*sit+.20*crouch+.13*sin(gait-.82)*stride
+  actor.tail.rotation.y = .17*sin(time*7.5)*(1.0-crouch)
+  _pose_rodent_bounds(actor.legs,gait/TAU,stride,rise,.076)
+  for index in [0,2]:
+   var forepaw: Node3D = actor.legs[index]
+   forepaw.position += Vector3(-signf(forepaw.position.x)*.014,.022,.012)*sit
+   forepaw.rotation.x += .45*sit
 
 func _chipmunk_retreat(actor: Dictionary, baseline: Vector2, delta: float) -> Vector2:
  var node: Node3D = actor.node
@@ -545,7 +544,3 @@ func _peck_trunks() -> void:
 func _ground_actor(actor: Node3D, point: Vector2, heading: Vector2) -> void:
  var pose: Transform3D = terrain_at.call(point)
  actor.transform = Transform3D(pose.basis*Basis(Vector3.UP,_yaw(heading)),pose.origin)
-
-func _step_feet(legs: Array[Node3D], beat: float, amount: float) -> void:
- for index in legs.size():
-  legs[index].rotation.x = amount*sin(beat+PI*float(index in [1,2]))

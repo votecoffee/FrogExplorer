@@ -45,6 +45,41 @@ static func loft(parent: Node3D, rows: Array[Vector4], upper: Color, lower: Colo
  parent.add_child(model)
  return model
 
+static func furred_tail(parent: Node3D, rings: Array[Vector4], back: Color, underside: Color,
+                        tips: Color, strand_length: float, count: int) -> void:
+ loft(parent,rings,back,underside,material(FUR,false,1.06),28)
+ var surface := Forms.start()
+ var random := RandomNumberGenerator.new()
+ random.seed = 2827+count
+ # Share one mesh over the whole plume so the fringe moves with its animated pivot.
+ for strand in count:
+  var section := random.randi_range(0,rings.size()-2)
+  var ring := rings[section].lerp(rings[section+1],random.randf())
+  var angle := random.randf()*TAU
+  var outward := Vector3(sin(angle),cos(angle),0)
+  var tangent := Vector3(cos(angle),-sin(angle),0)
+  var length := strand_length*random.randf_range(.49,1.2)*smoothstep(.006,.043,ring.z)
+  var root := Vector3(ring.z*outward.x,ring.y+ring.w*outward.y,ring.x)-outward*.001
+  var tip := root+outward*length+Vector3(0,length*.24,length*.93)
+  var tone := back.lerp(underside,smoothstep(-.15,.8,-outward.y)).darkened(random.randf_range(0,.17))
+  surface.set_normal(outward)
+  surface.set_color(tone)
+  surface.add_vertex(root-tangent*strand_length*.075)
+  surface.add_vertex(root+tangent*strand_length*.075)
+  surface.set_color(tips.lerp(tone,random.randf_range(.14,.64)))
+  surface.add_vertex(tip)
+ surface.index()
+ var fringe := MeshInstance3D.new()
+ fringe.name="TailFringe"
+ fringe.mesh=surface.commit()
+ fringe.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ var coat := StandardMaterial3D.new()
+ coat.vertex_color_use_as_albedo=true
+ coat.cull_mode=BaseMaterial3D.CULL_DISABLED
+ coat.roughness=.92
+ fringe.material_override=coat
+ parent.add_child(fringe)
+
 static func snake_body(parent: Node3D, ring_count: int, upper: Color, lower: Color) -> Skeleton3D:
  const SIDES := 12
  var ring_spacing := 1.343/(ring_count-1)
