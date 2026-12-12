@@ -2,15 +2,19 @@ extends "res://scripts/woodland_animal_rig.gd"
 
 const Sprites = preload("res://scripts/woodland_small_sprites.gd")
 const Wings = preload("res://scripts/woodland_insect_sprites.gd")
+const Plants = preload("res://scripts/woodland_plants.gd")
 const CRICKET_HOMES := [Vector2(2.75,4.16),Vector2(-2.12,3.72),Vector2(-1.32,-3.76),
  Vector2(20.2,-7.2),Vector2(32.7,-10.9)]
 const PILLBUG_HOMES := [Vector2(-.59,3.60),Vector2(-3.13,2.91),Vector2(4.60,1.06),
  Vector2(21.25,-8.07),Vector2(25.89,-12.04),Vector2(35.9,-5.8)]
 const WORM_HOMES := [Vector2(1.63,3.27),Vector2(-2.14,-2.84),Vector2(32.10,-16.0),Vector2(54.4,3.1)]
+const NECTAR_STOP := 1.75
+const NECTAR_LEG := 4.15
 
 var terrain_at: Callable
 var shoreline_at: Callable
 var lake_center: Vector2
+var meadow_flowers: Dictionary = {}
 var crickets: Array[Dictionary] = []
 var water_bugs: Array[Dictionary] = []
 var ants: Array[Dictionary] = []
@@ -47,6 +51,10 @@ func _ready() -> void:
  var monarch := Wings.woodland_wing(false)
  for home: Vector2 in [Vector2(.63,3.78),Vector2(-1.60,-3.49),Vector2(32.85,-13.49),Vector2(45.70,-1.89)]:
   _add_flier(butterflies,"MonarchButterfly",home,monarch,Color("#302523"),.86)
+  var pink := _nearby_flower(home,Plants.COMMON_MILKWEED)
+  var orange := _nearby_flower(home,Plants.BUTTERFLY_WEED)
+  if pink.is_finite() and orange.is_finite():
+   butterflies.back().nectar_stops = PackedVector3Array([pink,orange])
  _process(0.0)
 
 func _critter(label: String, index: int, home: Vector2, texture: Texture2D, width: float) -> Dictionary:
@@ -127,6 +135,9 @@ func _fly(group: Array[Dictionary], luna: bool) -> void:
  var period := 10.6 if luna else 8.4
  for actor in group:
   var time: float = seconds+actor.phase
+  if actor.has("nectar_stops"):
+   _visit_flowers(actor,time)
+   continue
   var beat := fposmod(time,period)
   var return_time := period-2.7
   var flight := smoothstep(.42,1.55,beat)*(1.0-smoothstep(return_time,return_time+1.1,beat))
@@ -138,6 +149,35 @@ func _fly(group: Array[Dictionary], luna: bool) -> void:
   var flutter := .65+.35*cos(time*3.0)
   var flap := lerpf(.44 if luna else .82,sin(time*(49.0 if luna else 37.0))*flutter,flight)
   _flap(actor.wings,flap)
+
+func _nearby_flower(home: Vector2, species: StringName) -> Vector3:
+ var nearest := Vector3.INF
+ var best_distance := 2.9*2.9
+ for flower: Vector3 in meadow_flowers.get(species,PackedVector3Array()):
+  var distance := home.distance_squared_to(Vector2(flower.x,flower.z))
+  if distance<best_distance:
+   nearest = flower
+   best_distance = distance
+ return nearest
+
+func _visit_flowers(actor: Dictionary, time: float) -> void:
+ var stops: PackedVector3Array = actor.nectar_stops
+ var leg := floori(time/NECTAR_LEG)%2
+ var beat := fposmod(time,NECTAR_LEG)
+ var perch := stops[leg]
+ var next := stops[1-leg]
+ var direction := Vector2(next.x-perch.x,next.z-perch.z).normalized()
+ var travel := smoothstep(NECTAR_STOP,NECTAR_LEG,beat)
+ var point := perch.lerp(next,travel)
+ var arc := sin(travel*PI)
+ var bank := direction.orthogonal()*sin(travel*TAU)*.18
+ point += Vector3(bank.x,.018+arc*.39,bank.y)
+ var insect: Node3D = actor.node
+ insect.position = point
+ # Land facing along the approach and turn toward the next flower before liftoff.
+ insect.rotation.y = _yaw(-direction)+PI*smoothstep(.80,NECTAR_STOP,beat)
+ var wingbeat := sin(time*TAU*8.9)*.96
+ _flap(actor.wings,lerpf(.96,wingbeat,smoothstep(.0,.25,arc)))
 
 func _lake_spot(angle: float, radius: float) -> Vector2:
  var edge: Vector2 = shoreline_at.call(angle)

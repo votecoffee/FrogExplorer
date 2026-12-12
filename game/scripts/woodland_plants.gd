@@ -33,6 +33,7 @@ const SCOURING_RUSH := &"ScouringRush"
 const WATER_WILLOW := &"AmericanWaterWillow"
 const LITTLE_BLUESTEM := &"LittleBluestem"
 const COMMON_MILKWEED := &"CommonMilkweed"
+const BUTTERFLY_WEED := &"ButterflyWeed"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
 const BASE_UNDERSTORY := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL]
 const REGIONAL_UNDERSTORY := [TRILLIUM,GINGER,SENSITIVE_FERN,JEWELWEED,ASTER,DOGWOOD]
@@ -40,7 +41,7 @@ const SPECIES := BASE_UNDERSTORY+REGIONAL_UNDERSTORY
 const AQUATIC_DEPTHS := {PICKEREL:.22,SPATTERDOCK:.43,CELERY:.79,ARROWHEAD:.14}
 const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAIL]
 const AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
-const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED]
+const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD]+MEADOW_SPECIES
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
@@ -157,6 +158,7 @@ static func planting_batches(species: StringName, poses: Array, leaves: Material
 
 static func mesh_for(species: StringName, leaves: Material, variant: int = 0) -> ArrayMesh:
  var surface := Forms.start()
+ var nectar := PackedVector3Array()
  var rng := RandomNumberGenerator.new()
  # The regional additions follow the existing models so their seeds stay stable.
  rng.seed = 202067+(BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES+MEADOW_SPECIES).find(species)*137+variant*419
@@ -189,9 +191,12 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   SCOURING_RUSH: _scouring_rush(surface,rng,variant)
   WATER_WILLOW: _water_willow(surface,rng,variant)
   LITTLE_BLUESTEM: _little_bluestem(surface,rng,variant)
-  COMMON_MILKWEED: _common_milkweed(surface,rng,variant)
+  COMMON_MILKWEED: nectar = _common_milkweed(surface,rng,variant)
+  BUTTERFLY_WEED: nectar = _butterfly_weed(surface,rng,variant)
  var mesh := Forms.finish(surface)
  mesh.surface_set_material(0,leaves)
+ if not nectar.is_empty():
+  mesh.set_meta("nectar",nectar)
  return mesh
 
 static func _radial(angle: float) -> Vector3:
@@ -1179,7 +1184,8 @@ static func _little_bluestem(surface: SurfaceTool, rng: RandomNumberGenerator, v
      var bristle := grain+Vector3.UP*(.007+.003*hair)+across*(hair-1)*.005
      Forms.triangle(surface,rachis-across*.0010,rachis+across*.0010,bristle,Color("#ddd1b4"))
 
-static func _common_milkweed(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+static func _common_milkweed(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> PackedVector3Array:
+ var nectar := PackedVector3Array()
  var stem := Color("#687850")
  var height := rng.randf_range(.82,1.19)
  var bend := _radial(rng.randf_range(0,TAU))*rng.randf_range(.02,.054)
@@ -1208,27 +1214,70 @@ static func _common_milkweed(surface: SurfaceTool, rng: RandomNumberGenerator, v
   var head := joint+outward*(.085+branch*.023)+Vector3.UP*(.062-.012*branch)
   Forms.tube(surface,[joint,joint.lerp(head,.58)+Vector3.UP*.018,head],[.0037,.0027,.0019],stem,5)
   if variant<2 or branch==0:
-   _milkweed_umbel(surface,head,rng)
+   nectar.append(_milkweed_umbel(surface,head,rng,Color("#bd859e"),Color("#ddbdc6")))
   else:
    _milkweed_follicle(surface,head,outward)
+ return nectar
 
-static func _milkweed_umbel(surface: SurfaceTool, head: Vector3, rng: RandomNumberGenerator) -> void:
+static func _milkweed_umbel(surface: SurfaceTool, head: Vector3, rng: RandomNumberGenerator,
+ petals: Color, hoods: Color, flat := false) -> Vector3:
  var phase := rng.randf_range(0.0,TAU)
+ var summit := head
  for floret in 29:
   var y := .94-1.33*(floret+.5)/29.0
   var horizontal := _radial(phase+floret*2.399963)
   var facing := horizontal*sqrt(1.0-y*y)+Vector3.UP*y
-  var flower := head+facing*rng.randf_range(.038,.062)
+  var spread := rng.randf_range(.038,.062)
+  var flower := head+facing*spread
+  if flat:
+   var radius := sqrt((floret+.5)/29.0)*spread
+   flower = head+horizontal*radius+Vector3.UP*(.030-.015*radius/spread)
+   facing = Vector3.UP
   Forms.tube(surface,[head,flower],[.0012,.00065],Color("#856c63"),4)
   var side := horizontal.cross(Vector3.UP)
   var crown := flower+facing*.0047
-  var blush := Color("#bd859e").lightened(rng.randf_range(-.18,.16))
+  var tint := petals.lightened(rng.randf_range(-.18,.16))
   for petal in 5:
    var ray := side.rotated(facing,petal*TAU/5.0)
    var tip := flower+ray*.0053-facing*.0039
-   Forms.leaflet(surface,flower,tip,facing.cross(ray),.0019,.0007,blush)
+   Forms.leaflet(surface,flower,tip,facing.cross(ray),.0019,.0007,tint)
    var hood := crown+ray*.0022
-   Forms.triangle(surface,flower+ray*.0026,hood,crown+facing*.0017,Color("#ddbdc6"))
+   Forms.triangle(surface,flower+ray*.0026,hood,crown+facing*.0017,hoods)
+  var flower_top := crown+facing*.0017
+  if flower_top.y>summit.y:
+   summit = flower_top
+ return summit
+
+static func _butterfly_weed(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> PackedVector3Array:
+ var nectar := PackedVector3Array()
+ var stem := Color("#758250")
+ var petals := Color("#e86b2d").lerp(Color("#db952f"),variant*.45)
+ for shoot in 3:
+  var outward := _radial(shoot*2.399963+variant)
+  var height := rng.randf_range(.35,.56)
+  var crown := outward*rng.randf_range(.093,.15)+Vector3.UP*height
+  var fork := crown*.66
+  Forms.tube(surface,[outward*.014,crown*.32,fork,crown],[.0044,.0038,.0024,.0016],stem,5)
+  for leaf in 12:
+   var fraction := .12+leaf*.066
+   var joint := crown*fraction
+   var facing := _radial(shoot*2.31+leaf*2.399963+variant*.47)
+   var length := rng.randf_range(.067,.112)*(1.0-fraction*.44)
+   var tip := joint+facing*length+Vector3.UP*rng.randf_range(-.026,.023)
+   _ribbon(surface,[joint,joint.lerp(tip,.35)+Vector3.UP*.014,
+    joint.lerp(tip,.74)+Vector3.UP*.012,tip],length*.128,
+    facing.cross(Vector3.UP),Color("#4c7744").lightened(rng.randf_range(-.08,.13)))
+  nectar.append(_milkweed_umbel(surface,crown,rng,petals,Color("#ffbb4b"),true))
+  var side := outward.rotated(Vector3.UP,1.32)
+  var side_head := crown+side*.086-Vector3.UP*.041
+  Forms.tube(surface,[fork,fork.lerp(side_head,.61),side_head],[.0024,.0019,.0013],stem,5)
+  if shoot>0 or variant<2:
+   nectar.append(_milkweed_umbel(surface,side_head,rng,petals.darkened(.09),Color("#f4aa43"),true))
+  else:
+   var tip := side_head+side*.061+Vector3.UP*.095
+   Forms.tube(surface,[side_head,side_head.lerp(tip,.32),side_head.lerp(tip,.68),tip],
+    [.0017,.0079,.0048,.0006],stem.lightened(.13),6)
+ return nectar
 
 static func _milkweed_follicle(surface: SurfaceTool, head: Vector3, outward: Vector3) -> void:
  # The tapered pod curves up from its stalk. Small ridges break the outline.

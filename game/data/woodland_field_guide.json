@@ -691,6 +691,71 @@
         }
       ]
     },
+    "Butterfly weed": {
+      "scientific_name": "Asclepias tuberosa",
+      "content": [
+        {
+          "type": "photo",
+          "file": "butterfly-weed-flower.jpg",
+          "credit": "Cbaile19",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Asclepias_tuberosa%2C_South_Park%2C_2025-07-04.jpg",
+          "text": "Orange florets with upright hoods and curved-back petals.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Sunny, well-drained meadows, dry banks, rocky openings, and old fields. At Woodland Pond it grows in clusters on the dry meadow edge."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Low leafy stems branch near the top and carry flat-topped orange or yellow-orange flower clusters. Narrow, pointed leaves alternate up the stem. Slender pods split open to release flat seeds with white silken hairs. Monarch caterpillars can feed on this milkweed, and adult butterflies visit its flowers for nectar."
+        },
+        {
+          "type": "photo",
+          "file": "butterfly-weed-foliage.jpg",
+          "credit": "U.S. Environmental Protection Agency",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Ascelpias_tuberosa_flower.jpg",
+          "text": "Narrow, pointed leaves around the branching flower stems.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "butterfly-weed-leaf.jpg",
+          "credit": "Stefan.lefnaer",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Asclepias_tuberosa_sl33.jpg",
+          "text": "A magnified view of fine hairs on the lower leaf surface. The scale bar is 5 mm.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "butterfly-weed-fruit.jpg",
+          "credit": "DoristheExplorist",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Asclepias_tuberosa_seed_pods.jpg",
+          "text": "Long, tapered green pods at the end of a leafy stem.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "butterfly-weed-seed.jpg",
+          "credit": "Cbaile19",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Asclepias_tuberosa_pod_opening.jpg",
+          "text": "A mature pod opens to release brown seeds with silky white hairs.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "University of Wisconsin–Madison Extension",
+          "url": "https://hort.extension.wisc.edu/articles/butterflyweed-asclepias-tuberosa/"
+        }
+      ]
+    },
     "Canada goose": {
       "scientific_name": "Branta canadensis",
       "content": [
