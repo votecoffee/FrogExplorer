@@ -97,12 +97,12 @@ func _field_guide() -> void:
  _check(popup.species==["Fragrant water lily","Painted turtle","White oak"],
   "Nearby results combine plants and animals, deduplicate, sort by distance and exclude distant elevations")
  _check(popup.subtitle.text=="Plant  ·  Nymphaea odorata"
-  and popup.content.find_children("*","TextureRect",true,false).size()==1,
-  "The water lily entry loads its botanical name and photograph")
+  and popup.content.find_children("*","TextureRect",true,false).size()>=2,
+  "The water lily entry loads its botanical name and multiple photographs")
  await _key(KEY_RIGHT)
  _check(popup.heading.text=="Painted turtle" and popup.subtitle.text=="Animal  ·  Chrysemys picta"
   and popup.content.find_children("*","TextureRect",true,false).size()==1
-  and popup.content.find_children("*","LinkButton",true,false).size()==2,
+  and popup.content.find_children("*","LinkButton",true,false).size()>=2,
   "Browsing to the turtle loads its photograph and sources")
  await _key(KEY_DOWN)
  _check(popup.scroll.scroll_vertical>0, "The field card scrolls with the arrow keys")
@@ -111,8 +111,9 @@ func _field_guide() -> void:
   "Tab opens the full catalog and keeps the selected species")
  await _key(KEY_TAB)
  _check(popup.notes_button.button_pressed and popup.heading.text=="Painted turtle"
-  and "Yellow perch" in popup.species and "Pickerelweed" in popup.species and "White oak" not in popup.species,
-  "The notes list keeps the current illustrated species and omits identification-only cards")
+  and "Yellow perch" in popup.species and "Pickerelweed" in popup.species and "White oak" in popup.species
+  and "American toad" in popup.species and "Purple pitcher plant" in popup.species,
+  "The notes list retains the selection and includes habitat, playable frog and reference plant cards")
  await _key(KEY_ENTER)
  _check(not popup.visible and game.hud.tracked_species=="Painted turtle"
   and game.hud.tracking_label.is_visible_in_tree(), "Enter tracks the selected species when the guide closes")
@@ -139,8 +140,9 @@ func _field_guide() -> void:
  await _key(KEY_O)
  await _key(KEY_RIGHT)
  await _key(KEY_RIGHT)
- _check(popup.heading.text=="White oak" and popup.content.get_child(0).text=="No field notes yet.",
-  "Species without a populated entry still have an identification card")
+ _check(popup.heading.text=="White oak" and popup.subtitle.text=="Plant  ·  Quercus alba"
+  and popup.content.find_children("*","TextureRect",true,false).size()>=4,
+  "The white oak card shows its scientific name and photos of its bark, leaves, acorn and seed")
  await _key(KEY_C)
  _check(game.camera_rig.view_mode==0, "Gameplay shortcuts stay suspended while reading")
  await _key(KEY_ESCAPE)
@@ -159,7 +161,7 @@ func _field_guide() -> void:
  await _pad(40,JOY_BUTTON_LEFT_SHOULDER)
  _check(popup.species.size()>70 and popup.heading.text=="White oak", "LB opens the complete catalog")
  await _pad(40,JOY_BUTTON_LEFT_SHOULDER)
- _check(popup.notes_button.button_pressed and "Mallard" in popup.species and "White oak" not in popup.species,
+ _check(popup.notes_button.button_pressed and "Mallard" in popup.species and "White oak" in popup.species,
   "LB switches from the full catalog to cards with notes")
  await _pad(40,JOY_BUTTON_LEFT_SHOULDER)
  _check(popup.nearby_button.button_pressed and popup.species==["Fragrant water lily","White oak"],
