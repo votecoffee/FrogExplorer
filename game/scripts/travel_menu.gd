@@ -21,6 +21,7 @@ const HD_SETUP_GUIDE="https://github.com/votecoffee/FrogExplorer/blob/main/docs/
 const SMALLER_MAPS={"helsinki_city_center":"helsinki_senate_square"}
 const SMALLER_MAP_ACTION="@smaller/"
 const COVERAGE_ACTION="@coverage"
+const PLAYERS_ACTION="@players"
 const BADGE_ICONS={
  "large":preload("res://ui/icons/place_large.svg"),
  "detail":preload("res://ui/icons/place_detail.svg"),
@@ -99,6 +100,8 @@ func _populate(keep:String=""):
  buttons.clear();destinations.clear();unavailable_places.clear()
  var terms=Array(search.text.to_lower().split(" ",false))
  var places:Array[Dictionary]
+ destinations.append(PLAYERS_ACTION)
+ _button("Players & saves · "+game.player_saves.title(game.player_slot))
  match browse_filter:
   BrowseFilter.RECENT:places=game.travel.recent_places()
   BrowseFilter.DETAIL:places=game.travel.catalog
@@ -123,7 +126,7 @@ func _populate(keep:String=""):
    if game.travel.unavailable(alternate).is_empty() and alternate.id!=game.travel.current_id:
     destinations.append(SMALLER_MAP_ACTION+str(alternate.id))
     _button("Visit smaller map · "+str(alternate.name))
- if destinations.is_empty() and (browse_filter!=BrowseFilter.ALL or not terms.is_empty()):
+ if destinations.size()==1 and (browse_filter!=BrowseFilter.ALL or not terms.is_empty()):
   destinations.append("@show_all");_button("Show all places")
  if browse_filter==BrowseFilter.DETAIL:
   destinations.append("@hd_setup");_button("HD map setup guide (opens browser)")
@@ -133,7 +136,9 @@ func _populate(keep:String=""):
  if game.hud.supports_coverage(game.woodland):
   destinations.append(COVERAGE_ACTION)
   _button("Hide coverage map" if game.hud.coverage_enabled else "Show coverage map")
- selected=maxi(0,destinations.find(keep));_highlight()
+ var kept:=destinations.find(keep)
+ selected=kept if kept>=0 else 1
+ _highlight()
 
 func _coverage(item:Dictionary)->Vector2:
  var bounds=item.get("bounds",[])
@@ -210,6 +215,7 @@ func _highlight():
   var category:String=game.travel.category
   details.text="%d available for random travel in %s. Recently visited destinations are picked less often."%[count,"all categories" if category=="any" else category]
  elif id==COVERAGE_ACTION:details.text="Toggle the current map's coverage overlay and resume play."
+ elif id==PLAYERS_ACTION:details.text="Choose who’s playing or add a new save slot."
  else:details.text="Return to your frog without changing location."
 
 func _scroll_to_selection():
@@ -217,6 +223,9 @@ func _scroll_to_selection():
 
 func _activate():
  var id=destinations[selected]
+ if id==PLAYERS_ACTION:
+  game.open_player_menu()
+  return
  if unavailable_places.has(id):
   _highlight();return
  if id=="@hd_setup":
@@ -235,6 +244,7 @@ func _activate():
 func handle_action(action:String)->bool:
  match action:
   "help","travel_menu","silly":close()
+  "players":game.open_player_menu()
   "jump","croak":_activate()
   "catch_fly":_toggle_favorite(destinations[selected])
   "travel_random":close();game.travel.random_trip()

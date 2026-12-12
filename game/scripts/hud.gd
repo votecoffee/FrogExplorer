@@ -21,7 +21,9 @@ var gamepad_legend:PanelContainer
 var trigger_legend:Label
 var keyboard_legend:Label
 var world_practice_controls := ""
-const KEYBOARD_CONTROLS := "KEYBOARD\nWASD / arrows  Move / climb\nSpace / X  Jump / flight\nF / Y  Feed    V  React\nB / G  Play    Tab / Q  Characters\nC  Camera    J / L  Strafe / circle tree\nI / K  Swim / fly up and down\n+ / -  Grow / shrink    0  Normal size\nF3  Trigger mode    1  Balloon    2  Car\nSpace / X  Jump out    3  Controlled exit\nR  Recover here    H  Return to pond\nT  Travel / cancel    N  Places    M  Mute\nEsc / F1  Help / pause    F2  Map / input details\nF4  Multiplayer / LAN host or join"
+const KEYBOARD_CONTROLS := "KEYBOARD\nWASD / arrows  Move / climb\nSpace / X  Jump / flight\nF / Y  Feed    V  React\nB / G  Play    Tab / Q  Characters\nC  Camera    J / L  Strafe / circle tree\nI / K  Swim / fly up and down\n+ / -  Grow / shrink    0  Normal size\nF3  Trigger mode    1  Balloon    2  Car\nSpace / X  Jump out    3  Controlled exit\nR  Recover here    H  Return to pond\nT  Travel / cancel    N  Places    M  Mute\nP  Players    F2  Map / input details\nEsc / F1  Help / pause    F4  Multiplayer"
+var open_players:Callable
+var player_button:Button
 const CROSSING_CONTROLS := "CROSSING\nWASD / arrows  Move along dock\nSpace / X  Hop\nF / Y  Replay word\nR  Back to dock    F5  Leave course\nEsc  Pause"
 const FORGE_CONTROLS := "WORD FORGE\nWASD / arrows  Walk over tiles\nF / Y  Replay word    B  Undo tile\nR  Back to start    F5  Leave\nEsc  Pause"
 const STORY_CONTROLS := "STORY TRAIL\nWASD / arrows  Walk past posts\nF / Y  Hear story    B  Hint\nR  Return to path    F5  Leave\nEsc  Pause"
@@ -94,6 +96,13 @@ func _ready():
  var brand=panel();brand.position=Vector2(22,20);root.add_child(brand);var box=VBoxContainer.new();brand.add_child(box)
  box.add_child(label("F R O G  E X P L O R E R",23,Color(.89,.93,.65)))
  place_label=label("Woodland pond",16,Color(.65,.77,.64));box.add_child(place_label)
+ if open_players.is_valid():
+  player_button=Button.new()
+  player_button.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+  player_button.focus_mode=Control.FOCUS_NONE
+  player_button.tooltip_text="Players & saves"
+  player_button.pressed.connect(open_players)
+  box.add_child(player_button)
  travel_label=label("",13,Color(.88,.86,.66));box.add_child(travel_label)
  travel_label.custom_minimum_size.x=520;travel_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  # Keep required source artwork visible even when split-screen hides this HUD.

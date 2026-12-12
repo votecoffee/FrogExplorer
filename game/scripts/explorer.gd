@@ -5,6 +5,9 @@ const AMBIENCE_DRY_DB=-17.0
 const AMBIENCE_WET_DB=-27.0
 const AMBIENCE_DRY_CUTOFF=20000.0
 const AMBIENCE_WET_CUTOFF=950.0
+const PlayerSaves=preload("res://scripts/player_saves.gd")
+const PlayerSaveMenu=preload("res://scripts/player_save_menu.gd")
+const NEXT_PLAYER_SLOT=&"frog_next_player_slot"
 
 var woodland:WoodlandWorld
 var controls:ExplorerControls
@@ -24,6 +27,11 @@ var ambience_water_blend=-1.0
 var marker:Label3D
 var party:ExplorerParty
 var activities:CanvasLayer
+var player_saves:=PlayerSaves.new()
+var player_menu:PlayerSaveMenu
+var player_slot:=1
+var paused_before_player_menu:=false
+var saved_player_settings:Dictionary={}
 const Activities=preload("res://scripts/activities/activities.gd")
 const CharacterPicker=preload("res://scripts/character_picker.gd")
 var clock=0.0
@@ -34,12 +42,26 @@ var frames=0
 
 func _ready():
  get_tree().auto_accept_quit=false
+ player_menu=PlayerSaveMenu.new()
+ player_menu.saves=player_saves
+ add_child(player_menu)
+ var switching:=get_tree().has_meta(NEXT_PLAYER_SLOT)
+ if switching:
+  player_slot=int(get_tree().get_meta(NEXT_PLAYER_SLOT))
+  get_tree().remove_meta(NEXT_PLAYER_SLOT)
+ elif WorldTravel.saves_enabled(OS.get_cmdline_user_args()) and player_saves.slots().size()>1:
+  player_menu.open()
+  player_slot=await player_menu.chosen
+  player_menu.hide()
+ player_menu.chosen.connect(_switch_player)
+ player_menu.canceled.connect(_close_player_menu)
  woodland=WoodlandWorld.new();woodland.name="Woodland";add_child(woodland)
  controls=ExplorerControls.new();add_child(controls)
  ros=ExplorerRosLink.new();ros.input=controls;add_child(ros)
  pilot=FrogPilot.new();pilot.name="Frog";pilot.woodland=woodland;pilot.controls=controls;pilot.event_occurred.connect(_event);add_child(pilot);pilot.reset_position()
  camera_rig=ExplorerCamera.new();camera_rig.pilot=pilot;camera_rig.woodland=woodland;pilot.camera_rig=camera_rig;add_child(camera_rig)
- hud=ExplorerHUD.new();add_child(hud);hud.toast("Follow the northeast trail to the Great Oak and Woodland Lake.")
+ hud=ExplorerHUD.new();hud.open_players=open_player_menu;add_child(hud)
+ hud.toast("Follow the northeast trail to the Great Oak and Woodland Lake.")
  marker=Label3D.new();marker.text="F / Y";marker.font_size=42;marker.pixel_size=.003;marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;marker.modulate=Color(1,.88,.28);marker.outline_size=10;marker.visible=false;add_child(marker)
  ambience=AudioStreamPlayer.new();add_child(ambience)
  ambience_bus=AudioServer.get_bus_index(POND_AMBIENCE_BUS)
@@ -50,13 +72,90 @@ func _ready():
  # The headless audio driver has no output and can retain this looping stream at exit.
  if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/audio/woodland.wav"):
   ambience.stream=load("res://assets/audio/woodland.wav");ambience.stream.loop_mode=AudioStreamWAV.LOOP_FORWARD;ambience.stream.loop_end=int(ambience.stream.get_length()*ambience.stream.mix_rate);ambience.play()
- travel=WorldTravel.new();travel.game=self;add_child(travel)
+ travel=WorldTravel.new();travel.game=self;travel.save_root=player_saves.folder(player_slot);add_child(travel)
  travel_menu=ExplorerTravelMenu.new();travel_menu.game=self;add_child(travel_menu)
  rides=ExplorerRides.new();rides.game=self;rides.pilot=pilot;rides.controls=controls;pilot.rides=rides;add_child(rides)
  party=ExplorerParty.new();party.game=self;add_child(party)
  activities=Activities.new();activities.game=self;add_child(activities)
  character_picker=CharacterPicker.new();character_picker.game=self;add_child(character_picker)
- _arguments()
+ _refresh_player_button()
+ travel.changed.connect(_refresh_player_button)
+ if travel.persist_history:
+  _apply_player_settings()
+  var settings_autosave:=Timer.new()
+  settings_autosave.wait_time=.5
+  settings_autosave.timeout.connect(_save_player_settings)
+  add_child(settings_autosave)
+  settings_autosave.start()
+ if switching:hud.toast("Now playing as "+player_saves.title(player_slot)+".")
+ else:_arguments()
+
+func open_player_menu() -> void:
+ if quitting or player_menu.visible:return
+ if character_picker.visible or activities.editor_open() or party.menu.visible:return
+ if travel.busy or party.records.size()!=1 or party.lan.role!="local":
+  var message:="Switch players in a local solo session between trips."
+  if travel_menu.visible:travel_menu.details.text=message
+  else:hud.toast(message)
+  return
+ if travel_menu.visible:travel_menu.close()
+ paused_before_player_menu=pilot.paused
+ pilot.paused=true
+ controls.neutralize()
+ player_menu.open(player_slot,controls.device)
+
+func _close_player_menu() -> void:
+ pilot.paused=paused_before_player_menu
+ controls.neutralize()
+ _refresh_player_button()
+
+func _refresh_player_button() -> void:
+ hud.player_button.text=player_saves.title(player_slot)+"  [P]"
+ hud.player_button.visible=travel.current_id=="home_woodland_pond"
+
+func _switch_player(slot: int) -> void:
+ if quitting or not player_saves.exists(slot):return
+ activities.flush_progress()
+ if activities.progress.flush()!=OK or _save_player_settings()!=OK:
+  player_menu.show_error("Couldn’t save this player’s changes. Try again before switching.")
+  return
+ quitting=true
+ _stop_session()
+ get_tree().set_meta(NEXT_PLAYER_SLOT,slot)
+ if get_tree().reload_current_scene()!=OK:
+  get_tree().remove_meta(NEXT_PLAYER_SLOT)
+  quitting=false
+  player_menu.show_error("Couldn’t switch players. Close and reopen FrogExplorer.")
+
+func _apply_player_settings() -> void:
+ var settings:=player_saves.read_settings(player_slot)
+ var camera:Variant=settings.get("camera",0)
+ if camera is float or camera is int:
+  camera_rig.view_mode=int(camera) if camera>=0 and camera<ExplorerCamera.NAMES.size() else 0
+ var category:Variant=settings.get("random_travel","any")
+ if category in ExplorerTravelMenu.CATEGORIES:travel.category=category
+ rides.enabled=settings.get("ride_triggers",false)==true
+ controls.vehicle_triggers=rides.enabled
+ AudioServer.set_bus_mute(0,settings.get("muted",false)==true)
+ hud.debug_enabled=settings.get("diagnostics",false)==true
+ hud.coverage_enabled=settings.get("coverage",false)==true
+ pilot.select_character(FrogPilot.character_for_key(str(settings.get("character",""))))
+ saved_player_settings=_current_player_settings()
+
+func _current_player_settings() -> Dictionary:
+ return {
+  "character":FrogPilot.character_key(pilot.character_index()), "camera":camera_rig.view_mode,
+  "ride_triggers":rides.enabled, "muted":AudioServer.is_bus_mute(0),
+  "random_travel":travel.category, "diagnostics":hud.debug_enabled, "coverage":hud.coverage_enabled
+ }
+
+func _save_player_settings() -> Error:
+ if not travel or not travel.persist_history:return OK
+ var settings:=_current_player_settings()
+ if settings==saved_player_settings:return OK
+ var result:=player_saves.write_settings(player_slot,settings)
+ if result==OK:saved_player_settings=settings
+ return result
 
 func _arguments():
  var args=OS.get_cmdline_user_args()
@@ -84,6 +183,8 @@ func _physics_process(delta):
 
 func tick_player(slot,_delta):
  var input=slot.controls;input.sample()
+ if player_menu.visible:
+  input.neutralize();return
  if slot==self and activities.editor_open():
   input.neutralize();return
  if slot==self and party and party.menu.visible:
@@ -119,6 +220,8 @@ func tick_player(slot,_delta):
     if travel.busy:travel.cancel()
     travel.request("home_woodland_pond")
    "travel_menu":travel_menu.open()
+   "players":
+    if slot==self:open_player_menu()
    "travel_cancel":travel.cancel()
    "next_camera":slot.camera_rig.cycle();slot.hud.toast(ExplorerCamera.NAMES[slot.camera_rig.view_mode]);player_event(slot,"camera_switched",{"camera":ExplorerCamera.NAMES[slot.camera_rig.view_mode]})
    "help":
@@ -172,8 +275,15 @@ func _update_pond_audio(camera_blend:float):
 func shutdown(code=0):
  if quitting:return
  quitting=true
- if character_picker:character_picker.close()
  if activities:activities.flush_progress()
+ _save_player_settings()
+ _stop_session()
+ # Give the audio mixer time to release its looping WAV playback.
+ await get_tree().create_timer(.15).timeout
+ get_tree().quit(code)
+
+func _stop_session() -> void:
+ if character_picker:character_picker.close()
  if party:party.shutdown()
  if rides:rides.clear_for_travel()
  if pilot:
@@ -184,9 +294,6 @@ func shutdown(code=0):
  if ambience:
   _update_pond_audio(0.0)
   ambience.stop();ambience.stream=null
- # Give the audio mixer time to release its looping WAV playback.
- await get_tree().create_timer(.15).timeout
- get_tree().quit(code)
 
 func _event(kind,details):
  player_event(self,kind,details)

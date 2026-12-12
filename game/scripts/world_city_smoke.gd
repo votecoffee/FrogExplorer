@@ -40,7 +40,7 @@ func run():
  countries.sort()
  check(countries==["CA","CN","DE","JP","MX","RU"],"Six new city entries cover all six requested countries")
  game.travel_menu.open();await wait(.05)
- check(game.travel_menu.buttons.size()==t.available_places().size()+3,"Scrollable places list includes all destinations and category controls")
+ check(game.travel_menu.buttons.size()==t.available_places().size()+4,"Scrollable places list includes destinations, players, and travel controls")
  game.travel_menu.close()
  for id in IDS:
   var item=t.place(id)

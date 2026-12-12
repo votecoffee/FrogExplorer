@@ -14,6 +14,7 @@ var attempted_id=""
 var failed_hd_trips:Dictionary={}
 var history:Array[String]=[]
 var favorites:Array[String]=[]
+var save_root="user://"
 var persist_history=true
 var category="any"
 var busy=false
@@ -24,7 +25,8 @@ var city_textures:ResourceFormatLoader
 var city_checks:Dictionary={}
 var rng=RandomNumberGenerator.new()
 const CATALOG="res://data/travel_places.json"
-const FAVORITES_PATH="user://travel_favorites.json"
+const FAVORITES_FILE="travel_favorites.json"
+const HISTORY_FILE="travel_history.json"
 const TileCheck=preload("res://scripts/tile_check.gd")
 const CityTextures=preload("res://scripts/city_textures.gd")
 
@@ -38,11 +40,15 @@ func _ready():
  # Prefer the photographs themselves, including when a partial editor import
  # left a remap pointing to a missing cache file.
  ResourceLoader.add_resource_format_loader(city_textures,true)
- var args=OS.get_cmdline_user_args()
- persist_history=not ("--smoke" in args or "--travel-smoke" in args or "--size-smoke" in args or "--ride-smoke" in args or "--activity-smoke" in args or "--test-session" in args)
+ persist_history=saves_enabled(OS.get_cmdline_user_args())
  if persist_history:
   _load_history()
   _load_favorites()
+
+static func saves_enabled(args:PackedStringArray)->bool:
+ for flag in ["--smoke","--travel-smoke","--size-smoke","--ride-smoke","--activity-smoke","--test-session"]:
+  if flag in args:return false
+ return true
 
 func place(id:String)->Dictionary:
  for item in catalog:
@@ -327,7 +333,7 @@ func state()->Dictionary:
  return {"place_id":current_id,"place_name":item.get("name","Woodland pond"),"map_epoch":map_epoch,"geographic_anchor":item.get("anchor",{}),"travel_state":status,"travel_progress":progress,"world_stream":game.woodland.streaming_state()}
 
 func _load_history():
- var path="user://travel_history.json"
+ var path=save_root.path_join(HISTORY_FILE)
  if not FileAccess.file_exists(path):return
  var parsed=JSON.parse_string(FileAccess.get_file_as_string(path))
  if parsed is Array:
@@ -336,10 +342,11 @@ func _load_history():
 
 func _save_history():
  if not persist_history:return
- var file=FileAccess.open("user://travel_history.json",FileAccess.WRITE)
+ var file=FileAccess.open(save_root.path_join(HISTORY_FILE),FileAccess.WRITE)
  if file:file.store_string(JSON.stringify(history)+"\n")
 
-func _load_favorites(path:String=FAVORITES_PATH):
+func _load_favorites(path:String=""):
+ if path.is_empty():path=save_root.path_join(FAVORITES_FILE)
  favorites.clear()
  if not FileAccess.file_exists(path):return
  var parsed=JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -347,7 +354,8 @@ func _load_favorites(path:String=FAVORITES_PATH):
  for id in parsed:
   if id is String and id not in favorites and not place(id).is_empty():favorites.append(id)
 
-func _save_favorites(values:Array[String],path:String=FAVORITES_PATH)->Error:
+func _save_favorites(values:Array[String],path:String="")->Error:
+ if path.is_empty():path=save_root.path_join(FAVORITES_FILE)
  var destination=ProjectSettings.globalize_path(path)
  var temporary="%s.%d.%d.part"%[destination,OS.get_process_id(),Time.get_ticks_usec()]
  var file=FileAccess.open(temporary,FileAccess.WRITE)

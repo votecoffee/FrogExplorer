@@ -253,6 +253,15 @@ static func character_label(index: int) -> String:
  if index<SPECIES.size():return SPECIES[index].name
  return Wildlife.display_name(index-SPECIES.size())
 
+static func character_key(index: int) -> String:
+ if index<SPECIES.size():return "frog/"+SPECIES[index].file
+ return "wildlife/"+str(Wildlife.ROSTER[index-SPECIES.size()].id)
+
+static func character_for_key(key: String) -> int:
+ for index in character_count():
+  if character_key(index)==key:return index
+ return 0
+
 func character_index() -> int:
  return species if wildlife_index<0 else SPECIES.size()+wildlife_index
 

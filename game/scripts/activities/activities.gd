@@ -57,7 +57,7 @@ func _ready() -> void:
   list.add_child(label)
  panel.hide()
  if game.travel.persist_history:
-  progress.load_from(Progress.DIRECTORY)
+  progress.load_from(game.travel.save_root.path_join(Progress.DIRECTORY.get_file()))
  garden = Editor.new()
  garden.hud = game.hud
  garden.progress = progress
@@ -71,7 +71,7 @@ func _ready() -> void:
  echo.practice_completed.connect(_refresh_crystals)
  add_child(echo)
  if game.travel.persist_history:
-  echo.journal.load_from(echo.Journal.SAVE_PATH)
+  echo.journal.load_from(game.travel.save_root.path_join(echo.Journal.SAVE_PATH.get_file()))
  game.travel.changed.connect(_travel_changed)
 
 func flush_progress() -> void:

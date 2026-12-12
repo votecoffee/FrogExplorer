@@ -181,6 +181,7 @@ Linux equivalents are `--host 24970` and `--join 192.168.1.20:24970`.
 | — | 0 | Attempt default 1× size |
 | Back / Select | T | Random travel; cancel an in-progress trip |
 | R3 | N | Places list and coverage map toggle |
+| R3 → Players & saves | P | Choose a local player |
 | A at an activity | F5 | Start or restart a race, or open the Garden or Echo Valley panel |
 | Select Woodland pond | H | Return home |
 | — | R | Recover at current arrival point |
@@ -363,6 +364,24 @@ Open Places with **N / R3** to select these single-player destinations. Random t
 | Echo Valley | Practice English phonics at a woodland outpost. Choose short lessons, try word and listening games, or record a word and compare it with a spoken example. |
 
 Press **F5 / A** again to restart a race. The course shows your current time and saved personal best. After your first timed finish, the HUD compares each gate or ring to your fastest run with recorded splits. Existing personal best times carry over. Use **H** or Places to return to the pond.
+
+### Players and saves
+
+In Woodland Pond, press **P** or click the active player’s name. On a
+controller, press **R3** and choose **Players & saves** above the first
+destination. Choose **Add player** and enter a nickname or leave it blank
+for a numbered slot. There are six local slots. Choose **Rename** to
+change the nickname on an existing slot.
+
+Existing saves belong to **Player 1**. Each new player starts with separate
+Echo Valley lessons, assessment results, focus areas and rewards, Lily Code
+Garden drafts and unlocks, race records, and travel favorites and history.
+Each slot also remembers its last character, camera view, LT/RT trigger
+mode, mute preference, random travel category, and map display settings.
+After you add a second player, FrogExplorer asks who's playing at launch.
+Switching players during solo play returns you to Woodland Pond.
+During split-screen or LAN play, local travel history and favorites belong
+to the primary player's slot.
 
 
 In **Echo Valley**, use **F5 / A** anywhere for quick access. At a station's

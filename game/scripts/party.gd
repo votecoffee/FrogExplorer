@@ -46,6 +46,7 @@ func tell(text:String):
  message=text;notice_time=4;game.hud.toast(text)
 
 func _input(event):
+ if game.player_menu and game.player_menu.visible:return
  if game.activities and game.activities.editor_open():return
  if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F4:
   toggle_menu();get_viewport().set_input_as_handled();return
