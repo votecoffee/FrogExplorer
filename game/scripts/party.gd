@@ -49,6 +49,7 @@ func tell(text:String):
 
 func _input(event):
  if game.game_menu and game.game_menu.visible:return
+ if game.field_guide_popup and game.field_guide_popup.visible:return
  if game.player_menu and game.player_menu.visible:return
  if game.activities and game.activities.editor_open():return
  if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F4:

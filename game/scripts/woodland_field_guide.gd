@@ -1,6 +1,9 @@
 extends RefCounted
 
 const CELL_SIZE := 4.0
+const CATALOG := "res://data/woodland_field_guide.json"
+const LOCAL_FOLDER := "user://field_guide/"
+const PHOTO_FOLDER := "res://assets/woodland/field_guide/"
 const PLANT_NAMES := {
  &"WhiteOak":"White oak", &"EasternWhitePine":"Eastern white pine",
  &"PaperBirch":"Paper birch", &"BlackWillow":"Black willow", &"RedMaple":"Red maple",
@@ -43,6 +46,7 @@ const FUNGUS_NAMES := {
 # Stationary species keep their CPU coordinates independent of the renderer.
 var cells := {}
 var animals: Array[Dictionary] = []
+var max_width := 0.0
 
 func _cell(point: Vector3) -> Vector2i:
  return Vector2i(floori(point.x/CELL_SIZE),floori(point.z/CELL_SIZE))
@@ -54,6 +58,7 @@ func add_fungus(species: StringName, base: Vector3, height: float, width: float)
  _add_fixed(FUNGUS_NAMES[species],base,height,width)
 
 func _add_fixed(common: String, base: Vector3, height: float, width: float) -> void:
+ max_width = maxf(max_width,width)
  var cell := _cell(base)
  if not cells.has(cell):
   cells[cell] = []
@@ -69,11 +74,31 @@ func add_batch(species: StringName, transforms: Array, bounds: AABB, tree: bool 
   add_plant(species,pose.origin,height*pose.basis.y.length(),width*pose.basis.x.length())
 
 func nearest(point: Vector3, origin: Vector3, radius: float, seen: Dictionary) -> String:
- var cell := _cell(point)
+ var distances := _near_distances(point,origin,radius,seen)
  var distance := radius*radius
  var best := ""
- for z in range(cell.y-1,cell.y+2):
-  for x in range(cell.x-1,cell.x+2):
+ for species: String in distances:
+  if distances[species]<distance:
+   distance = distances[species]
+   best = species
+ return best
+
+func nearby(point: Vector3, origin: Vector3, radius: float) -> Array[String]:
+ var distances := _near_distances(point,origin,radius,{})
+ var names: Array[String] = []
+ names.assign(distances.keys())
+ names.sort_custom(func(a: String,b: String) -> bool:
+  return a.naturalnocasecmp_to(b)<0 if distances[a]==distances[b] else distances[a]<distances[b])
+ return names
+
+func _near_distances(point: Vector3, origin: Vector3, radius: float, seen: Dictionary) -> Dictionary:
+ var reach := Vector3.ONE*(radius+max_width)
+ var start := _cell(point-reach)
+ var finish := _cell(point+reach)
+ var limit := radius*radius
+ var distances := {}
+ for z in range(start.y,finish.y+1):
+  for x in range(start.x,finish.x+1):
    for plant: Dictionary in cells.get(Vector2i(x,z),[]):
     if seen.has(plant.name):
      continue
@@ -81,9 +106,8 @@ func nearest(point: Vector3, origin: Vector3, radius: float, seen: Dictionary) -
     var horizontal := maxf(0.0,Vector2(point.x-base.x,point.z-base.z).length()-float(plant.width))
     var height := point.y-clampf(point.y,base.y,base.y+float(plant.height))
     var gap := horizontal*horizontal+height*height
-    if gap<distance:
-     distance = gap
-     best = plant.name
+    if gap<float(distances.get(plant.name,limit)):
+     distances[plant.name] = gap
  var world_position := point+origin
  for animal in animals:
   var subject: Node3D = animal.node
@@ -91,7 +115,47 @@ func nearest(point: Vector3, origin: Vector3, radius: float, seen: Dictionary) -
    continue
   var at := subject.global_position+Vector3.UP*float(animal.center)
   var gap := world_position.distance_squared_to(at)
-  if gap<distance:
-   distance = gap
-   best = animal.name
- return best
+  if gap<float(distances.get(animal.name,limit)):
+   distances[animal.name] = gap
+ return distances
+
+static func category(species: String) -> String:
+ if PLANT_NAMES.find_key(species)!=null:
+  return "Plant"
+ if FUNGUS_NAMES.find_key(species)!=null:
+  return "Fungus"
+ return "Animal"
+
+static func read_catalog(path: String) -> Dictionary:
+ if not FileAccess.file_exists(path):
+  return {}
+ var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+ if data is Dictionary and data.get("version")==1 and data.get("entries") is Dictionary:
+  return data.entries
+ return {}
+
+static func photo_texture(filename: String, local: bool) -> Texture2D:
+ if filename.is_empty() or not filename.is_valid_filename() or filename.contains(":"):
+  return null
+ if filename.get_extension().to_lower() not in ["jpg","jpeg","png","webp"]:
+  return null
+ if not local:
+  var bundled := PHOTO_FOLDER+filename
+  return load(bundled) as Texture2D if ResourceLoader.exists(bundled,"Texture2D") else null
+ var file := FileAccess.open(LOCAL_FOLDER+"photos/"+filename,FileAccess.READ)
+ if file==null or file.get_length()>4*1024*1024:
+  return null
+ var bytes := file.get_buffer(file.get_length())
+ var image := Image.new()
+ var error := ERR_FILE_UNRECOGNIZED
+ match filename.get_extension().to_lower():
+  "jpg","jpeg":error = image.load_jpg_from_buffer(bytes)
+  "png":error = image.load_png_from_buffer(bytes)
+  "webp":error = image.load_webp_from_buffer(bytes)
+ if error!=OK or image.is_empty():
+  return null
+ var dimensions := image.get_size()
+ if maxi(dimensions.x,dimensions.y)>1200:
+  var resized := Vector2i(Vector2(dimensions)*1200.0/maxi(dimensions.x,dimensions.y))
+  image.resize(maxi(1,resized.x),maxi(1,resized.y),Image.INTERPOLATE_LANCZOS)
+ return ImageTexture.create_from_image(image)

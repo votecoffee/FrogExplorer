@@ -57,6 +57,64 @@ func _arrive(place: String) -> bool:
   await physics_frame
  return false
 
+func _field_guide() -> void:
+ var world: WoodlandWorld = game.woodland
+ var original = world.field_guide
+ var guide = preload("res://scripts/woodland_field_guide.gd").new()
+ world.field_guide = guide
+ var at := world.to_local(game.pilot.global_position)
+ var popup = game.field_guide_popup
+ await _key(KEY_O)
+ _check(not popup.visible and "Move closer" in game.hud.notice_label.text,
+  "Observe with no nearby species gives directions without pausing")
+ guide.add_plant(&"FragrantWaterLily",at,.4,.1)
+ guide.add_plant(&"FragrantWaterLily",at+Vector3.RIGHT*.6,.4,.1)
+ guide.add_plant(&"WhiteOak",at+Vector3.RIGHT*1.8,.4,.1)
+ guide.add_plant(&"RedMaple",at+Vector3.UP*8.0,.4,.1)
+ var turtle := Node3D.new()
+ world.add_child(turtle)
+ turtle.position = at+Vector3.RIGHT
+ guide.add_animals([{"node":turtle,"name":"Painted turtle","center":0.0}])
+ game.hud.encountered_species["Fragrant water lily"] = true
+ await _key(KEY_O)
+ _check(popup.visible and game.pilot.paused and popup.heading.text=="Fragrant water lily",
+  "Observe opens the closest entry even after its encounter label has been seen")
+ _check(popup.species==["Fragrant water lily","Painted turtle","White oak"],
+  "Nearby results combine plants and animals, deduplicate, sort by distance and exclude distant elevations")
+ _check(popup.subtitle.text=="Plant  ·  Nymphaea odorata"
+  and popup.content.find_children("*","TextureRect",true,false).size()==1,
+  "The water lily entry loads its botanical name and photograph")
+ await _key(KEY_RIGHT)
+ _check(popup.heading.text=="Painted turtle" and popup.subtitle.text=="Animal  ·  Chrysemys picta"
+  and popup.content.find_children("*","TextureRect",true,false).size()==1
+  and popup.content.find_children("*","LinkButton",true,false).size()==2,
+  "Browsing to the turtle loads its photograph and sources")
+ await _key(KEY_DOWN)
+ _check(popup.scroll.scroll_vertical>0, "The field card scrolls with the arrow keys")
+ await _key(KEY_RIGHT)
+ _check(popup.heading.text=="White oak" and popup.content.get_child(0).text=="No field notes yet.",
+  "Species without a populated entry still have an identification card")
+ await _key(KEY_C)
+ _check(game.camera_rig.view_mode==0, "Gameplay shortcuts stay suspended while reading")
+ await _key(KEY_ESCAPE)
+ _check(not popup.visible and not game.pilot.paused, "Escape closes the field card and restores movement")
+ _check(game.party.join_local(40), "Assign a controller for the Field Guide check")
+ turtle.hide()
+ await _pad(40,JOY_BUTTON_START)
+ for i in 6:
+  await _pad(40,JOY_BUTTON_DPAD_DOWN)
+ await _pad(40,JOY_BUTTON_A)
+ await physics_frame
+ _check(popup.visible and popup.owner_slot==game and popup.species==["Fragrant water lily","White oak"],
+  "Start menu opens Field Guide for the controller and ignores invisible animals")
+ await _pad(40,JOY_BUTTON_DPAD_RIGHT)
+ _check(popup.heading.text=="White oak", "D-pad browses the nearby species")
+ await _pad(40,JOY_BUTTON_B)
+ _check(not popup.visible and not game.pilot.paused, "Controller B dismisses the guide")
+ game.party._connection(40,false)
+ turtle.queue_free()
+ world.field_guide = original
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run the menu smoke with --test-session.")
@@ -71,6 +129,7 @@ func _run() -> void:
   "The keyboard legend is absent during gameplay")
  _check(game.hud.menu_button.is_visible_in_tree() and game.hud.menu_button.text == "Menu  ·  Esc",
   "The solo HUD has a visible Menu button labeled with its shortcut")
+ await _field_guide()
  await _key(KEY_ESCAPE)
  _check(menu.visible and menu.screen == "menu" and game.pilot.paused, "Esc opens the menu and pauses the frog")
  await _key(KEY_DOWN)
@@ -119,6 +178,7 @@ func _run() -> void:
  _check(menu.visible and menu.screen == "controls" and menu.scroll.get_v_scroll_bar().visible,
   "F1 opens a scrollable guide directly")
  _check(_has_label("WASD / Arrows") and _has_label("Left stick / D-pad"), "The guide lists both keyboard and gamepad bindings")
+ _check(_has_label("Field Guide") and _has_label("Start → Field Guide"), "Controls shows how to open the field guide")
  await _key(KEY_PAGEDOWN)
  _check(menu.scroll.scroll_vertical > 0, "Page Down scrolls the guide")
  await _key(KEY_HOME)

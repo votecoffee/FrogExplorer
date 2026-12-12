@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "entries": {
+    "Painted turtle": {
+      "scientific_name": "Chrysemys picta",
+      "content": [
+        {
+          "type": "photo",
+          "file": "painted-turtle.jpg",
+          "text": "An eastern painted turtle underwater.",
+          "credit": "Ryan Hagerty / USFWS",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/eastern-painted-turtle-1"
+        },
+        {
+          "type": "text",
+          "title": "Where to look",
+          "text": "Look for painted turtles on logs and stumps in ponds, marshes, and lakes. They often bask together and slip into the water when disturbed."
+        },
+        {
+          "type": "text",
+          "title": "How to recognize it",
+          "text": "Look for stripes on the neck and red markings along the edge of the dark shell."
+        },
+        {
+          "type": "link",
+          "title": "Turtles of New York State · NYSDEC",
+          "url": "https://extapps.dec.ny.gov/docs/administration_pdf/turtles2.pdf#page=2"
+        }
+      ]
+    },
+    "Fragrant water lily": {
+      "scientific_name": "Nymphaea odorata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "fragrant-water-lily.jpg",
+          "text": "A fragrant water lily in bloom in Everglades National Park.",
+          "credit": "Bob Nichols / USDA",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Flowers_(20120105-OC-AMW-0519).jpg"
+        },
+        {
+          "type": "text",
+          "title": "How to recognize it",
+          "text": "The round floating leaves have a slit from the edge toward the center. The fragrant flowers usually have rows of white petals."
+        },
+        {
+          "type": "text",
+          "title": "Below the surface",
+          "text": "Follow a leaf stalk down from the surface and it leads toward the lily’s thick stem under the sediment."
+        },
+        {
+          "type": "link",
+          "title": "Aquatic plants of Hanging Bog Pond · NYSDEC",
+          "url": "https://extapps.dec.ny.gov/docs/water_pdf/lcirpt09hangingbogp.pdf#page=10"
+        }
+      ]
+    }
+  }
+}

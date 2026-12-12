@@ -2,7 +2,7 @@ extends CanvasLayer
 
 signal action_chosen(slot: Node3D, action: String)
 
-const MAIN := ["resume", "travel", "players", "next_frog", "next_camera", "rides", "more", "controls"]
+const MAIN := ["resume", "travel", "players", "next_frog", "next_camera", "rides", "field_guide", "more", "controls"]
 const TRAVEL := ["travel_menu", "travel_favorites", "travel_recent", "travel_activities", "travel_random", "travel_home"]
 const TRAVEL_FILTERS := {
  "travel_menu":ExplorerTravelMenu.BrowseFilter.ALL,
@@ -16,6 +16,7 @@ const ACTIONS := {
  "resume":["Resume", "", ""],
  "controls":["Controls", "F1", ""],
  "players":["Players & saves", "P", ""],
+ "field_guide":["Field Guide", "O", "Start → Field Guide"],
  "next_frog":["Characters", "Tab / Q", "LB"],
  "travel":["Travel", "", ""],
  "travel_menu":["Browse places", "N", "R3"],
@@ -44,7 +45,7 @@ const GUIDE := {
   ["Move, steer, or climb", "WASD / Arrows", "Left stick / D-pad"],
   ["Strafe or circle a trunk", "J / L or Z / E", "Right stick left / right"],
   ["Swim depth or change altitude", "I / K or PgUp / PgDn", "Right stick up / down"],
-  "next_frog", "next_camera", "reset",
+  "next_frog", "next_camera", "field_guide", "reset",
  ],
  "Play":[
   ["Jump, take off, or jump out of a ride", "Space / X", "X"],

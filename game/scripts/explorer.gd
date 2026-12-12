@@ -36,6 +36,8 @@ const Activities=preload("res://scripts/activities/activities.gd")
 const CharacterPicker=preload("res://scripts/character_picker.gd")
 const GameMenu=preload("res://scripts/game_menu.gd")
 var game_menu:GameMenu
+const FieldGuidePopup=preload("res://scripts/woodland_field_guide_popup.gd")
+var field_guide_popup:FieldGuidePopup
 var clock=0.0
 var pending_events=[]
 var quitting=false
@@ -82,9 +84,12 @@ func _ready():
  character_picker=CharacterPicker.new();character_picker.game=self;add_child(character_picker)
  game_menu=GameMenu.new();game_menu.game=self;add_child(game_menu)
  game_menu.action_chosen.connect(_run_menu_action)
+ field_guide_popup=FieldGuidePopup.new();add_child(field_guide_popup)
  travel_menu.return_to_travel.connect(func(action:String):open_game_menu(self,false,action))
  _refresh_player_button()
  travel.changed.connect(_refresh_player_button)
+ travel.changed.connect(func():
+  if travel.busy:field_guide_popup.close())
  if travel.persist_history:
   _apply_player_settings()
   var settings_autosave:=Timer.new()
@@ -97,7 +102,7 @@ func _ready():
 
 func open_game_menu(slot:Node3D, guide_only:=false, travel_action:="") -> void:
  if quitting or game_menu.visible or player_menu.visible or character_picker.visible:return
- if party.menu.visible or activities.editor_open():return
+ if party.menu.visible or activities.editor_open() or field_guide_popup.visible:return
  if travel_menu.visible:travel_menu.close()
  game_menu.open(slot,guide_only,travel_action)
 
@@ -109,6 +114,7 @@ func menu_action_available(slot:Node3D, action:String) -> bool:
   "travel_random","travel_home":return party.can_travel(slot) and not travel.busy
   "travel_cancel":return party.can_travel(slot) and travel.busy
   "next_frog":return not travel.busy
+  "field_guide":return not travel.busy and travel.current_id=="home_woodland_pond"
   _:return true
 
 func _run_menu_action(slot:Node3D, action:String) -> void:
@@ -117,8 +123,20 @@ func _run_menu_action(slot:Node3D, action:String) -> void:
  elif action=="multiplayer":party.toggle_menu()
  else:slot.controls.pending.append(action)
 
+func open_field_guide(slot: Node3D) -> void:
+ if field_guide_popup.visible or game_menu.visible or character_picker.visible or travel_menu.visible:return
+ if travel.busy or travel.current_id!="home_woodland_pond" or woodland.field_guide==null:
+  slot.hud.toast("The Field Guide is available at Woodland Pond.")
+  return
+ var radius := clampf(2.5*sqrt(slot.pilot.metrics.factor),1.5,4.0)
+ var nearby := woodland.field_guide.nearby(woodland.to_local(slot.pilot.global_position),woodland.global_position,radius)
+ if nearby.is_empty():
+  slot.hud.toast("Move closer to a plant or animal to use the Field Guide.")
+  return
+ field_guide_popup.open(slot,nearby)
+
 func open_player_menu() -> void:
- if quitting or player_menu.visible or game_menu.visible:return
+ if quitting or player_menu.visible or game_menu.visible or field_guide_popup.visible:return
  if character_picker.visible or activities.editor_open() or party.menu.visible:return
  if travel.busy or party.records.size()!=1 or party.lan.role!="local":
   var message:="Switch players in a local solo session between trips."
@@ -214,6 +232,8 @@ func tick_player(slot,_delta):
   input.neutralize();return
  if game_menu.visible and game_menu.owner_slot==slot:
   input.neutralize();return
+ if field_guide_popup.visible and field_guide_popup.owner_slot==slot:
+  input.neutralize();return
  if slot==self and activities.editor_open():
   input.neutralize();return
  if slot==self and party and party.menu.visible:
@@ -235,10 +255,16 @@ func tick_player(slot,_delta):
  if "next_frog" in input.pending:
   input.pending.erase("next_frog")
   var record: Dictionary=party.record_for(slot)
-  if not record.is_empty() and record.local and not character_picker.visible and not travel.busy:
+  if not record.is_empty() and record.local and not character_picker.visible and not travel.busy and not field_guide_popup.visible:
    if travel_menu.visible:travel_menu.close()
    character_picker.open(slot)
    return
+ if "field_guide" in input.pending:
+  input.pending.erase("field_guide")
+  var record: Dictionary = party.record_for(slot)
+  if not record.is_empty() and record.local:
+   open_field_guide(slot)
+   if field_guide_popup.owner_slot==slot:return
  if party and party.lan.is_client():party.lan.route_local(slot);return
  slot.rides.sample_triggers()
  for id in input.travel_requests:
@@ -320,6 +346,7 @@ func shutdown(code=0):
 
 func _stop_session() -> void:
  if game_menu:game_menu.close()
+ if field_guide_popup:field_guide_popup.close()
  if character_picker:character_picker.close()
  if party:party.shutdown()
  if rides:rides.clear_for_travel()

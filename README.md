@@ -171,6 +171,14 @@ destination, or return to Woodland Pond. **Back to Travel** returns to the
 menu item you opened. The menu also opens **Players & saves**, **Characters**, and
 **Rides & size**, and shows shortcuts beside the actions they trigger.
 
+At Woodland Pond, walk close to a plant or animal and press **O**, or choose
+**Start → Field Guide** on the controller. Use **Left / Right** on the keyboard
+or D-pad to browse nearby species, **Up / Down** to scroll, and **Esc / B** to
+close. The guide starts with illustrated entries for the painted turtle and
+fragrant water lily. You can add your own notes and photos without rebuilding
+the game. See [adding Field Guide content](docs/WOODLAND_FIELD_GUIDE.md).
+
+
 Open the scrollable **Controls** popup from the menu or press **F1** while
 exploring. Scroll with the arrow keys, D-pad, or mouse wheel. Page Up and
 Page Down jump by a screen. Echo Valley shows the current trail's bindings
@@ -185,6 +193,7 @@ at the top of the guide.
 | Y | F / Y | Feed or try to catch a nearby fly |
 | A | V | Croak as a frog or react as wildlife |
 | B | G / B | Play a silly motion or wildlife gesture |
+| Start → Field Guide | O | Identify nearby plants, animals, and fungi at Woodland Pond |
 | LB | Tab / Q | Open the character picker |
 | RB | C | Overhead → behind → first person |
 | LT / RT | + / - | Grow / shrink in size mode |

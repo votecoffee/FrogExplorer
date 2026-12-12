@@ -200,6 +200,18 @@ and [research on crayfish escape swimming](https://pmc.ncbi.nlm.nih.gov/articles
 The staggered fish escape takes cues from [measured startle waves in golden shiners](https://pmc.ncbi.nlm.nih.gov/articles/PMC4403201/)
 and [research on fast-start body bends](https://pubmed.ncbi.nlm.nih.gov/29487155/).
 
+## Woodland Field Guide photos
+
+- `painted-turtle.jpg` is an [eastern painted turtle photo by Ryan Hagerty /
+  USFWS](https://www.fws.gov/media/eastern-painted-turtle-1). Public domain.
+- `fragrant-water-lily.jpg` is a [fragrant water lily photo by Bob Nichols /
+  USDA](https://commons.wikimedia.org/wiki/File:Flowers_(20120105-OC-AMW-0519).jpg).
+  Public domain.
+
+The bundled copies in `game/assets/woodland/field_guide/` are resized and
+re-encoded. Each entry displays its photo credit and links to the photo and
+reference used for its facts.
+
 ## Woodland Pond recordings
 
 The game uses trimmed, filtered mono excerpts of these field recordings as
