@@ -1673,6 +1673,84 @@ func check_word_recall(panel: Control, path: String) -> void:
  panel.journal = saved
  panel.open_station("lesson")
 
+func check_private_word_review(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".word-review"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ var id := "F073.au"
+ var route := id + ".read"
+ var course: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "course.json"))
+ var bank: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "checks.json"))
+ var comparison_word := state.catalog.prompt("F050", "A", "read", 0).word as String
+ var after := "Compare with " + comparison_word + " after recording."
+ var prompts: Array = bank.focus.routes[id].forms.B.read
+ prompts[0].focus_part = ["d", "au", "nt"]
+ prompts[0].after = after
+ prompts[1].focus_part = ["fr", "au", "d"]
+ check(state.catalog.load_pair(course, bank) and state.Catalog.review_details(
+  {"word":"daunt","focus_part":["d","ae","nt"], "after":after}).is_empty(),
+  "The optional review data must reconstruct the recorded word")
+ check(state.review_fields("F087.middle", "read") == ["pronunciation", "stress", "meaning"]
+  and state.review_fields("F087.middle", "spell") == ["spelling", "meaning"],
+  "Review distinguishes spelling from pronunciation and adds stress to the relevant reading skills")
+ panel.journal = journal
+ panel.open_station("lesson")
+ check(state.start("B", [id], ["read"]), "A reviewed pattern keeps the normal setup")
+ click(panel, "Word Study Course")
+ click(panel, "Resume course check")
+ var captions := func() -> Array:
+  return panel.body.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+ check("daunt" in captions.call() and after not in captions.call() and panel.body.find_children("*", "RichTextLabel").is_empty()
+  and not state.exposures.has(comparison_word), "The learner sees the plain word before any review")
+ click(panel, "Show helper note")
+ check(after not in captions.call() and panel.body.find_children("*", "RichTextLabel").is_empty(),
+  "The first-pass helper key keeps the post-response comparison covered")
+ click(panel, "Target needed help")
+ check("fraud" in captions.call() and after not in captions.call(), "The follow-up starts before the first turn is reviewed")
+ click(panel, "Skip")
+ click(panel, "View focused visits")
+ check(find_button(panel, "Review turn 1 privately") != null and find_button(panel, "Review turn 2 privately") == null,
+  "A completed answer offers private review and a skipped turn offers none")
+ click(panel, "Review turn 1 privately")
+ check(panel.mode == "course_turn_review" and "daunt" not in captions.call() and after not in captions.call(),
+  "The review opens with the word and comparison covered")
+ var response: LineEdit = panel.body.get_node("CourseReviewResponse")
+ response.grab_focus()
+ await key(KEY_L, "l")
+ check(response.text == "l", "The activity replay shortcut leaves typed letters in the response field")
+ response.text = "dont"
+ var vowel: OptionButton = panel.body.get_node("Review_pronunciation")
+ vowel.grab_focus()
+ await pad(JOY_BUTTON_DPAD_RIGHT)
+ await pad(JOY_BUTTON_DPAD_RIGHT)
+ var meaning: OptionButton = panel.body.get_node("Review_meaning")
+ meaning.select(2)
+ click(panel, "Save review notes")
+ check(vowel.get_item_text(vowel.selected) == "Local variant", "The D-pad can record a pronunciation separately")
+ check(not state.exposures.has(comparison_word), "Saving notes keeps the comparison unexposed")
+ click(panel, "Show word and comparison")
+ var highlighted: RichTextLabel = panel.body.find_child("CourseReviewWord", true, false)
+ check(highlighted != null and highlighted.get_parsed_text() == "daunt" and after in captions.call()
+  and state.exposures.has(comparison_word), "Revealing the private comparison shows the exact word and registers the new text")
+ check(state.observations[route].marks == ["H","S"] and state.goals.is_empty(),
+  "Review preserves the original observations and voluntary practice")
+ await pad(JOY_BUTTON_B)
+ var focus := panel.get_viewport().gui_get_focus_owner() as Button
+ check(panel.mode == "course_focus_visits" and focus != null and focus.text == "Review turn 1 privately",
+  "Returning from review restores focus to the same saved turn")
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ var visits: Array = reopened.course.focused_visits.get(route, [])
+ var noted := reopened.course.review_turn(visits[0], 0) if not visits.is_empty() else {}
+ check(noted.get("review_notes") == {"response":"dont", "pronunciation":"Local variant", "meaning":"Check meaning"}
+  and noted.get("focus_part") == ["d","au","nt"] and noted.get("mark") == "H",
+  "Reload preserves the exact spelling segment and only the selected notes with the original mark")
+ check(Journal.new().course.focused_visits.is_empty(), "Another player begins without these private notes")
+ panel.journal = saved
+ panel.open_station("lesson")
+
 func check_mixed_course_visits(panel: Control, path: String) -> void:
  var saved: RefCounted = panel.journal
  var fixture := path + ".mixed-course"
@@ -3283,6 +3361,7 @@ func run() -> void:
  await check_ownership_course(panel, path)
  await check_word_applications(panel, path)
  await check_word_recall(panel, path)
+ await check_private_word_review(panel, path)
  await check_mixed_course_visits(panel, path)
  await check_focused_menu_navigation(panel)
  await check_focused_menu_navigation(panel, true)

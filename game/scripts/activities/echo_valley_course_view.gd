@@ -33,6 +33,7 @@ var result_lessons: Array = []
 var result_directions: Array = []
 var result_mixed_title := ""
 var results_from_history := false
+var return_to_review_visit: Callable
 
 func show_home() -> void:
  panel._begin_screen("course", "Word Study Course")
@@ -89,6 +90,8 @@ func back() -> void:
     show_home()
   "course_focus_visits":
    _show_results()
+  "course_turn_review":
+   return_to_review_visit.call()
   "course_lesson":
    if lesson_stage != "model":
     _show_lesson(lesson_id, lesson_parent)
@@ -674,7 +677,11 @@ func _show_results(message := "") -> void:
     continue
    panel._label(panel.body, "%s · %s" % [state.catalog.title(id), LABELS[direction]], 22, panel.GOLD)
    if not visits.is_empty():
-    _button("View focused visits", _show_focused_visits.bind(id, direction))
+    var caption := "View focused visits"
+    if visits.any(func(visit: Variant) -> bool: return visit is Dictionary and (
+     not state.review_turn(visit, 0).is_empty() or not state.review_turn(visit, 1).is_empty())):
+     caption = "View focused visits and review responses"
+    _button(caption, _show_focused_visits.bind(id, direction))
    if state.catalog.prompt_count(id) == 1:
     if not visits.is_empty():
      _show_word_outcome(state, id, direction, visits.back())
@@ -750,11 +757,12 @@ func _latest_visit_has_mark(visits: Array, code: String) -> bool:
  return items is Array and items.any(func(item: Variant) -> bool:
   return item is Dictionary and item.get("mark") == code and item.get("rehearsal") != true)
 
-func _show_focused_visits(id: String, direction: String) -> void:
+func _show_focused_visits(id: String, direction: String, selected := Vector2i(-1, -1)) -> void:
  var state: State = panel.journal.course
  _begin("course_focus_visits", "%s · %s visits" % [state.catalog.title(id), LABELS[direction].to_lower()], "Check results")
  var visits: Array = state.focused_visits.get(id + "." + direction, [])
  var options := state.mark_options(id)
+ var previous: Button
  for index in range(visits.size() - 1, -1, -1):
   var visit: Variant = visits[index]
   if not visit is Dictionary or visit.get("version") != 1 or not visit.get("items") is Array:
@@ -768,7 +776,105 @@ func _show_focused_visits(id: String, direction: String) -> void:
   if date.is_empty() and (at is int or at is float):
    date = Time.get_date_string_from_unix_time(int(at))
   panel._label(panel.body, "Form %s · %s\n%s" % [visit.get("form", ""), date, " / ".join(labels)], 19)
+  for turn_index in visit.items.size():
+   var turn := state.review_turn(visit, turn_index)
+   if not turn.is_empty():
+    var cursor := Vector2i(index, turn_index)
+    var button := _button("Review turn %d privately" % (turn_index + 1),
+     _show_turn_review.bind(id, direction, turn, visit.get("form", ""), cursor))
+    if cursor == selected:
+     previous = button
+ if previous != null:
+  _restore_focused_button(previous)
+ else:
+  panel.back_button.grab_focus()
+
+func _show_turn_review(id: String, direction: String, turn: Dictionary, form: String, cursor: Vector2i) -> void:
+ return_to_review_visit = _show_focused_visits.bind(id, direction, cursor)
+ _begin("course_turn_review", "Review response · with a helper", "Focused visits")
+ var state: State = panel.journal.course
+ var outcome: String = state.mark_options(id).get(turn.mark, "")
+ if turn.get("rehearsal") == true:
+  outcome = "Rehearsal"
+ panel._label(panel.body, "Form %s · %s · %s" % [form, LABELS[direction], outcome], 20, panel.MINT)
+ panel._label(panel.body, "Helper, face the screen toward yourself. Record what you heard or saw before comparing words.", 20)
+ var saved: Variant = turn.get("review_notes")
+ var notes: Dictionary = saved if saved is Dictionary else {}
+ panel._label(panel.body, "Original response · optional, without names or personal details", 17)
+ var response := LineEdit.new()
+ response.name = "CourseReviewResponse"
+ response.max_length = 120
+ response.custom_minimum_size.y = 42
+ if notes.get("response") is String:
+  response.text = notes.response
+ panel.body.add_child(response)
+ var pickers := {}
+ for field: String in state.review_fields(id, direction):
+  var spec: Dictionary = State.REVIEW_FIELDS[field]
+  panel._label(panel.body, spec.label, 19)
+  var picker := OptionButton.new()
+  picker.name = "Review_" + field
+  picker.custom_minimum_size.y = 42
+  picker.add_item("Open")
+  for option: String in spec.options:
+   picker.add_item(option)
+   if notes.get(field) == option:
+    picker.select(picker.item_count - 1)
+  pickers[field] = picker
+  panel.body.add_child(picker)
+ _button("Save review notes", _save_turn_review.bind(turn, response, pickers))
+ var comparison := VBoxContainer.new()
+ panel.body.add_child(comparison)
+ _button("Show word and comparison", _reveal_review_comparison.bind(turn, comparison))
  panel.back_button.grab_focus()
+
+func _save_turn_review(turn: Dictionary, response: LineEdit, pickers: Dictionary) -> void:
+ var notes := {}
+ var text := response.text.strip_edges()
+ if not text.is_empty():
+  notes.response = text
+ for field: String in pickers:
+  var picker: OptionButton = pickers[field]
+  if picker.selected > 0:
+   notes[field] = picker.get_item_text(picker.selected)
+ var previous: Variant = turn.get("review_notes")
+ if notes.is_empty():
+  turn.erase("review_notes")
+ else:
+  turn.review_notes = notes
+ if _save_selection():
+  panel.footer.text = "Review notes saved."
+ elif previous != null:
+  turn.review_notes = previous
+ else:
+  turn.erase("review_notes")
+
+func _reveal_review_comparison(turn: Dictionary, comparison: VBoxContainer) -> void:
+ if comparison.get_child_count() > 0:
+  return
+ var detail := State.Catalog.review_details(turn)
+ var parts: Array = detail.focus_part
+ var word := RichTextLabel.new()
+ word.name = "CourseReviewWord"
+ word.fit_content = true
+ word.scroll_active = false
+ word.add_theme_font_size_override("normal_font_size", 36)
+ word.add_theme_font_size_override("bold_font_size", 36)
+ comparison.add_child(word)
+ word.add_text(parts[0])
+ word.push_color(panel.GOLD)
+ word.push_bold()
+ word.add_text(parts[1])
+ word.pop_all()
+ word.add_text(parts[2])
+ var after: String = detail.get("after", "")
+ if not after.is_empty():
+  panel._label(comparison, after, 20)
+ panel._record_course_print(turn.word + " " + after)
+ await panel.get_tree().process_frame
+ if is_instance_valid(comparison) and comparison.is_inside_tree():
+  var scroll := panel.body.get_parent() as ScrollContainer
+  scroll.ensure_control_visible(comparison)
 
 func _pin_legacy(topic: Dictionary) -> void:
  if panel.journal.add_study_focus(topic.activity, topic.topic):

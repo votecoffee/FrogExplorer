@@ -5,6 +5,12 @@ const MARKS = preload("res://scripts/activities/echo_valley_word_check.gd").MARK
 const JOIN_MARKS := {"H":"Both parts work alone, join needs help", "C":"One part needs checking"}
 const OWNERSHIP_MARKS := {"H":"Written number or ownership needs help", "M":"Meaning unclear"}
 const MAX_TARGETS := 2
+const REVIEW_FIELDS := {
+ "spelling":{"label":"Target spelling", "options":["As expected", "Plausible alternative", "Needs practice", "Supported", "Unclear"]},
+ "pronunciation":{"label":"Vowel or ending", "options":["As expected", "Local variant", "Needs practice", "Supported", "Unclear"]},
+ "stress":{"label":"Stress", "options":["Natural", "Check again", "Supported", "Unclear"]},
+ "meaning":{"label":"Word meaning", "options":["Understood", "Check meaning", "Supplied", "Unclear"]},
+}
 
 var catalog := Catalog.new()
 var draft: Dictionary = {}
@@ -285,6 +291,8 @@ func _record_focused_visit(lesson: String, direction: String, marks: Array, at: 
   var lines: Array = item.get("lines", [])
   if shown(item) and not lines.is_empty():
    turn.lines = lines.duplicate()
+  if shown(item) and marks[index] != "S":
+   turn.merge(Catalog.review_details(item))
   items.append(turn)
  var route := _route(lesson, direction)
  var visits: Array = focused_visits.get(route, [])
@@ -297,6 +305,24 @@ func _record_focused_visit(lesson: String, direction: String, marks: Array, at: 
   visit.mixed_group = mixed_group()
  visits.append(visit)
  focused_visits[route] = visits
+
+func review_turn(visit: Dictionary, index: int) -> Dictionary:
+ var items: Variant = visit.get("items")
+ if not items is Array or index < 0 or index >= items.size():
+  return {}
+ var turn: Variant = items[index]
+ if not turn is Dictionary or turn.get("presented") != true or turn.get("mark") not in ["I", "H", "O", "R"]:
+  return {}
+ return turn if not Catalog.review_details(turn).is_empty() else {}
+
+func review_fields(lesson: String, direction: String) -> Array[String]:
+ if direction == "spell":
+  return ["spelling", "meaning"]
+ if direction == "read":
+  if lesson.get_slice(".", 0) in ["F086", "F087", "F096"]:
+   return ["pronunciation", "stress", "meaning"]
+  return ["pronunciation", "meaning"]
+ return []
 
 func add_goal(lesson: String, direction: String) -> bool:
  var key := _route(lesson, direction)

@@ -78,6 +78,8 @@ The three F109 ownership routes offer paper dictation and a written-choice direc
 
 **Word recall** uses the exact word in all forms and offers one direction per visit. Form B requires a dated, unaided Form A attempt on an earlier local day in that direction and separate helper confirmation. The game remembers words shown that day and the helper can also flag a word that was seen or cued. Visit history keeps the earlier sample date, direction and each attempt. Guided practice and My Course Plan remain choices for the family.
 
+**Private response review** is available from focused visit history for completed turns with `focus_part`. A helper can save the original response, separate spelling or pronunciation notes, and word meaning. Applicable reading checks also offer a stress observation. **Show word and comparison** reveals the marked letters and optional `after` prompt once the helper chooses to compare. The saved turn keeps its review content and notes, and the original marks and plan remain independent.
+
 Add an optional course entry beside Word Study Check in [the Learning Center panel](../../game/scripts/activities/echo_valley_panel.gd). Keep the existing check available. Build F050 and F089 with private dictation and unmarked reading prompts. Use the existing panel’s focus, Back, helper reveal and confirmation patterns. No audio or microphone dependency.
 
 | Course result | Existing destination | What still needs the course panel |

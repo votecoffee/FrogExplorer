@@ -90,14 +90,30 @@ func prompt(lesson: String, form: String, direction: String, index: int) -> Dict
  if focused_checks.has(lesson):
   var focus: Dictionary = focused_checks[lesson].forms[form][direction][index]
   var key := "focus.1.%s.%s.%s.%d" % [lesson, form, direction, index]
-  return {"id":key,"lesson":lesson,"direction":direction,"index":index,"word":focus.word,
+  var prompt_data := {"id":key,"lesson":lesson,"direction":direction,"index":index,"word":focus.word,
    "context":focus.cue,"parts":focus.get("parts", []),"options":focus.get("options", []),
    "answer":focus.get("answer", ""),"lines":focus.get("lines", [])}
+  prompt_data.merge(review_details(focus))
+  return prompt_data
  var item: Variant = checks[lesson][form][direction][index]
  var id := "course.1.%s.%s.%s.%d" % [lesson, form, direction, index]
  if direction == "spell":
   return {"id":id,"lesson":lesson,"direction":direction,"index":index,"word":item.word,"context":item.context}
  return {"id":id,"lesson":lesson,"direction":direction,"index":index,"word":item,"context":""}
+
+static func review_details(item: Dictionary) -> Dictionary:
+ var parts: Variant = item.get("focus_part")
+ var word: Variant = item.get("word")
+ if not word is String or not parts is Array or parts.size() != 3 or not parts.all(func(part: Variant) -> bool:
+  return part is String):
+  return {}
+ if parts[1].strip_edges().is_empty() or "".join(parts) != word:
+  return {}
+ var review := {"focus_part":parts.duplicate()}
+ var after: Variant = item.get("after")
+ if after is String and not after.strip_edges().is_empty():
+  review.after = after
+ return review
 
 static func normalize_word(value: String) -> String:
  return value.to_lower().replace("’", "'").replace("‘", "'")

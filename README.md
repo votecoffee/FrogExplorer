@@ -511,6 +511,9 @@ Choose **Word recall** for a single word in reading or paper spelling.
 Try Form A with a helper, then return on a later day for Form B in the
 same direction. The helper can mark recent practice as rehearsal,
 review both dated visits, and choose guided practice for **My Course Plan**.
+For some vowel and ending checks, open **View focused visits and review
+responses**. A helper can save the original response and separate
+observations, then reveal the highlighted spelling and comparison privately.
 
 After finishing the same check again, choose **Compare attempts** from its
 results on the starter checks. Listening compares patterns, and the other
