@@ -2,6 +2,8 @@
 
 In Echo Valley, open **Speech Laboratory**, choose a word, record it, then select **Analyze**. The panel shows one U.S. English reference pronunciation and the sounds the local recognizer heard in the International Phonetic Alphabet (IPA). Select **Compare both** to run Pasketti Phonetic and OpenPronounce on the same take and view both results. Hear the example and play your take back to compare them. A recognizer can mishear sounds or report a different pronunciation, so the result is for self-review. Lesson scores and progress are based on the existing exercises.
 
+**Compare both** shows the compact OpenPronounce result as soon as it is ready, then adds the Pasketti result. **Cancel analysis** stops the remaining work and keeps the take available for playback or another attempt. An early OpenPronounce result stays visible if you cancel or the second recognizer times out.
+
 Analysis runs on the CPU after setup. Each take is passed to the model process through a local pipe. FrogExplorer keeps the take and result in memory and clears them when you switch words or leave the Speech Lab.
 
 ## Optional model setup

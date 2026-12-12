@@ -108,6 +108,7 @@ def main():
     parser.add_argument("size", type=int)
     parser.add_argument("--backend", choices=("pasketti", "openpronounce", "compare"), default="pasketti")
     parser.add_argument("--second-model", type=Path)
+    parser.add_argument("--stream-partial", action="store_true", help="Send the compact result before the final comparison")
     args = parser.parse_args()
     if args.backend == "compare" and args.second_model is None:
         parser.error("--second-model is required for comparison")
@@ -123,10 +124,10 @@ def main():
             raise RecordingError("The recording transfer was interrupted.")
         audio = prepare_audio(raw, args.rate, args.channels)
         if args.backend == "compare":
-            response = {"results": [
-                recognize("pasketti", args.model, audio),
-                recognize("openpronounce", args.second_model, audio),
-            ]}
+            compact = recognize("openpronounce", args.second_model, audio)
+            if args.stream_partial:
+                print(json.dumps({"partial": compact}, ensure_ascii=True), flush=True)
+            response = {"results": [recognize("pasketti", args.model, audio), compact]}
         else:
             response = recognize(args.backend, args.model, audio)
     except RecordingError as exc:

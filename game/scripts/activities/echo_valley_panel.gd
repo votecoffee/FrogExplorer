@@ -44,6 +44,7 @@ var analysis_button: Button
 var analysis_engines: OptionButton
 var analysis_summary: Label
 var analysis_target := ""
+var analysis_preview: Dictionary = {}
 var mode := ""
 var selected := 0
 var sort_lesson := -1
@@ -131,6 +132,7 @@ func _ready() -> void:
  microphone.level_changed.connect(_show_input_level)
  add_child(pronunciation)
  pronunciation.completed.connect(_analysis_finished)
+ pronunciation.partial_result.connect(_analysis_partial)
  hide()
 
 func _surface(fill: String, edge: String, width := 1, padding := 12) -> StyleBoxFlat:
@@ -1752,6 +1754,7 @@ func _toggle_microphone(take_recording: bool) -> void:
 
 func _clear_analysis(word: String) -> void:
  pronunciation.cancel()
+ analysis_preview.clear()
  analysis_target = word
  analysis_button.text = "Analyze"
  var expected := _expected_sounds()
@@ -1764,17 +1767,23 @@ func _expected_sounds() -> String:
 
 func _analyze() -> void:
  if pronunciation.busy():
-  _clear_analysis(analysis_target)
+  pronunciation.cancel()
+  _analysis_finished({"error":"Analysis canceled. You can try again with this take."})
   return
  if analysis_engines.selected < 0:
   return
  var backend := str(analysis_engines.get_selected_metadata())
  if pronunciation.start(microphone.recording, backend):
   analysis_button.text = "Cancel analysis"
-  var status := "Running both recognizers…" if backend == "compare" else "Listening with %s…" % Pronunciation.backend_label(backend)
+  var status := "Listening with OpenPronounce first…" if backend == "compare" else "Listening with %s…" % Pronunciation.backend_label(backend)
   analysis_summary.text = _expected_sounds() + "\n" + status
  else:
   analysis_summary.text = _expected_sounds() + "\nCould not start the local analyzer."
+
+func _analysis_partial(result: Dictionary) -> void:
+ if mode == "speech" and visible:
+  analysis_preview = result
+  analysis_summary.text = "%s\n%s\nWaiting for Pasketti Phonetic…" % [_expected_sounds(), _comparison_line(result)]
 
 func _analysis_finished(result: Dictionary) -> void:
  if mode != "speech" or not visible:
@@ -1783,17 +1792,23 @@ func _analysis_finished(result: Dictionary) -> void:
  var lines := PackedStringArray([_expected_sounds()])
  if result.has("results"):
   for item: Dictionary in result.results:
-   var label := Pronunciation.backend_label(str(item.get("backend", "")))
-   lines.append(_heard_line(label + " heard", item))
+   lines.append(_comparison_line(item))
   lines.append("Compare by listening back. The models can disagree.")
  elif result.has("error"):
+  if not analysis_preview.is_empty():
+   lines.append(_comparison_line(analysis_preview))
   lines.append(str(result.error))
  else:
   lines.append(_heard_line("Model heard", result))
   lines.append("Compare by listening back. The model can miss sounds.")
+ analysis_preview.clear()
  analysis_summary.text = "\n".join(lines)
  var scroll := body.get_parent() as ScrollContainer
  scroll.ensure_control_visible.call_deferred(analysis_summary)
+
+func _comparison_line(result: Dictionary) -> String:
+ var label := Pronunciation.backend_label(str(result.get("backend", "")))
+ return _heard_line(label + " heard", result)
 
 func _heard_line(label: String, result: Dictionary) -> String:
  if result.has("error"):

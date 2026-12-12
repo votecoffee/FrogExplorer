@@ -1828,18 +1828,34 @@ func check_pronunciation_model(panel: Control, mic: Node, analysis: Label) -> vo
   models.select(index)
   models.item_selected.emit(index)
  click(panel, "Analyze")
- var deadline := Time.get_ticks_msec() + 65000
+ var started := Time.get_ticks_msec()
+ var deadline := started + 65000
+ var first_result_ms := -1
  while panel.pronunciation.busy() and Time.get_ticks_msec() < deadline:
+  if first_result_ms == -1 and "Waiting for Pasketti Phonetic" in analysis.text:
+   first_result_ms = Time.get_ticks_msec() - started
   await process_frame
  if comparing:
+  check(first_result_ms >= 0, "The compact result is visible during comparison (%d ms, both finished in %d ms)" % [
+   first_result_ms, Time.get_ticks_msec() - started])
   check("Pasketti Phonetic heard  /" in analysis.text and "OpenPronounce heard  /" in analysis.text,
    "Both offline recognizers return sounds from the same take: " + analysis.text.replace("\n", " | "))
+  var take: AudioStreamWAV = mic.recording
+  click(panel, "Analyze")
+  var preview_deadline := Time.get_ticks_msec() + 15000
+  while panel.pronunciation.busy() and "Waiting for Pasketti Phonetic" not in analysis.text and Time.get_ticks_msec() < preview_deadline:
+   await process_frame
+  click(panel, "Cancel analysis")
+  check(not panel.pronunciation.busy() and mic.recording == take
+   and "OpenPronounce heard  /" in analysis.text and "Analysis canceled" in analysis.text,
+   "Canceling after the compact result keeps its phones and the same recording")
  else:
   check("Expected  /" in analysis.text and "Model heard  /" in analysis.text,
    "The real offline model returns sounds to the Speech Lab: " + analysis.text.get_slice("\n", 1))
  check(panel.journal.fireflies == fireflies, "Model feedback leaves learning rewards independent")
  click(panel, "Analyze")
  click(panel, "Next word")
+ await process_frame
  check(not panel.pronunciation.busy() and " heard  /" not in analysis.text and mic.recording == null,
   "Changing words cancels the worker and clears the model result and take")
 
