@@ -25,3 +25,29 @@
 
 - [ ] Confirm the hollow trunk's source and license before including it in
   a shared build.
+
+### Habitat allocations
+
+- [ ] Map each habitat as a named area with explicit boundaries. Reuse the
+  existing habitat registry and the terrain generator's basin, shoreline,
+  and channel outlines where available. Mark transitions and smaller
+  zones such as shallow water, wet banks, dry rises, and sheltered understory
+  where they change what can live there. See the
+  [habitat authoring guide](WOODLAND_HABITATS.md).
+- [ ] Audit the starting pond marsh, wet meadow, Woodland Lake shoreline
+  and basin, and the surrounding hardwood forest. Give each area a roster
+  of locally appropriate plants, insects, and other animals. Record which
+  species are already present, which need moving, and which are missing.
+- [ ] Add allocations for habitats without their own mapped area or roster.
+  Review the creek spring, riffles, and inlet, the lake's rocky slopes and
+  ledges, and the conifer stands. Add separate allocations as Woodland
+  Marsh and its reed bed, Maple Swamp, Sphagnum Bog, and future fen and
+  cedar-swamp areas come online.
+- [ ] Put the roster on the map. Assign plant colonies to suitable light,
+  soil moisture, and water depths. Give animals and insects suitable
+  spawn sites, shelter, and movement ranges. Record regular residents and
+  occasional visitors so they can share edges and corridors where appropriate.
+- [ ] Play through each area to check for missing groups, misplaced species,
+  and gaps at habitat boundaries. Verify the intended species can be found
+  through the Field Guide and that NPCs stay within their assigned habitat
+  and movement rules.
