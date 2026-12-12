@@ -259,9 +259,10 @@ The first close encounter with each plant or animal species shows its name for
 three seconds. In split-screen, each player discovers species independently.
 
 Look for the rocky creek below the south side of the trail. Follow it downhill
-past shallow riffles and gravel bars to the lake's west inlet. The
-[Woodland roadmap](docs/WOODLAND_ROADMAP.md) tracks scenery work and describes
-how to install the optional hollow trunk.
+from shallow cobble riffles through clearer pools to the lake's west inlet.
+Gravel gathers on the inside of the bends, and small wakes split around the
+larger stones. The [Woodland roadmap](docs/WOODLAND_ROADMAP.md) tracks scenery
+work and describes how to install the optional hollow trunk.
 
 Look for green frog spawn along the starting pond's southeast bank and at the
 western edge of Woodland Lake. Over ten minutes of play, a fresh clutch hatches

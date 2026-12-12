@@ -226,22 +226,25 @@ func _stranded_leaves(detail: Node3D) -> void:
 func _creek_wrack(detail: Node3D, mesh: Mesh, material: Material) -> void:
  var deposits: Array[Transform3D] = []
  var shades := PackedColorArray()
+ var wash := RandomNumberGenerator.new()
+ wash.seed = 461257
  for site: Vector2 in CREEK_DEPOSITS:
-  for index in 28:
-   var x := site.x+rng.randf_range(-.57,.57)
-   var side := site.y*rng.randf_range(.75,1.16)
-   var point := Vector2(x,Creek.center(x)+side*Creek.width(x))
+  for index in 11:
+   var x := site.x+lerpf(-.57,.57,float(index)/10.0)+wash.randf_range(-.034,.034)
+   var surface := Creek.grade(x)
+   var height := surface+wash.randf_range(.022,.071)
+   var point := Creek.bank_height_point(x,site.y,height,surface_at,Vector2(.738,1.29))
    var bed: Transform3D = surface_at.call(point)
-   var above := bed.origin.y-Creek.grade(x)
+   var above := bed.origin.y-surface
    if above<.012 or above>.086 or bed.basis.y.y<.68:
     continue
    var downstream := Vector2(1.0,Creek.center(x+.5)-Creek.center(x-.5)).normalized()
-   var angle := atan2(downstream.x,downstream.y)+rng.randf_range(-.46,.46)
-   var width := rng.randf_range(.042,.085)
+   var angle := atan2(downstream.x,downstream.y)+wash.randf_range(-.46,.46)
+   var width := wash.randf_range(.042,.085)
    var axes := Vector3(.72,.50,1.18)*width
    var flow := bed.basis*Basis(Vector3.UP,angle)
    deposits.append(Transform3D(flow.scaled_local(axes),bed.origin+bed.basis.y*.003))
-   shades.append(Color("#75674e").lerp(Color("#c0a585"),rng.randf()))
+   shades.append(Color("#75674e").lerp(Color("#c0a585"),wash.randf()))
  wrack_sites[&"CreekWrack"] = deposits
  _batch(&"CreekWrack",mesh,material,deposits,shades,detail)
 

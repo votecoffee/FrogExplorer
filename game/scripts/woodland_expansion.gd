@@ -51,8 +51,12 @@ const REGIONAL_AQUATIC_BEDS := {
 }
 const OAK_POINT := Vector2(24, -12.7)
 const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(33.7, -18.2)]
-const CREEK_STONES := [Vector2(20.8,.86),Vector2(22.35,-.93),Vector2(24.95,.92),Vector2(25.52,-.66),
- Vector2(28.5,1.03),Vector2(29.63,.67),Vector2(30.16,-.85),Vector2(32.37,1.03),Vector2(34.16,-.78)]
+# Downstream position, bank offset, size, and heading of the large stones.
+const CREEK_STONES := [Vector4(20.8,.86,.653522,3.316867),Vector4(22.35,-.93,.899503,5.210468),
+ Vector4(24.95,.92,.625972,.525216),Vector4(25.52,-.66,.682342,1.044495),
+ Vector4(28.5,1.03,.643697,5.099941),Vector4(29.63,.67,.734939,2.403261),
+ Vector4(30.16,-.85,.949575,.159981),Vector4(32.37,1.03,.677741,4.081293),
+ Vector4(34.16,-.78,.771749,2.376603)]
 const SAPLING_PLOTS := {
  Trees.BEECH:[Vector2(-7.8,4.5),Vector2(11.7,1.9),Vector2(18.9,-13.8),Vector2(27.1,-17.0),Vector2(50.2,-49.4)],
  Trees.HEMLOCK:[Vector2(-8.8,-4.5),Vector2(13.0,-15.6),Vector2(26.8,-11.5),Vector2(42.6,-30.9)],
@@ -233,7 +237,7 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
    normals.append(Vector3(dx, .30, dz).normalized())
    uvs.append(point)
    if creek_tile:
-    sediment.append(Vector2(Creek.sediment(point,elevation),0.0))
+    sediment.append(Creek.sediment(point,elevation))
    if use_fallback:
     var variation := .5+.5*sin(point.x*.413)*cos(point.y*.347)
     var grass := Color(.24,.35,.17).lerp(Color(.53,.62,.37),variation)
@@ -464,15 +468,18 @@ func _tree_placement(point: Vector2, species: StringName) -> Transform3D:
  return Transform3D((roots*yaw).scaled_local(scale),foot)
 
 func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array,
- species: StringName = &"") -> MultiMeshInstance3D:
+ species: StringName = &"", custom := PackedColorArray()) -> MultiMeshInstance3D:
  if transforms.is_empty():
   return null
  var batch := MultiMesh.new()
  batch.transform_format = MultiMesh.TRANSFORM_3D
+ batch.use_custom_data = not custom.is_empty()
  batch.mesh = mesh
  batch.instance_count = transforms.size()
  for index in transforms.size():
   batch.set_instance_transform(index, transforms[index])
+  if batch.use_custom_data:
+   batch.set_instance_custom_data(index,custom[index])
  var instance := MultiMeshInstance3D.new()
  instance.name = label
  instance.multimesh = batch
@@ -640,51 +647,104 @@ func _creek() -> void:
  water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  site.add_child(water)
 
- var stones := RandomNumberGenerator.new()
- stones.seed = 858930
- var gravel: Array[Array] = [[],[],[]]
- for index in 168:
-  var x := stones.randf_range(20.3,35.4)
-  var offset := stones.randf_range(-1.29,1.29)*Creek.width(x)
-  var point := Vector2(x,Creek.center(x)+offset)
-  var bed := terrain_pose(point)
-  var size := stones.randf_range(.060,.24)*(1.0+.35*absf(offset))
-  var axes := Vector3(1.27,.57,.86)*size
-  var basis := bed.basis*Basis(Vector3.UP,stones.randf_range(0.0,TAU))
-  if bed.basis.y.y>.72:
-   var base := bed.origin-bed.basis.y*size*.075
-   gravel[index%gravel.size()].append(Transform3D(basis.scaled_local(axes),base))
- for kind in Stone.NAMES.size():
-  var mesh := Stone.rock_mesh(kind,18.61+float(kind)*3.1,2)
-  mesh.surface_set_material(0,Stone.material(kind,.12,-100.0,global_position.y+.88))
-  _batch(site,Stone.NAMES[kind],mesh,gravel[kind])
-
+ _creek_gravel(site)
  var wakes := PackedVector4Array()
  for index in CREEK_STONES.size():
-  var x: float = CREEK_STONES[index].x
-  var side: float = CREEK_STONES[index].y
+  var layout: Vector4 = CREEK_STONES[index]
+  var x := layout.x
+  var side := layout.y
   var point := _creek_bank_point(x,side)
   var bed := terrain_pose(point)
   var kind := (index+1)%Stone.NAMES.size()
   var stone := MeshInstance3D.new()
   stone.name = "CreekStone_%02d"%index
   stone.mesh = Stone.rock_mesh(kind,27.0+float(index)*1.9)
-  var size := stones.randf_range(.58,1.04)
+  var size := layout.z
   var axes := Vector3(1.15,.65,.91)*size
-  var basis := Basis(Vector3.UP,stones.randf_range(0.0,TAU)).scaled_local(axes)
+  var basis := Basis(Vector3.UP,layout.w).scaled_local(axes)
   stone.transform = Transform3D(basis,bed.origin+Vector3.UP*.084)
-  stone.material_override = Stone.material(kind,.23,global_position.y+bed.origin.y,
-   global_position.y+Creek.grade(x))
+  var stone_skin := Stone.material(kind,.23,global_position.y+bed.origin.y,global_position.y+Creek.grade(x))
+  var slope := (Creek.grade(x+.12)-Creek.grade(x-.12))/.24
+  stone_skin.set_shader_parameter("water_grade",Vector2(global_position.x+x,slope))
+  stone.material_override = stone_skin
   stone.layers |= LAKE_REFLECTION_SOURCES
   site.add_child(stone)
   stone.create_convex_collision()
   var top := stone.get_aabb().end.y*axes.y+stone.position.y
   if absf(side)<.96 and top>Creek.grade(x)-.043:
-   var wave_radius := .43*size
-   wakes.append(Vector4(point.y-Creek.center(x),x-Creek.SOURCE,wave_radius,1.30+size*.84))
+   var center_slope := (Creek.center(x+.12)-Creek.center(x-.12))/.24
+   var across := Vector3(-center_slope,0.0,1.0)
+   var half := stone.get_aabb().size*.5
+   var radius := absf(across.dot(basis.x))*half.x+absf(across.dot(basis.z))*half.z
+   radius = clampf(radius*.83,.13,.67)
+   wakes.append(Vector4(point.y-Creek.center(x),x-Creek.SOURCE,radius,1.08+radius*1.81))
  material.set_shader_parameter("wake_count",wakes.size())
  wakes.resize(CREEK_STONES.size())
  material.set_shader_parameter("rock_wakes",wakes)
+
+func _creek_gravel(site: Node3D) -> void:
+ var beds := Node3D.new()
+ beds.name = "GravelBeds"
+ site.add_child(beds)
+ var gravel := creek_gravel_placements()
+ for kind in Stone.NAMES.size():
+  var skin := Stone.material(kind,.11,-100.0,0.0,true)
+  skin.set_shader_parameter("creek_pebbles",true)
+  for coarse in 2:
+   var mesh := Stone.rock_mesh(kind,18.61+kind*3.10+coarse*1.64,2)
+   mesh.surface_set_material(0,skin)
+   var group: Dictionary = gravel[kind*2+coarse]
+   var label := StringName("%s_%d"%[Stone.NAMES[kind],coarse])
+   _batch(beds,label,mesh,group.poses,&"",PackedColorArray(group.custom))
+
+func creek_gravel_placements() -> Array[Dictionary]:
+ var gravel: Array[Dictionary] = []
+ for batch in Stone.NAMES.size()*2:
+  gravel.append({"poses":[],"custom":[]})
+ var pebbles := RandomNumberGenerator.new()
+ pebbles.seed = 858930
+ for index in 96:
+  var x := pebbles.randf_range(20.36,35.38)
+  var offset := pebbles.randf_range(-1.30,1.30)
+  var size := pebbles.randf_range(.032,.098)
+  _add_creek_pebble(gravel,_creek_bank_point(x,offset),size,pebbles)
+ for riffle: Vector2 in Creek.RIFFLES:
+  for index in 45:
+   var offset := pebbles.randf_range(-.95,.95)
+   var x := riffle.x+pebbles.randf_range(-.61,.61)*riffle.y+offset*.15
+   var size := lerpf(.057,.235,pow(pebbles.randf(),1.9))
+   _add_creek_pebble(gravel,_creek_bank_point(x,offset),size,pebbles)
+ for bar: Vector3 in Creek.GRAVEL_BARS:
+  var phase := pebbles.randf_range(0.0,TAU)
+  const CLASTS := 56
+  for index in CLASTS:
+   var radius := sqrt((float(index)+.5)/CLASTS)
+   var direction := Vector2.from_angle(phase+index*2.39996)
+   var x := bar.x+direction.x*bar.z*radius
+   var offset := bar.y*(.95+direction.y*.39*radius)
+   var size := lerpf(.062,.235,pow(pebbles.randf(),1.76))*(1.0-.24*radius)
+   _add_creek_pebble(gravel,_creek_bank_point(x,offset),size,pebbles)
+ return gravel
+
+func _add_creek_pebble(gravel: Array[Dictionary], point: Vector2, size: float,
+ pebbles: RandomNumberGenerator) -> void:
+ var bed := terrain_pose(point)
+ var depth := Creek.grade(point.x)-bed.origin.y
+ if bed.basis.y.y<.75 or depth<-.22 or depth>.41 or trail_distance(point)<1.95:
+  return
+ var grade_slope := (Creek.grade(point.x+.12)-Creek.grade(point.x-.12))/.24
+ var bend := Creek.center(point.x+.22)-Creek.center(point.x-.22)
+ var yaw := -atan2(bend,.44)+pebbles.randf_range(-.68,.68)
+ var scale := Vector3(pebbles.randf_range(1.17,1.58),pebbles.randf_range(.48,.86),
+  pebbles.randf_range(.72,1.05))*size
+ var basis := (bed.basis*Basis(Vector3.UP,yaw)).scaled_local(scale)
+ var base := bed.origin-Vector3.UP*size*pebbles.randf_range(.05,.14)
+ var kind := pebbles.randi_range(0,Stone.NAMES.size()-1)
+ var group := gravel[kind*2+int(size>.103)]
+ group.poses.append(Transform3D(basis,base))
+ var wetness := Creek.grade(point.x)-base.y
+ var tone := pebbles.randf_range(.75,1.16)
+ group.custom.append(Color(wetness,tone,grade_slope,1.0))
 
 func _rock_fragments(placements: Array, center: Vector2, host_scale: Vector3,
                      fragments: RandomNumberGenerator) -> void:
@@ -894,7 +954,7 @@ func wetland_placements(large: bool) -> Dictionary:
    for sample in 13:
     var x := site.x+planting.randf_range(-.62,.62)
     var grade := Creek.grade(x)
-    var shelf := _creek_shoal_point(x,site.y,grade+.102)
+    var shelf := Creek.bank_height_point(x,site.y,grade+.102,terrain_pose)
     shelf.y += planting.randf_range(-.10,.15)*site.y
     _add_wetland_shoot(layout[Plants.IRIS],shelf,grade,false,planting.randf_range(.63,.91),planting)
  return layout
@@ -977,7 +1037,7 @@ func riparian_placements(water_at: Callable) -> Dictionary:
  planting.seed = 674815
  var layout: Dictionary = {Plants.SCOURING_RUSH:[],Plants.WATER_WILLOW:[]}
  var stones: Array[Vector2] = []
- for site: Vector2 in CREEK_STONES:
+ for site: Vector4 in CREEK_STONES:
   stones.append(_creek_bank_point(site.x,site.y))
  # Uneven ribbons run lengthwise along the creek while its center stays open.
  var reaches := [Vector3(22.20,1.0,.73),Vector3(23.28,-1.0,.70),Vector3(26.94,1.0,1.38),
@@ -995,7 +1055,7 @@ func riparian_placements(water_at: Callable) -> Dictionary:
     _riparian_plant(layout,point,grade,water_at,planting)
    if sample%2==0:
     var water_depth := .12+.053*direction.y
-    var shoal := _creek_shoal_point(x,site.y,grade-water_depth)
+    var shoal := Creek.bank_height_point(x,site.y,grade-water_depth,terrain_pose)
     if not stones.any(func(stone: Vector2) -> bool: return stone.distance_squared_to(shoal)<.32*.32):
      _riparian_plant(layout,shoal,grade,water_at,planting)
  # Shorter colonies fill shelves in sheltered coves. Exposed stretches stay open.
@@ -1011,17 +1071,6 @@ func riparian_placements(water_at: Callable) -> Dictionary:
    var offset := tangent*(direction.x*extent*1.58)+normal*(direction.y*extent*.70)
    _riparian_plant(layout,waterline+offset,0.0,water_at,planting)
  return layout
-
-func _creek_shoal_point(x: float, side: float, height: float) -> Vector2:
- var inner := .57
- var outer := 1.15
- for step in 8:
-  var middle := (inner+outer)*.5
-  if terrain_pose(_creek_bank_point(x,side*middle)).origin.y<height:
-   inner = middle
-  else:
-   outer = middle
- return _creek_bank_point(x,side*(inner+outer)*.5)
 
 func _riparian_plant(layout: Dictionary, point: Vector2, surface: float, water_at: Callable,
  planting: RandomNumberGenerator) -> void:

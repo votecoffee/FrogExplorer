@@ -102,6 +102,8 @@ The boulder shapes and shoreline weathering use
 [Deer Creek Woods field photos](https://www.geneseelandtrust.org/news-stories/deercreekwoods11-22)
 and the [Buffalo Museum of Science geology exhibit](https://nyheritage.org/exhibits/what-lies-beneath-exploring-geology-western-new-york)
 as visual references.
+Gravel bars, shallow cobble riffles, and finer pools draw on the
+[National Park Service guide to stream morphology](https://home.nps.gov/articles/fluvial-geomorphology-monitoring-stream-systems-in-response-to-a-changing-environment.htm).
 
 `stone_rounded.png` packs diffuse RGB and displacement alpha from
 [Rock 01 by Rob Tuytel](https://polyhaven.com/a/rock_01).

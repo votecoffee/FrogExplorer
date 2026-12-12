@@ -4,6 +4,9 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const REACH := Rect2(19.5,-16.0,17.1,20.0)
 const SOURCE := 19.5
 const MOUTH := 36.5
+const RIFFLES := [Vector2(22.05,.68),Vector2(25.37,.66),Vector2(29.75,.58),Vector2(32.46,.71)]
+const GRAVEL_BARS := [Vector3(22.88,1.0,.95),Vector3(26.58,-1.0,1.07),
+ Vector3(30.48,1.0,.78),Vector3(33.42,-1.0,.92)]
 
 static func center(x: float) -> float:
  var reach := x-SOURCE
@@ -22,8 +25,40 @@ static func bank_distance(point: Vector2) -> float:
   return INF
  return absf(point.y-center(point.x))/width(point.x)
 
+static func bank_height_point(x: float, side: float, height: float, terrain_at: Callable,
+ band := Vector2(.57,1.15)) -> Vector2:
+ var low := band.x
+ var high := band.y
+ var channel := center(x)
+ var reach := width(x)*side
+ for step in 8:
+  var middle := (low+high)*.5
+  var contact: Transform3D = terrain_at.call(Vector2(x,channel+reach*middle))
+  if contact.origin.y<height:
+   low = middle
+  else:
+   high = middle
+ return Vector2(x,channel+reach*(low+high)*.5)
+
+static func riffle_strength(x: float) -> float:
+ var strength := 0.0
+ for riffle: Vector2 in RIFFLES:
+  strength = maxf(strength,1.0-smoothstep(.13,1.0,absf(x-riffle.x)/riffle.y))
+ return strength
+
+static func bar_strength(x: float, offset: float) -> float:
+ var strength := 0.0
+ for bar: Vector3 in GRAVEL_BARS:
+  var along := (x-bar.x)/bar.z
+  var across := (offset-bar.y*.91)/.42
+  strength = maxf(strength,1.0-smoothstep(.16,1.0,Vector2(along,across).length()))
+ return strength
+
 static func carve(point: Vector2, land: float) -> float:
- var offset := bank_distance(point)
+ if not REACH.has_point(point):
+  return land
+ var signed_offset := (point.y-center(point.x))/width(point.x)
+ var offset := absf(signed_offset)
  if offset>=4.0:
   return land
  var upstream := smoothstep(SOURCE,21.15,point.x)
@@ -36,16 +71,25 @@ static func carve(point: Vector2, land: float) -> float:
  var channel := 1.0-smoothstep(1.03,2.25,offset)
  var bed := water-.29-.070*sin(point.x*2.35+point.y*1.1)
  bed += .59*smoothstep(.28,1.12,offset)+.24*smoothstep(1.12,1.84,offset)
+ # Low cobble sills and exposed bars leave deeper runs between them.
+ var riffle := riffle_strength(point.x)
+ var channel_center := 1.0-smoothstep(.24,.85,offset)
+ bed += channel_center*(.079*riffle-.048*(1.0-riffle))
+ bed += .089*bar_strength(point.x,signed_offset)
  var shoulder := .42*(1.0-smoothstep(32.4,34.6,point.x))
  return lerpf(land,minf(bed,land+shoulder),upstream*downstream*channel)
 
-static func sediment(point: Vector2, elevation: float) -> float:
- var offset := bank_distance(point)
+static func sediment(point: Vector2, elevation: float) -> Vector2:
+ if not REACH.has_point(point):
+  return Vector2.ZERO
+ var signed_offset := (point.y-center(point.x))/width(point.x)
+ var offset := absf(signed_offset)
  if offset>=1.8:
-  return 0.0
+  return Vector2.ZERO
  var fade := smoothstep(19.70,21.00,point.x)*(1.0-smoothstep(34.05,35.75,point.x))
  var wet := 1.0-smoothstep(.045,.32,elevation-grade(point.x))
- return fade*wet*(1.0-smoothstep(1.02,1.8,offset))
+ var gravel := maxf(riffle_strength(point.x)*.84,bar_strength(point.x,signed_offset))
+ return Vector2(fade*wet*(1.0-smoothstep(1.02,1.8,offset)),gravel*fade)
 
 static func water_mesh(terrain_at: Callable) -> ArrayMesh:
  var surface := Forms.start()
@@ -58,6 +102,7 @@ static func water_mesh(terrain_at: Callable) -> ArrayMesh:
   var x := lerpf(SOURCE,MOUTH,float(row)/rows)
   var flow := grade(x)
   var drop := clampf((grade(x-.14)-grade(x+.14))/.28,0.0,1.0)
+  var riffle := maxf(drop,riffle_strength(x)*.66)
   var fade := smoothstep(19.65,21.0,x)*(1.0-smoothstep(34.55,35.80,x))
   for column in segments+1:
    var offset := lerpf(-1.18,1.18,float(column)/segments)
@@ -65,7 +110,7 @@ static func water_mesh(terrain_at: Callable) -> ArrayMesh:
    var point := Vector2(x,center(x)+side)
    var bed: Transform3D = terrain_at.call(point)
    points.append(Vector3(x,flow+.008,point.y))
-   colors.append(Color(clampf((flow-bed.origin.y)*2.2,0.0,1.0),fade,drop))
+   colors.append(Color(clampf((flow-bed.origin.y)*2.2,0.0,1.0),fade,riffle))
    uvs.append(Vector2(side,x-SOURCE))
  for row in rows:
   for column in segments:

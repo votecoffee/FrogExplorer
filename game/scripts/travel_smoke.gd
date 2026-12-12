@@ -1519,6 +1519,7 @@ func check_woodland_creek(pond: WoodlandWorld, expansion: Node3D) -> void:
   and absf(inlet_point.y-Creek.center(inlet_point.x))<.01
   and is_equal_approx(Vector2(inlet.z,inlet.w).length(),1.0),
   "Creek wakes use the placed rocks and the inlet follows the channel into the lake")
+ check_creek_bed(pond,expansion,creek)
  var trail_clear := true
  var trail := WoodlandWorld.WoodlandExpansion.TRAIL
  for i in range(1,trail.size()):
@@ -1535,6 +1536,52 @@ func check_woodland_creek(pond: WoodlandWorld, expansion: Node3D) -> void:
   var trunk := expansion.get_node_or_null("HollowTreeTrunk") as Node3D
   check(trunk!=null and not trunk.find_children("*","StaticBody3D",true,false).is_empty(),
    "The local hollow trunk loads with collision along its visible surfaces")
+
+func check_creek_bed(pond: WoodlandWorld, expansion: Node3D, creek: Node3D) -> void:
+ const Creek = WoodlandWorld.WoodlandCreek
+ const Stone = WoodlandWorld.WoodlandExpansion.Stone
+ var riffle_depth := 0.0
+ for riffle: Vector2 in Creek.RIFFLES:
+  var point := Vector2(riffle.x,Creek.center(riffle.x))
+  var surface := pond.water_level_at(point.x,point.y)
+  var bed: Transform3D = expansion.terrain_pose(point)
+  riffle_depth += surface-bed.origin.y
+ var runs := [23.43,26.48,31.33,33.78]
+ var pool_depth := 0.0
+ for x: float in runs:
+  var point := Vector2(x,Creek.center(x))
+  var surface := pond.water_level_at(point.x,point.y)
+  var bed: Transform3D = expansion.terrain_pose(point)
+  pool_depth += surface-bed.origin.y
+ check(pool_depth/runs.size()>riffle_depth/Creek.RIFFLES.size()+.09,
+  "The sampled creek bed is shallower over its cobble sills than in the pools between")
+ var gravel := creek.get_node("GravelBeds")
+ var plan: Array[Dictionary] = expansion.creek_gravel_placements()
+ var rendered := DisplayServer.get_name()!="headless"
+ var valid := gravel.find_children("*","CollisionObject3D",true,false).is_empty()
+ var wet := 0
+ var dry := 0
+ for kind in Stone.NAMES.size():
+  for coarse in 2:
+   var label := "%s_%d"%[Stone.NAMES[kind],coarse]
+   var batch := gravel.get_node(label) as MultiMeshInstance3D
+   var group := plan[kind*2+coarse]
+   valid = valid and batch.multimesh.use_custom_data and batch.multimesh.instance_count==group.poses.size()
+   for index in group.poses.size():
+    var pose: Transform3D = group.poses[index]
+    var data: Color = group.custom[index]
+    var local_grade := Creek.grade(pose.origin.x)
+    var point := Vector2(pose.origin.x,pose.origin.z)
+    var bed: Transform3D = expansion.terrain_pose(point)
+    valid = valid and absf(bed.origin.y-pose.origin.y)<.041 and expansion.trail_distance(point)>1.9
+    valid = valid and absf(pose.origin.y+data.r-local_grade)<.001
+    if rendered:
+     var stored := batch.multimesh.get_instance_custom_data(index)
+     valid = valid and absf(stored.r-data.r)<.002 and absf(stored.g-data.g)<.002 and absf(stored.b-data.b)<.002
+    wet += int(data.r>.085)
+    dry += int(data.r<-.045)
+ check(valid and wet>60 and dry>30,
+  "Creek gravel rests in wet and dry clusters and each pebble receives the local water height")
 
 func check_stranded_leaves(pond: WoodlandWorld, expansion: Node3D, cover: Node3D) -> void:
  var aligned := true
