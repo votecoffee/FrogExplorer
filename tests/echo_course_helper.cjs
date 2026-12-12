@@ -8,13 +8,13 @@ const code = file.split("<script>")[1].split("</script>")[0];
 const container=()=>({
   get innerHTML(){return this.content||""},
   set innerHTML(html){
-    for(const [,action] of html.matchAll(/on(?:click|change)="([^"]*)"/g))new vm.Script(action);
+    for(const [,action] of html.matchAll(/on(?:click|change|input)="([^"]*)"/g))new vm.Script(action);
     this.content=html;
   }
 });
 const app=container(), list=container(), form={value:"A"}, mode={value:"both"};
 let ids=[];
-const controls={app,list,form,mode,notice:{textContent:""}};
+const controls={app,list,found:container(),form,mode,notice:{textContent:""}};
 const document={getElementById:id=>controls[id],querySelectorAll:s=>s===".printOnly"?[]:ids.map(value=>({value}))};
 const window = {scrollTo:()=>{}};
 vm.runInNewContext(code,{document,window,console});
@@ -58,6 +58,11 @@ const activate=(win,key,direction="read",letter="A",later=false)=>{
 const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
 const win=fresh();
 win.focusMenu(); see("Choose the exact skill");
+win.findFocus("  CloSE ");assert.ok(controls.found.innerHTML.includes("F048.roles"));
+assert.ok(controls.found.innerHTML.indexOf("F048.roles")<controls.found.innerHTML.indexOf("F089.join"));
+win.findFocus("F034");assert.ok(controls.found.innerHTML.includes("F034.exception"));
+win.findFocus("  ");assert.equal(controls.found.innerHTML,"");
+win.teachFocus("F039.ture");see("Continue with F119");
 win.filterList("Remember enough"); assert.ok(list.innerHTML.includes("F125"));
 let count=0;
 for(const [key,r] of Object.entries(b.focus.routes)){
@@ -81,6 +86,7 @@ for(const [key,r] of Object.entries(b.focus.routes)){
         t.showWord(); see(items[0].word); absent("Private answer"); absent(items[0].cue);
         absent("markTurn"); absent(r.title);
         for(const opt of items[0].options||[])see(opt);
+        for(const line of items[0].lines||[]){see(line);absent("<mark>");absent("Private key")}
         t.pauseCheck(); t.next(); absent("rehearsal only");
       }
       t.markTurn("H");
@@ -97,7 +103,7 @@ for(const [key,r] of Object.entries(b.focus.routes)){
     }
   }
 }
-assert.equal(count,216);
+assert.equal(count,372);
 let mixedCount=0;
 const compare=(t,group,f,d,sheet=false)=>{
   t.mixedSetup(group); form.value=f; mode.value=d; t.beginMixed(group,sheet);
@@ -107,36 +113,54 @@ for(const [group,visit] of Object.entries(b.focus.mixed)){
     const t=fresh();
     compare(t,group,f,d,true); see("Print this sheet");
     for(const key of visit[f]){
-      for(const item of b.focus.routes[key].forms[f][d])see(item.word);
+      for(const item of b.focus.routes[key].forms[f][d]){
+        see(item.word);
+        for(const line of item.lines||[])see(line);
+      }
     }
     compare(t,group,f,d);
+    const chosen=visit[f].find(key=>b.focus.routes[key].kind==="pattern");
     for(const [index,key] of visit[f].entries()){
       const r=b.focus.routes[key],pair=r.forms[f][d];
       see("Pattern "+(index+1)+" of "+visit[f].length);see(r.title);see(pair[0].word);
       absent("rehearsal only");
-      if(index===0){
+      if(r.kind==="application"){
+        see("Word practice only");t.markTurn(index===0&&!chosen?"H":"I");
+      }else if(key===chosen){
         t.markTurn("H");see("FOLLOW-UP");see(pair[1].word);t.markTurn("H");
-        see("Time for a break");t.next();
+        if(index+1<visit[f].length){see("Time for a break");t.next()}
       }else{
         t.markTurn("H");see(pair[1].word);t.markTurn("O");
       }
     }
-    see("<b>Practice</b>");see("H/O");see(b.focus.routes[visit[f][0]].transfer);
-    assert.equal(app.innerHTML.split("<b>Practice</b>").length-1,1);
-    for(const key of visit[f].slice(1))absent(b.focus.routes[key].transfer);
+    if(chosen)see(b.focus.routes[chosen].transfer);
+    if(visit[f].filter(key=>b.focus.routes[key].kind==="pattern").length>1)see("H/O");
+    assert.equal(app.innerHTML.split("<b>Practice</b>").length-1,chosen?1:0);
+    for(const key of visit[f])if(key!==chosen)absent(b.focus.routes[key].transfer);
     activate(t,visit[f][0],d,f);see("rehearsal only");t.markTurn("I");see("<b>Rehearsal</b>");
     mixedCount++;
   }
 }
-assert.equal(mixedCount,32);
+assert.equal(mixedCount,72);
+const contextual=fresh();
+activate(contextual,"F041.doll","read");contextual.showWord();see("The doll cost a dollar.");
+contextual.pauseCheck();contextual.next();contextual.markTurn("I");
+activate(contextual,"F041.doll","spell");see("rehearsal only");contextual.markTurn("H");see("<b>Rehearsal</b>");
 const close=fresh();
 compare(close,"F007.all","A","both");assert.match(controls.notice.textContent,/one direction/);
 compare(close,"F007.all","A","read");close.markTurn("H");close.stop();see("Check again");absent("<b>Practice</b>");
 const exposed=fresh();
+controls["focus-F034"]={value:"observe"};
 activate(exposed,"F034","read");exposed.markTurn("H");exposed.markTurn("H");
+exposed.setup("F032","F032.geVowel");see("Form A · spell · stage");see("Form B · spell · age");
+exposed.mixedSetup("F032.end");see("Already opened in this tab");
+exposed.setup("F034","F034.soft");absent("Already opened in this tab");
+controls["prior-F032"]=container();
+exposed.refreshPrior({id:"focus-F032",value:"F032.geVowel"});assert.match(controls["prior-F032"].innerHTML,/stage/);
+exposed.refreshPrior({id:"focus-F032",value:"F032.dge"});assert.equal(controls["prior-F032"].innerHTML,"");
 activate(exposed,"F032.geVowel","spell");see("cage");exposed.markTurn("H");see("stage");see("rehearsal only");
 exposed.markTurn("H");see("<b>Rehearsal</b>");see("H/R");absent("<b>Practice</b>");
-for(const id of ["F007","F009","F024","F030","F031","F032"]){
+for(const id of Object.keys(b.focus.review_cards).filter(id=>!b.focus.review_only.includes(id))){
   const t=fresh();
   controls["focus-"+id]={value:"observe"};activate(t,id,"spell");see("Observation only");
   t.markTurn("H");t.markTurn("H");see("<b>Observation only</b>");absent("<b>Practice</b>");

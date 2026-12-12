@@ -31,7 +31,7 @@ class EchoCourseTests(unittest.TestCase):
     def test_focus_inventory_and_prior_decisions(self):
         focus = self.checks["focus"]
         parents = {k.split(".")[0] for k in focus["routes"]}
-        self.assertEqual((len(parents), len(focus["routes"]), len(focus["review_only"])), (16, 55, 36))
+        self.assertEqual((len(parents), len(focus["routes"]), len(focus["review_only"])), (24, 94, 28))
         self.assertTrue(parents.isdisjoint(focus["review_only"]))
         del focus["review_only"][0]
         with self.assertRaisesRegex(ValueError, "Unresolved audit decisions"):
@@ -54,6 +54,14 @@ class EchoCourseTests(unittest.TestCase):
             ("F030.kConsonant", "read", "word", "beak", "feature mismatch"),
             ("F031.chConsonant", "read", "word", "scratch", "feature mismatch"),
             ("F032.geVowel", "read", "word", "badge", "feature mismatch"),
+            ("F034.soft", "read", "word", "geese", "feature mismatch"),
+            ("F036.gn", "read", "word", "castle", "feature mismatch"),
+            ("F037.sh", "read", "word", "chime", "feature mismatch"),
+            ("F038.igh", "read", "word", "laugh", "feature mismatch"),
+            ("F039.voiced", "read", "word", "version", "feature mismatch"),
+            ("F041.all", "read", "word", "poll", "feature mismatch"),
+            ("F042.firstO", "read", "word", "menu", "feature mismatch"),
+            ("F048.s", "read", "word", "wise", "feature mismatch"),
             ("F089.join", "read", "parts", ["sun", "set"], "parts"),
             ("F109.one", "meaning", "options", ["bike's"] * 3, "choices"),
             ("F109.one", "meaning", "answer", "birds'", "answer"),
@@ -77,11 +85,13 @@ class EchoCourseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "F120 observation card leaks"):
             echo_course.validate(self.course, self.checks)
 
-    def test_mixed_visits_are_complete_and_use_only_repeatable_patterns(self):
+    def test_mixed_visits_preserve_pattern_and_word_practice_contracts(self):
         focus = self.checks["focus"]
         grouped = echo_course.validate_mixed(focus["mixed"])
-        self.assertEqual(len(grouped), 24)
-        self.assertTrue(all(focus["routes"][k]["kind"] == "pattern" for k in grouped))
+        self.assertEqual(len(grouped), 63)
+        for key in grouped:
+            kind = "application" if key in echo_course.APPLICATION_WORDS else "pattern"
+            self.assertEqual(focus["routes"][key]["kind"], kind, key)
         self.assertEqual(len(focus["review_cards"]), 42)
         for key, wrong in [("F007.all", "F007.i"), ("F030.end", "F030.icking"),
                            ("F032.end", "F031.tch")]:
@@ -90,6 +100,24 @@ class EchoCourseTests(unittest.TestCase):
                 test[key]["A"][0] = wrong
                 with self.assertRaisesRegex(ValueError, "mixed membership"):
                     echo_course.validate_mixed(test)
+
+    def test_keep_context_complete_and_link_the_specific_ending(self):
+        routes = self.checks["focus"]["routes"]
+        route = routes["F039.ture"]
+        route["related"] = "F039"
+        with self.assertRaisesRegex(ValueError, "related lesson"):
+            echo_course.validate(self.course, self.checks)
+        route["related"] = "F119"
+        item = routes["F048.roles"]["forms"]["A"]["read"][0]
+        original = item["lines"]
+        for bad in [original[:1], [original[0]] * 2, [original[0], "Read the map."]]:
+            item["lines"] = bad
+            with self.assertRaisesRegex(ValueError, "learner context"):
+                echo_course.validate(self.course, self.checks)
+        item["lines"] = original
+        routes["F034.soft"]["forms"]["B"]["read"][0]["lines"] = ["A private key"]
+        with self.assertRaisesRegex(ValueError, "unexpected learner context"):
+            echo_course.validate(self.course, self.checks)
 
     def test_limit_practice_to_the_intended_word(self):
         focus = self.checks["focus"]
@@ -101,6 +129,18 @@ class EchoCourseTests(unittest.TestCase):
         focus["routes"]["F031.exception"]["forms"]["B"]["spell"].append({"word": "rich"})
         with self.assertRaisesRegex(ValueError, "prompt count"):
             echo_course.validate(self.course, self.checks)
+
+    def test_mixed_cues_must_not_reveal_follow_ups(self):
+        for direction in ["spell", "read"]:
+            with self.subTest(direction=direction):
+                focus = copy.deepcopy(self.checks["focus"])
+                item = focus["routes"]["F048.roles"]["forms"]["B"][direction][0]
+                if direction == "spell":
+                    item["cue"] = "please excuse the delay"
+                else:
+                    item["lines"][0] = "Please close the gate."
+                with self.assertRaisesRegex(ValueError, "F048.final.B mixed cue reveals .*please"):
+                    echo_course.validate_mixed_cues(focus)
 
     def test_reject_spoken_ownership_and_taught_prompts(self):
         routes = self.checks["focus"]["routes"]

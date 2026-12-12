@@ -33,11 +33,19 @@ class PhonicsAuditTests(unittest.TestCase):
 
     def test_focused_comparisons_preserve_the_original_pools(self):
         focus = self.report["focus"]
-        self.assertEqual(focus["pattern_and_join_count"], 232)
+        self.assertEqual(focus["pattern_and_join_count"], 400)
         self.assertEqual(focus["pattern_and_join_in_card_text"], [])
         self.assertEqual(focus["pattern_and_join_in_core"]["napkin"], "F089.A.spell.0")
+        locations = focus["pattern_and_join_locations"]
+        self.assertEqual(focus["pattern_and_join_in_practice_sentences"], [])
+        self.assertEqual(len(focus["still_observation_only"]), 28)
+        self.assertEqual({w: data["core"] for w, data in locations.items() if data["core"]},
+                         focus["pattern_and_join_in_core"])
+        self.assertEqual(len(focus["pattern_and_join_in_core"]), 36)
         other = {word: ref for word, ref in focus["pattern_and_join_in_core"].items()
-                 if not ref.startswith("F089.")}
+                 if locations[word]["focused"].startswith("F032.")}
+        self.assertFalse(any(v["focused"].startswith("F034.") and w in {"age", "stage"}
+                             for w, v in locations.items()))
         self.assertEqual(other, {"age": "F034.A.read.0", "stage": "F034.A.read.1"})
         self.assertEqual(focus["secondary_terms"], 76)
         self.assertEqual(focus["secondary_in_pilot_teaching"], [])

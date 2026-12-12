@@ -52,24 +52,81 @@ def reserved():
     return words
 
 
-# Every mixed visit is a sequence of existing pattern IDs. The order can vary by form.
+# A mixed visit orders focused checks. Word-specific applications remain practice only.
 MIXED_GROUPS = {
     "F007.all": "a e i o u", "F009.common": "final voiced",
     "F024.w": "tw sw st", "F024.s": "sn sp sm", "F024.k": "sc sk",
     "F030.end": "ck kTeam kConsonant", "F031.end": "tch chTeam chConsonant",
     "F032.end": "dge geVowel geConsonant",
+    "F034.g": "hard soft exception gu",
+    "F036.silent": "mb gn stle",
+    "F036.letters": "bt lk sten quietS quietL",
+    "F037.sounds": "ch sh k",
+    "F038.gh": "igh g f quiet",
+    "F039.endings": "voiced ture variants",
+    "F041.ll": "all oll doll full dull",
+    "F042.first": "firstA firstI firstO firstE firstU",
+    "F042.position": "one lastU",
+    "F048.final": "ve short s z roles",
 }
 APPLICATION_WORDS = {
     "F009.initial": {"xenon", "xylem", "xylitol", "xylophone"},
     "F030.ic": {"clinic", "comic", "fabric", "topic"},
     "F030.icking": {"mimicking", "picnicking", "frolicking", "panicking"},
     "F031.exception": {"rich", "much", "such", "which"},
+    "F034.gu": {"guitar", "guild", "guilt", "guinea"},
+    "F036.bt": {"debt", "subtle", "doubt", "debtor"},
+    "F036.lk": {"chalk", "stalk", "yolk", "folk"},
+    "F036.sten": {"fasten", "glisten", "moisten", "hasten"},
+    "F036.quietS": {"island", "aisle", "isle", "debris"},
+    "F036.quietL": {"calm", "palm", "calf", "half"},
+    "F038.g": {"gherkin", "ghoul", "ghastly", "ghost"},
+    "F038.f": {"cough", "tough", "rough", "laugh"},
+    "F038.quiet": {"dough", "through", "bought", "though"},
+    "F039.variants": {"treasure", "version", "measure", "leisure"},
+    "F041.oll": {"toll", "scroll", "stroll", "poll"},
+    "F041.doll": {"doll", "dollar", "dollhouse", "pollen"},
+    "F041.full": {"pull", "bull", "full", "bulldog"},
+    "F041.dull": {"dull", "hull", "gull", "lull"},
+    "F042.one": {"hi", "she", "go", "he"},
+    "F042.lastU": {"menu", "tofu", "emu", "guru"},
+    "F048.short": {"glove", "love", "shove", "dove"},
+    "F048.roles": {"house", "use", "excuse", "close"},
 }
+
+# Identical spellings can represent different sounds or syllable structures. Pin each
+# selected set independently of form order so a replacement needs an explicit review.
+CONTEXT_PATTERNS = {
+    "F034.hard": "gallop game gas goal golf gown gulch gulp",
+    "F034.soft": "general generous genie gentle genuine gerbil gesture ginger",
+    "F034.exception": "gear geese giddy gift giggle gills girder girl",
+    "F036.mb": "comb crumb limb numb plumb thumb tomb womb",
+    "F036.stle": "bristle bustle castle jostle nestle rustle thistle trestle",
+    "F036.gn": "align assign benign campaign feign foreign malign resign",
+    "F037.ch": "cheer chest chick chill chime chin chip chop",
+    "F037.k": "chameleon character chemist chlorine choir choral chrome chronic",
+    "F037.sh": "chalet champagne chandelier chaperone charade chateau chic chute",
+    "F038.igh": "bright flight knight right sigh slight thigh tight",
+    "F039.voiced": "collision conclusion division erosion explosion fusion invasion occasion",
+    "F039.ture": "capture creature fracture future lecture mixture sculpture texture",
+    "F041.all": "call fall gall hall mall squall stall wall",
+    "F042.firstA": "agent apron bacon favor lady major navy vacant",
+    "F042.firstE": "decent fever legal meter recent secret sequence veto",
+    "F042.firstI": "fiber item pilot private tidy tiger timer title",
+    "F042.firstO": "bonus frozen moment over photo pony soda total",
+    "F042.firstU": "cubic duty humid pupil ruby student tuna tutor",
+    "F048.ve": "brave cave drive five grove hive pave wave",
+    "F048.s": "case crease goose lease loose moose pulse rinse",
+    "F048.z": "cheese hose noise nose please rise tease wise",
+}
+
+# Contextual applications show an unmarked sentence, never the helper cue.
+CONTEXT_LINES = {"dollar": 1, "bull": 1, "hull": 1, "dove": 1, "use": 2, "close": 2}
 
 
 def validate_mixed(groups):
     require(set(groups) == set(MIXED_GROUPS), "Missing mixed visit")
-    pattern_keys = set()
+    members = set()
     for group, record in groups.items():
         expected = {group.split(".")[0] + "." + part for part in MIXED_GROUPS[group].split()}
         require(set(record) == {"title", "A", "B"} and isinstance(record["title"], str)
@@ -79,12 +136,15 @@ def validate_mixed(groups):
             require(isinstance(items, list) and len(items) == len(expected)
                     and set(items) == expected, group + " mixed membership")
         require(record["A"] != record["B"], group + " vary the order")
-        pattern_keys.update(expected)
-    return pattern_keys
+        require(not members & expected, group + " duplicate visit membership")
+        members.update(expected)
+    return members
 
 
 def matches_pattern(key, word):
     """Check the printed feature. A helper still judges the actual reading or spelling."""
+    if key in CONTEXT_PATTERNS:
+        return word in CONTEXT_PATTERNS[key].split()
     parent, feature = key.split(".")
     if parent == "F007":
         return re.fullmatch(r"[b-df-hj-np-tv-z]" + feature + r"[b-df-hj-np-tv-z]", word)
@@ -103,6 +163,21 @@ def matches_pattern(key, word):
         return re.search(endings[feature] + "$", word)
     return {"initial": word.startswith("sh"), "final": word.endswith("sh"),
             "aw": "aw" in word, "au": "au" in word}[feature]
+
+
+def validate_mixed_cues(focus):
+    """An earlier phrase or learner sentence must not supply another target on that form."""
+    for group, order in focus["mixed"].items():
+        for form in "AB":
+            entries = [focus["routes"][key] for key in order[form]]
+            paired = {item["word"] for entry in entries if entry["kind"] == "pattern"
+                      for prompts in entry["forms"][form].values() for item in prompts}
+            for entry in entries:
+                for direction, prompts in entry["forms"][form].items():
+                    for item in prompts:
+                        text = item["cue"] if direction == "spell" else " ".join(item.get("lines", []))
+                        leaked = (tokens(text.replace("’", "'")) - {item["word"]}) & paired
+                        require(not leaked, f"{group}.{form} mixed cue reveals {sorted(leaked)}")
 
 
 def validate_secondary(cards, review_only):
@@ -156,7 +231,8 @@ def validate_focus(focus, known, core):
     }
     expected_keys = {parent + "." + part: kind for parent, (kind, parts) in expected.items()
                      for part in parts.split()}
-    expected_keys.update(dict.fromkeys(validate_mixed(focus["mixed"]), "pattern"))
+    members = validate_mixed(focus["mixed"])
+    expected_keys.update(dict.fromkeys(members - APPLICATION_WORDS.keys(), "pattern"))
     expected_keys.update(dict.fromkeys(APPLICATION_WORDS, "application"))
     require(set(focus["routes"]) == set(expected_keys), "Incomplete focused routes")
     held = set(re.findall(r"^\| (O\d\d|L[A-Z]|F\d{3}) \| [^|]+ \| Hold \|",
@@ -182,6 +258,8 @@ def validate_focus(focus, known, core):
         parent, feature = key.split(".")
         kind = entry["kind"]
         require(kind == expected_keys[key] and set(entry["forms"]) == {"A", "B"}, key)
+        related = "F119" if key == "F039.ture" else None
+        require(entry.get("related") == related and (not related or related in known), key + " related lesson")
         require(all(isinstance(entry[k], str) and entry[k].strip()
                     for k in ("title", "teach", "transfer", "criterion")), key)
         examples.update(tokens((entry["teach"] + " " + entry["transfer"]).replace("’", "'")))
@@ -192,6 +270,14 @@ def validate_focus(focus, known, core):
                 for item in prompts:
                     word, cue = item["word"], item["cue"]
                     require(isinstance(word, str) and word.strip() and isinstance(cue, str) and cue.strip(), key)
+                    if kind == "application" and word in CONTEXT_LINES:
+                        lines = item.get("lines")
+                        require(direction == "read" and isinstance(lines, list)
+                                and len(lines) == len(set(lines)) == CONTEXT_LINES[word]
+                                and all(isinstance(line, str) and word in tokens(line) for line in lines),
+                                key + " learner context")
+                    else:
+                        require("lines" not in item, key + " unexpected learner context")
                     if direction == "spell" and kind != "mapping":
                         require(word in cue.split(), key + " context")
                     if kind == "play":
@@ -232,6 +318,7 @@ def validate_focus(focus, known, core):
     require(not leaked, f"Focused prompt in a teaching card {sorted(leaked)}")
     terms, secondary_examples = validate_secondary(focus["secondary"], deferred)
     require(not independent & (terms | secondary_examples), "Secondary material repeats a focused check")
+    validate_mixed_cues(focus)
 
 
 def validate(course, bank):

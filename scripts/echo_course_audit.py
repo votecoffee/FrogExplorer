@@ -34,8 +34,15 @@ def focused_overlap(focus, targets, pools):
         for form, record in card["forms"].items():
             for item in [record["word"], *record["read"], record["term"]]:
                 pilot_terms[item] = f"{key}.{form}"
-    # Restrict the comparison to complete pattern and joining words. Choice sentences,
-    # play, letter tasks and intentional same-word recall require different evidence.
+    # Keep sentences displayed for word practice distinct from adult-only cues.
+    displayed = defaultdict(set)
+    for key, route in focus["routes"].items():
+        for form, tasks in route["forms"].items():
+            for item in tasks.get("read", []):
+                for line in item.get("lines", []):
+                    for word in words(line):
+                        displayed[word].add(f"{key}.{form}.read")
+    # Restrict the paired comparison to complete pattern and joining words.
     prompts = {}
     for key, route in focus["routes"].items():
         if route["kind"] not in {"pattern", "join"}:
@@ -44,7 +51,17 @@ def focused_overlap(focus, targets, pools):
             for direction, items in tasks.items():
                 for i, item in enumerate(items):
                     prompts[item["word"]] = f"{key}.{form}.{direction}.{i}"
+    locations = {}
+    for word, prompt in sorted(prompts.items()):
+        found = [name for name, pool in pools.items()
+                 if name != "other routes combined" and word in pool]
+        if word in targets or word in displayed or found:
+            locations[word] = {"focused": prompt, "core": targets.get(word), "pools": found,
+                               "practice_sentences": sorted(displayed.get(word, []))}
     return {
+        "pattern_and_join_locations": locations,
+        "pattern_and_join_in_practice_sentences": sorted(prompts.keys() & displayed.keys()),
+        "still_observation_only": focus["review_only"],
         "secondary_terms": len(pilot_terms),
         "secondary_in_core": {w: targets[w] for w in sorted(pilot_terms.keys() & targets.keys())},
         "secondary_in_pilot_teaching": sorted(pilot_terms.keys() & pilot_teaching),
