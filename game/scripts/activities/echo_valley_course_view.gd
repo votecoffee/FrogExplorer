@@ -6,6 +6,14 @@ const TOPICS := {
  "F050.spell":{"activity":"dictation","topic":"long-a-ai"},
 }
 const LABELS := {"read":"Reading", "spell":"Spelling", "meaning":"Written choice"}
+const FOCUSED_MENUS := {
+ "course_focused":{"title":"Focused checks", "kinds":["pattern", "join", "ownership"],
+  "instruction":"Choose one skill to practice or sample with a helper."},
+ "course_applications":{"title":"Word applications", "kinds":["application"],
+  "instruction":"Choose a short reading or spelling activity."},
+ "course_recall":{"title":"Word recall", "kinds":["recall"],
+  "instruction":"Helper, face the screen toward yourself before choosing a word."},
+}
 const KEY_HINTS := {
  "F050":"Listen for long A together, or look for ai in the spelling.",
  "F089":"Check that both closed parts stay in order. Allow the learner’s usual pronunciation.",
@@ -20,6 +28,7 @@ var check_targets: Array[String] = []
 var check_chapter := 0
 var form_parent := "course"
 var focused_form_id := ""
+var recall_direction := "read"
 var result_lessons: Array = []
 var result_directions: Array = []
 var result_mixed_title := ""
@@ -40,11 +49,9 @@ func show_home() -> void:
  _button("My Course Plan", _show_plan)
  if state.draft.is_empty():
   _button("Choose a course check · with a helper", _start_picker)
-  var ids := state.catalog.focused_checks.keys()
-  if ids.any(func(id: String) -> bool: return not state.catalog.is_application(id)):
-   _button("Focused checks · with a helper", _show_focused_checks)
-  if ids.any(func(id: String) -> bool: return state.catalog.is_application(id)):
-   _button("Word applications · with a helper", _show_focused_checks.bind("", true))
+  for mode: String in FOCUSED_MENUS:
+   if not _focused_menu_entries(state, mode).is_empty():
+    _button(FOCUSED_MENUS[mode].title + " · with a helper", _show_focused_checks.bind("", mode))
   if not state.catalog.mixed_visits.is_empty():
    _button("Mixed visits · with a helper", _show_mixed_visits)
  else:
@@ -67,9 +74,12 @@ func back() -> void:
   "course_form":
    match form_parent:
     "course_picker": _show_picker()
-    "course_focused": _show_focused_checks(focused_form_id)
-    "course_applications": _show_focused_checks(focused_form_id, true)
+    "course_focused", "course_applications": _show_focused_checks(focused_form_id, form_parent)
     _: _show_lesson(lesson_id, lesson_parent)
+  "course_recall_form":
+   _show_focused_checks(focused_form_id, "course_recall")
+  "course_recall_confirm":
+   _show_recall_form(focused_form_id, recall_direction)
   "course_mixed_form":
    _show_mixed_visits(focused_form_id)
   "course_results":
@@ -90,6 +100,7 @@ func back() -> void:
    match lesson_parent:
     "course_plan": _show_plan()
     "course_results": _show_results()
+    "course_recall_form": _show_recall_form(lesson_id, recall_direction)
     _: _choose_form([lesson_id], form_parent)
   _:
    show_home()
@@ -277,18 +288,21 @@ func _remove_check_target(id: String) -> void:
  check_targets.erase(id)
  _show_picker()
 
-func _show_focused_checks(selected := "", applications := false) -> void:
- var mode := "course_applications" if applications else "course_focused"
- _begin(mode, "Word applications" if applications else "Focused checks", "Word Study Course")
- var instruction := "Choose a short reading or spelling activity." if applications else "Choose one skill to practice or sample with a helper."
- panel._label(panel.body, instruction, 21)
+func _focused_menu_entries(state: State, mode: String) -> Array:
+ var kinds: Array = FOCUSED_MENUS[mode].kinds
+ return state.catalog.focused_checks.keys().filter(func(id: String) -> bool:
+  return state.catalog.focused_checks[id].kind in kinds)
+
+func _show_focused_checks(selected := "", mode := "course_focused") -> void:
+ var menu: Dictionary = FOCUSED_MENUS[mode]
+ _begin(mode, menu.title, "Word Study Course")
+ panel._label(panel.body, menu.instruction, 21)
  var state: State = panel.journal.course
  var first: Button
  var previous: Button
- for id: String in state.catalog.focused_checks:
-  if state.catalog.is_application(id) != applications:
-   continue
-  var button := _button(state.catalog.title(id), _choose_form.bind([id], mode))
+ for id: String in _focused_menu_entries(state, mode):
+  var action := _show_recall_form.bind(id) if mode == "course_recall" else _choose_form.bind([id], mode)
+  var button := _button(state.catalog.title(id), action)
   if first == null:
    first = button
   if id == selected:
@@ -297,6 +311,51 @@ func _show_focused_checks(selected := "", applications := false) -> void:
   _restore_focused_button(previous)
  elif first != null:
   first.grab_focus()
+
+func _show_recall_form(id: String, direction := "read") -> void:
+ focused_form_id = id
+ var state: State = panel.journal.course
+ _begin("course_recall_form", state.catalog.title(id), "Word recall")
+ panel._label(panel.body, "Choose one direction for this word. The helper records one attempt.", 22)
+ var modes := OptionButton.new()
+ modes.name = "RecallDirections"
+ modes.custom_minimum_size.y = 43
+ _add_check_mode(modes, "Reading aloud", ["read"])
+ _add_check_mode(modes, "Spelling on paper", ["spell"])
+ modes.select(0 if direction == "read" else 1)
+ panel.body.add_child(modes)
+ _button("First sample · Form A", func() -> void: _start_recall(id, "A", modes.get_selected_metadata()[0]))
+ var later := _button("Later-day recall · Form B",
+  func() -> void: _confirm_recall(id, modes.get_selected_metadata()[0]))
+ var date_note: Label = panel._label(panel.body, "", 17, panel.MINT)
+ var update_later := func(_index: int) -> void:
+  recall_direction = modes.get_selected_metadata()[0]
+  var earlier := state.earlier_recall_day(id, recall_direction)
+  later.disabled = earlier.is_empty()
+  date_note.text = "Earlier Form A sample · %s" % earlier if not earlier.is_empty() else (
+   "Form B opens on a later day after a Form A attempt in this direction.")
+ modes.item_selected.connect(update_later)
+ update_later.call(modes.selected)
+ _button("Open this practice with a helper",
+  func() -> void: _show_focus_practice(id, "course_recall_form", recall_direction))
+ modes.grab_focus()
+
+func _confirm_recall(id: String, direction: String) -> void:
+ var state: State = panel.journal.course
+ var earlier := state.earlier_recall_day(id, direction)
+ if earlier.is_empty():
+  _show_recall_form(id, direction)
+  return
+ recall_direction = direction
+ _begin("course_recall_confirm", "Later-day recall · " + LABELS[direction], "Word recall setup")
+ panel._label(panel.body, "Earlier Form A sample · %s" % earlier, 21, panel.MINT)
+ panel._label(panel.body, "Offer one unaided attempt. If the word was already seen or cued today, mark it as rehearsal.", 21)
+ _button("Confirm later day and start Form B", _start_recall.bind(id, "B", direction, true))
+ panel.back_button.grab_focus()
+
+func _start_recall(id: String, form: String, direction: String, later_confirmed := false) -> void:
+ if panel.journal.course.start_recall(id, form, direction, later_confirmed):
+  _show_prompt()
 
 func _show_mixed_visits(selected := "") -> void:
  _begin("course_mixed", "Mixed visits", "Word Study Course")
@@ -356,7 +415,12 @@ func _show_focus_practice(id: String, parent: String, direction := "") -> void:
  _begin("course_focus_practice", caption, back_text)
  panel._label(panel.body, "Practice together", 21, panel.GOLD)
  panel._label(panel.body, entry.teach, 23)
- panel._label(panel.body, "Try it in context" if state.catalog.is_application(id) else "Try it in another word", 21, panel.GOLD)
+ var practice_label := "Try it in another word"
+ if state.catalog.is_application(id):
+  practice_label = "Try it in context"
+ elif state.catalog.is_recall(id):
+  practice_label = "Practice remembering this word"
+ panel._label(panel.body, practice_label, 21, panel.GOLD)
  panel._label(panel.body, entry.transfer, 23)
  panel.back_button.grab_focus()
  if state.record_exposure(entry.teach + " " + entry.transfer):
@@ -424,6 +488,8 @@ func _show_prompt(show_key := false, show_parts := false) -> void:
  var kind := "Dictation" if spelling else ("Written choice" if written else "Read aloud")
  var phase := " · Follow-up" if item.index == 1 else ""
  var title := "Course check · Form %s · %s%s" % [state.draft.form, kind, phase]
+ if state.catalog.is_recall(item.lesson):
+  title = "Word recall · Form %s · %s" % [state.draft.form, kind]
  if not state.mixed_group().is_empty():
   var position: int = state.draft.lessons.find(item.lesson) + 1
   title = "Mixed visit · Form %s · %s · %d of %d%s" % [state.draft.form, kind, position, state.draft.lessons.size(), phase]
@@ -609,9 +675,9 @@ func _show_results(message := "") -> void:
    panel._label(panel.body, "%s · %s" % [state.catalog.title(id), LABELS[direction]], 22, panel.GOLD)
    if not visits.is_empty():
     _button("View focused visits", _show_focused_visits.bind(id, direction))
-   if state.catalog.is_application(id):
+   if state.catalog.prompt_count(id) == 1:
     if not visits.is_empty():
-     _show_application_outcome(state, id, direction, visits.back())
+     _show_word_outcome(state, id, direction, visits.back())
     continue
    var part_review := state.catalog.is_join(id) and _latest_visit_has_mark(visits, "C")
    var meaning_review := state.catalog.is_ownership(id) and _latest_visit_has_mark(visits, "M")
@@ -658,7 +724,7 @@ func _show_results(message := "") -> void:
      exact.name = "CourseFocus_" + id + "_" + direction
      exact.disabled = added
 
-func _show_application_outcome(state: State, id: String, direction: String, visit: Variant) -> void:
+func _show_word_outcome(state: State, id: String, direction: String, visit: Variant) -> void:
  if visit is Dictionary and visit.get("items") is Array and visit.items.size() == 1:
   var item: Variant = visit.items[0]
   if item is Dictionary:
@@ -666,7 +732,12 @@ func _show_application_outcome(state: State, id: String, direction: String, visi
    if item.get("rehearsal") == true:
     outcome = "Rehearsal"
    if not outcome.is_empty():
-    panel._label(panel.body, "Latest visit · %s" % outcome, 17, panel.MINT)
+    var caption := "Latest visit"
+    if state.catalog.is_recall(id):
+     caption = "Later word recall" if visit.get("form") == "B" else "First word sample"
+    panel._label(panel.body, "%s · %s" % [caption, outcome], 17, panel.MINT)
+    if visit.has("earlier_sample_day"):
+     panel._label(panel.body, "Earlier Form A sample · %s" % visit.earlier_sample_day, 17)
  _button("Open guided practice", _show_focus_practice.bind(id, "course_results", direction))
  var saved := id + "." + direction in state.goals
  var keep := _button("Saved in My Course Plan" if saved else "Keep this activity in My Course Plan", _save_goal.bind(id, direction, true))
@@ -693,7 +764,9 @@ func _show_focused_visits(id: String, direction: String) -> void:
    if item is Dictionary and options.has(item.get("mark")):
     labels.append("Rehearsal" if item.get("rehearsal") == true else options[item.mark])
   var at: Variant = visit.get("at")
-  var date := Time.get_date_string_from_unix_time(int(at)) if at is int or at is float else ""
+  var date: String = visit.get("day", "") if state.catalog.is_recall(id) else ""
+  if date.is_empty() and (at is int or at is float):
+   date = Time.get_date_string_from_unix_time(int(at))
   panel._label(panel.body, "Form %s · %s\n%s" % [visit.get("form", ""), date, " / ".join(labels)], 19)
  panel.back_button.grab_focus()
 

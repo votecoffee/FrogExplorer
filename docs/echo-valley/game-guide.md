@@ -76,6 +76,8 @@ The three F109 ownership routes offer paper dictation and a written-choice direc
 
 **Mixed visits** use the authored order for the chosen form and one reading or spelling direction. The open draft stores that order so the player can resume the exact item after restart. A paired check keeps its own follow-up rules and an application stays a single example. Finishing early saves completed checks separately and leaves unfinished checks open for a later visit.
 
+**Word recall** uses the exact word in all forms and offers one direction per visit. Form B requires a dated, unaided Form A attempt on an earlier local day in that direction and separate helper confirmation. The game remembers words shown that day and the helper can also flag a word that was seen or cued. Visit history keeps the earlier sample date, direction and each attempt. Guided practice and My Course Plan remain choices for the family.
+
 Add an optional course entry beside Word Study Check in [the Learning Center panel](../../game/scripts/activities/echo_valley_panel.gd). Keep the existing check available. Build F050 and F089 with private dictation and unmarked reading prompts. Use the existing panel’s focus, Back, helper reveal and confirmation patterns. No audio or microphone dependency.
 
 | Course result | Existing destination | What still needs the course panel |

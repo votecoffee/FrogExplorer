@@ -13,6 +13,7 @@ var checks: Dictionary = {}
 var focused_checks: Dictionary = {}
 var mixed_visits: Dictionary = {}
 var probe_words: Dictionary = {}
+var recall_words: Dictionary = {}
 var error := ""
 var _words := RegEx.create_from_string("[a-z]+(?:[-'][a-z]+)*'?")
 
@@ -33,6 +34,7 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  focused_checks.clear()
  mixed_visits.clear()
  probe_words.clear()
+ recall_words.clear()
  error = "The Word Study Course data could not be opened."
  if not course is Dictionary or not bank is Dictionary or course.get("version") != 1 or bank.get("version") != 1:
   return false
@@ -74,8 +76,11 @@ func is_ownership(id: String) -> bool:
 func is_application(id: String) -> bool:
  return focused_checks.get(id, {}).get("kind") == "application"
 
+func is_recall(id: String) -> bool:
+ return focused_checks.get(id, {}).get("kind") == "recall"
+
 func prompt_count(id: String) -> int:
- return 1 if is_application(id) else 2
+ return 1 if is_application(id) or is_recall(id) else 2
 
 func title(id: String) -> String:
  var entry: Dictionary = focused_checks[id] if focused_checks.has(id) else lessons[id]
@@ -139,7 +144,7 @@ func _index_focused_checks(section: Variant) -> void:
   var entry: Variant = section.routes[key]
   if not key is String or key.count(".") != 1 or not lessons.has(key.get_slice(".", 0)) or key.ends_with("."):
    continue
-  if not entry is Dictionary or entry.get("kind") not in ["pattern", "join", "ownership", "application"]:
+  if not entry is Dictionary or entry.get("kind") not in ["pattern", "join", "ownership", "application", "recall"]:
    continue
   if not _has_text(entry, ["title","teach","transfer","criterion"]) or not entry.get("forms") is Dictionary:
    continue
@@ -147,6 +152,8 @@ func _index_focused_checks(section: Variant) -> void:
   if not bank.is_empty():
    focused_checks[key] = entry
    probe_words.merge(bank)
+   if entry.kind == "recall":
+    recall_words.merge(bank)
  _index_mixed_visits(section.get("mixed"))
 
 func _index_mixed_visits(entries: Variant) -> void:
@@ -166,7 +173,8 @@ func _focused_words(forms: Dictionary, kind: String) -> Dictionary:
  var targets := {}
  var words := {}
  var routes := OWNERSHIP_DIRECTIONS if kind == "ownership" else DIRECTIONS
- var count := 1 if kind == "application" else 2
+ var recall := kind == "recall"
+ var count := 1 if kind == "application" or recall else 2
  for form: String in FORMS:
   var directions: Variant = forms.get(form)
   if not directions is Dictionary:
@@ -181,7 +189,7 @@ func _focused_words(forms: Dictionary, kind: String) -> Dictionary:
     if direction == "meaning" and not _valid_written_choice(item):
      return {}
     var word := normalize_word(item.answer if direction == "meaning" else item.word)
-    if tokens(word) != [word] or targets.has(word):
+    if tokens(word) != [word] or (not targets.is_empty() and targets.has(word) != recall):
      return {}
     if item.has("lines"):
      if kind != "application" or direction != "read" or not _valid_context_lines(item.lines, word):

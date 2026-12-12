@@ -507,6 +507,10 @@ practice for **My Course Plan**.
 Choose **Mixed visits** to try a short set of related checks in one
 direction. You can pause the visit or finish with the completed checks.
 Results and practice choices stay separate for each skill.
+Choose **Word recall** for a single word in reading or paper spelling.
+Try Form A with a helper, then return on a later day for Form B in the
+same direction. The helper can mark recent practice as rehearsal,
+review both dated visits, and choose guided practice for **My Course Plan**.
 
 After finishing the same check again, choose **Compare attempts** from its
 results on the starter checks. Listening compares patterns, and the other

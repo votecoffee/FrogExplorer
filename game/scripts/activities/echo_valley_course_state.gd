@@ -11,6 +11,7 @@ var draft: Dictionary = {}
 var observations: Dictionary = {}
 var focused_visits: Dictionary = {}
 var exposures: Dictionary = {}
+var recall_exposure_days: Dictionary = {}
 var goals: Array[String] = []
 var unreadable: Variant = null
 
@@ -22,6 +23,38 @@ func start(form: String, lessons: Array, directions: Array = Catalog.DIRECTIONS)
   return false
  draft = _make_draft(form, lessons, directions)
  return true
+
+func start_recall(id: String, form: String, direction: String, later_confirmed := false) -> bool:
+ if not available() or not draft.is_empty() or not catalog.is_recall(id) or form not in Catalog.FORMS or direction not in Catalog.DIRECTIONS:
+  return false
+ var earlier := ""
+ if form == "B":
+  earlier = earlier_recall_day(id, direction)
+  if earlier.is_empty() or not later_confirmed:
+   return false
+ draft = _make_draft(form, [id], [direction])
+ if form == "B":
+  draft.earlier_sample_day = earlier
+ return true
+
+func earlier_recall_day(id: String, direction: String) -> String:
+ if not catalog.is_recall(id) or direction not in Catalog.DIRECTIONS:
+  return ""
+ var today := Time.get_date_string_from_system()
+ var expected := catalog.prompt(id, "A", direction, 0)
+ var latest := ""
+ for visit: Variant in focused_visits.get(_route(id, direction), []):
+  if not visit is Dictionary or visit.get("version") != 1 or visit.get("form") != "A":
+   continue
+  var day: Variant = visit.get("day")
+  var items: Variant = visit.get("items")
+  if not day is String or day.length() != 10 or day >= today or day <= latest or not items is Array or items.size() != 1:
+   continue
+  var item: Variant = items[0]
+  if item is Dictionary and item.get("id") == expected.id and item.get("word") == expected.word and (
+   item.get("presented") == true and item.get("rehearsal") == false and item.get("mark") in ["I", "H"]):
+   latest = day
+ return latest
 
 func start_mixed(group: String, form: String, direction: String) -> bool:
  if not available() or not draft.is_empty() or form not in Catalog.FORMS or direction not in Catalog.DIRECTIONS:
@@ -52,10 +85,10 @@ func record_exposure(text: String) -> bool:
   return false
  var changed := false
  var item := next_prompt()
+ var today := Time.get_date_string_from_system()
  for word: String in catalog.tokens(text):
-  if catalog.probe_words.has(word) and not exposures.has(word):
-   exposures[word] = true
-   changed = true
+  if catalog.probe_words.has(word):
+   changed = _remember_word(word, today) or changed
   if not item.is_empty() and shown(item) and not rehearsal(item) and _target_word(item) == word:
    draft.shown[item.id] = true
    changed = true
@@ -83,25 +116,38 @@ func present() -> bool:
  var item := next_prompt()
  if item.is_empty() or draft.shown.has(item.id):
   return false
- draft.shown[item.id] = exposures.has(_target_word(item))
- _remember_prompt(item)
+ var today := Time.get_date_string_from_system()
+ var word := _target_word(item)
+ if catalog.is_recall(item.lesson):
+  draft.shown[item.id] = recall_exposure_days.get(word) == today
+ else:
+  draft.shown[item.id] = exposures.has(word)
+ _remember_prompt(item, today)
  return true
 
 func _target_word(item: Dictionary) -> String:
  return Catalog.normalize_word(item.answer if item.direction == "meaning" else item.word)
 
-func _remember_prompt(item: Dictionary) -> void:
- exposures[_target_word(item)] = true
+func _remember_word(word: String, day: String) -> bool:
+ var changed := not exposures.has(word)
+ exposures[word] = true
+ if catalog.recall_words.has(word) and not day.is_empty() and recall_exposure_days.get(word) != day:
+  recall_exposure_days[word] = day
+  changed = true
+ return changed
+
+func _remember_prompt(item: Dictionary, day := "") -> void:
+ _remember_word(_target_word(item), day)
  var text := ""
  if item.direction == "meaning":
   for option: String in item.options:
-   exposures[Catalog.normalize_word(option)] = true
+   _remember_word(Catalog.normalize_word(option), day)
   text = item.word
  elif item.direction == "read":
   text = " ".join(item.get("lines", []))
  for word: String in catalog.tokens(text):
   if catalog.probe_words.has(word):
-   exposures[word] = true
+   _remember_word(word, day)
 
 func shown(item: Dictionary) -> bool:
  return not draft.is_empty() and draft.shown.has(item.id)
@@ -159,6 +205,8 @@ func mark_options(lesson: String) -> Dictionary:
   return MARKS.merged(OWNERSHIP_MARKS, true)
  if catalog.is_application(lesson):
   return MARKS.merged({"H":"Word needs practice"}, true)
+ if catalog.is_recall(lesson):
+  return MARKS.merged({"H":"Word needs practice", "R":"Already seen or cued today"}, true)
  return MARKS
 
 func can_mark(item: Dictionary, code: String) -> bool:
@@ -179,6 +227,8 @@ func mark(code: String) -> bool:
  if item.is_empty() or not can_mark(item, code):
   return false
  var marks: Array = draft.marks.get(item.route, [])
+ if code == "R":
+  draft.shown[item.id] = true
  marks.append(code)
  draft.marks[item.route] = marks
  return true
@@ -202,7 +252,7 @@ func finish(at: int, completed_only := false) -> bool:
    var marks: Array = draft.marks[route]
    if catalog.focused_checks.has(lesson):
     _record_focused_visit(lesson, direction, marks, at)
-    if catalog.is_application(lesson) or "C" in marks or "M" in marks:
+    if catalog.prompt_count(lesson) == 1 or "C" in marks or "M" in marks:
      continue
     if marks[0] == "H" and marks != ["H","H"] and observations.get(route, {}).get("marks") == ["H","H"]:
      continue
@@ -239,6 +289,10 @@ func _record_focused_visit(lesson: String, direction: String, marks: Array, at: 
  var route := _route(lesson, direction)
  var visits: Array = focused_visits.get(route, [])
  var visit := {"version":1,"focus":lesson,"direction":direction,"form":draft.form,"at":at,"items":items}
+ if catalog.is_recall(lesson):
+  visit.day = Time.get_date_string_from_system()
+  if draft.has("earlier_sample_day"):
+   visit.earlier_sample_day = draft.earlier_sample_day
  if not mixed_group().is_empty():
   visit.mixed_group = mixed_group()
  visits.append(visit)
@@ -256,13 +310,14 @@ func snapshot() -> Variant:
  if unreadable != null:
   return unreadable
  return {"version":1,"draft":draft,"observations":observations,"focused_visits":focused_visits,
-  "exposures":exposures.keys(),"goals":goals}
+  "exposures":exposures.keys(),"recall_exposure_days":recall_exposure_days,"goals":goals}
 
 func restore(value: Variant) -> void:
  draft = {}
  observations.clear()
  focused_visits = {}
  exposures.clear()
+ recall_exposure_days.clear()
  goals.clear()
  unreadable = null
  if value == null:
@@ -274,6 +329,11 @@ func restore(value: Variant) -> void:
   for word: Variant in value.exposures:
    if word is String and catalog.probe_words.has(word):
     exposures[word] = true
+ if value.get("recall_exposure_days") is Dictionary:
+  for word: Variant in value.recall_exposure_days:
+   var day: Variant = value.recall_exposure_days[word]
+   if exposures.has(word) and catalog.recall_words.has(word) and day is String and day.length() == 10:
+    recall_exposure_days[word] = day
  if value.get("focused_visits") is Dictionary:
   for route: Variant in value.focused_visits:
    if route is String and value.focused_visits[route] is Array:
@@ -289,7 +349,7 @@ func restore(value: Variant) -> void:
    if not key is String:
     continue
    var parts: PackedStringArray = key.rsplit(".", true, 1)
-   if parts.size() != 2 or not catalog.has_check(parts[0]) or catalog.is_application(parts[0]) or parts[1] not in catalog.directions_for(parts[0]):
+   if parts.size() != 2 or not catalog.has_check(parts[0]) or catalog.prompt_count(parts[0]) == 1 or parts[1] not in catalog.directions_for(parts[0]):
     continue
    var row: Variant = value.observations[key]
    if not row is Dictionary or row.get("form") not in Catalog.FORMS:
@@ -307,8 +367,16 @@ func _restore_draft(value: Variant) -> void:
  var group: Variant = value.get("mixed_group", "")
  if not group is String:
   return
+ var lessons: Variant = value.get("lessons")
+ var recall: bool = lessons is Array and lessons.size() == 1 and lessons[0] is String and catalog.is_recall(lessons[0])
+ var earlier: Variant = value.get("earlier_sample_day")
  if group.is_empty():
-  if not _valid_check(value.get("lessons"), directions):
+  if recall:
+   if not directions is Array or directions.size() != 1 or directions[0] not in Catalog.DIRECTIONS:
+    return
+   if value.form == "B" and (not earlier is String or earlier != earlier_recall_day(lessons[0], directions[0]) or earlier.is_empty()):
+    return
+  elif not _valid_check(lessons, directions):
    return
  elif not (catalog.mixed_visits.has(group) and catalog.valid_mixed_order(value.get("lessons"))
    and directions is Array and directions.size() == 1 and directions[0] in Catalog.DIRECTIONS):
@@ -316,6 +384,8 @@ func _restore_draft(value: Variant) -> void:
  if not value.get("marks") is Dictionary or not value.get("shown") is Dictionary:
   return
  draft = _make_draft(value.form, value.lessons, directions)
+ if recall and value.form == "B":
+  draft.earlier_sample_day = earlier
  if not group.is_empty():
   draft.mixed_group = group
  var checked: Variant = value.get("checked_parts")
@@ -355,7 +425,7 @@ func _route(lesson: String, direction: String) -> String:
 
 func _valid_check(lessons: Variant, directions: Variant) -> bool:
  if not lessons is Array or lessons.is_empty() or lessons.size() > MAX_TARGETS or not (
-  lessons.all(func(id: Variant) -> bool: return id is String and catalog.has_check(id) and lessons.count(id) == 1)):
+  lessons.all(func(id: Variant) -> bool: return id is String and catalog.has_check(id) and not catalog.is_recall(id) and lessons.count(id) == 1)):
   return false
  if not directions is Array or directions.is_empty() or not (
   directions.all(func(direction: Variant) -> bool: return direction in Catalog.CHECK_DIRECTIONS and directions.count(direction) == 1)):

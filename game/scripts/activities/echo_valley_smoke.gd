@@ -1282,7 +1282,8 @@ func check_focused_menu_navigation(panel: Control, applications := false) -> voi
  var scroll := panel.body.get_parent() as ScrollContainer
  var entries: Array[Node] = panel.body.find_children("*", "Button", false, false)
  var catalog = panel.journal.course.catalog
- var count: int = catalog.focused_checks.keys().filter(func(id: String) -> bool: return catalog.is_application(id) == applications).size()
+ var count: int = catalog.focused_checks.keys().filter(func(id: String) -> bool:
+  return not catalog.is_recall(id) and catalog.is_application(id) == applications).size()
  var title := "word applications" if applications else "focused checks"
  check(entries.size() >= (22 if applications else 29) and entries.size() == count,
   "The game lists all published %s" % title)
@@ -1568,6 +1569,107 @@ func check_word_applications(panel: Control, path: String) -> void:
  check(state.start("A", ["F030.ic"]) and state.present() and state.mark("H")
   and state.next_prompt().get("direction") == "read" and state.next_prompt().get("index") == 0,
   "In a two-direction application, a spelling difficulty advances to the first reading item")
+ panel.journal = saved
+ panel.open_station("lesson")
+
+func check_word_recall(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".word-recall"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ var id := "F124.said"
+ var route := id + ".spell"
+ var historical_day := "2000-01-01"
+ var catalog = state.catalog
+ var ids: Array = catalog.focused_checks.keys().filter(func(key_id: String) -> bool: return catalog.is_recall(key_id))
+ check(ids.size() >= 25 and id in ids and "F075.through" in ids,
+  "The word recall catalog includes the irregular word lists and vowel examples")
+ if id not in ids:
+  return
+ var course: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "course.json"))
+ var bank: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "checks.json"))
+ var invalid := state.Catalog.new()
+ bank.focus.routes[id].forms.B.read[0].word = "say"
+ check(invalid.load_pair(course, bank) and not invalid.has_check(id) and invalid.has_check("F125.friend"),
+  "Changing the word across forms excludes only the invalid recall activity")
+ check(not state.start("A", [id], ["spell"]) and not state.start_recall(id, "A", "meaning")
+  and not state.start_recall(id, "B", "spell", true), "Recall requires its one-direction setup and a prior sample for Form B")
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Word recall")
+ check(panel.mode == "course_recall" and panel.body.find_children("*", "Button", false, false).size() == ids.size(),
+  "Word recall lists its own authored activities")
+ click(panel, catalog.title(id))
+ var picker: OptionButton = panel.body.get_node("RecallDirections")
+ await pad(JOY_BUTTON_DPAD_RIGHT)
+ check(picker.get_selected_metadata() == ["spell"] and find_button(panel, "Later-day recall").disabled,
+  "The D-pad selects paper spelling and Form B remains disabled before Form A")
+ await pad(JOY_BUTTON_DPAD_DOWN)
+ await pad(JOY_BUTTON_A)
+ var initial := state.next_prompt()
+ var label_text := func() -> Array:
+  return panel.body.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+ check(initial.get("word") == "said" and initial.get("direction") == "spell" and "said" not in label_text.call(),
+  "Form A starts with one spelling word and the helper key is covered")
+ click(panel, "Show helper word")
+ click(panel, "Independent")
+ var first: Dictionary = state.focused_visits.get(route, [{}])[0]
+ check(state.draft.is_empty() and state.observations.is_empty() and state.goals.is_empty() and first.get("form") == "A"
+  and first.get("day") == Time.get_date_string_from_system() and not state.start_recall(id, "B", "spell", true),
+  "A first sample saves one dated visit without a second word, suggested goal, or same-day Form B")
+ if first.is_empty():
+  panel.journal = saved
+  return
+ first.day = historical_day
+ state.recall_exposure_days.said = historical_day
+ check(state.earlier_recall_day(id, "spell") == historical_day and state.earlier_recall_day(id, "read").is_empty()
+  and not state.start_recall(id, "B", "spell"), "A dated sample qualifies only the matching direction and requires confirmation")
+ panel.course_view.show_home()
+ click(panel, "Word recall")
+ click(panel, catalog.title(id))
+ check(find_button(panel, "Later-day recall").disabled, "The current direction has no earlier reading sample")
+ await pad(JOY_BUTTON_DPAD_RIGHT)
+ click(panel, "Later-day recall")
+ check(panel.mode == "course_recall_confirm" and state.draft.is_empty(), "Form B setup waits for the helper to confirm")
+ await key(KEY_ESCAPE)
+ check(panel.mode == "course_recall_form" and not find_button(panel, "Later-day recall").disabled,
+  "Back from confirmation restores the spelling direction")
+ click(panel, "Later-day recall")
+ click(panel, "Confirm later day and start Form B")
+ click(panel, "Show helper word")
+ check(state.draft.get("earlier_sample_day") == historical_day and not state.rehearsal(state.next_prompt()),
+  "The earlier sample is linked and the same planned word can be recalled without a rehearsal mark")
+ await key(KEY_ESCAPE)
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ panel.journal = reopened
+ state = reopened.course
+ check(state.draft.get("earlier_sample_day") == historical_day and state.next_prompt().get("id") == "focus.1.F124.said.B.spell.0"
+  and not state.rehearsal(state.next_prompt()), "Restart preserves the later visit, exact prompt, and presentation status")
+ click(panel, "Resume course check")
+ click(panel, "Show helper word")
+ click(panel, "Word needs practice")
+ var visits: Array = state.focused_visits[route]
+ check(visits.size() == 2 and visits[1].earlier_sample_day == historical_day and visits[1].items[0].mark == "H"
+  and state.draft.is_empty() and state.observations.is_empty() and state.goals.is_empty(),
+  "Later difficulty ends the visit without a follow-up or an automatic practice choice")
+ click(panel, "View focused visits")
+ check(label_text.call().any(func(value: String) -> bool: return value.contains("Form A · " + historical_day))
+  and label_text.call().any(func(value: String) -> bool: return value.contains("Form B · ")),
+  "Reading the visit history shows both dates for the exact word and direction")
+ await key(KEY_ESCAPE)
+ click(panel, "Keep this activity in My Course Plan")
+ check(state.goals == [route] and Journal.new().course.earlier_recall_day(id, "spell").is_empty(),
+  "Practice is an explicit choice, and another player has no earlier sample")
+ check(state.start_recall(id, "B", "spell", true) and state.present() and state.rehearsal(state.next_prompt())
+  and state.mark("R"), "A repeated word today is rehearsal and the helper can flag a cued attempt")
+ state.finish(1234)
+ check(state.focused_visits[route].back().items[0].rehearsal, "Rehearsal is saved with the exact visit")
+ var through := "F075.through"
+ check(state.record_exposure("The frog jumped through the ring.") and state.start_recall(through, "A", "read")
+  and state.present() and state.rehearsal(state.next_prompt()), "Other course text can make a same-day recall rehearsal")
  panel.journal = saved
  panel.open_station("lesson")
 
@@ -3180,6 +3282,7 @@ func run() -> void:
  await check_joining_course(panel, path)
  await check_ownership_course(panel, path)
  await check_word_applications(panel, path)
+ await check_word_recall(panel, path)
  await check_mixed_course_visits(panel, path)
  await check_focused_menu_navigation(panel)
  await check_focused_menu_navigation(panel, true)
