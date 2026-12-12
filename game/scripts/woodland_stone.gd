@@ -2,19 +2,78 @@ extends RefCounted
 
 const Forms = preload("res://scripts/woodland_forms.gd")
 const NAMES := [&"Granite",&"Slate",&"Sandstone"]
-const TONES := [Color(.51,.48,.44),Color(.31,.36,.39),Color(.63,.45,.31)]
+const TONES := [Color("#908b82"),Color("#68727a"),Color("#aa906a")]
+const SURFACES := ["res://assets/woodland/stone_rounded.png","res://assets/woodland/stone_fractured.png"]
+const RADII := [Vector3(.56,.53,.51),Vector3(.63,.35,.55),Vector3(.60,.43,.54)]
+const BEVELS := [8.0,15.0,11.0]
 
-static func material(kind: int, moss: float) -> ShaderMaterial:
+static func material(kind: int, moss: float, ground_level := -100.0, water_level := 0.0) -> ShaderMaterial:
  var stone := ShaderMaterial.new()
  stone.shader = preload("res://shaders/woodland_stone.gdshader")
  stone.set_shader_parameter("stone_type",kind)
  stone.set_shader_parameter("base_tone",TONES[kind])
  stone.set_shader_parameter("moss_cover",moss)
+ stone.set_shader_parameter("ground_level",ground_level)
+ stone.set_shader_parameter("water_level",water_level)
+ var texture: String = SURFACES[0 if kind<2 else 1]
+ if ResourceLoader.exists(texture):
+  stone.set_shader_parameter("surface_scan",load(texture))
  return stone
 
-static func rock_mesh(kind: int, phase: float) -> ArrayMesh:
+static func rock_mesh(kind: int, phase: float, detail := 3, radii := Vector3.ZERO) -> ArrayMesh:
+ var random := RandomNumberGenerator.new()
+ random.seed = 3013+roundi(phase*1937.0)
+ var planes: Array[Vector4] = []
+ var faces := [Vector3.UP,Vector3.DOWN,Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK,
+  Vector3(1,.59,.86),Vector3(-.83,.67,1),Vector3(1,.63,-.67),Vector3(-1,.82,-.74),
+  Vector3(.69,-1,.60),Vector3(-.51,-1,-.74)]
+ for face: Vector3 in faces:
+  var normal := (face+Vector3(random.randf_range(-.19,.19),random.randf_range(-.17,.17),
+   random.randf_range(-.19,.19))).normalized()
+  var distance := random.randf_range(.86,1.11)
+  planes.append(Vector4(normal.x,normal.y,normal.z,distance))
+ var axes: Vector3 = RADII[kind] if radii.is_zero_approx() else radii
+ var corners := [Vector3.RIGHT,Vector3.BACK,Vector3.LEFT,Vector3.FORWARD]
+ var triangles := PackedVector3Array()
+ for index in corners.size():
+  var current: Vector3 = corners[index]
+  var next: Vector3 = corners[(index+1)%corners.size()]
+  triangles.append_array([Vector3.UP,current,next,Vector3.DOWN,next,current])
+ for level in detail:
+  var refined := PackedVector3Array()
+  for index in range(0,triangles.size(),3):
+   var a := triangles[index]
+   var b := triangles[index+1]
+   var c := triangles[index+2]
+   var ab := (a+b).normalized()
+   var bc := (b+c).normalized()
+   var ca := (c+a).normalized()
+   refined.append_array([a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca])
+  triangles = refined
+ var bevel: float = BEVELS[kind]
+ var noise := FastNoiseLite.new()
+ noise.seed = random.randi_range(0,100000)
+ noise.frequency = 1.0
+ noise.fractal_octaves = 2
+ var cached := {}
  var surface := Forms.start()
- var height := [.55,.37,.47]
- var width := [.52,.61,.57]
- Forms.cluster(surface,Vector3.ZERO,Vector3(width[kind],height[kind],.51),phase,Color.WHITE,9,5)
+ surface.set_color(Color.WHITE)
+ for direction in triangles:
+  if not cached.has(direction):
+   var pressure := 0.0
+   for plane in planes:
+    var facing := Vector3(plane.x,plane.y,plane.z).dot(direction)
+    pressure += pow(maxf(0.0,facing/plane.w),bevel)
+   var point := direction*pow(pressure,-1.0/bevel)
+   var chip := noise.get_noise_3dv(point*6.3)
+   var weathering := noise.get_noise_3dv(point*2.8)
+   var relief := .062*weathering+.043*chip
+   if kind>0:
+    # Short, uneven bedding ledges break the silhouette on the exposed sides.
+    var stratum := point.y*(3.8 if kind==1 else 2.7)+point.x*.45+weathering*.22+phase
+    var ledge := smoothstep(.02,.21,fposmod(stratum,1.0))
+    relief -= (1.0-ledge)*.092*(1.0-absf(direction.y))
+   point *= 1.0+relief
+   cached[direction] = point*axes
+  surface.add_vertex(cached[direction])
  return Forms.finish(surface)

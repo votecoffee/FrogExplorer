@@ -17,6 +17,7 @@ def base_assets(project):
     bundled = [project / entry["path"] for entry in inventory["files"]]
     for folder in ("audio", "rides"):
         bundled.extend((project / "assets" / folder).glob("*"))
+    bundled.extend((project / "assets/woodland").rglob("*"))
     # Godot extracts these textures when it imports the bundled frog GLBs.
     bundled.extend((project / "assets/frogs").glob("*.png"))
     return sorted({path for path in bundled if path.suffix.lower() in IMPORTABLE})

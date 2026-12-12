@@ -390,11 +390,6 @@ func _rocks() -> void:
   Vector3(91, 2.0, -26), Vector3(86, 3.2, -11), Vector3(87.5, 1.7, -7.4),
   Vector3(61, 2.8, 2.7), Vector3(57.5, 1.9, 4.4), Vector3(44, 2.3, -1.6),
   Vector3(26, 2.9, -18.5), Vector3(-22, 3.5, 14), Vector3(-50, 3, -38)]
- var exposed := []
- var mossy := []
- for kind in Stone.NAMES.size():
-  exposed.append(Stone.material(kind,.26))
-  mossy.append(Stone.material(kind,.77))
  for index in quarry.size():
   var rock: Vector3 = quarry[index]
   var kind := index%Stone.NAMES.size()
@@ -402,9 +397,11 @@ func _rocks() -> void:
   var mesh := MeshInstance3D.new()
   mesh.name = "%s_%02d"%[Stone.NAMES[kind],index]
   mesh.mesh = Stone.rock_mesh(kind,float(index)*1.9)
-  mesh.material_override = mossy[kind] if index%4<2 else exposed[kind]
+  var bed := terrain_pose(Vector2(rock.x,rock.z)).origin.y
+  var moss := .42+.31*sin(index*1.7+.6)
+  mesh.material_override = Stone.material(kind,moss,global_position.y+bed,global_position.y)
   var basis := Basis.from_euler(Vector3(.19*sin(index*1.72),index*2.4,.26*cos(index))).scaled_local(scale)
-  mesh.transform = Transform3D(basis, Vector3(rock.x, ground_at.call(rock.x, rock.z) + scale.y * .23, rock.z))
+  mesh.transform = Transform3D(basis,Vector3(rock.x,bed+scale.y*.14,rock.z))
   formation.add_child(mesh)
   mesh.create_convex_collision()
 

@@ -19,7 +19,7 @@ import bootstrap
 from bootstrap import unpack,platform_key
 from build_ros_windows import link_game, stage_game
 import build_windows_portable as portable
-from prepare_windows_game import cache_is_current
+from prepare_windows_game import base_assets, cache_is_current
 
 
 class AssetImportTests(unittest.TestCase):
@@ -328,6 +328,18 @@ class WorkspaceSettingsTests(unittest.TestCase):
 
 
 class WindowsLaunchImportTests(unittest.TestCase):
+    def test_woodland_textures_are_checked_by_the_warm_launcher(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "assets.json").write_text('{"files":[]}', encoding="utf-8")
+            game = root / "game"
+            texture = game / "assets/woodland/stone_rounded.png"
+            texture.parent.mkdir(parents=True)
+            texture.write_bytes(b"synthetic PNG")
+            texture.with_suffix(".png.import").touch()
+            with patch("prepare_windows_game.ROOT", root), patch("prepare_windows_game.MANIFEST", "assets.json"):
+                self.assertEqual(base_assets(game), [texture])
+
     def test_warm_base_imports_are_reused_until_an_input_or_output_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             game = Path(directory)

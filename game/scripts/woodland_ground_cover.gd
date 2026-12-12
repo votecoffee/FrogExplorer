@@ -3,6 +3,7 @@ extends Node3D
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
+const Stone = preload("res://scripts/woodland_stone.gd")
 const LITTER_NAMES := {
  Trees.OAK:&"OakLeafLitter", Trees.PINE:&"PineNeedleLitter",
  Trees.BIRCH:&"BirchLeafLitter", Trees.WILLOW:&"WillowLeafLitter",
@@ -132,9 +133,8 @@ func _waterline_debris() -> void:
    var frame := Transform3D((contact.basis*twist).scaled_local(axes),contact.origin+contact.basis.y*.019)
    wood.append(frame)
    wood_colors.append(Color("#594b3a").lerp(Color("#9a8770"),rng.randf()))
- var surface := Forms.start()
- Forms.cluster(surface,Vector3.ZERO,Vector3(.48,.39,.55),.24,Color.WHITE,7,4)
- _batch(&"ShorePebbleBars",Forms.finish(surface),_material(Color.WHITE),stones,stone_colors)
+ var cobble := Stone.rock_mesh(0,.24,1,Vector3(.48,.38,.53))
+ _batch(&"ShorePebbleBars",cobble,_material(Color.WHITE),stones,stone_colors)
  var weathered := _material(Color.WHITE)
  weathered.albedo_texture = bark_color
  const BASE := .052

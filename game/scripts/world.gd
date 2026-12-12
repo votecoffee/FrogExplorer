@@ -188,8 +188,8 @@ func _ready():
  expansion.lily_landing_center = Vector2(lily_fly_pad.position.x,lily_fly_pad.position.z)
  _woodland(expansion)
  _cover_terrain(terrain)
- _details()
- _pond_gravel()
+ _details(expansion)
+ _pond_gravel(expansion)
  _flies()
  _pond_margin(expansion)
  vegetation = WoodlandVegetation.new()
@@ -1020,24 +1020,29 @@ func _shore_objects():
  fungi.mount(log,profile,417,WoodlandFungi.TURKEY_TAIL,.29,-.08,cylinder.radial_segments)
  fungi.mount(log,profile,417,WoodlandFungi.PUFFBALL,.65,-PI*.5,cylinder.radial_segments)
 
- var mesh=SphereMesh.new()
- mesh.radius=.38;mesh.height=.64;mesh.radial_segments=9;mesh.rings=5
- var stone=mesh_instance(mesh,Stone.material(0,.62),
-  Vector3(-2.85,ground_height(-2.85,.68)+.06,.68))
+ var bed: float = ground_height(-2.85,.68)
+ var mesh := Stone.rock_mesh(0,1.41,3,Vector3(.385,.316,.355))
+ var stone: MeshInstance3D = mesh_instance(mesh,Stone.material(0,.67,global_position.y+bed,global_position.y+WATER),
+  Vector3(-2.85,bed+.037,.68))
  stone.name="BankBoulder"
  _add_solid(stone)
  _bank_ledge()
 
 func _bank_ledge():
- # The submerged base and steep face meet a bevel beneath the walkable top.
+ # Keep the walkable top and outer silhouette while cutting visible recesses between beds.
  var outline=PackedVector2Array([Vector2(-.62,-.39),Vector2(.40,-.48),Vector2(.66,-.26),
   Vector2(.64,.28),Vector2(.35,.43),Vector2(-.33,.51),Vector2(-.71,.31),Vector2(-.79,-.04)])
- var heights=[-.74,.17,.24]
- var widths=[1.09,1.0,.87]
+ var heights=[-.74,-.515,-.478,-.437,-.269,-.228,-.126,-.093,.028,.071,.17,.24]
+ var widths=[1.09,1.058,1.015,1.055,1.026,.987,1.018,.981,1.007,.967,1.0,.87]
  var rings:Array[PackedVector3Array]=[]
  for tier in heights.size():
   var ring=PackedVector3Array()
-  for point in outline:ring.append(Vector3(point.x*widths[tier],heights[tier],point.y*widths[tier]))
+  for side in outline.size():
+   var point: Vector2 = outline[side]
+   var edge_height: float = heights[tier]
+   if tier>0 and tier<heights.size()-2:
+    edge_height += .014*sin(side*1.87+tier*.37)
+   ring.append(Vector3(point.x*widths[tier],edge_height,point.y*widths[tier]))
   rings.append(ring)
  var tool=SurfaceTool.new()
  tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1059,16 +1064,23 @@ func _bank_ledge():
    tool.set_uv(Vector2(vertex.x,vertex.z)*1.8)
    tool.add_vertex(vertex)
  tool.generate_normals()
- var rock := Stone.material(1,.57)
+ var rock := Stone.material(1,.56,-100.0,global_position.y+WATER)
  var ledge=mesh_instance(tool.commit(),rock,Vector3(-1.32,0,-2.42))
  ledge.name="BankLedge"
  _add_solid(ledge)
 
-func _details():
- stone_mesh=SphereMesh.new();stone_mesh.radial_segments=8;stone_mesh.rings=4
+func _details(expansion: WoodlandExpansion):
+ stone_mesh=Stone.rock_mesh(0,.38,2,Vector3(.46,.42,.48))
+ var stones: Array[Transform3D] = []
+ var hues := PackedColorArray()
  for i in range(130):
   var a=rng.randf_range(0,TAU);var r=rng.randf_range(.98,1.30);var x=cos(a)*POND.x*r;var z=sin(a)*POND.y*r;var s=rng.randf_range(.035,.13)
-  mesh_instance(stone_mesh,material("stone%d"%(i%3),[Color(.34,.34,.27),Color(.28,.30,.24),Color(.43,.40,.31)][i%3]),Vector3(x,ground_height(x,z)+s*.25,z),Vector3(s,s*.6,s*1.2))
+  var support := expansion.terrain_pose(Vector2(x,z))
+  var stretch := Vector3(s,s*(.53+.18*sin(i*1.17)),s*(1.02+.34*sin(i*2.86)))
+  var basis := (support.basis*Basis(Vector3.UP,i*2.40)).scaled_local(stretch)
+  stones.append(Transform3D(basis,support.origin+support.basis.y*s*.11))
+  hues.append([Color("#686762"),Color("#50565a"),Color("#827862")][i%3].lightened(.13*sin(i*2.17)))
+ _small_stones("PondBankPebbles",stones,hues)
  var mm:=MultiMesh.new()
  mm.transform_format=MultiMesh.TRANSFORM_3D
  mm.mesh=Plants.mesh_for(Plants.DRY_SEDGE,Plants.material())
@@ -1085,7 +1097,7 @@ func _details():
  add_child(sedges)
  _shore_objects()
 
-func _pond_gravel() -> void:
+func _pond_gravel(expansion: WoodlandExpansion) -> void:
  var gravel_rng := RandomNumberGenerator.new()
  gravel_rng.seed = 7031
  var stones: Array[Transform3D] = []
@@ -1095,15 +1107,19 @@ func _pond_gravel() -> void:
   var radial := gravel_rng.randf_range(.69, .995)
   var x := cos(angle) * POND.x * radial
   var z := sin(angle) * POND.y * radial
-  var bed: float = ground_height(x, z)
+  var support := expansion.terrain_pose(Vector2(x,z))
+  var bed := support.origin.y
   var depth := WATER - bed
   if depth < .024 or depth > .33:
    continue
   var size := lerpf(.028, .17, pow(gravel_rng.randf(), 1.9))
   var axes := Vector3(size, size * .53, size * gravel_rng.randf_range(.75, 1.34))
-  var basis := Basis(Vector3.UP, gravel_rng.randf_range(0, TAU)).scaled_local(axes)
-  stones.append(Transform3D(basis, Vector3(x, bed + .14 * size, z)))
-  hues.append(Color(.58, .64, .49).lerp(Color(.90, .78, .62), gravel_rng.randf()))
+  var basis := (support.basis*Basis(Vector3.UP,gravel_rng.randf_range(0,TAU))).scaled_local(axes)
+  stones.append(Transform3D(basis,support.origin+support.basis.y*.105*size))
+  hues.append(Color("#4d5654").lerp(Color("#83775e"),gravel_rng.randf()))
+ _small_stones("PondGravel",stones,hues)
+
+func _small_stones(label: String, stones: Array[Transform3D], hues: PackedColorArray) -> void:
  var gravel := MultiMesh.new()
  gravel.transform_format = MultiMesh.TRANSFORM_3D
  gravel.use_colors = true
@@ -1113,12 +1129,11 @@ func _pond_gravel() -> void:
   gravel.set_instance_transform(i, stones[i])
   gravel.set_instance_color(i, hues[i])
  var bed_stones := MultiMeshInstance3D.new()
- bed_stones.name = "PondGravel"
+ bed_stones.name = label
  bed_stones.multimesh = gravel
  var surface := StandardMaterial3D.new()
- surface.albedo_color = Color("#777361")
  surface.vertex_color_use_as_albedo = true
- surface.roughness = .91
+ surface.roughness = .60 if label=="PondGravel" else .88
  bed_stones.material_override = surface
  bed_stones.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(bed_stones)
@@ -1155,8 +1170,10 @@ func _pond_margin(expansion: WoodlandExpansion) -> void:
  bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(bank)
  var bask := PondWildlife.BASK_POINT
- var rock: MeshInstance3D = mesh_instance(stone_mesh, Stone.material(2,.39),
-  Vector3(bask.x, maxf(.035, ground_height(bask.x, bask.y)), bask.y), Vector3(.57, .11, .48))
+ var bask_mesh := Stone.rock_mesh(2,6.7,3,Vector3(.294,.055,.246))
+ var bask_base := maxf(.035,ground_height(bask.x,bask.y))
+ var rock: MeshInstance3D = mesh_instance(bask_mesh,Stone.material(2,.46,-100.0,global_position.y+WATER),
+  Vector3(bask.x,bask_base+.055-bask_mesh.get_aabb().end.y,bask.y))
  rock.name = "BaskingStone"
 
 func _flies():

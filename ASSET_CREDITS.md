@@ -62,6 +62,17 @@ described in the [New York State DEC Hanging Bog Pond plant survey](https://exta
 
 The rock materials use distinct patterns for granite crystals, slate cleavage,
 and sandstone bedding. [National Park Service rock identification guide](https://home.nps.gov/romo/learn/education/upload/Geology-Teacher-Guide-for-web.pdf#page=48)
+The boulder shapes and shoreline weathering use
+[Deer Creek Woods field photos](https://www.geneseelandtrust.org/news-stories/deercreekwoods11-22)
+and the [Buffalo Museum of Science geology exhibit](https://nyheritage.org/exhibits/what-lies-beneath-exploring-geology-western-new-york)
+as visual references.
+
+`stone_rounded.png` packs diffuse RGB and displacement alpha from
+[Rock 01 by Rob Tuytel](https://polyhaven.com/a/rock_01).
+`stone_fractured.png` packs the same channels from
+[Rock Surface by Amal Kumar](https://polyhaven.com/a/rock_surface).
+Both Poly Haven source materials are CC0. The mesh geometry, strata, soil stains,
+lichen, moss and waterline shading are authored for FrogExplorer.
 
 ## Woodland wildlife references
 

@@ -1,9 +1,13 @@
 shader_type spatial;
 
 uniform int stone_type = 0;
+uniform sampler2D surface_scan : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 base_tone : source_color = vec3(0.57, 0.54, 0.50);
 uniform float moss_cover : hint_range(0.0, 1.0) = 0.55;
+uniform float ground_level = -100.0;
+uniform float water_level = 0.0;
 varying vec3 stone_position;
+varying vec3 stone_normal;
 varying vec3 world_position;
 varying vec3 world_normal;
 
@@ -24,48 +28,78 @@ float grain(vec3 position) {
       mix(hash(cell + vec3(0, 1, 1)), hash(cell + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
+vec4 sample_rock(vec3 p, vec3 normal) {
+ vec3 weights = pow(abs(normal),vec3(4.0));
+ weights /= weights.x + weights.y + weights.z;
+ return texture(surface_scan, p.zy + vec2(0.47,0.19)) * weights.x
+      + texture(surface_scan, p.xz + vec2(0.13,0.76)) * weights.y
+      + texture(surface_scan, p.xy) * weights.z;
+}
+
 void vertex() {
- stone_position = VERTEX * vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+ vec3 dimensions = vec3(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz),length(MODEL_MATRIX[2].xyz));
+ stone_position = VERTEX * dimensions;
+ stone_normal = normalize(NORMAL / max(dimensions,vec3(0.001)));
  world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
  world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
 void fragment() {
+ vec3 n = normalize(stone_normal);
  vec3 p = stone_position + vec3(0.27, 0.71, 0.38);
- float coarse = grain(p * 3.2);
- float fine = grain(p * 45.0);
- float mineral = grain(p * 18.7);
- vec3 tone = base_tone;
- float relief = fine * 0.0017;
+ vec4 scan = sample_rock(p * (stone_type==2 ? 0.91 : 1.34), n);
+ float coarse = grain(p * 2.4);
+ float grit = grain(p * 68.0);
+ float luminance = dot(scan.rgb,vec3(0.25,0.58,0.17));
+ vec3 tone = mix(scan.rgb,base_tone * (0.51 + 0.95 * luminance),0.53);
+ float relief = (scan.a - 0.5) * (stone_type==2 ? 0.027 : 0.014) + grit * 0.0016;
+
  if (stone_type == 0) {
-  // Dark mica, pale feldspar and translucent quartz in an interlocking matrix.
-  float crystals = grain(p * 32.0 + vec3(fine * 0.65));
-  float mica = 1.0 - smoothstep(0.25, 0.44, crystals);
-  float quartz = smoothstep(0.57, 0.76, crystals + 0.11 * coarse);
-  tone = mix(base_tone * (0.86 + 0.31 * mineral), vec3(0.10, 0.11, 0.105), mica * 0.73);
-  tone = mix(tone, vec3(0.64, 0.60, 0.55), quartz * 0.61);
-  relief += crystals * 0.0021;
- } else if (stone_type == 1) {
-  float plane = p.y * 26.0 + 0.83 * p.x + 0.55 * coarse;
-  float seam = 1.0 - smoothstep(0.02, 0.25, abs(sin(plane)));
-  float vein = 1.0 - smoothstep(0.012, 0.085, abs(fract(p.x * 0.60 + p.z * 0.42 + 0.14 * coarse) - 0.5));
-  tone *= (0.77 + coarse * 0.38) * (1.0 - 0.32 * seam);
-  tone += vec3(0.20, 0.18, 0.15) * vein * smoothstep(0.38, 0.58, coarse);
-  relief += 0.0038 * (1.0 - seam);
+  // Small mineral flecks and a partly exposed quartz seam beneath the weathered crust.
+  float fleck = grain(p * 83.0 + vec3(scan.a * 0.3));
+  float visible = 1.0 - smoothstep(0.35,1.1,length(fwidth(p * 83.0)));
+  tone *= 0.91 + 0.19 * coarse + visible * 0.34 * (fleck - 0.5);
+  float joint = p.y + .29 * p.x - .24 * p.z + .064 * (coarse - .5);
+  float seam = 1.0 - smoothstep(.009,.029,abs(fract(joint * 0.55 + 0.13) - 0.5));
+  tone = mix(tone,vec3(0.55,0.51,0.45),seam * smoothstep(.46,.73,coarse) * .53);
  } else {
-  float bedding = p.y * 14.0 + 0.61 * coarse;
-  float beds = 0.49 + 0.31 * sin(bedding) + 0.16 * sin(2.9 * bedding);
-  tone = mix(base_tone * 0.55, base_tone * 1.21, beds) * (0.78 + 0.36 * fine);
-  relief += beds * 0.004;
+  // Keep the sediment lines narrow and irregular, with larger breaks between beds.
+  float layer = (p.y + .13 * p.x - .055 * p.z + .052 * (coarse - .5)) * (stone_type==1 ? 13.1 : 6.4);
+  layer += 0.18 * sin(layer * 0.91) + 0.099 * sin(layer * 2.45);
+  float phase = fract(layer);
+  float aa = min(fwidth(layer),0.25);
+  float bedding = 1.0 - smoothstep(0.05,0.18 + aa,min(phase,1.0 - phase));
+  float stratum = hash(vec3(floor(layer),3.0,6.0));
+  float exposed = 1.0 - smoothstep(.50,.97,abs(n.y));
+  float breakup = mix(.32,1.0,smoothstep(.24,.76,coarse)) * mix(.54,1.0,stratum);
+  tone *= 0.88 + 0.23 * stratum * exposed + 0.10 * coarse;
+  tone *= 1.0 - bedding * exposed * breakup * (stone_type==1 ? .43 : .36);
+  relief -= (stone_type==1 ? .013 : .016) * bedding * exposed * breakup;
+  if (stone_type==1) {
+   float quartz = 1.0 - smoothstep(0.012,0.036,abs(p.x + p.z * .68 - p.y * .24 - .63 + .045 * coarse));
+   tone = mix(tone,vec3(.53,.51,.45),quartz * .49);
+  }
  }
- float upward = smoothstep(-0.09, 0.77, normalize(world_normal).y);
- float lichen_noise = grain(world_position * 2.3 + vec3(0.0, 4.0, 1.0));
- float lichen = smoothstep(0.58, 0.66, lichen_noise + 0.16 * (mineral - 0.5)) * (0.32 + 0.68 * upward);
- float moss = smoothstep(0.31, 0.63, coarse + 0.25 * upward) * upward * moss_cover;
- tone = mix(tone, mix(vec3(0.26, 0.32, 0.21), vec3(0.51, 0.52, 0.37), fine), lichen * 0.63);
- ALBEDO = mix(tone, vec3(0.13, 0.19, 0.073) * (0.86 + 0.36 * fine), moss);
- ROUGHNESS = 0.81 + 0.14 * moss;
- // Use the screen-space surface gradient to reveal grain at frog height.
+
+ float damp_height = world_position.y - water_level + .045 * (coarse - .5);
+ float wet = 1.0 - smoothstep(.008,.127,damp_height);
+ float algae = (1.0 - smoothstep(.013,.118,abs(damp_height + .022))) * smoothstep(.35,.66,coarse);
+ float dust = (1.0 - smoothstep(.012,.34,world_position.y - ground_level)) * (.29 + .35 * coarse);
+ vec3 up = normalize(world_normal);
+ float shelf = smoothstep(.02,.85,up.y);
+ float colonies = grain(p * 8.4 + vec3(coarse * 1.36,2.5,1.7));
+ float lichen = smoothstep(.68,.80,colonies + .12 * (grit - .5)) * (0.62 + 0.38 * shelf) * (1.0 - wet);
+ float moss = moss_cover * smoothstep(.43,.68,coarse + .16 * shelf + .12 * (colonies - .5)) * shelf * (1.0 - .95 * wet);
+ tone = mix(tone,vec3(.39,.42,.28) * (.83 + .28 * grit),lichen * .78);
+ tone = mix(tone,vec3(.16,.125,.082) * (.73 + .42 * scan.a),dust);
+ tone = mix(tone,vec3(.102,.141,.051) * (.74 + .46 * scan.a + .19 * grit),moss);
+ tone = mix(tone,vec3(.099,.115,.045) * (.62 + .31 * scan.a),algae * .63);
+ ALBEDO = tone * mix(1.0,.56,wet);
+ ROUGHNESS = mix(.85 + .11 * moss,.48,wet);
+ SPECULAR = mix(.24,.39,wet);
+ relief += moss * (grit * .004 + colonies * .005);
+
+ // Perturb the view-space normal from the packed scan height, without moving the collision surface.
  vec3 sx = dFdx(VERTEX);
  vec3 sy = dFdy(VERTEX);
  vec3 rx = cross(sy, NORMAL);
