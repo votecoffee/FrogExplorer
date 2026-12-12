@@ -371,6 +371,13 @@ to move between controls, **Enter / A** to select, **L / Y** to replay the
 current word during an exercise, and **Esc / B** to go back.
 The Learning Center provides ten starter lessons, a placement sampler,
 and spaced review. Lessons, checkpoints, and firefly rewards save locally.
+In the Practice Arcade, pick a pattern and choose **Lily Pad Crossing ·
+jump onto word pads**. Move along the dock with **WASD / left stick**, then
+use **Space / X** to land on the pad with the word you heard. **F / Y**
+replays the word. Each correct landing advances to the next dock.
+**R** resets to the current dock. **F5 / A** returns to the arcade.
+Choose **practice in the panel** to
+play the same exercise from the menu.
 Open **Sound Boxes** in the Practice Arcade to hear a word and add one
 box per sound. **Space / X** adds a box and **L / Y** replays the word.
 Check your count to see the spellings for each sound. You can also open

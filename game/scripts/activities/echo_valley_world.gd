@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Crossing = preload("res://scripts/activities/echo_valley_crossing.gd")
 const DEFAULT_BEACON := Color("#8ccae0")
 const STATIONS := {
  "lesson": {"title":"Learning Center", "at":Vector3(-7.5, 0, -6.5), "trim":"#e9bc7c"},
@@ -48,6 +49,9 @@ static func build(world) -> StandardMaterial3D:
  for id in STATIONS:
   _station(world, id, loam, stone, timber, beacon)
  _grove(world)
+ world.echo_crossing = Crossing.new()
+ world.add_child(world.echo_crossing)
+ world.echo_crossing.build(world)
  return beacon
 
 static func _ground_material(world, mat: StandardMaterial3D, texture_path: String, repeat_scale: float) -> void:

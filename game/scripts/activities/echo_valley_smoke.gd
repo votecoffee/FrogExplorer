@@ -45,6 +45,14 @@ func pad(button_index: JoyButton) -> void:
  await physics_frame
  await process_frame
 
+func hold_key(code: Key, held: bool) -> void:
+ var event := InputEventKey.new()
+ event.keycode = code
+ event.physical_keycode = code
+ event.pressed = held
+ Input.parse_input_event(event)
+ Input.flush_buffered_events()
+
 func find_button(panel: Control, text: String) -> Button:
  for button: Button in panel.body.find_children("*", "Button", true, false):
   if button.text.begins_with(text):
@@ -431,6 +439,98 @@ func check_story_trail(panel: Control) -> void:
  check(labels.any(func(label: Label) -> bool: return label.text == "Sam's Cap · 1 of 2 story questions first try"),
   "Story comprehension appears independently in the progress journal")
 
+func steer_to_pad(crossing: Node3D, choice: int) -> float:
+ var pad: Label3D = crossing.pads[crossing.cursor][choice]
+ var target := pad.global_position.x
+ var move := KEY_A if target < game.pilot.position.x else KEY_D
+ hold_key(move, true)
+ for frame in 110:
+  if absf(game.pilot.position.x - target) < .04:
+   break
+  await physics_frame
+ hold_key(move, false)
+ for frame in 10:
+  await physics_frame
+ hold_key(KEY_W, true)
+ for frame in 13:
+  await physics_frame
+ await key(KEY_SPACE)
+ var highest: float = game.pilot.position.y
+ var prior_cursor: int = crossing.cursor
+ var prior_status: String = crossing.status
+ for frame in 65:
+  highest = maxf(highest, game.pilot.position.y)
+  if crossing.cursor != prior_cursor or crossing.status != prior_status:
+   break
+  await physics_frame
+ hold_key(KEY_W, false)
+ return highest
+
+func choose_crossing_pattern(panel: Control, index: int) -> void:
+ var picker: OptionButton = panel.body.find_children("*", "OptionButton", true, false)[0]
+ picker.select(index)
+ picker.item_selected.emit(index)
+
+func check_world_crossing(panel: Control) -> void:
+ panel.close()
+ var initial_offset: Vector3 = game.woodland.overhead_view_offset
+ game.camera_rig.view_mode = 1
+ panel.open_station("arcade")
+ choose_crossing_pattern(panel, 0)
+ var prior: Dictionary = panel.journal.record("short-a").duplicate()
+ click(panel, "Lily Pad Crossing · jump")
+ var crossing: Node3D = game.woodland.echo_crossing
+ check(crossing.running and not panel.visible and not game.pilot.paused
+  and game.camera_rig.view_mode == 0 and crossing.pads[0][0].visible and not crossing.pads[1][0].visible
+  and not crossing.sign.visible and "Replay word" in game.hud.keyboard_legend.text,
+  "The world crossing closes the menu, focuses the camera and labels the first pair of pads")
+ for frame in 8:
+  await physics_frame
+ await key(KEY_F)
+ check(crossing.voice.stream.resource_path.ends_with("/map.wav") and crossing.cursor == 0,
+  "F replays the shared listening word without submitting a choice")
+ var device: int = game.controls.device
+ game.controls.device = 0
+ crossing.voice.stop()
+ await pad(JOY_BUTTON_Y)
+ game.controls.device = device
+ check(crossing.voice.playing and crossing.cursor == 0, "Gamepad Y replays the same word in the world")
+ var correct_pad: int = crossing.tasks[0].choices.find(crossing.tasks[0].word)
+ var wrong_height := await steer_to_pad(crossing, 1 - correct_pad)
+ check(wrong_height > .45 and crossing.retried and crossing.cursor == 0
+  and crossing.pads[0][1 - correct_pad].modulate == crossing.RETRY_COLOR,
+  "A physical hop onto the wrong pad marks a retry and returns the frog to its dock")
+ for frame in 8:
+  await physics_frame
+ var right_height := await steer_to_pad(crossing, correct_pad)
+ check(right_height > .45 and crossing.cursor == 1 and crossing.independent == 0
+  and crossing.pads[1][0].visible and crossing.voice.stream.resource_path.ends_with("/bat.wav"),
+  "A physical hop onto the matching pad unlocks the next row and plays its word")
+ for frame in 8:
+  await physics_frame
+ game.pilot.reset_position(crossing.to_global(Vector3(0, .04, -crossing.ROW_DISTANCE)))
+ for frame in 8:
+  await physics_frame
+ check(crossing.cursor == 1 and not crossing.retried and "Back on the dock" in crossing.status,
+  "Dropping between the pads returns to the checkpoint without grading the word")
+ for row in range(1, 3):
+  if crossing.cursor != row:
+   break
+  var choice: int = crossing.tasks[row].choices.find(crossing.tasks[row].word)
+  var label: Label3D = crossing.pads[row][choice]
+  game.pilot.reset_position(label.global_position - Vector3.UP * .32)
+  for frame in 16:
+   await physics_frame
+ var progress: Dictionary = panel.journal.record("short-a")
+ check(crossing.finished and crossing.independent == 2 and progress.total == prior.total + 3
+  and progress.independent == prior.independent + 2 and panel.journal.fireflies == 60,
+  "Finishing the physical crossing records the three words and shares the panel's one-time prize")
+ await key(KEY_F5)
+ check(panel.visible and panel.mode == "arcade" and not crossing.running
+  and game.camera_rig.view_mode == 1 and game.woodland.overhead_view_offset == initial_offset
+  and "Feed" in game.hud.keyboard_legend.text,
+  "F5 returns to the Practice Arcade and restores the former camera view")
+
 func check_speech(panel: Control) -> void:
  panel.open_station("speech")
  var picker: OptionButton = panel.body.find_child("MicrophoneDevice", true, false)
@@ -640,7 +740,8 @@ func run() -> void:
  check(panel.journal.finish("short-a", "review", 3, 3, 3, due) == 30 and panel.journal.fireflies == currency + 30
   and int(panel.journal.record("short-a").due) == due + 3 * 86400, "A due independent review earns a bonus and schedules a longer interval")
  panel.open_station("arcade")
- click(panel, "Lily Pad Crossing")
+ choose_crossing_pattern(panel, 0)
+ click(panel, "Lily Pad Crossing · practice in the panel")
  check(panel.mode == "crossing" and panel.round_questions[0].kind == "listen", "Lily Pad Crossing uses the shared listening exercises")
  for i in range(3):
   drive_answer(panel)
@@ -654,14 +755,18 @@ func run() -> void:
  await check_two_syllables(panel)
  await check_story_trail(panel)
  await check_speech(panel)
+ await check_world_crossing(panel)
+ panel.close()
 
  var porch: Vector3 = Outpost.STATIONS.shop.at
  game.pilot.global_position = porch - porch.normalized() * 2.8 + Vector3.UP * .06
  await key(KEY_F5)
  check(panel.mode == "shop", "A station's porch opens the matching panel directly")
- panel.close()
+ panel.open_station("arcade")
+ click(panel, "Lily Pad Crossing · jump")
  await key(KEY_H)
  check(await arrive("home_woodland_pond"), "Home travel returns from Echo Valley")
+ check(game.activities.crossing_lesson < 0, "Travel away releases an unfinished crossing")
  reload = Journal.new()
  reload.load_from(path)
  check(reload.beacon == "amber" and reload.fireflies == 60 and reload.record("short-a").completed

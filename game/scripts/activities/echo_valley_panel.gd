@@ -2,6 +2,7 @@ extends Control
 
 signal dismissed
 signal beacon_changed(color: Color)
+signal crossing_requested(lesson_index: int)
 
 const Curriculum = preload("res://scripts/activities/echo_valley_lessons.gd")
 const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
@@ -322,8 +323,10 @@ func _introduction(index: int) -> void:
 func _arcade() -> void:
  _begin_screen("arcade")
  _label(body, "Pick a pattern for the outpost games.", 25)
- _picker(journal.suggested(curriculum.lessons, _now()))
- _button(body, "Lily Pad Crossing · match the word you hear", func() -> void: _start_round("crossing", selected)).grab_focus()
+ selected = journal.suggested(curriculum.lessons, _now())
+ _picker(selected)
+ _button(body, "Lily Pad Crossing · jump onto word pads", func() -> void: crossing_requested.emit(selected)).grab_focus()
+ _button(body, "Lily Pad Crossing · practice in the panel", func() -> void: _start_round("crossing", selected))
  _button(body, "Word Forge · build the word from tiles", func() -> void: _start_round("forge", selected))
  _button(body, "Sound Boxes · tap once per sound", func() -> void: _start_round("segment", selected))
  _button(body, "Word Dictation · spell the word you hear", func() -> void: _start_round("dictation", selected))
