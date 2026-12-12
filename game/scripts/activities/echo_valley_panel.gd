@@ -253,9 +253,11 @@ func _back() -> void:
   _learning_center()
  elif mode == "speak":
   _introduction(selected)
- elif mode == "sound_check_words":
+ elif mode == "listening_comparison":
+  _placement_summary()
+ elif mode in ["sound_check_words", "sound_check_comparison"]:
   _sound_check_summary()
- elif mode == "spelling_check_words":
+ elif mode in ["spelling_check_words", "spelling_check_comparison"]:
   _spelling_check_summary()
  elif mode in ["sound_check", "spelling_check"]:
   _placement_intro()
@@ -442,6 +444,8 @@ func _sound_check_summary() -> void:
   details.grab_focus()
  _button(actions, "Try again", _sound_check_intro)
  _button(actions, "Practice plan", _practice_plan)
+ if not journal.previous_sound_count_results.is_empty():
+  _button(actions, "Compare attempts", _word_check_comparison.bind("sound_check"))
  var totals: Array = []
  var counts := groups.keys()
  counts.sort()
@@ -460,7 +464,7 @@ func _sound_check_words() -> void:
  _check_results_table(["Word", "You marked", "Sound count"], rows)
  back_button.grab_focus()
 
-func _check_results_table(headers: Array, rows: Array) -> void:
+func _check_results_table(headers: Array, rows: Array, balanced := false) -> void:
  var table := GridContainer.new()
  table.columns = headers.size()
  table.add_theme_constant_override("h_separation", 24)
@@ -469,7 +473,7 @@ func _check_results_table(headers: Array, rows: Array) -> void:
  for column in range(headers.size()):
   var label := _label(table, headers[column], 17, MINT)
   label.autowrap_mode = TextServer.AUTOWRAP_OFF
-  if column == 0:
+  if balanced or column == 0:
    label.size_flags_horizontal = SIZE_EXPAND_FILL
  for row: Array in rows:
   for value in row:
@@ -499,6 +503,8 @@ func _spelling_check_summary() -> void:
   details.grab_focus()
  _button(actions, "Try again", _spelling_check_intro)
  _button(actions, "Practice plan", _practice_plan)
+ if not journal.previous_spelling_check_results.is_empty():
+  _button(actions, "Compare attempts", _word_check_comparison.bind("spelling_check"))
  var totals: Array = []
  for lesson: Dictionary in curriculum.lessons:
   if groups.has(lesson.unit):
@@ -515,7 +521,7 @@ func _spelling_check_words() -> void:
  back_button.text = "Results"
  var rows: Array = []
  for entry: Dictionary in journal.spelling_check_results:
-  var outcome := "Skipped" if entry.attempt.is_empty() else ("Correct" if entry.attempt == entry.word else "Missed")
+  var outcome := Journal.spelling_outcome(entry).capitalize()
   rows.append([entry.word, "—" if entry.attempt.is_empty() else entry.attempt, outcome])
  _check_results_table(["Expected spelling", "You typed", "Result"], rows)
  back_button.grab_focus()
@@ -539,6 +545,8 @@ func _placement_summary() -> void:
   browse.grab_focus()
  _button(actions, "Try again", _placement_intro)
  _button(actions, "Practice plan", _practice_plan)
+ if not journal.previous_placement_results.is_empty():
+  _button(body, "Compare attempts", _listening_comparison)
  var table := GridContainer.new()
  table.columns = 4
  table.add_theme_constant_override("h_separation", 24)
@@ -551,17 +559,56 @@ func _placement_summary() -> void:
   var matched := int(result.get("matched", 0))
   var missed := int(result.get("missed", 0))
   var skipped := int(result.get("skipped", 0))
-  var status := "More answers needed"
-  if matched >= Journal.PLACEMENT_AGREEMENT:
-   status = "Matched twice"
-  elif missed >= Journal.PLACEMENT_AGREEMENT:
-   status = "Practice"
   var title_label := _label(table, lesson.title, 17)
   title_label.autowrap_mode = TextServer.AUTOWRAP_OFF
   title_label.size_flags_horizontal = SIZE_EXPAND_FILL
   var score := "—" if matched + missed == 0 else "%d / %d" % [matched, matched + missed]
-  for value in [score, str(skipped), status]:
+  for value in [score, str(skipped), _listening_outcome(result)]:
    _label(table, value, 17).autowrap_mode = TextServer.AUTOWRAP_OFF
+
+func _listening_outcome(result: Dictionary) -> String:
+ if int(result.get("matched", 0)) >= Journal.PLACEMENT_AGREEMENT:
+  return "Matched twice"
+ if int(result.get("missed", 0)) >= Journal.PLACEMENT_AGREEMENT:
+  return "Practice"
+ return "More answers needed"
+
+func _listening_comparison() -> void:
+ _begin_screen("listening_comparison", "Listening Check  /  Compare attempts")
+ back_button.text = "Results"
+ _label(body, "Listening by pattern", 29, GOLD)
+ _label(body, "Two correct answers mark a match. Two misses suggest practice.")
+ var rows: Array = []
+ for lesson: Dictionary in curriculum.lessons:
+  var previous: Dictionary = journal.previous_placement_results.get(lesson.id, {})
+  var latest: Dictionary = journal.placement_results.get(lesson.id, {})
+  if not previous.is_empty() or not latest.is_empty():
+   rows.append([lesson.title, _listening_outcome(previous) if not previous.is_empty() else "—",
+    _listening_outcome(latest) if not latest.is_empty() else "—"])
+ _check_results_table(["Pattern", "Previous", "Latest"], rows, true)
+ back_button.grab_focus()
+
+func _word_check_comparison(kind: String) -> void:
+ _begin_screen(kind + "_comparison", TITLES[kind] + "  /  Compare attempts")
+ back_button.text = "Results"
+ _label(body, "Words in both attempts", 29, GOLD)
+ var counting := kind == "sound_check"
+ var outcome := Callable(Journal.sound_count_outcome) if counting else Callable(Journal.spelling_outcome)
+ var previous := journal.previous_sound_count_results if counting else journal.previous_spelling_check_results
+ var latest := journal.sound_count_results.duplicate() if counting else journal.spelling_check_results.duplicate()
+ latest.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.word < b.word)
+ var rows: Array = []
+ for entry: Dictionary in latest:
+  var index := previous.find_custom(func(earlier: Dictionary) -> bool:
+   return earlier.word == entry.word and earlier.lesson == entry.lesson and (not counting or earlier.expected == entry.expected))
+  if index >= 0:
+   rows.append([entry.word, str(outcome.call(previous[index])).capitalize(), str(outcome.call(entry)).capitalize()])
+ if rows.is_empty():
+  _label(body, "These attempts have no shared words.")
+ else:
+  _label(body, "Each row pairs the same word. Skips are shown separately.")
+  _check_results_table(["Word", "Previous", "Latest"], rows, true)
+ back_button.grab_focus()
 
 func _practice_plan() -> void:
  _begin_screen("plan")
@@ -1197,12 +1244,12 @@ func _checkpoint() -> void:
 
 func _finish(kind: String) -> void:
  if kind == "spelling_check":
-  journal.spelling_check_results.assign(spelling_check_rows)
+  journal.finish_spelling_check(spelling_check_rows)
   _spelling_check_summary()
   _save_progress()
   return
  if kind == "sound_check":
-  journal.sound_count_results.assign(sound_check_rows)
+  journal.finish_sound_count_check(sound_check_rows)
   _sound_check_summary()
   _save_progress()
   return

@@ -46,6 +46,8 @@ The spelling check shuffles 12 spoken words across all ten starter patterns. Lea
 
 The Learning Center's **Practice plan** brings the three checks together. Each row explains the available evidence and links to the related lesson, Sound Boxes, or Word Dictation. A missing check offers a starting action, and completed checks link to their individual results. The plan is derived from saved results when opened. Scheduled reviews, paused lessons, and the optional practice goal use their own existing rules.
 
+After a completed retake, **Compare attempts** shows the latest and previous result side by side. Listening compares pattern outcomes because the third prompt depends on earlier answers. Sound counting and spelling pair the same words across both attempts and show skips separately from misses. The journal keeps one previous result per check. The first retake after upgrading can use the result that was already saved, and leaving a retake early preserves both completed attempts.
+
 Reviews initially come due the next day. Independent success extends the intervals to three, seven, fourteen, then thirty days. Hints and corrected answers count as practice, and skips carry no penalty. Open the Review Schedule from the Learning Center, Progress, or a review result. Due patterns appear oldest first, and upcoming patterns show their wait times.
 
 Recent Practice shows the topic and UTC date of each saved round, with counts for correct and first-try answers or Decode Trail reference playback. The local journal gains dated entries when rounds finish. Earlier saves retain their lifetime totals.

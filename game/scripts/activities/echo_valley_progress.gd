@@ -29,6 +29,9 @@ var placement := -1
 var placement_results: Dictionary = {}
 var sound_count_results: Array[Dictionary] = []
 var spelling_check_results: Array[Dictionary] = []
+var previous_placement_results: Dictionary = {}
+var previous_sound_count_results: Array[Dictionary] = []
+var previous_spelling_check_results: Array[Dictionary] = []
 var checkpoint: Dictionary = {}
 var recent_rounds: Array[Dictionary] = []
 var practice_goal: Dictionary = {}
@@ -44,19 +47,12 @@ func load_from(save_path: String) -> void:
   return
  fireflies = maxi(0, int(data.get("fireflies", 0)))
  placement = int(data.get("placement", -1))
- if data.get("placement_results") is Dictionary:
-  placement_results = data.placement_results
- sound_count_results.clear()
- if data.get("sound_count_results") is Array:
-  for entry in data.sound_count_results:
-   if entry is Dictionary and entry.has_all(["word", "lesson", "marked", "expected"]):
-    sound_count_results.append({"word":str(entry.word), "lesson":str(entry.lesson),
-     "marked":int(entry.marked), "expected":int(entry.expected)})
- spelling_check_results.clear()
- if data.get("spelling_check_results") is Array:
-  for entry in data.spelling_check_results:
-   if entry is Dictionary and entry.has_all(["word", "lesson", "attempt"]):
-    spelling_check_results.append({"word":str(entry.word), "lesson":str(entry.lesson), "attempt":str(entry.attempt)})
+ placement_results = _read_placement(data.get("placement_results"))
+ previous_placement_results = _read_placement(data.get("previous_placement_results"))
+ sound_count_results = _read_sound_counts(data.get("sound_count_results"))
+ previous_sound_count_results = _read_sound_counts(data.get("previous_sound_count_results"))
+ spelling_check_results = _read_spellings(data.get("spelling_check_results"))
+ previous_spelling_check_results = _read_spellings(data.get("previous_spelling_check_results"))
  beacon = str(data.get("beacon", ""))
  if data.get("skills") is Dictionary:
   skills = data.skills
@@ -98,6 +94,9 @@ func save() -> Error:
   "beacon":beacon, "placement":placement, "placement_results":placement_results,
   "sound_count_results":sound_count_results,
   "spelling_check_results":spelling_check_results,
+  "previous_placement_results":previous_placement_results,
+  "previous_sound_count_results":previous_sound_count_results,
+  "previous_spelling_check_results":previous_spelling_check_results,
   "checkpoint":checkpoint, "recent_rounds":recent_rounds, "practice_goal":practice_goal
  }))
  file.flush()
@@ -108,6 +107,7 @@ func save() -> Error:
  return DirAccess.rename_absolute(ProjectSettings.globalize_path(temp), ProjectSettings.globalize_path(path))
 
 func finish_placement(lessons: Array, results: Dictionary) -> void:
+ previous_placement_results = placement_results
  placement_results = results.duplicate(true)
  var all_matched := true
  for index in lessons.size():
@@ -118,6 +118,41 @@ func finish_placement(lessons: Array, results: Dictionary) -> void:
   all_matched = all_matched and int(result.get("matched", 0)) >= PLACEMENT_AGREEMENT
  placement = lessons.size() if all_matched else -1
 
+func finish_sound_count_check(results: Array[Dictionary]) -> void:
+ previous_sound_count_results = sound_count_results
+ sound_count_results = results.duplicate(true)
+
+func finish_spelling_check(results: Array[Dictionary]) -> void:
+ previous_spelling_check_results = spelling_check_results
+ spelling_check_results = results.duplicate(true)
+
+func _read_placement(value: Variant) -> Dictionary:
+ var results := {}
+ if value is Dictionary:
+  for pattern in value:
+   var row: Variant = value[pattern]
+   if row is Dictionary:
+    results[pattern] = {"matched":int(row.get("matched", 0)), "missed":int(row.get("missed", 0)),
+     "skipped":int(row.get("skipped", 0))}
+ return results
+
+func _read_sound_counts(value: Variant) -> Array[Dictionary]:
+ var results: Array[Dictionary] = []
+ if value is Array:
+  for entry in value:
+   if entry is Dictionary and entry.has_all(["word", "lesson", "marked", "expected"]):
+    results.append({"word":str(entry.word), "lesson":str(entry.lesson),
+     "marked":int(entry.marked), "expected":int(entry.expected)})
+ return results
+
+func _read_spellings(value: Variant) -> Array[Dictionary]:
+ var results: Array[Dictionary] = []
+ if value is Array:
+  for entry in value:
+   if entry is Dictionary and entry.has_all(["word", "lesson", "attempt"]):
+    results.append({"word":str(entry.word), "lesson":str(entry.lesson), "attempt":str(entry.attempt)})
+ return results
+
 static func lesson_index(lessons: Array, id: String) -> int:
  return lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == id)
 
@@ -125,8 +160,7 @@ func sound_check_summary(lessons: Array) -> Dictionary:
  var summary := _check_summary()
  for entry: Dictionary in sound_count_results:
   var expected := int(entry.expected)
-  var marked := int(entry.marked)
-  var outcome := "skipped" if marked < 0 else ("correct" if marked == expected else "missed")
+  var outcome := sound_count_outcome(entry)
   _count_check_outcome(summary, expected, outcome)
   if outcome == "missed" and (summary.sample.is_empty() or expected < int(summary.sample.expected)):
    var index := lesson_index(lessons, entry.lesson)
@@ -140,12 +174,23 @@ func spelling_check_summary(lessons: Array) -> Dictionary:
  for entry: Dictionary in spelling_check_results:
   var index := lesson_index(lessons, entry.lesson)
   var family: String = lessons[index].unit if index >= 0 else "Other"
-  var outcome := "skipped" if entry.attempt.is_empty() else ("correct" if entry.attempt == entry.word else "missed")
+  var outcome := spelling_outcome(entry)
   _count_check_outcome(summary, family, outcome)
   if outcome == "missed" and index >= 0 and (summary.suggestion < 0 or index < summary.suggestion):
    summary.suggestion = index
    summary.sample = entry
  return summary
+
+static func sound_count_outcome(entry: Dictionary) -> String:
+ var marked := int(entry.marked)
+ if marked < 0:
+  return "skipped"
+ return "correct" if marked == int(entry.expected) else "missed"
+
+static func spelling_outcome(entry: Dictionary) -> String:
+ if entry.attempt.is_empty():
+  return "skipped"
+ return "correct" if entry.attempt == entry.word else "missed"
 
 func _check_summary() -> Dictionary:
  return {"groups":{}, "totals":{"correct":0, "missed":0, "skipped":0}, "suggestion":-1, "sample":{}}

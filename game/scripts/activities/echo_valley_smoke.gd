@@ -563,6 +563,89 @@ func check_practice_plan(panel: Control, path: String) -> void:
  check(panel.mode == "lesson" and FileAccess.get_sha256(path) == snapshot,
   "Leaving the plan returns to the Learning Center and the check results stay untouched")
 
+func comparison_cells(panel: Control, key: String) -> Array:
+ var tables: Array[Node] = panel.body.find_children("*", "GridContainer", false, false)
+ if tables.is_empty():
+  return []
+ var cells := tables[0].get_children().map(func(label: Label) -> String: return label.text)
+ var index := cells.find(key)
+ return cells.slice(index + 1, index + 3) if index > 0 else []
+
+func check_attempt_comparison(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".comparison"
+ var legacy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+ for key_name in ["previous_placement_results", "previous_sound_count_results", "previous_spelling_check_results"]:
+  legacy.erase(key_name)
+ var file := FileAccess.open(fixture, FileAccess.WRITE)
+ file.store_string(JSON.stringify(legacy))
+ file.close()
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Latest listening check results")
+ check(find_button(panel, "Compare attempts") == null, "An older save with one listening result has no comparison yet")
+ click(panel, "Try again")
+ click(panel, "Start listening check")
+ for i in panel.curriculum.lessons.size() * 2:
+  drive_answer(panel)
+ click(panel, "Compare attempts")
+ check(panel.mode == "listening_comparison" and comparison_cells(panel, "Short I") == ["Practice", "Matched twice"]
+  and comparison_cells(panel, "Short O") == ["More answers needed", "Matched twice"],
+  "The listening comparison pairs adaptive outcomes and keeps unanswered patterns distinct")
+ await pad(JOY_BUTTON_B)
+ check(panel.mode == "placement" and find_button(panel, "Compare attempts") != null,
+  "Gamepad B returns to the latest listening result")
+
+ panel._start_round("sound_check", 0)
+ var counts: Array[Dictionary] = panel.round_questions
+ for task: Dictionary in counts:
+  for i in task.phones.size():
+   find_button(panel, "Add sound").pressed.emit()
+  find_button(panel, "Check sounds").pressed.emit()
+ var after_counting := FileAccess.get_sha256(fixture)
+ click(panel, "Compare attempts")
+ check(comparison_cells(panel, "at") == ["Missed", "Correct"] and comparison_cells(panel, "up") == ["Skipped", "Correct"],
+  "Sound counting aligns shuffled words and distinguishes a recovered miss from a skip")
+ await key(KEY_ESCAPE)
+ click(panel, "Try again")
+ click(panel, "Start sound counting")
+ click(panel, "Skip")
+ await key(KEY_ESCAPE)
+ check(FileAccess.get_sha256(fixture) == after_counting, "Viewing results and leaving a partial retake do not rewrite them")
+
+ panel._start_round("spelling_check", 0)
+ var spellings: Array[Dictionary] = panel.round_questions
+ for task: Dictionary in spellings:
+  if task.word == "lid":
+   click(panel, "Skip")
+  else:
+   panel.dictation_input.entry.text = task.word
+   panel.dictation_input.entry.text_changed.emit(task.word)
+   panel.dictation_input.check.pressed.emit()
+ click(panel, "Compare attempts")
+ check(comparison_cells(panel, "hat") == ["Missed", "Correct"] and comparison_cells(panel, "lid") == ["Correct", "Skipped"],
+  "Spelling compares identical words, including a word that was skipped on the latest attempt")
+ var reload := Journal.new()
+ reload.load_from(fixture)
+ check(reload.previous_placement_results == saved.placement_results
+  and reload.previous_sound_count_results == saved.sound_count_results
+  and reload.previous_spelling_check_results == saved.spelling_check_results
+  and reload.placement_results == journal.placement_results and reload.sound_count_results == journal.sound_count_results
+  and reload.spelling_check_results == journal.spelling_check_results,
+  "Reload preserves all six completed results after an abandoned retake")
+ var last := reload.spelling_check_results.duplicate(true)
+ reload.finish_spelling_check([{"word":"new", "lesson":"short-e", "attempt":"new"}])
+ panel.journal = reload
+ panel._spelling_check_summary()
+ click(panel, "Compare attempts")
+ var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(reload.previous_spelling_check_results == last
+  and labels.any(func(label: Label) -> bool: return label.text == "These attempts have no shared words."),
+  "A third completion retains only the last two and unshared words do not produce misleading comparisons")
+ panel.journal = saved
+
 func check_goal_rules() -> void:
  var journal := Journal.new()
  journal.finish("short-a", "crossing", 3, 3, 3, 1)
@@ -1649,6 +1732,7 @@ func run() -> void:
  await check_sound_counting(panel)
  await check_spelling_sample(panel)
  await check_practice_plan(panel, path)
+ await check_attempt_comparison(panel, path)
  check(panel.journal.recent_rounds.size() == 2, "Only the two finished lessons appear after the listening check")
  await check_review_schedule(panel)
  var due: int = panel.journal.record("short-a").due
