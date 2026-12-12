@@ -65,6 +65,7 @@ func _connection(id:int,connected:bool):
   break
 
 func join_local(device:int)->bool:
+ if game.character_picker and game.character_picker.visible:return false
  if menu.visible or game.travel.busy:tell("Finish the current menu or trip before joining.");return false
  for r in local_records():
   if r.device==device:return false
@@ -95,6 +96,7 @@ func add_record(peer:int,index:int,is_local:bool,device=-1)->Dictionary:
 func remove_record(key:String):
  var record=record_key(key)
  if record.is_empty() or record.slot==game:return
+ if game.character_picker and game.character_picker.owner_slot==record.slot:game.character_picker.close()
  records.erase(record);record.slot.dispose();_layout()
 
 func remove_local(key:String):
@@ -115,6 +117,7 @@ func nearby_spawn(world:WoodlandWorld,base:Vector3,index:int,mask:int)->Vector3:
  return base # the common, checked arrival is valid; frogs do not body-block
 
 func before_travel():
+ if game.character_picker and game.character_picker.visible:game.character_picker.close()
  for r in records:
   r.slot.hud.clear_encounter()
   if r.slot==game:continue
@@ -139,7 +142,7 @@ func _layers():
   var slot=records[i].slot;var p=slot.pilot
   p.actor_layer=4 if shared else 1
   p.set_render_layer((1<<(4+i)) if shared else 0)
-  p.model.visible=true
+  p.show_player_visual(true)
   p.collision_layer=0 if lan.is_client() or slot.rides.active() else p.actor_layer
   p.collision_mask=0 if lan.is_client() or slot.rides.active() else 1
   if slot.rides.active():slot.rides.body.collision_layer=0 if lan.is_client() else p.actor_layer
@@ -191,10 +194,10 @@ func _process(delta):
    r.slot.hud.update_encounter(delta,r.slot.pilot,can_observe)
  for view in panels:
   var r=view.record;var slot=r.slot;var p=slot.pilot
-  var legend="X jump · Y fly · A croak · B silly\nLB frog · RB camera · L3 trigger mode\nStart help · F4 multiplayer"
-  if slot.controls.device<0 and slot.controls.keyboard_enabled:legend="WASD move · Space jump · F fly · V croak\nTab frog · C camera · +/- size · F3 rides\n1 balloon · 2 car · I/K altitude · J/L strafe\nEsc help · F4 multiplayer"
+  var legend="X jump / flight · Y feed · A react · B play\nLB characters · RB camera · L3 trigger mode\nStart help · F4 multiplayer"
+  if slot.controls.device<0 and slot.controls.keyboard_enabled:legend="WASD move · Space jump / flight · F feed\nTab characters · C camera · +/- size · F3 rides\n1 balloon · 2 car · I/K altitude · J/L strafe\nEsc help · F4 multiplayer"
   var mode="Rising to jump" if p.swim_jump_pending else p.mode
-  view.label.text="P%d · %s\n%s\n%s · %s · %.2fx\n%s\nFlies %d · %s\n\n%s"%[r.index+1,FrogPilot.SPECIES[p.species].name,slot.controls.device_name,mode,ExplorerCamera.NAMES[slot.camera_rig.view_mode],p.metrics.factor,game.travel.place(game.travel.current_id).get("name",""),p.flies_caught,("LT balloon / RT car" if slot.rides.enabled else "LT grow / RT shrink"),slot.hud.notice_label.text if slot.hud.toast_time>0 else (message if notice_time>0 else legend)]
+  view.label.text="P%d · %s\n%s\n%s · %s · %.2fx\n%s\nFlies %d · %s\n\n%s"%[r.index+1,p.character_name(),slot.controls.device_name,mode,ExplorerCamera.NAMES[slot.camera_rig.view_mode],p.metrics.factor,game.travel.place(game.travel.current_id).get("name",""),p.flies_caught,("LT balloon / RT car" if slot.rides.enabled else "LT grow / RT shrink"),slot.hud.notice_label.text if slot.hud.toast_time>0 else (message if notice_time>0 else legend)]
   if p.paused:view.label.text+="\n\nPAUSED · Start resumes\nLeft stick move / climb\nRight stick strafe / swim / balloon altitude"
   view.encounter.text = slot.hud.encounter_label.text
   view.encounter.visible = slot.hud.encounter_label.visible
@@ -214,6 +217,7 @@ func _menu():
 
 func toggle_menu():
  if menu.visible:menu.visible=false;game.pilot.paused=menu_paused;return
+ if game.character_picker and game.character_picker.visible:game.character_picker.close()
  if game.travel_menu.visible:game.travel_menu.close()
  menu_paused=game.pilot.paused;game.pilot.paused=true;menu.visible=true;address.grab_focus()
 

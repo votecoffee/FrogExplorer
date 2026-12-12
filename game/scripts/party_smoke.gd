@@ -9,12 +9,13 @@ func check(value:bool,text:String):
  checks.append({"test":text,"passed":value})
  if not value:failures.append(text)
  print(("PASS " if value else "FAIL ")+text)
-func button(device:int,index:int):
- var event=InputEventJoypadButton.new();event.device=device;event.button_index=index;event.pressed=true;Input.parse_input_event(event)
+func button(device:int,index:int,pressed:=true):
+ var event=InputEventJoypadButton.new();event.device=device;event.button_index=index;event.pressed=pressed;Input.parse_input_event(event)
 func axis(device:int,index:int,value:float):
  var event=InputEventJoypadMotion.new();event.device=device;event.axis=index;event.axis_value=value;Input.parse_input_event(event)
 func key(index:int):
  var event=InputEventKey.new();event.physical_keycode=index;event.pressed=true;Input.parse_input_event(event)
+ var release:=InputEventKey.new();release.physical_keycode=index;release.pressed=false;Input.parse_input_event(release)
 func trip(id:String):
  game.travel.request(id);var deadline=Time.get_ticks_msec()+15000
  while game.travel.busy and Time.get_ticks_msec()<deadline:await process_frame
@@ -55,7 +56,12 @@ func run():
  b.global_position = original[1]
  var species=a.species;var previous=b.species
  button(41,JOY_BUTTON_LEFT_SHOULDER);await wait(.12)
- check(a.species==species and b.species==posmod(previous+1,FrogPilot.SPECIES.size()),"LB changes only the owning controller's frog")
+ check(game.character_picker.owner_slot==second and a.species==species and b.species==previous and not a.paused,"LB opens the picker for the owning controller")
+ button(40,JOY_BUTTON_DPAD_RIGHT);button(40,JOY_BUTTON_DPAD_RIGHT,false)
+ check(game.character_picker.selected==previous,"Another controller leaves the selection in place")
+ button(41,JOY_BUTTON_DPAD_RIGHT);button(41,JOY_BUTTON_DPAD_RIGHT,false)
+ button(41,JOY_BUTTON_A);await wait(.12)
+ check(a.species==species and b.species==previous+1,"A changes only the owning controller's character")
  button(41,JOY_BUTTON_RIGHT_SHOULDER);await wait(.12)
  check(game.camera_rig.view_mode==0 and second.camera_rig.view_mode==1,"RB changes only that player's camera")
  second.camera_rig.view_mode=0
@@ -73,7 +79,8 @@ func run():
  check(b.paused and not a.paused,"Start pauses one frog without freezing the other")
  button(41,JOY_BUTTON_START);await wait(.05)
  key(KEY_TAB);await wait(.08)
- check(a.species==posmod(species+1,FrogPilot.SPECIES.size()) and b.species==posmod(previous+1,FrogPilot.SPECIES.size()),"Keyboard actions belong to Player 1 only")
+ key(KEY_RIGHT);key(KEY_ENTER);await wait(.08)
+ check(a.species==species+1 and b.species==previous+1,"Keyboard selection belongs to Player 1 only")
  # First person must hide only the viewer, with independent fog and canopies.
  game.camera_rig.view_mode=2;second.camera_rig.view_mode=0;await wait(.1)
  check(a.model.visible and (game.camera_rig.cull_mask&a.render_layer)==0 and (second.camera_rig.cull_mask&a.render_layer)!=0,"First person hides its frog only in its own camera")

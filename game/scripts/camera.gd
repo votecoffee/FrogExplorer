@@ -87,7 +87,7 @@ func _process(delta):
   goal=pilot.eye_position()+forward*(.07*size);target=goal+forward*(3*size)
   if absf(forward.dot(up))>.98:up=Vector3.FORWARD
  if pilot.model:
-  pilot.model.visible=true if shared_views else view_mode!=2
+  pilot.show_player_visual(shared_views or view_mode!=2)
   cull_mask=((1<<16)-1)|(1<<(16+maxi(0,view_index))) if shared_views else 1048575
   if shared_views and view_mode==2:cull_mask &= ~pilot.render_layer
  if not initialized or view_mode==2:global_position=goal;initialized=true

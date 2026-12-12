@@ -1,0 +1,228 @@
+extends Node3D
+
+const Guide = preload("res://scripts/woodland_field_guide.gd")
+const Pond = preload("res://scripts/pond_wildlife.gd")
+const Lake = preload("res://scripts/lake_wildlife.gd")
+const Land = preload("res://scripts/woodland_land_fauna.gd")
+const Visitors = preload("res://scripts/woodland_visitors.gd")
+const Edge = preload("res://scripts/woodland_edge_fauna.gd")
+const FrogLife = preload("res://scripts/pond_frog_life.gd")
+
+const ROSTER := [
+ {"id":&"BankSquirrel","group":"Mammal","scale":.93,"speed":1.65,"climbs":true},
+ {"id":&"Muskrat","group":"Mammal","scale":.76,"speed":1.12},
+ {"id":&"Opossum","group":"Mammal","scale":.71,"speed":1.21,"climbs":true},
+ {"id":&"Chipmunk","group":"Mammal","scale":1.15,"speed":1.52,"climbs":true},
+ {"id":&"WhiteTailedDeer","group":"Mammal","scale":.36,"speed":1.85},
+ {"id":&"EasternCottontail","group":"Mammal","scale":1.06,"speed":1.57},
+ {"id":&"PaintedTurtle","group":"Reptile","scale":1.18,"speed":.57},
+ {"id":&"BlackRatSnake","group":"Reptile","scale":.49,"speed":1.03,"climbs":true},
+ {"id":&"SpottedSalamander","group":"Amphibian","scale":1.31,"speed":.75},
+ {"id":&"GreenFrog","group":"Amphibian","scale":2.16,"speed":.98,"climbs":true},
+ {"id":&"Chickadee","group":"Bird","scale":1.34,"speed":1.00},
+ {"id":&"Duck","group":"Bird","scale":.76,"speed":1.04},
+ {"id":&"Goose","group":"Bird","scale":.64,"speed":1.26},
+ {"id":&"GreatBlueHeron","group":"Bird","scale":.49,"speed":.87},
+ {"id":&"Woodpecker","group":"Bird","scale":1.40,"speed":.88,"climbs":true},
+ {"id":&"BeltedKingfisher","group":"Bird","scale":1.03,"speed":1.05}
+]
+
+var profile: Dictionary
+var rig: Dictionary
+var animal: Node3D
+var feet: Array = []
+var wings: Array = []
+var pivots := {}
+var resting_y := 0.0
+var eye := Vector3.ZERO
+var phase := 0.0
+var beat := 0.0
+
+static func display_name(index: int) -> String:
+ return Guide.ANIMAL_NAMES[ROSTER[index].id]
+
+func configure(index: int) -> void:
+ profile = ROSTER[index]
+ var id: StringName = profile.id
+ var builder
+ match id:
+  &"Chickadee", &"PaintedTurtle", &"BankSquirrel":
+   builder = Pond.new()
+   rig = builder.playable_model(id)
+  &"Duck", &"Goose":
+   builder = Lake.new()
+   rig = builder.bird_model(id==&"Goose")
+  &"Opossum", &"Chipmunk", &"BlackRatSnake", &"Woodpecker":
+   builder = Land.new()
+   match id:
+    &"Opossum": rig = builder.opossum_model()
+    &"Chipmunk": rig = builder.chipmunk_model()
+    &"BlackRatSnake": rig = builder.snake_model()
+    &"Woodpecker": rig = builder.woodpecker_model()
+  &"WhiteTailedDeer", &"EasternCottontail", &"BeltedKingfisher":
+   builder = Edge.new()
+   match id:
+    &"WhiteTailedDeer": rig = builder.deer_model()
+    &"EasternCottontail": rig = builder.rabbit_model()
+    &"BeltedKingfisher": rig = builder.kingfisher_model()
+  &"GreatBlueHeron", &"Muskrat", &"SpottedSalamander":
+   builder = Visitors.new()
+   match id:
+    &"GreatBlueHeron": rig = builder.heron_model()
+    &"Muskrat": rig = builder.muskrat_model(0,true)
+    &"SpottedSalamander": rig = builder.salamander_model()
+  &"GreenFrog":
+   builder = FrogLife.new()
+   rig = builder.frog_model()
+   rig.node = rig.frog
+   rig.head = rig.face
+   rig.tail.hide()
+   rig.body.scale = Vector3(1.19,.94,1.08)
+ animal = rig.node
+ builder.remove_child(animal)
+ builder.free()
+ add_child(animal)
+ var bounds := _mesh_bounds(animal,Transform3D.IDENTITY)
+ animal.scale *= float(profile.scale)
+ resting_y = -bounds.position.y*animal.scale.y
+ animal.position.y = resting_y
+ # The authored NPCs face local -Z, while the pilot faces local +Z.
+ animal.rotation.y = PI
+ eye = Vector3(0,lerpf(bounds.position.y,bounds.end.y,.74),bounds.position.z-.007)
+ _prepare_legs()
+ for part in rig.get("wings",[]):
+  var wing: Node3D = part.shoulder if part is Dictionary else part
+  if part is Dictionary:wing.hide()
+  elif id==&"Chickadee":
+   wing.rotation.y = -signf(wing.position.x)*1.37
+   wing.rotation.z = -signf(wing.position.x)*.27
+  wings.append(wing)
+  _remember(wing)
+ for key in ["head","tail","neck","body","jaw"]:
+  var node = rig.get(key)
+  if node is Node3D:_remember(node)
+ if id==&"BlackRatSnake":_snake(0.0,0.0,false)
+
+func _mesh_bounds(node: Node3D, pose: Transform3D) -> AABB:
+ var bounds: AABB = pose*node.get_aabb() if node is MeshInstance3D else AABB()
+ for child in node.get_children():
+  if child is Node3D and child.visible:
+   var piece := _mesh_bounds(child,pose*child.transform)
+   if piece.has_volume():bounds = bounds.merge(piece) if bounds.has_volume() else piece
+ return bounds
+
+func _remember(node: Node3D) -> void:
+ pivots[node] = {"position":node.position,"rotation":node.rotation,"scale":node.scale}
+
+func _prepare_legs() -> void:
+ feet = rig.get("feet",rig.get("legs",[])).duplicate()
+ feet.append_array(rig.get("front",[]))
+ feet.append_array(rig.get("hind",[]))
+ for legs in [rig.get("front_legs",[]),rig.get("back_legs",[])]:
+  for leg in legs:feet.append(leg.hip)
+ for entry in feet:
+  if entry is Node3D:
+   _remember(entry)
+  else:
+   var foot: Node3D = entry.get("sole",entry.get("hoof"))
+   _remember(foot)
+
+func camera_eye() -> Vector3:
+ return animal.to_global(eye)
+
+func flight_capable() -> bool:
+ return profile.group=="Bird"
+
+func resting_speed() -> float:
+ return float(profile.speed)
+
+func animate(delta: float, movement: Vector3, mode: String, airborne: bool, action: String, remaining: float) -> void:
+ var moving := clampf(Vector2(movement.x,movement.z).length()/.52,0,1.35)
+ var flying := mode=="FLY"
+ var swimming := mode in ["SWIM","WADE"]
+ var jumping := airborne and not swimming and not flying and mode!="CLIMB"
+ var climbing := mode=="CLIMB"
+ var activity := moving
+ if swimming or climbing:activity = maxf(moving,clampf(absf(movement.y)*1.7,0,1))
+ var gesture := sin(clampf(remaining/.45,0,1)*PI) if action.begins_with("Wildlife") else 0.0
+ beat = fmod(beat+delta*(35.0 if flying else 4.1),TAU)
+ phase = fmod(phase+delta*activity*(11.0 if swimming else 16.0),TAU)
+ if profile.id==&"BlackRatSnake":
+  _snake(phase,activity,gesture>.05)
+  return
+ var stride := minf(activity,1.0)
+ var bob := (.004+.015*stride)*stride*absf(sin(phase)) if not swimming else .006*sin(beat)
+ animal.position.y = resting_y+bob
+ animal.rotation.x = -.09*moving if flying else -.10*maxf(0,movement.y) if jumping else .0
+ animal.rotation.z = .055*sin(phase)*stride if swimming else .017*sin(phase)*stride
+ for index in feet.size():
+  var part = feet[index]
+  var angle := phase+float(index%2)*PI
+  if feet.size()==4 and part is Node3D:
+   var fore: bool = part.position.z<0.0
+   var right: bool = part.position.x>0.0
+   angle = phase+(PI if fore!=right else 0.0)
+  var stroke := sin(angle)*stride
+  if part is Node3D:
+   var rest: Dictionary = pivots[part]
+   part.rotation = rest.rotation+Vector3(stroke*(.81 if swimming else .48)+(.54 if flying else -.32 if jumping else .0),0,
+    .30*stroke*signf(part.position.x) if swimming else .0)
+  else:_jointed_leg(part,angle,stride,flying)
+ for index in wings.size():
+  var wing: Node3D = wings[index]
+  var rest: Dictionary = pivots[wing]
+  var side := -1.0 if index==0 else 1.0
+  var spread := flying or action=="Wildlife_Play" and gesture>.15
+  var flap := side*(.12+.67*sin(beat))
+  if rig.wings[index] is Dictionary:
+   wing.visible = spread
+   wing.rotation.z = flap
+   rig.wings[index].wrist.rotation.y = side*.30*cos(beat)
+  else:
+   var flight_yaw := 1.15 if profile.id in [&"Duck",&"Goose",&"Woodpecker"] else .0
+   var flight_pitch: float = .10 if profile.id==&"Woodpecker" else rest.rotation.x
+   wing.rotation = Vector3(flight_pitch,side*flight_yaw,flap) if spread else rest.rotation
+   wing.scale = rest.scale*Vector3(1.55,1,1.30) if spread and flight_yaw>0 else rest.scale
+ var head = rig.get("head")
+ if head:
+  var rest: Dictionary = pivots[head]
+  head.rotation = rest.rotation+Vector3(-.085*sin(phase)*stride+gesture*(.26 if action=="Wildlife_Feed" else -.28),
+   .075*sin(beat)*(1.0-stride)+.18*gesture,0)
+ var tail = rig.get("tail")
+ if tail and tail.visible:
+  var rest: Dictionary = pivots[tail]
+  tail.rotation = rest.rotation+Vector3(.06*sin(beat),sin(phase)*stride*.29+.26*gesture,0)
+
+func _jointed_leg(leg: Dictionary, angle: float, stride: float, flying: bool) -> void:
+ var foot: Node3D = leg.get("sole",leg.get("hoof"))
+ var base: Vector3 = pivots[foot].position
+ var hip: Vector3 = leg.hip
+ var destination := base+Vector3(0,maxf(0,cos(angle))*.12*stride,sin(angle)*.21*stride)
+ if flying:destination = Vector3(base.x,lerpf(base.y,hip.y,.66),hip.z+.38)
+ var knee := hip.lerp(destination,.50)+Vector3(0,0,.06+.045*stride)
+ var upper: MeshInstance3D = leg.get("upper",leg.get("thigh"))
+ var lower: MeshInstance3D = leg.get("lower",leg.get("shank"))
+ _segment(upper,hip,knee)
+ _segment(lower,knee,destination)
+ foot.position = destination
+
+func _segment(mesh: MeshInstance3D, from: Vector3, to: Vector3) -> void:
+ var axis := to-from
+ mesh.position = from.lerp(to,.50)
+ mesh.scale.y = axis.length()+mesh.scale.x*.45
+ mesh.quaternion = Quaternion(Vector3.UP,axis.normalized())
+
+func _snake(cycle: float, moving: float, show_tongue: bool) -> void:
+ var spine: Skeleton3D = rig.spine
+ var track := PackedVector3Array()
+ for index in spine.get_bone_count():
+  var t := float(index)/(spine.get_bone_count()-1)
+  var sideways := sin(t*8.8-cycle)*(.12+.08*moving)*sin(t*1.85)
+  track.append(Vector3(sideways,lerpf(.008,-.012,t),t*1.28))
+ for index in track.size():
+  var ahead := track[maxi(0,index-1)]-track[mini(index+1,track.size()-1)]
+  spine.set_bone_pose_position(index,track[index])
+  spine.set_bone_pose_rotation(index,Basis.looking_at(ahead,Vector3.UP).get_rotation_quaternion())
+ rig.head.position = track[0]
+ rig.head.basis = Basis.looking_at(track[0]-track[1],Vector3.UP)
+ rig.tongue.visible = show_tongue

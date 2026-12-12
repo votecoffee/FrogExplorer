@@ -13,6 +13,7 @@ var camera_rig:ExplorerCamera
 var rides:ExplorerRides
 var travel:WorldTravel
 var travel_menu:ExplorerTravelMenu
+var character_picker:CanvasLayer
 var hud:ExplorerHUD
 var ros:ExplorerRosLink
 var ambience:AudioStreamPlayer
@@ -24,6 +25,7 @@ var marker:Label3D
 var party:ExplorerParty
 var activities:CanvasLayer
 const Activities=preload("res://scripts/activities/activities.gd")
+const CharacterPicker=preload("res://scripts/character_picker.gd")
 var clock=0.0
 var pending_events=[]
 var quitting=false
@@ -53,6 +55,7 @@ func _ready():
  rides=ExplorerRides.new();rides.game=self;rides.pilot=pilot;rides.controls=controls;pilot.rides=rides;add_child(rides)
  party=ExplorerParty.new();party.game=self;add_child(party)
  activities=Activities.new();activities.game=self;add_child(activities)
+ character_picker=CharacterPicker.new();character_picker.game=self;add_child(character_picker)
  _arguments()
 
 func _arguments():
@@ -87,6 +90,15 @@ func tick_player(slot,_delta):
   for action in input.drain():
    if action=="help":party.toggle_menu()
   input.travel_requests.clear();input.size_requests.clear();return
+ if character_picker.visible and character_picker.owner_slot==slot:
+  input.neutralize();return
+ if "next_frog" in input.pending:
+  input.pending.erase("next_frog")
+  var record: Dictionary=party.record_for(slot)
+  if not record.is_empty() and record.local and not character_picker.visible and not travel.busy:
+   if travel_menu.visible:travel_menu.close()
+   character_picker.open(slot)
+   return
  if party and party.lan.is_client():party.lan.route_local(slot);return
  slot.rides.sample_triggers()
  for id in input.travel_requests:
@@ -115,6 +127,13 @@ func tick_player(slot,_delta):
    "mute":AudioServer.set_bus_mute(0,not AudioServer.is_bus_mute(0))
    "debug":slot.hud.toggle_diagnostics()
    _:slot.pilot.request_action(action)
+
+func choose_character(slot, index: int) -> void:
+ if travel.busy or index<0 or index>=FrogPilot.character_count():return
+ var record: Dictionary=party.record_for(slot)
+ if record.is_empty() or not record.local:return
+ if party.lan.is_client():party.lan.send_character(slot,index)
+ else:slot.pilot.select_character(index)
 
 func _process(delta):
  if not hud:return
@@ -153,6 +172,7 @@ func _update_pond_audio(camera_blend:float):
 func shutdown(code=0):
  if quitting:return
  quitting=true
+ if character_picker:character_picker.close()
  if activities:activities.flush_progress()
  if party:party.shutdown()
  if rides:rides.clear_for_travel()

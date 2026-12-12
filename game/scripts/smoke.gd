@@ -54,7 +54,9 @@ func run(game):
  check(p.species==FrogPilot.SPECIES.size()-1,"All registered species can be selected")
  check(FrogPilot.SPECIES[p.species].file=="american_toad","American toad is selectable")
  check(p.sound.stream==load("res://assets/audio/american_toad.wav"),"American toad loads its authored trill")
- p.request_action("next_frog");check(p.species==0,"Species cycle wraps after American toad")
+ game.controls.pending.append("next_frog");await wait(.08)
+ check(game.character_picker.visible and p.species==FrogPilot.SPECIES.size()-1,"Character picker opens on the current frog")
+ game.character_picker.close()
  p.select_species(FrogPilot.SPECIES.size()-1)
  var base_camera=game.camera_rig.view_mode
  for i in range(3):game.camera_rig.cycle()

@@ -7,7 +7,7 @@ const DEFAULT_PORT=24970
 const SNAPSHOT_INTERVAL=.05
 const FLY_MAX_EXTRAPOLATION=2.0*SNAPSHOT_INTERVAL
 const FLY_CLOCK_MAX_RATE=1.25
-const ACTIONS=["jump","catch_fly","croak","silly","next_frog","reset","reset_size","toggle_trigger_mode","ride_balloon","ride_car","ride_exit"]
+const ACTIONS=["jump","catch_fly","croak","silly","reset","reset_size","toggle_trigger_mode","ride_balloon","ride_car","ride_exit"]
 var party:ExplorerParty
 var game:Node3D
 var role="local"
@@ -239,11 +239,13 @@ func player_action(index:int,epoch:int,action:String):
  if role!="host" or epoch!=network_epoch or not action in ACTIONS:return
  var sender=multiplayer.get_remote_sender_id();var r=_owned(sender,index)
  if r.is_empty():return
+ if _accept_action(sender):r.slot.controls.pending.append(action)
+
+func _accept_action(sender: int) -> bool:
  var now=Time.get_ticks_msec();var window=action_windows.get(sender,{"at":now,"count":0})
  if now-window.at>1000:window={"at":now,"count":0}
  window.count+=1;action_windows[sender]=window
- if window.count>40:return
- r.slot.controls.pending.append(action)
+ return window.count<=40
 
 func route_local(slot):
  var c=slot.controls;var r=party.record_for(slot)
@@ -256,12 +258,26 @@ func route_local(slot):
   elif action in ACTIONS and role=="client" and not (party.menu.visible and slot==game):player_action.rpc_id(1,int(r.index),network_epoch,action)
   elif action in ["travel_random","travel_home","travel_menu","travel_cancel"]:party.tell("The host's Player 1 chooses travel for the group.")
 
+func send_character(slot, character: int) -> void:
+ var record: Dictionary=party.record_for(slot)
+ if role=="client" and not record.is_empty() and record.local:
+  choose_character.rpc_id(1,int(record.index),network_epoch,character)
+
+@rpc("any_peer","call_remote","reliable",0)
+func choose_character(index: int, epoch: int, character: int) -> void:
+ if role!="host" or epoch!=network_epoch or game.travel.busy:return
+ if character<0 or character>=FrogPilot.character_count():return
+ var sender:=multiplayer.get_remote_sender_id()
+ var record:=_owned(sender,index)
+ if not record.is_empty() and _accept_action(sender):record.slot.pilot.select_character(character)
+
 func _snapshot(r:Dictionary)->Dictionary:
  var p=r.slot.pilot;var ride=r.slot.rides
  var climbing=p.mode=="CLIMB" and p.current_clip=="Climb"
  var swimming=p.mode=="SWIM" and p.current_clip=="Swim"
  var sampled=p.sampling_jump or climbing or swimming or p.current_clip==FrogPilot.FEED_CLIP
  var data={"key":r.key,"position":p.position,"basis":p.visual_root.quaternion,"velocity":p.velocity,"species":p.species,"scale":p.metrics.factor,"mode":p.mode,"heading":p.heading,"climb_angle":p.climb_angle,"tree_index":p.tree_index,"clip":p.current_clip,"clip_time":p.player.current_animation_position,"clip_rate":0.0 if sampled else p.player.speed_scale,"action_timer":p.action_timer,"action_name":p.action_name,"flies":p.flies_caught,"tongue":p.tongue.visible,"tongue_transform":p.tongue.global_transform,"ride":ride.kind,"ride_enabled":ride.enabled,"ride_speed":ride.speed,"body_position":ride.body.position if ride.active() else p.position}
+ data.character=p.character_index()
  if climbing:
   data.climb_phase=p.climb_phase
   data.climb_grip=p.climb_grip_weight()
@@ -320,7 +336,7 @@ func _replica_mode(enabled:bool):
 
 func _apply(r:Dictionary,data:Dictionary,delta:float):
  var p=r.slot.pilot;var rides=r.slot.rides
- if p.species!=int(data.species):p.select_species(int(data.species))
+ if p.character_index()!=int(data.get("character",data.species)):p.select_character(int(data.get("character",data.species)))
  var size=clampf(float(data.scale),.25,16)
  if not is_equal_approx(p.metrics.factor,size):p._apply_size(size)
  var warp=bool(r.get("needs_warp",true));r.needs_warp=false

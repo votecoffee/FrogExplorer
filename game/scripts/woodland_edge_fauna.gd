@@ -28,7 +28,13 @@ func _ready() -> void:
  _process(0.0)
 
 func _doe(home: Vector2, size: float) -> void:
- var doe := _new_animal("WhiteTailedDeer",deer.size())
+ var actor := deer_model(deer.size())
+ actor.node.scale = Vector3.ONE*size
+ actor.merge({"home":home,"clock":.78+deer.size()*4.10,"watch_until":-INF,"alert":0.0,"stride":0.0})
+ deer.append(actor)
+
+func deer_model(index: int = 0) -> Dictionary:
+ var doe := _new_animal("WhiteTailedDeer",index)
  var coat := Color("#926d4e")
  var fur := Meshes.material(Meshes.FUR,false,.86)
  Meshes.loft(doe,[
@@ -67,12 +73,15 @@ func _doe(home: Vector2, size: float) -> void:
  var tail := _pivot(doe,Vector3(0,.933,.490))
  _piece(tail,coat,Vector3(0,-.075,.048),Vector3(.145,.234,.087)).rotation.x = -.51
  _piece(tail,PALE,Vector3(0,-.078,.079),Vector3(.095,.183,.047)).rotation.x = -.51
- doe.scale = Vector3.ONE*size
- deer.append({"node":doe,"neck":neck,"head":head,"ears":ears,"tail":tail,"legs":legs,
-  "home":home,"clock":.78+deer.size()*4.10,"watch_until":-INF,"alert":0.0,"stride":0.0})
+ return {"node":doe,"neck":neck,"head":head,"ears":ears,"tail":tail,"legs":legs}
 
 func _cottontail(home: Vector2) -> void:
- var rabbit := _new_animal("EasternCottontail",rabbits.size())
+ var actor := rabbit_model(rabbits.size())
+ actor.merge({"home":home,"clock":.37+rabbits.size()*.87,"watch_until":-INF,"alert":0.0})
+ rabbits.append(actor)
+
+func rabbit_model(index: int = 0) -> Dictionary:
+ var rabbit := _new_animal("EasternCottontail",index)
  var coat := Color("#856852")
  var fur := Meshes.material(Meshes.FUR,false,1.16)
  Meshes.loft(rabbit,[
@@ -104,11 +113,40 @@ func _cottontail(home: Vector2) -> void:
   _link(fore,coat,Vector3.ZERO,Vector3(side*.009,-.082,-.024),.032)
   _piece(fore,PALE,Vector3(side*.010,-.092,-.041),Vector3(.034,.031,.067))
   front.append(fore)
- rabbits.append({"node":rabbit,"head":head,"ears":ears,"front":front,"hind":hind,"home":home,
-  "clock":.37+rabbits.size()*.87,"watch_until":-INF,"alert":0.0})
+ return {"node":rabbit,"head":head,"ears":ears,"front":front,"hind":hind}
 
 func _kingfisher(bank: Vector2, pool: Vector2, female: bool) -> void:
- var bird := _new_animal("BeltedKingfisher",kingfishers.size())
+ var actor := kingfisher_model(kingfishers.size(),female)
+ var inland := (pool-bank).normalized()
+ var terrain: Transform3D = terrain_at.call(bank)
+ var root_point := terrain.origin
+ var along := Vector3(inland.x,0,inland.y)
+ var perch := root_point+along*1.13+Vector3.UP*.95
+ _taper(self,[root_point-Vector3.UP*.10,root_point+along*.28+Vector3.UP*.38,perch-Vector3.UP*.039,
+  perch+along*.38-Vector3.UP*.025],[.093,.067,.035,.015],Color("#69634e"),8)
+ var where := to_global(Vector3(pool.x,0,pool.y))
+ var water: float = water_at.call(where.x,where.z)
+ var strike := Vector3(pool.x,water-global_position.y-.095,pool.y)
+ var ring_mesh := TorusMesh.new()
+ ring_mesh.inner_radius = .060
+ ring_mesh.outer_radius = .072
+ ring_mesh.rings = 20
+ ring_mesh.ring_segments = 5
+ var ring := MeshInstance3D.new()
+ ring.mesh = ring_mesh
+ var tone := StandardMaterial3D.new()
+ tone.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ tone.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ ring.material_override = tone
+ ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ ring.position = strike+Vector3.UP*.105
+ ring.hide()
+ add_child(ring)
+ actor.merge({"ring":ring,"perch":perch,"strike":strike,"inland":along,"clock":1.02+kingfishers.size()*1.7})
+ kingfishers.append(actor)
+
+func kingfisher_model(index: int = 0, female: bool = true) -> Dictionary:
+ var bird := _new_animal("BeltedKingfisher",index)
  var slate := Color("#4b6679")
  var blue := Color("#547487")
  var feathers := Meshes.material(Meshes.FEATHERS)
@@ -147,33 +185,7 @@ func _kingfisher(bank: Vector2, pool: Vector2, female: bool) -> void:
   _link(foot,DARK,Vector3.ZERO,Vector3(0,-.025,-.011),.016)
   _link(foot,Color("#857567"),Vector3(0,-.026,-.011),Vector3(side*.013,-.031,-.041),.012)
   feet.append(foot)
- var inland := (pool-bank).normalized()
- var terrain: Transform3D = terrain_at.call(bank)
- var root_point := terrain.origin
- var along := Vector3(inland.x,0,inland.y)
- var perch := root_point+along*1.13+Vector3.UP*.95
- _taper(self,[root_point-Vector3.UP*.10,root_point+along*.28+Vector3.UP*.38,perch-Vector3.UP*.039,
-  perch+along*.38-Vector3.UP*.025],[.093,.067,.035,.015],Color("#69634e"),8)
- var where := to_global(Vector3(pool.x,0,pool.y))
- var water: float = water_at.call(where.x,where.z)
- var strike := Vector3(pool.x,water-global_position.y-.095,pool.y)
- var ring_mesh := TorusMesh.new()
- ring_mesh.inner_radius = .060
- ring_mesh.outer_radius = .072
- ring_mesh.rings = 20
- ring_mesh.ring_segments = 5
- var ring := MeshInstance3D.new()
- ring.mesh = ring_mesh
- var tone := StandardMaterial3D.new()
- tone.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
- tone.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
- ring.material_override = tone
- ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- ring.position = strike+Vector3.UP*.105
- ring.hide()
- add_child(ring)
- kingfishers.append({"node":bird,"head":head,"crest":crest,"wings":wings,"feet":feet,"ring":ring,
-  "perch":perch,"strike":strike,"inland":along,"clock":1.02+kingfishers.size()*1.7})
+ return {"node":bird,"head":head,"crest":crest,"wings":wings,"feet":feet}
 
 func _process(delta: float) -> void:
  seconds += delta

@@ -60,7 +60,33 @@ func _ready() -> void:
  _process(0.0)
 
 func _heron(angle: float) -> void:
- var bird := _new_animal("GreatBlueHeron",herons.size())
+ var actor := heron_model(herons.size())
+ var bird: Node3D = actor.node
+ var route := PackedVector2Array()
+ for index in range(HERON_STEPS+1):
+  route.append(_wading_point(angle+lerpf(-.034,.034,index/float(HERON_STEPS))))
+ var ring := TorusMesh.new()
+ ring.inner_radius = .048
+ ring.outer_radius = .062
+ ring.rings = 24
+ ring.ring_segments = 5
+ var ripple := MeshInstance3D.new()
+ ripple.name = "%sStrikeRipple" % bird.name
+ ripple.mesh = ring
+ ripple.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ var water := StandardMaterial3D.new()
+ water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ water.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ ripple.material_override = water
+ ripple.hide()
+ add_child(ripple)
+ actor.merge({"route":route,"flight":{},"flight_cooldown":0.0,
+  "phase":herons.size()*4.3,"paused_for":0.0,"watch_until":-INF,"alert":0.0,"look_yaw":0.0,
+  "skipped_pass":-1,"ripple":ripple,"ripple_at":-INF})
+ herons.append(actor)
+
+func heron_model(index: int = 0) -> Dictionary:
+ var bird := _new_animal("GreatBlueHeron",index)
  var slate := Color("#667d91")
  var bill := Color("#b99a59")
  var dark := Color("#333839")
@@ -100,28 +126,8 @@ func _heron(angle: float) -> void:
  for side: float in [-1.0,1.0]:
   _piece(head,Color("#d7b46b"),Vector3(side*.046,.013,-.050),Vector3.ONE*.022)
   _piece(head,dark,Vector3(side*.054,.014,-.052),Vector3.ONE*.011)
- var route := PackedVector2Array()
- for index in range(HERON_STEPS+1):
-  route.append(_wading_point(angle+lerpf(-.034,.034,index/float(HERON_STEPS))))
- var ring := TorusMesh.new()
- ring.inner_radius = .048
- ring.outer_radius = .062
- ring.rings = 24
- ring.ring_segments = 5
- var ripple := MeshInstance3D.new()
- ripple.name = "%sStrikeRipple" % bird.name
- ripple.mesh = ring
- ripple.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- var water := StandardMaterial3D.new()
- water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
- water.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
- ripple.material_override = water
- ripple.hide()
- add_child(ripple)
- herons.append({"node":bird,"chest":chest,"neck":neck,"neck_mesh":neck_mesh,"head":head,"jaw":jaw,
-  "legs":legs,"wings":wings,"route":route,"flight":{},"flight_cooldown":0.0,
-  "phase":herons.size()*4.3,"paused_for":0.0,"watch_until":-INF,"alert":0.0,"look_yaw":0.0,
-  "skipped_pass":-1,"ripple":ripple,"ripple_at":-INF})
+ return {"node":bird,"chest":chest,"neck":neck,"neck_mesh":neck_mesh,"head":head,"jaw":jaw,
+  "legs":legs,"wings":wings}
 
 func _heron_neck(neck: Node3D) -> MeshInstance3D:
  # A smooth S profile in the sagittal plane, with a vertical first segment to fix the tube frame.
@@ -198,7 +204,12 @@ func _heron_feathers(hinge: Node3D, side: float, profile: Array[Vector4], covert
  hinge.add_child(mesh)
 
 func _muskrat(angle: float) -> void:
- var rat := _new_animal("Muskrat",muskrats.size())
+ var actor := muskrat_model(muskrats.size())
+ actor.merge({"angle":angle,"phase":muskrats.size()*2.93,"dive_at":-INF})
+ muskrats.append(actor)
+
+func muskrat_model(index: int = 0, walking: bool = false) -> Dictionary:
+ var rat := _new_animal("Muskrat",index)
  var coat := Color("#5c463c")
  var head := _pivot(rat,Vector3(0,.060,-.151))
  Meshes.loft(rat,[
@@ -221,11 +232,24 @@ func _muskrat(angle: float) -> void:
  var tail := _pivot(rat,Vector3(0,-.046,.227))
  _taper(tail,[Vector3.ZERO,Vector3(.020,.014,.135),Vector3(.071,.002,.263),Vector3(.126,-.014,.404)],
   [.027,.022,.013,.003],Color("#4b3d38"),7)
- muskrats.append({"node":rat,"head":head,"tail":tail,"angle":angle,
-  "phase":muskrats.size()*2.93,"dive_at":-INF})
+ var feet: Array[Node3D] = []
+ if walking:
+  for side: float in [-1.0,1.0]:
+   for z: float in [-.123,.117]:
+    var hip := _pivot(rat,Vector3(side*.073,-.032,z))
+    _link(hip,coat,Vector3.ZERO,Vector3(side*.038,-.076,.026),.035)
+    _piece(hip,Color("#57473b"),Vector3(side*.042,-.082,-.012),Vector3(.043,.025,.065))
+    feet.append(hip)
+ return {"node":rat,"head":head,"tail":tail,"feet":feet}
 
 func _salamander(home: Vector2) -> void:
- var amphibian := _new_animal("SpottedSalamander",salamanders.size())
+ var actor := salamander_model(salamanders.size())
+ actor.merge({"home":home,"phase":salamanders.size()*2.4,
+  "escape_at":-INF,"rest_until":-INF,"escape_from":home,"escape_to":home,"escape_beat":0.0})
+ salamanders.append(actor)
+
+func salamander_model(index: int = 0) -> Dictionary:
+ var amphibian := _new_animal("SpottedSalamander",index)
  var skin := Color("#303536")
  var gloss := Meshes.material(Meshes.AMPHIBIAN)
  gloss.set_shader_parameter("salamander_spots",true)
@@ -250,8 +274,7 @@ func _salamander(home: Vector2) -> void:
    _link(foot,skin,Vector3.ZERO,Vector3(side*.032,-.018,.021),.022)
    _piece(foot,skin,Vector3(side*.043,-.021,.008),Vector3(.027,.016,.041))
    feet.append(foot)
- salamanders.append({"node":amphibian,"tail":tail,"feet":feet,"home":home,"phase":salamanders.size()*2.4,
-  "escape_at":-INF,"rest_until":-INF,"escape_from":home,"escape_to":home,"escape_beat":0.0})
+ return {"node":amphibian,"tail":tail,"feet":feet}
 
 func _swallowtail(home: Vector2, texture: Texture2D) -> void:
  var insect := _winged_rig("TigerSwallowtail",swallowtails.size(),texture,Color("#312832"))

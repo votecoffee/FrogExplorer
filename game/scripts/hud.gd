@@ -110,11 +110,11 @@ func _ready():
  coverage_legend.add_theme_constant_override("separation",8);coverage_box.add_child(coverage_legend)
  for item in CoverageMap.LEGEND:coverage_legend.add_child(label(item[0],13,item[1]))
  gamepad_legend=panel();gamepad_legend.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT);gamepad_legend.position=Vector2(22,-148);gamepad_legend.visible=false;root.add_child(gamepad_legend)
- var cb=VBoxContainer.new();gamepad_legend.add_child(cb);cb.add_child(label("Gamepad:  X  Jump    Y  Catch a fly    A  Croak    B  Be silly",17));cb.add_child(label("LB  Switch frog    RB  Camera    Left stick  Move    Right stick  Strafe / depth",14,Color(.68,.79,.68)))
+ var cb=VBoxContainer.new();gamepad_legend.add_child(cb);cb.add_child(label("Gamepad:  X  Jump / flight    Y  Feed    A  React    B  Play",17));cb.add_child(label("LB  Characters    RB  Camera    Left stick  Move    Right stick  Strafe / altitude",14,Color(.68,.79,.68)))
  trigger_legend=label("",14,Color(.68,.79,.68));cb.add_child(trigger_legend)
  cb.add_child(label("L3  Trigger mode    Back  Travel    R3  Places / map    Start  Help",14,Color(.68,.79,.68)))
  cb.add_child(label("Extra controller: Start to join    F4: multiplayer",14,Color(.68,.79,.68)))
- keyboard_legend=label("KEYBOARD\nWASD / arrows  Move / climb\nSpace / X  Jump\nF / Y  Catch a fly    V  Croak\nB / G  Silly    Tab / Q  Switch frog\nC  Camera    J / L  Strafe / circle tree\nI / K  Swim up / down\n+ / -  Grow / shrink    0  Normal size\nF3  Trigger mode    1  Balloon    2  Car\nSpace / X  Jump out    3  Controlled exit\nR  Recover here    H  Return to pond\nT  Travel / cancel    N  Places    M  Mute\nEsc / F1  Help / pause    F2  Map / input details\nF4  Multiplayer / LAN host or join",15)
+ keyboard_legend=label("KEYBOARD\nWASD / arrows  Move / climb\nSpace / X  Jump / flight\nF / Y  Feed    V  React\nB / G  Play    Tab / Q  Characters\nC  Camera    J / L  Strafe / circle tree\nI / K  Swim / fly up and down\n+ / -  Grow / shrink    0  Normal size\nF3  Trigger mode    1  Balloon    2  Car\nSpace / X  Jump out    3  Controlled exit\nR  Recover here    H  Return to pond\nT  Travel / cancel    N  Places    M  Mute\nEsc / F1  Help / pause    F2  Map / input details\nF4  Multiplayer / LAN host or join",15)
  keyboard_legend.name="KeyboardLegend";keyboard_legend.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;keyboard_legend.mouse_filter=Control.MOUSE_FILTER_IGNORE;keyboard_legend.visible=false
  keyboard_legend.add_theme_color_override("font_outline_color",Color(.015,.025,.02,.95));keyboard_legend.add_theme_constant_override("outline_size",4)
  keyboard_legend.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -132,7 +132,7 @@ func _ready():
  hb.add_child(label("Climbing: left stick up / down, right stick sideways.",17))
  hb.add_child(label("Swimming: right stick up / down changes depth.",17))
  hb.add_child(label("X jumps from land, out of water, or away from a tree.",17))
- hb.add_child(label("LB cycles all %d frogs. RB cycles all three views."%FrogPilot.SPECIES.size(),17))
+ hb.add_child(label("LB opens characters. D-pad or left stick to browse, A to select. RB cycles views.",17))
  hb.add_child(label("Hold LT to grow; RT to shrink. Speed follows size.",17))
  hb.add_child(label("L3 / F3: size or ride triggers. LT balloon; RT convertible.",17))
  hb.add_child(label("Balloon: right stick up/down altitude, left/right strafe.",17))
@@ -140,7 +140,7 @@ func _ready():
  hb.add_child(label("Keyboard",20,Color(.93,.92,.66)))
  hb.add_child(label("WASD / arrows: move / climb    Space / X: jump",17))
  hb.add_child(label("F / Y: catch a fly    V: croak    B / G: silly",17))
- hb.add_child(label("Tab / Q: switch frog    C: change camera",17))
+ hb.add_child(label("Tab / Q: characters    Arrows and Enter to choose    C: camera",17))
  hb.add_child(label("J / L or Z / E: strafe    I / K or PgUp / PgDn: swim",17))
  hb.add_child(label("Hold + / -: grow / shrink    0: normal size",17))
  hb.add_child(label("R: recover here    H: home pond    M: mute    F2: map / input details",17))
@@ -215,12 +215,13 @@ func update(delta,pilot,camera,controls,link):
  gamepad_legend.visible=controls.device>=0
  toast_time=maxf(0,toast_time-delta)
  if toast_time==0:notice_label.text=""
- species_label.text=FrogPilot.SPECIES[pilot.species].name
- var mode={"LAND":"On land","WADE":"Wading","CLIMB":"Climbing"}.get(pilot.mode,pilot.mode)
+ species_label.text=pilot.character_name()
+ var mode={"LAND":"On land","WADE":"Wading","CLIMB":"Climbing","FLY":"Flying"}.get(pilot.mode,pilot.mode)
  if pilot.mode=="SWIM":mode="Swimming · %.2f m deep"%maxf(0,pilot.woodland.water_depth_at(pilot.global_position))
  if pilot.swim_jump_pending:mode="Rising to jump"
  state_label.text=mode+"\n"+ExplorerCamera.NAMES[camera.view_mode]
- size_label.text="Size %.2fx  |  Walk %.2f m/s"%[pilot.metrics.factor,pilot.metrics.walk_speed()]
+ var walk_speed: float=pilot.metrics.walk_speed()*(pilot.animal_avatar.resting_speed() if pilot.animal_avatar else 1.0)
+ size_label.text="Size %.2fx  |  Walk %.2f m/s"%[pilot.metrics.factor,walk_speed]
  if pilot.resize_blocked:size_label.text+="  (blocked)"
  var rides=pilot.rides
  trigger_legend.text="LT  Balloon    RT  Convertible    X  Jump out" if rides and rides.enabled else "LT  Grow    RT  Shrink    Hold both equally to keep size"

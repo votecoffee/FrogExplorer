@@ -57,9 +57,6 @@ var _swimmer_hold := 0.0
 
 
 func _ready() -> void:
- _flight_feathers.vertex_color_use_as_albedo = true
- _flight_feathers.cull_mode = BaseMaterial3D.CULL_DISABLED
- _flight_feathers.roughness = .81
  _wing_membrane.shader = MEMBRANE
  _rng.seed = 1374
  _audio_enabled = DisplayServer.get_name() != "headless"
@@ -125,6 +122,9 @@ func _wing(parent: Node3D, side: float, hinge: Vector3, outline: PackedVector2Ar
 
 
 func _bird(label: String) -> Node3D:
+ _flight_feathers.vertex_color_use_as_albedo = true
+ _flight_feathers.cull_mode = BaseMaterial3D.CULL_DISABLED
+ _flight_feathers.roughness = .81
  var bird := _animal(label)
  _field_tag(bird,"Chickadee")
  var slate := Color("#6f7470")
@@ -180,6 +180,15 @@ func _bird(label: String) -> Node3D:
  bird.set_meta("feet",feet)
  bird.set_meta("head",head)
  return bird
+
+func playable_model(kind: StringName) -> Dictionary:
+ var animal: Node3D
+ match kind:
+  &"Chickadee": animal = _bird("Chickadee")
+  &"PaintedTurtle": animal = _turtle("PaintedTurtle")
+  &"BankSquirrel": animal = _squirrel()
+ return {"node":animal,"head":animal.get_meta("head"),"tail":animal.get_meta("tail") if animal.has_meta("tail") else null,
+  "feet":animal.get_meta("feet",animal.get_meta("legs",[])),"wings":animal.get_meta("wings",[])}
 
 
 func _dragonfly(label: String, female: bool) -> Node3D:

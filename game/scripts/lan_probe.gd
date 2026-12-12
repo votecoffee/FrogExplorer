@@ -27,6 +27,8 @@ func command(data:Dictionary):
   "axes":hold=data;hold_until=Time.get_ticks_msec()+int(float(data.get("duration",.5))*1000)
   "action":
    if not r.is_empty():r.slot.controls.pending.append(str(data.action))
+  "character":
+   if not r.is_empty():game.choose_character(r.slot,int(data.character))
   "travel":game.travel.request(str(data.place))
   "add_local":game.party.join_local(base_device+int(data.index))
   "remove_local":game.party._connection(base_device+int(data.index),false)
@@ -75,6 +77,7 @@ func observe()->Dictionary:
  for r in game.party.records:
   var p=r.slot.pilot;var ride=r.slot.rides
   players.append({"key":r.key,"peer":r.peer,"index":r.index,"local":r.local,"position":[p.position.x,p.position.y,p.position.z],"scale":p.metrics.factor,"species":p.species,"mode":p.mode,"clip":p.current_clip,"ride":ride.kind,"ride_notice":ride.last_notice,"ride_prop":is_instance_valid(ride.prop),"parachute_lines":ride.suspension.size(),"ride_collision":ride.body.collision_layer if ride.active() else -1,"physics":p.is_physics_processing(),"score":p.flies_caught,"carried_fly":p.carried_fly.visible,"camera":r.slot.camera_rig.view_mode,
+   "character":p.character_index(),"name":p.character_name(),
    "wade_step":p.wade_step,"wade_step_seen":int(r.get("wade_step_seen",0)),"swim_kick_power":p.swim_kick_power})
  var flies=[]
  for fly in game.woodland.flies:flies.append(fly.respawn)
@@ -99,6 +102,8 @@ func run():
   if arg.begins_with("--probe-pads="):count=int(arg.trim_prefix("--probe-pads="))
  if folder.is_empty() or label.is_empty():quit(2);return
  game=load("res://main.tscn").instantiate();root.add_child(game)
+ if "--probe-pond-only" in OS.get_cmdline_user_args():
+  game.travel.catalog.assign(game.travel.catalog.filter(func(place):return place.id=="home_woodland_pond"))
  process_frame.connect(observe_fly_frame)
  await create_timer(.3).timeout
  base_device=40 if label=="host" else 60

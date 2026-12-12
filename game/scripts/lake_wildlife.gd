@@ -59,6 +59,27 @@ func _ready() -> void:
 
 
 func _bird(goose: bool, index: int) -> void:
+ var actor := bird_model(goose,index)
+ var bird: Node3D = actor.node
+ var neck: Node3D = actor.neck
+ var wake := MeshInstance3D.new()
+ wake.name = "Wake"
+ wake.mesh = wake_mesh
+ wake.material_override = wake_material
+ wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ bird.add_child(wake)
+ actor.merge({"center":Vector2(6,2) if goose else Vector2(-13,3.3),
+  "radii":Vector2(10,7) if goose else Vector2(6.5,7.5),
+  "rate":.085 if goose else .11,"phase":(-.7-index*.12 if goose else .42-index*.18),
+  "wake":wake,"bill":neck.get_node("Head/BillTip"),
+  "kind":"bird","goose":goose,"feed_index":index,"next_feed":(10.0 if goose else 7.5)+index*6.0,
+  "foraging":{},"feeding":0.0,"wake_factor":1.0,"wet_bill":false,"ring":_feeding_ripple(bird),"ring_at":-INF,
+  "nearby_frog":Vector2.ZERO,"retreat":Vector2.ZERO,"alarm_from":0.0,"alarm_until":-INF,
+  "signal":Vector2.ZERO,"signal_origin":Vector2.ZERO,"heard":Vector2.ZERO,"heard_until":-INF,
+  "spacing":Vector2.ZERO,"watch":0.0})
+ animals.append(actor)
+
+func bird_model(goose: bool, index: int = 0) -> Dictionary:
  var bird := _new_animal("Goose" if goose else "Duck",index)
  var hull := _pivot(bird,Vector3.ZERO)
  hull.name = "Body"
@@ -81,9 +102,11 @@ func _bird(goose: bool, index: int) -> void:
  var plumage := Meshes.material(Meshes.FEATHERS,false,1.24)
  plumage.set_shader_parameter("feather_bars",true)
  plumage.set_shader_parameter("feather_bar_strength",.58 if not hen else 1.0)
+ var wings: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
   var wing := _pivot(hull,Vector3(side*.116,.142,.015))
   wing.rotation.y = side*-.18
+  wings.append(wing)
   Meshes.loft(wing,[
    Vector4(-.175,.007,.011,.013),Vector4(-.128,.012,.059,.039),
    Vector4(-.024,.008,.091,.042),Vector4(.079,-.004,.079,.028),
@@ -111,22 +134,7 @@ func _bird(goose: bool, index: int) -> void:
   ]),toe.lightened(.09),toe.darkened(.26))
   feet.append(foot)
  bird.scale *= 1.38 if goose else (1.0-.035*index)
- var wake := MeshInstance3D.new()
- wake.name = "Wake"
- wake.mesh = wake_mesh
- wake.material_override = wake_material
- wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- bird.add_child(wake)
- var ring := _feeding_ripple(bird)
- animals.append({"node":bird,"center":Vector2(6,2) if goose else Vector2(-13,3.3),
-  "radii":Vector2(10,7) if goose else Vector2(6.5,7.5),
-  "rate":.085 if goose else .11,"phase":(-.7-index*.12 if goose else .42-index*.18),
-  "hull":hull,"neck":neck,"feet":feet,"wake":wake,"tail":tail,"bill":neck.get_node("Head/BillTip"),
-  "kind":"bird","goose":goose,"feed_index":index,"next_feed":(10.0 if goose else 7.5)+index*6.0,
-  "foraging":{},"feeding":0.0,"wake_factor":1.0,"wet_bill":false,"ring":ring,"ring_at":-INF,
-  "nearby_frog":Vector2.ZERO,"retreat":Vector2.ZERO,"alarm_from":0.0,"alarm_until":-INF,
-  "signal":Vector2.ZERO,"signal_origin":Vector2.ZERO,"heard":Vector2.ZERO,"heard_until":-INF,
-  "spacing":Vector2.ZERO,"watch":0.0})
+ return {"node":bird,"hull":hull,"neck":neck,"head":neck.get_node("Head"),"feet":feet,"tail":tail,"wings":wings}
 
 
 func _waterfowl_head(bird: Node3D, goose: bool, hen: bool) -> Node3D:

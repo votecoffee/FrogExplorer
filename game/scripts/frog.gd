@@ -45,6 +45,7 @@ const SWIM_ENTER_DEPTH = .14
 const SWIM_EXIT_DEPTH = .105
 const WADE_SPEED_FACTOR = .68
 const FootPlant = preload("res://scripts/foot_plant.gd")
+const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const CLIMB_ENTRY_MIN = .10
 const CLIMB_ENTRY_COS = .94
 const ELEVATED_GRAB_HEIGHT = .65
@@ -87,6 +88,9 @@ var woodland:WoodlandWorld
 var controls:ExplorerControls
 var camera_rig:ExplorerCamera
 var species=0
+var wildlife_index := -1
+var animal_avatar: Wildlife
+var flight_launch_time := 0.0
 var visual_root:Node3D
 var model:Node3D
 var player:AnimationPlayer
@@ -156,14 +160,17 @@ func _find_nodes(node):
  for child in node.get_children():_find_nodes(child)
 
 func select_species(index):
+ if is_instance_valid(animal_avatar):
+  animal_avatar.hide()
+  animal_avatar.queue_free()
+  animal_avatar=null
+ wildlife_index=-1
+ if mode=="FLY":mode="LAND"
  species=posmod(index,SPECIES.size())
  if foot_plant:foot_plant.clear()
  foot_plant=null
- if is_instance_valid(model):model.queue_free()
- var asset_path="res://assets/frogs/"+SPECIES[species].file+".glb"
- if ResourceLoader.exists(asset_path) and not "--starter-models" in OS.get_cmdline_user_args():
-  model=(load(asset_path) as PackedScene).instantiate()
- else:model=StarterFrog.create(species)
+ if is_instance_valid(model):model.hide();model.queue_free()
+ model=frog_model(species)
  walk_reference_speed=WALK_CADENCE_REFERENCE
  walk_max_rate=MAX_WALK_RATE
  reversed_turn_clips=false
@@ -220,15 +227,72 @@ func select_species(index):
  var climb_rotation=skeleton.get_bone_global_pose(spine).basis.get_rotation_quaternion()
  climb_correction=Basis((climb_rotation*idle_spine_rotation.inverse()).inverse())
  var call_path="res://assets/audio/"+str(SPECIES[species].get("call","croak.wav"))
- if ResourceLoader.exists(call_path):sound.stream=load(call_path)
+ sound.stop()
+ sound.stream=load(call_path) if ResourceLoader.exists(call_path) else null
  _clear_catch();current_clip=""
  if jump_phase==JumpPhase.NONE:
   action_timer=0;_play("Living_Idle")
  else:_sample_jump(jump_pose)
  event_occurred.emit("frog_switched",{"species":SPECIES[species].name})
 
+static func frog_model(index: int) -> Node3D:
+ var asset_path: String = "res://assets/frogs/"+SPECIES[index].file+".glb"
+ if ResourceLoader.exists(asset_path) and not "--starter-models" in OS.get_cmdline_user_args():
+  return (load(asset_path) as PackedScene).instantiate()
+ return StarterFrog.create(index)
+
+static func character_count() -> int:
+ return SPECIES.size()+Wildlife.ROSTER.size()
+
+static func character_label(index: int) -> String:
+ if index<SPECIES.size():return SPECIES[index].name
+ return Wildlife.display_name(index-SPECIES.size())
+
+func character_index() -> int:
+ return species if wildlife_index<0 else SPECIES.size()+wildlife_index
+
+func character_name() -> String:
+ return character_label(character_index())
+
+func show_player_visual(visible: bool) -> void:
+ if model:model.visible=visible and not is_instance_valid(animal_avatar)
+ if is_instance_valid(animal_avatar):animal_avatar.visible=visible
+
+func select_character(index: int) -> void:
+ if index<0 or index>=character_count() or index==character_index():return
+ if index<SPECIES.size():
+  select_species(index)
+  return
+ if is_instance_valid(animal_avatar):
+  animal_avatar.hide()
+  animal_avatar.queue_free()
+ if foot_plant:
+  foot_plant.clear()
+  foot_plant.active=false
+  foot_plant.queue_free()
+  foot_plant=null
+ animal_avatar=Wildlife.new()
+ wildlife_index=index-SPECIES.size()
+ animal_avatar.configure(wildlife_index)
+ animal_avatar.scale=Vector3.ONE*metrics.factor
+ visual_root.add_child(animal_avatar)
+ model.hide()
+ set_render_layer(render_layer)
+ climb_correction=Basis.IDENTITY
+ if mode=="CLIMB" and not animal_avatar.profile.get("climbs",false):_leave_tree()
+ if mode=="FLY" and not animal_avatar.flight_capable():mode="LAND"
+ _clear_jump();_clear_catch()
+ sound.stop();sound.stream=null
+ action_name="";action_timer=0
+ _play("Living_Idle")
+ event_occurred.emit("frog_switched",{"species":character_name()})
+
+func _process(delta: float) -> void:
+ if is_instance_valid(animal_avatar) and not paused:
+  animal_avatar.animate(delta,velocity/maxf(metrics.factor,.001),mode,not is_on_floor(),action_name,action_timer)
+
 func set_render_layer(value:int,node:Node=null):
- if node==null:render_layer=value;node=model
+ if node==null:render_layer=value;node=visual_root
  if node is VisualInstance3D:node.layers=value if value>0 else 1
  for child in node.get_children():set_render_layer(value,child)
 
@@ -491,15 +555,31 @@ func _update_jump_pose(delta:float):
   else:_sample_jump(lerpf(landing_pose,1.0,jump_elapsed/recover))
 
 func request_action(action):
- if action=="next_frog":select_species(species+1);return
  if action=="reset":reset_position();return
  if paused:return
  if action=="jump" and rides and rides.active():rides.jump_out();return
  if action=="reset_size":try_resize(1.0);return
  if action=="jump":
+  if animal_avatar and animal_avatar.flight_capable():
+   if mode=="FLY":
+    mode="LAND";velocity.y=minf(0.0,velocity.y)
+   else:
+    release_contacts()
+    mode="FLY";flight_launch_time=.32
+    velocity.y=1.1*sqrt(metrics.factor)
+   return
   _request_jump();return
  if jump_phase in [JumpPhase.CROUCH,JumpPhase.FLIGHT]:return
  if action_timer>0 and not (action_name in ["Water_Entry","Shore_Exit"]):return
+ if animal_avatar and action in ["catch_fly","croak","silly"]:
+  action_name={"catch_fly":"Wildlife_Feed","croak":"Wildlife_Call","silly":"Wildlife_Play"}[action]
+  action_timer=.45
+  if action=="catch_fly":
+   var target := fly_target()
+   if target>=0 and woodland.catch_fly(target):
+    flies_caught+=1
+    event_occurred.emit("fly_caught",{"count":flies_caught})
+  return
  if action in ["catch_fly","croak","silly"]:_clear_jump()
  match action:
   "catch_fly":
@@ -521,6 +601,8 @@ func release_contacts():
  _clear_jump()
  if foot_plant:foot_plant.clear()
  if mode=="CLIMB":_leave_tree()
+ if mode=="FLY":mode="LAND"
+ flight_launch_time=0
  _clear_climb_pose()
  swim_pitch=0.0
  shore_exit_pending=false
@@ -596,6 +678,7 @@ func _apply_size(factor:float,keep_ground_contacts:=false):
  metrics.factor=factor
  collision_shape.shape=FrogBodyMetrics.capsule(factor);collision_shape.position.y=.15*factor
  model.scale=Vector3.ONE*(2.8*factor);floor_snap_length=.18*factor;safe_margin=.001*factor;sound.max_distance=15*factor
+ if animal_avatar:animal_avatar.scale=Vector3.ONE*factor
 
 func arrive_at_default_size(checked_spawn:Vector3):
  # Travel validates this position with the default capsule before committing.
@@ -645,6 +728,7 @@ func facing_basis():
  return Basis(Vector3.UP,heading)
 
 func eye_position():
+ if animal_avatar:return animal_avatar.camera_eye()
  if skeleton:
   var l=skeleton.find_bone("FX_eye.L");var r=skeleton.find_bone("FX_eye.R")
   if l>=0 and r>=0:
@@ -669,6 +753,9 @@ func _tongue_origin()->Vector3:
  return eye_position()-facing_basis().y*(.055*metrics.factor)
 
 func fly_target()->int:
+ if animal_avatar:
+  if animal_avatar.profile.id in [&"WhiteTailedDeer",&"EasternCottontail",&"Goose"]:return -1
+  return woodland.nearest_fly(animal_avatar.camera_eye(),.42*metrics.factor,[get_rid()])
  return woodland.nearest_fly(_tongue_origin(),metrics.tongue_range(),[get_rid()])
 
 func bark_pose_offset()->Vector3:
@@ -743,6 +830,7 @@ func _try_jump_grab(approach:Vector3,held_move:Vector2,size:float)->bool:
  return false
 
 func _try_climb(approach:Vector3,held_move:Vector2,size:float,candidate:=-1)->bool:
+ if animal_avatar and not animal_avatar.profile.get("climbs",false):return false
  if approach.length()<=CLIMB_ENTRY_MIN:return false
  if candidate<0:candidate=woodland.nearest_tree(position,.33*size)
  if candidate<0:return false
@@ -838,7 +926,7 @@ func _physics_process(delta):
    _sample_climb(climb_phase+(cycles if surface_step.y>=0.0 else -cycles),climb_grip_weight())
   return
  var water_depth=woodland.water_depth_at(global_position)
- _update_water_contact(size,water_depth)
+ if mode!="FLY":_update_water_contact(size,water_depth)
  if mode!="WADE":wade_footfalls.clear()
  if jump_phase==JumpPhase.CROUCH:
   jump_elapsed+=delta
@@ -856,6 +944,8 @@ func _physics_process(delta):
   frame_forward=forward();frame_right=frame_forward.cross(Vector3.UP)
   direction=frame_forward*(-m.y)
  var speed=metrics.swim_speed() if mode=="SWIM" else metrics.walk_speed()
+ if animal_avatar and mode!="FLY":speed*=animal_avatar.resting_speed()
+ if mode=="FLY":speed=2.65*size
  if mode=="WADE":speed*=WADE_SPEED_FACTOR
  var jumping=action_timer>0 and jump_phase==JumpPhase.FLIGHT
  if jumping:speed=FrogBodyMetrics.WALK_SPEED*sqrt(jump_factor)
@@ -894,7 +984,14 @@ func _physics_process(delta):
  var swim_depth_input=false
  var swim_jump_rise_attempt=false
  var dive_speed=SWIM_VERTICAL_SPEED*size
- if mode=="SWIM":
+ if mode=="FLY":
+  flight_launch_time=maxf(0,flight_launch_time-delta)
+  var lift:=clampf(-aux.y,-1,1)
+  if flight_launch_time>0.0 and lift>=0.0:lift=maxf(lift,.62)
+  if remote:lift=clampf(controls.remote_velocity.z,-1.0,1.0)
+  if position.y>=woodland.flight_ceiling-.25*size:lift=minf(lift,0.0)
+  velocity.y=move_toward(velocity.y,lift*1.75*size,5.5*size*delta)
+ elif mode=="SWIM":
   var up=-aux.y*dive_speed
   if remote:up=controls.remote_velocity.z
   if swim_jump_pending:up=dive_speed
@@ -916,6 +1013,8 @@ func _physics_process(delta):
  var was_grounded=is_on_floor()
  var movement_origin=position
  move_and_slide()
+ if mode=="FLY" and flight_launch_time<=0 and (is_on_floor() or (velocity.y<0 and woodland.water_depth_at(position)>.10*size)):
+  mode="LAND"
  if not was_grounded and is_on_floor() and velocity.y<=0:hop_impulse=Vector3.ZERO
  var bounds=woodland.travel_bounds.grow(-metrics.radius())
  position.x=clampf(position.x,bounds.position.x,bounds.end.x);position.z=clampf(position.z,bounds.position.y,bounds.end.y)
@@ -931,6 +1030,7 @@ func _physics_process(delta):
   if _try_climb(climb_intent,m,size):return
  if action_timer<=0:
   if mode=="SWIM":_swim_animation(displacement,not desired.is_zero_approx(),swim_depth_input,delta)
+  elif mode=="FLY":_play("Living_Idle")
   elif not is_on_floor():_play("Hop")
   else:
    var yaw_delta=angle_difference(heading_before,heading) if steering or remote else 0.0

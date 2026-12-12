@@ -20,6 +20,12 @@ func add_clutch(pool: Vector2, bank: Vector2, water: float, age_offset: float) -
  var eggs := _new_animal("GreenFrogSpawn",index)
  eggs.position = Vector3(pool.x,water,pool.y)
  _egg_mass(eggs,index)
+ var actor := frog_model(index)
+ actor.merge({"eggs":eggs,"pool":pool,"bank":bank,"water":water,"offset":age_offset,
+  "radius":minf(pool.distance_to(bank)*.24,.32),"stage":Stage.EGGS})
+ clutches.append(actor)
+
+func frog_model(index: int = 0) -> Dictionary:
  var frog := _new_animal("GreenFrog",index)
  var coat := Meshes.material(Meshes.AMPHIBIAN)
  var body := _pivot(frog,Vector3.ZERO)
@@ -49,9 +55,8 @@ func add_clutch(pool: Vector2, bank: Vector2, water: float, age_offset: float) -
   _piece(face,BACK.lightened(.17),Vector3(side*.029,.034,.022),Vector3(.006,.007,.076)).rotation.y = side*.13
   back_legs.append(_build_leg(body,side,true))
   front_legs.append(_build_leg(body,side,false))
- clutches.append({"eggs":eggs,"frog":frog,"body":body,"face":face,"tail":tail,"fin":fin,
-  "back_legs":back_legs,"front_legs":front_legs,"pool":pool,"bank":bank,"water":water,"offset":age_offset,
-  "radius":minf(pool.distance_to(bank)*.24,.32),"stage":Stage.EGGS})
+ return {"frog":frog,"body":body,"face":face,"tail":tail,"fin":fin,
+  "back_legs":back_legs,"front_legs":front_legs}
 
 func _egg_mass(parent: Node3D, seed: int) -> void:
  var shells := Forms.start()

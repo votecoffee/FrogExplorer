@@ -1,0 +1,101 @@
+extends SceneTree
+
+var checks: Array[Dictionary] = []
+var failures: Array[String] = []
+var game: Node3D
+
+func _initialize() -> void:
+ run.call_deferred()
+
+func check(condition: bool, description: String) -> void:
+ checks.append({"test":description,"passed":condition})
+ if not condition:failures.append(description)
+ print(("PASS " if condition else "FAIL ")+description)
+
+func key(code: Key, pressed := true) -> void:
+ var event := InputEventKey.new()
+ event.physical_keycode=code
+ event.keycode=code
+ event.pressed=pressed
+ Input.parse_input_event(event)
+
+func wait(seconds: float) -> void:
+ await create_timer(seconds).timeout
+
+func run() -> void:
+ game=load("res://main.tscn").instantiate()
+ root.add_child(game)
+ await wait(.25)
+ var pilot: FrogPilot = game.pilot
+ var picker: CanvasLayer = game.character_picker
+ key(KEY_TAB);key(KEY_TAB,false)
+ await wait(.1)
+ check(picker.visible and pilot.character_index()==0 and pilot.paused,"Tab opens the grid on the active character without switching it")
+ for row in 4:
+  key(KEY_DOWN);key(KEY_DOWN,false)
+  await process_frame
+ await wait(.08)
+ var choice: int = picker.selected
+ check(choice>=FrogPilot.SPECIES.size() and picker.scroll.scroll_vertical>0,"Arrow navigation scrolls to wildlife beyond the initial grid rows")
+ key(KEY_ENTER);key(KEY_ENTER,false)
+ await wait(.12)
+ check(not picker.visible and not pilot.paused and pilot.character_index()==choice and pilot.animal_avatar!=null,
+  "Enter applies the highlighted animal and resumes play")
+ key(KEY_Q);key(KEY_Q,false)
+ await wait(.08)
+ key(KEY_RIGHT);key(KEY_RIGHT,false)
+ key(KEY_ESCAPE);key(KEY_ESCAPE,false)
+ await wait(.08)
+ check(not picker.visible and pilot.character_index()==choice,"Esc closes the picker with the current character selected")
+ var seen := {}
+ for offset in FrogPilot.Wildlife.ROSTER.size():
+  var index := FrogPilot.SPECIES.size()+offset
+  game.choose_character(game,index)
+  await process_frame
+  var avatar := pilot.animal_avatar
+  var mesh_count := avatar.animal.find_children("*","MeshInstance3D",true,false).size() if avatar and avatar.animal else 0
+  var ready := pilot.character_index()==index and avatar!=null and avatar.animal.visible and not pilot.model.visible and mesh_count>0
+  if not ready:
+   print("CHARACTER expected=%d active=%d avatar=%s frog_visible=%s meshes=%d" %
+    [index,pilot.character_index(),str(avatar!=null and avatar.animal.visible),str(pilot.model.visible),mesh_count])
+  check(ready,
+   "Playable model loads for "+FrogPilot.character_label(index))
+  seen[FrogPilot.Wildlife.ROSTER[offset].id] = index
+ check(seen.size()==16,"The roster includes all 16 mammal, reptile, amphibian and bird NPC species")
+ game.choose_character(game,seen[&"WhiteTailedDeer"])
+ pilot.reset_position()
+ await wait(.18)
+ var start := pilot.position
+ key(KEY_W)
+ await wait(.62)
+ key(KEY_W,false)
+ check(pilot.position.distance_to(start)>.08,"The deer walks under normal keyboard control")
+ game.choose_character(game,seen[&"PaintedTurtle"])
+ pilot.position=Vector3(0,-.30,0)
+ pilot.velocity=Vector3.ZERO
+ await wait(.22)
+ check(pilot.mode=="SWIM","The turtle enters swimming in the pond")
+ game.choose_character(game,seen[&"Chickadee"])
+ pilot.reset_position()
+ await wait(.12)
+ var ground := pilot.position.y
+ key(KEY_X);key(KEY_X,false)
+ key(KEY_I)
+ await wait(.46)
+ key(KEY_I,false)
+ check(pilot.mode=="FLY" and pilot.position.y>ground+.20,"A bird takes flight and gains altitude with the flight controls")
+ key(KEY_X);key(KEY_X,false)
+ await wait(.15)
+ check(pilot.mode!="FLY","The flight button starts landing")
+ game.camera_rig.view_mode=2
+ await wait(.1)
+ check(not pilot.animal_avatar.visible and not pilot.model.visible,"First person hides the active wildlife model and the frog rig")
+ game.camera_rig.view_mode=0
+ await process_frame
+ game.choose_character(game,0)
+ check(pilot.character_index()==0 and pilot.model.visible and pilot.animal_avatar==null,
+  "Selecting a frog restores the original model and its controls")
+ var path := ProjectSettings.globalize_path("res://../state/character_smoke.json")
+ DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+ FileAccess.open(path,FileAccess.WRITE).store_string(JSON.stringify({"checks":checks,"failures":failures}, " "))
+ await game.shutdown(0 if failures.is_empty() else 1)

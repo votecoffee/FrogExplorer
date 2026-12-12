@@ -80,8 +80,15 @@ def main():
         stopped=player('host',client_key)['position'];time.sleep(.4)
         check(distance(stopped,player('host',client_key)['position'])<.03,'Host input watchdog stops movement when client input packets stop')
         send('client','axes',duration=.05);send('client','silence_input',enabled=False)
-        before=player('host',second_key)['species'];send('client','action',player=1,action='next_frog')
-        check(wait(lambda:player('host',second_key)['species']==(before+1)%6 and player('client',second_key)['species']==(before+1)%6),'Client Player 2 species changes replicate to both computers')
+        before=player('host',second_key)['character']
+        send('client','character',player=1,character=6)
+        check(wait(lambda:player('host',second_key).get('name')=='Eastern gray squirrel'
+                   and player('client',second_key).get('name')=='Eastern gray squirrel'),
+              'Client Player 2 wildlife selection replicates to both computers')
+        send('client','character',player=1,character=before)
+        check(wait(lambda:player('host',second_key)['character']==before
+                   and player('client',second_key)['character']==before),
+              'A LAN wildlife player can return to their frog')
         before=player('host',client_key)['scale'];send('client','axes',triggers=[1,0],resize=1,duration=.55)
         check(wait(lambda:player('host',client_key)['scale']>before*1.2),'Client LT grows its host-controlled frog')
         check(player('host',second_key)['scale']==1 and player('host',host_key)['scale']==1,'Remote resizing leaves other frogs unchanged')

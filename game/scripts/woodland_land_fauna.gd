@@ -32,7 +32,12 @@ func _ready() -> void:
  _process(0.0)
 
 func _opossum(home: Vector2) -> void:
- var possum := _new_animal("Opossum",opossums.size())
+ var actor := opossum_model(opossums.size())
+ actor.merge({"home":home,"phase":opossums.size()*3.6,"alert":0.0,"rest_time":0.0,"look_yaw":0.0})
+ opossums.append(actor)
+
+func opossum_model(index: int = 0) -> Dictionary:
+ var possum := _new_animal("Opossum",index)
  var fur := Color("#666568")
  var pale := Color("#d5d0c5")
  var dark := Color("#383034")
@@ -72,11 +77,16 @@ func _opossum(home: Vector2) -> void:
  ],Color("#856e72"),Color("#ad9390"),Meshes.material(Meshes.SKIN),14)
  tail_shape.rotation.y = .19
  var legs := _small_feet(body,fur,dark,.100,.103,.121,.127)
- opossums.append({"node":possum,"body":body,"head":head,"tail":tail,"legs":legs,"home":home,
-  "phase":opossums.size()*3.6,"alert":0.0,"rest_time":0.0,"look_yaw":0.0})
+ return {"node":possum,"body":body,"head":head,"tail":tail,"legs":legs}
 
 func _chipmunk(home: Vector2, shelters: PackedVector2Array) -> void:
- var chipmunk := _new_animal("Chipmunk",chipmunks.size())
+ var actor := chipmunk_model(chipmunks.size())
+ actor.merge({"home":home,"phase":chipmunks.size()*2.4,"shelters":shelters,
+  "cover_clock":-1.0,"cover_from":home,"cover_to":home})
+ chipmunks.append(actor)
+
+func chipmunk_model(index: int = 0) -> Dictionary:
+ var chipmunk := _new_animal("Chipmunk",index)
  var russet := Color("#866344")
  var underfur := Color("#bfa78b")
  var stripe := Color("#483731")
@@ -111,9 +121,7 @@ func _chipmunk(home: Vector2, shelters: PackedVector2Array) -> void:
   Vector4(.153,.047,.013,.015), Vector4(.190,.048,.005,.008), Vector4(.212,.045,.001,.002)
  ],Color("#77533d"),Color("#bd926a"),Meshes.material(Meshes.FUR,false,1.35),16)
  var legs := _small_feet(body,russet,stripe,.047,.053,.055,.060)
- chipmunks.append({"node":chipmunk,"body":body,"head":head,"tail":tail,"legs":legs,"home":home,
-  "phase":chipmunks.size()*2.4,"shelters":shelters,"cover_clock":-1.0,
-  "cover_from":home,"cover_to":home})
+ return {"node":chipmunk,"body":body,"head":head,"tail":tail,"legs":legs}
 
 func _chipmunk_cover() -> void:
  var plants := MultiMesh.new()
@@ -150,7 +158,12 @@ func _small_feet(body: Node3D, fur: Color, toes: Color, x: float, front: float, 
  return legs
 
 func _snake(home: Vector2) -> void:
- var snake := _new_animal("BlackRatSnake",snakes.size())
+ var actor := snake_model(snakes.size())
+ actor.merge({"home":home,"phase":snakes.size()*2.9,"retreat":Vector2.ZERO,"extra_time":0.0})
+ snakes.append(actor)
+
+func snake_model(index: int = 0) -> Dictionary:
+ var snake := _new_animal("BlackRatSnake",index)
  var scales := Color("#303537")
  var belly := Color("#8b8880")
  var skeleton := Meshes.snake_body(snake,SNAKE_RINGS,scales,belly)
@@ -169,11 +182,15 @@ func _snake(home: Vector2) -> void:
  _link(tongue,tongue_color,Vector3.ZERO,Vector3(0,0,-.025),.003)
  for side: float in [-1.0,1.0]:
   _link(tongue,tongue_color,Vector3(0,0,-.021),Vector3(side*.005,0,-.037),.002)
- snakes.append({"node":snake,"head":head,"tongue":tongue,"spine":skeleton,"home":home,
-  "phase":snakes.size()*2.9,"retreat":Vector2.ZERO,"extra_time":0.0})
+ return {"node":snake,"head":head,"tongue":tongue,"spine":skeleton}
 
 func _woodpecker(tree: Dictionary) -> void:
- var bird := _new_animal("Woodpecker",woodpeckers.size())
+ var actor := woodpecker_model(woodpeckers.size())
+ actor.merge({"tree":tree,"angle":2.39 if woodpeckers.is_empty() else .58,"phase":woodpeckers.size()*2.2})
+ woodpeckers.append(actor)
+
+func woodpecker_model(index: int = 0) -> Dictionary:
+ var bird := _new_animal("Woodpecker",index)
  var black := Color("#272c32")
  var white := Color("#e0dbce")
  var plume := Meshes.material(Meshes.FEATHERS)
@@ -185,6 +202,7 @@ func _woodpecker(tree: Dictionary) -> void:
  ],black,white,plume)
  body.position = Vector3(0,.097,.044)
  body.rotation.x = 1.32
+ var wings: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
   var wing := Meshes.loft(bird,[
    Vector4(-.038,-.005,.005,.005),Vector4(-.025,-.002,.020,.012),
@@ -192,6 +210,7 @@ func _woodpecker(tree: Dictionary) -> void:
   ],Color("#293038"),black,plume,16)
   wing.position = Vector3(side*.025,.101,.063)
   wing.rotation = Vector3(1.48,0,side*.31)
+  wings.append(wing)
   for spot: int in 5:
    var y := .133-.015*spot
    _link(bird,white,Vector3(side*(.031-.002*spot),y,.074),
@@ -213,8 +232,7 @@ func _woodpecker(tree: Dictionary) -> void:
   _piece(head,black,Vector3(side*.022,.027,-.035),Vector3.ONE*.010)
  _taper(head,[Vector3(0,.012,-.047),Vector3(0,.011,-.070),Vector3(0,.010,-.096)],
   [.013,.009,.0008],Color("#555c62"),6)
- var angle := 2.39 if woodpeckers.is_empty() else .58
- woodpeckers.append({"node":bird,"head":head,"tree":tree,"angle":angle,"phase":woodpeckers.size()*2.2})
+ return {"node":bird,"head":head,"wings":wings}
 
 func _process(delta: float) -> void:
  seconds += delta

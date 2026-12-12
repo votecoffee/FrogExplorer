@@ -167,12 +167,12 @@ Linux equivalents are `--host 24970` and `--join 192.168.1.20:24970`.
 |---|---|---|
 | Left stick / D-pad | WASD / arrows | Move; steer in behind/first-person views |
 | Right stick left/right | J/L or Z/E | Strafe; move around a tree trunk |
-| Right stick up/down | I/K or Page Up/Down | Swim depth; balloon altitude |
-| X | Space / X | Jump; detach from tree; jump out of vehicle |
-| Y | F / Y | Catch a fly and pull it back to the mouth |
-| A | V | Croak |
-| B | G / B | Random silly motion |
-| LB | Tab / Q | Switch frog |
+| Right stick up/down | I/K or Page Up/Down | Swim depth; bird or balloon altitude |
+| X | Space / X | Jump, take off or land as a bird, or exit a ride |
+| Y | F / Y | Feed or try to catch a nearby fly |
+| A | V | Croak as a frog or react as wildlife |
+| B | G / B | Play a silly motion or wildlife gesture |
+| LB | Tab / Q | Open the character picker |
 | RB | C | Overhead → behind → first person |
 | LT / RT | + / - | Grow / shrink in size mode |
 | L3 | F3 | Toggle size controls / ride controls |
@@ -190,6 +190,16 @@ Linux equivalents are `--host 24970` and `--join 192.168.1.20:24970`.
 | — | M | Mute |
 
 In menus, use the left stick/D-pad or arrows to select, **A / Enter** to activate and **B / Escape** to close.
+
+**LB / Tab / Q** opens a scrollable grid with six frogs and toads plus
+16 woodland animals. The additional roster includes the gray squirrel,
+muskrat, opossum, chipmunk, white-tailed deer, and eastern cottontail;
+painted turtle and black rat snake; spotted salamander and adult green
+frog; and chickadee, mallard, Canada goose, great blue heron, downy
+woodpecker, and belted kingfisher. Each player chooses their own character.
+Birds use **X / Space** to take off and land and the right stick or
+**I / K** for altitude. The characters use the shared explorer movement,
+size, travel, and vehicle systems with animal-specific visual motion.
 
 On land, hold a movement key or the D-pad to reach full crawl speed in about 0.8 seconds. A partial stick deflection ramps toward a slower speed. Releasing movement brakes the frog to rest. The walk animation follows how far the frog moves, reverses when backing up, and returns to idle when a wall blocks movement.
 
@@ -591,7 +601,7 @@ ros2 topic echo /frog_explorer/state
 | `/frog_explorer/events` | `std_msgs/String` | Actions and transitions |
 | `/frog_explorer/input/joy` | `sensor_msgs/Joy` | Native controller state |
 | `/frog_explorer/cmd_vel` | `geometry_msgs/Twist` | Forward/left/up m/s; yaw rad/s |
-| `/frog_explorer/action` | `std_msgs/String` | Action such as `jump`, `croak`, `next_frog` |
+| `/frog_explorer/action` | `std_msgs/String` | Actions include `jump`, `croak`, and `next_frog` to open the character picker |
 | `/frog_explorer/size` | `std_msgs/Float32` | Absolute size multiplier |
 | `/frog_explorer/travel` | `std_msgs/String` | Installed place ID, `random`, `home` or `cancel` |
 | `/frog_explorer/cmd/joy` | `sensor_msgs/Joy` | Standardized external controller input |
