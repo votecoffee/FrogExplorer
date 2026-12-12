@@ -44,6 +44,10 @@ and [NC State Extension's mayapple profile](https://plants.ces.ncsu.edu/plants/p
 Buds and seed capsules follow the [UW–Madison cardinal flower profile](https://hort.extension.wisc.edu/articles/cardinal-flower-lobelia-cardinalis/).
 Sensitive fern's separate green and fertile fronds follow the
 [Native Plant Trust species profile](https://gobotany.nativeplanttrust.org/species/onoclea/sensibilis/).
+The [US Forest Service cattail profile](https://research.fs.usda.gov/feis/species-reviews/typlat)
+informed the shallow-water beds and joined spikes. Blue flag's drooping
+sepals, violet veins, and angled capsules follow the
+[Morton Arboretum's blue flag profile](https://mortonarb.org/plant-and-protect/trees-and-plants/blue-flag-iris/).
 
 | Woodland species | Field reference |
 | --- | --- |

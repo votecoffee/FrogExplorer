@@ -194,6 +194,7 @@ func _ready():
  var terrain := _terrain()
  var expansion := WoodlandExpansion.new()
  expansion.ground_at = ground_height
+ expansion.pond_shoreline_at = _pond_shoreline
  _woodland_surface = expansion.terrain_pose
  _pond(_woodland_surface)
  expansion.lily_landing_center = Vector2(lily_fly_pad.position.x,lily_fly_pad.position.z)
@@ -207,6 +208,7 @@ func _ready():
  vegetation.name = "WoodlandVegetation"
  vegetation.surface_at = expansion.terrain_pose
  vegetation.field_guide = field_guide
+ vegetation.wetland_shoots = expansion.wetland_placements(false)
  for tree in trees:
   vegetation.tree_centers.append(tree.center)
  add_child(vegetation)
@@ -225,7 +227,6 @@ func _ready():
 func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material) -> void:
  expansion.name = "WoodlandExpansion"
  expansion.field_guide = field_guide
- expansion.pond_shoreline_at = _pond_shoreline
  expansion.fungi = fungi
  expansion.canopy_material = canopy_material
  expansion.deadwood_bark = foreground_bark

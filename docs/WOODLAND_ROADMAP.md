@@ -15,6 +15,9 @@
   dogwood grow along the creek, with wet gravel and sediment around the
   waterline. Bands of scouring rush occupy the damp bank while flowering
   American water-willow grows in the shallows beside it and in lake coves.
+- Broadleaf cattails form beds in the pond and lake shallows. Northern blue
+  flag has folded buds, veined violet flowers, and green capsules on the
+  banks above the cattails and beside the creek mouth.
   Aquatic patches in the pond and lake vary in size from center to edge.
 - Moss cushions follow the soil around roots and fallen logs. Bark flakes,
   branches, acorns, and pine cones sit among the leaf litter. Creek debris

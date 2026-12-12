@@ -308,9 +308,11 @@ under trees. New England asters along open trail edges carry buds, purple
 flowers, and dry seed heads. Look for green sensitive fern fronds and brown
 bead-like spore stalks on damp banks alongside spotted jewelweed. Red-osier
 dogwood has red stems and pale berries. Cardinal flower spikes on the
-banks range from closed buds to red blooms and seed capsules. Marsh marigold,
-skunk cabbage, tussock sedge, broadleaf cattail, and northern blue flag also
-grow at the water's edge.
+banks range from closed buds to red blooms and seed capsules. Broadleaf
+cattails gather in beds in the shallows, with some spikes beginning to shed
+their down. Northern blue flag grows behind them and by the creek, with
+violet flowers, folded buds, and green seed pods.
+Marsh marigold, skunk cabbage, and tussock sedge also grow at the water's edge.
 
 Along the creek and in sheltered lake coves, look for the dark bands on
 scouring rush stems above water and the pale, purple-marked flowers of

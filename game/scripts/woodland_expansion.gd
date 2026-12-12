@@ -28,6 +28,12 @@ const LILY_COVES := [
  [&"WestInlet",3.16,8], [&"NorthBay",4.44,7], [&"EastCove",5.76,8],
  [&"SouthShallows",1.15,7], [&"SouthwestBend",2.19,6]
 ]
+# Shore angle and the half-length and width of each reed bed in metres.
+const POND_WETLANDS := [Vector3(.08,.52,.22),Vector3(.91,.64,.19),Vector3(1.94,.52,.22),
+ Vector3(2.53,.43,.18),Vector3(-2.31,.60,.24),Vector3(-1.07,.47,.20)]
+const LAKE_WETLANDS := [Vector3(2.75,1.46,.57),Vector3(2.32,1.15,.55),Vector3(1.94,1.33,.59),
+ Vector3(1.42,1.24,.55),Vector3(.81,1.55,.60),Vector3(.08,.93,.43),Vector3(-.79,1.31,.56),
+ Vector3(-1.48,1.46,.60),Vector3(-2.28,1.72,.57),Vector3(-2.51,1.02,.49)]
 const REGIONAL_AQUATIC_BEDS := {
  Plants.BUR_REED:{"pond":[.22,1.92,-1.78], "lake":[2.98,1.62,-2.16,-.66,.42],
   "depths":Vector2(.14,.19),"depth_range":.13},
@@ -727,14 +733,10 @@ func _understory() -> void:
    var point := bank+Vector2(rng.randf_range(-1.75,1.75),rng.randf_range(-1.75,1.75))
    var support := terrain_pose(point)
    var elevation := support.origin.y
-   if point.distance_to(TRAIL[-1])<3.75 or elevation<-.39:
+   if point.distance_to(TRAIL[-1])<3.75 or elevation<-.04:
     continue
    var species := Plants.SEDGE
-   if elevation<-.05:
-    species = Plants.CATTAIL
-   elif roll<.20:
-    species = Plants.IRIS
-   elif roll<.42 and elevation>.06:
+   if roll<.42 and elevation>.06:
     species = Plants.CABBAGE
    _plant(clusters[species],support,rng.randf_range(.57,1.12))
  for clump in 110:
@@ -764,10 +766,16 @@ func _understory() -> void:
  _clearing_edge_plants(clusters)
  _creek_bank_plants(clusters)
  _regional_understory(clusters)
+ var wetland := wetland_placements(true)
+ for species: StringName in wetland:
+  clusters[species] = wetland[species]
  var leaves := Plants.material()
  for species: StringName in Plants.SPECIES:
   for sample in Plants.planting_batches(species,clusters[species],leaves):
-   _batch(group,sample.label,sample.mesh,sample.poses,species)
+   var batch := _batch(group,sample.label,sample.mesh,sample.poses,species)
+   if species in wetland:
+    batch.layers |= LAKE_REFLECTION_SOURCES
+    batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 func _clearing_edge_plants(clusters: Dictionary) -> void:
  # Feather the pond clearing into the forest in colonies of mixed age and height.
@@ -852,6 +860,59 @@ func shore_height_point(center: Vector2, bank: Vector2, elevation: float) -> Vec
   else:
    upper = middle
  return center.lerp(bank,(lower+upper)*.5)
+
+func wetland_placements(large: bool) -> Dictionary:
+ var planting := RandomNumberGenerator.new()
+ planting.seed = 460917 if large else 653371
+ var center := LAKE_CENTER if large else Vector2.ZERO
+ var sites := LAKE_WETLANDS if large else POND_WETLANDS
+ var layout := {Plants.CATTAIL:[],Plants.IRIS:[]}
+ for site: Vector3 in sites:
+  var bank: Vector2 = shoreline_at(site.x) if large else pond_shoreline_at.call(site.x)
+  var normal := center.direction_to(bank)
+  var tangent := normal.orthogonal()
+  var phase := planting.randf_range(0.0,TAU)
+  for species: StringName in layout:
+   var cattail := species==Plants.CATTAIL
+   var bed_height := -.142 if cattail else .110
+   var lip := shore_height_point(center,bank,bed_height)
+   var shift := .20*site.y*sin(site.x*4.7)
+   if not cattail:
+    lip += tangent*shift
+   for sample in (19 if large else 13):
+    var polar := Vector2.from_angle(phase+sample*2.39996)
+    var radius := sqrt(planting.randf_range(.04,1.0))
+    var offset := tangent*polar.x*radius*site.y+normal*polar.y*radius*site.z
+    var size := planting.randf_range(.72,1.20)*(1.0-.12*radius)
+    _add_wetland_shoot(layout[species],lip+offset,0.0,cattail,size,planting)
+ if large:
+  # The shallow creek shelves above the mouth support a few iris fans.
+  for site: Vector2 in [Vector2(31.63,1),Vector2(33.22,-1)]:
+   for sample in 13:
+    var x := site.x+planting.randf_range(-.62,.62)
+    var grade := Creek.grade(x)
+    var shelf := _creek_shoal_point(x,site.y,grade+.102)
+    shelf.y += planting.randf_range(-.10,.15)*site.y
+    _add_wetland_shoot(layout[Plants.IRIS],shelf,grade,false,planting.randf_range(.63,.91),planting)
+ return layout
+
+func _add_wetland_shoot(shoots: Array, point: Vector2, level: float, cattail: bool,
+ size: float, planting: RandomNumberGenerator) -> void:
+ if trail_distance(point)<2.16 or point.distance_to(lily_landing_center)<LILY_LANDING_CLEARANCE+.42:
+  return
+ var bed := terrain_pose(point)
+ var height := bed.origin.y-level
+ var band := Vector2(-.31,-.046) if cattail else Vector2(.038,.261)
+ if height<band.x or height>band.y or bed.basis.y.y<.76:
+  return
+ # Standing water is gated by the analytic bed while the stems use the rendered one.
+ if is_zero_approx(level) and (float(ground_at.call(point.x,point.y))<0.0)!=cattail:
+  return
+ var gap := .205 if cattail else .222
+ for existing: Transform3D in shoots:
+  if point.distance_squared_to(Vector2(existing.origin.x,existing.origin.z))<gap*gap:
+   return
+ shoots.append(Plants.planting_pose(bed,planting.randf_range(0.0,TAU),size,.009))
 
 func add_aquatic_plants(pond_bank: Callable, water_at: Callable) -> void:
  var beds := Node3D.new()

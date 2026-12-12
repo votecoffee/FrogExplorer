@@ -447,6 +447,7 @@ func check_expanded_woodland(game) -> void:
   "The route and lakeshore contain all twelve tree species and sixteen understory species")
  check_regional_hardwoods(pond,expansion,grove,cover)
  check_understory_variants(pond,understory)
+ check_wetland_bands(pond,expansion,understory)
  check_regional_understory(pond,expansion,understory)
  check_aquatic_plants(pond,expansion)
  check_riparian_plants(pond,expansion)
@@ -1651,6 +1652,40 @@ func check_understory_variants(pond: WoodlandWorld, understory: Node3D) -> void:
    distinct = distinct and meshes.size()==3
  check(distinct and variants==pond.Plants.VARIED_SPECIES.size()*6,
   "Native understory plants mix three different forms around both waters")
+
+func check_wetland_bands(pond: WoodlandWorld, expansion: Node3D, understory: Node3D) -> void:
+ const Plants = WoodlandWorld.Plants
+ const Creek = WoodlandWorld.WoodlandCreek
+ var planted := true
+ var creek_irises := 0
+ for large: bool in [false,true]:
+  var plan: Dictionary = expansion.wetland_placements(large)
+  var group: Node3D = understory if large else pond.vegetation
+  for species: StringName in plan:
+   var cattail := species==Plants.CATTAIL
+   var stand: Array = plan[species]
+   var count := 0
+   for variant in 3:
+    var label := String(species) if variant==0 else "%s_%d" % [species,variant+1]
+    var batch := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+    if batch:
+     count += batch.multimesh.instance_count
+   planted = planted and count==stand.size() and count>=(40 if large else 15)
+   for index in stand.size():
+    var position: Vector3 = stand[index].origin
+    var site := Vector2(position.x,position.z)
+    var ground: Transform3D = expansion.terrain_pose(site)
+    var wet := is_finite(pond.water_level_at(site.x,site.y))
+    planted = planted and wet==cattail and absf(position.y-ground.origin.y)<.013
+    planted = planted and expansion.trail_distance(site)>2.14
+    planted = planted and site.distance_to(expansion.lily_landing_center)>1.05
+    for other in range(index):
+     var neighbor: Vector3 = stand[other].origin
+     planted = planted and site.distance_squared_to(Vector2(neighbor.x,neighbor.z))>.20*.20
+    if not cattail and Creek.bank_distance(site)<1.35:
+     creek_irises += 1
+ check(planted and creek_irises>=4,
+  "Cattail beds emerge from the shallows and iris fans root on damp banks clear of the trail and lily pad")
 
 func check_regional_understory(pond: WoodlandWorld, expansion: Node3D, understory: Node3D) -> void:
  const Plants = WoodlandWorld.Plants
