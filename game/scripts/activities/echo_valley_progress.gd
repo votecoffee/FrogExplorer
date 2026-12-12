@@ -3,6 +3,7 @@ extends RefCounted
 
 const SAVE_PATH := "user://echo-valley-v1.json"
 const REVIEW_DAYS := [1, 3, 7, 14, 30]
+const PLACEMENT_AGREEMENT := 2
 const CRYSTALS := [
  {"id":"listening", "title":"Listening", "color":"#6de3ff",
   "goal":"Match all three words in a Lily Pad Crossing round on the pond or in the panel."},
@@ -22,6 +23,7 @@ var skills: Dictionary = {}
 var owned: Array = []
 var beacon := ""
 var placement := -1
+var placement_results: Dictionary = {}
 var checkpoint: Dictionary = {}
 var load_failed := false
 
@@ -35,6 +37,8 @@ func load_from(save_path: String) -> void:
   return
  fireflies = maxi(0, int(data.get("fireflies", 0)))
  placement = int(data.get("placement", -1))
+ if data.get("placement_results") is Dictionary:
+  placement_results = data.placement_results
  beacon = str(data.get("beacon", ""))
  if data.get("skills") is Dictionary:
   skills = data.skills
@@ -58,7 +62,7 @@ func save() -> Error:
   return FileAccess.get_open_error()
  file.store_string(JSON.stringify({
   "version":1, "fireflies":fireflies, "skills":skills, "owned":owned,
-  "beacon":beacon, "placement":placement, "checkpoint":checkpoint
+  "beacon":beacon, "placement":placement, "placement_results":placement_results, "checkpoint":checkpoint
  }))
  file.flush()
  var result := file.get_error()
@@ -66,6 +70,17 @@ func save() -> Error:
  if result != OK:
   return result
  return DirAccess.rename_absolute(ProjectSettings.globalize_path(temp), ProjectSettings.globalize_path(path))
+
+func finish_placement(lessons: Array, results: Dictionary) -> void:
+ placement_results = results.duplicate(true)
+ var all_matched := true
+ for index in lessons.size():
+  var result: Dictionary = placement_results.get(lessons[index].id, {})
+  if int(result.get("missed", 0)) >= PLACEMENT_AGREEMENT:
+   placement = index
+   return
+  all_matched = all_matched and int(result.get("matched", 0)) >= PLACEMENT_AGREEMENT
+ placement = lessons.size() if all_matched else -1
 
 func finish(id: String, mode: String, correct: int, independent: int, total: int, now: int) -> int:
  var skill := record(id)

@@ -11,7 +11,7 @@
         ["bat","bet",["b","a","t"]],
         ["cap","cup",["c","a","p"]]
       ],
-      "probe": ["hat","hot"]
+      "probes": [["hat","hot","hit"],["ham","hum","him"],["tan","tin","ten"]]
     },
     {
       "id": "short-i",
@@ -24,7 +24,7 @@
         ["bit","bet",["b","i","t"]],
         ["lip","lap",["l","i","p"]]
       ],
-      "probe": ["fit","fat"]
+      "probes": [["fit","fat","fate"],["big","bag","bug"],["lid","lad","led"]]
     },
     {
       "id": "short-o",
@@ -37,7 +37,7 @@
         ["log","leg",["l","o","g"]],
         ["rod","red",["r","o","d"]]
       ],
-      "probe": ["cot","cut"]
+      "probes": [["cot","cut","cat"],["pop","pup","pip"],["dog","dug","dig"]]
     },
     {
       "id": "short-u",
@@ -50,7 +50,7 @@
         ["bug","bag",["b","u","g"]],
         ["rug","rag",["r","u","g"]]
       ],
-      "probe": ["sun","sin"]
+      "probes": [["sun","sin","sane"],["bun","bin","ban"],["fun","fin","fan"]]
     },
     {
       "id": "short-e",
@@ -63,7 +63,7 @@
         ["ten","tin",["t","e","n"]],
         ["net","nit",["n","e","t"]]
       ],
-      "probe": ["pet","pit"]
+      "probes": [["pet","pit","pat"],["peg","pig","pug"],["set","sit","sat"]]
     },
     {
       "id": "sh",
@@ -76,7 +76,7 @@
         ["shin","chin",["sh","i","n"]],
         ["shut","cut",["sh","u","t"]]
       ],
-      "probe": ["shed","red"]
+      "probes": [["shed","red","bed"],["shot","hot","cot"],["shell","bell","sell"]]
     },
     {
       "id": "ch",
@@ -89,7 +89,7 @@
         ["chin","shin",["ch","i","n"]],
         ["chat","cat",["ch","a","t"]]
       ],
-      "probe": ["chum","gum"]
+      "probes": [["chum","gum","hum"],["chest","vest","rest"],["chill","hill","fill"]]
     },
     {
       "id": "th",
@@ -102,7 +102,7 @@
         ["thud","bud",["th","u","d"]],
         ["thump","bump",["th","u","m","p"]]
       ],
-      "probe": ["three","free"]
+      "probes": [["three","free","tree"],["thank","tank","bank"],["thaw","saw","paw"]]
     },
     {
       "id": "initial-blends",
@@ -115,7 +115,7 @@
         ["sled","led",["s","l","e","d"]],
         ["frog","fog",["f","r","o","g"]]
       ],
-      "probe": ["slip","sip"]
+      "probes": [["slip","sip","lip"],["clap","cap","lap"],["spin","pin","sin"]]
     },
     {
       "id": "silent-e",
@@ -129,7 +129,7 @@
         ["hope","hop",["h","o","p","e"]],
         ["bite","bit",["b","i","t","e"]]
       ],
-      "probe": ["tape","tap"]
+      "probes": [["tape","tap","tip"],["cane","can","con"],["dime","dim","dam"]]
     }
   ]
 }

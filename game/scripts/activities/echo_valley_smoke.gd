@@ -136,6 +136,88 @@ func check_crystal_rules(curriculum) -> void:
  check(sample.lit_crystals(curriculum.lessons, curriculum.stories) == ["spelling", "reading"]
   and sample.fireflies == 10, "Word Forge and correct answers across two stories unlock without extra currency")
 
+func check_placement_data(curriculum) -> void:
+ var prompts: Array[Dictionary] = curriculum.questions("placement", 0)
+ var practice := {}
+ for lesson: Dictionary in curriculum.lessons:
+  practice[lesson.example] = true
+  for row: Array in lesson.practice:
+   practice[row[0]] = true
+ var targets := {}
+ var valid := true
+ for task in prompts:
+  var unique := {}
+  for choice: String in task.choices:
+   unique[choice] = true
+  valid = valid and unique.size() == 3 and task.word in unique and task.word not in practice
+  targets[task.word] = true
+ check(valid and prompts.size() == 30 and targets.size() == 30,
+  "Placement uses thirty distinct targets apart from lesson examples and exercises")
+ var isolated := Journal.new()
+ var results := {}
+ for lesson: Dictionary in curriculum.lessons:
+  results[lesson.id] = {"matched":2, "missed":0, "skipped":0}
+ isolated.finish_placement(curriculum.lessons, results)
+ check(isolated.placement == curriculum.lessons.size(), "Two matches per pattern leave every lesson available")
+ results["short-a"] = {"matched":0, "missed":0, "skipped":3}
+ isolated.finish_placement(curriculum.lessons, results)
+ check(isolated.placement == -1, "Skips alone yield no placement recommendation")
+
+func miss_placement_word(panel: Control) -> void:
+ var task: Dictionary = panel.round_questions[panel.cursor]
+ for choice: String in task.choices:
+  if choice != task.word:
+   click(panel, choice)
+   return
+
+func check_listening_check(panel: Control) -> void:
+ panel.open_station("lesson")
+ click(panel, "Check where to start")
+ click(panel, "Start listening check")
+ await key(KEY_L)
+ check(panel.audio_reference.stream.resource_path.ends_with("/hat.wav")
+  and not panel.section_title.text.contains("Short A") and find_button(panel, "Hint") == null,
+  "The listening check plays a word before showing any pattern name or hint")
+ drive_answer(panel)
+ await pad(JOY_BUTTON_Y)
+ check(panel.audio_reference.stream.resource_path.ends_with("/ham.wav"), "Gamepad Y plays the new second reference word")
+ miss_placement_word(panel)
+ check(panel.round_questions[panel.cursor].word == "tan", "A split pair asks the third word for the same pattern")
+ drive_answer(panel)
+ miss_placement_word(panel)
+ miss_placement_word(panel)
+ check(panel.round_questions[panel.cursor].word == "cot", "Two misses advance with no third word")
+ click(panel, "Skip")
+ drive_answer(panel)
+ check(panel.round_questions[panel.cursor].word == "dog", "A skip leaves room to try a third word")
+ click(panel, "Skip")
+ var answered := 0
+ while panel.cursor < panel.round_questions.size() and answered < 22:
+  drive_answer(panel)
+  answered += 1
+ var results: Dictionary = panel.journal.placement_results
+ check(answered == 14 and panel.journal.placement == 1 and panel.journal.fireflies == 0,
+  "Two matches advance early and the first double miss suggests Short I without awarding fireflies")
+ check(results.get("short-a") == {"matched":2, "missed":1, "skipped":0}
+  and results.get("short-i") == {"matched":0, "missed":2, "skipped":0}
+  and results.get("short-o") == {"matched":1, "missed":0, "skipped":2},
+  "The completed check records matches, misses and skips separately")
+ var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(labels.any(func(label: Label) -> bool: return "Start with Short I" in label.text)
+  and labels.any(func(label: Label) -> bool: return label.text == "More answers needed"),
+  "The results show the recommendation and distinguish incomplete patterns")
+ click(panel, "Browse lessons")
+ click(panel, "Latest listening check results")
+ click(panel, "Open suggested lesson")
+ check(panel.section_title.text.ends_with("Short I"), "The saved-results shortcut opens the recommended lesson")
+ panel.open_station("lesson")
+ click(panel, "Check where to start")
+ click(panel, "Start listening check")
+ click(panel, "Skip")
+ await key(KEY_ESCAPE)
+ check(panel.journal.placement_results == results and panel.journal.placement == 1,
+  "Leaving a retake midway keeps the previous completed result")
+
 func check_crystal_lights(expected: Array[String], message: String) -> void:
  var all_match: bool = game.woodland.echo_crystals.size() == Journal.CRYSTALS.size()
  for crystal: Dictionary in Journal.CRYSTALS:
@@ -871,7 +953,9 @@ func run() -> void:
  var good_audio := true
  var valid_words := true
  for lesson: Dictionary in curriculum.lessons:
-  var words: Array = [lesson.example, lesson.probe[0]]
+  var words: Array = [lesson.example]
+  for probe: Array in lesson.probes:
+   words.append(probe[0])
   for row: Array in lesson.practice:
    valid_words = valid_words and "".join(row[2]) == row[0] and row[0] != row[1]
    words.append(row[0])
@@ -881,6 +965,7 @@ func run() -> void:
  check(valid_words, "Tile groups spell each practice word and every contrast is distinct")
  check(good_audio, "Reference audio is imported for every example, practice word and placement prompt")
  check_crystal_rules(curriculum)
+ check_placement_data(curriculum)
 
  game = load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -947,12 +1032,7 @@ func run() -> void:
  click(panel, "Amber beacons")
  check(panel.journal.fireflies == 0 and panel.journal.beacon == "amber" and game.woodland.echo_beacon.emission == Color("#ffd17e"),
   "A purchased beacon changes the outpost lights")
- panel.open_station("lesson")
- click(panel, "Check where to start")
- click(panel, "Skip")
- while panel.cursor < panel.round_questions.size():
-  drive_answer(panel)
- check(panel.journal.placement == 0 and panel.journal.fireflies == 0, "Placement suggests the first gap without changing the balance")
+ await check_listening_check(panel)
  var due: int = panel.journal.record("short-a").due
  var currency: int = panel.journal.fireflies
  check(panel.journal.finish("short-a", "review", 3, 3, 3, due - 1) == 0, "Early review carries no bonus")
@@ -1002,7 +1082,8 @@ func run() -> void:
   and reload.record("silent-e").segment_total == 6 and reload.record("silent-e").decode_compared == 1
   and reload.record("short-i").dictation_total == 6 and reload.record("decode-closed-silent-e").get("decode_compared") == 1
   and reload.record("story-sams-cap").get("independent") == 1
-  and reload.record("story-the-stuck-sled").get("correct") == 2,
+  and reload.record("story-the-stuck-sled").get("correct") == 2
+  and reload.placement == 1 and reload.placement_results.get("short-o", {}).get("skipped") == 2,
   "Progress, rewards and currency survive a fresh save load")
  panel.journal = reload
  game.travel.request("echo_valley")

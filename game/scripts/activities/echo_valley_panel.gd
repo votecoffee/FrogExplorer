@@ -12,7 +12,7 @@ const Pronunciation = preload("res://scripts/activities/echo_valley_pronunciatio
 const DictationInput = preload("res://scripts/activities/echo_valley_dictation_input.gd")
 const MAX_SOUND_BOXES := 8
 const TITLES := {
- "lesson":"Learning Center", "placement":"Placement", "review":"Review",
+ "lesson":"Learning Center", "placement":"Listening Check", "review":"Review",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
  "story":"Story Trail",
@@ -45,7 +45,7 @@ var round_questions: Array[Dictionary] = []
 var cursor := 0
 var correct := 0
 var independent := 0
-var first_gap := -1
+var placement_rows: Dictionary = {}
 var assisted := false
 var revealed := false
 var selected_tiles: Array[int] = []
@@ -301,9 +301,61 @@ func _learning_center() -> void:
  var lesson_button := _button(body, "Open lesson", func() -> void: _introduction(selected))
  if index < 0:
   lesson_button.grab_focus()
- _button(body, "Check where to start", _start_round.bind("placement", 0))
+ _button(body, "Check where to start", _placement_intro)
+ if not journal.placement_results.is_empty():
+  _button(body, "Latest listening check results", _placement_summary)
  var due := int(journal.record(curriculum.lessons[selected].id).get("due", 0))
  _button(body, "Review due: " + str(curriculum.lessons[selected].title), _start_round.bind("review", selected)).visible = due > 0 and due <= _now()
+
+func _placement_intro() -> void:
+ _begin_screen("placement")
+ _label(body, "Find a pattern to practice", 29, GOLD)
+ _label(body, "Listen to a word and choose its spelling. Each pattern starts with two words.")
+ _label(body, "If the answers split or you skip a word, you get a third. Your results suggest a lesson to try.")
+ _button(body, "Start listening check", _start_round.bind("placement", 0)).grab_focus()
+ _button(body, "Browse lessons", _learning_center)
+
+func _placement_summary() -> void:
+ _begin_screen("placement", "Listening Check  /  Results")
+ _label(body, "Your listening check", 29, GOLD)
+ var suggestion := journal.placement
+ var recommended := suggestion >= 0 and suggestion < curriculum.lessons.size()
+ if recommended:
+  _label(body, "Start with %s, the first pattern with two missed words." % curriculum.lessons[suggestion].title, 20)
+ elif suggestion == curriculum.lessons.size():
+  _label(body, "You matched two words in every pattern. Choose any lesson to practice.", 20)
+ else:
+  _label(body, "Some patterns need more answers. Try again or choose any lesson to practice.", 20)
+ var actions := _row(body)
+ if recommended:
+  _button(actions, "Open suggested lesson", _introduction.bind(suggestion)).grab_focus()
+ var browse := _button(actions, "Browse lessons", _learning_center)
+ if not recommended:
+  browse.grab_focus()
+ _button(actions, "Try again", _placement_intro)
+ var table := GridContainer.new()
+ table.columns = 4
+ table.add_theme_constant_override("h_separation", 24)
+ table.add_theme_constant_override("v_separation", 5)
+ body.add_child(table)
+ for column in ["Pattern", "Correct", "Skipped", "Result"]:
+  _label(table, column, 17, MINT).autowrap_mode = TextServer.AUTOWRAP_OFF
+ for lesson: Dictionary in curriculum.lessons:
+  var result: Dictionary = journal.placement_results.get(lesson.id, {})
+  var matched := int(result.get("matched", 0))
+  var missed := int(result.get("missed", 0))
+  var skipped := int(result.get("skipped", 0))
+  var status := "More answers needed"
+  if matched >= Journal.PLACEMENT_AGREEMENT:
+   status = "Matched twice"
+  elif missed >= Journal.PLACEMENT_AGREEMENT:
+   status = "Practice"
+  var title_label := _label(table, lesson.title, 17)
+  title_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+  title_label.size_flags_horizontal = SIZE_EXPAND_FILL
+  var score := "—" if matched + missed == 0 else "%d / %d" % [matched, matched + missed]
+  for value in [score, str(skipped), status]:
+   _label(table, value, 17).autowrap_mode = TextServer.AUTOWRAP_OFF
 
 func _introduction(index: int) -> void:
  _begin_screen("lesson", "Learning Center  /  " + str(curriculum.lessons[index].title))
@@ -399,7 +451,7 @@ func _start_round(kind: String, index: int, resume := false) -> void:
  correct = 0
  independent = 0
  decode_compared = 0
- first_gap = -1
+ placement_rows.clear()
  assisted = false
  if resume:
   cursor = clampi(int(journal.checkpoint.get("cursor", 0)), 0, round_questions.size() - 1)
@@ -420,7 +472,10 @@ func _question(kind: String) -> void:
  _begin_screen(kind, subtitle)
  revealed = false
  selected_tiles.clear()
- _label(body, "Exercise %d of %d" % [cursor + 1, round_questions.size()], 17, MINT)
+ if kind == "placement":
+  _label(body, "Pattern %d of %d · Word %d" % [task.lesson + 1, curriculum.lessons.size(), task.probe_index + 1], 17, MINT)
+ else:
+  _label(body, "Exercise %d of %d" % [cursor + 1, round_questions.size()], 17, MINT)
  if task.kind == "decode":
   _decode_question(task)
   return
@@ -668,7 +723,11 @@ func _hint(rule: String) -> void:
   _checkpoint()
 
 func _answer(word: String) -> void:
- _grade(word == round_questions[cursor].word)
+ var is_correct: bool = word == round_questions[cursor].word
+ if mode == "placement":
+  _placement_answer("matched" if is_correct else "missed")
+ else:
+  _grade(is_correct)
 
 func _grade(is_correct: bool) -> void:
  if revealed:
@@ -681,7 +740,7 @@ func _grade(is_correct: bool) -> void:
    reveal_spelling.show()
    dictation_input.focus_for_retry()
    return
- if mode != "placement" and not is_correct:
+ if not is_correct:
   if task.kind == "story":
    _hint("Look back at the story and try again.")
    return
@@ -690,15 +749,9 @@ func _grade(is_correct: bool) -> void:
   _checkpoint()
   listen.grab_focus()
   return
- if is_correct:
-  correct += 1
-  if not assisted:
-   independent += 1
- elif first_gap < 0:
-  first_gap = cursor
- if mode == "placement":
-  _advance()
-  return
+ correct += 1
+ if not assisted:
+  independent += 1
  if task.kind == "dictation":
   _finish_dictation(true)
   return
@@ -733,8 +786,22 @@ func _finish_dictation(solved: bool) -> void:
  _button(body, "Continue", _advance).grab_focus()
 
 func _skip() -> void:
- if first_gap < 0:
-  first_gap = cursor
+ if mode == "placement":
+  _placement_answer("skipped")
+  return
+ _advance()
+
+func _placement_answer(outcome: String) -> void:
+ var lesson_index: int = round_questions[cursor].lesson
+ var id: String = curriculum.lessons[lesson_index].id
+ var result: Dictionary = placement_rows.get(id, {"matched":0, "missed":0, "skipped":0})
+ result[outcome] += 1
+ placement_rows[id] = result
+ # Two agreeing answers settle this pattern. The third is only a tie-breaker.
+ if result[outcome] >= Journal.PLACEMENT_AGREEMENT and outcome != "skipped":
+  var next := cursor + 1
+  if next < round_questions.size() and round_questions[next].lesson == lesson_index:
+   cursor = next
  _advance()
 
 func _advance() -> void:
@@ -755,6 +822,11 @@ func _checkpoint() -> void:
   _save_progress()
 
 func _finish(kind: String) -> void:
+ if kind == "placement":
+  journal.finish_placement(curriculum.lessons, placement_rows)
+  _placement_summary()
+  _save_progress()
+  return
  var previously_lit := lit_crystals()
  _begin_screen(kind)
  if kind in ["decode", "syllables"]:
@@ -775,16 +847,6 @@ func _finish(kind: String) -> void:
   _label(body, "%d of %d answered  ·  %d on the first try without help" % [correct, total, independent])
   _button(body, "Choose another story", _story_menu).grab_focus()
   _button(body, "Read it again", _read_story.bind(selected))
- elif kind == "placement":
-  journal.placement = first_gap if first_gap >= 0 else curriculum.lessons.size()
-  _label(body, "Placement complete", 29, GOLD)
-  if first_gap >= 0:
-   _label(body, "%d of %d on the first try. Start with %s." % [
-    independent, round_questions.size(), curriculum.lessons[first_gap].title])
-   _button(body, "Open suggested lesson", _introduction.bind(first_gap)).grab_focus()
-  else:
-   _label(body, "All %d patterns matched. Choose any pattern to practice." % independent)
-   _button(body, "Browse all lessons", _learning_center).grab_focus()
  else:
   if kind == "lesson":
    journal.checkpoint.clear()

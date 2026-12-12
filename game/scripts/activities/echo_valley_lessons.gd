@@ -31,10 +31,10 @@ func _init() -> void:
  if reading is Array:
   stories = reading
 
-func listen_question(pair: Array, lesson_index: int) -> Dictionary:
- var choices: Array = [pair[0], pair[1]]
+func listen_question(row: Array, lesson_index: int, choice_count := 2) -> Dictionary:
+ var choices := row.slice(0, choice_count)
  choices.shuffle()
- return {"kind":"listen", "word":pair[0], "choices":choices, "lesson":lesson_index}
+ return {"kind":"listen", "word":row[0], "choices":choices, "lesson":lesson_index}
 
 func build_question(row: Array, lesson_index: int) -> Dictionary:
  var tiles: Array = row[2].duplicate()
@@ -108,7 +108,11 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
  var result: Array[Dictionary] = []
  if mode == "placement":
   for lesson_index in lessons.size():
-   result.append(listen_question(lessons[lesson_index].probe, lesson_index))
+   var probes: Array = lessons[lesson_index].probes
+   for probe_index in probes.size():
+    var task := listen_question(probes[probe_index], lesson_index, 3)
+    task.probe_index = probe_index
+    result.append(task)
   return result
  if mode == "decode":
   for word: Dictionary in decode_words.get(lessons[index].id, []):
