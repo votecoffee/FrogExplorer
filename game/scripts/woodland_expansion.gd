@@ -18,11 +18,13 @@ const LAKE_CENTER := Vector2(62, -22)
 const LAKE_RADII := Vector2(29, 24)
 const LAKE_EXTENT := LAKE_RADII * 1.16
 const LAKE_DEPTH := 7.12
+const LILY_LANDING_CLEARANCE := .64
 const OAK_POINT := Vector2(24, -12.7)
 const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(37, -18)]
 
 var ground_at: Callable
 var pond_shoreline_at: Callable
+var lily_landing_center := Vector2.INF
 var field_guide: FieldGuide
 var fungi: WoodlandFungi
 var floor_material: Material
@@ -546,6 +548,8 @@ func aquatic_placements(pond_bank: Callable, water_at: Callable) -> Dictionary:
       foot.y = surface
       shape.y = depth/Plants.SPATTERDOCK_STEM_DEPTH
      var basis := Basis(Vector3.UP,seed_source.randf_range(0.0,TAU)).scaled_local(shape)
+     if not large and species!=Plants.CELERY and point.distance_squared_to(lily_landing_center)<LILY_LANDING_CLEARANCE*LILY_LANDING_CLEARANCE:
+      continue
      transforms.append(Transform3D(basis,foot))
    waterbody[species] = transforms
   waterbody[Plants.DUCKWEED] = _duckweed_placements(center,pond_bank,water_at,large)

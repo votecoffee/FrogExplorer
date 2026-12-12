@@ -1605,6 +1605,10 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
     var level := pond.water_level_at(foot.x,foot.z)
     var crown := foot.y+planting.basis.y.y*mesh_bounds.end.y
     var rooted := is_finite(level)
+    if waterbody.name==&"SmallPond" and species!=Plants.CELERY and species!=Plants.DUCKWEED:
+     var position := Vector2(foot.x,foot.z)
+     var landing := Vector2(pond.lily_fly_pad.position.x,pond.lily_fly_pad.position.z)
+     rooted = rooted and position.distance_to(landing)>=expansion.LILY_LANDING_CLEARANCE-.001
     if species==Plants.DUCKWEED:
      var below := foot.y+mesh_bounds.position.y
      rooted = rooted and absf(foot.y-level)<.001 and below<level-.008 and crown>level+.013 and crown<level+.020
@@ -1623,7 +1627,7 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
     correctly_rooted = correctly_rooted and rooted
  check(beds.get_child_count()==2 and all_cohorts and beds.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Both ponds have five kinds of nonblocking shoreline and aquatic plants")
- check(correctly_rooted,"Aquatic plants follow the pondbed or float over water as appropriate to the species")
+ check(correctly_rooted,"Aquatic plants grow at the right depths and leave the lily pad landing clear")
 
 func check_green_frog_life(pond: WoodlandWorld, scene_clock: float) -> void:
  var life := pond.frog_life

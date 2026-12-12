@@ -55,6 +55,7 @@ and [NC State Extension's mayapple profile](https://plants.ces.ncsu.edu/plants/p
 | Wild celery (*Vallisneria americana*) | [New York State DEC wetland survey](https://extapps.dec.ny.gov/docs/lands_forests_pdf/bogriver.pdf#page=22) |
 | Broadleaf arrowhead (*Sagittaria latifolia*) | [Finger Lakes Native Plant Society](https://flnps.org/plants/sagittaria-latifolia) and [USDA plant guide](https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_sala2.pdf#page=2) |
 | Common duckweed (*Lemna minor*) | [Cornell Cooperative Extension field guide](https://s3.amazonaws.com/assets.cce.cornell.edu/attachments/5879/A_Field_Guide_of_Aquatic_Macrophyte_Species...pdf#page=8) |
+| Fragrant water lily (*Nymphaea odorata*) | [New York Botanical Garden species account](https://sweetgum.nybg.org/science/world-flora/monographs-details/?irn=5165) and [Cornell Cooperative Extension field guide](https://s3.amazonaws.com/assets.cce.cornell.edu/attachments/5879/A_Field_Guide_of_Aquatic_Macrophyte_Species...pdf#page=14) |
 
 The rock materials use distinct patterns for granite crystals, slate cleavage,
 and sandstone bedding. [National Park Service rock identification guide](https://home.nps.gov/romo/learn/education/upload/Geology-Teacher-Guide-for-web.pdf#page=48)

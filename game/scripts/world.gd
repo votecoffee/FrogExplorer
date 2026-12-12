@@ -48,6 +48,7 @@ const PondFrogLife = preload("res://scripts/pond_frog_life.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
 const WoodlandFungi = preload("res://scripts/woodland_fungi.gd")
+const WaterLily = preload("res://scripts/woodland_water_lily.gd")
 const WoodlandLandFauna = preload("res://scripts/woodland_land_fauna.gd")
 const WoodlandSmallFauna = preload("res://scripts/woodland_small_fauna.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
@@ -183,7 +184,8 @@ func _ready():
  var terrain := _terrain()
  var expansion := WoodlandExpansion.new()
  expansion.ground_at = ground_height
- _pond()
+ _pond(expansion.terrain_pose)
+ expansion.lily_landing_center = Vector2(lily_fly_pad.position.x,lily_fly_pad.position.z)
  _woodland(expansion)
  _cover_terrain(terrain)
  _details()
@@ -376,10 +378,12 @@ func _floor_regions() -> ImageTexture:
    var detail := noise.get_noise_2d(x * 2.65 + 16.0, z * 2.65 - 19.0)
    var shore: float = pond_radius(x, z) + .085 * broad + .11 * detail
    var submerged := 1.0 - smoothstep(-.045, .045, ground_height(x, z))
+   # The root stamps use this mask to keep moss off the soaked bank.
+   var damp := maxf(submerged, 1.0 - smoothstep(1.02, 1.23, shore))
    var bank := 1.0 - smoothstep(1.06, 1.39, shore)
    var clearing := smoothstep(.04, .53, broad + .36 * detail) * .73
    var soil := maxf(bank, maxf(submerged, clearing))
-   image.set_pixel(column, row, Color(soil, 0.0, 0.0, .54 + .45 * broad))
+   image.set_pixel(column, row, Color(soil, 0.0, damp, .54 + .45 * broad))
  for tree in trees:
   _stamp_root_moss(image, Vector2(tree.center.x, tree.center.z), float(tree.radius), step, noise)
  return ImageTexture.create_from_image(image)
@@ -398,7 +402,7 @@ func _stamp_root_moss(image: Image, root: Vector2, trunk_radius: float, step: fl
    mask.g = maxf(mask.g, moss)
    image.set_pixel(column, row, mask)
 
-func _pond():
+func _pond(terrain_at: Callable):
  pond_water_enabled=true
  var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
  for i in range(128):
@@ -416,46 +420,62 @@ func _pond():
  surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  _create_pond_spray()
  _create_pond_splash_audio()
- var pad_mesh := _lily_leaf()
- var blossom := _lily_blossom()
- var pad_mat := StandardMaterial3D.new()
- pad_mat.vertex_color_use_as_albedo = true
- pad_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
- pad_mat.roughness = .78
+ var leaves: Array[ArrayMesh] = [WaterLily.leaf(0),WaterLily.leaf(1),WaterLily.leaf(2)]
+ var blossom := WaterLily.blossom()
+ var pad_mat := WaterLily.leaf_material()
+ var blossom_material := WaterLily.flower_material()
  var flight_area=WEST_SHELF_CENTER+Vector2(.65,0)
  var nearest_pad=INF
  var pads: Array[MeshInstance3D] = []
+ var stalk_tips := PackedVector3Array()
  for i in range(17):
-  var a=rng.randf_range(0,TAU);var r=rng.randf_range(.15,.80);var p=Vector3(cos(a)*POND.x*r,.025,sin(a)*POND.y*r);var s=rng.randf_range(.12,.26)
-  var pad=mesh_instance(pad_mesh,pad_mat,p,Vector3(s,1,s*.85))
+  var angle := rng.randf_range(0,TAU)
+  var radius := rng.randf_range(.15,.80)
+  var at := Vector3(cos(angle)*POND.x*radius,.015,sin(angle)*POND.y*radius)
+  var size := rng.randf_range(.12,.26)
+  var pad := mesh_instance(leaves[i%leaves.size()],pad_mat,at,Vector3(size,1,size*.92)) as MeshInstance3D
+  pad.name = "WaterLilyPad%02d" % i
   pads.append(pad)
-  pad.rotation.y = a * 1.83
+  pad.rotation.y = angle*1.83
   if i%5==0:
-   mesh_instance(blossom,pad_mat,p+Vector3(0,.025,0))
+   var flower_at := at+Vector3(sin(angle)*size*.64,.026,-cos(angle)*size*.64)
+   var flower := mesh_instance(blossom,blossom_material,flower_at) as MeshInstance3D
+   flower.name = "WaterLilyFlower%02d" % i
+   flower.rotation.y = angle
+   stalk_tips.append(flower_at)
   else:
-   var distance=flight_area.distance_squared_to(Vector2(p.x,p.z))
+   var distance := flight_area.distance_squared_to(Vector2(at.x,at.z))
    if distance<nearest_pad:
     nearest_pad=distance
     lily_fly_pad=pad
 
  # Give the fly's leaf a full-width surface with an unscaled collision hull.
  var landing_pad := CylinderMesh.new()
- landing_pad.top_radius=.28
- landing_pad.bottom_radius=.28
+ landing_pad.top_radius=WaterLily.LANDING_RADIUS
+ landing_pad.bottom_radius=WaterLily.LANDING_RADIUS
  landing_pad.height=.018
  landing_pad.radial_segments=20
  lily_fly_pad.name="WestLilyPad"
  # Leave the shallow route straight off the west shelf open for wading.
+ lily_fly_pad.position.y=.025
  lily_fly_pad.position.z=WEST_SHELF_CENTER.y-.55
  lily_fly_pad.mesh=landing_pad
  lily_fly_pad.scale=Vector3.ONE
  lily_fly_pad.rotation.y = 0
  lily_fly_pad.layers = 0
  _add_solid(lily_fly_pad)
- var landing_leaf: MeshInstance3D = mesh_instance(pad_mesh,pad_mat,Vector3.ZERO,Vector3(.28,1,.28),lily_fly_pad)
- landing_leaf.rotation.y = 2.40
+ var leaf_radius := WaterLily.LANDING_LEAF_RADIUS
+ var landing_leaf := mesh_instance(WaterLily.leaf(0,true),pad_mat,Vector3.ZERO,
+  Vector3(leaf_radius,1,leaf_radius),lily_fly_pad) as MeshInstance3D
+ landing_leaf.name = "Leaf"
+ landing_leaf.rotation.y = -Vector2(lily_fly_pad.position.x,lily_fly_pad.position.z).angle()
  for leaf in pads:
-  field_guide.add_plant(&"FragrantWaterLily",leaf.position,.05,.28 if leaf==lily_fly_pad else leaf.scale.x)
+  var playable := leaf==lily_fly_pad
+  stalk_tips.append(leaf.position+Vector3.UP*(.009 if playable else .002))
+  field_guide.add_plant(&"FragrantWaterLily",leaf.position,.05,leaf_radius if playable else leaf.scale.x)
+ var stalks := mesh_instance(WaterLily.stalks(stalk_tips,terrain_at),blossom_material,Vector3.ZERO) as MeshInstance3D
+ stalks.name = "WaterLilyStalks"
+ stalks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _large_lake() -> void:
  var center := WoodlandExpansion.LAKE_CENTER
@@ -505,48 +525,6 @@ func _pond_reflection() -> void:
  pond_reflection.cull_mask = POND_REFLECTION_SOURCES
  pond_reflection.reflection_mask = POND_REFLECTION_WATER
  add_child(pond_reflection)
-
-func _lily_leaf() -> ArrayMesh:
- var leaf := SurfaceTool.new()
- leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
- # A radial cleft, raised lip and several lighter veins break up the disc.
- for i in 36:
-  var a := lerpf(.27, TAU - .27, float(i) / 36.0)
-  var b := lerpf(.27, TAU - .27, float(i + 1) / 36.0)
-  var points := [Vector3.ZERO, _leaf_point(a, .72), _leaf_point(b, .72),
-                 _leaf_point(a, .72), _leaf_point(a, 1), _leaf_point(b, 1),
-                 _leaf_point(a, .72), _leaf_point(b, 1), _leaf_point(b, .72)]
-  for n in points.size():
-   leaf.set_normal(Vector3.UP)
-   var tone := .51 + .19 * sin(float(i) * 1.63) + (.20 if n in [4, 5, 7] else .0)
-   leaf.set_color(Color("#375127").lerp(Color("#72884a"), tone))
-   leaf.add_vertex(points[n])
-  if i % 4 == 0:
-   for point in [_leaf_point(a, .14), _leaf_point(a + .020, .82), _leaf_point(a - .020, .82)]:
-    leaf.set_normal(Vector3.UP)
-    leaf.set_color(Color("#779152"))
-    leaf.add_vertex(point + Vector3.UP * .006)
- return leaf.commit()
-
-func _leaf_point(angle: float, radius: float) -> Vector3:
- var edge := 1.0 + .038*sin(angle * 8.0) + .028*sin(angle*3.0)
- return Vector3(cos(angle)*edge*radius, .012*radius*radius, sin(angle)*edge*radius)
-
-func _lily_blossom() -> ArrayMesh:
- var flower := SurfaceTool.new()
- flower.begin(Mesh.PRIMITIVE_TRIANGLES)
- for i in 9:
-  var a := TAU * i / 9.0
-  var out := Vector3(cos(a), 0, sin(a))
-  var side := Vector3(-out.z, 0, out.x)
-  var rim := out*.047 + Vector3.UP*.021
-  var positions := [Vector3.ZERO, rim - side*.019, out*.078 + Vector3.UP*.042,
-                    Vector3.ZERO, out*.078 + Vector3.UP*.042, rim + side*.019]
-  for n in positions.size():
-   flower.set_normal(Vector3.UP)
-   flower.set_color(Color("#f1c87b") if n in [0, 3] else Color("#f1b2bb") if i % 2 else Color("#f5cbd1"))
-   flower.add_vertex(positions[n])
- return flower.commit()
 
 func _create_pond_spray():
  var droplet=SphereMesh.new()
@@ -1156,7 +1134,7 @@ func _pond_margin(expansion: WoodlandExpansion) -> void:
   var size := margin_rng.randf_range(.69, 1.22)
   var yaw := margin_rng.randf_range(0,TAU)
   var soil := expansion.terrain_pose(p)
-  if soil.origin.y<-.16:
+  if soil.origin.y<-.16 or p.distance_squared_to(expansion.lily_landing_center)<expansion.LILY_LANDING_CLEARANCE*expansion.LILY_LANDING_CLEARANCE:
    continue
   var pose := Plants.planting_pose(soil,yaw,size,.009)
   poses.append(pose)
