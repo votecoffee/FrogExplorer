@@ -11,6 +11,7 @@ var chapters: Array[Dictionary] = []
 var lessons: Dictionary = {}
 var checks: Dictionary = {}
 var focused_checks: Dictionary = {}
+var mixed_visits: Dictionary = {}
 var probe_words: Dictionary = {}
 var error := ""
 var _words := RegEx.create_from_string("[a-z]+(?:[-'][a-z]+)*'?")
@@ -30,6 +31,7 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  lessons.clear()
  checks.clear()
  focused_checks.clear()
+ mixed_visits.clear()
  probe_words.clear()
  error = "The Word Study Course data could not be opened."
  if not course is Dictionary or not bank is Dictionary or course.get("version") != 1 or bank.get("version") != 1:
@@ -145,6 +147,20 @@ func _index_focused_checks(section: Variant) -> void:
   if not bank.is_empty():
    focused_checks[key] = entry
    probe_words.merge(bank)
+ _index_mixed_visits(section.get("mixed"))
+
+func _index_mixed_visits(entries: Variant) -> void:
+ if not entries is Dictionary:
+  return
+ for key: Variant in entries:
+  var entry: Variant = entries[key]
+  if key is String and not key.is_empty() and entry is Dictionary and _has_text(entry, ["title"]):
+   if FORMS.all(func(form: String) -> bool: return valid_mixed_order(entry.get(form))):
+    mixed_visits[key] = entry
+
+func valid_mixed_order(order: Variant) -> bool:
+ return order is Array and not order.is_empty() and order.all(func(id: Variant) -> bool:
+  return id is String and order.count(id) == 1 and focused_checks.get(id, {}).get("kind") in ["pattern", "application"])
 
 func _focused_words(forms: Dictionary, kind: String) -> Dictionary:
  var targets := {}

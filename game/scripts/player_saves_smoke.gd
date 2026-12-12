@@ -176,10 +176,10 @@ func _run() -> void:
   "The second player records an ownership choice and uncertain meaning")
  other.course.finish(100)
  var application_id := "F048.roles"
- _check(other.course.start("B", [application_id], ["read"]) and other.course.present()
-  and other.course.mark("H") and other.course.next_prompt().is_empty(),
-  "The second player completes a single contextual application")
- other.course.finish(101)
+ _check(other.course.start_mixed("F048.final", "B", "read") and other.course.present()
+  and other.course.mark("H") and other.course.completed_mixed_checks() == [application_id],
+  "The second player completes the first contextual application of a mixed visit")
+ other.course.finish(101, true)
  other.course.start("B", ["F089.join"], ["read"])
  other.course.present()
  _check(other.course.check_parts() and other.save() == OK, "The second journal saves its private part check")
@@ -248,8 +248,10 @@ func _run() -> void:
    and course.draft.checked_parts.has("focus.1.F089.join.B.read.0")
    and course.exposures.has_all(["dentist","gust","horses'","gate"]) and not course.exposures.has("paid")
    and course.focused_visits[written_id + ".meaning"][0].items[0].choice == "horses"
-   and course.focused_visits[application_id + ".read"][0].items[0].word == "close",
-   "Re-entry restores the second player's joining draft, ownership visit and contextual application")
+   and course.focused_visits[application_id + ".read"][0].items[0].word == "close"
+   and course.focused_visits[application_id + ".read"][0].mixed_group == "F048.final"
+   and not course.focused_visits.has("F048.z.read"),
+   "Re-entry restores the second player's drafts and completed part of the mixed visit")
   _check(game.pilot.character_index() == squirrel and game.camera_rig.view_mode == 0 and not game.controls.vehicle_triggers
    and not AudioServer.is_bus_mute(0) and game.travel.category == "any"
    and game.travel.favorites == [OTHER_PLACE] and game.travel.history == [OTHER_PLACE], "The second player's character and preferences restore independently")

@@ -1571,6 +1571,88 @@ func check_word_applications(panel: Control, path: String) -> void:
  panel.journal = saved
  panel.open_station("lesson")
 
+func check_mixed_course_visits(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".mixed-course"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ var group := "F048.final"
+ var order := ["F048.roles","F048.z","F048.ve","F048.s","F048.short"]
+ check(state.catalog.mixed_visits.size() >= 18 and state.catalog.mixed_visits.get(group, {}).get("B") == order
+  and not state.start("B", order, ["read"]) and not state.start_mixed(group, "B", "meaning"),
+  "The authored mixed browser has its own one-direction session path")
+ if not state.catalog.mixed_visits.has(group):
+  return
+ var invalid := state.Catalog.new()
+ var course: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "course.json"))
+ var bank: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "checks.json"))
+ bank.focus.mixed[group].A = ["F048.roles","F048.roles"]
+ check(invalid.load_pair(course, bank) and not invalid.mixed_visits.has(group) and invalid.has_check("F048.roles"),
+  "A duplicate in a mixed sequence disables that visit while preserving its individual checks")
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Mixed visits")
+ click(panel, "Final ve and se")
+ var modes: OptionButton = panel.body.get_node("MixedDirections")
+ check(modes.get_selected_metadata() == ["read"] and modes.get_item_metadata(1) == ["spell"],
+  "Mixed visits offer reading or paper spelling as separate choices")
+ click(panel, "Start mixed Form B")
+ check("1 of 5" in panel.section_title.text and state.next_prompt().get("lesson") == order[0]
+  and find_button(panel, "Finish with completed checks") == null,
+  "The visit opens on the first authored item before any completed checks")
+ click(panel, "Word needs practice")
+ check("2 of 5" in panel.section_title.text and state.next_prompt().get("word") == "tease",
+  "A word application advances directly to the next pattern in order")
+ click(panel, state.MARKS["H"])
+ check("2 of 5" in panel.section_title.text and state.next_prompt().get("word") == "please",
+  "A pattern's follow-up stays at the same visit position")
+ await key(KEY_ESCAPE)
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ panel.journal = reopened
+ state = reopened.course
+ check(state.mixed_group() == group and state.draft.lessons == order
+  and state.completed_mixed_checks() == ["F048.roles"]
+  and state.next_prompt().get("id") == "focus.1.F048.z.B.read.1",
+  "Restart preserves the authored order, completed checks and exact pending follow-up")
+ var snapshot: Dictionary = state.snapshot().duplicate(true)
+ var newer := journal.course
+ newer.catalog.mixed_visits[group].B = order.duplicate()
+ newer.catalog.mixed_visits[group].B.reverse()
+ newer.restore(snapshot)
+ check(newer.next_prompt().get("id") == "focus.1.F048.z.B.read.1",
+  "A changed menu order still resumes the saved order")
+ click(panel, "Resume course check")
+ click(panel, state.MARKS["H"])
+ check("3 of 5" in panel.section_title.text and state.next_prompt().get("word") == "brave",
+  "Finishing a pattern advances to the next authored check")
+ click(panel, "Finish with completed checks")
+ check(state.draft.is_empty() and state.observations.keys() == ["F048.z.read"]
+  and state.focused_visits.keys() == ["F048.roles.read","F048.z.read"]
+  and state.focused_visits["F048.roles.read"][0].mixed_group == group,
+  "Ending early saves completed checks individually and leaves later checks open")
+ check(panel.body.get_node_or_null("CourseGoal_F048_z_read") != null
+  and panel.body.get_node_or_null("CourseGoal_F048_roles_read") == null and state.goals.is_empty(),
+  "Only the confirmed paired pattern offers a suggestion, with family choice")
+ click(panel, "Choose practice for My Course Plan")
+ check(state.goals == ["F048.z.read"], "Mixed visits keep the selected skill and direction in My Course Plan")
+
+ check(state.start_mixed("F042.position", "B", "read") and state.present() and state.next_prompt().word == "guru"
+  and state.mark("H") and state.next_prompt().word == "he" and state.present() and state.mark("I")
+  and state.next_prompt().is_empty(), "An all-application visit finishes after one item per check")
+ state.finish(120)
+ check(state.observations.keys() == ["F048.z.read"] and state.focused_visits.has("F042.lastU.read")
+  and state.focused_visits.has("F042.one.read"), "An all-application visit adds activity history alongside pattern evidence")
+ check(state.start_mixed("F007.all", "A", "read") and state.present() and state.mark("I") and state.present()
+  and state.mark("H"), "A mixed vowel visit can pause during its second check")
+ state.finish(121, true)
+ check(state.focused_visits.has("F007.a.read") and not state.focused_visits.has("F007.i.read"),
+  "Ending during a follow-up preserves completed work and leaves the incomplete check open")
+ panel.journal = saved
+ panel.open_station("lesson")
+
 func check_attempt_comparison(panel: Control, path: String) -> void:
  var saved: RefCounted = panel.journal
  var fixture := path + ".comparison"
@@ -3098,6 +3180,7 @@ func run() -> void:
  await check_joining_course(panel, path)
  await check_ownership_course(panel, path)
  await check_word_applications(panel, path)
+ await check_mixed_course_visits(panel, path)
  await check_focused_menu_navigation(panel)
  await check_focused_menu_navigation(panel, true)
  await check_attempt_comparison(panel, path)

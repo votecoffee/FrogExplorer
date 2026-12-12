@@ -23,6 +23,25 @@ func start(form: String, lessons: Array, directions: Array = Catalog.DIRECTIONS)
  draft = _make_draft(form, lessons, directions)
  return true
 
+func start_mixed(group: String, form: String, direction: String) -> bool:
+ if not available() or not draft.is_empty() or form not in Catalog.FORMS or direction not in Catalog.DIRECTIONS:
+  return false
+ if not catalog.mixed_visits.has(group):
+  return false
+ draft = _make_draft(form, catalog.mixed_visits[group][form], [direction])
+ draft.mixed_group = group
+ return true
+
+func mixed_group() -> String:
+ return draft.get("mixed_group", "")
+
+func completed_mixed_checks() -> Array:
+ if mixed_group().is_empty():
+  return []
+ var direction: String = draft.directions[0]
+ return draft.lessons.filter(func(id: String) -> bool:
+  return not _needs_prompt(id, draft.marks.get(_route(id, direction), [])))
+
 func _make_draft(form: String, lessons: Array, directions: Array) -> Dictionary:
  return {"form":form,"lessons":lessons.duplicate(),"directions":Catalog.CHECK_DIRECTIONS.filter(
   func(direction: String) -> bool: return direction in directions),"marks":{},"shown":{},"checked_parts":{},
@@ -51,11 +70,14 @@ func next_prompt() -> Dictionary:
     continue
    var key := _route(lesson, direction)
    var marks: Array = draft.marks.get(key, [])
-   if marks.is_empty() or (marks == ["H"] and marks.size() < catalog.prompt_count(lesson)):
+   if _needs_prompt(lesson, marks):
     var item := catalog.prompt(lesson, draft.form, direction, marks.size())
     item.route = key
     return item
  return {}
+
+func _needs_prompt(lesson: String, marks: Array) -> bool:
+ return marks.is_empty() or (marks == ["H"] and marks.size() < catalog.prompt_count(lesson))
 
 func present() -> bool:
  var item := next_prompt()
@@ -161,11 +183,18 @@ func mark(code: String) -> bool:
  draft.marks[item.route] = marks
  return true
 
-func finish(at: int) -> bool:
- if draft.is_empty() or not next_prompt().is_empty():
+func finish(at: int, completed_only := false) -> bool:
+ if draft.is_empty():
+  return false
+ var finished_lessons: Array = draft.lessons
+ if completed_only:
+  finished_lessons = completed_mixed_checks()
+  if finished_lessons.is_empty():
+   return false
+ elif not next_prompt().is_empty():
   return false
  var changed := false
- for lesson: String in draft.lessons:
+ for lesson: String in finished_lessons:
   for direction: String in draft.directions:
    if direction not in catalog.directions_for(lesson):
     continue
@@ -209,7 +238,10 @@ func _record_focused_visit(lesson: String, direction: String, marks: Array, at: 
   items.append(turn)
  var route := _route(lesson, direction)
  var visits: Array = focused_visits.get(route, [])
- visits.append({"version":1,"focus":lesson,"direction":direction,"form":draft.form,"at":at,"items":items})
+ var visit := {"version":1,"focus":lesson,"direction":direction,"form":draft.form,"at":at,"items":items}
+ if not mixed_group().is_empty():
+  visit.mixed_group = mixed_group()
+ visits.append(visit)
  focused_visits[route] = visits
 
 func add_goal(lesson: String, direction: String) -> bool:
@@ -272,11 +304,20 @@ func _restore_draft(value: Variant) -> void:
  if not value is Dictionary or value.get("form") not in Catalog.FORMS:
   return
  var directions: Variant = value.get("directions", Catalog.DIRECTIONS)
- if not _valid_check(value.get("lessons"), directions):
+ var group: Variant = value.get("mixed_group", "")
+ if not group is String:
+  return
+ if group.is_empty():
+  if not _valid_check(value.get("lessons"), directions):
+   return
+ elif not (catalog.mixed_visits.has(group) and catalog.valid_mixed_order(value.get("lessons"))
+   and directions is Array and directions.size() == 1 and directions[0] in Catalog.DIRECTIONS):
   return
  if not value.get("marks") is Dictionary or not value.get("shown") is Dictionary:
   return
  draft = _make_draft(value.form, value.lessons, directions)
+ if not group.is_empty():
+  draft.mixed_group = group
  var checked: Variant = value.get("checked_parts")
  for lesson: String in draft.lessons:
   for direction: String in draft.directions:
@@ -298,6 +339,8 @@ func _restore_draft(value: Variant) -> void:
      marks = marks.slice(0, i)
    if not marks.is_empty():
     draft.marks[key] = marks
+   if not group.is_empty() and _needs_prompt(lesson, marks):
+    return
 
 func _restore_ownership_item(value: Dictionary, item: Dictionary) -> void:
  var choices: Variant = value.get("written_choices")

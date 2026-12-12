@@ -22,6 +22,7 @@ var form_parent := "course"
 var focused_form_id := ""
 var result_lessons: Array = []
 var result_directions: Array = []
+var result_mixed_title := ""
 var results_from_history := false
 
 func show_home() -> void:
@@ -44,8 +45,12 @@ func show_home() -> void:
    _button("Focused checks · with a helper", _show_focused_checks)
   if ids.any(func(id: String) -> bool: return state.catalog.is_application(id)):
    _button("Word applications · with a helper", _show_focused_checks.bind("", true))
+  if not state.catalog.mixed_visits.is_empty():
+   _button("Mixed visits · with a helper", _show_mixed_visits)
  else:
   _button("Resume course check · Form " + str(state.draft.form), _show_prompt)
+  if not state.completed_mixed_checks().is_empty():
+   _button("Finish with completed checks", _finish_visit.bind(true))
   _button("Discard unfinished course check", _confirm_discard)
  if not state.observations.is_empty() or not state.focused_visits.is_empty():
   _button("Saved course check results", _show_history)
@@ -65,6 +70,8 @@ func back() -> void:
     "course_focused": _show_focused_checks(focused_form_id)
     "course_applications": _show_focused_checks(focused_form_id, true)
     _: _show_lesson(lesson_id, lesson_parent)
+  "course_mixed_form":
+   _show_mixed_visits(focused_form_id)
   "course_results":
    if results_from_history:
     _show_history()
@@ -291,6 +298,43 @@ func _show_focused_checks(selected := "", applications := false) -> void:
  elif first != null:
   first.grab_focus()
 
+func _show_mixed_visits(selected := "") -> void:
+ _begin("course_mixed", "Mixed visits", "Word Study Course")
+ panel._label(panel.body, "Choose a short set of related checks to try with a helper.", 21)
+ var state: State = panel.journal.course
+ var first: Button
+ var previous: Button
+ for id: String in state.catalog.mixed_visits:
+  var entry: Dictionary = state.catalog.mixed_visits[id]
+  var button := _button(entry.title, _show_mixed_form.bind(id))
+  if first == null:
+   first = button
+  if id == selected:
+   previous = button
+ if previous != null:
+  _restore_focused_button(previous)
+ elif first != null:
+  first.grab_focus()
+
+func _show_mixed_form(id: String) -> void:
+ focused_form_id = id
+ var state: State = panel.journal.course
+ _begin("course_mixed_form", state.catalog.mixed_visits[id].title, "Mixed visits")
+ panel._label(panel.body, "Choose one direction for this visit. The helper records each check as you go.", 22)
+ var modes := OptionButton.new()
+ modes.name = "MixedDirections"
+ modes.custom_minimum_size.y = 43
+ _add_check_mode(modes, "Reading aloud", ["read"])
+ _add_check_mode(modes, "Spelling on paper", ["spell"])
+ modes.select(0)
+ panel.body.add_child(modes)
+ _button("Start mixed Form A", _start_mixed.bind(id, "A", modes)).grab_focus()
+ _button("Start mixed Form B", _start_mixed.bind(id, "B", modes))
+
+func _start_mixed(id: String, form: String, picker: OptionButton) -> void:
+ if panel.journal.course.start_mixed(id, form, picker.get_selected_metadata()[0]):
+  _show_prompt()
+
 func _restore_focused_button(button: Button) -> void:
  # Wait for the rebuilt list to lay out before scrolling to the selected skill.
  await panel.get_tree().process_frame
@@ -371,17 +415,7 @@ func _show_prompt(show_key := false, show_parts := false) -> void:
  var state: State = panel.journal.course
  var item := state.next_prompt()
  if item.is_empty():
-  result_lessons = state.draft.get("lessons", [])
-  result_directions = state.draft.get("directions", [])
-  results_from_history = false
-  var rehearsal: bool = state.draft.get("shown", {}).values().has(true)
-  var changed := state.finish(panel._now())
-  var focused := result_lessons.any(func(id: String) -> bool: return state.catalog.focused_checks.has(id))
-  var message := "" if changed or focused else "Your saved course observations are still available."
-  if rehearsal:
-   message = "Rehearsal words count as practice. Saved observations use fresh words."
-  _show_results(message)
-  panel._save_progress()
+  _finish_visit()
   return
  var spelling: bool = item.direction == "spell"
  var written: bool = item.direction == "meaning"
@@ -389,7 +423,11 @@ func _show_prompt(show_key := false, show_parts := false) -> void:
  var ownership := state.catalog.is_ownership(item.lesson)
  var kind := "Dictation" if spelling else ("Written choice" if written else "Read aloud")
  var phase := " · Follow-up" if item.index == 1 else ""
- _begin("course_prompt", "Course check · Form %s · %s%s" % [state.draft.form, kind, phase], "Save and pause")
+ var title := "Course check · Form %s · %s%s" % [state.draft.form, kind, phase]
+ if not state.mixed_group().is_empty():
+  var position: int = state.draft.lessons.find(item.lesson) + 1
+  title = "Mixed visit · Form %s · %s · %d of %d%s" % [state.draft.form, kind, position, state.draft.lessons.size(), phase]
+ _begin("course_prompt", title, "Save and pause")
  if spelling:
   panel._label(panel.body, "Helper, face the screen toward yourself. Say the word, use the phrase, and repeat the word.", 21)
  elif written:
@@ -447,8 +485,29 @@ func _show_prompt(show_key := false, show_parts := false) -> void:
    button.disabled = true
   if focus == null and not button.disabled:
    focus = button
+ if not state.completed_mixed_checks().is_empty():
+  _button("Finish with completed checks", _finish_visit.bind(true))
  if focus != null:
   focus.grab_focus()
+ panel._save_progress()
+
+func _finish_visit(completed_only := false) -> void:
+ var state: State = panel.journal.course
+ var group := state.mixed_group()
+ var completed := state.completed_mixed_checks()
+ if completed_only and completed.is_empty():
+  return
+ result_lessons = completed if completed_only else state.draft.get("lessons", [])
+ result_directions = state.draft.get("directions", [])
+ result_mixed_title = state.catalog.mixed_visits[group].title if not group.is_empty() else ""
+ results_from_history = false
+ var rehearsal: bool = state.draft.get("shown", {}).values().has(true)
+ var changed := state.finish(panel._now(), completed_only)
+ var focused := result_lessons.any(func(id: String) -> bool: return state.catalog.focused_checks.has(id))
+ var message := "" if changed or focused else "Your saved course observations are still available."
+ if rehearsal:
+  message = "Rehearsal words count as practice. Saved observations use fresh words."
+ _show_results(message)
  panel._save_progress()
 
 func _show_written_choices(state: State, item: Dictionary) -> Button:
@@ -526,11 +585,13 @@ func _show_history() -> void:
 func _show_lesson_results(id: String) -> void:
  result_lessons = [id]
  result_directions = panel.journal.course.catalog.directions_for(id)
+ result_mixed_title = ""
  results_from_history = true
  _show_results()
 
 func _show_results(message := "") -> void:
- _begin("course_results", "Course check results", "Saved results" if results_from_history else "Word Study Course")
+ var title := "Course check results" if result_mixed_title.is_empty() else result_mixed_title
+ _begin("course_results", title, "Saved results" if results_from_history else "Word Study Course")
  var state: State = panel.journal.course
  if not message.is_empty():
   panel._label(panel.body, message, 19, panel.MINT)

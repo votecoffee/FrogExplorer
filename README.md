@@ -504,6 +504,9 @@ Choose **Word applications** for a single reading or paper spelling
 example. Some activities use sentences to show how the same spelling
 can sound different in context. The helper can log the visit and choose
 practice for **My Course Plan**.
+Choose **Mixed visits** to try a short set of related checks in one
+direction. You can pause the visit or finish with the completed checks.
+Results and practice choices stay separate for each skill.
 
 After finishing the same check again, choose **Compare attempts** from its
 results on the starter checks. Listening compares patterns, and the other
