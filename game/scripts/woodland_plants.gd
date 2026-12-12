@@ -31,6 +31,8 @@ const WATERWEED := &"CommonWaterweed"
 const COONTAIL := &"Coontail"
 const SCOURING_RUSH := &"ScouringRush"
 const WATER_WILLOW := &"AmericanWaterWillow"
+const LITTLE_BLUESTEM := &"LittleBluestem"
+const COMMON_MILKWEED := &"CommonMilkweed"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
 const BASE_UNDERSTORY := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL]
 const REGIONAL_UNDERSTORY := [TRILLIUM,GINGER,SENSITIVE_FERN,JEWELWEED,ASTER,DOGWOOD]
@@ -38,7 +40,8 @@ const SPECIES := BASE_UNDERSTORY+REGIONAL_UNDERSTORY
 const AQUATIC_DEPTHS := {PICKEREL:.22,SPATTERDOCK:.43,CELERY:.79,ARROWHEAD:.14}
 const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAIL]
 const AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
-const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD]
+const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED]
+const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD]+MEADOW_SPECIES
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -156,7 +159,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var surface := Forms.start()
  var rng := RandomNumberGenerator.new()
  # The regional additions follow the existing models so their seeds stay stable.
- rng.seed = 202067+(BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES).find(species)*137+variant*419
+ rng.seed = 202067+(BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES+MEADOW_SPECIES).find(species)*137+variant*419
  match species:
   FERN: _fern(surface,rng,variant)
   BLUEBERRY: _blueberry(surface,rng,variant)
@@ -185,6 +188,8 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   COONTAIL: _coontail(surface,rng)
   SCOURING_RUSH: _scouring_rush(surface,rng,variant)
   WATER_WILLOW: _water_willow(surface,rng,variant)
+  LITTLE_BLUESTEM: _little_bluestem(surface,rng,variant)
+  COMMON_MILKWEED: _common_milkweed(surface,rng,variant)
  var mesh := Forms.finish(surface)
  mesh.surface_set_material(0,leaves)
  return mesh
@@ -1135,3 +1140,106 @@ static func _bloom(surface: SurfaceTool, center: Vector3, size: float, tint: Col
    heading.cross(Vector3.UP),tint.lightened(.045*sin(petal*2.7)),false,false)
  Forms.cluster(surface,center+Vector3.UP*size*.11,Vector3(size*.29,size*.15,size*.29),
   .4,Color("#d99625"),6,3)
+
+static func _little_bluestem(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var blue_green := Color("#59795d").lerp(Color("#48756c"),variant*.32)
+ for blade in 29:
+  var heading := _radial(blade*2.399963)
+  var height := rng.randf_range(.17,.56)
+  var reach := rng.randf_range(.08,.27)
+  var root := heading*rng.randf_range(.012,.076)
+  var path := PackedVector3Array()
+  for node in 7:
+   var t := node/6.0
+   var lift := height*(1.45*t-.45*t*t)-height*.16*pow(t,4.0)
+   path.append(root+heading*reach*(.27*t+.73*t*t)+Vector3.UP*lift)
+  var tint := blue_green.lightened(rng.randf_range(-.14,.13))
+  _ribbon(surface,path,rng.randf_range(.0024,.0048),heading.cross(Vector3.UP),tint,false,false)
+ for culm in 6+variant:
+  var heading := _radial(culm*2.399963+variant)
+  var height := rng.randf_range(.56,.87)
+  var foot := heading*rng.randf_range(.016,.062)
+  var knee := foot+heading*.04+Vector3.UP*height*.54
+  var tip := foot+heading*rng.randf_range(.085,.175)+Vector3.UP*height
+  Forms.tube(surface,[foot,knee,tip],[.0028,.0022,.0010],blue_green.darkened(.12),4)
+  # Individual racemes rise from narrow leaf sheaths on the upper stem.
+  for joint in 2+culm%2:
+   var at := knee.lerp(tip,.12+.34*joint)
+   var side := _radial(culm*1.63+joint*2.08)
+   var raceme := side*rng.randf_range(.029,.062)+Vector3.UP*rng.randf_range(.079,.119)
+   Forms.tube(surface,[at,at+raceme],[.0014,.0006],Color("#927359"),4)
+   _ribbon(surface,[at,at+side*.034+Vector3.UP*.04,at+side*.074+Vector3.UP*.075],
+    .0030,side.cross(Vector3.UP),blue_green,false,false)
+   for floret in 7:
+    var rachis := at+raceme*(.36+floret*.10)
+    var facing := _radial(floret*2.399963+joint)
+    var grain := rachis+facing*.0034+Vector3.UP*.012
+    var across := facing.cross(Vector3.UP)
+    for hair in 3:
+     var bristle := grain+Vector3.UP*(.007+.003*hair)+across*(hair-1)*.005
+     Forms.triangle(surface,rachis-across*.0010,rachis+across*.0010,bristle,Color("#ddd1b4"))
+
+static func _common_milkweed(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var stem := Color("#687850")
+ var height := rng.randf_range(.82,1.19)
+ var bend := _radial(rng.randf_range(0,TAU))*rng.randf_range(.02,.054)
+ var crown := bend+Vector3.UP*height
+ Forms.tube(surface,[Vector3.DOWN*.018,crown*.34,crown*.68,crown],[.009,.008,.0055,.0037],stem,7)
+ for pair in 6:
+  var fraction := .23+pair*.122
+  var joint := crown*fraction
+  var axis := _radial(pair*1.45+variant*.70)
+  for sign_value: float in [-1.0,1.0]:
+   var facing := axis*sign_value
+   var base := joint+facing*.014
+   var length := rng.randf_range(.17,.234)*(1.0-.43*smoothstep(.65,1.0,fraction))
+   var width := length*rng.randf_range(.209,.250)
+   var tip := base+facing*length+Vector3.UP*rng.randf_range(-.047,.048)
+   var drape := PackedVector3Array()
+   for node in 7:
+    var t := node/6.0
+    drape.append(base.lerp(tip,t)+Vector3.UP*sin(t*PI)*length*.16)
+   Forms.tube(surface,[joint,base],[.0030,.0018],stem.lightened(.05),5)
+   _ribbon(surface,drape,width,facing.cross(Vector3.UP),
+    Color("#487245").lightened(rng.randf_range(-.11,.12)))
+ for branch in 2+variant%2:
+  var joint := crown*(.90-.095*branch)
+  var outward := _radial(variant*.91+branch*2.28)
+  var head := joint+outward*(.085+branch*.023)+Vector3.UP*(.062-.012*branch)
+  Forms.tube(surface,[joint,joint.lerp(head,.58)+Vector3.UP*.018,head],[.0037,.0027,.0019],stem,5)
+  if variant<2 or branch==0:
+   _milkweed_umbel(surface,head,rng)
+  else:
+   _milkweed_follicle(surface,head,outward)
+
+static func _milkweed_umbel(surface: SurfaceTool, head: Vector3, rng: RandomNumberGenerator) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ for floret in 29:
+  var y := .94-1.33*(floret+.5)/29.0
+  var horizontal := _radial(phase+floret*2.399963)
+  var facing := horizontal*sqrt(1.0-y*y)+Vector3.UP*y
+  var flower := head+facing*rng.randf_range(.038,.062)
+  Forms.tube(surface,[head,flower],[.0012,.00065],Color("#856c63"),4)
+  var side := horizontal.cross(Vector3.UP)
+  var crown := flower+facing*.0047
+  var blush := Color("#bd859e").lightened(rng.randf_range(-.18,.16))
+  for petal in 5:
+   var ray := side.rotated(facing,petal*TAU/5.0)
+   var tip := flower+ray*.0053-facing*.0039
+   Forms.leaflet(surface,flower,tip,facing.cross(ray),.0019,.0007,blush)
+   var hood := crown+ray*.0022
+   Forms.triangle(surface,flower+ray*.0026,hood,crown+facing*.0017,Color("#ddbdc6"))
+
+static func _milkweed_follicle(surface: SurfaceTool, head: Vector3, outward: Vector3) -> void:
+ # The tapered pod curves up from its stalk. Small ridges break the outline.
+ var base := head+outward*.025-Vector3.UP*.013
+ var shoulder := base+outward*.018+Vector3.UP*.028
+ var belly := base+outward*.039+Vector3.UP*.065
+ var tip := base+outward*.076+Vector3.UP*.108
+ var green := Color("#81915d")
+ Forms.tube(surface,[head,base,shoulder,belly,tip],[.002,.006,.019,.014,.0014],green,9,.72,.22)
+ for bump in 11:
+  var axis := _radial(bump*2.399963)
+  var at := shoulder.lerp(belly,float(bump)/10.0)+axis*.014
+  Forms.triangle(surface,at-Vector3.UP*.004,at+axis*.004+Vector3.UP*.005,at+Vector3.UP*.004,
+   green.lightened(.10))

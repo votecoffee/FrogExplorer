@@ -62,8 +62,23 @@ func _site_medium() -> void:
  habitats.terrain_at = Callable()
  map.free()
 
+func _pond_meadow(map: WoodlandWorld) -> void:
+ var limits := {"Little bluestem":60,"Common milkweed":18}
+ for name: String in limits:
+  var specimens: Array = map.field_guide.fixed_by_species.get(name,[])
+  var correctly_planted := specimens.size()>=int(limits[name])
+  for specimen: Dictionary in specimens:
+   var foot: Vector3 = specimen.base
+   var world_foot := map.to_global(foot)
+   var region := map.wildlife_habitats.region_at(Vector2(foot.x,foot.z))
+   correctly_planted = correctly_planted and region==&"pond_meadow" and foot.y>=.04
+   correctly_planted = correctly_planted and not is_finite(map.water_level_at(world_foot.x,world_foot.z))
+  _check(correctly_planted and map.field_guide.has_subject(name),
+   "%s grows in dry pond meadow drifts and can be found in the Field Guide (%d plants)" % [name,specimens.size()])
+
 func _woodland() -> void:
  var map: WoodlandWorld = game.woodland
+ _pond_meadow(map)
  const Creek = WoodlandWorld.WoodlandCreek
  var index = map.wildlife_habitats
  _check(index.region_at(Vector2.ZERO)==&"pond_marsh" and index.region_at(Vector2(0,4.35))==&"pond_meadow"

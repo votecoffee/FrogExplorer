@@ -69,6 +69,10 @@
 
 ### Native meadow
 
+- [x] Establish little bluestem drifts on the dry pond meadow rises and
+  plant patches of common milkweed in open ground nearby. Both have
+  illustrated Field Guide entries.
+
 - [ ] Add a densely planted meadow with mapped sunny rises, partly shaded
   woodland edges, and moist swales. Use large, irregular drifts of grasses,
   sedges, and wildflowers. Plan for summer blooms, late-season nectar, fall

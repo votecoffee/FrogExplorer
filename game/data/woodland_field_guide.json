@@ -876,6 +876,62 @@
         }
       ]
     },
+    "Common milkweed": {
+      "scientific_name": "Asclepias syriaca",
+      "content": [
+        {
+          "type": "photo",
+          "file": "common-milkweed-flower.jpg",
+          "credit": "National Park Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Common_Milkweed_%28Asclepias_syriaca_L.%29_%285f52a0e9-9e4a-48d0-80e0-03623a2322f5%29.JPG",
+          "text": "Pink flowers are arranged in rounded clusters. The upper cluster is still in bud.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Sunny meadows, old fields and open edges on dry to moderately moist soils. Clonal colonies can form around a few starting stems."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "An upright stem carries opposite broad leaves with pale midribs. Rounded clusters of dusty pink flowers rise from upper leaf joints. The tapered pods have soft bumps and split to release flat seeds with silky hairs. Monarch caterpillars feed on the leaves."
+        },
+        {
+          "type": "photo",
+          "file": "common-milkweed-foliage.jpg",
+          "credit": "NY State IPM Program at Cornell University",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Asclepias_syriaca_-_leaf_%2818716484236%29.jpg",
+          "text": "A broad, smooth-edged leaf with a pale central vein.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "common-milkweed-fruit.jpg",
+          "credit": "National Park Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Common_Milkweed_seed_pods_%281e8eabac-7c55-4d17-a650-a16238bc65f0%29.JPG",
+          "text": "Tapered green pods are covered with soft projections.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "common-milkweed-seed.jpg",
+          "credit": "Tangopaso",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Asclepias_syriaca_%28fruits_and_seeds%29_D130902_closeup.jpg",
+          "text": "A flat brown seed with the tuft of white hairs that carries it on the wind.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "Cornell CALS plant profile",
+          "url": "https://cals.cornell.edu/weed-science/weed-profiles/common-milkweed"
+        }
+      ]
+    },
     "Common waterweed": {
       "scientific_name": "Elodea canadensis",
       "content": [
@@ -1820,6 +1876,53 @@
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/potamogeton/amplifolius/"
+        }
+      ]
+    },
+    "Little bluestem": {
+      "scientific_name": "Schizachyrium scoparium",
+      "content": [
+        {
+          "type": "photo",
+          "file": "little-bluestem-foliage.jpg",
+          "credit": "Chris Light",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Little_Bluestem_P7280448.JPG",
+          "text": "The leaves and flowering stems rise together from a dense tuft.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Sunny meadows, prairies and open slopes with well-drained soil. Look for clumps on the drier rises around Woodland Pond."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Narrow, often folded blades sit in an upright bunch with blue-green shoots. Branched upper stems carry short flower spikes with slender awns. In fall the stems turn coppery and pale hairs surround the ripening seeds."
+        },
+        {
+          "type": "photo",
+          "file": "little-bluestem-flower.jpg",
+          "credit": "Judy Gallagher",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Little_Bluestem_-_Schizachyrium_scoparium%2C_Mason_Neck%2C_Virginia%2C_September_9%2C_2019_%2853252974868%29.jpg",
+          "text": "Yellow anthers hang from the individual spikelets.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "little-bluestem-seed.jpg",
+          "credit": "U.S. Fish and Wildlife Service Northeast Region",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Little_bluestem_%2811672134614%29.jpg",
+          "text": "Pale silky hairs and long awns are visible on the mature spikelets.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "US Forest Service species profile",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/schsco"
         }
       ]
     },
