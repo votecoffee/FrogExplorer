@@ -95,6 +95,80 @@ func test_signal(amplitude: float) -> AudioStreamWAV:
  wave.data = raw
  return wave
 
+func check_sound_box_data(curriculum) -> void:
+ var playable := 0
+ var consistent := true
+ var exercises := {}
+ for index in curriculum.lessons.size():
+  var tasks: Array[Dictionary] = curriculum.questions("segment", index)
+  for task in tasks:
+   playable += 1
+   consistent = consistent and task.phones.size() == task.spelling.size()
+   consistent = consistent and "".join(task.spelling) + str(task.silent) == task.word
+   exercises[task.word] = task
+ check(playable == 30 and consistent, "All 30 sound-box prompts map each phoneme to one spelling group")
+ check(exercises.get("shop", {}).get("spelling") == ["sh", "o", "p"]
+  and exercises.get("thick", {}).get("spelling") == ["th", "i", "ck"],
+  "SH, TH and CK use one box per sound")
+ check(exercises.get("flag", {}).get("spelling") == ["f", "l", "a", "g"]
+  and exercises.get("cape", {}).get("phones") == PackedStringArray(["k", "eɪ", "p"]),
+  "Blends split into separate consonants and the long vowel takes one box")
+
+func finish_sound_boxes(panel: Control) -> void:
+ for position in range(panel.cursor, panel.round_questions.size()):
+  if panel.mode != "segment" or panel.cursor != position:
+   return
+  var phones: PackedStringArray = panel.round_questions[position].phones
+  for sound in phones:
+   find_button(panel, "Add sound").pressed.emit()
+  click(panel, "Check sounds")
+  click(panel, "Continue")
+
+func check_sound_boxes(panel: Control) -> void:
+ panel.open_station("arcade")
+ var options: Array[Node] = panel.body.find_children("*", "OptionButton", true, false)
+ var picker: OptionButton = options[0]
+ var lesson_index: int = panel.curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == "silent-e")
+ picker.select(lesson_index)
+ picker.item_selected.emit(lesson_index)
+ click(panel, "Sound Boxes")
+ check(panel.mode == "segment" and panel.sound_boxes.get_child_count() == 0 and find_button(panel, "Check sounds").disabled,
+  "Sound Boxes starts with the goal and an empty board")
+ click(panel, "Listen")
+ check(panel.audio_reference.stream.resource_path.ends_with("/cape.wav"), "Sound Boxes plays the whole example word")
+ await key(KEY_SPACE)
+ await pad(JOY_BUTTON_X)
+ check(panel.sound_count == 2 and panel.sound_boxes.get_child_count() == 2 and game.pilot.paused,
+  "Space and gamepad X each add one sound box within the activity")
+ click(panel, "Add sound")
+ click(panel, "Add sound")
+ click(panel, "Check sounds")
+ check(panel.cursor == 0 and panel.assisted and not panel.revealed and panel.sound_boxes.get_child_count() == 4
+  and "cape" not in panel.feedback.text, "Four taps for cape invite a retry without revealing its spelling")
+ click(panel, "Hint")
+ check("Count only sounds" in panel.feedback.text and "cape" not in panel.feedback.text,
+  "The hint gives a listening clue without revealing the target")
+ click(panel, "Undo sound")
+ click(panel, "Check sounds")
+ var labels := ""
+ for label: Label in panel.sound_boxes.find_children("*", "Label", true, false):
+  labels += label.text + " "
+ check(panel.revealed and panel.sound_count == 3 and "e · silent" in labels and "/eɪ/" in labels,
+  "Three taps reveal the long vowel and display silent E outside the sound boxes")
+ click(panel, "Continue")
+ finish_sound_boxes(panel)
+ var stats: Dictionary = panel.journal.record("silent-e")
+ check(stats.get("segment_total") == 3 and stats.get("segment_independent") == 2 and panel.journal.fireflies == 50,
+  "Sound Boxes saves assisted and independent practice and awards its first completed round")
+ panel._start_round("segment", lesson_index)
+ finish_sound_boxes(panel)
+ check(panel.journal.fireflies == 50, "Repeating a completed sound-box round leaves its one-time reward intact")
+ panel.open_station()
+ click(panel, "Progress")
+ var details: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(details.any(func(label: Label) -> bool: return "Sound Boxes · 5 of 6 first try" in label.text),
+  "The progress journal shows sound-box accuracy separately")
+
 func check_speech(panel: Control) -> void:
  panel.open_station("speech")
  var picker: OptionButton = panel.body.find_child("MicrophoneDevice", true, false)
@@ -214,6 +288,7 @@ func run() -> void:
   quit(2)
   return
  var curriculum := Curriculum.new()
+ check_sound_box_data(curriculum)
  check(curriculum.lessons.size() == 10, "Ten original starter lessons are available")
  var good_audio := true
  var valid_words := true
@@ -311,6 +386,7 @@ func run() -> void:
  panel.open_station("arcade")
  click(panel, "Word Forge")
  check(panel.mode == "forge" and panel.round_questions[0].kind == "build", "Word Forge uses the shared tile exercises")
+ await check_sound_boxes(panel)
  await check_speech(panel)
 
  var porch: Vector3 = Outpost.STATIONS.shop.at
@@ -322,6 +398,6 @@ func run() -> void:
  check(await arrive("home_woodland_pond"), "Home travel returns from Echo Valley")
  reload = Journal.new()
  reload.load_from(path)
- check(reload.beacon == "amber" and reload.fireflies == 40 and reload.record("short-a").completed, "Progress, rewards and currency survive a fresh save load")
+ check(reload.beacon == "amber" and reload.fireflies == 50 and reload.record("short-a").completed and reload.record("silent-e").segment_total == 6, "Progress, rewards and currency survive a fresh save load")
  print("ECHO_VALLEY_SMOKE " + JSON.stringify({"checks":checks, "failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

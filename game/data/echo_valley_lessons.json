@@ -123,6 +123,7 @@
       "unit": "Long vowels",
       "rule": "Listen to kite. The final e is silent and i spells its long sound, /aɪ/. Listen for the same change from a in cap to a in cape, and o in hop to o in hope.",
       "example": "kite",
+      "silent_final": "e",
       "practice": [
         ["cape","cap",["c","a","p","e"]],
         ["hope","hop",["h","o","p","e"]],

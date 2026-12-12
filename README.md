@@ -371,6 +371,10 @@ to move between controls, **Enter / A** to select, **L / Y** to replay the
 current word during an exercise, and **Esc / B** to go back.
 The Learning Center provides ten starter lessons, a placement sampler,
 and spaced review. Lessons, checkpoints, and firefly rewards save locally.
+Open **Sound Boxes** in the Practice Arcade to hear a word and add one
+box per sound. **Space / X** adds a box and **L / Y** replays the word.
+Check your count to see the spellings for each sound. You can also open
+Sound Boxes from a lesson's introduction.
 In the optional Speech Laboratory, select your microphone and use **Check mic**
 to see the input level without keeping a recording. Choose **Record** and
 **Play my recording** to compare your take with the reference. **Next word**

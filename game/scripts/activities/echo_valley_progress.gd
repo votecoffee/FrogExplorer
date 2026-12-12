@@ -64,6 +64,9 @@ func finish(id: String, mode: String, correct: int, independent: int, total: int
  skill.correct = int(skill.get("correct", 0)) + correct
  skill.independent = int(skill.get("independent", 0)) + independent
  skill.total = int(skill.get("total", 0)) + total
+ if mode == "segment":
+  skill.segment_total = int(skill.get("segment_total", 0)) + total
+  skill.segment_independent = int(skill.get("segment_independent", 0)) + independent
  var reward := 0
  if mode == "lesson" and correct == total and not skill.get("completed", false):
   skill.completed = true
@@ -78,7 +81,7 @@ func finish(id: String, mode: String, correct: int, independent: int, total: int
   elif mode == "review" and now >= int(skill.due):
    skill.interval = 0
    skill.due = now + 86400
- if mode in ["crossing", "forge"] and correct == total and not skill.get(mode, false):
+ if mode in ["crossing", "forge", "segment"] and correct == total and not skill.get(mode, false):
   skill[mode] = true
   reward = 10
  skills[id] = skill

@@ -2,14 +2,19 @@ extends RefCounted
 ## Exercises share this data and answer checking across the outpost's stations.
 
 const LESSON_PATH := "res://data/echo_valley_lessons.json"
+const IPA_PATH := "res://data/echo_valley_ipa.json"
 const AUDIO_DIR := "res://assets/audio/echo_valley"
 
 var lessons: Array = []
+var pronunciations: Dictionary = {}
 
 func _init() -> void:
  var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(LESSON_PATH))
  if data is Dictionary and data.get("lessons") is Array:
   lessons = data.lessons
+ var ipa: Variant = JSON.parse_string(FileAccess.get_file_as_string(IPA_PATH))
+ if ipa is Dictionary:
+  pronunciations = ipa
 
 func listen_question(pair: Array, lesson_index: int) -> Dictionary:
  var choices: Array = [pair[0], pair[1]]
@@ -30,6 +35,30 @@ func build_question(row: Array, lesson_index: int) -> Dictionary:
   tiles.reverse()
  return {"kind":"build", "word":row[0], "choices":tiles, "tiles":row[2], "lesson":lesson_index}
 
+func sounds(word: String) -> PackedStringArray:
+ return str(pronunciations.get(word, "")).split(" ", false)
+
+func sound_question(row: Array, lesson_index: int) -> Dictionary:
+ var word: String = row[0]
+ var phones := sounds(word)
+ var spelling: Array = row[2].duplicate()
+ var silent: String = lessons[lesson_index].get("silent_final", "")
+ if not silent.is_empty() and spelling.back() == silent:
+  spelling.pop_back()
+ else:
+  silent = ""
+ if phones.is_empty() or spelling.size() != phones.size():
+  return {}
+ var hint := "Say the word slowly and listen for each sound in order."
+ if not silent.is_empty():
+  hint += " Count only sounds you can hear."
+ elif lessons[lesson_index].unit == "Digraphs":
+  hint += " Listen closely to how the word begins."
+ elif lessons[lesson_index].id == "initial-blends":
+  hint += " Listen for each consonant before the vowel."
+ return {"kind":"segment", "word":word, "phones":phones, "spelling":spelling,
+  "silent":silent, "hint":hint, "lesson":lesson_index}
+
 func questions(mode: String, index: int) -> Array[Dictionary]:
  var result: Array[Dictionary] = []
  if mode == "placement":
@@ -48,6 +77,10 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
     result.append(listen_question(row, index))
    "forge":
     result.append(build_question(row, index))
+   "segment":
+    var task := sound_question(row, index)
+    if not task.is_empty():
+     result.append(task)
  return result
 
 func speech_words(index: int) -> Array[String]:
