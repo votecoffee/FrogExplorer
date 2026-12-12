@@ -128,6 +128,7 @@ func configure(index: int) -> void:
   ground_stride = GroundStride.new()
   var palms: Array = rig.paws if id==&"Opossum" else animal.get_meta("paddles")
   ground_stride.fit(animal,feet,palms,id==&"PaintedTurtle")
+  if id==&"Opossum":Land.ImportedOpossum.fit_spine(rig)
  for part in rig.get("wings",[]):
   var wing: Node3D = part.shoulder if part is Dictionary else part
   if part is Dictionary:wing.hide()
@@ -236,7 +237,7 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
  if ground_stride:
   var quiet := mode=="LAND" and not airborne and remaining<=0 and movement.length_squared()<.001
   quiet_time = quiet_time+delta if quiet else 0.0
-  if mode=="CLIMB" or swimming or airborne or jump_sample>0.0:ground_stride.release()
+  if swimming or (mode!="CLIMB" and (airborne or jump_sample>0.0)):ground_stride.release()
  if profile.id==&"PaintedTurtle":
   _pose_painted_turtle(delta,movement,mode,airborne,action,remaining,swim_pose,floor_probe)
   return
@@ -379,45 +380,67 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  var effort := maxf(smoothstep(.015,.69,speed),.58*absf(pivot))
  var feed := _wildlife_action(remaining,.45) if action=="Wildlife_Feed" else 0.0
  var gape := _wildlife_action(remaining,.45) if action=="Wildlife_Call" else 0.0
- var collapse := _wildlife_action(remaining,profile.play_duration,.20)*(1.0-effort) if action=="Wildlife_Play" else 0.0
- if climbing or swimming or jumping or jump_sample>0.0:
-  collapse = 0.0
- opossum_roll = move_toward(opossum_roll,collapse,delta*(5.3 if collapse>opossum_roll else 7.5))
- collapse = smoothstep(0.0,1.0,opossum_roll)
+ var prone := action=="Wildlife_Play" and remaining>.42 and effort<.3 and mode=="LAND"
+ opossum_roll = move_toward(opossum_roll,float(prone),delta*(2.0 if prone else 2.62))
+ if climbing or swimming or jumping or jump_sample>0.0:opossum_roll = 0.0
+ animal.position.x = 0.0
+ head.position = pivots[head].position
+ tail.position = pivots[tail].position
+ for section in rig.spine:section.rotation.x = 0.
+ if rig.has("tail_links"):
+  for link in rig.tail_links:link.rotation = Vector3.ZERO
+ else:
+  rig.tail_skin.set_shader_parameter("tail_curl",0.0)
+ if opossum_roll>0:
+  ground_stride.release()
+  tail.rotation = Vector3.ZERO
+  Land.pose_opossum_tail(rig,.12)
+  _curl_opossum(opossum_roll)
+  return
+ if climbing:
+  if not ground_stride.prior_origin.is_finite():ground_stride.release()
+  var beat_angle := ground_stride.bark_cycle*TAU
+  var pull := sin(beat_angle)*ground_stride.bark_effort
+  animal.rotation = Vector3(0,PI,0)
+  body.position = body_rest+Vector3(.010*pull,.004*absf(pull),0)
+  body.rotation = Vector3(-.026,.061*pull,-.067*pull)
+  head.rotation = Vector3(-.227+.043*pull,-.085*pull,0)
+  jaw.rotation.x = 0
+  tail.rotation = Vector3(.056 if rig.has("tail_links") else -.15,-.12*pull,0)
+  Land.pose_opossum_tail(rig,.44+.14*pull)
+  ground_stride.climb(animal,delta,climb_cycle,floor_probe)
+  return
  var vault := jump_sample if jump_sample>0.0 else .58 if jumping else 0.0
  var gather := smoothstep(0.0,.14,vault)*(1.0-smoothstep(.16,.27,vault))
  var tuck := smoothstep(.26,.47,vault)*(1.0-smoothstep(.56,.79,vault))
  var landing := smoothstep(.79,.90,vault)*(1.0-smoothstep(.91,1.0,vault))
- if not climbing and not swimming:
-  phase = ground_stride.cycle
- var cycle := climb_cycle if climbing else stroke.x if swimming else phase
+ if not swimming:phase = ground_stride.cycle
+ var cycle := stroke.x if swimming else phase
  var sway := sin(cycle*TAU)
  paddle_effort = move_toward(paddle_effort,stroke.y,delta*6.0) if swimming else 0.0
- if climbing:
-  effort = .70
- elif swimming:
+ if swimming:
   effort = maxf(.16,paddle_effort)
- var foot_effort := effort*(1.0-collapse)
+ var foot_effort := effort
  var pitch := lerpf(.258,.295,effort) if swimming else clampf(-movement.y*.10,-.24,.18) if jumping else 0.0
- animal.position.y = (_waterline_height() if swimming else resting_y)+.122*collapse
+ animal.position.y = _waterline_height() if swimming else resting_y
  animal.rotation.x = pitch
- animal.rotation.z = -1.42*collapse+.020*sway*foot_effort
+ animal.rotation.z = .020*sway*foot_effort
  var pause := fposmod(quiet_time,9.7)
  var investigate := smoothstep(1.3,2.2,pause)*(1.0-smoothstep(3.6,4.3,pause))
  var listen := smoothstep(5.6,6.1,pause)*(1.0-smoothstep(7.5,8.5,pause))
  var scent := .036*sin(pause*18.0)*investigate
  body.position = body_rest+Vector3(0,(-.007+.004*absf(sway))*foot_effort-.019*feed-.012*investigate-.043*gather-.031*landing,0)
  body.rotation = Vector3(.048*feed+.14*gather-.14*landing,.045*sway*foot_effort,-.08*sway*foot_effort)
- head.rotation = Vector3(.235 if swimming else -.095+.052*sway*foot_effort-.30*feed+.19*gape-.10*collapse,
-  .058*sway*foot_effort+.12*feed*sin(remaining*18.0),.25*collapse)
+ head.rotation = Vector3(.235 if swimming else -.095+.052*sway*foot_effort-.30*feed+.19*gape,
+  .058*sway*foot_effort+.12*feed*sin(remaining*18.0),0.)
  var look := Vector3(-.24*investigate+scent+.21*listen,.22*sin(4.1*pause)*investigate-.31*listen,.055*listen)
  idle_look = idle_look.move_toward(look,delta*2.8)
  head.rotation += idle_look
- jaw.rotation.x = -(.52*gape+.22*collapse+.22*feed*pow(maxf(0.0,sin(remaining*29.0)),2.0))
- var hanging := .24 if climbing else -.09 if swimming else .0
- tail.rotation = Vector3(hanging,.11*sway*foot_effort+.66*collapse-.13*turn,.14*collapse)
- Land.pose_opossum_tail(rig,.12+.22*sin(cycle*TAU-.81)*foot_effort+.67*float(climbing)+.45*collapse+.14*turn)
- if not climbing and not swimming and vault<=0.0 and collapse<=.001:
+ jaw.rotation.x = -(.52*gape+.22*feed*pow(maxf(0.0,sin(remaining*29.0)),2.0))
+ var hanging := -.09 if swimming else .0
+ tail.rotation = Vector3(hanging,.11*sway*foot_effort-.13*turn,0.)
+ Land.pose_opossum_tail(rig,.12+.22*sin(cycle*TAU-.81)*foot_effort+.14*turn)
+ if not swimming and vault<=0.0:
   ground_stride.walk(animal,movement,delta,floor_probe)
   return
  ground_stride.release()
@@ -434,10 +457,10 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
   var sweep := -1.0+2.0*minf(step/duty,1.0)-2.0*recovery
   var rest: Vector3 = pivots[socket].position
   var shoulder_pitch := .46*sweep if swimming else -.22*lift
-  socket.rotation = Vector3(shoulder_pitch*foot_effort,
-   side*.17*float(climbing),side*(.30*float(climbing)+.19*collapse))
-  socket.position = rest+Vector3(.026*lift*side*foot_effort if climbing else 0,
-   .022*lift*foot_effort,sweep*.071*foot_effort if climbing else 0.0)
+  socket.rotation = Vector3(shoulder_pitch*foot_effort,0,0)
+  socket.position = rest+Vector3(0,.022*lift*foot_effort,0)
+  paw.rotation = Vector3.ZERO
+  paw.get_parent_node_3d().rotation = Vector3.ZERO
   if vault>0.0:
    var reach_on_descent := smoothstep(.54,.84,vault)*(1.0-landing)
    socket.position = rest+Vector3(0,.024*tuck+.025*gather+.015*landing,
@@ -447,8 +470,70 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
    Land.pose_opossum_paw(paw,fore,recovery,maxf(.4*tuck,.4*reach_on_descent))
   else:
    Land.pose_opossum_paw(paw,fore,recovery,foot_effort)
-  paw.rotation.y = side*(.27*(1.0-lift) if climbing else 0.0)
-  paw.rotation.z = -side*(.24*(1.0-lift) if climbing else .16*collapse)
+
+# Fold one forelimb first, tip over that shoulder, then draw the nose and
+# feet into the belly. Rotate about the ribcage so the flank takes the load.
+func _curl_opossum(amount: float) -> void:
+ var body: Node3D = rig.body
+ var head: Node3D = rig.head
+ var tail: Node3D = rig.tail
+ var chin := smoothstep(.18,1.,amount)
+ var fall := smoothstep(.13,.82,amount)
+ var gather := smoothstep(.0,.52,amount)
+ var roll := 1.77*fall
+ var rest: Vector3 = pivots[body].position
+ var center := rest.y+resting_y/animal.scale.y
+ var support := lerpf(center,.095,gather)+.020*sin(fall*PI)
+ body.position = rest
+ body.rotation = Vector3.ZERO
+ var arch := smoothstep(.18,.96,amount)
+ rig.spine[0].rotation.x = -.437*arch
+ rig.spine[1].rotation.x = .461*arch
+ animal.rotation.z = roll
+ animal.position.y = (support-rest.y*cos(roll))*animal.scale.y
+ animal.position.x = (.068*fall-rest.y*sin(roll))*animal.scale.x
+ head.position = pivots[head].position+Vector3(-.043,-.074,.024)*chin
+ tail.position = pivots[tail].position+Vector3(0,-.071,-.029)*arch
+ head.rotation = Vector3(-.095-1.832*chin,.13*chin,-.18*chin)
+ rig.jaw.rotation.x = -.412*smoothstep(0.,.43,amount)
+ for leg in ground_stride.legs:
+  var fold := smoothstep(.0 if leg.side<0 else .16,.66,amount)
+  var socket: Node3D = leg.socket
+  var target: Vector3 = leg.rest-rest
+  var tucked := Vector3(.032*leg.side,-.140,.043 if leg.hind else -.029)
+  tucked.x -= .020
+  socket.position = leg.base+Vector3(0,-.042,-.030 if leg.hind else .043)*fold
+  var hand := Basis(Vector3.RIGHT,(.61 if leg.hind else -1.49)*fold)*Basis(Vector3.UP,.25*leg.side*fold)
+  target = target.lerp(tucked,fold)
+  # During the tip the lower pair bears weight until the ribcage lands.
+  var local_up := body.global_basis.orthonormalized().transposed()*Vector3.UP
+  var toe := hand*Vector3(0,-.018,-.047)
+  var clearance := maxf(.021,.006-toe.dot(local_up))
+  target += local_up*maxf(0.,clearance-support-target.dot(local_up))
+  GroundStride._solve(leg,target,hand)
+ # Let each link fall to the ground before sweeping the tip in a loose hook.
+ var wrap := smoothstep(.30,1.,amount)
+ if rig.has("tail_links"):
+  var joint := tail
+  var parent := Basis.IDENTITY
+  var up := body.global_basis.orthonormalized().transposed()*Vector3.UP
+  var scale_y := body.global_basis.x.length()
+  for index in rig.tail_links.size():
+   var child: Node3D = rig.tail_links[index]
+   var arc: float = 1.28+.43*index
+   var tangent := Vector3(0,-sin(arc),cos(arc))
+   var direction := Vector3(0,-.11,1).normalized().slerp(tangent,wrap)
+   var height := joint.global_position.y/scale_y
+   var slope := clampf((.026-.0032*index-height)/child.position.length(),-.71,.71)
+   var contact := smoothstep(.20,.73,amount)
+   var vertical := lerpf(direction.dot(up),slope,contact)
+   direction = direction.slide(up).normalized()*sqrt(maxf(0.,1.-vertical*vertical))+up*vertical
+   var bend := Basis(Quaternion(child.position.normalized(),direction))
+   joint.basis = parent.inverse()*bend
+   parent = bend
+   joint = child
+ else:
+  rig.tail_skin.set_shader_parameter("tail_curl",wrap)
 
 func _animal_turn(frame: Basis, delta: float) -> float:
  var heading := atan2(-frame.z.x,-frame.z.z)

@@ -263,11 +263,24 @@ func check_opossum(pilot: FrogPilot) -> void:
  check(possum.rig.head.rotation.x<-.24,"The opossum lowers its muzzle to forage")
  await wait(.32)
  key(KEY_G);key(KEY_G,false)
- await wait(.27)
- check(possum.animal.rotation.z< -1.2 and possum.animal.position.y>possum.resting_y+.07,
-  "The opossum rolls onto its side and holds the defensive pose")
+ await wait(.17)
+ check(possum.opossum_roll>.12 and absf(possum.animal.rotation.z)<1.,
+  "The opossum folds the lower legs before rolling onto its flank")
+ await wait(.48)
+ var body: Node3D = possum.rig.body
+ var chin: Vector3 = body.to_local(possum.rig.head.to_global(Vector3(0,-.036,-.14)))
+ var folded := true
+ for foot: Node3D in possum.rig.paws:
+  folded = folded and absf(body.to_local(foot.global_position).z)<.075
+ check(absf(possum.animal.rotation.z)>1.55 and possum.to_local(body.global_position).y<.078,
+  "The opossum settles onto its side at ribcage height")
+ check(folded and chin.z>-.16 and chin.y<-.14 and jaw.rotation.x<-.29
+  and possum.rig.spine[0].rotation.x<-.35 and possum.rig.spine[1].rotation.x>.35,
+  "Playing dead curls the spine, muzzle and four paws inward with a loose jaw")
  key(KEY_W)
- await wait(.38)
+ await wait(.19)
+ check(possum.opossum_roll>0. and possum.opossum_roll<.9,"The opossum uncoils in stages when interrupted")
+ await wait(.30)
  key(KEY_W,false)
  check(absf(possum.animal.rotation.z)<.1,"Movement brings the opossum back onto its feet")
  await wait(.20)
@@ -303,8 +316,33 @@ func check_opossum(pilot: FrogPilot) -> void:
  await wait(.26)
  check(pilot.mode=="CLIMB" and absf(pilot.climb_phase-phase_before)>.03
   and paw.rotation.distance_to(paw_before)>.015,"The opossum cycles its grasping paws as it climbs")
+ var loaded := 0
+ var planted := 0
+ var lifts := {}
+ for tick in 48:
+  # Keep the injected command alive even if rendering runs behind physics.
+  controls.remote_until=Time.get_ticks_msec()/1000.0+1.0
+  await physics_frame
+  for leg in possum.ground_stride.legs:
+   var wrist: Vector3 = leg.palm.global_position
+   if leg.contact.is_finite():
+    loaded+=1
+    if wrist.distance_to(leg.contact)<.004:planted+=1
+   else:lifts[leg.palm]=true
+ if loaded<=105 or planted<=.9*loaded or lifts.size()!=4:
+  print("Climbing support samples ",planted," of ",loaded,", distinct paws lifted ",lifts.size())
+ check(loaded>105 and planted>.9*loaded and lifts.size()==4,
+  "All four climbing paws alternate between a fixed bark grip and a reaching stroke")
  controls.remote_move=Vector2.ZERO
  controls.remote_until=0
+ await wait(.22)
+ var attached := 0
+ for paw_node: Node3D in possum.rig.paws:
+  var at := paw_node.global_position
+  var bark := WoodlandWorld.bark_point(tree,at,0.)
+  var separation: float = at.distance_to(bark)/(pilot.metrics.factor*possum.animal.scale.x)
+  if separation>.007 and separation<.035:attached+=1
+ check(attached==4,"The resting opossum grips the actual trunk with all four pads")
 
  pilot.reset_position()
  var surface := pilot.woodland.water_level_at(0,0)
@@ -403,12 +441,30 @@ func check_retriever(pilot: FrogPilot) -> void:
   await physics_frame
   shakes = shakes or (dog.shake_remaining>0.0 and absf(dog.head.rotation.z)>.19)
  check(shakes,"The retriever shakes water off after stopping on dry ground")
- await wait(5.4)
- check(dog.sit_blend>.85 and dog.pelvis.rotation.x>.17,"The retriever settles into a sit on dry ground")
+ # Wait for the full weight transfer after landing and shaking off.
+ for tick in 375:
+  await physics_frame
+  if dog.sit_blend>=1.:break
+ var hip := dog.to_local(dog.pelvis.global_position)
+ var skull := dog.to_local(dog.head.global_position)
+ var plume := dog.to_local(dog.tail_tip.global_position)
+ check(dog.sit_blend>.95 and hip.y<.18 and skull.y>.64 and plume.y<.091,
+  "The retriever sits on its haunches with its chest high and plume down")
+ for side in ["Left","Right"]:
+  var knee := skeleton.get_bone_global_pose(skeleton.find_bone(side+"Tibia")).origin
+  var heel := skeleton.get_bone_global_pose(skeleton.find_bone(side+"Hock")).origin
+  var elbow := skeleton.get_bone_global_pose(skeleton.find_bone(side+"Forearm")).origin
+  var wrist := skeleton.get_bone_global_pose(skeleton.find_bone(side+"Carpus")).origin
+  check(heel.y<.077 and knee.z<heel.z-.05 and knee.y>heel.y+.075,
+   "%s hind leg folds with knee forward and hock near ground"%side)
+  check(elbow.y>wrist.y+.14 and absf(elbow.z-wrist.z)<.06,
+   "%s forearm supports the seated chest above the wrist"%side)
  key(KEY_W)
- await wait(.28)
+ await wait(.22)
+ check(dog.sit_blend>.15 and dog.sit_blend<.85,"The retriever shifts forward and extends the hind legs in stages")
+ await wait(.30)
  key(KEY_W,false)
- check(dog.sit_blend<.25,"The retriever rises promptly when movement resumes")
+ check(dog.sit_blend<.05,"The retriever rises promptly when movement resumes")
 
 func check_retriever_bound(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
  var ground := pilot.global_position.y

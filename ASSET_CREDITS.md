@@ -138,6 +138,9 @@ The relaxed and raised tail positions and coat shading also reference the
 [Raad van Beheer breed photograph](https://www.houdenvanhonden.nl/hondenrassen/alle-rassen/fci-groep-8/golden-retriever/).
 The swimming waterline is based on a
 [retriever crossing open water](https://unsplash.com/it/foto/golden-retriever-in-acqua-durante-il-giorno-vdm1SFAqa9g).
+The seated silhouette, forearm alignment and folded hocks were checked
+against a [side view from Universal Images Group](https://www.mediastorehouse.com/uig/animals/vertical/sitting-golden-retriever-canis-familiaris-view-9451365.html)
+and [DCM's seated retriever](https://dcm-diyclub.com/diyer/article/21947).
 The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
 
 The new woodland visitors use authored models or procedural sprites. References
@@ -179,6 +182,12 @@ The muzzle, ear profile, whiskers and guard hairs also draw on
 [Mark Wilson's foraging opossum](https://www.inaturalist.org/observations/78600167).
 The grasping posture and defensive roll draw on the [North Carolina Wildlife
 Resources Commission profile](https://www.ncwildlife.gov/media/2213/open).
+For the alternating grips, belly clearance and hanging tail, see the
+[tree profile](https://commons.wikimedia.org/wiki/File:Virginia_Opossum_(Didelphis_virginiana)_(16747337145).jpg)
+and [Terry W. Johnson's Georgia wildlife photograph](https://georgiawildlife.com/out-my-backdoor-amazing-opossum-no-kidding).
+The defensive curl and jaw angle follow photographs of an opossum on its side
+from the [National University of Singapore biology blog](https://blog.nus.edu.sg/lsm1303student2013/2013/04/11/im-not-dead-opossum-plays-possum/)
+and [Tierchenwelt](https://www.tierchenwelt.de/beuteltiere/618-opossum-beutelratte.html).
 The surface paddle follows [Virginia opossum swimming kinematics](https://academic.oup.com/jmammal/article-abstract/74/2/275/1038958).
 Run `python scripts/make_audio.py --opossum-hiss` to rebuild its synthesized hiss.
 The optional supplied `virginia_opossum.glb` stays local pending source and

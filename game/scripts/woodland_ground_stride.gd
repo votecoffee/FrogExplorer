@@ -6,6 +6,11 @@ var legs: Array[Dictionary] = []
 var turtle: bool
 var cycle := 0.0
 var last_heading := NAN
+var last_phase := NAN
+var prior_origin := Vector3.INF
+var bark_direction := Vector3.FORWARD
+var bark_effort := 0.0
+var bark_cycle := .08
 
 func fit(animal: Node3D, sockets: Array, palms: Array, is_turtle: bool) -> void:
  turtle = is_turtle
@@ -32,11 +37,17 @@ func fit(animal: Node3D, sockets: Array, palms: Array, is_turtle: bool) -> void:
 
 func release() -> void:
  last_heading = NAN
+ last_phase = NAN
+ prior_origin = Vector3.INF
+ bark_direction = Vector3.FORWARD
+ bark_effort = 0.0
+ bark_cycle = .08
  for leg in legs:
   leg.contact = Vector3.INF
   leg.stance = false
 
 func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable) -> void:
+ if prior_origin.is_finite():release()
  var frame := animal.global_basis.orthonormalized()
  var heading := atan2(frame.z.x,frame.z.z)
  var turn := 0.0
@@ -91,6 +102,71 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
   leg.socket.position = leg.base+glide
   var palm_basis := Basis(Quaternion(Vector3.UP,normal))*Basis(Vector3.RIGHT,pitch)
   _solve(leg,parent.affine_inverse()*target,parent.basis.inverse()*palm_basis)
+
+# Hold the loaded palms in world space, even on sloping or tapered trunks.
+# Local +Y is the outward bark normal. Local -Z points towards the canopy.
+func climb(animal: Node3D, delta: float, phase: float, probe: Callable) -> void:
+ var size := animal.global_basis.x.length()
+ var frame := animal.global_basis.orthonormalized()
+ var origin := animal.get_parent_node_3d().global_position
+ var grip := 1.0
+ var offset := -.14*size/animal.scale.x
+ if probe.is_valid():
+  var center: Dictionary = probe.call(origin)
+  offset = (center.position-origin).dot(frame.y)
+  grip = center.grip
+ animal.position.y = (offset/size-.029)*animal.scale.x*grip
+ var travel := Vector3.ZERO
+ if prior_origin.is_finite():
+  travel = frame.transposed()*(origin-prior_origin)/size
+  travel.y = 0
+ prior_origin = origin
+ if travel.length_squared()>.000001:
+  bark_direction = travel.normalized()
+ bark_effort = move_toward(bark_effort,smoothstep(.015,.12,travel.length()/maxf(delta,.001)),delta*9.0)
+ # The pilot reports signed travel in 46 cm cycles, including lateral movement.
+ var step_length := .218
+ if is_finite(last_phase):
+  bark_cycle = fposmod(bark_cycle+absf(phase-last_phase)*.46/(animal.scale.x*step_length),1.0)
+ last_phase = phase
+ var duty := .74
+ for leg in legs:
+  var step := fposmod(bark_cycle+(.50 if leg.side>0 else 0.)+(.26 if leg.hind else 0.),1.)
+  var swing := clampf((step-duty)/(1.-duty),0.,1.)
+  var lift := sin(PI*swing)*bark_effort
+  var sweep := minf(step,duty)-.5*duty-smoothstep(0.,1.,swing)*duty
+  var rest: Vector3 = leg.rest
+  var target := rest-bark_direction*step_length*sweep
+  target.z -= .003 if leg.hind else .029
+  target.x = leg.side*(.093 if leg.hind else .100)+target.x-rest.x
+  var world := animal.to_global(target)
+  var normal := Vector3.UP
+  var stance := swing<=0.0 or bark_effort<.01
+  if not stance or grip<.999 or leg.contact.distance_to(world)>.10*size:
+   leg.contact = Vector3.INF
+  if leg.contact.is_finite():
+   target = animal.to_local(leg.contact)
+   normal = frame.transposed()*leg.normal
+  elif probe.is_valid() and grip>.001:
+   var bark: Dictionary = probe.call(world)
+   var pad: Vector3 = bark.position+bark.normal*size*.021
+   target = target.lerp(animal.to_local(pad),grip)
+   normal = Vector3.UP.lerp(frame.transposed()*bark.normal,grip).normalized()
+   if stance and grip>=.999:
+    leg.contact = pad
+    leg.normal = bark.normal
+  else:
+   target.y = .050
+  target += normal*.026*lift*lift
+  var socket: Node3D = leg.socket
+  var body := socket.get_parent_node_3d().transform
+  # Reach from the shoulder, with the elbows and knees remaining flexed.
+  var reach := body.affine_inverse()*target
+  socket.position = leg.base+Vector3((reach.x-leg.base.x)*.34,0,(reach.z-leg.base.z)*.49)
+  var spread := -.48 if leg.hind else -.18
+  var hand := Basis(Quaternion(Vector3.UP,normal))*Basis(Vector3.UP,leg.side*spread)
+  hand *= Basis(Vector3.RIGHT,-.09-.45*lift)
+  _solve(leg,reach,body.basis.inverse()*hand)
 
 static func _solve(leg: Dictionary, target: Vector3, palm_basis: Basis) -> void:
  var socket: Node3D = leg.socket

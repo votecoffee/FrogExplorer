@@ -22,6 +22,56 @@ const TAIL_REST_YAW := [.34,.43,1.31,.58,.26,.0]
 static var mesh: ArrayMesh
 
 
+# The downloaded model and the authored loft both use two flexing sections
+# of spine. Only trunk weights are redistributed. Limb and skull weights stay
+# on their own joints, including the short hairs on the outside of the coat.
+const SPINE_AT := Vector3(0,.012,0)
+
+static func _spine(body: Node3D, skeleton: Skeleton3D) -> Array[Node3D]:
+ return [_joint(body,skeleton,"Thorax",0,SPINE_AT),_joint(body,skeleton,"Lumbar",0,SPINE_AT)]
+
+static func fit_spine(rig: Dictionary) -> void:
+ if rig.has("spine"):return
+ var skeleton := Skeleton3D.new()
+ rig.body.add_child(skeleton)
+ skeleton.add_bone("Trunk")
+ rig.spine = _spine(rig.body,skeleton)
+ skeleton.reset_bone_poses()
+ for coat: MeshInstance3D in rig.coats:
+  var arrays := coat.mesh.surface_get_arrays(0)
+  var count: int = arrays[Mesh.ARRAY_VERTEX].size()
+  var bones := PackedInt32Array()
+  var weights := PackedFloat32Array()
+  bones.resize(count*4)
+  weights.resize(count*4)
+  for index in count:weights[index*4] = 1.
+  _spine_weights(arrays[Mesh.ARRAY_VERTEX],bones,weights,1)
+  arrays[Mesh.ARRAY_BONES] = bones
+  arrays[Mesh.ARRAY_WEIGHTS] = weights
+  var surface := coat.mesh.surface_get_material(0)
+  var skinned := ArrayMesh.new()
+  skinned.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+  skinned.surface_set_material(0,surface)
+  coat.mesh = skinned
+  coat.skeleton = coat.get_path_to(skeleton)
+  coat.skin = skeleton.create_skin_from_rest_transforms()
+  coat.extra_cull_margin = .11
+
+static func _spine_weights(points: PackedVector3Array, bones: PackedInt32Array,
+                           weights: PackedFloat32Array, chest: int) -> void:
+ for index in points.size():
+  var slot := 4*index
+  if bones[slot]!=0 or weights[slot]<=0.:continue
+  var z := points[index].z
+  var bend := smoothstep(.0,.144,absf(z))
+  var section := chest+int(z>0)
+  if bend>=1. or weights[slot+3]>0.:
+   bones[slot] = section
+   continue
+  bones[slot+3] = section
+  weights[slot+3] = weights[slot]*bend
+  weights[slot] *= 1.-bend
+
 static func build_if_available(animal: Node3D) -> Dictionary:
  if mesh==null:
   mesh = _build_mesh()
@@ -58,6 +108,7 @@ static func build_if_available(animal: Node3D) -> Dictionary:
    var palm := _joint(elbow,skeleton,prefix+("Ankle" if hind else "Wrist"),start+1,(points[2]-points[1])*mirror)
    legs.append(socket)
    paws.append(palm)
+ var spine := _spine(body,skeleton)
  skeleton.reset_bone_poses()
  var visual := MeshInstance3D.new()
  visual.name = "SkinnedOpossum"
@@ -69,7 +120,7 @@ static func build_if_available(animal: Node3D) -> Dictionary:
  visual.skeleton = visual.get_path_to(skeleton)
  pose_tail(tail_links,0.0)
  return {"node":animal,"body":body,"head":head,"jaw":jaw,"tail":tail,"tail_links":tail_links,
-  "legs":legs,"paws":paws,"skeleton":skeleton,"mesh":visual,"step_distance":.046}
+  "legs":legs,"paws":paws,"spine":spine,"skeleton":skeleton,"mesh":visual,"step_distance":.046}
 
 
 static func pose_tail(links: Array, bend: float) -> void:
@@ -175,6 +226,7 @@ static func _add_surface(result: ArrayMesh, arrays: Array, material: Material) -
  var weights := PackedFloat32Array()
  for vertex: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
   _assign(vertex+Vector3.UP*BODY_HEIGHT,bones,weights)
+ _spine_weights(arrays[Mesh.ARRAY_VERTEX],bones,weights,TAIL_START+TAIL.size()+12)
  arrays[Mesh.ARRAY_BONES] = bones
  arrays[Mesh.ARRAY_WEIGHTS] = weights
  result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)

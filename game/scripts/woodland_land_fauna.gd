@@ -59,8 +59,8 @@ func opossum_model(index: int = 0) -> Dictionary:
   Vector4(.222,.020,.061,.055),Vector4(.250,.014,.029,.031),
   Vector4(.261,.014,.009,.010)
  ]
- Meshes.loft(body,body_rings,fur,underfur,coat,48)
- _opossum_guard_hair(body,body_rings,fur,underfur,index)
+ var torso := Meshes.loft(body,body_rings,fur,underfur,coat,48)
+ var hairs := _opossum_guard_hair(body,body_rings,fur,underfur,index)
  var head := _pivot(body,Vector3(0,.024,-.225))
  head.name = "Skull"
  var face_fur := Meshes.material(Meshes.FUR,false,1.36)
@@ -134,7 +134,7 @@ func opossum_model(index: int = 0) -> Dictionary:
  tail_shape.extra_cull_margin = .18
  var limbs := _opossum_feet(body,fur,underfur)
  return {"node":possum,"body":body,"head":head,"jaw":jaw,"tail":tail,"tail_skin":tail_skin,
-  "legs":limbs.legs,"paws":limbs.paws}
+  "legs":limbs.legs,"paws":limbs.paws,"coats":[torso,hairs]}
 
 
 func _opossum_features(head: Node3D, jaw: Node3D) -> void:

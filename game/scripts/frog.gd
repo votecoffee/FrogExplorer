@@ -310,7 +310,7 @@ func _process(delta: float) -> void:
  if is_instance_valid(animal_avatar) and not paused:
   var airborne := not is_on_floor()
   if is_physics_processing() and (animal_avatar.animal is Wildlife.Retriever or
-   (animal_avatar.ground_stride and mode in ["LAND","WADE"])):return
+   (animal_avatar.ground_stride and mode in ["LAND","WADE","CLIMB"])):return
   if not is_physics_processing() and animal_avatar.profile.id in [&"GoldenRetriever",&"Opossum",&"PaintedTurtle"]:
    airborne=replica_wildlife_jump.y>.5
   _animate_avatar(delta,velocity,airborne)
@@ -319,10 +319,19 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
  var swim_pose := Vector3(swim_phase,swim_kick_power,swim_dabble)
  var jump_sample := (float(jump_pose) if jump_phase!=JumpPhase.NONE else 0.0) if is_physics_processing() else replica_wildlife_jump.x
  var depth := NAN
+ if mode=="CLIMB" and animal_avatar.profile.id==&"Opossum" and tree_index>=0:
+  floor_probe = _opossum_bark
  if mode=="SWIM" and woodland and animal_avatar.swim_tuning.get("surface_only",false):
   depth = woodland.water_depth_at(global_position)/maxf(metrics.factor,.001)
  animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
   bird_flight.pose,swim_pose,floor_probe,jump_sample,climb_phase,depth)
+
+func _opossum_bark(point: Vector3) -> Dictionary:
+ var tree: Dictionary = woodland.trees[tree_index]
+ var surface := WoodlandWorld.bark_point(tree,point,0.0)
+ var radial := WoodlandWorld.trunk_local_point(tree,surface)
+ radial.y = 0.0
+ return {"position":surface,"normal":tree.basis*radial.normalized(),"grip":climb_grip_weight()}
 
 func _animal_floor(point: Vector3, size: float) -> Dictionary:
  var hit := woodland.ground_hit(point+Vector3.UP*.19*size,point.y-.23*size,collision_mask,[get_rid()])
@@ -955,6 +964,9 @@ func _physics_process(delta):
  var move_command=Vector2(controls.remote_velocity.y,-controls.remote_velocity.x) if remote else m
  if action_name=="Wildlife_Play" and animal_avatar and animal_avatar.profile.id==&"Opossum" and move_command.length()>.15:
   action_name="";action_timer=0.0
+ # Let the weight return to the feet before accepting a step from a curl.
+ if animal_avatar and animal_avatar.opossum_roll>.27:
+  m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  if not perch_exit_input.is_zero_approx() and not frozen:
   # Holding descent through the transfer should keep the frog on the branch.
   var turn=controls.remote_velocity.w if remote else aux.x
@@ -968,6 +980,8 @@ func _physics_process(delta):
    climb_entry_direction=Vector2.ZERO
    motion=Vector2(controls.remote_velocity.y,controls.remote_velocity.x)
   elif not frozen:motion=_local_climb_motion(m,aux.x)
+  if animal_avatar and animal_avatar.profile.id==&"Opossum":
+   motion=motion.limit_length(.32*size)
   var vertical=motion.y
   var previous=position;var old_angle=climb_angle
   var old_height=WoodlandWorld.trunk_local_point(tree,previous).y
@@ -991,6 +1005,7 @@ func _physics_process(delta):
    var surface_step=Vector2(angle_difference(old_angle,climb_angle)*radius,height-old_height)
    var cycles=surface_step.length()/(CLIMB_CYCLE_DISTANCE*size)
    _sample_climb(climb_phase+(cycles if surface_step.y>=0.0 else -cycles),climb_grip_weight())
+  if ground_rig and mode=="CLIMB":_animate_avatar(delta,velocity,false)
   return
  var water_depth=woodland.water_depth_at(global_position)
  if mode!="FLY":_update_water_contact(size,water_depth)
@@ -1032,6 +1047,10 @@ func _physics_process(delta):
   heading+=controls.remote_velocity.w*delta
   desired=forward()*controls.remote_velocity.x+forward().cross(Vector3.UP)*controls.remote_velocity.y
   climb_intent=desired
+ if retriever and mode=="LAND" and animal_avatar.animal.sit_blend>0.:
+  # A small weight shift starts the rise before accelerating into the stride.
+  if desired.length()>.025*size:animal_avatar.animal.idle_seconds=0.
+  desired*=lerpf(1.,.128,smoothstep(.06,.82,animal_avatar.animal.sit_blend))
  if jumping:desired+=hop_impulse
  if waterfowl:desired*=lerpf(1.0,.24,swim_dabble)
  if jump_phase==JumpPhase.CROUCH:desired=Vector3(velocity.x,0,velocity.z) if retriever else Vector3.ZERO

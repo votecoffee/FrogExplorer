@@ -173,7 +173,7 @@ func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat3
  var fore := limb<2
  var side_reach := smoothstep(.016,.105,absf(point.x))
  var end_reach := smoothstep(.043,.147,absf(depth-.037))
- var limb_mass := ((1.0-smoothstep(.25,.494 if fore else .506,height))*
+ var limb_mass := ((1.0-smoothstep(.25,.494 if fore else .529,height))*
   maxf(side_reach,1.0-smoothstep(.170,.270,height))*end_reach)
  var rest: Array = LANDMARKS[limb]
  var blade_mass := 0.0
@@ -182,6 +182,14 @@ func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat3
   blade_mass = (smoothstep(.34,.46,height)*(1.0-smoothstep(.548,.625,height))*
    smoothstep(.045,.126,absf(point.x))*(1.0-smoothstep(.046,.138,absf(depth-shoulder_z))))*.79
  if limb_mass>0.0 or blade_mass>0.0:
+  if fore and height>.49:
+   # Blend the transition from shoulder blade to collar across the ruff.
+   var collar := smoothstep(.43,.595,height)*smoothstep(.125,.275,-depth)
+   var skull_blend := smoothstep(.553,.631,height)*smoothstep(.14,.275,-depth)
+   var skin := 1.0-blade_mass
+   bones.append_array([TORSO,LEFT_SCAPULA+limb,NECK,SKULL])
+   weights.append_array([skin*(1.0-collar)*(1.0-skull_blend),blade_mass,skin*collar*(1.0-skull_blend),skin*skull_blend])
+   return
   var elbow_station: float = (point-rest[1]).dot(legs[limb].bend_axes[0])
   var wrist_station: float = (point-rest[2]).dot(legs[limb].bend_axes[1])
   var station := smoothstep(-.055,.055,elbow_station)+smoothstep(-.032,.034,wrist_station)
@@ -247,8 +255,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   wet = false
   shake_remaining = SHAKE_DURATION
  shake_remaining = maxf(0.0,shake_remaining-delta) if settled else 0.0
- sit_blend = move_toward(sit_blend,1.0 if idle_seconds>5.5 else 0.0,delta*(1.8 if settled else 4.8))
- var sit := smoothstep(0.0,1.0,sit_blend)
+ sit_blend = move_toward(sit_blend,1.0 if idle_seconds>5.5 else 0.0,delta*(1.27 if settled else 2.28))
+ var sit := smoothstep(.04,.98,sit_blend)
+ var brace := sin(sit*PI)
  trot_blend = move_toward(trot_blend,smoothstep(.43,.86,horizontal.length()),delta*3.0)
  var cycle_length := lerpf(.39,.57,trot_blend)
  if not swimming:
@@ -280,8 +289,10 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  body.position = TORSO_AT+Vector3.UP*(.004*sin(clock*5.0)*(1.0-stride)-.041*sniff)
  body.rotation.x = -.32*bow+.013*cos(gait*2.0)*stride-.12*sniff
  body.rotation.z = .036*sin(gait)*stride*(1.0-trot_blend)+.018*turn_rate*stride
- body.position += Vector3(0,-.137*sit+.0025*breath,.025*sit)
- body.rotation.x += .38*sit
+ # Fold the trunk over the stifles and take the weight on the haunches.
+ # The withers stay high while the head leads the return to standing.
+ body.position += Vector3(0,-.178*sit+.0025*breath,-.055*sit-.026*brace)
+ body.rotation.x += .646*sit
  if swimming:
   body.position.y += .008*cos(swim_angle*2.0)*paddling
   body.rotation.x = .10+.026*sin(swim_angle*2.0)*paddling
@@ -290,8 +301,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var back_effort := paddling*.5 if swimming else stride
  loin.rotation = Vector3(-.026*cos(2.0*back_cycle)*back_effort,.054*sin(back_cycle-.38)*back_effort,-body.rotation.z*.52)
  pelvis.rotation = Vector3(.035*sin(2.0*back_cycle-.52)*back_effort,.033*sin(back_cycle-.72)*back_effort,-body.rotation.z*.50)
- loin.rotation.x += .41*sit
- pelvis.rotation.x += .24*sit
+ loin.rotation.x += .301*sit+.065*brace
+ pelvis.rotation.x += .196*sit
+ neck.position = NECK_AT-TORSO_AT+Vector3(0,.029,-.012)*sit
  _pose_head(bark,sniff,bow,stride,search)
  head.rotation.z = -.62*body.rotation.z
  if swimming:
@@ -299,8 +311,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   head.rotation.x -= .15
   jaw.rotation.x = .064
  else:
-  neck.rotation.x -= .11*trot_blend*stride+.34*sit
-  head.rotation.x -= .035*trot_blend*stride+.19*sit
+  neck.rotation.x += .049*sit-.11*trot_blend*stride
+  head.rotation.x -= .035*trot_blend*stride+.687*sit+.12*brace
   head.rotation.y += .30*attend
   head.rotation.z += .14*attend
   neck.rotation.y += .12*attend
@@ -362,6 +374,7 @@ func _pose_bound(sample: float, airborne: bool, floor_probe: Callable) -> void:
  body.rotation.z = 0.0
  loin.rotation = Vector3(.14*gather-.13*push+.20*tuck-.047*reach+.11*compression,0,0)
  pelvis.rotation = Vector3(.07*gather-.11*push+.11*tuck-.05*reach+.04*compression,0,0)
+ neck.position = NECK_AT-TORSO_AT
  _pose_head(0.0,0.0,0.0,0.0)
  head.rotation.x -= .61*body.rotation.x-.048*reach
  head.rotation.z = 0.0
@@ -415,15 +428,32 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
   target.y += lerpf(.041,.085,trot_blend)*clearance*clearance*stride
   pitch = .37*clearance*cos(swing*PI)*stride
   flex = clearance*stride
+ var gather := 0.0
  if not leg.rear:
-  target.z += .019*sit-bow*.084
+  target.z -= bow*.084
+  flex -= .125*sit
  else:
-  target.z = lerpf(target.z,.071+.012*float(leg.side),sit)
-  target.x += float(leg.side)*.021*sit
-  flex += 2.6*sit
+  # Gather the back feet individually before the hocks reach the floor.
+  var start := .015 if leg.side<0.0 else .355
+  gather = smoothstep(start,start+.51,sit_blend)
+  target.z = lerpf(target.z,-.063+.025*float(leg.side),gather)
+  target.y += .039*pow(sin(gather*PI),2.)
+  target.x += float(leg.side)*.029*gather
+  flex += 4.0*smoothstep(start+.14,.96,sit_blend)
  var grip := 1.0 if standing else smoothstep(0.0,.065,step)*(1.0-smoothstep(duty-.065,duty,step))
- grip *= 1.0-.95*sit
- if not leg.rear:grip *= 1.0-bow
+ if leg.rear:
+  # Replant the supporting paw as soon as its individual step finishes.
+  grip *= 1.-smoothstep(0.,.08,gather)*(1.-smoothstep(.92,1.,gather))
+  if gather>.08 and gather<.92:stance = false
+ else:
+  grip *= 1.0-bow
+  # Square a widely staggered forepaw before loading the hindquarters.
+  if standing and idle_seconds>4.8 and leg.contact.is_finite() and absf(to_local(leg.contact).z-rest.z)>.035:
+   var start := 4.82 if leg.side<0. else 5.13
+   var settle := smoothstep(start,start+.28,idle_seconds)
+   target.y += .036*sin(PI*settle)
+   grip *= 1.-settle
+   if settle>=1.:leg.contact = Vector3.INF
  _apply_paw_pose(leg,target,pitch,stance,grip,floor_probe,flex)
 
 func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: bool, grip: float,
@@ -475,10 +505,10 @@ func _pose_tail(wag: float, pitch: float, turn: float, sit := 0.0) -> void:
  var beat := clock*8.0
  var carriage := lerpf(1.33,.71,tail_lift)
  if paddling>0.0:carriage=lerpf(carriage,.86,paddling)
- carriage = lerpf(carriage,.14,sit)
- tail.rotation = Vector3(carriage+pitch+.022*cos(beat),sin(beat)*wag+turn+.18*sit,0)
- tail_middle.rotation = Vector3(.93-.13*sit-.34*pitch,sin(beat-.78)*wag*.45+.21*sit,0)
- tail_tip.rotation = Vector3(.38-.24*pitch,sin(beat-1.42)*wag*.36+.15*sit,0)
+ carriage = lerpf(carriage,-.397,sit)
+ tail.rotation = Vector3(carriage+pitch+.022*cos(beat),sin(beat)*wag+turn+.39*sit,0)
+ tail_middle.rotation = Vector3(.93+.392*sit-.34*pitch,sin(beat-.78)*wag*.45+.21*sit,0)
+ tail_tip.rotation = Vector3(.38+.50*sit-.24*pitch,sin(beat-1.42)*wag*.36+.15*sit,0)
 
 func _sync_control_bones() -> void:
  for index in controls.size():
@@ -492,6 +522,9 @@ func _pose_leg(leg: Dictionary, target: Vector3, pitch: float, normal: Vector3, 
   var reach: float = leg.rest.z-target.z
   blade.position = BLADE_AT[index]-TORSO_AT+Vector3(0,.012*flex,-.11*reach)
   blade.rotation.x = clampf(reach*.89,-.19,.22)
+  var sit := smoothstep(.04,.98,sit_blend)
+  blade.position += Vector3(0,.024+.023*index,.076)*sit
+  blade.rotation.x -= .14*sit
  var back := Vector3.BACK.slide(normal).normalized()
  var support_frame := Basis(normal.cross(back),normal,back)
  var paw_frame := support_frame*Basis(Vector3.RIGHT,-pitch)
