@@ -149,6 +149,8 @@ func ground_height(x: float,z: float):
  var land = 0.13+0.065*sin(x*0.8)*cos(z*0.7)+0.025*sin(x*2+z)+.65*smoothstep(7.5,16.0,Vector2(x,z).length())
  var bed = -1.18*(1-smoothstep(0.18,1.0,r))+0.10*smoothstep(0.88,1.15,r)
  var height=lerpf(bed,land,smoothstep(1.0,1.28,r))
+ var swale := WoodlandVegetation.swale_weight(Vector2(x,z))
+ height = lerpf(height,minf(height,.040),swale)
  if height < -WEST_SHELF_DEPTH:
   var offset=Vector2(x,z)-WEST_SHELF_CENTER
   var blend=1.0-smoothstep(.48,1.0,(offset/WEST_SHELF_RADII).length())
@@ -426,11 +428,12 @@ func _floor_regions() -> ImageTexture:
    var detail := noise.get_noise_2d(x * 2.65 + 16.0, z * 2.65 - 19.0)
    var shore: float = pond_radius(x, z) + .085 * broad + .11 * detail
    var submerged := 1.0 - smoothstep(-.045, .045, ground_height(x, z))
+   var swale := WoodlandVegetation.swale_weight(Vector2(x,z))
    # The root stamps use this mask to keep moss off the soaked bank.
-   var damp := maxf(submerged, 1.0 - smoothstep(1.02, 1.23, shore))
+   var damp := maxf(swale*.78,maxf(submerged,1.0-smoothstep(1.02,1.23,shore)))
    var bank := 1.0 - smoothstep(1.06, 1.39, shore)
    var clearing := smoothstep(.04, .53, broad + .36 * detail) * .73
-   var soil := maxf(bank, maxf(submerged, clearing))
+   var soil := maxf(swale*.73,maxf(bank,maxf(submerged,clearing)))
    image.set_pixel(column, row, Color(soil, 0.0, damp, .54 + .45 * broad))
  for tree in trees:
   _stamp_root_moss(image, Vector2(tree.center.x, tree.center.z), float(tree.radius), step, noise)

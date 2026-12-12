@@ -3598,6 +3598,62 @@
         }
       ]
     },
+    "Virginia mountain mint": {
+      "scientific_name": "Pycnanthemum virginianum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "virginia-mountain-mint-flower.jpg",
+          "credit": "Alex Abair",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pycnanthemum_virginianum_735721561.jpg",
+          "text": "Tiny white flowers with purple flecks open around the head.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Moist, sunny meadows, open swales, and stream margins. In Woodland, look along the low ground in the pond meadow."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The wiry square stems carry pairs of narrow, pointed leaves. Tiny two-lipped flowers have pale purple flecks and sit in dense heads at branch tips. Older heads dry to gray and each flower can leave four small nutlets."
+        },
+        {
+          "type": "photo",
+          "file": "virginia-mountain-mint-habit.jpg",
+          "credit": "Krzysztof Ziarnek, Kenraiz",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pycnanthemum_virginianum_kz1.jpg",
+          "text": "Pale clusters rise above a mass of narrow green leaves.",
+          "detail": "portrait"
+        },
+        {
+          "type": "photo",
+          "file": "virginia-mountain-mint-foliage.jpg",
+          "credit": "Alex Abair",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pycnanthemum_virginianum_adaxial_leaf_surface.jpg",
+          "text": "Pointed leaves grow in opposite pairs on upright stems.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "virginia-mountain-mint-flower-detail.jpg",
+          "credit": "Alex Abair",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pycnanthemum_virginianum_735721591.jpg",
+          "text": "A single flower next to a metric ruler shows its green calyx and spotted lower lip.",
+          "detail": "flower"
+        },
+        {
+          "type": "link",
+          "title": "Tallgrass Prairie Center",
+          "url": "https://tallgrassprairiecenter.org/native-seed-production-manual/species-production-guides/forbs/virginia-mountain-mint"
+        }
+      ]
+    },
     "Virginia opossum": {
       "scientific_name": "Didelphis virginiana",
       "content": [
@@ -3856,6 +3912,62 @@
           "type": "link",
           "title": "Cornell Botanic Gardens",
           "url": "https://cornellbotanicgardens.org/plant/white-trillium"
+        }
+      ]
+    },
+    "White turtlehead": {
+      "scientific_name": "Chelone glabra",
+      "content": [
+        {
+          "type": "photo",
+          "file": "white-turtlehead-flower.jpg",
+          "credit": "R. A. Nonenmacher",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chelone_glabra_SCA-6025.jpg",
+          "text": "Pink-tinged flower mouths and green buds on a terminal spike in Onondaga County, New York.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Moist or wet ground in swales, open marsh edges, and streambanks. It grows in sun to part shade, including the low edge of the Woodland meadow."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Opposite, sharply toothed leaves line upright stems. Upper flower clusters hold white or pink-tinged hoods with two lips. Mature capsules split to release flattened winged seeds. Baltimore checkerspot caterpillars use the leaves as a host plant."
+        },
+        {
+          "type": "photo",
+          "file": "white-turtlehead-foliage.jpg",
+          "credit": "Fritzflohrreynolds",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chelone_glabra_-_White_Turtlehead.jpg",
+          "text": "Toothed leaves and unopened buds frame the white hoods.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "white-turtlehead-fruit.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chelone_glabra_15-p.bot-chelo.glabra-14.jpg",
+          "text": "A mature stalk carries rounded capsules with pointed tips.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "white-turtlehead-fruit-section.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chelone_glabra_15-p.bot-chelo.glabra-07.jpg",
+          "text": "A cross-section shows the two compartments of a capsule.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "Finger Lakes Native Plant Society",
+          "url": "https://flnps.org/plants/chelone-glabra"
         }
       ]
     },
