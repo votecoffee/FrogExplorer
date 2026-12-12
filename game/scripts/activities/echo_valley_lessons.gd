@@ -143,6 +143,12 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
     result.append(listen_question(row, index))
    "forge":
     result.append(build_question(row, index))
+   "speak":
+    var guide: Dictionary = lessons[index].get("speaking", {})
+    var task := _sound_groups(row[2], sounds(row[0]), lessons[index].get("silent_final", ""))
+    if not task.is_empty() and not guide.is_empty():
+     task.merge({"kind":"speak", "lesson":index, "focus":PackedInt32Array(guide.focus), "cue":guide.cue})
+     result.append(task)
    "segment", "dictation":
     var task := sound_question(row, index, mode)
     if not task.is_empty():

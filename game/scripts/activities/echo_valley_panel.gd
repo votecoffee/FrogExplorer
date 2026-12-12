@@ -17,7 +17,7 @@ const TITLES := {
  "lesson":"Learning Center", "placement":"Listening Check", "review":"Review", "schedule":"Review Schedule",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
- "story":"Story Trail",
+ "story":"Story Trail", "speak":"Sound Practice",
  "arcade":"Practice Arcade", "shop":"Reward Shop", "crystals":"Crystal Garden", "journal":"Progress",
  "history":"Recent Practice", "export":"Export Progress", "goal":"Practice Goal"
 }
@@ -246,6 +246,8 @@ func _back() -> void:
   close()
  elif mode == "schedule":
   _learning_center()
+ elif mode == "speak":
+  _introduction(selected)
  elif mode == "goal_setup" and _goal_index() >= 0:
   _goal_screen()
  elif mode in ["history", "export", "goal", "goal_setup"]:
@@ -270,6 +272,8 @@ func _begin_screen(next_mode: String, subtitle := "") -> void:
  section_title.text = subtitle if not subtitle.is_empty() else TITLES.get(mode, "Woodland Outpost")
  balance.text = "%d fireflies" % journal.fireflies
  back_button.text = "Close" if mode.is_empty() else "Outpost"
+ if mode == "speak":
+  back_button.text = "Lesson"
  footer.text = "Arrows or D-pad to move · Enter or A to select · Esc or B to go back"
 
 func _save_progress() -> void:
@@ -442,6 +446,7 @@ func _introduction(index: int) -> void:
   for word in ["cap", "cape", "hop", "hope"]:
    _button(pair, word, _play.bind(word)).size_flags_horizontal = SIZE_EXPAND_FILL
  _button(body, "Start lesson", _start_round.bind("lesson", index))
+ _button(body, "Say the sound", _start_round.bind("speak", index))
  _button(body, "Practice sound boxes", _start_round.bind("segment", index))
  _button(body, "Practice word dictation", _start_round.bind("dictation", index))
  _button(body, "Practice decoding", _start_round.bind("decode", index))
@@ -557,6 +562,9 @@ func _question(kind: String) -> void:
  if task.kind == "story":
   _story_question(task)
   return
+ if task.kind == "speak":
+  _speaking_question(task)
+  return
  var lesson: Dictionary = curriculum.lessons[task.lesson]
  var prompt := "Which word did you hear?"
  if task.kind == "build":
@@ -608,6 +616,27 @@ func _question(kind: String) -> void:
   reveal_spelling = _button(question_controls, "Show spelling", _finish_dictation.bind(false))
   reveal_spelling.hide()
  _checkpoint()
+
+func _speaking_question(task: Dictionary) -> void:
+ var focus: PackedInt32Array = task.focus
+ var instruction := "Say the gold sound, then say the whole word."
+ if focus.size() > 1:
+  instruction = "Say the gold sounds together, then say the whole word."
+ _label(body, instruction, 27)
+ var spelling := _row(body)
+ spelling.name = "SpokenWord"
+ for index in task.spelling.size():
+  var target: bool = index in focus
+  _add_sound_visual(spelling, task.spelling[index], task.phones[index] if target else "",
+   GOLD if target else Color("#e3ece7"))
+ if not task.silent.is_empty():
+  var silent := _label(spelling, "%s · silent" % task.silent, 17, MINT)
+  silent.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+  silent.autowrap_mode = TextServer.AUTOWRAP_OFF
+ _label(body, task.cue, 21, MINT)
+ listen = _button(body, "Listen to %s · L / Y" % task.word, _play.bind(task.word))
+ listen.grab_focus()
+ _button(body, "Finish practice" if cursor + 1 == round_questions.size() else "Next word", _advance)
 
 func _story_question(task: Dictionary) -> void:
  var story: Dictionary = curriculum.stories[selected]
@@ -709,7 +738,7 @@ func _check_sound_boxes() -> void:
  if sound_count > 0:
   _grade(sound_count == phones.size())
 
-func _add_sound_visual(row: HBoxContainer, spelling: String, phoneme := "") -> void:
+func _add_sound_visual(row: HBoxContainer, spelling: String, phoneme := "", spelling_color := GOLD) -> void:
  var box := PanelContainer.new()
  box.custom_minimum_size = Vector2(80, 80)
  box.add_theme_stylebox_override("panel", _surface("#203d3c", "#678c7b", 1, 10))
@@ -717,7 +746,7 @@ func _add_sound_visual(row: HBoxContainer, spelling: String, phoneme := "") -> v
  var column := VBoxContainer.new()
  box.add_child(column)
  column.alignment = BoxContainer.ALIGNMENT_CENTER
- _label(column, spelling, 26, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ _label(column, spelling, 26, spelling_color).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
  if not phoneme.is_empty():
   _label(column, "/%s/" % phoneme, 16, MINT).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -897,6 +926,12 @@ func _checkpoint() -> void:
   _save_progress()
 
 func _finish(kind: String) -> void:
+ if kind == "speak":
+  _begin_screen(kind)
+  _label(body, "Sound practice complete", 29, GOLD)
+  _button(body, "Back to lesson", _introduction.bind(selected)).grab_focus()
+  _button(body, "Practice again", _start_round.bind(kind, selected))
+  return
  if kind == "placement":
   journal.finish_placement(curriculum.lessons, placement_rows)
   _placement_summary()

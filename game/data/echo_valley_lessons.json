@@ -6,6 +6,7 @@
       "unit": "Short vowels",
       "rule": "Listen for the middle vowel in cat. In these words, a spells the vowel /æ/.",
       "example": "cat",
+      "speaking": {"focus":[1],"cue":"Open your jaw wide. Keep the front of your tongue low."},
       "practice": [
         ["map","mop",["m","a","p"]],
         ["bat","bet",["b","a","t"]],
@@ -19,6 +20,7 @@
       "unit": "Short vowels",
       "rule": "Listen for the middle vowel in sit. In these words, i spells the vowel /ɪ/.",
       "example": "sit",
+      "speaking": {"focus":[1],"cue":"Leave your jaw slightly open and lift the front of your tongue."},
       "practice": [
         ["pin","pen",["p","i","n"]],
         ["bit","bet",["b","i","t"]],
@@ -32,6 +34,7 @@
       "unit": "Short vowels",
       "rule": "Listen for the middle vowel in hop. In these words, o spells the short vowel you hear in hop.",
       "example": "hop",
+      "speaking": {"focus":[1],"cue":"Open your jaw and let the back of your tongue stay low."},
       "practice": [
         ["pot","pat",["p","o","t"]],
         ["log","leg",["l","o","g"]],
@@ -45,6 +48,7 @@
       "unit": "Short vowels",
       "rule": "Listen for the middle vowel in cup. In these words, u spells the vowel /ʌ/.",
       "example": "cup",
+      "speaking": {"focus":[1],"cue":"Keep your lips relaxed and your tongue near the middle of your mouth."},
       "practice": [
         ["mud","mad",["m","u","d"]],
         ["bug","bag",["b","u","g"]],
@@ -58,6 +62,7 @@
       "unit": "Short vowels",
       "rule": "Listen for the middle vowel in bed. In these words, e spells the vowel /ɛ/.",
       "example": "bed",
+      "speaking": {"focus":[1],"cue":"Open your jaw a little more than for the vowel in sit. Keep your tongue forward."},
       "practice": [
         ["pen","pin",["p","e","n"]],
         ["ten","tin",["t","e","n"]],
@@ -71,6 +76,7 @@
       "unit": "Digraphs",
       "rule": "Listen to the start of ship. The letters s and h work together to spell one sound, /ʃ/.",
       "example": "ship",
+      "speaking": {"focus":[0],"cue":"Round your lips a little. Lift the front of your tongue and let the air keep flowing."},
       "practice": [
         ["shop","chop",["sh","o","p"]],
         ["shin","chin",["sh","i","n"]],
@@ -84,6 +90,7 @@
       "unit": "Digraphs",
       "rule": "Listen to the start of chip. The letters c and h work together to spell one sound, /tʃ/.",
       "example": "chip",
+      "speaking": {"focus":[0],"cue":"Touch the front of your tongue to the roof of your mouth. Let the air out in one quick burst."},
       "practice": [
         ["chop","shop",["ch","o","p"]],
         ["chin","shin",["ch","i","n"]],
@@ -97,6 +104,7 @@
       "unit": "Digraphs",
       "rule": "Listen to the first sound in thin. Rest your tongue lightly between your teeth and let air through. In these words, th spells /θ/.",
       "example": "thin",
+      "speaking": {"focus":[0],"cue":"Put the tip of your tongue lightly between your teeth. Let air pass over it with your voice off."},
       "practice": [
         ["thick","tick",["th","i","ck"]],
         ["thud","bud",["th","u","d"]],
@@ -110,6 +118,7 @@
       "unit": "Consonant blends",
       "rule": "Listen to the start of stop. You can hear /s/ and /t/. In a blend, each consonant keeps its own sound.",
       "example": "stop",
+      "speaking": {"focus":[0,1],"cue":"Slide from the first consonant to the second, then add the vowel. Keep the sounds close together."},
       "practice": [
         ["flag","lag",["f","l","a","g"]],
         ["sled","led",["s","l","e","d"]],
@@ -123,6 +132,7 @@
       "unit": "Long vowels",
       "rule": "Listen to kite. The final e is silent and i spells its long sound, /aɪ/. Listen for the same change from a in cap to a in cape, and o in hop to o in hope.",
       "example": "kite",
+      "speaking": {"focus":[1],"cue":"Let the vowel glide as you say it. Keep the final e quiet."},
       "silent_final": "e",
       "practice": [
         ["cape","cap",["c","a","p","e"]],

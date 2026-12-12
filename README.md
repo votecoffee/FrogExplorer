@@ -371,6 +371,9 @@ to move between controls, **Enter / A** to select, **L / Y** to replay the
 current word during an exercise, and **Esc / B** to go back.
 The Learning Center provides ten starter lessons, a placement sampler,
 and spaced review. Lessons, checkpoints, and firefly rewards save locally.
+Open a lesson and choose **Say the sound** for three self-paced speaking
+prompts. Say the highlighted sound and the whole word, then use **L / Y**
+to hear the reference. This practice works without a microphone.
 **Next up** prioritizes a paused lesson, the oldest due review, then a
 suggested lesson. Open **Review schedule** from the Learning Center or
 Progress to start any due review and see which patterns are coming up.

@@ -6,7 +6,7 @@ Echo Valley is a small FrogExplorer travel destination for learning and practici
 
 | Station | What works |
 | --- | --- |
-| Learning Center | Ten short lessons covering short vowels, digraphs, initial blends, and silent E. Each lesson has spoken examples, listening choices, and word-building tiles. Next up offers a paused lesson, the oldest due review, or a suggested lesson. Browse every lesson or take the listening check at any time. |
+| Learning Center | Ten short lessons covering short vowels, digraphs, initial blends, and silent E. Each lesson has spoken examples, guided speaking practice, listening choices, and word-building tiles. Next up offers a paused lesson, the oldest due review, or a suggested lesson. |
 | Practice Arcade | Lily Pad Crossing matches spoken words on a 3D pond or in the practice panel. Word Forge builds words from tiles in a courtyard or the panel. Sound Boxes separates words into sounds. Word Dictation spells from audio. Decode Trail covers made-up words and compounds. Story Trail supports short passages in the panel or on a trail with numbered posts. |
 | Speech Laboratory | Echo Chamber rotates through lesson words with reference playback and a sound guide. Choose a microphone, check its level, then record and listen back. Recordings are temporary and self-reviewed. With the [optional local model](ECHO_VALLEY_SPEECH.md), compare the reference sounds with either recognizer or view both transcriptions for the same take. |
 | Reward Shop | First completions and independent due reviews earn fireflies. Spend them on visible outpost beacon colors. |
@@ -34,6 +34,8 @@ Story Trail has four short stories and two questions per story. The stories feat
 
 On the Story Walk, approaching a numbered post displays one sentence. The answer stones open after all four posts have been visited. A learner can walk back to any post, ask for a hint that marks the supporting post, or hear the story aloud. Both routes write to the same per-story practice totals and can light the Reading crystal.
 
+**Say the sound** gives each starter lesson three guided speaking prompts. The cards pair each target spelling with its sound symbol, a mouth-position or blending cue, and playback of the whole word. Blends highlight their two separate sounds. Silent E shows the quiet letter beside the sound cards. This is self-paced, unscored practice with a whole-word reference. [Reading Universe articulation guide](https://readinguniverse.org/resources/pdf/articulation-pronunciation/a-guide-for-teaching-the-letters-and-sounds) · [Reading Rockets sound modeling](https://www.readingrockets.org/reading-101/reading-101-learning-modules/course-modules/phonological-and-phonemic-awareness/practice)
+
 The listening check offers three spellings for each spoken word. Two matches or two misses settle a pattern. Split or skipped answers can use a third word. The first pattern with two misses becomes the suggested starting lesson. The results show correct answers, skips, and patterns needing more answers. Every lesson stays available. The local journal retains the latest completed check. [Reading Rockets phonics scope and sequence](https://www.readingrockets.org/classroom/scope-and-sequence)
 
 Reviews initially come due the next day. Independent success extends the intervals to three, seven, fourteen, then thirty days. Hints and corrected answers count as practice, and skips carry no penalty. Open the Review Schedule from the Learning Center, Progress, or a review result. Due patterns appear oldest first, and upcoming patterns show their wait times.
@@ -53,6 +55,6 @@ A practice goal is optional and saves locally. Choose a pattern, one of four act
 ## Next milestones
 
 1. **Evaluate speech feedback.** Build on the paired Pasketti and OpenPronounce comparison by testing microphone recordings from different readers, including blends, minimal pairs, pseudowords, and longer words. Measure response time and memory on the Pi before allowing model output to affect progress. Retain manual review and a no-microphone route.
-2. **Expand instruction and placement.** Add explicit sound production, decoding beyond two-syllable compounds, and longer passages tied to taught patterns. Extend placement beyond matching spoken words to print.
+2. **Expand instruction and placement.** Add decoding beyond two-syllable compounds and longer passages tied to taught patterns. Extend placement beyond matching spoken words to print.
 3. **Move more practice into the outpost.** Build on Lily Pad Crossing, Word Forge, Story Walk, and the Lantern Lookout repair with more practice routes and destinations. Keep the lesson panel available for quick access.
 4. **Extend the curriculum.** Continue through vowel teams, r-controlled vowels, more complex spellings, syllable types, morphology, fluency, and comprehension. Add new regions after the lesson and speech workflows are useful on their own.

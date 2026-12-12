@@ -126,6 +126,65 @@ func check_sound_box_data(curriculum) -> void:
   and exercises.get("cape", {}).get("phones") == PackedStringArray(["k", "eɪ", "p"]),
   "Blends split into separate consonants and the long vowel takes one box")
 
+func check_speaking_data(curriculum) -> void:
+ var expected := [
+  ["æ", "æ", "æ"], ["ɪ", "ɪ", "ɪ"], ["ɑ", "ɑ", "ɑ"], ["ʌ", "ʌ", "ʌ"], ["ɛ", "ɛ", "ɛ"],
+  ["ʃ", "ʃ", "ʃ"], ["tʃ", "tʃ", "tʃ"], ["θ", "θ", "θ"], ["f l", "s l", "f ɹ"],
+  ["eɪ", "oʊ", "aɪ"]
+ ]
+ var valid := true
+ for index in curriculum.lessons.size():
+  var tasks: Array[Dictionary] = curriculum.questions("speak", index)
+  var sounds: Array[String] = []
+  for task in tasks:
+   var targets: PackedStringArray = []
+   for group: int in task.focus:
+    if group >= 0 and group < task.phones.size():
+     targets.append(task.phones[group])
+   sounds.append(" ".join(targets))
+   valid = valid and not str(task.cue).is_empty() and ResourceLoader.exists(Curriculum.audio_path(task.word))
+  valid = valid and sounds == expected[index]
+ check(valid, "All 30 speaking prompts have recordings, cues, and the intended target sounds")
+
+func check_sound_practice(panel: Control, path: String) -> void:
+ var save_hash := FileAccess.get_sha256(path)
+ var practiced: int = panel.journal.recent_rounds.size()
+ var fireflies: int = panel.journal.fireflies
+ panel.open_station("lesson")
+ var chooser: OptionButton = panel.body.find_children("*", "OptionButton", true, false).front()
+ chooser.select(9)
+ chooser.item_selected.emit(9)
+ click(panel, "Open lesson")
+ click(panel, "Say the sound")
+ var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(panel.mode == "speak" and panel.section_title.text.ends_with("Silent E")
+  and panel.back_button.text == "Lesson"
+  and labels.any(func(label: Label) -> bool: return label.text == "e · silent" and label.autowrap_mode == TextServer.AUTOWRAP_OFF)
+  and labels.any(func(label: Label) -> bool: return label.text == "/eɪ/"),
+  "Sound practice highlights the long vowel and shows the silent e separately")
+ await key(KEY_L)
+ check(panel.audio_reference.stream.resource_path.ends_with("/cape.wav"), "Keyboard L plays the current reference")
+ click(panel, "Next word")
+ await pad(JOY_BUTTON_Y)
+ check(panel.audio_reference.stream.resource_path.ends_with("/hope.wav"), "Gamepad Y plays the next word's reference")
+ click(panel, "Next word")
+ click(panel, "Finish practice")
+ check(find_button(panel, "Back to lesson") != null and panel.microphone.recording == null
+  and practiced == panel.journal.recent_rounds.size() and fireflies == panel.journal.fireflies
+  and FileAccess.get_sha256(path) == save_hash,
+  "Finishing spoken practice uses no recording and leaves the saved score and history intact")
+ await key(KEY_ENTER)
+ check(panel.mode == "lesson" and panel.section_title.text.ends_with("Silent E"), "Sound practice returns to the same lesson")
+ panel._introduction(8)
+ click(panel, "Say the sound")
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(labels.any(func(label: Label) -> bool: return label.text == "/f/")
+  and labels.any(func(label: Label) -> bool: return label.text == "/l/"),
+  "Initial blends show both consonants as separate target sounds")
+ await pad(JOY_BUTTON_B)
+ check(panel.mode == "lesson" and panel.section_title.text.ends_with("Initial blends"),
+  "Gamepad B leaves a speaking prompt for its own lesson")
+
 func check_crystal_rules(curriculum) -> void:
  var sample := Journal.new()
  sample.finish("short-a", "dictation", 2, 2, 3, 100)
@@ -1166,6 +1225,7 @@ func run() -> void:
   return
  var curriculum := Curriculum.new()
  check_sound_box_data(curriculum)
+ check_speaking_data(curriculum)
  check(curriculum.lessons.size() == 10, "Ten original starter lessons are available")
  var good_audio := true
  var valid_words := true
@@ -1271,6 +1331,7 @@ func run() -> void:
  panel.open_station("lesson")
  check(find_button(panel, "Practice goal · 1 of 2 rounds") != null, "The Learning Center shows progress toward the goal")
  check_crystal_lights(["listening"], "Completing a panel crossing lights only the Listening crystal")
+ await check_sound_practice(panel, path)
  panel.open_station("arcade")
  click(panel, "Word Forge · practice in the panel")
  check(panel.mode == "forge" and panel.round_questions[0].kind == "build", "Word Forge uses the shared tile exercises")
