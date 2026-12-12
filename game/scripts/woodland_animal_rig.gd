@@ -53,11 +53,15 @@ func _taper(parent: Node3D, path: PackedVector3Array, radii: PackedFloat32Array,
             sides: int = 8) -> void:
  var surface := Forms.start()
  Forms.tube(surface,path,radii,color,sides)
+ _colored_detail(parent,surface)
+
+func _colored_detail(parent: Node3D, surface: SurfaceTool, roughness: float = .88, double_sided: bool = false) -> void:
  var mesh := MeshInstance3D.new()
  mesh.mesh = Forms.finish(surface)
  var material := StandardMaterial3D.new()
  material.vertex_color_use_as_albedo = true
- material.roughness = .88
+ material.roughness = roughness
+ if double_sided:material.cull_mode=BaseMaterial3D.CULL_DISABLED
  mesh.material_override = material
  mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  parent.add_child(mesh)

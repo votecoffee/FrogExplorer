@@ -22,6 +22,7 @@ const BASK_NOTICE := .88
 const BASK_DIVE_DISTANCE := 1.34
 const BASK_CLEAR_DELAY := 2.50
 const SWIMMER_NOTICE := .79
+const TURTLE_NECK_Z := -.115
 const CALLS := [
  ["Crickets", preload("res://assets/audio/pond_cricket.tres"), Vector3(1.62, .21, 2.55), 1.3, 4.6, 8.2, -15.0],
  ["FrogCalls", preload("res://assets/audio/pond_frogs.tres"), Vector3(-2.15, .14, -1.16), 3.4, 9.5, 15.0, -11.0],
@@ -264,45 +265,79 @@ func _add_darner_reed(index: int) -> void:
 func _turtle(label: String) -> Node3D:
  var turtle := _animal(label)
  _field_tag(turtle,"PaintedTurtle")
- var olive := Color("#414b3c")
- var bronze := Color("#97764d")
+ var olive := Color("#363c30")
  var shell := Meshes.material(Meshes.PAINTED_TURTLE)
  Meshes.loft(turtle,[
-  Vector4(-.154,.030,.013,.009),Vector4(-.141,.035,.066,.021),
-  Vector4(-.101,.041,.101,.040),Vector4(-.043,.043,.117,.049),
-  Vector4(.017,.043,.124,.052),Vector4(.080,.039,.111,.045),
-  Vector4(.127,.035,.084,.030),Vector4(.154,.027,.047,.014),Vector4(.168,.024,.011,.005)
- ],Color("#424535"),bronze,shell,32)
- var flesh := Meshes.material(Meshes.SCALES,false,1.45)
+  Vector4(-.158,.027,.004,.007),Vector4(-.151,.028,.042,.017),Vector4(-.130,.030,.079,.030),
+  Vector4(-.095,.034,.108,.045),Vector4(-.047,.037,.123,.055),Vector4(.010,.037,.128,.058),
+  Vector4(.066,.036,.120,.051),Vector4(.111,.034,.098,.037),Vector4(.144,.031,.068,.023),
+  Vector4(.165,.028,.036,.011),Vector4(.172,.026,.003,.004)
+ ],Color("#3d4337"),Color("#af8c57"),shell,40,.52).name="CarapaceAndPlastron"
+ var flesh := Meshes.material(Meshes.SCALES,false,1.27)
  flesh.set_shader_parameter("painted_turtle_stripes",true)
- var head := _pivot(turtle,Vector3(0,.024,-.118))
+ var face := Meshes.material(Meshes.SCALES,false,1.21)
+ face.set_shader_parameter("painted_turtle_stripes",true)
+ face.set_shader_parameter("painted_turtle_head",true)
+ var neck := _pivot(turtle,Vector3(0,.021,TURTLE_NECK_Z))
+ Meshes.loft(neck,[
+  Vector4(-.090,.018,.013,.010),Vector4(-.073,.014,.019,.015),
+  Vector4(-.047,.010,.018,.016),Vector4(-.014,.009,.022,.015),
+  Vector4(.014,.011,.028,.015),Vector4(.038,.013,.021,.013)
+ ],olive,Color("#746348"),flesh,20)
+ var head := _pivot(neck,Vector3(0,.019,-.077))
  Meshes.loft(head,[
-  Vector4(-.127,.021,.006,.006),Vector4(-.115,.024,.016,.009),
-  Vector4(-.091,.027,.026,.017),Vector4(-.067,.026,.025,.019),
-  Vector4(-.043,.018,.017,.013),Vector4(-.014,.011,.014,.011),Vector4(.023,.012,.009,.006)
- ],olive,Color("#68634b"),flesh,22)
- _taper(turtle,[Vector3(0,.016,.128),Vector3(.004,.006,.159),
-  Vector3(.010,-.005,.197),Vector3(.021,-.007,.215)],[.017,.013,.007,.001],olive,8)
+  Vector4(-.050,-.002,.008,.005),Vector4(-.044,.001,.019,.010),Vector4(-.033,.005,.024,.014),
+  Vector4(-.017,.007,.028,.018),Vector4(.002,.006,.028,.018),
+  Vector4(.023,.003,.024,.014),Vector4(.042,-.003,.012,.008)
+ ],olive,Color("#695d46"),face,28)
+ var tail := _pivot(turtle,Vector3(0,.016,.145))
+ _taper(tail,[Vector3.ZERO,Vector3(.002,-.007,.025),
+  Vector3(.007,-.013,.047),Vector3(.012,-.016,.064)],[.012,.010,.006,.001],olive,8)
  var legs: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
-  _piece(head,Color("#867a52"),Vector3(side*.023,.032,-.100),Vector3(.012,.012,.013))
-  _piece(head,INK,Vector3(side*.027,.033,-.101),Vector3.ONE*.008)
-  _link(head,INK,Vector3(side*.007,.016,-.126),Vector3(side*.021,.016,-.094),.0029)
+  var eye := Vector3(side*.025,.012,-.020)
+  _piece(head,Color("#777250"),eye,Vector3(.010,.013,.014))
+  _piece(head,INK,eye+Vector3(side*.004,.001,-.001),Vector3(.005,.008,.008))
+  _piece(head,Color("#dac8a4"),eye+Vector3(side*.006,.003,-.003),Vector3.ONE*.0016)
+  var mark := Color("#201f1a")
+  _piece(head,mark,Vector3(side*.008,.003,-.047),Vector3(.004,.003,.002))
+  _taper(head,[Vector3(side*.005,-.006,-.049),Vector3(side*.020,-.008,-.036),
+   Vector3(side*.026,-.008,-.017),Vector3(side*.026,-.004,-.003)],[.0011,.0010,.0009,.0005],mark,5)
   for z: float in [-.086,.091]:
-   var hip := _pivot(turtle,Vector3(side*.067,.021,z))
-   var knuckle := Vector3(side*.054,-.015,.017)
-   var palm := Vector3(side*.082,-.020,-.010 if z<0 else .022)
-   _link(hip,olive,Vector3.ZERO,knuckle,.027)
-   _link(hip,olive,knuckle,palm,.019)
-   _piece(hip,olive,palm,Vector3(.035,.018,.038)).rotation.y = side*.29
-   _link(hip,Color("#8d5835"),Vector3(side*.033,.009,.006),Vector3(side*.068,-.009,.013),.005)
-   for digit in 4:
-    var offset := Vector3(side*digit*.002,.001,.009*(digit-1.5))
-    _link(hip,Color("#b6a581"),palm+offset,palm+offset+Vector3(side*.018,-.003,offset.z*.7),.0024)
+   var hip := _pivot(turtle,Vector3(side*.067,.019,z))
+   _turtle_foot(hip,side,z>0.0,olive)
    legs.append(hip)
- turtle.set_meta("head",head)
+ turtle.set_meta("head",neck)
+ turtle.set_meta("tail",tail)
  turtle.set_meta("legs", legs)
  return turtle
+
+
+func _turtle_foot(hip: Node3D, side: float, hind: bool, olive: Color) -> void:
+ var elbow := Vector3(side*.048,-.015,.020 if hind else .012)
+ var palm := Vector3(side*.074,-.024,.017 if hind else -.012)
+ _link(hip,olive,Vector3(side*-.008,.005,0),elbow,.033 if hind else .028)
+ _link(hip,olive,elbow,palm,.021)
+ _link(hip,Color("#9f4a2d"),Vector3(side*.013,.009,-.005),
+  Vector3(side*.057,-.009,elbow.z-.006),.0026)
+ _piece(hip,olive,palm,Vector3(.033,.013,.036 if hind else .028))
+ var digits := Forms.start()
+ var previous := Vector3.ZERO
+ var spread := .014 if hind else .010
+ var claw := Color("#968d71")
+ for digit in 5:
+  var offset := float(digit-2)
+  var base := palm+Vector3(side*.006,.003,offset*.007)
+  var tip := palm+Vector3(side*(.031-.005*absf(offset)),-.003,offset*spread-.010)
+  Forms.tube(digits,[base,base.lerp(tip,.52),tip],[.0035 if hind else .0029,.0024,.0018],olive,6)
+  Forms.tube(digits,[tip,tip+Vector3(side*.007,-.002,-.003)],[.0013,.0005],claw,5)
+  var web := base.lerp(tip,.72 if hind else .54)
+  if digit>0:
+   for point: Vector3 in [palm+Vector3.UP*.002,previous,web]:
+    digits.set_color(olive.lightened(.055))
+    digits.add_vertex(point)
+  previous=web
+ _colored_detail(hip,digits,.73,true)
 
 
 func _make_wake() -> void:
@@ -497,6 +532,7 @@ func _update_turtles(delta: float = 0.0) -> void:
  _paddle_turtle(swimming_turtle,time*5.3+.81*_swimmer_dive,1.0)
  var swimmer_head: Node3D = swimming_turtle.get_meta("head")
  swimmer_head.rotation.x = .07+.10*sin(time*5.3-.42)
+ swimmer_head.position.z = TURTLE_NECK_Z+.018*_swimmer_dive-.005*sin(time*3.1)
  if p.y>-.10 and time>=next_wake:
   _turtle_ripple(p)
  _update_basking_turtle(delta)
@@ -516,8 +552,10 @@ func _paddle_turtle(turtle: Node3D, cadence: float, amount: float) -> void:
  for i: int in range(legs.size()):
   var stroke := cadence+(i%2)*1.12+(0.0 if i<2 else PI)
   var side := -1.0 if i<2 else 1.0
-  legs[i].rotation.y = side*(.08+.41*sin(stroke))*amount
-  legs[i].rotation.z = side*.17*cos(stroke)*amount
+  var recovery := maxf(sin(stroke),0.0)
+  legs[i].rotation.y = side*lerpf(.11,.10-.52*cos(stroke),amount)
+  legs[i].rotation.z = side*(.10+.27*recovery)*amount
+  legs[i].rotation.x = .12*sin(stroke)*amount
 
 
 func _update_basking_turtle(delta: float) -> void:
@@ -547,6 +585,7 @@ func _update_basking_turtle(delta: float) -> void:
  var basking_head: Node3D = basking_turtle.get_meta("head")
  basking_head.rotation.y = .15*sin(time*.79)*(1.0-dip)
  basking_head.rotation.x = lerpf(-.062+.032*sin(time*1.9),.09,dip)
+ basking_head.position.z = TURTLE_NECK_Z+lerpf(-.013,.021,dip)
  if before<_bask_progress and old_height>.0 and basking_turtle.position.y<=.0:
   _turtle_ripple(basking_turtle.position)
 

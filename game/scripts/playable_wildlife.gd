@@ -243,6 +243,9 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
  if tail and tail.visible:
   var rest: Dictionary = pivots[tail]
   tail.rotation = rest.rotation+Vector3(.06*sin(beat),sin(phase)*stride*.29+.26*gesture,0)
+  if profile.id==&"Opossum":
+   tail.rotation.y = .12*sin(phase)*stride+.21*gesture
+   rig.tail_skin.set_shader_parameter("tail_bend",.17+.39*sin(phase-.76)*stride)
  if profile.id==&"Muskrat":
   _pose_muskrat(mode=="SWIM",movement,swim_pose,delta)
  elif not swim_tuning.is_empty():

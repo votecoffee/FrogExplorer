@@ -13,7 +13,7 @@ static func material(type: int, stripes: bool = false, density: float = 1.0) -> 
  return surface
 
 static func loft(parent: Node3D, rows: Array[Vector4], upper: Color, lower: Color,
-                 surface: Material, sides: int = 24) -> MeshInstance3D:
+                 surface: Material, sides: int = 24, lower_profile: float = 1.0) -> MeshInstance3D:
  # Each ring specifies its z, vertical center, half-width and half-height.
  var tool := Forms.start()
  var range_z := rows[-1].x-rows[0].x
@@ -27,15 +27,16 @@ static func loft(parent: Node3D, rows: Array[Vector4], upper: Color, lower: Colo
     var around := float(sample.y)/sides
     var x := sin(around*TAU)
     var y := cos(around*TAU)
+    var height_scale := lower_profile if y<0.0 else 1.0
     var dx := x*(high.z-low.z)/(high.x-low.x)
-    var dy := (high.y-low.y+y*(high.w-low.w))/(high.x-low.x)
+    var dy := (high.y-low.y+y*height_scale*(high.w-low.w))/(high.x-low.x)
     var nx := x*row.w
-    var ny := y*row.z
+    var ny := y*row.z/height_scale
     tool.set_normal(Vector3(nx,ny,-dx*nx-dy*ny).normalized())
     tool.set_uv(Vector2(around,(row.x-rows[0].x)/range_z))
     var belly := smoothstep(-.12,.75,-y)
     tool.set_color(upper.lerp(lower,belly))
-    tool.add_vertex(Vector3(row.z*x,row.y+row.w*y,row.x))
+    tool.add_vertex(Vector3(row.z*x,row.y+row.w*y*height_scale,row.x))
  tool.index()
  var model := MeshInstance3D.new()
  model.mesh = tool.commit()

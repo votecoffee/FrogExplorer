@@ -104,12 +104,19 @@ and [monarch butterflies](https://www.butterfliesandmoths.org/species/Danaus-ple
 Cornell Wildlife Health Lab's [Virginia opossum profile](https://cwhl.vet.cornell.edu/article/weird-wonderful-wildlife-opossum)
 and Animal Diversity Web's chipmunk alarm response notes informed the
 pausing and sheltering animations.
+The revised Virginia opossum's proportions, guard hairs, ears, and hind paws
+draw on the [Missouri Department of Conservation field guide](https://mdc.mo.gov/discover-nature/field-guide/virginia-opossum)
+and the [U.S. Fish and Wildlife Service photo](https://www.fws.gov/rivers/media/virginia-opossum-tree).
 The downy woodpecker's alternating flaps and folded-wing bounds draw on the
 [Cornell Lab's downy woodpecker life history](https://www.allaboutbirds.org/guide/Downy_Woodpecker/lifehistory).
 
-The starting pond wildlife took its markings and proportions from the
-[Tennessee Wildlife Resources Agency's eastern painted turtle profile](https://www.tn.gov/twra/wildlife/reptiles/turtle/eastern-painted-turtle.html),
-the [Cornell Lab's black-capped chickadee guide](https://www.allaboutbirds.org/guide/black-capped_chickadee),
+The pond's painted turtle follows the Midland form documented at
+[Zoar Valley in western New York](https://dec.ny.gov/places/zoar-valley-multiple-use-area-and-unique-area).
+The staggered shell plates and dark plastron marking draw on the
+[NYSDEC turtle guide](https://extapps.dec.ny.gov/docs/administration_pdf/turtles2.pdf)
+and the [COSEWIC Midland and Eastern painted turtle assessment](https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/midland-eastern-painted-turtle-2018.html).
+The other starting pond wildlife took its markings and proportions from the
+[Cornell Lab's black-capped chickadee guide](https://www.allaboutbirds.org/guide/black-capped_chickadee),
 the [National Park Service's common green darner profile](https://www.nps.gov/articles/000/common-green-darner.htm),
 and the [Missouri Department of Conservation's eastern gray squirrel guide](https://mdc.mo.gov/magazines/missouri-conservationist/2025-12/wild-guide-eastern-gray-squirrel).
 The Cornell Lab's [chickadee perching observations](https://academy.allaboutbirds.org/why-chickadees-grab-seeds-and-go-feeder-bird-strategies/)

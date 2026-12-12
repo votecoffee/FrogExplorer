@@ -38,46 +38,151 @@ func _opossum(home: Vector2) -> void:
 
 func opossum_model(index: int = 0) -> Dictionary:
  var possum := _new_animal("Opossum",index)
- var fur := Color("#666568")
- var pale := Color("#d5d0c5")
- var dark := Color("#383034")
+ var fur := Color("#696968")
+ var ivory := Color("#e2d9c9")
+ var dark := Color("#3b3337")
  var body := _pivot(possum,Vector3(0,.151,0))
- Meshes.loft(body,[
-  Vector4(-.219,.073,.014,.017), Vector4(-.202,.071,.054,.057),
-  Vector4(-.163,.064,.087,.082), Vector4(-.108,.053,.105,.104),
-  Vector4(-.027,.042,.112,.114), Vector4(.058,.041,.121,.118),
-  Vector4(.135,.033,.109,.095), Vector4(.190,.024,.080,.070),
-  Vector4(.229,.022,.040,.039), Vector4(.248,.023,.002,.003)
- ],fur,Color("#a39d95"),Meshes.material(Meshes.FUR))
- var head := _pivot(body,Vector3(0,.080,-.170))
+ var coat := Meshes.material(Meshes.FUR)
+ coat.set_shader_parameter("opossum_coat",true)
+ var body_rings: Array[Vector4] = [
+  Vector4(-.241,.066,.014,.018),Vector4(-.222,.062,.055,.055),
+  Vector4(-.179,.057,.079,.079),Vector4(-.122,.050,.101,.096),
+  Vector4(-.054,.048,.108,.104),Vector4(.019,.055,.119,.111),
+  Vector4(.088,.060,.120,.115),Vector4(.149,.050,.107,.105),
+  Vector4(.195,.035,.085,.081),Vector4(.233,.022,.051,.051),Vector4(.255,.018,.010,.011)
+ ]
+ Meshes.loft(body,body_rings,fur,Color("#a09587"),coat,36)
+ _opossum_guard_hair(body,body_rings,index)
+ var head := _pivot(body,Vector3(0,.062,-.190))
  Meshes.loft(head,[
-  Vector4(-.183,-.013,.008,.006), Vector4(-.168,-.013,.019,.014),
-  Vector4(-.138,-.009,.029,.024), Vector4(-.102,.004,.040,.033),
-  Vector4(-.062,.019,.054,.044), Vector4(-.026,.025,.068,.058),
-  Vector4(.012,.029,.071,.062), Vector4(.056,.024,.060,.053),
-  Vector4(.086,.017,.038,.036), Vector4(.106,.015,.002,.002)
- ],Color("#bcb7af"),pale,Meshes.material(Meshes.FUR,false,1.26))
- _piece(head,Color("#9e6973"),Vector3(0,-.009,-.179),Vector3(.039,.026,.026))
+  Vector4(-.184,-.019,.011,.006),Vector4(-.172,-.019,.019,.011),
+  Vector4(-.144,-.016,.025,.017),Vector4(-.111,-.010,.035,.026),
+  Vector4(-.072,.001,.049,.039),Vector4(-.033,.014,.058,.049),
+  Vector4(.007,.024,.067,.057),Vector4(.052,.022,.065,.054),
+  Vector4(.086,.016,.047,.042),Vector4(.113,.012,.022,.022)
+ ],Color("#d6cfc4"),ivory,Meshes.material(Meshes.FUR,false,1.36),36)
+ _piece(head,Color("#bc8388"),Vector3(0,-.017,-.183),Vector3(.034,.020,.022))
  for side: float in [-1.0,1.0]:
-  var ear := _piece(head,dark,Vector3(side*.069,.084,.029),Vector3(.060,.077,.025))
-  ear.rotation.z = side*-.25
-  _piece(head,Color("#827076"),Vector3(side*.070,.089,.016),Vector3(.040,.052,.010)).rotation.z = side*-.24
-  _piece(head,Color("#847979"),Vector3(side*.051,.039,-.068),Vector3(.027,.026,.039))
-  _piece(head,Color("#201e23"),Vector3(side*.061,.043,-.072),Vector3(.018,.020,.023))
-  _piece(head,Color("#ebe0cc"),Vector3(side*.066,.048,-.078),Vector3.ONE*.004)
-  for whisker: int in 3:
-   _link(head,Color("#a79c92"),Vector3(side*.022,-.025,-.145),
-    Vector3(side*(.061+.010*whisker),-.016-.017*whisker,-.163+.020*whisker),.0016)
- var tail := _pivot(body,Vector3(0,.028,.214))
+  _opossum_ear(head,side)
+  var eye := Vector3(side*.048,.024,-.073)
+  var rim := _piece(head,Color("#786c67"),eye,Vector3(.024,.023,.029))
+  rim.rotation.y=side*-.20
+  _piece(head,Color("#231e24"),eye+Vector3(side*.009,.001,-.003),Vector3(.014,.015,.017))
+  _piece(head,Color("#efdbbf"),eye+Vector3(side*.015,.004,-.006),Vector3.ONE*.0026)
+  _piece(head,Color("#583c3e"),Vector3(side*.008,-.018,-.191),Vector3(.005,.004,.002))
+  _taper(head,[Vector3(side*.012,-.027,-.181),Vector3(side*.024,-.029,-.152),
+   Vector3(side*.031,-.026,-.122),Vector3(side*.038,-.020,-.098)],[.0013,.0013,.0011,.0006],Color("#645451"),6)
+  for whisker in 6:
+   var fan := float(whisker)-2.5
+   _link(head,Color("#b5a99c"),Vector3(side*.022,-.020+.002*fan,-.153+fan*.004),
+    Vector3(side*(.093-.009*absf(fan)),-.025+fan*.014,-.172+fan*.019),.0011)
+ var tail := _pivot(body,Vector3(0,.015,.225))
+ var tail_skin := Meshes.material(Meshes.SKIN)
+ tail_skin.set_shader_parameter("opossum_tail",true)
+ tail_skin.set_shader_parameter("tail_bend",.37)
  var tail_shape := Meshes.loft(tail,[
-  Vector4(.0,.006,.020,.018), Vector4(.046,.002,.018,.017),
-  Vector4(.108,-.015,.014,.014), Vector4(.176,-.028,.011,.011),
-  Vector4(.230,-.034,.009,.008), Vector4(.292,-.041,.006,.006),
-  Vector4(.333,-.047,.002,.002)
- ],Color("#856e72"),Color("#ad9390"),Meshes.material(Meshes.SKIN),14)
- tail_shape.rotation.y = .19
- var legs := _small_feet(body,fur,dark,.100,.103,.121,.127)
- return {"node":possum,"body":body,"head":head,"tail":tail,"legs":legs}
+  Vector4(-.026,.003,.020,.019),Vector4(.020,-.011,.019,.018),
+  Vector4(.083,-.053,.016,.016),Vector4(.150,-.088,.013,.013),
+  Vector4(.224,-.108,.011,.010),Vector4(.307,-.122,.008,.008),
+  Vector4(.382,-.127,.005,.005),Vector4(.445,-.118,.002,.002)
+ ],Color("#a28b89"),Color("#bca092"),tail_skin,20)
+ tail_shape.extra_cull_margin=.16
+ var legs := _opossum_feet(body,fur,dark)
+ return {"node":possum,"body":body,"head":head,"tail":tail,"tail_skin":tail_skin,"legs":legs}
+
+
+func _opossum_guard_hair(body: Node3D, rows: Array[Vector4], index: int) -> void:
+ var mesh := Forms.start()
+ var rng := RandomNumberGenerator.new()
+ rng.seed=7781+index
+ for hair in 680:
+  var section := rng.randi_range(0,rows.size()-2)
+  var row := rows[section].lerp(rows[section+1],rng.randf())
+  var theta := rng.randf_range(-2.02,2.02)
+  var outward := Vector3(sin(theta),cos(theta),0)
+  var across := Vector3(cos(theta),-sin(theta),0)
+  var root := Vector3(row.z*outward.x,row.y+row.w*outward.y,row.x)+outward*.001
+  var extent := rng.randf_range(.004,.015)*smoothstep(.018,.09,row.z)
+  var tip := root+outward*extent+Vector3(0,0,extent*1.43)
+  var base_color := Color("#645f59").lerp(Color("#9b9489"),rng.randf())
+  mesh.set_normal(outward)
+  mesh.set_color(base_color)
+  mesh.add_vertex(root-across*.00075)
+  mesh.add_vertex(root+across*.00075)
+  mesh.set_color(base_color.lerp(Color("#ddd4c2"),rng.randf_range(.23,.64)))
+  mesh.add_vertex(tip)
+ var hairs := MeshInstance3D.new()
+ hairs.name="GuardHairs"
+ mesh.index()
+ hairs.mesh=mesh.commit()
+ var coat := StandardMaterial3D.new()
+ coat.vertex_color_use_as_albedo=true
+ coat.cull_mode=BaseMaterial3D.CULL_DISABLED
+ coat.roughness=.91
+ hairs.material_override=coat
+ hairs.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ body.add_child(hairs)
+
+
+func _opossum_ear(head: Node3D, side: float) -> void:
+ var ear := _pivot(head,Vector3(side*.061,.063,.027))
+ ear.rotation=Vector3(.03,side*-.29,side*-.28)
+ # Back, rim, and interior share a closed shape with a shallow recessed center.
+ var rings := [Vector3(.001,.002,.010),Vector3(.028,.037,.006),Vector3(.030,.039,-.004),
+  Vector3(.023,.030,-.006),Vector3(.015,.024,.001),Vector3(.001,.002,.008)]
+ var shades := [Color("#373135"),Color("#4b3e40"),Color("#302a2d"),
+  Color("#665055"),Color("#8b6d70"),Color("#49393a")]
+ var mesh := Forms.start()
+ for layer in rings.size()-1:
+  for slice in 18:
+   for sample: Vector2i in [Vector2i(layer,slice),Vector2i(layer,slice+1),Vector2i(layer+1,slice),
+    Vector2i(layer,slice+1),Vector2i(layer+1,slice+1),Vector2i(layer+1,slice)]:
+    var ring: Vector3 = rings[sample.x]
+    var around := float(sample.y)*TAU/18.0
+    var radial := Vector2(cos(around),sin(around))
+    mesh.set_normal(Vector3(radial.x*.42,radial.y*.36,1.0 if layer<2 else -1.0).normalized())
+    mesh.set_color(shades[sample.x])
+    mesh.add_vertex(Vector3(radial.x*ring.x*(.87+.13*radial.y),radial.y*ring.y,ring.z))
+ var cup := MeshInstance3D.new()
+ mesh.index()
+ cup.mesh=mesh.commit()
+ var skin := StandardMaterial3D.new()
+ skin.vertex_color_use_as_albedo=true
+ skin.cull_mode=BaseMaterial3D.CULL_DISABLED
+ skin.roughness=.76
+ cup.material_override=skin
+ cup.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ ear.add_child(cup)
+
+
+func _opossum_feet(body: Node3D, fur: Color, dark: Color) -> Array[Node3D]:
+ var legs: Array[Node3D] = []
+ var toes := Color("#9b817c")
+ var claws := Color("#bfb09e")
+ for side: float in [-1.0,1.0]:
+  for z: float in [-.141,.131]:
+   var hind := z>0.0
+   var hip := _pivot(body,Vector3(side*.086,0,z))
+   var knee := Vector3(side*.023,-.063,.020 if hind else -.016)
+   var wrist := Vector3(side*.028,-.126,.014 if hind else -.010)
+   _link(hip,fur,Vector3(0,.022,0),knee,.072 if hind else .059)
+   _link(hip,fur.darkened(.24),knee,wrist,.038)
+   _piece(hip,dark,wrist+Vector3(0,-.009,-.009),Vector3(.039,.023,.046))
+   var digits := Forms.start()
+   for digit in (4 if hind else 5):
+    var offset := float(digit)-(1.5 if hind else 2.0)
+    var base := wrist+Vector3(offset*.007,-.013,-.024)
+    var middle := base+Vector3(offset*.004,-.005,-.014)
+    var tip := middle+Vector3(offset*.003,.001,-.010+.003*absf(offset))
+    Forms.tube(digits,[base,middle,tip],[.0042,.0034,.0024],toes,6)
+    Forms.tube(digits,[tip,tip+Vector3(0,-.002,-.004)],[.0019,.0005],claws,5)
+   if hind:
+    var base := wrist+Vector3(-side*.012,-.010,-.009)
+    var middle := base+Vector3(-side*.017,-.009,.000)
+    Forms.tube(digits,[base,middle,middle+Vector3(-side*.009,-.001,-.007)],[.0063,.0051,.0031],toes,7)
+   _colored_detail(hip,digits,.76)
+   legs.append(hip)
+ return legs
 
 func _chipmunk(home: Vector2, shelters: PackedVector2Array) -> void:
  var actor := chipmunk_model(chipmunks.size())
@@ -262,11 +367,23 @@ func _walk_opossums(delta: float) -> void:
   var stance: float = actor.look_yaw*.27*actor.alert
   _ground_actor(node,point,heading.rotated(-stance))
   actor.head.rotation.y = actor.look_yaw*actor.alert-stance
-  var gait := sin(time*8.0)
-  actor.body.position.y = .151+absf(gait)*.012*(1.0-actor.alert)+.003*sin(seconds*3.5)*actor.alert
+  var gait := time*TAU*1.25
+  var pace: float = 1.0-actor.alert
+  var rise := absf(sin(gait))*.008*pace
+  actor.body.position.y = .151+rise+.003*sin(seconds*3.5)*actor.alert
+  actor.body.rotation.z = .033*sin(gait)*pace
   actor.head.rotation.x = lerpf(-.08+.097*sin(time*4.0),.15,actor.alert)
-  actor.tail.rotation.y = .31*sin(time*4.0-.8)*(1.0-actor.alert)
-  _step_feet(actor.legs,time*8.0,.34*(1.0-actor.alert))
+  actor.tail.rotation.y = .12*sin(gait*.5-.8)*pace
+  actor.tail_skin.set_shader_parameter("tail_bend",.40*sin(gait*.5-1.6)*pace+.19*actor.look_yaw)
+  for index: int in actor.legs.size():
+   var foot: Node3D = actor.legs[index]
+   var fore := index%2==0
+   var cycle := fposmod(gait/TAU+float(index>=2)*.5+(0.0 if fore else .72),1.0)
+   var support := minf(cycle/.67,1.0)
+   var lift := smoothstep(.67,1.0,cycle)
+   foot.position.z = (-.141 if fore else .131)+(-.064+.128*support-.128*lift)*pace
+   foot.position.y = .032*sin(PI*lift)*pace-rise
+   foot.rotation.x = -.16*sin(PI*lift)*pace
 
 func _dash_chipmunks(delta: float) -> void:
  const CYCLE := 5.6
