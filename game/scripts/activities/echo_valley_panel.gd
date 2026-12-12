@@ -335,14 +335,16 @@ func _arcade() -> void:
  _button(body, "Word Dictation · spell the word you hear", func() -> void: _start_round("dictation", selected))
  _button(body, "Decode Trail · sound out a made-up word", func() -> void: _start_round("decode", selected))
  _button(body, "Decode Trail · read two syllables", _syllable_sets)
- _button(body, "Story Trail · read a short story", _story_menu)
+ _button(body, "Story Trail · read along the path", _story_menu.bind(true))
+ _button(body, "Story Trail · read in the panel", _story_menu)
  _button(body, "Echo Chamber · read a word and listen back", _speech)
 
-func _story_menu() -> void:
- _begin_screen("story")
+func _story_menu(walk := false) -> void:
+ _begin_screen("story", "Story Trail  /  Story Walk" if walk else "")
  for index in curriculum.stories.size():
   var story: Dictionary = curriculum.stories[index]
-  var button := _button(body, "%s  ·  %s" % [story.title, story.focus], _read_story.bind(index))
+  var choose := world_practice_requested.emit.bind("story", index) if walk else _read_story.bind(index)
+  var button := _button(body, "%s  ·  %s" % [story.title, story.focus], choose)
   if index == 0:
    button.grab_focus()
  _button(body, "Return to Practice Arcade", _arcade)

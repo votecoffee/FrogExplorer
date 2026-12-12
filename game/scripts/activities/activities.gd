@@ -26,7 +26,7 @@ var start_token := 0
 var note := ""
 var world_practice: Node3D
 var practice_kind := ""
-var practice_lesson := 0
+var practice_topic: Dictionary = {}
 var practice_view := 0
 var practice_offset := Vector3.ZERO
 var practice_reward := 0
@@ -111,6 +111,7 @@ func _travel_changed() -> void:
    "echo_valley":
     current.echo_crossing.completed.connect(_world_practice_finished)
     current.echo_forge.completed.connect(_world_practice_finished)
+    current.echo_story_walk.completed.connect(_world_practice_finished)
     var beacon: String = echo.journal.beacon
     _set_beacon(Color(echo.Journal.SHOP[beacon].color) if echo.Journal.SHOP.has(beacon) else EchoOutpost.DEFAULT_BEACON)
     _refresh_crystals()
@@ -134,12 +135,16 @@ func _close_editor() -> void:
 
 func handle_action(action: String) -> bool:
  if world_practice != null and (action in ["catch_fly", "reset", "croak", "activity"]
-  or (practice_kind == "forge" and action == "silly")):
+  or (practice_kind in ["forge", "story"] and action == "silly")):
   if game.pilot.paused or game.travel.busy:
    return true
   match action:
    "catch_fly": world_practice.replay()
-   "silly": world_practice.undo()
+   "silly":
+    if practice_kind == "story":
+     world_practice.hint()
+    else:
+     world_practice.undo()
    "reset":
     world_practice.reset_player()
     game.controls.neutralize()
@@ -180,22 +185,32 @@ func _open_echo(station: String) -> void:
 func _start_world_practice(kind: String, index: int) -> void:
  if not is_instance_valid(current) or current.activity != "echo_valley" or game.travel.busy:
   return
- var activity: Node3D = current.echo_crossing if kind == "crossing" else current.echo_forge
+ var activity: Node3D
+ match kind:
+  "crossing": activity = current.echo_crossing
+  "forge": activity = current.echo_forge
+  "story": activity = current.echo_story_walk
+  _: return
  var questions: Array[Dictionary] = echo.curriculum.questions(kind, index)
- if not activity.supports(questions):
+ var topic: Dictionary = echo.curriculum.stories[index] if kind == "story" else echo.curriculum.lessons[index]
+ var supported: bool = activity.supports(questions, topic) if kind == "story" else activity.supports(questions)
+ if not supported:
   game.hud.toast("Try this pattern in the practice panel.")
   return
  echo.close()
  world_practice = activity
  practice_kind = kind
- practice_lesson = index
+ practice_topic = topic
  practice_reward = 0
  practice_view = game.camera_rig.view_mode
  practice_offset = current.overhead_view_offset
  current.overhead_view_offset = activity.VIEW_OFFSET
  game.camera_rig.view_mode = 0
  game.camera_rig.initialized = false
- activity.begin(game.pilot, questions)
+ if kind == "story":
+  activity.begin(game.pilot, questions, topic)
+ else:
+  activity.begin(game.pilot, questions)
  game.hud.set_world_practice_controls(kind)
  game.controls.neutralize()
  game.controls.resize_wait_for_release = true
@@ -213,8 +228,7 @@ func _stop_world_practice() -> void:
  game.camera_rig.initialized = false
 
 func _world_practice_finished(total: int, independent: int) -> void:
- var lesson: Dictionary = echo.curriculum.lessons[practice_lesson]
- practice_reward = echo.journal.finish(lesson.id, practice_kind, total, independent, total, int(Time.get_unix_time_from_system()))
+ practice_reward = echo.journal.finish(practice_topic.id, practice_kind, total, independent, total, int(Time.get_unix_time_from_system()))
  var saved: bool = echo.journal.save() == OK
  var previously_lit := lit_crystals
  _refresh_crystals()
@@ -355,8 +369,15 @@ func _update_world_practice() -> void:
   guide.text = "F5 / A returns to Practice Arcade"
   if practice_reward > 0:
    arrow.text = "+%d fireflies" % practice_reward
+ elif practice_kind == "story":
+  if world_practice.reading_complete():
+   stats.text = "%s · Question %d of %d" % [practice_topic.title, world_practice.cursor + 1, world_practice.tasks.size()]
+  else:
+   stats.text = "%s · Signs %d of %d" % [practice_topic.title, world_practice.seen.size(), world_practice.signs.size()]
+  guide.text = "F / Y hear story · B hint · F5 / A leave"
+  arrow.text = world_practice.text_for_hud()
  else:
-  stats.text = "%s · Word %d of %d" % [echo.curriculum.lessons[practice_lesson].title, world_practice.cursor + 1, world_practice.tasks.size()]
+  stats.text = "%s · Word %d of %d" % [practice_topic.title, world_practice.cursor + 1, world_practice.tasks.size()]
   guide.text = "F / Y replay · B undo · F5 / A leave" if practice_kind == "forge" else "F / Y replay · Space / X hop · F5 / A leave"
   var status: String = "Unmute with M to hear the word." if AudioServer.is_bus_mute(0) else world_practice.status
   arrow.text = "%s\n%s" % [world_practice.draft_text(), status] if practice_kind == "forge" else status

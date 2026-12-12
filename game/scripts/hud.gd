@@ -24,6 +24,7 @@ var world_practice_controls := ""
 const KEYBOARD_CONTROLS := "KEYBOARD\nWASD / arrows  Move / climb\nSpace / X  Jump / flight\nF / Y  Feed    V  React\nB / G  Play    Tab / Q  Characters\nC  Camera    J / L  Strafe / circle tree\nI / K  Swim / fly up and down\n+ / -  Grow / shrink    0  Normal size\nF3  Trigger mode    1  Balloon    2  Car\nSpace / X  Jump out    3  Controlled exit\nR  Recover here    H  Return to pond\nT  Travel / cancel    N  Places    M  Mute\nEsc / F1  Help / pause    F2  Map / input details\nF4  Multiplayer / LAN host or join"
 const CROSSING_CONTROLS := "CROSSING\nWASD / arrows  Move along dock\nSpace / X  Hop\nF / Y  Replay word\nR  Back to dock    F5  Leave course\nEsc  Pause"
 const FORGE_CONTROLS := "WORD FORGE\nWASD / arrows  Walk over tiles\nF / Y  Replay word    B  Undo tile\nR  Back to start    F5  Leave\nEsc  Pause"
+const STORY_CONTROLS := "STORY TRAIL\nWASD / arrows  Walk past posts\nF / Y  Hear story    B  Hint\nR  Return to path    F5  Leave\nEsc  Pause"
 var encounter_label: Label
 var encountered_species := {}
 var encounter_remaining := 0.0
@@ -219,6 +220,7 @@ func set_world_practice_controls(kind: String) -> void:
  match kind:
   "crossing":keyboard_legend.text=CROSSING_CONTROLS
   "forge":keyboard_legend.text=FORGE_CONTROLS
+  "story":keyboard_legend.text=STORY_CONTROLS
   _:keyboard_legend.text=KEYBOARD_CONTROLS
  var legend_size:=keyboard_legend.get_combined_minimum_size()
  keyboard_legend.offset_left=-22-legend_size.x;keyboard_legend.offset_right=-22

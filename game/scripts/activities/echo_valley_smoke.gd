@@ -427,7 +427,7 @@ func check_story_trail(panel: Control) -> void:
  check(valid, "All four stories have reference audio, two questions, valid supporting lines and answer-free hints")
 
  panel.open_station("arcade")
- click(panel, "Story Trail")
+ click(panel, "Story Trail · read in the panel")
  await pad(JOY_BUTTON_A)
  var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
  check(panel.mode == "story" and labels.any(func(label: Label) -> bool: return label.text == "Sam has a red cap.")
@@ -637,6 +637,79 @@ func check_world_forge(panel: Control) -> void:
   drive_answer(panel)
  check(panel.journal.fireflies == 70 and panel.journal.record("short-a").total == prior_total + 6,
   "The panel and courtyard share a per-pattern completion prize and practice record")
+
+func walk_step(trail: Node3D, x: float, z: float) -> void:
+ game.pilot.reset_position(trail.to_global(Vector3(x, .04, z)))
+ for frame in 9:
+  await physics_frame
+
+func select_story_answer(trail: Node3D, answer: String) -> int:
+ var task: Dictionary = trail.tasks[trail.cursor]
+ var index: int = task.choices.find(answer)
+ await walk_step(trail, trail.ANSWER_X[index], trail.ANSWER_Z)
+ return index
+
+func check_story_walk(panel: Control) -> void:
+ var trail: Node3D = game.woodland.echo_story_walk
+ var supported := true
+ for index in panel.curriculum.stories.size():
+  supported = supported and trail.supports(panel.curriculum.questions("story", index), panel.curriculum.stories[index])
+ check(supported, "All four original stories fit the numbered trail and answer clearing")
+ panel.open_station("arcade")
+ click(panel, "Story Trail · read along the path")
+ click(panel, "The Stuck Sled")
+ check(trail.running and not panel.visible and not game.pilot.paused and not trail.voice.playing
+  and game.hud.world_practice_controls == "story" and not trail.choices[0].visible,
+  "Starting a Story Walk returns to the world without revealing answers or playing narration")
+ hold_key(KEY_W, true)
+ for frame in 130:
+  if trail.sign_index == 0:
+   break
+  await physics_frame
+ hold_key(KEY_W, false)
+ check(trail.seen == [0] and "Glen has a red sled." in trail.text_for_hud(),
+  "Normal movement past the first post displays the first sentence")
+ await walk_step(trail, 0, trail.ANSWER_Z)
+ check(not trail.reading_complete() and not trail.answered and not trail.choices[0].visible,
+  "Walking into the clearing early leaves the answer stones closed")
+ for index in range(1, 4):
+  await walk_step(trail, 0, trail.SIGN_Z[index])
+ check(trail.reading_complete() and trail.choices[0].visible and trail.seen.size() == 4,
+  "Passing all four posts opens the clearing's first question")
+ await walk_step(trail, 0, trail.SIGN_Z[1])
+ check(trail.seen.size() == 4 and "The sled gets stuck in mud." in trail.text_for_hud(),
+  "Returning to a post displays the same sentence without incrementing the visit count")
+ var device: int = game.controls.device
+ game.controls.device = 0
+ await pad(JOY_BUTTON_B)
+ game.controls.device = device
+ check(trail.clue_sign == 1 and trail.signs[1].modulate == trail.CLUE and "second sentence" in trail.feedback,
+  "Gamepad B points to the supporting post before grading")
+ await key(KEY_R)
+ check(trail.reading_complete() and trail.clue_sign == 1 and not trail.answered,
+  "Recovering to the clearing preserves the visited posts and the hint")
+ var wrong := await select_story_answer(trail, "Grass")
+ check(not trail.answered and trail.cursor == 0 and trail.markers[wrong].material_override == trail.wrong_marker,
+  "A wrong answer leaves the question open for rereading")
+ var right := await select_story_answer(trail, "Mud")
+ check(trail.answered and trail.next_sign.visible and trail.markers[right].material_override == trail.right_marker
+  and "The sled gets stuck in mud." in trail.feedback and trail.independent == 0,
+  "A matching answer shows its supporting sentence and opens Continue")
+ await walk_step(trail, 0, trail.CONTINUE_Z)
+ check(trail.cursor == 1 and not trail.answered and not trail.next_sign.visible and trail.reading_complete(),
+  "Continue opens the next question and keeps the previously read story available")
+ await select_story_answer(trail, "Fran")
+ await key(KEY_F)
+ check(trail.answered and trail.heard_story and trail.voice.stream.resource_path.ends_with("/story-the-stuck-sled.wav"),
+  "The reference narration can be replayed after answering")
+ await walk_step(trail, 0, trail.CONTINUE_Z)
+ var practice: Dictionary = panel.journal.record("story-the-stuck-sled")
+ check(trail.finished and trail.independent == 1 and practice.get("correct") == 2 and practice.get("independent") == 1
+  and panel.journal.fireflies == 70,
+  "Finishing the walk saves comprehension in the existing story journal")
+ await key(KEY_F5)
+ check(panel.visible and panel.mode == "arcade" and not trail.running and game.hud.world_practice_controls.is_empty(),
+  "Leaving the trail restores normal exploration and returns to the arcade")
 
 func check_speech(panel: Control) -> void:
  panel.open_station("speech")
@@ -869,6 +942,7 @@ func run() -> void:
  await check_speech(panel)
  await check_world_crossing(panel)
  await check_world_forge(panel)
+ await check_story_walk(panel)
  await check_crystal_board(panel)
  panel.close()
 
@@ -887,7 +961,8 @@ func run() -> void:
   and reload.record("short-a").get("forge")
   and reload.record("silent-e").segment_total == 6 and reload.record("silent-e").decode_compared == 1
   and reload.record("short-i").dictation_total == 6 and reload.record("decode-closed-silent-e").get("decode_compared") == 1
-  and reload.record("story-sams-cap").get("independent") == 1,
+  and reload.record("story-sams-cap").get("independent") == 1
+  and reload.record("story-the-stuck-sled").get("correct") == 2,
   "Progress, rewards and currency survive a fresh save load")
  panel.journal = reload
  game.travel.request("echo_valley")

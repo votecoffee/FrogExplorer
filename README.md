@@ -401,10 +401,15 @@ Choose **Decode Trail · read two syllables** for compound words such as
 **sunset** and **cupcake**. Start with the whole word or choose **Show syllables**
 to see where it splits. **L / Y** plays the full word and shows how the letters
 in each syllable map to sounds.
-Choose **Story Trail** to read short stories that practice short vowels,
+Choose **Story Trail · read in the panel** to read short stories that practice short vowels,
 digraphs, blends, and silent E. Read at your own pace, then choose
 **Answer questions**. The passage stays visible. **Hint** points you to a
 sentence to reread, and **L / Y** reads the story aloud when you want help.
+Choose **Story Trail · read along the path** to walk past numbered posts
+that display the same story. After all four posts, step onto an answer stone
+in the clearing. **B** points to a sign to reread and **F / Y** reads the story
+aloud. Step onto **Continue** or **Finish** after a correct answer.
+**F5 / A** returns to the arcade. Both versions share story progress.
 Open **Crystal Garden** from the outpost menu or press **F5 / A** near
 the stone circle north of the plaza. Match all three words in a **Lily Pad
 Crossing** round to light Listening, solve every word in a **Word Forge** or **Word Dictation**
