@@ -47,6 +47,7 @@ var analysis_target := ""
 var mode := ""
 var selected := 0
 var sort_lesson := -1
+var sort_sentence: Label
 var round_questions: Array[Dictionary] = []
 var cursor := 0
 var correct := 0
@@ -283,6 +284,7 @@ func _begin_screen(next_mode: String, subtitle := "") -> void:
  sound_boxes = null
  dictation_input = null
  reveal_spelling = null
+ sort_sentence = null
  story_lines.clear()
  body.add_theme_constant_override("separation", 12)
  for child in body.get_children():
@@ -869,10 +871,14 @@ func _question(kind: String) -> void:
  elif task.kind == "dictation":
   prompt = "Listen, say the word, then spell it."
  elif task.kind == "sort":
-  prompt = "Which vowel team spells the %s you hear?" % curriculum.sort_sets[selected].vowel
+  prompt = "Read the sentence. Which spelling fits?" if task.has("sentence") else (
+   "Which vowel team spells the %s you hear?" % curriculum.sort_sets[selected].vowel)
  var instruction := _label(body, prompt, 29)
  var replay_label := "Listen  ·  F6 / Y" if task.kind == "dictation" else "Listen  ·  L / Y"
- listen = _button(body, replay_label, _play.bind(task.word))
+ if task.has("sentence"):
+  sort_sentence = _label(body, task.sentence, 26, GOLD)
+  replay_label = "Hear the missing word  ·  L / Y"
+ listen = _button(body, replay_label, _play.bind(task.get("audio", task.word)))
  listen.grab_focus()
  if task.kind == "build":
   built_word = _label(body, "□ ".repeat(task.tiles.size()).strip_edges(), 34, GOLD)
@@ -910,7 +916,7 @@ func _question(kind: String) -> void:
  if kind not in ["placement", "sound_check", "spelling_check"]:
   var clue: String
   if kind == "sort":
-   clue = "Say the word slowly. Do you hear any sounds after %s?" % curriculum.sort_sets[selected].vowel
+   clue = task.get("hint", "Say the word slowly. Do you hear any sounds after %s?" % curriculum.sort_sets[selected].vowel)
   else:
    clue = task.get("hint", curriculum.lessons[task.lesson].rule)
   _button(question_controls, "Hint", _hint.bind(clue))
@@ -1174,7 +1180,8 @@ func _grade(is_correct: bool) -> void:
   if task.kind == "segment":
    retry = "Listen again and tap once for each sound you hear."
   elif task.kind == "sort":
-   retry = "Listen again. Where do you hear %s?" % curriculum.sort_sets[selected].vowel
+   retry = "Read the sentence again. Which word fits?" if sort_sentence != null else (
+    "Listen again. Where do you hear %s?" % curriculum.sort_sets[selected].vowel)
   feedback.text = retry
   assisted = true
   _checkpoint()
@@ -1198,8 +1205,12 @@ func _grade(is_correct: bool) -> void:
    feedback.text = "You found it. " + str(task.evidence_text)
  elif task.kind == "sort":
   var course: Dictionary = curriculum.sort_sets[selected]
-  var position := "The word ends with %s." if task.spelling.back() == task.team else "You hear another sound after %s."
-  feedback.text = position % course.vowel
+  if sort_sentence != null:
+   sort_sentence.text = task.sentence.replace("___", task.word)
+   feedback.text = "Both choices sound alike. Read the completed sentence aloud."
+  else:
+   var position := "The word ends with %s." if task.spelling.back() == task.team else "You hear another sound after %s."
+   feedback.text = position % course.vowel
   question_controls.hide()
   var spelling := _row(body)
   for group: String in task.spelling:

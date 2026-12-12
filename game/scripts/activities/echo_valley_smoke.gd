@@ -118,7 +118,7 @@ func check_sound_box_data(curriculum) -> void:
    consistent = consistent and task.phones.size() == task.spelling.size()
    consistent = consistent and "".join(task.spelling) + str(task.silent) == task.word
    exercises[task.word] = task
- check(playable == 42 and consistent, "All 42 sound-box prompts map each phoneme to one spelling group")
+ check(playable == 48 and consistent, "All 48 sound-box prompts map each phoneme to one spelling group")
  check(exercises.get("shop", {}).get("spelling") == ["sh", "o", "p"]
   and exercises.get("thick", {}).get("spelling") == ["th", "i", "ck"],
   "SH, TH and CK use one box per sound")
@@ -130,7 +130,8 @@ func check_speaking_data(curriculum) -> void:
  var expected := [
   ["æ", "æ", "æ"], ["ɪ", "ɪ", "ɪ"], ["ɑ", "ɑ", "ɑ"], ["ʌ", "ʌ", "ʌ"], ["ɛ", "ɛ", "ɛ"],
   ["ʃ", "ʃ", "ʃ"], ["tʃ", "tʃ", "tʃ"], ["θ", "θ", "θ"], ["f l", "s l", "f ɹ"],
-  ["eɪ", "oʊ", "aɪ"], ["eɪ", "eɪ", "eɪ"], ["eɪ", "eɪ", "eɪ"], ["oʊ", "oʊ", "oʊ"], ["oʊ", "oʊ", "oʊ"]
+  ["eɪ", "oʊ", "aɪ"], ["eɪ", "eɪ", "eɪ"], ["eɪ", "eɪ", "eɪ"], ["oʊ", "oʊ", "oʊ"], ["oʊ", "oʊ", "oʊ"],
+  ["i", "i", "i"], ["i", "i", "i"]
  ]
  var valid := true
  for index in curriculum.lessons.size():
@@ -144,7 +145,7 @@ func check_speaking_data(curriculum) -> void:
    sounds.append(" ".join(targets))
    valid = valid and not str(task.cue).is_empty() and ResourceLoader.exists(Curriculum.audio_path(task.word))
   valid = valid and sounds == expected[index]
- check(valid, "All 42 speaking prompts have recordings, cues, and the intended target sounds")
+ check(valid, "All 48 speaking prompts have recordings, cues, and the intended target sounds")
 
 func check_sound_practice(panel: Control, path: String) -> void:
  var save_hash := FileAccess.get_sha256(path)
@@ -435,6 +436,62 @@ func check_long_o(panel: Control, path: String) -> void:
   "The two new story questions record comprehension practice")
  panel.journal = saved
 
+func check_long_e(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var journal := Journal.new()
+ var sort_save := path + ".sort"
+ journal.load_from(sort_save)
+ var long_a := journal.record("sort-long-a").duplicate(true)
+ var long_o := journal.record("sort-long-o").duplicate(true)
+ panel.journal = journal
+ var lesson_index: int = panel.curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == "long-e-ee")
+ panel._introduction(lesson_index)
+ click(panel, "Vowel Team Sort · EE or EA")
+ var tasks: Array[Dictionary] = panel.round_questions
+ var words := {"sea":"see", "see":"see", "meat":"meet", "meet":"meet", "week":"week", "weak":"week", "heel":"heel", "heal":"heel"}
+ var valid := tasks.size() == words.size()
+ for task: Dictionary in tasks:
+  valid = valid and task.audio == words.get(task.word) and task.sentence.count("___") == 1
+  valid = valid and task.choices.size() == 2 and task.word in task.choices and task.team in task.spelling
+  valid = valid and ResourceLoader.exists(Curriculum.audio_path(task.audio))
+  words.erase(task.word)
+ check(valid and words.is_empty(), "Eight sentence prompts use four shared homophone recordings")
+ for task: Dictionary in tasks:
+  if task.word == "sea":
+   await key(KEY_L)
+   check(panel.sort_sentence.text == "The ship sailed out to the ___."
+    and panel.audio_reference.stream.resource_path.ends_with("/see.wav"),
+    "The missing word uses the same spoken reference as its contrast")
+   click(panel, "Hint")
+   check(panel.feedback.text == "Pick the word for a large body of water." and not panel.revealed,
+    "The hint helps with meaning before a spelling is selected")
+   click(panel, "see")
+   check(not panel.revealed and panel.sort_sentence.text.ends_with("___.") and panel.feedback.text.contains("Read the sentence"),
+    "Choosing the other homophone keeps the blank available for a retry")
+  click(panel, task.word)
+  if task.word == "sea":
+   var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+   check(panel.sort_sentence.text == "The ship sailed out to the sea."
+    and labels.any(func(label: Label) -> bool: return label.text == "/i/"),
+    "The correct answer completes the sentence and marks the long-E spelling")
+  click(panel, "Continue")
+ var reload := Journal.new()
+ reload.load_from(sort_save)
+ check(reload.record("sort-long-a") == long_a and reload.record("sort-long-o") == long_o
+  and int(reload.record("sort-long-e").get("independent", 0)) == 7 and reload.recent_rounds[0].topic == "sort-long-e",
+  "The new round stores a separate first-try result without merging the older sorts")
+ click(panel, "Back to lesson")
+ click(panel, "Read Seeds by the Stream")
+ check(panel.story_lines.size() == 4 and not panel.audio_reference.playing, "The long-E story is ready to read before narration")
+ click(panel, "Hear story")
+ check(panel.audio_reference.stream.resource_path.ends_with("/story-seeds-by-the-stream.wav"), "The long-E story has bundled narration")
+ click(panel, "Answer questions")
+ for answer in ["On a flat rock", "One seed"]:
+  click(panel, answer)
+  click(panel, "Continue")
+ check(journal.record("story-seeds-by-the-stream").get("correct", 0) == 2, "The new story saves both comprehension answers")
+ panel.journal = saved
+
 func check_review_schedule(panel: Control) -> void:
  var saved: RefCounted = panel.journal
  var lessons: Array = panel.curriculum.lessons
@@ -619,6 +676,7 @@ func check_spelling_sample(panel: Control) -> void:
   "Gamepad X opens the alphabet and A enters the selected letter")
  await pad(JOY_BUTTON_X)
  await key(KEY_BACKSPACE)
+ check(panel.dictation_input.entry.text.is_empty(), "Closing the alphabet puts the text cursor after the entered letter")
  var advanced := true
  for position in prompts.size():
   var word: String = prompts[position].word
@@ -925,7 +983,7 @@ func check_csv_export(panel: Control, path: String) -> void:
  var totals_path := folder.path_join(PracticeExport.TOTALS_FILE)
  var totals := read_csv(totals_path)
  var rounds := read_csv(folder.path_join(PracticeExport.ROUNDS_FILE))
- check(totals.size() == 27 and totals.all(func(row: PackedStringArray) -> bool: return row.size() == 13),
+ check(totals.size() == 31 and totals.all(func(row: PackedStringArray) -> bool: return row.size() == 13),
   "The UTF-8 totals CSV includes every pattern, story and syllable set with a fixed-width schema")
  check(totals.any(func(row: PackedStringArray) -> bool:
   return row.size() == 13 and row[1] == "short-a" and row[3] == "true" and row[12].ends_with("Z")),
@@ -1072,7 +1130,7 @@ func check_dictation(panel: Control) -> void:
    complete = complete and task.kind == "dictation" and ResourceLoader.exists(Curriculum.audio_path(task.word))
    var hint_words: PackedStringArray = task.hint.to_lower().replace(".", "").replace(",", "").split(" ")
    complete = complete and task.word not in hint_words and not task.has("choices")
- check(playable == 42 and complete, "All fourteen patterns have three playable dictation prompts with answer-free hints")
+ check(playable == 48 and complete, "All sixteen patterns have three playable dictation prompts with answer-free hints")
  panel.open_station("arcade")
  var picker: OptionButton = panel.body.find_children("*", "OptionButton", true, false)[0]
  var index: int = panel.curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == "short-i")
@@ -1159,7 +1217,7 @@ func check_decoding(panel: Control) -> void:
    valid = valid and panel.curriculum.sounds(task.word).is_empty()
    valid = valid and ResourceLoader.exists(Curriculum.audio_path(task.word))
    unique[task.word] = true
- check(valid and unique.size() == 28, "All fourteen patterns include two decoding prompts with distinct bundled clips")
+ check(valid and unique.size() == 32, "All sixteen patterns include two decoding prompts with distinct bundled clips")
  panel.open_station("arcade")
  var picker: OptionButton = panel.body.find_children("*", "OptionButton", true, false)[0]
  var index: int = panel.curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == "silent-e")
@@ -1481,7 +1539,7 @@ func check_world_forge(panel: Control) -> void:
  var supported := true
  for index in panel.curriculum.lessons.size():
   supported = supported and forge.supports(panel.curriculum.questions("forge", index))
- check(supported, "The Forge courtyard supports all fourteen lesson tile banks")
+ check(supported, "The Forge courtyard supports all sixteen lesson tile banks")
  panel.open_station("arcade")
  choose_crossing_pattern(panel, 0)
  var prior_total := int(panel.journal.record("short-a").total)
@@ -1798,8 +1856,8 @@ func run() -> void:
  var curriculum := Curriculum.new()
  check_sound_box_data(curriculum)
  check_speaking_data(curriculum)
- check(curriculum.starter_lessons.size() == 10 and curriculum.lessons.size() == 14,
-  "The original ten starter lessons and four vowel-team lessons are available")
+ check(curriculum.starter_lessons.size() == 10 and curriculum.lessons.size() == 16,
+  "The original ten starter lessons and six vowel-team lessons are available")
  var good_audio := true
  var valid_words := true
  for lesson: Dictionary in curriculum.lessons:
@@ -1892,6 +1950,7 @@ func run() -> void:
  check_vowel_teams(panel)
  await check_vowel_sort(panel, path)
  check_long_o(panel, path)
+ await check_long_e(panel, path)
  check(panel.journal.recent_rounds.size() == 2, "Only the two finished lessons appear after the listening check")
  await check_review_schedule(panel)
  var due: int = panel.journal.record("short-a").due

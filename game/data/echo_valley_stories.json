@@ -199,5 +199,32 @@
         "evidence": 3
       }
     ]
+  },
+  {
+    "id": "story-seeds-by-the-stream",
+    "title": "Seeds by the Stream",
+    "focus": "Long E with EE and EA",
+    "sentences": [
+      "Lee took a bag of seeds to the stream.",
+      "She set the bag on a flat rock.",
+      "A bird hopped past a green leaf.",
+      "It took one seed in its beak."
+    ],
+    "questions": [
+      {
+        "prompt": "Where did Lee set the bag?",
+        "choices": ["On a flat rock", "On a green leaf", "On a bench"],
+        "answer": "On a flat rock",
+        "hint": "Look at what Lee did in the second sentence.",
+        "evidence": 1
+      },
+      {
+        "prompt": "What did the bird take?",
+        "choices": ["One seed", "A leaf", "A stick"],
+        "answer": "One seed",
+        "hint": "Check what went into the bird's beak in the last sentence.",
+        "evidence": 3
+      }
+    ]
   }
 ]

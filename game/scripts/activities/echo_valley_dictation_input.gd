@@ -56,7 +56,7 @@ func toggle_keyboard() -> void:
   var first: Button = keyboard.get_child(0)
   first.grab_focus()
  else:
-  entry.grab_focus()
+  focus_for_retry()
 
 func focus_for_retry() -> void:
  if not keyboard.visible:

@@ -54,5 +54,13 @@
   "long-o-ow": [
     {"letters": ["z", "ow"], "sounds": "z oʊ"},
     {"letters": ["s", "p", "r", "ow"], "sounds": "s p ɹ oʊ"}
+  ],
+  "long-e-ee": [
+    {"letters": ["v", "ee", "f"], "sounds": "v i f"},
+    {"letters": ["z", "ee", "p"], "sounds": "z i p"}
+  ],
+  "long-e-ea": [
+    {"letters": ["m", "ea", "f"], "sounds": "m i f"},
+    {"letters": ["t", "ea", "b"], "sounds": "t i b"}
   ]
 }

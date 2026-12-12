@@ -120,8 +120,10 @@ func _syllable_questions(index: int) -> Array[Dictionary]:
  return result
 
 func _sort_questions(index: int) -> Array[Dictionary]:
- var result: Array[Dictionary] = []
  var course: Dictionary = sort_sets[index]
+ if course.has("sentences"):
+  return _sentence_sort_questions(course)
+ var result: Array[Dictionary] = []
  var choices: Array = course.teams.map(func(team: String) -> String: return team.to_upper())
  for lesson: Dictionary in lessons:
   var pattern: Dictionary = lesson.get("sort", {})
@@ -134,6 +136,20 @@ func _sort_questions(index: int) -> Array[Dictionary]:
   for spelling: Array in spellings:
    result.append({"kind":"sort", "word":"".join(spelling), "spelling":spelling,
     "team":team, "answer":team.to_upper(), "choices":choices})
+ result.shuffle()
+ return result
+
+func _sentence_sort_questions(course: Dictionary) -> Array[Dictionary]:
+ var result: Array[Dictionary] = []
+ for entry: Dictionary in course.sentences:
+  var team_index: int = course.teams.find_custom(func(value: String) -> bool: return value in entry.spelling)
+  if team_index < 0:
+   continue
+  var word := "".join(entry.spelling)
+  var choices: Array = [word, entry.contrast]
+  choices.shuffle()
+  result.append({"kind":"sort", "word":word, "audio":entry.audio, "spelling":entry.spelling,
+   "team":course.teams[team_index], "answer":word, "choices":choices, "sentence":entry.sentence, "hint":entry.hint})
  result.shuffle()
  return result
 

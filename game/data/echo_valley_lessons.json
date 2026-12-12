@@ -2,7 +2,20 @@
   "starter_count": 10,
   "sort_sets": [
     {"id":"sort-long-a", "title":"AI or AY", "vowel":"long A", "sound":"eɪ", "teams":["ai", "ay"]},
-    {"id":"sort-long-o", "title":"OA or OW", "vowel":"long O", "sound":"oʊ", "teams":["oa", "ow"]}
+    {"id":"sort-long-o", "title":"OA or OW", "vowel":"long O", "sound":"oʊ", "teams":["oa", "ow"]},
+    {
+      "id":"sort-long-e", "title":"EE or EA", "vowel":"long E", "sound":"i", "teams":["ee", "ea"],
+      "sentences": [
+        {"sentence":"The ship sailed out to the ___.", "spelling":["s","ea"], "contrast":"see", "audio":"see", "hint":"Pick the word for a large body of water."},
+        {"sentence":"Can you ___ the red kite?", "spelling":["s","ee"], "contrast":"sea", "audio":"see", "hint":"What can you do with your eyes?"},
+        {"sentence":"Let’s ___ by the bridge.", "spelling":["m","ee","t"], "contrast":"meat", "audio":"meet", "hint":"Pick the word that means to come together."},
+        {"sentence":"The dog ate a bit of ___ from its bowl.", "spelling":["m","ea","t"], "contrast":"meet", "audio":"meet", "hint":"Which word could name food?"},
+        {"sentence":"We will camp for a ___ in July.", "spelling":["w","ee","k"], "contrast":"weak", "audio":"week", "hint":"Pick the word that means seven days."},
+        {"sentence":"The tired pup was too ___ to stand.", "spelling":["w","ea","k"], "contrast":"week", "audio":"week", "hint":"Which word describes how little strength the pup has?"},
+        {"sentence":"My sock has a hole at the ___.", "spelling":["h","ee","l"], "contrast":"heal", "audio":"heel", "hint":"Which word names a part at the back of your foot?"},
+        {"sentence":"The small cut will ___ in time.", "spelling":["h","ea","l"], "contrast":"heel", "audio":"heel", "hint":"Pick the word for getting better after an injury."}
+      ]
+    }
   ],
   "lessons": [
     {
@@ -218,6 +231,38 @@
         ["low","law",["l","ow"]],
         ["show","shoe",["sh","ow"]],
         ["mow","moo",["m","ow"]]
+      ]
+    },
+    {
+      "id": "long-e-ee",
+      "title": "EE vowel team",
+      "unit": "Vowel teams",
+      "rule": "Say seed. The letters ee spell one sound, long e /i/. You can hear the same vowel in deep and keep.",
+      "example": "seed",
+      "speaking": {"focus":[1],"cue":"Lift the front of your tongue and spread your lips a little. Keep the vowel sound steady."},
+      "dictation_hint": "Listen for long e. Think of the two letters in seed.",
+      "sort": {"set":"sort-long-e"},
+      "story": "story-seeds-by-the-stream",
+      "practice": [
+        ["deep","dip",["d","ee","p"]],
+        ["keep","cap",["k","ee","p"]],
+        ["teen","tin",["t","ee","n"]]
+      ]
+    },
+    {
+      "id": "long-e-ea",
+      "title": "EA vowel team",
+      "unit": "Vowel teams",
+      "rule": "Say leaf. The letters ea can spell long e /i/, as in leaf and team. They spell a different sound in bread.",
+      "example": "leaf",
+      "speaking": {"focus":[1],"cue":"Use the same steady vowel as in seed. The two letters work together as one sound."},
+      "dictation_hint": "Listen for long e. Think of the two letters in leaf.",
+      "sort": {"set":"sort-long-e"},
+      "story": "story-seeds-by-the-stream",
+      "practice": [
+        ["team","tame",["t","ea","m"]],
+        ["beak","back",["b","ea","k"]],
+        ["peach","patch",["p","ea","ch"]]
       ]
     }
   ]
