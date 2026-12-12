@@ -299,17 +299,24 @@ American beeches, and shagbark hickories with five leaflets. Tulip trees have
 tall trunks and notched leaves. American sycamores with patchy pale bark grow
 near the lake alongside black willows and northern white cedars. Around the
 starting clearing you can climb the five new hardwoods alongside red maples,
-hemlocks, and cedars.
+hemlocks, and cedars. Low hemlocks and beech saplings fill gaps under taller
+crowns. Look for young paper birches at the edge of the clearing and red
+maple saplings on the damp banks.
 Look for mayapple, Christmas fern, lowbush blueberry, and Pennsylvania
 sedge on the forest floor. White trillium and heart-leaved wild ginger grow
-under trees, and New England asters flower along open trail edges. Sensitive
-fern and spotted jewelweed grow on damp banks. Red-osier dogwood has red
-stems and pale berries. Marsh marigold and cardinal flower join skunk
-cabbage, tussock sedge, broadleaf cattail, and northern blue flag on the
-banks. Along the creek and in sheltered lake coves, look for the dark bands
-on scouring rush stems just above water and the pale, purple-marked flowers
-of American water-willow rooted in the shallows. In both ponds, purple
-pickerelweed and broadleaf arrowhead rise from the shallows. Yellow-flowered spatterdock and
+under trees. New England asters along open trail edges carry buds, purple
+flowers, and dry seed heads. Look for green sensitive fern fronds and brown
+bead-like spore stalks on damp banks alongside spotted jewelweed. Red-osier
+dogwood has red stems and pale berries. Cardinal flower spikes on the
+banks range from closed buds to red blooms and seed capsules. Marsh marigold,
+skunk cabbage, tussock sedge, broadleaf cattail, and northern blue flag also
+grow at the water's edge.
+
+Along the creek and in sheltered lake coves, look for the dark bands on
+scouring rush stems above water and the pale, purple-marked flowers of
+American water-willow rooted in the shallows. In both ponds, purple
+pickerelweed and broadleaf arrowhead rise from the shallows.
+Yellow-flowered spatterdock and
 small patches of common duckweed float at the surface. Look for giant
 bur-reed's round fruit heads in shallow water, six-petaled yellow water
 stargrass flowers at the surface, and large-leaf pondweed with oval floating

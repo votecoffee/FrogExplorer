@@ -15,6 +15,11 @@ The references below informed the woodland shapes and placement. The choice of
 interior hardwoods and shoreline sycamores follows the regional forest
 communities in the [Erie Canalway guide](https://eriecanalway.org/learn/nature-science/plants)
 and the [Erie County tree guide](https://www3.erie.gov/environment/treeresources).
+Sapling placement draws on the USDA Forest Service profiles for
+[American beech](https://research.fs.usda.gov/silvics/american-beech),
+[eastern hemlock](https://research.fs.usda.gov/silvics/eastern-hemlock),
+[paper birch](https://research.fs.usda.gov/feis/species-reviews/betpap), and
+[red maple](https://research.fs.usda.gov/feis/species-reviews/acerub).
 The bark profiles draw on the [Cornell tree identification guide](https://smallfarms.cornell.edu/2021/01/features-of-trees-useful-for-identification/),
 the [USDA hemlock reference](https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_tsca.pdf),
 and the [USDA northern white cedar reference](https://www.fpl.fs.usda.gov/documnts/usda/amwood/227nwhce.pdf).
@@ -36,6 +41,9 @@ Understory shapes also follow Native Plant Trust profiles for
 and [lowbush blueberry](https://gobotany.nativeplanttrust.org/species/vaccinium/angustifolium/),
 with leaf and flower details from [UW–Madison Extension's skunk cabbage profile](https://hort.extension.wisc.edu/articles/skunk-cabbage-symplocarpus-foetidus/)
 and [NC State Extension's mayapple profile](https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/common-name/mayapple/).
+Buds and seed capsules follow the [UW–Madison cardinal flower profile](https://hort.extension.wisc.edu/articles/cardinal-flower-lobelia-cardinalis/).
+Sensitive fern's separate green and fertile fronds follow the
+[Native Plant Trust species profile](https://gobotany.nativeplanttrust.org/species/onoclea/sensibilis/).
 
 | Woodland species | Field reference |
 | --- | --- |

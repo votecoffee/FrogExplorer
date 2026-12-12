@@ -8,8 +8,9 @@
   steeper lake slopes. Watch small wakes form around creek stones and fade
   into the lake below layers of low clouds and high wisps.
 - Nearby crowns mix open and dense sprays, and the Great Oak tapers into
-  curved shoots. Fern and broadleaf understory meshes have rounded folds
-  and veins that catch the light at frog height.
+  curved shoots. Paper birch, hemlock, beech, and red maple grow in small
+  stands of seedlings and saplings. Fern fronds, flower buds, and seed
+  heads vary across the understory.
 - Tree roots follow the new slopes. Ferns, sedges, jewelweed, and red-osier
   dogwood grow along the creek, with wet gravel and sediment around the
   waterline. Bands of scouring rush occupy the damp bank while flowering

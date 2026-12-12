@@ -3,6 +3,7 @@ extends RefCounted
 const Forms = preload("res://scripts/woodland_forms.gd")
 const BRANCH_SPRAYS = preload("res://assets/woodland/branch_sprays.png")
 static var _mipmapped_crown: Texture2D
+static var _plant_templates: Dictionary[Vector2i, ArrayMesh] = {}
 const FERN := &"ChristmasFern"
 const BLUEBERRY := &"LowbushBlueberry"
 const CABBAGE := &"SkunkCabbage"
@@ -38,7 +39,7 @@ const SPECIES := BASE_UNDERSTORY+REGIONAL_UNDERSTORY
 const AQUATIC_DEPTHS := {PICKEREL:.22,SPATTERDOCK:.43,CELERY:.79,ARROWHEAD:.14}
 const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAIL]
 const AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
-const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD]
+const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD,SENSITIVE_FERN,ASTER,CARDINAL]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -153,10 +154,21 @@ static func planting_batches(species: StringName, poses: Array, leaves: Material
  return groups
 
 static func mesh_for(species: StringName, leaves: Material, variant: int = 0) -> ArrayMesh:
+ # The regional additions follow the existing models so their seeds stay stable.
+ var index := (BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES).find(species)
+ var slot := Vector2i(index,variant)
+ if not _plant_templates.has(slot):
+  _plant_templates[slot] = _plant_shape(species,slot)
+ # The clearing, forest and water can set wind independently on the same geometry.
+ var mesh := _plant_templates[slot].duplicate() as ArrayMesh
+ mesh.surface_set_material(0,leaves)
+ return mesh
+
+static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
  var surface := Forms.start()
  var rng := RandomNumberGenerator.new()
- # The regional additions follow the existing models so their seeds stay stable.
- rng.seed = 202067+(BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES).find(species)*137+variant*419
+ var variant := slot.y
+ rng.seed = 202067+slot.x*137+variant*419
  match species:
   FERN: _fern(surface,rng,variant)
   BLUEBERRY: _blueberry(surface,rng,variant)
@@ -167,12 +179,12 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   DRY_SEDGE: _dry_sedge(surface,rng)
   MAYAPPLE: _mayapple(surface,rng,variant)
   MARIGOLD: _marigold(surface,rng)
-  CARDINAL,PICKEREL: _flower_spikes(surface,rng,species)
+  CARDINAL,PICKEREL: _flower_spikes(surface,rng,species,variant)
   TRILLIUM: _trillium(surface,rng,variant)
   GINGER: _wild_ginger(surface,rng)
-  SENSITIVE_FERN: _sensitive_fern(surface,rng)
+  SENSITIVE_FERN: _sensitive_fern(surface,rng,variant)
   JEWELWEED: _jewelweed(surface,rng,variant)
-  ASTER: _new_england_aster(surface,rng)
+  ASTER: _new_england_aster(surface,rng,variant)
   DOGWOOD: _dogwood(surface,rng,variant)
   SPATTERDOCK: _spatterdock(surface,rng)
   CELERY: _wild_celery(surface,rng)
@@ -185,9 +197,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   COONTAIL: _coontail(surface,rng)
   SCOURING_RUSH: _scouring_rush(surface,rng,variant)
   WATER_WILLOW: _water_willow(surface,rng,variant)
- var mesh := Forms.finish(surface)
- mesh.surface_set_material(0,leaves)
- return mesh
+ return Forms.finish(surface)
 
 static func _radial(angle: float) -> Vector3:
  return Vector3(cos(angle),0,sin(angle))
@@ -482,16 +492,19 @@ static func _marigold(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
   if index<4:
    _bloom(surface,flower,.043,Color("#edbd28"),5)
 
-static func _flower_spikes(surface: SurfaceTool, rng: RandomNumberGenerator, species: StringName) -> void:
+static func _flower_spikes(surface: SurfaceTool, rng: RandomNumberGenerator, species: StringName, variant: int) -> void:
  var pickerel := species==PICKEREL
  var green := Color("#42682b") if pickerel else Color("#354d29")
  var flower := Color("#9878da") if pickerel else Color("#dc282b")
  Forms.plant_roots(surface,Vector3.DOWN*.008,.029,.17,6,83,SOIL_TONE)
- for stem in 3:
+ for stem in (2 if not pickerel and variant==0 else 3):
   var heading := _radial(stem*2.4)
   var across := heading.cross(Vector3.UP)
   var base := heading*.064
-  var top := heading*.14+Vector3.UP*rng.randf_range(.63,.84)
+  var rise := rng.randf_range(.63,.84)
+  if not pickerel and variant==0:
+   rise *= .82
+  var top := heading*.14+Vector3.UP*rise
   Forms.tube(surface,[base-Vector3.UP*.035,base.lerp(top,.47),top],[.014,.010,.004],green,6)
   for leaf in (3 if pickerel else 6):
    var side := heading.rotated(Vector3.UP,PI*.88*leaf)
@@ -514,6 +527,16 @@ static func _flower_spikes(surface: SurfaceTool, rng: RandomNumberGenerator, spe
       var petal_tip := blossom+direction*.015+Vector3.UP*.004
       var edge := direction.cross(Vector3.UP)*.009
       Forms.triangle(surface,blossom,petal_tip-edge,petal_tip+edge,tint)
+    elif variant==0 or (variant==2 and tier>=2):
+     # Lower capsules can ripen while scarlet flowers are still opening above.
+     var ripening := variant==2
+     var capsule := blossom+Vector3.UP*.009
+     var casing := Color("#8d6f46") if ripening else Color("#923a30")
+     Forms.tube(surface,[level,blossom,capsule],[.0023,.0029,.0018],green,5)
+     Forms.cluster(surface,capsule,Vector3(.0074,.0104,.0071),float(tier+petal),casing,7,4)
+     for lobe in 3:
+      var side := facing.rotated(Vector3.UP,lobe*2.39996)
+      Forms.leaflet(surface,blossom,capsule+side*.0077,side.cross(Vector3.UP),.0027,.0011,green)
     else:
      Forms.tube(surface,[level,blossom,blossom+facing*.027+Vector3.UP*.013],
       [.007,.008,.005],flower,5)
@@ -577,12 +600,13 @@ static func _wild_ginger(surface: SurfaceTool, rng: RandomNumberGenerator) -> vo
   var end := lip+heading*.025+Vector3.UP*.002
   _ribbon(surface,[lip,lip.lerp(end,.46)+Vector3.UP*.008,end],.008,heading.cross(Vector3.UP),Color("#854738"),false,false)
 
-static func _sensitive_fern(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
+static func _sensitive_fern(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  Forms.plant_roots(surface,Vector3.ZERO,.027,.135,5,159,SOIL_TONE)
- for stalk in 4:
+ var maturity := .75+.14*variant
+ for stalk in 3+variant:
   var direction := _radial(stalk*2.399963+.39)
-  var height := rng.randf_range(.29,.46)
-  var length := rng.randf_range(.30,.50)
+  var height := rng.randf_range(.29,.46)*maturity
+  var length := rng.randf_range(.30,.50)*maturity
   var rachis := PackedVector3Array()
   var radii := PackedFloat32Array()
   for row in 10:
@@ -592,14 +616,27 @@ static func _sensitive_fern(surface: SurfaceTool, rng: RandomNumberGenerator) ->
   var green := Color("#527b43").lerp(Color("#76924c"),rng.randf_range(.09,.61))
   Forms.tube(surface,rachis,radii,green.darkened(.24),5)
   _sensitive_blade(surface,direction,length,height,stalk*.73,green)
- var fertile := Vector3(.037,.44,-.041)
- Forms.tube(surface,[Vector3.ZERO,fertile*.52,fertile],[.0040,.0029,.0019],Color("#674f33"),5)
- for row in 7:
-  var node := fertile*(.57+row*.069)
-  for side: float in [-1.0,1.0]:
-   var bead := node+Vector3(side*(.021-.0017*row),.004,0)
-   Forms.tube(surface,[node,bead],[.0016,.0011],Color("#694c33"),4)
-   Forms.cluster(surface,bead,Vector3(.008,.009,.008),row,Color("#795c38").darkened(.026*row),7,3)
+ if variant==0:
+  var curl := PackedVector3Array([Vector3.ZERO,Vector3(.027,.086,.016)])
+  for segment in 11:
+   var t := float(segment)/10.0
+   var angle := 1.0+t*5.19
+   var radius := .026*(1.0-.72*t)
+   curl.append(Vector3(.040+cos(angle)*radius,.136+sin(angle)*radius,.027))
+  var curls := PackedFloat32Array()
+  for row in curl.size():
+   curls.append(lerpf(.0049,.0014,float(row)/(curl.size()-1)))
+  Forms.tube(surface,curl,curls,Color("#857c47"),5)
+  return
+ for stalk in variant:
+  var fertile := Vector3(.037-stalk*.108,.43-stalk*.097,-.041+stalk*.108)
+  Forms.tube(surface,[Vector3.ZERO,fertile*.52,fertile],[.0040,.0029,.0019],Color("#674f33"),5)
+  for row in 7:
+   var node := fertile*(.57+row*.069)
+   for side: float in [-1.0,1.0]:
+    var bead := node+Vector3(side*(.021-.0017*row),.004,0)
+    Forms.tube(surface,[node,bead],[.0016,.0011],Color("#694c33"),4)
+    Forms.cluster(surface,bead,Vector3(.008,.009,.008),row,Color("#795c38").darkened(.026*row),7,3)
 
 static func _sensitive_blade(surface: SurfaceTool, heading: Vector3, length: float, height: float,
                              phase: float, tint: Color) -> void:
@@ -671,10 +708,11 @@ static func _jewelweed_bloom(surface: SurfaceTool, center: Vector3, heading: Vec
    var point := mouth.lerp(lip,.28+.16*spot)+Vector3.UP*size*(.12+.033*sin(spot*1.95))
    Forms.cluster(surface,point,Vector3(size*.058,size*.023,size*.074),side+spot,Color("#a34b29"),5,2)
 
-static func _new_england_aster(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
- for stem in 3:
+static func _new_england_aster(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ for stem in 2+variant:
   var direction := _radial(stem*2.399963+.53)
-  var top := Vector3.UP*rng.randf_range(.55,.76)+direction*rng.randf_range(.083,.17)
+  var rise := rng.randf_range(.55,.76)*(.84+.11*variant)
+  var top := Vector3.UP*rise+direction*rng.randf_range(.083,.17)
   var elbow := top*.47-direction*.024
   var stalk := Color("#577340").lerp(Color("#695746"),rng.randf_range(.14,.49))
   Forms.tube(surface,[Vector3.DOWN*.008,elbow,top],[.008,.0054,.0027],stalk,5)
@@ -690,7 +728,19 @@ static func _new_england_aster(surface: SurfaceTool, rng: RandomNumberGenerator)
    var joint := elbow.lerp(top,.68+flower*.105)
    var at := top+heading*(.060+.027*flower)+Vector3.UP*(.031-flower*.034)
    Forms.tube(surface,[joint,joint.lerp(at,.61),at],[.0032,.0027,.0016],stalk,5)
-   _aster_head(surface,at,rng.randf_range(.029,.044),stem*.63+flower*.98)
+   var width := rng.randf_range(.029,.044)
+   var phase := stem*.63+flower*.98
+   if variant==0 and flower!=0:
+    Forms.cluster(surface,at,Vector3(width*.23,width*.36,width*.23),phase,Color("#71733f"),8,4)
+   elif variant==2 and flower!=1:
+    var seedbed := at+Vector3.UP*.004
+    Forms.cluster(surface,seedbed,Vector3(width*.35,width*.22,width*.35),phase,Color("#80684a"),9,4)
+    for fiber in 18:
+     var angle := phase+fiber*2.39996
+     var tip := seedbed+_radial(angle)*width*(.33+.13*sin(fiber)) + Vector3.UP*width*(.30+.21*cos(fiber*1.8))
+     Forms.tube(surface,[seedbed.lerp(tip,.23),tip],[.0011,.00045],Color("#c9b895"),3)
+   else:
+    _aster_head(surface,at,width,phase)
 
 static func _aster_head(surface: SurfaceTool, center: Vector3, size: float, phase: float) -> void:
  var purple := Color("#8371b6").lerp(Color("#b07cac"),.35+.28*sin(phase))

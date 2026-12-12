@@ -500,6 +500,7 @@ func check_expanded_woodland(game) -> void:
   crown_sprays = crown_sprays and used.size()==variants
  check(crown_sprays,"Each trailside crown mixes its own two branch sprays and folds the nearby foliage")
  check_grounded_woodland(pond,expansion)
+ check_woodland_saplings(pond,expansion)
  var wildlife := expansion.get_node("LakeWildlife")
  var residents := {"Duck":0,"Goose":0,"Fish":0,"Crawdad":0}
  var habitat_ok := true
@@ -1602,6 +1603,37 @@ func check_deadwood(pond: WoodlandWorld, expansion: Node3D, cover: Node3D) -> vo
   and drift.get_instance_shader_parameter("wood_decay")>.80,
   "Logs at different stages of decay sit off the trail and driftwood stays weathered at the waterline")
 
+func check_woodland_saplings(pond: WoodlandWorld, expansion: Node3D) -> void:
+ const Trees = WoodlandWorld.Trees
+ const Creek = WoodlandWorld.WoodlandCreek
+ var young := expansion.get_node("YoungTrees")
+ var layout: Dictionary = expansion.sapling_placements()
+ var rooted := true
+ var varied := true
+ for species: StringName in Trees.SAPLING_SPECIES:
+  var small := young.get_node_or_null(NodePath(species)) as MultiMeshInstance3D
+  var large := young.get_node_or_null(NodePath("%sSaplings"%species)) as MultiMeshInstance3D
+  if not small or not large:
+   varied = false
+   continue
+  var small_mesh := small.multimesh.mesh
+  var large_mesh := large.multimesh.mesh
+  varied = varied and small_mesh!=large_mesh and small_mesh.get_surface_count()==2 and large_mesh.get_surface_count()==2
+  varied = varied and small_mesh.get_aabb().end.y+.24<large_mesh.get_aabb().end.y
+  varied = varied and small.multimesh.instance_count>=4 and large.multimesh.instance_count>=4
+  varied = varied and small.multimesh.instance_count==layout[species][0].size()
+  varied = varied and large.multimesh.instance_count==layout[species][1].size()
+  for ages: Array in layout[species]:
+   for pose: Transform3D in ages:
+    var root := pose.origin+Vector3.UP*.022
+    var point := Vector2(root.x,root.z)
+    var bed: Transform3D = expansion.terrain_pose(point)
+    rooted = rooted and bed.origin.distance_to(root)<.002
+    rooted = rooted and expansion.trail_distance(point)>2.24 and Creek.bank_distance(point)>1.52
+    rooted = rooted and not is_finite(pond.water_level_at(point.x,point.y))
+ check(varied and rooted and young.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Four native trees have independently shaped juveniles and saplings rooted clear of the trail and creek")
+
 func check_understory_variants(pond: WoodlandWorld, understory: Node3D) -> void:
  var distinct := true
  var variants := 0
@@ -1618,7 +1650,7 @@ func check_understory_variants(pond: WoodlandWorld, understory: Node3D) -> void:
     variants += 1
    distinct = distinct and meshes.size()==3
  check(distinct and variants==pond.Plants.VARIED_SPECIES.size()*6,
-  "Seven native understory species use three different forms in both areas")
+  "Native understory plants mix three different forms around both waters")
 
 func check_regional_understory(pond: WoodlandWorld, expansion: Node3D, understory: Node3D) -> void:
  const Plants = WoodlandWorld.Plants

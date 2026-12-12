@@ -44,6 +44,12 @@ const OAK_POINT := Vector2(24, -12.7)
 const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(33.7, -18.2)]
 const CREEK_STONES := [Vector2(20.8,.86),Vector2(22.35,-.93),Vector2(24.95,.92),Vector2(25.52,-.66),
  Vector2(28.5,1.03),Vector2(29.63,.67),Vector2(30.16,-.85),Vector2(32.37,1.03),Vector2(34.16,-.78)]
+const SAPLING_PLOTS := {
+ Trees.BEECH:[Vector2(-7.8,4.5),Vector2(11.7,1.9),Vector2(18.9,-13.8),Vector2(27.1,-17.0),Vector2(50.2,-49.4)],
+ Trees.HEMLOCK:[Vector2(-8.8,-4.5),Vector2(13.0,-15.6),Vector2(26.8,-11.5),Vector2(42.6,-30.9)],
+ Trees.BIRCH:[Vector2(-7.6,.6),Vector2(10.1,4.3),Vector2(22.1,-.4),Vector2(41.4,-4.7),Vector2(56.0,6.0)],
+ Trees.MAPLE:[Vector2(-6.9,-1.8),Vector2(18.9,-.9),Vector2(32.1,-6.5),Vector2(37.6,-11.7),Vector2(81.6,-10.1)]
+}
 
 var ground_at: Callable
 var pond_shoreline_at: Callable
@@ -128,6 +134,7 @@ func _ready() -> void:
    var area := Rect2(center - Vector2.ONE * TILE_HALF, Vector2.ONE * TILE_SIZE)
    _terrain_tile(terrain, area.position, _terrain_steps(area))
  _forest()
+ _saplings()
  _rocks()
  _creek()
  _understory()
@@ -305,6 +312,57 @@ func _forest() -> void:
   root_mesh.layers |= LAKE_REFLECTION_SOURCES
   rooted.add_child(root_mesh)
 
+func _saplings() -> void:
+ var forest := Node3D.new()
+ forest.name = "YoungTrees"
+ add_child(forest)
+ var bark := StandardMaterial3D.new()
+ bark.vertex_color_use_as_albedo = true
+ bark.roughness = .91
+ var young_birch := Trees.bark_material(Trees.BIRCH,bark_color,bark_normal,null,true) as ShaderMaterial
+ young_birch.set_shader_parameter("juvenile_bark",true)
+ var layout := sapling_placements()
+ for species: StringName in Trees.SAPLING_SPECIES:
+  for variant in 2:
+   var label := species if variant==0 else StringName("%sSaplings"%species)
+   var stem_skin: Material = young_birch if species==Trees.BIRCH else bark
+   var mesh := Trees.sapling(species,stem_skin,canopy_material,variant)
+   var young := _batch(forest,label,mesh,layout[species][variant],species)
+   if young:
+    young.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+func sapling_placements() -> Dictionary:
+ var planting := RandomNumberGenerator.new()
+ planting.seed = 540231
+ var occupied: Array[Vector2] = []
+ var layout := {}
+ for species: StringName in Trees.SAPLING_SPECIES:
+  var ages: Array[Array] = [[],[]]
+  for center: Vector2 in SAPLING_PLOTS[species]:
+   var phase := planting.randf_range(0.0,TAU)
+   var patch_size := planting.randf_range(1.05,2.20)
+   for sample in 10:
+    var offset := Vector2.from_angle(phase+sample*2.39996)*patch_size*sqrt(planting.randf())
+    var point := center+offset
+    var bed := terrain_pose(point)
+    var grade := Creek.grade(point.x) if Creek.bank_distance(point)<2.0 else 0.0
+    if bed.origin.y<grade+.16 or bed.basis.y.y<.78 or Creek.bank_distance(point)<1.53:
+     continue
+    if trail_distance(point)<2.25 or point.distance_squared_to(OAK_POINT)<4.55*4.55:
+     continue
+    if occupied.any(func(sapling: Vector2) -> bool: return sapling.distance_squared_to(point)<.68*.68):
+     continue
+    if litter_sites.any(func(adult: Dictionary) -> bool: return point.distance_squared_to(adult.point)<1.06*1.06):
+     continue
+    var scale := Vector3(planting.randf_range(.79,1.17),planting.randf_range(.77,1.22),planting.randf_range(.78,1.15))
+    var yaw := Basis(Vector3.UP,planting.randf_range(0.0,TAU))
+    var tilt := Quaternion.IDENTITY.slerp(bed.basis.get_rotation_quaternion(),.23)
+    var basis := (Basis(tilt)*yaw).scaled_local(scale)
+    ages[sample%2].append(Transform3D(basis,bed.origin-Vector3.UP*.022))
+    occupied.append(point)
+  layout[species] = ages
+ return layout
+
 func _tree_roots(surfaces: Dictionary[StringName, SurfaceTool], species: StringName, trees: Array) -> void:
  if trees.is_empty():
   return
@@ -396,9 +454,10 @@ func _tree_placement(point: Vector2, species: StringName) -> Transform3D:
  var foot := support.origin-Vector3.UP*embed
  return Transform3D((roots*yaw).scaled_local(scale),foot)
 
-func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array, species: StringName = &"") -> void:
+func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array,
+ species: StringName = &"") -> MultiMeshInstance3D:
  if transforms.is_empty():
-  return
+  return null
  var batch := MultiMesh.new()
  batch.transform_format = MultiMesh.TRANSFORM_3D
  batch.mesh = mesh
@@ -410,12 +469,13 @@ func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array, sp
  instance.multimesh = batch
  instance.extra_cull_margin = .20
  instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- if label in Trees.SPECIES:
+ var taxon := label if species.is_empty() else species
+ if taxon in Trees.SPECIES:
   instance.layers |= LAKE_REFLECTION_SOURCES
  parent.add_child(instance)
- var taxon := label if species.is_empty() else species
  if field_guide and FieldGuide.PLANT_NAMES.has(taxon):
   field_guide.add_batch(taxon,transforms,mesh.get_aabb(),taxon in Trees.SPECIES)
+ return instance
 
 func _fallen_wood() -> Array[PackedVector2Array]:
  var paths: Array[PackedVector2Array] = []

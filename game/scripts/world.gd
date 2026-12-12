@@ -328,23 +328,35 @@ func _lighting():
  add_child(sun)
 
 func _terrain() -> MeshInstance3D:
- var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
- var size=TERRAIN_HALF_EXTENT;var n=WoodlandExpansion.CLEARING_STEPS;var step=size*2/n
- for iz in range(n):
-  for ix in range(n):
-   var x=-size+ix*step;var z=-size+iz*step
-   var points=[Vector2(x,z),Vector2(x+step,z),Vector2(x,z+step),Vector2(x+step,z),Vector2(x+step,z+step),Vector2(x,z+step)]
-   for p in points:
-    var y=WoodlandExpansion.seam_height(p,absf(p.x)==size,absf(p.y)==size,ground_height)
-    var r=pond_radius(p.x,p.y)
-    var noise=0.5+0.5*sin(p.x*5.3+cos(p.y*3.7))*cos(p.y*6.1)
-    var green=Color(0.12,0.22,0.085).lerp(Color(0.24,0.32,0.12),noise)
-    var color=Color(0.20,0.16,0.095).lerp(green,smoothstep(0.95,1.38,r))
-    if y<-0.1: color=Color(0.12,0.16,0.11).lerp(Color(0.24,0.23,0.15),noise)
-    st.set_color(color);st.set_uv(p*.3)
-    st.set_normal(Vector3(ground_height(p.x-.02,p.y)-ground_height(p.x+.02,p.y),.04,ground_height(p.x,p.y-.02)-ground_height(p.x,p.y+.02)).normalized())
-    st.add_vertex(Vector3(p.x,y,p.y))
- var mesh=st.commit()
+ var surface := SurfaceTool.new()
+ surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var size := TERRAIN_HALF_EXTENT
+ var steps := WoodlandExpansion.CLEARING_STEPS
+ var side := steps+1
+ var step := size*2.0/steps
+ # Each grid vertex supplies the same height, color, and normal to all adjacent triangles.
+ for row in side:
+  for column in side:
+   var point := Vector2(-size+column*step,-size+row*step)
+   var height := WoodlandExpansion.seam_height(point,column==0 or column==steps,row==0 or row==steps,ground_height)
+   var radius: float = pond_radius(point.x,point.y)
+   var noise := .5+.5*sin(point.x*5.3+cos(point.y*3.7))*cos(point.y*6.1)
+   var green := Color(.12,.22,.085).lerp(Color(.24,.32,.12),noise)
+   var color := Color(.20,.16,.095).lerp(green,smoothstep(.95,1.38,radius))
+   if height<-.1:
+    color = Color(.12,.16,.11).lerp(Color(.24,.23,.15),noise)
+   var dx: float = ground_height(point.x-.02,point.y)-ground_height(point.x+.02,point.y)
+   var dz: float = ground_height(point.x,point.y-.02)-ground_height(point.x,point.y+.02)
+   surface.set_color(color)
+   surface.set_uv(point*.3)
+   surface.set_normal(Vector3(dx,.04,dz).normalized())
+   surface.add_vertex(Vector3(point.x,height,point.y))
+ for row in steps:
+  for column in steps:
+   var corner := row*side+column
+   for index: int in [corner,corner+1,corner+side,corner+1,corner+side+1,corner+side]:
+    surface.add_index(index)
+ var mesh := surface.commit()
  var ground: MeshInstance3D = mesh_instance(mesh,null,Vector3.ZERO)
  ground.name = "PondGround"
  var body=StaticBody3D.new();body.collision_layer=1;var collision=CollisionShape3D.new();var shape=mesh.create_trimesh_shape();shape.backface_collision=true;collision.shape=shape;body.add_child(collision);ground.add_child(body)
