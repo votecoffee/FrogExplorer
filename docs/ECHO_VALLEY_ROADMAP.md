@@ -7,7 +7,7 @@ Echo Valley is a small FrogExplorer travel destination for learning and practici
 | Station | What works |
 | --- | --- |
 | Learning Center | Ten short lessons covering short vowels, digraphs, initial blends, and silent E. Each lesson has spoken examples, listening choices, and word-building tiles. Choose any lesson, check placement, or resume the saved exercise. |
-| Practice Arcade | Lily Pad Crossing matches spoken words to choices in the practice panel. Word Forge builds words from grapheme tiles. Sound Boxes separates words into sounds. Word Dictation spells from audio. Decode Trail applies familiar patterns to unfamiliar spellings. |
+| Practice Arcade | Lily Pad Crossing matches spoken words to choices in the practice panel. Word Forge builds words from grapheme tiles. Sound Boxes separates words into sounds. Word Dictation spells from audio. Decode Trail applies familiar patterns to made-up words and two-syllable compounds. |
 | Speech Laboratory | Echo Chamber rotates through lesson words with reference playback and a sound guide. Choose a microphone, check its level, then record and listen back. Recordings are temporary and self-reviewed. With the [optional local model](ECHO_VALLEY_SPEECH.md), compare the reference sounds with either recognizer or view both transcriptions for the same take. |
 | Reward Shop | First completions and independent due reviews earn fireflies. Spend them on visible outpost beacon colors. |
 | Progress | Local per-pattern completion, first-try accuracy, review dates, separate first-try counts for Sound Boxes and Word Dictation, and Decode Trail reference use. |
@@ -18,15 +18,17 @@ Word Dictation asks the learner to hear, say, spell, and check each word. It use
 
 Decode Trail starts with a printed made-up word. Learners blend the sounds and say the word aloud before choosing **Hear and compare**. An optional hint groups the letters without playing the answer. The 20 prompts span all ten patterns. The progress journal counts opened references independently of scored exercises. [National Center on Intensive Intervention overview of pseudoword decoding](https://charts.intensiveintervention.org/screening/tool/?id=678279d6342498db)
 
+Decode Trail's two-syllable rounds use 12 compound words. **Two closed syllables** practices two short vowels, as in **sunset**. **Closed + silent E** combines a short vowel and a silent-E pattern, as in **cupcake**. Learners can try the whole word first, reveal the syllable boundary, then compare with a full-word reference and the graphemes for each syllable. [IES guide to teaching multisyllabic decoding](https://ies.ed.gov/ncee/wwc/Docs/PracticeGuide/WWC-practice-guide-reading-intervention-full-text.pdf#page=16) · [Reading Rockets syllable patterns](https://www.readingrockets.org/reading-101/reading-101-learning-modules/course-modules/phonics/practice)
+
 Placement samples one listening contrast per pattern. Its result suggests a starting point and leaves all lessons available. Reviews initially come due the next day. Independent success extends the intervals to three, seven, fourteen, then thirty days. Hints and corrected answers count as practice, and skips carry no penalty.
 
 The original starter lessons are in [game/data/echo_valley_lessons.json](../game/data/echo_valley_lessons.json). Each practice entry provides a target, a contrasting spelling, and the tiles used to construct it. Sound Boxes pairs those tiles with the reference phones in `game/data/echo_valley_ipa.json`. A lesson can declare a `silent_final` tile to display it alongside the box row. The placement pair is separate. Bundle reference audio for each new example, practice target, and placement target in `game/assets/audio/echo_valley`. Check generated or recorded audio for the intended sound before shipping. [Open Source Phonics](https://www.opensourcephonics.org/) is a curriculum reference.
 
-[Decode Trail data](../game/data/echo_valley_decode.json) lists each word's grapheme groups and reference sounds by pattern. Its clips use the specified phone sequence as synthesis input.
+[Single-syllable Decode Trail data](../game/data/echo_valley_decode.json) and [compound-word data](../game/data/echo_valley_syllables.json) list grapheme groups and reference sounds. Their clips use the specified phone sequences as synthesis input.
 
 ## Next milestones
 
 1. **Evaluate speech feedback.** Build on the paired Pasketti and OpenPronounce comparison by testing microphone recordings from different readers, including blends, minimal pairs, pseudowords, and longer words. Measure response time and memory on the Pi before allowing model output to affect progress. Retain manual review and a no-microphone route.
-2. **Expand instruction and placement.** Add explicit sound production, multisyllabic decoding, and connected text. Use multiple independent items per pattern before inferring mastery. Improve the parent progress view with practice history, export, and optional assignments.
+2. **Expand instruction and placement.** Add explicit sound production, decoding beyond two-syllable compounds, and connected text. Use multiple independent items per pattern before inferring mastery. Improve the parent progress view with practice history, export, and optional assignments.
 3. **Move practice into the outpost.** Use the same exercise results to advance a physical lily-pad course, power Echo Chamber crystals, and restore outpost equipment. Keep the lesson panel available for quick access.
 4. **Extend the curriculum.** Continue through vowel teams, r-controlled vowels, more complex spellings, syllable types, morphology, fluency, and comprehension. Add new regions after the lesson and speech workflows are useful on their own.

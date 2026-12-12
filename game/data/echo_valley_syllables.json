@@ -1,0 +1,62 @@
+[
+  {
+    "id": "decode-closed",
+    "title": "Two closed syllables",
+    "words": [
+      [
+        {"letters": ["s", "u", "n"], "sounds": "s ʌ n"},
+        {"letters": ["s", "e", "t"], "sounds": "s ɛ t"}
+      ],
+      [
+        {"letters": ["p", "i", "g"], "sounds": "p ɪ ɡ"},
+        {"letters": ["p", "e", "n"], "sounds": "p ɛ n"}
+      ],
+      [
+        {"letters": ["d", "i", "sh"], "sounds": "d ɪ ʃ"},
+        {"letters": ["p", "a", "n"], "sounds": "p æ n"}
+      ],
+      [
+        {"letters": ["c", "a", "t"], "sounds": "k æ t"},
+        {"letters": ["f", "i", "sh"], "sounds": "f ɪ ʃ"}
+      ],
+      [
+        {"letters": ["l", "a", "p"], "sounds": "l æ p"},
+        {"letters": ["t", "o", "p"], "sounds": "t ɑ p"}
+      ],
+      [
+        {"letters": ["b", "a", "ck"], "sounds": "b æ k"},
+        {"letters": ["p", "a", "ck"], "sounds": "p æ k"}
+      ]
+    ]
+  },
+  {
+    "id": "decode-closed-silent-e",
+    "title": "Closed + silent E",
+    "words": [
+      [
+        {"letters": ["c", "u", "p"], "sounds": "k ʌ p"},
+        {"letters": ["c", "a", "k", "e"], "sounds": "k eɪ k", "silent": "e"}
+      ],
+      [
+        {"letters": ["p", "a", "n"], "sounds": "p æ n"},
+        {"letters": ["c", "a", "k", "e"], "sounds": "k eɪ k", "silent": "e"}
+      ],
+      [
+        {"letters": ["t", "a", "d"], "sounds": "t æ d"},
+        {"letters": ["p", "o", "l", "e"], "sounds": "p oʊ l", "silent": "e"}
+      ],
+      [
+        {"letters": ["f", "i", "sh"], "sounds": "f ɪ ʃ"},
+        {"letters": ["b", "o", "n", "e"], "sounds": "b oʊ n", "silent": "e"}
+      ],
+      [
+        {"letters": ["h", "a", "n", "d"], "sounds": "h æ n d"},
+        {"letters": ["sh", "a", "k", "e"], "sounds": "ʃ eɪ k", "silent": "e"}
+      ],
+      [
+        {"letters": ["l", "a", "n", "d"], "sounds": "l æ n d"},
+        {"letters": ["s", "l", "i", "d", "e"], "sounds": "s l aɪ d", "silent": "e"}
+      ]
+    ]
+  }
+]

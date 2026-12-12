@@ -12,7 +12,7 @@ const MAX_SOUND_BOXES := 8
 const TITLES := {
  "lesson":"Learning Center", "placement":"Placement", "review":"Review",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
- "dictation":"Word Dictation", "decode":"Decode Trail", "speech":"Speech Laboratory",
+ "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
  "arcade":"Practice Arcade", "shop":"Reward Shop", "journal":"Progress"
 }
 const MINT := Color("#a8e1c0")
@@ -326,7 +326,19 @@ func _arcade() -> void:
  _button(body, "Sound Boxes · tap once per sound", func() -> void: _start_round("segment", selected))
  _button(body, "Word Dictation · spell the word you hear", func() -> void: _start_round("dictation", selected))
  _button(body, "Decode Trail · sound out a made-up word", func() -> void: _start_round("decode", selected))
+ _button(body, "Decode Trail · read two syllables", _syllable_sets)
  _button(body, "Echo Chamber · read a word and listen back", _speech)
+
+func _syllable_sets() -> void:
+ _begin_screen("syllables", "Decode Trail  /  Two syllables")
+ _label(body, "Choose a set of two-syllable words.", 24)
+ var first := true
+ for index in curriculum.syllable_sets.size():
+  var set_button := _button(body, curriculum.syllable_sets[index].title, _start_round.bind("syllables", index))
+  if first:
+   set_button.grab_focus()
+   first = false
+ _button(body, "Return to Practice Arcade", _arcade)
 
 func _checkpoint_index() -> int:
  var id: String = str(journal.checkpoint.get("lesson", ""))
@@ -353,15 +365,19 @@ func _start_round(kind: String, index: int, resume := false) -> void:
 
 func _question(kind: String) -> void:
  var task := round_questions[cursor]
- var lesson: Dictionary = curriculum.lessons[task.lesson]
- var show_skill := kind != "placement"
- _begin_screen(kind, "%s  /  %s" % [TITLES[kind], lesson.title] if show_skill else "Placement")
+ var subtitle: String = TITLES[kind]
+ if kind == "syllables":
+  subtitle += "  /  " + str(curriculum.syllable_sets[selected].title)
+ elif kind != "placement":
+  subtitle += "  /  " + str(curriculum.lessons[task.lesson].title)
+ _begin_screen(kind, subtitle)
  revealed = false
  selected_tiles.clear()
  _label(body, "Exercise %d of %d" % [cursor + 1, round_questions.size()], 17, MINT)
  if task.kind == "decode":
   _decode_question(task)
   return
+ var lesson: Dictionary = curriculum.lessons[task.lesson]
  var prompt := "Which word did you hear?"
  if task.kind == "build":
   prompt = "Build the word you hear."
@@ -414,15 +430,18 @@ func _question(kind: String) -> void:
  _checkpoint()
 
 func _decode_question(task: Dictionary) -> void:
- var instruction := _label(body, "Sound out this made-up word. Then say it as one word.", 24)
+ var two_syllables := task.has("syllables")
+ var prompt := "Read the word aloud. Look for two parts you can sound out." if two_syllables else "Sound out this made-up word. Then say it as one word."
+ var instruction := _label(body, prompt, 24)
  var word := _label(body, task.word, 52, GOLD)
  word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
  var groups := _row(body)
  groups.alignment = BoxContainer.ALIGNMENT_CENTER
  var actions := _row(body)
- _button(actions, "Show letter groups", func() -> void:
-  _spellings_for(groups, task, false)
-  instruction.text = "Say the sounds from left to right. Then blend them."
+ var hint_label := "Show syllables" if two_syllables else "Show letter groups"
+ _button(actions, hint_label, func() -> void:
+  _decode_groups(groups, task, false)
+  instruction.text = "Read each syllable. Then join them into a word." if two_syllables else "Say the sounds from left to right. Then blend them."
   listen.grab_focus()
  )
  _button(actions, "Skip", _skip)
@@ -431,12 +450,26 @@ func _decode_question(task: Dictionary) -> void:
   if not revealed:
    revealed = true
    decode_compared += 1
-   _spellings_for(groups, task)
+   _decode_groups(groups, task, true)
    instruction.text = "Compare with the reference. Try saying the word again."
    actions.hide()
    _button(body, "Next word", _advance).grab_focus()
  )
  listen.grab_focus()
+
+func _decode_groups(row: HBoxContainer, task: Dictionary, with_phones: bool) -> void:
+ if not task.has("syllables"):
+  _spellings_for(row, task, with_phones)
+  return
+ _clear_sound_visuals(row)
+ row.add_theme_constant_override("separation", 22)
+ for syllable: Dictionary in task.syllables:
+  var column := VBoxContainer.new()
+  row.add_child(column)
+  var heading := _label(column, syllable.word, 30, GOLD)
+  heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  if with_phones:
+   _spellings_for(_row(column), syllable)
 
 func _build_sound_box_controls() -> void:
  sound_count = 0
@@ -498,10 +531,13 @@ func _show_sound_mapping(task: Dictionary) -> void:
  add_sound.get_parent().hide()
  question_controls.hide()
 
-func _spellings_for(row: HBoxContainer, task: Dictionary, with_phones := true) -> void:
+func _clear_sound_visuals(row: HBoxContainer) -> void:
  for child in row.get_children():
   row.remove_child(child)
   child.queue_free()
+
+func _spellings_for(row: HBoxContainer, task: Dictionary, with_phones := true) -> void:
+ _clear_sound_visuals(row)
  for index in task.phones.size():
   _add_sound_visual(row, task.spelling[index], task.phones[index] if with_phones else "")
  if not task.silent.is_empty():
@@ -647,11 +683,15 @@ func _checkpoint() -> void:
 
 func _finish(kind: String) -> void:
  _begin_screen(kind)
- if kind == "decode":
-  journal.record_decoding(curriculum.lessons[selected].id, decode_compared)
+ if kind in ["decode", "syllables"]:
+  var course: Dictionary = curriculum.syllable_sets[selected] if kind == "syllables" else curriculum.lessons[selected]
+  journal.record_decoding(course.id, decode_compared)
   _label(body, "Trail complete", 29, GOLD)
   _label(body, "References opened for %d of %d words." % [decode_compared, round_questions.size()])
-  _button(body, "Choose another pattern", _arcade).grab_focus()
+  if kind == "syllables":
+   _button(body, "Choose another set", _syllable_sets).grab_focus()
+  else:
+   _button(body, "Choose another pattern", _arcade).grab_focus()
   _button(body, "Read these words again", _start_round.bind(kind, selected))
  elif kind == "placement":
   journal.placement = first_gap if first_gap >= 0 else curriculum.lessons.size()
@@ -698,12 +738,17 @@ func _progress_screen() -> void:
    if practiced > 0:
     var first_try := int(skill.get(exercise + "_independent", 0))
     _label(body, "%s · %d of %d first try" % [TITLES[exercise], first_try, practiced], 15, MINT)
-  var compared := int(skill.get("decode_compared", 0))
-  if compared > 0:
-   var unit := "reference" if compared == 1 else "references"
-   _label(body, "Decode Trail · %d %s opened" % [compared, unit], 15, MINT)
+  _decode_progress("Decode Trail", skill)
+ for course: Dictionary in curriculum.syllable_sets:
+  _decode_progress(course.title, journal.record(course.id))
  _button(body, "Open Learning Center", _learning_center)
  back_button.grab_focus()
+
+func _decode_progress(title: String, skill: Dictionary) -> void:
+ var compared := int(skill.get("decode_compared", 0))
+ if compared > 0:
+  var unit := "reference" if compared == 1 else "references"
+  _label(body, "%s · %d %s opened" % [title, compared, unit], 15, MINT)
 
 func _shop() -> void:
  _begin_screen("shop")

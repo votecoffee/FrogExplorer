@@ -311,6 +311,68 @@ func check_decoding(panel: Control) -> void:
  check(labels.any(func(label: Label) -> bool: return label.text == "Decode Trail · 1 reference opened"),
   "The progress journal shows decoding practice separately")
 
+func check_two_syllables(panel: Control) -> void:
+ var unique := {}
+ var valid: bool = panel.curriculum.syllable_sets.size() == 2
+ for set_index in panel.curriculum.syllable_sets.size():
+  var tasks: Array[Dictionary] = panel.curriculum.questions("syllables", set_index)
+  valid = valid and tasks.size() == 6
+  for task in tasks:
+   var joined := ""
+   valid = valid and task.syllables.size() == 2
+   for part: Dictionary in task.syllables:
+    valid = valid and "".join(part.spelling) + str(part.silent) == part.word
+    valid = valid and part.phones.size() == part.spelling.size()
+    joined += part.word
+   valid = valid and joined == task.word and ResourceLoader.exists(Curriculum.audio_path(task.word))
+   unique[task.word] = true
+ check(valid and unique.size() == 12, "Both syllable sets have six distinct compounds with aligned sounds and audio")
+
+ panel.open_station("arcade")
+ click(panel, "Decode Trail · read two syllables")
+ await process_frame
+ await pad(JOY_BUTTON_DPAD_DOWN)
+ await pad(JOY_BUTTON_A)
+ var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(panel.mode == "syllables" and panel.selected == 1 and not panel.revealed and not panel.audio_reference.playing
+  and labels.any(func(label: Label) -> bool: return label.text == "cupcake")
+  and not labels.any(func(label: Label) -> bool: return label.text == "cake"),
+  "The gamepad selects the silent-E set and displays the whole word first")
+ click(panel, "Show syllables")
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(labels.any(func(label: Label) -> bool: return label.text == "cup")
+  and labels.any(func(label: Label) -> bool: return label.text == "cake")
+  and not labels.any(func(label: Label) -> bool: return label.text == "/eɪ/")
+  and not panel.audio_reference.playing and panel.decode_compared == 0,
+  "The syllable hint divides the word visually and keeps the audio and sounds hidden")
+ await pad(JOY_BUTTON_Y)
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(panel.revealed and panel.decode_compared == 1 and panel.audio_reference.stream.resource_path.ends_with("/cupcake.wav")
+  and labels.any(func(label: Label) -> bool: return label.text == "/ʌ/")
+  and labels.any(func(label: Label) -> bool: return label.text == "/eɪ/")
+  and labels.any(func(label: Label) -> bool: return label.text == "e · silent"),
+  "The reference plays the compound and shows each syllable's vowel and the silent E")
+ await key(KEY_L)
+ check(panel.decode_compared == 1 and panel.audio_reference.stream.resource_path.ends_with("/cupcake.wav"),
+  "Keyboard replay leaves the two-syllable review count unchanged")
+ await pad(JOY_BUTTON_A)
+ for position in range(1, 6):
+  check(not panel.revealed and panel.cursor == position, "Advances to a new two-syllable word before revealing it")
+  click(panel, "Skip")
+ check(panel.journal.record("decode-closed-silent-e").get("decode_compared") == 1
+  and panel.journal.record("decode-closed").is_empty()
+  and panel.journal.record("silent-e").decode_compared == 1 and panel.journal.fireflies == 60,
+  "The closed-plus-silent-E set records one reviewed word independently of lesson accuracy and rewards")
+ click(panel, "Choose another set")
+ click(panel, "Two closed syllables")
+ check(panel.round_questions[0].word == "sunset" and panel.cursor == 0 and not panel.revealed,
+  "The round summary returns directly to the two-syllable set picker")
+ panel.open_station()
+ click(panel, "Progress")
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(labels.any(func(label: Label) -> bool: return label.text == "Closed + silent E · 1 reference opened"),
+  "The progress journal shows reference use by syllable set")
+
 func check_speech(panel: Control) -> void:
  panel.open_station("speech")
  var picker: OptionButton = panel.body.find_child("MicrophoneDevice", true, false)
@@ -531,6 +593,7 @@ func run() -> void:
  await check_sound_boxes(panel)
  await check_dictation(panel)
  await check_decoding(panel)
+ await check_two_syllables(panel)
  await check_speech(panel)
 
  var porch: Vector3 = Outpost.STATIONS.shop.at
@@ -544,7 +607,7 @@ func run() -> void:
  reload.load_from(path)
  check(reload.beacon == "amber" and reload.fireflies == 60 and reload.record("short-a").completed
   and reload.record("silent-e").segment_total == 6 and reload.record("silent-e").decode_compared == 1
-  and reload.record("short-i").dictation_total == 6,
+  and reload.record("short-i").dictation_total == 6 and reload.record("decode-closed-silent-e").get("decode_compared") == 1,
   "Progress, rewards and currency survive a fresh save load")
  print("ECHO_VALLEY_SMOKE " + JSON.stringify({"checks":checks, "failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

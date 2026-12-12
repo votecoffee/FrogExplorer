@@ -385,6 +385,10 @@ Open **Decode Trail** to sound out made-up words across the ten patterns.
 Read the word aloud, then press **L / Y** or choose **Hear and compare** to
 hear the reference and see its sounds. **Show letter groups** gives a hint
 before you listen. The journal counts references opened. No microphone is needed.
+Choose **Decode Trail · read two syllables** for compound words such as
+**sunset** and **cupcake**. Start with the whole word or choose **Show syllables**
+to see where it splits. **L / Y** plays the full word and shows how the letters
+in each syllable map to sounds.
 In the optional Speech Laboratory, select your microphone and use **Check mic**
 to see the input level without keeping a recording. Choose **Record** and
 **Play my recording** to compare your take with the reference. **Next word**
