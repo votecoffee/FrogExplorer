@@ -15,6 +15,7 @@ var echo_beacon: StandardMaterial3D
 var echo_crossing: Node3D
 var echo_forge: Node3D
 var echo_story_walk: Node3D
+var echo_lookout: Node3D
 var echo_crystals: Dictionary = {}
 var echo_crystal_ring: StandardMaterial3D
 

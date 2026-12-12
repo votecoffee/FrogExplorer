@@ -5,6 +5,7 @@ const Journal := preload("res://scripts/activities/echo_valley_progress.gd")
 const Curriculum := preload("res://scripts/activities/echo_valley_lessons.gd")
 const Microphone := preload("res://scripts/activities/echo_valley_microphone.gd")
 const Outpost := preload("res://scripts/activities/echo_valley_world.gd")
+const Lookout := preload("res://scripts/activities/echo_valley_lookout.gd")
 var checks := 0
 var failures: Array[String] = []
 var game: Node3D
@@ -154,8 +155,43 @@ func check_crystal_board(panel: Control) -> void:
   and labels.filter(func(label: Label) -> bool: return label.text == "Lit" and label.autowrap_mode == TextServer.AUTOWRAP_OFF).size() == 3
   and labels.any(func(label: Label) -> bool: return "Story Trail questions" in label.text),
   "F5 at the garden opens its board with milestone counts and goals")
+ check(labels.any(func(label: Label) -> bool: return "North footbridge restored" in label.text),
+  "The crystal board identifies the restored route")
  click(panel, "Open Practice Arcade")
  check(panel.mode == "arcade", "The crystal board offers a shortcut back to practice")
+
+func check_bridge_shape(restored: bool, message: String) -> void:
+ await physics_frame
+ await process_frame
+ var lookout: Node3D = game.woodland.echo_lookout
+ var exclude: Array[RID] = [game.pilot.get_rid()]
+ var hit: Dictionary = game.woodland.ground_hit(Lookout.SPAN_CENTER + Vector3.UP, -.5, 1, exclude)
+ var height := Lookout.DECK_HEIGHT if restored else 0.0
+ check(lookout.span.visible == restored and lookout.missing_span.visible != restored
+  and lookout.span_collision.disabled != restored and not hit.is_empty() and absf(hit.position.y - height) < .04,
+  message)
+
+func check_lookout_walk(panel: Control) -> void:
+ panel.close()
+ game.camera_rig.view_mode = 0
+ game.pilot.reset_position(Lookout.RAMP_ENTRY + Vector3(0, .04, .08))
+ var walked_span := false
+ hold_key(KEY_W, true)
+ for frame in 1220:
+  var point: Vector3 = game.pilot.position
+  if point.z < Lookout.SPAN_NEAR - .35 and point.z > Lookout.SPAN_FAR + .35 and game.pilot.is_on_floor():
+   walked_span = walked_span or absf(point.y - Lookout.DECK_HEIGHT) < .06
+  if point.z <= Lookout.READING_BENCH.z + .3 and Outpost.nearest(point) == "lookout":
+   break
+  await physics_frame
+ hold_key(KEY_W, false)
+ check(walked_span and Outpost.nearest(game.pilot.position) == "lookout",
+  "Normal keyboard movement climbs the ramp and crosses the restored span to Lantern Lookout")
+ var below := Vector3(Lookout.READING_BENCH.x, .04, Lookout.READING_BENCH.z)
+ check(Outpost.nearest(below) != "lookout", "Standing beneath the raised deck stays outside the reading bench interaction")
+ await key(KEY_F5)
+ check(panel.visible and panel.mode == "story" and find_button(panel, "Sam's Cap") != null,
+  "F5 at the lookout bench opens the original story selector")
 
 func finish_sound_boxes(panel: Control) -> void:
  for position in range(panel.cursor, panel.round_questions.size()):
@@ -868,6 +904,7 @@ func run() -> void:
   return
  check(game.woodland.streaming_state().mode == "procedural_activity", "Echo Valley loads its bundled 3D outpost")
  check_crystal_lights([], "The new outpost starts with three dormant crystals and an unlit ring")
+ await check_bridge_shape(false, "An unrepaired bridge leaves a visible, non-walkable span gap")
  var panel: Control = game.activities.echo
  panel.journal.load_from(path)
  await key(KEY_F5)
@@ -935,15 +972,18 @@ func run() -> void:
  await check_sound_boxes(panel)
  await check_dictation(panel)
  check_crystal_lights(["listening", "spelling"], "Completing dictation lights Spelling while Reading stays dormant")
+ await check_bridge_shape(false, "Two lit crystals leave the north footbridge unrepaired")
  await check_decoding(panel)
  await check_two_syllables(panel)
  await check_story_trail(panel)
  check_crystal_lights(["listening", "spelling", "reading"], "Two correct story answers light Reading and the garden ring")
+ await check_bridge_shape(true, "Lighting the final crystal builds a visible, solid span at deck height")
  await check_speech(panel)
  await check_world_crossing(panel)
  await check_world_forge(panel)
  await check_story_walk(panel)
  await check_crystal_board(panel)
+ await check_lookout_walk(panel)
  panel.close()
 
  var porch: Vector3 = Outpost.STATIONS.shop.at
@@ -969,6 +1009,7 @@ func run() -> void:
  if await arrive("echo_valley"):
   check_crystal_lights(["listening", "spelling", "reading"], "A freshly loaded save lights a newly built garden on arrival")
   check(game.woodland.echo_beacon.emission == Color("#ffd17e"), "The garden lights preserve the equipped reward-shop beacon")
+  await check_bridge_shape(true, "The saved crystal goals restore the bridge after traveling away and back")
  else:
   check(false, "Can return to Echo Valley after reloading the save")
  print("ECHO_VALLEY_SMOKE " + JSON.stringify({"checks":checks, "failures":failures}))

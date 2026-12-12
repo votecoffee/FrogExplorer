@@ -3,6 +3,7 @@ extends RefCounted
 const Crossing = preload("res://scripts/activities/echo_valley_crossing.gd")
 const WordForge = preload("res://scripts/activities/echo_valley_word_forge.gd")
 const StoryWalk = preload("res://scripts/activities/echo_valley_story_walk.gd")
+const Lookout = preload("res://scripts/activities/echo_valley_lookout.gd")
 const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
 const DEFAULT_BEACON := Color("#8ccae0")
 const CRYSTAL_ENTRANCE := Vector3(0, 0, -3.8)
@@ -23,10 +24,15 @@ static func nearest(point: Vector3) -> String:
    return id
  if point.distance_squared_to(CRYSTAL_ENTRANCE) < 5.3:
   return "crystals"
+ if point.y >= Lookout.DECK_HEIGHT - .14 and point.distance_squared_to(Lookout.READING_BENCH) < 2.25:
+  return "lookout"
  return ""
 
 static func station_title(id: String) -> String:
- return "Crystal Garden" if id == "crystals" else STATIONS[id].title
+ match id:
+  "crystals": return "Crystal Garden"
+  "lookout": return "Story Trail"
+  _: return STATIONS[id].title
 
 static func build(world) -> StandardMaterial3D:
  world.travel_bounds = Rect2(-27, -24, 54, 48)
@@ -60,6 +66,9 @@ static func build(world) -> StandardMaterial3D:
  for id in STATIONS:
   _station(world, id, loam, stone, timber, beacon)
  _crystal_garden(world, stone)
+ world.echo_lookout = Lookout.new()
+ world.add_child(world.echo_lookout)
+ world.echo_lookout.build(world, loam)
  _grove(world)
  world.echo_crossing = Crossing.new()
  world.add_child(world.echo_crossing)
@@ -146,6 +155,7 @@ static func set_crystals(world, lit: Array[String]) -> void:
  ring.emission = Color("#ffde9b")
  ring.emission_energy_multiplier = .5
  ring.emission_enabled = complete
+ world.echo_lookout.set_restored(complete)
 
 static func _ground_material(world, mat: StandardMaterial3D, texture_path: String, repeat_scale: float) -> void:
  if ResourceLoader.exists(texture_path):
@@ -210,6 +220,8 @@ static func _grove(world) -> void:
   var angle := i * TAU / 40 + random.randf_range(-.042, .042)
   var point := Vector3(cos(angle) * random.randf_range(20, 29), 0, sin(angle) * random.randf_range(16, 23))
   var scale: float = random.randf_range(.72, 1.47)
+  if point.z < -13.5 and absf(point.x) < 3.1:
+   continue
   world.mesh_instance(trunk, bark, point + Vector3.UP * scale * 1.25, Vector3.ONE * scale)
   for layer in 3:
    var width := 1.1 - .21 * layer

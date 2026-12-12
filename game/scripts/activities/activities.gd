@@ -235,6 +235,9 @@ func _world_practice_finished(total: int, independent: int) -> void:
  if not saved:
   game.hud.toast("Practice progress could not be saved.")
   return
+ if lit_crystals.size() == echo.Journal.CRYSTALS.size() and lit_crystals.size() > previously_lit.size():
+  game.hud.toast("North footbridge restored")
+  return
  for crystal: Dictionary in echo.Journal.CRYSTALS:
   if crystal.id in lit_crystals and crystal.id not in previously_lit:
    game.hud.toast("%s crystal lit" % crystal.title)

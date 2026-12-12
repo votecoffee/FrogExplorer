@@ -11,6 +11,7 @@ Echo Valley is a small FrogExplorer travel destination for learning and practici
 | Speech Laboratory | Echo Chamber rotates through lesson words with reference playback and a sound guide. Choose a microphone, check its level, then record and listen back. Recordings are temporary and self-reviewed. With the [optional local model](ECHO_VALLEY_SPEECH.md), compare the reference sounds with either recognizer or view both transcriptions for the same take. |
 | Reward Shop | First completions and independent due reviews earn fireflies. Spend them on visible outpost beacon colors. |
 | Crystal Garden | Three crystals and a stone ring light up as learners meet the listening, spelling, and reading goals. The board shows each goal and links to practice. |
+| Lantern Lookout | Lighting all three crystals repairs the north footbridge. Walk up the ramp and across the span, then open Story Trail at the reading bench. |
 | Progress | Local per-pattern completion, review dates, separate first-try counts for Sound Boxes and Word Dictation, Decode Trail reference use, and Story Trail comprehension practice. |
 
 The 3D Lily Pad Crossing uses the same three listening prompts per pattern as the panel. Land on the matching pad to advance to the next dock. A wrong choice marks a retry and a missed jump gives another attempt at the same word. Both versions share the same per-pattern reward and saved practice totals.
@@ -18,6 +19,8 @@ The 3D Lily Pad Crossing uses the same three listening prompts per pattern as th
 The Word Forge courtyard uses the same audio and shuffled grapheme tiles as the panel. Learners walk onto tiles to build a draft, can undo groups in reverse order, and step on the Check stone when ready. A misspelling keeps the draft available for editing. Both versions share completion rewards and can light the Spelling crystal.
 
 The Crystal Garden reads the existing progress journal. Matching all three words in a Lily Pad Crossing round lights Listening. Solving every word in a Word Forge or Word Dictation round lights Spelling, and two correct Story Trail answers light Reading. All three activate the ring. Players can see the goals from the outpost menu or by approaching the garden north of the plaza.
+
+The restored bridge uses the same three milestones and becomes walkable when the final crystal lights. The route and the garden relight on arrival from saved practice.
 
 Sound Boxes starts with whole-word audio and an empty board. A learner adds one box for each sound, then checks their count. The reveal shows which letters spell each sound. For example, **sh** occupies one box, and in **cape** the final **e** sits outside the three sound boxes. [Reading Rockets sound-box guide](https://www.readingrockets.org/classroom/classroom-strategies/elkonin-boxes) · [Foundational skills practice guide activities](https://ies.ed.gov/sites/default/files/migrated/rel/regions/southeast/pdf/REL_2016227a.pdf#page=35)
 
@@ -43,5 +46,5 @@ The original starter lessons are in [game/data/echo_valley_lessons.json](../game
 
 1. **Evaluate speech feedback.** Build on the paired Pasketti and OpenPronounce comparison by testing microphone recordings from different readers, including blends, minimal pairs, pseudowords, and longer words. Measure response time and memory on the Pi before allowing model output to affect progress. Retain manual review and a no-microphone route.
 2. **Expand instruction and placement.** Add explicit sound production, decoding beyond two-syllable compounds, and longer passages tied to taught patterns. Use multiple independent items per pattern before inferring mastery. Improve the parent progress view with practice history, export, and optional assignments.
-3. **Move more practice into the outpost.** Build on Lily Pad Crossing, Word Forge, Story Walk, and the Crystal Garden with outpost equipment restored by practice. Keep the lesson panel available for quick access.
+3. **Move more practice into the outpost.** Build on Lily Pad Crossing, Word Forge, Story Walk, and the Lantern Lookout repair with more practice routes and destinations. Keep the lesson panel available for quick access.
 4. **Extend the curriculum.** Continue through vowel teams, r-controlled vowels, more complex spellings, syllable types, morphology, fluency, and comprehension. Add new regions after the lesson and speech workflows are useful on their own.

@@ -166,6 +166,7 @@ func open_station(station := "") -> void:
   "arcade": _arcade()
   "shop": _shop()
   "crystals": _crystal_garden()
+  "lookout": _story_menu()
   _: _hub()
 
 func close() -> void:
@@ -803,6 +804,8 @@ func _finish(kind: String) -> void:
  for crystal: Dictionary in Journal.CRYSTALS:
   if crystal.id in lit and crystal.id not in previously_lit:
    _label(body, "%s crystal lit" % crystal.title, 20, Color(crystal.color))
+ if lit.size() == Journal.CRYSTALS.size() and lit.size() > previously_lit.size():
+  _label(body, "North footbridge restored", 20, GOLD)
  practice_completed.emit()
 
 func lit_crystals() -> Array[String]:
@@ -824,6 +827,8 @@ func _crystal_garden() -> void:
   _label(row, crystal.title, 21, tint).size_flags_horizontal = SIZE_EXPAND_FILL
   _label(row, "Lit" if active else "Dormant", 17, tint).autowrap_mode = TextServer.AUTOWRAP_OFF
   _label(text, crystal.goal, 17)
+ var bridge := "North footbridge restored. Follow the path north to Lantern Lookout." if lit.size() == Journal.CRYSTALS.size() else "Light all three crystals to restore the north footbridge."
+ _label(body, bridge, 17, GOLD)
  _button(body, "Open Practice Arcade", _arcade).grab_focus()
 
 func _progress_screen() -> void:
