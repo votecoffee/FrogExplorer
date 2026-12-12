@@ -83,3 +83,38 @@
 - [ ] Match pollinator visits and caterpillar host plants to the meadow
   plantings. Add new species to the Field Guide and check that each planting
   zone reads clearly from frog height.
+
+### Great Lakes shoreline
+
+- [ ] Turn one edge of the Woodland map into a Great Lakes shoreline with
+  open water to the horizon. Map exposed sand and cobble beaches, foredunes,
+  a sheltered bay and coastal marsh, a creek mouth, and rocky underwater
+  shelves. Use the south shore of Lake Ontario and the Lake Erie coast as
+  references for terrain and native species. [Braddock Bay](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)
+  · [Presque Isle](https://waterlandlife.org/regions/lake-erie/)
+- [ ] Plant American beachgrass, also called American marram grass
+  (*Ammophila breviligulata*), on the exposed foredunes. Add eastern cottonwood
+  (*Populus deltoides*) behind the dunes and locally native milkweeds in sunny
+  areas matched to their soil moisture. Research native tiger beetles and
+  sand wasps for open sand, and pollinators for the flowering backshore.
+  [Great Lakes dune plants](https://www.nyseagrant.net/glhabitat/dune/flora.htm)
+  · [Presque Isle habitat inventory](https://www.naturalheritage.state.pa.us/cnhi/cnhi/PresqueIsle.pdf#page=4)
+- [ ] Place ring-billed gulls along the waterline, double-crested cormorants
+  on rocky perches, common terns over nearshore water, and common loons over
+  open water. Give northern harriers room to hunt over the marsh and open
+  backshore. Reserve quiet, sparsely vegetated beach for occasional piping
+  plovers. [Braddock Bay birds](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)
+  · [Niagara River terns](https://buffaloaudubon.org/tern-island/)
+  · [Great Lakes piping plover](https://www.fws.gov/species/piping-plover-charadrius-melodus)
+- [ ] Place American mink along rocky and brushy banks, Blanding's turtles
+  in sheltered vegetated backwaters, and mudpuppies beneath submerged rocks
+  and logs. Use connected shore and wetland areas where animals need both.
+  [New York turtles](https://extapps.dec.ny.gov/docs/administration_pdf/turtles2.pdf)
+  · [Mudpuppy habitat](https://mnfi.anr.msu.edu/species/description/10841/mudpuppy)
+- [ ] Add coho salmon and Chinook (king) salmon to the Lake Ontario-inspired
+  open water and seasonal tributary runs.
+  Identify both as introduced Pacific salmon in the Field Guide.
+  [Lake Ontario salmon](https://dec.ny.gov/things-to-do/freshwater-fishing/places-to-fish/great-lakes-niagara-river-st-lawrence-river/pacific-salmon-fishing)
+- [ ] Give each shoreline zone a defined boundary and species roster. Check
+  where species feed, shelter, breed, or stop during migration, and add
+  Field Guide entries as encounters are implemented.
