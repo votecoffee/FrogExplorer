@@ -83,6 +83,7 @@ void fragment() {
  float bare_bank = shore * (1.0 - smoothstep(0.055, mix(0.21, 0.44, lake), elevation));
  float creek = smoothstep(0.018, 0.78, creek_sediment * (0.91 + 0.18 * detail));
  float saturation = max(creek * 0.83, shore * (1.0 - smoothstep(-0.035, mix(0.13, 0.23, lake), elevation)));
+ saturation = max(saturation, region.b * (1.0 - shore) * 0.73);
  float bank_band = shore * (1.0 - smoothstep(0.045, 0.28, abs(elevation - 0.018)));
  vec3 landscape_normal = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
  float slope = 1.0 - clamp(landscape_normal.y, 0.0, 1.0);

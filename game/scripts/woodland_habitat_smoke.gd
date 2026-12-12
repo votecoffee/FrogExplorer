@@ -64,6 +64,7 @@ func _site_medium() -> void:
  map.free()
 
 func _pond_meadow(map: WoodlandWorld) -> void:
+ const Vegetation = WoodlandWorld.WoodlandVegetation
  var limits := {"Little bluestem":60,"Common milkweed":18,"Butterfly weed":12}
  for name: String in limits:
   var specimens: Array = map.field_guide.fixed_by_species.get(name,[])
@@ -76,6 +77,24 @@ func _pond_meadow(map: WoodlandWorld) -> void:
    correctly_planted = correctly_planted and not is_finite(map.water_level_at(world_foot.x,world_foot.z))
   _check(correctly_planted and map.field_guide.has_subject(name),
    "%s grows in dry pond meadow drifts and can be found in the Field Guide (%d plants)" % [name,specimens.size()])
+ var center := Vegetation.SWALE_CENTER
+ var bottom: Transform3D = map.vegetation.surface_at.call(center)
+ var low_side: Transform3D = map.vegetation.surface_at.call(center-Vector2(0,.93))
+ var high_side: Transform3D = map.vegetation.surface_at.call(center+Vector2(0,.93))
+ var bottom_world := map.to_global(bottom.origin)
+ _check(bottom.origin.y+.045<minf(low_side.origin.y,high_side.origin.y)
+  and not is_finite(map.water_level_at(bottom_world.x,bottom_world.z)),
+  "The meadow has a shallow ground depression with no standing water")
+ for name: String in ["Virginia mountain mint","White turtlehead"]:
+  var specimens: Array = map.field_guide.fixed_by_species.get(name,[])
+  var follows_swale := specimens.size()>=12
+  for specimen: Dictionary in specimens:
+   var foot: Vector3 = specimen.base
+   var point := Vector2(foot.x,foot.z)
+   follows_swale = follows_swale and Vegetation.swale_weight(point)>=.49
+   follows_swale = follows_swale and map.wildlife_habitats.region_at(point)==&"pond_meadow"
+  _check(follows_swale and map.field_guide.has_subject(name),
+   "%s grows in the swale and is discoverable in the Field Guide (%d plants)" % [name,specimens.size()])
 
 func _woodland() -> void:
  var map: WoodlandWorld = game.woodland

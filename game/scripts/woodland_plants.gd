@@ -34,6 +34,8 @@ const WATER_WILLOW := &"AmericanWaterWillow"
 const LITTLE_BLUESTEM := &"LittleBluestem"
 const COMMON_MILKWEED := &"CommonMilkweed"
 const BUTTERFLY_WEED := &"ButterflyWeed"
+const VIRGINIA_MOUNTAIN_MINT := &"VirginiaMountainMint"
+const WHITE_TURTLEHEAD := &"WhiteTurtlehead"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
 const BASE_UNDERSTORY := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL]
 const REGIONAL_UNDERSTORY := [TRILLIUM,GINGER,SENSITIVE_FERN,JEWELWEED,ASTER,DOGWOOD]
@@ -41,7 +43,8 @@ const SPECIES := BASE_UNDERSTORY+REGIONAL_UNDERSTORY
 const AQUATIC_DEPTHS := {PICKEREL:.22,SPATTERDOCK:.43,CELERY:.79,ARROWHEAD:.14}
 const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAIL]
 const AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
-const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]
+const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
+const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD]+MEADOW_SPECIES
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
@@ -193,6 +196,8 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   LITTLE_BLUESTEM: _little_bluestem(surface,rng,variant)
   COMMON_MILKWEED: nectar = _common_milkweed(surface,rng,variant)
   BUTTERFLY_WEED: nectar = _butterfly_weed(surface,rng,variant)
+  VIRGINIA_MOUNTAIN_MINT: _virginia_mountain_mint(surface,rng,variant)
+  WHITE_TURTLEHEAD: _white_turtlehead(surface,rng,variant)
  var mesh := Forms.finish(surface)
  mesh.surface_set_material(0,leaves)
  if not nectar.is_empty():
@@ -1278,6 +1283,110 @@ static func _butterfly_weed(surface: SurfaceTool, rng: RandomNumberGenerator, va
    Forms.tube(surface,[side_head,side_head.lerp(tip,.32),side_head.lerp(tip,.68),tip],
     [.0017,.0079,.0048,.0006],stem.lightened(.13),6)
  return nectar
+
+static func _virginia_mountain_mint(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var stem := Color("#63774d")
+ var foliage := Color("#517747")
+ for shoot in 4+variant%2:
+  var phase := shoot*2.399963+variant*.71
+  var outward := _radial(phase)
+  var foot := outward*rng.randf_range(.022,.058)
+  var height := rng.randf_range(.45,.77)
+  var crown := outward*rng.randf_range(.049,.121)+Vector3.UP*height
+  Forms.tube(surface,[foot,foot.lerp(crown,.52),crown],[.0029,.0023,.0012],stem,4,1.0,.025)
+  for pair in 8:
+   var fraction := .12+pair*.101
+   var joint := foot.lerp(crown,fraction)
+   var axis := _radial(phase+pair*PI*.5)
+   for side: float in [-1.0,1.0]:
+    var heading := axis*side
+    var reach := rng.randf_range(.040,.067)*(1.0-.36*fraction)
+    var tip := joint+heading*reach+Vector3.UP*rng.randf_range(-.009,.020)
+    _ribbon(surface,[joint,joint.lerp(tip,.58)+Vector3.UP*.005,tip],reach*.070,
+     heading.cross(Vector3.UP),foliage.lightened(rng.randf_range(-.09,.12)))
+  _mountain_mint_head(surface,crown,phase,false)
+  for fork in 2:
+   var joint := foot.lerp(crown,.72+.095*fork)
+   var direction := _radial(phase+fork*2.39)
+   var head := joint+direction*rng.randf_range(.045,.083)+Vector3.UP*rng.randf_range(.053,.074)
+   Forms.tube(surface,[joint,joint.lerp(head,.61),head],[.0017,.0013,.0009],stem,4,1.0,.02)
+   _mountain_mint_head(surface,head,phase+fork,variant==2 and fork==1)
+
+static func _mountain_mint_head(surface: SurfaceTool, crown: Vector3, phase: float, spent: bool) -> void:
+ var bracts := Color("#798565") if not spent else Color("#766d58")
+ for floret in 21:
+  var progress := sqrt((floret+.5)/21.0)
+  var outward := _radial(phase+floret*2.399963)
+  var seat := crown+outward*progress*.0128+Vector3.UP*(.008+.008*(1.0-progress))
+  Forms.cluster(surface,seat,Vector3(.0019,.0032,.0019),phase+floret,bracts,5,2)
+  if spent or floret<5 or (floret+int(phase))%3==0:
+   continue
+  var flower := seat+Vector3.UP*.0042+outward*.0015
+  var side := outward.cross(Vector3.UP)
+  Forms.leaflet(surface,flower,flower+Vector3.UP*.0027+outward*.0016,side,.0013,.0004,Color("#faf0df"))
+  Forms.leaflet(surface,flower,flower+outward*.0040-Vector3.UP*.0013,side,.0023,.00045,Color("#f7e8f1"))
+  Forms.triangle(surface,flower+Vector3.UP*.0008,flower+outward*.0018+side*.00065,
+   flower+outward*.0013-side*.00075,Color("#966e94"))
+
+static func _white_turtlehead(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var stem := Color("#536747")
+ var foliage := Color("#416a3d")
+ var outline: Array[Vector2] = [Vector2.ZERO]
+ for tooth in range(1,20):
+  var t := tooth/20.0
+  outline.append(Vector2(-pow(sin(PI*t),.83)*(1.0-.44*t)*(.90 if tooth%2==0 else 1.0),t))
+ outline.append(Vector2(0,1))
+ for tooth in range(19,0,-1):
+  var t := tooth/20.0
+  outline.append(Vector2(pow(sin(PI*t),.83)*(1.0-.44*t)*(.90 if tooth%2==0 else 1.0),t))
+ for shoot in 2+variant%2:
+  var phase := shoot*2.399963+variant
+  var outward := _radial(phase)
+  var foot := outward*.034
+  var crown := outward*rng.randf_range(.032,.081)+Vector3.UP*rng.randf_range(.54,.82)
+  Forms.tube(surface,[foot,foot.lerp(crown,.44),crown],[.0054,.0040,.0020],stem,5)
+  for pair in 6:
+   var fraction := .17+pair*.111
+   var joint := foot.lerp(crown,fraction)
+   var axis := _radial(phase+pair*PI*.5)
+   for side: float in [-1.0,1.0]:
+    var heading := axis*side
+    var base := joint+heading*.008
+    var reach := rng.randf_range(.076,.143)*(1.0-fraction*.49)
+    var tip := base+heading*reach+Vector3.UP*rng.randf_range(-.009,.034)
+    _outline_leaf(surface,outline,base,tip,heading.cross(Vector3.UP)*reach*.145,.006,
+     foliage.lightened(rng.randf_range(-.075,.13)))
+  for level in 5:
+   var joint := foot.lerp(crown,.76+level*.054)
+   var axis := _radial(phase+level*PI*.5)
+   for side: float in [-1.0,1.0]:
+    var heading := axis*side
+    var heel := joint+heading*.004
+    var scale := 1.0-.074*level
+    if variant==2 and level==0:
+     Forms.cluster(surface,heel+heading*.009+Vector3.UP*.008,Vector3(.0057,.0098,.0056),
+      phase,Color("#7c8153"),6,3)
+    else:
+     _turtlehead_bloom(surface,heel,heading,scale,level>=4)
+
+static func _turtlehead_bloom(surface: SurfaceTool, heel: Vector3, heading: Vector3, size: float, bud: bool) -> void:
+ var up := Vector3.UP
+ var across := heading.cross(up)
+ var base := heel+heading*size*.008+up*size*.004
+ var mid := heel+heading*size*.017+up*size*.009
+ var mouth := heel+heading*size*.030+up*size*.010
+ var ivory := Color("#f0e9d4")
+ Forms.tube(surface,[heel,base],[.0038*size,.0047*size],Color("#6d8550"),5,.82)
+ if bud:
+  Forms.cluster(surface,mid+up*.003,Vector3(.007,.008,.007)*size,1.0,Color("#c8d1a5"),6,3)
+  return
+ Forms.tube(surface,[base,mid,mouth],[.0044*size,.0091*size,.0064*size],ivory,9,.86)
+ # The arched upper lip covers a narrow, darker seam above the lower lip.
+ Forms.leaflet(surface,mid+up*.006*size, mouth+(heading*.006+up*.003)*size,across,.0073*size,.0038*size,ivory)
+ Forms.leaflet(surface,mouth-up*.0037*size,mouth+(heading*.006-up*.0025)*size,across,.0064*size,.0016*size,Color("#e8d6cc"))
+ Forms.triangle(surface,mouth+(heading*.006+up*.0006)*size,
+  mouth+(heading*.002-up*.002+across*.005)*size,
+  mouth+(heading*.002-up*.002-across*.005)*size,Color("#976b77"))
 
 static func _milkweed_follicle(surface: SurfaceTool, head: Vector3, outward: Vector3) -> void:
  # The tapered pod curves up from its stalk. Small ridges break the outline.

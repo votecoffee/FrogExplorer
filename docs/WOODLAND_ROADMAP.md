@@ -75,6 +75,9 @@
 - [x] Add butterfly weed to the dry pond meadow and give a monarch a
   feeding circuit between its flowers and common milkweed. Include
   butterfly weed in the Field Guide.
+- [x] Shape a shallow damp swale in the pond meadow. Grow Virginia mountain
+  mint and white turtlehead along its floor and shoulders and add illustrated
+  Field Guide entries for both.
 
 - [ ] Add a densely planted meadow with mapped sunny rises, partly shaded
   woodland edges, and moist swales. Use large, irregular drifts of grasses,
@@ -95,8 +98,7 @@
   butterfly weed and other locally native milkweeds (*Asclepias* spp.) for
   monarch caterpillars. Use smooth blue aster (*Symphyotrichum laeve*) and
   New England aster (*S. novae-angliae*) for late-season color and nectar.
-- [ ] Use Virginia mountain mint (*Pycnanthemum virginianum*) in moist sunny
-  swales. Keep clustered mountain mint (*P. muticum*) as a candidate for
+- [ ] Keep clustered mountain mint (*Pycnanthemum muticum*) as a candidate for
   silvery bracts and summer blooms. It has historical regional records.
   Verify current local occurrence before using it as a regular meadow plant.
   [New York rare plant county records](https://www.dot.ny.gov/divisions/engineering/environmental-analysis/manuals-and-guidance/epm/repository/4-1-h.pdf#page=40)

@@ -21,13 +21,19 @@ const LITTER_COLORS := [
  Color(.16, .073, .027), Color(.25, .127, .038), Color(.125, .061, .032),
  Color(.122, .10, .052), Color(.19, .109, .053),
 ]
+const SWALE_CENTER := Vector2(-.30,6.05)
+const SWALE_RADII := Vector2(2.72,.79)
 const MEADOW_DRIFTS := {
  Plants.LITTLE_BLUESTEM:[Vector2(-5.72,4.77),Vector2(-3.80,6.22),Vector2(-.73,6.83),
   Vector2(2.59,6.59),Vector2(5.46,5.92),Vector2(6.76,6.75)],
  Plants.COMMON_MILKWEED:[Vector2(-5.18,5.63),Vector2(-2.66,4.92),Vector2(.77,4.75),
   Vector2(3.86,5.65),Vector2(6.46,4.70)],
  Plants.BUTTERFLY_WEED:[Vector2(-5.65,6.60),Vector2(-.93,5.40),Vector2(2.14,5.22),
-  Vector2(5.16,4.78)]
+  Vector2(5.16,4.78)],
+ Plants.VIRGINIA_MOUNTAIN_MINT:[Vector2(-1.97,5.80),Vector2(-1.09,6.06),
+  Vector2(.33,6.27),Vector2(1.23,6.20)],
+ Plants.WHITE_TURTLEHEAD:[Vector2(-1.48,5.82),Vector2(-.41,6.04),Vector2(.71,6.16),
+  Vector2(1.57,6.27)]
 }
 
 var surface_at: Callable
@@ -36,6 +42,13 @@ var tree_centers: PackedVector3Array
 var meadow_flowers: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
+static func swale_weight(point: Vector2) -> float:
+ var offset := point-SWALE_CENTER
+ if absf(offset.x)>=SWALE_RADII.x or absf(offset.y)>1.02:
+  return 0.0
+ var curve := .17*sin(offset.x*.87)+.055*sin(offset.x*2.1)
+ var profile := Vector2(offset.x,offset.y-curve)/SWALE_RADII
+ return 1.0-smoothstep(.24,1.0,profile.length())
 
 func _ready() -> void:
  _rng.seed = 319374
@@ -123,8 +136,12 @@ func _build_meadow() -> void:
  var trunks := Array(tree_centers)
  for species: StringName in Plants.MEADOW_SPECIES:
   var grass := species==Plants.LITTLE_BLUESTEM
+  var swale_plant := species in Plants.SWALE_SPECIES
   var palette := Plants.material()
-  palette.set_shader_parameter("wind_strength",.17 if grass else .030)
+  palette.set_shader_parameter("wind_strength",.17 if grass else (.065 if swale_plant else .030))
+  var radii := Vector2(.98,.71) if grass else Vector2(.62,.48)
+  if swale_plant:
+   radii = Vector2(.36,.20)
   var poses: Array[Transform3D] = []
   var colors := PackedColorArray()
   for center: Vector2 in MEADOW_DRIFTS[species]:
@@ -133,10 +150,12 @@ func _build_meadow() -> void:
    for shoot in shoots:
     var spread := sqrt((float(shoot)+.38)/shoots)*rng.randf_range(.76,1.04)
     var heading := Vector2.from_angle(phase+shoot*2.399963)
-    var drift := heading*spread*(Vector2(.98,.71) if grass else Vector2(.62,.48))
-    var point := center+drift
+    var point := center+heading*spread*radii
     var foot: Transform3D = surface_at.call(point)
-    if foot.origin.y<.055 or foot.basis.y.y<.82:
+    var damp := swale_weight(point)
+    if foot.origin.y<(.020 if swale_plant else .055) or foot.basis.y.y<.82:
+     continue
+    if swale_plant and damp<.50:
      continue
     if trunks.any(func(tree: Vector3) -> bool:
      return point.distance_squared_to(Vector2(tree.x,tree.z))<.46*.46):

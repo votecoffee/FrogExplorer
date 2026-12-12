@@ -33,7 +33,8 @@ const PLANT_NAMES := {
  &"CommonWaterweed":"Common waterweed", &"Coontail":"Coontail",
  &"ScouringRush":"Scouring rush", &"AmericanWaterWillow":"American water-willow",
  &"LittleBluestem":"Little bluestem", &"CommonMilkweed":"Common milkweed",
- &"ButterflyWeed":"Butterfly weed"
+ &"ButterflyWeed":"Butterfly weed",
+ &"VirginiaMountainMint":"Virginia mountain mint", &"WhiteTurtlehead":"White turtlehead"
 }
 const ANIMAL_NAMES := {
  "Chickadee":"Black-capped chickadee", "Dragonfly":"Common green darner",
