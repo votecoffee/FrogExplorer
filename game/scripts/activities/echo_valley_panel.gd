@@ -26,8 +26,6 @@ const TITLES := {
 const MINT := Color("#a8e1c0")
 const GOLD := Color("#f1c682")
 
-enum SpeechPlayback { IDLE, EXAMPLE, TAKE }
-
 var curriculum := Curriculum.new()
 var journal := Journal.new()
 var microphone: Node
@@ -41,8 +39,10 @@ var feedback: Label
 var listen: Button
 var speech_meter: ProgressBar
 var speech_level: Label
-var speech_playback := SpeechPlayback.IDLE
 var hear_both: Button
+var hear_both_takes: Button
+var paired_button: Button
+var queued_take: AudioStreamWAV
 var pronunciation := Pronunciation.new()
 var analysis_button: Button
 var analysis_engines: OptionButton
@@ -1104,18 +1104,25 @@ func _spellings_for(row: HBoxContainer, task: Dictionary, with_phones := true) -
   silent.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
   silent.autowrap_mode = TextServer.AUTOWRAP_OFF
 
-func _play(word: String) -> bool:
+func _play(word: String) -> void:
  _stop_paired_playback()
+ var clip := _reference_audio(word)
+ if clip != null:
+  _play_clip(clip)
+
+func _reference_audio(word: String) -> AudioStream:
  var path := Curriculum.audio_path(word)
  if not ResourceLoader.exists(path):
   footer.text = "This recording is unavailable."
-  return false
+  return null
+ return load(path) as AudioStream
+
+func _play_clip(clip: AudioStream) -> void:
  microphone.stop_playback()
- audio_reference.stream = load(path)
+ audio_reference.stream = clip
  audio_reference.play()
  if AudioServer.is_bus_mute(0):
   footer.text = "Game audio is muted. Close the outpost and press M to unmute."
- return true
 
 func _add_tile(index: int) -> void:
  if not index in selected_tiles and selected_tiles.size() < round_questions[cursor].tiles.size():
@@ -1631,8 +1638,10 @@ func _speech() -> void:
  word.name = "SpeechWord"
  word.size_flags_horizontal = SIZE_EXPAND_FILL
  listen = _button(word_row, "Hear example", func() -> void: _play(word.text))
- hear_both = _button(word_row, "Hear both", _toggle_paired_playback.bind(word))
+ hear_both = _button(word_row, "Hear both", _toggle_paired_playback)
  hear_both.disabled = true
+ hear_both_takes = _button(word_row, "Hear both takes", _toggle_paired_playback.bind(true))
+ hear_both_takes.hide()
  word.text = str(curriculum.lessons[selected].example)
  var next_word := _button(word_row, "Next word", func() -> void:
   _set_speech_word(word, curriculum.speech_words(selected), 1)
@@ -1715,6 +1724,8 @@ func _speech() -> void:
   record.disabled = operation == "checking"
   playback.disabled = busy or not can_play
   hear_both.disabled = busy or not can_play
+  hear_both_takes.visible = microphone.previous_recording != null
+  hear_both_takes.disabled = hear_both.disabled
   if hear_both.disabled:
    _stop_paired_playback()
   analysis_engines.disabled = busy or analysis_engines.item_count < 2
@@ -1730,29 +1741,39 @@ func _speech() -> void:
  )
  listen.grab_focus()
 
-func _toggle_paired_playback(word: Label) -> void:
- if speech_playback != SpeechPlayback.IDLE:
+func _toggle_paired_playback(compare_takes := false) -> void:
+ var button := hear_both_takes if compare_takes else hear_both
+ if paired_button == button:
   _stop_paired_playback()
- elif microphone.recording != null and microphone.operation.is_empty() and _play(word.text):
-  speech_playback = SpeechPlayback.EXAMPLE
-  hear_both.text = "Stop · Example"
+  return
+ if microphone.recording == null or not microphone.operation.is_empty():
+  return
+ var first: AudioStream = microphone.previous_recording if compare_takes else _reference_audio(analysis_target)
+ if first == null:
+  return
+ _stop_paired_playback()
+ paired_button = button
+ queued_take = microphone.recording
+ button.text = "Stop · Earlier take" if compare_takes else "Stop · Example"
+ _play_clip(first)
 
 func _advance_paired_playback() -> void:
- if speech_playback == SpeechPlayback.EXAMPLE and microphone.recording != null:
-  speech_playback = SpeechPlayback.TAKE
-  hear_both.text = "Stop · Your take"
-  audio_reference.stream = microphone.recording
-  audio_reference.play()
- else:
+ if queued_take == null:
   _stop_paired_playback()
+  return
+ paired_button.text = "Stop · Latest take" if paired_button == hear_both_takes else "Stop · Your take"
+ var take := queued_take
+ queued_take = null
+ _play_clip(take)
 
 func _stop_paired_playback() -> void:
- if speech_playback == SpeechPlayback.IDLE:
+ if paired_button == null:
   return
- speech_playback = SpeechPlayback.IDLE
+ paired_button.text = "Hear both takes" if paired_button == hear_both_takes else "Hear both"
+ paired_button = null
+ queued_take = null
  audio_reference.stop()
  audio_reference.stream = null
- hear_both.text = "Hear both"
 
 func _toggle_sound_guide() -> void:
  var guide := body.get_node("SpeechSoundGuide") as Label

@@ -6,6 +6,8 @@ In Echo Valley, open **Speech Laboratory**, choose a word, record it, then selec
 
 After recording, use **Hear both** to play the example and then your take. The button shows which clip is playing. Press it again to stop and keep the take ready for replay. You can use paired playback with microphone recording alone or while the local recognizers work.
 
+Record the same word twice to enable **Hear both takes**. It plays the earlier recording followed by the latest, with a label for each. The lab keeps the latest two usable takes in memory. A silent or too-short attempt leaves them available. **Analyze** processes the latest usable take. Changing words, changing microphones, or leaving the lab clears both takes.
+
 Analysis runs on the CPU after setup. Each take is passed to the model process through a local pipe. FrogExplorer keeps the take and result in memory and clears them when you switch words or leave the Speech Lab.
 
 ## Optional model setup

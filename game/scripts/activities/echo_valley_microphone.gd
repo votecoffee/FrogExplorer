@@ -6,6 +6,7 @@ signal level_changed(db: float)
 const BUS := "EchoValleyMicrophone"
 const DEFAULT_DEVICE := "Default"
 const RECORD_SECONDS := 8.0
+const MIN_RECORD_SECONDS := 0.2
 const CHECK_SECONDS := 5.0
 const METER_FLOOR_DB := -60.0
 const QUIET_DB := -27.0
@@ -17,6 +18,7 @@ var recorder: AudioEffectRecord
 var capture: AudioStreamPlayer
 var playback: AudioStreamPlayer
 var recording: AudioStreamWAV
+var previous_recording: AudioStreamWAV
 var deadline: Timer
 var operation := ""
 var previous_device := ""
@@ -71,7 +73,6 @@ func _begin(source: AudioStream, take_recording: bool) -> void:
  AudioServer.add_bus_effect(bus, monitor)
  stop_playback()
  if take_recording:
-  recording = null
   recorder = AudioEffectRecord.new()
   recorder.format = AudioStreamWAV.FORMAT_16_BITS
   AudioServer.add_bus_effect(bus, recorder)
@@ -117,19 +118,26 @@ func _finish() -> void:
  var rate := AudioServer.get_mix_rate()
  var has_signal := signal_frames >= ceili(rate * 0.012)
  var clipped := clipped_frames >= ceili(rate * 0.003)
- var interrupted := monitor.get_discarded_frames() > 0
+ var discarded := monitor.get_discarded_frames()
+ var interrupted := discarded > 0
+ var long_enough := monitor.get_pushed_frames() + discarded >= ceili(rate * MIN_RECORD_SECONDS)
  var checking := operation == "checking"
+ var accepted := false
  if recorder != null:
   recorder.set_recording_active(false)
-  var take := recorder.get_recording()
-  if has_signal and take != null and take.get_length() >= 0.2:
-   recording = take
+  if has_signal and long_enough:
+   var take := recorder.get_recording()
+   if take != null and take.get_length() >= MIN_RECORD_SECONDS:
+    previous_recording = recording
+    recording = take
+    accepted = true
  _stop_capture()
  level_changed.emit(_db(take_peak))
- if not has_signal:
-  _report("No clear input. Check the selected microphone, its mute switch, and system access.")
- elif not checking and recording == null:
-  _report("Recording was too short. Try reading the whole word in one take.")
+ var retained := " Your last take is still available." if not checking and not accepted and recording != null else ""
+ if not checking and (not long_enough or has_signal and not accepted):
+  _report("Recording was too short. Try reading the whole word in one take." + retained)
+ elif not has_signal:
+  _report("No clear input. Check the selected microphone, its mute switch, and system access." + retained)
  elif clipped:
   _report("Input clipped. Move back from the microphone or lower its input gain.")
  elif interrupted:
@@ -172,6 +180,7 @@ func clear_recording() -> void:
  _stop_capture()
  stop_playback()
  recording = null
+ previous_recording = null
  level_changed.emit(METER_FLOOR_DB)
  _report("Ready. Check the microphone or record this word.")
 

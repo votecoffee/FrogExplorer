@@ -1788,11 +1788,13 @@ func check_speech(panel: Control) -> void:
  click(panel, "Play my recording")
  check(mic.playback.stream == mic.recording, "Playback uses the captured clip")
  await check_speech_playback(panel, mic, word.text)
- click(panel, "Hear both")
+ await check_speech_retakes(panel, mic, status)
+ click(panel, "Hear both takes")
  click(panel, "Next word")
- check(mic.recording == null and mic.playback.stream == null and meter.value == Microphone.METER_FLOOR_DB
-  and panel.audio_reference.stream == null and find_button(panel, "Hear both").disabled,
-  "Changing the word stops paired playback and clears the take, player and input meter")
+ check(mic.recording == null and mic.previous_recording == null and mic.playback.stream == null
+  and meter.value == Microphone.METER_FLOOR_DB and panel.audio_reference.stream == null
+  and find_button(panel, "Hear both").disabled and not panel.hear_both_takes.visible,
+  "Changing the word stops paired playback and clears both takes, the player and the input meter")
  mic._begin(test_signal(1.0), false)
  await create_timer(0.4).timeout
  click(panel, "Stop check")
@@ -1830,6 +1832,45 @@ func check_speech_playback(panel: Control, mic: Node, word: String) -> void:
  click(panel, "Stop · Example")
  check(paired.text == "Hear both" and panel.audio_reference.stream == null and mic.recording == take,
   "Stopping a pair keeps the recording and clears the playback state")
+
+func check_speech_retakes(panel: Control, mic: Node, status: Label) -> void:
+ var first: AudioStreamWAV = mic.recording
+ check(not panel.hear_both_takes.visible and mic.previous_recording == null,
+  "Comparing takes requires two recordings of the word")
+ mic._begin(test_signal(0.18), true)
+ check(panel.hear_both.disabled, "Starting another capture disables playback until the take finishes")
+ await create_timer(.42).timeout
+ click(panel, "Stop recording")
+ var second: AudioStreamWAV = mic.recording
+ check(first != second and mic.previous_recording == first and panel.hear_both_takes.is_visible_in_tree(),
+  "A usable second recording keeps the first for comparison")
+ click(panel, "Hear both takes")
+ check(panel.hear_both_takes.text == "Stop · Earlier take" and panel.audio_reference.stream == first,
+  "Comparing takes plays the earlier recording first")
+ var deadline := Time.get_ticks_msec() + 4000
+ while panel.hear_both_takes.text == "Stop · Earlier take" and Time.get_ticks_msec() < deadline:
+  await process_frame
+ check(panel.hear_both_takes.text == "Stop · Latest take" and panel.audio_reference.stream == second,
+  "The latest recording follows the earlier one")
+ click(panel, "Hear both")
+ check(panel.hear_both_takes.text == "Hear both takes" and panel.hear_both.text == "Stop · Example",
+  "Switching to the example and latest take stops the take-to-take playback")
+ mic._begin(test_signal(0.0), true)
+ await create_timer(.36).timeout
+ click(panel, "Stop recording")
+ check(mic.recording == second and mic.previous_recording == first and not panel.hear_both_takes.disabled
+  and "Your last take is still available" in status.text,
+  "A silent retry keeps both recordings and reports that the last take is available")
+ mic._begin(test_signal(.18), true)
+ await create_timer(.09).timeout
+ click(panel, "Stop recording")
+ check(mic.recording == second and mic.previous_recording == first and "Recording was too short" in status.text,
+  "A short retry keeps both recordings and reports its duration problem")
+ mic._begin(test_signal(.27), true)
+ await create_timer(.42).timeout
+ click(panel, "Stop recording")
+ check(mic.recording != null and mic.recording != second and mic.previous_recording == second,
+  "A third usable recording rolls the comparison forward to the latest two takes")
 
 func check_pronunciation_model(panel: Control, mic: Node, analysis: Label) -> void:
  if not panel.pronunciation.available():

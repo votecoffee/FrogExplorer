@@ -465,9 +465,11 @@ past the garden, up the ramp, and across to **Lantern Lookout**. Press
 **F5 / A** by the reading bench to open Story Trail.
 In the optional Speech Laboratory, select your microphone and use **Check mic**
 to see the input level without keeping a recording. Choose **Record**, then
-**Hear both** to play the reference followed by your take. **Next word**
-cycles through the selected pattern. The lab clears audio when you switch
-words or leave the screen. The optional local analyzer compares the expected
+**Hear both** to play the reference followed by your take. Record the word
+again to enable **Hear both takes**, which plays the earlier take and then
+the latest. **Next word** cycles through the selected pattern. The lab
+clears both takes when you switch words or leave the screen.
+The optional local analyzer compares the expected
 sounds with what Pasketti Phonetic or OpenPronounce heard. **Compare both**
 shows the OpenPronounce reading first while Pasketti processes the same take.
 **Cancel analysis** keeps the recording and any result already shown.
