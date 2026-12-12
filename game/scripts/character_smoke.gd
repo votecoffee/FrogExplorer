@@ -178,17 +178,25 @@ func check_retriever(pilot: FrogPilot) -> void:
  check(dog.coat.skin!=null and dog.coat.skin.get_bind_count()==skeleton.get_bone_count()
   and carpus>=0 and hock>=0 and skeleton.get_bone_name(skeleton.get_bone_parent(carpus))=="LeftForearm"
   and skeleton.get_bone_name(skeleton.get_bone_parent(hock))=="RightTibia"
-  and skeleton.get_bone_parent(skeleton.find_bone("RightFemur"))==skeleton.find_bone("Pelvis"),
-  "The textured retriever is skinned to a parented rig with separate wrists, hocks and pelvis")
+  and skeleton.get_bone_parent(skeleton.find_bone("RightFemur"))==skeleton.find_bone("Pelvis")
+  and skeleton.get_bone_parent(skeleton.find_bone("LeftHumerus"))==skeleton.find_bone("LeftScapula")
+  and skeleton.get_bone_parent(skeleton.find_bone("RightHumerus"))==skeleton.find_bone("RightScapula"),
+  "The retriever skin follows articulated shoulder blades, wrists, hocks and pelvis")
  var start := pilot.position
  var initial_gait := dog.gait
  var holds_foot := false
+ var blades_counter_rotate := false
+ var left_blade := skeleton.find_bone("LeftScapula")
+ var right_blade := skeleton.find_bone("RightScapula")
  var previous_paws := PackedVector3Array()
  for leg in dog.legs:previous_paws.append(leg.paw.global_position)
  var previous_position := pilot.global_position
  key(KEY_W)
  for tick in 48:
   await physics_frame
+  var left_pitch := skeleton.get_bone_pose_rotation(left_blade).get_euler().x
+  var right_pitch := skeleton.get_bone_pose_rotation(right_blade).get_euler().x
+  blades_counter_rotate = blades_counter_rotate or minf(left_pitch,right_pitch)<-.035 and maxf(left_pitch,right_pitch)>.035
   for index in dog.legs.size():
    var leg: Dictionary = dog.legs[index]
    var paw: Vector3 = leg.paw.global_position
@@ -201,6 +209,7 @@ func check_retriever(pilot: FrogPilot) -> void:
  check(pilot.position.distance_to(start)>.13 and not is_equal_approx(dog.gait,initial_gait),
   "The retriever moves and cycles its gait with the normal movement controls")
  check(holds_foot,"A retriever paw holds its world position while the body moves through stance")
+ check(blades_counter_rotate,"The shoulder blades glide in opposite directions during the stride")
  check_retriever_footfalls(dog)
  pilot.reset_position()
  await wait(.23)
@@ -242,11 +251,19 @@ func check_retriever_bound(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) 
  var reached := false
  var fore_first := false
  var absorbed := false
+ var max_stretch := 0.0
+ var skeleton := dog.limb_skeleton
  key(KEY_SPACE);key(KEY_SPACE,false)
  for tick in 68:
   await physics_frame
   var fore: Dictionary = dog.legs[0]
   var hind: Dictionary = dog.legs[2]
+  for leg in dog.legs:
+   for segment in range(1,4):
+    var index: int = leg.bone+segment
+    var bind_length := skeleton.get_bone_rest(index).origin.length()
+    var posed_length := skeleton.get_bone_pose_position(index).length()
+    max_stretch = maxf(max_stretch,absf(posed_length-bind_length))
   height = maxf(height,pilot.global_position.y-ground)
   match pilot.jump_phase:
    FrogPilot.JumpPhase.CROUCH:
@@ -260,6 +277,7 @@ func check_retriever_bound(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) 
    FrogPilot.JumpPhase.LANDING:
     fore_first = fore_first or (fore.contact.is_finite() and not hind.stance)
     absorbed = absorbed or (dog.body.position.y<.48 and fore.contact.is_finite())
+ check(max_stretch<.001,"The retriever keeps all leg segments at bind length through the jump and landing")
  check(loaded and launched,"The retriever loads its planted paws and pushes off with its hind legs")
  check(height>.19 and height<.38 and tucked and reached,
   "The retriever follows a low bound, tucks near the apex and reaches on descent")
