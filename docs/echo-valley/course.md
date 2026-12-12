@@ -1,0 +1,93 @@
+# Echo Valley phonics fieldbook
+
+Version 1 covers the 46 groups in the [sound and spelling inventory](phonics-coverage.md). It contains a lesson and a check for every target in this edition. The course is an original English word-reading and spelling curriculum. The 120 lesson numbers in the [Open Source Phonics index](https://www.opensourcephonics.org/120-lessons/) serve as a scope comparison. English dialects differ, and individual words can have additional spellings and pronunciations.
+
+## Start in one sitting
+
+Use the offline fieldbook on a helper’s screen. To build it from the repository run `python scripts/echo_course.py --html Echo-Valley-Fieldbook.html` with an output path outside the repository. Open the generated file locally. Choose a starting point or **All lessons → Check first**. A helper can also use the printed tables, blank paper and letter tiles. No recording, account or internet access is needed.
+
+1. Ask what the reader wants to work on. Pick one to three targets. Choose Form A unless those items are familiar. Dictate before showing any print. Hide the helper view. Stop at any sign of fatigue. Resume in the same tab or record a partial visit on paper.
+2. Use the marks below. Only follow up a target difficulty, in the same direction, before giving help. End the check before teaching. **My plan** shows the observations and suggested practice. Pin a family priority, defer a suggestion or open a lesson directly.
+3. Print or copy the plan before closing. The fieldbook keeps one learner’s results in the current tab until reload. Use a new copy for another learner. On a later date refer to the printed record and check only the relevant directions with unused material.
+4. For a child who wants to play, use one invitation. Accept gesture, action or speech. A helper can supply vocabulary or translate directions. Describe the response on paper. The Play button records an invitation to return. It carries no grade or success threshold.
+
+These checks guide practice. No grade norms, diagnostic cutoffs or equivalent form difficulty have been established. The target counts describe coverage of this design. They cannot certify a learner’s mastery.
+
+## Where to enter and how to adjust
+
+| Familiar setting | First short sample | If the reader needs support | If the sample is independent |
+| --- | --- | --- | --- |
+| Preschool | O01 shared story or O05 rhyme | Act it out or use familiar objects. Follow interest into O02–O08. | Offer O09 blending, a familiar letter or another book. |
+| Kindergarten and grade 1 | O09, LM and F001 | Separate O10 sound segmentation, a particular letter, and the act of blending. | Mix F002–007, then F016–017. |
+| Grades 2–3 | F007, F030, F043 | Check just the missed vowel or consonant. | Try F061, F079 and F095. |
+| Grades 4–5 | F050, F078, F089 | Isolate a vowel or try the two parts separately. | Add F110, F104 or F121. |
+| Grades 6–8 | F087, F110, F106 | Try F042 for open syllables, F055 for final y, or the uninflected base. | Add F120 and a new subject term. |
+| Grades 9–12 | F121, F116, F122 | Check the unstable syllable, then return to the original unmarked word. | Try F113, F123 and the water report. |
+
+Present age and topic separately from skill. Older beginners can study short vowels through a supply list or a hiking log. A young advanced reader can choose an interesting long word. Never send a reader back to the whole beginner sequence because one later pattern is difficult. A single independent turn allows a tentative move on. Leave all unseen skills open.
+
+## How to teach a target
+
+- **Oral activities O01–O12.** Model, invite a turn, then switch roles. For letter-free tasks speak sounds without an added vowel. In sound tasks accept equivalent production, counters or a demonstrated choice. Record the amount of help. Oral awareness can develop alongside print. Do not require sound deletion before word reading.
+- **Letter lessons LA–LZ.** Follow the sequence printed in the letter table. Say the target sound in the anchor word. Show both cases, trace once and point to the same sound in the second example. Cover the model. Have the learner choose or write its spelling and find it in a new name or label. For q introduce the usual pair qu. For x start with the two final sounds in box. Teach the less common readings separately in F008–010. Letter naming, sound recall and handwriting are independent observations.
+- **Word lessons F001–F125.** Start with a familiar item. Model the new decision, moving a tile for each sound or meaningful part. Read the first guided word together. Build the second from dictation. Hide print before the learner writes the independent spelling word. Reveal only the independent reading word, then read the sentence. In a spelling session cover the sentence, dictate it and reread the result. Supply any untaught words. Use context after the decoding attempt to check meaning.
+- **Repair.** Name the precise point of difficulty. Briefly model the contrast, prompt a second attempt, then remove the support. Use each chapter’s repair routine. The review link is one possible component check. Switch to a more specific letter, sound, ending or syllable when the response identifies it. Record a supported correction separately from a first attempt.
+- **Revisit.** At the next visit use fresh items in the chosen direction. Mix the pattern into another selection after intervening lessons and let the learner compose a sentence. After independent use on two occasions, move the direction to occasional review. If a difficulty repeats, use the other explanation or component and try again later. These are provisional teaching decisions.
+
+## Sequence for a beginning reader
+
+Introduce m, a, s, t, then i, p and n with the first short words. Add f, o, d, r, h, l, b, u, c, k, e and the remaining letters in the supplied order. Mix one new spelling with known ones. Begin with *am, at, sat, mat*, then *it, sit, pin, nap*. Only give a word independently after introducing its component spellings. Move a later word or a complex spelling into a helper turn when needed.
+
+The numbers are stable addresses. One suggested progression is F001–007, F010, F008–009, F011–032, F040–049, F033–039, F050–087 and F088–123. Bring common words F124–125 into the first passages that need them. Bring simple endings F097–103 forward as soon as their bases are familiar. Return to less common readings after the most useful spelling is steady. Place *-all, -oll, -ull* and open syllables before longer-word division. Give each pronunciation its own practice before mixing alternatives.
+
+## Cumulative reading and spelling
+
+Read each line after its listed targets and earlier patterns. Model the words in the support column first unless independently known. Check any additional unfamiliar words before asking for independent work. On a later visit dictate the indicated phrase without a model. The chapter selections in the fieldbook are richer, supported texts. For these, provide untaught words, mark assistance, reread for phrasing, then discuss the evidence question. Keep understanding, oral accuracy, fluency and spelling on separate lines.
+
+| After | Short cumulative reading | Supply as needed | Dictate later |
+| --- | --- | --- | --- |
+| First seven letters | Sam sat. Tim sat. Sam taps. | Names and final s | Tim sat |
+| F007 | A pup dug in mud. A red hen ran. It hid in a hut. | A, a | a red hen |
+| F017 | A fish hid in a shell. A chick ran at it. The fish swam off. | The, chick, swam | a fish hid |
+| F032 | A gust hit the tent. A branch fell. Stan held the tent flap shut. | the, Stan | a tent flap |
+| F049 | Kate rode a bike. A stone hit the rim. Kate got off to check it. | Kate, a, the, to | check the rim |
+| F062 | A seed fell in the rain. A green stem came up. A snail slid past it. | a, the | a green stem |
+| F077 | A brown owl sat on a branch. It saw a mouse. The mouse ran down a drain. | a, the | a brown owl |
+| F087 | The storm hit the shore. A bird hid in a dark barn. At dawn, it flew out. | the, a | a dark barn |
+| F096 | At sunset, a rabbit sat by a picnic basket. A bottle fell. The rabbit ran. | by, a, the | a picnic basket |
+| F109 | The scouts stopped and checked the map. They spotted tracks and followed them. | scouts, and, they, followed | checked the map |
+| F119 | We unpacked the kit. A careful inspection revealed a broken part. We requested a replacement. | inspection, revealed, requested | a careful inspection |
+| F123 | A meter recorded a sudden rise. An independent team repeated the measurement. Its report questioned the first reading. | recorded, independent, measurement, questioned | repeated the measurement |
+
+For older readers, finish with one of the existing [field notes](curriculum.md#field-notes), the [route comparison or water report](pathways.md), a workplace direction or a course text. Have the learner identify a new word containing the same feature, read it outside the sentence and write a related form in a new claim.
+
+## Assessment and decision key
+
+**Use a private key.** The first item in a pair is the initial prompt. Reserve the second for a follow-up after H. Say a spelling target, its context phrase and the target again. Accept a spoken sequence of letters, tiles, paper or typing without prediction. Show each reading target on its own without pictures, sound cues or visible chunks. Allow natural variation in stress, vowel mergers, r, wh and speech production. If pronunciation, unfamiliar vocabulary, device use or unclear directions prevent interpretation, leave the result open.
+
+For a letter prompt, supply its sound in the listed word. Accept a plausible spelling if the sound is ambiguous. Clarify which word is intended before attributing a letter-specific problem. On a separate turn show just the printed case and ask for its common sound. Try the other case if needed. Never infer a letter deficit from two different letters. Confirm a case-specific miss in that case on another occasion.
+
+| Mark or combination | Interpretation and action |
+| --- | --- |
+| I | Independent, including spontaneous correction. Move on provisionally. |
+| H | The named feature needed help after an attempt. Try the second item before teaching. |
+| O | Different or unclear error. Check that component separately. |
+| S | Skipped, inaccessible, predicted by an aid or cued before the attempt. No inference. |
+| R | Seen, modeled or rehearsed. Useful practice only. |
+| H then H | Suggest only the affected direction when the same feature was difficult twice. For a different feature mark O on the second turn. |
+| H then I, O, S, R or no response | Keep open for a later observation. Preserve earlier choices. |
+| P | Shared play invitation. Describe what happened without a score. |
+
+For example, *payed* for *paid* preserves long A but misses the intended spelling. Mark H on F050 spelling. *Pait* keeps ai, so mark O and inspect the final consonant separately. Two difficulties with unrelated members of F052 cannot establish a problem with eigh. A correctly read possessive may sound identical to a plural. Ask about the owner and check spelling from context before drawing a conclusion.
+
+**Narrow checks.** Use the 55 contrast cards to isolate alternatives. Dictate before reading and accept other appropriate speech variants. For the word *read* provide the tense context. A prompt repeating a base or a printed word is a word-specific memory check. The 96 optional invented strings test blending on 24 selected patterns. Read them aloud as unfamiliar labels, accept plausible readings, and use the suggested rhymes or parts privately. Replace a familiar name or real word with another unused item. Keep invented reading observations separate from real-word spelling.
+
+**Prior exposure.** The offline tool tracks opened prompts and practice displays during the tab session. Check the printed record, prior game activities, stories, examples, extra cards and outside practice yourself. If an item is familiar, use Seen before or an unused equivalent on paper. A rehearsal can never establish independent transfer. When both forms are spent, choose new comparable words from the learner’s text and record them separately. Never treat exhausted forms as proof of mastery.
+
+**Record to keep.** On paper use date, setting, ID, form, direction, first and follow-up observations, cue or access support, exact feature, next focus and next review. Keep at most two active goals, prioritizing family choices and then repeated needs in both directions. Defer the rest. If a later visit changes the picture, discuss whether to keep or defer each goal. Avoid storing names or sensitive reports in the game.
+
+## Files and source notes
+
+The [teaching data](course.json) and [private assessment data](checks.json) are paired by stable IDs. The check includes a crosswalk for all 30 earlier activities. The [helper template](helper.html) receives both files when built. The [game integration guide](game-guide.md) describes the separate Godot work.
+
+The [IES foundational reading guide](https://ies.ed.gov/ncee/wwc/PracticeGuide/21) informs sound-to-print work and practice in connected text. The [grades 4–9 intervention guide](https://ies.ed.gov/ncee/wwc/PracticeGuide/29) informs longer-word decoding and purposeful rereading. The [UFLI toolbox](https://ufli.education.ufl.edu/foundations/toolbox/) and [Reading Universe](https://readinguniverse.org/explore-teaching-topics/word-recognition/phonics) are references for sequence and instruction. This edition uses original prompts and passages. Educator review and learner trials remain necessary to evaluate item difficulty, accessibility and the suggested decision rules.

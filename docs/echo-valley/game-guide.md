@@ -1,0 +1,143 @@
+# Echo Valley game implementation guide
+
+**For the ROS 2 frog developer** · Start from the Word Study Check in commit `4d0c0cd`. This guide describes the next work. The current game runs the small U03/U07 pilot. The full course runs separately in the helper fieldbook. Keep the current game playable during each step.
+
+## Reproduce the reference behavior
+
+From the repository root run the following commands. In PowerShell the second command stages an offline copy in the current user's temporary folder.
+
+```powershell
+python -B scripts/echo_course.py
+python -B scripts/echo_course.py --html "$env:TEMP\Echo-Valley-Fieldbook.html"
+```
+
+With Node available, run `node tests/echo_course_helper.cjs "$env:TEMP\Echo-Valley-Fieldbook.html"` to exercise the embedded session logic against a simulated page. Test focus and layout in a browser separately.
+
+Open the generated file. Choose Word study. Select only F050 and F089. Choose Form A and both directions. Mark F050 spelling H then H, F089 spelling I, F050 reading I and F089 reading H then H. Continue after the optional break. Expect F050 spelling and F089 reading, each with its own reason. Open the lesson and use My plan to return. Repeat the form. Repeated items are rehearsal. The page is a reference for content, helper turns and recommendations. Its memory lasts only until reload. Godot should persist drafts and choices per player.
+
+## Source of truth and delivery
+
+| File under docs/echo-valley | Purpose |
+| --- | --- |
+| [course.json](course.json) | Teaching content with stable IDs, 12 oral activities, 26 letters, 125 word lessons, 12 chapter readings, 46 groups and 120 source index references |
+| [checks.json](checks.json) | Six starting samples, crosswalk from the 30 original pilot units, paired prompts, dictation contexts, optional invented words and contrast cards |
+| [course.md](course.md) | Administration, specific teaching decisions, practice order, cumulative reading and interpretation |
+| [helper.html](helper.html) | Offline reference template. The [build script](../../scripts/echo_course.py) embeds both data files. No game code depends on the browser. |
+
+1. Run the validator before importing. Both files must have integer version 1. Add a build step that copies the validated pair together into a game data subdirectory such as `res://data/echo_course/`. Compare source and packaged hashes in a test. The current docs folder is outside Godot’s resource root. Never assume a relative path to docs survives export.
+2. Include the two raw JSON files explicitly in the export or import them as resources and test that same path in the exported game. Keep the authoring files canonical. Exclude draft screen state, names, results and source PDFs from the package.
+3. Add a small RefCounted catalogue beside [the lesson loader](../../game/scripts/activities/echo_valley_lessons.gd). Validate types, supported versions, unique IDs, lookups and nonempty prompts once at load. Index by ID. Preserve the on-disk order for browsing. Keep the 16 existing lesson records, ten starter positions and generated checks intact. On malformed data disable only the expanded route with a clear local error.
+4. Keep keys separate from display objects. The helper needs private screens. The learner should never see unasked items, spelling answers, rhyme anchors, support text or a predicted correct answer in tooltips, subtitles, accessibility labels or logs.
+
+## Data contract
+
+Use string IDs unchanged. A group such as V07 covers a family. A lesson such as F050 identifies one decision. An item identifies a single presentation. A setting selects tone and subject matter independently from those IDs.
+
+| Lookup | Behavior |
+| --- | --- |
+| `course.groups[group]` | Show the family name in the helper view. References are curriculum comparisons. Never use them to place a learner. |
+| `course.oral[]` and `checks.oral[id][form]` | O01–O12. Model a shared activity. Each form supplies two prompts with observation keys. Offer one or both. Preserve a voluntary play invitation separately from formal checks. |
+| `course.letters[]` and `checks.letters[id][form]` | LA–LZ. Use print, model, guide and part. Spell prompts are private anchor words. Ask for the identified sound’s spelling. Read prompts are single letters in alternating case. Treat qu and final x explicitly. Track the particular case and direction. |
+| `course.lessons[]` | F001–F125 carry chapter, group, title, model, guided pair, independent read and spell words, sentence and suggested component review ID. Review is optional. Each chapter ID is a two-character string. |
+| `course.chapters[]` | Present start, repair, text title and passage. Ask the question after reading. Evidence is a helper cue. Store passage understanding separately from decoding. |
+| `checks.starts[setting]` | Choose a short subset from play, first, patterns, study, families or academic. Let the helper add or remove targets. Do not run all 163 in sequence. |
+| `checks.words[id][form]` | Each form A/B contains spell and read arrays. Spell entries contain word and context. Read entries are strings. Index 0 starts and index 1 follows a target difficulty. |
+| `checks.novel[id][form]` | Optional on 24 targets. Two invented labels per form each have a private rhyme or word-part anchor. Accept reasonable alternatives. Record separately from ordinary reading. |
+| `checks.contrasts[]` | D01–D55 each point to a lesson and contain A/B objects with spell, context and read. Use to isolate alternatives. A single example cannot confirm a pattern. Mark repeats and shared bases. |
+| `checks.pilot[legacyId]` | Candidate lesson IDs. Keep original observations under their original IDs. Multiple suggestions require a helper choice. Never copy an old result into every mapped lesson. |
+
+Example input from F050 A follows. Its second spelling prompt is conditional. After spelling, switch to the reading word without showing the helper’s teaching note.
+
+```json
+{
+  "spell": [
+    {"word": "paid", "context": "paid the fee"},
+    {"word": "paint", "context": "wet paint"}
+  ],
+  "read": ["main", "faint"]
+}
+```
+
+## Suggested game changes in order
+
+### 1. Add a small independent loader and exercise one route
+
+Add an optional course entry beside Word Study Check in [the Learning Center panel](../../game/scripts/activities/echo_valley_panel.gd). Keep the existing check available. Build F050 and F089 with private dictation and unmarked reading prompts. Use the existing panel’s focus, Back, helper reveal and confirmation patterns. No audio or microphone dependency.
+
+| Course result | Existing destination | What still needs the course panel |
+| --- | --- | --- |
+| F050 read or spell | `decode / long-a-ai` or `dictation / long-a-ai` | Model, supported practice, sentence and later transfer |
+| F088 closed compounds | `syllables / decode-closed` for relevant examples | Compound spelling and words containing other syllable types |
+| F089 two closed parts | The compound route can provide easier practice | Teach noncompound words such as rabbit directly. The compound activity cannot establish this result. |
+| F091 mixed final e | `syllables / decode-closed-silent-e` for compatible items | Generalization beyond the available examples |
+| F110 prefix work | `syllables / decode-prefix-ing` for a matching subset | Other prefixes, contrasts, spelling and whole-word application |
+
+For each link verify the actual activity and topic exist at runtime. Only call `add_study_focus(activity, topic)` for an accepted valid pair. Store course-only goals separately. Do not pass F IDs to the legacy topic list or silently send an unsupported spelling goal to reading.
+
+### 2. Build the adaptive session as a pure state machine
+
+Reuse the responsibilities of [the pilot check](../../game/scripts/activities/echo_valley_word_check.gd) in a separate versioned course session. The pilot’s used-forms list applies to the pilot. With a large bank, opening a single lesson cannot consume every other lesson’s Form A.
+
+```text
+choose setting, targets, form and directions
+queue play invitations, then all dictations, then all reading prompts
+for each target and direction
+    reserve the next item for this attempt when actually presented
+    mark earlier exposure as rehearsal or offer an unused equivalent
+    record I, H, O or S on the first unaided response
+    after H alone, offer the same feature and direction on a different item
+    require helper confirmation of the same feature before counting H twice
+    offer a pause after two consecutive difficulties
+finish only completed observations and keep untouched history
+show suggested activities, review evidence and unobserved directions
+wait for the family to accept, reorder, defer or choose something else
+```
+
+An identity such as `course.1.F050.A.spell.0` is stable across devices. Also keep a normalized surface-word history per player across practice, stories, choices and alternate forms. Preserve internal apostrophes and hyphens. A suffix or a different form ID alone cannot prove novelty. For a visible interruption preserve the reserved item in its draft. Resuming it is the same attempt. Abandoning a draft retains exposure without adding a new result.
+
+Use I for independent work including spontaneous correction, H for a target difficulty, O for a different difficulty and S for skipped or inaccessible work. Keep rehearsal as a separate flag. Never treat text inequality as a target-specific error. Use two H responses on the same confirmed feature in one direction for a suggestion. Mixed responses go to review. No automatic placement from supports, gestures, related words or story comprehension. Keep at most two active units, family selections first, then needs in both directions, then single directions in selected order. Merge directions visually and keep both tasks.
+
+### 3. Save and resume per player
+
+Extend [the progress journal](../../game/scripts/activities/echo_valley_progress.gd) with a new optional section, for example the following initial shape. Leave the pilot’s `word_check` section unchanged.
+
+```json
+{
+  "course_v1": {
+    "version": 1,
+    "setting": "study",
+    "draft": {},
+    "exposures": {},
+    "observations": {},
+    "selected": [],
+    "reviews": []
+  }
+}
+```
+
+Persist attempt ID, item ID, content version, direction, marks, assistance, timestamp, selected lesson and evidence link. Save before a player switch, on each mark, on leaving a draft and on acceptance. Follow the journal's existing save error handling. Never acknowledge a save that failed. Keep raw responses optional and local. Omit them from general exports. Continue using the selected [player slot](../../game/scripts/player_saves.gd). No new registry or movement of Player 1.
+
+On restore, validate every ID, type and mark sequence. Quarantine an unsupported section without erasing the rest of the journal. A cancelled retake, an incomplete direction or a rehearsal preserves the prior completed result. A later independent reading result may coexist with a spelling need. Never merge attempts to obtain two H marks.
+
+### 4. Add teaching, transfer and presentation
+
+Render model → guided turn → independent attempt → connected sentence → later check. Give first-attempt feedback, show the relevant repair and let the learner reassemble the complete word. Separate first attempt, cue, retry, known item and later transfer. Preserve existing game rewards, checkpoints and due reviews. A check never changes reward totals.
+
+Add O01 and O05 without typing, LM and LQ for letter behavior, F016 for a digraph, F061 for vowel choice, F106 for suffix changes and F122 for stress shifts. Verify each with a young and an older presentation. Expand to all IDs via data. Keep optional invented words and contrast keys in private helper controls. Offer practice without assessment when no helper is available. Include a way back to the reader’s chosen report after an earlier skill.
+
+## Acceptance tests for the game developer
+
+| Test | Expected result |
+| --- | --- |
+| Remove one reference, one key or a lesson destination in a fixture | Content validation fails with a useful ID. Existing menus still load. |
+| Run the F050 and F089 trace above | Two separate suggestions, one per direction. Neither is pinned without selection. |
+| F050 spelling H then I, H then O, skipped or first H alone | Review or incomplete. No automatic assignment. |
+| Two different F052 alternatives cause trouble | Confirm no specific eigh recommendation without repeated evidence for it. |
+| Read confidently but misunderstand a report | Offer meaning support. No saved phonics deficit. |
+| Open F050 A and later F061 A | F061 stays available. A surfaced word in a different mode is still flagged. |
+| Resume a draft, cancel it, switch slots, restart | Correct player and prompt. Earlier results preserved. No cross-player exposure. |
+| Older journal, invalid course data, simulated write failure | No lost progress or false confirmation. |
+| Preschool exit and teen foundational practice | No forced reading, grade label, appearance change or loss of advanced work. |
+| Exported game with no docs folder, network or microphone | All keys load. Every accepted goal launches a relevant activity or explicit helper route. |
+
+Run `python -B scripts/echo_course.py`, `python -B -m unittest discover -s tests -v` and `python -B scripts/repo_check.py`. Extend [Echo Valley smoke tests](../../game/scripts/activities/echo_valley_smoke.gd) and [save-slot tests](../../game/scripts/player_saves_smoke.gd) with the cases above. Run the repository's isolated Godot smoke and installer tests before shipping. Check controller focus, privacy, legibility, small viewports and Pi performance separately. Educator review, form comparison and actual learner trials remain release evidence to collect.

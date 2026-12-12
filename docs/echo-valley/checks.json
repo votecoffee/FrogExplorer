@@ -1,0 +1,6620 @@
+{
+  "version": 1,
+  "starts": {
+    "play": [
+      "O01",
+      "O05",
+      "O07",
+      "O02"
+    ],
+    "first": [
+      "O09",
+      "O10",
+      "LM",
+      "LA",
+      "F001",
+      "F003",
+      "F016"
+    ],
+    "patterns": [
+      "F007",
+      "F030",
+      "F043",
+      "F061",
+      "F079",
+      "F095"
+    ],
+    "study": [
+      "F050",
+      "F078",
+      "F089",
+      "F110",
+      "F104",
+      "F121"
+    ],
+    "families": [
+      "F087",
+      "F110",
+      "F106",
+      "F120"
+    ],
+    "academic": [
+      "F121",
+      "F116",
+      "F122",
+      "F113",
+      "F123"
+    ]
+  },
+  "pilot": {
+    "K01": [
+      "LA",
+      "LB",
+      "LC",
+      "LD",
+      "LE",
+      "LF",
+      "LG",
+      "LH",
+      "LI",
+      "LJ",
+      "LK",
+      "LL",
+      "LM",
+      "LN",
+      "LO",
+      "LP",
+      "LQ",
+      "LR",
+      "LS",
+      "LT",
+      "LU",
+      "LV",
+      "LW",
+      "LX",
+      "LY",
+      "LZ"
+    ],
+    "K02": [
+      "F002"
+    ],
+    "K03": [
+      "F003"
+    ],
+    "K04": [
+      "F016"
+    ],
+    "B01": [
+      "F030"
+    ],
+    "B02": [
+      "F061"
+    ],
+    "B03": [
+      "F079"
+    ],
+    "B04": [
+      "F095"
+    ],
+    "U01": [
+      "F022",
+      "F023",
+      "F024"
+    ],
+    "U02": [
+      "F043"
+    ],
+    "U03": [
+      "F050"
+    ],
+    "U04": [
+      "F078"
+    ],
+    "U05": [
+      "F031"
+    ],
+    "U06": [
+      "F032"
+    ],
+    "U07": [
+      "F088",
+      "F089"
+    ],
+    "U08": [
+      "F103",
+      "F110"
+    ],
+    "U09": [
+      "F104"
+    ],
+    "U10": [
+      "F121"
+    ],
+    "M01": [
+      "F087",
+      "F096"
+    ],
+    "M02": [
+      "F110"
+    ],
+    "M03": [
+      "F106"
+    ],
+    "M04": [
+      "F120"
+    ],
+    "H01": [
+      "F121"
+    ],
+    "H02": [
+      "F116"
+    ],
+    "H03": [
+      "F122"
+    ],
+    "H04": [
+      "F113"
+    ],
+    "P01": [
+      "O01"
+    ],
+    "P02": [
+      "O05"
+    ],
+    "P03": [
+      "O07"
+    ],
+    "P04": [
+      "O02"
+    ]
+  },
+  "oral": {
+    "O01": {
+      "A": [
+        {
+          "prompt": "A fox took a stick. It hid the stick. What did it take?",
+          "key": "stick"
+        },
+        {
+          "prompt": "A bird found a seed. It flew home. What happened first?",
+          "key": "found a seed"
+        }
+      ],
+      "B": [
+        {
+          "prompt": "A dog carried a ball. It slept. What did it carry?",
+          "key": "ball"
+        },
+        {
+          "prompt": "Rain fell. A puddle formed. What happened first?",
+          "key": "rain fell"
+        }
+      ]
+    },
+    "O02": {
+      "A": [
+        {
+          "prompt": "Point to the words on a page.",
+          "key": "print"
+        },
+        {
+          "prompt": "Where would we start this line in English?",
+          "key": "left end"
+        }
+      ],
+      "B": [
+        {
+          "prompt": "Show me the picture and then the writing.",
+          "key": "picture then print"
+        },
+        {
+          "prompt": "Where does my finger go after the first word?",
+          "key": "next word on the right"
+        }
+      ]
+    },
+    "O03": {
+      "A": [
+        {
+          "prompt": "Tap once per word in Fish swim.",
+          "key": "2"
+        },
+        {
+          "prompt": "Tap once per word in We saw birds.",
+          "key": "3"
+        }
+      ],
+      "B": [
+        {
+          "prompt": "Tap once per word in Plants grow.",
+          "key": "2"
+        },
+        {
+          "prompt": "Tap once per word in It can fly.",
+          "key": "3"
+        }
+      ]
+    },
+    "O04": {
+      "A": [
+        {
+          "prompt": "Join sun and shine.",
+          "key": "sunshine"
+        },
+        {
+          "prompt": "Tap banana.",
+          "key": "3"
+        }
+      ],
+      "B": [
+        {
+          "prompt": "Join rain and bow.",
+          "key": "rainbow"
+        },
+        {
+          "prompt": "Tap tiger.",
+          "key": "2"
+        }
+      ]
+    },
+    "O05": {
+      "A": [
+        {
+          "prompt": "Which ends like cat, hat or fin?",
+          "key": "hat"
+        },
+        {
+          "prompt": "Offer a rhyme for moon.",
+          "key": "spoon or any rhyme"
+        }
+      ],
+      "B": [
+        {
+          "prompt": "Which ends like tree, cup or bee?",
+          "key": "bee"
+        },
+        {
+          "prompt": "Offer a rhyme for light.",
+          "key": "kite or any rhyme"
+        }
+      ]
+    },
+    "O06": {
+      "A": [
+        {
+          "prompt": "Join s and un.",
+          "key": "sun"
+        },
+        {
+          "prompt": "Join f and ish.",
+          "key": "fish"
+        }
+      ],
+      "B": [
+        {
+          "prompt": "Join r and ock.",
+          "key": "rock"
+        },
+        {
+          "prompt": "Join b and oat.",
+          "key": "boat"
+        }
+      ]
+    },
+    "O07": {
+      "A": [
+        {
+          "prompt": "What starts like moon, mat or fish?",
+          "key": "mat"
+        },
+        {
+          "prompt": "First sound in red?",
+          "key": "r"
+        }
+      ],
+      "B": [
+        {
+          "prompt": "What starts like fan, fox or tree?",
+          "key": "fox"
+        },
+        {
+          "prompt": "First sound in nest?",
+          "key": "n"
+        }
+      ]
+    },
+    "O08": {
+      "A": [
+        {
+          "prompt": "Last sound in bus?",
+          "key": "s"
+        },
+        {
+          "prompt": "Middle sound in map?",
+          "key": "short a"
+        }
+      ],
+      "B": [
+        {
+          "prompt": "Last sound in bell?",
+          "key": "l"
+        },
+        {
+          "prompt": "Middle sound in sit?",
+          "key": "short i"
+        }
+      ]
+    },
+    "O09": {
+      "A": [
+        {
+          "prompt": "Join m a t.",
+          "key": "mat"
+        },
+        {
+          "prompt": "Join f l a g.",
+          "key": "flag"
+        }
+      ],
+      "B": [
+        {
+          "prompt": "Join r u n.",
+          "key": "run"
+        },
+        {
+          "prompt": "Join s l i p.",
+          "key": "slip"
+        }
+      ]
+    },
+    "O10": {
+      "A": [
+        {
+          "prompt": "Push a counter per sound in fit.",
+          "key": "f i t"
+        },
+        {
+          "prompt": "Separate the sounds of best.",
+          "key": "b e s t"
+        }
+      ],
+      "B": [
+        {
+          "prompt": "Separate the sounds of mud.",
+          "key": "m u d"
+        },
+        {
+          "prompt": "Separate the sounds of crisp.",
+          "key": "k r i s p"
+        }
+      ]
+    },
+    "O11": {
+      "A": [
+        {
+          "prompt": "Add s before top.",
+          "key": "stop"
+        },
+        {
+          "prompt": "Say smile without the first sound.",
+          "key": "mile"
+        }
+      ],
+      "B": [
+        {
+          "prompt": "Add s before pin.",
+          "key": "spin"
+        },
+        {
+          "prompt": "Say plane without its first sound.",
+          "key": "lane"
+        }
+      ]
+    },
+    "O12": {
+      "A": [
+        {
+          "prompt": "Change the start of sun to r.",
+          "key": "run"
+        },
+        {
+          "prompt": "In cat replace the last sound with p.",
+          "key": "cap"
+        }
+      ],
+      "B": [
+        {
+          "prompt": "Change the start of fin to p.",
+          "key": "pin"
+        },
+        {
+          "prompt": "In sit replace the vowel with short a.",
+          "key": "sat"
+        }
+      ]
+    }
+  },
+  "letters": {
+    "LM": {
+      "A": {
+        "spell": [
+          "map",
+          "mitt"
+        ],
+        "read": [
+          "m",
+          "M"
+        ]
+      },
+      "B": {
+        "spell": [
+          "mouse",
+          "man"
+        ],
+        "read": [
+          "M",
+          "m"
+        ]
+      }
+    },
+    "LA": {
+      "A": {
+        "spell": [
+          "ax",
+          "ash"
+        ],
+        "read": [
+          "a",
+          "A"
+        ]
+      },
+      "B": {
+        "spell": [
+          "at",
+          "add"
+        ],
+        "read": [
+          "A",
+          "a"
+        ]
+      }
+    },
+    "LS": {
+      "A": {
+        "spell": [
+          "sand",
+          "soup"
+        ],
+        "read": [
+          "s",
+          "S"
+        ]
+      },
+      "B": {
+        "spell": [
+          "seal",
+          "sip"
+        ],
+        "read": [
+          "S",
+          "s"
+        ]
+      }
+    },
+    "LT": {
+      "A": {
+        "spell": [
+          "ten",
+          "tip"
+        ],
+        "read": [
+          "t",
+          "T"
+        ]
+      },
+      "B": {
+        "spell": [
+          "tub",
+          "toy"
+        ],
+        "read": [
+          "T",
+          "t"
+        ]
+      }
+    },
+    "LI": {
+      "A": {
+        "spell": [
+          "itch",
+          "if"
+        ],
+        "read": [
+          "i",
+          "I"
+        ]
+      },
+      "B": {
+        "spell": [
+          "in",
+          "ill"
+        ],
+        "read": [
+          "I",
+          "i"
+        ]
+      }
+    },
+    "LP": {
+      "A": {
+        "spell": [
+          "pen",
+          "pop"
+        ],
+        "read": [
+          "p",
+          "P"
+        ]
+      },
+      "B": {
+        "spell": [
+          "pet",
+          "pot"
+        ],
+        "read": [
+          "P",
+          "p"
+        ]
+      }
+    },
+    "LN": {
+      "A": {
+        "spell": [
+          "nap",
+          "nut"
+        ],
+        "read": [
+          "n",
+          "N"
+        ]
+      },
+      "B": {
+        "spell": [
+          "nod",
+          "nest"
+        ],
+        "read": [
+          "N",
+          "n"
+        ]
+      }
+    },
+    "LF": {
+      "A": {
+        "spell": [
+          "foot",
+          "fin"
+        ],
+        "read": [
+          "f",
+          "F"
+        ]
+      },
+      "B": {
+        "spell": [
+          "fox",
+          "fig"
+        ],
+        "read": [
+          "F",
+          "f"
+        ]
+      }
+    },
+    "LO": {
+      "A": {
+        "spell": [
+          "odd",
+          "on"
+        ],
+        "read": [
+          "o",
+          "O"
+        ]
+      },
+      "B": {
+        "spell": [
+          "otter",
+          "olive"
+        ],
+        "read": [
+          "O",
+          "o"
+        ]
+      }
+    },
+    "LD": {
+      "A": {
+        "spell": [
+          "dip",
+          "desk"
+        ],
+        "read": [
+          "d",
+          "D"
+        ]
+      },
+      "B": {
+        "spell": [
+          "dish",
+          "dot"
+        ],
+        "read": [
+          "D",
+          "d"
+        ]
+      }
+    },
+    "LR": {
+      "A": {
+        "spell": [
+          "rug",
+          "rain"
+        ],
+        "read": [
+          "r",
+          "R"
+        ]
+      },
+      "B": {
+        "spell": [
+          "ring",
+          "run"
+        ],
+        "read": [
+          "R",
+          "r"
+        ]
+      }
+    },
+    "LH": {
+      "A": {
+        "spell": [
+          "hen",
+          "hand"
+        ],
+        "read": [
+          "h",
+          "H"
+        ]
+      },
+      "B": {
+        "spell": [
+          "hill",
+          "hut"
+        ],
+        "read": [
+          "H",
+          "h"
+        ]
+      }
+    },
+    "LL": {
+      "A": {
+        "spell": [
+          "lip",
+          "lock"
+        ],
+        "read": [
+          "l",
+          "L"
+        ]
+      },
+      "B": {
+        "spell": [
+          "lamp",
+          "log"
+        ],
+        "read": [
+          "L",
+          "l"
+        ]
+      }
+    },
+    "LB": {
+      "A": {
+        "spell": [
+          "bed",
+          "bat"
+        ],
+        "read": [
+          "b",
+          "B"
+        ]
+      },
+      "B": {
+        "spell": [
+          "bell",
+          "bin"
+        ],
+        "read": [
+          "B",
+          "b"
+        ]
+      }
+    },
+    "LU": {
+      "A": {
+        "spell": [
+          "uncle",
+          "us"
+        ],
+        "read": [
+          "u",
+          "U"
+        ]
+      },
+      "B": {
+        "spell": [
+          "umpire",
+          "umbrella"
+        ],
+        "read": [
+          "U",
+          "u"
+        ]
+      }
+    },
+    "LC": {
+      "A": {
+        "spell": [
+          "cub",
+          "cup"
+        ],
+        "read": [
+          "c",
+          "C"
+        ]
+      },
+      "B": {
+        "spell": [
+          "cap",
+          "can"
+        ],
+        "read": [
+          "C",
+          "c"
+        ]
+      }
+    },
+    "LK": {
+      "A": {
+        "spell": [
+          "kit",
+          "kid"
+        ],
+        "read": [
+          "k",
+          "K"
+        ]
+      },
+      "B": {
+        "spell": [
+          "keeper",
+          "king"
+        ],
+        "read": [
+          "K",
+          "k"
+        ]
+      }
+    },
+    "LE": {
+      "A": {
+        "spell": [
+          "elf",
+          "edge"
+        ],
+        "read": [
+          "e",
+          "E"
+        ]
+      },
+      "B": {
+        "spell": [
+          "elk",
+          "echo"
+        ],
+        "read": [
+          "E",
+          "e"
+        ]
+      }
+    },
+    "LG": {
+      "A": {
+        "spell": [
+          "gum",
+          "gap"
+        ],
+        "read": [
+          "g",
+          "G"
+        ]
+      },
+      "B": {
+        "spell": [
+          "get",
+          "gift"
+        ],
+        "read": [
+          "G",
+          "g"
+        ]
+      }
+    },
+    "LW": {
+      "A": {
+        "spell": [
+          "wet",
+          "wig"
+        ],
+        "read": [
+          "w",
+          "W"
+        ]
+      },
+      "B": {
+        "spell": [
+          "wall",
+          "wave"
+        ],
+        "read": [
+          "W",
+          "w"
+        ]
+      }
+    },
+    "LJ": {
+      "A": {
+        "spell": [
+          "jet",
+          "job"
+        ],
+        "read": [
+          "j",
+          "J"
+        ]
+      },
+      "B": {
+        "spell": [
+          "jump",
+          "jar"
+        ],
+        "read": [
+          "J",
+          "j"
+        ]
+      }
+    },
+    "LV": {
+      "A": {
+        "spell": [
+          "vine",
+          "vet"
+        ],
+        "read": [
+          "v",
+          "V"
+        ]
+      },
+      "B": {
+        "spell": [
+          "vote",
+          "vase"
+        ],
+        "read": [
+          "V",
+          "v"
+        ]
+      }
+    },
+    "LY": {
+      "A": {
+        "spell": [
+          "yet",
+          "yellow"
+        ],
+        "read": [
+          "y",
+          "Y"
+        ]
+      },
+      "B": {
+        "spell": [
+          "yawn",
+          "yard"
+        ],
+        "read": [
+          "Y",
+          "y"
+        ]
+      }
+    },
+    "LZ": {
+      "A": {
+        "spell": [
+          "zebra",
+          "zero"
+        ],
+        "read": [
+          "z",
+          "Z"
+        ]
+      },
+      "B": {
+        "spell": [
+          "zigzag",
+          "zone"
+        ],
+        "read": [
+          "Z",
+          "z"
+        ]
+      }
+    },
+    "LQ": {
+      "A": {
+        "spell": [
+          "quill",
+          "quick"
+        ],
+        "read": [
+          "q",
+          "Q"
+        ]
+      },
+      "B": {
+        "spell": [
+          "quilt",
+          "quiet"
+        ],
+        "read": [
+          "Q",
+          "q"
+        ]
+      }
+    },
+    "LX": {
+      "A": {
+        "spell": [
+          "six",
+          "wax"
+        ],
+        "read": [
+          "x",
+          "X"
+        ]
+      },
+      "B": {
+        "spell": [
+          "mix",
+          "tax"
+        ],
+        "read": [
+          "X",
+          "x"
+        ]
+      }
+    }
+  },
+  "words": {
+    "F001": {
+      "A": {
+        "spell": [
+          {
+            "word": "pat",
+            "context": "a gentle pat"
+          },
+          {
+            "word": "tin",
+            "context": "a tin can"
+          }
+        ],
+        "read": [
+          "sip",
+          "nap"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "tip",
+            "context": "the pencil tip"
+          },
+          {
+            "word": "man",
+            "context": "a tall man"
+          }
+        ],
+        "read": [
+          "kit",
+          "ran"
+        ]
+      }
+    },
+    "F002": {
+      "A": {
+        "spell": [
+          {
+            "word": "jab",
+            "context": "a quick jab"
+          },
+          {
+            "word": "dab",
+            "context": "a dab of glue"
+          }
+        ],
+        "read": [
+          "ram",
+          "had"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "gap",
+            "context": "a narrow gap"
+          },
+          {
+            "word": "van",
+            "context": "a blue van"
+          }
+        ],
+        "read": [
+          "mad",
+          "lab"
+        ]
+      }
+    },
+    "F003": {
+      "A": {
+        "spell": [
+          {
+            "word": "dim",
+            "context": "dim the lights"
+          },
+          {
+            "word": "rip",
+            "context": "a rip in cloth"
+          }
+        ],
+        "read": [
+          "fig",
+          "wig"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "hit",
+            "context": "hit a ball"
+          },
+          {
+            "word": "nib",
+            "context": "a pen nib"
+          }
+        ],
+        "read": [
+          "bid",
+          "fix"
+        ]
+      }
+    },
+    "F004": {
+      "A": {
+        "spell": [
+          {
+            "word": "job",
+            "context": "a new job"
+          },
+          {
+            "word": "dot",
+            "context": "a red dot"
+          }
+        ],
+        "read": [
+          "bog",
+          "rot"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "sob",
+            "context": "a quiet sob"
+          },
+          {
+            "word": "mob",
+            "context": "a noisy mob"
+          }
+        ],
+        "read": [
+          "pod",
+          "jog"
+        ]
+      }
+    },
+    "F005": {
+      "A": {
+        "spell": [
+          {
+            "word": "bud",
+            "context": "a flower bud"
+          },
+          {
+            "word": "jug",
+            "context": "a water jug"
+          }
+        ],
+        "read": [
+          "hut",
+          "hum"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "nut",
+            "context": "a hard nut"
+          },
+          {
+            "word": "tug",
+            "context": "a short tug"
+          }
+        ],
+        "read": [
+          "pun",
+          "sum"
+        ]
+      }
+    },
+    "F006": {
+      "A": {
+        "spell": [
+          {
+            "word": "vet",
+            "context": "the pet vet"
+          },
+          {
+            "word": "jet",
+            "context": "a jet plane"
+          }
+        ],
+        "read": [
+          "den",
+          "bet"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "hem",
+            "context": "a skirt hem"
+          },
+          {
+            "word": "leg",
+            "context": "a table leg"
+          }
+        ],
+        "read": [
+          "wed",
+          "men"
+        ]
+      }
+    },
+    "F007": {
+      "A": {
+        "spell": [
+          {
+            "word": "yap",
+            "context": "a short yap"
+          },
+          {
+            "word": "wet",
+            "context": "wet clay"
+          }
+        ],
+        "read": [
+          "hog",
+          "but"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "cod",
+            "context": "a cod fish"
+          },
+          {
+            "word": "dip",
+            "context": "a quick dip"
+          }
+        ],
+        "read": [
+          "bus",
+          "tag"
+        ]
+      }
+    },
+    "F008": {
+      "A": {
+        "spell": [
+          {
+            "word": "quilt",
+            "context": "a warm quilt"
+          },
+          {
+            "word": "squid",
+            "context": "a giant squid"
+          }
+        ],
+        "read": [
+          "quip",
+          "squat"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "queen",
+            "context": "a queen bee"
+          },
+          {
+            "word": "quench",
+            "context": "quench a thirst"
+          }
+        ],
+        "read": [
+          "quite",
+          "quiver"
+        ]
+      }
+    },
+    "F009": {
+      "A": {
+        "spell": [
+          {
+            "word": "fax",
+            "context": "send a fax"
+          },
+          {
+            "word": "mix",
+            "context": "mix the colors"
+          }
+        ],
+        "read": [
+          "vex",
+          "ox"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "flex",
+            "context": "flex a muscle"
+          },
+          {
+            "word": "next",
+            "context": "next in line"
+          }
+        ],
+        "read": [
+          "text",
+          "exit"
+        ]
+      }
+    },
+    "F010": {
+      "A": {
+        "spell": [
+          {
+            "word": "yam",
+            "context": "a baked yam"
+          },
+          {
+            "word": "yelp",
+            "context": "a sudden yelp"
+          }
+        ],
+        "read": [
+          "yoke",
+          "yank"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "yo-yo",
+            "context": "a spinning yo-yo"
+          },
+          {
+            "word": "yarn",
+            "context": "a ball of yarn"
+          }
+        ],
+        "read": [
+          "yogurt",
+          "yonder"
+        ]
+      }
+    },
+    "F011": {
+      "A": {
+        "spell": [
+          {
+            "word": "visit",
+            "context": "visit a friend"
+          },
+          {
+            "word": "result",
+            "context": "a test result"
+          }
+        ],
+        "read": [
+          "reason",
+          "noisy"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "desert",
+            "context": "a sandy desert"
+          },
+          {
+            "word": "prison",
+            "context": "a prison cell"
+          }
+        ],
+        "read": [
+          "cousin",
+          "season"
+        ]
+      }
+    },
+    "F012": {
+      "A": {
+        "spell": [
+          {
+            "word": "hill",
+            "context": "a small hill"
+          },
+          {
+            "word": "stuff",
+            "context": "stuff the bag"
+          }
+        ],
+        "read": [
+          "cliff",
+          "sell"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "well",
+            "context": "a deep well"
+          },
+          {
+            "word": "sniff",
+            "context": "sniff the air"
+          }
+        ],
+        "read": [
+          "skull",
+          "spill"
+        ]
+      }
+    },
+    "F013": {
+      "A": {
+        "spell": [
+          {
+            "word": "kiss",
+            "context": "a goodnight kiss"
+          },
+          {
+            "word": "jazz",
+            "context": "a jazz band"
+          }
+        ],
+        "read": [
+          "toss",
+          "fizz"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "pass",
+            "context": "a bus pass"
+          },
+          {
+            "word": "dress",
+            "context": "a red dress"
+          }
+        ],
+        "read": [
+          "glass",
+          "dizzy"
+        ]
+      }
+    },
+    "F014": {
+      "A": {
+        "spell": [
+          {
+            "word": "moth",
+            "context": "a white moth"
+          },
+          {
+            "word": "think",
+            "context": "think hard"
+          }
+        ],
+        "read": [
+          "theft",
+          "thrift"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "tenth",
+            "context": "tenth place"
+          },
+          {
+            "word": "thickest",
+            "context": "the thickest branch"
+          }
+        ],
+        "read": [
+          "thousand",
+          "thirst"
+        ]
+      }
+    },
+    "F015": {
+      "A": {
+        "spell": [
+          {
+            "word": "those",
+            "context": "those books"
+          },
+          {
+            "word": "other",
+            "context": "the other shoe"
+          }
+        ],
+        "read": [
+          "than",
+          "though"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "mother",
+            "context": "a mother bird"
+          },
+          {
+            "word": "gather",
+            "context": "gather stones"
+          }
+        ],
+        "read": [
+          "brother",
+          "father"
+        ]
+      }
+    },
+    "F016": {
+      "A": {
+        "spell": [
+          {
+            "word": "dash",
+            "context": "a quick dash"
+          },
+          {
+            "word": "hush",
+            "context": "hush the crowd"
+          }
+        ],
+        "read": [
+          "shelf",
+          "flash"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "crash",
+            "context": "a loud crash"
+          },
+          {
+            "word": "wish",
+            "context": "make a wish"
+          }
+        ],
+        "read": [
+          "fresh",
+          "brush"
+        ]
+      }
+    },
+    "F017": {
+      "A": {
+        "spell": [
+          {
+            "word": "cheek",
+            "context": "a rosy cheek"
+          },
+          {
+            "word": "such",
+            "context": "such a surprise"
+          }
+        ],
+        "read": [
+          "chug",
+          "chap"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "chase",
+            "context": "chase a ball"
+          },
+          {
+            "word": "chess",
+            "context": "a chess board"
+          }
+        ],
+        "read": [
+          "chirp",
+          "ranch"
+        ]
+      }
+    },
+    "F018": {
+      "A": {
+        "spell": [
+          {
+            "word": "whale",
+            "context": "a blue whale"
+          },
+          {
+            "word": "whirl",
+            "context": "give it a whirl"
+          }
+        ],
+        "read": [
+          "whine",
+          "while"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "whisper",
+            "context": "a soft whisper"
+          },
+          {
+            "word": "wheat",
+            "context": "a field of wheat"
+          }
+        ],
+        "read": [
+          "whisker",
+          "whistle"
+        ]
+      }
+    },
+    "F019": {
+      "A": {
+        "spell": [
+          {
+            "word": "phase",
+            "context": "the first phase"
+          },
+          {
+            "word": "phrase",
+            "context": "a short phrase"
+          }
+        ],
+        "read": [
+          "alphabet",
+          "nephew"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "phantom",
+            "context": "a phantom ship"
+          },
+          {
+            "word": "phonics",
+            "context": "practice phonics"
+          }
+        ],
+        "read": [
+          "elephant",
+          "pharmacy"
+        ]
+      }
+    },
+    "F020": {
+      "A": {
+        "spell": [
+          {
+            "word": "king",
+            "context": "the crowned king"
+          },
+          {
+            "word": "hang",
+            "context": "hang a picture"
+          }
+        ],
+        "read": [
+          "wing",
+          "gong"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "hung",
+            "context": "a coat hung up"
+          },
+          {
+            "word": "fang",
+            "context": "a snake fang"
+          }
+        ],
+        "read": [
+          "bang",
+          "swing"
+        ]
+      }
+    },
+    "F021": {
+      "A": {
+        "spell": [
+          {
+            "word": "tank",
+            "context": "a fish tank"
+          },
+          {
+            "word": "wink",
+            "context": "a quick wink"
+          }
+        ],
+        "read": [
+          "link",
+          "chunk"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "blank",
+            "context": "a blank page"
+          },
+          {
+            "word": "dunk",
+            "context": "dunk a cookie"
+          }
+        ],
+        "read": [
+          "blink",
+          "plank"
+        ]
+      }
+    },
+    "F022": {
+      "A": {
+        "spell": [
+          {
+            "word": "blob",
+            "context": "a blob of paint"
+          },
+          {
+            "word": "slam",
+            "context": "slam the door"
+          }
+        ],
+        "read": [
+          "club",
+          "plan"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "flap",
+            "context": "a wing flap"
+          },
+          {
+            "word": "slim",
+            "context": "a slim book"
+          }
+        ],
+        "read": [
+          "clip",
+          "plot"
+        ]
+      }
+    },
+    "F023": {
+      "A": {
+        "spell": [
+          {
+            "word": "brick",
+            "context": "a red brick"
+          },
+          {
+            "word": "grip",
+            "context": "a firm grip"
+          }
+        ],
+        "read": [
+          "crop",
+          "drip"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "trip",
+            "context": "a short trip"
+          },
+          {
+            "word": "prop",
+            "context": "a stage prop"
+          }
+        ],
+        "read": [
+          "brag",
+          "grit"
+        ]
+      }
+    },
+    "F024": {
+      "A": {
+        "spell": [
+          {
+            "word": "snug",
+            "context": "a snug hat"
+          },
+          {
+            "word": "star",
+            "context": "a bright star"
+          }
+        ],
+        "read": [
+          "skin",
+          "skate"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "spell",
+            "context": "spell a word"
+          },
+          {
+            "word": "stem",
+            "context": "a plant stem"
+          }
+        ],
+        "read": [
+          "scan",
+          "smell"
+        ]
+      }
+    },
+    "F025": {
+      "A": {
+        "spell": [
+          {
+            "word": "spray",
+            "context": "a water spray"
+          },
+          {
+            "word": "strict",
+            "context": "a strict rule"
+          }
+        ],
+        "read": [
+          "scram",
+          "string"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "stripe",
+            "context": "a black stripe"
+          },
+          {
+            "word": "screen",
+            "context": "a window screen"
+          }
+        ],
+        "read": [
+          "splash",
+          "strong"
+        ]
+      }
+    },
+    "F026": {
+      "A": {
+        "spell": [
+          {
+            "word": "limp",
+            "context": "a slight limp"
+          },
+          {
+            "word": "silk",
+            "context": "a silk scarf"
+          }
+        ],
+        "read": [
+          "melt",
+          "fund"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "left",
+            "context": "turn left"
+          },
+          {
+            "word": "sand",
+            "context": "wet sand"
+          }
+        ],
+        "read": [
+          "gulf",
+          "bold"
+        ]
+      }
+    },
+    "F027": {
+      "A": {
+        "spell": [
+          {
+            "word": "best",
+            "context": "the best plan"
+          },
+          {
+            "word": "mint",
+            "context": "a mint leaf"
+          }
+        ],
+        "read": [
+          "task",
+          "gust"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "nest",
+            "context": "an empty nest"
+          },
+          {
+            "word": "hunt",
+            "context": "a treasure hunt"
+          }
+        ],
+        "read": [
+          "fast",
+          "gasp"
+        ]
+      }
+    },
+    "F028": {
+      "A": {
+        "spell": [
+          {
+            "word": "grasp",
+            "context": "grasp a rope"
+          },
+          {
+            "word": "frost",
+            "context": "morning frost"
+          }
+        ],
+        "read": [
+          "print",
+          "spent"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "blunt",
+            "context": "a blunt pencil"
+          },
+          {
+            "word": "trust",
+            "context": "trust a friend"
+          }
+        ],
+        "read": [
+          "spend",
+          "crust"
+        ]
+      }
+    },
+    "F029": {
+      "A": {
+        "spell": [
+          {
+            "word": "key",
+            "context": "a door key"
+          },
+          {
+            "word": "can",
+            "context": "a tin can"
+          }
+        ],
+        "read": [
+          "cost",
+          "kick"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "keen",
+            "context": "keen eyesight"
+          },
+          {
+            "word": "cast",
+            "context": "cast a shadow"
+          }
+        ],
+        "read": [
+          "kin",
+          "cob"
+        ]
+      }
+    },
+    "F030": {
+      "A": {
+        "spell": [
+          {
+            "word": "luck",
+            "context": "good luck"
+          },
+          {
+            "word": "neck",
+            "context": "a long neck"
+          }
+        ],
+        "read": [
+          "back",
+          "pick"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "lock",
+            "context": "lock the gate"
+          },
+          {
+            "word": "peck",
+            "context": "a quick peck"
+          }
+        ],
+        "read": [
+          "sick",
+          "trick"
+        ]
+      }
+    },
+    "F031": {
+      "A": {
+        "spell": [
+          {
+            "word": "hatch",
+            "context": "eggs hatch"
+          },
+          {
+            "word": "stitch",
+            "context": "a tiny stitch"
+          }
+        ],
+        "read": [
+          "batch",
+          "clutch"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "pitch",
+            "context": "a high pitch"
+          },
+          {
+            "word": "notch",
+            "context": "a small notch"
+          }
+        ],
+        "read": [
+          "fetch",
+          "sketch"
+        ]
+      }
+    },
+    "F032": {
+      "A": {
+        "spell": [
+          {
+            "word": "edge",
+            "context": "a sharp edge"
+          },
+          {
+            "word": "hedge",
+            "context": "a green hedge"
+          }
+        ],
+        "read": [
+          "judge",
+          "fudge"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "dodge",
+            "context": "dodge a ball"
+          },
+          {
+            "word": "wedge",
+            "context": "a cheese wedge"
+          }
+        ],
+        "read": [
+          "nudge",
+          "smudge"
+        ]
+      }
+    },
+    "F033": {
+      "A": {
+        "spell": [
+          {
+            "word": "rice",
+            "context": "white rice"
+          },
+          {
+            "word": "cinch",
+            "context": "a cinch strap"
+          }
+        ],
+        "read": [
+          "place",
+          "cell"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "dance",
+            "context": "a slow dance"
+          },
+          {
+            "word": "fence",
+            "context": "a wooden fence"
+          }
+        ],
+        "read": [
+          "spice",
+          "price"
+        ]
+      }
+    },
+    "F034": {
+      "A": {
+        "spell": [
+          {
+            "word": "gentle",
+            "context": "a gentle breeze"
+          },
+          {
+            "word": "magic",
+            "context": "a magic trick"
+          }
+        ],
+        "read": [
+          "age",
+          "stage"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "engine",
+            "context": "a train engine"
+          },
+          {
+            "word": "genius",
+            "context": "a math genius"
+          }
+        ],
+        "read": [
+          "gel",
+          "giraffe"
+        ]
+      }
+    },
+    "F035": {
+      "A": {
+        "spell": [
+          {
+            "word": "wrist",
+            "context": "a sore wrist"
+          },
+          {
+            "word": "knife",
+            "context": "a butter knife"
+          }
+        ],
+        "read": [
+          "knock",
+          "wreck"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "kneel",
+            "context": "kneel on the mat"
+          },
+          {
+            "word": "wrinkle",
+            "context": "a tiny wrinkle"
+          }
+        ],
+        "read": [
+          "knit",
+          "wrench"
+        ]
+      }
+    },
+    "F036": {
+      "A": {
+        "spell": [
+          {
+            "word": "thumb",
+            "context": "a left thumb"
+          },
+          {
+            "word": "limb",
+            "context": "a tree limb"
+          }
+        ],
+        "read": [
+          "crumb",
+          "numb"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "calm",
+            "context": "a calm lake"
+          },
+          {
+            "word": "half",
+            "context": "half a cup"
+          }
+        ],
+        "read": [
+          "wrestle",
+          "island"
+        ]
+      }
+    },
+    "F037": {
+      "A": {
+        "spell": [
+          {
+            "word": "chemist",
+            "context": "a lab chemist"
+          },
+          {
+            "word": "character",
+            "context": "a story character"
+          }
+        ],
+        "read": [
+          "stomach",
+          "chaos"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "chemical",
+            "context": "a chemical change"
+          },
+          {
+            "word": "chord",
+            "context": "a piano chord"
+          }
+        ],
+        "read": [
+          "orchestra",
+          "ache"
+        ]
+      }
+    },
+    "F038": {
+      "A": {
+        "spell": [
+          {
+            "word": "cough",
+            "context": "a dry cough"
+          },
+          {
+            "word": "tough",
+            "context": "a tough shell"
+          }
+        ],
+        "read": [
+          "enough",
+          "ghostly"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "fright",
+            "context": "a sudden fright"
+          },
+          {
+            "word": "dough",
+            "context": "bread dough"
+          }
+        ],
+        "read": [
+          "weigh",
+          "sight"
+        ]
+      }
+    },
+    "F039": {
+      "A": {
+        "spell": [
+          {
+            "word": "closure",
+            "context": "a road closure"
+          },
+          {
+            "word": "casual",
+            "context": "a casual game"
+          }
+        ],
+        "read": [
+          "decision",
+          "leisure"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "television",
+            "context": "a television show"
+          },
+          {
+            "word": "visual",
+            "context": "a visual clue"
+          }
+        ],
+        "read": [
+          "version",
+          "revision"
+        ]
+      }
+    },
+    "F040": {
+      "A": {
+        "spell": [
+          {
+            "word": "hold",
+            "context": "hold a rope"
+          },
+          {
+            "word": "kind",
+            "context": "a kind friend"
+          }
+        ],
+        "read": [
+          "child",
+          "sold"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "told",
+            "context": "a story told twice"
+          },
+          {
+            "word": "mind",
+            "context": "change your mind"
+          }
+        ],
+        "read": [
+          "jolt",
+          "host"
+        ]
+      }
+    },
+    "F041": {
+      "A": {
+        "spell": [
+          {
+            "word": "wall",
+            "context": "a stone wall"
+          },
+          {
+            "word": "hall",
+            "context": "a long hall"
+          }
+        ],
+        "read": [
+          "call",
+          "baseball"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "all",
+            "context": "all the runners"
+          },
+          {
+            "word": "stall",
+            "context": "a market stall"
+          }
+        ],
+        "read": [
+          "hallway",
+          "install"
+        ]
+      }
+    },
+    "F042": {
+      "A": {
+        "spell": [
+          {
+            "word": "he",
+            "context": "he is ready"
+          },
+          {
+            "word": "be",
+            "context": "be patient"
+          }
+        ],
+        "read": [
+          "so",
+          "go"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "hero",
+            "context": "a local hero"
+          },
+          {
+            "word": "solo",
+            "context": "a solo flight"
+          }
+        ],
+        "read": [
+          "zero",
+          "menu"
+        ]
+      }
+    },
+    "F043": {
+      "A": {
+        "spell": [
+          {
+            "word": "gate",
+            "context": "an open gate"
+          },
+          {
+            "word": "safe",
+            "context": "a safe place"
+          }
+        ],
+        "read": [
+          "wave",
+          "shape"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "same",
+            "context": "the same color"
+          },
+          {
+            "word": "late",
+            "context": "a late train"
+          }
+        ],
+        "read": [
+          "shade",
+          "brave"
+        ]
+      }
+    },
+    "F044": {
+      "A": {
+        "spell": [
+          {
+            "word": "time",
+            "context": "the right time"
+          },
+          {
+            "word": "dive",
+            "context": "a deep dive"
+          }
+        ],
+        "read": [
+          "side",
+          "life"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "nine",
+            "context": "nine fish"
+          },
+          {
+            "word": "hide",
+            "context": "hide the key"
+          }
+        ],
+        "read": [
+          "line",
+          "wide"
+        ]
+      }
+    },
+    "F045": {
+      "A": {
+        "spell": [
+          {
+            "word": "home",
+            "context": "at home"
+          },
+          {
+            "word": "vote",
+            "context": "cast a vote"
+          }
+        ],
+        "read": [
+          "code",
+          "stone"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "rode",
+            "context": "rode a bike"
+          },
+          {
+            "word": "sole",
+            "context": "a shoe sole"
+          }
+        ],
+        "read": [
+          "joke",
+          "smoke"
+        ]
+      }
+    },
+    "F046": {
+      "A": {
+        "spell": [
+          {
+            "word": "mule",
+            "context": "a pack mule"
+          },
+          {
+            "word": "use",
+            "context": "use a tool"
+          }
+        ],
+        "read": [
+          "fuse",
+          "june"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "rude",
+            "context": "a rude reply"
+          },
+          {
+            "word": "brute",
+            "context": "brute strength"
+          }
+        ],
+        "read": [
+          "prune",
+          "duke"
+        ]
+      }
+    },
+    "F047": {
+      "A": {
+        "spell": [
+          {
+            "word": "gene",
+            "context": "a gene for eye color"
+          },
+          {
+            "word": "scheme",
+            "context": "a color scheme"
+          }
+        ],
+        "read": [
+          "delete",
+          "complete"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "compete",
+            "context": "compete in a race"
+          },
+          {
+            "word": "extreme",
+            "context": "extreme cold"
+          }
+        ],
+        "read": [
+          "athlete",
+          "concrete"
+        ]
+      }
+    },
+    "F048": {
+      "A": {
+        "spell": [
+          {
+            "word": "shove",
+            "context": "a gentle shove"
+          },
+          {
+            "word": "dove",
+            "context": "a white dove"
+          }
+        ],
+        "read": [
+          "above",
+          "olive"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "curve",
+            "context": "a road curve"
+          },
+          {
+            "word": "solve",
+            "context": "solve a puzzle"
+          }
+        ],
+        "read": [
+          "drive",
+          "leave"
+        ]
+      }
+    },
+    "F049": {
+      "A": {
+        "spell": [
+          {
+            "word": "huge",
+            "context": "a huge rock"
+          },
+          {
+            "word": "slice",
+            "context": "a slice of bread"
+          }
+        ],
+        "read": [
+          "peace",
+          "strange"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "page",
+            "context": "a book page"
+          },
+          {
+            "word": "mice",
+            "context": "two mice"
+          }
+        ],
+        "read": [
+          "chance",
+          "range"
+        ]
+      }
+    },
+    "F050": {
+      "A": {
+        "spell": [
+          {
+            "word": "paid",
+            "context": "paid the fee"
+          },
+          {
+            "word": "paint",
+            "context": "wet paint"
+          }
+        ],
+        "read": [
+          "main",
+          "faint"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "nail",
+            "context": "a metal nail"
+          },
+          {
+            "word": "chain",
+            "context": "a bike chain"
+          }
+        ],
+        "read": [
+          "plain",
+          "waist"
+        ]
+      }
+    },
+    "F051": {
+      "A": {
+        "spell": [
+          {
+            "word": "way",
+            "context": "the right way"
+          },
+          {
+            "word": "gray",
+            "context": "a gray cloud"
+          }
+        ],
+        "read": [
+          "sway",
+          "hay"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "today",
+            "context": "early today"
+          },
+          {
+            "word": "lay",
+            "context": "lay a book down"
+          }
+        ],
+        "read": [
+          "away",
+          "ray"
+        ]
+      }
+    },
+    "F052": {
+      "A": {
+        "spell": [
+          {
+            "word": "eighth",
+            "context": "eighth place"
+          },
+          {
+            "word": "neighbor",
+            "context": "a friendly neighbor"
+          }
+        ],
+        "read": [
+          "weight",
+          "freight"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "survey",
+            "context": "a short survey"
+          },
+          {
+            "word": "obey",
+            "context": "obey the rules"
+          }
+        ],
+        "read": [
+          "reign",
+          "beige"
+        ]
+      }
+    },
+    "F053": {
+      "A": {
+        "spell": [
+          {
+            "word": "need",
+            "context": "we need help"
+          },
+          {
+            "word": "teeth",
+            "context": "clean teeth"
+          }
+        ],
+        "read": [
+          "street",
+          "knee"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "sheet",
+            "context": "a paper sheet"
+          },
+          {
+            "word": "sweep",
+            "context": "sweep the floor"
+          }
+        ],
+        "read": [
+          "sweet",
+          "steel"
+        ]
+      }
+    },
+    "F054": {
+      "A": {
+        "spell": [
+          {
+            "word": "heat",
+            "context": "summer heat"
+          },
+          {
+            "word": "reach",
+            "context": "reach the shelf"
+          }
+        ],
+        "read": [
+          "beam",
+          "speak"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "beach",
+            "context": "a sandy beach"
+          },
+          {
+            "word": "mean",
+            "context": "what words mean"
+          }
+        ],
+        "read": [
+          "feast",
+          "treat"
+        ]
+      }
+    },
+    "F055": {
+      "A": {
+        "spell": [
+          {
+            "word": "sunny",
+            "context": "a sunny day"
+          },
+          {
+            "word": "rainy",
+            "context": "a rainy night"
+          }
+        ],
+        "read": [
+          "lucky",
+          "baby"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "windy",
+            "context": "a windy hill"
+          },
+          {
+            "word": "tiny",
+            "context": "a tiny seed"
+          }
+        ],
+        "read": [
+          "lazy",
+          "messy"
+        ]
+      }
+    },
+    "F056": {
+      "A": {
+        "spell": [
+          {
+            "word": "brief",
+            "context": "a brief pause"
+          },
+          {
+            "word": "shield",
+            "context": "a round shield"
+          }
+        ],
+        "read": [
+          "yield",
+          "grief"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "conceit",
+            "context": "too much pride or conceit"
+          },
+          {
+            "word": "receipt",
+            "context": "a store receipt"
+          }
+        ],
+        "read": [
+          "relief",
+          "priest"
+        ]
+      }
+    },
+    "F057": {
+      "A": {
+        "spell": [
+          {
+            "word": "patio",
+            "context": "a brick patio"
+          },
+          {
+            "word": "stadium",
+            "context": "a sports stadium"
+          }
+        ],
+        "read": [
+          "cereal",
+          "serious"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "period",
+            "context": "a class period"
+          },
+          {
+            "word": "radiant",
+            "context": "radiant light"
+          }
+        ],
+        "read": [
+          "material",
+          "champion"
+        ]
+      }
+    },
+    "F058": {
+      "A": {
+        "spell": [
+          {
+            "word": "fight",
+            "context": "a pillow fight"
+          },
+          {
+            "word": "flight",
+            "context": "a long flight"
+          }
+        ],
+        "read": [
+          "right",
+          "might"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "delight",
+            "context": "a look of delight"
+          },
+          {
+            "word": "slight",
+            "context": "a slight change"
+          }
+        ],
+        "read": [
+          "midnight",
+          "sigh"
+        ]
+      }
+    },
+    "F059": {
+      "A": {
+        "spell": [
+          {
+            "word": "sly",
+            "context": "a sly fox"
+          },
+          {
+            "word": "fry",
+            "context": "fry an egg"
+          }
+        ],
+        "read": [
+          "shy",
+          "supply"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "reply",
+            "context": "a quick reply"
+          },
+          {
+            "word": "dies",
+            "context": "the plant dies"
+          }
+        ],
+        "read": [
+          "spy",
+          "fries"
+        ]
+      }
+    },
+    "F060": {
+      "A": {
+        "spell": [
+          {
+            "word": "lynx",
+            "context": "a wild lynx"
+          },
+          {
+            "word": "crystal",
+            "context": "a clear crystal"
+          }
+        ],
+        "read": [
+          "rhythm",
+          "typical"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "mystery",
+            "context": "a mystery story"
+          },
+          {
+            "word": "lyric",
+            "context": "a song lyric"
+          }
+        ],
+        "read": [
+          "oxygen",
+          "syrup"
+        ]
+      }
+    },
+    "F061": {
+      "A": {
+        "spell": [
+          {
+            "word": "coach",
+            "context": "a team coach"
+          },
+          {
+            "word": "load",
+            "context": "a heavy load"
+          }
+        ],
+        "read": [
+          "throat",
+          "soak"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "foam",
+            "context": "sea foam"
+          },
+          {
+            "word": "float",
+            "context": "boats float"
+          }
+        ],
+        "read": [
+          "coal",
+          "oak"
+        ]
+      }
+    },
+    "F062": {
+      "A": {
+        "spell": [
+          {
+            "word": "flow",
+            "context": "a river flow"
+          },
+          {
+            "word": "throw",
+            "context": "throw a ball"
+          }
+        ],
+        "read": [
+          "elbow",
+          "blow"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "below",
+            "context": "below the line"
+          },
+          {
+            "word": "glow",
+            "context": "a warm glow"
+          }
+        ],
+        "read": [
+          "window",
+          "shadow"
+        ]
+      }
+    },
+    "F063": {
+      "A": {
+        "spell": [
+          {
+            "word": "hoe",
+            "context": "a garden hoe"
+          },
+          {
+            "word": "goes",
+            "context": "time goes by"
+          }
+        ],
+        "read": [
+          "foe",
+          "woe"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "tiptoe",
+            "context": "walk on tiptoe"
+          },
+          {
+            "word": "heroes",
+            "context": "local heroes"
+          }
+        ],
+        "read": [
+          "potatoes",
+          "tomatoes"
+        ]
+      }
+    },
+    "F064": {
+      "A": {
+        "spell": [
+          {
+            "word": "human",
+            "context": "a human hand"
+          },
+          {
+            "word": "future",
+            "context": "a bright future"
+          }
+        ],
+        "read": [
+          "uniform",
+          "pupil"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "union",
+            "context": "a union of clubs"
+          },
+          {
+            "word": "usual",
+            "context": "the usual route"
+          }
+        ],
+        "read": [
+          "beauty",
+          "computer"
+        ]
+      }
+    },
+    "F065": {
+      "A": {
+        "spell": [
+          {
+            "word": "clue",
+            "context": "a useful clue"
+          },
+          {
+            "word": "flew",
+            "context": "a bird flew"
+          }
+        ],
+        "read": [
+          "crew",
+          "cue"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "flue",
+            "context": "a chimney flue"
+          },
+          {
+            "word": "stew",
+            "context": "vegetable stew"
+          }
+        ],
+        "read": [
+          "dew",
+          "threw"
+        ]
+      }
+    },
+    "F066": {
+      "A": {
+        "spell": [
+          {
+            "word": "roof",
+            "context": "a flat roof"
+          },
+          {
+            "word": "tool",
+            "context": "a hand tool"
+          }
+        ],
+        "read": [
+          "broom",
+          "tooth"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "noon",
+            "context": "at noon"
+          },
+          {
+            "word": "bloom",
+            "context": "flowers bloom"
+          }
+        ],
+        "read": [
+          "soon",
+          "smooth"
+        ]
+      }
+    },
+    "F067": {
+      "A": {
+        "spell": [
+          {
+            "word": "bruise",
+            "context": "a small bruise"
+          },
+          {
+            "word": "recruit",
+            "context": "recruit a helper"
+          }
+        ],
+        "read": [
+          "youth",
+          "suit"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "group",
+            "context": "a study group"
+          },
+          {
+            "word": "prove",
+            "context": "prove a point"
+          }
+        ],
+        "read": [
+          "shoe",
+          "cruise"
+        ]
+      }
+    },
+    "F068": {
+      "A": {
+        "spell": [
+          {
+            "word": "crook",
+            "context": "the crook of an elbow"
+          },
+          {
+            "word": "cook",
+            "context": "cook a meal"
+          }
+        ],
+        "read": [
+          "hook",
+          "wool"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "soot",
+            "context": "black soot"
+          },
+          {
+            "word": "hood",
+            "context": "a jacket hood"
+          }
+        ],
+        "read": [
+          "shook",
+          "brook"
+        ]
+      }
+    },
+    "F069": {
+      "A": {
+        "spell": [
+          {
+            "word": "loin",
+            "context": "a cut of loin"
+          },
+          {
+            "word": "boil",
+            "context": "boil water"
+          }
+        ],
+        "read": [
+          "voice",
+          "choice"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "noise",
+            "context": "a loud noise"
+          },
+          {
+            "word": "joint",
+            "context": "a knee joint"
+          }
+        ],
+        "read": [
+          "avoid",
+          "spoil"
+        ]
+      }
+    },
+    "F070": {
+      "A": {
+        "spell": [
+          {
+            "word": "cowboy",
+            "context": "a cowboy hat"
+          },
+          {
+            "word": "ploy",
+            "context": "a clever ploy"
+          }
+        ],
+        "read": [
+          "employ",
+          "oyster"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "soy",
+            "context": "soy milk"
+          },
+          {
+            "word": "annoy",
+            "context": "annoy a neighbor"
+          }
+        ],
+        "read": [
+          "destroy",
+          "royal"
+        ]
+      }
+    },
+    "F071": {
+      "A": {
+        "spell": [
+          {
+            "word": "found",
+            "context": "found a key"
+          },
+          {
+            "word": "round",
+            "context": "a round rock"
+          }
+        ],
+        "read": [
+          "count",
+          "south"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "proud",
+            "context": "a proud smile"
+          },
+          {
+            "word": "mouse",
+            "context": "a field mouse"
+          }
+        ],
+        "read": [
+          "scout",
+          "ground"
+        ]
+      }
+    },
+    "F072": {
+      "A": {
+        "spell": [
+          {
+            "word": "down",
+            "context": "walk down the hill"
+          },
+          {
+            "word": "crown",
+            "context": "a gold crown"
+          }
+        ],
+        "read": [
+          "brow",
+          "growl"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "clown",
+            "context": "a funny clown"
+          },
+          {
+            "word": "flower",
+            "context": "a wild flower"
+          }
+        ],
+        "read": [
+          "power",
+          "crowd"
+        ]
+      }
+    },
+    "F073": {
+      "A": {
+        "spell": [
+          {
+            "word": "straw",
+            "context": "a drinking straw"
+          },
+          {
+            "word": "dawn",
+            "context": "at dawn"
+          }
+        ],
+        "read": [
+          "lawn",
+          "paw"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "autumn",
+            "context": "autumn leaves"
+          },
+          {
+            "word": "sauce",
+            "context": "tomato sauce"
+          }
+        ],
+        "read": [
+          "author",
+          "haul"
+        ]
+      }
+    },
+    "F074": {
+      "A": {
+        "spell": [
+          {
+            "word": "want",
+            "context": "I want water"
+          },
+          {
+            "word": "swap",
+            "context": "swap seats"
+          }
+        ],
+        "read": [
+          "wand",
+          "watch"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "waffle",
+            "context": "a warm waffle"
+          },
+          {
+            "word": "swan",
+            "context": "a white swan"
+          }
+        ],
+        "read": [
+          "swat",
+          "wander"
+        ]
+      }
+    },
+    "F075": {
+      "A": {
+        "spell": [
+          {
+            "word": "fraught",
+            "context": "fraught with problems"
+          },
+          {
+            "word": "daughter",
+            "context": "a son and a daughter"
+          }
+        ],
+        "read": [
+          "sought",
+          "brought"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "onslaught",
+            "context": "an onslaught of rain"
+          },
+          {
+            "word": "thoughtful",
+            "context": "a thoughtful gift"
+          }
+        ],
+        "read": [
+          "fought",
+          "naughty"
+        ]
+      }
+    },
+    "F076": {
+      "A": {
+        "spell": [
+          {
+            "word": "deaf",
+            "context": "a deaf athlete"
+          },
+          {
+            "word": "thread",
+            "context": "a sewing thread"
+          }
+        ],
+        "read": [
+          "spread",
+          "meant"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "breath",
+            "context": "a deep breath"
+          },
+          {
+            "word": "steady",
+            "context": "a steady pace"
+          }
+        ],
+        "read": [
+          "feather",
+          "weather"
+        ]
+      }
+    },
+    "F077": {
+      "A": {
+        "spell": [
+          {
+            "word": "breaks",
+            "context": "a stick breaks"
+          },
+          {
+            "word": "steaks",
+            "context": "grilled steaks"
+          }
+        ],
+        "read": [
+          "greatly",
+          "daybreak"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "greater",
+            "context": "a greater distance"
+          },
+          {
+            "word": "outbreak",
+            "context": "an outbreak of rain"
+          }
+        ],
+        "read": [
+          "greatness",
+          "beefsteak"
+        ]
+      }
+    },
+    "F078": {
+      "A": {
+        "spell": [
+          {
+            "word": "park",
+            "context": "a city park"
+          },
+          {
+            "word": "farm",
+            "context": "a dairy farm"
+          }
+        ],
+        "read": [
+          "smart",
+          "spark"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "march",
+            "context": "march in line"
+          },
+          {
+            "word": "arm",
+            "context": "a strong arm"
+          }
+        ],
+        "read": [
+          "large",
+          "sharp"
+        ]
+      }
+    },
+    "F079": {
+      "A": {
+        "spell": [
+          {
+            "word": "born",
+            "context": "born in May"
+          },
+          {
+            "word": "north",
+            "context": "due north"
+          }
+        ],
+        "read": [
+          "sport",
+          "thorn"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "fort",
+            "context": "a stone fort"
+          },
+          {
+            "word": "sort",
+            "context": "sort the mail"
+          }
+        ],
+        "read": [
+          "horse",
+          "form"
+        ]
+      }
+    },
+    "F080": {
+      "A": {
+        "spell": [
+          {
+            "word": "world",
+            "context": "around the world"
+          },
+          {
+            "word": "worse",
+            "context": "a worse storm"
+          }
+        ],
+        "read": [
+          "worth",
+          "worm"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "ward",
+            "context": "a hospital ward"
+          },
+          {
+            "word": "warning",
+            "context": "a warning sign"
+          }
+        ],
+        "read": [
+          "swarm",
+          "reward"
+        ]
+      }
+    },
+    "F081": {
+      "A": {
+        "spell": [
+          {
+            "word": "verb",
+            "context": "an action verb"
+          },
+          {
+            "word": "germ",
+            "context": "a tiny germ"
+          }
+        ],
+        "read": [
+          "mercy",
+          "serve"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "nerve",
+            "context": "a nerve cell"
+          },
+          {
+            "word": "stern",
+            "context": "a stern look"
+          }
+        ],
+        "read": [
+          "perch",
+          "perfect"
+        ]
+      }
+    },
+    "F082": {
+      "A": {
+        "spell": [
+          {
+            "word": "dirt",
+            "context": "garden dirt"
+          },
+          {
+            "word": "girth",
+            "context": "the trunk girth"
+          }
+        ],
+        "read": [
+          "twirl",
+          "skirt"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "stir",
+            "context": "stir the soup"
+          },
+          {
+            "word": "birth",
+            "context": "the birth of a star"
+          }
+        ],
+        "read": [
+          "thirsty",
+          "dirty"
+        ]
+      }
+    },
+    "F083": {
+      "A": {
+        "spell": [
+          {
+            "word": "turn",
+            "context": "turn the page"
+          },
+          {
+            "word": "curl",
+            "context": "a curl of hair"
+          }
+        ],
+        "read": [
+          "urgent",
+          "surf"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "church",
+            "context": "a stone church"
+          },
+          {
+            "word": "purse",
+            "context": "a coin purse"
+          }
+        ],
+        "read": [
+          "burst",
+          "turtle"
+        ]
+      }
+    },
+    "F084": {
+      "A": {
+        "spell": [
+          {
+            "word": "chair",
+            "context": "a wooden chair"
+          },
+          {
+            "word": "fair",
+            "context": "a county fair"
+          }
+        ],
+        "read": [
+          "stairs",
+          "spare"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "glare",
+            "context": "a bright glare"
+          },
+          {
+            "word": "wear",
+            "context": "wear a coat"
+          }
+        ],
+        "read": [
+          "stare",
+          "repair"
+        ]
+      }
+    },
+    "F085": {
+      "A": {
+        "spell": [
+          {
+            "word": "fear",
+            "context": "a fear of heights"
+          },
+          {
+            "word": "year",
+            "context": "last year"
+          }
+        ],
+        "read": [
+          "pioneer",
+          "peer"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "dear",
+            "context": "a dear friend"
+          },
+          {
+            "word": "rear",
+            "context": "the rear door"
+          }
+        ],
+        "read": [
+          "gear",
+          "engineer"
+        ]
+      }
+    },
+    "F086": {
+      "A": {
+        "spell": [
+          {
+            "word": "spire",
+            "context": "a tall spire"
+          },
+          {
+            "word": "inspire",
+            "context": "inspire a team"
+          }
+        ],
+        "read": [
+          "retire",
+          "entire"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "secure",
+            "context": "a secure lock"
+          },
+          {
+            "word": "endure",
+            "context": "endure the cold"
+          }
+        ],
+        "read": [
+          "mature",
+          "assure"
+        ]
+      }
+    },
+    "F087": {
+      "A": {
+        "spell": [
+          {
+            "word": "afraid",
+            "context": "afraid of heights"
+          },
+          {
+            "word": "ago",
+            "context": "a week ago"
+          }
+        ],
+        "read": [
+          "across",
+          "alone"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "asleep",
+            "context": "fast asleep"
+          },
+          {
+            "word": "around",
+            "context": "around the block"
+          }
+        ],
+        "read": [
+          "alert",
+          "attend"
+        ]
+      }
+    },
+    "F088": {
+      "A": {
+        "spell": [
+          {
+            "word": "fishpond",
+            "context": "a small fishpond"
+          },
+          {
+            "word": "dogsled",
+            "context": "a fast dogsled"
+          }
+        ],
+        "read": [
+          "teapot",
+          "doghouse"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "windmill",
+            "context": "a tall windmill"
+          },
+          {
+            "word": "sunlit",
+            "context": "a sunlit path"
+          }
+        ],
+        "read": [
+          "sandbox",
+          "bedbug"
+        ]
+      }
+    },
+    "F089": {
+      "A": {
+        "spell": [
+          {
+            "word": "napkin",
+            "context": "a paper napkin"
+          },
+          {
+            "word": "magnet",
+            "context": "a strong magnet"
+          }
+        ],
+        "read": [
+          "picnic",
+          "velvet"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "insect",
+            "context": "a small insect"
+          },
+          {
+            "word": "helmet",
+            "context": "a bike helmet"
+          }
+        ],
+        "read": [
+          "dentist",
+          "sudden"
+        ]
+      }
+    },
+    "F090": {
+      "A": {
+        "spell": [
+          {
+            "word": "robot",
+            "context": "a toy robot"
+          },
+          {
+            "word": "cabin",
+            "context": "a log cabin"
+          }
+        ],
+        "read": [
+          "tulip",
+          "rapid"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "basic",
+            "context": "a basic tool"
+          },
+          {
+            "word": "melon",
+            "context": "a ripe melon"
+          }
+        ],
+        "read": [
+          "paper",
+          "habit"
+        ]
+      }
+    },
+    "F091": {
+      "A": {
+        "spell": [
+          {
+            "word": "sunshine",
+            "context": "bright sunshine"
+          },
+          {
+            "word": "milkshake",
+            "context": "a milkshake"
+          }
+        ],
+        "read": [
+          "bedtime",
+          "escape"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "update",
+            "context": "a weather update"
+          },
+          {
+            "word": "lifetime",
+            "context": "a lifetime of work"
+          }
+        ],
+        "read": [
+          "include",
+          "mistake"
+        ]
+      }
+    },
+    "F092": {
+      "A": {
+        "spell": [
+          {
+            "word": "diet",
+            "context": "a varied diet"
+          },
+          {
+            "word": "giant",
+            "context": "a gentle giant"
+          }
+        ],
+        "read": [
+          "client",
+          "riot"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "idea",
+            "context": "a new idea"
+          },
+          {
+            "word": "violin",
+            "context": "a violin string"
+          }
+        ],
+        "read": [
+          "museum",
+          "fuel"
+        ]
+      }
+    },
+    "F093": {
+      "A": {
+        "spell": [
+          {
+            "word": "mailbox",
+            "context": "a full mailbox"
+          },
+          {
+            "word": "rainbow",
+            "context": "a double rainbow"
+          }
+        ],
+        "read": [
+          "daylight",
+          "peanut"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "sailboat",
+            "context": "a small sailboat"
+          },
+          {
+            "word": "highway",
+            "context": "a busy highway"
+          }
+        ],
+        "read": [
+          "snowman",
+          "training"
+        ]
+      }
+    },
+    "F094": {
+      "A": {
+        "spell": [
+          {
+            "word": "garden",
+            "context": "a flower garden"
+          },
+          {
+            "word": "harvest",
+            "context": "the fall harvest"
+          }
+        ],
+        "read": [
+          "partner",
+          "morning"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "artist",
+            "context": "a local artist"
+          },
+          {
+            "word": "forest",
+            "context": "a pine forest"
+          }
+        ],
+        "read": [
+          "purple",
+          "harbor"
+        ]
+      }
+    },
+    "F095": {
+      "A": {
+        "spell": [
+          {
+            "word": "cradle",
+            "context": "a wooden cradle"
+          },
+          {
+            "word": "bubble",
+            "context": "a soap bubble"
+          }
+        ],
+        "read": [
+          "simple",
+          "ripple"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "bundle",
+            "context": "a bundle of sticks"
+          },
+          {
+            "word": "middle",
+            "context": "the middle seat"
+          }
+        ],
+        "read": [
+          "sample",
+          "settle"
+        ]
+      }
+    },
+    "F096": {
+      "A": {
+        "spell": [
+          {
+            "word": "tunnel",
+            "context": "a long tunnel"
+          },
+          {
+            "word": "channel",
+            "context": "a narrow channel"
+          }
+        ],
+        "read": [
+          "towel",
+          "model"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "animal",
+            "context": "a wild animal"
+          },
+          {
+            "word": "normal",
+            "context": "a normal day"
+          }
+        ],
+        "read": [
+          "equal",
+          "hospital"
+        ]
+      }
+    },
+    "F097": {
+      "A": {
+        "spell": [
+          {
+            "word": "trucks",
+            "context": "three trucks"
+          },
+          {
+            "word": "shops",
+            "context": "two shops"
+          }
+        ],
+        "read": [
+          "seats",
+          "boats"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "bats",
+            "context": "flying bats"
+          },
+          {
+            "word": "lamps",
+            "context": "reading lamps"
+          }
+        ],
+        "read": [
+          "socks",
+          "cliffs"
+        ]
+      }
+    },
+    "F098": {
+      "A": {
+        "spell": [
+          {
+            "word": "beds",
+            "context": "two beds"
+          },
+          {
+            "word": "toys",
+            "context": "wooden toys"
+          }
+        ],
+        "read": [
+          "drums",
+          "trees"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "cars",
+            "context": "parked cars"
+          },
+          {
+            "word": "logs",
+            "context": "wooden logs"
+          }
+        ],
+        "read": [
+          "rooms",
+          "hills"
+        ]
+      }
+    },
+    "F099": {
+      "A": {
+        "spell": [
+          {
+            "word": "kisses",
+            "context": "goodnight kisses"
+          },
+          {
+            "word": "lunches",
+            "context": "packed lunches"
+          }
+        ],
+        "read": [
+          "classes",
+          "matches"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "churches",
+            "context": "two churches"
+          },
+          {
+            "word": "glasses",
+            "context": "reading glasses"
+          }
+        ],
+        "read": [
+          "foxes",
+          "beaches"
+        ]
+      }
+    },
+    "F100": {
+      "A": {
+        "spell": [
+          {
+            "word": "helped",
+            "context": "we helped out"
+          },
+          {
+            "word": "missed",
+            "context": "the bus we missed"
+          }
+        ],
+        "read": [
+          "checked",
+          "looked"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "parked",
+            "context": "a parked car"
+          },
+          {
+            "word": "pushed",
+            "context": "we pushed hard"
+          }
+        ],
+        "read": [
+          "kicked",
+          "dressed"
+        ]
+      }
+    },
+    "F101": {
+      "A": {
+        "spell": [
+          {
+            "word": "rained",
+            "context": "it rained"
+          },
+          {
+            "word": "sailed",
+            "context": "we sailed away"
+          }
+        ],
+        "read": [
+          "climbed",
+          "opened"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "stayed",
+            "context": "we stayed home"
+          },
+          {
+            "word": "joined",
+            "context": "we joined a team"
+          }
+        ],
+        "read": [
+          "turned",
+          "pulled"
+        ]
+      }
+    },
+    "F102": {
+      "A": {
+        "spell": [
+          {
+            "word": "started",
+            "context": "the race started"
+          },
+          {
+            "word": "needed",
+            "context": "help was needed"
+          }
+        ],
+        "read": [
+          "counted",
+          "folded"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "melted",
+            "context": "melted ice"
+          },
+          {
+            "word": "sorted",
+            "context": "we sorted cards"
+          }
+        ],
+        "read": [
+          "shouted",
+          "painted"
+        ]
+      }
+    },
+    "F103": {
+      "A": {
+        "spell": [
+          {
+            "word": "working",
+            "context": "a working clock"
+          },
+          {
+            "word": "fishing",
+            "context": "a fishing trip"
+          }
+        ],
+        "read": [
+          "fastest",
+          "colder"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "standing",
+            "context": "standing still"
+          },
+          {
+            "word": "warmer",
+            "context": "a warmer coat"
+          }
+        ],
+        "read": [
+          "loudest",
+          "golden"
+        ]
+      }
+    },
+    "F104": {
+      "A": {
+        "spell": [
+          {
+            "word": "hopping",
+            "context": "a hopping frog"
+          },
+          {
+            "word": "cutting",
+            "context": "a cutting board"
+          }
+        ],
+        "read": [
+          "swimming",
+          "pinned"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "grinning",
+            "context": "a grinning child"
+          },
+          {
+            "word": "slipping",
+            "context": "a slipping wheel"
+          }
+        ],
+        "read": [
+          "clapped",
+          "dropped"
+        ]
+      }
+    },
+    "F105": {
+      "A": {
+        "spell": [
+          {
+            "word": "baking",
+            "context": "baking bread"
+          },
+          {
+            "word": "skating",
+            "context": "skating on ice"
+          }
+        ],
+        "read": [
+          "closing",
+          "writing"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "driving",
+            "context": "driving home"
+          },
+          {
+            "word": "shining",
+            "context": "a shining star"
+          }
+        ],
+        "read": [
+          "dancing",
+          "using"
+        ]
+      }
+    },
+    "F106": {
+      "A": {
+        "spell": [
+          {
+            "word": "parties",
+            "context": "two parties"
+          },
+          {
+            "word": "copied",
+            "context": "we copied a map"
+          }
+        ],
+        "read": [
+          "stories",
+          "dried"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "puppies",
+            "context": "sleepy puppies"
+          },
+          {
+            "word": "replied",
+            "context": "she replied quickly"
+          }
+        ],
+        "read": [
+          "berries",
+          "worried"
+        ]
+      }
+    },
+    "F107": {
+      "A": {
+        "spell": [
+          {
+            "word": "referred",
+            "context": "a question referred to us"
+          },
+          {
+            "word": "submitted",
+            "context": "a submitted plan"
+          }
+        ],
+        "read": [
+          "committed",
+          "permitted"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "regretted",
+            "context": "we regretted the delay"
+          },
+          {
+            "word": "equipped",
+            "context": "a team equipped for snow"
+          }
+        ],
+        "read": [
+          "controlled",
+          "occurred"
+        ]
+      }
+    },
+    "F108": {
+      "A": {
+        "spell": [
+          {
+            "word": "don't",
+            "context": "don't wait"
+          },
+          {
+            "word": "you'll",
+            "context": "you'll like it"
+          }
+        ],
+        "read": [
+          "she's",
+          "we've"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "wasn't",
+            "context": "it wasn't easy"
+          },
+          {
+            "word": "he'll",
+            "context": "he'll be back"
+          }
+        ],
+        "read": [
+          "you're",
+          "they'll"
+        ]
+      }
+    },
+    "F109": {
+      "A": {
+        "spell": [
+          {
+            "word": "cat's",
+            "context": "one cat's tail"
+          },
+          {
+            "word": "boy's",
+            "context": "one boy's hat"
+          }
+        ],
+        "read": [
+          "girl's",
+          "horse's"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "team's",
+            "context": "one team's score"
+          },
+          {
+            "word": "child's",
+            "context": "one child's desk"
+          }
+        ],
+        "read": [
+          "farmer's",
+          "coach's"
+        ]
+      }
+    },
+    "F110": {
+      "A": {
+        "spell": [
+          {
+            "word": "refill",
+            "context": "refill a bottle"
+          },
+          {
+            "word": "unpack",
+            "context": "unpack a bag"
+          }
+        ],
+        "read": [
+          "mistrust",
+          "rebuild"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "unfair",
+            "context": "an unfair rule"
+          },
+          {
+            "word": "misplace",
+            "context": "misplace a key"
+          }
+        ],
+        "read": [
+          "retell",
+          "mismatch"
+        ]
+      }
+    },
+    "F111": {
+      "A": {
+        "spell": [
+          {
+            "word": "disorder",
+            "context": "a desk in disorder"
+          },
+          {
+            "word": "prepay",
+            "context": "prepay the fare"
+          }
+        ],
+        "read": [
+          "nonfiction",
+          "subtract"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "disobey",
+            "context": "disobey a rule"
+          },
+          {
+            "word": "disconnect",
+            "context": "disconnect the cable"
+          }
+        ],
+        "read": [
+          "submerge",
+          "transplant"
+        ]
+      }
+    },
+    "F112": {
+      "A": {
+        "spell": [
+          {
+            "word": "indirect",
+            "context": "an indirect route"
+          },
+          {
+            "word": "immobile",
+            "context": "an immobile wheel"
+          }
+        ],
+        "read": [
+          "illiterate",
+          "impatient"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "incomplete",
+            "context": "an incomplete form"
+          },
+          {
+            "word": "invisible",
+            "context": "an invisible line"
+          }
+        ],
+        "read": [
+          "immature",
+          "imbalance"
+        ]
+      }
+    },
+    "F113": {
+      "A": {
+        "spell": [
+          {
+            "word": "overheat",
+            "context": "engines overheat"
+          },
+          {
+            "word": "underline",
+            "context": "underline a word"
+          }
+        ],
+        "read": [
+          "interact",
+          "supermarket"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "overflow",
+            "context": "cups overflow"
+          },
+          {
+            "word": "underwater",
+            "context": "an underwater camera"
+          }
+        ],
+        "read": [
+          "international",
+          "overnight"
+        ]
+      }
+    },
+    "F114": {
+      "A": {
+        "spell": [
+          {
+            "word": "sadness",
+            "context": "a moment of sadness"
+          },
+          {
+            "word": "hopeful",
+            "context": "a hopeful sign"
+          }
+        ],
+        "read": [
+          "quickly",
+          "payment"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "fearless",
+            "context": "a fearless explorer"
+          },
+          {
+            "word": "darkness",
+            "context": "in total darkness"
+          }
+        ],
+        "read": [
+          "thankful",
+          "useless"
+        ]
+      }
+    },
+    "F115": {
+      "A": {
+        "spell": [
+          {
+            "word": "capable",
+            "context": "a capable crew"
+          },
+          {
+            "word": "visible",
+            "context": "a visible mark"
+          }
+        ],
+        "read": [
+          "joyous",
+          "creative"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "valuable",
+            "context": "a valuable tool"
+          },
+          {
+            "word": "terrible",
+            "context": "a terrible storm"
+          }
+        ],
+        "read": [
+          "curious",
+          "effective"
+        ]
+      }
+    },
+    "F116": {
+      "A": {
+        "spell": [
+          {
+            "word": "motion",
+            "context": "slow motion"
+          },
+          {
+            "word": "section",
+            "context": "a map section"
+          }
+        ],
+        "read": [
+          "invention",
+          "direction"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "protection",
+            "context": "eye protection"
+          },
+          {
+            "word": "location",
+            "context": "a secret location"
+          }
+        ],
+        "read": [
+          "reduction",
+          "reaction"
+        ]
+      }
+    },
+    "F117": {
+      "A": {
+        "spell": [
+          {
+            "word": "session",
+            "context": "a practice session"
+          },
+          {
+            "word": "expansion",
+            "context": "bridge expansion"
+          }
+        ],
+        "read": [
+          "division",
+          "admission"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "impression",
+            "context": "a first impression"
+          },
+          {
+            "word": "confusion",
+            "context": "a moment of confusion"
+          }
+        ],
+        "read": [
+          "profession",
+          "extension"
+        ]
+      }
+    },
+    "F118": {
+      "A": {
+        "spell": [
+          {
+            "word": "optician",
+            "context": "an optician fitting glasses"
+          },
+          {
+            "word": "pediatrician",
+            "context": "a pediatrician treating children"
+          }
+        ],
+        "read": [
+          "facial",
+          "essential"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "technician",
+            "context": "a lab technician"
+          },
+          {
+            "word": "politician",
+            "context": "an elected politician"
+          }
+        ],
+        "read": [
+          "financial",
+          "initial"
+        ]
+      }
+    },
+    "F119": {
+      "A": {
+        "spell": [
+          {
+            "word": "feature",
+            "context": "a useful feature"
+          },
+          {
+            "word": "adventure",
+            "context": "a new adventure"
+          }
+        ],
+        "read": [
+          "mixture",
+          "creature"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "culture",
+            "context": "local culture"
+          },
+          {
+            "word": "lecture",
+            "context": "a short lecture"
+          }
+        ],
+        "read": [
+          "furniture",
+          "temperature"
+        ]
+      }
+    },
+    "F120": {
+      "A": {
+        "spell": [
+          {
+            "word": "transport",
+            "context": "public transport"
+          },
+          {
+            "word": "spectator",
+            "context": "a quiet spectator"
+          }
+        ],
+        "read": [
+          "perspective",
+          "contract"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "portable",
+            "context": "a portable radio"
+          },
+          {
+            "word": "respect",
+            "context": "show respect"
+          }
+        ],
+        "read": [
+          "dictate",
+          "instruct"
+        ]
+      }
+    },
+    "F121": {
+      "A": {
+        "spell": [
+          {
+            "word": "telegram",
+            "context": "a short telegram"
+          },
+          {
+            "word": "biology",
+            "context": "marine biology"
+          }
+        ],
+        "read": [
+          "geometry",
+          "microphone"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "autograph",
+            "context": "a signed autograph"
+          },
+          {
+            "word": "thermometer",
+            "context": "a kitchen thermometer"
+          }
+        ],
+        "read": [
+          "hydrology",
+          "paragraph"
+        ]
+      }
+    },
+    "F122": {
+      "A": {
+        "spell": [
+          {
+            "word": "clarity",
+            "context": "a moment of clarity"
+          },
+          {
+            "word": "purity",
+            "context": "water purity"
+          }
+        ],
+        "read": [
+          "unity",
+          "validity"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "quality",
+            "context": "high quality"
+          },
+          {
+            "word": "intensity",
+            "context": "light intensity"
+          }
+        ],
+        "read": [
+          "complexity",
+          "productivity"
+        ]
+      }
+    },
+    "F123": {
+      "A": {
+        "spell": [
+          {
+            "word": "information",
+            "context": "useful information"
+          },
+          {
+            "word": "conservation",
+            "context": "water conservation"
+          }
+        ],
+        "read": [
+          "explanation",
+          "electricity"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "investigation",
+            "context": "a scientific investigation"
+          },
+          {
+            "word": "competition",
+            "context": "a local competition"
+          }
+        ],
+        "read": [
+          "transportation",
+          "independent"
+        ]
+      }
+    },
+    "F124": {
+      "A": {
+        "spell": [
+          {
+            "word": "what",
+            "context": "what happened"
+          },
+          {
+            "word": "come",
+            "context": "come here"
+          }
+        ],
+        "read": [
+          "has",
+          "done"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "your",
+            "context": "your book"
+          },
+          {
+            "word": "were",
+            "context": "we were there"
+          }
+        ],
+        "read": [
+          "says",
+          "who"
+        ]
+      }
+    },
+    "F125": {
+      "A": {
+        "spell": [
+          {
+            "word": "good",
+            "context": "a good idea"
+          },
+          {
+            "word": "put",
+            "context": "put it down"
+          }
+        ],
+        "read": [
+          "many",
+          "any"
+        ]
+      },
+      "B": {
+        "spell": [
+          {
+            "word": "only",
+            "context": "my only chance"
+          },
+          {
+            "word": "been",
+            "context": "we have been there"
+          }
+        ],
+        "read": [
+          "both",
+          "eye"
+        ]
+      }
+    }
+  },
+  "novel": {
+    "F002": {
+      "A": [
+        {
+          "word": "dap",
+          "anchor": "cap"
+        },
+        {
+          "word": "lat",
+          "anchor": "mat"
+        }
+      ],
+      "B": [
+        {
+          "word": "vap",
+          "anchor": "map"
+        },
+        {
+          "word": "zam",
+          "anchor": "ham"
+        }
+      ]
+    },
+    "F003": {
+      "A": [
+        {
+          "word": "pim",
+          "anchor": "him"
+        },
+        {
+          "word": "nif",
+          "anchor": "if"
+        }
+      ],
+      "B": [
+        {
+          "word": "zib",
+          "anchor": "rib"
+        },
+        {
+          "word": "vif",
+          "anchor": "if"
+        }
+      ]
+    },
+    "F004": {
+      "A": [
+        {
+          "word": "vop",
+          "anchor": "top"
+        },
+        {
+          "word": "dom",
+          "anchor": "mom"
+        }
+      ],
+      "B": [
+        {
+          "word": "zot",
+          "anchor": "hot"
+        },
+        {
+          "word": "lom",
+          "anchor": "mom"
+        }
+      ]
+    },
+    "F005": {
+      "A": [
+        {
+          "word": "tup",
+          "anchor": "cup"
+        },
+        {
+          "word": "vun",
+          "anchor": "run"
+        }
+      ],
+      "B": [
+        {
+          "word": "lup",
+          "anchor": "cup"
+        },
+        {
+          "word": "lum",
+          "anchor": "gum"
+        }
+      ]
+    },
+    "F006": {
+      "A": [
+        {
+          "word": "bem",
+          "anchor": "hem"
+        },
+        {
+          "word": "zet",
+          "anchor": "net"
+        }
+      ],
+      "B": [
+        {
+          "word": "zep",
+          "anchor": "step"
+        },
+        {
+          "word": "neb",
+          "anchor": "web"
+        }
+      ]
+    },
+    "F014": {
+      "A": [
+        {
+          "word": "thim",
+          "anchor": "him"
+        },
+        {
+          "word": "thap",
+          "anchor": "cap"
+        }
+      ],
+      "B": [
+        {
+          "word": "thup",
+          "anchor": "cup"
+        },
+        {
+          "word": "themp",
+          "anchor": "hemp"
+        }
+      ]
+    },
+    "F016": {
+      "A": [
+        {
+          "word": "shom",
+          "anchor": "mom"
+        },
+        {
+          "word": "shib",
+          "anchor": "rib"
+        }
+      ],
+      "B": [
+        {
+          "word": "shup",
+          "anchor": "pup"
+        },
+        {
+          "word": "shen",
+          "anchor": "hen"
+        }
+      ]
+    },
+    "F017": {
+      "A": [
+        {
+          "word": "chib",
+          "anchor": "rib"
+        },
+        {
+          "word": "cham",
+          "anchor": "ham"
+        }
+      ],
+      "B": [
+        {
+          "word": "chob",
+          "anchor": "job"
+        },
+        {
+          "word": "cheb",
+          "anchor": "web"
+        }
+      ]
+    },
+    "F022": {
+      "A": [
+        {
+          "word": "blim",
+          "anchor": "him"
+        },
+        {
+          "word": "slom",
+          "anchor": "mom"
+        }
+      ],
+      "B": [
+        {
+          "word": "flad",
+          "anchor": "sad"
+        },
+        {
+          "word": "plig",
+          "anchor": "pig"
+        }
+      ]
+    },
+    "F023": {
+      "A": [
+        {
+          "word": "frap",
+          "anchor": "cap"
+        },
+        {
+          "word": "drim",
+          "anchor": "him"
+        }
+      ],
+      "B": [
+        {
+          "word": "grup",
+          "anchor": "cup"
+        },
+        {
+          "word": "trem",
+          "anchor": "hem"
+        }
+      ]
+    },
+    "F027": {
+      "A": [
+        {
+          "word": "zesk",
+          "anchor": "desk"
+        },
+        {
+          "word": "vempt",
+          "anchor": "tempt"
+        }
+      ],
+      "B": [
+        {
+          "word": "nisk",
+          "anchor": "disk"
+        },
+        {
+          "word": "fusp",
+          "anchor": "cusp"
+        }
+      ]
+    },
+    "F030": {
+      "A": [
+        {
+          "word": "zock",
+          "anchor": "sock"
+        },
+        {
+          "word": "veck",
+          "anchor": "neck"
+        }
+      ],
+      "B": [
+        {
+          "word": "dack",
+          "anchor": "back"
+        },
+        {
+          "word": "zick",
+          "anchor": "sick"
+        }
+      ]
+    },
+    "F031": {
+      "A": [
+        {
+          "word": "zatch",
+          "anchor": "match"
+        },
+        {
+          "word": "vitch",
+          "anchor": "pitch"
+        }
+      ],
+      "B": [
+        {
+          "word": "futch",
+          "anchor": "clutch"
+        },
+        {
+          "word": "detch",
+          "anchor": "fetch"
+        }
+      ]
+    },
+    "F032": {
+      "A": [
+        {
+          "word": "vadge",
+          "anchor": "badge"
+        },
+        {
+          "word": "nidge",
+          "anchor": "ridge"
+        }
+      ],
+      "B": [
+        {
+          "word": "fedge",
+          "anchor": "edge"
+        },
+        {
+          "word": "gudge",
+          "anchor": "judge"
+        }
+      ]
+    },
+    "F043": {
+      "A": [
+        {
+          "word": "dape",
+          "anchor": "cape"
+        },
+        {
+          "word": "zate",
+          "anchor": "gate"
+        }
+      ],
+      "B": [
+        {
+          "word": "vame",
+          "anchor": "name"
+        },
+        {
+          "word": "zafe",
+          "anchor": "safe"
+        }
+      ]
+    },
+    "F044": {
+      "A": [
+        {
+          "word": "zive",
+          "anchor": "five"
+        },
+        {
+          "word": "pime",
+          "anchor": "time"
+        }
+      ],
+      "B": [
+        {
+          "word": "fipe",
+          "anchor": "ripe"
+        },
+        {
+          "word": "nide",
+          "anchor": "side"
+        }
+      ]
+    },
+    "F045": {
+      "A": [
+        {
+          "word": "vome",
+          "anchor": "home"
+        },
+        {
+          "word": "zoke",
+          "anchor": "joke"
+        }
+      ],
+      "B": [
+        {
+          "word": "fope",
+          "anchor": "hope"
+        },
+        {
+          "word": "mobe",
+          "anchor": "globe"
+        }
+      ]
+    },
+    "F050": {
+      "A": [
+        {
+          "word": "vaip",
+          "anchor": "tape"
+        },
+        {
+          "word": "baim",
+          "anchor": "aim"
+        }
+      ],
+      "B": [
+        {
+          "word": "mait",
+          "anchor": "wait"
+        },
+        {
+          "word": "vaim",
+          "anchor": "aim"
+        }
+      ]
+    },
+    "F053": {
+      "A": [
+        {
+          "word": "feep",
+          "anchor": "keep"
+        },
+        {
+          "word": "feen",
+          "anchor": "green"
+        }
+      ],
+      "B": [
+        {
+          "word": "teef",
+          "anchor": "reef"
+        },
+        {
+          "word": "neet",
+          "anchor": "feet"
+        }
+      ]
+    },
+    "F058": {
+      "A": [
+        {
+          "word": "zight",
+          "anchor": "light"
+        },
+        {
+          "word": "bigh",
+          "anchor": "high"
+        }
+      ],
+      "B": [
+        {
+          "word": "pight",
+          "anchor": "light"
+        },
+        {
+          "word": "vigh",
+          "anchor": "high"
+        }
+      ]
+    },
+    "F061": {
+      "A": [
+        {
+          "word": "voat",
+          "anchor": "boat"
+        },
+        {
+          "word": "joam",
+          "anchor": "roam"
+        }
+      ],
+      "B": [
+        {
+          "word": "zoap",
+          "anchor": "soap"
+        },
+        {
+          "word": "koaf",
+          "anchor": "loaf"
+        }
+      ]
+    },
+    "F069": {
+      "A": [
+        {
+          "word": "foin",
+          "anchor": "coin"
+        },
+        {
+          "word": "zoil",
+          "anchor": "oil"
+        }
+      ],
+      "B": [
+        {
+          "word": "loint",
+          "anchor": "point"
+        },
+        {
+          "word": "noil",
+          "anchor": "oil"
+        }
+      ]
+    },
+    "F078": {
+      "A": [
+        {
+          "word": "zarm",
+          "anchor": "farm"
+        },
+        {
+          "word": "vark",
+          "anchor": "park"
+        }
+      ],
+      "B": [
+        {
+          "word": "darp",
+          "anchor": "harp"
+        },
+        {
+          "word": "jart",
+          "anchor": "cart"
+        }
+      ]
+    },
+    "F089": {
+      "A": [
+        {
+          "word": "zampil",
+          "anchor": "camp+ill"
+        },
+        {
+          "word": "lomten",
+          "anchor": "mom+ten"
+        }
+      ],
+      "B": [
+        {
+          "word": "vabnut",
+          "anchor": "cab+nut"
+        },
+        {
+          "word": "pemlit",
+          "anchor": "hem+lit"
+        }
+      ]
+    }
+  },
+  "contrasts": [
+    {
+      "id": "D01",
+      "lesson": "F009",
+      "title": "Voiced x",
+      "A": {
+        "spell": "exact",
+        "context": "an exact copy",
+        "read": "example"
+      },
+      "B": {
+        "spell": "exotic",
+        "context": "an exotic bird",
+        "read": "exist"
+      }
+    },
+    {
+      "id": "D02",
+      "lesson": "F009",
+      "title": "Initial x as z",
+      "A": {
+        "spell": "xylophone",
+        "context": "a wooden xylophone",
+        "read": "xenon"
+      },
+      "B": {
+        "spell": "xylem",
+        "context": "a plant's xylem",
+        "read": "xylophone"
+      }
+    },
+    {
+      "id": "D03",
+      "lesson": "F015",
+      "title": "Th at the end",
+      "A": {
+        "spell": "breathe",
+        "context": "breathe deeply",
+        "read": "bathe"
+      },
+      "B": {
+        "spell": "soothe",
+        "context": "soothe a child",
+        "read": "teethe"
+      }
+    },
+    {
+      "id": "D04",
+      "lesson": "F018",
+      "title": "Wh with h",
+      "A": {
+        "spell": "whose",
+        "context": "whose hat",
+        "read": "whom"
+      },
+      "B": {
+        "spell": "whole",
+        "context": "a whole apple",
+        "read": "whoever"
+      }
+    },
+    {
+      "id": "D05",
+      "lesson": "F020",
+      "title": "Ng against ng plus g",
+      "A": {
+        "spell": "singer",
+        "context": "a good singer",
+        "read": "finger"
+      },
+      "B": {
+        "spell": "hanger",
+        "context": "a coat hanger",
+        "read": "longer"
+      }
+    },
+    {
+      "id": "D06",
+      "lesson": "F024",
+      "title": "Two at the start",
+      "A": {
+        "spell": "twelve",
+        "context": "twelve cards",
+        "read": "twice"
+      },
+      "B": {
+        "spell": "twisted",
+        "context": "a twisted path",
+        "read": "twinkle"
+      }
+    },
+    {
+      "id": "D07",
+      "lesson": "F025",
+      "title": "Th before r",
+      "A": {
+        "spell": "three",
+        "context": "three dots",
+        "read": "throat"
+      },
+      "B": {
+        "spell": "thread",
+        "context": "a loose thread",
+        "read": "throw"
+      }
+    },
+    {
+      "id": "D08",
+      "lesson": "F030",
+      "title": "K after a team",
+      "A": {
+        "spell": "peak",
+        "context": "a steep peak",
+        "read": "oak"
+      },
+      "B": {
+        "spell": "week",
+        "context": "a long week",
+        "read": "beak"
+      }
+    },
+    {
+      "id": "D09",
+      "lesson": "F031",
+      "title": "Ch after a consonant",
+      "A": {
+        "spell": "bench",
+        "context": "a long bench",
+        "read": "branch"
+      },
+      "B": {
+        "spell": "lunch",
+        "context": "a picnic lunch",
+        "read": "finch"
+      }
+    },
+    {
+      "id": "D10",
+      "lesson": "F032",
+      "title": "Ge after another consonant",
+      "A": {
+        "spell": "large",
+        "context": "a large dog",
+        "read": "bulge"
+      },
+      "B": {
+        "spell": "change",
+        "context": "loose change",
+        "read": "plunge"
+      }
+    },
+    {
+      "id": "D11",
+      "lesson": "F034",
+      "title": "Hard g before e or i",
+      "A": {
+        "spell": "gift",
+        "context": "an early gift",
+        "read": "girl"
+      },
+      "B": {
+        "spell": "get",
+        "context": "get ready",
+        "read": "give"
+      }
+    },
+    {
+      "id": "D12",
+      "lesson": "F034",
+      "title": "Gu",
+      "A": {
+        "spell": "guest",
+        "context": "a guest room",
+        "read": "guide"
+      },
+      "B": {
+        "spell": "guitar",
+        "context": "a guitar string",
+        "read": "guard"
+      }
+    },
+    {
+      "id": "D13",
+      "lesson": "F035",
+      "title": "Gn",
+      "A": {
+        "spell": "gnat",
+        "context": "a small gnat",
+        "read": "gnome"
+      },
+      "B": {
+        "spell": "gnaw",
+        "context": "gnaw a stick",
+        "read": "gnarled"
+      }
+    },
+    {
+      "id": "D14",
+      "lesson": "F036",
+      "title": "Letters heard in relatives",
+      "A": {
+        "spell": "sign",
+        "context": "a road sign",
+        "read": "signature"
+      },
+      "B": {
+        "spell": "muscle",
+        "context": "a calf muscle",
+        "read": "muscular"
+      }
+    },
+    {
+      "id": "D15",
+      "lesson": "F037",
+      "title": "Ch as sh",
+      "A": {
+        "spell": "chef",
+        "context": "a chef hat",
+        "read": "machine"
+      },
+      "B": {
+        "spell": "chute",
+        "context": "a laundry chute",
+        "read": "parachute"
+      }
+    },
+    {
+      "id": "D16",
+      "lesson": "F039",
+      "title": "Voiced sound in vision",
+      "A": {
+        "spell": "measure",
+        "context": "a careful measure",
+        "read": "treasure"
+      },
+      "B": {
+        "spell": "garage",
+        "context": "a garage door",
+        "read": "beige"
+      }
+    },
+    {
+      "id": "D17",
+      "lesson": "F041",
+      "title": "Oll and ull",
+      "A": {
+        "spell": "roll",
+        "context": "roll a tire",
+        "read": "full"
+      },
+      "B": {
+        "spell": "stroll",
+        "context": "a short stroll",
+        "read": "pull"
+      }
+    },
+    {
+      "id": "D18",
+      "lesson": "F048",
+      "title": "Final se",
+      "A": {
+        "spell": "house",
+        "context": "a new house",
+        "read": "base"
+      },
+      "B": {
+        "spell": "rose",
+        "context": "a pink rose",
+        "read": "choose"
+      }
+    },
+    {
+      "id": "D19",
+      "lesson": "F049",
+      "title": "Keep e",
+      "A": {
+        "spell": "noticeable",
+        "context": "a noticeable mark",
+        "read": "changeable"
+      },
+      "B": {
+        "spell": "serviceable",
+        "context": "a serviceable part",
+        "read": "manageable"
+      }
+    },
+    {
+      "id": "D20",
+      "lesson": "F052",
+      "title": "Long A in ey",
+      "A": {
+        "spell": "grey",
+        "context": "a grey sky",
+        "read": "they"
+      },
+      "B": {
+        "spell": "prey",
+        "context": "a prey animal",
+        "read": "convey"
+      }
+    },
+    {
+      "id": "D21",
+      "lesson": "F055",
+      "title": "Final ey",
+      "A": {
+        "spell": "key",
+        "context": "a brass key",
+        "read": "monkey"
+      },
+      "B": {
+        "spell": "valley",
+        "context": "a deep valley",
+        "read": "honey"
+      }
+    },
+    {
+      "id": "D22",
+      "lesson": "F059",
+      "title": "Long I spelled uy",
+      "A": {
+        "spell": "buy",
+        "context": "buy lunch",
+        "read": "guy"
+      },
+      "B": {
+        "spell": "buyer",
+        "context": "a buyer arrived",
+        "read": "buying"
+      }
+    },
+    {
+      "id": "D23",
+      "lesson": "F063",
+      "title": "Long O in ou",
+      "A": {
+        "spell": "soul",
+        "context": "a kind soul",
+        "read": "shoulder"
+      },
+      "B": {
+        "spell": "dough",
+        "context": "some bread dough",
+        "read": "boulder"
+      }
+    },
+    {
+      "id": "D24",
+      "lesson": "F065",
+      "title": "Ew with a glide",
+      "A": {
+        "spell": "few",
+        "context": "a few drops",
+        "read": "new"
+      },
+      "B": {
+        "spell": "newt",
+        "context": "a newt swims",
+        "read": "pew"
+      }
+    },
+    {
+      "id": "D25",
+      "lesson": "F067",
+      "title": "Blue vowel with o",
+      "A": {
+        "spell": "do",
+        "context": "do chores",
+        "read": "move"
+      },
+      "B": {
+        "spell": "movie",
+        "context": "a movie ticket",
+        "read": "remove"
+      }
+    },
+    {
+      "id": "D26",
+      "lesson": "F068",
+      "title": "Shorter u",
+      "A": {
+        "spell": "full",
+        "context": "a full glass",
+        "read": "put"
+      },
+      "B": {
+        "spell": "push",
+        "context": "a gentle push",
+        "read": "bush"
+      }
+    },
+    {
+      "id": "D27",
+      "lesson": "F068",
+      "title": "Other oo",
+      "A": {
+        "spell": "flood",
+        "context": "a flood warning",
+        "read": "blood"
+      },
+      "B": {
+        "spell": "floodwater",
+        "context": "muddy floodwater",
+        "read": "bloodstream"
+      }
+    },
+    {
+      "id": "D28",
+      "lesson": "F073",
+      "title": "Aw at the end",
+      "A": {
+        "spell": "jaw",
+        "context": "a clean jaw",
+        "read": "thaw"
+      },
+      "B": {
+        "spell": "claw",
+        "context": "a sharp claw",
+        "read": "raw"
+      }
+    },
+    {
+      "id": "D29",
+      "lesson": "F074",
+      "title": "After qu",
+      "A": {
+        "spell": "squad",
+        "context": "a sports squad",
+        "read": "squash"
+      },
+      "B": {
+        "spell": "quarter",
+        "context": "a silver quarter",
+        "read": "squat"
+      }
+    },
+    {
+      "id": "D30",
+      "lesson": "F075",
+      "title": "Multiple ough sounds",
+      "A": {
+        "spell": "dough",
+        "context": "bread dough",
+        "read": "rough"
+      },
+      "B": {
+        "spell": "cough",
+        "context": "a deep cough",
+        "read": "through"
+      }
+    },
+    {
+      "id": "D31",
+      "lesson": "F076",
+      "title": "Same spelling with tense",
+      "A": {
+        "spell": "read",
+        "context": "I read it yesterday",
+        "read": "read"
+      },
+      "B": {
+        "spell": "read",
+        "context": "I read it now",
+        "read": "read"
+      }
+    },
+    {
+      "id": "D32",
+      "lesson": "F079",
+      "title": "Other or spellings",
+      "A": {
+        "spell": "board",
+        "context": "a flat board",
+        "read": "shore"
+      },
+      "B": {
+        "spell": "court",
+        "context": "a court case",
+        "read": "door"
+      }
+    },
+    {
+      "id": "D33",
+      "lesson": "F083",
+      "title": "Ear in learn",
+      "A": {
+        "spell": "early",
+        "context": "an early bus",
+        "read": "heard"
+      },
+      "B": {
+        "spell": "earn",
+        "context": "earn a coin",
+        "read": "learn"
+      }
+    },
+    {
+      "id": "D34",
+      "lesson": "F084",
+      "title": "Ear in bear",
+      "A": {
+        "spell": "pear",
+        "context": "a ripe pear",
+        "read": "bear"
+      },
+      "B": {
+        "spell": "bear",
+        "context": "a heavy bear",
+        "read": "wear"
+      }
+    },
+    {
+      "id": "D35",
+      "lesson": "F086",
+      "title": "Ure",
+      "A": {
+        "spell": "cure",
+        "context": "a simple cure",
+        "read": "pure"
+      },
+      "B": {
+        "spell": "secure",
+        "context": "a secure gate",
+        "read": "endure"
+      }
+    },
+    {
+      "id": "D36",
+      "lesson": "F087",
+      "title": "Reduced vowels",
+      "A": {
+        "spell": "supply",
+        "context": "a supply list",
+        "read": "problem"
+      },
+      "B": {
+        "spell": "lemon",
+        "context": "a lemon tree",
+        "read": "pencil"
+      }
+    },
+    {
+      "id": "D37",
+      "lesson": "F089",
+      "title": "Closed versus open",
+      "A": {
+        "spell": "tennis",
+        "context": "a tennis ball",
+        "read": "habit"
+      },
+      "B": {
+        "spell": "tiger",
+        "context": "a lazy tiger",
+        "read": "pilot"
+      }
+    },
+    {
+      "id": "D38",
+      "lesson": "F097",
+      "title": "Ending in a verb",
+      "A": {
+        "spell": "jumps",
+        "context": "she jumps high",
+        "read": "runs"
+      },
+      "B": {
+        "spell": "sits",
+        "context": "it sits still",
+        "read": "sings"
+      }
+    },
+    {
+      "id": "D39",
+      "lesson": "F103",
+      "title": "En",
+      "A": {
+        "spell": "darken",
+        "context": "darken a room",
+        "read": "soften"
+      },
+      "B": {
+        "spell": "widen",
+        "context": "widen a path",
+        "read": "shorten"
+      }
+    },
+    {
+      "id": "D40",
+      "lesson": "F105",
+      "title": "Keep e after g",
+      "A": {
+        "spell": "singeing",
+        "context": "singeing the edge",
+        "read": "manageable"
+      },
+      "B": {
+        "spell": "changeable",
+        "context": "a changeable plan",
+        "read": "noticeable"
+      }
+    },
+    {
+      "id": "D41",
+      "lesson": "F106",
+      "title": "Y retained",
+      "A": {
+        "spell": "keys",
+        "context": "two keys",
+        "read": "playing"
+      },
+      "B": {
+        "spell": "days",
+        "context": "two days",
+        "read": "drying"
+      }
+    },
+    {
+      "id": "D42",
+      "lesson": "F106",
+      "title": "Ie becomes y",
+      "A": {
+        "spell": "tying",
+        "context": "a knot needs tying",
+        "read": "lying"
+      },
+      "B": {
+        "spell": "dying",
+        "context": "a dying leaf",
+        "read": "tying"
+      }
+    },
+    {
+      "id": "D43",
+      "lesson": "F107",
+      "title": "Keep single after unstressed vowel",
+      "A": {
+        "spell": "visited",
+        "context": "we visited home",
+        "read": "opening"
+      },
+      "B": {
+        "spell": "offered",
+        "context": "we offered help",
+        "read": "listening"
+      }
+    },
+    {
+      "id": "D44",
+      "lesson": "F109",
+      "title": "Plural possession",
+      "A": {
+        "spell": "girls'",
+        "context": "two girls' shoes",
+        "read": "cats'"
+      },
+      "B": {
+        "spell": "dogs'",
+        "context": "two dogs' tails",
+        "read": "boys'"
+      }
+    },
+    {
+      "id": "D45",
+      "lesson": "F109",
+      "title": "Its and it is",
+      "A": {
+        "spell": "its",
+        "context": "its tail",
+        "read": "it's"
+      },
+      "B": {
+        "spell": "it's",
+        "context": "it's late",
+        "read": "its"
+      }
+    },
+    {
+      "id": "D46",
+      "lesson": "F110",
+      "title": "Repeated letters at a join",
+      "A": {
+        "spell": "unknown",
+        "context": "an unknown route",
+        "read": "misspell"
+      },
+      "B": {
+        "spell": "unnecessary",
+        "context": "an unnecessary cost",
+        "read": "disservice"
+      }
+    },
+    {
+      "id": "D47",
+      "lesson": "F112",
+      "title": "Il and ir",
+      "A": {
+        "spell": "illegal",
+        "context": "an illegal move",
+        "read": "irregular"
+      },
+      "B": {
+        "spell": "illogical",
+        "context": "an illogical step",
+        "read": "irresponsible"
+      }
+    },
+    {
+      "id": "D48",
+      "lesson": "F115",
+      "title": "Able and ible",
+      "A": {
+        "spell": "comfortable",
+        "context": "a comfortable seat",
+        "read": "possible"
+      },
+      "B": {
+        "spell": "sensible",
+        "context": "a sensible choice",
+        "read": "readable"
+      }
+    },
+    {
+      "id": "D49",
+      "lesson": "F117",
+      "title": "Two sion sounds",
+      "A": {
+        "spell": "decision",
+        "context": "a single decision",
+        "read": "tension"
+      },
+      "B": {
+        "spell": "version",
+        "context": "a new version",
+        "read": "vision"
+      }
+    },
+    {
+      "id": "D50",
+      "lesson": "F118",
+      "title": "Cial and tial",
+      "A": {
+        "spell": "special",
+        "context": "a special day",
+        "read": "partial"
+      },
+      "B": {
+        "spell": "crucial",
+        "context": "a crucial step",
+        "read": "essential"
+      }
+    },
+    {
+      "id": "D51",
+      "lesson": "F121",
+      "title": "Hydro and geo",
+      "A": {
+        "spell": "hydroelectric",
+        "context": "a hydroelectric plant",
+        "read": "geology"
+      },
+      "B": {
+        "spell": "geometry",
+        "context": "a geometry class",
+        "read": "hydrogen"
+      }
+    },
+    {
+      "id": "D52",
+      "lesson": "F122",
+      "title": "Stress change",
+      "A": {
+        "spell": "electric",
+        "context": "an electric motor",
+        "read": "electricity"
+      },
+      "B": {
+        "spell": "stable",
+        "context": "a stable bridge",
+        "read": "stability"
+      }
+    },
+    {
+      "id": "D53",
+      "lesson": "F123",
+      "title": "Stress in word families",
+      "A": {
+        "spell": "photograph",
+        "context": "a photograph fell",
+        "read": "photography"
+      },
+      "B": {
+        "spell": "analysis",
+        "context": "an analysis appeared",
+        "read": "analytical"
+      }
+    },
+    {
+      "id": "D54",
+      "lesson": "F124",
+      "title": "Early irregulars",
+      "A": {
+        "spell": "said",
+        "context": "he said yes",
+        "read": "was"
+      },
+      "B": {
+        "spell": "does",
+        "context": "she does well",
+        "read": "have"
+      }
+    },
+    {
+      "id": "D55",
+      "lesson": "F125",
+      "title": "Common exceptions",
+      "A": {
+        "spell": "people",
+        "context": "two people",
+        "read": "enough"
+      },
+      "B": {
+        "spell": "should",
+        "context": "we should go",
+        "read": "would"
+      }
+    }
+  ]
+}

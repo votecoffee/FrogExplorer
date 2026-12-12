@@ -1,0 +1,2596 @@
+{
+  "version": 1,
+  "groups": {
+    "C01": {
+      "name": "Basic consonants and short vowels",
+      "references": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        24
+      ]
+    },
+    "C02": {
+      "name": "Special cases with q, x, y",
+      "references": [
+        21,
+        22,
+        23
+      ]
+    },
+    "C03": {
+      "name": "More than one sound for s",
+      "references": [
+        25
+      ]
+    },
+    "C04": {
+      "name": "Final consonant doubling",
+      "references": [
+        26
+      ]
+    },
+    "C05": {
+      "name": "th",
+      "references": [
+        27
+      ]
+    },
+    "C06": {
+      "name": "ch, sh",
+      "references": [
+        28,
+        29
+      ]
+    },
+    "C07": {
+      "name": "wh, ph",
+      "references": [
+        30,
+        60
+      ]
+    },
+    "C08": {
+      "name": "Nasal endings",
+      "references": [
+        31,
+        32
+      ]
+    },
+    "C09": {
+      "name": "Initial clusters",
+      "references": [
+        33,
+        34,
+        35
+      ]
+    },
+    "C10": {
+      "name": "Final and mixed clusters",
+      "references": [
+        36,
+        37
+      ]
+    },
+    "C11": {
+      "name": "Choosing c, k, ck",
+      "references": []
+    },
+    "C12": {
+      "name": "Choosing ch/tch and ge/dge",
+      "references": [
+        100,
+        101
+      ]
+    },
+    "C13": {
+      "name": "Hard and soft c, g",
+      "references": [
+        96,
+        97,
+        98,
+        99
+      ]
+    },
+    "C14": {
+      "name": "Silent consonants",
+      "references": [
+        46,
+        61,
+        62
+      ]
+    },
+    "C15": {
+      "name": "Less common consonant readings",
+      "references": [
+        113,
+        114
+      ]
+    },
+    "V01": {
+      "name": "Short a, e, i, o, u",
+      "references": []
+    },
+    "V02": {
+      "name": "Closed syllable exceptions",
+      "references": [
+        44,
+        45,
+        47
+      ]
+    },
+    "V03": {
+      "name": "Open syllables",
+      "references": [
+        48,
+        56
+      ]
+    },
+    "V04": {
+      "name": "Final e with a, i, o",
+      "references": [
+        49,
+        50,
+        51
+      ]
+    },
+    "V05": {
+      "name": "Final e with u, e",
+      "references": [
+        52,
+        53
+      ]
+    },
+    "V06": {
+      "name": "Other jobs of final e",
+      "references": [
+        55
+      ]
+    },
+    "V07": {
+      "name": "Long A",
+      "references": [
+        66,
+        67,
+        118
+      ]
+    },
+    "V08": {
+      "name": "Long E",
+      "references": [
+        68,
+        69,
+        88,
+        95,
+        119
+      ]
+    },
+    "V09": {
+      "name": "Long I",
+      "references": [
+        70,
+        92,
+        93,
+        111
+      ]
+    },
+    "V10": {
+      "name": "Long O",
+      "references": [
+        71,
+        72
+      ]
+    },
+    "V11": {
+      "name": "Long U and the vowel in blue",
+      "references": [
+        73,
+        90,
+        110,
+        112
+      ]
+    },
+    "V12": {
+      "name": "Vowel in book",
+      "references": [
+        91
+      ]
+    },
+    "V13": {
+      "name": "oi, oy",
+      "references": [
+        108,
+        109
+      ]
+    },
+    "V14": {
+      "name": "ou, ow as in out",
+      "references": [
+        81,
+        82,
+        83
+      ]
+    },
+    "V15": {
+      "name": "aw, au and related spellings",
+      "references": [
+        102,
+        103,
+        104,
+        117
+      ]
+    },
+    "V16": {
+      "name": "Alternate ea",
+      "references": [
+        116
+      ]
+    },
+    "V17": {
+      "name": "ar, or",
+      "references": [
+        76,
+        77,
+        105
+      ]
+    },
+    "V18": {
+      "name": "er, ir, ur",
+      "references": [
+        75
+      ]
+    },
+    "V19": {
+      "name": "Other vowels before r",
+      "references": [
+        115
+      ]
+    },
+    "V20": {
+      "name": "Unstressed vowels",
+      "references": [
+        57
+      ]
+    },
+    "W01": {
+      "name": "Compounds and flexible division",
+      "references": [
+        41,
+        42,
+        43
+      ]
+    },
+    "W02": {
+      "name": "Adjacent vowels in different syllables",
+      "references": [
+        59
+      ]
+    },
+    "W03": {
+      "name": "Teams and vowels with r in longer words",
+      "references": [
+        74,
+        80
+      ]
+    },
+    "W04": {
+      "name": "Consonant–le",
+      "references": [
+        86
+      ]
+    },
+    "W05": {
+      "name": "Inflected endings",
+      "references": [
+        38,
+        39,
+        40,
+        58,
+        78
+      ]
+    },
+    "W06": {
+      "name": "Suffix spelling changes",
+      "references": [
+        89,
+        94
+      ]
+    },
+    "W07": {
+      "name": "Contractions and possessives",
+      "references": [
+        84
+      ]
+    },
+    "W08": {
+      "name": "Prefixes, bases and suffixes",
+      "references": [
+        54,
+        63,
+        64,
+        65,
+        79,
+        85,
+        87,
+        106
+      ]
+    },
+    "W09": {
+      "name": "Complex final syllables",
+      "references": [
+        107,
+        120
+      ]
+    },
+    "W10": {
+      "name": "Stress shifts and longer academic words",
+      "references": []
+    },
+    "W11": {
+      "name": "Common irregular spellings",
+      "references": []
+    }
+  },
+  "oral": [
+    {
+      "id": "O01",
+      "name": "Shared story",
+      "model": "Act out two events using a cup and a toy. Let the learner put them in order. Switch storytellers."
+    },
+    {
+      "id": "O02",
+      "name": "Tracking print",
+      "model": "On a page with a picture, point to one written word. Slide under the line as you read. Let the learner turn the page."
+    },
+    {
+      "id": "O03",
+      "name": "Spoken words",
+      "model": "Set out a counter for each word in Frogs can jump. Sweep under all three as you repeat the line."
+    },
+    {
+      "id": "O04",
+      "name": "Syllables",
+      "model": "Tap rab and bit and slide the taps together. Then break open into two beats. Avoid counting written vowels."
+    },
+    {
+      "id": "O05",
+      "name": "Rhyme",
+      "model": "Pair log with dog. Change the beginning to make frog. A gesture toward an object is welcome."
+    },
+    {
+      "id": "O06",
+      "name": "Onset and rime",
+      "model": "Stretch m and join it to ap. Compare map and cap. Slide two counters together as one unit."
+    },
+    {
+      "id": "O07",
+      "name": "First sounds",
+      "model": "Stretch the first sound of leaf and lips. Match two familiar objects with a shared beginning."
+    },
+    {
+      "id": "O08",
+      "name": "Last and middle sounds",
+      "model": "Stretch fin. Touch three counters. Ask which sound ends it, then which is in the middle. Keep those observations separate."
+    },
+    {
+      "id": "O09",
+      "name": "Sound blending",
+      "model": "Say the separate sounds of up while sliding counters together. Extend to sun and stop. Use sounds without adding uh."
+    },
+    {
+      "id": "O10",
+      "name": "Sound segmentation",
+      "model": "Move one counter per sound in me, ship and plant. A sound can have several letters. Leave the letters out during this turn."
+    },
+    {
+      "id": "O11",
+      "name": "Add and remove",
+      "model": "Add s to lip to make slip. Then remove it. Slide a counter into place or away."
+    },
+    {
+      "id": "O12",
+      "name": "Substitute",
+      "model": "Replace m in map with t to get tap. Move just one counter and say the new word."
+    }
+  ],
+  "letters": [
+    {
+      "id": "LM",
+      "print": "m",
+      "model": "moon",
+      "guide": "mug",
+      "part": "first sound"
+    },
+    {
+      "id": "LA",
+      "print": "a",
+      "model": "apple",
+      "guide": "ant",
+      "part": "first sound"
+    },
+    {
+      "id": "LS",
+      "print": "s",
+      "model": "sun",
+      "guide": "sock",
+      "part": "first sound"
+    },
+    {
+      "id": "LT",
+      "print": "t",
+      "model": "top",
+      "guide": "tent",
+      "part": "first sound"
+    },
+    {
+      "id": "LI",
+      "print": "i",
+      "model": "insect",
+      "guide": "ink",
+      "part": "first sound"
+    },
+    {
+      "id": "LP",
+      "print": "p",
+      "model": "pan",
+      "guide": "pig",
+      "part": "first sound"
+    },
+    {
+      "id": "LN",
+      "print": "n",
+      "model": "net",
+      "guide": "nose",
+      "part": "first sound"
+    },
+    {
+      "id": "LF",
+      "print": "f",
+      "model": "fan",
+      "guide": "fish",
+      "part": "first sound"
+    },
+    {
+      "id": "LO",
+      "print": "o",
+      "model": "octopus",
+      "guide": "ox",
+      "part": "first sound"
+    },
+    {
+      "id": "LD",
+      "print": "d",
+      "model": "dog",
+      "guide": "duck",
+      "part": "first sound"
+    },
+    {
+      "id": "LR",
+      "print": "r",
+      "model": "rat",
+      "guide": "red",
+      "part": "first sound"
+    },
+    {
+      "id": "LH",
+      "print": "h",
+      "model": "hat",
+      "guide": "hop",
+      "part": "first sound"
+    },
+    {
+      "id": "LL",
+      "print": "l",
+      "model": "leg",
+      "guide": "leaf",
+      "part": "first sound"
+    },
+    {
+      "id": "LB",
+      "print": "b",
+      "model": "bag",
+      "guide": "bus",
+      "part": "first sound"
+    },
+    {
+      "id": "LU",
+      "print": "u",
+      "model": "up",
+      "guide": "under",
+      "part": "first sound"
+    },
+    {
+      "id": "LC",
+      "print": "c",
+      "model": "cat",
+      "guide": "cot",
+      "part": "first sound"
+    },
+    {
+      "id": "LK",
+      "print": "k",
+      "model": "kite",
+      "guide": "key",
+      "part": "first sound"
+    },
+    {
+      "id": "LE",
+      "print": "e",
+      "model": "egg",
+      "guide": "end",
+      "part": "first sound"
+    },
+    {
+      "id": "LG",
+      "print": "g",
+      "model": "goat",
+      "guide": "game",
+      "part": "first sound"
+    },
+    {
+      "id": "LW",
+      "print": "w",
+      "model": "web",
+      "guide": "win",
+      "part": "first sound"
+    },
+    {
+      "id": "LJ",
+      "print": "j",
+      "model": "jam",
+      "guide": "jug",
+      "part": "first sound"
+    },
+    {
+      "id": "LV",
+      "print": "v",
+      "model": "van",
+      "guide": "vest",
+      "part": "first sound"
+    },
+    {
+      "id": "LY",
+      "print": "y",
+      "model": "yes",
+      "guide": "yam",
+      "part": "first sound"
+    },
+    {
+      "id": "LZ",
+      "print": "z",
+      "model": "zip",
+      "guide": "zoo",
+      "part": "first sound"
+    },
+    {
+      "id": "LQ",
+      "print": "qu",
+      "model": "queen",
+      "guide": "quiz",
+      "part": "first two sounds with u"
+    },
+    {
+      "id": "LX",
+      "print": "x",
+      "model": "box",
+      "guide": "fox",
+      "part": "final two sounds"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "01",
+      "name": "First words",
+      "start": "Start with a, m, s and t. Add i, p and n, then the remaining common single letters as their words appear. Read from left to right.",
+      "repair": "Say each sound as you move a counter. Change just one sound, build it with tiles and blend again.",
+      "text": "The map",
+      "passage": "Sam sat. A pin is in a tin. Sam taps the tin. A map is in it.",
+      "question": "What did Sam find?",
+      "evidence": "map"
+    },
+    {
+      "id": "02",
+      "name": "Consonant teams",
+      "start": "Keep a spelling for one sound together. Separate the sounds in a cluster. Return to complex words after their vowel patterns.",
+      "repair": "Count sounds and letters separately. Put a single sound written with two letters in one box. Put each sound of a cluster in its own box.",
+      "text": "The shed",
+      "passage": "Beth has a shell. She shuts it in a box. A moth lands on the lid. Beth checks the box.",
+      "question": "What landed on the lid?",
+      "evidence": "moth"
+    },
+    {
+      "id": "03",
+      "name": "Clusters and final spellings",
+      "start": "Stretch the word without adding an extra vowel. Check which sound touches the ending.",
+      "repair": "Read back from the ending. Slide a finger under each remaining sound and check for a missing or extra consonant.",
+      "text": "The raft",
+      "passage": "A gust hit the raft. The flag fell flat. Fran held the strap and kept the raft next to the dock.",
+      "question": "What kept the raft close?",
+      "evidence": "strap"
+    },
+    {
+      "id": "04",
+      "name": "Consonant alternatives",
+      "start": "Revisit these choices after final e and vowel teams. Relate unusual spellings to other words in the family.",
+      "repair": "Cover the uncertain letters and try the known part. Restore the letters, compare another word in that family and reread.",
+      "text": "The sign",
+      "passage": "We noticed a sign near a stone gate. It marked a path to a wreck. A guide led us to the edge of the water.",
+      "question": "Who showed the way?",
+      "evidence": "guide"
+    },
+    {
+      "id": "05",
+      "name": "Long vowels and final e",
+      "start": "Return here after short vowels. Compare each new pattern with a closed word, then read mixed words.",
+      "repair": "Remove the last e or close the syllable. Read both forms, then restore the word and name what changed.",
+      "text": "The ride",
+      "passage": "At dusk, Jake rode his bike to a lake. A huge wave hit a stone. Jake got wet but his bag stayed dry.",
+      "question": "What stayed dry?",
+      "evidence": "bag"
+    },
+    {
+      "id": "06",
+      "name": "Spelling long vowels",
+      "start": "Compare spellings in the same position. Use a related word or meaning to resolve choices that sound cannot settle.",
+      "repair": "Sort by vowel sound first and spelling second. Put the word in a family and retrieve its spelling after covering it.",
+      "text": "Track repair",
+      "passage": "A crew will replace a cracked rail. They wait for a train to go by. At midday, a crane sets the new rail in place.",
+      "question": "Why does the crew wait?",
+      "evidence": "train"
+    },
+    {
+      "id": "07",
+      "name": "Vowels that change across words",
+      "start": "Practice a stable spelling first. Try another reading only if the whole word needs it. Use context to confirm the word.",
+      "repair": "Try a second vowel reading and then check against the whole sentence. Write the two alternatives from memory.",
+      "text": "A choice of routes",
+      "passage": "Clouds gather above a noisy town. The scouts avoid a muddy path and walk on boards. They reach the shore before the storm.",
+      "question": "What did the scouts avoid?",
+      "evidence": "muddy"
+    },
+    {
+      "id": "08",
+      "name": "Vowels followed by r",
+      "start": "Accept local r and vowel patterns. Work on the spelling even where the pronunciations merge.",
+      "repair": "Circle the vowel with its r. Use the learner’s pronunciation and compare written relatives to settle the spelling.",
+      "text": "Field notebook",
+      "passage": "A dark bird circles the marsh. It turns north near the shore. A sharp whistle sends three more birds into the air.",
+      "question": "Which direction did the first bird turn?",
+      "evidence": "north"
+    },
+    {
+      "id": "09",
+      "name": "Reading by syllable",
+      "start": "Find vowel spellings, try a boundary, blend, then adjust stress. Start here if single syllables are familiar. Review a missed pattern in isolation and return.",
+      "repair": "Build each part separately. Join them slowly, then at speaking pace. Try a different division before supplying a word.",
+      "text": "Survey team",
+      "passage": "We carried a backpack to a quiet hillside. A plastic bottle lay beside a broken picnic table. We noted the location and carried the bottle back.",
+      "question": "Which piece of litter did we remove?",
+      "evidence": "bottle"
+    },
+    {
+      "id": "10",
+      "name": "Endings and spelling changes",
+      "start": "Say the base and the ending separately before reading the changed word. Restore the base before choosing an ending in writing.",
+      "repair": "Rebuild the base. Read the ending separately, restore any spelling changes and write the whole word once.",
+      "text": "Storm cleanup",
+      "passage": "The crews packed tools and checked the buses. One team carried branches. Another team was clearing mud when the rain stopped.",
+      "question": "What was the second team doing?",
+      "evidence": "clearing"
+    },
+    {
+      "id": "11",
+      "name": "Word building",
+      "start": "Locate a base or meaningful part. Blend the full word, connect the spelling to the family, then use the meaning in a report.",
+      "repair": "Remove one meaningful part at a time. Test that what remains is a real base or a known root. Reassemble from the inside out.",
+      "text": "Route planning",
+      "passage": "We misread the departure board and missed a connection. The revised schedule showed a direct route. We checked the departure time twice before boarding.",
+      "question": "Which detail did we recheck?",
+      "evidence": "time"
+    },
+    {
+      "id": "12",
+      "name": "Academic word families",
+      "start": "Review unstable syllables first. Read unmarked related words, then use them in short science, history and workplace texts.",
+      "repair": "Mark the strongest syllable, find a familiar relative and check which letters remain. For an exception cover just its unexpected part and retrieve it.",
+      "text": "Water report",
+      "passage": "A photograph shows a dark patch on the water. A second team measured conductivity upstream and downstream. The image alone cannot establish what caused the color change.",
+      "question": "What did the second team measure?",
+      "evidence": "conductivity"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "F001",
+      "chapter": "01",
+      "group": "C01",
+      "title": "First blends",
+      "model": "Hold m and slide into a in am. Reverse the order to read ma. In sat touch s, a, t once each, then sweep under the whole word.",
+      "guide": [
+        "at",
+        "mat"
+      ],
+      "read": "sit",
+      "spell": "pin",
+      "sentence": "Sam sat in a pit.",
+      "review": "O09"
+    },
+    {
+      "id": "F002",
+      "chapter": "01",
+      "group": "V01",
+      "title": "Short a",
+      "model": "Keep the middle of cat short. Change just the last sound in cat to make cap.",
+      "guide": [
+        "bad",
+        "rag"
+      ],
+      "read": "fan",
+      "spell": "sad",
+      "sentence": "A cat ran at a rat.",
+      "review": "O09"
+    },
+    {
+      "id": "F003",
+      "chapter": "01",
+      "group": "V01",
+      "title": "Short i",
+      "model": "Keep the vowel in fin short. Swap the vowel in pan to get pin.",
+      "guide": [
+        "dig",
+        "pig"
+      ],
+      "read": "kit",
+      "spell": "win",
+      "sentence": "A big pig hid in a bin.",
+      "review": "O09"
+    },
+    {
+      "id": "F004",
+      "chapter": "01",
+      "group": "V01",
+      "title": "Short o",
+      "model": "Round or relax the vowel as in hot in your accent. Compare hot with hat.",
+      "guide": [
+        "lot",
+        "rob"
+      ],
+      "read": "cot",
+      "spell": "nod",
+      "sentence": "A fox got on a log.",
+      "review": "O09"
+    },
+    {
+      "id": "F005",
+      "chapter": "01",
+      "group": "V01",
+      "title": "Short u",
+      "model": "In tub the middle is like the vowel in sun. Compare tub and tab.",
+      "guide": [
+        "cut",
+        "run"
+      ],
+      "read": "cub",
+      "spell": "gum",
+      "sentence": "A pup dug in mud.",
+      "review": "O09"
+    },
+    {
+      "id": "F006",
+      "chapter": "01",
+      "group": "V01",
+      "title": "Short e",
+      "model": "Use the middle sound of hen in ten. Compare pen with pin where those vowels differ.",
+      "guide": [
+        "red",
+        "get"
+      ],
+      "read": "web",
+      "spell": "pet",
+      "sentence": "A red hen fed ten hens.",
+      "review": "O09"
+    },
+    {
+      "id": "F007",
+      "chapter": "01",
+      "group": "C01",
+      "title": "Mixed short vowels",
+      "model": "Change only the vowel in bag, beg, big, bog and bug. Touch the middle letter before blending.",
+      "guide": [
+        "rib",
+        "rod"
+      ],
+      "read": "mug",
+      "spell": "mop",
+      "sentence": "Ben hid a red mug in a bag.",
+      "review": "O09"
+    },
+    {
+      "id": "F008",
+      "chapter": "01",
+      "group": "C02",
+      "title": "Qu",
+      "model": "In quick say k then w for qu before the vowel. Contrast quit with kit. Watch for later exceptions like antique.",
+      "guide": [
+        "quill",
+        "quiz"
+      ],
+      "read": "quack",
+      "spell": "quest",
+      "sentence": "Quinn quit the quiz.",
+      "review": "F007"
+    },
+    {
+      "id": "F009",
+      "chapter": "01",
+      "group": "C02",
+      "title": "X",
+      "model": "At the end of box let one x carry k then s. In exam it usually voices to g then z. In xylophone it begins like z.",
+      "guide": [
+        "tax",
+        "wax"
+      ],
+      "read": "six",
+      "spell": "ax",
+      "sentence": "Max can fix a box.",
+      "review": "F007"
+    },
+    {
+      "id": "F010",
+      "chapter": "01",
+      "group": "C02",
+      "title": "Consonant y",
+      "model": "At the start of yes let y glide into the vowel. Contrast yet and jet. Save the vowel jobs of y for later.",
+      "guide": [
+        "yak",
+        "yell"
+      ],
+      "read": "yawn",
+      "spell": "yum",
+      "sentence": "A yak ran into the yard.",
+      "review": "F007"
+    },
+    {
+      "id": "F011",
+      "chapter": "02",
+      "group": "C03",
+      "title": "S as z",
+      "model": "Touch s in sun and has. Keep s on the page when the voice turns on in is and music.",
+      "guide": [
+        "his",
+        "rose"
+      ],
+      "read": "busy",
+      "spell": "easy",
+      "sentence": "The nose is pink.",
+      "review": "F007"
+    },
+    {
+      "id": "F012",
+      "chapter": "02",
+      "group": "C04",
+      "title": "Double f and l",
+      "model": "After one short vowel at the end of a one-syllable word f and l are often doubled. Say one final sound in cuff and bell. Remember if and pal.",
+      "guide": [
+        "off",
+        "tell"
+      ],
+      "read": "puff",
+      "spell": "doll",
+      "sentence": "Will fell off a log.",
+      "review": "F007"
+    },
+    {
+      "id": "F013",
+      "chapter": "02",
+      "group": "C04",
+      "title": "Double s and z",
+      "model": "Finish miss and buzz with one sound and two letters. Contrast bus and quiz, which have one final letter.",
+      "guide": [
+        "loss",
+        "hiss"
+      ],
+      "read": "fuzz",
+      "spell": "mess",
+      "sentence": "The class can buzz.",
+      "review": "F007"
+    },
+    {
+      "id": "F014",
+      "chapter": "02",
+      "group": "C05",
+      "title": "Quiet th",
+      "model": "Keep th together in thin and path. Feel air without buzzing. Separate t and h at the join in boathouse.",
+      "guide": [
+        "thud",
+        "bath"
+      ],
+      "read": "thick",
+      "spell": "math",
+      "sentence": "Beth had a thin cloth.",
+      "review": "F007"
+    },
+    {
+      "id": "F015",
+      "chapter": "02",
+      "group": "C05",
+      "title": "Voiced th",
+      "model": "Start this with voice on. Compare thigh and thy. Try teeth then teethe and notice the final change.",
+      "guide": [
+        "that",
+        "then"
+      ],
+      "read": "them",
+      "spell": "these",
+      "sentence": "They sat with their dad.",
+      "review": "F007"
+    },
+    {
+      "id": "F016",
+      "chapter": "02",
+      "group": "C06",
+      "title": "Sh",
+      "model": "In shop and fish the two letters sh spell one sound. Keep them on one tile as you blend.",
+      "guide": [
+        "shack",
+        "rush"
+      ],
+      "read": "dish",
+      "spell": "shut",
+      "sentence": "A fish sat in a shell.",
+      "review": "F007"
+    },
+    {
+      "id": "F017",
+      "chapter": "02",
+      "group": "C06",
+      "title": "Ch",
+      "model": "The start of chin closes briefly before the air rushes out. Contrast chip with ship and keep ch intact in lunch.",
+      "guide": [
+        "chop",
+        "much"
+      ],
+      "read": "chest",
+      "spell": "rich",
+      "sentence": "A chick can rush to the bench.",
+      "review": "F007"
+    },
+    {
+      "id": "F018",
+      "chapter": "02",
+      "group": "C07",
+      "title": "Wh",
+      "model": "Use the start of when in which. Accept w or a breathy wh. In who and whose keep h as the sound.",
+      "guide": [
+        "whip",
+        "when"
+      ],
+      "read": "whiz",
+      "spell": "whisk",
+      "sentence": "Which wheel did Pam pick?",
+      "review": "F007"
+    },
+    {
+      "id": "F019",
+      "chapter": "02",
+      "group": "C07",
+      "title": "Ph",
+      "model": "In phone ph has the same sound as f in fun. Use ph in the related words photo and photograph.",
+      "guide": [
+        "graph",
+        "photo"
+      ],
+      "read": "dolphin",
+      "spell": "trophy",
+      "sentence": "A dolphin swam past a reef.",
+      "review": "F007"
+    },
+    {
+      "id": "F020",
+      "chapter": "02",
+      "group": "C08",
+      "title": "Ng endings",
+      "model": "In sing the back of the tongue lifts for ng. Change the vowel through sang, sing, song, sung. Compare singer and finger for a separate hard g.",
+      "guide": [
+        "ring",
+        "lung"
+      ],
+      "read": "long",
+      "spell": "rang",
+      "sentence": "We sang a long song.",
+      "review": "F007"
+    },
+    {
+      "id": "F021",
+      "chapter": "02",
+      "group": "C08",
+      "title": "Nk endings",
+      "model": "Build sink from the nasal sound in sing followed by k. Write nk. Contrast sin, sing and sink.",
+      "guide": [
+        "bank",
+        "pink"
+      ],
+      "read": "honk",
+      "spell": "junk",
+      "sentence": "A pink trunk sank.",
+      "review": "F007"
+    },
+    {
+      "id": "F022",
+      "chapter": "03",
+      "group": "C09",
+      "title": "L blends",
+      "model": "Keep l after b, c, f, g, p or s in black, clam, flip, glad, plum and slip. Compare lip with slip.",
+      "guide": [
+        "clap",
+        "flat"
+      ],
+      "read": "glen",
+      "spell": "plug",
+      "sentence": "A slug slid on a flat rock.",
+      "review": "O10"
+    },
+    {
+      "id": "F023",
+      "chapter": "03",
+      "group": "C09",
+      "title": "R blends",
+      "model": "Start br, cr, dr, fr, gr, pr and tr as in brim, crab, drop, frog, grin, press and trap. Keep r without adding a vowel.",
+      "guide": [
+        "drum",
+        "fret"
+      ],
+      "read": "grab",
+      "spell": "trim",
+      "sentence": "A crab hid in a crack.",
+      "review": "O10"
+    },
+    {
+      "id": "F024",
+      "chapter": "03",
+      "group": "C09",
+      "title": "S and tw blends",
+      "model": "Attach s to the front of camp, kin, mall, nap, pot, top and win. Read sc in scamp, sk in skip, sm in small, sn in snap, sp in spot, st in step, sw in swim and tw in twin.",
+      "guide": [
+        "skip",
+        "small"
+      ],
+      "read": "swim",
+      "spell": "step",
+      "sentence": "The twins swam to a spot in the sun.",
+      "review": "O10"
+    },
+    {
+      "id": "F025",
+      "chapter": "03",
+      "group": "C09",
+      "title": "Three sounds",
+      "model": "Track the sounds in scrap, split, spring, strip and squid. In three the th stays together before r. Compare rip with trip and strip.",
+      "guide": [
+        "strap",
+        "sprint"
+      ],
+      "read": "scrub",
+      "spell": "splat",
+      "sentence": "A spring can stretch.",
+      "review": "O10"
+    },
+    {
+      "id": "F026",
+      "chapter": "03",
+      "group": "C10",
+      "title": "Final pairs",
+      "model": "Keep both sounds in soft, held, shelf, milk, belt, camp and hand. Start from the end and add the vowel back.",
+      "guide": [
+        "gift",
+        "belt"
+      ],
+      "read": "lift",
+      "spell": "pond",
+      "sentence": "A lamp lit the tent.",
+      "review": "O10"
+    },
+    {
+      "id": "F027",
+      "chapter": "03",
+      "group": "C10",
+      "title": "More final pairs",
+      "model": "Finish every sound in tent, kept, desk, wasp and list. Try whispering the last pair before blending the whole word.",
+      "guide": [
+        "mask",
+        "past"
+      ],
+      "read": "sent",
+      "spell": "wept",
+      "sentence": "A wasp went past the desk.",
+      "review": "O10"
+    },
+    {
+      "id": "F028",
+      "chapter": "03",
+      "group": "C10",
+      "title": "Both edges",
+      "model": "Compare pan, plan and plant. Check the first and last clusters separately in slept, clasp and next.",
+      "guide": [
+        "stump",
+        "grand"
+      ],
+      "read": "slept",
+      "spell": "swift",
+      "sentence": "The wind bent the plant.",
+      "review": "O10"
+    },
+    {
+      "id": "F029",
+      "chapter": "03",
+      "group": "C11",
+      "title": "Initial c or k",
+      "model": "Before a, o and u try c for the first sound in cat, cot and cup. Before e, i and y compare kept, kid and sky. Some words such as kangaroo keep k.",
+      "guide": [
+        "cab",
+        "keg"
+      ],
+      "read": "curl",
+      "spell": "kiss",
+      "sentence": "Kim cut a cord.",
+      "review": "F007"
+    },
+    {
+      "id": "F030",
+      "chapter": "03",
+      "group": "C11",
+      "title": "Final k or ck",
+      "model": "After a single short vowel in a one-syllable word try ck as in sack. After a consonant or team compare milk and beak. Compare picnic with picnicking.",
+      "guide": [
+        "duck",
+        "rock"
+      ],
+      "read": "desk",
+      "spell": "soak",
+      "sentence": "Pack the snack in a sack.",
+      "review": "F007"
+    },
+    {
+      "id": "F031",
+      "chapter": "03",
+      "group": "C12",
+      "title": "Final ch or tch",
+      "model": "After one short vowel in a one-syllable word try tch in match. Compare lunch and beach. Remember much, such, rich and which.",
+      "guide": [
+        "patch",
+        "catch"
+      ],
+      "read": "ditch",
+      "spell": "bench",
+      "sentence": "A finch sat on the latch.",
+      "review": "F007"
+    },
+    {
+      "id": "F032",
+      "chapter": "03",
+      "group": "C12",
+      "title": "Final ge or dge",
+      "model": "After one short vowel try dge in badge. After a consonant, long vowel or team compare large, page and siege.",
+      "guide": [
+        "ledge",
+        "cage"
+      ],
+      "read": "ridge",
+      "spell": "change",
+      "sentence": "We saw a bridge by the lodge.",
+      "review": "F007"
+    },
+    {
+      "id": "F033",
+      "chapter": "04",
+      "group": "C13",
+      "title": "Soft c",
+      "model": "Compare cat with cent. Before e, i or y c often sounds like s. Keep c in space and spacious even as the sound shifts.",
+      "guide": [
+        "city",
+        "face"
+      ],
+      "read": "cycle",
+      "spell": "race",
+      "sentence": "A pencil fell on the ice.",
+      "review": "F017"
+    },
+    {
+      "id": "F034",
+      "chapter": "04",
+      "group": "C13",
+      "title": "Soft g and gu",
+      "model": "Compare gum with gem. Before e, i or y try the start of jam, then check get, girl and give. In guess and guide gu keeps a hard g.",
+      "guide": [
+        "giant",
+        "huge"
+      ],
+      "read": "gym",
+      "spell": "goose",
+      "sentence": "A giant orange sign lit the gym.",
+      "review": "F017"
+    },
+    {
+      "id": "F035",
+      "chapter": "04",
+      "group": "C14",
+      "title": "Silent starts",
+      "model": "Skip the first sound but keep both letters in knee, write and gnat. Contrast rap with wrap. Say the spelling aloud after reading.",
+      "guide": [
+        "knot",
+        "wrong"
+      ],
+      "read": "know",
+      "spell": "gnaw",
+      "sentence": "We wrote a note on a knot.",
+      "review": "F017"
+    },
+    {
+      "id": "F036",
+      "chapter": "04",
+      "group": "C14",
+      "title": "Quiet consonants",
+      "model": "Keep b silent after m in climb and in doubt. Mark silent letters in listen, walk and sign. Compare sign with signature and muscle with muscular.",
+      "guide": [
+        "lamb",
+        "comb"
+      ],
+      "read": "talk",
+      "spell": "castle",
+      "sentence": "The lamb stood by the gate.",
+      "review": "F017"
+    },
+    {
+      "id": "F037",
+      "chapter": "04",
+      "group": "C15",
+      "title": "Other ch sounds",
+      "model": "Compare ch in chat, echo and chef. Try k for chorus, sh for machine and check the word against its meaning.",
+      "guide": [
+        "school",
+        "chef"
+      ],
+      "read": "anchor",
+      "spell": "machine",
+      "sentence": "The chef drew a school map.",
+      "review": "F017"
+    },
+    {
+      "id": "F038",
+      "chapter": "04",
+      "group": "C15",
+      "title": "Gh choices",
+      "model": "In ghost say g. In night gh is quiet. In laugh it sounds like f. Group words by what the letters do.",
+      "guide": [
+        "light",
+        "ghost"
+      ],
+      "read": "laugh",
+      "spell": "rough",
+      "sentence": "Light shone through the fog.",
+      "review": "F017"
+    },
+    {
+      "id": "F039",
+      "chapter": "04",
+      "group": "C15",
+      "title": "Sounds in longer words",
+      "model": "Compare sh in ship with the voiced middle of vision, measure and genre. In nature the t joins the following sounds like ch. Read the ending as a unit.",
+      "guide": [
+        "pleasure",
+        "nature"
+      ],
+      "read": "treasure",
+      "spell": "picture",
+      "sentence": "We took a picture of the treasure.",
+      "review": "F017"
+    },
+    {
+      "id": "F040",
+      "chapter": "05",
+      "group": "V02",
+      "title": "Long vowels before two consonants",
+      "model": "Try a long vowel in cold, bolt, most, wild and find. Compare lost and cost. Wind can rhyme with pinned or with lined depending on meaning.",
+      "guide": [
+        "gold",
+        "mild"
+      ],
+      "read": "post",
+      "spell": "blind",
+      "sentence": "A wild colt stood by a post.",
+      "review": "F007"
+    },
+    {
+      "id": "F041",
+      "chapter": "05",
+      "group": "V02",
+      "title": "Vowel plus ll",
+      "model": "Compare ball, roll and full. The letters before ll do different jobs. Contrast roll with doll and full with dull.",
+      "guide": [
+        "fall",
+        "pull"
+      ],
+      "read": "tall",
+      "spell": "stroll",
+      "sentence": "We can roll a small ball.",
+      "review": "F007"
+    },
+    {
+      "id": "F042",
+      "chapter": "05",
+      "group": "V03",
+      "title": "Open syllables",
+      "model": "At the end of a stressed syllable a single vowel often says its name. Contrast me with met and no with nod. Keep the first part of hotel open.",
+      "guide": [
+        "we",
+        "she"
+      ],
+      "read": "no",
+      "spell": "hi",
+      "sentence": "We met at the hotel.",
+      "review": "F007"
+    },
+    {
+      "id": "F043",
+      "chapter": "05",
+      "group": "V04",
+      "title": "A with final e",
+      "model": "Slide a silent e after cap to make cape. The a now sounds like its name. Return to cap to check the change.",
+      "guide": [
+        "tap",
+        "tape"
+      ],
+      "read": "lake",
+      "spell": "cane",
+      "sentence": "Jane made a cake.",
+      "review": "F007"
+    },
+    {
+      "id": "F044",
+      "chapter": "05",
+      "group": "V04",
+      "title": "I with final e",
+      "model": "Change kit to kite. Point to the vowel that changes sound and the letter you no longer hear.",
+      "guide": [
+        "bit",
+        "bite"
+      ],
+      "read": "hike",
+      "spell": "fine",
+      "sentence": "Ride a bike to the pines.",
+      "review": "F007"
+    },
+    {
+      "id": "F045",
+      "chapter": "05",
+      "group": "V04",
+      "title": "O with final e",
+      "model": "Slide e onto hop to make hope. Compare rob with robe, keeping the middle consonant with the vowel.",
+      "guide": [
+        "note",
+        "hole"
+      ],
+      "read": "bone",
+      "spell": "rope",
+      "sentence": "The mole hid in a hole.",
+      "review": "F007"
+    },
+    {
+      "id": "F046",
+      "chapter": "05",
+      "group": "V05",
+      "title": "U with final e",
+      "model": "Compare cub with cube. In tune some readers hear a y glide and others do not. Compare the vowel in flute.",
+      "guide": [
+        "cute",
+        "tube"
+      ],
+      "read": "rule",
+      "spell": "mute",
+      "sentence": "A huge cube sat on a dune.",
+      "review": "F007"
+    },
+    {
+      "id": "F047",
+      "chapter": "05",
+      "group": "V05",
+      "title": "E with final e",
+      "model": "In theme, e before a consonant and final e sounds like the vowel in see. Compare these with this. Learn the smaller set word by word.",
+      "guide": [
+        "theme",
+        "scene"
+      ],
+      "read": "eve",
+      "spell": "these",
+      "sentence": "The theme is a race.",
+      "review": "F007"
+    },
+    {
+      "id": "F048",
+      "chapter": "05",
+      "group": "V06",
+      "title": "Final e after v and s",
+      "model": "Keep the e in give, have, live and love even with a short vowel. Compare base, rose and house. The last sound may be s or z.",
+      "guide": [
+        "give",
+        "love"
+      ],
+      "read": "lose",
+      "spell": "house",
+      "sentence": "We have a glove at home.",
+      "review": "F007"
+    },
+    {
+      "id": "F049",
+      "chapter": "05",
+      "group": "V06",
+      "title": "Keeping c and g soft",
+      "model": "In race and giant the next letter helps predict the consonant. Keep e when needed in changeable and noticeable. Compare hoping with hopping for a different use of e.",
+      "guide": [
+        "price",
+        "stage"
+      ],
+      "read": "trace",
+      "spell": "charge",
+      "sentence": "An orange cone marked the race.",
+      "review": "F007"
+    },
+    {
+      "id": "F050",
+      "chapter": "06",
+      "group": "V07",
+      "title": "Ai inside words",
+      "model": "Keep ai on one tile in rain. Look inside the syllable. In said the letters take a different sound.",
+      "guide": [
+        "sail",
+        "tail"
+      ],
+      "read": "wait",
+      "spell": "brain",
+      "sentence": "A train ran along the rail.",
+      "review": "F043"
+    },
+    {
+      "id": "F051",
+      "chapter": "06",
+      "group": "V07",
+      "title": "Ay at the end",
+      "model": "Use ay for the end of day. Keep the base spelling in playing. Compare trail and tray. Remember the vowel change in says.",
+      "guide": [
+        "stay",
+        "spray"
+      ],
+      "read": "tray",
+      "spell": "clay",
+      "sentence": "We may play on the bay.",
+      "review": "F043"
+    },
+    {
+      "id": "F052",
+      "chapter": "06",
+      "group": "V07",
+      "title": "Other long A spellings",
+      "model": "Connect weigh and eight by the shared eigh. Compare ey in grey, ea in great and ei in vein. Keep a family spelling in weightless.",
+      "guide": [
+        "sleigh",
+        "break"
+      ],
+      "read": "vein",
+      "spell": "they",
+      "sentence": "Eight crates weigh a ton.",
+      "review": "F043"
+    },
+    {
+      "id": "F053",
+      "chapter": "06",
+      "group": "V08",
+      "title": "Ee",
+      "model": "Join ee in seed. Compare the last sound of see with the middle of feet. Read meet and meat in context.",
+      "guide": [
+        "feel",
+        "sleep"
+      ],
+      "read": "keep",
+      "spell": "deep",
+      "sentence": "Three bees rest on a green leaf.",
+      "review": "F043"
+    },
+    {
+      "id": "F054",
+      "chapter": "06",
+      "group": "V08",
+      "title": "Ea for long E",
+      "model": "Use the vowel in sea for team. Compare see with sea and choose by meaning when writing.",
+      "guide": [
+        "lean",
+        "clean"
+      ],
+      "read": "dream",
+      "spell": "leaf",
+      "sentence": "We eat a meal by the sea.",
+      "review": "F053"
+    },
+    {
+      "id": "F055",
+      "chapter": "06",
+      "group": "V08",
+      "title": "Final y and ey",
+      "model": "At the end of a longer word try the last sound of happy. Compare y in silly with ey in valley. Contrast the vowel in my.",
+      "guide": [
+        "funny",
+        "money"
+      ],
+      "read": "puppy",
+      "spell": "key",
+      "sentence": "A sleepy puppy ran to the valley.",
+      "review": "F053"
+    },
+    {
+      "id": "F056",
+      "chapter": "06",
+      "group": "V08",
+      "title": "Ie and ei for long E",
+      "model": "Compare chief with field, and receive with ceiling. Keep the spelling with the family. Contrast eight and friend so one rule does not hide exceptions.",
+      "guide": [
+        "piece",
+        "thief"
+      ],
+      "read": "belief",
+      "spell": "deceive",
+      "sentence": "The chief found a piece of steel.",
+      "review": "F053"
+    },
+    {
+      "id": "F057",
+      "chapter": "06",
+      "group": "V08",
+      "title": "Medial i",
+      "model": "In radio, i sounds like the end of happy before the next vowel. Sound out the parts in medium, then blend naturally.",
+      "guide": [
+        "video",
+        "radio"
+      ],
+      "read": "piano",
+      "spell": "studio",
+      "sentence": "A video showed a piano in the studio.",
+      "review": "F053"
+    },
+    {
+      "id": "F058",
+      "chapter": "06",
+      "group": "V09",
+      "title": "Igh",
+      "model": "Read igh together in high. The g and h are silent here. Contrast short i in hit with long i in light.",
+      "guide": [
+        "light",
+        "tight"
+      ],
+      "read": "sight",
+      "spell": "night",
+      "sentence": "A bright light lit the path.",
+      "review": "F044"
+    },
+    {
+      "id": "F059",
+      "chapter": "06",
+      "group": "V09",
+      "title": "Ie and final y",
+      "model": "In pie and sky the last vowel sounds like the first word in I can. Compare chief and happy. Learn buy as a special spelling.",
+      "guide": [
+        "try",
+        "tie"
+      ],
+      "read": "cry",
+      "spell": "lie",
+      "sentence": "A dry fly sat on a pie.",
+      "review": "F044"
+    },
+    {
+      "id": "F060",
+      "chapter": "06",
+      "group": "V09",
+      "title": "Y in a closed syllable",
+      "model": "Compare y in gym with i in rim. Try short i inside myth before a closing consonant. Contrast my and happy.",
+      "guide": [
+        "gym",
+        "myth"
+      ],
+      "read": "system",
+      "spell": "symbol",
+      "sentence": "We saw a symbol in the gym.",
+      "review": "F044"
+    },
+    {
+      "id": "F061",
+      "chapter": "06",
+      "group": "V10",
+      "title": "Oa",
+      "model": "Say one vowel in boat. Try oa inside a syllable and compare the ending of snow.",
+      "guide": [
+        "road",
+        "coat"
+      ],
+      "read": "toast",
+      "spell": "goal",
+      "sentence": "The boat floats past the coast.",
+      "review": "F045"
+    },
+    {
+      "id": "F062",
+      "chapter": "06",
+      "group": "V10",
+      "title": "Ow for long O",
+      "model": "Read ow as in snow at the end of grow. Compare town. In a sentence test whether bow means a ribbon or a bend.",
+      "guide": [
+        "low",
+        "grow"
+      ],
+      "read": "bowl",
+      "spell": "row",
+      "sentence": "A slow crow landed in the snow.",
+      "review": "F045"
+    },
+    {
+      "id": "F063",
+      "chapter": "06",
+      "group": "V10",
+      "title": "Other long O spellings",
+      "model": "Group toe, open, soul and bone by sound. Compare shoe, where oe has another sound. Recall the spelling from a related word such as soulful.",
+      "guide": [
+        "toe",
+        "open"
+      ],
+      "read": "shoulder",
+      "spell": "soul",
+      "sentence": "A doe stood by the open road.",
+      "review": "F045"
+    },
+    {
+      "id": "F064",
+      "chapter": "06",
+      "group": "V11",
+      "title": "Long U with a glide",
+      "model": "Listen for the beginning of use in cute, unit and few. Compare new with blue. Accept speakers who omit the glide in new.",
+      "guide": [
+        "music",
+        "unit"
+      ],
+      "read": "few",
+      "spell": "rescue",
+      "sentence": "A few students played music.",
+      "review": "F046"
+    },
+    {
+      "id": "F065",
+      "chapter": "06",
+      "group": "V11",
+      "title": "Ue and ew",
+      "model": "Compare blue and grew. Keep the two letters together. Use true and drew as spelling anchors. Compare sew and chew.",
+      "guide": [
+        "glue",
+        "grew"
+      ],
+      "read": "due",
+      "spell": "blew",
+      "sentence": "We drew a blue square.",
+      "review": "F046"
+    },
+    {
+      "id": "F066",
+      "chapter": "06",
+      "group": "V11",
+      "title": "Oo in moon",
+      "model": "In food the team sounds like the vowel in moon. Contrast foot and flood. Check the whole word before moving on.",
+      "guide": [
+        "boot",
+        "cool"
+      ],
+      "read": "spoon",
+      "spell": "room",
+      "sentence": "A goose stood by the pool.",
+      "review": "F046"
+    },
+    {
+      "id": "F067",
+      "chapter": "06",
+      "group": "V11",
+      "title": "Ui, ou and o",
+      "model": "Say the same vowel in fruit, soup and do. Compare fruit with build and soup with shout. Use a known relative such as juicy.",
+      "guide": [
+        "juice",
+        "soup"
+      ],
+      "read": "move",
+      "spell": "fruit",
+      "sentence": "We took soup and fruit to class.",
+      "review": "F046"
+    },
+    {
+      "id": "F068",
+      "chapter": "06",
+      "group": "V12",
+      "title": "Oo in book",
+      "model": "Read the shorter vowel in book and wood. Compare moon and food. Add put, full and could to this sound group. Keep blood separate.",
+      "guide": [
+        "foot",
+        "look"
+      ],
+      "read": "took",
+      "spell": "book",
+      "sentence": "We put a good book on the shelf.",
+      "review": "F066"
+    },
+    {
+      "id": "F069",
+      "chapter": "07",
+      "group": "V13",
+      "title": "Oi",
+      "model": "Keep oi together inside coin. Compare oy at the end of toy. Mark the base inside joined.",
+      "guide": [
+        "oil",
+        "join"
+      ],
+      "read": "soil",
+      "spell": "point",
+      "sentence": "The soil felt moist.",
+      "review": "F007"
+    },
+    {
+      "id": "F070",
+      "chapter": "07",
+      "group": "V13",
+      "title": "Oy",
+      "model": "Use oy at the end of boy. Keep it in joyful and enjoyment even when another part follows.",
+      "guide": [
+        "toy",
+        "joy"
+      ],
+      "read": "enjoy",
+      "spell": "loyal",
+      "sentence": "The boy enjoyed a new toy.",
+      "review": "F007"
+    },
+    {
+      "id": "F071",
+      "chapter": "07",
+      "group": "V14",
+      "title": "Ou for the vowel in out",
+      "model": "Join ou in shout. Compare soup and young. Try the vowel in out first for this set.",
+      "guide": [
+        "out",
+        "mouth"
+      ],
+      "read": "loud",
+      "spell": "cloud",
+      "sentence": "A loud sound came from the house.",
+      "review": "F007"
+    },
+    {
+      "id": "F072",
+      "chapter": "07",
+      "group": "V14",
+      "title": "Ow for the vowel in cow",
+      "model": "In cow and brown try the same vowel as in out. Contrast snow. Demonstrate a bow after a show and a bow on a gift.",
+      "guide": [
+        "now",
+        "brown"
+      ],
+      "read": "owl",
+      "spell": "how",
+      "sentence": "A brown owl flew over town.",
+      "review": "F062"
+    },
+    {
+      "id": "F073",
+      "chapter": "07",
+      "group": "V15",
+      "title": "Aw and au",
+      "model": "Compare saw with cause. Look for aw at the end of a syllable and au inside one. Accept the local vowel in caught.",
+      "guide": [
+        "draw",
+        "claw"
+      ],
+      "read": "fault",
+      "spell": "launch",
+      "sentence": "We saw a hawk pause.",
+      "review": "F007"
+    },
+    {
+      "id": "F074",
+      "chapter": "07",
+      "group": "V15",
+      "title": "A near w, qu and l",
+      "model": "Compare wash, squad and tall with the vowel in hat. Try local pronunciations in water, squash and walk. The spelling is a.",
+      "guide": [
+        "wall",
+        "wash"
+      ],
+      "read": "walk",
+      "spell": "squash",
+      "sentence": "The squad walked by the water.",
+      "review": "F007"
+    },
+    {
+      "id": "F075",
+      "chapter": "07",
+      "group": "V15",
+      "title": "Augh and ough",
+      "model": "Compare caught and bought. Keep the rest of the spelling fixed as you try different vowels or final sounds in laugh, rough, though, through and thought.",
+      "guide": [
+        "taught",
+        "ought"
+      ],
+      "read": "rough",
+      "spell": "through",
+      "sentence": "We thought the rain had stopped.",
+      "review": "F007"
+    },
+    {
+      "id": "F076",
+      "chapter": "07",
+      "group": "V16",
+      "title": "Short e in ea",
+      "model": "Contrast bead and bread. Use the middle of head for ea in ready. Compare heal and health and hear the tense change in I read now and I read yesterday.",
+      "guide": [
+        "head",
+        "dead"
+      ],
+      "read": "health",
+      "spell": "ready",
+      "sentence": "Heavy rain fell on the bread.",
+      "review": "F054"
+    },
+    {
+      "id": "F077",
+      "chapter": "07",
+      "group": "V16",
+      "title": "Long A in ea",
+      "model": "Read ea as in break in the small family great, steak and break. Compare bread and beak. Preserve the base when adding an ending.",
+      "guide": [
+        "great",
+        "break"
+      ],
+      "read": "steak",
+      "spell": "breaker",
+      "sentence": "A wave can break over a rock.",
+      "review": "F054"
+    },
+    {
+      "id": "F078",
+      "chapter": "08",
+      "group": "V17",
+      "title": "Ar",
+      "model": "Join ar in cart. Contrast cat and cart. In warm the w can change the vowel. Preserve the written r regardless of accent.",
+      "guide": [
+        "star",
+        "far"
+      ],
+      "read": "hard",
+      "spell": "barn",
+      "sentence": "A dark star marked the chart.",
+      "review": "F007"
+    },
+    {
+      "id": "F079",
+      "chapter": "08",
+      "group": "V17",
+      "title": "Or and its relatives",
+      "model": "Group or in storm with ore, oar, oor and our in shore, board, door and court where speech permits. Compare word with corn.",
+      "guide": [
+        "fork",
+        "short"
+      ],
+      "read": "porch",
+      "spell": "horn",
+      "sentence": "A storm hit the port.",
+      "review": "F007"
+    },
+    {
+      "id": "F080",
+      "chapter": "08",
+      "group": "V17",
+      "title": "War and wor",
+      "model": "Compare car with war and corn with work. In many accents wor in word sounds like ir in bird. Preserve the spelling through word families.",
+      "guide": [
+        "war",
+        "word"
+      ],
+      "read": "warm",
+      "spell": "work",
+      "sentence": "The workers wore warm coats.",
+      "review": "F079"
+    },
+    {
+      "id": "F081",
+      "chapter": "08",
+      "group": "V18",
+      "title": "Er",
+      "model": "In her hold the vowel and r together. Compare the first syllable of person and the quiet ending of faster. Say which syllable carries stress.",
+      "guide": [
+        "fern",
+        "term"
+      ],
+      "read": "herd",
+      "spell": "person",
+      "sentence": "A fern grew near the curb.",
+      "review": "F007"
+    },
+    {
+      "id": "F082",
+      "chapter": "08",
+      "group": "V18",
+      "title": "Ir",
+      "model": "The vowel in bird can sound like the one in her. Keep ir in the family bird, birdhouse. Compare fur.",
+      "guide": [
+        "first",
+        "shirt"
+      ],
+      "read": "girl",
+      "spell": "third",
+      "sentence": "The first bird sang at dawn.",
+      "review": "F081"
+    },
+    {
+      "id": "F083",
+      "chapter": "08",
+      "group": "V18",
+      "title": "Ur and ear",
+      "model": "Group ur in hurt with ear in learn where they sound alike. Contrast hear. Use family spelling to choose between them.",
+      "guide": [
+        "fur",
+        "burn"
+      ],
+      "read": "nurse",
+      "spell": "learn",
+      "sentence": "A nurse helped the hurt bird.",
+      "review": "F081"
+    },
+    {
+      "id": "F084",
+      "chapter": "08",
+      "group": "V19",
+      "title": "Air, are and ear",
+      "model": "Compare air, care, bear and berry. Contrast ear in near. Write the spelling that matches the intended word in pair and pear.",
+      "guide": [
+        "pair",
+        "hair"
+      ],
+      "read": "bear",
+      "spell": "share",
+      "sentence": "A bear sniffed the air.",
+      "review": "F078"
+    },
+    {
+      "id": "F085",
+      "chapter": "08",
+      "group": "V19",
+      "title": "Ear, eer and ere",
+      "model": "Group near, deer and here. Contrast bear and learn. Link steer to steering and compare hear with here in context.",
+      "guide": [
+        "ear",
+        "clear"
+      ],
+      "read": "cheer",
+      "spell": "here",
+      "sentence": "We could hear the deer nearby.",
+      "review": "F078"
+    },
+    {
+      "id": "F086",
+      "chapter": "08",
+      "group": "V19",
+      "title": "Ire and ure",
+      "model": "Read fire and cure in your own accent. Compare wire, tire and pure. Some speakers hear an extra syllable. Contrast the ending of picture.",
+      "guide": [
+        "hire",
+        "pure"
+      ],
+      "read": "wire",
+      "spell": "cure",
+      "sentence": "A wire ran beside the tire.",
+      "review": "F078"
+    },
+    {
+      "id": "F087",
+      "chapter": "08",
+      "group": "V20",
+      "title": "Unstressed vowels",
+      "model": "Stress the strong syllable in about, problem, pencil, lemon and supply. Use a relaxed vowel in the other part. For spelling retrieve the written vowel from a known form such as define in definition.",
+      "guide": [
+        "sofa",
+        "total"
+      ],
+      "read": "open",
+      "spell": "support",
+      "sentence": "A local team solved the problem.",
+      "review": "F042"
+    },
+    {
+      "id": "F088",
+      "chapter": "09",
+      "group": "W01",
+      "title": "Compounds",
+      "model": "Find two real words in sunset. Slide them together without pausing or changing the final letters. Compare snowman and classroom.",
+      "guide": [
+        "catfish",
+        "laptop"
+      ],
+      "read": "backpack",
+      "spell": "hillside",
+      "sentence": "A backpack fell on the sidewalk.",
+      "review": "F007"
+    },
+    {
+      "id": "F089",
+      "chapter": "09",
+      "group": "W01",
+      "title": "Two closed parts",
+      "model": "Locate the two written vowels in rabbit. Divide rab and bit, blend smoothly and relax the second vowel. Compare a single consonant in limit.",
+      "guide": [
+        "basket",
+        "rabbit"
+      ],
+      "read": "plastic",
+      "spell": "muffin",
+      "sentence": "A rabbit hid in the basket.",
+      "review": "F007"
+    },
+    {
+      "id": "F090",
+      "chapter": "09",
+      "group": "W01",
+      "title": "Try another division",
+      "model": "Try the first syllable open in pilot and closed in robin. If neither works, check the vowel sounds, stress and known parts. Keep sh together in dishes.",
+      "guide": [
+        "tiger",
+        "limit"
+      ],
+      "read": "music",
+      "spell": "finish",
+      "sentence": "The pilot visited a hotel.",
+      "review": "F042"
+    },
+    {
+      "id": "F091",
+      "chapter": "09",
+      "group": "W01",
+      "title": "Final e inside longer words",
+      "model": "In invite find the last e and read vite as one part. Compare inside with insect. Hold the first syllable while blending the second.",
+      "guide": [
+        "cupcake",
+        "tadpole"
+      ],
+      "read": "inside",
+      "spell": "complete",
+      "sentence": "We left a note inside the gate.",
+      "review": "F043"
+    },
+    {
+      "id": "F092",
+      "chapter": "09",
+      "group": "W02",
+      "title": "Adjacent vowels apart",
+      "model": "Compare the single vowel in seat with the two syllables in react. Look for a prefix or open syllable in lion and dual. Slide the parts back together.",
+      "guide": [
+        "poem",
+        "neon"
+      ],
+      "read": "fluid",
+      "spell": "create",
+      "sentence": "A quiet lion rested in the shade.",
+      "review": "F042"
+    },
+    {
+      "id": "F093",
+      "chapter": "09",
+      "group": "W03",
+      "title": "Teams in long words",
+      "model": "Keep ea in season and oa in oatmeal together. Find the next vowel spelling before dividing. Compare a boundary in react.",
+      "guide": [
+        "raincoat",
+        "season"
+      ],
+      "read": "oatmeal",
+      "spell": "weekend",
+      "sentence": "A raincoat kept the mail dry.",
+      "review": "F050"
+    },
+    {
+      "id": "F094",
+      "chapter": "09",
+      "group": "W03",
+      "title": "Vowels with r in long words",
+      "model": "Mark ar in carpet and or in corner. In northeast keep both vowel spellings intact. Compare stressed and reduced er in person and farmer.",
+      "guide": [
+        "market",
+        "corner"
+      ],
+      "read": "disturb",
+      "spell": "carpenter",
+      "sentence": "The farmer went to market.",
+      "review": "F078"
+    },
+    {
+      "id": "F095",
+      "chapter": "09",
+      "group": "W04",
+      "title": "Consonant plus le",
+      "model": "Start at the end of table. Scoop ble with the consonant. Contrast the long first vowel in maple with the closed first syllable in apple. Compare final le, el and al in little, travel and local.",
+      "guide": [
+        "candle",
+        "apple"
+      ],
+      "read": "maple",
+      "spell": "puzzle",
+      "sentence": "A bottle stood on the table.",
+      "review": "F089"
+    },
+    {
+      "id": "F096",
+      "chapter": "09",
+      "group": "W04",
+      "title": "Final el and al",
+      "model": "In camel and metal the last part can sound the same. Compare table. Check the family in music and musical before writing the final vowel.",
+      "guide": [
+        "travel",
+        "local"
+      ],
+      "read": "final",
+      "spell": "label",
+      "sentence": "The label lists the total cost.",
+      "review": "F087"
+    },
+    {
+      "id": "F097",
+      "chapter": "10",
+      "group": "W05",
+      "title": "S after an unvoiced sound",
+      "model": "Listen to the end of cats, cups and books. After the last sound of stop, hat or kick, add the quiet s. Keep the base.",
+      "guide": [
+        "caps",
+        "pets"
+      ],
+      "read": "rocks",
+      "spell": "maps",
+      "sentence": "Three ducks crossed the path.",
+      "review": "F026"
+    },
+    {
+      "id": "F098",
+      "chapter": "10",
+      "group": "W05",
+      "title": "S after a voiced sound",
+      "model": "Put a finger on your throat at the end of dogs, pens and days. Hear z but write s. Contrast cats. Try a verb such as runs.",
+      "guide": [
+        "dogs",
+        "bags"
+      ],
+      "read": "keys",
+      "spell": "runs",
+      "sentence": "Two teams set up the tents.",
+      "review": "F026"
+    },
+    {
+      "id": "F099",
+      "chapter": "10",
+      "group": "W05",
+      "title": "Extra syllable with es",
+      "model": "Compare bus and buses. After a hissing or buzzing ending add a syllable as in wishes, boxes and judges. A base ending in e may need only s.",
+      "guide": [
+        "dishes",
+        "buses"
+      ],
+      "read": "brushes",
+      "spell": "races",
+      "sentence": "The bus passes two benches.",
+      "review": "F026"
+    },
+    {
+      "id": "F100",
+      "chapter": "10",
+      "group": "W05",
+      "title": "Ed sounding like t",
+      "model": "Keep the letters ed in jumped. The base ends with a voiceless sound other than t. Compare jump, jumped, jumping.",
+      "guide": [
+        "packed",
+        "kissed"
+      ],
+      "read": "laughed",
+      "spell": "washed",
+      "sentence": "We walked to the last tent.",
+      "review": "F026"
+    },
+    {
+      "id": "F101",
+      "chapter": "10",
+      "group": "W05",
+      "title": "Ed sounding like d",
+      "model": "After a voiced sound other than d the ending in played sounds like d. Keep ed. Contrast looked.",
+      "guide": [
+        "called",
+        "played"
+      ],
+      "read": "filled",
+      "spell": "cleaned",
+      "sentence": "The crowd cheered when the band played.",
+      "review": "F026"
+    },
+    {
+      "id": "F102",
+      "chapter": "10",
+      "group": "W05",
+      "title": "Ed adding a syllable",
+      "model": "After t or d add a separate syllable as in landed and planted. Keep the base visible when you write.",
+      "guide": [
+        "wanted",
+        "rested"
+      ],
+      "read": "added",
+      "spell": "lifted",
+      "sentence": "We waited until the storm ended.",
+      "review": "F026"
+    },
+    {
+      "id": "F103",
+      "chapter": "10",
+      "group": "W05",
+      "title": "Keep the base",
+      "model": "Find help in helping and helped. Add er or est in taller and tallest. Compare dark and darken. Spell the base first and add the whole ending.",
+      "guide": [
+        "jumping",
+        "darkest"
+      ],
+      "read": "softer",
+      "spell": "widen",
+      "sentence": "The taller plant is growing.",
+      "review": "F007"
+    },
+    {
+      "id": "F104",
+      "chapter": "10",
+      "group": "W06",
+      "title": "Double before a vowel",
+      "model": "After one short vowel and a single final consonant in a one-syllable base, usually double before a vowel suffix. Compare run/running with rest/resting. Keep w, x and y single.",
+      "guide": [
+        "tapping",
+        "digging"
+      ],
+      "read": "slimmer",
+      "spell": "hottest",
+      "sentence": "The dog was digging beside the shed.",
+      "review": "F103"
+    },
+    {
+      "id": "F105",
+      "chapter": "10",
+      "group": "W06",
+      "title": "Drop or keep e",
+      "model": "Drop final silent e before ing in make/making. Usually keep it in hope/hopeful. Keep a needed e in singeing and noticeable. Compare taping with tapping.",
+      "guide": [
+        "riding",
+        "smiling"
+      ],
+      "read": "hoping",
+      "spell": "useful",
+      "sentence": "We are saving a place for you.",
+      "review": "F043"
+    },
+    {
+      "id": "F106",
+      "chapter": "10",
+      "group": "W06",
+      "title": "Consonant and y",
+      "model": "Compare city/cities with day/days. After a consonant change y to i before es or ed, but keep it before ing in drying. Change ie to y in lie/lying.",
+      "guide": [
+        "babies",
+        "cried"
+      ],
+      "read": "trying",
+      "spell": "lying",
+      "sentence": "The families carried supplies.",
+      "review": "F055"
+    },
+    {
+      "id": "F107",
+      "chapter": "10",
+      "group": "W06",
+      "title": "Doubling and stress",
+      "model": "In prefer, repeat the last consonant before ed because the last part carries stress and ends in a single vowel letter plus one consonant. Compare visit/visited and open/opening. Check regional variants of travel.",
+      "guide": [
+        "admitted",
+        "visiting"
+      ],
+      "read": "beginning",
+      "spell": "opening",
+      "sentence": "She preferred the quieter route.",
+      "review": "F104"
+    },
+    {
+      "id": "F108",
+      "chapter": "10",
+      "group": "W07",
+      "title": "Contractions",
+      "model": "Rebuild did not from didn't. Use the apostrophe where letters are missing. Compare cannot/can't, will not/won't and they are/they're.",
+      "guide": [
+        "isn't",
+        "we'll"
+      ],
+      "read": "can't",
+      "spell": "I'm",
+      "sentence": "We can't see what they've made.",
+      "review": "F098"
+    },
+    {
+      "id": "F109",
+      "chapter": "10",
+      "group": "W07",
+      "title": "Possession or plural",
+      "model": "Read spots, the dog's spots and the dogs' spots. Use meaning to place the apostrophe. Contrast its with it's and there, their and they're. Dictate each target in its full phrase.",
+      "guide": [
+        "fox's",
+        "birds"
+      ],
+      "read": "nests",
+      "spell": "kitten's",
+      "sentence": "The bird's wing brushed the leaves.",
+      "review": "F098"
+    },
+    {
+      "id": "F110",
+      "chapter": "11",
+      "group": "W08",
+      "title": "Re, un and mis",
+      "model": "Mark the base in recheck, unlock and misread. Try again, reverse or wrong as meanings. Test whether removing the letters works in real and mist. Preserve both n letters in unknown.",
+      "guide": [
+        "replay",
+        "unsafe"
+      ],
+      "read": "misprint",
+      "spell": "unknown",
+      "sentence": "We rechecked the gate number.",
+      "review": "F088"
+    },
+    {
+      "id": "F111",
+      "chapter": "11",
+      "group": "W08",
+      "title": "More prefixes",
+      "model": "Read dis, pre, non, sub and trans as units in dislike, preheat, nonstop, subway and transport. In disappear say the base appear and prefix dis. Keep both s letters in misspell.",
+      "guide": [
+        "disagree",
+        "preview"
+      ],
+      "read": "nonsense",
+      "spell": "transfer",
+      "sentence": "The subway runs under the bridge.",
+      "review": "F088"
+    },
+    {
+      "id": "F112",
+      "chapter": "11",
+      "group": "W08",
+      "title": "Related prefixes",
+      "model": "Match the last sound of in to what follows in impossible, illegal and irregular. Compare inactive and imperfect. Read over and under as whole parts before a base.",
+      "guide": [
+        "incorrect",
+        "impolite"
+      ],
+      "read": "illogical",
+      "spell": "irregular",
+      "sentence": "An uneven load can be unsafe.",
+      "review": "F088"
+    },
+    {
+      "id": "F113",
+      "chapter": "11",
+      "group": "W08",
+      "title": "Parts with r",
+      "model": "Keep the vowel spelling with r in over, under, inter and super. Compare intercity with intracity. Find the base before blending across the join.",
+      "guide": [
+        "overpass",
+        "underground"
+      ],
+      "read": "interstate",
+      "spell": "superstar",
+      "sentence": "An overpass crosses the interstate.",
+      "review": "F088"
+    },
+    {
+      "id": "F114",
+      "chapter": "11",
+      "group": "W08",
+      "title": "Everyday suffixes",
+      "model": "Join ful, less, ly, ness and ment to a base. Write a single l in helpful. Keep both l letters in fully. Recover the base of happiness.",
+      "guide": [
+        "careful",
+        "slowly"
+      ],
+      "read": "movement",
+      "spell": "kindness",
+      "sentence": "A careful check prevented a delay.",
+      "review": "F103"
+    },
+    {
+      "id": "F115",
+      "chapter": "11",
+      "group": "W08",
+      "title": "Adjective endings",
+      "model": "Link comfort to comfortable and sense to sensible. Compare able and ible by family. Group dangerous and active by ending, then restore the base where possible.",
+      "guide": [
+        "readable",
+        "possible"
+      ],
+      "read": "famous",
+      "spell": "active",
+      "sentence": "The flexible hose is washable.",
+      "review": "F103"
+    },
+    {
+      "id": "F116",
+      "chapter": "11",
+      "group": "W09",
+      "title": "Tion",
+      "model": "Read the end of action as one weak syllable. Connect collect with collection and inspect with inspection. Keep the root spelling even where the sounds run together.",
+      "guide": [
+        "station",
+        "creation"
+      ],
+      "read": "prediction",
+      "spell": "rotation",
+      "sentence": "A correction changed the total.",
+      "review": "F087"
+    },
+    {
+      "id": "F117",
+      "chapter": "11",
+      "group": "W09",
+      "title": "Sion and ssion",
+      "model": "Contrast the endings in tension and vision. Compare express/expression, permit/permission and decide/decision. Recall the related verb when spelling.",
+      "guide": [
+        "mission",
+        "decision"
+      ],
+      "read": "tension",
+      "spell": "vision",
+      "sentence": "The discussion led to a decision.",
+      "review": "F087"
+    },
+    {
+      "id": "F118",
+      "chapter": "11",
+      "group": "W09",
+      "title": "Cian, cial and tial",
+      "model": "Compare music/musician and magic/magician. Hear the ending in social and partial. Look for c or t in the family before choosing the spelling.",
+      "guide": [
+        "electrician",
+        "social"
+      ],
+      "read": "special",
+      "spell": "partial",
+      "sentence": "The musician made an official request.",
+      "review": "F087"
+    },
+    {
+      "id": "F119",
+      "chapter": "11",
+      "group": "W09",
+      "title": "Ture",
+      "model": "Join the end of picture in a single unstressed part. Compare nature/natural and act/action. Keep the written t even if the sound resembles ch.",
+      "guide": [
+        "nature",
+        "future"
+      ],
+      "read": "structure",
+      "spell": "capture",
+      "sentence": "A picture shows the structure.",
+      "review": "F087"
+    },
+    {
+      "id": "F120",
+      "chapter": "12",
+      "group": "W10",
+      "title": "Latin roots",
+      "model": "Map port to carry, spect to look, dict to say, tract to pull and struct to build. Preserve spellings through import, inspect, predict, attract and construct. Check the meaning after blending.",
+      "guide": [
+        "export",
+        "inspect"
+      ],
+      "read": "distract",
+      "spell": "structure",
+      "sentence": "Inspect the support before construction.",
+      "review": "F110"
+    },
+    {
+      "id": "F121",
+      "chapter": "12",
+      "group": "W10",
+      "title": "Greek combining forms",
+      "model": "Join tele, micro, hydro, bio and geo to graph, scope, meter or logy. Keep a connecting o when present in microscope. Compare a distance, size, water, life or earth meaning.",
+      "guide": [
+        "telephone",
+        "microscope"
+      ],
+      "read": "biography",
+      "spell": "geography",
+      "sentence": "A telescope shows a distant planet.",
+      "review": "F110"
+    },
+    {
+      "id": "F122",
+      "chapter": "12",
+      "group": "W10",
+      "title": "Stress and ity",
+      "model": "Pronounce the strongest syllable in active/activity, electric/electricity and stable/stability. Restore the base before writing the noun. Notice the change from hard c to soft c.",
+      "guide": [
+        "density",
+        "ability"
+      ],
+      "read": "reality",
+      "spell": "activity",
+      "sentence": "We measured the liquid's density.",
+      "review": "F087"
+    },
+    {
+      "id": "F123",
+      "chapter": "12",
+      "group": "W10",
+      "title": "Longer academic words",
+      "model": "Mark the base and affixes in reconstruction. Compare photograph/photography, define/definition and analyze/analysis/analytical. Shift stress, then read the unmarked word as a whole.",
+      "guide": [
+        "communication",
+        "analytical"
+      ],
+      "read": "photography",
+      "spell": "reconstruction",
+      "sentence": "The team recorded a change in conductivity.",
+      "review": "F087"
+    },
+    {
+      "id": "F124",
+      "chapter": "12",
+      "group": "W11",
+      "title": "Early common words",
+      "model": "Map the sounds in said, was, does, have and some. Mark only the unexpected spelling, such as ai in said. Cover and rebuild it. Revisit a temporary exception once its pattern is known.",
+      "guide": [
+        "was",
+        "said"
+      ],
+      "read": "have",
+      "spell": "some",
+      "sentence": "She said that we have some time.",
+      "review": "F001"
+    },
+    {
+      "id": "F125",
+      "chapter": "12",
+      "group": "W11",
+      "title": "Other frequent exceptions",
+      "model": "Compare could, would and should. Box the quiet l and vowel spelling. In people and enough point to the unexpected part. Compare friend with field.",
+      "guide": [
+        "people",
+        "enough"
+      ],
+      "read": "friend",
+      "spell": "should",
+      "sentence": "Two friends could help us.",
+      "review": "F001"
+    }
+  ]
+}

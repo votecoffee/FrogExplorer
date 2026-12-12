@@ -1,10 +1,12 @@
 # Echo Valley assessment and curriculum roadmap
 
-**Design proposal · preschool through high school.** Use six starting points and 30 units. The reader chooses an appropriate setting, and observed needs or family priorities determine the skills. A preschooler can join without reading print. A teenager can revisit basic sound patterns while working with a technical report. The [existing outpost roadmap](../ECHO_VALLEY_ROADMAP.md) describes current game features.
+**Current edition · preschool through high school.** Use the [course and assessment](course.md) for all 46 phonics groups. The 30 earlier units remain useful as entry points and supported readings. The game currently includes a two-target check. See the [outpost roadmap](../ECHO_VALLEY_ROADMAP.md) for shipped activities.
 
 | Start here | Use it for |
 | --- | --- |
-| [Phonics coverage by sound and spelling](phonics-coverage.md) | Which patterns have teaching, which get a mention and which need new lessons, with references to all 120 Open Source Phonics lessons |
+| [Fieldbook](course.md) | 12 play activities, 26 letters, 125 word lessons, private checks and suggested routes |
+| [Game implementation guide](game-guide.md) | Import, session logic, per-player saves, activity mapping and acceptance tests |
+| [Phonics coverage by sound and spelling](phonics-coverage.md) | Lesson IDs for each of the 46 groups and references to all 120 Open Source Phonics lessons |
 | [Remaining curriculum work](#remaining-curriculum-work) | Coverage audit, five starting-check fixes, 22 areas of instruction and a completion checklist |
 | [Start across ages](pathways.md) | Six entry points, preschool play, four additional sets of word checks and lessons, and examples for choosing a route |
 | [Word study check](assessment.md) | Two adult-led U forms, fresh follow-up items, marking examples and routing rules |
@@ -13,9 +15,9 @@
 
 ## Remaining curriculum work
 
-**Phonics coverage on 12 December 2026 · Incomplete.** Of [46 groups of sounds, spellings and word patterns](phonics-coverage.md), 21 have direct instruction in at least one part, 10 appear only as mentions or extensions and 15 have no focused instruction identified. The groups vary in size. These counts include both paper lessons and game content. The 30 proposed units are a pilot.
+**Content status · version 1 authored.** All 46 groups have direct lessons and both forms cover every teaching target. The [course](course.json) and [assessment](checks.json) are usable in the offline helper. Complete the [game integration](game-guide.md), educator review, item calibration, playtesting and delayed transfer trials before claiming validated outcomes. The tables below record the earlier pilot and its design requirements. Use the fieldbook for current prompts.
 
-Start with the [consonant gaps](phonics-coverage.md#consonants-and-first-words), [vowel alternatives](phonics-coverage.md#vowels-and-their-alternatives) and [longer-word patterns](phonics-coverage.md#from-single-syllables-to-unfamiliar-longer-words). The [authoring order](phonics-coverage.md#recommended-authoring-order) prioritizes missing instruction. The [build order](#build-order) covers the separate work of putting those lessons into the game.
+Review the [consonant sequence](phonics-coverage.md#consonants-and-first-words), [vowel alternatives](phonics-coverage.md#vowels-and-their-alternatives) and [longer-word patterns](phonics-coverage.md#from-single-syllables-to-unfamiliar-longer-words). The [authoring order](phonics-coverage.md#recommended-authoring-order) guides the next depth review. The [build order](#build-order) covers the separate work of putting those lessons into the game.
 
 | What exists in this review | What it establishes |
 | --- | --- |
@@ -29,6 +31,8 @@ Use [Open Source Phonics](https://www.opensourcephonics.org/120-lessons/) and th
 
 ### First fixes for the starting check
 
+These findings concern the legacy forms. Version 1 supplies individual letter cards, checks for each feature, reserved core words and separate practice items. Full cross-activity exposure tracking and review with learners remain game and pilot tasks.
+
 Do these before relying on automatic recommendations. The existing forms can still be used for supervised trials if helpers note possible prior exposure.
 
 1. **Reserve fresh items.** Eleven distinct paper targets already occur as game lesson examples, practice words or listening and spelling check targets. They are K02 *ham*, K03 *lip, sit*, K04 *shed, shell, shin, ship, shop, shot, shut* and B02 *soap*. That includes seven of eight K04 targets across both forms. The count excludes story text and answer choices. A match flags possible exposure. It cannot tell us what a particular learner saw.
@@ -37,9 +41,9 @@ Do these before relying on automatic recommendations. The existing forms can sti
 4. **Find a useful entry without testing everything.** For each setting write an easier check, a harder check, when to stop and when to resume. If a longer word breaks down, try the parts separately. If the parts are secure, work on blending or stress. If a particular vowel spelling breaks down twice, offer just that lesson. After an independent sample, offer a harder task and leave unseen skills unobserved. Preserve the reader’s setting and manual choices.
 5. **Balance forms and review decisions.** Match A and B for spelling position, length, familiarity, other required skills and plausible pronunciations. Include familiar words and pronounceable invented reading items where the spelling is predictable. Use real words in disambiguating sentences for dictation. Give helpers scoring examples for a target error, a different error, a cue, a self-correction, an accepted variant and a skip. Trial mixed, sparse and conflicting evidence before choosing defaults.
 
-### Instruction still to write
+### Instruction review checklist
 
-Each row is open. The middle column identifies a starting point, even where it covers only one example. Split each family into teachable steps and record prerequisites. Work through foundations and the older-reader route in parallel. These rows organize authoring, never mandatory levels for a learner.
+The 22 original authoring requirements below are now addressed by the [fieldbook](course.md) and [phonics inventory](phonics-coverage.md). Use this list to review depth and transfer with educators. The middle column records the earlier starting point. The rows never set mandatory levels for a learner.
 
 #### Sound play and the alphabet
 
@@ -143,7 +147,7 @@ The Learning Center's **Word Study Check** implements the limited U03 (AI) and U
 | 3 · Test the age range | Add P02 and P04 shared play, K02 short vowels, B02 teams, M03 plurals and H02 technical nouns with the source comparison. | Each starting point has a playable activity. No child needs typing to join. A teen can select K02 while keeping a report and a private practice screen. |
 | 4 · Complete the pilot units | Finish the batches below. Add meaning and passage prompts as distinct observations. Include examples, feedback, correction and fresh practice. | Cover four P invitations and both directions in all 26 print units, including K01 letter tasks. Verify that choosing a new setting preserves goals and that a comprehension error cannot lower a decoding result. |
 | 5 · Revisit and evaluate | Add a second visit, transfer review and targeted Form B recheck. Compare by feature and direction. Try with intended users before setting defaults. | Separate rehearsal, help and transfer. Users can explain a recommendation, override it and continue their saved plan. Evaluate the review rule against observed performance before wider release. |
-| 6 · Expand beyond the pilot | Use the [open inventory](#instruction-still-to-write) to fill areas 01–05 and 06–14 while developing 15–22 for older readers. Begin the prerequisite map in phase 1 and use the pilot feedback to revise each batch. | Each agreed feature has a lesson, practice, appropriate observations and a later application. Identify gaps in the map after each batch. |
+| 6 · Expand beyond the pilot | Use the [review checklist](#instruction-review-checklist) to bring the written course into the game across all 22 areas. Begin the prerequisite map in phase 1 and use the pilot feedback to revise each batch. | Each agreed feature has a lesson, practice, appropriate observations and a later application. Identify gaps in the map after each batch. |
 | 7 · Review the sequence | Apply the [materials and evidence checklist](#materials-and-evidence-needed-for-each-area) across batches. Test movement between age settings and the transfer of skills to unfamiliar texts. | Publish a coverage record with trial findings, outstanding issues and classroom or game availability. Resolve gaps in required instruction before claiming comprehensive coverage. |
 
 ### Curriculum batches
