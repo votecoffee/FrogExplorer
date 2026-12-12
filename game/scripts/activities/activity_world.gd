@@ -10,6 +10,7 @@ const Gardens = preload("res://scripts/activities/garden_program.gd")
 var activity: String
 var gates: Array[Dictionary] = []
 var gate_lights: Array[Node3D] = []
+var ring_entry_marker: Label3D
 var garden_root: Node3D
 var echo_beacon: StandardMaterial3D
 var echo_crossing: Node3D
@@ -81,7 +82,7 @@ func _light(key: String, color: Color) -> StandardMaterial3D:
  mat.emission_energy_multiplier = 0.35
  return mat
 
-func _label(text: String, point: Vector3, label_scale: float, parent: Node3D = self) -> void:
+func _label(text: String, point: Vector3, label_scale: float, parent: Node3D = self) -> Label3D:
  var label := Label3D.new()
  label.text = text
  label.position = point
@@ -90,6 +91,12 @@ func _label(text: String, point: Vector3, label_scale: float, parent: Node3D = s
  label.outline_size = 10
  label.modulate = Color("#fff3bd")
  parent.add_child(label)
+ return label
+
+func show_ring_entry(show_entry: bool, point: Vector3) -> void:
+ ring_entry_marker.visible = show_entry
+ if show_entry:
+  ring_entry_marker.position = point
 
 func mark_gate(selected: int) -> void:
  var lit := _light("target_gate", Color("#ffd36e"))
@@ -188,6 +195,10 @@ func _make_rings() -> void:
   gate_lights.append(node)
   _label(str(index + 1), center + Vector3.UP * (radius + 2.1), .079)
   _box(Vector3(center.x, .12, center.z), Vector3(5, .24, 5), beacon)
+ ring_entry_marker = _label("Turn here", Vector3.ZERO, .024)
+ ring_entry_marker.modulate = Color("#a2ebff")
+ ring_entry_marker.no_depth_test = true
+ ring_entry_marker.hide()
  var launch: StandardMaterial3D = material("launch_pad", Color("#e6ce8b"))
  _box(spawn_point - Vector3.UP * .029, Vector3(8, .02, 8), launch)
  _label("CLOUDRING LAUNCH", spawn_point + Vector3(0, 2.8, -6), .037)

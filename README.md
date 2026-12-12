@@ -420,7 +420,7 @@ Open Places with **N / R3** to select these single-player destinations. Random t
 | Lily Code Garden | Type Python in a popup editor and program Pondbot to water and gather lilies across 18 scored puzzles and five renewable nurseries. |
 | Echo Valley | Practice English phonics at a woodland outpost. Choose short lessons, try word and listening games, or record a word and compare it with a spoken example. |
 
-Press **F5 / A** again to restart a race. The course shows your current time and saved personal best. After your first timed finish, the HUD compares each gate or ring to your fastest run with recorded splits. Existing personal best times carry over. Use **H** or Places to return to the pond.
+Press **F5 / A** again to restart a race. The course shows your current time and saved personal best. After your first timed finish, the HUD compares each gate or ring to your fastest run with recorded splits. In Cloudring, follow the bearing and the **Climb**, **Descend**, or **Level** cue for the active ring. If you miss it, fly back to the blue **Turn here** marker, then turn and cross the ring from its entry side. Use **H** or Places to return to the pond.
 
 ### Players and saves
 

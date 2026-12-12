@@ -12,6 +12,7 @@ var previous := Vector3.ZERO
 var splits := PackedFloat64Array()
 var layout := ""
 var checkpoint_count := 0
+var returning_to_entry := false
 
 func setup(course: Array[Dictionary], laps: int, start: Vector3) -> void:
  gates = course
@@ -30,19 +31,33 @@ func setup(course: Array[Dictionary], laps: int, start: Vector3) -> void:
  timed = laps == 0
  finished = false
  previous = start
+ returning_to_entry = false
 
 func next_gate() -> int:
  return -1 if order.is_empty() or finished else order[cursor]
 
+func ring_entry_point() -> Vector3:
+ var gate := gates[next_gate()]
+ return gate.center - gate.forward * float(gate.radius) * 1.5
+
 func advance(point: Vector3, delta: float) -> bool:
  if finished or order.is_empty():
   return false
- var crossed_at := crossing(previous, point, gates[order[cursor]])
+ var gate := gates[order[cursor]]
+ var crossed_at := crossing(previous, point, gate)
  previous = point
  if crossed_at < 0:
+  if gate.has("radius"):
+   var side: float = (point - gate.center).dot(gate.forward)
+   if side > .15:
+    returning_to_entry = true
+   elif side <= -float(gate.radius):
+    # Keep guiding the player back until there's room to turn.
+    returning_to_entry = false
   if timed:
    elapsed += delta
   return false
+ returning_to_entry = false
  cursor += 1
  finished = cursor == order.size()
  if not timed:

@@ -367,12 +367,16 @@ func _update_panel() -> void:
   guide.text = "A / F5 opens %s" % EchoOutpost.station_title(station) if not station.is_empty() else "A / F5 opens the outpost menu"
   return
  var car := current.activity == "car_circuit"
+ var index := course.next_gate()
+ var returning := not car and index >= 0 and course.returning_to_entry
+ var entry := course.ring_entry_point() if returning else Vector3.ZERO
+ if not car:
+  current.show_ring_entry(returning, entry)
  if course.finished:
   stats.text = "Finished · %.2f s · %s best %.2f s" % [course.elapsed, race_label, progress.best.get(race_record, course.elapsed)]
   if not note.is_empty():
    stats.text += "\n" + note
   return
- var index := course.next_gate()
  if index < 0:
   stats.text = note if not note.is_empty() else "Two timed laps with ordered gates." if car else "%s · Eight rings · Right stick for altitude and strafe." % _course_label()
   var record := _course_record()
@@ -380,18 +384,31 @@ func _update_panel() -> void:
    stats.text += "\n%s best · %.2f s" % [_course_label(), progress.best[record]]
   return
  var gate: Dictionary = current.gates[index]
- var difference: Vector3 = gate.center - racer.position if is_instance_valid(racer) else Vector3.ZERO
+ var target: Vector3 = entry if returning else gate.center
+ var difference := target - racer.position if is_instance_valid(racer) else Vector3.ZERO
  var next := "Gate %d / %d" % [index, current.gates.size() - 1] if car and index != 0 else "Start / finish" if car else "Ring %d / %d" % [index + 1, current.gates.size()]
  var lap := "Lap %d / %d · " % [mini(CIRCUIT_LAPS, 1 + int(maxi(0, course.cursor - 1) / current.gates.size())), CIRCUIT_LAPS] if car and course.timed else ""
- stats.text = "%s%s · %.0f m · %.2f s" % [lap, next, difference.length(), course.elapsed]
+ var distance := "%.0f m" % difference.length()
+ stats.text = "%s%s · %s · %.2f s" % [lap, next, "Entry point " + distance if returning else distance, course.elapsed]
  if not car:
   stats.text = race_label + " · " + stats.text
-  arrow.text = "Ring altitude %.0f m · %+.0f m from you" % [gate.center.y, difference.y]
-  var front: Vector3 = game.camera_rig.planar_forward()
-  var direction := Vector2(difference.dot(front.cross(Vector3.UP)), difference.dot(front))
-  if direction.length() > 1.0:
-   var sector := posmod(roundi(atan2(direction.x, direction.y) * 4.0 / PI), 8)
-   arrow.text = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"][sector] + "   " + arrow.text
+  arrow.text = _flight_directions(difference)
+  if returning:
+   arrow.text = "Missed ring · Return to the entry side\n" + arrow.text
+
+func _flight_directions(difference: Vector3) -> String:
+ var altitude := "Level"
+ if difference.y >= 1.0:
+  altitude = "Climb %.0f m" % difference.y
+ elif difference.y <= -1.0:
+  altitude = "Descend %.0f m" % absf(difference.y)
+ var front: Vector3 = game.camera_rig.planar_forward()
+ var direction := Vector2(difference.dot(front.cross(Vector3.UP)), difference.dot(front))
+ if direction.length() <= 1.0:
+  return altitude
+ var sector := posmod(roundi(atan2(direction.x, direction.y) * 4.0 / PI), 8)
+ var bearing: String = ["↑ Ahead", "↗ Ahead right", "→ Right", "↘ Behind right", "↓ Behind", "↙ Behind left", "← Left", "↖ Ahead left"][sector]
+ return "%s · %s" % [bearing, altitude]
 
 func _update_world_practice() -> void:
  title.text = echo.TITLES[practice_kind]

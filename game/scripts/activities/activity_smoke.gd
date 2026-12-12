@@ -69,6 +69,48 @@ func cross_next(game, tick: float) -> void:
  game.activities.racer.position = center + direction * 2
  game.activities._physics_process(tick)
 
+func check_cloudring_guidance(game, world: ExplorerActivityWorld) -> void:
+ var activities = game.activities
+ var course = activities.course
+ var racer: CharacterBody3D = activities.racer
+ var saved_position := racer.position
+ var gate := world.gates[0]
+ var center: Vector3 = gate.center
+ var forward: Vector3 = gate.forward
+ racer.position = center - forward * 12.0 - Vector3.UP * 3.0
+ course.setup(world.gates, 0, racer.position)
+ activities._update_panel()
+ check("Ahead" in activities.arrow.text and "Climb" in activities.arrow.text and not world.ring_entry_marker.visible,
+  "Cloudring separates the forward bearing from the climb cue")
+ racer.position = center - forward * 12.0 + Vector3.UP * 9.0
+ activities._update_panel()
+ check("Ahead" in activities.arrow.text and "Descend" in activities.arrow.text,
+  "Flying above a ring calls for descent")
+ var wide := forward.cross(Vector3.UP).normalized() * (float(gate.radius) + 3.0)
+ course.setup(world.gates, 0, center - forward * 2.0 + wide)
+ racer.position = center + forward * 2.0 + wide
+ activities._physics_process(.1)
+ activities._update_panel()
+ var entry: Vector3 = course.ring_entry_point()
+ check(course.cursor == 0 and course.returning_to_entry and "Missed ring" in activities.arrow.text and
+  "Entry point" in activities.stats.text and world.ring_entry_marker.visible and
+  world.ring_entry_marker.position.is_equal_approx(entry) and (entry - center).dot(forward) < -float(gate.radius),
+  "Missing the ring shows a return point on its entry side")
+ racer.position = center - forward * 2.0
+ activities._physics_process(.1)
+ check(course.cursor == 0 and course.returning_to_entry,
+  "Crossing backwards gives no credit and keeps the turn marker until there is room to turn")
+ racer.position = entry
+ activities._physics_process(.1)
+ activities._update_panel()
+ check(not course.returning_to_entry and not world.ring_entry_marker.visible and "Missed ring" not in activities.arrow.text,
+  "Reaching the entry point restores guidance to the active ring")
+ cross_next(game, .1)
+ check(course.cursor == 1, "A forward crossing counts after recovering from a missed ring")
+ racer.position = saved_position
+ course.setup(world.gates, 0, saved_position)
+ world.mark_gate(0)
+
 func check_cloudring_record_reload(layout: String, bird_splits: Array, balloon_splits: Array) -> void:
  var chickadee := Progress.cloudring_bird_id(&"Chickadee")
  var path := "user://cloudring-smoke-" + str(Time.get_ticks_usec())
@@ -3687,7 +3729,7 @@ func run(game) -> void:
     await frames(1)
    check(course.cursor == 1, "Flight controls navigate through the first physical ring")
    game.controls.neutralize()
-   course.setup(air.gates, 0, game.rides.body.position)
+   check_cloudring_guidance(game, air)
    check(air.gates.size() == 8, "The balloon course has eight ordered rings")
    var second: Dictionary = air.gates[1]
    course.previous = second.center - second.forward * 2.0
@@ -3713,6 +3755,8 @@ func run(game) -> void:
   check(game.pilot.mode == "FLY" and game.rides.body == null and game.activities.racer == game.pilot and
    bird_run.next_gate() == 0, "Cloudring starts with native flight for a bird")
   if bird_run.next_gate() == 0:
+   game.activities._update_panel()
+   check("Climb" in game.activities.arrow.text, "The bird receives altitude guidance on launch")
    var chickadee := Progress.cloudring_bird_id(&"Chickadee")
    var records: Progress = game.activities.progress
    var balloon_best: float = records.best.get(IDS[1], INF)
