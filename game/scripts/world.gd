@@ -71,8 +71,8 @@ var recovery_points:Array[Vector3]=[]
 var travel_bounds=Rect2(-10.5,-10.5,21,21)
 var camera_far=65.0
 var overhead_view_offset := Vector3(0, 5.2, 2)
-var dry_fog_density=.008
-var dry_fog_color=Color(.45,.62,.55)
+var dry_fog_density=.0068
+var dry_fog_color=Color(.61,.69,.72)
 var surface_top=150.0
 var surface_bottom=-100.0
 var recovery_floor=-60.0
@@ -291,14 +291,30 @@ func _lighting():
  if staging:return
  environment=Environment.new()
  environment.background_mode=Environment.BG_SKY
- var sky=Sky.new();var sky_mat=ProceduralSkyMaterial.new()
- sky_mat.sky_top_color=Color(0.16,0.34,0.43);sky_mat.sky_horizon_color=Color(0.66,0.77,0.72)
- sky_mat.ground_bottom_color=Color(0.08,0.14,0.11);sky_mat.ground_horizon_color=Color(0.44,0.55,0.44)
- sky.sky_material=sky_mat;environment.sky=sky
- environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;environment.ambient_light_color=Color(0.68,0.77,0.70);environment.ambient_light_energy=0.85
- environment.fog_enabled=true;environment.fog_light_color=dry_fog_color;environment.fog_density=dry_fog_density
- var env=WorldEnvironment.new();env.environment=environment;add_child(env)
- var sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-54,-35,0);sun.light_color=Color(1.0,0.92,0.75);sun.light_energy=1.25;sun.shadow_enabled=true;sun.directional_shadow_max_distance=25;add_child(sun)
+ var clouds := ShaderMaterial.new()
+ clouds.shader = preload("res://shaders/woodland_sky.gdshader")
+ var sky := Sky.new()
+ sky.sky_material = clouds
+ sky.radiance_size = Sky.RADIANCE_SIZE_128
+ environment.sky = sky
+ environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+ environment.ambient_light_color = Color(.74,.81,.88)
+ environment.ambient_light_energy = .81
+ environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+ environment.fog_enabled = true
+ environment.fog_light_color = dry_fog_color
+ environment.fog_density = dry_fog_density
+ environment.fog_sky_affect = .14
+ var env := WorldEnvironment.new()
+ env.environment = environment
+ add_child(env)
+ var sun := DirectionalLight3D.new()
+ sun.rotation_degrees = Vector3(-54,-35,0)
+ sun.light_color = Color(1.0,.94,.82)
+ sun.light_energy = 1.19
+ sun.shadow_enabled = true
+ sun.directional_shadow_max_distance = 25
+ add_child(sun)
 
 func _terrain() -> MeshInstance3D:
  var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -489,14 +505,22 @@ func _large_lake() -> void:
  lake_material.shader = pond_material.shader
  lake_material.set_shader_parameter("pond_half_extent",extent)
  lake_material.set_shader_parameter("ripple_origin",center)
- lake_material.set_shader_parameter("wave_scale",.58)
+ lake_material.set_shader_parameter("wave_scale",.84)
+ lake_material.set_shader_parameter("wind_strength",.82)
  lake_material.set_shader_parameter("depth_range",WoodlandExpansion.LAKE_DEPTH)
  lake_material.set_shader_parameter("bed_depth",_pond_depth_texture(center,extent,WoodlandExpansion.LAKE_DEPTH,Vector2i(256,216)))
- lake_material.set_shader_parameter("shallow_color",Color(.30,.40,.28))
- lake_material.set_shader_parameter("deep_color",Color(.065,.23,.25))
+ lake_material.set_shader_parameter("shallow_color",Color(.24,.33,.26))
+ lake_material.set_shader_parameter("deep_color",Color(.063,.14,.17))
  var lake: MeshInstance3D = mesh_instance(plane,lake_material,Vector3(center.x,.004,center.y))
  lake.name = "WoodlandLake"
+ lake.layers |= POND_REFLECTION_WATER
  lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ var reflection := _water_reflection("LakeReflection", Vector3(center.x,.26,center.y),
+  Vector3(extent.x*2.1,2.6,extent.y*2.1), WoodlandExpansion.LAKE_REFLECTION_SOURCES)
+ reflection.max_distance = 89.0
+ reflection.origin_offset = Vector3.UP*.19
+ reflection.intensity = .88
+ add_child(reflection)
 
 func _pond_depth_texture(center := Vector2.ZERO, extent := POND, depth_range := POND_DEPTH_RANGE, resolution := POND_DEPTH_MAP_SIZE) -> ImageTexture:
  # Sample bathymetry in pond-local coordinates so it follows a moved pond.
@@ -513,19 +537,23 @@ func _pond_reflection() -> void:
  # Capture the static tree line once. Dynamic actors and the water are excluded.
  for layer: MultiMeshInstance3D in vegetation.get_children():
   layer.layers |= POND_REFLECTION_SOURCES
- pond_reflection = ReflectionProbe.new()
- pond_reflection.name = "PondReflection"
- pond_reflection.position = Vector3(0, .20, 0)
- pond_reflection.size = Vector3(8.5, 2.9, 7.0)
+ pond_reflection = _water_reflection("PondReflection",Vector3(0,.20,0),Vector3(8.5,2.9,7.0),POND_REFLECTION_SOURCES)
  pond_reflection.max_distance = 22.0
- pond_reflection.origin_offset = Vector3(0, .37, 0)
- pond_reflection.box_projection = true
- pond_reflection.update_mode = ReflectionProbe.UPDATE_ONCE
- pond_reflection.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
- pond_reflection.intensity = .72
- pond_reflection.cull_mask = POND_REFLECTION_SOURCES
- pond_reflection.reflection_mask = POND_REFLECTION_WATER
+ pond_reflection.origin_offset = Vector3.UP*.37
+ pond_reflection.intensity = .79
  add_child(pond_reflection)
+
+func _water_reflection(label: String, center: Vector3, size: Vector3, source_layers: int) -> ReflectionProbe:
+ var reflection := ReflectionProbe.new()
+ reflection.name = label
+ reflection.position = center
+ reflection.size = size
+ reflection.box_projection = true
+ reflection.update_mode = ReflectionProbe.UPDATE_ONCE
+ reflection.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+ reflection.cull_mask = source_layers
+ reflection.reflection_mask = POND_REFLECTION_WATER
+ return reflection
 
 func _create_pond_spray():
  var droplet=SphereMesh.new()
@@ -1132,10 +1160,8 @@ func _small_stones(label: String, stones: Array[Transform3D], hues: PackedColorA
  var bed_stones := MultiMeshInstance3D.new()
  bed_stones.name = label
  bed_stones.multimesh = gravel
- var surface := StandardMaterial3D.new()
- surface.vertex_color_use_as_albedo = true
- surface.roughness = .60 if label=="PondGravel" else .88
- bed_stones.material_override = surface
+ var moss := .0 if label=="PondGravel" else .13
+ bed_stones.material_override = Stone.material(0,moss,-100.0,global_position.y+WATER,true)
  bed_stones.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(bed_stones)
 

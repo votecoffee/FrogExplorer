@@ -357,6 +357,19 @@ func check_expanded_woodland(game) -> void:
  var lake := WoodlandWorld.WoodlandExpansion.LAKE_CENTER
  check(pond.travel_bounds.size == Vector2(420,420) and pond.pond_material != pond.lake_material,
   "Home expands to 420 m square with two independent water surfaces")
+ var lake_surface := pond.get_node("WoodlandLake") as MeshInstance3D
+ var reflection := pond.get_node("LakeReflection") as ReflectionProbe
+ var rocks := expansion.get_node("LakeBoulders")
+ check(reflection.update_mode==ReflectionProbe.UPDATE_ONCE and reflection.box_projection
+  and reflection.cull_mask==expansion.LAKE_REFLECTION_SOURCES
+  and (lake_surface.layers & reflection.reflection_mask)!=0
+  and (lake_surface.layers & reflection.cull_mask)==0
+  and rocks.get_children().all(func(rock): return (rock.layers & reflection.cull_mask)!=0),
+  "The lake captures static shoreline reflections once for its water surface")
+ var sky := pond.environment.sky.sky_material as ShaderMaterial
+ check(sky!=null and sky.shader==preload("res://shaders/woodland_sky.gdshader")
+  and pond.environment.fog_sky_affect<.5,
+  "Daylight clouds stay visible above the distance haze")
  var origin := Vector3(lake.x,0,lake.y)
  var bed := pond.ground_hit(origin+Vector3.UP*10,-8,1)
  check(is_equal_approx(pond.water_level_at(origin.x,origin.z),0.0)
@@ -396,7 +409,11 @@ func check_expanded_woodland(game) -> void:
   and outer_floor.get_shader_parameter("lake_center")==expansion.LAKE_CENTER,
   "The clearing and terrain tiles share a floor shader with both shoreline profiles")
  var mist := expansion.get_node("LakeMist")
- var rocks := expansion.get_node("LakeBoulders")
+ var fragments := expansion.get_node("LakeRockFragments")
+ check(fragments.get_child_count()==3
+  and fragments.get_children().all(func(batch): return batch.multimesh.instance_count>0)
+  and fragments.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Small fragments of all three rock types sit beside the solid boulders")
  check(mist.get_child_count()==4 and rocks.get_child_count()>=12
   and rocks.get_children().all(func(rock): return rock.get_child(0) is StaticBody3D),
   "Localized mist and solid boulder formations are present at the lake")

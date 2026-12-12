@@ -18,6 +18,7 @@ const STEP := TILE_SIZE / STEPS
 const LAKE_CENTER := Vector2(62, -22)
 const LAKE_RADII := Vector2(29, 24)
 const LAKE_EXTENT := LAKE_RADII * 1.16
+const LAKE_REFLECTION_SOURCES := 1 << 15
 const LAKE_DEPTH := 7.12
 const LILY_LANDING_CLEARANCE := .64
 const LAKE_LILY_INNER_EDGE := .80
@@ -197,6 +198,8 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
  tile.mesh = mesh
  tile.material_override = floor_material
  tile.position = Vector3(corner.x, 0, corner.y)
+ if (corner+Vector2.ONE*TILE_HALF).distance_to(LAKE_CENTER)<88.0:
+  tile.layers |= LAKE_REFLECTION_SOURCES
  parent.add_child(tile)
  tile.create_trimesh_collision()
 
@@ -307,9 +310,11 @@ func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array, sp
  instance.multimesh = batch
  instance.extra_cull_margin = .20
  instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ if label in Trees.SPECIES:
+  instance.layers |= LAKE_REFLECTION_SOURCES
  parent.add_child(instance)
- if field_guide:
-  var taxon := label if species.is_empty() else species
+ var taxon := label if species.is_empty() else species
+ if field_guide and FieldGuide.PLANT_NAMES.has(taxon):
   field_guide.add_batch(taxon,transforms,mesh.get_aabb(),taxon in Trees.SPECIES)
 
 func _fallen_wood() -> void:
@@ -385,6 +390,9 @@ func _rocks() -> void:
  var formation := Node3D.new()
  formation.name = "LakeBoulders"
  add_child(formation)
+ var chips: Array[Array] = [[],[],[]]
+ var fragments := RandomNumberGenerator.new()
+ fragments.seed = 93152
  var quarry := [Vector3(38, 2.2, -34), Vector3(41, 1.3, -36), Vector3(45, 3.3, -46),
   Vector3(68, 3.8, -47), Vector3(71, 2.7, -49), Vector3(81, 1.9, -40),
   Vector3(91, 2.0, -26), Vector3(86, 3.2, -11), Vector3(87.5, 1.7, -7.4),
@@ -402,8 +410,35 @@ func _rocks() -> void:
   mesh.material_override = Stone.material(kind,moss,global_position.y+bed,global_position.y)
   var basis := Basis.from_euler(Vector3(.19*sin(index*1.72),index*2.4,.26*cos(index))).scaled_local(scale)
   mesh.transform = Transform3D(basis,Vector3(rock.x,bed+scale.y*.14,rock.z))
+  mesh.layers |= LAKE_REFLECTION_SOURCES
   formation.add_child(mesh)
   mesh.create_convex_collision()
+  _rock_fragments(chips[kind],Vector2(rock.x,rock.z),scale,fragments)
+ var skirts := Node3D.new()
+ skirts.name = "LakeRockFragments"
+ add_child(skirts)
+ for kind in Stone.NAMES.size():
+  var chip := Stone.rock_mesh(kind,19.34+kind*3.51,2)
+  chip.surface_set_material(0,Stone.material(kind,.20,-100.0,global_position.y))
+  _batch(skirts,Stone.NAMES[kind],chip,chips[kind])
+
+func _rock_fragments(placements: Array, center: Vector2, host_scale: Vector3,
+                     fragments: RandomNumberGenerator) -> void:
+ # Short fans of chips collect next to exposed rocks on the bank.
+ var side := fragments.randf_range(0.0,TAU)
+ for index in 7:
+  var direction := Vector2.from_angle(side+index*.47+fragments.randf_range(-.30,.30))
+  var distance := fragments.randf_range(.57,1.04)*maxf(host_scale.x,host_scale.z)
+  var point := center+direction*distance
+  if trail_distance(point)<2.1:
+   continue
+  var bed := terrain_pose(point)
+  if bed.origin.y<-.38:
+   continue
+  var size := fragments.randf_range(.15,.54)*(1.0-.35*index/7.0)
+  var rock_basis := bed.basis*Basis(Vector3.UP,fragments.randf_range(0.0,TAU))
+  var axes := Vector3(1.25,.46+.25*fragments.randf(),.71+.41*fragments.randf())*size
+  placements.append(Transform3D(rock_basis.scaled_local(axes),bed.origin+bed.basis.y*size*.06))
 
 func _mist() -> void:
  var patches := Node3D.new()
