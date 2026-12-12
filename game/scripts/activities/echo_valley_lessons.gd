@@ -38,7 +38,7 @@ func build_question(row: Array, lesson_index: int) -> Dictionary:
 func sounds(word: String) -> PackedStringArray:
  return str(pronunciations.get(word, "")).split(" ", false)
 
-func sound_question(row: Array, lesson_index: int) -> Dictionary:
+func sound_question(row: Array, lesson_index: int, kind := "segment") -> Dictionary:
  var word: String = row[0]
  var phones := sounds(word)
  var spelling: Array = row[2].duplicate()
@@ -56,7 +56,17 @@ func sound_question(row: Array, lesson_index: int) -> Dictionary:
   hint += " Listen closely to how the word begins."
  elif lessons[lesson_index].id == "initial-blends":
   hint += " Listen for each consonant before the vowel."
- return {"kind":"segment", "word":word, "phones":phones, "spelling":spelling,
+ if kind == "dictation":
+  hint = "Say the word slowly and write a letter for each sound."
+  if not silent.is_empty():
+   hint = "Listen for a long vowel. A silent letter at the end helps mark it."
+  elif lessons[lesson_index].unit == "Digraphs":
+   hint = "The first sound needs two letters. Say it once before you write it."
+  elif lessons[lesson_index].id == "initial-blends":
+   hint = "Listen for both consonants before the vowel. Each sound needs its own letter."
+  else:
+   hint = "Say the word slowly. Listen for the middle vowel, like the one in %s." % lessons[lesson_index].example
+ return {"kind":kind, "word":word, "phones":phones, "spelling":spelling,
   "silent":silent, "hint":hint, "lesson":lesson_index}
 
 func questions(mode: String, index: int) -> Array[Dictionary]:
@@ -77,8 +87,8 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
     result.append(listen_question(row, index))
    "forge":
     result.append(build_question(row, index))
-   "segment":
-    var task := sound_question(row, index)
+   "segment", "dictation":
+    var task := sound_question(row, index, mode)
     if not task.is_empty():
      result.append(task)
  return result

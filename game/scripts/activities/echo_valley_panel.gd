@@ -7,10 +7,12 @@ const Curriculum = preload("res://scripts/activities/echo_valley_lessons.gd")
 const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
 const Microphone = preload("res://scripts/activities/echo_valley_microphone.gd")
 const Pronunciation = preload("res://scripts/activities/echo_valley_pronunciation.gd")
+const DictationInput = preload("res://scripts/activities/echo_valley_dictation_input.gd")
 const MAX_SOUND_BOXES := 8
 const TITLES := {
  "lesson":"Learning Center", "placement":"Placement", "review":"Review",
- "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes", "speech":"Speech Laboratory",
+ "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
+ "dictation":"Word Dictation", "speech":"Speech Laboratory",
  "arcade":"Practice Arcade", "shop":"Reward Shop", "journal":"Progress"
 }
 const MINT := Color("#a8e1c0")
@@ -56,6 +58,8 @@ var question_controls: HBoxContainer
 var add_sound: Button
 var undo_sound: Button
 var check_sounds: Button
+var dictation_input: DictationInput
+var reveal_spelling: Button
 
 func _ready() -> void:
  set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -177,10 +181,13 @@ func _input(event: InputEvent) -> void:
   return
  if event is InputEventJoypadButton:
   var button: JoyButton = event.button_index
-  if sound_boxes != null and button == JOY_BUTTON_X:
+  if button == JOY_BUTTON_X and (sound_boxes != null or dictation_input != null):
    get_viewport().set_input_as_handled()
    if event.pressed:
-    _add_sound_box()
+    if dictation_input != null:
+     dictation_input.toggle_keyboard()
+    else:
+     _add_sound_box()
    return
   if button in PAD_SIDES or button in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_Y]:
    get_viewport().set_input_as_handled()
@@ -190,7 +197,8 @@ func _input(event: InputEvent) -> void:
   get_viewport().set_input_as_handled()
   _back()
  elif event is InputEventKey and event.pressed:
-  if event.physical_keycode == KEY_L:
+  var replay_key := KEY_F6 if mode == "dictation" else KEY_L
+  if event.physical_keycode == replay_key:
    get_viewport().set_input_as_handled()
    _replay()
   elif sound_boxes != null and not revealed and event.physical_keycode == KEY_SPACE:
@@ -236,6 +244,8 @@ func _begin_screen(next_mode: String, subtitle := "") -> void:
  audio_reference.stop()
  listen = null
  sound_boxes = null
+ dictation_input = null
+ reveal_spelling = null
  for child in body.get_children():
   body.remove_child(child)
   child.queue_free()
@@ -301,6 +311,7 @@ func _introduction(index: int) -> void:
    _button(pair, word, _play.bind(word)).size_flags_horizontal = SIZE_EXPAND_FILL
  _button(body, "Start lesson", _start_round.bind("lesson", index))
  _button(body, "Practice sound boxes", _start_round.bind("segment", index))
+ _button(body, "Practice word dictation", _start_round.bind("dictation", index))
  if journal.record(lesson.id).get("completed", false):
   _button(body, "Practice review", _start_round.bind("review", index))
 
@@ -311,6 +322,7 @@ func _arcade() -> void:
  _button(body, "Lily Pad Crossing · match the word you hear", func() -> void: _start_round("crossing", selected)).grab_focus()
  _button(body, "Word Forge · build the word from tiles", func() -> void: _start_round("forge", selected))
  _button(body, "Sound Boxes · tap once per sound", func() -> void: _start_round("segment", selected))
+ _button(body, "Word Dictation · spell the word you hear", func() -> void: _start_round("dictation", selected))
  _button(body, "Echo Chamber · read a word and listen back", _speech)
 
 func _checkpoint_index() -> int:
@@ -348,8 +360,11 @@ func _question(kind: String) -> void:
   prompt = "Build the word you hear."
  elif task.kind == "segment":
   prompt = "Listen, then add one box per sound."
+ elif task.kind == "dictation":
+  prompt = "Listen, say the word, then spell it."
  var instruction := _label(body, prompt, 29)
- listen = _button(body, "Listen  ·  L / Y", _play.bind(task.word))
+ var replay_label := "Listen  ·  F6 / Y" if task.kind == "dictation" else "Listen  ·  L / Y"
+ listen = _button(body, replay_label, _play.bind(task.word))
  listen.grab_focus()
  if task.kind == "build":
   built_word = _label(body, "□ ".repeat(task.tiles.size()).strip_edges(), 34, GOLD)
@@ -366,6 +381,10 @@ func _question(kind: String) -> void:
  elif task.kind == "segment":
   sound_prompt = instruction
   _build_sound_box_controls()
+ elif task.kind == "dictation":
+  dictation_input = DictationInput.new()
+  dictation_input.submitted.connect(_answer)
+  body.add_child(dictation_input)
  else:
   var choices := _row(body)
   for word in task.choices:
@@ -379,9 +398,12 @@ func _question(kind: String) -> void:
  feedback = _label(body, "", 20, MINT)
  question_controls = _row(body)
  if kind != "placement":
-  var clue: String = task.hint if task.kind == "segment" else lesson.rule
+  var clue: String = task.get("hint", lesson.rule)
   _button(question_controls, "Hint", _hint.bind(clue))
  _button(question_controls, "Skip", _skip)
+ if task.kind == "dictation":
+  reveal_spelling = _button(question_controls, "Show spelling", _finish_dictation.bind(false))
+  reveal_spelling.hide()
  _checkpoint()
 
 func _build_sound_box_controls() -> void:
@@ -399,7 +421,7 @@ func _build_sound_box_controls() -> void:
 func _add_sound_box() -> void:
  if not revealed and sound_count < MAX_SOUND_BOXES:
   sound_count += 1
-  _add_sound_visual("●")
+  _add_sound_visual(sound_boxes, "●")
   _update_sound_controls()
 
 func _undo_sound_box() -> void:
@@ -425,11 +447,11 @@ func _check_sound_boxes() -> void:
  if sound_count > 0:
   _grade(sound_count == phones.size())
 
-func _add_sound_visual(spelling: String, phoneme := "") -> void:
+func _add_sound_visual(row: HBoxContainer, spelling: String, phoneme := "") -> void:
  var box := PanelContainer.new()
  box.custom_minimum_size = Vector2(80, 80)
  box.add_theme_stylebox_override("panel", _surface("#203d3c", "#678c7b", 1, 10))
- sound_boxes.add_child(box)
+ row.add_child(box)
  var column := VBoxContainer.new()
  box.add_child(column)
  column.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -441,16 +463,19 @@ func _show_sound_mapping(task: Dictionary) -> void:
  for child in sound_boxes.get_children():
   sound_boxes.remove_child(child)
   child.queue_free()
- for index in task.phones.size():
-  _add_sound_visual(task.spelling[index], task.phones[index])
- if not task.silent.is_empty():
-  var silent := _label(sound_boxes, "%s · silent" % task.silent, 17, MINT)
-  silent.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-  silent.autowrap_mode = TextServer.AUTOWRAP_OFF
+ _spellings_for(sound_boxes, task)
  sound_prompt.text = "The sounds in %s" % task.word
  sound_count_label.text = "%d sounds" % task.phones.size()
  add_sound.get_parent().hide()
  question_controls.hide()
+
+func _spellings_for(row: HBoxContainer, task: Dictionary) -> void:
+ for index in task.phones.size():
+  _add_sound_visual(row, task.spelling[index], task.phones[index])
+ if not task.silent.is_empty():
+  var silent := _label(row, "%s · silent" % task.silent, 17, MINT)
+  silent.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+  silent.autowrap_mode = TextServer.AUTOWRAP_OFF
 
 func _play(word: String) -> void:
  var path := Curriculum.audio_path(word)
@@ -514,6 +539,13 @@ func _grade(is_correct: bool) -> void:
  if revealed:
   return
  var task := round_questions[cursor]
+ if task.kind == "dictation":
+  if not is_correct:
+   feedback.text = "Listen again, then check one sound at a time."
+   assisted = true
+   reveal_spelling.show()
+   dictation_input.focus_for_retry()
+   return
  if mode != "placement" and not is_correct:
   feedback.text = "Listen again and tap once for each sound you hear." if task.kind == "segment" else "Listen again. Try another spelling."
   assisted = true
@@ -529,6 +561,9 @@ func _grade(is_correct: bool) -> void:
  if mode == "placement":
   _advance()
   return
+ if task.kind == "dictation":
+  _finish_dictation(true)
+  return
  revealed = true
  if task.kind == "segment":
   _show_sound_mapping(task)
@@ -538,6 +573,22 @@ func _grade(is_correct: bool) -> void:
  for child in body.find_children("*", "Button", true, false):
   if child != listen:
    child.disabled = true
+ _button(body, "Continue", _advance).grab_focus()
+
+func _finish_dictation(solved: bool) -> void:
+ if revealed:
+  return
+ revealed = true
+ var task := round_questions[cursor]
+ var wording := "That's right. The word is %s." if solved else "The word is %s."
+ feedback.text = wording % task.word
+ var draft := dictation_input.entry.text.strip_edges()
+ if not solved and not draft.is_empty():
+  feedback.text += "\nYou typed %s." % draft
+ dictation_input.hide()
+ dictation_input = null
+ question_controls.hide()
+ _spellings_for(_row(body), task)
  _button(body, "Continue", _advance).grab_focus()
 
 func _skip() -> void:
@@ -604,9 +655,11 @@ func _progress_screen() -> void:
    if _now() >= int(skill.get("due", 0)):
     detail += " · review due"
   _label(body, "%s  /  %s" % [lesson.title, detail], 17)
-  var boxes := int(skill.get("segment_total", 0))
-  if boxes > 0:
-   _label(body, "Sound Boxes · %d of %d first try" % [int(skill.get("segment_independent", 0)), boxes], 15, MINT)
+  for exercise in ["segment", "dictation"]:
+   var practiced := int(skill.get(exercise + "_total", 0))
+   if practiced > 0:
+    var first_try := int(skill.get(exercise + "_independent", 0))
+    _label(body, "%s · %d of %d first try" % [TITLES[exercise], first_try, practiced], 15, MINT)
  _button(body, "Open Learning Center", _learning_center)
  back_button.grab_focus()
 

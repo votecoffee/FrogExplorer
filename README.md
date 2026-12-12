@@ -375,6 +375,12 @@ Open **Sound Boxes** in the Practice Arcade to hear a word and add one
 box per sound. **Space / X** adds a box and **L / Y** replays the word.
 Check your count to see the spellings for each sound. You can also open
 Sound Boxes from a lesson's introduction.
+Open **Word Dictation** from the Practice Arcade or a lesson's introduction
+to spell from audio. Replay with **F6 / Y**. Type the word and press **Enter**,
+or press **X** to open the alphabet and use the **D-pad / A** to pick letters
+and check the spelling. Ask for a hint if you get stuck. The sound-by-sound
+spelling appears after a correct answer or when you choose **Show spelling**
+after a try.
 In the optional Speech Laboratory, select your microphone and use **Check mic**
 to see the input level without keeping a recording. Choose **Record** and
 **Play my recording** to compare your take with the reference. **Next word**

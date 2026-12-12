@@ -18,10 +18,12 @@ func check(value: bool, message: String) -> void:
  if not value:
   failures.append(message)
 
-func key(code: Key) -> void:
+func key(code: Key, character := "") -> void:
  var event := InputEventKey.new()
  event.keycode = code
  event.physical_keycode = code
+ if not character.is_empty():
+  event.unicode = character.unicode_at(0)
  event.pressed = true
  Input.parse_input_event(event)
  event = event.duplicate()
@@ -168,6 +170,92 @@ func check_sound_boxes(panel: Control) -> void:
  var details: Array[Node] = panel.body.find_children("*", "Label", true, false)
  check(details.any(func(label: Label) -> bool: return "Sound Boxes · 5 of 6 first try" in label.text),
   "The progress journal shows sound-box accuracy separately")
+
+func check_dictation(panel: Control) -> void:
+ var playable := 0
+ var complete := true
+ for index in panel.curriculum.lessons.size():
+  var words: Array[Dictionary] = panel.curriculum.questions("dictation", index)
+  complete = complete and words.size() == 3
+  for task in words:
+   playable += 1
+   complete = complete and task.kind == "dictation" and ResourceLoader.exists(Curriculum.audio_path(task.word))
+   var hint_words: PackedStringArray = task.hint.to_lower().replace(".", "").replace(",", "").split(" ")
+   complete = complete and task.word not in hint_words and not task.has("choices")
+ check(playable == 30 and complete, "All ten patterns have three playable dictation prompts with answer-free hints")
+ panel.open_station("arcade")
+ var picker: OptionButton = panel.body.find_children("*", "OptionButton", true, false)[0]
+ var index: int = panel.curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == "short-i")
+ picker.select(index)
+ picker.item_selected.emit(index)
+ click(panel, "Word Dictation")
+ var entry: LineEdit = panel.dictation_input.entry
+ check(panel.mode == "dictation" and entry.text.is_empty() and entry.has_focus() and panel.dictation_input.check.disabled
+  and not panel.dictation_input.keyboard.visible and not panel.reveal_spelling.visible,
+  "Dictation starts with an empty focused entry and hides the spelling")
+ await key(KEY_F6)
+ check(panel.audio_reference.stream.resource_path.ends_with("/pin.wav"), "F6 plays dictation audio during text entry")
+ await key(KEY_P, "p")
+ await key(KEY_E, "e")
+ await key(KEY_N, "n")
+ await key(KEY_ENTER)
+ check(panel.cursor == 0 and panel.assisted and not panel.revealed and entry.text == "pen"
+  and panel.reveal_spelling.visible and "pin" not in panel.feedback.text,
+  "A misspelling preserves the draft and offers a retry or an explicit reveal")
+ click(panel, "Hint")
+ check("middle vowel" in panel.feedback.text and "sit" in panel.feedback.text and "pin" not in panel.feedback.text,
+  "Short-vowel help uses a different example word")
+ entry.select_all()
+ await key(KEY_P, "P")
+ await key(KEY_I, "I")
+ await key(KEY_N, "N")
+ await key(KEY_ENTER)
+ check(panel.revealed and panel.correct == 1 and panel.independent == 0, "Enter accepts uppercase spelling and records the retry")
+ click(panel, "Continue")
+ await pad(JOY_BUTTON_Y)
+ check(panel.audio_reference.stream.resource_path.ends_with("/bit.wav"), "Gamepad Y plays dictation audio")
+ await pad(JOY_BUTTON_X)
+ var keyboard: GridContainer = panel.dictation_input.keyboard
+ check(keyboard.visible and keyboard.get_child_count() == 27 and game.pilot.paused,
+  "Gamepad X opens the full alphabet and erase key in the paused activity")
+ await pad(JOY_BUTTON_DPAD_RIGHT)
+ await pad(JOY_BUTTON_A)
+ check(panel.dictation_input.entry.text == "b", "D-pad and A type a letter with the on-screen keyboard")
+ panel.dictation_input.erase.grab_focus()
+ await pad(JOY_BUTTON_A)
+ check(panel.dictation_input.entry.text.is_empty() and panel.dictation_input.check.disabled,
+  "Gamepad erase clears the draft and disables empty submission")
+ for letter in "bit":
+  var letter_button: Button = keyboard.get_child(letter.unicode_at(0) - "a".unicode_at(0))
+  letter_button.grab_focus()
+  await pad(JOY_BUTTON_A)
+ panel.dictation_input.check.grab_focus()
+ await pad(JOY_BUTTON_A)
+ check(panel.revealed and panel.independent == 1, "Gamepad spelling submits successfully")
+ await pad(JOY_BUTTON_A)
+ await key(KEY_L, "l")
+ check(panel.dictation_input.entry.text == "l", "L types a letter during dictation")
+ await key(KEY_I, "i")
+ await key(KEY_P, "p")
+ await key(KEY_ENTER)
+ click(panel, "Continue")
+ var stats: Dictionary = panel.journal.record("short-i")
+ check(stats.get("dictation_total") == 3 and stats.get("dictation_independent") == 2 and panel.journal.fireflies == 60,
+  "A completed dictation round saves its own first-try count and awards ten fireflies")
+ panel._start_round("dictation", index)
+ await key(KEY_B, "b")
+ await key(KEY_ENTER)
+ click(panel, "Show spelling")
+ check(panel.revealed and panel.correct == 0 and "pin" in panel.feedback.text, "Requesting the spelling gives feedback without scoring a correct answer")
+ click(panel, "Continue")
+ click(panel, "Skip")
+ click(panel, "Skip")
+ check(panel.journal.fireflies == 60, "Revealed and skipped words earn no additional rewards")
+ panel.open_station()
+ click(panel, "Progress")
+ var details: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(details.any(func(label: Label) -> bool: return "Word Dictation · 2 of 6 first try" in label.text),
+  "The progress journal reports dictation practice separately")
 
 func check_speech(panel: Control) -> void:
  panel.open_station("speech")
@@ -387,6 +475,7 @@ func run() -> void:
  click(panel, "Word Forge")
  check(panel.mode == "forge" and panel.round_questions[0].kind == "build", "Word Forge uses the shared tile exercises")
  await check_sound_boxes(panel)
+ await check_dictation(panel)
  await check_speech(panel)
 
  var porch: Vector3 = Outpost.STATIONS.shop.at
@@ -398,6 +487,8 @@ func run() -> void:
  check(await arrive("home_woodland_pond"), "Home travel returns from Echo Valley")
  reload = Journal.new()
  reload.load_from(path)
- check(reload.beacon == "amber" and reload.fireflies == 50 and reload.record("short-a").completed and reload.record("silent-e").segment_total == 6, "Progress, rewards and currency survive a fresh save load")
+ check(reload.beacon == "amber" and reload.fireflies == 60 and reload.record("short-a").completed
+  and reload.record("silent-e").segment_total == 6 and reload.record("short-i").dictation_total == 6,
+  "Progress, rewards and currency survive a fresh save load")
  print("ECHO_VALLEY_SMOKE " + JSON.stringify({"checks":checks, "failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)
