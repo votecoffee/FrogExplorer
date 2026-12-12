@@ -58,6 +58,7 @@ var mode := ""
 var selected := 0
 var sort_lesson := -1
 var sort_sentence: Label
+var pair_practice_position := ""
 var pair_review_indices: Array[int] = []
 var pairs_to_review: Array[int] = []
 var round_questions: Array[Dictionary] = []
@@ -782,13 +783,19 @@ func _arcade() -> void:
 
 func _sound_pairs_menu() -> void:
  _begin_screen("pair_menu", "Sound Pairs")
- _label(body, "Choose a pair to hear, or try all three.", 25)
+ _label(body, "Choose a sound position or listen to a pair.", 25)
  _button(body, "Start mixed round", _start_round.bind("pairs", Curriculum.MIXED_SOUND_PAIRS)).grab_focus()
- for index in Curriculum.SOUND_PAIRS.size():
-  var pair: Dictionary = curriculum.sound_pair(index)
-  var words: Array = pair.pair_words
-  _button(body, "%s sound · %s / %s" % [str(pair.position).capitalize(), words[0].word, words[1].word],
-   _sound_pair_guide.bind(index))
+ var groups := _row(body)
+ for position: String in Curriculum.SOUND_PAIR_POSITIONS:
+  var column := VBoxContainer.new()
+  column.size_flags_horizontal = SIZE_EXPAND_FILL
+  column.add_theme_constant_override("separation", 8)
+  groups.add_child(column)
+  _button(column, "Practice %s sounds" % position, _start_pair_position.bind(position))
+  for index: int in curriculum.sound_pair_indices(position):
+   var pair: Dictionary = curriculum.sound_pair(index)
+   var words: Array = pair.pair_words
+   _button(column, "%s / %s" % [words[0].word, words[1].word], _sound_pair_guide.bind(index))
 
 func _sound_pair_guide(index: int) -> void:
  var pair: Dictionary = curriculum.sound_pair(index)
@@ -874,8 +881,15 @@ func _start_sort(index: int, from_lesson := -1) -> void:
 
 func _start_round(kind: String, index: int, resume := false) -> void:
  selected = index
+ pair_practice_position = ""
  pair_review_indices.clear()
  _begin_round(kind, curriculum.questions(kind, index), resume)
+
+func _start_pair_position(position: String) -> void:
+ selected = Curriculum.MIXED_SOUND_PAIRS
+ pair_practice_position = position
+ pair_review_indices.clear()
+ _begin_round("pairs", curriculum.sound_pair_questions(curriculum.sound_pair_indices(position)))
 
 func _start_pair_review(indices: Array[int]) -> void:
  pair_review_indices = indices.duplicate()
@@ -914,6 +928,8 @@ func _question(kind: String) -> void:
  elif kind == "pairs":
   if not pair_review_indices.is_empty():
    subtitle += "  /  Review"
+  elif not pair_practice_position.is_empty():
+   subtitle += "  /  %s sounds" % pair_practice_position.capitalize()
   elif selected == Curriculum.MIXED_SOUND_PAIRS:
    subtitle += "  /  Mixed round"
   else:
@@ -1342,6 +1358,9 @@ func _show_pair(task: Dictionary) -> void:
   for index in entry.spelling.size():
    _add_sound_visual(sounds, entry.spelling[index], entry.phones[index],
     GOLD if index == task.contrast else Color.WHITE)
+ var note: String = task.note
+ if not note.is_empty():
+  _label(body, note, 17, MINT)
 
 func _finish_dictation(solved: bool) -> void:
  if revealed:
@@ -1512,7 +1531,11 @@ func _finish_sound_pairs() -> void:
   _label(body, " · ".join(names), 21, MINT)
   var caption := "Review 1 pair" if pairs_to_review.size() == 1 else "Review %d pairs" % pairs_to_review.size()
   _button(body, caption, _start_pair_review.bind(pairs_to_review.duplicate())).grab_focus()
- var restart := _start_pair_review.bind(pair_review_indices.duplicate()) if is_review else _start_round.bind("pairs", selected)
+ var restart := _start_round.bind("pairs", selected)
+ if is_review:
+  restart = _start_pair_review.bind(pair_review_indices.duplicate())
+ elif not pair_practice_position.is_empty():
+  restart = _start_pair_position.bind(pair_practice_position)
  var again := _button(body, "Play again", restart)
  if pairs_to_review.is_empty():
   again.grab_focus()

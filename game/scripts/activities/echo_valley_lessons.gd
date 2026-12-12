@@ -9,10 +9,15 @@ const SYLLABLES_PATH := "res://data/echo_valley_syllables.json"
 const STORIES_PATH := "res://data/echo_valley_stories.json"
 const AUDIO_DIR := "res://assets/audio/echo_valley"
 const MIXED_SOUND_PAIRS := -1
+const SOUND_PAIR_POSITIONS := ["first", "middle", "last"]
 const SOUND_PAIRS := [
  {"spellings":[["th", "i", "n"], ["p", "i", "n"]], "contrast":0, "position":"first"},
  {"spellings":[["b", "a", "t"], ["b", "i", "t"]], "contrast":1, "position":"middle"},
  {"spellings":[["c", "a", "t"], ["c", "a", "p"]], "contrast":2, "position":"last"},
+ {"spellings":[["n", "e", "t"], ["p", "e", "t"]], "contrast":0, "position":"first"},
+ {"spellings":[["ch", "i", "p"], ["ch", "o", "p"]], "contrast":1, "position":"middle"},
+ {"spellings":[["t", "ea", "m"], ["t", "ee", "n"]], "contrast":2, "position":"last",
+  "note":"The letters ea and ee spell the same middle sound here."},
 ]
 
 var lessons: Array = []
@@ -76,7 +81,14 @@ func sound_pair(index: int) -> Dictionary:
  for spelling: Array in pair.spellings:
   var word := "".join(spelling)
   words.append({"word":word, "spelling":spelling, "phones":sounds(word)})
- return {"pair_words":words, "contrast":pair.contrast, "position":pair.position}
+ return {"pair_words":words, "contrast":pair.contrast, "position":pair.position, "note":pair.get("note", "")}
+
+func sound_pair_indices(position: String) -> Array[int]:
+ var indices: Array[int] = []
+ for index in SOUND_PAIRS.size():
+  if SOUND_PAIRS[index].position == position:
+   indices.append(index)
+ return indices
 
 func sound_pair_questions(indices: Array[int]) -> Array[Dictionary]:
  var result: Array[Dictionary] = []

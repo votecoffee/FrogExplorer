@@ -1079,11 +1079,11 @@ func check_sound_pair_guide(panel: Control) -> void:
  var before := FileAccess.get_sha256(save_path)
  panel.open_station("arcade")
  click(panel, "Sound Pairs · hear one sound change")
- check(find_button(panel, "First sound · thin / pin") != null
-  and find_button(panel, "Middle sound · bat / bit") != null
-  and find_button(panel, "Last sound · cat / cap") != null,
+ check(find_button(panel, "thin / pin") != null
+  and find_button(panel, "bat / bit") != null
+  and find_button(panel, "cat / cap") != null,
   "The Sound Pairs menu offers a guide for each sound position")
- find_button(panel, "Last sound · cat / cap").grab_focus()
+ find_button(panel, "cat / cap").grab_focus()
  await pad(JOY_BUTTON_A)
  check(panel.mode == "pair_guide" and "Last sound" in panel.section_title.text
   and panel.body.get_node_or_null("SoundPairComparison") != null,
@@ -1124,6 +1124,42 @@ func check_sound_pair_guide(panel: Control) -> void:
   "Finishing focused practice returns to the corresponding guide")
  await pad(JOY_BUTTON_B)
  check(panel.mode == "pair_menu", "Gamepad Back returns from the guide to the Sound Pairs menu")
+ click(panel, "team / teen")
+ var guide_text: Array[String] = []
+ for label: Label in panel.body.find_children("*", "Label", true, false):
+  guide_text.append(label.text)
+ check("The letters ea and ee spell the same middle sound here." in guide_text,
+  "The team and teen guide explains the different spellings of the shared vowel")
+ await pad(JOY_BUTTON_B)
+
+func check_sound_pair_positions(panel: Control) -> void:
+ panel.open_station("arcade")
+ click(panel, "Sound Pairs · hear one sound change")
+ for position: String in Curriculum.SOUND_PAIR_POSITIONS:
+  var button := find_button(panel, "Practice %s sounds" % position)
+  button.grab_focus()
+  await pad(JOY_BUTTON_A)
+  var pairs: Dictionary = {}
+  var valid := true
+  for task: Dictionary in panel.round_questions:
+   pairs[task.pair_index] = true
+   valid = valid and task.position == position
+  check(panel.mode == "pairs" and valid and pairs.size() == 2 and panel.round_questions.size() == 4
+   and ("%s sounds" % position.capitalize()) in panel.section_title.text,
+   "The %s-sound round uses two contrasts and four prompts" % position)
+  if position == "middle":
+   var words: Array = panel.round_questions.map(func(task: Dictionary) -> String: return task.word)
+   words.sort()
+   for index in panel.round_questions.size():
+    click(panel, panel.round_questions[index].word)
+    click(panel, "Continue")
+   click(panel, "Play again")
+   var repeated: Array = panel.round_questions.map(func(task: Dictionary) -> String: return task.word)
+   repeated.sort()
+   check(repeated == words and panel.correct == 0 and "Middle sounds" in panel.section_title.text,
+    "Playing the middle-sound round again keeps the same four words")
+  await pad(JOY_BUTTON_B)
+  check(panel.mode == "pair_menu", "Back from a position round returns to Sound Pairs")
 
 func check_sound_pairs(panel: Control) -> void:
  var save_path: String = panel.journal.path
@@ -1135,6 +1171,7 @@ func check_sound_pairs(panel: Control) -> void:
  var positions := {"first":0, "middle":0, "last":0}
  var valid := true
  for task: Dictionary in panel.round_questions:
+  valid = valid and task.word not in heard_words
   heard_words.append(task.word)
   positions[task.position] += 1
   var left: Dictionary = task.pair_words[0]
@@ -1143,10 +1180,8 @@ func check_sound_pairs(panel: Control) -> void:
   for index in left.phones.size():
    valid = valid and ((left.phones[index] != right.phones[index]) == (index == task.contrast))
   valid = valid and ResourceLoader.exists(Curriculum.audio_path(task.word))
- heard_words.sort()
- check(valid and heard_words == ["bat", "bit", "cap", "cat", "pin", "thin"]
-  and positions == {"first":2, "middle":2, "last":2},
-  "Sound Pairs prompts each of the six words once, with one changed sound per pair")
+ check(valid and heard_words.size() == 12 and positions == {"first":4, "middle":4, "last":4},
+  "The mixed round prompts each of the twelve words once, with one changed sound per pair")
  var task: Dictionary = panel.round_questions[0]
  var other: String = task.choices[1] if task.choices[0] == task.word else task.choices[0]
  await key(KEY_L)
@@ -1189,7 +1224,7 @@ func check_sound_pairs(panel: Control) -> void:
  var summary: Array[String] = []
  for label: Label in panel.body.find_children("*", "Label", true, false):
   summary.append(label.text)
- check("Sound Pairs complete" in summary and "5 of 6 matched · 4 on the first try without hints" in summary
+ check("Sound Pairs complete" in summary and "11 of 12 matched · 10 on the first try without hints" in summary
   and FileAccess.get_sha256(save_path) == before,
   "Skipping and using hints appear in the round tally without changing saved progress")
  click(panel, "Play again")
@@ -1251,7 +1286,7 @@ func check_sound_pair_review(panel: Control) -> void:
   "Playing again uses the same review set with a fresh tally")
  await pad(JOY_BUTTON_B)
  check(panel.mode == "pair_menu", "Back from a mixed-round review opens the Sound Pairs menu")
- click(panel, "Last sound · cat / cap")
+ click(panel, "cat / cap")
  click(panel, "Practice this pair")
  click(panel, "Skip")
  click(panel, "Skip")
@@ -2281,6 +2316,7 @@ func run() -> void:
   and int(panel.journal.record("short-a").due) == due + 3 * 86400, "A due independent review earns a bonus and schedules a longer interval")
  await check_goal_setup(panel)
  await check_sound_pair_guide(panel)
+ await check_sound_pair_positions(panel)
  await check_sound_pairs(panel)
  await check_sound_pair_review(panel)
  panel.open_station("arcade")

@@ -427,11 +427,11 @@ box per sound. **Space / X** adds a box and **L / Y** replays the word.
 Check your count to see the spellings for each sound. You can also open
 Sound Boxes from a lesson's introduction.
 Open **Sound Pairs** in the Practice Arcade. Choose a first-, middle-, or
-last-sound guide to hear both words and see the sound that changes.
-**Practice this pair** gives two listening questions. **Start mixed round**
-offers all six. Replay with **L / Y** and compare the two spellings after
-a correct answer. After a round, **Review pairs** practices both words
-from any pair that had a miss, a hint, or a skipped question.
+last-sound round for four listening questions, or open a pair to hear how
+one sound changes. **Practice this pair** gives two questions. **Start
+mixed round** offers all twelve. Replay with **L / Y** and compare the two
+spellings after a correct answer. After a round, **Review pairs** practices
+both words from any pair that had a miss, a hint, or a skipped question.
 Open **Word Dictation** from the Practice Arcade or a lesson's introduction
 to spell from audio. Replay with **F6 / Y**. Type the word and press **Enter**,
 or press **X** to open the alphabet and use the **D-pad / A** to pick letters
