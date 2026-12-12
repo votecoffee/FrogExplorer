@@ -1215,7 +1215,7 @@ func check_focused_pattern_course(panel: Control, path: String) -> void:
  panel.journal = journal
  panel.open_station("lesson")
  click(panel, "Word Study Course")
- click(panel, "Focused pattern checks")
+ click(panel, "Focused checks")
  click(panel, "The vowel spelling au")
  var text := func(value: String) -> bool:
   for label: Label in panel.body.find_children("*", "Label", true, false):
@@ -1269,6 +1269,95 @@ func check_focused_pattern_course(panel: Control, path: String) -> void:
  check(visits.size() == 2 and visits[0].form == "B" and visits[1].form == "A" and visits[1].items[0].mark == "O"
   and course.observations["F073.au.read"].form == "B",
   "A later unrelated difficulty keeps both visits and the earlier focused observation")
+ panel.journal = saved
+ panel.open_station("lesson")
+
+func check_joining_course(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".focused-joining"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ var id := "F089.join"
+ check(state.catalog.is_join(id), "The bundled joining check is indexed with its part-specific protocol")
+ if not state.catalog.is_join(id):
+  return
+ var invalid := state.Catalog.new()
+ var course_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "course.json"))
+ var bank: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "checks.json"))
+ bank.focus.routes[id].forms.A.read[0].parts = ["pic", "net"]
+ check(invalid.load_pair(course_data, bank) and not invalid.has_check(id) and invalid.has_check("F089"),
+  "A mismatched part pair disables only the joining route")
+ var text := func(value: String) -> bool:
+  for label: Label in panel.body.find_children("*", "Label", true, false):
+   if value in label.text:
+    return true
+  return false
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Focused checks")
+ click(panel, "Join two closed written parts")
+ var options: OptionButton = panel.body.get_node("CheckDirections")
+ options.select(1)
+ click(panel, "Start course Form A")
+ var part_mark := str(state.JOIN_MARKS["C"])
+ var join_mark := str(state.JOIN_MARKS["H"])
+ check(text.call("picnic") and not text.call("pic · nic") and find_button(panel, part_mark).disabled
+  and not state.mark("C"), "The learner sees the whole word first and a part mark needs a part check")
+ click(panel, "Check parts privately")
+ check(text.call("pic · nic") and not find_button(panel, part_mark).disabled,
+  "The helper gets the two written parts after the first attempt")
+ click(panel, part_mark)
+ check(state.draft.is_empty() and not state.observations.has(id + ".read")
+  and find_button(panel, "Choose practice for My Course Plan") == null and text.call("Try each part on its own"),
+  "A component difficulty completes that direction with a part review and no joining suggestion")
+ click(panel, "View focused visits")
+ check(text.call(part_mark) and state.focused_visits[id + ".read"][0].items[0].parts_checked,
+  "Visit history keeps the component mark and the checked-parts flag")
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Focused checks")
+ click(panel, "Join two closed written parts")
+ options = panel.body.get_node("CheckDirections")
+ options.select(2)
+ click(panel, "Start course Form B")
+ check(not text.call("insect") and not state.check_parts(), "Spelling starts with the word and its parts hidden")
+ click(panel, "Show helper word")
+ check(text.call("insect") and not text.call("in · sect") and not state.mark("H"),
+  "Revealing the whole dictation word does not reveal the parts or enable a joining mark")
+ click(panel, "Check parts privately")
+ check(text.call("in · sect") and text.call("spelling covered"), "The helper gets the separate dictation parts")
+ click(panel, join_mark)
+ await key(KEY_ESCAPE)
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ panel.journal = reopened
+ state = reopened.course
+ check(state.next_prompt().get("id") == "focus.1.F089.join.B.spell.1"
+  and state.draft.get("checked_parts", {}).has("focus.1.F089.join.B.spell.0"),
+  "Restart preserves the valid follow-up and its first part check")
+ click(panel, "Resume course check")
+ check(not text.call("helmet"), "A resumed dictation follow-up keeps the new word private")
+ click(panel, "Show helper word")
+ click(panel, "Check parts privately")
+ click(panel, join_mark)
+ check(state.observations[id + ".spell"].marks == ["H","H"]
+  and panel.body.get_node_or_null("CourseGoal_F089_join_spell") != null
+  and panel.body.get_node_or_null("CourseGoal_F089_join_read") == null,
+  "Two distinct words support a joining suggestion only for the sampled direction")
+ click(panel, "Choose practice for My Course Plan")
+ click(panel, "Open My Course Plan")
+ click(panel, "Join two closed written parts · Spelling")
+ check(text.call("keep both parts in order") and text.call("Dictate muffin"),
+  "The selected joining goal opens the matching practice")
+ check(state.start("A", [id], ["spell"]) and state.present() and state.check_parts() and state.mark("H")
+  and state.present() and state.check_parts() and state.mark("C"), "A second example can reveal an uncertain component")
+ state.finish(1234)
+ var visits: Array = state.focused_visits[id + ".spell"]
+ check(visits.size() == 2 and visits[1].items[1].mark == "C"
+  and state.observations[id + ".spell"].form == "B" and state.goals == [id + ".spell"],
+  "The mixed visit preserves the earlier observation and chosen practice")
  panel.journal = saved
  panel.open_station("lesson")
 
@@ -2796,6 +2885,7 @@ func run() -> void:
  await check_targeted_course_session(panel, path)
  await check_course_print_history(panel, path)
  await check_focused_pattern_course(panel, path)
+ await check_joining_course(panel, path)
  await check_attempt_comparison(panel, path)
  check_vowel_teams(panel)
  await check_vowel_sort(panel, path)

@@ -2,6 +2,7 @@ extends RefCounted
 
 const Catalog = preload("res://scripts/activities/echo_valley_course_catalog.gd")
 const MARKS = preload("res://scripts/activities/echo_valley_word_check.gd").MARKS
+const JOIN_MARKS := {"H":"Both parts work alone, join needs help", "C":"One part needs checking"}
 const MAX_TARGETS := 2
 
 var catalog := Catalog.new()
@@ -23,7 +24,7 @@ func start(form: String, lessons: Array, directions: Array = Catalog.DIRECTIONS)
 
 func _make_draft(form: String, lessons: Array, directions: Array) -> Dictionary:
  return {"form":form,"lessons":lessons.duplicate(),"directions":Catalog.DIRECTIONS.filter(
-  func(direction: String) -> bool: return direction in directions),"marks":{},"shown":{}}
+  func(direction: String) -> bool: return direction in directions),"marks":{},"shown":{},"checked_parts":{}}
 
 func record_exposure(text: String) -> bool:
  if text.is_empty() or not available():
@@ -69,9 +70,26 @@ func shown(item: Dictionary) -> bool:
 func rehearsal(item: Dictionary) -> bool:
  return not draft.is_empty() and draft.shown.get(item.id, false)
 
+func check_parts() -> bool:
+ var item := next_prompt()
+ if item.is_empty() or not catalog.is_join(item.lesson) or not shown(item):
+  return false
+ draft.checked_parts[item.id] = true
+ return true
+
+func mark_options(lesson: String) -> Dictionary:
+ if not catalog.is_join(lesson):
+  return MARKS
+ return MARKS.merged(JOIN_MARKS, true)
+
+func _requires_parts(lesson: String, code: String) -> bool:
+ return catalog.is_join(lesson) and JOIN_MARKS.has(code)
+
 func mark(code: String) -> bool:
  var item := next_prompt()
- if item.is_empty() or not MARKS.has(code) or (code != "S" and not shown(item)):
+ if item.is_empty() or not mark_options(item.lesson).has(code) or (code != "S" and not shown(item)):
+  return false
+ if _requires_parts(item.lesson, code) and not draft.checked_parts.has(item.id):
   return false
  var marks: Array = draft.marks.get(item.route, [])
  marks.append(code)
@@ -90,6 +108,8 @@ func finish(at: int) -> bool:
    var marks: Array = draft.marks[route]
    if catalog.focused_checks.has(lesson):
     _record_focused_visit(lesson, direction, marks, at)
+    if "C" in marks:
+     continue
     if marks[0] == "H" and marks != ["H","H"] and observations.get(route, {}).get("marks") == ["H","H"]:
      continue
    if marks[0] == "S" or ((marks[0] == "O" or marks == ["H","S"]) and observations.has(route)):
@@ -109,8 +129,11 @@ func _record_focused_visit(lesson: String, direction: String, marks: Array, at: 
  var items: Array[Dictionary] = []
  for index in marks.size():
   var item := catalog.prompt(lesson, draft.form, direction, index)
-  items.append({"id":item.id,"index":index,"word":item.word if shown(item) else "",
-   "presented":shown(item),"rehearsal":rehearsal(item),"mark":marks[index]})
+  var turn := {"id":item.id,"index":index,"word":item.word if shown(item) else "",
+   "presented":shown(item),"rehearsal":rehearsal(item),"mark":marks[index]}
+  if catalog.is_join(lesson):
+   turn.parts_checked = draft.checked_parts.has(item.id)
+  items.append(turn)
  var route := _route(lesson, direction)
  var visits: Array = focused_visits.get(route, [])
  visits.append({"version":1,"focus":lesson,"direction":direction,"form":draft.form,"at":at,"items":items})
@@ -165,9 +188,9 @@ func restore(value: Variant) -> void:
    var row: Variant = value.observations[key]
    if not row is Dictionary or row.get("form") not in Catalog.FORMS:
     continue
-   var marks := _marks(row.get("marks"))
+   var marks := _marks(row.get("marks"), parts[0])
    var at: Variant = row.get("at")
-   if not marks.is_empty() and marks != ["H"] and marks[0] != "S" and (at is int or at is float):
+   if not marks.is_empty() and marks != ["H"] and marks[0] != "S" and "C" not in marks and (at is int or at is float):
     observations[key] = {"form":row.form,"marks":marks,"at":int(at)}
  _restore_draft(value.get("draft"))
 
@@ -180,20 +203,24 @@ func _restore_draft(value: Variant) -> void:
  if not value.get("marks") is Dictionary or not value.get("shown") is Dictionary:
   return
  draft = _make_draft(value.form, value.lessons, directions)
+ var checked: Variant = value.get("checked_parts")
  for lesson: String in draft.lessons:
   for direction: String in draft.directions:
    if not Catalog.supports_direction(lesson, direction):
     continue
    var key := _route(lesson, direction)
-   var marks := _marks(value.marks.get(key))
+   var marks := _marks(value.marks.get(key), lesson)
    for i in 2:
     var item := catalog.prompt(lesson, draft.form, direction, i)
     var seen: Variant = value.shown.get(item.id)
     if seen is bool:
      draft.shown[item.id] = seen
      exposures[item.word.to_lower()] = true
-    elif i < marks.size() and marks[i] != "S":
-     marks = marks.slice(0, i)
+     if catalog.is_join(lesson) and checked is Dictionary and checked.get(item.id) == true:
+      draft.checked_parts[item.id] = true
+    if i < marks.size() and marks[i] != "S":
+     if not shown(item) or (_requires_parts(lesson, marks[i]) and not draft.checked_parts.has(item.id)):
+      marks = marks.slice(0, i)
    if not marks.is_empty():
     draft.marks[key] = marks
 
@@ -210,9 +237,10 @@ func _valid_check(lessons: Variant, directions: Variant) -> bool:
  return lessons.any(func(id: String) -> bool:
   return directions.any(func(direction: String) -> bool: return Catalog.supports_direction(id, direction)))
 
-func _marks(value: Variant) -> Array:
+func _marks(value: Variant, lesson: String) -> Array:
  if not value is Array or value.is_empty() or value.size() > 2 or (value.size() == 2 and value[0] != "H"):
   return []
- if not value.all(func(code: Variant) -> bool: return MARKS.has(code)):
+ var options := mark_options(lesson)
+ if not value.all(func(code: Variant) -> bool: return options.has(code)):
   return []
  return value.duplicate()

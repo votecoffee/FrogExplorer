@@ -39,7 +39,7 @@ func show_home() -> void:
  if state.draft.is_empty():
   _button("Choose a course check · with a helper", _start_picker)
   if not state.catalog.focused_checks.is_empty():
-   _button("Focused pattern checks · with a helper", _show_focused_checks)
+   _button("Focused checks · with a helper", _show_focused_checks)
  else:
   _button("Resume course check · Form " + str(state.draft.form), _show_prompt)
   _button("Discard unfinished course check", _confirm_discard)
@@ -266,8 +266,8 @@ func _remove_check_target(id: String) -> void:
  _show_picker()
 
 func _show_focused_checks() -> void:
- _begin("course_focused", "Focused pattern checks", "Word Study Course")
- panel._label(panel.body, "Choose one spelling pattern to practice or sample with a helper.", 21)
+ _begin("course_focused", "Focused checks", "Word Study Course")
+ panel._label(panel.body, "Choose one skill to practice or sample with a helper.", 21)
  var state: State = panel.journal.course
  var first: Button
  for id: String in state.catalog.focused_checks:
@@ -301,6 +301,8 @@ func _choose_form(targets: Array, parent: String) -> void:
  var state: State = panel.journal.course
  for id: String in targets:
   panel._label(panel.body, state.catalog.title(id), 18, panel.MINT)
+  if state.catalog.is_join(id):
+   panel._label(panel.body, "Start with the whole word. Check the parts separately after a difficulty.", 17, panel.MINT)
  var modes := OptionButton.new()
  modes.name = "CheckDirections"
  modes.custom_minimum_size.y = 43
@@ -328,7 +330,7 @@ func _start(form: String, targets: Array, directions: Array = State.Catalog.DIRE
  if panel.journal.course.start(form, targets, directions):
   _show_prompt()
 
-func _show_prompt(show_key := false) -> void:
+func _show_prompt(show_key := false, show_parts := false) -> void:
  var state: State = panel.journal.course
  var item := state.next_prompt()
  if item.is_empty():
@@ -337,13 +339,15 @@ func _show_prompt(show_key := false) -> void:
   results_from_history = false
   var rehearsal: bool = state.draft.get("shown", {}).values().has(true)
   var changed := state.finish(panel._now())
-  var message := "" if changed else "Your saved course observations are still available."
+  var focused := result_lessons.any(func(id: String) -> bool: return state.catalog.focused_checks.has(id))
+  var message := "" if changed or focused else "Your saved course observations are still available."
   if rehearsal:
    message = "Rehearsal words count as practice. Saved observations use fresh words."
   _show_results(message)
   panel._save_progress()
   return
  var spelling: bool = item.direction == "spell"
+ var joining := state.catalog.is_join(item.lesson)
  var kind := "Dictation" if spelling else "Read aloud"
  var phase := " · Follow-up" if item.index == 1 else ""
  _begin("course_prompt", "Course check · Form %s · %s%s" % [state.draft.form, kind, phase], "Save and pause")
@@ -369,14 +373,24 @@ func _show_prompt(show_key := false) -> void:
    var lesson: Dictionary = state.catalog.lessons[item.lesson]
    panel._label(panel.body, KEY_HINTS.get(item.lesson, lesson.model), 18, panel.MINT)
  else:
-  var caption := "Show helper word" if spelling else "Show helper note"
-  focus = _button(caption, _show_prompt.bind(true))
+  var caption := "Show helper word" if spelling else ("Check parts privately" if joining else "Show helper note")
+  focus = _button(caption, _show_prompt.bind(true, joining and not spelling))
   if not spelling:
    focus.tooltip_text = "Read the helper note privately after the learner has tried."
+ if joining and show_key:
+  if show_parts and state.check_parts():
+   var instruction := "Say each part separately with the spelling covered." if spelling else "Show one written part at a time on paper."
+   panel._label(panel.body, instruction, 18, panel.MINT)
+   panel._label(panel.body, " · ".join(item.parts), 27, panel.GOLD)
+  else:
+   focus = _button("Check parts privately", _show_prompt.bind(true, true))
  panel._label(panel.body, "Helper, mark the first unaided attempt. Skip if the response is uncertain.", 17)
- for code: String in State.MARKS:
-  var button := _button(State.MARKS[code], _mark.bind(code))
+ var options := state.mark_options(item.lesson)
+ for code: String in options:
+  var button := _button(options[code], _mark.bind(code))
   button.disabled = spelling and not show_key and code != "S"
+  if joining and State.JOIN_MARKS.has(code) and not show_parts:
+   button.disabled = true
   if focus == null:
    focus = button
  focus.grab_focus()
@@ -443,15 +457,21 @@ func _show_results(message := "") -> void:
    panel._label(panel.body, "%s · %s" % [state.catalog.title(id), LABELS[direction]], 22, panel.GOLD)
    if not visits.is_empty():
     _button("View focused visits", _show_focused_visits.bind(id, direction))
+   var part_review := state.catalog.is_join(id) and _latest_visit_needs_part_review(visits)
+   if part_review:
+    panel._label(panel.body, "Latest visit · One part needs checking. Try each part on its own before sampling the join again.", 17, panel.MINT)
    if result.is_empty():
-    panel._label(panel.body, "No saved observation.", 17)
+    if not part_review:
+     panel._label(panel.body, "No saved observation.", 17)
     continue
    var marks: Array = result.marks
    var reason := "The follow-up did not confirm the first difficulty."
    match marks:
     ["H", "H"]:
      reason = "Helper observation · Two words were marked for review."
-     if focused:
+     if state.catalog.is_join(id):
+      reason = "Both parts worked alone in two words. The helper marked difficulty putting them together."
+     elif focused:
       reason = "The helper marked two difficulties with this same spelling pattern."
      elif id in State.Catalog.PILOT_LESSONS:
       reason = "The target needed help on two words."
@@ -477,18 +497,26 @@ func _show_results(message := "") -> void:
      exact.name = "CourseFocus_" + id + "_" + direction
      exact.disabled = added
 
+func _latest_visit_needs_part_review(visits: Array) -> bool:
+ if visits.is_empty() or not visits.back() is Dictionary:
+  return false
+ var items: Variant = visits.back().get("items")
+ return items is Array and items.any(func(item: Variant) -> bool:
+  return item is Dictionary and item.get("mark") == "C" and item.get("rehearsal") != true)
+
 func _show_focused_visits(id: String, direction: String) -> void:
  var state: State = panel.journal.course
  _begin("course_focus_visits", "%s · %s visits" % [state.catalog.title(id), LABELS[direction].to_lower()], "Check results")
  var visits: Array = state.focused_visits.get(id + "." + direction, [])
+ var options := state.mark_options(id)
  for index in range(visits.size() - 1, -1, -1):
   var visit: Variant = visits[index]
   if not visit is Dictionary or visit.get("version") != 1 or not visit.get("items") is Array:
    continue
   var labels := PackedStringArray()
   for item: Variant in visit.items:
-   if item is Dictionary and State.MARKS.has(item.get("mark")):
-    labels.append("Rehearsal" if item.get("rehearsal") == true else State.MARKS[item.mark])
+   if item is Dictionary and options.has(item.get("mark")):
+    labels.append("Rehearsal" if item.get("rehearsal") == true else options[item.mark])
   var at: Variant = visit.get("at")
   var date := Time.get_date_string_from_unix_time(int(at)) if at is int or at is float else ""
   panel._label(panel.body, "Form %s · %s\n%s" % [visit.get("form", ""), date, " / ".join(labels)], 19)

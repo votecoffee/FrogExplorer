@@ -61,6 +61,9 @@ func load_pair(course: Variant, bank: Variant) -> bool:
 func has_check(id: String) -> bool:
  return checks.has(id) or focused_checks.has(id)
 
+func is_join(id: String) -> bool:
+ return focused_checks.get(id, {}).get("kind") == "join"
+
 func title(id: String) -> String:
  var entry: Dictionary = focused_checks[id] if focused_checks.has(id) else lessons[id]
  return entry.title
@@ -69,7 +72,8 @@ func prompt(lesson: String, form: String, direction: String, index: int) -> Dict
  if focused_checks.has(lesson):
   var focus: Dictionary = focused_checks[lesson].forms[form][direction][index]
   var key := "focus.1.%s.%s.%s.%d" % [lesson, form, direction, index]
-  return {"id":key,"lesson":lesson,"direction":direction,"index":index,"word":focus.word,"context":focus.cue}
+  return {"id":key,"lesson":lesson,"direction":direction,"index":index,"word":focus.word,
+   "context":focus.cue,"parts":focus.get("parts", [])}
  var item: Variant = checks[lesson][form][direction][index]
  var id := "course.1.%s.%s.%s.%d" % [lesson, form, direction, index]
  if direction == "spell":
@@ -109,16 +113,16 @@ func _index_focused_checks(section: Variant) -> void:
   var entry: Variant = section.routes[key]
   if not key is String or key.count(".") != 1 or not lessons.has(key.get_slice(".", 0)) or key.ends_with("."):
    continue
-  if not entry is Dictionary or entry.get("kind") != "pattern":
+  if not entry is Dictionary or entry.get("kind") not in ["pattern", "join"]:
    continue
   if not _has_text(entry, ["title","teach","transfer","criterion"]) or not entry.get("forms") is Dictionary:
    continue
-  var bank := _focused_words(entry.forms)
+  var bank := _focused_words(entry.forms, entry.kind == "join")
   if not bank.is_empty():
    focused_checks[key] = entry
    probe_words.merge(bank)
 
-func _focused_words(forms: Dictionary) -> Dictionary:
+func _focused_words(forms: Dictionary, joining: bool) -> Dictionary:
  var words := {}
  for form: String in FORMS:
   var directions: Variant = forms.get(form)
@@ -134,6 +138,10 @@ func _focused_words(forms: Dictionary) -> Dictionary:
     var word: String = item.word.to_lower()
     if tokens(word) != [word] or words.has(word):
      return {}
+    if joining:
+     var parts: Variant = item.get("parts")
+     if not _words_pair(parts) or "".join(parts) != item.word:
+      return {}
     words[word] = true
  return words
 

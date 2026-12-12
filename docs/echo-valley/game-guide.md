@@ -66,7 +66,9 @@ The runtime has the independent loader, word lesson screens, A/B word checks, sa
 
 F050 and F089 use the reviewed follow-up and practice suggestions from the first course check. The other lessons record helper marks and let families choose course practice. Keep oral reading out of the F109 possessive punctuation check, which requires written spelling. A saved draft from the first course check defaults to spelling followed by reading.
 
-The game's **Focused pattern checks** read the pattern entries from [the focused bank](focused-checks.md). The initial game integration covers F016.initial, F016.final, F073.aw and F073.au. A helper chooses one pattern and one or both directions. A second item follows target difficulty in that same pattern, direction and form. The journal keeps separate dated visits and the exact target and direction for any practice chosen in My Course Plan. The original course lesson checks retain their IDs.
+The game's **Focused checks** read pattern and joining entries from [the focused bank](focused-checks.md). A helper chooses one skill and one or both directions. A second item follows target difficulty in that same skill, direction and form. The journal keeps separate dated visits and the exact target and direction for any practice chosen in My Course Plan.
+
+For F089.join, start with the whole word. The helper can reveal the split afterward and check each part on its own. H records a joining difficulty after the parts work separately. C records a component difficulty in the visit and ends that direction. Two H marks on fresh words can suggest joining practice. Returning to a paused turn opens the whole word view again, with completed part checks and marks retained in the draft.
 
 Add an optional course entry beside Word Study Check in [the Learning Center panel](../../game/scripts/activities/echo_valley_panel.gd). Keep the existing check available. Build F050 and F089 with private dictation and unmarked reading prompts. Use the existing panel’s focus, Back, helper reveal and confirmation patterns. No audio or microphone dependency.
 
