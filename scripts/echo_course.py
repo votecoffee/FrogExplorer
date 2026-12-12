@@ -54,6 +54,16 @@ def reserved():
 
 # A mixed visit orders focused checks. Word-specific applications remain practice only.
 MIXED_GROUPS = {
+    "F079.orOre": "or ore",
+    "F079.alternatives": "oar oor our",
+    "F080.afterW": "war wor",
+    "F083.spellings": "ur ear",
+    "F085.near": "ear eer ere",
+    "F086.stress": "ire ure longIre variants",
+    "F087.position": "initialA initialU endA",
+    "F087.spelling": "endO endE endI",
+    "F087.stress": "middle family",
+    "F096.endings": "el al le",
     "F052.longA": "eigh ey ei",
     "F055.final": "y ey",
     "F056.longE": "ie cei other",
@@ -81,6 +91,26 @@ MIXED_GROUPS = {
     "F048.final": "ve short s z roles",
 }
 APPLICATION_WORDS = {
+    "F079.oar": {"roar", "boar", "oar", "soar"},
+    "F079.oor": {"door", "flooring", "floor", "indoor"},
+    "F079.our": {"four", "course", "pour", "court"},
+    "F080.war": {"warm", "ward", "warn", "warp"},
+    "F080.wor": {"worm", "worth", "work", "word"},
+    "F083.ear": {"earn", "earth", "pearl", "search"},
+    "F085.ear": {"beard", "fear", "clear", "near"},
+    "F085.eer": {"deer", "veer", "steer", "sheer"},
+    "F085.ere": {"mere", "sphere", "sincere", "severe"},
+    "F085.bear": {"pear", "tear", "bear", "wear"},
+    "F086.ire": {"hire", "fire", "wire", "tire"},
+    "F086.longIre": {"admire", "expire", "require", "retire"},
+    "F086.ure": {"cure", "secure", "pure", "endure"},
+    "F086.variants": {"sure", "mature", "assure", "brochure"},
+    "F087.initialU": {"supply", "suppose", "suggest", "support"},
+    "F087.middle": {"melody", "company", "capital", "enemy"},
+    "F087.endO": {"wagon", "dragon", "ribbon", "cotton"},
+    "F087.endE": {"problem", "seven", "open", "chicken"},
+    "F087.endI": {"pencil", "robin", "cabin", "fossil"},
+    "F087.family": {"competition", "composition", "photography", "definition"},
     "F052.eigh": {"sleigh", "freight", "weight", "neigh"},
     "F052.ey": {"obey", "survey", "prey", "convey"},
     "F052.ei": {"beige", "reign", "veil", "rein"},
@@ -132,6 +162,14 @@ APPLICATION_WORDS = {
 # Identical spellings can represent different sounds or syllable structures. Pin each
 # selected set independently of form order so a replacement needs an explicit review.
 CONTEXT_PATTERNS = {
+    "F079.or": "cork fork horn porch snort stork torch torn",
+    "F079.ore": "bore chore core pore score swore tore wore",
+    "F083.ur": "blur burn churn fur nurse slurp spur turf",
+    "F087.initialA": "admit afloat agree ahead alive arrive aside awake",
+    "F087.endA": "comma drama panda pizza sofa villa yoga zebra",
+    "F096.el": "angel barrel funnel gravel level nickel panel shovel",
+    "F096.al": "dental formal medal mental petal postal signal verbal",
+    "F096.le": "ankle candle handle marble pickle puddle puzzle sparkle",
     "F055.y": "bumpy dusty empty fuzzy itchy misty rusty sandy",
     "F055.ey": "alley barley chimney donkey hockey kidney monkey turkey",
     "F056.ie": "achieve belief chief grieve niece piece shriek thief",
@@ -166,15 +204,56 @@ CONTEXT_LINES = {
     "survey": 2, "reign": 1, "rein": 1, "neither": 1, "either": 1, "die": 1,
     "tries": 1, "replies": 1, "ties": 1, "lies": 1, "echoes": 1, "undergoes": 1,
     "route": 1, "troupe": 1,
+    "boar": 1, "soar": 1, "course": 1, "ward": 1, "warp": 1, "tear": 2, "wear": 1,
+    "sheer": 1, "tire": 1, "mature": 1, "brochure": 1,
 }
 RELATED_LESSONS = {
     "F039.ture": "F119", "F052.ei": "F077", "F055.ey": "F052", "F059.yChange": "F106",
     "F059.keepIE": "F106", "F063.ou": "F042", "F074.al": "F041",
+    "F083.ear": "F085", "F085.bear": "F083", "F086.ure": "F119",
+    "F087.family": "F123", "F096.le": "F095",
 }
 EXTRA_RECALL = {
     "F067": "youth",
     "F075": "through rough though cough bough dough thorough borough plough laugh",
+    "F085": "hear here",
 }
+
+# The fieldbook reveals these spelling spans only when reviewing a recorded attempt.
+REVIEW_LESSONS = {"F079", "F080", "F083", "F085", "F086", "F087", "F096"}
+REVIEW_PARTS = {"bear": "ear", "hear": "ear", "here": "ere", "longIre": "ire", "variants": "ure"}
+WEAK_VOWELS = {
+    "melody": (3, "o"), "company": (4, "a"), "capital": (3, "i"), "enemy": (2, "e"),
+    "competition": (4, "e"), "composition": (4, "o"), "photography": (2, "o"), "definition": (3, "i"),
+}
+AFTER_WORDS = {
+    "competition": "compete", "composition": "compose", "photography": "photograph",
+    "definition": "define", "here": "place", "hear": "sound",
+}
+
+
+def validate_review(key, item):
+    """Reject a misplaced vowel even if the three pieces form the right word."""
+    parent, feature = key.split(".")
+    if parent not in REVIEW_LESSONS:
+        require("focus_part" not in item and "after" not in item, key + " unexpected review")
+        return
+    word = item["word"]
+    if parent != "F087":
+        part = REVIEW_PARTS.get(feature, feature)
+        index = word.find(part)
+    elif feature in {"middle", "family"}:
+        index, part = WEAK_VOWELS[word]
+    else:
+        part = feature[-1].lower()
+        index = word.rfind(part) if feature.startswith("end") else word.find(part)
+    require(index >= 0 and item.get("focus_part") == [word[:index], part, word[index + len(part):]],
+            key + " review spelling")
+    if word in AFTER_WORDS:
+        require(isinstance(item.get("after"), str) and AFTER_WORDS[word] in tokens(item["after"]),
+                key + " review question")
+    else:
+        require("after" not in item, key + " unexpected question")
 
 
 def validate_mixed(groups):
@@ -351,6 +430,9 @@ def validate_focus(focus, known, core):
                         require(matches_pattern(key, word), key + " feature mismatch")
                     if kind == "application":
                         require(word in APPLICATION_WORDS[key], key + " application word")
+                    validate_review(key, item)
+                    if "after" in item:
+                        examples.update(tokens(item["after"]))
                     if kind == "ownership":
                         if direction == "meaning":
                             options = item["options"]

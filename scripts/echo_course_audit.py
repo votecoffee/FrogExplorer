@@ -21,9 +21,18 @@ def read(path):
 def focused_overlap(focus, targets, pools):
     """Keep the reviewed 1,000-word baseline separate from the additional practice text."""
     teaching = defaultdict(set)
+    review_targets = defaultdict(dict)
     for key, route in focus["routes"].items():
         for word in words(route["teach"] + " " + route["transfer"]):
             teaching[word].add(key)
+        for form, tasks in route["forms"].items():
+            for direction, prompts in tasks.items():
+                for i, item in enumerate(prompts):
+                    if "focus_part" in item:
+                        ref = f"{key}.{form}.{direction}.{i}"
+                        review_targets[key.split(".")[0]][ref] = item["focus_part"]
+                        for word in words(item.get("after", "")):
+                            teaching[word].add(ref)
     for key, card in focus["review_cards"].items():
         for word in words(" ".join(card.values())):
             teaching[word].add(key)
@@ -79,6 +88,7 @@ def focused_overlap(focus, targets, pools):
                               and any(root in w for w in pool)},
         }
     return {
+        "private_review_targets": dict(review_targets),
         "recall_also_in_applications": recall,
         "reserved_family_locations": families,
         "pattern_and_join_locations": locations,

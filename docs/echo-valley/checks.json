@@ -6620,13 +6620,6 @@
   "focus": {
     "version": 1,
     "review_only": [
-      "F079",
-      "F080",
-      "F083",
-      "F085",
-      "F086",
-      "F087",
-      "F096",
       "F103",
       "F105",
       "F106",
@@ -12752,6 +12745,2055 @@
             ]
           }
         }
+      },
+      "F079.or": {
+        "title": "Or before a final consonant",
+        "kind": "pattern",
+        "teach": "Mark or in corn and storm. Touch the letters together and read each word naturally. Compare with the ending in shore.",
+        "transfer": "Label a drawing of corn. Cover or, write it again and use the word in a sentence.",
+        "criterion": "Check or in a closed one-syllable word. Accept the local vowel and presence or absence of a spoken r. Check a lost final consonant separately. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "fork",
+                "cue": "a small fork",
+                "focus_part": [
+                  "f",
+                  "or",
+                  "k"
+                ]
+              },
+              {
+                "word": "stork",
+                "cue": "a white stork",
+                "focus_part": [
+                  "st",
+                  "or",
+                  "k"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "cork",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "c",
+                  "or",
+                  "k"
+                ]
+              },
+              {
+                "word": "torch",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "t",
+                  "or",
+                  "ch"
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "horn",
+                "cue": "a brass horn",
+                "focus_part": [
+                  "h",
+                  "or",
+                  "n"
+                ]
+              },
+              {
+                "word": "porch",
+                "cue": "a covered porch",
+                "focus_part": [
+                  "p",
+                  "or",
+                  "ch"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "snort",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "sn",
+                  "or",
+                  "t"
+                ]
+              },
+              {
+                "word": "torn",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "t",
+                  "or",
+                  "n"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F079.ore": {
+        "title": "Final ore in one syllable",
+        "kind": "pattern",
+        "teach": "Set shore beside more. Mark the last three letters. Compare or in corn. Ask which spelling has a final e.",
+        "transfer": "Write “Meet at the shore.” Cover the ending of the last word and restore it. Read the note naturally.",
+        "criterion": "Check ore as a unit. Confirm the intended meaning in dictation, particularly pore. Accept local pronunciation. Leave an ambiguous homophone open. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "chore",
+                "cue": "a daily chore",
+                "focus_part": [
+                  "ch",
+                  "ore",
+                  ""
+                ]
+              },
+              {
+                "word": "score",
+                "cue": "the final score",
+                "focus_part": [
+                  "sc",
+                  "ore",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "wore",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "w",
+                  "ore",
+                  ""
+                ]
+              },
+              {
+                "word": "bore",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "b",
+                  "ore",
+                  ""
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "core",
+                "cue": "an apple core",
+                "focus_part": [
+                  "c",
+                  "ore",
+                  ""
+                ]
+              },
+              {
+                "word": "pore",
+                "cue": "a tiny pore in the skin",
+                "focus_part": [
+                  "p",
+                  "ore",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "tore",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "t",
+                  "ore",
+                  ""
+                ]
+              },
+              {
+                "word": "swore",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "sw",
+                  "ore",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F079.oar": {
+        "title": "Oar in familiar words",
+        "kind": "application",
+        "teach": "Underline oar in board. Compare the sound with shore. Show that a boat can have an oar and a flat board.",
+        "transfer": "Label a boat drawing with oar. Cover the label, rebuild it and explain its purpose.",
+        "criterion": "Check the letters in the intended word. For a plausible homophone, ask which meaning the learner heard before deciding what to practice.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "roar",
+                "cue": "the roar of a lion",
+                "focus_part": [
+                  "r",
+                  "oar",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "boar",
+                "cue": "Boar names an animal. Compare with bore only after the response.",
+                "lines": [
+                  "A wild boar crossed the trail."
+                ],
+                "focus_part": [
+                  "b",
+                  "oar",
+                  ""
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "oar",
+                "cue": "a wooden oar for a boat",
+                "focus_part": [
+                  "",
+                  "oar",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "soar",
+                "cue": "Here soar means to fly high.",
+                "lines": [
+                  "We watched the kite soar above us."
+                ],
+                "focus_part": [
+                  "s",
+                  "oar",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F079.oor": {
+        "title": "Door and floor families",
+        "kind": "application",
+        "teach": "Mark oor in door and floor. Compare the vowel of poor without requiring a rhyme. Find door again in doorway.",
+        "transfer": "Draw a room. Write a label for the door and one for the floor, then cover and restore both vowel groups.",
+        "criterion": "Check each base separately and count relatives as recall. The sound in poor can vary. Keep other readings of oor open.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "door",
+                "cue": "a wooden door",
+                "focus_part": [
+                  "d",
+                  "oor",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "flooring",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "fl",
+                  "oor",
+                  "ing"
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "floor",
+                "cue": "sit on the floor",
+                "focus_part": [
+                  "fl",
+                  "oor",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "indoor",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "ind",
+                  "oor",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F079.our": {
+        "title": "Our in four and court",
+        "kind": "application",
+        "teach": "Box our in four and court. Compare our in hour and ask how the vowels differ locally.",
+        "transfer": "Write the number four in words beside a numeral. Cover the ending and restore the three letters.",
+        "criterion": "Use meaning to distinguish homophones. Check the spelling of this particular word and accept the local vowel.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "four",
+                "cue": "four red flags",
+                "focus_part": [
+                  "f",
+                  "our",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "course",
+                "cue": "Here course is the path of a race.",
+                "lines": [
+                  "The runners followed the marked course."
+                ],
+                "focus_part": [
+                  "c",
+                  "our",
+                  "se"
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "pour",
+                "cue": "to pour water into a glass",
+                "focus_part": [
+                  "p",
+                  "our",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "court",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "c",
+                  "our",
+                  "t"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F080.war": {
+        "title": "War at the start of a word",
+        "kind": "application",
+        "teach": "Mark w in war and compare the vowel with car. Underline ar. Use the local vowel and leave the spelling in view.",
+        "transfer": "Read “The blanket is warm.” Hide ar, write it back and compare the spelling with car.",
+        "criterion": "Check the letters after w. Allow a natural local vowel. A lost w or unfamiliar meaning needs a different observation.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "warm",
+                "cue": "a warm blanket",
+                "focus_part": [
+                  "",
+                  "war",
+                  "m"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "ward",
+                "cue": "Here ward describes part of a hospital.",
+                "lines": [
+                  "The hospital opened a new ward."
+                ],
+                "focus_part": [
+                  "",
+                  "war",
+                  "d"
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "warn",
+                "cue": "to warn the hikers",
+                "focus_part": [
+                  "",
+                  "war",
+                  "n"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "warp",
+                "cue": "Warp means to bend out of shape.",
+                "lines": [
+                  "Heat can warp the wood."
+                ],
+                "focus_part": [
+                  "",
+                  "war",
+                  "p"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F080.wor": {
+        "title": "Wor at the start of a word",
+        "kind": "application",
+        "teach": "Say work and bird naturally. Compare or and ir. Look at worn on another turn to hear how the vowel can vary after w.",
+        "transfer": "Write “We work as a team.” Cover or in the verb and put the letters back.",
+        "criterion": "Check or after w in this word. Compare with war only after the attempt. Keep the last consonant or cluster separate.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "worm",
+                "cue": "a garden worm",
+                "focus_part": [
+                  "",
+                  "wor",
+                  "m"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "worth",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "wor",
+                  "th"
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "work",
+                "cue": "time to work",
+                "focus_part": [
+                  "",
+                  "wor",
+                  "k"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "word",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "wor",
+                  "d"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F083.ur": {
+        "title": "Ur in a stressed syllable",
+        "kind": "pattern",
+        "teach": "Read hurt. Touch ur together. Set hurt beside bird and compare what you hear with the spelling you see.",
+        "transfer": "Write “My arm hurt.” Hide ur, restore it and make up a sentence about a different part of the body.",
+        "criterion": "Check ur. Accept the local vowel with or without an audible r. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "fur",
+                "cue": "a patch of fur",
+                "focus_part": [
+                  "f",
+                  "ur",
+                  ""
+                ]
+              },
+              {
+                "word": "turf",
+                "cue": "a grassy turf",
+                "focus_part": [
+                  "t",
+                  "ur",
+                  "f"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "nurse",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "n",
+                  "ur",
+                  "se"
+                ]
+              },
+              {
+                "word": "slurp",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "sl",
+                  "ur",
+                  "p"
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "burn",
+                "cue": "a candle can burn",
+                "focus_part": [
+                  "b",
+                  "ur",
+                  "n"
+                ]
+              },
+              {
+                "word": "churn",
+                "cue": "to churn the cream",
+                "focus_part": [
+                  "ch",
+                  "ur",
+                  "n"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "blur",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "bl",
+                  "ur",
+                  ""
+                ]
+              },
+              {
+                "word": "spur",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "sp",
+                  "ur",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F083.ear": {
+        "title": "Ear in learn and earn",
+        "kind": "application",
+        "teach": "Underline ear in learn. Add ing and show what stays. Compare with hurt, allowing the local vowels. Save near and bear for another visit.",
+        "transfer": "Write “We learn by doing.” Cover ear in the verb, rebuild it and read the line naturally.",
+        "criterion": "Check ear in this word with the vowel of learn. Attend to the letters independently of accent. Compare hear and bear later in F085.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "earn",
+                "cue": "to earn a prize",
+                "focus_part": [
+                  "",
+                  "ear",
+                  "n"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "earth",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "ear",
+                  "th"
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "pearl",
+                "cue": "a round pearl",
+                "focus_part": [
+                  "p",
+                  "ear",
+                  "l"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "search",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "s",
+                  "ear",
+                  "ch"
+                ]
+              }
+            ]
+          }
+        },
+        "related": "F085"
+      },
+      "F085.ear": {
+        "title": "Ear in the near family",
+        "kind": "application",
+        "teach": "Read clear and dear. Mark ear. Contrast the vowel of learn when the first two words are familiar.",
+        "transfer": "Build clear and clearly. Restore the vowel group in a sentence about a clear day.",
+        "criterion": "Check this reading of ear in the learner’s accent. Record the final consonant separately. A different ear word may need another reading.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "beard",
+                "cue": "a long beard",
+                "focus_part": [
+                  "b",
+                  "ear",
+                  "d"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "fear",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "f",
+                  "ear",
+                  ""
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "clear",
+                "cue": "a clear view",
+                "focus_part": [
+                  "cl",
+                  "ear",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "near",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "n",
+                  "ear",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F085.eer": {
+        "title": "Eer at the end of a word",
+        "kind": "application",
+        "teach": "Read peer. Underline eer. Build peering and uncover the base. Compare the spelling of near.",
+        "transfer": "Write “Peer into the box.” Cover eer and replace the three letters in order.",
+        "criterion": "Use the meaning to check a homophone. Accept natural vowel differences. Keep the result tied to the named word.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "deer",
+                "cue": "a young deer in the woods",
+                "focus_part": [
+                  "d",
+                  "eer",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "veer",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "v",
+                  "eer",
+                  ""
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "steer",
+                "cue": "to steer the boat",
+                "focus_part": [
+                  "st",
+                  "eer",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "sheer",
+                "cue": "Sheer describes a steep drop.",
+                "lines": [
+                  "The path runs beside a sheer cliff."
+                ],
+                "focus_part": [
+                  "sh",
+                  "eer",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F085.ere": {
+        "title": "Final ere as in here",
+        "kind": "application",
+        "teach": "Underline ere in here. Say it naturally and compare there. Keep the familiar location word separate from other readings of ere.",
+        "transfer": "Add a dot to a map. Label it “Start here.” Hide the last three letters and rebuild the location word.",
+        "criterion": "Check the last three letters. Accept a local reading and keep difficulty with the first consonants, vocabulary or stress separate.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "mere",
+                "cue": "a mere five minutes",
+                "focus_part": [
+                  "m",
+                  "ere",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "sphere",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "sph",
+                  "ere",
+                  ""
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "sincere",
+                "cue": "a sincere apology",
+                "focus_part": [
+                  "sinc",
+                  "ere",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "severe",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "sev",
+                  "ere",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F085.bear": {
+        "title": "Ear in bear and wear",
+        "kind": "application",
+        "teach": "Compare bear with near and learn only after each is familiar. Put the three words in meaningful phrases and mark ear.",
+        "transfer": "Write a line about a bear. Hide ear, put it back and explain how you chose the reading.",
+        "criterion": "Ask for the meaning of each sentence. Accept local mergers. A homophone choice or a context switch cannot establish a decoding difficulty.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "pear",
+                "cue": "a ripe pear",
+                "focus_part": [
+                  "p",
+                  "ear",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "tear",
+                "cue": "The first means rip. The second names a drop from an eye. Ask what changed. Accept local mergers and record one context observation.",
+                "lines": [
+                  "Can you tear the paper in half?",
+                  "A tear rolled down my cheek."
+                ],
+                "focus_part": [
+                  "t",
+                  "ear",
+                  ""
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "bear",
+                "cue": "a brown bear in the woods",
+                "focus_part": [
+                  "b",
+                  "ear",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "wear",
+                "cue": "Ask which word means to have clothing on.",
+                "lines": [
+                  "I wear a hat on the trail."
+                ],
+                "focus_part": [
+                  "w",
+                  "ear",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "related": "F083"
+      },
+      "F086.ire": {
+        "title": "Ire in a short base",
+        "kind": "application",
+        "teach": "Mark ire in fire. Read it in the learner’s normal voice. Compare with wire and allow different numbers of beats.",
+        "transfer": "Label a drawing of a fire. Cover the ending, restore it and read the label without stretching it.",
+        "criterion": "Check ire as a spelling. Follow the reader’s accent. A difference in syllable count alone is acceptable.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "hire",
+                "cue": "to hire a guide",
+                "focus_part": [
+                  "h",
+                  "ire",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "fire",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "f",
+                  "ire",
+                  ""
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "wire",
+                "cue": "a copper wire",
+                "focus_part": [
+                  "w",
+                  "ire",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "tire",
+                "cue": "Here tire means to grow tired.",
+                "lines": [
+                  "We tire after a long walk."
+                ],
+                "focus_part": [
+                  "t",
+                  "ire",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F086.longIre": {
+        "title": "Ire in longer words",
+        "kind": "application",
+        "teach": "Compare fire with inspire. Mark the final three letters, read the stressed part and then read the whole word.",
+        "transfer": "Write a sentence about what can inspire a team. Hide ire and rebuild the ending.",
+        "criterion": "Check the final spelling and the whole reading separately. Permit one or two beats in the ending. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "admire",
+                "cue": "we admire the painting",
+                "focus_part": [
+                  "adm",
+                  "ire",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "expire",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "exp",
+                  "ire",
+                  ""
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "require",
+                "cue": "the rules require a pass",
+                "focus_part": [
+                  "requ",
+                  "ire",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "retire",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "ret",
+                  "ire",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F086.ure": {
+        "title": "Ure in pure and cure",
+        "kind": "application",
+        "teach": "Trace ure in cure and pure. Read both naturally. Compare the ending of picture separately in F119.",
+        "transfer": "Write a line about pure water. Cover the ending and put it back. Check the complete word in context.",
+        "criterion": "Check the vowel letters and r. Allow the local vowel, an optional glide and natural syllable counts. Separate the rest of the word.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "cure",
+                "cue": "a cure for the illness",
+                "focus_part": [
+                  "c",
+                  "ure",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "secure",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "sec",
+                  "ure",
+                  ""
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "pure",
+                "cue": "pure gold",
+                "focus_part": [
+                  "p",
+                  "ure",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "endure",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "end",
+                  "ure",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "related": "F119"
+      },
+      "F086.variants": {
+        "title": "Ure with other consonants and vowels",
+        "kind": "application",
+        "teach": "Read sure. Mark ure. Listen to the consonant at the beginning. Compare with cure, allowing each speaker’s own vowel.",
+        "transfer": "Write “Are you sure?” Hide the last three letters, rebuild them and read the question aloud.",
+        "criterion": "Check the last three letters. Accept familiar variants in mature and brochure. Keep stress and consonant differences separate.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "sure",
+                "cue": "I am sure of the time",
+                "focus_part": [
+                  "s",
+                  "ure",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "mature",
+                "cue": "Accept the local vowel or consonant sequence. Here mature means to grow fully.",
+                "lines": [
+                  "It takes time for the plants to mature."
+                ],
+                "focus_part": [
+                  "mat",
+                  "ure",
+                  ""
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "assure",
+                "cue": "we assure them it is safe",
+                "focus_part": [
+                  "ass",
+                  "ure",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "brochure",
+                "cue": "Accept different stress and vowel patterns.",
+                "lines": [
+                  "A travel brochure listed three trips."
+                ],
+                "focus_part": [
+                  "broch",
+                  "ure",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F087.initialA": {
+        "title": "Weak a at the beginning",
+        "kind": "pattern",
+        "teach": "Say about with natural rhythm. Tap its stronger second beat and point to a in the lighter first part. Cover that letter.",
+        "transfer": "Write a note about a trip. Restore the first letter of about, then read the whole note naturally.",
+        "criterion": "Listen to the first vowel in a two-beat word or check its written a. Record stress separately. Accept a full or reduced local vowel. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "afloat",
+                "cue": "a boat is afloat",
+                "focus_part": [
+                  "",
+                  "a",
+                  "float"
+                ]
+              },
+              {
+                "word": "ahead",
+                "cue": "one step ahead",
+                "focus_part": [
+                  "",
+                  "a",
+                  "head"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "aside",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "a",
+                  "side"
+                ]
+              },
+              {
+                "word": "awake",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "a",
+                  "wake"
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "agree",
+                "cue": "we agree on the plan",
+                "focus_part": [
+                  "",
+                  "a",
+                  "gree"
+                ]
+              },
+              {
+                "word": "arrive",
+                "cue": "to arrive on time",
+                "focus_part": [
+                  "",
+                  "a",
+                  "rrive"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "alive",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "a",
+                  "live"
+                ]
+              },
+              {
+                "word": "admit",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "",
+                  "a",
+                  "dmit"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F087.initialU": {
+        "title": "Weak u before the strong beat",
+        "kind": "application",
+        "teach": "Tap the stronger beat of supply. Circle u in the first part. Compare the first letter of about and the first vowel of supply.",
+        "transfer": "Make a supply list. Cover the first vowel in the heading and put it back.",
+        "criterion": "Check the first vowel. Accept natural stress and reduction. Set aside doubled consonants and later spelling changes.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "supply",
+                "cue": "a supply of paper",
+                "focus_part": [
+                  "s",
+                  "u",
+                  "pply"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "suppose",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "s",
+                  "u",
+                  "ppose"
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "suggest",
+                "cue": "we suggest a change",
+                "focus_part": [
+                  "s",
+                  "u",
+                  "ggest"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "support",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "s",
+                  "u",
+                  "pport"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F087.middle": {
+        "title": "Weak vowels in the middle",
+        "kind": "application",
+        "teach": "Say animal and elephant naturally. Tap the strongest beat. Find the letter in the next beat and compare the two words.",
+        "transfer": "Write a clue about an animal. Cover the i in animal and restore it, then reread the clue at a natural pace.",
+        "criterion": "Check the middle vowel of this word. A light or compressed syllable is acceptable. Record the spelling and the rhythm separately.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "melody",
+                "cue": "a familiar melody",
+                "focus_part": [
+                  "mel",
+                  "o",
+                  "dy"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "company",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "comp",
+                  "a",
+                  "ny"
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "capital",
+                "cue": "a capital letter",
+                "focus_part": [
+                  "cap",
+                  "i",
+                  "tal"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "enemy",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "en",
+                  "e",
+                  "my"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F087.endA": {
+        "title": "Weak final a",
+        "kind": "pattern",
+        "teach": "Tap the beats in extra. Mark a at the end. Compare the last sound with the first sound of about without forcing a match.",
+        "transfer": "Write “An extra bag.” Cover the last letter of extra and restore it. Read the line with natural stress.",
+        "criterion": "Check the final vowel in a two-beat word or its written a. Accept local vowel quality. Keep consonant doubling and other spelling demands separate. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "panda",
+                "cue": "a giant panda",
+                "focus_part": [
+                  "pand",
+                  "a",
+                  ""
+                ]
+              },
+              {
+                "word": "comma",
+                "cue": "add a comma",
+                "focus_part": [
+                  "comm",
+                  "a",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "zebra",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "zebr",
+                  "a",
+                  ""
+                ]
+              },
+              {
+                "word": "drama",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "dram",
+                  "a",
+                  ""
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "pizza",
+                "cue": "a slice of pizza",
+                "focus_part": [
+                  "pizz",
+                  "a",
+                  ""
+                ]
+              },
+              {
+                "word": "yoga",
+                "cue": "a yoga class",
+                "focus_part": [
+                  "yog",
+                  "a",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "sofa",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "sof",
+                  "a",
+                  ""
+                ]
+              },
+              {
+                "word": "villa",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "vill",
+                  "a",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F087.endO": {
+        "title": "Weak o in a final syllable",
+        "kind": "application",
+        "teach": "Say lemon naturally. Tap the strong beat and look at the spelling of the ending. Some speakers move straight to the last consonant.",
+        "transfer": "Label a lemon in a market list. Cover o and write it back without changing the way you say the word.",
+        "criterion": "Check o in the last syllable. Accept a syllabic n or a reduced vowel. Keep the consonants separate.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "wagon",
+                "cue": "a red wagon",
+                "focus_part": [
+                  "wag",
+                  "o",
+                  "n"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "dragon",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "drag",
+                  "o",
+                  "n"
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "ribbon",
+                "cue": "a blue ribbon",
+                "focus_part": [
+                  "ribb",
+                  "o",
+                  "n"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "cotton",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "cott",
+                  "o",
+                  "n"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F087.endE": {
+        "title": "Weak e in a final syllable",
+        "kind": "application",
+        "teach": "Mark the vowel in the last beat of garden. Read the word in a sentence and hear how little time that beat takes.",
+        "transfer": "Write a label for a garden. Cover the e and replace it. Say the word without exaggerating the vowel.",
+        "criterion": "Check the written e or the last syllable in this word. Accept an audible vowel or a syllabic consonant where natural.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "problem",
+                "cue": "a math problem",
+                "focus_part": [
+                  "probl",
+                  "e",
+                  "m"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "seven",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "sev",
+                  "e",
+                  "n"
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "open",
+                "cue": "please open the box",
+                "focus_part": [
+                  "op",
+                  "e",
+                  "n"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "chicken",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "chick",
+                  "e",
+                  "n"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F087.endI": {
+        "title": "Weak i in a final syllable",
+        "kind": "application",
+        "teach": "Compare the last syllables of habit and rabbit. Mark i in both. Say the words naturally and listen for a relaxed vowel.",
+        "transfer": "Write “A rabbit can run.” Cover i in rabbit, put it back and reread the sentence.",
+        "criterion": "Check the written i or an acceptable reading of the last beat. Allow local differences between a short vowel and a reduced vowel.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "pencil",
+                "cue": "a sharp pencil",
+                "focus_part": [
+                  "penc",
+                  "i",
+                  "l"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "robin",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "rob",
+                  "i",
+                  "n"
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "cabin",
+                "cue": "a wooden cabin",
+                "focus_part": [
+                  "cab",
+                  "i",
+                  "n"
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "fossil",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "foss",
+                  "i",
+                  "l"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F087.family": {
+        "title": "Stress and spelling in related words",
+        "kind": "application",
+        "teach": "Compare metal with metallic. Find a in each. Tap the first beat in metal and the second beat in metallic. Listen for a clearer vowel under stress.",
+        "transfer": "Write about a metal object. Use metallic as a clue for the a in metal. Check the doubled l in the longer word separately.",
+        "criterion": "Check the selected vowel and stress independently. Use the related word only after the response. Any help counts as support. A known relative is a spelling clue.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "competition",
+                "cue": "a music competition",
+                "focus_part": [
+                  "comp",
+                  "e",
+                  "tition"
+                ],
+                "after": "Compare compete. In compete the first e carries the main stress. In competition it becomes lighter and the strongest beat shifts to the first i."
+              }
+            ],
+            "read": [
+              {
+                "word": "composition",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "comp",
+                  "o",
+                  "sition"
+                ],
+                "after": "Compare compose. The second o is stressed in compose. In composition it is lighter and the strongest beat falls on the first i."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "photography",
+                "cue": "a photography class",
+                "focus_part": [
+                  "ph",
+                  "o",
+                  "tography"
+                ],
+                "after": "Compare photograph. The first o is strong in photograph and weaker in photography. The main stress in photography falls on the second o."
+              }
+            ],
+            "read": [
+              {
+                "word": "definition",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "def",
+                  "i",
+                  "nition"
+                ],
+                "after": "Compare define. The first i in definition has a lighter vowel than the stressed i in define. The strongest beat in definition falls on the second i."
+              }
+            ]
+          }
+        },
+        "related": "F123"
+      },
+      "F096.el": {
+        "title": "Final el in two syllables",
+        "kind": "pattern",
+        "teach": "Read camel. Tap the first beat and circle el in the lighter ending. Compare with the ending of table.",
+        "transfer": "Label a camel. Cover el and write it back. Read the label without adding an exaggerated vowel.",
+        "criterion": "Check the last two letters in spelling or the final syllable in reading. Accept a reduced vowel or syllabic l. Keep earlier consonants separate. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "shovel",
+                "cue": "a garden shovel",
+                "focus_part": [
+                  "shov",
+                  "el",
+                  ""
+                ]
+              },
+              {
+                "word": "panel",
+                "cue": "a glass panel",
+                "focus_part": [
+                  "pan",
+                  "el",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "level",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "lev",
+                  "el",
+                  ""
+                ]
+              },
+              {
+                "word": "nickel",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "nick",
+                  "el",
+                  ""
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "barrel",
+                "cue": "a wooden barrel",
+                "focus_part": [
+                  "barr",
+                  "el",
+                  ""
+                ]
+              },
+              {
+                "word": "gravel",
+                "cue": "a bag of gravel",
+                "focus_part": [
+                  "grav",
+                  "el",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "funnel",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "funn",
+                  "el",
+                  ""
+                ]
+              },
+              {
+                "word": "angel",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "ang",
+                  "el",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F096.al": {
+        "title": "Final al in two syllables",
+        "kind": "pattern",
+        "teach": "Read metal and local. Underline al. Compare with camel in your own accent. Keep the order of letters visible.",
+        "transfer": "Write a label for a metal box. Recover al, then say the whole phrase. Save the suffix in musical for another visit.",
+        "criterion": "Check the last two letters or the final syllable. Accept local reductions or syllabic l. Confirm meaning in dictation and leave plausible homophones open. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "signal",
+                "cue": "a traffic signal",
+                "focus_part": [
+                  "sign",
+                  "al",
+                  ""
+                ]
+              },
+              {
+                "word": "petal",
+                "cue": "a rose petal",
+                "focus_part": [
+                  "pet",
+                  "al",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "dental",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "dent",
+                  "al",
+                  ""
+                ]
+              },
+              {
+                "word": "formal",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "form",
+                  "al",
+                  ""
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "mental",
+                "cue": "a mental picture",
+                "focus_part": [
+                  "ment",
+                  "al",
+                  ""
+                ]
+              },
+              {
+                "word": "medal",
+                "cue": "a gold medal for first place",
+                "focus_part": [
+                  "med",
+                  "al",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "verbal",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "verb",
+                  "al",
+                  ""
+                ]
+              },
+              {
+                "word": "postal",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "post",
+                  "al",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F096.le": {
+        "title": "Final consonant and le",
+        "kind": "pattern",
+        "teach": "Read table. Underline le and touch the consonant just before it. Compare the letter order with camel and metal.",
+        "transfer": "Write “Set the table.” Cover the last two letters, put them back in order and read the line naturally.",
+        "criterion": "Check le at the end or an acceptable final syllable. A syllabic l is natural. Check doubling and the preceding consonant separately. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "candle",
+                "cue": "a wax candle",
+                "focus_part": [
+                  "cand",
+                  "le",
+                  ""
+                ]
+              },
+              {
+                "word": "puddle",
+                "cue": "a small puddle",
+                "focus_part": [
+                  "pudd",
+                  "le",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "ankle",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "ank",
+                  "le",
+                  ""
+                ]
+              },
+              {
+                "word": "marble",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "marb",
+                  "le",
+                  ""
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "puzzle",
+                "cue": "a tricky puzzle",
+                "focus_part": [
+                  "puzz",
+                  "le",
+                  ""
+                ]
+              },
+              {
+                "word": "handle",
+                "cue": "a door handle",
+                "focus_part": [
+                  "hand",
+                  "le",
+                  ""
+                ]
+              }
+            ],
+            "read": [
+              {
+                "word": "pickle",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "pick",
+                  "le",
+                  ""
+                ]
+              },
+              {
+                "word": "sparkle",
+                "cue": "Show only the word. Accept a natural reading.",
+                "focus_part": [
+                  "spark",
+                  "le",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "related": "F095"
+      },
+      "F085.here": {
+        "title": "Remember here",
+        "kind": "recall",
+        "teach": "Point to a place. Say here and mark ere. Link here with there by pointing to a second place.",
+        "transfer": "Write a sign saying “Wait here.” Hide the location word and restore it.",
+        "criterion": "Check this word once in one direction. For reading, show the word alone. Accept local pronunciations and check meaning separately. Compare only the same direction across visits. A repeated item is recall only. Reading alone cannot distinguish the two meanings. Check the intended meaning after the attempt.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "here",
+                "cue": "please wait here",
+                "focus_part": [
+                  "h",
+                  "ere",
+                  ""
+                ],
+                "after": "Ask the learner to point to the place described in the phrase. A natural reading alone leaves the choice of spelling open."
+              }
+            ],
+            "read": [
+              {
+                "word": "here",
+                "cue": "please wait here",
+                "focus_part": [
+                  "h",
+                  "ere",
+                  ""
+                ],
+                "after": "Ask the learner to point to the place described in the phrase. A natural reading alone leaves the choice of spelling open."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "here",
+                "cue": "leave the box here",
+                "focus_part": [
+                  "h",
+                  "ere",
+                  ""
+                ],
+                "after": "Ask the learner to point to the place described in the phrase. A natural reading alone leaves the choice of spelling open."
+              }
+            ],
+            "read": [
+              {
+                "word": "here",
+                "cue": "leave the box here",
+                "focus_part": [
+                  "h",
+                  "ere",
+                  ""
+                ],
+                "after": "Ask the learner to point to the place described in the phrase. A natural reading alone leaves the choice of spelling open."
+              }
+            ]
+          }
+        }
+      },
+      "F085.hear": {
+        "title": "Remember hear",
+        "kind": "recall",
+        "teach": "Point to an ear. Build hear by placing h before ear and use the word in a question about a sound.",
+        "transfer": "Write “I hear rain.” Cover the verb and restore it. Explain its meaning.",
+        "criterion": "Check this word once in one direction. For reading, show the word alone. Accept local pronunciations and check meaning separately. Compare only the same direction across visits. A repeated item is recall only. Reading alone cannot distinguish the two meanings. Check the intended meaning after the attempt.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "hear",
+                "cue": "we hear the rain",
+                "focus_part": [
+                  "h",
+                  "ear",
+                  ""
+                ],
+                "after": "Ask which sound the phrase describes. The reading alone leaves the choice of spelling open."
+              }
+            ],
+            "read": [
+              {
+                "word": "hear",
+                "cue": "we hear the rain",
+                "focus_part": [
+                  "h",
+                  "ear",
+                  ""
+                ],
+                "after": "Ask which sound the phrase describes. The reading alone leaves the choice of spelling open."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "hear",
+                "cue": "can you hear the bell",
+                "focus_part": [
+                  "h",
+                  "ear",
+                  ""
+                ],
+                "after": "Ask which sound the phrase describes. The reading alone leaves the choice of spelling open."
+              }
+            ],
+            "read": [
+              {
+                "word": "hear",
+                "cue": "can you hear the bell",
+                "focus_part": [
+                  "h",
+                  "ear",
+                  ""
+                ],
+                "after": "Ask which sound the phrase describes. The reading alone leaves the choice of spelling open."
+              }
+            ]
+          }
+        }
       }
     },
     "review_cards": {
@@ -13352,6 +15394,130 @@
           "F077.steak",
           "F077.break",
           "F077.great"
+        ]
+      },
+      "F079.orOre": {
+        "title": "Or within a word or ore at the end",
+        "A": [
+          "F079.or",
+          "F079.ore"
+        ],
+        "B": [
+          "F079.ore",
+          "F079.or"
+        ]
+      },
+      "F079.alternatives": {
+        "title": "Three spellings in board, door and court",
+        "A": [
+          "F079.oar",
+          "F079.oor",
+          "F079.our"
+        ],
+        "B": [
+          "F079.our",
+          "F079.oar",
+          "F079.oor"
+        ]
+      },
+      "F080.afterW": {
+        "title": "War and wor in initial position",
+        "A": [
+          "F080.war",
+          "F080.wor"
+        ],
+        "B": [
+          "F080.wor",
+          "F080.war"
+        ]
+      },
+      "F083.spellings": {
+        "title": "Ur and ear in familiar words",
+        "A": [
+          "F083.ur",
+          "F083.ear"
+        ],
+        "B": [
+          "F083.ear",
+          "F083.ur"
+        ]
+      },
+      "F085.near": {
+        "title": "Ear, eer and ere in the near group",
+        "A": [
+          "F085.ear",
+          "F085.eer",
+          "F085.ere"
+        ],
+        "B": [
+          "F085.ere",
+          "F085.ear",
+          "F085.eer"
+        ]
+      },
+      "F086.stress": {
+        "title": "Ire and ure in shorter and longer words",
+        "A": [
+          "F086.ire",
+          "F086.ure",
+          "F086.longIre",
+          "F086.variants"
+        ],
+        "B": [
+          "F086.variants",
+          "F086.longIre",
+          "F086.ure",
+          "F086.ire"
+        ]
+      },
+      "F087.position": {
+        "title": "Weak initial and final vowels",
+        "A": [
+          "F087.initialA",
+          "F087.initialU",
+          "F087.endA"
+        ],
+        "B": [
+          "F087.endA",
+          "F087.initialA",
+          "F087.initialU"
+        ]
+      },
+      "F087.spelling": {
+        "title": "Written o, e or i in a weak ending",
+        "A": [
+          "F087.endO",
+          "F087.endE",
+          "F087.endI"
+        ],
+        "B": [
+          "F087.endI",
+          "F087.endO",
+          "F087.endE"
+        ]
+      },
+      "F087.stress": {
+        "title": "Weak vowels in longer words",
+        "A": [
+          "F087.middle",
+          "F087.family"
+        ],
+        "B": [
+          "F087.family",
+          "F087.middle"
+        ]
+      },
+      "F096.endings": {
+        "title": "Three ways to write a final l syllable",
+        "A": [
+          "F096.el",
+          "F096.al",
+          "F096.le"
+        ],
+        "B": [
+          "F096.le",
+          "F096.el",
+          "F096.al"
         ]
       }
     },

@@ -103,7 +103,56 @@ for(const [key,r] of Object.entries(b.focus.routes)){
     }
   }
 }
-assert.equal(count,532);
+assert.equal(count,652);
+let postCount=0;
+for(const [key,r] of Object.entries(b.focus.routes)){
+ for(const [letter,formData] of Object.entries(r.forms)){
+  for(const [dir,items] of Object.entries(formData)){
+   if(!items[0].focus_part)continue;
+   const t=fresh();activate(t,key,dir,letter,true);
+   for(const v of items){
+    if(v.after)absent(v.after);
+    if(dir==="read"){
+     t.showWord();absent("<mark>");absent("After the attempt");if(v.after)absent(v.after);
+     t.pauseCheck();t.next();
+    }
+    t.markTurn("H");
+   }
+   see("Review responses");t.reviewTurn(0);see("AFTER THE ATTEMPT");
+   see(dir==="spell"?"Target spelling":"Vowel or ending");
+   absent(dir==="read"?"Target spelling":"Vowel or ending");
+   for(const [i,v] of items.entries()){
+    const [left,part,right]=v.focus_part;
+    absent("<mark>");if(v.after)absent(v.after);
+    const box=controls["review-key-"+i]=container();t.revealReview(0,i);
+    assert.ok(box.innerHTML.includes(left+"<mark>"+part+"</mark>"+right));
+    if(v.after)assert.ok(box.innerHTML.includes(v.after));postCount++;
+   }
+  }
+ }
+}
+assert.equal(postCount,152);
+const review=fresh();
+activate(review,"F087.family","read");review.markTurn("I");review.reviewTurn(0);
+see("Stress");absent("Compare compose");absent("Target spelling");
+for(const field of ["response",0,1,2])controls["review-0-"+field]={textContent:""};
+review.saveReview(0,0,"response",'<b>"sample" & sound</b>');
+review.saveReview(0,0,0,"Local variant");review.saveReview(0,0,1,"Natural");
+review.saveReview(0,0,2,"Supplied");review.saveReview(0,0,1,"As expected");
+assert.equal(controls["review-0-1"].textContent,"Natural");
+review.plan();see("Stress · Natural");see("Word meaning · Supplied");absent("<b>Practice</b>");
+absent('<b>"sample"');see("&lt;b&gt;&quot;sample&quot; &amp; sound&lt;/b&gt;");
+review.reviewTurn(0);see('value="Natural" selected');
+activate(review,"F087.family","spell");review.markTurn("H");review.reviewTurn(1);
+absent("Compare compete");absent("Local variant");absent("Stress<br>");absent("&quot;sample&quot;");
+review.revealReview(1,0);assert.match(controls["review-key-0"].innerHTML,/Compare compete/);
+review.saveReview(1,0,"response","a".repeat(145));review.plan();see("a".repeat(120));absent("a".repeat(121));
+review.saveReview(1,0,"response","");review.plan();absent("a".repeat(120));see("Stress · Natural");
+const skipped=fresh();activate(skipped,"F085.here");skipped.markTurn("S");absent("Review responses");
+const early=fresh();activate(early,"F096.le");early.markTurn("H");early.stop();
+early.reviewTurn(0);absent("review-key-1");early.revealReview(0,0);
+assert.match(controls["review-key-0"].innerHTML,/ank<mark>le<\/mark>/);
+console.log("OK: "+postCount+" private reviews, separate domains and escaped tab-only notes");
 let mixedCount=0;
 const compare=(t,group,f,d,sheet=false)=>{
   t.mixedSetup(group); form.value=f; mode.value=d; t.beginMixed(group,sheet);
@@ -141,7 +190,7 @@ for(const [group,visit] of Object.entries(b.focus.mixed)){
     mixedCount++;
   }
 }
-assert.equal(mixedCount,116);
+assert.equal(mixedCount,156);
 for(const root of ["break","great","steak"]){
  for(const dir of ["read","spell"]){
   const t=fresh(),key="F077."+root;

@@ -33,12 +33,12 @@ class PhonicsAuditTests(unittest.TestCase):
 
     def test_focused_comparisons_preserve_the_original_pools(self):
         focus = self.report["focus"]
-        self.assertEqual(focus["pattern_and_join_count"], 440)
+        self.assertEqual(focus["pattern_and_join_count"], 504)
         self.assertEqual(focus["pattern_and_join_in_card_text"], [])
         self.assertEqual(focus["pattern_and_join_in_core"]["napkin"], "F089.A.spell.0")
         locations = focus["pattern_and_join_locations"]
         self.assertEqual(focus["pattern_and_join_in_practice_sentences"], [])
-        self.assertEqual(len(focus["still_observation_only"]), 19)
+        self.assertEqual(len(focus["still_observation_only"]), 12)
         self.assertEqual({w: data["core"] for w, data in locations.items() if data["core"]},
                          focus["pattern_and_join_in_core"])
         self.assertEqual(len(focus["pattern_and_join_in_core"]), 44)
@@ -53,6 +53,12 @@ class PhonicsAuditTests(unittest.TestCase):
         self.assertIn("F124.has", focus["core_in_card_text"]["has"])
         pools = dict(focus["pattern_and_join_in_earlier_pools"])
         self.assertEqual(set(pools.pop("other routes combined")), set().union(*pools.values()))
+
+    def test_private_review_targets(self):
+        review = self.report["focus"]["private_review_targets"]
+        self.assertEqual(sum(len(v) for v in review.values()), 152)
+        self.assertEqual(review["F087"]["F087.family.A.read.0"], ["comp", "o", "sition"])
+        self.assertEqual(review["F096"]["F096.al.B.spell.0"], ["ment", "al", ""])
 
     def test_earlier_family_and_memory_word_sources(self):
         focus = self.report["focus"]
