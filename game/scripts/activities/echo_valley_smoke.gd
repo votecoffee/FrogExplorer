@@ -423,6 +423,91 @@ func check_sound_counting(panel: Control) -> void:
  check(panel.journal.sound_count_results.size() == 12 and panel.journal.sound_count_results == results,
   "Leaving a retake early keeps the previous completed sound check")
 
+func check_spelling_sample(panel: Control) -> void:
+ var sound_counts: Array[Dictionary] = panel.journal.sound_count_results.duplicate(true)
+ var placements: Dictionary = panel.journal.placement_results.duplicate(true)
+ var rounds: int = panel.journal.recent_rounds.size()
+ var fireflies: int = panel.journal.fireflies
+ panel.open_station("lesson")
+ click(panel, "Check where to start")
+ click(panel, "Spelling check")
+ click(panel, "Start spelling check")
+ var prompts: Array[Dictionary] = panel.round_questions
+ var patterns := {}
+ var words := {}
+ var available := true
+ for task in prompts:
+  patterns[task.lesson] = true
+  words[task.word] = true
+  available = available and ResourceLoader.exists(Curriculum.audio_path(task.word))
+ check(prompts.size() == 12 and words.size() == 12 and patterns.size() == 10 and available,
+  "The spelling check samples all ten patterns with twelve distinct recordings")
+ if prompts.is_empty():
+  return
+ var first: String = prompts[0].word
+ var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(panel.dictation_input.entry.text.is_empty() and panel.dictation_input.check.disabled
+  and find_button(panel, "Hint") == null and find_button(panel, "Show spelling") == null
+  and not labels.any(func(label: Label) -> bool: return label.text == first),
+  "Spelling starts with a blank entry and keeps the target and hints hidden")
+ await key(KEY_F6)
+ check(panel.audio_reference.stream.resource_path.ends_with("/%s.wav" % first), "F6 plays the current spelling reference")
+ await key(KEY_L, "l")
+ check(panel.dictation_input.entry.text == "l", "L types the letter during the spelling check")
+ await pad(JOY_BUTTON_Y)
+ check(panel.dictation_input.entry.text == "l" and panel.cursor == 0
+  and panel.audio_reference.stream.resource_path.ends_with("/%s.wav" % first), "Gamepad Y replays without changing the draft")
+ await key(KEY_BACKSPACE)
+ await pad(JOY_BUTTON_X)
+ await pad(JOY_BUTTON_A)
+ check(panel.dictation_input.keyboard.visible and panel.dictation_input.entry.text == "a",
+  "Gamepad X opens the alphabet and A enters the selected letter")
+ await pad(JOY_BUTTON_X)
+ await key(KEY_BACKSPACE)
+ var advanced := true
+ for position in prompts.size():
+  var word: String = prompts[position].word
+  if word in ["fun", "spin"]:
+   find_button(panel, "Skip").pressed.emit()
+  elif word == "lid":
+   for letter in "LID":
+    await key(letter.unicode_at(0), letter)
+   await key(KEY_ENTER)
+  else:
+   var attempt: String = {"hat":"het", "dime":"dim"}.get(word, word)
+   panel.dictation_input.entry.text = attempt
+   panel.dictation_input.entry.text_changed.emit(attempt)
+   panel.dictation_input.check.pressed.emit()
+  advanced = advanced and panel.cursor == position + 1 and not panel.revealed
+ check(advanced, "Submitting or skipping advances without per-word feedback")
+ var results: Array[Dictionary] = panel.journal.spelling_check_results.duplicate(true)
+ check(results.size() == 12 and results.has({"word":"lid", "lesson":"short-i", "attempt":"lid"})
+  and results.has({"word":"hat", "lesson":"short-a", "attempt":"het"})
+  and results.has({"word":"fun", "lesson":"short-u", "attempt":""}),
+  "The journal saves normalized typed attempts, misses and skips")
+ check(panel.journal.recent_rounds.size() == rounds and panel.journal.fireflies == fireflies
+  and panel.journal.sound_count_results == sound_counts and panel.journal.placement_results == placements,
+  "The spelling check preserves practice totals and the two existing checks")
+ click(panel, "Review spellings")
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(panel.mode == "spelling_check_words" and labels.any(func(label: Label) -> bool: return label.text == "het")
+  and labels.any(func(label: Label) -> bool: return label.text == "hat")
+  and labels.any(func(label: Label) -> bool: return label.text == "Skipped"),
+  "The review shows the expected and typed spelling with skips listed separately")
+ await key(KEY_ESCAPE)
+ click(panel, "Practice Word Dictation · Short A")
+ check(panel.mode == "dictation" and panel.selected == 0,
+  "The results link to Word Dictation for the first pattern with a miss")
+ panel.open_station("lesson")
+ click(panel, "Check where to start")
+ click(panel, "Latest spelling check results")
+ click(panel, "Try again")
+ click(panel, "Start spelling check")
+ click(panel, "Skip")
+ await key(KEY_ESCAPE)
+ check(panel.journal.spelling_check_results == results,
+  "An abandoned spelling retake preserves the latest completed check")
+
 func check_goal_rules() -> void:
  var journal := Journal.new()
  journal.finish("short-a", "crossing", 3, 3, 3, 1)
@@ -1507,6 +1592,7 @@ func run() -> void:
   "A purchased beacon changes the outpost lights")
  await check_listening_check(panel)
  await check_sound_counting(panel)
+ await check_spelling_sample(panel)
  check(panel.journal.recent_rounds.size() == 2, "Only the two finished lessons appear after the listening check")
  await check_review_schedule(panel)
  var due: int = panel.journal.record("short-a").due
@@ -1576,6 +1662,8 @@ func run() -> void:
   "Progress, rewards and currency survive a fresh save load")
  check(reload.sound_count_results.size() == 12 and reload.sound_count_results == panel.journal.sound_count_results,
   "A fresh save load restores every count and skip from the sound check")
+ check(reload.spelling_check_results.size() == 12 and reload.spelling_check_results == panel.journal.spelling_check_results,
+  "A fresh save load restores spelling check attempts and skips")
  check(reload.recent_rounds.size() == finished_count and reload.recent_rounds.size() > 10
   and reload.recent_rounds.front().topic == "story-the-stuck-sled"
   and reload.recent_rounds.front().in_world,

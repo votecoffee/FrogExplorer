@@ -116,6 +116,12 @@ func _syllable_questions(index: int) -> Array[Dictionary]:
 
 func questions(mode: String, index: int) -> Array[Dictionary]:
  var result: Array[Dictionary] = []
+ if mode == "spelling_check":
+  for lesson_index in lessons.size():
+   for word: String in lessons[lesson_index].get("spelling_check", []):
+    result.append({"kind":"dictation", "lesson":lesson_index, "word":word})
+  result.shuffle()
+  return result
  if mode == "sound_check":
   for entry: Dictionary in sound_check_words:
    var lesson := lessons.find_custom(func(row: Dictionary) -> bool: return row.id == entry.lesson)

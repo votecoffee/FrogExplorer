@@ -394,6 +394,10 @@ Under **Check where to start**, choose **Sound counting check** to hear
 12 words and mark one box per sound with **Space / X**. Press **L / Y** to
 hear a word again. Results show your counts and skips, with a shortcut to
 Sound Boxes practice.
+Choose **Spelling check** from the same menu to spell 12 spoken words
+across the starter patterns. Type your answer and press **Enter**, or open
+the controller alphabet with **X**. Replay with **F6 / Y** and compare
+your answers after the check.
 In the Practice Arcade, pick a pattern and choose **Lily Pad Crossing ·
 jump onto word pads**. Move along the dock with **WASD / left stick**, then
 use **Space / X** to land on the pad with the word you heard. **F / Y**

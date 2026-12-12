@@ -2,6 +2,7 @@
   "lessons": [
     {
       "id": "short-a",
+      "spelling_check": ["hat"],
       "title": "Short A",
       "unit": "Short vowels",
       "rule": "Listen for the middle vowel in cat. In these words, a spells the vowel /æ/.",
@@ -16,6 +17,7 @@
     },
     {
       "id": "short-i",
+      "spelling_check": ["lid"],
       "title": "Short I",
       "unit": "Short vowels",
       "rule": "Listen for the middle vowel in sit. In these words, i spells the vowel /ɪ/.",
@@ -30,6 +32,7 @@
     },
     {
       "id": "short-o",
+      "spelling_check": ["pop"],
       "title": "Short O",
       "unit": "Short vowels",
       "rule": "Listen for the middle vowel in hop. In these words, o spells the short vowel you hear in hop.",
@@ -44,6 +47,7 @@
     },
     {
       "id": "short-u",
+      "spelling_check": ["fun"],
       "title": "Short U",
       "unit": "Short vowels",
       "rule": "Listen for the middle vowel in cup. In these words, u spells the vowel /ʌ/.",
@@ -58,6 +62,7 @@
     },
     {
       "id": "short-e",
+      "spelling_check": ["peg"],
       "title": "Short E",
       "unit": "Short vowels",
       "rule": "Listen for the middle vowel in bed. In these words, e spells the vowel /ɛ/.",
@@ -72,6 +77,7 @@
     },
     {
       "id": "sh",
+      "spelling_check": ["shell"],
       "title": "SH digraph",
       "unit": "Digraphs",
       "rule": "Listen to the start of ship. The letters s and h work together to spell one sound, /ʃ/.",
@@ -86,6 +92,7 @@
     },
     {
       "id": "ch",
+      "spelling_check": ["chest"],
       "title": "CH digraph",
       "unit": "Digraphs",
       "rule": "Listen to the start of chip. The letters c and h work together to spell one sound, /tʃ/.",
@@ -100,6 +107,7 @@
     },
     {
       "id": "th",
+      "spelling_check": ["thud"],
       "title": "TH digraph",
       "unit": "Digraphs",
       "rule": "Listen to the first sound in thin. Rest your tongue lightly between your teeth and let air through. In these words, th spells /θ/.",
@@ -114,6 +122,7 @@
     },
     {
       "id": "initial-blends",
+      "spelling_check": ["clap", "spin"],
       "title": "Initial blends",
       "unit": "Consonant blends",
       "rule": "Listen to the start of stop. You can hear /s/ and /t/. In a blend, each consonant keeps its own sound.",
@@ -128,6 +137,7 @@
     },
     {
       "id": "silent-e",
+      "spelling_check": ["dime", "tape"],
       "title": "Silent E",
       "unit": "Long vowels",
       "rule": "Listen to kite. The final e is silent and i spells its long sound, /aɪ/. Listen for the same change from a in cap to a in cape, and o in hop to o in hope.",

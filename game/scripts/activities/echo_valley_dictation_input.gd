@@ -7,6 +7,7 @@ var check: Button
 var letters: Button
 var keyboard: GridContainer
 var erase: Button
+var submit_label := "Check spelling"
 
 func _ready() -> void:
  add_theme_constant_override("separation", 10)
@@ -23,7 +24,7 @@ func _ready() -> void:
  entry.add_theme_font_size_override("font_size", 24)
  entry.custom_minimum_size.y = 52
  row.add_child(entry)
- check = _button(row, "Check spelling", _submit)
+ check = _button(row, submit_label, _submit)
  letters = _button(row, "Letters  ·  X", toggle_keyboard)
  keyboard = GridContainer.new()
  keyboard.name = "LetterKeyboard"
