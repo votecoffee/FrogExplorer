@@ -28,6 +28,10 @@
 
 ### Habitat allocations
 
+- [x] Give Woodland Creek a named upstream habitat and place water striders
+  in two sheltered runs. Use the lake assignment at the inlet.
+- [ ] Build out the species listed in the
+  [Woodland habitat rosters](WOODLAND_HABITATS.md#woodland-habitat-rosters).
 - [ ] Map each habitat as a named area with explicit boundaries. Reuse the
   existing habitat registry and the terrain generator's basin, shoreline,
   and channel outlines where available. Mark transitions and smaller
@@ -39,10 +43,10 @@
   of locally appropriate plants, insects, and other animals. Record which
   species are already present, which need moving, and which are missing.
 - [ ] Add allocations for habitats without their own mapped area or roster.
-  Review the creek spring, riffles, and inlet, the lake's rocky slopes and
-  ledges, and the conifer stands. Add separate allocations as Woodland
-  Marsh and its reed bed, Maple Swamp, Sphagnum Bog, and future fen and
-  cedar-swamp areas come online.
+  Review the creek spring and riffles for smaller zones, the lake's rocky
+  slopes and ledges, and the conifer stands. Add separate allocations as
+  Woodland Marsh and its reed bed, Maple Swamp, Sphagnum Bog, and future fen
+  and cedar-swamp areas come online.
 - [ ] Put the roster on the map. Assign plant colonies to suitable light,
   soil moisture, and water depths. Give animals and insects suitable
   spawn sites, shelter, and movement ranges. Record regular residents and

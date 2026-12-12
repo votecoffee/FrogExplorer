@@ -64,10 +64,28 @@ func _site_medium() -> void:
 
 func _woodland() -> void:
  var map: WoodlandWorld = game.woodland
+ const Creek = WoodlandWorld.WoodlandCreek
  var index = map.wildlife_habitats
  _check(index.region_at(Vector2.ZERO)==&"pond_marsh" and index.region_at(Vector2(0,4.35))==&"pond_meadow"
   and index.region_at(Vector2(64,-19))==&"woodland_lakeshore" and index.region_at(Vector2(-40,-26))==&"hardwood_forest",
   "Woodland Pond resolves named marsh, meadow, lakeshore and forest areas")
+ var creek_x := 31.35
+ var creek_center := Vector2(creek_x,Creek.center(creek_x))
+ var inlet := Vector2(Creek.MOUTH-.25,Creek.center(Creek.MOUTH-.25))
+ _check(index.region_at(creek_center)==&"woodland_creek"
+  and index.region_at(creek_center+Vector2(0,Creek.width(creek_x)*1.42))==&"woodland_creek"
+  and index.region_at(creek_center+Vector2(0,Creek.width(creek_x)*2.0))!=&"woodland_creek"
+  and index.region_at(inlet)==&"woodland_lakeshore",
+  "The creek habitat follows both banks and gives way to the lake at the inlet")
+ var creek_striders: Array[Node3D] = []
+ var creek_starts: Array[Vector3] = []
+ for actor in map.visitors.striders:
+  var subject: Node3D = actor.node
+  if subject.get_meta("habitat_id", &"")==&"woodland_creek":
+   creek_striders.append(subject)
+   creek_starts.append(subject.global_position)
+ var creek_surface_ok := true
+ var creek_movement := {}
  var land_ok := true
  var land_issues := {}
  var flyers_ok := true
@@ -84,6 +102,13 @@ func _woodland() -> void:
   var elapsed := float(tick)*.125
   for herd in [map.wildlife,map.lake_wildlife,map.visitors,map.land_fauna,map.small_fauna,map.edge_fauna]:
    herd._process(.125)
+  for strider_index in creek_striders.size():
+   var strider := creek_striders[strider_index]
+   var at := strider.global_position
+   var surface := map.water_level_at(at.x,at.z)
+   creek_surface_ok = creek_surface_ok and strider.is_visible_in_tree() and is_finite(surface) and absf(at.y-surface-.013)<.018
+   if at.distance_to(creek_starts[strider_index])>.20:
+    creek_movement[strider] = true
   map.frog_life.pose_at(elapsed*15.0)
   map.draw_flies(elapsed)
   for resident in map.field_guide.animals:
@@ -119,6 +144,9 @@ func _woodland() -> void:
  _check(rabbit_moves, "The lakeshore rabbit still moves on dry ground: %s → %s" % [str(first),str(rabbit.position)])
  _check(flyers_ok and dragonfly_skims, "Flying insects can cross the pond and remain above its surface")
  _check(swimmers_ok, "Fish, waterfowl, water bugs and striders remain over water")
+ _check(creek_striders.size()==2 and creek_surface_ok and creek_movement.size()==creek_striders.size()
+  and absf(creek_starts[0].y-creek_starts[1].y)>.25,
+  "Two striders patrol at the local surface of separate creek reaches at different elevations")
  _check(squirrel_forages, "The shoreline squirrel can still reach its acorn")
 
 func _run() -> void:

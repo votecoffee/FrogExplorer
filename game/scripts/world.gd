@@ -202,6 +202,9 @@ func _ready():
  wildlife_habitats.terrain_at = _woodland_surface
  wildlife_habitats.water_at = _wildlife_water_at
  wildlife_habitats.bed_at = func(point: Vector2) -> float: return ground_height(point.x,point.y)
+ # The upstream reach includes its banks. At the inlet the lake takes over.
+ wildlife_habitats.register_region(&"woodland_creek","rocky_creek",func(point: Vector2) -> bool:
+  return point.x<WoodlandCreek.MOUTH-4.0 and WoodlandCreek.bank_distance(point)<1.55)
  wildlife_habitats.read_regions()
  expansion.wildlife_habitats = wildlife_habitats
  _pond(_woodland_surface)
@@ -261,6 +264,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  visitors.terrain_at = expansion.terrain_pose
  visitors.shoreline_at = WoodlandExpansion.shoreline_at
  visitors.dry_at = wildlife_ground_dry
+ visitors.water_at = _wildlife_water_at
  visitors.lake_center = WoodlandExpansion.LAKE_CENTER
  add_child(visitors)
  land_fauna = WoodlandLandFauna.new()

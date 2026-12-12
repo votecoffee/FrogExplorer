@@ -9,8 +9,37 @@ or shore transitions retain those phases.
 
 The shipped [habitat map](../game/data/woodland_habitats.json) marks the
 starting pond marsh and meadow and the Woodland Lake shoreline and basin.
-The rest of the map uses the hardwood forest assignment. The area categories
-are informed by [New York's descriptions of ecological communities](https://gisservices.dec.ny.gov/gis/erm/naturalHeritageCommunities.html).
+Woodland Creek uses the generated channel and banks for its boundary, with
+the inlet assigned to the lake. The rest of the map uses the hardwood
+forest assignment. [New York ecological communities](https://gisservices.dec.ny.gov/gis/erm/naturalHeritageCommunities.html)
+
+## Woodland habitat rosters
+
+These rosters list selected encounters already on the map and the next
+placements drawn from the [Western New York native species inventory](WESTERN_NY_NATIVE_SPECIES.md).
+
+| Current area | Current encounters | Next placement |
+| --- | --- | --- |
+| `pond_marsh` | Tussock sedge, broadleaf cattail, northern blue flag and pickerelweed in the shallows. Common green darners above open pockets and green frogs at the waterline. | Put Eastern forktails on stems beside open water. Give painted turtles basking logs at the boundary of shallow and open water. |
+| `pond_meadow` | New England aster, monarchs and cottontails along the grassy pond-side edge. | Use little bluestem and butterfly weed on sunny dry ground, common milkweed in open patches, and Virginia mountain mint in moist swales. Pair bumble bees with summer flowers and monarch larvae with milkweed. |
+| `woodland_creek` | Water striders in sheltered runs, American water-willow in shallows, and scouring rush, sedges, sensitive fern and red-osier dogwood along the banks. | Put ebony jewelwings on vegetation over shaded runs. Check depth and route continuity before adding creek chubs to a pool. |
+| `woodland_lakeshore` | Floating leaves in sheltered coves, yellow perch in open water, and water striders and belted kingfishers along the edge. | Keep open feeding lanes and extend submerged plant cover where the inlet gives way to still water. Place mudpuppies under rock or submerged wood if added. |
+| `hardwood_forest` | Sugar maple, eastern hemlock, American beech, Christmas fern, eastern chipmunks and downy woodpeckers. | Place a fish-free seasonal pool in a shaded hollow, with a spring breeding route for spotted salamanders through adjacent forest cover. Pair toothwort with West Virginia white butterflies in mature woods. |
+
+### Planned areas
+
+| Area | Where to allocate it | First roster |
+| --- | --- | --- |
+| Woodland Marsh and its reed bed | Use the open marsh basin and mark the reed bed as a smaller zone. Leave open water alongside dense stems. | Softstem bulrush, broadleaf cattail, marsh marigold, black chokeberry and flooded black willow. Use Eastern pondhawks over openings and red-winged blackbirds in tall stems. |
+| Maple Swamp | Use the wooded basin, shaded standing water, and dry root mounds. | Red maple and sensitive fern with Allegheny vine on deadfall at brighter margins. Give wood ducks sheltered openings with cavity trees and gray treefrogs shrubs above the water. |
+| Sphagnum Bog | Use the peat basin with open mats, hummocks, and a wooded margin. | Purple pitcher plant, round-leaved sundew, small cranberry and leatherleaf on mats. Give four-toed salamanders moss-covered pool edges connected to moist woodland. |
+| Mineral-fed fen and cedar swamp | Place a separate calcareous seep and sedge opening next to cedar shade. | Northern white cedar in the woods, Kalm’s lobelia in wet openings, and small white lady’s slipper as an occasional flowering encounter. Use white turtlehead and Baltimore checkerspot together along moist, sunny edges. |
+| Native Meadow | Keep an open grassland core, with dry rises, damp swales, and part-shaded edges. | Extend the pond meadow roster with wild bergamot and asters in sun, spotted Joe-Pye weed and boneset in swales, and bottlebrush grass at the shade edge. Use bobolinks seasonally in a broad enough grassland interior. |
+| Great Lakes shoreline | Give the map edge distinct sand and cobble strand, dune and backshore, coastal marsh, and offshore water. | American beachgrass on shifting sand, eastern cottonwood behind it, ring-billed gulls on the shoreline, common terns over nearshore water, and occasional piping plovers on quiet sparse beach. |
+
+The Woodland Marsh, Maple Swamp, and Sphagnum Bog allocations can use
+the wetland generator’s basin and bog outline checks when that terrain is
+integrated. Give each NPC room for its full patrol in suitable cover.
 
 ## Designate an area
 
@@ -44,4 +73,6 @@ With the Windows Godot executable and installed game path, run
 ```
 
 The smoke checks a flooded strip, a concave habitat boundary, translated
-terrain, and several complete patrol cycles in the real Woodland scene.
+terrain, and several complete patrol cycles in the real Woodland scene. It
+also checks the creek-to-lake transition and the two water strider patrols
+at different creek elevations.

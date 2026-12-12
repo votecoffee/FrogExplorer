@@ -2,6 +2,7 @@ extends "res://scripts/woodland_animal_rig.gd"
 
 const Sprites = preload("res://scripts/woodland_insect_sprites.gd")
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
+const Creek = preload("res://scripts/woodland_creek.gd")
 const SWALLOWTAIL_HOMES := [Vector2(3.45,1.27),Vector2(-2.48,3.12),Vector2(.88,-2.95),Vector2(38.4,-14.8)]
 const SALAMANDER_HOMES := [Vector2(-3.41,3.75),Vector2(3.13,-2.25),Vector2(28.4,-14.9)]
 const STRIDER_HOMES := [Vector2(-1.59,.63),Vector2(-.98,1.19),Vector2(.39,1.12),
@@ -33,6 +34,7 @@ const MUSKRAT_DIVE_TRAVEL := 1.25
 var terrain_at: Callable
 var shoreline_at: Callable
 var dry_at: Callable
+var water_at: Callable
 var lake_center: Vector2
 var frog_positions := PackedVector3Array()
 var herons: Array[Dictionary] = []
@@ -55,8 +57,12 @@ func _ready() -> void:
  var strider_texture := Sprites.strider_sheet()
  for home in STRIDER_HOMES:
   _strider(home,.18,strider_texture)
- for angle: float in [2.82,2.90,-2.66,-2.75]:
+ for angle: float in [2.82,-2.66]:
   _strider(_lake_point(angle,.87),.38,strider_texture)
+ # Shallow pockets along the sides of the runs between the ledges.
+ for reach in [Vector2(23.8,.48),Vector2(31.35,-.48)]:
+  var home := Vector2(reach.x,Creek.center(reach.x)+Creek.width(reach.x)*reach.y)
+  _strider(home,.17,strider_texture)
  _process(0.0)
 
 func _heron(angle: float) -> void:
@@ -722,7 +728,10 @@ func _skate_striders(delta: float) -> void:
     frame = mini(Sprites.STRIDER_STROKES-1,floori(hop*Sprites.STRIDER_STROKES))
     if lift>0.0:
      frame += Sprites.STRIDER_STROKES
-  insect.position = Vector3(point.x,.013+lift,point.y)
+  var surface: float = water_at.call(point)
+  if not is_finite(surface):
+   surface = water_at.call(actor.home)
+  insect.position = Vector3(point.x,(surface if is_finite(surface) else 0.0)+.013+lift,point.y)
   _face(insect,heading)
   actor.sprite.frame = frame
 
