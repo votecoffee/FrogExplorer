@@ -52,6 +52,93 @@ def reserved():
     return words
 
 
+def validate_focus(focus, known, core):
+    """A focused route has one decision. Its initial and follow-up prompts stay together."""
+    require(focus["version"] == 1, "Focused check version")
+    kinds = {
+        "play": {"play"}, "mapping": {"read", "spell"}, "pattern": {"read", "spell"},
+        "join": {"read", "spell"}, "ownership": {"meaning", "spell"}, "recall": {"read", "spell"},
+    }
+    expected = {
+        "O08": ("play", "last middle"), "LC": ("mapping", "c"), "LK": ("mapping", "k"),
+        "LQ": ("mapping", "qu"), "F016": ("pattern", "initial final"),
+        "F073": ("pattern", "aw au"), "F089": ("join", "join"),
+        "F109": ("ownership", "one many plural"),
+        "F124": ("recall", "said was does have some the is has"),
+        "F125": ("recall", "could would should people enough friend"),
+    }
+    expected_keys = {parent + "." + part for parent, (_, parts) in expected.items() for part in parts.split()}
+    require(set(focus["routes"]) == expected_keys, "Incomplete focused routes")
+    held = set(re.findall(r"^\| (O\d\d|L[A-Z]|F\d{3}) \| [^|]+ \| Hold \|",
+                          (DOC / "lesson-audit.md").read_text(encoding="utf-8"), re.M))
+    deferred = focus["review_only"]
+    require(len(held) == 52 and len(deferred) == len(set(deferred)) and
+            set(deferred) == held - set(expected) and held <= known, "Unresolved audit decisions")
+    distinct = set()
+    option_bases = set()
+    examples = set()
+    cards = focus["review_cards"]
+    require(set(cards) == set(deferred), "Missing observation card")
+    for code, card in cards.items():
+        require(set(card) == {"look", "teach", "apply"} and
+                all(isinstance(s, str) and s.strip() for s in card.values()), code + " observation card")
+        taught = tokens(" ".join(card.values()).replace("’", "'"))
+        own = {p if isinstance(p, str) else p["word"] for form in core[code].values()
+               for prompts in form.values() for p in prompts}
+        require(not taught & own, f"{code} observation card leaks {sorted(taught & own)}")
+        examples.update(taught)
+    for key, entry in focus["routes"].items():
+        parent, feature = key.split(".")
+        kind = entry["kind"]
+        require(kind == expected[parent][0] and set(entry["forms"]) == {"A", "B"}, key)
+        require(all(isinstance(entry[k], str) and entry[k].strip()
+                    for k in ("title", "teach", "transfer", "criterion")), key)
+        examples.update(tokens((entry["teach"] + " " + entry["transfer"]).replace("’", "'")))
+        for form in entry["forms"].values():
+            require(set(form) == kinds[kind], key + " directions")
+            for direction, prompts in form.items():
+                require(len(prompts) == (1 if kind == "recall" else 2), key + " prompt count")
+                for item in prompts:
+                    word, cue = item["word"], item["cue"]
+                    require(isinstance(word, str) and word.strip() and isinstance(cue, str) and cue.strip(), key)
+                    if direction == "spell" and kind != "mapping":
+                        require(word in cue.split(), key + " context")
+                    if kind == "play":
+                        require(word.startswith(feature.capitalize() + " sound in "), key + " position")
+                    if kind == "mapping":
+                        require(word.lower() == feature, key + " changed mapping")
+                        if direction == "spell":
+                            word = item.get("example", "")
+                            require(word.startswith(feature) and f"“{word}”" in cue, key + " word context")
+                    if kind == "recall":
+                        require(word == feature, key + " different word")
+                    if kind == "join":
+                        require(len(item["parts"]) == 2 and all(item["parts"]) and
+                                "".join(item["parts"]) == word, key + " parts")
+                    if kind == "pattern":
+                        match = {"initial": word.startswith("sh"), "final": word.endswith("sh"),
+                                 "aw": "aw" in word, "au": "au" in word}
+                        require(match[feature], key + " feature mismatch")
+                    if kind == "ownership":
+                        if direction == "meaning":
+                            options = item["options"]
+                            require(len(set(options)) == len(options) == 3 and
+                                    item["answer"] in options and "___" in word, key + " choices")
+                            word = item["answer"]
+                            base = word.rstrip("'")[:-1].rstrip("'")
+                            require(set(options) == {base+"s", base+"'s", base+"s'"}, key + " distractors")
+                        ending = {"one": "'s", "many": "s'", "plural": "s"}[feature]
+                        require(word.endswith(ending) and (feature != "plural" or "'" not in word), key + " answer")
+                        base = word[:-len(ending)]
+                        require(base.isalpha() and base not in option_bases, key + " repeated noun")
+                        option_bases.add(base)
+                    if kind != "recall" and not (kind == "mapping" and direction == "read"):
+                        require(word.lower() not in distinct, key + " reused target " + word)
+                        distinct.add(word.lower())
+    leaked = examples & distinct
+    require(not leaked, f"Focused prompt in a teaching card {sorted(leaked)}")
+
+
 def validate(course, bank):
     require(course["version"] == bank["version"] == 1, "Unsupported course version")
     groups = course["groups"]
@@ -132,7 +219,11 @@ def validate(course, bank):
             cue = d[f]
             require(d["lesson"] in seen and cue["read"] and
                     cue["spell"] in cue["context"].lower().split(), d["id"])
-    return f"{len(groups)} groups, {len(known)} teaching targets, {len(targets)} core words, {len(novel)} invented words, 55 contrasts"
+    focus = bank["focus"]
+    validate_focus(focus, known, bank["words"])
+    return (f"{len(groups)} groups, {len(known)} teaching targets, {len(targets)} core words, "
+            f"{len(novel)} invented words, 55 contrasts, {len(focus['routes'])} focused checks, "
+            f"{len(focus['review_cards'])} observation cards")
 
 
 def main():

@@ -18,6 +18,36 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
+def focused_overlap(focus, targets, pools):
+    """Keep the reviewed 1,000-word baseline separate from the additional practice text."""
+    teaching = defaultdict(set)
+    for key, route in focus["routes"].items():
+        for word in words(route["teach"] + " " + route["transfer"]):
+            teaching[word].add(key)
+    for key, card in focus["review_cards"].items():
+        for word in words(" ".join(card.values())):
+            teaching[word].add(key)
+    # Restrict the comparison to complete pattern and joining words. Choice sentences,
+    # play, letter tasks and intentional same-word recall require different evidence.
+    prompts = {}
+    for key, route in focus["routes"].items():
+        if route["kind"] not in {"pattern", "join"}:
+            continue
+        for form, tasks in route["forms"].items():
+            for direction, items in tasks.items():
+                for i, item in enumerate(items):
+                    prompts[item["word"]] = f"{key}.{form}.{direction}.{i}"
+    return {
+        "core_in_card_text": {w: sorted(teaching[w]) for w in sorted(teaching.keys() & targets.keys())},
+        "pattern_and_join_count": len(prompts),
+        "pattern_and_join_in_card_text": sorted(prompts.keys() & teaching.keys()),
+        "pattern_and_join_in_core": {w: targets[w] for w in sorted(prompts.keys() & targets.keys())},
+        "pattern_and_join_in_earlier_pools": {
+            name: sorted(prompts.keys() & pool) for name, pool in pools.items()
+        },
+    }
+
+
 def analyze():
     content = read(DOC / "course.json")
     checks = read(DOC / "checks.json")
@@ -91,7 +121,11 @@ def analyze():
         "inputs": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in
                    (DOC / "course.json", DOC / "checks.json", DATA / "echo_valley_lessons.json",
                     DATA / "echo_valley_stories.json")},
+        "base_checks_sha256": hashlib.sha256((json.dumps(
+            {k: v for k, v in checks.items() if k != "focus"}, indent=2, ensure_ascii=False
+        ) + "\n").encode()).hexdigest(),
         "targets": len(targets), "pools": results, "same_word_in_contrast": cases,
+        "focus": focused_overlap(checks["focus"], targets, pools),
         "B_in_earlier_practice": orders, "selected_literal_spellings": contrasts,
         "invented_label_lessons": sorted(checks["novel"]),
         "note": "Exact matches flag possible exposure only. No player history, timing, pronunciation, family similarity or effectiveness is inferred."

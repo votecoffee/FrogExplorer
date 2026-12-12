@@ -31,9 +31,20 @@ class PhonicsAuditTests(unittest.TestCase):
             self.assertEqual(pool["total"], pool["A"] + pool["B"])
         self.assertEqual(audit.words("Kate's KATE’S cat cats yo-yo."), {"kate's", "cat", "cats", "yo-yo"})
 
+    def test_focused_comparisons_preserve_the_original_pools(self):
+        focus = self.report["focus"]
+        self.assertEqual(focus["pattern_and_join_count"], 40)
+        self.assertEqual(focus["pattern_and_join_in_card_text"], [])
+        self.assertEqual(focus["pattern_and_join_in_core"]["napkin"], "F089.A.spell.0")
+        self.assertEqual(len(focus["pattern_and_join_in_core"]), 8)
+        self.assertTrue(all(ref.startswith("F089.") for ref in focus["pattern_and_join_in_core"].values()))
+        self.assertIn("F124.has", focus["core_in_card_text"]["has"])
+        pools = dict(focus["pattern_and_join_in_earlier_pools"])
+        self.assertEqual(set(pools.pop("other routes combined")), set().union(*pools.values()))
+
     def test_baseline_findings(self):
         hashes = self.report["inputs"]
-        if (hashes["course.json"], hashes["checks.json"]) != (
+        if (hashes["course.json"], self.report["base_checks_sha256"]) != (
             "32c6bc091fcfbb7f11c2d9dc2e97fa231de3de0c8bde552214276ebe3a5556d9",
             "e268af54b828bda03506727bb796b8fa9a6683fbc20c16be50d3916c251d7e69",
         ):

@@ -1,5 +1,7 @@
 # Echo Valley phonics fieldbook
 
+**Focused checks are available.** Use the [helper sheets and decision guide](focused-checks.md) for O08, LC, LK, LQ, F016, F073, F089, F109 and individual F124–125 words. The fieldbook uses these narrower prompts when you select the lesson. For 42 other lessons flagged in the audit, use the observation and practice card. These directions take precedence over the general pair rule and the older tables below.
+
 **Before using a placement result**, see the [lesson audit](lesson-audit.md) and [current roadmap](roadmap.md). Each target has teaching material and a check, but some checks sample only one alternative or use different spellings across forms. Use the result as a conversation starter. Version 1 spans the 46 groups in the [sound and spelling inventory](phonics-coverage.md). The course is an original English word-reading and spelling curriculum. The 120 lesson numbers in the [Open Source Phonics index](https://www.opensourcephonics.org/120-lessons/) serve as a scope comparison. English dialects differ, and individual words can have additional spellings and pronunciations.
 
 ## Start in one sitting
@@ -74,7 +76,8 @@ For a letter prompt, supply its sound in the listed word. Accept a plausible spe
 | O | Different or unclear error. Check that component separately. |
 | S | Skipped, inaccessible, predicted by an aid or cued before the attempt. No inference. |
 | R | Seen, modeled or rehearsed. Useful practice only. |
-| H then H | Suggest only the affected direction when the same feature was difficult twice. For a different feature mark O on the second turn. |
+| C or M | In F089 check the component separately for C. In F109 check the meaning separately for M. Keep the original decision open. |
+| H then H | For eligible checks suggest only the affected direction when the same feature was difficult twice in one form. For a different feature mark O on the second turn. Observation cards and individual word memory use family choice. |
 | H then I, O, S, R or no response | Keep open for a later observation. Preserve earlier choices. |
 | P | Shared play invitation. Describe what happened without a score. |
 
