@@ -87,6 +87,29 @@ func label(text,size=18,color=Color(.9,.94,.83)):
 func panel():
  var n=PanelContainer.new();var style=StyleBoxFlat.new();style.bg_color=Color(.025,.08,.065,.88);style.corner_radius_top_left=14;style.corner_radius_top_right=14;style.corner_radius_bottom_left=14;style.corner_radius_bottom_right=14;style.content_margin_left=18;style.content_margin_right=18;style.content_margin_top=12;style.content_margin_bottom=12;n.add_theme_stylebox_override("panel",style);return n
 
+func make_menu_button() -> Button:
+ var button := Button.new()
+ button.name = "OpenGameMenu"
+ button.text = "Menu  ·  Esc"
+ button.custom_minimum_size = Vector2(118, 32)
+ button.focus_mode = Control.FOCUS_NONE
+ button.tooltip_text = "Open the game menu with Esc or Start"
+ button.add_theme_font_size_override("font_size", 17)
+ for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+  button.add_theme_color_override(state, Color("#1b2519"))
+ var normal := StyleBoxFlat.new()
+ normal.bg_color = Color("#f0cf8e")
+ normal.set_corner_radius_all(6)
+ var hover := normal.duplicate() as StyleBoxFlat
+ hover.bg_color = normal.bg_color.lightened(.20)
+ var pressed := normal.duplicate() as StyleBoxFlat
+ pressed.bg_color = normal.bg_color.darkened(.14)
+ button.add_theme_stylebox_override("normal", normal)
+ button.add_theme_stylebox_override("hover", hover)
+ button.add_theme_stylebox_override("pressed", pressed)
+ button.pressed.connect(open_menu)
+ return button
+
 func _ready():
  var root=Control.new();root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);root.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(root)
  var brand=panel();brand.position=Vector2(22,20);root.add_child(brand);var box=VBoxContainer.new();brand.add_child(box)
@@ -95,11 +118,7 @@ func _ready():
  var links:=HBoxContainer.new()
  box.add_child(links)
  if open_menu.is_valid():
-  menu_button=Button.new()
-  menu_button.text="Menu"
-  menu_button.focus_mode=Control.FOCUS_NONE
-  menu_button.tooltip_text="Open the game menu with Esc or Start"
-  menu_button.pressed.connect(open_menu)
+  menu_button=make_menu_button()
   links.add_child(menu_button)
  if open_players.is_valid():
   player_button=Button.new()

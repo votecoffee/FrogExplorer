@@ -163,7 +163,8 @@ Linux equivalents are `--host 24970` and `--join 192.168.1.20:24970`.
 
 ## Controls
 
-Click **Menu**, press **Esc**, or press **Start** on your assigned controller.
+Click the gold **Menu** button at the upper left, press **Esc**, or press
+**Start** on your assigned controller. The button is also visible in split screen.
 Choose **Travel** to browse places, open your **Favorites** or **Recent
 destinations**, jump to the **Activities** filter, pick a random
 destination, or return to Woodland Pond. **Back to Travel** returns to the

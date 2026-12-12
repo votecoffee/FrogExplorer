@@ -69,7 +69,8 @@ func _run() -> void:
  var menu = game.game_menu
  _check(not menu.visible and game.hud.find_child("KeyboardLegend", true, false) == null,
   "The keyboard legend is absent during gameplay")
- _check(game.hud.menu_button.visible, "The HUD offers a clickable Menu")
+ _check(game.hud.menu_button.is_visible_in_tree() and game.hud.menu_button.text == "Menu  ·  Esc",
+  "The solo HUD has a visible Menu button labeled with its shortcut")
  await _key(KEY_ESCAPE)
  _check(menu.visible and menu.screen == "menu" and game.pilot.paused, "Esc opens the menu and pauses the frog")
  await _key(KEY_DOWN)
@@ -171,6 +172,11 @@ func _run() -> void:
  await _pad(40, JOY_BUTTON_START)
  _check(game.party.join_local(41), "Start a local second player")
  var other: Node3D = game.party.local_records()[1].slot
+ _check(not game.hud.menu_button.is_visible_in_tree() and game.party.split_menu_button.is_visible_in_tree(),
+  "Split-screen has its own visible Menu button")
+ game.party.split_menu_button.pressed.emit()
+ _check(menu.visible and menu.owner_slot == game, "The split-screen Menu button opens the primary player's menu")
+ await _key(KEY_ESCAPE)
  await _pad(41, JOY_BUTTON_START)
  _check(menu.visible and menu.owner_slot == other and other.pilot.paused and not game.pilot.paused,
   "Start pauses the controller's own frog in split screen")
@@ -184,6 +190,8 @@ func _run() -> void:
  await process_frame
  await process_frame
  _check(not menu.visible, "Disconnecting the menu's controller closes its overlay")
+ _check(game.hud.menu_button.is_visible_in_tree() and not game.party.split_menu_button.is_visible_in_tree(),
+  "Returning to solo play shows the solo Menu button again")
  await _pad(40, JOY_BUTTON_START)
  _check(menu.visible, "Player 1 can open the menu after Player 2 leaves")
  await _pad(40, JOY_BUTTON_START)

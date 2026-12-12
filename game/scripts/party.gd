@@ -10,6 +10,7 @@ var lan
 var canvas:CanvasLayer
 var panels:Array[Dictionary]=[]
 var split_root:Control
+var split_menu_button:Button
 var menu:PanelContainer
 var address:LineEdit
 var status_label:Label
@@ -25,6 +26,7 @@ func _ready():
  Input.joy_connection_changed.connect(_connection)
  canvas=CanvasLayer.new();canvas.layer=3;add_child(canvas)
  split_root=Control.new();split_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);split_root.mouse_filter=Control.MOUSE_FILTER_IGNORE;canvas.add_child(split_root)
+ split_menu_button=game.hud.make_menu_button();split_menu_button.position=Vector2(12,12);canvas.add_child(split_menu_button)
  _menu()
  lan=load("res://scripts/lan.gd").new();lan.name="Lan";lan.party=self;lan.game=game;add_child(lan)
  _layout()
@@ -159,6 +161,7 @@ func _layout():
   split_root.remove_child(view.container);view.container.queue_free()
  panels.clear()
  var locals=local_records();game.hud.visible=locals.size()==1
+ split_menu_button.visible=locals.size()>1
  get_viewport().audio_listener_enable_3d=locals.size()==1
  if locals.size()==1:
   game.camera_rig.reparent(game);game.camera_rig.set_process(true);game.camera_rig.make_current()
@@ -169,7 +172,7 @@ func _layout():
    viewport.msaa_3d=Viewport.MSAA_DISABLED;viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
    viewport.audio_listener_enable_3d=r.index==0;container.add_child(viewport)
    var camera=r.slot.camera_rig;camera.reparent(viewport);camera.set_process(true);camera.make_current();camera.initialized=false
-   var overlay=Label.new();overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE;overlay.position=Vector2(12,12);overlay.add_theme_font_size_override("font_size",16)
+   var overlay=Label.new();overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE;overlay.position=Vector2(12,52 if r.index==0 else 12);overlay.add_theme_font_size_override("font_size",16)
    overlay.add_theme_color_override("font_outline_color",Color(.01,.02,.01));overlay.add_theme_constant_override("outline_size",5);container.add_child(overlay)
    var encounter: Label = r.slot.hud.make_encounter_label(container)
    panels.append({"container":container,"viewport":viewport,"camera":camera,"label":overlay,"encounter":encounter,"record":r})
