@@ -77,6 +77,7 @@ The authored deer, cottontail, and kingfisher models also use field references
 for [white-tailed deer](https://mdc.mo.gov/discover-nature/field-guide/white-tailed-deer),
 [eastern cottontail](https://mdc.mo.gov/discover-nature/field-guide/eastern-cottontail-cottontail-rabbit),
 and [belted kingfisher](https://www.allaboutbirds.org/guide/Belted_Kingfisher/lifehistory).
+The revised doe silhouette also uses a [U.S. Fish and Wildlife Service field photo](https://www.fws.gov/media/white-tailed-deer-16).
 
 The new woodland visitors use authored models or procedural sprites. References
 for those designs and behaviors include the [Cornell Lab of Ornithology's great

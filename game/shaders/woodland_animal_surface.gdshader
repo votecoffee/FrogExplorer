@@ -17,6 +17,8 @@ uniform bool painted_turtle_head = false;
 uniform bool opossum_coat = false;
 uniform bool opossum_tail = false;
 uniform float tail_bend = 0.0;
+uniform bool deer_throat = false;
+uniform bool cottontail_coat = false;
 uniform bool chickadee_cheeks = false;
 uniform float fish_bend = 0.0;
 
@@ -92,6 +94,20 @@ void fragment() {
    float pale = smoothstep(0.57, 0.81, guard);
    float dark = 1.0 - smoothstep(0.19, 0.43, guard);
    tone *= 1.0 - 0.17 * dark + 0.23 * pale;
+  }
+  if (deer_throat) {
+   float around = abs(fract(UV.x + 0.5) - 0.5);
+   float bib = smoothstep(0.325, 0.403, around + 0.021 * sin(UV.y * 15.0));
+   bib *= 1.0 - smoothstep(0.10, 0.25, UV.y);
+   tone = mix(tone, vec3(0.80, 0.72, 0.60) * (0.89 + 0.17 * tips), bib * 0.89);
+  }
+  if (cottontail_coat) {
+   float around = abs(fract(UV.x + 0.5) - 0.5);
+   float shoulder = 1.0 - smoothstep(0.24, 0.48, around);
+   float nape = smoothstep(0.025, 0.16, UV.y) * (1.0 - smoothstep(0.27, 0.43, UV.y));
+   float grizzle = fur_grain(UV * vec2(124.0, 81.0));
+   tone = mix(tone, vec3(0.41, 0.245, 0.15) * (0.83 + 0.34 * tips), nape * shoulder * 0.48);
+   tone *= 1.0 - shoulder * 0.22 * smoothstep(0.58, 0.81, grizzle);
   }
  } else if (surface_type == 1) {
   vec2 tile = UV * vec2(26.0, 106.0) * pattern_scale;
