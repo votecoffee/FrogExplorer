@@ -74,7 +74,7 @@ A practice goal is optional and saves locally. Choose a pattern, one of four act
 
 ## Next milestones
 
-1. **Evaluate speech feedback.** Build on the paired Pasketti and OpenPronounce comparison by testing microphone recordings from different readers, including blends, minimal pairs, pseudowords, and longer words. Measure response time and memory on the Pi before allowing model output to affect progress. Retain manual review and a no-microphone route.
+1. **Evaluate speech feedback.** Use the [offline benchmark](ECHO_VALLEY_SPEECH.md#offline-benchmark) with microphone recordings from different readers, including blends, minimal pairs, pseudowords, and longer words. Run the same set on the Pi and compare response time and peak memory before allowing model output to affect progress. Retain manual review and a no-microphone route.
 2. **Expand instruction and placement.** Add more word-part patterns and connected reading tied to those spellings. Expand the samples and add follow-up practice that can be revisited after repeating a check.
 3. **Move more practice into the outpost.** Build on Lily Pad Crossing, Word Forge, Story Walk, and the Lantern Lookout repair with more practice routes and destinations. Keep the lesson panel available for quick access.
 4. **Extend the curriculum.** Continue through vowel teams, r-controlled vowels, more complex spellings, syllable types, morphology, fluency, and comprehension. Add new regions after the lesson and speech workflows are useful on their own.

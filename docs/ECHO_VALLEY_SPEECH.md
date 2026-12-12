@@ -41,7 +41,38 @@ $env:FROG_SPEECH_OPENPRONOUNCE_MODEL = (Resolve-Path .local/openpronounce-model)
 
 Use the `speech_openpronounce_model` key in `.local/settings.json` to remember its absolute path. The same environment variable works on Linux. Set `FROG_SPEECH_PYTHON` to the environment containing the chosen recognizers.
 
-## Windows comparison
+## Offline benchmark
+
+From the source checkout, run the benchmark with the same local settings or environment variables used by the launcher. The default suite uses twelve bundled synthetic clips covering minimal pairs, blends, pseudowords, and two- and three-syllable words. Use an existing local directory for the output.
+
+```text
+python scripts/benchmark_echo_valley_speech.py --output .local/speech-controls.json
+```
+
+Use `--backend openpronounce` or `--backend pasketti` to test one model. Each clip and recognizer runs in a fresh worker. The JSON reports the decoded sounds, exact matches against the supplied reference, and separate counts for silence, invalid audio, timeouts, and worker errors. The summary gives median wall time including process startup, maximum peak resident memory, and results by group. A timeout has a wall time in its clip row. Group latency and memory summaries use completed recognizer responses. `--timeout` sets the limit in seconds per clip and model. The command writes results and exits with status 1 if a clip is invalid or a worker fails or times out.
+
+To evaluate your own microphone recordings, save a local JSON manifest like this and pass it with `--manifest samples.json`. Use 16-bit mono or stereo PCM WAVs up to 8.5 seconds long. Relative WAV paths are resolved from the manifest folder. Sample IDs must be unique. Multiple expected IPA strings let you record accepted pronunciation variants for a clip.
+
+```json
+[
+  {
+    "id": "speaker01-cat",
+    "group": "minimal-pairs",
+    "wav": "recordings/speaker01-cat.wav",
+    "expected": "k æ t"
+  },
+  {
+    "id": "speaker01-unpacking",
+    "group": "multisyllable",
+    "wav": "recordings/speaker01-unpacking.wav",
+    "expected": ["ʌ n p æ k ɪ ŋ", "ə n p æ k ɪ ŋ"]
+  }
+]
+```
+
+The report includes your sample IDs, group labels, and expected and decoded sounds. Use anonymous IDs for participant recordings. The report excludes WAV and model paths, plus the audio itself. Keep recordings and benchmark reports local. Choose a new output filename for each run.
+
+## Earlier Windows comparison
 
 Both recognizers received the same waveform in each of 20 paired trials. The set contained 12 synthesized lesson words, six extra synthesized controls covering a blend, longer words and pseudowords, and two public recordings. An exact match compares the phone symbols after removing spaces, stress marks, length marks and tie bars. The two recognizers matched both public recordings of [cat](https://commons.wikimedia.org/wiki/File:En-us-cat.ogg) and [ship](https://commons.wikimedia.org/wiki/File:En-us-ship.ogg) by Dvortygirl.
 

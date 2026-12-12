@@ -476,6 +476,8 @@ model load. **Compare both** runs two recognizers on the latest take and shows
 the OpenPronounce reading first. **Cancel analysis** keeps the takes and any
 result already shown.
 See the [speech setup](docs/ECHO_VALLEY_SPEECH.md).
+The source checkout includes an [offline speech benchmark](docs/ECHO_VALLEY_SPEECH.md#offline-benchmark)
+for running both models on bundled controls or local recordings.
 See the [Echo Valley roadmap](docs/ECHO_VALLEY_ROADMAP.md) for the next milestones.
 
 Lily Code Garden opens each new board with a **Goal** and an empty Python
