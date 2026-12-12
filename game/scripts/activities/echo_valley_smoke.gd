@@ -1274,22 +1274,25 @@ func check_focused_pattern_course(panel: Control, path: String) -> void:
  panel.journal = saved
  panel.open_station("lesson")
 
-func check_focused_menu_navigation(panel: Control) -> void:
+func check_focused_menu_navigation(panel: Control, applications := false) -> void:
  panel.open_station("lesson")
  click(panel, "Word Study Course")
- click(panel, "Focused checks")
+ click(panel, "Word applications" if applications else "Focused checks")
  await process_frame
  var scroll := panel.body.get_parent() as ScrollContainer
  var entries: Array[Node] = panel.body.find_children("*", "Button", false, false)
- check(entries.size() >= 29 and entries.size() == panel.journal.course.catalog.focused_checks.size(),
-  "The game lists the published pattern batch and joining check")
+ var catalog = panel.journal.course.catalog
+ var count: int = catalog.focused_checks.keys().filter(func(id: String) -> bool: return catalog.is_application(id) == applications).size()
+ var title := "word applications" if applications else "focused checks"
+ check(entries.size() >= (22 if applications else 29) and entries.size() == count,
+  "The game lists all published %s" % title)
  if entries.size() < 2:
   return
  var visited: Array[Node] = [panel.get_viewport().gui_get_focus_owner()]
  for index in range(1, entries.size()):
   await pad(JOY_BUTTON_DPAD_DOWN)
   visited.append(panel.get_viewport().gui_get_focus_owner())
- check(visited == entries and scroll.scroll_vertical > 0, "The D-pad visits all %d focused checks and scrolls" % entries.size())
+ check(visited == entries and scroll.scroll_vertical > 0, "The D-pad visits all %d %s and scrolls" % [entries.size(), title])
  var last_title: String = entries.back().text
  var preceding_title: String = entries[entries.size() - 2].text
  await pad(JOY_BUTTON_A)
@@ -1297,8 +1300,9 @@ func check_focused_menu_navigation(panel: Control) -> void:
   "The last off-screen entry opens the form from the controller")
  await pad(JOY_BUTTON_B)
  var focus := panel.get_viewport().gui_get_focus_owner() as Button
- check(panel.mode == "course_focused" and focus != null and focus.text == last_title and scroll.scroll_vertical > 0,
-  "Back restores the chosen check and brings it back into view")
+ var mode := "course_applications" if applications else "course_focused"
+ check(panel.mode == mode and focus != null and focus.text == last_title and scroll.scroll_vertical > 0,
+  "Back restores the chosen entry and brings it back into view")
  await key(KEY_UP)
  focus = panel.get_viewport().gui_get_focus_owner() as Button
  check(focus != null and focus.text == preceding_title, "Keyboard arrows can continue from the restored check")
@@ -1491,6 +1495,79 @@ func check_ownership_course(panel: Control, path: String) -> void:
   and state.choose_written_option("frogs") and state.open_ownership_key(state.next_prompt())
   and state.confirm_ownership_meaning() and not state.mark("H") and state.mark("I") and state.finish(1234),
   "An independently correct written choice can be recorded after meaning is confirmed")
+ panel.journal = saved
+ panel.open_station("lesson")
+
+func check_word_applications(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".word-application"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ var id := "F048.roles"
+ var count := state.catalog.focused_checks.keys().filter(func(key: String) -> bool: return state.catalog.is_application(key)).size()
+ check(count >= 22 and state.catalog.is_application(id), "The published single-example word applications load")
+ if not state.catalog.is_application(id):
+  return
+ var invalid := state.Catalog.new()
+ var course: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "course.json"))
+ var bank: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "checks.json"))
+ bank.focus.routes[id].forms.B.read[0].lines = ["This sentence omits the target."]
+ check(invalid.load_pair(course, bank) and not invalid.has_check(id) and invalid.has_check("F041.dull"),
+  "An invalid contextual passage disables only the affected application")
+
+ var labels := func() -> Array:
+  return panel.body.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Word applications")
+ check(panel.mode == "course_applications" and panel.body.find_children("*", "Button", false, false).size() == count,
+  "The Word applications menu lists the single-example activities separately")
+ click(panel, "The same se word in two contexts")
+ var modes: OptionButton = panel.body.get_node("CheckDirections")
+ modes.select(1)
+ click(panel, "Start course Form B")
+ var lines := ["Will you close the gate?", "The gate is close to the road."]
+ var words: Array = labels.call()
+ var cue: String = state.next_prompt().context
+ check(words.find(lines[0]) >= 0 and words.find(lines[1]) == words.find(lines[0]) + 1
+  and "close" not in words and cue not in words, "The reader sees both unmarked lines in order and the helper note stays private")
+ check(state.exposures.has_all(["close","gate"]) and not state.rehearsal(state.next_prompt()),
+  "Displaying the passage records its target and other course words as exposure")
+ await key(KEY_ESCAPE)
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ panel.journal = reopened
+ state = reopened.course
+ check(state.next_prompt().get("id") == "focus.1.F048.roles.B.read.0" and state.exposures.has("gate")
+  and not state.rehearsal(state.next_prompt()), "Restart preserves the contextual turn and its original exposure status")
+ click(panel, "Resume course check")
+ click(panel, "Show helper note")
+ check(cue in labels.call(), "The helper can reveal the pronunciation contrast on request")
+ click(panel, "Word needs practice")
+ var key_id := id + ".read"
+ var visit: Dictionary = state.focused_visits[key_id][0]
+ check(state.draft.is_empty() and not state.observations.has(key_id) and state.goals.is_empty()
+  and visit.items.size() == 1 and visit.items[0].mark == "H" and visit.items[0].lines == lines,
+  "A difficulty ends the one-item visit without a follow-up or an assigned goal")
+ click(panel, "Open guided practice")
+ check("Try it in context" in labels.call(), "The word application links to its guided practice")
+ await key(KEY_ESCAPE)
+ click(panel, "Keep this activity in My Course Plan")
+ var final_save := Journal.new()
+ final_save.load_from(fixture)
+ check(final_save.course.goals == [key_id] and final_save.course.focused_visits[key_id].size() == 1,
+  "The exact reading activity and visit survive restart after a voluntary choice")
+
+ check(state.start("A", ["F043"], ["spell"]) and state.present()
+  and state.next_prompt().word == "gate" and state.rehearsal(state.next_prompt()),
+  "A word printed in the passage is rehearsal when later prompted by a different lesson")
+ state.mark("I")
+ state.finish(1234)
+ check(state.start("A", ["F030.ic"]) and state.present() and state.mark("H")
+  and state.next_prompt().get("direction") == "read" and state.next_prompt().get("index") == 0,
+  "In a two-direction application, a spelling difficulty advances to the first reading item")
  panel.journal = saved
  panel.open_station("lesson")
 
@@ -3020,7 +3097,9 @@ func run() -> void:
  await check_focused_pattern_course(panel, path)
  await check_joining_course(panel, path)
  await check_ownership_course(panel, path)
+ await check_word_applications(panel, path)
  await check_focused_menu_navigation(panel)
+ await check_focused_menu_navigation(panel, true)
  await check_attempt_comparison(panel, path)
  check_vowel_teams(panel)
  await check_vowel_sort(panel, path)

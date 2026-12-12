@@ -39,8 +39,11 @@ func show_home() -> void:
  _button("My Course Plan", _show_plan)
  if state.draft.is_empty():
   _button("Choose a course check · with a helper", _start_picker)
-  if not state.catalog.focused_checks.is_empty():
+  var ids := state.catalog.focused_checks.keys()
+  if ids.any(func(id: String) -> bool: return not state.catalog.is_application(id)):
    _button("Focused checks · with a helper", _show_focused_checks)
+  if ids.any(func(id: String) -> bool: return state.catalog.is_application(id)):
+   _button("Word applications · with a helper", _show_focused_checks.bind("", true))
  else:
   _button("Resume course check · Form " + str(state.draft.form), _show_prompt)
   _button("Discard unfinished course check", _confirm_discard)
@@ -60,6 +63,7 @@ func back() -> void:
    match form_parent:
     "course_picker": _show_picker()
     "course_focused": _show_focused_checks(focused_form_id)
+    "course_applications": _show_focused_checks(focused_form_id, true)
     _: _show_lesson(lesson_id, lesson_parent)
   "course_results":
    if results_from_history:
@@ -76,10 +80,10 @@ func back() -> void:
    else:
     _show_chapter(chapter)
   "course_focus_practice":
-   if lesson_parent == "course_plan":
-    _show_plan()
-   else:
-    _choose_form([lesson_id], "course_focused")
+   match lesson_parent:
+    "course_plan": _show_plan()
+    "course_results": _show_results()
+    _: _choose_form([lesson_id], form_parent)
   _:
    show_home()
 
@@ -266,14 +270,18 @@ func _remove_check_target(id: String) -> void:
  check_targets.erase(id)
  _show_picker()
 
-func _show_focused_checks(selected := "") -> void:
- _begin("course_focused", "Focused checks", "Word Study Course")
- panel._label(panel.body, "Choose one skill to practice or sample with a helper.", 21)
+func _show_focused_checks(selected := "", applications := false) -> void:
+ var mode := "course_applications" if applications else "course_focused"
+ _begin(mode, "Word applications" if applications else "Focused checks", "Word Study Course")
+ var instruction := "Choose a short reading or spelling activity." if applications else "Choose one skill to practice or sample with a helper."
+ panel._label(panel.body, instruction, 21)
  var state: State = panel.journal.course
  var first: Button
  var previous: Button
  for id: String in state.catalog.focused_checks:
-  var button := _button(state.catalog.title(id), _choose_form.bind([id], "course_focused"))
+  if state.catalog.is_application(id) != applications:
+   continue
+  var button := _button(state.catalog.title(id), _choose_form.bind([id], mode))
   if first == null:
    first = button
   if id == selected:
@@ -300,10 +308,11 @@ func _show_focus_practice(id: String, parent: String, direction := "") -> void:
  var caption: String = entry.title
  if not direction.is_empty():
   caption += " · " + LABELS[direction]
- _begin("course_focus_practice", caption, "My Course Plan" if parent == "course_plan" else "Pattern")
+ var back_text: String = {"course_plan":"My Course Plan", "course_results":"Check results"}.get(parent, "Check setup")
+ _begin("course_focus_practice", caption, back_text)
  panel._label(panel.body, "Practice together", 21, panel.GOLD)
  panel._label(panel.body, entry.teach, 23)
- panel._label(panel.body, "Try it in another word", 21, panel.GOLD)
+ panel._label(panel.body, "Try it in context" if state.catalog.is_application(id) else "Try it in another word", 21, panel.GOLD)
  panel._label(panel.body, entry.transfer, 23)
  panel.back_button.grab_focus()
  if state.record_exposure(entry.teach + " " + entry.transfer):
@@ -311,13 +320,17 @@ func _show_focus_practice(id: String, parent: String, direction := "") -> void:
 
 func _choose_form(targets: Array, parent: String) -> void:
  form_parent = parent
- if parent == "course_focused":
+ if parent in ["course_focused", "course_applications"]:
   focused_form_id = targets[0]
- _begin("course_form", "Choose what to check", "Lesson" if parent == "course_lesson" else "Patterns")
+ var application := parent == "course_applications"
+ var back_text: String = {"course_lesson":"Lesson", "course_applications":"Word applications"}.get(parent, "Patterns")
+ _begin("course_form", "Choose how to practice" if application else "Choose what to check", back_text)
  var state: State = panel.journal.course
  var ownership := targets.size() == 1 and state.catalog.is_ownership(targets[0])
  var introduction := "Choose reading, spelling on paper, or both. A second word follows an attempt that needed help with the same pattern."
- if ownership:
+ if application:
+  introduction = "Try one example per direction. The helper records each attempt so you can choose what to practice."
+ elif ownership:
   introduction = "Choose a written choice, spelling on paper, or both. The helper checks number and ownership separately."
  panel._label(panel.body, introduction, 22)
  for id: String in targets:
@@ -340,7 +353,7 @@ func _choose_form(targets: Array, parent: String) -> void:
   panel._label(panel.body, "Possessive punctuation is sampled only when spelling is selected.", 17, panel.MINT)
  _button("Start course Form A", _start_form.bind("A", targets, modes)).grab_focus()
  _button("Start course Form B", _start_form.bind("B", targets, modes))
- if parent == "course_focused":
+ if parent in ["course_focused", "course_applications"]:
   _button("Open this practice with a helper", _show_focus_practice.bind(targets[0], "course_form"))
 
 func _add_check_mode(picker: OptionButton, title: String, directions: Array) -> void:
@@ -383,8 +396,14 @@ func _show_prompt(show_key := false, show_parts := false) -> void:
   panel._label(panel.body, "Choose the spelling that fits the sentence.", 21)
   panel._label(panel.body, item.word, 31, panel.GOLD)
  else:
-  panel._label(panel.body, "Read this word aloud.", 21)
-  panel._label(panel.body, item.word, 42, panel.GOLD)
+  var lines: Array = item.get("lines", [])
+  if lines.is_empty():
+   panel._label(panel.body, "Read this word aloud.", 21)
+   panel._label(panel.body, item.word, 42, panel.GOLD)
+  else:
+   panel._label(panel.body, "Read the sentences aloud.", 21)
+   for line: String in lines:
+    panel._label(panel.body, line, 29)
  if not spelling or show_key:
   state.present()
  if state.rehearsal(item):
@@ -529,6 +548,10 @@ func _show_results(message := "") -> void:
    panel._label(panel.body, "%s · %s" % [state.catalog.title(id), LABELS[direction]], 22, panel.GOLD)
    if not visits.is_empty():
     _button("View focused visits", _show_focused_visits.bind(id, direction))
+   if state.catalog.is_application(id):
+    if not visits.is_empty():
+     _show_application_outcome(state, id, direction, visits.back())
+    continue
    var part_review := state.catalog.is_join(id) and _latest_visit_has_mark(visits, "C")
    var meaning_review := state.catalog.is_ownership(id) and _latest_visit_has_mark(visits, "M")
    if part_review:
@@ -573,6 +596,20 @@ func _show_results(message := "") -> void:
       _pin_legacy.bind(topic))
      exact.name = "CourseFocus_" + id + "_" + direction
      exact.disabled = added
+
+func _show_application_outcome(state: State, id: String, direction: String, visit: Variant) -> void:
+ if visit is Dictionary and visit.get("items") is Array and visit.items.size() == 1:
+  var item: Variant = visit.items[0]
+  if item is Dictionary:
+   var outcome: String = state.mark_options(id).get(item.get("mark"), "")
+   if item.get("rehearsal") == true:
+    outcome = "Rehearsal"
+   if not outcome.is_empty():
+    panel._label(panel.body, "Latest visit · %s" % outcome, 17, panel.MINT)
+ _button("Open guided practice", _show_focus_practice.bind(id, "course_results", direction))
+ var saved := id + "." + direction in state.goals
+ var keep := _button("Saved in My Course Plan" if saved else "Keep this activity in My Course Plan", _save_goal.bind(id, direction, true))
+ keep.disabled = saved
 
 func _latest_visit_has_mark(visits: Array, code: String) -> bool:
  if visits.is_empty() or not visits.back() is Dictionary:

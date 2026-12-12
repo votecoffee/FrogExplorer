@@ -500,6 +500,10 @@ or **Several owners, regular plural**. A helper can offer a written choice
 or paper dictation and check the meaning separately.
 Focused results keep each visit, with matching practice available for
 **My Course Plan**.
+Choose **Word applications** for a single reading or paper spelling
+example. Some activities use sentences to show how the same spelling
+can sound different in context. The helper can log the visit and choose
+practice for **My Course Plan**.
 
 After finishing the same check again, choose **Compare attempts** from its
 results on the starter checks. Listening compares patterns, and the other

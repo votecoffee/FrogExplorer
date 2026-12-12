@@ -51,7 +51,7 @@ func next_prompt() -> Dictionary:
     continue
    var key := _route(lesson, direction)
    var marks: Array = draft.marks.get(key, [])
-   if marks.is_empty() or marks == ["H"]:
+   if marks.is_empty() or (marks == ["H"] and marks.size() < catalog.prompt_count(lesson)):
     var item := catalog.prompt(lesson, draft.form, direction, marks.size())
     item.route = key
     return item
@@ -70,12 +70,16 @@ func _target_word(item: Dictionary) -> String:
 
 func _remember_prompt(item: Dictionary) -> void:
  exposures[_target_word(item)] = true
+ var text := ""
  if item.direction == "meaning":
   for option: String in item.options:
    exposures[Catalog.normalize_word(option)] = true
-  for word: String in catalog.tokens(item.word):
-   if catalog.probe_words.has(word):
-    exposures[word] = true
+  text = item.word
+ elif item.direction == "read":
+  text = " ".join(item.get("lines", []))
+ for word: String in catalog.tokens(text):
+  if catalog.probe_words.has(word):
+   exposures[word] = true
 
 func shown(item: Dictionary) -> bool:
  return not draft.is_empty() and draft.shown.has(item.id)
@@ -131,6 +135,8 @@ func mark_options(lesson: String) -> Dictionary:
   return MARKS.merged(JOIN_MARKS, true)
  if catalog.is_ownership(lesson):
   return MARKS.merged(OWNERSHIP_MARKS, true)
+ if catalog.is_application(lesson):
+  return MARKS.merged({"H":"Word needs practice"}, true)
  return MARKS
 
 func can_mark(item: Dictionary, code: String) -> bool:
@@ -167,7 +173,7 @@ func finish(at: int) -> bool:
    var marks: Array = draft.marks[route]
    if catalog.focused_checks.has(lesson):
     _record_focused_visit(lesson, direction, marks, at)
-    if "C" in marks or "M" in marks:
+    if catalog.is_application(lesson) or "C" in marks or "M" in marks:
      continue
     if marks[0] == "H" and marks != ["H","H"] and observations.get(route, {}).get("marks") == ["H","H"]:
      continue
@@ -197,6 +203,9 @@ func _record_focused_visit(lesson: String, direction: String, marks: Array, at: 
    if direction == "meaning" and shown(item):
     turn.options = item.options
     turn.choice = written_choice(item)
+  var lines: Array = item.get("lines", [])
+  if shown(item) and not lines.is_empty():
+   turn.lines = lines.duplicate()
   items.append(turn)
  var route := _route(lesson, direction)
  var visits: Array = focused_visits.get(route, [])
@@ -248,7 +257,7 @@ func restore(value: Variant) -> void:
    if not key is String:
     continue
    var parts: PackedStringArray = key.rsplit(".", true, 1)
-   if parts.size() != 2 or not catalog.has_check(parts[0]) or parts[1] not in catalog.directions_for(parts[0]):
+   if parts.size() != 2 or not catalog.has_check(parts[0]) or catalog.is_application(parts[0]) or parts[1] not in catalog.directions_for(parts[0]):
     continue
    var row: Variant = value.observations[key]
    if not row is Dictionary or row.get("form") not in Catalog.FORMS:
@@ -275,7 +284,7 @@ func _restore_draft(value: Variant) -> void:
     continue
    var key := _route(lesson, direction)
    var marks := _marks(value.marks.get(key), lesson)
-   for i in 2:
+   for i in catalog.prompt_count(lesson):
     var item := catalog.prompt(lesson, draft.form, direction, i)
     var seen: Variant = value.shown.get(item.id)
     if seen is bool:
@@ -312,7 +321,7 @@ func _valid_check(lessons: Variant, directions: Variant) -> bool:
   return directions.any(func(direction: String) -> bool: return direction in catalog.directions_for(id)))
 
 func _marks(value: Variant, lesson: String) -> Array:
- if not value is Array or value.is_empty() or value.size() > 2 or (value.size() == 2 and value[0] != "H"):
+ if not value is Array or value.is_empty() or value.size() > catalog.prompt_count(lesson) or (value.size() == 2 and value[0] != "H"):
   return []
  var options := mark_options(lesson)
  if not value.all(func(code: Variant) -> bool: return options.has(code)):

@@ -72,6 +72,8 @@ For F089.join, start with the whole word. The helper can reveal the split afterw
 
 The three F109 ownership routes offer paper dictation and a written-choice direction. A choice opens a helper key on request. The helper confirms the intended number and owner before marking an independent response or a written-form difficulty. M records unclear meaning and ends that direction. Printed alternatives are tracked as exposures, including apostrophes after a plural s. A paused choice keeps its selection and private review flags.
 
+**Word applications** use the single-example entries from the same bank. Each direction ends after one observation and saves a dated visit. Contextual reading items display the authored lines in order with the target in ordinary text. The helper cue stays behind its own control. All displayed course words count toward the player's exposure history. A family can open the matching guided practice or choose to keep the activity in My Course Plan.
+
 Add an optional course entry beside Word Study Check in [the Learning Center panel](../../game/scripts/activities/echo_valley_panel.gd). Keep the existing check available. Build F050 and F089 with private dictation and unmarked reading prompts. Use the existing panel’s focus, Back, helper reveal and confirmation patterns. No audio or microphone dependency.
 
 | Course result | Existing destination | What still needs the course panel |

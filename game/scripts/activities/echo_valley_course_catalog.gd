@@ -69,6 +69,12 @@ func is_join(id: String) -> bool:
 func is_ownership(id: String) -> bool:
  return focused_checks.get(id, {}).get("kind") == "ownership"
 
+func is_application(id: String) -> bool:
+ return focused_checks.get(id, {}).get("kind") == "application"
+
+func prompt_count(id: String) -> int:
+ return 1 if is_application(id) else 2
+
 func title(id: String) -> String:
  var entry: Dictionary = focused_checks[id] if focused_checks.has(id) else lessons[id]
  return entry.title
@@ -78,7 +84,8 @@ func prompt(lesson: String, form: String, direction: String, index: int) -> Dict
   var focus: Dictionary = focused_checks[lesson].forms[form][direction][index]
   var key := "focus.1.%s.%s.%s.%d" % [lesson, form, direction, index]
   return {"id":key,"lesson":lesson,"direction":direction,"index":index,"word":focus.word,
-   "context":focus.cue,"parts":focus.get("parts", []),"options":focus.get("options", []),"answer":focus.get("answer", "")}
+   "context":focus.cue,"parts":focus.get("parts", []),"options":focus.get("options", []),
+   "answer":focus.get("answer", ""),"lines":focus.get("lines", [])}
  var item: Variant = checks[lesson][form][direction][index]
  var id := "course.1.%s.%s.%s.%d" % [lesson, form, direction, index]
  if direction == "spell":
@@ -130,7 +137,7 @@ func _index_focused_checks(section: Variant) -> void:
   var entry: Variant = section.routes[key]
   if not key is String or key.count(".") != 1 or not lessons.has(key.get_slice(".", 0)) or key.ends_with("."):
    continue
-  if not entry is Dictionary or entry.get("kind") not in ["pattern", "join", "ownership"]:
+  if not entry is Dictionary or entry.get("kind") not in ["pattern", "join", "ownership", "application"]:
    continue
   if not _has_text(entry, ["title","teach","transfer","criterion"]) or not entry.get("forms") is Dictionary:
    continue
@@ -143,13 +150,14 @@ func _focused_words(forms: Dictionary, kind: String) -> Dictionary:
  var targets := {}
  var words := {}
  var routes := OWNERSHIP_DIRECTIONS if kind == "ownership" else DIRECTIONS
+ var count := 1 if kind == "application" else 2
  for form: String in FORMS:
   var directions: Variant = forms.get(form)
   if not directions is Dictionary:
    return {}
   for direction: String in routes:
    var prompts: Variant = directions.get(direction)
-   if not prompts is Array or prompts.size() != 2:
+   if not prompts is Array or prompts.size() != count:
     return {}
    for item: Variant in prompts:
     if not item is Dictionary or not _has_text(item, ["word","cue"]):
@@ -159,6 +167,9 @@ func _focused_words(forms: Dictionary, kind: String) -> Dictionary:
     var word := normalize_word(item.answer if direction == "meaning" else item.word)
     if tokens(word) != [word] or targets.has(word):
      return {}
+    if item.has("lines"):
+     if kind != "application" or direction != "read" or not _valid_context_lines(item.lines, word):
+      return {}
     if kind == "join":
      var parts: Variant = item.get("parts")
      if not _words_pair(parts) or "".join(parts) != item.word:
@@ -169,6 +180,10 @@ func _focused_words(forms: Dictionary, kind: String) -> Dictionary:
      for option: String in item.options:
       words[normalize_word(option)] = true
  return words
+
+func _valid_context_lines(lines: Variant, word: String) -> bool:
+ return lines is Array and not lines.is_empty() and lines.all(func(line: Variant) -> bool:
+  return line is String and not line.strip_edges().is_empty()) and word in tokens(" ".join(lines))
 
 func _valid_written_choice(item: Dictionary) -> bool:
  if item.word.count("___") != 1 or not item.get("answer") is String or not item.get("options") is Array or item.options.size() != 3:
