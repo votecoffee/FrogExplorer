@@ -508,6 +508,61 @@ func check_spelling_sample(panel: Control) -> void:
  check(panel.journal.spelling_check_results == results,
   "An abandoned spelling retake preserves the latest completed check")
 
+func check_practice_plan(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var snapshot := FileAccess.get_sha256(path)
+ var sample := Journal.new()
+ panel.journal = sample
+ panel.open_station("lesson")
+ click(panel, "Practice plan")
+ var start := find_button(panel, "Start listening check")
+ check(panel.mode == "plan" and start != null and start.has_focus()
+  and find_button(panel, "Take sound counting check") != null and find_button(panel, "Take spelling check") != null,
+  "The plan offers each check before results exist and focuses the first action")
+ await key(KEY_ENTER)
+ check(panel.mode == "placement" and panel.cursor == 0, "The focused plan action starts listening")
+ sample.placement = 1
+ panel.open_station("lesson")
+ click(panel, "Practice plan")
+ check(find_button(panel, "Open Short I lesson") != null, "An earlier recommendation-only save still links to its lesson")
+ var all_matched := {}
+ for lesson: Dictionary in panel.curriculum.lessons:
+  all_matched[lesson.id] = {"matched":2, "missed":0, "skipped":0}
+ sample.finish_placement(panel.curriculum.lessons, all_matched)
+ sample.sound_count_results.append({"word":"up", "lesson":"short-u", "marked":-1, "expected":2})
+ sample.spelling_check_results.append({"word":"lid", "lesson":"short-i", "attempt":"lid"})
+ panel.open_station("lesson")
+ click(panel, "Practice plan")
+ check(find_button(panel, "Listening results") != null and find_button(panel, "Retake sound counting check") != null
+  and find_button(panel, "Spelling results") != null and find_button(panel, "Sound Boxes ·") == null,
+  "Matched or skipped results lead back to their check without suggesting a missed pattern")
+
+ panel.journal = saved
+ panel.open_station("lesson")
+ click(panel, "Check where to start")
+ click(panel, "Practice plan")
+ var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(labels.any(func(label: Label) -> bool: return label.text == "Short I had 2 missed words in the listening check.")
+  and labels.any(func(label: Label) -> bool: return label.text == "You marked 1 in “at”. It has 2 sounds.")
+  and labels.any(func(label: Label) -> bool: return label.text == "You entered “het” for “hat”."),
+  "The three recommendations show their own saved evidence")
+ click(panel, "Open Short I lesson")
+ check(panel.mode == "lesson" and panel.section_title.text.ends_with("Short I"),
+  "The listening row opens the suggested lesson")
+ panel.open_station("lesson")
+ click(panel, "Practice plan")
+ click(panel, "Sound Boxes · Short A")
+ check(panel.mode == "segment" and panel.selected == 0, "The counting row starts the suggested Sound Boxes round")
+ panel.open_station("lesson")
+ click(panel, "Practice plan")
+ click(panel, "Word Dictation · Short A")
+ check(panel.mode == "dictation" and panel.selected == 0, "The spelling row starts the suggested Word Dictation round")
+ panel.open_station("lesson")
+ click(panel, "Practice plan")
+ await pad(JOY_BUTTON_B)
+ check(panel.mode == "lesson" and FileAccess.get_sha256(path) == snapshot,
+  "Leaving the plan returns to the Learning Center and the check results stay untouched")
+
 func check_goal_rules() -> void:
  var journal := Journal.new()
  journal.finish("short-a", "crossing", 3, 3, 3, 1)
@@ -1593,6 +1648,7 @@ func run() -> void:
  await check_listening_check(panel)
  await check_sound_counting(panel)
  await check_spelling_sample(panel)
+ await check_practice_plan(panel, path)
  check(panel.journal.recent_rounds.size() == 2, "Only the two finished lessons appear after the listening check")
  await check_review_schedule(panel)
  var due: int = panel.journal.record("short-a").due

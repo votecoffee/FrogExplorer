@@ -44,6 +44,8 @@ The separate sound counting check plays 12 words with two to five sounds in shuf
 
 The spelling check shuffles 12 spoken words across all ten starter patterns. Learners type a spelling or enter it with the controller alphabet. Results appear after the check. They show correct responses, misses, and skips by spelling family and compare the typed and expected word. When there is a miss, a Word Dictation shortcut points to the earliest affected pattern in the lesson sequence. The latest completed spelling check saves separately from the other two. [Reading Rockets guidance on cumulative dictation](https://www.readingrockets.org/topics/assessment-and-evaluation/articles/guidance-educators-using-balanced-literacy-program)
 
+The Learning Center's **Practice plan** brings the three checks together. Each row explains the available evidence and links to the related lesson, Sound Boxes, or Word Dictation. A missing check offers a starting action, and completed checks link to their individual results. The plan is derived from saved results when opened. Scheduled reviews, paused lessons, and the optional practice goal use their own existing rules.
+
 Reviews initially come due the next day. Independent success extends the intervals to three, seven, fourteen, then thirty days. Hints and corrected answers count as practice, and skips carry no penalty. Open the Review Schedule from the Learning Center, Progress, or a review result. Due patterns appear oldest first, and upcoming patterns show their wait times.
 
 Recent Practice shows the topic and UTC date of each saved round, with counts for correct and first-try answers or Decode Trail reference playback. The local journal gains dated entries when rounds finish. Earlier saves retain their lifetime totals.
@@ -61,6 +63,6 @@ A practice goal is optional and saves locally. Choose a pattern, one of four act
 ## Next milestones
 
 1. **Evaluate speech feedback.** Build on the paired Pasketti and OpenPronounce comparison by testing microphone recordings from different readers, including blends, minimal pairs, pseudowords, and longer words. Measure response time and memory on the Pi before allowing model output to affect progress. Retain manual review and a no-microphone route.
-2. **Expand instruction and placement.** Add more word-part patterns and connected reading tied to those spellings. Connect the three checks into a practice plan using distinct results for listening, sound counting, and spelling.
+2. **Expand instruction and placement.** Add more word-part patterns and connected reading tied to those spellings. Expand the samples and add follow-up practice that can be revisited after repeating a check.
 3. **Move more practice into the outpost.** Build on Lily Pad Crossing, Word Forge, Story Walk, and the Lantern Lookout repair with more practice routes and destinations. Keep the lesson panel available for quick access.
 4. **Extend the curriculum.** Continue through vowel teams, r-controlled vowels, more complex spellings, syllable types, morphology, fluency, and comprehension. Add new regions after the lesson and speech workflows are useful on their own.

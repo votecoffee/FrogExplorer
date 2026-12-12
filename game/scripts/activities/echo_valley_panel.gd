@@ -16,6 +16,7 @@ const HISTORY_PAGE_SIZE := 5
 const TITLES := {
  "lesson":"Learning Center", "placement":"Listening Check", "sound_check":"Sound Counting Check",
  "spelling_check":"Spelling Check", "review":"Review", "schedule":"Review Schedule",
+ "plan":"Practice Plan",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
  "story":"Story Trail", "speak":"Sound Practice",
@@ -248,7 +249,7 @@ func _replay() -> void:
 func _back() -> void:
  if mode.is_empty():
   close()
- elif mode == "schedule":
+ elif mode in ["schedule", "plan"]:
   _learning_center()
  elif mode == "speak":
   _introduction(selected)
@@ -347,6 +348,7 @@ func _learning_center() -> void:
   _label(body, "You completed every starter lesson. Revisit any pattern.")
  var shortcuts := _row(body)
  _button(shortcuts, "Review schedule", _review_schedule).size_flags_horizontal = SIZE_EXPAND_FILL
+ _button(shortcuts, "Practice plan", _practice_plan).size_flags_horizontal = SIZE_EXPAND_FILL
  if _goal_index() >= 0:
   _button(shortcuts, _goal_status(), _goal_screen).size_flags_horizontal = SIZE_EXPAND_FILL
 
@@ -412,7 +414,9 @@ func _placement_intro() -> void:
  _button(spelling, "Spelling check", _spelling_check_intro)
  if not journal.spelling_check_results.is_empty():
   _button(spelling, "Latest spelling check results", _spelling_check_summary)
- _button(body, "Browse lessons", _learning_center)
+ var navigation := _row(body)
+ _button(navigation, "Practice plan", _practice_plan)
+ _button(navigation, "Browse lessons", _learning_center)
 
 func _sound_check_intro() -> void:
  _begin_screen("sound_check")
@@ -426,21 +430,9 @@ func _sound_check_summary() -> void:
  _begin_screen("sound_check", "Sound Counting Check  /  Results")
  back_button.text = "Checks"
  _label(body, "Your sound counting check", 29, GOLD)
- var groups := {}
- var suggestion := -1
- var shortest_miss := MAX_SOUND_BOXES + 1
- for entry: Dictionary in journal.sound_count_results:
-  var expected := int(entry.expected)
-  var marked := int(entry.marked)
-  var group: Dictionary = groups.get(expected, {"correct":0, "missed":0, "skipped":0})
-  var outcome := "skipped" if marked < 0 else ("correct" if marked == expected else "missed")
-  group[outcome] += 1
-  groups[expected] = group
-  if outcome == "missed" and expected < shortest_miss:
-   var lesson := _lesson_index(entry.lesson)
-   if lesson >= 0:
-    suggestion = lesson
-    shortest_miss = expected
+ var summary := journal.sound_check_summary(curriculum.lessons)
+ var suggestion: int = summary.suggestion
+ var groups: Dictionary = summary.groups
  if suggestion >= 0:
   _button(body, "Practice Sound Boxes · " + str(curriculum.lessons[suggestion].title),
    _start_round.bind("segment", suggestion)).grab_focus()
@@ -449,6 +441,7 @@ func _sound_check_summary() -> void:
  if suggestion < 0:
   details.grab_focus()
  _button(actions, "Try again", _sound_check_intro)
+ _button(actions, "Practice plan", _practice_plan)
  var totals: Array = []
  var counts := groups.keys()
  counts.sort()
@@ -494,17 +487,9 @@ func _spelling_check_summary() -> void:
  _begin_screen("spelling_check", "Spelling Check  /  Results")
  back_button.text = "Checks"
  _label(body, "Your spelling check", 29, GOLD)
- var groups := {}
- var suggestion := -1
- for entry: Dictionary in journal.spelling_check_results:
-  var lesson_index := _lesson_index(entry.lesson)
-  var family: String = curriculum.lessons[lesson_index].unit if lesson_index >= 0 else "Other"
-  var group: Dictionary = groups.get(family, {"correct":0, "missed":0, "skipped":0})
-  var outcome := "skipped" if entry.attempt.is_empty() else ("correct" if entry.attempt == entry.word else "missed")
-  group[outcome] += 1
-  groups[family] = group
-  if outcome == "missed" and lesson_index >= 0 and (suggestion < 0 or lesson_index < suggestion):
-   suggestion = lesson_index
+ var summary := journal.spelling_check_summary(curriculum.lessons)
+ var suggestion: int = summary.suggestion
+ var groups: Dictionary = summary.groups
  if suggestion >= 0:
   _button(body, "Practice Word Dictation · " + str(curriculum.lessons[suggestion].title),
    _start_round.bind("dictation", suggestion)).grab_focus()
@@ -513,6 +498,7 @@ func _spelling_check_summary() -> void:
  if suggestion < 0:
   details.grab_focus()
  _button(actions, "Try again", _spelling_check_intro)
+ _button(actions, "Practice plan", _practice_plan)
  var totals: Array = []
  for lesson: Dictionary in curriculum.lessons:
   if groups.has(lesson.unit):
@@ -552,6 +538,7 @@ func _placement_summary() -> void:
  if not recommended:
   browse.grab_focus()
  _button(actions, "Try again", _placement_intro)
+ _button(actions, "Practice plan", _practice_plan)
  var table := GridContainer.new()
  table.columns = 4
  table.add_theme_constant_override("h_separation", 24)
@@ -575,6 +562,86 @@ func _placement_summary() -> void:
   var score := "—" if matched + missed == 0 else "%d / %d" % [matched, matched + missed]
   for value in [score, str(skipped), status]:
    _label(table, value, 17).autowrap_mode = TextServer.AUTOWRAP_OFF
+
+func _practice_plan() -> void:
+ _begin_screen("plan")
+ back_button.text = "Learning Center"
+ _plan_listening().grab_focus()
+ _plan_sound_counting()
+ _plan_spelling()
+
+func _plan_listening() -> Button:
+ var title := "Listening and matching"
+ var suggestion := journal.placement
+ var has_results := not journal.placement_results.is_empty()
+ if suggestion >= 0 and suggestion < curriculum.lessons.size():
+  var lesson: Dictionary = curriculum.lessons[suggestion]
+  var reason := "Your saved listening result suggests %s." % lesson.title
+  var results := Callable()
+  if has_results:
+   var row: Dictionary = journal.placement_results.get(lesson.id, {})
+   reason = "%s had %d missed words in the listening check." % [lesson.title, int(row.get("missed", 0))]
+   results = _placement_summary
+  return _plan_card(title, reason, "Open %s lesson" % lesson.title, _introduction.bind(suggestion), results)
+ if not has_results:
+  var reason := "Take the listening check to find a starting lesson."
+  if suggestion == curriculum.lessons.size():
+   reason = "Retake the listening check to see a breakdown of your results."
+  return _plan_card(title, reason, "Start listening check", _start_round.bind("placement", 0))
+ if suggestion == curriculum.lessons.size():
+  return _plan_card(title, "You matched two words in every pattern.", "Listening results", _placement_summary)
+ return _plan_card(title, "Some patterns need more answers.", "Retake listening check",
+  _start_round.bind("placement", 0), _placement_summary)
+
+func _plan_sound_counting() -> void:
+ var title := "Counting sounds"
+ if journal.sound_count_results.is_empty():
+  _plan_card(title, "Hear a word and mark one box per sound.", "Take sound counting check", _sound_check_intro)
+  return
+ var summary := journal.sound_check_summary(curriculum.lessons)
+ var suggestion: int = summary.suggestion
+ if suggestion >= 0:
+  var sample: Dictionary = summary.sample
+  var reason := "You marked %d in “%s”. It has %d sounds." % [sample.marked, sample.word, sample.expected]
+  _plan_card(title, reason, "Sound Boxes · " + str(curriculum.lessons[suggestion].title),
+   _start_round.bind("segment", suggestion), _sound_check_summary)
+ elif int(summary.totals.skipped) > 0:
+  _plan_card(title, "Some words were skipped.", "Retake sound counting check", _sound_check_intro, _sound_check_summary)
+ else:
+  var reason := "Every count matched." if int(summary.totals.missed) == 0 else "Review the counts you entered."
+  _plan_card(title, reason, "Sound counting results", _sound_check_summary)
+
+func _plan_spelling() -> void:
+ var title := "Spelling from audio"
+ if journal.spelling_check_results.is_empty():
+  _plan_card(title, "Hear a word and type its spelling.", "Take spelling check", _spelling_check_intro)
+  return
+ var summary := journal.spelling_check_summary(curriculum.lessons)
+ var suggestion: int = summary.suggestion
+ if suggestion >= 0:
+  var reason := "You entered “%s” for “%s”." % [summary.sample.attempt, summary.sample.word]
+  _plan_card(title, reason, "Word Dictation · " + str(curriculum.lessons[suggestion].title),
+   _start_round.bind("dictation", suggestion), _spelling_check_summary)
+ elif int(summary.totals.skipped) > 0:
+  _plan_card(title, "Some words were skipped.", "Retake spelling check", _spelling_check_intro, _spelling_check_summary)
+ else:
+  var reason := "Every spelling matched." if int(summary.totals.missed) == 0 else "Review the spellings you entered."
+  _plan_card(title, reason, "Spelling results", _spelling_check_summary)
+
+func _plan_card(title: String, reason: String, action_label: String, action: Callable, results := Callable()) -> Button:
+ var card := PanelContainer.new()
+ card.add_theme_stylebox_override("panel", _surface("#203d3c", "#587f71", 1, 10))
+ body.add_child(card)
+ var content := VBoxContainer.new()
+ content.add_theme_constant_override("separation", 5)
+ card.add_child(content)
+ _label(content, title, 21, GOLD)
+ _label(content, reason, 17)
+ var actions := _row(content)
+ var primary := _button(actions, action_label, action)
+ if results.is_valid():
+  _button(actions, "View results", results)
+ return primary
 
 func _introduction(index: int) -> void:
  _begin_screen("lesson", "Learning Center  /  " + str(curriculum.lessons[index].title))
@@ -672,7 +739,7 @@ func _checkpoint_index() -> int:
  return _lesson_index(str(journal.checkpoint.get("lesson", "")))
 
 func _lesson_index(id: String) -> int:
- return curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == id)
+ return Journal.lesson_index(curriculum.lessons, id)
 
 func _start_round(kind: String, index: int, resume := false) -> void:
  selected = index

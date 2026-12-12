@@ -118,6 +118,44 @@ func finish_placement(lessons: Array, results: Dictionary) -> void:
   all_matched = all_matched and int(result.get("matched", 0)) >= PLACEMENT_AGREEMENT
  placement = lessons.size() if all_matched else -1
 
+static func lesson_index(lessons: Array, id: String) -> int:
+ return lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == id)
+
+func sound_check_summary(lessons: Array) -> Dictionary:
+ var summary := _check_summary()
+ for entry: Dictionary in sound_count_results:
+  var expected := int(entry.expected)
+  var marked := int(entry.marked)
+  var outcome := "skipped" if marked < 0 else ("correct" if marked == expected else "missed")
+  _count_check_outcome(summary, expected, outcome)
+  if outcome == "missed" and (summary.sample.is_empty() or expected < int(summary.sample.expected)):
+   var index := lesson_index(lessons, entry.lesson)
+   if index >= 0:
+    summary.suggestion = index
+    summary.sample = entry
+ return summary
+
+func spelling_check_summary(lessons: Array) -> Dictionary:
+ var summary := _check_summary()
+ for entry: Dictionary in spelling_check_results:
+  var index := lesson_index(lessons, entry.lesson)
+  var family: String = lessons[index].unit if index >= 0 else "Other"
+  var outcome := "skipped" if entry.attempt.is_empty() else ("correct" if entry.attempt == entry.word else "missed")
+  _count_check_outcome(summary, family, outcome)
+  if outcome == "missed" and index >= 0 and (summary.suggestion < 0 or index < summary.suggestion):
+   summary.suggestion = index
+   summary.sample = entry
+ return summary
+
+func _check_summary() -> Dictionary:
+ return {"groups":{}, "totals":{"correct":0, "missed":0, "skipped":0}, "suggestion":-1, "sample":{}}
+
+func _count_check_outcome(summary: Dictionary, category: Variant, outcome: String) -> void:
+ var group: Dictionary = summary.groups.get(category, {"correct":0, "missed":0, "skipped":0})
+ group[outcome] += 1
+ summary.totals[outcome] += 1
+ summary.groups[category] = group
+
 func finish(id: String, mode: String, correct: int, independent: int, total: int, now: int, in_world := false) -> int:
  var skill := record(id)
  skill.correct = int(skill.get("correct", 0)) + correct

@@ -398,6 +398,8 @@ Choose **Spelling check** from the same menu to spell 12 spoken words
 across the starter patterns. Type your answer and press **Enter**, or open
 the controller alphabet with **X**. Replay with **F6 / Y** and compare
 your answers after the check.
+Open **Practice plan** in the Learning Center to see what each check
+suggests and start the matching lesson, Sound Boxes round, or Word Dictation.
 In the Practice Arcade, pick a pattern and choose **Lily Pad Crossing ·
 jump onto word pads**. Move along the dock with **WASD / left stick**, then
 use **Space / X** to land on the pad with the word you heard. **F / Y**
