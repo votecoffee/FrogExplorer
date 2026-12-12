@@ -109,16 +109,38 @@ def save_retriever_bark():
     write_native_stream("retriever_bark.tres", pcm16(.24, sample))
 
 
+def save_opossum_hiss():
+    noise = random.Random(814)
+    fast = slow = throat = 0.0
+    duration = .36
+
+    def sample(t):
+        nonlocal fast, slow, throat
+        white = noise.uniform(-1.0, 1.0)
+        fast += .65 * (white - fast)
+        slow += .12 * (white - slow)
+        throat += .018 * (white - throat)
+        breath = (fast - slow) * (.83 + .17 * math.sin(math.tau * 37 * t))
+        envelope = min(1.0, t / .045, (duration - t) / .11)
+        return (breath + .51 * (slow - throat)) * envelope * .44
+
+    write_native_stream("opossum_hiss.tres", pcm16(duration, sample))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--pond-splashes", action="store_true", help="Generate only the two splash sounds.")
     mode.add_argument("--pond-recordings", type=Path, help="Convert the three credited pond field recordings.")
     mode.add_argument("--retriever-bark", action="store_true", help="Generate only the golden retriever's bark.")
+    mode.add_argument("--opossum-hiss", action="store_true", help="Generate only the opossum's hiss.")
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg executable for pond recording conversion.")
     args = parser.parse_args()
     if args.retriever_bark:
         save_retriever_bark()
+        return
+    if args.opossum_hiss:
+        save_opossum_hiss()
         return
     if args.pond_recordings:
         pond_recordings(args.pond_recordings, args.ffmpeg)
@@ -127,6 +149,7 @@ def main():
         save("croak.wav", 0.70, croak)
         save("woodland.wav", 20, woodland)
         save_retriever_bark()
+        save_opossum_hiss()
     save_splash("pond_plip.tres", 0.19, 704, 0.43, 0.025, [
         (0.002, 610, 0.014, 0.36),
         (0.033, 915, 0.013, 0.12),

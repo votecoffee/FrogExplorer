@@ -213,8 +213,10 @@ painted turtle and black rat snake; spotted salamander and adult green
 frog; and chickadee, mallard, Canada goose, great blue heron, downy
 woodpecker, and belted kingfisher. Each player chooses their own character.
 The golden retriever uses a bundled textured coat and articulated skeleton.
-It walks, trots, jumps and paddles at the water's surface.
-Press **A / V** to bark, **Y / F** to sniff, or **B / G** for a play bow.
+It walks, trots, jumps and paddles at the water's surface. After swimming it
+shakes off when you stop on dry ground. It sits after a longer pause and gets
+up when you move. Press **A / V** to bark, **Y / F** to sniff, or **B / G** for
+a play bow.
 Birds use **X / Space** to take off. Steer with the left stick or movement
 keys and use the right stick up/down or **I / K** to change altitude.
 Release the movement controls to glide. Press **X / Space** again for a
@@ -224,11 +226,16 @@ and wingbeat.
 
 The mallard and Canada goose paddle at the surface. Hold the right stick
 down or **K** to tip forward and dabble, then release to sit upright.
-The painted turtle paddles with all four feet and uses the right stick
-or **I / K** to swim up and down.
-The muskrat uses the same depth controls. Its hind feet alternate through
-each stroke while the forepaws tuck. Release movement to glide, or steer
-up a shallow bank to wade out and resume walking.
+The painted turtle crawls on land and rows with all four feet in the pond.
+Use the right stick or **I / K** to dive and surface. On land, press
+**X / Space** or **A / V** to tuck under the shell and **B / G** to bask.
+Press **Y / F** to reach and snap at food on land or in water.
+The Virginia opossum walks, jumps, climbs trunks and paddles at the surface.
+Press **A / V** to gape and hiss, **Y / F** to forage, or **B / G** to play
+dead on land. Move to get back up.
+The muskrat can also dive and surface with the right stick or **I / K**.
+Its hind feet alternate through each stroke while the forepaws tuck.
+Release movement to glide, or steer up a shallow bank to resume walking.
 
 On land, hold a movement key or the D-pad to reach full crawl speed in about 0.8 seconds. A partial stick deflection ramps toward a slower speed. Releasing movement brakes the frog to rest. The walk animation follows how far the frog moves, reverses when backing up, and returns to idle when a wall blocks movement.
 

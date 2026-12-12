@@ -129,6 +129,11 @@ The walk and trot use footfall timings informed by [canine locomotion research](
 The jump uses forelimb extension and flexion cues from [canine jump biomechanics](https://pubmed.ncbi.nlm.nih.gov/32098886/).
 The retriever's head sweep and closed-mouth sniff draw on
 [observations of dogs locating a scent](https://pmc.ncbi.nlm.nih.gov/articles/PMC10902392/).
+The retriever's forward head carriage at a trot follows the gait photographs
+in the [GRCA illustrated study guide](https://grca.org/wp-content/uploads/2017/09/Final-GRCA-Study-Guide-2017-rev.pdf#page=37).
+The paw sweep and shake-off use high-speed observations of
+[domestic dog paddling](https://doi.org/10.1002/ar.24396) and
+[water shedding in mammals](https://pmc.ncbi.nlm.nih.gov/articles/PMC3481573/).
 The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
 
 The new woodland visitors use authored models or procedural sprites. References
@@ -163,6 +168,13 @@ and the [Missouri Department of Conservation field photographs](https://mdc.mo.g
 The revised Virginia opossum's proportions, guard hairs, ears, and hind paws
 draw on the [Missouri Department of Conservation field guide](https://mdc.mo.gov/discover-nature/field-guide/virginia-opossum)
 and the [U.S. Fish and Wildlife Service photo](https://www.fws.gov/rivers/media/virginia-opossum-tree).
+The shoulder and haunch placement and low head at a walk were checked against
+[a side-on photograph in stride](https://commons.wikimedia.org/wiki/File:Didelphis_virginiana_189957925.jpg)
+and [shoulder cineradiography](https://doi.org/10.1111/j.1469-7998.1979.tb03423.x).
+The grasping posture and defensive roll draw on the [North Carolina Wildlife
+Resources Commission profile](https://www.ncwildlife.gov/media/2213/open).
+The surface paddle follows [Virginia opossum swimming kinematics](https://academic.oup.com/jmammal/article-abstract/74/2/275/1038958).
+Run `python scripts/make_audio.py --opossum-hiss` to rebuild its synthesized hiss.
 The optional supplied `virginia_opossum.glb` stays local pending source and
 redistribution terms. The bundled procedural opossum is authored in Godot.
 The downy woodpecker's alternating flaps and folded-wing bounds draw on the
@@ -173,6 +185,11 @@ The pond's painted turtle follows the Midland form documented at
 The staggered shell plates and dark plastron marking draw on the
 [NYSDEC turtle guide](https://extapps.dec.ny.gov/docs/administration_pdf/turtles2.pdf)
 and the [COSEWIC Midland and Eastern painted turtle assessment](https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/midland-eastern-painted-turtle-2018.html).
+The basking posture and limb emergence from under the rim use the
+[Canadian Herpetological Society's Midland painted turtle photographs](https://canadianherpetology.ca/species/species_page.html?cname=Midland+Painted+Turtle).
+The diagonal rows and turning stroke use
+[painted turtle swimming measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC3052254/)
+and the [aquatic turning study](https://doi.org/10.1242/jeb.02488).
 The optional supplied `painted-turtle.glb` stays local pending source and
 redistribution terms. The bundled procedural turtle is authored in Godot.
 The other starting pond wildlife took its markings and proportions from the

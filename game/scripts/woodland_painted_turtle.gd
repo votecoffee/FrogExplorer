@@ -7,9 +7,10 @@ const HEAD_AT := Vector3(0,.079,-.193)
 const TAIL_AT := Vector3(0,.023,.129)
 const LIMB_SIZE := 3
 const FIRST_LIMB := 4
+const JAW := FIRST_LIMB+4*LIMB_SIZE
 # Shoulder/hip, elbow/knee and wrist/ankle in the normalized mesh.
-const FRONT := [Vector3(.079,.031,-.109),Vector3(.104,.018,-.137),Vector3(.124,.008,-.163)]
-const HIND := [Vector3(.079,.025,.101),Vector3(.101,.016,.122),Vector3(.126,.006,.138)]
+const FRONT := [Vector3(.074,.035,-.107),Vector3(.106,.021,-.135),Vector3(.124,.008,-.163)]
+const HIND := [Vector3(.073,.030,.100),Vector3(.103,.019,.121),Vector3(.126,.006,.138)]
 
 static var skin_mesh: ArrayMesh
 
@@ -36,8 +37,10 @@ static func build_if_available(turtle: Node3D) -> bool:
    var upper := _joint(turtle,rig,prefix+("Hip" if hind else "Shoulder"),0,segment[0]*mirror)
    var hinge := _joint(upper,rig,prefix+("Knee" if hind else "Elbow"),first,(segment[1]-segment[0])*mirror)
    var paddle := _joint(hinge,rig,prefix+("Ankle" if hind else "Wrist"),first+1,(segment[2]-segment[1])*mirror)
+   upper.set_meta("rest_position",upper.position)
    legs.append(upper)
    paddles.append(paddle)
+ var jaw := _joint(head,rig,"Mandible",2,Vector3(0,.066,-.191)-HEAD_AT)
  rig.reset_bone_poses()
  var visual := MeshInstance3D.new()
  visual.name = "SkinnedPaintedTurtle"
@@ -49,6 +52,7 @@ static func build_if_available(turtle: Node3D) -> bool:
  visual.skeleton = visual.get_path_to(rig)
  turtle.set_meta("head",neck)
  turtle.set_meta("skull",head)
+ turtle.set_meta("jaw",jaw)
  turtle.set_meta("tail",tail)
  turtle.set_meta("legs",legs)
  turtle.set_meta("paddles",paddles)
@@ -100,11 +104,16 @@ static func _skin_model() -> ArrayMesh:
 
 static func _assign_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
  var x := absf(point.x)
- var neck := smoothstep(.129,.165,-point.z)*(1.0-smoothstep(.046,.071,x))
- if neck>.0:
+ # Keep the carapace and plastron rigid across the neck opening.
+ var front := -point.z
+ var opening := smoothstep(.020,.034,point.y)*(1.0-smoothstep(.056,.071,point.y))
+ var neck := smoothstep(.134,.161,front)*(1.0-smoothstep(.032,.054,x))
+ neck *= lerpf(opening,1.0,smoothstep(.159,.177,front))
+ if neck>0.0:
   var head := smoothstep(.177,.207,-point.z)
-  bones.append_array([0,1,2,0])
-  weights.append_array([1.0-neck,neck*(1.0-head),neck*head,0.0])
+  var jaw := smoothstep(.193,.211,-point.z)*(1.0-smoothstep(.059,.078,point.y))
+  bones.append_array([0,1,2,JAW])
+  weights.append_array([1.0-neck,neck*(1.0-head),neck*head*(1.0-jaw),neck*head*jaw])
   return
  var tail := smoothstep(.143,.171,point.z)*(1.0-smoothstep(.016,.034,point.y))*(1.0-smoothstep(.013,.035,x))
  if tail>.0:

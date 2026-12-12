@@ -322,10 +322,12 @@ func _turtle(label: String) -> Node3D:
   for z: float in [-.086,.091]:
    var socket := _pivot(turtle,Vector3(side*.067,.019,z))
    socket.name = "%s%s" % ["Left" if side<0.0 else "Right","Hip" if z>0.0 else "Shoulder"]
+   socket.set_meta("rest_position",socket.position)
    paddles.append(_turtle_foot(socket,side,z>0.0,olive,flesh))
    legs.append(socket)
  turtle.set_meta("head",neck)
  turtle.set_meta("skull",head)
+ turtle.set_meta("jaw",jaw)
  turtle.set_meta("tail",tail)
  turtle.set_meta("legs",legs)
  turtle.set_meta("paddles",paddles)
@@ -572,8 +574,8 @@ func _turtle_ripple(point: Vector3) -> void:
  next_wake = time+1.25
 
 
-static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, tuck: float = 0.0,
-                                grounded: bool = false) -> void:
+static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, dive: float = 0.0,
+                                turn: float = 0.0, bite: float = 0.0) -> void:
  var legs: Array = turtle.get_meta("legs")
  var paddles: Array = turtle.get_meta("paddles")
  for index in legs.size():
@@ -582,31 +584,62 @@ static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, t
   var side := 1.0 if right else -1.0
   var paddle: Node3D = paddles[index]
   var hinge := paddle.get_parent() as Node3D
-  if grounded:
-   hinge.rotation = Vector3.ZERO
-   paddle.rotation = Vector3.ZERO
-   continue
   # The opposite forefoot and hindfoot row together. Turn the broad hindfoot
   # across the flow during the power stroke and fold it edgewise to recover.
-  var strike := fposmod(cadence/TAU+(.5 if right!=hind else 0.0)+(.04 if hind else 0.0),1.0)
+  var strike := fposmod(cadence/TAU+(.5 if right!=hind else 0.0)+(.07 if hind else 0.0),1.0)
+  var power := effort*(1.0-.58*maxf(side*turn,0.0))
   var sweep := 1.0-2.0*smoothstep(0.0,.43,strike)+2.0*smoothstep(.43,1.0,strike)
   var thrust := smoothstep(0.0,.12,strike)*(1.0-smoothstep(.35,.55,strike))
   var recovery := smoothstep(.45,.65,strike)*(1.0-smoothstep(.81,1.0,strike))
-  legs[index].rotation = Vector3((.10*recovery-.11*thrust)*effort,
-   side*(.09+sweep*(.49 if hind else .39)*effort),side*(.12+.22*recovery-.05*thrust)*effort)
-  hinge.rotation = Vector3(0,side*(.31*recovery-.17*thrust)*effort,side*.12*recovery*effort)
-  paddle.rotation.x = -(.15+(.88 if hind else .65)*thrust)*effort
+  legs[index].position = legs[index].get_meta("rest_position")
+  legs[index].rotation = Vector3((.10*recovery-.11*thrust)*power,
+   side*(.09+sweep*(.49 if hind else .39)*power),side*(.12+.22*recovery-.05*thrust)*effort)
+  hinge.rotation = Vector3(0,side*(.31*recovery-.17*thrust)*power,side*.12*recovery*effort)
+  paddle.rotation = Vector3(-(.15+(.88 if hind else .65)*thrust)*power,0,0)
  var neck: Node3D = turtle.get_meta("head")
  var skull: Node3D = turtle.get_meta("skull")
  var tail: Node3D = turtle.get_meta("tail")
  var rest: Vector3 = turtle.get_meta("neck_rest")
- neck.position = rest
- skull.rotation.x = 0.0
- if not grounded:
-  neck.position.z += .018*tuck-.009*effort
-  neck.rotation.x = (.045+.050*cos(cadence*2.0-.5))*effort+.10*tuck
-  skull.rotation.x = -.55*neck.rotation.x
-  tail.rotation.y = .14*sin(cadence-.89)*effort
+ neck.position = rest+Vector3(0,0,.018*dive-.009*effort-.015*bite)
+ neck.rotation = Vector3((.045+.050*cos(cadence*2.0-.5))*effort+.10*dive,-.17*turn,0)
+ skull.rotation = Vector3(-.55*neck.rotation.x+.12*bite,0,0)
+ var jaw: Node3D = turtle.get_meta("jaw")
+ jaw.rotation.x = -.34*bite
+ tail.rotation = Vector3(0,.14*sin(cadence-.89)*effort,0)
+
+static func pose_turtle_land(turtle: Node3D, cycle: float, effort: float, direction: Vector2,
+                             tuck: float, bask: float, feed: float, bite: float) -> void:
+ var legs: Array = turtle.get_meta("legs")
+ var paddles: Array = turtle.get_meta("paddles")
+ for index in legs.size():
+  var hind := index%2==1
+  var right := index>=2
+  var side := 1.0 if right else -1.0
+  var step := fposmod(cycle+(.5 if right else 0.0)+(.21 if hind else 0.0),1.0)
+  var swing := smoothstep(.73,1.0,step)
+  var lift := sin(PI*swing)*effort
+  var sweep := (1.0-2.0*minf(step/.73,1.0)+2.0*swing)*effort
+  var foot: Node3D = paddles[index]
+  var hinge := foot.get_parent() as Node3D
+  var socket: Node3D = legs[index]
+  var rest: Vector3 = socket.get_meta("rest_position")
+  socket.position = rest+Vector3(-side*.011*tuck,0,(-.013 if hind else .013)*tuck-.015*sweep*direction.y)
+  socket.rotation = Vector3(.10*lift,
+   side*(sweep*.48*direction.y+.28*tuck)+sweep*.23*direction.x,
+   side*(.38*lift+.18*bask+.24*tuck))
+  hinge.rotation = Vector3(0,side*(.29*lift+.47*tuck),side*.14*lift)
+  foot.rotation = Vector3(.26*lift-.27*tuck,0,-side*.23*lift)
+ var neck: Node3D = turtle.get_meta("head")
+ var skull: Node3D = turtle.get_meta("skull")
+ var tail: Node3D = turtle.get_meta("tail")
+ var rest: Vector3 = turtle.get_meta("neck_rest")
+ neck.position = rest+Vector3(0,.010*bask-.009*tuck,.117*tuck-.021*bask-.023*bite)
+ neck.rotation = Vector3(.26*bask-.14*tuck-.24*feed+.038*sin(cycle*TAU)*effort,
+  .11*direction.x*effort+.14*bask*sin(cycle*TAU),0)
+ skull.rotation = Vector3(.11*bask-.34*tuck-.15*feed+.16*bite,0,0)
+ var jaw: Node3D = turtle.get_meta("jaw")
+ jaw.rotation.x = -.34*bite
+ tail.rotation = Vector3(.16*tuck,0,.10*sin(cycle*TAU)*effort)
 
 static func turtle_paddle_tips(turtle: Node3D) -> PackedVector3Array:
  var paddles: Array = turtle.get_meta("paddles")

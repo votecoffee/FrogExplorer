@@ -11,6 +11,7 @@ const BirdFlight = preload("res://scripts/bird_flight.gd")
 const Retriever = preload("res://scripts/golden_retriever.gd")
 
 const SWIM_TUNING := {
+ &"Opossum":{"speed":.63,"accel":1.8,"drag":2.25,"draft":.12,"waterline":.146,"cycle":.34,"surface_only":true},
  &"Muskrat":{"speed":1.18,"accel":2.7,"drag":1.65,"draft":.088,"waterline":.034,"cycle":.47},
  &"Duck":{"speed":.96,"accel":2.6,"drag":1.75,"draft":.09,"waterline":.047,"cycle":.37,"tip":1.08,"reach":.12},
  &"Goose":{"speed":1.08,"accel":1.85,"drag":1.25,"draft":.11,"waterline":.061,"cycle":.49,"tip":.42,"reach":.91},
@@ -21,11 +22,11 @@ const SWIM_TUNING := {
 const ROSTER := [
  {"id":&"BankSquirrel","group":"Mammal","scale":.93,"speed":1.65,"climbs":true},
  {"id":&"Muskrat","group":"Mammal","scale":.76,"speed":1.12},
- {"id":&"Opossum","group":"Mammal","scale":.71,"speed":1.21,"climbs":true},
+ {"id":&"Opossum","group":"Mammal","scale":.71,"speed":1.21,"climbs":true,"play_duration":2.5,"call":"opossum_hiss.tres"},
  {"id":&"Chipmunk","group":"Mammal","scale":1.15,"speed":1.52,"climbs":true},
  {"id":&"WhiteTailedDeer","group":"Mammal","scale":.36,"speed":1.85},
  {"id":&"EasternCottontail","group":"Mammal","scale":1.06,"speed":1.57},
- {"id":&"PaintedTurtle","group":"Reptile","scale":1.18,"speed":.57},
+ {"id":&"PaintedTurtle","group":"Reptile","scale":1.18,"speed":.57,"play_duration":1.65},
  {"id":&"BlackRatSnake","group":"Reptile","scale":.49,"speed":1.03,"climbs":true},
  {"id":&"SpottedSalamander","group":"Amphibian","scale":1.31,"speed":.75},
  {"id":&"GreenFrog","group":"Amphibian","scale":2.16,"speed":.98,"climbs":true},
@@ -54,6 +55,9 @@ var flight_seconds := 0.0
 var flight_cadence := 0.0
 var paddle_effort := 0.0
 var muskrat_swim_blend := 0.0
+var last_animal_heading := NAN
+var turtle_turn_cycle := 0.0
+var opossum_roll := 0.0
 
 static func display_name(index: int) -> String:
  return Guide.ANIMAL_NAMES[ROSTER[index].id]
@@ -164,7 +168,7 @@ func surface_swimmer() -> bool:
  return swim_tuning.has("tip")
 
 func alternating_paddles() -> bool:
- return surface_swimmer() or profile.id in [&"Muskrat",&"PaintedTurtle"] or animal is Retriever
+ return surface_swimmer() or profile.id in [&"Muskrat",&"PaintedTurtle",&"Opossum"] or animal is Retriever
 
 func paddle_tips() -> PackedVector3Array:
  if animal is Retriever:
@@ -175,6 +179,10 @@ func paddle_tips() -> PackedVector3Array:
    tips.append(foot.to_global(Vector3(signf(foot.position.x)*.03,-.093,.115)))
  elif profile.id==&"PaintedTurtle":
   return Pond.turtle_paddle_tips(animal)
+ elif profile.id==&"Opossum":
+  for index in [0,2]:
+   var paw: Node3D = rig.paws[index]
+   tips.append(paw.to_global(Vector3(0,-.008,-.024)))
  elif profile.id==&"Muskrat":
   for index in [1,3]:
    var leg: Node3D = feet[index]
@@ -182,15 +190,22 @@ func paddle_tips() -> PackedVector3Array:
  return tips
 
 func animate(delta: float, movement: Vector3, mode: String, airborne: bool, action: String, remaining: float,
-             flight_pose := Vector4.ZERO, swim_pose := Vector3.ZERO, floor_probe := Callable(), jump_sample := 0.0) -> void:
+             flight_pose := Vector4.ZERO, swim_pose := Vector3.ZERO, floor_probe := Callable(),
+             jump_sample := 0.0, climb_cycle := 0.0) -> void:
  var moving := clampf(Vector2(movement.x,movement.z).length()/.52,0,1.35)
  var flying := mode=="FLY"
  var swimming := mode=="SWIM" or (mode=="WADE" and swim_tuning.is_empty())
  var jumping := airborne and not swimming and not flying and mode!="CLIMB"
  if animal is Retriever:
   animal.position.y = _waterline_height() if swimming else resting_y
-  animal.pose(delta,movement,swimming,jumping,action,remaining,swim_pose,floor_probe,jump_sample)
+  animal.pose(delta,movement,swimming,jumping,action,remaining,swim_pose,floor_probe,jump_sample,mode=="LAND")
   paddle_effort = animal.paddling
+  return
+ if profile.id==&"PaintedTurtle":
+  _pose_painted_turtle(delta,movement,mode,airborne,action,remaining,swim_pose)
+  return
+ if profile.id==&"Opossum":
+  _pose_opossum(delta,movement,mode,jumping,action,remaining,swim_pose,climb_cycle,jump_sample)
   return
  var climbing := mode=="CLIMB"
  var activity := moving
@@ -226,9 +241,6 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    var rest: Dictionary = pivots[part]
    var leg_pitch := lerpf(.88,-.20,flight_pose.w) if flying else stroke*(.81 if swimming else .48)-(.32 if jumping else .0)
    part.rotation = rest.rotation+Vector3(leg_pitch,0,.30*stroke*signf(part.position.x) if swimming else .0)
-   if profile.id==&"Opossum":
-    var footfall := fposmod((angle+PI*.52)/TAU,1.0)
-    Land.pose_opossum_paw(rig.paws[index],index%2==0,smoothstep(.61,1.0,footfall),stride)
   else:_jointed_leg(part,angle,stride,flying,flight_pose.w)
  for index in wings.size():
   var wing: Node3D = wings[index]
@@ -261,13 +273,141 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
  if tail and tail.visible:
   var rest: Dictionary = pivots[tail]
   tail.rotation = rest.rotation+Vector3(.06*sin(beat),sin(phase)*stride*.29+.26*gesture,0)
-  if profile.id==&"Opossum":
-   tail.rotation.y = .12*sin(phase)*stride+.21*gesture
-   Land.pose_opossum_tail(rig,.17+.39*sin(phase-.76)*stride)
  if profile.id==&"Muskrat":
   _pose_muskrat(mode=="SWIM",movement,swim_pose,delta)
  elif not swim_tuning.is_empty():
   _pose_aquatic(mode=="SWIM",movement,swim_pose,delta)
+
+func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborne: bool,
+                           action: String, remaining: float, stroke: Vector3) -> void:
+ var frame := animal.global_basis.orthonormalized()
+ var turn := _animal_turn(frame,delta)
+ var local := frame.transposed()*movement
+ var planar := Vector2(local.x,-local.z)
+ if mode=="SWIM":
+  var traveling := maxf(stroke.y,clampf(absf(movement.y)*1.7,0,1))
+  var turning := absf(turn)*(1.0-smoothstep(.04,.24,traveling))
+  var effort := maxf(traveling,.56*turning)
+  paddle_effort = move_toward(paddle_effort,effort,delta*5.0)
+  turtle_turn_cycle = fposmod(turtle_turn_cycle+delta*turning*1.45,1.0)
+  var beat_angle := (stroke.x+turtle_turn_cycle)*TAU
+  var dive := smoothstep(.0,.55,-movement.y)
+  animal.position.y = _waterline_height()+.007*cos(beat_angle*2.0)*paddle_effort
+  animal.rotation.x = clampf(movement.y*.28,-.24,.22)+.021*cos(beat_angle*2.0)*paddle_effort
+  animal.rotation.z = .026*sin(beat_angle)*paddle_effort-.038*turn
+  var alert := _wildlife_action(remaining,1.05) if action=="Wildlife_Call" else 0.0
+  var bite := _wildlife_action(remaining,.45)*smoothstep(.21,.33,remaining) if action=="Wildlife_Feed" else 0.0
+  Pond.pose_turtle_strokes(animal,beat_angle,paddle_effort,maxf(dive,.82*alert),turn,bite)
+  return
+ paddle_effort = 0.0
+ turtle_turn_cycle = 0.0
+ var stride := maxf(smoothstep(.012,.32,planar.length()),.55*absf(turn))
+ var direction := planar.limit_length(.26)/.26+Vector2(.48*turn,0)
+ phase = fposmod(phase+delta*maxf(planar.length()/.145,absf(turn)*.70),1.0)
+ var tuck := _wildlife_action(remaining,1.05) if action in ["Wildlife_Shell","Wildlife_Call"] else 0.0
+ var bask := _wildlife_action(remaining,profile.play_duration)*(1.0-stride) if action=="Wildlife_Play" else 0.0
+ var feed := _wildlife_action(remaining,.45) if action=="Wildlife_Feed" else 0.0
+ var bite := feed*smoothstep(.21,.33,remaining)
+ tuck *= 1.0-.85*stride
+ if airborne:
+  tuck = maxf(tuck,.75)
+  stride = 0.0
+ animal.position.y = resting_y+.004*absf(sin(phase*TAU))*stride-.004*tuck
+ animal.rotation.x = -.027*feed+.016*cos(phase*TAU*2.0)*stride
+ animal.rotation.z = .021*sin(phase*TAU)*stride
+ Pond.pose_turtle_land(animal,phase,stride,direction,tuck,bask,feed,bite)
+
+func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool, action: String,
+                   remaining: float, stroke: Vector3, climb_cycle: float, jump_sample: float) -> void:
+ var body: Node3D = rig.body
+ var head: Node3D = rig.head
+ var jaw: Node3D = rig.jaw
+ var tail: Node3D = rig.tail
+ var body_rest: Vector3 = pivots[body].position
+ var frame := animal.global_basis.orthonormalized()
+ var turn := _animal_turn(frame,delta)
+ var local := frame.transposed()*movement
+ var speed := Vector2(local.x,local.z).length()
+ var climbing := mode=="CLIMB"
+ var swimming := mode=="SWIM"
+ var pivot := turn*(1.0-smoothstep(.025,.16,speed)) if not climbing and not swimming else 0.0
+ var effort := maxf(smoothstep(.015,.69,speed),.58*absf(pivot))
+ var feed := _wildlife_action(remaining,.45) if action=="Wildlife_Feed" else 0.0
+ var gape := _wildlife_action(remaining,.45) if action=="Wildlife_Call" else 0.0
+ var collapse := _wildlife_action(remaining,profile.play_duration,.20)*(1.0-effort) if action=="Wildlife_Play" else 0.0
+ if climbing or swimming or jumping or jump_sample>0.0:
+  collapse = 0.0
+ opossum_roll = move_toward(opossum_roll,collapse,delta*(5.3 if collapse>opossum_roll else 7.5))
+ collapse = smoothstep(0.0,1.0,opossum_roll)
+ var vault := jump_sample if jump_sample>0.0 else .58 if jumping else 0.0
+ var gather := smoothstep(0.0,.14,vault)*(1.0-smoothstep(.16,.27,vault))
+ var tuck := smoothstep(.26,.47,vault)*(1.0-smoothstep(.56,.79,vault))
+ var landing := smoothstep(.79,.90,vault)*(1.0-smoothstep(.91,1.0,vault))
+ var direction := signf(-local.z) if absf(local.z)>.015 else 1.0
+ if not climbing and not swimming:
+  phase = fposmod(phase+delta*(speed*direction+.16*absf(pivot))/lerpf(.13,.207,effort),1.0)
+ var cycle := climb_cycle if climbing else stroke.x if swimming else phase
+ var sway := sin(cycle*TAU)
+ paddle_effort = move_toward(paddle_effort,stroke.y,delta*6.0) if swimming else 0.0
+ if climbing:
+  effort = .70
+ elif swimming:
+  effort = maxf(.16,paddle_effort)
+ var foot_effort := effort*(1.0-collapse)
+ var pitch := lerpf(.17,.27,effort) if swimming else clampf(-movement.y*.10,-.24,.18) if jumping else 0.0
+ animal.position.y = (_waterline_height() if swimming else resting_y)+.122*collapse
+ animal.rotation.x = pitch
+ animal.rotation.z = -1.42*collapse+.020*sway*foot_effort
+ body.position = body_rest+Vector3(0,.006*absf(sway)*foot_effort-.022*feed-.014*gape-.043*gather-.031*landing,0)
+ body.rotation = Vector3(.048*feed+.14*gather-.14*landing,.045*sway*foot_effort,-.08*sway*foot_effort)
+ head.rotation = Vector3(.13 if swimming else -.075+.075*sway*foot_effort-.29*feed+.16*gape-.10*collapse,
+  .058*sin(phase*TAU)+.12*feed*sin(remaining*18.0),.25*collapse)
+ jaw.rotation.x = -(.52*gape+.22*collapse+.22*feed*pow(maxf(0.0,sin(remaining*29.0)),2.0))
+ tail.rotation = Vector3(.26 if swimming else .14+.34*float(climbing),.15*sway*foot_effort+1.03*collapse,.14*collapse)
+ Land.pose_opossum_tail(rig,.14+.31*sway*foot_effort+.53*float(climbing))
+ for index in feet.size():
+  var socket: Node3D = feet[index]
+  var paw: Node3D = rig.paws[index]
+  var fore := index%2==0
+  var side := -1.0 if index<2 else 1.0
+  var spacing := .43 if swimming else .37 if climbing else .27
+  var step := fposmod(cycle+(.50 if side>0.0 else 0.0)+(spacing if not fore else 0.0),1.0)
+  var duty := .67 if not swimming else .48
+  var recovery := smoothstep(duty,1.0,step)
+  var lift := sin(PI*recovery)
+  var sweep := (-1.0+2.0*minf(step/duty,1.0)-2.0*recovery)*(1.0-absf(pivot)+side*pivot)
+  var rest: Vector3 = pivots[socket].position
+  var reach := .071 if climbing else .043
+  var shoulder_pitch := .46*sweep if swimming else -.22*lift if climbing else -.36*sweep-.14*lift
+  socket.rotation = Vector3(shoulder_pitch*foot_effort,
+   side*.17*float(climbing),side*(.30*float(climbing)+.19*collapse))
+  var stance_drop := .105*(1.0-cos(socket.rotation.x))*(1.0-lift) if not swimming and not climbing else 0.0
+  socket.position = rest+Vector3(.026*lift*side*foot_effort if climbing else 0,
+   .022*lift*foot_effort-stance_drop,0.0 if swimming else sweep*reach*foot_effort)
+  if vault>0.0:
+   var reach_on_descent := smoothstep(.54,.84,vault)*(1.0-landing)
+   socket.position = rest+Vector3(0,.024*tuck+.025*gather+.015*landing,
+    .024*tuck-.033*reach_on_descent if fore else -.032*tuck+.017*reach_on_descent)
+   socket.rotation.x = (.31*tuck-.38*reach_on_descent) if fore else (-.29*tuck+.18*reach_on_descent)
+   recovery = .48*tuck+.78*reach_on_descent
+   Land.pose_opossum_paw(paw,fore,recovery,maxf(.4*tuck,.4*reach_on_descent))
+  else:
+   Land.pose_opossum_paw(paw,fore,recovery,foot_effort)
+   if not climbing and not swimming:
+    paw.rotation.x -= socket.rotation.x*(1.0-lift)*.84
+  paw.rotation.y = side*(.27*(1.0-lift) if climbing else 0.0)
+  paw.rotation.z = -side*(.24*(1.0-lift) if climbing else .16*collapse)
+
+func _animal_turn(frame: Basis, delta: float) -> float:
+ var heading := atan2(-frame.z.x,-frame.z.z)
+ var turn := 0.0
+ if is_finite(last_animal_heading):
+  turn = clampf(-angle_difference(last_animal_heading,heading)/maxf(delta,.001)*.34,-1.0,1.0)
+ last_animal_heading = heading
+ return turn
+
+static func _wildlife_action(remaining: float, duration: float, edge: float = .12) -> float:
+ return smoothstep(0.0,edge,remaining)*smoothstep(0.0,edge,duration-remaining)
 
 func _waterline_height() -> float:
  # The collision body controls buoyancy. Line up the rig's authored waterline at its idle depth.
@@ -315,8 +455,6 @@ func _pose_aquatic(swimming: bool, movement: Vector3, stroke: Vector3, delta: fl
  if not swimming:
   paddle_effort=0.0
   for foot: Node3D in feet:foot.position=pivots[foot].position
-  if profile.id==&"PaintedTurtle":
-   Pond.pose_turtle_strokes(animal,0.0,0.0,0.0,true)
   return
  var phase_angle := stroke.x*TAU
  var target_effort := stroke.y if surface else maxf(stroke.y,clampf(absf(movement.y)*1.7,0.0,1.0))
@@ -333,10 +471,6 @@ func _pose_aquatic(swimming: bool, movement: Vector3, stroke: Vector3, delta: fl
    var recovery := maxf(-sin(angle),0.0)*paddle_effort
    foot.position = pivots[foot].position+Vector3(0,.026*recovery,-.047*reach-.058*stroke.z)
    foot.rotation = pivots[foot].rotation+Vector3(.62*reach-.24*stroke.z,0,.48*recovery*signf(foot.position.x))
- elif profile.id==&"PaintedTurtle":
-  var dive_pitch := clampf(movement.y*.28,-.24,.22)
-  animal.rotation.x = dive_pitch+.025*cos(phase_angle*2.0)*paddle_effort
-  Pond.pose_turtle_strokes(animal,phase_angle,paddle_effort,smoothstep(.0,.55,-movement.y))
 
 func _heron_neck(tuck: float) -> void:
  var neck: Node3D = rig.neck

@@ -9,8 +9,8 @@ const OFFSET := Vector3(-.032,.16032,.009)
 const SKULL := Vector3(0,.164,-.229)
 const JAW := Vector3(0,.093,-.264)
 # These landmarks are measured on the supplied mesh after it is placed on the ground.
-const FRONT := [Vector3(.069,.120,-.139),Vector3(.053,.056,-.125),Vector3(.048,.021,-.157)]
-const REAR := [Vector3(.071,.121,.085),Vector3(.053,.054,.090),Vector3(.052,.021,.090)]
+const FRONT := [Vector3(.060,.148,-.146),Vector3(.053,.067,-.117),Vector3(.048,.024,-.157)]
+const REAR := [Vector3(.067,.154,.103),Vector3(.058,.073,.064),Vector3(.052,.025,.095)]
 const TAIL := [Vector3(.007,.144,.191),Vector3(.001,.145,.227),Vector3(-.023,.138,.291),
  Vector3(-.081,.120,.349),Vector3(-.136,.107,.310),Vector3(-.158,.100,.249),
  Vector3(-.144,.108,.179)]
@@ -195,14 +195,14 @@ static func _assign(point: Vector3, bones: PackedInt32Array, weights: PackedFloa
  var side := 2 if point.x>0.0 else 0
  var upper := TAIL_START+TAIL.size()+(side+int(rear))*3
  var side_gate := smoothstep(.017,.045,absf(point.x))
- var lower := 1.0-smoothstep(.047,.124,point.y)
+ var lower := 1.0-smoothstep(.048,.155,point.y)
  var fore_distance := absf(point.z+.138)
  var rear_distance := absf(point.z-.084)
  var in_leg := 1.0-smoothstep(.046,.091,rear_distance if rear else fore_distance)
  # The pads and all the toes move together, including toes that project forward of the leg.
  var foot := 1.0-smoothstep(.032,.053,point.y)
  var leg := lower*lerpf(in_leg*side_gate,1.0,foot)
- var elbow := 1.0-smoothstep(.041,.079,point.y)
+ var elbow := 1.0-smoothstep(.044,.090,point.y)
  var paw := 1.0-smoothstep(.014,.035,point.y)
  bones.append_array([0,upper,upper+1,upper+2])
  weights.append_array([1.0-leg,leg*(1.0-elbow),leg*elbow*(1.0-paw),leg*elbow*paw])

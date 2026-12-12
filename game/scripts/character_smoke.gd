@@ -72,7 +72,10 @@ func run() -> void:
  await wait(.62)
  key(KEY_W,false)
  check(pilot.position.distance_to(start)>.08,"The deer walks under normal keyboard control")
+ game.choose_character(game,seen[&"Opossum"])
+ await check_opossum(pilot)
  game.choose_character(game,seen[&"PaintedTurtle"])
+ await check_turtle_land(pilot)
  pilot.position=Vector3(0,-.30,0)
  pilot.velocity=Vector3.ZERO
  await wait(.22)
@@ -164,6 +167,106 @@ func run() -> void:
  FileAccess.open(path,FileAccess.WRITE).store_string(JSON.stringify({"checks":checks,"failures":failures}, " "))
  await game.shutdown(0 if failures.is_empty() else 1)
 
+func check_turtle_land(pilot: FrogPilot) -> void:
+ pilot.reset_position()
+ await wait(.20)
+ var turtle := pilot.animal_avatar
+ var neck: Node3D = turtle.rig.head
+ var jaw: Node3D = turtle.animal.get_meta("jaw")
+ var paddles: Array = turtle.animal.get_meta("paddles")
+ var neck_rest := neck.position
+ key(KEY_W)
+ var bends_wrist := false
+ for tick in 46:
+  await physics_frame
+  for paddle: Node3D in paddles:
+   bends_wrist = bends_wrist or paddle.rotation.x>.10
+ key(KEY_W,false)
+ await wait(.32)
+ check(bends_wrist and pilot.mode=="LAND","The turtle crawls with jointed feet on land")
+ key(KEY_SPACE);key(KEY_SPACE,false)
+ await wait(.21)
+ check(neck.position.z>neck_rest.z+.08 and pilot.jump_phase==FrogPilot.JumpPhase.NONE,
+  "Space tucks the turtle under its shell on land")
+ await wait(.89)
+ key(KEY_F);key(KEY_F,false)
+ await wait(.17)
+ check(jaw.rotation.x<-.12,"The turtle reaches and snaps its beak on F")
+ await wait(.34)
+ key(KEY_G);key(KEY_G,false)
+ await wait(.27)
+ check(neck.position.z<neck_rest.z-.014 and neck.rotation.x>.18,
+  "The turtle extends its neck and settles into a basking pose")
+ pilot.reset_position()
+
+func check_opossum(pilot: FrogPilot) -> void:
+ pilot.reset_position()
+ await wait(.20)
+ var possum := pilot.animal_avatar
+ var jaw: Node3D = possum.rig.jaw
+ key(KEY_V);key(KEY_V,false)
+ await wait(.14)
+ check(jaw.rotation.x<-.4 and pilot.sound.playing,"The opossum gapes and hisses on V")
+ await wait(.34)
+ key(KEY_F);key(KEY_F,false)
+ await wait(.19)
+ check(possum.rig.head.rotation.x<-.24,"The opossum lowers its muzzle to forage")
+ await wait(.32)
+ key(KEY_G);key(KEY_G,false)
+ await wait(.27)
+ check(possum.animal.rotation.z< -1.2 and possum.animal.position.y>possum.resting_y+.07,
+  "The opossum rolls onto its side and holds the defensive pose")
+ key(KEY_W)
+ await wait(.38)
+ key(KEY_W,false)
+ check(absf(possum.animal.rotation.z)<.1,"Movement brings the opossum back onto its feet")
+ await wait(.20)
+ key(KEY_SPACE);key(KEY_SPACE,false)
+ var fore: Node3D = possum.rig.legs[0]
+ var tucked := false
+ var landed := false
+ for tick in 50:
+  await physics_frame
+  if pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT:
+   tucked = tucked or fore.rotation.x>.12
+  if pilot.jump_phase==FrogPilot.JumpPhase.LANDING:
+   landed = landed or possum.rig.body.position.y<possum.pivots[possum.rig.body].position.y-.012
+ check(tucked and landed,"The opossum tucks its front legs in a hop and braces on landing")
+
+ var tree: Dictionary = game.woodland.trees[0]
+ var foot: Vector3 = tree.center+Vector3.RIGHT*(tree.radius+.38)
+ foot.y=game.woodland.ground_height(foot.x,foot.z)+.01
+ pilot.reset_position(foot)
+ pilot.heading=-PI*.5
+ pilot.velocity=Vector3.LEFT*pilot.metrics.walk_speed()
+ var controls: ExplorerControls = game.controls
+ controls.remote_move=Vector2.LEFT
+ controls.remote_aux=Vector2.ZERO
+ controls.remote_until=Time.get_ticks_msec()/1000.0+3.0
+ controls.velocity_until=0
+ for tick in 50:
+  await physics_frame
+  if pilot.mode=="CLIMB":break
+ var phase_before := float(pilot.climb_phase)
+ var paw: Node3D = possum.rig.paws[0]
+ var paw_before := paw.rotation
+ await wait(.26)
+ check(pilot.mode=="CLIMB" and absf(pilot.climb_phase-phase_before)>.03
+  and paw.rotation.distance_to(paw_before)>.015,"The opossum cycles its grasping paws as it climbs")
+ controls.remote_move=Vector2.ZERO
+ controls.remote_until=0
+
+ pilot.reset_position()
+ var surface := pilot.woodland.water_level_at(0,0)
+ pilot.position=Vector3(0,surface-.20,0)
+ pilot.velocity=Vector3.ZERO
+ key(KEY_W);key(KEY_K)
+ await wait(.79)
+ key(KEY_W,false);key(KEY_K,false)
+ check(pilot.mode=="SWIM" and pilot.position.y>surface-.17 and possum.paddle_effort>.25
+  and possum.paddle_tips().size()==2,"The opossum paddles at the surface with its nose raised")
+ pilot.reset_position()
+
 func check_retriever(pilot: FrogPilot) -> void:
  pilot.reset_position()
  await wait(.23)
@@ -232,6 +335,7 @@ func check_retriever(pilot: FrogPilot) -> void:
  await wait(.64)
  await check_retriever_bound(pilot,dog)
  pilot.reset_position()
+ var dry := pilot.position
  var surface := pilot.woodland.water_level_at(0,0)
  pilot.position=Vector3(0,surface-.20,0)
  pilot.velocity=Vector3.ZERO
@@ -240,6 +344,19 @@ func check_retriever(pilot: FrogPilot) -> void:
  key(KEY_K,false);key(KEY_W,false)
  check(pilot.mode=="SWIM" and pilot.position.y>surface-.16 and dog.paddling>.35 and avatar.paddle_tips().size()==2,
   "The retriever paddles at the surface with its forepaws")
+ pilot.position=dry
+ pilot.velocity=Vector3.ZERO
+ var shakes := false
+ for tick in 84:
+  await physics_frame
+  shakes = shakes or (dog.shake_remaining>0.0 and absf(dog.head.rotation.z)>.19)
+ check(shakes,"The retriever shakes water off after stopping on dry ground")
+ await wait(5.4)
+ check(dog.sit_blend>.85 and dog.pelvis.rotation.x>.17,"The retriever settles into a sit on dry ground")
+ key(KEY_W)
+ await wait(.28)
+ key(KEY_W,false)
+ check(dog.sit_blend<.25,"The retriever rises promptly when movement resumes")
 
 func check_retriever_bound(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
  var ground := pilot.global_position.y

@@ -82,7 +82,7 @@ var jump_elapsed=0.0
 var jump_launch_speed=0.0
 var jump_pose=0.0
 var landing_pose=0.0
-var replica_retriever_jump := Vector2.ZERO
+var replica_wildlife_jump := Vector2.ZERO
 var sampling_jump=false
 var last_safe_position=Vector3.ZERO
 var last_safe_world:WoodlandWorld
@@ -309,16 +309,16 @@ func select_character(index: int) -> void:
 func _process(delta: float) -> void:
  if is_instance_valid(animal_avatar) and not paused:
   var airborne := not is_on_floor()
-  if animal_avatar.animal is Wildlife.Retriever:
-   if is_physics_processing():return
-   airborne=replica_retriever_jump.y>.5
+  if animal_avatar.animal is Wildlife.Retriever and is_physics_processing():return
+  if not is_physics_processing() and animal_avatar.profile.id in [&"GoldenRetriever",&"Opossum",&"PaintedTurtle"]:
+   airborne=replica_wildlife_jump.y>.5
   _animate_avatar(delta,velocity,airborne)
 
 func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe := Callable()) -> void:
  var swim_pose := Vector3(swim_phase,swim_kick_power,swim_dabble)
- var jump_sample := (float(jump_pose) if jump_phase!=JumpPhase.NONE else 0.0) if is_physics_processing() else replica_retriever_jump.x
+ var jump_sample := (float(jump_pose) if jump_phase!=JumpPhase.NONE else 0.0) if is_physics_processing() else replica_wildlife_jump.x
  animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
-  bird_flight.pose,swim_pose,floor_probe,jump_sample)
+  bird_flight.pose,swim_pose,floor_probe,jump_sample,climb_phase)
 
 func _retriever_floor(point: Vector3, size: float) -> Dictionary:
  var hit := woodland.ground_hit(point+Vector3.UP*.19*size,point.y-.23*size,collision_mask,[get_rid()])
@@ -546,6 +546,10 @@ func _grounded_perch_tree()->int:
  return woodland.tree_index_for_perch(floor_hit.collider)
 
 func _request_jump():
+ if animal_avatar and animal_avatar.profile.id==&"PaintedTurtle":
+  if mode!="SWIM":
+   action_name="Wildlife_Shell";action_timer=1.05
+  return
  if jump_phase in [JumpPhase.CROUCH,JumpPhase.FLIGHT]:return
  if mode=="SWIM":
   if swim_jump_pending:_cancel_swim_jump()
@@ -623,6 +627,7 @@ func request_action(action):
  if animal_avatar and action in ["catch_fly","croak","silly"]:
   action_name={"catch_fly":"Wildlife_Feed","croak":"Wildlife_Call","silly":"Wildlife_Play"}[action]
   action_timer=float(animal_avatar.profile.get("play_duration",.45)) if action=="silly" else .45
+  if animal_avatar.profile.id==&"PaintedTurtle" and action=="croak":action_timer=1.05
   if action=="croak" and sound.stream:sound.play()
   if action=="catch_fly":
    var target := fly_target()
@@ -943,6 +948,8 @@ func _physics_process(delta):
  var frozen=action_timer>0 and action_name in ["Croak",FEED_CLIP]+SILLY
  if frozen:m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  var move_command=Vector2(controls.remote_velocity.y,-controls.remote_velocity.x) if remote else m
+ if action_name=="Wildlife_Play" and animal_avatar and animal_avatar.profile.id==&"Opossum" and move_command.length()>.15:
+  action_name="";action_timer=0.0
  if not perch_exit_input.is_zero_approx() and not frozen:
   # Holding descent through the transfer should keep the frog on the branch.
   var turn=controls.remote_velocity.w if remote else aux.x
@@ -1101,9 +1108,12 @@ func _physics_process(delta):
  if jump_phase!=JumpPhase.NONE:return
  if mode=="LAND" and grab_cooldown<=0 and action_timer<=0 and (remote or direction.length()>CLIMB_ENTRY_MIN):
   if _try_climb(climb_intent,m,size):return
- if action_timer<=0:
-  if mode=="SWIM":_swim_animation(displacement,not desired.is_zero_approx(),swim_depth_input,delta,aquatic)
-  elif mode=="FLY":_play("Living_Idle")
+ var wildlife_stroke: bool = action_name.begins_with("Wildlife") and animal_avatar!=null and (
+  animal_avatar.profile.id in [&"PaintedTurtle",&"Opossum",&"GoldenRetriever"])
+ if mode=="SWIM" and (action_timer<=0 or wildlife_stroke):
+  _swim_animation(displacement,not desired.is_zero_approx(),swim_depth_input,delta,aquatic)
+ elif action_timer<=0:
+  if mode=="FLY":_play("Living_Idle")
   elif not is_on_floor():_play("Hop")
   else:
    var yaw_delta=angle_difference(heading_before,heading) if steering or remote else 0.0

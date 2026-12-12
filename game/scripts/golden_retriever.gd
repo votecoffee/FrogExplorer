@@ -4,6 +4,7 @@ const COAT = preload("res://assets/woodland/golden_retriever.glb")
 const COAT_SURFACE = preload("res://shaders/golden_retriever_coat.gdshader")
 const CALL_DURATION := .45
 const PLAY_DURATION := .90
+const SHAKE_DURATION := .72
 const PAW_HEIGHT := .032
 const TOUCHDOWN_POSE := .84
 const TORSO_AT := Vector3(0,.53,.12)
@@ -48,6 +49,10 @@ var gait := 0.0
 var paddling := 0.0
 var trot_blend := 0.0
 var last_yaw := NAN
+var idle_seconds := 0.0
+var sit_blend := 0.0
+var wet := false
+var shake_remaining := 0.0
 
 func build_model() -> void:
  name = "GoldenRetriever"
@@ -210,14 +215,20 @@ func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat3
  weights.append_array([1.0-skull-neck,neck,skull-detail,detail])
 
 func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
-          action: String, remaining: float, swim_pose: Vector3, floor_probe := Callable(), jump_sample := 0.0) -> void:
+          action: String, remaining: float, swim_pose: Vector3, floor_probe := Callable(),
+          jump_sample := 0.0, dry_ground := true) -> void:
  clock = fmod(clock+delta,TAU*10.0)
  var facing := global_basis.orthonormalized()
  var yaw := atan2(facing.z.x,facing.z.z)
  var turn_rate := clampf(angle_difference(last_yaw,yaw)/delta,-4.0,4.0) if delta>0.0 and is_finite(last_yaw) else 0.0
  last_yaw = yaw
  paddling = move_toward(paddling,swim_pose.y if swimming else 0.0,delta*5.0)
+ if swimming:
+  wet = true
  if not swimming and (jump_sample>0.0 or jumping):
+  idle_seconds = 0.0
+  sit_blend = 0.0
+  shake_remaining = 0.0
   var fall_pose := lerpf(.56,.82,smoothstep(0.0,2.5,-movement.y))
   _pose_bound(jump_sample if jump_sample>0.0 else fall_pose,jumping,floor_probe)
   return
@@ -226,6 +237,14 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  local_velocity.y = 0.0
  var step_speed := maxf(local_velocity.length(),absf(turn_rate)*.26)
  var stride := smoothstep(.035,.95,step_speed)
+ var settled := dry_ground and not swimming and step_speed<.065 and remaining<=0.0
+ idle_seconds = idle_seconds+delta if settled else 0.0
+ if settled and wet and idle_seconds>.20:
+  wet = false
+  shake_remaining = SHAKE_DURATION
+ shake_remaining = maxf(0.0,shake_remaining-delta) if settled else 0.0
+ sit_blend = move_toward(sit_blend,1.0 if idle_seconds>5.5 else 0.0,delta*(1.8 if settled else 4.8))
+ var sit := smoothstep(0.0,1.0,sit_blend)
  trot_blend = move_toward(trot_blend,smoothstep(.43,.86,horizontal.length()),delta*3.0)
  var cycle_length := lerpf(.39,.57,trot_blend)
  if not swimming:
@@ -251,6 +270,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  body.position = TORSO_AT+Vector3.UP*(.004*sin(clock*5.0)*(1.0-stride)-.016*sniff)
  body.rotation.x = -.32*bow+.013*cos(gait*2.0)*stride-.045*sniff
  body.rotation.z = .036*sin(gait)*stride*(1.0-trot_blend)+.018*turn_rate*stride
+ body.position += Vector3(0,-.118*sit,.025*sit)
+ body.rotation.x += .48*sit
  if swimming:
   body.position.y += .008*cos(swim_angle*2.0)*paddling
   body.rotation.x = .10+.026*sin(swim_angle*2.0)*paddling
@@ -259,27 +280,55 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var back_effort := paddling*.5 if swimming else stride
  loin.rotation = Vector3(-.026*cos(2.0*back_cycle)*back_effort,.054*sin(back_cycle-.38)*back_effort,-body.rotation.z*.52)
  pelvis.rotation = Vector3(.035*sin(2.0*back_cycle-.52)*back_effort,.033*sin(back_cycle-.72)*back_effort,-body.rotation.z*.50)
+ loin.rotation.x += .31*sit
+ pelvis.rotation.x += .24*sit
  _pose_head(bark,sniff,bow,stride,search)
  head.rotation.z = -.62*body.rotation.z
+ if swimming:
+  neck.rotation.x += .12+.075*paddling
+  head.rotation.x -= .15
+ else:
+  neck.rotation.x -= .11*trot_blend*stride+.34*sit
+  head.rotation.x -= .035*trot_blend*stride+.19*sit
  _pose_tail(.16+.23*bow+.12*stride-.055*sniff,
-  -.09*bark+.055*sniff+.14*paddling,-.083*turn_rate*stride)
+  -.09*bark+.055*sniff+.14*paddling+.48*sit,-.083*turn_rate*stride)
+ if shake_remaining>0.0:
+  _pose_shake(SHAKE_DURATION-shake_remaining)
  for leg in legs:
   var rear: bool = leg.rear
   var side: float = leg.side
   var target: Vector3 = leg.rest
   var pitch := 0.0
   if swimming:
-   var angle := swim_angle+(PI if side>0.0 else 0.0)+(1.08 if rear else 0.0)
-   target.y = .12+.047*maxf(0.0,-cos(angle))*paddling
-   target.z += .048-.109*sin(angle)*paddling
-   pitch = .38+.62*cos(angle)*paddling
+   # The forepaw sweeps down and back on the power stroke, then folds up to recover.
+   var stroke := fposmod(swim_pose.x+(.5 if side>0.0 else 0.0)+(.30 if rear else 0.0),1.0)
+   var drive := smoothstep(0.0,.56,stroke)
+   var recover := smoothstep(.56,1.0,stroke)
+   var sweep := -1.0+2.0*drive-2.0*recover
+   var push := sin(PI*drive)
+   var lift := sin(PI*recover)
+   target.y = .117+(.050*lift-.048*push)*paddling
+   target.z += (.036 if rear else -.012)+sweep*(.078 if rear else .119)*paddling
+   pitch = .26+(.51*push-.62*lift)*paddling
+   leg.contact = Vector3.INF
+   leg.stance = false
+   _pose_leg(leg,target,pitch,Vector3.UP,lift*paddling)
   else:
-   _place_ground_paw(leg,local_velocity,turn_rate,step_speed,cycle_length,stride,bow,floor_probe)
-   continue
-  leg.contact = Vector3.INF
-  leg.stance = false
-  _pose_leg(leg,target,pitch,Vector3.UP,paddling)
+   _place_ground_paw(leg,local_velocity,turn_rate,step_speed,cycle_length,stride,bow,sit,floor_probe)
  _sync_control_bones()
+
+func _pose_shake(elapsed: float) -> void:
+ # Lead with the head and pass the twist down the back; all four paws stay planted.
+ var wave := elapsed*TAU*4.4
+ var amount := smoothstep(0.0,.11,elapsed)*(1.0-smoothstep(.46,SHAKE_DURATION,elapsed))
+ neck.rotation.z += .32*sin(wave)*amount
+ head.rotation.z += .28*sin(wave+.26)*amount
+ body.rotation.z += .13*sin(wave-.53)*amount
+ loin.rotation.z += .18*sin(wave-1.04)*amount
+ pelvis.rotation.z += .13*sin(wave-1.57)*amount
+ tail.rotation.z += .25*sin(wave-2.16)*amount
+ for ear in ears:
+  ear.rotation.z += .25*sin(wave-.36)*amount
 
 func _pose_bound(sample: float, airborne: bool, floor_probe: Callable) -> void:
  # Pose time follows the pilot's crouch, vertical velocity and collision-driven landing.
@@ -320,7 +369,7 @@ func _pose_bound(sample: float, airborne: bool, floor_probe: Callable) -> void:
  _sync_control_bones()
 
 func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, speed: float,
-                       cycle_length: float, stride: float, bow: float, floor_probe: Callable) -> void:
+                       cycle_length: float, stride: float, bow: float, sit: float, floor_probe: Callable) -> void:
  var rest: Vector3 = leg.rest
  var turn := Vector3.UP.cross(rest)*turn_rate
  var direction := (velocity+turn)/maxf(speed,.001)
@@ -348,8 +397,12 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
   pitch = .37*clearance*cos(swing*PI)*stride
   flex = clearance*stride
  if not leg.rear:
-  target.z -= bow*.084
+  target.z -= bow*.084+.028*sit
+ else:
+  target.z -= .113*sit
+  target.x += float(leg.side)*.014*sit
  var grip := 1.0 if standing else smoothstep(0.0,.065,step)*(1.0-smoothstep(duty-.065,duty,step))
+ grip *= 1.0-sit*(.90 if leg.rear else .35)
  _apply_paw_pose(leg,target,pitch,stance,grip,floor_probe,flex)
 
 func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: bool, grip: float,
@@ -374,6 +427,10 @@ func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: boo
 
 func release_footholds() -> void:
  last_yaw = NAN
+ idle_seconds = 0.0
+ sit_blend = 0.0
+ wet = false
+ shake_remaining = 0.0
  for leg in legs:
   leg.contact = Vector3.INF
 
