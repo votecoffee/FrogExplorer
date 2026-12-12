@@ -31,7 +31,8 @@ var seen: Array[int] = []
 var cursor := 0
 var independent := 0
 var sign_index := -1
-var clue_sign := -1
+var clue_signs: Array[int] = []
+var lines_per_post := 1
 var previous_choice := -1
 var assisted := false
 var heard_story := false
@@ -85,8 +86,9 @@ func _label_at(text: String, at: Vector3, pixel: float) -> Label3D:
  return label
 
 func supports(questions: Array[Dictionary], passage: Dictionary) -> bool:
- return passage.sentences.size() == SIGN_Z.size() and not questions.is_empty() and questions.all(func(task: Dictionary) -> bool:
-  return task.evidence in range(SIGN_Z.size()) and task.choices.size() == ANSWER_X.size()
+ var count := int(passage.get("sentences_per_post", 1))
+ return count > 0 and passage.sentences.size() == SIGN_Z.size() * count and not questions.is_empty() and questions.all(func(task: Dictionary) -> bool:
+  return task.choices.size() == ANSWER_X.size() and not task.evidence.is_empty()
  )
 
 func begin(pilot: FrogPilot, questions: Array[Dictionary], passage: Dictionary) -> void:
@@ -94,10 +96,11 @@ func begin(pilot: FrogPilot, questions: Array[Dictionary], passage: Dictionary) 
  player = pilot
  tasks = questions
  story = passage
+ lines_per_post = int(passage.get("sentences_per_post", 1))
  seen.clear()
  cursor = 0
  independent = 0
- clue_sign = -1
+ clue_signs.clear()
  assisted = false
  heard_story = false
  feedback = ""
@@ -141,12 +144,17 @@ func hint() -> void:
   return
  assisted = true
  feedback = tasks[cursor].hint
- clue_sign = tasks[cursor].evidence
+ clue_signs.clear()
+ for line: int in tasks[cursor].evidence:
+  var sign := floori(float(line) / lines_per_post)
+  if sign not in clue_signs:
+   clue_signs.append(sign)
  _color_signs()
 
 func text_for_hud() -> String:
  if sign_index >= 0:
-  return "%d. %s" % [sign_index + 1, story.sentences[sign_index]]
+  var start := sign_index * lines_per_post
+  return "%d. %s" % [sign_index + 1, " ".join(story.sentences.slice(start, start + lines_per_post))]
  if not reading_complete():
   return "Walk past the numbered posts to read the story."
  var prompt: String = tasks[cursor].prompt
@@ -192,7 +200,7 @@ func _read_at(point: Vector3) -> void:
 
 func _color_signs() -> void:
  for index in signs.size():
-  signs[index].modulate = CLUE if index == clue_sign else VISITED if index in seen else INK
+  signs[index].modulate = CLUE if index in clue_signs else VISITED if index in seen else INK
 
 func _show_question() -> void:
  for index in choices.size():
@@ -210,10 +218,10 @@ func _answer(index: int) -> void:
  if not assisted and not heard_story:
   independent += 1
  answered = true
- clue_sign = -1
+ clue_signs.clear()
  _color_signs()
  markers[index].material_override = right_marker
- feedback = "“%s”" % story.sentences[task.evidence]
+ feedback = task.evidence_text
  next_sign.text = "Finish" if cursor == tasks.size() - 1 else "Continue"
  next_sign.show()
 

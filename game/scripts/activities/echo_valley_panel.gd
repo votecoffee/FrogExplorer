@@ -68,6 +68,7 @@ var dictation_input: DictationInput
 var reveal_spelling: Button
 var decode_compared := 0
 var story_audio_used := false
+var story_lines: Array[Label] = []
 
 func _ready() -> void:
  set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -264,6 +265,8 @@ func _begin_screen(next_mode: String, subtitle := "") -> void:
  sound_boxes = null
  dictation_input = null
  reveal_spelling = null
+ story_lines.clear()
+ body.add_theme_constant_override("separation", 12)
  for child in body.get_children():
   body.remove_child(child)
   child.queue_free()
@@ -491,14 +494,18 @@ func _read_story(index: int) -> void:
  _button(body, "Answer questions", _start_round.bind("story", index)).grab_focus()
 
 func _story_passage(story: Dictionary) -> void:
+ var longer: bool = story.sentences.size() > 4
+ if longer:
+  body.add_theme_constant_override("separation", 8)
  var card := PanelContainer.new()
- card.add_theme_stylebox_override("panel", _surface("#203d3c", "#587f71", 1, 16))
+ card.add_theme_stylebox_override("panel", _surface("#203d3c", "#587f71", 1, 10 if longer else 16))
  body.add_child(card)
  var lines := VBoxContainer.new()
- lines.add_theme_constant_override("separation", 2)
+ lines.add_theme_constant_override("separation", 0 if longer else 2)
  card.add_child(lines)
+ var font_size := 20 if longer else 25
  for sentence: String in story.sentences:
-  _label(lines, sentence, 25)
+  story_lines.append(_label(lines, sentence, font_size))
 
 func _play_story(id: String) -> void:
  story_audio_used = true
@@ -658,9 +665,16 @@ func _story_question(task: Dictionary) -> void:
    option.grab_focus()
  feedback = _label(body, "", 19, MINT)
  var actions := _row(body)
- _button(actions, "Hint", _hint.bind(task.hint))
+ _button(actions, "Hint", func() -> void:
+  _hint(task.hint)
+  _mark_story_clues(task.evidence)
+ )
  listen = _button(actions, "Hear story  ·  L / Y", _play_story.bind(story.id))
  _button(actions, "Skip", _skip)
+
+func _mark_story_clues(evidence: PackedInt32Array) -> void:
+ for index in evidence:
+  story_lines[index].add_theme_color_override("font_color", GOLD)
 
 func _decode_question(task: Dictionary) -> void:
  var syllables := task.has("syllables")
@@ -876,14 +890,23 @@ func _grade(is_correct: bool) -> void:
   _show_sound_mapping(task)
   feedback.text = "Listen again and say each sound in order."
  elif task.kind == "story":
-  var story: Dictionary = curriculum.stories[selected]
-  feedback.text = "You found it. “%s”" % story.sentences[task.evidence]
+  _mark_story_clues(task.evidence)
+  if task.evidence.size() > 1:
+   feedback.text = "Say how the highlighted clues support your answer."
+  else:
+   feedback.text = "You found it. " + str(task.evidence_text)
  else:
   feedback.text = "That's right. The word is " + str(task.word) + "."
  for child in body.find_children("*", "Button", true, false):
   if child != listen:
    child.disabled = true
- _button(body, "Continue", _advance).grab_focus()
+ var continue_row: Control = body
+ if task.kind == "story":
+  continue_row = listen.get_parent()
+  for control in continue_row.get_children():
+   if control != listen:
+    control.hide()
+ _button(continue_row, "Continue", _advance).grab_focus()
 
 func _finish_dictation(solved: bool) -> void:
  if revealed:

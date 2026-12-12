@@ -130,11 +130,19 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
  if mode == "syllables":
   return _syllable_questions(index)
  if mode == "story":
-  for question: Dictionary in stories[index].questions:
+  var story: Dictionary = stories[index]
+  for question: Dictionary in story.questions:
    var choices: Array = question.choices.duplicate()
    choices.shuffle()
+   var evidence := PackedInt32Array(question.evidence if question.evidence is Array else [question.evidence])
+   var excerpts: PackedStringArray = []
+   for line in evidence:
+    if line >= 0 and line < story.sentences.size():
+     excerpts.append("“%s”" % story.sentences[line])
+   if excerpts.size() != evidence.size() or excerpts.is_empty():
+    continue
    result.append({"kind":"story", "word":question.answer, "choices":choices,
-    "prompt":question.prompt, "hint":question.hint, "evidence":int(question.evidence)})
+    "prompt":question.prompt, "hint":question.hint, "evidence":evidence, "evidence_text":"  ".join(excerpts)})
   return result
  var rows: Array = lessons[index].practice
  for position in rows.size():

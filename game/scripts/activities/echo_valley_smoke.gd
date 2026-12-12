@@ -470,7 +470,7 @@ func check_csv_export(panel: Control, path: String) -> void:
  var totals_path := folder.path_join(PracticeExport.TOTALS_FILE)
  var totals := read_csv(totals_path)
  var rounds := read_csv(folder.path_join(PracticeExport.ROUNDS_FILE))
- check(totals.size() == 18 and totals.all(func(row: PackedStringArray) -> bool: return row.size() == 13),
+ check(totals.size() == 19 and totals.all(func(row: PackedStringArray) -> bool: return row.size() == 13),
   "The UTF-8 totals CSV includes every pattern, story and syllable set with a fixed-width schema")
  check(totals.any(func(row: PackedStringArray) -> bool:
   return row.size() == 13 and row[1] == "short-a" and row[3] == "true" and row[12].ends_with("Z")),
@@ -860,15 +860,16 @@ func check_three_syllables(panel: Control) -> void:
   "The round returns to the three-syllable set picker")
 
 func check_story_trail(panel: Control) -> void:
- var valid: bool = panel.curriculum.stories.size() == 4
- for index in panel.curriculum.stories.size():
+ var valid := true
+ for index in range(4):
   var story: Dictionary = panel.curriculum.stories[index]
   var tasks: Array[Dictionary] = panel.curriculum.questions("story", index)
   valid = valid and story.sentences.size() == 4 and tasks.size() == 2
   valid = valid and ResourceLoader.exists(Curriculum.audio_path(story.id))
   for task in tasks:
    valid = valid and task.kind == "story" and task.choices.size() == 3 and task.word in task.choices
-   valid = valid and task.evidence in range(story.sentences.size()) and task.word not in task.hint
+   valid = (valid and task.evidence.size() == 1
+    and task.evidence[0] in range(story.sentences.size()) and task.word not in task.hint)
  check(valid, "All four stories have reference audio, two questions, valid supporting lines and answer-free hints")
 
  panel.open_station("arcade")
@@ -1099,7 +1100,7 @@ func check_story_walk(panel: Control) -> void:
  var supported := true
  for index in panel.curriculum.stories.size():
   supported = supported and trail.supports(panel.curriculum.questions("story", index), panel.curriculum.stories[index])
- check(supported, "All four original stories fit the numbered trail and answer clearing")
+ check(supported, "All stories fit the numbered trail and answer clearing")
  panel.open_station("arcade")
  click(panel, "Story Trail · read along the path")
  click(panel, "The Stuck Sled")
@@ -1128,10 +1129,10 @@ func check_story_walk(panel: Control) -> void:
  game.controls.device = 0
  await pad(JOY_BUTTON_B)
  game.controls.device = device
- check(trail.clue_sign == 1 and trail.signs[1].modulate == trail.CLUE and "second sentence" in trail.feedback,
+ check(trail.clue_signs == [1] and trail.signs[1].modulate == trail.CLUE and "second sentence" in trail.feedback,
   "Gamepad B points to the supporting post before grading")
  await key(KEY_R)
- check(trail.reading_complete() and trail.clue_sign == 1 and not trail.answered,
+ check(trail.reading_complete() and trail.clue_signs == [1] and not trail.answered,
   "Recovering to the clearing preserves the visited posts and the hint")
  var wrong := await select_story_answer(trail, "Grass")
  check(not trail.answered and trail.cursor == 0 and trail.markers[wrong].material_override == trail.wrong_marker,
@@ -1155,6 +1156,71 @@ func check_story_walk(panel: Control) -> void:
  await key(KEY_F5)
  check(panel.visible and panel.mode == "arcade" and not trail.running and game.hud.world_practice_controls.is_empty(),
   "Leaving the trail restores normal exploration and returns to the arcade")
+
+func check_kite_story(panel: Control) -> void:
+ var id := "story-the-kite-at-the-lake"
+ var trail: Node3D = game.woodland.echo_story_walk
+ var fireflies: int = panel.journal.fireflies
+ var voice := load(Curriculum.audio_path(id)) as AudioStreamWAV
+ check(voice != null and voice.get_length() > 20, "The longer story includes its read-aloud recording")
+ panel.open_station("arcade")
+ click(panel, "Story Trail · read in the panel")
+ click(panel, "The Kite at the Lake")
+ check(panel.story_lines.size() == 8 and not panel.audio_reference.playing,
+  "The reading panel opens the eight-sentence story before questions and narration")
+ click(panel, "Answer questions")
+ click(panel, "Hint")
+ check(not panel.revealed and panel.assisted and panel.story_lines[4].get_theme_color("font_color") == panel.GOLD
+  and panel.story_lines[6].get_theme_color("font_color") == panel.GOLD
+  and panel.story_lines[2].get_theme_color("font_color") != panel.GOLD,
+  "The first hint highlights both supporting sentences while the question stays open")
+ click(panel, "Reach the kite")
+ check(panel.revealed and "highlighted clues" in panel.feedback.text and panel.story_lines[4].get_theme_color("font_color") == panel.GOLD
+  and panel.story_lines[6].get_theme_color("font_color") == panel.GOLD,
+  "The answer asks the reader to explain the connection between both highlighted clues")
+ click(panel, "Continue")
+ click(panel, "The line")
+ click(panel, "Continue")
+ click(panel, "Kite drops")
+ click(panel, "Continue")
+ var progress: Dictionary = panel.journal.record(id)
+ check(progress.get("total") == 3 and progress.get("correct") == 3 and progress.get("independent") == 2,
+  "The panel saves all three questions and distinguishes independent answers")
+
+ panel.open_station("arcade")
+ click(panel, "Story Trail · read along the path")
+ click(panel, "The Kite at the Lake")
+ await walk_step(trail, 0, trail.SIGN_Z[0])
+ check(trail.lines_per_post == 2 and trail.seen == [0]
+  and "hike to the lake" in trail.text_for_hud() and "rise in the wind" in trail.text_for_hud(),
+  "The first post displays both opening sentences")
+ for index in range(1, trail.SIGN_Z.size()):
+  await walk_step(trail, 0, trail.SIGN_Z[index])
+ check(trail.reading_complete() and trail.choices[0].visible, "The four reading stops unlock the longer story questions")
+ var device: int = game.controls.device
+ game.controls.device = 0
+ await pad(JOY_BUTTON_B)
+ game.controls.device = device
+ check(trail.clue_signs == [2, 3] and trail.signs[2].modulate == trail.CLUE and trail.signs[3].modulate == trail.CLUE,
+  "Gamepad B marks both posts containing clues")
+ await select_story_answer(trail, "Reach the kite")
+ check("too high" in trail.feedback and "pulls the branch down" in trail.feedback,
+  "The Story Walk result links the two supporting excerpts")
+ await walk_step(trail, 0, trail.CONTINUE_Z)
+ await select_story_answer(trail, "The line")
+ await walk_step(trail, 0, trail.CONTINUE_Z)
+ trail.hint()
+ check(trail.clue_signs == [1], "Two clue sentences on the same post highlight that post once")
+ await select_story_answer(trail, "Kite drops")
+ await key(KEY_F)
+ check(trail.voice.playing and trail.voice.stream.resource_path.ends_with("/story-the-kite-at-the-lake.wav"),
+  "The 3D route can replay the longer narration")
+ await walk_step(trail, 0, trail.CONTINUE_Z)
+ progress = panel.journal.record(id)
+ check(trail.finished and progress.get("total") == 6 and progress.get("correct") == 6
+  and progress.get("independent") == 3 and panel.journal.fireflies == fireflies,
+  "Panel and walk answers share one story journal with no extra fireflies")
+ await key(KEY_F5)
 
 func check_speech(panel: Control) -> void:
  panel.open_station("speech")
@@ -1394,6 +1460,7 @@ func run() -> void:
  await check_two_syllables(panel)
  await check_three_syllables(panel)
  await check_story_trail(panel)
+ await check_kite_story(panel)
  check_crystal_lights(["listening", "spelling", "reading"], "Two correct story answers light Reading and the garden ring")
  await check_bridge_shape(true, "Lighting the final crystal builds a visible, solid span at deck height")
  await check_speech(panel)
@@ -1426,6 +1493,7 @@ func run() -> void:
   and reload.record("decode-prefix-ing").get("decode_compared") == 1
   and reload.record("story-sams-cap").get("independent") == 1
   and reload.record("story-the-stuck-sled").get("correct") == 2
+  and reload.record("story-the-kite-at-the-lake").get("correct") == 6
   and reload.placement == 1 and reload.placement_results.get("short-o", {}).get("skipped") == 2,
   "Progress, rewards and currency survive a fresh save load")
  check(reload.recent_rounds.size() == finished_count and reload.recent_rounds.size() > 10

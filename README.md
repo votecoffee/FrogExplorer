@@ -426,9 +426,11 @@ ending when you need help.
 Choose **Story Trail · read in the panel** to read short stories that practice short vowels,
 digraphs, blends, and silent E. Read at your own pace, then choose
 **Answer questions**. The passage stays visible. **Hint** points you to a
-sentence to reread, and **L / Y** reads the story aloud when you want help.
+sentence or pair of clues, and **L / Y** reads the story aloud when you want help.
+Choose **The Kite at the Lake** for a longer Silent E story with three
+questions about how events connect.
 Choose **Story Trail · read along the path** to walk past numbered posts
-that display the same story. After all four posts, step onto an answer stone
+that display parts of the story. After all four posts, step onto an answer stone
 in the clearing. **B** points to a sign to reread and **F / Y** reads the story
 aloud. Step onto **Continue** or **Finish** after a correct answer.
 **F5 / A** returns to the arcade. Both versions share story progress.

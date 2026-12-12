@@ -106,5 +106,44 @@
         "evidence": 2
       }
     ]
+  },
+  {
+    "id": "story-the-kite-at-the-lake",
+    "title": "The Kite at the Lake",
+    "focus": "Silent E and story clues",
+    "sentences_per_post": 2,
+    "sentences": [
+      "Kate and Jake hike to the lake with a red kite.",
+      "Jake lets the kite rise in the wind.",
+      "A gust snaps the line.",
+      "The kite drops past a stone and lands on a branch.",
+      "The branch is too high for Kate to reach.",
+      "Jake gets a long rake from the shed.",
+      "He pulls the branch down, and Kate grabs the kite.",
+      "Kate ties on a new line so they can fly the kite again."
+    ],
+    "questions": [
+      {
+        "prompt": "Why does Jake get a rake?",
+        "choices": ["Reach the kite", "Fix the line", "Move a stone"],
+        "answer": "Reach the kite",
+        "hint": "Look for what Kate cannot reach and what Jake does next.",
+        "evidence": [4, 6]
+      },
+      {
+        "prompt": "What has to be fixed before the kite can fly again?",
+        "choices": ["The line", "The branch", "The rake"],
+        "answer": "The line",
+        "hint": "Connect the problem caused by the gust with what Kate does at the end.",
+        "evidence": [2, 7]
+      },
+      {
+        "prompt": "What happens right after the line snaps?",
+        "choices": ["Kite drops", "Kate climbs", "Jake tugs"],
+        "answer": "Kite drops",
+        "hint": "Find the gust, then read the sentence that follows.",
+        "evidence": [2, 3]
+      }
+    ]
   }
 ]
