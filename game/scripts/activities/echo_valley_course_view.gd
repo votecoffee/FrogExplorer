@@ -3,6 +3,7 @@ extends RefCounted
 const State = preload("res://scripts/activities/echo_valley_course_state.gd")
 const SecondaryView = preload("res://scripts/activities/echo_valley_secondary_view.gd")
 const EaFamilyView = preload("res://scripts/activities/echo_valley_ea_family_view.gd")
+const PracticeFinder = preload("res://scripts/activities/echo_valley_practice_finder.gd")
 const TOPICS := {
  "F050.read":{"activity":"decode","topic":"long-a-ai"},
  "F050.spell":{"activity":"dictation","topic":"long-a-ai"},
@@ -39,6 +40,7 @@ var return_to_review_visit: Callable
 var return_from_guided_practice: Callable
 var secondary := SecondaryView.new()
 var ea_family := EaFamilyView.new()
+var finder := PracticeFinder.new()
 
 func show_home() -> void:
  panel._begin_screen("course", "Word Study Course")
@@ -53,6 +55,7 @@ func show_home() -> void:
   return
  _button("Browse word lessons", _show_chapters).grab_focus()
  _button("My Course Plan", _show_plan)
+ _button("Find practice", _open_practice_finder)
  if not state.catalog.review_cards.is_empty():
   _button("Guided practice · with a helper", _show_guided_practice)
  if not state.catalog.secondary_cards.is_empty():
@@ -121,6 +124,8 @@ func back() -> void:
     _show_lesson(lesson_id, lesson_parent)
    elif lesson_parent == "course_plan":
     _show_plan()
+   elif lesson_parent == "course_find_practice":
+    finder.show()
    else:
     _show_chapter(chapter)
   "course_focus_practice":
@@ -128,6 +133,7 @@ func back() -> void:
     "course_plan": _show_plan()
     "course_results": _show_results()
     "course_recall_form": _show_recall_form(lesson_id, recall_direction)
+    "course_find_practice": finder.show()
     _: _choose_form([lesson_id], form_parent)
   _:
    show_home()
@@ -169,7 +175,8 @@ func _show_lesson(id: String, parent: String, stage := "model") -> void:
  lesson_stage = stage
  var state: State = panel.journal.course
  var lesson: Dictionary = state.catalog.lessons[id]
- var back_text := "Lesson" if stage != "model" else ("My Course Plan" if parent == "course_plan" else "Chapter")
+ var back_text: String = "Lesson" if stage != "model" else (
+  {"course_plan":"My Course Plan", "course_find_practice":"Find practice"}.get(parent, "Chapter"))
  _begin("course_lesson", lesson.title, back_text)
  var visible_words := ""
  match stage:
@@ -248,15 +255,20 @@ func _show_plan() -> void:
  first.grab_focus()
 
 func _save_goal(lesson: String, direction: String, from_results: bool) -> void:
- var state: State = panel.journal.course
- if state.add_goal(lesson, direction):
-  if not _save_selection():
-   state.goals.erase(lesson + "." + direction)
-   return
+ if _commit_goal(lesson, direction):
   if from_results:
    _show_results()
   else:
    _show_lesson(lesson, lesson_parent)
+
+func _commit_goal(lesson: String, direction: String) -> bool:
+ var state: State = panel.journal.course
+ if not state.add_goal(lesson, direction):
+  return false
+ if _save_selection():
+  return true
+ state.goals.erase(lesson + "." + direction)
+ return false
 
 func _remove_goal(goal: String, subject_vocabulary := false) -> void:
  var state: State = panel.journal.course
@@ -313,12 +325,20 @@ func _show_guided_card(id: String, parent: Callable, back_text: String) -> void:
  panel._record_course_print(card.look + " " + card.teach + " " + card.apply)
 
 func _keep_guided_card(id: String, parent: Callable, back_text: String) -> void:
- var state: State = panel.journal.course
- if state.add_goal(id, "guided"):
-  if _save_selection():
-   _show_guided_card(id, parent, back_text)
-  else:
-   state.goals.erase(id + ".guided")
+ if _commit_goal(id, "guided"):
+  _show_guided_card(id, parent, back_text)
+
+func _open_practice_finder() -> void:
+ finder.panel = panel
+ finder.open_entry = _open_found_practice
+ finder.show(true)
+
+func _open_found_practice(kind: String, id: String) -> void:
+ match kind:
+  "lesson": _show_lesson(id, "course_find_practice")
+  "guided": _show_guided_card(id, finder.show, "Find practice")
+  "focus": _show_focus_practice(id, "course_find_practice")
+  "subject": secondary.show_practice(id, finder.show)
 
 func _start_picker() -> void:
  check_targets.clear()
@@ -505,7 +525,8 @@ func _show_focus_practice(id: String, parent: String, direction := "") -> void:
  var caption: String = entry.title
  if not direction.is_empty():
   caption += " · " + LABELS[direction]
- var back_text: String = {"course_plan":"My Course Plan", "course_results":"Check results"}.get(parent, "Check setup")
+ var back_text: String = {"course_plan":"My Course Plan", "course_results":"Check results",
+  "course_find_practice":"Find practice"}.get(parent, "Check setup")
  _begin("course_focus_practice", caption, back_text)
  panel._label(panel.body, "Practice together", 21, panel.GOLD)
  panel._label(panel.body, entry.teach, 23)
@@ -516,9 +537,26 @@ func _show_focus_practice(id: String, parent: String, direction := "") -> void:
   practice_label = "Practice remembering this word"
  panel._label(panel.body, practice_label, 21, panel.GOLD)
  panel._label(panel.body, entry.transfer, 23)
- panel.back_button.grab_focus()
+ var first: Button
+ if parent == "course_find_practice":
+  for option: String in state.catalog.directions_for(id):
+   var saved := id + "." + option in state.goals
+   var label: String = LABELS[option].to_lower()
+   var button := _button("Saved %s in My Course Plan" % label if saved else "Keep %s in My Course Plan" % label,
+    _keep_found_focus.bind(id, option))
+   button.disabled = saved
+   if first == null and not saved:
+    first = button
+ if first == null:
+  panel.back_button.grab_focus()
+ else:
+  first.grab_focus()
  if state.record_exposure(entry.teach + " " + entry.transfer):
   panel._save_progress()
+
+func _keep_found_focus(id: String, direction: String) -> void:
+ if _commit_goal(id, direction):
+  _show_focus_practice(id, "course_find_practice")
 
 func _choose_form(targets: Array, parent: String) -> void:
  form_parent = parent

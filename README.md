@@ -526,6 +526,9 @@ Choose **Reserve an ea family** to set aside one unfamiliar word family,
 teach the other two, and record one reading or paper-spelling attempt.
 Check prior work with the helper before starting. The active player's
 saved encounters include words from the same family, such as *daybreak*.
+Use **Find practice** to look up a skill or lesson ID, or browse the
+results by chapter. Open a word lesson, guided card, focused skill or
+subject-vocabulary card and save the practice you want in **My Course Plan**.
 
 After finishing the same check again, choose **Compare attempts** from its
 results on the starter checks. Listening compares patterns, and the other

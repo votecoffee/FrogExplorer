@@ -9,6 +9,7 @@ const CHECK_DIRECTIONS := ["spell", "read", "meaning"]
 const EA_FAMILY_ROOTS := ["break", "great", "steak"]
 
 var chapters: Array[Dictionary] = []
+var group_names: Dictionary = {}
 var lessons: Dictionary = {}
 var checks: Dictionary = {}
 var focused_checks: Dictionary = {}
@@ -34,6 +35,7 @@ func _read_json(path: String) -> Variant:
 
 func load_pair(course: Variant, bank: Variant) -> bool:
  chapters.clear()
+ group_names.clear()
  lessons.clear()
  checks.clear()
  focused_checks.clear()
@@ -49,6 +51,11 @@ func load_pair(course: Variant, bank: Variant) -> bool:
   return false
  if not course.get("chapters") is Array or not course.get("lessons") is Array or not bank.get("words") is Dictionary:
   return false
+ if course.get("groups") is Dictionary:
+  for id: Variant in course.groups:
+   var group: Variant = course.groups[id]
+   if id is String and group is Dictionary and _has_text(group, ["name"]):
+    group_names[id] = group.name
  var chapter_ids := {}
  for chapter in course.chapters:
   if not chapter is Dictionary or not _has_text(chapter, ["id", "name"]) or chapter_ids.has(chapter.id):

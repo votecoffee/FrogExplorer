@@ -2052,6 +2052,96 @@ func check_reserved_ea_family(panel: Control, path: String) -> void:
  panel.journal = saved
  panel.open_station("lesson")
 
+func check_practice_finder(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".practice-finder"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Find practice")
+ var query: LineEdit = panel.body.get_node("CoursePracticeQuery")
+ await key(KEY_L, "l")
+ check(query.text == "l", "The finder accepts normal typing with the replay shortcut assigned to L")
+ var set_query := func(value: String) -> void:
+  var search: LineEdit = panel.body.get_node("CoursePracticeQuery")
+  search.text = value
+  search.text_changed.emit(value)
+ var entries := func() -> Array:
+  return panel.body.get_node("CoursePracticeResults").find_children("*", "Button", false, false)
+ set_query.call("daunt")
+ check(entries.call().is_empty() and state.exposures.is_empty(), "A private check word cannot be looked up in the teaching browser")
+ set_query.call("r-controlled")
+ check(not entries.call().is_empty(), "A term used in assessment reports finds the matching vowel chapter")
+ var id := "F073.au"
+ var title := state.catalog.title(id) + " · Focused skill"
+ set_query.call("AU")
+ check(find_button(panel, title) != null, "A two-letter skill search finds the exact spelling")
+ set_query.call("  F073.AU  ")
+ check(entries.call().size() == 1 and find_button(panel, title) != null and state.exposures.is_empty(),
+  "An exact route ID finds the teaching skill without exposing a test word")
+ query.grab_focus()
+ await key(KEY_ENTER)
+ check(panel.get_viewport().gui_get_focus_owner() == find_button(panel, title), "Enter moves from the query to the result")
+ await pad(JOY_BUTTON_A)
+ check(panel.mode == "course_focus_practice" and state.draft.is_empty(), "A found skill opens directly to practice")
+ click(panel, "Keep spelling in My Course Plan")
+ check(state.goals == [id + ".spell"] and state.observations.is_empty(), "A family can select one direction without conducting a check")
+ await pad(JOY_BUTTON_B)
+ query = panel.body.get_node("CoursePracticeQuery")
+ var active := panel.get_viewport().gui_get_focus_owner() as Button
+ check(query.text == "  F073.AU  " and active != null and active.text == title,
+  "Back restores the entered query and focus on the same result")
+ set_query.call("F109.one")
+ click(panel, state.catalog.title("F109.one") + " · Focused skill")
+ check(find_button(panel, "Keep written choice") != null and find_button(panel, "Keep reading") == null,
+  "Written-choice practice is labeled according to its supported direction")
+ await key(KEY_ESCAPE)
+ set_query.call("F121")
+ var lesson := state.catalog.title("F121")
+ click(panel, lesson + " · Guided card")
+ check(panel.mode == "course_guided_card", "A broad guided card opens from its lesson ID")
+ await key(KEY_ESCAPE)
+ click(panel, lesson + " · Word lesson")
+ check(panel.mode == "course_lesson", "The same skill can open its word lesson")
+ await key(KEY_ESCAPE)
+ set_query.call("F121.tele")
+ var subject: Dictionary = state.catalog.secondary_cards["F121.tele"]
+ click(panel, subject.title + " · Subject vocabulary")
+ check(panel.mode == "course_secondary_practice", "A subject-vocabulary result opens its guided family")
+ click(panel, "Choose this family for My Course Plan")
+ await key(KEY_ESCAPE)
+ check((panel.body.get_node("CoursePracticeQuery") as LineEdit).text == "F121.tele",
+  "Back from a vocabulary card restores the shared finder")
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ check(reopened.course.goals == [id + ".spell"] and reopened.course.secondary_goals == ["F121.tele"]
+  and Journal.new().course.goals.is_empty(), "Practice selections survive reload and stay in the active player's slot")
+ panel.course_view.show_home()
+ click(panel, "My Course Plan")
+ check(find_button(panel, state.catalog.title(id) + " · Spelling") != null and find_button(panel, subject.title) != null,
+  "The plan lists the exact spelling target and the selected subject family")
+ await key(KEY_ESCAPE)
+ click(panel, "Find practice")
+ query = panel.body.get_node("CoursePracticeQuery")
+ check(query.text.is_empty() and find_button(panel, "Next results") != null, "A new lookup starts with the first page of the course")
+ await pad(JOY_BUTTON_DPAD_DOWN)
+ var picker: OptionButton = panel.body.get_node("CoursePracticeChapter")
+ check(panel.get_viewport().gui_get_focus_owner() == picker, "The D-pad moves from search to chapter browsing")
+ await pad(JOY_BUTTON_DPAD_RIGHT)
+ check(picker.get_selected_metadata() == state.catalog.chapters[0].id, "Chapter selection works without typing")
+ var first_page: Array = entries.call()
+ var first_title: String = first_page[0].text if not first_page.is_empty() else ""
+ if find_button(panel, "Next results") != null:
+  click(panel, "Next results")
+  await process_frame
+  check(not entries.call().is_empty() and entries.call()[0].text != first_title and find_button(panel, "Previous results") != null,
+   "The selected chapter can be browsed across pages")
+ panel.journal = saved
+ panel.open_station("lesson")
+
 func check_mixed_course_visits(panel: Control, path: String) -> void:
  var saved: RefCounted = panel.journal
  var fixture := path + ".mixed-course"
@@ -3666,6 +3756,7 @@ func run() -> void:
  await check_subject_vocabulary(panel, path)
  await check_guided_course_practice(panel, path)
  await check_reserved_ea_family(panel, path)
+ await check_practice_finder(panel, path)
  await check_mixed_course_visits(panel, path)
  await check_focused_menu_navigation(panel)
  await check_focused_menu_navigation(panel, true)

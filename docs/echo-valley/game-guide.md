@@ -86,6 +86,8 @@ The three F109 ownership routes offer paper dictation and a written-choice direc
 
 **Reserve an ea family** shows only the two sibling teaching models before a helper confirms earlier history. The active slot retains the first recorded family match, including compounds in course text, choices and practice. Earlier saves contribute their recorded word exposures. The helper checks any exposure outside that history. Opening the bare word or its private dictation key uses that family's opportunity for both directions. Resume keeps the same attempt, and the resulting **Base** record describes that one word independently of course checks and practice choices.
 
+**Find practice** searches lesson IDs, public skill titles, chapter names and group names. Chapter browsing works with the D-pad on the chapter picker. Search comes back to the selected result after a practice card. A helper can add a focused reading, spelling or written-choice direction directly to the active player's plan. Search leaves private check prompts and exposure records untouched until the helper opens a practice activity.
+
 Add an optional course entry beside Word Study Check in [the Learning Center panel](../../game/scripts/activities/echo_valley_panel.gd). Keep the existing check available. Build F050 and F089 with private dictation and unmarked reading prompts. Use the existing panel’s focus, Back, helper reveal and confirmation patterns. No audio or microphone dependency.
 
 | Course result | Existing destination | What still needs the course panel |
