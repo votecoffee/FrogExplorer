@@ -369,8 +369,12 @@ In **Echo Valley**, use **F5 / A** anywhere for quick access. At a station's
 porch the same button opens that station directly. Use the arrows or D-pad
 to move between controls, **Enter / A** to select, **L / Y** to replay the
 current word during an exercise, and **Esc / B** to go back.
-The Learning Center provides ten starter lessons, a placement sampler,
+The Learning Center offers ten starter lessons, two vowel-team lessons,
 and spaced review. Lessons, checkpoints, and firefly rewards save locally.
+Under **Browse lessons**, choose **AI vowel team** or **AY vowel team** to
+practice two spellings of long A. Both lessons link to **Rain at the Bay**,
+a read-aloud story with comprehension questions. You can also find it in
+the Practice Arcade's Story Trail.
 Open a lesson and choose **Say the sound** for three self-paced speaking
 prompts. Say the highlighted sound and the whole word, then use **L / Y**
 to hear the reference. This practice works without a microphone.
@@ -386,7 +390,7 @@ Each export creates a separate folder alongside the local Echo Valley save.
 Choose **Progress → Practice goal** to set one to five rounds for a pattern
 and activity. Solve every prompt in a round to count it. Check the goal
 from Progress or the Learning Center, or remove it from its own screen.
-Choose **Check where to start** for a listening check. Each pattern starts
+Choose **Check where to start** for a listening check. Each starter pattern starts
 with two words, with a third if the answers split or you skip a word.
 Results separate skips from misses and suggest the first pattern with
 two misses. Reopen them with **Latest listening check results**.

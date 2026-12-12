@@ -38,5 +38,13 @@
   "silent-e": [
     {"letters": ["f", "i", "m", "e"], "sounds": "f aɪ m"},
     {"letters": ["n", "o", "k", "e"], "sounds": "n oʊ k"}
+  ],
+  "long-a-ai": [
+    {"letters": ["d", "ai", "p"], "sounds": "d eɪ p"},
+    {"letters": ["n", "ai", "g"], "sounds": "n eɪ ɡ"}
+  ],
+  "long-a-ay": [
+    {"letters": ["v", "ay"], "sounds": "v eɪ"},
+    {"letters": ["g", "l", "ay"], "sounds": "ɡ l eɪ"}
   ]
 }

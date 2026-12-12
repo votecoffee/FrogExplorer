@@ -10,6 +10,7 @@ const STORIES_PATH := "res://data/echo_valley_stories.json"
 const AUDIO_DIR := "res://assets/audio/echo_valley"
 
 var lessons: Array = []
+var starter_lessons: Array = []
 var pronunciations: Dictionary = {}
 var sound_check_words: Array = []
 var decode_words: Dictionary = {}
@@ -20,6 +21,7 @@ func _init() -> void:
  var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(LESSON_PATH))
  if data is Dictionary and data.get("lessons") is Array:
   lessons = data.lessons
+  starter_lessons = lessons.slice(0, int(data.get("starter_count", lessons.size())))
  var ipa: Variant = JSON.parse_string(FileAccess.get_file_as_string(IPA_PATH))
  if ipa is Dictionary:
   pronunciations = ipa
@@ -89,6 +91,7 @@ func sound_question(row: Array, lesson_index: int, kind: String) -> Dictionary:
    hint = "Listen for both consonants before the vowel. Each sound needs its own letter."
   else:
    hint = "Say the word slowly. Listen for the middle vowel, like the one in %s." % lessons[lesson_index].example
+  hint = lessons[lesson_index].get("dictation_hint", hint)
  task.hint = hint
  task.kind = kind
  task.lesson = lesson_index
@@ -117,8 +120,8 @@ func _syllable_questions(index: int) -> Array[Dictionary]:
 func questions(mode: String, index: int) -> Array[Dictionary]:
  var result: Array[Dictionary] = []
  if mode == "spelling_check":
-  for lesson_index in lessons.size():
-   for word: String in lessons[lesson_index].get("spelling_check", []):
+  for lesson_index in starter_lessons.size():
+   for word: String in starter_lessons[lesson_index].get("spelling_check", []):
     result.append({"kind":"dictation", "lesson":lesson_index, "word":word})
   result.shuffle()
   return result
@@ -131,8 +134,8 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
   result.shuffle()
   return result
  if mode == "placement":
-  for lesson_index in lessons.size():
-   var probes: Array = lessons[lesson_index].probes
+  for lesson_index in starter_lessons.size():
+   var probes: Array = starter_lessons[lesson_index].probes
    for probe_index in probes.size():
     var task := listen_question(probes[probe_index], lesson_index, 3)
     task.probe_index = probe_index

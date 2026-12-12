@@ -145,5 +145,32 @@
         "evidence": [2, 3]
       }
     ]
+  },
+  {
+    "id": "story-rain-at-the-bay",
+    "title": "Rain at the Bay",
+    "focus": "Long A with AI and AY",
+    "sentences": [
+      "Rain fell on the bay.",
+      "Jay and May ran to the shed.",
+      "Jay had to wait in the shed.",
+      "Then the rain let up, and Jay ran back to play."
+    ],
+    "questions": [
+      {
+        "prompt": "Where did Jay and May go when it rained?",
+        "choices": ["To the shed", "To the hill", "To the dock"],
+        "answer": "To the shed",
+        "hint": "Look for where Jay and May ran.",
+        "evidence": [0, 1]
+      },
+      {
+        "prompt": "Why could Jay go back to play?",
+        "choices": ["The rain let up", "May got a ball", "The shed shut"],
+        "answer": "The rain let up",
+        "hint": "Reread the last sentence. What changed before Jay ran back?",
+        "evidence": 3
+      }
+    ]
   }
 ]

@@ -282,21 +282,24 @@ func review_schedule(lessons: Array) -> Array[Dictionary]:
  )
  return schedule
 
-func next_lesson(lessons: Array) -> int:
- if placement == lessons.size():
-  return -1
- var start := clampi(placement, 0, maxi(0, lessons.size() - 1))
- for offset in lessons.size():
-  var index := (start + offset) % lessons.size()
+func next_lesson(lessons: Array, starter_count: int) -> int:
+ # A saved placement equal to the starter count means all checked patterns matched.
+ if placement != starter_count:
+  var start := clampi(placement, 0, maxi(0, starter_count - 1))
+  for offset in starter_count:
+   var index := (start + offset) % starter_count
+   if not record(lessons[index].id).get("completed", false):
+    return index
+ for index in range(starter_count, lessons.size()):
   if not record(lessons[index].id).get("completed", false):
    return index
  return -1
 
-func suggested(lessons: Array, now: int) -> int:
+func suggested(lessons: Array, starter_count: int, now: int) -> int:
  var schedule := review_schedule(lessons)
  if not schedule.is_empty() and schedule[0].due <= now:
   return schedule[0].lesson
- return maxi(0, next_lesson(lessons))
+ return maxi(0, next_lesson(lessons, starter_count))
 
 func choose_beacon(id: String) -> bool:
  if not SHOP.has(id):

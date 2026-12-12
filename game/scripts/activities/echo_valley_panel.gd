@@ -322,7 +322,8 @@ func _learning_center() -> void:
  _begin_screen("lesson")
  var now := _now()
  var schedule := journal.review_schedule(curriculum.lessons)
- var next := journal.next_lesson(curriculum.lessons)
+ var starter_count := curriculum.starter_lessons.size()
+ var next := journal.next_lesson(curriculum.lessons, starter_count)
  var checkpoint := _checkpoint_index()
  var due := -1
  if not schedule.is_empty() and schedule[0].due <= now:
@@ -340,14 +341,12 @@ func _learning_center() -> void:
   primary = _button(body, "Review due · " + str(curriculum.lessons[due].title), _start_round.bind("review", due))
  elif next >= 0:
   var reason := "This lesson is next in the learning sequence."
-  if next == journal.placement:
+  if next < starter_count and next == journal.placement:
    reason = "Your listening check suggested this pattern."
   _label(body, reason)
   primary = _button(body, "Suggested lesson · " + str(curriculum.lessons[next].title), _introduction.bind(next))
- elif journal.placement == curriculum.lessons.size():
-  _label(body, "Your listening check is complete. Choose any pattern to practice.")
  else:
-  _label(body, "You completed every starter lesson. Revisit any pattern.")
+  _label(body, "Choose any pattern to practice again.")
  var shortcuts := _row(body)
  _button(shortcuts, "Review schedule", _review_schedule).size_flags_horizontal = SIZE_EXPAND_FILL
  _button(shortcuts, "Practice plan", _practice_plan).size_flags_horizontal = SIZE_EXPAND_FILL
@@ -403,7 +402,7 @@ func _review_schedule() -> void:
 func _placement_intro() -> void:
  _begin_screen("placement", "Learning Center  /  Check where to start")
  _label(body, "Listening check", 29, GOLD)
- _label(body, "Listen to a word and choose its spelling. Each pattern starts with two words.")
+ _label(body, "Listen to each word and choose its spelling. Each starter pattern starts with two words.")
  _label(body, "If the answers split or you skip a word, you get a third. Your results suggest a lesson to try.")
  _button(body, "Start listening check", _start_round.bind("placement", 0)).grab_focus()
  _label(body, "Count the sounds you hear", 24, GOLD)
@@ -530,11 +529,12 @@ func _placement_summary() -> void:
  _begin_screen("placement", "Listening Check  /  Results")
  _label(body, "Your listening check", 29, GOLD)
  var suggestion := journal.placement
- var recommended := suggestion >= 0 and suggestion < curriculum.lessons.size()
+ var starter_count := curriculum.starter_lessons.size()
+ var recommended := suggestion >= 0 and suggestion < starter_count
  if recommended:
   _label(body, "Start with %s, the first pattern with two missed words." % curriculum.lessons[suggestion].title, 20)
- elif suggestion == curriculum.lessons.size():
-  _label(body, "You matched two words in every pattern. Choose any lesson to practice.", 20)
+ elif suggestion == starter_count:
+  _label(body, "You matched two words in every starter pattern. Choose any lesson to practice.", 20)
  else:
   _label(body, "Some patterns need more answers. Try again or choose any lesson to practice.", 20)
  var actions := _row(body)
@@ -554,7 +554,7 @@ func _placement_summary() -> void:
  body.add_child(table)
  for column in ["Pattern", "Correct", "Skipped", "Result"]:
   _label(table, column, 17, MINT).autowrap_mode = TextServer.AUTOWRAP_OFF
- for lesson: Dictionary in curriculum.lessons:
+ for lesson: Dictionary in curriculum.starter_lessons:
   var result: Dictionary = journal.placement_results.get(lesson.id, {})
   var matched := int(result.get("matched", 0))
   var missed := int(result.get("missed", 0))
@@ -579,7 +579,7 @@ func _listening_comparison() -> void:
  _label(body, "Listening by pattern", 29, GOLD)
  _label(body, "Two correct answers mark a match. Two misses suggest practice.")
  var rows: Array = []
- for lesson: Dictionary in curriculum.lessons:
+ for lesson: Dictionary in curriculum.starter_lessons:
   var previous: Dictionary = journal.previous_placement_results.get(lesson.id, {})
   var latest: Dictionary = journal.placement_results.get(lesson.id, {})
   if not previous.is_empty() or not latest.is_empty():
@@ -620,8 +620,9 @@ func _practice_plan() -> void:
 func _plan_listening() -> Button:
  var title := "Listening and matching"
  var suggestion := journal.placement
+ var starter_count := curriculum.starter_lessons.size()
  var has_results := not journal.placement_results.is_empty()
- if suggestion >= 0 and suggestion < curriculum.lessons.size():
+ if suggestion >= 0 and suggestion < starter_count:
   var lesson: Dictionary = curriculum.lessons[suggestion]
   var reason := "Your saved listening result suggests %s." % lesson.title
   var results := Callable()
@@ -632,11 +633,11 @@ func _plan_listening() -> Button:
   return _plan_card(title, reason, "Open %s lesson" % lesson.title, _introduction.bind(suggestion), results)
  if not has_results:
   var reason := "Take the listening check to find a starting lesson."
-  if suggestion == curriculum.lessons.size():
+  if suggestion == starter_count:
    reason = "Retake the listening check to see a breakdown of your results."
   return _plan_card(title, reason, "Start listening check", _start_round.bind("placement", 0))
- if suggestion == curriculum.lessons.size():
-  return _plan_card(title, "You matched two words in every pattern.", "Listening results", _placement_summary)
+ if suggestion == starter_count:
+  return _plan_card(title, "You matched two words in every starter pattern.", "Listening results", _placement_summary)
  return _plan_card(title, "Some patterns need more answers.", "Retake listening check",
   _start_round.bind("placement", 0), _placement_summary)
 
@@ -706,13 +707,17 @@ func _introduction(index: int) -> void:
  _button(body, "Practice sound boxes", _start_round.bind("segment", index))
  _button(body, "Practice word dictation", _start_round.bind("dictation", index))
  _button(body, "Practice decoding", _start_round.bind("decode", index))
+ var story_id: String = lesson.get("story", "")
+ var story_index := curriculum.stories.find_custom(func(story: Dictionary) -> bool: return story.id == story_id)
+ if story_index >= 0:
+  _button(body, "Read " + str(curriculum.stories[story_index].title), _read_story.bind(story_index))
  if journal.record(lesson.id).get("completed", false):
   _button(body, "Practice review", _start_round.bind("review", index))
 
 func _arcade() -> void:
  _begin_screen("arcade")
  _label(body, "Pick a pattern for the outpost games.", 25)
- selected = journal.suggested(curriculum.lessons, _now())
+ selected = journal.suggested(curriculum.lessons, curriculum.starter_lessons.size(), _now())
  _picker(body, selected)
  _button(body, "Lily Pad Crossing · jump onto word pads", func() -> void: world_practice_requested.emit("crossing", selected)).grab_focus()
  _button(body, "Lily Pad Crossing · practice in the panel", func() -> void: _start_round("crossing", selected))
@@ -824,7 +829,7 @@ func _question(kind: String) -> void:
  revealed = false
  selected_tiles.clear()
  if kind == "placement":
-  _label(body, "Pattern %d of %d · Word %d" % [task.lesson + 1, curriculum.lessons.size(), task.probe_index + 1], 17, MINT)
+  _label(body, "Pattern %d of %d · Word %d" % [task.lesson + 1, curriculum.starter_lessons.size(), task.probe_index + 1], 17, MINT)
  else:
   _label(body, "Exercise %d of %d" % [cursor + 1, round_questions.size()], 17, MINT)
  if task.kind == "decode":
@@ -1260,7 +1265,7 @@ func _finish(kind: String) -> void:
   _button(body, "Practice again", _start_round.bind(kind, selected))
   return
  if kind == "placement":
-  journal.finish_placement(curriculum.lessons, placement_rows)
+  journal.finish_placement(curriculum.starter_lessons, placement_rows)
   _placement_summary()
   _save_progress()
   return
@@ -1406,7 +1411,7 @@ func _goal_editor() -> void:
  back_button.text = "Practice Goal" if previous >= 0 else "Progress"
  _label(body, "Set a new practice goal" if previous >= 0 else "Set a practice goal", 28, GOLD)
  _label(body, "Pattern", 17, MINT)
- var pattern := _picker(body, previous if previous >= 0 else journal.suggested(curriculum.lessons, _now()))
+ var pattern := _picker(body, previous if previous >= 0 else journal.suggested(curriculum.lessons, curriculum.starter_lessons.size(), _now()))
  pattern.name = "GoalPattern"
  pattern.grab_focus()
  _label(body, "Activity", 17, MINT)
@@ -1544,7 +1549,7 @@ func _speech() -> void:
  var heading := _row(body)
  _label(heading, "Echo Chamber", 27, GOLD).size_flags_horizontal = SIZE_EXPAND_FILL
  _button(heading, "Sound guide", _toggle_sound_guide)
- selected = journal.suggested(curriculum.lessons, _now())
+ selected = journal.suggested(curriculum.lessons, curriculum.starter_lessons.size(), _now())
  var chooser := _picker(body, selected)
  var guide := _label(body, str(curriculum.lessons[selected].rule), 17, MINT)
  guide.name = "SpeechSoundGuide"
