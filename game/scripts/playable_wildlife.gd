@@ -183,14 +183,15 @@ func paddle_tips() -> PackedVector3Array:
    tips.append(leg.to_global(Vector3(signf(leg.position.x)*.044,-.085,-.064)))
  return tips
 
-func animate(delta: float, movement: Vector3, mode: String, airborne: bool, action: String, remaining: float, flight_pose := Vector4.ZERO, swim_pose := Vector3.ZERO) -> void:
+func animate(delta: float, movement: Vector3, mode: String, airborne: bool, action: String, remaining: float,
+             flight_pose := Vector4.ZERO, swim_pose := Vector3.ZERO, floor_probe := Callable()) -> void:
  var moving := clampf(Vector2(movement.x,movement.z).length()/.52,0,1.35)
  var flying := mode=="FLY"
  var swimming := mode=="SWIM" or (mode=="WADE" and swim_tuning.is_empty())
  var jumping := airborne and not swimming and not flying and mode!="CLIMB"
  if animal is Retriever:
   animal.position.y = _waterline_height() if swimming else resting_y
-  animal.pose(delta,movement,swimming,jumping,action,remaining,swim_pose)
+  animal.pose(delta,movement,swimming,jumping,action,remaining,swim_pose,floor_probe)
   paddle_effort = animal.paddling
   return
  var climbing := mode=="CLIMB"

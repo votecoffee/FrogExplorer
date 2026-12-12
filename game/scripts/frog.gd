@@ -298,8 +298,20 @@ func select_character(index: int) -> void:
 
 func _process(delta: float) -> void:
  if is_instance_valid(animal_avatar) and not paused:
-  var swim_pose := Vector3(swim_phase,swim_kick_power,swim_dabble)
-  animal_avatar.animate(delta,velocity/maxf(metrics.factor,.001),mode,not is_on_floor(),action_name,action_timer,bird_flight.pose,swim_pose)
+  var airborne := not is_on_floor()
+  if animal_avatar.animal is Wildlife.Retriever:
+   if is_physics_processing():return
+   # Remote replicas do not run move_and_slide. Their jump action carries the airborne state.
+   airborne=action_name=="Big_Jump" and action_timer>0.0
+  _animate_avatar(delta,velocity,airborne)
+
+func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe := Callable()) -> void:
+ var swim_pose := Vector3(swim_phase,swim_kick_power,swim_dabble)
+ animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,bird_flight.pose,swim_pose,floor_probe)
+
+func _retriever_floor(point: Vector3, size: float) -> Dictionary:
+ var hit := woodland.ground_hit(point+Vector3.UP*.19*size,point.y-.23*size,collision_mask,[get_rid()])
+ return hit if not hit.is_empty() and hit.normal.y>=.65 else {}
 
 func set_render_layer(value:int,node:Node=null):
  if node==null:render_layer=value;node=visual_root
@@ -617,6 +629,7 @@ func release_contacts():
  wade_footfalls.clear()
  _clear_jump()
  if foot_plant:foot_plant.clear()
+ if animal_avatar and animal_avatar.animal is Wildlife.Retriever:animal_avatar.animal.release_footholds()
  if mode=="CLIMB":_leave_tree()
  if mode=="FLY":mode="LAND"
  bird_flight.reset()
@@ -894,8 +907,11 @@ func _physics_process(delta):
  if not woodland or not controls or paused:
   if foot_plant:foot_plant.clear()
   return
+ var retriever: bool = is_instance_valid(animal_avatar) and animal_avatar.animal is Wildlife.Retriever
  if rides and rides.active():
-  action_timer=maxf(0,action_timer-delta);_catch_update(delta);rides.physics_update(delta);return
+  action_timer=maxf(0,action_timer-delta);_catch_update(delta);rides.physics_update(delta)
+  if retriever:_animate_avatar(delta,Vector3.ZERO,false)
+  return
  _resize_input(delta)
  var size=metrics.factor
  grab_cooldown=maxf(0,grab_cooldown-delta)
@@ -1036,7 +1052,9 @@ func _physics_process(delta):
   velocity.y=-dive_speed+(velocity.y+dive_speed)*exp(-SWIM_IMPACT_DRAG*immersion*delta)
  if not woodland.allow_motion(self,metrics.radius(),delta):
   if foot_plant:foot_plant.clear()
-  velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO;return
+  velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO
+  if retriever:_animate_avatar(delta,Vector3.ZERO,not is_on_floor())
+  return
  var was_grounded=is_on_floor()
  var movement_origin=position
  move_and_slide()
@@ -1053,6 +1071,9 @@ func _physics_process(delta):
  if is_on_floor():last_safe_position=position;last_safe_world=woodland
  var displacement=position-movement_origin
  _update_free_pose(displacement.y,swim_depth_input,delta)
+ if retriever and mode!="SWIM":
+  var grounded: bool = is_on_floor() and mode in ["LAND","WADE"]
+  _animate_avatar(delta,displacement/delta,not is_on_floor(),_retriever_floor if grounded else Callable())
  if _update_swim_jump(swim_jump_rise_attempt,displacement.y,delta):return
  if _try_jump_grab(climb_intent,m,size):return
  _update_jump_pose(delta)
@@ -1066,6 +1087,8 @@ func _physics_process(delta):
   else:
    var yaw_delta=angle_difference(heading_before,heading) if steering or remote else 0.0
    _ground_animation(displacement,yaw_delta,delta)
+ if retriever and mode=="SWIM":
+  _animate_avatar(delta,displacement/delta,false)
 
 func _flight_clearance(size: float) -> float:
  var point := global_position

@@ -176,11 +176,26 @@ func check_retriever(pilot: FrogPilot) -> void:
   "The retriever's continuous leg meshes are bound to the articulated limb rig")
  var start := pilot.position
  var initial_gait := dog.gait
+ var holds_foot := false
+ var previous_paws := PackedVector3Array()
+ for leg in dog.legs:previous_paws.append(leg.paw.global_position)
+ var previous_position := pilot.global_position
  key(KEY_W)
- await wait(.78)
+ for tick in 48:
+  await physics_frame
+  for index in dog.legs.size():
+   var leg: Dictionary = dog.legs[index]
+   var paw: Vector3 = leg.paw.global_position
+   if leg.contact.is_finite() and paw.distance_to(leg.contact)<.004:
+    holds_foot = holds_foot or (paw.distance_to(previous_paws[index])<.0006 and
+     pilot.global_position.distance_to(previous_position)>.002)
+   previous_paws[index]=paw
+  previous_position = pilot.global_position
  key(KEY_W,false)
  check(pilot.position.distance_to(start)>.13 and not is_equal_approx(dog.gait,initial_gait),
   "The retriever moves and cycles its gait with the normal movement controls")
+ check(holds_foot,"A retriever paw holds its world position while the body moves through stance")
+ check_retriever_footfalls(dog)
  pilot.reset_position()
  await wait(.23)
  key(KEY_V);key(KEY_V,false)
@@ -211,6 +226,39 @@ func check_retriever(pilot: FrogPilot) -> void:
  key(KEY_K,false);key(KEY_W,false)
  check(pilot.mode=="SWIM" and pilot.position.y>surface-.16 and dog.paddling>.35 and avatar.paddle_tips().size()==2,
   "The retriever paddles at the surface with its forepaws")
+
+func check_retriever_footfalls(dog: FrogPilot.Wildlife.Retriever) -> void:
+ var forward := -dog.global_basis.z.normalized()
+ var touchdowns: Array[int] = []
+ var previous: Array[bool] = [true,true,true,true]
+ for tick in 160:
+  dog.pose(1.0/60.0,forward*.26,false,false,"",0.0,Vector3.ZERO)
+  for index in dog.legs.size():
+   var stance: bool = dog.legs[index].stance
+   if tick>30 and stance and not previous[index]:touchdowns.append(index)
+   previous[index] = stance
+ var start := touchdowns.find(2)
+ check(start>=0 and touchdowns.slice(start,start+4)==[2,0,3,1],
+  "The walk lands left hind, left fore, right hind, and right fore in sequence")
+ for tick in 35:
+  dog.pose(1.0/60.0,forward*.88,false,false,"",0.0,Vector3.ZERO)
+ var paired := true
+ var stance_changes := 0
+ for tick in 54:
+  dog.pose(1.0/60.0,forward*.88,false,false,"",0.0,Vector3.ZERO)
+  paired = paired and dog.legs[0].stance==dog.legs[3].stance and dog.legs[1].stance==dog.legs[2].stance
+  if dog.legs[0].stance!=previous[0]:stance_changes+=1
+  previous[0] = dog.legs[0].stance
+ check(paired and stance_changes>=3,"The trot alternates synchronized diagonal paw pairs")
+ var original := dog.quaternion
+ var raised := false
+ for tick in 24:
+  dog.rotate_y(.036)
+  dog.pose(1.0/60.0,Vector3.ZERO,false,false,"",0.0,Vector3.ZERO)
+  raised = raised or dog.legs.any(func(leg):return leg.paw.position.y>leg.rest.y+.009)
+ dog.quaternion = original
+ dog.release_footholds()
+ check(raised,"Turning in place lifts and repositions the paws without forward input")
 
 func check_muskrat(pilot: FrogPilot) -> void:
  var rat := pilot.animal_avatar

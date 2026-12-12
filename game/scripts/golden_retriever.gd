@@ -6,6 +6,7 @@ const CREAM := Color("#e2b982")
 const MUZZLE := Color("#272023")
 const CALL_DURATION := .45
 const PLAY_DURATION := .90
+const PAW_HEIGHT := .032
 
 var head: Node3D
 var jaw: Node3D
@@ -18,6 +19,8 @@ var legs: Array[Dictionary] = []
 var clock := 0.0
 var gait := 0.0
 var paddling := 0.0
+var trot_blend := 0.0
+var last_yaw := NAN
 
 func build_model() -> void:
  name = "GoldenRetriever"
@@ -182,7 +185,7 @@ func _build_legs(coat: ShaderMaterial) -> void:
  for rear: bool in [false,true]:
   for side: float in [-1.0,1.0]:
    var socket := Vector3(side*(.093 if rear else .105),-.094,.217 if rear else -.339)
-   var endpoint := Vector3(side*(.109 if rear else .115),.032,.337 if rear else -.267)
+   var endpoint := Vector3(side*(.109 if rear else .115),PAW_HEIGHT,.337 if rear else -.267)
    var foot := _pivot(self,endpoint)
    Meshes.loft(foot,_smooth_profile([
     Vector4(-.078,-.012,.007,.009),Vector4(-.067,-.010,.027,.017),Vector4(-.045,-.005,.036,.025),
@@ -194,7 +197,8 @@ func _build_legs(coat: ShaderMaterial) -> void:
     var front := -.069+.45*absf(offset)
     _piece(foot,GOLD.lightened(.10),Vector3(offset,-.010,front),Vector3(.016,.028,.027))
     _piece(foot,Color("#766049"),Vector3(offset,-.013,front-.014),Vector3(.006,.007,.009))
-   var leg := {"rear":rear,"side":side,"socket":socket,"rest":endpoint,"paw":foot}
+   var leg := {"rear":rear,"side":side,"socket":socket,"rest":endpoint,"paw":foot,
+    "contact":Vector3.INF,"normal":Vector3.UP,"stance":true}
    leg.bone = limb_skeleton.get_bone_count()
    limb_skeleton.add_bone("UpperLeg%d"%legs.size())
    limb_skeleton.add_bone("LowerLeg%d"%legs.size())
@@ -256,12 +260,21 @@ func _build_leg_skin(leg: Dictionary, rest: PackedVector3Array, coat: ShaderMate
  return mesh
 
 func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
-          action: String, remaining: float, swim_pose: Vector3) -> void:
+          action: String, remaining: float, swim_pose: Vector3, floor_probe := Callable()) -> void:
  clock = fmod(clock+delta,TAU*10.0)
- var speed := Vector2(movement.x,movement.z).length()
- var stride := smoothstep(.025,.92,speed)
- var trot := smoothstep(.40,.87,speed)
- gait = fmod(gait+delta*TAU*(1.20+1.64*trot)*stride,TAU)
+ var facing := global_basis.orthonormalized()
+ var yaw := atan2(facing.z.x,facing.z.z)
+ var turn_rate := clampf(angle_difference(last_yaw,yaw)/delta,-4.0,4.0) if delta>0.0 and is_finite(last_yaw) else 0.0
+ last_yaw = yaw
+ var horizontal := Vector3(movement.x,0.0,movement.z)
+ var local_velocity := facing.transposed()*horizontal/maxf(scale.x,.001)
+ local_velocity.y = 0.0
+ var step_speed := maxf(local_velocity.length(),absf(turn_rate)*.26)
+ var stride := smoothstep(.035,.95,step_speed)
+ trot_blend = move_toward(trot_blend,smoothstep(.43,.86,horizontal.length()),delta*3.0)
+ var cycle_length := lerpf(.39,.57,trot_blend)
+ if not (swimming or jumping):
+  gait = fposmod(gait+step_speed*delta*TAU/cycle_length,TAU)
  var bark := 0.0
  var sniff := 0.0
  var bow := 0.0
@@ -280,24 +293,22 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  paddling = move_toward(paddling,swim_pose.y if swimming else 0.0,delta*5.0)
  body.position.y = .53+.004*sin(clock*5.0)*(1.0-stride)
  body.rotation.x = -.32*bow+.013*cos(gait*2.0)*stride
+ body.rotation.z = .036*sin(gait)*stride*(1.0-trot_blend)+.018*turn_rate*stride
  if swimming:
   body.position.y += .008*cos(swim_angle*2.0)*paddling
   body.rotation.x = .10+.026*sin(swim_angle*2.0)*paddling
+  body.rotation.z = .02*sin(swim_angle)*paddling
  _pose_head(bark,sniff,bow,stride)
- tail.rotation.y = sin(clock*8.0)*(.16+.23*bow+.12*stride)
+ head.rotation.z = -.62*body.rotation.z
+ tail.rotation.y = sin(clock*8.0)*(.16+.23*bow+.12*stride)-.083*turn_rate*stride
  tail.rotation.x = -.09*bark+.065*cos(clock*8.0)
  for leg in legs:
   var rear: bool = leg.rear
   var side: float = leg.side
-  var delay := (lerpf(.70,PI,trot) if rear else 0.0)+(PI if side>0.0 else 0.0)
-  var angle := gait+delay
   var target: Vector3 = leg.rest
-  var lift := maxf(0,cos(angle))*stride
-  target.y += .072*lift
-  target.z -= sin(angle)*.132*stride
-  var pitch := .28*lift
+  var pitch := 0.0
   if swimming:
-   angle = swim_angle+(PI if side>0.0 else 0.0)+(1.08 if rear else 0.0)
+   var angle := swim_angle+(PI if side>0.0 else 0.0)+(1.08 if rear else 0.0)
    target.y = .12+.047*maxf(0.0,-cos(angle))*paddling
    target.z += .048-.109*sin(angle)*paddling
    pitch = .38+.62*cos(angle)*paddling
@@ -305,9 +316,63 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    target.y += .12 if rear else .15
    target.z += .048 if rear else -.056
    pitch = -.42
-  elif not rear:
-   target.z -= bow*.084
+  else:
+   _place_ground_paw(leg,local_velocity,turn_rate,step_speed,cycle_length,stride,bow,floor_probe)
+   continue
+  leg.contact = Vector3.INF
+  leg.stance = false
   _pose_leg(leg,target,pitch)
+
+func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, speed: float,
+                       cycle_length: float, stride: float, bow: float, floor_probe: Callable) -> void:
+ var rest: Vector3 = leg.rest
+ var turn := Vector3.UP.cross(rest)*turn_rate
+ var direction := (velocity+turn)/maxf(speed,.001)
+ direction = direction.limit_length(1.20)
+ # Walk lands hind then fore on the same side. At the trot, each diagonal lands together.
+ var offset := (0.5 if leg.side>0.0 else 0.0)+(0.0 if leg.rear else lerpf(.24,.50,trot_blend))
+ var step := fposmod(gait/TAU-offset,1.0)
+ var duty := lerpf(.66,.50,trot_blend)
+ var standing := speed<.025
+ var stance := standing or step<duty
+ var travel := lerpf(0.0,cycle_length,smoothstep(.025,.22,speed))
+ var half_stance := .5*travel*duty
+ var target := rest
+ var pitch := 0.0
+ if stance:
+  target += direction*(half_stance-travel*step)
+ else:
+  var swing := (step-duty)/(1.0-duty)
+  var clearance := sin(swing*PI)
+  # The swing starts and ends with the rearward velocity of a loaded paw.
+  var tangent := -travel*(1.0-duty)*swing*(swing-1.0)*(2.0*swing-1.0)
+  target += direction*(lerpf(-half_stance,half_stance,smoothstep(0.0,1.0,swing))+tangent)
+  target.y += lerpf(.041,.085,trot_blend)*clearance*clearance*stride
+  pitch = .37*clearance*cos(swing*PI)*stride
+ if not leg.rear:
+  target.z -= bow*.084
+ var normal := Vector3.UP
+ if stance and floor_probe.is_valid():
+  var predicted := to_global(target)
+  var world_scale := global_basis.x.length()
+  var contact: Vector3 = leg.contact
+  if not leg.stance or contact.distance_to(predicted)>.16*world_scale:
+   var hit: Dictionary = floor_probe.call(predicted,world_scale)
+   leg.contact = hit.position+Vector3.UP*(PAW_HEIGHT*world_scale) if not hit.is_empty() else Vector3.INF
+   leg.normal = hit.normal if not hit.is_empty() else Vector3.UP
+  if leg.contact.is_finite():
+   var grip := 1.0 if standing else smoothstep(0.0,.065,step)*(1.0-smoothstep(duty-.065,duty,step))
+   target = target.lerp(to_local(leg.contact),grip)
+   normal = normal.lerp(global_basis.orthonormalized().transposed()*leg.normal,grip).normalized()
+ else:
+  leg.contact = Vector3.INF
+ leg.stance = stance
+ _pose_leg(leg,target,pitch,normal)
+
+func release_footholds() -> void:
+ last_yaw = NAN
+ for leg in legs:
+  leg.contact = Vector3.INF
 
 func _pose_head(bark: float, sniff: float, bow: float, stride: float) -> void:
  head.rotation.x = .15*bark-.25*sniff+.13*bow+.035*sin(gait)*stride
@@ -320,20 +385,21 @@ func _pose_head(bark: float, sniff: float, bow: float, stride: float) -> void:
    side*.10,side*(.046+.11*stride*cos(gait))))
   ears[index].basis = drape*Basis(Vector3.FORWARD,side*1.24)
 
-func _pose_leg(leg: Dictionary, target: Vector3, pitch: float) -> void:
+func _pose_leg(leg: Dictionary, target: Vector3, pitch: float, normal := Vector3.UP) -> void:
  var anchors := _leg_anchors(leg,target)
  for limb in 2:
   var frame := _leg_frame(anchors[limb],anchors[limb+1])
   limb_skeleton.set_bone_pose_position(leg.bone+limb,frame.origin)
   limb_skeleton.set_bone_pose_rotation(leg.bone+limb,frame.basis.get_rotation_quaternion())
  leg.paw.position = target
- leg.paw.rotation.x = -pitch
+ var back := Vector3.BACK.slide(normal).normalized()
+ leg.paw.basis = Basis(normal.cross(back),normal,back)*Basis(Vector3.RIGHT,-pitch)
 
 func _leg_anchors(leg: Dictionary, target: Vector3) -> PackedVector3Array:
  var socket: Vector3 = body.transform*leg.socket
  var rear: bool = leg.rear
  var ankle := target+Vector3(0,.022,.008)
- var bend := (.104 if rear else .008)+.18*(target.y-.032)
+ var bend := (.104 if rear else .008)+.18*(target.y-PAW_HEIGHT)
  var joint := socket.lerp(ankle,.51)+Vector3(0,0,(-bend if rear else bend))
  return PackedVector3Array([socket,joint,ankle])
 
