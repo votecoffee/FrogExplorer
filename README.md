@@ -288,9 +288,12 @@ The trail's worn soil continues from the clearing into the woodland. Look for
 oak and birch litter, pine needle bundles, and patches of moss around the trees.
 The larger lake has pebble bars and stripped driftwood along the shallows.
 Off the trail, fallen trunks range from newly broken wood with snapped limbs to
-moss-covered logs that have begun to sink into the soil. Look for
-mallards and Canada geese leaving wakes, schools of golden shiners and yellow
-perch, and northern crayfish opening their claws near the lakebed.
+moss-covered logs that have begun to sink into the soil. Look closely for
+banded turkey tails, pale oyster mushroom fans, and clusters of pear-shaped
+puffballs. The field guide shows each fungus's name on your first close approach.
+On the water, look for mallards and Canada geese leaving wakes, schools of
+golden shiners and yellow perch, and northern crayfish opening their claws
+near the lakebed.
 At the shallow feeding spots, mallards tip tail-up and geese stretch their
 necks underwater. Watch for small ripples where their bills enter the lake.
 When a frog gets close, nearby ducks or geese follow the first bird to notice

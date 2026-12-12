@@ -17,6 +17,11 @@ The wider surface roots follow the USDA rooting profiles for
 and [red maple](https://research.fs.usda.gov/silvics/red-maple).
 The downed wood uses bark loss, exposed sapwood, and changing log shape from
 the [USDA Forest Inventory deadwood field guide](https://research.fs.usda.gov/sites/default/files/2024-09/wo-v9-4_sep2024_fg_nfi_natl.pdf#page=196).
+The mushroom meshes are original artwork. The layered bands of turkey tail
+(*Trametes versicolor*) and pale gills of oyster mushrooms (*Pleurotus ostreatus*)
+follow the [Michigan DNR mushroom guide](https://www.michigan.gov/dnr/-/media/Project/Websites/dnr/Documents/Education/NatureHome/Guide_to_Mushrooms.pdf?hash=95CEA4ADF9144841E4684BD165D20F3B&rev=3dee025e00234e1b9e7c8ddc03236cf7).
+The clustered form and opening at the top of pear-shaped puffballs
+(*Apioperdon pyriforme*) follow the [MushroomExpert species account](https://www.mushroomexpert.com/fungionwood/puffball%20and%20cushion/species%20pages/Apioperdon%20pyriforme.htm).
 Understory shapes also follow Native Plant Trust profiles for
 [Christmas fern](https://gobotany.nativeplanttrust.org/species/polystichum/acrostichoides/)
 and [lowbush blueberry](https://gobotany.nativeplanttrust.org/species/vaccinium/angustifolium/),

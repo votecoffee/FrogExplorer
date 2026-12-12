@@ -2,6 +2,7 @@ extends RefCounted
 
 const Forms = preload("res://scripts/woodland_forms.gd")
 const BARK_SHADER = preload("res://shaders/woodland_bark.gdshader")
+const SECTIONS := [0.0,.047,.22,.46,.71,.946,1.0]
 
 static func configure(piece: GeometryInstance3D, length: float, base: float, tip: float,
  decay: float, moss: float) -> void:
@@ -18,30 +19,12 @@ static func mesh(length: float, base: float, tip: float, seed: int, decay: float
  var surface := Forms.start()
  var sides := contact_sides*4 if contact_sides>0 else 20
  var rings: Array[PackedVector3Array] = []
- var sections := [0.0,.047,.22,.46,.71,.946,1.0]
  var shift := float(seed)*.71
- for row in sections.size():
-  var t: float = sections[row]
-  var radius := lerpf(base,tip,t)
-  var line := (t-.5)*length
-  var center := Vector3.ZERO
-  if contact_sides==0:
-   center = Vector3(sin(t*PI)*base*.49,0,.22*base*sin(t*TAU))
+ var profile := Vector4(length,base,tip,decay)
+ for t: float in SECTIONS:
   var rim := PackedVector3Array()
   for side in sides:
-   var angle := side*TAU/sides
-   var split := .5+.5*sin(angle*5.0+shift+2.8*t)
-   var radial := radius
-   if contact_sides>0:
-    var half_facet := PI/contact_sides
-    radial *= cos(half_facet)/cos(fposmod(angle,half_facet*2.0)-half_facet)
-   else:
-    radial *= .98+.12*sin(angle*3.0+shift+t*3.4)+.075*cos(angle*7.0-t*2.6)
-   var broken_tip := 0.0
-   if row==0 or row==sections.size()-1:
-    broken_tip = (1.0 if row==0 else -1.0)*radius*(.023+pow(split,1.65)*.28)
-   var flat := 1.0 if contact_sides>0 else 1.0-.28*decay
-   rim.append(center+Vector3(sin(angle)*radial*flat,line+broken_tip,cos(angle)*radial))
+   rim.append(_rim_point(profile,shift,t,float(side)*TAU/sides,contact_sides))
   rings.append(rim)
  for row in range(1,rings.size()):
   for edge in sides:
@@ -50,11 +33,54 @@ static func mesh(length: float, base: float, tip: float, seed: int, decay: float
     var angle := float(coord.y)*TAU/sides
     var tint := Color.WHITE.darkened(.10+.078*sin(angle*4.0+coord.x*.19+shift))
     surface.set_color(tint)
-    surface.set_uv(Vector2(float(coord.y)/sides,sections[coord.x]))
+    surface.set_uv(Vector2(float(coord.y)/sides,SECTIONS[coord.x]))
     surface.add_vertex(rings[coord.x][coord.y%sides])
  _broken_face(surface,rings.front(),base,-1.0,shift,decay)
  _broken_face(surface,rings.back(),tip,1.0,shift+4.1,decay)
  return Forms.finish(surface,null,true)
+
+static func _rim_point(profile: Vector4, shift: float, t: float, angle: float, contact_sides: int) -> Vector3:
+ var radius := lerpf(profile.y,profile.z,t)
+ var radial := radius
+ var center := Vector3.ZERO
+ var flat := 1.0
+ if contact_sides>0:
+  var half_facet := PI/contact_sides
+  radial *= cos(half_facet)/cos(fposmod(angle,half_facet*2.0)-half_facet)
+ else:
+  center = Vector3(sin(t*PI)*profile.y*.49,0,.22*profile.y*sin(t*TAU))
+  radial *= .98+.12*sin(angle*3.0+shift+t*3.4)+.075*cos(angle*7.0-t*2.6)
+  flat -= .28*profile.w
+ var end_split := 0.0
+ if t==0.0 or t==1.0:
+  var tooth := .5+.5*sin(angle*5.0+shift+2.8*t)
+  end_split = (1.0-2.0*t)*radius*(.023+pow(tooth,1.65)*.28)
+ return center+Vector3(sin(angle)*radial*flat,(t-.5)*profile.x+end_split,cos(angle)*radial)
+
+static func bark_contact(profile: Vector4, seed: int, along: float, angle: float,
+ contact_sides: int = 0) -> Transform3D:
+ # Interpolate the same two triangles used for each quad of the visible bark.
+ var upper := 1
+ while upper<SECTIONS.size()-1 and along>SECTIONS[upper]:
+  upper += 1
+ var sides := contact_sides*4 if contact_sides>0 else 20
+ var column := fposmod(angle,TAU)*sides/TAU
+ var lower_column := floorf(column)
+ var low_angle := lower_column*TAU/sides
+ var high_angle := low_angle+TAU/sides
+ var u := column-lower_column
+ var v := clampf(inverse_lerp(SECTIONS[upper-1],SECTIONS[upper],along),0.0,1.0)
+ var shift := float(seed)*.71
+ var a := _rim_point(profile,shift,SECTIONS[upper-1],low_angle,contact_sides)
+ var b := _rim_point(profile,shift,SECTIONS[upper-1],high_angle,contact_sides)
+ var c := _rim_point(profile,shift,SECTIONS[upper],low_angle,contact_sides)
+ var at := a+(b-a)*u+(c-a)*v
+ var normal := (b-a).cross(c-a).normalized()
+ if u+v>1.0:
+  var d := _rim_point(profile,shift,SECTIONS[upper],high_angle,contact_sides)
+  at = d+(c-d)*(1.0-u)+(b-d)*(1.0-v)
+  normal = (c-d).cross(b-d).normalized()
+ return Transform3D(Basis(Quaternion(Vector3.UP,normal)),at)
 
 static func _broken_face(surface: SurfaceTool, rim: PackedVector3Array, radius: float,
  sign_value: float, seed: float, decay: float) -> void:

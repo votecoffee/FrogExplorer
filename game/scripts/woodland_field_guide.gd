@@ -27,8 +27,12 @@ const ANIMAL_NAMES := {
  "EasternCottontail":"Eastern cottontail", "BeltedKingfisher":"Belted kingfisher",
  "GreenFrog":"Green frog", "GreenFrogSpawn":"Green frog", "Fly":"Fly"
 }
+const FUNGUS_NAMES := {
+ &"TurkeyTail":"Turkey tail", &"OysterMushroom":"Oyster mushroom",
+ &"PearShapedPuffball":"Pear-shaped puffball"
+}
 
-# Plants never move. Keep their CPU planting coordinates independent of the renderer.
+# Stationary species keep their CPU coordinates independent of the renderer.
 var cells := {}
 var animals: Array[Dictionary] = []
 
@@ -36,7 +40,12 @@ func _cell(point: Vector3) -> Vector2i:
  return Vector2i(floori(point.x/CELL_SIZE),floori(point.z/CELL_SIZE))
 
 func add_plant(species: StringName, base: Vector3, height: float, width: float) -> void:
- var common: String = PLANT_NAMES[species]
+ _add_fixed(PLANT_NAMES[species],base,height,width)
+
+func add_fungus(species: StringName, base: Vector3, height: float, width: float) -> void:
+ _add_fixed(FUNGUS_NAMES[species],base,height,width)
+
+func _add_fixed(common: String, base: Vector3, height: float, width: float) -> void:
  var cell := _cell(base)
  if not cells.has(cell):
   cells[cell] = []

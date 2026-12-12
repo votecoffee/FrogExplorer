@@ -47,6 +47,7 @@ const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
 const PondFrogLife = preload("res://scripts/pond_frog_life.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
+const WoodlandFungi = preload("res://scripts/woodland_fungi.gd")
 const WoodlandLandFauna = preload("res://scripts/woodland_land_fauna.gd")
 const WoodlandSmallFauna = preload("res://scripts/woodland_small_fauna.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
@@ -94,6 +95,7 @@ var visitors: WoodlandVisitors
 var edge_fauna: WoodlandEdgeFauna
 var frog_life: PondFrogLife
 var field_guide: FieldGuide
+var fungi: WoodlandFungi
 var land_fauna: WoodlandLandFauna
 var small_fauna: WoodlandSmallFauna
 
@@ -170,6 +172,10 @@ func mesh_instance(mesh: Mesh,mat: Material,p: Vector3,scale_value=Vector3.ONE,p
 
 func _ready():
  field_guide = FieldGuide.new()
+ fungi = WoodlandFungi.new()
+ fungi.name = "WoodlandFungi"
+ fungi.field_guide = field_guide
+ add_child(fungi)
  spawn_point=Vector3(2.8,ground_height(2.8,3.5)+.04,3.5)
  for p in [Vector2(0,5),Vector2(-2,4),Vector2(4.5,0),Vector2(0,0)]:recovery_points.append(Vector3(p.x,ground_height(p.x,p.y),p.y))
  rng.seed=7102026
@@ -206,6 +212,7 @@ func _ready():
 func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material) -> void:
  expansion.name = "WoodlandExpansion"
  expansion.field_guide = field_guide
+ expansion.fungi = fungi
  expansion.canopy_material = canopy_material
  expansion.deadwood_bark = foreground_bark
  expansion.floor_material = clearing_material
@@ -217,6 +224,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
   expansion.bark_normal = foreground_bark.get_shader_parameter("bark_normal")
   expansion.bark_moss = foreground_bark.get_shader_parameter("moss_color")
  add_child(expansion)
+ fungi.bake()
  lake_wildlife = expansion.lake_wildlife
  _large_lake()
  expansion.add_aquatic_plants(_pond_shoreline,water_level_at)
@@ -1024,6 +1032,9 @@ func _shore_objects():
  var cylinder := log.mesh as CylinderMesh
  log.mesh = Deadwood.mesh(cylinder.height,cylinder.bottom_radius,cylinder.top_radius,417,.46,cylinder.radial_segments)
  Deadwood.configure(log,cylinder.height,cylinder.bottom_radius,cylinder.top_radius,.46,.92)
+ var profile := Vector4(cylinder.height,cylinder.bottom_radius,cylinder.top_radius,.46)
+ fungi.mount(log,profile,417,WoodlandFungi.TURKEY_TAIL,.29,-.08,cylinder.radial_segments)
+ fungi.mount(log,profile,417,WoodlandFungi.PUFFBALL,.65,-PI*.5,cylinder.radial_segments)
 
  var mesh=SphereMesh.new()
  mesh.radius=.38;mesh.height=.64;mesh.radial_segments=9;mesh.rings=5

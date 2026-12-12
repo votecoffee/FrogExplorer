@@ -376,6 +376,7 @@ func check_expanded_woodland(game) -> void:
   and cover.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Species-specific litter, pebble bars and driftwood populate the map without blocking it")
  check_deadwood(pond,expansion,cover)
+ check_log_fungi(pond)
  var exact_contacts := true
  for point: Vector2 in [Vector2(8.13,-4.81),Vector2(17.997,-6.13),Vector2(18.004,-6.13),
    Vector2(36.76,-26.27),Vector2(54.01,-13.73),Vector2(69.12,-1.81)]:
@@ -1480,23 +1481,51 @@ func check_grounded_woodland(pond: WoodlandWorld, expansion: Node3D) -> void:
   and planting.basis.y.normalized().angle_to(Vector3.UP)<=.341,
   "Understory planting follows the terrain while keeping a near-upright stem")
 
+func check_log_fungi(pond: WoodlandWorld) -> void:
+ var names: Dictionary = pond.FieldGuide.FUNGUS_NAMES
+ var instances := {}
+ var labels := true
+ var log_sites := {}
+ var other_species := {}
+ for stationary: Array in pond.field_guide.cells.values():
+  for specimen in stationary:
+   other_species[specimen.name] = true
+ for animal in pond.field_guide.animals:
+  other_species[animal.name] = true
+ for colony in pond.fungi.colonies:
+  var species: StringName = colony.species
+  var common: String = names[species]
+  instances[species] = instances.get(species,0)+colony.count
+  log_sites[colony.log.name] = true
+  other_species.erase(common)
+  labels = labels and pond.field_guide.nearest(colony.position,pond.global_position,.12,other_species)==common
+  other_species[common] = true
+ var batches := instances.size()==names.size()
+ for species: StringName in names:
+  var batch := pond.fungi.get_node_or_null(NodePath(species)) as MultiMeshInstance3D
+  batches = batches and batch!=null and batch.multimesh.instance_count==instances.get(species,0)
+ check(batches and log_sites.has(&"FallenLog") and log_sites.has(&"LakesideLog") and log_sites.size()>=3,
+  "Three woodland fungi grow in instanced colonies on starter and exterior logs")
+ check(labels and instances.size()==names.size(),"All three woodland fungi can be discovered by approaching their colonies")
+
 func check_field_guide(game: Node3D, pond: WoodlandWorld) -> void:
  var index := pond.field_guide
- var plant_names := {}
+ var stationary_names := {}
  for cell: Array in index.cells.values():
-  for plant in cell:
-   plant_names[plant.name] = true
+  for specimen in cell:
+   stationary_names[specimen.name] = true
  var animal_names := {}
  for animal in index.animals:
   animal_names[animal.name] = true
- check(plant_names.size()==pond.FieldGuide.PLANT_NAMES.size() and animal_names.size()>=28
+ check(stationary_names.size()==pond.FieldGuide.PLANT_NAMES.size()+pond.FieldGuide.FUNGUS_NAMES.size()
+  and animal_names.size()>=28
   and animal_names.has("Yellow perch") and animal_names.has("Golden shiner"),
-  "The field guide indexes individual plants and moving wildlife in both ponds")
+  "The field guide indexes plants, fungi and moving wildlife across both ponds")
  var hud: ExplorerHUD = game.hud
  var pilot: FrogPilot = game.pilot
  var start := pilot.global_position
  var seen := hud.encountered_species
- var other_species := plant_names.duplicate()
+ var other_species := stationary_names.duplicate()
  other_species.merge(animal_names)
  other_species.erase("White oak")
  hud.encountered_species = other_species

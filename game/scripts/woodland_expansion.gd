@@ -7,6 +7,7 @@ const Stone = preload("res://scripts/woodland_stone.gd")
 const GroundCover = preload("res://scripts/woodland_ground_cover.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
+const WoodlandFungi = preload("res://scripts/woodland_fungi.gd")
 const PLAY_HALF := 210.0
 const TILE_SIZE := 36.0
 const TILE_HALF := TILE_SIZE / 2.0
@@ -22,6 +23,7 @@ const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -
 
 var ground_at: Callable
 var field_guide: FieldGuide
+var fungi: WoodlandFungi
 var floor_material: Material
 var canopy_material: Material
 var bark_color: Texture2D
@@ -327,7 +329,8 @@ func _fallen_wood() -> void:
   var log := MeshInstance3D.new()
   log.name = site.label
   log.transform = Transform3D(Basis(crown,forward,crown.cross(forward)),(foot+end)*.5)
-  log.mesh = Deadwood.mesh(length,site.base,site.tip,891+index*127,decay)
+  var wood_seed := 891+index*127
+  log.mesh = Deadwood.mesh(length,site.base,site.tip,wood_seed,decay)
   log.material_override = deadwood_bark
   Deadwood.configure(log,length,site.base,site.tip,decay,site.moss)
   stand.add_child(log)
@@ -340,6 +343,16 @@ func _fallen_wood() -> void:
   log.add_child(obstacle)
   if decay<.78:
    _snapped_limb(log,length,site.base,site.tip,decay,1392+index)
+  if fungi:
+   var profile := Vector4(length,site.base,site.tip,decay)
+   match index:
+    0:
+     fungi.mount(log,profile,wood_seed,WoodlandFungi.OYSTER,.56,.38)
+    1:
+     fungi.mount(log,profile,wood_seed,WoodlandFungi.TURKEY_TAIL,.34,.56)
+     fungi.mount(log,profile,wood_seed,WoodlandFungi.PUFFBALL,.69,PI*.5)
+    2:
+     fungi.mount(log,profile,wood_seed,WoodlandFungi.OYSTER,.64,.47)
 
 func _snapped_limb(log: MeshInstance3D, length: float, base: float, tip: float,
  decay: float, seed: int) -> void:
