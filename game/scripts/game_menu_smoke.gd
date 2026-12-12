@@ -1,5 +1,7 @@
 extends SceneTree
 
+const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
+
 var game: Node3D
 var checks := 0
 var failures: Array[String] = []
@@ -60,10 +62,16 @@ func _arrive(place: String) -> bool:
 func _field_guide() -> void:
  var world: WoodlandWorld = game.woodland
  var original = world.field_guide
- var guide = preload("res://scripts/woodland_field_guide.gd").new()
+ var guide = FieldGuide.new()
  world.field_guide = guide
  var at := world.to_local(game.pilot.global_position)
  var popup = game.field_guide_popup
+ var illustrated := FieldGuide.read_catalog(FieldGuide.CATALOG)
+ for common: String in illustrated:
+  _check(FieldGuide.all_species().has(common), "The catalog uses an in-game species name for " + common)
+  for block: Dictionary in illustrated[common].content:
+   if block.type=="photo":
+    _check(FieldGuide.photo_texture(block.file,false)!=null, "The bundled photo loads for " + common)
  await _key(KEY_O)
  _check(popup.visible and popup.species.size()>70 and popup.nearby_button.disabled
   and popup.species.count("Green frog")==1 and popup.track_button.disabled,
@@ -101,6 +109,10 @@ func _field_guide() -> void:
  await _key(KEY_TAB)
  _check(popup.species.size()>70 and popup.heading.text=="Painted turtle" and not popup.track_button.disabled,
   "Tab opens the full catalog and keeps the selected species")
+ await _key(KEY_TAB)
+ _check(popup.notes_button.button_pressed and popup.heading.text=="Painted turtle"
+  and "Yellow perch" in popup.species and "Pickerelweed" in popup.species and "White oak" not in popup.species,
+  "The notes list keeps the current illustrated species and omits identification-only cards")
  await _key(KEY_ENTER)
  _check(not popup.visible and game.hud.tracked_species=="Painted turtle"
   and game.hud.tracking_label.is_visible_in_tree(), "Enter tracks the selected species when the guide closes")
@@ -146,6 +158,13 @@ func _field_guide() -> void:
  _check(popup.heading.text=="White oak", "D-pad browses the nearby species")
  await _pad(40,JOY_BUTTON_LEFT_SHOULDER)
  _check(popup.species.size()>70 and popup.heading.text=="White oak", "LB opens the complete catalog")
+ await _pad(40,JOY_BUTTON_LEFT_SHOULDER)
+ _check(popup.notes_button.button_pressed and "Mallard" in popup.species and "White oak" not in popup.species,
+  "LB switches from the full catalog to cards with notes")
+ await _pad(40,JOY_BUTTON_LEFT_SHOULDER)
+ _check(popup.nearby_button.button_pressed and popup.species==["Fragrant water lily","White oak"],
+  "LB cycles to the nearby list")
+ await _pad(40,JOY_BUTTON_DPAD_RIGHT)
  await _pad(40,JOY_BUTTON_A)
  _check(not popup.visible and not game.pilot.paused and game.hud.tracked_species=="White oak",
   "Controller A starts tracking and resumes play")

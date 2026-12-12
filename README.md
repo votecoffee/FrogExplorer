@@ -172,14 +172,15 @@ menu item you opened. The menu also opens **Players & saves**, **Characters**, a
 **Rides & size**, and shows shortcuts beside the actions they trigger.
 
 Press **O**, or choose **Start → Field Guide** on the controller. Switch
-between **Nearby** and **All species** with **Tab / LB**. Use **Left / Right**
+between **Nearby**, **All species**, and **With notes** with **Tab / LB**. Use **Left / Right**
 on the keyboard or D-pad to select a species, **Up / Down** to scroll its
 notes, and **Enter / A** to track a species found on the current map. The
 guide closes and an arrow shows the direction and distance to the nearest
 match. Reopen the guide to stop tracking. **Esc / B** closes the guide.
 
-The guide starts with illustrated entries for the painted turtle and
-fragrant water lily. You can add your own notes and photos without rebuilding
+**With notes** collects the cards that have photos, facts, or references. Start
+with the pond species, including the green frog, yellow perch, pickerelweed,
+and northern blue flag. You can add your own notes and photos without rebuilding
 the game. See [adding Field Guide content](docs/WOODLAND_FIELD_GUIDE.md).
 
 

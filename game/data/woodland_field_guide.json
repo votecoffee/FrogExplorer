@@ -56,6 +56,240 @@
           "url": "https://extapps.dec.ny.gov/docs/water_pdf/lcirpt09hangingbogp.pdf#page=10"
         }
       ]
+    },
+    "Green frog": {
+      "scientific_name": "Lithobates clamitans",
+      "content": [
+        {
+          "type": "photo",
+          "file": "green-frog.jpg",
+          "text": "A green frog resting on a rock.",
+          "credit": "Courtney Celley / USFWS",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/green-frog-0"
+        },
+        {
+          "type": "text",
+          "title": "How to recognize it",
+          "text": "Look for a raised line running back from each eye along the body. Green frogs can be olive, bronze, or mottled brown."
+        },
+        {
+          "type": "text",
+          "title": "Listen at the shore",
+          "text": "The call has a short, springy sound like a plucked banjo string. Listen near the edges of ponds and other quiet water."
+        },
+        {
+          "type": "text",
+          "title": "Watch in Woodland Pond",
+          "text": "Follow the Green frog marker to look for eggs, tadpoles, froglets, or adults. Different groups start at different stages, and the game compresses development into about ten minutes."
+        },
+        {
+          "type": "link",
+          "title": "New York amphibian identification guide · NYSDEC",
+          "url": "https://dec.ny.gov/sites/default/files/2024-01/amphguide.pdf#page=3"
+        },
+        {
+          "type": "link",
+          "title": "Amphibians of Great Swamp National Wildlife Refuge · USFWS",
+          "url": "https://www.fws.gov/sites/default/files/documents/greatswampamphib2014.pdf#page=7"
+        }
+      ]
+    },
+    "Yellow perch": {
+      "scientific_name": "Perca flavescens",
+      "content": [
+        {
+          "type": "photo",
+          "file": "yellow-perch.jpg",
+          "text": "A yellow perch photographed at Gavins Point National Fish Hatchery.",
+          "credit": "Sam Stukel / USFWS",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Yellow_Perch_(Perca_flavescens).jpg"
+        },
+        {
+          "type": "text",
+          "title": "How to recognize it",
+          "text": "Look for dark vertical bars across the yellow-green sides and a row of spines on the first fin along the back."
+        },
+        {
+          "type": "text",
+          "title": "Where to look",
+          "text": "Yellow perch often stay around underwater plants in sheltered parts of ponds and lakes. They feed on aquatic insects, small fish, and crayfish."
+        },
+        {
+          "type": "link",
+          "title": "Freshwater Sportfish of New York · NYSDEC",
+          "url": "https://extapps.dec.ny.gov/docs/administration_pdf/commonfish.pdf#page=2"
+        }
+      ]
+    },
+    "Great blue heron": {
+      "scientific_name": "Ardea herodias",
+      "content": [
+        {
+          "type": "photo",
+          "file": "great-blue-heron.jpg",
+          "text": "A great blue heron standing in shallow water.",
+          "credit": "Gary Kramer / USFWS",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/great-blue-heron-15"
+        },
+        {
+          "type": "text",
+          "title": "How to recognize it",
+          "text": "Look for a tall, blue-gray bird with long legs and a pointed bill. As it flies, it folds its neck into an S and trails its legs behind."
+        },
+        {
+          "type": "text",
+          "title": "How it hunts",
+          "text": "At the water’s edge, a heron may stand still or wade slowly before striking at fish and other small animals."
+        },
+        {
+          "type": "link",
+          "title": "Great Blue Heron life history · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Great_Blue_Heron/lifehistory"
+        }
+      ]
+    },
+    "Mallard": {
+      "scientific_name": "Anas platyrhynchos",
+      "content": [
+        {
+          "type": "photo",
+          "file": "mallard.jpg",
+          "text": "Male and female mallards on the water.",
+          "credit": "George Gentry / USFWS",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/mallards-male-and-female"
+        },
+        {
+          "type": "text",
+          "title": "How to recognize it",
+          "text": "The familiar adult male has a glossy green head and yellow bill. The female is mottled brown. Look for a blue wing patch edged in white on both."
+        },
+        {
+          "type": "text",
+          "title": "Watch it feed",
+          "text": "A mallard tips forward with its tail up to reach food in the shallows. This way of feeding is called dabbling."
+        },
+        {
+          "type": "link",
+          "title": "Mallard identification · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Mallard/id"
+        }
+      ]
+    },
+    "Canada goose": {
+      "scientific_name": "Branta canadensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "canada-goose.jpg",
+          "text": "A Canada goose showing its white cheek patch.",
+          "credit": "Ryan Hagerty / USFWS",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/canada-goose-11"
+        },
+        {
+          "type": "text",
+          "title": "How to recognize it",
+          "text": "The long black neck ends in a black head with a bright white patch that runs under the chin."
+        },
+        {
+          "type": "text",
+          "title": "Where to look",
+          "text": "Check grassy areas beside lakes and ponds for grazing geese. In flight, a flock often forms a V."
+        },
+        {
+          "type": "link",
+          "title": "Canada Goose identification · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Canada_Goose/id/"
+        }
+      ]
+    },
+    "Broadleaf cattail": {
+      "scientific_name": "Typha latifolia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "broadleaf-cattail.jpg",
+          "text": "A broadleaf cattail spike at Lake Noquebay Sedge Meadow, Wisconsin.",
+          "credit": "wackybadger",
+          "license": "CC BY-SA 2.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Broad-leaved_Cattail_(Typha_latifolia).jpg"
+        },
+        {
+          "type": "text",
+          "title": "How to recognize it",
+          "text": "Look for long, flat leaves and a dense brown cylinder at the top of the stem. That cylinder holds many tiny flowers that produce seeds."
+        },
+        {
+          "type": "text",
+          "title": "Where to look",
+          "text": "Cattails form stands on wet banks and in shallows. Underground stems spread through the mud and send up new shoots."
+        },
+        {
+          "type": "link",
+          "title": "Broadleaf cattail species review · USDA Forest Service",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/typlat"
+        }
+      ]
+    },
+    "Pickerelweed": {
+      "scientific_name": "Pontederia cordata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "pickerelweed.jpg",
+          "text": "Pickerelweed with upright flower spikes.",
+          "credit": "Krzysztof Ziarnek, Kenraiz",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Pontederia_cordata_kz01.jpg"
+        },
+        {
+          "type": "text",
+          "title": "How to recognize it",
+          "text": "Many tiny blue-violet flowers cluster on an upright spike. Look for glossy leaves held above the surface on separate stalks."
+        },
+        {
+          "type": "text",
+          "title": "Where to look",
+          "text": "Check shallow pond edges and marshes. The stems stay rooted in the mud and waterfowl eat the seeds."
+        },
+        {
+          "type": "link",
+          "title": "Pickerelweed fact sheet · USDA NRCS",
+          "url": "https://plants.sc.egov.usda.gov/DocumentLibrary/factsheet/pdf/fs_poco14.pdf"
+        }
+      ]
+    },
+    "Northern blue flag": {
+      "scientific_name": "Iris versicolor",
+      "content": [
+        {
+          "type": "photo",
+          "file": "northern-blue-flag.jpg",
+          "text": "A northern blue flag flower photographed along the St. Lawrence River.",
+          "credit": "Nichole Ouellette",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Iris_versicolor.jpg"
+        },
+        {
+          "type": "text",
+          "title": "How to recognize it",
+          "text": "Look for sword-shaped leaves and blue-violet flowers. Each flower has three outer parts that spread or droop and three inner parts that stand upright."
+        },
+        {
+          "type": "text",
+          "title": "Where to look",
+          "text": "This iris grows on wet pond shores and in marshy ground. Its showy flowers appear in late spring and early summer."
+        },
+        {
+          "type": "link",
+          "title": "Northern blue flag · NC State Extension",
+          "url": "https://plants.ces.ncsu.edu/plants/iris-versicolor/"
+        }
+      ]
     }
   }
 }

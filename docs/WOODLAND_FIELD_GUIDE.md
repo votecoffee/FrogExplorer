@@ -3,8 +3,8 @@
 Press **O** or choose **Start → Field Guide** on a controller. **Nearby** starts
 with the species closest to you. **All species** lists every plant, animal,
 and fungus catalogued in the guide, including those without authored photos
-or notes. Switch lists with
-**Tab / LB**. Use **Left / Right** to select a species and **Up / Down** to
+or notes. **With notes** shows cards with text, photos, or source links,
+including any you add locally. Cycle through the lists with **Tab / LB**. Use **Left / Right** to select a species and **Up / Down** to
 scroll its notes. You can also click a species or scroll either pane with the
 mouse wheel. **Esc / B** closes the guide.
 

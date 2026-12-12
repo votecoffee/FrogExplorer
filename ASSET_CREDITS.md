@@ -208,6 +208,17 @@ and [research on fast-start body bends](https://pubmed.ncbi.nlm.nih.gov/29487155
   USDA](https://commons.wikimedia.org/wiki/File:Flowers_(20120105-OC-AMW-0519).jpg).
   Public domain.
 
+| Photo file | Photographer and original | License |
+|---|---|---|
+| `green-frog.jpg` | [Courtney Celley / USFWS](https://www.fws.gov/media/green-frog-0) | Public domain |
+| `yellow-perch.jpg` | [Sam Stukel / USFWS](https://commons.wikimedia.org/wiki/File:Yellow_Perch_(Perca_flavescens).jpg) | Public domain |
+| `great-blue-heron.jpg` | [Gary Kramer / USFWS](https://www.fws.gov/media/great-blue-heron-15) | Public domain |
+| `mallard.jpg` | [George Gentry / USFWS](https://www.fws.gov/media/mallards-male-and-female) | Public domain |
+| `canada-goose.jpg` | [Ryan Hagerty / USFWS](https://www.fws.gov/media/canada-goose-11) | Public domain |
+| `broadleaf-cattail.jpg` | [wackybadger](https://commons.wikimedia.org/wiki/File:Broad-leaved_Cattail_(Typha_latifolia).jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| `pickerelweed.jpg` | [Krzysztof Ziarnek, Kenraiz](https://commons.wikimedia.org/wiki/File:Pontederia_cordata_kz01.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `northern-blue-flag.jpg` | [Nichole Ouellette](https://commons.wikimedia.org/wiki/File:Iris_versicolor.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
 The bundled copies in `game/assets/woodland/field_guide/` are resized and
 re-encoded. Each entry displays its photo credit and links to the photo and
 reference used for its facts.

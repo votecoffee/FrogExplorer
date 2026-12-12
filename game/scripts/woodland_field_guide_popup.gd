@@ -10,12 +10,15 @@ var owner_slot: Node3D
 var was_paused := false
 var species: Array[String] = []
 var nearby_species: Array[String] = []
+var all_species: Array[String] = []
+var noted_species: Array[String] = []
 var selected := 0
 var bundled := {}
 var additions := {}
 var card: PanelContainer
 var nearby_button: Button
 var all_button: Button
+var notes_button: Button
 var species_list: ItemList
 var count: Label
 var track_button: Button
@@ -56,8 +59,10 @@ func _ready() -> void:
  layout.add_child(nav)
  nearby_button = _button(nav,"Nearby",_show_list.bind(false))
  all_button = _button(nav,"All species",_show_list.bind(true))
+ notes_button = _button(nav,"With notes",_show_list.bind(true,true))
  nearby_button.toggle_mode = true
  all_button.toggle_mode = true
+ notes_button.toggle_mode = true
  count = _label(nav,"",16,MUTED)
  count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
  count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -120,6 +125,9 @@ func open(slot: Node3D, nearby: Array[String]) -> void:
  selected = 0
  bundled = Guide.read_catalog(Guide.CATALOG)
  additions = Guide.read_catalog(Guide.LOCAL_FOLDER+"entries.json")
+ all_species = Guide.all_species()
+ noted_species = all_species.filter(func(common: String) -> bool:
+  return _has_notes(_entry(bundled,common)) or _has_notes(_entry(additions,common)))
  show()
  var tracked: String = slot.hud.tracked_species
  _show_list(nearby_species.is_empty() or (not tracked.is_empty() and not nearby_species.has(tracked)))
@@ -133,14 +141,19 @@ func close() -> void:
   owner_slot.controls.neutralize()
  owner_slot = null
 
-func _show_list(show_all: bool) -> void:
+func _show_list(show_all: bool, with_notes := false) -> void:
  var common := "" if species.is_empty() else species[selected]
  if common.is_empty():
   common = owner_slot.hud.tracked_species
- species = Guide.all_species() if show_all else nearby_species.duplicate()
+ if with_notes:
+  species = noted_species.duplicate()
+ else:
+  species = all_species.duplicate() if show_all else nearby_species.duplicate()
  nearby_button.disabled = nearby_species.is_empty()
+ notes_button.disabled = noted_species.is_empty()
  nearby_button.set_pressed_no_signal(not show_all)
- all_button.set_pressed_no_signal(show_all)
+ all_button.set_pressed_no_signal(show_all and not with_notes)
+ notes_button.set_pressed_no_signal(with_notes)
  count.text = "%d species" % species.size() if show_all else "%d nearby" % species.size()
  species_list.clear()
  for name_key in species:
@@ -233,6 +246,20 @@ func _link(url: String, title: String) -> void:
  link.pressed.connect(func(): OS.shell_open(url))
  content.add_child(link)
 
+func _has_notes(entry: Dictionary) -> bool:
+ var blocks: Variant = entry.get("content")
+ if blocks is Array:
+  for block in blocks:
+   if block is Dictionary:
+    match _text(block,"type"):
+     "text":
+      if not _text(block,"text").is_empty() or not _text(block,"title").is_empty():return true
+     "photo":
+      if not _text(block,"file").is_empty():return true
+     "link":
+      if _text(block,"url").begins_with("https://") and not _text(block,"title").is_empty():return true
+ return false
+
 func _entry(catalog: Dictionary, name_key: String) -> Dictionary:
  var entry: Variant = catalog.get(name_key)
  return entry if entry is Dictionary else {}
@@ -267,8 +294,14 @@ func _toggle_tracking() -> void:
  close()
 
 func _switch_list() -> void:
- if not nearby_species.is_empty():
-  _show_list(not all_button.button_pressed)
+ if nearby_button.button_pressed:
+  _show_list(true)
+ elif all_button.button_pressed and not notes_button.disabled:
+  _show_list(true,true)
+ elif not nearby_button.disabled:
+  _show_list(false)
+ else:
+  _show_list(true)
 
 func _step(offset: int) -> void:
  var index := clampi(selected+offset,0,species.size()-1)
