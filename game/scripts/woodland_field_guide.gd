@@ -23,6 +23,7 @@ const PLANT_NAMES := {
  &"SoftstemBulrush":"Softstem bulrush", &"NorthernWaterPlantain":"Northern water-plantain",
  &"BecksWaterMarigold":"Beck's water-marigold",
  &"JackInThePulpit":"Jack-in-the-pulpit",
+ &"BlackChokeberry":"Black chokeberry",
  &"ScouringRush":"Scouring rush", &"AmericanWaterWillow":"American water-willow"
 }
 const ANIMAL_NAMES := {

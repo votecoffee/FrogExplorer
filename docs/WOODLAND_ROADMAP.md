@@ -19,8 +19,10 @@
   and short Pennsylvania sedge collect along the shoulders.
 - A signed spur past the Great Oak reaches Woodland Marsh and Maple Swamp.
   Dense cattails and bulrushes shelter one edge of the open pool. Marsh
-  marigolds grow on the muddy banks, and black willows stand in the shallows. A shallow channel
-  connects it to wooded pools, raised root mounds, and fallen logs. Green and
+  marigolds grow on the muddy banks, and black willows stand in the shallows.
+  Black chokeberry forms thickets with glossy leaves, red fall color, and
+  clusters of dark fruit along the upper bank. A shallow channel connects
+  the marsh to wooded pools, raised root mounds, and fallen logs. Green and
   purple-striped Jack-in-the-pulpit grows on the damp swamp floor.
 - Pennsylvania sedge forms broken drifts on the lake slopes. Christmas
   ferns gather in sheltered pockets, and lowbush blueberry grows on drier
@@ -83,8 +85,7 @@
   fen margins and ram's-head lady's slipper on cool, shaded cedar ground.
 - [ ] Add more native trilliums to the spring woodland and place harebell on
   exposed gorge ledges.
-- [ ] Grow [black chokeberry](https://woodyplants.cals.cornell.edu/plant/29)
-  along the wet shrub margin and [Allegheny vine](https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=233500029)
+- [ ] Grow [Allegheny vine](https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=233500029)
   on deadwood at the sheltered woodland edge.
 - [ ] Confirm the hollow trunk's source and license before including it in
   a shared build.

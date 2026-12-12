@@ -224,6 +224,7 @@ func planting_layout() -> Dictionary:
    var scale := rng.randf_range(.71,1.16)
    poses.append(Plants.planting_pose(foot,rng.randf_range(0.0,TAU),scale,.011))
   marsh[species] = poses
+ marsh[Plants.CHOKEBERRY] = _chokeberry_layout()
 
  for species: StringName in [Plants.JACK_IN_PULPIT,Plants.CABBAGE,Plants.SENSITIVE_FERN,Plants.SEDGE,Plants.DOGWOOD,Plants.MARIGOLD]:
   var poses: Array[Transform3D] = []
@@ -248,6 +249,34 @@ func planting_layout() -> Dictionary:
     poses.append(Plants.planting_pose(at,rng.randf_range(0.0,TAU),rng.randf_range(.65,1.07),.010))
   swamp[species] = poses
  return {&"OpenMarsh":marsh,&"MapleSwamp":swamp,&"DenseReedBed":reeds}
+
+func _chokeberry_layout() -> Array[Transform3D]:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 88319
+ var occupied := PackedVector2Array()
+ var poses: Array[Transform3D] = []
+ # Shrubs spread in small stands on the moist bank above the emergent belt.
+ for phase: float in [.22,.88,1.62,2.42,3.40,4.19,5.10,5.73]:
+  var placed := 0
+  for attempt in 42:
+   var angle := phase+rng.randf_range(-.21,.21)
+   var drift := rng.randf_range(.83,1.22)
+   var point := MARSH+(Vector2.from_angle(angle)*MARSH_RADII*drift).rotated(.20)
+   if path_distance(point)<1.48 or point.distance_squared_to(REED_BED)<3.61:
+    continue
+   if FLOODED_WILLOWS.any(func(willow: Vector2) -> bool: return willow.distance_squared_to(point)<1.05):
+    continue
+   var foot: Transform3D = terrain_at.call(point)
+   if foot.origin.y<.063 or foot.origin.y>.44 or foot.basis.y.y<.78:
+    continue
+   if not _room(point,occupied,.92):
+    continue
+   var scale := rng.randf_range(.75,1.16)
+   poses.append(Plants.planting_pose(foot,rng.randf_range(0.0,TAU),scale,.013))
+   placed += 1
+   if placed==3:
+    break
+ return poses
 
 func _reed_layout(occupied: PackedVector2Array) -> Dictionary:
  var rng := RandomNumberGenerator.new()
@@ -283,10 +312,14 @@ func _plant_wetlands(meadow: Node3D, woods: Node3D) -> void:
  meadow.add_child(reeds)
  var leaves := Plants.material()
  leaves.set_shader_parameter("wind_strength",.085)
+ var shrub_leaves := Plants.material()
+ shrub_leaves.set_shader_parameter("wind_strength",.064)
+ shrub_leaves.set_shader_parameter("leaf_gloss",.64)
  for habitat in [meadow,woods,reeds]:
   var group: Dictionary = beds[habitat.name]
   for species: StringName in group:
-   for batch in Plants.planting_batches(species,group[species],leaves):
+   var material := shrub_leaves if species==Plants.CHOKEBERRY else leaves
+   for batch in Plants.planting_batches(species,group[species],material):
     var cluster: MultiMeshInstance3D = batch_at.call(habitat,batch.label,batch.mesh,batch.poses,species)
     cluster.layers |= REFLECTION_SOURCES
     cluster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

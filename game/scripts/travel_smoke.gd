@@ -1635,6 +1635,7 @@ func check_woodland_wetlands(pond: WoodlandWorld, expansion: Node3D) -> void:
  var reed_free_pool := dense>=49 and Wetlands.MARSH.distance_to(Wetlands.REED_BED)>2.25
  check(stems_fit and reed_free_pool and layout[&"OpenMarsh"][Plants.MARIGOLD].size()>=4,
   "A dense cattail and bulrush bed borders clear swimming water and marsh marigolds")
+ check_marsh_chokeberry(pond,site.get_node(^"OpenMarsh"),layout[&"OpenMarsh"][Plants.CHOKEBERRY])
 
  var trees := site.get_node(^"MapleSwamp/FloodplainTrees")
  var flooded := site.get_node(^"OpenMarsh/FloodplainTrees")
@@ -1657,6 +1658,37 @@ func check_woodland_wetlands(pond: WoodlandWorld, expansion: Node3D) -> void:
  check(roots_fit and trunks_fit and jacks.size()>=8 and discoverable
   and not site.get_node(^"MapleSwamp/SwampDeadfall_00").find_children("*","StaticBody3D",true,false).is_empty(),
   "The swamp has dry tree mounds, solid deadfall and discoverable Jack-in-the-pulpit beside flooded willows")
+
+func check_marsh_chokeberry(pond: WoodlandWorld, marsh: Node3D, poses: Array) -> void:
+ const Wetlands = WoodlandWorld.WoodlandWetlands
+ var valid := poses.size()>=12
+ var rendered := 0
+ for variant in 3:
+  var label := "BlackChokeberry" if variant==0 else "BlackChokeberry_%d"%(variant+1)
+  var batch := marsh.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if not batch:
+   valid = false
+   continue
+  rendered += batch.multimesh.instance_count
+  var mesh := batch.multimesh.mesh
+  var material := mesh.surface_get_material(0) as ShaderMaterial
+  var surface := mesh.surface_get_arrays(0)
+  var coords: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV2]
+  var fruit := 0
+  for uv in coords:
+   fruit += int(uv.y< -1.5)
+  valid = valid and (fruit>0)==(variant!=0) and material.get_shader_parameter("leaf_gloss")>.4
+ var seen := {}
+ for label: String in pond.FieldGuide.PLANT_NAMES.values():
+  if label!="Black chokeberry":
+   seen[label] = true
+ for pose: Transform3D in poses:
+  var point := Vector2(pose.origin.x,pose.origin.z)
+  valid = valid and pose.origin.y>.045 and pose.origin.y<.44 and Wetlands.path_distance(point)>=1.48
+  valid = valid and not is_finite(pond.water_level_at(point.x,point.y))
+  valid = valid and pond.field_guide.nearest(pose.origin+Vector3.UP*.4,pond.global_position,.14,seen)=="Black chokeberry"
+ check(valid and rendered==poses.size(),
+  "Black chokeberry grows discoverable leafy and fruiting thickets above marsh water and clear of the trail")
 
 func check_trail_margins(pond: WoodlandWorld, expansion: Node3D) -> void:
  const Trail = WoodlandWorld.WoodlandExpansion

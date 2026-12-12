@@ -37,6 +37,7 @@ const BULRUSH := &"SoftstemBulrush"
 const WATER_PLANTAIN := &"NorthernWaterPlantain"
 const WATER_MARIGOLD := &"BecksWaterMarigold"
 const JACK_IN_PULPIT := &"JackInThePulpit"
+const CHOKEBERRY := &"BlackChokeberry"
 const SCOURING_RUSH := &"ScouringRush"
 const WATER_WILLOW := &"AmericanWaterWillow"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
@@ -113,6 +114,14 @@ const SPICEBUSH_LEAF := [
  Vector2(0,0),Vector2(.32,.13),Vector2(.70,.32),Vector2(.96,.51),Vector2(.94,.66),
  Vector2(.68,.79),Vector2(.29,.90),Vector2(0,1),Vector2(-.27,.90),Vector2(-.65,.80),
  Vector2(-.92,.67),Vector2(-.95,.52),Vector2(-.71,.33),Vector2(-.34,.15)
+]
+const CHOKEBERRY_LEAF := [
+ Vector2(0,0),Vector2(.35,.16),Vector2(.64,.30),Vector2(.84,.426),Vector2(.77,.44),
+ Vector2(.95,.52),Vector2(.85,.535),Vector2(1.0,.60),Vector2(.88,.62),Vector2(.94,.68),
+ Vector2(.79,.699),Vector2(.82,.755),Vector2(.65,.771),Vector2(.62,.836),Vector2(.42,.866),Vector2(0,1),
+ Vector2(-.39,.868),Vector2(-.61,.837),Vector2(-.65,.77),Vector2(-.81,.753),Vector2(-.78,.701),
+ Vector2(-.94,.68),Vector2(-.87,.62),Vector2(-1.0,.60),Vector2(-.85,.535),Vector2(-.94,.518),
+ Vector2(-.77,.441),Vector2(-.84,.423),Vector2(-.65,.29),Vector2(-.35,.16)
 ]
 const WATER_MARIGOLD_LEAF := [
  Vector2(0,0),Vector2(.61,.19),Vector2(.95,.34),Vector2(.70,.38),Vector2(.96,.49),
@@ -204,7 +213,8 @@ static func crown_texture() -> Texture2D:
 static func planting_batches(species: StringName, poses: Array, leaves: Material,
  tints := PackedColorArray()) -> Array[Dictionary]:
  var groups: Array[Dictionary] = []
- var varied := species in VARIED_SPECIES or species in RIPARIAN_SPECIES or species in AQUATIC_VARIANTS or species==JACK_IN_PULPIT
+ var varied := (species in VARIED_SPECIES or species in RIPARIAN_SPECIES
+  or species in AQUATIC_VARIANTS or species in [JACK_IN_PULPIT,CHOKEBERRY])
  var variants := mini(3 if varied else 1,poses.size())
  for variant in variants:
   var sample: Array[Transform3D] = []
@@ -220,7 +230,7 @@ static func planting_batches(species: StringName, poses: Array, leaves: Material
 static func mesh_for(species: StringName, leaves: Material, variant: int = 0) -> ArrayMesh:
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -252,6 +262,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   ASTER: _new_england_aster(surface,rng,variant)
   DOGWOOD: _dogwood(surface,rng,variant)
   SPICEBUSH: _spicebush(surface,rng,variant)
+  CHOKEBERRY: _black_chokeberry(surface,rng,variant)
   STRAWBERRY: _strawberry(surface,rng,variant)
   PARTRIDGEBERRY: _partridgeberry(surface,rng,variant)
   SPATTERDOCK: _spatterdock(surface,rng,variant)
@@ -311,7 +322,7 @@ static func _ribbon(surface: SurfaceTool, path: PackedVector3Array, width: float
     Vector2(u0,v1),Vector2(u1,v1),Vector2(u1,v0),tone)
 
 static func _outline_leaf(surface: SurfaceTool, outline: Array, foot: Vector3, tip: Vector3,
- width_axis: Vector3, camber: float, tint: Color) -> void:
+ width_axis: Vector3, camber: float, tint: Color, folded := true) -> void:
  var center := foot.lerp(tip,.39)+Vector3.UP*camber
  var hub_uv := Vector2(.5,.39)
  var margin := PackedVector3Array()
@@ -322,10 +333,14 @@ static func _outline_leaf(surface: SurfaceTool, outline: Array, foot: Vector3, t
   var scallop := sin(marker.y*PI*7.0)*absf(marker.x)
   var edge := base+Vector3.UP*camber*(.15*marker.x-.28*absf(marker.x)+.10*scallop)
   margin.append(edge)
-  fold.append(center.lerp(edge,.54)+Vector3.UP*camber*.15*(1.0-absf(marker.x)))
+  if folded:
+   fold.append(center.lerp(edge,.54)+Vector3.UP*camber*.15*(1.0-absf(marker.x)))
   texcoords.append(Vector2(clampf(.5+marker.x*.45,0.0,1.0),marker.y))
  for edge in outline.size():
   var next := (edge+1)%outline.size()
+  if not folded:
+   Forms.leaf_triangle(surface,margin[edge],margin[next],center,texcoords[edge],texcoords[next],hub_uv,tint)
+   continue
   var near_uv := hub_uv.lerp(texcoords[edge],.54)
   var far_uv := hub_uv.lerp(texcoords[next],.54)
   Forms.leaf_triangle(surface,fold[edge],fold[next],center,near_uv,far_uv,hub_uv,tint)
@@ -1027,6 +1042,88 @@ static func _spicebush_twig(surface: SurfaceTool, rng: RandomNumberGenerator, ro
   surface.set_uv2(Vector2(0,-2))
   Forms.cluster(surface,fruit,Vector3(size,size*1.58,size*.94),t*13.0,tint,8,5)
   surface.set_uv2(Vector2(-1,-1))
+
+static func _black_chokeberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ Forms.plant_roots(surface,Vector3.ZERO,.055,.177,7,811+variant,SOIL_TONE)
+ var phase := rng.randf_range(0.0,TAU)
+ for cane in 7+variant:
+  var heading := _radial(phase+cane*2.39996+rng.randf_range(-.30,.30))
+  var base := heading*rng.randf_range(.024,.135)+Vector3.DOWN*.017
+  var outer := cane%3!=0
+  var lift := rng.randf_range(.59,.86)+.10*variant+(.21 if not outer else 0.0)
+  var reach := rng.randf_range(.28,.49) if outer else rng.randf_range(.13,.26)
+  var curve := heading.cross(Vector3.UP)*rng.randf_range(-.066,.068)
+  var elbow := base+heading*reach*.26+Vector3.UP*lift*.30+curve
+  var crown := base+heading*reach*.67+Vector3.UP*lift*.70+curve*.58
+  var tip := base+heading*reach+Vector3.UP*lift
+  var bark := Color("#493f37").lerp(Color("#75644d"),rng.randf_range(.14,.65))
+  var autumn := .0
+  if variant==2:
+   autumn = rng.randf_range(.48,1.0) if outer else rng.randf_range(.03,.28)
+  Forms.tube(surface,[base,elbow,crown],[.011,.007,.0038],bark,6)
+  _chokeberry_twig(surface,rng,crown,tip,heading,8,autumn)
+  if variant>0 and cane%2==0:
+   _chokeberry_fruit(surface,rng,tip,heading,variant)
+  for fork in 4:
+   var at := elbow.lerp(crown,(fork+.34)/4.0)
+   var side := -1.0 if (fork+cane)%2==0 else 1.0
+   var outward := heading.rotated(Vector3.UP,side*rng.randf_range(.66,1.33))
+   var span := rng.randf_range(.16,.30)
+   var end := at+outward*span+Vector3.UP*span*rng.randf_range(.50,1.03)
+   _chokeberry_twig(surface,rng,at,end,outward,6,autumn)
+   var spray := outward.rotated(Vector3.UP,-side*rng.randf_range(.95,1.65))
+   var joint := at.lerp(end,.49)+Vector3.UP*.013
+   var spur := joint+spray*rng.randf_range(.105,.177)+Vector3.UP*rng.randf_range(.058,.138)
+   _chokeberry_twig(surface,rng,joint,spur,spray,5,autumn*.88)
+   if variant>0 and (cane+fork)%4==0:
+    _chokeberry_fruit(surface,rng,end,outward,variant)
+
+static func _chokeberry_twig(surface: SurfaceTool, rng: RandomNumberGenerator, root: Vector3, tip: Vector3,
+ heading: Vector3, count: int, autumn: float) -> void:
+ var bend := root.lerp(tip,.48)+Vector3.UP*.021
+ var stem := Color("#756147").lerp(Color("#824337"),autumn)
+ Forms.tube(surface,[root,bend,tip],[.0038,.0023,.00105],stem,5)
+ for leaf in count:
+  var t := (leaf+.32)/count
+  var node := root.lerp(bend,t/.48) if t<.48 else bend.lerp(tip,(t-.48)/.52)
+  var side := -1.0 if leaf%2==0 else 1.0
+  var bearing := heading.rotated(Vector3.UP,side*rng.randf_range(.57,1.61))
+  var foot := node+bearing*rng.randf_range(.006,.012)+Vector3.UP*.0025
+  var span := rng.randf_range(.051,.089)*lerpf(1.0,.68,smoothstep(.62,1.0,t))
+  var end := foot+bearing*span+Vector3.UP*span*rng.randf_range(-.62,.75)
+  var across := bearing.cross(Vector3.UP).rotated(bearing,rng.randf_range(-.76,.84))
+  var green := Color("#34502b").lerp(Color("#748b43"),rng.randf_range(.10,.82))
+  var blush := Color("#8e3538").lerp(Color("#b36636"),rng.randf_range(.08,.72))
+  var tint := green.lerp(blush,smoothstep(.18,.86,autumn*rng.randf_range(.58,1.41)))
+  Forms.tube(surface,[node,foot],[.00123,.00068],stem,4)
+  _outline_leaf(surface,CHOKEBERRY_LEAF,foot,end,across*span*.255,span*.059,tint,span>=.070)
+
+static func _chokeberry_fruit(surface: SurfaceTool, rng: RandomNumberGenerator, tip: Vector3,
+ heading: Vector3, variant: int) -> void:
+ var stalk := Color("#884f45")
+ var fork := tip+heading*.027+Vector3.UP*.021
+ Forms.tube(surface,[tip,fork],[.00115,.00081],stalk,4)
+ var phase := rng.randf_range(0.0,TAU)
+ for fruit in rng.randi_range(4,7):
+  var ray := _radial(phase+fruit*2.39996+rng.randf_range(-.15,.15))
+  var reach := rng.randf_range(.009,.033)
+  var joint := fork+ray*reach*.43+Vector3.UP*rng.randf_range(.008,.021)
+  var center := fork+ray*reach+Vector3.UP*rng.randf_range(-.014,.014)
+  var size := rng.randf_range(.0041,.0064)
+  var axis := joint.direction_to(center)
+  Forms.tube(surface,[fork,joint,center-axis*size*.78],[.00072,.00052,.00042],stalk,4)
+  var tone := Color("#252037").lerp(Color("#514157"),rng.randf_range(.08,.67))
+  if variant==1:
+   tone = tone.lerp(Color("#79474d"),rng.randf_range(.12,.66))
+  surface.set_uv2(Vector2(0,-2))
+  Forms.cluster(surface,center,Vector3(size,size*.94,size),fruit*.56,tone,9,6,.24)
+  surface.set_uv2(Vector2(-1,-1))
+  var eye := center+axis*size
+  var side := ray.cross(axis).normalized()*size*.36
+  for lobe in 5:
+   var lobe_angle := lobe*TAU/5
+   Forms.triangle(surface,eye,eye+side.rotated(axis,lobe_angle)-axis*size*.12,
+    eye+side.rotated(axis,lobe_angle+.56)*.53-axis*size*.074,Color("#211b22"))
 
 static func _strawberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)

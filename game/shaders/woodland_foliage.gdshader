@@ -13,6 +13,7 @@ uniform bool underwater_current = false;
 uniform float submerged_stem_depth = 0.0;
 uniform bool loose_stems = false;
 uniform bool parallel_veins = false;
+uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 
 void vertex() {
  vec3 world_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -119,8 +120,9 @@ void fragment() {
  ALBEDO = tone * mix(vec3(1.0), vec3(1.08, 1.04, 0.87), underside);
  // Fruit skin uses the unused UV2 row below the default wood and roots.
  bool fruit = UV2.y < -1.5;
- ROUGHNESS = fruit ? 0.34 : mix(0.88, 0.65, leaf_detail) + 0.10 * underside;
- SPECULAR = fruit ? 0.47 : mix(0.19, 0.31, leaf_detail) * (1.0 - 0.28 * underside);
+ float wax = leaf_detail * leaf_gloss * (1.0 - 0.58 * underside);
+ ROUGHNESS = fruit ? 0.34 : mix(mix(0.88, 0.65, leaf_detail) + 0.10 * underside, 0.34, wax);
+ SPECULAR = fruit ? 0.47 : (mix(0.19, 0.31, leaf_detail) + 0.14 * wax) * (1.0 - 0.28 * underside);
  BACKLIGHT = tone * vec3(0.91, 1.09, 0.75) * (0.065 + 0.29 * transmission);
  ALPHA = coverage;
  ALPHA_SCISSOR_THRESHOLD = cutoff;

@@ -74,14 +74,14 @@ static func leaflet(surface: SurfaceTool, base: Vector3, tip: Vector3, side: Vec
  leaf_triangle(surface,ridge,tip,shoulder+across,spine_uv,end_uv,east,tone.lightened(.05))
 
 static func cluster(surface: SurfaceTool, center: Vector3, size: Vector3, phase: float,
-                    tone: Color, sides: int = 7, rows: int = 4) -> void:
+                    tone: Color, sides: int = 7, rows: int = 4, irregularity := 1.0) -> void:
  var rings: Array[PackedVector3Array] = []
  for row in range(1,rows):
   var latitude := row*PI/rows
   var ring := PackedVector3Array()
   for side in sides:
    var angle := side*TAU/sides+phase+.22*row
-   var rough := 1.0+.14*sin(side*4.17+row*6.24+phase)+.08*cos(row+side)
+   var rough := 1.0+irregularity*(.14*sin(side*4.17+row*6.24+phase)+.08*cos(row+side))
    ring.append(center+Vector3(cos(angle)*sin(latitude),cos(latitude),sin(angle)*sin(latitude))*size*rough)
   rings.append(ring)
  for side in sides:
