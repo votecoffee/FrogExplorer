@@ -433,13 +433,26 @@ func check_expanded_woodland(game) -> void:
  check(batches_ready,"New tree species have trailside crowns, leaf litter and climbable trunks in the clearing")
  var cattail: Mesh = understory.get_node("BroadleafCattail").multimesh.mesh
  var leaves := cattail.surface_get_material(0) as ShaderMaterial
- var trail_oak: Mesh = grove.get_node("WhiteOak").multimesh.mesh
+ var atlas := pond.canopy_material.get_shader_parameter("crown_leaves") as Texture2D
  var distant_oak: Mesh = expansion.get_node("MixedForest/Grove_0_0/WhiteOak").multimesh.mesh
+ var distant := distant_oak.surface_get_material(1) as StandardMaterial3D
  check(leaves!=null and leaves.shader==pond.canopy_material.shader
-  and pond.canopy_material.get_shader_parameter("crown_leaves") is Texture2D
-  and trail_oak.surface_get_material(1)==pond.canopy_material
-  and distant_oak.surface_get_material(1) is StandardMaterial3D,
-  "Near crowns and shoreline plants use the wind material while distant crowns use their simpler material")
+  and atlas!=null and atlas.get_image().has_mipmaps()
+  and distant!=null and distant.albedo_texture==atlas
+  and distant.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR,
+  "Near crowns animate and distant crowns share the mipmapped cutout atlas")
+ var crown_sprays := true
+ var grid := Vector2(pond.Trees.CROWN_ATLAS_GRID)
+ for index in pond.Trees.SPECIES.size():
+  var species: StringName = pond.Trees.SPECIES[index]
+  var mesh: Mesh = grove.get_node(NodePath(species)).multimesh.mesh
+  var uv: PackedVector2Array = mesh.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV]
+  var tile := Vector2(index%pond.Trees.CROWN_ATLAS_GRID.x,floori(index/grid.x))
+  crown_sprays = crown_sprays and mesh.surface_get_material(1)==pond.canopy_material and uv.size()>=6
+  for point: Vector2 in uv:
+   var local_uv := point*grid-tile
+   crown_sprays = crown_sprays and local_uv.x>=0.0 and local_uv.x<=1.0 and local_uv.y>=0.0 and local_uv.y<=1.0
+ check(crown_sprays,"Each trailside crown uses its own branch-spray tile")
  check_grounded_woodland(pond,expansion)
  var wildlife := expansion.get_node("LakeWildlife")
  var residents := {"Duck":0,"Goose":0,"Fish":0,"Crawdad":0}
@@ -1595,6 +1608,9 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
     continue
    var placements: Array[Transform3D] = plan[waterbody.name][species]
    all_cohorts = all_cohorts and batch.multimesh.instance_count==placements.size()
+   if species==Plants.DUCKWEED:
+    var material := batch.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
+    all_cohorts = all_cohorts and material!=null and material.albedo_texture==null
    var mesh_bounds := batch.multimesh.mesh.get_aabb()
    for index in placements.size():
     # Godot's headless rendering backend does not retain MultiMesh transforms.

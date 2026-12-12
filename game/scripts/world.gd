@@ -810,7 +810,7 @@ func _woodland(expansion: WoodlandExpansion) -> void:
   # Keep the seeded scenery sequence used by the fly and shoreline placements.
   for j in range(4):
    rng.randf_range(-.3,.3)
-  var crown := Trees.starter_crown(species,h,radius,737+i)
+  var crown := Trees.starter_crown(species,h,radius,737+i,TRUNK_TOP_RATIO)
   var forks: MeshInstance3D = mesh_instance(crown[0],species_tubes[species],Vector3.ZERO,Vector3.ONE,tree)
   forks.layers |= POND_REFLECTION_SOURCES
   var canopy: MeshInstance3D = mesh_instance(crown[1],canopy_material,Vector3.ZERO,Vector3.ONE,tree)

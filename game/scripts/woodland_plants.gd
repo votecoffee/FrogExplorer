@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Forms = preload("res://scripts/woodland_forms.gd")
+const BRANCH_SPRAYS = preload("res://assets/woodland/branch_sprays.png")
+static var _mipmapped_crown: Texture2D
 const FERN := &"ChristmasFern"
 const BLUEBERRY := &"LowbushBlueberry"
 const CABBAGE := &"SkunkCabbage"
@@ -63,45 +65,25 @@ static func canopy_material(pattern: Texture2D) -> ShaderMaterial:
  leaves.set_shader_parameter("crown_leaves",pattern)
  return leaves
 
-static func distant_material() -> StandardMaterial3D:
+static func distant_material(atlas: Texture2D = null) -> StandardMaterial3D:
  var leaves := StandardMaterial3D.new()
+ if atlas:
+  leaves.albedo_texture = atlas
+  leaves.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+  # Thin needles and leaves need a lower cutoff when a pixel covers several texels.
+  leaves.alpha_scissor_threshold = .16
  leaves.vertex_color_use_as_albedo = true
  leaves.cull_mode = BaseMaterial3D.CULL_DISABLED
  leaves.roughness = .91
  return leaves
 
-static func crown_texture() -> ImageTexture:
- # A repeating grayscale pattern of overlapping leaves. The canopy meshes supply tint.
- const SIZE := 192
- var image := Image.create_empty(SIZE,SIZE,false,Image.FORMAT_RGBA8)
- image.fill(Color(0,0,0,0))
- var rng := RandomNumberGenerator.new()
- rng.seed = 29721
- for index in 424:
-  var center := Vector2i(rng.randi_range(0,SIZE-1),rng.randi_range(0,SIZE-1))
-  var length := rng.randf_range(5.2,10.3)
-  var width := length*rng.randf_range(.39,.65)
-  var direction := Vector2.from_angle(rng.randf_range(0,TAU))
-  var across := direction.orthogonal()
-  var tone := rng.randf_range(.53,.99)
-  var extent := ceili(length)+1
-  for y in range(-extent,extent+1):
-   for x in range(-extent,extent+1):
-    var pixel := Vector2(x,y)+Vector2(.5,.5)
-    var along := pixel.dot(direction)/length
-    var across_leaf := pixel.dot(across)/width
-    var edge := absf(across_leaf)+along*along+.040*sin(along*31.0+3*across_leaf)
-    if edge>=1.0:
-     continue
-    var margin := 1.0-smoothstep(.80,1.0,edge)
-    var vein := (1.0-smoothstep(.015,.13,absf(across_leaf)))*.13
-    var branching := (1.0-smoothstep(.035,.16,absf(fposmod(along*4.8-absf(across_leaf)*1.1,1.0)-.5)))*.066
-    var shade := clampf(tone*(.86+.19*across_leaf)+vein+branching,0.0,1.0)
-    var at := Vector2i(posmod(center.x+x,SIZE),posmod(center.y+y,SIZE))
-    var previous := image.get_pixelv(at)
-    image.set_pixelv(at,previous.blend(Color(shade,shade,shade,margin)))
- image.generate_mipmaps()
- return ImageTexture.create_from_image(image)
+static func crown_texture() -> Texture2D:
+ if _mipmapped_crown == null:
+  var plate := BRANCH_SPRAYS.get_image()
+  if not plate.has_mipmaps():
+   plate.generate_mipmaps()
+  _mipmapped_crown = ImageTexture.create_from_image(plate)
+ return _mipmapped_crown
 
 static func planting_batches(species: StringName, poses: Array, leaves: Material,
  tints := PackedColorArray()) -> Array[Dictionary]:
@@ -147,19 +129,27 @@ static func _radial(angle: float) -> Vector3:
 static func _ribbon(surface: SurfaceTool, path: PackedVector3Array, width: float,
                     across: Vector3, tone: Color, ribbed: bool = false, veined: bool = true) -> void:
  var rows: Array[PackedVector3Array] = []
- var segments := 4 if ribbed else 2
+ var segments := 6 if ribbed else 2
  var ends := path.size()-1
+ var backward := across.cross(Vector3.UP)
  for row in path.size():
   var t := float(row)/ends
-  var lobes := 1.0+.068*sin(t*57.0) if ribbed else 1.0
-  var spread := width*(.05+.95*pow(sin(PI*t),.64))*(1.16-.41*t)*lobes
-  var pleat := sin(t*42.0)*width*.052 if ribbed else 0.0
+  var profile := pow(sin(PI*t),.64)
+  if ribbed:
+   # Broad shoulders sweep back around the petiole, creating a heart-shaped base.
+   profile = pow(sin(PI*pow(t,.58)),.88)*(1.0+.068*sin(t*57.0))
+  var spread := width*(.025+.975*profile)*(1.16-.41*t)
+  var pleat := sin(t*43.0)*width*.075 if ribbed else 0.0
   var cross_section := PackedVector3Array()
   for edge in range(segments+1):
    var side := 2.0*edge/segments-1.0
    var bend := pow(absf(side),1.55)
-   var camber := (spread*.32+pleat)*bend if ribbed else spread*.15*bend
-   cross_section.append(path[row]+across*spread*side-Vector3.UP*camber)
+   var camber := (spread*.29+pleat)*bend if ribbed else spread*.15*bend
+   var point := path[row]+across*spread*side-Vector3.UP*camber
+   if ribbed:
+    point += backward*spread*.62*bend*(1.0-smoothstep(.08,.49,t))
+    point.y += (sin(t*13.0)+.42)*spread*.13*side
+   cross_section.append(point)
   rows.append(cross_section)
  for row in ends:
   var v0 := float(row)/ends if veined else -1.0
@@ -202,17 +192,19 @@ static func _fern(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int
    axis.append(_fern_arc(direction,t,length,rise,upright))
    radii.append(lerpf(.0055,.0012,t))
   Forms.tube(surface,axis,radii,Color("#596942"),4)
-  var pinnae := 22+2*variant
+  var pinnae := rng.randi_range(22,27)+variant
+  var frond_tone := Color("#345c2b").lerp(Color("#587339"),rng.randf_range(.08,.63))
   for leaf in pinnae:
-   var t := lerpf(.18,.985,float(leaf)/pinnae)
+   var t := lerpf(.18,.985,(leaf+rng.randf_range(-.29,.29))/pinnae)
    var side := float((leaf%2)*2-1)
    var base := _fern_arc(direction,t,length,rise,upright)
    var forward := _fern_arc(direction,minf(t+.035,1.0),length,rise,upright)-base
    forward = forward.normalized()
    var fertile := upright and t>.69
    var size := (.048+.030*sin(t*PI))*lerpf(1.0,.30,smoothstep(.54,1.0,t))
-   var tip := base+(across*side+forward*.32-Vector3.UP*.15)*size
-   var tint := Color("#335b27").lerp(Color("#547c36"),rng.randf())
+   size *= rng.randf_range(.85,1.14)
+   var tip := base+(across*side+forward*.32-Vector3.UP*rng.randf_range(.08,.29))*size
+   var tint := frond_tone.lightened(.13*t).darkened(rng.randf_range(0,.13))
    var width := size*(.16 if fertile else .23)
    _outline_leaf(surface,FERN_PINNA,base,tip,forward*width,width*.37,tint)
 
@@ -266,16 +258,17 @@ static func _cabbage(surface: SurfaceTool, rng: RandomNumberGenerator, variant: 
   var inner := (stem%3)==0
   var height := rng.randf_range(.26,.43)*(1.2 if inner else .81)
   var reach := rng.randf_range(.28,.47)*(.75 if inner else 1.13)
-  var start := direction*.055+Vector3.UP*height*.46
-  var tip := start+Vector3.UP*height*.45+direction*reach
-  Forms.tube(surface,[Vector3.DOWN*.022,start,start.lerp(tip,.36)],[.017,.012,.004],Color("#526b36"),5)
+  var start := direction*.083+Vector3.UP*height*.48
+  var tip := start+Vector3.UP*height*.42+direction*reach
+  Forms.tube(surface,[Vector3.DOWN*.022,start*.54,start,start.lerp(tip,.28)],
+   [.014,.011,.008,.003],Color("#536a40"),6)
   var strip := PackedVector3Array()
   var tip_drop := rng.randf_range(.02,.13) if not inner else 0.0
   for row in 15:
    var t := row/14.0
    var bend := sin(t*PI)*.145-tip_drop*t*t
    strip.append(start.lerp(tip,t)+Vector3.UP*bend+across*.042*sin(PI*t)*float(stem%2*2-1))
-  var color := Color("#3b651f").lerp(Color("#729241"),rng.randf_range(.0,.68) if inner else rng.randf_range(.0,.28))
+  var color := Color("#416533").lerp(Color("#7b9854"),rng.randf_range(.0,.68) if inner else rng.randf_range(.0,.28))
   _ribbon(surface,strip,rng.randf_range(.105,.166)*(.85 if inner else 1.0),across,color,true)
 
 static func _sedge(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
@@ -302,12 +295,17 @@ static func _cattail(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
   var direction := _radial(index*2.4)
   var root := direction*.105-Vector3.UP*.03
   var tip := root+Vector3.UP*rng.randf_range(.90,1.38)+direction*.085
-  Forms.tube(surface,[root,root.lerp(tip,.58),tip],[.018,.012,.006],Color(.35,.40,.12),5)
-  Forms.tube(surface,[tip-Vector3.UP*.18,tip-Vector3.UP*.153,tip+Vector3.UP*.11,tip+Vector3.UP*.133],
-   [.014,.032,.026,.008],Color(.30,.145,.057),8)
-  for blade in 4:
-   var leaf_tip := direction.rotated(Vector3.UP,blade*1.45)
-   _blade(surface,leaf_tip,root,rng.randf_range(.31,.91),rng.randf_range(.13,.42),.030,Color(.26,.40,.13),false)
+  Forms.tube(surface,[root,root.lerp(tip,.58),tip+Vector3.UP*.17],[.011,.008,.003],Color("#687249"),6)
+  var head := rng.randf_range(.76,1.14)
+  Forms.tube(surface,[tip-Vector3.UP*.18*head,tip-Vector3.UP*.15*head,tip-Vector3.UP*.085*head,
+   tip+Vector3.UP*.045*head,tip+Vector3.UP*.105*head,tip+Vector3.UP*.13*head],
+   [.007,.021,.025,.024,.019,.006],Color("#603c24").lerp(Color("#8b5933"),rng.randf()),10,.94,.047)
+  for blade in 5:
+   var leaf_tip := direction.rotated(Vector3.UP,blade*1.45+rng.randf_range(-.32,.32))
+   var outer := blade>=3
+   var tone := Color("#7a7742") if blade==4 else Color("#4c713c").darkened(rng.randf_range(0,.17))
+   _blade(surface,leaf_tip,root,rng.randf_range(.33,.66) if outer else rng.randf_range(.66,1.03),
+    rng.randf_range(.18,.46),rng.randf_range(.014,.028),tone,outer)
 
 static func _iris(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
  Forms.plant_roots(surface,Vector3.DOWN*.008,.039,.165,7,43,SOIL_TONE)

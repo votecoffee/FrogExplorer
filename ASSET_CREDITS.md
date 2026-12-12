@@ -8,7 +8,9 @@ See LICENSE. Starter models are authored stand-ins, not repackaged scans.
 ## Woodland species and rock references
 
 The tree forms, understory meshes, birch bark pattern, and rock surfaces are
-procedural FrogExplorer artwork. These references informed their shapes and placement.
+procedural FrogExplorer artwork. The canopy's species-specific branch-spray
+atlas is original artwork built by `scripts/make_woodland_foliage.py`.
+The references below informed the woodland shapes and placement.
 The bark profiles draw on the [Cornell tree identification guide](https://smallfarms.cornell.edu/2021/01/features-of-trees-useful-for-identification/),
 the [USDA hemlock reference](https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_tsca.pdf),
 and the [USDA northern white cedar reference](https://www.fpl.fs.usda.gov/documnts/usda/amwood/227nwhce.pdf).

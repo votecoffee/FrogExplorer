@@ -204,7 +204,7 @@ func _forest() -> void:
  var grove := Node3D.new()
  grove.name = "MixedForest"
  add_child(grove)
- var distant_foliage := Plants.distant_material()
+ var distant_foliage := Plants.distant_material(Plants.crown_texture())
  var detailed_meshes: Dictionary = {}
  var simple_meshes: Dictionary = {}
  for species: StringName in Trees.SPECIES:
@@ -471,10 +471,32 @@ func _understory() -> void:
      continue
     var species: StringName = Plants.MAYAPPLE if patch==off_path else Plants.MARIGOLD if index%2==0 else Plants.CARDINAL
     _plant(clusters[species],support,rng.randf_range(.70,1.19))
+ _clearing_edge_plants(clusters)
  var leaves := Plants.material()
  for species: StringName in Plants.SPECIES:
   for sample in Plants.planting_batches(species,clusters[species],leaves):
    _batch(group,sample.label,sample.mesh,sample.poses,species)
+
+func _clearing_edge_plants(clusters: Dictionary) -> void:
+ # Feather the pond clearing into the forest in colonies of mixed age and height.
+ var patches := RandomNumberGenerator.new()
+ patches.seed = 173403
+ for index in 76:
+  var azimuth := index*2.399963+patches.randf_range(-.23,.23)
+  var center := Vector2.from_angle(azimuth)*patches.randf_range(6.2,25.0)
+  var patch_width := patches.randf_range(.42,1.65)
+  var accent := Plants.FERN if index%4==0 else Plants.BLUEBERRY
+  for stem in patches.randi_range(3,6):
+   var spread := Vector2.from_angle(patches.randf_range(0,TAU))*patches.randf_range(.09,patch_width)
+   var point := center+spread
+   if trail_distance(point)<2.0 or point.distance_to(OAK_POINT)<2.25:
+    continue
+   var bed := terrain_pose(point)
+   if bed.origin.y<.16 or bed.basis.y.y<.84:
+    continue
+   var species := accent if stem==0 and index%2==0 else Plants.DRY_SEDGE
+   var size := patches.randf_range(.66,1.26)
+   clusters[species].append(Plants.planting_pose(bed,patches.randf_range(0,TAU),size,.012))
 
 func _plant(batch: Array, support: Transform3D, size: float) -> void:
  batch.append(Plants.planting_pose(support,rng.randf_range(0,TAU),size,.012))
