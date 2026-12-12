@@ -281,6 +281,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  small_fauna.terrain_at = expansion.terrain_pose
  small_fauna.shoreline_at = WoodlandExpansion.shoreline_at
  small_fauna.lake_center = WoodlandExpansion.LAKE_CENTER
+ small_fauna.meadow_flowers = vegetation.meadow_flowers
  add_child(small_fauna)
  edge_fauna = WoodlandEdgeFauna.new()
  edge_fauna.name = "WoodlandEdgeFauna"

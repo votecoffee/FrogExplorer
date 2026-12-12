@@ -21,7 +21,7 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | Current area | Current encounters | Next placement |
 | --- | --- | --- |
 | `pond_marsh` | Tussock sedge, broadleaf cattail, northern blue flag and pickerelweed in the shallows. Common green darners above open pockets and green frogs at the waterline. | Put Eastern forktails on stems beside open water. Give painted turtles basking logs at the boundary of shallow and open water. |
-| `pond_meadow` | Little bluestem drifts on the dry rises and common milkweed in open patches. New England aster, monarchs and cottontails along the grassy pond-side edge. | Add butterfly weed on sunny dry ground and Virginia mountain mint in moist swales. Pair bumble bees with summer flowers and monarch larvae with milkweed. |
+| `pond_meadow` | Little bluestem and butterfly weed on dry ground, common milkweed in open patches, New England aster, and cottontails along the grassy edge. A monarch visits flowers on both milkweeds. | Add Virginia mountain mint in moist swales. Pair bumble bees with summer flowers and monarch larvae with milkweed. |
 | `woodland_creek` | Water striders in sheltered runs, American water-willow in shallows, and scouring rush, sedges, sensitive fern and red-osier dogwood along the banks. | Put ebony jewelwings on vegetation over shaded runs. Check depth and route continuity before adding creek chubs to a pool. |
 | `woodland_lakeshore` | Floating leaves in sheltered coves, yellow perch in open water, and water striders and belted kingfishers along the edge. | Keep open feeding lanes and extend submerged plant cover where the inlet gives way to still water. Place mudpuppies under rock or submerged wood if added. |
 | `hardwood_forest` | Sugar maple, eastern hemlock, American beech, Christmas fern, eastern chipmunks and downy woodpeckers. | Place a fish-free seasonal pool in a shaded hollow, with a spring breeding route for spotted salamanders through adjacent forest cover. Pair toothwort with West Virginia white butterflies in mature woods. |
@@ -75,5 +75,5 @@ With the Windows Godot executable and installed game path, run
 The smoke checks a flooded strip, a concave habitat boundary, translated
 terrain, and several complete patrol cycles in the real Woodland scene. It
 also checks the creek-to-lake transition and the two water strider patrols
-at different creek elevations. The meadow check verifies that both planted
-species occupy dry ground in the habitat and register with the Field Guide.
+at different creek elevations. The meadow checks verify the dry-ground
+plantings, Field Guide registration, and a monarch’s flight and flower stops.

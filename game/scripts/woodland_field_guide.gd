@@ -32,7 +32,8 @@ const PLANT_NAMES := {
  &"GiantBurReed":"Giant bur-reed", &"WaterStargrass":"Water stargrass", &"LargeLeafPondweed":"Large-leaf pondweed",
  &"CommonWaterweed":"Common waterweed", &"Coontail":"Coontail",
  &"ScouringRush":"Scouring rush", &"AmericanWaterWillow":"American water-willow",
- &"LittleBluestem":"Little bluestem", &"CommonMilkweed":"Common milkweed"
+ &"LittleBluestem":"Little bluestem", &"CommonMilkweed":"Common milkweed",
+ &"ButterflyWeed":"Butterfly weed"
 }
 const ANIMAL_NAMES := {
  "Chickadee":"Black-capped chickadee", "Dragonfly":"Common green darner",

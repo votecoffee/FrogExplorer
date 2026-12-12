@@ -25,12 +25,15 @@ const MEADOW_DRIFTS := {
  Plants.LITTLE_BLUESTEM:[Vector2(-5.72,4.77),Vector2(-3.80,6.22),Vector2(-.73,6.83),
   Vector2(2.59,6.59),Vector2(5.46,5.92),Vector2(6.76,6.75)],
  Plants.COMMON_MILKWEED:[Vector2(-5.18,5.63),Vector2(-2.66,4.92),Vector2(.77,4.75),
-  Vector2(3.86,5.65),Vector2(6.46,4.70)]
+  Vector2(3.86,5.65),Vector2(6.46,4.70)],
+ Plants.BUTTERFLY_WEED:[Vector2(-5.65,6.60),Vector2(-.93,5.40),Vector2(2.14,5.22),
+  Vector2(5.16,4.78)]
 }
 
 var surface_at: Callable
 var field_guide: FieldGuide
 var tree_centers: PackedVector3Array
+var meadow_flowers: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 
@@ -106,6 +109,13 @@ func _add_plant_batches(species: StringName, poses: Array, palette: Material, co
   _batch(String(sample.label),sample.mesh,palette,sample.poses,sample.colors)
   if field_guide:
    field_guide.add_batch(species,sample.poses,sample.mesh.get_aabb())
+  if sample.mesh.has_meta("nectar"):
+   var anchors: PackedVector3Array = sample.mesh.get_meta("nectar")
+   var flowers: PackedVector3Array = meadow_flowers.get(species,PackedVector3Array())
+   for pose: Transform3D in sample.poses:
+    for anchor in anchors:
+     flowers.append(pose*anchor)
+   meadow_flowers[species] = flowers
 
 func _build_meadow() -> void:
  var rng := RandomNumberGenerator.new()
@@ -114,7 +124,7 @@ func _build_meadow() -> void:
  for species: StringName in Plants.MEADOW_SPECIES:
   var grass := species==Plants.LITTLE_BLUESTEM
   var palette := Plants.material()
-  palette.set_shader_parameter("wind_strength",.17 if grass else .085)
+  palette.set_shader_parameter("wind_strength",.17 if grass else .030)
   var poses: Array[Transform3D] = []
   var colors := PackedColorArray()
   for center: Vector2 in MEADOW_DRIFTS[species]:

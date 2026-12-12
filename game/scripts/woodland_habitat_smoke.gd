@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Habitats = preload("res://scripts/woodland_habitats.gd")
+const Plants = preload("res://scripts/woodland_plants.gd")
 
 var game: Node3D
 var checks := 0
@@ -63,7 +64,7 @@ func _site_medium() -> void:
  map.free()
 
 func _pond_meadow(map: WoodlandWorld) -> void:
- var limits := {"Little bluestem":60,"Common milkweed":18}
+ var limits := {"Little bluestem":60,"Common milkweed":18,"Butterfly weed":12}
  for name: String in limits:
   var specimens: Array = map.field_guide.fixed_by_species.get(name,[])
   var correctly_planted := specimens.size()>=int(limits[name])
@@ -110,6 +111,12 @@ func _woodland() -> void:
  var squirrel_forages := false
  var dragonfly_skims := false
  var seen := {}
+ var monarch: Dictionary = map.small_fauna.butterflies[0]
+ var flower_stops: PackedVector3Array = monarch.get("nectar_stops",PackedVector3Array())
+ var pink: PackedVector3Array = map.vegetation.meadow_flowers.get(Plants.COMMON_MILKWEED,PackedVector3Array())
+ var orange: PackedVector3Array = map.vegetation.meadow_flowers.get(Plants.BUTTERFLY_WEED,PackedVector3Array())
+ var visited_flowers := {}
+ var in_flight := false
  var squirrel: Node3D = map.wildlife.squirrel
  var rabbit: Node3D = map.edge_fauna.rabbits[3].node
  var first := rabbit.position
@@ -117,6 +124,14 @@ func _woodland() -> void:
   var elapsed := float(tick)*.125
   for herd in [map.wildlife,map.lake_wildlife,map.visitors,map.land_fauna,map.small_fauna,map.edge_fauna]:
    herd._process(.125)
+  if flower_stops.size()==2:
+   var pose: Vector3 = monarch.node.position
+   var wing: Node3D = monarch.wings[1]
+   for stop in flower_stops.size():
+    if pose.distance_to(flower_stops[stop]+Vector3.UP*.018)<.025 and wing.rotation.z>.92:
+     visited_flowers[stop] = true
+   in_flight = in_flight or (pose.distance_to(flower_stops[0])>.25
+    and pose.distance_to(flower_stops[1])>.25 and wing.rotation.z<.5)
   for strider_index in creek_striders.size():
    var strider := creek_striders[strider_index]
    var at := strider.global_position
@@ -159,6 +174,9 @@ func _woodland() -> void:
  _check(rabbit_moves, "The lakeshore rabbit still moves on dry ground: %s → %s" % [str(first),str(rabbit.position)])
  _check(flyers_ok and dragonfly_skims, "Flying insects can cross the pond and remain above its surface")
  _check(swimmers_ok, "Fish, waterfowl, water bugs and striders remain over water")
+ _check(flower_stops.size()==2 and pink.has(flower_stops[0]) and orange.has(flower_stops[1])
+  and monarch.node.get_meta("habitat_id")==&"pond_meadow" and visited_flowers.size()==2 and in_flight,
+  "The meadow monarch flies between and settles on actual common milkweed and butterfly weed flower heads")
  _check(creek_striders.size()==2 and creek_surface_ok and creek_movement.size()==creek_striders.size()
   and absf(creek_starts[0].y-creek_starts[1].y)>.25,
   "Two striders patrol at the local surface of separate creek reaches at different elevations")
