@@ -416,7 +416,7 @@ Open Places with **N / R3** to select these single-player destinations. Random t
 | Destination | Activity |
 | --- | --- |
 | Kingfisher Circuit | Board the convertible and drive two timed laps. The first start-line crossing starts the clock. Drive through each gate in order. |
-| Cloudring Course | Fly through eight rings in order as a bird or with a helium balloon. The next ring glows gold. Use the right stick or I/K and J/L for altitude and strafe. |
+| Cloudring Course | Fly through eight rings in order as a bird or with a helium balloon. The next ring glows gold. Each bird species and the balloon have their own personal best and splits. Changing bird species or size ends a timed bird run. Use the right stick or I/K and J/L for altitude and strafe. |
 | Lily Code Garden | Type Python in a popup editor and program Pondbot to water and gather lilies across 18 scored puzzles and five renewable nurseries. |
 | Echo Valley | Practice English phonics at a woodland outpost. Choose short lessons, try word and listening games, or record a word and compare it with a spoken example. |
 

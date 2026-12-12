@@ -69,6 +69,32 @@ func cross_next(game, tick: float) -> void:
  game.activities.racer.position = center + direction * 2
  game.activities._physics_process(tick)
 
+func check_cloudring_record_reload(layout: String, bird_splits: Array, balloon_splits: Array) -> void:
+ var chickadee := Progress.cloudring_bird_id(&"Chickadee")
+ var path := "user://cloudring-smoke-" + str(Time.get_ticks_usec())
+ var saved := Progress.new()
+ saved.load_from(path)
+ for run: Dictionary in [{"id":IDS[1], "splits":balloon_splits}, {"id":chickadee, "splits":bird_splits}]:
+  var seconds := PackedFloat64Array()
+  for milliseconds in run.splits:
+   seconds.append(float(milliseconds) / 1000.0)
+  if seconds.is_empty() or saved.record_run(run.id, seconds[-1], layout, seconds) != OK:
+   check(false, "The balloon and chickadee records both write to disk")
+   return
+ var legacy := FileAccess.open(path.path_join("best-balloon_rings-123.ms"), FileAccess.WRITE)
+ if legacy == null:
+  check(false, "The legacy time-only record fixture opens")
+  return
+ legacy.close()
+ var reopened := Progress.new()
+ reopened.load_from(path)
+ check(reopened.comparison(chickadee, layout, 8) == bird_splits and reopened.comparison(IDS[1], layout, 8) == balloon_splits and
+  is_equal_approx(reopened.best.get(IDS[1], INF), .123) and reopened.best.has(chickadee),
+  "Reload restores both split histories and the old time-only balloon record")
+ reopened.load_from(path + "-empty")
+ check(reopened.best.is_empty() and reopened.split_records.is_empty(),
+  "Loading a different save clears the previous player's course records")
+
 func wait_for_garden_pause(popup) -> void:
  var deadline := Time.get_ticks_msec() + 8000
  while popup.running and Time.get_ticks_msec() < deadline:
@@ -3687,11 +3713,47 @@ func run(game) -> void:
   check(game.pilot.mode == "FLY" and game.rides.body == null and game.activities.racer == game.pilot and
    bird_run.next_gate() == 0, "Cloudring starts with native flight for a bird")
   if bird_run.next_gate() == 0:
+   var chickadee := Progress.cloudring_bird_id(&"Chickadee")
+   var records: Progress = game.activities.progress
+   var balloon_best: float = records.best.get(IDS[1], INF)
+   check(game.activities.race_record == chickadee and game.activities.reference.is_empty(),
+    "The first chickadee run starts without borrowing the balloon's splits")
    cross_next(game, .2)
    check(bird_run.cursor == 1, "The course counts a ring crossed by a bird")
+   for remaining in range(1, bird_run.checkpoint_count):
+    cross_next(game, .32)
+   game.activities._update_panel()
+   var bird_splits := records.comparison(chickadee, bird_run.layout, bird_run.checkpoint_count)
+   var balloon_splits := records.comparison(IDS[1], bird_run.layout, bird_run.checkpoint_count)
+   var bird_best_label: String = game.pilot.character_name() + " best"
+   check(bird_run.finished and records.best.has(chickadee) and balloon_best == records.best.get(IDS[1]) and
+    bird_splits.size() == bird_run.checkpoint_count and bird_splits != balloon_splits and
+    bird_best_label in game.activities.stats.text,
+    "A completed chickadee run stores its own best time and splits")
+   check_cloudring_record_reload(bird_run.layout, bird_splits, balloon_splits)
+   press_key(KEY_F5)
+   await frames(18)
+   bird_run = game.activities.course
+   check(not bird_splits.is_empty() and game.activities.reference == bird_splits,
+    "A chickadee replay compares with the chickadee's saved splits")
    game.pilot.reset_position()
    await frames(3)
    check(bird_run.next_gate() == -1, "Landing before the final ring ends the bird's timed run")
+   press_key(KEY_F5)
+   await frames(18)
+   game.choose_character(game, FrogPilot.character_for_key("wildlife/Duck"))
+   await frames(3)
+   check(game.activities.course.next_gate() == -1 and "Bird changed" in game.activities.note,
+    "Switching bird species ends the timed run")
+   press_key(KEY_F5)
+   await frames(18)
+   check(game.activities.reference.is_empty() and game.activities.race_record == Progress.cloudring_bird_id(&"Duck"),
+    "The mallard starts a separate record")
+   game.pilot.position.y += 3.0
+   var resized: bool = game.pilot.try_resize(1.5)
+   await frames(3)
+   check(resized and game.activities.course.next_gate() == -1 and "Size changed" in game.activities.note,
+    "Changing size in flight ends the timed run")
   game.choose_character(game, 0)
 
  var has_garden := await travel(game, IDS[2])

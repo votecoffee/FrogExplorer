@@ -4,7 +4,8 @@ extends RefCounted
 
 const DIRECTORY := "user://activity-progress-v1"
 const Programs = preload("res://scripts/activities/garden_program.gd")
-const COURSES := ["car_circuit", "balloon_rings"]
+const BirdFlight = preload("res://scripts/bird_flight.gd")
+const COURSES: Array[String] = ["car_circuit", "balloon_rings"]
 const WILLOW_COST := 12
 const WILLOW_MARKER := "nursery-willow-unlocked"
 const RESERVOIR_COST := 24
@@ -62,8 +63,19 @@ var campaign_load_error := false
 var folder := ""
 var pending: Dictionary = {}
 
+static func cloudring_bird_id(bird: StringName) -> String:
+ return "balloon_rings_bird_" + str(bird)
+
+static func _course_ids() -> Array[String]:
+ var ids := COURSES.duplicate()
+ for bird in BirdFlight.TUNING:
+  ids.append(cloudring_bird_id(bird))
+ return ids
+
 func load_from(path: String) -> void:
  folder = ProjectSettings.globalize_path(path)
+ best.clear()
+ split_records.clear()
  session_harvests = 0
  nursery_tally = ""
  nursery_harvested = 0
@@ -89,7 +101,7 @@ func load_from(path: String) -> void:
    campaign_save = field.campaign_snapshot()
   else:
    campaign_load_error = true
- for course: String in COURSES:
+ for course in _course_ids():
   var prefix := "best-" + course + "-"
   for name in names:
    if not name.begins_with(prefix) or not name.ends_with(".ms"):
@@ -174,7 +186,7 @@ func remember_campaign(board: Programs) -> void:
   pending[CAMPAIGN_FILE] = JSON.stringify(campaign_save) + "\n"
 
 func record_run(course: String, seconds: float, layout: String, splits: PackedFloat64Array) -> Error:
- if course not in COURSES or not is_finite(seconds) or seconds <= 0 or splits.is_empty():
+ if course not in _course_ids() or not is_finite(seconds) or seconds <= 0 or splits.is_empty():
   return ERR_INVALID_PARAMETER
  var milliseconds := maxi(1, roundi(seconds * 1000))
  var times_ms: Array[int] = []

@@ -19,6 +19,8 @@ var echo: Control
 var saved_pause := false
 var course := Course.new()
 var racer: CharacterBody3D
+var race_record := ""
+var race_label := ""
 var progress := Progress.new()
 var reference: Array = []
 var starting := false
@@ -273,9 +275,21 @@ func start_course() -> void:
  else:
   note = "Could not start. A / F5 retries."
   return
+ race_record = _course_record()
+ race_label = _course_label()
  course.setup(current.gates, CIRCUIT_LAPS if car else 0, racer.position)
- reference = progress.comparison(current.activity, course.layout, course.checkpoint_count)
+ reference = progress.comparison(race_record, course.layout, course.checkpoint_count)
  current.mark_gate(course.next_gate())
+
+func _course_record() -> String:
+ if current.activity == "balloon_rings" and game.pilot.can_fly():
+  return Progress.cloudring_bird_id(game.pilot.animal_avatar.profile.id)
+ return current.activity
+
+func _course_label() -> String:
+ if current.activity == "car_circuit":
+  return "Convertible"
+ return game.pilot.character_name() if game.pilot.can_fly() else "Balloon"
 
 func _physics_process(delta: float) -> void:
  if world_practice != null:
@@ -286,25 +300,31 @@ func _physics_process(delta: float) -> void:
   return
  if not is_instance_valid(current) or course.next_gate() < 0 or game.pilot.paused:
   return
+ var native_flight: bool = is_instance_valid(racer) and racer == game.pilot
+ var changed_bird := native_flight and race_record != _course_record()
+ var changed_size: bool = native_flight and not is_equal_approx(game.pilot.metrics.factor, FrogBodyMetrics.DEFAULT_FACTOR)
  var still_racing: bool = is_instance_valid(racer) and (
-  game.pilot.mode == "FLY" if racer == game.pilot else racer == game.rides.body)
- if not still_racing:
+  game.pilot.mode == "FLY" if native_flight else racer == game.rides.body)
+ if changed_bird or changed_size or not still_racing:
   course.order.clear()
   _clear_comparison()
   note = "Run ended. A / F5 restarts."
+  if changed_bird:
+   note = "Bird changed. A / F5 restarts."
+  elif changed_size:
+   note = "Size changed. A / F5 restarts."
   current.mark_gate(0)
   return
  if course.advance(racer.position, delta):
   current.mark_gate(course.next_gate())
   _show_split()
   if course.finished:
-   var id := current.activity
-   var prior: float = progress.best.get(id, INF)
-   if progress.record_run(id, course.elapsed, course.layout, course.splits) != OK:
+   var prior: float = progress.best.get(race_record, INF)
+   if progress.record_run(race_record, course.elapsed, course.layout, course.splits) != OK:
     game.hud.toast("Could not save activity progress.")
-   if progress.best.get(id, INF) < prior:
+   if progress.best.get(race_record, INF) < prior:
     note = "New personal best"
-   game._event("course_finished", {"place_id":game.travel.current_id, "seconds":course.elapsed, "best_seconds":progress.best.get(id, course.elapsed)})
+   game._event("course_finished", {"place_id":game.travel.current_id, "seconds":course.elapsed, "best_seconds":progress.best.get(race_record, course.elapsed)})
 
 func _clear_comparison() -> void:
  reference = []
@@ -348,15 +368,16 @@ func _update_panel() -> void:
   return
  var car := current.activity == "car_circuit"
  if course.finished:
-  stats.text = "Finished · %.2f s · personal best %.2f s" % [course.elapsed, progress.best.get(current.activity, course.elapsed)]
+  stats.text = "Finished · %.2f s · %s best %.2f s" % [course.elapsed, race_label, progress.best.get(race_record, course.elapsed)]
   if not note.is_empty():
    stats.text += "\n" + note
   return
  var index := course.next_gate()
  if index < 0:
-  stats.text = note if not note.is_empty() else "Two timed laps with ordered gates." if car else "Fly through eight rings in order. Right stick controls altitude and strafe."
-  if progress.best.has(current.activity):
-   stats.text += "\nPersonal best · %.2f s" % progress.best[current.activity]
+  stats.text = note if not note.is_empty() else "Two timed laps with ordered gates." if car else "%s · Eight rings · Right stick for altitude and strafe." % _course_label()
+  var record := _course_record()
+  if progress.best.has(record):
+   stats.text += "\n%s best · %.2f s" % [_course_label(), progress.best[record]]
   return
  var gate: Dictionary = current.gates[index]
  var difference: Vector3 = gate.center - racer.position if is_instance_valid(racer) else Vector3.ZERO
@@ -364,6 +385,7 @@ func _update_panel() -> void:
  var lap := "Lap %d / %d · " % [mini(CIRCUIT_LAPS, 1 + int(maxi(0, course.cursor - 1) / current.gates.size())), CIRCUIT_LAPS] if car and course.timed else ""
  stats.text = "%s%s · %.0f m · %.2f s" % [lap, next, difference.length(), course.elapsed]
  if not car:
+  stats.text = race_label + " · " + stats.text
   arrow.text = "Ring altitude %.0f m · %+.0f m from you" % [gate.center.y, difference.y]
   var front: Vector3 = game.camera_rig.planar_forward()
   var direction := Vector2(difference.dot(front.cross(Vector3.UP)), difference.dot(front))
