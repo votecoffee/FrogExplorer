@@ -122,6 +122,7 @@ Gravel bars, shallow cobble riffles, and finer pools draw on the
 [National Park Service guide to stream morphology](https://home.nps.gov/articles/fluvial-geomorphology-monitoring-stream-systems-in-response-to-a-changing-environment.htm).
 Creek surface wakes draw on the observed [flow around boulders](https://doi.org/10.1002/2017JF004221).
 Creek shelves and sorted gravel draw on the [USDA Forest Service gravel-bed stream guide](https://www.fs.usda.gov/biology/nsaec/assets/rmrs-gtr-74samplingsurfandsubsufpartszdist.pdf#page=135).
+The worn woodland tread and its cut into the slope draw on the [USDA Forest Service trail maintenance notebook](https://www.fs.usda.gov/sites/default/files/fs_media/fs_document/trail-maintenance-notebook.pdf#page=252).
 The hillside spring combines local [shale and sandstone bedding at Letchworth Gorge](https://nysm.nysed.gov/research-collections/geology/resources/letchworth-gorge) with [USGS observations of contact springs in New York bedrock](https://pubs.usgs.gov/sir/2013/5025/pdf/sir2013-5025_reynolds_508.pdf#page=21).
 
 `stone_rounded.png` packs diffuse RGB and displacement alpha from

@@ -154,6 +154,7 @@ func ground_height(x: float,z: float):
   # The shelf slopes down into the pond at its inner edge.
   var shelf=-WEST_SHELF_DEPTH-.45*maxf(0.0,offset.x-.35)
   height=lerpf(height,maxf(height,shelf),blend)
+ height-=WoodlandExpansion.trail_cut(Vector2(x,z))
  if edge > 11.5:
   height=lerpf(height,WoodlandExpansion.height_at(x,z),smoothstep(11.5,TERRAIN_HALF_EXTENT,edge))
  return height

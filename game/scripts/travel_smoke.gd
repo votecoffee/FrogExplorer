@@ -386,6 +386,7 @@ func check_expanded_woodland(game) -> void:
    seams_are_solid = seams_are_solid and absf(terrain.position.y-pond.ground_height(point.x,point.y)) < .15
  check(seams_are_solid,"Terrain collision is continuous from the clearing across tile seams to the edge")
  check_woodland_creek(pond,expansion)
+ check_trail_margins(pond,expansion)
  var cover := expansion.get_node("GroundCover")
  var cover_batches := cover.get_children().filter(func(child): return child is MultiMeshInstance3D)
  check(cover_batches.size()==pond.Trees.SPECIES.size()+4
@@ -1570,6 +1571,61 @@ func check_woodland_creek(pond: WoodlandWorld, expansion: Node3D) -> void:
   var trunk := expansion.get_node_or_null("HollowTreeTrunk") as Node3D
   check(trunk!=null and not trunk.find_children("*","StaticBody3D",true,false).is_empty(),
    "The local hollow trunk loads with collision along its visible surfaces")
+
+func check_trail_margins(pond: WoodlandWorld, expansion: Node3D) -> void:
+ const Trail = WoodlandWorld.WoodlandExpansion
+ var start: Vector2 = Trail.TRAIL[2]
+ var finish: Vector2 = Trail.TRAIL[3]
+ var across := start.direction_to(finish).orthogonal()
+ var center := start.lerp(finish,.5)
+ var foot: Transform3D = expansion.terrain_pose(center)
+ var high: Transform3D = expansion.terrain_pose(center+across*.88)
+ var low: Transform3D = expansion.terrain_pose(center-across*.88)
+ var flattened := minf(high.origin.y,low.origin.y)-foot.origin.y>.024
+ var inland := Trail.trail_cut(center)
+ start = Trail.TRAIL[3]
+ finish = Trail.TRAIL[4]
+ center = start.lerp(finish,.53)
+ across = start.direction_to(finish).orthogonal()
+ var shoulder_cut := Trail.trail_cut(center+across*.55)
+ var lower_cut := Trail.trail_cut(center-across*.55)
+ check(inland>.032 and flattened and shoulder_cut>lower_cut+.033
+  and is_zero_approx(Trail.trail_cut(center+across*1.8)),
+  "The worn trail sits below its margins and cuts farther into the uphill lake bank")
+
+ var track := expansion.get_node_or_null("TrailMargins")
+ if not track:
+  check(false,"The route has grounded flat stone chips and low sedge on the dry margins")
+  return
+ var layout: Dictionary = expansion.trail_margin_layout()
+ var fitted := track.find_children("*","CollisionObject3D",true,false).is_empty()
+ var close_chips := 0
+ for kind in 2:
+  var path := ^"SlateChips" if kind==0 else ^"SandstoneChips"
+  var batch := track.get_node_or_null(path) as MultiMeshInstance3D
+  var stones: Array = layout.chips[kind]
+  if batch==null:
+   fitted = false
+   continue
+  fitted = fitted and stones.size()>25 and batch.multimesh.use_colors and batch.multimesh.instance_count==stones.size()
+  for pose: Transform3D in stones:
+   var at := Vector2(pose.origin.x,pose.origin.z)
+   var bed: Transform3D = expansion.terrain_pose(at)
+   var gap := Trail.trail_distance(at)
+   fitted = fitted and gap<1.82 and absf(bed.origin.y-pose.origin.y)<.02
+   fitted = fitted and not is_finite(pond.water_level_at(at.x,at.y))
+   if gap<.53:
+    close_chips += 1
+    fitted = fitted and pose.basis.y.length()<.057
+ var sedge := track.get_node_or_null(^"PennsylvaniaSedge") as MultiMeshInstance3D
+ fitted = fitted and sedge!=null and sedge.multimesh.instance_count==layout.sedges.size()
+ for pose: Transform3D in layout.sedges:
+  var p := Vector2(pose.origin.x,pose.origin.z)
+  var bed: Transform3D = expansion.terrain_pose(p)
+  fitted = fitted and Trail.trail_distance(p)>.99 and absf(bed.origin.y-pose.origin.y)<.016
+  fitted = fitted and not is_finite(pond.water_level_at(p.x,p.y))
+ check(fitted and close_chips>24 and layout.sedges.size()>15,
+  "The route has grounded flat stone chips and low sedge on the dry margins")
 
 func check_creek_spring(pond: WoodlandWorld, expansion: Node3D, creek: Node3D, water: ShaderMaterial) -> void:
  const Creek = WoodlandWorld.WoodlandCreek

@@ -57,6 +57,7 @@ const REGIONAL_AQUATIC_BEDS := {
 }
 const OAK_POINT := Vector2(24, -12.7)
 const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(33.7, -18.2)]
+const TRAIL_WORK_AREA := Rect2(5.0,-20.6,31.5,23.2)
 # Downstream position, bank offset, size, and heading of the large stones.
 const CREEK_STONES := [Vector4(20.8,.86,.653522,3.316867),Vector4(22.35,-.93,.899503,5.210468),
  Vector4(24.95,.92,.625972,.525216),Vector4(25.52,-.66,.682342,1.044495),
@@ -117,13 +118,15 @@ static func height_at(x: float, z: float) -> float:
  landform -= _knoll(point,Vector2(1,-22),Vector2(12,28),1.9)
  var shoreline_grade := 1.47+.13*sin(point.x*.097+point.y*.084)
  var relief := smoothstep(7.3,22.0,point.length())*smoothstep(1.060,shoreline_grade,basin)
+ var across := INF
  if Rect2(4,-23,37,28).has_point(point):
-  relief *= lerpf(.63,1.0,smoothstep(1.0,8.0,trail_distance(point)))
+  across = _trail_offset(point)
+  relief *= lerpf(.63,1.0,smoothstep(1.0,8.0,absf(across)))
  dry += relief*landform
  if basin<1.12:
   var bed := -6.4*(1.0-smoothstep(.14,.84,basin))-.72*(1.0-smoothstep(.73,1.06,basin))
   dry = lerpf(bed,dry,smoothstep(.94,1.10,basin))
- return Creek.carve(point,dry)
+ return Creek.carve(point,dry-trail_cut(point,across))
 
 static func _knoll(point: Vector2, center: Vector2, spread: Vector2, rise: float) -> float:
  return rise*(1.0-smoothstep(0.0,1.0,((point-center)/spread).length_squared()))
@@ -139,11 +142,35 @@ static func seam_height(point: Vector2, x_edge: bool, z_edge: bool, sample: Call
  return lerpf(sample.call(start, point.y), sample.call(start + STEP, point.y), t)
 
 static func trail_distance(point: Vector2) -> float:
+ return absf(_trail_offset(point))
+
+static func _trail_offset(point: Vector2) -> float:
  var distance := INF
+ var side := 1.0
  for index in range(1, TRAIL.size()):
   var nearest := Geometry2D.get_closest_point_to_segment(point, TRAIL[index - 1], TRAIL[index])
-  distance = minf(distance, point.distance_squared_to(nearest))
- return sqrt(distance)
+  var delta := point-nearest
+  var squared := delta.length_squared()
+  if squared<distance:
+   distance = squared
+   var tangent: Vector2 = TRAIL[index]-TRAIL[index-1]
+   side = -1.0 if delta.cross(tangent)<0.0 else 1.0
+ return side*sqrt(distance)
+
+static func _trail_width(x: float) -> float:
+ var along: float = x-TRAIL[0].x
+ return .96+.18*sin(along*.58+.31)+.095*cos(along*1.19)
+
+static func trail_cut(point: Vector2, across := INF) -> float:
+ if not TRAIL_WORK_AREA.has_point(point):
+  return 0.0
+ if is_inf(across):
+  across = _trail_offset(point)
+ var end_fade := smoothstep(6.0,8.25,point.x)*(1.0-smoothstep(32.7,34.5,point.x))
+ var depth := .040+.036*(.5+.5*sin(point.x*.82))
+ # The uphill shoulder is worn back a little more on the descent to the lake.
+ var bench := smoothstep(28.9,31.4,point.x)*smoothstep(-.24,.59,across)*.102
+ return end_fade*(depth+bench)*(1.0-smoothstep(.26,1.36,absf(across)/_trail_width(point.x)))
 
 func _ready() -> void:
  rng.seed = 450176
@@ -162,6 +189,7 @@ func _ready() -> void:
  _rocks()
  _creek()
  _understory()
+ _trail_margins()
  _lake_ground_cover()
  var log_paths := _fallen_wood()
  Deadwood.add_hollow_trunk(self,terrain_pose(Vector2(26.5,-8.6)).origin,2.95)
@@ -511,18 +539,21 @@ func _tree_placement(point: Vector2, species: StringName) -> Transform3D:
  return Transform3D((roots*yaw).scaled_local(scale),foot)
 
 func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array,
- species: StringName = &"", custom := PackedColorArray()) -> MultiMeshInstance3D:
+ species: StringName = &"", custom := PackedColorArray(), tints := PackedColorArray()) -> MultiMeshInstance3D:
  if transforms.is_empty():
   return null
  var batch := MultiMesh.new()
  batch.transform_format = MultiMesh.TRANSFORM_3D
  batch.use_custom_data = not custom.is_empty()
+ batch.use_colors = not tints.is_empty()
  batch.mesh = mesh
  batch.instance_count = transforms.size()
  for index in transforms.size():
   batch.set_instance_transform(index, transforms[index])
   if batch.use_custom_data:
    batch.set_instance_custom_data(index,custom[index])
+  if batch.use_colors:
+   batch.set_instance_color(index,tints[index])
  var instance := MultiMeshInstance3D.new()
  instance.name = label
  instance.multimesh = batch
@@ -898,6 +929,67 @@ func _spring_margin_plants(spring: Node3D) -> void:
    poses.append(Plants.planting_pose(bed,planting.randf_range(0.0,TAU),size,.012))
   for batch in Plants.planting_batches(species,poses,palette):
    _batch(spring,batch.label,batch.mesh,batch.poses,species)
+
+func _trail_margins() -> void:
+ var track := Node3D.new()
+ track.name = "TrailMargins"
+ add_child(track)
+ var layout := trail_margin_layout()
+ for kind in [1,2]:
+  var mesh := Stone.rock_mesh(kind,34.9+kind*2.10,2)
+  mesh.surface_set_material(0,Stone.material(kind,.09,-100.0,-100.0,true))
+  var tints := PackedColorArray()
+  var mineral: Color = Stone.TONES[kind]
+  for pose: Transform3D in layout.chips[kind-1]:
+   var coating := .26+.21*sin(pose.origin.x*13.2+pose.origin.z*17.4)
+   tints.append(mineral.lerp(Color("#76624c"),coating))
+  _batch(track,StringName("%sChips"%Stone.NAMES[kind]),mesh,layout.chips[kind-1],&"",PackedColorArray(),tints)
+ for batch in Plants.planting_batches(Plants.DRY_SEDGE,layout.sedges,Plants.material()):
+  _batch(track,batch.label,batch.mesh,batch.poses,Plants.DRY_SEDGE)
+
+func trail_margin_layout() -> Dictionary:
+ var chips := [[],[]]
+ var sedges: Array[Transform3D] = []
+ var scatter := RandomNumberGenerator.new()
+ scatter.seed = 502681
+ for index in range(1,TRAIL.size()):
+  var start: Vector2 = TRAIL[index-1]
+  var finish: Vector2 = TRAIL[index]
+  var side := start.direction_to(finish).orthogonal()
+  var samples := ceili(start.distance_to(finish)*9.5)
+  for sample in samples:
+   var center := start.lerp(finish,(sample+scatter.randf())/samples)
+   var width := _trail_width(center.x)
+   var shoulder := scatter.randf()<.69
+   var reach := scatter.randf_range(.57,1.46) if shoulder else scatter.randf_range(.04,.62)
+   var point := center+side*width*reach*(-1.0 if scatter.randf()<.5 else 1.0)
+   var bed := terrain_pose(point)
+   if bed.origin.y<.095 or bed.basis.y.y<.77 or Creek.bank_distance(point)<1.27:
+    continue
+   var coarse := .61+.39*sin(center.x*1.45+point.y)
+   var limit := lerpf(.092,.159,coarse) if shoulder else .082
+   var size := lerpf(.025,limit,pow(scatter.randf(),1.82))
+   var shape := Vector3(scatter.randf_range(1.05,1.53),scatter.randf_range(.34,.59),
+    scatter.randf_range(.65,.97))*size
+   var basis := (bed.basis*Basis(Vector3.UP,scatter.randf_range(0.0,TAU))).scaled_local(shape)
+   var kind := 0 if scatter.randf()<.66 else 1
+   chips[kind].append(Transform3D(basis,bed.origin-Vector3.UP*size*.094))
+  # Small drifts break up the margin without closing the walkable tread.
+  for patch in ceili(start.distance_to(finish)*.91):
+   var center := start.lerp(finish,scatter.randf_range(.065,.935))
+   var bank := (-1.0 if patch%2==0 else 1.0)*side
+   center += bank*scatter.randf_range(1.04,1.56)
+   for shoot in scatter.randi_range(1,3):
+    var point := center+Vector2.from_angle(scatter.randf_range(0.0,TAU))*scatter.randf_range(.04,.23)
+    var bed := terrain_pose(point)
+    if trail_distance(point)<1.0 or bed.origin.y<.14 or bed.basis.y.y<.80:
+     continue
+    if point.distance_to(OAK_POINT)<2.34 or Creek.bank_distance(point)<1.43:
+     continue
+    if sedges.any(func(pose: Transform3D) -> bool: return pose.origin.distance_squared_to(bed.origin)<.16*.16):
+     continue
+    sedges.append(Plants.planting_pose(bed,scatter.randf_range(0.0,TAU),scatter.randf_range(.36,.58),.009))
+ return {"chips":chips,"sedges":sedges}
 
 func _creek_gravel(site: Node3D) -> void:
  var beds := Node3D.new()

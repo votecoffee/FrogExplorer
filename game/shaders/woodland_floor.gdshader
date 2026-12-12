@@ -42,7 +42,7 @@ float ground_noise(vec2 position) {
   mix(ground_hash(cell + vec2(0, 1)), ground_hash(cell + vec2(1, 1)), f.x), f.y);
 }
 
-vec2 creek_grains(vec2 position) {
+vec2 mineral_grains(vec2 position) {
  vec2 cell = floor(position);
  vec2 place = fract(position);
  vec2 closest = vec2(10.0, 0.0);
@@ -63,9 +63,9 @@ vec2 creek_grains(vec2 position) {
  return closest;
 }
 
-float worn_trail(vec2 position, float detail) {
+vec2 worn_trail(vec2 position, float detail) {
  if (position.x < 4.0 || position.x > 40.0 || position.y < -22.0 || position.y > 4.0) {
-  return 0.0;
+  return vec2(0.0);
  }
  float distance_squared = 1000.0;
  for (int i = 1; i < 5; i++) {
@@ -75,9 +75,14 @@ float worn_trail(vec2 position, float detail) {
   vec2 offset = position - start - segment * along;
   distance_squared = min(distance_squared, dot(offset, offset));
  }
+ float along = position.x - trail[0].x;
+ float width = 0.96 + 0.18 * sin(along * 0.58 + 0.31) + 0.095 * cos(along * 1.19);
  float scuff = ground_noise(position * 3.3 + vec2(-7.2, 5.1));
- float edge = sqrt(distance_squared) + 0.55 * (detail - 0.5) + 0.19 * (scuff - 0.5);
- return 1.0 - smoothstep(0.43, 1.50, edge);
+ float edge = (sqrt(distance_squared) + 0.33 * (detail - 0.5) + 0.25 * (scuff - 0.5)) / width;
+ float ends = smoothstep(5.6, 8.1, position.x) * (1.0 - smoothstep(33.05, 35.25, position.x));
+ float tread = 1.0 - smoothstep(0.36, 1.18, edge);
+ float verge = smoothstep(0.42, 0.91, edge) * (1.0 - smoothstep(0.98, 1.62, edge));
+ return ends * vec2(tread, verge);
 }
 
 vec4 woodland_regions(vec2 position, float elevation, float broad, float detail, float lake) {
@@ -101,7 +106,8 @@ void fragment() {
   float edge = max(abs(position.x), abs(position.y));
   region = mix(clearing, region, smoothstep(11.8, terrain_half_extent - 0.24, edge));
  }
- float path = worn_trail(position, detail);
+ vec2 track = worn_trail(position, detail);
+ float path = track.x;
  float pond = 1.0 - smoothstep(1.16, 1.39, length(position / pond_half_extent));
  float shore = max(pond, lake);
  float elevation = floor_height + 0.10 * (detail - 0.5);
@@ -138,7 +144,7 @@ void fragment() {
   vec3 gravel_bed = vec3(0.280, 0.248, 0.201) * (0.86 + 0.21 * debris);
   if (visible_grain > 0.0 && sediment > 0.025) {
    vec2 warp = vec2(ground_noise(position * 8.1), ground_noise(position * 6.3 + vec2(14.4, -6.7)));
-   vec2 shingle = creek_grains(turn * vec2(23.0, 27.0) + 1.25 * warp);
+   vec2 shingle = mineral_grains(turn * vec2(23.0, 27.0) + 1.25 * warp);
    float edge = shingle.x + 0.15 * (bed_grit - 0.5);
    float patch = visible_grain * smoothstep(0.22, 0.62, shingle.y + 0.25 * (debris - 0.5));
    float shape = 1.0 - smoothstep(0.29, 0.54, edge);
@@ -160,8 +166,25 @@ void fragment() {
   vec3 gravel = mix(vec3(0.275, 0.241, 0.199),vec3(0.389, 0.352, 0.294), grit);
   soil = mix(soil, gravel, 0.74 * talus);
  }
- float trampled = path * smoothstep(0.27, 0.79, 0.61 * detail + 0.39 * debris);
- soil *= mix(vec3(1.0), vec3(1.40, 1.27, 1.09), trampled);
+ float trampled = path * (0.72 + 0.28 * detail);
+ float trail_relief = 0.0;
+ if (path > 0.002) {
+  float fine = ground_noise(turn * vec2(38.0, 57.0));
+  float scraped = smoothstep(0.16, 0.76, ground_noise(turn * vec2(3.3, 5.1)) + 0.19 * (debris - 0.5));
+  vec3 mineral = mix(vec3(0.227, 0.187, 0.135), vec3(0.355, 0.294, 0.219), 0.74 * scraped + 0.26 * fine);
+  vec3 tread = mix(soil, mineral, 0.78 + 0.17 * scraped);
+  float discernible = 1.0 - smoothstep(0.019, 0.066, length(fwidth(position)));
+  if (discernible > 0.0) {
+   vec2 warp = vec2(ground_noise(position * 9.2), ground_noise(position * 7.7 + vec2(8.2, -4.8)));
+   vec2 gravel = mineral_grains(turn * vec2(27.0, 35.0) + 1.33 * warp);
+   float shape = 1.0 - smoothstep(0.27, 0.50, gravel.x + 0.12 * (fine - 0.5));
+   float chips = discernible * shape * smoothstep(0.48, 0.89, gravel.y + 0.37 * (scraped - 0.5));
+   vec3 stone = mix(vec3(0.204, 0.221, 0.183), vec3(0.413, 0.366, 0.288), gravel.y);
+   tread = mix(tread, stone * (0.90 + 0.18 * fine), chips * 0.68);
+   trail_relief = trampled * (0.00185 * chips + 0.0009 * fine);
+  }
+  soil = mix(soil, tread, trampled);
+ }
  float silt = shore * smoothstep(-1.65, -0.20, elevation) * (1.0 - smoothstep(-0.08, 0.10, elevation));
  if (silt > 0.002) {
   vec2 streaks = position * vec2(3.1, 6.2) + vec2(4.9, -2.3) * detail;
@@ -172,6 +195,9 @@ void fragment() {
  vec3 moss = texture(moss_texture, vec2(turn.y, -turn.x) * 0.79).rgb * vec3(0.52, 0.66, 0.47);
  moss_cover *= 0.69 + 0.43 * debris;
  vec3 floor_color = mix(mix(grass, soil, exposed), moss, moss_cover);
+ float litter_edge = track.y * (1.0 - bare_bank) * smoothstep(0.28, 0.72, 0.62 * detail + 0.38 * debris);
+ vec3 duff = mix(scattered_leaves * vec3(0.56, 0.48, 0.36), soil * vec3(0.92, 0.84, 0.75), 0.51);
+ floor_color = mix(floor_color, duff, 0.64 * litter_edge);
  float plants = 0.0;
  if (exterior_tile && lake_plant_region.z > 0.0) {
   vec2 patch_uv = (position - lake_plant_region.xy) / lake_plant_region.zw;
@@ -212,7 +238,8 @@ void fragment() {
 
  // Low relief from the texture rides on the terrain geometry without changing contact.
  float grain = dot(floor_color, vec3(0.28, 0.55, 0.17));
- float relief = (grain + debris * 0.13) * mix(0.037, 0.017, trampled) * (1.0 - 0.25 * creek) + creek_relief;
+ float relief = (grain + debris * 0.13) * mix(0.037, 0.014, trampled) * (1.0 - 0.25 * creek)
+  + creek_relief + trail_relief;
  float near_detail = 1.0 - smoothstep(0.018, 0.13, length(fwidth(position)));
  vec3 sx = dFdx(VERTEX);
  vec3 sy = dFdy(VERTEX);

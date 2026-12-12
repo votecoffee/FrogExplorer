@@ -14,6 +14,9 @@
   the creek's changing waterline. Surface crests speed up over the
   cobbles and slow in the pools. Foam splits around the larger creek stones
   and curls in their lee.
+- The trail has a shallow worn tread that cuts into the uphill side of the
+  lake approach. Flat stone chips sit in the packed soil, and leaf litter
+  and short Pennsylvania sedge collect along the shoulders.
 - Pennsylvania sedge forms broken drifts on the lake slopes. Christmas
   ferns gather in sheltered pockets, and lowbush blueberry grows on drier
   shoulders. Soil darkens under the plants, trunk bases meet the downhill
