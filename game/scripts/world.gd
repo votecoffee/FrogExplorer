@@ -163,7 +163,7 @@ func water_level_at(x:float,z:float)->float:
  if not pond_water_enabled:return -INF
  var offset=global_position
  var point=Vector2(x-offset.x,z-offset.z)
- if point.x>=19.65 and point.x<35.8 and WoodlandCreek.bank_distance(point)<1.18:
+ if WoodlandCreek.contains_surface(point):
   var level := WoodlandCreek.grade(point.x)
   var bed: Transform3D = _woodland_surface.call(point)
   if bed.origin.y<level:

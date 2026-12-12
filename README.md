@@ -260,8 +260,10 @@ The same sky colors the distance haze and appears in reflections on the lake.
 The first close encounter with each plant or animal species shows its name for
 three seconds. In split-screen, each player discovers species independently.
 
-Look for the rocky creek below the south side of the trail. Follow it downhill
-from shallow cobble riffles through clearer pools to the lake's west inlet.
+Look for the rocky creek below the south side of the trail. It starts at a
+hillside spring, where water trickles over shale into a pool edged by
+marsh marigold and ferns. Follow the creek downhill through shallow cobble
+riffles and clearer pools to the lake's west inlet.
 Gravel gathers on low shelves inside the bends, with coarser stones at the
 upstream ends and fine shingle along the wet edge. Foam rides the faster riffles,
 splits around the larger stones, and curls behind them.

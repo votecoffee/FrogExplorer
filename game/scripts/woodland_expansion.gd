@@ -764,6 +764,8 @@ func _creek() -> void:
  water.mesh = Creek.water_mesh(terrain_pose)
  var material := ShaderMaterial.new()
  material.shader = preload("res://shaders/woodland_creek.gdshader")
+ material.set_shader_parameter("spring_impacts",Vector4(Creek.SPRING_OUTLETS[0].x,Creek.SPRING_OUTLETS[1].x,
+  Creek.SPRING_OUTLETS[2].x,Creek.SPRING_POOL+.03-Creek.SOURCE))
  water.material_override = material
  water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  site.add_child(water)
@@ -812,6 +814,88 @@ func _creek() -> void:
  material.set_shader_parameter("wake_count",wakes.size())
  wakes.resize(CREEK_STONES.size())
  material.set_shader_parameter("rock_wakes",wakes)
+ _creek_spring(site,material.shader)
+
+func _creek_spring(creek: Node3D, water_shader: Shader) -> void:
+ var spring := Node3D.new()
+ spring.name = "SpringHeadwater"
+ creek.add_child(spring)
+ var face := Creek.SPRING_FACE
+ var span := Creek.center(face)
+ var grade := Creek.grade(face)
+ var downhill := Vector3(.46,0.0,Creek.center(face+.23)-Creek.center(face-.23)).normalized()
+ var axes := Basis(Vector3.UP.cross(downhill),Vector3.UP,downhill)
+ var waterlines := Vector3(Creek.SPRING_OUTLETS[0].x,Creek.SPRING_OUTLETS[1].x,Creek.SPRING_OUTLETS[2].x)
+ waterlines += Vector3.ONE*(global_position.z+span)
+ var faces := PackedVector3Array()
+ var bands := [
+  {"x":-.025,"height":.063,"shift":.049,"size":Vector3(1.44,.243,.81),"stone":1,"name":"LowerShale"},
+  {"x":-.167,"height":.223,"shift":-.037,"size":Vector3(1.63,.221,.87),"stone":1,"name":"FracturedShale"},
+  {"x":-.395,"height":.397,"shift":.012,"size":Vector3(1.72,.236,.91),"stone":2,"name":"SandstoneCap"}
+ ]
+ for index in bands.size():
+  var band: Dictionary = bands[index]
+  var base := Vector3(face+float(band.x),grade+float(band.height),span+float(band.shift))
+  var terrain := func(local: Vector2) -> float:
+   var at := base+axes*Vector3(local.x,0.0,local.y)
+   return terrain_pose(Vector2(at.x,at.z)).origin.y-base.y
+  var ledge := MeshInstance3D.new()
+  ledge.name = band.name
+  ledge.mesh = Stone.ledge_mesh(band.size,1.22+index*1.13,11,terrain)
+  ledge.transform = Transform3D(axes,base)
+  var skin := Stone.material(int(band.stone),.56,global_position.y+grade+.07,global_position.y+grade)
+  if int(band.stone)==1:
+   skin.set_shader_parameter("base_tone",Color("#666d62"))
+  skin.set_shader_parameter("bedded_outcrop",true)
+  var the_plane := Vector3(.025,1.0,-.038).normalized()
+  skin.set_shader_parameter("bedding_plane",Vector4(the_plane.x,the_plane.y,the_plane.z,the_plane.dot(to_global(base))))
+  skin.set_shader_parameter("spring_channels",Vector4(waterlines.x,waterlines.y,waterlines.z,.81))
+  ledge.material_override = skin
+  spring.add_child(ledge)
+  ledge.create_trimesh_collision()
+  for point in ledge.mesh.get_faces():
+   faces.append(ledge.transform*point)
+ var rills := MeshInstance3D.new()
+ rills.name = "SeepRills"
+ rills.mesh = Creek.spring_rills(terrain_pose,faces)
+ var film := ShaderMaterial.new()
+ film.shader = water_shader
+ film.set_shader_parameter("seep_film",true)
+ film.render_priority = 1
+ rills.material_override = film
+ rills.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ spring.add_child(rills)
+ _spring_margin_plants(spring)
+
+func _spring_margin_plants(spring: Node3D) -> void:
+ var planting := RandomNumberGenerator.new()
+ planting.seed = 786093
+ var palette := Plants.material()
+ for species: StringName in [Plants.MARIGOLD,Plants.SENSITIVE_FERN,Plants.FERN]:
+  var band := Vector2(.016,.67)
+  if species==Plants.MARIGOLD:
+   band.y = .33
+  elif species==Plants.SENSITIVE_FERN:
+   var habitat: Vector3 = Plants.UNDERSTORY_HABITAT[species]
+   band = Vector2(habitat.y,habitat.z)
+  var poses: Array[Transform3D] = []
+  for index in 24:
+   var side := -1.0 if index%2==0 else 1.0
+   var x := planting.randf_range(Creek.SPRING_FACE-.13,Creek.SPRING_POOL+.55)
+   var reach := planting.randf_range(.79,1.51) if species==Plants.MARIGOLD else planting.randf_range(.94,1.62)
+   var point := _creek_bank_point(x,reach*side)
+   var bed := terrain_pose(point)
+   var bank_height := bed.origin.y-Creek.grade(x)
+   if bank_height<band.x or bank_height>band.y:
+    continue
+   if bed.basis.y.y<.73 or trail_distance(point)<2.10:
+    continue
+   if poses.any(func(plant: Transform3D) -> bool: return plant.origin.distance_squared_to(bed.origin)<.18*.18):
+    continue
+   var size := planting.randf_range(.54,.91)
+   poses.append(Plants.planting_pose(bed,planting.randf_range(0.0,TAU),size,.012))
+  for batch in Plants.planting_batches(species,poses,palette):
+   _batch(spring,batch.label,batch.mesh,batch.poses,species)
 
 func _creek_gravel(site: Node3D) -> void:
  var beds := Node3D.new()
@@ -867,6 +951,11 @@ func creek_gravel_placements() -> Array[Dictionary]:
    var bank := Creek.bank_height_point(x,bar.y,height,terrain_pose,Vector2(.58,1.43))
    var size := pebbles.randf_range(.024,.077)
    _add_creek_pebble(gravel,cobbles,bank,size,pebbles)
+ for index in 48:
+  var x := pebbles.randf_range(Creek.SPRING_POOL-.10,Creek.SPRING_POOL+.66)
+  var side := pebbles.randf_range(-1.06,1.06)
+  var size := lerpf(.034,.146,pow(pebbles.randf(),1.65))
+  _add_creek_pebble(gravel,cobbles,_creek_bank_point(x,side),size,pebbles)
  return gravel
 
 func _add_creek_pebble(gravel: Array[Dictionary], cobbles: PackedVector3Array, point: Vector2, size: float,

@@ -3,6 +3,8 @@ render_mode cull_disabled;
 
 uniform int wake_count = 0;
 uniform vec4 rock_wakes[9];
+uniform vec4 spring_impacts = vec4(0.0);
+uniform bool seep_film = false;
 varying vec3 channel;
 varying vec2 current;
 
@@ -87,8 +89,22 @@ void fragment() {
  float visible = 1.0 - smoothstep(0.06, 0.34, length(fwidth(UV)));
  float chop = visible * open_water * (0.10 + 0.59 * riffles + 0.31 * wake.x
   + 0.10 * abs(wake.w)) * (1.0 - 0.20 * wake.y);
+ vec2 spring_normal = vec2(0.0);
+ float spring_rim = 0.0;
+ if (spring_impacts.w > 0.0 && abs(UV.y - spring_impacts.w) < 0.41) {
+  for (int i = 0; i < 3; i++) {
+   vec2 delta = UV - vec2(spring_impacts[i], spring_impacts.w);
+   float radius = length(delta);
+   float envelope = smoothstep(0.014, 0.048, radius) * (1.0 - smoothstep(0.10, 0.40, radius));
+   float ring = sin(radius * 52.0 - TIME * 11.0 + float(i) * 1.9) * envelope * visible;
+   spring_normal += ring * delta / max(radius, 0.001);
+   spring_rim += max(ring - 0.27, 0.0);
+  }
+  spring_normal *= 0.16 * open_water;
+ }
  NORMAL = normalize(NORMAL + chop * (TANGENT * (0.085 * stretch + 0.09 * short_wave)
-  + BINORMAL * (0.19 * crest(flow + vec2(0.09, 0.15)))));
+  + BINORMAL * (0.19 * crest(flow + vec2(0.09, 0.15))))
+  + TANGENT * spring_normal.x + BINORMAL * spring_normal.y);
  float fresnel = 0.0204 + 0.9796 * pow(1.0 - abs(dot(NORMAL, VIEW)), 5.0);
 
  // Strand-like patches split around the rock and break into smaller flecks in its lee.
@@ -109,5 +125,12 @@ void fragment() {
  ROUGHNESS = mix(0.20 + 0.16 * (1.0 - visible) + 0.14 * riffles + 0.07 * wake.x, 0.57, foam);
  SPECULAR = mix(0.38, 0.29, max(riffles, wake.x));
  ALPHA = channel.y * smoothstep(0.018, 0.16, channel.x)
-  * min(0.92, 0.09 + absorption * 0.29 + fresnel * 0.60 + foam * 0.94);
+  * min(0.92, 0.09 + absorption * 0.29 + fresnel * 0.60 + foam * 0.94 + 0.19 * spring_rim);
+ if (seep_film) {
+  float runnels = noise(flow * vec2(54.0, 1.62));
+  float glimmer = (0.33 + 0.67 * riffles) * visible * smoothstep(0.26, 0.85, runnels);
+  ALBEDO = mix(ALBEDO, glint, 0.60 * glimmer);
+  EMISSION = vec3(0.032, 0.041, 0.040) * glimmer;
+  ALPHA = min(0.90, ALPHA + channel.y * (0.13 + 0.29 * glimmer));
+ }
 }

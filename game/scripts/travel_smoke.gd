@@ -1552,6 +1552,7 @@ func check_woodland_creek(pond: WoodlandWorld, expansion: Node3D) -> void:
   "Creek wakes carry the placed rocks' distinct cross-stream and downstream radii")
  check_creek_current(flow.mesh)
  check_creek_bed(pond,expansion,creek)
+ check_creek_spring(pond,expansion,creek,water_material)
  var trail_clear := true
  var trail := WoodlandWorld.WoodlandExpansion.TRAIL
  for i in range(1,trail.size()):
@@ -1568,6 +1569,62 @@ func check_woodland_creek(pond: WoodlandWorld, expansion: Node3D) -> void:
   var trunk := expansion.get_node_or_null("HollowTreeTrunk") as Node3D
   check(trunk!=null and not trunk.find_children("*","StaticBody3D",true,false).is_empty(),
    "The local hollow trunk loads with collision along its visible surfaces")
+
+func check_creek_spring(pond: WoodlandWorld, expansion: Node3D, creek: Node3D, water: ShaderMaterial) -> void:
+ const Creek = WoodlandWorld.WoodlandCreek
+ const Plants = WoodlandWorld.WoodlandExpansion.Plants
+ var spring := creek.get_node_or_null("SpringHeadwater")
+ var rills := creek.get_node_or_null("SpringHeadwater/SeepRills") as MeshInstance3D
+ check(spring!=null and rills!=null,"The creek has a distinct spring headwater and seep surface")
+ if spring==null or rills==null:
+  return
+ var ledges_fit := true
+ for label in ["LowerShale","FracturedShale","SandstoneCap"]:
+  var ledge := spring.get_node_or_null(label) as MeshInstance3D
+  if ledge==null:
+   ledges_fit = false
+   continue
+  var skin := ledge.material_override as ShaderMaterial
+  var stains: Vector4 = skin.get_shader_parameter("spring_channels")
+  var stone_type := int(skin.get_shader_parameter("stone_type"))
+  ledges_fit = ledges_fit and stone_type==(2 if label=="SandstoneCap" else 1) and stains.w>0.0
+  ledges_fit = ledges_fit and not ledge.find_children("*","StaticBody3D",true,false).is_empty()
+ var planted := true
+ for species: StringName in [Plants.MARIGOLD,Plants.SENSITIVE_FERN,Plants.FERN]:
+  planted = planted and spring.has_node(NodePath(String(species)))
+ check(ledges_fit and planted,"The spring has collidable shale and sandstone with wet stains and planted banks")
+
+ var film := rills.material_override as ShaderMaterial
+ var arrays := rills.mesh.surface_get_arrays(0)
+ var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+ var impacts: Vector4 = water.get_shader_parameter("spring_impacts")
+ var all_flowing := film.shader==water.shader and bool(film.get_shader_parameter("seep_film"))
+ all_flowing = all_flowing and rills.find_children("*","CollisionObject3D",true,false).is_empty()
+ for outlet in Creek.SPRING_OUTLETS.size():
+  var spill := false
+  var lands := false
+  var channel: Vector2 = Creek.SPRING_OUTLETS[outlet]
+  for index in vertices.size():
+   var point := vertices[index]
+   if colors[index].g<.12 or absf(point.z-Creek.center(point.x)-channel.x)>.13:
+    continue
+   var height := point.y-Creek.grade(point.x)
+   spill = spill or height>.22
+   lands = lands or (height<.03 and absf(point.x-Creek.SOURCE-impacts.w)<.18)
+  all_flowing = all_flowing and spill and lands and is_equal_approx(impacts[outlet],channel.x)
+ check(all_flowing,"Each visible trickle descends from the ledges to ripples in the spring pool")
+
+ var connected := true
+ for x: float in [Creek.SPRING_POOL,Creek.SPRING_POOL+.20,21.10]:
+  var point := Vector2(x,Creek.center(x))
+  var bed: Transform3D = expansion.terrain_pose(point)
+  var level := pond.water_level_at(point.x,point.y)
+  connected = connected and is_equal_approx(level,Creek.grade(x)) and level-bed.origin.y>.09
+  connected = connected and not is_finite(pond.water_level_at(x,point.y+1.25*Creek.width(x)))
+ var upstream := Creek.SPRING_FACE-.10
+ check(connected and not is_finite(pond.water_level_at(upstream,Creek.center(upstream))),
+  "The headwater pools on the creek grade and leaves dry banks beside and above it")
 
 func check_creek_current(mesh: Mesh) -> void:
  const Creek = WoodlandWorld.WoodlandCreek
@@ -1842,6 +1899,7 @@ func check_wetland_bands(pond: WoodlandWorld, expansion: Node3D, understory: Nod
 
 func check_regional_understory(pond: WoodlandWorld, expansion: Node3D, understory: Node3D) -> void:
  const Plants = WoodlandWorld.Plants
+ const Creek = WoodlandWorld.WoodlandCreek
  var catalog := {}
  var species_list := Plants.REGIONAL_UNDERSTORY+Plants.CREEPING_SPECIES
  for species: StringName in species_list:
@@ -1859,7 +1917,12 @@ func check_regional_understory(pond: WoodlandWorld, expansion: Node3D, understor
    var support: Transform3D = expansion.terrain_pose(point)
    var habitat: Vector3 = Plants.UNDERSTORY_HABITAT[species]
    grounded = grounded and absf(foot.y-support.origin.y)<.018
-   grounded = grounded and support.origin.y>=habitat.y-.014 and support.origin.y<=habitat.z+.014
+   var elevation := support.origin.y
+   # The headwater colony uses the local waterline high above the lake.
+   var spring_bank := point.x>=Creek.SPRING_FACE-.13 and point.x<=Creek.SPRING_POOL+.55
+   if species==Plants.SENSITIVE_FERN and spring_bank and Creek.bank_distance(point)<=1.62:
+    elevation -= Creek.grade(point.x)
+   grounded = grounded and elevation>=habitat.y-.014 and elevation<=habitat.z+.014
    var around_pond := maxf(absf(point.x),absf(point.y))<8.0
    var area := clearing if around_pond else outer
    area[species] = area.get(species,0)+1

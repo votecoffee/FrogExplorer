@@ -6,6 +6,8 @@
   Woodland Lake. A rocky creek runs below part of the trail and feeds the
   lake at its west inlet. Fractured sandstone and shale beds step down the
   steeper lake slopes, with angular fragments among the soil below.
+  At the head of the creek, water seeps over shale below a sandstone ledge
+  and collects in a gravel-bottomed pool fringed with marigolds and ferns.
   Shallow cobble riffles alternate with deeper pools.
   Gravel collects on low shelves at the inside bends, with larger cobbles
   at the upstream ends and finer shingle below. Damp stone and silt follow

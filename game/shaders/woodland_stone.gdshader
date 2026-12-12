@@ -12,6 +12,7 @@ uniform bool creek_pebbles = false;
 uniform bool bedded_outcrop = false;
 uniform vec4 bedding_plane = vec4(0.0, 1.0, 0.0, 0.0);
 uniform vec4 ground_grade = vec4(0.0);
+uniform vec4 spring_channels = vec4(0.0);
 varying vec3 stone_position;
 varying vec3 stone_normal;
 varying vec3 world_position;
@@ -121,6 +122,12 @@ void fragment() {
  }
  float damp_height = world_position.y - level + .045 * (coarse - .5);
  float wet = 1.0 - smoothstep(.008,.127,damp_height);
+ if (spring_channels.w > 0.0) {
+  vec3 channels = abs(vec3(world_position.z + 0.052 * (coarse - 0.5)) - spring_channels.xyz);
+  float nearest = min(min(channels.x, channels.y), channels.z);
+  float stain = (1.0 - smoothstep(0.057, 0.147, nearest)) * spring_channels.w;
+  wet = max(wet, stain);
+ }
  float algae = (1.0 - smoothstep(.013,.118,abs(damp_height + .022))) * smoothstep(.35,.66,coarse);
  float bed_ground = ground_level + dot(world_position.xz - ground_grade.xy, ground_grade.zw);
  float dust = (1.0 - smoothstep(.012,.34,world_position.y - bed_ground)) * (.29 + .35 * coarse);
