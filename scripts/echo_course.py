@@ -6,6 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs/echo-valley"
+GAME_DATA = ROOT / "game/data/echo_course"
+DATA_FILES = ("course.json", "checks.json")
 
 
 def require(condition, reason):
@@ -136,10 +138,17 @@ def validate(course, bank):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--html", type=Path, help="Write a self-contained helper page outside the game")
+    parser.add_argument("--sync-game-data", action="store_true",
+                        help="Copy the validated authoring pair into the game resource folder")
     args = parser.parse_args()
     course = read_json(DOC / "course.json")
     bank = read_json(DOC / "checks.json")
     print(validate(course, bank))
+    if args.sync_game_data:
+        GAME_DATA.mkdir(parents=True, exist_ok=True)
+        for name in DATA_FILES:
+            contents = (DOC / name).read_bytes()
+            (GAME_DATA / name).write_bytes(contents)
     if args.html:
         require(args.html.suffix.lower() == ".html", "Use an HTML destination")
         template = (DOC / "helper.html").read_text(encoding="utf-8")

@@ -27,6 +27,11 @@ class EchoCourseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "F089"):
             echo_course.validate(self.course, self.checks)
 
+    def test_game_data_matches_validated_authoring_pair(self):
+        for name in echo_course.DATA_FILES:
+            self.assertEqual((echo_course.DOC / name).read_bytes(),
+                             (echo_course.GAME_DATA / name).read_bytes(), name)
+
     def test_detect_leaked_item(self):
         self.checks["words"]["F003"]["B"]["read"][0] = self.course["lessons"][0]["read"]
         with self.assertRaisesRegex(ValueError, "F003"):

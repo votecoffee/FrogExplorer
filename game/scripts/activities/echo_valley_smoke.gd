@@ -954,6 +954,104 @@ func comparison_cells(panel: Control, key: String) -> Array:
  var index := cells.find(key)
  return cells.slice(index + 1, index + 3) if index > 0 else []
 
+func check_word_study_course(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".course"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ journal.fireflies = 12
+ journal.add_study_focus("decode", "initial-blends")
+ var state := journal.course
+ check(state.available() and state.catalog.lessons.size() == 125 and state.catalog.chapters.size() == 12,
+  "The packaged course opens all word lessons and their chapters")
+ var text := func(value: String) -> bool:
+  for label: Label in panel.body.find_children("*", "Label", true, false):
+   if value in label.text:
+    return true
+  return false
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Browse word lessons")
+ var chapter_name := ""
+ for chapter: Dictionary in state.catalog.chapters:
+  if chapter.id == "09":
+   chapter_name = chapter.name
+ click(panel, chapter_name)
+ click(panel, "Two closed parts")
+ check(text.call("rabbit") and text.call("basket"), "The exact noncompound lesson shows its model and guided words")
+ click(panel, "Try spelling with a helper")
+ check(not text.call("muffin"), "A course practice word stays hidden until the helper reveals it")
+ click(panel, "Show helper word")
+ check(text.call("muffin"), "The helper can dictate the actual longer word")
+ click(panel, "Read a sentence")
+ check(text.call("A rabbit hid in the basket"), "The lesson carries the pattern into a sentence")
+
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Check ai and two closed parts")
+ click(panel, "Start course Form A")
+ check(not text.call("paid") and not state.exposures.has("paid"), "Opening Form A neither displays nor consumes a hidden word")
+ await pad(JOY_BUTTON_A)
+ check(text.call("paid the fee") and state.exposures.has("paid"), "Revealing the dictation word reserves the specific item")
+ await key(KEY_ESCAPE)
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ panel.journal = reopened
+ state = reopened.course
+ check(state.next_prompt().word == "paid" and not state.rehearsal(state.next_prompt()),
+  "A saved reservation resumes as the same first presentation")
+ click(panel, "Resume course check")
+ for code: String in ["H","H","I"]:
+  click(panel, "Show helper word")
+  click(panel, state.MARKS[code])
+ check(text.call("main") and not text.call("Look for ai"), "The reading prompt appears after dictation without the private key")
+ for code: String in ["I","H","H"]:
+  click(panel, state.MARKS[code])
+ check(state.observations["F050.spell"].marks == ["H","H"] and state.observations["F089.read"].marks == ["H","H"]
+  and panel.body.get_node_or_null("CourseGoal_F050_read") == null
+  and panel.body.get_node_or_null("CourseGoal_F089_spell") == null, "Only the two confirmed directions produce course suggestions")
+ check(state.goals.is_empty() and reopened.study_focus.size() == 1 and reopened.fireflies == 12,
+  "The course check leaves selection, legacy focus, and fireflies to their existing controls")
+ reopened.path = fixture.path_join("blocked.json")
+ panel.body.get_node("CourseGoal_F089_read").pressed.emit()
+ check(state.goals.is_empty() and "could not be saved" in panel.footer.text,
+  "A failed pin leaves the course suggestion available")
+ reopened.path = fixture
+ panel.body.get_node("CourseGoal_F089_read").pressed.emit()
+ panel.body.get_node("CourseFocus_F050_spell").pressed.emit()
+ check(state.goals == ["F089.read"] and reopened.study_focus.has({"activity":"dictation","topic":"long-a-ai"}),
+  "The exact longer-word course goal and the optional AI dictation target save separately")
+ click(panel, "Open My Course Plan")
+ click(panel, "Two closed parts · Reading")
+ check(text.call("plastic") and not text.call("backpack"), "The plan opens the actual noncompound reading practice")
+ var completed := state.observations.duplicate(true)
+ var restored := Journal.new()
+ restored.load_from(fixture)
+ var saved_course := restored.course
+ check(saved_course.goals == ["F089.read"] and saved_course.observations == completed
+  and restored.word_check.observations.is_empty(), "Course progress reopens beside the original pilot fields")
+ check(saved_course.start("A", ["F050"]) and saved_course.present() and saved_course.rehearsal(saved_course.next_prompt()),
+  "A previously presented item is marked as rehearsal in a later attempt")
+ for code: String in ["I","S"]:
+  saved_course.mark(code)
+ saved_course.finish(12345)
+ check(saved_course.observations == completed and saved_course.start("A", ["F089"]),
+  "Rehearsal preserves evidence and other items remain available")
+ saved_course.draft = {}
+ saved_course.record_exposure("Try a metal NAIL.")
+ saved_course.start("B", ["F050"])
+ saved_course.present()
+ check(saved_course.rehearsal(saved_course.next_prompt()), "A course word surfaced outside the check is marked as rehearsal")
+ restored.course.restore({"version":9,"goals":["F089.read"]})
+ panel.journal = restored
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ check(text.call("different version") and panel.journal.fireflies == 12 and restored.course.snapshot().version == 9,
+  "An unsupported course section stays intact while legacy progress remains usable")
+ panel.journal = saved
+ panel.open_station("lesson")
+
 func check_attempt_comparison(panel: Control, path: String) -> void:
  var saved: RefCounted = panel.journal
  var fixture := path + ".comparison"
@@ -2474,6 +2572,7 @@ func run() -> void:
  await check_practice_plan(panel, path)
  await check_study_focus(panel, path)
  await check_word_study_check(panel, path)
+ await check_word_study_course(panel, path)
  await check_attempt_comparison(panel, path)
  check_vowel_teams(panel)
  await check_vowel_sort(panel, path)

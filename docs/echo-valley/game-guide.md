@@ -1,6 +1,6 @@
 # Echo Valley game implementation guide
 
-**For the ROS 2 frog developer** · Start from the Word Study Check in commit `4d0c0cd`. This guide describes the next work. The current game runs the small U03/U07 pilot. The full course runs separately in the helper fieldbook. Keep the current game playable during each step.
+**For the ROS 2 frog developer** · The game has the original U03/U07 Word Study Check and a separate **Word Study Course**. Its 125 word lessons are browsable by chapter. The first course assessment covers F050 and F089. The complete assessment bank and oral and letter routes are available in the offline helper fieldbook.
 
 ## Reproduce the reference behavior
 
@@ -24,7 +24,7 @@ Open the generated file. Choose Word study. Select only F050 and F089. Choose Fo
 | [course.md](course.md) | Administration, specific teaching decisions, practice order, cumulative reading and interpretation |
 | [helper.html](helper.html) | Offline reference template. The [build script](../../scripts/echo_course.py) embeds both data files. No game code depends on the browser. |
 
-1. Run the validator before importing. Both files must have integer version 1. Add a build step that copies the validated pair together into a game data subdirectory such as `res://data/echo_course/`. Compare source and packaged hashes in a test. The current docs folder is outside Godot’s resource root. Never assume a relative path to docs survives export.
+1. When changing the course or check bank, run `python -B scripts/echo_course.py --sync-game-data`. It validates both version 1 source files and refreshes the two tracked copies in `res://data/echo_course/`. The test suite checks byte-for-byte parity. Commit both the source and game copies together.
 2. Include the two raw JSON files explicitly in the export or import them as resources and test that same path in the exported game. Keep the authoring files canonical. Exclude draft screen state, names, results and source PDFs from the package.
 3. Add a small RefCounted catalogue beside [the lesson loader](../../game/scripts/activities/echo_valley_lessons.gd). Validate types, supported versions, unique IDs, lookups and nonempty prompts once at load. Index by ID. Preserve the on-disk order for browsing. Keep the 16 existing lesson records, ten starter positions and generated checks intact. On malformed data disable only the expanded route with a clear local error.
 4. Keep keys separate from display objects. The helper needs private screens. The learner should never see unasked items, spelling answers, rhyme anchors, support text or a predicted correct answer in tooltips, subtitles, accessibility labels or logs.
@@ -61,6 +61,8 @@ Example input from F050 A follows. Its second spelling prompt is conditional. Af
 ## Suggested game changes in order
 
 ### 1. Add a small independent loader and exercise one route
+
+The initial runtime has the independent loader, word lesson screens, F050/F089 check and per-player course plan. The original pilot keeps its own IDs and journal section. The course tracks items revealed in the course and words displayed in its lesson screens. Other gameplay modes should feed the same exposure history as their content becomes eligible for course placement.
 
 Add an optional course entry beside Word Study Check in [the Learning Center panel](../../game/scripts/activities/echo_valley_panel.gd). Keep the existing check available. Build F050 and F089 with private dictation and unmarked reading prompts. Use the existing panel’s focus, Back, helper reveal and confirmation patterns. No audio or microphone dependency.
 

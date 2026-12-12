@@ -8,6 +8,7 @@ signal practice_completed
 const Curriculum = preload("res://scripts/activities/echo_valley_lessons.gd")
 const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
 const WordCheck = Journal.WordCheck
+const CourseView = preload("res://scripts/activities/echo_valley_course_view.gd")
 const Microphone = preload("res://scripts/activities/echo_valley_microphone.gd")
 const Pronunciation = preload("res://scripts/activities/echo_valley_pronunciation.gd")
 const DictationInput = preload("res://scripts/activities/echo_valley_dictation_input.gd")
@@ -33,6 +34,7 @@ const STUDY_LABELS := {
 
 var curriculum := Curriculum.new()
 var journal := Journal.new()
+var course_view := CourseView.new()
 var microphone: Node
 var audio_reference: AudioStreamPlayer
 var body: VBoxContainer
@@ -96,6 +98,7 @@ var story_audio_used := false
 var story_lines: Array[Label] = []
 
 func _ready() -> void:
+ course_view.panel = self
  set_anchors_and_offsets_preset(PRESET_FULL_RECT)
  theme = Theme.new()
  theme.default_font_size = 19
@@ -273,6 +276,8 @@ func _replay() -> void:
 func _back() -> void:
  if mode.is_empty():
   close()
+ elif mode == "course" or mode.begins_with("course_"):
+  course_view.back()
  elif mode in ["schedule", "plan"]:
   _learning_center()
  elif mode == "study":
@@ -404,6 +409,7 @@ func _learning_center() -> void:
  var focus_title := "Word Study Focus · %d selected" % focus_count if focus_count > 0 else "Word Study Focus"
  var focus := _button(body, focus_title, _study_focus)
  _button(body, "Word Study Check · with a helper", _word_check_intro)
+ _button(body, "Word Study Course", course_view.show_home)
  _label(body, "Next up", 28, GOLD)
  if checkpoint >= 0:
   selected = checkpoint
