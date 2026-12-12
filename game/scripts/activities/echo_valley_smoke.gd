@@ -2211,6 +2211,99 @@ func check_prioritized_course_plan(panel: Control, path: String) -> void:
  panel.journal = saved
  panel.open_station("lesson")
 
+func check_word_building_review(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".word-building-review"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ var id := "F106.plural"
+ check(state.catalog.has_check(id) and state.catalog.comparison_families.has("hurry"),
+  "The published word-building routes include shared-source metadata")
+ if not state.catalog.has_check(id) or not state.catalog.comparison_families.has("hurry"):
+  return
+ check(state.review_fields("F107.region", "spell", "travel") == ["spelling","base_word","spelling_change","stress","meaning"]
+  and state.review_fields("F111.bound", "read", "pretending") == ["pronunciation","related_word","affix_meaning","meaning"]
+  and state.review_fields("F118.cian", "read", "technical") == ["pronunciation","related_word","meaning"],
+  "The review fields distinguish base and related forms, spelling change, stress and affix meaning")
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Focused checks")
+ click(panel, state.catalog.title(id))
+ var modes: OptionButton = panel.body.get_node("CheckDirections")
+ modes.select(1)
+ modes.item_selected.emit(1)
+ click(panel, "Start course Form A")
+ var labels := func() -> String:
+  return "\n".join(panel.body.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text))
+ check(state.next_prompt().word == "bunnies" and "bunny" not in labels.call(), "The reader sees bunnies with its base covered")
+ click(panel, "Show helper note")
+ check("bunny" not in labels.call() and not state.exposures.has("bunny"), "The first-attempt key also keeps the comparison covered")
+ click(panel, "Target needed help")
+ check(state.next_prompt().word == "fairies" and "fairy" not in labels.call(), "The fresh follow-up keeps its own base covered")
+ click(panel, "Target needed help")
+ var route := id + ".read"
+ check(state.observations[route].marks == ["H","H"] and panel.body.has_node("CourseGoal_F106_plural_read")
+  and not panel.body.has_node("CourseGoal_F106_plural_spell") and state.goals.is_empty(),
+  "The two target marks support a voluntary reading choice only")
+ click(panel, "View focused visits")
+ click(panel, "Review turn 1 privately")
+ var base: OptionButton = panel.body.get_node("Review_base_word")
+ check("Ask for the base word from memory" in labels.call() and "bunny" not in labels.call()
+  and not panel.body.has_node("Review_spelling_change"), "The helper can record base recovery before revealing the comparison")
+ base.grab_focus()
+ await pad(JOY_BUTTON_DPAD_RIGHT)
+ click(panel, "Save review notes")
+ check(not state.exposures.has("bunny"), "Saving a note does not expose the comparison")
+ click(panel, "Show word and comparison")
+ var item: Dictionary = state.catalog.prompt(id, "A", "read", 0)
+ var word: RichTextLabel = panel.body.find_child("CourseReviewWord", true, false)
+ check(word != null and word.get_parsed_text() == "bunnies" and item.after in labels.call() and state.exposures.has("bunny"),
+  "Deliberate reveal shows the full comparison and records the base as encountered")
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ var first: Dictionary = reopened.course.focused_visits[route][0].items[0]
+ check(first.source_word == "bunny" and first.focus_part == ["bunn","i","es"] and first.review_notes == {"base_word":"Recovered"}
+  and reopened.course.observations[route].marks == ["H","H"] and reopened.course.goals.is_empty(),
+  "Reload keeps the authored comparison, independent recovery note and original observation")
+ var related := "F106.keepIng"
+ check(state.record_exposure("hurried") and state.has_related_exposure(state.catalog.prompt(related,"A","read",1)),
+  "A target shown in another route counts as a shared-source encounter")
+ panel.course_view.show_home()
+ click(panel, "Mixed visits")
+ click(panel, "Final y or ie before ing")
+ var history: Label = panel.body.get_node("CourseComparisonHistory")
+ check("Form A · Reading · A related word already appeared" in history.text and "hurry" not in history.text
+  and "hurried" not in history.text, "Mixed setup shows a nonrevealing advisory in the selected direction")
+ modes = panel.body.get_node("MixedDirections")
+ modes.select(1)
+ modes.item_selected.emit(1)
+ check("Reading" not in history.text, "Changing direction refreshes the history notice")
+ panel.course_view.show_home()
+ click(panel, "Focused checks")
+ click(panel, state.catalog.title(related))
+ history = panel.body.get_node("CourseComparisonHistory")
+ check("Form A · Reading · A related word already appeared" in history.text and "hurry" not in history.text,
+  "Individual setup also distinguishes related exposure without naming the source")
+ modes = panel.body.get_node("CheckDirections")
+ modes.select(1)
+ modes.item_selected.emit(1)
+ click(panel, "Start course Form A")
+ click(panel, "Target needed help")
+ check(state.next_prompt().word == "hurrying" and not state.rehearsal(state.next_prompt()),
+  "Seeing hurried earlier does not count the new target as rehearsal")
+ click(panel, "Show helper note")
+ check("A related word appeared earlier" in labels.call() and "hurry." not in labels.call() and "Compare with" not in labels.call(),
+  "The private key warns about support while keeping the comparison covered")
+ click(panel, "Independent")
+ check(state.observations[related + ".read"].marks == ["H","I"]
+  and state.comparison_history([related], "A", "read").exact, "The unaided result is kept and its exact use is now known")
+ check(state.start("A", [related], ["read"]) and state.present() and state.rehearsal(state.next_prompt()),
+  "Repeating the same presented word uses the existing rehearsal rule")
+ panel.journal = saved
+ panel.open_station("lesson")
+
 func check_mixed_course_visits(panel: Control, path: String) -> void:
  var saved: RefCounted = panel.journal
  var fixture := path + ".mixed-course"
@@ -3822,6 +3915,7 @@ func run() -> void:
  await check_word_applications(panel, path)
  await check_word_recall(panel, path)
  await check_private_word_review(panel, path)
+ await check_word_building_review(panel, path)
  await check_subject_vocabulary(panel, path)
  await check_guided_course_practice(panel, path)
  await check_reserved_ea_family(panel, path)

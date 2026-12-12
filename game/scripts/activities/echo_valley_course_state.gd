@@ -6,9 +6,14 @@ const JOIN_MARKS := {"H":"Both parts work alone, join needs help", "C":"One part
 const OWNERSHIP_MARKS := {"H":"Written number or ownership needs help", "M":"Meaning unclear"}
 const MAX_TARGETS := 2
 const NEXT_PRACTICE_LIMIT := 2
+const SOURCE_REVIEW_OPTIONS := ["Recovered", "Check again", "Supplied", "Unclear"]
 const REVIEW_FIELDS := {
  "spelling":{"label":"Target spelling", "options":["As expected", "Plausible alternative", "Needs practice", "Supported", "Unclear"]},
  "pronunciation":{"label":"Vowel or ending", "options":["As expected", "Local variant", "Needs practice", "Supported", "Unclear"]},
+ "base_word":{"label":"Base word", "options":SOURCE_REVIEW_OPTIONS},
+ "related_word":{"label":"Related word", "options":SOURCE_REVIEW_OPTIONS},
+ "spelling_change":{"label":"Spelling change", "options":["As expected", "Accepted variant", "Needs practice", "Supported", "Unclear"]},
+ "affix_meaning":{"label":"Affix meaning", "options":["Explained", "Check again", "Supplied", "Unclear"]},
  "stress":{"label":"Stress", "options":["Natural", "Check again", "Supported", "Unclear"]},
  "meaning":{"label":"Word meaning", "options":["Understood", "Check meaning", "Supplied", "Unclear"]},
 }
@@ -396,14 +401,47 @@ func review_turn(visit: Dictionary, index: int) -> Dictionary:
   return {}
  return turn if not Catalog.review_details(turn).is_empty() else {}
 
-func review_fields(lesson: String, direction: String) -> Array[String]:
- if direction == "spell":
-  return ["spelling", "meaning"]
- if direction == "read":
-  if lesson.get_slice(".", 0) in ["F086", "F087", "F096"]:
-   return ["pronunciation", "stress", "meaning"]
-  return ["pronunciation", "meaning"]
- return []
+func source_review_field(lesson: String) -> String:
+ if lesson.get_slice(".", 0) == "F118" or lesson in ["F111.bound", "F117.voiced"]:
+  return "related_word"
+ return "base_word"
+
+func review_fields(lesson: String, direction: String, source_word := "") -> Array[String]:
+ if direction not in Catalog.DIRECTIONS:
+  return []
+ var fields: Array[String] = []
+ fields.append("spelling" if direction == "spell" else "pronunciation")
+ var parent := lesson.get_slice(".", 0)
+ if not source_word.is_empty():
+  fields.append(source_review_field(lesson))
+  if direction == "spell" and parent in ["F105", "F106", "F107", "F117"]:
+   fields.append("spelling_change")
+  if parent in ["F103", "F111", "F114"]:
+   fields.append("affix_meaning")
+ if (direction == "read" and parent in ["F086", "F087", "F096"]) or parent == "F107":
+  fields.append("stress")
+ fields.append("meaning")
+ return fields
+
+func has_related_exposure(item: Dictionary) -> bool:
+ var family: Dictionary = catalog.comparison_families.get(item.get("source_word"), {})
+ var target := Catalog.normalize_word(item.word)
+ return family.keys().any(func(word: String) -> bool: return word != target and exposures.has(word))
+
+func comparison_history(targets: Array, form: String, direction: String) -> Dictionary:
+ var history := {"exact":false,"related":false}
+ for id: String in targets:
+  if not catalog.focused_checks.has(id) or direction not in catalog.directions_for(id):
+   continue
+  for index in catalog.prompt_count(id):
+   var item := catalog.prompt(id, form, direction, index)
+   if not item.has("source_word"):
+    continue
+   if exposures.has(Catalog.normalize_word(item.word)):
+    history.exact = true
+   elif has_related_exposure(item):
+    history.related = true
+ return history
 
 func add_goal(lesson: String, direction: String) -> bool:
  var key := _route(lesson, direction)

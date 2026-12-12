@@ -20,8 +20,9 @@ var observation_lessons: Dictionary = {}
 var ea_families: Dictionary = {}
 var probe_words: Dictionary = {}
 var recall_words: Dictionary = {}
+var comparison_families: Dictionary = {}
 var error := ""
-var _words := RegEx.create_from_string("[a-z]+(?:[-'][a-z]+)*'?")
+static var _words := RegEx.create_from_string("[a-z]+(?:[-'][a-z]+)*'?")
 
 func _init() -> void:
  load_pair(_read_json(ROOT + "course.json"), _read_json(ROOT + "checks.json"))
@@ -46,6 +47,7 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  ea_families.clear()
  probe_words.clear()
  recall_words.clear()
+ comparison_families.clear()
  error = "The Word Study Course data could not be opened."
  if not course is Dictionary or not bank is Dictionary or course.get("version") != 1 or bank.get("version") != 1:
   return false
@@ -129,6 +131,10 @@ static func review_details(item: Dictionary) -> Dictionary:
  var after: Variant = item.get("after")
  if after is String and not after.strip_edges().is_empty():
   review.after = after
+  var source: Variant = item.get("source_word")
+  if source is String and source != normalize_word(word) and _words.search_all(normalize_word(after)).any(
+   func(match_word: RegExMatch) -> bool: return match_word.get_string() == source):
+   review.source_word = source
  return review
 
 static func normalize_word(value: String) -> String:
@@ -189,9 +195,25 @@ func _index_focused_checks(section: Variant) -> void:
    probe_words.merge(bank)
    if entry.kind == "recall":
     recall_words.merge(bank)
+   elif entry.kind in ["pattern", "application"]:
+    _index_comparisons(entry.forms)
  _index_mixed_visits(section.get("mixed"))
  _index_secondary_cards(section.get("secondary"))
  _index_ea_families()
+
+func _index_comparisons(forms: Dictionary) -> void:
+ for form: String in FORMS:
+  for direction: String in DIRECTIONS:
+   for item: Dictionary in forms[form][direction]:
+    var detail := review_details(item)
+    if not detail.has("source_word"):
+     continue
+    var source: String = detail.source_word
+    if not comparison_families.has(source):
+     comparison_families[source] = {}
+     comparison_families[source][source] = true
+    comparison_families[source][normalize_word(item.word)] = true
+    probe_words[source] = true
 
 func _index_ea_families() -> void:
  var families := {}

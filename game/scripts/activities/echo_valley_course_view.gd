@@ -574,6 +574,7 @@ func _show_mixed_form(id: String) -> void:
  _add_check_mode(modes, "Spelling on paper", ["spell"])
  modes.select(0)
  panel.body.add_child(modes)
+ _add_comparison_notice(modes, state.catalog.mixed_visits[id])
  _button("Start mixed Form A", _start_mixed.bind(id, "A", modes)).grab_focus()
  _button("Start mixed Form B", _start_mixed.bind(id, "B", modes))
 
@@ -666,6 +667,7 @@ func _choose_form(targets: Array, parent: String) -> void:
  panel.body.add_child(modes)
  if "F109" in targets:
   panel._label(panel.body, "Possessive punctuation is sampled only when spelling is selected.", 17, panel.MINT)
+ _add_comparison_notice(modes, {"A":targets,"B":targets})
  _button("Start course Form A", _start_form.bind("A", targets, modes)).grab_focus()
  _button("Start course Form B", _start_form.bind("B", targets, modes))
  if parent in ["course_focused", "course_applications"]:
@@ -674,6 +676,26 @@ func _choose_form(targets: Array, parent: String) -> void:
 func _add_check_mode(picker: OptionButton, title: String, directions: Array) -> void:
  picker.add_item(title)
  picker.set_item_metadata(picker.item_count - 1, directions)
+
+func _add_comparison_notice(picker: OptionButton, forms: Dictionary) -> void:
+ var notice: Label = panel._label(panel.body, "", 17, panel.MINT)
+ notice.name = "CourseComparisonHistory"
+ picker.item_selected.connect(_update_comparison_notice.bind(picker, forms, notice))
+ _update_comparison_notice(picker.selected, picker, forms, notice)
+
+func _update_comparison_notice(index: int, picker: OptionButton, forms: Dictionary, notice: Label) -> void:
+ var state: State = panel.journal.course
+ var messages := PackedStringArray()
+ for form: String in State.Catalog.FORMS:
+  for direction: String in picker.get_item_metadata(index):
+   var history := state.comparison_history(forms[form], form, direction)
+   var caption := "Form %s · %s" % [form, LABELS[direction]]
+   if history.exact:
+    messages.append(caption + " · An exact word already appeared")
+   if history.related:
+    messages.append(caption + " · A related word already appeared")
+ notice.text = "\n".join(messages)
+ notice.visible = not messages.is_empty()
 
 func _start_form(form: String, targets: Array, picker: OptionButton) -> void:
  _start(form, targets, picker.get_selected_metadata())
@@ -721,13 +743,20 @@ func _show_prompt(show_key := false, show_parts := false) -> void:
   panel._label(panel.body, "Rehearsal · This word has appeared before.", 17, panel.MINT)
  var focus: Button
  if show_key:
+  var context: String = item.context
+  var source: String = item.get("source_word", "")
+  if not source.is_empty() and source in state.catalog.tokens(context):
+   context = ("Use a familiar phrase that keeps the comparison word covered." if spelling
+    else "Ask what the word means in this sentence.")
   if spelling:
    panel._label(panel.body, item.word, 33, panel.GOLD)
-   panel._label(panel.body, item.context, 21)
+   panel._label(panel.body, context, 21)
   if state.catalog.focused_checks.has(item.lesson):
    if not spelling:
-    panel._label(panel.body, item.context, 18, panel.MINT)
+    panel._label(panel.body, context, 18, panel.MINT)
    panel._label(panel.body, state.catalog.focused_checks[item.lesson].criterion, 18, panel.MINT)
+   if not state.rehearsal(item) and state.has_related_exposure(item):
+    panel._label(panel.body, "A related word appeared earlier. Note any clue or support the learner used.", 17, panel.MINT)
    if ownership and state.open_ownership_key(item):
     focus = _show_ownership_key(state, item, written)
   elif state.catalog.observation_lessons.has(item.lesson):
@@ -1019,10 +1048,15 @@ func _show_turn_review(id: String, direction: String, turn: Dictionary, form: St
  if notes.get("response") is String:
   response.text = notes.response
  panel.body.add_child(response)
+ var source: String = turn.get("source_word", "")
+ if not source.is_empty():
+  var word_type: String = State.REVIEW_FIELDS[state.source_review_field(id)].label.to_lower()
+  panel._label(panel.body, "Ask for the %s from memory before showing the comparison." % word_type, 19, panel.MINT)
  var pickers := {}
- for field: String in state.review_fields(id, direction):
+ for field: String in state.review_fields(id, direction, source):
   var spec: Dictionary = State.REVIEW_FIELDS[field]
-  panel._label(panel.body, spec.label, 19)
+  var label: String = "Reading the target part" if field == "pronunciation" and not source.is_empty() else spec.label
+  panel._label(panel.body, label, 19)
   var picker := OptionButton.new()
   picker.name = "Review_" + field
   picker.custom_minimum_size.y = 42
