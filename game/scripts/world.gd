@@ -472,7 +472,7 @@ func _pond(terrain_at: Callable):
  for leaf in pads:
   var playable := leaf==lily_fly_pad
   stalk_tips.append(leaf.position+Vector3.UP*(.009 if playable else .002))
-  field_guide.add_plant(&"FragrantWaterLily",leaf.position,.05,leaf_radius if playable else leaf.scale.x)
+  field_guide.add_plant(WaterLily.SPECIES,leaf.position,.05,leaf_radius if playable else leaf.scale.x)
  var stalks := mesh_instance(WaterLily.stalks(stalk_tips,terrain_at),blossom_material,Vector3.ZERO) as MeshInstance3D
  stalks.name = "WaterLilyStalks"
  stalks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

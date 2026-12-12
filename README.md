@@ -274,8 +274,9 @@ northern blue flag on the banks. In both ponds, purple pickerelweed and
 broadleaf arrowhead rise from the shallows. Yellow-flowered spatterdock and
 small patches of common duckweed float at the surface. Wild celery forms
 ribbons you can swim through below it.
-The starter pond's fragrant water lilies have rounded pads with fine veins,
-reddish undersides, and white flowers above the surface.
+Fragrant water lilies have rounded pads with fine veins, reddish undersides,
+and white flowers above the surface. In the larger lake, they grow in scattered
+beds along the shore with open water between them.
 At frog height, look for the oak's branching roots disappearing into the
 soil, peeling birch bark, narrow cedar ridges, and veins on the leaves.
 The clearing's climbable trunks flare into roots near the ground. Cedar and

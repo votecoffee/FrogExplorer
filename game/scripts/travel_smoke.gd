@@ -413,6 +413,7 @@ func check_expanded_woodland(game) -> void:
   "The route and lakeshore contain all seven tree species and ten understory species")
  check_understory_variants(pond,understory)
  check_aquatic_plants(pond,expansion)
+ check_lake_water_lilies(pond,expansion)
  check_green_frog_life(pond,float(game.clock))
  check_field_guide(game,pond)
  var added_trees := [pond.Trees.MAPLE,pond.Trees.HEMLOCK,pond.Trees.CEDAR]
@@ -1628,6 +1629,61 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  check(beds.get_child_count()==2 and all_cohorts and beds.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Both ponds have five kinds of nonblocking shoreline and aquatic plants")
  check(correctly_rooted,"Aquatic plants grow at the right depths and leave the lily pad landing clear")
+
+func check_lake_water_lilies(pond: WoodlandWorld, expansion: Node3D) -> void:
+ var beds := expansion.get_node_or_null("AquaticPlants/WoodlandLake/WaterLilyBeds")
+ var placement: Dictionary = expansion.lake_lily_placements(pond.water_level_at)
+ var assembled := beds!=null and beds.get_child_count()==5
+ var floats := true
+ var headless := DisplayServer.get_name()=="headless"
+ var seen := {}
+ for name: String in pond.FieldGuide.PLANT_NAMES.values():
+  seen[name] = true
+ for name: String in pond.FieldGuide.FUNGUS_NAMES.values():
+  seen[name] = true
+ for name: String in pond.FieldGuide.ANIMAL_NAMES.values():
+  seen[name] = true
+ seen.erase("Fragrant water lily")
+ for label: StringName in placement:
+  var plan: Dictionary = placement[label]
+  var bed := beds.get_node_or_null(NodePath(label)) if beds else null
+  if not bed or plan.pads.is_empty() or plan.flowers.is_empty():
+   assembled = false
+   continue
+  var blooms := bed.get_node_or_null("Flowers") as MultiMeshInstance3D
+  assembled = assembled and blooms!=null and blooms.multimesh.instance_count==plan.flowers.size()
+  assembled = assembled and bed.has_node("RootedStalks") and bed.find_children("*","CollisionObject3D",true,false).is_empty()
+  var rendered_pads := 0
+  for variant in 3:
+   var batch := bed.get_node_or_null("Pads%d" % (variant+1)) as MultiMeshInstance3D
+   if not batch:
+    assembled = false
+    continue
+   rendered_pads += batch.multimesh.instance_count
+   if not headless:
+    for index in batch.multimesh.instance_count:
+     assembled = assembled and batch.multimesh.get_instance_transform(index).is_equal_approx(plan.pads[index*3+variant])
+  assembled = assembled and rendered_pads==plan.pads.size()
+  var sample: Transform3D = plan.pads[0]
+  assembled = assembled and pond.field_guide.nearest(sample.origin,pond.global_position,.08,seen)=="Fragrant water lily"
+  floats = floats and plan.shoots.size()==plan.pads.size()+plan.flowers.size()
+  for shoot: Dictionary in plan.shoots:
+   var root: Vector3 = shoot.root
+   var tip: Vector3 = shoot.tip
+   var bottom: Transform3D = expansion.terrain_pose(Vector2(root.x,root.z))
+   var surface := pond.water_level_at(tip.x,tip.z)
+   var shore: float = expansion.lake_radius(Vector2(tip.x,tip.z))
+   var grounded := absf(bottom.origin.y-root.y-.012)<.001 and root.y<-.30
+   var local_level := tip.y-surface
+   var at_surface := is_finite(surface) and local_level>.013 and local_level<.060
+   var in_shallows: bool = shore>expansion.LAKE_LILY_INNER_EDGE
+   if not (grounded and at_surface and in_shallows):
+    print("LAKE_LILY_CONTACT %s root=%s bed=%.3f freeboard=%.3f shore=%.3f" % [
+     label,root,bottom.origin.y,local_level,shore
+    ])
+   floats = floats and grounded and at_surface and in_shallows
+ check(assembled,"Five lake lily beds have instanced pads and blooms, field guide names and room to swim through")
+ check(floats,"Lake lilies float on the shallows with stalks anchored in the lakebed")
 
 func check_green_frog_life(pond: WoodlandWorld, scene_clock: float) -> void:
  var life := pond.frog_life

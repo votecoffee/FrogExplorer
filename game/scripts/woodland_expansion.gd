@@ -3,6 +3,7 @@ extends Node3D
 const LakeWildlife = preload("res://scripts/lake_wildlife.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
+const WaterLily = preload("res://scripts/woodland_water_lily.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
 const GroundCover = preload("res://scripts/woodland_ground_cover.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
@@ -19,6 +20,11 @@ const LAKE_RADII := Vector2(29, 24)
 const LAKE_EXTENT := LAKE_RADII * 1.16
 const LAKE_DEPTH := 7.12
 const LILY_LANDING_CLEARANCE := .64
+const LAKE_LILY_INNER_EDGE := .80
+const LILY_COVES := [
+ [&"WestInlet",3.16,8], [&"NorthBay",4.44,7], [&"EastCove",5.76,8],
+ [&"SouthShallows",1.15,7], [&"SouthwestBend",2.19,6]
+]
 const OAK_POINT := Vector2(24, -12.7)
 const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(37, -18)]
 
@@ -509,6 +515,110 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable) -> void:
   beds.add_child(waterbody)
   for species: StringName in Plants.AQUATIC_SPECIES:
    _batch(waterbody,species,meshes[species],layout[pool_name][species])
+ _lake_water_lilies(beds.get_node("WoodlandLake"),water_at)
+
+func _lake_water_lilies(lake: Node3D, water_at: Callable) -> void:
+ var leaf_material := WaterLily.leaf_material()
+ var flower_material := WaterLily.flower_material()
+ var leaves: Array[ArrayMesh] = []
+ for variant in 3:
+  var mesh := WaterLily.leaf(variant)
+  mesh.surface_set_material(0,leaf_material)
+  leaves.append(mesh)
+ var flower := WaterLily.blossom()
+ flower.surface_set_material(0,flower_material)
+ var beds := Node3D.new()
+ beds.name = "WaterLilyBeds"
+ lake.add_child(beds)
+ var layout := lake_lily_placements(water_at)
+ for label: StringName in layout:
+  var plants: Dictionary = layout[label]
+  if plants.shoots.is_empty():
+   continue
+  var bed := Node3D.new()
+  bed.name = label
+  beds.add_child(bed)
+  var pads: Array[Transform3D] = plants.pads
+  for variant in leaves.size():
+   var batch: Array[Transform3D] = []
+   for index in range(variant,pads.size(),leaves.size()):
+    batch.append(pads[index])
+   _batch(bed,StringName("Pads%d" % (variant+1)),leaves[variant],batch,WaterLily.SPECIES)
+  _batch(bed,&"Flowers",flower,plants.flowers,WaterLily.SPECIES)
+  var stalks := MeshInstance3D.new()
+  stalks.name = "RootedStalks"
+  stalks.mesh = WaterLily.rooted_stalks(plants.shoots)
+  stalks.material_override = flower_material
+  stalks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  bed.add_child(stalks)
+
+func lake_lily_placements(water_at: Callable) -> Dictionary:
+ var layout := {}
+ var seed_source := RandomNumberGenerator.new()
+ seed_source.seed = 1749071
+ for cove: Array in LILY_COVES:
+  var pads: Array[Transform3D] = []
+  var flowers: Array[Transform3D] = []
+  var shoots: Array[Dictionary] = []
+  var occupied: Array[Vector3] = []
+  var count: int = cove[2]
+  for cluster in count:
+   var angle: float = cove[1]+(float(cluster)-(count-1)*.5)*.028+seed_source.randf_range(-.011,.011)
+   var depth := seed_source.randf_range(.44,.92)
+   var at := shore_height_point(LAKE_CENTER,shoreline_at(angle),-depth)
+   var bottom := terrain_pose(at).origin
+   if bottom.y>-.30 or bottom.y<-1.17:
+    continue
+   var root := bottom-Vector3.UP*.012
+   var phase := seed_source.randf_range(0,TAU)
+   if cluster%3!=2:
+    var scale := seed_source.randf_range(.84,1.19)
+    var height := seed_source.randf_range(.033,.052)
+    for attempt in 4:
+     var heading := phase+.7+float(attempt)*2.39996
+     var flower_point := at+Vector2.from_angle(heading)*seed_source.randf_range(.36,.74)
+     var level := _lily_surface(flower_point,scale*.092,occupied,water_at)
+     if not is_finite(level):
+      continue
+     var tip := Vector3(flower_point.x,level+height,flower_point.y)
+     var basis := Basis(Vector3.UP,heading).scaled_local(Vector3.ONE*scale)
+     flowers.append(Transform3D(basis,tip))
+     shoots.append({"root":root,"tip":tip})
+     occupied.append(Vector3(flower_point.x,scale*.092,flower_point.y))
+     break
+   for leaf in seed_source.randi_range(5,8):
+    var spread := seed_source.randf_range(.14,.83)
+    var point := at+Vector2.from_angle(phase+leaf*2.39996)*spread
+    var radius := seed_source.randf_range(.092,.173)
+    var level := _lily_surface(point,radius*1.04,occupied,water_at)
+    if is_finite(level):
+     var y := level+seed_source.randf_range(.015,.023)
+     var place := Vector3(point.x,y,point.y)
+     var basis := Basis(Vector3.UP,seed_source.randf_range(0,TAU)).scaled_local(Vector3(radius,1,radius))
+     pads.append(Transform3D(basis,place))
+     shoots.append({"root":root,"tip":place+Vector3.UP*.002})
+     occupied.append(Vector3(point.x,radius,point.y))
+  layout[cove[0]] = {"pads":pads,"flowers":flowers,"shoots":shoots}
+ return layout
+
+func _lily_surface(point: Vector2, radius: float, occupied: Array[Vector3], water_at: Callable) -> float:
+ if lake_radius(point)<=LAKE_LILY_INNER_EDGE:
+  return -INF
+ for nearby in occupied:
+  if point.distance_to(Vector2(nearby.x,nearby.z))<radius+nearby.y-.03:
+   return -INF
+ var world := to_global(Vector3(point.x,0,point.y))
+ var level: float = water_at.call(world.x,world.z)-global_position.y
+ if not is_finite(level):
+  return -INF
+ # Reject a leaf if its edge would cross the shallows onto dry ground.
+ for index in 8:
+  var rim := point+Vector2.from_angle(index*TAU/8)*radius
+  var edge := to_global(Vector3(rim.x,0,rim.y))
+  var surface: float = water_at.call(edge.x,edge.z)-global_position.y
+  if not is_finite(surface) or terrain_pose(rim).origin.y>surface-.035:
+   return -INF
+ return level
 
 func aquatic_placements(pond_bank: Callable, water_at: Callable) -> Dictionary:
  var layout := {}

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Forms = preload("res://scripts/woodland_forms.gd")
+const SPECIES := &"FragrantWaterLily"
 const LANDING_RADIUS := .28
 const LANDING_LEAF_RADIUS := .325
 const SECTORS := 64
@@ -116,7 +117,16 @@ static func stalks(tops: PackedVector3Array, terrain_at: Callable) -> ArrayMesh:
   if tip.y-contact.origin.y<.035:
    continue
   var root := contact.origin-Vector3.UP*.012
-  var curve := root.lerp(tip,.52)+Vector3(.08*sin(index),0,.059*cos(index))
-  Forms.tube(surface,[root,root.lerp(curve,.55),curve,curve.lerp(tip,.61),tip],
-   [.0069,.0064,.0054,.0048,.0042],Color("#655d39").lerp(Color("#536440"),.5+.5*sin(index*2.3)),7)
+  _stalk(surface,root,tip,index)
  return Forms.finish(surface)
+
+static func rooted_stalks(shoots: Array[Dictionary]) -> ArrayMesh:
+ var surface := Forms.start()
+ for index in shoots.size():
+  _stalk(surface,shoots[index].root,shoots[index].tip,index)
+ return Forms.finish(surface)
+
+static func _stalk(surface: SurfaceTool, root: Vector3, tip: Vector3, index: int) -> void:
+ var curve := root.lerp(tip,.52)+Vector3(.08*sin(index),0,.059*cos(index))
+ Forms.tube(surface,[root,root.lerp(curve,.55),curve,curve.lerp(tip,.61),tip],
+  [.0069,.0064,.0054,.0048,.0042],Color("#655d39").lerp(Color("#536440"),.5+.5*sin(index*2.3)),7)
