@@ -113,12 +113,22 @@ for [white-tailed deer](https://mdc.mo.gov/discover-nature/field-guide/white-tai
 and [belted kingfisher](https://www.allaboutbirds.org/guide/Belted_Kingfisher/lifehistory).
 The revised doe silhouette also uses a [U.S. Fish and Wildlife Service field photo](https://www.fws.gov/media/white-tailed-deer-16).
 
-The playable golden retriever is an original procedural model and rig. The
-coat, head and limb proportions use the [Golden Retriever Club of America breed standard](https://grca.org/about-grca/akc-breed-standard/).
-The revised model also uses the [GRCA illustrated study guide](https://grca.org/wp-content/uploads/2017/09/GRCA-Study-Guide-2017pdf.pdf)
-and the [VDH's breed photos](https://welpen.vdh.de/hunderassen/rasselexikon/ergebnis/golden-retriever) as visual references.
+The playable golden retriever uses the credited coat mesh and an authored
+skeleton with separate lumbar, pelvic, forearm, wrist, stifle, hock, jaw,
+ear and tail joints.
+The limb placement uses the [Golden Retriever Club of America breed standard](https://grca.org/about-grca/akc-breed-standard/)
+and its [illustrated study guide](https://grca.org/wp-content/uploads/2017/09/GRCA-Study-Guide-2017pdf.pdf).
+
+["Realistic Golden Retriever – 3D Dog Model"](https://skfb.ly/pMwpz)
+by EllX6 is licensed under [Creative Commons Attribution](http://creativecommons.org/licenses/by/4.0/).
+FrogExplorer reduced the mesh and textures, aligned its stance, adjusted the
+material for real-time rendering, and added skin weights and a skeleton.
+The adapted mesh is bundled as `game/assets/woodland/golden_retriever.glb`.
+The Blender conversion script is `scripts/animals/build_golden_retriever.py`.
 The walk and trot use footfall timings informed by [canine locomotion research](https://doi.org/10.1371/journal.pone.0133936).
 The jump uses forelimb extension and flexion cues from [canine jump biomechanics](https://pubmed.ncbi.nlm.nih.gov/32098886/).
+The retriever's head sweep and closed-mouth sniff draw on
+[observations of dogs locating a scent](https://pmc.ncbi.nlm.nih.gov/articles/PMC10902392/).
 The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
 
 The new woodland visitors use authored models or procedural sprites. References

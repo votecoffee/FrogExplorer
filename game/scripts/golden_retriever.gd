@@ -1,22 +1,43 @@
 extends "res://scripts/woodland_animal_rig.gd"
 
-const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
-const GOLD := Color("#c38a4e")
-const CREAM := Color("#e2b982")
-const MUZZLE := Color("#272023")
+const COAT = preload("res://assets/woodland/golden_retriever.glb")
 const CALL_DURATION := .45
 const PLAY_DURATION := .90
 const PAW_HEIGHT := .032
 const TOUCHDOWN_POSE := .84
+const TORSO_AT := Vector3(0,.53,.12)
+const LOIN_AT := Vector3(.006,.477,.097)
+const PELVIS_AT := Vector3(.013,.463,.286)
+const NECK_AT := Vector3(-.012,.514,-.190)
+const HEAD_AT := Vector3(-.025,.617,-.268)
+const HEAD_FORWARD := Vector3(-.6197,0,-.7848)
+const HEAD_YAW := -.53
+
+# Landmarks in the downloaded mesh's normalized bind pose. The four paws have
+# slightly different placements in the source stance.
+const LANDMARKS := [
+ [Vector3(-.094,.445,-.271),Vector3(-.086,.239,-.194),Vector3(-.097,.075,-.177),Vector3(-.102,.032,-.266)],
+ [Vector3(.114,.447,-.237),Vector3(.132,.240,-.146),Vector3(.130,.075,-.132),Vector3(.103,.032,-.197)],
+ [Vector3(-.094,.449,.289),Vector3(-.090,.273,.248),Vector3(-.114,.133,.333),Vector3(-.121,.032,.289)],
+ [Vector3(.123,.467,.357),Vector3(.102,.279,.307),Vector3(.108,.131,.391),Vector3(.122,.032,.370)],
+]
+
+enum { TORSO, LOIN, PELVIS, NECK, SKULL, JAW, LEFT_EAR, RIGHT_EAR, TAIL_BASE, TAIL_MIDDLE, TAIL_TIP }
+
+static var skinned_coat: ArrayMesh
 
 var head: Node3D
+var neck: Node3D
 var jaw: Node3D
-var tongue: MeshInstance3D
 var tail: Node3D
 var body: Node3D
+var loin: Node3D
+var pelvis: Node3D
 var limb_skeleton: Skeleton3D
+var coat: MeshInstance3D
 var ears: Array[Node3D] = []
 var legs: Array[Dictionary] = []
+var controls: Array[Node3D] = []
 var clock := 0.0
 var gait := 0.0
 var paddling := 0.0
@@ -25,240 +46,140 @@ var last_yaw := NAN
 
 func build_model() -> void:
  name = "GoldenRetriever"
- oval.radial_segments = 18
- oval.rings = 9
- body = _pivot(self,Vector3(0,.53,.12))
- var coat := _coat(1.16)
- # Deep forechest at the elbow, with the abdomen rising toward the short loin.
- var torso := _smooth_profile([
-  Vector4(-.597,.112,.043,.045),Vector4(-.548,.096,.096,.097),
-  Vector4(-.496,.045,.119,.133),Vector4(-.437,-.012,.128,.161),
-  Vector4(-.378,-.055,.145,.177),Vector4(-.302,-.079,.160,.190),
-  Vector4(-.195,-.082,.157,.172),Vector4(-.071,-.073,.145,.157),
-  Vector4(.049,-.065,.116,.136),Vector4(.132,-.064,.125,.135),
-  Vector4(.217,-.072,.144,.145),Vector4(.291,-.073,.128,.128),
-  Vector4(.361,-.078,.091,.097),Vector4(.402,-.079,.050,.059),Vector4(.428,-.072,.005,.010)
- ])
- Meshes.loft(body,torso,GOLD,CREAM,coat,40)
- _chest_feathering(torso)
- _build_head()
- tail = _pivot(body,Vector3(0,.033,.315))
- Meshes.furred_tail(tail,[
-  Vector4(-.049,-.014,.039,.038),Vector4(.017,-.012,.041,.042),
-  Vector4(.103,-.027,.044,.056),Vector4(.192,-.038,.047,.067),
-  Vector4(.285,-.047,.043,.062),Vector4(.374,-.046,.031,.045),
-  Vector4(.457,-.035,.015,.023),Vector4(.511,-.022,.001,.002)
- ],GOLD.darkened(.12),CREAM,CREAM.lightened(.12),.023,380)
- _build_legs(coat)
-
-static func _coat(density: float) -> ShaderMaterial:
- var material := Meshes.material(Meshes.FUR,false,density)
- material.set_shader_parameter("retriever_coat",true)
- return material
-
-static func _smooth_profile(profile: Array[Vector4]) -> Array[Vector4]:
- # Keep ring spacing monotonic while rounding the contours between authored sections.
- var result: Array[Vector4] = []
- for index in profile.size()-1:
-  var a := profile[maxi(0,index-1)]
-  var b := profile[index]
-  var c := profile[index+1]
-  var d := profile[mini(index+2,profile.size()-1)]
-  for step in 3:
-   var t := float(step)/3.0
-   var ring := b.cubic_interpolate(c,a,d,t)
-   ring.x = lerpf(b.x,c.x,t)
-   ring.z = maxf(.001,ring.z)
-   ring.w = maxf(.001,ring.w)
-   result.append(ring)
- result.append(profile[-1])
- return result
-
-func _chest_feathering(torso: Array[Vector4]) -> void:
- var fringe := Forms.start()
- var random := RandomNumberGenerator.new()
- random.seed = 399
- for index in 410:
-  var row := random.randi_range(7,torso.size()-5)
-  var ring := torso[row].lerp(torso[row+1],random.randf())
-  var angle := random.randf_range(1.77,4.51)
-  var under := maxf(0.0,-cos(angle))
-  var ruff := (1.0-smoothstep(-.40,-.19,ring.x))*smoothstep(-.57,-.46,ring.x)
-  var length := (.011+.067*ruff+.025*under)*random.randf_range(.48,1.0)
-  var normal := Vector3(sin(angle),cos(angle),0.0)
-  var root := Vector3(ring.z*normal.x,ring.y+ring.w*normal.y,ring.x)-normal*.006
-  var crosswise := Vector3(cos(angle),-sin(angle),0)*random.randf_range(.002,.006)
-  var strand := Vector3(normal.x*.15,-.68,lerpf(.65,.27,ruff))
-  var tip := root+length*strand
-  var tone := GOLD.lerp(CREAM,smoothstep(.0,.85,under)).darkened(random.randf_range(-.11,.18))
-  fringe.set_normal(normal)
-  fringe.set_color(tone)
-  fringe.add_vertex(root-crosswise)
-  fringe.add_vertex(root+crosswise)
-  fringe.set_color(tone.lerp(CREAM,.32))
-  fringe.add_vertex(tip)
- fringe.index()
- var mesh := MeshInstance3D.new()
- mesh.mesh = fringe.commit()
- mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- var material := StandardMaterial3D.new()
- material.vertex_color_use_as_albedo = true
- material.cull_mode = BaseMaterial3D.CULL_DISABLED
- material.roughness = .82
- mesh.material_override = material
- body.add_child(mesh)
-
-func _build_head() -> void:
- head = _pivot(body,Vector3(0,.111,-.515))
- var short_coat := _coat(1.56)
- # Keep the foreface deep and only slightly narrower at the nose than at the stop.
- Meshes.loft(head,_smooth_profile([
-  Vector4(-.235,-.001,.046,.032),Vector4(-.217,-.002,.060,.043),
-  Vector4(-.185,-.002,.066,.047),Vector4(-.141,-.002,.071,.049),
-  Vector4(-.113,.003,.079,.056),Vector4(-.086,.022,.095,.070),
-  Vector4(-.050,.027,.110,.079),Vector4(-.006,.029,.115,.080),
-  Vector4(.036,.026,.111,.075),Vector4(.071,.020,.092,.061),
-  Vector4(.104,.012,.056,.039),Vector4(.126,.004,.012,.011)
- ]),GOLD.lightened(.075),CREAM,short_coat,48)
- var nose_surface := StandardMaterial3D.new()
- nose_surface.vertex_color_use_as_albedo = true
- nose_surface.roughness = .36
- Meshes.loft(head,_smooth_profile([
-  Vector4(-.261,.004,.002,.004),Vector4(-.258,.002,.030,.019),
-  Vector4(-.251,.001,.049,.024),Vector4(-.239,.001,.059,.030),
-  Vector4(-.222,.003,.051,.028),Vector4(-.206,.006,.021,.013)
- ]),MUZZLE.lightened(.09),MUZZLE,nose_surface,32,.86)
- jaw = _pivot(head,Vector3(0,-.037,-.040))
- Meshes.loft(jaw,_smooth_profile([
-  Vector4(-.193,-.004,.016,.005),Vector4(-.175,-.008,.046,.011),
-  Vector4(-.125,-.012,.059,.016),Vector4(-.064,-.019,.071,.024),
-  Vector4(.024,-.019,.078,.030),Vector4(.066,-.021,.066,.023),Vector4(.090,-.023,.024,.010)
- ]),GOLD.lerp(CREAM,.36),CREAM,short_coat,32)
- _piece(jaw,Color("#39272a"),Vector3(0,-.007,-.094),Vector3(.086,.013,.171))
- tongue = _piece(jaw,Color("#b45f6a"),Vector3(0,-.005,-.145),Vector3(.056,.018,.105))
- tongue.hide()
- var facial_detail := Forms.start()
- for side: float in [-1.0,1.0]:
-  _build_eye(side)
-  _piece(head,Color("#140e11"),Vector3(side*.027,-.007,-.253),Vector3(.018,.010,.007)).rotation.y = side*.32
-  Forms.tube(facial_detail,[
-   Vector3(side*.020,-.031,-.239),Vector3(side*.047,-.034,-.219),
-   Vector3(side*.058,-.035,-.185),Vector3(side*.064,-.037,-.146),
-   Vector3(side*.071,-.041,-.111),Vector3(side*.074,-.044,-.087)
-  ],[.0010,.0013,.0017,.0017,.0018,.0007],Color("#543628"),8)
-  var ear := _pivot(head,Vector3(side*.104,.058,.010))
-  Meshes.loft(ear,_smooth_profile([
-   Vector4(-.021,-.009,.020,.012),Vector4(.007,-.003,.039,.017),
-   Vector4(.040,.008,.048,.018),Vector4(.077,.014,.052,.015),
-   Vector4(.118,.011,.049,.013),Vector4(.151,.003,.037,.011),
-   Vector4(.177,-.002,.029,.009),Vector4(.190,-.006,.016,.006),Vector4(.196,-.009,.003,.002)
-  ]),GOLD.darkened(.16),GOLD.darkened(.24),_coat(.94),28)
-  ears.append(ear)
- _colored_detail(head,facial_detail)
- _pose_head(0.0,0.0,0.0,0.0)
-
-func _build_eye(side: float) -> void:
- var pivot := _pivot(head,Vector3(side*.090,.046,-.088))
- pivot.basis = Basis.looking_at(-Vector3(side*.74,.13,-.66))
- var eyeball := _piece(pivot,Color("#291c17"),Vector3(0,0,-.001),Vector3(.037,.026,.023))
- var glossy := StandardMaterial3D.new()
- glossy.albedo_color = Color("#3b2519")
- glossy.roughness = .23
- eyeball.material_override = glossy
- _piece(pivot,Color("#171216"),Vector3(side*.002,.001,.009),Vector3(.014,.019,.006))
- _piece(pivot,Color("#b8a98f"),Vector3(side*.004,.004,.012),Vector3.ONE*.0024)
- var rim := Forms.start()
- for half: float in [-1.0,1.0]:
-  var edge := PackedVector3Array()
-  var size := PackedFloat32Array()
-  for index in 9:
-   var t := float(index)/8.0
-   edge.append(Vector3((t-.5)*.040,half*sin(t*PI)*(.012 if half>0.0 else .009)-side*(t-.5)*.006,
-    .004+.008*sin(t*PI)))
-   size.append(.0012+.0018*sin(t*PI))
-  Forms.tube(rim,edge,size,Color("#633d25") if half>0.0 else Color("#493024"),8)
- _colored_detail(pivot,rim,.77)
-
-func _build_legs(coat: ShaderMaterial) -> void:
  limb_skeleton = Skeleton3D.new()
- limb_skeleton.name = "LimbRig"
+ limb_skeleton.name = "RetrieverSkeleton"
  add_child(limb_skeleton)
- for rear: bool in [false,true]:
-  for side: float in [-1.0,1.0]:
-   var socket := Vector3(side*(.093 if rear else .105),-.094,.217 if rear else -.339)
-   var endpoint := Vector3(side*(.109 if rear else .115),PAW_HEIGHT,.337 if rear else -.267)
-   var foot := _pivot(self,endpoint)
-   Meshes.loft(foot,_smooth_profile([
-    Vector4(-.078,-.012,.007,.009),Vector4(-.067,-.010,.027,.017),Vector4(-.045,-.005,.036,.025),
-    Vector4(-.014,.001,.033,.030),Vector4(.009,.012,.026,.031),Vector4(.031,.013,.021,.027),
-    Vector4(.043,.009,.005,.012)
-   ]),GOLD.lightened(.09),CREAM,coat,26,.82)
-   for toe in 4:
-    var offset := (float(toe)-1.5)*.0145
-    var front := -.069+.45*absf(offset)
-    _piece(foot,GOLD.lightened(.10),Vector3(offset,-.010,front),Vector3(.016,.028,.027))
-    _piece(foot,Color("#766049"),Vector3(offset,-.013,front-.014),Vector3(.006,.007,.009))
-   var leg := {"rear":rear,"side":side,"socket":socket,"rest":endpoint,"paw":foot,
-    "contact":Vector3.INF,"normal":Vector3.UP,"stance":true}
-   leg.bone = limb_skeleton.get_bone_count()
-   limb_skeleton.add_bone("UpperLeg%d"%legs.size())
-   limb_skeleton.add_bone("LowerLeg%d"%legs.size())
-   legs.append(leg)
-   var rest := _leg_anchors(leg,endpoint)
-   limb_skeleton.set_bone_rest(leg.bone,_leg_frame(rest[0],rest[1]))
-   limb_skeleton.set_bone_rest(leg.bone+1,_leg_frame(rest[1],rest[2]))
-   leg.skin_mesh = _build_leg_skin(leg,rest,coat)
+ body = _bind_control(self,"Torso",TORSO_AT,-1)
+ loin = _bind_control(body,"Lumbar",LOIN_AT-TORSO_AT,TORSO)
+ pelvis = _bind_control(loin,"Pelvis",PELVIS_AT-LOIN_AT,LOIN)
+ neck = _bind_control(body,"Neck",NECK_AT-TORSO_AT,TORSO)
+ head = _bind_control(neck,"Skull",HEAD_AT-NECK_AT,NECK)
+ jaw = _bind_control(head,"Mandible",Vector3(-.060,.622,-.314)-HEAD_AT,SKULL)
+ jaw.rotation.y = .67
+ limb_skeleton.set_bone_rest(JAW,jaw.transform)
+ ears.append(_bind_control(head,"LeftPinna",Vector3(-.108,.692,-.350)-HEAD_AT,SKULL))
+ ears.append(_bind_control(head,"RightPinna",Vector3(.019,.699,-.258)-HEAD_AT,SKULL))
+ var tail_base := Vector3(-.004,.524,.367)
+ var tail_middle := Vector3(-.055,.597,.482)
+ tail = _bind_control(pelvis,"TailBase",tail_base-PELVIS_AT,PELVIS)
+ var mid := _bind_control(tail,"TailMiddle",tail_middle-tail_base,TAIL_BASE)
+ _bind_control(mid,"TailTip",Vector3(-.052,.730,.438)-tail_middle,TAIL_MIDDLE)
+ _build_legs()
  limb_skeleton.reset_bone_poses()
- var skin := limb_skeleton.create_skin_from_rest_transforms()
- for leg in legs:
-  var mesh: MeshInstance3D = leg.skin_mesh
-  mesh.skeleton = mesh.get_path_to(limb_skeleton)
-  mesh.skin = skin
+ _build_coat()
+ _pose_head(0.0,0.0,0.0,0.0)
+ _sync_control_bones()
 
-func _build_leg_skin(leg: Dictionary, rest: PackedVector3Array, coat: ShaderMaterial) -> MeshInstance3D:
- # In this profile z=0 is the shoulder or hip, z=1 the elbow or stifle, and z=2 the paw.
- var profile: Array[Vector4]
- if leg.rear:
-  profile = [
-   Vector4(-.19,.000,.029,.041),Vector4(.05,.007,.074,.087),Vector4(.28,.007,.071,.088),
-   Vector4(.54,.012,.056,.073),Vector4(.82,.005,.044,.054),Vector4(1.00,.001,.034,.040),
-   Vector4(1.22,.002,.028,.036),Vector4(1.49,.002,.023,.028),Vector4(1.70,.000,.020,.024),
-   Vector4(1.89,.000,.019,.020),Vector4(2.05,.000,.019,.018)
-  ]
- else:
-  profile = [
-   Vector4(-.24,.004,.023,.035),Vector4(.02,.005,.059,.072),Vector4(.30,.009,.055,.064),
-   Vector4(.61,.007,.046,.051),Vector4(.87,.005,.037,.040),Vector4(1.04,.004,.029,.032),
-   Vector4(1.28,.002,.022,.028),Vector4(1.56,.001,.019,.024),Vector4(1.81,.000,.020,.021),
-   Vector4(2.05,.000,.021,.020)
-  ]
- var mesh := Meshes.loft(self,_smooth_profile(profile),GOLD,GOLD.lerp(CREAM,.52),coat,26)
- var arrays := mesh.mesh.surface_get_arrays(0)
- var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
- var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
- var bones := PackedInt32Array()
- var weights := PackedFloat32Array()
- var upper := _leg_frame(rest[0],rest[1]).basis
- var lower := _leg_frame(rest[1],rest[2]).basis
- for index in vertices.size():
-  var point := vertices[index]
-  var weight := smoothstep(.74,1.25,point.z)
-  var frame := upper.slerp(lower,weight)
-  var center := rest[0].lerp(rest[1],point.z) if point.z<1.0 else rest[1].lerp(rest[2],point.z-1.0)
-  vertices[index] = center+frame*Vector3(point.x,point.y,0)
-  var normal := normals[index]
-  normal.z /= lerpf(rest[0].distance_to(rest[1]),rest[1].distance_to(rest[2]),weight)
-  normals[index] = (frame*normal).normalized()
-  bones.append_array([leg.bone,leg.bone+1,0,0])
-  weights.append_array([1.0-weight,weight,0.0,0.0])
- arrays[Mesh.ARRAY_VERTEX] = vertices
- arrays[Mesh.ARRAY_NORMAL] = normals
- arrays[Mesh.ARRAY_BONES] = bones
- arrays[Mesh.ARRAY_WEIGHTS] = weights
- var skinned := ArrayMesh.new()
- skinned.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
- mesh.mesh = skinned
- return mesh
+func _bind_control(parent: Node3D, label: String, at: Vector3, parent_index: int) -> Node3D:
+ var control := _pivot(parent,at)
+ control.name = label
+ var index := limb_skeleton.get_bone_count()
+ limb_skeleton.add_bone(label)
+ limb_skeleton.set_bone_parent(index,parent_index)
+ limb_skeleton.set_bone_rest(index,control.transform)
+ controls.append(control)
+ return control
+
+func _build_legs() -> void:
+ for index in LANDMARKS.size():
+  var rest := PackedVector3Array(LANDMARKS[index])
+  var rear := index>=2
+  var side := -1.0 if index%2==0 else 1.0
+  var foot := _pivot(self,rest[3])
+  var prefix := "Left" if side<0.0 else "Right"
+  foot.name = prefix+("HindFootControl" if rear else "ForeFootControl")
+  var leg := {
+   "rear":rear,"side":side,"socket":rest[0]-(PELVIS_AT if rear else TORSO_AT),"rest":rest[3],"paw":foot,
+   "contact":Vector3.INF,"normal":Vector3.UP,"stance":true,"bone":limb_skeleton.get_bone_count(),
+   "ankle_offset":rest[2]-rest[3],"pole":(rest[1]-rest[0]).slide((rest[2]-rest[0]).normalized()).normalized(),
+   "lengths":Vector2(rest[0].distance_to(rest[1]),rest[1].distance_to(rest[2])),
+  }
+  var labels := ["Femur","Tibia","Hock","HindPaw"] if rear else ["Humerus","Forearm","Carpus","ForePaw"]
+  for joint in labels.size():
+   limb_skeleton.add_bone(prefix+labels[joint])
+   var girdle := PELVIS if rear else TORSO
+   limb_skeleton.set_bone_parent(leg.bone+joint,girdle if joint==0 else leg.bone+joint-1)
+  legs.append(leg)
+  _set_leg_chain(leg,rest,Basis.IDENTITY,true)
+
+func _build_coat() -> void:
+ if skinned_coat==null:
+  var source := COAT.instantiate()
+  var original := source as MeshInstance3D
+  if original==null:
+   original = source.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+  var arrays := original.mesh.surface_get_arrays(0)
+  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var bones := PackedInt32Array()
+  var weights := PackedFloat32Array()
+  for vertex in vertices:
+   _bind_vertex(vertex,bones,weights)
+  arrays[Mesh.ARRAY_BONES] = bones
+  arrays[Mesh.ARRAY_WEIGHTS] = weights
+  skinned_coat = ArrayMesh.new()
+  skinned_coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+  skinned_coat.surface_set_material(0,original.mesh.surface_get_material(0))
+  source.free()
+ coat = MeshInstance3D.new()
+ coat.name = "SkinnedRetriever"
+ coat.mesh = skinned_coat
+ coat.extra_cull_margin = .25
+ add_child(coat)
+ coat.skeleton = coat.get_path_to(limb_skeleton)
+ coat.skin = limb_skeleton.create_skin_from_rest_transforms()
+
+func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
+ var height := point.y
+ var depth := point.z
+ var tail_mass := smoothstep(.348,.44,depth)*smoothstep(.447,.572,height)
+ if tail_mass>0.0:
+  var raised := smoothstep(.521,.618,height)+smoothstep(.646,.736,height)
+  var joint := mini(floori(raised),1)
+  var blend := raised-joint
+  bones.append_array([PELVIS,TAIL_BASE+joint,TAIL_BASE+joint+1,0])
+  weights.append_array([1.0-tail_mass,tail_mass*(1.0-blend),tail_mass*blend,0.0])
+  return
+
+ var torso_station := smoothstep(0.0,.154,depth)+smoothstep(.163,.330,depth)
+ var torso_joint := mini(floori(torso_station),1)
+ var torso_blend := torso_station-torso_joint
+ var limb := (2 if depth>.037 else 0)+(1 if point.x>0.0 else 0)
+ var fore := limb<2
+ var side_reach := smoothstep(.016,.105,absf(point.x))
+ var end_reach := smoothstep(.043,.147,absf(depth-.037))
+ var limb_mass := ((1.0-smoothstep(.25,.449 if fore else .461,height))*
+  maxf(side_reach,1.0-smoothstep(.170,.270,height))*end_reach)
+ if limb_mass>.0:
+  var rest: Array = LANDMARKS[limb]
+  var elbow := 1.0-smoothstep(rest[1].y-.056,rest[1].y+.049,height)
+  var ankle := 1.0-smoothstep(rest[2].y-.034,rest[2].y+.037,height)
+  var toes := 1.0-smoothstep(.018,.060,height)
+  var station := elbow+ankle+toes
+  var joint := mini(floori(station),2)
+  var blend := station-joint
+  var first: int = legs[limb].bone+joint
+  var upper_share := 1.0-limb_mass
+  bones.append_array([torso_joint,torso_joint+1,first,first+1])
+  weights.append_array([upper_share*(1.0-torso_blend),upper_share*torso_blend,limb_mass*(1.0-blend),limb_mass*blend])
+  return
+
+ if depth>0.0:
+  bones.append_array([torso_joint,torso_joint+1,0,0])
+  weights.append_array([1.0-torso_blend,torso_blend,0.0,0.0])
+  return
+
+ var from_head := point-HEAD_AT
+ var muzzle := from_head.dot(HEAD_FORWARD)
+ var lateral := from_head.dot(Vector3(-HEAD_FORWARD.z,0,HEAD_FORWARD.x))
+ var skull := smoothstep(.0,.078,height-.553+.31*maxf(muzzle,0.0))*smoothstep(.14,.275,-depth)
+ var neck := smoothstep(.43,.595,height)*smoothstep(.125,.275,-depth)*(1.0-skull)
+ var jaw_mass := smoothstep(.064,.161,muzzle)*(1.0-smoothstep(.619,.655,height))*smoothstep(.559,.605,height)
+ var ear_mass := (smoothstep(.063,.115,absf(lateral))*(1.0-smoothstep(.018,.107,muzzle))*
+  smoothstep(.557,.615,height)*(1.0-smoothstep(.678,.750,height)))
+ var accent := JAW if jaw_mass>=ear_mass else LEFT_EAR if lateral<0.0 else RIGHT_EAR
+ var detail := skull*maxf(jaw_mass,ear_mass)
+ bones.append_array([TORSO,NECK,SKULL,accent])
+ weights.append_array([1.0-skull-neck,neck,skull-detail,detail])
 
 func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
           action: String, remaining: float, swim_pose: Vector3, floor_probe := Callable(), jump_sample := 0.0) -> void:
@@ -283,6 +204,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   gait = fposmod(gait+step_speed*delta*TAU/cycle_length,TAU)
  var bark := 0.0
  var sniff := 0.0
+ var search := 0.0
  var bow := 0.0
  if remaining>0.0:
   match action:
@@ -290,23 +212,26 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
     var elapsed := CALL_DURATION-remaining
     bark = smoothstep(0.0,.035,elapsed)*(1.0-smoothstep(.11,.28,elapsed))
    "Wildlife_Feed":
-    sniff = sin(clampf(remaining/CALL_DURATION,0.0,1.0)*PI)
+    search = 1.0-clampf(remaining/CALL_DURATION,0.0,1.0)
+    sniff = smoothstep(0.0,.20,search)*(1.0-smoothstep(.76,1.0,search))
    "Wildlife_Play":
     var elapsed := PLAY_DURATION-remaining
     bow = smoothstep(0.0,.20,elapsed)*(1.0-smoothstep(.55,PLAY_DURATION,elapsed))
  bow *= 1.0-stride if not swimming else 0.0
+ sniff *= 1.0-.56*stride if not swimming else 0.0
  var swim_angle := swim_pose.x*TAU
- body.position.y = .53+.004*sin(clock*5.0)*(1.0-stride)
- body.rotation.x = -.32*bow+.013*cos(gait*2.0)*stride
+ body.position.y = .53+.004*sin(clock*5.0)*(1.0-stride)-.016*sniff
+ body.rotation.x = -.32*bow+.013*cos(gait*2.0)*stride-.045*sniff
  body.rotation.z = .036*sin(gait)*stride*(1.0-trot_blend)+.018*turn_rate*stride
  if swimming:
   body.position.y += .008*cos(swim_angle*2.0)*paddling
   body.rotation.x = .10+.026*sin(swim_angle*2.0)*paddling
   body.rotation.z = .02*sin(swim_angle)*paddling
- _pose_head(bark,sniff,bow,stride)
+ _pose_head(bark,sniff,bow,stride,search)
  head.rotation.z = -.62*body.rotation.z
- tail.rotation.y = sin(clock*8.0)*(.16+.23*bow+.12*stride)-.083*turn_rate*stride
- tail.rotation.x = -.09*bark+.065*cos(clock*8.0)
+ tail.rotation.y = sin(clock*8.0)*(.16+.23*bow+.12*stride-.055*sniff)-.083*turn_rate*stride
+ tail.rotation.x = -.09*bark+.065*cos(clock*8.0)+.055*sniff
+ _sync_control_bones()
  for leg in legs:
   var rear: bool = leg.rear
   var side: float = leg.side
@@ -343,6 +268,7 @@ func _pose_bound(sample: float, airborne: bool, floor_probe: Callable) -> void:
  tail.rotation.y = .025*sin(clock*6.0)
  for ear in ears:
   ear.rotate_object_local(Vector3.RIGHT,.22*push+.14*tuck-.17*compression)
+ _sync_control_bones()
  for leg in legs:
   var rear: bool = leg.rear
   var target: Vector3 = leg.rest
@@ -416,38 +342,72 @@ func release_footholds() -> void:
  for leg in legs:
   leg.contact = Vector3.INF
 
-func _pose_head(bark: float, sniff: float, bow: float, stride: float) -> void:
- head.rotation.x = .15*bark-.25*sniff+.13*bow+.035*sin(gait)*stride
- head.rotation.y = .051*sin(clock*3.4)*(1.0-stride)+.14*sniff*sin(clock*15.0)
- jaw.rotation.x = -.37*bark-.13*stride
- tongue.visible = stride>.61 or bark>.31
+func _pose_head(bark: float, sniff: float, bow: float, stride: float, search: float = 0.0) -> void:
+ var sweep := sin(TAU*(search-.11))*sniff
+ var breath := sin(5.0*TAU*search*CALL_DURATION)*sniff
+ neck.rotation = Vector3(-.21*sniff+.055*bark,.18*sweep,.021*sweep)
+ head.rotation.x = .15*bark-.26*sniff+.13*bow+.035*sin(gait)*stride+.024*breath
+ head.rotation.y = HEAD_YAW+.051*sin(clock*3.4)*(1.0-stride)*(1.0-sniff)+.21*sweep
+ jaw.rotation.x = -.37*bark-.13*stride*(1.0-sniff)+.043*sniff
  for index in ears.size():
   var side := -1.0 if index==0 else 1.0
-  var drape := Basis.from_euler(Vector3(1.48+.11*stride*sin(gait+float(index)*.5)-.14*bark,
-   side*.10,side*(.046+.11*stride*cos(gait))))
-  ears[index].basis = drape*Basis(Vector3.FORWARD,side*1.24)
+  ears[index].rotation = Vector3(.11*stride*sin(gait+float(index)*.5)-.14*bark+.13*sniff,
+   side*.055*sweep,side*.11*stride*cos(gait)+.063*sweep)
+
+func _sync_control_bones() -> void:
+ for index in controls.size():
+  limb_skeleton.set_bone_pose_position(index,controls[index].position)
+  limb_skeleton.set_bone_pose_rotation(index,controls[index].quaternion)
 
 func _pose_leg(leg: Dictionary, target: Vector3, pitch: float, normal := Vector3.UP) -> void:
- var anchors := _leg_anchors(leg,target)
- for limb in 2:
-  var frame := _leg_frame(anchors[limb],anchors[limb+1])
-  limb_skeleton.set_bone_pose_position(leg.bone+limb,frame.origin)
-  limb_skeleton.set_bone_pose_rotation(leg.bone+limb,frame.basis.get_rotation_quaternion())
- leg.paw.position = target
  var back := Vector3.BACK.slide(normal).normalized()
- leg.paw.basis = Basis(normal.cross(back),normal,back)*Basis(Vector3.RIGHT,-pitch)
+ var paw_frame := Basis(normal.cross(back),normal,back)*Basis(Vector3.RIGHT,-pitch)
+ var anchors := _leg_anchors(leg,target,paw_frame)
+ _set_leg_chain(leg,anchors,paw_frame,false)
+ leg.paw.position = target
+ leg.paw.basis = paw_frame
 
-func _leg_anchors(leg: Dictionary, target: Vector3) -> PackedVector3Array:
- var socket: Vector3 = body.transform*leg.socket
- var rear: bool = leg.rear
- var ankle := target+Vector3(0,.022,.008)
- var bend := (.104 if rear else .008)+.18*(target.y-PAW_HEIGHT)
- var joint := socket.lerp(ankle,.51)+Vector3(0,0,(-bend if rear else bend))
- return PackedVector3Array([socket,joint,ankle])
+func _girdle_frame(leg: Dictionary) -> Transform3D:
+ return body.transform*loin.transform*pelvis.transform if leg.rear else body.transform
+
+func _leg_anchors(leg: Dictionary, target: Vector3, paw_frame: Basis) -> PackedVector3Array:
+ var girdle := _girdle_frame(leg)
+ var socket: Vector3 = girdle*leg.socket
+ var ankle_offset: Vector3 = leg.ankle_offset
+ var ankle := target+paw_frame*ankle_offset
+ var reach := ankle-socket
+ var distance := maxf(reach.length(),.001)
+ var direction := reach/distance
+ var lengths: Vector2 = leg.lengths
+ # Preserve segment lengths through the reachable poses. At full extension,
+ # keep the contact target and straighten the joint along the reach.
+ var stretch := maxf(1.0,distance/(lengths.x+lengths.y))
+ var upper := lengths.x*stretch
+ var lower := lengths.y*stretch
+ var projected := clampf((upper*upper-lower*lower+distance*distance)/(2.0*distance),-upper,upper)
+ var offset := sqrt(maxf(0.0,upper*upper-projected*projected))
+ var reference: Vector3 = leg.pole
+ var pole := (girdle.basis*reference).slide(direction).normalized()
+ var joint := socket+direction*projected+pole*offset
+ return PackedVector3Array([socket,joint,ankle,target])
+
+func _set_leg_chain(leg: Dictionary, anchors: PackedVector3Array, paw_frame: Basis, bind_pose: bool) -> void:
+ var parent_frame := _girdle_frame(leg)
+ for index in anchors.size():
+  var frame := _leg_frame(anchors[index],anchors[index+1]) if index<3 else Transform3D(paw_frame,anchors[index])
+  var local := parent_frame.affine_inverse()*frame
+  var bone: int = leg.bone+index
+  if bind_pose:
+   limb_skeleton.set_bone_rest(bone,local)
+  else:
+   limb_skeleton.set_bone_pose_position(bone,local.origin)
+   limb_skeleton.set_bone_pose_rotation(bone,local.basis.get_rotation_quaternion())
+  parent_frame = frame
 
 static func _leg_frame(base: Vector3, tip: Vector3) -> Transform3D:
  var along := (tip-base).normalized()
- var across := (Vector3.RIGHT-along*along.x).normalized()
+ var guide := Vector3.FORWARD if absf(along.x)>.91 else Vector3.RIGHT
+ var across := guide.slide(along).normalized()
  return Transform3D(Basis(across,along.cross(across),along),base)
 
 func fore_paw_tips() -> PackedVector3Array:

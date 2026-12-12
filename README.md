@@ -58,7 +58,7 @@ To use an existing engine or install offline:
 
 ### Included scenery and optional local assets
 
-The repository includes **six animated frogs and all 16 city/landmark tile packs**. The installer verifies their checksums and imports the Godot resources. No separate asset download is needed for those files. The original red-eyed tree frog is MIT-licensed and includes a reproducible Blender builder. Other models and scenery retain their individual licenses, including noncommercial restrictions for some assets; see [asset credits](ASSET_CREDITS.md).
+The repository includes **six animated frogs, the golden retriever and all 16 city and landmark tile packs**. The installer verifies their checksums and imports the Godot resources. The original red-eyed tree frog is MIT-licensed and includes a reproducible Blender builder. Other models and scenery retain their individual licenses, including noncommercial restrictions for some assets. See [asset credits](ASSET_CREDITS.md).
 
 Optional municipal packs add **4 x 4 km of Helsinki**, plus photographed **Lyon
 and Strasbourg** samples about one kilometre square each. Prepare them using
@@ -198,7 +198,8 @@ muskrat, opossum, chipmunk, white-tailed deer, and eastern cottontail;
 painted turtle and black rat snake; spotted salamander and adult green
 frog; and chickadee, mallard, Canada goose, great blue heron, downy
 woodpecker, and belted kingfisher. Each player chooses their own character.
-The golden retriever walks, trots, jumps and paddles at the water's surface.
+The golden retriever uses a bundled textured coat and articulated skeleton.
+It walks, trots, jumps and paddles at the water's surface.
 Press **A / V** to bark, **Y / F** to sniff, or **B / G** for a play bow.
 Birds use **X / Space** to take off. Steer with the left stick or movement
 keys and use the right stick up/down or **I / K** to change altitude.
@@ -861,4 +862,4 @@ Open an [issue](https://github.com/votecoffee/FrogExplorer/issues) or pull reque
 
 ## License
 
-[MIT](LICENSE) for FrogExplorer's authored code, procedural starter geometry, synthesized audio and original vehicle assets. Copyright © 2026 FrogExplorer contributors. Imported frogs/worlds and downloaded Godot retain their own terms; see [ASSET_CREDITS.md](ASSET_CREDITS.md).
+[MIT](LICENSE) for FrogExplorer's authored code, procedural starter geometry, synthesized audio and original vehicle assets. Copyright © 2026 FrogExplorer contributors. Imported models, worlds and downloaded Godot retain their own terms. See [ASSET_CREDITS.md](ASSET_CREDITS.md).

@@ -4,6 +4,8 @@
 /backups/
 /tools/
 /game/.godot/
+/game/assets/woodland/golden_retriever_Image_0.png
+/game/assets/woodland/golden_retriever_Image_2.png
 /game/assets/frogs/*
 !/game/assets/frogs/README.md
 /game/assets/worlds/*

@@ -233,6 +233,15 @@
       "changes": "Original authored geometry, painted textures, rig, skin weights and 28 motion clips; no imported model or animation data."
     }
   ],
+  "woodland": [
+    {
+      "path": "assets/woodland/golden_retriever.glb",
+      "license": "CC-BY-4.0",
+      "source": "https://skfb.ly/pMwpz",
+      "credit": "Realistic Golden Retriever – 3D Dog Model by EllX6",
+      "changes": "Reduced mesh and textures, aligned stance and adjusted material. Godot applies the FrogExplorer skeleton and skin weights."
+    }
+  ],
   "excluded_frogs": [
     {
       "species": "red_eye_legacy",
@@ -271,6 +280,11 @@
       "path": "assets/frogs/whites.glb",
       "size": 19550508,
       "sha256": "b4ea0212c04574eb4831ff5f8ac35b6566c097f231a5784e026d8e34fea25924"
+    },
+    {
+      "path": "assets/woodland/golden_retriever.glb",
+      "size": 7830568,
+      "sha256": "c3e9c42a12053a03b333b0d015a9a4e8b66819b35cec5e5c045cf9ca1f51089e"
     },
     {
       "path": "assets/worlds/berlin_teufelsberg/tiles_32_3481b92694d7/detail/x-1_z-1.tscn",
