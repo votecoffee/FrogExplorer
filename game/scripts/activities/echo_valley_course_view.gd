@@ -2,6 +2,7 @@ extends RefCounted
 
 const State = preload("res://scripts/activities/echo_valley_course_state.gd")
 const SecondaryView = preload("res://scripts/activities/echo_valley_secondary_view.gd")
+const EaFamilyView = preload("res://scripts/activities/echo_valley_ea_family_view.gd")
 const TOPICS := {
  "F050.read":{"activity":"decode","topic":"long-a-ai"},
  "F050.spell":{"activity":"dictation","topic":"long-a-ai"},
@@ -37,6 +38,7 @@ var results_from_history := false
 var return_to_review_visit: Callable
 var return_from_guided_practice: Callable
 var secondary := SecondaryView.new()
+var ea_family := EaFamilyView.new()
 
 func show_home() -> void:
  panel._begin_screen("course", "Word Study Course")
@@ -57,6 +59,11 @@ func show_home() -> void:
   secondary.panel = panel
   secondary.return_to_course = show_home
   _button("Subject vocabulary · with a helper", secondary.show_menu)
+ if not state.catalog.ea_families.is_empty() or not state.ea_observations.is_empty():
+  ea_family.panel = panel
+  ea_family.return_to_course = show_home
+  ea_family.open_practice = _show_guided_card.bind("F077", ea_family.show_menu, "Reserve an ea family")
+  _button("Reserve an ea family · with a helper", ea_family.show_menu)
  if state.draft.is_empty():
   _button("Choose a course check · with a helper", _start_picker)
   for mode: String in FOCUSED_MENUS:
@@ -75,6 +82,9 @@ func show_home() -> void:
 func back() -> void:
  if panel.mode.begins_with("course_secondary_"):
   secondary.back()
+  return
+ if panel.mode.begins_with("course_ea_"):
+  ea_family.back()
   return
  match panel.mode:
   "course":

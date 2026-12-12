@@ -6,6 +6,7 @@ const FORMS := ["A", "B"]
 const DIRECTIONS := ["spell", "read"]
 const OWNERSHIP_DIRECTIONS := ["spell", "meaning"]
 const CHECK_DIRECTIONS := ["spell", "read", "meaning"]
+const EA_FAMILY_ROOTS := ["break", "great", "steak"]
 
 var chapters: Array[Dictionary] = []
 var lessons: Dictionary = {}
@@ -15,6 +16,7 @@ var mixed_visits: Dictionary = {}
 var secondary_cards: Dictionary = {}
 var review_cards: Dictionary = {}
 var observation_lessons: Dictionary = {}
+var ea_families: Dictionary = {}
 var probe_words: Dictionary = {}
 var recall_words: Dictionary = {}
 var error := ""
@@ -39,6 +41,7 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  secondary_cards.clear()
  review_cards.clear()
  observation_lessons.clear()
+ ea_families.clear()
  probe_words.clear()
  recall_words.clear()
  error = "The Word Study Course data could not be opened."
@@ -181,6 +184,23 @@ func _index_focused_checks(section: Variant) -> void:
     recall_words.merge(bank)
  _index_mixed_visits(section.get("mixed"))
  _index_secondary_cards(section.get("secondary"))
+ _index_ea_families()
+
+func _index_ea_families() -> void:
+ var families := {}
+ for root: String in EA_FAMILY_ROOTS:
+  var entry: Dictionary = focused_checks.get("F077." + root, {})
+  if entry.get("kind") != "application":
+   return
+  var item: Dictionary = entry.forms.A.spell[0]
+  if item.word != root:
+   return
+  var examples := tokens(entry.teach + " " + entry.transfer)
+  for sibling: String in EA_FAMILY_ROOTS:
+   if sibling != root and examples.any(func(word: String) -> bool: return sibling in word):
+    return
+  families[root] = {"word":root,"cue":item.cue,"teach":entry.teach,"transfer":entry.transfer}
+ ea_families = families
 
 func _index_review_cards(entries: Variant, review_only: Variant) -> void:
  if review_only is Array:

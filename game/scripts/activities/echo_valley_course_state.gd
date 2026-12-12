@@ -17,6 +17,8 @@ const SECONDARY_DOMAINS := {
  "stress":"Stress", "passage_reading":"Passage reading", "meaning":"Meaning",
 }
 const SECONDARY_MARKS := ["Open", "Independent", "Needed support", "Uncertain", "Rehearsal", "Skipped"]
+const EA_MARKS := {"I":"Independent", "H":"Word needed help", "O":"Different difficulty",
+ "R":"Already seen or supplied", "S":"Skip"}
 
 var catalog := Catalog.new()
 var draft: Dictionary = {}
@@ -28,6 +30,9 @@ var goals: Array[String] = []
 var secondary_draft: Dictionary = {}
 var secondary_records: Dictionary = {}
 var secondary_goals: Array[String] = []
+var ea_exposures: Dictionary = {}
+var ea_draft: Dictionary = {}
+var ea_observations: Dictionary = {}
 var unreadable: Variant = null
 
 func available() -> bool:
@@ -102,8 +107,7 @@ func record_exposure(text: String) -> bool:
  var item := next_prompt()
  var today := Time.get_date_string_from_system()
  for word: String in catalog.tokens(text):
-  if catalog.probe_words.has(word):
-   changed = _remember_word(word, today) or changed
+  changed = _remember_word(word, today) or changed
   if not item.is_empty() and shown(item) and not rehearsal(item) and _target_word(item) == word:
    draft.shown[item.id] = true
    changed = true
@@ -144,7 +148,10 @@ func _target_word(item: Dictionary) -> String:
  return Catalog.normalize_word(item.answer if item.direction == "meaning" else item.word)
 
 func _remember_word(word: String, day: String) -> bool:
- var changed := not exposures.has(word)
+ var changed := _remember_ea_exposure(word)
+ if not catalog.probe_words.has(word):
+  return changed
+ changed = not exposures.has(word) or changed
  exposures[word] = true
  if catalog.recall_words.has(word) and not day.is_empty() and recall_exposure_days.get(word) != day:
   recall_exposure_days[word] = day
@@ -161,8 +168,69 @@ func _remember_prompt(item: Dictionary, day := "") -> void:
  elif item.direction == "read":
   text = " ".join(item.get("lines", []))
  for word: String in catalog.tokens(text):
-  if catalog.probe_words.has(word):
-   _remember_word(word, day)
+  _remember_word(word, day)
+
+func _remember_ea_exposure(word: String) -> bool:
+ var changed := false
+ for root: String in Catalog.EA_FAMILY_ROOTS:
+  if root not in word:
+   continue
+  if not ea_exposures.has(root):
+   ea_exposures[root] = word
+   changed = true
+  if ea_draft.get("root") == root and ea_draft.get("shown") == true and not ea_draft.rehearsal:
+   ea_draft.rehearsal = true
+   changed = true
+ return changed
+
+func can_reserve_ea(root: String) -> bool:
+ return available() and ea_draft.is_empty() and catalog.ea_families.has(root) and not ea_exposures.has(root) and not ea_observations.has(root)
+
+func start_ea(root: String, direction: String, confirmed: bool) -> bool:
+ if not confirmed or not can_reserve_ea(root) or direction not in Catalog.DIRECTIONS:
+  return false
+ ea_draft = {"root":root,"direction":direction,"shown":false,"rehearsal":false}
+ return true
+
+func present_ea() -> bool:
+ if ea_draft.is_empty() or ea_draft.shown or ea_exposures.has(ea_draft.root):
+  return false
+ _remember_word(ea_draft.root, Time.get_date_string_from_system())
+ ea_draft.shown = true
+ return true
+
+func finish_ea(mark: String) -> bool:
+ if ea_draft.is_empty() or not EA_MARKS.has(mark) or (not ea_draft.shown and mark != "S"):
+  return false
+ if ea_draft.shown:
+  ea_observations[ea_draft.root] = {"form":"Base","direction":ea_draft.direction,"mark":mark,
+   "day":Time.get_date_string_from_system(),"rehearsal":ea_draft.rehearsal or mark == "R"}
+ ea_draft = {}
+ return true
+
+func _restore_ea(value: Variant) -> void:
+ if not value is Dictionary:
+  return
+ var seen: Variant = value.get("exposures")
+ var records: Variant = value.get("observations")
+ for root: String in Catalog.EA_FAMILY_ROOTS:
+  var word: Variant = seen.get(root) if seen is Dictionary else null
+  if word is String and root in word and catalog.tokens(word) == [word]:
+   ea_exposures[root] = word
+  var row: Variant = records.get(root) if records is Dictionary else null
+  if not row is Dictionary or row.get("form") != "Base" or row.get("direction") not in Catalog.DIRECTIONS:
+   continue
+  var day: Variant = row.get("day")
+  if EA_MARKS.has(row.get("mark")) and day is String and day.length() == 10 and row.get("rehearsal") is bool:
+   ea_observations[root] = {"form":"Base","direction":row.direction,"mark":row.mark,"day":day,"rehearsal":row.rehearsal}
+   _remember_word(root, "")
+ var active: Variant = value.get("draft")
+ if not active is Dictionary or not catalog.ea_families.has(active.get("root")) or active.get("direction") not in Catalog.DIRECTIONS:
+  return
+ if active.get("shown") is bool and active.get("rehearsal") is bool and not ea_observations.has(active.root):
+  if active.shown:
+   _remember_word(active.root, "")
+  ea_draft = {"root":active.root,"direction":active.direction,"shown":active.shown,"rehearsal":active.rehearsal}
 
 func shown(item: Dictionary) -> bool:
  return not draft.is_empty() and draft.shown.has(item.id)
@@ -420,7 +488,8 @@ func snapshot() -> Variant:
   return unreadable
  return {"version":1,"draft":draft,"observations":observations,"focused_visits":focused_visits,
   "exposures":exposures.keys(),"recall_exposure_days":recall_exposure_days,"goals":goals,
-  "secondary":{"draft":secondary_draft,"records":secondary_records,"goals":secondary_goals}}
+  "secondary":{"draft":secondary_draft,"records":secondary_records,"goals":secondary_goals},
+  "ea":{"draft":ea_draft,"exposures":ea_exposures,"observations":ea_observations}}
 
 func restore(value: Variant) -> void:
  draft = {}
@@ -432,6 +501,9 @@ func restore(value: Variant) -> void:
  secondary_draft = {}
  secondary_records = {}
  secondary_goals.clear()
+ ea_exposures.clear()
+ ea_draft = {}
+ ea_observations = {}
  unreadable = null
  if value == null:
   return
@@ -440,8 +512,8 @@ func restore(value: Variant) -> void:
   return
  if value.get("exposures") is Array:
   for word: Variant in value.exposures:
-   if word is String and catalog.probe_words.has(word):
-    exposures[word] = true
+   if word is String:
+    _remember_word(Catalog.normalize_word(word), "")
  if value.get("recall_exposure_days") is Dictionary:
   for word: Variant in value.recall_exposure_days:
    var day: Variant = value.recall_exposure_days[word]
@@ -473,6 +545,7 @@ func restore(value: Variant) -> void:
     observations[key] = {"form":row.form,"marks":marks,"at":int(at)}
  _restore_draft(value.get("draft"))
  _restore_secondary(value.get("secondary"))
+ _restore_ea(value.get("ea"))
 
 func _restore_draft(value: Variant) -> void:
  if not value is Dictionary or value.get("form") not in Catalog.FORMS:

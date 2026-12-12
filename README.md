@@ -522,6 +522,10 @@ Open **Guided practice** for 42 helper-led cards you can use without a
 check. Each card offers something to listen for, an example to model,
 and a task to try together. You can also open the cards from the matching
 word lessons or lesson observations and save them to **My Course Plan**.
+Choose **Reserve an ea family** to set aside one unfamiliar word family,
+teach the other two, and record one reading or paper-spelling attempt.
+Check prior work with the helper before starting. The active player's
+saved encounters include words from the same family, such as *daybreak*.
 
 After finishing the same check again, choose **Compare attempts** from its
 results on the starter checks. Listening compares patterns, and the other

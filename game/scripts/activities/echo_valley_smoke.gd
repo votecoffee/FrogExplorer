@@ -1950,6 +1950,108 @@ func check_guided_course_practice(panel: Control, path: String) -> void:
  panel.journal = saved
  panel.open_station("lesson")
 
+func check_reserved_ea_family(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".ea-family"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ check(state.catalog.ea_families.size() == 3, "The published ea spelling families are available to reserve")
+ if state.catalog.ea_families.size() != 3:
+  return
+ var invalid := state.Catalog.new()
+ var course: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "course.json"))
+ var bank: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "checks.json"))
+ bank.focus.routes["F077.steak"].transfer += " Try daybreak."
+ check(invalid.load_pair(course, bank) and invalid.ea_families.is_empty() and invalid.has_check("F077.steak"),
+  "If a sibling model contains a reserved family, ordinary word practice remains available")
+ var legacy := Journal.new()
+ legacy.course.restore({"version":1,"exposures":["outbreak"]})
+ check(legacy.course.ea_exposures.get("break") == "outbreak" and not legacy.course.can_reserve_ea("break"),
+  "A former save’s recorded compound blocks reservation")
+ check(state.record_exposure("The stonebreakers stopped for lunch.") and state.ea_exposures.get("break") == "stonebreakers"
+  and state.can_reserve_ea("great"), "Words outside the prompt bank can still appear in family history")
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Reserve an ea family")
+ check(find_button(panel, "Reserve the break") == null and find_button(panel, "Reserve the great") != null,
+  "The private browser offers only families without a recorded encounter")
+ click(panel, "Reserve the steak")
+ var labels := func() -> Array:
+  return panel.body.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+ var preview := "\n".join(labels.call())
+ check("break" in preview and "great" in preview and "steak" not in preview
+  and state.ea_exposures.has("great") and not state.ea_exposures.has("steak"), "The teaching screen presents only the two siblings")
+ check(find_button(panel, "Sample reading").disabled and find_button(panel, "Sample spelling").disabled
+  and not state.start_ea("steak", "spell", false), "A helper must explicitly confirm teaching and earlier history")
+ await pad(JOY_BUTTON_A)
+ await pad(JOY_BUTTON_DPAD_DOWN)
+ var selection := panel.get_viewport().gui_get_focus_owner() as Button
+ check(selection != null and selection.text == "Sample spelling", "The D-pad can choose paper spelling after confirming the models")
+ await pad(JOY_BUTTON_A)
+ check(not state.ea_draft.shown and not state.ea_exposures.has("steak") and labels.call().size() == 1
+  and find_button(panel, "Independent").disabled, "Starting the sample keeps the spelling covered and leaves it unconsumed")
+ await key(KEY_ESCAPE)
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ panel.journal = reopened
+ state = reopened.course
+ click(panel, "Resume ea sample")
+ check(state.ea_draft == {"root":"steak","direction":"spell","shown":false,"rehearsal":false}
+  and "steak" not in labels.call(), "Reload resumes the exact unshown spelling sample")
+ await pad(JOY_BUTTON_A)
+ check(state.ea_draft.shown and state.ea_exposures.get("steak") == "steak"
+  and "steak" in labels.call() and state.catalog.ea_families.steak.cue in labels.call(),
+  "Opening the private key stores the encounter and shows the original spelling prompt")
+ await pad(JOY_BUTTON_B)
+ var shown_save := Journal.new()
+ shown_save.load_from(fixture)
+ panel.journal = shown_save
+ state = shown_save.course
+ click(panel, "Resume ea sample")
+ check(state.ea_draft.shown and not state.ea_draft.rehearsal and "steak" not in labels.call(),
+  "A shown sample resumes with its original flag and the spelling covered again")
+ click(panel, "Show helper word")
+ click(panel, "Word needed help")
+ var result: Dictionary = state.ea_observations.get("steak", {})
+ check(result.get("form") == "Base" and result.get("direction") == "spell" and result.get("mark") == "H"
+  and result.get("rehearsal") == false and state.ea_draft.is_empty(), "The single mark ends the sample as a Base observation")
+ check(state.observations.is_empty() and state.focused_visits.is_empty() and state.goals.is_empty()
+  and not state.start_ea("steak", "read", true), "A Base observation leaves ordinary course results alone and uses both directions")
+ check(state.start("A", ["F077.steak"], ["read"]) and state.next_prompt().word == "steakhouse",
+  "Ordinary application practice remains available after the reserved sample")
+ var reader := Journal.new()
+ reader.load_from(fixture + ".reader")
+ panel.journal = reader
+ state = reader.course
+ check(state.can_reserve_ea("break") and state.ea_observations.is_empty(), "A different player has their own exposure history")
+ panel.course_view.show_home()
+ click(panel, "Reserve an ea family")
+ click(panel, "Reserve the break")
+ click(panel, "Confirm earlier history and these two models")
+ click(panel, "Sample reading")
+ check(labels.call() == ["break"] and state.ea_draft.shown, "Reading shows exactly the bare word with no helper phrase")
+ click(panel, "Already seen or supplied")
+ check(state.ea_observations.get("break", {}).get("rehearsal") == true and labels.call().any(
+  func(label: String) -> bool: return label.contains("Rehearsal")), "A supported attempt is kept as rehearsal")
+ var before_open := Journal.new().course
+ check(before_open.start_ea("break", "spell", true) and before_open.finish_ea("S") and before_open.can_reserve_ea("break"),
+  "Skipping before opening leaves the family available")
+ before_open.start_ea("break", "spell", true)
+ before_open.record_exposure("daybreak")
+ check(not before_open.present_ea() and not before_open.ea_draft.shown,
+  "A matching exposure during a pause blocks the unshown target")
+ var after_open := Journal.new().course
+ after_open.start_ea("steak", "read", true)
+ after_open.present_ea()
+ after_open.ea_draft = {}
+ after_open.restore(JSON.parse_string(JSON.stringify(after_open.snapshot())))
+ check(after_open.ea_observations.is_empty() and not after_open.can_reserve_ea("steak"),
+  "Discarding an opened sample keeps the reservation used after restart")
+ panel.journal = saved
+ panel.open_station("lesson")
+
 func check_mixed_course_visits(panel: Control, path: String) -> void:
  var saved: RefCounted = panel.journal
  var fixture := path + ".mixed-course"
@@ -3563,6 +3665,7 @@ func run() -> void:
  await check_private_word_review(panel, path)
  await check_subject_vocabulary(panel, path)
  await check_guided_course_practice(panel, path)
+ await check_reserved_ea_family(panel, path)
  await check_mixed_course_visits(panel, path)
  await check_focused_menu_navigation(panel)
  await check_focused_menu_navigation(panel, true)
