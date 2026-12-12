@@ -270,9 +270,10 @@ white cedars grow near the lake. The starting clearing also has climbable red
 maples, hemlocks, and cedars. Look for mayapple, Christmas fern, lowbush
 blueberry, and Pennsylvania sedge on the forest floor. Marsh marigold and
 cardinal flower join skunk cabbage, tussock sedge, broadleaf cattail, and
-northern blue flag on the banks. In both ponds, purple pickerelweed rises from
-the shallows, yellow-flowered spatterdock floats at the surface, and wild celery
-forms ribbons you can swim through below it.
+northern blue flag on the banks. In both ponds, purple pickerelweed and
+broadleaf arrowhead rise from the shallows. Yellow-flowered spatterdock and
+small patches of common duckweed float at the surface. Wild celery forms
+ribbons you can swim through below it.
 At frog height, look for the oak's branching roots disappearing into the
 soil, peeling birch bark, narrow cedar ridges, and veins on the leaves.
 The clearing's climbable trunks flare into roots near the ground. Cedar and

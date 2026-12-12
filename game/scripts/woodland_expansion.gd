@@ -492,7 +492,9 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable) -> void:
  var meshes := {
   Plants.PICKEREL:Plants.mesh_for(Plants.PICKEREL,leaf_material),
   Plants.SPATTERDOCK:Plants.mesh_for(Plants.SPATTERDOCK,submerged),
-  Plants.CELERY:Plants.mesh_for(Plants.CELERY,submerged)
+  Plants.CELERY:Plants.mesh_for(Plants.CELERY,submerged),
+  Plants.ARROWHEAD:Plants.mesh_for(Plants.ARROWHEAD,leaf_material),
+  Plants.DUCKWEED:Plants.mesh_for(Plants.DUCKWEED,Plants.distant_material())
  }
  var layout := aquatic_placements(pond_bank,water_at)
  for pool_name: StringName in layout:
@@ -506,38 +508,72 @@ func aquatic_placements(pond_bank: Callable, water_at: Callable) -> Dictionary:
  var layout := {}
  var seeding := RandomNumberGenerator.new()
  seeding.seed = 204917
+ var arrow_seeding := RandomNumberGenerator.new()
+ arrow_seeding.seed = 139537
  for large: bool in [false,true]:
   var center := LAKE_CENTER if large else Vector2.ZERO
   var waterbody := {}
-  for index in Plants.AQUATIC_SPECIES.size():
-   var species: StringName = Plants.AQUATIC_SPECIES[index]
+  for species: StringName in Plants.AQUATIC_DEPTHS:
+   var index := Plants.AQUATIC_SPECIES.find(species)
+   var seed_source := arrow_seeding if species==Plants.ARROWHEAD else seeding
    var transforms: Array[Transform3D] = []
-   var preferred_depth: float = [.22,.43,.79][index]
+   var preferred_depth: float = Plants.AQUATIC_DEPTHS[species]
    var clumps := 17 if large else 6
+   if species==Plants.ARROWHEAD:
+    clumps = 10 if large else 5
    for group in clumps:
     var angle := index*.42+group*TAU/clumps
     var bank: Vector2 = shoreline_at(angle) if large else pond_bank.call(angle)
     var at := shore_height_point(center,bank,-preferred_depth)
     for sample in (4 if large else 3):
-     var point := at+Vector2.from_angle(seeding.randf_range(0.0,TAU))*seeding.randf_range(.035,.55 if large else .18)
+     var point := at+Vector2.from_angle(seed_source.randf_range(0.0,TAU))*seed_source.randf_range(.035,.55 if large else .18)
      var foot := terrain_pose(point).origin
      var world_point := to_global(foot)
      var surface: float = water_at.call(world_point.x,world_point.z)-global_position.y
      var depth := surface-foot.y
-     if not is_finite(depth) or absf(depth-preferred_depth)>(.17 if index<2 else .23):
+     var tolerance := .23 if species==Plants.CELERY else .17
+     if not is_finite(depth) or depth<.025 or absf(depth-preferred_depth)>tolerance:
       continue
-     var size := seeding.randf_range(.67,1.23)
+     var size := seed_source.randf_range(.67,1.23)
      var shape := Vector3.ONE*size
      if species==Plants.CELERY:
       shape.y = minf(shape.y,(depth-.075)/.56)
      if species==Plants.SPATTERDOCK:
       foot.y = surface
       shape.y = depth/Plants.SPATTERDOCK_STEM_DEPTH
-     var basis := Basis(Vector3.UP,seeding.randf_range(0.0,TAU)).scaled_local(shape)
+     var basis := Basis(Vector3.UP,seed_source.randf_range(0.0,TAU)).scaled_local(shape)
      transforms.append(Transform3D(basis,foot))
    waterbody[species] = transforms
+  waterbody[Plants.DUCKWEED] = _duckweed_placements(center,pond_bank,water_at,large)
   layout[&"WoodlandLake" if large else &"SmallPond"] = waterbody
  return layout
+
+func _duckweed_placements(center: Vector2, pond_bank: Callable, water_at: Callable, large: bool) -> Array[Transform3D]:
+ var layouts: Array[Transform3D] = []
+ var seeds := RandomNumberGenerator.new()
+ seeds.seed = 980459 if large else 171143
+ var coves := [2.43,3.48,4.70,5.82] if large else [.76,2.56,4.04]
+ for angle: float in coves:
+  for patch in 5:
+   var heading := angle+(patch-2)*(.013 if large else .064)
+   var bank: Vector2 = shoreline_at(heading) if large else pond_bank.call(heading)
+   var at := shore_height_point(center,bank,-seeds.randf_range(.105,.23))
+   var size := seeds.randf_range(.73,1.12)
+   var level: float = water_at.call(at.x+global_position.x,at.y+global_position.z)-global_position.y
+   if not is_finite(level):
+    continue
+   # Check the edge as well as the center so a mat cannot spill onto the bank.
+   var wet := true
+   for edge in 8:
+    var rim := at+Vector2.from_angle(edge*TAU/8)*Plants.DUCKWEED_PATCH_RADIUS*size
+    var surface: float = water_at.call(rim.x+global_position.x,rim.y+global_position.z)-global_position.y
+    if not is_finite(surface) or surface-terrain_pose(rim).origin.y<.029:
+     wet = false
+     break
+   if wet:
+    var pose := Basis(Vector3.UP,seeds.randf_range(0.0,TAU)).scaled_local(Vector3(size,1,size))
+    layouts.append(Transform3D(pose,Vector3(at.x,level,at.y)))
+ return layouts
 
 func _add_sign(point: Vector2, words: String) -> void:
  var signpost := Node3D.new()

@@ -1582,7 +1582,13 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
     var level := pond.water_level_at(foot.x,foot.z)
     var crown := foot.y+planting.basis.y.y*mesh_bounds.end.y
     var rooted := is_finite(level)
-    if species==Plants.SPATTERDOCK:
+    if species==Plants.DUCKWEED:
+     var below := foot.y+mesh_bounds.position.y
+     rooted = rooted and absf(foot.y-level)<.001 and below<level-.008 and crown>level+.013 and crown<level+.020
+     for edge in 8:
+      var rim := Vector2(foot.x,foot.z)+Vector2.from_angle(edge*TAU/8)*Plants.DUCKWEED_PATCH_RADIUS*planting.basis.x.length()
+      rooted = rooted and is_finite(pond.water_level_at(rim.x,rim.y))
+    elif species==Plants.SPATTERDOCK:
      var stem_base := foot.y-planting.basis.y.y*Plants.SPATTERDOCK_STEM_DEPTH
      rooted = rooted and absf(foot.y-level)<.001 and absf(stem_base-floor_pose.origin.y)<.001
     else:
@@ -1593,8 +1599,8 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
       [waterbody.name,species,foot.y,floor_pose.origin.y,crown,level])
     correctly_rooted = correctly_rooted and rooted
  check(beds.get_child_count()==2 and all_cohorts and beds.find_children("*","CollisionObject3D",true,false).is_empty(),
-  "Both ponds have nonblocking pickerelweed, floating spatterdock and submerged wild celery beds")
- check(correctly_rooted,"Water plants follow the pondbed and keep leaves above, on or below the surface by species")
+  "Both ponds have five kinds of nonblocking shoreline and aquatic plants")
+ check(correctly_rooted,"Aquatic plants follow the pondbed or float over water as appropriate to the species")
 
 func check_green_frog_life(pond: WoodlandWorld, scene_clock: float) -> void:
  var life := pond.frog_life

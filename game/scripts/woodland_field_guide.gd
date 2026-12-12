@@ -11,7 +11,8 @@ const PLANT_NAMES := {
  &"PennsylvaniaSedge":"Pennsylvania sedge", &"Mayapple":"Mayapple",
  &"MarshMarigold":"Marsh marigold", &"CardinalFlower":"Cardinal flower",
  &"Pickerelweed":"Pickerelweed", &"Spatterdock":"Spatterdock",
- &"WildCelery":"Wild celery", &"FragrantWaterLily":"Fragrant water lily"
+ &"WildCelery":"Wild celery", &"FragrantWaterLily":"Fragrant water lily",
+ &"BroadleafArrowhead":"Broadleaf arrowhead", &"CommonDuckweed":"Common duckweed"
 }
 const ANIMAL_NAMES := {
  "Chickadee":"Black-capped chickadee", "Dragonfly":"Common green darner",

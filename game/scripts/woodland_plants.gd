@@ -14,10 +14,16 @@ const CARDINAL := &"CardinalFlower"
 const PICKEREL := &"Pickerelweed"
 const SPATTERDOCK := &"Spatterdock"
 const CELERY := &"WildCelery"
+const ARROWHEAD := &"BroadleafArrowhead"
+const DUCKWEED := &"CommonDuckweed"
 const SPECIES := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL]
-const AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY]
+const AQUATIC_DEPTHS := {PICKEREL:.22,SPATTERDOCK:.43,CELERY:.79,ARROWHEAD:.14}
+const AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE]
 const SPATTERDOCK_STEM_DEPTH := .92
+const DUCKWEED_PATCH_RADIUS := .145
+# The fronds clear the shallow wave mesh. Their root tips hang below it.
+const DUCKWEED_FROND_HEIGHT := .014
 const SOIL_TONE := Color(.165,.115,.073)
 const FERN_PINNA := [
  Vector2(0,0),Vector2(-.66,.16),Vector2(-.94,.38),Vector2(-.86,.59),
@@ -30,6 +36,11 @@ const BLUEBERRY_LEAF := [
  Vector2(-.41,.87),Vector2(0,1),Vector2(.47,.86),Vector2(.67,.69),
  Vector2(.89,.57),Vector2(.84,.46),Vector2(.96,.38),Vector2(.75,.28),
  Vector2(.80,.20),Vector2(.47,.11)
+]
+const ARROWHEAD_LEAF := [
+ Vector2(0,1),Vector2(.31,.74),Vector2(.64,.52),Vector2(.77,.32),
+ Vector2(.71,.16),Vector2(.68,0),Vector2(.35,.19),Vector2(0,.34),
+ Vector2(-.35,.18),Vector2(-.66,.025),Vector2(-.78,.25),Vector2(-.68,.46),Vector2(-.42,.69)
 ]
 
 static func planting_pose(support: Transform3D, yaw: float, size: float, embed: float) -> Transform3D:
@@ -124,6 +135,8 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   CARDINAL,PICKEREL: _flower_spikes(surface,rng,species)
   SPATTERDOCK: _spatterdock(surface,rng)
   CELERY: _wild_celery(surface,rng)
+  ARROWHEAD: _arrowhead(surface,rng)
+  DUCKWEED: _duckweed(surface,rng)
  var mesh := Forms.finish(surface)
  mesh.surface_set_material(0,leaves)
  return mesh
@@ -451,6 +464,66 @@ static func _wild_celery(surface: SurfaceTool, rng: RandomNumberGenerator) -> vo
    var t := row/10.0
    path.append(heading*(.024+.20*t*t)+Vector3.UP*(height*sin(t*1.96))+across*.049*sin(t*4.6)*t)
   _ribbon(surface,path,rng.randf_range(.013,.027),across,Color("#48753d").lightened(.020*leaf))
+
+static func _arrowhead(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
+ var stalk := Color("#6a8541")
+ var blade := Color("#547a35")
+ Forms.plant_roots(surface,Vector3.ZERO,.023,.16,7,145,SOIL_TONE)
+ for leaf in 6:
+  var heading := _radial(leaf*2.39996)
+  var across := heading.cross(Vector3.UP)
+  var length := rng.randf_range(.148,.241)
+  var height := rng.randf_range(.31,.61)
+  var petiole := heading*rng.randf_range(.098,.193)+Vector3.UP*height
+  var axis := (heading*.86+Vector3.UP*.45)*length
+  var ridge := length*.079
+  var foot := petiole-axis*.39-Vector3.UP*ridge
+  Forms.tube(surface,[heading*.017,petiole*.48+Vector3.UP*.05,petiole],[.008,.006,.0034],stalk,5)
+  _outline_leaf(surface,ARROWHEAD_LEAF,foot,foot+axis,across*length*.70,ridge,blade.lightened(.026*leaf))
+ var inflorescence := Vector3(.053,.82,-.026)
+ Forms.tube(surface,[Vector3.ZERO,inflorescence*.56,inflorescence],[.009,.005,.0025],stalk,6)
+ for tier in 3:
+  var ring := inflorescence-Vector3.UP*tier*.059
+  for index in 3:
+   var facing := _radial((index+tier*.17)*TAU/3)
+   var flower := ring+facing*(.035+tier*.008)+Vector3.UP*.012
+   Forms.tube(surface,[ring,flower],[.0026,.0018],stalk,5)
+   _arrowhead_bloom(surface,flower,index*.78,.021+tier*.0016)
+
+static func _arrowhead_bloom(surface: SurfaceTool, flower: Vector3, phase: float, size: float) -> void:
+ for index in 3:
+  var heading := _radial(phase+index*TAU/3)
+  var petal := PackedVector3Array()
+  for row in 6:
+   var t := row/5.0
+   petal.append(flower+heading*size*t+Vector3.UP*size*(.32*t*t-.11*sin(PI*t)))
+  _ribbon(surface,petal,size*.49,heading.cross(Vector3.UP),Color("#f8f0dd"),false,false)
+ Forms.cluster(surface,flower+Vector3.UP*size*.12,Vector3(size*.24,size*.12,size*.24),
+  phase,Color("#d8a83a"),6,3)
+
+static func _duckweed(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
+ # Many small groups leave water visible between the fronds.
+ for cluster in 76:
+  var angle := cluster*2.39996+rng.randf_range(-.26,.26)
+  var radius := DUCKWEED_PATCH_RADIUS*rng.randf_range(.72,.92)*pow(float(cluster)/76,.73)
+  var center := _radial(angle)*radius+Vector3.UP*DUCKWEED_FROND_HEIGHT
+  center.z *= .75+.16*sin(angle*3.0)
+  var count := rng.randi_range(2,3)
+  for frond in count:
+   var heading := _radial(angle+frond*TAU/count)
+   var across := heading.cross(Vector3.UP)
+   var length := rng.randf_range(.0023,.0038)
+   var foot := center+heading*length*.82
+   var tint := Color("#527835").lerp(Color("#839a4d"),rng.randf_range(0,1))
+   var crown := foot+Vector3.UP*.0007
+   for edge in 7:
+    var a := float(edge)*TAU/7
+    var b := float(edge+1)*TAU/7
+    var p := foot+heading*cos(a)*length+across*sin(a)*length*.64
+    var q := foot+heading*cos(b)*length+across*sin(b)*length*.64
+    Forms.triangle(surface,crown,p,q,tint)
+   var root := foot+heading*length*.57-Vector3.UP*rng.randf_range(.024,.036)
+   Forms.triangle(surface,foot-across*.00022,foot+across*.00022,root,Color("#a39b65"))
 
 static func _heart_leaf(surface: SurfaceTool, base: Vector3, heading: Vector3, size: float, tone: Color) -> void:
  var across := heading.cross(Vector3.UP)
