@@ -147,9 +147,13 @@ func check_speaking_data(curriculum) -> void:
   valid = valid and sounds == expected[index]
  check(valid, "All 48 speaking prompts have recordings, cues, and the intended target sounds")
 
+func saved_progress_outside_course(path: String) -> Dictionary:
+ var progress: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+ progress.erase("course_v1")
+ return progress
+
 func check_sound_practice(panel: Control, path: String) -> void:
- var saved_progress: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
- saved_progress.erase("course_v1")
+ var saved_progress := saved_progress_outside_course(path)
  var practiced: int = panel.journal.recent_rounds.size()
  var fireflies: int = panel.journal.fireflies
  panel.open_station("lesson")
@@ -171,11 +175,9 @@ func check_sound_practice(panel: Control, path: String) -> void:
  check(panel.audio_reference.stream.resource_path.ends_with("/hope.wav"), "Gamepad Y plays the next word's reference")
  click(panel, "Next word")
  click(panel, "Finish practice")
- var current_progress: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
- current_progress.erase("course_v1")
  check(find_button(panel, "Back to lesson") != null and panel.microphone.recording == null
   and practiced == panel.journal.recent_rounds.size() and fireflies == panel.journal.fireflies
-  and current_progress == saved_progress,
+  and saved_progress_outside_course(path) == saved_progress,
   "Finishing spoken practice uses no recording and preserves saved scores and round history")
  await key(KEY_ENTER)
  check(panel.mode == "lesson" and panel.section_title.text.ends_with("Silent E"), "Sound practice returns to the same lesson")
@@ -1391,6 +1393,107 @@ func check_joining_course(panel: Control, path: String) -> void:
  panel.journal = saved
  panel.open_station("lesson")
 
+func check_ownership_course(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".ownership"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ var id := "F109.many"
+ var ids := ["F109.plural","F109.one",id]
+ var loaded := ids.all(func(key: String) -> bool: return state.catalog.is_ownership(key))
+ check(loaded and not state.start("A", [id], ["read"]),
+  "All three ownership routes are available with written choice and dictation")
+ if not loaded:
+  return
+ check(state.catalog.tokens("the horses’ tails and ‘horses’") == ["the","horses'","tails","and","horses"],
+  "The same normalization handles printed possessives and quoted plurals")
+ var text := func(value: String) -> bool:
+  for label: Label in panel.body.find_children("*", "Label", true, false):
+   if value in label.text:
+    return true
+  return false
+ var mark_meaning := str(state.OWNERSHIP_MARKS["M"])
+ var mark_spelling := str(state.OWNERSHIP_MARKS["H"])
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Focused checks")
+ click(panel, "Several owners, regular plural")
+ var options: OptionButton = panel.body.get_node("CheckDirections")
+ options.select(1)
+ click(panel, "Start course Form A")
+ check(text.call("Both ___ tails moved.") and not text.call("More than one horse")
+  and find_button(panel, "Show helper key").disabled and state.exposures.has_all(["horses","horses'","horse's"]),
+  "The sentence presents all three alternatives and keeps the helper key covered")
+ click(panel, "horses")
+ check(not text.call("Written answer") and find_button(panel, mark_spelling).disabled,
+  "Choosing a written form does not show the answer or score it")
+ click(panel, "Show helper key")
+ click(panel, mark_meaning)
+ var route := id + ".meaning"
+ var first: Dictionary = state.focused_visits[route][0].items[0]
+ check(text.call("Meaning unclear") and state.draft.is_empty() and state.observations.is_empty()
+  and first.mark == "M" and first.options.size() == 3 and first.choice == "horses",
+  "Unclear meaning is saved as a separate observation of the visit")
+
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Focused checks")
+ click(panel, "Several owners, regular plural")
+ options = panel.body.get_node("CheckDirections")
+ options.select(1)
+ click(panel, "Start course Form B")
+ click(panel, "shop's")
+ click(panel, "Show helper key")
+ check(not state.mark("H"), "A written error requires separate confirmation of number and ownership")
+ click(panel, "Confirm number and ownership")
+ click(panel, mark_spelling)
+ click(panel, "divers")
+ click(panel, "Show helper key")
+ await key(KEY_ESCAPE)
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ panel.journal = reopened
+ state = reopened.course
+ var follow := state.next_prompt()
+ check(follow.get("id") == "focus.1.F109.many.B.meaning.1" and state.written_choice(follow) == "divers"
+  and state.ownership_key_opened(follow) and not state.choose_written_option("divers'"),
+  "Restart preserves the exact written selection and its private review state")
+ click(panel, "Resume course check")
+ check(not text.call("Written answer") and find_button(panel, "divers'").disabled,
+  "The resumed choice keeps the key covered and preserves the first response")
+ click(panel, "Show helper key")
+ click(panel, "Confirm number and ownership")
+ click(panel, mark_spelling)
+ check(state.observations[route].marks == ["H","H"] and state.focused_visits[route].size() == 2
+  and panel.body.get_node_or_null("CourseGoal_F109_many_meaning") != null and state.goals.is_empty(),
+  "Two written errors with clear meaning suggest practice for the exact ownership form")
+ click(panel, "Choose practice for My Course Plan")
+ click(panel, "Open My Course Plan")
+ click(panel, "Several owners, regular plural · Written choice")
+ check(text.call("pigs’ bowls"), "The written-choice goal opens the matching ownership practice")
+
+ check(state.start("A", ["F109.one"], ["spell"]), "Single-owner spelling uses its own paper dictation")
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Resume course check")
+ check(not text.call("cat's") and find_button(panel, mark_meaning).disabled,
+  "Dictation keeps its target and response controls covered until the helper reveals it")
+ click(panel, "Show helper word")
+ check(text.call("one cat's tail") and find_button(panel, mark_spelling).disabled,
+  "Dictation shows the target privately and waits for the meaning check")
+ click(panel, mark_meaning)
+ check(state.focused_visits["F109.one.spell"][0].items[0].word == "cat's"
+  and not state.observations.has("F109.one.spell"), "The paper visit keeps the noun and unclear meaning separate")
+
+ check(state.start("A", ["F109.plural"], ["meaning"]) and state.present()
+  and state.choose_written_option("frogs") and state.open_ownership_key(state.next_prompt())
+  and state.confirm_ownership_meaning() and not state.mark("H") and state.mark("I") and state.finish(1234),
+  "An independently correct written choice can be recorded after meaning is confirmed")
+ panel.journal = saved
+ panel.open_station("lesson")
+
 func check_attempt_comparison(panel: Control, path: String) -> void:
  var saved: RefCounted = panel.journal
  var fixture := path + ".comparison"
@@ -1683,7 +1786,7 @@ func finish_sound_boxes(panel: Control) -> void:
 
 func check_sound_pair_guide(panel: Control) -> void:
  var save_path: String = panel.journal.path
- var before := FileAccess.get_sha256(save_path)
+ var before := saved_progress_outside_course(save_path)
  panel.open_station("arcade")
  click(panel, "Sound Pairs · hear one sound change")
  check(find_button(panel, "thin / pin") != null
@@ -1724,7 +1827,7 @@ func check_sound_pair_guide(panel: Control) -> void:
  for index in panel.round_questions.size():
   click(panel, panel.round_questions[index].word)
   click(panel, "Continue")
- check(panel.correct == 2 and panel.independent == 2 and FileAccess.get_sha256(save_path) == before,
+ check(panel.correct == 2 and panel.independent == 2 and saved_progress_outside_course(save_path) == before,
   "A focused practice round tallies its two answers")
  click(panel, "Back to pair guide")
  check(panel.mode == "pair_guide" and "Last sound" in panel.section_title.text,
@@ -1770,7 +1873,7 @@ func check_sound_pair_positions(panel: Control) -> void:
 
 func check_sound_pairs(panel: Control) -> void:
  var save_path: String = panel.journal.path
- var before := FileAccess.get_sha256(save_path)
+ var before := saved_progress_outside_course(save_path)
  panel.open_station("arcade")
  click(panel, "Sound Pairs · hear one sound change")
  click(panel, "Start mixed round")
@@ -1832,8 +1935,8 @@ func check_sound_pairs(panel: Control) -> void:
  for label: Label in panel.body.find_children("*", "Label", true, false):
   summary.append(label.text)
  check("Sound Pairs complete" in summary and "11 of 12 matched · 10 on the first try without hints" in summary
-  and FileAccess.get_sha256(save_path) == before,
-  "Skipping and using hints appear in the round tally without changing saved progress")
+  and saved_progress_outside_course(save_path) == before,
+  "Skipping and using hints update the round tally and preserve saved scores")
  click(panel, "Play again")
  check(panel.mode == "pairs" and panel.cursor == 0 and panel.correct == 0,
   "Playing again starts a fresh round")
@@ -1845,7 +1948,7 @@ func check_sound_pairs(panel: Control) -> void:
 
 func check_sound_pair_review(panel: Control) -> void:
  var save_path: String = panel.journal.path
- var before := FileAccess.get_sha256(save_path)
+ var before := saved_progress_outside_course(save_path)
  panel.open_station("arcade")
  click(panel, "Sound Pairs · hear one sound change")
  click(panel, "Start mixed round")
@@ -1886,8 +1989,8 @@ func check_sound_pair_review(panel: Control) -> void:
   click(panel, panel.round_questions[index].word)
   click(panel, "Continue")
  check(panel.correct == 2 and panel.independent == 2 and find_button(panel, "Review 1 pair") == null
-  and FileAccess.get_sha256(save_path) == before,
-  "An independent review clears the follow-up action and leaves the journal intact")
+  and saved_progress_outside_course(save_path) == before,
+  "An independent review clears the follow-up action and preserves saved scores")
  click(panel, "Play again")
  check(panel.round_questions.size() == 2 and panel.correct == 0,
   "Playing again uses the same review set with a fresh tally")
@@ -2916,6 +3019,7 @@ func run() -> void:
  await check_course_print_history(panel, path)
  await check_focused_pattern_course(panel, path)
  await check_joining_course(panel, path)
+ await check_ownership_course(panel, path)
  await check_focused_menu_navigation(panel)
  await check_attempt_comparison(panel, path)
  check_vowel_teams(panel)

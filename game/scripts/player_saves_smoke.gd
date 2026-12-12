@@ -170,6 +170,11 @@ func _run() -> void:
  other.add_study_focus("decode", TOPIC)
  other.word_check.start("A")
  other.word_check.mark("I")
+ var written_id := "F109.many"
+ _check(other.course.start("A", [written_id], ["meaning"]) and other.course.present()
+  and other.course.choose_written_option("horses") and other.course.mark("M"),
+  "The second player records an ownership choice and uncertain meaning")
+ other.course.finish(100)
  other.course.start("B", ["F089.join"], ["read"])
  other.course.present()
  _check(other.course.check_parts() and other.save() == OK, "The second journal saves its private part check")
@@ -213,7 +218,8 @@ func _run() -> void:
   "Switching back restores the first player's own results and unfinished retake")
  var course = game.activities.echo.journal.course
  _check(course.next_prompt().word == "paint" and course.draft.directions == ["spell", "read"]
-  and course.draft.checked_parts.is_empty() and not course.exposures.has("dentist") and not course.exposures.has("gust"),
+  and course.draft.checked_parts.is_empty() and not course.exposures.has("dentist") and not course.exposures.has("gust")
+  and not course.exposures.has("horses'") and not course.focused_visits.has(written_id + ".meaning"),
   "The first player's course draft resumes at their own follow-up")
  _check(game.travel.favorites == [PLACE] and game.travel.history == [PLACE], "Player 1's travel favorites and history return")
  _check(game.pilot.character_index() == 2 and game.camera_rig.view_mode == 1 and game.controls.vehicle_triggers
@@ -234,8 +240,9 @@ func _run() -> void:
   course = game.activities.echo.journal.course
   _check(course.next_prompt().word == "dentist" and course.draft.directions == ["read"]
    and course.draft.checked_parts.has("focus.1.F089.join.B.read.0")
-   and course.exposures.has("dentist") and course.exposures.has("gust") and not course.exposures.has("paid"),
-   "Re-entry restores the second player's joining reservation and private part check")
+   and course.exposures.has_all(["dentist","gust","horses'"]) and not course.exposures.has("paid")
+   and course.focused_visits[written_id + ".meaning"][0].items[0].choice == "horses",
+   "Re-entry restores the second player's joining draft and ownership visit")
   _check(game.pilot.character_index() == squirrel and game.camera_rig.view_mode == 0 and not game.controls.vehicle_triggers
    and not AudioServer.is_bus_mute(0) and game.travel.category == "any"
    and game.travel.favorites == [OTHER_PLACE] and game.travel.history == [OTHER_PLACE], "The second player's character and preferences restore independently")

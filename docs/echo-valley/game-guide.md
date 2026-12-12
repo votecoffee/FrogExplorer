@@ -66,9 +66,11 @@ The runtime has the independent loader, word lesson screens, A/B word checks, sa
 
 F050 and F089 use the reviewed follow-up and practice suggestions from the first course check. The other lessons record helper marks and let families choose course practice. Keep oral reading out of the F109 possessive punctuation check, which requires written spelling. A saved draft from the first course check defaults to spelling followed by reading.
 
-The game's **Focused checks** read pattern and joining entries from [the focused bank](focused-checks.md). A helper chooses one skill and one or both directions. A second item follows target difficulty in that same skill, direction and form. The journal keeps separate dated visits and the exact target and direction for any practice chosen in My Course Plan.
+The game's **Focused checks** read pattern, joining and ownership entries from [the focused bank](focused-checks.md). A helper chooses one skill and one or both directions. A second item follows target difficulty in that same skill, direction and form. The journal keeps separate dated visits and the exact target and direction for any practice chosen in My Course Plan.
 
 For F089.join, start with the whole word. The helper can reveal the split afterward and check each part on its own. H records a joining difficulty after the parts work separately. C records a component difficulty in the visit and ends that direction. Two H marks on fresh words can suggest joining practice. Returning to a paused turn opens the whole word view again, with completed part checks and marks retained in the draft.
+
+The three F109 ownership routes offer paper dictation and a written-choice direction. A choice opens a helper key on request. The helper confirms the intended number and owner before marking an independent response or a written-form difficulty. M records unclear meaning and ends that direction. Printed alternatives are tracked as exposures, including apostrophes after a plural s. A paused choice keeps its selection and private review flags.
 
 Add an optional course entry beside Word Study Check in [the Learning Center panel](../../game/scripts/activities/echo_valley_panel.gd). Keep the existing check available. Build F050 and F089 with private dictation and unmarked reading prompts. Use the existing panel’s focus, Back, helper reveal and confirmation patterns. No audio or microphone dependency.
 

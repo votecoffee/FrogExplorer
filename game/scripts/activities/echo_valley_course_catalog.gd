@@ -4,6 +4,8 @@ const ROOT := "res://data/echo_course/"
 const PILOT_LESSONS := ["F050", "F089"]
 const FORMS := ["A", "B"]
 const DIRECTIONS := ["spell", "read"]
+const OWNERSHIP_DIRECTIONS := ["spell", "meaning"]
+const CHECK_DIRECTIONS := ["spell", "read", "meaning"]
 
 var chapters: Array[Dictionary] = []
 var lessons: Dictionary = {}
@@ -11,7 +13,7 @@ var checks: Dictionary = {}
 var focused_checks: Dictionary = {}
 var probe_words: Dictionary = {}
 var error := ""
-var _words := RegEx.create_from_string("[a-z]+(?:[-'][a-z]+)*")
+var _words := RegEx.create_from_string("[a-z]+(?:[-'][a-z]+)*'?")
 
 func _init() -> void:
  load_pair(_read_json(ROOT + "course.json"), _read_json(ROOT + "checks.json"))
@@ -64,6 +66,9 @@ func has_check(id: String) -> bool:
 func is_join(id: String) -> bool:
  return focused_checks.get(id, {}).get("kind") == "join"
 
+func is_ownership(id: String) -> bool:
+ return focused_checks.get(id, {}).get("kind") == "ownership"
+
 func title(id: String) -> String:
  var entry: Dictionary = focused_checks[id] if focused_checks.has(id) else lessons[id]
  return entry.title
@@ -73,20 +78,32 @@ func prompt(lesson: String, form: String, direction: String, index: int) -> Dict
   var focus: Dictionary = focused_checks[lesson].forms[form][direction][index]
   var key := "focus.1.%s.%s.%s.%d" % [lesson, form, direction, index]
   return {"id":key,"lesson":lesson,"direction":direction,"index":index,"word":focus.word,
-   "context":focus.cue,"parts":focus.get("parts", [])}
+   "context":focus.cue,"parts":focus.get("parts", []),"options":focus.get("options", []),"answer":focus.get("answer", "")}
  var item: Variant = checks[lesson][form][direction][index]
  var id := "course.1.%s.%s.%s.%d" % [lesson, form, direction, index]
  if direction == "spell":
   return {"id":id,"lesson":lesson,"direction":direction,"index":index,"word":item.word,"context":item.context}
  return {"id":id,"lesson":lesson,"direction":direction,"index":index,"word":item,"context":""}
 
-func tokens(value: String) -> Array:
- return _words.search_all(value.to_lower().replace("’", "'")).map(func(result: RegExMatch) -> String:
-  return result.get_string())
+static func normalize_word(value: String) -> String:
+ return value.to_lower().replace("’", "'").replace("‘", "'")
 
-static func supports_direction(lesson: String, direction: String) -> bool:
- # An oral response to a printed possessive does not demonstrate its punctuation.
- return direction in DIRECTIONS and (lesson != "F109" or direction == "spell")
+func tokens(value: String) -> Array:
+ var text := normalize_word(value)
+ var words: Array[String] = []
+ for match_word in _words.search_all(text):
+  var word := match_word.get_string()
+  if word.ends_with("'") and (not word.ends_with("s'") or (match_word.get_start() > 0 and text[match_word.get_start() - 1] == "'")):
+   word = word.trim_suffix("'")
+  words.append(word)
+ return words
+
+func directions_for(lesson: String) -> Array:
+ if is_ownership(lesson):
+  return OWNERSHIP_DIRECTIONS
+ if lesson == "F109":
+  return ["spell"]
+ return DIRECTIONS
 
 func _index_forms(id: String, data: Variant) -> bool:
  if not data is Dictionary:
@@ -113,37 +130,58 @@ func _index_focused_checks(section: Variant) -> void:
   var entry: Variant = section.routes[key]
   if not key is String or key.count(".") != 1 or not lessons.has(key.get_slice(".", 0)) or key.ends_with("."):
    continue
-  if not entry is Dictionary or entry.get("kind") not in ["pattern", "join"]:
+  if not entry is Dictionary or entry.get("kind") not in ["pattern", "join", "ownership"]:
    continue
   if not _has_text(entry, ["title","teach","transfer","criterion"]) or not entry.get("forms") is Dictionary:
    continue
-  var bank := _focused_words(entry.forms, entry.kind == "join")
+  var bank := _focused_words(entry.forms, entry.kind)
   if not bank.is_empty():
    focused_checks[key] = entry
    probe_words.merge(bank)
 
-func _focused_words(forms: Dictionary, joining: bool) -> Dictionary:
+func _focused_words(forms: Dictionary, kind: String) -> Dictionary:
+ var targets := {}
  var words := {}
+ var routes := OWNERSHIP_DIRECTIONS if kind == "ownership" else DIRECTIONS
  for form: String in FORMS:
   var directions: Variant = forms.get(form)
   if not directions is Dictionary:
    return {}
-  for direction: String in DIRECTIONS:
+  for direction: String in routes:
    var prompts: Variant = directions.get(direction)
    if not prompts is Array or prompts.size() != 2:
     return {}
    for item: Variant in prompts:
     if not item is Dictionary or not _has_text(item, ["word","cue"]):
      return {}
-    var word: String = item.word.to_lower()
-    if tokens(word) != [word] or words.has(word):
+    if direction == "meaning" and not _valid_written_choice(item):
      return {}
-    if joining:
+    var word := normalize_word(item.answer if direction == "meaning" else item.word)
+    if tokens(word) != [word] or targets.has(word):
+     return {}
+    if kind == "join":
      var parts: Variant = item.get("parts")
      if not _words_pair(parts) or "".join(parts) != item.word:
       return {}
+    targets[word] = true
     words[word] = true
+    if direction == "meaning":
+     for option: String in item.options:
+      words[normalize_word(option)] = true
  return words
+
+func _valid_written_choice(item: Dictionary) -> bool:
+ if item.word.count("___") != 1 or not item.get("answer") is String or not item.get("options") is Array or item.options.size() != 3:
+  return false
+ var distinct := {}
+ for option: Variant in item.options:
+  if not option is String:
+   return false
+  var word := normalize_word(option)
+  if tokens(word) != [word] or distinct.has(word):
+   return false
+  distinct[word] = true
+ return distinct.has(normalize_word(item.answer))
 
 func _has_text(row: Dictionary, keys: Array) -> bool:
  return keys.all(func(key: String) -> bool: return row.get(key) is String and not row[key].strip_edges().is_empty())

@@ -495,6 +495,9 @@ panels are marked as rehearsal when they come up in a course check.
 Choose **Focused checks** for specific spelling patterns or **Join two
 closed written parts** for longer words. The joining check starts with
 the whole word. A helper can then check the two parts separately.
+For apostrophes, choose **More than one, no ownership**, **One owner**,
+or **Several owners, regular plural**. A helper can offer a written choice
+or paper dictation and check the meaning separately.
 Focused results keep each visit, with matching practice available for
 **My Course Plan**.
 

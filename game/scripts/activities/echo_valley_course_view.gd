@@ -5,7 +5,7 @@ const TOPICS := {
  "F050.read":{"activity":"decode","topic":"long-a-ai"},
  "F050.spell":{"activity":"dictation","topic":"long-a-ai"},
 }
-const LABELS := {"read":"Reading", "spell":"Spelling"}
+const LABELS := {"read":"Reading", "spell":"Spelling", "meaning":"Written choice"}
 const KEY_HINTS := {
  "F050":"Listen for long A together, or look for ai in the spelling.",
  "F089":"Check that both closed parts stay in order. Allow the learner’s usual pronunciation.",
@@ -314,8 +314,12 @@ func _choose_form(targets: Array, parent: String) -> void:
  if parent == "course_focused":
   focused_form_id = targets[0]
  _begin("course_form", "Choose what to check", "Lesson" if parent == "course_lesson" else "Patterns")
- panel._label(panel.body, "Choose reading, spelling on paper, or both. A second word follows an attempt that needed help with the same pattern.", 22)
  var state: State = panel.journal.course
+ var ownership := targets.size() == 1 and state.catalog.is_ownership(targets[0])
+ var introduction := "Choose reading, spelling on paper, or both. A second word follows an attempt that needed help with the same pattern."
+ if ownership:
+  introduction = "Choose a written choice, spelling on paper, or both. The helper checks number and ownership separately."
+ panel._label(panel.body, introduction, 22)
  for id: String in targets:
   panel._label(panel.body, state.catalog.title(id), 18, panel.MINT)
   if state.catalog.is_join(id):
@@ -323,7 +327,10 @@ func _choose_form(targets: Array, parent: String) -> void:
  var modes := OptionButton.new()
  modes.name = "CheckDirections"
  modes.custom_minimum_size.y = 43
- if targets.any(func(id: String) -> bool: return State.Catalog.supports_direction(id, "read")):
+ if ownership:
+  _add_check_mode(modes, "Written choice and spelling", ["spell", "meaning"])
+  _add_check_mode(modes, "Written choice only", ["meaning"])
+ elif targets.any(func(id: String) -> bool: return "read" in state.catalog.directions_for(id)):
   _add_check_mode(modes, "Reading and spelling", ["spell", "read"])
   _add_check_mode(modes, "Reading only", ["read"])
  _add_check_mode(modes, "Spelling only", ["spell"])
@@ -364,12 +371,17 @@ func _show_prompt(show_key := false, show_parts := false) -> void:
   panel._save_progress()
   return
  var spelling: bool = item.direction == "spell"
+ var written: bool = item.direction == "meaning"
  var joining := state.catalog.is_join(item.lesson)
- var kind := "Dictation" if spelling else "Read aloud"
+ var ownership := state.catalog.is_ownership(item.lesson)
+ var kind := "Dictation" if spelling else ("Written choice" if written else "Read aloud")
  var phase := " · Follow-up" if item.index == 1 else ""
  _begin("course_prompt", "Course check · Form %s · %s%s" % [state.draft.form, kind, phase], "Save and pause")
  if spelling:
   panel._label(panel.body, "Helper, face the screen toward yourself. Say the word, use the phrase, and repeat the word.", 21)
+ elif written:
+  panel._label(panel.body, "Choose the spelling that fits the sentence.", 21)
+  panel._label(panel.body, item.word, 31, panel.GOLD)
  else:
   panel._label(panel.body, "Read this word aloud.", 21)
   panel._label(panel.body, item.word, 42, panel.GOLD)
@@ -386,9 +398,13 @@ func _show_prompt(show_key := false, show_parts := false) -> void:
    if not spelling:
     panel._label(panel.body, item.context, 18, panel.MINT)
    panel._label(panel.body, state.catalog.focused_checks[item.lesson].criterion, 18, panel.MINT)
+   if ownership and state.open_ownership_key(item):
+    focus = _show_ownership_key(state, item, written)
   else:
    var lesson: Dictionary = state.catalog.lessons[item.lesson]
    panel._label(panel.body, KEY_HINTS.get(item.lesson, lesson.model), 18, panel.MINT)
+ elif written:
+  focus = _show_written_choices(state, item)
  else:
   var caption := "Show helper word" if spelling else ("Check parts privately" if joining else "Show helper note")
   focus = _button(caption, _show_prompt.bind(true, joining and not spelling))
@@ -405,13 +421,52 @@ func _show_prompt(show_key := false, show_parts := false) -> void:
  var options := state.mark_options(item.lesson)
  for code: String in options:
   var button := _button(options[code], _mark.bind(code))
-  button.disabled = spelling and not show_key and code != "S"
+  button.disabled = not state.can_mark(item, code) or (spelling and not show_key and code != "S")
   if joining and State.JOIN_MARKS.has(code) and not show_parts:
    button.disabled = true
-  if focus == null:
+  if ownership and code in ["I","H"] and not show_key:
+   button.disabled = true
+  if focus == null and not button.disabled:
    focus = button
- focus.grab_focus()
+ if focus != null:
+  focus.grab_focus()
  panel._save_progress()
+
+func _show_written_choices(state: State, item: Dictionary) -> Button:
+ var group := ButtonGroup.new()
+ var selected := state.written_choice(item)
+ var locked := state.ownership_key_opened(item)
+ var first: Button
+ for option: String in item.options:
+  var button := _button(option, _select_written_option.bind(option))
+  button.toggle_mode = true
+  button.button_group = group
+  button.set_pressed_no_signal(option == selected)
+  button.disabled = locked
+  if first == null:
+   first = button
+ var reveal := _button("Show helper key", _show_prompt.bind(true))
+ reveal.name = "CourseOwnershipKey"
+ reveal.disabled = selected.is_empty()
+ return reveal if locked else first
+
+func _select_written_option(option: String) -> void:
+ if panel.journal.course.choose_written_option(option):
+  (panel.body.get_node("CourseOwnershipKey") as Button).disabled = false
+  panel._save_progress()
+
+func _show_ownership_key(state: State, item: Dictionary, written: bool) -> Button:
+ if written:
+  panel._label(panel.body, "Learner chose %s" % state.written_choice(item), 20)
+  panel._label(panel.body, "Written answer · %s" % item.answer, 20, panel.GOLD)
+ if state.meaning_confirmed(item):
+  panel._label(panel.body, "Number and ownership confirmed.", 17, panel.MINT)
+  return null
+ return _button("Confirm number and ownership", _confirm_ownership)
+
+func _confirm_ownership() -> void:
+ if panel.journal.course.confirm_ownership_meaning():
+  _show_prompt(true)
 
 func _mark(code: String) -> void:
  if panel.journal.course.mark(code):
@@ -451,7 +506,7 @@ func _show_history() -> void:
 
 func _show_lesson_results(id: String) -> void:
  result_lessons = [id]
- result_directions = State.Catalog.DIRECTIONS
+ result_directions = panel.journal.course.catalog.directions_for(id)
  results_from_history = true
  _show_results()
 
@@ -464,7 +519,7 @@ func _show_results(message := "") -> void:
  for id: String in result_lessons:
   var focused := state.catalog.focused_checks.has(id)
   for direction: String in result_directions:
-   if not State.Catalog.supports_direction(id, direction):
+   if direction not in state.catalog.directions_for(id):
     continue
    var key := id + "." + direction
    var result: Dictionary = state.observations.get(key, {})
@@ -474,11 +529,14 @@ func _show_results(message := "") -> void:
    panel._label(panel.body, "%s · %s" % [state.catalog.title(id), LABELS[direction]], 22, panel.GOLD)
    if not visits.is_empty():
     _button("View focused visits", _show_focused_visits.bind(id, direction))
-   var part_review := state.catalog.is_join(id) and _latest_visit_needs_part_review(visits)
+   var part_review := state.catalog.is_join(id) and _latest_visit_has_mark(visits, "C")
+   var meaning_review := state.catalog.is_ownership(id) and _latest_visit_has_mark(visits, "M")
    if part_review:
     panel._label(panel.body, "Latest visit · One part needs checking. Try each part on its own before sampling the join again.", 17, panel.MINT)
+   if meaning_review:
+    panel._label(panel.body, "Latest visit · Meaning unclear. Ask who owns what and how many there are before sampling the written form again.", 17, panel.MINT)
    if result.is_empty():
-    if not part_review:
+    if not part_review and not meaning_review:
      panel._label(panel.body, "No saved observation.", 17)
     continue
    var marks: Array = result.marks
@@ -488,6 +546,8 @@ func _show_results(message := "") -> void:
      reason = "Helper observation · Two words were marked for review."
      if state.catalog.is_join(id):
       reason = "Both parts worked alone in two words. The helper marked difficulty putting them together."
+     elif state.catalog.is_ownership(id):
+      reason = "The helper confirmed the meaning and marked the written form for review on two items."
      elif focused:
       reason = "The helper marked two difficulties with this same spelling pattern."
      elif id in State.Catalog.PILOT_LESSONS:
@@ -514,12 +574,12 @@ func _show_results(message := "") -> void:
      exact.name = "CourseFocus_" + id + "_" + direction
      exact.disabled = added
 
-func _latest_visit_needs_part_review(visits: Array) -> bool:
+func _latest_visit_has_mark(visits: Array, code: String) -> bool:
  if visits.is_empty() or not visits.back() is Dictionary:
   return false
  var items: Variant = visits.back().get("items")
  return items is Array and items.any(func(item: Variant) -> bool:
-  return item is Dictionary and item.get("mark") == "C" and item.get("rehearsal") != true)
+  return item is Dictionary and item.get("mark") == code and item.get("rehearsal") != true)
 
 func _show_focused_visits(id: String, direction: String) -> void:
  var state: State = panel.journal.course
