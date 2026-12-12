@@ -2,6 +2,8 @@
 
 [Starting check and adult key](assessment.md) · [Implementation roadmap](implementation.md)
 
+These ten U units form the word study portion of the [30-unit preschool through high school curriculum](pathways.md). The other 20 units include early oral language and print, first words, spelling patterns, word families and technical vocabulary. Borrow a specific skill at any age while keeping texts and examples appropriate to the learner’s interests.
+
 Use this sequence with readers who know individual letters and need help sounding out unfamiliar words or spelling what they hear. Start at a demonstrated need or a family-selected goal. The map is a set of routes through the material. No one has to complete every row. All passages and practice routines below are proposals for the game and can be tried on paper.
 
 ## Unit map

@@ -2,13 +2,15 @@
 
 [Curriculum](curriculum.md) · [Implementation roadmap](implementation.md)
 
+Start with [the preschool through high school guide](pathways.md) to choose materials. This page is the U check, often useful in grades 4–5 and for older learners who need targeted word study. Preschoolers have a separate observation routine. K–1, grades 2–3, middle school and high school each have their own forms in the guide. Use just the relevant check.
+
 **Paper pilot for an older reader who knows the alphabet.** Find one or two things worth practicing next. Keep oral decoding, spelling and understanding separate. This informal check cannot establish a grade level, diagnose a reading difficulty or certify mastery. The words, cutoffs and alternate forms are original design proposals. They have not been calibrated with learners.
 
 ## Run the check
 
 1. Ask what the learner wants to get better at. If a parent already has recommendations, they may go straight to [the matching unit](curriculum.md#unit-map) or use only the relevant rows. No report upload or medical history is needed.
 2. Keep the adult key hidden. Start with **Form A, rows 1–6**. Say “We’re finding what to work on next. Take your time. You can pass or pause whenever you want.” Use rows 7–10 only for a specific question, a requested skill or repeated difficulty in shorter parts. Untested areas stay open.
-3. **Spell first.** Say the word, read its sentence, repeat the word. The learner writes or types only the word without a word bank, prediction or spellcheck. Repeat neutrally on request. Allow spoken letter names or a scribe if needed and note the input method. Put the answers aside before showing print.
+3. **Spell first.** Say the word, read its sentence, repeat the word. The learner writes or types only the word without a word bank, prediction or spellcheck. Repeat neutrally on request. Allow spoken letter names or a scribe if needed and note the input method. Use step 6 for any spelling follow-ups before showing print. Put the answers aside.
 4. **Read second.** Show only the reading words, one at a time, without pictures, divisions or a model. Say “Some words are invented. Try a way they could sound.” Marked words in the adult key have example pronunciations below. Accept reasonable alternatives and the reader’s accent. An adult who cannot judge a response should mark it uncertain.
 5. Finish each block before helping. Pause after two consecutive difficulties or sooner if the learner wants. Resume later or save only the rows actually attempted. If typing, vision, hearing, fatigue or an interruption obscures a response, leave that observation open. A skipped reading observation cannot be replaced by listening accuracy or a recognizer score.
 6. **Check a possible difficulty on one fresh word.** For each H, use the same row, form and direction in the follow-up table. Start with at most two rows, preferably ones the learner cares about. Save the rest for later. Dictate before showing any follow-up print. Use a slip of paper to show only the selected reading word. Avoid teaching that pattern between the pair of observations.

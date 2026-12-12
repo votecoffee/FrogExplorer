@@ -76,9 +76,11 @@ The lessons are in [game/data/echo_valley_lessons.json](../game/data/echo_valley
 
 A practice goal is optional and saves locally. Choose a pattern, one of four activities, and one to five rounds. Each matching round solved in full counts, including rounds completed with hints or retries. Lily Pad Crossing and Word Forge count the matching panel and outpost versions toward the same goal. Open the goal from Progress or use the tally in the Learning Center.
 
-## Older-reader word study
+## Preschool through high school
 
-The [starting check and adult key](echo-valley/assessment.md) can be tried on paper. The [ten-unit curriculum](echo-valley/curriculum.md) links each observation to reading, spelling and a short field note. The [implementation roadmap](echo-valley/implementation.md) proposes an initial AI vowel-team and two-syllable pilot, including cases for existing saves and family-selected goals. These materials are design proposals pending review and game integration.
+The [six starting points](echo-valley/pathways.md) cover preschool, K–1, grades 2–3, grades 4–5, middle school and high school. Choose a setting independently from the skill. The 30 proposed units range from shared book and sound play to evaluating a technical report. These paper activities can be tried before game integration.
+
+The [word study check](echo-valley/assessment.md) and [ten U units](echo-valley/curriculum.md) remain available across ages for readers who already know letters. The [implementation roadmap](echo-valley/implementation.md) covers all six starting points, per-player progress and family-selected goals.
 
 The next placement increment should be an optional, adult-guided starting check that samples real and unfamiliar words aloud and a short dictation set. Start with word and syllable patterns the learner may need help with. Let the adult mark independent reading, help needed, or skipped, and use the results to suggest separate decoding and spelling targets. Keep the current listening-choice and spelling checks available as practice guidance. [IES practice guide for grades 4–9](https://ies.ed.gov/ncee/wwc/PracticeGuide/29) · [CKLA Grade 4 assessment and remediation resources](https://www.coreknowledge.org/free-resource/ckla-ancillary-materials-fourth-grade/)
 
@@ -89,6 +91,6 @@ Use CKLA’s upper-elementary materials for models of age-appropriate content an
 ## Next milestones
 
 1. **Evaluate speech feedback.** Use the [offline benchmark](ECHO_VALLEY_SPEECH.md#offline-benchmark) with microphone recordings from different readers, including blends, minimal pairs, pseudowords, and longer words. Run the same set on the Pi and compare response time and peak memory before allowing model output to affect progress. Retain manual review and a no-microphone route.
-2. **Expand older-reader placement and instruction.** Add the adult-guided reading and spelling check and the next longer-word patterns. Link each observation to an appropriate practice target in Word Study Focus.
+2. **Expand placement and instruction across ages.** Pilot sound play, early print, longer words and academic vocabulary. Link each observation to an appropriate practice target in Word Study Focus.
 3. **Move more practice into the outpost.** Build on Lily Pad Crossing, Word Forge, Story Walk, and the Lantern Lookout repair with more practice routes and destinations. Keep the lesson panel available for quick access.
 4. **Extend the curriculum.** Continue through vowel teams, r-controlled vowels, more complex spellings, syllable types, morphology, fluency, and comprehension. Add new regions after the lesson and speech workflows are useful on their own.
