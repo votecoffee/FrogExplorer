@@ -212,11 +212,7 @@ func check_retriever(pilot: FrogPilot) -> void:
  await wait(.30)
  check(dog.body.rotation.x<-.23,"G lowers the retriever's chest in a play bow")
  await wait(.64)
- var ground := pilot.position.y
- key(KEY_SPACE);key(KEY_SPACE,false)
- await wait(.20)
- check(pilot.position.y>ground+.12 and not pilot.is_on_floor() and dog.legs[0].paw.position.y>.10,
-  "The retriever jumps and tucks its forepaws")
+ await check_retriever_bound(pilot,dog)
  pilot.reset_position()
  var surface := pilot.woodland.water_level_at(0,0)
  pilot.position=Vector3(0,surface-.20,0)
@@ -226,6 +222,54 @@ func check_retriever(pilot: FrogPilot) -> void:
  key(KEY_K,false);key(KEY_W,false)
  check(pilot.mode=="SWIM" and pilot.position.y>surface-.16 and dog.paddling>.35 and avatar.paddle_tips().size()==2,
   "The retriever paddles at the surface with its forepaws")
+
+func check_retriever_bound(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
+ var ground := pilot.global_position.y
+ var height := 0.0
+ var standing_launch_speed := 0.0
+ var loaded := false
+ var launched := false
+ var tucked := false
+ var reached := false
+ var fore_first := false
+ var absorbed := false
+ key(KEY_SPACE);key(KEY_SPACE,false)
+ for tick in 68:
+  await physics_frame
+  var fore: Dictionary = dog.legs[0]
+  var hind: Dictionary = dog.legs[2]
+  height = maxf(height,pilot.global_position.y-ground)
+  match pilot.jump_phase:
+   FrogPilot.JumpPhase.CROUCH:
+    loaded = loaded or (dog.body.position.y<.474 and fore.contact.is_finite() and hind.contact.is_finite())
+   FrogPilot.JumpPhase.FLIGHT:
+    if standing_launch_speed==0.0:standing_launch_speed=Vector2(pilot.velocity.x,pilot.velocity.z).length()
+    launched = launched or (dog.body.rotation.x>.19 and hind.paw.position.z>hind.rest.z+.063)
+    tucked = tucked or (absf(pilot.velocity.y)<.48 and fore.paw.position.y>fore.rest.y+.145)
+    reached = reached or (pilot.velocity.y<-1.48 and fore.paw.position.z<fore.rest.z-.070
+     and hind.paw.position.y-fore.paw.position.y>.05)
+   FrogPilot.JumpPhase.LANDING:
+    fore_first = fore_first or (fore.contact.is_finite() and not hind.stance)
+    absorbed = absorbed or (dog.body.position.y<.48 and fore.contact.is_finite())
+ check(loaded and launched,"The retriever loads its planted paws and pushes off with its hind legs")
+ check(height>.19 and height<.38 and tucked and reached,
+  "The retriever follows a low bound, tucks near the apex and reaches on descent")
+ check(fore_first and absorbed and pilot.jump_phase==FrogPilot.JumpPhase.NONE,
+  "The forepaws make contact first and the shoulders settle before the retriever resumes its gait")
+ pilot.reset_position()
+ await wait(.17)
+ key(KEY_W)
+ await wait(.87)
+ key(KEY_SPACE);key(KEY_SPACE,false)
+ var running_launch_speed := 0.0
+ for tick in 15:
+  await physics_frame
+  if pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT:
+   running_launch_speed=Vector2(pilot.velocity.x,pilot.velocity.z).length()
+   break
+ key(KEY_W,false)
+ check(running_launch_speed>standing_launch_speed+.26,
+  "A running retriever carries its approach speed into takeoff")
 
 func check_retriever_footfalls(dog: FrogPilot.Wildlife.Retriever) -> void:
  var forward := -dog.global_basis.z.normalized()

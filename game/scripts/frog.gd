@@ -82,6 +82,7 @@ var jump_elapsed=0.0
 var jump_launch_speed=0.0
 var jump_pose=0.0
 var landing_pose=0.0
+var replica_retriever_jump := Vector2.ZERO
 var sampling_jump=false
 var last_safe_position=Vector3.ZERO
 var last_safe_world:WoodlandWorld
@@ -301,13 +302,14 @@ func _process(delta: float) -> void:
   var airborne := not is_on_floor()
   if animal_avatar.animal is Wildlife.Retriever:
    if is_physics_processing():return
-   # Remote replicas do not run move_and_slide. Their jump action carries the airborne state.
-   airborne=action_name=="Big_Jump" and action_timer>0.0
+   airborne=replica_retriever_jump.y>.5
   _animate_avatar(delta,velocity,airborne)
 
 func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe := Callable()) -> void:
  var swim_pose := Vector3(swim_phase,swim_kick_power,swim_dabble)
- animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,bird_flight.pose,swim_pose,floor_probe)
+ var jump_sample := (float(jump_pose) if jump_phase!=JumpPhase.NONE else 0.0) if is_physics_processing() else replica_retriever_jump.x
+ animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
+  bird_flight.pose,swim_pose,floor_probe,jump_sample)
 
 func _retriever_floor(point: Vector3, size: float) -> Dictionary:
  var hit := woodland.ground_hit(point+Vector3.UP*.19*size,point.y-.23*size,collision_mask,[get_rid()])
@@ -478,6 +480,13 @@ func _start_flight():
 
 func _push_from_ground():
  var launch=sqrt(jump_factor)
+ if animal_avatar and animal_avatar.animal is Wildlife.Retriever:
+  var run_up := Vector3(velocity.x,0.0,velocity.z)
+  hop_impulse=(run_up+forward()*(.62*launch)).limit_length(1.37*launch)
+  velocity=hop_impulse+Vector3.UP*(2.38*launch)
+  coyote=0
+  _start_flight()
+  return
  velocity.y=3.1*launch;hop_impulse=forward()*(1.1*launch);coyote=0
  var takeoff=Vector2(velocity.x,velocity.z).limit_length(FrogBodyMetrics.WALK_SPEED*launch)
  velocity.x=takeoff.x;velocity.z=takeoff.y
@@ -563,11 +572,14 @@ func _clear_jump():
  hop_impulse=Vector3.ZERO
 
 func _jump_recovery_time()->float:
+ if animal_avatar and animal_avatar.animal is Wildlife.Retriever:
+  return clampf(.20*sqrt(jump_factor),.11,.33)
  return clampf(.13*sqrt(jump_factor),.08,.23)
 
 func _update_jump_pose(delta:float):
  if jump_phase==JumpPhase.FLIGHT:
   if is_on_floor() and velocity.y<=0:
+   if animal_avatar and animal_avatar.animal is Wildlife.Retriever:_sample_jump(JUMP_BRACE_POSE)
    jump_phase=JumpPhase.LANDING;jump_elapsed=0.0;landing_pose=jump_pose
    hop_impulse=Vector3.ZERO;action_timer=0.0
    return
@@ -964,7 +976,7 @@ func _physics_process(delta):
  if mode!="WADE":wade_footfalls.clear()
  if jump_phase==JumpPhase.CROUCH:
   jump_elapsed+=delta
-  var windup=clampf(.052*sqrt(jump_factor),.035,.075)
+  var windup=clampf(.115*sqrt(jump_factor),.075,.19) if retriever else clampf(.052*sqrt(jump_factor),.035,.075)
   if jump_elapsed<windup:_sample_jump(JUMP_PUSH_POSE*jump_elapsed/windup)
   elif is_on_floor() or coyote>0:_push_from_ground()
   else:_clear_jump()
@@ -988,7 +1000,7 @@ func _physics_process(delta):
  if mode=="FLY":speed=float(bird_flight.profile.cruise)*size
  if mode=="WADE":speed*=WADE_SPEED_FACTOR
  var jumping=action_timer>0 and jump_phase==JumpPhase.FLIGHT
- if jumping:speed=FrogBodyMetrics.WALK_SPEED*sqrt(jump_factor)
+ if jumping:speed=(.20 if retriever else FrogBodyMetrics.WALK_SPEED)*sqrt(jump_factor)
  var planar_input=(direction+frame_right*aux.x).limit_length()
  var desired=planar_input*speed
  var climb_intent=planar_input
@@ -1001,7 +1013,7 @@ func _physics_process(delta):
   climb_intent=desired
  if jumping:desired+=hop_impulse
  if waterfowl:desired*=lerpf(1.0,.24,swim_dabble)
- if jump_phase==JumpPhase.CROUCH:desired=Vector3.ZERO
+ if jump_phase==JumpPhase.CROUCH:desired=Vector3(velocity.x,0,velocity.z) if retriever else Vector3.ZERO
  var crawling=mode in ["LAND","WADE"] and is_on_floor() and not (jumping or frozen or remote)
  if mode=="FLY":
   var lift := clampf(controls.remote_velocity.z if remote else -aux.y,-1,1)
@@ -1071,12 +1083,12 @@ func _physics_process(delta):
  if is_on_floor():last_safe_position=position;last_safe_world=woodland
  var displacement=position-movement_origin
  _update_free_pose(displacement.y,swim_depth_input,delta)
- if retriever and mode!="SWIM":
-  var grounded: bool = is_on_floor() and mode in ["LAND","WADE"]
-  _animate_avatar(delta,displacement/delta,not is_on_floor(),_retriever_floor if grounded else Callable())
  if _update_swim_jump(swim_jump_rise_attempt,displacement.y,delta):return
  if _try_jump_grab(climb_intent,m,size):return
  _update_jump_pose(delta)
+ if retriever and mode!="SWIM":
+  var grounded: bool = is_on_floor() and mode in ["LAND","WADE"]
+  _animate_avatar(delta,displacement/delta,not is_on_floor(),_retriever_floor if grounded else Callable())
  if jump_phase!=JumpPhase.NONE:return
  if mode=="LAND" and grab_cooldown<=0 and action_timer<=0 and (remote or direction.length()>CLIMB_ENTRY_MIN):
   if _try_climb(climb_intent,m,size):return

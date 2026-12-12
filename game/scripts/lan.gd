@@ -278,6 +278,8 @@ func _snapshot(r:Dictionary)->Dictionary:
  var sampled=p.sampling_jump or climbing or swimming or p.current_clip==FrogPilot.FEED_CLIP
  var data={"key":r.key,"position":p.position,"basis":p.visual_root.quaternion,"velocity":p.velocity,"species":p.species,"scale":p.metrics.factor,"mode":p.mode,"heading":p.heading,"climb_angle":p.climb_angle,"tree_index":p.tree_index,"clip":p.current_clip,"clip_time":p.player.current_animation_position,"clip_rate":0.0 if sampled else p.player.speed_scale,"action_timer":p.action_timer,"action_name":p.action_name,"flies":p.flies_caught,"tongue":p.tongue.visible,"tongue_transform":p.tongue.global_transform,"ride":ride.kind,"ride_enabled":ride.enabled,"ride_speed":ride.speed,"body_position":ride.body.position if ride.active() else p.position}
  data.character=p.character_index()
+ if p.animal_avatar and p.animal_avatar.animal is FrogPilot.Wildlife.Retriever and not ride.active():
+  data.retriever_jump=Vector2(p.jump_pose if p.jump_phase!=FrogPilot.JumpPhase.NONE else 0.0,0.0 if p.is_on_floor() else 1.0)
  if p.mode=="FLY":
   data.flight_pose=p.bird_flight.pose
   if p.bird_flight.approaching:data.flight_approach=true
@@ -361,6 +363,10 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
    # Carry the last bark correction into the offset as the client releases its pads.
    p.visual_root.global_position+=p.bark_pose_offset()
  p.mode=str(data.mode);p.velocity=data.velocity;p.visual_root.quaternion=p.visual_root.quaternion.slerp(data.basis,1-exp(-delta*25)) if not warp else data.basis
+ var retriever_jump: Vector2 = data.get("retriever_jump",Vector2.ZERO)
+ if not snap_position and retriever_jump.x>0.0 and retriever_jump.x>=p.replica_retriever_jump.x:
+  retriever_jump.x=lerpf(p.replica_retriever_jump.x,retriever_jump.x,1.0-exp(-delta*30.0))
+ p.replica_retriever_jump=retriever_jump
  p.bird_flight.approaching=bool(data.get("flight_approach",false))
  var flight_pose: Vector4=data.get("flight_pose",Vector4.ZERO)
  p.bird_flight.pose=p.bird_flight.pose.lerp(flight_pose,travel_weight) if p.mode=="FLY" and not snap_position else flight_pose

@@ -7,6 +7,7 @@ const MUZZLE := Color("#272023")
 const CALL_DURATION := .45
 const PLAY_DURATION := .90
 const PAW_HEIGHT := .032
+const TOUCHDOWN_POSE := .84
 
 var head: Node3D
 var jaw: Node3D
@@ -260,12 +261,17 @@ func _build_leg_skin(leg: Dictionary, rest: PackedVector3Array, coat: ShaderMate
  return mesh
 
 func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
-          action: String, remaining: float, swim_pose: Vector3, floor_probe := Callable()) -> void:
+          action: String, remaining: float, swim_pose: Vector3, floor_probe := Callable(), jump_sample := 0.0) -> void:
  clock = fmod(clock+delta,TAU*10.0)
  var facing := global_basis.orthonormalized()
  var yaw := atan2(facing.z.x,facing.z.z)
  var turn_rate := clampf(angle_difference(last_yaw,yaw)/delta,-4.0,4.0) if delta>0.0 and is_finite(last_yaw) else 0.0
  last_yaw = yaw
+ paddling = move_toward(paddling,swim_pose.y if swimming else 0.0,delta*5.0)
+ if not swimming and (jump_sample>0.0 or jumping):
+  var fall_pose := lerpf(.56,.82,smoothstep(0.0,2.5,-movement.y))
+  _pose_bound(jump_sample if jump_sample>0.0 else fall_pose,jumping,floor_probe)
+  return
  var horizontal := Vector3(movement.x,0.0,movement.z)
  var local_velocity := facing.transposed()*horizontal/maxf(scale.x,.001)
  local_velocity.y = 0.0
@@ -273,7 +279,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var stride := smoothstep(.035,.95,step_speed)
  trot_blend = move_toward(trot_blend,smoothstep(.43,.86,horizontal.length()),delta*3.0)
  var cycle_length := lerpf(.39,.57,trot_blend)
- if not (swimming or jumping):
+ if not swimming:
   gait = fposmod(gait+step_speed*delta*TAU/cycle_length,TAU)
  var bark := 0.0
  var sniff := 0.0
@@ -288,9 +294,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    "Wildlife_Play":
     var elapsed := PLAY_DURATION-remaining
     bow = smoothstep(0.0,.20,elapsed)*(1.0-smoothstep(.55,PLAY_DURATION,elapsed))
- bow *= 1.0-stride if not (swimming or jumping) else 0.0
+ bow *= 1.0-stride if not swimming else 0.0
  var swim_angle := swim_pose.x*TAU
- paddling = move_toward(paddling,swim_pose.y if swimming else 0.0,delta*5.0)
  body.position.y = .53+.004*sin(clock*5.0)*(1.0-stride)
  body.rotation.x = -.32*bow+.013*cos(gait*2.0)*stride
  body.rotation.z = .036*sin(gait)*stride*(1.0-trot_blend)+.018*turn_rate*stride
@@ -312,16 +317,48 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    target.y = .12+.047*maxf(0.0,-cos(angle))*paddling
    target.z += .048-.109*sin(angle)*paddling
    pitch = .38+.62*cos(angle)*paddling
-  elif jumping:
-   target.y += .12 if rear else .15
-   target.z += .048 if rear else -.056
-   pitch = -.42
   else:
    _place_ground_paw(leg,local_velocity,turn_rate,step_speed,cycle_length,stride,bow,floor_probe)
    continue
   leg.contact = Vector3.INF
   leg.stance = false
   _pose_leg(leg,target,pitch)
+
+func _pose_bound(sample: float, airborne: bool, floor_probe: Callable) -> void:
+ # Pose time follows the pilot's crouch, vertical velocity and collision-driven landing.
+ var gather := smoothstep(0.0,.12,sample)*(1.0-smoothstep(.12,.22,sample))
+ var push := smoothstep(.12,.21,sample)*(1.0-smoothstep(.22,.37,sample))
+ var tuck := smoothstep(.23,.46,sample)*(1.0-smoothstep(.50,.79,sample))
+ var reach := smoothstep(.51,TOUCHDOWN_POSE,sample)*(1.0-smoothstep(.87,1.0,sample))
+ var compression := smoothstep(TOUCHDOWN_POSE,.89,sample)*(1.0-smoothstep(.89,1.0,sample))
+ var hind_settle := smoothstep(.87,.97,sample)
+ body.position.y = .53-.099*gather+.021*push-.074*compression
+ body.position.z = .12+.041*gather-.027*push-.032*compression
+ body.rotation.x = .092*gather+.31*push+.075*tuck-.19*reach-.072*compression
+ body.rotation.z = 0.0
+ _pose_head(0.0,0.0,0.0,0.0)
+ head.rotation.x -= .61*body.rotation.x-.048*reach
+ head.rotation.z = 0.0
+ tail.rotation.x = -.12*gather-.21*push-.15*tuck+.16*reach+.11*compression
+ tail.rotation.y = .025*sin(clock*6.0)
+ for ear in ears:
+  ear.rotate_object_local(Vector3.RIGHT,.22*push+.14*tuck-.17*compression)
+ for leg in legs:
+  var rear: bool = leg.rear
+  var target: Vector3 = leg.rest
+  var pitch := 0.0
+  if rear:
+   target.y += -.020*push+.141*tuck+.093*reach*(1.0-hind_settle)
+   target.z += .136*push-.053*tuck+.095*reach*(1.0-hind_settle)
+   pitch = .47*push-.52*tuck+.26*reach*(1.0-hind_settle)
+  else:
+   var lead := .014 if leg.side>0.0 else -.008
+   target.y += .077*push+.184*tuck-.018*reach+lead*reach
+   target.z += .026*push+.105*tuck-(.127-lead)*reach
+   pitch = -.31*push-.68*tuck+.13*reach
+  var supports := not airborne and (sample<.20 or (sample>=TOUCHDOWN_POSE and (not rear or sample>=.91)))
+  var grip := smoothstep(.91,.964,sample) if rear and sample>=TOUCHDOWN_POSE else 1.0
+  _apply_paw_pose(leg,target,pitch,supports,grip,floor_probe)
 
 func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, speed: float,
                        cycle_length: float, stride: float, bow: float, floor_probe: Callable) -> void:
@@ -351,6 +388,11 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
   pitch = .37*clearance*cos(swing*PI)*stride
  if not leg.rear:
   target.z -= bow*.084
+ var grip := 1.0 if standing else smoothstep(0.0,.065,step)*(1.0-smoothstep(duty-.065,duty,step))
+ _apply_paw_pose(leg,target,pitch,stance,grip,floor_probe)
+
+func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: bool, grip: float,
+                     floor_probe: Callable) -> void:
  var normal := Vector3.UP
  if stance and floor_probe.is_valid():
   var predicted := to_global(target)
@@ -361,9 +403,9 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
    leg.contact = hit.position+Vector3.UP*(PAW_HEIGHT*world_scale) if not hit.is_empty() else Vector3.INF
    leg.normal = hit.normal if not hit.is_empty() else Vector3.UP
   if leg.contact.is_finite():
-   var grip := 1.0 if standing else smoothstep(0.0,.065,step)*(1.0-smoothstep(duty-.065,duty,step))
    target = target.lerp(to_local(leg.contact),grip)
    normal = normal.lerp(global_basis.orthonormalized().transposed()*leg.normal,grip).normalized()
+   pitch *= 1.0-grip
  else:
   leg.contact = Vector3.INF
  leg.stance = stance

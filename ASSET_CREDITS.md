@@ -84,6 +84,7 @@ coat, head and limb proportions use the [Golden Retriever Club of America breed 
 The revised model also uses the [GRCA illustrated study guide](https://grca.org/wp-content/uploads/2017/09/GRCA-Study-Guide-2017pdf.pdf)
 and the [VDH's breed photos](https://welpen.vdh.de/hunderassen/rasselexikon/ergebnis/golden-retriever) as visual references.
 The walk and trot use footfall timings informed by [canine locomotion research](https://doi.org/10.1371/journal.pone.0133936).
+The jump uses forelimb extension and flexion cues from [canine jump biomechanics](https://pubmed.ncbi.nlm.nih.gov/32098886/).
 The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
 
 The new woodland visitors use authored models or procedural sprites. References
