@@ -55,6 +55,7 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
+const CLEARING_HARDWOODS := {4:Trees.SYCAMORE,7:Trees.BEECH,11:Trees.SUGAR_MAPLE,16:Trees.HICKORY,19:Trees.TULIP}
 var trees: Array[Dictionary] = []
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
@@ -805,18 +806,20 @@ func _woodland(expansion: WoodlandExpansion) -> void:
    species_bark[species] = _species_wood(species,false)
   species_tubes[species] = _species_wood(species,true)
  var positions=[Vector2(3.6,3.4),Vector2(-3.9,2.5),Vector2(4.2,-1.4),Vector2(-3.5,-3.5)]
+ var choices := [Trees.OAK,Trees.PINE,Trees.BIRCH,Trees.MAPLE,Trees.HEMLOCK,Trees.CEDAR]
  for i in range(22):
   var a=i*TAU/22;var r=rng.randf_range(5.2,9.7);positions.append(Vector2(cos(a)*r,sin(a)*r))
  for i in range(positions.size()):
   var p=positions[i];var h=rng.randf_range(3.5,5.0);var radius=rng.randf_range(.18,.29);var base=Vector3(p.x,ground_height(p.x,p.y),p.y)
   var landmark := i in [0,1,UPPER_PERCH_TREE]
-  var choices := [Trees.OAK,Trees.PINE,Trees.BIRCH,Trees.MAPLE,Trees.HEMLOCK,Trees.CEDAR]
   var species: StringName = Trees.OAK if landmark else choices[i%choices.size()]
   var basis := Basis(Vector3.BACK,deg_to_rad(10.0)) if i==1 else Basis.IDENTITY
   if not landmark:
    radius *= .70+.70*absf(sin(i*1.754))
    h *= 1.16 if species==Trees.PINE or species==Trees.HEMLOCK else .93+.16*sin(i*2.7)
    basis = Basis.from_euler(Vector3(.085*sin(i*3.61),0,.068*cos(i*1.9)))
+  # New bark and crowns fit the established climbable columns.
+  species = CLEARING_HARDWOODS.get(i,species)
   var tree=Node3D.new();tree.name="ClimbableTree_%02d"%i
   tree.transform=Transform3D(basis,base)
   add_child(tree)

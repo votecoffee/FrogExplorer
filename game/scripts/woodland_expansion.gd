@@ -233,24 +233,28 @@ func _forest() -> void:
      continue
     if point.distance_to(OAK_POINT)<7.8 or trail_distance(point)<2.25:
      continue
-    var roll := rng.randf()
-    var species := Trees.PINE
-    if shore<1.24 and roll<.70:
-     species = Trees.CEDAR if roll<.36 else Trees.WILLOW
-    elif roll<.27:
-     species = Trees.OAK
-    elif roll<.45:
-     species = Trees.MAPLE
-    elif roll<.64:
-     species = Trees.BIRCH
-    elif roll<.82:
-     species = Trees.HEMLOCK
+    var species := _grove_species(shore,rng.randf())
     batches[species].append(_tree_placement(point,species))
     if index%2==0 and (point.distance_squared_to(LAKE_CENTER)<43.0*43.0 or trail_distance(point)<8.0):
      litter_sites.append({"point":point,"species":species,"spread":1.65})
    var meshes := detailed_meshes if center.length()<30.0 or center.distance_to(LAKE_CENTER)<43.0 else simple_meshes
    for species: StringName in Trees.SPECIES:
     _batch(tall_forest,species,meshes[species],batches[species])
+
+func _grove_species(shore: float, roll: float) -> StringName:
+ if shore<1.24:
+  if roll<.26:
+   return Trees.CEDAR
+  if roll<.49:
+   return Trees.WILLOW
+  if roll<.79:
+   return Trees.SYCAMORE
+ if shore<1.50 and roll<.14:
+  return Trees.TULIP
+ # The forest interior mixes mesic hardwoods and conifers.
+ const WOODS := [Trees.OAK,Trees.SUGAR_MAPLE,Trees.BEECH,Trees.MAPLE,Trees.HICKORY,Trees.TULIP,
+  Trees.BIRCH,Trees.HEMLOCK,Trees.PINE,Trees.HEMLOCK]
+ return WOODS[mini(int(roll*WOODS.size()),WOODS.size()-1)]
 
 func _trail_groves(grove: Node3D, meshes: Dictionary) -> void:
  var specimens := {
@@ -271,6 +275,16 @@ func _trail_groves(grove: Node3D, meshes: Dictionary) -> void:
   Trees.MAPLE:[Vector2(10.1,-4.4),Vector2(21.5,-5.35),Vector2(31.3,-4.8)],
   Trees.HEMLOCK:[Vector2(16.3,-15.0),Vector2(15.6,-1.2),Vector2(40,-2)],
   Trees.CEDAR:cedars
+ })
+ var sycamores: Array[Vector2] = []
+ for angle: float in [2.98,1.93,3.87,5.71]:
+  sycamores.append(LAKE_CENTER.lerp(shoreline_at(angle),1.064))
+ _add_specimens(trailside,meshes,{
+  Trees.SUGAR_MAPLE:[Vector2(10.8,-8.2),Vector2(18.8,-3.25),Vector2(32.4,-10.5)],
+  Trees.BEECH:[Vector2(11.5,.5),Vector2(18.8,-12.8),Vector2(27.2,-17.6)],
+  Trees.HICKORY:[Vector2(12.4,-10.9),Vector2(22.7,-5.1),Vector2(34.6,-8.7)],
+  Trees.TULIP:[Vector2(14.2,.8),Vector2(24.95,-6.7),Vector2(31.4,-20.9)],
+  Trees.SYCAMORE:sycamores
  })
  rng.state = landscape_seed
 
@@ -293,7 +307,10 @@ func _tree_placement(point: Vector2, species: StringName) -> Transform3D:
   width *= .83
  var yaw := Basis(Vector3.UP,rng.randf_range(0,TAU))
  var scale := Vector3(width,height,width*rng.randf_range(.86,1.17))
- var foot := Vector3(point.x,ground_at.call(point.x,point.y)-.022,point.y)
+ var bed: float = ground_at.call(point.x,point.y)
+ if species in Trees.REGIONAL_HARDWOODS:
+  bed = terrain_pose(point).origin.y
+ var foot := Vector3(point.x,bed-.022,point.y)
  return Transform3D(yaw.scaled_local(scale),foot)
 
 func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array, species: StringName = &"") -> void:

@@ -10,7 +10,10 @@ See LICENSE. Starter models are authored stand-ins, not repackaged scans.
 The tree forms, understory meshes, birch bark pattern, and rock surfaces are
 procedural FrogExplorer artwork. The canopy's species-specific branch-spray
 atlas is original artwork built by `scripts/make_woodland_foliage.py`.
-The references below informed the woodland shapes and placement.
+The references below informed the woodland shapes and placement. The choice of
+interior hardwoods and shoreline sycamores follows the regional forest
+communities in the [Erie Canalway guide](https://eriecanalway.org/learn/nature-science/plants)
+and the [Erie County tree guide](https://www3.erie.gov/environment/treeresources).
 The bark profiles draw on the [Cornell tree identification guide](https://smallfarms.cornell.edu/2021/01/features-of-trees-useful-for-identification/),
 the [USDA hemlock reference](https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_tsca.pdf),
 and the [USDA northern white cedar reference](https://www.fpl.fs.usda.gov/documnts/usda/amwood/227nwhce.pdf).
@@ -42,6 +45,11 @@ and [NC State Extension's mayapple profile](https://plants.ces.ncsu.edu/plants/p
 | Red maple (*Acer rubrum*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/acer-rubrum/) |
 | Eastern hemlock (*Tsuga canadensis*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/tsuga-canadensis/) |
 | Northern white cedar (*Thuja occidentalis*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/thuja-occidentalis/) |
+| Sugar maple (*Acer saccharum*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/acer-saccharum/) |
+| American beech (*Fagus grandifolia*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/fagus-grandifolia/) |
+| Shagbark hickory (*Carya ovata*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/carya-ovata/) |
+| Tulip tree (*Liriodendron tulipifera*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/liriodendron-tulipifera/) |
+| American sycamore (*Platanus occidentalis*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/platanus-occidentalis/) |
 | Christmas fern (*Polystichum acrostichoides*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/polystichum-acrostichoides/) |
 | Lowbush blueberry (*Vaccinium angustifolium*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/vaccinium-angustifolium/) |
 | Skunk cabbage (*Symplocarpus foetidus*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/symplocarpus-foetidus/) |

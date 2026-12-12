@@ -427,7 +427,8 @@ func check_expanded_woodland(game) -> void:
  var understory := expansion.get_node("NativeUnderstory")
  check(pond.Trees.SPECIES.all(func(species):return grove.has_node(NodePath(species)))
   and pond.Plants.SPECIES.all(func(species):return understory.has_node(NodePath(species))),
-  "The route and lakeshore contain all seven tree species and ten understory species")
+  "The route and lakeshore contain all twelve tree species and ten understory species")
+ check_regional_hardwoods(pond,expansion,grove,cover)
  check_understory_variants(pond,understory)
  check_aquatic_plants(pond,expansion)
  check_lake_water_lilies(pond,expansion)
@@ -1518,15 +1519,47 @@ func check_understory_variants(pond: WoodlandWorld, understory: Node3D) -> void:
    distinct = distinct and meshes.size()==3
  check(distinct and variants==24,"Four native understory species use three different forms in both areas")
 
+func check_regional_hardwoods(pond: WoodlandWorld, expansion: Node3D, grove: Node3D, cover: Node3D) -> void:
+ const Trees = WoodlandWorld.Trees
+ var litter_names: Dictionary = cover.LITTER_NAMES
+ var all_planted := true
+ var all_climbable := true
+ var bark_patterns := {}
+ for species: StringName in Trees.REGIONAL_HARDWOODS:
+  var stand := grove.get_node_or_null(NodePath(species)) as MultiMeshInstance3D
+  all_planted = all_planted and stand!=null and stand.multimesh.instance_count>=3 and cover.has_node(NodePath(litter_names[species]))
+  for tree: Dictionary in pond.trees:
+   if tree.species==species and is_instance_valid(tree.collider):
+    var skin := tree.collider.get_parent().material_override as ShaderMaterial
+    bark_patterns[species] = skin.get_shader_parameter("hardwood_bark") if skin else -1
+    break
+  all_climbable = all_climbable and bark_patterns.has(species)
+ check(all_planted and all_climbable,"Five regional hardwoods have trailside specimens, their own litter, and climbable trunks")
+ check(bark_patterns.get(Trees.BEECH,-1)==1 and bark_patterns.get(Trees.HICKORY,-1)==2
+  and bark_patterns.get(Trees.SYCAMORE,-1)==3,
+  "Beech, hickory and sycamore use their own smooth, shaggy and peeling bark")
+ var shoreline_trees := 0
+ var common_name: String = pond.FieldGuide.PLANT_NAMES[Trees.SYCAMORE]
+ for cell: Array in pond.field_guide.cells.values():
+  for specimen: Dictionary in cell:
+   if specimen.name==common_name and specimen.base.y>0.0:
+    var base: Vector3 = specimen.base
+    var shoreline: float = expansion.lake_radius(Vector2(base.x,base.z))
+    if shoreline>1.0 and shoreline<1.24:
+     shoreline_trees += 1
+ check(shoreline_trees>=4,"The field guide indexes American sycamores on the dry side of the lake bank")
+
 func check_grounded_woodland(pond: WoodlandWorld, expansion: Node3D) -> void:
  var roots := pond.get_node("ClearingTreeRoots")
  var anchored := true
+ var bark_species := {}
  for tree in pond.trees:
   var trunk: MeshInstance3D = tree.collider.get_parent()
   anchored = anchored and trunk.mesh is ArrayMesh and trunk.mesh.get_aabb().position.y < -tree.bark_height*.5
   if tree!=pond.trees.back():
+   bark_species[tree.species] = true
    anchored = anchored and roots.has_node(NodePath(tree.species))
- check(anchored and pond.has_node("GreatOak/SurfaceRoots") and roots.get_child_count()==6
+ check(anchored and pond.has_node("GreatOak/SurfaceRoots") and roots.get_child_count()==bark_species.size()
   and roots.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Climbable trunks flare into terrain-following roots, grouped by bark species")
  var edge_pose: Transform3D = expansion.terrain_pose(Vector2(-1.72,2.08))

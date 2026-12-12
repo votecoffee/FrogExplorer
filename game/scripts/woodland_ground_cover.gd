@@ -7,7 +7,9 @@ const Stone = preload("res://scripts/woodland_stone.gd")
 const LITTER_NAMES := {
  Trees.OAK:&"OakLeafLitter", Trees.PINE:&"PineNeedleLitter",
  Trees.BIRCH:&"BirchLeafLitter", Trees.WILLOW:&"WillowLeafLitter",
- Trees.MAPLE:&"MapleLeafLitter", Trees.HEMLOCK:&"HemlockNeedleLitter", Trees.CEDAR:&"CedarSprayLitter"
+ Trees.MAPLE:&"MapleLeafLitter", Trees.HEMLOCK:&"HemlockNeedleLitter", Trees.CEDAR:&"CedarSprayLitter",
+ Trees.SUGAR_MAPLE:&"SugarMapleLeafLitter", Trees.BEECH:&"BeechLeafLitter",
+ Trees.HICKORY:&"HickoryLeafLitter", Trees.TULIP:&"TulipTreeLeafLitter", Trees.SYCAMORE:&"SycamoreLeafLitter"
 }
 const LITTER_TONES := {
  Trees.OAK:[Color("#875737"),Color("#63432e"),Color("#a78253")],
@@ -16,7 +18,12 @@ const LITTER_TONES := {
  Trees.WILLOW:[Color("#686246"),Color("#9d8747"),Color("#876747")],
  Trees.MAPLE:[Color("#a94c28"),Color("#bf732f"),Color("#8e4b2b")],
  Trees.HEMLOCK:[Color("#63513d"),Color("#837143"),Color("#746147")],
- Trees.CEDAR:[Color("#895d32"),Color("#866f39"),Color("#796647")]
+ Trees.CEDAR:[Color("#895d32"),Color("#866f39"),Color("#796647")],
+ Trees.SUGAR_MAPLE:[Color("#c88b38"),Color("#ad552a"),Color("#916839")],
+ Trees.BEECH:[Color("#ab7e49"),Color("#a38a5a"),Color("#795237")],
+ Trees.HICKORY:[Color("#ad9646"),Color("#8b7545"),Color("#947341")],
+ Trees.TULIP:[Color("#c49b43"),Color("#ab782f"),Color("#746238")],
+ Trees.SYCAMORE:[Color("#977852"),Color("#6c593b"),Color("#94643d")]
 }
 
 var surface_at: Callable
@@ -66,8 +73,17 @@ func _leaf_litter() -> void:
 
 func _litter_mesh(species: StringName) -> ArrayMesh:
  var surface := Forms.start()
- if species==Trees.MAPLE:
-  Trees.maple_leaf(surface,Vector3.ZERO,Vector3(.18,.08,1.02),Vector3(1,0,-.16),Color.WHITE)
+ if species in [Trees.MAPLE,Trees.SUGAR_MAPLE,Trees.TULIP,Trees.SYCAMORE]:
+  Trees.lobed_leaf(surface,species,Vector3.ZERO,Vector3(.18,.08,1.02),Vector3(1,0,-.16),Color.WHITE)
+ elif species==Trees.HICKORY:
+  var stem := Vector3(.06,.025,.64)
+  Forms.tube(surface,[Vector3.ZERO,stem],[.008,.003],Color.WHITE.darkened(.25),4)
+  for row in 2:
+   var joint := stem*(.32+row*.39)
+   for side: float in [-1.0,1.0]:
+    var heading := Vector3(side*(.29+row*.05),.035,.33+row*.05)
+    Forms.leaflet(surface,joint,joint+heading,heading.cross(Vector3.UP),.064+.015*row,.030,Color.WHITE)
+  Forms.leaflet(surface,stem,Vector3(.095,.067,1.06),Vector3.RIGHT,.09,.033,Color.WHITE)
  elif species in Trees.CONIFERS:
   for fan in 3:
    var base := Vector3((fan-1)*.24,.005*fan,.22*sin(fan*2.4))
@@ -83,6 +99,7 @@ func _litter_mesh(species: StringName) -> ArrayMesh:
   match species:
    Trees.OAK: edge = [0.0,.22,.12,.36,.19,.39,.18,.24,0.0]
    Trees.WILLOW: edge = [0.0,.091,.126,.122,.097,.06,0.0]
+   Trees.BEECH: edge = [0.0,.12,.23,.21,.32,.28,.34,.29,.28,.19,.18,.08,0.0]
   var prev := Vector3.ZERO
   for index in range(1,edge.size()):
    var t := float(index)/(edge.size()-1)

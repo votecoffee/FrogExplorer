@@ -288,9 +288,13 @@ ground.
 
 The woodland draws from native Western New York plants. Broad white
 oaks, tiered eastern white pines, red maples, and drooping eastern hemlocks grow
-inland. Paper birches line the trail, while black willows and narrow northern
-white cedars grow near the lake. The starting clearing also has climbable red
-maples, hemlocks, and cedars. Look for mayapple, Christmas fern, lowbush
+inland. Along the trail, look for paper birches, sugar maples, smooth gray
+American beeches, and shagbark hickories with five leaflets. Tulip trees have
+tall trunks and notched leaves. American sycamores with patchy pale bark grow
+near the lake alongside black willows and northern white cedars. Around the
+starting clearing you can climb the five new hardwoods alongside red maples,
+hemlocks, and cedars.
+Look for mayapple, Christmas fern, lowbush
 blueberry, and Pennsylvania sedge on the forest floor. Marsh marigold and
 cardinal flower join skunk cabbage, tussock sedge, broadleaf cattail, and
 northern blue flag on the banks. In both ponds, purple pickerelweed and
