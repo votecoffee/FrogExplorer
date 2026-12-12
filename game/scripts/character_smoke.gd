@@ -172,8 +172,14 @@ func check_retriever(pilot: FrogPilot) -> void:
  check(dog!=null and dog.legs.size()==4 and dog.ears.size()==2 and pilot.sound.stream!=null,
   "The retriever loads its four articulated legs, drop ears and bark")
  if not dog:return
- check(dog.legs.all(func(leg):return leg.skin_mesh.skin!=null and leg.skin_mesh.skin.get_bind_count()==8),
-  "The retriever's continuous leg meshes are bound to the articulated limb rig")
+ var skeleton := dog.limb_skeleton
+ var carpus := skeleton.find_bone("LeftCarpus")
+ var hock := skeleton.find_bone("RightHock")
+ check(dog.coat.skin!=null and dog.coat.skin.get_bind_count()==skeleton.get_bone_count()
+  and carpus>=0 and hock>=0 and skeleton.get_bone_name(skeleton.get_bone_parent(carpus))=="LeftForearm"
+  and skeleton.get_bone_name(skeleton.get_bone_parent(hock))=="RightTibia"
+  and skeleton.get_bone_parent(skeleton.find_bone("RightFemur"))==skeleton.find_bone("Pelvis"),
+  "The textured retriever is skinned to a parented rig with separate wrists, hocks and pelvis")
  var start := pilot.position
  var initial_gait := dog.gait
  var holds_foot := false
@@ -205,9 +211,12 @@ func check_retriever(pilot: FrogPilot) -> void:
  await wait(.42)
  key(KEY_F);key(KEY_F,false)
  await wait(.19)
- check(dog.head.rotation.x<-.18 and pilot.fly_target()==-1,
-  "F makes the retriever sniff")
- await wait(.31)
+ var first_sweep := dog.head.rotation.y
+ check(dog.head.rotation.x<-.18 and dog.neck.rotation.x<-.17 and dog.jaw.rotation.x>-.04
+  and pilot.fly_target()==-1,"The retriever lowers its neck and closes its jaw to sniff")
+ await wait(.13)
+ check(first_sweep-dog.head.rotation.y>.20,"The retriever sweeps its nose back across the scent")
+ await wait(.18)
  key(KEY_G);key(KEY_G,false)
  await wait(.30)
  check(dog.body.rotation.x<-.23,"G lowers the retriever's chest in a play bow")

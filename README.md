@@ -58,7 +58,7 @@ To use an existing engine or install offline:
 
 ### Included scenery and optional local assets
 
-The repository includes **six animated frogs and all 16 city/landmark tile packs**. The installer verifies their checksums and imports the Godot resources. No separate asset download is needed for those files. The original red-eyed tree frog is MIT-licensed and includes a reproducible Blender builder. Other models and scenery retain their individual licenses, including noncommercial restrictions for some assets; see [asset credits](ASSET_CREDITS.md).
+The repository includes **six animated frogs, the golden retriever and all 16 city and landmark tile packs**. The installer verifies their checksums and imports the Godot resources. The original red-eyed tree frog is MIT-licensed and includes a reproducible Blender builder. Other models and scenery retain their individual licenses, including noncommercial restrictions for some assets. See [asset credits](ASSET_CREDITS.md).
 
 Optional municipal packs add **4 x 4 km of Helsinki**, plus photographed **Lyon
 and Strasbourg** samples about one kilometre square each. Prepare them using
@@ -212,7 +212,8 @@ muskrat, opossum, chipmunk, white-tailed deer, and eastern cottontail;
 painted turtle and black rat snake; spotted salamander and adult green
 frog; and chickadee, mallard, Canada goose, great blue heron, downy
 woodpecker, and belted kingfisher. Each player chooses their own character.
-The golden retriever walks, trots, jumps and paddles at the water's surface.
+The golden retriever uses a bundled textured coat and articulated skeleton.
+It walks, trots, jumps and paddles at the water's surface.
 Press **A / V** to bark, **Y / F** to sniff, or **B / G** for a play bow.
 Birds use **X / Space** to take off. Steer with the left stick or movement
 keys and use the right stick up/down or **I / K** to change altitude.
@@ -272,6 +273,11 @@ line several banks.
 The first close encounter with each plant or animal species shows its name for
 three seconds. In split-screen, each player discovers species independently.
 
+Look for the rocky creek below the south side of the trail. Follow it downhill
+past shallow riffles and gravel bars to the lake's west inlet. The
+[Woodland roadmap](docs/WOODLAND_ROADMAP.md) tracks scenery work and describes
+how to install the optional hollow trunk.
+
 Look for green frog spawn along the starting pond's southeast bank and at the
 western edge of Woodland Lake. Over ten minutes of play, a fresh clutch hatches
 into tadpoles, develops hind legs and then front legs, and becomes froglets
@@ -303,15 +309,28 @@ ground.
 
 The woodland draws from native Western New York plants. Broad white
 oaks, tiered eastern white pines, red maples, and drooping eastern hemlocks grow
-inland. Paper birches line the trail, while black willows and narrow northern
-white cedars grow near the lake. The starting clearing also has climbable red
-maples, hemlocks, and cedars. Look for mayapple, Christmas fern, lowbush
-blueberry, and Pennsylvania sedge on the forest floor. Marsh marigold and
-cardinal flower join skunk cabbage, tussock sedge, broadleaf cattail, and
-northern blue flag on the banks. In both ponds, purple pickerelweed and
-broadleaf arrowhead rise from the shallows. Yellow-flowered spatterdock and
-small patches of common duckweed float at the surface. Wild celery forms
-ribbons you can swim through below it.
+inland. Along the trail, look for paper birches, sugar maples, smooth gray
+American beeches, and shagbark hickories with five leaflets. Tulip trees have
+tall trunks and notched leaves. American sycamores with patchy pale bark grow
+near the lake alongside black willows and northern white cedars. Around the
+starting clearing you can climb the five new hardwoods alongside red maples,
+hemlocks, and cedars.
+Look for mayapple, Christmas fern, lowbush blueberry, and Pennsylvania
+sedge on the forest floor. White trillium and heart-leaved wild ginger grow
+under trees, and New England asters flower along open trail edges. Sensitive
+fern and spotted jewelweed grow on damp banks. Red-osier dogwood has red
+stems and pale berries. Marsh marigold and cardinal flower join skunk
+cabbage, tussock sedge, broadleaf cattail, and northern blue flag on the
+banks. Along the creek and in sheltered lake coves, look for the dark bands
+on scouring rush stems just above water and the pale, purple-marked flowers
+of American water-willow rooted in the shallows. In both ponds, purple
+pickerelweed and broadleaf arrowhead rise from the shallows. Yellow-flowered spatterdock and
+small patches of common duckweed float at the surface. Look for giant
+bur-reed's round fruit heads in shallow water, six-petaled yellow water
+stargrass flowers at the surface, and large-leaf pondweed with oval floating
+leaves and upright spikes. Below the surface, wild celery forms ribbons you
+can swim through. Common waterweed grows in leafy whorls, and forked coontail
+stems form loose patches above the bed.
 Fragrant water lilies have rounded pads with fine veins, reddish undersides,
 and white flowers above the surface. In the larger lake, they grow in scattered
 beds along the shore with open water between them.
@@ -324,7 +343,10 @@ plant to the next. Look for stocking-shaped fern leaflets, lowbush blueberries
 at different stages of ripeness, and mayapple flowers or fruit under a fork
 between the two leaves.
 Granite, slate, and sandstone show different grain, layering, moss, and lichen
-when you get close. [Woodland reference species](ASSET_CREDITS.md#woodland-species-and-rock-references)
+when you get close. Near the ground, look for low moss cushions on shaded
+soil, curled bark and twigs around fallen wood, and acorns or pine cones under
+their trees. Small patches of leaf debris collect along the creek bends.
+[Woodland reference species](ASSET_CREDITS.md#woodland-species-and-rock-references)
 
 The trail's worn soil continues from the clearing into the woodland. Look for
 oak and birch litter, pine needle bundles, and patches of moss around the trees.
@@ -854,4 +876,4 @@ Open an [issue](https://github.com/votecoffee/FrogExplorer/issues) or pull reque
 
 ## License
 
-[MIT](LICENSE) for FrogExplorer's authored code, procedural starter geometry, synthesized audio and original vehicle assets. Copyright © 2026 FrogExplorer contributors. Imported frogs/worlds and downloaded Godot retain their own terms; see [ASSET_CREDITS.md](ASSET_CREDITS.md).
+[MIT](LICENSE) for FrogExplorer's authored code, procedural starter geometry, synthesized audio and original vehicle assets. Copyright © 2026 FrogExplorer contributors. Imported models, worlds and downloaded Godot retain their own terms. See [ASSET_CREDITS.md](ASSET_CREDITS.md).

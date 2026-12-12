@@ -357,6 +357,19 @@ func check_expanded_woodland(game) -> void:
  var lake := WoodlandWorld.WoodlandExpansion.LAKE_CENTER
  check(pond.travel_bounds.size == Vector2(420,420) and pond.pond_material != pond.lake_material,
   "Home expands to 420 m square with two independent water surfaces")
+ var lake_surface := pond.get_node("WoodlandLake") as MeshInstance3D
+ var reflection := pond.get_node("LakeReflection") as ReflectionProbe
+ var rocks := expansion.get_node("LakeBoulders")
+ check(reflection.update_mode==ReflectionProbe.UPDATE_ONCE and reflection.box_projection
+  and reflection.cull_mask==expansion.LAKE_REFLECTION_SOURCES
+  and (lake_surface.layers & reflection.reflection_mask)!=0
+  and (lake_surface.layers & reflection.cull_mask)==0
+  and rocks.get_children().all(func(rock): return (rock.layers & reflection.cull_mask)!=0),
+  "The lake captures static shoreline reflections once for its water surface")
+ var sky := pond.environment.sky.sky_material as ShaderMaterial
+ check(sky!=null and sky.shader==preload("res://shaders/woodland_sky.gdshader")
+  and pond.environment.fog_sky_affect<.5,
+  "Daylight clouds stay visible above the distance haze")
  var origin := Vector3(lake.x,0,lake.y)
  var bed := pond.ground_hit(origin+Vector3.UP*10,-8,1)
  check(is_equal_approx(pond.water_level_at(origin.x,origin.z),0.0)
@@ -370,13 +383,16 @@ func check_expanded_woodland(game) -> void:
   if not terrain.is_empty():
    seams_are_solid = seams_are_solid and absf(terrain.position.y-pond.ground_height(point.x,point.y)) < .15
  check(seams_are_solid,"Terrain collision is continuous from the clearing across tile seams to the edge")
+ check_woodland_creek(pond,expansion)
  var cover := expansion.get_node("GroundCover")
- check(cover.get_child_count()==pond.Trees.SPECIES.size()+4
-  and cover.get_children().all(func(batch):return batch is MultiMeshInstance3D and batch.multimesh.instance_count>0)
+ var cover_batches := cover.get_children().filter(func(child): return child is MultiMeshInstance3D)
+ check(cover_batches.size()==pond.Trees.SPECIES.size()+4
+  and cover_batches.all(func(batch): return batch.multimesh.instance_count>0)
   and cover.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Species-specific litter, stranded leaves, pebble bars and driftwood populate the map without blocking it")
  check_deadwood(pond,expansion,cover)
  check_stranded_leaves(pond,expansion,cover)
+ check_forest_floor_detail(expansion,cover)
  check_log_fungi(pond)
  var exact_contacts := true
  for point: Vector2 in [Vector2(8.13,-4.81),Vector2(17.997,-6.13),Vector2(18.004,-6.13),
@@ -396,7 +412,11 @@ func check_expanded_woodland(game) -> void:
   and outer_floor.get_shader_parameter("lake_center")==expansion.LAKE_CENTER,
   "The clearing and terrain tiles share a floor shader with both shoreline profiles")
  var mist := expansion.get_node("LakeMist")
- var rocks := expansion.get_node("LakeBoulders")
+ var fragments := expansion.get_node("LakeRockFragments")
+ check(fragments.get_child_count()==3
+  and fragments.get_children().all(func(batch): return batch.multimesh.instance_count>0)
+  and fragments.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Small fragments of all three rock types sit beside the solid boulders")
  check(mist.get_child_count()==4 and rocks.get_child_count()>=12
   and rocks.get_children().all(func(rock): return rock.get_child(0) is StaticBody3D),
   "Localized mist and solid boulder formations are present at the lake")
@@ -406,13 +426,30 @@ func check_expanded_woodland(game) -> void:
   if surface:
    stone_types[surface.get_shader_parameter("stone_type")] = true
  check(stone_types.size()==3,"Lake boulders use granite, slate and sandstone surface profiles")
+ var outcrops := expansion.get_node("LakesideOutcrops")
+ var rock_layers := {}
+ var grounded := outcrops.get_child_count()>=8
+ for shelf: MeshInstance3D in outcrops.get_children():
+  var contact: Transform3D = expansion.terrain_pose(Vector2(shelf.position.x,shelf.position.z))
+  var surface := shelf.material_override as ShaderMaterial
+  grounded = grounded and shelf.position.y<contact.origin.y and shelf.get_child(0) is StaticBody3D
+  grounded = grounded and (shelf.layers & reflection.cull_mask)!=0
+  rock_layers[surface.get_shader_parameter("stone_type")] = true
+ check(grounded and rock_layers.size()==2,"Sandstone and slate shelves are embedded in the slope and reflect in the lake")
+ var forest_roots := expansion.get_node("ForestSurfaceRoots")
+ check(forest_roots.get_child_count()==pond.Trees.SPECIES.size() and
+  forest_roots.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Detailed forest trees have terrain-following roots clear of player collision")
  var grove := expansion.get_node("MixedForest/TrailsideTrees")
  var understory := expansion.get_node("NativeUnderstory")
  check(pond.Trees.SPECIES.all(func(species):return grove.has_node(NodePath(species)))
   and pond.Plants.SPECIES.all(func(species):return understory.has_node(NodePath(species))),
-  "The route and lakeshore contain all seven tree species and ten understory species")
+  "The route and lakeshore contain all twelve tree species and sixteen understory species")
+ check_regional_hardwoods(pond,expansion,grove,cover)
  check_understory_variants(pond,understory)
+ check_regional_understory(pond,expansion,understory)
  check_aquatic_plants(pond,expansion)
+ check_riparian_plants(pond,expansion)
  check_lake_water_lilies(pond,expansion)
  check_green_frog_life(pond,float(game.clock))
  check_field_guide(game,pond)
@@ -433,13 +470,26 @@ func check_expanded_woodland(game) -> void:
  check(batches_ready,"New tree species have trailside crowns, leaf litter and climbable trunks in the clearing")
  var cattail: Mesh = understory.get_node("BroadleafCattail").multimesh.mesh
  var leaves := cattail.surface_get_material(0) as ShaderMaterial
- var trail_oak: Mesh = grove.get_node("WhiteOak").multimesh.mesh
+ var atlas := pond.canopy_material.get_shader_parameter("crown_leaves") as Texture2D
  var distant_oak: Mesh = expansion.get_node("MixedForest/Grove_0_0/WhiteOak").multimesh.mesh
+ var distant := distant_oak.surface_get_material(1) as StandardMaterial3D
  check(leaves!=null and leaves.shader==pond.canopy_material.shader
-  and pond.canopy_material.get_shader_parameter("crown_leaves") is Texture2D
-  and trail_oak.surface_get_material(1)==pond.canopy_material
-  and distant_oak.surface_get_material(1) is StandardMaterial3D,
-  "Near crowns and shoreline plants use the wind material while distant crowns use their simpler material")
+  and atlas!=null and atlas.get_image().has_mipmaps()
+  and distant!=null and distant.albedo_texture==atlas
+  and distant.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR,
+  "Near crowns animate and distant crowns share the mipmapped cutout atlas")
+ var crown_sprays := true
+ var grid := Vector2(pond.Trees.CROWN_ATLAS_GRID)
+ for index in pond.Trees.SPECIES.size():
+  var species: StringName = pond.Trees.SPECIES[index]
+  var mesh: Mesh = grove.get_node(NodePath(species)).multimesh.mesh
+  var uv: PackedVector2Array = mesh.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV]
+  var tile := Vector2(index%pond.Trees.CROWN_ATLAS_GRID.x,floori(index/grid.x))
+  crown_sprays = crown_sprays and mesh.surface_get_material(1)==pond.canopy_material and uv.size()>=6
+  for point: Vector2 in uv:
+   var local_uv := point*grid-tile
+   crown_sprays = crown_sprays and local_uv.x>=0.0 and local_uv.x<=1.0 and local_uv.y>=0.0 and local_uv.y<=1.0
+ check(crown_sprays,"Each trailside crown uses its own branch-spray tile")
  check_grounded_woodland(pond,expansion)
  var wildlife := expansion.get_node("LakeWildlife")
  var residents := {"Duck":0,"Goose":0,"Fish":0,"Crawdad":0}
@@ -1434,6 +1484,47 @@ func check_land_reactions(game, land: Node3D) -> void:
   animal.extra_time = 0.0
  land._process(0.0)
 
+func check_woodland_creek(pond: WoodlandWorld, expansion: Node3D) -> void:
+ const Creek = WoodlandWorld.WoodlandCreek
+ var downstream := INF
+ var connected := true
+ for x: float in [21.2,22.7,24.1,25.35,27.2,29.46,30.65,32.1,34.43,36.05]:
+  var point := Vector2(x,Creek.center(x))
+  var contact: Transform3D = expansion.terrain_pose(point)
+  var water := pond.water_level_at(x,point.y)
+  var depth := water-contact.origin.y
+  connected = connected and depth>.08 and depth<.46 and water<=downstream+.001
+  downstream = water
+ var creek := expansion.get_node("WoodlandCreek")
+ var flow := creek.get_node("Flow") as MeshInstance3D
+ var bank := Vector2(27.2,Creek.center(27.2)+1.65*Creek.width(27.2))
+ check(connected and absf(downstream)<.001 and flow.mesh.get_surface_count()==1
+  and not is_finite(pond.water_level_at(bank.x,bank.y)) and creek.get_child_count()>=10,
+  "The rocky creek runs downhill into the lake with a walkable dry bank")
+ var water_material := flow.material_override as ShaderMaterial
+ var inlet: Vector4 = pond.lake_material.get_shader_parameter("creek_inlet")
+ var inlet_point := Vector2(inlet.x,inlet.y)+WoodlandWorld.WoodlandExpansion.LAKE_CENTER
+ check(int(water_material.get_shader_parameter("wake_count"))>=2
+  and absf(inlet_point.y-Creek.center(inlet_point.x))<.01
+  and is_equal_approx(Vector2(inlet.z,inlet.w).length(),1.0),
+  "Creek wakes use the placed rocks and the inlet follows the channel into the lake")
+ var trail_clear := true
+ var trail := WoodlandWorld.WoodlandExpansion.TRAIL
+ for i in range(1,trail.size()):
+  var start: Vector2 = trail[i-1]
+  var finish: Vector2 = trail[i]
+  for step in 20:
+   var point := start.lerp(finish,(float(step)+.5)/20.0)
+   var foot: Transform3D = expansion.terrain_pose(point)
+   trail_clear = trail_clear and not is_finite(pond.water_level_at(point.x,point.y)) and foot.basis.y.y>.77
+ var hill: float = pond.ground_height(-22,-32)
+ var hollow: float = pond.ground_height(0,-22)
+ check(trail_clear and hill-hollow>3.0,"Woodland relief leaves a dry, walkable trail between the pond and the lake")
+ if FileAccess.file_exists(WoodlandWorld.Deadwood.HOLLOW_TRUNK):
+  var trunk := expansion.get_node_or_null("HollowTreeTrunk") as Node3D
+  check(trunk!=null and not trunk.find_children("*","StaticBody3D",true,false).is_empty(),
+   "The local hollow trunk loads with collision along its visible surfaces")
+
 func check_stranded_leaves(pond: WoodlandWorld, expansion: Node3D, cover: Node3D) -> void:
  var aligned := true
  for label: StringName in [&"PondShoreWrack",&"LakeShoreWrack"]:
@@ -1453,6 +1544,37 @@ func check_stranded_leaves(pond: WoodlandWorld, expansion: Node3D, cover: Node3D
    aligned = aligned and near_water and pose.origin.y>.018 and pose.origin.y<bank_limit
    aligned = aligned and contact.origin.distance_to(pose.origin)<.009 and not hit.is_empty()
  check(aligned,"Stranded leaf fragments rest on the exposed wet ledges of both ponds")
+
+func check_forest_floor_detail(expansion: Node3D, cover: Node3D) -> void:
+ const Creek = WoodlandWorld.WoodlandCreek
+ var detail := cover.get_node("ForestFloorDetails")
+ var moss := detail.get_node("MossCushions") as MeshInstance3D
+ var vertices: PackedVector3Array = moss.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+ var grounded := vertices.size()>1000
+ for index in range(0,vertices.size(),47):
+  var at := vertices[index]
+  var bed: Transform3D = expansion.terrain_pose(Vector2(at.x,at.z))
+  var height := at.y-bed.origin.y
+  grounded = grounded and height>.002 and height<.038
+ var acorns := detail.get_node("WhiteOakAcorns") as MultiMeshInstance3D
+ var cones := detail.get_node("WhitePineCones") as MultiMeshInstance3D
+ var twigs := detail.get_node("FallenTwigs") as MeshInstance3D
+ var bark := detail.get_node("BarkFlakes") as MeshInstance3D
+ check(grounded and acorns.multimesh.instance_count>=10 and cones.multimesh.instance_count>=10
+  and twigs.mesh.get_surface_count()==1 and bark.mesh.get_surface_count()==1,
+  "Grounded moss cushions, twig fragments, acorns and pine cones populate the forest floor")
+ var creek_wrack := detail.get_node("CreekWrack") as MultiMeshInstance3D
+ var deposits: Array = cover.wrack_sites[&"CreekWrack"]
+ var creek_bends := {}
+ var follows_bank := deposits.size()>=12 and creek_wrack.multimesh.instance_count==deposits.size()
+ for patch: Transform3D in deposits:
+  var point := Vector2(patch.origin.x,patch.origin.z)
+  var bed: Transform3D = expansion.terrain_pose(point)
+  var above := bed.origin.y-Creek.grade(point.x)
+  follows_bank = follows_bank and patch.origin.distance_to(bed.origin)<.006
+  follows_bank = follows_bank and above>.010 and above<.090 and Creek.bank_distance(point)>.72
+  creek_bends[floori(point.x)] = true
+ check(follows_bank and creek_bends.size()>3,"Creek debris collects just above the water at several bends")
 
 func check_deadwood(pond: WoodlandWorld, expansion: Node3D, cover: Node3D) -> void:
  var deadwood := expansion.get_node("WoodlandDeadwood")
@@ -1486,17 +1608,82 @@ func check_understory_variants(pond: WoodlandWorld, understory: Node3D) -> void:
     meshes[batch.multimesh.mesh] = true
     variants += 1
    distinct = distinct and meshes.size()==3
- check(distinct and variants==24,"Four native understory species use three different forms in both areas")
+ check(distinct and variants==pond.Plants.VARIED_SPECIES.size()*6,
+  "Seven native understory species use three different forms in both areas")
+
+func check_regional_understory(pond: WoodlandWorld, expansion: Node3D, understory: Node3D) -> void:
+ const Plants = WoodlandWorld.Plants
+ var catalog := {}
+ for species: StringName in Plants.REGIONAL_UNDERSTORY:
+  catalog[pond.FieldGuide.PLANT_NAMES[species]] = species
+ var clearing := {}
+ var outer := {}
+ var grounded := true
+ for cell: Array in pond.field_guide.cells.values():
+  for specimen: Dictionary in cell:
+   if not catalog.has(specimen.name):
+    continue
+   var species: StringName = catalog[specimen.name]
+   var foot: Vector3 = specimen.base
+   var point := Vector2(foot.x,foot.z)
+   var support: Transform3D = expansion.terrain_pose(point)
+   var habitat: Vector3 = Plants.UNDERSTORY_HABITAT[species]
+   grounded = grounded and absf(foot.y-support.origin.y)<.018
+   grounded = grounded and support.origin.y>=habitat.y-.014 and support.origin.y<=habitat.z+.014
+   var around_pond := maxf(absf(point.x),absf(point.y))<8.0
+   var area := clearing if around_pond else outer
+   area[species] = area.get(species,0)+1
+   if not around_pond:
+    grounded = grounded and float(expansion.trail_distance(point))>=1.83
+ var colonies := true
+ for species: StringName in Plants.REGIONAL_UNDERSTORY:
+  colonies = colonies and clearing.get(species,0)>=6 and outer.get(species,0)>=6
+  colonies = colonies and pond.vegetation.has_node(NodePath(species)) and understory.has_node(NodePath(species))
+ check(colonies,"All six regional plants have colonies and field-guide entries around both waters")
+ check(grounded and understory.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Regional colonies follow the ground at their habitat elevations and leave the trail clear")
+
+func check_regional_hardwoods(pond: WoodlandWorld, expansion: Node3D, grove: Node3D, cover: Node3D) -> void:
+ const Trees = WoodlandWorld.Trees
+ var litter_names: Dictionary = cover.LITTER_NAMES
+ var all_planted := true
+ var all_climbable := true
+ var bark_patterns := {}
+ for species: StringName in Trees.REGIONAL_HARDWOODS:
+  var stand := grove.get_node_or_null(NodePath(species)) as MultiMeshInstance3D
+  all_planted = all_planted and stand!=null and stand.multimesh.instance_count>=3 and cover.has_node(NodePath(litter_names[species]))
+  for tree: Dictionary in pond.trees:
+   if tree.species==species and is_instance_valid(tree.collider):
+    var skin := tree.collider.get_parent().material_override as ShaderMaterial
+    bark_patterns[species] = skin.get_shader_parameter("hardwood_bark") if skin else -1
+    break
+  all_climbable = all_climbable and bark_patterns.has(species)
+ check(all_planted and all_climbable,"Five regional hardwoods have trailside specimens, their own litter, and climbable trunks")
+ check(bark_patterns.get(Trees.BEECH,-1)==1 and bark_patterns.get(Trees.HICKORY,-1)==2
+  and bark_patterns.get(Trees.SYCAMORE,-1)==3,
+  "Beech, hickory and sycamore use their own smooth, shaggy and peeling bark")
+ var shoreline_trees := 0
+ var common_name: String = pond.FieldGuide.PLANT_NAMES[Trees.SYCAMORE]
+ for cell: Array in pond.field_guide.cells.values():
+  for specimen: Dictionary in cell:
+   if specimen.name==common_name and specimen.base.y>0.0:
+    var base: Vector3 = specimen.base
+    var shoreline: float = expansion.lake_radius(Vector2(base.x,base.z))
+    if shoreline>1.0 and shoreline<1.24:
+     shoreline_trees += 1
+ check(shoreline_trees>=4,"The field guide indexes American sycamores on the dry side of the lake bank")
 
 func check_grounded_woodland(pond: WoodlandWorld, expansion: Node3D) -> void:
  var roots := pond.get_node("ClearingTreeRoots")
  var anchored := true
+ var bark_species := {}
  for tree in pond.trees:
   var trunk: MeshInstance3D = tree.collider.get_parent()
   anchored = anchored and trunk.mesh is ArrayMesh and trunk.mesh.get_aabb().position.y < -tree.bark_height*.5
   if tree!=pond.trees.back():
+   bark_species[tree.species] = true
    anchored = anchored and roots.has_node(NodePath(tree.species))
- check(anchored and pond.has_node("GreatOak/SurfaceRoots") and roots.get_child_count()==6
+ check(anchored and pond.has_node("GreatOak/SurfaceRoots") and roots.get_child_count()==bark_species.size()
   and roots.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Climbable trunks flare into terrain-following roots, grouped by bark species")
  var edge_pose: Transform3D = expansion.terrain_pose(Vector2(-1.72,2.08))
@@ -1595,6 +1782,9 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
     continue
    var placements: Array[Transform3D] = plan[waterbody.name][species]
    all_cohorts = all_cohorts and batch.multimesh.instance_count==placements.size()
+   if species==Plants.DUCKWEED:
+    var material := batch.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
+    all_cohorts = all_cohorts and material!=null and material.albedo_texture==null
    var mesh_bounds := batch.multimesh.mesh.get_aabb()
    for index in placements.size():
     # Godot's headless rendering backend does not retain MultiMesh transforms.
@@ -1606,29 +1796,90 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
     var level := pond.water_level_at(foot.x,foot.z)
     var crown := foot.y+planting.basis.y.y*mesh_bounds.end.y
     var rooted := is_finite(level)
-    if waterbody.name==&"SmallPond" and species!=Plants.CELERY and species!=Plants.DUCKWEED:
-     var position := Vector2(foot.x,foot.z)
+    var position := Vector2(foot.x,foot.z)
+    var plant_radius := float(Plants.SHORE_PLANT_RADII.get(species,0.0))*planting.basis.x.length()
+    if waterbody.name==&"SmallPond" and species not in Plants.SUBMERGED_HEIGHTS and species!=Plants.DUCKWEED:
      var landing := Vector2(pond.lily_fly_pad.position.x,pond.lily_fly_pad.position.z)
-     rooted = rooted and position.distance_to(landing)>=expansion.LILY_LANDING_CLEARANCE-.001
+     rooted = rooted and position.distance_to(landing)>=expansion.LILY_LANDING_CLEARANCE+plant_radius-.001
     if species==Plants.DUCKWEED:
      var below := foot.y+mesh_bounds.position.y
      rooted = rooted and absf(foot.y-level)<.001 and below<level-.008 and crown>level+.013 and crown<level+.020
      for edge in 8:
       var rim := Vector2(foot.x,foot.z)+Vector2.from_angle(edge*TAU/8)*Plants.DUCKWEED_PATCH_RADIUS*planting.basis.x.length()
       rooted = rooted and is_finite(pond.water_level_at(rim.x,rim.y))
-    elif species==Plants.SPATTERDOCK:
-     var stem_base := foot.y-planting.basis.y.y*Plants.SPATTERDOCK_STEM_DEPTH
+    elif species in Plants.SURFACE_STEM_DEPTHS:
+     var stem_base := foot.y-planting.basis.y.y*float(Plants.SURFACE_STEM_DEPTHS[species])
      rooted = rooted and absf(foot.y-level)<.001 and absf(stem_base-floor_pose.origin.y)<.001
+     if species!=Plants.SPATTERDOCK:
+      rooted = rooted and crown>level+.013
+      for edge in 8:
+       var rim := position+Vector2.from_angle(edge*TAU/8)*plant_radius
+       var bed_at_rim: Transform3D = expansion.terrain_pose(rim)
+       rooted = rooted and is_finite(pond.water_level_at(rim.x,rim.y)) and bed_at_rim.origin.y<level-.030
+    elif species in Plants.SUBMERGED_HEIGHTS:
+     var lift := Plants.COONTAIL_BED_CLEARANCE if species==Plants.COONTAIL else 0.0
+     rooted = rooted and absf(foot.y-floor_pose.origin.y-lift)<.001 and crown<level-.04
+     if species==Plants.COONTAIL:
+      rooted = rooted and foot.y+mesh_bounds.position.y*planting.basis.y.y>floor_pose.origin.y+.08
     else:
-     rooted = rooted and absf(foot.y-floor_pose.origin.y)<.001
-     rooted = rooted and (crown<level-.04 if species==Plants.CELERY else crown>level+.08)
+     rooted = rooted and absf(foot.y-floor_pose.origin.y)<.001 and crown>level+.08
     if not rooted:
      print("AQUATIC_PLANT %s %s anchor=%.3f bed=%.3f crown=%.3f surface=%.3f" %
       [waterbody.name,species,foot.y,floor_pose.origin.y,crown,level])
     correctly_rooted = correctly_rooted and rooted
  check(beds.get_child_count()==2 and all_cohorts and beds.find_children("*","CollisionObject3D",true,false).is_empty(),
-  "Both ponds have five kinds of nonblocking shoreline and aquatic plants")
- check(correctly_rooted,"Aquatic plants grow at the right depths and leave the lily pad landing clear")
+  "Both ponds have ten kinds of nonblocking shoreline and aquatic plants")
+ check(correctly_rooted,"Aquatic plants sit at their habitat depths and leave the lily pad landing clear")
+
+func check_riparian_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
+ const Plants = WoodlandWorld.Plants
+ const Creek = WoodlandWorld.WoodlandCreek
+ var bands := expansion.get_node("RiparianPlants")
+ var layout: Dictionary = expansion.riparian_placements(pond.water_level_at)
+ var correct_habitat := true
+ var planted_and_indexed := true
+ for species: StringName in Plants.RIPARIAN_SPECIES:
+  var creek_count := 0
+  var cove_count := 0
+  for pose: Transform3D in layout[species]:
+   var root_point := pose.origin+pose.basis.y.normalized()*.008
+   var point := Vector2(root_point.x,root_point.z)
+   var bed: Transform3D = expansion.terrain_pose(point)
+   var beside_creek := Creek.bank_distance(point)<1.56
+   var surface := Creek.grade(point.x) if beside_creek else 0.0
+   if beside_creek:
+    creek_count += 1
+   else:
+    cove_count += 1
+   correct_habitat = correct_habitat and root_point.distance_to(bed.origin)<.001
+   correct_habitat = correct_habitat and expansion.trail_distance(point)>=2.03
+   if beside_creek:
+    correct_habitat = correct_habitat and Creek.bank_distance(point)>.55
+   var above := bed.origin.y-surface
+   if species==Plants.SCOURING_RUSH:
+    correct_habitat = correct_habitat and above>=.042 and above<=.431
+   else:
+    correct_habitat = correct_habitat and above<-.027 and above>-.281
+    correct_habitat = correct_habitat and is_finite(pond.water_level_at(point.x,point.y))
+  correct_habitat = correct_habitat and creek_count>=6 and cove_count>=6
+  var instances := 0
+  for variant in 3:
+   var label := species if variant==0 else StringName("%s_%d"%[species,variant+1])
+   var batch := bands.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if batch:
+    instances += batch.multimesh.instance_count
+   else:
+    planted_and_indexed = false
+  var names := 0
+  var common_name: String = pond.FieldGuide.PLANT_NAMES[species]
+  for cell: Array in pond.field_guide.cells.values():
+   for specimen: Dictionary in cell:
+    if specimen.name==common_name:
+     names += 1
+  planted_and_indexed = planted_and_indexed and instances==layout[species].size() and names==instances
+ check(correct_habitat,"Scouring rush grows on damp ground and American water-willow roots below water beside the creek and lake")
+ check(planted_and_indexed and bands.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "The creek and lakeshore have varied, discoverable plant colonies with clear passage")
 
 func check_lake_water_lilies(pond: WoodlandWorld, expansion: Node3D) -> void:
  var beds := expansion.get_node_or_null("AquaticPlants/WoodlandLake/WaterLilyBeds")

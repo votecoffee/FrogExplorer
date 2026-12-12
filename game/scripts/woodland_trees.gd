@@ -10,30 +10,68 @@ const WILLOW := &"BlackWillow"
 const MAPLE := &"RedMaple"
 const HEMLOCK := &"EasternHemlock"
 const CEDAR := &"NorthernWhiteCedar"
-const SPECIES := [OAK,PINE,BIRCH,WILLOW,MAPLE,HEMLOCK,CEDAR]
+const SUGAR_MAPLE := &"SugarMaple"
+const BEECH := &"AmericanBeech"
+const HICKORY := &"ShagbarkHickory"
+const TULIP := &"TulipTree"
+const SYCAMORE := &"AmericanSycamore"
+const REGIONAL_HARDWOODS := [SUGAR_MAPLE,BEECH,HICKORY,TULIP,SYCAMORE]
+const SPECIES := [OAK,PINE,BIRCH,WILLOW,MAPLE,HEMLOCK,CEDAR]+REGIONAL_HARDWOODS
+const CROWN_ATLAS_GRID := Vector2i(4,4)
 const CONIFERS := [PINE,HEMLOCK,CEDAR]
 const BARK_TONES := {
  OAK:Color(.53,.51,.43), PINE:Color(.56,.42,.33),
  BIRCH:Color(.81,.79,.71), WILLOW:Color(.44,.39,.30),
- MAPLE:Color(.52,.49,.44), HEMLOCK:Color(.50,.32,.25), CEDAR:Color(.48,.36,.30)
+ MAPLE:Color(.52,.49,.44), HEMLOCK:Color(.50,.32,.25), CEDAR:Color(.48,.36,.30),
+ SUGAR_MAPLE:Color(.47,.42,.36), BEECH:Color(.59,.59,.54), HICKORY:Color(.42,.40,.36),
+ TULIP:Color(.47,.50,.39), SYCAMORE:Color(.71,.69,.59)
 }
 const LEAF_TONES := {
- OAK:Color(.18,.30,.083), PINE:Color(.105,.24,.164),
- BIRCH:Color(.28,.40,.12), WILLOW:Color(.19,.35,.16),
- MAPLE:Color(.41,.21,.084), HEMLOCK:Color(.084,.23,.143), CEDAR:Color(.19,.33,.188)
+ OAK:Color(.29,.40,.16), PINE:Color(.23,.37,.28),
+ BIRCH:Color(.44,.54,.21), WILLOW:Color(.34,.47,.25),
+ MAPLE:Color(.54,.37,.17), HEMLOCK:Color(.20,.34,.24), CEDAR:Color(.32,.43,.21),
+ SUGAR_MAPLE:Color(.65,.48,.19), BEECH:Color(.39,.47,.20), HICKORY:Color(.51,.53,.19),
+ TULIP:Color(.36,.52,.25), SYCAMORE:Color(.42,.48,.24)
 }
 const BARK_STRUCTURE := {
  OAK:Vector4(9,1.8,.46,.55), PINE:Vector4(7,1.52,.54,.77),
  WILLOW:Vector4(11,2.7,.43,.27), MAPLE:Vector4(8,4.2,.31,.83),
- HEMLOCK:Vector4(10,2.25,.62,.68), CEDAR:Vector4(17,1.22,.44,.19)
+ HEMLOCK:Vector4(10,2.25,.62,.68), CEDAR:Vector4(17,1.22,.44,.19),
+ SUGAR_MAPLE:Vector4(13,2.4,.43,.62), BEECH:Vector4(6,6.0,.12,.86),
+ HICKORY:Vector4(11,1.6,.59,.70), TULIP:Vector4(13,1.9,.56,.32),
+ SYCAMORE:Vector4(8,3.7,.29,.72)
 }
+const SPECIAL_BARK := {BEECH:1,HICKORY:2,SYCAMORE:3}
 # Lateral reach, collar height, and how quickly the tips dive into the soil.
 const ROOT_PROFILES := {
  OAK:Vector3(1.0,1.12,1.0), PINE:Vector3(.86,.78,1.21), BIRCH:Vector3(.78,.66,1.16),
  WILLOW:Vector3(1.25,.76,.94), MAPLE:Vector3(1.30,.85,.82),
- HEMLOCK:Vector3(1.01,.94,.91), CEDAR:Vector3(1.40,1.02,.80)
+ HEMLOCK:Vector3(1.01,.94,.91), CEDAR:Vector3(1.40,1.02,.80),
+ SUGAR_MAPLE:Vector3(1.23,1.01,.90), BEECH:Vector3(1.43,1.04,.75),
+ HICKORY:Vector3(.87,.82,1.18), TULIP:Vector3(1.06,.74,1.13), SYCAMORE:Vector3(1.25,1.17,.86)
 }
-const ROOT_COUNTS := {OAK:5,PINE:4,BIRCH:4,WILLOW:7,MAPLE:6,HEMLOCK:5,CEDAR:7}
+const ROOT_COUNTS := {
+ OAK:5,PINE:4,BIRCH:4,WILLOW:7,MAPLE:6,HEMLOCK:5,CEDAR:7,
+ SUGAR_MAPLE:6,BEECH:7,HICKORY:4,TULIP:5,SYCAMORE:7
+}
+const TRUNK_RADII := {
+ OAK:.40,PINE:.30,BIRCH:.20,WILLOW:.31,MAPLE:.32,HEMLOCK:.31,CEDAR:.38,
+ SUGAR_MAPLE:.40,BEECH:.35,HICKORY:.35,TULIP:.37,SYCAMORE:.51
+}
+# Each tier records attachment height as a fraction of the trunk, lateral reach,
+# and rise in meters. The lower beech limbs spread and the tulip tree clears its bole.
+const HARDWOOD_GROWTH := {
+ SUGAR_MAPLE:{"height":9.1,"lean":Vector2(.37,-.28),"leaf_pack":Vector3(1.08,.79,.94),"starter_spread":1.13,
+  "tiers":[Vector3(.37,2.34,.62),Vector3(.48,2.55,1.12),Vector3(.61,2.43,1.33),Vector3(.73,1.69,1.39),Vector3(.82,.93,.96)]},
+ BEECH:{"height":8.3,"lean":Vector2(.64,.28),"leaf_pack":Vector3(1.16,.47,1.01),"starter_spread":1.30,
+  "tiers":[Vector3(.30,2.61,.23),Vector3(.42,2.94,.41),Vector3(.53,2.53,.59),Vector3(.65,1.86,.86),Vector3(.79,1.34,.85)]},
+ HICKORY:{"height":9.8,"lean":Vector2(.49,-.17),"leaf_pack":Vector3(.80,.63,.72),"starter_spread":.91,
+  "tiers":[Vector3(.47,1.45,.47),Vector3(.55,1.94,.77),Vector3(.66,1.82,.94),Vector3(.75,1.54,1.11),Vector3(.85,.87,.89)]},
+ TULIP:{"height":11.4,"lean":Vector2(.23,.14),"leaf_pack":Vector3(.96,.64,.89),"starter_spread":.82,
+  "tiers":[Vector3(.54,1.60,.81),Vector3(.62,2.20,1.05),Vector3(.70,1.88,1.19),Vector3(.79,1.51,1.18),Vector3(.87,1.00,1.03)]},
+ SYCAMORE:{"height":10.4,"lean":Vector2(.89,-.44),"leaf_pack":Vector3(1.22,.77,1.02),"starter_spread":1.43,
+  "tiers":[Vector3(.29,2.91,1.13),Vector3(.43,3.14,1.27),Vector3(.51,2.78,1.62),Vector3(.66,2.38,1.08),Vector3(.79,1.35,1.20)]}
+}
 
 static func bark_material(species: StringName, albedo: Texture2D, normal: Texture2D,
  moss: Texture2D = null, along_tubes: bool = false) -> Material:
@@ -48,6 +86,7 @@ static func bark_material(species: StringName, albedo: Texture2D, normal: Textur
   detail.set_shader_parameter("bark_color",albedo)
   detail.set_shader_parameter("bark_normal",normal)
   detail.set_shader_parameter("moss_color",moss)
+  detail.set_shader_parameter("hardwood_bark",SPECIAL_BARK.get(species,0))
   var tint: Color = BARK_TONES[species].lightened(.15)
   detail.set_shader_parameter("bark_tint",Vector3(tint.r,tint.g,tint.b))
   detail.set_shader_parameter("bark_profile",BARK_STRUCTURE[species])
@@ -75,29 +114,31 @@ static func prototype(species: StringName, bark: Material, foliage: Material, de
   WILLOW: _willow(wood,leaves,rng,detailed)
   MAPLE: _maple(wood,leaves,rng,detailed)
   HEMLOCK,CEDAR: _evergreen(wood,leaves,rng,detailed,species)
- var radii := {OAK:.40,PINE:.30,BIRCH:.20,WILLOW:.31,MAPLE:.32,HEMLOCK:.31,CEDAR:.38}
- if detailed:
-  Forms.roots(wood,Vector3.ZERO,radii[species],ROOT_COUNTS[species],
-   5537+SPECIES.find(species),Callable(),Color(.69,.64,.50),ROOT_PROFILES[species])
+  _: _regional_hardwood(wood,leaves,rng,detailed,species)
  var mesh := Forms.finish(wood,null,true)
  Forms.finish(leaves,mesh)
  mesh.surface_set_material(0,bark)
  mesh.surface_set_material(1,foliage)
  return mesh
 
-static func starter_crown(species: StringName, height: float, radius: float, seed: int) -> Array[ArrayMesh]:
+static func starter_crown(species: StringName, height: float, radius: float, seed: int,
+                          trunk_top_ratio: float) -> Array[ArrayMesh]:
  var wood := Forms.start()
  var leaves := Forms.start()
  var rng := RandomNumberGenerator.new()
  rng.seed = seed
- var tone: Color = LEAF_TONES[species]
+ var conifer := species in CONIFERS
  var direction := Vector3(cos(seed),0,sin(seed))
  var crown := Vector3.UP*height
- var leader := crown+direction*(height*.15)+Vector3.UP*(height*.19)
- Forms.tube(wood,[crown-Vector3.UP*(height*.19),crown+direction*.06,leader],[radius*.68,radius*.41,.018],Color.WHITE,7)
- _crown_clump(leaves,leader,Vector3(.53,.64,.57),rng.randf(),tone,9,5)
- var conifer := species in CONIFERS
+ var leader := crown+direction*(height*(.075 if conifer else .15))+Vector3.UP*(height*.19)
+ # Join the visual crown just inside the top of the climbable column.
+ Forms.tube(wood,[crown-Vector3.UP*.055,crown+Vector3.UP*.016,
+  crown.lerp(leader,.37)-direction*.027,crown.lerp(leader,.70),leader],
+  [radius*(trunk_top_ratio-.04),radius*(trunk_top_ratio+.009),radius*.53,radius*.27,.014],
+  Color.WHITE,12,1.0,.009)
+ leaf_bough(leaves,leader,Vector3(.57,.54,.53),rng,true,species,direction)
  var slender := species==BIRCH
+ var woodland_profile: Dictionary = HARDWOOD_GROWTH.get(species,{})
  for branch in 12 if conifer else 7:
   @warning_ignore("integer_division")
   var tier := branch/4
@@ -106,16 +147,37 @@ static func starter_crown(species: StringName, height: float, radius: float, see
   var spread := (1.28-tier*.28) if conifer else rng.randf_range(.64,1.48)*(0.70 if slender else 1.0)
   if species==CEDAR:
    spread *= .64
-  var fork := Vector3.UP*(height*(.58+tier*.12) if conifer else height*(.67+branch*.023))
-  var bend := fork+outward*spread*.57+Vector3.UP*(.06 if conifer else .20+.03*branch)
-  var tip := bend+outward*spread*.45+Vector3.UP*(rng.randf_range(.16,.37) if conifer else rng.randf_range(.28,.65))
+  spread *= float(woodland_profile.get("starter_spread",1.0))
+  var fork := Vector3.UP*(height*(.59+tier*.12) if conifer else height*(.64+branch*.038))
+  fork.y += rng.randf_range(-.13,.14)
+  var side := outward.cross(Vector3.UP)
+  var rise := rng.randf_range(.12,.34) if conifer else rng.randf_range(.37,.78)
+  if species==BEECH:
+   rise *= .43
+  elif species==TULIP:
+   rise *= 1.58
+  var shoulder := fork+outward*spread*.27+Vector3.UP*rise*.63
+  var bend := fork+outward*spread*.62+side*rng.randf_range(-.14,.14)+Vector3.UP*rise*.79
+  var tip := fork+outward*spread+side*rng.randf_range(-.22,.22)+Vector3.UP*rise
   if species==HEMLOCK:
-   tip.y -= .36
-  Forms.tube(wood,[fork,bend,tip],[radius*.42,radius*.23,.015],Color.WHITE,6)
-  var shape := Vector3(.60,.24,.55) if conifer else Vector3(.68,.52,.62)
+   tip.y -= .33
+  var curved := PackedVector3Array([fork])
+  for unit: float in [.25,.50,.76]:
+   curved.append(fork.bezier_interpolate(shoulder,bend,tip,unit))
+  curved.append(tip)
+  Forms.tube(wood,curved,[radius*.35,radius*.28,radius*.19,radius*.10,.010],Color.WHITE,7)
+  var shape := Vector3(.67,.28,.61) if conifer else Vector3(.73,.52,.65)
   if species==CEDAR:
-   shape = Vector3(.41,.46,.42)
-  leaf_bough(leaves,tip,shape,rng,true,species)
+   shape = Vector3(.46,.47,.44)
+  if not woodland_profile.is_empty():
+   shape = Vector3(woodland_profile.leaf_pack)*.69
+  leaf_bough(leaves,tip,shape,rng,true,species,tip-bend)
+  if not conifer or tier<2:
+   var lateral := (outward+side*rng.randf_range(-1.2,1.2)).normalized()
+   var joint := curved[3]
+   var twig := joint+lateral*spread*.41+Vector3.UP*(.24 if conifer else .36)
+   Forms.tube(wood,[joint,joint.lerp(twig,.64),twig],[radius*.14,.018,.006],Color.WHITE,5)
+   leaf_bough(leaves,twig,shape*.63,rng,false,species,twig-joint)
  return [Forms.finish(wood,null,true),Forms.finish(leaves)]
 
 static func _oak(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
@@ -129,12 +191,12 @@ static func _oak(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenera
   var elbow := fork+span*rng.randf_range(1.18,1.58)+Vector3.UP*rng.randf_range(.42,.76)
   var tip := elbow+span*rng.randf_range(.74,1.26)+lateral*rng.randf_range(-.48,.52)+Vector3.UP*rng.randf_range(.53,1.3)
   Forms.tube(wood,[fork,elbow,tip],[.185-.013*branch,.093,.025],Color.WHITE,6)
-  leaf_bough(leaves,tip,Vector3(1.42,.87,1.23),rng,detailed,OAK)
+  leaf_bough(leaves,tip,Vector3(1.42,.87,1.23),rng,detailed,OAK,tip-elbow)
   if detailed:
    var offshoot := elbow+lateral*.83+span*.31+Vector3.UP*1.07
    Forms.tube(wood,[elbow,elbow.lerp(offshoot,.58),offshoot],[.070,.039,.009],Color.WHITE,5)
-   leaf_bough(leaves,offshoot,Vector3(.82,.55,.68),rng,false,OAK)
- _crown_clump(leaves,Vector3(.54,7.31,.21),Vector3(1.34,1.04,1.14),.2,LEAF_TONES[OAK])
+   leaf_bough(leaves,offshoot,Vector3(.82,.55,.68),rng,false,OAK,offshoot-elbow)
+ leaf_bough(leaves,Vector3(.54,7.31,.21),Vector3(1.34,1.04,1.14),rng,detailed,OAK)
 
 static func _pine(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
  Forms.tube(wood,[Vector3(0,-.12,0),Vector3(.03,.7,0),Vector3(.07,2.8,.10),Vector3(-.08,5.1,.08),Vector3(.23,7.5,.18),Vector3(.46,8.35,.10)],
@@ -149,15 +211,15 @@ static func _pine(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGener
    var elbow := start+radial*length*.64-Vector3.UP*.17
    var tip := start+radial*length+Vector3.UP*rng.randf_range(.16,.43)
    Forms.tube(wood,[start,elbow,tip],[.11-tier*.014,.043,.010],Color.WHITE,5)
-   var tone: Color = LEAF_TONES[PINE]
-   _crown_clump(leaves,elbow.lerp(tip,.63),Vector3(.77,.38,.67)*(1.0-tier*.064),angle,tone,7,3)
+   var tuft_scale := 1.0-tier*.064
+   leaf_bough(leaves,elbow.lerp(tip,.71),Vector3(.80,.40,.69)*tuft_scale,rng,detailed,PINE,tip-elbow)
    if detailed:
     var side := Vector3(-radial.z,0,radial.x)
     for offset in [-1,1]:
-     var spray: Vector3 = tip-radial*.35+side*offset*length*.25
-     _crown_clump(leaves,spray,Vector3(.62,.22,.47),angle+offset,tone.lightened(.035),6,3)
-     _twig_sprays(leaves,spray,Vector3(.47,.25,.43),tone,rng,PINE)
- _crown_clump(leaves,Vector3(.27,7.99,.15),Vector3(.53,.75,.49),2.4,LEAF_TONES[PINE])
+     var shoot: Vector3 = tip-radial*.17+side*offset*length*.23
+     Forms.tube(wood,[elbow,elbow.lerp(shoot,.65),shoot],[.027,.016,.004],Color.WHITE,5)
+     leaf_bough(leaves,shoot,Vector3(.61,.27,.49)*tuft_scale,rng,false,PINE,shoot-elbow)
+ leaf_bough(leaves,Vector3(.27,7.99,.15),Vector3(.58,.75,.52),rng,detailed,PINE,Vector3(.3,.82,0))
 
 static func _birch(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
  for trunk in 3:
@@ -174,8 +236,8 @@ static func _birch(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGene
    var outward := direction.rotated(Vector3.UP,index*1.6-1.4)
    var tip := elbow.lerp(terminal,.66)+outward*rng.randf_range(.65,1.19)
    Forms.tube(wood,[fork,fork.lerp(tip,.58)+outward*.13,tip],[.071,.031,.009],Color.WHITE,5)
-   leaf_bough(leaves,tip,Vector3(.84,.68,.73),rng,detailed,BIRCH)
-  _crown_clump(leaves,terminal,Vector3(.92,.76,.72),angle,LEAF_TONES[BIRCH],7,4)
+   leaf_bough(leaves,tip,Vector3(.84,.68,.73),rng,detailed,BIRCH,tip-fork)
+  leaf_bough(leaves,terminal,Vector3(.92,.76,.72),rng,detailed,BIRCH,terminal-elbow)
 
 static func _willow(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
  Forms.tube(wood,[Vector3(0,-.20,0),Vector3(.04,.41,.03),Vector3(.28,1.63,-.16),Vector3(.80,3.37,-.34),Vector3(1.51,5.2,-.67)],
@@ -187,15 +249,15 @@ static func _willow(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGen
   var arch := start+direction*rng.randf_range(.83,1.84)+Vector3.UP*(1.55+.09*branch)
   var tip := arch+direction*rng.randf_range(.59,1.16)+Vector3.UP*.31
   Forms.tube(wood,[start,start.lerp(arch,.45)-direction*.18,arch,tip],[.144-.012*branch,.104,.050,.011],Color.WHITE,6)
-  var tone: Color = LEAF_TONES[WILLOW]
-  _crown_clump(leaves,arch+direction*.32,Vector3(1.06,.59,.95),angle,tone,8,4)
-  _crown_clump(leaves,tip-Vector3.UP*.38,Vector3(.64,.96,.57),angle,tone.lightened(.03),7,4)
+  leaf_bough(leaves,arch+direction*.21,Vector3(1.01,.59,.92),rng,detailed,WILLOW,direction)
+  leaf_bough(leaves,tip-Vector3.UP*.28,Vector3(.67,.64,.57),rng,detailed,WILLOW,direction-Vector3.UP*.41)
   if detailed:
    for index in 3:
-    var sideways := direction.rotated(Vector3.UP,-.8+.8*index)
-    var twig := tip+sideways*.47-Vector3.UP*.54
-    Forms.tube(wood,[tip,twig,twig-Vector3.UP*.44],[.026,.017,.004],Color.WHITE,4)
-    _twig_sprays(leaves,twig,Vector3(.34,.59,.36),tone,rng,WILLOW)
+    var sideways := direction.rotated(Vector3.UP,-.82+.82*index)
+    var twig := tip+sideways*.48-Vector3.UP*.40
+    var end := twig+sideways*.12-Vector3.UP*.33
+    Forms.tube(wood,[tip,twig,end],[.026,.012,.004],Color.WHITE,5)
+    leaf_bough(leaves,twig,Vector3(.37,.46,.37),rng,false,WILLOW,end-tip)
 
 static func _maple(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
  Forms.tube(wood,[Vector3(0,-.14,0),Vector3(.02,.32,0),Vector3(-.08,2.66,.04),Vector3(.12,4.91,-.15),
@@ -208,18 +270,17 @@ static func _maple(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGene
   var bend := fork+outward*spread*.48+Vector3.UP*.61
   var tip := fork+outward*spread+Vector3.UP*rng.randf_range(1.03,1.54)
   Forms.tube(wood,[fork,bend,tip],[.139-branch*.009,.056,.013],Color.WHITE,6)
-  leaf_bough(leaves,tip,Vector3(1.06,.84,1.02),rng,detailed,MAPLE)
+  leaf_bough(leaves,tip,Vector3(1.06,.84,1.02),rng,detailed,MAPLE,tip-bend)
   if detailed and branch<5:
    var outer := tip-outward*.44+outward.cross(Vector3.UP)*.79+Vector3.UP*.48
    Forms.tube(wood,[bend,bend.lerp(outer,.54),outer],[.060,.031,.009],Color.WHITE,5)
-   leaf_bough(leaves,outer,Vector3(.72,.57,.68),rng,false,MAPLE)
- _crown_clump(leaves,Vector3(.41,8.12,-.24),Vector3(.95,.81,.91),1.7,Color("#a95728"),8,4)
+   leaf_bough(leaves,outer,Vector3(.72,.57,.68),rng,false,MAPLE,outer-bend)
+ leaf_bough(leaves,Vector3(.41,8.12,-.24),Vector3(.95,.81,.91),rng,detailed,MAPLE)
 
 static func _evergreen(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator,
  detailed: bool, species: StringName) -> void:
  var cedar := species==CEDAR
  var height := 7.25 if cedar else 9.18
- var tone: Color = LEAF_TONES[species]
  var crown := Vector3(.29,height-.34,.12)
  var top := crown+Vector3(.29,.13,-.15) if not cedar else Vector3(.19,height,.17)
  Forms.tube(wood,[Vector3(0,-.16,0),Vector3(.025,.53,0),Vector3(.08,height*.35,-.06),
@@ -238,88 +299,159 @@ static func _evergreen(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumber
    var middle := bend.lerp(tip,.48)
    var size := Vector3(.48,.63,.44) if cedar else Vector3(.68,.27,.52)
    size *= 1.0-.41*unit
-   _crown_clump(leaves,middle,size*.88,angle,tone,6,3)
-   if detailed:
-    _evergreen_sprays(leaves,bend,tip,outward,tone,cedar)
- _crown_clump(leaves,top.lerp(crown,.8),Vector3(.39,.64,.38) if cedar else Vector3(.41,.42,.37),2.1,tone,7,4)
+   leaf_bough(leaves,middle,size,rng,detailed,species,tip-bend)
+   if detailed and tier<4:
+    var side := outward.cross(Vector3.UP)
+    for offset: float in [-1.0,1.0]:
+     var fork := bend.lerp(tip,.44)
+     var shoot := tip+side*width*.26*offset+Vector3.UP*(.23 if cedar else -.12)
+     Forms.tube(wood,[fork,fork.lerp(shoot,.48),shoot],[.019,.013,.004],Color.WHITE,5)
+     leaf_bough(leaves,shoot,size*.72,rng,false,species,shoot-fork)
+ leaf_bough(leaves,top.lerp(crown,.8),Vector3(.41,.60,.39),rng,detailed,species,top-crown)
 
-static func _evergreen_sprays(surface: SurfaceTool, base: Vector3, tip: Vector3,
- heading: Vector3, tone: Color, cedar: bool) -> void:
- var across := Vector3(-heading.z,0,heading.x)
- for finger in range(-2,3):
-  var spread := float(finger)
-  var stalk := base.lerp(tip,.17+.13*(spread+2.0))
-  var point := tip+across*spread*.19+Vector3.UP*(.15 if cedar else -.18)*absf(spread)
-  Forms.leaflet(surface,stalk,point,across,.082 if cedar else .044,.028,tone.lightened(.05+absf(spread)*.022))
-  for tiplet: float in [-1.0,1.0]:
-   Forms.leaflet(surface,stalk.lerp(point,.38),point-across*tiplet*.11-heading*.08,
-    across,.049 if cedar else .026,.015,tone.lightened(.12))
+static func _regional_hardwood(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator,
+                                detailed: bool, species: StringName) -> void:
+ var profile: Dictionary = HARDWOOD_GROWTH[species]
+ var height: float = profile.height
+ var radius: float = TRUNK_RADII[species]
+ var lean: Vector2 = profile.lean
+ var shape: Vector3 = profile.leaf_pack
+ var shaft := func(t: float) -> Vector3: return Vector3(lean.x*t*t,height*t,lean.y*t*t)
+ var points := PackedVector3Array([Vector3.DOWN*.17])
+ var radii := PackedFloat32Array([radius*1.21])
+ for t: float in [.047,.22,.39,.57,.74,.90,1.0]:
+  points.append(shaft.call(t))
+  radii.append(radius*lerpf(.98,.055,pow(t,1.19)))
+ Forms.tube(wood,points,radii,Color.WHITE,11 if detailed else 8,1.0,.075)
+ var tiers: Array = profile.tiers
+ var turn := rng.randf_range(0,TAU)
+ for tier in tiers.size():
+  var limb: Vector3 = tiers[tier]
+  for branch in (2 if detailed or tier%2==0 else 1):
+   var azimuth := turn+(tier*2+branch)*2.399963+rng.randf_range(-.28,.28)
+   var out := Vector3(cos(azimuth),0,sin(azimuth))
+   var side := out.cross(Vector3.UP)
+   var joint: Vector3 = shaft.call(limb.x+rng.randf_range(-.023,.023))
+   var spread := limb.y*rng.randf_range(.83,1.14)
+   var climb := limb.z*rng.randf_range(.76,1.23)
+   var shoulder := joint+out*spread*.33+Vector3.UP*climb*.52
+   var elbow := joint+out*spread*.67+side*rng.randf_range(-.29,.29)+Vector3.UP*climb*.77
+   var tip := joint+out*spread+side*rng.randf_range(-.31,.31)+Vector3.UP*climb
+   var thickness := radius*(.72-.088*tier)*(.87 if branch==1 else 1.0)
+   Forms.tube(wood,[joint,shoulder,elbow,tip],[thickness,thickness*.69,thickness*.37,.009],Color.WHITE,6)
+   var extent := shape*(1.0-tier*.052)
+   leaf_bough(leaves,tip,extent,rng,detailed,species,tip-elbow)
+   var offshoots := 2 if detailed and tier<4 else 1
+   for fork in offshoots:
+    var fork_side := float(fork*2-1)
+    var sprout := shoulder.lerp(elbow,.48+fork*.39)
+    var fork_span := spread*rng.randf_range(.17,.28)
+    var fork_rise := (.19+climb*rng.randf_range(.26,.51))*(.67 if species==BEECH else 1.0)
+    var new_tip := sprout+out*spread*.24+side*fork_side*fork_span+Vector3.UP*fork_rise
+    if detailed:
+     Forms.tube(wood,[sprout,sprout.lerp(new_tip,.58),new_tip],
+      [thickness*.32,thickness*.15,.005],Color.WHITE,5)
+    leaf_bough(leaves,new_tip,extent*(.72 if detailed else .57),rng,false,species,new_tip-sprout)
+ var top: Vector3 = shaft.call(.97)
+ leaf_bough(leaves,top,shape*.91,rng,detailed,species,Vector3(lean.x,.83,lean.y).normalized())
+ if detailed and species==HICKORY:
+  _hickory_plates(wood,rng,height,radius,lean)
+
+static func _hickory_plates(wood: SurfaceTool, rng: RandomNumberGenerator,
+                            height: float, radius: float, lean: Vector2) -> void:
+ # The ends of a few long strips curl clear of the trunk.
+ const QUAD := [Vector2i(0,0),Vector2i(1,0),Vector2i(0,1),
+  Vector2i(0,1),Vector2i(1,0),Vector2i(1,1)]
+ for index in 34:
+  var angle := index*2.399963
+  var base := rng.randf_range(.30,height*.46)
+  var length := rng.randf_range(.31,.85)
+  var width := rng.randf_range(.056,.17)
+  var curl := rng.randf_range(.021,.056)
+  for segment in 3:
+   for corner: Vector2i in QUAD:
+    var t := float(segment+corner.x)/3.0
+    var y := base+t*length
+    var unit := y/height
+    var center := Vector3(lean.x*unit*unit,y,lean.y*unit*unit)
+    var a := angle+width*(2.0*corner.y-1.0)+.042*sin(t*PI)
+    var reach := radius*lerpf(.98,.055,pow(unit,1.19))+.006+curl*pow(absf(t*2.0-1.0),2.6)
+    wood.set_uv(Vector2(a/TAU,y))
+    wood.set_color(Color(.92,.89,.84))
+    wood.add_vertex(center+Vector3(sin(a),0,cos(a))*reach)
 
 static func leaf_bough(surface: SurfaceTool, center: Vector3, size: Vector3,
-                       rng: RandomNumberGenerator, detailed: bool, species: StringName) -> void:
+                       rng: RandomNumberGenerator, detailed: bool, species: StringName,
+                       heading: Vector3 = Vector3.ZERO) -> void:
  var tone: Color = LEAF_TONES[species]
  if species==MAPLE:
-  tone = tone.lerp(Color("#b8632a") if rng.randf()>.29 else Color("#746626"),rng.randf_range(.23,.85))
+  # Mix stages of early fall color within the same crown.
+  tone = tone.lerp(Color("#9a6336") if rng.randf()>.56 else Color("#6e7439"),rng.randf_range(.37,.84))
+ elif species==SUGAR_MAPLE:
+  tone = tone.lerp(Color("#b56e27") if rng.randf()<.68 else Color("#7f853a"),rng.randf_range(.22,.71))
+ elif species==BEECH or species==HICKORY:
+  tone = tone.lerp(Color("#a48c35"),rng.randf_range(.0,.48))
+ var tile := SPECIES.find(species)
  var phase := rng.randf()*TAU
- if not detailed:
-  _crown_clump(surface,center,size,phase,tone,6,3)
-  return
- _crown_clump(surface,center,size*.79,phase,tone,9,4)
- for index in 3:
-  var angle := phase+2.37*index
-  var rise := .28 if species in CONIFERS else .59
-  var offset := Vector3(cos(angle)*.60,rng.randf_range(-.31,rise),sin(angle)*.60)*size
-  var shape := size*rng.randf_range(.45,.60)
-  _crown_clump(surface,center+offset,shape,angle,tone.lightened(.028*(index+1)),6,3)
- _twig_sprays(surface,center,size,tone,rng,species)
+ var conifer := species in CONIFERS
+ var spread_width := maxf(size.x,size.z)
+ var card_length := spread_width-.34*maxf(0.0,spread_width-1.0)
+ var count := (15 if conifer else 18) if detailed else (7 if conifer else 8)
+ if detailed:
+  count += ceili(10.0*maxf(0.0,spread_width-1.0))
+ var bias := heading.normalized()*.64
+ for index in count:
+  var angle := phase+2.399963*index
+  var vertical := (index+.50)*2.0/count-1.0
+  var latitude := sqrt(1.0-vertical*vertical)
+  var radial := Vector3(cos(angle)*latitude,vertical,sin(angle)*latitude)
+  var reach := rng.randf_range(.58,.91)
+  var spread := center+radial*size*reach
+  var direction := (Vector3(radial.x,radial.y*(.40 if conifer else .68),radial.z)+bias).normalized()
+  var length := card_length*rng.randf_range(.93,1.38)
+  var width := length*rng.randf_range(.39,.58)
+  var reference := Vector3.UP if absf(direction.y)<.94 else Vector3.RIGHT
+  var side := direction.cross(reference).normalized()
+  var roll := rng.randf_range(-.52,.52) if conifer else rng.randf_range(-1.35,1.35)
+  if index%4==0:
+   roll += PI*.39
+  side = side.rotated(direction,roll)
+  var lift := size.y*rng.randf_range(.08,.28)
+  var tint := tone.lerp(Color(.56,.57,.33),rng.randf_range(.02,.19)).darkened(rng.randf_range(0,.23))
+  _branch_spray(surface,spread-direction*length*.57,direction*length,side*width,lift,tile,tint)
 
-static func _crown_clump(surface: SurfaceTool, center: Vector3, size: Vector3, angle: float,
-                         tone: Color, sides: int = 7, rows: int = 4) -> void:
- tone.a = .56
- Forms.cluster(surface,center,size,angle,tone,sides,rows)
+static func _branch_spray(surface: SurfaceTool, base: Vector3, axis: Vector3, across: Vector3,
+                          lift: float, tile: int, tint: Color) -> void:
+ # Two gently folded sections give each spray different lighting along its length.
+ var grid := Vector2(CROWN_ATLAS_GRID)
+ var tile_origin := Vector2(tile%CROWN_ATLAS_GRID.x,floori(tile/grid.x))
+ for segment in 2:
+  for corner: Vector2 in [Vector2(0,0),Vector2(0,1),Vector2(1,0),Vector2(1,0),Vector2(0,1),Vector2(1,1)]:
+   var t := (segment+corner.x)*.5
+   var side := 2.0*corner.y-1.0
+   var camber := lift*sin(PI*t)-lift*.53*t*t*side
+   var width := (.72+.28*sin(PI*t))*side
+   surface.set_uv((tile_origin+Vector2(t,corner.y))/grid)
+   surface.set_uv2(Vector2(t,-2))
+   surface.set_color(tint)
+   surface.add_vertex(base+axis*t+across*width+Vector3.UP*camber)
+ surface.set_uv(Vector2.ZERO)
+ surface.set_uv2(Vector2(-1,-1))
 
-static func _twig_sprays(surface: SurfaceTool, center: Vector3, size: Vector3, tone: Color,
-                         rng: RandomNumberGenerator, species: StringName) -> void:
- for index in (4 if species in CONIFERS else 9):
-  var angle := rng.randf_range(0,TAU)
-  var slope := rng.randf_range(-.78,.83)
-  var outward := Vector3(cos(angle),slope,sin(angle))
-  var base := center+outward*size*.80
-  var across := Vector3(-outward.z,.16,outward.x)
-  var leaf_tone := tone.lightened(rng.randf_range(.02,.14))
-  if species==HEMLOCK or species==CEDAR:
-   var heading := Vector3(outward.x,0,outward.z).normalized()
-   _evergreen_sprays(surface,base,base+outward*.36,heading,leaf_tone,species==CEDAR)
-  elif species==PINE:
-   for needle in range(-2,3):
-    var tip := base+outward*rng.randf_range(.29,.44)+across*needle*.077
-    Forms.leaflet(surface,base,tip,across,.010,.010,leaf_tone)
-  else:
-   for offset: float in [-1.0,1.0]:
-    var tip := base+outward*.21+across*offset*.11
-    if species==OAK:
-     _oak_leaf(surface,base,tip,across,leaf_tone)
-    elif species==MAPLE:
-     maple_leaf(surface,base,tip,across,leaf_tone)
-    else:
-     Forms.leaflet(surface,base,tip,across,.031 if species==WILLOW else .059,.012,leaf_tone)
-
-static func _oak_leaf(surface: SurfaceTool, base: Vector3, tip: Vector3, across: Vector3, tone: Color) -> void:
- var lobes := [.0,.44,.28,.77,.42,.69,.41,.0]
- for row in range(1,lobes.size()):
-  var previous := base.lerp(tip,float(row-1)/(lobes.size()-1))
-  var next := base.lerp(tip,float(row)/(lobes.size()-1))
-  for side: float in [-1.0,1.0]:
-   var ridge := across*side*.092
-   var a := previous+ridge*float(lobes[row-1])
-   var b := next+ridge*float(lobes[row])
-   var tint := tone.lightened(side*.073)
-   Forms.triangle(surface,previous+Vector3.UP*.011,a,b,tint)
-   Forms.triangle(surface,previous+Vector3.UP*.011,b,next+Vector3.UP*.011,tint)
-
-static func maple_leaf(surface: SurfaceTool, base: Vector3, tip: Vector3, across: Vector3, tone: Color) -> void:
+static func lobed_leaf(surface: SurfaceTool, species: StringName, base: Vector3, tip: Vector3,
+                       across: Vector3, tone: Color) -> void:
  var outline := [Vector2(0,0),Vector2(.19,.17),Vector2(.35,.34),Vector2(.185,.39),
   Vector2(.43,.67),Vector2(.13,.60),Vector2(.20,.80),Vector2(0,1)]
+ match species:
+  SUGAR_MAPLE:
+   outline = [Vector2(0,0),Vector2(.29,.19),Vector2(.36,.29),Vector2(.185,.37),
+    Vector2(.47,.56),Vector2(.15,.65),Vector2(.21,.79),Vector2(0,1)]
+  TULIP:
+   outline = [Vector2(0,0),Vector2(.31,.22),Vector2(.47,.39),Vector2(.29,.53),
+    Vector2(.44,.89),Vector2(.17,.84),Vector2(0,.72)]
+  SYCAMORE:
+   outline = [Vector2(0,0),Vector2(.28,.13),Vector2(.42,.23),Vector2(.35,.33),
+    Vector2(.54,.44),Vector2(.27,.56),Vector2(.21,.74),Vector2(0,1)]
  var blade := tip-base
  var width := across.normalized()*blade.length()
  var crease := base+blade*.47+Vector3.UP*blade.length()*.045

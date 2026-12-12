@@ -9,6 +9,14 @@ const SHRUB_PATCHES := [
  Vector2(-3.80, 3.18), Vector2(-1.95, 4.88), Vector2(.7, 5.2),
  Vector2(4.63, 4.37),
 ]
+const REGIONAL_PATCHES := {
+ Plants.TRILLIUM:[Vector2(-4.37,1.45),Vector2(3.48,-3.55),Vector2(4.61,2.69),Vector2(-1.59,-4.51)],
+ Plants.GINGER:[Vector2(-3.85,-2.56),Vector2(4.74,-2.61),Vector2(-4.77,2.03),Vector2(.37,-4.56)],
+ Plants.SENSITIVE_FERN:[Vector2(-2.9,-2.17),Vector2(2.11,2.44),Vector2(3.49,-1.18),Vector2(-1.80,2.67)],
+ Plants.JEWELWEED:[Vector2(-3.79,1.11),Vector2(3.39,-1.42),Vector2(-.81,-2.81),Vector2(2.17,2.78)],
+ Plants.ASTER:[Vector2(-5.09,2.85),Vector2(4.53,3.54),Vector2(2.52,-5.24),Vector2(.31,4.53)],
+ Plants.DOGWOOD:[Vector2(-4.11,-1.84),Vector2(4.05,1.93),Vector2(-1.92,3.68),Vector2(2.32,-3.55)]
+}
 const LITTER_COLORS := [
  Color(.16, .073, .027), Color(.25, .127, .038), Color(.125, .061, .032),
  Color(.122, .10, .052), Color(.19, .109, .053),
@@ -77,10 +85,20 @@ func _build_understory() -> void:
     var size := _rng.randf_range(.65,1.17)
     transforms.append(Plants.planting_pose(foot,_rng.randf_range(0,TAU),size,.009))
     colors.append(Color(1.0,.99,.95).darkened(_rng.randf_range(.0,.13)))
-  for sample in Plants.planting_batches(species,transforms,palette,colors):
-   _batch(String(sample.label),sample.mesh,palette,sample.poses,sample.colors)
-   if field_guide:
-    field_guide.add_batch(species,sample.poses,sample.mesh.get_aabb())
+  _add_plant_batches(species,transforms,palette,colors)
+ for species: StringName in Plants.REGIONAL_UNDERSTORY:
+  var poses := Plants.understory_colonies(species,REGIONAL_PATCHES[species],surface_at,248317)
+  var colors := PackedColorArray()
+  for index in poses.size():
+   colors.append(Color(1.0,.99,.96).darkened(.043+.036*cos(index*2.399963)))
+  _add_plant_batches(species,poses,palette,colors)
+
+
+func _add_plant_batches(species: StringName, poses: Array, palette: Material, colors: PackedColorArray) -> void:
+ for sample in Plants.planting_batches(species,poses,palette,colors):
+  _batch(String(sample.label),sample.mesh,palette,sample.poses,sample.colors)
+  if field_guide:
+   field_guide.add_batch(species,sample.poses,sample.mesh.get_aabb())
 
 
 func _build_litter() -> void:

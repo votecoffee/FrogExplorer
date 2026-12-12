@@ -1,6 +1,6 @@
 # Runtime assets and optional source files
 
-The public game includes six animated frog GLBs and all 16 runtime world tile packs, alongside starter frogs, vehicles, synthesized audio and the pond. `config/runtime_assets.lock.json` identifies the published files and their source notices. The installer verifies this inventory before importing Godot resources. Run `python scripts/runtime_assets.py` to check it manually.
+The public game includes six animated frog GLBs, the golden retriever GLB and all 16 runtime world tile packs, alongside starter frogs, vehicles, synthesized audio and the pond. `config/runtime_assets.lock.json` identifies the published files and their source notices. The installer verifies this inventory before importing Godot resources. Run `python scripts/runtime_assets.py` to check it manually.
 
 The red-eyed species uses the original MIT `red_eye_original.glb`. The earlier
 third-party `red_eye.glb` and its derived shape passes remain local authoring

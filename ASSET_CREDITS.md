@@ -8,7 +8,12 @@ See LICENSE. Starter models are authored stand-ins, not repackaged scans.
 ## Woodland species and rock references
 
 The tree forms, understory meshes, birch bark pattern, and rock surfaces are
-procedural FrogExplorer artwork. These references informed their shapes and placement.
+procedural FrogExplorer artwork. The canopy's species-specific branch-spray
+atlas is original artwork built by `scripts/make_woodland_foliage.py`.
+The references below informed the woodland shapes and placement. The choice of
+interior hardwoods and shoreline sycamores follows the regional forest
+communities in the [Erie Canalway guide](https://eriecanalway.org/learn/nature-science/plants)
+and the [Erie County tree guide](https://www3.erie.gov/environment/treeresources).
 The bark profiles draw on the [Cornell tree identification guide](https://smallfarms.cornell.edu/2021/01/features-of-trees-useful-for-identification/),
 the [USDA hemlock reference](https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_tsca.pdf),
 and the [USDA northern white cedar reference](https://www.fpl.fs.usda.gov/documnts/usda/amwood/227nwhce.pdf).
@@ -40,6 +45,11 @@ and [NC State Extension's mayapple profile](https://plants.ces.ncsu.edu/plants/p
 | Red maple (*Acer rubrum*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/acer-rubrum/) |
 | Eastern hemlock (*Tsuga canadensis*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/tsuga-canadensis/) |
 | Northern white cedar (*Thuja occidentalis*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/thuja-occidentalis/) |
+| Sugar maple (*Acer saccharum*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/acer-saccharum/) |
+| American beech (*Fagus grandifolia*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/fagus-grandifolia/) |
+| Shagbark hickory (*Carya ovata*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/carya-ovata/) |
+| Tulip tree (*Liriodendron tulipifera*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/liriodendron-tulipifera/) |
+| American sycamore (*Platanus occidentalis*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/platanus-occidentalis/) |
 | Christmas fern (*Polystichum acrostichoides*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/polystichum-acrostichoides/) |
 | Lowbush blueberry (*Vaccinium angustifolium*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/vaccinium-angustifolium/) |
 | Skunk cabbage (*Symplocarpus foetidus*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/symplocarpus-foetidus/) |
@@ -50,11 +60,24 @@ and [NC State Extension's mayapple profile](https://plants.ces.ncsu.edu/plants/p
 | Mayapple (*Podophyllum peltatum*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/) |
 | Marsh marigold (*Caltha palustris*) | [Finger Lakes Native Plant Society](https://flnps.org/plants/native-garden) |
 | Cardinal flower (*Lobelia cardinalis*) | [Buffalo Niagara Waterkeeper](https://bnwaterkeeper.org/nativeplantguide/) |
+| White trillium (*Trillium grandiflorum*) | [Buffalo Audubon](https://buffaloaudubon.org/blog/environmental-conservation/new-york-native-plants-in-western-new-york-your-guide-to-backyard-conservation/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/trillium/grandiflorum/) |
+| Wild ginger (*Asarum canadense*) | [Buffalo Niagara Waterkeeper](https://bnwaterkeeper.org/nativeplantguide/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/asarum/canadense/) |
+| Sensitive fern (*Onoclea sensibilis*) | [Erie County native plant list](https://www.foodisourmedicine.org/native-plants/native-plants-of-erie-county/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/onoclea/sensibilis/) |
+| Spotted jewelweed (*Impatiens capensis*) | [Erie County native plant list](https://www.foodisourmedicine.org/native-plants/native-plants-of-erie-county/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/impatiens/capensis/) |
+| New England aster (*Symphyotrichum novae-angliae*) | [Buffalo Niagara Waterkeeper](https://bnwaterkeeper.org/nativeplantguide/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/symphyotrichum/novae-angliae/) |
+| Scouring rush (*Equisetum hyemale* subsp. *affine*) | [Erie County native plant list](https://www.foodisourmedicine.org/native-plants/native-plants-of-erie-county/) and [New York Botanical Garden](https://sweetgum.nybg.org/science/world-flora/monographs-details/?irn=4831) |
+| American water-willow (*Justicia americana*) | [Chautauqua Lake field guide](https://chautauqualakeassociation.org/wp-content/uploads/2022/01/Aquatic-Plant-ID-Booklet-CHA-12-12-2021.pdf#page=10) and [Vascular Plants of North Carolina](https://auth1.dpr.ncparks.gov/flora/species_account.php?nrid_sciName=Justicia+americana) |
+| Red-osier dogwood (*Cornus sericea*) | [Buffalo Niagara Waterkeeper](https://bnwaterkeeper.org/nativeplantguide/) and [NC State Extension](https://plants.ces.ncsu.edu/plants/cornus-sericea/) |
 | Pickerelweed (*Pontederia cordata*) | [Adirondack Wildflowers](https://wildadirondacks.org/adirondack-wildflowers.html) |
 | Spatterdock (*Nuphar variegata*) | [New York State DEC wetland survey](https://extapps.dec.ny.gov/docs/lands_forests_pdf/bogriver.pdf#page=22) |
 | Wild celery (*Vallisneria americana*) | [New York State DEC wetland survey](https://extapps.dec.ny.gov/docs/lands_forests_pdf/bogriver.pdf#page=22) |
 | Broadleaf arrowhead (*Sagittaria latifolia*) | [Finger Lakes Native Plant Society](https://flnps.org/plants/sagittaria-latifolia) and [USDA plant guide](https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_sala2.pdf#page=2) |
 | Common duckweed (*Lemna minor*) | [Cornell Cooperative Extension field guide](https://s3.amazonaws.com/assets.cce.cornell.edu/attachments/5879/A_Field_Guide_of_Aquatic_Macrophyte_Species...pdf#page=8) |
+| Giant bur-reed (*Sparganium eurycarpum*) | [Erie County native plant list](https://www.foodisourmedicine.org/native-plants/native-plants-of-erie-county/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/sparganium/eurycarpum/) |
+| Water stargrass (*Heteranthera dubia*) | [Tonawanda Creek and Erie Canal survey](https://corpslakes.erdc.dren.mil/employees/invasive/pdfs/Aurora_Hydrilla_RevisedEA-FONSI_Final.pdf#page=27) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/heteranthera/dubia/) |
+| Large-leaf pondweed (*Potamogeton amplifolius*) | [Chautauqua Lake 2023 survey](https://www.chautauquaalliance.org/wp-content/uploads/2024/01/Chautauqua-Lake-Survey-Report_Tables-and-Figures-Fall-2023_Final_Draft.pdf#page=4) and [Chautauqua Lake field guide](https://chautauqualakeassociation.org/wp-content/uploads/2022/01/Aquatic-Plant-ID-Booklet-CHA-12-12-2021.pdf#page=20) |
+| Common waterweed (*Elodea canadensis*) | [Chautauqua Lake field guide](https://chautauqualakeassociation.org/wp-content/uploads/2022/01/Aquatic-Plant-ID-Booklet-CHA-12-12-2021.pdf) |
+| Coontail (*Ceratophyllum demersum*) | [Chautauqua Lake field guide](https://chautauqualakeassociation.org/wp-content/uploads/2022/01/Aquatic-Plant-ID-Booklet-CHA-12-12-2021.pdf#page=6) |
 | Fragrant water lily (*Nymphaea odorata*) | [New York Botanical Garden species account](https://sweetgum.nybg.org/science/world-flora/monographs-details/?irn=5165) and [Cornell Cooperative Extension field guide](https://s3.amazonaws.com/assets.cce.cornell.edu/attachments/5879/A_Field_Guide_of_Aquatic_Macrophyte_Species...pdf#page=14) |
 
 The lake lily placements draw on the shallow-water habitat and shared rhizomes
@@ -90,12 +113,22 @@ for [white-tailed deer](https://mdc.mo.gov/discover-nature/field-guide/white-tai
 and [belted kingfisher](https://www.allaboutbirds.org/guide/Belted_Kingfisher/lifehistory).
 The revised doe silhouette also uses a [U.S. Fish and Wildlife Service field photo](https://www.fws.gov/media/white-tailed-deer-16).
 
-The playable golden retriever is an original procedural model and rig. The
-coat, head and limb proportions use the [Golden Retriever Club of America breed standard](https://grca.org/about-grca/akc-breed-standard/).
-The revised model also uses the [GRCA illustrated study guide](https://grca.org/wp-content/uploads/2017/09/GRCA-Study-Guide-2017pdf.pdf)
-and the [VDH's breed photos](https://welpen.vdh.de/hunderassen/rasselexikon/ergebnis/golden-retriever) as visual references.
+The playable golden retriever uses the credited coat mesh and an authored
+skeleton with separate lumbar, pelvic, forearm, wrist, stifle, hock, jaw,
+ear and tail joints.
+The limb placement uses the [Golden Retriever Club of America breed standard](https://grca.org/about-grca/akc-breed-standard/)
+and its [illustrated study guide](https://grca.org/wp-content/uploads/2017/09/GRCA-Study-Guide-2017pdf.pdf).
+
+["Realistic Golden Retriever – 3D Dog Model"](https://skfb.ly/pMwpz)
+by EllX6 is licensed under [Creative Commons Attribution](http://creativecommons.org/licenses/by/4.0/).
+FrogExplorer reduced the mesh and textures, aligned its stance, adjusted the
+material for real-time rendering, and added skin weights and a skeleton.
+The adapted mesh is bundled as `game/assets/woodland/golden_retriever.glb`.
+The Blender conversion script is `scripts/animals/build_golden_retriever.py`.
 The walk and trot use footfall timings informed by [canine locomotion research](https://doi.org/10.1371/journal.pone.0133936).
 The jump uses forelimb extension and flexion cues from [canine jump biomechanics](https://pubmed.ncbi.nlm.nih.gov/32098886/).
+The retriever's head sweep and closed-mouth sniff draw on
+[observations of dogs locating a scent](https://pmc.ncbi.nlm.nih.gov/articles/PMC10902392/).
 The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
 
 The new woodland visitors use authored models or procedural sprites. References

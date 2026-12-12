@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import re
 
-from runtime_assets import ROOT,MAX_FILE,asset_path
+from runtime_assets import ROOT,MAX_FILE,RETRIEVER,asset_path
 from manage_assets import sha256
 
 FROGS={
@@ -47,7 +47,11 @@ def main():
     frogs=[]
     for species,notice in FROGS.items():
         relative='assets/frogs/'+species+'.glb';add(relative);frogs.append({'species':species,'path':relative,**notice,'changes':notice.get('changes','FrogExplorer geometry, skin, mouth and eye refinements; retargeted AFK CC0 animations and original added motions.')})
-    inventory={'version':1,'description':'Public runtime assets; source licenses apply separately from MIT code. Full originals and build intermediates are excluded.','worlds':worlds,'frogs':frogs,'excluded_frogs':[{'species':'red_eye_legacy','path':'assets/frogs/red_eye.glb','reason':'Historical Blendkit-derived model; royalty-free terms prohibit publicly extractable model distribution. The original authored replacement is included separately.','source':'https://www.blendkit.com/terms-and-conditions-2026/'}],'files':[files[key] for key in sorted(files)]}
+    add(RETRIEVER)
+    retriever={'path':RETRIEVER,'license':'CC-BY-4.0','source':'https://skfb.ly/pMwpz',
+               'credit':'Realistic Golden Retriever – 3D Dog Model by EllX6',
+               'changes':'Reduced mesh and textures, aligned stance and adjusted material. Godot applies the FrogExplorer skeleton and skin weights.'}
+    inventory={'version':1,'description':'Public runtime assets; source licenses apply separately from MIT code. Full originals and build intermediates are excluded.','worlds':worlds,'frogs':frogs,'woodland':[retriever],'excluded_frogs':[{'species':'red_eye_legacy','path':'assets/frogs/red_eye.glb','reason':'Historical Blendkit-derived model; royalty-free terms prohibit publicly extractable model distribution. The original authored replacement is included separately.','source':'https://www.blendkit.com/terms-and-conditions-2026/'}],'files':[files[key] for key in sorted(files)]}
     (ROOT/'config/runtime_assets.lock.json').write_text(json.dumps(inventory,indent=2,ensure_ascii=False)+'\n',encoding='utf-8',newline='\n')
     ignore=ROOT/'.gitignore';text=ignore.read_text(encoding='utf-8')
     rules=['# BEGIN PUBLISHED RUNTIME ASSETS (prepare_runtime_assets.py)',*[f'!/game/assets/frogs/{name}.glb' for name in FROGS],

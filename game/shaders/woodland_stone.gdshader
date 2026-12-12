@@ -6,6 +6,7 @@ uniform vec3 base_tone : source_color = vec3(0.57, 0.54, 0.50);
 uniform float moss_cover : hint_range(0.0, 1.0) = 0.55;
 uniform float ground_level = -100.0;
 uniform float water_level = 0.0;
+uniform bool pebbles = false;
 varying vec3 stone_position;
 varying vec3 stone_normal;
 varying vec3 world_position;
@@ -47,21 +48,28 @@ void vertex() {
 void fragment() {
  vec3 n = normalize(stone_normal);
  vec3 p = stone_position + vec3(0.27, 0.71, 0.38);
- vec4 scan = sample_rock(p * (stone_type==2 ? 0.91 : 1.34), n);
- float coarse = grain(p * 2.4);
- float grit = grain(p * 68.0);
+ float scale = pebbles ? 11.5 : (stone_type==2 ? 0.91 : 1.41);
+ vec4 scan = sample_rock(p * scale, n);
+ float coarse = grain(p * (pebbles ? 35.0 : 2.4));
+ float grit = grain(p * (pebbles ? 145.0 : 68.0));
  float luminance = dot(scan.rgb,vec3(0.25,0.58,0.17));
- vec3 tone = mix(scan.rgb,base_tone * (0.51 + 0.95 * luminance),0.53);
- float relief = (scan.a - 0.5) * (stone_type==2 ? 0.027 : 0.014) + grit * 0.0016;
+ vec3 mineral = pebbles ? COLOR.rgb : base_tone;
+ vec3 tone = mix(scan.rgb,mineral * (0.59 + 0.92 * luminance),pebbles ? 0.82 : 0.54);
+ float relief = (scan.a - 0.5) * (pebbles ? 0.0032 : (stone_type==2 ? 0.026 : 0.022)) + grit * 0.0018;
 
  if (stone_type == 0) {
   // Small mineral flecks and a partly exposed quartz seam beneath the weathered crust.
   float fleck = grain(p * 83.0 + vec3(scan.a * 0.3));
   float visible = 1.0 - smoothstep(0.35,1.1,length(fwidth(p * 83.0)));
   tone *= 0.91 + 0.19 * coarse + visible * 0.34 * (fleck - 0.5);
-  float joint = p.y + .29 * p.x - .24 * p.z + .064 * (coarse - .5);
-  float seam = 1.0 - smoothstep(.009,.029,abs(fract(joint * 0.55 + 0.13) - 0.5));
-  tone = mix(tone,vec3(0.55,0.51,0.45),seam * smoothstep(.46,.73,coarse) * .53);
+  if (!pebbles) {
+   float joint = p.y + .35 * p.x - .22 * p.z + .094 * (coarse - .5);
+   float seam_dist = abs(fract(joint * 0.96 + 0.19) - 0.5);
+   float seam = 1.0 - smoothstep(.009,.025 + min(0.013,fwidth(joint)),seam_dist);
+   float exposed_edge = smoothstep(.30,.72,coarse + .22 * scan.a);
+   tone = mix(tone,vec3(0.58,0.56,0.50),seam * exposed_edge * .56);
+   relief += seam * exposed_edge * .007;
+  }
  } else {
   // Keep the sediment lines narrow and irregular, with larger breaks between beds.
   float layer = (p.y + .13 * p.x - .055 * p.z + .052 * (coarse - .5)) * (stone_type==1 ? 13.1 : 6.4);
@@ -88,16 +96,22 @@ void fragment() {
  vec3 up = normalize(world_normal);
  float shelf = smoothstep(.02,.85,up.y);
  float colonies = grain(p * 8.4 + vec3(coarse * 1.36,2.5,1.7));
- float lichen = smoothstep(.68,.80,colonies + .12 * (grit - .5)) * (0.62 + 0.38 * shelf) * (1.0 - wet);
- float moss = moss_cover * smoothstep(.43,.68,coarse + .16 * shelf + .12 * (colonies - .5)) * shelf * (1.0 - .95 * wet);
- tone = mix(tone,vec3(.39,.42,.28) * (.83 + .28 * grit),lichen * .78);
- tone = mix(tone,vec3(.16,.125,.082) * (.73 + .42 * scan.a),dust);
- tone = mix(tone,vec3(.102,.141,.051) * (.74 + .46 * scan.a + .19 * grit),moss);
- tone = mix(tone,vec3(.099,.115,.045) * (.62 + .31 * scan.a),algae * .63);
- ALBEDO = tone * mix(1.0,.56,wet);
- ROUGHNESS = mix(.85 + .11 * moss,.48,wet);
- SPECULAR = mix(.24,.39,wet);
- relief += moss * (grit * .004 + colonies * .005);
+ float dry = 1.0 - wet;
+ float colony_detail = grain(p * 27.0);
+ float colonies_edge = .56 * colonies + .28 * colony_detail + .16 * grit + .08 * coarse;
+ float lichen = smoothstep(.58,.69,colonies_edge) * (0.55 + 0.45 * shelf) * dry;
+ float fringe = smoothstep(.57,.62,colonies_edge) * (1.0 - smoothstep(.62,.67,colonies_edge)) * dry;
+ float moss = moss_cover * smoothstep(.43,.69,coarse + .22 * shelf + .17 * (colonies - .5)) * shelf * (1.0 - .95 * wet);
+ vec3 gray_lichen = mix(vec3(.34,.38,.32),vec3(.60,.57,.43),.67 * coarse + .33 * colony_detail);
+ tone = mix(tone,gray_lichen * (.74 + .37 * grit),lichen * (pebbles ? .16 : .83));
+ tone = mix(tone,vec3(.28,.30,.24),fringe * (pebbles ? .08 : .35));
+ tone = mix(tone,vec3(.17,.128,.085) * (.73 + .42 * scan.a),dust);
+ tone = mix(tone,vec3(.090,.128,.048) * (.65 + .42 * scan.a + .24 * grit),moss);
+ tone = mix(tone,vec3(.076,.105,.043) * (.61 + .36 * scan.a),algae * .63);
+ ALBEDO = tone * mix(1.0,.57,wet);
+ ROUGHNESS = mix(.87 + .10 * moss,.36 + .12 * grit,wet);
+ SPECULAR = mix(.23,.43,wet);
+ relief += moss * (grit * .004 + colonies * .006) + lichen * .002;
 
  // Perturb the view-space normal from the packed scan height, without moving the collision surface.
  vec3 sx = dFdx(VERTEX);

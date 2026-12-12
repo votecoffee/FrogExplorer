@@ -641,6 +641,7 @@ func check_waterline():
  primary.set_process(false)
  set_camera_depth(primary,.08,20)
  var dry_fog=primary.environment.fog_density
+ var dry_sky := primary.environment.fog_sky_affect
  set_camera_depth(primary,-.32,1)
  var first_fog=primary.environment.fog_density
  check(first_fog>dry_fog and first_fog<dry_fog+.025,"Crossing below the surface starts a gradual fog transition")
@@ -650,6 +651,7 @@ func check_waterline():
   "The camera has an intermediate fog density halfway through the surface layer")
  set_camera_depth(primary,-.32,20)
  var underwater_fog=primary.environment.fog_density
+ check(is_equal_approx(primary.environment.fog_sky_affect,1.0),"Underwater fog obscures the sky")
  set_camera_depth(primary,.08,1)
  check(is_equal_approx(underwater_fog,ExplorerCamera.WATER_FOG_DENSITY)
   and primary.environment.fog_density>dry_fog and primary.environment.fog_density<underwater_fog,
@@ -685,8 +687,11 @@ func check_waterline():
  await wait_for_ambience_update()
  check(primary.environment!=second.environment and primary.environment!=game.woodland.environment
   and is_zero_approx(primary.water_blend) and is_equal_approx(second.water_blend,1.0)
-  and is_equal_approx(game.woodland.environment.fog_density,dry_fog),
-  "Submerging one split-screen camera leaves the other view and world fog dry")
+  and is_equal_approx(game.woodland.environment.fog_density,dry_fog)
+  and is_equal_approx(primary.environment.fog_sky_affect,dry_sky)
+  and is_equal_approx(second.environment.fog_sky_affect,1.0)
+  and is_equal_approx(game.woodland.environment.fog_sky_affect,dry_sky),
+  "Each split-screen camera applies its own underwater fog to the sky")
 
  var bus=AudioServer.get_bus_index(game.POND_AMBIENCE_BUS)
  var filter:AudioEffectLowPassFilter=game.ambience_filter
