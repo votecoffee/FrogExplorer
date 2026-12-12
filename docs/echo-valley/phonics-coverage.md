@@ -1,6 +1,6 @@
 # Phonics coverage by sound and spelling
 
-**Course version 1 covers all 46 groups below.** Use the [fieldbook](course.md) to teach the listed lesson IDs and the [assessment bank](checks.json) for the same IDs. For example, F062 teaches the spelling in *snow* and F072 teaches it in *cow*. The pilot columns preserve the original audit at `9e01473`. The last column shows where each topic now lives. Development in the game and learner trials are tracked separately in the [integration guide](game-guide.md).
+**Course version 1 includes material in 46 groups.** The [lesson audit](lesson-audit.md) identifies gaps within these headings. The [roadmap](roadmap.md) addresses those gaps and additional patterns found in the [research review](evidence.md). Use the [fieldbook](course.md) to teach the listed lesson IDs and the [assessment bank](checks.json) for the same IDs. For example, F062 teaches the spelling in *snow* and F072 teaches it in *cow*. The pilot columns preserve the original audit at `9e01473`. The last column shows where each topic now lives. Development in the game and learner trials are tracked separately in the [integration guide](game-guide.md).
 
 This is the detailed phonics inventory for the [implementation roadmap](implementation.md#remaining-curriculum-work). It covers reading print as spoken words and spelling spoken words in English. It excludes age settings, oral-only activities, comprehension, technical vocabulary and the number of assessment questions from the coverage judgment.
 

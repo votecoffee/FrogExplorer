@@ -1,6 +1,6 @@
 # Echo Valley phonics fieldbook
 
-Version 1 covers the 46 groups in the [sound and spelling inventory](phonics-coverage.md). It contains a lesson and a check for every target in this edition. The course is an original English word-reading and spelling curriculum. The 120 lesson numbers in the [Open Source Phonics index](https://www.opensourcephonics.org/120-lessons/) serve as a scope comparison. English dialects differ, and individual words can have additional spellings and pronunciations.
+**Before using a placement result**, see the [lesson audit](lesson-audit.md) and [current roadmap](roadmap.md). Each target has teaching material and a check, but some checks sample only one alternative or use different spellings across forms. Use the result as a conversation starter. Version 1 spans the 46 groups in the [sound and spelling inventory](phonics-coverage.md). The course is an original English word-reading and spelling curriculum. The 120 lesson numbers in the [Open Source Phonics index](https://www.opensourcephonics.org/120-lessons/) serve as a scope comparison. English dialects differ, and individual words can have additional spellings and pronunciations.
 
 ## Start in one sitting
 

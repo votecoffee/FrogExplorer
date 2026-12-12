@@ -78,7 +78,7 @@ A practice goal is optional and saves locally. Choose a pattern, one of four act
 
 ## Preschool through high school
 
-**Phonics course · version 1.** The [offline fieldbook](echo-valley/course.md) covers all [46 sound and spelling groups](echo-valley/phonics-coverage.md) and includes two assessment forms for each teaching target. The [game implementation guide](echo-valley/game-guide.md) starts from the working U03/U07 check and explains how to integrate the complete course. Learner testing and educator review remain open.
+**Current phonics priorities.** Start with the [comprehensive roadmap](echo-valley/roadmap.md), [review of all 163 teaching targets](echo-valley/lesson-audit.md) and [literature and sequence comparison](echo-valley/evidence.md). The [fieldbook](echo-valley/course.md) spans 46 groups. First repair feature-specific evidence and form comparability. Use the [game guide](echo-valley/game-guide.md) for integration status.
 
 The [six starting points](echo-valley/pathways.md) cover preschool, K–1, grades 2–3, grades 4–5, middle school and high school. Choose a setting independently from the skill. The 30 proposed units range from shared book and sound play to evaluating a technical report. These paper activities can be tried before game integration.
 

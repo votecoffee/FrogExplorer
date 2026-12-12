@@ -1,0 +1,46 @@
+"""Tests for the coverage review. Counts describe the reviewed revision only."""
+from collections import Counter
+import re
+import unittest
+
+from scripts import echo_course_audit as audit
+
+
+class PhonicsAuditTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.report = audit.analyze()
+        cls.register = (audit.DOC / "lesson-audit.md").read_text(encoding="utf-8")
+
+    def test_review_register(self):
+        rows = re.findall(r"^\| (O\d{2}|L[A-Z]|F\d{3}) \| [^|]+ \| (Hold|Revise|Extend) \| ([^|]+) \|$",
+                          self.register, re.MULTILINE)
+        expected = ({f"F{i:03}" for i in range(1, 126)}
+                    | {f"O{i:02}" for i in range(1, 13)}
+                    | {"L" + x for x in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"})
+        self.assertEqual({r[0] for r in rows}, expected)
+        self.assertEqual(len(rows), len(expected))
+        self.assertEqual(Counter(r[1] for r in rows), {"Hold": 52, "Revise": 85, "Extend": 26})
+
+    def test_overlap_uses_union(self):
+        pools = dict(self.report["pools"])
+        union = pools.pop("other routes combined")
+        self.assertEqual(set(union["hits"]), set().union(*(p["hits"] for p in pools.values())))
+        for pool in self.report["pools"].values():
+            self.assertEqual(pool["total"], len(pool["hits"]))
+            self.assertEqual(pool["total"], pool["A"] + pool["B"])
+        self.assertEqual(audit.words("Kate's KATE’S cat cats yo-yo."), {"kate's", "cat", "cats", "yo-yo"})
+
+    def test_baseline_findings(self):
+        hashes = self.report["inputs"]
+        if (hashes["course.json"], hashes["checks.json"]) != (
+            "32c6bc091fcfbb7f11c2d9dc2e97fa231de3de0c8bde552214276ebe3a5556d9",
+            "e268af54b828bda03506727bb796b8fa9a6683fbc20c16be50d3916c251d7e69",
+        ):
+            self.skipTest("New content revision. The published baseline is historical.")
+        orders = self.report["B_in_earlier_practice"]
+        self.assertEqual(orders["file"], {})
+        self.assertEqual(orders["course.md suggested base sequence"], {"price": "F033.B.read.1"})
+        self.assertEqual(self.report["same_word_in_contrast"], ["D31.A", "D31.B"])
+        self.assertEqual(self.report["selected_literal_spellings"]["F073 aw"]["B"], [])
+        self.assertEqual(len(self.report["selected_literal_spellings"]["F073 aw"]["A"]), 4)

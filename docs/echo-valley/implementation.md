@@ -1,6 +1,6 @@
 # Echo Valley assessment and curriculum roadmap
 
-**Current edition · preschool through high school.** Use the [course and assessment](course.md) for all 46 phonics groups. The 30 earlier units remain useful as entry points and supported readings. The game currently includes a two-target check. See the [outpost roadmap](../ECHO_VALLEY_ROADMAP.md) for shipped activities.
+**Start with the [current phonics roadmap](roadmap.md).** The [lesson audit](lesson-audit.md) identifies 52 conclusions that need narrower evidence, 85 tasks to revise and 26 to extend. The [evidence review](evidence.md) compares research and published sequences. This earlier plan preserves pilot decisions and examples. Use the [game guide](game-guide.md) for integration status.
 
 | Start here | Use it for |
 | --- | --- |
@@ -15,7 +15,7 @@
 
 ## Remaining curriculum work
 
-**Content status · version 1 authored.** All 46 groups have direct lessons and both forms cover every teaching target. The [course](course.json) and [assessment](checks.json) are usable in the offline helper. Complete the [game integration](game-guide.md), educator review, item calibration, playtesting and delayed transfer trials before claiming validated outcomes. The tables below record the earlier pilot and its design requirements. Use the fieldbook for current prompts.
+**Content status · version 1 authored.** All 46 groups have authored material. Each target has two forms, with gaps in variant coverage and comparability documented in the [audit](lesson-audit.md). The [course](course.json) and [assessment](checks.json) are usable in the offline helper. Complete the [game integration](game-guide.md), educator review, item calibration, playtesting and delayed transfer trials before claiming validated outcomes. The tables below record the earlier pilot and its design requirements. Use the fieldbook for current prompts.
 
 Review the [consonant sequence](phonics-coverage.md#consonants-and-first-words), [vowel alternatives](phonics-coverage.md#vowels-and-their-alternatives) and [longer-word patterns](phonics-coverage.md#from-single-syllables-to-unfamiliar-longer-words). The [authoring order](phonics-coverage.md#recommended-authoring-order) guides the next depth review. The [build order](#build-order) covers the separate work of putting those lessons into the game.
 
@@ -43,7 +43,7 @@ Do these before relying on automatic recommendations. The existing forms can sti
 
 ### Instruction review checklist
 
-The 22 original authoring requirements below are now addressed by the [fieldbook](course.md) and [phonics inventory](phonics-coverage.md). Use this list to review depth and transfer with educators. The middle column records the earlier starting point. The rows never set mandatory levels for a learner.
+The 22 original requirements below informed the [fieldbook](course.md) and [phonics inventory](phonics-coverage.md). The [new roadmap](roadmap.md) distinguishes initial examples from complete instruction. Use this list to review depth and transfer with educators. The middle column records the earlier starting point. The rows never set mandatory levels for a learner.
 
 #### Sound play and the alphabet
 
