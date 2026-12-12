@@ -6620,12 +6620,6 @@
   "focus": {
     "version": 1,
     "review_only": [
-      "F007",
-      "F009",
-      "F024",
-      "F030",
-      "F031",
-      "F032",
       "F034",
       "F036",
       "F037",
@@ -7946,6 +7940,1426 @@
             ]
           }
         }
+      },
+      "F007.a": {
+        "title": "Short a as in cat",
+        "kind": "pattern",
+        "teach": "Slide a between m and t. Blend mat. Trade m for s to make sat and keep the vowel in place. Cover the words and rebuild one.",
+        "transfer": "Read “Sam sat on a mat.” Dictate mat. Label a map with a short a word.",
+        "criterion": "Check only the middle vowel in these three-letter words. Listen for the learner’s usual vowel in cat or look for a in writing. Use Other for a different consonant. If vowels merge in local speech, check the written choice separately. Skip an unfamiliar word.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "pad",
+                "cue": "a small pad"
+              },
+              {
+                "word": "wag",
+                "cue": "the tail can wag"
+              }
+            ],
+            "read": [
+              {
+                "word": "bat",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "ham",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "tab",
+                "cue": "a paper tab"
+              },
+              {
+                "word": "sap",
+                "cue": "tree sap"
+              }
+            ],
+            "read": [
+              {
+                "word": "dad",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "rag",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F007.e": {
+        "title": "Short e as in bed",
+        "kind": "pattern",
+        "teach": "Build bed and beg with three tiles. Tap the middle sound, then replace e with a in beg to make bag. Return to beg and cover the model.",
+        "transfer": "Read “Get the sled.” Write sled, with help on the blend if needed. Revisit e in a fresh label.",
+        "criterion": "Check only the middle vowel in these three-letter words. Listen for the learner’s usual vowel in bed or look for e in writing. Use Other for a different consonant. If vowels merge in local speech, check the written choice separately. Skip an unfamiliar word.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "pen",
+                "cue": "a blue pen"
+              },
+              {
+                "word": "red",
+                "cue": "a red scarf"
+              }
+            ],
+            "read": [
+              {
+                "word": "ten",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "hen",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "peg",
+                "cue": "a wooden peg"
+              },
+              {
+                "word": "pet",
+                "cue": "a small pet"
+              }
+            ],
+            "read": [
+              {
+                "word": "fed",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "web",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F007.i": {
+        "title": "Short i as in sit",
+        "kind": "pattern",
+        "teach": "Read sit. Put the vowel on a different tile. Trade i for a, blend sat and then restore sit. Cover both spellings.",
+        "transfer": "Read “Sit in it.” Ask for the word in on a sign. Rebuild its vowel and read the sign back.",
+        "criterion": "Check only the middle vowel in these three-letter words. Listen for the learner’s usual vowel in sit or look for i in writing. Use Other for a different consonant. If vowels merge in local speech, check the written choice separately. Skip an unfamiliar word.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "bib",
+                "cue": "a small bib"
+              },
+              {
+                "word": "fin",
+                "cue": "a fish fin"
+              }
+            ],
+            "read": [
+              {
+                "word": "lid",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "hip",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "pit",
+                "cue": "a deep pit"
+              },
+              {
+                "word": "pig",
+                "cue": "a small pig"
+              }
+            ],
+            "read": [
+              {
+                "word": "rid",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "zip",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F007.o": {
+        "title": "Short o as in hot",
+        "kind": "pattern",
+        "teach": "Build hot. Trade o for a, read hat and return to hot. Notice how the vowel sounds in the learner’s speech.",
+        "transfer": "Read “It got hot.” Dictate got. Look for the same short vowel letter on a label.",
+        "criterion": "Check only the middle vowel in these three-letter words. Listen for the learner’s usual vowel in hot or look for o in writing. Use Other for a different consonant. If vowels merge in local speech, check the written choice separately. Skip an unfamiliar word.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "hop",
+                "cue": "a quick hop"
+              },
+              {
+                "word": "pot",
+                "cue": "a large pot"
+              }
+            ],
+            "read": [
+              {
+                "word": "lot",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "mop",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "log",
+                "cue": "a small log"
+              },
+              {
+                "word": "pop",
+                "cue": "a loud pop"
+              }
+            ],
+            "read": [
+              {
+                "word": "top",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "rob",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F007.u": {
+        "title": "Short u as in sun",
+        "kind": "pattern",
+        "teach": "Blend sun. Trade s for f to make fun, then rebuild sun. Trace u while blending and cover the word.",
+        "transfer": "Read “Run in the sun.” Write run from memory and change the initial sound to make fun.",
+        "criterion": "Check only the middle vowel in these three-letter words. Listen for the learner’s usual vowel in sun or look for u in writing. Use Other for a different consonant. If vowels merge in local speech, check the written choice separately. Skip an unfamiliar word.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "bun",
+                "cue": "a soft bun"
+              },
+              {
+                "word": "mug",
+                "cue": "a blue mug"
+              }
+            ],
+            "read": [
+              {
+                "word": "rub",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "tub",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "pup",
+                "cue": "a playful pup"
+              },
+              {
+                "word": "hub",
+                "cue": "the center hub"
+              }
+            ],
+            "read": [
+              {
+                "word": "mud",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "rug",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F009.final": {
+        "title": "Final x for k then s",
+        "kind": "pattern",
+        "teach": "Place x at the end of box. Tap k then s under one tile. Compare a plural such as socks where the final sounds use more than one letter.",
+        "transfer": "Read “Max can fix it.” Cover fix and write it. Check both sounds and the single letter in a new word.",
+        "criterion": "Listen for k then s at the end or check final x in a known word. Accept a plausible sound analysis even if the conventional spelling needs work. Ignore earlier syllable errors. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "tax",
+                "cue": "a sales tax"
+              },
+              {
+                "word": "relax",
+                "cue": "sit and relax"
+              }
+            ],
+            "read": [
+              {
+                "word": "fox",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "index",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "wax",
+                "cue": "a candle made of wax"
+              },
+              {
+                "word": "apex",
+                "cue": "the apex of a roof"
+              }
+            ],
+            "read": [
+              {
+                "word": "hex",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "reflex",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F009.voiced": {
+        "title": "Voiced x inside a word",
+        "kind": "pattern",
+        "teach": "Tap the two sounds of x in exam. Compare the start of the second syllable with the start of zoo. Contrast the voiceless pair at the end of box. Trace x once.",
+        "transfer": "Read “Give an exact example.” Cover exact and write it. Explain the example separately.",
+        "criterion": "Listen for g then z at the x or check the spelling x in the spoken word. Accept established local variants. Separate the surrounding vowel, silent h, stress and the rest of the word. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "exist",
+                "cue": "the two shapes exist"
+              },
+              {
+                "word": "exhibit",
+                "cue": "an art exhibit"
+              }
+            ],
+            "read": [
+              {
+                "word": "exert",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "exotic",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "exempt",
+                "cue": "a group exempt from fees"
+              },
+              {
+                "word": "examine",
+                "cue": "closely examine a shell"
+              }
+            ],
+            "read": [
+              {
+                "word": "exhaust",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "executive",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F009.initial": {
+        "title": "Initial x in technical words",
+        "kind": "application",
+        "teach": "On a science label underline x at the start of xylem. It sounds like z here. Compare xenon. Build only the first letter, then read the whole label with support.",
+        "transfer": "Write a caption about xylem carrying water. Later find a different initial x label. Check pronunciation with a dictionary if needed.",
+        "criterion": "Supported word check. Supply vocabulary beforehand as needed. Listen for initial z or inspect the first letter in this known word. Set aside all later syllables. A single word cannot establish a general rule.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "xenon",
+                "cue": "the gas xenon"
+              }
+            ],
+            "read": [
+              {
+                "word": "xylem",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "xylitol",
+                "cue": "a sweetener called xylitol"
+              }
+            ],
+            "read": [
+              {
+                "word": "xylophone",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F024.tw": {
+        "title": "Initial tw",
+        "kind": "pattern",
+        "teach": "Say twin slowly. Move one tile for t and another for w. Push them together without inserting a vowel. Read twelve and check that both sounds remain.",
+        "transfer": "Read “A twin can win.” Cover twin and write it. Contrast twin with win, then use the pair in a new label.",
+        "criterion": "Listen for both initial sounds in order, as in twin. Check the first two letters tw in writing. Separate ending, vowel and later cluster errors. Accept natural connected speech. If a pronunciation difference obscures one sound, leave it open.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "twig",
+                "cue": "a small twig"
+              },
+              {
+                "word": "tweet",
+                "cue": "a happy tweet"
+              }
+            ],
+            "read": [
+              {
+                "word": "twist",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "twice",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "twine",
+                "cue": "a roll of twine"
+              },
+              {
+                "word": "tweak",
+                "cue": "a slight tweak"
+              }
+            ],
+            "read": [
+              {
+                "word": "twill",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "twang",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F024.sw": {
+        "title": "Initial sw",
+        "kind": "pattern",
+        "teach": "Say swim slowly. Move one tile for s and another for w. Push them together without inserting a vowel. Read swan and check that both sounds remain.",
+        "transfer": "Read “A swan can swim.” Cover swim and write it. Compare the first two letters with tw in twin.",
+        "criterion": "Listen for both initial sounds in order, as in swim. Check the first two letters sw in writing. Separate ending, vowel and later cluster errors. Accept natural connected speech. If a pronunciation difference obscures one sound, leave it open.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "swig",
+                "cue": "a quick swig"
+              },
+              {
+                "word": "swell",
+                "cue": "the water began to swell"
+              }
+            ],
+            "read": [
+              {
+                "word": "swish",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "swamp",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "swoop",
+                "cue": "a quick swoop"
+              },
+              {
+                "word": "swift",
+                "cue": "a swift bird"
+              }
+            ],
+            "read": [
+              {
+                "word": "swept",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "swirl",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F024.sc": {
+        "title": "Initial sc",
+        "kind": "pattern",
+        "teach": "Say scan slowly. Move one tile for s and another for c. Push them together without inserting a vowel. Read scamp and check that both sounds remain.",
+        "transfer": "Read “Scan the trail.” Cover scan and write it. Contrast sk in skin. The sound alone cannot choose the spelling.",
+        "criterion": "Listen for both initial sounds in order, as in scan. Check the first two letters sc in writing. Separate ending, vowel and later cluster errors. Accept natural connected speech. If a pronunciation difference obscures one sound, leave it open.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "scam",
+                "cue": "a clever scam"
+              },
+              {
+                "word": "scoop",
+                "cue": "a large scoop"
+              }
+            ],
+            "read": [
+              {
+                "word": "scuff",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "scarf",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "scab",
+                "cue": "a flat scab"
+              },
+              {
+                "word": "scare",
+                "cue": "a small scare"
+              }
+            ],
+            "read": [
+              {
+                "word": "scold",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "scowl",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F024.sk": {
+        "title": "Initial sk",
+        "kind": "pattern",
+        "teach": "Say skin slowly. Move one tile for s and another for k. Push them together without inserting a vowel. Read skull and check that both sounds remain.",
+        "transfer": "Read “The skin is soft.” Cover skin and write it. Compare sc in scan. Give a known word before judging the spelling.",
+        "criterion": "Listen for both initial sounds in order, as in skin. Check the first two letters sk in writing. Separate ending, vowel and later cluster errors. Accept natural connected speech. If a pronunciation difference obscures one sound, leave it open.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "skit",
+                "cue": "a short skit"
+              },
+              {
+                "word": "skid",
+                "cue": "a quick skid"
+              }
+            ],
+            "read": [
+              {
+                "word": "skim",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "skiff",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "skill",
+                "cue": "a new skill"
+              },
+              {
+                "word": "skunk",
+                "cue": "a black skunk"
+              }
+            ],
+            "read": [
+              {
+                "word": "skip",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "skimp",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F024.sm": {
+        "title": "Initial sm",
+        "kind": "pattern",
+        "teach": "Say smile slowly. Move one tile for s and another for m. Push them together without inserting a vowel. Read small and check that both sounds remain.",
+        "transfer": "Read “Give a small smile.” Cover smile and write it. Listen again for m after s, then write a new line.",
+        "criterion": "Listen for both initial sounds in order, as in smile. Check the first two letters sm in writing. Separate ending, vowel and later cluster errors. Accept natural connected speech. If a pronunciation difference obscures one sound, leave it open.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "smog",
+                "cue": "a layer of smog"
+              },
+              {
+                "word": "smock",
+                "cue": "a clean smock"
+              }
+            ],
+            "read": [
+              {
+                "word": "smash",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "smug",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "smirk",
+                "cue": "a little smirk"
+              },
+              {
+                "word": "smack",
+                "cue": "a loud smack"
+              }
+            ],
+            "read": [
+              {
+                "word": "smear",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "smith",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F024.sn": {
+        "title": "Initial sn",
+        "kind": "pattern",
+        "teach": "Say snow slowly. Move one tile for s and another for n. Push them together without inserting a vowel. Read snap and check that both sounds remain.",
+        "transfer": "Read “The snow fell.” Cover snow and write it. Show how the word changes if n is removed. Restore the blend.",
+        "criterion": "Listen for both initial sounds in order, as in snow. Check the first two letters sn in writing. Separate ending, vowel and later cluster errors. Accept natural connected speech. If a pronunciation difference obscures one sound, leave it open.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "snore",
+                "cue": "a loud snore"
+              },
+              {
+                "word": "snag",
+                "cue": "a small snag"
+              }
+            ],
+            "read": [
+              {
+                "word": "snip",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "snout",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "snub",
+                "cue": "a rude snub"
+              },
+              {
+                "word": "sneak",
+                "cue": "try to sneak past"
+              }
+            ],
+            "read": [
+              {
+                "word": "snake",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "snarl",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F024.sp": {
+        "title": "Initial sp",
+        "kind": "pattern",
+        "teach": "Say spill slowly. Move one tile for s and another for p. Push them together without inserting a vowel. Read spell and check that both sounds remain.",
+        "transfer": "Read “Do not spill it.” Cover spill and write it. Compare spill and pill. Restore s and read the word naturally.",
+        "criterion": "Listen for both initial sounds in order, as in spill. Check the first two letters sp in writing. Separate ending, vowel and later cluster errors. Accept natural connected speech. If a pronunciation difference obscures one sound, leave it open.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "span",
+                "cue": "a short span"
+              },
+              {
+                "word": "spike",
+                "cue": "a long spike"
+              }
+            ],
+            "read": [
+              {
+                "word": "spin",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "spout",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "spade",
+                "cue": "a garden spade"
+              },
+              {
+                "word": "spot",
+                "cue": "a small spot"
+              }
+            ],
+            "read": [
+              {
+                "word": "sped",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "spoon",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F024.st": {
+        "title": "Initial st",
+        "kind": "pattern",
+        "teach": "Say step slowly. Move one tile for s and another for t. Push them together without inserting a vowel. Read stand and check that both sounds remain.",
+        "transfer": "Read “Take one step.” Cover step and write it. Compare the first sound with s in sit. Build the blend again.",
+        "criterion": "Listen for both initial sounds in order, as in step. Check the first two letters st in writing. Separate ending, vowel and later cluster errors. Accept natural connected speech. If a pronunciation difference obscures one sound, leave it open.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "stop",
+                "cue": "a long stop"
+              },
+              {
+                "word": "stack",
+                "cue": "a stack of cups"
+              }
+            ],
+            "read": [
+              {
+                "word": "stiff",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "steep",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "stove",
+                "cue": "a hot stove"
+              },
+              {
+                "word": "stamp",
+                "cue": "a small stamp"
+              }
+            ],
+            "read": [
+              {
+                "word": "stick",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "sting",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F030.ck": {
+        "title": "ck after one short vowel",
+        "kind": "pattern",
+        "teach": "In sack put a finger under a. It is a short vowel immediately before the last sound. Place c and k together on one tile. Contrast milk.",
+        "transfer": "Read “The duck is back.” Hide back and rebuild its ending. Return to sack on a different day.",
+        "criterion": "Ask for the whole word. For reading, attend only to the final sound as in sack. For spelling, first establish that sound in a familiar word, then inspect final ck. This check is for short, single-syllable words. Use Other for an unrelated error. Skip an uncertain response.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "lick",
+                "cue": "a quick lick"
+              },
+              {
+                "word": "deck",
+                "cue": "a wooden deck"
+              }
+            ],
+            "read": [
+              {
+                "word": "tuck",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "rack",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "tick",
+                "cue": "a small tick"
+              },
+              {
+                "word": "sock",
+                "cue": "a thick sock"
+              }
+            ],
+            "read": [
+              {
+                "word": "pack",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "dock",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F030.kConsonant": {
+        "title": "k after a consonant",
+        "kind": "pattern",
+        "teach": "In milk point to l immediately before the k sound. Compare sack. Rebuild the last two letters of milk separately.",
+        "transfer": "Read “The silk is pink.” Write silk from memory. Point to the consonant before the last sound.",
+        "criterion": "Ask for the whole word. For reading, attend only to the final sound as in sack. For spelling, first establish that sound in a familiar word, then inspect final k. Check only k after a consonant. Keep a lost consonant separate. Use Other for an unrelated error. Skip an uncertain response.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "bank",
+                "cue": "a river bank"
+              },
+              {
+                "word": "desk",
+                "cue": "a wooden desk"
+              }
+            ],
+            "read": [
+              {
+                "word": "rink",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "mask",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "tusk",
+                "cue": "an elephant’s tusk"
+              },
+              {
+                "word": "bunk",
+                "cue": "a wooden bunk"
+              }
+            ],
+            "read": [
+              {
+                "word": "bulk",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "sink",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F030.kTeam": {
+        "title": "k after a vowel team",
+        "kind": "pattern",
+        "teach": "Underline ea in beak. It spells one long vowel before k. Compare ck in sack. Cover the last letter in beak and restore it.",
+        "transfer": "Read “Look at the book.” Dictate book. Locate the vowel pair and the last letter.",
+        "criterion": "Ask for the whole word. For reading, attend only to the final sound as in sack. For spelling, first establish that sound in a familiar word, then inspect final k. Accept an alternative word if the spoken phrase did not identify the intended spelling. Use Other for an unrelated error. Skip an uncertain response.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "leak",
+                "cue": "a slow leak"
+              },
+              {
+                "word": "creek",
+                "cue": "a tree near a creek"
+              }
+            ],
+            "read": [
+              {
+                "word": "week",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "peak",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "croak",
+                "cue": "a frog’s croak"
+              },
+              {
+                "word": "seek",
+                "cue": "we seek shelter"
+              }
+            ],
+            "read": [
+              {
+                "word": "meek",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "cloak",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F030.ic": {
+        "title": "Longer words ending in ic",
+        "kind": "application",
+        "teach": "Find the last syllable in music. Map its last two sounds onto ic. Contrast the one-syllable word sick and keep the ending in the longer word.",
+        "transfer": "Make a heading for a music project. Return to the final spelling on another day.",
+        "criterion": "Check the written ic or the sounds of the last syllable. This is a word-specific observation. Leave other final k choices open.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "clinic",
+                "cue": "a school clinic"
+              }
+            ],
+            "read": [
+              {
+                "word": "fabric",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "comic",
+                "cue": "a funny comic"
+              }
+            ],
+            "read": [
+              {
+                "word": "topic",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F030.icking": {
+        "title": "Adding ing after final ic",
+        "kind": "application",
+        "teach": "Start with panic. Say the word with ing. Place k between panic and ing, then read panicking. Find the original letters before the added k.",
+        "transfer": "Write a sentence about a group picnicking. Recover the base, then mark where k was added.",
+        "criterion": "Use the complete word first. Afterward ask for the base. Check whether k was added before ing in spelling or whether the k sound is kept in reading. Record the base and the suffix separately.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "mimicking",
+                "cue": "the children are mimicking a bird"
+              }
+            ],
+            "read": [
+              {
+                "word": "picnicking",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "frolicking",
+                "cue": "the lambs are frolicking outside"
+              }
+            ],
+            "read": [
+              {
+                "word": "panicking",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F031.tch": {
+        "title": "tch after one short vowel",
+        "kind": "pattern",
+        "teach": "Map the last sound in match onto one tile with tch. It follows short a directly. Compare lunch with a consonant before ch.",
+        "transfer": "Read “Catch the ball.” Write catch. Explain why three letters work as a unit in this word.",
+        "criterion": "Ask for the whole word. For reading, attend only to the final sound as in match. For spelling, first establish that sound in a familiar word, then inspect final tch. Keep a correctly written exception such as much separate. Use Other for an unrelated error. Skip an uncertain response.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "latch",
+                "cue": "a door latch"
+              },
+              {
+                "word": "ditch",
+                "cue": "a deep ditch"
+              }
+            ],
+            "read": [
+              {
+                "word": "hitch",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "scratch",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "itch",
+                "cue": "a small itch"
+              },
+              {
+                "word": "hutch",
+                "cue": "a rabbit hutch"
+              }
+            ],
+            "read": [
+              {
+                "word": "witch",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "crutch",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F031.chConsonant": {
+        "title": "ch after a consonant",
+        "kind": "pattern",
+        "teach": "Tap the last two sounds of lunch. Place n before ch. Contrast tch after a short vowel in match. Cover ch and restore it.",
+        "transfer": "Read “Sit on the bench.” Write bench in a sign. Mark the letter before ch.",
+        "criterion": "Ask for the whole word. For reading, attend only to the final sound as in match. For spelling, first establish that sound in a familiar word, then inspect final ch. Check ch after the consonant. A lost n or l belongs on a separate line. Use Other for an unrelated error. Skip an uncertain response.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "bunch",
+                "cue": "a bunch of grapes"
+              },
+              {
+                "word": "pinch",
+                "cue": "a soft pinch"
+              }
+            ],
+            "read": [
+              {
+                "word": "finch",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "branch",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "inch",
+                "cue": "an inch of snow"
+              },
+              {
+                "word": "punch",
+                "cue": "a glass of punch"
+              }
+            ],
+            "read": [
+              {
+                "word": "mulch",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "crunch",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F031.chTeam": {
+        "title": "ch after a vowel team",
+        "kind": "pattern",
+        "teach": "Find the two vowel letters in coach. Put ch after the team. Compare catch with a single short vowel. Trace the different endings.",
+        "transfer": "Read “Each coach spoke.” Cover coach and write it in a new line. Identify the vowel spelling before ch.",
+        "criterion": "Ask for the whole word. For reading, attend only to the final sound as in match. For spelling, first establish that sound in a familiar word, then inspect final ch. A miss in the vowel team alone leaves ch intact. Use Other for an unrelated error. Skip an uncertain response.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "peach",
+                "cue": "a ripe peach"
+              },
+              {
+                "word": "couch",
+                "cue": "a soft couch"
+              }
+            ],
+            "read": [
+              {
+                "word": "poach",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "screech",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "pouch",
+                "cue": "a small pouch"
+              },
+              {
+                "word": "bleach",
+                "cue": "a bottle of bleach"
+              }
+            ],
+            "read": [
+              {
+                "word": "teach",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "leech",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F031.exception": {
+        "title": "Frequent short-vowel ch exceptions",
+        "kind": "application",
+        "teach": "Place much and such beside match. Mark the short vowels. Box ch in the first two words and tch in match. Store each unusual spelling with its whole word.",
+        "transfer": "Write “Which day is it?” Hide which and rebuild its last sound. Accept local pronunciation of wh.",
+        "criterion": "Use these known words for individual practice. Check ch after the short vowel. Do not extend one remembered spelling to the other words.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "rich",
+                "cue": "a rich color"
+              }
+            ],
+            "read": [
+              {
+                "word": "such",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "much",
+                "cue": "how much time"
+              }
+            ],
+            "read": [
+              {
+                "word": "which",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F032.dge": {
+        "title": "dge after one short vowel",
+        "kind": "pattern",
+        "teach": "Mark short a in badge. Use a single tile for dge. Contrast the ending in large, where a consonant comes before ge.",
+        "transfer": "Read “An old bridge.” Cover bridge and write it. Identify the short vowel just before dge.",
+        "criterion": "Ask for the whole word. For reading, attend only to the final sound as in badge. For spelling, first establish that sound in a familiar word, then inspect final dge. A misplaced vowel or blend alone belongs on another line. Use Other for an unrelated error. Skip an uncertain response.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "ridge",
+                "cue": "a high ridge"
+              },
+              {
+                "word": "lodge",
+                "cue": "a small lodge"
+              }
+            ],
+            "read": [
+              {
+                "word": "budge",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "fridge",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "ledge",
+                "cue": "a narrow ledge"
+              },
+              {
+                "word": "pledge",
+                "cue": "a public pledge"
+              }
+            ],
+            "read": [
+              {
+                "word": "grudge",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "trudge",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F032.geConsonant": {
+        "title": "ge after a consonant",
+        "kind": "pattern",
+        "teach": "Use a marker to separate n and ge in change. Compare the last sound in badge. Rebuild change and cover the ending.",
+        "transfer": "Read “A large orange.” Write large. Identify the r before ge and allow the learner’s usual pronunciation.",
+        "criterion": "Ask for the whole word. For reading, attend only to the final sound as in badge. For spelling, first establish that sound in a familiar word, then inspect final ge. Use written context for r in accents where r is quiet. A missing preceding consonant is a separate observation. Use Other for an unrelated error. Skip an uncertain response.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "hinge",
+                "cue": "a door hinge"
+              },
+              {
+                "word": "barge",
+                "cue": "a flat barge"
+              }
+            ],
+            "read": [
+              {
+                "word": "fringe",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "merge",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "surge",
+                "cue": "a sudden surge"
+              },
+              {
+                "word": "sponge",
+                "cue": "a wet sponge"
+              }
+            ],
+            "read": [
+              {
+                "word": "plunge",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "charge",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F032.geVowel": {
+        "title": "ge with a long vowel",
+        "kind": "pattern",
+        "teach": "Underline a in page and notice the long vowel. Mark ge. Compare the vowel before dge in badge. Cover page and rebuild it.",
+        "transfer": "Read “A huge page.” Dictate huge, then discuss how the final e works in both words.",
+        "criterion": "Ask for the whole word. For reading, attend only to the final sound as in badge. For spelling, first establish that sound in a familiar word, then inspect final ge. Set aside other spellings of the long vowel. Readings of a vowel team alone give no information about the final sound. Use Other for an unrelated error. Skip an uncertain response.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "cage",
+                "cue": "a bird cage"
+              },
+              {
+                "word": "stage",
+                "cue": "a small stage"
+              }
+            ],
+            "read": [
+              {
+                "word": "rage",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "siege",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "age",
+                "cue": "a person’s age"
+              },
+              {
+                "word": "wage",
+                "cue": "a fair wage"
+              }
+            ],
+            "read": [
+              {
+                "word": "sage",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "gauge",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
       }
     },
     "review_cards": {
@@ -8158,6 +9572,490 @@
         "look": "Did the breakdown occur at a prefix, base, suffix, weak vowel or stress shift?",
         "teach": "Build reconstruction from re, construct and ion. Explain each part and read the unmarked whole. Compare photograph and photography only when ready to track stress.",
         "apply": "Write one line about the reconstruction of a bridge. Cover the word, recover construct and write the whole noun. Later try a new term from the reader’s own subject."
+      }
+    },
+    "mixed": {
+      "F007.all": {
+        "title": "Five short vowels",
+        "A": [
+          "F007.a",
+          "F007.i",
+          "F007.o",
+          "F007.e",
+          "F007.u"
+        ],
+        "B": [
+          "F007.u",
+          "F007.e",
+          "F007.a",
+          "F007.o",
+          "F007.i"
+        ]
+      },
+      "F009.common": {
+        "title": "End and middle x",
+        "A": [
+          "F009.final",
+          "F009.voiced"
+        ],
+        "B": [
+          "F009.voiced",
+          "F009.final"
+        ]
+      },
+      "F024.w": {
+        "title": "Compare tw, sw and st",
+        "A": [
+          "F024.tw",
+          "F024.st",
+          "F024.sw"
+        ],
+        "B": [
+          "F024.sw",
+          "F024.tw",
+          "F024.st"
+        ]
+      },
+      "F024.s": {
+        "title": "Compare sn, sp and sm",
+        "A": [
+          "F024.sn",
+          "F024.sp",
+          "F024.sm"
+        ],
+        "B": [
+          "F024.sm",
+          "F024.sn",
+          "F024.sp"
+        ]
+      },
+      "F024.k": {
+        "title": "Compare sc and sk",
+        "A": [
+          "F024.sc",
+          "F024.sk"
+        ],
+        "B": [
+          "F024.sk",
+          "F024.sc"
+        ]
+      },
+      "F030.end": {
+        "title": "Choose k or ck",
+        "A": [
+          "F030.ck",
+          "F030.kTeam",
+          "F030.kConsonant"
+        ],
+        "B": [
+          "F030.kConsonant",
+          "F030.ck",
+          "F030.kTeam"
+        ]
+      },
+      "F031.end": {
+        "title": "Choose ch or tch",
+        "A": [
+          "F031.chConsonant",
+          "F031.tch",
+          "F031.chTeam"
+        ],
+        "B": [
+          "F031.chTeam",
+          "F031.chConsonant",
+          "F031.tch"
+        ]
+      },
+      "F032.end": {
+        "title": "Choose ge or dge",
+        "A": [
+          "F032.geVowel",
+          "F032.geConsonant",
+          "F032.dge"
+        ],
+        "B": [
+          "F032.dge",
+          "F032.geVowel",
+          "F032.geConsonant"
+        ]
+      }
+    },
+    "secondary": {
+      "F120.port": {
+        "title": "port · carry",
+        "teach": "Draw an arrow into a place for import and one out for export. Box port. Write the two words from memory and recover the root from each.",
+        "transfer": "Write a shipping note using transport. Contrast sport, whose letters alone give no reliable clue about carrying.",
+        "forms": {
+          "A": {
+            "word": "importer",
+            "cue": "an importer of coffee",
+            "read": [
+              "porter"
+            ],
+            "note": "Listen for port as a whole. A porter carries something.",
+            "term": "portability",
+            "passage": "The box is light enough to lift. Its portability matters when the trail gets steep.",
+            "question": "Which feature makes the box useful on the trail?",
+            "answer": "It is easy to carry. Ask how port supports that inference."
+          },
+          "B": {
+            "word": "exporter",
+            "cue": "a fruit exporter",
+            "read": [
+              "transporter"
+            ],
+            "note": "Locate port inside the longer word and recover transport.",
+            "term": "portable",
+            "passage": "The group chose a portable shelter because the survey site moves each week.",
+            "question": "Why is the shelter a good choice?",
+            "answer": "The group can carry it from site to site. Accept a paraphrase."
+          }
+        }
+      },
+      "F120.spect": {
+        "title": "spect · look",
+        "teach": "Box spect in inspect. Add ed, pronounce inspected and check that the written root stays intact. Compare the related word suspect in a sentence.",
+        "transfer": "Create a sign telling a visitor what to look at. Write inspect and add an ending. Recover the base and read the whole form.",
+        "forms": {
+          "A": {
+            "word": "inspector",
+            "cue": "a careful inspector",
+            "read": [
+              "spectacle"
+            ],
+            "note": "Locate spect before the unstressed ending.",
+            "term": "spectator",
+            "passage": "Tickets are required for each spectator, even when the event is free for competitors.",
+            "question": "Who needs a ticket?",
+            "answer": "A person watching the event. Ask which part suggests looking."
+          },
+          "B": {
+            "word": "inspection",
+            "cue": "a close inspection",
+            "read": [
+              "spectate"
+            ],
+            "note": "Check the root before the long final vowel.",
+            "term": "retrospect",
+            "passage": "The team looked back at the design. In retrospect, a wider path would have worked better.",
+            "question": "When did the team realize this?",
+            "answer": "When looking back at the earlier plan. Ask how spect relates to looking."
+          }
+        }
+      },
+      "F120.dict": {
+        "title": "dict · say",
+        "teach": "Underline dict in predict. Say what you expect to happen. Add ed and read predicted. Check the root before the ending.",
+        "transfer": "Write a short forecast using predict. Compare predict and predicted in a report. Explain how the ending changes the time.",
+        "forms": {
+          "A": {
+            "word": "prediction",
+            "cue": "a bold prediction",
+            "read": [
+              "dictation"
+            ],
+            "note": "Listen to the entire word before asking about dict.",
+            "term": "contradict",
+            "passage": "The tide chart may contradict the captain’s account. The two times differ by an hour.",
+            "question": "How do the accounts relate?",
+            "answer": "They disagree or say opposite things. Accept an explanation using the time difference."
+          },
+          "B": {
+            "word": "dictator",
+            "cue": "a powerful dictator",
+            "read": [
+              "predictable"
+            ],
+            "note": "Find dict between the prefix and the ending. Discuss the full word independently.",
+            "term": "contradiction",
+            "passage": "The witness gave a statement. The recording revealed a contradiction about the time.",
+            "question": "What did the recording reveal?",
+            "answer": "Two claims that could not both be right. Ask how dict relates to saying something."
+          }
+        }
+      },
+      "F120.tract": {
+        "title": "tract · pull",
+        "teach": "Use attract and subtract. Draw one arrow toward an object and one taking an amount away. Trace tract and rebuild the two beginnings.",
+        "transfer": "Create a diagram of two magnets. Label the direction of attraction and recover attract from the label.",
+        "forms": {
+          "A": {
+            "word": "tractor",
+            "cue": "a farm tractor",
+            "read": [
+              "retract"
+            ],
+            "note": "Check the root at the end after re.",
+            "term": "retractable",
+            "passage": "The robotic arm has a retractable cable. It pulls back into the case after use.",
+            "question": "What does the cable do?",
+            "answer": "It can be pulled back. Ask what re adds."
+          },
+          "B": {
+            "word": "attractive",
+            "cue": "an attractive design",
+            "read": [
+              "extract"
+            ],
+            "note": "Check the final root. The noun and verb can carry different stress. Accept either for the isolated word.",
+            "term": "extractor",
+            "passage": "The team used an extractor to draw water out of the sample.",
+            "question": "Which way does the water move?",
+            "answer": "Out of the sample. Ask how extract connects with the action."
+          }
+        }
+      },
+      "F120.struct": {
+        "title": "struct · build",
+        "teach": "Mark struct in construct and instruct. Compare constructing a model with giving instructions to build it. Find the shared written root and check the full meaning.",
+        "transfer": "Write a bridge repair caption using construct. Add ed and check which letters stay the same.",
+        "forms": {
+          "A": {
+            "word": "structure",
+            "cue": "a steel structure",
+            "read": [
+              "reconstruct"
+            ],
+            "note": "Attend to the consonants around the vowel in struct.",
+            "term": "structural",
+            "passage": "The builders checked the structural supports before adding a second floor.",
+            "question": "What did the builders inspect?",
+            "answer": "The parts that hold the building up. Ask which clue connects with building."
+          },
+          "B": {
+            "word": "construction",
+            "cue": "a construction site",
+            "read": [
+              "destruction"
+            ],
+            "note": "Locate struct in print after the reading. Allow the ordinary sound of tion.",
+            "term": "reconstruction",
+            "passage": "A model can be rebuilt from its plans. Reconstruction took two days.",
+            "question": "What took two days?",
+            "answer": "Building the model again. Ask what the prefix contributes."
+          }
+        }
+      },
+      "F121.tele": {
+        "title": "tele · at a distance",
+        "teach": "Compare telephone and telegraph. Mark tele. Discuss how a voice or a message travels across a distance.",
+        "transfer": "Design a label for a tool used far away. Write tele and combine it with a familiar second part. Discuss the complete meaning.",
+        "forms": {
+          "A": {
+            "word": "telecast",
+            "cue": "a live telecast",
+            "read": [
+              "telescope"
+            ],
+            "note": "Keep tele and scope intact. Record the two parts separately.",
+            "term": "television",
+            "passage": "The observatory shares its view of the moon by television. Families watch from home.",
+            "question": "Which part of television suggests distance?",
+            "answer": "Tele. Accept an explanation of viewing something from far away."
+          },
+          "B": {
+            "word": "telephoto",
+            "cue": "a telephoto lens",
+            "read": [
+              "teleconference"
+            ],
+            "note": "Locate tele, then recover conference. Check weak syllables separately.",
+            "term": "telemetry",
+            "passage": "The station sends temperature readings by telemetry. No one needs to be at the sensor.",
+            "question": "Why is a person at the sensor unnecessary?",
+            "answer": "Measurements are sent from a distance. Accept a functional explanation."
+          }
+        }
+      },
+      "F121.micro": {
+        "title": "micro · small",
+        "teach": "Compare microscope and microfilm. Locate micro, then read scope and film separately. Verify the actual meaning of each word after blending.",
+        "transfer": "Write a caption comparing something small with something far away. Mark micro and contrast tele.",
+        "forms": {
+          "A": {
+            "word": "microchip",
+            "cue": "a computer microchip",
+            "read": [
+              "microscopic"
+            ],
+            "note": "Find micro. Check the following syllables and stress separately.",
+            "term": "micrograph",
+            "passage": "A micrograph shows the surface of a tiny seed. The grooves look like deep valleys.",
+            "question": "What can this image show?",
+            "answer": "A view of very small details. Ask how graph relates to recording an image."
+          },
+          "B": {
+            "word": "microbe",
+            "cue": "a tiny microbe",
+            "read": [
+              "microorganism"
+            ],
+            "note": "Keep the vowel where micro joins organism. Accept natural vowel transitions.",
+            "term": "micrometers",
+            "passage": "A scientist measured the fiber in micrometers. The width was too small for a classroom ruler.",
+            "question": "Why use this unit?",
+            "answer": "A very small unit is useful for thin fibers. Accept a correct explanation of scale."
+          }
+        }
+      },
+      "F121.hydro": {
+        "title": "hydro · water",
+        "teach": "Compare a stream turning a wheel with wind turning a blade. Mark hydro at the start of hydroelectricity. Check the linking vowel.",
+        "transfer": "Read a dam diagram. Write a caption explaining the water source and use hydroelectricity in the caption.",
+        "forms": {
+          "A": {
+            "word": "hydroelectric",
+            "cue": "a hydroelectric dam",
+            "read": [
+              "hydroplane"
+            ],
+            "note": "Check hydro as a block before plane. Accept either the vehicle or verb meaning.",
+            "term": "hydrophone",
+            "passage": "The crew lowered a hydrophone into the lake to record the calls of fish.",
+            "question": "Where does this instrument work?",
+            "answer": "In water. Ask which part suggests the medium and which suggests sound."
+          },
+          "B": {
+            "word": "hydropower",
+            "cue": "a hydropower station",
+            "read": [
+              "hydrology"
+            ],
+            "note": "Separate the connecting vowel from the reading of the whole term. Check logy separately.",
+            "term": "hydrometer",
+            "passage": "The team floated a hydrometer in a liquid. They recorded its reading beside the sample number.",
+            "question": "What kind of task is the team doing?",
+            "answer": "Measuring a property of the liquid. The precise property requires additional knowledge."
+          }
+        }
+      },
+      "F121.bio": {
+        "title": "bio · life",
+        "teach": "Build biology from bio and logy. Compare biographer. Ask what the words have in common and verify each whole meaning.",
+        "transfer": "Write a one-line life story and give it a heading. Mark the part that refers to life.",
+        "forms": {
+          "A": {
+            "word": "biography",
+            "cue": "a short biography",
+            "read": [
+              "biologist"
+            ],
+            "note": "Check bio, then listen to the reduced vowels in the rest of the word.",
+            "term": "biodiversity",
+            "passage": "The reserve tracks biodiversity. Staff count the different kinds of plants and animals each spring.",
+            "question": "What does the team track?",
+            "answer": "The variety of living things. Ask what diversity adds to bio."
+          },
+          "B": {
+            "word": "biological",
+            "cue": "a biological sample",
+            "read": [
+              "biosphere"
+            ],
+            "note": "Locate bio and read sphere as a separate challenge if needed.",
+            "term": "biomass",
+            "passage": "The lab tracked biomass by weighing all the plants in a marked square.",
+            "question": "What is being weighed?",
+            "answer": "Plant material from living things in the square. Accept an explanation using the text."
+          }
+        }
+      },
+      "F121.geo": {
+        "title": "geo · earth",
+        "teach": "Compare geology with geography. Identify geo, then contrast the study ending with the writing or description ending. Blend the complete terms naturally.",
+        "transfer": "Sketch a map key. Write geography from memory and underline the letters that refer to Earth.",
+        "forms": {
+          "A": {
+            "word": "geologist",
+            "cue": "a field geologist",
+            "read": [
+              "geographic"
+            ],
+            "note": "Check geo and the following graph separately. Record stress independently.",
+            "term": "geothermal",
+            "passage": "A geothermal system uses heat from below the ground to warm a building.",
+            "question": "Where is the heat coming from?",
+            "answer": "The ground or Earth. Ask what thermal contributes."
+          },
+          "B": {
+            "word": "geological",
+            "cue": "a geological map",
+            "read": [
+              "geoscience"
+            ],
+            "note": "Keep geo intact and read science. A separate error in science leaves geo open or intact as observed.",
+            "term": "geographer",
+            "passage": "A geographer compared the river on two maps. One map showed an older route.",
+            "question": "What is being compared?",
+            "answer": "A feature of the land across time. Ask how geo helps and what the maps add."
+          }
+        }
+      },
+      "F122.ity": {
+        "title": "Stress and spelling with ity",
+        "teach": "Compare mobile and mobility. Tap the strongest beat in each. Recover the base, then identify the spelling change before ity. Rebuild the noun without stretching quiet vowels.",
+        "transfer": "Write one sentence with the adjective and another with the noun. Mark the strong beat only after reading both unmarked forms.",
+        "forms": {
+          "A": {
+            "word": "sensitivity",
+            "cue": "the sensitivity of the sensor",
+            "read": [
+              "active",
+              "activity"
+            ],
+            "note": "Listen for AC in active and TIV in activity. Record stress, the base spelling and ity separately.",
+            "term": "readability",
+            "passage": "The field manual has a readability rating. Shorter sentences made it easier to use.",
+            "question": "What does the rating concern?",
+            "answer": "How easy the manual is to read. Ask for the related adjective readable after the attempt."
+          },
+          "B": {
+            "word": "visibility",
+            "cue": "the visibility of the trail",
+            "read": [
+              "stable",
+              "stability"
+            ],
+            "note": "Listen for STA in stable and BIL in stability. Compare the written forms after the attempt.",
+            "term": "durability",
+            "passage": "A bridge team checked durability. They needed a surface that could withstand years of rain.",
+            "question": "What property did they check?",
+            "answer": "How long the surface could last. Ask for the related adjective durable afterward."
+          }
+        }
+      },
+      "F123.family": {
+        "title": "Academic word families in context",
+        "teach": "Compare photograph and photography. Tap the main beat first on the opening syllable, then on the next syllable. Restore the full unmarked forms and read them in a caption.",
+        "transfer": "Choose a term from a report. Identify a related form, then write a new sentence and return to the whole term.",
+        "forms": {
+          "A": {
+            "word": "restoration",
+            "cue": "a habitat restoration project",
+            "read": [
+              "economy",
+              "economic"
+            ],
+            "note": "Listen for the second syllable in economy and the third in economic. Accept variation in the opening vowel.",
+            "term": "evaporation",
+            "passage": "The reservoir shrank after weeks of evaporation. Less water remained even though no one had opened the outlet.",
+            "question": "How did the water leave?",
+            "answer": "Water went into the air. After the first reading, recover evaporate and try evaporation again without marks."
+          },
+          "B": {
+            "word": "migration",
+            "cue": "the spring migration route",
+            "read": [
+              "academy",
+              "academic"
+            ],
+            "note": "Listen for the second syllable in academy and the third in academic. Keep primary stress separate from the opening vowel.",
+            "term": "directional",
+            "passage": "The trail split near the ridge. A directional marker showed which path continued toward the summit.",
+            "question": "What problem did the marker solve?",
+            "answer": "It told walkers which way to go. Ask for direction and rebuild directional before a final unmarked reading."
+          }
+        }
       }
     }
   }

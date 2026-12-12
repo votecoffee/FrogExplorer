@@ -8,14 +8,14 @@ const code = file.split("<script>")[1].split("</script>")[0];
 const container=()=>({
   get innerHTML(){return this.content||""},
   set innerHTML(html){
-    for(const [,action] of html.matchAll(/onclick="([^"]*)"/g))new vm.Script(action);
+    for(const [,action] of html.matchAll(/on(?:click|change)="([^"]*)"/g))new vm.Script(action);
     this.content=html;
   }
 });
 const app=container(), list=container(), form={value:"A"}, mode={value:"both"};
 let ids=[];
 const controls={app,list,form,mode,notice:{textContent:""}};
-const document={getElementById:id=>controls[id],querySelectorAll:()=>ids.map(value=>({value}))};
+const document={getElementById:id=>controls[id],querySelectorAll:s=>s===".printOnly"?[]:ids.map(value=>({value}))};
 const window = {scrollTo:()=>{}};
 vm.runInNewContext(code,{document,window,console});
 const w=window;
@@ -86,6 +86,9 @@ for(const [key,r] of Object.entries(b.focus.routes)){
       t.markTurn("H");
       if(r.kind==="recall"){
         see(f==="A"?"First word sample":"Later word recall"); see("revisit this word"); absent("<b>Practice</b>");
+      }else if(r.kind==="application"){
+        see("<b>Word practice only</b>"); absent("FOLLOW-UP"); absent("<b>Practice</b>");
+        t.pin(key); see("family choice"); see(r.transfer);
       }else{
         see("FOLLOW-UP"); see(items[1].word); t.markTurn("H"); see("<b>Practice</b>"); see(r.transfer);
         if(dir==="meaning"){see("written choice");absent(" · read · ")}
@@ -94,7 +97,51 @@ for(const [key,r] of Object.entries(b.focus.routes)){
     }
   }
 }
-assert.equal(count,104);
+assert.equal(count,216);
+let mixedCount=0;
+const compare=(t,group,f,d,sheet=false)=>{
+  t.mixedSetup(group); form.value=f; mode.value=d; t.beginMixed(group,sheet);
+};
+for(const [group,visit] of Object.entries(b.focus.mixed)){
+  for(const f of ["A","B"])for(const d of ["spell","read"]){
+    const t=fresh();
+    compare(t,group,f,d,true); see("Print this sheet");
+    for(const key of visit[f]){
+      for(const item of b.focus.routes[key].forms[f][d])see(item.word);
+    }
+    compare(t,group,f,d);
+    for(const [index,key] of visit[f].entries()){
+      const r=b.focus.routes[key],pair=r.forms[f][d];
+      see("Pattern "+(index+1)+" of "+visit[f].length);see(r.title);see(pair[0].word);
+      absent("rehearsal only");
+      if(index===0){
+        t.markTurn("H");see("FOLLOW-UP");see(pair[1].word);t.markTurn("H");
+        see("Time for a break");t.next();
+      }else{
+        t.markTurn("H");see(pair[1].word);t.markTurn("O");
+      }
+    }
+    see("<b>Practice</b>");see("H/O");see(b.focus.routes[visit[f][0]].transfer);
+    assert.equal(app.innerHTML.split("<b>Practice</b>").length-1,1);
+    for(const key of visit[f].slice(1))absent(b.focus.routes[key].transfer);
+    activate(t,visit[f][0],d,f);see("rehearsal only");t.markTurn("I");see("<b>Rehearsal</b>");
+    mixedCount++;
+  }
+}
+assert.equal(mixedCount,32);
+const close=fresh();
+compare(close,"F007.all","A","both");assert.match(controls.notice.textContent,/one direction/);
+compare(close,"F007.all","A","read");close.markTurn("H");close.stop();see("Check again");absent("<b>Practice</b>");
+const exposed=fresh();
+activate(exposed,"F034","read");exposed.markTurn("H");exposed.markTurn("H");
+activate(exposed,"F032.geVowel","spell");see("cage");exposed.markTurn("H");see("stage");see("rehearsal only");
+exposed.markTurn("H");see("<b>Rehearsal</b>");see("H/R");absent("<b>Practice</b>");
+for(const id of ["F007","F009","F024","F030","F031","F032"]){
+  const t=fresh();
+  controls["focus-"+id]={value:"observe"};activate(t,id,"spell");see("Observation only");
+  t.markTurn("H");t.markTurn("H");see("<b>Observation only</b>");absent("<b>Practice</b>");
+  t.reviewCard(id);see(b.focus.review_cards[id].apply);
+}
 for(const id of b.focus.review_only){
   for(const d of ["spell","read"]){
     const t=fresh();
@@ -105,6 +152,25 @@ for(const id of b.focus.review_only){
     see(card.apply); t.reviewCard(id); see(card.look); see(card.teach); see(card.apply);
   }
 }
+let secondaryCount=0;
+for(const [key,r] of Object.entries(b.focus.secondary)){
+  for(const [f,v] of Object.entries(r.forms)){
+    const t=fresh(); t.pilotMenu(); see(r.title);
+    t.pilot(key,f); see(v.cue); see(v.note); see(v.answer); see(v.question);
+    t.pilotView(key,f,"words"); v.read.forEach(see); absent(v.cue); absent(v.answer); absent(v.passage); absent(r.title);
+    t.pilotPause(key,f); absent(v.answer);t.pilot(key,f);see("Previously opened");
+    t.pilotView(key,f,"text");see(v.passage);absent(v.note);absent(v.answer);absent(v.question);absent(r.title);
+    t.pilot(key,f); t.pilotNote(key,f,0,"Independent");t.pilotNote(key,f,5,"Needed support");t.plan();
+    see("Spelling · Independent");see("Meaning · Needed support");see("Stress · Open");
+    absent("family choice");absent("<b>Practice</b>");absent(r.transfer);
+    t.pin(key);see(r.transfer);see("family choice");
+    t.removeGoal(key);absent(r.transfer);see("Meaning · Needed support");
+    t.pilotNote(key,f,0,"Open");t.pilotNote(key,f,5,"Open");t.plan();absent("Secondary reading observations");
+    secondaryCount++;
+  }
+}
+assert.equal(secondaryCount,24);
+console.log("OK: 24 secondary visits with private keys, separate observations and voluntary practice");
 const split=fresh();
 activate(split,"F073.aw"); split.markTurn("H"); split.markTurn("O");
 activate(split,"F073.au"); split.markTurn("H"); split.markTurn("I");
@@ -125,4 +191,4 @@ activate(word,"F124.said","read","B",true); word.markTurn("I"); see("Rehearsal")
 activate(word,"F124.some","read"); word.markTurn("H"); see("revisit this word");
 word.pin("F124.some"); see("family choice"); see(b.focus.routes["F124.some"].transfer);
 word.teachFocus("F125.friend"); activate(word,"F125.friend"); see("rehearsal only");
-console.log("OK: 104 focused form/direction paths, 84 observation-only paths, protected keys, partial evidence, later visits and separate practice choices");
+console.log("OK: "+count+" focused paths, "+mixedCount+" mixed visits, 42 teaching cards, protected keys, exposure and separate choices");

@@ -52,12 +52,99 @@ def reserved():
     return words
 
 
+# Every mixed visit is a sequence of existing pattern IDs. The order can vary by form.
+MIXED_GROUPS = {
+    "F007.all": "a e i o u", "F009.common": "final voiced",
+    "F024.w": "tw sw st", "F024.s": "sn sp sm", "F024.k": "sc sk",
+    "F030.end": "ck kTeam kConsonant", "F031.end": "tch chTeam chConsonant",
+    "F032.end": "dge geVowel geConsonant",
+}
+APPLICATION_WORDS = {
+    "F009.initial": {"xenon", "xylem", "xylitol", "xylophone"},
+    "F030.ic": {"clinic", "comic", "fabric", "topic"},
+    "F030.icking": {"mimicking", "picnicking", "frolicking", "panicking"},
+    "F031.exception": {"rich", "much", "such", "which"},
+}
+
+
+def validate_mixed(groups):
+    require(set(groups) == set(MIXED_GROUPS), "Missing mixed visit")
+    pattern_keys = set()
+    for group, record in groups.items():
+        expected = {group.split(".")[0] + "." + part for part in MIXED_GROUPS[group].split()}
+        require(set(record) == {"title", "A", "B"} and isinstance(record["title"], str)
+                and record["title"].strip(), group + " mixed visit")
+        for f in "AB":
+            items = record[f]
+            require(isinstance(items, list) and len(items) == len(expected)
+                    and set(items) == expected, group + " mixed membership")
+        require(record["A"] != record["B"], group + " vary the order")
+        pattern_keys.update(expected)
+    return pattern_keys
+
+
+def matches_pattern(key, word):
+    """Check the printed feature. A helper still judges the actual reading or spelling."""
+    parent, feature = key.split(".")
+    if parent == "F007":
+        return re.fullmatch(r"[b-df-hj-np-tv-z]" + feature + r"[b-df-hj-np-tv-z]", word)
+    if parent == "F009":
+        if feature == "final":
+            return word.endswith("x")
+        return word in {"exist", "exhibit", "exert", "exotic", "exempt", "examine", "exhaust", "executive"}
+    if parent == "F024":
+        return word.startswith(feature) and (feature != "sc" or word[2:3] in {"a", "o", "u"})
+    endings = {
+        "ck": r"(?<![aeiou])[aeiou]ck", "kTeam": r"[aeiou]{2}k", "kConsonant": r"[lnrs]k",
+        "tch": r"(?<![aeiou])[aeiou]tch", "chTeam": r"[aeiou]{2}ch", "chConsonant": r"[lnr]ch",
+        "dge": r"(?<![aeiou])[aeiou]dge", "geVowel": r"[aeiou]ge", "geConsonant": r"[lnr]ge",
+    }
+    if feature in endings:
+        return re.search(endings[feature] + "$", word)
+    return {"initial": word.startswith("sh"), "final": word.endswith("sh"),
+            "aw": "aw" in word, "au": "au" in word}[feature]
+
+
+def validate_secondary(cards, review_only):
+    """Keep the older-reader pilot separate from pattern suggestions and single-word recall."""
+    expected = {"F120": "port spect dict tract struct", "F121": "tele micro hydro bio geo",
+                "F122": "ity", "F123": "family"}
+    require(set(cards) == {p + "." + k for p, parts in expected.items() for k in parts.split()}
+            and set(expected) <= set(review_only), "Secondary pilot inventory")
+    reserved_terms, examples = set(), set()
+    for key, card in cards.items():
+        parent, feature = key.split(".")
+        require(all(isinstance(card.get(k), str) and card[k].strip()
+                    for k in ("title", "teach", "transfer")) and set(card["forms"]) == {"A", "B"}, key)
+        examples.update(tokens(card["teach"] + " " + card["transfer"]))
+        for record in card["forms"].values():
+            fields = {"word", "cue", "note", "term", "passage", "question", "answer"}
+            require(set(record) == fields | {"read"} and
+                    all(isinstance(record[k], str) and record[k].strip() for k in fields), key + " private key")
+            word, term, reading = record["word"], record["term"], record["read"]
+            require(isinstance(reading, list) and len(reading) == (2 if parent in {"F122", "F123"} else 1),
+                    key + " reading terms")
+            require(word in tokens(record["cue"]) and term in tokens(record["passage"])
+                    and record["question"].endswith("?"), key + " context")
+            if parent in {"F120", "F121"}:
+                require(all(feature in w for w in [word, term, *reading]), key + " word part")
+            if parent == "F122":
+                require(all(w.endswith("ity") for w in [word, term, reading[1]]), key + " suffix")
+            for w in [word, term, *reading]:
+                require(isinstance(w, str) and re.fullmatch("[a-z]+", w) and w not in reserved_terms,
+                        key + " distinct pilot terms")
+                reserved_terms.add(w)
+    require(not reserved_terms & examples, "Secondary prompt in a pilot teaching example")
+    return reserved_terms, examples
+
+
 def validate_focus(focus, known, core):
     """A focused route has one decision. Its initial and follow-up prompts stay together."""
     require(focus["version"] == 1, "Focused check version")
     kinds = {
         "play": {"play"}, "mapping": {"read", "spell"}, "pattern": {"read", "spell"},
         "join": {"read", "spell"}, "ownership": {"meaning", "spell"}, "recall": {"read", "spell"},
+        "application": {"read", "spell"},
     }
     expected = {
         "O08": ("play", "last middle"), "LC": ("mapping", "c"), "LK": ("mapping", "k"),
@@ -67,18 +154,22 @@ def validate_focus(focus, known, core):
         "F124": ("recall", "said was does have some the is has"),
         "F125": ("recall", "could would should people enough friend"),
     }
-    expected_keys = {parent + "." + part for parent, (_, parts) in expected.items() for part in parts.split()}
-    require(set(focus["routes"]) == expected_keys, "Incomplete focused routes")
+    expected_keys = {parent + "." + part: kind for parent, (kind, parts) in expected.items()
+                     for part in parts.split()}
+    expected_keys.update(dict.fromkeys(validate_mixed(focus["mixed"]), "pattern"))
+    expected_keys.update(dict.fromkeys(APPLICATION_WORDS, "application"))
+    require(set(focus["routes"]) == set(expected_keys), "Incomplete focused routes")
     held = set(re.findall(r"^\| (O\d\d|L[A-Z]|F\d{3}) \| [^|]+ \| Hold \|",
                           (DOC / "lesson-audit.md").read_text(encoding="utf-8"), re.M))
     deferred = focus["review_only"]
     require(len(held) == 52 and len(deferred) == len(set(deferred)) and
-            set(deferred) == held - set(expected) and held <= known, "Unresolved audit decisions")
+            set(deferred) == held - {k.split(".")[0] for k in expected_keys} and held <= known,
+            "Unresolved audit decisions")
     distinct = set()
     option_bases = set()
     examples = set()
     cards = focus["review_cards"]
-    require(set(cards) == set(deferred), "Missing observation card")
+    require(set(cards) == held - set(expected), "Missing observation card")
     for code, card in cards.items():
         require(set(card) == {"look", "teach", "apply"} and
                 all(isinstance(s, str) and s.strip() for s in card.values()), code + " observation card")
@@ -90,14 +181,14 @@ def validate_focus(focus, known, core):
     for key, entry in focus["routes"].items():
         parent, feature = key.split(".")
         kind = entry["kind"]
-        require(kind == expected[parent][0] and set(entry["forms"]) == {"A", "B"}, key)
+        require(kind == expected_keys[key] and set(entry["forms"]) == {"A", "B"}, key)
         require(all(isinstance(entry[k], str) and entry[k].strip()
                     for k in ("title", "teach", "transfer", "criterion")), key)
         examples.update(tokens((entry["teach"] + " " + entry["transfer"]).replace("’", "'")))
         for form in entry["forms"].values():
             require(set(form) == kinds[kind], key + " directions")
             for direction, prompts in form.items():
-                require(len(prompts) == (1 if kind == "recall" else 2), key + " prompt count")
+                require(len(prompts) == (1 if kind in {"recall", "application"} else 2), key + " prompt count")
                 for item in prompts:
                     word, cue = item["word"], item["cue"]
                     require(isinstance(word, str) and word.strip() and isinstance(cue, str) and cue.strip(), key)
@@ -116,9 +207,9 @@ def validate_focus(focus, known, core):
                         require(len(item["parts"]) == 2 and all(item["parts"]) and
                                 "".join(item["parts"]) == word, key + " parts")
                     if kind == "pattern":
-                        match = {"initial": word.startswith("sh"), "final": word.endswith("sh"),
-                                 "aw": "aw" in word, "au": "au" in word}
-                        require(match[feature], key + " feature mismatch")
+                        require(matches_pattern(key, word), key + " feature mismatch")
+                    if kind == "application":
+                        require(word in APPLICATION_WORDS[key], key + " application word")
                     if kind == "ownership":
                         if direction == "meaning":
                             options = item["options"]
@@ -135,8 +226,12 @@ def validate_focus(focus, known, core):
                     if kind != "recall" and not (kind == "mapping" and direction == "read"):
                         require(word.lower() not in distinct, key + " reused target " + word)
                         distinct.add(word.lower())
-    leaked = examples & distinct
+    # Applications deliberately revisit taught words and never generate placement evidence.
+    independent = distinct - set().union(*APPLICATION_WORDS.values())
+    leaked = examples & independent
     require(not leaked, f"Focused prompt in a teaching card {sorted(leaked)}")
+    terms, secondary_examples = validate_secondary(focus["secondary"], deferred)
+    require(not independent & (terms | secondary_examples), "Secondary material repeats a focused check")
 
 
 def validate(course, bank):
@@ -223,7 +318,8 @@ def validate(course, bank):
     validate_focus(focus, known, bank["words"])
     return (f"{len(groups)} groups, {len(known)} teaching targets, {len(targets)} core words, "
             f"{len(novel)} invented words, 55 contrasts, {len(focus['routes'])} focused checks, "
-            f"{len(focus['review_cards'])} observation cards")
+            f"{len(focus['review_cards'])} observation cards, {len(focus['mixed'])} mixed visits, "
+            f"{len(focus['secondary'])} secondary pilot cards")
 
 
 def main():

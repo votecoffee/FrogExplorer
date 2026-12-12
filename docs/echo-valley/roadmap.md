@@ -1,6 +1,8 @@
 # Echo Valley phonics roadmap
 
-**Implementation update · Focused checks, version 1.** The [helper and game handoff](focused-checks.md) covers the first six cases and the separate qu check. The offline fieldbook now offers 27 narrower checks in ten lessons. The other 42 Hold lessons have a specific question, guided comparison and application. Their broad checks lead to observation and family choice only. The source and game data include the extension. The Godot client at `f2d15dc` uses the original chapter checks and tracks printed words per player. Focused sessions, persistence and parity still require client work. The register and original counts below remain the historical baseline.
+**Implementation update · Batch 1.** The [fieldbook and game handoff](focused-checks.md) now covers 55 focused routes in 16 of the 52 Hold lessons. This includes 24 new paired patterns and four word-specific applications. Eight mixed visits sample related patterns while retaining individual decisions. All 42 earlier practice cards remain available. The remaining 36 parent lessons have observation and family choice only, including the [secondary pilot](focused-checks.md#secondary-reading-pilot). The register and original counts below remain the historical baseline.
+
+**Game status.** The isolated Godot catalog and course state at `2434c52` and `acf992c` accepted all 28 patterns, both forms and both directions with this bank. The latter also loaded F089.join. The 112 pattern paths exercised follow-up, resume, mixed responses and rehearsal using in-memory save snapshots. Test presentation, controller focus, privacy and actual player saves in the full game. The fieldbook is the reference for mixed visits, word-specific applications and the secondary pilot.
 
 **Decision for the next release.** Keep all lessons available for guided practice. Before expanding automatic recommendations, repair the evidence behind them. The 46 group headings and 163 teaching targets establish breadth. They do not establish a complete instructional sequence, equivalent assessment forms or reliable placement. The first priority is to make every suggested lesson traceable to a particular reading or spelling decision.
 
@@ -51,20 +53,28 @@ Each case now has an authored fieldbook example. Use the tests below for educato
 
 **Worked form design.** For F073, reserve different words for each spelling, direction, form and stage. A child struggling to write an aw word gets another aw dictation before any hint. The next visit should sample that same decision with a different word, then mix it with au. If no suitable example remains, show “need another observation.” Do not recycle the demonstration word as new evidence.
 
-**Repeatable overlap review.** Run `python -B scripts/echo_course_audit.py` and inspect `focus` separately from the original 1,000-word report. None of the 32 new sh, aw and au targets repeat a core target. All eight F089 words deliberately retain the earlier forms, so use the learner’s exposure history. None of these 40 pattern and joining words occurs in the new teaching card text. Four occur in earlier comparison pools. Check *law* in a game choice, *insect* in letter practice and model text, *picnic* in a model and passage, and *sudden* in a dictation phrase. The new teaching cards contain 104 original core spellings across lessons, including words in adult instructions. These are possible overlaps. Do not classify a reader’s experience from a static count. Letter tasks, play, written choices and deliberate recall need separate review.
+**Repeatable overlap review.** Run `python -B scripts/echo_course_audit.py` and inspect `focus` separately from the original 1,000-word report. Flag possible exposures and consult the actual record. These counts overlap and must not be added.
 
-### Remaining observation cards by release
+| Inventory | Observed exact matches | Required response |
+| --- | --- | --- |
+| 224 pattern prompts and eight F089 joining prompts | None in the focused teaching and observation cards. Ten in the original core, including all eight retained F089 items and *age* and *stage* in F034. A total of 72 appear in the earlier comparison pools, which include adult text. | Consult earlier word history. A fresh response followed by a previously shown word cannot trigger a new suggestion. Choose another day or a different unexposed form. |
+| Focused teaching and observation cards | 120 core words occur in the combined text, including common words in helper instructions. | Separate learner displays from helper text. Record conservative practice flags and allow a helper to explain possible false alarms. |
+| 76 secondary dictation, isolated reading and passage targets | None in the pilot’s own teaching examples. Four in the core, namely *portable*, *spectator*, *television* and *hydrology*. Five in the earlier cards and 12 in the original comparison pools. | Check the learner’s history before calling a word new. The count omits other words in each passage. A repeated term can still support discussion. |
 
-Use the specific decision on each [lesson row](lesson-audit.md) as its acceptance case. For every batch, review the current card, choose the smallest useful decision, write comparable A/B prompts with a fresh confirmation for each offered direction, and test both an eligible suggestion and an uncertain result. If a rare word only supports recall, retain a word record. Close each row with the reviewer, evidence and limits. The following batches account for all 42 current observation cards.
+Letter tasks, play, written choices, deliberately familiar applications and exact recall require their own interpretation.
+
+### Progress on the 42 observation cards
+
+Use the specific decision on each [lesson row](lesson-audit.md) as its acceptance case. For every batch, review the current card, choose the smallest useful decision, write comparable A/B prompts with a fresh confirmation for each offered direction, and test both an eligible suggestion and an uncertain result. If a rare word only supports recall, retain a word record. Close each row with the reviewer, evidence and limits. Batch 1 has authored replacements. Batches 2–6 still need the assessment work below.
 
 | Batch | Lessons | Additional release check |
 | --- | --- | --- |
-| 1 · Entry and short-word choices | F007, F009, F024, F030–032 | Record all five short vowels separately, contrast x readings and tw versus sw, then test both sides of k/ck, ch/tch and ge/dge. Keep errors in neighboring sounds separate. |
+| 1 · Authored and tested in the fieldbook | F007, F009, F024, F030–032 | Review vocabulary and dialect load. Compare A/B difficulty. Test all five short vowels, x, tw versus sw and both sides of k/ck, ch/tch and ge/dge with learners. Check that spelling cues never award reading credit. |
 | 2 · Context and silent letters | F034, F036–039, F041–042, F048 | Test the missing readings of g, ch and gh, quiet consonant families, longer-word sound shifts, ll families, stressed open syllables and final e functions. |
 | 3 · Alternative vowel spellings | F052, F055–056, F059, F063, F067, F074–075, F077 | Compare like spellings and positions across forms. Separate limited word families, local vowels and competing pronunciations. Check both sound recognition and writing. |
 | 4 · Vowels near r and reduction | F079–080, F083, F085–087, F096 | Check spelling families in the reader’s accent. Vary stress and syllable count separately. Contrast final el, al and le without requiring an artificial pronunciation. |
 | 5 · Word changes and affixes | F103, F105–107, F111, F114, F117–118 | Recover a base, mark the change and apply it to a new base. Contrast changing and unchanged spellings, stress, suffix meanings and alternative endings. |
-| 6 · Secondary and disciplinary transfer | F120–123 | Start an older-reader pilot alongside batch 1. Check each root or combining form in context, stress shift in related words and transfer to an unmarked term in a new passage. |
+| 6 · Secondary pilot authored | F120–123 | Pilot the 12 cards and 24 forms. Obtain independent ratings of the six observation areas. Add confirmation tasks for each root, combining form, stress contrast and writing decision before recommending practice automatically. |
 
 ## Instructional sequence to author and verify
 
@@ -165,4 +175,4 @@ Use a row per feature with the lesson ID, version, owner, prerequisites, model, 
 4. **Tried with learners** means the intended readers used the route and the observed issues and revisions are documented. Do not equate an initial trial with validation.
 5. **Supported for a stated use** requires appropriate evidence for that use, population and delivery method. Report scope and limitations. Publish remaining issues by feature and setting, including untested ages and languages.
 
-The next deliverables are educator decisions on the focused cases, Godot parity traces and the first replacement forms for the remaining observation cards. Review the 85 Revise and 26 Extend rows in parallel with the strand work. A decision remains open until its intended inference, comparable items and learner evidence are documented.
+Next, author the eight batch 2 lessons, starting with hard g versus soft g and gu in F034. Keep those checks independent of the F032 prompts *age* and *stage*. Collect educator decisions on batch 1, game interface traces and the first secondary pilot observations. Review the 85 Revise and 26 Extend rows in parallel with the strand work. A decision remains open until its intended inference, comparable items and learner evidence are documented.

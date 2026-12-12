@@ -31,7 +31,7 @@ class EchoCourseTests(unittest.TestCase):
     def test_focus_inventory_and_prior_decisions(self):
         focus = self.checks["focus"]
         parents = {k.split(".")[0] for k in focus["routes"]}
-        self.assertEqual((len(parents), len(focus["routes"]), len(focus["review_only"])), (10, 27, 42))
+        self.assertEqual((len(parents), len(focus["routes"]), len(focus["review_only"])), (16, 55, 36))
         self.assertTrue(parents.isdisjoint(focus["review_only"]))
         del focus["review_only"][0]
         with self.assertRaisesRegex(ValueError, "Unresolved audit decisions"):
@@ -45,6 +45,15 @@ class EchoCourseTests(unittest.TestCase):
             ("F016.initial", "read", "word", "fish", "feature mismatch"),
             ("F073.aw", "read", "word", "haul", "feature mismatch"),
             ("F073.aw", "read", "word", "flaw", "reused target"),
+            ("F007.e", "read", "word", "sad", "feature mismatch"),
+            ("F009.voiced", "read", "word", "extra", "feature mismatch"),
+            ("F009.initial", "read", "word", "xray", "application word"),
+            ("F024.tw", "read", "word", "swan", "feature mismatch"),
+            ("F024.sc", "read", "word", "scene", "feature mismatch"),
+            ("F030.kTeam", "read", "word", "mask", "feature mismatch"),
+            ("F030.kConsonant", "read", "word", "beak", "feature mismatch"),
+            ("F031.chConsonant", "read", "word", "scratch", "feature mismatch"),
+            ("F032.geVowel", "read", "word", "badge", "feature mismatch"),
             ("F089.join", "read", "parts", ["sun", "set"], "parts"),
             ("F109.one", "meaning", "options", ["bike's"] * 3, "choices"),
             ("F109.one", "meaning", "answer", "birds'", "answer"),
@@ -68,6 +77,31 @@ class EchoCourseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "F120 observation card leaks"):
             echo_course.validate(self.course, self.checks)
 
+    def test_mixed_visits_are_complete_and_use_only_repeatable_patterns(self):
+        focus = self.checks["focus"]
+        grouped = echo_course.validate_mixed(focus["mixed"])
+        self.assertEqual(len(grouped), 24)
+        self.assertTrue(all(focus["routes"][k]["kind"] == "pattern" for k in grouped))
+        self.assertEqual(len(focus["review_cards"]), 42)
+        for key, wrong in [("F007.all", "F007.i"), ("F030.end", "F030.icking"),
+                           ("F032.end", "F031.tch")]:
+            with self.subTest(key=key):
+                test = copy.deepcopy(focus["mixed"])
+                test[key]["A"][0] = wrong
+                with self.assertRaisesRegex(ValueError, "mixed membership"):
+                    echo_course.validate_mixed(test)
+
+    def test_limit_practice_to_the_intended_word(self):
+        focus = self.checks["focus"]
+        for key, words in echo_course.APPLICATION_WORDS.items():
+            entry = focus["routes"][key]
+            self.assertEqual(entry["kind"], "application")
+            self.assertEqual({items[0]["word"] for f in entry["forms"].values()
+                              for items in f.values()}, words)
+        focus["routes"]["F031.exception"]["forms"]["B"]["spell"].append({"word": "rich"})
+        with self.assertRaisesRegex(ValueError, "prompt count"):
+            echo_course.validate(self.course, self.checks)
+
     def test_reject_spoken_ownership_and_taught_prompts(self):
         routes = self.checks["focus"]["routes"]
         form = routes["F109.many"]["forms"]["B"]
@@ -78,6 +112,26 @@ class EchoCourseTests(unittest.TestCase):
         routes["F073.aw"]["transfer"] += " Model flaw."
         with self.assertRaisesRegex(ValueError, "teaching card"):
             echo_course.validate(self.course, self.checks)
+
+    def test_secondary_keys_and_pairs(self):
+        focus = self.checks["focus"]
+        terms, examples = echo_course.validate_secondary(focus["secondary"], focus["review_only"])
+        self.assertEqual(len(terms), 76)
+        self.assertFalse(terms & examples)
+        cases = [
+            ("F120.port", "cue", "an unrelated noun", "context"),
+            ("F121.tele", "read", ["biography"], "word part"),
+            ("F122.ity", "read", ["active"], "reading terms"),
+            ("F122.ity", "read", ["active", "activate"], "suffix"),
+            ("F123.family", "answer", "", "private key"),
+            ("F123.family", "read", ["economy", "economy"], "distinct pilot terms"),
+        ]
+        for key, field, invalid, why in cases:
+            with self.subTest(key=key, field=field):
+                cards = copy.deepcopy(focus["secondary"])
+                cards[key]["forms"]["A"][field] = invalid
+                with self.assertRaisesRegex(ValueError, why):
+                    echo_course.validate_secondary(cards, focus["review_only"])
 
     def test_game_data_matches_validated_authoring_pair(self):
         for name in echo_course.DATA_FILES:

@@ -27,6 +27,13 @@ def focused_overlap(focus, targets, pools):
     for key, card in focus["review_cards"].items():
         for word in words(" ".join(card.values())):
             teaching[word].add(key)
+    pilot_terms = {}
+    pilot_teaching = set()
+    for key, card in focus["secondary"].items():
+        pilot_teaching |= words(card["teach"] + " " + card["transfer"])
+        for form, record in card["forms"].items():
+            for item in [record["word"], *record["read"], record["term"]]:
+                pilot_terms[item] = f"{key}.{form}"
     # Restrict the comparison to complete pattern and joining words. Choice sentences,
     # play, letter tasks and intentional same-word recall require different evidence.
     prompts = {}
@@ -38,6 +45,11 @@ def focused_overlap(focus, targets, pools):
                 for i, item in enumerate(items):
                     prompts[item["word"]] = f"{key}.{form}.{direction}.{i}"
     return {
+        "secondary_terms": len(pilot_terms),
+        "secondary_in_core": {w: targets[w] for w in sorted(pilot_terms.keys() & targets.keys())},
+        "secondary_in_pilot_teaching": sorted(pilot_terms.keys() & pilot_teaching),
+        "secondary_in_earlier_card_text": sorted(pilot_terms.keys() & teaching.keys()),
+        "secondary_in_earlier_pools": sorted(pilot_terms.keys() & pools["other routes combined"]),
         "core_in_card_text": {w: sorted(teaching[w]) for w in sorted(teaching.keys() & targets.keys())},
         "pattern_and_join_count": len(prompts),
         "pattern_and_join_in_card_text": sorted(prompts.keys() & teaching.keys()),

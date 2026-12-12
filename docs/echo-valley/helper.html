@@ -21,6 +21,8 @@ aside{padding:13px 17px;border-left:4px solid #c88722;background:#fbf2dd;margin:
 details{border-top:1px solid var(--line);margin-top:16px;padding:12px 0}summary{cursor:pointer;font-weight:600}
 li{margin:5px 0}mark{color:inherit;background:#cdeadc;padding:3px 7px;border-radius:5px}
 .choices{font:500 clamp(1.5rem,5vw,2.3rem)/1.5 Georgia,serif}.choices li{padding-left:6px}#notice{color:#852812}
+.passage{font:clamp(1.4rem,4vw,2.3rem)/1.6 Georgia,serif;max-width:36em}.printOnly{display:none}
+@media print{.printOnly{display:inline}}
 .sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}.sheet article{margin:0;padding:16px}
 .sheet li{margin:6px 0}.record{border-bottom:1px solid #769089;padding:12px 0 20px}
 @media print{header,nav,button,select,input,.noPrint{display:none}body{background:white;font-size:11pt}article,section{break-inside:avoid;padding:10px;margin:8px 0}main{padding:0}.sheet{grid-template-columns:1fr 1fr;font-size:10pt}.sheet article{padding:8px}h1{font-size:18pt}}
@@ -47,8 +49,11 @@ draw('<section><small>HELPER VIEW &nbsp; / &nbsp; START HERE</small><h1>Where sh
 '<aside><b>One learner per open copy.</b> This helper keeps observations in this tab only. Print the plan before closing or refreshing. Use a fresh tab for a different reader. Check past exposure with the family. Results are informal guidance.</aside>'+
 '<details><summary>How to run a check</summary><p>Have paper or tiles ready. Keep the helper screen private. Dictate the word, say its context, repeat the word. When reading, show a single item in learner view. Ownership checks use a written choice. For a memory word, sample only one direction on a visit. Allow natural speech and spontaneous corrections. Pause after two difficulties or whenever requested. Teach after the check.</p><p>Mark help only for the named feature. If the second error concerns a different feature choose Other. Use Skip for prompts, access barriers or an unclear response. Mark prior exposure as rehearsal. During play, record what happened without scoring. Never turn an oral, meaning or listening result into a word reading mark.</p></details>');
 }
-const focused=b.focus.routes, reviewOnly=new Set(b.focus.review_only), cards=b.focus.review_cards;
+const focused=b.focus.routes, mixed=b.focus.mixed, cards=b.focus.review_cards;
+const observing=t=>!t.key&&!!cards[t.id];
 const variants=id=>Object.keys(focused).filter(key=>key.startsWith(id+"."));
+const comparisons=id=>Object.keys(mixed).filter(key=>!id||key.startsWith(id+"."));
+const compareBtn=key=>btn(safe(mixed[key].title),"mixedSetup('"+key+"')");
 const titleFor=t=>label(by[t.id])+(t.key?" · "+safe(focused[t.key].title):"");
 const directionFor=t=>t.dir==="meaning"?"written choice":t.dir;
 const focusBtn=key=>btn("Teach "+safe(focused[key].title),"teachFocus('"+key+"')");
@@ -64,10 +69,104 @@ function reviewCard(id){
 function focusMenu(){
  const ids=[...new Set(Object.keys(focused).map(k=>k.split(".")[0]))];
  draw('<section><small>HELPER VIEW · FOCUSED CHECKS</small><h1>Choose the exact skill</h1>'+
- '<p>Pick one decision per lesson. Each card has its own teaching example and check. Keep this screen private.</p>'+
+ '<p>Pick a single skill or compare related patterns below. Keep this screen private.</p>'+btn("Secondary reading pilot","pilotMenu()",true)+
+ '<h2>Mixed visits</h2><p>Choose either spelling or reading. Each pattern keeps its own record.</p>'+
+ '<div class="grid">'+comparisons().map(compareBtn).join("")+'</div><h2>One skill</h2>'+
  '<div class="grid">'+ids.map(id=>btn(label(by[id])+'<small>'+variants(id).map(k=>safe(focused[k].title.replace(/^Remember /,""))).join(' · ')+'</small>',"setup('"+id+"')")).join("")+'</div>'+
- '<h2>Guided practice after an observation</h2><p>Pick any of these 42 lessons to compare examples. The family chooses what to practice.</p>'+
+ '<h2>Guided practice after an observation</h2><p>Use any of these teaching cards without a test. The family chooses what to practice.</p>'+
  '<div class="grid">'+Object.keys(cards).map(id=>btn(label(by[id]),"reviewCard('"+id+"')")).join("")+'</div></section>');
+}
+const secondary=b.focus.secondary, notes=new Map(), shownTerms=new Set();
+const domains=["Spelling","Whole-word reading","Meaningful parts","Stress","Passage reading","Meaning"];
+const judgments=["Open","Independent","Needed support","Uncertain","Rehearsal","Skipped"];
+const pilotBtn=(key,f="A")=>btn(safe(secondary[key].title),"pilot('"+key+"','"+f+"')");
+function pilotMenu(){
+ let s='<section><small>HELPER VIEW · SECONDARY READING PILOT</small><h1>Words in reports and field notes</h1>'+
+ '<p>Choose one family. Record what the reader did in each task. Use Form B on another day. These activities never assign a lesson automatically.</p>';
+ for(const id of ["F120","F121","F122","F123"]){
+   s+='<h3>'+label(by[id])+'</h3><div class="grid">'+Object.keys(secondary).filter(k=>k.startsWith(id+".")).map(k=>pilotBtn(k)).join("")+'</div>';
+ }
+ draw(s+'</section>');
+}
+function pilot(key,f){
+ const r=secondary[key],v=r.forms[f],other=f==="A"?"B":"A",ref=key+"/"+f;
+ const old=notes.get(ref)||[];
+ const seen=[v.word,...v.read,v.term].filter(w=>exposed.has(w)||shownTerms.has(w));
+ let s='<section><small>PRIVATE · '+safe(key)+' / FORM '+f+'</small><h1>'+safe(r.title)+'</h1>'+
+   '<div class="row">'+btn("Switch to Form "+other,"pilot('"+key+"','"+other+"')")+btn("All word families","pilotMenu()")+'</div>'+
+   '<p>One family per visit. Hide this sheet. Give no help until after the first attempt. Skip an unfamiliar spoken word. Accept natural pronunciations and record any support.</p>';
+ if(seen.length)s+='<aside>Previously opened here · '+seen.map(safe).join(", ")+'. Check what the reader actually saw and mark rehearsal where appropriate.</aside>';
+ s+='<h3>1 · Dictate privately</h3><p>Say <b>'+safe(v.word)+'</b>, then “'+safe(v.cue)+'”, then the word again. Collect the spelling before revealing print. Mark the base and ending separately on paper.</p>'+
+   '<h3>2 · Read in isolation</h3><p>'+v.read.map(safe).join(" · ")+'</p><p>'+safe(v.note)+'</p>'+
+   btn("Show only the words","pilotView('"+key+"','"+f+"','words')",true)+
+   '<h3>3 · Read a new passage</h3><p>'+safe(v.passage)+'</p>'+
+   btn("Show only the passage","pilotView('"+key+"','"+f+"','text')",true)+
+   '<h3>4 · Ask after reading</h3><p>'+safe(v.question)+'</p><p>Private key · '+safe(v.answer)+'</p>'+
+   '<p>Accept an equivalent answer. Ask for a related form and the meaning of one part. Mark stress only when interpretable. If needed, supply a word and check understanding separately.</p>'+
+   '<h3>Record each observation</h3><p>Leave unasked areas open. Changes stay in this tab. Print the plan before closing.</p><div class="grid">'+
+   domains.map((d,i)=>'<label>'+d+'<br><select onchange="pilotNote(\''+key+'\',\''+f+'\','+i+',this.value)">'+judgments.map(j=>'<option '+(j===old[i]?"selected":"")+'>'+j+'</option>').join("")+'</select><span class="printOnly"> · '+safe(old[i]||"Open")+'</span></label>').join("")+'</div>'+
+   '<div class="record">Date, actual response, uncertain part and support</div>'+
+   '<h3>After the visit</h3><p>'+safe(r.teach)+'</p><p>'+safe(r.transfer)+'</p><div class="row">'+
+   btn("Choose this family","pin('"+key+"')",true)+btn("Review observations","plan()")+'</div></section>';
+ draw(s);
+}
+function pilotNote(key,f,i,value){
+ if(!secondary[key]?.forms[f]||!domains[i]||!judgments.includes(value))return;
+ const ref=key+"/"+f,entry=notes.get(ref)||domains.map(()=>"Open");
+ entry[i]=value;
+ if(entry.every(x=>x==="Open"))notes.delete(ref);else notes.set(ref,entry);
+ const printLabels=document.querySelectorAll(".printOnly");
+ if(printLabels[i])printLabels[i].textContent=" · "+value;
+}
+function pilotView(key,f,task){
+ const v=secondary[key].forms[f];
+ const words=task==="words",items=words?v.read:[v.passage];
+ items.forEach(expose);
+ for(const w of (words?v.read:[v.term]))shownTerms.add(w);
+ draw('<article>'+(words?items.map(w=>'<div class="word">'+safe(w)+'</div>').join(""):'<p class="passage">'+safe(v.passage)+'</p>')+
+   btn("Back to helper","pilotPause('"+key+"','"+f+"')")+'</article>',false);
+}
+function pilotPause(key,f){
+ draw('<section><h2>Take a break</h2>'+btn("Resume with helper","pilot('"+key+"','"+f+"')")+'</section>',false);
+}
+function pilotRecord(){
+ if(!notes.size)return "";
+ let s='<section><h2>Secondary reading observations</h2><p>One editable record per family and form in this tab. Record dates and help on the printed copy. The family chooses practice.</p>';
+ for(const [ref,entry] of notes){
+   const [key,f]=ref.split("/"),r=secondary[key],v=r.forms[f];
+   s+='<article><h3>'+safe(r.title)+' · '+f+'</h3><p>'+[v.word,...v.read,v.term].map(safe).join(' · ')+'</p><ul>'+
+      domains.map((d,i)=>'<li>'+d+' · '+safe(entry[i])+'</li>').join("")+'</ul><div class="row">'+pilotBtn(key,f)+btn("Choose this family","pin('"+key+"')")+'</div></article>';
+ }
+ return s+'</section>';
+}
+function mixedSetup(group,letter="A",dir="spell"){
+ const r=mixed[group];
+ draw('<section><small>PRIVATE · MIXED VISIT</small><h1>'+safe(r.title)+'</h1>'+
+  '<p>Try one direction and stop at any time. A difficulty gets a second example of that same pattern. Save teaching for the end.</p>'+
+  '<aside>'+r.A.length+' patterns · up to '+(r.A.length*2)+' turns. Use B on a later visit. To sample just one pattern, open the lesson below.</aside>'+
+  '<div class="row"><select id="form" aria-label="Form">'+["A","B"].map(f=>'<option '+(f===letter?"selected":"")+'>'+f+'</option>').join("")+'</select>'+
+  '<select id="mode" aria-label="Direction"><option value="spell">Spelling only</option><option value="read" '+(dir==="read"?"selected":"")+'>Reading only</option></select>'+
+  btn("Begin mixed visit","beginMixed('"+group+"')",true)+btn("Private mixed sheet","beginMixed('"+group+"',true)")+'</div><p role="alert" id="notice"></p>'+
+  btn("Choose one skill","setup('"+group.split(".")[0]+"')")+'</section>');
+}
+function beginMixed(group,sheet=false){
+ const r=mixed[group],letter=document.getElementById("form").value,dir=document.getElementById("mode").value;
+ if(!r||!["A","B"].includes(letter)||!["spell","read"].includes(dir)){
+   document.getElementById("notice").textContent="Choose a form and one direction.";return;
+ }
+ const batch=r[letter].map((key,i)=>({id:key.split(".")[0],key,dir,form:letter,marks:[],group,position:i+1}));
+ if(sheet){
+   let s='<section><small>PRIVATE · HELPER KEY · '+letter+' / '+dir.toUpperCase()+'</small><h1>'+safe(r.title)+'</h1>'+
+     '<p>Keep this page private. Dictate a word, its phrase and the word again, or show a single unmarked word on a slip. Only use the second item after a difficulty on the first. Mark other errors separately. Skip unfamiliar or previously practiced words.</p>';
+   for(const t of batch){
+     const focus=focused[t.key],items=focus.forms[letter][dir];
+     s+='<article><h3>'+t.position+' · '+safe(focus.title)+'</h3>'+items.map((v,i)=>'<p>'+(i?"Follow-up":"First")+' · <b>'+safe(v.word)+'</b> '+(dir==="spell"?safe(v.cue):"")+'</p>').join("")+
+       '<p>'+safe(focus.criterion)+'</p><div class="record">Response, marks and support</div></article>';
+   }
+   draw(s+'</section><div class="row">'+btn("Print this sheet","print()",true)+btn("Back to mixed visit","mixedSetup('"+group+"','"+letter+"','"+dir+"')")+'</div>');
+   return;
+ }
+ launch(batch);
 }
 function helperSheet(key){
  const r=focused[key];
@@ -86,7 +185,7 @@ function helperSheet(key){
    }
    s+='</article>';
  }
- s+='</div><p>'+(r.kind==="play"?"Record what happened without a score.":r.kind==="recall"?"One direction today. For B confirm a later date before showing a model.":"Use the second item only after a difficulty with this feature, before teaching. A different error, help or uncertainty leaves the result open.")+'</p>'+
+ s+='</div><p>'+(r.kind==="play"?"Record what happened without a score.":r.kind==="recall"?"One direction today. For B confirm a later date before showing a model.":r.kind==="application"?"Describe this word only. Choose practice manually.":"Use the second item only after a difficulty with this feature, before teaching. A different error, help or uncertainty leaves the result open.")+'</p>'+
    '<h3>After the check</h3><p>'+safe(r.teach)+'</p><p>'+safe(r.transfer)+'</p>'+
    '<div class="record">Date, form, direction and actual response</div><div class="record">Support, earlier exposure and what to try next</div></section>';
  draw(s+'<div class="row">'+btn("Print this sheet","print()",true)+btn("Set up this check","setup('"+key.split(".")[0]+"','"+key+"')")+'</div>');
@@ -104,14 +203,17 @@ function unitSetup(id,i,k,preset){
  const keys=variants(id),r=focused[keys[0]];
  let s='<article><label><input type="checkbox" name="unit" value="'+id+'" '+(i<(k==="play"?1:3)?"checked":"")+'>'+label(by[id])+'</label>';
  if(r){
-   s+='<p><select id="focus-'+id+'" aria-label="Focus for '+id+'">'+keys.map(key=>'<option value="'+key+'" '+(key===preset?'selected':'')+'>'+safe(focused[key].title)+'</option>').join('')+'</select></p>';
-   s+=btn("Private printable sheet","helperSheet(document.getElementById('focus-"+id+"').value)");
+   const overview=cards[id]&&id!==k;
+   s+='<p><select id="focus-'+id+'" aria-label="Focus for '+id+'">'+(overview?'<option value="observe">Original pair · observation only</option>':"")+
+     keys.map(key=>'<option value="'+key+'" '+(key===preset?'selected':'')+'>'+safe(focused[key].title)+(focused[key].kind==="application"?" · practice only":"")+'</option>').join('')+'</select></p>';
+   if(!overview)s+=btn("Private printable sheet","helperSheet(document.getElementById('focus-"+id+"').value)");
+   if(id===k&&comparisons(id).length)s+='<p>Or compare related patterns in a separate visit.</p><div class="row">'+comparisons(id).map(compareBtn).join("")+'</div>';
    if(r.kind==="recall")s+='<p>One word and one direction per visit. Use A for a first sample. For B, check the previous record and confirm a different day.</p><label><input type="checkbox" id="later-'+id+'"> This is a later visit, before any model today.</label>';
    if(r.kind==="ownership")s+='<p>For a combined check, dictate privately before showing sentence choices. Oral reading alone cannot show punctuation.</p>';
    if(r.kind==="join")s+='<p>Check the whole word first. If needed, distinguish trouble with one part from losing a part when joining.</p>';
    if(r.kind==="play")s+='<p>Two optional play turns on the same sound position. Keep observations descriptive.</p>';
    if(r.kind==="mapping")s+='<p>Use the specified word in spelling. Accept a plausible answer to any ambiguous cue.</p>';
- }else if(reviewOnly.has(id))s+='<p><small>Observation only · This task samples multiple decisions. Choose a focus manually after reviewing the responses.</small></p>';
+ }else if(cards[id])s+='<p><small>Observation only · This task samples multiple decisions. Choose a focus manually after reviewing the responses.</small></p>';
  return s+'</article>';
 }
 function setup(k,preset=""){
@@ -119,6 +221,7 @@ function setup(k,preset=""){
  const single=kind==="recall",choice=kind==="ownership",playOnly=ids.every(id=>b.oral[id]);
  draw('<section><small>PRIVATE · CHOOSE A SHORT SAMPLE</small><h1>'+(by[k]?label(by[k]):names[k][0])+'</h1>'+
  '<p>Choose one to three targets. Keep the screen private. Use Form B on another visit. Untested skills remain open.</p>'+
+ (["families","academic","F120","F121","F122","F123"].includes(k)?btn("Secondary reading pilot","pilotMenu()"):"")+
  ids.map((id,i)=>unitSetup(id,i,k,preset)).join("")+
  '<div class="row"><select id="form" aria-label="Form"><option>A</option><option>B</option></select>'+
  '<select id="mode" aria-label="Directions" '+(playOnly?'hidden':'')+'>'+
@@ -137,7 +240,8 @@ function start(){
   for(const id of ids){
    if(!(dir==="play"?b.oral[id]:!b.oral[id]&&(mode==="both"||mode===dir)))continue;
    const options=variants(id);
-   const key=document.getElementById("focus-"+id)?.value||options[0];
+   const selection=document.getElementById("focus-"+id)?.value||options[0];
+   const key=selection==="observe"&&cards[id]?undefined:selection;
    if(key&&!options.includes(key))return notice("Choose a matching skill.");
    const r=focused[key];
    if(r?.kind==="recall"){
@@ -147,6 +251,9 @@ function start(){
    batch.push({id,key,dir:r?.kind==="ownership"&&dir==="read"?"meaning":dir,form,marks:[]});
   }
  }
+ launch(batch);
+}
+function launch(batch){
  queue=batch;warned=false;streak=0;
  next();
 }
@@ -182,7 +289,9 @@ function next(){
  }
  let s='<section><small>PRIVATE • FORM '+t.form+' / '+directionFor(t).toUpperCase()+' / '+(t.marks.length?"FOLLOW-UP":"FIRST TURN")+'</small><h2>'+titleFor(t)+'</h2>';
  if(t.replay)s+='<aside>Already opened or practiced here. This turn is rehearsal only.</aside>';
- if(reviewOnly.has(t.id))s+='<aside>Observation only. '+safe(cards[t.id].look)+' Keep this question private until the check ends.</aside>';
+ if(t.group)s+='<p>'+safe(mixed[t.group].title)+' · Pattern '+t.position+' of '+mixed[t.group][t.form].length+'</p>';
+ if(observing(t))s+='<aside>Observation only. '+safe(cards[t.id].look)+' Keep this question private until the check ends.</aside>';
+ if(kind==="application")s+='<aside>Word practice only. Record this word and choose any follow-up manually.</aside>';
  s+='<p><mark>'+safe(v.word)+'</mark> '+safe(v.key)+'</p>';
  if(v.answer)s+='<p>Private answer · <b>'+safe(v.answer)+'</b></p>';
  if(v.parts)s+='<p>Only after an attempt, check the two parts separately · <b>'+v.parts.map(safe).join(' / ')+'</b></p>';
@@ -193,7 +302,7 @@ function next(){
      btn(v.options?"Show only the sentence and choices":"Show only the word or letter","showWord()",true);
    let labels=[["Independent","I"]];
    if(kind==="join")labels.push(["Both parts work alone, join needs help","H"],["One part needs checking","C"]);
-   else labels.push([kind==="recall"?"Word needs practice":reviewOnly.has(t.id)?"Needs help":t.marks.length?"Same target needs help":"Target needs help","H"]);
+   else labels.push([kind==="recall"||kind==="application"?"Word needs practice":observing(t)?"Needs help":t.marks.length?"Same target needs help":"Target needs help","H"]);
    if(kind==="ownership")labels.push(["Meaning unclear","M"]);
    labels.push(["Other","O"],["Skip","S"],["Seen or cued today","R"]);
    s+='<p>Mark a different error as Other. Skip uncertain or inaccessible work.</p><div class="row">'+
@@ -218,7 +327,7 @@ function markTurn(k){
  t.marks.push(k==="S"?"S":t.replay?"R":k);
  streak=(!t.replay&&["H","C"].includes(k))?streak+1:0;
  const m=t.marks.join("");
- if(m==="H"&&kind!=="recall")return next();
+ if(m==="H"&&kind!=="recall"&&kind!=="application")return next();
  if(m.includes("R"))t.status="Rehearsal";
  else if(m.includes("M"))t.status="Check meaning separately";
  else if(m.includes("C"))t.status="Check a part separately";
@@ -227,7 +336,8 @@ function markTurn(k){
    const visit=t.form==="A"?"First word sample":"Later word recall";
    t.status=visit+(m==="I"?" · independent":m==="H"?" · revisit this word":" · uncertain");
  }else if(m==="P")t.status="Play";
- else if(reviewOnly.has(t.id))t.status="Observation only";
+ else if(kind==="application")t.status="Word practice only";
+ else if(observing(t))t.status="Observation only";
  else if(m==="HH")t.status="Practice";
  else t.status=m==="I"?"Independent sample":"Check again";
  results.push(t);queue.shift();next();
@@ -247,23 +357,23 @@ function plan(){
  let s='<section><small>YOUR NEXT VISIT</small><h1>Try next</h1>';
  if(!order.length)s+='<p>No repeated need was established. Choose a focus or try another short sample. Unseen skills remain open.</p>';
  for(let [i,ref] of order.entries()){
-   const id=ref.split(".")[0],r=focused[ref];
+   const id=ref.split(".")[0],r=focused[ref]||secondary[ref];
    if(i===2)s+='<h3>Keep for later</h3>';
    const directions=[...(needs.get(ref)||[])].join(" + ");
    s+='<article><p>'+[label(by[id]),choices.includes(ref)?"family choice":"",directions].filter(Boolean).join(" · ")+'</p>';
    if(r)s+='<h3>'+safe(r.title)+'</h3><p>'+safe(r.teach)+'</p><p>'+safe(r.transfer)+'</p>';
-   if(cards[id])s+='<p>'+safe(cards[id].look)+'</p><p>'+safe(cards[id].teach)+'</p><p>'+safe(cards[id].apply)+'</p>';
-   s+='<div class="row noPrint">'+(r?focusBtn(ref):reviewBtn(id))+btn("Open lesson","lesson('"+id+"')",!r)+
+   if(!r&&cards[id])s+='<p>'+safe(cards[id].look)+'</p><p>'+safe(cards[id].teach)+'</p><p>'+safe(cards[id].apply)+'</p>';
+   s+='<div class="row noPrint">'+(secondary[ref]?pilotBtn(ref):r?focusBtn(ref):reviewBtn(id))+btn("Open lesson","lesson('"+id+"')",!r)+
       (choices.includes(ref)?btn("Unpin","removeGoal('"+ref+"')"):btn("Pin","pin('"+ref+"')"))+btn("Defer","defer('"+ref+"')")+'</div></article>';
  }
  s+='</section><section><small>PRIVATE · HELPER ONLY</small><h2>Observation record</h2><p>Two unaided attempts needing help on the same eligible feature and direction suggest practice. Review earlier suggestions before deferring them. Play, observation and individual memory words stay separate.</p><ol>';
  for(let t of results){
    const ref=t.key||t.id;
    s+='<li>'+titleFor(t)+' · '+t.form+' · '+directionFor(t)+' · <b>'+t.status+'</b> ('+t.marks.join('/')+')'+
-     '<br><small>'+safe(t.items.slice(0,t.marks.length).join(" / "))+'</small><div class="row noPrint">'+
+     '<br><small>'+(t.group?safe(mixed[t.group].title)+' · ':"")+safe(t.items.slice(0,t.marks.length).join(" / "))+'</small><div class="row noPrint">'+
      (choices.includes(ref)?"":btn("Choose practice","pin('"+ref+"')"))+(t.key?focusBtn(t.key):reviewBtn(t.id))+'</div></li>';
  }
- draw(s+'</ol><small>I independent · H needs help · O other · S skip · R rehearsal · P shared play · C check a part · M meaning unclear</small></section>');
+ draw(s+'</ol><small>I independent · H needs help · O other · S skip · R rehearsal · P shared play · C check a part · M meaning unclear</small></section>'+pilotRecord());
 }
 function library(){
  draw('<section><small>CURRICULUM</small><h1>Choose a skill</h1><p>Open a lesson to teach it, or use Check first to sample it before instruction.</p><input id="find" type="search" aria-label="Find a lesson" placeholder="Search by pattern or ID" oninput="filterList(this.value)"><div id="list"></div></section>');filterList("")
@@ -312,7 +422,7 @@ function extras(id){
  return s+'<p>Record the specific feature and support on paper. Avoid assigning a broad need from a single error.</p>'
 }
 function noteExtra(node){expose(node.textContent)}
-Object.assign(window,{focusMenu,helperSheet,teachFocus,reviewCard,defer,home,setup,start,markTurn,showWord,pauseCheck,stop,next,plan,pin,removeGoal,library,filterList,passage,lesson,noteExtra});
+Object.assign(window,{focusMenu,pilotMenu,pilot,pilotNote,pilotView,pilotPause,mixedSetup,beginMixed,helperSheet,teachFocus,reviewCard,defer,home,setup,start,markTurn,showWord,pauseCheck,stop,next,plan,pin,removeGoal,library,filterList,passage,lesson,noteExtra});
 home();
 }
 </script>
