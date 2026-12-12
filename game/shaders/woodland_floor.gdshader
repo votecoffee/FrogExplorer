@@ -4,6 +4,7 @@ render_mode cull_disabled;
 uniform sampler2D grass_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mud_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D moss_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bedrock_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D floor_regions : filter_linear, repeat_disable;
 uniform float terrain_half_extent = 18.0;
 uniform bool exterior_tile = false;
@@ -83,7 +84,8 @@ void fragment() {
  float creek = smoothstep(0.018, 0.78, creek_sediment * (0.91 + 0.18 * detail));
  float saturation = max(creek * 0.83, shore * (1.0 - smoothstep(-0.035, mix(0.13, 0.23, lake), elevation)));
  float bank_band = shore * (1.0 - smoothstep(0.045, 0.28, abs(elevation - 0.018)));
- float slope = 1.0 - clamp((mat3(INV_VIEW_MATRIX) * NORMAL).y, 0.0, 1.0);
+ vec3 landscape_normal = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
+ float slope = 1.0 - clamp(landscape_normal.y, 0.0, 1.0);
  float debris = ground_noise(position * 1.94 + vec2(5.3, 14.1));
  bare_bank = max(bare_bank, creek);
  float exposed = max(region.r, max(path, bare_bank * 0.95));
@@ -114,6 +116,29 @@ void fragment() {
  vec3 floor_color = mix(mix(grass, soil, exposed), moss, moss_cover);
  floor_color *= mix(0.74, 1.16, 0.66 * region.a + 0.34 * broad);
  floor_color *= 1.0 - bank_band * (0.10 + 0.17 * debris);
+
+ float ridge = 1.0 - smoothstep(1.23, 1.84, length((position - lake_center) / lake_extent));
+ float rock = smoothstep(0.16, 0.38, slope + 0.19 * (detail - 0.5));
+ rock *= smoothstep(0.75, 2.9, elevation) * ridge * (1.0 - max(path, creek));
+ if (rock > 0.001) {
+  vec3 projection = pow(abs(landscape_normal), vec3(3.0));
+  projection /= max(0.001, projection.x + projection.y + projection.z);
+  vec2 rock_z = vec2(position.x * 0.69, floor_height * 1.35 + 0.16 * position.x);
+  vec2 rock_x = vec2(position.y * 0.69, floor_height * 1.35 + 0.13 * position.y);
+  vec3 ref = texture(bedrock_texture, rock_x).rgb * projection.x
+   + texture(bedrock_texture, position * 0.57).rgb * projection.y
+   + texture(bedrock_texture, rock_z).rgb * projection.z;
+  float fracture = ground_noise(position * 0.41 + vec2(11.7, -2.6));
+  float seams = floor_height * 2.37 + dot(position, vec2(0.19, 0.13)) + 0.87 * fracture;
+  seams += 0.31 * sin(seams * 2.1);
+  float seam_edge = fwidth(seams);
+  float bed = 1.0 - smoothstep(0.022, 0.16 + min(seam_edge, 0.24), abs(fract(seams) - 0.5));
+  bed *= smoothstep(0.29, 0.79, fracture + 0.12 * detail) * (1.0 - smoothstep(0.16, 0.62, seam_edge));
+  vec3 stone_tint = mix(vec3(0.75, 0.76, 0.72), vec3(1.00, 0.89, 0.72), broad);
+  vec3 weathered = ref * stone_tint * (0.79 + 0.24 * detail - 0.14 * bed);
+  float stone_cover = smoothstep(0.26, 0.69, 0.67 * fracture + 0.33 * detail);
+  floor_color = mix(floor_color, weathered, rock * (0.33 + 0.57 * stone_cover));
+ }
 
  // Low relief from the texture rides on the terrain geometry without changing contact.
  float grain = dot(floor_color, vec3(0.28, 0.55, 0.17));

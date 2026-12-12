@@ -4,7 +4,9 @@
 
 - Hills, hollows, and uneven banks shape the ground from Woodland Pond to
   Woodland Lake. A rocky creek runs below part of the trail and feeds the
-  lake at its west inlet.
+  lake at its west inlet. Patchy sandstone and slate outcrops break up the
+  steeper lake slopes. Watch small wakes form around creek stones and fade
+  into the lake below layers of low clouds and high wisps.
 - Tree roots follow the new slopes. Ferns, sedges, jewelweed, and red-osier
   dogwood grow along the creek, with wet gravel and sediment around the
   waterline. Aquatic patches in the pond and lake vary in size from center

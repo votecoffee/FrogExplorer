@@ -17,8 +17,8 @@ float cloud_noise(vec2 position) {
 void sky() {
  vec3 ray = EYEDIR;
  float height = max(0.0, ray.y);
- vec3 horizon = vec3(0.64, 0.74, 0.78);
- vec3 zenith = vec3(0.21, 0.43, 0.67);
+ vec3 horizon = vec3(0.66, 0.76, 0.83);
+ vec3 zenith = vec3(0.16, 0.36, 0.62);
  vec3 daylight = mix(horizon, zenith, pow(height, 0.43));
  vec3 color = mix(vec3(0.24, 0.29, 0.25), daylight, smoothstep(-0.32, 0.0, ray.y));
  float sun = 0.0;
@@ -27,8 +27,19 @@ void sky() {
   color += vec3(0.18, 0.13, 0.065) * pow(sun, 13.0);
   color += vec3(0.16, 0.14, 0.09) * pow(sun, 148.0);
  }
+ if (height > 0.085) {
+  // High clouds follow the wind. The lower cumulus layer can obscure them.
+  vec2 high_ray = ray.xz / (height + 0.17);
+  vec2 high = mat2(vec2(0.62, -0.78), vec2(0.78, 0.62)) * high_ray;
+  high = high * vec2(2.75, 12.5) + vec2(6.3, 14.7);
+  high.x += 1.34 * cloud_noise(high * vec2(0.23, 0.14));
+  float fibers = 0.66 * cloud_noise(high) + 0.34 * cloud_noise(high * vec2(2.0, 1.52) - 8.4);
+  float high_cloud = smoothstep(0.57, 0.86, fibers) * smoothstep(0.085, 0.27, height);
+  vec3 high_white = mix(vec3(0.69, 0.79, 0.87), vec3(0.87, 0.89, 0.87), pow(sun, 6.0));
+  color = mix(color, high_white, high_cloud * 0.53);
+ }
  if (height > 0.045) {
-  // Intersect a cloud layer seen from below. Distant clouds flatten into haze.
+  // Intersect a lower cloud layer seen from below. Distant clouds flatten into haze.
   vec2 cloud = ray.xz / height;
   cloud = mat2(vec2(0.84, -0.54), vec2(0.54, 0.84)) * cloud * vec2(0.75, 1.09);
   vec2 p = cloud * 1.63 + vec2(14.0, -6.0);
@@ -36,13 +47,15 @@ void sky() {
   float billows = 0.48 * base + 0.25 * cloud_noise(p * 2.13 + 11.8)
    + 0.15 * cloud_noise(p * 4.34 - 4.6) + 0.08 * cloud_noise(p * 9.8 + 15.7)
    + 0.04 * cloud_noise(p * 21.05 + 37.2);
-  float cover = 0.50 + 0.096 * cloud_noise(cloud * 0.38 + 5.2);
-  float density = smoothstep(cover - 0.019, cover + 0.109, billows);
-  float clear_air = smoothstep(0.045, 0.19, height);
+  float cover = 0.50 + 0.101 * cloud_noise(cloud * 0.38 + 5.2);
+  float density = smoothstep(cover - 0.031, cover + 0.12, billows);
+  float clear_air = smoothstep(0.045, 0.23, height);
   vec2 towards_sun = LIGHT0_ENABLED ? LIGHT0_DIRECTION.xz : vec2(0.50, -0.34);
-  float shadow = cloud_noise(p + towards_sun * 0.42) - base;
-  float lit = clamp(0.84 - 0.73 * shadow - 0.46 * density + 0.17 * pow(sun, 10.0), 0.0, 1.0);
-  vec3 cloud_color = mix(vec3(0.53, 0.61, 0.69), vec3(0.99, 0.99, 0.96), lit);
+  float upwind = 0.67 * cloud_noise(p + towards_sun * 0.42)
+   + 0.33 * cloud_noise(p * 2.13 + 11.8 + towards_sun * 0.76);
+  float self_shadow = upwind - (0.67 * base + 0.33 * cloud_noise(p * 2.13 + 11.8));
+  float lit = clamp(0.95 - 0.86 * self_shadow - 0.57 * density + 0.12 * pow(sun, 10.0), 0.0, 1.0);
+  vec3 cloud_color = mix(vec3(0.51, 0.61, 0.72), vec3(0.99, 0.98, 0.94), lit);
   color = mix(color, mix(horizon, cloud_color, clear_air), density * clear_air);
  }
  float sun_disc = smoothstep(0.999979, 0.999991, sun);

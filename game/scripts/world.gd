@@ -9,6 +9,7 @@ const FLOOR_TEXTURES := {
  "grass_texture":"res://assets/woodland/leafy_grass.jpg",
  "mud_texture":"res://assets/woodland/forest_mud.jpg",
  "moss_texture":"res://assets/woodland/moss_floor.jpg",
+ "bedrock_texture":"res://assets/woodland/stone_fractured.png",
 }
 const BARK_TEXTURE := "res://assets/woodland/bark_color.jpg"
 const BARK_NORMAL := "res://assets/woodland/bark_normal.png"
@@ -73,8 +74,8 @@ var recovery_points:Array[Vector3]=[]
 var travel_bounds=Rect2(-10.5,-10.5,21,21)
 var camera_far=65.0
 var overhead_view_offset := Vector3(0, 5.2, 2)
-var dry_fog_density=.0068
-var dry_fog_color=Color(.61,.69,.72)
+var dry_fog_density=.0054
+var dry_fog_color=Color(.59,.69,.75)
 var surface_top=150.0
 var surface_bottom=-100.0
 var recovery_floor=-60.0
@@ -307,8 +308,8 @@ func _lighting():
  sky.radiance_size = Sky.RADIANCE_SIZE_128
  environment.sky = sky
  environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
- environment.ambient_light_color = Color(.74,.81,.88)
- environment.ambient_light_energy = .81
+ environment.ambient_light_color = Color(.72,.81,.89)
+ environment.ambient_light_energy = .72
  environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
  environment.fog_enabled = true
  environment.fog_light_color = dry_fog_color
@@ -516,6 +517,11 @@ func _large_lake() -> void:
  lake_material.set_shader_parameter("ripple_origin",center)
  lake_material.set_shader_parameter("wave_scale",.84)
  lake_material.set_shader_parameter("wind_strength",.82)
+ var mouth_x := WoodlandCreek.MOUTH-1.75
+ var mouth := Vector2(mouth_x,WoodlandCreek.center(mouth_x))
+ var stream_heading := mouth.direction_to(Vector2(mouth_x+1.0,WoodlandCreek.center(mouth_x+1.0)))
+ var inlet := mouth-center
+ lake_material.set_shader_parameter("creek_inlet",Vector4(inlet.x,inlet.y,stream_heading.x,stream_heading.y))
  lake_material.set_shader_parameter("depth_range",WoodlandExpansion.LAKE_DEPTH)
  lake_material.set_shader_parameter("bed_depth",_pond_depth_texture(center,extent,WoodlandExpansion.LAKE_DEPTH,Vector2i(256,216)))
  lake_material.set_shader_parameter("shallow_color",Color(.24,.33,.26))
@@ -538,8 +544,14 @@ func _pond_depth_texture(center := Vector2.ZERO, extent := POND, depth_range := 
   var z := center.y + ((float(row) + .5) / resolution.y * 2.0 - 1.0) * extent.y
   for column in resolution.x:
    var x := center.x + ((float(column) + .5) / resolution.x * 2.0 - 1.0) * extent.x
-   var depth := clampf((WATER - ground_height(x, z)) / depth_range, 0.0, 1.0)
-   image.set_pixel(column, row, Color(depth, 0, 0))
+   var bed: float = ground_height(x,z)
+   if depth_range==POND_DEPTH_RANGE or absf(bed-WATER)<1.4:
+    # Near shore, follow the same terrain triangles used for collision.
+    var contact: Transform3D = _woodland_surface.call(Vector2(x,z))
+    bed = contact.origin.y
+   var depth := clampf((WATER-bed)/depth_range,0.0,1.0)
+   # Square-root encoding saves precision in the shallows within a single texture channel.
+   image.set_pixel(column,row,Color(sqrt(depth),0,0))
  return ImageTexture.create_from_image(image)
 
 func _pond_reflection() -> void:

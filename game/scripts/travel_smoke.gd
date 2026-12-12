@@ -424,6 +424,20 @@ func check_expanded_woodland(game) -> void:
   if surface:
    stone_types[surface.get_shader_parameter("stone_type")] = true
  check(stone_types.size()==3,"Lake boulders use granite, slate and sandstone surface profiles")
+ var outcrops := expansion.get_node("LakesideOutcrops")
+ var rock_layers := {}
+ var grounded := outcrops.get_child_count()>=8
+ for shelf: MeshInstance3D in outcrops.get_children():
+  var contact: Transform3D = expansion.terrain_pose(Vector2(shelf.position.x,shelf.position.z))
+  var surface := shelf.material_override as ShaderMaterial
+  grounded = grounded and shelf.position.y<contact.origin.y and shelf.get_child(0) is StaticBody3D
+  grounded = grounded and (shelf.layers & reflection.cull_mask)!=0
+  rock_layers[surface.get_shader_parameter("stone_type")] = true
+ check(grounded and rock_layers.size()==2,"Sandstone and slate shelves are embedded in the slope and reflect in the lake")
+ var forest_roots := expansion.get_node("ForestSurfaceRoots")
+ check(forest_roots.get_child_count()==pond.Trees.SPECIES.size() and
+  forest_roots.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Detailed forest trees have terrain-following roots clear of player collision")
  var grove := expansion.get_node("MixedForest/TrailsideTrees")
  var understory := expansion.get_node("NativeUnderstory")
  check(pond.Trees.SPECIES.all(func(species):return grove.has_node(NodePath(species)))
@@ -1484,6 +1498,13 @@ func check_woodland_creek(pond: WoodlandWorld, expansion: Node3D) -> void:
  check(connected and absf(downstream)<.001 and flow.mesh.get_surface_count()==1
   and not is_finite(pond.water_level_at(bank.x,bank.y)) and creek.get_child_count()>=10,
   "The rocky creek runs downhill into the lake with a walkable dry bank")
+ var water_material := flow.material_override as ShaderMaterial
+ var inlet: Vector4 = pond.lake_material.get_shader_parameter("creek_inlet")
+ var inlet_point := Vector2(inlet.x,inlet.y)+WoodlandWorld.WoodlandExpansion.LAKE_CENTER
+ check(int(water_material.get_shader_parameter("wake_count"))>=2
+  and absf(inlet_point.y-Creek.center(inlet_point.x))<.01
+  and is_equal_approx(Vector2(inlet.z,inlet.w).length(),1.0),
+  "Creek wakes use the placed rocks and the inlet follows the channel into the lake")
  var trail_clear := true
  var trail := WoodlandWorld.WoodlandExpansion.TRAIL
  for i in range(1,trail.size()):

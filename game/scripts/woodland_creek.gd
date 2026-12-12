@@ -57,6 +57,7 @@ static func water_mesh(terrain_at: Callable) -> ArrayMesh:
  for row in rows+1:
   var x := lerpf(SOURCE,MOUTH,float(row)/rows)
   var flow := grade(x)
+  var drop := clampf((grade(x-.14)-grade(x+.14))/.28,0.0,1.0)
   var fade := smoothstep(19.65,21.0,x)*(1.0-smoothstep(34.55,35.80,x))
   for column in segments+1:
    var offset := lerpf(-1.18,1.18,float(column)/segments)
@@ -64,7 +65,7 @@ static func water_mesh(terrain_at: Callable) -> ArrayMesh:
    var point := Vector2(x,center(x)+side)
    var bed: Transform3D = terrain_at.call(point)
    points.append(Vector3(x,flow+.008,point.y))
-   colors.append(Color(clampf((flow-bed.origin.y)*2.2,0.0,1.0),fade,0.0))
+   colors.append(Color(clampf((flow-bed.origin.y)*2.2,0.0,1.0),fade,drop))
    uvs.append(Vector2(side,x-SOURCE))
  for row in rows:
   for column in segments:

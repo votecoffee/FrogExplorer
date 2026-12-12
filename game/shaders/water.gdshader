@@ -9,6 +9,7 @@ uniform float depth_range = 1.2;
 uniform vec2 ripple_origin = vec2(0.0);
 uniform float wave_scale = 1.0;
 uniform float wind_strength = 0.72;
+uniform vec4 creek_inlet = vec4(0.0);
 uniform int pond_ripple_count = 0;
 uniform vec4 pond_ripples[12];
 varying vec3 world_position;
@@ -23,7 +24,8 @@ void vertex() {
 
 void fragment() {
  vec2 uv = pond_position / (2.0 * pond_half_extent) + 0.5;
- float depth = texture(bed_depth, uv).r * depth_range;
+ float encoded_depth = texture(bed_depth, uv).r;
+ float depth = encoded_depth * encoded_depth * depth_range;
  float wet = smoothstep(0.004, 0.034, depth);
 
  vec2 p = pond_position * wave_scale;
@@ -44,6 +46,23 @@ void fragment() {
  slope += fine_visible * (vec2(0.010, -0.007) * cos(capillary) + vec2(-0.006, -0.010) * cos(cross_ripple));
  slope *= wind_strength * patches * mix(0.62, 0.95, smoothstep(0.03, 0.38, depth));
  slope *= mix(1.0, 0.16, unresolved);
+
+ float inlet_silt = 0.0;
+ if (dot(creek_inlet.zw, creek_inlet.zw) > 0.5) {
+  vec2 from_mouth = pond_position - creek_inlet.xy;
+  float downstream = dot(from_mouth, creek_inlet.zw);
+  vec2 across = vec2(-creek_inlet.w, creek_inlet.z);
+  float side = dot(from_mouth, across);
+  if (downstream > -0.55 && downstream < 6.1 && abs(side) < 2.65) {
+   float width = 0.59 + 0.25 * max(0.0, downstream);
+   float meander = 0.19 * sin(downstream * 1.73 - TIME * 0.73) + 0.15 * sin(downstream * 3.6 + TIME * 0.41);
+   float jet = (1.0 - smoothstep(0.24, 1.21, abs(side + meander) / width));
+   jet *= smoothstep(-0.55, 0.63, downstream) * (1.0 - smoothstep(0.85, 6.1, downstream));
+   inlet_silt = jet * (0.77 + 0.23 * sin(downstream * 2.8 - TIME * 0.94 + side * 4.1));
+   float current = sin(downstream * 14.8 - TIME * 4.8 + side * 4.1 + 0.8 * sin(side * 5.1 + TIME));
+   slope += jet * fine_visible * current * (creek_inlet.zw * 0.041 + across * 0.019);
+  }
+ }
 
  float crest = 0.0;
  for (int i = 0; i < pond_ripple_count; i++) {
@@ -74,6 +93,7 @@ void fragment() {
  float optical_path = depth / max(0.36, sight);
  float absorption = 1.0 - exp(-0.78 * optical_path);
  vec3 water_color = mix(shallow_color, deep_color, absorption);
+ water_color = mix(water_color, vec3(0.29, 0.27, 0.19), inlet_silt * 0.21);
  float pool = 0.97 + 0.045 * sin(dot(p, vec2(0.74, 0.38)) + 0.48 * sin(crosswind));
  ALBEDO = mix(shallow_color, water_color * pool, above) + vec3(0.09, 0.108, 0.092) * crest;
  // Preserve sky and bank highlights and let the bed show through the shallows.
@@ -83,7 +103,7 @@ void fragment() {
   + 0.18 * max(unresolved, smoothstep(0.025, 0.064, normal_variance));
  ROUGHNESS = mix(0.23, rough_water, above) + 0.06 * crest;
  SPECULAR = mix(0.42, 0.72, above);
- float surface_opacity = 0.07 + 0.61 * absorption + 0.33 * reflectance;
+ float surface_opacity = 0.07 + 0.61 * absorption + 0.33 * reflectance + 0.066 * inlet_silt;
  float under_opacity = 0.13 + 0.25 * reflectance;
  ALPHA = wet * min(0.91, mix(under_opacity, surface_opacity, above) + 0.074 * crest);
 }

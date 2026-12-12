@@ -115,9 +115,6 @@ static func prototype(species: StringName, bark: Material, foliage: Material, de
   MAPLE: _maple(wood,leaves,rng,detailed)
   HEMLOCK,CEDAR: _evergreen(wood,leaves,rng,detailed,species)
   _: _regional_hardwood(wood,leaves,rng,detailed,species)
- if detailed:
-  Forms.roots(wood,Vector3.ZERO,TRUNK_RADII[species],ROOT_COUNTS[species],
-   5537+SPECIES.find(species),Callable(),Color(.69,.64,.50),ROOT_PROFILES[species])
  var mesh := Forms.finish(wood,null,true)
  Forms.finish(leaves,mesh)
  mesh.surface_set_material(0,bark)
