@@ -42,6 +42,7 @@ const POND_SPLASH=preload("res://assets/audio/pond_splash.tres")
 const PondWildlife = preload("res://scripts/pond_wildlife.gd")
 const WoodlandVegetation = preload("res://scripts/woodland_vegetation.gd")
 const WoodlandExpansion = preload("res://scripts/woodland_expansion.gd")
+const WoodlandCreek = preload("res://scripts/woodland_creek.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
 const PondFrogLife = preload("res://scripts/pond_frog_life.gd")
@@ -101,6 +102,7 @@ var field_guide: FieldGuide
 var fungi: WoodlandFungi
 var land_fauna: WoodlandLandFauna
 var small_fauna: WoodlandSmallFauna
+var _woodland_surface: Callable
 
 func activate():
  staging=false
@@ -159,6 +161,11 @@ func water_level_at(x:float,z:float)->float:
  if not pond_water_enabled:return -INF
  var offset=global_position
  var point=Vector2(x-offset.x,z-offset.z)
+ if point.x>=19.65 and point.x<35.8 and WoodlandCreek.bank_distance(point)<1.18:
+  var level := WoodlandCreek.grade(point.x)
+  var bed: Transform3D = _woodland_surface.call(point)
+  if bed.origin.y<level:
+   return offset.y+level
  if (point/POND).length_squared()>=1.0 and WoodlandExpansion.lake_radius(point)>=1.11:return -INF
  return offset.y+WATER if ground_height(point.x,point.y)<WATER else -INF
 
@@ -186,7 +193,8 @@ func _ready():
  var terrain := _terrain()
  var expansion := WoodlandExpansion.new()
  expansion.ground_at = ground_height
- _pond(expansion.terrain_pose)
+ _woodland_surface = expansion.terrain_pose
+ _pond(_woodland_surface)
  expansion.lily_landing_center = Vector2(lily_fly_pad.position.x,lily_fly_pad.position.z)
  _woodland(expansion)
  _cover_terrain(terrain)

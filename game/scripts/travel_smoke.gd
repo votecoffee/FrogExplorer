@@ -383,6 +383,7 @@ func check_expanded_woodland(game) -> void:
   if not terrain.is_empty():
    seams_are_solid = seams_are_solid and absf(terrain.position.y-pond.ground_height(point.x,point.y)) < .15
  check(seams_are_solid,"Terrain collision is continuous from the clearing across tile seams to the edge")
+ check_woodland_creek(pond,expansion)
  var cover := expansion.get_node("GroundCover")
  check(cover.get_child_count()==pond.Trees.SPECIES.size()+4
   and cover.get_children().all(func(batch):return batch is MultiMeshInstance3D and batch.multimesh.instance_count>0)
@@ -1465,6 +1466,40 @@ func check_land_reactions(game, land: Node3D) -> void:
   animal.retreat = Vector2.ZERO
   animal.extra_time = 0.0
  land._process(0.0)
+
+func check_woodland_creek(pond: WoodlandWorld, expansion: Node3D) -> void:
+ const Creek = WoodlandWorld.WoodlandCreek
+ var downstream := INF
+ var connected := true
+ for x: float in [21.2,22.7,24.1,25.35,27.2,29.46,30.65,32.1,34.43,36.05]:
+  var point := Vector2(x,Creek.center(x))
+  var contact: Transform3D = expansion.terrain_pose(point)
+  var water := pond.water_level_at(x,point.y)
+  var depth := water-contact.origin.y
+  connected = connected and depth>.08 and depth<.46 and water<=downstream+.001
+  downstream = water
+ var creek := expansion.get_node("WoodlandCreek")
+ var flow := creek.get_node("Flow") as MeshInstance3D
+ var bank := Vector2(27.2,Creek.center(27.2)+1.65*Creek.width(27.2))
+ check(connected and absf(downstream)<.001 and flow.mesh.get_surface_count()==1
+  and not is_finite(pond.water_level_at(bank.x,bank.y)) and creek.get_child_count()>=10,
+  "The rocky creek runs downhill into the lake with a walkable dry bank")
+ var trail_clear := true
+ var trail := WoodlandWorld.WoodlandExpansion.TRAIL
+ for i in range(1,trail.size()):
+  var start: Vector2 = trail[i-1]
+  var finish: Vector2 = trail[i]
+  for step in 20:
+   var point := start.lerp(finish,(float(step)+.5)/20.0)
+   var foot: Transform3D = expansion.terrain_pose(point)
+   trail_clear = trail_clear and not is_finite(pond.water_level_at(point.x,point.y)) and foot.basis.y.y>.77
+ var hill: float = pond.ground_height(-22,-32)
+ var hollow: float = pond.ground_height(0,-22)
+ check(trail_clear and hill-hollow>3.0,"Woodland relief leaves a dry, walkable trail between the pond and the lake")
+ if FileAccess.file_exists(WoodlandWorld.Deadwood.HOLLOW_TRUNK):
+  var trunk := expansion.get_node_or_null("HollowTreeTrunk") as Node3D
+  check(trunk!=null and not trunk.find_children("*","StaticBody3D",true,false).is_empty(),
+   "The local hollow trunk loads with collision along its visible surfaces")
 
 func check_stranded_leaves(pond: WoodlandWorld, expansion: Node3D, cover: Node3D) -> void:
  var aligned := true

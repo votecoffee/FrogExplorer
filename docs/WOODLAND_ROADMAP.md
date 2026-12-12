@@ -1,14 +1,21 @@
 # Woodland roadmap
 
+## In the woodland
+
+- Hills, hollows, and uneven banks shape the ground from Woodland Pond to
+  Woodland Lake. A rocky creek runs below part of the trail and feeds the
+  lake at its west inlet.
+- Tree roots follow the new slopes. Ferns, sedges, jewelweed, and red-osier
+  dogwood grow along the creek, with wet gravel and sediment around the
+  waterline. Aquatic patches in the pond and lake vary in size from center
+  to edge.
+- The optional hollow trunk stands between the trail and the creek, with its
+  opening facing the trail. Copy `hollow-tree-trunk.glb` into
+  `user://woodland/` to load it on that machine. In a standard Windows
+  installation this directory is
+  `%APPDATA%/Godot/app_userdata/FrogExplorer/woodland/`.
+
 ## Planned work
 
-- [ ] **Reshape the terrain.** Add more hills, low areas, and uneven banks
-  around Woodland Pond, Woodland Lake, and the trail between them. Explore
-  a rocky stream that runs alongside part of the trail and feeds the lake.
-- [ ] **Refine the recent scenery additions.** Review the native western New
-  York trees, understory plants, and aquatic plants at frog height and from
-  the water. Refine their shapes, scale, and placement, and improve how the
-  rock, forest floor, water, and sky details look together in the scene.
-- [ ] **Add the hollow tree trunk.** Use the copy of
-  `hollow-tree-trunk.glb` in Downloads. Confirm its source and license, then
-  fit its scale, materials, and collision to its location in the woodland.
+- [ ] Confirm the hollow trunk's source and license before including it in
+  a shared build.

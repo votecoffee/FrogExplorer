@@ -5,6 +5,7 @@ const Trees = preload("res://scripts/woodland_trees.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const WaterLily = preload("res://scripts/woodland_water_lily.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
+const Creek = preload("res://scripts/woodland_creek.gd")
 const GroundCover = preload("res://scripts/woodland_ground_cover.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
@@ -39,7 +40,7 @@ const REGIONAL_AQUATIC_BEDS := {
   "depths":Vector2(.93,1.43),"depth_range":.27}
 }
 const OAK_POINT := Vector2(24, -12.7)
-const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(37, -18)]
+const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(33.7, -18.2)]
 
 var ground_at: Callable
 var pond_shoreline_at: Callable
@@ -69,13 +70,30 @@ static func shoreline_at(angle: float) -> Vector2:
  return LAKE_CENTER+radial/lake_radius(LAKE_CENTER+radial)
 
 static func height_at(x: float, z: float) -> float:
- var dry := 1.12 + .48 * sin(x * .048) * cos(z * .057)
- dry += .23 * sin(x * .119 + z * .095) + .17 * cos(z * .165 - x * .076)
- var basin := lake_radius(Vector2(x, z))
- if basin >= 1.12:
-  return dry
- var bed := -6.4 * (1.0 - smoothstep(.14, .84, basin)) - .72 * (1.0 - smoothstep(.73, 1.06, basin))
- return lerpf(bed, dry, smoothstep(.94, 1.10, basin))
+ var point := Vector2(x,z)
+ var dry := 1.12+.48*sin(x*.048)*cos(z*.057)
+ dry += .23*sin(x*.119+z*.095)+.17*cos(z*.165-x*.076)
+ var basin := lake_radius(point)
+ var landform := 2.7*sin(.038*x+.025*z)*sin(.043*z-.019*x)
+ landform += 1.45*sin(.087*x+.069*z)+.9*cos(.071*z-.043*x)
+ landform += _knoll(point,Vector2(-22,-32),Vector2(24,29),5.1)
+ landform += _knoll(point,Vector2(-26,26),Vector2(22,21),4.0)
+ landform += _knoll(point,Vector2(31,9),Vector2(24,18),5.1)
+ landform += _knoll(point,Vector2(51,-52),Vector2(31,23),7.4)
+ landform += _knoll(point,Vector2(94,-12),Vector2(32,36),8.0)
+ landform -= _knoll(point,Vector2(1,-22),Vector2(12,28),1.9)
+ var shoreline_grade := 1.47+.13*sin(point.x*.097+point.y*.084)
+ var relief := smoothstep(7.3,22.0,point.length())*smoothstep(1.060,shoreline_grade,basin)
+ if Rect2(4,-23,37,28).has_point(point):
+  relief *= lerpf(.63,1.0,smoothstep(1.0,8.0,trail_distance(point)))
+ dry += relief*landform
+ if basin<1.12:
+  var bed := -6.4*(1.0-smoothstep(.14,.84,basin))-.72*(1.0-smoothstep(.73,1.06,basin))
+  dry = lerpf(bed,dry,smoothstep(.94,1.10,basin))
+ return Creek.carve(point,dry)
+
+static func _knoll(point: Vector2, center: Vector2, spread: Vector2, rise: float) -> float:
+ return rise*(1.0-smoothstep(0.0,1.0,((point-center)/spread).length_squared()))
 
 static func seam_height(point: Vector2, x_edge: bool, z_edge: bool, sample: Callable) -> float:
  if x_edge == z_edge:
@@ -108,8 +126,10 @@ func _ready() -> void:
    _terrain_tile(terrain, area.position, _terrain_steps(area))
  _forest()
  _rocks()
+ _creek()
  _understory()
  _fallen_wood()
+ Deadwood.add_hollow_trunk(self,terrain_pose(Vector2(26.5,-8.6)).origin,2.95)
  var cover := GroundCover.new()
  cover.name = "GroundCover"
  cover.surface_at = terrain_pose
@@ -132,6 +152,8 @@ func _ready() -> void:
  add_child(lake_wildlife)
 
 static func _terrain_steps(area: Rect2) -> int:
+ if area.intersects(Creek.REACH):
+  return 80
  var lake_bounds := Rect2(LAKE_CENTER-LAKE_EXTENT,LAKE_EXTENT*2.0).grow(4.0)
  return STEPS*2 if lake_bounds.intersects(area) else STEPS
 
@@ -171,7 +193,9 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
  var normals := PackedVector3Array()
  var colors := PackedColorArray()
  var uvs := PackedVector2Array()
+ var sediment := PackedVector2Array()
  var indices := PackedInt32Array()
+ var creek_tile := Rect2(corner,Vector2.ONE*TILE_SIZE).intersects(Creek.REACH)
  var step := TILE_SIZE / steps
  var side := steps + 1
  var use_fallback := not floor_material is ShaderMaterial
@@ -185,6 +209,8 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
    var dz: float = ground_at.call(point.x, point.y - .15) - ground_at.call(point.x, point.y + .15)
    normals.append(Vector3(dx, .30, dz).normalized())
    uvs.append(point)
+   if creek_tile:
+    sediment.append(Vector2(Creek.sediment(point,elevation),0.0))
    if use_fallback:
     var variation := .5+.5*sin(point.x*.413)*cos(point.y*.347)
     var grass := Color(.24,.35,.17).lerp(Color(.53,.62,.37),variation)
@@ -203,6 +229,8 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
  if use_fallback:
   arrays[Mesh.ARRAY_COLOR] = colors
  arrays[Mesh.ARRAY_TEX_UV] = uvs
+ if creek_tile:
+  arrays[Mesh.ARRAY_TEX_UV2] = sediment
  arrays[Mesh.ARRAY_INDEX] = indices
  var mesh := ArrayMesh.new()
  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -246,7 +274,10 @@ func _forest() -> void:
     if point.distance_to(OAK_POINT)<7.8 or trail_distance(point)<2.25:
      continue
     var species := _grove_species(shore,rng.randf())
-    batches[species].append(_tree_placement(point,species))
+    var tree := _tree_placement(point,species)
+    if Creek.bank_distance(point)<1.42:
+     continue
+    batches[species].append(tree)
     if index%2==0 and (point.distance_squared_to(LAKE_CENTER)<43.0*43.0 or trail_distance(point)<8.0):
      litter_sites.append({"point":point,"species":species,"spread":1.65})
    var meshes := detailed_meshes if center.length()<30.0 or center.distance_to(LAKE_CENTER)<43.0 else simple_meshes
@@ -272,7 +303,7 @@ func _trail_groves(grove: Node3D, meshes: Dictionary) -> void:
  var specimens := {
   Trees.OAK:[Vector2(15,-12),Vector2(38,-9),Vector2(65,8)],
   Trees.PINE:[Vector2(12.8,5),Vector2(-12,2),Vector2(17,6),Vector2(29,-23)],
-  Trees.BIRCH:[Vector2(13,-6),Vector2(15.4,-7.9),Vector2(27,-5.0),Vector2(33,-8.8),Vector2(40,-12.4)],
+  Trees.BIRCH:[Vector2(13,-6),Vector2(15.4,-7.9),Vector2(27,-3.7),Vector2(33,-12.05),Vector2(40,-12.4)],
   Trees.WILLOW:[Vector2(37,-26.7),Vector2(49,-43.7),Vector2(76,1.0),Vector2(86,-9.7)]
  }
  var trailside := Node3D.new()
@@ -292,9 +323,9 @@ func _trail_groves(grove: Node3D, meshes: Dictionary) -> void:
  for angle: float in [2.98,1.93,3.87,5.71]:
   sycamores.append(LAKE_CENTER.lerp(shoreline_at(angle),1.064))
  _add_specimens(trailside,meshes,{
-  Trees.SUGAR_MAPLE:[Vector2(10.8,-8.2),Vector2(18.8,-3.25),Vector2(32.4,-10.5)],
+  Trees.SUGAR_MAPLE:[Vector2(10.8,-8.2),Vector2(18.8,-3.25),Vector2(31.0,-11.1)],
   Trees.BEECH:[Vector2(11.5,.5),Vector2(18.8,-12.8),Vector2(27.2,-17.6)],
-  Trees.HICKORY:[Vector2(12.4,-10.9),Vector2(22.7,-5.1),Vector2(34.6,-8.7)],
+  Trees.HICKORY:[Vector2(12.4,-10.9),Vector2(22.7,-5.1),Vector2(32.7,-6.7)],
   Trees.TULIP:[Vector2(14.2,.8),Vector2(24.95,-6.7),Vector2(31.4,-20.9)],
   Trees.SYCAMORE:sycamores
  })
@@ -305,7 +336,7 @@ func _add_specimens(trailside: Node3D, meshes: Dictionary, specimens: Dictionary
   var transforms := []
   for point: Vector2 in specimens[species]:
    var place := _tree_placement(point,species)
-   if place.origin.y>-.12:
+   if place.origin.y>-.12 and Creek.bank_distance(point)>1.40:
     transforms.append(place)
     litter_sites.append({"point":point,"species":species,"spread":2.35})
   _batch(trailside,species,meshes[species],transforms)
@@ -319,11 +350,13 @@ func _tree_placement(point: Vector2, species: StringName) -> Transform3D:
   width *= .83
  var yaw := Basis(Vector3.UP,rng.randf_range(0,TAU))
  var scale := Vector3(width,height,width*rng.randf_range(.86,1.17))
- var bed: float = ground_at.call(point.x,point.y)
- if species in Trees.REGIONAL_HARDWOODS:
-  bed = terrain_pose(point).origin.y
- var foot := Vector3(point.x,bed-.022,point.y)
- return Transform3D(yaw.scaled_local(scale),foot)
+ var support := terrain_pose(point)
+ var incline := support.basis.get_rotation_quaternion()
+ var tilt := minf(.34,.15/maxf(.001,incline.get_angle()))
+ var roots := Basis(Quaternion.IDENTITY.slerp(incline,tilt))
+ var embed := .022+minf(.19,(1.0-support.basis.y.y)*1.2*width)
+ var foot := support.origin-Vector3.UP*embed
+ return Transform3D((roots*yaw).scaled_local(scale),foot)
 
 func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array, species: StringName = &"") -> void:
  if transforms.is_empty():
@@ -451,6 +484,59 @@ func _rocks() -> void:
   chip.surface_set_material(0,Stone.material(kind,.20,-100.0,global_position.y))
   _batch(skirts,Stone.NAMES[kind],chip,chips[kind])
 
+func _creek() -> void:
+ var site := Node3D.new()
+ site.name = "WoodlandCreek"
+ add_child(site)
+ var water := MeshInstance3D.new()
+ water.name = "Flow"
+ water.mesh = Creek.water_mesh(terrain_pose)
+ var material := ShaderMaterial.new()
+ material.shader = preload("res://shaders/woodland_creek.gdshader")
+ water.material_override = material
+ water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ site.add_child(water)
+
+ var stones := RandomNumberGenerator.new()
+ stones.seed = 858930
+ var gravel: Array[Array] = [[],[],[]]
+ for index in 168:
+  var x := stones.randf_range(20.3,35.4)
+  var offset := stones.randf_range(-1.29,1.29)*Creek.width(x)
+  var point := Vector2(x,Creek.center(x)+offset)
+  var bed := terrain_pose(point)
+  var size := stones.randf_range(.060,.24)*(1.0+.35*absf(offset))
+  var axes := Vector3(1.27,.57,.86)*size
+  var basis := bed.basis*Basis(Vector3.UP,stones.randf_range(0.0,TAU))
+  if bed.basis.y.y>.72:
+   var base := bed.origin-bed.basis.y*size*.075
+   gravel[index%gravel.size()].append(Transform3D(basis.scaled_local(axes),base))
+ for kind in Stone.NAMES.size():
+  var mesh := Stone.rock_mesh(kind,18.61+float(kind)*3.1,2)
+  mesh.surface_set_material(0,Stone.material(kind,.12,-100.0,global_position.y+.88))
+  _batch(site,Stone.NAMES[kind],mesh,gravel[kind])
+
+ var shelves := [Vector2(20.8,.86),Vector2(22.35,-.93),Vector2(24.95,.92),Vector2(25.52,-.66),
+  Vector2(28.5,1.03),Vector2(29.63,.67),Vector2(30.16,-.85),Vector2(32.37,1.03),Vector2(34.16,-.78)]
+ for index in shelves.size():
+  var x: float = shelves[index].x
+  var side: float = shelves[index].y
+  var point := Vector2(x,Creek.center(x)+side*Creek.width(x))
+  var bed := terrain_pose(point)
+  var kind := (index+1)%Stone.NAMES.size()
+  var stone := MeshInstance3D.new()
+  stone.name = "CreekStone_%02d"%index
+  stone.mesh = Stone.rock_mesh(kind,27.0+float(index)*1.9)
+  var size := stones.randf_range(.58,1.04)
+  var axes := Vector3(1.15,.65,.91)*size
+  var basis := Basis(Vector3.UP,stones.randf_range(0.0,TAU)).scaled_local(axes)
+  stone.transform = Transform3D(basis,bed.origin+Vector3.UP*.084)
+  stone.material_override = Stone.material(kind,.23,global_position.y+bed.origin.y,
+   global_position.y+Creek.grade(x))
+  stone.layers |= LAKE_REFLECTION_SOURCES
+  site.add_child(stone)
+  stone.create_convex_collision()
+
 func _rock_fragments(placements: Array, center: Vector2, host_scale: Vector3,
                      fragments: RandomNumberGenerator) -> void:
  # Short fans of chips collect next to exposed rocks on the bank.
@@ -520,7 +606,7 @@ func _understory() -> void:
   for index in 4:
    var point := center+Vector2.from_angle(rng.randf_range(0,TAU))*rng.randf_range(.94,1.34)*offset
    var support := terrain_pose(point)
-   if trail_distance(point)>1.83 and support.origin.y>.26:
+   if trail_distance(point)>1.83 and support.origin.y>.26 and Creek.bank_distance(point)>1.1:
     _plant(clusters[species],support,rng.randf_range(.55,1.20))
  for index in 27:
   var heading := float(index)*2.39996
@@ -536,6 +622,7 @@ func _understory() -> void:
     var species: StringName = Plants.MAYAPPLE if patch==off_path else Plants.MARIGOLD if index%2==0 else Plants.CARDINAL
     _plant(clusters[species],support,rng.randf_range(.70,1.19))
  _clearing_edge_plants(clusters)
+ _creek_bank_plants(clusters)
  _regional_understory(clusters)
  var leaves := Plants.material()
  for species: StringName in Plants.SPECIES:
@@ -563,6 +650,23 @@ func _clearing_edge_plants(clusters: Dictionary) -> void:
    var size := patches.randf_range(.66,1.26)
    clusters[species].append(Plants.planting_pose(bed,patches.randf_range(0,TAU),size,.012))
 
+func _creek_bank_plants(clusters: Dictionary) -> void:
+ var planting := RandomNumberGenerator.new()
+ planting.seed = 76193
+ for patch in 23:
+  var x := lerpf(20.6,33.8,float(patch)/22.0)+planting.randf_range(-.20,.20)
+  var side := -1.0 if patch%2==0 else 1.0
+  var offset := side*Creek.width(x)*planting.randf_range(1.03,1.45)
+  var center := Vector2(x,Creek.center(x)+offset)
+  for stem in planting.randi_range(2,4):
+   var point := center+Vector2(planting.randf_range(-.27,.27),planting.randf_range(-.20,.20))
+   var bed := terrain_pose(point)
+   if bed.origin.y<Creek.grade(point.x)+.035 or bed.basis.y.y<.65:
+    continue
+   var species := Plants.SEDGE if stem%3!=1 else Plants.FERN
+   var size := planting.randf_range(.43,.91)
+   clusters[species].append(Plants.planting_pose(bed,planting.randf_range(0.0,TAU),size,.010))
+
 func _regional_understory(clusters: Dictionary) -> void:
  var woodland := {
   Plants.TRILLIUM:[Vector2(10.66,-5.38),Vector2(13.24,-8.15),Vector2(19.12,-3.44),Vector2(25.4,-6.82),
@@ -582,8 +686,13 @@ func _regional_understory(clusters: Dictionary) -> void:
   var elevation := .39 if species==Plants.DOGWOOD else .22
   for angle: float in banks[species]:
    damper.append(shore_height_point(LAKE_CENTER,shoreline_at(angle),elevation))
+  for x: float in [29.8,31.1,32.4,33.55]:
+   var side := 1.0 if species==Plants.SENSITIVE_FERN else -1.0
+   var offset := side*Creek.width(x)*(1.38 if species==Plants.DOGWOOD else 1.19)
+   damper.append(Vector2(x,Creek.center(x)+offset))
   woodland[species] = damper
- var trail_clearance := func(point: Vector2) -> float: return trail_distance(point)
+ var trail_clearance := func(point: Vector2) -> float:
+  return minf(trail_distance(point),2.04*Creek.bank_distance(point))
  for species: StringName in Plants.REGIONAL_UNDERSTORY:
   clusters[species].append_array(Plants.understory_colonies(
    species,woodland[species],terrain_pose,815321,trail_clearance))
@@ -789,9 +898,11 @@ func _regional_aquatic_placements(waterbody: Dictionary, center: Vector2, pond_b
   var spread := .44 if large else .25
   var transforms: Array[Transform3D] = []
   var footprint: float = Plants.SHORE_PLANT_RADII.get(species,0.0)
+  var patch_size := 7 if large else 5
   for angle: float in angles:
-   for sample in (7 if large else 5):
-    var offset := (sample-2.0)*(.016 if large else .087)
+   var spacing := (0.016 if large else 0.087)*(.83+.23*sin(angle*2.6))
+   for sample in patch_size:
+    var offset := (sample-(patch_size-1)*.5)*spacing
     var heading := angle+offset+planting_rng.randf_range(-.016,.016)
     var bank: Vector2 = shoreline_at(heading) if large else pond_bank.call(heading)
     var preferred := target_depth+planting_rng.randf_range(-.076,.076)
@@ -801,7 +912,8 @@ func _regional_aquatic_placements(waterbody: Dictionary, center: Vector2, pond_b
     var global_point := to_global(foot)
     var surface: float = water_at.call(global_point.x,global_point.z)-global_position.y
     var depth := surface-foot.y
-    var size := planting_rng.randf_range(.77,1.16)
+    var spread_position := absf(sample-(patch_size-1)*.5)/((patch_size-1)*.5)
+    var size := planting_rng.randf_range(.80,1.20)*lerpf(1.0,.88,spread_position)
     if not is_finite(depth) or absf(depth-target_depth)>float(profile.depth_range):
      continue
     var shape := Vector3.ONE*size
