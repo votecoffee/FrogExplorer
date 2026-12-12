@@ -10,6 +10,7 @@ const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
 const Microphone = preload("res://scripts/activities/echo_valley_microphone.gd")
 const Pronunciation = preload("res://scripts/activities/echo_valley_pronunciation.gd")
 const DictationInput = preload("res://scripts/activities/echo_valley_dictation_input.gd")
+const PracticeExport = preload("res://scripts/activities/echo_valley_export.gd")
 const MAX_SOUND_BOXES := 8
 const HISTORY_PAGE_SIZE := 5
 const TITLES := {
@@ -18,7 +19,7 @@ const TITLES := {
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
  "story":"Story Trail",
  "arcade":"Practice Arcade", "shop":"Reward Shop", "crystals":"Crystal Garden", "journal":"Progress",
- "history":"Recent Practice"
+ "history":"Recent Practice", "export":"Export Progress"
 }
 const MINT := Color("#a8e1c0")
 const GOLD := Color("#f1c682")
@@ -245,7 +246,7 @@ func _back() -> void:
   close()
  elif mode == "schedule":
   _learning_center()
- elif mode == "history":
+ elif mode in ["history", "export"]:
   _progress_screen()
  else:
   _hub()
@@ -970,6 +971,7 @@ func _progress_screen() -> void:
  _button(actions, "Recent practice", _practice_history).grab_focus()
  _button(actions, "Review schedule", _review_schedule)
  _button(actions, "Open Learning Center", _learning_center)
+ _button(actions, "Export CSVs", _export_progress)
  _label(body, "Practice by pattern", 27, GOLD)
  for lesson in curriculum.lessons:
   var skill := journal.record(lesson.id)
@@ -996,6 +998,34 @@ func _progress_screen() -> void:
   if int(practice.get("total", 0)) > 0:
    _label(body, "%s · %d of %d story questions first try" % [story.title, practice.independent, practice.total], 15, MINT)
 
+func _export_progress(folder := "") -> void:
+ _begin_screen("export")
+ back_button.text = "Progress"
+ var title := "Export practice data" if folder.is_empty() else "Practice export saved"
+ _label(body, title, 27, GOLD)
+ _label(body, "practice-totals.csv · Lifetime totals by lesson, story, and syllable set.")
+ _label(body, "recent-rounds.csv · Up to 50 completed rounds with dates in UTC.")
+ if folder.is_empty():
+  _label(body, "The files are saved locally in a new folder each time.")
+  _button(body, "Save CSV files", _save_export).grab_focus()
+ else:
+  _label(body, folder, 16, MINT)
+  _button(body, "Open export folder", _open_export_folder.bind(folder)).grab_focus()
+  _button(body, "Save another copy", _save_export)
+
+func _save_export() -> void:
+ var save_path := Journal.SAVE_PATH if journal.path.is_empty() else journal.path
+ var root := ProjectSettings.globalize_path(save_path).get_base_dir().path_join("echo-valley-exports")
+ var report := PracticeExport.write(root, curriculum, journal, _now())
+ if report.error == OK:
+  _export_progress(report.path)
+ else:
+  footer.text = "Could not save the CSV files. %s" % error_string(report.error)
+
+func _open_export_folder(folder: String) -> void:
+ if OS.shell_open(folder) != OK:
+  footer.text = "Could not open the file manager. Open the folder shown above."
+
 func _practice_history(page := 0, go_back := false) -> void:
  _begin_screen("history")
  back_button.text = "Progress"
@@ -1020,7 +1050,7 @@ func _practice_history(page := 0, go_back := false) -> void:
  else:
   back_button.grab_focus()
  var names := {}
- for topics: Array in [curriculum.lessons, curriculum.syllable_sets, curriculum.stories]:
+ for topics: Array in curriculum.topic_groups().values():
   for topic: Dictionary in topics:
    names[topic.id] = topic.title
  for item: Dictionary in journal.recent_rounds.slice(start, stop):

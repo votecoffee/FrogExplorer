@@ -12,7 +12,7 @@ Echo Valley is a small FrogExplorer travel destination for learning and practici
 | Reward Shop | First completions and independent due reviews earn fireflies. Spend them on visible outpost beacon colors. |
 | Crystal Garden | Three crystals and a stone ring light up as learners meet the listening, spelling, and reading goals. The board shows each goal and links to practice. |
 | Lantern Lookout | Lighting all three crystals repairs the north footbridge. Walk up the ramp and across the span, then open Story Trail at the reading bench. |
-| Progress | Local per-pattern completion, review dates, separate first-try counts for Sound Boxes and Word Dictation, Decode Trail reference use, and Story Trail comprehension practice. Recent Practice keeps the last 50 finished rounds from panels and outpost courses. |
+| Progress | Local per-pattern completion, review dates, first-try counts, reference playback, and story comprehension. Recent Practice keeps the last 50 finished rounds. Export CSVs saves a local snapshot of totals and recent rounds. |
 
 The 3D Lily Pad Crossing uses the same three listening prompts per pattern as the panel. Land on the matching pad to advance to the next dock. A wrong choice marks a retry and a missed jump gives another attempt at the same word. Both versions share the same per-pattern reward and saved practice totals.
 
@@ -40,6 +40,8 @@ Reviews initially come due the next day. Independent success extends the interva
 
 Recent Practice shows the topic and UTC date of each saved round, with counts for correct and first-try answers or Decode Trail reference playback. The local journal gains dated entries when rounds finish. Earlier saves retain their lifetime totals.
 
+Each export creates a dated folder in `echo-valley-exports` next to the local progress file. `practice-totals.csv` has one row per pattern, story, or syllable set. `recent-rounds.csv` lists rounds from newest to oldest and identifies panel and outpost play. Review dates and completion timestamps use UTC, and empty cells mark counts that do not apply. The files use commas, LF line endings, and UTF-8 with a byte-order mark for Excel. [Microsoft guide to UTF-8 CSV in Excel](https://support.microsoft.com/en-us/excel/opening-csv-utf-8-files-correctly-in-excel)
+
 The original starter lessons are in [game/data/echo_valley_lessons.json](../game/data/echo_valley_lessons.json). Each practice entry provides a target, a contrasting spelling, and the tiles used to construct it. Sound Boxes pairs those tiles with the reference phones in `game/data/echo_valley_ipa.json`. A lesson can declare a `silent_final` tile to display it alongside the box row. Each `probes` row contains the listening target and two contrasting spellings. Bundle reference audio for each new example, practice target, and listening-check target in `game/assets/audio/echo_valley`. Check generated or recorded audio for the intended sound before shipping. [Open Source Phonics](https://www.opensourcephonics.org/) is a curriculum reference.
 
 [Single-syllable Decode Trail data](../game/data/echo_valley_decode.json) and [compound-word data](../game/data/echo_valley_syllables.json) list grapheme groups and reference sounds. Their clips use the specified phone sequences as synthesis input.
@@ -49,6 +51,6 @@ The original starter lessons are in [game/data/echo_valley_lessons.json](../game
 ## Next milestones
 
 1. **Evaluate speech feedback.** Build on the paired Pasketti and OpenPronounce comparison by testing microphone recordings from different readers, including blends, minimal pairs, pseudowords, and longer words. Measure response time and memory on the Pi before allowing model output to affect progress. Retain manual review and a no-microphone route.
-2. **Expand instruction and placement.** Add explicit sound production, decoding beyond two-syllable compounds, and longer passages tied to taught patterns. Extend placement beyond matching spoken words to print. Build on Recent Practice with a local export and optional assignments.
+2. **Expand instruction and placement.** Add explicit sound production, decoding beyond two-syllable compounds, and longer passages tied to taught patterns. Extend placement beyond matching spoken words to print. Build on Recent Practice and its CSV exports with optional assignments.
 3. **Move more practice into the outpost.** Build on Lily Pad Crossing, Word Forge, Story Walk, and the Lantern Lookout repair with more practice routes and destinations. Keep the lesson panel available for quick access.
 4. **Extend the curriculum.** Continue through vowel teams, r-controlled vowels, more complex spellings, syllable types, morphology, fluency, and comprehension. Add new regions after the lesson and speech workflows are useful on their own.

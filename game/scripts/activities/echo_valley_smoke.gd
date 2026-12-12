@@ -3,6 +3,7 @@ extends SceneTree
 
 const Journal := preload("res://scripts/activities/echo_valley_progress.gd")
 const Curriculum := preload("res://scripts/activities/echo_valley_lessons.gd")
+const PracticeExport := preload("res://scripts/activities/echo_valley_export.gd")
 const Microphone := preload("res://scripts/activities/echo_valley_microphone.gd")
 const Outpost := preload("res://scripts/activities/echo_valley_world.gd")
 const Lookout := preload("res://scripts/activities/echo_valley_lookout.gd")
@@ -336,6 +337,56 @@ func check_practice_history(panel: Control) -> void:
  check(labels[0].text.begins_with("Rounds 1–5 of "), "Gamepad navigation returns to the newest rounds")
  await key(KEY_ESCAPE)
  check(panel.mode == "journal", "Returning from history restores the Progress screen")
+
+func read_csv(path: String) -> Array[PackedStringArray]:
+ var rows: Array[PackedStringArray] = []
+ var file := FileAccess.open(path, FileAccess.READ)
+ if file == null:
+  return rows
+ if file.get_buffer(3) != PackedByteArray([0xef, 0xbb, 0xbf]):
+  return rows
+ while file.get_position() < file.get_length():
+  rows.append(file.get_csv_line())
+ return rows
+
+func check_csv_export(panel: Control, path: String) -> void:
+ var parent := path.get_base_dir().path_join("echo-valley-exports")
+ var save_hash := FileAccess.get_sha256(path)
+ click(panel, "Export CSVs")
+ await key(KEY_ENTER)
+ var folders := DirAccess.get_directories_at(parent)
+ var open_folder := find_button(panel, "Open export folder")
+ check(panel.mode == "export" and open_folder != null and open_folder.has_focus() and folders.size() == 1,
+  "Saving from Progress creates a dated snapshot and exposes the export folder action")
+ if folders.size() != 1:
+  return
+ var folder := parent.path_join(folders[0])
+ var totals_path := folder.path_join(PracticeExport.TOTALS_FILE)
+ var totals := read_csv(totals_path)
+ var rounds := read_csv(folder.path_join(PracticeExport.ROUNDS_FILE))
+ check(totals.size() == 17 and totals.all(func(row: PackedStringArray) -> bool: return row.size() == 13),
+  "The UTF-8 totals CSV includes every pattern, story and syllable set with a fixed-width schema")
+ check(totals.any(func(row: PackedStringArray) -> bool:
+  return row.size() == 13 and row[1] == "short-a" and row[3] == "true" and row[12].ends_with("Z")),
+  "Totals include completed lessons and their UTC review date")
+ check(rounds.size() == panel.journal.recent_rounds.size() + 1
+  and rounds.all(func(row: PackedStringArray) -> bool: return row.size() == 9)
+  and rounds.size() > 1 and rounds[1].size() == 9 and rounds[1][2] == "story-the-stuck-sled"
+  and rounds[1][4] == "outpost" and rounds[1][7] == "1",
+  "Recent rounds export in order with the correct route and first-try count")
+ check(rounds.any(func(row: PackedStringArray) -> bool:
+  return (row.size() == 9 and row[2] == "decode-closed-silent-e" and row[6].is_empty()
+   and row[7].is_empty() and row[8] == "1")),
+  "Decode Trail exports reference playback with empty score fields")
+ var totals_hash := FileAccess.get_sha256(totals_path)
+ click(panel, "Save another copy")
+ var copies := DirAccess.get_directories_at(parent)
+ check(copies.size() == 2 and FileAccess.get_sha256(totals_path) == totals_hash
+  and FileAccess.get_sha256(path) == save_hash, "A repeated export keeps the prior snapshot and the journal intact")
+ var failed := PracticeExport.write(path, panel.curriculum, panel.journal, 1760000000)
+ check(failed.error != OK and FileAccess.get_sha256(path) == save_hash, "An obstructed export path leaves the existing file intact")
+ await key(KEY_ESCAPE)
+ check(panel.mode == "journal", "Escape returns to Progress from export")
 
 func check_crystal_lights(expected: Array[String], message: String) -> void:
  var all_match: bool = game.woodland.echo_crystals.size() == Journal.CRYSTALS.size()
@@ -1185,6 +1236,7 @@ func run() -> void:
  await check_world_forge(panel)
  await check_story_walk(panel)
  await check_practice_history(panel)
+ await check_csv_export(panel, path)
  await check_crystal_board(panel)
  await check_lookout_walk(panel)
  panel.close()

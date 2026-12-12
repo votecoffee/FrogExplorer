@@ -377,6 +377,9 @@ Progress to start any due review and see which patterns are coming up.
 Open **Progress → Recent practice** to see your latest 50 finished rounds,
 with first-try counts for scored rounds and playback counts for Decode Trail.
 Round history starts with this update. Earlier practice totals remain available.
+Choose **Progress → Export CSVs → Save CSV files** to save a local snapshot.
+Use **Open export folder** for `practice-totals.csv` and `recent-rounds.csv`.
+Each export creates a separate folder alongside the local Echo Valley save.
 Choose **Check where to start** for a listening check. Each pattern starts
 with two words, with a third if the answers split or you skip a word.
 Results separate skips from misses and suggest the first pattern with

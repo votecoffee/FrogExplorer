@@ -149,6 +149,9 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
      result.append(task)
  return result
 
+func topic_groups() -> Dictionary:
+ return {"pattern":lessons, "syllable_set":syllable_sets, "story":stories}
+
 func speech_words(index: int) -> Array[String]:
  var lesson: Dictionary = lessons[index]
  var words: Array[String] = [lesson.example]
