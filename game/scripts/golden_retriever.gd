@@ -30,6 +30,8 @@ var head: Node3D
 var neck: Node3D
 var jaw: Node3D
 var tail: Node3D
+var tail_middle: Node3D
+var tail_tip: Node3D
 var body: Node3D
 var loin: Node3D
 var pelvis: Node3D
@@ -60,14 +62,15 @@ func build_model() -> void:
  ears.append(_bind_control(head,"LeftPinna",Vector3(-.108,.692,-.350)-HEAD_AT,SKULL))
  ears.append(_bind_control(head,"RightPinna",Vector3(.019,.699,-.258)-HEAD_AT,SKULL))
  var tail_base := Vector3(-.004,.524,.367)
- var tail_middle := Vector3(-.055,.597,.482)
+ var middle_at := Vector3(-.055,.597,.482)
  tail = _bind_control(pelvis,"TailBase",tail_base-PELVIS_AT,PELVIS)
- var mid := _bind_control(tail,"TailMiddle",tail_middle-tail_base,TAIL_BASE)
- _bind_control(mid,"TailTip",Vector3(-.052,.730,.438)-tail_middle,TAIL_MIDDLE)
+ tail_middle = _bind_control(tail,"TailMiddle",middle_at-tail_base,TAIL_BASE)
+ tail_tip = _bind_control(tail_middle,"TailTip",Vector3(-.052,.730,.438)-middle_at,TAIL_MIDDLE)
  _build_legs()
  limb_skeleton.reset_bone_poses()
  _build_coat()
  _pose_head(0.0,0.0,0.0,0.0)
+ _pose_tail(0.0,0.0,0.0)
  _sync_control_bones()
 
 func _bind_control(parent: Node3D, label: String, at: Vector3, parent_index: int) -> Node3D:
@@ -118,7 +121,9 @@ func _build_coat() -> void:
   arrays[Mesh.ARRAY_WEIGHTS] = weights
   skinned_coat = ArrayMesh.new()
   skinned_coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-  skinned_coat.surface_set_material(0,original.mesh.surface_get_material(0))
+  var material := original.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+  material.albedo_color = Color(.86,.95,1.0)
+  skinned_coat.surface_set_material(0,material)
   source.free()
  coat = MeshInstance3D.new()
  coat.name = "SkinnedRetriever"
@@ -131,7 +136,8 @@ func _build_coat() -> void:
 func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
  var height := point.y
  var depth := point.z
- var tail_mass := smoothstep(.348,.44,depth)*smoothstep(.447,.572,height)
+ # The plume curls forward above its widest part in the source mesh.
+ var tail_mass := smoothstep(.355,.448,depth+maxf(height-.59,0.0)*.66)*smoothstep(.453,.567,height)
  if tail_mass>0.0:
   var raised := smoothstep(.521,.618,height)+smoothstep(.646,.736,height)
   var joint := mini(floori(raised),1)
@@ -229,8 +235,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   body.rotation.z = .02*sin(swim_angle)*paddling
  _pose_head(bark,sniff,bow,stride,search)
  head.rotation.z = -.62*body.rotation.z
- tail.rotation.y = sin(clock*8.0)*(.16+.23*bow+.12*stride-.055*sniff)-.083*turn_rate*stride
- tail.rotation.x = -.09*bark+.065*cos(clock*8.0)+.055*sniff
+ _pose_tail(.16+.23*bow+.12*stride-.055*sniff,
+  -.09*bark+.055*sniff+.14*paddling,-.083*turn_rate*stride)
  _sync_control_bones()
  for leg in legs:
   var rear: bool = leg.rear
@@ -264,8 +270,7 @@ func _pose_bound(sample: float, airborne: bool, floor_probe: Callable) -> void:
  _pose_head(0.0,0.0,0.0,0.0)
  head.rotation.x -= .61*body.rotation.x-.048*reach
  head.rotation.z = 0.0
- tail.rotation.x = -.12*gather-.21*push-.15*tuck+.16*reach+.11*compression
- tail.rotation.y = .025*sin(clock*6.0)
+ _pose_tail(.025,-.12*gather-.21*push-.15*tuck+.16*reach+.11*compression,0.0)
  for ear in ears:
   ear.rotate_object_local(Vector3.RIGHT,.22*push+.14*tuck-.17*compression)
  _sync_control_bones()
@@ -353,6 +358,14 @@ func _pose_head(bark: float, sniff: float, bow: float, stride: float, search: fl
   var side := -1.0 if index==0 else 1.0
   ears[index].rotation = Vector3(.11*stride*sin(gait+float(index)*.5)-.14*bark+.13*sniff,
    side*.055*sweep,side*.11*stride*cos(gait)+.063*sweep)
+
+func _pose_tail(wag: float, pitch: float, turn: float) -> void:
+ # Lower the raised source pose into a rearward carriage. The plume follows
+ # the base with a phase delay, with most lateral movement near the tip.
+ var beat := clock*8.0
+ tail.rotation = Vector3(.67+pitch+.04*cos(beat),sin(beat)*wag+turn,0)
+ tail_middle.rotation = Vector3(.78-.34*pitch,sin(beat-.78)*wag*.45,0)
+ tail_tip.rotation = Vector3(.34-.24*pitch,sin(beat-1.42)*wag*.36,0)
 
 func _sync_control_bones() -> void:
  for index in controls.size():

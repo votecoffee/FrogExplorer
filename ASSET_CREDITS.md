@@ -163,6 +163,8 @@ and the [Missouri Department of Conservation field photographs](https://mdc.mo.g
 The revised Virginia opossum's proportions, guard hairs, ears, and hind paws
 draw on the [Missouri Department of Conservation field guide](https://mdc.mo.gov/discover-nature/field-guide/virginia-opossum)
 and the [U.S. Fish and Wildlife Service photo](https://www.fws.gov/rivers/media/virginia-opossum-tree).
+The optional supplied `virginia_opossum.glb` stays local pending source and
+redistribution terms. The bundled procedural opossum is authored in Godot.
 The downy woodpecker's alternating flaps and folded-wing bounds draw on the
 [Cornell Lab's downy woodpecker life history](https://www.allaboutbirds.org/guide/Downy_Woodpecker/lifehistory).
 
@@ -171,6 +173,8 @@ The pond's painted turtle follows the Midland form documented at
 The staggered shell plates and dark plastron marking draw on the
 [NYSDEC turtle guide](https://extapps.dec.ny.gov/docs/administration_pdf/turtles2.pdf)
 and the [COSEWIC Midland and Eastern painted turtle assessment](https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/midland-eastern-painted-turtle-2018.html).
+The optional supplied `painted-turtle.glb` stays local pending source and
+redistribution terms. The bundled procedural turtle is authored in Godot.
 The other starting pond wildlife took its markings and proportions from the
 [Cornell Lab's black-capped chickadee guide](https://www.allaboutbirds.org/guide/black-capped_chickadee),
 the [National Park Service's common green darner profile](https://www.nps.gov/articles/000/common-green-darner.htm),

@@ -164,7 +164,7 @@ func surface_swimmer() -> bool:
  return swim_tuning.has("tip")
 
 func alternating_paddles() -> bool:
- return surface_swimmer() or profile.id==&"Muskrat" or animal is Retriever
+ return surface_swimmer() or profile.id in [&"Muskrat",&"PaintedTurtle"] or animal is Retriever
 
 func paddle_tips() -> PackedVector3Array:
  if animal is Retriever:
@@ -174,9 +174,7 @@ func paddle_tips() -> PackedVector3Array:
   for foot: Node3D in feet:
    tips.append(foot.to_global(Vector3(signf(foot.position.x)*.03,-.093,.115)))
  elif profile.id==&"PaintedTurtle":
-  for index in [1,3]:
-   var leg: Node3D = feet[index]
-   tips.append(leg.to_global(Vector3(signf(leg.position.x)*.093,-.020,.022)))
+  return Pond.turtle_paddle_tips(animal)
  elif profile.id==&"Muskrat":
   for index in [1,3]:
    var leg: Node3D = feet[index]
@@ -228,6 +226,9 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    var rest: Dictionary = pivots[part]
    var leg_pitch := lerpf(.88,-.20,flight_pose.w) if flying else stroke*(.81 if swimming else .48)-(.32 if jumping else .0)
    part.rotation = rest.rotation+Vector3(leg_pitch,0,.30*stroke*signf(part.position.x) if swimming else .0)
+   if profile.id==&"Opossum":
+    var footfall := fposmod((angle+PI*.52)/TAU,1.0)
+    Land.pose_opossum_paw(rig.paws[index],index%2==0,smoothstep(.61,1.0,footfall),stride)
   else:_jointed_leg(part,angle,stride,flying,flight_pose.w)
  for index in wings.size():
   var wing: Node3D = wings[index]
@@ -262,7 +263,7 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   tail.rotation = rest.rotation+Vector3(.06*sin(beat),sin(phase)*stride*.29+.26*gesture,0)
   if profile.id==&"Opossum":
    tail.rotation.y = .12*sin(phase)*stride+.21*gesture
-   rig.tail_skin.set_shader_parameter("tail_bend",.17+.39*sin(phase-.76)*stride)
+   Land.pose_opossum_tail(rig,.17+.39*sin(phase-.76)*stride)
  if profile.id==&"Muskrat":
   _pose_muskrat(mode=="SWIM",movement,swim_pose,delta)
  elif not swim_tuning.is_empty():
@@ -314,6 +315,8 @@ func _pose_aquatic(swimming: bool, movement: Vector3, stroke: Vector3, delta: fl
  if not swimming:
   paddle_effort=0.0
   for foot: Node3D in feet:foot.position=pivots[foot].position
+  if profile.id==&"PaintedTurtle":
+   Pond.pose_turtle_strokes(animal,0.0,0.0,0.0,true)
   return
  var phase_angle := stroke.x*TAU
  var target_effort := stroke.y if surface else maxf(stroke.y,clampf(absf(movement.y)*1.7,0.0,1.0))
@@ -330,12 +333,10 @@ func _pose_aquatic(swimming: bool, movement: Vector3, stroke: Vector3, delta: fl
    var recovery := maxf(-sin(angle),0.0)*paddle_effort
    foot.position = pivots[foot].position+Vector3(0,.026*recovery,-.047*reach-.058*stroke.z)
    foot.rotation = pivots[foot].rotation+Vector3(.62*reach-.24*stroke.z,0,.48*recovery*signf(foot.position.x))
- else:
-  for index in feet.size():
-   var leg: Node3D = feet[index]
-   var side := signf(leg.position.x)
-   var angle := phase_angle+(PI if side>0.0 else 0.0)+float(index%2)*1.14
-   leg.rotation = pivots[leg].rotation+Vector3(0,side*(.14-.64*cos(angle)*paddle_effort),side*(.10+.26*sin(angle)*paddle_effort))
+ elif profile.id==&"PaintedTurtle":
+  var dive_pitch := clampf(movement.y*.28,-.24,.22)
+  animal.rotation.x = dive_pitch+.025*cos(phase_angle*2.0)*paddle_effort
+  Pond.pose_turtle_strokes(animal,phase_angle,paddle_effort,smoothstep(.0,.55,-movement.y))
 
 func _heron_neck(tuck: float) -> void:
  var neck: Node3D = rig.neck
