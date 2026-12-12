@@ -172,5 +172,32 @@
         "evidence": 3
       }
     ]
+  },
+  {
+    "id": "story-a-goat-in-the-snow",
+    "title": "A Goat in the Snow",
+    "focus": "Long O with OA and OW",
+    "sentences": [
+      "Snow fell on the road.",
+      "A goat stood by the gate.",
+      "Jo put on a coat to show the goat the way.",
+      "The goat took slow steps to the shed."
+    ],
+    "questions": [
+      {
+        "prompt": "What did Jo put on?",
+        "choices": ["A coat", "A hat", "A boot"],
+        "answer": "A coat",
+        "hint": "Reread the sentence that starts with Jo.",
+        "evidence": 2
+      },
+      {
+        "prompt": "Where did the goat go?",
+        "choices": ["To the shed", "To the pond", "To the dock"],
+        "answer": "To the shed",
+        "hint": "Follow the goat's steps in the last sentence.",
+        "evidence": 3
+      }
+    ]
   }
 ]

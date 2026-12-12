@@ -118,7 +118,7 @@ func check_sound_box_data(curriculum) -> void:
    consistent = consistent and task.phones.size() == task.spelling.size()
    consistent = consistent and "".join(task.spelling) + str(task.silent) == task.word
    exercises[task.word] = task
- check(playable == 36 and consistent, "All 36 sound-box prompts map each phoneme to one spelling group")
+ check(playable == 42 and consistent, "All 42 sound-box prompts map each phoneme to one spelling group")
  check(exercises.get("shop", {}).get("spelling") == ["sh", "o", "p"]
   and exercises.get("thick", {}).get("spelling") == ["th", "i", "ck"],
   "SH, TH and CK use one box per sound")
@@ -130,7 +130,7 @@ func check_speaking_data(curriculum) -> void:
  var expected := [
   ["æ", "æ", "æ"], ["ɪ", "ɪ", "ɪ"], ["ɑ", "ɑ", "ɑ"], ["ʌ", "ʌ", "ʌ"], ["ɛ", "ɛ", "ɛ"],
   ["ʃ", "ʃ", "ʃ"], ["tʃ", "tʃ", "tʃ"], ["θ", "θ", "θ"], ["f l", "s l", "f ɹ"],
-  ["eɪ", "oʊ", "aɪ"], ["eɪ", "eɪ", "eɪ"], ["eɪ", "eɪ", "eɪ"]
+  ["eɪ", "oʊ", "aɪ"], ["eɪ", "eɪ", "eɪ"], ["eɪ", "eɪ", "eɪ"], ["oʊ", "oʊ", "oʊ"], ["oʊ", "oʊ", "oʊ"]
  ]
  var valid := true
  for index in curriculum.lessons.size():
@@ -144,7 +144,7 @@ func check_speaking_data(curriculum) -> void:
    sounds.append(" ".join(targets))
    valid = valid and not str(task.cue).is_empty() and ResourceLoader.exists(Curriculum.audio_path(task.word))
   valid = valid and sounds == expected[index]
- check(valid, "All 36 speaking prompts have recordings, cues, and the intended target sounds")
+ check(valid, "All 42 speaking prompts have recordings, cues, and the intended target sounds")
 
 func check_sound_practice(panel: Control, path: String) -> void:
  var save_hash := FileAccess.get_sha256(path)
@@ -321,7 +321,7 @@ func check_vowel_sort(panel: Control, path: String) -> void:
  journal.set_practice_goal("long-a-ai", "dictation", 1)
  panel.journal = journal
  panel.open_station("arcade")
- click(panel, "Vowel Team Sort")
+ click(panel, "Vowel Team Sort · AI or AY")
  var tasks: Array[Dictionary] = panel.round_questions
  var word_teams := {"paint":"AI", "train":"AI", "stain":"AI", "drain":"AI",
   "stay":"AY", "day":"AY", "say":"AY", "pay":"AY"}
@@ -354,13 +354,13 @@ func check_vowel_sort(panel: Control, path: String) -> void:
  for index in range(2, tasks.size()):
   click(panel, tasks[index].answer)
   click(panel, "Continue")
- var record := journal.record(Curriculum.SORT_TOPIC.id)
+ var record := journal.record("sort-long-a")
  check(record.total == 8 and record.correct == 7 and record.independent == 6 and journal.fireflies == 0
   and journal.record("long-a-ai").is_empty() and journal.practice_goal.completed == 0,
   "A finished sort tracks successes, skips and first tries separately from lesson rewards and goals")
  var reload := Journal.new()
  reload.load_from(sort_save)
- check(reload.record(Curriculum.SORT_TOPIC.id) == JSON.parse_string(JSON.stringify(record))
+ check(reload.record("sort-long-a") == JSON.parse_string(JSON.stringify(record))
   and reload.recent_rounds.size() == 1 and reload.recent_rounds[0].activity == "sort",
   "The scored sort and its history survive opening the saved journal")
  var result := PracticeExport.write(sort_save + "-exports", panel.curriculum, reload, 1760000000)
@@ -376,12 +376,63 @@ func check_vowel_sort(panel: Control, path: String) -> void:
  click(panel, "Back to Practice Arcade")
  check(panel.mode == "arcade", "Finishing from the Arcade offers a return to the Arcade")
  panel._introduction(11)
- click(panel, "Vowel Team Sort")
+ click(panel, "Vowel Team Sort · AI or AY")
  var hash := FileAccess.get_sha256(sort_save)
  click(panel, "Skip")
  await key(KEY_ESCAPE)
  check(panel.section_title.text.ends_with("AY vowel team") and FileAccess.get_sha256(sort_save) == hash,
   "Leaving a partial sort returns to the originating lesson with the save untouched")
+ panel.journal = saved
+
+func check_long_o(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var journal := Journal.new()
+ var sort_save := path + ".sort"
+ journal.load_from(sort_save)
+ var long_a := journal.record("sort-long-a").duplicate(true)
+ panel.journal = journal
+ panel.open_station("arcade")
+ check(find_button(panel, "Vowel Team Sort · AI or AY") != null and find_button(panel, "Vowel Team Sort · OA or OW") != null,
+  "The Arcade offers the original long-A sort and the new long-O sort separately")
+ var ow: int = panel.curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == "long-o-ow")
+ panel._introduction(ow)
+ click(panel, "Vowel Team Sort · OA or OW")
+ var words := {"coat":"OA", "goat":"OA", "soap":"OA", "float":"OA", "low":"OW", "show":"OW", "mow":"OW", "slow":"OW"}
+ var tasks: Array[Dictionary] = panel.round_questions
+ var valid := tasks.size() == words.size()
+ for task: Dictionary in tasks:
+  valid = valid and task.choices == ["OA", "OW"] and words.get(task.word) == task.answer
+  valid = valid and ResourceLoader.exists(Curriculum.audio_path(task.word))
+  words.erase(task.word)
+ check(valid and words.is_empty(), "The long-O sort has eight distinct words, including float and slow, with bundled audio")
+ for task: Dictionary in tasks:
+  click(panel, task.answer)
+  if task.word == "slow":
+   var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+   check(panel.feedback.text == "The word ends with long O."
+    and labels.any(func(label: Label) -> bool: return label.text == "/oʊ/"),
+    "The OW reveal highlights long O and explains its position")
+  click(panel, "Continue")
+ var reload := Journal.new()
+ reload.load_from(sort_save)
+ check(not long_a.is_empty() and reload.record("sort-long-a") == long_a
+  and int(reload.record("sort-long-o").get("independent", 0)) == 8
+  and reload.recent_rounds[0].topic == "sort-long-o" and reload.recent_rounds[1].topic == "sort-long-a",
+  "Both sorts retain separate progress and history in the same journal")
+ click(panel, "Back to lesson")
+ check(panel.section_title.text.ends_with("OW vowel team"), "The long-O sort returns to the originating OW lesson")
+ click(panel, "Read A Goat in the Snow")
+ check(panel.story_lines.size() == 4 and not panel.audio_reference.playing,
+  "The long-O passage opens with reading time before narration")
+ click(panel, "Hear story")
+ check(panel.audio_reference.stream.resource_path.ends_with("/story-a-goat-in-the-snow.wav"),
+  "The long-O passage plays its own bundled narration")
+ click(panel, "Answer questions")
+ for answer in ["A coat", "To the shed"]:
+  click(panel, answer)
+  click(panel, "Continue")
+ check(journal.record("story-a-goat-in-the-snow").get("correct", 0) == 2,
+  "The two new story questions record comprehension practice")
  panel.journal = saved
 
 func check_review_schedule(panel: Control) -> void:
@@ -874,7 +925,7 @@ func check_csv_export(panel: Control, path: String) -> void:
  var totals_path := folder.path_join(PracticeExport.TOTALS_FILE)
  var totals := read_csv(totals_path)
  var rounds := read_csv(folder.path_join(PracticeExport.ROUNDS_FILE))
- check(totals.size() == 23 and totals.all(func(row: PackedStringArray) -> bool: return row.size() == 13),
+ check(totals.size() == 27 and totals.all(func(row: PackedStringArray) -> bool: return row.size() == 13),
   "The UTF-8 totals CSV includes every pattern, story and syllable set with a fixed-width schema")
  check(totals.any(func(row: PackedStringArray) -> bool:
   return row.size() == 13 and row[1] == "short-a" and row[3] == "true" and row[12].ends_with("Z")),
@@ -1021,7 +1072,7 @@ func check_dictation(panel: Control) -> void:
    complete = complete and task.kind == "dictation" and ResourceLoader.exists(Curriculum.audio_path(task.word))
    var hint_words: PackedStringArray = task.hint.to_lower().replace(".", "").replace(",", "").split(" ")
    complete = complete and task.word not in hint_words and not task.has("choices")
- check(playable == 36 and complete, "All twelve patterns have three playable dictation prompts with answer-free hints")
+ check(playable == 42 and complete, "All fourteen patterns have three playable dictation prompts with answer-free hints")
  panel.open_station("arcade")
  var picker: OptionButton = panel.body.find_children("*", "OptionButton", true, false)[0]
  var index: int = panel.curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == "short-i")
@@ -1108,7 +1159,7 @@ func check_decoding(panel: Control) -> void:
    valid = valid and panel.curriculum.sounds(task.word).is_empty()
    valid = valid and ResourceLoader.exists(Curriculum.audio_path(task.word))
    unique[task.word] = true
- check(valid and unique.size() == 24, "All twelve patterns include two decoding prompts with distinct bundled clips")
+ check(valid and unique.size() == 28, "All fourteen patterns include two decoding prompts with distinct bundled clips")
  panel.open_station("arcade")
  var picker: OptionButton = panel.body.find_children("*", "OptionButton", true, false)[0]
  var index: int = panel.curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == "silent-e")
@@ -1430,7 +1481,7 @@ func check_world_forge(panel: Control) -> void:
  var supported := true
  for index in panel.curriculum.lessons.size():
   supported = supported and forge.supports(panel.curriculum.questions("forge", index))
- check(supported, "The Forge courtyard supports all twelve lesson tile banks")
+ check(supported, "The Forge courtyard supports all fourteen lesson tile banks")
  panel.open_station("arcade")
  choose_crossing_pattern(panel, 0)
  var prior_total := int(panel.journal.record("short-a").total)
@@ -1747,8 +1798,8 @@ func run() -> void:
  var curriculum := Curriculum.new()
  check_sound_box_data(curriculum)
  check_speaking_data(curriculum)
- check(curriculum.starter_lessons.size() == 10 and curriculum.lessons.size() == 12,
-  "The original ten starter lessons and both vowel-team lessons are available")
+ check(curriculum.starter_lessons.size() == 10 and curriculum.lessons.size() == 14,
+  "The original ten starter lessons and four vowel-team lessons are available")
  var good_audio := true
  var valid_words := true
  for lesson: Dictionary in curriculum.lessons:
@@ -1840,6 +1891,7 @@ func run() -> void:
  await check_attempt_comparison(panel, path)
  check_vowel_teams(panel)
  await check_vowel_sort(panel, path)
+ check_long_o(panel, path)
  check(panel.journal.recent_rounds.size() == 2, "Only the two finished lessons appear after the listening check")
  await check_review_schedule(panel)
  var due: int = panel.journal.record("short-a").due

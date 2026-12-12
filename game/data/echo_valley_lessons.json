@@ -1,5 +1,9 @@
 {
   "starter_count": 10,
+  "sort_sets": [
+    {"id":"sort-long-a", "title":"AI or AY", "vowel":"long A", "sound":"eɪ", "teams":["ai", "ay"]},
+    {"id":"sort-long-o", "title":"OA or OW", "vowel":"long O", "sound":"oʊ", "teams":["oa", "ow"]}
+  ],
   "lessons": [
     {
       "id": "short-a",
@@ -160,7 +164,7 @@
       "example": "rain",
       "speaking": {"focus":[2],"cue":"Let your tongue glide up as you say long a. Say one vowel sound for both letters."},
       "dictation_hint": "Listen for long a before the last consonant. Which team did you learn for that position?",
-      "sort": {"team":"ai","transfer":["p","ai","n","t"]},
+      "sort": {"set":"sort-long-a","team":"ai","transfer":["p","ai","n","t"]},
       "story": "story-rain-at-the-bay",
       "practice": [
         ["train","tray",["t","r","ai","n"]],
@@ -176,12 +180,44 @@
       "example": "play",
       "speaking": {"focus":[1],"cue":"Let your tongue glide up as you say long a. Keep the vowel going to the end of the word."},
       "dictation_hint": "Listen for long a at the end of the word. Which team did you learn for that position?",
-      "sort": {"team":"ay","transfer":["s","t","ay"]},
+      "sort": {"set":"sort-long-a","team":"ay","transfer":["s","t","ay"]},
       "story": "story-rain-at-the-bay",
       "practice": [
         ["day","die",["d","ay"]],
         ["say","saw",["s","ay"]],
         ["pay","pie",["p","ay"]]
+      ]
+    },
+    {
+      "id": "long-o-oa",
+      "title": "OA vowel team",
+      "unit": "Vowel teams",
+      "rule": "Say boat. The letters oa spell one sound, long o /oʊ/. In boat and coat, a consonant follows the vowel team.",
+      "example": "boat",
+      "speaking": {"focus":[1],"cue":"Round your lips and let the vowel glide. Use one sound for both letters."},
+      "dictation_hint": "Listen for long o before the last consonant. Which team did you learn for that position?",
+      "sort": {"set":"sort-long-o","team":"oa","transfer":["f","l","oa","t"]},
+      "story": "story-a-goat-in-the-snow",
+      "practice": [
+        ["coat","cot",["c","oa","t"]],
+        ["goat","got",["g","oa","t"]],
+        ["soap","sip",["s","oa","p"]]
+      ]
+    },
+    {
+      "id": "long-o-ow",
+      "title": "OW vowel team",
+      "unit": "Vowel teams",
+      "rule": "Say snow. The letters ow spell long o /oʊ/ at the end of snow and show. The same letters can spell a different sound in words like cow.",
+      "example": "snow",
+      "speaking": {"focus":[1],"cue":"Round your lips and let the vowel glide all the way to the end of the word."},
+      "dictation_hint": "Listen for long o at the end of the word. Which team did you learn for that position?",
+      "sort": {"set":"sort-long-o","team":"ow","transfer":["s","l","ow"]},
+      "story": "story-a-goat-in-the-snow",
+      "practice": [
+        ["low","law",["l","ow"]],
+        ["show","shoe",["sh","ow"]],
+        ["mow","moo",["m","ow"]]
       ]
     }
   ]

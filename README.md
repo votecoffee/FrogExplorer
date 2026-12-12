@@ -369,16 +369,16 @@ In **Echo Valley**, use **F5 / A** anywhere for quick access. At a station's
 porch the same button opens that station directly. Use the arrows or D-pad
 to move between controls, **Enter / A** to select, **L / Y** to replay the
 current word during an exercise, and **Esc / B** to go back.
-The Learning Center offers ten starter lessons, two vowel-team lessons,
+The Learning Center offers ten starter lessons, four vowel-team lessons,
 and spaced review. Lessons, checkpoints, and firefly rewards save locally.
-Under **Browse lessons**, choose **AI vowel team** or **AY vowel team** to
-practice two spellings of long A. Both lessons link to **Rain at the Bay**,
-a read-aloud story with comprehension questions. You can also find it in
-the Practice Arcade's Story Trail.
-Choose **Vowel Team Sort · AI or AY** from either lesson or the Practice
-Arcade. Press **L / Y** to hear each word, then choose **AI** or **AY**.
-A correct choice shows the spelling and explains where you heard long A.
-The eight-word round saves its own results in **Recent practice**.
+Under **Browse lessons**, practice **AI** and **AY** for long A or **OA**
+and **OW** for long O. The lessons link to **Rain at the Bay** and **A Goat
+in the Snow**, with optional narration and comprehension questions. Both
+stories are also available in the Practice Arcade's Story Trail.
+Choose a **Vowel Team Sort** from either lesson pair or the Practice
+Arcade. Press **L / Y** to hear each word, then choose its vowel team. A
+correct choice shows the spelling and the vowel's position. Each eight-word
+round saves under its own long-A or long-O entry in **Recent practice**.
 Open a lesson and choose **Say the sound** for three self-paced speaking
 prompts. Say the highlighted sound and the whole word, then use **L / Y**
 to hear the reference. This practice works without a microphone.
