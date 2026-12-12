@@ -157,10 +157,12 @@ func _group(index: int) -> String:
 func _highlight() -> void:
  for index in buttons.size():
   buttons[index].set_pressed_no_signal(index==selected)
- var flight := ""
+ var controls := ""
  if _group(selected)=="Bird":
-  flight="   •   X / Space takes off or lands · right stick / I and K control altitude"
- summary.text=FrogPilot.character_label(selected)+flight
+  controls="   •   X / Space takes off or lands · right stick / I and K control altitude"
+ elif selected>=FrogPilot.SPECIES.size() and FrogPilot.Wildlife.ROSTER[selected-FrogPilot.SPECIES.size()].id==&"GoldenRetriever":
+  controls="   •   A / V barks · Y / F sniffs · B / G play bows"
+ summary.text=FrogPilot.character_label(selected)+controls
  _reveal_selection.call_deferred()
  _queue_preview()
 

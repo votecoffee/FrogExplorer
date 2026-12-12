@@ -26,7 +26,7 @@ const ANIMAL_NAMES := {
  "Ant":"Ant", "RolyPoly":"Pill bug", "Earthworm":"Earthworm", "LunaMoth":"Luna moth",
  "MonarchButterfly":"Monarch butterfly", "WhiteTailedDeer":"White-tailed deer",
  "EasternCottontail":"Eastern cottontail", "BeltedKingfisher":"Belted kingfisher",
- "GreenFrog":"Green frog", "GreenFrogSpawn":"Green frog", "Fly":"Fly"
+ "GreenFrog":"Green frog", "GreenFrogSpawn":"Green frog", "GoldenRetriever":"Golden retriever", "Fly":"Fly"
 }
 const FUNGUS_NAMES := {
  &"TurkeyTail":"Turkey tail", &"OysterMushroom":"Oyster mushroom",

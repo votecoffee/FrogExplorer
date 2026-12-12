@@ -61,7 +61,9 @@ func run() -> void:
   check(ready,
    "Playable model loads for "+FrogPilot.character_label(index))
   seen[FrogPilot.Wildlife.ROSTER[offset].id] = index
- check(seen.size()==16,"The roster includes all 16 mammal, reptile, amphibian and bird NPC species")
+ check(seen.size()==17,"The roster includes the 16 woodland animals and the golden retriever")
+ game.choose_character(game,seen[&"GoldenRetriever"])
+ await check_retriever(pilot)
  game.choose_character(game,seen[&"WhiteTailedDeer"])
  pilot.reset_position()
  await wait(.18)
@@ -161,6 +163,52 @@ func run() -> void:
  DirAccess.make_dir_recursive_absolute(path.get_base_dir())
  FileAccess.open(path,FileAccess.WRITE).store_string(JSON.stringify({"checks":checks,"failures":failures}, " "))
  await game.shutdown(0 if failures.is_empty() else 1)
+
+func check_retriever(pilot: FrogPilot) -> void:
+ pilot.reset_position()
+ await wait(.23)
+ var avatar := pilot.animal_avatar
+ var dog := avatar.animal as FrogPilot.Wildlife.Retriever
+ check(dog!=null and dog.legs.size()==4 and dog.ears.size()==2 and pilot.sound.stream!=null,
+  "The retriever loads its four articulated legs, drop ears and bark")
+ if not dog:return
+ var start := pilot.position
+ var initial_gait := dog.gait
+ key(KEY_W)
+ await wait(.78)
+ key(KEY_W,false)
+ check(pilot.position.distance_to(start)>.13 and not is_equal_approx(dog.gait,initial_gait),
+  "The retriever moves and cycles its gait with the normal movement controls")
+ pilot.reset_position()
+ await wait(.23)
+ key(KEY_V);key(KEY_V,false)
+ await wait(.09)
+ check(pilot.action_name=="Wildlife_Call" and pilot.sound.playing and dog.jaw.rotation.x<-.20,
+  "V triggers the retriever's bark and opens its jaw")
+ await wait(.42)
+ key(KEY_F);key(KEY_F,false)
+ await wait(.19)
+ check(dog.head.rotation.x<-.18 and pilot.fly_target()==-1,
+  "F makes the retriever sniff")
+ await wait(.31)
+ key(KEY_G);key(KEY_G,false)
+ await wait(.30)
+ check(dog.body.rotation.x<-.23,"G lowers the retriever's chest in a play bow")
+ await wait(.64)
+ var ground := pilot.position.y
+ key(KEY_SPACE);key(KEY_SPACE,false)
+ await wait(.20)
+ check(pilot.position.y>ground+.12 and not pilot.is_on_floor() and dog.legs[0].paw.position.y>.10,
+  "The retriever jumps and tucks its forepaws")
+ pilot.reset_position()
+ var surface := pilot.woodland.water_level_at(0,0)
+ pilot.position=Vector3(0,surface-.20,0)
+ pilot.velocity=Vector3.ZERO
+ key(KEY_K);key(KEY_W)
+ await wait(.72)
+ key(KEY_K,false);key(KEY_W,false)
+ check(pilot.mode=="SWIM" and pilot.position.y>surface-.16 and dog.paddling>.35 and avatar.paddle_tips().size()==2,
+  "The retriever paddles at the surface with its forepaws")
 
 func check_muskrat(pilot: FrogPilot) -> void:
  var rat := pilot.animal_avatar

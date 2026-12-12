@@ -8,12 +8,14 @@ const Visitors = preload("res://scripts/woodland_visitors.gd")
 const Edge = preload("res://scripts/woodland_edge_fauna.gd")
 const FrogLife = preload("res://scripts/pond_frog_life.gd")
 const BirdFlight = preload("res://scripts/bird_flight.gd")
+const Retriever = preload("res://scripts/golden_retriever.gd")
 
 const SWIM_TUNING := {
  &"Muskrat":{"speed":1.18,"accel":2.7,"drag":1.65,"draft":.088,"waterline":.034,"cycle":.47},
  &"Duck":{"speed":.96,"accel":2.6,"drag":1.75,"draft":.09,"waterline":.047,"cycle":.37,"tip":1.08,"reach":.12},
  &"Goose":{"speed":1.08,"accel":1.85,"drag":1.25,"draft":.11,"waterline":.061,"cycle":.49,"tip":.42,"reach":.91},
  &"PaintedTurtle":{"speed":.55,"accel":1.45,"drag":2.25,"draft":.085,"waterline":.040,"cycle":.34},
+ &"GoldenRetriever":{"speed":1.01,"accel":2.5,"drag":1.9,"draft":.09,"waterline":.365,"cycle":.43,"surface_only":true},
 }
 
 const ROSTER := [
@@ -32,7 +34,9 @@ const ROSTER := [
  {"id":&"Goose","group":"Bird","scale":.64,"speed":1.26},
  {"id":&"GreatBlueHeron","group":"Bird","scale":.49,"speed":.87},
  {"id":&"Woodpecker","group":"Bird","scale":1.40,"speed":.88,"climbs":true},
- {"id":&"BeltedKingfisher","group":"Bird","scale":1.03,"speed":1.05}
+ {"id":&"BeltedKingfisher","group":"Bird","scale":1.03,"speed":1.05},
+ {"id":&"GoldenRetriever","group":"Mammal","scale":.66,"speed":1.72,"call":"retriever_bark.tres",
+  "play_duration":Retriever.PLAY_DURATION},
 ]
 
 var profile: Dictionary
@@ -93,9 +97,14 @@ func configure(index: int) -> void:
    rig.head = rig.face
    rig.tail.hide()
    rig.body.scale = Vector3(1.19,.94,1.08)
+  &"GoldenRetriever":
+   var dog := Retriever.new()
+   dog.build_model()
+   rig = {"node":dog,"head":dog.head,"tail":dog.tail}
  animal = rig.node
- builder.remove_child(animal)
- builder.free()
+ if builder:
+  builder.remove_child(animal)
+  builder.free()
  add_child(animal)
  var bounds := _mesh_bounds(animal,Transform3D.IDENTITY)
  animal.scale *= float(profile.scale)
@@ -155,9 +164,11 @@ func surface_swimmer() -> bool:
  return swim_tuning.has("tip")
 
 func alternating_paddles() -> bool:
- return surface_swimmer() or profile.id==&"Muskrat"
+ return surface_swimmer() or profile.id==&"Muskrat" or animal is Retriever
 
 func paddle_tips() -> PackedVector3Array:
+ if animal is Retriever:
+  return animal.fore_paw_tips()
  var tips := PackedVector3Array()
  if surface_swimmer():
   for foot: Node3D in feet:
@@ -177,6 +188,11 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
  var flying := mode=="FLY"
  var swimming := mode=="SWIM" or (mode=="WADE" and swim_tuning.is_empty())
  var jumping := airborne and not swimming and not flying and mode!="CLIMB"
+ if animal is Retriever:
+  animal.position.y = _waterline_height() if swimming else resting_y
+  animal.pose(delta,movement,swimming,jumping,action,remaining,swim_pose)
+  paddle_effort = animal.paddling
+  return
  var climbing := mode=="CLIMB"
  var activity := moving
  if swimming or climbing:activity = maxf(moving,clampf(absf(movement.y)*1.7,0,1))

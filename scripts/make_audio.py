@@ -86,19 +86,47 @@ def save_splash(name, duration, seed, spray_gain, spray_decay, bubbles):
     write_native_stream(name, pcm16(duration, sample))
 
 
+def save_retriever_bark():
+    """Synthesize a short, voiced woof with a rough onset and falling pitch."""
+    noise = random.Random(714)
+    phase = fast = slow = 0.0
+
+    def sample(t):
+        nonlocal phase, fast, slow
+        white = noise.uniform(-1.0, 1.0)
+        fast += .40 * (white - fast)
+        slow += .073 * (white - slow)
+        pitch = 136 + 125 * math.exp(-t / .035) + 17 * math.exp(-((t - .053) / .030) ** 2)
+        phase += math.tau * (pitch + 22 * slow) / rate
+        attack = min(t / .008, 1.0)
+        decay = math.exp(-t / .069) * min((.24 - t) / .030, 1.0)
+        voice = sum(gain * math.sin(phase * harmonic + angle)
+                    for harmonic, gain, angle in [(1, .34, 0), (2, .31, .9), (3, .20, -.6),
+                                                   (4, .099, .5), (6, .075, 1.9), (9, .045, -.4)])
+        grit = (fast - slow) * (.19 + .31 * math.exp(-t / .034))
+        return .86 * attack * decay * (voice + grit)
+
+    write_native_stream("retriever_bark.tres", pcm16(.24, sample))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--pond-splashes", action="store_true", help="Generate only the two splash sounds.")
     mode.add_argument("--pond-recordings", type=Path, help="Convert the three credited pond field recordings.")
+    mode.add_argument("--retriever-bark", action="store_true", help="Generate only the golden retriever's bark.")
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg executable for pond recording conversion.")
     args = parser.parse_args()
+    if args.retriever_bark:
+        save_retriever_bark()
+        return
     if args.pond_recordings:
         pond_recordings(args.pond_recordings, args.ffmpeg)
         return
     if not args.pond_splashes:
         save("croak.wav", 0.70, croak)
         save("woodland.wav", 20, woodland)
+        save_retriever_bark()
     save_splash("pond_plip.tres", 0.19, 704, 0.43, 0.025, [
         (0.002, 610, 0.014, 0.36),
         (0.033, 915, 0.013, 0.12),

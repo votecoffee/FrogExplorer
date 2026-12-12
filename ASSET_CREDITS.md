@@ -79,6 +79,10 @@ for [white-tailed deer](https://mdc.mo.gov/discover-nature/field-guide/white-tai
 and [belted kingfisher](https://www.allaboutbirds.org/guide/Belted_Kingfisher/lifehistory).
 The revised doe silhouette also uses a [U.S. Fish and Wildlife Service field photo](https://www.fws.gov/media/white-tailed-deer-16).
 
+The playable golden retriever is an original procedural model and rig. The
+coat, head and limb proportions use the [Golden Retriever Club of America breed standard](https://grca.org/about-grca/akc-breed-standard/).
+The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
+
 The new woodland visitors use authored models or procedural sprites. References
 for those designs and behaviors include the [Cornell Lab of Ornithology's great
 blue heron guide](https://www.allaboutbirds.org/guide/GREAT_BLUE_HERON/id),

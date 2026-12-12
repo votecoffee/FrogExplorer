@@ -192,11 +192,13 @@ Linux equivalents are `--host 24970` and `--join 192.168.1.20:24970`.
 In menus, use the left stick/D-pad or arrows to select, **A / Enter** to activate and **B / Escape** to close.
 
 **LB / Tab / Q** opens a scrollable grid with six frogs and toads plus
-16 woodland animals. The additional roster includes the gray squirrel,
+16 woodland animals and a golden retriever. The woodland roster includes the gray squirrel,
 muskrat, opossum, chipmunk, white-tailed deer, and eastern cottontail;
 painted turtle and black rat snake; spotted salamander and adult green
 frog; and chickadee, mallard, Canada goose, great blue heron, downy
 woodpecker, and belted kingfisher. Each player chooses their own character.
+The golden retriever walks, trots, jumps and paddles at the water's surface.
+Press **A / V** to bark, **Y / F** to sniff, or **B / G** for a play bow.
 Birds use **X / Space** to take off. Steer with the left stick or movement
 keys and use the right stick up/down or **I / K** to change altitude.
 Release the movement controls to glide. Press **X / Space** again for a

@@ -346,7 +346,10 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
  var warp=bool(r.get("needs_warp",true));r.needs_warp=false
  var changed_tree=p.tree_index!=int(data.tree_index)
  p.heading=float(data.heading);p.climb_angle=float(data.climb_angle);p.tree_index=int(data.tree_index)
+ var wildlife_call: bool = str(data.action_name)=="Wildlife_Call" and float(data.action_timer)>0.0 and (
+  p.action_name!="Wildlife_Call" or p.action_timer<=0.0 or float(data.action_timer)>p.action_timer+.10)
  p.action_timer=float(data.action_timer);p.action_name=str(data.action_name);p.flies_caught=int(data.flies)
+ if wildlife_call and p.animal_avatar and p.sound.stream:p.sound.play()
  rides.replicate(data,delta,warp)
  var travel_weight=1-exp(-delta*18)
  var snap_position=warp

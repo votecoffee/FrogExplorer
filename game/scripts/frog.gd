@@ -288,7 +288,10 @@ func select_character(index: int) -> void:
  if mode=="CLIMB" and not animal_avatar.profile.get("climbs",false):_leave_tree()
  if mode=="FLY" and not animal_avatar.flight_capable():mode="LAND"
  _clear_jump();_clear_catch()
- sound.stop();sound.stream=null
+ sound.stop()
+ var call_file: String = animal_avatar.profile.get("call","")
+ sound.stream=load("res://assets/audio/"+call_file) if not call_file.is_empty() else null
+ sound.pitch_scale=1.0
  action_name="";action_timer=0
  _play("Living_Idle")
  event_occurred.emit("frog_switched",{"species":character_name()})
@@ -586,7 +589,8 @@ func request_action(action):
  if action_timer>0 and not (action_name in ["Water_Entry","Shore_Exit"]):return
  if animal_avatar and action in ["catch_fly","croak","silly"]:
   action_name={"catch_fly":"Wildlife_Feed","croak":"Wildlife_Call","silly":"Wildlife_Play"}[action]
-  action_timer=.45
+  action_timer=float(animal_avatar.profile.get("play_duration",.45)) if action=="silly" else .45
+  if action=="croak" and sound.stream:sound.play()
   if action=="catch_fly":
    var target := fly_target()
    if target>=0 and woodland.catch_fly(target):
@@ -768,7 +772,7 @@ func _tongue_origin()->Vector3:
 
 func fly_target()->int:
  if animal_avatar:
-  if animal_avatar.profile.id in [&"WhiteTailedDeer",&"EasternCottontail",&"Goose"]:return -1
+  if animal_avatar.profile.id in [&"WhiteTailedDeer",&"EasternCottontail",&"Goose",&"GoldenRetriever"]:return -1
   return woodland.nearest_fly(animal_avatar.camera_eye(),.42*metrics.factor,[get_rid()])
  return woodland.nearest_fly(_tongue_origin(),metrics.tongue_range(),[get_rid()])
 
@@ -1016,7 +1020,7 @@ func _physics_process(delta):
  var swim_jump_rise_attempt=false
  var dive_speed=SWIM_VERTICAL_SPEED*size
  if mode=="SWIM":
-  var up=0.0 if waterfowl else swim_input
+  var up=0.0 if waterfowl or aquatic.get("surface_only",false) else swim_input
   if swim_jump_pending:up=dive_speed
   swim_depth_input=swim_jump_pending or absf(up)>=(.02 if remote else .02*size)
   velocity.y=_swim_vertical_velocity(up,swim_depth_input,water_depth,delta,float(aquatic.get("draft",SWIM_FLOAT_DEPTH)))
