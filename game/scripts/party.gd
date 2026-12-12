@@ -46,6 +46,7 @@ func tell(text:String):
  message=text;notice_time=4;game.hud.toast(text)
 
 func _input(event):
+ if game.game_menu and game.game_menu.visible:return
  if game.player_menu and game.player_menu.visible:return
  if game.activities and game.activities.editor_open():return
  if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F4:
@@ -195,11 +196,11 @@ func _process(delta):
    r.slot.hud.update_encounter(delta,r.slot.pilot,can_observe)
  for view in panels:
   var r=view.record;var slot=r.slot;var p=slot.pilot
-  var legend="X jump / flight · Y feed · A react · B play\nLB characters · RB camera · L3 trigger mode\nStart help · F4 multiplayer"
-  if slot.controls.device<0 and slot.controls.keyboard_enabled:legend="WASD move · Space jump / flight · F feed\nTab characters · C camera · +/- size · F3 rides\n1 balloon · 2 car · I/K altitude · J/L strafe\nEsc help · F4 multiplayer"
+  var legend="X jump / flight · Y feed · A react · B play\nLB characters · RB camera · L3 trigger mode\nStart menu"
+  if slot.controls.device<0 and slot.controls.keyboard_enabled:legend="Esc Menu · F1 Controls"
   var mode="Rising to jump" if p.swim_jump_pending else p.mode
   view.label.text="P%d · %s\n%s\n%s · %s · %.2fx\n%s\nFlies %d · %s\n\n%s"%[r.index+1,p.character_name(),slot.controls.device_name,mode,ExplorerCamera.NAMES[slot.camera_rig.view_mode],p.metrics.factor,game.travel.place(game.travel.current_id).get("name",""),p.flies_caught,("LT balloon / RT car" if slot.rides.enabled else "LT grow / RT shrink"),slot.hud.notice_label.text if slot.hud.toast_time>0 else (message if notice_time>0 else legend)]
-  if p.paused:view.label.text+="\n\nPAUSED · Start resumes\nLeft stick move / climb\nRight stick strafe / swim / balloon altitude"
+  if p.paused:view.label.text+="\n\nPaused"
   view.encounter.text = slot.hud.encounter_label.text
   view.encounter.visible = slot.hud.encounter_label.visible
  status_label.text=lan.status+"\n%d local · %d frogs in this place\n%s"%[local_records().size(),records.size(),message]

@@ -252,7 +252,6 @@ func route_local(slot):
  c.travel_requests.clear();c.size_requests.clear()
  for action in c.drain():
   if action=="next_camera":slot.camera_rig.cycle()
-  elif action=="help":slot.pilot.paused=not slot.pilot.paused;slot.hud.help.visible=slot.pilot.paused
   elif action=="debug":slot.hud.toggle_diagnostics()
   elif action=="mute":AudioServer.set_bus_mute(0,not AudioServer.is_bus_mute(0))
   elif action in ACTIONS and role=="client" and not (party.menu.visible and slot==game):player_action.rpc_id(1,int(r.index),network_epoch,action)

@@ -118,7 +118,7 @@ func run():
  party._connection(43,false);party._connection(42,false);await wait(.2)
  check(party.records.size()==1 and party.panels.is_empty() and game.hud.visible,"Removing extra controllers restores full screen and the standard HUD")
  party._connection(40,false);await wait(.1)
- check(game.controls.device==-1 and game.controls.keyboard_enabled and game.hud.keyboard_legend.visible,"Player 1 disconnect restores the keyboard legend")
+ check(game.controls.device==-1 and game.controls.keyboard_enabled and game.hud.menu_button.visible,"Player 1 disconnect leaves keyboard play and the menu available")
  check(game.controls.move==Vector2.ZERO and game.controls.size_axis==0,"Disconnected inputs cannot leave movement or resizing held")
  await trip("home_woodland_pond")
  await finish()

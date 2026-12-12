@@ -148,7 +148,7 @@ photographs as scenery streams in. Use `.\Start-FrogExplorer.cmd -ImportAssets`
 to rescan other custom assets. If startup stops, the console reports the phase
 and the log path under `state/`.
 
-Use Logitech **F710 or F310 controllers in X mode**. Keep the controller's MODE light off for the normal stick/D-pad arrangement. Keyboard controls work alongside the gamepad; a keyboard legend appears at the bottom right when no controller is detected. **F2** shows detected devices and axes.
+Use Logitech **F710 or F310 controllers in X mode**. Keep the controller's MODE light off for the normal stick/D-pad arrangement. Keyboard controls work alongside the gamepad. **F2** shows detected devices and axes.
 
 Press **Start on each additional controller** to join up to four local frogs. Two players use left/right split screen; three or four use a grid. Each player owns their frog, size, camera and vehicle. Keyboard input belongs to Player 1.
 
@@ -162,6 +162,16 @@ Press **Start on each additional controller** to join up to four local frogs. Tw
 Linux equivalents are `--host 24970` and `--join 192.168.1.20:24970`.
 
 ## Controls
+
+Click **Menu**, press **Esc**, or press **Start** on your assigned controller.
+Choose **Travel** to browse places, pick a random destination, or return to
+Woodland Pond. The menu also opens **Players & saves**, **Characters**, and
+**Rides & size**, and shows shortcuts beside the actions they trigger.
+
+Open the scrollable **Controls** popup from the menu or press **F1** while
+exploring. Scroll with the arrow keys, D-pad, or mouse wheel. Page Up and
+Page Down jump by a screen. Echo Valley shows the current trail's bindings
+at the top of the guide.
 
 | Gamepad | Keyboard | Action |
 |---|---|---|
@@ -185,7 +195,8 @@ Linux equivalents are `--host 24970` and `--join 192.168.1.20:24970`.
 | A at an activity | F5 | Start or restart a race, or open the Garden or Echo Valley panel |
 | Select Woodland pond | H | Return home |
 | — | R | Recover at current arrival point |
-| Start | Escape / F1 | Pause/help; extra-controller Start joins |
+| Start | Escape | Game menu; extra-controller Start joins |
+| Menu → Controls | F1 | Scrollable keyboard and gamepad reference |
 | — | F2 | Controller diagnostics and tile coverage map |
 | — | F4 | LAN menu |
 | — | M | Mute |

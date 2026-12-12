@@ -34,6 +34,8 @@ var paused_before_player_menu:=false
 var saved_player_settings:Dictionary={}
 const Activities=preload("res://scripts/activities/activities.gd")
 const CharacterPicker=preload("res://scripts/character_picker.gd")
+const GameMenu=preload("res://scripts/game_menu.gd")
+var game_menu:GameMenu
 var clock=0.0
 var pending_events=[]
 var quitting=false
@@ -60,7 +62,7 @@ func _ready():
  ros=ExplorerRosLink.new();ros.input=controls;add_child(ros)
  pilot=FrogPilot.new();pilot.name="Frog";pilot.woodland=woodland;pilot.controls=controls;pilot.event_occurred.connect(_event);add_child(pilot);pilot.reset_position()
  camera_rig=ExplorerCamera.new();camera_rig.pilot=pilot;camera_rig.woodland=woodland;pilot.camera_rig=camera_rig;add_child(camera_rig)
- hud=ExplorerHUD.new();hud.open_players=open_player_menu;add_child(hud)
+ hud=ExplorerHUD.new();hud.open_players=open_player_menu;hud.open_menu=open_game_menu.bind(self);add_child(hud)
  hud.toast("Follow the northeast trail to the Great Oak and Woodland Lake.")
  marker=Label3D.new();marker.text="F / Y";marker.font_size=42;marker.pixel_size=.003;marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;marker.modulate=Color(1,.88,.28);marker.outline_size=10;marker.visible=false;add_child(marker)
  ambience=AudioStreamPlayer.new();add_child(ambience)
@@ -78,6 +80,8 @@ func _ready():
  party=ExplorerParty.new();party.game=self;add_child(party)
  activities=Activities.new();activities.game=self;add_child(activities)
  character_picker=CharacterPicker.new();character_picker.game=self;add_child(character_picker)
+ game_menu=GameMenu.new();game_menu.game=self;add_child(game_menu)
+ game_menu.action_chosen.connect(_run_menu_action)
  _refresh_player_button()
  travel.changed.connect(_refresh_player_button)
  if travel.persist_history:
@@ -90,8 +94,28 @@ func _ready():
  if switching:hud.toast("Now playing as "+player_saves.title(player_slot)+".")
  else:_arguments()
 
+func open_game_menu(slot:Node3D, guide_only:=false) -> void:
+ if quitting or game_menu.visible or player_menu.visible or character_picker.visible:return
+ if party.menu.visible or activities.editor_open():return
+ if travel_menu.visible:travel_menu.close()
+ game_menu.open(slot,guide_only)
+
+func menu_action_available(slot:Node3D, action:String) -> bool:
+ match action:
+  "players":return slot==self and party.records.size()==1 and party.lan.role=="local" and not travel.busy
+  "multiplayer":return slot==self
+  "travel_menu","travel_random","travel_home":return party.can_travel(slot) and not travel.busy
+  "travel_cancel":return party.can_travel(slot) and travel.busy
+  "next_frog":return not travel.busy
+  _:return true
+
+func _run_menu_action(slot:Node3D, action:String) -> void:
+ if not menu_action_available(slot,action):return
+ if action=="multiplayer":party.toggle_menu()
+ else:slot.controls.pending.append(action)
+
 func open_player_menu() -> void:
- if quitting or player_menu.visible:return
+ if quitting or player_menu.visible or game_menu.visible:return
  if character_picker.visible or activities.editor_open() or party.menu.visible:return
  if travel.busy or party.records.size()!=1 or party.lan.role!="local":
   var message:="Switch players in a local solo session between trips."
@@ -110,7 +134,7 @@ func _close_player_menu() -> void:
  _refresh_player_button()
 
 func _refresh_player_button() -> void:
- hud.player_button.text=player_saves.title(player_slot)+"  [P]"
+ hud.player_button.text=player_saves.title(player_slot)
  hud.player_button.visible=travel.current_id=="home_woodland_pond"
 
 func _switch_player(slot: int) -> void:
@@ -185,6 +209,8 @@ func tick_player(slot,_delta):
  var input=slot.controls;input.sample()
  if player_menu.visible:
   input.neutralize();return
+ if game_menu.visible and game_menu.owner_slot==slot:
+  input.neutralize();return
  if slot==self and activities.editor_open():
   input.neutralize();return
  if slot==self and party and party.menu.visible:
@@ -193,6 +219,16 @@ func tick_player(slot,_delta):
   input.travel_requests.clear();input.size_requests.clear();return
  if character_picker.visible and character_picker.owner_slot==slot:
   input.neutralize();return
+ if "controls" in input.pending:
+  input.neutralize()
+  open_game_menu(slot,true)
+  return
+ if "help" in input.pending:
+  input.neutralize()
+  if slot==self and travel_menu.visible:travel_menu.close()
+  elif travel.busy and slot==self and party.can_travel(slot):travel.cancel()
+  else:open_game_menu(slot)
+  return
  if "next_frog" in input.pending:
   input.pending.erase("next_frog")
   var record: Dictionary=party.record_for(slot)
@@ -224,9 +260,6 @@ func tick_player(slot,_delta):
     if slot==self:open_player_menu()
    "travel_cancel":travel.cancel()
    "next_camera":slot.camera_rig.cycle();slot.hud.toast(ExplorerCamera.NAMES[slot.camera_rig.view_mode]);player_event(slot,"camera_switched",{"camera":ExplorerCamera.NAMES[slot.camera_rig.view_mode]})
-   "help":
-    if travel.busy and slot==self:travel.cancel()
-    else:slot.pilot.paused=not slot.pilot.paused;slot.hud.help.visible=slot.pilot.paused
    "mute":AudioServer.set_bus_mute(0,not AudioServer.is_bus_mute(0))
    "debug":slot.hud.toggle_diagnostics()
    _:slot.pilot.request_action(action)
@@ -283,6 +316,7 @@ func shutdown(code=0):
  get_tree().quit(code)
 
 func _stop_session() -> void:
+ if game_menu:game_menu.close()
  if character_picker:character_picker.close()
  if party:party.shutdown()
  if rides:rides.clear_for_travel()

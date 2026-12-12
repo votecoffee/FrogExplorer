@@ -1772,7 +1772,7 @@ func check_world_crossing(panel: Control) -> void:
  var crossing: Node3D = game.woodland.echo_crossing
  check(crossing.running and not panel.visible and not game.pilot.paused
   and game.camera_rig.view_mode == 0 and crossing.pads[0][0].visible and not crossing.pads[1][0].visible
-  and not crossing.sign.visible and "Replay word" in game.hud.keyboard_legend.text,
+  and not crossing.sign.visible and game.hud.world_practice_controls == "crossing",
   "The world crossing closes the menu, focuses the camera and labels the first pair of pads")
  for frame in 8:
   await physics_frame
@@ -1818,7 +1818,7 @@ func check_world_crossing(panel: Control) -> void:
  await key(KEY_F5)
  check(panel.visible and panel.mode == "arcade" and not crossing.running
   and game.camera_rig.view_mode == 1 and game.woodland.overhead_view_offset == initial_offset
-  and "Feed" in game.hud.keyboard_legend.text,
+  and game.hud.world_practice_controls.is_empty(),
   "F5 returns to the Practice Arcade and restores the former camera view")
 
 func step_on_forge(forge: Node3D, target: Vector2) -> void:
@@ -1844,7 +1844,7 @@ func check_world_forge(panel: Control) -> void:
  click(panel, "Word Forge · build with floor tiles")
  check(forge.running and not panel.visible and not game.pilot.paused and game.camera_rig.view_mode == 0
   and forge.voice.stream.resource_path.ends_with("/map.wav")
-  and "Undo tile" in game.hud.keyboard_legend.text,
+  and game.hud.world_practice_controls == "forge",
   "World Word Forge opens the tile court with the spoken word and contextual controls")
  await key(KEY_F)
  check(forge.voice.playing and forge.draft.is_empty(), "Replaying the word leaves the tile draft empty")
@@ -1886,7 +1886,7 @@ func check_world_forge(panel: Control) -> void:
  check(forge.finished and forge.independent == 2 and progress.get("forge") and progress.total == prior_total + 3
   and panel.journal.fireflies == 70, "A completed world Forge round saves practice and awards its first prize")
  await key(KEY_F5)
- check(panel.visible and panel.mode == "arcade" and not forge.running and "Feed" in game.hud.keyboard_legend.text,
+ check(panel.visible and panel.mode == "arcade" and not forge.running and game.hud.world_practice_controls.is_empty(),
   "F5 closes the physical Forge and restores the regular controls")
  choose_crossing_pattern(panel, 0)
  click(panel, "Word Forge · practice in the panel")

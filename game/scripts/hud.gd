@@ -16,17 +16,13 @@ var notice_label:Label
 var debug_label:Label
 var coverage_panel:PanelContainer
 var coverage_map:CoverageMap
-var help:PanelContainer
 var gamepad_legend:PanelContainer
 var trigger_legend:Label
-var keyboard_legend:Label
 var world_practice_controls := ""
-const KEYBOARD_CONTROLS := "KEYBOARD\nWASD / arrows  Move / climb\nSpace / X  Jump / flight\nF / Y  Feed    V  React\nB / G  Play    Tab / Q  Characters\nC  Camera    J / L  Strafe / circle tree\nI / K  Swim / fly up and down\n+ / -  Grow / shrink    0  Normal size\nF3  Trigger mode    1  Balloon    2  Car\nSpace / X  Jump out    3  Controlled exit\nR  Recover here    H  Return to pond\nT  Travel / cancel    N  Places    M  Mute\nP  Players    F2  Map / input details\nEsc / F1  Help / pause    F4  Multiplayer"
 var open_players:Callable
+var open_menu:Callable
+var menu_button:Button
 var player_button:Button
-const CROSSING_CONTROLS := "CROSSING\nWASD / arrows  Move along dock\nSpace / X  Hop\nF / Y  Replay word\nR  Back to dock    F5  Leave course\nEsc  Pause"
-const FORGE_CONTROLS := "WORD FORGE\nWASD / arrows  Walk over tiles\nF / Y  Replay word    B  Undo tile\nR  Back to start    F5  Leave\nEsc  Pause"
-const STORY_CONTROLS := "STORY TRAIL\nWASD / arrows  Walk past posts\nF / Y  Hear story    B  Hint\nR  Return to path    F5  Leave\nEsc  Pause"
 var encounter_label: Label
 var encountered_species := {}
 var encounter_remaining := 0.0
@@ -96,13 +92,22 @@ func _ready():
  var brand=panel();brand.position=Vector2(22,20);root.add_child(brand);var box=VBoxContainer.new();brand.add_child(box)
  box.add_child(label("F R O G  E X P L O R E R",23,Color(.89,.93,.65)))
  place_label=label("Woodland pond",16,Color(.65,.77,.64));box.add_child(place_label)
+ var links:=HBoxContainer.new()
+ box.add_child(links)
+ if open_menu.is_valid():
+  menu_button=Button.new()
+  menu_button.text="Menu"
+  menu_button.focus_mode=Control.FOCUS_NONE
+  menu_button.tooltip_text="Open the game menu with Esc or Start"
+  menu_button.pressed.connect(open_menu)
+  links.add_child(menu_button)
  if open_players.is_valid():
   player_button=Button.new()
   player_button.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
   player_button.focus_mode=Control.FOCUS_NONE
   player_button.tooltip_text="Players & saves"
   player_button.pressed.connect(open_players)
-  box.add_child(player_button)
+  links.add_child(player_button)
  travel_label=label("",13,Color(.88,.86,.66));box.add_child(travel_label)
  travel_label.custom_minimum_size.x=520;travel_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  # Keep required source artwork visible even when split-screen hides this HUD.
@@ -126,41 +131,12 @@ func _ready():
  gamepad_legend=panel();gamepad_legend.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT);gamepad_legend.position=Vector2(22,-148);gamepad_legend.visible=false;root.add_child(gamepad_legend)
  var cb=VBoxContainer.new();gamepad_legend.add_child(cb);cb.add_child(label("Gamepad:  X  Jump / flight    Y  Feed    A  React    B  Play",17));cb.add_child(label("LB  Characters    RB  Camera    Left stick  Move    Right stick  Strafe / altitude",14,Color(.68,.79,.68)))
  trigger_legend=label("",14,Color(.68,.79,.68));cb.add_child(trigger_legend)
- cb.add_child(label("L3  Trigger mode    Back  Travel    R3  Places / map    Start  Help",14,Color(.68,.79,.68)))
+ cb.add_child(label("L3  Trigger mode    Back  Travel    R3  Places / map    Start  Menu",14,Color(.68,.79,.68)))
  cb.add_child(label("Extra controller: Start to join    F4: multiplayer",14,Color(.68,.79,.68)))
- keyboard_legend=label("",15)
- keyboard_legend.name="KeyboardLegend";keyboard_legend.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;keyboard_legend.mouse_filter=Control.MOUSE_FILTER_IGNORE;keyboard_legend.visible=false
- keyboard_legend.add_theme_color_override("font_outline_color",Color(.015,.025,.02,.95));keyboard_legend.add_theme_constant_override("outline_size",4)
- keyboard_legend.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
- root.add_child(keyboard_legend)
- set_world_practice_controls("")
  connection_label=label("",13,Color(.64,.75,.65));connection_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT);connection_label.position=Vector2(-330,-35);root.add_child(connection_label)
  notice_label=label("",18,Color(.95,.92,.64));notice_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM);notice_label.position=Vector2(-260,-160);notice_label.size=Vector2(520,32);notice_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;root.add_child(notice_label)
  encounter_label = make_encounter_label(root)
  debug_label=label("",13);debug_label.position=Vector2(24,150);debug_label.visible=false;root.add_child(debug_label)
- help=panel();help.set_anchors_and_offsets_preset(Control.PRESET_CENTER);help.position=Vector2(-370,-310);help.custom_minimum_size=Vector2(740,620);help.visible=false;root.add_child(help)
- var hb=VBoxContainer.new();hb.add_theme_constant_override("separation",8);help.add_child(hb)
- hb.add_child(label("WELCOME TO THE WOODLAND POND",24,Color(.93,.92,.66)))
- hb.add_child(label("Move into a tree trunk to grab it automatically.",18))
- hb.add_child(label("Climbing: left stick up / down, right stick sideways.",17))
- hb.add_child(label("Swimming: right stick up / down changes depth.",17))
- hb.add_child(label("Mallard and goose: hold right stick down / K to dabble.",17))
- hb.add_child(label("X jumps from land, out of water, or away from a tree.",17))
- hb.add_child(label("LB opens characters. D-pad or left stick to browse, A to select. RB cycles views.",17))
- hb.add_child(label("Hold LT to grow; RT to shrink. Speed follows size.",17))
- hb.add_child(label("L3 / F3: size or ride triggers. LT balloon; RT convertible.",17))
- hb.add_child(label("Balloon: right stick up/down altitude, left/right strafe.",17))
- hb.add_child(label("X / Space: jump out    3: controlled exit    1 / 2: balloon / car.",17))
- hb.add_child(label("Keyboard",20,Color(.93,.92,.66)))
- hb.add_child(label("WASD / arrows: move / climb    Space / X: jump",17))
- hb.add_child(label("F / Y: catch a fly    V: croak    B / G: silly",17))
- hb.add_child(label("Tab / Q: characters    Arrows and Enter to choose    C: camera",17))
- hb.add_child(label("J / L or Z / E: strafe    I / K or PgUp / PgDn: swim",17))
- hb.add_child(label("Hold + / -: grow / shrink    0: normal size",17))
- hb.add_child(label("R: recover here    H: home pond    M: mute    F2: map / input details",17))
- hb.add_child(label("Back / T: random travel    R3 / N: places    Esc: cancel travel",16))
- hb.add_child(label("Esc / F1 / Start: resume",18,Color(.93,.92,.66)))
- hb.add_child(label("Extra controller: Start joins    F4: split screen / LAN options",16))
 
 func toast(text):
  notice_label.text=text;toast_time=3.5
@@ -226,17 +202,8 @@ func _exit_tree():
 
 func set_world_practice_controls(kind: String) -> void:
  world_practice_controls=kind
- match kind:
-  "crossing":keyboard_legend.text=CROSSING_CONTROLS
-  "forge":keyboard_legend.text=FORGE_CONTROLS
-  "story":keyboard_legend.text=STORY_CONTROLS
-  _:keyboard_legend.text=KEYBOARD_CONTROLS
- var legend_size:=keyboard_legend.get_combined_minimum_size()
- keyboard_legend.offset_left=-22-legend_size.x;keyboard_legend.offset_right=-22
- keyboard_legend.offset_top=-54-legend_size.y;keyboard_legend.offset_bottom=-54
 
 func update(delta,pilot,camera,controls,link):
- keyboard_legend.visible=controls.device<0
  gamepad_legend.visible=controls.device>=0 and world_practice_controls.is_empty()
  toast_time=maxf(0,toast_time-delta)
  if toast_time==0:notice_label.text=""
