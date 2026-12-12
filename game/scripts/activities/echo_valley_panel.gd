@@ -2,7 +2,7 @@ extends Control
 
 signal dismissed
 signal beacon_changed(color: Color)
-signal crossing_requested(lesson_index: int)
+signal world_practice_requested(kind: String, lesson_index: int)
 signal practice_completed
 
 const Curriculum = preload("res://scripts/activities/echo_valley_lessons.gd")
@@ -327,9 +327,10 @@ func _arcade() -> void:
  _label(body, "Pick a pattern for the outpost games.", 25)
  selected = journal.suggested(curriculum.lessons, _now())
  _picker(selected)
- _button(body, "Lily Pad Crossing · jump onto word pads", func() -> void: crossing_requested.emit(selected)).grab_focus()
+ _button(body, "Lily Pad Crossing · jump onto word pads", func() -> void: world_practice_requested.emit("crossing", selected)).grab_focus()
  _button(body, "Lily Pad Crossing · practice in the panel", func() -> void: _start_round("crossing", selected))
- _button(body, "Word Forge · build the word from tiles", func() -> void: _start_round("forge", selected))
+ _button(body, "Word Forge · build with floor tiles", func() -> void: world_practice_requested.emit("forge", selected))
+ _button(body, "Word Forge · practice in the panel", func() -> void: _start_round("forge", selected))
  _button(body, "Sound Boxes · tap once per sound", func() -> void: _start_round("segment", selected))
  _button(body, "Word Dictation · spell the word you hear", func() -> void: _start_round("dictation", selected))
  _button(body, "Decode Trail · sound out a made-up word", func() -> void: _start_round("decode", selected))

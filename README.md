@@ -378,6 +378,11 @@ replays the word. Each correct landing advances to the next dock.
 **R** resets to the current dock. **F5 / A** returns to the arcade.
 Choose **practice in the panel** to
 play the same exercise from the menu.
+Choose **Word Forge · build with floor tiles** to spell from audio in the
+courtyard. Walk onto letter groups in order, then step on **Check**.
+Use **F / Y** to replay and **B** to undo the last group. **R** returns you
+to the start with your draft, and **F5 / A** returns to the arcade. The
+panel version shares progress and rewards with the courtyard.
 Open **Sound Boxes** in the Practice Arcade to hear a word and add one
 box per sound. **Space / X** adds a box and **L / Y** replays the word.
 Check your count to see the spellings for each sound. You can also open

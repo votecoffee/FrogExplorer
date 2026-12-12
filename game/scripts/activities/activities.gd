@@ -24,10 +24,12 @@ var reference: Array = []
 var starting := false
 var start_token := 0
 var note := ""
-var crossing_lesson := -1
-var crossing_view := 0
-var crossing_offset := Vector3.ZERO
-var crossing_reward := 0
+var world_practice: Node3D
+var practice_kind := ""
+var practice_lesson := 0
+var practice_view := 0
+var practice_offset := Vector3.ZERO
+var practice_reward := 0
 var lit_crystals: Array[String] = []
 
 func _ready() -> void:
@@ -65,7 +67,7 @@ func _ready() -> void:
  echo = EchoPanel.new()
  echo.dismissed.connect(_close_editor)
  echo.beacon_changed.connect(_set_beacon)
- echo.crossing_requested.connect(_start_crossing)
+ echo.world_practice_requested.connect(_start_world_practice)
  echo.practice_completed.connect(_refresh_crystals)
  add_child(echo)
  if game.travel.persist_history:
@@ -75,7 +77,7 @@ func _ready() -> void:
 func flush_progress() -> void:
  garden.flush_draft()
  echo.close()
- _stop_crossing()
+ _stop_world_practice()
 
 func editor_open() -> bool:
  return (garden != null and garden.visible) or (echo != null and echo.visible)
@@ -87,7 +89,7 @@ func _travel_changed() -> void:
  if garden.visible:
   garden._close()
  echo.close()
- _stop_crossing()
+ _stop_world_practice()
  current = next
  start_token += 1
  starting = false
@@ -107,7 +109,8 @@ func _travel_changed() -> void:
   match current.activity:
    "lily_code_garden": guide.text = "A / F5 opens the code editor"
    "echo_valley":
-    current.echo_crossing.completed.connect(_crossing_finished)
+    current.echo_crossing.completed.connect(_world_practice_finished)
+    current.echo_forge.completed.connect(_world_practice_finished)
     var beacon: String = echo.journal.beacon
     _set_beacon(Color(echo.Journal.SHOP[beacon].color) if echo.Journal.SHOP.has(beacon) else EchoOutpost.DEFAULT_BEACON)
     _refresh_crystals()
@@ -130,20 +133,22 @@ func _close_editor() -> void:
  game.controls.neutralize()
 
 func handle_action(action: String) -> bool:
- if crossing_lesson >= 0 and action in ["catch_fly", "reset", "croak", "activity"]:
+ if world_practice != null and (action in ["catch_fly", "reset", "croak", "activity"]
+  or (practice_kind == "forge" and action == "silly")):
   if game.pilot.paused or game.travel.busy:
    return true
-  if action == "catch_fly":
-   current.echo_crossing.replay()
-  elif action == "reset":
-   game.pilot.arrive_at_default_size(current.echo_crossing.dock_point(current.echo_crossing.cursor))
-   game.controls.neutralize()
-  else:
-   var finished: bool = current.echo_crossing.finished
-   _stop_crossing()
-   if not finished:
-    game.pilot.arrive_at_default_size(current.spawn_point)
-   _open_echo("arcade")
+  match action:
+   "catch_fly": world_practice.replay()
+   "silly": world_practice.undo()
+   "reset":
+    world_practice.reset_player()
+    game.controls.neutralize()
+   _:
+    var finished: bool = world_practice.finished
+    _stop_world_practice()
+    if not finished:
+     game.pilot.arrive_at_default_size(current.spawn_point)
+    _open_echo("arcade")
   return true
  if not is_instance_valid(current) or action not in ["croak", "activity"]:
   return false
@@ -172,47 +177,53 @@ func _open_echo(station: String) -> void:
  game.controls.neutralize()
  echo.open_station(station)
 
-func _start_crossing(index: int) -> void:
+func _start_world_practice(kind: String, index: int) -> void:
  if not is_instance_valid(current) or current.activity != "echo_valley" or game.travel.busy:
   return
- var questions: Array[Dictionary] = echo.curriculum.questions("crossing", index)
- var crossing: Node3D = current.echo_crossing
- if questions.size() != crossing.ROWS:
-  game.hud.toast("This pattern does not have a full crossing course.")
+ var activity: Node3D = current.echo_crossing if kind == "crossing" else current.echo_forge
+ var questions: Array[Dictionary] = echo.curriculum.questions(kind, index)
+ if not activity.supports(questions):
+  game.hud.toast("Try this pattern in the practice panel.")
   return
  echo.close()
- crossing_lesson = index
- crossing_reward = 0
- crossing_view = game.camera_rig.view_mode
- crossing_offset = current.overhead_view_offset
- current.overhead_view_offset = crossing.VIEW_OFFSET
+ world_practice = activity
+ practice_kind = kind
+ practice_lesson = index
+ practice_reward = 0
+ practice_view = game.camera_rig.view_mode
+ practice_offset = current.overhead_view_offset
+ current.overhead_view_offset = activity.VIEW_OFFSET
  game.camera_rig.view_mode = 0
  game.camera_rig.initialized = false
- crossing.begin(game.pilot, questions)
- game.hud.set_crossing_controls(true)
+ activity.begin(game.pilot, questions)
+ game.hud.set_world_practice_controls(kind)
  game.controls.neutralize()
  game.controls.resize_wait_for_release = true
 
-func _stop_crossing() -> void:
- if crossing_lesson < 0:
+func _stop_world_practice() -> void:
+ if world_practice == null:
   return
- if is_instance_valid(current):
-  current.echo_crossing.stop()
-  current.overhead_view_offset = crossing_offset
- crossing_lesson = -1
- game.hud.set_crossing_controls(false)
- game.camera_rig.view_mode = crossing_view
+ if is_instance_valid(world_practice) and is_instance_valid(current):
+  world_practice.stop()
+  current.overhead_view_offset = practice_offset
+ world_practice = null
+ practice_kind = ""
+ game.hud.set_world_practice_controls("")
+ game.camera_rig.view_mode = practice_view
  game.camera_rig.initialized = false
 
-func _crossing_finished(total: int, independent: int) -> void:
- var lesson: Dictionary = echo.curriculum.lessons[crossing_lesson]
- crossing_reward = echo.journal.finish(lesson.id, "crossing", total, independent, total, int(Time.get_unix_time_from_system()))
- if echo.journal.save() != OK:
-  game.hud.toast("Crossing progress could not be saved.")
- var listening_was_lit := "listening" in lit_crystals
+func _world_practice_finished(total: int, independent: int) -> void:
+ var lesson: Dictionary = echo.curriculum.lessons[practice_lesson]
+ practice_reward = echo.journal.finish(lesson.id, practice_kind, total, independent, total, int(Time.get_unix_time_from_system()))
+ var saved: bool = echo.journal.save() == OK
+ var previously_lit := lit_crystals
  _refresh_crystals()
- if not listening_was_lit and "listening" in lit_crystals:
-  game.hud.toast("Listening crystal lit")
+ if not saved:
+  game.hud.toast("Practice progress could not be saved.")
+  return
+ for crystal: Dictionary in echo.Journal.CRYSTALS:
+  if crystal.id in lit_crystals and crystal.id not in previously_lit:
+   game.hud.toast("%s crystal lit" % crystal.title)
 
 func start_course() -> void:
  start_token += 1
@@ -246,11 +257,11 @@ func start_course() -> void:
  current.mark_gate(course.next_gate())
 
 func _physics_process(delta: float) -> void:
- if crossing_lesson >= 0:
+ if world_practice != null:
   if game.rides.active():
-   _stop_crossing()
+   _stop_world_practice()
   elif not game.travel.busy and not game.travel_menu.visible:
-   current.echo_crossing.tick()
+   world_practice.tick()
   return
  if not is_instance_valid(current) or course.next_gate() < 0 or game.pilot.paused:
   return
@@ -304,8 +315,8 @@ func _update_panel() -> void:
   stats.text = "Program Pondbot to water and gather lilies."
   return
  if current.activity == "echo_valley":
-  if crossing_lesson >= 0:
-   _update_crossing()
+  if world_practice != null:
+   _update_world_practice()
    return
   title.text = str(game.travel.place(game.travel.current_id).name)
   var station := EchoOutpost.nearest(game.pilot.global_position)
@@ -337,15 +348,15 @@ func _update_panel() -> void:
    var sector := posmod(roundi(atan2(direction.x, direction.y) * 4.0 / PI), 8)
    arrow.text = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"][sector] + "   " + arrow.text
 
-func _update_crossing() -> void:
- var crossing: Node3D = current.echo_crossing
- title.text = "Lily Pad Crossing"
- if crossing.finished:
-  stats.text = "Crossing complete · %d of %d first try" % [crossing.independent, crossing.tasks.size()]
+func _update_world_practice() -> void:
+ title.text = echo.TITLES[practice_kind]
+ if world_practice.finished:
+  stats.text = "Round complete · %d of %d first try" % [world_practice.independent, world_practice.tasks.size()]
   guide.text = "F5 / A returns to Practice Arcade"
-  if crossing_reward > 0:
-   arrow.text = "+%d fireflies" % crossing_reward
+  if practice_reward > 0:
+   arrow.text = "+%d fireflies" % practice_reward
  else:
-  stats.text = "%s · Word %d of %d" % [echo.curriculum.lessons[crossing_lesson].title, crossing.cursor + 1, crossing.tasks.size()]
-  guide.text = "F / Y replay · Space / X hop · F5 / A leave"
-  arrow.text = "Unmute with M to hear the word." if AudioServer.is_bus_mute(0) else crossing.status
+  stats.text = "%s · Word %d of %d" % [echo.curriculum.lessons[practice_lesson].title, world_practice.cursor + 1, world_practice.tasks.size()]
+  guide.text = "F / Y replay · B undo · F5 / A leave" if practice_kind == "forge" else "F / Y replay · Space / X hop · F5 / A leave"
+  var status: String = "Unmute with M to hear the word." if AudioServer.is_bus_mute(0) else world_practice.status
+  arrow.text = "%s\n%s" % [world_practice.draft_text(), status] if practice_kind == "forge" else status

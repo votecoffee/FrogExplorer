@@ -20,9 +20,10 @@ var help:PanelContainer
 var gamepad_legend:PanelContainer
 var trigger_legend:Label
 var keyboard_legend:Label
-var crossing_controls := false
+var world_practice_controls := ""
 const KEYBOARD_CONTROLS := "KEYBOARD\nWASD / arrows  Move / climb\nSpace / X  Jump / flight\nF / Y  Feed    V  React\nB / G  Play    Tab / Q  Characters\nC  Camera    J / L  Strafe / circle tree\nI / K  Swim / fly up and down\n+ / -  Grow / shrink    0  Normal size\nF3  Trigger mode    1  Balloon    2  Car\nSpace / X  Jump out    3  Controlled exit\nR  Recover here    H  Return to pond\nT  Travel / cancel    N  Places    M  Mute\nEsc / F1  Help / pause    F2  Map / input details\nF4  Multiplayer / LAN host or join"
 const CROSSING_CONTROLS := "CROSSING\nWASD / arrows  Move along dock\nSpace / X  Hop\nF / Y  Replay word\nR  Back to dock    F5  Leave course\nEsc  Pause"
+const FORGE_CONTROLS := "WORD FORGE\nWASD / arrows  Walk over tiles\nF / Y  Replay word    B  Undo tile\nR  Back to start    F5  Leave\nEsc  Pause"
 var encounter_label: Label
 var encountered_species := {}
 var encounter_remaining := 0.0
@@ -122,7 +123,7 @@ func _ready():
  keyboard_legend.add_theme_color_override("font_outline_color",Color(.015,.025,.02,.95));keyboard_legend.add_theme_constant_override("outline_size",4)
  keyboard_legend.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
  root.add_child(keyboard_legend)
- set_crossing_controls(false)
+ set_world_practice_controls("")
  connection_label=label("",13,Color(.64,.75,.65));connection_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT);connection_label.position=Vector2(-330,-35);root.add_child(connection_label)
  notice_label=label("",18,Color(.95,.92,.64));notice_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM);notice_label.position=Vector2(-260,-160);notice_label.size=Vector2(520,32);notice_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;root.add_child(notice_label)
  encounter_label = make_encounter_label(root)
@@ -213,16 +214,19 @@ func supports_coverage(world:WoodlandWorld)->bool:
 func _exit_tree():
  if is_instance_valid(credit_layer):credit_layer.queue_free()
 
-func set_crossing_controls(active: bool) -> void:
- crossing_controls=active
- keyboard_legend.text=CROSSING_CONTROLS if active else KEYBOARD_CONTROLS
+func set_world_practice_controls(kind: String) -> void:
+ world_practice_controls=kind
+ match kind:
+  "crossing":keyboard_legend.text=CROSSING_CONTROLS
+  "forge":keyboard_legend.text=FORGE_CONTROLS
+  _:keyboard_legend.text=KEYBOARD_CONTROLS
  var legend_size:=keyboard_legend.get_combined_minimum_size()
  keyboard_legend.offset_left=-22-legend_size.x;keyboard_legend.offset_right=-22
  keyboard_legend.offset_top=-54-legend_size.y;keyboard_legend.offset_bottom=-54
 
 func update(delta,pilot,camera,controls,link):
  keyboard_legend.visible=controls.device<0
- gamepad_legend.visible=controls.device>=0 and not crossing_controls
+ gamepad_legend.visible=controls.device>=0 and world_practice_controls.is_empty()
  toast_time=maxf(0,toast_time-delta)
  if toast_time==0:notice_label.text=""
  species_label.text=pilot.character_name()

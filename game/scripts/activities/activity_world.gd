@@ -13,6 +13,7 @@ var gate_lights: Array[Node3D] = []
 var garden_root: Node3D
 var echo_beacon: StandardMaterial3D
 var echo_crossing: Node3D
+var echo_forge: Node3D
 var echo_crystals: Dictionary = {}
 var echo_crystal_ring: StandardMaterial3D
 

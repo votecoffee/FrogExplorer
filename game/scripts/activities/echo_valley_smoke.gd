@@ -564,6 +564,80 @@ func check_world_crossing(panel: Control) -> void:
   and "Feed" in game.hud.keyboard_legend.text,
   "F5 returns to the Practice Arcade and restores the former camera view")
 
+func step_on_forge(forge: Node3D, target: Vector2) -> void:
+ game.pilot.reset_position(forge.to_global(Vector3(target.x, .04, target.y)))
+ for frame in 10:
+  await physics_frame
+
+func collect_forge_groups(forge: Node3D, groups: Array) -> void:
+ for group: String in groups:
+  var task: Dictionary = forge.tasks[forge.cursor]
+  var index: int = task.choices.find(group)
+  await step_on_forge(forge, forge.STONES[index])
+
+func check_world_forge(panel: Control) -> void:
+ var forge: Node3D = game.woodland.echo_forge
+ var supported := true
+ for index in panel.curriculum.lessons.size():
+  supported = supported and forge.supports(panel.curriculum.questions("forge", index))
+ check(supported, "The Forge courtyard supports all ten lesson tile banks")
+ panel.open_station("arcade")
+ choose_crossing_pattern(panel, 0)
+ var prior_total := int(panel.journal.record("short-a").total)
+ click(panel, "Word Forge · build with floor tiles")
+ check(forge.running and not panel.visible and not game.pilot.paused and game.camera_rig.view_mode == 0
+  and forge.voice.stream.resource_path.ends_with("/map.wav")
+  and "Undo tile" in game.hud.keyboard_legend.text,
+  "World Word Forge opens the tile court with the spoken word and contextual controls")
+ await key(KEY_F)
+ check(forge.voice.playing and forge.draft.is_empty(), "Replaying the word leaves the tile draft empty")
+ hold_key(KEY_W, true)
+ for frame in 155:
+  if not forge.draft.is_empty():
+   break
+  await physics_frame
+ hold_key(KEY_W, false)
+ check(forge.draft == [1] and forge.stones[1].material_override == forge.used,
+  "Normal keyboard movement collects the letter group when the frog steps onto it")
+ var device: int = game.controls.device
+ game.controls.device = 0
+ await pad(JOY_BUTTON_B)
+ game.controls.device = device
+ check(forge.draft.is_empty() and forge.stones[1].material_override == forge.ready_tile
+  and forge.previous_stone == 1, "Gamepad B returns the last tile without recollecting it underfoot")
+ await step_on_forge(forge, forge.CHECK_STONE)
+ check(forge.cursor == 0 and not forge.retried and "empty slots" in forge.status,
+  "An early check asks the player to fill the slots")
+ var task: Dictionary = forge.tasks[0]
+ await collect_forge_groups(forge, [task.tiles[0], task.tiles[2], task.tiles[1]])
+ await step_on_forge(forge, forge.CHECK_STONE)
+ check(forge.cursor == 0 and forge.retried and forge.draft.size() == 3 and "Undo" in forge.status,
+  "An incorrect spelling keeps the full draft for revision")
+ await key(KEY_B)
+ await key(KEY_B)
+ await collect_forge_groups(forge, task.tiles.slice(1))
+ await step_on_forge(forge, forge.CHECK_STONE)
+ check(forge.cursor == 1 and forge.draft.is_empty() and forge.independent == 0
+  and forge.voice.stream.resource_path.ends_with("/bat.wav"),
+  "Checking a revised spelling advances the round without first-try credit")
+ for index in range(1, 3):
+  if forge.cursor != index:
+   break
+  await collect_forge_groups(forge, forge.tasks[index].tiles)
+  await step_on_forge(forge, forge.CHECK_STONE)
+ var progress: Dictionary = panel.journal.record("short-a")
+ check(forge.finished and forge.independent == 2 and progress.get("forge") and progress.total == prior_total + 3
+  and panel.journal.fireflies == 70, "A completed world Forge round saves practice and awards its first prize")
+ await key(KEY_F5)
+ check(panel.visible and panel.mode == "arcade" and not forge.running and "Feed" in game.hud.keyboard_legend.text,
+  "F5 closes the physical Forge and restores the regular controls")
+ choose_crossing_pattern(panel, 0)
+ click(panel, "Word Forge · practice in the panel")
+ for index in range(3):
+  drive_answer(panel)
+ check(panel.journal.fireflies == 70 and panel.journal.record("short-a").total == prior_total + 6,
+  "The panel and courtyard share a per-pattern completion prize and practice record")
+
 func check_speech(panel: Control) -> void:
  panel.open_station("speech")
  var picker: OptionButton = panel.body.find_child("MicrophoneDevice", true, false)
@@ -783,7 +857,7 @@ func run() -> void:
  check(panel.journal.fireflies == 40, "The arcade awards its first completed crossing")
  check_crystal_lights(["listening"], "Completing a panel crossing lights only the Listening crystal")
  panel.open_station("arcade")
- click(panel, "Word Forge")
+ click(panel, "Word Forge · practice in the panel")
  check(panel.mode == "forge" and panel.round_questions[0].kind == "build", "Word Forge uses the shared tile exercises")
  await check_sound_boxes(panel)
  await check_dictation(panel)
@@ -794,6 +868,7 @@ func run() -> void:
  check_crystal_lights(["listening", "spelling", "reading"], "Two correct story answers light Reading and the garden ring")
  await check_speech(panel)
  await check_world_crossing(panel)
+ await check_world_forge(panel)
  await check_crystal_board(panel)
  panel.close()
 
@@ -805,10 +880,11 @@ func run() -> void:
  click(panel, "Lily Pad Crossing · jump")
  await key(KEY_H)
  check(await arrive("home_woodland_pond"), "Home travel returns from Echo Valley")
- check(game.activities.crossing_lesson < 0, "Travel away releases an unfinished crossing")
+ check(game.activities.world_practice == null, "Travel away releases an unfinished crossing")
  reload = Journal.new()
  reload.load_from(path)
- check(reload.beacon == "amber" and reload.fireflies == 60 and reload.record("short-a").completed
+ check(reload.beacon == "amber" and reload.fireflies == 70 and reload.record("short-a").completed
+  and reload.record("short-a").get("forge")
   and reload.record("silent-e").segment_total == 6 and reload.record("silent-e").decode_compared == 1
   and reload.record("short-i").dictation_total == 6 and reload.record("decode-closed-silent-e").get("decode_compared") == 1
   and reload.record("story-sams-cap").get("independent") == 1,

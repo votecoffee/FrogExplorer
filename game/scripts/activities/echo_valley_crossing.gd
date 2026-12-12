@@ -93,6 +93,12 @@ func _dock_z(row: int) -> float:
 func dock_point(row: int) -> Vector3:
  return to_global(Vector3(0, DECK_HEIGHT + .035, _dock_z(row)))
 
+func supports(questions: Array[Dictionary]) -> bool:
+ return questions.size() == ROWS and questions.all(func(task: Dictionary) -> bool: return task.choices.size() == 2)
+
+func reset_player() -> void:
+ player.arrive_at_default_size(dock_point(cursor))
+
 func begin(pilot: FrogPilot, questions: Array[Dictionary]) -> void:
  stop()
  player = pilot
@@ -103,7 +109,7 @@ func begin(pilot: FrogPilot, questions: Array[Dictionary]) -> void:
  independent = 0
  retried = false
  status = "Land on the pad with the word you hear."
- player.arrive_at_default_size(dock_point(cursor))
+ reset_player()
  _prompt()
 
 func stop() -> void:

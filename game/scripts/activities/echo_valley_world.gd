@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Crossing = preload("res://scripts/activities/echo_valley_crossing.gd")
+const WordForge = preload("res://scripts/activities/echo_valley_word_forge.gd")
 const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
 const DEFAULT_BEACON := Color("#8ccae0")
 const CRYSTAL_ENTRANCE := Vector3(0, 0, -3.8)
@@ -62,6 +63,9 @@ static func build(world) -> StandardMaterial3D:
  world.echo_crossing = Crossing.new()
  world.add_child(world.echo_crossing)
  world.echo_crossing.build(world)
+ world.echo_forge = WordForge.new()
+ world.add_child(world.echo_forge)
+ world.echo_forge.build(world)
  return beacon
 
 static func _crystal_garden(world, stone: Material) -> void:
