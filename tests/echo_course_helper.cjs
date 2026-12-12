@@ -56,6 +56,60 @@ const activate=(win,key,direction="read",letter="A",later=false)=>{
   controls.notice.textContent=""; win.setup(id,key); win.start();
 };
 const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
+// Play offers descriptive notes for either invitation and never branches on accuracy.
+let playTurns=0;
+for(const [key,card] of Object.entries(b.focus.play_cards)){
+ const p=fresh(),id=key.split(".")[0];
+ p.playMenu();see(card.title);p.lesson(id);see(card.title);
+ for(const [letter,pair] of Object.entries(card.forms)){
+   const n=letter==="A"?0:1;
+   p.playSheet(key,letter);see("PRIVATE PLAY SHEET");see(card.repair);see(card.transfer);
+   for(const item of pair){see(item.ask);see(item.note)}
+   p.beginPlay(key,letter);see(card.prepare);see(card.older);see(card.watch);
+   for(const [i,item] of pair.entries()){
+     p.playTurn(n,i);see(item.ask);see(item.note);see(card.model);see(card.together);
+     absent("markTurn(");absent("Independent sample");absent("Same target needs help");
+     if(item.ask!==pair[1-i].ask)absent(pair[1-i].ask);
+     if(id!=="O01"){
+       p.playBoard(n);see('onclick="coverPlay('+n+')"');absent(item.ask);absent("Helper note");absent(card.older);absent("playNote(");
+       if(item.note.length>1)absent(item.note);else absent(">"+item.note+"<");
+       absent("My plan");absent("<mark>");absent("Practice");
+       if(item.lines){see(item.lines.join("<br>"));see(item.picture.symbol);absent("counter")}
+       else if(item.pictures){for(const pic of item.pictures)see(pic.symbol);absent("correct")}
+       else{see("0 counters");p.moveCounter(1);p.moveCounter(1);see("2 counters");
+         p.moveCounter(-1);see("1 counter");p.moveCounter(0);see("0 counters")}
+       p.coverPlay(n);see('onclick="playTurn('+n+')"');see("Hand the screen");absent(item.ask);absent("Helper note");
+       p.playTurn(n);see(item.ask);see("Materials opened");
+     }
+     if(item.tiles){
+       p.playBoard(n,true);absent(item.ask);absent(item.note);absent("markTurn");
+       if(id==="O12"){
+         const j=item.tiles.findIndex((l,q)=>l!==item.start[q]);
+         p.moveTile(j);p.moveTile(item.tiles[j]);see('aria-pressed="true" onclick="moveTile('+j+')">'+item.tiles[j]);
+       }else for(const tile of item.tiles)see("<span>"+tile+"</span>");
+       p.coverPlay(n,true);absent(item.note);see("Finish with helper");
+     }
+     p.playTurn(n);
+     p.playNote(n,i,"mode","Point or gaze");p.playNote(n,i,"help",i?"Modeled together":"Without an added cue");
+     p.playNote(n,i,"first","sample-"+letter+i);p.playNote(n,i,"later","follow-"+letter+i);
+     p.playNote(n,i,"help","Practice");p.playNote(n,i,"score","H");
+     p.plan();see("Shared play notes");see("sample-"+letter+i);see("follow-"+letter+i);
+     see(i?"Modeled together":"Without an added cue");absent("<b>Practice</b>");absent("family choice");
+     if(!i)absent("sample-"+letter+"1");
+     playTurns++;
+   }
+ }
+ p.playTurn(0,0);see('value="sample-A0"');absent("sample-B0");absent("sample-A1");
+ p.pickPlay(key);see("family choice");see(card.repair);p.pickPlay(key);absent("family choice");
+}
+assert.equal(playTurns,128);
+const oral=fresh();
+oral.beginPlay("O01.order","A");oral.playNote(0,0,"first",'<b>"cup" & book</b>');
+oral.playNote(0,0,"help","Skipped");oral.plan();see("Skipped");see("&lt;b&gt;&quot;cup&quot; &amp; book&lt;/b&gt;");absent('<b>"cup"');
+oral.playNote(0,0,"first","");oral.playNote(0,0,"help","Open");oral.plan();absent("Shared play notes");
+oral.beginPlay("O12.start","A");oral.playBoard(1);oral.coverPlay(1);
+oral.playTurn(1);oral.playNote(1,0,"first","m".repeat(180));oral.plan();see("m".repeat(160));absent("m".repeat(161));
+console.log("OK: "+playTurns+" play invitations, private notes, materials, letter swaps and optional practice");
 const win=fresh();
 win.focusMenu(); see("Choose the exact skill");
 win.findFocus("  CloSE ");assert.ok(controls.found.innerHTML.includes("F048.roles"));

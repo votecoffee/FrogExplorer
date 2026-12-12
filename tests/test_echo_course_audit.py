@@ -22,15 +22,31 @@ class PhonicsAuditTests(unittest.TestCase):
         self.assertEqual(len(rows), len(expected))
         self.assertEqual(Counter(r[1] for r in rows), {"Hold": 52, "Revise": 85, "Extend": 26})
 
-    def test_roadmap_queues_every_remaining_revision_and_extension_once(self):
+    def test_roadmap_accounts_for_every_revision_and_extension_once(self):
         roadmap = (audit.DOC / "roadmap.md").read_text(encoding="utf-8")
-        queue = roadmap.split("### Next 111 lesson tasks")[1].split("**First delivery.**")[0]
+        queue = roadmap.split("### Revision and extension register")[1].split("**First delivery.**")[0]
         rows = [s.split("|") for s in queue.splitlines() if re.match(r"^\| [1-8] · ", s)]
         self.assertEqual(len(rows), 8)
+        drafted = set(self.report["focus"]["shared_play"]["cards"])
+        self.assertEqual(drafted, set((rows[0][2] + rows[0][3]).split()) | {"O08"})
+        self.assertEqual([sum(len(row[i].split()) for row in rows[1:]) for i in (2, 3)], [77, 23])
         for i, category in [(2, "Revise"), (3, "Extend")]:
             planned = [lesson for row in rows for lesson in row[i].split()]
             original = re.findall(r"^\| (\w+) \| [^|]+ \| " + category + r" \|", self.register, re.MULTILINE)
             self.assertCountEqual(planned, original)
+
+    def test_play_print_stays_separate_from_private_spoken_prompts(self):
+        play = self.report["focus"]["shared_play"]
+        self.assertEqual(len(play["cards"]), 12)
+        self.assertEqual((play["invitations"], play["two_line_pages"], play["picture_choices"],
+                          play["letter_boards"]), (128, 16, 8, 44))
+        self.assertEqual(len(play["possible_print"]), 75)
+        self.assertEqual(play["in_core"], {})
+        self.assertEqual(play["in_paired_checks"], {})
+        self.assertIn("O02.return.A.0.page", play["possible_print"]["head"])
+        self.assertIn("O12.start.A.0.start", play["possible_print"]["cat"])
+        self.assertIn("O12.start.A.0.target", play["possible_print"]["mat"])
+        self.assertNotIn("fox", play["possible_print"])
 
     def test_overlap_uses_union(self):
         pools = dict(self.report["pools"])

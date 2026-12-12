@@ -27,6 +27,16 @@ li{margin:5px 0}mark{color:inherit;background:#cdeadc;padding:3px 7px;border-rad
 .sheet li{margin:6px 0}.record{border-bottom:1px solid #769089;padding:12px 0 20px}
 .response{display:block;width:100%;margin-top:5px}.review{overflow-wrap:anywhere}.review label{display:block}.review select{max-width:100%}
 @media print{header,nav,button,select,input,.noPrint{display:none}body{background:white;font-size:11pt}article,section{break-inside:avoid;padding:10px;margin:8px 0}main{padding:0}.sheet{grid-template-columns:1fr 1fr;font-size:10pt}.sheet article{padding:8px}h1{font-size:18pt}}
+.playPage,.playPictures,.playBoard{text-align:center}.playBoard .row{justify-content:center;margin:24px auto}
+.playPage span,.playPictures span{font-size:clamp(3.75rem,13vw,8rem);line-height:1.35}
+.playPage p{width:max-content;max-width:100%;text-align:left;white-space:nowrap;font:500 clamp(1.1rem,5.6vw,3.4rem)/1.65 Georgia,serif;margin:16px auto}
+.playPictures{display:flex;justify-content:space-evenly;gap:10px;margin:30px auto}
+.playBoard .tokens{min-height:130px;border-radius:16px;background:var(--fog);padding:20px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:14px}
+.tokens span{font-size:clamp(2.1rem,7vw,4rem);color:var(--pine);line-height:1}
+.tiles button,.tiles span{font:500 clamp(2rem,9vw,4rem) Georgia,serif;min-width:1.3em;padding:8px;border-radius:10px;background:#e0efe4}
+.tiles button[aria-pressed=true]{background:var(--pine);color:white;outline:3px solid #d49031}
+.alphabet{max-width:670px}.alphabet button{font-size:1.4rem;min-width:46px;min-height:46px;font-weight:500;padding:6px}
+@media print{.playPage span,.playPictures span{font-size:38pt}.playPage p{font-size:17pt}.playPictures,.playPage p{margin:5px auto}}
 </style>
 <header><div><span class="brand">Echo Valley</span><span class="tag">PHONICS &nbsp; / &nbsp; FIELD BOOK 01</span></div></header>
 <main id="app"><p>Build the offline fieldbook with scripts/echo_course.py and open the resulting HTML file.</p></main>
@@ -45,8 +55,175 @@ const lessonBtn=id=>btn(label(by[id]),"lesson('"+id+"')");
 const topbar=()=>'<nav>'+btn("Start","home()")+btn("Focused checks","focusMenu()")+btn("All lessons","library()")+btn("My plan","plan()")+btn("Print","print()")+'</nav>';
 const draw=(s,nav=true)=>{app.innerHTML=(nav?topbar():"")+s;window.scrollTo(0,0)};
 let deferred=new Map(), form, streak=0, queue=[], results=[], choices=[], exposed=new Set(), played=new Set(), warned=false;
+// One tab per learner. Play records never enter the marked check queue.
+const playCards=b.focus.play_cards, playVisits=[], playPicks=new Set();
+const playSkills=id=>Object.keys(playCards).filter(k=>k.startsWith(id+"."));
+const playOptions={
+ help:["Open","Without an added cue","Repeated prompt","Choice supplied","Modeled together","Unclear","Skipped"],
+ mode:["Open","Speech","Point or gaze","Gesture or action","Communication aid","Mixed"],
+};
+const playTitle=k=>safe(k.split(".")[0]+" · "+playCards[k].title);
+function playMenu(letter="A"){
+ let s='<section><small>SHARED PLAY · FORM '+letter+'</small><h1>Choose one invitation</h1>'+
+   '<p>Follow the learner’s interest. Use A today and B on a later visit. Choose a familiar word or tell the story in a home language. Stop whenever the learner wants. Nothing here receives a score.</p>'+
+   '<div class="row">'+btn("Use Form "+(letter==="A"?"B":"A"),"playMenu('"+(letter==="A"?"B":"A")+"')",true)+
+   btn("Earlier play prompts","setup('play')")+btn("My play notes","plan()")+'</div></section>';
+ for(const [name,ids] of [["Story and print",["O01","O02"]],["Words and beats",["O03","O04","O05","O06"]],
+    ["Sounds in words",["O07","O08","O09","O10"]],["Optional sound changes",["O11","O12"]]]){
+   s+='<section><h2>'+name+'</h2>';
+   for(const id of ids)s+='<h3>'+label(by[id])+'</h3><div class="grid">'+
+     playSkills(id).map(k=>btn(safe(playCards[k].title),"beginPlay('"+k+"','"+letter+"')")).join("")+'</div>';
+   s+='</section>';
+ }
+ draw(s);
+}
+function beginPlay(key,letter){
+ if(!playCards[key]?.forms?.[letter])return;
+ const n=playVisits.push({key,letter,turn:0,rows:[{},{}]})-1;
+ playTurn(n);
+}
+const icons=p=>'<span role="img" aria-label="'+safe(p.name)+'">'+safe(p.symbol)+'</span>';
+function playMaterial(item){
+ if(item.lines)return '<div class="playPage">'+icons(item.picture)+'<p dir="ltr">'+item.lines.map(safe).join("<br>")+'</p></div>';
+ if(item.pictures)return '<div class="playPictures">'+item.pictures.map(icons).join("")+'</div>';
+ return "";
+}
+function spokenGuide(key,item){
+ if(key.startsWith("O04."))return '<p>Beat guide · '+item.units.map(safe).join(" / ")+
+   '. Say the familiar word naturally. The written split is only a reminder.</p>';
+ if(/^O(06|07|08|09|10|11|12)\./.test(key))return '<p>Give the sounds aloud. Avoid letter names and an extra “uh”. For example, short a means the vowel in cat. Keep print covered until the learner wants letter practice.</p>';
+ return "";
+}
+const teachPlay=card=>'<h3>Show one</h3><p>'+safe(card.model)+'</p><h3>Try together</h3><p>'+safe(card.together)+
+  '</p><h3>If support helps</h3><p>'+safe(card.repair)+'</p><h3>Try another setting</h3><p>'+safe(card.transfer)+'</p>';
+function playSheet(key,letter){
+ const card=playCards[key];
+ let s='<section><small>PRIVATE PLAY SHEET · FORM '+letter+'</small><h1>'+playTitle(key)+'</h1><p>'+safe(card.prepare)+
+   '</p><aside>'+safe(card.watch)+'. Record any help separately. A second invitation is optional. Stop at any time.</aside>';
+ for(const [i,v] of card.forms[letter].entries()){
+   s+='<article><h3>'+(i?"Optional second invitation":"First invitation")+'</h3><p>'+safe(v.ask)+'</p><p>Helper note · '+safe(v.note)+'</p>'+
+     spokenGuide(key,v)+playMaterial(v)+'<div class="record">Date, language and first response</div><div class="record">Response mode, cue or model and what happened next</div></article>';
+ }
+ draw(s+teachPlay(card)+'<p>Older reader · '+safe(card.older)+'</p>'+btn("Print this sheet","print()",true)+
+   btn("Choose an invitation","playMenu('"+letter+"')")+'</section>');
+}
+function playTurn(n,turn){
+ const visit=playVisits[n];
+ if(!visit)return;
+ if(turn===0||turn===1)visit.turn=turn;
+ const {key,letter,turn:i,rows}=visit,card=playCards[key],item=card.forms[letter][i],row=rows[i];
+ const field=(id,text)=>'<label>'+text+'<br><select onchange="playNote('+n+','+i+',\''+id+'\',this.value)">'+
+   playOptions[id].map(v=>'<option '+(row[id]===v?"selected":"")+'>'+v+'</option>').join("")+
+   '</select><span class="printOnly" id="play-'+id+'">'+safe(row[id]||"Open")+'</span></label>';
+ const response=(id,text)=>'<label>'+text+'<input class="response" autocomplete="off" maxlength="160" value="'+safe(row[id]||"")+
+   '" oninput="playNote('+n+','+i+',\''+id+'\',this.value)"><span id="play-'+id+'" class="printOnly">'+safe(row[id]||"Open")+'</span></label>';
+ const board=item.lines?"Show the page":item.pictures?"Show the pictures":key.startsWith("O01.")?null:"Open blank counters";
+ let s='<section><small>PRIVATE · FORM '+letter+' · '+(i?"OPTIONAL SECOND INVITATION":"FIRST INVITATION")+'</small><h1>'+playTitle(key)+'</h1>'+
+   '<div class="row">'+btn("Finish here","plan()")+btn("Other invitations","playMenu('"+letter+"')")+
+   btn("Private printable sheet","playSheet('"+key+"','"+letter+"')")+'</div>'+
+   '<p>'+safe(card.prepare)+'</p><p>Older reader · '+safe(card.older)+'</p><article><h2>'+safe(item.ask)+'</h2>'+
+   '<p>Helper note · '+safe(item.note)+'</p>'+spokenGuide(key,item)+'<div class="row">'+
+   (board?btn(board,"playBoard("+n+")",true):"")+'</div></article>'+
+   '<h3>'+safe(card.watch)+'</h3><p>Leave anything unobserved open. Use no names or personal details. A response without a cue can still need a closer look.</p>'+
+   (row.shown?'<p>Materials opened · '+safe(row.shown.join(", "))+'. Check what the learner saw.</p>':"")+
+   response("first","What happened before help?")+'<div class="grid">'+field("mode","Response mode")+field("help","Support or skip")+'</div>'+
+   response("later","What changed with help or a different material?")+
+   '<div class="row">'+btn(i?"First invitation":"Optional second invitation","playTurn("+n+","+(1-i)+")")+
+   btn("Finish here","plan()",true)+'</div></section>'+
+   '<section><h2>After the invitation</h2><p>Offer a model now or on another day. Keep a prompted response separate.</p>'+
+   (item.tiles?btn(item.start&&key.startsWith("O12.")?"Try the letter swap":"Show letters together","playBoard("+n+",true)"):"")+
+   teachPlay(card)+btn(playPicks.has(key)?"Remove play choice":"Choose this play activity","pickPlay('"+key+"',"+n+")")+
+   btn("New visit · Form "+(letter==="A"?"B":"A"),"beginPlay('"+key+"','"+(letter==="A"?"B":"A")+"')")+'</section>';
+ draw(s);
+}
+function playNote(n,i,field,value){
+ const row=playVisits[n]?.rows[i];
+ if(!row||typeof value!=="string")return;
+ if(field==="first"||field==="later")value=value.slice(0,160);
+ else if(!Object.hasOwn(playOptions,field)||!playOptions[field].includes(value))return;
+ if(value&&value!=="Open")row[field]=value;else delete row[field];
+ const print=document.getElementById("play-"+field);
+ if(print)print.textContent=row[field]||"Open";
+}
+function pickPlay(key,n){
+ if(!Object.hasOwn(playCards,key))return;
+ if(playPicks.has(key))playPicks.delete(key);else playPicks.add(key);
+ if(Number.isInteger(n))playTurn(n);else plan();
+}
+let playSurface=null;
+function playBoard(n,letters=false){
+ const v=playVisits[n],item=playCards[v.key].forms[v.letter][v.turn];
+ if(letters&&!item.tiles)return;
+ const material=letters?"Letter practice":item.lines?"Two-line page":item.pictures?"Picture pair":"Blank counters";
+ const seen=v.rows[v.turn].shown??=[];
+ if(!seen.includes(material))seen.push(material);
+ playSurface={n,letters,count:0,tiles:letters&&v.key.startsWith("O12.")?[...item.start]:null,selected:0};
+ drawBoard();
+}
+function drawBoard(){
+ const {n,letters,count,tiles,selected}=playSurface;
+ const v=playVisits[n],item=playCards[v.key].forms[v.letter][v.turn];
+ let material=playMaterial(item);
+ if(letters){
+   const shown=tiles||item.tiles;
+   expose(shown.join(""));
+   if(tiles){
+     material='<p>Choose a tile. Then pick a letter.</p><div class="row tiles">'+tiles.map((w,i)=>
+       '<button aria-pressed="'+(selected===i)+'" onclick="moveTile('+i+')">'+safe(w)+'</button>').join("")+'</div>'+
+       '<div class="row alphabet">'+[..."abcdefghijklmnopqrstuvwxyz"].map(w=>btn(w,"moveTile('"+w+"')")).join("")+'</div>'+
+       btn("Start again","playBoard("+n+",true)");
+   }else{
+     if(item.start)expose(item.start);
+     material=(item.start?'<div class="word">'+safe(item.start)+'</div>':"")+'<div class="row tiles">'+shown.map(w=>'<span>'+safe(w)+'</span>').join("")+'</div>';
+   }
+ }else if(item.lines)expose(item.lines.join(" "));
+ else if(!material){
+   material='<div class="tokens" aria-live="polite" aria-label="'+count+(count===1?' counter':' counters')+'">'+
+     '<span aria-hidden="true">●</span>'.repeat(count)+'</div><div class="row">'+
+     btn("Add a counter","moveCounter(1)",true)+btn("Take one away","moveCounter(-1)")+btn("Clear","moveCounter(0)")+'</div>';
+ }
+ draw('<article class="playBoard">'+material+'<div class="row">'+btn("Back to helper","coverPlay("+n+")")+
+   btn("All done","coverPlay("+n+",true)")+'</div></article>',false);
+}
+function moveCounter(by){
+ if(!playSurface||![-1,0,1].includes(by))return;
+ playSurface.count=by===0?0:Math.max(0,Math.min(10,playSurface.count+by));drawBoard();
+}
+function moveTile(value){
+ if(!playSurface?.tiles)return;
+ if(Number.isInteger(value)&&value>=0&&value<playSurface.tiles.length)playSurface.selected=value;
+ else if(typeof value==="string"&&/^[a-z]$/.test(value))playSurface.tiles[playSurface.selected]=value;
+ else return;
+ drawBoard();
+}
+function coverPlay(n,end=false){
+ playSurface=null;
+ draw('<section><h2>Pause here</h2><p>Hand the screen to the helper.</p>'+
+   btn(end?"Finish with helper":"Resume with helper",end?"plan()":"playTurn("+n+")",true)+'</section>',false);
+}
+function playRecord(){
+ let s="";
+ for(const key of playPicks){
+   s+='<article><h3>'+playTitle(key)+' · family choice</h3>'+teachPlay(playCards[key])+
+     btn("Remove choice","pickPlay('"+key+"')")+btn("Choose an invitation","playMenu()")+'</article>';
+ }
+ for(const [n,v] of playVisits.entries()){
+   const card=playCards[v.key];
+   const rows=v.rows.map((row,i)=>{
+     if(!Object.keys(row).length)return "";
+     const facts=[["first","First response"],["mode","Response mode"],["help","Support"],["later","After help"]]
+       .flatMap(([k,label])=>row[k]?[label+" · "+safe(row[k])]:[]);
+     if(row.shown)facts.push("Materials opened · "+safe(row.shown.join(", ")));
+     return '<p><b>'+(i?"Optional second":"First")+'</b> · '+safe(card.forms[v.letter][i].ask)+'</p><p>'+facts.join(" / ")+'</p>';
+   }).join("");
+   if(rows)s+='<article><h3>'+playTitle(v.key)+' · '+v.letter+' · visit '+(n+1)+'</h3>'+rows+
+     btn("Review play notes","playTurn("+n+")")+'</article>';
+ }
+ return s?'<section><h2>Shared play notes</h2><p>These observations stay in this tab. Print privately and add the date and language used. Leave unasked turns open.</p>'+s+'</section>':"";
+}
+
 function home(){
-draw('<section><small>HELPER VIEW &nbsp; / &nbsp; START HERE</small><h1>Where shall we begin?</h1><p>Choose a familiar setting or open a specific lesson. Try one to three targets at a time. Any reader can use any route.</p><div class="grid">'+Object.entries(names).map(([k,v])=>btn(v[0]+'<small>'+v[1]+'</small>',"setup('"+k+"')")).join('')+'</div>'+btn("Focused checks","focusMenu()",true)+btn("Browse 163 teaching targets","library()")+'</section>'+
+draw('<section><small>HELPER VIEW &nbsp; / &nbsp; START HERE</small><h1>Where shall we begin?</h1><p>Choose a familiar setting or open a specific lesson. Try one to three targets at a time. Any reader can use any route.</p><div class="grid">'+Object.entries(names).map(([k,v])=>btn(v[0]+'<small>'+v[1]+'</small>',k==="play"?"playMenu()":"setup('"+k+"')")).join('')+'</div>'+btn("Focused checks","focusMenu()",true)+btn("Browse 163 teaching targets","library()")+'</section>'+
 '<aside><b>One learner per open copy.</b> This helper keeps observations in this tab only. Print the plan before closing or refreshing. Use a fresh tab for a different reader. Check past exposure with the family. Results are informal guidance.</aside>'+
 '<details><summary>How to run a check</summary><p>Have paper or tiles ready. Keep the helper screen private. Dictate the word, say its context, repeat the word. When reading, show a single item in learner view. Ownership checks use a written choice. For a memory word, sample only one direction on a visit. Allow natural speech and spontaneous corrections. Pause after two difficulties or whenever requested. Teach after the check.</p><p>Mark help only for the named feature. If the second error concerns a different feature choose Other. Use Skip for prompts, access barriers or an unclear response. Mark prior exposure as rehearsal. During play, record what happened without scoring. Never turn an oral, meaning or listening result into a word reading mark.</p></details>');
 }
@@ -338,6 +515,8 @@ function refreshPrior(select){
 function unitSetup(id,i,k,preset){
  const keys=variants(id),r=focused[keys[0]];
  let s='<article><label><input type="checkbox" name="unit" value="'+id+'" '+(i<(k==="play"?1:3)?"checked":"")+'>'+label(by[id])+'</label>';
+ if(b.oral[id])s+='<details><summary>Matched play invitations</summary><div class="row">'+playSkills(id).map(key=>
+   btn(safe(playCards[key].title),"beginPlay('"+key+"',document.getElementById('form').value)")).join("")+'</div></details>';
  if(r){
    const overview=cards[id]&&id!==k;
    s+='<p><select id="focus-'+id+'" aria-label="Focus for '+id+'" onchange="refreshPrior(this)">'+(overview?'<option value="observe">Original pair · observation only</option>':"")+
@@ -589,6 +768,12 @@ function reviewSummary(t,n){
  return s;
 }
 function plan(){
+ if(playVisits.length&&!results.length&&!choices.length&&!notes.size){
+   const record=playRecord();
+   draw((record||'<section><h2>Shared play</h2><p>No observations recorded. You can finish without keeping a note.</p></section>')+
+     '<div class="row">'+btn("Choose another activity","playMenu()")+btn("Print notes","print()",true)+'</div>');
+   return;
+ }
  const needs=new Map();
  for(let [n,t] of results.entries()){
    const ref=t.key||t.id;
@@ -618,7 +803,7 @@ function plan(){
      '<br><small>'+(t.group?safe(mixed[t.group].title)+' · ':"")+safe(t.items.slice(0,t.marks.length).join(" / "))+'</small>'+reviewSummary(t,n)+'<div class="row noPrint">'+
      (choices.includes(ref)?"":btn("Choose practice","pin('"+ref+"')"))+(t.key?focusBtn(t.key):reviewBtn(t.id))+linkedVisit(t.key,t.form)+'</div></li>';
  }
- draw(s+'</ol><small>I independent · H needs help · O other · S skip · R rehearsal · P shared play · C check a part · M meaning unclear</small></section>'+pilotRecord());
+ draw(s+'</ol><small>I independent · H needs help · O other · S skip · R rehearsal · P shared play · C check a part · M meaning unclear</small></section>'+playRecord()+pilotRecord());
 }
 function library(){
  draw('<section><small>CURRICULUM</small><h1>Choose a skill</h1><p>Open a lesson to teach it, or use Check first to sample it before instruction.</p><input id="find" type="search" aria-label="Find a lesson" placeholder="Search by pattern or ID" oninput="filterList(this.value)"><div id="list"></div></section>');filterList("")
@@ -653,6 +838,7 @@ function lesson(id){
    expose(x.model+" "+x.guide);
    s+='<div class="word">'+safe(x.print.toUpperCase())+' &nbsp; '+safe(x.print)+'</div><p>Say the '+x.part+' of <b>'+x.model+'</b>. Match it to the letters above. Trace the shape in both cases. Compare the same part of <b>'+x.guide+'</b>. Cover the model and choose, name or write the matching letter. Record sound, name and formation separately.</p><p>Try a familiar word on a label. Connect the sound to a word you can blend.</p>'+lessonBtn("F001")
  }else s+='<p>'+safe(x.model)+'</p><p>Take turns. Accept a word, a gesture or an action. Repeat with a different familiar object another day. Stop whenever the child wants. Offer letters whenever there is interest.</p>';
+ if(b.oral[id])s+='<h3>Choose one invitation</h3><div class="row">'+playSkills(id).map(key=>btn(safe(playCards[key].title),"beginPlay('"+key+"','A')")).join("")+'</div>';
  if(variants(id).length)s+='<h3>Practice one decision</h3><div class="row">'+variants(id).map(focusBtn).join("")+'</div>';
  if(cards[id])s+='<aside>'+safe(cards[id].look)+'</aside>'+reviewBtn(id);
  draw(s+'</section><div class="row">'+btn("Add to plan","pin('"+id+"')",true)+btn("Check this target","setup('"+id+"')")+btn("Browse","library()")+'</div>')
@@ -668,6 +854,7 @@ function extras(id){
 }
 function noteExtra(node){expose(node.textContent)}
 Object.assign(window,{focusMenu,findFocus,refreshPrior,clearRecallConfirmation,reserveMenu,prepareFamily,beginFamily,pilotMenu,pilot,pilotNote,pilotView,pilotPause,revealBuild,mixedSetup,beginMixed,helperSheet,teachFocus,reviewCard,reviewTurn,revealReview,saveReview,defer,home,setup,start,markTurn,showWord,pauseCheck,stop,next,plan,pin,removeGoal,library,filterList,passage,lesson,noteExtra});
+Object.assign(window,{playMenu,beginPlay,playTurn,playSheet,playNote,pickPlay,playBoard,moveTile,moveCounter,coverPlay});
 home();
 }
 </script>

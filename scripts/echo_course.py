@@ -752,6 +752,125 @@ def validate_focus(focus, known, core):
     validate_mixed_cues(focus)
 
 
+# These are separate invitations, never evidence for a reading or spelling mark.
+PLAY_SKILLS = {
+    "O01": "detail order", "O02": "print start next return", "O03": "two three",
+    "O04": "joinTwo splitTwo joinThree splitThree", "O05": "choose make",
+    "O06": "join split cluster", "O07": "match first", "O08": "last middle",
+    "O09": "two three cluster", "O10": "two three cluster", "O11": "add remove",
+    "O12": "start middle end",
+}
+PLAY_MATCHES = {
+    "O05.choose": {"cat": "hat", "bee": "key", "moon": "spoon", "clock": "sock"},
+    "O07.match": {"moon": "mouse", "sun": "sock", "leaf": "lion", "fish": "fox"},
+}
+
+
+def validate_play_item(key, item):
+    """Check the restricted word frames used here, without inferring speech from arbitrary print."""
+    parent, task = key.split(".")
+    fields = {"ask", "note"}
+    require(isinstance(item, dict) and all(isinstance(item.get(f), str) and item[f].strip()
+                                           for f in fields), key + " invitation")
+    if parent == "O02" or key in PLAY_MATCHES:
+        if parent == "O02":
+            fields.update({"lines", "picture"})
+            lines = item.get("lines")
+            require(isinstance(lines, list) and len(lines) == 2 and all(
+                isinstance(line, str) and len(line.split()) == 3 and "\n" not in line
+                and len(line) <= 17 for line in lines), key + " two printed lines")
+            pictures = [item.get("picture")]
+        else:
+            fields.update({"anchor", "match", "pictures"})
+            pictures = item.get("pictures")
+            require(isinstance(pictures, list) and len(pictures) == 2, key + " picture choices")
+        require(all(isinstance(p, dict) and set(p) == {"name", "symbol"}
+                    and all(isinstance(s, str) and s.strip() for s in p.values()) for p in pictures),
+                key + " picture")
+        if key in PLAY_MATCHES:
+            names = [p["name"] for p in pictures]
+            index = item.get("match")
+            require(type(index) is int and index in (0, 1) and len(set(names)) == 2
+                    and pictures[0]["symbol"] != pictures[1]["symbol"]
+                    and PLAY_MATCHES[key].get(item.get("anchor")) == names[index]
+                    and item["note"].startswith(names[index] + ".")
+                    and names == [w for w in re.findall("[a-z]+", item["ask"].lower()) if w in names],
+                    key + " picture key")
+    if parent in {"O03", "O04", "O06", "O09", "O10"}:
+        fields.add("units")
+        units = item.get("units")
+        size = 2 if parent == "O06" or task.lower().endswith("two") else 4 if task == "cluster" else 3
+        require(isinstance(units, list) and len(units) == size
+                and all(isinstance(s, str) and s.strip() for s in units), key + " unit count")
+        if parent == "O03":
+            require(" ".join(units) + "." in item["ask"], key + " spoken phrase")
+        if parent in {"O04", "O06"}:
+            require("".join(units) in item["ask"] and item["note"].startswith("".join(units) + " · "),
+                    key + " spoken chunks")
+        if parent == "O06":
+            require(len(units[0]) == (2 if task == "cluster" else 1)
+                    and units[1][0] in "aeiou", key + " onset")
+    if parent in {"O09", "O10", "O11", "O12"}:
+        fields.add("tiles")
+        tiles = item.get("tiles")
+        require(isinstance(tiles, list) and 2 <= len(tiles) <= 4
+                and all(isinstance(s, str) and re.fullmatch("[a-z]", s) for s in tiles), key + " tile set")
+        word = "".join(tiles)
+
+        def sound(s):
+            return "short " + s if s in "aeiou" else s
+
+        if parent in {"O09", "O10"}:
+            require(units == [sound(s) for s in tiles] and item["note"].startswith(word + " · ")
+                    and (" · ".join(units) if parent == "O09" else word) in item["ask"],
+                    key + " sound sequence")
+            if task == "cluster":
+                require(bool(re.fullmatch("[^aeiou]{2}[aeiou][^aeiou]" if parent == "O09"
+                                          else "[^aeiou][aeiou][^aeiou]{2}", word)), key + " cluster position")
+        else:
+            fields.add("start")
+            start = item.get("start")
+            require(isinstance(start, str) and re.fullmatch("[a-z]{3,5}", start)
+                    and item["ask"].startswith(f"Say {start}.") and item["note"].startswith(word + "."),
+                    key + " change prompt")
+            if parent == "O11":
+                require((word == "s" + start if task == "add" else start == "s" + word),
+                        key + " change direction")
+            else:
+                i = ["start", "middle", "end"].index(task)
+                require(len(start) == len(word) == 3 and word[i] != start[i]
+                        and word == start[:i] + word[i] + start[i+1:]
+                        and item["ask"].endswith(f"sound {sound(word[i])}. What word now?"),
+                        key + " substitution position")
+    require(set(item) == fields, key + " unexpected play field")
+
+
+def validate_play(focus):
+    cards = focus.get("play_cards")
+    expected = {k + "." + task for k, tasks in PLAY_SKILLS.items() for task in tasks.split()}
+    require(isinstance(cards, dict) and set(cards) == expected, "Play card inventory")
+    text_fields = {"title", "watch", "prepare", "model", "together", "repair", "transfer", "older"}
+    for key, card in cards.items():
+        require(set(card) == text_fields | {"forms"} and all(isinstance(card[k], str) and card[k].strip()
+                for k in text_fields) and set(card["forms"]) == {"A", "B"}, key + " play card")
+        distinct = set()
+        for letter, pair in card["forms"].items():
+            require(isinstance(pair, list) and len(pair) == 2, key + " play pair")
+            for i, item in enumerate(pair):
+                validate_play_item(key, item)
+                if key.startswith("O08."):
+                    source = focus["routes"][key]["forms"][letter]["play"][i]
+                    require(item == {"ask": source["word"], "note": source["cue"]}, key + " original position")
+                signature = (item["ask"], tuple(item.get("lines", [])))
+                require(signature not in distinct, key + " repeated play invitation")
+                distinct.add(signature)
+            if key in PLAY_MATCHES:
+                require({item["match"] for item in pair} == {0, 1}, key + " vary picture order")
+            if key.startswith(("O09.", "O10.")):
+                require(sum(x != y for x, y in zip(pair[0]["units"], pair[1]["units"])) == 1,
+                        key + " change one sound")
+
+
 def validate(course, bank):
     require(course["version"] == bank["version"] == 1, "Unsupported course version")
     groups = course["groups"]
@@ -834,10 +953,11 @@ def validate(course, bank):
                     cue["spell"] in cue["context"].lower().split(), d["id"])
     focus = bank["focus"]
     validate_focus(focus, known, bank["words"])
+    validate_play(focus)
     return (f"{len(groups)} groups, {len(known)} teaching targets, {len(targets)} core words, "
             f"{len(novel)} invented words, 55 contrasts, {len(focus['routes'])} focused checks, "
             f"{len(focus['review_cards'])} observation cards, {len(focus['mixed'])} mixed visits, "
-            f"{len(focus['secondary'])} secondary pilot cards")
+            f"{len(focus['secondary'])} secondary pilot cards, {len(focus['play_cards'])} play cards")
 
 
 def main():

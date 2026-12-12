@@ -14,6 +14,60 @@ class EchoCourseTests(unittest.TestCase):
         self.course = echo_course.read_json(echo_course.DOC / "course.json")
         self.checks = echo_course.read_json(echo_course.DOC / "checks.json")
 
+    def test_shared_play_inventory_and_held_position_prompts(self):
+        focus = self.checks["focus"]
+        cards = focus["play_cards"]
+        self.assertEqual({k.split(".")[0] for k in cards}, set(self.checks["oral"]))
+        self.assertEqual(len(cards), 32)
+        self.assertEqual(sum(len(form) for card in cards.values() for form in card["forms"].values()), 128)
+        for key in ("O08.last", "O08.middle"):
+            for letter in "AB":
+                self.assertEqual(cards[key]["forms"][letter], [
+                    {"ask": p["word"], "note": p["cue"]} for p in focus["routes"][key]["forms"][letter]["play"]
+                ])
+        del cards["O11.remove"]
+        with self.assertRaisesRegex(ValueError, "Play card inventory"):
+            echo_course.validate_play(focus)
+
+    def test_reject_mixed_play_invitations_and_answer_leaks(self):
+        for key, field, invalid, reason in [
+            ("O01.order", "score", 1, "unexpected play field"),
+            ("O02.return", "lines", ["One line only."], "two printed lines"),
+            ("O03.three", "units", ["I", "jump"], "unit count"),
+            ("O04.joinThree", "units", ["ba", "na", "na"], "spoken chunks"),
+            ("O05.choose", "match", 1, "picture key"),
+            ("O05.make", "pictures", [], "unexpected play field"),
+            ("O06.cluster", "units", ["s", "nap"], "onset"),
+            ("O07.match", "anchor", "leaf", "picture key"),
+            ("O07.first", "pictures", [], "unexpected play field"),
+            ("O08.last", "ask", "Middle sound in bus?", "original position"),
+            ("O09.cluster", "units", ["f", "short a", "g"], "unit count"),
+            ("O10.three", "tiles", ["f", "i", "n"], "sound sequence"),
+            ("O11.remove", "tiles", ["s", "m", "i", "l", "e"], "tile set"),
+            ("O12.start", "tiles", ["s", "a", "t"], "change prompt"),
+        ]:
+            with self.subTest(key=key, field=field):
+                focus = copy.deepcopy(self.checks["focus"])
+                focus["play_cards"][key]["forms"]["A"][0][field] = invalid
+                with self.assertRaisesRegex(ValueError, reason):
+                    echo_course.validate_play(focus)
+
+    def test_play_form_balance_and_direction(self):
+        focus = self.checks["focus"]
+        cards = focus["play_cards"]
+        examples = [
+            ("O09.three", "O09.three", "B", "change one sound"),
+            ("O11.add", "O11.remove", "A", "change direction"),
+            ("O12.middle", "O12.end", "B", "substitution position"),
+            ("O01.detail", "O01.detail", "A", "repeated play invitation"),
+        ]
+        for target, source, letter, reason in examples:
+            with self.subTest(target=target):
+                test = copy.deepcopy(focus)
+                test["play_cards"][target]["forms"]["A"][1] = cards[source]["forms"][letter][0]
+                with self.assertRaisesRegex(ValueError, reason):
+                    echo_course.validate_play(test)
+
     def test_inventory_and_public_map(self):
         echo_course.validate(self.course, self.checks)
         table = (echo_course.DOC / "phonics-coverage.md").read_text(encoding="utf-8")

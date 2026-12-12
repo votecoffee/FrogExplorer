@@ -18,6 +18,37 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
+def play_inventory(cards, targets, paired):
+    """Separate possible learner print from oral prompts, helper keys and illustrations."""
+    groups = defaultdict(list)
+    displays = defaultdict(set)
+    invitations = pages = pictures = boards = 0
+    for key, card in cards.items():
+        groups[key.split(".")[0]].append(key)
+        for form, items in card["forms"].items():
+            for index, item in enumerate(items):
+                invitations += 1
+                ref = f"{key}.{form}.{index}"
+                if "lines" in item:
+                    pages += 1
+                    for word in words(" ".join(item["lines"])):
+                        displays[word].add(ref + ".page")
+                if "pictures" in item:
+                    pictures += 1
+                if "tiles" in item:
+                    boards += 1
+                    if "start" in item:
+                        displays[item["start"]].add(ref + ".start")
+                    displays["".join(item["tiles"])].add(ref + ".target")
+    return {
+        "cards": dict(groups), "invitations": invitations, "two_line_pages": pages,
+        "picture_choices": pictures, "letter_boards": boards,
+        "possible_print": {word: sorted(refs) for word, refs in sorted(displays.items())},
+        "in_core": {w: targets[w] for w in sorted(displays.keys() & targets.keys())},
+        "in_paired_checks": {w: paired[w] for w in sorted(displays.keys() & paired.keys())},
+    }
+
+
 def focused_overlap(focus, targets, pools):
     """Keep the reviewed 1,000-word baseline separate from the additional practice text."""
     teaching = defaultdict(set)
@@ -108,6 +139,7 @@ def focused_overlap(focus, targets, pools):
         }
     return {
         "subject_visit_map": linked,
+        "shared_play": play_inventory(focus["play_cards"], targets, prompts),
         "private_review_targets": dict(review_targets),
         "comparison_words": dict(sorted(comparisons.items())),
         "shared_comparison_words": sorted(w for w, refs in comparisons.items() if len(refs) > 1),

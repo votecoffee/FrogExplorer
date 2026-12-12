@@ -22016,6 +22016,1780 @@
           }
         }
       }
+    },
+    "play_cards": {
+      "O01.detail": {
+        "title": "Remember one story detail",
+        "watch": "Who or what the listener remembers",
+        "prepare": "Find two familiar toys. Tell both events once. Use the learner’s preferred language.",
+        "model": "I put a bear in a box. I closed the lid. What went in? I can show the bear.",
+        "together": "A bird finds a leaf and carries it away. Show together what it carried.",
+        "repair": "Act out the events slowly. Then put the two objects side by side and invite a point. Record the choice offered.",
+        "transfer": "Use a new book illustration. Close the book and invite a detail by acting or speaking.",
+        "older": "Read two lines from a field report and ask which object was moved.",
+        "forms": {
+          "A": [
+            {
+              "ask": "A fox picked up a stick. It carried it home. What did the fox pick up?",
+              "note": "A stick or an equivalent action. Accept another language."
+            },
+            {
+              "ask": "A rabbit picked up a carrot. It hid it in the grass. What did the rabbit pick up?",
+              "note": "A carrot or an equivalent action. Accept another language."
+            }
+          ],
+          "B": [
+            {
+              "ask": "A child picked up a shell. The child put it in a bag. What did the child pick up?",
+              "note": "A shell or an equivalent action. Accept another language."
+            },
+            {
+              "ask": "A bird picked up a twig. It flew to its nest. What did the bird pick up?",
+              "note": "A twig or an equivalent action. Accept another language."
+            }
+          ]
+        }
+      },
+      "O01.order": {
+        "title": "Retell two events",
+        "watch": "Which actions appear and in what order",
+        "prepare": "Prepare a toy and two props. Agree on names before the story. Invite a retell in any familiar language.",
+        "model": "A toy climbs a hill and sits down. Show the climb first and the rest second.",
+        "together": "Together act out a puppet opening a bag and taking out a ball. Swap roles.",
+        "repair": "Act out both actions. Pause after the first and let the learner finish. Record what was modeled.",
+        "transfer": "Let the learner direct two actions in a new story. Accept a gesture or a home-language retell.",
+        "older": "Use two steps from a real journey. Let the reader point to landmarks in order.",
+        "forms": {
+          "A": [
+            {
+              "ask": "A frog hopped onto a rock. It jumped into the pond. Tell or show both things in order.",
+              "note": "Onto the rock, then into the pond. Record each event recalled and its order separately."
+            },
+            {
+              "ask": "A child opened a box. The child took out a ball. Tell or show both things in order.",
+              "note": "Open the box, then remove the ball. Record each event recalled and its order separately."
+            }
+          ],
+          "B": [
+            {
+              "ask": "A duck found a leaf. It put the leaf in its nest. Tell or show both things in order.",
+              "note": "Find the leaf, then put it in the nest. Record each event recalled and its order separately."
+            },
+            {
+              "ask": "A child filled a cup. The child watered a plant. Tell or show both things in order.",
+              "note": "Fill the cup, then water the plant. Record each event recalled and its order separately."
+            }
+          ]
+        }
+      },
+      "O02.print": {
+        "title": "Find the writing",
+        "watch": "Distinguishing print from the picture",
+        "prepare": "Show the two-line page. Name the picture if needed without pointing to the writing.",
+        "model": "On a different page, touch the drawing and then the marks you would read.",
+        "together": "Take turns pointing to a picture and the writing beside it.",
+        "repair": "Cover the picture. Show the writing and say what it does. Uncover the picture and compare.",
+        "transfer": "Use the front of a box or the cover of a book. Ask where the writing is.",
+        "older": "Use a caption and photograph in a field guide.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Show me the writing. Now show me the picture.",
+              "note": "Indicates the words and then the picture. Note each separately.",
+              "lines": [
+                "Sun is up.",
+                "We head out."
+              ],
+              "picture": {
+                "name": "sun",
+                "symbol": "☀️"
+              }
+            },
+            {
+              "ask": "Show me the writing. Now show me the picture.",
+              "note": "Indicates the words and then the picture. Note each separately.",
+              "lines": [
+                "A frog hops.",
+                "It swims too."
+              ],
+              "picture": {
+                "name": "frog",
+                "symbol": "🐸"
+              }
+            }
+          ],
+          "B": [
+            {
+              "ask": "Show me the writing. Now show me the picture.",
+              "note": "Indicates the words and then the picture. Note each separately.",
+              "lines": [
+                "The cat sits.",
+                "It sees me."
+              ],
+              "picture": {
+                "name": "cat",
+                "symbol": "🐈"
+              }
+            },
+            {
+              "ask": "Show me the writing. Now show me the picture.",
+              "note": "Indicates the words and then the picture. Note each separately.",
+              "lines": [
+                "Fish swim by.",
+                "I see two."
+              ],
+              "picture": {
+                "name": "fish",
+                "symbol": "🐟"
+              }
+            }
+          ]
+        }
+      },
+      "O02.start": {
+        "title": "Find the starting point",
+        "watch": "Finding the first printed word",
+        "prepare": "Show the English page upright. Let the reader point or direct your finger.",
+        "model": "Show where to begin on a different English page. Pause at the first word.",
+        "together": "Touch the first word together. Lift your hands and find it again.",
+        "repair": "Cover the second line. Model touching the left end of the first line. Remove the cover.",
+        "transfer": "Use another page. Ask for the starting place before reading aloud.",
+        "older": "Find the beginning of a two-line instruction on a form.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Where do I begin reading this page in English?",
+              "note": "The left end of the top line at Sun.",
+              "lines": [
+                "Sun is up.",
+                "We head out."
+              ],
+              "picture": {
+                "name": "sun",
+                "symbol": "☀️"
+              }
+            },
+            {
+              "ask": "Where do I begin reading this page in English?",
+              "note": "The left end of the top line at A.",
+              "lines": [
+                "A frog hops.",
+                "It swims too."
+              ],
+              "picture": {
+                "name": "frog",
+                "symbol": "🐸"
+              }
+            }
+          ],
+          "B": [
+            {
+              "ask": "Where do I begin reading this page in English?",
+              "note": "The left end of the top line at The.",
+              "lines": [
+                "The cat sits.",
+                "It sees me."
+              ],
+              "picture": {
+                "name": "cat",
+                "symbol": "🐈"
+              }
+            },
+            {
+              "ask": "Where do I begin reading this page in English?",
+              "note": "The left end of the top line at Fish.",
+              "lines": [
+                "Fish swim by.",
+                "I see two."
+              ],
+              "picture": {
+                "name": "fish",
+                "symbol": "🐟"
+              }
+            }
+          ]
+        }
+      },
+      "O02.next": {
+        "title": "Move along a line",
+        "watch": "Moving from one word to the next",
+        "prepare": "Read just the first word and place a finger under it. Leave the next word unmarked.",
+        "model": "On a separate caption, move from the first word to the second as you speak.",
+        "together": "Take turns tracking two words. Stop before the line ends.",
+        "repair": "Slide a card beneath the line. Pause below each word as you say it.",
+        "transfer": "Try a sign with three words. Let the learner direct your hand.",
+        "older": "Follow labels along a short instruction for a device.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Start under Sun. Where do I go for the next word?",
+              "note": "One word to the right, under is.",
+              "lines": [
+                "Sun is up.",
+                "We head out."
+              ],
+              "picture": {
+                "name": "sun",
+                "symbol": "☀️"
+              }
+            },
+            {
+              "ask": "Start under A. Where do I go for the next word?",
+              "note": "One word to the right, under frog.",
+              "lines": [
+                "A frog hops.",
+                "It swims too."
+              ],
+              "picture": {
+                "name": "frog",
+                "symbol": "🐸"
+              }
+            }
+          ],
+          "B": [
+            {
+              "ask": "Start under The. Where do I go for the next word?",
+              "note": "One word to the right, under cat.",
+              "lines": [
+                "The cat sits.",
+                "It sees me."
+              ],
+              "picture": {
+                "name": "cat",
+                "symbol": "🐈"
+              }
+            },
+            {
+              "ask": "Start under Fish. Where do I go for the next word?",
+              "note": "One word to the right, under swim.",
+              "lines": [
+                "Fish swim by.",
+                "I see two."
+              ],
+              "picture": {
+                "name": "fish",
+                "symbol": "🐟"
+              }
+            }
+          ]
+        }
+      },
+      "O02.return": {
+        "title": "Move to the next line",
+        "watch": "Returning to the start of the next line",
+        "prepare": "Read the top line, ending with a finger below its last word. Leave the page still.",
+        "model": "Trace a line on a different page. Sweep down and back to the first word below.",
+        "together": "Read the first line together. Invite the learner to lead your hand to the next line.",
+        "repair": "Use a paper strip to reveal only the next line. Model the return and try with the strip removed.",
+        "transfer": "Open another book with two or more lines. Have the learner show where reading continues.",
+        "older": "Use a two-line note or a paragraph in a manual.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Read “Sun is up.” and stop below the last word. Where do I go next?",
+              "note": "Down and back to the left, under We.",
+              "lines": [
+                "Sun is up.",
+                "We head out."
+              ],
+              "picture": {
+                "name": "sun",
+                "symbol": "☀️"
+              }
+            },
+            {
+              "ask": "Read “A frog hops.” and stop below the last word. Where do I go next?",
+              "note": "Down and back to the left, under It.",
+              "lines": [
+                "A frog hops.",
+                "It swims too."
+              ],
+              "picture": {
+                "name": "frog",
+                "symbol": "🐸"
+              }
+            }
+          ],
+          "B": [
+            {
+              "ask": "Read “The cat sits.” and stop below the last word. Where do I go next?",
+              "note": "Down and back to the left, under It.",
+              "lines": [
+                "The cat sits.",
+                "It sees me."
+              ],
+              "picture": {
+                "name": "cat",
+                "symbol": "🐈"
+              }
+            },
+            {
+              "ask": "Read “Fish swim by.” and stop below the last word. Where do I go next?",
+              "note": "Down and back to the left, under I.",
+              "lines": [
+                "Fish swim by.",
+                "I see two."
+              ],
+              "picture": {
+                "name": "fish",
+                "symbol": "🐟"
+              }
+            }
+          ]
+        }
+      },
+      "O03.two": {
+        "title": "Two spoken words",
+        "watch": "One move per word even when a word has two beats",
+        "prepare": "Set out extra counters. Say the whole phrase naturally. Keep writing out of view.",
+        "model": "For “Children clap” move one counter for children and another for clap. Say children with its two beats.",
+        "together": "Move a counter together for each word in “Rabbits run”. Say it again as a whole.",
+        "repair": "Use a different object for each word. Hold one object through both beats of the longer word.",
+        "transfer": "Invite a two-word comment on a picture. Repeat with two large objects or two gestures.",
+        "older": "Use two-word headings such as “Weather report” and count the words.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say “Rabbits hop.” Move once for each word.",
+              "note": "2 moves. Keep each word together.",
+              "units": [
+                "Rabbits",
+                "hop"
+              ]
+            },
+            {
+              "ask": "Say “Puppies sleep.” Move once for each word.",
+              "note": "2 moves. Keep each word together.",
+              "units": [
+                "Puppies",
+                "sleep"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say “Babies crawl.” Move once for each word.",
+              "note": "2 moves. Keep each word together.",
+              "units": [
+                "Babies",
+                "crawl"
+              ]
+            },
+            {
+              "ask": "Say “Tigers run.” Move once for each word.",
+              "note": "2 moves. Keep each word together.",
+              "units": [
+                "Tigers",
+                "run"
+              ]
+            }
+          ]
+        }
+      },
+      "O03.three": {
+        "title": "Three words including a little word",
+        "watch": "Hearing the small word inside a phrase",
+        "prepare": "Offer spare counters or let the learner indicate a move by gaze. Speak at an ordinary rate.",
+        "model": "Say “Birds can fly”. Move a counter for can as well as birds and fly.",
+        "together": "Move a counter together for each word in “We see stars”. Repeat with the words flowing together.",
+        "repair": "Give a quiet extra stress to the missed word and try with a different object. Record the cue.",
+        "transfer": "Use an everyday three-word direction. Repeat once naturally and change the objects to taps.",
+        "older": "Compare “We checked maps” and “We checked the maps”. Ask what was added.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say “I can jump.” Move once for each word.",
+              "note": "3 moves. Keep each word together.",
+              "units": [
+                "I",
+                "can",
+                "jump"
+              ]
+            },
+            {
+              "ask": "Say “We see it.” Move once for each word.",
+              "note": "3 moves. Keep each word together.",
+              "units": [
+                "We",
+                "see",
+                "it"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say “You can sit.” Move once for each word.",
+              "note": "3 moves. Keep each word together.",
+              "units": [
+                "You",
+                "can",
+                "sit"
+              ]
+            },
+            {
+              "ask": "Say “They like it.” Move once for each word.",
+              "note": "3 moves. Keep each word together.",
+              "units": [
+                "They",
+                "like",
+                "it"
+              ]
+            }
+          ]
+        }
+      },
+      "O04.joinTwo": {
+        "title": "Join two syllables",
+        "watch": "Putting two spoken beats into one word",
+        "prepare": "Use two hands or two counters behind a screen. Choose familiar words and speak each part naturally.",
+        "model": "Say pen and cil as in pencil. Bring your hands together and say pencil.",
+        "together": "Join the two beats in rabbit. Move two objects together as the word is spoken.",
+        "repair": "Shorten the pause between the two beats. Then say the word normally and invite an echo.",
+        "transfer": "Pick a familiar two-beat name or object. Take turns giving the two parts and the whole.",
+        "older": "Use a familiar school subject or a two-beat place name.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say the beats of kitten with small gaps. What word do you hear?",
+              "note": "kitten · 2 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "kit",
+                "ten"
+              ]
+            },
+            {
+              "ask": "Say the beats of lemon with small gaps. What word do you hear?",
+              "note": "lemon · 2 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "lem",
+                "on"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say the beats of muffin with small gaps. What word do you hear?",
+              "note": "muffin · 2 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "muf",
+                "fin"
+              ]
+            },
+            {
+              "ask": "Say the beats of rocket with small gaps. What word do you hear?",
+              "note": "rocket · 2 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "rock",
+                "et"
+              ]
+            }
+          ]
+        }
+      },
+      "O04.splitTwo": {
+        "title": "Find two syllables",
+        "watch": "Keeping two beats separate within a word",
+        "prepare": "Say one complete word at a time. Offer spare counters, finger taps or a chin movement.",
+        "model": "Say pencil. Tap once for each spoken syllable. Repeat the whole word.",
+        "together": "Say rabbit naturally together and make a move for each beat.",
+        "repair": "Tap the beats together while speaking. Keep the parts larger than individual speech sounds.",
+        "transfer": "Find another two-beat word in the room. Change from taps to moving two objects.",
+        "older": "Try a familiar two-beat work or study term.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say basket. Show me its beats.",
+              "note": "basket · 2 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "bas",
+                "ket"
+              ]
+            },
+            {
+              "ask": "Say window. Show me its beats.",
+              "note": "window · 2 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "win",
+                "dow"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say napkin. Show me its beats.",
+              "note": "napkin · 2 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "nap",
+                "kin"
+              ]
+            },
+            {
+              "ask": "Say picnic. Show me its beats.",
+              "note": "picnic · 2 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "pic",
+                "nic"
+              ]
+            }
+          ]
+        }
+      },
+      "O04.joinThree": {
+        "title": "Join three syllables",
+        "watch": "Keeping the middle beat when joining",
+        "prepare": "Speak the three natural parts. Avoid showing letters. Choose a word the learner already uses.",
+        "model": "Say the beats of banana with small pauses. Slide three counters together and say banana.",
+        "together": "Rejoin the three beats of animal together. Use a hand motion for each part.",
+        "repair": "Join the final two parts together first. Add the first part and say the complete word.",
+        "transfer": "Let the learner choose a familiar three-beat name and give you its parts.",
+        "older": "Use a familiar three-beat place or subject name.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say the beats of potato with small gaps. What word do you hear?",
+              "note": "potato · 3 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "po",
+                "ta",
+                "to"
+              ]
+            },
+            {
+              "ask": "Say the beats of tomato with small gaps. What word do you hear?",
+              "note": "tomato · 3 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "to",
+                "ma",
+                "to"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say the beats of piano with small gaps. What word do you hear?",
+              "note": "piano · 3 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "pi",
+                "a",
+                "no"
+              ]
+            },
+            {
+              "ask": "Say the beats of tornado with small gaps. What word do you hear?",
+              "note": "tornado · 3 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "tor",
+                "na",
+                "do"
+              ]
+            }
+          ]
+        }
+      },
+      "O04.splitThree": {
+        "title": "Find three syllables",
+        "watch": "Noticing each spoken beat including weak ones",
+        "prepare": "Offer several counters. Listen to the learner’s everyday pronunciation before interpreting the number of beats.",
+        "model": "Say banana and make three natural movements. Keep the middle beat strongest.",
+        "together": "Tap the beats in animal and say it again normally.",
+        "repair": "Use your own hand to show each beat. Invite the learner to follow without making vowels unnaturally long.",
+        "transfer": "Find a different three-beat object or name and change the movement.",
+        "older": "Choose a three-beat word from a map. Check the local pronunciation first.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say elephant. Show me its beats.",
+              "note": "elephant · 3 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "el",
+                "e",
+                "phant"
+              ]
+            },
+            {
+              "ask": "Say umbrella. Show me its beats.",
+              "note": "umbrella · 3 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "um",
+                "brel",
+                "la"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say dinosaur. Show me its beats.",
+              "note": "dinosaur · 3 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "di",
+                "no",
+                "saur"
+              ]
+            },
+            {
+              "ask": "Say octopus. Show me its beats.",
+              "note": "octopus · 3 beats. Use ordinary spoken syllables. The chunks are a memory aid for the helper.",
+              "units": [
+                "oc",
+                "to",
+                "pus"
+              ]
+            }
+          ]
+        }
+      },
+      "O05.choose": {
+        "title": "Choose a rhyme",
+        "watch": "Choosing between two named pictures",
+        "prepare": "Name both pictures in the listed order. Accept a point or gaze. Substitute objects if the pictures are unfamiliar.",
+        "model": "Say boat and coat. Hold the shared ending briefly. Show that boat and book begin alike but end differently.",
+        "together": "Choose between bell and bag for a rhyme with shell. Name both options together.",
+        "repair": "Repeat the two possible endings with the same rhythm. If needed, demonstrate one rhyme and record the help.",
+        "transfer": "Find two rhyming objects or use pictures in another book. Change which side holds the rhyme.",
+        "older": "Use a pair of spoken alternatives for the end of a lyric the learner invents.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Which rhymes with cat, hat or sun?",
+              "note": "hat. Allow a point or gaze. Check the names used for both pictures.",
+              "pictures": [
+                {
+                  "name": "hat",
+                  "symbol": "🎩"
+                },
+                {
+                  "name": "sun",
+                  "symbol": "☀️"
+                }
+              ],
+              "anchor": "cat",
+              "match": 0
+            },
+            {
+              "ask": "Which rhymes with bee, dog or key?",
+              "note": "key. Allow a point or gaze. Check the names used for both pictures.",
+              "pictures": [
+                {
+                  "name": "dog",
+                  "symbol": "🐕"
+                },
+                {
+                  "name": "key",
+                  "symbol": "🔑"
+                }
+              ],
+              "anchor": "bee",
+              "match": 1
+            }
+          ],
+          "B": [
+            {
+              "ask": "Which rhymes with moon, ball or spoon?",
+              "note": "spoon. Allow a point or gaze. Check the names used for both pictures.",
+              "pictures": [
+                {
+                  "name": "ball",
+                  "symbol": "⚽"
+                },
+                {
+                  "name": "spoon",
+                  "symbol": "🥄"
+                }
+              ],
+              "anchor": "moon",
+              "match": 1
+            },
+            {
+              "ask": "Which rhymes with clock, sock or pig?",
+              "note": "sock. Allow a point or gaze. Check the names used for both pictures.",
+              "pictures": [
+                {
+                  "name": "sock",
+                  "symbol": "🧦"
+                },
+                {
+                  "name": "pig",
+                  "symbol": "🐷"
+                }
+              ],
+              "anchor": "clock",
+              "match": 0
+            }
+          ]
+        }
+      },
+      "O05.make": {
+        "title": "Make a rhyme",
+        "watch": "Producing a shared ending without a list",
+        "prepare": "Ask for any made-up or real word. Provide no answer choices. A communication partner can voice a learner’s chosen sounds.",
+        "model": "Say boat, coat and a playful invented rhyme such as zoat. Keep the ending and change the beginning.",
+        "together": "Take turns adding one new beginning to the ending in bell.",
+        "repair": "Supply the shared ending and try one new beginning together. A later choice between two rhymes is a different task.",
+        "transfer": "Let the learner pick a word from a song or story. Invent a rhyme together.",
+        "older": "Create a two-line slogan with a repeated ending.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Can you invent a rhyme for lake?",
+              "note": "One example is cake. Accept any shared rime with a different beginning, including invented words."
+            },
+            {
+              "ask": "Can you invent a rhyme for ring?",
+              "note": "One example is sing. Accept any shared rime with a different beginning, including invented words."
+            }
+          ],
+          "B": [
+            {
+              "ask": "Can you invent a rhyme for bed?",
+              "note": "One example is red. Accept any shared rime with a different beginning, including invented words."
+            },
+            {
+              "ask": "Can you invent a rhyme for day?",
+              "note": "One example is play. Accept any shared rime with a different beginning, including invented words."
+            }
+          ]
+        }
+      },
+      "O06.join": {
+        "title": "Blend a beginning and a rime",
+        "watch": "Joining two parts within one syllable",
+        "prepare": "Keep everything after the first sound together. Say the parts as heard in the word. Avoid letter names and added vowels.",
+        "model": "Say the sound m, pause, then say ap. Slide your hands together and say map.",
+        "together": "Join f and an to make fan. Check that an stays together.",
+        "repair": "Bring the two parts closer in time. Hold the first sound if it can stretch.",
+        "transfer": "Try another familiar one-beat word. Compare these two parts with two whole syllables in rabbit.",
+        "older": "Split and rejoin a short term from a map or game.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say the start and the rest of sun with a gap. What word do they make?",
+              "note": "sun · s then un. Keep each chunk together.",
+              "units": [
+                "s",
+                "un"
+              ]
+            },
+            {
+              "ask": "Say the start and the rest of fish with a gap. What word do they make?",
+              "note": "fish · f then ish. Keep each chunk together.",
+              "units": [
+                "f",
+                "ish"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say the start and the rest of pan with a gap. What word do they make?",
+              "note": "pan · p then an. Keep each chunk together.",
+              "units": [
+                "p",
+                "an"
+              ]
+            },
+            {
+              "ask": "Say the start and the rest of run with a gap. What word do they make?",
+              "note": "run · r then un. Keep each chunk together.",
+              "units": [
+                "r",
+                "un"
+              ]
+            }
+          ]
+        }
+      },
+      "O06.split": {
+        "title": "Separate a beginning and a rime",
+        "watch": "Separating one onset from its whole rime",
+        "prepare": "Say one word. Invite two gestures, one for its beginning and one for everything from the vowel on.",
+        "model": "Say sun. Lift one hand for the s sound and the other for un.",
+        "together": "Say fish together and separate f from ish. Join them again.",
+        "repair": "Say the first sound for the learner. Invite the rest as one chunk. Keep the assist visible.",
+        "transfer": "Ask the learner to be the leader with another one-beat word.",
+        "older": "Use a familiar short word from a headline.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say lip. Give the beginning, then the rest.",
+              "note": "lip · l then ip. Keep each chunk together.",
+              "units": [
+                "l",
+                "ip"
+              ]
+            },
+            {
+              "ask": "Say bug. Give the beginning, then the rest.",
+              "note": "bug · b then ug. Keep each chunk together.",
+              "units": [
+                "b",
+                "ug"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say hat. Give the beginning, then the rest.",
+              "note": "hat · h then at. Keep each chunk together.",
+              "units": [
+                "h",
+                "at"
+              ]
+            },
+            {
+              "ask": "Say sock. Give the beginning, then the rest.",
+              "note": "sock · s then ock. Keep each chunk together.",
+              "units": [
+                "s",
+                "ock"
+              ]
+            }
+          ]
+        }
+      },
+      "O06.cluster": {
+        "title": "Keep a longer beginning together",
+        "watch": "Holding the initial cluster together before the vowel",
+        "prepare": "After two comfortable single-onset blends, offer a two-consonant onset. Return to a single onset any time.",
+        "model": "Say sl together, then ip. Bring the two parts together as slip.",
+        "together": "Join st and op. Tap twice for the two chunks even though stop contains four speech sounds.",
+        "repair": "Keep both opening consonants in one hand motion. Slow down to recover a lost sound, then rejoin.",
+        "transfer": "Use another cluster from a familiar word. Point out that two starting sounds can travel together.",
+        "older": "Compare the first chunk of a word like plan with the separate sounds in that chunk.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say the start and the rest of snap with a gap. What word do they make?",
+              "note": "snap · sn then ap. Keep each chunk together.",
+              "units": [
+                "sn",
+                "ap"
+              ]
+            },
+            {
+              "ask": "Say the start and the rest of frog with a gap. What word do they make?",
+              "note": "frog · fr then og. Keep each chunk together.",
+              "units": [
+                "fr",
+                "og"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say the start and the rest of clap with a gap. What word do they make?",
+              "note": "clap · cl then ap. Keep each chunk together.",
+              "units": [
+                "cl",
+                "ap"
+              ]
+            },
+            {
+              "ask": "Say the start and the rest of grin with a gap. What word do they make?",
+              "note": "grin · gr then in. Keep each chunk together.",
+              "units": [
+                "gr",
+                "in"
+              ]
+            }
+          ]
+        }
+      },
+      "O07.match": {
+        "title": "Match a first sound",
+        "watch": "Selecting a word with the same beginning",
+        "prepare": "Name both pictures in order and check the learner’s labels. Allow objects or pointing instead.",
+        "model": "Say leaf and light. Stretch the opening l and compare with sun.",
+        "together": "Find the same first sound in moon and mitt. Then try another pair.",
+        "repair": "Hold the beginning of the model word, then repeat the choices. Record that added clue.",
+        "transfer": "Change the objects. Find two familiar names that begin alike.",
+        "older": "Sort three familiar place names by their beginning sounds.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Which starts with the same sound as moon, mouse or leaf?",
+              "note": "mouse. Allow a point or gaze. Check the names used for both pictures.",
+              "pictures": [
+                {
+                  "name": "mouse",
+                  "symbol": "🐁"
+                },
+                {
+                  "name": "leaf",
+                  "symbol": "🍃"
+                }
+              ],
+              "anchor": "moon",
+              "match": 0
+            },
+            {
+              "ask": "Which starts with the same sound as sun, cat or sock?",
+              "note": "sock. Allow a point or gaze. Check the names used for both pictures.",
+              "pictures": [
+                {
+                  "name": "cat",
+                  "symbol": "🐈"
+                },
+                {
+                  "name": "sock",
+                  "symbol": "🧦"
+                }
+              ],
+              "anchor": "sun",
+              "match": 1
+            }
+          ],
+          "B": [
+            {
+              "ask": "Which starts with the same sound as leaf, pig or lion?",
+              "note": "lion. Allow a point or gaze. Check the names used for both pictures.",
+              "pictures": [
+                {
+                  "name": "pig",
+                  "symbol": "🐷"
+                },
+                {
+                  "name": "lion",
+                  "symbol": "🦁"
+                }
+              ],
+              "anchor": "leaf",
+              "match": 1
+            },
+            {
+              "ask": "Which starts with the same sound as fish, fox or dog?",
+              "note": "fox. Allow a point or gaze. Check the names used for both pictures.",
+              "pictures": [
+                {
+                  "name": "fox",
+                  "symbol": "🦊"
+                },
+                {
+                  "name": "dog",
+                  "symbol": "🐕"
+                }
+              ],
+              "anchor": "fish",
+              "match": 0
+            }
+          ]
+        }
+      },
+      "O07.first": {
+        "title": "Give the first sound",
+        "watch": "Isolating the opening sound without a choice",
+        "prepare": "Say the word normally. Keep letters and alternatives hidden. Allow the learner to direct a communication partner.",
+        "model": "Say leaf. Hold just the l sound. Then say the whole word again.",
+        "together": "Say moon together and hold the first sound. Invite a response without your voice.",
+        "repair": "Stretch the start of a different word. If pointing to a choice is easier, use the matching card separately.",
+        "transfer": "Use another familiar word and a different way to respond.",
+        "older": "Pick a word from a hobby or subject and isolate its first sound.",
+        "forms": {
+          "A": [
+            {
+              "ask": "What is the first sound in map?",
+              "note": "The sound of m at the start of map. A letter name alone leaves this open."
+            },
+            {
+              "ask": "What is the first sound in sun?",
+              "note": "The sound of s at the start of sun. A letter name alone leaves this open."
+            }
+          ],
+          "B": [
+            {
+              "ask": "What is the first sound in fish?",
+              "note": "The sound of f at the start of fish. A letter name alone leaves this open."
+            },
+            {
+              "ask": "What is the first sound in net?",
+              "note": "The sound of n at the start of net. A letter name alone leaves this open."
+            }
+          ]
+        }
+      },
+      "O08.last": {
+        "title": "Find the last sound",
+        "watch": "Isolating only the final sound",
+        "prepare": "Use an unmarked counter board or a hand motion. Say each word normally.",
+        "model": "Move a counter for each sound of sun. Touch the last one and say n.",
+        "together": "Compare sun and sum together. Change only the final counter.",
+        "repair": "Say the end of a different word more slowly. Accept familiar final consonant variants.",
+        "transfer": "Find the end of leaf using an object or picture. Invite another word.",
+        "older": "Compare the last sounds of two short names.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Last sound in bus?",
+              "note": "s"
+            },
+            {
+              "ask": "Last sound in fan?",
+              "note": "n"
+            }
+          ],
+          "B": [
+            {
+              "ask": "Last sound in bell?",
+              "note": "l"
+            },
+            {
+              "ask": "Last sound in fish?",
+              "note": "sh"
+            }
+          ]
+        }
+      },
+      "O08.middle": {
+        "title": "Find the middle vowel",
+        "watch": "Isolating the vowel in a three-sound word",
+        "prepare": "Use counters or a hand motion. Listen to the vowel the learner normally says.",
+        "model": "Say pin. Move three counters and touch the middle one while you say short i.",
+        "together": "Change pin to pan and replace only the middle counter together.",
+        "repair": "Point to the middle as you say the word normally. Compare a familiar vowel in the learner’s own speech.",
+        "transfer": "Change cat to cot. Ask the learner to signal when the vowel changes.",
+        "older": "Use a familiar short word and compare two pronunciations respectfully.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Middle sound in map?",
+              "note": "short a"
+            },
+            {
+              "ask": "Middle sound in lip?",
+              "note": "short i"
+            }
+          ],
+          "B": [
+            {
+              "ask": "Middle sound in sit?",
+              "note": "short i"
+            },
+            {
+              "ask": "Middle sound in bag?",
+              "note": "short a"
+            }
+          ]
+        }
+      },
+      "O09.two": {
+        "title": "Blend two sounds",
+        "watch": "Joining two sounds in sequence",
+        "prepare": "Say the two speech sounds with a short pause. Keep letters covered until the oral turn is finished.",
+        "model": "Say short u and p separately, then join them as up. Avoid adding a vowel after p.",
+        "together": "Slide two counters together as you say the sounds of us. Then say us normally.",
+        "repair": "Reduce the pause. If needed, say the blended word and invite a gesture or echo.",
+        "transfer": "Try two sounds from a different familiar word. Show the known letters for the word after the oral attempt.",
+        "older": "Use short linking words in a direction or note.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say the separate sounds short a · t. What word do they make?",
+              "note": "at · 2 sounds · short a · t.",
+              "units": [
+                "short a",
+                "t"
+              ],
+              "tiles": [
+                "a",
+                "t"
+              ]
+            },
+            {
+              "ask": "Say the separate sounds short a · m. What word do they make?",
+              "note": "am · 2 sounds · short a · m.",
+              "units": [
+                "short a",
+                "m"
+              ],
+              "tiles": [
+                "a",
+                "m"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say the separate sounds short i · t. What word do they make?",
+              "note": "it · 2 sounds · short i · t.",
+              "units": [
+                "short i",
+                "t"
+              ],
+              "tiles": [
+                "i",
+                "t"
+              ]
+            },
+            {
+              "ask": "Say the separate sounds short i · n. What word do they make?",
+              "note": "in · 2 sounds · short i · n.",
+              "units": [
+                "short i",
+                "n"
+              ],
+              "tiles": [
+                "i",
+                "n"
+              ]
+            }
+          ]
+        }
+      },
+      "O09.three": {
+        "title": "Blend three sounds",
+        "watch": "Keeping all three sounds in order",
+        "prepare": "Offer a blank surface and counters. Give one sound at a time without added vowels.",
+        "model": "Say m, short a and n. Slide the sounds together as man.",
+        "together": "Blend the sounds in fan with a sweep of the hand. Change just the first sound and try again.",
+        "repair": "Stretch the first sound into the vowel, then add the ending. Say the whole word once more.",
+        "transfer": "Try a new word with only the final sound changed. Show its known letters after the attempt.",
+        "older": "Use a short word from an instruction and join its sounds.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say the separate sounds m · short a · p. What word do they make?",
+              "note": "map · 3 sounds · m · short a · p.",
+              "units": [
+                "m",
+                "short a",
+                "p"
+              ],
+              "tiles": [
+                "m",
+                "a",
+                "p"
+              ]
+            },
+            {
+              "ask": "Say the separate sounds m · short a · t. What word do they make?",
+              "note": "mat · 3 sounds · m · short a · t.",
+              "units": [
+                "m",
+                "short a",
+                "t"
+              ],
+              "tiles": [
+                "m",
+                "a",
+                "t"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say the separate sounds l · short i · p. What word do they make?",
+              "note": "lip · 3 sounds · l · short i · p.",
+              "units": [
+                "l",
+                "short i",
+                "p"
+              ],
+              "tiles": [
+                "l",
+                "i",
+                "p"
+              ]
+            },
+            {
+              "ask": "Say the separate sounds l · short i · t. What word do they make?",
+              "note": "lit · 3 sounds · l · short i · t.",
+              "units": [
+                "l",
+                "short i",
+                "t"
+              ],
+              "tiles": [
+                "l",
+                "i",
+                "t"
+              ]
+            }
+          ]
+        }
+      },
+      "O09.cluster": {
+        "title": "Blend four sounds with an opening cluster",
+        "watch": "Keeping the second consonant in a blend",
+        "prepare": "Use a known word. Make one sound per consonant. Return to a shorter word whenever useful.",
+        "model": "Separate the sounds of plan. Bring p and l close together without adding uh. Then finish the word.",
+        "together": "Join the sounds in frog together. Check whether both first sounds survived.",
+        "repair": "Blend the first two sounds together, then add the vowel and last sound. Record the extra support.",
+        "transfer": "Use a new opening cluster. After the attempt, match each sound to familiar letters.",
+        "older": "Try plan or frog in a short written instruction after the sound play.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say the separate sounds f · l · short a · g. What word do they make?",
+              "note": "flag · 4 sounds · f · l · short a · g.",
+              "units": [
+                "f",
+                "l",
+                "short a",
+                "g"
+              ],
+              "tiles": [
+                "f",
+                "l",
+                "a",
+                "g"
+              ]
+            },
+            {
+              "ask": "Say the separate sounds f · l · short a · t. What word do they make?",
+              "note": "flat · 4 sounds · f · l · short a · t.",
+              "units": [
+                "f",
+                "l",
+                "short a",
+                "t"
+              ],
+              "tiles": [
+                "f",
+                "l",
+                "a",
+                "t"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say the separate sounds c · l · short a · p. What word do they make?",
+              "note": "clap · 4 sounds · c · l · short a · p.",
+              "units": [
+                "c",
+                "l",
+                "short a",
+                "p"
+              ],
+              "tiles": [
+                "c",
+                "l",
+                "a",
+                "p"
+              ]
+            },
+            {
+              "ask": "Say the separate sounds c · l · short a · m. What word do they make?",
+              "note": "clam · 4 sounds · c · l · short a · m.",
+              "units": [
+                "c",
+                "l",
+                "short a",
+                "m"
+              ],
+              "tiles": [
+                "c",
+                "l",
+                "a",
+                "m"
+              ]
+            }
+          ]
+        }
+      },
+      "O10.two": {
+        "title": "Separate two sounds",
+        "watch": "One move for each of two sounds",
+        "prepare": "Say a whole word. Provide spare counters and leave the board blank. Accept taps or a directed move.",
+        "model": "Say at and move one counter for short a and another for t. Bring them back together.",
+        "together": "Say in. Move two objects while saying its sounds in order.",
+        "repair": "Let the learner move your hand for each sound you say. Repeat the whole word.",
+        "transfer": "Try a different two-sound word. Compare the sounds with familiar letters after the attempt.",
+        "older": "Use a short function word from a message.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say up. Can you move once for each sound, in order?",
+              "note": "up · 2 sounds · short u · p.",
+              "units": [
+                "short u",
+                "p"
+              ],
+              "tiles": [
+                "u",
+                "p"
+              ]
+            },
+            {
+              "ask": "Say us. Can you move once for each sound, in order?",
+              "note": "us · 2 sounds · short u · s.",
+              "units": [
+                "short u",
+                "s"
+              ],
+              "tiles": [
+                "u",
+                "s"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say if. Can you move once for each sound, in order?",
+              "note": "if · 2 sounds · short i · f.",
+              "units": [
+                "short i",
+                "f"
+              ],
+              "tiles": [
+                "i",
+                "f"
+              ]
+            },
+            {
+              "ask": "Say in. Can you move once for each sound, in order?",
+              "note": "in · 2 sounds · short i · n.",
+              "units": [
+                "short i",
+                "n"
+              ],
+              "tiles": [
+                "i",
+                "n"
+              ]
+            }
+          ]
+        }
+      },
+      "O10.three": {
+        "title": "Separate three sounds",
+        "watch": "Moving once per sound in a three-sound word",
+        "prepare": "Say the word once at a natural pace. Have more counters available than needed.",
+        "model": "In map move a counter for m, short a and p. Repeat map with one sweep.",
+        "together": "Take turns moving one object at a time for the sounds in sit.",
+        "repair": "If the middle goes missing, hold the vowel briefly as you move the middle counter. Record the model.",
+        "transfer": "Use a different three-sound word. Reveal its known letters after the oral response.",
+        "older": "Use a short noun from a science caption.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say fan. Can you move once for each sound, in order?",
+              "note": "fan · 3 sounds · f · short a · n.",
+              "units": [
+                "f",
+                "short a",
+                "n"
+              ],
+              "tiles": [
+                "f",
+                "a",
+                "n"
+              ]
+            },
+            {
+              "ask": "Say fat. Can you move once for each sound, in order?",
+              "note": "fat · 3 sounds · f · short a · t.",
+              "units": [
+                "f",
+                "short a",
+                "t"
+              ],
+              "tiles": [
+                "f",
+                "a",
+                "t"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say bed. Can you move once for each sound, in order?",
+              "note": "bed · 3 sounds · b · short e · d.",
+              "units": [
+                "b",
+                "short e",
+                "d"
+              ],
+              "tiles": [
+                "b",
+                "e",
+                "d"
+              ]
+            },
+            {
+              "ask": "Say beg. Can you move once for each sound, in order?",
+              "note": "beg · 3 sounds · b · short e · g.",
+              "units": [
+                "b",
+                "short e",
+                "g"
+              ],
+              "tiles": [
+                "b",
+                "e",
+                "g"
+              ]
+            }
+          ]
+        }
+      },
+      "O10.cluster": {
+        "title": "Separate four sounds with an ending cluster",
+        "watch": "Keeping both final consonants",
+        "prepare": "Start with a familiar spoken word. Accept a gesture, tap or a direction to move each counter.",
+        "model": "Say lamp. Move one object at a time for l, short a, m and p.",
+        "together": "Tap each sound of hand. Compare the last two movements with the last part heard naturally.",
+        "repair": "Contrast a shorter word with an added ending sound, such as men and mend. Accept normal speech variants.",
+        "transfer": "Use another familiar final cluster. Show the letters only after the first response.",
+        "older": "Try a word such as list or tent from a checklist.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say tent. Can you move once for each sound, in order?",
+              "note": "tent · 4 sounds · t · short e · n · t.",
+              "units": [
+                "t",
+                "short e",
+                "n",
+                "t"
+              ],
+              "tiles": [
+                "t",
+                "e",
+                "n",
+                "t"
+              ]
+            },
+            {
+              "ask": "Say test. Can you move once for each sound, in order?",
+              "note": "test · 4 sounds · t · short e · s · t.",
+              "units": [
+                "t",
+                "short e",
+                "s",
+                "t"
+              ],
+              "tiles": [
+                "t",
+                "e",
+                "s",
+                "t"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say lift. Can you move once for each sound, in order?",
+              "note": "lift · 4 sounds · l · short i · f · t.",
+              "units": [
+                "l",
+                "short i",
+                "f",
+                "t"
+              ],
+              "tiles": [
+                "l",
+                "i",
+                "f",
+                "t"
+              ]
+            },
+            {
+              "ask": "Say list. Can you move once for each sound, in order?",
+              "note": "list · 4 sounds · l · short i · s · t.",
+              "units": [
+                "l",
+                "short i",
+                "s",
+                "t"
+              ],
+              "tiles": [
+                "l",
+                "i",
+                "s",
+                "t"
+              ]
+            }
+          ]
+        }
+      },
+      "O11.add": {
+        "title": "Add a sound at the beginning",
+        "watch": "Adding one initial sound while preserving the rest",
+        "prepare": "Offer as optional wordplay. Say the starting word and the extra sound separately.",
+        "model": "Put the s sound before lip. Keep lip together as you say slip.",
+        "together": "Move one counter in front of the counters for top. Blend the new word stop.",
+        "repair": "Repeat the original word, hold the added sound and join them. A repeated model is supported play.",
+        "transfer": "Try a different beginning. Compare both words with familiar letters afterward.",
+        "older": "Add an initial sound to turn a short label into another word.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say led. Put the s sound in front. What word now?",
+              "note": "sled. Check which sound changed and which stayed in order.",
+              "start": "led",
+              "tiles": [
+                "s",
+                "l",
+                "e",
+                "d"
+              ]
+            },
+            {
+              "ask": "Say lap. Put the s sound in front. What word now?",
+              "note": "slap. Check which sound changed and which stayed in order.",
+              "start": "lap",
+              "tiles": [
+                "s",
+                "l",
+                "a",
+                "p"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say low. Put the s sound in front. What word now?",
+              "note": "slow. Check which sound changed and which stayed in order.",
+              "start": "low",
+              "tiles": [
+                "s",
+                "l",
+                "o",
+                "w"
+              ]
+            },
+            {
+              "ask": "Say cat. Put the s sound in front. What word now?",
+              "note": "scat. Check which sound changed and which stayed in order.",
+              "start": "cat",
+              "tiles": [
+                "s",
+                "c",
+                "a",
+                "t"
+              ]
+            }
+          ]
+        }
+      },
+      "O11.remove": {
+        "title": "Remove a sound at the beginning",
+        "watch": "Dropping only the first sound",
+        "prepare": "Keep this optional. Use only familiar words. Offer a row of objects if useful. Record that visual support.",
+        "model": "Say slip. Move away the first counter and say lip.",
+        "together": "Remove the first sound of stop together. Say top, then restore the original word.",
+        "repair": "Say the starting word, pause after the first sound, then sweep through what is left.",
+        "transfer": "Choose a different cluster word and remove one initial sound. Show the remaining letters afterward. A pair of letters can stand for one sound.",
+        "older": "Use a familiar cluster word from a short instruction.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say smile. Take away just the first sound. What is left?",
+              "note": "mile. Check which sound changed and which stayed in order.",
+              "start": "smile",
+              "tiles": [
+                "m",
+                "i",
+                "l",
+                "e"
+              ]
+            },
+            {
+              "ask": "Say steam. Take away just the first sound. What is left?",
+              "note": "team. Check which sound changed and which stayed in order.",
+              "start": "steam",
+              "tiles": [
+                "t",
+                "e",
+                "a",
+                "m"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say slime. Take away just the first sound. What is left?",
+              "note": "lime. Check which sound changed and which stayed in order.",
+              "start": "slime",
+              "tiles": [
+                "l",
+                "i",
+                "m",
+                "e"
+              ]
+            },
+            {
+              "ask": "Say spoke. Take away just the first sound. What is left?",
+              "note": "poke. Check which sound changed and which stayed in order.",
+              "start": "spoke",
+              "tiles": [
+                "p",
+                "o",
+                "k",
+                "e"
+              ]
+            }
+          ]
+        }
+      },
+      "O12.start": {
+        "title": "Change the first sound",
+        "watch": "Replacing only the initial sound",
+        "prepare": "Say the starting word and replacement sound. Cover letters until the oral response. Use the tile board only for later practice.",
+        "model": "Say map. Swap the first sound for t and say tap. Keep the vowel and end.",
+        "together": "Change fan to man together. Touch only the first counter.",
+        "repair": "Hold the last part together and supply the new first sound again. Record that clue.",
+        "transfer": "Use another short word. Switch the first tile and read the new word together.",
+        "older": "Build two short labels with a shared ending.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say cat. Replace the first sound with the sound m. What word now?",
+              "note": "mat. Check which sound changed and which stayed in order.",
+              "start": "cat",
+              "tiles": [
+                "m",
+                "a",
+                "t"
+              ]
+            },
+            {
+              "ask": "Say win. Replace the first sound with the sound p. What word now?",
+              "note": "pin. Check which sound changed and which stayed in order.",
+              "start": "win",
+              "tiles": [
+                "p",
+                "i",
+                "n"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say big. Replace the first sound with the sound d. What word now?",
+              "note": "dig. Check which sound changed and which stayed in order.",
+              "start": "big",
+              "tiles": [
+                "d",
+                "i",
+                "g"
+              ]
+            },
+            {
+              "ask": "Say sun. Replace the first sound with the sound r. What word now?",
+              "note": "run. Check which sound changed and which stayed in order.",
+              "start": "sun",
+              "tiles": [
+                "r",
+                "u",
+                "n"
+              ]
+            }
+          ]
+        }
+      },
+      "O12.middle": {
+        "title": "Change the middle sound",
+        "watch": "Replacing only the vowel",
+        "prepare": "Say the starting word and give the new vowel sound in the learner’s pronunciation. Keep letters hidden at first.",
+        "model": "Change pin to pan. Point to the middle counter while keeping p and n.",
+        "together": "Say sit and change just the vowel to short a. Say sat together.",
+        "repair": "Repeat the two boundary sounds and pause between them. Try the new vowel with the learner.",
+        "transfer": "Use a fresh base and swap its middle tile. Allow a natural local vowel.",
+        "older": "Compare two short terms in a map key by changing one vowel.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say bag. Replace the middle vowel with the sound short u. What word now?",
+              "note": "bug. Check which sound changed and which stayed in order.",
+              "start": "bag",
+              "tiles": [
+                "b",
+                "u",
+                "g"
+              ]
+            },
+            {
+              "ask": "Say pan. Replace the middle vowel with the sound short i. What word now?",
+              "note": "pin. Check which sound changed and which stayed in order.",
+              "start": "pan",
+              "tiles": [
+                "p",
+                "i",
+                "n"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say bed. Replace the middle vowel with the sound short a. What word now?",
+              "note": "bad. Check which sound changed and which stayed in order.",
+              "start": "bed",
+              "tiles": [
+                "b",
+                "a",
+                "d"
+              ]
+            },
+            {
+              "ask": "Say dig. Replace the middle vowel with the sound short o. What word now?",
+              "note": "dog. Check which sound changed and which stayed in order.",
+              "start": "dig",
+              "tiles": [
+                "d",
+                "o",
+                "g"
+              ]
+            }
+          ]
+        }
+      },
+      "O12.end": {
+        "title": "Change the last sound",
+        "watch": "Replacing only the final sound",
+        "prepare": "Say one word and give a replacement for the end. Keep letters hidden during the first turn.",
+        "model": "Change map to mat. Touch only the final counter.",
+        "together": "Say pin and replace the last sound with t. Say pit together.",
+        "repair": "Say the beginning through the vowel. Let the learner add the last sound or point to a replacement.",
+        "transfer": "Change one final tile in a different word. Say the complete new word.",
+        "older": "Edit the ending of a short label with one letter change.",
+        "forms": {
+          "A": [
+            {
+              "ask": "Say bag. Replace the last sound with the sound d. What word now?",
+              "note": "bad. Check which sound changed and which stayed in order.",
+              "start": "bag",
+              "tiles": [
+                "b",
+                "a",
+                "d"
+              ]
+            },
+            {
+              "ask": "Say fit. Replace the last sound with the sound b. What word now?",
+              "note": "fib. Check which sound changed and which stayed in order.",
+              "start": "fit",
+              "tiles": [
+                "f",
+                "i",
+                "b"
+              ]
+            }
+          ],
+          "B": [
+            {
+              "ask": "Say sat. Replace the last sound with the sound d. What word now?",
+              "note": "sad. Check which sound changed and which stayed in order.",
+              "start": "sat",
+              "tiles": [
+                "s",
+                "a",
+                "d"
+              ]
+            },
+            {
+              "ask": "Say gum. Replace the last sound with the sound t. What word now?",
+              "note": "gut. Check which sound changed and which stayed in order.",
+              "start": "gum",
+              "tiles": [
+                "g",
+                "u",
+                "t"
+              ]
+            }
+          ]
+        }
+      }
     }
   }
 }

@@ -2,7 +2,7 @@
 
 **For a family or tutor** · Pick a single question about the reader’s work. The fieldbook gives the helper a private prompt, a teaching example and a way to try it again in context. A result can suggest the next few minutes of practice. These materials have yet to undergo educator review, form comparison or trials with readers.
 
-**For the game developer** · The data extension addresses all 52 decisions marked Hold in the [lesson review](lesson-audit.md). All 52 now have narrower drafts across 219 routes. The original broad tasks retain their limitations. See the [game contract](#game-contract) for the distinction between supported client behavior and fieldbook activities. Existing chapter checks keep their original IDs.
+**For the game developer** · The data extension addresses all 52 decisions marked Hold in the [lesson review](lesson-audit.md). All 52 now have narrower drafts across 219 routes. The original broad tasks retain their limitations. See the [game contract](#game-contract) for the distinction between supported client behavior and fieldbook activities. Existing chapter checks keep their original IDs. The separate [shared play handoff](#shared-play-handoff) covers O01–O12 and has no scoring path.
 
 ## One short visit
 
@@ -13,6 +13,33 @@
 5. Finish before teaching. **My plan** lists the focus, direction, items and marks. **Choose practice** pins a family choice. **Defer** takes the suggestion off the active list while retaining the observations. Print the plan privately and add the date, actual response, earlier exposures and help given. Refreshing or closing the tab clears the record.
 
 If a direction is unclear, teach one example together and arrange a later observation. Never require a learner to finish both directions. A child can point, build a response with tiles or use familiar communication supports. Separate access, vocabulary, articulation and accent from the spelling decision. For older beginners, use an age-appropriate purpose such as editing a field note, a map label or a report.
+
+## Shared play
+
+Open **Shared play** in the fieldbook. Pick one activity based on interest and familiarity, at any age. Read the **Older reader** suggestion privately before deciding how to present it. The 32 cards offer two invitations on Form A and two more on Form B. The learner can stop before or after any turn. No series needs to be completed.
+
+1. Check that the learner knows the objects or spoken words. Give instructions in a familiar language. For picture choices, name both pictures in display order and confirm the names the learner uses. Substitute objects if the pictures or labels are unclear. Record the change. A different label may change the target sound.
+2. Read the first prompt privately. Say it aloud to the learner or use their usual communication system. Open only the requested pictures, page or blank counters. A point, gaze, movement, spoken answer or communication aid can all tell you something. Record what was observable. Counting out three counters alone gives no evidence about which sounds the learner identified.
+3. Select **Back to helper**, turn the screen away and choose **Resume with helper**. Write what happened before help, choose a response mode and mark any support. A response without an added cue can be unexpected. Leave missing information open. Use **Skipped** for a declined turn and **Unclear** for an uninterpretable observation. Neither is an error.
+4. If the learner wants another turn on the same skill, offer it before modeling. Once you supply a cue or model, describe what changed separately. Try the teaching example together and then vary the setting. With O09–O12, the optional letter activity comes after listening. Keep the printed example out of the initial sound observation.
+5. Choose **Finish here** or **All done** at any time. **Choose this play activity** adds voluntary practice to the plan. Keep notes anonymous. Print privately before reloading the tab. For a paper visit use **Private printable sheet**. On another day choose **Use Form B** and check for prior exposure. The forms match the task design. Their difficulty has yet to be compared with learners.
+
+| Lesson | Choose one action | What the helper can observe |
+| --- | --- | --- |
+| O01 | Recall a detail or retell two events in order | Record what the learner understood, including acting it out or retelling in a home language. Keep vocabulary help separate. |
+| O02 | Find print, locate the start, move to the next word or return to line two | Use the four short English pages. Each page appears across actions. A repeated page is familiar. Following print says little about reading the words. |
+| O03 | Move once for each of two or three spoken words | Listen for a split inside a longer word or a little word left out. |
+| O04 | Join or split two or three syllables | Keep direction and beat count fixed. Check the learner’s natural pronunciation first. |
+| O05 | Choose a rhyme or make one | A playful made-up word can rhyme. Choosing from two pictures and supplying a new rhyme are different observations. |
+| O06 | Join the onset and rime, split them or join with a consonant cluster | In *snap*, keep *sn* together for this activity. |
+| O07 | Choose another word with the same first sound or give that first sound | Record whether the learner matched, isolated or supplied a letter name. |
+| O08 | Give the last consonant or the middle vowel | Reuse the original position prompts. Check whether the learner has heard these before. |
+| O09 | Blend two, three or four sounds | In the four-sound activity listen for both consonants at the start. |
+| O10 | Segment two, three or four sounds | In the four-sound activity listen for both consonants at the end. |
+| O11 | Add or remove the initial /s/ | Keep the remaining sounds together. This is an optional change to a consonant cluster. |
+| O12 | Replace one sound at the start, middle or end | Listen first. During practice let the learner select a tile and try a replacement. Record the two observations separately. |
+
+**Example.** For O02.return, read *Sun is up.* Stop under *up*. The learner points at the picture. After the helper traces back to the left edge, the learner points at *We*. Record the first point, the model and the later point in order. Try tracing two lines of a favorite book together. Leave decoding open.
 
 ## Which decision can this turn support?
 
@@ -203,6 +230,18 @@ Use the existing [game guide](game-guide.md) for player storage and the controll
 - Store the version, full key, form, direction, prompt index, presented word or choices, visit, support, marks and status separately from legacy results. Scope records and resume state per player. C terminates the joining question for a component check. M terminates ownership for meaning review. O, mixed, interrupted, rehearsed and skipped turns provide no new automatic practice recommendation. A prior suggestion survives until reviewed. Do not merge across visits, spelling variants or directions.
 - Consult actual presentation history before each prompt. Record presented choices and printed practice, including apostrophes. Resuming the current turn should preserve its initial exposure flag. Distinguish a repeated within-visit exposure from planned recall on a later visit. A letter presented in another case is a case observation. Save old drafts under their original bank version. A missing item on resume should offer a new check without converting old evidence.
 - The offline helper conservatively flags opened words, choices, teaching text and repeated prompts within the tab. Adult wording can cause false alarms. It cannot inspect another tab or game, verify dates or identify every spoken cue. Ask the helper about previous use. Letter case displays and play prompts can repeat by design. A web page with a private view still requires the helper to control the screen.
+
+### Shared play handoff
+
+The offline fieldbook is the working reference. The game still needs a helper screen and learner materials for this extension. Keep the existing Play route and its saved IDs. Offer a separate entry when `checks.focus.play_cards` exists.
+
+1. Read the card by stable key such as `O02.return`. Use the prefix before the dot to link the lesson. Show `title` in the picker. Keep `prepare`, `older`, `watch`, `model`, `together`, `repair` and `transfer` on the helper side. Each `forms.A` and `forms.B` array holds two turns in order. Select the form explicitly. Do not randomize keys or answer positions.
+2. Keep `ask`, `note`, `units`, `anchor` and the zero-based `match` private. Show only the two `lines` with their `picture`, the ordered `pictures` pair or a blank counter area as appropriate. Use each symbol’s `name` for accessible labeling. Preserve English line breaks and reading direction, including at large text sizes. If a symbol is missing, let the helper use physical objects. O01 needs no board.
+3. Use a neutral cover before reopening helper controls. Never pass a response, key or helper note to the learner screen, narration, achievement log or analytics. Offer `tiles` only on request after the oral turn. If `start` exists use it as the starting letters. O12 permits changing one selected tile. Avoid a success cue, a timed response or revealing the desired count.
+4. Keep visits separate from marks. Suggested save fields per player are visit ID, local date, card key, form, current turn and two independent rows. Each row can hold first response, mode, support, later response and materials opened. Default to empty rows. Cap free text at 160 characters per field and render it literally. Default to session notes like the fieldbook. Require an explicit private save before retaining free text. Store any practice choice separately. Reopening a visit must preserve the first response.
+5. Track visible print for future prompt selection, including optional letters, while keeping spoken and visible exposures distinct. A helper should confirm what the learner saw. A page or tile display can make a later word familiar even when the visit ends early. Never treat an opened board as an answer. Exclude all play rows from scores, mastery, unlocks and automatic placement.
+
+**Acceptance walkthrough.** Try O01.order with a gesture and a skipped second turn. Resume O02.return through the privacy cover. Change form on O09.two and respond with a communication aid. On O12.start, change *cat* to *mat* after listening. Check a partial visit, a second player and an old save without play rows. The learner should see no notes, the original first response should survive the round trip and the word-check history should be unchanged. Test keyboard, controller, screen reader and touch separately on target devices.
 
 ### Developer acceptance
 
