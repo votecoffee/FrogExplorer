@@ -21,6 +21,12 @@ const LITTER_COLORS := [
  Color(.16, .073, .027), Color(.25, .127, .038), Color(.125, .061, .032),
  Color(.122, .10, .052), Color(.19, .109, .053),
 ]
+const MEADOW_DRIFTS := {
+ Plants.LITTLE_BLUESTEM:[Vector2(-5.72,4.77),Vector2(-3.80,6.22),Vector2(-.73,6.83),
+  Vector2(2.59,6.59),Vector2(5.46,5.92),Vector2(6.76,6.75)],
+ Plants.COMMON_MILKWEED:[Vector2(-5.18,5.63),Vector2(-2.66,4.92),Vector2(.77,4.75),
+  Vector2(3.86,5.65),Vector2(6.46,4.70)]
+}
 
 var surface_at: Callable
 var field_guide: FieldGuide
@@ -32,6 +38,7 @@ func _ready() -> void:
  _rng.seed = 319374
  _build_understory()
  _build_litter()
+ _build_meadow()
 
 
 func _batch(label: String, mesh: Mesh, material: Material,
@@ -99,6 +106,35 @@ func _add_plant_batches(species: StringName, poses: Array, palette: Material, co
   _batch(String(sample.label),sample.mesh,palette,sample.poses,sample.colors)
   if field_guide:
    field_guide.add_batch(species,sample.poses,sample.mesh.get_aabb())
+
+func _build_meadow() -> void:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 741063
+ var trunks := Array(tree_centers)
+ for species: StringName in Plants.MEADOW_SPECIES:
+  var grass := species==Plants.LITTLE_BLUESTEM
+  var palette := Plants.material()
+  palette.set_shader_parameter("wind_strength",.17 if grass else .085)
+  var poses: Array[Transform3D] = []
+  var colors := PackedColorArray()
+  for center: Vector2 in MEADOW_DRIFTS[species]:
+   var phase := rng.randf_range(0.0,TAU)
+   var shoots := rng.randi_range(12,16) if grass else rng.randi_range(4,7)
+   for shoot in shoots:
+    var spread := sqrt((float(shoot)+.38)/shoots)*rng.randf_range(.76,1.04)
+    var heading := Vector2.from_angle(phase+shoot*2.399963)
+    var drift := heading*spread*(Vector2(.98,.71) if grass else Vector2(.62,.48))
+    var point := center+drift
+    var foot: Transform3D = surface_at.call(point)
+    if foot.origin.y<.055 or foot.basis.y.y<.82:
+     continue
+    if trunks.any(func(tree: Vector3) -> bool:
+     return point.distance_squared_to(Vector2(tree.x,tree.z))<.46*.46):
+     continue
+    var size := rng.randf_range(.71,1.19)
+    poses.append(Plants.planting_pose(foot,rng.randf_range(0.0,TAU),size,.012))
+    colors.append(Color(1.0,.998,.967).darkened(rng.randf_range(.0,.095)))
+  _add_plant_batches(species,poses,palette,colors)
 
 
 func _build_litter() -> void:
