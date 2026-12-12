@@ -471,8 +471,8 @@ the latest. **Next word** cycles through the selected pattern. The lab
 clears both takes when you switch words or leave the screen.
 The optional local analyzer compares the expected
 sounds with what Pasketti Phonetic or OpenPronounce heard. Choose one
-recognizer and select **Analyze both takes** to see what it heard in each
-recording. **Compare both** runs two recognizers on the latest take and shows
+recognizer and select **Analyze both takes** to review both recordings with one
+model load. **Compare both** runs two recognizers on the latest take and shows
 the OpenPronounce reading first. **Cancel analysis** keeps the takes and any
 result already shown.
 See the [speech setup](docs/ECHO_VALLEY_SPEECH.md).

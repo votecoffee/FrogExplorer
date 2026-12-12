@@ -1947,29 +1947,36 @@ func check_take_analysis(panel: Control, mic: Node, analysis: Label, models: Opt
    models.item_selected.emit(index)
    break
  var label := str(models.get_item_text(models.selected))
+ var started: int = panel.pronunciation.run_number
+ var cancel_when_ready := func(_result: Dictionary) -> void:
+  check(panel.pronunciation.busy() and panel.pronunciation.run_number == started + 1
+   and "Earlier take heard  /" in analysis.text and "Listening to the latest take" in analysis.text,
+   "The original worker publishes the earlier result before finishing")
+  click(panel, "Cancel analysis")
+ panel.pronunciation.partial_result.connect(cancel_when_ready, CONNECT_ONE_SHOT)
  click(panel, "Analyze both takes")
  check(panel.pronunciation.busy() and "Listening to the earlier take" in analysis.text
   and panel.take_analysis_button.disabled, "Take analysis starts with the earlier recording")
  var deadline := Time.get_ticks_msec() + 65000
- while panel.pronunciation.busy() and "Listening to the latest take" not in analysis.text and Time.get_ticks_msec() < deadline:
+ while panel.pronunciation.busy() and Time.get_ticks_msec() < deadline:
   await process_frame
- check(panel.pronunciation.busy() and "Earlier take heard  /" in analysis.text
-  and "Listening to the latest take" in analysis.text, "The earlier result appears before the latest")
- click(panel, "Cancel analysis")
+ if panel.pronunciation.partial_result.is_connected(cancel_when_ready):
+  panel.pronunciation.partial_result.disconnect(cancel_when_ready)
  check(not panel.pronunciation.busy() and "Earlier take heard  /" in analysis.text and "Analysis canceled" in analysis.text
   and mic.previous_recording == earlier and mic.recording == latest,
-  "Canceling the second pass keeps the earlier feedback and both recordings")
+  "Canceling after the first result keeps that feedback and both recordings")
+ started = panel.pronunciation.run_number
  click(panel, "Analyze both takes")
  deadline = Time.get_ticks_msec() + 125000
  while panel.pronunciation.busy() and Time.get_ticks_msec() < deadline:
   await process_frame
  var earlier_phones := analysis.text.get_slice("\n", 2).get_slice("/", 1)
  var latest_phones := analysis.text.get_slice("\n", 3).get_slice("/", 1)
- check(not panel.pronunciation.busy() and not panel.take_analysis_button.disabled
+ check(not panel.pronunciation.busy() and not panel.take_analysis_button.disabled and panel.pronunciation.run_number == started + 1
   and analysis.text.get_slice("\n", 1) == label and "Earlier take heard  /" in analysis.text
   and "Latest take heard  /" in analysis.text and earlier_phones != latest_phones
   and mic.previous_recording == earlier and mic.recording == latest,
-  "One recognizer reports the two different takes in order: " + analysis.text.replace("\n", " | "))
+  "One worker reports the two different takes in order: " + analysis.text.replace("\n", " | "))
 
 func run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args() or not OS.has_environment("ECHO_VALLEY_TEST_SAVE"):

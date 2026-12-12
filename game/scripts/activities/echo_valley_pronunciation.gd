@@ -44,19 +44,26 @@ func _model_path(backend: String) -> String:
 func busy() -> bool:
  return thread != null
 
-func start(recording: AudioStreamWAV, backend := "pasketti") -> bool:
- if busy() or backend not in engines() or recording == null or recording.format != AudioStreamWAV.FORMAT_16_BITS:
+func start(recording: AudioStreamWAV, backend := "pasketti", latest: AudioStreamWAV = null) -> bool:
+ if busy() or backend not in engines():
   return false
- var pcm := recording.data
- if pcm.is_empty() or recording.get_length() > 8.5:
+ var recording_args := _recording_args(recording)
+ if recording_args.is_empty():
   return false
- var params := PackedStringArray([
-  "-I", "-B", "-u", ProjectSettings.globalize_path(WORKER),
-  _model_path("pasketti" if backend == "compare" else backend), str(recording.mix_rate),
-  "2" if recording.stereo else "1", str(pcm.size()), "--backend", backend
- ])
+ var params := PackedStringArray(["-I", "-B", "-u", ProjectSettings.globalize_path(WORKER),
+  _model_path("pasketti" if backend == "compare" else backend)])
+ params.append_array(recording_args)
+ params.append_array(PackedStringArray(["--backend", backend]))
  if backend == "compare":
   params.append_array(PackedStringArray(["--second-model", _model_path("openpronounce"), "--stream-partial"]))
+ var latest_pcm := PackedByteArray()
+ if latest != null:
+  var latest_args := _recording_args(latest)
+  if backend == "compare" or latest_args.is_empty():
+   return false
+  params.append("--latest")
+  params.append_array(latest_args)
+  latest_pcm = latest.data
  var process := OS.execute_with_pipe(OS.get_environment("FROG_SPEECH_PYTHON"), params, true)
  if process.is_empty():
   return false
@@ -64,7 +71,7 @@ func start(recording: AudioStreamWAV, backend := "pasketti") -> bool:
  # Keep the process pipes alive until the worker has read its reply.
  thread = Thread.new()
  run_number += 1
- if thread.start(_exchange.bind(process, pcm, run_number)) != OK:
+ if thread.start(_exchange.bind(process, recording.data, latest_pcm, run_number)) != OK:
   thread = null
   _terminate()
   return false
@@ -72,34 +79,49 @@ func start(recording: AudioStreamWAV, backend := "pasketti") -> bool:
  set_process(true)
  return true
 
-func _exchange(process: Dictionary, pcm: PackedByteArray, run: int) -> Dictionary:
+func _recording_args(recording: AudioStreamWAV) -> PackedStringArray:
+ if recording == null or recording.format != AudioStreamWAV.FORMAT_16_BITS or recording.get_length() > 8.5:
+  return PackedStringArray()
+ var size := recording.data.size()
+ if size == 0:
+  return PackedStringArray()
+ return PackedStringArray([str(recording.mix_rate), "2" if recording.stereo else "1", str(size)])
+
+func _exchange(process: Dictionary, pcm: PackedByteArray, latest_pcm: PackedByteArray, run: int) -> void:
  var pipe: FileAccess = process.stdio
- if pipe.store_buffer(pcm):
+ var paired := not latest_pcm.is_empty()
+ if pipe.store_buffer(pcm) and (not paired or pipe.store_buffer(latest_pcm)):
   var parsed := JSON.new()
   while parsed.parse(pipe.get_line()) == OK:
    var response: Variant = parsed.data
    if not response is Dictionary:
     break
    if response.get("partial") is Dictionary:
-    _publish_partial.call_deferred(run, response.partial)
-   elif response.get("heard") is String or response.get("error") is String or response.get("results") is Array:
-    return response
+    _publish_partial.call_deferred(run, response.partial, paired)
+   elif response.get("heard") is String or response.get("error") is String or response.get("results") is Array or response.get("takes") is Array:
+    _publish_final.call_deferred(run, response)
+    return
    else:
     break
- return {"error":"No reply from the local analyzer. Check the speech setup and try again."}
+ _publish_final.call_deferred(run, {"error":"No reply from the local analyzer. Check the speech setup and try again."})
 
-func _publish_partial(run: int, result: Dictionary) -> void:
+func _publish_partial(run: int, result: Dictionary, paired: bool) -> void:
  if thread != null and run == run_number:
+  if paired:
+   expires = Time.get_ticks_msec() + TIMEOUT_MS
   partial_result.emit(result)
 
+func _publish_final(run: int, result: Dictionary) -> void:
+ if thread == null or run != run_number:
+  return
+ thread.wait_to_finish()
+ thread = null
+ pid = -1
+ set_process(false)
+ completed.emit(result)
+
 func _process(_delta: float) -> void:
- if not thread.is_alive():
-  var result: Dictionary = thread.wait_to_finish()
-  thread = null
-  pid = -1
-  set_process(false)
-  completed.emit(result)
- elif Time.get_ticks_msec() >= expires:
+ if Time.get_ticks_msec() >= expires:
   cancel()
   completed.emit({"error":"Analysis timed out. You can try again with this take."})
 

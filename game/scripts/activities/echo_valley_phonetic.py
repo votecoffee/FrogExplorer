@@ -1,6 +1,7 @@
 """Decode a short PCM take using the configured local phone recognizers."""
 
 import argparse
+from functools import partial
 from itertools import groupby
 import json
 import math
@@ -41,7 +42,7 @@ def prepare_audio(raw, rate, channels):
     return audio
 
 
-def decode_pasketti(model_dir, audio):
+def load_pasketti(model_dir):
     import torch
     from transformers import AutoModelForCTC, AutoProcessor
 
@@ -49,18 +50,21 @@ def decode_pasketti(model_dir, audio):
     options = {"local_files_only": True, "trust_remote_code": False}
     processor = AutoProcessor.from_pretrained(model_dir, **options)
     model = AutoModelForCTC.from_pretrained(model_dir, use_safetensors=True, **options).eval()
+    return partial(decode_pasketti, processor, model)
+
+
+def decode_pasketti(processor, model, audio):
+    import torch
+
     inputs = processor(audio, sampling_rate=MODEL_RATE, return_tensors="pt")
     with torch.inference_mode():
         predicted = model(**inputs).logits.argmax(dim=-1)
     return processor.batch_decode(predicted.cpu(), skip_special_tokens=True)[0]
 
 
-def decode_openpronounce(model_dir, audio):
-    import numpy as np
+def load_openpronounce(model_dir):
     import onnxruntime as ort
 
-    # The published graph takes a normalized 16 kHz waveform and emits CTC phone logits.
-    waveform = ((audio - audio.mean()) / np.sqrt(audio.var() + 1e-7)).astype(np.float32)
     options = ort.SessionOptions()
     options.intra_op_num_threads = min(4, os.cpu_count() or 1)
     options.inter_op_num_threads = 1
@@ -69,35 +73,70 @@ def decode_openpronounce(model_dir, audio):
         sess_options=options,
         providers=["CPUExecutionProvider"],
     )
-    logits, = session.run(["logits"], {"input_values": waveform[None, :]})
     vocab = json.loads((model_dir / "vocab.json").read_text(encoding="utf-8"))
     tokens = {index: phone for phone, index in vocab.items()}
+    return partial(decode_openpronounce, session, tokens)
+
+
+def decode_openpronounce(session, tokens, audio):
+    import numpy as np
+
+    # The published graph takes a normalized 16 kHz waveform and emits CTC phone logits.
+    waveform = ((audio - audio.mean()) / np.sqrt(audio.var() + 1e-7)).astype(np.float32)
+    logits, = session.run(["logits"], {"input_values": waveform[None, :]})
     skip = {"<pad>", "<s>", "</s>", "<unk>"}
     # Collapse repeats before removing CTC blanks so a repeated phone can be heard twice.
     phones = [tokens[index] for index, _ in groupby(logits[0].argmax(axis=-1))]
     return "".join(" " if phone == "|" else phone for phone in phones if phone not in skip)
 
 
-def recognize(backend, model_dir, audio):
-    started = time.perf_counter()
-    response = {"backend": backend}
+def recognizer(backend, model_dir):
+    decoder = None
+
+    def recognize(audio):
+        nonlocal decoder
+        started = time.perf_counter()
+        response = {"backend": backend}
+        try:
+            if decoder is None:
+                weights = OPENPRONOUNCE_WEIGHTS if backend == "openpronounce" else "model.safetensors"
+                if not (model_dir / weights).is_file():
+                    raise RecordingError("Local model weights are missing.")
+                load_decoder = load_openpronounce if backend == "openpronounce" else load_pasketti
+                decoder = load_decoder(model_dir)
+            heard = decoder(audio)
+            heard = unicodedata.normalize("NFC", " ".join(heard.translate(IPA).split()))
+            if not heard:
+                raise RecordingError("No speech sounds detected.")
+            response.update(heard=heard, seconds=round(time.perf_counter() - started, 2))
+        except RecordingError as exc:
+            response["error"] = str(exc)
+        except Exception as exc:
+            # A failed backend leaves the other result available during comparison.
+            print(f"{backend}: {type(exc).__name__}: {str(exc)[:1000]}", file=sys.stderr)
+            response["error"] = "Could not run this recognizer. Check the local speech setup."
+        return response
+
+    return recognize
+
+
+def read_recording(rate, channels, size):
+    if not 8000 <= rate <= 192000 or channels not in (1, 2):
+        raise RecordingError("Unsupported recording format.")
+    stride = 2 * channels
+    if size < 1 or size % stride or size > rate * stride * MAX_SECONDS:
+        raise RecordingError("Recording length is outside the supported range.")
+    raw = sys.stdin.buffer.read(size)
+    if len(raw) != size:
+        raise RecordingError("The recording transfer was interrupted.")
+    return raw, rate, channels
+
+
+def recognize_take(recognize, recording):
     try:
-        weights = OPENPRONOUNCE_WEIGHTS if backend == "openpronounce" else "model.safetensors"
-        if not (model_dir / weights).is_file():
-            raise RecordingError("Local model weights are missing.")
-        decoder = decode_openpronounce if backend == "openpronounce" else decode_pasketti
-        heard = decoder(model_dir, audio)
-        heard = unicodedata.normalize("NFC", " ".join(heard.translate(IPA).split()))
-        if not heard:
-            raise RecordingError("No speech sounds detected.")
-        response.update(heard=heard, seconds=round(time.perf_counter() - started, 2))
+        return recognize(prepare_audio(*recording))
     except RecordingError as exc:
-        response["error"] = str(exc)
-    except Exception as exc:
-        # Model libraries have their own exception classes. A failed backend leaves the other result available.
-        print(f"{backend}: {type(exc).__name__}: {str(exc)[:1000]}", file=sys.stderr)
-        response["error"] = "Could not load this recognizer. Check the local speech setup."
-    return response
+        return {"error": str(exc)}
 
 
 def main():
@@ -109,27 +148,29 @@ def main():
     parser.add_argument("--backend", choices=("pasketti", "openpronounce", "compare"), default="pasketti")
     parser.add_argument("--second-model", type=Path)
     parser.add_argument("--stream-partial", action="store_true", help="Send the compact result before the final comparison")
+    parser.add_argument("--latest", type=int, nargs=3, metavar=("RATE", "CHANNELS", "SIZE"), help="Decode a second take with the same recognizer")
     args = parser.parse_args()
     if args.backend == "compare" and args.second_model is None:
         parser.error("--second-model is required for comparison")
+    if args.latest and args.backend == "compare":
+        parser.error("--latest requires a single recognizer")
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
     try:
-        if not 8000 <= args.rate <= 192000 or args.channels not in (1, 2):
-            raise RecordingError("Unsupported recording format.")
-        stride = 2 * args.channels
-        if args.size < 1 or args.size % stride or args.size > args.rate * stride * MAX_SECONDS:
-            raise RecordingError("Recording length is outside the supported range.")
-        raw = sys.stdin.buffer.read(args.size)
-        if len(raw) != args.size:
-            raise RecordingError("The recording transfer was interrupted.")
-        audio = prepare_audio(raw, args.rate, args.channels)
-        if args.backend == "compare":
-            compact = recognize("openpronounce", args.second_model, audio)
+        recording = read_recording(args.rate, args.channels, args.size)
+        if args.latest:
+            latest = read_recording(*args.latest)
+            recognize = recognizer(args.backend, args.model)
+            earlier_result = recognize_take(recognize, recording)
+            print(json.dumps({"partial": earlier_result}, ensure_ascii=True), flush=True)
+            response = {"takes": [earlier_result, recognize_take(recognize, latest)]}
+        elif args.backend == "compare":
+            audio = prepare_audio(*recording)
+            compact = recognizer("openpronounce", args.second_model)(audio)
             if args.stream_partial:
                 print(json.dumps({"partial": compact}, ensure_ascii=True), flush=True)
-            response = {"results": [recognize("pasketti", args.model, audio), compact]}
+            response = {"results": [recognizer("pasketti", args.model)(audio), compact]}
         else:
-            response = recognize(args.backend, args.model, audio)
+            response = recognize_take(recognizer(args.backend, args.model), recording)
     except RecordingError as exc:
         response = {"error": str(exc)}
     except (OSError, ImportError, RuntimeError, ValueError, TypeError, AttributeError, KeyError) as exc:

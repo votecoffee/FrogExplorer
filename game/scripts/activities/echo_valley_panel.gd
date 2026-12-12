@@ -1853,7 +1853,7 @@ func _analyze_takes() -> void:
   return
  take_analysis_backend = str(analysis_engines.get_selected_metadata())
  earlier_take_result = ""
- if pronunciation.start(microphone.previous_recording, take_analysis_backend):
+ if pronunciation.start(microphone.previous_recording, take_analysis_backend, microphone.recording):
   analysis_button.text = "Cancel analysis"
   analysis_button.grab_focus()
   _update_take_analysis_button()
@@ -1896,22 +1896,23 @@ func _analyze() -> void:
 
 func _analysis_partial(result: Dictionary) -> void:
  if mode == "speech" and visible:
-  analysis_preview = result
-  analysis_summary.text = "%s\n%s\nWaiting for Pasketti Phonetic…" % [_expected_sounds(), _comparison_line(result)]
+  if take_analysis_backend.is_empty():
+   analysis_preview = result
+   analysis_summary.text = "%s\n%s\nWaiting for Pasketti Phonetic…" % [_expected_sounds(), _comparison_line(result)]
+  else:
+   earlier_take_result = _heard_line("Earlier take heard", result)
+   _show_take_analysis("Listening to the latest take…")
 
 func _analysis_finished(result: Dictionary) -> void:
  if mode != "speech" or not visible:
   return
  if not take_analysis_backend.is_empty():
-  if earlier_take_result.is_empty():
-   earlier_take_result = _heard_line("Earlier take heard", result)
-   if pronunciation.start(microphone.recording, take_analysis_backend):
-    _show_take_analysis("Listening to the latest take…")
-   else:
-    _finish_take_analysis("Latest take  ·  Could not start the local analyzer.")
-  else:
-   _finish_take_analysis(_heard_line("Latest take heard", result)
+  if result.get("takes", []).size() == 2:
+   earlier_take_result = _heard_line("Earlier take heard", result.takes[0])
+   _finish_take_analysis(_heard_line("Latest take heard", result.takes[1])
     + "\nCompare by listening back. The model can miss sounds.")
+  else:
+   _finish_take_analysis(str(result.get("error", "Could not analyze both takes.")))
   return
  analysis_button.text = "Analyze"
  _update_take_analysis_button()
