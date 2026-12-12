@@ -14,6 +14,55 @@ class EchoCourseTests(unittest.TestCase):
         self.course = echo_course.read_json(echo_course.DOC / "course.json")
         self.checks = echo_course.read_json(echo_course.DOC / "checks.json")
 
+    def validate_vowel_section(self, bank, labels=()):
+        roots = echo_course.MIXED_GROUPS["F077.families"].split()
+        echo_course.validate_vowels(bank, roots, set(labels))
+
+    def test_vowels_preserve_families_forms_and_invented_labels(self):
+        bank = self.checks["focus"]["vowels"]
+        self.validate_vowel_section(bank)
+        cards = bank["cards"]
+        self.assertEqual(len(cards), 49)
+        self.assertEqual(cards["F058.sign"]["modes"], {"read": "label"})
+        self.assertEqual(cards["F045.meaning"]["after"], "F045.switch")
+        self.assertEqual(cards["F044.short"]["after"], "F044.long")
+        with self.assertRaisesRegex(ValueError, "earlier invented"):
+            self.validate_vowel_section(bank, ["figh"])
+        for word, message in [("steakhouse", "Reserved ea family"), ("greatest", "Reserved ea family"),
+                              ("breakfast", "Reserved ea family"), ("lime", "later word in teaching")]:
+            sample = copy.deepcopy(bank)
+            sample["lessons"]["F054"]["transfer"] += " Try " + word + "."
+            with self.assertRaisesRegex(ValueError, message):
+                self.validate_vowel_section(sample)
+
+    def test_vowels_reject_invalid_comparisons_and_helper_keys(self):
+        for key, update, error in [
+                ("F043.switch", {"word": "map", "cue": "a map", "part": ["m", "a", "p"]}, "minimal pair"),
+                ("F044.short", {"explain": "The vowel is long."}, "short i exception"),
+                ("F049.suffix", {"base": "noticing"}, "base"),
+                ("F050.choice", {"word": "pay", "cue": "pay a bill", "part": ["p", "ay", ""]}, "mixed"),
+                ("F057.medial", {"word": "cereal", "cue": "some cereal", "part": ["cer", "e", "al"]}, "word frame"),
+                ("F058.sign", {"meaning": "An ordinary word"}, "label"),
+                ("F062.row", {"meaning": "an argument · rhymes with cow"}, "meaning"),
+                ("F065.ue", {"part": ["b", "ue", ""]}, "focus spelling")]:
+            with self.subTest(key=key):
+                bank = copy.deepcopy(self.checks["focus"]["vowels"])
+                bank["cards"][key]["forms"]["A"][0].update(update)
+                with self.assertRaisesRegex(ValueError, error):
+                    self.validate_vowel_section(bank)
+
+    def test_vowel_directions_and_earlier_reading_requirement(self):
+        for key, field, value, error in [
+                ("F043.jobs", "modes", {"read": "pair"}, "directions"),
+                ("F045.meaning", "after", "F045.long", "reading link"),
+                ("F053.choice", "fields", {"read": ["Letter", "Meaning"]}, "observations"),
+                ("F062.row", "modes", {"read": "context", "spell": "pair"}, "directions")]:
+            with self.subTest(key=key):
+                bank = copy.deepcopy(self.checks["focus"]["vowels"])
+                bank["cards"][key][field] = value
+                with self.assertRaisesRegex(ValueError, error):
+                    self.validate_vowel_section(bank)
+
     def test_consonant_inventory_and_boundaries(self):
         bank = self.checks["focus"]["consonants"]
         echo_course.validate_consonants(bank)

@@ -1073,6 +1073,143 @@ def validate_consonants(section):
                 require(set(item) == fields, key + " unexpected field")
 
 
+# Each group has an independent reading / spelling policy. A dash omits a direction.
+VOWEL_GROUPS = {
+    ("frame", "pp"): "F043.long F044.long F045.long",
+    ("frame", "ww"): "F047.one F047.two",
+    ("reason", "c-"): "F043.switch F043.jobs F044.switch F044.short F045.switch",
+    ("meaning", "-w"): "F045.meaning",
+    ("meaning", "c-"): "F051.says F054.compare F066.compare",
+    ("meaning", "x-"): "F062.row",
+    ("glide", "ww"): "F046.glide F046.plain F046.local F064.glide F064.local F065.ue F065.ew",
+    ("soft", "pw"): "F049.ce F049.ge",
+    ("suffix", "cc"): "F049.suffix",
+    ("team", "pw"): ("F050.inside F051.end F053.inside F054.inside F058.beforeT "
+                     "F061.inside F062.one F062.two F066.moon F068.book"),
+    ("team", "ww"): "F058.final F060.one F060.longer F068.other",
+    ("choice", "-c"): "F050.choice F053.choice F061.choice F065.choice",
+    ("base", "cc"): "F051.base",
+    ("medial", "ww"): "F057.medial F057.variable",
+    ("label", "l-"): "F058.sign",
+    ("variant", "ww"): "F066.local F068.blood",
+}
+VOWEL_MODES = {"p": "pair", "w": "word", "c": "compare", "x": "context", "l": "label"}
+VOWEL_RULES = {
+    "F043.long": "[a-z]a[a-z]e", "F044.long": "[a-z]i[a-z]e", "F045.long": "[a-z]o[a-z]e",
+    "F049.ce": "[a-z]+ce", "F049.ge": "[a-z]+ge",
+    "F050.inside": "[a-z]ai[a-z]", "F051.end": "[a-z]ay",
+    "F053.inside": "[a-z]ee[a-z]", "F054.inside": "[a-z]ea[a-z]",
+    "F057.medial": "[a-z]+i[ao]", "F057.variable": "[a-z]+i[aou][a-z]*",
+    "F058.final": "[a-z]+igh", "F058.beforeT": "[a-z]ight",
+    "F061.inside": "[a-z]oa[a-z]", "F062.one": "[a-z]{2}ow",
+    "F065.ue": "[a-z]{2}ue", "F065.ew": "[a-z]{2}ew",
+    "F066.moon": "[a-z]oo[a-z]", "F068.book": "[a-z]oo[a-z]",
+}
+VOWEL_REVIEWED = {
+    "F043.jobs": "save have glove wave", "F044.short": "give live active native",
+    "F045.meaning": "rode sole hole rose", "F046.glide": "cube mule cute mute",
+    "F046.plain": "rude rule flute prune", "F046.local": "tune tube dune duke",
+    "F047.one": "theme these gene scheme", "F047.two": "athlete concrete complete trapeze",
+    "F049.suffix": "noticeable noticing changing changeable", "F051.base": "play playing stay staying",
+    "F051.says": "says pays sprays says", "F054.compare": "seat head bread lean",
+    "F058.sign": "zigh vight figh jight", "F060.one": "gym myth lynx sync",
+    "F060.longer": "symbol system crystal lyric", "F062.two": "window shadow yellow pillow",
+    "F062.row": "row row row row", "F064.glide": "human music pupil cubic",
+    "F064.local": "tulip duty tutor tuna", "F066.moon": "moon food boot soon",
+    "F066.local": "roof room root hoof", "F066.compare": "pool took shook spoon",
+    "F068.book": "book wood good cook", "F068.other": "put full push bush",
+    "F068.blood": "blood flood bloodstream floodplain",
+}
+VOWEL_CHOICES = {"F050": ("ai", "ay"), "F053": ("ee", "ea"), "F061": ("oa", "ow"), "F065": ("ue", "ew")}
+VOWEL_AFTER = {"F044.short": "F044.long", "F045.meaning": "F045.switch"}
+VOWEL_LINES = {"F044.short", "F051.says", "F054.compare", "F062.row"}
+
+
+def validate_vowel_item(key, task, item, index):
+    code = key[:4]
+    fields = {"word", "cue", "part"}
+    word, cue, part = item.get("word"), item.get("cue"), item.get("part")
+    require(isinstance(word, str) and re.fullmatch("[a-z]+", word) and isinstance(cue, str)
+            and cue.strip() and (task == "label" or word in tokens(cue)), key + " cue")
+    require(isinstance(part, list) and len(part) == 3 and all(isinstance(s, str) for s in part)
+            and part[1] and "".join(part) == word, key + " focus spelling")
+    if key in VOWEL_RULES:
+        require(re.fullmatch(VOWEL_RULES[key], word), key + " word frame")
+    if key in VOWEL_REVIEWED:
+        require(word == VOWEL_REVIEWED[key].split()[index], key + " reviewed example")
+    if task == "choice":
+        team = VOWEL_CHOICES[code][int(index in (1, 2))]
+        require(part[1] == team and (not part[2] if team in {"ay", "ow", "ue", "ew"} else part[2]),
+                key + " mixed spelling position")
+    if code == "F057":
+        require(part[1] == "i" and part[2][:1] in {"a", "o", "u"}, key + " written medial i")
+    if task == "reason":
+        fields.add("explain")
+        reason = item.get("explain")
+        require(isinstance(reason, str) and reason.strip(), key + " explanation")
+        if key.endswith(".switch"):
+            require(("long" in reason) == word.endswith("e"), key + " explanation mismatch")
+        if key == "F044.short":
+            require("long" not in reason and "follows v" in reason, key + " short i exception")
+    if key in VOWEL_LINES:
+        fields.add("line")
+        require(item.get("line") == cue and len(cue.split()) >= 3, key + " sentence")
+    if task == "label" or key == "F062.row":
+        fields.add("meaning")
+        meaning = item.get("meaning", "")
+        if task == "label":
+            require("Pretend" in meaning and ("final t" in meaning) == word.endswith("t"), key + " label")
+        else:
+            line = index in (0, 3)
+            require(meaning.endswith("go" if line else "cow") and ("row" in cue)
+                    and (("front" in cue or "beans" in cue) == line), key + " meaning")
+    if task in {"base", "suffix"}:
+        fields.add("base")
+        expected = (("play", "stay") if task == "base" else ("notice", "change"))[index // 2]
+        require(item.get("base") == expected, key + " base")
+    require(set(item) == fields, key + " unexpected field")
+
+
+def validate_vowels(bank, roots, earlier_labels):
+    require(isinstance(bank, dict) and set(bank) == {"lessons", "cards"}, "Vowel bank")
+    expected = {key: spec for spec, group in VOWEL_GROUPS.items() for key in group.split()}
+    lessons, cards = bank["lessons"], bank["cards"]
+    require(set(lessons) == {k[:4] for k in expected} and set(cards) == set(expected), "Vowel inventory")
+    material = json.dumps(bank, ensure_ascii=False).lower()
+    require(all(root not in material for root in roots), "Reserved ea family in vowel bank")
+    taught = set()
+    for code, lesson in lessons.items():
+        require(set(lesson) == {"title", "model", "together", "repair", "line", "transfer"}
+                and all(isinstance(t, str) and t.strip() for t in lesson.values()), code + " teaching")
+        taught.update(tokens(" ".join(lesson.values()).replace("’", "'")))
+    used = set()
+    for key, card in cards.items():
+        task, policy = expected[key]
+        modes = {d: VOWEL_MODES[m] for d, m in zip(("read", "spell"), policy) if m != "-"}
+        require(card.get("task") == task and card.get("modes") == modes and set(card["forms"]) == {"A", "B"}
+                and all(isinstance(card.get(k), str) and card[k].strip() for k in ("title", "watch")),
+                key + " directions")
+        require(set(card["fields"]) == set(modes) and all(isinstance(names, list) and 2 <= len(names) <= 3
+                and len(names) == len(set(names)) and all(isinstance(n, str) and n for n in names)
+                for names in card["fields"].values()), key + " observations")
+        require(card.get("after") == VOWEL_AFTER.get(key), key + " reading link")
+        for form in "AB":
+            pair = card["forms"][form]
+            require(isinstance(pair, list) and len(pair) == 2, key + " form")
+            for i, item in enumerate(pair):
+                validate_vowel_item(key, task, item, i + (2 if form == "B" else 0))
+                word = item["word"]
+                require(word not in earlier_labels, key + " repeated earlier invented label")
+                require(word not in used or (key, word) in {("F062.row", "row"), ("F051.says", "says")},
+                        key + " repeated prompt")
+                used.add(word)
+                require(form != "B" or word not in taught, key + " later word in teaching")
+            if key.endswith(".switch"):
+                short, long = sorted(x["word"] for x in pair)
+                vowel = {"F043": "a", "F044": "i", "F045": "o"}[key[:4]]
+                require(len(short) == 3 and short[1] == vowel and long == short + "e", key + " minimal pair")
+
+
 def validate(course, bank):
     require(course["version"] == bank["version"] == 1, "Unsupported course version")
     groups = course["groups"]
@@ -1158,13 +1295,15 @@ def validate(course, bank):
     validate_play(focus)
     validate_first_steps(focus.get("first_steps"))
     validate_consonants(focus.get("consonants"))
+    validate_vowels(focus.get("vowels"), MIXED_GROUPS["F077.families"].split(), novel)
     return (f"{len(groups)} groups, {len(known)} teaching targets, {len(targets)} core words, "
             f"{len(novel)} invented words, 55 contrasts, {len(focus['routes'])} focused checks, "
             f"{len(focus['review_cards'])} observation cards, {len(focus['mixed'])} mixed visits, "
             f"{len(focus['secondary'])} secondary pilot cards, {len(focus['play_cards'])} play cards, "
             f"{len(focus['first_steps']['letters'])} letter cards, "
             f"{len(focus['first_steps']['words'])} first word cards, "
-            f"{len(focus['consonants']['cards'])} consonant and vowel-context cards")
+            f"{len(focus['consonants']['cards'])} consonant and vowel-context cards, "
+            f"{len(focus['vowels']['cards'])} vowel cards")
 
 
 def main():

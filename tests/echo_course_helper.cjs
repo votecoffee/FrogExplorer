@@ -56,6 +56,94 @@ const activate=(win,key,direction="read",letter="A",later=false)=>{
   controls.notice.textContent=""; win.setup(id,key); win.start();
 };
 const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
+// Read, spell, explain and report local speech without merging the judgments.
+let vowelPaths=0;
+for(const [key,card] of Object.entries(b.focus.vowels.cards)){
+ const id=key.split(".")[0],lesson=b.focus.vowels.lessons[id];
+ for(const [dir,policy] of Object.entries(card.modes))for(const f of "AB"){
+  const p=fresh();
+  p.edgeMenu(id,f,dir);see("Long vowels and final e");see(card.title);
+  if(card.after){
+    p.edgePreview(key,f,dir);see("Check the reading first");absent("Private preview");
+  }
+  p.edgePreview(key,f,dir,true);see(card.watch);see(lesson.model);see(lesson.line);
+  if(policy==="context")absent("unused · begin");else see("unused · begin");
+  p.edgeBegin(key,f,dir,true,true);
+  for(const [i,x] of card.forms[f].entries()){
+   if(i)p.earlyTurn(0,i);
+   see("PRIVATE");see("Helper word · "+x.word);
+   if(x.explain)absent(x.explain);
+   if(dir==="read"){
+     p.earlyBoard(0);see(">"+(x.line||x.word)+"</div>");
+     absent("<nav>");absent("<mark>");absent("Helper word");absent("PRIVATE");
+     if(x.meaning)absent(x.meaning);
+     p.earlyCover(0);absent("Helper word");p.earlyTurn(0);
+   }else{
+     see(x.cue);absent("Show learner card");absent("Local pronunciation");
+     p.earlyBoard(0);see("PRIVATE");
+   }
+   card.fields[dir].forEach((part,j)=>{see(part);p.edgePart(0,j,j?"Observed":"Changed")});
+   if(card.task==="reason")p.earlyNote(0,"detail",i?"Explained independently":"Pointed to the clue");
+   if(card.task==="glide")p.earlyNote(0,"detail","No separate glide");
+   p.earlyMark(0,"target");
+   if(!i){
+    absent("Show the transfer line");p.plan();absent("Try focused practice");
+    if(policy!=="context")see("Partial visit");
+   }
+  }
+  see(lesson.repair);
+  if(card.task==="reason")for(const x of card.forms[f])see(x.explain);
+  p.edgePractice(0);see(lesson.line);absent("PRIVATE");p.earlyCover(0);p.earlyTurn(0);
+  p.earlyNote(0,"transfer","<assisted>");p.plan();see("After teaching · &lt;assisted&gt;");
+  if(policy==="pair")see("Try focused practice · "+card.fields[dir][0]);
+  else{
+   absent("Try focused practice");see(({compare:"Compare separately",word:"Individual words only",
+     context:"Meaning in context",label:"Invented labels only"})[policy]);
+  }
+  if(card.task==="reason"){see("Reason given · Pointed to the clue");see("Reason given · Explained independently")}
+  if(card.task==="glide"&&dir==="read")see("Local pronunciation · No separate glide");
+  else absent("Local pronunciation · No separate glide");
+  p.edgePreview(key,f,dir,true);see("Earlier encounter");absent("unused · begin");
+  p.reserveMenu();see("Reserve break");see("Reserve steak");see("Reserve great");
+  vowelPaths++;
+ }
+}
+for(const root of ["break","great","steak"]){
+ const p=fresh();p.prepareFamily("F077."+root);absent(root);
+ p.edgeBegin("F054.inside","B","read",true);p.earlyBoard(0);p.earlyMark(0,"ok");p.earlyTurn(0,1);p.earlyBoard(0);p.earlyMark(0,"ok");
+ p.edgePractice(0);p.edgeBegin("F053.choice","A","spell",true);p.earlyMark(1,"ok");p.earlyTurn(1,1);p.earlyMark(1,"ok");
+ p.reserveMenu();see("Teach just these two families");absent(root);see("End reservation");
+ p.releaseFamily();see("Reserve "+root);p.prepareFamily("F077."+root);
+ p.noteExtra({textContent:root+"s"});p.reserveMenu();see(root+" · already opened here");absent("Teach just these two families");
+}
+assert.equal(vowelPaths,166);
+for(const [before,after,dir] of [["F044.long","F044.short","read"],["F045.switch","F045.meaning","spell"]]){
+ const p=fresh();
+ p.edgeBegin(before,"A","read",true);
+ for(const i of [0,1]){
+  p.earlyTurn(0,i);p.edgePart(0,0,"Observed");p.edgePart(0,1,"Observed");p.earlyMark(0,i?"help":"ok");
+ }
+ p.edgePreview(after,"A",dir);see("Check the reading first");
+ p.earlyTurn(0,1);p.earlyMark(0,"ok");p.edgePreview(after,"A",dir);see("reading visit 1");
+ p.edgeBegin(after,"A",dir,true);p.plan();see("Reading evidence · "+before);
+ const q=fresh();q.edgeBegin(after,"A",dir,true);q.plan();see("Rehearsal only");
+}
+{
+ const p=fresh();
+ p.edgeBegin("F061.inside","A","read",true);
+ for(const i of [0,1]){
+  p.earlyTurn(0,i);p.edgePart(0,0,"Observed");p.edgePart(0,1,"Changed");p.earlyMark(0,"target");
+ }
+ p.plan();see("Check the surrounding letters separately");absent("Try focused practice");
+ p.edgePreview("F061.inside","A","spell");see("Earlier encounter");absent("unused · begin");
+ p.edgeBegin("F058.sign","A","read",true);p.earlyMark(1,"ok");p.earlyTurn(1,1);p.earlyMark(1,"ok");p.plan();
+ see("Invented labels only");absent("Observed twice");
+}
+{
+ const p=fresh();activate(p,"F057","read");see("Cereal has no written i");
+ p.markTurn("H");p.markTurn("H");see("Observation only");absent("· Practice");
+}
+console.log("OK: 166 vowel paths, explanations, local variants, mixed dictation, protected ea families and reading links");
 // Each consonant form is one pair in a chosen direction. Never award a second
 // fresh result for the same words by switching from reading to spelling.
 let edgePaths=0;

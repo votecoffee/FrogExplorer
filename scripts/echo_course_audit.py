@@ -79,7 +79,7 @@ def first_inventory(steps, targets, paired, play, pools):
     }
 
 
-def consonant_inventory(bank, targets, paired, play, first, pools):
+def paired_inventory(bank, targets, paired, play, first, pools):
     """Report possible encounters. A helper still confirms the learner's own history."""
     instruction, prompts, comparisons = defaultdict(set), defaultdict(list), defaultdict(set)
     modes = defaultdict(int)
@@ -205,12 +205,29 @@ def focused_overlap(focus, targets, pools):
         }
     play = play_inventory(focus["play_cards"], targets, prompts)
     first = first_inventory(focus["first_steps"], targets, prompts, play["possible_print"], pools)
+    consonants = paired_inventory(focus["consonants"], targets, prompts, play["possible_print"],
+                                   first["prompts"], pools)
+    vowels = paired_inventory(focus["vowels"], targets, prompts, play["possible_print"],
+                              first["prompts"], pools)
+    vowels["in_consonants"] = {w: consonants["prompts"][w] for w in vowels["prompts"]
+                                if w in consonants["prompts"]}
+    vowels["in_consonant_teaching"] = {
+        code: sorted(words(" ".join(lesson.values())) & vowels["prompts"].keys())
+        for code, lesson in focus["consonants"]["lessons"].items()
+    }
+    vowels["later_in_instruction"] = {w: refs for w, refs in vowels["in_instruction"].items()
+                                        if any(".B." in x for x in vowels["prompts"][w])}
+    # Check the complete extension, including adult-only cues and practice lines.
+    material = words(json.dumps(focus["vowels"], ensure_ascii=False))
+    vowels["reserved_families"] = {root: sorted(w for w in material if root in w) for root in families}
+    vowels["invented_labels"] = sorted(w for w, refs in vowels["prompts"].items()
+                                        if any(ref.startswith("F058.sign.") for ref in refs))
     return {
         "subject_visit_map": linked,
         "shared_play": play,
         "first_steps": first,
-        "consonants": consonant_inventory(focus["consonants"], targets, prompts, play["possible_print"],
-                                           first["prompts"], pools),
+        "consonants": consonants,
+        "vowels": vowels,
         "private_review_targets": dict(review_targets),
         "comparison_words": dict(sorted(comparisons.items())),
         "shared_comparison_words": sorted(w for w, refs in comparisons.items() if len(refs) > 1),

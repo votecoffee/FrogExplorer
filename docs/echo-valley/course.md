@@ -1,5 +1,7 @@
 # Echo Valley phonics fieldbook
 
+**For long vowels and final e**, choose **Focused checks → Long vowels and final e**. Use the [vowel guide](focused-checks.md#long-vowels-and-final-e) to compare a short word with its final-e partner, record the learner’s explanation, or dictate spellings in context. Use the new F057 examples for written medial i. The original *cereal* prompt is a listening comparison only. Keep the [ea family reservation](focused-checks.md#reserve-an-ea-family) for its own visit.
+
 **For consonants and spelling choices**, choose **Focused checks → Consonants and spelling choices**. The [guide to the 20 lessons](focused-checks.md#consonants-and-spelling-choices) identifies what to listen for, which spellings are word memories and when a teaching example may reveal a later target. Start with one group in one direction before opening the older lessons for F011–015, F017–023, F025–029, F033, F035 and F040.
 
 **For letters and first words**, choose **First words** on the start screen. Follow the [first steps guide](focused-checks.md#letters-and-first-words) before opening a lesson. You can start with one letter action or use an experienced reader’s familiar mappings for a short reading or spelling sample. Use the new checks first for F001–006, F008 and F010. **Earlier first word checks** keeps the original materials available for practice.

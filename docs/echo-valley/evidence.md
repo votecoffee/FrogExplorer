@@ -154,6 +154,17 @@ The [UFLI word work guidance](https://ufli.education.ufl.edu/wp-content/uploads/
 
 **Limits of the comparison.** These sources guide instruction and pronunciation checks. The card groupings, examples, local accent guidance and decision rules are authoring choices. A matched spelling position does not equate vocabulary, sentence difficulty or articulation across forms. For example, a reader may know *honk* but need help with *zonk*. Leave the second result supported. Require field comparisons before treating the two forms as equivalent or using the new checks for automatic placement.
 
+### Phase 4 · Long vowels, spelling choices and local speech
+
+| Reference | Decision and limit |
+| --- | --- |
+| [Reading Universe on final e](https://readinguniverse.org/skill-explainer/phonics-patterns/magic-e-skill-explainer/overview-of-magic-e) | Compare a short word with its final-e partner while the consonants stay fixed. Record the vowel and the explanation separately. The later examples with ve demonstrate why adding e does not always produce a long vowel. |
+| [Language Portal of Canada on silent e before suffixes](https://our-languages.canada.ca/en/writing-tips-plus/spelling-words-ending-in-a-silent-e) | F049 compares *noticeable* with *noticing* and *changeable* with *changing*. Ask about the written base only after the whole response. Check the affix decision with F105 separately. |
+| [UFLI long vowel team sequence](https://ufli.education.ufl.edu/foundations/toolbox/84-88/) and [Reading Universe on vowel teams](https://readinguniverse.org/skill-explainer/phonics-patterns/vowel-teams-and-diphthongs-skill-explainer/an-overview-of-vowel-teams-and-diphthongs) | Check an individual spelling in familiar words before mixed dictation. Compare position and meaning where the same sound has several spellings. Use invented signs to observe a possible reading, with no score for real-word recognition. |
+| Cambridge pronunciation entries for [*tune*](https://dictionary.cambridge.org/pronunciation/english/tune), [*row*](https://dictionary.cambridge.org/pronunciation/english/row) and [*cereal*](https://dictionary.cambridge.org/pronunciation/english/cereal) | Record the presence or absence of the glide separately. Use meaning to distinguish a line from a quarrel in *row*. Verify the actual letters for F057. A sound heard in *cereal* cannot demonstrate knowledge of a written i. |
+
+**Limits of these checks.** The reference sequences and dictionary examples help select contrasts. They do not establish equivalent form difficulty, a mandatory accent or a placement threshold. Keep explicit teaching, unaided reading, word-specific spelling, local usage and later transfer separate. Ask the learner about unfamiliar vocabulary, including an uncommon meaning of a familiar spelling.
+
 ### Boundaries for reuse
 
 [Open Source Phonics](https://www.opensourcephonics.org/) provides a teaching sequence and [UFLI’s toolbox](https://ufli.education.ufl.edu/foundations/toolbox/) provides materials accompanying its manual. [OER Commons](https://help.oercommons.org/support/solutions/articles/42000120388-use-advanced-search) can filter resources by use conditions. Record individual work, author, license, permitted changes, attribution and source location before adopting any outside resource. Use new examples and original passages by default. Reference numbers and links are comparisons. They do not confer permission to redistribute outside tests or content.

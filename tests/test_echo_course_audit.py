@@ -34,11 +34,28 @@ class PhonicsAuditTests(unittest.TestCase):
         self.assertEqual(revised, set((rows[1][2] + rows[1][3]).split()) | {"LC", "LK", "LQ"})
         cards = self.report["focus"]["consonants"]
         self.assertEqual(set(cards["lessons"]), set((rows[2][2] + rows[2][3]).split()))
-        self.assertEqual([sum(len(row[i].split()) for row in rows[3:]) for i in (2, 3)], [35, 14])
+        vowels = self.report["focus"]["vowels"]
+        self.assertEqual(set(vowels["lessons"]), set((rows[3][2] + rows[3][3]).split()))
+        self.assertEqual([sum(len(row[i].split()) for row in rows[4:]) for i in (2, 3)], [24, 6])
         for i, category in [(2, "Revise"), (3, "Extend")]:
             planned = [lesson for row in rows for lesson in row[i].split()]
             original = re.findall(r"^\| (\w+) \| [^|]+ \| " + category + r" \|", self.register, re.MULTILINE)
             self.assertCountEqual(planned, original)
+
+    def test_vowel_positions_and_exposure(self):
+        cards = self.report["focus"]["vowels"]
+        self.assertEqual((len(cards["lessons"]), len(cards["cards"]), len(cards["prompts"])), (19, 49, 192))
+        self.assertEqual({w: len(refs) for w, refs in cards["prompts"].items() if len(refs) > 1},
+                         {"says": 2, "row": 4})
+        self.assertEqual(cards["later_in_instruction"], {})
+        self.assertEqual(cards["reserved_families"], {"great": [], "steak": [], "break": []})
+        self.assertEqual(cards["invented_labels"], ["figh", "jight", "vight", "zigh"])
+        self.assertEqual(cards["by_direction"], {"read.pair": 15, "read.word": 17, "read.context": 1,
+                                                 "read.label": 1, "read.compare": 10, "spell.pair": 3,
+                                                 "spell.compare": 6, "spell.word": 30})
+        self.assertEqual([len(cards[k]) for k in ("in_core", "in_paired_checks", "in_play_print",
+                                                  "in_first_steps", "in_consonants")], [58, 13, 5, 2, 0])
+        self.assertEqual(len(cards["in_earlier_pools"]["other routes combined"]), 125)
 
     def test_consonant_later_words_and_comparisons_are_accounted_for(self):
         cards = self.report["focus"]["consonants"]
