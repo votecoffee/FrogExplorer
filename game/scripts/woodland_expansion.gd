@@ -26,6 +26,18 @@ const LILY_COVES := [
  [&"WestInlet",3.16,8], [&"NorthBay",4.44,7], [&"EastCove",5.76,8],
  [&"SouthShallows",1.15,7], [&"SouthwestBend",2.19,6]
 ]
+const REGIONAL_AQUATIC_BEDS := {
+ Plants.BUR_REED:{"pond":[.22,1.92,-1.78], "lake":[2.98,1.62,-2.16,-.66,.42],
+  "depths":Vector2(.14,.19),"depth_range":.13},
+ Plants.STARGRASS:{"pond":[.73,2.63,-.65,-2.11], "lake":[3.22,2.49,1.41,-.39,5.68],
+  "depths":Vector2(.33,.43),"depth_range":.18},
+ Plants.PONDWEED:{"pond":[.42,1.72,-2.48,-.97], "lake":[2.78,1.29,-2.64,-.32],
+  "depths":Vector2(.74,1.16),"depth_range":.23},
+ Plants.WATERWEED:{"pond":[.18,1.43,2.93,-1.14], "lake":[3.31,1.78,-1.57,-.41,.49],
+  "depths":Vector2(.62,.91),"depth_range":.22},
+ Plants.COONTAIL:{"pond":[.67,2.23,-1.34], "lake":[2.35,3.55,1.03,-.70,.16],
+  "depths":Vector2(.93,1.43),"depth_range":.27}
+}
 const OAK_POINT := Vector2(24, -12.7)
 const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(37, -18)]
 
@@ -572,13 +584,14 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable) -> void:
  var leaf_material := Plants.material()
  var submerged := Plants.material()
  submerged.set_shader_parameter("wind_strength",.060)
- var meshes := {
-  Plants.PICKEREL:Plants.mesh_for(Plants.PICKEREL,leaf_material),
-  Plants.SPATTERDOCK:Plants.mesh_for(Plants.SPATTERDOCK,submerged),
-  Plants.CELERY:Plants.mesh_for(Plants.CELERY,submerged),
-  Plants.ARROWHEAD:Plants.mesh_for(Plants.ARROWHEAD,leaf_material),
-  Plants.DUCKWEED:Plants.mesh_for(Plants.DUCKWEED,Plants.distant_material())
- }
+ var meshes := {}
+ for species: StringName in Plants.AQUATIC_SPECIES:
+  var material: Material = leaf_material
+  if species in Plants.SUBMERGED_HEIGHTS or species in Plants.SURFACE_STEM_DEPTHS:
+   material = submerged
+  elif species==Plants.DUCKWEED:
+   material = Plants.distant_material()
+  meshes[species] = Plants.mesh_for(species,material)
  var layout := aquatic_placements(pond_bank,water_at)
  for pool_name: StringName in layout:
   var waterbody := Node3D.new()
@@ -734,8 +747,74 @@ func aquatic_placements(pond_bank: Callable, water_at: Callable) -> Dictionary:
      transforms.append(Transform3D(basis,foot))
    waterbody[species] = transforms
   waterbody[Plants.DUCKWEED] = _duckweed_placements(center,pond_bank,water_at,large)
+  _regional_aquatic_placements(waterbody,center,pond_bank,water_at,large)
   layout[&"WoodlandLake" if large else &"SmallPond"] = waterbody
  return layout
+
+func _regional_aquatic_placements(waterbody: Dictionary, center: Vector2, pond_bank: Callable,
+                                   water_at: Callable, large: bool) -> void:
+ var planting_rng := RandomNumberGenerator.new()
+ planting_rng.seed = 627139 if large else 310413
+ var occupied_surface := PackedVector2Array()
+ for species: StringName in Plants.REGIONAL_AQUATIC_SPECIES:
+  var profile: Dictionary = REGIONAL_AQUATIC_BEDS[species]
+  var angles: Array = profile.lake if large else profile.pond
+  var target_depth: float = profile.depths.y if large else profile.depths.x
+  var spread := .44 if large else .25
+  var transforms: Array[Transform3D] = []
+  var footprint: float = Plants.SHORE_PLANT_RADII.get(species,0.0)
+  for angle: float in angles:
+   for sample in (7 if large else 5):
+    var offset := (sample-2.0)*(.016 if large else .087)
+    var heading := angle+offset+planting_rng.randf_range(-.016,.016)
+    var bank: Vector2 = shoreline_at(heading) if large else pond_bank.call(heading)
+    var preferred := target_depth+planting_rng.randf_range(-.076,.076)
+    var point := shore_height_point(center,bank,-preferred)
+    point += Vector2.from_angle(planting_rng.randf_range(0.0,TAU))*planting_rng.randf_range(.015,spread)
+    var foot := terrain_pose(point).origin
+    var global_point := to_global(foot)
+    var surface: float = water_at.call(global_point.x,global_point.z)-global_position.y
+    var depth := surface-foot.y
+    var size := planting_rng.randf_range(.77,1.16)
+    if not is_finite(depth) or absf(depth-target_depth)>float(profile.depth_range):
+     continue
+    var shape := Vector3.ONE*size
+    if species in Plants.SUBMERGED_HEIGHTS:
+     var lift := Plants.COONTAIL_BED_CLEARANCE if species==Plants.COONTAIL else 0.0
+     if depth<lift+.18:
+      continue
+     foot.y += lift
+     shape.y = minf(size,(depth-lift-.085)/float(Plants.SUBMERGED_HEIGHTS[species]))
+    else:
+     if depth<.041 or not _shore_plant_room(point,footprint*size,occupied_surface,large):
+      continue
+     if species in Plants.SURFACE_STEM_DEPTHS:
+      if depth<.22 or not _water_plant_rim(point,footprint*size,water_at,.031):
+       continue
+      foot.y = surface
+      shape.y = depth/float(Plants.SURFACE_STEM_DEPTHS[species])
+     occupied_surface.append(point)
+    var basis := Basis(Vector3.UP,planting_rng.randf_range(0.0,TAU)).scaled_local(shape)
+    transforms.append(Transform3D(basis,foot))
+  waterbody[species] = transforms
+
+func _shore_plant_room(point: Vector2, footprint: float, occupied: PackedVector2Array, large: bool) -> bool:
+ if not large and point.distance_to(lily_landing_center)<LILY_LANDING_CLEARANCE+footprint:
+  return false
+ for at: Vector2 in occupied:
+  if point.distance_squared_to(at)<footprint*footprint*.67:
+   return false
+ return true
+
+func _water_plant_rim(point: Vector2, radius: float, water_at: Callable, clearance: float) -> bool:
+ # The whole floating leaf or flower cluster needs water under it.
+ for edge in 8:
+  var rim := point+Vector2.from_angle(edge*TAU/8)*radius
+  var world := to_global(Vector3(rim.x,0.0,rim.y))
+  var level: float = water_at.call(world.x,world.z)-global_position.y
+  if not is_finite(level) or level-terrain_pose(rim).origin.y<clearance:
+   return false
+ return true
 
 func _duckweed_placements(center: Vector2, pond_bank: Callable, water_at: Callable, large: bool) -> Array[Transform3D]:
  var layouts: Array[Transform3D] = []
@@ -751,15 +830,7 @@ func _duckweed_placements(center: Vector2, pond_bank: Callable, water_at: Callab
    var level: float = water_at.call(at.x+global_position.x,at.y+global_position.z)-global_position.y
    if not is_finite(level):
     continue
-   # Check the edge as well as the center so a mat cannot spill onto the bank.
-   var wet := true
-   for edge in 8:
-    var rim := at+Vector2.from_angle(edge*TAU/8)*Plants.DUCKWEED_PATCH_RADIUS*size
-    var surface: float = water_at.call(rim.x+global_position.x,rim.y+global_position.z)-global_position.y
-    if not is_finite(surface) or surface-terrain_pose(rim).origin.y<.029:
-     wet = false
-     break
-   if wet:
+   if _water_plant_rim(at,Plants.DUCKWEED_PATCH_RADIUS*size,water_at,.029):
     var pose := Basis(Vector3.UP,seeds.randf_range(0.0,TAU)).scaled_local(Vector3(size,1,size))
     layouts.append(Transform3D(pose,Vector3(at.x,level,at.y)))
  return layouts

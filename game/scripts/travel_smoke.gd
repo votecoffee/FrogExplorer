@@ -1672,29 +1672,40 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
     var level := pond.water_level_at(foot.x,foot.z)
     var crown := foot.y+planting.basis.y.y*mesh_bounds.end.y
     var rooted := is_finite(level)
-    if waterbody.name==&"SmallPond" and species!=Plants.CELERY and species!=Plants.DUCKWEED:
-     var position := Vector2(foot.x,foot.z)
+    var position := Vector2(foot.x,foot.z)
+    var plant_radius := float(Plants.SHORE_PLANT_RADII.get(species,0.0))*planting.basis.x.length()
+    if waterbody.name==&"SmallPond" and species not in Plants.SUBMERGED_HEIGHTS and species!=Plants.DUCKWEED:
      var landing := Vector2(pond.lily_fly_pad.position.x,pond.lily_fly_pad.position.z)
-     rooted = rooted and position.distance_to(landing)>=expansion.LILY_LANDING_CLEARANCE-.001
+     rooted = rooted and position.distance_to(landing)>=expansion.LILY_LANDING_CLEARANCE+plant_radius-.001
     if species==Plants.DUCKWEED:
      var below := foot.y+mesh_bounds.position.y
      rooted = rooted and absf(foot.y-level)<.001 and below<level-.008 and crown>level+.013 and crown<level+.020
      for edge in 8:
       var rim := Vector2(foot.x,foot.z)+Vector2.from_angle(edge*TAU/8)*Plants.DUCKWEED_PATCH_RADIUS*planting.basis.x.length()
       rooted = rooted and is_finite(pond.water_level_at(rim.x,rim.y))
-    elif species==Plants.SPATTERDOCK:
-     var stem_base := foot.y-planting.basis.y.y*Plants.SPATTERDOCK_STEM_DEPTH
+    elif species in Plants.SURFACE_STEM_DEPTHS:
+     var stem_base := foot.y-planting.basis.y.y*float(Plants.SURFACE_STEM_DEPTHS[species])
      rooted = rooted and absf(foot.y-level)<.001 and absf(stem_base-floor_pose.origin.y)<.001
+     if species!=Plants.SPATTERDOCK:
+      rooted = rooted and crown>level+.013
+      for edge in 8:
+       var rim := position+Vector2.from_angle(edge*TAU/8)*plant_radius
+       var bed_at_rim: Transform3D = expansion.terrain_pose(rim)
+       rooted = rooted and is_finite(pond.water_level_at(rim.x,rim.y)) and bed_at_rim.origin.y<level-.030
+    elif species in Plants.SUBMERGED_HEIGHTS:
+     var lift := Plants.COONTAIL_BED_CLEARANCE if species==Plants.COONTAIL else 0.0
+     rooted = rooted and absf(foot.y-floor_pose.origin.y-lift)<.001 and crown<level-.04
+     if species==Plants.COONTAIL:
+      rooted = rooted and foot.y+mesh_bounds.position.y*planting.basis.y.y>floor_pose.origin.y+.08
     else:
-     rooted = rooted and absf(foot.y-floor_pose.origin.y)<.001
-     rooted = rooted and (crown<level-.04 if species==Plants.CELERY else crown>level+.08)
+     rooted = rooted and absf(foot.y-floor_pose.origin.y)<.001 and crown>level+.08
     if not rooted:
      print("AQUATIC_PLANT %s %s anchor=%.3f bed=%.3f crown=%.3f surface=%.3f" %
       [waterbody.name,species,foot.y,floor_pose.origin.y,crown,level])
     correctly_rooted = correctly_rooted and rooted
  check(beds.get_child_count()==2 and all_cohorts and beds.find_children("*","CollisionObject3D",true,false).is_empty(),
-  "Both ponds have five kinds of nonblocking shoreline and aquatic plants")
- check(correctly_rooted,"Aquatic plants grow at the right depths and leave the lily pad landing clear")
+  "Both ponds have ten kinds of nonblocking shoreline and aquatic plants")
+ check(correctly_rooted,"Aquatic plants sit at their habitat depths and leave the lily pad landing clear")
 
 func check_lake_water_lilies(pond: WoodlandWorld, expansion: Node3D) -> void:
  var beds := expansion.get_node_or_null("AquaticPlants/WoodlandLake/WaterLilyBeds")

@@ -14,7 +14,9 @@ const PLANT_NAMES := {
  &"MarshMarigold":"Marsh marigold", &"CardinalFlower":"Cardinal flower",
  &"Pickerelweed":"Pickerelweed", &"Spatterdock":"Spatterdock",
  &"WildCelery":"Wild celery", &"FragrantWaterLily":"Fragrant water lily",
- &"BroadleafArrowhead":"Broadleaf arrowhead", &"CommonDuckweed":"Common duckweed"
+ &"BroadleafArrowhead":"Broadleaf arrowhead", &"CommonDuckweed":"Common duckweed",
+ &"GiantBurReed":"Giant bur-reed", &"WaterStargrass":"Water stargrass", &"LargeLeafPondweed":"Large-leaf pondweed",
+ &"CommonWaterweed":"Common waterweed", &"Coontail":"Coontail"
 }
 const ANIMAL_NAMES := {
  "Chickadee":"Black-capped chickadee", "Dragonfly":"Common green darner",

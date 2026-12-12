@@ -299,8 +299,12 @@ blueberry, and Pennsylvania sedge on the forest floor. Marsh marigold and
 cardinal flower join skunk cabbage, tussock sedge, broadleaf cattail, and
 northern blue flag on the banks. In both ponds, purple pickerelweed and
 broadleaf arrowhead rise from the shallows. Yellow-flowered spatterdock and
-small patches of common duckweed float at the surface. Wild celery forms
-ribbons you can swim through below it.
+small patches of common duckweed float at the surface. Look for giant
+bur-reed's round fruit heads in shallow water, six-petaled yellow water
+stargrass flowers at the surface, and large-leaf pondweed with oval floating
+leaves and upright spikes. Below the surface, wild celery forms ribbons you
+can swim through. Common waterweed grows in leafy whorls, and forked coontail
+stems form loose patches above the bed.
 Fragrant water lilies have rounded pads with fine veins, reddish undersides,
 and white flowers above the surface. In the larger lake, they grow in scattered
 beds along the shore with open water between them.
