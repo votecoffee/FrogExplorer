@@ -464,8 +464,8 @@ All three crystals also restore the **north footbridge**. Follow the path
 past the garden, up the ramp, and across to **Lantern Lookout**. Press
 **F5 / A** by the reading bench to open Story Trail.
 In the optional Speech Laboratory, select your microphone and use **Check mic**
-to see the input level without keeping a recording. Choose **Record** and
-**Play my recording** to compare your take with the reference. **Next word**
+to see the input level without keeping a recording. Choose **Record**, then
+**Hear both** to play the reference followed by your take. **Next word**
 cycles through the selected pattern. The lab clears audio when you switch
 words or leave the screen. The optional local analyzer compares the expected
 sounds with what Pasketti Phonetic or OpenPronounce heard. **Compare both**

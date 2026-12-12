@@ -1758,7 +1758,7 @@ func check_speech(panel: Control) -> void:
   "Reference playback follows the current word")
  panel.audio_reference.stop()
  click(panel, "Record")
- check(find_button(panel, "Play my recording").disabled and panel.visible
+ check(find_button(panel, "Play my recording").disabled and find_button(panel, "Hear both").disabled and panel.visible
   and "unavailable" in status.text and AudioServer.get_bus_index(Microphone.BUS) == -1,
   "Practice remains usable when the microphone is unavailable")
 
@@ -1787,9 +1787,12 @@ func check_speech(panel: Control) -> void:
   "An audible quiet clip remains available for self-review")
  click(panel, "Play my recording")
  check(mic.playback.stream == mic.recording, "Playback uses the captured clip")
+ await check_speech_playback(panel, mic, word.text)
+ click(panel, "Hear both")
  click(panel, "Next word")
- check(mic.recording == null and mic.playback.stream == null and meter.value == Microphone.METER_FLOOR_DB,
-  "Changing the word clears the take, its player and the input meter")
+ check(mic.recording == null and mic.playback.stream == null and meter.value == Microphone.METER_FLOOR_DB
+  and panel.audio_reference.stream == null and find_button(panel, "Hear both").disabled,
+  "Changing the word stops paired playback and clears the take, player and input meter")
  mic._begin(test_signal(1.0), false)
  await create_timer(0.4).timeout
  click(panel, "Stop check")
@@ -1805,6 +1808,28 @@ func check_speech(panel: Control) -> void:
  if "--echo-model-smoke" in OS.get_cmdline_user_args():
   await check_pronunciation_model(panel, mic, analysis)
  panel.close()
+
+func check_speech_playback(panel: Control, mic: Node, word: String) -> void:
+ var paired := find_button(panel, "Hear both")
+ var take: AudioStreamWAV = mic.recording
+ check(paired != null and not paired.disabled, "A recorded take enables paired playback")
+ paired.grab_focus()
+ await pad(JOY_BUTTON_A)
+ check(paired.text == "Stop · Example" and panel.audio_reference.stream.resource_path == Curriculum.audio_path(word)
+  and mic.playback.stream == null, "Gamepad A starts the example first and stops overlapping solo playback")
+ var deadline := Time.get_ticks_msec() + 4000
+ while paired.text == "Stop · Example" and Time.get_ticks_msec() < deadline:
+  await process_frame
+ check(paired.text == "Stop · Your take" and panel.audio_reference.stream == take,
+  "Paired playback advances to the recorded take after the example finishes")
+ while paired.text != "Hear both" and Time.get_ticks_msec() < deadline:
+  await process_frame
+ check(paired.text == "Hear both" and panel.audio_reference.stream == null and mic.recording == take,
+  "Finishing the pair releases the playback stream and keeps the take ready to replay")
+ click(panel, "Hear both")
+ click(panel, "Stop · Example")
+ check(paired.text == "Hear both" and panel.audio_reference.stream == null and mic.recording == take,
+  "Stopping a pair keeps the recording and clears the playback state")
 
 func check_pronunciation_model(panel: Control, mic: Node, analysis: Label) -> void:
  if not panel.pronunciation.available():

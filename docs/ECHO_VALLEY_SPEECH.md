@@ -4,6 +4,8 @@ In Echo Valley, open **Speech Laboratory**, choose a word, record it, then selec
 
 **Compare both** shows the compact OpenPronounce result as soon as it is ready, then adds the Pasketti result. **Cancel analysis** stops the remaining work and keeps the take available for playback or another attempt. An early OpenPronounce result stays visible if you cancel or the second recognizer times out.
 
+After recording, use **Hear both** to play the example and then your take. The button shows which clip is playing. Press it again to stop and keep the take ready for replay. You can use paired playback with microphone recording alone or while the local recognizers work.
+
 Analysis runs on the CPU after setup. Each take is passed to the model process through a local pipe. FrogExplorer keeps the take and result in memory and clears them when you switch words or leave the Speech Lab.
 
 ## Optional model setup
