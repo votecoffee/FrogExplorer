@@ -1272,6 +1272,36 @@ func check_focused_pattern_course(panel: Control, path: String) -> void:
  panel.journal = saved
  panel.open_station("lesson")
 
+func check_focused_menu_navigation(panel: Control) -> void:
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Focused checks")
+ await process_frame
+ var scroll := panel.body.get_parent() as ScrollContainer
+ var entries: Array[Node] = panel.body.find_children("*", "Button", false, false)
+ check(entries.size() >= 29 and entries.size() == panel.journal.course.catalog.focused_checks.size(),
+  "The game lists the published pattern batch and joining check")
+ if entries.size() < 2:
+  return
+ var visited: Array[Node] = [panel.get_viewport().gui_get_focus_owner()]
+ for index in range(1, entries.size()):
+  await pad(JOY_BUTTON_DPAD_DOWN)
+  visited.append(panel.get_viewport().gui_get_focus_owner())
+ check(visited == entries and scroll.scroll_vertical > 0, "The D-pad visits all %d focused checks and scrolls" % entries.size())
+ var last_title: String = entries.back().text
+ var preceding_title: String = entries[entries.size() - 2].text
+ await pad(JOY_BUTTON_A)
+ check(panel.mode == "course_form" and find_button(panel, "Start course Form A") != null,
+  "The last off-screen entry opens the form from the controller")
+ await pad(JOY_BUTTON_B)
+ var focus := panel.get_viewport().gui_get_focus_owner() as Button
+ check(panel.mode == "course_focused" and focus != null and focus.text == last_title and scroll.scroll_vertical > 0,
+  "Back restores the chosen check and brings it back into view")
+ await key(KEY_UP)
+ focus = panel.get_viewport().gui_get_focus_owner() as Button
+ check(focus != null and focus.text == preceding_title, "Keyboard arrows can continue from the restored check")
+ panel.open_station("lesson")
+
 func check_joining_course(panel: Control, path: String) -> void:
  var saved: RefCounted = panel.journal
  var fixture := path + ".focused-joining"
@@ -2886,6 +2916,7 @@ func run() -> void:
  await check_course_print_history(panel, path)
  await check_focused_pattern_course(panel, path)
  await check_joining_course(panel, path)
+ await check_focused_menu_navigation(panel)
  await check_attempt_comparison(panel, path)
  check_vowel_teams(panel)
  await check_vowel_sort(panel, path)

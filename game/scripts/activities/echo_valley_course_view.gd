@@ -19,6 +19,7 @@ var lesson_stage := "model"
 var check_targets: Array[String] = []
 var check_chapter := 0
 var form_parent := "course"
+var focused_form_id := ""
 var result_lessons: Array = []
 var result_directions: Array = []
 var results_from_history := false
@@ -58,7 +59,7 @@ func back() -> void:
   "course_form":
    match form_parent:
     "course_picker": _show_picker()
-    "course_focused": _show_focused_checks()
+    "course_focused": _show_focused_checks(focused_form_id)
     _: _show_lesson(lesson_id, lesson_parent)
   "course_results":
    if results_from_history:
@@ -265,17 +266,31 @@ func _remove_check_target(id: String) -> void:
  check_targets.erase(id)
  _show_picker()
 
-func _show_focused_checks() -> void:
+func _show_focused_checks(selected := "") -> void:
  _begin("course_focused", "Focused checks", "Word Study Course")
  panel._label(panel.body, "Choose one skill to practice or sample with a helper.", 21)
  var state: State = panel.journal.course
  var first: Button
+ var previous: Button
  for id: String in state.catalog.focused_checks:
   var button := _button(state.catalog.title(id), _choose_form.bind([id], "course_focused"))
   if first == null:
    first = button
- if first != null:
+  if id == selected:
+   previous = button
+ if previous != null:
+  _restore_focused_button(previous)
+ elif first != null:
   first.grab_focus()
+
+func _restore_focused_button(button: Button) -> void:
+ # Wait for the rebuilt list to lay out before scrolling to the selected skill.
+ await panel.get_tree().process_frame
+ if not is_instance_valid(button) or not button.is_inside_tree():
+  return
+ button.grab_focus()
+ var scroll := panel.body.get_parent() as ScrollContainer
+ scroll.ensure_control_visible(button)
 
 func _show_focus_practice(id: String, parent: String, direction := "") -> void:
  lesson_id = id
@@ -296,6 +311,8 @@ func _show_focus_practice(id: String, parent: String, direction := "") -> void:
 
 func _choose_form(targets: Array, parent: String) -> void:
  form_parent = parent
+ if parent == "course_focused":
+  focused_form_id = targets[0]
  _begin("course_form", "Choose what to check", "Lesson" if parent == "course_lesson" else "Patterns")
  panel._label(panel.body, "Choose reading, spelling on paper, or both. A second word follows an attempt that needed help with the same pattern.", 22)
  var state: State = panel.journal.course
