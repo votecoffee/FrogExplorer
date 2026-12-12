@@ -58,5 +58,54 @@
         {"letters": ["s", "l", "i", "d", "e"], "sounds": "s l aɪ d", "silent": "e"}
       ]
     ]
+  },
+  {
+    "id": "decode-prefix-ing",
+    "title": "Prefixes + -ing",
+    "syllable_count": 3,
+    "stress_syllable": 1,
+    "part_roles": ["Prefix", "Base word", "Suffix"],
+    "words": [
+      [
+        {"letters": ["u", "n"], "sounds": "ʌ n"},
+        {"letters": ["p", "a", "ck"], "sounds": "p æ k"},
+        {"letters": ["i", "ng"], "sounds": "ɪ ŋ"}
+      ],
+      [
+        {"letters": ["u", "n"], "sounds": "ʌ n"},
+        {"letters": ["l", "o", "ck"], "sounds": "l ɑ k"},
+        {"letters": ["i", "ng"], "sounds": "ɪ ŋ"}
+      ],
+      [
+        {"letters": ["u", "n"], "sounds": "ʌ n"},
+        {"letters": ["b", "e", "n", "d"], "sounds": "b ɛ n d"},
+        {"letters": ["i", "ng"], "sounds": "ɪ ŋ"}
+      ],
+      [
+        {"letters": ["u", "n"], "sounds": "ʌ n"},
+        {"letters": ["s", "t", "i", "ck"], "sounds": "s t ɪ k"},
+        {"letters": ["i", "ng"], "sounds": "ɪ ŋ"}
+      ],
+      [
+        {"letters": ["r", "e"], "sounds": "ɹ i"},
+        {"letters": ["p", "a", "ck"], "sounds": "p æ k"},
+        {"letters": ["i", "ng"], "sounds": "ɪ ŋ"}
+      ],
+      [
+        {"letters": ["r", "e"], "sounds": "ɹ i"},
+        {"letters": ["f", "i", "ll"], "sounds": "f ɪ l"},
+        {"letters": ["i", "ng"], "sounds": "ɪ ŋ"}
+      ],
+      [
+        {"letters": ["r", "e"], "sounds": "ɹ i"},
+        {"letters": ["t", "e", "ll"], "sounds": "t ɛ l"},
+        {"letters": ["i", "ng"], "sounds": "ɪ ŋ"}
+      ],
+      [
+        {"letters": ["r", "e"], "sounds": "ɹ i"},
+        {"letters": ["ch", "e", "ck"], "sounds": "tʃ ɛ k"},
+        {"letters": ["i", "ng"], "sounds": "ɪ ŋ"}
+      ]
+    ]
   }
 ]

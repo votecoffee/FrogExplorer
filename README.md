@@ -420,6 +420,9 @@ Choose **Decode Trail · read two syllables** for compound words such as
 **sunset** and **cupcake**. Start with the whole word or choose **Show syllables**
 to see where it splits. **L / Y** plays the full word and shows how the letters
 in each syllable map to sounds.
+Choose **Decode Trail · read three syllables → Prefixes + -ing** for words
+such as **unpacking** and **retelling**. Reveal the prefix, base word, and
+ending when you need help.
 Choose **Story Trail · read in the panel** to read short stories that practice short vowels,
 digraphs, blends, and silent E. Read at your own pace, then choose
 **Answer questions**. The passage stays visible. **Hint** points you to a

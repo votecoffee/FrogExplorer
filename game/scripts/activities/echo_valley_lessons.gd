@@ -91,13 +91,18 @@ func sound_question(row: Array, lesson_index: int, kind: String) -> Dictionary:
 
 func _syllable_questions(index: int) -> Array[Dictionary]:
  var result: Array[Dictionary] = []
- for parts: Array in syllable_sets[index].words:
+ var course: Dictionary = syllable_sets[index]
+ var roles: Array = course.get("part_roles", [])
+ for parts: Array in course.words:
   var syllables: Array[Dictionary] = []
   var word := ""
-  for part: Dictionary in parts:
+  for part_index in parts.size():
+   var part: Dictionary = parts[part_index]
    var group := _sound_groups(part.letters, str(part.sounds).split(" ", false), part.get("silent", ""))
    if group.is_empty():
     break
+   if part_index < roles.size():
+    group.role = roles[part_index]
    syllables.append(group)
    word += group.word
   if syllables.size() > 1 and syllables.size() == parts.size():

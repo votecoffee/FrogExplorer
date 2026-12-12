@@ -466,6 +466,7 @@ func _arcade() -> void:
  _button(body, "Word Dictation · spell the word you hear", func() -> void: _start_round("dictation", selected))
  _button(body, "Decode Trail · sound out a made-up word", func() -> void: _start_round("decode", selected))
  _button(body, "Decode Trail · read two syllables", _syllable_sets)
+ _button(body, "Decode Trail · read three syllables", _syllable_sets.bind(3))
  _button(body, "Story Trail · read along the path", _story_menu.bind(true))
  _button(body, "Story Trail · read in the panel", _story_menu)
  _button(body, "Echo Chamber · read a word and listen back", _speech)
@@ -504,12 +505,18 @@ func _play_story(id: String) -> void:
  assisted = true
  _play(id)
 
-func _syllable_sets() -> void:
- _begin_screen("syllables", "Decode Trail  /  Two syllables")
- _label(body, "Choose a set of two-syllable words.", 24)
+func _syllable_sets(count := 2) -> void:
+ var title := "Three syllables" if count == 3 else "Two syllables"
+ _begin_screen("syllables", "Decode Trail  /  " + title)
+ _label(body, "Choose a word set.", 24)
+ if count == 3:
+  _label(body, "Look for un- (undo) or re- (again) before the base word. The ending is -ing.")
  var first := true
  for index in curriculum.syllable_sets.size():
-  var set_button := _button(body, curriculum.syllable_sets[index].title, _start_round.bind("syllables", index))
+  var course: Dictionary = curriculum.syllable_sets[index]
+  if int(course.get("syllable_count", 2)) != count:
+   continue
+  var set_button := _button(body, course.title, _start_round.bind("syllables", index))
   if first:
    set_button.grab_focus()
    first = false
@@ -656,18 +663,18 @@ func _story_question(task: Dictionary) -> void:
  _button(actions, "Skip", _skip)
 
 func _decode_question(task: Dictionary) -> void:
- var two_syllables := task.has("syllables")
- var prompt := "Read the word aloud. Look for two parts you can sound out." if two_syllables else "Sound out this made-up word. Then say it as one word."
+ var syllables := task.has("syllables")
+ var prompt := "Read the word aloud. Look for parts you can sound out." if syllables else "Sound out this made-up word. Then say it as one word."
  var instruction := _label(body, prompt, 24)
  var word := _label(body, task.word, 52, GOLD)
  word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
  var groups := _row(body)
  groups.alignment = BoxContainer.ALIGNMENT_CENTER
  var actions := _row(body)
- var hint_label := "Show syllables" if two_syllables else "Show letter groups"
+ var hint_label := "Show syllables" if syllables else "Show letter groups"
  _button(actions, hint_label, func() -> void:
   _decode_groups(groups, task, false)
-  instruction.text = "Read each syllable. Then join them into a word." if two_syllables else "Say the sounds from left to right. Then blend them."
+  instruction.text = "Read each syllable. Then join them into a word." if syllables else "Say the sounds from left to right. Then blend them."
   listen.grab_focus()
  )
  _button(actions, "Skip", _skip)
@@ -692,8 +699,13 @@ func _decode_groups(row: HBoxContainer, task: Dictionary, with_phones: bool) -> 
  for syllable: Dictionary in task.syllables:
   var column := VBoxContainer.new()
   row.add_child(column)
+  if syllable.has("role"):
+   var role := _label(column, syllable.role, 17, MINT)
+   role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+   role.autowrap_mode = TextServer.AUTOWRAP_OFF
   var heading := _label(column, syllable.word, 30, GOLD)
   heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  heading.autowrap_mode = TextServer.AUTOWRAP_OFF
   if with_phones:
    _spellings_for(_row(column), syllable)
 
@@ -945,7 +957,7 @@ func _finish(kind: String) -> void:
   _label(body, "Trail complete", 29, GOLD)
   _label(body, "References opened for %d of %d words." % [decode_compared, round_questions.size()])
   if kind == "syllables":
-   _button(body, "Choose another set", _syllable_sets).grab_focus()
+   _button(body, "Choose another set", _syllable_sets.bind(int(course.get("syllable_count", 2)))).grab_focus()
   else:
    _button(body, "Choose another pattern", _arcade).grab_focus()
   _button(body, "Read these words again", _start_round.bind(kind, selected))

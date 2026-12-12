@@ -30,6 +30,8 @@ Decode Trail starts with a printed made-up word. Learners blend the sounds and s
 
 Decode Trail's two-syllable rounds use 12 compound words. **Two closed syllables** practices two short vowels, as in **sunset**. **Closed + silent E** combines a short vowel and a silent-E pattern, as in **cupcake**. Learners can try the whole word first, reveal the syllable boundary, then compare with a full-word reference and the graphemes for each syllable. [IES guide to teaching multisyllabic decoding](https://ies.ed.gov/ncee/wwc/Docs/PracticeGuide/WWC-practice-guide-reading-intervention-full-text.pdf#page=16) · [Reading Rockets syllable patterns](https://www.readingrockets.org/reading-101/reading-101-learning-modules/course-modules/phonics/practice)
 
+**Prefixes + -ing** adds eight three-syllable words. Learners try the whole word first, then can reveal **un + pack + ing** or **re + tell + ing** with each part labeled. **Hear and compare** plays a whole-word reference and shows the graphemes and sounds within each part. Progress and CSV exports track reference use for this set. [IES routine for decoding words with prefixes and suffixes](https://ies.ed.gov/ncee/wwc/Docs/PracticeGuide/WWC-practice-guide-reading-intervention-full-text.pdf#page=14)
+
 Story Trail has four short stories and two questions per story. The stories feature short vowels, digraphs, blends, or silent E alongside common words. Learners read first, then keep the text visible while answering. An optional hint points to a sentence and a correct response shows the supporting line. Listening to the reference counts as help for the rest of the round. [IES foundational reading guidance on connected text](https://ies.ed.gov/ncee/wwc/Docs/PracticeGuide/wwc_found_reading_summary_051517.pdf#page=7)
 
 On the Story Walk, approaching a numbered post displays one sentence. The answer stones open after all four posts have been visited. A learner can walk back to any post, ask for a hint that marks the supporting post, or hear the story aloud. Both routes write to the same per-story practice totals and can light the Reading crystal.
@@ -46,7 +48,7 @@ Each export creates a dated folder in `echo-valley-exports` next to the local pr
 
 The original starter lessons are in [game/data/echo_valley_lessons.json](../game/data/echo_valley_lessons.json). Each practice entry provides a target, a contrasting spelling, and the tiles used to construct it. Sound Boxes pairs those tiles with the reference phones in `game/data/echo_valley_ipa.json`. A lesson can declare a `silent_final` tile to display it alongside the box row. Each `probes` row contains the listening target and two contrasting spellings. Bundle reference audio for each new example, practice target, and listening-check target in `game/assets/audio/echo_valley`. Check generated or recorded audio for the intended sound before shipping. [Open Source Phonics](https://www.opensourcephonics.org/) is a curriculum reference.
 
-[Single-syllable Decode Trail data](../game/data/echo_valley_decode.json) and [compound-word data](../game/data/echo_valley_syllables.json) list grapheme groups and reference sounds. Their clips use the specified phone sequences as synthesis input.
+[Single-syllable Decode Trail data](../game/data/echo_valley_decode.json) and [multisyllable data](../game/data/echo_valley_syllables.json) list grapheme groups and reference sounds. Their clips use the specified phone sequences as synthesis input.
 
 [Story Trail data](../game/data/echo_valley_stories.json) stores sentences in reading order and connects every question to a supporting sentence. Bundle one read-aloud clip per story ID.
 
@@ -55,6 +57,6 @@ A practice goal is optional and saves locally. Choose a pattern, one of four act
 ## Next milestones
 
 1. **Evaluate speech feedback.** Build on the paired Pasketti and OpenPronounce comparison by testing microphone recordings from different readers, including blends, minimal pairs, pseudowords, and longer words. Measure response time and memory on the Pi before allowing model output to affect progress. Retain manual review and a no-microphone route.
-2. **Expand instruction and placement.** Add decoding beyond two-syllable compounds and longer passages tied to taught patterns. Extend placement beyond matching spoken words to print.
+2. **Expand instruction and placement.** Add more word-part patterns and longer passages tied to taught spellings. Extend placement beyond matching spoken words to print.
 3. **Move more practice into the outpost.** Build on Lily Pad Crossing, Word Forge, Story Walk, and the Lantern Lookout repair with more practice routes and destinations. Keep the lesson panel available for quick access.
 4. **Extend the curriculum.** Continue through vowel teams, r-controlled vowels, more complex spellings, syllable types, morphology, fluency, and comprehension. Add new regions after the lesson and speech workflows are useful on their own.

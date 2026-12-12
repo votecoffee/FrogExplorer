@@ -470,7 +470,7 @@ func check_csv_export(panel: Control, path: String) -> void:
  var totals_path := folder.path_join(PracticeExport.TOTALS_FILE)
  var totals := read_csv(totals_path)
  var rounds := read_csv(folder.path_join(PracticeExport.ROUNDS_FILE))
- check(totals.size() == 17 and totals.all(func(row: PackedStringArray) -> bool: return row.size() == 13),
+ check(totals.size() == 18 and totals.all(func(row: PackedStringArray) -> bool: return row.size() == 13),
   "The UTF-8 totals CSV includes every pattern, story and syllable set with a fixed-width schema")
  check(totals.any(func(row: PackedStringArray) -> bool:
   return row.size() == 13 and row[1] == "short-a" and row[3] == "true" and row[12].ends_with("Z")),
@@ -748,8 +748,8 @@ func check_decoding(panel: Control) -> void:
 
 func check_two_syllables(panel: Control) -> void:
  var unique := {}
- var valid: bool = panel.curriculum.syllable_sets.size() == 2
- for set_index in panel.curriculum.syllable_sets.size():
+ var valid := true
+ for set_index in range(2):
   var tasks: Array[Dictionary] = panel.curriculum.questions("syllables", set_index)
   valid = valid and tasks.size() == 6
   for task in tasks:
@@ -807,6 +807,57 @@ func check_two_syllables(panel: Control) -> void:
  labels = panel.body.find_children("*", "Label", true, false)
  check(labels.any(func(label: Label) -> bool: return label.text == "Closed + silent E · 1 reference opened"),
   "The progress journal shows reference use by syllable set")
+
+func check_three_syllables(panel: Control) -> void:
+ var set_index: int = panel.curriculum.syllable_sets.find_custom(func(course: Dictionary) -> bool:
+  return course.id == "decode-prefix-ing")
+ check(set_index >= 0, "The prefix and -ing set is in the curriculum")
+ if set_index < 0:
+  return
+ var tasks: Array[Dictionary] = panel.curriculum.questions("syllables", set_index)
+ var words := {}
+ var valid := tasks.size() == 8
+ for task in tasks:
+  var parts: Array[Dictionary] = task.syllables
+  if parts.size() != 3:
+   valid = false
+   continue
+  valid = valid and parts[0].role == "Prefix" and parts[0].word in ["un", "re"]
+  valid = valid and parts[1].role == "Base word" and parts[2].role == "Suffix" and parts[2].word == "ing"
+  valid = valid and parts[2].phones == PackedStringArray(["ɪ", "ŋ"])
+  valid = valid and task.word == parts[0].word + parts[1].word + parts[2].word
+  valid = valid and ResourceLoader.exists(Curriculum.audio_path(task.word))
+  words[task.word] = true
+ check(valid and words.size() == 8, "All eight longer words have distinct references and three labeled parts")
+ var fireflies: int = panel.journal.fireflies
+ panel.open_station("arcade")
+ click(panel, "Decode Trail · read three syllables")
+ check(find_button(panel, "Two closed syllables") == null, "The three-syllable menu shows only its own set")
+ click(panel, "Prefixes + -ing")
+ var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(panel.selected == set_index and not panel.revealed and not panel.audio_reference.playing
+  and labels.any(func(label: Label) -> bool: return label.text == "unpacking")
+  and not labels.any(func(label: Label) -> bool: return label.text == "pack"),
+  "The first prompt offers the whole word before the hint and audio")
+ click(panel, "Show syllables")
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(labels.any(func(label: Label) -> bool: return label.text == "Base word")
+  and labels.any(func(label: Label) -> bool: return label.text == "pack")
+  and not panel.audio_reference.playing and panel.decode_compared == 0,
+  "The hint labels the word parts while leaving the reference available")
+ await pad(JOY_BUTTON_Y)
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(panel.revealed and panel.decode_compared == 1 and panel.audio_reference.stream.resource_path.ends_with("/unpacking.wav")
+  and labels.any(func(label: Label) -> bool: return label.text == "/ŋ/"),
+  "The whole-word reference reveals the sound groups, including the ng digraph")
+ click(panel, "Next word")
+ for i in range(1, tasks.size()):
+  click(panel, "Skip")
+ check(panel.journal.record("decode-prefix-ing").get("decode_compared") == 1 and panel.journal.fireflies == fireflies,
+  "The new set records reference use separately from scores and rewards")
+ click(panel, "Choose another set")
+ check(panel.section_title.text.ends_with("Three syllables") and find_button(panel, "Prefixes + -ing") != null,
+  "The round returns to the three-syllable set picker")
 
 func check_story_trail(panel: Control) -> void:
  var valid: bool = panel.curriculum.stories.size() == 4
@@ -1341,6 +1392,7 @@ func run() -> void:
  await check_bridge_shape(false, "Two lit crystals leave the north footbridge unrepaired")
  await check_decoding(panel)
  await check_two_syllables(panel)
+ await check_three_syllables(panel)
  await check_story_trail(panel)
  check_crystal_lights(["listening", "spelling", "reading"], "Two correct story answers light Reading and the garden ring")
  await check_bridge_shape(true, "Lighting the final crystal builds a visible, solid span at deck height")
@@ -1371,6 +1423,7 @@ func run() -> void:
   and reload.record("short-a").get("forge")
   and reload.record("silent-e").segment_total == 6 and reload.record("silent-e").decode_compared == 1
   and reload.record("short-i").dictation_total == 6 and reload.record("decode-closed-silent-e").get("decode_compared") == 1
+  and reload.record("decode-prefix-ing").get("decode_compared") == 1
   and reload.record("story-sams-cap").get("independent") == 1
   and reload.record("story-the-stuck-sled").get("correct") == 2
   and reload.placement == 1 and reload.placement_results.get("short-o", {}).get("skipped") == 2,
