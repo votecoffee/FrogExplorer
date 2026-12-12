@@ -160,6 +160,7 @@
       "example": "rain",
       "speaking": {"focus":[2],"cue":"Let your tongue glide up as you say long a. Say one vowel sound for both letters."},
       "dictation_hint": "Listen for long a before the last consonant. Which team did you learn for that position?",
+      "sort": {"team":"ai","transfer":["p","ai","n","t"]},
       "story": "story-rain-at-the-bay",
       "practice": [
         ["train","tray",["t","r","ai","n"]],
@@ -175,6 +176,7 @@
       "example": "play",
       "speaking": {"focus":[1],"cue":"Let your tongue glide up as you say long a. Keep the vowel going to the end of the word."},
       "dictation_hint": "Listen for long a at the end of the word. Which team did you learn for that position?",
+      "sort": {"team":"ay","transfer":["s","t","ay"]},
       "story": "story-rain-at-the-bay",
       "practice": [
         ["day","die",["d","ay"]],

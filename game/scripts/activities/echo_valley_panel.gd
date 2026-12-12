@@ -19,7 +19,7 @@ const TITLES := {
  "plan":"Practice Plan",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
- "story":"Story Trail", "speak":"Sound Practice",
+ "story":"Story Trail", "speak":"Sound Practice", "sort":"Vowel Team Sort",
  "arcade":"Practice Arcade", "shop":"Reward Shop", "crystals":"Crystal Garden", "journal":"Progress",
  "history":"Recent Practice", "export":"Export Progress", "goal":"Practice Goal"
 }
@@ -253,6 +253,11 @@ func _back() -> void:
   _learning_center()
  elif mode == "speak":
   _introduction(selected)
+ elif mode == "sort":
+  if selected >= 0:
+   _introduction(selected)
+  else:
+   _arcade()
  elif mode == "listening_comparison":
   _placement_summary()
  elif mode in ["sound_check_words", "sound_check_comparison"]:
@@ -289,6 +294,8 @@ func _begin_screen(next_mode: String, subtitle := "") -> void:
  back_button.text = "Close" if mode.is_empty() else "Outpost"
  if mode == "speak":
   back_button.text = "Lesson"
+ elif mode == "sort":
+  back_button.text = "Lesson" if selected >= 0 else "Arcade"
  footer.text = "Arrows or D-pad to move · Enter or A to select · Esc or B to go back"
 
 func _save_progress() -> void:
@@ -707,6 +714,8 @@ func _introduction(index: int) -> void:
  _button(body, "Practice sound boxes", _start_round.bind("segment", index))
  _button(body, "Practice word dictation", _start_round.bind("dictation", index))
  _button(body, "Practice decoding", _start_round.bind("decode", index))
+ if lesson.has("sort"):
+  _button(body, "Vowel Team Sort · AI or AY", _start_round.bind("sort", index))
  var story_id: String = lesson.get("story", "")
  var story_index := curriculum.stories.find_custom(func(story: Dictionary) -> bool: return story.id == story_id)
  if story_index >= 0:
@@ -725,6 +734,7 @@ func _arcade() -> void:
  _button(body, "Word Forge · practice in the panel", func() -> void: _start_round("forge", selected))
  _button(body, "Sound Boxes · tap once per sound", func() -> void: _start_round("segment", selected))
  _button(body, "Word Dictation · spell the word you hear", func() -> void: _start_round("dictation", selected))
+ _button(body, "Vowel Team Sort · AI or AY", _start_round.bind("sort", -1))
  _button(body, "Decode Trail · sound out a made-up word", func() -> void: _start_round("decode", selected))
  _button(body, "Decode Trail · read two syllables", _syllable_sets)
  _button(body, "Decode Trail · read three syllables", _syllable_sets.bind(3))
@@ -821,7 +831,7 @@ func _question(kind: String) -> void:
   subtitle += "  /  " + str(curriculum.syllable_sets[selected].title)
  elif kind == "story":
   subtitle += "  /  " + str(curriculum.stories[selected].title)
- elif kind not in ["placement", "sound_check", "spelling_check"]:
+ elif kind not in ["placement", "sound_check", "spelling_check", "sort"]:
   subtitle += "  /  " + str(curriculum.lessons[task.lesson].title)
  _begin_screen(kind, subtitle)
  if kind in ["sound_check", "spelling_check"]:
@@ -841,7 +851,6 @@ func _question(kind: String) -> void:
  if task.kind == "speak":
   _speaking_question(task)
   return
- var lesson: Dictionary = curriculum.lessons[task.lesson]
  var prompt := "Which word did you hear?"
  if task.kind == "build":
   prompt = "Build the word you hear."
@@ -849,6 +858,8 @@ func _question(kind: String) -> void:
   prompt = "Listen, then add one box per sound."
  elif task.kind == "dictation":
   prompt = "Listen, say the word, then spell it."
+ elif task.kind == "sort":
+  prompt = "Which vowel team spells the long A you hear?"
  var instruction := _label(body, prompt, 29)
  var replay_label := "Listen  ·  F6 / Y" if task.kind == "dictation" else "Listen  ·  L / Y"
  listen = _button(body, replay_label, _play.bind(task.word))
@@ -887,7 +898,9 @@ func _question(kind: String) -> void:
  feedback = _label(body, "", 20, MINT)
  question_controls = _row(body)
  if kind not in ["placement", "sound_check", "spelling_check"]:
-  var clue: String = task.get("hint", lesson.rule)
+  var clue := "Say the word slowly. Do you hear any sounds after long A?"
+  if kind != "sort":
+   clue = task.get("hint", curriculum.lessons[task.lesson].rule)
   _button(question_controls, "Hint", _hint.bind(clue))
  _button(question_controls, "Skip", _skip)
  if task.kind == "dictation" and kind != "spelling_check":
@@ -1123,7 +1136,8 @@ func _answer(word: String) -> void:
  if mode == "spelling_check":
   _record_spelling(word)
   return
- var is_correct: bool = word == round_questions[cursor].word
+ var task := round_questions[cursor]
+ var is_correct: bool = word == task.get("answer", task.word)
  if mode == "placement":
   _placement_answer("matched" if is_correct else "missed")
  else:
@@ -1144,7 +1158,12 @@ func _grade(is_correct: bool) -> void:
   if task.kind == "story":
    _hint("Look back at the story and try again.")
    return
-  feedback.text = "Listen again and tap once for each sound you hear." if task.kind == "segment" else "Listen again. Try another spelling."
+  var retry := "Listen again. Try another spelling."
+  if task.kind == "segment":
+   retry = "Listen again and tap once for each sound you hear."
+  elif task.kind == "sort":
+   retry = "Listen again. Where do you hear long A?"
+  feedback.text = retry
   assisted = true
   _checkpoint()
   listen.grab_focus()
@@ -1165,6 +1184,12 @@ func _grade(is_correct: bool) -> void:
    feedback.text = "Say how the highlighted clues support your answer."
   else:
    feedback.text = "You found it. " + str(task.evidence_text)
+ elif task.kind == "sort":
+  feedback.text = "Long A comes at the end of the word." if task.team == "ay" else "You hear another sound after long A."
+  question_controls.hide()
+  var spelling := _row(body)
+  for group: String in task.spelling:
+   _add_sound_visual(spelling, group, "eɪ" if group == task.team else "", GOLD if group == task.team else Color.WHITE)
  else:
   feedback.text = "That's right. The word is " + str(task.word) + "."
  for child in body.find_children("*", "Button", true, false):
@@ -1289,6 +1314,13 @@ func _finish(kind: String) -> void:
   _label(body, "%d of %d answered  ·  %d on the first try without help" % [correct, total, independent])
   _button(body, "Choose another story", _story_menu).grab_focus()
   _button(body, "Read it again", _read_story.bind(selected))
+ elif kind == "sort":
+  var total := round_questions.size()
+  journal.finish(Curriculum.SORT_TOPIC.id, kind, correct, independent, total, _now())
+  _label(body, "Sort complete", 30, GOLD)
+  _label(body, "%d of %d sorted  ·  %d on the first try without hints" % [correct, total, independent])
+  _button(body, "Sort again", _start_round.bind(kind, selected)).grab_focus()
+  _button(body, "Back to lesson" if selected >= 0 else "Back to Practice Arcade", _back)
  else:
   if kind == "lesson":
    journal.checkpoint.clear()
@@ -1369,6 +1401,9 @@ func _progress_screen() -> void:
     var first_try := int(skill.get(exercise + "_independent", 0))
     _label(body, "%s · %d of %d first try" % [TITLES[exercise], first_try, practiced], 15, MINT)
   _decode_progress("Decode Trail", skill)
+ var sort := journal.record(Curriculum.SORT_TOPIC.id)
+ if int(sort.get("total", 0)) > 0:
+  _label(body, "%s · %d of %d first try" % [TITLES.sort, sort.independent, sort.total], 17, MINT)
  for course: Dictionary in curriculum.syllable_sets:
   _decode_progress(course.title, journal.record(course.id))
  for story: Dictionary in curriculum.stories:
@@ -1447,7 +1482,7 @@ func _export_progress(folder := "") -> void:
  back_button.text = "Progress"
  var title := "Export practice data" if folder.is_empty() else "Practice export saved"
  _label(body, title, 27, GOLD)
- _label(body, "practice-totals.csv · Lifetime totals by lesson, story, and syllable set.")
+ _label(body, "practice-totals.csv · Lifetime totals by practice topic.")
  _label(body, "recent-rounds.csv · Up to 50 completed rounds with dates in UTC.")
  if folder.is_empty():
   _label(body, "The files are saved locally in a new folder each time.")

@@ -375,6 +375,10 @@ Under **Browse lessons**, choose **AI vowel team** or **AY vowel team** to
 practice two spellings of long A. Both lessons link to **Rain at the Bay**,
 a read-aloud story with comprehension questions. You can also find it in
 the Practice Arcade's Story Trail.
+Choose **Vowel Team Sort · AI or AY** from either lesson or the Practice
+Arcade. Press **L / Y** to hear each word, then choose **AI** or **AY**.
+A correct choice shows the spelling and explains where you heard long A.
+The eight-word round saves its own results in **Recent practice**.
 Open a lesson and choose **Say the sound** for three self-paced speaking
 prompts. Say the highlighted sound and the whole word, then use **L / Y**
 to hear the reference. This practice works without a microphone.

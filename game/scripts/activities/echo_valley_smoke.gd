@@ -313,6 +313,77 @@ func check_vowel_teams(panel: Control) -> void:
   "Answering the two comprehension questions records the new story separately")
  panel.journal = saved
 
+func check_vowel_sort(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var journal := Journal.new()
+ var sort_save := path + ".sort"
+ journal.load_from(sort_save)
+ journal.set_practice_goal("long-a-ai", "dictation", 1)
+ panel.journal = journal
+ panel.open_station("arcade")
+ click(panel, "Vowel Team Sort")
+ var tasks: Array[Dictionary] = panel.round_questions
+ var word_teams := {"paint":"AI", "train":"AI", "stain":"AI", "drain":"AI",
+  "stay":"AY", "day":"AY", "say":"AY", "pay":"AY"}
+ var valid := tasks.size() == word_teams.size()
+ for task: Dictionary in tasks:
+  valid = valid and word_teams.get(task.word) == task.answer and "".join(task.spelling) == task.word
+  valid = valid and ResourceLoader.exists(Curriculum.audio_path(task.word))
+  word_teams.erase(task.word)
+ check(valid and word_teams.is_empty(), "A mixed sort has eight distinct words with correct teams and bundled audio")
+ var first: Dictionary = tasks[0]
+ var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
+ check(not labels.any(func(label: Label) -> bool: return label.text.to_lower().contains(first.word)),
+  "The prompt keeps the written word out of the listening choice")
+ await pad(JOY_BUTTON_Y)
+ check(panel.audio_reference.stream.resource_path == Curriculum.audio_path(first.word), "Gamepad Y plays the current sort word")
+ click(panel, "Hint")
+ check(panel.assisted and panel.feedback.text.contains("after long A?") and not panel.revealed,
+  "The sort hint points to sound position while keeping the answer hidden")
+ click(panel, "AY" if first.answer == "AI" else "AI")
+ check(panel.cursor == 0 and not panel.revealed and panel.correct == 0, "A missed sort can be retried on the same word")
+ find_button(panel, first.answer).grab_focus()
+ await pad(JOY_BUTTON_A)
+ labels = panel.body.find_children("*", "Label", true, false)
+ check(panel.revealed and panel.independent == 0
+  and labels.any(func(label: Label) -> bool: return label.text == first.team)
+  and labels.any(func(label: Label) -> bool: return label.text == "/eɪ/"),
+  "A correct retry reveals the team's spelling and long A without counting as first try")
+ click(panel, "Continue")
+ click(panel, "Skip")
+ for index in range(2, tasks.size()):
+  click(panel, tasks[index].answer)
+  click(panel, "Continue")
+ var record := journal.record(Curriculum.SORT_TOPIC.id)
+ check(record.total == 8 and record.correct == 7 and record.independent == 6 and journal.fireflies == 0
+  and journal.record("long-a-ai").is_empty() and journal.practice_goal.completed == 0,
+  "A finished sort tracks successes, skips and first tries separately from lesson rewards and goals")
+ var reload := Journal.new()
+ reload.load_from(sort_save)
+ check(reload.record(Curriculum.SORT_TOPIC.id) == JSON.parse_string(JSON.stringify(record))
+  and reload.recent_rounds.size() == 1 and reload.recent_rounds[0].activity == "sort",
+  "The scored sort and its history survive opening the saved journal")
+ var result := PracticeExport.write(sort_save + "-exports", panel.curriculum, reload, 1760000000)
+ check(result.error == OK, "The sort is available for CSV export")
+ if result.error == OK:
+  var totals := read_csv(str(result.path).path_join(PracticeExport.TOTALS_FILE))
+  var rounds := read_csv(str(result.path).path_join(PracticeExport.ROUNDS_FILE))
+  check(totals.any(func(row: PackedStringArray) -> bool:
+   return row.slice(0, 7) == PackedStringArray(["sort", "sort-long-a", "AI or AY", "", "8", "7", "6"]))
+   and rounds.size() == 2
+   and rounds[1].slice(1, 8) == PackedStringArray(["sort", "sort-long-a", "AI or AY", "panel", "8", "7", "6"]),
+   "Both CSVs identify the mixed activity with the same totals")
+ click(panel, "Back to Practice Arcade")
+ check(panel.mode == "arcade", "Finishing from the Arcade offers a return to the Arcade")
+ panel._introduction(11)
+ click(panel, "Vowel Team Sort")
+ var hash := FileAccess.get_sha256(sort_save)
+ click(panel, "Skip")
+ await key(KEY_ESCAPE)
+ check(panel.section_title.text.ends_with("AY vowel team") and FileAccess.get_sha256(sort_save) == hash,
+  "Leaving a partial sort returns to the originating lesson with the save untouched")
+ panel.journal = saved
+
 func check_review_schedule(panel: Control) -> void:
  var saved: RefCounted = panel.journal
  var lessons: Array = panel.curriculum.lessons
@@ -803,7 +874,7 @@ func check_csv_export(panel: Control, path: String) -> void:
  var totals_path := folder.path_join(PracticeExport.TOTALS_FILE)
  var totals := read_csv(totals_path)
  var rounds := read_csv(folder.path_join(PracticeExport.ROUNDS_FILE))
- check(totals.size() == 22 and totals.all(func(row: PackedStringArray) -> bool: return row.size() == 13),
+ check(totals.size() == 23 and totals.all(func(row: PackedStringArray) -> bool: return row.size() == 13),
   "The UTF-8 totals CSV includes every pattern, story and syllable set with a fixed-width schema")
  check(totals.any(func(row: PackedStringArray) -> bool:
   return row.size() == 13 and row[1] == "short-a" and row[3] == "true" and row[12].ends_with("Z")),
@@ -1768,6 +1839,7 @@ func run() -> void:
  await check_practice_plan(panel, path)
  await check_attempt_comparison(panel, path)
  check_vowel_teams(panel)
+ await check_vowel_sort(panel, path)
  check(panel.journal.recent_rounds.size() == 2, "Only the two finished lessons appear after the listening check")
  await check_review_schedule(panel)
  var due: int = panel.journal.record("short-a").due

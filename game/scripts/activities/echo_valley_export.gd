@@ -3,7 +3,7 @@ extends RefCounted
 
 const TOTALS_FILE := "practice-totals.csv"
 const ROUNDS_FILE := "recent-rounds.csv"
-const ROUND_ACTIVITIES := ["lesson", "review", "crossing", "forge", "segment", "dictation", "decode", "story"]
+const ROUND_ACTIVITIES := ["lesson", "review", "crossing", "forge", "segment", "dictation", "decode", "story", "sort"]
 
 static func write(root: String, curriculum: RefCounted, journal: RefCounted, now: int) -> Dictionary:
  if FileAccess.file_exists(root):
@@ -58,7 +58,7 @@ static func _total_row(kind: String, topic: Dictionary, skill: Dictionary) -> Pa
   _count(skill, "segment_independent") if pattern else "",
   _count(skill, "dictation_total") if pattern else "",
   _count(skill, "dictation_independent") if pattern else "",
-  _count(skill, "decode_compared") if kind != "story" else "",
+  _count(skill, "decode_compared") if kind in ["pattern", "syllable_set"] else "",
   _timestamp(int(skill.get("due", 0))) if pattern else ""
  ])
 

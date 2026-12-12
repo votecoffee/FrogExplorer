@@ -8,6 +8,7 @@ const DECODE_PATH := "res://data/echo_valley_decode.json"
 const SYLLABLES_PATH := "res://data/echo_valley_syllables.json"
 const STORIES_PATH := "res://data/echo_valley_stories.json"
 const AUDIO_DIR := "res://assets/audio/echo_valley"
+const SORT_TOPIC := {"id":"sort-long-a", "title":"AI or AY"}
 
 var lessons: Array = []
 var starter_lessons: Array = []
@@ -117,8 +118,26 @@ func _syllable_questions(index: int) -> Array[Dictionary]:
    result.append({"kind":"decode", "word":word, "syllables":syllables})
  return result
 
+func _sort_questions() -> Array[Dictionary]:
+ var result: Array[Dictionary] = []
+ for lesson: Dictionary in lessons:
+  var course: Dictionary = lesson.get("sort", {})
+  if course.is_empty():
+   continue
+  var spellings: Array = [course.transfer]
+  for row: Array in lesson.practice:
+   spellings.append(row[2])
+  var team: String = course.team
+  for spelling: Array in spellings:
+   result.append({"kind":"sort", "word":"".join(spelling), "spelling":spelling,
+    "team":team, "answer":team.to_upper(), "choices":["AI", "AY"]})
+ result.shuffle()
+ return result
+
 func questions(mode: String, index: int) -> Array[Dictionary]:
  var result: Array[Dictionary] = []
+ if mode == "sort":
+  return _sort_questions()
  if mode == "spelling_check":
   for lesson_index in starter_lessons.size():
    for word: String in starter_lessons[lesson_index].get("spelling_check", []):
@@ -191,7 +210,7 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
  return result
 
 func topic_groups() -> Dictionary:
- return {"pattern":lessons, "syllable_set":syllable_sets, "story":stories}
+ return {"pattern":lessons, "syllable_set":syllable_sets, "story":stories, "sort":[SORT_TOPIC]}
 
 func speech_words(index: int) -> Array[String]:
  var lesson: Dictionary = lessons[index]
