@@ -371,11 +371,12 @@ func check_expanded_woodland(game) -> void:
    seams_are_solid = seams_are_solid and absf(terrain.position.y-pond.ground_height(point.x,point.y)) < .15
  check(seams_are_solid,"Terrain collision is continuous from the clearing across tile seams to the edge")
  var cover := expansion.get_node("GroundCover")
- check(cover.get_child_count()==pond.Trees.SPECIES.size()+2
+ check(cover.get_child_count()==pond.Trees.SPECIES.size()+4
   and cover.get_children().all(func(batch):return batch is MultiMeshInstance3D and batch.multimesh.instance_count>0)
   and cover.find_children("*","CollisionObject3D",true,false).is_empty(),
-  "Species-specific litter, pebble bars and driftwood populate the map without blocking it")
+  "Species-specific litter, stranded leaves, pebble bars and driftwood populate the map without blocking it")
  check_deadwood(pond,expansion,cover)
+ check_stranded_leaves(pond,expansion,cover)
  check_log_fungi(pond)
  var exact_contacts := true
  for point: Vector2 in [Vector2(8.13,-4.81),Vector2(17.997,-6.13),Vector2(18.004,-6.13),
@@ -390,8 +391,10 @@ func check_expanded_woodland(game) -> void:
  var outer_floor := expansion.floor_material as ShaderMaterial
  check(clearing_floor!=null and outer_floor!=null and outer_floor.shader==clearing_floor.shader
   and outer_floor.get_shader_parameter("exterior_tile")==true
-  and clearing_floor.get_shader_parameter("exterior_tile")==false,
-  "The clearing and terrain tiles share the mud, moss and trail shader")
+  and clearing_floor.get_shader_parameter("exterior_tile")==false
+  and clearing_floor.get_shader_parameter("pond_half_extent")==pond.POND
+  and outer_floor.get_shader_parameter("lake_center")==expansion.LAKE_CENTER,
+  "The clearing and terrain tiles share a floor shader with both shoreline profiles")
  var mist := expansion.get_node("LakeMist")
  var rocks := expansion.get_node("LakeBoulders")
  check(mist.get_child_count()==4 and rocks.get_child_count()>=12
@@ -1429,6 +1432,26 @@ func check_land_reactions(game, land: Node3D) -> void:
   animal.retreat = Vector2.ZERO
   animal.extra_time = 0.0
  land._process(0.0)
+
+func check_stranded_leaves(pond: WoodlandWorld, expansion: Node3D, cover: Node3D) -> void:
+ var aligned := true
+ for label: StringName in [&"PondShoreWrack",&"LakeShoreWrack"]:
+  var batch := cover.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  var poses: Array = cover.wrack_sites.get(label,[])
+  if batch==null or poses.size()<25 or batch.multimesh.instance_count!=poses.size():
+   aligned = false
+   continue
+  for index in range(0,poses.size(),7):
+   var pose: Transform3D = poses[index]
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var contact: Transform3D = expansion.terrain_pose(point)
+   var lake: bool = label==&"LakeShoreWrack"
+   var bank_limit := .214 if lake else .123
+   var near_water: bool = expansion.lake_radius(point)<1.12 if lake else point.length()<4.35
+   var hit := pond.ground_hit(pond.to_global(pose.origin)+Vector3.UP*.065,pose.origin.y-.08,1)
+   aligned = aligned and near_water and pose.origin.y>.018 and pose.origin.y<bank_limit
+   aligned = aligned and contact.origin.distance_to(pose.origin)<.009 and not hit.is_empty()
+ check(aligned,"Stranded leaf fragments rest on the exposed wet ledges of both ponds")
 
 func check_deadwood(pond: WoodlandWorld, expansion: Node3D, cover: Node3D) -> void:
  var deadwood := expansion.get_node("WoodlandDeadwood")

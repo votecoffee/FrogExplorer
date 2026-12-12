@@ -17,6 +17,9 @@ The wider surface roots follow the USDA rooting profiles for
 and [red maple](https://research.fs.usda.gov/silvics/red-maple).
 The downed wood uses bark loss, exposed sapwood, and changing log shape from
 the [USDA Forest Inventory deadwood field guide](https://research.fs.usda.gov/sites/default/files/2024-09/wo-v9-4_sep2024_fg_nfi_natl.pdf#page=196).
+The shoreline strips of leaves and stems follow the description of freshwater
+wrack in the [New York State DEC shoreline habitat guide](https://dec.ny.gov/nature/waterbodies/oceans-estuaries/hudson-river-estuary-program/aquatic-habitats/shoreline)
+and the [Northeast wetland field supplement](https://www3.maine.gov/dacf/lupc/laws_rules/materials_incorporated/RegionalSupplementWetlandDelineationManual_v2_2012.pdf#page=103).
 The mushroom meshes are original artwork. The layered bands of turkey tail
 (*Trametes versicolor*) and pale gills of oyster mushrooms (*Pleurotus ostreatus*)
 follow the [Michigan DNR mushroom guide](https://www.michigan.gov/dnr/-/media/Project/Websites/dnr/Documents/Education/NatureHome/Guide_to_Mushrooms.pdf?hash=95CEA4ADF9144841E4684BD165D20F3B&rev=3dee025e00234e1b9e7c8ddc03236cf7).

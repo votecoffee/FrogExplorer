@@ -212,6 +212,7 @@ func _ready():
 func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material) -> void:
  expansion.name = "WoodlandExpansion"
  expansion.field_guide = field_guide
+ expansion.pond_shoreline_at = _pond_shoreline
  expansion.fungi = fungi
  expansion.canopy_material = canopy_material
  expansion.deadwood_bark = foreground_bark
@@ -334,6 +335,7 @@ func _cover_terrain(ground: MeshInstance3D) -> void:
  floor_material.set_shader_parameter("exterior_tile",false)
  floor_material.set_shader_parameter("trail",PackedVector2Array(WoodlandExpansion.TRAIL))
  floor_material.set_shader_parameter("oak_position",WoodlandExpansion.OAK_POINT)
+ floor_material.set_shader_parameter("pond_half_extent",POND)
  floor_material.set_shader_parameter("lake_center",WoodlandExpansion.LAKE_CENTER)
  floor_material.set_shader_parameter("lake_extent",WoodlandExpansion.LAKE_EXTENT)
  ground.material_override = floor_material
@@ -374,11 +376,10 @@ func _floor_regions() -> ImageTexture:
    var detail := noise.get_noise_2d(x * 2.65 + 16.0, z * 2.65 - 19.0)
    var shore: float = pond_radius(x, z) + .085 * broad + .11 * detail
    var submerged := 1.0 - smoothstep(-.045, .045, ground_height(x, z))
-   var damp := maxf(submerged, 1.0 - smoothstep(1.02, 1.23, shore))
    var bank := 1.0 - smoothstep(1.06, 1.39, shore)
    var clearing := smoothstep(.04, .53, broad + .36 * detail) * .73
    var soil := maxf(bank, maxf(submerged, clearing))
-   image.set_pixel(column, row, Color(soil, 0.0, damp, .54 + .45 * broad))
+   image.set_pixel(column, row, Color(soil, 0.0, 0.0, .54 + .45 * broad))
  for tree in trees:
   _stamp_root_moss(image, Vector2(tree.center.x, tree.center.z), float(tree.radius), step, noise)
  return ImageTexture.create_from_image(image)

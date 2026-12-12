@@ -20,15 +20,20 @@ const LITTER_TONES := {
 
 var surface_at: Callable
 var shoreline_at: Callable
+var pond_shoreline_at: Callable
+var waterline_point: Callable
+var lake_center: Vector2
 var bark_color: Texture2D
 var deadwood_bark: Material
 var tree_sites: Array[Dictionary] = []
+var wrack_sites := {}
 var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
  rng.seed = 839107
  _leaf_litter()
  _waterline_debris()
+ _stranded_leaves()
 
 func _leaf_litter() -> void:
  var placements := {}
@@ -138,6 +143,51 @@ func _waterline_debris() -> void:
  var drift := Deadwood.mesh(LENGTH,BASE,TIP,693,.92)
  var driftwood := _batch(&"WaterlineDriftwood",drift,deadwood_bark if deadwood_bark else weathered,wood,wood_colors)
  Deadwood.configure(driftwood,LENGTH,BASE,TIP,.92,.21)
+
+func _stranded_leaves() -> void:
+ if not pond_shoreline_at.is_valid() or not waterline_point.is_valid():
+  return
+ var material := _material(Color.WHITE)
+ material.roughness = .72
+ material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ var fragments := Forms.start()
+ Forms.leaflet(fragments,Vector3(-.14,0,-.30),Vector3(.07,.065,.47),Vector3.RIGHT,
+  .16,.065,Color("#997d54"))
+ Forms.leaflet(fragments,Vector3(.12,.035,-.15),Vector3(.31,.052,.30),Vector3.RIGHT,
+  .092,.031,Color("#72674a"))
+ Forms.leaflet(fragments,Vector3(-.21,.021,.14),Vector3(-.37,.042,.64),Vector3.RIGHT,
+  .073,.039,Color("#806543"))
+ Forms.tube(fragments,[Vector3(.04,.02,-.58),Vector3(.04,.02,-.14),Vector3(.22,.038,.54)],
+  [.031,.023,.009],Color("#b49c69"),4)
+ var mesh := Forms.finish(fragments)
+ for large: bool in [false,true]:
+  var label := &"LakeShoreWrack" if large else &"PondShoreWrack"
+  var center := lake_center if large else Vector2.ZERO
+  var bank_at := shoreline_at if large else pond_shoreline_at
+  var sectors := [.59,1.67,2.97,3.48,4.84,5.52] if large else [.34,1.55,2.93,4.29,5.46]
+  var deposits: Array[Transform3D] = []
+  var shades := PackedColorArray()
+  for angle: float in sectors:
+   var bank: Vector2 = bank_at.call(angle)
+   var tangent := bank.direction_to(bank_at.call(angle+.045))
+   var cross_bank := tangent.orthogonal()
+   var height := rng.randf_range(.066,.132) if large else rng.randf_range(.036,.074)
+   var strip: Vector2 = waterline_point.call(center,bank,height)
+   for index in (60 if large else 28):
+    var along := rng.randfn(0,.91 if large else .31)
+    var across := rng.randfn(0,.17 if large else .066)+.037*sin(along*4.0)
+    var at := strip+tangent*along+cross_bank*across
+    var contact: Transform3D = surface_at.call(at)
+    if contact.origin.y<.018 or contact.origin.y>(.21 if large else .119):
+     continue
+    var size := rng.randf_range(.055,.119)
+    var turn := Basis(Vector3.UP,atan2(tangent.x,tangent.y)+rng.randf_range(-1.04,1.04))
+    var axes := Vector3(rng.randf_range(.70,1.16),.52,1)*size
+    var frame := Transform3D((contact.basis*turn).scaled_local(axes),contact.origin+contact.basis.y*.003)
+    deposits.append(frame)
+    shades.append(Color("#a7a088").lerp(Color.WHITE,rng.randf()))
+  wrack_sites[label] = deposits
+  _batch(label,mesh,material,deposits,shades)
 
 func _material(color: Color) -> StandardMaterial3D:
  var result := StandardMaterial3D.new()

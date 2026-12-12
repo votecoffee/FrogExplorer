@@ -22,6 +22,7 @@ const OAK_POINT := Vector2(24, -12.7)
 const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(37, -18)]
 
 var ground_at: Callable
+var pond_shoreline_at: Callable
 var field_guide: FieldGuide
 var fungi: WoodlandFungi
 var floor_material: Material
@@ -92,6 +93,9 @@ func _ready() -> void:
  cover.name = "GroundCover"
  cover.surface_at = terrain_pose
  cover.shoreline_at = shoreline_at
+ cover.pond_shoreline_at = pond_shoreline_at
+ cover.waterline_point = shore_height_point
+ cover.lake_center = LAKE_CENTER
  cover.bark_color = bark_color
  cover.deadwood_bark = deadwood_bark
  cover.tree_sites = litter_sites
