@@ -278,7 +278,8 @@ marsh marigolds, and black willows rooted in shallow water. Black chokeberry
 thickets on the upper bank carry glossy leaves and clusters of dark fruit.
 Swim across the open pool or follow the channel into the shaded swamp, where
 red maples and willows grow on raised root mounds. Look for Jack-in-the-pulpit
-on the damp soil between the trees.
+on the damp soil between the trees and pale Allegheny vine flowers hanging
+from branches on fallen logs.
 
 Look for green frog spawn along the starting pond's southeast bank and at the
 western edge of Woodland Lake. Over ten minutes of play, a fresh clutch hatches

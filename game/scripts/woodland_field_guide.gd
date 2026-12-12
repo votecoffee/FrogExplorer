@@ -24,6 +24,7 @@ const PLANT_NAMES := {
  &"BecksWaterMarigold":"Beck's water-marigold",
  &"JackInThePulpit":"Jack-in-the-pulpit",
  &"BlackChokeberry":"Black chokeberry",
+ &"AlleghenyVine":"Allegheny vine",
  &"ScouringRush":"Scouring rush", &"AmericanWaterWillow":"American water-willow"
 }
 const ANIMAL_NAMES := {

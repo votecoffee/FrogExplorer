@@ -1658,6 +1658,40 @@ func check_woodland_wetlands(pond: WoodlandWorld, expansion: Node3D) -> void:
  check(roots_fit and trunks_fit and jacks.size()>=8 and discoverable
   and not site.get_node(^"MapleSwamp/SwampDeadfall_00").find_children("*","StaticBody3D",true,false).is_empty(),
   "The swamp has dry tree mounds, solid deadfall and discoverable Jack-in-the-pulpit beside flooded willows")
+ check_allegheny_vine(pond,site.get_node(^"MapleSwamp"))
+
+func check_allegheny_vine(pond: WoodlandWorld, swamp: Node3D) -> void:
+ var supported := true
+ for index in 2:
+  var snag := swamp.get_node_or_null(NodePath("VineSnag_%02d"%index)) as MeshInstance3D
+  var climber := swamp.get_node_or_null(NodePath("AlleghenyVine_%02d"%index)) as MultiMeshInstance3D
+  var rosette := swamp.get_node_or_null(NodePath("AlleghenyRosette_%02d"%index)) as MultiMeshInstance3D
+  if not snag or not climber or not rosette:
+   supported = false
+   continue
+  var flowering := climber.multimesh.mesh
+  var pigments: PackedColorArray = flowering.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+  var petals := 0
+  for tint in pigments:
+   petals += int(tint.r>.77 and tint.b>.54)
+  supported = supported and petals>100 and flowering.get_aabb().size.y>.43
+  supported = supported and rosette.multimesh.mesh.get_aabb().size.y<.26
+  supported = supported and climber.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+ var seen := {}
+ for label: String in pond.FieldGuide.PLANT_NAMES.values():
+  if label!="Allegheny vine":
+   seen[label] = true
+ var specimens := 0
+ for cell: Array in pond.field_guide.cells.values():
+  for plant: Dictionary in cell:
+   if plant.name!="Allegheny vine":
+    continue
+   specimens += 1
+   var foot: Vector3 = plant.base
+   supported = supported and foot.y>.03 and not is_finite(pond.water_level_at(foot.x,foot.z))
+   supported = supported and pond.field_guide.nearest(foot+Vector3.UP*.09,pond.global_position,.12,seen)=="Allegheny vine"
+ check(supported and specimens==4,
+  "Allegheny vine climbs deadfall limbs and grows first-year rosettes on dry ground within field-guide reach")
 
 func check_marsh_chokeberry(pond: WoodlandWorld, marsh: Node3D, poses: Array) -> void:
  const Wetlands = WoodlandWorld.WoodlandWetlands

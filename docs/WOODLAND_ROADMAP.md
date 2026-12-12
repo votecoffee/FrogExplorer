@@ -23,7 +23,9 @@
   Black chokeberry forms thickets with glossy leaves, red fall color, and
   clusters of dark fruit along the upper bank. A shallow channel connects
   the marsh to wooded pools, raised root mounds, and fallen logs. Green and
-  purple-striped Jack-in-the-pulpit grows on the damp swamp floor.
+  purple-striped Jack-in-the-pulpit grows on the damp swamp floor. Allegheny
+  vine grips broken limbs on fallen wood and hangs pale pink flowers over
+  the bank. Young plants form leafy rosettes nearby.
 - Pennsylvania sedge forms broken drifts on the lake slopes. Christmas
   ferns gather in sheltered pockets, and lowbush blueberry grows on drier
   shoulders. Soil darkens under the plants, trunk bases meet the downhill
@@ -85,7 +87,5 @@
   fen margins and ram's-head lady's slipper on cool, shaded cedar ground.
 - [ ] Add more native trilliums to the spring woodland and place harebell on
   exposed gorge ledges.
-- [ ] Grow [Allegheny vine](https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=233500029)
-  on deadwood at the sheltered woodland edge.
 - [ ] Confirm the hollow trunk's source and license before including it in
   a shared build.

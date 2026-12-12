@@ -4,6 +4,7 @@ const Trees = preload("res://scripts/woodland_trees.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
+const Vines = preload("res://scripts/woodland_vines.gd")
 
 const AREA := Rect2(4.0,-40.9,29.8,22.0)
 const MARSH := Vector2(25.0,-27.55)
@@ -380,6 +381,10 @@ func _swamp_deadwood(woods: Node3D) -> void:
   [Vector2(15.28,-33.56),Vector2(12.85,-33.26)],
   [Vector2(9.54,-33.68),Vector2(10.55,-35.46)]
  ]
+ var vine_leaves := Plants.material()
+ vine_leaves.set_shader_parameter("wind_strength",.032)
+ var vine_root := [Vector2(14.54,-33.82),Vector2(10.37,-34.36)]
+ var young_root := [Vector2(14.88,-33.94),Vector2(10.51,-34.54)]
  for index in ends.size():
   var feet: Transform3D = terrain_at.call(ends[index][0])
   var tip: Transform3D = terrain_at.call(ends[index][1])
@@ -387,12 +392,71 @@ func _swamp_deadwood(woods: Node3D) -> void:
   var end := tip.origin+Vector3.UP*.076
   var axis := end-base
   var length := axis.length()
-  var log := MeshInstance3D.new()
-  log.name = "SwampDeadfall_%02d"%index
-  log.transform = Transform3D(Basis(Quaternion(Vector3.UP,axis.normalized())),(base+end)*.5)
-  log.mesh = Deadwood.mesh(length,.181,.102,1701+index*211,.68)
-  log.material_override = deadwood_bark
-  Deadwood.configure(log,length,.181,.102,.68,.64)
-  log.layers |= REFLECTION_SOURCES
-  woods.add_child(log)
+  var profile := Vector4(length,.181,.102,.68)
+  var seed := 1701+index*211
+  var log := _deadwood_piece(woods,"SwampDeadfall_%02d"%index,base,end,profile,seed,.64)
   log.create_convex_collision()
+  _allegheny_vine(woods,log.transform,profile,seed,index,vine_root[index],vine_leaves)
+  var soil: Transform3D = terrain_at.call(young_root[index])
+  if soil.origin.y>.043:
+   var seedling := Plants.planting_pose(soil,.81+index*2.4,.88,.009)
+   _vine_batch(woods,"AlleghenyRosette_%02d"%index,Vines.rosette(vine_leaves,seed),seedling)
+
+func _deadwood_piece(woods: Node3D, label: String, base: Vector3, end: Vector3,
+ profile: Vector4, seed: int, moss: float) -> MeshInstance3D:
+ var piece := MeshInstance3D.new()
+ piece.name = label
+ piece.transform = Transform3D(Basis(Quaternion(Vector3.UP,(end-base).normalized())),(base+end)*.5)
+ piece.mesh = Deadwood.mesh(profile.x,profile.y,profile.z,seed,profile.w)
+ piece.material_override = deadwood_bark
+ Deadwood.configure(piece,profile.x,profile.y,profile.z,profile.w,moss)
+ piece.layers |= REFLECTION_SOURCES
+ woods.add_child(piece)
+ return piece
+
+func _allegheny_vine(woods: Node3D, log: Transform3D, profile: Vector4, seed: int,
+ index: int, root: Vector2, leaves: Material) -> void:
+ var soil: Transform3D = terrain_at.call(root)
+ if soil.origin.y<.043:
+  return
+ var local_up := log.basis.inverse()*Vector3.UP
+ var angle := atan2(local_up.x,local_up.z)
+ var start := soil.origin-Vector3.UP*.007
+ var at := PackedVector3Array([Vector3.ZERO])
+ var first := log*Deadwood.bark_contact(profile,seed,.418,angle)
+ for slice in range(1,5):
+  var t := slice/5.0
+  var point := start.lerp(first.origin,t)
+  var floor: Transform3D = terrain_at.call(Vector2(point.x,point.z))
+  point.y = maxf(point.y,floor.origin.y)+.025*sin(t*PI*.80)
+  at.append(point-start)
+ var branch_origin := Vector3.ZERO
+ for step in 3:
+  var contact := log*Deadwood.bark_contact(profile,seed,.418+step*.025,angle+.14*step)
+  branch_origin = contact.origin
+  at.append(contact.origin+contact.basis.y*.021-start)
+ # The two broken limbs carry the vine above the log and out over the bank.
+ var lateral := log.basis.y.cross(Vector3.UP).normalized()*(1.0 if index==0 else -1.0)
+ var branch_base := branch_origin-Vector3.UP*.036
+ var branch_end := branch_base+Vector3.UP*(.67-.08*index)+lateral*.22+log.basis.y*.23
+ var twig := Vector4(branch_base.distance_to(branch_end),.035,.012,.61)
+ var branch := _deadwood_piece(woods,"VineSnag_%02d"%index,branch_base,branch_end,twig,seed+19,.51)
+ var fork_base := branch_base.lerp(branch_end,.47)
+ var fork_end := fork_base-lateral*.24+Vector3.UP*.23+log.basis.y*.081
+ var fork := Vector4(fork_base.distance_to(fork_end),.022,.007,.72)
+ var fork_piece := _deadwood_piece(woods,"VineSnagFork_%02d"%index,fork_base,fork_end,fork,seed+23,.47)
+ var branch_pose := branch.transform
+ var fork_pose := fork_piece.transform
+ branch_pose.origin -= start
+ fork_pose.origin -= start
+ var branch_at := func(t: float, yaw: float) -> Transform3D:
+  return branch_pose*Deadwood.bark_contact(twig,seed+19,t,yaw)
+ var fork_at := func(t: float, yaw: float) -> Transform3D:
+  return fork_pose*Deadwood.bark_contact(fork,seed+23,t,yaw)
+ var mesh := Vines.climbing_form(at,branch_at,fork_at,leaves,seed+33)
+ _vine_batch(woods,"AlleghenyVine_%02d"%index,mesh,Transform3D(Basis.IDENTITY,start))
+
+func _vine_batch(woods: Node3D, label: String, mesh: ArrayMesh, pose: Transform3D) -> void:
+ var plant: MultiMeshInstance3D = batch_at.call(woods,StringName(label),mesh,[pose],Vines.ALLEGHENY)
+ plant.layers |= REFLECTION_SOURCES
+ plant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
