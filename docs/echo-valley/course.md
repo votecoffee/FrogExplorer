@@ -1,5 +1,7 @@
 # Echo Valley phonics fieldbook
 
+**For alternating vowels and r**, choose **Focused checks → Alternating vowels and r**. The [nine-lesson guide](focused-checks.md#alternating-vowels-and-r) covers oi and oy, ou and ow, short e in ea, ar, er, ir and the air, are and ear families. Try *bow*, *read* and *perfect* in complete sentences. Keep meaning, pronunciation and spelling separate. F084 adds an optional spelling with the same base before a different family.
+
 **For long vowels and final e**, choose **Focused checks → Long vowels and final e**. Use the [vowel guide](focused-checks.md#long-vowels-and-final-e) to compare a short word with its final-e partner, record the learner’s explanation, or dictate spellings in context. Use the new F057 examples for written medial i. The original *cereal* prompt is a listening comparison only. Keep the [ea family reservation](focused-checks.md#reserve-an-ea-family) for its own visit.
 
 **For consonants and spelling choices**, choose **Focused checks → Consonants and spelling choices**. The [guide to the 20 lessons](focused-checks.md#consonants-and-spelling-choices) identifies what to listen for, which spellings are word memories and when a teaching example may reveal a later target. Start with one group in one direction before opening the older lessons for F011–015, F017–023, F025–029, F033, F035 and F040.

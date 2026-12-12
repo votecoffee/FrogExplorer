@@ -56,6 +56,88 @@ const activate=(win,key,direction="read",letter="A",later=false)=>{
   controls.notice.textContent=""; win.setup(id,key); win.start();
 };
 const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
+// Both forms and all permitted directions, including the three meaning-only contrasts.
+let alternativePaths=0;
+for(const [key,card] of Object.entries(b.focus.alternatives.cards)){
+ const id=key.slice(0,4),lesson=b.focus.alternatives.lessons[id];
+ for(const [dir,policy] of Object.entries(card.modes))for(const f of "AB"){
+  const p=fresh(),pair=card.forms[f];
+  p.focusMenu();see("Alternating vowels and r");
+  p.edgeMenu(id,f,dir);see(card.title);see("All 9 lessons");see("'alternatives'");
+  p.edgePreview(key,f,dir);see(card.watch);see(lesson.model);
+  if(policy==="context"){see("Read in context");absent("unused · begin")}
+  else see("unused · begin");
+  p.edgeBegin(key,f,dir,true);
+  for(const [i,x] of pair.entries()){
+   if(i)p.earlyTurn(0,i);
+   see("PRIVATE");see("Helper word · "+x.word);absent("Dictate a related word");
+   if(x.related){p.openRelative(0);absent(x.related.cue)}
+   if(x.meaning)see(x.meaning);
+   if(dir==="read"){
+    p.earlyBoard(0);see(">"+(x.line||x.word)+"</div>");
+    absent("PRIVATE");absent("Helper word");absent("<mark>");absent("<nav>");
+    if(x.meaning)absent(x.meaning);
+    p.earlyCover(0);p.earlyTurn(0);
+   }else{
+    p.earlyBoard(0);see("PRIVATE");see(x.cue);absent("Show learner card");
+   }
+   card.fields[dir].forEach((part,j)=>{see(part);p.edgePart(0,j,j?"Observed":"Changed")});
+   if(dir==="read"&&["family","rhotic"].includes(card.task))p.earlyNote(0,"detail","Another familiar vowel");
+   if(dir==="read"&&card.task==="position")p.earlyNote(0,"detail","Pointed without naming");
+   p.earlyMark(0,"target");
+   if(x.related&&dir==="spell"){
+    see("Dictate a related word");absent(x.related.cue);
+    p.openRelative(0);see(x.related.cue);absent("Show learner card");
+    p.markRelative(0,0,"Base retained");p.markRelative(0,1,"Changed");p.markRelative(0,1,"Unknown");
+    p.plan();see("Same family only · "+x.related.word+" · Base retained · Ending · Changed");
+    p.earlyTurn(0);see(x.related.cue);absent("Earlier encounter · rehearsal only");
+   }else absent("Dictate a related word");
+   if(!i){p.plan();absent("Try focused practice");if(policy!=="context")see("Partial visit")}
+  }
+  see(lesson.line);see(lesson.repair);p.edgePractice(0);see(lesson.line);absent("PRIVATE");
+  p.plan();see("Browse alternating vowels");
+  if(policy==="pair")see("Try focused practice · Vowel sound");
+  else{
+   absent("Try focused practice");
+   see(({compare:"Compare separately",word:"Individual words only",context:"Meaning in context"})[policy]);
+  }
+  if(dir==="read"&&["family","rhotic"].includes(card.task))see("Local vowel · Another familiar vowel");
+  if(dir==="read"&&card.task==="position")see("Team position · Pointed without naming");
+  p.edgePreview(key,f,dir);see("Earlier encounter");absent("unused · begin");
+  alternativePaths++;
+ }
+}
+assert.equal(alternativePaths,116);
+for(const [k,prior] of [["F076.short","head"],["F070.final","boys"],["F070.retained","toy"],["F084.air","pairs"]]){
+ const p=fresh();p.noteExtra({textContent:prior});p.edgePreview(k,"A","read");see("Earlier encounter");absent("unused · begin");
+ p.edgeBegin(k,"A","read",true);p.earlyMark(0,"target");p.earlyTurn(0,1);p.earlyMark(0,"target");p.plan();
+ see("Rehearsal only");absent("Try focused practice");
+}
+{
+ const p=fresh();p.lesson("F076");see("D31 · Compare the sentences");absent("Dictate read");
+ p.lesson("F069");absent("noil");see("One dictionary word");
+ activate(p,"F069","spell");see("cut of meat");p.markTurn("H");p.markTurn("H");see("Observation only");
+ activate(p,"F081","read","B");p.markTurn("H");see("Both stress patterns");p.markTurn("H");see("Observation only");
+}
+{
+ const p=fresh();p.edgeBegin("F084.air","B","spell",true);
+ p.earlyMark(0,"ok");p.noteExtra({textContent:"stairs"});p.openRelative(0);see("Earlier encounter · rehearsal only");
+ p.earlyTurn(0,1);p.markRelative(0,0,"Base retained");p.earlyMark(0,"ok");p.plan();
+ see("Same family only · stairs · Open · Ending · Open · Prior exposure");absent("Base retained");
+}
+{
+ const p=fresh();p.edgeBegin("F084.ear","A","spell",true);p.earlyMark(0,"skip");p.openRelative(0);absent("two bears");
+ p.earlyTurn(0,1);p.earlyMark(0,"ok");p.earlyTurn(0,0);p.earlyMark(0,"ok");p.openRelative(0);absent("two bears");
+}
+{
+ const p=fresh();p.prepareFamily("F077.great");p.edgeBegin("F076.read","A","read",true);
+ p.earlyBoard(0);p.earlyNote(0,"detail","Present routine");p.earlyMark(0,"ok");
+ p.earlyTurn(0,1);p.earlyNote(0,"detail","Completed event");p.earlyMark(0,"ok");
+ p.plan();see("Time selected · Present routine");see("Time selected · Completed event");absent("Observed twice");
+ p.reserveMenu();see("End reservation");absent("great");
+}
+console.log("OK: 116 alternating vowel and r paths, separate context, local speech, family and transfer records");
+
 // Read, spell, explain and report local speech without merging the judgments.
 let vowelPaths=0;
 for(const [key,card] of Object.entries(b.focus.vowels.cards)){

@@ -165,6 +165,19 @@ The [UFLI word work guidance](https://ufli.education.ufl.edu/wp-content/uploads/
 
 **Limits of these checks.** The reference sequences and dictionary examples help select contrasts. They do not establish equivalent form difficulty, a mandatory accent or a placement threshold. Keep explicit teaching, unaided reading, word-specific spelling, local usage and later transfer separate. Ask the learner about unfamiliar vocabulary, including an uncommon meaning of a familiar spelling.
 
+### Phase 5 · Alternating vowels, stress and written r
+
+The [nine lessons](focused-checks.md#alternating-vowels-and-r) use the following source checks. All prompts, teaching lines, order and rules for recording evidence are local drafts.
+
+| Source check | Effect on the design |
+| --- | --- |
+| The [New Jersey phonics sequence](https://www.readingrockets.org/sites/default/files/2023-10/NJTSS%20Phonics%20Scope%20and%20Sequence.pdf#page=15) groups oi with oy and ou with ow by position. [UFLI’s sequence](https://ufli.education.ufl.edu/wp-content/uploads/2022/01/UFLI-Scope-and-Sequence-5-21.pdf) places those alternatives alongside other team work. | F069–072 use position as a clue. The oy in *toys* still ends the base. The spelling alone cannot choose the vowel in *bow*. |
+| [Cambridge on bow](https://dictionary.cambridge.org/pronunciation/english/bow) distinguishes the bending and long-o readings. [Cambridge on read](https://dictionary.cambridge.org/pronunciation/english/read) distinguishes present and past. The [UFLI glossary](https://ufli.education.ufl.edu/resources/teaching-resources/glossary/) includes ea in *bread*. | Reserve D31 for the interpretation of complete sentences. Use separate short-e and mixed checks for independent reading. Never use the same written response twice to claim transfer. |
+| [Reading Universe on teaching r-controlled vowels](https://readinguniverse.org/skill-explainer/phonics-patterns/r-controlled-vowels-skill-explainer/how-to-teach-r-controlled-vowels) discusses the difficulty of choosing er, ir and ur in spelling. [Cambridge on warm](https://dictionary.cambridge.org/pronunciation/english/warm) illustrates pronunciations with and without a distinct r. | Check the written r by dictation separately from the spoken vowel. Compare each pair of spellings with clear meanings after observing the component words. |
+| [Cambridge on perfect](https://dictionary.cambridge.org/pronunciation/english/perfect) places the main stress differently in the adjective and verb. [Cambridge on pear](https://dictionary.cambridge.org/pronunciation/english/pear) and [pare](https://dictionary.cambridge.org/pronunciation/english/pare) show why the intended word matters. | Use a sentence for role and stress. Distinguish using a known base in a related spelling from spelling an unrelated word with the same vowel. |
+
+The [lesson audit](lesson-audit.md) identifies *noil* as an existing word. It remains in the historical file and is omitted from active optional labels. The shorter list has no calibrated difficulty. No dictionary entry establishes a required accent. The forms still need review for vocabulary, regional pronunciations, prior exposure and comparability across ages.
+
 ### Boundaries for reuse
 
 [Open Source Phonics](https://www.opensourcephonics.org/) provides a teaching sequence and [UFLI’s toolbox](https://ufli.education.ufl.edu/foundations/toolbox/) provides materials accompanying its manual. [OER Commons](https://help.oercommons.org/support/solutions/articles/42000120388-use-advanced-search) can filter resources by use conditions. Record individual work, author, license, permitted changes, attribution and source location before adopting any outside resource. Use new examples and original passages by default. Reference numbers and links are comparisons. They do not confer permission to redistribute outside tests or content.

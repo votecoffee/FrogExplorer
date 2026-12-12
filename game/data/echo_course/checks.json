@@ -31831,6 +31831,2220 @@
           }
         }
       }
+    },
+    "alternatives": {
+      "lessons": {
+        "F069": {
+          "title": "Oi inside a syllable",
+          "model": "Say coin. Move one counter for each sound. Point to oi together and then to the n that follows it. Trace the letters in coin from left to right.",
+          "together": "Compare coin and toy. Cover the last consonant in coin and put it back. Ask which spelling comes before a consonant in this pair. Write the two words from memory.",
+          "repair": "If a learner reads voice with a long o, mark oi together. The ce spells the final sound in this word. Return to a word without final e and try again.",
+          "line": "A coin fell into a box.",
+          "transfer": "Sketch the event or give a one-line report. Find oi in coin and choose a new word ending in oy with the same vowel. Explain where each one lies."
+        },
+        "F070": {
+          "title": "Oy at the end of a base",
+          "model": "Write toy. Touch oy and slide a tile with s next to it. The spelling of the base stays visible in toys even though oy is no longer last.",
+          "together": "Build enjoy and enjoying. Cover the ending, find oy, then put the ending back. Compare with the position of oi in coin before trying mixed dictation.",
+          "repair": "If a word is unfamiliar, act it out before returning to a familiar example. Teach the meaning separately and save a new word for another day.",
+          "line": "The boy enjoys a puzzle.",
+          "transfer": "Mark the base in enjoys. Make a caption about a hobby. Say the caption back and find any ending that was added."
+        },
+        "F071": {
+          "title": "Ou and the vowel in out",
+          "model": "Say out. Touch ou just once, then touch t. Try loud and compare the vowel spelling with the one in cow.",
+          "together": "Try cloud and group. Check each meaning before selecting a vowel. Accept familiar local pronunciations. Keep two different readings of ou on separate slips.",
+          "repair": "Cover the opening blend if it absorbs attention. Build the vowel and final consonant first. Try the blend again, then try the whole word.",
+          "line": "A loud sound came from the cloud.",
+          "transfer": "Suggest a source for the sound. Find each ou and explain the sound chosen. On another visit compare the vowel in a word from F067."
+        },
+        "F072": {
+          "title": "Two sounds written ow",
+          "model": "In cow, move one tile for ow. Compare the last sound in snow. Keep ow together while trying the two readings in familiar words.",
+          "together": "Find the same team in a one-beat word and in a longer word like shower. Accept a local difference in the last beat. Use the sentence to choose between two possible meanings.",
+          "repair": "If a reader guesses from the first letter, cover the opening, try both vowels and restore the whole word. Check the rest of the sentence before choosing a meaning.",
+          "line": "A brown cow stood in the snow.",
+          "transfer": "Describe the problem for a farm crew. Sort the ow words from the line by sound and add one of your own."
+        },
+        "F076": {
+          "title": "Short e written ea",
+          "model": "Compare the vowels in bed and bread, then bread and bead. Use the local short e in bed as an anchor. The letters ea have more than one reading.",
+          "together": "Put a mark under ea after trying each word. Try a short e and a long e. Check the other letters and ask which spoken word fits. Keep the F077 family for its own visit.",
+          "repair": "For a difficult opening, build the last part first and then return to the whole word. Act out yesterday and today on a timeline for the separate tense comparison.",
+          "line": "The bread is ready for the trip.",
+          "transfer": "Plan a snack. Identify the shared vowel in bread and ready. Try a different ea word in a new sentence without a picture clue."
+        },
+        "F078": {
+          "title": "Ar and the effect of w",
+          "model": "Write cat and cart. Insert the r and point to the new vowel spelling. Listen to the learner’s own two words. Some speakers give no separate r sound here.",
+          "together": "Compare arm and warm. Circle the letter before ar in the second word. Try a different example and check whether the same change is heard locally.",
+          "repair": "If a vowel sounds different from yours, ask for a familiar spoken example. Dictate a new word by meaning and check for the written r independently.",
+          "line": "A warm scarf hung on the cart.",
+          "transfer": "Label the objects from memory. Compare ar in the two descriptions and decide which letter comes before it."
+        },
+        "F081": {
+          "title": "Stressed er and a weak ending",
+          "model": "Say fern, then farmer. Tap the strongest beat in each. Point to er in the strong syllable of fern and in the weaker ending of farmer.",
+          "together": "Build help and helper. Compare the ending with the vowel in her. A reader may pronounce an r in both. Ask about beat strength separately.",
+          "repair": "Try the sentence with a describing word and then one with an action. If stress is uncertain, first check understanding and model a familiar phrase. Keep the response supported.",
+          "line": "A helper put a fern near the window.",
+          "transfer": "Give a job title to the helper. Mark the stronger beat of that title. Locate er and say whether it is in the stronger beat."
+        },
+        "F082": {
+          "title": "Ir and competing spellings",
+          "model": "Compare bird, fern and turn. The three vowels may sound alike. Point to each written pair, say the word and use it in a phrase.",
+          "together": "Try bird before adding a harder opening such as the one in skirt. Listen to the opening and the vowel separately. Sort familiar words into er, ir and ur columns.",
+          "repair": "For a spelling swap, return to one word with a clear meaning. Look at its vowel letters, cover them and rebuild the word. Check another family on a later day.",
+          "line": "The bird took a turn near the fern.",
+          "transfer": "Make a field observation. Find three ways to spell the vowel in the line. Cover the line and write one label from memory."
+        },
+        "F084": {
+          "title": "Air, are and ear by meaning",
+          "model": "Say air and the word spare. Compare the endings in air and spare. In some varieties they sound alike. Meaning helps recover the spelling.",
+          "together": "Build bear for a large animal. Add s and say the new word. Ask which letters from the base stayed together. Compare the ending with the one in near on a separate day.",
+          "repair": "Start with a known base. Attach s, keep the base visible and cover it before spelling again. A related word gives information about this family alone.",
+          "line": "We took spare air tanks on the dive.",
+          "transfer": "Explain why the divers packed extra tanks. Identify two spellings for the vowel in spare and air. Try another family on a later day."
+        }
+      },
+      "cards": {
+        "F069.inside": {
+          "title": "Oi before one consonant",
+          "watch": "Start here with familiar meanings. A vowel change and a missing last consonant are different observations. Use this instead of the older loin prompt.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "task": "team",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "boil",
+                "cue": "boil the water",
+                "part": [
+                  "b",
+                  "oi",
+                  "l"
+                ]
+              },
+              {
+                "word": "foil",
+                "cue": "a roll of foil",
+                "part": [
+                  "f",
+                  "oi",
+                  "l"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "join",
+                "cue": "join our group",
+                "part": [
+                  "j",
+                  "oi",
+                  "n"
+                ]
+              },
+              {
+                "word": "coil",
+                "cue": "a coil of rope",
+                "part": [
+                  "c",
+                  "oi",
+                  "l"
+                ]
+              }
+            ]
+          }
+        },
+        "F069.end": {
+          "title": "Oi with a final e elsewhere",
+          "watch": "Mark the team before inspecting the final consonant spelling. Listen for the last sound in each word. Never assign the vowel to final e here.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "edge",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Final consonant"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Consonant and final e"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "voice",
+                "cue": "a quiet voice",
+                "part": [
+                  "v",
+                  "oi",
+                  "ce"
+                ]
+              },
+              {
+                "word": "noise",
+                "cue": "the noise of traffic",
+                "part": [
+                  "n",
+                  "oi",
+                  "se"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "poise",
+                "cue": "stand with poise and balance",
+                "part": [
+                  "p",
+                  "oi",
+                  "se"
+                ]
+              },
+              {
+                "word": "choice",
+                "cue": "make a choice",
+                "part": [
+                  "ch",
+                  "oi",
+                  "ce"
+                ]
+              }
+            ]
+          }
+        },
+        "F069.frame": {
+          "title": "Oi with a more complex frame",
+          "watch": "Check for the added consonants at the beginning or end. Return to the simpler pair if a cluster changes.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "team",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "point",
+                "cue": "point to the sign",
+                "part": [
+                  "p",
+                  "oi",
+                  "nt"
+                ]
+              },
+              {
+                "word": "spoil",
+                "cue": "food can spoil",
+                "part": [
+                  "sp",
+                  "oi",
+                  "l"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "joint",
+                "cue": "a knee joint",
+                "part": [
+                  "j",
+                  "oi",
+                  "nt"
+                ]
+              },
+              {
+                "word": "moist",
+                "cue": "moist ground",
+                "part": [
+                  "m",
+                  "oi",
+                  "st"
+                ]
+              }
+            ]
+          }
+        },
+        "F070.final": {
+          "title": "Oy at the end",
+          "watch": "Use words that are familiar in speech. Check the last vowel before trying a longer word or adding an ending.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "task": "team",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "boy",
+                "cue": "the boy in the red hat",
+                "part": [
+                  "b",
+                  "oy",
+                  ""
+                ]
+              },
+              {
+                "word": "joy",
+                "cue": "a feeling of joy",
+                "part": [
+                  "j",
+                  "oy",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "coy",
+                "cue": "a coy or shy smile",
+                "part": [
+                  "c",
+                  "oy",
+                  ""
+                ]
+              },
+              {
+                "word": "soy",
+                "cue": "soy milk made from beans",
+                "part": [
+                  "s",
+                  "oy",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F070.more": {
+          "title": "Oy at the end of a longer base",
+          "watch": "Listen to the unstressed opening and final vowel separately. Explain any unfamiliar action during practice.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "team",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "enjoy",
+                "cue": "enjoy the meal",
+                "part": [
+                  "enj",
+                  "oy",
+                  ""
+                ]
+              },
+              {
+                "word": "annoy",
+                "cue": "loud noises annoy me",
+                "part": [
+                  "ann",
+                  "oy",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "employ",
+                "cue": "employ a guide",
+                "part": [
+                  "empl",
+                  "oy",
+                  ""
+                ]
+              },
+              {
+                "word": "destroy",
+                "cue": "a flood can destroy a bridge",
+                "part": [
+                  "destr",
+                  "oy",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F070.retained": {
+          "title": "Oy retained under an ending",
+          "watch": "Try the complete word first. After both attempts ask which letters belong to the base. Prior work with the base makes this a family comparison.",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "task": "retained",
+          "fields": {
+            "read": [
+              "Base vowel",
+              "Ending"
+            ],
+            "spell": [
+              "Base spelling",
+              "Ending"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "toys",
+                "cue": "toys on the shelf",
+                "part": [
+                  "t",
+                  "oy",
+                  "s"
+                ],
+                "base": "toy"
+              },
+              {
+                "word": "enjoying",
+                "cue": "enjoying a picnic",
+                "part": [
+                  "enj",
+                  "oy",
+                  "ing"
+                ],
+                "base": "enjoy"
+              }
+            ],
+            "B": [
+              {
+                "word": "annoyed",
+                "cue": "annoyed by the delay",
+                "part": [
+                  "ann",
+                  "oy",
+                  "ed"
+                ],
+                "base": "annoy"
+              },
+              {
+                "word": "boys",
+                "cue": "two boys in line",
+                "part": [
+                  "b",
+                  "oy",
+                  "s"
+                ],
+                "base": "boy"
+              }
+            ]
+          }
+        },
+        "F070.place": {
+          "title": "Locate oi or oy",
+          "watch": "After each reading ask whether the team ends the base or comes before a consonant. Accept pointing. Save feedback until both are complete.",
+          "modes": {
+            "read": "compare"
+          },
+          "task": "position",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Position identified"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "coin",
+                "cue": "a silver coin",
+                "part": [
+                  "c",
+                  "oi",
+                  "n"
+                ],
+                "explain": "Before the last consonant."
+              },
+              {
+                "word": "toy",
+                "cue": "a wooden toy",
+                "part": [
+                  "t",
+                  "oy",
+                  ""
+                ],
+                "explain": "At the end of the base."
+              }
+            ],
+            "B": [
+              {
+                "word": "decoy",
+                "cue": "a duck decoy",
+                "part": [
+                  "dec",
+                  "oy",
+                  ""
+                ],
+                "explain": "At the end of the base."
+              },
+              {
+                "word": "oil",
+                "cue": "cooking oil",
+                "part": [
+                  "",
+                  "oi",
+                  "l"
+                ],
+                "explain": "Before the last consonant."
+              }
+            ]
+          }
+        },
+        "F070.choice": {
+          "title": "Dictate oi and oy",
+          "watch": "Compare coin and toy during teaching first. In this dictation check position in the base, then the whole spelling. Avoid an example whose meaning is unfamiliar.",
+          "modes": {
+            "spell": "compare"
+          },
+          "task": "choice",
+          "fields": {
+            "spell": [
+              "Spelling choice",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "soil",
+                "cue": "damp soil",
+                "part": [
+                  "s",
+                  "oi",
+                  "l"
+                ]
+              },
+              {
+                "word": "ploy",
+                "cue": "a clever ploy to save time",
+                "part": [
+                  "pl",
+                  "oy",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "convoy",
+                "cue": "a convoy of trucks",
+                "part": [
+                  "conv",
+                  "oy",
+                  ""
+                ]
+              },
+              {
+                "word": "avoid",
+                "cue": "avoid a puddle",
+                "part": [
+                  "av",
+                  "oi",
+                  "d"
+                ]
+              }
+            ]
+          }
+        },
+        "F071.inside": {
+          "title": "Ou as in out",
+          "watch": "Listen for the vowel and check the ending separately. Supply no picture or visible keyword.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "task": "team",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "out",
+                "cue": "step out of the room",
+                "part": [
+                  "",
+                  "ou",
+                  "t"
+                ]
+              },
+              {
+                "word": "loud",
+                "cue": "a loud cheer",
+                "part": [
+                  "l",
+                  "ou",
+                  "d"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "pout",
+                "cue": "pout when upset",
+                "part": [
+                  "p",
+                  "ou",
+                  "t"
+                ]
+              },
+              {
+                "word": "shout",
+                "cue": "shout for help",
+                "part": [
+                  "sh",
+                  "ou",
+                  "t"
+                ]
+              }
+            ]
+          }
+        },
+        "F071.ends": {
+          "title": "Ou before several consonants",
+          "watch": "Accept the vowel independently of a missed consonant at the end. Record opening blends separately.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "task": "team",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "count",
+                "cue": "count the steps",
+                "part": [
+                  "c",
+                  "ou",
+                  "nt"
+                ]
+              },
+              {
+                "word": "sound",
+                "cue": "a soft sound",
+                "part": [
+                  "s",
+                  "ou",
+                  "nd"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "found",
+                "cue": "found a shell",
+                "part": [
+                  "f",
+                  "ou",
+                  "nd"
+                ]
+              },
+              {
+                "word": "round",
+                "cue": "a round plate",
+                "part": [
+                  "r",
+                  "ou",
+                  "nd"
+                ]
+              }
+            ]
+          }
+        },
+        "F071.other": {
+          "title": "Ou as in soup",
+          "watch": "Use the vowel in soup. Check other consonants and unstressed letters separately. Visit F067 for another word in this group.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "team",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "soup",
+                "cue": "hot soup",
+                "part": [
+                  "s",
+                  "ou",
+                  "p"
+                ]
+              },
+              {
+                "word": "group",
+                "cue": "a study group",
+                "part": [
+                  "gr",
+                  "ou",
+                  "p"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "youth",
+                "cue": "a local youth club",
+                "part": [
+                  "y",
+                  "ou",
+                  "th"
+                ]
+              },
+              {
+                "word": "you",
+                "cue": "I saved a seat for you",
+                "part": [
+                  "y",
+                  "ou",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F071.choice": {
+          "title": "Dictate ou and ow",
+          "watch": "Check each complete word by meaning. The sound before a consonant can have either spelling.",
+          "modes": {
+            "spell": "compare"
+          },
+          "task": "choice",
+          "fields": {
+            "spell": [
+              "Spelling choice",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "mouth",
+                "cue": "open your mouth",
+                "part": [
+                  "m",
+                  "ou",
+                  "th"
+                ]
+              },
+              {
+                "word": "down",
+                "cue": "walk down the slope",
+                "part": [
+                  "d",
+                  "ow",
+                  "n"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "crown",
+                "cue": "a gold crown",
+                "part": [
+                  "cr",
+                  "ow",
+                  "n"
+                ]
+              },
+              {
+                "word": "scout",
+                "cue": "a scout on a trail",
+                "part": [
+                  "sc",
+                  "ou",
+                  "t"
+                ]
+              }
+            ]
+          }
+        },
+        "F072.one": {
+          "title": "Ow as in cow in one beat",
+          "watch": "Check ow in a short word. Mark a missing opening sound separately.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "task": "team",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "cow",
+                "cue": "a dairy cow",
+                "part": [
+                  "c",
+                  "ow",
+                  ""
+                ]
+              },
+              {
+                "word": "now",
+                "cue": "start right now",
+                "part": [
+                  "n",
+                  "ow",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "how",
+                "cue": "how to fold paper",
+                "part": [
+                  "h",
+                  "ow",
+                  ""
+                ]
+              },
+              {
+                "word": "vow",
+                "cue": "a solemn vow or promise",
+                "part": [
+                  "v",
+                  "ow",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F072.longer": {
+          "title": "Ow in longer words",
+          "watch": "Listen for the vowel in the first part before checking the second part. Accept ordinary local variation in beat count.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "team",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "township",
+                "cue": "a rural township",
+                "part": [
+                  "t",
+                  "ow",
+                  "nship"
+                ]
+              },
+              {
+                "word": "brownie",
+                "cue": "a chocolate brownie",
+                "part": [
+                  "br",
+                  "ow",
+                  "nie"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "cowbell",
+                "cue": "a ringing cowbell",
+                "part": [
+                  "c",
+                  "ow",
+                  "bell"
+                ]
+              },
+              {
+                "word": "powder",
+                "cue": "baking powder",
+                "part": [
+                  "p",
+                  "ow",
+                  "der"
+                ]
+              }
+            ]
+          }
+        },
+        "F072.compare": {
+          "title": "Ow with two vowel sounds",
+          "watch": "Record the word that was actually spoken. Return to F062 for a separate long o sample.",
+          "modes": {
+            "read": "compare"
+          },
+          "task": "team",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Other sounds"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "snow",
+                "cue": "a bank of snow",
+                "part": [
+                  "sn",
+                  "ow",
+                  ""
+                ]
+              },
+              {
+                "word": "brown",
+                "cue": "a brown bag",
+                "part": [
+                  "br",
+                  "ow",
+                  "n"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "clown",
+                "cue": "a circus clown",
+                "part": [
+                  "cl",
+                  "ow",
+                  "n"
+                ]
+              },
+              {
+                "word": "grow",
+                "cue": "plants grow here",
+                "part": [
+                  "gr",
+                  "ow",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F072.bow": {
+          "title": "Bow in two sentences",
+          "watch": "Ask for the whole line, then ask what bow means. Record the vowel and meaning separately. This is a context comparison only.",
+          "modes": {
+            "read": "context"
+          },
+          "task": "sense",
+          "fields": {
+            "read": [
+              "Vowel in context",
+              "Meaning"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "bow",
+                "cue": "The dancers bow after the show.",
+                "part": [
+                  "b",
+                  "ow",
+                  ""
+                ],
+                "line": "The dancers bow after the show.",
+                "meaning": "bend in greeting or thanks · vowel in cow"
+              },
+              {
+                "word": "bow",
+                "cue": "Tie the ribbon in a bow.",
+                "part": [
+                  "b",
+                  "ow",
+                  ""
+                ],
+                "line": "Tie the ribbon in a bow.",
+                "meaning": "ribbon knot · vowel in snow"
+              }
+            ],
+            "B": [
+              {
+                "word": "bow",
+                "cue": "A red bow held the parcel shut.",
+                "part": [
+                  "b",
+                  "ow",
+                  ""
+                ],
+                "line": "A red bow held the parcel shut.",
+                "meaning": "ribbon knot · vowel in snow"
+              },
+              {
+                "word": "bow",
+                "cue": "We bow our heads in thanks.",
+                "part": [
+                  "b",
+                  "ow",
+                  ""
+                ],
+                "line": "We bow our heads in thanks.",
+                "meaning": "bend in greeting or thanks · vowel in cow"
+              }
+            ]
+          }
+        },
+        "F076.short": {
+          "title": "Short e in ea",
+          "watch": "Listen for the vowel in bed. Check the surrounding letters independently. Keep D31 for context only.",
+          "modes": {
+            "read": "pair",
+            "spell": "word"
+          },
+          "task": "team",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "head",
+                "cue": "a hat on my head",
+                "part": [
+                  "h",
+                  "ea",
+                  "d"
+                ]
+              },
+              {
+                "word": "dead",
+                "cue": "a dead leaf",
+                "part": [
+                  "d",
+                  "ea",
+                  "d"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "deaf",
+                "cue": "a deaf musician",
+                "part": [
+                  "d",
+                  "ea",
+                  "f"
+                ]
+              },
+              {
+                "word": "meant",
+                "cue": "what that sign meant",
+                "part": [
+                  "m",
+                  "ea",
+                  "nt"
+                ]
+              }
+            ]
+          }
+        },
+        "F076.longer": {
+          "title": "Short e in a longer word",
+          "watch": "Separate the first vowel from the second syllable. Allow a local vowel before a following consonant.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "team",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "ready",
+                "cue": "ready to start",
+                "part": [
+                  "r",
+                  "ea",
+                  "dy"
+                ]
+              },
+              {
+                "word": "steady",
+                "cue": "a steady hand",
+                "part": [
+                  "st",
+                  "ea",
+                  "dy"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "feather",
+                "cue": "a soft feather",
+                "part": [
+                  "f",
+                  "ea",
+                  "ther"
+                ]
+              },
+              {
+                "word": "weather",
+                "cue": "rainy weather",
+                "part": [
+                  "w",
+                  "ea",
+                  "ther"
+                ]
+              }
+            ]
+          }
+        },
+        "F076.compare": {
+          "title": "Two ways to read ea",
+          "watch": "Check the vowel in each word. Do not substitute the tense comparison or a reserved family for new words.",
+          "modes": {
+            "read": "compare"
+          },
+          "task": "team",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Other sounds"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "bread",
+                "cue": "a slice of bread",
+                "part": [
+                  "br",
+                  "ea",
+                  "d"
+                ]
+              },
+              {
+                "word": "bead",
+                "cue": "a glass bead",
+                "part": [
+                  "b",
+                  "ea",
+                  "d"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "cheap",
+                "cue": "a cheap ticket",
+                "part": [
+                  "ch",
+                  "ea",
+                  "p"
+                ]
+              },
+              {
+                "word": "breath",
+                "cue": "a deep breath",
+                "part": [
+                  "br",
+                  "ea",
+                  "th"
+                ]
+              }
+            ]
+          }
+        },
+        "F076.read": {
+          "title": "D31 · Read today and yesterday",
+          "watch": "Look for a time cue. Record whether the learner identified the time and chose the corresponding vowel. Neither reading gives new spelling evidence.",
+          "modes": {
+            "read": "context"
+          },
+          "task": "tense",
+          "fields": {
+            "read": [
+              "Vowel in context",
+              "Time identified"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "read",
+                "cue": "Every day I read the map.",
+                "part": [
+                  "r",
+                  "ea",
+                  "d"
+                ],
+                "line": "Every day I read the map.",
+                "meaning": "habit in the present · vowel in seed"
+              },
+              {
+                "word": "read",
+                "cue": "Yesterday I read the map.",
+                "part": [
+                  "r",
+                  "ea",
+                  "d"
+                ],
+                "line": "Yesterday I read the map.",
+                "meaning": "completed event · vowel in bed"
+              }
+            ],
+            "B": [
+              {
+                "word": "read",
+                "cue": "Last night we read this story.",
+                "part": [
+                  "r",
+                  "ea",
+                  "d"
+                ],
+                "line": "Last night we read this story.",
+                "meaning": "completed event · vowel in bed"
+              },
+              {
+                "word": "read",
+                "cue": "Each night we read a story.",
+                "part": [
+                  "r",
+                  "ea",
+                  "d"
+                ],
+                "line": "Each night we read a story.",
+                "meaning": "habit in the present · vowel in seed"
+              }
+            ]
+          }
+        },
+        "F078.simple": {
+          "title": "Ar before a consonant",
+          "watch": "Ask for the spoken word first. Accept the familiar local vowel. During dictation check a and written r separately.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "rhotic",
+          "fields": {
+            "read": [
+              "Local vowel",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel letter",
+              "Written r",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "park",
+                "cue": "a city park",
+                "part": [
+                  "p",
+                  "ar",
+                  "k"
+                ]
+              },
+              {
+                "word": "card",
+                "cue": "a birthday card",
+                "part": [
+                  "c",
+                  "ar",
+                  "d"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "bark",
+                "cue": "tree bark",
+                "part": [
+                  "b",
+                  "ar",
+                  "k"
+                ]
+              },
+              {
+                "word": "dark",
+                "cue": "a dark room",
+                "part": [
+                  "d",
+                  "ar",
+                  "k"
+                ]
+              }
+            ]
+          }
+        },
+        "F078.switch": {
+          "title": "Short a beside ar",
+          "watch": "Compare the two readings in each frame. Ask the learner to point to any added letter after reading. A local merger stays open.",
+          "modes": {
+            "read": "compare"
+          },
+          "task": "rhotic",
+          "fields": {
+            "read": [
+              "Local vowel",
+              "Other sounds"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "cat",
+                "cue": "a pet cat",
+                "part": [
+                  "c",
+                  "a",
+                  "t"
+                ]
+              },
+              {
+                "word": "cart",
+                "cue": "a garden cart",
+                "part": [
+                  "c",
+                  "ar",
+                  "t"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "hard",
+                "cue": "a hard shell",
+                "part": [
+                  "h",
+                  "ar",
+                  "d"
+                ]
+              },
+              {
+                "word": "had",
+                "cue": "I had a snack",
+                "part": [
+                  "h",
+                  "a",
+                  "d"
+                ]
+              }
+            ]
+          }
+        },
+        "F078.afterW": {
+          "title": "Ar following w",
+          "watch": "Use each word in a familiar local pronunciation. Compare it with ar in a word without w after both attempts.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "rhotic",
+          "fields": {
+            "read": [
+              "Local vowel",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel letter",
+              "Written r",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "warm",
+                "cue": "a warm blanket",
+                "part": [
+                  "w",
+                  "ar",
+                  "m"
+                ]
+              },
+              {
+                "word": "warn",
+                "cue": "warn of a bend in the road",
+                "part": [
+                  "w",
+                  "ar",
+                  "n"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "ward",
+                "cue": "a hospital ward",
+                "part": [
+                  "w",
+                  "ar",
+                  "d"
+                ]
+              },
+              {
+                "word": "wart",
+                "cue": "a small wart on a finger",
+                "part": [
+                  "w",
+                  "ar",
+                  "t"
+                ]
+              }
+            ]
+          }
+        },
+        "F081.strong": {
+          "title": "Er in a stressed syllable",
+          "watch": "Use a known meaning. Listen to the vowel on the only beat and check the written r by dictation.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "rhotic",
+          "fields": {
+            "read": [
+              "Local vowel",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel letter",
+              "Written r",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "fern",
+                "cue": "a green fern",
+                "part": [
+                  "f",
+                  "er",
+                  "n"
+                ]
+              },
+              {
+                "word": "her",
+                "cue": "her pencil",
+                "part": [
+                  "h",
+                  "er",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "term",
+                "cue": "a school term",
+                "part": [
+                  "t",
+                  "er",
+                  "m"
+                ]
+              },
+              {
+                "word": "perch",
+                "cue": "a bird on a perch",
+                "part": [
+                  "p",
+                  "er",
+                  "ch"
+                ]
+              }
+            ]
+          }
+        },
+        "F081.final": {
+          "title": "Stressed er before a final consonant and e",
+          "watch": "Keep final e and the middle vowel separate. Use a meaning cue for each word. The v in these spellings is followed by e.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "edge",
+          "fields": {
+            "read": [
+              "Vowel sound",
+              "Final consonant"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Consonant and final e"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "serve",
+                "cue": "serve the meal",
+                "part": [
+                  "s",
+                  "er",
+                  "ve"
+                ]
+              },
+              {
+                "word": "nerve",
+                "cue": "a nerve cell",
+                "part": [
+                  "n",
+                  "er",
+                  "ve"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "swerve",
+                "cue": "swerve around a hole",
+                "part": [
+                  "sw",
+                  "er",
+                  "ve"
+                ]
+              },
+              {
+                "word": "conserve",
+                "cue": "conserve water by closing the tap",
+                "part": [
+                  "cons",
+                  "er",
+                  "ve"
+                ]
+              }
+            ]
+          }
+        },
+        "F081.weak": {
+          "title": "Er in an unstressed ending",
+          "watch": "Listen for the stronger beat. A reduced vowel or a local r is acceptable. Check the written ending separately.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "stress",
+          "fields": {
+            "read": [
+              "Stress",
+              "Ending as spoken"
+            ],
+            "spell": [
+              "Letters before er",
+              "Ending er"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "helper",
+                "cue": "a class helper",
+                "part": [
+                  "help",
+                  "er",
+                  ""
+                ]
+              },
+              {
+                "word": "farmer",
+                "cue": "a farmer grows corn",
+                "part": [
+                  "farm",
+                  "er",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "painter",
+                "cue": "a painter at work",
+                "part": [
+                  "paint",
+                  "er",
+                  ""
+                ]
+              },
+              {
+                "word": "teacher",
+                "cue": "a music teacher",
+                "part": [
+                  "teach",
+                  "er",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F081.perfect": {
+          "title": "Perfect as a description or an action",
+          "watch": "Ask what perfect means in this line. Tap or point to the stronger beat. A description and an action put stress in different places.",
+          "modes": {
+            "read": "context"
+          },
+          "task": "grammar",
+          "fields": {
+            "read": [
+              "Stress in context",
+              "Meaning"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "perfect",
+                "cue": "This is a perfect fit.",
+                "part": [
+                  "p",
+                  "er",
+                  "fect"
+                ],
+                "line": "This is a perfect fit.",
+                "meaning": "description · stronger first beat"
+              },
+              {
+                "word": "perfect",
+                "cue": "We practice to perfect the routine.",
+                "part": [
+                  "p",
+                  "er",
+                  "fect"
+                ],
+                "line": "We practice to perfect the routine.",
+                "meaning": "action of improving · stronger second beat"
+              }
+            ],
+            "B": [
+              {
+                "word": "perfect",
+                "cue": "The team will perfect its design.",
+                "part": [
+                  "p",
+                  "er",
+                  "fect"
+                ],
+                "line": "The team will perfect its design.",
+                "meaning": "action of improving · stronger second beat"
+              },
+              {
+                "word": "perfect",
+                "cue": "It was a perfect day for a hike.",
+                "part": [
+                  "p",
+                  "er",
+                  "fect"
+                ],
+                "line": "It was a perfect day for a hike.",
+                "meaning": "description · stronger first beat"
+              }
+            ]
+          }
+        },
+        "F082.simple": {
+          "title": "Ir with one opening consonant",
+          "watch": "Use familiar words. Collect the complete attempt before isolating ir. Compare with a cluster only when the opening is secure.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "rhotic",
+          "fields": {
+            "read": [
+              "Local vowel",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel letter",
+              "Written r",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "bird",
+                "cue": "a bird in a tree",
+                "part": [
+                  "b",
+                  "ir",
+                  "d"
+                ]
+              },
+              {
+                "word": "dirt",
+                "cue": "dirt on the path",
+                "part": [
+                  "d",
+                  "ir",
+                  "t"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "firm",
+                "cue": "a firm grip",
+                "part": [
+                  "f",
+                  "ir",
+                  "m"
+                ]
+              },
+              {
+                "word": "girl",
+                "cue": "a girl on a bike",
+                "part": [
+                  "g",
+                  "ir",
+                  "l"
+                ]
+              }
+            ]
+          }
+        },
+        "F082.cluster": {
+          "title": "Ir after a blend",
+          "watch": "Record the initial cluster independently from the vowel. A change in the cluster alone leaves the vowel judgment intact.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "rhotic",
+          "fields": {
+            "read": [
+              "Local vowel",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel letter",
+              "Written r",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "skirt",
+                "cue": "a pleated skirt",
+                "part": [
+                  "sk",
+                  "ir",
+                  "t"
+                ]
+              },
+              {
+                "word": "twirl",
+                "cue": "twirl a ribbon",
+                "part": [
+                  "tw",
+                  "ir",
+                  "l"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "stir",
+                "cue": "stir the soup",
+                "part": [
+                  "st",
+                  "ir",
+                  ""
+                ]
+              },
+              {
+                "word": "smirk",
+                "cue": "a smirk on his face",
+                "part": [
+                  "sm",
+                  "ir",
+                  "k"
+                ]
+              }
+            ]
+          }
+        },
+        "F082.erIr": {
+          "title": "Dictate er and ir",
+          "watch": "State the meaning in the cue without showing letters. Judge the chosen vowel letters independently of other consonants.",
+          "modes": {
+            "spell": "compare"
+          },
+          "task": "choice",
+          "fields": {
+            "spell": [
+              "Spelling choice",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "germ",
+                "cue": "a tiny germ",
+                "part": [
+                  "g",
+                  "er",
+                  "m"
+                ]
+              },
+              {
+                "word": "shirt",
+                "cue": "a clean shirt",
+                "part": [
+                  "sh",
+                  "ir",
+                  "t"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "third",
+                "cue": "third in line",
+                "part": [
+                  "th",
+                  "ir",
+                  "d"
+                ]
+              },
+              {
+                "word": "verb",
+                "cue": "a verb in this sentence",
+                "part": [
+                  "v",
+                  "er",
+                  "b"
+                ]
+              }
+            ]
+          }
+        },
+        "F082.irUr": {
+          "title": "Dictate ir and ur",
+          "watch": "Separate each spelling decision. A similar vowel sound cannot settle the written choice.",
+          "modes": {
+            "spell": "compare"
+          },
+          "task": "choice",
+          "fields": {
+            "spell": [
+              "Spelling choice",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "first",
+                "cue": "first in line",
+                "part": [
+                  "f",
+                  "ir",
+                  "st"
+                ]
+              },
+              {
+                "word": "burn",
+                "cue": "a burn on the toast",
+                "part": [
+                  "b",
+                  "ur",
+                  "n"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "curl",
+                "cue": "a curl of hair",
+                "part": [
+                  "c",
+                  "ur",
+                  "l"
+                ]
+              },
+              {
+                "word": "birth",
+                "cue": "the birth of a calf",
+                "part": [
+                  "b",
+                  "ir",
+                  "th"
+                ]
+              }
+            ]
+          }
+        },
+        "F082.urEr": {
+          "title": "Dictate ur and er",
+          "watch": "Compare the spelling by meaning. Check a longer opening or ending on its own.",
+          "modes": {
+            "spell": "compare"
+          },
+          "task": "choice",
+          "fields": {
+            "spell": [
+              "Spelling choice",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "turn",
+                "cue": "turn the page",
+                "part": [
+                  "t",
+                  "ur",
+                  "n"
+                ]
+              },
+              {
+                "word": "stern",
+                "cue": "a stern look",
+                "part": [
+                  "st",
+                  "er",
+                  "n"
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "herd",
+                "cue": "a herd of cows",
+                "part": [
+                  "h",
+                  "er",
+                  "d"
+                ]
+              },
+              {
+                "word": "hurt",
+                "cue": "hurt a toe",
+                "part": [
+                  "h",
+                  "ur",
+                  "t"
+                ]
+              }
+            ]
+          }
+        },
+        "F084.air": {
+          "title": "Air in unrelated words",
+          "watch": "Give a clear meaning for spelling. After the first independent dictation, optionally try the related form. Keep the second family for a separate decision.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "family",
+          "fields": {
+            "read": [
+              "Local vowel",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "pair",
+                "cue": "a pair of shoes",
+                "part": [
+                  "p",
+                  "air",
+                  ""
+                ],
+                "related": {
+                  "word": "pairs",
+                  "cue": "two pairs of socks"
+                }
+              },
+              {
+                "word": "chair",
+                "cue": "a chair at the desk",
+                "part": [
+                  "ch",
+                  "air",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "stair",
+                "cue": "the top stair on the way up",
+                "part": [
+                  "st",
+                  "air",
+                  ""
+                ],
+                "related": {
+                  "word": "stairs",
+                  "cue": "climb the stairs"
+                }
+              },
+              {
+                "word": "fair",
+                "cue": "the county fair",
+                "part": [
+                  "f",
+                  "air",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F084.are": {
+          "title": "Are in unrelated words",
+          "watch": "Use the final three letters as the written focus. Give no model before the first attempt. Check the ending in a related word separately.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "family",
+          "fields": {
+            "read": [
+              "Local vowel",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "care",
+                "cue": "take care of a pet",
+                "part": [
+                  "c",
+                  "are",
+                  ""
+                ],
+                "related": {
+                  "word": "cares",
+                  "cue": "he cares for a pet"
+                }
+              },
+              {
+                "word": "share",
+                "cue": "share a snack",
+                "part": [
+                  "sh",
+                  "are",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "scare",
+                "cue": "scare a crow",
+                "part": [
+                  "sc",
+                  "are",
+                  ""
+                ],
+                "related": {
+                  "word": "scares",
+                  "cue": "the noise scares the birds"
+                }
+              },
+              {
+                "word": "bare",
+                "cue": "bare feet",
+                "part": [
+                  "b",
+                  "are",
+                  ""
+                ]
+              }
+            ]
+          }
+        },
+        "F084.ear": {
+          "title": "Ear with the vowel in hair",
+          "watch": "Confirm the spoken meaning in the local variety. Compare with a different ear reading only after this visit. Keep related spelling separate.",
+          "modes": {
+            "read": "word",
+            "spell": "word"
+          },
+          "task": "family",
+          "fields": {
+            "read": [
+              "Local vowel",
+              "Other sounds"
+            ],
+            "spell": [
+              "Vowel spelling",
+              "Other letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "bear",
+                "cue": "a brown bear",
+                "part": [
+                  "b",
+                  "ear",
+                  ""
+                ],
+                "related": {
+                  "word": "bears",
+                  "cue": "two bears at the river"
+                }
+              },
+              {
+                "word": "pear",
+                "cue": "a juicy pear",
+                "part": [
+                  "p",
+                  "ear",
+                  ""
+                ]
+              }
+            ],
+            "B": [
+              {
+                "word": "wear",
+                "cue": "wear a coat",
+                "part": [
+                  "w",
+                  "ear",
+                  ""
+                ],
+                "related": {
+                  "word": "wears",
+                  "cue": "she wears a hat"
+                }
+              },
+              {
+                "word": "swear",
+                "cue": "swear to tell the truth",
+                "part": [
+                  "sw",
+                  "ear",
+                  ""
+                ]
+              }
+            ]
+          }
+        }
+      }
     }
   }
 }

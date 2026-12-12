@@ -14,6 +14,44 @@ class EchoCourseTests(unittest.TestCase):
         self.course = echo_course.read_json(echo_course.DOC / "course.json")
         self.checks = echo_course.read_json(echo_course.DOC / "checks.json")
 
+    def validate_alternatives(self, bank):
+        roots = echo_course.MIXED_GROUPS["F077.families"].split()
+        echo_course.validate_alternatives(bank, roots, set())
+
+    def test_alternatives_preserve_meanings_and_features(self):
+        for key, edit, error in [
+                ("F070.retained", {"base": "to"}, "retained base"),
+                ("F070.place", {"explain": "At the end of the base."}, "position clue"),
+                ("F072.bow", {"meaning": "ribbon knot · vowel in snow"}, "context key"),
+                ("F076.read", {"cue": "I read it.", "line": "I read it."}, "context key"),
+                ("F081.perfect", {"meaning": "action · stronger second beat"}, "context key"),
+                ("F082.erIr", {"part": ["g", "e", "rm"]}, "reviewed spelling"),
+                ("F084.air", {"related": {"word": "bears", "cue": "two bears"}}, "related spelling"),
+                ("F084.are", {"related": {"word": "cares", "cue": "she cares for a girl"}}, "later word"),
+                ("F084.ear", {"cue": "the bear and a cowbell"}, "later word")]:
+            with self.subTest(key=key):
+                bank = copy.deepcopy(self.checks["focus"]["alternatives"])
+                bank["cards"][key]["forms"]["A"][0].update(edit)
+                with self.assertRaisesRegex(ValueError, error):
+                    self.validate_alternatives(bank)
+
+    def test_alternatives_keep_transfer_and_local_speech_separate(self):
+        for text, error in [("steaks", "Reserved ea"), ("convoy", "later word"), ("wears", "relative")]:
+            with self.subTest(text=text):
+                bank = copy.deepcopy(self.checks["focus"]["alternatives"])
+                bank["lessons"]["F076"]["line"] += " " + text
+                with self.assertRaisesRegex(ValueError, error):
+                    self.validate_alternatives(bank)
+        for key in ("F072.bow", "F076.read", "F081.perfect"):
+            bank = copy.deepcopy(self.checks["focus"]["alternatives"])
+            bank["cards"][key]["modes"]["spell"] = "pair"
+            with self.assertRaisesRegex(ValueError, "directions"):
+                self.validate_alternatives(bank)
+        bank = copy.deepcopy(self.checks["focus"]["alternatives"])
+        bank["cards"]["F078.afterW"]["fields"]["spell"] = ["Vowel letter", "Other letters"]
+        with self.assertRaisesRegex(ValueError, "written r"):
+            self.validate_alternatives(bank)
+
     def validate_vowel_section(self, bank, labels=()):
         roots = echo_course.MIXED_GROUPS["F077.families"].split()
         echo_course.validate_vowels(bank, roots, set(labels))

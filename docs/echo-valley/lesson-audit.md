@@ -197,7 +197,7 @@ Each row identifies one priority revision. Follow the [release criteria](roadmap
 
 | ID | Group and lesson | Decision | Finding and next check |
 | --- | --- | --- | --- |
-| F069 | V13 · Oi | Revise | Replace or explain the uncommon first dictation word loin. Keep oi separate from the added e in voice and choice. Use a new mixed contrast with F070. |
+| F069 | V13 · Oi | Revise | The original dictation starts with loin. Use F069.inside for a simpler frame and treat the earlier loin sample as observational. Keep oi separate from the added e in voice and choice. Use a new mixed contrast with F070. |
 | F070 | V13 · Oy | Revise | Ploy and soy require familiarity. Distinguish final oy from medial oy retained in a derived word. Ask for a position choice in coin versus toy before mixed dictation. |
 | F071 | V14 · Ou for the vowel in out | Extend | The targets consistently use ou as in out. Add ow alternatives and a second reading of ou in a fresh word, each scored separately. Compare F072 and F067. |
 | F072 | V14 · Ow for the vowel in cow | Extend | The words use ow as in cow. Keep monosyllable and longer-word work distinct. Contrast the sound with F062 and check the two meanings of bow in context. |
@@ -214,7 +214,7 @@ Each row identifies one priority revision. Follow the [release criteria](roadmap
 | F078 | V17 · Ar | Extend | Ar is stable across the core sample. Add a contrast with ordinary short a and a separate war case. Accept non-rhotic pronunciations and verify the written r. |
 | F079 | V17 · Or and its relatives | Hold | Only or is represented in the main bank. D32 has a single sample of four alternatives. Separate ore, oar, oor and our by word family and limit spelling claims to observed choices. |
 | F080 | V17 · War and wor | Hold | A uses wor and B uses war, including swarm and reward. Balance both contexts, use unrelated bases and separate the pronunciation from recall of the written spelling. |
-| F081 | V18 · Er | Revise | Serve and perfect add final e or stress ambiguity. Give part-of-speech context and check stressed er against the weak ending in a separate activity. |
+| F081 | V18 · Er | Revise | Serve and perfect add final e or stress ambiguity. Use F081.perfect for the adjective and verb. Keep the isolated word observational. Compare stressed er and the weak ending independently. |
 | F082 | V18 · Ir | Revise | Girth and twirl mix uncommon vocabulary and initial clusters. Check the vowel alone if needed. Include spelling decisions across er, ir and ur with known meanings. |
 | F083 | V18 · Ur and ear | Hold | All eight targets have ur. Ear in learn requires distinct items beyond D33. Add the near and bear contrasts only after the intended reading is stable. |
 | F084 | V19 · Air, are and ear | Revise | Air, are and ear appear unevenly. Use a word-specific key where they coincide in speech. Confirm the spelling with a new related word, then with a different family. |
@@ -294,7 +294,7 @@ The 55 contrast cards each offer one dictated and one read response per form. A 
 | D20–D23 | Accept grey/gray for the intended variety. D21 combines key and longer final ey words. D22 buyer and buying reveal the same base as buy. D23 includes dough, also in D30. Tag family and exposure. |
 | D24–D27 | New and newt depend on glide production. Move/remove share a base. D26 contains both u and ull. D27 repeats flood and blood inside compounds. Distinguish changed contexts from unseen bases. |
 | D28–D30 | D28 covers aw but needs a contrasting au task. D29 mixes qu with vowel and r effects. D30 has four different ough readings. Teach and verify each family before comparing. |
-| D31 | All four responses are spelled read. Use two sentences with explicit tense for a meaning and pronunciation contrast. Retire this card from independent spelling transfer and never infer decoding from the visible form alone. |
+| D31 | All four responses are spelled read. F076.read now supplies two time-marked sentences per form. The original text is historical. Retire this card from independent spelling transfer and never infer decoding from the visible form alone. |
 | D32–D36 | D32 has four spellings before r. D33 and D34 separate ear readings but bear repeats across forms. D35 involves ure variation. D36 probes four weak-vowel examples. Match stress, position and spelling decision on a second item. |
 | D37–D40 | D37 changes from closed to open beginnings between forms. D38 switches from quiet s in writing to voiced s in reading. D39 soften can add silent t. D40 overlaps D19. Build corresponding read and spell items with a base supplied separately. |
 | D41–D43 | D41 retains y for different reasons. D42 repeats tying. D43 includes offered and listening, where stress and silent letters may affect interpretation. Require the learner to build the base and explain what changed. |
@@ -315,7 +315,7 @@ Reviewed the 96 strings and helper anchors in all 24 sets. Treat these as candid
 | F030–032 | Test the final written team as one spelling. A plausible reading does not show that the learner could choose ck, tch or dge in dictation. |
 | F043–045 | Compare with a closed counterpart, allow a plausible alternative for ambiguous strings such as *vome* and reserve new stems for recheck. |
 | F050, F053, F058, F061 | Review *baim/vaim*, repeated ight/igh endings and repeated oat/oam analogies. Avoid feedback between a label and a near twin. Vary position or onset while keeping the target pronounceable. |
-| F069, F078, F089 | Replace *noil*. Accept local r. For F089 the anchors describe approximate parts. Do not force one stress, vowel reduction or syllable division. |
+| F069, F078, F089 | The fieldbook omits *noil* from the old F069 labels. Avoid comparing totals across these unequal lists. Accept local r. For F089 the anchors describe approximate parts. Do not force one stress, vowel reduction or syllable division. |
 
 The other 101 word lessons lack this optional task. Add it selectively for predictable mappings, with alternative pronunciations and educator review. Use real contextualized words for ambiguous spellings, meaning-dependent choices and lexical exceptions.
 

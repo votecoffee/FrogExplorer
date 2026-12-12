@@ -222,12 +222,36 @@ def focused_overlap(focus, targets, pools):
     vowels["reserved_families"] = {root: sorted(w for w in material if root in w) for root in families}
     vowels["invented_labels"] = sorted(w for w, refs in vowels["prompts"].items()
                                         if any(ref.startswith("F058.sign.") for ref in refs))
+    bank = focus["alternatives"]
+    alternatives = paired_inventory(bank, targets, prompts, play["possible_print"], first["prompts"], pools)
+    for name, earlier in (("consonants", consonants), ("vowels", vowels)):
+        alternatives["in_" + name] = {w: earlier["prompts"][w] for w in alternatives["prompts"]
+                                       if w in earlier["prompts"]}
+        alternatives["in_" + name + "_teaching"] = {
+            code: sorted(words(" ".join(lesson.values())) & alternatives["prompts"].keys())
+            for code, lesson in focus[name]["lessons"].items()
+        }
+    alternatives["later_in_instruction"] = {
+        w: refs for w, refs in alternatives["in_instruction"].items()
+        if any(".B." in x for x in alternatives["prompts"][w])
+    }
+    material = words(json.dumps(bank, ensure_ascii=False))
+    alternatives["reserved_families"] = {root: sorted(w for w in material if root in w) for root in families}
+    relatives = {item["related"]["word"]: item["word"] for card in bank["cards"].values()
+                 for pair in card["forms"].values() for item in pair if "related" in item}
+    alternatives["related_to_base"] = relatives
+    alternatives["related_in_core"] = {w: targets[w] for w in relatives if w in targets}
+    alternatives["related_in_earlier_pools"] = {k: sorted(relatives.keys() & p) for k, p in pools.items()}
+    alternatives["retained_bases"] = {x["word"]: x["base"]
+                                       for pair in bank["cards"]["F070.retained"]["forms"].values()
+                                       for x in pair}
     return {
         "subject_visit_map": linked,
         "shared_play": play,
         "first_steps": first,
         "consonants": consonants,
         "vowels": vowels,
+        "alternatives": alternatives,
         "private_review_targets": dict(review_targets),
         "comparison_words": dict(sorted(comparisons.items())),
         "shared_comparison_words": sorted(w for w, refs in comparisons.items() if len(refs) > 1),

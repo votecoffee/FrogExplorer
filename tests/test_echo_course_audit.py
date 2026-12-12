@@ -36,11 +36,33 @@ class PhonicsAuditTests(unittest.TestCase):
         self.assertEqual(set(cards["lessons"]), set((rows[2][2] + rows[2][3]).split()))
         vowels = self.report["focus"]["vowels"]
         self.assertEqual(set(vowels["lessons"]), set((rows[3][2] + rows[3][3]).split()))
-        self.assertEqual([sum(len(row[i].split()) for row in rows[4:]) for i in (2, 3)], [24, 6])
+        alternatives = self.report["focus"]["alternatives"]
+        self.assertEqual(set(alternatives["lessons"]), set((rows[4][2] + rows[4][3]).split()))
+        self.assertEqual([sum(len(row[i].split()) for row in rows[5:]) for i in (2, 3)], [18, 3])
         for i, category in [(2, "Revise"), (3, "Extend")]:
             planned = [lesson for row in rows for lesson in row[i].split()]
             original = re.findall(r"^\| (\w+) \| [^|]+ \| " + category + r" \|", self.register, re.MULTILINE)
             self.assertCountEqual(planned, original)
+
+    def test_alternating_vowels_context_and_family_reuse(self):
+        cards = self.report["focus"]["alternatives"]
+        self.assertEqual((len(cards["lessons"]), len(cards["cards"]), len(cards["prompts"])), (9, 35, 131))
+        self.assertEqual({w: len(refs) for w, refs in cards["prompts"].items() if len(refs) > 1},
+                         {"bow": 4, "read": 4, "perfect": 4})
+        self.assertEqual(cards["later_in_instruction"], {})
+        self.assertEqual(cards["in_other_print_or_comparisons"], {})
+        self.assertEqual(cards["reserved_families"], {"great": [], "steak": [], "break": []})
+        self.assertEqual(cards["by_direction"], {"read.pair": 6, "read.word": 16, "read.context": 3,
+                                                 "read.compare": 5, "spell.compare": 6, "spell.word": 22})
+        self.assertEqual([len(cards[k]) for k in ("in_core", "in_paired_checks", "in_play_print",
+                                                  "in_first_steps", "in_instruction")], [48, 9, 3, 0, 31])
+        self.assertEqual(len(cards["in_earlier_pools"]["other routes combined"]), 67)
+        self.assertEqual(set(cards["in_consonants"]), {"cat", "weather"})
+        self.assertEqual(set(cards["in_vowels"]), {"bread", "grow", "head", "snow"})
+        self.assertEqual(cards["related_to_base"], {x + "s": x for x in "pair stair care scare bear wear".split()})
+        self.assertEqual(cards["related_in_core"], {"stairs": "F084.A.read.0"})
+        self.assertEqual(cards["retained_bases"], {"boys": "boy", "enjoying": "enjoy",
+                                                   "annoyed": "annoy", "toys": "toy"})
 
     def test_vowel_positions_and_exposure(self):
         cards = self.report["focus"]["vowels"]
