@@ -44,6 +44,7 @@ const PondWildlife = preload("res://scripts/pond_wildlife.gd")
 const WoodlandVegetation = preload("res://scripts/woodland_vegetation.gd")
 const WoodlandExpansion = preload("res://scripts/woodland_expansion.gd")
 const WoodlandCreek = preload("res://scripts/woodland_creek.gd")
+const WoodlandWetlands = preload("res://scripts/woodland_wetlands.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
 const PondFrogLife = preload("res://scripts/pond_frog_life.gd")
@@ -83,6 +84,7 @@ var flight_ceiling=120.0
 var pond_water_enabled=false
 var pond_material:ShaderMaterial
 var lake_material:ShaderMaterial
+var wetland_material:ShaderMaterial
 var pond_reflection: ReflectionProbe
 var pond_tracks:Dictionary={}
 var pond_ripples:Array[Dictionary]=[]
@@ -169,6 +171,9 @@ func water_level_at(x:float,z:float)->float:
   var bed: Transform3D = _woodland_surface.call(point)
   if bed.origin.y<level:
    return offset.y+level
+ if WoodlandWetlands.contains_surface(point):
+  var floor: Transform3D = _woodland_surface.call(point)
+  return offset.y+WATER if floor.origin.y<WATER else -INF
  if (point/POND).length_squared()>=1.0 and WoodlandExpansion.lake_radius(point)>=1.11:return -INF
  return offset.y+WATER if ground_height(point.x,point.y)<WATER else -INF
 
@@ -237,6 +242,9 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  if clearing_material is ShaderMaterial:
   expansion.floor_material = clearing_material.duplicate()
   expansion.floor_material.set_shader_parameter("exterior_tile",true)
+  expansion.floor_material.set_shader_parameter("wetland_trail",PackedVector2Array(WoodlandWetlands.TRAIL))
+  var plot := WoodlandWetlands.AREA
+  expansion.floor_material.set_shader_parameter("wetland_region",Vector4(plot.position.x,plot.position.y,plot.end.x,plot.end.y))
  if foreground_bark is ShaderMaterial:
   expansion.bark_color = foreground_bark.get_shader_parameter("bark_color")
   expansion.bark_normal = foreground_bark.get_shader_parameter("bark_normal")
@@ -244,6 +252,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  add_child(expansion)
  fungi.bake()
  lake_wildlife = expansion.lake_wildlife
+ wetland_material = expansion.wetlands.water_material
  _large_lake()
  expansion.add_aquatic_plants(_pond_shoreline,water_level_at,POND_REFLECTION_SOURCES)
  expansion.add_riparian_plants(water_level_at)
@@ -564,7 +573,8 @@ func _large_lake() -> void:
  var inlet := mouth-center
  lake_material.set_shader_parameter("creek_inlet",Vector4(inlet.x,inlet.y,stream_heading.x,stream_heading.y))
  lake_material.set_shader_parameter("depth_range",WoodlandExpansion.LAKE_DEPTH)
- lake_material.set_shader_parameter("bed_depth",_pond_depth_texture(center,extent,WoodlandExpansion.LAKE_DEPTH,Vector2i(256,216)))
+ var lake_bounds := func(point: Vector2) -> bool: return WoodlandExpansion.lake_radius(point)<1.11
+ lake_material.set_shader_parameter("bed_depth",_pond_depth_texture(center,extent,WoodlandExpansion.LAKE_DEPTH,Vector2i(256,216),lake_bounds))
  lake_material.set_shader_parameter("shallow_color",Color(.24,.33,.26))
  lake_material.set_shader_parameter("deep_color",Color(.063,.14,.17))
  var lake: MeshInstance3D = mesh_instance(plane,lake_material,Vector3(center.x,.004,center.y))
@@ -578,13 +588,16 @@ func _large_lake() -> void:
  reflection.intensity = .88
  add_child(reflection)
 
-func _pond_depth_texture(center := Vector2.ZERO, extent := POND, depth_range := POND_DEPTH_RANGE, resolution := POND_DEPTH_MAP_SIZE) -> ImageTexture:
+func _pond_depth_texture(center := Vector2.ZERO, extent := POND, depth_range := POND_DEPTH_RANGE,
+                        resolution := POND_DEPTH_MAP_SIZE, bounds := Callable()) -> ImageTexture:
  # Sample bathymetry in pond-local coordinates so it follows a moved pond.
  var image := Image.create_empty(resolution.x, resolution.y, false, Image.FORMAT_R8)
  for row in resolution.y:
   var z := center.y + ((float(row) + .5) / resolution.y * 2.0 - 1.0) * extent.y
   for column in resolution.x:
    var x := center.x + ((float(column) + .5) / resolution.x * 2.0 - 1.0) * extent.x
+   if bounds.is_valid() and not bounds.call(Vector2(x,z)):
+    continue
    var bed: float = ground_height(x,z)
    if depth_range==POND_DEPTH_RANGE or absf(bed-WATER)<1.4:
     # Near shore, follow the same terrain triangles used for collision.
@@ -775,6 +788,9 @@ func update_pond_ripples(players:Array[Dictionary],delta:float):
  if lake_material:
   lake_material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
   if not pond_ripples.is_empty():lake_material.set_shader_parameter("pond_ripples",shader_ripples)
+ if wetland_material:
+  wetland_material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
+  if not pond_ripples.is_empty():wetland_material.set_shader_parameter("pond_ripples",shader_ripples)
 
 func _swim_wake_step(frog,depth:float,previous_phase:float):
  if depth>=.18:return

@@ -17,6 +17,11 @@
 - The trail has a shallow worn tread that cuts into the uphill side of the
   lake approach. Flat stone chips sit in the packed soil, and leaf litter
   and short Pennsylvania sedge collect along the shoulders.
+- A signed spur past the Great Oak reaches Woodland Marsh and Maple Swamp.
+  Dense cattails and bulrushes shelter one edge of the open pool. Marsh
+  marigolds grow on the muddy banks, and black willows stand in the shallows. A shallow channel
+  connects it to wooded pools, raised root mounds, and fallen logs. Green and
+  purple-striped Jack-in-the-pulpit grows on the damp swamp floor.
 - Pennsylvania sedge forms broken drifts on the lake slopes. Christmas
   ferns gather in sheltered pockets, and lowbush blueberry grows on drier
   shoulders. Soil darkens under the plants, trunk bases meet the downhill
@@ -71,5 +76,15 @@
 
 ## Planned work
 
+- [ ] Add a sphagnum bog pocket for purple pitcher plant and round-leaved
+  sundew, drawing on [Moss Lake Preserve](https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/central-moss-lake/).
+- [ ] Use the marl fens and cedar swamps of [Bergen Swamp](https://www.wnyprism.org/field-notes-2023-bergen-swamp/)
+  as references for an orchid habitat. Place showy lady's slipper on rich
+  fen margins and ram's-head lady's slipper on cool, shaded cedar ground.
+- [ ] Add more native trilliums to the spring woodland and place harebell on
+  exposed gorge ledges.
+- [ ] Grow [black chokeberry](https://woodyplants.cals.cornell.edu/plant/29)
+  along the wet shrub margin and [Allegheny vine](https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=233500029)
+  on deadwood at the sheltered woodland edge.
 - [ ] Confirm the hollow trunk's source and license before including it in
   a shared build.

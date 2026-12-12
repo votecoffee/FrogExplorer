@@ -7,6 +7,7 @@ const Plants = preload("res://scripts/woodland_plants.gd")
 const WaterLily = preload("res://scripts/woodland_water_lily.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
 const Creek = preload("res://scripts/woodland_creek.gd")
+const Wetlands = preload("res://scripts/woodland_wetlands.gd")
 const GroundCover = preload("res://scripts/woodland_ground_cover.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
@@ -73,7 +74,8 @@ const SAPLING_PLOTS := {
  Trees.BEECH:[Vector2(-7.8,4.5),Vector2(11.7,1.9),Vector2(18.9,-13.8),Vector2(27.1,-17.0),Vector2(50.2,-49.4)],
  Trees.HEMLOCK:[Vector2(-8.8,-4.5),Vector2(13.0,-15.6),Vector2(26.8,-11.5),Vector2(42.6,-30.9)],
  Trees.BIRCH:[Vector2(-7.6,.6),Vector2(10.1,4.3),Vector2(22.1,-.4),Vector2(41.4,-4.7),Vector2(56.0,6.0)],
- Trees.MAPLE:[Vector2(-6.9,-1.8),Vector2(18.9,-.9),Vector2(32.1,-6.5),Vector2(37.6,-11.7),Vector2(81.6,-10.1)]
+ Trees.MAPLE:[Vector2(-6.9,-1.8),Vector2(18.9,-.9),Vector2(32.1,-6.5),Vector2(37.6,-11.7),Vector2(81.6,-10.1),
+  Vector2(14.5,-21.4),Vector2(21.4,-19.8)]
 }
 
 var ground_at: Callable
@@ -90,6 +92,7 @@ var deadwood_bark: Material
 var rng := RandomNumberGenerator.new()
 var litter_sites: Array[Dictionary] = []
 var lake_wildlife: LakeWildlife
+var wetlands: Wetlands
 
 static func lake_radius(point: Vector2) -> float:
  var relative := (point - LAKE_CENTER) / LAKE_RADII
@@ -126,7 +129,7 @@ static func height_at(x: float, z: float) -> float:
  if basin<1.12:
   var bed := -6.4*(1.0-smoothstep(.14,.84,basin))-.72*(1.0-smoothstep(.73,1.06,basin))
   dry = lerpf(bed,dry,smoothstep(.94,1.10,basin))
- return Creek.carve(point,dry-trail_cut(point,across))
+ return Wetlands.terrain_height(point,Creek.carve(point,dry-trail_cut(point,across)))
 
 static func _knoll(point: Vector2, center: Vector2, spread: Vector2, rise: float) -> float:
  return rise*(1.0-smoothstep(0.0,1.0,((point-center)/spread).length_squared()))
@@ -190,6 +193,7 @@ func _ready() -> void:
  _creek()
  _understory()
  _trail_margins()
+ _wetlands()
  _lake_ground_cover()
  var log_paths := _fallen_wood()
  Deadwood.add_hollow_trunk(self,terrain_pose(Vector2(26.5,-8.6)).origin,2.95)
@@ -211,6 +215,8 @@ func _ready() -> void:
  _mist()
  _add_sign(Vector2(5.4, 1.9), "Great Oak  •  Woodland Lake\nNortheast  ↗")
  _add_sign(Vector2(22.5, -8.2), "Great Oak  •  Woodland Lake\nFollow the shore trail  →")
+ _add_sign(Vector2(28.92,-13.43), "Marsh & Maple Swamp\nFollow the narrow trail")
+ _add_sign(Vector2(27.94,-22.13), "Woodland Marsh\nMaple Swamp  •  Beyond the reeds")
  lake_wildlife = LakeWildlife.new()
  lake_wildlife.name = "LakeWildlife"
  lake_wildlife.position = Vector3(LAKE_CENTER.x, 0, LAKE_CENTER.y)
@@ -219,7 +225,7 @@ func _ready() -> void:
  add_child(lake_wildlife)
 
 static func _terrain_steps(area: Rect2) -> int:
- if area.intersects(Creek.REACH):
+ if area.intersects(Creek.REACH) or area.intersects(Wetlands.AREA):
   return 80
  var lake_bounds := Rect2(LAKE_CENTER-LAKE_EXTENT,LAKE_EXTENT*2.0).grow(4.0)
  return STEPS*2 if lake_bounds.intersects(area) else STEPS
@@ -264,6 +270,7 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
  var indices := PackedInt32Array()
  var area := Rect2(corner,Vector2.ONE*TILE_SIZE)
  var creek_tile := area.intersects(Creek.REACH)
+ var wetland_tile := area.intersects(Wetlands.AREA)
  var fans := PackedVector4Array()
  for site: Vector4 in OUTCROP_SITES:
   var origin := Vector2(site.x,site.y)
@@ -289,6 +296,7 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
      # Negative density marks dry talus and positive density marks creek gravel.
      mask.y = -_talus_soil(point,fans)
     ground_masks.append(mask)
+   var wetland_mask := Wetlands.sediment(point,elevation) if wetland_tile else Vector2.ZERO
    if use_fallback:
     var variation := .5+.5*sin(point.x*.413)*cos(point.y*.347)
     var grass := Color(.24,.35,.17).lerp(Color(.53,.62,.37),variation)
@@ -296,11 +304,11 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
     var color := bank.lerp(grass,smoothstep(.08,.62,elevation))
     if Rect2(4,-22,36,26).has_point(point):
      color = color.lerp(bank,1.0-smoothstep(.60,1.8,trail_distance(point)))
-    colors.append(color)
-   elif creek_tile:
+    colors.append(color.lerp(Color(.20,.16,.099),wetland_mask.x))
+   elif creek_tile or wetland_tile:
     # Creek floor shading needs the local waterline at each vertex on the sloping bed.
     var depth := Creek.grade(point.x)-elevation
-    colors.append(Color(clampf(.5+depth,0.0,1.0),0.0,0.0))
+    colors.append(Color(clampf(.5+depth,0.0,1.0),wetland_mask.x,wetland_mask.y))
    if row < steps and column < steps:
     var a := row * side + column
     indices.append_array(PackedInt32Array([a, a + 1, a + side, a + 1, a + side + 1, a + side]))
@@ -322,6 +330,8 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
  tile.position = Vector3(corner.x, 0, corner.y)
  if (corner+Vector2.ONE*TILE_HALF).distance_to(LAKE_CENTER)<88.0:
   tile.layers |= LAKE_REFLECTION_SOURCES
+ if wetland_tile:
+  tile.layers |= Wetlands.REFLECTION_SOURCES
  parent.add_child(tile)
  tile.create_trimesh_collision()
 
@@ -364,7 +374,9 @@ func _forest() -> void:
      continue
     var species := _grove_species(shore,rng.randf())
     var tree := _tree_placement(point,species)
-    if Creek.bank_distance(point)<1.42:
+    if Creek.bank_distance(point)<1.42 or Wetlands.contains_surface(point):
+     continue
+    if Wetlands.path_distance(point)<1.67:
      continue
     batches[species].append(tree)
     if index%2==0 and (point.distance_squared_to(LAKE_CENTER)<43.0*43.0 or trail_distance(point)<8.0):
@@ -427,6 +439,8 @@ func sapling_placements() -> Dictionary:
     if bed.origin.y<grade+.16 or bed.basis.y.y<.78 or Creek.bank_distance(point)<1.53:
      continue
     if trail_distance(point)<2.25 or point.distance_squared_to(OAK_POINT)<4.55*4.55:
+     continue
+    if Wetlands.path_distance(point)<1.46 or Wetlands.contains_surface(point):
      continue
     if occupied.any(func(sapling: Vector2) -> bool: return sapling.distance_squared_to(point)<.68*.68):
      continue
@@ -933,6 +947,18 @@ func _spring_margin_plants(spring: Node3D) -> void:
   for batch in Plants.planting_batches(species,poses,palette):
    _batch(spring,batch.label,batch.mesh,batch.poses,species)
 
+func _wetlands() -> void:
+ wetlands = Wetlands.new()
+ wetlands.name = "WoodlandWetlands"
+ wetlands.terrain_at = terrain_pose
+ wetlands.batch_at = _batch
+ wetlands.canopy_material = canopy_material
+ wetlands.deadwood_bark = deadwood_bark
+ wetlands.bark_color = bark_color
+ wetlands.bark_normal = bark_normal
+ wetlands.bark_moss = bark_moss
+ add_child(wetlands)
+
 func _trail_margins() -> void:
  var track := Node3D.new()
  track.name = "TrailMargins"
@@ -1172,7 +1198,12 @@ func _understory() -> void:
   clusters[species] = wetland[species]
  var leaves := Plants.material()
  for species: StringName in Plants.SPECIES:
-  for sample in Plants.planting_batches(species,clusters[species],leaves):
+  var stand: Array = clusters[species]
+  if species not in wetland:
+   stand = stand.filter(func(plant: Transform3D) -> bool:
+    var point := Vector2(plant.origin.x,plant.origin.z)
+    return not Wetlands.contains_surface(point) and Wetlands.path_distance(point)>.98)
+  for sample in Plants.planting_batches(species,stand,leaves):
    var batch := _batch(group,sample.label,sample.mesh,sample.poses,species)
    if species in wetland:
     batch.layers |= LAKE_REFLECTION_SOURCES

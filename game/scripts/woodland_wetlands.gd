@@ -1,0 +1,365 @@
+extends Node3D
+
+const Trees = preload("res://scripts/woodland_trees.gd")
+const Forms = preload("res://scripts/woodland_forms.gd")
+const Plants = preload("res://scripts/woodland_plants.gd")
+const Deadwood = preload("res://scripts/woodland_deadwood.gd")
+
+const AREA := Rect2(4.0,-40.9,29.8,22.0)
+const MARSH := Vector2(25.0,-27.55)
+const SWAMP := Vector2(13.65,-32.1)
+const CHANNEL := Vector2(19.46,-30.15)
+const REED_BED := Vector2(24.93,-24.55)
+const MARSH_RADII := Vector2(6.65,5.0)
+const SWAMP_RADII := Vector2(7.05,5.85)
+const TRAIL := [Vector2(28.0,-12.93),Vector2(28.68,-16.75),Vector2(28.54,-20.24),Vector2(27.12,-22.90)]
+const TRAIL_HEIGHTS := [1.51,1.43,.99,.27]
+const TRAIL_REGION := Rect2(25.4,-24.6,5.6,13.8)
+const WATER_DEPTH_RANGE := .80
+const WAVE_SCALE := .72
+const REFLECTION_SOURCES := 1 << 12
+const REFLECTION_WATER := 1 << 11
+
+# Tree locations and the radius and rise of their root mounds.
+const ROOT_MOUNDS := [
+ Vector4(10.16,-30.04,1.05,.59), Vector4(12.42,-29.25,1.14,.64),
+ Vector4(15.31,-29.63,.98,.58), Vector4(16.74,-32.46,1.14,.64),
+ Vector4(14.66,-33.83,1.17,.66), Vector4(10.68,-34.82,1.12,.60),
+ Vector4(13.17,-36.25,1.15,.62), Vector4(18.33,-33.62,1.03,.55),
+ Vector4(9.10,-32.75,1.04,.55)
+]
+const FLOODED_WILLOWS := [Vector2(21.65,-28.82),Vector2(26.47,-30.65)]
+
+var terrain_at: Callable
+var batch_at: Callable
+var water_material: ShaderMaterial
+var canopy_material: Material
+var deadwood_bark: Material
+var bark_color: Texture2D
+var bark_normal: Texture2D
+var bark_moss: Texture2D
+
+static func _outline(point: Vector2, center: Vector2, radii: Vector2, tilt: float, phase: float) -> float:
+ var delta := (point-center).rotated(-tilt)/radii
+ var angle := delta.angle()
+ return delta.length()/(1.0+.085*sin(3.0*angle+phase)+.053*cos(5.0*angle-phase))
+
+static func basins(point: Vector2) -> Vector3:
+ return Vector3(_outline(point,MARSH,MARSH_RADII,.20,.60),
+  _outline(point,SWAMP,SWAMP_RADII,-.29,2.27),
+  _outline(point,CHANNEL,Vector2(4.35,1.98),.43,3.35))
+
+static func _nearest(basin: Vector3) -> float:
+ return minf(basin.x,minf(basin.y,basin.z))
+
+static func contains_surface(point: Vector2) -> bool:
+ return AREA.has_point(point) and _nearest(basins(point))<1.10
+
+static func path_distance(point: Vector2) -> float:
+ if not TRAIL_REGION.has_point(point):
+  return INF
+ var distance := INF
+ for index in range(1,TRAIL.size()):
+  var projected := Geometry2D.get_closest_point_to_segment(point,TRAIL[index-1],TRAIL[index])
+  distance = minf(distance,point.distance_squared_to(projected))
+ return sqrt(distance)
+
+static func terrain_height(point: Vector2, height: float) -> float:
+ return _approach_height(point,_basin_height(point,height))
+
+static func _approach_height(point: Vector2, height: float) -> float:
+ if not TRAIL_REGION.has_point(point):
+  return height
+ var distance := INF
+ var grade := height
+ for index in range(1,TRAIL.size()):
+  var a: Vector2 = TRAIL[index-1]
+  var b: Vector2 = TRAIL[index]
+  var tangent := b-a
+  var along := clampf((point-a).dot(tangent)/tangent.length_squared(),0.0,1.0)
+  var offset := point-a-tangent*along
+  if offset.length_squared()<distance:
+   distance = offset.length_squared()
+   grade = lerpf(TRAIL_HEIGHTS[index-1],TRAIL_HEIGHTS[index],along)+offset.dot(tangent.normalized().orthogonal())*.073
+ var entry := smoothstep(13.12,14.65,-point.y)
+ var finish := 1.0-smoothstep(22.95,23.9,-point.y)
+ return lerpf(height,grade,entry*finish*(1.0-smoothstep(.46,1.55,sqrt(distance))))
+
+static func _basin_height(point: Vector2, height: float) -> float:
+ if not AREA.has_point(point):
+  return height
+ var basin := basins(point)
+ var near := _nearest(basin)
+ if near>1.39:
+  return height
+ var marsh_bed := -.63+.92*smoothstep(.27,1.10,basin.x)
+ var swamp_bed := -.36+.67*smoothstep(.27,1.10,basin.y)
+ var connector := -.26+.58*smoothstep(.22,1.09,basin.z)
+ var bed := minf(marsh_bed,minf(swamp_bed,connector))
+ bed += .038*sin(point.x*1.97+point.y*1.36)+.024*cos(point.x*3.85-point.y*.93)
+ if basin.y<1.24:
+  for mound: Vector4 in ROOT_MOUNDS:
+   var radius := point.distance_to(Vector2(mound.x,mound.y))/mound.z
+   bed += mound.w*(1.0-smoothstep(.13,1.0,radius))
+ return lerpf(bed,height,smoothstep(1.09,1.39,near))
+
+static func sediment(point: Vector2, elevation: float) -> Vector2:
+ if not AREA.has_point(point):
+  return Vector2.ZERO
+ var basin := basins(point)
+ var wet := (1.0-smoothstep(.85,1.20,_nearest(basin)))*(1.0-smoothstep(.07,.40,elevation))
+ var wooded := 1.0-smoothstep(.65,1.37,basin.y)
+ return Vector2(wet,wooded*wet)
+
+func _ready() -> void:
+ _water()
+ var meadow := Node3D.new()
+ meadow.name = "OpenMarsh"
+ add_child(meadow)
+ var woods := Node3D.new()
+ woods.name = "MapleSwamp"
+ add_child(woods)
+ _plant_wetlands(meadow,woods)
+ var root_sites: Array[Vector2] = []
+ for mound: Vector4 in ROOT_MOUNDS:
+  root_sites.append(Vector2(mound.x,mound.y))
+ _wetland_trees(woods,root_sites)
+ _wetland_trees(meadow,FLOODED_WILLOWS,true)
+ _swamp_deadwood(woods)
+
+func _water() -> void:
+ var extent := AREA.size*.5
+ var center := AREA.get_center()
+ var sheet := PlaneMesh.new()
+ sheet.size = AREA.size
+ sheet.subdivide_width = 64
+ sheet.subdivide_depth = 46
+ var surface := MeshInstance3D.new()
+ surface.name = "WetlandSurface"
+ surface.mesh = sheet
+ surface.position = Vector3(center.x,.002,center.y)
+ surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ water_material = ShaderMaterial.new()
+ water_material.shader = preload("res://shaders/water.gdshader")
+ water_material.set_shader_parameter("bed_depth",_depth_texture())
+ water_material.set_shader_parameter("pond_half_extent",extent)
+ water_material.set_shader_parameter("ripple_origin",center)
+ water_material.set_shader_parameter("depth_range",WATER_DEPTH_RANGE)
+ water_material.set_shader_parameter("wave_scale",WAVE_SCALE)
+ water_material.set_shader_parameter("wind_strength",.37)
+ water_material.set_shader_parameter("shallow_color",Color(.32,.36,.23))
+ water_material.set_shader_parameter("deep_color",Color(.14,.21,.15))
+ water_material.set_shader_parameter("absorption_strength",1.23)
+ surface.material_override = water_material
+ add_child(surface)
+ var reflection := ReflectionProbe.new()
+ reflection.name = "WetlandReflection"
+ reflection.position = Vector3(center.x,.26,center.y)
+ reflection.size = Vector3(AREA.size.x+2.0,3.6,AREA.size.y+2.0)
+ reflection.box_projection = true
+ reflection.update_mode = ReflectionProbe.UPDATE_ONCE
+ reflection.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+ reflection.cull_mask = REFLECTION_SOURCES
+ reflection.reflection_mask = REFLECTION_WATER
+ reflection.max_distance = 40.0
+ reflection.intensity = .70
+ surface.layers |= REFLECTION_WATER
+ add_child(reflection)
+
+func _depth_texture() -> ImageTexture:
+ const RESOLUTION := Vector2i(156,116)
+ var texture := Image.create_empty(RESOLUTION.x,RESOLUTION.y,false,Image.FORMAT_R8)
+ for row in RESOLUTION.y:
+  for column in RESOLUTION.x:
+   var point := AREA.position+(Vector2(column,row)+Vector2.ONE*.5)/Vector2(RESOLUTION)*AREA.size
+   if not contains_surface(point):
+    continue
+   var floor: Transform3D = terrain_at.call(point)
+   texture.set_pixel(column,row,Color(sqrt(clampf(-floor.origin.y/WATER_DEPTH_RANGE,0.0,1.0)),0,0))
+ return ImageTexture.create_from_image(texture)
+
+func planting_layout() -> Dictionary:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 64197
+ var marsh := {}
+ var swamp := {}
+ var marsh_occupied := PackedVector2Array()
+ var swamp_occupied := PackedVector2Array()
+ var reeds := _reed_layout(marsh_occupied)
+ # Inner pool bulrush, cattail belts, and lower sedges and irises on the shoreline.
+ for species: StringName in [Plants.BULRUSH,Plants.CATTAIL,Plants.WATER_PLANTAIN,Plants.SEDGE,Plants.IRIS,Plants.MARIGOLD]:
+  var band := Vector2(-.49,-.14)
+  var count := 350
+  match species:
+   Plants.CATTAIL:
+    band = Vector2(-.32,-.034)
+    count = 390
+   Plants.WATER_PLANTAIN:
+    band = Vector2(-.14,-.036)
+    count = 195
+   Plants.SEDGE:
+    band = Vector2(-.076,.112)
+    count = 220
+   Plants.IRIS:
+    band = Vector2(.020,.17)
+    count = 168
+   Plants.MARIGOLD:
+    band = Vector2(.014,.19)
+    count = 160
+  var poses: Array[Transform3D] = []
+  var phase := rng.randf_range(0.0,TAU)
+  for sample in count:
+   var angle := rng.randf_range(0.0,TAU)
+   if sin(5.0*angle+phase)+.54*cos(9.0*angle-phase)<-.25:
+    continue
+   var drift := rng.randf_range(.52,1.11)
+   var point := MARSH+(Vector2.from_angle(angle)*MARSH_RADII*drift).rotated(.20)
+   if point.distance_squared_to(REED_BED)<1.15*1.15:
+    continue
+   var foot: Transform3D = terrain_at.call(point)
+   if foot.origin.y<band.x or foot.origin.y>band.y or foot.basis.y.y<.81:
+    continue
+   if path_distance(point)<.78 or not _room(point,marsh_occupied,.31 if species==Plants.CATTAIL else .25):
+    continue
+   var scale := rng.randf_range(.71,1.16)
+   poses.append(Plants.planting_pose(foot,rng.randf_range(0.0,TAU),scale,.011))
+  marsh[species] = poses
+
+ for species: StringName in [Plants.JACK_IN_PULPIT,Plants.CABBAGE,Plants.SENSITIVE_FERN,Plants.SEDGE,Plants.DOGWOOD,Plants.MARIGOLD]:
+  var poses: Array[Transform3D] = []
+  var band := Vector2(-.068,.23) if species==Plants.SEDGE else Vector2(.021,.39)
+  if species in Plants.UNDERSTORY_HABITAT:
+   var habitat: Vector3 = Plants.UNDERSTORY_HABITAT[species]
+   band.x = maxf(band.x,habitat.y)
+   band.y = minf(band.y,habitat.z)
+  for sample in 92:
+   var angle := rng.randf_range(0.0,TAU)
+   var patch := rng.randf_range(.30,1.13)
+   var point := SWAMP+(Vector2.from_angle(angle)*SWAMP_RADII*patch).rotated(-.29)
+   if species==Plants.JACK_IN_PULPIT:
+    var mound: Vector4 = ROOT_MOUNDS[sample%ROOT_MOUNDS.size()]
+    point = Vector2(mound.x,mound.y)+Vector2.from_angle(angle)*mound.z*rng.randf_range(.43,.81)
+   var at: Transform3D = terrain_at.call(point)
+   if at.origin.y<band.x or at.origin.y>band.y or at.basis.y.y<.75:
+    continue
+   if ROOT_MOUNDS.any(func(mound: Vector4) -> bool: return point.distance_squared_to(Vector2(mound.x,mound.y))<.47*.47):
+    continue
+   if _room(point,swamp_occupied,.36 if species==Plants.DOGWOOD else .26):
+    poses.append(Plants.planting_pose(at,rng.randf_range(0.0,TAU),rng.randf_range(.65,1.07),.010))
+  swamp[species] = poses
+ return {&"OpenMarsh":marsh,&"MapleSwamp":swamp,&"DenseReedBed":reeds}
+
+func _reed_layout(occupied: PackedVector2Array) -> Dictionary:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 66271
+ var reeds := {Plants.CATTAIL:[],Plants.BULRUSH:[]}
+ for index in 340:
+  var angle := rng.randf_range(0.0,TAU)
+  var reach := sqrt(rng.randf_range(.0,1.0))
+  var offset := (Vector2.from_angle(angle)*Vector2(2.21,.92)*reach).rotated(.24)
+  var point := REED_BED+offset
+  var foot: Transform3D = terrain_at.call(point)
+  if foot.origin.y>-.034 or foot.origin.y<-.49 or foot.basis.y.y<.79:
+   continue
+  var spacing := lerpf(.16,.24,reach)
+  if not _room(point,occupied,spacing):
+   continue
+  var species := Plants.CATTAIL if foot.origin.y>-.28 and rng.randf()<.77 else Plants.BULRUSH
+  var scale := rng.randf_range(.76,1.19)*lerpf(1.04,.84,reach)
+  reeds[species].append(Plants.planting_pose(foot,rng.randf_range(0.0,TAU),scale,.010))
+ return reeds
+
+static func _room(point: Vector2, occupied: PackedVector2Array, spacing: float) -> bool:
+ for other in occupied:
+  if point.distance_squared_to(other)<spacing*spacing:
+   return false
+ occupied.append(point)
+ return true
+
+func _plant_wetlands(meadow: Node3D, woods: Node3D) -> void:
+ var beds := planting_layout()
+ var reeds := Node3D.new()
+ reeds.name = "DenseReedBed"
+ meadow.add_child(reeds)
+ var leaves := Plants.material()
+ leaves.set_shader_parameter("wind_strength",.085)
+ for habitat in [meadow,woods,reeds]:
+  var group: Dictionary = beds[habitat.name]
+  for species: StringName in group:
+   for batch in Plants.planting_batches(species,group[species],leaves):
+    var cluster: MultiMeshInstance3D = batch_at.call(habitat,batch.label,batch.mesh,batch.poses,species)
+    cluster.layers |= REFLECTION_SOURCES
+    cluster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+func _wetland_trees(habitat: Node3D, sites: Array, flooded := false) -> void:
+ var trees := Node3D.new()
+ trees.name = "FloodplainTrees"
+ habitat.add_child(trees)
+ var groups := {}
+ var root_meshes := {}
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 409318
+ for index in sites.size():
+  var species := Trees.WILLOW if flooded or index in [0,3,7] else Trees.MAPLE
+  var contact: Transform3D = terrain_at.call(sites[index])
+  var turn := Basis(Vector3.UP,rng.randf_range(0.0,TAU))
+  var height := rng.randf_range(.53,.86)
+  var spread := rng.randf_range(.70,.95)
+  if flooded:
+   height *= .84
+   spread *= .85
+  var at := contact.origin-Vector3.UP*.058
+  var pose := Transform3D(turn.scaled_local(Vector3(spread,height,spread)),at)
+  if not groups.has(species):
+   groups[species] = []
+   root_meshes[species] = Forms.start()
+  groups[species].append(pose)
+  var soil := func(x: float,z: float) -> float: return terrain_at.call(Vector2(x,z)).origin.y
+  var radius: float = Trees.TRUNK_RADII[species]*spread
+  Forms.roots(root_meshes[species],at,radius,Trees.ROOT_COUNTS[species],1307+index*61,soil,
+   Color(.61,.55,.40),Trees.ROOT_PROFILES[species])
+  var trunk := StaticBody3D.new()
+  trunk.name = "SwampTrunk_%02d"%index
+  trunk.position = at
+  var cylinder := CylinderShape3D.new()
+  cylinder.radius = radius*.87
+  cylinder.height = 3.7*height
+  var shape := CollisionShape3D.new()
+  shape.shape = cylinder
+  shape.position.y = cylinder.height*.5
+  trunk.add_child(shape)
+  trees.add_child(trunk)
+ for species: StringName in groups:
+  var bark := Trees.bark_material(species,bark_color,bark_normal,bark_moss,true)
+  var tree := Trees.prototype(species,bark,canopy_material,true)
+  var stand: MultiMeshInstance3D = batch_at.call(trees,species,tree,groups[species],species)
+  stand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+  stand.layers |= REFLECTION_SOURCES
+  var roots := MeshInstance3D.new()
+  roots.name = StringName("%sRoots"%species)
+  roots.mesh = Forms.finish(root_meshes[species],null,true)
+  roots.material_override = bark
+  roots.layers |= REFLECTION_SOURCES
+  trees.add_child(roots)
+
+func _swamp_deadwood(woods: Node3D) -> void:
+ var ends := [
+  [Vector2(15.28,-33.56),Vector2(12.85,-33.26)],
+  [Vector2(9.54,-33.68),Vector2(10.55,-35.46)]
+ ]
+ for index in ends.size():
+  var feet: Transform3D = terrain_at.call(ends[index][0])
+  var tip: Transform3D = terrain_at.call(ends[index][1])
+  var base := feet.origin+Vector3.UP*.119
+  var end := tip.origin+Vector3.UP*.076
+  var axis := end-base
+  var length := axis.length()
+  var log := MeshInstance3D.new()
+  log.name = "SwampDeadfall_%02d"%index
+  log.transform = Transform3D(Basis(Quaternion(Vector3.UP,axis.normalized())),(base+end)*.5)
+  log.mesh = Deadwood.mesh(length,.181,.102,1701+index*211,.68)
+  log.material_override = deadwood_bark
+  Deadwood.configure(log,length,.181,.102,.68,.64)
+  log.layers |= REFLECTION_SOURCES
+  woods.add_child(log)
+  log.create_convex_collision()

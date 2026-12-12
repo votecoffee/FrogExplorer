@@ -356,7 +356,7 @@ func check_expanded_woodland(game) -> void:
  var expansion := pond.get_node("WoodlandExpansion")
  var lake := WoodlandWorld.WoodlandExpansion.LAKE_CENTER
  check(pond.travel_bounds.size == Vector2(420,420) and pond.pond_material != pond.lake_material,
-  "Home expands to 420 m square with two independent water surfaces")
+  "Home expands to 420 m square with distinct pond and lake surfaces")
  var lake_surface := pond.get_node("WoodlandLake") as MeshInstance3D
  var reflection := pond.get_node("LakeReflection") as ReflectionProbe
  var rocks := expansion.get_node("LakeBoulders")
@@ -387,6 +387,7 @@ func check_expanded_woodland(game) -> void:
  check(seams_are_solid,"Terrain collision is continuous from the clearing across tile seams to the edge")
  check_woodland_creek(pond,expansion)
  check_trail_margins(pond,expansion)
+ check_woodland_wetlands(pond,expansion)
  var cover := expansion.get_node("GroundCover")
  var cover_batches := cover.get_children().filter(func(child): return child is MultiMeshInstance3D)
  check(cover_batches.size()==pond.Trees.SPECIES.size()+4
@@ -1578,6 +1579,85 @@ func check_woodland_creek(pond: WoodlandWorld, expansion: Node3D) -> void:
   check(trunk!=null and not trunk.find_children("*","StaticBody3D",true,false).is_empty(),
    "The local hollow trunk loads with collision along its visible surfaces")
 
+func check_woodland_wetlands(pond: WoodlandWorld, expansion: Node3D) -> void:
+ const Wetlands = WoodlandWorld.WoodlandWetlands
+ const Plants = WoodlandWorld.Plants
+ const Trees = WoodlandWorld.Trees
+ var site := expansion.get_node_or_null(^"WoodlandWetlands") as Wetlands
+ if not site:
+  check(false,"Woodland Marsh and Maple Swamp are present")
+  return
+ var water := site.get_node(^"WetlandSurface") as MeshInstance3D
+ var reflection := site.get_node(^"WetlandReflection") as ReflectionProbe
+ var connected := water.material_override==pond.wetland_material and pond.wetland_material!=pond.lake_material
+ connected = connected and (water.layers & reflection.reflection_mask)!=0 and (water.layers & reflection.cull_mask)==0
+ for pair: Array in [[Wetlands.MARSH,Wetlands.CHANNEL],[Wetlands.CHANNEL,Wetlands.SWAMP]]:
+  var start: Vector2 = pair[0]
+  var finish: Vector2 = pair[1]
+  for step in 17:
+   var point := start.lerp(finish,float(step)/16.0)
+   var floor: Transform3D = expansion.terrain_pose(point)
+   var level := pond.water_level_at(point.x,point.y)
+   connected = connected and is_zero_approx(level) and level-floor.origin.y>.041
+ var floor_contact := pond.ground_hit(Vector3(Wetlands.MARSH.x,1.0,Wetlands.MARSH.y),-1.2,1)
+ check(connected and not floor_contact.is_empty() and floor_contact.position.y<-.40
+  and not is_finite(pond.water_level_at(31.0,-26.0)),
+  "The marsh, channel and swamp have connected playable water over solid terrain with dry outer banks")
+
+ var reachable: bool = expansion.trail_distance(Wetlands.TRAIL[0])<.36
+ for index in range(1,Wetlands.TRAIL.size()):
+  var start: Vector2 = Wetlands.TRAIL[index-1]
+  var finish: Vector2 = Wetlands.TRAIL[index]
+  for step in 13:
+   var point := start.lerp(finish,float(step)/12.0)
+   var foot: Transform3D = expansion.terrain_pose(point)
+   reachable = reachable and foot.basis.y.y>.73 and not is_finite(pond.water_level_at(point.x,point.y))
+ var signs := expansion.find_children("*","Label3D",true,false)
+ check(reachable and signs.any(func(label: Label3D) -> bool: return "Marsh & Maple Swamp" in label.text),
+  "A signed dry spur leads from the shore trail to the marsh edge")
+
+ var layout := site.planting_layout()
+ var reeds := site.get_node(^"OpenMarsh/DenseReedBed")
+ var dense := 0
+ var stems_fit := reeds.find_children("*","CollisionObject3D",true,false).is_empty()
+ for species: StringName in [Plants.CATTAIL,Plants.BULRUSH]:
+  var poses: Array = layout[&"DenseReedBed"][species]
+  dense += poses.size()
+  var rendered := 0
+  for node: MultiMeshInstance3D in reeds.get_children():
+   if String(node.name).begins_with(String(species)):
+    rendered += node.multimesh.instance_count
+  stems_fit = stems_fit and rendered==poses.size() and rendered>=9
+  for pose: Transform3D in poses:
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   stems_fit = stems_fit and point.distance_to(Wetlands.REED_BED)<2.25
+   stems_fit = stems_fit and is_finite(pond.water_level_at(point.x,point.y))
+ var reed_free_pool := dense>=49 and Wetlands.MARSH.distance_to(Wetlands.REED_BED)>2.25
+ check(stems_fit and reed_free_pool and layout[&"OpenMarsh"][Plants.MARIGOLD].size()>=4,
+  "A dense cattail and bulrush bed borders clear swimming water and marsh marigolds")
+
+ var trees := site.get_node(^"MapleSwamp/FloodplainTrees")
+ var flooded := site.get_node(^"OpenMarsh/FloodplainTrees")
+ var roots_fit := trees.get_node(^"RedMaple") is MultiMeshInstance3D
+ var trunks_fit := true
+ for group in [trees,flooded]:
+  for node in group.get_children():
+   if node is StaticBody3D:
+    var point: Vector3 = node.position
+    trunks_fit = trunks_fit and is_finite(pond.water_level_at(point.x,point.z))==(group==flooded)
+ var jacks: Array = layout[&"MapleSwamp"][Plants.JACK_IN_PULPIT]
+ var discoverable := false
+ if not jacks.is_empty():
+  var present := {}
+  for name: String in pond.FieldGuide.PLANT_NAMES.values():
+   if name!="Jack-in-the-pulpit":
+    present[name] = true
+  var sample: Transform3D = jacks[0]
+  discoverable = pond.field_guide.nearest(sample.origin+Vector3.UP*.22,pond.global_position,.15,present)=="Jack-in-the-pulpit"
+ check(roots_fit and trunks_fit and jacks.size()>=8 and discoverable
+  and not site.get_node(^"MapleSwamp/SwampDeadfall_00").find_children("*","StaticBody3D",true,false).is_empty(),
+  "The swamp has dry tree mounds, solid deadfall and discoverable Jack-in-the-pulpit beside flooded willows")
+
 func check_trail_margins(pond: WoodlandWorld, expansion: Node3D) -> void:
  const Trail = WoodlandWorld.WoodlandExpansion
  var start: Vector2 = Trail.TRAIL[2]
@@ -1904,6 +1984,7 @@ func check_woodland_saplings(pond: WoodlandWorld, expansion: Node3D) -> void:
     var bed: Transform3D = expansion.terrain_pose(point)
     rooted = rooted and bed.origin.distance_to(root)<.002
     rooted = rooted and expansion.trail_distance(point)>2.24 and Creek.bank_distance(point)>1.52
+    rooted = rooted and WoodlandWorld.WoodlandWetlands.path_distance(point)>1.45
     rooted = rooted and not is_finite(pond.water_level_at(point.x,point.y))
  check(varied and rooted and young.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Four native trees have independently shaped juveniles and saplings rooted clear of the trail and creek")

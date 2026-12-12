@@ -11,6 +11,8 @@ uniform vec4 lake_plant_region = vec4(0.0);
 uniform float terrain_half_extent = 18.0;
 uniform bool exterior_tile = false;
 uniform vec2 trail[5];
+uniform vec2 wetland_trail[4];
+uniform vec4 wetland_region = vec4(0.0);
 uniform vec2 oak_position;
 uniform vec2 pond_half_extent = vec2(3.45, 2.7);
 uniform vec2 lake_center;
@@ -20,12 +22,18 @@ varying vec2 floor_position;
 varying float floor_height;
 varying vec2 sediment_masks;
 varying float creek_depth;
+varying vec2 wetland_masks;
 
 void vertex() {
  floor_position = exterior_tile ? UV : VERTEX.xz;
  floor_height = VERTEX.y;
  sediment_masks = exterior_tile ? UV2 : vec2(0.0);
  creek_depth = COLOR.r - 0.5;
+ wetland_masks = vec2(0.0);
+ if (exterior_tile && all(greaterThanEqual(floor_position, wetland_region.xy))
+     && all(lessThanEqual(floor_position, wetland_region.zw))) {
+  wetland_masks = COLOR.gb;
+ }
 }
 
 float ground_hash(vec2 cell) {
@@ -64,7 +72,7 @@ vec2 mineral_grains(vec2 position) {
 }
 
 vec2 worn_trail(vec2 position, float detail) {
- if (position.x < 4.0 || position.x > 40.0 || position.y < -22.0 || position.y > 4.0) {
+ if (position.x < 4.0 || position.x > 40.0 || position.y < -25.0 || position.y > 4.0) {
   return vec2(0.0);
  }
  float distance_squared = 1000.0;
@@ -82,7 +90,22 @@ vec2 worn_trail(vec2 position, float detail) {
  float ends = smoothstep(5.6, 8.1, position.x) * (1.0 - smoothstep(33.05, 35.25, position.x));
  float tread = 1.0 - smoothstep(0.36, 1.18, edge);
  float verge = smoothstep(0.42, 0.91, edge) * (1.0 - smoothstep(0.98, 1.62, edge));
- return ends * vec2(tread, verge);
+ vec2 track = ends * vec2(tread, verge);
+ if (exterior_tile && position.x > 25.4 && position.x < 31.0 && position.y > -24.6 && position.y < -10.8) {
+  float spur = 1000.0;
+  for (int i = 1; i < 4; i++) {
+   vec2 a = wetland_trail[i - 1];
+   vec2 segment = wetland_trail[i] - a;
+   float along_spur = clamp(dot(position - a, segment) / max(dot(segment, segment), 0.001), 0.0, 1.0);
+   vec2 offset = position - a - segment * along_spur;
+   spur = min(spur, dot(offset, offset));
+  }
+  float edge_spur = sqrt(spur) + 0.22 * (detail - 0.5) + 0.15 * (scuff - 0.5);
+  vec2 narrow = vec2(1.0 - smoothstep(0.23, 0.83, edge_spur),
+   smoothstep(0.44, 0.68, edge_spur) * (1.0 - smoothstep(0.77, 1.05, edge_spur)));
+  track = max(track, narrow * smoothstep(-23.75, -22.55, position.y));
+ }
+ return track;
 }
 
 vec4 woodland_regions(vec2 position, float elevation, float broad, float detail, float lake) {
@@ -115,13 +138,16 @@ void fragment() {
  float creek = smoothstep(0.018, 0.78, sediment_masks.x * (0.91 + 0.18 * detail));
  float creek_damp = creek * (1.0 - smoothstep(0.026, 0.21, -creek_depth + 0.055 * (detail - 0.5)));
  float saturation = max(creek_damp * 0.88, shore * (1.0 - smoothstep(-0.035, mix(0.13, 0.23, lake), elevation)));
+ float marsh = clamp(wetland_masks.x,0.0,1.0);
+ float swamp = clamp(wetland_masks.y,0.0,1.0);
+ saturation = max(saturation, marsh * (1.0 - smoothstep(-0.04, 0.18, elevation)));
  float bank_band = shore * (1.0 - smoothstep(0.045, 0.28, abs(elevation - 0.018)));
  vec3 landscape_normal = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
  float slope = 1.0 - clamp(landscape_normal.y, 0.0, 1.0);
  float debris = ground_noise(position * 1.94 + vec2(5.3, 14.1));
  float talus = max(0.0, -sediment_masks.y) * smoothstep(0.08, 0.36, elevation);
  talus *= smoothstep(0.12, 0.61, 0.68 * debris + 0.32 * detail);
- bare_bank = max(bare_bank, creek);
+ bare_bank = max(bare_bank, max(creek,marsh * 0.95));
  float exposed = max(max(region.r, talus * 0.88), max(path, bare_bank * 0.95));
  exposed = max(exposed, smoothstep(0.13, 0.36, slope + (debris - 0.5) * 0.08));
  float moss_cover = region.g * (1.0 - max(path * 0.93, bare_bank * 0.90));
@@ -135,6 +161,12 @@ void fragment() {
  grass *= mix(vec3(0.53, 0.63, 0.48), vec3(0.75, 0.81, 0.64), broad);
  vec3 soil = texture(mud_texture, turn * 0.57 + vec2(0.06, 0.29)).rgb;
  soil *= mix(vec3(1.12, 1.06, 0.94), vec3(0.73, 0.76, 0.73), saturation);
+ if (marsh > 0.002) {
+  float peat_grit = ground_noise(position * vec2(6.8, 8.6));
+  vec3 silt_tone = mix(vec3(0.166, 0.145, 0.101),vec3(0.094, 0.081, 0.052),swamp);
+  vec3 peat = (0.72 + 0.34 * peat_grit + 0.29 * debris) * silt_tone;
+  soil = mix(soil, peat + 0.29 * soil, marsh * (0.56 + 0.26 * swamp));
+ }
  float creek_relief = 0.0;
  if (creek > 0.002) {
   float sediment = smoothstep(0.07, 0.76, sediment_masks.y + 0.20 * (debris - 0.5));

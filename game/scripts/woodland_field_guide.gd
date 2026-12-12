@@ -22,6 +22,7 @@ const PLANT_NAMES := {
  &"CommonWaterweed":"Common waterweed", &"Coontail":"Coontail",
  &"SoftstemBulrush":"Softstem bulrush", &"NorthernWaterPlantain":"Northern water-plantain",
  &"BecksWaterMarigold":"Beck's water-marigold",
+ &"JackInThePulpit":"Jack-in-the-pulpit",
  &"ScouringRush":"Scouring rush", &"AmericanWaterWillow":"American water-willow"
 }
 const ANIMAL_NAMES := {

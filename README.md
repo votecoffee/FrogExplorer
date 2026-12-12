@@ -272,6 +272,13 @@ splits around the larger stones, and curls behind them.
 The [Woodland roadmap](docs/WOODLAND_ROADMAP.md) tracks scenery
 work and describes how to install the optional hollow trunk.
 
+Past the Great Oak, follow the sign for **Marsh & Maple Swamp**. The spur
+opens onto a freshwater marsh with a dense cattail and bulrush bed,
+marsh marigolds, and black willows rooted in shallow water. Swim across
+the open pool or follow the channel into the shaded swamp, where red maples
+and willows grow on raised root mounds. Look for
+Jack-in-the-pulpit on the damp soil between the trees.
+
 Look for green frog spawn along the starting pond's southeast bank and at the
 western edge of Woodland Lake. Over ten minutes of play, a fresh clutch hatches
 into tadpoles, develops hind legs and then front legs, and becomes froglets

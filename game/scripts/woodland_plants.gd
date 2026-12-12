@@ -36,6 +36,7 @@ const COONTAIL := &"Coontail"
 const BULRUSH := &"SoftstemBulrush"
 const WATER_PLANTAIN := &"NorthernWaterPlantain"
 const WATER_MARIGOLD := &"BecksWaterMarigold"
+const JACK_IN_PULPIT := &"JackInThePulpit"
 const SCOURING_RUSH := &"ScouringRush"
 const WATER_WILLOW := &"AmericanWaterWillow"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
@@ -203,7 +204,7 @@ static func crown_texture() -> Texture2D:
 static func planting_batches(species: StringName, poses: Array, leaves: Material,
  tints := PackedColorArray()) -> Array[Dictionary]:
  var groups: Array[Dictionary] = []
- var varied := species in VARIED_SPECIES or species in RIPARIAN_SPECIES or species in AQUATIC_VARIANTS
+ var varied := species in VARIED_SPECIES or species in RIPARIAN_SPECIES or species in AQUATIC_VARIANTS or species==JACK_IN_PULPIT
  var variants := mini(3 if varied else 1,poses.size())
  for variant in variants:
   var sample: Array[Transform3D] = []
@@ -219,7 +220,7 @@ static func planting_batches(species: StringName, poses: Array, leaves: Material
 static func mesh_for(species: StringName, leaves: Material, variant: int = 0) -> ArrayMesh:
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -261,6 +262,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   STARGRASS: _stargrass(surface,rng)
   PONDWEED: _pondweed(surface,rng,variant)
   WATER_MARIGOLD: _water_marigold(surface,rng,variant)
+  JACK_IN_PULPIT: _jack_in_the_pulpit(surface,rng,variant)
   WATERWEED: _waterweed(surface,rng,variant)
   COONTAIL: _coontail(surface,rng,variant)
   BULRUSH: _bulrush(surface,rng,variant)
@@ -1536,6 +1538,63 @@ static func _stargrass_flower(surface: SurfaceTool, center: Vector3, size: float
   var base := center+side*size*.062
   var tip := center+side*size*.145+Vector3.UP*size*.26
   Forms.tube(surface,[base,tip],[size*.024,size*.043],Color("#df992c"),4)
+
+static func _jack_in_the_pulpit(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var leaf_green := Color("#4f753a")
+ var base := Vector3.DOWN*.012
+ for stalk in (1 if variant==0 else 2):
+  var heading := _radial(phase+stalk*2.45)
+  var elbow := heading*.027+Vector3.UP*.14
+  var fork := heading*.058+Vector3.UP*(.28+.079*stalk)
+  Forms.tube(surface,[base,elbow,fork],[.0051,.0038,.0021],Color("#75874d"),6)
+  for leaflet in 3:
+   var branch := heading.rotated(Vector3.UP,(leaflet-1)*1.05)
+   var length := rng.randf_range(.093,.132)*(.79 if leaflet!=1 else 1.19)
+   var blade := fork+branch*length*.13+Vector3.UP*.007
+   var tip := blade+branch*length-Vector3.UP*length*rng.randf_range(.082,.37)
+   Forms.tube(surface,[fork,blade],[.0019,.0011],Color("#778948"),4)
+   _ribbon(surface,[blade,blade.lerp(tip,.33)+Vector3.UP*.011,blade.lerp(tip,.68)+Vector3.UP*.009,tip],
+    length*.268,branch.cross(Vector3.UP),leaf_green.lightened(rng.randf_range(.0,.20)))
+ var face := _radial(phase+1.81)
+ var side := face.cross(Vector3.UP)
+ var mid := face*.028+Vector3.UP*.158
+ var mouth := face*.064+Vector3.UP*(.268+variant*.013)
+ Forms.tube(surface,[base,mid,mouth],[.0064,.0056,.0042],Color("#72854a"),7)
+ var plum := Color("#694346") if variant!=0 else Color("#6f8c4c")
+ var lime := Color("#9da963")
+ var stages := [Vector3(-.012,.010,.04),Vector3(.006,.021,.10),Vector3(.037,.031,.49),Vector3(.067,.027,1.02)]
+ var collars: Array[PackedVector3Array] = []
+ const RIBS := 22
+ for stage: Vector3 in stages:
+  var collar := PackedVector3Array()
+  for rib in RIBS+1:
+   var angle := lerpf(stage.z,TAU-stage.z,float(rib)/RIBS)
+   var ring := face*cos(angle)+side*sin(angle)*1.07
+   var y := stage.x+.008*pow(absf(sin(angle)),2.0)*smoothstep(.018,.067,stage.x)
+   collar.append(mouth+Vector3.UP*y+ring*stage.y)
+  collars.append(collar)
+ for row in collars.size()-1:
+  for rib in RIBS:
+   var tint := plum.lerp(lime,.23+.53*pow(.5+.5*cos(rib*2.4),2.4))
+   var a := collars[row][rib]
+   var b := collars[row+1][rib]
+   var c := collars[row][rib+1]
+   var d := collars[row+1][rib+1]
+   Forms.triangle(surface,a,b,c,tint.darkened(.09))
+   Forms.triangle(surface,c,b,d,tint)
+ # The hood bends out over the upright flower spike and leaves the front open.
+ var back := mouth-face*.024+Vector3.UP*.055
+ var crest := mouth-face*.037+Vector3.UP*.147
+ var brow := mouth+face*.030+Vector3.UP*.148
+ var point := mouth+face*.064+Vector3.UP*.086
+ var hood := PackedVector3Array()
+ for row in 9:
+  hood.append(back.bezier_interpolate(crest,brow,point,row/8.0))
+ _ribbon(surface,hood,.036,side,plum.lerp(lime,.54),false,false)
+ var jack := mouth+Vector3.UP*.058+face*.002
+ Forms.tube(surface,[mouth-Vector3.UP*.002,mouth+Vector3.UP*.031,jack],[.0053,.0072,.0061],Color("#799452"),8)
+ Forms.cluster(surface,jack,Vector3(.0061,.0102,.0061),phase,Color("#839a55"),9,5)
 
 static func _water_marigold(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)

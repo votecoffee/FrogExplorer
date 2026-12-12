@@ -11,6 +11,7 @@ uniform float depth_range = 1.2;
 uniform vec2 ripple_origin = vec2(0.0);
 uniform float wave_scale = 1.0;
 uniform float wind_strength = 0.72;
+uniform float absorption_strength = 0.78;
 uniform vec4 creek_inlet = vec4(0.0);
 uniform int pond_ripple_count = 0;
 uniform vec4 pond_ripples[12];
@@ -92,7 +93,7 @@ void fragment() {
  float reflectance = 0.0204 + 0.9796 * pow(1.0 - surface_sight, 5.0);
 
  float optical_path = depth / max(0.36, sight);
- float absorption = 1.0 - exp(-0.78 * optical_path);
+ float absorption = 1.0 - exp(-absorption_strength * optical_path);
  vec3 water_color = mix(shallow_color, deep_color, absorption);
  water_color = mix(water_color, vec3(0.29, 0.27, 0.19), inlet_silt * 0.21);
  float pool = 0.97 + 0.045 * sin(dot(p, vec2(0.74, 0.38)) + 0.48 * sin(crosswind));
