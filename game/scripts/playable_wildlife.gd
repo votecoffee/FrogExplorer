@@ -7,6 +7,7 @@ const Land = preload("res://scripts/woodland_land_fauna.gd")
 const Visitors = preload("res://scripts/woodland_visitors.gd")
 const Edge = preload("res://scripts/woodland_edge_fauna.gd")
 const FrogLife = preload("res://scripts/pond_frog_life.gd")
+const BirdFlight = preload("res://scripts/bird_flight.gd")
 
 const ROSTER := [
  {"id":&"BankSquirrel","group":"Mammal","scale":.93,"speed":1.65,"climbs":true},
@@ -37,6 +38,8 @@ var resting_y := 0.0
 var eye := Vector3.ZERO
 var phase := 0.0
 var beat := 0.0
+var flight_seconds := 0.0
+var flight_cadence := 0.0
 
 static func display_name(index: int) -> String:
  return Guide.ANIMAL_NAMES[ROSTER[index].id]
@@ -44,6 +47,7 @@ static func display_name(index: int) -> String:
 func configure(index: int) -> void:
  profile = ROSTER[index]
  var id: StringName = profile.id
+ flight_cadence = float(BirdFlight.TUNING.get(id,{}).get("beat",0.0))
  var builder
  match id:
   &"Chickadee", &"PaintedTurtle", &"BankSquirrel":
@@ -136,7 +140,7 @@ func flight_capable() -> bool:
 func resting_speed() -> float:
  return float(profile.speed)
 
-func animate(delta: float, movement: Vector3, mode: String, airborne: bool, action: String, remaining: float) -> void:
+func animate(delta: float, movement: Vector3, mode: String, airborne: bool, action: String, remaining: float, flight_pose := Vector4.ZERO) -> void:
  var moving := clampf(Vector2(movement.x,movement.z).length()/.52,0,1.35)
  var flying := mode=="FLY"
  var swimming := mode in ["SWIM","WADE"]
@@ -145,16 +149,24 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
  var activity := moving
  if swimming or climbing:activity = maxf(moving,clampf(absf(movement.y)*1.7,0,1))
  var gesture := sin(clampf(remaining/.45,0,1)*PI) if action.begins_with("Wildlife") else 0.0
- beat = fmod(beat+delta*(35.0 if flying else 4.1),TAU)
+ flight_seconds = flight_seconds+delta if flying else 0.0
+ var cadence := flight_cadence*TAU*lerpf(.76,1.16,flight_pose.z) if flying else 4.1
+ beat = fmod(beat+delta*cadence,TAU)
+ var extension := 1.0
+ if flying and profile.id==&"Woodpecker":
+  # Several wingbeats lead into a brief bound with wings folded to the body.
+  var cycle := fposmod(flight_seconds,.88)
+  var folded := smoothstep(.39,.51,cycle)*(1.0-smoothstep(.74,.88,cycle))
+  extension -= folded*.85*(1.0-flight_pose.w)*smoothstep(.52,1.05,movement.length())
  phase = fmod(phase+delta*activity*(11.0 if swimming else 16.0),TAU)
  if profile.id==&"BlackRatSnake":
   _snake(phase,activity,gesture>.05)
   return
  var stride := minf(activity,1.0)
  var bob := (.004+.015*stride)*stride*absf(sin(phase)) if not swimming else .006*sin(beat)
- animal.position.y = resting_y+bob
- animal.rotation.x = -.09*moving if flying else -.10*maxf(0,movement.y) if jumping else .0
- animal.rotation.z = .055*sin(phase)*stride if swimming else .017*sin(phase)*stride
+ animal.position.y = resting_y+(.008*cos(beat)*flight_pose.z if flying else bob)
+ animal.rotation.x = flight_pose.y if flying else -.10*maxf(0,movement.y) if jumping else .0
+ animal.rotation.z = flight_pose.x if flying else (.055 if swimming else .017)*sin(phase)*stride
  for index in feet.size():
   var part = feet[index]
   var angle := phase+float(index%2)*PI
@@ -165,40 +177,60 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   var stroke := sin(angle)*stride
   if part is Node3D:
    var rest: Dictionary = pivots[part]
-   part.rotation = rest.rotation+Vector3(stroke*(.81 if swimming else .48)+(.54 if flying else -.32 if jumping else .0),0,
-    .30*stroke*signf(part.position.x) if swimming else .0)
-  else:_jointed_leg(part,angle,stride,flying)
+   var leg_pitch := lerpf(.88,-.20,flight_pose.w) if flying else stroke*(.81 if swimming else .48)-(.32 if jumping else .0)
+   part.rotation = rest.rotation+Vector3(leg_pitch,0,.30*stroke*signf(part.position.x) if swimming else .0)
+  else:_jointed_leg(part,angle,stride,flying,flight_pose.w)
  for index in wings.size():
   var wing: Node3D = wings[index]
   var rest: Dictionary = pivots[wing]
   var side := -1.0 if index==0 else 1.0
   var spread := flying or action=="Wildlife_Play" and gesture>.15
-  var flap := side*(.12+.67*sin(beat))
+  var effort := flight_pose.z if flying else .7
+  var stroke := sin(beat)*(.08+.80*effort)
+  var flap := side*(.08+stroke+flight_pose.w*.16)
   if rig.wings[index] is Dictionary:
    wing.visible = spread
-   wing.rotation.z = flap
-   rig.wings[index].wrist.rotation.y = side*.30*cos(beat)
+   wing.rotation = Vector3(.04,-side*.11*cos(beat)*effort,flap)
+   rig.wings[index].wrist.rotation = Vector3(0,side*.20*cos(beat)*effort,side*(.12+.21*sin(beat-.55)*effort))
   else:
    var flight_yaw := 1.15 if profile.id in [&"Duck",&"Goose",&"Woodpecker"] else .0
    var flight_pitch: float = .10 if profile.id==&"Woodpecker" else rest.rotation.x
-   wing.rotation = Vector3(flight_pitch,side*flight_yaw,flap) if spread else rest.rotation
-   wing.scale = rest.scale*Vector3(1.55,1,1.30) if spread and flight_yaw>0 else rest.scale
+   var wide := Vector3(1.55,1,1.30) if flight_yaw>0.0 else Vector3.ONE
+   wing.rotation = rest.rotation.lerp(Vector3(flight_pitch,side*flight_yaw,flap),extension) if spread else rest.rotation
+   wing.scale = rest.scale*Vector3.ONE.lerp(wide,extension) if spread else rest.scale
  var head = rig.get("head")
  if head:
   var rest: Dictionary = pivots[head]
   head.rotation = rest.rotation+Vector3(-.085*sin(phase)*stride+gesture*(.26 if action=="Wildlife_Feed" else -.28),
    .075*sin(beat)*(1.0-stride)+.18*gesture,0)
+  if flying:head.rotation.x=rest.rotation.x-flight_pose.y*.66
+ if profile.id==&"GreatBlueHeron":
+  var tuck := smoothstep(.05,.55,flight_seconds)*(1.0-flight_pose.w) if flying else 0.0
+  _heron_neck(tuck)
  var tail = rig.get("tail")
  if tail and tail.visible:
   var rest: Dictionary = pivots[tail]
   tail.rotation = rest.rotation+Vector3(.06*sin(beat),sin(phase)*stride*.29+.26*gesture,0)
 
-func _jointed_leg(leg: Dictionary, angle: float, stride: float, flying: bool) -> void:
+func _heron_neck(tuck: float) -> void:
+ var neck: Node3D = rig.neck
+ var head: Node3D = rig.head
+ var curve := Vector3(1.0,1.0-.64*tuck,1.0-.30*tuck)
+ neck.position = pivots[neck].position+Vector3(0,-.032*tuck,.047*tuck)
+ neck.rotation = pivots[neck].rotation+Vector3(.94*tuck,0,0)
+ rig.neck_mesh.scale = curve
+ head.position = pivots[head].position*curve
+ head.rotation.x -= .90*tuck
+
+func _jointed_leg(leg: Dictionary, angle: float, stride: float, flying: bool, flare: float) -> void:
  var foot: Node3D = leg.get("sole",leg.get("hoof"))
  var base: Vector3 = pivots[foot].position
  var hip: Vector3 = leg.hip
  var destination := base+Vector3(0,maxf(0,cos(angle))*.12*stride,sin(angle)*.21*stride)
- if flying:destination = Vector3(base.x,lerpf(base.y,hip.y,.66),hip.z+.38)
+ if flying:
+  var trail := Vector3(base.x,lerpf(base.y,hip.y,.66),hip.z+.53)
+  destination = trail.lerp(base+Vector3(0,.025,-.045),flare)
+ foot.rotation.x = float(pivots[foot].rotation.x)+(lerpf(1.13,.12,flare) if flying else 0.0)
  var knee := hip.lerp(destination,.50)+Vector3(0,0,.06+.045*stride)
  var upper: MeshInstance3D = leg.get("upper",leg.get("thigh"))
  var lower: MeshInstance3D = leg.get("lower",leg.get("shank"))

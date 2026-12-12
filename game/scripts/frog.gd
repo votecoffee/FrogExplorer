@@ -46,6 +46,7 @@ const SWIM_EXIT_DEPTH = .105
 const WADE_SPEED_FACTOR = .68
 const FootPlant = preload("res://scripts/foot_plant.gd")
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
+const BirdFlight = preload("res://scripts/bird_flight.gd")
 const CLIMB_ENTRY_MIN = .10
 const CLIMB_ENTRY_COS = .94
 const ELEVATED_GRAB_HEIGHT = .65
@@ -90,7 +91,7 @@ var camera_rig:ExplorerCamera
 var species=0
 var wildlife_index := -1
 var animal_avatar: Wildlife
-var flight_launch_time := 0.0
+var bird_flight := BirdFlight.new()
 var visual_root:Node3D
 var model:Node3D
 var player:AnimationPlayer
@@ -166,6 +167,7 @@ func select_species(index):
   animal_avatar=null
  wildlife_index=-1
  if mode=="FLY":mode="LAND"
+ bird_flight.configure(&"")
  species=posmod(index,SPECIES.size())
  if foot_plant:foot_plant.clear()
  foot_plant=null
@@ -274,6 +276,7 @@ func select_character(index: int) -> void:
  animal_avatar=Wildlife.new()
  wildlife_index=index-SPECIES.size()
  animal_avatar.configure(wildlife_index)
+ bird_flight.configure(animal_avatar.profile.id)
  animal_avatar.scale=Vector3.ONE*metrics.factor
  visual_root.add_child(animal_avatar)
  model.hide()
@@ -289,7 +292,7 @@ func select_character(index: int) -> void:
 
 func _process(delta: float) -> void:
  if is_instance_valid(animal_avatar) and not paused:
-  animal_avatar.animate(delta,velocity/maxf(metrics.factor,.001),mode,not is_on_floor(),action_name,action_timer)
+  animal_avatar.animate(delta,velocity/maxf(metrics.factor,.001),mode,not is_on_floor(),action_name,action_timer,bird_flight.pose)
 
 func set_render_layer(value:int,node:Node=null):
  if node==null:render_layer=value;node=visual_root
@@ -562,11 +565,11 @@ func request_action(action):
  if action=="jump":
   if animal_avatar and animal_avatar.flight_capable():
    if mode=="FLY":
-    mode="LAND";velocity.y=minf(0.0,velocity.y)
+    bird_flight.approaching=not bird_flight.approaching
    else:
     release_contacts()
-    mode="FLY";flight_launch_time=.32
-    velocity.y=1.1*sqrt(metrics.factor)
+    mode="FLY"
+    velocity.y=bird_flight.launch()*metrics.factor
    return
   _request_jump();return
  if jump_phase in [JumpPhase.CROUCH,JumpPhase.FLIGHT]:return
@@ -602,7 +605,7 @@ func release_contacts():
  if foot_plant:foot_plant.clear()
  if mode=="CLIMB":_leave_tree()
  if mode=="FLY":mode="LAND"
- flight_launch_time=0
+ bird_flight.reset()
  _clear_climb_pose()
  swim_pitch=0.0
  shore_exit_pending=false
@@ -945,14 +948,16 @@ func _physics_process(delta):
   direction=frame_forward*(-m.y)
  var speed=metrics.swim_speed() if mode=="SWIM" else metrics.walk_speed()
  if animal_avatar and mode!="FLY":speed*=animal_avatar.resting_speed()
- if mode=="FLY":speed=2.65*size
+ if mode=="FLY":speed=float(bird_flight.profile.cruise)*size
  if mode=="WADE":speed*=WADE_SPEED_FACTOR
  var jumping=action_timer>0 and jump_phase==JumpPhase.FLIGHT
  if jumping:speed=FrogBodyMetrics.WALK_SPEED*sqrt(jump_factor)
  var planar_input=(direction+frame_right*aux.x).limit_length()
  var desired=planar_input*speed
  var climb_intent=planar_input
- if direction.length()>.05 and not steering:heading=lerp_angle(heading,atan2(direction.x,direction.z),minf(1,delta*10))
+ if direction.length()>.05 and not steering:
+  var turn_rate := 4.0 if mode=="FLY" else 10.0
+  heading=lerp_angle(heading,atan2(direction.x,direction.z),minf(1,delta*turn_rate))
  if remote:
   heading+=controls.remote_velocity.w*delta
   desired=forward()*controls.remote_velocity.x+forward().cross(Vector3.UP)*controls.remote_velocity.y
@@ -960,7 +965,13 @@ func _physics_process(delta):
  if jumping:desired+=hop_impulse
  if jump_phase==JumpPhase.CROUCH:desired=Vector3.ZERO
  var crawling=mode in ["LAND","WADE"] and is_on_floor() and not (jumping or frozen or remote)
- if crawling:
+ if mode=="FLY":
+  var lift := clampf(controls.remote_velocity.z if remote else -aux.y,-1,1)
+  var turn: float = angle_difference(heading_before,heading)/(delta*3.0)-aux.x*.65
+  var clearance := _flight_clearance(size) if bird_flight.approaching else INF
+  velocity=bird_flight.step(velocity,desired,lift,clampf(turn,-1.0,1.0),clearance,size,delta)
+  if global_position.y >= woodland.flight_ceiling-.25*size:velocity.y=minf(velocity.y,0.0)
+ elif crawling:
   var horizontal=Vector2(velocity.x,velocity.z)
   var target=Vector2(desired.x,desired.z)
   # Brake to rest before accelerating in the opposite direction.
@@ -984,14 +995,7 @@ func _physics_process(delta):
  var swim_depth_input=false
  var swim_jump_rise_attempt=false
  var dive_speed=SWIM_VERTICAL_SPEED*size
- if mode=="FLY":
-  flight_launch_time=maxf(0,flight_launch_time-delta)
-  var lift:=clampf(-aux.y,-1,1)
-  if flight_launch_time>0.0 and lift>=0.0:lift=maxf(lift,.62)
-  if remote:lift=clampf(controls.remote_velocity.z,-1.0,1.0)
-  if position.y>=woodland.flight_ceiling-.25*size:lift=minf(lift,0.0)
-  velocity.y=move_toward(velocity.y,lift*1.75*size,5.5*size*delta)
- elif mode=="SWIM":
+ if mode=="SWIM":
   var up=-aux.y*dive_speed
   if remote:up=controls.remote_velocity.z
   if swim_jump_pending:up=dive_speed
@@ -999,7 +1003,7 @@ func _physics_process(delta):
   velocity.y=_swim_vertical_velocity(up,swim_depth_input,water_depth,delta)
   swim_jump_rise_attempt=swim_jump_pending and velocity.y>0.0
   dive_speed=maxf(dive_speed,-up)
- else:
+ elif mode!="FLY":
   if is_on_floor() and velocity.y<=0:coyote=.12
   else:coyote=maxf(0,coyote-delta)
   velocity.y-=9.0*delta
@@ -1013,8 +1017,12 @@ func _physics_process(delta):
  var was_grounded=is_on_floor()
  var movement_origin=position
  move_and_slide()
- if mode=="FLY" and flight_launch_time<=0 and (is_on_floor() or (velocity.y<0 and woodland.water_depth_at(position)>.10*size)):
-  mode="LAND"
+ if mode=="FLY" and bird_flight.launch_remaining<=0.0:
+  var reaches_water := velocity.y<0.0 and woodland.water_depth_at(global_position)>=0.0
+  if is_on_floor() or reaches_water:
+   mode="LAND"
+   bird_flight.reset()
+   if reaches_water:_update_water_contact(size,woodland.water_depth_at(global_position))
  if not was_grounded and is_on_floor() and velocity.y<=0:hop_impulse=Vector3.ZERO
  var bounds=woodland.travel_bounds.grow(-metrics.radius())
  position.x=clampf(position.x,bounds.position.x,bounds.end.x);position.z=clampf(position.z,bounds.position.y,bounds.end.y)
@@ -1035,6 +1043,14 @@ func _physics_process(delta):
   else:
    var yaw_delta=angle_difference(heading_before,heading) if steering or remote else 0.0
    _ground_animation(displacement,yaw_delta,delta)
+
+func _flight_clearance(size: float) -> float:
+ var point := global_position
+ var surface := woodland.water_level_at(point.x,point.z)
+ var hit := woodland.ground_hit(point+Vector3.UP*.05*size,point.y-.95*size,collision_mask,[get_rid()],metrics.radius())
+ if not hit.is_empty() and hit.normal.y>=cos(floor_max_angle):
+  surface=maxf(surface,hit.position.y)
+ return point.y-surface
 
 func _clear_catch():
  catch_timer=-1;catch_index=-1

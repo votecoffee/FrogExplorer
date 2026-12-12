@@ -76,8 +76,10 @@ func observe()->Dictionary:
  var players=[]
  for r in game.party.records:
   var p=r.slot.pilot;var ride=r.slot.rides
+  var flight: Vector4=p.bird_flight.pose
   players.append({"key":r.key,"peer":r.peer,"index":r.index,"local":r.local,"position":[p.position.x,p.position.y,p.position.z],"scale":p.metrics.factor,"species":p.species,"mode":p.mode,"clip":p.current_clip,"ride":ride.kind,"ride_notice":ride.last_notice,"ride_prop":is_instance_valid(ride.prop),"parachute_lines":ride.suspension.size(),"ride_collision":ride.body.collision_layer if ride.active() else -1,"physics":p.is_physics_processing(),"score":p.flies_caught,"carried_fly":p.carried_fly.visible,"camera":r.slot.camera_rig.view_mode,
    "character":p.character_index(),"name":p.character_name(),
+   "flight_approach":p.bird_flight.approaching,"flight_bank":flight.x,
    "wade_step":p.wade_step,"wade_step_seen":int(r.get("wade_step_seen",0)),"swim_kick_power":p.swim_kick_power})
  var flies=[]
  for fly in game.woodland.flies:flies.append(fly.respawn)

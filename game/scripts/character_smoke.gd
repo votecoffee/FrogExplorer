@@ -84,9 +84,53 @@ func run() -> void:
  await wait(.46)
  key(KEY_I,false)
  check(pilot.mode=="FLY" and pilot.position.y>ground+.20,"A bird takes flight and gains altitude with the flight controls")
+ # Use open air to measure flight without interference from starting-pond scenery.
+ pilot.position.y=ground+7.0
+ key(KEY_W)
+ await wait(.52)
+ key(KEY_W,false)
+ var powered_speed := Vector2(pilot.velocity.x,pilot.velocity.z).length()
+ var glide_start := pilot.position
+ await wait(.32)
+ var glide_speed := Vector2(pilot.velocity.x,pilot.velocity.z).length()
+ check(powered_speed>1.4 and glide_speed>powered_speed*.62 and glide_speed<powered_speed and
+  pilot.position.distance_to(glide_start)>.28 and pilot.bird_flight.pose.z<.35,
+  "Releasing movement retains forward glide with lighter wingbeats")
+ key(KEY_A)
+ await wait(.18)
+ key(KEY_A,false)
+ check(absf(pilot.bird_flight.pose.x)>.12 and absf(pilot.animal_avatar.animal.rotation.z)>.09,
+  "A directional change banks the rendered bird")
  key(KEY_X);key(KEY_X,false)
- await wait(.15)
- check(pilot.mode!="FLY","The flight button starts landing")
+ await wait(.24)
+ check(pilot.mode=="FLY" and pilot.bird_flight.approaching and pilot.velocity.y<-.45,
+  "The flight button starts a controlled descent")
+ key(KEY_X);key(KEY_X,false)
+ await wait(.12)
+ check(pilot.mode=="FLY" and not pilot.bird_flight.approaching,"The flight button cancels the approach")
+ pilot.reset_position()
+ await wait(.14)
+ key(KEY_X);key(KEY_X,false)
+ await wait(.43)
+ key(KEY_X);key(KEY_X,false)
+ await wait(.30)
+ check(pilot.bird_flight.pose.w>.12,"The bird flares as it nears the ground")
+ await wait(1.60)
+ check(pilot.mode=="LAND" and pilot.is_on_floor() and not pilot.bird_flight.approaching,
+  "The approach ends when the bird touches dry ground")
+ game.choose_character(game,seen[&"Duck"])
+ var surface := pilot.woodland.water_level_at(0.0,0.0)
+ pilot.position=Vector3(0,surface+.40,0)
+ pilot.velocity=Vector3.ZERO
+ key(KEY_X);key(KEY_X,false)
+ await wait(.56)
+ key(KEY_X);key(KEY_X,false)
+ await wait(2.50)
+ check(pilot.mode=="SWIM","The mallard transitions to swimming after landing on open water")
+ var flight_profiles := FrogPilot.BirdFlight.TUNING
+ check(flight_profiles.size()==6 and flight_profiles[&"Goose"].cruise>flight_profiles[&"Chickadee"].cruise and
+  flight_profiles[&"GreatBlueHeron"].beat<flight_profiles[&"Woodpecker"].beat,
+  "The six playable birds have separate flight tuning")
  game.camera_rig.view_mode=2
  await wait(.1)
  check(not pilot.animal_avatar.visible and not pilot.model.visible,"First person hides the active wildlife model and the frog rig")

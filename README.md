@@ -197,9 +197,12 @@ muskrat, opossum, chipmunk, white-tailed deer, and eastern cottontail;
 painted turtle and black rat snake; spotted salamander and adult green
 frog; and chickadee, mallard, Canada goose, great blue heron, downy
 woodpecker, and belted kingfisher. Each player chooses their own character.
-Birds use **X / Space** to take off and land and the right stick or
-**I / K** for altitude. The characters use the shared explorer movement,
-size, travel, and vehicle systems with animal-specific visual motion.
+Birds use **X / Space** to take off. Steer with the left stick or movement
+keys and use the right stick up/down or **I / K** to change altitude.
+Release the movement controls to glide. Press **X / Space** again for a
+controlled landing. You can steer during the approach or press the same
+button to resume flight. Each bird has its own flight speed, acceleration,
+and wingbeat.
 
 On land, hold a movement key or the D-pad to reach full crawl speed in about 0.8 seconds. A partial stick deflection ramps toward a slower speed. Releasing movement brakes the frog to rest. The walk animation follows how far the frog moves, reverses when backing up, and returns to idle when a wall blocks movement.
 
