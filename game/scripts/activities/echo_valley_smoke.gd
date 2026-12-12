@@ -1008,9 +1008,13 @@ func check_word_study_course(panel: Control, path: String) -> void:
  check(state.next_prompt().word == "paid" and not state.rehearsal(state.next_prompt()),
   "A saved reservation resumes as the same first presentation")
  click(panel, "Resume course check")
- for code: String in ["H","H","I"]:
+ for code: String in ["H","H"]:
   click(panel, "Show helper word")
   click(panel, state.MARKS[code])
+ check(panel.mode == "course_check_break", "Two spelling difficulties offer a break before the next word")
+ click(panel, "Continue check")
+ click(panel, "Show helper word")
+ click(panel, state.MARKS["I"])
  check(text.call("main") and not text.call("Look for ai"), "The reading prompt appears after dictation without the private key")
  for code: String in ["I","H","H"]:
   click(panel, state.MARKS[code])
@@ -2339,8 +2343,9 @@ func check_mixed_course_visits(panel: Control, path: String) -> void:
  check("2 of 5" in panel.section_title.text and state.next_prompt().get("word") == "tease",
   "A word application advances directly to the next pattern in order")
  click(panel, state.MARKS["H"])
- check("2 of 5" in panel.section_title.text and state.next_prompt().get("word") == "please",
-  "A pattern's follow-up stays at the same visit position")
+ check(panel.mode == "course_check_break" and state.next_prompt().get("word") == "please"
+  and not state.shown(state.next_prompt()),
+  "Two consecutive difficulties cover the next mixed follow-up")
  await key(KEY_ESCAPE)
  var reopened := Journal.new()
  reopened.load_from(fixture)
@@ -2348,7 +2353,7 @@ func check_mixed_course_visits(panel: Control, path: String) -> void:
  state = reopened.course
  check(state.mixed_group() == group and state.draft.lessons == order
   and state.completed_mixed_checks() == ["F048.roles"]
-  and state.next_prompt().get("id") == "focus.1.F048.z.B.read.1",
+  and state.next_prompt().get("id") == "focus.1.F048.z.B.read.1" and state.needs_break(),
   "Restart preserves the authored order, completed checks and exact pending follow-up")
  var snapshot: Dictionary = state.snapshot().duplicate(true)
  var newer := journal.course
@@ -2358,6 +2363,10 @@ func check_mixed_course_visits(panel: Control, path: String) -> void:
  check(newer.next_prompt().get("id") == "focus.1.F048.z.B.read.1",
   "A changed menu order still resumes the saved order")
  click(panel, "Resume course check")
+ check(panel.mode == "course_check_break", "A resumed mixed visit still offers the break")
+ click(panel, "Continue check")
+ check("2 of 5" in panel.section_title.text and state.shown(state.next_prompt()),
+  "Continuing uncovers the pending mixed follow-up at the same visit position")
  click(panel, state.MARKS["H"])
  check("3 of 5" in panel.section_title.text and state.next_prompt().get("word") == "brave",
   "Finishing a pattern advances to the next authored check")
@@ -2383,6 +2392,63 @@ func check_mixed_course_visits(panel: Control, path: String) -> void:
  state.finish(121, true)
  check(state.focused_visits.has("F007.a.read") and not state.focused_visits.has("F007.i.read"),
   "Ending during a follow-up preserves completed work and leaves the incomplete check open")
+ panel.journal = saved
+ panel.open_station("lesson")
+
+func check_short_course_session(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".short-course-session"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ var id := "F073.au"
+ var read_route := id + ".read"
+ var spell_route := id + ".spell"
+ check(state.start("A", [id], ["read"]) and state.present() and state.mark("I") and state.finish(101),
+  "A prior completed reading observation is available")
+ var earlier: Dictionary = state.observations[read_route].duplicate(true)
+ check(state.start("B", [id]) and not state.finish(102, true) and state.draft.form == "B",
+  "The session needs a completed direction before it can finish early")
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Resume course check")
+ for index in 2:
+  click(panel, "Show helper word")
+  click(panel, state.MARKS["H"])
+ var pending := state.next_prompt()
+ check(panel.mode == "course_check_break" and pending.direction == "read" and not state.shown(pending)
+  and not state.exposures.has(pending.word) and state.completed_checks().keys() == [id]
+  and state.completed_checks()[id] == ["spell"],
+  "The break keeps the next reading word unseen and counts only completed spelling")
+ await pad(JOY_BUTTON_B)
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ panel.journal = reopened
+ state = reopened.course
+ check(state.needs_break() and state.next_prompt().id == pending.id and not state.shown(state.next_prompt()),
+  "The break and covered word both survive reopening the player journal")
+ click(panel, "Resume course check")
+ check(panel.mode == "course_check_break", "Resuming offers the same break before revealing the word")
+ click(panel, "Finish with completed checks")
+ var labels: Array = panel.body.find_children("*", "Label", true, false)
+ var reading_title := state.catalog.title(id) + " · Reading"
+ check(state.draft.is_empty() and state.observations[spell_route].marks == ["H","H"]
+  and state.observations[read_route] == earlier and not state.exposures.has(pending.word)
+  and not labels.any(func(label: Label) -> bool: return label.text == reading_title),
+  "Ending early saves the finished spelling direction and excludes the unfinished reading direction from these results")
+ var prior: Dictionary = state.observations[spell_route].duplicate(true)
+ check(state.start("A", ["F073.aw",id], ["spell"]) and state.present() and state.mark("I")
+  and state.present() and state.mark("H") and state.completed_checks() == {"F073.aw":["spell"]},
+  "A completed skill can be saved while another skill awaits its follow-up")
+ state.finish(103, true)
+ check(state.observations[spell_route] == prior and state.observations.has("F073.aw.spell"),
+  "An unfinished follow-up does not replace a previous completed result")
+ var practice := Journal.new().course
+ practice.record_exposure(practice.catalog.prompt(id, "A", "spell", 0).word)
+ check(practice.start("A", [id]) and practice.present() and practice.mark("H")
+  and practice.present() and practice.mark("H") and not practice.needs_break(),
+  "A rehearsed response is kept separate from two fresh difficulties")
  panel.journal = saved
  panel.open_station("lesson")
 
@@ -3916,6 +3982,7 @@ func run() -> void:
  await check_word_recall(panel, path)
  await check_private_word_review(panel, path)
  await check_word_building_review(panel, path)
+ await check_short_course_session(panel, path)
  await check_subject_vocabulary(panel, path)
  await check_guided_course_practice(panel, path)
  await check_reserved_ea_family(panel, path)

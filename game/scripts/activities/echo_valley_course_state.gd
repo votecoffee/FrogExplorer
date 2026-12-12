@@ -6,6 +6,7 @@ const JOIN_MARKS := {"H":"Both parts work alone, join needs help", "C":"One part
 const OWNERSHIP_MARKS := {"H":"Written number or ownership needs help", "M":"Meaning unclear"}
 const MAX_TARGETS := 2
 const NEXT_PRACTICE_LIMIT := 2
+const BREAK_THRESHOLD := 2
 const SOURCE_REVIEW_OPTIONS := ["Recovered", "Check again", "Supplied", "Unclear"]
 const REVIEW_FIELDS := {
  "spelling":{"label":"Target spelling", "options":["As expected", "Plausible alternative", "Needs practice", "Supported", "Unclear"]},
@@ -96,16 +97,25 @@ func mixed_group() -> String:
  return draft.get("mixed_group", "")
 
 func completed_mixed_checks() -> Array:
- if mixed_group().is_empty():
-  return []
- var direction: String = draft.directions[0]
- return draft.lessons.filter(func(id: String) -> bool:
-  return not _needs_prompt(id, draft.marks.get(_route(id, direction), [])))
+ return [] if mixed_group().is_empty() else completed_checks().keys()
+
+func completed_checks() -> Dictionary:
+ var completed := {}
+ if draft.is_empty():
+  return completed
+ for lesson: String in draft.lessons:
+  var directions: Array[String] = []
+  for direction: String in draft.directions:
+   if direction in catalog.directions_for(lesson) and not _needs_prompt(lesson, draft.marks.get(_route(lesson, direction), [])):
+    directions.append(direction)
+  if not directions.is_empty():
+   completed[lesson] = directions
+ return completed
 
 func _make_draft(form: String, lessons: Array, directions: Array) -> Dictionary:
  return {"form":form,"lessons":lessons.duplicate(),"directions":Catalog.CHECK_DIRECTIONS.filter(
   func(direction: String) -> bool: return direction in directions),"marks":{},"shown":{},"checked_parts":{},
-  "written_choices":{},"ownership_review":{}}
+  "written_choices":{},"ownership_review":{},"difficulty_streak":0}
 
 func record_exposure(text: String) -> bool:
  if text.is_empty() or not available():
@@ -323,23 +333,42 @@ func mark(code: String) -> bool:
   draft.shown[item.id] = true
  marks.append(code)
  draft.marks[item.route] = marks
+ if code in ["H", "C"] and not rehearsal(item):
+  draft.difficulty_streak = mini(draft.difficulty_streak + 1, BREAK_THRESHOLD)
+ else:
+  draft.difficulty_streak = 0
  return true
 
-func finish(at: int, completed_only := false) -> bool:
- if draft.is_empty():
+func needs_break() -> bool:
+ return draft.get("difficulty_streak", 0) == BREAK_THRESHOLD and not next_prompt().is_empty()
+
+func continue_after_break() -> bool:
+ if not needs_break():
   return false
- var finished_lessons: Array = draft.lessons
- if completed_only:
-  finished_lessons = completed_mixed_checks()
-  if finished_lessons.is_empty():
-   return false
- elif not next_prompt().is_empty():
+ draft.difficulty_streak = 0
+ return true
+
+func completed_rehearsal(checks: Dictionary) -> bool:
+ for lesson: String in checks:
+  for direction: String in checks[lesson]:
+   if _check_has_rehearsal(lesson, direction):
+    return true
+ return false
+
+func _check_has_rehearsal(lesson: String, direction: String) -> bool:
+ var marks: Array = draft.marks[_route(lesson, direction)]
+ for index in marks.size():
+  if rehearsal(catalog.prompt(lesson, draft.form, direction, index)):
+   return true
+ return false
+
+func finish(at: int, completed_only := false) -> bool:
+ var completed := completed_checks()
+ if completed.is_empty() or (not completed_only and not next_prompt().is_empty()):
   return false
  var changed := false
- for lesson: String in finished_lessons:
-  for direction: String in draft.directions:
-   if direction not in catalog.directions_for(lesson):
-    continue
+ for lesson: String in completed:
+  for direction: String in completed[lesson]:
    var route := _route(lesson, direction)
    var marks: Array = draft.marks[route]
    if catalog.focused_checks.has(lesson):
@@ -350,11 +379,7 @@ func finish(at: int, completed_only := false) -> bool:
      continue
    if marks[0] == "S" or ((marks[0] == "O" or marks == ["H","S"]) and observations.has(route)):
     continue
-   var repeated := false
-   for i in marks.size():
-    if rehearsal(catalog.prompt(lesson, draft.form, direction, i)):
-     repeated = true
-   if repeated:
+   if _check_has_rehearsal(lesson, direction):
     continue
    observations[route] = {"form":draft.form,"marks":marks,"at":at}
    changed = true
@@ -659,6 +684,9 @@ func _restore_draft(value: Variant) -> void:
  if not value.get("marks") is Dictionary or not value.get("shown") is Dictionary:
   return
  draft = _make_draft(value.form, value.lessons, directions)
+ var streak: Variant = value.get("difficulty_streak", 0)
+ if streak is int or streak is float:
+  draft.difficulty_streak = clampi(int(streak), 0, BREAK_THRESHOLD)
  if recall and value.form == "B":
   draft.earlier_sample_day = earlier
  if not group.is_empty():

@@ -32,8 +32,7 @@ var check_chapter := 0
 var form_parent := "course"
 var focused_form_id := ""
 var recall_direction := "read"
-var result_lessons: Array = []
-var result_directions: Array = []
+var result_checks: Dictionary = {}
 var result_mixed_title := ""
 var results_from_history := false
 var return_to_review_visit: Callable
@@ -76,7 +75,7 @@ func show_home() -> void:
    _button("Mixed visits · with a helper", _show_mixed_visits)
  else:
   _button("Resume course check · Form " + str(state.draft.form), _show_prompt)
-  if not state.completed_mixed_checks().is_empty():
+  if not state.completed_checks().is_empty():
    _button("Finish with completed checks", _finish_visit.bind(true))
   _button("Discard unfinished course check", _confirm_discard)
  if not state.observations.is_empty() or not state.focused_visits.is_empty():
@@ -94,7 +93,7 @@ func back() -> void:
    panel._learning_center()
   "course_chapter":
    _show_chapters()
-  "course_prompt":
+  "course_prompt", "course_check_break":
    show_home()
    panel._save_progress()
   "course_form":
@@ -710,6 +709,9 @@ func _show_prompt(show_key := false, show_parts := false) -> void:
  if item.is_empty():
   _finish_visit()
   return
+ if state.needs_break():
+  _show_check_break()
+  return
  var spelling: bool = item.direction == "spell"
  var written: bool = item.direction == "meaning"
  var joining := state.catalog.is_join(item.lesson)
@@ -790,25 +792,37 @@ func _show_prompt(show_key := false, show_parts := false) -> void:
    button.disabled = true
   if focus == null and not button.disabled:
    focus = button
- if not state.completed_mixed_checks().is_empty():
+ if not state.completed_checks().is_empty():
   _button("Finish with completed checks", _finish_visit.bind(true))
  if focus != null:
   focus.grab_focus()
  panel._save_progress()
 
+func _show_check_break() -> void:
+ _begin("course_check_break", "Take a break?", "Save and pause")
+ panel._label(panel.body, "The next word will be here when you’re ready.", 21)
+ var resume := _button("Continue check", _continue_check)
+ if not panel.journal.course.completed_checks().is_empty():
+  _button("Finish with completed checks", _finish_visit.bind(true))
+ resume.grab_focus()
+ panel._save_progress()
+
+func _continue_check() -> void:
+ if panel.journal.course.continue_after_break():
+  _show_prompt()
+
 func _finish_visit(completed_only := false) -> void:
  var state: State = panel.journal.course
  var group := state.mixed_group()
- var completed := state.completed_mixed_checks()
- if completed_only and completed.is_empty():
+ var completed := state.completed_checks()
+ if completed.is_empty() or (not completed_only and not state.next_prompt().is_empty()):
   return
- result_lessons = completed if completed_only else state.draft.get("lessons", [])
- result_directions = state.draft.get("directions", [])
+ result_checks = completed
  result_mixed_title = state.catalog.mixed_visits[group].title if not group.is_empty() else ""
  results_from_history = false
- var rehearsal: bool = state.draft.get("shown", {}).values().has(true)
+ var rehearsal := state.completed_rehearsal(completed)
  var changed := state.finish(panel._now(), completed_only)
- var focused := result_lessons.any(func(id: String) -> bool: return state.catalog.focused_checks.has(id))
+ var focused := result_checks.keys().any(func(id: String) -> bool: return state.catalog.focused_checks.has(id))
  var message := "" if changed or focused else "Your saved course observations are still available."
  if rehearsal:
   message = "Rehearsal words count as practice. Saved observations use fresh words."
@@ -888,8 +902,8 @@ func _show_history() -> void:
   first.grab_focus()
 
 func _show_lesson_results(id: String) -> void:
- result_lessons = [id]
- result_directions = panel.journal.course.catalog.directions_for(id)
+ result_checks = {}
+ result_checks[id] = panel.journal.course.catalog.directions_for(id)
  result_mixed_title = ""
  results_from_history = true
  _show_results()
@@ -901,10 +915,10 @@ func _show_results(message := "") -> void:
  if not message.is_empty():
   panel._label(panel.body, message, 19, panel.MINT)
  _button("Open My Course Plan", _show_plan).grab_focus()
- for id: String in result_lessons:
+ for id: String in result_checks:
   var focused := state.catalog.focused_checks.has(id)
   var broad_observation := state.catalog.observation_lessons.has(id)
-  for direction: String in result_directions:
+  for direction: String in result_checks[id]:
    if direction not in state.catalog.directions_for(id):
     continue
    var key := id + "." + direction

@@ -516,6 +516,10 @@ responses**. A helper can save the original response and separate
 observations, then reveal the highlighted spelling and comparison privately.
 Word-building reviews can also record how the learner recovered a base
 or related word, handled a spelling change, or explained an affix.
+During a check, choose **Save and pause** to come back to the same word.
+After two consecutive difficulties on fresh words, Echo Valley offers a
+break before showing the next word. **Finish with completed checks**
+saves finished directions so you can stop early.
 Choose **Subject vocabulary** for a short helper-led visit with words from
 reports and field notes. Dictate on paper, then show the learner the
 unmarked words and passage. Each player can save observations by form and
