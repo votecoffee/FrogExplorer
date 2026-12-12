@@ -231,13 +231,24 @@ static func _ribbon(surface: SurfaceTool, path: PackedVector3Array, width: float
 static func _outline_leaf(surface: SurfaceTool, outline: Array, foot: Vector3, tip: Vector3,
  width_axis: Vector3, camber: float, tint: Color) -> void:
  var center := foot.lerp(tip,.39)+Vector3.UP*camber
+ var hub_uv := Vector2(.5,.39)
+ var margin := PackedVector3Array()
+ var fold := PackedVector3Array()
+ var texcoords := PackedVector2Array()
+ for marker: Vector2 in outline:
+  var base := foot.lerp(tip,marker.y)+width_axis*marker.x
+  var scallop := sin(marker.y*PI*7.0)*absf(marker.x)
+  var edge := base+Vector3.UP*camber*(.15*marker.x-.28*absf(marker.x)+.10*scallop)
+  margin.append(edge)
+  fold.append(center.lerp(edge,.54)+Vector3.UP*camber*.15*(1.0-absf(marker.x)))
+  texcoords.append(Vector2(clampf(.5+marker.x*.45,0.0,1.0),marker.y))
  for edge in outline.size():
-  var a: Vector2 = outline[edge]
-  var b: Vector2 = outline[(edge+1)%outline.size()]
-  var p := foot.lerp(tip,a.y)+width_axis*a.x-Vector3.UP*camber*.32*absf(a.x)
-  var q := foot.lerp(tip,b.y)+width_axis*b.x-Vector3.UP*camber*.32*absf(b.x)
-  Forms.leaf_triangle(surface,p,q,center,Vector2(clampf(.5+a.x*.45,0,1),a.y),
-   Vector2(clampf(.5+b.x*.45,0,1),b.y),Vector2(.5,.39),tint)
+  var next := (edge+1)%outline.size()
+  var near_uv := hub_uv.lerp(texcoords[edge],.54)
+  var far_uv := hub_uv.lerp(texcoords[next],.54)
+  Forms.leaf_triangle(surface,fold[edge],fold[next],center,near_uv,far_uv,hub_uv,tint)
+  Forms.leaf_triangle(surface,margin[edge],margin[next],fold[next],texcoords[edge],texcoords[next],far_uv,tint)
+  Forms.leaf_triangle(surface,margin[edge],fold[next],fold[edge],texcoords[edge],far_uv,near_uv,tint)
 
 static func _fern_arc(direction: Vector3, unit: float, reach: float, lift: float, upright: bool) -> Vector3:
  return direction*pow(unit,1.24)*reach+Vector3.UP*(.015+lift*sin(unit*(1.76 if upright else 2.14)))

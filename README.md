@@ -320,7 +320,9 @@ Fragrant water lilies have rounded pads with fine veins, reddish undersides,
 and white flowers above the surface. In the larger lake, they grow in scattered
 beds along the shore with open water between them.
 At frog height, look for the oak's branching roots disappearing into the
-soil, peeling birch bark, narrow cedar ridges, and veins on the leaves.
+soil, peeling birch bark, narrow cedar ridges, and raised veins on leaves.
+Look up through the Great Oak's tapering outer branches. Open and dense
+sprays mix through the canopy, and the breeze moves the tips of the shoots.
 The clearing's climbable trunks flare into roots near the ground. Cedar and
 red maple have wider surface roots, and bank plants sit into the slope.
 Fern crowns, blueberry shrubs, skunk cabbage, and mayapple vary from one

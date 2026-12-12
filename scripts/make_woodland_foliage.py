@@ -15,7 +15,8 @@ SUPERSAMPLE = 3
 # Tile order matches SPECIES in woodland_trees.gd.
 SPECIES = ("oak", "pine", "birch", "willow", "maple", "hemlock", "cedar",
            "sugar_maple", "beech", "hickory", "tulip", "sycamore")
-COLUMNS, ROWS = 4, 4
+VARIANTS = 2
+COLUMNS, ROWS = 6, 4
 
 # Coordinates run from the petiole to the tip, with signed half-width.
 OAK = ((0, 0), (.13, .27), (.25, .51), (.35, .29), (.43, .76),
@@ -101,22 +102,31 @@ def broad_leaf(draw, species, joint, angle, length, width, rng):
         across = width * (side + .11 * sin(pi * t))
         return origin_x + dx * along - dy * across, origin_y + dy * along + dx * across
 
-    tone = rng.randint(167, 239)
-    line(draw, [joint, at(.16)], tone - 49, 1.0)
+    tone = rng.randint(151, 225)
+    curled = rng.uniform(.81, 1.08)
+    weathered = rng.random() < .19
+    outline = OUTLINES[species]
+    line(draw, [joint, at(.14)], tone - 38, .83)
+    # The blade curves into a beveled midrib. Overlapping bands keep that relief in small mips.
     for side in (-1, 1):
-        half = [at(t, w * side) for t, w in OUTLINES[species]]
-        draw.polygon(pixels(half + [at(.52), at(0)]), fill=gray(tone + side * 10))
-        if species == "willow":
-            continue
-        if species in ("sugar_maple", "sycamore", "tulip"):
-            # Palmately veined leaves have major veins rising from the petiole.
-            line(draw, [at(.07), at(.35, side * .45), at(.48, side * .58)], tone + 12, .50)
-            continue
-        veins = (.17, .28, .40, .51, .62, .71) if species == "beech" else (.19, .35, .50, .66)
-        for t in veins:
-            line(draw, [at(t), at(t + (.12 if species == "beech" else .13), side * .34)], tone + 11, .36)
+        half_tone = tone + side * 7
+        edge = [(t, w * side * (curled if side < 0 else 1.0)) for t, w in outline]
+        for amount in (1.0, .84, .57, .28):
+            band = [at(t, w * amount * (1.0 + .06 * sin(t * 11.0))) for t, w in edge]
+            shade = half_tone + round((1.0 - amount) * 24)
+            shade -= 17 if weathered and amount == 1.0 else 0
+            draw.polygon(pixels(band + [at(.52), at(0)]), fill=gray(shade))
+        if species in ("maple", "sugar_maple", "sycamore", "tulip"):
+            for t, span in ((.34, .59), (.55, .47), (.68, .22)):
+                line(draw, [at(.06), at(t * .71, side * span * .64), at(t, side * span)],
+                     half_tone + 13, .34)
+        elif species != "willow":
+            veins = (.17, .28, .40, .51, .62, .71) if species == "beech" else (.18, .32, .47, .59, .71)
+            for t in veins:
+                line(draw, [at(t), at(t + .095, side * .22), at(t + .14, side * .35)],
+                     half_tone + 13, .30)
     end = .73 if species == "tulip" else .93
-    line(draw, [at(0), at(.48), at(end)], tone + 13, .60)
+    line(draw, [at(0), at(.48), at(end)], tone + 19, .55)
 
 
 def hickory_leaf(draw, joint, angle, length, width, rng):
@@ -134,22 +144,29 @@ def hickory_leaf(draw, joint, angle, length, width, rng):
     broad_leaf(draw, "hickory", at(.67), angle, length * .47, width * 1.12, rng)
 
 
-def broad_spray(draw, species, rng):
+def broad_spray(draw, species, rng, variant):
     leaf_size = LEAF_DIMENSIONS[species]
-    forks = [(28, -1, 1.03, 62), (54, 1, .88, 74), (80, -1, .81, 80),
-             (107, 1, .75, 78), (136, -1, .61, 72), (162, 1, .53, 55), (182, -1, .50, 44)]
+    if variant == 0:
+        forks = [(28, -1, 1.03, 62), (54, 1, .88, 74), (80, -1, .81, 80),
+                 (107, 1, .75, 78), (136, -1, .61, 72), (162, 1, .53, 55), (182, -1, .50, 44)]
+    else:
+        # An open side shoot with shorter branchlets and visible gaps near the stem.
+        forks = [(38, 1, .77, 50), (55, -1, 1.13, 67), (94, -1, .66, 65),
+                 (115, 1, 1.01, 57), (155, 1, .51, 51), (178, -1, .78, 41)]
     leaves = []
     for i, (x, side, angle, length) in enumerate(forks):
-        angle *= side
+        angle = (angle + rng.uniform(-.09, .11)) * side
+        length *= rng.uniform(.84, 1.10)
         y = 135 - x * .035
         tip = (x + cos(angle) * length, y + sin(angle) * length)
         elbow = (x * .53 + tip[0] * .47, y * .44 + tip[1] * .56 + 3 * side)
         line(draw, [(x, y), elbow, tip], 139 + i * 4, 2.3 - i * .20)
-        for row in range(6 if species == "willow" else 5):
-            t = .20 + .74 * row / (5 if species == "willow" else 4)
+        count = (6 if species == "willow" else 5) - variant
+        for row in range(count):
+            t = .18 + .76 * row / (count - 1) + rng.uniform(-.042, .039)
             joint = (x + (tip[0] - x) * t, y + (tip[1] - y) * t + sin(pi * t) * 4 * side)
-            turn = angle + (-1 if row % 2 else 1) * rng.uniform(.43, 1.05)
-            scale = rng.uniform(.84, 1.23) * (1.05 - t * .27)
+            turn = angle + (-1 if row % 2 else 1) * rng.uniform(.36, 1.14)
+            scale = rng.uniform(.77, 1.31) * (1.09 - t * .32) * (1.0 - variant * .11)
             leaves.append((joint, turn, leaf_size[0] * scale, leaf_size[1] * scale))
         leaves.append((tip, angle, leaf_size[0] * .72, leaf_size[1] * .68))
     line(draw, [(16, 136), (92, 132), (152, 130), (225, 117)], 151, 2.9)
@@ -162,16 +179,16 @@ def broad_spray(draw, species, rng):
             broad_leaf(draw, species, joint, angle, length, width, rng)
 
 
-def conifer_spray(draw, species, rng):
+def conifer_spray(draw, species, rng, variant):
     # Pine fascicles flare around the shoot. Hemlock lies in one plane.
     # Cedar branches divide repeatedly into flat fans of overlapping scales.
     line(draw, [(16, 136), (94, 133), (168, 118), (222, 114)], 150, 3.7)
-    for index in range(11):
-        x = 31 + index * 15.5
+    for index in range(11 - 2 * variant):
+        x = 31 + index * (15.5 + 3.3 * variant)
         y = 139 - x * .11
-        side = -1 if index % 2 == 0 else 1
-        angle = side * rng.uniform(.64, 1.15)
-        reach = (68 - index * 3.0) * rng.uniform(.86, 1.10)
+        side = -1 if (index + variant) % 2 == 0 else 1
+        angle = side * rng.uniform(.56, 1.20)
+        reach = (68 - index * 3.0 - 8.0 * variant) * rng.uniform(.80, 1.14)
 
         def at(t, offset=0):
             return x + cos(angle) * t * reach - sin(angle) * offset, y + sin(angle) * t * reach + cos(angle) * offset
@@ -187,7 +204,8 @@ def conifer_spray(draw, species, rng):
             for needle in range(count):
                 if species == "pine":
                     tilt = angle + (needle - 2) * .53 + rng.uniform(-.15, .15)
-                    length, width = rng.uniform(16, 27) * (.96 - index * .022), rng.uniform(1.2, 2.0)
+                    length = rng.uniform(14, 28) * (.98 - index * .024)
+                    width = rng.uniform(.97, 1.71)
                 else:
                     tilt = angle + (1 if needle else -1) * rng.uniform(.63, 1.07)
                     length = rng.uniform(8, 14) * (1.1 - .34 * t)
@@ -212,16 +230,18 @@ def conifer_spray(draw, species, rng):
 def main():
     atlas = Image.new("RGBA", (COLUMNS * TILE, ROWS * TILE))
     for index, species in enumerate(SPECIES):
-        plate = Image.new("RGBA", (TILE * SUPERSAMPLE,) * 2)
-        draw = ImageDraw.Draw(plate)
-        rng = Random(7813 + 79 * index)
-        if species in LEAF_OUTLINES:
-            broad_spray(draw, species, rng)
-        else:
-            conifer_spray(draw, species, rng)
-        # Keep the outer texels empty so neighboring alpha masks stay separate.
-        tile = plate.resize((TILE - 16, TILE - 16), Image.Resampling.LANCZOS)
-        atlas.paste(tile, (TILE * (index % COLUMNS) + 8, TILE * (index // COLUMNS) + 8))
+        for variant in range(VARIANTS):
+            plate = Image.new("RGBA", (TILE * SUPERSAMPLE,) * 2)
+            draw = ImageDraw.Draw(plate)
+            rng = Random(7813 + 79 * index + 7351 * variant)
+            if species in LEAF_OUTLINES:
+                broad_spray(draw, species, rng, variant)
+            else:
+                conifer_spray(draw, species, rng, variant)
+            # Keep an empty border so neighboring mips stay in their own tiles.
+            tile = plate.resize((TILE - 16, TILE - 16), Image.Resampling.LANCZOS)
+            slot = index * VARIANTS + variant
+            atlas.paste(tile, (TILE * (slot % COLUMNS) + 8, TILE * (slot // COLUMNS) + 8))
     root = Path(__file__).resolve().parents[1]
     atlas.save(root / "game/assets/woodland/branch_sprays.png", optimize=True)
 

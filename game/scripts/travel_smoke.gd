@@ -480,16 +480,25 @@ func check_expanded_woodland(game) -> void:
   "Near crowns animate and distant crowns share the mipmapped cutout atlas")
  var crown_sprays := true
  var grid := Vector2(pond.Trees.CROWN_ATLAS_GRID)
+ var variants: int = pond.Trees.CROWN_SPRAYS_PER_SPECIES
  for index in pond.Trees.SPECIES.size():
   var species: StringName = pond.Trees.SPECIES[index]
   var mesh: Mesh = grove.get_node(NodePath(species)).multimesh.mesh
   var uv: PackedVector2Array = mesh.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV]
-  var tile := Vector2(index%pond.Trees.CROWN_ATLAS_GRID.x,floori(index/grid.x))
-  crown_sprays = crown_sprays and mesh.surface_get_material(1)==pond.canopy_material and uv.size()>=6
+  var used := {}
+  crown_sprays = crown_sprays and mesh.surface_get_material(1)==pond.canopy_material and uv.size()>=12
   for point: Vector2 in uv:
-   var local_uv := point*grid-tile
-   crown_sprays = crown_sprays and local_uv.x>=0.0 and local_uv.x<=1.0 and local_uv.y>=0.0 and local_uv.y<=1.0
- check(crown_sprays,"Each trailside crown uses its own branch-spray tile")
+   var valid_tile := false
+   for variant in variants:
+    var slot := index*variants+variant
+    var tile := Vector2(slot%pond.Trees.CROWN_ATLAS_GRID.x,floori(slot/grid.x))
+    var local_uv := point*grid-tile
+    valid_tile = valid_tile or Rect2(-.001,-.001,1.002,1.002).has_point(local_uv)
+    if Rect2(.01,.01,.98,.98).has_point(local_uv):
+     used[variant] = true
+   crown_sprays = crown_sprays and valid_tile
+  crown_sprays = crown_sprays and used.size()==variants
+ check(crown_sprays,"Each trailside crown mixes its own two branch sprays and folds the nearby foliage")
  check_grounded_woodland(pond,expansion)
  var wildlife := expansion.get_node("LakeWildlife")
  var residents := {"Duck":0,"Goose":0,"Fish":0,"Crawdad":0}

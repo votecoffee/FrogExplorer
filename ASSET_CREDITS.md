@@ -10,6 +10,7 @@ See LICENSE. Starter models are authored stand-ins, not repackaged scans.
 The tree forms, understory meshes, birch bark pattern, and rock surfaces are
 procedural FrogExplorer artwork. The canopy's species-specific branch-spray
 atlas is original artwork built by `scripts/make_woodland_foliage.py`.
+Each tree uses a fuller spray and an open side shoot with the same leaf shape.
 The references below informed the woodland shapes and placement. The choice of
 interior hardwoods and shoreline sycamores follows the regional forest
 communities in the [Erie Canalway guide](https://eriecanalway.org/learn/nature-science/plants)

@@ -17,7 +17,8 @@ const TULIP := &"TulipTree"
 const SYCAMORE := &"AmericanSycamore"
 const REGIONAL_HARDWOODS := [SUGAR_MAPLE,BEECH,HICKORY,TULIP,SYCAMORE]
 const SPECIES := [OAK,PINE,BIRCH,WILLOW,MAPLE,HEMLOCK,CEDAR]+REGIONAL_HARDWOODS
-const CROWN_ATLAS_GRID := Vector2i(4,4)
+const CROWN_ATLAS_GRID := Vector2i(6,4)
+const CROWN_SPRAYS_PER_SPECIES := 2
 const CONIFERS := [PINE,HEMLOCK,CEDAR]
 const BARK_TONES := {
  OAK:Color(.53,.51,.43), PINE:Color(.56,.42,.33),
@@ -32,6 +33,11 @@ const LEAF_TONES := {
  MAPLE:Color(.54,.37,.17), HEMLOCK:Color(.20,.34,.24), CEDAR:Color(.32,.43,.21),
  SUGAR_MAPLE:Color(.65,.48,.19), BEECH:Color(.39,.47,.20), HICKORY:Color(.51,.53,.19),
  TULIP:Color(.36,.52,.25), SYCAMORE:Color(.42,.48,.24)
+}
+# Angle bias, roll, and fan width separate hanging, layered, and spreading crowns.
+const SPRAY_POSTURE := {
+ BEECH:Vector3(-.030,.61,1.16), WILLOW:Vector3(-.40,.88,.72),
+ PINE:Vector3(.11,.94,.81), HEMLOCK:Vector3(-.18,.67,.96), CEDAR:Vector3(-.055,.78,1.21)
 }
 const BARK_STRUCTURE := {
  OAK:Vector4(9,1.8,.46,.55), PINE:Vector4(7,1.52,.54,.77),
@@ -391,14 +397,15 @@ static func leaf_bough(surface: SurfaceTool, center: Vector3, size: Vector3,
   tone = tone.lerp(Color("#b56e27") if rng.randf()<.68 else Color("#7f853a"),rng.randf_range(.22,.71))
  elif species==BEECH or species==HICKORY:
   tone = tone.lerp(Color("#a48c35"),rng.randf_range(.0,.48))
- var tile := SPECIES.find(species)
+ var first_tile := SPECIES.find(species)*CROWN_SPRAYS_PER_SPECIES
  var phase := rng.randf()*TAU
  var conifer := species in CONIFERS
  var spread_width := maxf(size.x,size.z)
  var card_length := spread_width-.34*maxf(0.0,spread_width-1.0)
- var count := (15 if conifer else 18) if detailed else (7 if conifer else 8)
+ var count := (14 if conifer else 17) if detailed else (7 if conifer else 8)
  if detailed:
-  count += ceili(10.0*maxf(0.0,spread_width-1.0))
+  count += ceili(8.0*maxf(0.0,spread_width-1.0))
+ var growth: Vector3 = SPRAY_POSTURE.get(species,Vector3(0.0,1.0,1.0))
  var bias := heading.normalized()*.64
  for index in count:
   var angle := phase+2.399963*index
@@ -407,34 +414,43 @@ static func leaf_bough(surface: SurfaceTool, center: Vector3, size: Vector3,
   var radial := Vector3(cos(angle)*latitude,vertical,sin(angle)*latitude)
   var reach := rng.randf_range(.58,.91)
   var spread := center+radial*size*reach
-  var direction := (Vector3(radial.x,radial.y*(.40 if conifer else .68),radial.z)+bias).normalized()
-  var length := card_length*rng.randf_range(.93,1.38)
-  var width := length*rng.randf_range(.39,.58)
+  var direction := (Vector3(radial.x,radial.y*(.40 if conifer else .68)+growth.x,radial.z)+bias).normalized()
+  var length := card_length*rng.randf_range(.82,1.37)
+  var width := length*rng.randf_range(.34,.57)*growth.z
   var reference := Vector3.UP if absf(direction.y)<.94 else Vector3.RIGHT
   var side := direction.cross(reference).normalized()
-  var roll := rng.randf_range(-.52,.52) if conifer else rng.randf_range(-1.35,1.35)
-  if index%4==0:
-   roll += PI*.39
+  var roll := rng.randf_range(-.58,.58) if conifer else rng.randf_range(-1.35,1.35)
+  roll *= growth.y
+  if index%5==0:
+   roll += PI*.29*growth.y
   side = side.rotated(direction,roll)
-  var lift := size.y*rng.randf_range(.08,.28)
-  var tint := tone.lerp(Color(.56,.57,.33),rng.randf_range(.02,.19)).darkened(rng.randf_range(0,.23))
-  _branch_spray(surface,spread-direction*length*.57,direction*length,side*width,lift,tile,tint)
+  var lift := size.y*rng.randf_range(.12,.31)
+  var sunlit := smoothstep(-.42,.79,radial.y)
+  var tint := tone.lerp(Color(.54,.56,.32),rng.randf_range(.02,.17)*sunlit)
+  tint = tint.darkened(rng.randf_range(.04,.25)*lerpf(1.30,.68,sunlit))
+  var tile := first_tile+(index+floori(phase*3.0))%CROWN_SPRAYS_PER_SPECIES
+  _branch_spray(surface,spread-direction*length*.57,direction*length,side*width,lift,tile,tint,detailed)
 
 static func _branch_spray(surface: SurfaceTool, base: Vector3, axis: Vector3, across: Vector3,
-                          lift: float, tile: int, tint: Color) -> void:
- # Two gently folded sections give each spray different lighting along its length.
+                          lift: float, tile: int, tint: Color, detailed: bool) -> void:
+ # Give near sprays a fold across the shoot as well as taper and droop along it.
  var grid := Vector2(CROWN_ATLAS_GRID)
  var tile_origin := Vector2(tile%CROWN_ATLAS_GRID.x,floori(tile/grid.x))
+ var normal := across.cross(axis).normalized()
+ var lanes := 2 if detailed else 1
  for segment in 2:
-  for corner: Vector2 in [Vector2(0,0),Vector2(0,1),Vector2(1,0),Vector2(1,0),Vector2(0,1),Vector2(1,1)]:
-   var t := (segment+corner.x)*.5
-   var side := 2.0*corner.y-1.0
-   var camber := lift*sin(PI*t)-lift*.53*t*t*side
-   var width := (.72+.28*sin(PI*t))*side
-   surface.set_uv((tile_origin+Vector2(t,corner.y))/grid)
-   surface.set_uv2(Vector2(t,-2))
-   surface.set_color(tint)
-   surface.add_vertex(base+axis*t+across*width+Vector3.UP*camber)
+  for lane in lanes:
+   for corner: Vector2 in [Vector2(0,0),Vector2(0,1),Vector2(1,0),Vector2(1,0),Vector2(0,1),Vector2(1,1)]:
+    var t := (segment+corner.x)*.5
+    var u := (lane+corner.y)/lanes
+    var side := 2.0*u-1.0
+    var ridge := sin(PI*t)*(.74-.63*side*side)-.17*t*side
+    var width := (.70+.30*sin(PI*t))*side
+    var shade := .15*(1.0-t)+.04*absf(side)
+    surface.set_uv((tile_origin+Vector2(t,u))/grid)
+    surface.set_uv2(Vector2(t,u))
+    surface.set_color(tint.darkened(shade))
+    surface.add_vertex(base+axis*t+across*width+normal*(lift*ridge)-Vector3.UP*(lift*.39*t*t))
  surface.set_uv(Vector2.ZERO)
  surface.set_uv2(Vector2(-1,-1))
 

@@ -12,9 +12,12 @@ void vertex() {
  float anchor = smoothstep(0.07, 1.02, VERTEX.y);
  float flutter = 0.0;
  if (canopy) {
-  // UV2.x runs along the woody shoot. Keep the petiole end near the branch.
-  anchor = 0.10 + 0.75 * UV2.x * UV2.x;
-  flutter = 0.17 * sin(dot(world_point, vec3(1.9, 3.1, -2.4)) - TIME * 5.0);
+  // The shoot bends slowly, while the outer leaves pivot farther from its axis.
+  float along_shoot = UV2.x;
+  float across_shoot = 2.0 * UV2.y - 1.0;
+  anchor = 0.064 + 0.76 * along_shoot * along_shoot;
+  float pulse = dot(world_point, vec3(1.14, 1.9, -1.72)) - TIME * 5.3;
+  flutter = 0.24 * across_shoot * sin(pulse + along_shoot * 1.85);
  }
  vec3 breeze = wind_strength * anchor * vec3(0.61 * gust + 0.27 * ripple + flutter,
   (0.12 * gust + flutter) * 0.28, 0.42 * gust - 0.19 * ripple);
@@ -32,14 +35,16 @@ void fragment() {
  float coverage = 1.0;
  float cutoff = 0.39;
  float leaf_detail = 0.0;
+ float transmission = 0.0;
  if (canopy) {
   vec4 spray = texture(crown_leaves, UV);
-  tone *= 0.47 + 0.72 * spray.rgb;
+  tone *= 0.48 + 0.68 * spray.rgb;
   coverage = spray.a;
-  // Keep individual needles from disappearing as their mask becomes subpixel.
+  // Preserve sparse needles in small mips and retain dark spaces between near leaves.
   float texel_span = dot(fwidth(UV), vec2(textureSize(crown_leaves, 0)));
-  cutoff = mix(0.39, 0.15, smoothstep(2.0, 8.0, texel_span));
-  leaf_detail = 0.58;
+  cutoff = mix(0.39, 0.16, smoothstep(1.8, 8.0, texel_span));
+  leaf_detail = 0.62;
+  transmission = 0.38 + 0.32 * spray.g;
  } else if (UV2.y >= 0.0) {
   float signed_spread = UV2.x - 0.5;
   float spread = abs(signed_spread);
@@ -47,23 +52,35 @@ void fragment() {
   float width = max(fwidth(UV2.x), 0.006);
   float rib = (1.0 - smoothstep(width, width * 2.1 + 0.013 * (1.0 - tip), spread))
    * (1.0 - smoothstep(0.08, 0.23, width));
-  float veins = 6.2 * tip - 2.37 * pow(spread * 2.0, 0.67) + 0.15 * signed_spread;
+  float veins = 6.2 * tip - (1.91 + 0.71 * tip) * pow(spread * 2.0, 0.68) + 0.13 * signed_spread;
   float vein_width = fwidth(veins);
   float bars = abs(fract(veins + 0.11 * sin(tip * 26.0)) - 0.5);
   float branches = (1.0 - smoothstep(0.013, 0.060 + min(0.11, vein_width), bars))
    * (1.0 - smoothstep(0.11, 0.36, vein_width)) * (1.0 - smoothstep(0.28, 0.5, spread));
   float tissue = sin(UV2.x * 28.0 + tip * 12.0) * cos(tip * 27.0 - UV2.x * 21.0);
   float fine_grain = sin(UV2.x * 157.0 + tip * 83.0) * cos(tip * 123.0 - UV2.x * 98.0);
-  fine_grain *= 1.0 - smoothstep(0.012, 0.037, width);
-  tone *= 0.98 + 0.06 * tip + 0.070 * tissue + 0.028 * fine_grain
-   - 0.13 * smoothstep(0.31, 0.50, spread);
-  tone *= mix(vec3(1.0), vec3(1.27, 1.22, 1.05), max(0.64 * rib, 0.36 * branches));
-  leaf_detail = 1.0;
+  float detail = 1.0 - smoothstep(0.012, 0.044, max(width, fwidth(tip)));
+  float margin = smoothstep(0.31, 0.50, spread);
+  tone *= 0.92 + 0.082 * tip + 0.064 * tissue + 0.023 * fine_grain * detail - 0.12 * margin;
+  tone *= mix(vec3(1.0), vec3(1.23, 1.20, 1.08), max(0.56 * rib, 0.32 * branches));
+
+  // The raised midrib catches light at close range and fades as leaves become subpixel.
+  float relief = (0.00124 * rib + 0.00043 * branches + 0.00022 * tissue) * detail;
+  vec3 dx = dFdx(VERTEX);
+  vec3 dy = dFdy(VERTEX);
+  vec3 rx = cross(dy, NORMAL);
+  vec3 ry = cross(NORMAL, dx);
+  float area = dot(dx, rx);
+  vec3 gradient = (rx * dFdx(relief) + ry * dFdy(relief)) / max(abs(area), 0.000001);
+  NORMAL = normalize(NORMAL - sign(area) * gradient);
+  leaf_detail = 1.0 - 0.33 * margin - 0.12 * branches;
+  transmission = (0.59 + 0.22 * tissue + 0.14 * tip) * (1.0 - 0.55 * rib);
  }
- ALBEDO = tone;
- ROUGHNESS = mix(0.88, 0.66, leaf_detail);
- SPECULAR = mix(0.20, 0.32, leaf_detail);
- BACKLIGHT = tone * mix(0.10, 0.25, leaf_detail);
+ float underside = smoothstep(0.10, 0.85, -(mat3(INV_VIEW_MATRIX) * NORMAL).y) * leaf_detail;
+ ALBEDO = tone * mix(vec3(1.0), vec3(1.08, 1.04, 0.87), underside);
+ ROUGHNESS = mix(0.88, 0.65, leaf_detail) + 0.10 * underside;
+ SPECULAR = mix(0.19, 0.31, leaf_detail) * (1.0 - 0.28 * underside);
+ BACKLIGHT = tone * vec3(0.91, 1.09, 0.75) * (0.065 + 0.29 * transmission);
  ALPHA = coverage;
  ALPHA_SCISSOR_THRESHOLD = cutoff;
 }

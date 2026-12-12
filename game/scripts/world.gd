@@ -964,7 +964,6 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
  var main_fork := Forms.start()
  Forms.tube(main_fork,[Vector3(.12,5.6,0),Vector3(.64,8.7,-.07),Vector3(1.72,12.1,-.80),Vector3(3.1,15.1,-1.62),Vector3(3.55,17.0,-2.16)],
   [1.02,.91,.64,.39,.13],Color.WHITE,12)
- mesh_instance(Forms.finish(main_fork,null,true),_species_wood(Trees.OAK,true),Vector3.ZERO,Vector3.ONE,tree)
  var foliage_rng := RandomNumberGenerator.new()
  foliage_rng.seed = 10799
  for index in 14:
@@ -976,20 +975,36 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
   var shoulder_point := Vector3.UP*h+outward*.62+Vector3(maxf(0.0, h-7.0)*.164,0,maxf(0.0, 7.0-h)*-.07)
   var bend := shoulder_point+outward*spread*.57+Vector3.UP*(.49+.12*(index%4))
   var tip := bend+outward*spread*.57+sideways*(.55*cos(index*1.4))+Vector3.UP*(1.38+.18*(index%3))
-  var base_limb := _branch(tree,limbs,shoulder_point,bend,maxf(.24,.54-index*.018))
-  if index < 6:
-   _add_solid(base_limb)
-  _branch(tree,limbs,bend,tip,.30)
-  for side in [-1,1]:
-   var fork := bend.lerp(tip,.29)
+  var radius := maxf(.24,.54-index*.018)
+  if index<6:
+   var support := _branch(tree,limbs,shoulder_point,bend,radius)
+   support.name = "CrownLimbSupport_%02d" % index
+   _add_solid(support)
+   support.hide()
+  var elbow := bend.lerp(tip,.55)+sideways*sin(index*.71)*.22-Vector3.UP*.24
+  var limb := [shoulder_point-outward*.37,shoulder_point,shoulder_point.lerp(bend,.51),
+   bend,elbow,elbow.lerp(tip,.63),tip]
+  Forms.tube(main_fork,limb,[radius*1.05,radius,radius*.82,radius*.65,radius*.46,radius*.26,.034],
+   Color.WHITE,11,1.0,.045)
+  for side: float in [-1.0,1.0]:
+   var fork := bend.lerp(elbow,.64)
    var end: Vector3 = tip+sideways*side*(1.35+.55*sin(index))+Vector3.UP*(.69+.16*side)
-   _branch(tree,limbs,fork,end,.17)
+   var joint := fork.lerp(end,.61)+sideways*side*.27-Vector3.UP*.19
+   Forms.tube(main_fork,[fork,joint,joint.lerp(end,.67),end],[.182,.136,.073,.019],Color.WHITE,8)
+   var stem_tip := end+(end-joint).normalized()*.31+Vector3.UP*.24
+   var lateral := joint.lerp(end,.66)+sideways*side*.45+Vector3.UP*.48
+   Forms.tube(main_fork,[joint.lerp(end,.57),end,stem_tip],[.056,.031,.008],Color.WHITE,6)
+   Forms.tube(main_fork,[joint.lerp(end,.40),joint.lerp(lateral,.61),lateral],[.043,.022,.008],Color.WHITE,6)
    var shape := Vector3(1.80+.28*sin(index*2.3),.96+.36*cos(index),1.5+.24*cos(index*1.9))
    var foliage := Forms.start()
-   Trees.leaf_bough(foliage,Vector3.ZERO,shape,foliage_rng,true,Trees.OAK)
-   var crown: MeshInstance3D = mesh_instance(Forms.finish(foliage),canopy_material,end+Vector3.UP*.53,Vector3.ONE,tree)
+   Trees.leaf_bough(foliage,Vector3.ZERO,shape,foliage_rng,true,Trees.OAK,stem_tip-joint)
+   Trees.leaf_bough(foliage,lateral-stem_tip,shape*.57,foliage_rng,false,Trees.OAK,lateral-joint)
+   var crown: MeshInstance3D = mesh_instance(Forms.finish(foliage),canopy_material,stem_tip,Vector3.ONE,tree)
    crown.extra_cull_margin = .20
    record.canopy.append(crown)
+ var outer_branches: MeshInstance3D = mesh_instance(Forms.finish(main_fork,null,true),
+  _species_wood(Trees.OAK,true),Vector3.ZERO,Vector3.ONE,tree)
+ outer_branches.name = "OuterBranches"
  var top := Forms.start()
  Trees.leaf_bough(top,Vector3.ZERO,Vector3(2.7,1.4,2.48),foliage_rng,true,Trees.OAK)
  var crown: MeshInstance3D = mesh_instance(Forms.finish(top),canopy_material,Vector3(1.1,18.1,-.75),Vector3.ONE,tree)
