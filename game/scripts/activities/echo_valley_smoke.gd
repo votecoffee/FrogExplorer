@@ -287,6 +287,52 @@ func check_review_schedule(panel: Control) -> void:
  check(panel.mode == "schedule", "Progress links to the schedule")
  panel.open_station()
 
+func check_goal_rules() -> void:
+ var journal := Journal.new()
+ journal.finish("short-a", "crossing", 3, 3, 3, 1)
+ journal.set_practice_goal("short-a", "crossing", 1)
+ check(journal.practice_goal.completed == 0, "Starting a new goal counts rounds completed after it was set")
+ journal.finish("short-i", "crossing", 3, 3, 3, 2)
+ journal.finish("short-a", "forge", 3, 3, 3, 3)
+ journal.finish("short-a", "crossing", 2, 2, 3, 4)
+ check(journal.practice_goal.completed == 0, "A different pattern, activity or an unsolved prompt does not advance the goal")
+ var reward := journal.fireflies
+ journal.finish("short-a", "crossing", 3, 0, 3, 5)
+ journal.finish("short-a", "crossing", 3, 3, 3, 6)
+ check(journal.practice_goal.completed == 1 and journal.fireflies == reward,
+  "Assisted solutions reach the target, capped at the chosen round count")
+
+func check_goal_setup(panel: Control) -> void:
+ panel.open_station()
+ click(panel, "Progress")
+ click(panel, "Practice goal")
+ var pattern: OptionButton = panel.body.find_child("GoalPattern", true, false)
+ var rounds: OptionButton = panel.body.find_child("GoalRounds", true, false)
+ check(panel.mode == "goal_setup" and pattern != null and rounds != null, "Practice goal opens the setup form")
+ if pattern == null or rounds == null:
+  return
+ pattern.select(0)
+ rounds.grab_focus()
+ await pad(JOY_BUTTON_DPAD_LEFT)
+ check(rounds.get_selected_id() == 2, "The gamepad changes the target from three rounds to two")
+ click(panel, "Save goal")
+ check(panel.mode == "goal" and panel.journal.practice_goal == {
+  "topic":"short-a", "activity":"crossing", "target":2, "completed":0},
+  "Saving the goal remembers its selected pattern, activity and target")
+ await key(KEY_ENTER)
+ check(panel.mode == "crossing" and panel.selected == 0, "The goal shortcut opens the exact pattern and activity")
+
+func check_goal_removal(panel: Control) -> void:
+ panel.open_station()
+ click(panel, "Progress")
+ click(panel, "Practice goal")
+ click(panel, "Set a new goal")
+ await key(KEY_ESCAPE)
+ check(panel.mode == "goal" and panel.journal.practice_goal.get("completed", 0) == 2,
+  "Backing out of goal setup preserves the existing completed goal")
+ click(panel, "Remove goal")
+ check(panel.mode == "journal" and panel.journal.practice_goal.is_empty(), "Remove goal clears the optional goal")
+
 func check_history_storage(path: String) -> void:
  var legacy_path := path + ".legacy"
  if FileAccess.file_exists(legacy_path):
@@ -301,7 +347,8 @@ func check_history_storage(path: String) -> void:
  file.close()
  var journal := Journal.new()
  journal.load_from(legacy_path)
- check(journal.fireflies == 40 and journal.record("short-a").total == 9 and journal.recent_rounds.is_empty(),
+ check(journal.fireflies == 40 and journal.record("short-a").total == 9 and journal.recent_rounds.is_empty()
+  and journal.practice_goal.is_empty(),
   "An older journal retains its totals and starts with no dated rounds")
  for index in range(52):
   journal.finish("short-a", "crossing", 2, 1, 3, 10000 + index)
@@ -1136,6 +1183,7 @@ func run() -> void:
  check(good_audio, "Reference audio is imported for every example, practice word and placement prompt")
  check_crystal_rules(curriculum)
  check_placement_data(curriculum)
+ check_goal_rules()
  check_history_storage(path)
 
  game = load("res://main.tscn").instantiate()
@@ -1211,6 +1259,7 @@ func run() -> void:
  check(panel.journal.finish("short-a", "review", 3, 3, 3, due - 1) == 0, "Early review carries no bonus")
  check(panel.journal.finish("short-a", "review", 3, 3, 3, due) == 30 and panel.journal.fireflies == currency + 30
   and int(panel.journal.record("short-a").due) == due + 3 * 86400, "A due independent review earns a bonus and schedules a longer interval")
+ await check_goal_setup(panel)
  panel.open_station("arcade")
  choose_crossing_pattern(panel, 0)
  click(panel, "Lily Pad Crossing · practice in the panel")
@@ -1218,6 +1267,9 @@ func run() -> void:
  for i in range(3):
   drive_answer(panel)
  check(panel.journal.fireflies == 40, "The arcade awards its first completed crossing")
+ check(panel.journal.practice_goal.get("completed", 0) == 1, "One matching panel round advances the practice goal")
+ panel.open_station("lesson")
+ check(find_button(panel, "Practice goal · 1 of 2 rounds") != null, "The Learning Center shows progress toward the goal")
  check_crystal_lights(["listening"], "Completing a panel crossing lights only the Listening crystal")
  panel.open_station("arcade")
  click(panel, "Word Forge · practice in the panel")
@@ -1233,6 +1285,7 @@ func run() -> void:
  await check_bridge_shape(true, "Lighting the final crystal builds a visible, solid span at deck height")
  await check_speech(panel)
  await check_world_crossing(panel)
+ check(panel.journal.practice_goal.get("completed", 0) == 2, "The matching outpost round completes the same goal")
  await check_world_forge(panel)
  await check_story_walk(panel)
  await check_practice_history(panel)
@@ -1265,12 +1318,15 @@ func run() -> void:
   and reload.recent_rounds.front().topic == "story-the-stuck-sled"
   and reload.recent_rounds.front().in_world,
   "Recent rounds survive reload in completion order with the outpost route recorded")
+ check(reload.practice_goal == panel.journal.practice_goal and reload.practice_goal.get("completed", 0) == 2,
+  "Goal selection and completion survive reloading the journal")
  panel.journal = reload
  game.travel.request("echo_valley")
  if await arrive("echo_valley"):
   check_crystal_lights(["listening", "spelling", "reading"], "A freshly loaded save lights a newly built garden on arrival")
   check(game.woodland.echo_beacon.emission == Color("#ffd17e"), "The garden lights preserve the equipped reward-shop beacon")
   await check_bridge_shape(true, "The saved crystal goals restore the bridge after traveling away and back")
+  await check_goal_removal(panel)
  else:
   check(false, "Can return to Echo Valley after reloading the save")
  print("ECHO_VALLEY_SMOKE " + JSON.stringify({"checks":checks, "failures":failures}))

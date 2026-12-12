@@ -5,6 +5,8 @@ const SAVE_PATH := "user://echo-valley-v1.json"
 const REVIEW_DAYS := [1, 3, 7, 14, 30]
 const PLACEMENT_AGREEMENT := 2
 const RECENT_ROUND_LIMIT := 50
+const GOAL_ACTIVITIES := ["crossing", "forge", "segment", "dictation"]
+const GOAL_ROUND_LIMIT := 5
 const CRYSTALS := [
  {"id":"listening", "title":"Listening", "color":"#6de3ff",
   "goal":"Match all three words in a Lily Pad Crossing round on the pond or in the panel."},
@@ -27,6 +29,7 @@ var placement := -1
 var placement_results: Dictionary = {}
 var checkpoint: Dictionary = {}
 var recent_rounds: Array[Dictionary] = []
+var practice_goal: Dictionary = {}
 var load_failed := false
 
 func load_from(save_path: String) -> void:
@@ -53,6 +56,16 @@ func load_from(save_path: String) -> void:
   for entry in data.recent_rounds.slice(0, RECENT_ROUND_LIMIT):
    if entry is Dictionary and entry.has_all(["topic", "activity", "finished_at", "total"]):
     recent_rounds.append(entry)
+ practice_goal.clear()
+ var goal: Variant = data.get("practice_goal")
+ if goal is Dictionary:
+  set_practice_goal(str(goal.get("topic", "")), str(goal.get("activity", "")), int(goal.get("target", 0)))
+  if not practice_goal.is_empty():
+   practice_goal.completed = clampi(int(goal.get("completed", 0)), 0, practice_goal.target)
+
+func set_practice_goal(topic: String, activity: String, target: int) -> void:
+ if not topic.is_empty() and activity in GOAL_ACTIVITIES and target >= 1 and target <= GOAL_ROUND_LIMIT:
+  practice_goal = {"topic":topic, "activity":activity, "target":target, "completed":0}
 
 func record(id: String) -> Dictionary:
  var value: Variant = skills.get(id, {})
@@ -70,7 +83,7 @@ func save() -> Error:
  file.store_string(JSON.stringify({
   "version":1, "fireflies":fireflies, "skills":skills, "owned":owned,
   "beacon":beacon, "placement":placement, "placement_results":placement_results,
-  "checkpoint":checkpoint, "recent_rounds":recent_rounds
+  "checkpoint":checkpoint, "recent_rounds":recent_rounds, "practice_goal":practice_goal
  }))
  file.flush()
  var result := file.get_error()
@@ -122,6 +135,8 @@ func finish(id: String, mode: String, correct: int, independent: int, total: int
  if total > 0:
   _add_round({"topic":id, "activity":mode, "finished_at":now, "total":total,
    "correct":correct, "first_try":independent, "in_world":in_world})
+  if correct == total and practice_goal.get("topic") == id and practice_goal.get("activity") == mode:
+   practice_goal.completed = mini(int(practice_goal.completed) + 1, int(practice_goal.target))
  return reward
 
 func record_decoding(id: String, compared: int, total: int, now: int) -> void:

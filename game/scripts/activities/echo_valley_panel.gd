@@ -19,7 +19,7 @@ const TITLES := {
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
  "story":"Story Trail",
  "arcade":"Practice Arcade", "shop":"Reward Shop", "crystals":"Crystal Garden", "journal":"Progress",
- "history":"Recent Practice", "export":"Export Progress"
+ "history":"Recent Practice", "export":"Export Progress", "goal":"Practice Goal"
 }
 const MINT := Color("#a8e1c0")
 const GOLD := Color("#f1c682")
@@ -246,7 +246,9 @@ func _back() -> void:
   close()
  elif mode == "schedule":
   _learning_center()
- elif mode in ["history", "export"]:
+ elif mode == "goal_setup" and _goal_index() >= 0:
+  _goal_screen()
+ elif mode in ["history", "export", "goal", "goal_setup"]:
   _progress_screen()
  else:
   _hub()
@@ -327,7 +329,10 @@ func _learning_center() -> void:
   _label(body, "Your listening check is complete. Choose any pattern to practice.")
  else:
   _label(body, "You completed every starter lesson. Revisit any pattern.")
- _button(body, "Review schedule", _review_schedule)
+ var shortcuts := _row(body)
+ _button(shortcuts, "Review schedule", _review_schedule).size_flags_horizontal = SIZE_EXPAND_FILL
+ if _goal_index() >= 0:
+  _button(shortcuts, _goal_status(), _goal_screen).size_flags_horizontal = SIZE_EXPAND_FILL
 
  _label(body, "Browse lessons", 23, MINT)
  var browse := _row(body)
@@ -506,7 +511,9 @@ func _syllable_sets() -> void:
  _button(body, "Return to Practice Arcade", _arcade)
 
 func _checkpoint_index() -> int:
- var id: String = str(journal.checkpoint.get("lesson", ""))
+ return _lesson_index(str(journal.checkpoint.get("lesson", "")))
+
+func _lesson_index(id: String) -> int:
  return curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == id)
 
 func _start_round(kind: String, index: int, resume := false) -> void:
@@ -919,12 +926,15 @@ func _finish(kind: String) -> void:
   if kind == "lesson":
    journal.checkpoint.clear()
   var total := round_questions.size()
+  var goal_before := int(journal.practice_goal.get("completed", 0))
   var reward := journal.finish(curriculum.lessons[selected].id, kind, correct, independent, total, _now())
   balance.text = "%d fireflies" % journal.fireflies
   _label(body, "Round complete", 30, GOLD)
   _label(body, "%d of %d solved  ·  %d on the first try without hints" % [correct, total, independent])
   if reward > 0:
    _label(body, "+%d fireflies" % reward, 24, GOLD)
+  if int(journal.practice_goal.get("completed", 0)) > goal_before:
+   _label(body, _goal_status(), 20, MINT)
   if correct < total:
    _label(body, "You can revisit the pattern and try again.")
   if kind == "review":
@@ -972,6 +982,7 @@ func _progress_screen() -> void:
  _button(actions, "Review schedule", _review_schedule)
  _button(actions, "Open Learning Center", _learning_center)
  _button(actions, "Export CSVs", _export_progress)
+ _button(body, "Practice goal", _goal_screen)
  _label(body, "Practice by pattern", 27, GOLD)
  for lesson in curriculum.lessons:
   var skill := journal.record(lesson.id)
@@ -997,6 +1008,72 @@ func _progress_screen() -> void:
   var practice := journal.record(story.id)
   if int(practice.get("total", 0)) > 0:
    _label(body, "%s · %d of %d story questions first try" % [story.title, practice.independent, practice.total], 15, MINT)
+
+func _goal_index() -> int:
+ return _lesson_index(str(journal.practice_goal.get("topic", "")))
+
+func _goal_status() -> String:
+ var goal := journal.practice_goal
+ if goal.completed >= goal.target:
+  return "Practice goal complete"
+ return "Practice goal · %d of %d rounds" % [goal.completed, goal.target]
+
+func _goal_screen() -> void:
+ var index := _goal_index()
+ if index < 0:
+  _goal_editor()
+  return
+ _begin_screen("goal")
+ back_button.text = "Progress"
+ var goal := journal.practice_goal
+ var activity: String = goal.activity
+ _label(body, _goal_status(), 28, GOLD)
+ _label(body, "%s · %s" % [curriculum.lessons[index].title, TITLES[activity]], 22)
+ _label(body, "Solve every prompt in a round to count it. You can use hints and retry.")
+ var complete: bool = goal.completed >= goal.target
+ _button(body, "Practice again" if complete else "Start goal practice", _start_round.bind(activity, index)).grab_focus()
+ if activity in ["crossing", "forge"]:
+  _button(body, "Start outpost course", func() -> void: world_practice_requested.emit(activity, index))
+ var actions := _row(body)
+ _button(actions, "Set a new goal", _goal_editor)
+ _button(actions, "Remove goal", _remove_goal)
+
+func _goal_editor() -> void:
+ _begin_screen("goal_setup", "Practice Goal")
+ var previous := _goal_index()
+ back_button.text = "Practice Goal" if previous >= 0 else "Progress"
+ _label(body, "Set a new practice goal" if previous >= 0 else "Set a practice goal", 28, GOLD)
+ _label(body, "Pattern", 17, MINT)
+ var pattern := _picker(body, previous if previous >= 0 else journal.suggested(curriculum.lessons, _now()))
+ pattern.name = "GoalPattern"
+ pattern.grab_focus()
+ _label(body, "Activity", 17, MINT)
+ var activity := OptionButton.new()
+ activity.custom_minimum_size.y = 43
+ for kind: String in Journal.GOAL_ACTIVITIES:
+  activity.add_item(TITLES[kind])
+ activity.select(maxi(0, Journal.GOAL_ACTIVITIES.find(journal.practice_goal.get("activity", ""))))
+ body.add_child(activity)
+ _label(body, "Rounds to solve", 17, MINT)
+ var rounds := OptionButton.new()
+ rounds.name = "GoalRounds"
+ rounds.custom_minimum_size.y = 43
+ for count in range(1, Journal.GOAL_ROUND_LIMIT + 1):
+  rounds.add_item(str(count), count)
+ rounds.select(int(journal.practice_goal.get("target", 3)) - 1)
+ body.add_child(rounds)
+ _button(body, "Replace goal" if previous >= 0 else "Save goal", _save_goal.bind(pattern, activity, rounds))
+
+func _save_goal(pattern: OptionButton, activity: OptionButton, rounds: OptionButton) -> void:
+ journal.set_practice_goal(curriculum.lessons[pattern.selected].id,
+  Journal.GOAL_ACTIVITIES[activity.selected], rounds.get_selected_id())
+ _goal_screen()
+ _save_progress()
+
+func _remove_goal() -> void:
+ journal.practice_goal.clear()
+ _progress_screen()
+ _save_progress()
 
 func _export_progress(folder := "") -> void:
  _begin_screen("export")

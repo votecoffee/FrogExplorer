@@ -12,7 +12,7 @@ Echo Valley is a small FrogExplorer travel destination for learning and practici
 | Reward Shop | First completions and independent due reviews earn fireflies. Spend them on visible outpost beacon colors. |
 | Crystal Garden | Three crystals and a stone ring light up as learners meet the listening, spelling, and reading goals. The board shows each goal and links to practice. |
 | Lantern Lookout | Lighting all three crystals repairs the north footbridge. Walk up the ramp and across the span, then open Story Trail at the reading bench. |
-| Progress | Local per-pattern completion, review dates, first-try counts, reference playback, and story comprehension. Recent Practice keeps the last 50 finished rounds. Export CSVs saves a local snapshot of totals and recent rounds. |
+| Progress | Local per-pattern completion, review dates, first-try counts, reference playback, and story comprehension. Recent Practice keeps the last 50 finished rounds. Export CSVs saves a local snapshot. Practice Goal tracks rounds for a selected pattern and activity. |
 
 The 3D Lily Pad Crossing uses the same three listening prompts per pattern as the panel. Land on the matching pad to advance to the next dock. A wrong choice marks a retry and a missed jump gives another attempt at the same word. Both versions share the same per-pattern reward and saved practice totals.
 
@@ -48,9 +48,11 @@ The original starter lessons are in [game/data/echo_valley_lessons.json](../game
 
 [Story Trail data](../game/data/echo_valley_stories.json) stores sentences in reading order and connects every question to a supporting sentence. Bundle one read-aloud clip per story ID.
 
+A practice goal is optional and saves locally. Choose a pattern, one of four activities, and one to five rounds. Each matching round solved in full counts, including rounds completed with hints or retries. Lily Pad Crossing and Word Forge count the matching panel and outpost versions toward the same goal. Open the goal from Progress or use the tally in the Learning Center.
+
 ## Next milestones
 
 1. **Evaluate speech feedback.** Build on the paired Pasketti and OpenPronounce comparison by testing microphone recordings from different readers, including blends, minimal pairs, pseudowords, and longer words. Measure response time and memory on the Pi before allowing model output to affect progress. Retain manual review and a no-microphone route.
-2. **Expand instruction and placement.** Add explicit sound production, decoding beyond two-syllable compounds, and longer passages tied to taught patterns. Extend placement beyond matching spoken words to print. Build on Recent Practice and its CSV exports with optional assignments.
+2. **Expand instruction and placement.** Add explicit sound production, decoding beyond two-syllable compounds, and longer passages tied to taught patterns. Extend placement beyond matching spoken words to print.
 3. **Move more practice into the outpost.** Build on Lily Pad Crossing, Word Forge, Story Walk, and the Lantern Lookout repair with more practice routes and destinations. Keep the lesson panel available for quick access.
 4. **Extend the curriculum.** Continue through vowel teams, r-controlled vowels, more complex spellings, syllable types, morphology, fluency, and comprehension. Add new regions after the lesson and speech workflows are useful on their own.

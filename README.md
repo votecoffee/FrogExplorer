@@ -380,6 +380,9 @@ Round history starts with this update. Earlier practice totals remain available.
 Choose **Progress → Export CSVs → Save CSV files** to save a local snapshot.
 Use **Open export folder** for `practice-totals.csv` and `recent-rounds.csv`.
 Each export creates a separate folder alongside the local Echo Valley save.
+Choose **Progress → Practice goal** to set one to five rounds for a pattern
+and activity. Solve every prompt in a round to count it. Check the goal
+from Progress or the Learning Center, or remove it from its own screen.
 Choose **Check where to start** for a listening check. Each pattern starts
 with two words, with a third if the answers split or you skip a word.
 Results separate skips from misses and suggest the first pattern with
