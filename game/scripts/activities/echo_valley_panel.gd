@@ -58,6 +58,8 @@ var mode := ""
 var selected := 0
 var sort_lesson := -1
 var sort_sentence: Label
+var pair_review_indices: Array[int] = []
+var pairs_to_review: Array[int] = []
 var round_questions: Array[Dictionary] = []
 var cursor := 0
 var correct := 0
@@ -872,7 +874,16 @@ func _start_sort(index: int, from_lesson := -1) -> void:
 
 func _start_round(kind: String, index: int, resume := false) -> void:
  selected = index
- round_questions = curriculum.questions(kind, index)
+ pair_review_indices.clear()
+ _begin_round(kind, curriculum.questions(kind, index), resume)
+
+func _start_pair_review(indices: Array[int]) -> void:
+ pair_review_indices = indices.duplicate()
+ _begin_round("pairs", curriculum.sound_pair_questions(pair_review_indices))
+
+func _begin_round(kind: String, questions: Array[Dictionary], resume := false) -> void:
+ round_questions = questions
+ pairs_to_review.clear()
  if round_questions.is_empty():
   _hub()
   return
@@ -901,8 +912,13 @@ func _question(kind: String) -> void:
  elif kind == "sort":
   subtitle += "  /  " + str(curriculum.sort_sets[selected].title)
  elif kind == "pairs":
-  subtitle += "  /  " + ("Mixed round" if selected == Curriculum.MIXED_SOUND_PAIRS else "%s sound" % str(task.position).capitalize())
- elif kind not in ["placement", "sound_check", "spelling_check", "pairs"]:
+  if not pair_review_indices.is_empty():
+   subtitle += "  /  Review"
+  elif selected == Curriculum.MIXED_SOUND_PAIRS:
+   subtitle += "  /  Mixed round"
+  else:
+   subtitle += "  /  %s sound" % str(task.position).capitalize()
+ elif kind not in ["placement", "sound_check", "spelling_check"]:
   subtitle += "  /  " + str(curriculum.lessons[task.lesson].title)
  _begin_screen(kind, subtitle)
  if kind in ["sound_check", "spelling_check"]:
@@ -1381,6 +1397,10 @@ func _placement_answer(outcome: String) -> void:
 
 func _advance() -> void:
  var kind := mode
+ if kind == "pairs" and (assisted or not revealed):
+  var pair_index: int = round_questions[cursor].pair_index
+  if pair_index not in pairs_to_review:
+   pairs_to_review.append(pair_index)
  cursor += 1
  assisted = false
  if cursor < round_questions.size():
@@ -1414,11 +1434,7 @@ func _finish(kind: String) -> void:
   _button(body, "Practice again", _start_round.bind(kind, selected))
   return
  if kind == "pairs":
-  _begin_screen(kind)
-  _label(body, "Sound Pairs complete", 29, GOLD)
-  _label(body, "%d of %d matched · %d on the first try without hints" % [correct, round_questions.size(), independent])
-  _button(body, "Play again", _start_round.bind(kind, selected)).grab_focus()
-  _button(body, "Back to Sound Pairs" if selected == Curriculum.MIXED_SOUND_PAIRS else "Back to pair guide", _back)
+  _finish_sound_pairs()
   return
  if kind == "placement":
   journal.finish_placement(curriculum.starter_lessons, placement_rows)
@@ -1481,6 +1497,26 @@ func _finish(kind: String) -> void:
  if lit.size() == Journal.CRYSTALS.size() and lit.size() > previously_lit.size():
   _label(body, "North footbridge restored", 20, GOLD)
  practice_completed.emit()
+
+func _finish_sound_pairs() -> void:
+ _begin_screen("pairs")
+ var is_review := not pair_review_indices.is_empty()
+ _label(body, "Review complete" if is_review else "Sound Pairs complete", 29, GOLD)
+ _label(body, "%d of %d matched · %d on the first try without hints" % [correct, round_questions.size(), independent])
+ if not pairs_to_review.is_empty():
+  pairs_to_review.sort()
+  var names := PackedStringArray()
+  for index in pairs_to_review:
+   var pair: Dictionary = curriculum.sound_pair(index)
+   names.append("%s / %s" % [pair.pair_words[0].word, pair.pair_words[1].word])
+  _label(body, " · ".join(names), 21, MINT)
+  var caption := "Review 1 pair" if pairs_to_review.size() == 1 else "Review %d pairs" % pairs_to_review.size()
+  _button(body, caption, _start_pair_review.bind(pairs_to_review.duplicate())).grab_focus()
+ var restart := _start_pair_review.bind(pair_review_indices.duplicate()) if is_review else _start_round.bind("pairs", selected)
+ var again := _button(body, "Play again", restart)
+ if pairs_to_review.is_empty():
+  again.grab_focus()
+ _button(body, "Back to Sound Pairs" if selected == Curriculum.MIXED_SOUND_PAIRS else "Back to pair guide", _back)
 
 func lit_crystals() -> Array[String]:
  return journal.lit_crystals(curriculum.lessons, curriculum.stories)

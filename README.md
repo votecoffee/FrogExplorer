@@ -430,7 +430,8 @@ Open **Sound Pairs** in the Practice Arcade. Choose a first-, middle-, or
 last-sound guide to hear both words and see the sound that changes.
 **Practice this pair** gives two listening questions. **Start mixed round**
 offers all six. Replay with **L / Y** and compare the two spellings after
-a correct answer.
+a correct answer. After a round, **Review pairs** practices both words
+from any pair that had a miss, a hint, or a skipped question.
 Open **Word Dictation** from the Practice Arcade or a lesson's introduction
 to spell from audio. Replay with **F6 / Y**. Type the word and press **Enter**,
 or press **X** to open the alphabet and use the **D-pad / A** to pick letters

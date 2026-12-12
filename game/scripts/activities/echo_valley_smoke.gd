@@ -1201,6 +1201,65 @@ func check_sound_pairs(panel: Control) -> void:
  await pad(JOY_BUTTON_B)
  check(panel.mode == "arcade", "Gamepad Back returns from Sound Pairs to the arcade")
 
+func check_sound_pair_review(panel: Control) -> void:
+ var save_path: String = panel.journal.path
+ var before := FileAccess.get_sha256(save_path)
+ panel.open_station("arcade")
+ click(panel, "Sound Pairs · hear one sound change")
+ click(panel, "Start mixed round")
+ for index in panel.round_questions.size():
+  var word: String = panel.round_questions[index].word
+  if word == "thin":
+   click(panel, "Skip")
+   continue
+  if word == "cap":
+   click(panel, "cat")
+  elif word == "cat":
+   click(panel, "Hint")
+  click(panel, word)
+  click(panel, "Continue")
+ var review := find_button(panel, "Review 2 pairs")
+ check(review != null and review.has_focus() and panel.pairs_to_review == [0, 2],
+  "A miss, a hint and a skip flag each affected pair once")
+ await pad(JOY_BUTTON_A)
+ var targets: Array = panel.round_questions.map(func(task: Dictionary) -> String: return task.word)
+ targets.sort()
+ check(targets == ["cap", "cat", "pin", "thin"] and "Review" in panel.section_title.text
+  and panel.correct == 0 and panel.independent == 0,
+  "Gamepad A starts a fresh review with both words from each flagged pair")
+ for index in panel.round_questions.size():
+  var word: String = panel.round_questions[index].word
+  if word == "pin":
+   click(panel, "Skip")
+  else:
+   click(panel, word)
+   click(panel, "Continue")
+ check(find_button(panel, "Review 1 pair") != null and panel.pairs_to_review == [0],
+  "A review keeps only pairs that needed help in that round")
+ click(panel, "Review 1 pair")
+ targets = panel.round_questions.map(func(task: Dictionary) -> String: return task.word)
+ targets.sort()
+ check(targets == ["pin", "thin"], "The narrowed review repeats just the remaining contrast")
+ for index in panel.round_questions.size():
+  click(panel, panel.round_questions[index].word)
+  click(panel, "Continue")
+ check(panel.correct == 2 and panel.independent == 2 and find_button(panel, "Review 1 pair") == null
+  and FileAccess.get_sha256(save_path) == before,
+  "An independent review clears the follow-up action and leaves the journal intact")
+ click(panel, "Play again")
+ check(panel.round_questions.size() == 2 and panel.correct == 0,
+  "Playing again uses the same review set with a fresh tally")
+ await pad(JOY_BUTTON_B)
+ check(panel.mode == "pair_menu", "Back from a mixed-round review opens the Sound Pairs menu")
+ click(panel, "Last sound · cat / cap")
+ click(panel, "Practice this pair")
+ click(panel, "Skip")
+ click(panel, "Skip")
+ click(panel, "Review 1 pair")
+ await pad(JOY_BUTTON_B)
+ check(panel.mode == "pair_guide" and "Last sound" in panel.section_title.text,
+  "Back from a focused review returns to the original pair guide")
+
 func check_sound_boxes(panel: Control) -> void:
  panel.open_station("arcade")
  var options: Array[Node] = panel.body.find_children("*", "OptionButton", true, false)
@@ -2223,6 +2282,7 @@ func run() -> void:
  await check_goal_setup(panel)
  await check_sound_pair_guide(panel)
  await check_sound_pairs(panel)
+ await check_sound_pair_review(panel)
  panel.open_station("arcade")
  choose_crossing_pattern(panel, 0)
  click(panel, "Lily Pad Crossing · practice in the panel")

@@ -78,9 +78,8 @@ func sound_pair(index: int) -> Dictionary:
   words.append({"word":word, "spelling":spelling, "phones":sounds(word)})
  return {"pair_words":words, "contrast":pair.contrast, "position":pair.position}
 
-func _sound_pair_questions(index: int) -> Array[Dictionary]:
+func sound_pair_questions(indices: Array[int]) -> Array[Dictionary]:
  var result: Array[Dictionary] = []
- var indices := range(SOUND_PAIRS.size()) if index == MIXED_SOUND_PAIRS else [index]
  for pair_index: int in indices:
   var pair := sound_pair(pair_index)
   if pair.is_empty():
@@ -89,6 +88,7 @@ func _sound_pair_questions(index: int) -> Array[Dictionary]:
   for word: String in choices:
    var task := pair.duplicate()
    task.kind = "pairs"
+   task.pair_index = pair_index
    task.word = word
    task.choices = choices.duplicate()
    task.choices.shuffle()
@@ -192,7 +192,10 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
  if mode == "sort":
   return _sort_questions(index)
  if mode == "pairs":
-  return _sound_pair_questions(index)
+  var indices: Array[int] = [index]
+  if index == MIXED_SOUND_PAIRS:
+   indices.assign(range(SOUND_PAIRS.size()))
+  return sound_pair_questions(indices)
  if mode == "spelling_check":
   for lesson_index in starter_lessons.size():
    for word: String in starter_lessons[lesson_index].get("spelling_check", []):
