@@ -242,6 +242,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  lake_wildlife = expansion.lake_wildlife
  _large_lake()
  expansion.add_aquatic_plants(_pond_shoreline,water_level_at)
+ expansion.add_riparian_plants(water_level_at)
  _add_frog_clutches(expansion)
  _add_great_oak(expansion)
  visitors = WoodlandVisitors.new()

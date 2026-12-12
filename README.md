@@ -305,8 +305,10 @@ under trees, and New England asters flower along open trail edges. Sensitive
 fern and spotted jewelweed grow on damp banks. Red-osier dogwood has red
 stems and pale berries. Marsh marigold and cardinal flower join skunk
 cabbage, tussock sedge, broadleaf cattail, and northern blue flag on the
-banks. In both ponds, purple pickerelweed and
-broadleaf arrowhead rise from the shallows. Yellow-flowered spatterdock and
+banks. Along the creek and in sheltered lake coves, look for the dark bands
+on scouring rush stems just above water and the pale, purple-marked flowers
+of American water-willow rooted in the shallows. In both ponds, purple
+pickerelweed and broadleaf arrowhead rise from the shallows. Yellow-flowered spatterdock and
 small patches of common duckweed float at the surface. Look for giant
 bur-reed's round fruit heads in shallow water, six-petaled yellow water
 stargrass flowers at the surface, and large-leaf pondweed with oval floating

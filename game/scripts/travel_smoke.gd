@@ -447,6 +447,7 @@ func check_expanded_woodland(game) -> void:
  check_understory_variants(pond,understory)
  check_regional_understory(pond,expansion,understory)
  check_aquatic_plants(pond,expansion)
+ check_riparian_plants(pond,expansion)
  check_lake_water_lilies(pond,expansion)
  check_green_frog_life(pond,float(game.clock))
  check_field_guide(game,pond)
@@ -1796,6 +1797,56 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  check(beds.get_child_count()==2 and all_cohorts and beds.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Both ponds have ten kinds of nonblocking shoreline and aquatic plants")
  check(correctly_rooted,"Aquatic plants sit at their habitat depths and leave the lily pad landing clear")
+
+func check_riparian_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
+ const Plants = WoodlandWorld.Plants
+ const Creek = WoodlandWorld.WoodlandCreek
+ var bands := expansion.get_node("RiparianPlants")
+ var layout: Dictionary = expansion.riparian_placements(pond.water_level_at)
+ var correct_habitat := true
+ var planted_and_indexed := true
+ for species: StringName in Plants.RIPARIAN_SPECIES:
+  var creek_count := 0
+  var cove_count := 0
+  for pose: Transform3D in layout[species]:
+   var root_point := pose.origin+pose.basis.y.normalized()*.008
+   var point := Vector2(root_point.x,root_point.z)
+   var bed: Transform3D = expansion.terrain_pose(point)
+   var beside_creek := Creek.bank_distance(point)<1.56
+   var surface := Creek.grade(point.x) if beside_creek else 0.0
+   if beside_creek:
+    creek_count += 1
+   else:
+    cove_count += 1
+   correct_habitat = correct_habitat and root_point.distance_to(bed.origin)<.001
+   correct_habitat = correct_habitat and expansion.trail_distance(point)>=2.03
+   if beside_creek:
+    correct_habitat = correct_habitat and Creek.bank_distance(point)>.55
+   var above := bed.origin.y-surface
+   if species==Plants.SCOURING_RUSH:
+    correct_habitat = correct_habitat and above>=.042 and above<=.431
+   else:
+    correct_habitat = correct_habitat and above<-.027 and above>-.281
+    correct_habitat = correct_habitat and is_finite(pond.water_level_at(point.x,point.y))
+  correct_habitat = correct_habitat and creek_count>=6 and cove_count>=6
+  var instances := 0
+  for variant in 3:
+   var label := species if variant==0 else StringName("%s_%d"%[species,variant+1])
+   var batch := bands.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if batch:
+    instances += batch.multimesh.instance_count
+   else:
+    planted_and_indexed = false
+  var names := 0
+  var common_name: String = pond.FieldGuide.PLANT_NAMES[species]
+  for cell: Array in pond.field_guide.cells.values():
+   for specimen: Dictionary in cell:
+    if specimen.name==common_name:
+     names += 1
+  planted_and_indexed = planted_and_indexed and instances==layout[species].size() and names==instances
+ check(correct_habitat,"Scouring rush grows on damp ground and American water-willow roots below water beside the creek and lake")
+ check(planted_and_indexed and bands.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "The creek and lakeshore have varied, discoverable plant colonies with clear passage")
 
 func check_lake_water_lilies(pond: WoodlandWorld, expansion: Node3D) -> void:
  var beds := expansion.get_node_or_null("AquaticPlants/WoodlandLake/WaterLilyBeds")

@@ -29,6 +29,9 @@ const STARGRASS := &"WaterStargrass"
 const PONDWEED := &"LargeLeafPondweed"
 const WATERWEED := &"CommonWaterweed"
 const COONTAIL := &"Coontail"
+const SCOURING_RUSH := &"ScouringRush"
+const WATER_WILLOW := &"AmericanWaterWillow"
+const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
 const BASE_UNDERSTORY := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL]
 const REGIONAL_UNDERSTORY := [TRILLIUM,GINGER,SENSITIVE_FERN,JEWELWEED,ASTER,DOGWOOD]
 const SPECIES := BASE_UNDERSTORY+REGIONAL_UNDERSTORY
@@ -136,7 +139,8 @@ static func crown_texture() -> Texture2D:
 static func planting_batches(species: StringName, poses: Array, leaves: Material,
  tints := PackedColorArray()) -> Array[Dictionary]:
  var groups: Array[Dictionary] = []
- var variants := mini(3 if species in VARIED_SPECIES else 1,poses.size())
+ var varied := species in VARIED_SPECIES or species in RIPARIAN_SPECIES
+ var variants := mini(3 if varied else 1,poses.size())
  for variant in variants:
   var sample: Array[Transform3D] = []
   var colors := PackedColorArray()
@@ -152,7 +156,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var surface := Forms.start()
  var rng := RandomNumberGenerator.new()
  # The regional additions follow the existing models so their seeds stay stable.
- rng.seed = 202067+(BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY).find(species)*137+variant*419
+ rng.seed = 202067+(BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES).find(species)*137+variant*419
  match species:
   FERN: _fern(surface,rng,variant)
   BLUEBERRY: _blueberry(surface,rng,variant)
@@ -179,6 +183,8 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   PONDWEED: _pondweed(surface,rng)
   WATERWEED: _waterweed(surface,rng)
   COONTAIL: _coontail(surface,rng)
+  SCOURING_RUSH: _scouring_rush(surface,rng,variant)
+  WATER_WILLOW: _water_willow(surface,rng,variant)
  var mesh := Forms.finish(surface)
  mesh.surface_set_material(0,leaves)
  return mesh
@@ -332,8 +338,16 @@ static func _cabbage(surface: SurfaceTool, rng: RandomNumberGenerator, variant: 
   _ribbon(surface,strip,rng.randf_range(.105,.166)*(.85 if inner else 1.0),across,color,true)
 
 static func _sedge(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
- Forms.cluster(surface,Vector3(0,.013,0),Vector3(.14,.063,.125),.19,SOIL_TONE,8,4)
- Forms.plant_roots(surface,Vector3(0,.018,0),.063,.217,10,27,Color(.25,.19,.108))
+ # A low mat of old leaf bases and exposed fibers surrounds the new shoots.
+ Forms.cluster(surface,Vector3(0,-.023,0),Vector3(.102,.061,.091),.19,Color("#443b27"),7,4)
+ Forms.plant_roots(surface,Vector3(0,-.018,0),.052,.161,9,27,Color("#625138"))
+ for blade in 13:
+  var direction := _radial(blade*2.4+.63)
+  var base := direction*(.027+.020*sin(blade*1.94))-Vector3.UP*.012
+  var bend := base+direction*(.059+.027*cos(blade*1.68))+Vector3.UP*.041
+  var tip := bend+direction*(.068+.030*sin(blade*3.19))-Vector3.UP*.040
+  _ribbon(surface,[base,bend,tip],.0045,direction.cross(Vector3.UP),
+   Color("#8c8156").lightened(.12*sin(blade*2.11)),false,false)
  for blade in 27:
   var direction := _radial(blade*2.4+.12)
   var height := rng.randf_range(.145,.37)
@@ -1016,6 +1030,83 @@ static func _coontail(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
     for part: float in [-1.0,1.0]:
      var end := fork+(out*.41+side*part*.41+Vector3.UP*.37)*length
      Forms.leaflet(surface,fork,end,side,.0021,.0017,tint.lightened(.045))
+
+static func _scouring_rush(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ for stem in 4+variant:
+  var direction := _radial(stem*2.39996+rng.randf_range(-.27,.27))
+  var foot := direction*rng.randf_range(.008,.073)-Vector3.UP*.033
+  var height := rng.randf_range(.23,.70)*(1.0 if stem<2 else .86)
+  var reach := rng.randf_range(.012,.084)
+  var radius := rng.randf_range(.0037,.0061)
+  var tone := Color("#446a39").lightened(rng.randf_range(-.08,.17))
+  var joints := clampi(roundi(height/.082),4,10)
+  var points := PackedVector3Array()
+  var radii := PackedFloat32Array()
+  for joint in joints+1:
+   var t := float(joint)/joints
+   points.append(foot+Vector3.UP*height*t+direction*reach*t*t)
+   radii.append(radius*(1.0-.38*t))
+  Forms.tube(surface,points,radii,tone,7,1.0,.05)
+  for joint in range(1,joints):
+   var at := points[joint]
+   var axis := points[joint-1].direction_to(points[joint+1])
+   var cuff := radii[joint]*1.16
+   Forms.tube(surface,[at-axis*.005,at+axis*.005],[cuff*.95,cuff],Color("#343d29"),7)
+   Forms.tube(surface,[at-axis*.0025,at+axis*.0029],[cuff,cuff*1.045],Color("#9eaa82"),7)
+  if (stem+variant)%3==1:
+   Forms.cluster(surface,points[-1]+Vector3.UP*.009,Vector3(radius*1.31,.012,radius*1.30),
+    .80+stem,Color("#777347"),7,4)
+
+static func _water_willow(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ for stem in (1 if variant==0 else 2):
+  var heading := _radial(stem*2.55+rng.randf_range(-.6,.6))
+  var foot := heading*(.018+.045*stem)-Vector3.UP*.024
+  var height := rng.randf_range(.41,.66)*(1.0-.24*stem)
+  var lean := rng.randf_range(.028,.110)
+  var top := foot+Vector3.UP*height+heading*lean
+  var lower := foot.lerp(top,.46)-heading*lean*.28
+  var green := Color("#557c45").lightened(rng.randf_range(-.035,.10))
+  Forms.tube(surface,[foot,lower,top],[.0041,.0031,.0019],green.darkened(.15),6,.88)
+  var phase := rng.randf_range(0.0,TAU)
+  for node in 6:
+   var t := float(node)/5.0
+   var join := lower.lerp(top,.06+.91*t)
+   var direction := _radial(phase+node*.91)
+   for side: float in [-1.0,1.0]:
+    var facing := direction*side
+    var length := rng.randf_range(.070,.126)*(1.0-.47*t)
+    var tip := join+facing*length+Vector3.UP*(.026-.041*t)
+    var rib := join.lerp(tip,.47)+Vector3.UP*.009
+    var tone := green.lightened(rng.randf_range(-.085,.060))
+    _ribbon(surface,[join,join.lerp(rib,.5),rib,rib.lerp(tip,.53),tip],length*.104,
+     facing.cross(Vector3.UP),tone)
+  if variant==0:
+   continue
+  for stalk in 1+variant:
+   var direction := _radial(phase+stalk*2.39996)
+   var joint := lower.lerp(top,.57+.12*stalk)
+   var head := joint+direction*rng.randf_range(.043,.085)+Vector3.UP*rng.randf_range(.066,.108)
+   Forms.tube(surface,[joint,joint.lerp(head,.56),head],[.0019,.0014,.0011],green,5)
+   for bud in 4:
+    var facing := _radial(phase+float(bud)*1.61)
+    var bud_tip := head+facing*(.006-.00088*bud)+Vector3.UP*(.0042*bud)
+    Forms.cluster(surface,bud_tip,Vector3(.0029,.0051,.0029),float(bud),Color("#637d4a"),5,3)
+    if bud<2:
+     _water_willow_bloom(surface,bud_tip,facing,rng.randf_range(.008,.011))
+
+static func _water_willow_bloom(surface: SurfaceTool, flower: Vector3, facing: Vector3, size: float) -> void:
+ var side := facing.cross(Vector3.UP)
+ var throat := flower+facing*size*.35
+ Forms.tube(surface,[flower,throat],[size*.21,size*.32],Color("#dcc5e4"),5)
+ for direction: float in [-1.0,1.0]:
+  var upper := throat+(Vector3.UP*.73+side*direction*.29+facing*.59)*size
+  var lobe := throat+(Vector3.DOWN*.15+side*direction*.81+facing*.65)*size
+  Forms.leaflet(surface,throat,upper,side,size*.24,size*.10,Color("#f3e9f4"))
+  Forms.leaflet(surface,throat,lobe,Vector3.UP,size*.29,size*.08,Color("#e9d6ed"))
+ var lip := throat+(Vector3.DOWN*.63+facing*.91)*size
+ Forms.leaflet(surface,throat,lip,side,size*.40,size*.07,Color("#f3e6f0"))
+ var mark := throat+facing*size*.11+Vector3.UP*size*.095
+ Forms.leaflet(surface,mark,mark.lerp(lip,.56),side,size*.17,size*.06,Color("#735080"))
 
 static func _heart_leaf(surface: SurfaceTool, base: Vector3, heading: Vector3, size: float,
                         tone: Color, cleft := .30) -> void:

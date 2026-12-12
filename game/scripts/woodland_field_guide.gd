@@ -18,7 +18,8 @@ const PLANT_NAMES := {
  &"WildCelery":"Wild celery", &"FragrantWaterLily":"Fragrant water lily",
  &"BroadleafArrowhead":"Broadleaf arrowhead", &"CommonDuckweed":"Common duckweed",
  &"GiantBurReed":"Giant bur-reed", &"WaterStargrass":"Water stargrass", &"LargeLeafPondweed":"Large-leaf pondweed",
- &"CommonWaterweed":"Common waterweed", &"Coontail":"Coontail"
+ &"CommonWaterweed":"Common waterweed", &"Coontail":"Coontail",
+ &"ScouringRush":"Scouring rush", &"AmericanWaterWillow":"American water-willow"
 }
 const ANIMAL_NAMES := {
  "Chickadee":"Black-capped chickadee", "Dragonfly":"Common green darner",

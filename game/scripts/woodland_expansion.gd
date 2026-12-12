@@ -42,6 +42,8 @@ const REGIONAL_AQUATIC_BEDS := {
 }
 const OAK_POINT := Vector2(24, -12.7)
 const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(33.7, -18.2)]
+const CREEK_STONES := [Vector2(20.8,.86),Vector2(22.35,-.93),Vector2(24.95,.92),Vector2(25.52,-.66),
+ Vector2(28.5,1.03),Vector2(29.63,.67),Vector2(30.16,-.85),Vector2(32.37,1.03),Vector2(34.16,-.78)]
 
 var ground_at: Callable
 var pond_shoreline_at: Callable
@@ -582,12 +584,10 @@ func _creek() -> void:
   _batch(site,Stone.NAMES[kind],mesh,gravel[kind])
 
  var wakes := PackedVector4Array()
- var shelves := [Vector2(20.8,.86),Vector2(22.35,-.93),Vector2(24.95,.92),Vector2(25.52,-.66),
-  Vector2(28.5,1.03),Vector2(29.63,.67),Vector2(30.16,-.85),Vector2(32.37,1.03),Vector2(34.16,-.78)]
- for index in shelves.size():
-  var x: float = shelves[index].x
-  var side: float = shelves[index].y
-  var point := Vector2(x,Creek.center(x)+side*Creek.width(x))
+ for index in CREEK_STONES.size():
+  var x: float = CREEK_STONES[index].x
+  var side: float = CREEK_STONES[index].y
+  var point := _creek_bank_point(x,side)
   var bed := terrain_pose(point)
   var kind := (index+1)%Stone.NAMES.size()
   var stone := MeshInstance3D.new()
@@ -607,7 +607,7 @@ func _creek() -> void:
    var wave_radius := .43*size
    wakes.append(Vector4(point.y-Creek.center(x),x-Creek.SOURCE,wave_radius,1.30+size*.84))
  material.set_shader_parameter("wake_count",wakes.size())
- wakes.resize(shelves.size())
+ wakes.resize(CREEK_STONES.size())
  material.set_shader_parameter("rock_wakes",wakes)
 
 func _rock_fragments(placements: Array, center: Vector2, host_scale: Vector3,
@@ -809,6 +809,94 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable) -> void:
   for species: StringName in Plants.AQUATIC_SPECIES:
    _batch(waterbody,species,meshes[species],layout[pool_name][species])
  _lake_water_lilies(beds.get_node("WoodlandLake"),water_at)
+
+static func _creek_bank_point(x: float, side: float) -> Vector2:
+ return Vector2(x,Creek.center(x)+side*Creek.width(x))
+
+func add_riparian_plants(water_at: Callable) -> void:
+ var band := Node3D.new()
+ band.name = "RiparianPlants"
+ add_child(band)
+ var layout := riparian_placements(water_at)
+ for species: StringName in Plants.RIPARIAN_SPECIES:
+  var leaves := Plants.material()
+  leaves.set_shader_parameter("wind_strength",.085 if species==Plants.WATER_WILLOW else .058)
+  for plant in Plants.planting_batches(species,layout[species],leaves):
+   _batch(band,plant.label,plant.mesh,plant.poses,species)
+
+func riparian_placements(water_at: Callable) -> Dictionary:
+ var planting := RandomNumberGenerator.new()
+ planting.seed = 674815
+ var layout: Dictionary = {Plants.SCOURING_RUSH:[],Plants.WATER_WILLOW:[]}
+ var stones: Array[Vector2] = []
+ for site: Vector2 in CREEK_STONES:
+  stones.append(_creek_bank_point(site.x,site.y))
+ # Uneven ribbons run lengthwise along the creek while its center stays open.
+ var reaches := [Vector3(22.20,1.0,.73),Vector3(23.28,-1.0,.70),Vector3(26.94,1.0,1.38),
+  Vector3(28.17,-1.0,.85),Vector3(31.62,-1.0,1.07),Vector3(32.94,1.0,1.12)]
+ for site: Vector3 in reaches:
+  var phase := planting.randf_range(0.0,TAU)
+  for sample in 39:
+   var extent := sqrt(planting.randf_range(.015,1.0))
+   var direction := Vector2.from_angle(phase+sample*2.39996)
+   var x := site.x+site.z*extent*direction.x
+   var beside := site.y*(1.04+extent*direction.y*.47)
+   var point := _creek_bank_point(x,beside)
+   var grade := Creek.grade(x)
+   if not stones.any(func(stone: Vector2) -> bool: return stone.distance_squared_to(point)<.40*.40):
+    _riparian_plant(layout,point,grade,water_at,planting)
+   if sample%2==0:
+    var water_depth := .12+.053*direction.y
+    var shoal := _creek_shoal_point(x,site.y,grade-water_depth)
+    if not stones.any(func(stone: Vector2) -> bool: return stone.distance_squared_to(shoal)<.32*.32):
+     _riparian_plant(layout,shoal,grade,water_at,planting)
+ # Shorter colonies fill shelves in sheltered coves. Exposed stretches stay open.
+ for angle: float in [2.83,2.40,1.70,-2.24,-.56]:
+  var bank := shoreline_at(angle)
+  var normal := LAKE_CENTER.direction_to(bank)
+  var tangent := normal.orthogonal()
+  var waterline := shore_height_point(LAKE_CENTER,bank,0.0)
+  var phase := planting.randf_range(0.0,TAU)
+  for sample in 39:
+   var direction := Vector2.from_angle(phase+sample*2.39996)
+   var extent := sqrt(planting.randf_range(.022,1.0))
+   var offset := tangent*(direction.x*extent*1.58)+normal*(direction.y*extent*.70)
+   _riparian_plant(layout,waterline+offset,0.0,water_at,planting)
+ return layout
+
+func _creek_shoal_point(x: float, side: float, height: float) -> Vector2:
+ var inner := .57
+ var outer := 1.15
+ for step in 8:
+  var middle := (inner+outer)*.5
+  if terrain_pose(_creek_bank_point(x,side*middle)).origin.y<height:
+   inner = middle
+  else:
+   outer = middle
+ return _creek_bank_point(x,side*(inner+outer)*.5)
+
+func _riparian_plant(layout: Dictionary, point: Vector2, surface: float, water_at: Callable,
+ planting: RandomNumberGenerator) -> void:
+ if trail_distance(point)<2.04:
+  return
+ var bed := terrain_pose(point)
+ var height_above_water := bed.origin.y-surface
+ var species := Plants.SCOURING_RUSH
+ if height_above_water<-.028 and height_above_water>-.28:
+  var world := to_global(bed.origin)
+  if bed.basis.y.y<.69 or not is_finite(water_at.call(world.x,world.z)):
+   return
+  species = Plants.WATER_WILLOW
+ elif bed.basis.y.y<.78 or height_above_water<.043 or height_above_water>.43:
+  return
+ var stem_gap := .165 if species==Plants.SCOURING_RUSH else .151
+ for neighbor: Transform3D in layout[species]:
+  var base := Vector2(neighbor.origin.x,neighbor.origin.z)
+  if point.distance_squared_to(base)<stem_gap*stem_gap:
+   return
+ var size := planting.randf_range(.66,1.21)
+ var yaw := planting.randf_range(0.0,TAU)
+ layout[species].append(Plants.planting_pose(bed,yaw,size,.008))
 
 func _lake_water_lilies(lake: Node3D, water_at: Callable) -> void:
  var leaf_material := WaterLily.leaf_material()
