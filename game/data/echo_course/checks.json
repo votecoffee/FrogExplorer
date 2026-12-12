@@ -6620,15 +6620,6 @@
   "focus": {
     "version": 1,
     "review_only": [
-      "F052",
-      "F055",
-      "F056",
-      "F059",
-      "F063",
-      "F067",
-      "F074",
-      "F075",
-      "F077",
       "F079",
       "F080",
       "F083",
@@ -11152,6 +11143,1615 @@
             ]
           }
         }
+      },
+      "F052.eigh": {
+        "title": "Long a spelled eigh",
+        "kind": "application",
+        "teach": "Mark eigh in eight and in weigh. Tap once for the vowel. Compare the ending of height and listen for a change.",
+        "transfer": "Cover the number and label a set of eight things from memory. Return to weigh in a new instruction.",
+        "criterion": "Check the four letters together. A silent letter elsewhere or an unfamiliar meaning is separate. Keep each result tied to this word.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "sleigh",
+                "cue": "a wooden sleigh"
+              }
+            ],
+            "read": [
+              {
+                "word": "freight",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "weight",
+                "cue": "the weight of a bag"
+              }
+            ],
+            "read": [
+              {
+                "word": "neigh",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F052.ey": {
+        "title": "Long a spelled ey",
+        "kind": "application",
+        "teach": "Underline ey in they and obey. Compare the last vowel of money on another turn. Accept local grey or gray in writing.",
+        "transfer": "Read “They can stay.” Hide the line and rebuild the two endings in order.",
+        "criterion": "Attend to final ey. Accept familiar stress patterns. Recheck meaning separately. If the sound is right but the spelling differs, record the letters.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "obey",
+                "cue": "we obey the rules"
+              }
+            ],
+            "read": [
+              {
+                "word": "survey",
+                "cue": "The first is a questionnaire and the second means to look over. Stress can shift or stay. Attend to ey.",
+                "lines": [
+                  "I filled out a survey.",
+                  "From here we can survey the whole valley."
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "prey",
+                "cue": "a bird of prey"
+              }
+            ],
+            "read": [
+              {
+                "word": "convey",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F052.ei": {
+        "title": "Long a spelled ei",
+        "kind": "application",
+        "teach": "Trace ei in vein. Compare vein with vain in a sentence about blood. Name the meaning before rebuilding the letters.",
+        "transfer": "Sketch a leaf. Label a vein, cover it and restore the vowel pair.",
+        "criterion": "Use the meaning to separate homophones. Listen for the vowel and check ei separately from a silent g. Visit F077 separately for ea.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "beige",
+                "cue": "a beige scarf"
+              }
+            ],
+            "read": [
+              {
+                "word": "reign",
+                "cue": "Here reign means to rule.",
+                "lines": [
+                  "How long did the queen reign?"
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "veil",
+                "cue": "a veil of mist"
+              }
+            ],
+            "read": [
+              {
+                "word": "rein",
+                "cue": "Here rein is a strap on a horse.",
+                "lines": [
+                  "The rider held the rein."
+                ]
+              }
+            ]
+          }
+        },
+        "related": "F077"
+      },
+      "F055.y": {
+        "title": "Final y in two syllables",
+        "kind": "pattern",
+        "teach": "Tap the two beats in happy. Touch y as you say the last vowel. Set happy beside valley. Both words can end in a similar vowel.",
+        "transfer": "Read “A happy puppy.” Hide both endings and replace each last letter.",
+        "criterion": "Check only the final unstressed vowel or its single letter. Accept the local final vowel and record consonant doubling separately. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "dusty",
+                "cue": "a dusty shelf"
+              },
+              {
+                "word": "empty",
+                "cue": "the empty basket"
+              }
+            ],
+            "read": [
+              {
+                "word": "misty",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "bumpy",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "fuzzy",
+                "cue": "a fuzzy sock"
+              },
+              {
+                "word": "rusty",
+                "cue": "a rusty lock"
+              }
+            ],
+            "read": [
+              {
+                "word": "itchy",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "sandy",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F055.ey": {
+        "title": "Final ey in two syllables",
+        "kind": "pattern",
+        "teach": "Tap the two beats of valley. Underline ey together and say the ending naturally. In key the same letters occur in one beat.",
+        "transfer": "Write “A road into the valley.” Cover the last two letters of the last word and restore them. Compare with happy.",
+        "criterion": "Check the two letters at the end. Accept the local final vowel. Record a different vowel in obey separately at F052. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "turkey",
+                "cue": "a turkey feather"
+              },
+              {
+                "word": "hockey",
+                "cue": "a game of hockey"
+              }
+            ],
+            "read": [
+              {
+                "word": "donkey",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "chimney",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "alley",
+                "cue": "a narrow alley"
+              },
+              {
+                "word": "monkey",
+                "cue": "a monkey in a tree"
+              }
+            ],
+            "read": [
+              {
+                "word": "kidney",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "barley",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        },
+        "related": "F052"
+      },
+      "F056.ie": {
+        "title": "Long e spelled ie",
+        "kind": "pattern",
+        "teach": "Mark ie in field. Read it as one vowel. Compare the order in receive, then listen to friend and eight.",
+        "transfer": "Build field and turn it into fields. Cover the vowel letters and restore them in order.",
+        "criterion": "Check the vowel pair separately from a difficult onset, ending or silent letter. Limit the observation to this reading of ie. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "piece",
+                "cue": "a piece of cloth"
+              },
+              {
+                "word": "thief",
+                "cue": "a thief took the bag"
+              }
+            ],
+            "read": [
+              {
+                "word": "niece",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "belief",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "shriek",
+                "cue": "a sharp shriek"
+              },
+              {
+                "word": "chief",
+                "cue": "a brave chief"
+              }
+            ],
+            "read": [
+              {
+                "word": "grieve",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "achieve",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F056.cei": {
+        "title": "Long e spelled ei after c",
+        "kind": "application",
+        "teach": "Trace c then ei in ceiling. Link receive with receiving and mark the unchanged group in both.",
+        "transfer": "Cover the middle of ceiling. Restore the three letters and write a sentence about a room.",
+        "criterion": "Check ei after c. Keep the silent p in receipt and the sound of c separate. Skip unfamiliar vocabulary. This small set cannot establish a general rule.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "receipt",
+                "cue": "a store receipt"
+              }
+            ],
+            "read": [
+              {
+                "word": "perceive",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "deceive",
+                "cue": "do not deceive me"
+              }
+            ],
+            "read": [
+              {
+                "word": "conceit",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F056.other": {
+        "title": "Other ei words and variable readings",
+        "kind": "application",
+        "teach": "Read seize. Mark ei. Compare the spelling in ceiling. Ask how the family pronounces either before offering a model.",
+        "transfer": "Use “Seize the chance.” Cover the vowel in the first word and restore it. Read the line with natural stress.",
+        "criterion": "Accept the vowels of see and eye in either or neither. Record which word and pronunciation occurred. Avoid using a variant to infer a long e difficulty.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "protein",
+                "cue": "the protein in beans"
+              }
+            ],
+            "read": [
+              {
+                "word": "neither",
+                "cue": "Allow the vowel of see or eye.",
+                "lines": [
+                  "There were two cups and neither was clean."
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "caffeine",
+                "cue": "tea with caffeine"
+              }
+            ],
+            "read": [
+              {
+                "word": "either",
+                "cue": "Allow the vowel of see or eye.",
+                "lines": [
+                  "You may choose either path."
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F059.ie": {
+        "title": "Long i at the end of a base in ie",
+        "kind": "application",
+        "teach": "Set pie beside sky and underline the spellings for long i. Take away the first letter of pie and replace it with t.",
+        "transfer": "Write “Tie a knot.” Rebuild the first word and identify the two final letters before adding an ending.",
+        "criterion": "Check the final pair in the base alone. Use a clear meaning for a homophone. Save endings for a separate visit.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "pie",
+                "cue": "an apple pie"
+              }
+            ],
+            "read": [
+              {
+                "word": "tie",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "lie",
+                "cue": "tell a lie"
+              }
+            ],
+            "read": [
+              {
+                "word": "die",
+                "cue": "Read die as the cube in a game.",
+                "lines": [
+                  "Roll one die and count the dots."
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F059.y": {
+        "title": "Long i in a one-syllable word ending in y",
+        "kind": "pattern",
+        "teach": "Compare sky and my. Underline the letter that carries the only vowel. Contrast the ending of happy on another turn.",
+        "transfer": "Read “My kite is in the sky.” Hide the last vowels in my and sky and write them again.",
+        "criterion": "Check final y as the only vowel letter. Separate initial clusters or an unfamiliar meaning. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "shy",
+                "cue": "a shy cat"
+              },
+              {
+                "word": "spy",
+                "cue": "a spy on a mission"
+              }
+            ],
+            "read": [
+              {
+                "word": "fly",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "sly",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "fry",
+                "cue": "to fry an egg"
+              },
+              {
+                "word": "pry",
+                "cue": "to pry open a box"
+              }
+            ],
+            "read": [
+              {
+                "word": "sty",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "spry",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F059.uy": {
+        "title": "Long i in the buy and guy families",
+        "kind": "application",
+        "teach": "Underline uy in buy and guy. Compare buy with by in a sentence about shopping. Keep the y before an ending.",
+        "transfer": "Build buy, add er, then recover the base. Use the shopping word in a new sentence.",
+        "criterion": "Check the chosen base and its meaning. Relatives count as recall. Do not extend this spelling choice to unfamiliar words.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "buy",
+                "cue": "to buy a ticket"
+              }
+            ],
+            "read": [
+              {
+                "word": "guys",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "guy",
+                "cue": "a friendly guy"
+              }
+            ],
+            "read": [
+              {
+                "word": "buying",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F059.yChange": {
+        "title": "A final y changes before es",
+        "kind": "application",
+        "teach": "Compare dry and dries. Cross out y, write i and add es. Contrast drying, where y stays.",
+        "transfer": "Write “The towel dries.” Recover the base and describe what changed. Return to the ending in F106.",
+        "criterion": "Ask for the base after an attempt. Record the change from y separately from the last consonant sound or spelling.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "flies",
+                "cue": "the bird flies away"
+              }
+            ],
+            "read": [
+              {
+                "word": "tries",
+                "cue": "Recover try after the attempt.",
+                "lines": [
+                  "She tries a new route."
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "cries",
+                "cue": "the child cries for help"
+              }
+            ],
+            "read": [
+              {
+                "word": "replies",
+                "cue": "Recover reply after the attempt.",
+                "lines": [
+                  "He replies to the note."
+                ]
+              }
+            ]
+          }
+        },
+        "related": "F106"
+      },
+      "F059.keepIE": {
+        "title": "Final ie stays before s",
+        "kind": "application",
+        "teach": "Build pie and pies. Cover s and read the base. Compare the two parts with dry and dries.",
+        "transfer": "Write about two neckties. Reveal the base of ties and show which letter makes it plural.",
+        "criterion": "Recover the original ie before checking s. Do not treat correct inflections as new evidence on a simple base.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "pies",
+                "cue": "two cherry pies"
+              }
+            ],
+            "read": [
+              {
+                "word": "ties",
+                "cue": "Recover tie after the attempt.",
+                "lines": [
+                  "He owns three ties."
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "dies",
+                "cue": "the engine dies slowly"
+              }
+            ],
+            "read": [
+              {
+                "word": "lies",
+                "cue": "Recover lie after the attempt.",
+                "lines": [
+                  "The book lies on the floor."
+                ]
+              }
+            ]
+          }
+        },
+        "related": "F106"
+      },
+      "F063.oe": {
+        "title": "Long o in a base ending in oe",
+        "kind": "application",
+        "teach": "Trace oe in toe and compare the last letters in shoe. Say the vowel in each word.",
+        "transfer": "Label a toe in a drawing and change the label to toes. Mark the two vowel letters that stay.",
+        "criterion": "Check oe in the base before considering an ending. Accept a natural reading. Confirm meaning for uncommon words.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "hoe",
+                "cue": "a garden hoe"
+              }
+            ],
+            "read": [
+              {
+                "word": "foe",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "doe",
+                "cue": "a female deer called a doe"
+              }
+            ],
+            "read": [
+              {
+                "word": "woe",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F063.plural": {
+        "title": "Plural es after final o",
+        "kind": "application",
+        "teach": "Set hero beside heroes. Cover es to recover hero. Contrast photos to show that some bases take s alone.",
+        "transfer": "Write a caption about two heroes. Hide the plural ending and recover the singular word.",
+        "criterion": "Check the base and plural separately. Read the whole word before asking which letters mark more than one.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "tomatoes",
+                "cue": "two ripe tomatoes"
+              }
+            ],
+            "read": [
+              {
+                "word": "heroes",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "potatoes",
+                "cue": "a bag of potatoes"
+              }
+            ],
+            "read": [
+              {
+                "word": "torpedoes",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F063.verb": {
+        "title": "Verb ending es after final o",
+        "kind": "application",
+        "teach": "Build go and goes. Compare “We go” with “She goes.” Mark the final o of the base before adding es.",
+        "transfer": "Write a line about where a bus goes. Change the subject to two buses and change the verb to match.",
+        "criterion": "Use the sentence to identify a verb. Check the ending separately from the vowel. Undergoes revisits go.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "goes",
+                "cue": "the bus goes east"
+              }
+            ],
+            "read": [
+              {
+                "word": "echoes",
+                "cue": "Listen to the verb, then separate echo and es.",
+                "lines": [
+                  "Her voice echoes across the lake."
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "vetoes",
+                "cue": "the mayor vetoes the bill"
+              }
+            ],
+            "read": [
+              {
+                "word": "undergoes",
+                "cue": "Recover undergo. Supply the meaning if needed and record support.",
+                "lines": [
+                  "The bridge undergoes a safety check."
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F063.ou": {
+        "title": "Long o spelled ou",
+        "kind": "application",
+        "teach": "Underline ou in soul. Compare the vowel in soup and shout on a different turn. Try the first vowel of open separately in F042.",
+        "transfer": "Build soul and soulful. Cover ou and restore it in a sentence about music.",
+        "criterion": "Attend to the vowel pair. Keep the consonants around it separate. Use familiar words and accept local pronunciations.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "boulder",
+                "cue": "a huge boulder"
+              }
+            ],
+            "read": [
+              {
+                "word": "shoulder",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "poultry",
+                "cue": "a farm with poultry"
+              }
+            ],
+            "read": [
+              {
+                "word": "soul",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        },
+        "related": "F042"
+      },
+      "F067.ui": {
+        "title": "The vowel of fruit spelled ui",
+        "kind": "application",
+        "teach": "Mark ui in fruit and compare the vowel in build. Set fruit beside fruity and find the part that stays.",
+        "transfer": "Label a fruit bowl. Hide the vowel letters and write them back. Reread the label.",
+        "criterion": "Check ui in this word. Keep a silent e, a different consonant sound or a local glide separate.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "juice",
+                "cue": "a glass of juice"
+              }
+            ],
+            "read": [
+              {
+                "word": "cruise",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "bruise",
+                "cue": "a dark bruise"
+              }
+            ],
+            "read": [
+              {
+                "word": "suit",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F067.ou": {
+        "title": "The vowel of soup spelled ou",
+        "kind": "application",
+        "teach": "Box ou in soup and group. Compare shout. Ask which vowel the speaker uses in route.",
+        "transfer": "Write a menu listing soup. Hide the vowel pair, restore it and read the menu to someone.",
+        "criterion": "Accept route with the vowel of soup or out. The second pronunciation leaves this particular vowel untested. Check the word meaning separately.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "soup",
+                "cue": "a bowl of soup"
+              }
+            ],
+            "read": [
+              {
+                "word": "route",
+                "cue": "Accept the vowel in soup or out.",
+                "lines": [
+                  "We planned a route on the map."
+                ]
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "group",
+                "cue": "a group of friends"
+              }
+            ],
+            "read": [
+              {
+                "word": "troupe",
+                "cue": "This word names a performing group.",
+                "lines": [
+                  "A troupe of dancers arrived."
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "F067.o": {
+        "title": "The vowel of move spelled o",
+        "kind": "application",
+        "teach": "Set do and go side by side. Say both words. Compare o in do with o in move and point to the final e separately.",
+        "transfer": "Write “We do the work.” Cover do and rebuild it. Try move in a new instruction.",
+        "criterion": "Check the vowel written o. Keep a final e, the consonant in who or the sound of s separate.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "move",
+                "cue": "to move a chair"
+              }
+            ],
+            "read": [
+              {
+                "word": "prove",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "lose",
+                "cue": "do not lose a ticket"
+              }
+            ],
+            "read": [
+              {
+                "word": "who",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F067.oe": {
+        "title": "Final oe in shoe and canoe",
+        "kind": "application",
+        "teach": "Read shoe and canoe. Trace oe in each. Compare the vowel in toe on a different turn.",
+        "transfer": "Write a label for a shoe. Add s and separate the plural ending from the vowel spelling.",
+        "criterion": "Check oe in each base. Relatives show recall only. Check the ending separately.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "shoe",
+                "cue": "a leather shoe"
+              }
+            ],
+            "read": [
+              {
+                "word": "canoes",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "canoe",
+                "cue": "one red canoe"
+              }
+            ],
+            "read": [
+              {
+                "word": "shoes",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F074.w": {
+        "title": "The letter a after initial w",
+        "kind": "pattern",
+        "teach": "Mark a in wash. Compare the vowels in wash and hat in the learner’s own speech. Keep w in view while covering a.",
+        "transfer": "Write “Wash the dish.” Hide the vowel in the first word and put it back. Name the letter before it.",
+        "criterion": "Check the spelling a after w. Accept local differences, including a natural change in vowel between words. In reading count only an unmistakable decoding difficulty. Skip unfamiliar vocabulary.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "wad",
+                "cue": "a paper wad"
+              },
+              {
+                "word": "wasp",
+                "cue": "a small wasp"
+              }
+            ],
+            "read": [
+              {
+                "word": "wand",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "waddle",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "wallet",
+                "cue": "a leather wallet"
+              },
+              {
+                "word": "want",
+                "cue": "I want to help"
+              }
+            ],
+            "read": [
+              {
+                "word": "waffle",
+                "cue": "Show only the word. Accept a natural reading."
+              },
+              {
+                "word": "wander",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F074.qu": {
+        "title": "The letter a after qu or squ",
+        "kind": "application",
+        "teach": "Mark qu in squash and quality and listen for the sound just before a. Compare quack to hear another possibility.",
+        "transfer": "Write a label for a squash. Cover the a and restore it. Ask what comes before the vowel.",
+        "criterion": "Record the local vowel without requiring a match across words. Separate difficulty with squ, later syllables or meaning.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "squad",
+                "cue": "a rescue squad"
+              }
+            ],
+            "read": [
+              {
+                "word": "squat",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "quantity",
+                "cue": "a large quantity of sand"
+              }
+            ],
+            "read": [
+              {
+                "word": "qualify",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F074.al": {
+        "title": "The letter a before l",
+        "kind": "application",
+        "teach": "Mark al in also. Compare the vowel before ll in tall. Listen for the local l sound and avoid requiring a particular contrast.",
+        "transfer": "Write “I can also help.” Cover al and put it back in the same order.",
+        "criterion": "Check a before l in this word. Accept local pronunciation. Check ll in F041 and silent l in F036 separately.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "salt",
+                "cue": "a pinch of salt"
+              }
+            ],
+            "read": [
+              {
+                "word": "bald",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "halt",
+                "cue": "come to a halt"
+              }
+            ],
+            "read": [
+              {
+                "word": "almost",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        },
+        "related": "F041"
+      },
+      "F075.aught": {
+        "title": "The aught spelling",
+        "kind": "application",
+        "teach": "Underline augh in caught. Read the final t separately and locate it in the middle of daughter.",
+        "transfer": "Write “We caught a ball.” Cover the vowel spelling and put it back. Ask which letter follows it.",
+        "criterion": "Check augh separately from t. Accept the local vowel. An error in an ending stays separate.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "taught",
+                "cue": "the coach taught us"
+              }
+            ],
+            "read": [
+              {
+                "word": "daughter",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "naughty",
+                "cue": "a naughty puppy"
+              }
+            ],
+            "read": [
+              {
+                "word": "caught",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F075.ought": {
+        "title": "The ought spelling",
+        "kind": "application",
+        "teach": "Box ough in bought and leave the final t visible. Compare caught to locate the letter that changes.",
+        "transfer": "Read “I bought a bag.” Hide ough and restore it. Use the word again in a new sentence.",
+        "criterion": "Check ough before t. Accept local vowels. Ask about meaning if the past tense is unfamiliar.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "brought",
+                "cue": "we brought a map"
+              }
+            ],
+            "read": [
+              {
+                "word": "thought",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "fought",
+                "cue": "they fought the fire"
+              }
+            ],
+            "read": [
+              {
+                "word": "sought",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F077.break": {
+        "title": "Long a in the break family",
+        "kind": "application",
+        "teach": "Read break. Trace ea. Add ing while keeping the base visible. Say each part and blend.",
+        "transfer": "Write “Take a break.” Hide ea and restore it. Compare the written base in a new sentence.",
+        "criterion": "Check ea in this family only. A relative or a compound revisits the same spelling.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "break",
+                "cue": "a short break from work"
+              }
+            ],
+            "read": [
+              {
+                "word": "breaking",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "daybreak",
+                "cue": "the sun rises at daybreak"
+              }
+            ],
+            "read": [
+              {
+                "word": "breaks",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F077.great": {
+        "title": "Long a in the great family",
+        "kind": "application",
+        "teach": "Read great. Mark ea. Build a comparison by adding er. Keep the original spelling visible.",
+        "transfer": "Write “A great idea can grow.” Cover ea and write it again. Find the base in a longer form.",
+        "criterion": "Check ea in this family only. Score the ending separately and treat relatives as recall.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "great",
+                "cue": "a great idea"
+              }
+            ],
+            "read": [
+              {
+                "word": "greater",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "greatest",
+                "cue": "the greatest distance"
+              }
+            ],
+            "read": [
+              {
+                "word": "greatly",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F077.steak": {
+        "title": "Long a in the steak family",
+        "kind": "application",
+        "teach": "Read steak. Trace ea. Add s to name more than one and keep the vowel spelling in view.",
+        "transfer": "Write “Slice the steak.” Hide ea and restore it. Use the food word again in a menu.",
+        "criterion": "Check ea in this family only. Separate a plural or a second base from the vowel spelling.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "steak",
+                "cue": "a grilled steak for dinner"
+              }
+            ],
+            "read": [
+              {
+                "word": "steakhouse",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "steaks",
+                "cue": "two tuna steaks"
+              }
+            ],
+            "read": [
+              {
+                "word": "beefsteak",
+                "cue": "Show only the word. Accept a natural reading."
+              }
+            ]
+          }
+        }
+      },
+      "F067.youth": {
+        "title": "Remember youth",
+        "kind": "recall",
+        "teach": "Say youth slowly. Mark the first sound with y and the vowel with ou. Keep th together at the end.",
+        "transfer": "Write a notice for a youth club. Cover the name and restore it from memory.",
+        "criterion": "Check this word once in one direction. For reading, show the word alone. Accept local pronunciations and check meaning separately. Compare only the same direction across visits. A repeated item is recall only. Observe the vowel separately from the initial sound and final th.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "youth",
+                "cue": "a club for local youth"
+              }
+            ],
+            "read": [
+              {
+                "word": "youth",
+                "cue": "a club for local youth"
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "youth",
+                "cue": "a memory of my youth"
+              }
+            ],
+            "read": [
+              {
+                "word": "youth",
+                "cue": "a memory of my youth"
+              }
+            ]
+          }
+        }
+      },
+      "F075.through": {
+        "title": "Remember through",
+        "kind": "recall",
+        "teach": "Trace ough in through. Separate the first three letters. Link the meaning to a path from one side to the other.",
+        "transfer": "Draw a path through a tunnel. Cover the direction word, write it again and distinguish it from threw.",
+        "criterion": "Check this word once in one direction. For reading, show the word alone. Accept local pronunciations and check meaning separately. Compare only the same direction across visits. A repeated item is recall only.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "through",
+                "cue": "walk through the gate"
+              }
+            ],
+            "read": [
+              {
+                "word": "through",
+                "cue": "walk through the gate"
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "through",
+                "cue": "light shines through glass"
+              }
+            ],
+            "read": [
+              {
+                "word": "through",
+                "cue": "light shines through glass"
+              }
+            ]
+          }
+        }
+      },
+      "F075.rough": {
+        "title": "Remember rough",
+        "kind": "recall",
+        "teach": "Trace ough in rough. Say the vowel and the final sound separately. Locate gh at the end.",
+        "transfer": "Describe a rough road. Rebuild the last four letters and compare with smooth for meaning.",
+        "criterion": "Check this word once in one direction. For reading, show the word alone. Accept local pronunciations and check meaning separately. Compare only the same direction across visits. A repeated item is recall only.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "rough",
+                "cue": "a rough surface"
+              }
+            ],
+            "read": [
+              {
+                "word": "rough",
+                "cue": "a rough surface"
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "rough",
+                "cue": "a rough ride"
+              }
+            ],
+            "read": [
+              {
+                "word": "rough",
+                "cue": "a rough ride"
+              }
+            ]
+          }
+        }
+      },
+      "F075.though": {
+        "title": "Remember though",
+        "kind": "recall",
+        "teach": "Mark th and ough in though. Blend the two parts. Listen to the ending in go.",
+        "transfer": "Complete “Though it was late, we…” and cover the first word. Rebuild it and read the sentence.",
+        "criterion": "Check this word once in one direction. For reading, show the word alone. Accept local pronunciations and check meaning separately. Compare only the same direction across visits. A repeated item is recall only.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "though",
+                "cue": "though it was late we stayed"
+              }
+            ],
+            "read": [
+              {
+                "word": "though",
+                "cue": "though it was late we stayed"
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "though",
+                "cue": "though it rained we played"
+              }
+            ],
+            "read": [
+              {
+                "word": "though",
+                "cue": "though it rained we played"
+              }
+            ]
+          }
+        }
+      },
+      "F075.cough": {
+        "title": "Remember cough",
+        "kind": "recall",
+        "teach": "Read cough and box gh for the last sound. Say the middle vowel naturally and compare it with the vowel in rough.",
+        "transfer": "Write a reminder to cover a cough. Hide the last word and restore it. Accept the local vowel.",
+        "criterion": "Check this word once in one direction. For reading, show the word alone. Accept local pronunciations and check meaning separately. Compare only the same direction across visits. A repeated item is recall only.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "cough",
+                "cue": "a dry cough"
+              }
+            ],
+            "read": [
+              {
+                "word": "cough",
+                "cue": "a dry cough"
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "cough",
+                "cue": "cover your cough"
+              }
+            ],
+            "read": [
+              {
+                "word": "cough",
+                "cue": "cover your cough"
+              }
+            ]
+          }
+        }
+      },
+      "F075.bough": {
+        "title": "Remember bough",
+        "kind": "recall",
+        "teach": "Draw a tree and point to a thick part growing out from its trunk. Label it bough and box ough. Say the vowel in out. Check the meaning before rebuilding the word.",
+        "transfer": "Label a second tree drawing from memory. Read a line about a nest on the bough.",
+        "criterion": "Check this word once in one direction. For reading, show the word alone. Accept local pronunciations and check meaning separately. Compare only the same direction across visits. A repeated item is recall only.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "bough",
+                "cue": "a tree bough"
+              }
+            ],
+            "read": [
+              {
+                "word": "bough",
+                "cue": "a tree bough"
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "bough",
+                "cue": "a nest on a bough"
+              }
+            ],
+            "read": [
+              {
+                "word": "bough",
+                "cue": "a nest on a bough"
+              }
+            ]
+          }
+        }
+      },
+      "F075.dough": {
+        "title": "Remember dough",
+        "kind": "recall",
+        "teach": "Underline ough in dough. Compare the sound in go. Separate this food word from the name for a female deer.",
+        "transfer": "Write a step about rolling dough. Hide the food word and build it again.",
+        "criterion": "Check this word once in one direction. For reading, show the word alone. Accept local pronunciations and check meaning separately. Compare only the same direction across visits. A repeated item is recall only.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "dough",
+                "cue": "mix the bread dough"
+              }
+            ],
+            "read": [
+              {
+                "word": "dough",
+                "cue": "mix the bread dough"
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "dough",
+                "cue": "a ball of dough"
+              }
+            ],
+            "read": [
+              {
+                "word": "dough",
+                "cue": "a ball of dough"
+              }
+            ]
+          }
+        }
+      },
+      "F075.thorough": {
+        "title": "Remember thorough",
+        "kind": "recall",
+        "teach": "Tap the beats in thorough. Mark the final ough and say the last beat as you usually do. Explain that a thorough check covers every part.",
+        "transfer": "Write a line about a thorough search. Cover the last four letters and restore them. Preserve local stress and vowels.",
+        "criterion": "Check this word once in one direction. For reading, show the word alone. Accept local pronunciations and check meaning separately. Compare only the same direction across visits. A repeated item is recall only.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "thorough",
+                "cue": "a thorough search"
+              }
+            ],
+            "read": [
+              {
+                "word": "thorough",
+                "cue": "a thorough search"
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "thorough",
+                "cue": "a thorough inspection"
+              }
+            ],
+            "read": [
+              {
+                "word": "thorough",
+                "cue": "a thorough inspection"
+              }
+            ]
+          }
+        }
+      },
+      "F075.borough": {
+        "title": "Remember borough",
+        "kind": "recall",
+        "teach": "Locate a borough on a map or explain the local equivalent. Mark the last four letters and say the ending naturally.",
+        "transfer": "Add a label to a town map. Cover borough and restore it. Leave the check open if the term is unfamiliar.",
+        "criterion": "Check this word once in one direction. For reading, show the word alone. Accept local pronunciations and check meaning separately. Compare only the same direction across visits. A repeated item is recall only.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "borough",
+                "cue": "a borough of the city"
+              }
+            ],
+            "read": [
+              {
+                "word": "borough",
+                "cue": "a borough of the city"
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "borough",
+                "cue": "a local borough office"
+              }
+            ],
+            "read": [
+              {
+                "word": "borough",
+                "cue": "a local borough office"
+              }
+            ]
+          }
+        }
+      },
+      "F075.plough": {
+        "title": "Remember plough",
+        "kind": "recall",
+        "teach": "Trace ough in plough and compare the vowel with out. Show plow as another conventional spelling.",
+        "transfer": "Label a drawing of a farm tool. Cover the label and rebuild it. Accept plow and keep the ough spelling open if the learner uses plow.",
+        "criterion": "Check this word once in one direction. For reading, show the word alone. Accept local pronunciations and check meaning separately. Compare only the same direction across visits. A repeated item is recall only. Accept plow and leave the ough spelling open.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "plough",
+                "cue": "a farm plough"
+              }
+            ],
+            "read": [
+              {
+                "word": "plough",
+                "cue": "a farm plough"
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "plough",
+                "cue": "we plough the soil"
+              }
+            ],
+            "read": [
+              {
+                "word": "plough",
+                "cue": "we plough the soil"
+              }
+            ]
+          }
+        }
+      },
+      "F075.laugh": {
+        "title": "Remember laugh",
+        "kind": "recall",
+        "teach": "Mark augh in laugh. Separate the vowel from the final sound. Compare the last two letters with the end of cough.",
+        "transfer": "Write a line about a laugh. Hide augh and replace it. Accept the local vowel.",
+        "criterion": "Check this word once in one direction. For reading, show the word alone. Accept local pronunciations and check meaning separately. Compare only the same direction across visits. A repeated item is recall only.",
+        "forms": {
+          "A": {
+            "spell": [
+              {
+                "word": "laugh",
+                "cue": "a loud laugh"
+              }
+            ],
+            "read": [
+              {
+                "word": "laugh",
+                "cue": "a loud laugh"
+              }
+            ]
+          },
+          "B": {
+            "spell": [
+              {
+                "word": "laugh",
+                "cue": "the joke made us laugh"
+              }
+            ],
+            "read": [
+              {
+                "word": "laugh",
+                "cue": "the joke made us laugh"
+              }
+            ]
+          }
+        }
       }
     },
     "review_cards": {
@@ -11617,6 +13217,141 @@
           "F048.ve",
           "F048.s",
           "F048.short"
+        ]
+      },
+      "F052.longA": {
+        "title": "Three ways to write long a",
+        "A": [
+          "F052.eigh",
+          "F052.ey",
+          "F052.ei"
+        ],
+        "B": [
+          "F052.ei",
+          "F052.eigh",
+          "F052.ey"
+        ]
+      },
+      "F055.final": {
+        "title": "Final y or ey in two beats",
+        "A": [
+          "F055.y",
+          "F055.ey"
+        ],
+        "B": [
+          "F055.ey",
+          "F055.y"
+        ]
+      },
+      "F056.longE": {
+        "title": "Vowel order in ie and ei",
+        "A": [
+          "F056.ie",
+          "F056.cei",
+          "F056.other"
+        ],
+        "B": [
+          "F056.other",
+          "F056.ie",
+          "F056.cei"
+        ]
+      },
+      "F059.base": {
+        "title": "Long i in ie, y and uy",
+        "A": [
+          "F059.ie",
+          "F059.y",
+          "F059.uy"
+        ],
+        "B": [
+          "F059.uy",
+          "F059.y",
+          "F059.ie"
+        ]
+      },
+      "F059.endings": {
+        "title": "Where did the ies come from?",
+        "A": [
+          "F059.yChange",
+          "F059.keepIE"
+        ],
+        "B": [
+          "F059.keepIE",
+          "F059.yChange"
+        ]
+      },
+      "F063.longO": {
+        "title": "Long o in oe and ou",
+        "A": [
+          "F063.oe",
+          "F063.ou"
+        ],
+        "B": [
+          "F063.ou",
+          "F063.oe"
+        ]
+      },
+      "F063.endings": {
+        "title": "Final o with noun and verb endings",
+        "A": [
+          "F063.plural",
+          "F063.verb"
+        ],
+        "B": [
+          "F063.verb",
+          "F063.plural"
+        ]
+      },
+      "F067.vowel": {
+        "title": "The vowel of fruit in four spellings",
+        "A": [
+          "F067.ui",
+          "F067.ou",
+          "F067.o",
+          "F067.oe"
+        ],
+        "B": [
+          "F067.oe",
+          "F067.o",
+          "F067.ui",
+          "F067.ou"
+        ]
+      },
+      "F074.position": {
+        "title": "A after w or qu and before l",
+        "A": [
+          "F074.w",
+          "F074.qu",
+          "F074.al"
+        ],
+        "B": [
+          "F074.al",
+          "F074.w",
+          "F074.qu"
+        ]
+      },
+      "F075.endings": {
+        "title": "Compare aught and ought",
+        "A": [
+          "F075.aught",
+          "F075.ought"
+        ],
+        "B": [
+          "F075.ought",
+          "F075.aught"
+        ]
+      },
+      "F077.families": {
+        "title": "Revisit three ea families",
+        "A": [
+          "F077.break",
+          "F077.great",
+          "F077.steak"
+        ],
+        "B": [
+          "F077.steak",
+          "F077.break",
+          "F077.great"
         ]
       }
     },

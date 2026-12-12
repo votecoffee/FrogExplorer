@@ -58,7 +58,29 @@ def focused_overlap(focus, targets, pools):
         if word in targets or word in displayed or found:
             locations[word] = {"focused": prompt, "core": targets.get(word), "pools": found,
                                "practice_sentences": sorted(displayed.get(word, []))}
+    # A word can be an earlier application and a later request for exact recall.
+    practice = {}
+    for key, route in focus["routes"].items():
+        if route["kind"] == "application":
+            for form, record in route["forms"].items():
+                for direction, items in record.items():
+                    practice[items[0]["word"]] = f"{key}.{form}.{direction}"
+    recall = {key: practice[key.split(".")[1]] for key, route in focus["routes"].items()
+              if route["kind"] == "recall" and key.split(".")[1] in practice}
+    families = {}
+    for key in focus["mixed"]["F077.families"]["A"]:
+        root = key.split(".")[1]
+        families[root] = {
+            "core": {w: targets[w] for w in sorted(targets) if root in w},
+            "cards": {w: sorted(teaching[w]) for w in sorted(teaching) if root in w},
+            "applications": {w: practice[w] for w in sorted(practice) if root in w},
+            "earlier_pools": {name: sorted(w for w in pool if root in w)
+                              for name, pool in pools.items() if name != "other routes combined"
+                              and any(root in w for w in pool)},
+        }
     return {
+        "recall_also_in_applications": recall,
+        "reserved_family_locations": families,
         "pattern_and_join_locations": locations,
         "pattern_and_join_in_practice_sentences": sorted(prompts.keys() & displayed.keys()),
         "still_observation_only": focus["review_only"],

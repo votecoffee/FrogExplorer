@@ -33,15 +33,15 @@ class PhonicsAuditTests(unittest.TestCase):
 
     def test_focused_comparisons_preserve_the_original_pools(self):
         focus = self.report["focus"]
-        self.assertEqual(focus["pattern_and_join_count"], 400)
+        self.assertEqual(focus["pattern_and_join_count"], 440)
         self.assertEqual(focus["pattern_and_join_in_card_text"], [])
         self.assertEqual(focus["pattern_and_join_in_core"]["napkin"], "F089.A.spell.0")
         locations = focus["pattern_and_join_locations"]
         self.assertEqual(focus["pattern_and_join_in_practice_sentences"], [])
-        self.assertEqual(len(focus["still_observation_only"]), 28)
+        self.assertEqual(len(focus["still_observation_only"]), 19)
         self.assertEqual({w: data["core"] for w, data in locations.items() if data["core"]},
                          focus["pattern_and_join_in_core"])
-        self.assertEqual(len(focus["pattern_and_join_in_core"]), 36)
+        self.assertEqual(len(focus["pattern_and_join_in_core"]), 44)
         other = {word: ref for word, ref in focus["pattern_and_join_in_core"].items()
                  if locations[word]["focused"].startswith("F032.")}
         self.assertFalse(any(v["focused"].startswith("F034.") and w in {"age", "stage"}
@@ -53,6 +53,17 @@ class PhonicsAuditTests(unittest.TestCase):
         self.assertIn("F124.has", focus["core_in_card_text"]["has"])
         pools = dict(focus["pattern_and_join_in_earlier_pools"])
         self.assertEqual(set(pools.pop("other routes combined")), set().union(*pools.values()))
+
+    def test_earlier_family_and_memory_word_sources(self):
+        focus = self.report["focus"]
+        prior = focus["recall_also_in_applications"]
+        self.assertEqual(len(prior), 6)
+        self.assertEqual(prior["F075.through"], "F038.quiet.A.read")
+        families = focus["reserved_family_locations"]
+        self.assertEqual(set(families), {"break", "great", "steak"})
+        self.assertIn("F052", families["great"]["cards"]["great"])
+        self.assertIn("daybreak", families["break"]["core"])
+        self.assertEqual(families["steak"]["applications"]["beefsteak"], "F077.steak.B.read")
 
     def test_baseline_findings(self):
         hashes = self.report["inputs"]

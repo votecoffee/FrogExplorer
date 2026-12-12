@@ -54,6 +54,17 @@ def reserved():
 
 # A mixed visit orders focused checks. Word-specific applications remain practice only.
 MIXED_GROUPS = {
+    "F052.longA": "eigh ey ei",
+    "F055.final": "y ey",
+    "F056.longE": "ie cei other",
+    "F059.base": "ie y uy",
+    "F059.endings": "yChange keepIE",
+    "F063.longO": "oe ou",
+    "F063.endings": "plural verb",
+    "F067.vowel": "ui ou o oe",
+    "F074.position": "w qu al",
+    "F075.endings": "aught ought",
+    "F077.families": "break great steak",
     "F007.all": "a e i o u", "F009.common": "final voiced",
     "F024.w": "tw sw st", "F024.s": "sn sp sm", "F024.k": "sc sk",
     "F030.end": "ck kTeam kConsonant", "F031.end": "tch chTeam chConsonant",
@@ -70,6 +81,30 @@ MIXED_GROUPS = {
     "F048.final": "ve short s z roles",
 }
 APPLICATION_WORDS = {
+    "F052.eigh": {"sleigh", "freight", "weight", "neigh"},
+    "F052.ey": {"obey", "survey", "prey", "convey"},
+    "F052.ei": {"beige", "reign", "veil", "rein"},
+    "F056.cei": {"receipt", "perceive", "deceive", "conceit"},
+    "F056.other": {"protein", "neither", "caffeine", "either"},
+    "F059.ie": {"pie", "tie", "lie", "die"},
+    "F059.uy": {"buy", "guys", "guy", "buying"},
+    "F059.yChange": {"flies", "tries", "cries", "replies"},
+    "F059.keepIE": {"pies", "ties", "dies", "lies"},
+    "F063.oe": {"hoe", "foe", "doe", "woe"},
+    "F063.plural": {"tomatoes", "heroes", "potatoes", "torpedoes"},
+    "F063.verb": {"goes", "echoes", "vetoes", "undergoes"},
+    "F063.ou": {"boulder", "shoulder", "poultry", "soul"},
+    "F067.ui": {"juice", "cruise", "bruise", "suit"},
+    "F067.ou": {"soup", "route", "group", "troupe"},
+    "F067.o": {"move", "prove", "lose", "who"},
+    "F067.oe": {"shoe", "canoes", "canoe", "shoes"},
+    "F074.qu": {"squad", "squat", "quantity", "qualify"},
+    "F074.al": {"salt", "bald", "halt", "almost"},
+    "F075.aught": {"taught", "daughter", "naughty", "caught"},
+    "F075.ought": {"brought", "thought", "fought", "sought"},
+    "F077.break": {"break", "breaking", "daybreak", "breaks"},
+    "F077.great": {"great", "greater", "greatest", "greatly"},
+    "F077.steak": {"steak", "steakhouse", "steaks", "beefsteak"},
     "F009.initial": {"xenon", "xylem", "xylitol", "xylophone"},
     "F030.ic": {"clinic", "comic", "fabric", "topic"},
     "F030.icking": {"mimicking", "picnicking", "frolicking", "panicking"},
@@ -97,6 +132,11 @@ APPLICATION_WORDS = {
 # Identical spellings can represent different sounds or syllable structures. Pin each
 # selected set independently of form order so a replacement needs an explicit review.
 CONTEXT_PATTERNS = {
+    "F055.y": "bumpy dusty empty fuzzy itchy misty rusty sandy",
+    "F055.ey": "alley barley chimney donkey hockey kidney monkey turkey",
+    "F056.ie": "achieve belief chief grieve niece piece shriek thief",
+    "F059.y": "fly fry pry shy sly spry spy sty",
+    "F074.w": "wad waddle waffle wallet wand wander want wasp",
     "F034.hard": "gallop game gas goal golf gown gulch gulp",
     "F034.soft": "general generous genie gentle genuine gerbil gesture ginger",
     "F034.exception": "gear geese giddy gift giggle gills girder girl",
@@ -121,7 +161,20 @@ CONTEXT_PATTERNS = {
 }
 
 # Contextual applications show an unmarked sentence, never the helper cue.
-CONTEXT_LINES = {"dollar": 1, "bull": 1, "hull": 1, "dove": 1, "use": 2, "close": 2}
+CONTEXT_LINES = {
+    "dollar": 1, "bull": 1, "hull": 1, "dove": 1, "use": 2, "close": 2,
+    "survey": 2, "reign": 1, "rein": 1, "neither": 1, "either": 1, "die": 1,
+    "tries": 1, "replies": 1, "ties": 1, "lies": 1, "echoes": 1, "undergoes": 1,
+    "route": 1, "troupe": 1,
+}
+RELATED_LESSONS = {
+    "F039.ture": "F119", "F052.ei": "F077", "F055.ey": "F052", "F059.yChange": "F106",
+    "F059.keepIE": "F106", "F063.ou": "F042", "F074.al": "F041",
+}
+EXTRA_RECALL = {
+    "F067": "youth",
+    "F075": "through rough though cough bough dough thorough borough plough laugh",
+}
 
 
 def validate_mixed(groups):
@@ -231,6 +284,8 @@ def validate_focus(focus, known, core):
     }
     expected_keys = {parent + "." + part: kind for parent, (kind, parts) in expected.items()
                      for part in parts.split()}
+    expected_keys.update({parent + "." + word: "recall" for parent, words in EXTRA_RECALL.items()
+                          for word in words.split()})
     members = validate_mixed(focus["mixed"])
     expected_keys.update(dict.fromkeys(members - APPLICATION_WORDS.keys(), "pattern"))
     expected_keys.update(dict.fromkeys(APPLICATION_WORDS, "application"))
@@ -258,7 +313,7 @@ def validate_focus(focus, known, core):
         parent, feature = key.split(".")
         kind = entry["kind"]
         require(kind == expected_keys[key] and set(entry["forms"]) == {"A", "B"}, key)
-        related = "F119" if key == "F039.ture" else None
+        related = RELATED_LESSONS.get(key)
         require(entry.get("related") == related and (not related or related in known), key + " related lesson")
         require(all(isinstance(entry[k], str) and entry[k].strip()
                     for k in ("title", "teach", "transfer", "criterion")), key)
@@ -312,6 +367,16 @@ def validate_focus(focus, known, core):
                     if kind != "recall" and not (kind == "mapping" and direction == "read"):
                         require(word.lower() not in distinct, key + " reused target " + word)
                         distinct.add(word.lower())
+        if parent == "F077":
+            # The helper can withhold one family, then sample its bare base once.
+            sample = entry["forms"]["A"]["spell"][0]
+            models = (entry["teach"] + " " + entry["transfer"]).lower()
+            roots = set(MIXED_GROUPS["F077.families"].split())
+            require(sample["word"] == feature and feature in tokens(models) and
+                    not any(root in models for root in roots - {feature}), key + " reserved family")
+        if kind == "recall":
+            require(entry["forms"]["A"]["spell"][0]["cue"] != entry["forms"]["B"]["spell"][0]["cue"],
+                    key + " recall context")
     # Applications deliberately revisit taught words and never generate placement evidence.
     independent = distinct - set().union(*APPLICATION_WORDS.values())
     leaked = examples & independent

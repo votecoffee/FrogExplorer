@@ -31,7 +31,7 @@ class EchoCourseTests(unittest.TestCase):
     def test_focus_inventory_and_prior_decisions(self):
         focus = self.checks["focus"]
         parents = {k.split(".")[0] for k in focus["routes"]}
-        self.assertEqual((len(parents), len(focus["routes"]), len(focus["review_only"])), (24, 94, 28))
+        self.assertEqual((len(parents), len(focus["routes"]), len(focus["review_only"])), (33, 134, 19))
         self.assertTrue(parents.isdisjoint(focus["review_only"]))
         del focus["review_only"][0]
         with self.assertRaisesRegex(ValueError, "Unresolved audit decisions"):
@@ -62,6 +62,16 @@ class EchoCourseTests(unittest.TestCase):
             ("F041.all", "read", "word", "poll", "feature mismatch"),
             ("F042.firstO", "read", "word", "menu", "feature mismatch"),
             ("F048.s", "read", "word", "wise", "feature mismatch"),
+            ("F052.eigh", "read", "word", "height", "application word"),
+            ("F055.y", "read", "word", "money", "feature mismatch"),
+            ("F055.ey", "read", "word", "prey", "feature mismatch"),
+            ("F056.ie", "read", "word", "friend", "feature mismatch"),
+            ("F056.ie", "read", "word", "pierce", "feature mismatch"),
+            ("F059.y", "read", "word", "penny", "feature mismatch"),
+            ("F063.oe", "read", "word", "goes", "application word"),
+            ("F067.ui", "read", "word", "build", "application word"),
+            ("F074.w", "read", "word", "quack", "feature mismatch"),
+            ("F075.though", "read", "word", "through", "different word"),
             ("F089.join", "read", "parts", ["sun", "set"], "parts"),
             ("F109.one", "meaning", "options", ["bike's"] * 3, "choices"),
             ("F109.one", "meaning", "answer", "birds'", "answer"),
@@ -88,7 +98,7 @@ class EchoCourseTests(unittest.TestCase):
     def test_mixed_visits_preserve_pattern_and_word_practice_contracts(self):
         focus = self.checks["focus"]
         grouped = echo_course.validate_mixed(focus["mixed"])
-        self.assertEqual(len(grouped), 63)
+        self.assertEqual(len(grouped), 92)
         for key in grouped:
             kind = "application" if key in echo_course.APPLICATION_WORDS else "pattern"
             self.assertEqual(focus["routes"][key]["kind"], kind, key)
@@ -118,6 +128,43 @@ class EchoCourseTests(unittest.TestCase):
         routes["F034.soft"]["forms"]["B"]["read"][0]["lines"] = ["A private key"]
         with self.assertRaisesRegex(ValueError, "unexpected learner context"):
             echo_course.validate(self.course, self.checks)
+
+    def test_reserved_base_and_models_must_keep_each_other_hidden(self):
+        for part in ("teach", "transfer", "base"):
+            with self.subTest(part=part):
+                entry = self.checks["focus"]["routes"]["F077.steak"]
+                original = copy.deepcopy(entry)
+                if part == "base":
+                    first, later = entry["forms"]["A"], entry["forms"]["B"]
+                    first["spell"], later["spell"] = later["spell"], first["spell"]
+                else:
+                    entry[part] += " Give a daybreak example."
+                with self.assertRaisesRegex(ValueError, "reserved family"):
+                    echo_course.validate(self.course, self.checks)
+                self.checks["focus"]["routes"]["F077.steak"] = original
+
+    def test_missing_family_and_recall_prompts_report_the_route(self):
+        for key in ["F077.break", "F075.laugh"]:
+            with self.subTest(key=key):
+                bank = copy.deepcopy(self.checks)
+                bank["focus"]["routes"][key]["forms"]["A"]["spell"].clear()
+                with self.assertRaisesRegex(ValueError, key + " prompt count"):
+                    echo_course.validate(self.course, bank)
+
+    def test_context_and_recall_are_separate_from_mixed_checks(self):
+        focus = self.checks["focus"]
+        survey = focus["routes"]["F052.ey"]["forms"]["A"]["read"][0]["lines"]
+        last = survey.pop()
+        with self.assertRaisesRegex(ValueError, "learner context"):
+            echo_course.validate(self.course, self.checks)
+        survey.append(last)
+        forms = focus["routes"]["F075.bough"]["forms"]
+        forms["B"]["spell"][0]["cue"] = forms["A"]["spell"][0]["cue"]
+        with self.assertRaisesRegex(ValueError, "recall context"):
+            echo_course.validate(self.course, self.checks)
+        for group, record in focus["mixed"].items():
+            for key in record["A"]:
+                self.assertNotEqual(focus["routes"][key]["kind"], "recall", group)
 
     def test_limit_practice_to_the_intended_word(self):
         focus = self.checks["focus"]

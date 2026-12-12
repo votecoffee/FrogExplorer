@@ -103,7 +103,7 @@ for(const [key,r] of Object.entries(b.focus.routes)){
     }
   }
 }
-assert.equal(count,372);
+assert.equal(count,532);
 let mixedCount=0;
 const compare=(t,group,f,d,sheet=false)=>{
   t.mixedSetup(group); form.value=f; mode.value=d; t.beginMixed(group,sheet);
@@ -141,7 +141,44 @@ for(const [group,visit] of Object.entries(b.focus.mixed)){
     mixedCount++;
   }
 }
-assert.equal(mixedCount,72);
+assert.equal(mixedCount,116);
+for(const root of ["break","great","steak"]){
+ for(const dir of ["read","spell"]){
+  const t=fresh(),key="F077."+root;
+  t.reserveMenu(); see("Reserve "+root);
+  t.prepareFamily(key);see("Teach just these two families");absent(root);
+  for(const other of b.focus.mixed["F077.families"].A)if(other!==key)see(b.focus.routes[other].teach);
+  controls.unseen={checked:false};t.beginFamily(dir);
+  assert.match(controls.notice.textContent,/Confirm the teaching/);absent(root);
+  controls.unseen.checked=true;t.beginFamily(dir);see("First attempt on the reserved family");see("<mark>"+root+"</mark>");
+  if(dir==="read"){
+    t.showWord();see('class="word">'+root);absent("First attempt");absent("family");absent("<mark>");
+    t.pauseCheck();see("Pause here");t.next();absent("rehearsal only");
+  }else see(b.focus.routes[key].forms.A.spell[0].cue);
+  t.markTurn("H");see("Reserved family sample");absent("FOLLOW-UP");absent("<b>Practice</b>");
+  t.prepareFamily(key);see(root+" · already opened here");absent("Teach just these");
+  activate(t,key,"spell");see("rehearsal only");
+ }
+}
+for(const [root,open] of [
+  ["great",t=>t.reviewCard("F052")],["steak",t=>t.lesson("F077")],
+  ["break",t=>t.lesson("F052")],["break",t=>t.pin("F123")],
+  ["steak",t=>activate(t,"F077.steak","read","B")],
+  ["great",t=>t.teachFocus("F077.great")]
+]){
+ const t=fresh();open(t);t.prepareFamily("F077."+root);
+ see(root+" · already opened here");absent("Teach just these");
+}
+for(const mark of ["I","R","O","S"]){
+ const t=fresh();t.prepareFamily("F077.steak");controls.unseen.checked=true;t.beginFamily("read");
+ t.markTurn(mark);see(mark==="R"?"Rehearsal":mark==="S"?"Skipped":"Reserved family sample");absent("<b>Practice</b>");
+}
+const memory=fresh();
+activate(memory,"F075.through","both");assert.match(controls.notice.textContent,/one direction/);
+activate(memory,"F067.youth","spell","B");assert.match(controls.notice.textContent,/later visit/);
+activate(memory,"F038.quiet","read");see("through");memory.markTurn("I");
+memory.setup("F075","F075.through");see("Already opened in this tab");
+activate(memory,"F075.through","spell");see("rehearsal only");memory.markTurn("I");see("<b>Rehearsal</b>");
 const contextual=fresh();
 activate(contextual,"F041.doll","read");contextual.showWord();see("The doll cost a dollar.");
 contextual.pauseCheck();contextual.next();contextual.markTurn("I");
