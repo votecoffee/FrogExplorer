@@ -51,3 +51,35 @@
   and gaps at habitat boundaries. Verify the intended species can be found
   through the Field Guide and that NPCs stay within their assigned habitat
   and movement rules.
+
+### Native meadow
+
+- [ ] Add a densely planted meadow with mapped sunny rises, partly shaded
+  woodland edges, and moist swales. Use large, irregular drifts of grasses,
+  sedges, and wildflowers. Plan for summer blooms, late-season nectar, fall
+  color, and winter seed heads.
+- [ ] Build the grass and sedge planting around these grasses. Choose native
+  sedges for the meadow's light and moisture zones.
+  - **Little bluestem** (*Schizachyrium scoparium*) forms 1–3 ft clumps on
+    dry to moderately moist sunny ground. Its blue-green summer blades
+    turn copper-red in fall, and the stems persist into winter.
+  - **Bottlebrush grass** (*Elymus hystrix*) is a 1–4 ft cool-season
+    bunchgrass with airy seed heads for partly shaded edges and clay or rocky soil.
+  - **Northern prairie dropseed** (*Sporobolus heterolepis*) forms fine
+    1–3 ft clumps on dry sunny ground, with fragrant flower heads and golden
+    fall foliage. [Wisconsin Extension](https://hort.extension.wisc.edu/articles/prairie-dropseed-sporobolus-heterolepis/)
+- [ ] Plant the sunny, dry-to-moderately-moist zones with clustered mountain
+  mint (*Pycnanthemum muticum*) for its silvery bracts and summer blooms,
+  wild bergamot (*Monarda fistulosa*) for lavender summer flowers, and
+  butterfly weed and other locally native milkweeds (*Asclepias* spp.) for
+  monarch caterpillars. Use smooth blue aster (*Symphyotrichum laeve*) and
+  New England aster (*S. novae-angliae*) for late-season color and nectar.
+- [ ] Plant sweet Joe-Pye weed (*Eutrochium purpureum*) along the moist
+  woodland edge and common boneset (*Eupatorium perfoliatum*) in damp swales.
+  Add white turtlehead (*Chelone glabra*) in moist sun or part shade for
+  Baltimore checkerspot caterpillars. Choose locally native ironweeds
+  (*Vernonia* spp.) for richer or wetter soil and deep-purple late-summer flowers.
+  [NC State Extension](https://plants.ces.ncsu.edu/plants/eutrochium-purpureum/)
+- [ ] Match pollinator visits and caterpillar host plants to the meadow
+  plantings. Add new species to the Field Guide and check that each planting
+  zone reads clearly from frog height.
