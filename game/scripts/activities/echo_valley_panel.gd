@@ -42,7 +42,9 @@ var speech_level: Label
 var hear_both: Button
 var hear_both_takes: Button
 var paired_button: Button
-var queued_take: AudioStreamWAV
+var paired_caption := ""
+var paired_next_caption := ""
+var queued_clip: AudioStream
 var pronunciation := Pronunciation.new()
 var analysis_button: Button
 var take_analysis_button: Button
@@ -266,8 +268,15 @@ func _back() -> void:
   _learning_center()
  elif mode == "speak":
   _introduction(selected)
- elif mode == "pairs":
+ elif mode == "pair_menu":
   _arcade()
+ elif mode == "pair_guide":
+  _sound_pairs_menu()
+ elif mode == "pairs":
+  if selected == Curriculum.MIXED_SOUND_PAIRS:
+   _sound_pairs_menu()
+  else:
+   _sound_pair_guide(selected)
  elif mode == "sort":
   if sort_lesson >= 0:
    _introduction(sort_lesson)
@@ -311,8 +320,12 @@ func _begin_screen(next_mode: String, subtitle := "") -> void:
  back_button.text = "Close" if mode.is_empty() else "Outpost"
  if mode == "speak":
   back_button.text = "Lesson"
- elif mode == "pairs":
+ elif mode == "pair_menu":
   back_button.text = "Arcade"
+ elif mode == "pair_guide" or (mode == "pairs" and selected == Curriculum.MIXED_SOUND_PAIRS):
+  back_button.text = "Sound Pairs"
+ elif mode == "pairs":
+  back_button.text = "Pair guide"
  elif mode == "sort":
   back_button.text = "Lesson" if sort_lesson >= 0 else "Arcade"
  footer.text = "Arrows or D-pad to move · Enter or A to select · Esc or B to go back"
@@ -754,7 +767,7 @@ func _arcade() -> void:
  _button(body, "Word Forge · build with floor tiles", func() -> void: world_practice_requested.emit("forge", selected))
  _button(body, "Word Forge · practice in the panel", func() -> void: _start_round("forge", selected))
  _button(body, "Sound Boxes · tap once per sound", func() -> void: _start_round("segment", selected))
- _button(body, "Sound Pairs · hear one sound change", _start_round.bind("pairs", 0))
+ _button(body, "Sound Pairs · hear one sound change", _sound_pairs_menu)
  _button(body, "Word Dictation · spell the word you hear", func() -> void: _start_round("dictation", selected))
  for index in curriculum.sort_sets.size():
   _button(body, "Vowel Team Sort · " + str(curriculum.sort_sets[index].title), _start_sort.bind(index))
@@ -764,6 +777,33 @@ func _arcade() -> void:
  _button(body, "Story Trail · read along the path", _story_menu.bind(true))
  _button(body, "Story Trail · read in the panel", _story_menu)
  _button(body, "Echo Chamber · read a word and listen back", _speech)
+
+func _sound_pairs_menu() -> void:
+ _begin_screen("pair_menu", "Sound Pairs")
+ _label(body, "Choose a pair to hear, or try all three.", 25)
+ _button(body, "Start mixed round", _start_round.bind("pairs", Curriculum.MIXED_SOUND_PAIRS)).grab_focus()
+ for index in Curriculum.SOUND_PAIRS.size():
+  var pair: Dictionary = curriculum.sound_pair(index)
+  var words: Array = pair.pair_words
+  _button(body, "%s sound · %s / %s" % [str(pair.position).capitalize(), words[0].word, words[1].word],
+   _sound_pair_guide.bind(index))
+
+func _sound_pair_guide(index: int) -> void:
+ var pair: Dictionary = curriculum.sound_pair(index)
+ _begin_screen("pair_guide", "Sound Pairs  /  %s sound" % str(pair.position).capitalize())
+ _label(body, "Listen for the %s sound as you hear both words." % pair.position, 25)
+ _show_pair(pair)
+ listen = _button(body, "Hear both words  ·  L / Y", _toggle_guide_pair.bind(pair))
+ listen.grab_focus()
+ _button(body, "Practice this pair", _start_round.bind("pairs", index))
+
+func _toggle_guide_pair(pair: Dictionary) -> void:
+ if paired_button == listen:
+  _stop_paired_playback()
+  return
+ var first: String = pair.pair_words[0].word
+ var second: String = pair.pair_words[1].word
+ _play_reference_pair(listen, _reference_audio(first), _reference_audio(second), first, second)
 
 func _story_menu(walk := false) -> void:
  _begin_screen("story", "Story Trail  /  Story Walk" if walk else "")
@@ -860,6 +900,8 @@ func _question(kind: String) -> void:
   subtitle += "  /  " + str(curriculum.stories[selected].title)
  elif kind == "sort":
   subtitle += "  /  " + str(curriculum.sort_sets[selected].title)
+ elif kind == "pairs":
+  subtitle += "  /  " + ("Mixed round" if selected == Curriculum.MIXED_SOUND_PAIRS else "%s sound" % str(task.position).capitalize())
  elif kind not in ["placement", "sound_check", "spelling_check", "pairs"]:
   subtitle += "  /  " + str(curriculum.lessons[task.lesson].title)
  _begin_screen(kind, subtitle)
@@ -1376,7 +1418,7 @@ func _finish(kind: String) -> void:
   _label(body, "Sound Pairs complete", 29, GOLD)
   _label(body, "%d of %d matched · %d on the first try without hints" % [correct, round_questions.size(), independent])
   _button(body, "Play again", _start_round.bind(kind, selected)).grab_focus()
-  _button(body, "Back to Practice Arcade", _arcade)
+  _button(body, "Back to Sound Pairs" if selected == Curriculum.MIXED_SOUND_PAIRS else "Back to pair guide", _back)
   return
  if kind == "placement":
   journal.finish_placement(curriculum.starter_lessons, placement_rows)
@@ -1798,29 +1840,37 @@ func _toggle_paired_playback(compare_takes := false) -> void:
  if microphone.recording == null or not microphone.operation.is_empty():
   return
  var first: AudioStream = microphone.previous_recording if compare_takes else _reference_audio(analysis_target)
- if first == null:
+ _play_reference_pair(button, first, microphone.recording, "Earlier take" if compare_takes else "Example",
+  "Latest take" if compare_takes else "Your take")
+
+func _play_reference_pair(button: Button, first: AudioStream, second: AudioStream, first_label: String, second_label: String) -> void:
+ if first == null or second == null:
   return
  _stop_paired_playback()
  paired_button = button
- queued_take = microphone.recording
- button.text = "Stop · Earlier take" if compare_takes else "Stop · Example"
+ paired_caption = button.text
+ paired_next_caption = "Stop · " + second_label
+ queued_clip = second
+ button.text = "Stop · " + first_label
  _play_clip(first)
 
 func _advance_paired_playback() -> void:
- if queued_take == null:
+ if queued_clip == null:
   _stop_paired_playback()
   return
- paired_button.text = "Stop · Latest take" if paired_button == hear_both_takes else "Stop · Your take"
- var take := queued_take
- queued_take = null
- _play_clip(take)
+ paired_button.text = paired_next_caption
+ var clip := queued_clip
+ queued_clip = null
+ _play_clip(clip)
 
 func _stop_paired_playback() -> void:
  if paired_button == null:
   return
- paired_button.text = "Hear both takes" if paired_button == hear_both_takes else "Hear both"
+ paired_button.text = paired_caption
  paired_button = null
- queued_take = null
+ queued_clip = null
+ paired_caption = ""
+ paired_next_caption = ""
  audio_reference.stop()
  audio_reference.stream = null
 

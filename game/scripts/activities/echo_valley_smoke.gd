@@ -1074,11 +1074,63 @@ func finish_sound_boxes(panel: Control) -> void:
   click(panel, "Check sounds")
   click(panel, "Continue")
 
+func check_sound_pair_guide(panel: Control) -> void:
+ var save_path: String = panel.journal.path
+ var before := FileAccess.get_sha256(save_path)
+ panel.open_station("arcade")
+ click(panel, "Sound Pairs · hear one sound change")
+ check(find_button(panel, "First sound · thin / pin") != null
+  and find_button(panel, "Middle sound · bat / bit") != null
+  and find_button(panel, "Last sound · cat / cap") != null,
+  "The Sound Pairs menu offers a guide for each sound position")
+ find_button(panel, "Last sound · cat / cap").grab_focus()
+ await pad(JOY_BUTTON_A)
+ check(panel.mode == "pair_guide" and "Last sound" in panel.section_title.text
+  and panel.body.get_node_or_null("SoundPairComparison") != null,
+  "Gamepad A opens the selected comparison before practice")
+ await pad(JOY_BUTTON_Y)
+ check(panel.listen.text == "Stop · cat" and panel.audio_reference.stream.resource_path == Curriculum.audio_path("cat"),
+  "Gamepad Y plays the first word of the guide")
+ var deadline := Time.get_ticks_msec() + 3800
+ while panel.listen.text == "Stop · cat" and Time.get_ticks_msec() < deadline:
+  await process_frame
+ check(panel.listen.text == "Stop · cap" and panel.audio_reference.stream.resource_path == Curriculum.audio_path("cap"),
+  "The guide plays the second word automatically")
+ while panel.listen.text == "Stop · cap" and Time.get_ticks_msec() < deadline:
+  await process_frame
+ check(panel.listen.text.begins_with("Hear both words") and panel.audio_reference.stream == null,
+  "Finishing a guide replay restores its button and releases the audio")
+ await key(KEY_L)
+ click(panel, "Hear cap")
+ check(panel.listen.text.begins_with("Hear both words") and panel.paired_button == null
+  and panel.audio_reference.stream.resource_path == Curriculum.audio_path("cap"),
+  "Playing one word interrupts the keyboard-triggered pair replay")
+ await key(KEY_L)
+ click(panel, "Practice this pair")
+ var targets: Array[String] = []
+ for task: Dictionary in panel.round_questions:
+  targets.append(task.word)
+ targets.sort()
+ check(panel.mode == "pairs" and targets == ["cap", "cat"] and "Last sound" in panel.section_title.text
+  and panel.paired_button == null and not panel.audio_reference.playing,
+  "Practice starts one prompt per selected word and cancels the guide replay")
+ for index in panel.round_questions.size():
+  click(panel, panel.round_questions[index].word)
+  click(panel, "Continue")
+ check(panel.correct == 2 and panel.independent == 2 and FileAccess.get_sha256(save_path) == before,
+  "A focused practice round tallies its two answers")
+ click(panel, "Back to pair guide")
+ check(panel.mode == "pair_guide" and "Last sound" in panel.section_title.text,
+  "Finishing focused practice returns to the corresponding guide")
+ await pad(JOY_BUTTON_B)
+ check(panel.mode == "pair_menu", "Gamepad Back returns from the guide to the Sound Pairs menu")
+
 func check_sound_pairs(panel: Control) -> void:
  var save_path: String = panel.journal.path
  var before := FileAccess.get_sha256(save_path)
  panel.open_station("arcade")
  click(panel, "Sound Pairs · hear one sound change")
+ click(panel, "Start mixed round")
  var heard_words: Array[String] = []
  var positions := {"first":0, "middle":0, "last":0}
  var valid := true
@@ -1144,8 +1196,10 @@ func check_sound_pairs(panel: Control) -> void:
  check(panel.mode == "pairs" and panel.cursor == 0 and panel.correct == 0,
   "Playing again starts a fresh round")
  await pad(JOY_BUTTON_B)
- check(panel.mode == "arcade" and not panel.audio_reference.playing,
-  "Gamepad Back returns to the arcade and stops reference audio")
+ check(panel.mode == "pair_menu" and not panel.audio_reference.playing,
+  "Gamepad Back returns from mixed practice to the Sound Pairs menu")
+ await pad(JOY_BUTTON_B)
+ check(panel.mode == "arcade", "Gamepad Back returns from Sound Pairs to the arcade")
 
 func check_sound_boxes(panel: Control) -> void:
  panel.open_station("arcade")
@@ -2167,6 +2221,7 @@ func run() -> void:
  check(panel.journal.finish("short-a", "review", 3, 3, 3, due) == 30 and panel.journal.fireflies == currency + 30
   and int(panel.journal.record("short-a").due) == due + 3 * 86400, "A due independent review earns a bonus and schedules a longer interval")
  await check_goal_setup(panel)
+ await check_sound_pair_guide(panel)
  await check_sound_pairs(panel)
  panel.open_station("arcade")
  choose_crossing_pattern(panel, 0)

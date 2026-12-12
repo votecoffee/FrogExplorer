@@ -8,6 +8,7 @@ const DECODE_PATH := "res://data/echo_valley_decode.json"
 const SYLLABLES_PATH := "res://data/echo_valley_syllables.json"
 const STORIES_PATH := "res://data/echo_valley_stories.json"
 const AUDIO_DIR := "res://assets/audio/echo_valley"
+const MIXED_SOUND_PAIRS := -1
 const SOUND_PAIRS := [
  {"spellings":[["th", "i", "n"], ["p", "i", "n"]], "contrast":0, "position":"first"},
  {"spellings":[["b", "a", "t"], ["b", "i", "t"]], "contrast":1, "position":"middle"},
@@ -67,20 +68,31 @@ func build_question(row: Array, lesson_index: int) -> Dictionary:
 func sounds(word: String) -> PackedStringArray:
  return str(pronunciations.get(word, "")).split(" ", false)
 
-func _sound_pair_questions() -> Array[Dictionary]:
+func sound_pair(index: int) -> Dictionary:
+ if index < 0 or index >= SOUND_PAIRS.size():
+  return {}
+ var pair: Dictionary = SOUND_PAIRS[index]
+ var words: Array[Dictionary] = []
+ for spelling: Array in pair.spellings:
+  var word := "".join(spelling)
+  words.append({"word":word, "spelling":spelling, "phones":sounds(word)})
+ return {"pair_words":words, "contrast":pair.contrast, "position":pair.position}
+
+func _sound_pair_questions(index: int) -> Array[Dictionary]:
  var result: Array[Dictionary] = []
- for pair: Dictionary in SOUND_PAIRS:
-  var words: Array[Dictionary] = []
-  var choices: Array[String] = []
-  for spelling: Array in pair.spellings:
-   var word := "".join(spelling)
-   words.append({"word":word, "spelling":spelling, "phones":sounds(word)})
-   choices.append(word)
+ var indices := range(SOUND_PAIRS.size()) if index == MIXED_SOUND_PAIRS else [index]
+ for pair_index: int in indices:
+  var pair := sound_pair(pair_index)
+  if pair.is_empty():
+   continue
+  var choices: Array[String] = [pair.pair_words[0].word, pair.pair_words[1].word]
   for word: String in choices:
-   var options := choices.duplicate()
-   options.shuffle()
-   result.append({"kind":"pairs", "word":word, "choices":options, "pair_words":words,
-    "contrast":pair.contrast, "position":pair.position})
+   var task := pair.duplicate()
+   task.kind = "pairs"
+   task.word = word
+   task.choices = choices.duplicate()
+   task.choices.shuffle()
+   result.append(task)
  result.shuffle()
  return result
 
@@ -180,7 +192,7 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
  if mode == "sort":
   return _sort_questions(index)
  if mode == "pairs":
-  return _sound_pair_questions()
+  return _sound_pair_questions(index)
  if mode == "spelling_check":
   for lesson_index in starter_lessons.size():
    for word: String in starter_lessons[lesson_index].get("spelling_check", []):
