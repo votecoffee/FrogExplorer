@@ -56,6 +56,8 @@ func _ready() -> void:
  layout.add_child(nav)
  nearby_button = _button(nav,"Nearby",_show_list.bind(false))
  all_button = _button(nav,"All species",_show_list.bind(true))
+ nearby_button.toggle_mode = true
+ all_button.toggle_mode = true
  count = _label(nav,"",16,MUTED)
  count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
  count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -67,7 +69,14 @@ func _ready() -> void:
  species_list.focus_mode = Control.FOCUS_NONE
  species_list.auto_height = false
  species_list.add_theme_font_size_override("font_size",17)
+ species_list.add_theme_color_override("font_selected_color",GOLD)
+ var highlight := StyleBoxFlat.new()
+ highlight.bg_color = Color("#36584a")
+ highlight.set_corner_radius_all(4)
+ species_list.add_theme_stylebox_override("selected",highlight)
+ species_list.add_theme_stylebox_override("selected_focus",highlight)
  species_list.item_selected.connect(_select)
+ species_list.resized.connect(species_list.ensure_current_is_visible)
  body.add_child(species_list)
  var details := VBoxContainer.new()
  details.add_theme_constant_override("separation",8)
@@ -129,12 +138,14 @@ func _show_list(show_all: bool) -> void:
  if common.is_empty():
   common = owner_slot.hud.tracked_species
  species = Guide.all_species() if show_all else nearby_species.duplicate()
- nearby_button.disabled = not show_all or nearby_species.is_empty()
- all_button.disabled = show_all
+ nearby_button.disabled = nearby_species.is_empty()
+ nearby_button.set_pressed_no_signal(not show_all)
+ all_button.set_pressed_no_signal(show_all)
  count.text = "%d species" % species.size() if show_all else "%d nearby" % species.size()
  species_list.clear()
  for name_key in species:
   species_list.add_item(name_key)
+ species_list.force_update_list_size()
  _select(maxi(0,species.find(common)))
 
 func _select(index: int) -> void:
@@ -257,7 +268,7 @@ func _toggle_tracking() -> void:
 
 func _switch_list() -> void:
  if not nearby_species.is_empty():
-  _show_list(not all_button.disabled)
+  _show_list(not all_button.button_pressed)
 
 func _step(offset: int) -> void:
  var index := clampi(selected+offset,0,species.size()-1)
