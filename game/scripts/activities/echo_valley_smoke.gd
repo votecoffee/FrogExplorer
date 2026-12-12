@@ -1916,7 +1916,6 @@ func check_guided_vowel_practice(panel: Control, path: String) -> void:
  click(panel, final_e.title)
  check(text.call(final_e.line) and not text.call(final_e.repair),
   "Reopening a saved practice card starts on the learner sentence")
- panel.close()
  panel.journal = saved
 
 func check_guided_course_practice(panel: Control, path: String) -> void:
