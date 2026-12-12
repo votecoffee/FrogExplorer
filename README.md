@@ -323,11 +323,13 @@ pods. Thin reddish leaves grow on the same plant below the surface.
 Common duckweed collects in broken patches in quiet coves, with fine
 roots hanging below the fronds. Floating leaves rise and fall with the
 small surface waves. Look for giant bur-reed's round fruit heads in
-shallow water, six-petaled yellow water
-stargrass flowers at the surface, and large-leaf pondweed with oval floating
-leaves and upright spikes. Below the surface, wild celery forms ribbons you
-can swim through. Common waterweed grows in leafy whorls, and forked coontail
-stems form loose patches above the bed.
+shallow water, six-petaled yellow water stargrass flowers at the surface,
+and oval pondweed leaves beside upright spikes.
+Below the surface, large-leaf pondweed has broad, curled leaves that
+alternate along the stem. Wild celery ribbons and waterweed shoots bend
+in the current, with the waterweed's short leaves grouped around each stem.
+Coontail has forked leaves crowded toward the tips of its loose stems,
+which sway above the bed.
 Fragrant water lilies have rounded pads with fine veins, reddish undersides,
 and white flowers above the surface. In the larger lake, they grow in scattered
 beds along the shore with open water between them.

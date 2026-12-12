@@ -923,7 +923,11 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable) -> void:
  add_child(beds)
  var leaf_material := Plants.material()
  var submerged := Plants.material()
- submerged.set_shader_parameter("wind_strength",.060)
+ submerged.set_shader_parameter("underwater_current",true)
+ submerged.set_shader_parameter("wind_strength",.077)
+ var loose := submerged.duplicate() as ShaderMaterial
+ loose.set_shader_parameter("loose_stems",true)
+ loose.set_shader_parameter("wind_strength",.057)
  var layout := aquatic_placements(pond_bank,water_at)
  for pool_name: StringName in layout:
   var waterbody := Node3D.new()
@@ -942,7 +946,9 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable) -> void:
   floating.set_shader_parameter("free_floating",true)
   for species: StringName in Plants.AQUATIC_SPECIES:
    var material: Material = leaf_material
-   if species in Plants.SUBMERGED_HEIGHTS:
+   if species==Plants.COONTAIL:
+    material = loose
+   elif species in Plants.SUBMERGED_HEIGHTS:
     material = submerged
    elif species in Plants.SURFACE_STEM_DEPTHS:
     material = surface_leaves
@@ -1232,8 +1238,10 @@ func _regional_aquatic_placements(waterbody: Dictionary, center: Vector2, pond_b
   var target_depth: float = profile.depths.y if large else profile.depths.x
   var spread := .44 if large else .25
   var transforms: Array[Transform3D] = []
+  var occupied_bed := PackedVector2Array()
   var footprint: float = Plants.SHORE_PLANT_RADII.get(species,0.0)
-  var patch_size := 7 if large else 5
+  var submerged := species in Plants.SUBMERGED_HEIGHTS
+  var patch_size := (10 if large else 8) if submerged else (7 if large else 5)
   for angle: float in angles:
    var spacing := (0.016 if large else 0.087)*(.83+.23*sin(angle*2.6))
    for sample in patch_size:
@@ -1252,12 +1260,17 @@ func _regional_aquatic_placements(waterbody: Dictionary, center: Vector2, pond_b
     if not is_finite(depth) or absf(depth-target_depth)>float(profile.depth_range):
      continue
     var shape := Vector3.ONE*size
-    if species in Plants.SUBMERGED_HEIGHTS:
-     var lift := Plants.COONTAIL_BED_CLEARANCE if species==Plants.COONTAIL else 0.0
-     if depth<lift+.18:
+    if submerged:
+     var coontail := species==Plants.COONTAIL
+     var radius := (Plants.COONTAIL_RADIUS if coontail else .19)*size
+     if not _plant_spacing(point,radius,occupied_bed):
+      continue
+     var lift := _coontail_lift(point,foot.y,radius,planting_rng.randf_range(.0,.077)) if coontail else 0.0
+     if lift>.39 or depth<lift+.19:
       continue
      foot.y += lift
      shape.y = minf(size,(depth-lift-.085)/float(Plants.SUBMERGED_HEIGHTS[species]))
+     occupied_bed.append(point)
     else:
      if depth<.041 or not _shore_plant_room(point,footprint*size,occupied_surface,large):
       continue
@@ -1271,9 +1284,19 @@ func _regional_aquatic_placements(waterbody: Dictionary, center: Vector2, pond_b
     transforms.append(Transform3D(basis,foot))
   waterbody[species] = transforms
 
+func _coontail_lift(point: Vector2, bed_height: float, radius: float, extra: float) -> float:
+ var crest := bed_height
+ for edge in 8:
+  var rim := point+Vector2.from_angle(edge*TAU/8)*radius
+  crest = maxf(crest,terrain_pose(rim).origin.y)
+ return maxf(Plants.COONTAIL_BED_CLEARANCE,crest-bed_height+.072)+extra
+
 func _shore_plant_room(point: Vector2, footprint: float, occupied: PackedVector2Array, large: bool) -> bool:
  if not large and point.distance_to(lily_landing_center)<LILY_LANDING_CLEARANCE+footprint:
   return false
+ return _plant_spacing(point,footprint,occupied)
+
+static func _plant_spacing(point: Vector2, footprint: float, occupied: PackedVector2Array) -> bool:
  for at: Vector2 in occupied:
   if point.distance_squared_to(at)<footprint*footprint*.67:
    return false

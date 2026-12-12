@@ -21,6 +21,9 @@
 - Spatterdock mixes submerged leaves with floating foliage, yellow flowers,
   and green pods. Broken mats of duckweed gather in coves, and both plants
   follow the small surface waves.
+- Beneath the surface, broad pondweed leaves curl along the stem.
+  Waterweed's leaf whorls sway in the current and forked coontail shoots
+  gather above the sediment at varying heights.
 - Moss cushions follow the soil around roots and fallen logs. Bark flakes,
   branches, acorns, and pine cones sit among the leaf litter. Creek debris
   gathers in short strips above the water at bends.

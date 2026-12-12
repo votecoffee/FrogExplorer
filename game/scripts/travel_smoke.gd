@@ -1851,15 +1851,18 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  var all_cohorts := true
  var correctly_rooted := true
  var wave_link := true
+ var current_link := true
+ var coontail_clearance := true
  for waterbody in beds.get_children():
   var large: bool = waterbody.name==&"WoodlandLake"
   var center: Vector2 = expansion.LAKE_CENTER if large else Vector2.ZERO
   var world_center: Vector3 = expansion.to_global(Vector3(center.x,0.0,center.y))
   var wave_origin := Vector2(world_center.x,world_center.z)
   var wave_scale: float = expansion.LAKE_WAVE_SCALE if large else 1.0
+  var coontail_lifts := Vector2(INF,-INF)
   for species: StringName in Plants.AQUATIC_SPECIES:
    var placements: Array[Transform3D] = plan[waterbody.name][species]
-   var variants := 3 if species in Plants.SURFACE_VARIANTS else 1
+   var variants := 3 if species in Plants.AQUATIC_VARIANTS else 1
    var batches: Array[MultiMeshInstance3D] = []
    var meshes := {}
    var count := 0
@@ -1877,6 +1880,10 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
      wave_link = wave_link and material!=null and is_equal_approx(material.get_shader_parameter("water_wave_scale"),wave_scale)
      wave_link = wave_link and material.get_shader_parameter("water_wave_origin")==wave_origin
      wave_link = wave_link and (material.get_shader_parameter("free_floating")==true)==(species==Plants.DUCKWEED)
+    elif species in Plants.SUBMERGED_HEIGHTS:
+     var material := mesh.surface_get_material(0) as ShaderMaterial
+     current_link = current_link and material!=null and material.get_shader_parameter("underwater_current")==true
+     current_link = current_link and (material.get_shader_parameter("loose_stems")==true)==(species==Plants.COONTAIL)
    if meshes.size()!=variants or count!=placements.size() or count<4:
     all_cohorts = false
     continue
@@ -1915,22 +1922,33 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
       var bed_at_rim: Transform3D = expansion.terrain_pose(rim)
       rooted = rooted and is_finite(pond.water_level_at(rim.x,rim.y)) and bed_at_rim.origin.y<level-.030
     elif species in Plants.SUBMERGED_HEIGHTS:
-     var lift := Plants.COONTAIL_BED_CLEARANCE if species==Plants.COONTAIL else 0.0
-     rooted = rooted and absf(foot.y-floor_pose.origin.y-lift)<.001 and crown<level-.04
+     rooted = rooted and crown<level-.070
      if species==Plants.COONTAIL:
-      rooted = rooted and foot.y+mesh_bounds.position.y*planting.basis.y.y>floor_pose.origin.y+.08
+      var lift := foot.y-floor_pose.origin.y
+      coontail_lifts = Vector2(minf(coontail_lifts.x,lift),maxf(coontail_lifts.y,lift))
+      coontail_clearance = coontail_clearance and lift>=Plants.COONTAIL_BED_CLEARANCE-.001
+      var bottom := foot.y+mesh_bounds.position.y*planting.basis.y.y
+      for edge in 8:
+       var rim := position+Vector2.from_angle(edge*TAU/8)*Plants.COONTAIL_RADIUS*planting.basis.x.length()
+       var bed_at_rim: Transform3D = expansion.terrain_pose(rim)
+       coontail_clearance = coontail_clearance and bottom>bed_at_rim.origin.y+.052
+     else:
+      rooted = rooted and absf(foot.y-floor_pose.origin.y)<.001
     else:
      rooted = rooted and absf(foot.y-floor_pose.origin.y)<.001 and crown>level+.08
     if not rooted:
      print("AQUATIC_PLANT %s %s anchor=%.3f bed=%.3f crown=%.3f surface=%.3f" %
       [waterbody.name,species,foot.y,floor_pose.origin.y,crown,level])
     correctly_rooted = correctly_rooted and rooted
+  coontail_clearance = coontail_clearance and coontail_lifts.y-coontail_lifts.x>.045
  check(beds.get_child_count()==2 and all_cohorts and beds.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Both ponds have ten kinds of nonblocking shoreline and aquatic plants")
  check(correctly_rooted,"Aquatic plants sit at their habitat depths and leave the lily pad landing clear")
  var pond_surface: MeshInstance3D = pond.get_node("PondSurface")
  check(wave_link and pond_surface.mesh.surface_get_array_len(0)>1000,
   "Floating leaves use each basin's wave origin and the pond surface has interior wave vertices")
+ check(current_link and coontail_clearance,
+  "Rooted water plants bend in the current and loose coontail stays above the bed across its full spread")
 
 func check_riparian_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  const Plants = WoodlandWorld.Plants
