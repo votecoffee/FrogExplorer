@@ -255,6 +255,8 @@ pond and the larger lake, then plunge into the water.
 Ducks and geese paddle on the surface, fish swim below it, and crawdads walk
 along the shallower bed. Mist drifts over the north shore, and large boulders
 line several banks.
+Look up through the canopy for sunlit cumulus clouds and high cirrus wisps.
+The same sky colors the distance haze and appears in reflections on the lake.
 The first close encounter with each plant or animal species shows its name for
 three seconds. In split-screen, each player discovers species independently.
 

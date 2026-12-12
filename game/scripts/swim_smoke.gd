@@ -642,6 +642,8 @@ func check_waterline():
  set_camera_depth(primary,.08,20)
  var dry_fog=primary.environment.fog_density
  var dry_sky := primary.environment.fog_sky_affect
+ var dry_aerial := primary.environment.fog_aerial_perspective
+ var dry_scatter := primary.environment.fog_sun_scatter
  set_camera_depth(primary,-.32,1)
  var first_fog=primary.environment.fog_density
  check(first_fog>dry_fog and first_fog<dry_fog+.025,"Crossing below the surface starts a gradual fog transition")
@@ -652,9 +654,14 @@ func check_waterline():
  set_camera_depth(primary,-.32,20)
  var underwater_fog=primary.environment.fog_density
  check(is_equal_approx(primary.environment.fog_sky_affect,1.0),"Underwater fog obscures the sky")
+ check(dry_aerial>0.0 and dry_scatter>0.0 and is_zero_approx(primary.environment.fog_aerial_perspective)
+  and is_zero_approx(primary.environment.fog_sun_scatter),
+  "Sky-colored haze and sunlight scattering fade out below the surface")
  set_camera_depth(primary,.08,1)
  check(is_equal_approx(underwater_fog,ExplorerCamera.WATER_FOG_DENSITY)
-  and primary.environment.fog_density>dry_fog and primary.environment.fog_density<underwater_fog,
+  and primary.environment.fog_density>dry_fog and primary.environment.fog_density<underwater_fog
+  and primary.environment.fog_aerial_perspective>0.0 and primary.environment.fog_aerial_perspective<dry_aerial
+  and primary.environment.fog_sun_scatter>0.0 and primary.environment.fog_sun_scatter<dry_scatter,
   "Surfacing fades back from the full underwater fog")
 
  pilot.position=Vector3(0,-.60,0)
@@ -689,6 +696,8 @@ func check_waterline():
   and is_zero_approx(primary.water_blend) and is_equal_approx(second.water_blend,1.0)
   and is_equal_approx(game.woodland.environment.fog_density,dry_fog)
   and is_equal_approx(primary.environment.fog_sky_affect,dry_sky)
+  and is_equal_approx(primary.environment.fog_aerial_perspective,dry_aerial)
+  and is_zero_approx(second.environment.fog_aerial_perspective)
   and is_equal_approx(second.environment.fog_sky_affect,1.0)
   and is_equal_approx(game.woodland.environment.fog_sky_affect,dry_sky),
   "Each split-screen camera applies its own underwater fog to the sky")

@@ -366,10 +366,12 @@ func check_expanded_woodland(game) -> void:
   and (lake_surface.layers & reflection.cull_mask)==0
   and rocks.get_children().all(func(rock): return (rock.layers & reflection.cull_mask)!=0),
   "The lake captures static shoreline reflections once for its water surface")
- var sky := pond.environment.sky.sky_material as ShaderMaterial
- check(sky!=null and sky.shader==preload("res://shaders/woodland_sky.gdshader")
-  and pond.environment.fog_sky_affect<.5,
-  "Daylight clouds stay visible above the distance haze")
+ var daylight := pond.environment.sky
+ var clouds := daylight.sky_material as ShaderMaterial
+ check(clouds!=null and clouds.shader==preload("res://shaders/woodland_sky.gdshader")
+  and daylight.process_mode==Sky.PROCESS_MODE_INCREMENTAL and daylight.radiance_size==Sky.RADIANCE_SIZE_512
+  and pond.environment.fog_sky_affect<.5 and pond.environment.fog_aerial_perspective>0.0,
+  "The shared daylight sky supplies cloud reflections and color for the distance haze")
  var origin := Vector3(lake.x,0,lake.y)
  var bed := pond.ground_hit(origin+Vector3.UP*10,-8,1)
  check(is_equal_approx(pond.water_level_at(origin.x,origin.z),0.0)
@@ -2251,6 +2253,7 @@ func run(game):
  check(t.current_id=="home_woodland_pond","Starts at the home pond")
  await check_expanded_woodland(game)
  var pond: WoodlandWorld = game.woodland
+ var daylight := pond.environment.sky
  var ground: MeshInstance3D = pond.get_node("PondGround")
  var floor_material := ground.material_override as ShaderMaterial
  check(floor_material!=null and floor_material.get_shader_parameter("floor_regions") is Texture2D
@@ -2456,6 +2459,7 @@ func run(game):
  check(is_instance_valid(game.woodland.vegetation) and game.woodland.vegetation.has_node("LowbushBlueberry"),
   "Returning home restores the native woodland understory")
  check(is_instance_valid(game.woodland.pond_reflection),"Returning home rebuilds the pond reflection")
+ check(game.woodland.environment.sky==daylight,"Returning home reuses the baked daylight sky")
  check(game.woodland.travel_bounds.size==Vector2(420,420) and is_instance_valid(game.woodland.lake_material)
   and game.woodland.has_node("GreatOak"),"Returning home restores the large lake and Great Oak")
  check(is_instance_valid(game.woodland.visitors) and game.woodland.visitors.striders.size()==10,

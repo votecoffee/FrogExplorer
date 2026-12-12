@@ -104,6 +104,7 @@ var fungi: WoodlandFungi
 var land_fauna: WoodlandLandFauna
 var small_fauna: WoodlandSmallFauna
 var _woodland_surface: Callable
+static var _daylight_sky: Sky
 
 func activate():
  staging=false
@@ -303,12 +304,14 @@ func _lighting():
  if staging:return
  environment=Environment.new()
  environment.background_mode=Environment.BG_SKY
- var clouds := ShaderMaterial.new()
- clouds.shader = preload("res://shaders/woodland_sky.gdshader")
- var sky := Sky.new()
- sky.sky_material = clouds
- sky.radiance_size = Sky.RADIANCE_SIZE_128
- environment.sky = sky
+ if _daylight_sky==null:
+  var clouds := ShaderMaterial.new()
+  clouds.shader = preload("res://shaders/woodland_sky.gdshader")
+  _daylight_sky = Sky.new()
+  _daylight_sky.sky_material = clouds
+  _daylight_sky.radiance_size = Sky.RADIANCE_SIZE_512
+  _daylight_sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+ environment.sky = _daylight_sky
  environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
  environment.ambient_light_color = Color(.72,.81,.89)
  environment.ambient_light_energy = .72
@@ -316,6 +319,8 @@ func _lighting():
  environment.fog_enabled = true
  environment.fog_light_color = dry_fog_color
  environment.fog_density = dry_fog_density
+ environment.fog_aerial_perspective = .22
+ environment.fog_sun_scatter = .13
  environment.fog_sky_affect = .14
  var env := WorldEnvironment.new()
  env.environment = environment

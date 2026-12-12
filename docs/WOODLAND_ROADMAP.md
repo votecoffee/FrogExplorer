@@ -8,7 +8,10 @@
   steeper lake slopes, with angular fragments among the soil below.
   Shallow cobble riffles alternate with deeper pools.
   Gravel collects in bars at the bends, and wakes split around the larger
-  creek stones below layers of low clouds and high wisps.
+  creek stones.
+- Sunlit cumulus and high cirrus share a baked daylight sky with the lake
+  reflections. Sky-colored haze softens the distant hills and fades out
+  as the camera goes underwater.
 - Nearby crowns mix open and dense sprays, and the Great Oak tapers into
   curved shoots. Paper birch, hemlock, beech, and red maple grow in small
   stands of seedlings and saplings. Fern fronds, flower buds, and seed

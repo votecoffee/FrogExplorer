@@ -104,6 +104,8 @@ and the [Buffalo Museum of Science geology exhibit](https://nyheritage.org/exhib
 as visual references.
 The gently dipping lake beds draw on the [USGS Genesee Formation report](https://pubs.usgs.gov/pp/1032a/report.pdf).
 The rock fragments below the ledges draw on [field observations of talus sorting](https://nhess.copernicus.org/articles/21/1159/2021/).
+The procedural sky follows [National Weather Service cloud descriptions](https://www.weather.gov/fgz/cloudscontrails)
+and [NOAA's explanation of horizon color](https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/why-the-sky-blue).
 Gravel bars, shallow cobble riffles, and finer pools draw on the
 [National Park Service guide to stream morphology](https://home.nps.gov/articles/fluvial-geomorphology-monitoring-stream-systems-in-response-to-a-changing-environment.htm).
 
