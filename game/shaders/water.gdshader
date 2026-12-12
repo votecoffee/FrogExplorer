@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_opaque;
 
+#include "res://shaders/woodland_water_wave.gdshaderinc"
+
 uniform vec3 shallow_color : source_color = vec3(0.27, 0.37, 0.25);
 uniform vec3 deep_color : source_color = vec3(0.075, 0.17, 0.19);
 uniform sampler2D bed_depth : filter_linear, repeat_disable;
@@ -17,8 +19,7 @@ varying vec2 pond_position;
 
 void vertex() {
  pond_position = VERTEX.xz;
- VERTEX.y += sin(dot(VERTEX.xz, vec2(2.24, 0.67)) * wave_scale + TIME * 1.42) * 0.004;
- VERTEX.y += sin(dot(VERTEX.xz, vec2(-1.41, 2.51)) * wave_scale - TIME * 1.11) * 0.002;
+ VERTEX.y += woodland_water_wave(pond_position, wave_scale, TIME);
  world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

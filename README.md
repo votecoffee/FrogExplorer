@@ -318,9 +318,12 @@ Along the creek and in sheltered lake coves, look for the dark bands on
 scouring rush stems above water and the pale, purple-marked flowers of
 American water-willow rooted in the shallows. In both ponds, purple
 pickerelweed and broadleaf arrowhead rise from the shallows.
-Yellow-flowered spatterdock and
-small patches of common duckweed float at the surface. Look for giant
-bur-reed's round fruit heads in shallow water, six-petaled yellow water
+Look for spatterdock's notched floating leaves, yellow cups, and green seed
+pods. Thin reddish leaves grow on the same plant below the surface.
+Common duckweed collects in broken patches in quiet coves, with fine
+roots hanging below the fronds. Floating leaves rise and fall with the
+small surface waves. Look for giant bur-reed's round fruit heads in
+shallow water, six-petaled yellow water
 stargrass flowers at the surface, and large-leaf pondweed with oval floating
 leaves and upright spikes. Below the surface, wild celery forms ribbons you
 can swim through. Common waterweed grows in leafy whorls, and forked coontail

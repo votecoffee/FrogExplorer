@@ -443,19 +443,39 @@ func _stamp_root_moss(image: Image, root: Vector2, trunk_radius: float, step: fl
    mask.g = maxf(mask.g, moss)
    image.set_pixel(column, row, mask)
 
+func _pond_surface_mesh() -> ArrayMesh:
+ var surface := SurfaceTool.new()
+ surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ surface.set_normal(Vector3.UP)
+ surface.set_uv(Vector2.ZERO)
+ surface.add_vertex(Vector3.UP*.004)
+ const RINGS := 16
+ const SECTORS := 128
+ # Interior vertices let the ripple height change across the pond, close to the floating leaves.
+ for ring in range(1,RINGS+1):
+  for sector in SECTORS:
+   var point := Vector2.from_angle(sector*TAU/SECTORS)*POND*(float(ring)/RINGS)
+   surface.set_uv(point)
+   surface.add_vertex(Vector3(point.x,.004,point.y))
+ for sector in SECTORS:
+  var next := (sector+1)%SECTORS
+  for index: int in [0,1+next,1+sector]:
+   surface.add_index(index)
+  for ring in range(1,RINGS):
+   var inner := 1+(ring-1)*SECTORS
+   var outer := inner+SECTORS
+   for index: int in [inner+sector,outer+next,outer+sector,inner+sector,inner+next,outer+next]:
+    surface.add_index(index)
+ return surface.commit()
+
 func _pond(terrain_at: Callable):
  pond_water_enabled=true
- var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
- for i in range(128):
-  var a=i*TAU/128;var b=(i+1)*TAU/128
-  for p in [Vector3.ZERO,Vector3(cos(b)*POND.x,0,sin(b)*POND.y),Vector3(cos(a)*POND.x,0,sin(a)*POND.y)]:
-   st.set_normal(Vector3.UP);st.set_uv(Vector2(p.x,p.z));st.add_vertex(p+Vector3(0,.004,0))
  pond_material=ShaderMaterial.new()
  pond_material.shader=load("res://shaders/water.gdshader")
  pond_material.set_shader_parameter("bed_depth", _pond_depth_texture())
  pond_material.set_shader_parameter("pond_half_extent", POND)
  pond_material.set_shader_parameter("depth_range", POND_DEPTH_RANGE)
- var surface: MeshInstance3D = mesh_instance(st.commit(),pond_material,Vector3.ZERO)
+ var surface: MeshInstance3D = mesh_instance(_pond_surface_mesh(),pond_material,Vector3.ZERO)
  surface.name = "PondSurface"
  surface.layers |= POND_REFLECTION_WATER
  surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -529,7 +549,7 @@ func _large_lake() -> void:
  lake_material.shader = pond_material.shader
  lake_material.set_shader_parameter("pond_half_extent",extent)
  lake_material.set_shader_parameter("ripple_origin",center)
- lake_material.set_shader_parameter("wave_scale",.84)
+ lake_material.set_shader_parameter("wave_scale",WoodlandExpansion.LAKE_WAVE_SCALE)
  lake_material.set_shader_parameter("wind_strength",.82)
  var mouth_x := WoodlandCreek.MOUTH-1.75
  var mouth := Vector2(mouth_x,WoodlandCreek.center(mouth_x))

@@ -1850,21 +1850,42 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  var headless := DisplayServer.get_name()=="headless"
  var all_cohorts := true
  var correctly_rooted := true
+ var wave_link := true
  for waterbody in beds.get_children():
+  var large: bool = waterbody.name==&"WoodlandLake"
+  var center: Vector2 = expansion.LAKE_CENTER if large else Vector2.ZERO
+  var world_center: Vector3 = expansion.to_global(Vector3(center.x,0.0,center.y))
+  var wave_origin := Vector2(world_center.x,world_center.z)
+  var wave_scale: float = expansion.LAKE_WAVE_SCALE if large else 1.0
   for species: StringName in Plants.AQUATIC_SPECIES:
-   var batch := waterbody.get_node_or_null(NodePath(species)) as MultiMeshInstance3D
-   if batch==null or batch.multimesh.instance_count<4:
+   var placements: Array[Transform3D] = plan[waterbody.name][species]
+   var variants := 3 if species in Plants.SURFACE_VARIANTS else 1
+   var batches: Array[MultiMeshInstance3D] = []
+   var meshes := {}
+   var count := 0
+   for variant in variants:
+    var label := String(species) if variant==0 else "%s_%d" % [species,variant+1]
+    var batch := waterbody.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+    if batch==null:
+     continue
+    batches.append(batch)
+    var mesh := batch.multimesh.mesh
+    meshes[mesh] = true
+    count += batch.multimesh.instance_count
+    if species in Plants.SURFACE_STEM_DEPTHS or species==Plants.DUCKWEED:
+     var material := mesh.surface_get_material(0) as ShaderMaterial
+     wave_link = wave_link and material!=null and is_equal_approx(material.get_shader_parameter("water_wave_scale"),wave_scale)
+     wave_link = wave_link and material.get_shader_parameter("water_wave_origin")==wave_origin
+     wave_link = wave_link and (material.get_shader_parameter("free_floating")==true)==(species==Plants.DUCKWEED)
+   if meshes.size()!=variants or count!=placements.size() or count<4:
     all_cohorts = false
     continue
-   var placements: Array[Transform3D] = plan[waterbody.name][species]
-   all_cohorts = all_cohorts and batch.multimesh.instance_count==placements.size()
-   if species==Plants.DUCKWEED:
-    var material := batch.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
-    all_cohorts = all_cohorts and material!=null and material.albedo_texture==null
-   var mesh_bounds := batch.multimesh.mesh.get_aabb()
    for index in placements.size():
+    var batch := batches[index%variants]
+    var mesh_bounds := batch.multimesh.mesh.get_aabb()
     # Godot's headless rendering backend does not retain MultiMesh transforms.
-    var planting := placements[index] if headless else batch.multimesh.get_instance_transform(index)
+    var slot := floori(float(index)/variants)
+    var planting := placements[index] if headless else batch.multimesh.get_instance_transform(slot)
     if not headless:
      correctly_rooted = correctly_rooted and planting.is_equal_approx(placements[index])
     var foot := planting.origin
@@ -1873,25 +1894,26 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
     var crown := foot.y+planting.basis.y.y*mesh_bounds.end.y
     var rooted := is_finite(level)
     var position := Vector2(foot.x,foot.z)
-    var plant_radius := float(Plants.SHORE_PLANT_RADII.get(species,0.0))*planting.basis.x.length()
-    if waterbody.name==&"SmallPond" and species not in Plants.SUBMERGED_HEIGHTS and species!=Plants.DUCKWEED:
+    var radius := Plants.DUCKWEED_PATCH_RADIUS if species==Plants.DUCKWEED else float(Plants.SHORE_PLANT_RADII.get(species,0.0))
+    var plant_radius := radius*planting.basis.x.length()
+    if not large and species not in Plants.SUBMERGED_HEIGHTS:
      var landing := Vector2(pond.lily_fly_pad.position.x,pond.lily_fly_pad.position.z)
      rooted = rooted and position.distance_to(landing)>=expansion.LILY_LANDING_CLEARANCE+plant_radius-.001
     if species==Plants.DUCKWEED:
      var below := foot.y+mesh_bounds.position.y
-     rooted = rooted and absf(foot.y-level)<.001 and below<level-.008 and crown>level+.013 and crown<level+.020
+     rooted = rooted and absf(foot.y-level)<.001 and below<level-.020 and crown>level+.009 and crown<level+.011
      for edge in 8:
-      var rim := Vector2(foot.x,foot.z)+Vector2.from_angle(edge*TAU/8)*Plants.DUCKWEED_PATCH_RADIUS*planting.basis.x.length()
-      rooted = rooted and is_finite(pond.water_level_at(rim.x,rim.y))
+      var rim := position+Vector2.from_angle(edge*TAU/8)*plant_radius
+      var bed_at_rim: Transform3D = expansion.terrain_pose(rim)
+      rooted = rooted and is_finite(pond.water_level_at(rim.x,rim.y)) and bed_at_rim.origin.y<level-.060
     elif species in Plants.SURFACE_STEM_DEPTHS:
      var stem_base := foot.y-planting.basis.y.y*float(Plants.SURFACE_STEM_DEPTHS[species])
      rooted = rooted and absf(foot.y-level)<.001 and absf(stem_base-floor_pose.origin.y)<.001
-     if species!=Plants.SPATTERDOCK:
-      rooted = rooted and crown>level+.013
-      for edge in 8:
-       var rim := position+Vector2.from_angle(edge*TAU/8)*plant_radius
-       var bed_at_rim: Transform3D = expansion.terrain_pose(rim)
-       rooted = rooted and is_finite(pond.water_level_at(rim.x,rim.y)) and bed_at_rim.origin.y<level-.030
+     rooted = rooted and crown>level+.013
+     for edge in 8:
+      var rim := position+Vector2.from_angle(edge*TAU/8)*plant_radius
+      var bed_at_rim: Transform3D = expansion.terrain_pose(rim)
+      rooted = rooted and is_finite(pond.water_level_at(rim.x,rim.y)) and bed_at_rim.origin.y<level-.030
     elif species in Plants.SUBMERGED_HEIGHTS:
      var lift := Plants.COONTAIL_BED_CLEARANCE if species==Plants.COONTAIL else 0.0
      rooted = rooted and absf(foot.y-floor_pose.origin.y-lift)<.001 and crown<level-.04
@@ -1906,6 +1928,9 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  check(beds.get_child_count()==2 and all_cohorts and beds.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Both ponds have ten kinds of nonblocking shoreline and aquatic plants")
  check(correctly_rooted,"Aquatic plants sit at their habitat depths and leave the lily pad landing clear")
+ var pond_surface: MeshInstance3D = pond.get_node("PondSurface")
+ check(wave_link and pond_surface.mesh.surface_get_array_len(0)>1000,
+  "Floating leaves use each basin's wave origin and the pond surface has interior wave vertices")
 
 func check_riparian_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  const Plants = WoodlandWorld.Plants

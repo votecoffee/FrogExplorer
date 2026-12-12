@@ -1,9 +1,14 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert;
 
+#include "res://shaders/woodland_water_wave.gdshaderinc"
+
 uniform bool canopy = false;
 uniform float wind_strength : hint_range(0.0, 0.25) = 0.14;
 uniform sampler2D crown_leaves : source_color, filter_linear_mipmap, repeat_disable;
+uniform float water_wave_scale = 0.0;
+uniform vec2 water_wave_origin = vec2(0.0);
+uniform bool free_floating = false;
 
 void vertex() {
  vec3 world_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -21,6 +26,11 @@ void vertex() {
  }
  vec3 breeze = wind_strength * anchor * vec3(0.61 * gust + 0.27 * ripple + flutter,
   (0.12 * gust + flutter) * 0.28, 0.42 * gust - 0.19 * ripple);
+ if (water_wave_scale > 0.0) {
+  float surface_motion = free_floating ? 1.0 : smoothstep(-0.45, 0.0, VERTEX.y);
+  breeze.y += surface_motion * woodland_water_wave(world_point.xz + breeze.xz - water_wave_origin,
+   water_wave_scale, TIME);
+ }
  // Convert from a common world breeze to each plant's rotated and scaled mesh.
  vec3 model_x = MODEL_MATRIX[0].xyz;
  vec3 model_y = MODEL_MATRIX[1].xyz;

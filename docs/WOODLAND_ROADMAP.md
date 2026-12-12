@@ -18,7 +18,9 @@
 - Broadleaf cattails form beds in the pond and lake shallows. Northern blue
   flag has folded buds, veined violet flowers, and green capsules on the
   banks above the cattails and beside the creek mouth.
-  Aquatic patches in the pond and lake vary in size from center to edge.
+- Spatterdock mixes submerged leaves with floating foliage, yellow flowers,
+  and green pods. Broken mats of duckweed gather in coves, and both plants
+  follow the small surface waves.
 - Moss cushions follow the soil around roots and fallen logs. Bark flakes,
   branches, acorns, and pine cones sit among the leaf litter. Creek debris
   gathers in short strips above the water at bends.
