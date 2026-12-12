@@ -179,16 +179,28 @@ func check_pronunciation_model(panel: Control, mic: Node, analysis: Label) -> vo
   check(false, "The reference voice produced a valid in-memory take")
   return
  var fireflies: int = panel.journal.fireflies
+ var models: OptionButton = panel.body.find_child("PronunciationBackend", true, false)
+ var comparing: bool = "compare" in panel.pronunciation.engines()
+ if comparing:
+  var index := models.item_count - 1
+  check(models.get_item_metadata(index) == "compare" and not models.disabled,
+   "The two installed recognizers offer a shared-take comparison")
+  models.select(index)
+  models.item_selected.emit(index)
  click(panel, "Analyze")
  var deadline := Time.get_ticks_msec() + 65000
  while panel.pronunciation.busy() and Time.get_ticks_msec() < deadline:
   await process_frame
- check("Expected  /" in analysis.text and "Model heard  /" in analysis.text,
-  "The real offline model returns sounds to the Speech Lab: " + analysis.text.get_slice("\n", 1))
+ if comparing:
+  check("Pasketti Phonetic heard  /" in analysis.text and "OpenPronounce heard  /" in analysis.text,
+   "Both offline recognizers return sounds from the same take: " + analysis.text.replace("\n", " | "))
+ else:
+  check("Expected  /" in analysis.text and "Model heard  /" in analysis.text,
+   "The real offline model returns sounds to the Speech Lab: " + analysis.text.get_slice("\n", 1))
  check(panel.journal.fireflies == fireflies, "Model feedback leaves learning rewards independent")
  click(panel, "Analyze")
  click(panel, "Next word")
- check(not panel.pronunciation.busy() and "Model heard" not in analysis.text and mic.recording == null,
+ check(not panel.pronunciation.busy() and " heard  /" not in analysis.text and mic.recording == null,
   "Changing words cancels the worker and clears the model result and take")
 
 func run() -> void:

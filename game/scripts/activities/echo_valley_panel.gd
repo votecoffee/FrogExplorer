@@ -32,6 +32,7 @@ var speech_level: Label
 var pronunciation := Pronunciation.new()
 var pronunciation_words: Dictionary = {}
 var analysis_button: Button
+var analysis_engines: OptionButton
 var analysis_summary: Label
 var analysis_target := ""
 var mode := ""
@@ -589,6 +590,21 @@ func _speech() -> void:
   microphone.play_recording()
  )
  playback.disabled = true
+ analysis_engines = OptionButton.new()
+ analysis_engines.name = "PronunciationBackend"
+ analysis_engines.fit_to_longest_item = false
+ analysis_engines.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+ analysis_engines.size_flags_horizontal = SIZE_EXPAND_FILL
+ for backend in pronunciation.engines():
+  analysis_engines.add_item(Pronunciation.backend_label(backend))
+  analysis_engines.set_item_metadata(analysis_engines.item_count - 1, backend)
+ if analysis_engines.item_count > 0:
+  analysis_engines.select(0)
+ else:
+  analysis_engines.hide()
+ analysis_engines.disabled = analysis_engines.item_count < 2
+ analysis_engines.item_selected.connect(func(_index: int) -> void: _clear_analysis(word.text))
+ row.add_child(analysis_engines)
  analysis_button = _button(row, "Analyze", _analyze)
  analysis_button.disabled = true
  analysis_summary = _label(body, "", 17, MINT)
@@ -604,6 +620,7 @@ func _speech() -> void:
   check.disabled = operation == "recording"
   record.disabled = operation == "checking"
   playback.disabled = busy or not can_play
+  analysis_engines.disabled = busy or analysis_engines.item_count < 2
   analysis_button.disabled = busy or not can_play or not pronunciation.available()
   listen.disabled = busy
   next_word.disabled = busy
@@ -668,9 +685,14 @@ func _expected_sounds() -> String:
 func _analyze() -> void:
  if pronunciation.busy():
   _clear_analysis(analysis_target)
- elif pronunciation.start(microphone.recording):
+  return
+ if analysis_engines.selected < 0:
+  return
+ var backend := str(analysis_engines.get_selected_metadata())
+ if pronunciation.start(microphone.recording, backend):
   analysis_button.text = "Cancel analysis"
-  analysis_summary.text = _expected_sounds() + "\nListening with Pasketti Phonetic…"
+  var status := "Running both recognizers…" if backend == "compare" else "Listening with %s…" % Pronunciation.backend_label(backend)
+  analysis_summary.text = _expected_sounds() + "\n" + status
  else:
   analysis_summary.text = _expected_sounds() + "\nCould not start the local analyzer."
 
@@ -678,9 +700,22 @@ func _analysis_finished(result: Dictionary) -> void:
  if mode != "speech" or not visible:
   return
  analysis_button.text = "Analyze"
- if result.has("error"):
-  analysis_summary.text = _expected_sounds() + "\n" + str(result.error)
+ var lines := PackedStringArray([_expected_sounds()])
+ if result.has("results"):
+  for item: Dictionary in result.results:
+   var label := Pronunciation.backend_label(str(item.get("backend", "")))
+   lines.append(_heard_line(label + " heard", item))
+  lines.append("Compare by listening back. The models can disagree.")
+ elif result.has("error"):
+  lines.append(str(result.error))
  else:
-  analysis_summary.text = "%s\nModel heard  /%s/  ·  %.1f s\nCompare by listening back. The model can miss sounds." % [
-   _expected_sounds(), result.heard, float(result.get("seconds", 0))
-  ]
+  lines.append(_heard_line("Model heard", result))
+  lines.append("Compare by listening back. The model can miss sounds.")
+ analysis_summary.text = "\n".join(lines)
+ var scroll := body.get_parent() as ScrollContainer
+ scroll.ensure_control_visible.call_deferred(analysis_summary)
+
+func _heard_line(label: String, result: Dictionary) -> String:
+ if result.has("error"):
+  return "%s  ·  %s" % [label.trim_suffix(" heard"), str(result.error)]
+ return "%s  /%s/  ·  %.1f s" % [label, result.heard, float(result.get("seconds", 0))]

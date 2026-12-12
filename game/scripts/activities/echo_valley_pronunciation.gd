@@ -5,6 +5,10 @@ signal completed(result: Dictionary)
 
 const WORKER := "res://scripts/activities/echo_valley_phonetic.py"
 const TIMEOUT_MS := 60000
+const MODELS := {
+ "pasketti":{"env":"FROG_SPEECH_MODEL", "weights":"model.safetensors", "label":"Pasketti Phonetic"},
+ "openpronounce":{"env":"FROG_SPEECH_OPENPRONOUNCE_MODEL", "weights":"onnx/model_int8.onnx", "label":"OpenPronounce"},
+}
 
 var thread: Thread
 var pid := -1
@@ -13,27 +17,44 @@ var expires := 0
 func _ready() -> void:
  set_process(false)
 
-func available() -> bool:
+static func backend_label(backend: String) -> String:
+ return "Compare both" if backend == "compare" else str(MODELS.get(backend, {}).get("label", "Recognizer"))
+
+func engines() -> PackedStringArray:
+ var options := PackedStringArray()
  var python := OS.get_environment("FROG_SPEECH_PYTHON")
- var model := OS.get_environment("FROG_SPEECH_MODEL")
- return not python.is_empty() and not model.is_empty() and FileAccess.file_exists(python) \
-  and FileAccess.file_exists(model.path_join("model.safetensors")) \
-  and FileAccess.file_exists(ProjectSettings.globalize_path(WORKER))
+ if not FileAccess.file_exists(python) or not FileAccess.file_exists(ProjectSettings.globalize_path(WORKER)):
+  return options
+ for backend: String in MODELS:
+  var model := _model_path(backend)
+  if not model.is_empty() and FileAccess.file_exists(model.path_join(MODELS[backend].weights)):
+   options.append(backend)
+ if options.size() > 1:
+  options.append("compare")
+ return options
+
+func available() -> bool:
+ return not engines().is_empty()
+
+func _model_path(backend: String) -> String:
+ return OS.get_environment(MODELS[backend].env)
 
 func busy() -> bool:
  return thread != null
 
-func start(recording: AudioStreamWAV) -> bool:
- if busy() or not available() or recording == null or recording.format != AudioStreamWAV.FORMAT_16_BITS:
+func start(recording: AudioStreamWAV, backend := "pasketti") -> bool:
+ if busy() or backend not in engines() or recording == null or recording.format != AudioStreamWAV.FORMAT_16_BITS:
   return false
  var pcm := recording.data
  if pcm.is_empty() or recording.get_length() > 8.5:
   return false
  var params := PackedStringArray([
   "-I", "-B", "-u", ProjectSettings.globalize_path(WORKER),
-  OS.get_environment("FROG_SPEECH_MODEL"), str(recording.mix_rate),
-  "2" if recording.stereo else "1", str(pcm.size())
+  _model_path("pasketti" if backend == "compare" else backend), str(recording.mix_rate),
+  "2" if recording.stereo else "1", str(pcm.size()), "--backend", backend
  ])
+ if backend == "compare":
+  params.append_array(PackedStringArray(["--second-model", _model_path("openpronounce")]))
  var process := OS.execute_with_pipe(OS.get_environment("FROG_SPEECH_PYTHON"), params, true)
  if process.is_empty():
   return false
@@ -54,7 +75,7 @@ func _exchange(process: Dictionary, pcm: PackedByteArray) -> Dictionary:
   var parsed := JSON.new()
   if parsed.parse(pipe.get_line()) == OK:
    var response: Variant = parsed.data
-   if response is Dictionary and (response.get("heard") is String or response.get("error") is String):
+   if response is Dictionary and (response.get("heard") is String or response.get("error") is String or response.get("results") is Array):
     return response
  return {"error":"No reply from the local analyzer. Check the speech setup and try again."}
 

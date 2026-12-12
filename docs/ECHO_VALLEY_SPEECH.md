@@ -1,6 +1,6 @@
 # Echo Valley pronunciation analysis
 
-In Echo Valley, open **Speech Laboratory**, choose a word, record it, then select **Analyze**. The panel shows one U.S. English reference pronunciation and the sounds heard by the local Pasketti Phonetic model in the International Phonetic Alphabet (IPA). Hear the example and play your take back to compare them. The model can mishear sounds or recognize a different pronunciation, so the result is for self-review. Lesson scores and progress are based on the existing exercises.
+In Echo Valley, open **Speech Laboratory**, choose a word, record it, then select **Analyze**. The panel shows one U.S. English reference pronunciation and the sounds the local recognizer heard in the International Phonetic Alphabet (IPA). Select **Compare both** to run Pasketti Phonetic and OpenPronounce on the same take and view both results. Hear the example and play your take back to compare them. A recognizer can mishear sounds or report a different pronunciation, so the result is for self-review. Lesson scores and progress are based on the existing exercises.
 
 Analysis runs on the CPU after setup. Each take is passed to the model process through a local pipe. FrogExplorer keeps the take and result in memory and clears them when you switch words or leave the Speech Lab.
 
@@ -21,4 +21,29 @@ $env:FROG_SPEECH_MODEL = (Resolve-Path .local/speech-model).Path
 
 Run these commands from a copy of FrogExplorer, or use absolute paths for the runtime and model. For a persistent source-launcher setup, set `speech_python` and `speech_model` to their absolute paths in `.local/settings.json`. On Linux use your CPU PyTorch build and the virtual environment's `bin/python` and `bin/hf`. The same two environment variables work with `scripts/run_linux.sh`. Build the source workspace before running from its ROS install overlay.
 
-The model weights are 1.26 GB and are available separately under the upstream model terms. The packaged game has the recording, reference and playback workflows. Install the optional analyzer alongside the source setup to use **Analyze**. A physical microphone and the Raspberry Pi should be evaluated with representative speech before using any recognition output to assess learning. [Pasketti model card](https://huggingface.co/drivendata/pasketti-phonetic) · [Model files](https://huggingface.co/drivendata/pasketti-phonetic/tree/675dfe392a2af7050f1374eeab4458cb1f003b3e)
+### Compact OpenPronounce recognizer
+
+OpenPronounce's quantized phone recognizer takes about 123 MB for the weights. FrogExplorer loads its phone logits directly with ONNX Runtime. Install it alongside Pasketti for comparison, or use the compact recognizer on its own. A compact-only environment needs `numpy`, `scipy` and `onnxruntime`. Install `huggingface-hub[cli]` there if you also need the download command. [OpenPronounce model card and terms](https://huggingface.co/OpenPronounce/wav2vec2-base-phones-en)
+
+```powershell
+& $SpeechPython -m pip install onnxruntime==1.23.2
+& .local/speech-python/Scripts/hf.exe download OpenPronounce/wav2vec2-base-phones-en README.md vocab.json onnx/model_int8.onnx --revision 2e12ec2f203c8bf6019647add921482fa593da21 --local-dir .local/openpronounce-model
+$env:FROG_SPEECH_OPENPRONOUNCE_MODEL = (Resolve-Path .local/openpronounce-model).Path
+```
+
+Use the `speech_openpronounce_model` key in `.local/settings.json` to remember its absolute path. The same environment variable works on Linux. Set `FROG_SPEECH_PYTHON` to the environment containing the chosen recognizers.
+
+## Windows comparison
+
+Both recognizers received the same waveform in each of 20 paired trials. The set contained 12 synthesized lesson words, six extra synthesized controls covering a blend, longer words and pseudowords, and two public recordings. An exact match compares the phone symbols after removing spaces, stress marks, length marks and tie bars. The two recognizers matched both public recordings of [cat](https://commons.wikimedia.org/wiki/File:En-us-cat.ogg) and [ship](https://commons.wikimedia.org/wiki/File:En-us-ship.ogg) by Dvortygirl.
+
+| Recognizer | Exact matches | Median local recognizer time | Model weights |
+| --- | ---: | ---: | ---: |
+| Pasketti Phonetic | 10 of 20 | 5.85 s | 1.26 GB |
+| OpenPronounce compact | 6 of 20 | 0.39 s | 123 MB |
+
+Times include loading each recognizer from disk in a fresh worker and omit shared audio preparation. The median uses successful outputs. OpenPronounce returned no phones on one clip. These controls cover one recorded speaker and synthesized speech with intended reference sounds. They show differences between the two tools on this Windows machine. Live learner recordings and Raspberry Pi measurements are separate acceptance steps.
+
+### Runtime limits
+
+Pasketti's model weighs 1.26 GB. Both models are available separately under their upstream terms. The packaged game has the recording, reference and playback workflows. Install the optional analyzer alongside the source setup to use **Analyze**. A physical microphone and the Raspberry Pi should be evaluated with representative speech before using any recognition output to assess learning. [Pasketti model card](https://huggingface.co/drivendata/pasketti-phonetic) · [Model files](https://huggingface.co/drivendata/pasketti-phonetic/tree/675dfe392a2af7050f1374eeab4458cb1f003b3e)

@@ -3,6 +3,7 @@ $ErrorActionPreference="Stop"
 . "$PSScriptRoot\project_paths.ps1"
 if (!$env:FROG_SPEECH_PYTHON -and $FrogSettings["speech_python"]) { $env:FROG_SPEECH_PYTHON = $FrogSettings["speech_python"] }
 if (!$env:FROG_SPEECH_MODEL -and $FrogSettings["speech_model"]) { $env:FROG_SPEECH_MODEL = $FrogSettings["speech_model"] }
+if (!$env:FROG_SPEECH_OPENPRONOUNCE_MODEL -and $FrogSettings["speech_openpronounce_model"]) { $env:FROG_SPEECH_OPENPRONOUNCE_MODEL = $FrogSettings["speech_openpronounce_model"] }
 $Godot=Resolve-FrogGodot
 $EnginePython=(Get-Command python -ErrorAction Stop).Source
 $UseRos=(!$WithoutRos -and ($WithRos -or $FrogSettings['use_ros']))

@@ -1,6 +1,7 @@
-"""Decode one short in-memory PCM recording using a local Pasketti snapshot."""
+"""Decode a short PCM take using the configured local phone recognizers."""
 
 import argparse
+from itertools import groupby
 import json
 import math
 import os
@@ -11,6 +12,7 @@ import unicodedata
 
 MODEL_RATE = 16_000
 MAX_SECONDS = 8.5
+OPENPRONOUNCE_WEIGHTS = "onnx/model_int8.onnx"
 # Hugging Face's CTC vocabulary uses ligatures and plain g for these sounds.
 IPA = str.maketrans({"ʧ": "tʃ", "ʤ": "dʒ", "g": "ɡ"})
 
@@ -39,9 +41,7 @@ def prepare_audio(raw, rate, channels):
     return audio
 
 
-def decode(model_dir, audio):
-    # During analysis load only explicit local files. Audio never reaches a service.
-    os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
+def decode_pasketti(model_dir, audio):
     import torch
     from transformers import AutoModelForCTC, AutoProcessor
 
@@ -52,8 +52,52 @@ def decode(model_dir, audio):
     inputs = processor(audio, sampling_rate=MODEL_RATE, return_tensors="pt")
     with torch.inference_mode():
         predicted = model(**inputs).logits.argmax(dim=-1)
-    decoded = processor.batch_decode(predicted.cpu(), skip_special_tokens=True)[0]
-    return unicodedata.normalize("NFC", " ".join(decoded.translate(IPA).split()))
+    return processor.batch_decode(predicted.cpu(), skip_special_tokens=True)[0]
+
+
+def decode_openpronounce(model_dir, audio):
+    import numpy as np
+    import onnxruntime as ort
+
+    # The published graph takes a normalized 16 kHz waveform and emits CTC phone logits.
+    waveform = ((audio - audio.mean()) / np.sqrt(audio.var() + 1e-7)).astype(np.float32)
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = min(4, os.cpu_count() or 1)
+    options.inter_op_num_threads = 1
+    session = ort.InferenceSession(
+        str(model_dir / OPENPRONOUNCE_WEIGHTS),
+        sess_options=options,
+        providers=["CPUExecutionProvider"],
+    )
+    logits, = session.run(["logits"], {"input_values": waveform[None, :]})
+    vocab = json.loads((model_dir / "vocab.json").read_text(encoding="utf-8"))
+    tokens = {index: phone for phone, index in vocab.items()}
+    skip = {"<pad>", "<s>", "</s>", "<unk>"}
+    # Collapse repeats before removing CTC blanks so a repeated phone can be heard twice.
+    phones = [tokens[index] for index, _ in groupby(logits[0].argmax(axis=-1))]
+    return "".join(" " if phone == "|" else phone for phone in phones if phone not in skip)
+
+
+def recognize(backend, model_dir, audio):
+    started = time.perf_counter()
+    response = {"backend": backend}
+    try:
+        weights = OPENPRONOUNCE_WEIGHTS if backend == "openpronounce" else "model.safetensors"
+        if not (model_dir / weights).is_file():
+            raise RecordingError("Local model weights are missing.")
+        decoder = decode_openpronounce if backend == "openpronounce" else decode_pasketti
+        heard = decoder(model_dir, audio)
+        heard = unicodedata.normalize("NFC", " ".join(heard.translate(IPA).split()))
+        if not heard:
+            raise RecordingError("No speech sounds detected.")
+        response.update(heard=heard, seconds=round(time.perf_counter() - started, 2))
+    except RecordingError as exc:
+        response["error"] = str(exc)
+    except Exception as exc:
+        # Model libraries have their own exception classes. A failed backend leaves the other result available.
+        print(f"{backend}: {type(exc).__name__}: {str(exc)[:1000]}", file=sys.stderr)
+        response["error"] = "Could not load this recognizer. Check the local speech setup."
+    return response
 
 
 def main():
@@ -62,8 +106,12 @@ def main():
     parser.add_argument("rate", type=int)
     parser.add_argument("channels", type=int)
     parser.add_argument("size", type=int)
+    parser.add_argument("--backend", choices=("pasketti", "openpronounce", "compare"), default="pasketti")
+    parser.add_argument("--second-model", type=Path)
     args = parser.parse_args()
-    started = time.perf_counter()
+    if args.backend == "compare" and args.second_model is None:
+        parser.error("--second-model is required for comparison")
+    os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
     try:
         if not 8000 <= args.rate <= 192000 or args.channels not in (1, 2):
             raise RecordingError("Unsupported recording format.")
@@ -73,13 +121,14 @@ def main():
         raw = sys.stdin.buffer.read(args.size)
         if len(raw) != args.size:
             raise RecordingError("The recording transfer was interrupted.")
-        if not (args.model / "model.safetensors").is_file():
-            raise RecordingError("Local Pasketti model files are missing.")
         audio = prepare_audio(raw, args.rate, args.channels)
-        heard = decode(args.model, audio)
-        if not heard:
-            raise RecordingError("The model did not detect any speech sounds. Try another take.")
-        response = {"heard": heard, "seconds": round(time.perf_counter() - started, 2)}
+        if args.backend == "compare":
+            response = {"results": [
+                recognize("pasketti", args.model, audio),
+                recognize("openpronounce", args.second_model, audio),
+            ]}
+        else:
+            response = recognize(args.backend, args.model, audio)
     except RecordingError as exc:
         response = {"error": str(exc)}
     except (OSError, ImportError, RuntimeError, ValueError, TypeError, AttributeError, KeyError) as exc:
