@@ -1,6 +1,7 @@
 extends RefCounted
 
 const State = preload("res://scripts/activities/echo_valley_course_state.gd")
+const SecondaryView = preload("res://scripts/activities/echo_valley_secondary_view.gd")
 const TOPICS := {
  "F050.read":{"activity":"decode","topic":"long-a-ai"},
  "F050.spell":{"activity":"dictation","topic":"long-a-ai"},
@@ -34,6 +35,7 @@ var result_directions: Array = []
 var result_mixed_title := ""
 var results_from_history := false
 var return_to_review_visit: Callable
+var secondary := SecondaryView.new()
 
 func show_home() -> void:
  panel._begin_screen("course", "Word Study Course")
@@ -48,6 +50,10 @@ func show_home() -> void:
   return
  _button("Browse word lessons", _show_chapters).grab_focus()
  _button("My Course Plan", _show_plan)
+ if not state.catalog.secondary_cards.is_empty():
+  secondary.panel = panel
+  secondary.return_to_course = show_home
+  _button("Subject vocabulary · with a helper", secondary.show_menu)
  if state.draft.is_empty():
   _button("Choose a course check · with a helper", _start_picker)
   for mode: String in FOCUSED_MENUS:
@@ -64,6 +70,9 @@ func show_home() -> void:
   _button("Saved course check results", _show_history)
 
 func back() -> void:
+ if panel.mode.begins_with("course_secondary_"):
+  secondary.back()
+  return
  match panel.mode:
   "course":
    panel._learning_center()
@@ -188,7 +197,7 @@ func _show_lesson(id: String, parent: String, stage := "model") -> void:
 func _show_plan() -> void:
  _begin("course_plan", "My Course Plan", "Word Study Course")
  var state: State = panel.journal.course
- if state.goals.is_empty():
+ if state.goals.is_empty() and state.secondary_goals.is_empty():
   panel._label(panel.body, "Choose practice from a lesson or your check results.")
   _button("Browse word lessons", _show_chapters).grab_focus()
   return
@@ -205,6 +214,14 @@ func _show_plan() -> void:
   panel._button(row, "Remove", _remove_goal.bind(goal))
   if first == null:
    first = lesson_button
+ for id: String in state.secondary_goals:
+  var row: HBoxContainer = panel._row(panel.body)
+  var card: Dictionary = state.catalog.secondary_cards[id]
+  var practice: Button = panel._button(row, card.title, secondary.show_practice.bind(id, _show_plan))
+  practice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+  panel._button(row, "Remove", _remove_goal.bind(id, true))
+  if first == null:
+   first = practice
  first.grab_focus()
 
 func _save_goal(lesson: String, direction: String, from_results: bool) -> void:
@@ -218,8 +235,9 @@ func _save_goal(lesson: String, direction: String, from_results: bool) -> void:
   else:
    _show_lesson(lesson, lesson_parent)
 
-func _remove_goal(goal: String) -> void:
- var goals: Array[String] = panel.journal.course.goals
+func _remove_goal(goal: String, subject_vocabulary := false) -> void:
+ var state: State = panel.journal.course
+ var goals := state.secondary_goals if subject_vocabulary else state.goals
  var index := goals.find(goal)
  if index < 0:
   return

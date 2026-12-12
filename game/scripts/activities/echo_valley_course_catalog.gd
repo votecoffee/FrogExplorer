@@ -12,6 +12,7 @@ var lessons: Dictionary = {}
 var checks: Dictionary = {}
 var focused_checks: Dictionary = {}
 var mixed_visits: Dictionary = {}
+var secondary_cards: Dictionary = {}
 var probe_words: Dictionary = {}
 var recall_words: Dictionary = {}
 var error := ""
@@ -33,6 +34,7 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  checks.clear()
  focused_checks.clear()
  mixed_visits.clear()
+ secondary_cards.clear()
  probe_words.clear()
  recall_words.clear()
  error = "The Word Study Course data could not be opened."
@@ -171,6 +173,33 @@ func _index_focused_checks(section: Variant) -> void:
    if entry.kind == "recall":
     recall_words.merge(bank)
  _index_mixed_visits(section.get("mixed"))
+ _index_secondary_cards(section.get("secondary"))
+
+func _index_secondary_cards(entries: Variant) -> void:
+ if not entries is Dictionary:
+  return
+ for id: Variant in entries:
+  if not id is String or id.count(".") != 1 or id.ends_with(".") or not lessons.has(id.get_slice(".", 0)):
+   continue
+  var card: Variant = entries[id]
+  if not card is Dictionary or not _has_text(card, ["title", "teach", "transfer"]) or not card.get("forms") is Dictionary:
+   continue
+  if not FORMS.all(func(form: String) -> bool: return _valid_secondary_form(card.forms.get(form))):
+   continue
+  secondary_cards[id] = card
+  for form: String in FORMS:
+   var item: Dictionary = card.forms[form]
+   for word: String in [item.word, item.term] + item.read:
+    probe_words[word] = true
+
+func _valid_secondary_form(item: Variant) -> bool:
+ if not item is Dictionary or not _has_text(item, ["word", "cue", "note", "term", "passage", "question", "answer"]):
+  return false
+ if not item.get("read") is Array or item.read.is_empty() or item.read.size() > 2:
+  return false
+ return item.word in tokens(item.cue) and item.term in tokens(item.passage) and (
+  ([item.word, item.term] + item.read).all(func(word: Variant) -> bool:
+   return word is String and tokens(word) == [word]))
 
 func _index_mixed_visits(entries: Variant) -> void:
  if not entries is Dictionary:

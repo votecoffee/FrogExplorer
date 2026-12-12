@@ -514,6 +514,10 @@ review both dated visits, and choose guided practice for **My Course Plan**.
 For some vowel and ending checks, open **View focused visits and review
 responses**. A helper can save the original response and separate
 observations, then reveal the highlighted spelling and comparison privately.
+Choose **Subject vocabulary** for a short helper-led visit with words from
+reports and field notes. Dictate on paper, then show the learner the
+unmarked words and passage. Each player can save observations by form and
+choose a word family for **My Course Plan**.
 
 After finishing the same check again, choose **Compare attempts** from its
 results on the starter checks. Listening compares patterns, and the other

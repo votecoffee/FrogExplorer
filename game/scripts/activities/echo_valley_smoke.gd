@@ -1751,6 +1751,124 @@ func check_private_word_review(panel: Control, path: String) -> void:
  panel.journal = saved
  panel.open_station("lesson")
 
+func check_subject_vocabulary(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".subject-vocabulary"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ var id := "F123.family"
+ check(state.catalog.secondary_cards.size() >= 12 and state.catalog.secondary_cards.has(id),
+  "The subject vocabulary menu has the authored roots, stress and word families")
+ if not state.catalog.secondary_cards.has(id):
+  return
+ var card: Dictionary = state.catalog.secondary_cards[id]
+ var form: Dictionary = card.forms.A
+ var course: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "course.json"))
+ var bank: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(state.Catalog.ROOT + "checks.json"))
+ bank.focus.secondary[id].forms.B.passage = "The focus term is missing."
+ var invalid := state.Catalog.new()
+ check(invalid.load_pair(course, bank) and not invalid.secondary_cards.has(id)
+  and invalid.secondary_cards.has("F120.port") and invalid.has_check("F050"),
+  "A malformed subject vocabulary form leaves other cards and course checks available")
+ state.start("A", ["F050"], ["spell"])
+ state.add_goal("F050", "read")
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Subject vocabulary")
+ check(panel.body.find_children("*", "Button", false, false).size() == state.catalog.secondary_cards.size(),
+  "All twelve subjects are visible in the browser")
+ click(panel, card.title)
+ click(panel, "Start Form A")
+ var visible_text := func() -> Array:
+  return panel.body.find_children("*", "Label", true, false).filter(
+   func(label: Label) -> bool: return label.visible).map(func(label: Label) -> String: return label.text)
+ var dictation: String = form.word + "\n" + form.cue
+ check(dictation not in visible_text.call() and not state.exposures.has(form.word),
+  "The dictation key starts covered")
+ await pad(JOY_BUTTON_A)
+ check(dictation in visible_text.call() and state.exposures.has(form.word),
+  "The helper can reveal dictation with the controller")
+ click(panel, "Show reading words")
+ check(visible_text.call() == form.read and state.exposures.has_all(form.read),
+  "The learner sees only the unmarked isolated words")
+ click(panel, "Show passage")
+ check(visible_text.call() == [form.passage] and state.exposures.has(form.term),
+  "The learner sees only the unmarked passage")
+ await key(KEY_ESCAPE)
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ panel.journal = reopened
+ state = reopened.course
+ check(state.secondary_draft == {"id":id,"form":"A","step":"passage"} and state.next_prompt().lesson == "F050",
+  "Reload resumes the subject passage and preserves the separate course check")
+ click(panel, "Resume subject vocabulary")
+ check(visible_text.call() == [form.passage], "The saved passage resumes without a helper key")
+ click(panel, "Return to helper")
+ check(form.question not in visible_text.call() and panel.mode == "course_secondary_cover",
+  "Returning from the passage puts a cover screen before helper observations")
+ click(panel, "Open private observations")
+ var key_text: String = form.answer + "\n" + form.note
+ check(form.question in visible_text.call() and key_text not in visible_text.call(),
+  "The helper can ask the meaning question with its key covered")
+ click(panel, "Show answer privately")
+ check(key_text in visible_text.call(), "The answer and discussion cue can be revealed privately")
+ var response: LineEdit = panel.body.get_node("SubjectVocabularyResponse")
+ response.grab_focus()
+ await key(KEY_L, "l")
+ check(response.text == "l", "Typing in a response works with the replay shortcut assigned to L")
+ response.text = "related word"
+ var spelling: OptionButton = panel.body.get_node("SubjectVocabulary_spelling")
+ spelling.grab_focus()
+ await pad(JOY_BUTTON_DPAD_RIGHT)
+ (panel.body.get_node("SubjectVocabulary_stress") as OptionButton).select(3)
+ (panel.body.get_node("SubjectVocabulary_meaning") as OptionButton).select(2)
+ await pad(JOY_BUTTON_B)
+ var paused := Journal.new()
+ paused.load_from(fixture)
+ panel.journal = paused
+ state = paused.course
+ check(state.secondary_result(id, "A").is_empty() and state.secondary_draft.get("notes", {}).get("response") == "related word",
+  "Pause preserves the observations in the draft before a result is saved")
+ click(panel, "Resume subject vocabulary")
+ click(panel, "Open private observations")
+ check((panel.body.get_node("SubjectVocabulary_meaning") as OptionButton).selected == 2
+  and key_text not in visible_text.call(), "Resuming a partial record restores choices and covers the helper answer")
+ click(panel, "Save observations")
+ var first := state.secondary_result(id, "A")
+ check(first.get("notes") == {"spelling":"Independent","stress":"Uncertain","meaning":"Needed support","response":"related word"}
+  and state.secondary_result(id, "B").is_empty() and state.secondary_draft.is_empty(),
+  "Only the selected observations are stored on Form A")
+ check(state.observations.is_empty() and state.secondary_goals.is_empty() and state.goals == ["F050.read"],
+  "Subject vocabulary saves no score or automatic practice assignment")
+ click(panel, "Review Form A observations")
+ click(panel, "Open private observations")
+ check((panel.body.get_node("SubjectVocabulary_stress") as OptionButton).selected == 3,
+  "Reopening Form A shows the saved stress observation")
+ (panel.body.get_node("SubjectVocabulary_stress") as OptionButton).select(0)
+ click(panel, "Save observations")
+ click(panel, "Open guided practice")
+ click(panel, "Choose this family for My Course Plan")
+ var final_save := Journal.new()
+ final_save.load_from(fixture)
+ check(final_save.course.secondary_goals == [id] and final_save.course.goals == ["F050.read"]
+  and not final_save.course.secondary_result(id,"A").notes.has("stress")
+  and Journal.new().course.secondary_records.is_empty(),
+  "Edits and the voluntary family choice survive reload without reaching a different player")
+ panel.course_view.show_home()
+ click(panel, "My Course Plan")
+ click(panel, card.title)
+ check(card.teach in visible_text.call() and card.transfer in visible_text.call(),
+  "My Course Plan opens the saved family’s guided practice")
+ await key(KEY_ESCAPE)
+ var family_remove: Button = panel.body.find_children("*", "Button", true, false).back()
+ family_remove.pressed.emit()
+ check(state.secondary_goals.is_empty() and state.goals == ["F050.read"],
+  "Removing the family keeps existing course practice choices")
+ panel.journal = saved
+ panel.open_station("lesson")
+
 func check_mixed_course_visits(panel: Control, path: String) -> void:
  var saved: RefCounted = panel.journal
  var fixture := path + ".mixed-course"
@@ -3362,6 +3480,7 @@ func run() -> void:
  await check_word_applications(panel, path)
  await check_word_recall(panel, path)
  await check_private_word_review(panel, path)
+ await check_subject_vocabulary(panel, path)
  await check_mixed_course_visits(panel, path)
  await check_focused_menu_navigation(panel)
  await check_focused_menu_navigation(panel, true)

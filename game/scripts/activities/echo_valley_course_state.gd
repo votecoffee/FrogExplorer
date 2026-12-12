@@ -11,6 +11,12 @@ const REVIEW_FIELDS := {
  "stress":{"label":"Stress", "options":["Natural", "Check again", "Supported", "Unclear"]},
  "meaning":{"label":"Word meaning", "options":["Understood", "Check meaning", "Supplied", "Unclear"]},
 }
+const SECONDARY_STEPS := ["dictation", "words", "passage", "observations"]
+const SECONDARY_DOMAINS := {
+ "spelling":"Spelling", "word_reading":"Whole-word reading", "parts":"Meaningful parts",
+ "stress":"Stress", "passage_reading":"Passage reading", "meaning":"Meaning",
+}
+const SECONDARY_MARKS := ["Open", "Independent", "Needed support", "Uncertain", "Rehearsal", "Skipped"]
 
 var catalog := Catalog.new()
 var draft: Dictionary = {}
@@ -19,6 +25,9 @@ var focused_visits: Dictionary = {}
 var exposures: Dictionary = {}
 var recall_exposure_days: Dictionary = {}
 var goals: Array[String] = []
+var secondary_draft: Dictionary = {}
+var secondary_records: Dictionary = {}
+var secondary_goals: Array[String] = []
 var unreadable: Variant = null
 
 func available() -> bool:
@@ -332,11 +341,79 @@ func add_goal(lesson: String, direction: String) -> bool:
  goals.append(key)
  return true
 
+func start_secondary(id: String, form: String, edit := false) -> bool:
+ if not available() or not secondary_draft.is_empty() or not catalog.secondary_cards.has(id) or form not in Catalog.FORMS:
+  return false
+ if edit and not secondary_records.has(_route(id, form)):
+  return false
+ secondary_draft = {"id":id, "form":form, "step":"observations" if edit else "dictation"}
+ return true
+
+func advance_secondary() -> bool:
+ var step := SECONDARY_STEPS.find(secondary_draft.get("step"))
+ if step < 0 or step == SECONDARY_STEPS.size() - 1:
+  return false
+ secondary_draft.step = SECONDARY_STEPS[step + 1]
+ return true
+
+func secondary_result(id: String, form: String) -> Dictionary:
+ return secondary_records.get(_route(id, form), {})
+
+func finish_secondary(notes: Dictionary) -> bool:
+ if secondary_draft.get("step") != "observations":
+  return false
+ var key := _route(secondary_draft.id, secondary_draft.form)
+ secondary_records[key] = {"day":Time.get_date_string_from_system(),"notes":_secondary_notes(notes)}
+ secondary_draft = {}
+ return true
+
+func add_secondary_goal(id: String) -> bool:
+ if not available() or not catalog.secondary_cards.has(id) or id in secondary_goals:
+  return false
+ secondary_goals.append(id)
+ return true
+
+func _secondary_notes(notes: Variant) -> Dictionary:
+ var clean := {}
+ if notes is Dictionary:
+  for domain: String in SECONDARY_DOMAINS:
+   var mark: Variant = notes.get(domain)
+   if mark in SECONDARY_MARKS and mark != "Open":
+    clean[domain] = mark
+  if notes.get("response") is String and not notes.response.strip_edges().is_empty():
+   clean.response = notes.response.strip_edges().left(120)
+ return clean
+
+func _restore_secondary(value: Variant) -> void:
+ if not value is Dictionary:
+  return
+ var active: Variant = value.get("draft")
+ if active is Dictionary and catalog.secondary_cards.has(active.get("id")) and (
+  active.get("form") in Catalog.FORMS and active.get("step") in SECONDARY_STEPS):
+  secondary_draft = {"id":active.id,"form":active.form,"step":active.step}
+  if active.step == "observations" and active.get("notes") is Dictionary:
+   secondary_draft.notes = _secondary_notes(active.notes)
+ if value.get("goals") is Array:
+  for id: Variant in value.goals:
+   if id is String:
+    add_secondary_goal(id)
+ if value.get("records") is Dictionary:
+  for key: Variant in value.records:
+   if not key is String:
+    continue
+   var parts: PackedStringArray = key.rsplit(".", true, 1)
+   var row: Variant = value.records[key]
+   if parts.size() == 2 and catalog.secondary_cards.has(parts[0]) and parts[1] in Catalog.FORMS and row is Dictionary:
+    var day: Variant = row.get("day")
+    if day is String and day.length() == 10:
+     secondary_records[key] = {"day":day,"notes":_secondary_notes(row.get("notes"))}
+
 func snapshot() -> Variant:
  if unreadable != null:
   return unreadable
  return {"version":1,"draft":draft,"observations":observations,"focused_visits":focused_visits,
-  "exposures":exposures.keys(),"recall_exposure_days":recall_exposure_days,"goals":goals}
+  "exposures":exposures.keys(),"recall_exposure_days":recall_exposure_days,"goals":goals,
+  "secondary":{"draft":secondary_draft,"records":secondary_records,"goals":secondary_goals}}
 
 func restore(value: Variant) -> void:
  draft = {}
@@ -345,6 +422,9 @@ func restore(value: Variant) -> void:
  exposures.clear()
  recall_exposure_days.clear()
  goals.clear()
+ secondary_draft = {}
+ secondary_records = {}
+ secondary_goals.clear()
  unreadable = null
  if value == null:
   return
@@ -385,6 +465,7 @@ func restore(value: Variant) -> void:
    if not marks.is_empty() and marks != ["H"] and marks[0] != "S" and "C" not in marks and "M" not in marks and (at is int or at is float):
     observations[key] = {"form":row.form,"marks":marks,"at":int(at)}
  _restore_draft(value.get("draft"))
+ _restore_secondary(value.get("secondary"))
 
 func _restore_draft(value: Variant) -> void:
  if not value is Dictionary or value.get("form") not in Catalog.FORMS:
