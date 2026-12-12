@@ -178,10 +178,11 @@ notes, and **Enter / A** to track a species found on the current map. The
 guide closes and an arrow shows the direction and distance to the nearest
 match. Reopen the guide to stop tracking. **Esc / B** closes the guide.
 
-**With notes** collects the cards that have photos, facts, or references. Start
-with the pond species, including the green frog, yellow perch, pickerelweed,
-and northern blue flag. You can add your own notes and photos without rebuilding
-the game. See [adding Field Guide content](docs/WOODLAND_FIELD_GUIDE.md).
+The guide includes scientific names, habitat notes, identification clues,
+and real photographs. Compare bark, leaves, and reproductive structures on
+plant cards, or tracks, scat, and markings on wildlife cards. The six
+playable frogs and toads also have reference cards. You can add notes and
+photos without rebuilding the game. See [adding Field Guide content](docs/WOODLAND_FIELD_GUIDE.md).
 
 
 Open the scrollable **Controls** popup from the menu or press **F1** while

@@ -222,6 +222,8 @@ and [research on fast-start body bends](https://pubmed.ncbi.nlm.nih.gov/29487155
 The bundled copies in `game/assets/woodland/field_guide/` are resized and
 re-encoded. Each entry displays its photo credit and links to the photo and
 reference used for its facts.
+See the [complete photo credit index](docs/WOODLAND_FIELD_GUIDE_PHOTO_CREDITS.md)
+for the additional species, identification details, and license links.
 
 ## Woodland Pond recordings
 

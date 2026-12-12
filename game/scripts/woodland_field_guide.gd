@@ -4,6 +4,15 @@ const CELL_SIZE := 4.0
 const CATALOG := "res://data/woodland_field_guide.json"
 const LOCAL_FOLDER := "user://field_guide/"
 const PHOTO_FOLDER := "res://assets/woodland/field_guide/"
+const PLAYABLE_FROGS := [
+ "Montane brown frog", "Japanese toad", "American bullfrog",
+ "White’s tree frog", "Red-eyed tree frog", "American toad"
+]
+const REFERENCE_PLANTS := [
+ "Allegheny vine", "American basswood", "Beck's water-marigold", "Black chokeberry",
+ "Jack-in-the-pulpit", "Northern spicebush", "Northern water-plantain", "Partridgeberry",
+ "Purple pitcher plant", "Softstem bulrush", "Sphagnum moss", "Wild strawberry"
+]
 const PLANT_NAMES := {
  &"WhiteOak":"White oak", &"EasternWhitePine":"Eastern white pine",
  &"PaperBirch":"Paper birch", &"BlackWillow":"Black willow", &"RedMaple":"Red maple",
@@ -160,6 +169,8 @@ func _animal_visible(subject: Variant) -> bool:
 
 static func all_species() -> Array[String]:
  var unique := {}
+ for name: String in PLAYABLE_FROGS+REFERENCE_PLANTS:
+  unique[name] = true
  for names: Dictionary in [PLANT_NAMES,ANIMAL_NAMES,FUNGUS_NAMES]:
   for name in names.values():
    unique[name] = true
@@ -169,7 +180,7 @@ static func all_species() -> Array[String]:
  return result
 
 static func category(species: String) -> String:
- if PLANT_NAMES.find_key(species)!=null:
+ if PLANT_NAMES.find_key(species)!=null or species in REFERENCE_PLANTS:
   return "Plant"
  if FUNGUS_NAMES.find_key(species)!=null:
   return "Fungus"

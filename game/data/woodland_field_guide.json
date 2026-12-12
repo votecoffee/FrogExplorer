@@ -1,31 +1,1402 @@
 {
   "version": 1,
   "entries": {
-    "Painted turtle": {
-      "scientific_name": "Chrysemys picta",
+    "Allegheny vine": {
+      "scientific_name": "Adlumia fungosa",
       "content": [
         {
           "type": "photo",
-          "file": "painted-turtle.jpg",
-          "text": "An eastern painted turtle underwater.",
-          "credit": "Ryan Hagerty / USFWS",
-          "license": "Public domain",
-          "url": "https://www.fws.gov/media/eastern-painted-turtle-1"
+          "file": "allegheny-vine-foliage.jpg",
+          "credit": "Tom Norton",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/223048371",
+          "text": "Foliage of allegheny vine.",
+          "detail": "foliage"
         },
         {
           "type": "text",
-          "title": "Where to look",
-          "text": "Look for painted turtles on logs and stumps in ponds, marshes, and lakes. They often bask together and slip into the water when disturbed."
+          "title": "Habitat",
+          "text": "Moist rocky woods, sheltered slopes, and disturbed woodland openings."
         },
         {
           "type": "text",
-          "title": "How to recognize it",
-          "text": "Look for stripes on the neck and red markings along the edge of the dark shell."
+          "title": "Identification",
+          "text": "Finely divided leaves have small lobed leaflets, and their stalks help the vine climb. Pale pink or white tubular flowers hang in loose groups."
+        },
+        {
+          "type": "photo",
+          "file": "allegheny-vine-flower-eb60838.jpg",
+          "credit": "Étienne Lacroix-Carignan",
+          "license": "CC0 1.0",
+          "url": "https://www.inaturalist.org/observations/67073582",
+          "text": "Pale tubular flowers hang in a loose cluster.",
+          "detail": "flower"
         },
         {
           "type": "link",
-          "title": "Turtles of New York State · NYSDEC",
-          "url": "https://extapps.dec.ny.gov/docs/administration_pdf/turtles2.pdf#page=2"
+          "title": "Finger Lakes Native Plant Society",
+          "url": "https://flnps.org/node/57"
+        }
+      ]
+    },
+    "American basswood": {
+      "scientific_name": "Tilia americana",
+      "content": [
+        {
+          "type": "photo",
+          "file": "american-basswood-foliage.jpg",
+          "credit": "Plant Image Library",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Tilia_americana_(American_Linden)_(28268263222).jpg",
+          "text": "Foliage of american basswood.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Rich, moist woods and cool lower slopes."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Broad heart-shaped leaves have toothed edges and often an uneven base. A narrow pale bract hangs with the flowers and later helps carry the small nutlets."
+        },
+        {
+          "type": "photo",
+          "file": "american-basswood-bark.jpg",
+          "credit": "Rob Duval",
+          "license": "CC BY-SA 3.0",
+          "url": "https://plants.ces.ncsu.edu/plants/tilia-americana/",
+          "text": "Bark close-up.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "american-basswood-fruit.jpg",
+          "credit": "USDA Forest Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Tilia_americana_fruit.jpg",
+          "text": "Fruits, seeds or spore structures of american basswood.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/tilia-americana/"
+        }
+      ]
+    },
+    "American beech": {
+      "scientific_name": "Fagus grandifolia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "american-beech-foliage.jpg",
+          "credit": "Katja Schulz",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/fagus-grandifolia/",
+          "text": "Leaves.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Moist, well-drained deciduous woods where seedlings can grow in deep shade."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Smooth gray bark and long, pointed buds are conspicuous even in winter. Parallel leaf veins end in teeth, and triangular nuts sit in prickly husks."
+        },
+        {
+          "type": "photo",
+          "file": "american-beech-bark.jpg",
+          "credit": "Nicholas",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/fagus-grandifolia/",
+          "text": "Bark.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "american-beech-fruit.jpg",
+          "credit": "Vik Nanda",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Fagus_grandifolia,_American_Beech_husk.jpg",
+          "text": "Fruits, seeds or spore structures of american beech.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "american-beech-seed.jpg",
+          "credit": "Kevinlyfellow (attributed)",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:American_Beech.jpg",
+          "text": "Seed detail of american beech.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/fagus-grandifolia/"
+        }
+      ]
+    },
+    "American bullfrog": {
+      "scientific_name": "Lithobates catesbeianus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "american-bullfrog-portrait.jpg",
+          "credit": "Paul Danese",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:20260806_bullfrog_pleasant_valley_PD03312.jpg",
+          "text": "American bullfrog.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Permanent ponds, lake shores, marshes, and slow backwaters with cover near shore."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A very large frog with a fold curving around each eardrum. Males give deep calls, and the tadpoles can overwinter before transforming."
+        },
+        {
+          "type": "text",
+          "title": "In FrogExplorer",
+          "text": "A playable amphibian. Its native habitat is described above."
+        },
+        {
+          "type": "link",
+          "title": "USGS species profile",
+          "url": "https://nas.er.usgs.gov/queries/factsheet.aspx?speciesid=71"
+        }
+      ]
+    },
+    "American sycamore": {
+      "scientific_name": "Platanus occidentalis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "american-sycamore-foliage.jpg",
+          "credit": "Allen Bridgman",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/platanus-occidentalis/",
+          "text": "Platanus occidentalis, American Sycamore leaves and fruit.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Streambanks, floodplains, and other sunny places with moist soil."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The upper trunk sheds bark in patches that leave pale and olive areas. Round hanging fruit heads contain many small fruits with tufts of hair."
+        },
+        {
+          "type": "photo",
+          "file": "american-sycamore-bark.jpg",
+          "credit": "Elizabeth Moss",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/platanus-occidentalis/",
+          "text": "Platanus occidentalis, American Sycamore bark.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "american-sycamore-fruit.jpg",
+          "credit": "Cathy Dewitt",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/platanus-occidentalis/",
+          "text": "Fruit and branches (Warren County, NC)-Winter.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "american-sycamore-seed.jpg",
+          "credit": "Famartin",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2022-02-21_13_59_37_American_Sycamore_seeds_along_Tranquility_Lane_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg",
+          "text": "Seed detail of american sycamore.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/platanus-occidentalis/"
+        }
+      ]
+    },
+    "American toad": {
+      "scientific_name": "Anaxyrus americanus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "american-toad-portrait.jpg",
+          "credit": "Cephas",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Bufo_americanus_PJC1.jpg",
+          "text": "American toad.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Eastern North American woods, fields, and gardens near shallow spring breeding pools."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults have warty skin and conspicuous glands behind the eyes. The long musical trill is usually heard around breeding water."
+        },
+        {
+          "type": "text",
+          "title": "In FrogExplorer",
+          "text": "A playable amphibian. Its native habitat is described above."
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation field guide",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/american-toad"
+        }
+      ]
+    },
+    "American water-willow": {
+      "scientific_name": "Justicia americana",
+      "content": [
+        {
+          "type": "photo",
+          "file": "american-water-willow-foliage.jpg",
+          "credit": "karuquebec",
+          "license": "CC0 1.0",
+          "url": "https://www.inaturalist.org/observations/230627902",
+          "text": "Foliage of american water-willow.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Sunny stream margins, gravel bars, and shallow freshwater."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Opposite narrow leaves grow along upright stems. Short stalks lift small two-lipped white flowers with purplish markings above the leaves."
+        },
+        {
+          "type": "photo",
+          "file": "american-water-willow-flower.jpg",
+          "credit": "Mason Brock ( Masebrock )",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Justicia_americana_flower.jpg",
+          "text": "Flowers or flowering structures of american water-willow.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "american-water-willow-fruit.jpg",
+          "credit": "Michelle W. （鍾偉瑋）",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/248203199",
+          "text": "Fruits, seeds or spore structures of american water-willow.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Go Botany",
+          "url": "https://gobotany.nativeplanttrust.org/species/justicia/americana/"
+        }
+      ]
+    },
+    "Ant": {
+      "scientific_name": "Formicidae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "ant-portrait.jpg",
+          "credit": "April Nobile",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Camponotus_pennsylvanicus_casent0103692_profile_1.jpg",
+          "text": "Example shown: Camponotus pennsylvanicus, one member of this group.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Woodland soil, leaf litter, logs, and sunny openings, depending on the species."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Elbowed antennae and a narrow waist help distinguish ants. Workers cooperate to gather food and care for the colony."
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Camponotus_pennsylvanicus/"
+        }
+      ]
+    },
+    "Beck's water-marigold": {
+      "scientific_name": "Bidens beckii",
+      "content": [
+        {
+          "type": "photo",
+          "file": "becks-water-marigold-foliage.jpg",
+          "credit": "Norma Malinowski",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/389008060",
+          "text": "Foliage of beck's water-marigold.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Clear ponds, lakes, and quiet streams where stems can reach the surface."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Finely divided underwater leaves contrast with the broad toothed leaves above water. Yellow flower heads can rise above the surface in summer."
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Go Botany",
+          "url": "https://gobotany.nativeplanttrust.org/species/bidens/beckii/"
+        }
+      ]
+    },
+    "Belted kingfisher": {
+      "scientific_name": "Megaceryle alcyon",
+      "content": [
+        {
+          "type": "photo",
+          "file": "belted-kingfisher-portrait.jpg",
+          "credit": "JeffreyGammon",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:BeltedKingfisherJG_Male.jpg",
+          "text": "Belted kingfisher.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Streams, ponds, and lakes with fishing perches and exposed banks for nesting."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A shaggy crest and long dagger-like bill stand out. Both sexes have a blue-gray breast band, and females have an additional rusty band."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Life history",
+          "url": "https://www.allaboutbirds.org/guide/Belted_Kingfisher/lifehistory"
+        }
+      ]
+    },
+    "Black chokeberry": {
+      "scientific_name": "Aronia melanocarpa",
+      "content": [
+        {
+          "type": "photo",
+          "file": "black-chokeberry-foliage-db3ca5b.jpg",
+          "credit": "Randy Harter",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/aronia-melanocarpa/",
+          "text": "Glossy toothed leaves and pale flower clusters.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Damp acidic shrub margins, bog edges, and open woods."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Glossy, finely toothed leaves turn red in fall. White spring flowers develop into clusters of dark purple-black pomes."
+        },
+        {
+          "type": "photo",
+          "file": "black-chokeberry-flower-289ff55.jpg",
+          "credit": "Linda N.",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/aronia-melanocarpa/",
+          "text": "White flowers with pinkish anthers.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "black-chokeberry-fruit-639be1f.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Aronia_melanocarpa_15-p.bot-aroni.melano-23.jpg",
+          "text": "A black chokeberry fruit cut open to show the seeds.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "black-chokeberry-seed-8564ad7.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Aronia_melanocarpa_15-p.bot-aroni.melano-26.jpg",
+          "text": "Black chokeberry seeds photographed at magnification.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/aronia-melanocarpa/"
+        }
+      ]
+    },
+    "Black rat snake": {
+      "scientific_name": "Pantherophis alleghaniensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "black-rat-snake-portrait.jpg",
+          "credit": "Will Brown",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Gray_Ratsnake_(Pantherophis_spiloides)_(43567652625)_(cropped).jpg",
+          "text": "A central ratsnake showing the patterned phase formerly called the gray ratsnake.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Woodland edges, rocky slopes, brush, and old fields with climbing cover."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "New York's central ratsnake can be nearly black as an adult, often with a pale chin. Juveniles have dark blotches on a lighter background, and adults can show faint patterning between weakly keeled scales."
+        },
+        {
+          "type": "photo",
+          "file": "black-rat-snake-head.jpg",
+          "credit": "Tyler Savitski",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Central_Ratsnake_Closeup_Pantherophis_alleghaniensis.jpg",
+          "text": "Side view of the head, with a pale chin and the crown scales in view.",
+          "detail": "head"
+        },
+        {
+          "type": "photo",
+          "file": "black-rat-snake-scales-9174fc4.jpg",
+          "credit": "John Mikesell",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Eastern_Ratsnake_(Pantherophis_alleghaniensis),_residential,_Montgomery_County_Maryland.jpg",
+          "text": "Body and scale pattern of a central ratsnake. The pale gaps between the dark scales make an adult's faint pattern easier to see.",
+          "detail": "scales"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Central ratsnake",
+          "url": "https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Reptiles/Central%20ratsnake.pdf#page=1"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · New York snakes and juvenile markings",
+          "url": "https://extapps.dec.ny.gov/docs/administration_pdf/snakes.pdf#page=2"
+        }
+      ]
+    },
+    "Black willow": {
+      "scientific_name": "Salix nigra",
+      "content": [
+        {
+          "type": "photo",
+          "file": "black-willow-foliage-45c94bc.jpg",
+          "credit": "Jake Rehage",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/267134919",
+          "text": "Narrow willow leaves.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Sunny floodplains, riverbanks, and muddy lake edges that flood regularly."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Very narrow, finely toothed leaves grow on slender twigs. The deeply furrowed bark darkens with age, and split capsules release cottony seeds."
+        },
+        {
+          "type": "photo",
+          "file": "black-willow-bark.jpg",
+          "credit": "Famartin",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2026-11-23_11_30_20_Black_Willow_bark_within_the_Ted_Stiles_Preserve_on_Baldpate_Mountain_in_Hopewell_Township,_Mercer_County,_New_Jersey.jpg",
+          "text": "Bark of black willow.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "black-willow-fruit.jpg",
+          "credit": "DouglasGoldman",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Salix_nigra3.jpg",
+          "text": "Split capsules release seeds with white hairs.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/salix-nigra/"
+        }
+      ]
+    },
+    "Black-capped chickadee": {
+      "scientific_name": "Poecile atricapillus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "black-capped-chickadee-portrait.jpg",
+          "credit": "Mdf (attributed)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Poecile-atricapilla-001.jpg",
+          "text": "Black-capped chickadee.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Deciduous and mixed woods, thickets, and wooded yards."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A black cap and bib frame white cheeks. Chickadees search twigs for insects and can stash seeds in bark crevices."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Life history",
+          "url": "https://www.allaboutbirds.org/guide/Black-capped_Chickadee/lifehistory"
+        }
+      ]
+    },
+    "Broadleaf arrowhead": {
+      "scientific_name": "Sagittaria latifolia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "broadleaf-arrowhead-foliage.jpg",
+          "credit": "Fritz Flohr Reynolds",
+          "license": "CC BY-SA 3.0",
+          "url": "https://plants.ces.ncsu.edu/plants/sagittaria-latifolia/",
+          "text": "Flower and leaves.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Muddy shores, marsh pools, and other shallow freshwater."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Emergent leaves have two backward-pointing basal lobes. White three-petaled flowers ring the stalk in whorls, and underground runners can end in tubers."
+        },
+        {
+          "type": "photo",
+          "file": "broadleaf-arrowhead-flower.jpg",
+          "credit": "Fritz Flohr Reynolds",
+          "license": "CC BY-SA 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/sagittaria-latifolia/",
+          "text": "Flowers.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "broadleaf-arrowhead-fruit.jpg",
+          "credit": "Annika Lindqvist",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Sagittaria_latifolia_fruit_(01).jpeg",
+          "text": "Fruits, seeds or spore structures of broadleaf arrowhead.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/sagittaria-latifolia/"
+        }
+      ]
+    },
+    "Broadleaf cattail": {
+      "scientific_name": "Typha latifolia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "broadleaf-cattail.jpg",
+          "text": "A broadleaf cattail spike at Lake Noquebay Sedge Meadow, Wisconsin.",
+          "credit": "wackybadger",
+          "license": "CC BY-SA 2.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Broad-leaved_Cattail_(Typha_latifolia).jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Cattails form stands on wet banks and in shallows. Underground stems spread through the mud and send up new shoots."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for long, flat leaves and a dense brown cylinder at the top of the stem. That cylinder holds many tiny flowers that produce seeds."
+        },
+        {
+          "type": "photo",
+          "file": "broadleaf-cattail-foliage.jpg",
+          "credit": "Le Loup Gris",
+          "license": "CC BY-SA 3.0",
+          "url": "https://plants.ces.ncsu.edu/plants/typha-latifolia/",
+          "text": "Leaves and flowers.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "broadleaf-cattail-flower.jpg",
+          "credit": "Hans Hillewaert",
+          "license": "CC BY-SA 3.0",
+          "url": "https://plants.ces.ncsu.edu/plants/typha-latifolia/",
+          "text": "Flowers.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "broadleaf-cattail-fruit.jpg",
+          "credit": "Jacob Moyer",
+          "license": "CC0 1.0",
+          "url": "https://www.inaturalist.org/observations/397319584",
+          "text": "Fruits, seeds or spore structures of broadleaf cattail.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "Broadleaf cattail species review · USDA Forest Service",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/typlat"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/typha-latifolia/"
+        }
+      ]
+    },
+    "Canada goose": {
+      "scientific_name": "Branta canadensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "canada-goose.jpg",
+          "text": "A Canada goose showing its white cheek patch.",
+          "credit": "Ryan Hagerty / USFWS",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/canada-goose-11"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Check grassy areas beside lakes and ponds for grazing geese. In flight, a flock often forms a V."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The long black neck ends in a black head with a bright white patch that runs under the chin."
+        },
+        {
+          "type": "link",
+          "title": "Canada Goose identification · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Canada_Goose/id/"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Life history",
+          "url": "https://www.allaboutbirds.org/guide/Canada_Goose/lifehistory"
+        }
+      ]
+    },
+    "Cardinal flower": {
+      "scientific_name": "Lobelia cardinalis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "cardinal-flower-foliage.jpg",
+          "credit": "K. Andre",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/lobelia-cardinalis/",
+          "text": "Seedling Lobelia cardinalis.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Moist streambanks, floodplains, and sunny openings in wet woods."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Scarlet tubular flowers rise in a tall one-sided spike. Ruby-throated hummingbirds visit the flowers for nectar."
+        },
+        {
+          "type": "photo",
+          "file": "cardinal-flower-flower.jpg",
+          "credit": "Barnes, Dr. Thomas G.",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Lobelia_cardinalis_-_Cardinal_Flower.jpg",
+          "text": "Flowers or flowering structures of cardinal flower.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "cardinal-flower-fruit.jpg",
+          "credit": "sonnia hill",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lobelia_cardinalis_-_fruit.jpg",
+          "text": "Fruits, seeds or spore structures of cardinal flower.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/lobelia-cardinalis/"
+        }
+      ]
+    },
+    "Christmas fern": {
+      "scientific_name": "Polystichum acrostichoides",
+      "content": [
+        {
+          "type": "photo",
+          "file": "christmas-fern-foliage.jpg",
+          "credit": "Photo by Cranbrook Science",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/polystichum-acrostichoides/",
+          "text": "Polystichum acrostichoides.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Shaded woods, slopes, and rocky banks with well-drained soil."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The evergreen fronds have leathery leaflets with a small forward-pointing lobe. Fertile fronds narrow at the tip, where the spore cases sit underneath."
+        },
+        {
+          "type": "photo",
+          "file": "christmas-fern-fruit.jpg",
+          "credit": "Doug McGrady",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/polystichum-acrostichoides/",
+          "text": "Spore-bearing sori on the underside of a fertile frond.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/polystichum-acrostichoides/"
+        }
+      ]
+    },
+    "Common duckweed": {
+      "scientific_name": "Lemna minor",
+      "content": [
+        {
+          "type": "photo",
+          "file": "common-duckweed-foliage-1e2aca6.jpg",
+          "credit": "Kostka Martin",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lemna_minor_plants.jpg",
+          "text": "Small floating fronds packed into a mat.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Quiet, sheltered freshwater with little wave action."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Each tiny floating body is a flattened green frond with a hanging root. Budding produces new fronds that can spread across open water."
+        },
+        {
+          "type": "photo",
+          "file": "common-duckweed-roots-136956f.jpg",
+          "credit": "Lamiot",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lemna_minor_Subaquatic_view_Lamiot_03.JPG",
+          "text": "A view from below the floating fronds.",
+          "detail": "roots"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/lemna-minor/"
+        }
+      ]
+    },
+    "Common green darner": {
+      "scientific_name": "Anax junius",
+      "content": [
+        {
+          "type": "photo",
+          "file": "common-green-darner-portrait-753b464.jpg",
+          "credit": "David Eickhoff from Pearl City, Hawaii, USA",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Anax_junius_(4734917384).jpg",
+          "text": "A common green darner with the green thorax and clear wings in view.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Ponds, marshes, and other still or slow freshwater, with adults often hunting over open fields."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A large dragonfly with a green thorax. Many males have a blue abdomen, and some populations migrate long distances."
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Anax_junius/"
+        }
+      ]
+    },
+    "Common waterweed": {
+      "scientific_name": "Elodea canadensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "common-waterweed-foliage.jpg",
+          "credit": "Christian Fischer",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:ElodeaCanadensis.jpg",
+          "text": "Foliage of common waterweed.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Submerged shallows of lakes, ponds, and slow streams."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Short leaves commonly form whorls of three along a wiry stem. Detached stem pieces can grow into new shoots."
+        },
+        {
+          "type": "photo",
+          "file": "common-waterweed-flower.jpg",
+          "credit": "Dustin Snider",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/308111939",
+          "text": "A flower on a fine stalk reaches the water surface.",
+          "detail": "flower"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Go Botany",
+          "url": "https://gobotany.nativeplanttrust.org/species/elodea/canadensis/"
+        }
+      ]
+    },
+    "Coontail": {
+      "scientific_name": "Ceratophyllum demersum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "coontail-foliage.jpg",
+          "credit": "Patrick Hacker",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/334647234",
+          "text": "Foliage of coontail.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Still or slow freshwater, often among other submerged vegetation."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Forked, toothed leaves form crowded whorls with a bushy tip. It has no true roots and may float loose or lodge in soft sediment."
+        },
+        {
+          "type": "photo",
+          "file": "coontail-flower.jpg",
+          "credit": "Christian Fischer",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ceratophyllum_demersum_(inflorescence).jpg",
+          "text": "Flowers or flowering structures of coontail.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "coontail-fruit.jpg",
+          "credit": "Stefan.lefnaer",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ceratophyllum_demersum_s._str._sl100.jpg",
+          "text": "Fruits, seeds or spore structures of coontail.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Go Botany",
+          "url": "https://gobotany.nativeplanttrust.org/species/ceratophyllum/demersum/"
+        }
+      ]
+    },
+    "Downy woodpecker": {
+      "scientific_name": "Dryobates pubescens",
+      "content": [
+        {
+          "type": "photo",
+          "file": "downy-woodpecker-portrait.jpg",
+          "credit": "Cephas",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Dryobates_pubescens_UL_03.jpg",
+          "text": "Downy woodpecker.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Deciduous woods, wooded edges, and parks with small trees and dead branches."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A short bill, white back, and black-and-white wings distinguish this small woodpecker. Adult males have a small red patch on the back of the head."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Life history",
+          "url": "https://www.allaboutbirds.org/guide/Downy_Woodpecker/lifehistory"
+        }
+      ]
+    },
+    "Earthworm": {
+      "scientific_name": "Crassiclitellata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "earthworm-portrait-f775b52.jpg",
+          "credit": "José Garrido",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/49226260",
+          "text": "Example shown: a common nightcrawler (Lumbricus terrestris). The thickened band is the clitellum.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Moist soil and decaying litter, depending on the species."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The soft body is divided into rings. Tiny bristles grip the soil, and a swollen band on a mature worm is the clitellum."
+        },
+        {
+          "type": "link",
+          "title": "University of Minnesota Extension · Earthworm ecology",
+          "url": "https://extension.umn.edu/natural-resources/forestry-and-wildlife/invasive-species/earthworms"
+        }
+      ]
+    },
+    "Eastern chipmunk": {
+      "scientific_name": "Tamias striatus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "eastern-chipmunk-portrait.jpg",
+          "credit": "Rhododendrites",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chipmunk_with_stuffed_cheeks_in_Prospect_Park_(05980).jpg",
+          "text": "Eastern chipmunk.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Deciduous woods and rocky or brushy edges with burrow cover."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Five dark stripes run along the back. Cheek pouches carry food, and bounding footprints often show the longer hind feet ahead of the front feet."
+        },
+        {
+          "type": "text",
+          "title": "Tracks and scat",
+          "text": "Bounding prints tend to form groups with the larger pair in front. Small pellets alone are difficult to separate from those of other small rodents."
+        },
+        {
+          "type": "photo",
+          "file": "eastern-chipmunk-track.jpg",
+          "credit": "Mark Apgar",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/293853380",
+          "text": "A track example attributed to eastern chipmunk in the source.",
+          "detail": "track"
+        },
+        {
+          "type": "photo",
+          "file": "eastern-chipmunk-scat.jpg",
+          "credit": "W. Terry Hunefeld",
+          "license": "CC BY-NC 4.0",
+          "url": "https://www.inaturalist.org/observations/241493060",
+          "text": "Pellets attributed to eastern chipmunk by the observer. The photo includes a metric scale, and the species identification is unconfirmed.",
+          "detail": "scat"
+        },
+        {
+          "type": "link",
+          "title": "USA National Phenology Network",
+          "url": "https://mynpn.usanpn.org/npnapps/species/Tamias/striatus"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Mammal tracks",
+          "url": "https://mdc.mo.gov/wildlife/wildlife-facts/mammal-facts/mammal-tracks"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Tracks and scat guide",
+          "url": "https://extapps.dec.ny.gov/docs/administration_pdf/1019c4ksurvwinter.pdf#page=6"
+        }
+      ]
+    },
+    "Eastern cottontail": {
+      "scientific_name": "Sylvilagus floridanus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "eastern-cottontail-portrait.jpg",
+          "credit": "StBlueD",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Eastern_cottontail_(Sylvilagus_floridanus)_foraging_on_ground_vegetation.jpg",
+          "text": "Eastern cottontail.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Brushy openings, meadows, and weedy edges with dense escape cover."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The short tail shows white underneath. A bounding trail usually has two long hind prints ahead of the smaller front prints, and scat is typically round and fibrous."
+        },
+        {
+          "type": "text",
+          "title": "Tracks and scat",
+          "text": "Look for a repeating group of four, with two elongated hind prints in front of the front pair. Scat is often made up of round, fibrous pellets."
+        },
+        {
+          "type": "photo",
+          "file": "eastern-cottontail-track.jpg",
+          "credit": "Brandon Corder",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/258158733",
+          "text": "A track example attributed to eastern cottontail in the source.",
+          "detail": "track"
+        },
+        {
+          "type": "photo",
+          "file": "eastern-cottontail-scat.jpg",
+          "credit": "Bryce",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/259999808",
+          "text": "A scat example attributed to eastern cottontail in the source.",
+          "detail": "scat"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation field guide",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/eastern-cottontail"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Mammal tracks",
+          "url": "https://mdc.mo.gov/wildlife/wildlife-facts/mammal-facts/mammal-tracks"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Tracks and scat guide",
+          "url": "https://extapps.dec.ny.gov/docs/administration_pdf/1019c4ksurvwinter.pdf#page=6"
+        }
+      ]
+    },
+    "Eastern gray squirrel": {
+      "scientific_name": "Sciurus carolinensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "eastern-gray-squirrel-portrait.jpg",
+          "credit": "JeffreyGammon",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:EasternGraySquirrel_GAm.jpg",
+          "text": "Eastern gray squirrel.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Deciduous and mixed woods with nut trees, wooded parks, and neighborhood trees."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A bushy tail, gray coat, and pale underside are typical, although black individuals also occur. In bounding tracks, the long hind feet land ahead of the front pair."
+        },
+        {
+          "type": "text",
+          "title": "Tracks and scat",
+          "text": "A bounding squirrel often puts both hind feet ahead of its front feet. Droppings vary and overlap those of other rodents."
+        },
+        {
+          "type": "photo",
+          "file": "eastern-gray-squirrel-track.jpg",
+          "credit": "Squidocto",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Sciurus_carolinensis_Tracks.jpg",
+          "text": "A track example attributed to eastern gray squirrel in the source.",
+          "detail": "track"
+        },
+        {
+          "type": "photo",
+          "file": "eastern-gray-squirrel-scat-moss.jpg",
+          "credit": "Anne Parker",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/259729212",
+          "text": "Small pellets attributed to eastern gray squirrel by the observer, beside an empty acorn and a metric ruler.",
+          "detail": "scat"
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Sciurus_carolinensis/"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Mammal tracks",
+          "url": "https://mdc.mo.gov/wildlife/wildlife-facts/mammal-facts/mammal-tracks"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Tracks and scat guide",
+          "url": "https://extapps.dec.ny.gov/docs/administration_pdf/1019c4ksurvwinter.pdf#page=6"
+        },
+        {
+          "type": "link",
+          "title": "Tree squirrel sign · National Wildlife Control Training Program",
+          "url": "https://nwco.net/?page_id=1666"
+        }
+      ]
+    },
+    "Eastern hemlock": {
+      "scientific_name": "Tsuga canadensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "eastern-hemlock-foliage.jpg",
+          "credit": "Jina Lee",
+          "license": "CC BY-SA 3.0",
+          "url": "https://plants.ces.ncsu.edu/plants/tsuga-canadensis/",
+          "text": "Leaves.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Cool, shaded ravines, stream valleys, and moist mixed forests."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Short flat needles have two pale lines underneath. Small cones hang near the ends of the fine twigs, and older bark has deep reddish-brown furrows."
+        },
+        {
+          "type": "photo",
+          "file": "eastern-hemlock-bark.jpg",
+          "credit": "Derek Ramsey",
+          "license": "CC BY-SA 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/tsuga-canadensis/",
+          "text": "Bark.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "eastern-hemlock-fruit.jpg",
+          "credit": "Keith Kanoti, Maine Forest Service, USA",
+          "license": "CC BY 3.0",
+          "url": "https://plants.ces.ncsu.edu/plants/tsuga-canadensis/",
+          "text": "Small hanging seed cones beside the flat needles.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/tsuga-canadensis/"
+        }
+      ]
+    },
+    "Eastern tiger swallowtail": {
+      "scientific_name": "Papilio glaucus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "eastern-tiger-swallowtail-portrait.jpg",
+          "credit": "HaarFager at English Wikipedia",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pristine_Eastern_Tiger_Swallowtail.jpg",
+          "text": "Eastern tiger swallowtail.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Deciduous woodland edges, streamsides, and sunny flower patches."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Yellow adults carry bold black tiger stripes and tails on the hindwings. Some females have a dark form with blue markings near the hindwing edge."
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Papilio_glaucus/"
+        }
+      ]
+    },
+    "Eastern white pine": {
+      "scientific_name": "Pinus strobus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "eastern-white-pine-foliage-4a74d29.jpg",
+          "credit": "Aaron Liston",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pinus_strobus_needles_(01).jpg",
+          "text": "Five slender needles to a bundle.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Mixed forests, old fields, and well-drained ridges or sandy lake country."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Soft blue-green needles grow five to a bundle. The long hanging cones have thin scales and release winged seeds."
+        },
+        {
+          "type": "photo",
+          "file": "eastern-white-pine-bark.jpg",
+          "credit": "Photo by and (c)2016 Derek Ramsey ( Ram-Man )",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Eastern_White_Pine_Pinus_strobus_Bark_Horizontal.JPG",
+          "text": "Bark of eastern white pine.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "eastern-white-pine-fruit-796aab0.jpg",
+          "credit": "sciondriver at Flickr",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pinus_strobus_cone_sciondriver.jpg",
+          "text": "Long, hanging seed cones.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "eastern-white-pine-seed.jpg",
+          "credit": "Steve Hurst @ USDA-NRCS PLANTS Database",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Pinus_strobus_seeds.jpg",
+          "text": "Seed detail of eastern white pine.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/pinus-strobus/"
+        }
+      ]
+    },
+    "Field cricket": {
+      "scientific_name": "Gryllus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "field-cricket-portrait.jpg",
+          "credit": "Kevinjudge",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Gryllus_pennsylvanicus_male_01.jpg",
+          "text": "Example shown: Gryllus pennsylvanicus, one member of this group.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Grassy openings, field edges, and sheltered ground beneath logs or stones."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Long antennae and enlarged hind legs are typical. Males make their calls by rubbing specialized parts of the front wings together."
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Gryllus_pennsylvanicus/"
+        }
+      ]
+    },
+    "Fly": {
+      "scientific_name": "Diptera",
+      "content": [
+        {
+          "type": "photo",
+          "file": "fly-portrait.jpg",
+          "credit": "USDAgov",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Common_house_fly,_Musca_domestica.jpg",
+          "text": "Example shown: Musca domestica, one member of this group.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Nearly every habitat, including shorelines, flowers, leaf litter, and decaying matter, depending on the species."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Flies normally have one working pair of wings. The reduced hindwings, called halteres, help sense body rotation during flight."
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Musca_domestica/"
         }
       ]
     },
@@ -42,7 +1413,12 @@
         },
         {
           "type": "text",
-          "title": "How to recognize it",
+          "title": "Habitat",
+          "text": "Still or slow freshwater in sunny ponds, marsh pools, and sheltered lake coves."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
           "text": "The round floating leaves have a slit from the edge toward the center. The fragrant flowers usually have rows of white petals."
         },
         {
@@ -51,9 +1427,232 @@
           "text": "Follow a leaf stalk down from the surface and it leads toward the lily’s thick stem under the sediment."
         },
         {
+          "type": "photo",
+          "file": "fragrant-water-lily-foliage.jpg",
+          "credit": "Famartin",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2024-08-20_14_33_27_Fully_open_American_White_Water_Lily_flower_and_leaves_in_a_shallow_cove_of_Success_Lake_within_the_Colliers_Mills_Wildlife_Management_Area_in_Jackson_Township,_Ocean_County,_New_Jersey.jpg",
+          "text": "Foliage of fragrant water lily.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "fragrant-water-lily-flower.jpg",
+          "credit": "Barnes Dr Thomas G, U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Nymphaea_odorata_fragrant_water_lily_flower.jpg",
+          "text": "Flowers or flowering structures of fragrant water lily.",
+          "detail": "flower"
+        },
+        {
           "type": "link",
           "title": "Aquatic plants of Hanging Bog Pond · NYSDEC",
           "url": "https://extapps.dec.ny.gov/docs/water_pdf/lcirpt09hangingbogp.pdf#page=10"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Go Botany",
+          "url": "https://gobotany.nativeplanttrust.org/species/nymphaea/odorata/"
+        }
+      ]
+    },
+    "Giant bur-reed": {
+      "scientific_name": "Sparganium eurycarpum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "giant-bur-reed-foliage.jpg",
+          "credit": "Bob",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/291885163",
+          "text": "Foliage of giant bur-reed.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Shallow lakeshores, marshes, and slow stream margins."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Long strap leaves rise around branched flower stalks. The lower spherical heads turn into tight clusters of hard, angular fruits."
+        },
+        {
+          "type": "photo",
+          "file": "giant-bur-reed-flower-4d2f1c5.jpg",
+          "credit": "Sean Frey",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/128105924",
+          "text": "Rounded heads on an emergent flower stalk.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "giant-bur-reed-fruit-d0e26af.jpg",
+          "credit": "Tom Norton",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/53056752",
+          "text": "Round fruit heads with tightly packed fruits.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Go Botany",
+          "url": "https://gobotany.nativeplanttrust.org/species/sparganium/eurycarpum/"
+        }
+      ]
+    },
+    "Giant water bug": {
+      "scientific_name": "Belostomatidae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "giant-water-bug-portrait.jpg",
+          "credit": "Jhou5",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Belostomatidae_HuntingtonVT.jpg",
+          "text": "Example shown: Lethocerus americanus, one member of this group.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Still or slow freshwater with submerged vegetation and shallow cover."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A flattened oval body and grasping forelegs suit this aquatic predator. The hind legs are flattened for swimming."
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Lethocerus_americanus/"
+        }
+      ]
+    },
+    "Golden retriever": {
+      "scientific_name": "Canis lupus familiaris",
+      "content": [
+        {
+          "type": "photo",
+          "file": "golden-retriever-portrait.jpg",
+          "credit": "Dukedestiny01.jpg : \"Janneke Vreugdenhil\" derivative work: Anka Friedrich ([[User talk:Ankaaswe Trix Friedrich| talk ]])",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Golden_Retriever_Dukedestiny01_drvd.jpg",
+          "text": "Golden retriever.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A domestic dog breed. In the game it visits the woodland shoreline with people nearby."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A dense golden coat and feathering on the legs and tail are breed traits. Its tracks and scat are domestic dog signs and do not reveal the breed."
+        },
+        {
+          "type": "text",
+          "title": "Tracks and scat",
+          "text": "Domestic dog tracks usually show four toes, a central pad, and often nail marks. Dog scat varies with diet."
+        },
+        {
+          "type": "photo",
+          "file": "golden-retriever-track.jpg",
+          "credit": "Squidocto",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Canis-lupus-familiaris_track.jpg",
+          "text": "A domestic dog footprint. The impression cannot identify the breed.",
+          "detail": "track"
+        },
+        {
+          "type": "photo",
+          "file": "golden-retriever-scat-59580bd.jpg",
+          "credit": "BrokenSphere",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Dog_feces_at_SF_Bay_Trail.JPG",
+          "text": "Domestic dog scat. The deposit cannot identify the dog's breed.",
+          "detail": "scat"
+        },
+        {
+          "type": "link",
+          "title": "American Kennel Club breed profile",
+          "url": "https://www.akc.org/dog-breeds/golden-retriever/"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Mammal tracks",
+          "url": "https://mdc.mo.gov/wildlife/wildlife-facts/mammal-facts/mammal-tracks"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Tracks and scat guide",
+          "url": "https://extapps.dec.ny.gov/docs/administration_pdf/1019c4ksurvwinter.pdf#page=6"
+        }
+      ]
+    },
+    "Golden shiner": {
+      "scientific_name": "Notemigonus crysoleucas",
+      "content": [
+        {
+          "type": "photo",
+          "file": "golden-shiner-portrait-bbdac34.jpg",
+          "credit": "Carrie Seltzer",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/82093263",
+          "text": "Golden shiner with a small upturned mouth and deeply forked tail.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Quiet ponds, lakes, and slow backwaters with submerged plants."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "This schooling minnow has a compressed silvery to golden body and an upturned mouth. Its lateral line bends noticeably downward."
+        },
+        {
+          "type": "link",
+          "title": "USGS species profile",
+          "url": "https://nas.er.usgs.gov/queries/factsheet.aspx?SpeciesID=579"
+        }
+      ]
+    },
+    "Great blue heron": {
+      "scientific_name": "Ardea herodias",
+      "content": [
+        {
+          "type": "photo",
+          "file": "great-blue-heron.jpg",
+          "text": "A great blue heron standing in shallow water.",
+          "credit": "Gary Kramer / USFWS",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/great-blue-heron-15"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Shallow shores, streams, marshes, and other wetlands with small aquatic prey."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a tall, blue-gray bird with long legs and a pointed bill. As it flies, it folds its neck into an S and trails its legs behind."
+        },
+        {
+          "type": "text",
+          "title": "How it hunts",
+          "text": "At the water’s edge, a heron may stand still or wade slowly before striking at fish and other small animals."
+        },
+        {
+          "type": "link",
+          "title": "Great Blue Heron life history · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Great_Blue_Heron/lifehistory"
         }
       ]
     },
@@ -70,7 +1669,12 @@
         },
         {
           "type": "text",
-          "title": "How to recognize it",
+          "title": "Habitat",
+          "text": "Permanent ponds, marsh pools, and slow streams with shallow banks."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
           "text": "Look for a raised line running back from each eye along the body. Green frogs can be olive, bronze, or mottled brown."
         },
         {
@@ -92,62 +1696,206 @@
           "type": "link",
           "title": "Amphibians of Great Swamp National Wildlife Refuge · USFWS",
           "url": "https://www.fws.gov/sites/default/files/documents/greatswampamphib2014.pdf#page=7"
-        }
-      ]
-    },
-    "Yellow perch": {
-      "scientific_name": "Perca flavescens",
-      "content": [
-        {
-          "type": "photo",
-          "file": "yellow-perch.jpg",
-          "text": "A yellow perch photographed at Gavins Point National Fish Hatchery.",
-          "credit": "Sam Stukel / USFWS",
-          "license": "Public domain",
-          "url": "https://commons.wikimedia.org/wiki/File:Yellow_Perch_(Perca_flavescens).jpg"
-        },
-        {
-          "type": "text",
-          "title": "How to recognize it",
-          "text": "Look for dark vertical bars across the yellow-green sides and a row of spines on the first fin along the back."
-        },
-        {
-          "type": "text",
-          "title": "Where to look",
-          "text": "Yellow perch often stay around underwater plants in sheltered parts of ponds and lakes. They feed on aquatic insects, small fish, and crayfish."
         },
         {
           "type": "link",
-          "title": "Freshwater Sportfish of New York · NYSDEC",
-          "url": "https://extapps.dec.ny.gov/docs/administration_pdf/commonfish.pdf#page=2"
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Lithobates_clamitans/"
         }
       ]
     },
-    "Great blue heron": {
-      "scientific_name": "Ardea herodias",
+    "Jack-in-the-pulpit": {
+      "scientific_name": "Arisaema triphyllum",
       "content": [
         {
           "type": "photo",
-          "file": "great-blue-heron.jpg",
-          "text": "A great blue heron standing in shallow water.",
-          "credit": "Gary Kramer / USFWS",
-          "license": "Public domain",
-          "url": "https://www.fws.gov/media/great-blue-heron-15"
+          "file": "jack-in-the-pulpit-foliage.jpg",
+          "credit": "Plant Image Library from Flickr",
+          "license": "CC BY-SA 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/arisaema-triphyllum/",
+          "text": "Leaf Blade.",
+          "detail": "foliage"
         },
         {
           "type": "text",
-          "title": "How to recognize it",
-          "text": "Look for a tall, blue-gray bird with long legs and a pointed bill. As it flies, it folds its neck into an S and trails its legs behind."
+          "title": "Habitat",
+          "text": "Rich damp woods, stream valleys, and shaded swamp margins."
         },
         {
           "type": "text",
-          "title": "How it hunts",
-          "text": "At the water’s edge, a heron may stand still or wade slowly before striking at fish and other small animals."
+          "title": "Identification",
+          "text": "A green or purple-striped hood shelters a central flower spike. The leaves are divided into three leaflets, and mature fruit clusters can turn bright red."
+        },
+        {
+          "type": "photo",
+          "file": "jack-in-the-pulpit-flower.jpg",
+          "credit": "Cathy DeWitt",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/arisaema-triphyllum/",
+          "text": "Flower - May 10 - Wake Co., NC.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "jack-in-the-pulpit-fruit.jpg",
+          "credit": "Acadia National Park",
+          "license": "CC0 1.0",
+          "url": "https://plants.ces.ncsu.edu/plants/arisaema-triphyllum/",
+          "text": "Fruit.",
+          "detail": "fruit"
         },
         {
           "type": "link",
-          "title": "Great Blue Heron life history · Cornell Lab",
-          "url": "https://www.allaboutbirds.org/guide/Great_Blue_Heron/lifehistory"
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/arisaema-triphyllum/"
+        }
+      ]
+    },
+    "Japanese toad": {
+      "scientific_name": "Bufo japonicus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "japanese-toad-portrait.jpg",
+          "credit": "Yasunori Koide",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Bufo_japonicus_DSCN9873.jpg",
+          "text": "Japanese toad.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Japanese woods, gardens, and other terrestrial settings near still breeding water."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Raised glands sit behind the eyes and the skin is warty. Adults live mainly on land and return to water to breed."
+        },
+        {
+          "type": "text",
+          "title": "In FrogExplorer",
+          "text": "A playable amphibian. Its native habitat is described above."
+        },
+        {
+          "type": "link",
+          "title": "American Museum of Natural History",
+          "url": "https://amphibiansoftheworld.amnh.org/Amphibia/Anura/Bufonidae/Bufo/Bufo-japonicus"
+        }
+      ]
+    },
+    "Large-leaf pondweed": {
+      "scientific_name": "Potamogeton amplifolius",
+      "content": [
+        {
+          "type": "photo",
+          "file": "large-leaf-pondweed-foliage-7b2061c.jpg",
+          "credit": "Joseph Aubert",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/310940933",
+          "text": "Broad curved leaves with strong veins.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Freshwater lakes and slow rivers with soft sediment."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Large submerged leaves are curved and strongly veined. Some stems also make dense, firmer floating leaves and short flower spikes above the surface."
+        },
+        {
+          "type": "photo",
+          "file": "large-leaf-pondweed-fruit.jpg",
+          "credit": "naturalist charlie",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/7825307",
+          "text": "Fruits, seeds or spore structures of large-leaf pondweed.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Go Botany",
+          "url": "https://gobotany.nativeplanttrust.org/species/potamogeton/amplifolius/"
+        }
+      ]
+    },
+    "Lowbush blueberry": {
+      "scientific_name": "Vaccinium angustifolium",
+      "content": [
+        {
+          "type": "photo",
+          "file": "lowbush-blueberry-foliage.jpg",
+          "credit": "Leonora (Ellie) Enking from East Preston, United Kingdom",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lowbush_Blueberry_plants_(3711203034).jpg",
+          "text": "Foliage of lowbush blueberry.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Sunny, acidic sandy woods, rocky clearings, and open barrens."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Low stems bear small, finely toothed leaves. White or pinkish bell-shaped flowers develop into blue berries with a pale waxy bloom."
+        },
+        {
+          "type": "photo",
+          "file": "lowbush-blueberry-flower.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Vaccinium_angustifolium_15-p.bot-vacci.angus-15.jpg",
+          "text": "Flowers or flowering structures of lowbush blueberry.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "lowbush-blueberry-fruit.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Vaccinium_angustifolium_15-p.bot-vacci.angus-36.jpg",
+          "text": "Fruits, seeds or spore structures of lowbush blueberry.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/vaccinium-angustifolium/"
+        }
+      ]
+    },
+    "Luna moth": {
+      "scientific_name": "Actias luna",
+      "content": [
+        {
+          "type": "photo",
+          "file": "luna-moth-portrait.jpg",
+          "credit": "David notMD",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Actias_luna-male.jpg",
+          "text": "Luna moth.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Deciduous and mixed woods with suitable caterpillar host trees."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Pale green wings have eyespots and long curved hindwing tails. Adults do not feed and are generally active at night."
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Actias_luna/"
         }
       ]
     },
@@ -164,7 +1912,12 @@
         },
         {
           "type": "text",
-          "title": "How to recognize it",
+          "title": "Habitat",
+          "text": "Ponds, marshes, rivers, and other wetlands, especially where shallow water is easy to reach."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
           "text": "The familiar adult male has a glossy green head and yellow bill. The female is mottled brown. Look for a blue wing patch edged in white on both."
         },
         {
@@ -176,90 +1929,268 @@
           "type": "link",
           "title": "Mallard identification · Cornell Lab",
           "url": "https://www.allaboutbirds.org/guide/Mallard/id"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Life history",
+          "url": "https://www.allaboutbirds.org/guide/Mallard/lifehistory"
         }
       ]
     },
-    "Canada goose": {
-      "scientific_name": "Branta canadensis",
+    "Marsh marigold": {
+      "scientific_name": "Caltha palustris",
       "content": [
         {
           "type": "photo",
-          "file": "canada-goose.jpg",
-          "text": "A Canada goose showing its white cheek patch.",
-          "credit": "Ryan Hagerty / USFWS",
+          "file": "marsh-marigold-foliage.jpg",
+          "credit": "Jasper33",
           "license": "Public domain",
-          "url": "https://www.fws.gov/media/canada-goose-11"
+          "url": "https://commons.wikimedia.org/wiki/File:Caltha_palustris_plant.JPG",
+          "text": "Foliage of marsh marigold.",
+          "detail": "foliage"
         },
         {
           "type": "text",
-          "title": "How to recognize it",
-          "text": "The long black neck ends in a black head with a bright white patch that runs under the chin."
+          "title": "Habitat",
+          "text": "Spring seepages, swamps, and saturated streambanks."
         },
         {
           "type": "text",
-          "title": "Where to look",
-          "text": "Check grassy areas beside lakes and ponds for grazing geese. In flight, a flock often forms a V."
+          "title": "Identification",
+          "text": "Glossy rounded leaves have a heart-shaped base. The bright yellow spring flowers open above the mud, and several pointed seed pods develop from each flower."
+        },
+        {
+          "type": "photo",
+          "file": "marsh-marigold-flower.jpg",
+          "credit": "H. Zell",
+          "license": "CC BY-SA 3.0",
+          "url": "https://plants.ces.ncsu.edu/plants/caltha-palustris/",
+          "text": "Flower.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "marsh-marigold-fruit.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Caltha_palustris_15-p.bot-caltha.pal-007.jpg",
+          "text": "Fruits, seeds or spore structures of marsh marigold.",
+          "detail": "fruit"
         },
         {
           "type": "link",
-          "title": "Canada Goose identification · Cornell Lab",
-          "url": "https://www.allaboutbirds.org/guide/Canada_Goose/id/"
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/caltha-palustris/"
         }
       ]
     },
-    "Broadleaf cattail": {
-      "scientific_name": "Typha latifolia",
+    "Mayapple": {
+      "scientific_name": "Podophyllum peltatum",
       "content": [
         {
           "type": "photo",
-          "file": "broadleaf-cattail.jpg",
-          "text": "A broadleaf cattail spike at Lake Noquebay Sedge Meadow, Wisconsin.",
-          "credit": "wackybadger",
-          "license": "CC BY-SA 2.0 · resized",
-          "url": "https://commons.wikimedia.org/wiki/File:Broad-leaved_Cattail_(Typha_latifolia).jpg"
+          "file": "mayapple-foliage.jpg",
+          "credit": "Stacy Hodes",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/",
+          "text": "Leaves Close-up (Great Smoky Mountains, NC).",
+          "detail": "foliage"
         },
         {
           "type": "text",
-          "title": "How to recognize it",
-          "text": "Look for long, flat leaves and a dense brown cylinder at the top of the stem. That cylinder holds many tiny flowers that produce seeds."
+          "title": "Habitat",
+          "text": "Rich, shaded deciduous woods and moist forest edges."
         },
         {
           "type": "text",
-          "title": "Where to look",
-          "text": "Cattails form stands on wet banks and in shallows. Underground stems spread through the mud and send up new shoots."
+          "title": "Identification",
+          "text": "Large umbrella-like leaves spread over spring colonies. A flowering shoot usually has two leaves with one white flower hanging in the fork."
+        },
+        {
+          "type": "photo",
+          "file": "mayapple-flower.jpg",
+          "credit": "Cathy Dewitt",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/",
+          "text": "Flower Close-up (Warren County, NC).",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "mayapple-fruit.jpg",
+          "credit": "Cathy Dewitt",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/",
+          "text": "Fruit (Warren County,NC)-April.",
+          "detail": "fruit"
         },
         {
           "type": "link",
-          "title": "Broadleaf cattail species review · USDA Forest Service",
-          "url": "https://research.fs.usda.gov/feis/species-reviews/typlat"
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/"
         }
       ]
     },
-    "Pickerelweed": {
-      "scientific_name": "Pontederia cordata",
+    "Monarch butterfly": {
+      "scientific_name": "Danaus plexippus",
       "content": [
         {
           "type": "photo",
-          "file": "pickerelweed.jpg",
-          "text": "Pickerelweed with upright flower spikes.",
-          "credit": "Krzysztof Ziarnek, Kenraiz",
-          "license": "CC BY-SA 4.0 · resized",
-          "url": "https://commons.wikimedia.org/wiki/File:Pontederia_cordata_kz01.jpg"
+          "file": "monarch-butterfly-portrait.jpg",
+          "credit": "Thomas Bresson",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:ComputerHotline_-_Danaus_plexippus_(by)_(3).jpg",
+          "text": "Monarch butterfly.",
+          "detail": "portrait"
         },
         {
           "type": "text",
-          "title": "How to recognize it",
-          "text": "Many tiny blue-violet flowers cluster on an upright spike. Look for glossy leaves held above the surface on separate stalks."
+          "title": "Habitat",
+          "text": "Open fields, roadsides, and sunny edges with nectar plants and milkweeds."
         },
         {
           "type": "text",
-          "title": "Where to look",
-          "text": "Check shallow pond edges and marshes. The stems stay rooted in the mud and waterfowl eat the seeds."
+          "title": "Identification",
+          "text": "Orange wings have black veins and white spots along their margins. Caterpillars feed on milkweeds, and many eastern adults migrate to central Mexico."
         },
         {
           "type": "link",
-          "title": "Pickerelweed fact sheet · USDA NRCS",
-          "url": "https://plants.sc.egov.usda.gov/DocumentLibrary/factsheet/pdf/fs_poco14.pdf"
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Danaus_plexippus/"
+        }
+      ]
+    },
+    "Montane brown frog": {
+      "scientific_name": "Rana ornativentris",
+      "content": [
+        {
+          "type": "photo",
+          "file": "montane-brown-frog-portrait.jpg",
+          "credit": "Aomorikuma",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Raninae_Rana_R_ornativentris_Montane_brown_frog.jpg",
+          "text": "Montane brown frog.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Japanese hill and mountain forests. Breeding takes place in shallow standing water such as woodland pools and flooded fields."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A brown frog with a dark mask behind the eye and folds down the back. Egg masses are laid in water in late winter or spring."
+        },
+        {
+          "type": "text",
+          "title": "In FrogExplorer",
+          "text": "A playable amphibian. Its native habitat is described above."
+        },
+        {
+          "type": "link",
+          "title": "Forestry and Forest Products Research Institute",
+          "url": "https://www.ffpri.go.jp/tmk/en/visit/garden-highlights/amphibian-reptiles/montane-brown-frog.html"
+        }
+      ]
+    },
+    "Muskrat": {
+      "scientific_name": "Ondatra zibethicus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "muskrat-portrait.jpg",
+          "credit": "D. Gordon E. Robertson",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Muskrat_swimming_Ottawa.jpg",
+          "text": "Muskrat.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Ponds, marshes, and slow waterways with abundant aquatic plants."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A swimming muskrat has a narrow, flattened tail rather than a broad paddle. Large hind tracks and a fine tail drag may appear in mud."
+        },
+        {
+          "type": "text",
+          "title": "Tracks and scat",
+          "text": "The hind feet leave longer prints than the front feet. Tracks and a narrow tail drag can appear together in shoreline mud. Droppings can collect on logs or rocks at the water’s edge."
+        },
+        {
+          "type": "photo",
+          "file": "muskrat-track.jpg",
+          "credit": "USFWS Mountain-Prairie",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Muskrat_Track_on_Seedskadee_NWR_(22390461655).jpg",
+          "text": "A track example attributed to muskrat in the source.",
+          "detail": "track"
+        },
+        {
+          "type": "photo",
+          "file": "muskrat-scat.jpg",
+          "credit": "tsgeorge",
+          "license": "CC0 1.0",
+          "url": "https://www.inaturalist.org/observations/95592887",
+          "text": "A scat example attributed to muskrat in the source.",
+          "detail": "scat"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation field guide",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/muskrat"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Mammal tracks",
+          "url": "https://mdc.mo.gov/wildlife/wildlife-facts/mammal-facts/mammal-tracks"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Tracks and scat guide",
+          "url": "https://extapps.dec.ny.gov/docs/administration_pdf/1019c4ksurvwinter.pdf#page=6"
+        }
+      ]
+    },
+    "New England aster": {
+      "scientific_name": "Symphyotrichum novae-angliae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "new-england-aster-foliage.jpg",
+          "credit": "Susan Strine",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/symphyotrichum-novae-angliae/",
+          "text": "Symphyotrichum novae-angliae - Leaves in the fall in Moore County.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Sunny moist meadows, streambanks, and open roadsides."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Hairy stems carry narrow leaves that clasp their bases. Late-season flower heads have many purple rays around yellow disks."
+        },
+        {
+          "type": "photo",
+          "file": "new-england-aster-flower.jpg",
+          "credit": "Caumasee",
+          "license": "CC BY-SA 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/symphyotrichum-novae-angliae/",
+          "text": "Symphyotrichum novae-angliae flowers.",
+          "detail": "flower"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/symphyotrichum-novae-angliae/"
         }
       ]
     },
@@ -276,18 +2207,1730 @@
         },
         {
           "type": "text",
-          "title": "How to recognize it",
-          "text": "Look for sword-shaped leaves and blue-violet flowers. Each flower has three outer parts that spread or droop and three inner parts that stand upright."
+          "title": "Habitat",
+          "text": "This iris grows on wet pond shores and in marshy ground. Its showy flowers appear in late spring and early summer."
         },
         {
           "type": "text",
-          "title": "Where to look",
-          "text": "This iris grows on wet pond shores and in marshy ground. Its showy flowers appear in late spring and early summer."
+          "title": "Identification",
+          "text": "Look for sword-shaped leaves and blue-violet flowers. Each flower has three outer parts that spread or droop and three inner parts that stand upright."
+        },
+        {
+          "type": "photo",
+          "file": "northern-blue-flag-foliage-a52598d.jpg",
+          "credit": "Hungry-Sarracenia Photo",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/287078290",
+          "text": "The upright leaves fan out from the base.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "northern-blue-flag-flower.jpg",
+          "credit": "Danielle Langlois",
+          "license": "CC BY-SA 3.0",
+          "url": "https://plants.ces.ncsu.edu/plants/iris-versicolor/",
+          "text": "Flower detail.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "northern-blue-flag-fruit.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Iris_versicolor_15-p.bot-iris.versi-01.jpg",
+          "text": "Fruits, seeds or spore structures of northern blue flag.",
+          "detail": "fruit"
         },
         {
           "type": "link",
           "title": "Northern blue flag · NC State Extension",
           "url": "https://plants.ces.ncsu.edu/plants/iris-versicolor/"
+        }
+      ]
+    },
+    "Northern spicebush": {
+      "scientific_name": "Lindera benzoin",
+      "content": [
+        {
+          "type": "photo",
+          "file": "northern-spicebush-foliage.jpg",
+          "credit": "rockerBOO",
+          "license": "CC BY-SA 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/lindera-benzoin/",
+          "text": "Leaves.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Moist deciduous understory, ravines, and streambanks."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Small yellow flowers open before the leaves. The twigs and leaves are aromatic when crushed, and female shrubs can carry glossy red fruits in late summer."
+        },
+        {
+          "type": "photo",
+          "file": "northern-spicebush-bark-fa2ba0e.jpg",
+          "credit": "Cabarrusco Hope Duckworth",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/lindera-benzoin/",
+          "text": "Bark and buds on a young twig.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "northern-spicebush-fruit.jpg",
+          "credit": "Hope Duckworth",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/lindera-benzoin/",
+          "text": "Fruit up close.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/lindera-benzoin/"
+        }
+      ]
+    },
+    "Northern water-plantain": {
+      "scientific_name": "Alisma triviale",
+      "content": [
+        {
+          "type": "photo",
+          "file": "northern-water-plantain-foliage.jpg",
+          "credit": "Tom Scavo",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/393454929",
+          "text": "Foliage of northern water-plantain.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Mudflats, marshes, and shallow freshwater shores."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Basal leaves have several strong veins. The airy branched flower stalk carries small pale three-petaled flowers and later rings of tiny fruits."
+        },
+        {
+          "type": "photo",
+          "file": "northern-water-plantain-flower.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Alisma_triviale_15-p.bot-alismal.triv-01.jpg",
+          "text": "An airy flower stalk above basal leaves.",
+          "detail": "flower"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Go Botany",
+          "url": "https://gobotany.nativeplanttrust.org/species/alisma/triviale/"
+        }
+      ]
+    },
+    "Northern white cedar": {
+      "scientific_name": "Thuja occidentalis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "northern-white-cedar-foliage-72c9bb2.jpg",
+          "credit": "Cathy Dewitt",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/thuja-occidentalis/",
+          "text": "Flattened sprays of scale leaves.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Cool swamps, lakeshores, and rocky limestone ledges."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Flattened sprays carry overlapping scale leaves. The slender cones have only a few pairs of scales, and the reddish bark separates in fibrous strips."
+        },
+        {
+          "type": "photo",
+          "file": "northern-white-cedar-bark.jpg",
+          "credit": "MONGO",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Eastern_Arborvitae_(Thuja_occidentalis)_bark_and_foliage.jpg",
+          "text": "Bark of northern white cedar.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "northern-white-cedar-fruit-8d5a83a.jpg",
+          "credit": "Terry.grignon",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Thuja_occidentalis_with_last_years_cones.jpg",
+          "text": "Open seed cones on a foliage spray.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/thuja-occidentalis/"
+        }
+      ]
+    },
+    "Oyster mushroom": {
+      "scientific_name": "Pleurotus ostreatus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "oyster-mushroom-portrait.jpg",
+          "credit": "voir ci-dessous / see below",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pleurotus_ostreatus_JPG7.jpg",
+          "text": "Oyster mushroom.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Dead or dying deciduous wood in shaded woods and other damp places."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Overlapping shell-shaped caps often grow in shelves. Pale gills run down toward a short side stem or directly to the attachment."
+        },
+        {
+          "type": "link",
+          "title": "MushroomExpert species account",
+          "url": "https://www.mushroomexpert.com/pleurotus_ostreatus.html"
+        }
+      ]
+    },
+    "Painted turtle": {
+      "scientific_name": "Chrysemys picta",
+      "content": [
+        {
+          "type": "photo",
+          "file": "painted-turtle.jpg",
+          "text": "An eastern painted turtle underwater.",
+          "credit": "Ryan Hagerty / USFWS",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/eastern-painted-turtle-1"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look for painted turtles on logs and stumps in ponds, marshes, and lakes. They often bask together and slip into the water when disturbed."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for stripes on the neck and red markings along the edge of the dark shell."
+        },
+        {
+          "type": "link",
+          "title": "Turtles of New York State · NYSDEC",
+          "url": "https://extapps.dec.ny.gov/docs/administration_pdf/turtles2.pdf#page=2"
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Chrysemys_picta/"
+        }
+      ]
+    },
+    "Paper birch": {
+      "scientific_name": "Betula papyrifera",
+      "content": [
+        {
+          "type": "photo",
+          "file": "paper-birch-foliage.jpg",
+          "credit": "Krzysztof Ziarnek, Kenraiz",
+          "license": "CC BY-SA 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/betula-papyrifera/",
+          "text": "Foliage of paper birch.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Cool northern woods, openings, and disturbed ground with plenty of light."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "White bark peels in papery sheets and carries dark horizontal marks. The doubly toothed leaves turn yellow, and mature catkins release small winged nutlets."
+        },
+        {
+          "type": "photo",
+          "file": "paper-birch-bark.jpg",
+          "credit": "InAweofGod'sCreation",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/betula-papyrifera/",
+          "text": "Bark of paper birch.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "paper-birch-fruit.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Betula_papyrifera_15-p.bot-bet.papyr-025.jpg",
+          "text": "Winged nutlets from a mature paper birch catkin.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "paper-birch-seed.jpg",
+          "credit": "Babij",
+          "license": "CC BY-SA 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/betula-papyrifera/",
+          "text": "Seed detail of paper birch.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/betula-papyrifera/"
+        }
+      ]
+    },
+    "Partridgeberry": {
+      "scientific_name": "Mitchella repens",
+      "content": [
+        {
+          "type": "photo",
+          "file": "partridgeberry-foliage.jpg",
+          "credit": "Sesamehoneytart",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Mitchella_repens_Partridge_berry_Norfolk_Connecticut_05112019.jpg",
+          "text": "Foliage of partridgeberry.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Shaded forest floors and mossy banks, often beneath evergreens."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Trailing stems have opposite evergreen leaves. Paired tubular flowers share an ovary and produce one red fruit with two visible scars."
+        },
+        {
+          "type": "photo",
+          "file": "partridgeberry-flower.jpg",
+          "credit": "Jason Hollinger",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/mitchella-repens/",
+          "text": "Mitchella repens blooms.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "partridgeberry-fruit.jpg",
+          "credit": "Joshua Mayer",
+          "license": "CC BY-SA 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/mitchella-repens/",
+          "text": "Mitchella repens groundcover with berries.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/mitchella-repens/"
+        }
+      ]
+    },
+    "Pear-shaped puffball": {
+      "scientific_name": "Apioperdon pyriforme",
+      "content": [
+        {
+          "type": "photo",
+          "file": "pear-shaped-puffball-portrait.jpg",
+          "credit": "Sasata",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lycoperdon_pyriforme_Sasata_scale.jpg",
+          "text": "Pear-shaped puffball.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Rotting wood and buried woody debris, often in clusters."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Small pear-shaped bodies mature from pale to brownish. A pore opens at the top and releases a puff of spores when the body is disturbed."
+        },
+        {
+          "type": "link",
+          "title": "MushroomExpert species account",
+          "url": "https://www.mushroomexpert.com/lycoperdon_pyriforme.html"
+        }
+      ]
+    },
+    "Pennsylvania sedge": {
+      "scientific_name": "Carex pensylvanica",
+      "content": [
+        {
+          "type": "photo",
+          "file": "pennsylvania-sedge-foliage.jpg",
+          "credit": "Kenraiz",
+          "license": "CC BY-SA 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/carex-pensylvanica/",
+          "text": "Carex pensylvanica Summer foliage.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Dry to moderately moist woodland slopes and open oak woods."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Fine, arching leaves form soft carpets as underground runners spread. The small flower spikes sit near the tips of short spring stems."
+        },
+        {
+          "type": "photo",
+          "file": "pennsylvania-sedge-fruit.jpg",
+          "credit": "Tom Scavo",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/163189280",
+          "text": "Close view of a fruiting spike.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/carex-pensylvanica/"
+        }
+      ]
+    },
+    "Pickerelweed": {
+      "scientific_name": "Pontederia cordata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "pickerelweed.jpg",
+          "text": "Pickerelweed with upright flower spikes.",
+          "credit": "Krzysztof Ziarnek, Kenraiz",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Pontederia_cordata_kz01.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Check shallow pond edges and marshes. The stems stay rooted in the mud and waterfowl eat the seeds."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Many tiny blue-violet flowers cluster on an upright spike. Look for glossy leaves held above the surface on separate stalks."
+        },
+        {
+          "type": "photo",
+          "file": "pickerelweed-foliage.jpg",
+          "credit": "Susan Strine",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/pontederia-cordata/",
+          "text": "Flowers and leaves in summer in Moore County.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "pickerelweed-flower.jpg",
+          "credit": "Susan Strine",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/pontederia-cordata/",
+          "text": "Flower in summer in Moore County.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "pickerelweed-fruit.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pontederia_cordata_15-p.bot-pont.cord-07.jpg",
+          "text": "Magnified reproductive structures.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "Pickerelweed fact sheet · USDA NRCS",
+          "url": "https://plants.sc.egov.usda.gov/DocumentLibrary/factsheet/pdf/fs_poco14.pdf"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/pontederia-cordata/"
+        }
+      ]
+    },
+    "Pill bug": {
+      "scientific_name": "Armadillidiidae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "pill-bug-portrait.jpg",
+          "credit": "Xeroporcellio",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Armadillidium_vulgare_male.jpg",
+          "text": "Example shown: Armadillidium vulgare, one member of this group.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Humid leaf litter, rotting wood, and sheltered places under stones."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "This terrestrial isopod is a crustacean with seven pairs of walking legs as an adult. A pill bug can curl into a tight ball."
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Armadillidium_vulgare/"
+        }
+      ]
+    },
+    "Purple pitcher plant": {
+      "scientific_name": "Sarracenia purpurea",
+      "content": [
+        {
+          "type": "photo",
+          "file": "purple-pitcher-plant-foliage-ee5eed6.jpg",
+          "credit": "Aaron Carlson from Menomonie, WI, USA",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Purple_Pitcher_Plant_(Sarracenia_purpurea)_(7515421274).jpg",
+          "text": "Open, red-veined pitchers growing among moss.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open, acidic peatlands and sphagnum mats around bog pools."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Low rosettes carry hollow, red-veined pitchers with an open mouth and an upright hood. Rain collects inside, and trapped small animals provide nutrients."
+        },
+        {
+          "type": "photo",
+          "file": "purple-pitcher-plant-flower.jpg",
+          "credit": "Aaron Carlson",
+          "license": "CC BY-SA 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/sarracenia-purpurea/",
+          "text": "Sarracenia purpurea.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "purple-pitcher-plant-fruit.jpg",
+          "credit": "User:Carstor",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Sarracenia_purpurea_dry_fruit.jpg",
+          "text": "Fruits, seeds or spore structures of purple pitcher plant.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "US Forest Service species review",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/sarpur"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Moss Lake Preserve",
+          "url": "https://dec.ny.gov/things-to-do/watchable-wildlife/sites/moss-lake-preserve"
+        }
+      ]
+    },
+    "Red maple": {
+      "scientific_name": "Acer rubrum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "red-maple-foliage.jpg",
+          "credit": "Cathy DeWitt",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/acer-rubrum/",
+          "text": "Emerging leaves with buds.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Swamps and stream banks as well as upland woods. It tolerates a wide range of soils."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Opposite leaves usually have three main lobes and toothed edges. Clusters of early red flowers develop into paired winged fruits that ripen in spring."
+        },
+        {
+          "type": "photo",
+          "file": "red-maple-bark.jpg",
+          "credit": "Amanda Munoz",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/acer-rubrum/",
+          "text": "Trunk.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "red-maple-fruit.jpg",
+          "credit": "Carol Jacobs-Carre",
+          "license": "CC BY-SA 3.0",
+          "url": "https://plants.ces.ncsu.edu/plants/acer-rubrum/",
+          "text": "Double-winged samaras have a red color.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/acer-rubrum/"
+        }
+      ]
+    },
+    "Red-eyed tree frog": {
+      "scientific_name": "Agalychnis callidryas",
+      "content": [
+        {
+          "type": "photo",
+          "file": "red-eyed-tree-frog-portrait.jpg",
+          "credit": "Red-eyed Tree Frog (Agalychnis callidryas) 3.jpg : Geoff Gallice from Gainesville, FL, USA derivative work: B kimmel",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Red-eyed_Tree_Frog_(Agalychnis_callidryas)_1.png",
+          "text": "Red-eyed tree frog.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Humid tropical forests from Mexico through Central America into northwestern South America. It breeds around pools and other standing water."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Red eyes, orange feet, and blue or yellow flank markings stand out when it is active. Eggs are laid on leaves over water, and hatchlings drop in."
+        },
+        {
+          "type": "text",
+          "title": "In FrogExplorer",
+          "text": "A playable amphibian. Its native habitat is described above."
+        },
+        {
+          "type": "link",
+          "title": "Smithsonian National Zoo species profile",
+          "url": "https://nationalzoo.si.edu/animals/red-eyed-tree-frog"
+        }
+      ]
+    },
+    "Red-osier dogwood": {
+      "scientific_name": "Cornus sericea",
+      "content": [
+        {
+          "type": "photo",
+          "file": "red-osier-dogwood-foliage.jpg",
+          "credit": "Sulfur at en.wikipedia",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Red_Osier_Dogwood.jpg",
+          "text": "Foliage of red-osier dogwood.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Wet thickets, shorelines, and floodplain margins."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Bright red young stems stand out after leaf fall. Opposite leaves show veins that curve toward the tip, and flat flower clusters develop pale fruits."
+        },
+        {
+          "type": "photo",
+          "file": "red-osier-dogwood-bark.jpg",
+          "credit": "Matt Lavin",
+          "license": "CC BY-SA 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/cornus-sericea/",
+          "text": "Cornus servicea red bark, opposite leaves, lenticels.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "red-osier-dogwood-fruit.jpg",
+          "credit": "Ron Clausen",
+          "license": "CC BY-SA 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/cornus-sericea/",
+          "text": "White berries.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/cornus-sericea/"
+        }
+      ]
+    },
+    "Scouring rush": {
+      "scientific_name": "Equisetum hyemale",
+      "content": [
+        {
+          "type": "photo",
+          "file": "scouring-rush-foliage.jpg",
+          "credit": "Sten Porse",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Equisetum-hyemale-leaves.jpg",
+          "text": "The true leaves form a narrow sheath around the joint of a ridged stem.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Moist sandy or gravelly banks, wet woods, and stream margins."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Jointed evergreen stems are rough with silica and carry dark bands at the joints. Small terminal cones release spores."
+        },
+        {
+          "type": "photo",
+          "file": "scouring-rush-flower-dfd6a92.jpg",
+          "credit": "Kenraiz = Krzysztof Ziarnek",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Equisetum_hyemale_kz2.jpg",
+          "text": "Spore cone at the tip of a fertile stem.",
+          "detail": "flower"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Go Botany",
+          "url": "https://gobotany.nativeplanttrust.org/species/equisetum/hyemale/"
+        }
+      ]
+    },
+    "Sensitive fern": {
+      "scientific_name": "Onoclea sensibilis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "sensitive-fern-foliage.jpg",
+          "credit": "Tom Potterfield",
+          "license": "CC BY-SA 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/onoclea-sensibilis/",
+          "text": "Fronds.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Wet woods, open swamps, and damp meadows."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Broad wavy green fronds spread through wet soil. Separate fertile fronds have beadlike segments that persist after the leafy fronds die back."
+        },
+        {
+          "type": "photo",
+          "file": "sensitive-fern-fruit.jpg",
+          "credit": "peganum",
+          "license": "CC BY-SA 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/onoclea-sensibilis/",
+          "text": "Fertile fronds with beadlike segments that enclose the spore cases.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/onoclea-sensibilis/"
+        }
+      ]
+    },
+    "Shagbark hickory": {
+      "scientific_name": "Carya ovata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "shagbark-hickory-foliage.jpg",
+          "credit": "Plant Image Library",
+          "license": "CC BY-SA 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/carya-ovata/",
+          "text": "Leaves in May.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Well-drained upland woods, slopes, and rich forest edges."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Long bark plates curl away from mature trunks. Most leaves have five leaflets, and the thick green fruit husk splits into four sections around the nut."
+        },
+        {
+          "type": "photo",
+          "file": "shagbark-hickory-bark.jpg",
+          "credit": "Famartin",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2021-03-03_10_34_58_Shagbark_Hickory_trunk_within_the_woodlands_along_the_West_Branch_Shabakunk_Creek_in_Ewing_Township,_Mercer_County,_New_Jersey.jpg",
+          "text": "Bark of shagbark hickory.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "shagbark-hickory-fruit-d00aa0d.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Carya_ovata_15-p.bot-carya.ovata-012.jpg",
+          "text": "Hickory fruit with its thick husk.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "shagbark-hickory-seed-a8a5d04.jpg",
+          "credit": "Peter Dziuk",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Carya_ovata_mature_fruit.jpg",
+          "text": "A mature fruit with the husk split around the nut.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/carya-ovata/"
+        }
+      ]
+    },
+    "Skunk cabbage": {
+      "scientific_name": "Symplocarpus foetidus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "skunk-cabbage-foliage.jpg",
+          "credit": "Derek Ramsey",
+          "license": "CC BY-SA 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/symplocarpus-foetidus/",
+          "text": "Foliage.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Wet woods, seepages, and muddy stream edges."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A mottled hood surrounds the early flower head. The plant can produce heat while it blooms, and large leaves unfold later."
+        },
+        {
+          "type": "photo",
+          "file": "skunk-cabbage-flower.jpg",
+          "credit": "R. A. Nonemacher",
+          "license": "CC BY-SA 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/symplocarpus-foetidus/",
+          "text": "First flower in spring.",
+          "detail": "flower"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/symplocarpus-foetidus/"
+        }
+      ]
+    },
+    "Softstem bulrush": {
+      "scientific_name": "Schoenoplectus tabernaemontani",
+      "content": [
+        {
+          "type": "photo",
+          "file": "softstem-bulrush-foliage.jpg",
+          "credit": "Amy MacPherson",
+          "license": "CC BY-SA 4.0",
+          "url": "https://www.inaturalist.org/observations/315633127",
+          "text": "Foliage of softstem bulrush.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Shallow marshes, ponds, and sheltered lake edges."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Rounded, compressible stems carry a branching cluster of brown spikelets near the tip. Leaf blades are often reduced to short sheaths."
+        },
+        {
+          "type": "photo",
+          "file": "softstem-bulrush-flower.jpg",
+          "credit": "Matt Lavin from Bozeman, Montana, USA",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Schoenoplectus_tabernaemontani_(Scirpus_validus)_(6134149275).jpg",
+          "text": "Flowers or flowering structures of softstem bulrush.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "softstem-bulrush-fruit.jpg",
+          "credit": "Stefan.lefnaer",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Schoenoplectus_tabernaemontani_sl21.jpg",
+          "text": "Close view of individual bulrush fruits.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Go Botany",
+          "url": "https://gobotany.nativeplanttrust.org/species/schoenoplectus/tabernaemontani/"
+        }
+      ]
+    },
+    "Spatterdock": {
+      "scientific_name": "Nuphar variegata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "spatterdock-foliage.jpg",
+          "credit": "Kallum McDonald",
+          "license": "CC0 1.0",
+          "url": "https://www.inaturalist.org/observations/229548353",
+          "text": "Foliage of spatterdock.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Still or slow freshwater in ponds, sheltered bays, and marshes."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Floating leaves have a deep basal notch. Rounded yellow flowers rise above the water, with thick sepals surrounding the inner flower parts."
+        },
+        {
+          "type": "photo",
+          "file": "spatterdock-flower.jpg",
+          "credit": "Jomegat",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Nuphar_variegata.jpg",
+          "text": "Flowers or flowering structures of spatterdock.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "spatterdock-fruit.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Nuphar_variegata_15-p.bot-nuphar.vari-024.jpg",
+          "text": "Cross-section of a fruit showing the seeds inside.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Go Botany",
+          "url": "https://gobotany.nativeplanttrust.org/species/nuphar/variegata/"
+        }
+      ]
+    },
+    "Sphagnum moss": {
+      "scientific_name": "Sphagnum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "sphagnum-moss-portrait.jpg",
+          "credit": "James K. Lindsey",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Sphagnum.palustre.-.lindsey.jpg",
+          "text": "Example shown: Sphagnum palustre, one peat moss species. The clustered shoot tips form small heads.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Acidic bogs and other persistently wet peatlands. Different species favor hummock tops or hollows."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The shoot tips form compact, starry heads. Water-holding cells help the mat stay damp, and older growth contributes to peat."
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Moss Lake Preserve",
+          "url": "https://dec.ny.gov/things-to-do/watchable-wildlife/sites/moss-lake-preserve"
+        }
+      ]
+    },
+    "Spotted jewelweed": {
+      "scientific_name": "Impatiens capensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "spotted-jewelweed-foliage.jpg",
+          "credit": "K. Andre",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/impatiens-capensis/",
+          "text": "Leaves.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Damp, shaded banks, ditches, and openings in wet woods."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Orange flowers hang from slender stalks, with red speckling and a curved nectar spur. Ripe capsules spring open and scatter their seeds."
+        },
+        {
+          "type": "photo",
+          "file": "spotted-jewelweed-flower.jpg",
+          "credit": "K. Andre",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/impatiens-capensis/",
+          "text": "Flowers in Cabarrus Co, NC.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "spotted-jewelweed-fruit-e21029f.jpg",
+          "credit": "Sandy Wolkenberg",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/92517200",
+          "text": "The slender seed capsule below an orange flower.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/impatiens-capensis/"
+        }
+      ]
+    },
+    "Spotted salamander": {
+      "scientific_name": "Ambystoma maculatum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "spotted-salamander-portrait.jpg",
+          "credit": "D. Gordon E. Robertson",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Spotted_Salamander,_Cantley,_Quebec.jpg",
+          "text": "Spotted salamander.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Moist deciduous forest with fish-free seasonal pools for breeding."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Two irregular rows of yellow or orange spots run down a dark body. Adults spend much of the year under cover and migrate to pools on wet spring nights."
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Ambystoma_maculatum/"
+        }
+      ]
+    },
+    "Sugar maple": {
+      "scientific_name": "Acer saccharum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "sugar-maple-foliage.jpg",
+          "credit": "Virens (Latin for greening)",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/acer-saccharum/",
+          "text": "Foliage of sugar maple.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Rich, well-drained woods and slopes, often with beech or basswood."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Leaves usually have five lobes separated by rounded sinuses. The paired winged fruits mature in fall, and older trunks develop long, irregular bark plates."
+        },
+        {
+          "type": "photo",
+          "file": "sugar-maple-bark.jpg",
+          "credit": "Derek Ramsey",
+          "license": "CC BY-SA 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/acer-saccharum/",
+          "text": "Base of trunk and bark.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "sugar-maple-fruit.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Acer_saccharum_15-p.bot-a.saccharum-006.jpg",
+          "text": "Fruits, seeds or spore structures of sugar maple.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "sugar-maple-seed.jpg",
+          "credit": "Famartin",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2023-11-08_10_07_48_Sugar_Maple_seeds_in_autumn_along_Windybush_Way_in_the_Mountainview_section_of_Ewing_Township,_Mercer_County,_New_Jersey.jpg",
+          "text": "Seed detail of sugar maple.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/acer-saccharum/"
+        }
+      ]
+    },
+    "Tulip tree": {
+      "scientific_name": "Liriodendron tulipifera",
+      "content": [
+        {
+          "type": "photo",
+          "file": "tulip-tree-foliage.jpg",
+          "credit": "Cathy Dewitt",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/liriodendron-tulipifera/",
+          "text": "Liriodendron tulipifera. Leaf (Warren County, NC).",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Deep, moist soils in sheltered valleys and rich wooded slopes."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Four-lobed leaves have a distinctive squared or notched tip. Greenish-yellow flowers have orange bands and give way to upright clusters of winged fruits."
+        },
+        {
+          "type": "photo",
+          "file": "tulip-tree-bark.jpg",
+          "credit": "The making of this document was supported by Wikimedia Polska .",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Liriodendron_tulipifera_bark_02.05.2011_p.jpg",
+          "text": "Bark of tulip tree.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "tulip-tree-fruit-713c86c.jpg",
+          "credit": "Jörg Peter",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Liriodendron_tulipifera_(frosted_fruit).jpg",
+          "text": "Several upright fruit clusters coated with frost.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "tulip-tree-seed-64d99e4.jpg",
+          "credit": "Didier Descouens",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Liriodendron_tulipifera_MHNT.BOT.2004.0.jpg",
+          "text": "Winged fruits and seeds from a botanical collection.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/liriodendron-tulipifera/"
+        }
+      ]
+    },
+    "Turkey tail": {
+      "scientific_name": "Trametes versicolor",
+      "content": [
+        {
+          "type": "photo",
+          "file": "turkey-tail-portrait.jpg",
+          "credit": "Jerzy Opioła",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Trametes_versicolor_G4_(1).JPG",
+          "text": "Turkey tail.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Dead hardwood logs, stumps, and fallen branches in wooded places."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Thin overlapping fans have bands of different colors. The underside is pale and has numerous tiny pores."
+        },
+        {
+          "type": "link",
+          "title": "MushroomExpert species account",
+          "url": "https://www.mushroomexpert.com/trametes_versicolor.html"
+        }
+      ]
+    },
+    "Tussock sedge": {
+      "scientific_name": "Carex stricta",
+      "content": [
+        {
+          "type": "photo",
+          "file": "tussock-sedge-foliage.jpg",
+          "credit": "Marj H.",
+          "license": "CC0 1.0",
+          "url": "https://www.inaturalist.org/observations/200585997",
+          "text": "Foliage of tussock sedge.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Marshes, wet meadows, and seasonally flooded shorelines."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Old stems, leaves, and roots accumulate into raised tussocks. Narrow leaves rise from the clumps, and the upright flower stems carry separate male and female spikes."
+        },
+        {
+          "type": "photo",
+          "file": "tussock-sedge-flower.jpg",
+          "credit": "Derek",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/80224227",
+          "text": "Flowers or flowering structures of tussock sedge.",
+          "detail": "flower"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Go Botany",
+          "url": "https://gobotany.nativeplanttrust.org/species/carex/stricta/"
+        }
+      ]
+    },
+    "Virginia opossum": {
+      "scientific_name": "Didelphis virginiana",
+      "content": [
+        {
+          "type": "photo",
+          "file": "virginia-opossum-portrait-7b72fdc.jpg",
+          "credit": "Mathieu Landretti",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Virginia_Opossum.jpg",
+          "text": "A Virginia opossum with a pale face, pointed muzzle, and dark, bare ears.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Woodland edges, riparian corridors, and brushy places with shelter."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A pointed pale face and mostly hairless tail are conspicuous. The hind footprint has a widely splayed, thumb-like inner toe."
+        },
+        {
+          "type": "text",
+          "title": "Tracks and scat",
+          "text": "The opposable inner hind toe points well away from the other toes. Scat is variable and is more useful alongside clear tracks."
+        },
+        {
+          "type": "photo",
+          "file": "virginia-opossum-track.jpg",
+          "credit": "Lensim at English Wikipedia . Use \"Michael Lensi\" for attribution.",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Opossum_and_vole_tracks_in_mud.JPG",
+          "text": "A track example attributed to virginia opossum in the source.",
+          "detail": "track"
+        },
+        {
+          "type": "photo",
+          "file": "virginia-opossum-scat.jpg",
+          "credit": "Nova Patch",
+          "license": "CC BY-SA 4.0",
+          "url": "https://www.inaturalist.org/observations/236844177",
+          "text": "A scat example attributed to virginia opossum in the source.",
+          "detail": "scat"
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Didelphis_virginiana/"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Mammal tracks",
+          "url": "https://mdc.mo.gov/wildlife/wildlife-facts/mammal-facts/mammal-tracks"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Tracks and scat guide",
+          "url": "https://extapps.dec.ny.gov/docs/administration_pdf/1019c4ksurvwinter.pdf#page=6"
+        }
+      ]
+    },
+    "Virile crayfish": {
+      "scientific_name": "Faxonius virilis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "virile-crayfish-portrait.jpg",
+          "credit": "D. Gordon E. Robertson",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Northern_Crayfish,_Rideau_River_1.jpg",
+          "text": "Virile crayfish.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Lakes and streams with rocks, logs, and other cover on the bottom."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults often have olive-brown bodies and blue-green claws. Like other crayfish, it can escape backward with a rapid flick of its muscular tail."
+        },
+        {
+          "type": "link",
+          "title": "USGS species profile",
+          "url": "https://nas.er.usgs.gov/queries/factsheet.aspx?SpeciesID=215"
+        }
+      ]
+    },
+    "Water stargrass": {
+      "scientific_name": "Heteranthera dubia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "water-stargrass-foliage.jpg",
+          "credit": "Stari Plativky",
+          "license": "CC0 1.0",
+          "url": "https://www.inaturalist.org/observations/130570335",
+          "text": "Foliage of water stargrass.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Submerged beds in lakes, ponds, and quiet rivers."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Narrow submerged leaves have no strong central vein. A small yellow flower with six pointed segments can open at the surface."
+        },
+        {
+          "type": "photo",
+          "file": "water-stargrass-flower.jpg",
+          "credit": "Fritzflohrreynolds",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Heteranthera_dubia_-_Grassleaf_Mudplantain.jpg",
+          "text": "Flowers or flowering structures of water stargrass.",
+          "detail": "flower"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Go Botany",
+          "url": "https://gobotany.nativeplanttrust.org/species/heteranthera/dubia/"
+        }
+      ]
+    },
+    "Water strider": {
+      "scientific_name": "Gerridae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "water-strider-portrait.jpg",
+          "credit": "Jen Beek",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Aquarius_Remigis_(62319695).jpeg",
+          "text": "Example shown: Aquarius remigis, one member of this group.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Calm pond margins, marsh pools, and wind-sheltered stream surfaces."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Long midlegs and hindlegs spread the insect's weight, and water-repellent hairs keep its feet from breaking the surface. Forelegs grasp prey."
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web",
+          "url": "https://animaldiversity.org/accounts/Aquarius_remigis/"
+        }
+      ]
+    },
+    "White oak": {
+      "scientific_name": "Quercus alba",
+      "content": [
+        {
+          "type": "photo",
+          "file": "white-oak-foliage.jpg",
+          "credit": "Wendy Cutler",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/quercus-alba/",
+          "text": "Leaves.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Dry upland woods, well-drained slopes and sunny woodland edges."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The rounded leaf lobes lack bristle tips. Pale gray bark breaks into shallow flakes, and the acorns ripen in a single growing season."
+        },
+        {
+          "type": "photo",
+          "file": "white-oak-bark.jpg",
+          "credit": "Randy Harter",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/quercus-alba/",
+          "text": "Mature Tree Trunk - Fall - Buncombe Co., NC.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "white-oak-fruit-e47d455.jpg",
+          "credit": "Dcrjsr",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Quercus_alba_2-acorn_branch.jpg",
+          "text": "Two acorns on a white oak branch.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "white-oak-seed-1b77d17.jpg",
+          "credit": "Hope Duckworth",
+          "license": "CC BY 4.0",
+          "url": "https://plants.ces.ncsu.edu/plants/quercus-alba/",
+          "text": "An acorn is a fruit enclosing one seed. This example has begun to germinate.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/quercus-alba/"
+        }
+      ]
+    },
+    "White trillium": {
+      "scientific_name": "Trillium grandiflorum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "white-trillium-foliage.jpg",
+          "credit": "James St. John",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/trillium-grandiflorum/",
+          "text": "Flower and leaves.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Rich, moist deciduous woods and shaded slopes."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Three broad leaflike bracts sit beneath a three-petaled white flower that often turns pink as it ages. Ants can carry away the seeds."
+        },
+        {
+          "type": "photo",
+          "file": "white-trillium-flower.jpg",
+          "credit": "James St. John",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/trillium-grandiflorum/",
+          "text": "Flowers.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "white-trillium-fruit-6235e2b.jpg",
+          "credit": "Judy Gallagher",
+          "license": "CC BY-SA 4.0",
+          "url": "https://www.inaturalist.org/observations/6501673",
+          "text": "The developing fruit on its stalk above the leaves.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Botanic Gardens",
+          "url": "https://cornellbotanicgardens.org/plant/white-trillium"
+        }
+      ]
+    },
+    "White-tailed deer": {
+      "scientific_name": "Odocoileus virginianus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "white-tailed-deer-portrait.jpg",
+          "credit": "USDA photo by Scott Bauer",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:White-tailed_deer.jpg",
+          "text": "White-tailed deer.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Forest edges, brush, young woodland, and openings with browse."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A startled deer often raises its tail to show the white underside. Hooves leave two main impressions, and droppings are often oval pellets."
+        },
+        {
+          "type": "text",
+          "title": "Tracks and scat",
+          "text": "Two hoof marks make a split print, often pointed in the direction of travel. Scat can form separate oval pellets or clumps, depending on diet."
+        },
+        {
+          "type": "photo",
+          "file": "white-tailed-deer-track.jpg",
+          "credit": "Famartin",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2024-02-13_09_26_40_Deer_tracks_in_fresh_snow_behind_a_house_along_Aquetong_Lane_during_a_moderate_snowstorm_in_the_Mountainview_section_of_Ewing_Township,_Mercer_County,_New_Jersey.jpg",
+          "text": "A track example attributed to white-tailed deer in the source.",
+          "detail": "track"
+        },
+        {
+          "type": "photo",
+          "file": "white-tailed-deer-scat.jpg",
+          "credit": "ShenandoahNPS",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Deer_Scat_in_the_Snow_(51861792238).jpg",
+          "text": "A scat example attributed to white-tailed deer in the source.",
+          "detail": "scat"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · White-tailed deer",
+          "url": "https://dec.ny.gov/nature/animals-fish-plants/white-tailed-deer"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Mammal tracks",
+          "url": "https://mdc.mo.gov/wildlife/wildlife-facts/mammal-facts/mammal-tracks"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Tracks and scat guide",
+          "url": "https://extapps.dec.ny.gov/docs/administration_pdf/1019c4ksurvwinter.pdf#page=6"
+        }
+      ]
+    },
+    "White’s tree frog": {
+      "scientific_name": "Pelodryas caerulea",
+      "content": [
+        {
+          "type": "photo",
+          "file": "white-s-tree-frog-portrait.jpg",
+          "credit": "LiquidGhoul",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Australia_green_tree_frog_(Litoria_caerulea)_crop.jpg",
+          "text": "White’s tree frog.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Woodlands, wetlands, and other habitats in northern and eastern Australia and southern New Guinea. It also uses buildings as shelter."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Rounded toe pads help it climb. Its stout body may be green or brownish, and older references use the names Litoria caerulea or Ranoidea caerulea."
+        },
+        {
+          "type": "text",
+          "title": "In FrogExplorer",
+          "text": "A playable amphibian. Its native habitat is described above."
+        },
+        {
+          "type": "link",
+          "title": "American Museum of Natural History",
+          "url": "https://amphibiansoftheworld.amnh.org/Amphibia/Anura/Pelodryadidae/Pelodryas/Pelodryas-caerulea"
+        }
+      ]
+    },
+    "Wild celery": {
+      "scientific_name": "Vallisneria americana",
+      "content": [
+        {
+          "type": "photo",
+          "file": "wild-celery-foliage.jpg",
+          "credit": "Shanze Yoell",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/304297853",
+          "text": "Foliage of wild celery.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Submerged shallows in lakes, slow rivers, and sheltered wetlands."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Long ribbon leaves grow from the sediment. Female flowers reach the surface on long stalks that coil afterward, drawing the developing fruit underwater."
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Go Botany",
+          "url": "https://gobotany.nativeplanttrust.org/species/vallisneria/americana/"
+        }
+      ]
+    },
+    "Wild ginger": {
+      "scientific_name": "Asarum canadense",
+      "content": [
+        {
+          "type": "photo",
+          "file": "wild-ginger-foliage.jpg",
+          "credit": "Bruce Kirchoff",
+          "license": "CC BY 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/asarum-canadense/",
+          "text": "Asarum canadense.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Shaded, moist deciduous woods with rich soil."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Pairs of broad heart-shaped leaves hide a low maroon flower near the soil. Its three pointed lobes are easiest to see by looking beneath the leaves."
+        },
+        {
+          "type": "photo",
+          "file": "wild-ginger-flower.jpg",
+          "credit": "Fritzflohrreynolds",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Asarum_canadense_-_Wild_Ginger.jpg",
+          "text": "Flowers or flowering structures of wild ginger.",
+          "detail": "flower"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/asarum-canadense/"
+        }
+      ]
+    },
+    "Wild strawberry": {
+      "scientific_name": "Fragaria virginiana",
+      "content": [
+        {
+          "type": "photo",
+          "file": "wild-strawberry-foliage.jpg",
+          "credit": "Matt Lavin from Bozeman, Montana, USA",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Fragaria_virginiana_(5069187797).jpg",
+          "text": "Foliage of wild strawberry.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Sunny openings, meadow edges, and dry to moist woodland margins."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Three toothed leaflets sit at the end of each long leaf stalk. Runners connect new plants, and the red fruit carries many tiny fruits on its surface."
+        },
+        {
+          "type": "photo",
+          "file": "wild-strawberry-flower.jpg",
+          "credit": "Matt Lavin",
+          "license": "CC BY-SA 2.0",
+          "url": "https://plants.ces.ncsu.edu/plants/fragaria-virginiana/",
+          "text": "Fragaria virginiana bloom.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "wild-strawberry-fruit.jpg",
+          "credit": "Sebaz",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Fragaria_virginiana_-_fruit.jpg",
+          "text": "Fruits, seeds or spore structures of wild strawberry.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/fragaria-virginiana/"
+        }
+      ]
+    },
+    "Yellow perch": {
+      "scientific_name": "Perca flavescens",
+      "content": [
+        {
+          "type": "photo",
+          "file": "yellow-perch.jpg",
+          "text": "A yellow perch photographed at Gavins Point National Fish Hatchery.",
+          "credit": "Sam Stukel / USFWS",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Yellow_Perch_(Perca_flavescens).jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Yellow perch often stay around underwater plants in sheltered parts of ponds and lakes. They feed on aquatic insects, small fish, and crayfish."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for dark vertical bars across the yellow-green sides and a row of spines on the first fin along the back."
+        },
+        {
+          "type": "link",
+          "title": "Freshwater Sportfish of New York · NYSDEC",
+          "url": "https://extapps.dec.ny.gov/docs/administration_pdf/commonfish.pdf#page=2"
+        },
+        {
+          "type": "link",
+          "title": "USGS species profile",
+          "url": "https://nas.er.usgs.gov/queries/factsheet.aspx?speciesid=820"
         }
       ]
     }
