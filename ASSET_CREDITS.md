@@ -119,6 +119,7 @@ and [NOAA's explanation of horizon color](https://www.nesdis.noaa.gov/about/k-12
 Gravel bars, shallow cobble riffles, and finer pools draw on the
 [National Park Service guide to stream morphology](https://home.nps.gov/articles/fluvial-geomorphology-monitoring-stream-systems-in-response-to-a-changing-environment.htm).
 Creek surface wakes draw on the observed [flow around boulders](https://doi.org/10.1002/2017JF004221).
+Creek shelves and sorted gravel draw on the [USDA Forest Service gravel-bed stream guide](https://www.fs.usda.gov/biology/nsaec/assets/rmrs-gtr-74samplingsurfandsubsufpartszdist.pdf#page=135).
 
 `stone_rounded.png` packs diffuse RGB and displacement alpha from
 [Rock 01 by Rob Tuytel](https://polyhaven.com/a/rock_01).

@@ -262,7 +262,8 @@ three seconds. In split-screen, each player discovers species independently.
 
 Look for the rocky creek below the south side of the trail. Follow it downhill
 from shallow cobble riffles through clearer pools to the lake's west inlet.
-Gravel gathers on the inside of the bends. Foam rides the faster riffles,
+Gravel gathers on low shelves inside the bends, with coarser stones at the
+upstream ends and fine shingle along the wet edge. Foam rides the faster riffles,
 splits around the larger stones, and curls behind them.
 The [Woodland roadmap](docs/WOODLAND_ROADMAP.md) tracks scenery
 work and describes how to install the optional hollow trunk.

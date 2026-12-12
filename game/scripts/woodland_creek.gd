@@ -75,7 +75,14 @@ static func carve(point: Vector2, land: float) -> float:
  var riffle := riffle_strength(point.x)
  var channel_center := 1.0-smoothstep(.24,.85,offset)
  bed += channel_center*(.079*riffle-.048*(1.0-riffle))
- bed += .089*bar_strength(point.x,signed_offset)
+ var bar := bar_strength(point.x,signed_offset)
+ var slope_break := smoothstep(.66,.93,offset)*(1.0-smoothstep(1.19,1.62,offset))
+ var scallop := .081*sin(point.x*2.11+signed_offset*4.51)+.039*sin(point.x*5.17-signed_offset*2.9)
+ bed += slope_break*scallop*(1.0-.72*bar)
+ # Gravel rises from the submerged toe onto a gently inclined shelf at the inside bend.
+ bed += .083*bar*(1.0-smoothstep(.80,1.05,offset))
+ var shelf := water+.047+.135*smoothstep(.71,1.38,offset)
+ bed = lerpf(bed,minf(bed,shelf),bar*.91)
  var shoulder := .42*(1.0-smoothstep(32.4,34.6,point.x))
  return lerpf(land,minf(bed,land+shoulder),upstream*downstream*channel)
 
@@ -87,9 +94,11 @@ static func sediment(point: Vector2, elevation: float) -> Vector2:
  if offset>=1.8:
   return Vector2.ZERO
  var fade := smoothstep(19.70,21.00,point.x)*(1.0-smoothstep(34.05,35.75,point.x))
- var wet := 1.0-smoothstep(.045,.32,elevation-grade(point.x))
- var gravel := maxf(riffle_strength(point.x)*.84,bar_strength(point.x,signed_offset))
- return Vector2(fade*wet*(1.0-smoothstep(1.02,1.8,offset)),gravel*fade)
+ var bar := bar_strength(point.x,signed_offset)
+ var bank := 1.0-smoothstep(.065,.29,elevation-grade(point.x))
+ var in_channel := 1.0-smoothstep(1.04,1.68,offset)
+ var gravel := maxf(riffle_strength(point.x)*.87*(1.0-smoothstep(.78,1.42,offset)),bar)
+ return Vector2(fade*maxf(bank*in_channel,.86*bar),gravel*fade)
 
 static func water_mesh(terrain_at: Callable) -> ArrayMesh:
  var surface := Forms.start()

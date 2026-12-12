@@ -267,6 +267,10 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
     if Rect2(4,-22,36,26).has_point(point):
      color = color.lerp(bank,1.0-smoothstep(.60,1.8,trail_distance(point)))
     colors.append(color)
+   elif creek_tile:
+    # Creek floor shading needs the local waterline at each vertex on the sloping bed.
+    var depth := Creek.grade(point.x)-elevation
+    colors.append(Color(clampf(.5+depth,0.0,1.0),0.0,0.0))
    if row < steps and column < steps:
     var a := row * side + column
     indices.append_array(PackedInt32Array([a, a + 1, a + side, a + 1, a + side + 1, a + side]))
@@ -274,7 +278,7 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
  arrays.resize(Mesh.ARRAY_MAX)
  arrays[Mesh.ARRAY_VERTEX] = vertices
  arrays[Mesh.ARRAY_NORMAL] = normals
- if use_fallback:
+ if not colors.is_empty():
   arrays[Mesh.ARRAY_COLOR] = colors
  arrays[Mesh.ARRAY_TEX_UV] = uvs
  if not ground_masks.is_empty():
@@ -779,10 +783,19 @@ func _creek() -> void:
   var size := layout.z
   var axes := Vector3(1.15,.65,.91)*size
   var basis := Basis(Vector3.UP,layout.w).scaled_local(axes)
-  stone.transform = Transform3D(basis,bed.origin+Vector3.UP*.084)
+  var normal := bed.basis.y
+  var fall_line := Vector2(normal.x,normal.z)
+  var base := bed.origin.y+.084
+  if normal.y<.95:
+   var down := fall_line.normalized()*size*.49
+   var lower_bank := terrain_pose(point+down).origin.y
+   base -= clampf(.65*(bed.origin.y-lower_bank),0.0,.29*size)
+  stone.transform = Transform3D(basis,Vector3(point.x,base,point.y))
   var stone_skin := Stone.material(kind,.23,global_position.y+bed.origin.y,global_position.y+Creek.grade(x))
   var slope := (Creek.grade(x+.12)-Creek.grade(x-.12))/.24
   stone_skin.set_shader_parameter("water_grade",Vector2(global_position.x+x,slope))
+  var grade := -fall_line/maxf(normal.y,.15)
+  stone_skin.set_shader_parameter("ground_grade",Vector4(global_position.x+x,global_position.z+point.y,grade.x,grade.y))
   stone.material_override = stone_skin
   stone.layers |= LAKE_REFLECTION_SOURCES
   site.add_child(stone)
@@ -821,43 +834,64 @@ func creek_gravel_placements() -> Array[Dictionary]:
   gravel.append({"poses":[],"custom":[]})
  var pebbles := RandomNumberGenerator.new()
  pebbles.seed = 858930
- for index in 96:
+ var cobbles := PackedVector3Array()
+ for index in 132:
   var x := pebbles.randf_range(20.36,35.38)
   var offset := pebbles.randf_range(-1.30,1.30)
-  var size := pebbles.randf_range(.032,.098)
-  _add_creek_pebble(gravel,_creek_bank_point(x,offset),size,pebbles)
+  var size := pebbles.randf_range(.026,.086)
+  _add_creek_pebble(gravel,cobbles,_creek_bank_point(x,offset),size,pebbles)
  for riffle: Vector2 in Creek.RIFFLES:
-  for index in 45:
-   var offset := pebbles.randf_range(-.95,.95)
-   var x := riffle.x+pebbles.randf_range(-.61,.61)*riffle.y+offset*.15
-   var size := lerpf(.057,.235,pow(pebbles.randf(),1.9))
-   _add_creek_pebble(gravel,_creek_bank_point(x,offset),size,pebbles)
+  var phase := pebbles.randf_range(0.0,TAU)
+  const RIFFLE_CLASTS := 92
+  for index in RIFFLE_CLASTS:
+   var fan := Vector2.from_angle(phase+index*2.39996)*sqrt((float(index)+.44)/RIFFLE_CLASTS)
+   var offset := fan.y*.86 + .15*sin(fan.x*2.81+phase)
+   var x := riffle.x+(fan.x*.94+offset*.29)*riffle.y
+   var size := lerpf(.043,.243,pow(pebbles.randf(),1.65))
+   _add_creek_pebble(gravel,cobbles,_creek_bank_point(x,offset),size,pebbles)
  for bar: Vector3 in Creek.GRAVEL_BARS:
   var phase := pebbles.randf_range(0.0,TAU)
-  const CLASTS := 56
+  const CLASTS := 77
   for index in CLASTS:
    var radius := sqrt((float(index)+.5)/CLASTS)
    var direction := Vector2.from_angle(phase+index*2.39996)
    var x := bar.x+direction.x*bar.z*radius
-   var offset := bar.y*(.95+direction.y*.39*radius)
-   var size := lerpf(.062,.235,pow(pebbles.randf(),1.76))*(1.0-.24*radius)
-   _add_creek_pebble(gravel,_creek_bank_point(x,offset),size,pebbles)
+   var offset := bar.y*(.95+direction.y*.43*radius+.06*direction.x)
+   var coarse_limit := lerpf(.231,.092,smoothstep(-.90,.93,(x-bar.x)/bar.z))
+   var size := lerpf(.036,coarse_limit,pow(pebbles.randf(),1.57))*(1.0-.16*radius)
+   _add_creek_pebble(gravel,cobbles,_creek_bank_point(x,offset),size,pebbles)
+  # Broken strips of small shingle follow the grade above the water at the bends.
+  for index in 29:
+   var x := bar.x+pebbles.randf_range(-.86,1.01)*bar.z
+   var height := Creek.grade(x)+pebbles.randf_range(.037,.173)
+   var bank := Creek.bank_height_point(x,bar.y,height,terrain_pose,Vector2(.58,1.43))
+   var size := pebbles.randf_range(.024,.077)
+   _add_creek_pebble(gravel,cobbles,bank,size,pebbles)
  return gravel
 
-func _add_creek_pebble(gravel: Array[Dictionary], point: Vector2, size: float,
+func _add_creek_pebble(gravel: Array[Dictionary], cobbles: PackedVector3Array, point: Vector2, size: float,
  pebbles: RandomNumberGenerator) -> void:
  var bed := terrain_pose(point)
  var depth := Creek.grade(point.x)-bed.origin.y
  if bed.basis.y.y<.75 or depth<-.22 or depth>.41 or trail_distance(point)<1.95:
   return
+ if size>.103:
+  for clast in cobbles:
+   if point.distance_squared_to(Vector2(clast.x,clast.z))<pow((size+clast.y)*.67,2.0):
+    return
+  cobbles.append(Vector3(point.x,size,point.y))
  var grade_slope := (Creek.grade(point.x+.12)-Creek.grade(point.x-.12))/.24
  var bend := Creek.center(point.x+.22)-Creek.center(point.x-.22)
- var yaw := -atan2(bend,.44)+pebbles.randf_range(-.68,.68)
- var scale := Vector3(pebbles.randf_range(1.17,1.58),pebbles.randf_range(.48,.86),
-  pebbles.randf_range(.72,1.05))*size
- var basis := (bed.basis*Basis(Vector3.UP,yaw)).scaled_local(scale)
- var base := bed.origin-Vector3.UP*size*pebbles.randf_range(.05,.14)
  var kind := pebbles.randi_range(0,Stone.NAMES.size()-1)
+ var yaw := -atan2(bend,.44)+pebbles.randf_range(-.56,.56)
+ var pitch := pebbles.randf_range(-.11,.11)
+ if kind>0 and size>.103:
+  # Flat cobbles overlap with their low edges facing back into the current.
+  pitch += pebbles.randf_range(.10,.25)
+ var scale := Vector3(pebbles.randf_range(1.19,1.72),pebbles.randf_range(.50,.86),
+  pebbles.randf_range(.68,1.04))*size
+ var basis := (bed.basis*Basis(Vector3.UP,yaw)*Basis(Vector3.BACK,pitch)).scaled_local(scale)
+ var base := bed.origin-Vector3.UP*size*pebbles.randf_range(.072,.156)
  var group := gravel[kind*2+int(size>.103)]
  group.poses.append(Transform3D(basis,base))
  var wetness := Creek.grade(point.x)-base.y

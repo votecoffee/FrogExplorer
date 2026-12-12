@@ -19,11 +19,13 @@ uniform vec2 lake_extent;
 varying vec2 floor_position;
 varying float floor_height;
 varying vec2 sediment_masks;
+varying float creek_depth;
 
 void vertex() {
  floor_position = exterior_tile ? UV : VERTEX.xz;
  floor_height = VERTEX.y;
  sediment_masks = exterior_tile ? UV2 : vec2(0.0);
+ creek_depth = COLOR.r - 0.5;
 }
 
 float ground_hash(vec2 cell) {
@@ -38,6 +40,27 @@ float ground_noise(vec2 position) {
  f = f * f * (3.0 - 2.0 * f);
  return mix(mix(ground_hash(cell), ground_hash(cell + vec2(1, 0)), f.x),
   mix(ground_hash(cell + vec2(0, 1)), ground_hash(cell + vec2(1, 1)), f.x), f.y);
+}
+
+vec2 creek_grains(vec2 position) {
+ vec2 cell = floor(position);
+ vec2 place = fract(position);
+ vec2 closest = vec2(10.0, 0.0);
+ for (int y = -1; y <= 1; y++) {
+  for (int x = -1; x <= 1; x++) {
+   vec2 shift = vec2(float(x), float(y));
+   vec2 key = cell + shift;
+   float shade = ground_hash(key + vec2(2.6, 14.1));
+   vec2 seed = vec2(ground_hash(key), ground_hash(key + vec2(6.4, -3.3)));
+   vec2 delta = place - shift - (0.14 + 0.72 * seed);
+   delta.x += (0.62 * shade - 0.31) * delta.y;
+   float distance = length(delta * vec2(1.0, 1.06 + shade * 0.44)) / (0.61 + 0.57 * seed.x);
+   if (distance < closest.x) {
+    closest = vec2(distance, shade);
+   }
+  }
+ }
+ return closest;
 }
 
 float worn_trail(vec2 position, float detail) {
@@ -84,7 +107,8 @@ void fragment() {
  float elevation = floor_height + 0.10 * (detail - 0.5);
  float bare_bank = shore * (1.0 - smoothstep(0.055, mix(0.21, 0.44, lake), elevation));
  float creek = smoothstep(0.018, 0.78, sediment_masks.x * (0.91 + 0.18 * detail));
- float saturation = max(creek * 0.83, shore * (1.0 - smoothstep(-0.035, mix(0.13, 0.23, lake), elevation)));
+ float creek_damp = creek * (1.0 - smoothstep(0.026, 0.21, -creek_depth + 0.055 * (detail - 0.5)));
+ float saturation = max(creek_damp * 0.88, shore * (1.0 - smoothstep(-0.035, mix(0.13, 0.23, lake), elevation)));
  float bank_band = shore * (1.0 - smoothstep(0.045, 0.28, abs(elevation - 0.018)));
  vec3 landscape_normal = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
  float slope = 1.0 - clamp(landscape_normal.y, 0.0, 1.0);
@@ -105,12 +129,31 @@ void fragment() {
  grass *= mix(vec3(0.53, 0.63, 0.48), vec3(0.75, 0.81, 0.64), broad);
  vec3 soil = texture(mud_texture, turn * 0.57 + vec2(0.06, 0.29)).rgb;
  soil *= mix(vec3(1.12, 1.06, 0.94), vec3(0.73, 0.76, 0.73), saturation);
+ float creek_relief = 0.0;
  if (creek > 0.002) {
-  float grain = ground_noise(position * vec2(37.0, 27.0));
-  float coarse = smoothstep(0.09, 0.84, sediment_masks.y);
-  vec3 silt_bed = vec3(0.203, 0.174, 0.133) * (0.76 + 0.35 * debris + 0.11 * grain);
-  vec3 gravel_bed = vec3(0.265, 0.249, 0.213) * (0.56 + 0.59 * grain + 0.16 * debris);
-  soil = mix(soil, mix(silt_bed, gravel_bed, coarse), creek * 0.70);
+  float sediment = smoothstep(0.07, 0.76, sediment_masks.y + 0.20 * (debris - 0.5));
+  float visible_grain = 1.0 - smoothstep(0.024, 0.094, length(fwidth(position)));
+  float bed_grit = ground_noise(position * vec2(41.0, 35.0));
+  vec3 silt_bed = vec3(0.190, 0.156, 0.114) * (0.78 + 0.30 * debris + 0.15 * bed_grit);
+  vec3 gravel_bed = vec3(0.280, 0.248, 0.201) * (0.86 + 0.21 * debris);
+  if (visible_grain > 0.0 && sediment > 0.025) {
+   vec2 warp = vec2(ground_noise(position * 8.1), ground_noise(position * 6.3 + vec2(14.4, -6.7)));
+   vec2 shingle = creek_grains(turn * vec2(23.0, 27.0) + 1.25 * warp);
+   float edge = shingle.x + 0.15 * (bed_grit - 0.5);
+   float patch = visible_grain * smoothstep(0.22, 0.62, shingle.y + 0.25 * (debris - 0.5));
+   float shape = 1.0 - smoothstep(0.29, 0.54, edge);
+   float rim = 1.0 - smoothstep(0.33, 0.56, edge);
+   vec3 chips = mix(vec3(0.22, 0.25, 0.23), vec3(0.40, 0.35, 0.27), shingle.y);
+   chips *= 0.89 + 0.31 * bed_grit + 0.12 * (1.0 - shingle.x);
+   gravel_bed = mix(gravel_bed, chips * mix(1.0, 0.79, creek_damp), shape * patch * 0.83);
+   gravel_bed *= 1.0 - (rim - shape) * patch * 0.17;
+   creek_relief = (0.00165 * shape + 0.00075 * bed_grit) * patch * sediment * creek;
+  }
+  float wet_rim = creek * (1.0 - smoothstep(0.018, 0.096, abs(creek_depth + 0.016 + 0.046 * (debris - 0.5))));
+  vec3 sediment_tone = mix(silt_bed * (1.0 - 0.16 * creek_damp), gravel_bed, sediment);
+  float algae = wet_rim * smoothstep(0.37, 0.75, 0.71 * debris + 0.29 * bed_grit);
+  sediment_tone = mix(sediment_tone, vec3(0.143, 0.163, 0.085) * (0.82 + 0.23 * bed_grit), algae * 0.61);
+  soil = mix(soil, sediment_tone, creek * (0.69 + 0.21 * sediment));
  }
  if (talus > 0.002) {
   float grit = ground_noise(turn * vec2(19.1, 14.3));
@@ -169,7 +212,7 @@ void fragment() {
 
  // Low relief from the texture rides on the terrain geometry without changing contact.
  float grain = dot(floor_color, vec3(0.28, 0.55, 0.17));
- float relief = (grain + debris * 0.13) * mix(0.037, 0.017, trampled);
+ float relief = (grain + debris * 0.13) * mix(0.037, 0.017, trampled) * (1.0 - 0.25 * creek) + creek_relief;
  float near_detail = 1.0 - smoothstep(0.018, 0.13, length(fwidth(position)));
  vec3 sx = dFdx(VERTEX);
  vec3 sy = dFdy(VERTEX);

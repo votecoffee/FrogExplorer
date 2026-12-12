@@ -1622,6 +1622,8 @@ func check_creek_bed(pond: WoodlandWorld, expansion: Node3D, creek: Node3D) -> v
  var valid := gravel.find_children("*","CollisionObject3D",true,false).is_empty()
  var wet := 0
  var dry := 0
+ var bar_head := Vector2.ZERO
+ var bar_tail := Vector2.ZERO
  for kind in Stone.NAMES.size():
   for coarse in 2:
    var label := "%s_%d"%[Stone.NAMES[kind],coarse]
@@ -1641,8 +1643,51 @@ func check_creek_bed(pond: WoodlandWorld, expansion: Node3D, creek: Node3D) -> v
      valid = valid and absf(stored.r-data.r)<.002 and absf(stored.g-data.g)<.002 and absf(stored.b-data.b)<.002
     wet += int(data.r>.085)
     dry += int(data.r<-.045)
- check(valid and wet>60 and dry>30,
+    for bar: Vector3 in Creek.GRAVEL_BARS:
+     var along := (point.x-bar.x)/bar.z
+     var offset := (point.y-Creek.center(point.x))/Creek.width(point.x)
+     if absf(along)>.92 or absf(offset-bar.y*.95)>.40:
+      continue
+     if along<-.21:
+      bar_head += Vector2(pose.basis.x.length(),1.0)
+     elif along>.21:
+      bar_tail += Vector2(pose.basis.x.length(),1.0)
+ check(valid and wet>100 and dry>65,
   "Creek gravel rests in wet and dry clusters and each pebble receives the local water height")
+ check(bar_head.y>=20 and bar_tail.y>=20 and bar_head.x/bar_head.y>1.18*bar_tail.x/bar_tail.y,
+  "Creek bars have larger pebbles at their upstream ends and finer shingle downstream")
+ check_creek_bank_contacts(expansion,creek)
+
+func check_creek_bank_contacts(expansion: Node3D, creek: Node3D) -> void:
+ const Creek = WoodlandWorld.WoodlandCreek
+ var seated := 0
+ var wet := 0
+ var dry := 0
+ var local_depth := true
+ for boulder: Node3D in creek.get_children():
+  if not String(boulder.name).begins_with("CreekStone_"):
+   continue
+  var support: Transform3D = expansion.terrain_pose(Vector2(boulder.position.x,boulder.position.z))
+  seated += int(support.basis.y.y<.95 and boulder.position.y<support.origin.y+.055)
+ for tile: MeshInstance3D in expansion.get_node("TerrainTiles").get_children():
+  var mesh := tile.mesh as ArrayMesh
+  var format := mesh.surface_get_format(0)
+  if (format & Mesh.ARRAY_FORMAT_COLOR)==0 or (format & Mesh.ARRAY_FORMAT_TEX_UV2)==0:
+   continue
+  var surface := mesh.surface_get_arrays(0)
+  var ground: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+  var positions: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV]
+  var masks: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV2]
+  var colors: PackedColorArray = surface[Mesh.ARRAY_COLOR]
+  for index in positions.size():
+   if masks[index].x<.22:
+    continue
+   var depth := Creek.grade(positions[index].x)-ground[index].y
+   local_depth = local_depth and absf(colors[index].r-clampf(depth+.5,0.0,1.0))<.006
+   wet += int(depth>.06)
+   dry += int(depth<-.03)
+ check(seated>=2 and local_depth and wet>=30 and dry>=20,
+  "Bank boulders follow the downhill soil and wet sediment follows the creek's sloping waterline")
 
 func check_stranded_leaves(pond: WoodlandWorld, expansion: Node3D, cover: Node3D) -> void:
  var aligned := true

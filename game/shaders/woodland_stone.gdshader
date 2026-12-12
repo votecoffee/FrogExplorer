@@ -139,7 +139,8 @@ void fragment() {
  tone = mix(tone,vec3(.17,.128,.085) * (.73 + .42 * scan.a),dust);
  tone = mix(tone,vec3(.090,.128,.048) * (.65 + .42 * scan.a + .24 * grit),moss);
  tone = mix(tone,vec3(.076,.105,.043) * (.61 + .36 * scan.a),algae * .63);
- ALBEDO = tone * mix(1.0,.57,wet);
+ float soaked_tone = creek_pebbles ? 0.67 + 0.10 * coarse : 0.57;
+ ALBEDO = tone * mix(1.0,soaked_tone,wet);
  float wet_roughness = creek_pebbles ? 0.47 : 0.36;
  ROUGHNESS = mix(.87 + .10 * moss,wet_roughness + .12 * grit,wet);
  SPECULAR = mix(.23,creek_pebbles ? .37 : .43,wet);

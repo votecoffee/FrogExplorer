@@ -7,7 +7,9 @@
   lake at its west inlet. Fractured sandstone and shale beds step down the
   steeper lake slopes, with angular fragments among the soil below.
   Shallow cobble riffles alternate with deeper pools.
-  Gravel collects in bars at the bends. Surface crests speed up over the
+  Gravel collects on low shelves at the inside bends, with larger cobbles
+  at the upstream ends and finer shingle below. Damp stone and silt follow
+  the creek's changing waterline. Surface crests speed up over the
   cobbles and slow in the pools. Foam splits around the larger creek stones
   and curls in their lee.
 - Pennsylvania sedge forms broken drifts on the lake slopes. Christmas
