@@ -1,6 +1,6 @@
 # Echo Valley game implementation guide
 
-**For the ROS 2 frog developer** · The game has the original U03/U07 Word Study Check and a separate **Word Study Course**. Its 125 word lessons are browsable by chapter. The first course assessment covers F050 and F089. The complete assessment bank and oral and letter routes are available in the offline helper fieldbook.
+**For the ROS 2 frog developer** · The game has the original U03/U07 Word Study Check and a separate **Word Study Course**. The course offers 125 word lessons and helper-led word checks by chapter. Each session samples up to two lessons in reading, paper spelling, or both. The offline helper fieldbook also includes oral and letter routes, invented items, and contrast cards.
 
 ## Reproduce the reference behavior
 
@@ -62,7 +62,9 @@ Example input from F050 A follows. Its second spelling prompt is conditional. Af
 
 ### 1. Add a small independent loader and exercise one route
 
-The initial runtime has the independent loader, word lesson screens, F050/F089 check and per-player course plan. The original pilot keeps its own IDs and journal section. The course tracks items revealed in the course and words displayed in its lesson screens. Other gameplay modes should feed the same exposure history as their content becomes eligible for course placement.
+The runtime has the independent loader, word lesson screens, A/B word checks, saved results by lesson and a per-player course plan. The course tracks items revealed in its checks and words displayed in its lesson screens. Other gameplay modes should feed the same exposure history as their content becomes eligible for course placement.
+
+F050 and F089 use the reviewed follow-up and practice suggestions from the first course check. The other lessons record helper marks and let families choose course practice. Keep oral reading out of the F109 possessive punctuation check, which requires written spelling. A saved draft from the first course check defaults to spelling followed by reading.
 
 Add an optional course entry beside Word Study Check in [the Learning Center panel](../../game/scripts/activities/echo_valley_panel.gd). Keep the existing check available. Build F050 and F089 with private dictation and unmarked reading prompts. Use the existing panel’s focus, Back, helper reveal and confirmation patterns. No audio or microphone dependency.
 

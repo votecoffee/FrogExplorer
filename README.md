@@ -482,9 +482,10 @@ no microphone or typed responses.
 Open **Learning Center → Word Study Course** to browse 125 word lessons
 by chapter. Each lesson offers guided words, a reading prompt, paper
 dictation with a helper, and a sentence. **My Course Plan** keeps the
-reading and spelling tasks you choose. The course's helper-led check
-currently samples **Ai inside words** and **Two closed parts**, and saves
-its own draft and observations for each player.
+reading and spelling tasks you choose. Open **Choose a course check**
+to pick up to two patterns and sample reading, spelling on paper, or
+both with a helper. The active player can resume an unfinished check
+or revisit their **Saved course check results** by pattern.
 
 After finishing the same check again, choose **Compare attempts** from its
 results on the starter checks. Listening compares patterns, and the other

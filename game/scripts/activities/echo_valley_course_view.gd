@@ -16,6 +16,12 @@ var chapter := ""
 var lesson_id := ""
 var lesson_parent := "course"
 var lesson_stage := "model"
+var check_targets: Array[String] = []
+var check_chapter := 0
+var form_parent := "course"
+var result_lessons: Array = []
+var result_directions: Array = []
+var results_from_history := false
 
 func show_home() -> void:
  panel._begin_screen("course", "Word Study Course")
@@ -31,12 +37,12 @@ func show_home() -> void:
  _button("Browse word lessons", _show_chapters).grab_focus()
  _button("My Course Plan", _show_plan)
  if state.draft.is_empty():
-  _button("Check ai and two closed parts · with a helper", _choose_form.bind(State.Catalog.CHECK_LESSONS))
+  _button("Choose a course check · with a helper", _start_picker)
  else:
   _button("Resume course check · Form " + str(state.draft.form), _show_prompt)
   _button("Discard unfinished course check", _confirm_discard)
  if not state.observations.is_empty():
-  _button("Saved course check results", _show_results)
+  _button("Saved course check results", _show_history)
 
 func back() -> void:
  match panel.mode:
@@ -47,6 +53,16 @@ func back() -> void:
   "course_prompt":
    show_home()
    panel._save_progress()
+  "course_form":
+   if form_parent == "course_picker":
+    _show_picker()
+   else:
+    _show_lesson(lesson_id, lesson_parent)
+  "course_results":
+   if results_from_history:
+    _show_history()
+   else:
+    show_home()
   "course_lesson":
    if lesson_stage != "model":
     _show_lesson(lesson_id, lesson_parent)
@@ -111,8 +127,8 @@ func _show_lesson(id: String, parent: String, stage := "model") -> void:
      var button := _button("Keep %s in My Course Plan" % LABELS[direction].to_lower(),
       _save_goal.bind(id, direction, false))
      button.disabled = id + "." + direction in state.goals
-   if id in State.Catalog.CHECK_LESSONS and state.draft.is_empty():
-    _button("Check this lesson · with a helper", _choose_form.bind([id]))
+   if state.catalog.checks.has(id) and state.draft.is_empty():
+    _button("Check this lesson · with a helper", _choose_form.bind([id], "course_lesson"))
   "read":
    visible_words = lesson.read
    panel._label(panel.body, "Read this word aloud.", 21)
@@ -177,22 +193,106 @@ func _remove_goal(goal: String) -> void:
   return
  _show_plan()
 
-func _choose_form(targets: Array) -> void:
- _begin("course_form", "Choose a course check form", "Word Study Course")
- panel._label(panel.body, "Spell on paper first, then read aloud. A second word follows an attempt that needed help with the same pattern.", 22)
+func _start_picker() -> void:
+ check_targets.clear()
+ check_chapter = 0
+ _show_picker()
+
+func _show_picker() -> void:
+ _begin("course_picker", "Choose course check patterns", "Word Study Course")
+ var state: State = panel.journal.course
+ panel._label(panel.body, "Pick up to two patterns to sample with a helper.", 21)
+ var chapters := OptionButton.new()
+ chapters.name = "CheckChapter"
+ chapters.custom_minimum_size.y = 43
+ for entry: Dictionary in state.catalog.chapters:
+  chapters.add_item(entry.name)
+ chapters.select(check_chapter)
+ panel.body.add_child(chapters)
+ var lessons := OptionButton.new()
+ lessons.name = "CheckPattern"
+ lessons.custom_minimum_size.y = 43
+ panel.body.add_child(lessons)
+ var add := _button("Add pattern", _add_check_target.bind(lessons))
+ chapters.item_selected.connect(_fill_check_patterns.bind(lessons, add))
+ _fill_check_patterns(check_chapter, lessons, add)
+ for target: String in check_targets:
+  var row: HBoxContainer = panel._row(panel.body)
+  var label: Label = panel._label(row, state.catalog.lessons[target].title, 20)
+  label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+  var remove: Button = panel._button(row, "Remove", _remove_check_target.bind(target))
+  remove.tooltip_text = "Remove " + state.catalog.lessons[target].title
+ var next := _button("Continue with selected patterns", _choose_form.bind(check_targets.duplicate(), "course_picker"))
+ next.disabled = check_targets.is_empty()
+ _button("Check ai and two closed parts", _choose_form.bind(State.Catalog.PILOT_LESSONS, "course_picker"))
+ if check_targets.is_empty():
+  chapters.grab_focus()
+ else:
+  next.grab_focus()
+
+func _fill_check_patterns(index: int, picker: OptionButton, add: Button) -> void:
+ check_chapter = index
+ var state: State = panel.journal.course
+ var id: String = state.catalog.chapters[index].id
+ picker.clear()
+ for lesson: Dictionary in state.catalog.lessons.values():
+  if lesson.chapter == id and lesson.id not in check_targets:
+   picker.add_item(lesson.title)
+   picker.set_item_metadata(picker.item_count - 1, lesson.id)
+ picker.disabled = picker.item_count == 0 or check_targets.size() >= State.MAX_TARGETS
+ if picker.item_count > 0:
+  picker.select(0)
+ add.disabled = picker.disabled
+
+func _add_check_target(picker: OptionButton) -> void:
+ if picker.selected >= 0 and check_targets.size() < State.MAX_TARGETS:
+  var id: String = picker.get_selected_metadata()
+  if id not in check_targets:
+   check_targets.append(id)
+   _show_picker()
+
+func _remove_check_target(id: String) -> void:
+ check_targets.erase(id)
+ _show_picker()
+
+func _choose_form(targets: Array, parent: String) -> void:
+ form_parent = parent
+ _begin("course_form", "Choose what to check", "Patterns" if parent == "course_picker" else "Lesson")
+ panel._label(panel.body, "Choose reading, spelling on paper, or both. A second word follows an attempt that needed help with the same pattern.", 22)
  for id: String in targets:
   panel._label(panel.body, panel.journal.course.catalog.lessons[id].title, 18, panel.MINT)
- _button("Start course Form A", _start.bind("A", targets)).grab_focus()
- _button("Start course Form B", _start.bind("B", targets))
+ var modes := OptionButton.new()
+ modes.name = "CheckDirections"
+ modes.custom_minimum_size.y = 43
+ if targets.any(func(id: String) -> bool: return State.Catalog.supports_direction(id, "read")):
+  _add_check_mode(modes, "Reading and spelling", ["spell", "read"])
+  _add_check_mode(modes, "Reading only", ["read"])
+ _add_check_mode(modes, "Spelling only", ["spell"])
+ modes.select(0)
+ panel.body.add_child(modes)
+ if "F109" in targets:
+  panel._label(panel.body, "Possessive punctuation is sampled only when spelling is selected.", 17, panel.MINT)
+ _button("Start course Form A", _start_form.bind("A", targets, modes)).grab_focus()
+ _button("Start course Form B", _start_form.bind("B", targets, modes))
 
-func _start(form: String, targets: Array) -> void:
- if panel.journal.course.start(form, targets):
+func _add_check_mode(picker: OptionButton, title: String, directions: Array) -> void:
+ picker.add_item(title)
+ picker.set_item_metadata(picker.item_count - 1, directions)
+
+func _start_form(form: String, targets: Array, picker: OptionButton) -> void:
+ _start(form, targets, picker.get_selected_metadata())
+
+func _start(form: String, targets: Array, directions: Array = State.Catalog.DIRECTIONS) -> void:
+ if panel.journal.course.start(form, targets, directions):
   _show_prompt()
 
 func _show_prompt(show_key := false) -> void:
  var state: State = panel.journal.course
  var item := state.next_prompt()
  if item.is_empty():
+  result_lessons = state.draft.get("lessons", [])
+  result_directions = state.draft.get("directions", [])
+  results_from_history = false
   var changed := state.finish(panel._now())
   _show_results("" if changed else "Your saved course observations are still available.")
   panel._save_progress()
@@ -215,7 +315,8 @@ func _show_prompt(show_key := false) -> void:
   if spelling:
    panel._label(panel.body, item.word, 33, panel.GOLD)
    panel._label(panel.body, item.context, 21)
-  panel._label(panel.body, KEY_HINTS[item.lesson], 18, panel.MINT)
+  var lesson: Dictionary = state.catalog.lessons[item.lesson]
+  panel._label(panel.body, KEY_HINTS.get(item.lesson, lesson.model), 18, panel.MINT)
  else:
   var caption := "Show helper word" if spelling else "Show helper note"
   focus = _button(caption, _show_prompt.bind(true))
@@ -248,17 +349,43 @@ func _discard() -> void:
   return
  show_home()
 
+func _show_history() -> void:
+ _begin("course_history", "Saved course results", "Word Study Course")
+ var state: State = panel.journal.course
+ var titles := {}
+ for key: String in state.observations:
+  titles[key.get_slice(".", 0)] = true
+ var first: Button
+ for id: String in state.catalog.lessons:
+  if not titles.has(id):
+   continue
+  var button := _button(state.catalog.lessons[id].title, _show_lesson_results.bind(id))
+  if first == null:
+   first = button
+ if first != null:
+  first.grab_focus()
+
+func _show_lesson_results(id: String) -> void:
+ result_lessons = [id]
+ result_directions = State.Catalog.DIRECTIONS
+ results_from_history = true
+ _show_results()
+
 func _show_results(message := "") -> void:
- _begin("course_results", "Course check results", "Word Study Course")
+ _begin("course_results", "Course check results", "Saved results" if results_from_history else "Word Study Course")
  var state: State = panel.journal.course
  if not message.is_empty():
   panel._label(panel.body, message, 19, panel.MINT)
  _button("Open My Course Plan", _show_plan).grab_focus()
- for id: String in State.Catalog.CHECK_LESSONS:
+ for id: String in result_lessons:
   var lesson: Dictionary = state.catalog.lessons[id]
-  for direction: String in State.Catalog.DIRECTIONS:
+  for direction: String in result_directions:
+   if not State.Catalog.supports_direction(id, direction):
+    continue
    var key := id + "." + direction
    var result: Dictionary = state.observations.get(key, {})
+   if results_from_history and result.is_empty():
+    continue
    panel._label(panel.body, "%s · %s" % [lesson.title, LABELS[direction]], 22, panel.GOLD)
    if result.is_empty():
     panel._label(panel.body, "No saved observation.", 17)
@@ -266,7 +393,7 @@ func _show_results(message := "") -> void:
    var marks: Array = result.marks
    var reason := "The follow-up did not confirm the first difficulty."
    match marks:
-    ["H", "H"]: reason = "The target needed help on two words."
+    ["H", "H"]: reason = "The target needed help on two words." if id in State.Catalog.PILOT_LESSONS else "Helper observation · Two words were marked for review."
     ["H", "I"]: reason = "One word needed help and one was independent."
     ["I"]: reason = "Independent on this sample."
     ["O"]: reason = "A different difficulty came up."
@@ -275,7 +402,8 @@ func _show_results(message := "") -> void:
    if marks != ["H", "H"]:
     continue
    var saved := key in state.goals
-   var pin := _button("Saved in My Course Plan" if saved else "Add to My Course Plan", _save_goal.bind(id, direction, true))
+   var caption := "Choose practice for My Course Plan" if id not in State.Catalog.PILOT_LESSONS else "Add to My Course Plan"
+   var pin := _button("Saved in My Course Plan" if saved else caption, _save_goal.bind(id, direction, true))
    pin.name = "CourseGoal_" + id + "_" + direction
    pin.disabled = saved
    if TOPICS.has(key):

@@ -2,6 +2,7 @@ extends RefCounted
 
 const Catalog = preload("res://scripts/activities/echo_valley_course_catalog.gd")
 const MARKS = preload("res://scripts/activities/echo_valley_word_check.gd").MARKS
+const MAX_TARGETS := 2
 
 var catalog := Catalog.new()
 var draft: Dictionary = {}
@@ -13,11 +14,15 @@ var unreadable: Variant = null
 func available() -> bool:
  return catalog.error.is_empty() and unreadable == null
 
-func start(form: String, lessons: Array) -> bool:
- if not available() or not draft.is_empty() or form not in Catalog.FORMS or not _valid_targets(lessons):
+func start(form: String, lessons: Array, directions: Array = Catalog.DIRECTIONS) -> bool:
+ if not available() or not draft.is_empty() or form not in Catalog.FORMS or not _valid_check(lessons, directions):
   return false
- draft = {"form":form,"lessons":lessons.duplicate(),"marks":{},"shown":{}}
+ draft = _make_draft(form, lessons, directions)
  return true
+
+func _make_draft(form: String, lessons: Array, directions: Array) -> Dictionary:
+ return {"form":form,"lessons":lessons.duplicate(),"directions":Catalog.DIRECTIONS.filter(
+  func(direction: String) -> bool: return direction in directions),"marks":{},"shown":{}}
 
 func record_exposure(text: String) -> bool:
  var changed := false
@@ -34,8 +39,10 @@ func record_exposure(text: String) -> bool:
 func next_prompt() -> Dictionary:
  if draft.is_empty():
   return {}
- for direction: String in Catalog.DIRECTIONS:
+ for direction: String in draft.directions:
   for lesson: String in draft.lessons:
+   if not Catalog.supports_direction(lesson, direction):
+    continue
    var key := _route(lesson, direction)
    var marks: Array = draft.marks.get(key, [])
    if marks.is_empty() or marks == ["H"]:
@@ -73,7 +80,9 @@ func finish(at: int) -> bool:
   return false
  var changed := false
  for lesson: String in draft.lessons:
-  for direction: String in Catalog.DIRECTIONS:
+  for direction: String in draft.directions:
+   if not Catalog.supports_direction(lesson, direction):
+    continue
    var route := _route(lesson, direction)
    var marks: Array = draft.marks[route]
    if marks[0] == "S" or ((marks[0] == "O" or marks == ["H","S"]) and observations.has(route)):
@@ -121,26 +130,35 @@ func restore(value: Variant) -> void:
    if key is String and key.count(".") == 1:
     add_goal(key.get_slice(".", 0), key.get_slice(".", 1))
  if value.get("observations") is Dictionary:
-  for lesson: String in Catalog.CHECK_LESSONS:
-   for direction: String in Catalog.DIRECTIONS:
-    var key := _route(lesson, direction)
-    var row: Variant = value.observations.get(key)
-    if not row is Dictionary or row.get("form") not in Catalog.FORMS:
-     continue
-    var marks := _marks(row.get("marks"))
-    var at: Variant = row.get("at")
-    if not marks.is_empty() and marks != ["H"] and marks[0] != "S" and (at is int or at is float):
-     observations[key] = {"form":row.form,"marks":marks,"at":int(at)}
+  for key: Variant in value.observations:
+   if not key is String or key.count(".") != 1:
+    continue
+   var lesson: String = key.get_slice(".", 0)
+   var direction: String = key.get_slice(".", 1)
+   var row: Variant = value.observations[key]
+   if not catalog.checks.has(lesson) or not Catalog.supports_direction(lesson, direction):
+    continue
+   if not row is Dictionary or row.get("form") not in Catalog.FORMS:
+    continue
+   var marks := _marks(row.get("marks"))
+   var at: Variant = row.get("at")
+   if not marks.is_empty() and marks != ["H"] and marks[0] != "S" and (at is int or at is float):
+    observations[key] = {"form":row.form,"marks":marks,"at":int(at)}
  _restore_draft(value.get("draft"))
 
 func _restore_draft(value: Variant) -> void:
- if not value is Dictionary or value.get("form") not in Catalog.FORMS or not _valid_targets(value.get("lessons")):
+ if not value is Dictionary or value.get("form") not in Catalog.FORMS:
+  return
+ var directions: Variant = value.get("directions", Catalog.DIRECTIONS)
+ if not _valid_check(value.get("lessons"), directions):
   return
  if not value.get("marks") is Dictionary or not value.get("shown") is Dictionary:
   return
- draft = {"form":value.form,"lessons":value.lessons.duplicate(),"marks":{},"shown":{}}
+ draft = _make_draft(value.form, value.lessons, directions)
  for lesson: String in draft.lessons:
-  for direction: String in Catalog.DIRECTIONS:
+  for direction: String in draft.directions:
+   if not Catalog.supports_direction(lesson, direction):
+    continue
    var key := _route(lesson, direction)
    var marks := _marks(value.marks.get(key))
    for i in 2:
@@ -157,9 +175,15 @@ func _restore_draft(value: Variant) -> void:
 func _route(lesson: String, direction: String) -> String:
  return lesson + "." + direction
 
-func _valid_targets(value: Variant) -> bool:
- return value is Array and not value.is_empty() and value.size() <= Catalog.CHECK_LESSONS.size() and (
-  value.all(func(id: Variant) -> bool: return id in Catalog.CHECK_LESSONS and value.count(id) == 1))
+func _valid_check(lessons: Variant, directions: Variant) -> bool:
+ if not lessons is Array or lessons.is_empty() or lessons.size() > MAX_TARGETS or not (
+  lessons.all(func(id: Variant) -> bool: return id is String and catalog.checks.has(id) and lessons.count(id) == 1)):
+  return false
+ if not directions is Array or directions.is_empty() or not (
+  directions.all(func(direction: Variant) -> bool: return direction in Catalog.DIRECTIONS and directions.count(direction) == 1)):
+  return false
+ return lessons.any(func(id: String) -> bool:
+  return directions.any(func(direction: String) -> bool: return Catalog.supports_direction(id, direction)))
 
 func _marks(value: Variant) -> Array:
  if not value is Array or value.is_empty() or value.size() > 2 or (value.size() == 2 and value[0] != "H"):

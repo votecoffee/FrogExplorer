@@ -170,7 +170,7 @@ func _run() -> void:
  other.add_study_focus("decode", TOPIC)
  other.word_check.start("A")
  other.word_check.mark("I")
- other.course.start("B", ["F089"])
+ other.course.start("B", ["F089"], ["read"])
  other.course.present()
  _check(other.save() == OK, "The second journal saves")
  _check(game.activities.progress.edit_draft(PUZZLE, "hop west") == OK, "The second draft saves")
@@ -211,7 +211,7 @@ func _run() -> void:
  _check(word_check.observations["ai-spelling"].marks == ["H", "H"] and word_check.draft.form == "B",
   "Switching back restores the first player's own results and unfinished retake")
  var course = game.activities.echo.journal.course
- _check(course.next_prompt().word == "paint" and not course.exposures.has("insect"),
+ _check(course.next_prompt().word == "paint" and course.draft.directions == ["spell", "read"] and not course.exposures.has("dentist"),
   "The first player's course draft resumes at their own follow-up")
  _check(game.travel.favorites == [PLACE] and game.travel.history == [PLACE], "Player 1's travel favorites and history return")
  _check(game.pilot.character_index() == 2 and game.camera_rig.view_mode == 1 and game.controls.vehicle_triggers
@@ -230,7 +230,8 @@ func _run() -> void:
   _check(word_check.draft.marks == {"ai-spelling":["I"]} and word_check.observations.is_empty(),
    "The second player's unfinished Form A is independent of the first player's Form B")
   course = game.activities.echo.journal.course
-  _check(course.next_prompt().word == "insect" and course.exposures.has("insect") and not course.exposures.has("paid"),
+  _check(course.next_prompt().word == "dentist" and course.draft.directions == ["read"]
+   and course.exposures.has("dentist") and not course.exposures.has("paid"),
    "Re-entry restores the second player's course reservation with separate exposure history")
   _check(game.pilot.character_index() == squirrel and game.camera_rig.view_mode == 0 and not game.controls.vehicle_triggers
    and not AudioServer.is_bus_mute(0) and game.travel.category == "any"

@@ -1,7 +1,7 @@
 extends RefCounted
 
 const ROOT := "res://data/echo_course/"
-const CHECK_LESSONS := ["F050", "F089"]
+const PILOT_LESSONS := ["F050", "F089"]
 const FORMS := ["A", "B"]
 const DIRECTIONS := ["spell", "read"]
 
@@ -50,7 +50,7 @@ func load_pair(course: Variant, bank: Variant) -> bool:
   if not _index_forms(id, bank.words.get(id)):
    error = "The course prompts for %s could not be opened." % id
    return false
- if chapters.is_empty() or not CHECK_LESSONS.all(func(id: String) -> bool: return checks.has(id)):
+ if chapters.is_empty() or not PILOT_LESSONS.all(func(id: String) -> bool: return checks.has(id)):
   return false
  error = ""
  return true
@@ -63,7 +63,12 @@ func prompt(lesson: String, form: String, direction: String, index: int) -> Dict
  return {"id":id,"lesson":lesson,"direction":direction,"index":index,"word":item,"context":""}
 
 func tokens(value: String) -> Array:
- return _words.search_all(value.to_lower()).map(func(result: RegExMatch) -> String: return result.get_string())
+ return _words.search_all(value.to_lower().replace("’", "'")).map(func(result: RegExMatch) -> String:
+  return result.get_string())
+
+static func supports_direction(lesson: String, direction: String) -> bool:
+ # An oral response to a printed possessive does not demonstrate its punctuation.
+ return direction in DIRECTIONS and (lesson != "F109" or direction == "spell")
 
 func _index_forms(id: String, data: Variant) -> bool:
  if not data is Dictionary:
@@ -80,8 +85,7 @@ func _index_forms(id: String, data: Variant) -> bool:
    if not spelling is Dictionary or not _has_text(spelling, ["word", "context"]):
     return false
    probe_words[spelling.word.to_lower()] = true
- if id in CHECK_LESSONS:
-  checks[id] = data
+ checks[id] = data
  return true
 
 func _has_text(row: Dictionary, keys: Array) -> bool:

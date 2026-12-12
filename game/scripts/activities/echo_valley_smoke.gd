@@ -962,8 +962,8 @@ func check_word_study_course(panel: Control, path: String) -> void:
  journal.fireflies = 12
  journal.add_study_focus("decode", "initial-blends")
  var state := journal.course
- check(state.available() and state.catalog.lessons.size() == 125 and state.catalog.chapters.size() == 12,
-  "The packaged course opens all word lessons and their chapters")
+ check(state.available() and state.catalog.lessons.size() == 125 and state.catalog.chapters.size() == 12
+  and state.catalog.checks.size() == 125, "The packaged course opens every lesson and both check forms")
  var text := func(value: String) -> bool:
   for label: Label in panel.body.find_children("*", "Label", true, false):
    if value in label.text:
@@ -989,6 +989,7 @@ func check_word_study_course(panel: Control, path: String) -> void:
 
  panel.open_station("lesson")
  click(panel, "Word Study Course")
+ click(panel, "Choose a course check")
  click(panel, "Check ai and two closed parts")
  click(panel, "Start course Form A")
  check(not text.call("paid") and not state.exposures.has("paid"), "Opening Form A neither displays nor consumes a hidden word")
@@ -1049,6 +1050,84 @@ func check_word_study_course(panel: Control, path: String) -> void:
  click(panel, "Word Study Course")
  check(text.call("different version") and panel.journal.fireflies == 12 and restored.course.snapshot().version == 9,
   "An unsupported course section stays intact while legacy progress remains usable")
+ panel.journal = saved
+ panel.open_station("lesson")
+
+func check_targeted_course_session(panel: Control, path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := path + ".course-targeted"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ var state := journal.course
+ check(not state.start("A", ["F109"], ["read"])
+  and not state.start("A", ["F061", "F061"])
+  and not state.start("A", ["F050", "F061", "F109"]), "The journal rejects unsupported, duplicate and oversized checks")
+ state.start("A", ["F050"])
+ var old_save: Dictionary = state.snapshot().duplicate(true)
+ old_save.draft.erase("directions")
+ state.restore(old_save)
+ check(state.draft.get("directions") == ["spell", "read"] and state.next_prompt().get("word") == "paid",
+  "A course check from the earlier save resumes with both directions")
+ state.draft = {}
+ panel.journal = journal
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Choose a course check")
+ check(find_button(panel, "Continue with selected patterns").disabled, "At least one pattern is needed")
+ var chapters: OptionButton = panel.body.get_node("CheckChapter")
+ chapters.select(4)
+ chapters.grab_focus()
+ await pad(JOY_BUTTON_DPAD_RIGHT)
+ check(chapters.selected == 5, "The gamepad changes the check chapter")
+ select_study_topic(panel.body.get_node("CheckPattern"), "F061")
+ click(panel, "Add pattern")
+ chapters = panel.body.get_node("CheckChapter")
+ chapters.select(9)
+ chapters.item_selected.emit(9)
+ select_study_topic(panel.body.get_node("CheckPattern"), "F109")
+ click(panel, "Add pattern")
+ check(find_button(panel, "Add pattern").disabled, "The picker caps a session at two patterns")
+ for button: Button in panel.body.find_children("*", "Button", true, false):
+  if button.tooltip_text == "Remove Possession or plural":
+   button.pressed.emit()
+   break
+ check(not find_button(panel, "Add pattern").disabled, "Removing a pattern frees a selection")
+ select_study_topic(panel.body.get_node("CheckPattern"), "F109")
+ click(panel, "Add pattern")
+ click(panel, "Continue with selected patterns")
+ await key(KEY_ESCAPE)
+ check(find_button(panel, "Add pattern").disabled, "Backing out of the form keeps both selected patterns")
+ click(panel, "Continue with selected patterns")
+ var modes: OptionButton = panel.body.get_node("CheckDirections")
+ modes.grab_focus()
+ await pad(JOY_BUTTON_DPAD_RIGHT)
+ check(modes.get_selected_metadata() == ["read"], "A gamepad can switch the check to reading only")
+ click(panel, "Start course Form B")
+ check(state.draft.get("lessons") == ["F061", "F109"] and state.next_prompt().get("direction") == "read"
+  and find_button(panel, "Show helper word") == null, "The reading-only form begins without a dictation prompt")
+ click(panel, state.MARKS["H"])
+ await key(KEY_ESCAPE)
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ panel.journal = reopened
+ state = reopened.course
+ check(state.draft.get("directions") == ["read"] and state.next_prompt().get("index") == 1,
+  "A reading-only check resumes on its saved follow-up")
+ click(panel, "Resume course check")
+ click(panel, state.MARKS["H"])
+ check(state.observations.keys() == ["F061.read"] and state.goals.is_empty() and state.draft.is_empty()
+  and panel.body.get_node_or_null("CourseFocus_F061_read") == null,
+  "The mixed reading session records only the eligible observation without choosing practice")
+ click(panel, "Choose practice for My Course Plan")
+ check(state.goals == ["F061.read"], "A helper can explicitly select practice for the new observation")
+ await key(KEY_ESCAPE)
+ click(panel, "Saved course check results")
+ click(panel, "Oa")
+ check(panel.body.get_node_or_null("CourseGoal_F061_read") != null
+  and panel.body.get_node_or_null("CourseGoal_F061_spell") == null, "Saved results reopen the sampled directions")
+ check(state.start("A", ["F109"], ["spell"]) and state.next_prompt().get("word") == "cat's"
+  and state.record_exposure("one cat’s tail") and state.present() and state.rehearsal(state.next_prompt()),
+  "Possessive punctuation is sampled in spelling and smart apostrophes count toward rehearsal")
  panel.journal = saved
  panel.open_station("lesson")
 
@@ -2573,6 +2652,7 @@ func run() -> void:
  await check_study_focus(panel, path)
  await check_word_study_check(panel, path)
  await check_word_study_course(panel, path)
+ await check_targeted_course_session(panel, path)
  await check_attempt_comparison(panel, path)
  check_vowel_teams(panel)
  await check_vowel_sort(panel, path)
