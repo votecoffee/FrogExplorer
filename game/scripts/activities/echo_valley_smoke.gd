@@ -3,6 +3,7 @@ extends SceneTree
 
 const Journal := preload("res://scripts/activities/echo_valley_progress.gd")
 const Curriculum := preload("res://scripts/activities/echo_valley_lessons.gd")
+const Microphone := preload("res://scripts/activities/echo_valley_microphone.gd")
 const Outpost := preload("res://scripts/activities/echo_valley_world.gd")
 var checks := 0
 var failures: Array[String] = []
@@ -82,6 +83,77 @@ func arrive(id: String) -> bool:
  while Time.get_ticks_msec() < limit and game.travel.busy:
   await process_frame
  return game.travel.current_id == id
+
+func test_signal(amplitude: float) -> AudioStreamWAV:
+ var wave := AudioStreamWAV.new()
+ wave.format = AudioStreamWAV.FORMAT_16_BITS
+ wave.mix_rate = 16000
+ var raw := PackedByteArray()
+ raw.resize(wave.mix_rate * 2)
+ for sample in wave.mix_rate:
+  raw.encode_s16(sample * 2, roundi(amplitude * sin(TAU * 220.0 * sample / wave.mix_rate) * 32767))
+ wave.data = raw
+ return wave
+
+func check_speech(panel: Control) -> void:
+ panel.open_station("speech")
+ var picker: OptionButton = panel.body.find_child("MicrophoneDevice", true, false)
+ var word: Label = panel.body.find_child("SpeechWord", true, false)
+ var guide: Label = panel.body.find_child("SpeechSoundGuide", true, false)
+ var status: Label = panel.body.find_child("MicrophoneStatus", true, false)
+ var meter: ProgressBar = panel.body.find_child("MicrophoneLevel", true, false)
+ var first := word.text
+ check(picker.item_count > 0 and picker.get_item_metadata(0) == Microphone.DEFAULT_DEVICE,
+  "Speech Lab offers the system-default microphone")
+ panel.microphone.preferred_device = "Disconnected test microphone"
+ click(panel, "Refresh")
+ check(picker.selected == 0 and "unavailable" in status.text,
+  "Refreshing falls back to the system default when the chosen microphone is disconnected")
+ click(panel, "Sound guide")
+ check(guide.is_visible_in_tree() and guide.text == panel.curriculum.lessons[panel.selected].rule, "The sound guide provides a clue for the selected pattern")
+ click(panel, "Next word")
+ check(word.text != first, "Speech practice can cycle through words for the selected pattern")
+ click(panel, "Hear example")
+ check(panel.audio_reference.stream.resource_path.ends_with("/" + word.text + ".wav"),
+  "Reference playback follows the current word")
+ panel.audio_reference.stop()
+ click(panel, "Record")
+ check(find_button(panel, "Play my recording").disabled and panel.visible
+  and "unavailable" in status.text and AudioServer.get_bus_index(Microphone.BUS) == -1,
+  "Practice remains usable when the microphone is unavailable")
+
+ # Feed a synthetic signal through the same AudioEffectCapture and record path.
+ var mic: Node = panel.microphone
+ mic._begin(test_signal(0.25), false)
+ await create_timer(0.4).timeout
+ check(meter.value > -18 and picker.disabled and find_button(panel, "Record").disabled,
+  "A microphone check displays the input level and locks the input selector")
+ click(panel, "Stop check")
+ check("looks good" in status.text and mic.recording == null and AudioServer.get_bus_index(Microphone.BUS) == -1,
+  "A level check releases its input bus and does not keep audio")
+ mic._begin(test_signal(0.0), true)
+ await create_timer(0.36).timeout
+ click(panel, "Stop recording")
+ check("No clear input" in status.text and find_button(panel, "Play my recording").disabled,
+  "Silent input leaves playback disabled and gives a useful diagnostic")
+ mic._begin(test_signal(0.035), true)
+ await create_timer(0.42).timeout
+ click(panel, "Stop recording")
+ check("quiet" in status.text and mic.recording != null and not find_button(panel, "Play my recording").disabled,
+  "An audible quiet clip remains available for self-review")
+ click(panel, "Play my recording")
+ check(mic.playback.stream == mic.recording, "Playback uses the captured clip")
+ click(panel, "Next word")
+ check(mic.recording == null and mic.playback.stream == null and meter.value == Microphone.METER_FLOOR_DB,
+  "Changing the word clears the take, its player and the input meter")
+ mic._begin(test_signal(1.0), false)
+ await create_timer(0.4).timeout
+ click(panel, "Stop check")
+ check("clipped" in status.text and mic.recording == null, "Full-scale input shows the clipping diagnostic")
+ mic._begin(test_signal(0.25), true)
+ panel.close()
+ check(mic.operation.is_empty() and mic.recording == null and AudioServer.get_bus_index(Microphone.BUS) == -1,
+  "Leaving the Speech Lab stops an active capture and clears its audio")
 
 func run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args() or not OS.has_environment("ECHO_VALLEY_TEST_SAVE"):
@@ -191,10 +263,7 @@ func run() -> void:
  panel.open_station("arcade")
  click(panel, "Word Forge")
  check(panel.mode == "forge" and panel.round_questions[0].kind == "build", "Word Forge uses the shared tile exercises")
- panel.open_station("speech")
- click(panel, "Record")
- check(find_button(panel, "Play my recording").disabled and panel.visible, "Practice remains usable when the microphone is unavailable")
- panel.close()
+ await check_speech(panel)
 
  var porch: Vector3 = Outpost.STATIONS.shop.at
  game.pilot.global_position = porch - porch.normalized() * 2.8 + Vector3.UP * .06

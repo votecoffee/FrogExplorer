@@ -371,8 +371,11 @@ to move between controls, **Enter / A** to select, **L / Y** to replay the
 current word during an exercise, and **Esc / B** to go back.
 The Learning Center provides ten starter lessons, a placement sampler,
 and spaced review. Lessons, checkpoints, and firefly rewards save locally.
-The optional Speech Laboratory uses your system microphone for local
-recording and self-review. It clears recordings when you leave the panel.
+In the optional Speech Laboratory, select your microphone and use **Check mic**
+to see the input level without keeping a recording. Choose **Record** and
+**Play my recording** to compare your take with the reference. **Next word**
+cycles through the selected pattern. The lab clears audio when you switch
+words or leave the screen.
 See the [Echo Valley roadmap](docs/ECHO_VALLEY_ROADMAP.md) for the next milestones.
 
 Lily Code Garden opens each new board with a **Goal** and an empty Python

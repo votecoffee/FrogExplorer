@@ -1,15 +1,29 @@
 extends Node
-## Captures only while Record is active. Audio stays on a quiet, separate bus.
+## The muted input bus exists only while a level check or recording is running.
+
+signal level_changed(db: float)
 
 const BUS := "EchoValleyMicrophone"
-const LIMIT := 8.0
+const DEFAULT_DEVICE := "Default"
+const RECORD_SECONDS := 8.0
+const CHECK_SECONDS := 5.0
+const METER_FLOOR_DB := -60.0
+const QUIET_DB := -27.0
 
 var report: Callable
+var preferred_device := DEFAULT_DEVICE
+var monitor: AudioEffectCapture
 var recorder: AudioEffectRecord
 var capture: AudioStreamPlayer
 var playback: AudioStreamPlayer
 var recording: AudioStreamWAV
 var deadline: Timer
+var operation := ""
+var previous_device := ""
+var meter_peak := 0.0
+var take_peak := 0.0
+var signal_frames := 0
+var clipped_frames := 0
 
 func _ready() -> void:
  capture = AudioStreamPlayer.new()
@@ -20,86 +34,154 @@ func _ready() -> void:
  deadline.one_shot = true
  deadline.timeout.connect(_finish)
  add_child(deadline)
+ set_process(false)
 
-func _start() -> void:
- if DisplayServer.get_name() == "headless" or not OS.get_name() in ["Windows", "Linux"]:
+func devices() -> PackedStringArray:
+ var result := PackedStringArray([DEFAULT_DEVICE])
+ for device in AudioServer.get_input_device_list():
+  if not device.is_empty() and device not in result:
+   result.append(device)
+ return result
+
+func toggle(take_recording: bool) -> void:
+ if not operation.is_empty():
+  _finish()
+  return
+ if DisplayServer.get_name() == "headless" or OS.get_name() not in ["Windows", "Linux"]:
   _report("Microphone capture is unavailable in this session.")
   return
- if recorder == null:
-  AudioServer.add_bus()
-  var bus := AudioServer.bus_count - 1
-  AudioServer.set_bus_name(bus, BUS)
-  AudioServer.set_bus_volume_db(bus, -80)
+ if preferred_device not in devices():
+  _report("That microphone is unavailable. Refresh the input list and choose a device.")
+  return
+ previous_device = AudioServer.input_device
+ if previous_device != preferred_device:
+  AudioServer.input_device = preferred_device
+ _begin(AudioStreamMicrophone.new(), take_recording)
+
+func _begin(source: AudioStream, take_recording: bool) -> void:
+ # Effects see the input before the bus fader and mute are applied.
+ AudioServer.add_bus()
+ var bus := AudioServer.bus_count - 1
+ AudioServer.set_bus_name(bus, BUS)
+ AudioServer.set_bus_volume_db(bus, -80)
+ AudioServer.set_bus_mute(bus, true)
+ capture.bus = AudioServer.get_bus_name(bus)
+ monitor = AudioEffectCapture.new()
+ monitor.buffer_length = 0.6
+ AudioServer.add_bus_effect(bus, monitor)
+ stop_playback()
+ if take_recording:
+  recording = null
   recorder = AudioEffectRecord.new()
   recorder.format = AudioStreamWAV.FORMAT_16_BITS
   AudioServer.add_bus_effect(bus, recorder)
-  capture.bus = BUS
-  capture.stream = AudioStreamMicrophone.new()
- playback.stop()
- recording = null
- recorder.set_recording_active(true)
+  recorder.set_recording_active(true)
+ meter_peak = 0.0
+ take_peak = 0.0
+ signal_frames = 0
+ clipped_frames = 0
+ operation = "recording" if take_recording else "checking"
+ capture.stream = source
  capture.play()
- deadline.start(LIMIT)
- _report("Recording. Read the word aloud and choose Stop.")
+ deadline.start(RECORD_SECONDS if take_recording else CHECK_SECONDS)
+ set_process(true)
+ _report("Recording. Read the word aloud." if take_recording else "Speak normally to check the input level.")
 
-func toggle() -> void:
- if deadline.is_stopped():
-  _start()
- else:
-  _finish()
+func _process(delta: float) -> void:
+ var peak := _read_level()
+ meter_peak = maxf(peak, meter_peak * exp(-delta * 8.0))
+ level_changed.emit(_db(meter_peak))
+
+func _read_level() -> float:
+ var peak := 0.0
+ var count := monitor.get_frames_available()
+ if count == 0:
+  return peak
+ for sample: Vector2 in monitor.get_buffer(count):
+  var magnitude := maxf(absf(sample.x), absf(sample.y))
+  peak = maxf(peak, magnitude)
+  if magnitude > 0.008:
+   signal_frames += 1
+  if magnitude >= 0.995:
+   clipped_frames += 1
+ take_peak = maxf(take_peak, peak)
+ return peak
+
+func _db(peak: float) -> float:
+ return maxf(METER_FLOOR_DB, linear_to_db(maxf(0.001, peak)))
 
 func _finish() -> void:
- deadline.stop()
- if recorder == null or not recorder.is_recording_active():
+ if operation.is_empty():
   return
- recorder.set_recording_active(false)
- capture.stop()
- recording = recorder.get_recording()
- if recording == null or recording.get_length() < 0.2 or not _audible(recording.data):
-  recording = null
-  _report("No recording. Check the selected microphone and try again.")
+ _read_level()
+ var rate := AudioServer.get_mix_rate()
+ var has_signal := signal_frames >= ceili(rate * 0.012)
+ var clipped := clipped_frames >= ceili(rate * 0.003)
+ var interrupted := monitor.get_discarded_frames() > 0
+ var checking := operation == "checking"
+ if recorder != null:
+  recorder.set_recording_active(false)
+  var take := recorder.get_recording()
+  if has_signal and take != null and take.get_length() >= 0.2:
+   recording = take
+ _stop_capture()
+ level_changed.emit(_db(take_peak))
+ if not has_signal:
+  _report("No clear input. Check the selected microphone, its mute switch, and system access.")
+ elif not checking and recording == null:
+  _report("Recording was too short. Try reading the whole word in one take.")
+ elif clipped:
+  _report("Input clipped. Move back from the microphone or lower its input gain.")
+ elif interrupted:
+  _report("The input meter missed some frames. Try another take if the audio sounds uneven.")
+ elif _db(take_peak) < QUIET_DB:
+  _report("Input is quiet. Try moving closer to the microphone.")
  else:
-  _report("Recording ready. Play it back and compare with the example.")
-
-func _audible(samples: PackedByteArray) -> bool:
- # 16-bit PCM. Peak sampling is sufficient to detect an empty input.
- for offset in range(0, samples.size() - 1, 16):
-  if absi(samples.decode_s16(offset)) > 128:
-   return true
- return false
+  _report("Input level looks good." if checking else "Recording ready. Listen back and compare with the example.")
 
 func stop_playback() -> void:
  playback.stop()
+ playback.stream = null
 
 func play_recording() -> void:
- if recording != null:
+ if recording != null and operation.is_empty():
   playback.stream = recording
   playback.play()
 
-func clear_recording() -> void:
+func _stop_capture() -> void:
+ set_process(false)
  deadline.stop()
- if recorder != null:
+ if recorder != null and recorder.is_recording_active():
   recorder.set_recording_active(false)
  capture.stop()
- playback.stop()
- playback.stream = null
+ if monitor != null:
+  var bus := AudioServer.get_bus_index(capture.bus)
+  capture.bus = &"Master"
+  capture.stream = null
+  if bus > 0:
+   AudioServer.remove_bus(bus)
+ monitor = null
+ recorder = null
+ operation = ""
+ if not previous_device.is_empty():
+  if AudioServer.input_device != previous_device:
+   AudioServer.input_device = previous_device
+  previous_device = ""
+
+func clear_recording() -> void:
+ _stop_capture()
+ stop_playback()
  recording = null
- _report("Ready for another recording.")
+ level_changed.emit(METER_FLOOR_DB)
+ _report("Ready. Check the microphone or record this word.")
 
 func clear() -> void:
  report = Callable()
  clear_recording()
- if is_instance_valid(recorder):
-  # Removing the old effect also releases its internal recording buffer.
-  var bus := AudioServer.get_bus_index(BUS)
-  if bus > 0:
-   AudioServer.remove_bus(bus)
-  capture.stream = null
-  recorder = null
 
 func _exit_tree() -> void:
  clear()
 
 func _report(message: String) -> void:
  if report.is_valid():
-  report.call(message, not deadline.is_stopped(), recording != null)
+  report.call(message, operation, recording != null)

@@ -25,6 +25,8 @@ var back_button: Button
 var footer: Label
 var feedback: Label
 var listen: Button
+var speech_meter: ProgressBar
+var speech_level: Label
 var mode := ""
 var selected := 0
 var round_questions: Array[Dictionary] = []
@@ -92,6 +94,7 @@ func _ready() -> void:
  add_child(audio_reference)
  microphone = Microphone.new()
  add_child(microphone)
+ microphone.level_changed.connect(_show_input_level)
  hide()
 
 func _surface(fill: String, edge: String, width := 1, padding := 12) -> StyleBoxFlat:
@@ -179,7 +182,7 @@ func _gamepad(button: JoyButton) -> void:
   else:
    focus.pressed.emit()
  elif focus != null and button in PAD_SIDES:
-  if focus is OptionButton and button in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+  if focus is OptionButton and not focus.disabled and button in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
    var step := 1 if button == JOY_BUTTON_DPAD_RIGHT else -1
    var index := posmod(focus.selected + step, focus.item_count)
    focus.select(index)
@@ -509,30 +512,117 @@ func _buy(id: String) -> void:
 
 func _speech() -> void:
  _begin_screen("speech")
- _label(body, "Echo Chamber", 28, GOLD)
- _label(body, "Read a word aloud, then compare your recording with the example. Recordings stay in this session.")
+ var heading := _row(body)
+ _label(heading, "Echo Chamber", 27, GOLD).size_flags_horizontal = SIZE_EXPAND_FILL
+ _button(heading, "Sound guide", _toggle_sound_guide)
  selected = journal.suggested(curriculum.lessons, _now())
  var chooser := _picker(selected)
- var word := _label(body, str(curriculum.lessons[selected].example), 43, GOLD)
- listen = _button(body, "Hear example", func() -> void: _play(word.text))
- var row := _row(body)
- var record := _button(row, "Record", func() -> void:
-  audio_reference.stop()
-  microphone.toggle()
+ var guide := _label(body, str(curriculum.lessons[selected].rule), 17, MINT)
+ guide.name = "SpeechSoundGuide"
+ guide.hide()
+ var word_row := _row(body)
+ var word := _label(word_row, "", 38, GOLD)
+ word.name = "SpeechWord"
+ word.size_flags_horizontal = SIZE_EXPAND_FILL
+ listen = _button(word_row, "Hear example", func() -> void: _play(word.text))
+ word.text = str(curriculum.lessons[selected].example)
+ var next_word := _button(word_row, "Next word", func() -> void:
+  _set_speech_word(word, curriculum.speech_words(selected), 1)
  )
+ body.add_child(HSeparator.new())
+
+ var device_row := _row(body)
+ var device_label := _label(device_row, "Microphone", 18)
+ device_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+ device_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ var input := OptionButton.new()
+ input.name = "MicrophoneDevice"
+ input.fit_to_longest_item = false
+ input.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+ input.size_flags_horizontal = SIZE_EXPAND_FILL
+ device_row.add_child(input)
+ input.item_selected.connect(func(index: int) -> void:
+  microphone.preferred_device = str(input.get_item_metadata(index))
+  microphone.clear_recording()
+ )
+ var status := _label(body, "Check your input or record the word, then listen back.", 17, MINT)
+ status.name = "MicrophoneStatus"
+ var refresh := _button(device_row, "Refresh", _refresh_devices.bind(input, status))
+ _refresh_devices(input, status)
+
+ var levels := _row(body)
+ speech_meter = ProgressBar.new()
+ speech_meter.name = "MicrophoneLevel"
+ speech_meter.size_flags_horizontal = SIZE_EXPAND_FILL
+ speech_meter.custom_minimum_size.y = 14
+ speech_meter.min_value = Microphone.METER_FLOOR_DB
+ speech_meter.max_value = 0
+ speech_meter.show_percentage = false
+ speech_meter.add_theme_stylebox_override("background", _surface("#182b2d", "#436059", 1, 0))
+ speech_meter.add_theme_stylebox_override("fill", _surface("#84c795", "#84c795", 0, 0))
+ levels.add_child(speech_meter)
+ speech_level = _label(levels, "", 16, MINT)
+ speech_level.autowrap_mode = TextServer.AUTOWRAP_OFF
+ speech_level.custom_minimum_size.x = 124
+ _show_input_level(Microphone.METER_FLOOR_DB)
+
+ var row := _row(body)
+ var check := _button(row, "Check mic", _toggle_microphone.bind(false))
+ var record := _button(row, "Record", _toggle_microphone.bind(true))
  var playback := _button(row, "Play my recording", func() -> void:
   audio_reference.stop()
   microphone.play_recording()
  )
  playback.disabled = true
- var status := _label(body, "Self-review · recordings are cleared when you leave this screen.", 17, MINT)
- microphone.report = func(message: String, recording: bool, can_play: bool) -> void:
+ _label(body, "Recordings are cleared when you leave this screen.", 15, MINT)
+
+ microphone.report = func(message: String, operation: String, can_play: bool) -> void:
+  var busy := not operation.is_empty()
   status.text = message
-  record.text = "Stop recording" if recording else "Record"
-  playback.disabled = not can_play
-  listen.disabled = recording
+  check.text = "Stop check" if operation == "checking" else "Check mic"
+  record.text = "Stop recording" if operation == "recording" else "Record"
+  check.disabled = operation == "recording"
+  record.disabled = operation == "checking"
+  playback.disabled = busy or not can_play
+  listen.disabled = busy
+  next_word.disabled = busy
+  chooser.disabled = busy
+  input.disabled = busy
+  refresh.disabled = busy
  chooser.item_selected.connect(func(index: int) -> void:
-  microphone.clear_recording()
-  word.text = str(curriculum.lessons[index].example)
+  guide.text = str(curriculum.lessons[index].rule)
+  _set_speech_word(word, curriculum.speech_words(index), 0)
  )
  listen.grab_focus()
+
+func _toggle_sound_guide() -> void:
+ var guide := body.get_node("SpeechSoundGuide") as Label
+ guide.visible = not guide.visible
+
+func _set_speech_word(word: Label, words: Array[String], step: int) -> void:
+ audio_reference.stop()
+ microphone.clear_recording()
+ word.text = words[0 if step == 0 else posmod(words.find(word.text) + step, words.size())]
+
+func _refresh_devices(input: OptionButton, status: Label) -> void:
+ input.clear()
+ var devices: PackedStringArray = microphone.devices()
+ var index := devices.find(microphone.preferred_device)
+ for device in devices:
+  input.add_item("System default" if device == Microphone.DEFAULT_DEVICE else device)
+  input.set_item_metadata(input.item_count - 1, device)
+ if index < 0:
+  microphone.preferred_device = Microphone.DEFAULT_DEVICE
+  microphone.clear_recording()
+  status.text = "The previous microphone is unavailable. Choose an input."
+ input.select(maxi(0, index))
+
+func _show_input_level(db: float) -> void:
+ if mode != "speech" or not is_instance_valid(speech_level):
+  return
+ speech_meter.value = db
+ speech_level.text = "Input  ·  %s" % ("%d dBFS" % roundi(db) if db > Microphone.METER_FLOOR_DB else "—")
+
+func _toggle_microphone(take_recording: bool) -> void:
+ audio_reference.stop()
+ microphone.toggle(take_recording)

@@ -50,5 +50,13 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
     result.append(build_question(row, index))
  return result
 
+func speech_words(index: int) -> Array[String]:
+ var lesson: Dictionary = lessons[index]
+ var words: Array[String] = [lesson.example]
+ for row: Array in lesson.practice:
+  if row[0] not in words:
+   words.append(row[0])
+ return words
+
 static func audio_path(word: String) -> String:
  return AUDIO_DIR.path_join(word + ".wav")
