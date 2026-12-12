@@ -9,13 +9,17 @@ const SCROLL_STEP := 48
 var owner_slot: Node3D
 var was_paused := false
 var species: Array[String] = []
+var nearby_species: Array[String] = []
 var selected := 0
 var bundled := {}
 var additions := {}
 var card: PanelContainer
-var previous: Button
-var next: Button
-var counter: Label
+var nearby_button: Button
+var all_button: Button
+var species_list: ItemList
+var count: Label
+var track_button: Button
+var track_status: Label
 var heading: Label
 var subtitle: Label
 var scroll: ScrollContainer
@@ -50,29 +54,51 @@ func _ready() -> void:
  layout.add_child(HSeparator.new())
  var nav := HBoxContainer.new()
  layout.add_child(nav)
- previous = _button(nav,"‹ Previous",_step.bind(-1))
- counter = _label(nav,"",16,MUTED)
- counter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
- counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
- next = _button(nav,"Next ›",_step.bind(1))
- heading = _label(layout,"",34,INK)
- subtitle = _label(layout,"",17,MUTED)
+ nearby_button = _button(nav,"Nearby",_show_list.bind(false))
+ all_button = _button(nav,"All species",_show_list.bind(true))
+ count = _label(nav,"",16,MUTED)
+ count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+ count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ var body := HBoxContainer.new()
+ body.add_theme_constant_override("separation",16)
+ layout.add_child(body)
+ species_list = ItemList.new()
+ species_list.focus_mode = Control.FOCUS_NONE
+ species_list.auto_height = false
+ species_list.add_theme_font_size_override("font_size",17)
+ species_list.item_selected.connect(_select)
+ body.add_child(species_list)
+ var details := VBoxContainer.new()
+ details.add_theme_constant_override("separation",8)
+ details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ body.add_child(details)
+ heading = _label(details,"",30,INK)
+ subtitle = _label(details,"",17,MUTED)
+ var tracking := HBoxContainer.new()
+ tracking.add_theme_constant_override("separation",10)
+ details.add_child(tracking)
+ track_button = _button(tracking,"Track species",_toggle_tracking)
+ track_status = _label(tracking,"",15,MUTED)
+ track_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ track_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
  scroll = ScrollContainer.new()
  scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
- layout.add_child(scroll)
+ details.add_child(scroll)
  content = VBoxContainer.new()
  content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
  content.add_theme_constant_override("separation", 9)
  scroll.add_child(content)
  layout.add_child(HSeparator.new())
- _label(layout,"Left / Right to browse · Up / Down to scroll · Esc / B to close",15,MUTED)
+ _label(layout,"Tab / LB: List  ·  ← / →: Species  ·  ↑ / ↓: Notes  ·  Enter / A: Track  ·  Esc / B: Close",15,MUTED)
  get_viewport().size_changed.connect(_fit)
  _fit()
 
 func _fit() -> void:
  var view := get_viewport().get_visible_rect().size
- card.custom_minimum_size.x = minf(740.0,maxf(320.0,view.x-40.0))
- scroll.custom_minimum_size.y = clampf(view.y-310.0,128.0,425.0)
+ card.custom_minimum_size.x = minf(960.0,maxf(440.0,view.x-40.0))
+ species_list.custom_minimum_size.x = clampf(view.x*.23,150.0,250.0)
+ scroll.custom_minimum_size.y = clampf(view.y-354.0,128.0,415.0)
 
 func open(slot: Node3D, nearby: Array[String]) -> void:
  owner_slot = slot
@@ -80,12 +106,14 @@ func open(slot: Node3D, nearby: Array[String]) -> void:
  was_paused = slot.pilot.paused
  slot.pilot.paused = true
  slot.controls.neutralize()
- species = nearby
+ nearby_species = nearby
+ species.clear()
  selected = 0
  bundled = Guide.read_catalog(Guide.CATALOG)
  additions = Guide.read_catalog(Guide.LOCAL_FOLDER+"entries.json")
  show()
- _show_entry()
+ var tracked: String = slot.hud.tracked_species
+ _show_list(nearby_species.is_empty() or (not tracked.is_empty() and not nearby_species.has(tracked)))
 
 func close() -> void:
  hide()
@@ -95,6 +123,25 @@ func close() -> void:
   owner_slot.pilot.paused = was_paused
   owner_slot.controls.neutralize()
  owner_slot = null
+
+func _show_list(show_all: bool) -> void:
+ var common := "" if species.is_empty() else species[selected]
+ if common.is_empty():
+  common = owner_slot.hud.tracked_species
+ species = Guide.all_species() if show_all else nearby_species.duplicate()
+ nearby_button.disabled = not show_all or nearby_species.is_empty()
+ all_button.disabled = show_all
+ count.text = "%d species" % species.size() if show_all else "%d nearby" % species.size()
+ species_list.clear()
+ for name_key in species:
+  species_list.add_item(name_key)
+ _select(maxi(0,species.find(common)))
+
+func _select(index: int) -> void:
+ selected = index
+ species_list.select(index)
+ species_list.ensure_current_is_visible()
+ _show_entry()
 
 func _show_entry() -> void:
  for child in content.get_children():
@@ -111,9 +158,17 @@ func _show_entry() -> void:
  subtitle.text = Guide.category(common)
  if not scientific.is_empty():
   subtitle.text += "  ·  "+scientific
- counter.text = "%d of %d nearby" % [selected+1,species.size()]
- previous.disabled = selected==0
- next.disabled = selected==species.size()-1
+ var index = owner_slot.pilot.woodland.field_guide
+ var tracking_current: bool = owner_slot.hud.tracked_species==common
+ var available: bool = index!=null and index.has_subject(common)
+ track_button.disabled = not tracking_current and not available
+ track_button.text = "Stop tracking" if tracking_current else "Track species"
+ if tracking_current:
+  track_status.text = "Tracking this species"
+ elif available:
+  track_status.text = "Found on this map"
+ else:
+  track_status.text = "No match on this map"
  _show_blocks(base,false)
  _show_blocks(extra,true)
  if content.get_child_count()==0:
@@ -193,11 +248,21 @@ func _button(parent: Control, value: String, action: Callable) -> Button:
  parent.add_child(button)
  return button
 
+func _toggle_tracking() -> void:
+ if track_button.disabled:
+  return
+ var common := species[selected]
+ owner_slot.hud.track_species("" if owner_slot.hud.tracked_species==common else common)
+ close()
+
+func _switch_list() -> void:
+ if not nearby_species.is_empty():
+  _show_list(not all_button.disabled)
+
 func _step(offset: int) -> void:
  var index := clampi(selected+offset,0,species.size()-1)
  if index!=selected:
-  selected = index
-  _show_entry()
+  _select(index)
 
 func _input(event: InputEvent) -> void:
  if not visible or not is_instance_valid(owner_slot):
@@ -209,6 +274,12 @@ func _input(event: InputEvent) -> void:
   match event.physical_keycode:
    KEY_ESCAPE,KEY_O:
     if not event.echo:close()
+   KEY_TAB:
+    if not event.echo:_switch_list()
+   KEY_ENTER,KEY_KP_ENTER:
+    if not event.echo:_toggle_tracking()
+   KEY_HOME: _select(0)
+   KEY_END: _select(species.size()-1)
    KEY_LEFT: _step(-1)
    KEY_RIGHT: _step(1)
    KEY_UP: scroll.scroll_vertical -= SCROLL_STEP
@@ -221,6 +292,8 @@ func _input(event: InputEvent) -> void:
    return
   match event.button_index:
    JOY_BUTTON_B,JOY_BUTTON_START: close()
+   JOY_BUTTON_LEFT_SHOULDER: _switch_list()
+   JOY_BUTTON_A: _toggle_tracking()
    JOY_BUTTON_DPAD_LEFT: _step(-1)
    JOY_BUTTON_DPAD_RIGHT: _step(1)
    JOY_BUTTON_DPAD_UP: scroll.scroll_vertical -= SCROLL_STEP

@@ -1,8 +1,18 @@
 # Woodland Field Guide
 
-At Woodland Pond, press **O** or choose **Start → Field Guide** on a
-controller. Use **Left / Right** or the on-screen buttons to browse nearby
-species, and **Up / Down** or the mouse wheel to scroll. Close with **Esc / B**.
+Press **O** or choose **Start → Field Guide** on a controller. **Nearby** starts
+with the species closest to you. **All species** lists every species known to
+the game, including those without authored photos or notes. Switch lists with
+**Tab / LB**. Use **Left / Right** to select a species and **Up / Down** to
+scroll its notes. You can also click a species or scroll either pane with the
+mouse wheel. **Esc / B** closes the guide.
+
+Choose **Track species** or press **Enter / A** when the selected species is
+present on the current map. The guide closes and the directional cue follows
+the nearest match as you move or turn the camera. It shows distance and, when
+needed, whether to look above or below. Reopening the guide selects the
+tracked species so you can stop tracking it.
+Each local player has their own tracking target, which clears on travel.
 
 ## Add your own content
 

@@ -114,7 +114,7 @@ func menu_action_available(slot:Node3D, action:String) -> bool:
   "travel_random","travel_home":return party.can_travel(slot) and not travel.busy
   "travel_cancel":return party.can_travel(slot) and travel.busy
   "next_frog":return not travel.busy
-  "field_guide":return not travel.busy and travel.current_id=="home_woodland_pond"
+  "field_guide":return not travel.busy
   _:return true
 
 func _run_menu_action(slot:Node3D, action:String) -> void:
@@ -125,14 +125,11 @@ func _run_menu_action(slot:Node3D, action:String) -> void:
 
 func open_field_guide(slot: Node3D) -> void:
  if field_guide_popup.visible or game_menu.visible or character_picker.visible or travel_menu.visible:return
- if travel.busy or travel.current_id!="home_woodland_pond" or woodland.field_guide==null:
-  slot.hud.toast("The Field Guide is available at Woodland Pond.")
-  return
- var radius := clampf(2.5*sqrt(slot.pilot.metrics.factor),1.5,4.0)
- var nearby := woodland.field_guide.nearby(woodland.to_local(slot.pilot.global_position),woodland.global_position,radius)
- if nearby.is_empty():
-  slot.hud.toast("Move closer to a plant or animal to use the Field Guide.")
-  return
+ if travel.busy:return
+ var nearby: Array[String] = []
+ if woodland.field_guide!=null:
+  var radius := clampf(2.5*sqrt(slot.pilot.metrics.factor),1.5,4.0)
+  nearby = woodland.field_guide.nearby(woodland.to_local(slot.pilot.global_position),woodland.global_position,radius)
  field_guide_popup.open(slot,nearby)
 
 func open_player_menu() -> void:

@@ -65,11 +65,18 @@ func _field_guide() -> void:
  var at := world.to_local(game.pilot.global_position)
  var popup = game.field_guide_popup
  await _key(KEY_O)
- _check(not popup.visible and "Move closer" in game.hud.notice_label.text,
-  "Observe with no nearby species gives directions without pausing")
+ _check(popup.visible and popup.species.size()>70 and popup.nearby_button.disabled
+  and popup.species.count("Green frog")==1 and popup.track_button.disabled,
+  "With nothing nearby the full catalog opens, deduplicates species and disables tracking unavailable entries")
+ await _key(KEY_END)
+ _check(popup.heading.text==popup.species.back(), "End browses directly to the final catalog entry")
+ await _key(KEY_HOME)
+ _check(popup.heading.text==popup.species.front(), "Home returns to the first catalog entry")
+ await _key(KEY_ESCAPE)
  guide.add_plant(&"FragrantWaterLily",at,.4,.1)
  guide.add_plant(&"FragrantWaterLily",at+Vector3.RIGHT*.6,.4,.1)
  guide.add_plant(&"WhiteOak",at+Vector3.RIGHT*1.8,.4,.1)
+ guide.add_plant(&"WhiteOak",at+Vector3.RIGHT*39.0,.4,.1)
  guide.add_plant(&"RedMaple",at+Vector3.UP*8.0,.4,.1)
  var turtle := Node3D.new()
  world.add_child(turtle)
@@ -91,6 +98,34 @@ func _field_guide() -> void:
   "Browsing to the turtle loads its photograph and sources")
  await _key(KEY_DOWN)
  _check(popup.scroll.scroll_vertical>0, "The field card scrolls with the arrow keys")
+ await _key(KEY_TAB)
+ _check(popup.species.size()>70 and popup.heading.text=="Painted turtle" and not popup.track_button.disabled,
+  "Tab opens the full catalog and keeps the selected species")
+ await _key(KEY_ENTER)
+ _check(not popup.visible and game.hud.tracked_species=="Painted turtle"
+  and game.hud.tracking_label.is_visible_in_tree(), "Enter tracks the selected species when the guide closes")
+ turtle.position = at+Vector3.RIGHT*12.0
+ game.hud.update_tracking(.21,game.pilot,game.camera_rig)
+ _check(game.hud.tracking_position==turtle.global_position and "12 m" in game.hud.tracking_label.text,
+  "Tracking follows a living animal and updates its distance")
+ _check(game.hud.tracking_caption(Vector3.ZERO,Vector3.RIGHT*8.0,Vector3.RIGHT).begins_with("→")
+  and game.hud.tracking_caption(Vector3.ZERO,Vector3.RIGHT*8.0,Vector3.LEFT).begins_with("←")
+  and "below" in game.hud.tracking_caption(Vector3.ZERO,Vector3.DOWN*8.0,Vector3.RIGHT),
+  "The bearing rotates with the camera and handles targets below the frog")
+ turtle.hide()
+ game.hud.update_tracking(.21,game.pilot,game.camera_rig)
+ _check("Looking for Painted turtle" in game.hud.tracking_label.text,
+  "A hidden animal drops the bearing until a visible match returns")
+ turtle.show()
+ await _key(KEY_O)
+ _check(popup.heading.text=="Painted turtle" and popup.track_button.text=="Stop tracking"
+  and popup.species.size()>70, "Reopening the guide selects the tracked species even outside the nearby list")
+ await _key(KEY_ENTER)
+ _check(game.hud.tracked_species.is_empty() and not game.hud.tracking_label.visible,
+  "Stop tracking clears the directional cue")
+ turtle.position = at+Vector3.RIGHT
+ await _key(KEY_O)
+ await _key(KEY_RIGHT)
  await _key(KEY_RIGHT)
  _check(popup.heading.text=="White oak" and popup.content.get_child(0).text=="No field notes yet.",
   "Species without a populated entry still have an identification card")
@@ -109,6 +144,16 @@ func _field_guide() -> void:
   "Start menu opens Field Guide for the controller and ignores invisible animals")
  await _pad(40,JOY_BUTTON_DPAD_RIGHT)
  _check(popup.heading.text=="White oak", "D-pad browses the nearby species")
+ await _pad(40,JOY_BUTTON_LEFT_SHOULDER)
+ _check(popup.species.size()>70 and popup.heading.text=="White oak", "LB opens the complete catalog")
+ await _pad(40,JOY_BUTTON_A)
+ _check(not popup.visible and not game.pilot.paused and game.hud.tracked_species=="White oak",
+  "Controller A starts tracking and resumes play")
+ game.hud.update_tracking(.21,game.pilot,game.camera_rig)
+ _check(game.hud.tracking_position is Vector3 and game.pilot.global_position.distance_to(game.hud.tracking_position)<2.0,
+  "A plant tracker chooses the nearest instance across the map")
+ game.hud.track_species("")
+ await _key(KEY_O)
  await _pad(40,JOY_BUTTON_B)
  _check(not popup.visible and not game.pilot.paused, "Controller B dismisses the guide")
  game.party._connection(40,false)
@@ -206,11 +251,17 @@ func _run() -> void:
  _check(places.visible and places.browse_filter == ExplorerTravelMenu.BrowseFilter.ACTIVITIES
   and "echo_valley" in places.destinations and "lily_code_garden" in places.destinations
   and not "home_woodland_pond" in places.destinations, "Activities opens the existing list filtered to games")
+ game.hud.track_species("Fragrant water lily")
  if "echo_valley" in places.destinations:
   places.selected = places.destinations.find("echo_valley")
   await _key(KEY_ENTER)
  if await _arrive("echo_valley"):
   _check(not menu.visible and not places.visible, "Choosing a destination leaves both menus closed")
+  _check(game.hud.tracked_species.is_empty(), "Travelling clears the previous map's tracking target")
+  await _key(KEY_O)
+  _check(game.field_guide_popup.visible and game.field_guide_popup.species.size()>70
+   and game.field_guide_popup.track_button.disabled, "Other maps permit catalog browsing without a false bearing")
+  await _key(KEY_ESCAPE)
   await _key(KEY_ESCAPE)
   await _select("travel")
   await _select("travel_home")
@@ -232,6 +283,12 @@ func _run() -> void:
  await _pad(40, JOY_BUTTON_START)
  _check(game.party.join_local(41), "Start a local second player")
  var other: Node3D = game.party.local_records()[1].slot
+ other.hud.track_species("Fragrant water lily")
+ await process_frame
+ await process_frame
+ _check(not game.party.panels[0].tracking.visible and game.party.panels[1].tracking.visible
+  and "Fragrant water lily" in game.party.panels[1].tracking.text,
+  "Split-screen shows the tracker only in the pane belonging to the player tracking a species")
  _check(not game.hud.menu_button.is_visible_in_tree() and game.party.split_menu_button.is_visible_in_tree(),
   "Split-screen has its own visible Menu button")
  game.party.split_menu_button.pressed.emit()

@@ -28,6 +28,12 @@ var encountered_species := {}
 var encounter_remaining := 0.0
 var encounter_scan := 0.0
 const ENCOUNTER_DURATION := 3.0
+const TRACKING_SCAN_INTERVAL := .20
+const TRACKING_ARROWS := ["↑","↗","→","↘","↓","↙","←","↖"]
+var tracking_label: Label
+var tracked_species := ""
+var tracking_scan := 0.0
+var tracking_position: Variant = null
 var toast_time=0.0
 var debug_enabled=false
 var coverage_enabled=false
@@ -155,6 +161,7 @@ func _ready():
  connection_label=label("",13,Color(.64,.75,.65));connection_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT);connection_label.position=Vector2(-330,-35);root.add_child(connection_label)
  notice_label=label("",18,Color(.95,.92,.64));notice_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM);notice_label.position=Vector2(-260,-160);notice_label.size=Vector2(520,32);notice_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;root.add_child(notice_label)
  encounter_label = make_encounter_label(root)
+ tracking_label = make_tracking_label(root)
  debug_label=label("",13);debug_label.position=Vector2(24,150);debug_label.visible=false;root.add_child(debug_label)
 
 func toast(text):
@@ -202,6 +209,57 @@ func update_encounter(delta: float, pilot: FrogPilot, can_observe: bool) -> void
  encounter_label.text = species
  encounter_label.show()
  encounter_remaining = ENCOUNTER_DURATION
+
+func make_tracking_label(parent: Control, split := false) -> Label:
+ var caption := make_encounter_label(parent)
+ caption.name = "WildlifeTracking"
+ caption.add_theme_font_size_override("font_size",17 if split else 22)
+ caption.add_theme_color_override("font_color",Color("#f1cf8a"))
+ caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM if split else Control.PRESET_CENTER_TOP)
+ caption.offset_left = -150 if split else -235
+ caption.offset_right = 150 if split else 235
+ caption.offset_top = -112 if split else 148
+ caption.offset_bottom = -74 if split else 186
+ return caption
+
+func track_species(species: String) -> void:
+ tracked_species = species
+ tracking_scan = 0.0
+ tracking_position = null
+ tracking_label.hide()
+
+func update_tracking(delta: float, pilot: FrogPilot, camera: Camera3D) -> void:
+ if tracked_species.is_empty():
+  return
+ var world := pilot.woodland
+ tracking_scan -= delta
+ if tracking_scan<=0.0:
+  tracking_scan = TRACKING_SCAN_INTERVAL
+  tracking_position = world.field_guide.nearest_position(tracked_species,pilot.global_position,world) if world.field_guide!=null else null
+ if tracking_position is Vector3:
+  tracking_label.text = tracking_caption(pilot.global_position,tracking_position,camera.global_basis.x)
+ else:
+  tracking_label.text = "Looking for "+tracked_species+"…"
+ tracking_label.show()
+
+func tracking_caption(point: Vector3, target: Vector3, view_right: Vector3) -> String:
+ var offset := target-point
+ var distance := offset.length()
+ if distance<=1.0:
+  return "●  %s  ·  Nearby" % tracked_species
+ var flat := Vector3(offset.x,0.0,offset.z)
+ var height := absf(offset.y)
+ var horizontal := flat.length()
+ var elevation := ""
+ if horizontal<.5 or (height>1.0 and height>horizontal*.35):
+  elevation = "  ·  %d m %s" % [roundi(height),"above" if offset.y>0.0 else "below"]
+ var arrow := ""
+ if horizontal>=.5:
+  var right := Vector3(view_right.x,0.0,view_right.z).normalized()
+  var forward := Vector3.UP.cross(right)
+  var angle := atan2(flat.dot(right),flat.dot(forward))
+  arrow = TRACKING_ARROWS[posmod(roundi(angle/(PI/4.0)),TRACKING_ARROWS.size())]+"  "
+ return "%s%s  ·  %d m%s" % [arrow,tracked_species,roundi(distance),elevation]
 
 func clear_encounter() -> void:
  encounter_label.hide()

@@ -45,6 +45,7 @@ const FUNGUS_NAMES := {
 
 # Stationary species keep their CPU coordinates independent of the renderer.
 var cells := {}
+var fixed_by_species := {}
 var animals: Array[Dictionary] = []
 var max_width := 0.0
 
@@ -62,7 +63,11 @@ func _add_fixed(common: String, base: Vector3, height: float, width: float) -> v
  var cell := _cell(base)
  if not cells.has(cell):
   cells[cell] = []
- cells[cell].append({"name":common,"base":base,"height":height,"width":width})
+ var plant := {"name":common,"base":base,"height":height,"width":width}
+ cells[cell].append(plant)
+ if not fixed_by_species.has(common):
+  fixed_by_species[common] = []
+ fixed_by_species[common].append(plant)
 
 func add_animals(entries: Array[Dictionary]) -> void:
  animals.append_array(entries)
@@ -111,13 +116,57 @@ func _near_distances(point: Vector3, origin: Vector3, radius: float, seen: Dicti
  var world_position := point+origin
  for animal in animals:
   var subject: Node3D = animal.node
-  if seen.has(animal.name) or not is_instance_valid(subject) or not subject.is_visible_in_tree():
+  if seen.has(animal.name) or not _animal_visible(subject):
    continue
   var at := subject.global_position+Vector3.UP*float(animal.center)
   var gap := world_position.distance_squared_to(at)
   if gap<float(distances.get(animal.name,limit)):
    distances[animal.name] = gap
  return distances
+
+func has_subject(common: String) -> bool:
+ if fixed_by_species.has(common):
+  return true
+ for animal in animals:
+  if animal.name==common and _animal_visible(animal.node):
+   return true
+ return false
+
+func nearest_position(common: String, point: Vector3, world: Node3D) -> Variant:
+ var best: Variant = null
+ var best_gap := INF
+ var local := world.to_local(point)
+ for plant: Dictionary in fixed_by_species.get(common,[]):
+  var base: Vector3 = plant.base
+  var offset := Vector2(local.x-base.x,local.z-base.z).limit_length(float(plant.width))
+  var contact := Vector3(base.x+offset.x,clampf(local.y,base.y,base.y+float(plant.height)),base.z+offset.y)
+  var position := world.to_global(contact)
+  var gap := point.distance_squared_to(position)
+  if gap<best_gap:
+   best = position
+   best_gap = gap
+ for animal in animals:
+  if animal.name!=common or not _animal_visible(animal.node):
+   continue
+  var position: Vector3 = animal.node.global_position+Vector3.UP*float(animal.center)
+  var gap := point.distance_squared_to(position)
+  if gap<best_gap:
+   best = position
+   best_gap = gap
+ return best
+
+func _animal_visible(subject: Variant) -> bool:
+ return is_instance_valid(subject) and subject.is_visible_in_tree()
+
+static func all_species() -> Array[String]:
+ var unique := {}
+ for names: Dictionary in [PLANT_NAMES,ANIMAL_NAMES,FUNGUS_NAMES]:
+  for name in names.values():
+   unique[name] = true
+ var result: Array[String] = []
+ result.assign(unique.keys())
+ result.sort()
+ return result
 
 static func category(species: String) -> String:
  if PLANT_NAMES.find_key(species)!=null:

@@ -125,6 +125,7 @@ func before_travel():
  if game.character_picker and game.character_picker.visible:game.character_picker.close()
  for r in records:
   r.slot.hud.clear_encounter()
+  r.slot.hud.track_species("")
   if r.slot==game:continue
   r.slot.rides.clear_for_travel();r.slot.pilot.release_contacts()
 
@@ -176,7 +177,8 @@ func _layout():
    var overlay=Label.new();overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE;overlay.position=Vector2(12,52 if r.index==0 else 12);overlay.add_theme_font_size_override("font_size",16)
    overlay.add_theme_color_override("font_outline_color",Color(.01,.02,.01));overlay.add_theme_constant_override("outline_size",5);container.add_child(overlay)
    var encounter: Label = r.slot.hud.make_encounter_label(container)
-   panels.append({"container":container,"viewport":viewport,"camera":camera,"label":overlay,"encounter":encounter,"record":r})
+   var tracking: Label = r.slot.hud.make_tracking_label(container,true)
+   panels.append({"container":container,"viewport":viewport,"camera":camera,"label":overlay,"encounter":encounter,"tracking":tracking,"record":r})
  _rects();_layers()
 
 func _rects():
@@ -198,6 +200,7 @@ func _process(delta):
   if r.local:
    var can_observe: bool = not r.slot.pilot.paused and not menu.visible and not game.travel_menu.visible
    r.slot.hud.update_encounter(delta,r.slot.pilot,can_observe)
+   r.slot.hud.update_tracking(delta,r.slot.pilot,r.slot.camera_rig)
  for view in panels:
   var r=view.record;var slot=r.slot;var p=slot.pilot
   var legend="X jump / flight · Y feed · A react · B play\nLB characters · RB camera · L3 trigger mode\nStart menu"
@@ -207,6 +210,8 @@ func _process(delta):
   if p.paused:view.label.text+="\n\nPaused"
   view.encounter.text = slot.hud.encounter_label.text
   view.encounter.visible = slot.hud.encounter_label.visible
+  view.tracking.text = slot.hud.tracking_label.text
+  view.tracking.visible = slot.hud.tracking_label.visible
  status_label.text=lan.status+"\n%d local · %d frogs in this place\n%s"%[local_records().size(),records.size(),message]
 
 func _menu():
