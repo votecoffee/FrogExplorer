@@ -3,6 +3,8 @@ extends CanvasLayer
 const Course = preload("res://scripts/activities/course_run.gd")
 const Editor = preload("res://scripts/activities/garden_editor.gd")
 const Progress = preload("res://scripts/activities/activity_progress.gd")
+const EchoPanel = preload("res://scripts/activities/echo_valley_panel.gd")
+const EchoOutpost = preload("res://scripts/activities/echo_valley_world.gd")
 const CIRCUIT_LAPS = 2
 var game: Node3D
 var current: ExplorerActivityWorld
@@ -13,6 +15,7 @@ var split_status: Label
 var guide: Label
 var arrow: Label
 var garden: PanelContainer
+var echo: Control
 var saved_pause := false
 var course := Course.new()
 var ride: CharacterBody3D
@@ -54,20 +57,28 @@ func _ready() -> void:
  garden.add_theme_stylebox_override("panel", panel.get_theme_stylebox("panel"))
  garden.dismissed.connect(_close_editor)
  add_child(garden)
+ echo = EchoPanel.new()
+ echo.dismissed.connect(_close_editor)
+ echo.beacon_changed.connect(_set_beacon)
+ add_child(echo)
+ if game.travel.persist_history:
+  echo.journal.load_from(echo.Journal.SAVE_PATH)
  game.travel.changed.connect(_travel_changed)
 
 func flush_progress() -> void:
  garden.flush_draft()
+ echo.close()
 
 func editor_open() -> bool:
- return garden != null and garden.visible
+ return (garden != null and garden.visible) or (echo != null and echo.visible)
 
 func _travel_changed() -> void:
  var next := game.woodland as ExplorerActivityWorld
  if next == current:
   return
- if editor_open():
+ if garden.visible:
   garden._close()
+ echo.close()
  current = next
  start_token += 1
  starting = false
@@ -79,8 +90,23 @@ func _travel_changed() -> void:
  panel.visible = is_instance_valid(current)
  if is_instance_valid(current):
   title.text = str(game.travel.place(game.travel.current_id).name)
-  guide.text = "A / F5 opens the code editor" if current.activity == "lily_code_garden" else "A / F5 starts or restarts · N / R3 opens Places"
+  var phonics := current.activity == "echo_valley"
+  panel.offset_left = 587 if phonics else 360
+  panel.offset_right = -356 if phonics else -350
+  panel.offset_top = 20
+  panel.offset_bottom = 126 if phonics else 154
+  match current.activity:
+   "lily_code_garden": guide.text = "A / F5 opens the code editor"
+   "echo_valley":
+    var beacon: String = echo.journal.beacon
+    _set_beacon(Color(echo.Journal.SHOP[beacon].color) if echo.Journal.SHOP.has(beacon) else EchoOutpost.DEFAULT_BEACON)
+   _: guide.text = "A / F5 starts or restarts · N / R3 opens Places"
   _update_panel()
+
+func _set_beacon(color: Color) -> void:
+ if is_instance_valid(current) and current.echo_beacon != null:
+  current.echo_beacon.emission = color
+  current.echo_beacon.albedo_color = color.lightened(.30)
 
 func _close_editor() -> void:
  game.pilot.paused = saved_pause
@@ -99,6 +125,14 @@ func handle_action(action: String) -> bool:
   game.pilot.paused = true
   game.controls.neutralize()
   garden.open()
+ elif current.activity == "echo_valley":
+  if game.rides.active():
+   game.hud.toast("Step off your ride before opening Echo Valley.")
+   return true
+  saved_pause = game.pilot.paused
+  game.pilot.paused = true
+  game.controls.neutralize()
+  echo.open_station(EchoOutpost.nearest(game.pilot.global_position))
  else:
   start_course()
  return true
@@ -185,6 +219,11 @@ func _update_panel() -> void:
  arrow.text = ""
  if current.activity == "lily_code_garden":
   stats.text = "Program Pondbot to water and gather lilies."
+  return
+ if current.activity == "echo_valley":
+  var station := EchoOutpost.nearest(game.pilot.global_position)
+  stats.text = "Practice phonics at the outpost"
+  guide.text = "A / F5 opens %s" % EchoOutpost.STATIONS[station].title if not station.is_empty() else "A / F5 opens the outpost menu"
   return
  var car := current.activity == "car_circuit"
  if course.finished:

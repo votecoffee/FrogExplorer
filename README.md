@@ -181,7 +181,7 @@ Linux equivalents are `--host 24970` and `--join 192.168.1.20:24970`.
 | — | 0 | Attempt default 1× size |
 | Back / Select | T | Random travel; cancel an in-progress trip |
 | R3 | N | Places list and coverage map toggle |
-| A at an activity | F5 | Start or restart a race, or open the garden editor |
+| A at an activity | F5 | Start or restart a race, or open the Garden or Echo Valley panel |
 | Select Woodland pond | H | Return home |
 | — | R | Recover at current arrival point |
 | Start | Escape / F1 | Pause/help; extra-controller Start joins |
@@ -360,8 +360,20 @@ Open Places with **N / R3** to select these single-player destinations. Random t
 | Kingfisher Circuit | Board the convertible and drive two timed laps. The first start-line crossing starts the clock. Drive through each gate in order. |
 | Cloudring Course | Launch a helium balloon and fly through eight rings in order. The next ring glows gold. Use the right stick or I/K and J/L for altitude and strafe. |
 | Lily Code Garden | Type Python in a popup editor and program Pondbot to water and gather lilies across 18 scored puzzles and five renewable nurseries. |
+| Echo Valley | Practice English phonics at a woodland outpost. Choose short lessons, try word and listening games, or record a word and compare it with a spoken example. |
 
 Press **F5 / A** again to restart a race. The course shows your current time and saved personal best. After your first timed finish, the HUD compares each gate or ring to your fastest run with recorded splits. Existing personal best times carry over. Use **H** or Places to return to the pond.
+
+
+In **Echo Valley**, use **F5 / A** anywhere for quick access. At a station's
+porch the same button opens that station directly. Use the arrows or D-pad
+to move between controls, **Enter / A** to select, **L / Y** to replay the
+current word during an exercise, and **Esc / B** to go back.
+The Learning Center provides ten starter lessons, a placement sampler,
+and spaced review. Lessons, checkpoints, and firefly rewards save locally.
+The optional Speech Laboratory uses your system microphone for local
+recording and self-review. It clears recordings when you leave the panel.
+See the [Echo Valley roadmap](docs/ECHO_VALLEY_ROADMAP.md) for the next milestones.
 
 Lily Code Garden opens each new board with a **Goal** and an empty Python
 editor. Choose **Show hint** or press **F6** for a clue, and choose **Next hint**

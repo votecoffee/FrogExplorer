@@ -4,12 +4,14 @@ extends WoodlandWorld
 const GARDEN_PLOT = 1.35
 const CAR_SEGMENTS = 80
 const ROAD_HALF_WIDTH = 7.0
-const ACTIVITIES = ["car_circuit", "balloon_rings", "lily_code_garden"]
+const ACTIVITIES = ["car_circuit", "balloon_rings", "lily_code_garden", "echo_valley"]
+const EchoOutpost = preload("res://scripts/activities/echo_valley_world.gd")
 const Gardens = preload("res://scripts/activities/garden_program.gd")
 var activity: String
 var gates: Array[Dictionary] = []
 var gate_lights: Array[Node3D] = []
 var garden_root: Node3D
+var echo_beacon: StandardMaterial3D
 
 func _ready() -> void:
  spawn_point = Vector3(0, 0.04, 0)
@@ -31,6 +33,8 @@ func _ready() -> void:
    travel_bounds = Rect2(-9, -9, 18, 18)
    dry_fog_density = 0.008
    _make_garden()
+  "echo_valley":
+   echo_beacon = EchoOutpost.build(self)
  mark_gate(0)
 
 func ground_height(_x: float, _z: float) -> float:

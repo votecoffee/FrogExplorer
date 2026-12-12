@@ -70,6 +70,7 @@ var spawn_heading=PI
 var recovery_points:Array[Vector3]=[]
 var travel_bounds=Rect2(-10.5,-10.5,21,21)
 var camera_far=65.0
+var overhead_view_offset := Vector3(0, 5.2, 2)
 var dry_fog_density=.008
 var dry_fog_color=Color(.45,.62,.55)
 var surface_top=150.0

@@ -75,7 +75,8 @@ func _process(delta):
  var goal=Vector3.ZERO
  var up=Vector3.UP
  if view_mode==0:
-  goal=target+(Vector3(0,5.0,4.5) if ride and ride.kind in ["BALLOON","PARACHUTE"] else Vector3(0,5.2,2.0))*size
+  var offset := woodland.overhead_view_offset if woodland else Vector3(0, 5.2, 2)
+  goal=target+(Vector3(0,5.0,4.5) if ride and ride.kind in ["BALLOON","PARACHUTE"] else offset)*size
  elif view_mode==1:
   var forward=pilot.facing_basis().z.normalized()
   if ride:goal=target-forward*(4.0*size)+Vector3.UP*(1.1*size)

@@ -1,0 +1,107 @@
+extends RefCounted
+## Stores practice totals and a lesson checkpoint. Voice recordings are in memory.
+
+const SAVE_PATH := "user://echo-valley-v1.json"
+const REVIEW_DAYS := [1, 3, 7, 14, 30]
+const SHOP := {
+ "amber": {"name":"Amber beacons", "cost":50, "color":"#ffd17e"},
+ "mint": {"name":"Jade beacons", "cost":100, "color":"#8affc0"}
+}
+
+var path := ""
+var fireflies := 0
+var skills: Dictionary = {}
+var owned: Array = []
+var beacon := ""
+var placement := -1
+var checkpoint: Dictionary = {}
+var load_failed := false
+
+func load_from(save_path: String) -> void:
+ path = save_path
+ if not FileAccess.file_exists(path):
+  return
+ var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+ if not data is Dictionary or data.get("version") != 1:
+  load_failed = true
+  return
+ fireflies = maxi(0, int(data.get("fireflies", 0)))
+ placement = int(data.get("placement", -1))
+ beacon = str(data.get("beacon", ""))
+ if data.get("skills") is Dictionary:
+  skills = data.skills
+ if data.get("owned") is Array:
+  owned = data.owned
+ if data.get("checkpoint") is Dictionary:
+  checkpoint = data.checkpoint
+
+func record(id: String) -> Dictionary:
+ var value: Variant = skills.get(id, {})
+ return value if value is Dictionary else {}
+
+func save() -> Error:
+ if path.is_empty():
+  return OK
+ if load_failed:
+  return ERR_FILE_CORRUPT
+ var temp := path + ".tmp"
+ var file := FileAccess.open(temp, FileAccess.WRITE)
+ if file == null:
+  return FileAccess.get_open_error()
+ file.store_string(JSON.stringify({
+  "version":1, "fireflies":fireflies, "skills":skills, "owned":owned,
+  "beacon":beacon, "placement":placement, "checkpoint":checkpoint
+ }))
+ file.flush()
+ var result := file.get_error()
+ file.close()
+ if result != OK:
+  return result
+ return DirAccess.rename_absolute(ProjectSettings.globalize_path(temp), ProjectSettings.globalize_path(path))
+
+func finish(id: String, mode: String, correct: int, independent: int, total: int, now: int) -> int:
+ var skill := record(id)
+ skill.correct = int(skill.get("correct", 0)) + correct
+ skill.independent = int(skill.get("independent", 0)) + independent
+ skill.total = int(skill.get("total", 0)) + total
+ var reward := 0
+ if mode == "lesson" and correct == total and not skill.get("completed", false):
+  skill.completed = true
+  reward = 50
+ if mode == "review" and int(skill.get("due", 0)) > 0 and now >= int(skill.due) and independent == total:
+  reward = 30
+  skill.interval = mini(int(skill.get("interval", 0)) + 1, REVIEW_DAYS.size() - 1)
+  skill.due = 0
+ if skill.get("completed", false):
+  if int(skill.get("due", 0)) == 0:
+   skill.due = now + REVIEW_DAYS[int(skill.get("interval", 0))] * 86400
+  elif mode == "review" and now >= int(skill.due):
+   skill.interval = 0
+   skill.due = now + 86400
+ if mode in ["crossing", "forge"] and correct == total and not skill.get(mode, false):
+  skill[mode] = true
+  reward = 10
+ skills[id] = skill
+ fireflies += reward
+ return reward
+
+func suggested(lessons: Array, now: int) -> int:
+ for index in lessons.size():
+  var due := int(record(lessons[index].id).get("due", 0))
+  if due > 0 and due <= now:
+   return index
+ for index in range(clampi(placement, 0, lessons.size()), lessons.size()):
+  if not record(lessons[index].id).get("completed", false):
+   return index
+ return 0
+
+func choose_beacon(id: String) -> bool:
+ if not SHOP.has(id):
+  return false
+ if id not in owned:
+  if fireflies < int(SHOP[id].cost):
+   return false
+  fireflies -= int(SHOP[id].cost)
+  owned.append(id)
+ beacon = id
+ return true

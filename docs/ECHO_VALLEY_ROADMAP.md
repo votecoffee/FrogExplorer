@@ -1,0 +1,24 @@
+# Echo Valley roadmap
+
+Echo Valley is a small FrogExplorer travel destination for learning and practicing English phonics. The Woodland Outpost is the first location. All four stations are reachable from the outpost menu on arrival.
+
+## Playable now
+
+| Station | What works |
+| --- | --- |
+| Learning Center | Ten short lessons covering short vowels, digraphs, initial blends, and silent E. Each lesson has spoken examples, listening choices, and word-building tiles. Choose any lesson, check placement, or resume the saved exercise. |
+| Practice Arcade | Lily Pad Crossing matches spoken words to choices in the practice panel. Word Forge builds words from grapheme tiles. Both use the lesson data. |
+| Speech Laboratory | Echo Chamber plays reference words and lets the learner record and listen back. Recordings are temporary and self-reviewed. |
+| Reward Shop | First completions and independent due reviews earn fireflies. Spend them on visible outpost beacon colors. |
+| Progress | Local per-pattern completion, first-try accuracy, and review dates. |
+
+Placement samples one listening contrast per pattern. Its result suggests a starting point and leaves all lessons available. Reviews initially come due the next day. Independent success extends the intervals to three, seven, fourteen, then thirty days. Hints and corrected answers count as practice, and skips carry no penalty.
+
+The original starter lessons are in [game/data/echo_valley_lessons.json](../game/data/echo_valley_lessons.json). Each practice entry provides a target, a contrasting spelling, and the tiles used to construct it. The placement pair is separate. Bundle reference audio for each new example, practice target, and placement target in `game/assets/audio/echo_valley`. Check generated or recorded audio for the intended sound before shipping. [Open Source Phonics](https://www.opensourcephonics.org/) is a curriculum reference.
+
+## Next milestones
+
+1. **Evaluate speech feedback.** Add explicit device selection, an input meter, and a diagnostic comparison of expected and detected phonemes. Try Pasketti Phonetic and OpenPronounce on a representative test set, including blends, minimal pairs, pseudowords, and longer words. Check errors and processing time on Windows and the Pi before allowing model output to affect progress. Retain manual review and a no-microphone route.
+2. **Expand instruction and placement.** Add explicit sound production, segmenting, spelling from dictation, pseudoword reading, multisyllabic decoding, and connected text. Use multiple independent items per pattern before inferring mastery. Improve the parent progress view with practice history, export, and optional assignments.
+3. **Move practice into the outpost.** Use the same exercise results to advance a physical lily-pad course, power Echo Chamber crystals, and restore outpost equipment. Keep the lesson panel available for quick access.
+4. **Extend the curriculum.** Continue through vowel teams, r-controlled vowels, more complex spellings, syllable types, morphology, fluency, and comprehension. Add new regions after the lesson and speech workflows are useful on their own.

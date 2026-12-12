@@ -340,6 +340,17 @@ class WindowsLaunchImportTests(unittest.TestCase):
             with patch("prepare_windows_game.ROOT", root), patch("prepare_windows_game.MANIFEST", "assets.json"):
                 self.assertEqual(base_assets(game), [texture])
 
+    def test_echo_valley_audio_is_checked_by_the_warm_launcher(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "assets.json").write_text('{"files":[]}', encoding="utf-8")
+            game = root / "game"
+            word = game / "assets/audio/echo_valley/cat.wav"
+            word.parent.mkdir(parents=True)
+            word.write_bytes(b"synthetic WAV")
+            with patch("prepare_windows_game.ROOT", root), patch("prepare_windows_game.MANIFEST", "assets.json"):
+                self.assertEqual(base_assets(game), [word])
+
     def test_warm_base_imports_are_reused_until_an_input_or_output_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             game = Path(directory)

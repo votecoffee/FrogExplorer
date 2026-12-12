@@ -1,0 +1,134 @@
+{
+  "lessons": [
+    {
+      "id": "short-a",
+      "title": "Short A",
+      "unit": "Short vowels",
+      "rule": "Listen for the middle vowel in cat. In these words, a spells the vowel /æ/.",
+      "example": "cat",
+      "practice": [
+        ["map","mop",["m","a","p"]],
+        ["bat","bet",["b","a","t"]],
+        ["cap","cup",["c","a","p"]]
+      ],
+      "probe": ["hat","hot"]
+    },
+    {
+      "id": "short-i",
+      "title": "Short I",
+      "unit": "Short vowels",
+      "rule": "Listen for the middle vowel in sit. In these words, i spells the vowel /ɪ/.",
+      "example": "sit",
+      "practice": [
+        ["pin","pen",["p","i","n"]],
+        ["bit","bet",["b","i","t"]],
+        ["lip","lap",["l","i","p"]]
+      ],
+      "probe": ["fit","fat"]
+    },
+    {
+      "id": "short-o",
+      "title": "Short O",
+      "unit": "Short vowels",
+      "rule": "Listen for the middle vowel in hop. In these words, o spells the short vowel you hear in hop.",
+      "example": "hop",
+      "practice": [
+        ["pot","pat",["p","o","t"]],
+        ["log","leg",["l","o","g"]],
+        ["rod","red",["r","o","d"]]
+      ],
+      "probe": ["cot","cut"]
+    },
+    {
+      "id": "short-u",
+      "title": "Short U",
+      "unit": "Short vowels",
+      "rule": "Listen for the middle vowel in cup. In these words, u spells the vowel /ʌ/.",
+      "example": "cup",
+      "practice": [
+        ["mud","mad",["m","u","d"]],
+        ["bug","bag",["b","u","g"]],
+        ["rug","rag",["r","u","g"]]
+      ],
+      "probe": ["sun","sin"]
+    },
+    {
+      "id": "short-e",
+      "title": "Short E",
+      "unit": "Short vowels",
+      "rule": "Listen for the middle vowel in bed. In these words, e spells the vowel /ɛ/.",
+      "example": "bed",
+      "practice": [
+        ["pen","pin",["p","e","n"]],
+        ["ten","tin",["t","e","n"]],
+        ["net","nit",["n","e","t"]]
+      ],
+      "probe": ["pet","pit"]
+    },
+    {
+      "id": "sh",
+      "title": "SH digraph",
+      "unit": "Digraphs",
+      "rule": "Listen to the start of ship. The letters s and h work together to spell one sound, /ʃ/.",
+      "example": "ship",
+      "practice": [
+        ["shop","chop",["sh","o","p"]],
+        ["shin","chin",["sh","i","n"]],
+        ["shut","cut",["sh","u","t"]]
+      ],
+      "probe": ["shed","red"]
+    },
+    {
+      "id": "ch",
+      "title": "CH digraph",
+      "unit": "Digraphs",
+      "rule": "Listen to the start of chip. The letters c and h work together to spell one sound, /tʃ/.",
+      "example": "chip",
+      "practice": [
+        ["chop","shop",["ch","o","p"]],
+        ["chin","shin",["ch","i","n"]],
+        ["chat","cat",["ch","a","t"]]
+      ],
+      "probe": ["chum","gum"]
+    },
+    {
+      "id": "th",
+      "title": "TH digraph",
+      "unit": "Digraphs",
+      "rule": "Listen to the first sound in thin. Rest your tongue lightly between your teeth and let air through. In these words, th spells /θ/.",
+      "example": "thin",
+      "practice": [
+        ["thick","tick",["th","i","ck"]],
+        ["thud","bud",["th","u","d"]],
+        ["thump","bump",["th","u","m","p"]]
+      ],
+      "probe": ["three","free"]
+    },
+    {
+      "id": "initial-blends",
+      "title": "Initial blends",
+      "unit": "Consonant blends",
+      "rule": "Listen to the start of stop. You can hear /s/ and /t/. In a blend, each consonant keeps its own sound.",
+      "example": "stop",
+      "practice": [
+        ["flag","lag",["f","l","a","g"]],
+        ["sled","led",["s","l","e","d"]],
+        ["frog","fog",["f","r","o","g"]]
+      ],
+      "probe": ["slip","sip"]
+    },
+    {
+      "id": "silent-e",
+      "title": "Silent E",
+      "unit": "Long vowels",
+      "rule": "Listen to kite. The final e is silent and i spells its long sound, /aɪ/. Listen for the same change from a in cap to a in cape, and o in hop to o in hope.",
+      "example": "kite",
+      "practice": [
+        ["cape","cap",["c","a","p","e"]],
+        ["hope","hop",["h","o","p","e"]],
+        ["bite","bit",["b","i","t","e"]]
+      ],
+      "probe": ["tape","tap"]
+    }
+  ]
+}

@@ -98,6 +98,27 @@
       ]
     },
     {
+      "id": "echo_valley",
+      "name": "Echo Valley",
+      "category": "activity",
+      "provider": "activity",
+      "activity": "echo_valley",
+      "status": "ready",
+      "profiles": [
+        "windows",
+        "linux",
+        "pi5"
+      ],
+      "random_eligible": false,
+      "description": "Explore a woodland phonics outpost. A / F5 opens lessons, listening games, the speech lab and rewards.",
+      "attribution": "FrogExplorer procedural activity",
+      "anchor": {},
+      "size_range": [
+        0.25,
+        16.0
+      ]
+    },
+    {
       "id": "helsinki_senate_square",
       "name": "Senate Square · Helsinki, Finland",
       "category": "city",
