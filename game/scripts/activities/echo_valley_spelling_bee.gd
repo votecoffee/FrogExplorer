@@ -436,6 +436,12 @@ func _answer(text: String) -> void:
  else:
   _show_word()
 
+func _hear_result_sentence(text: String, caption: Label) -> void:
+ if caption != null and not caption.visible:
+  caption.show()
+  panel._record_course_print(text)
+ panel._speak_reference(text, "")
+
 func _adaptive_result_controls(result: Dictionary) -> Button:
  var detail := "Keep practicing at this level."
  if result.step > 0:
@@ -530,6 +536,14 @@ func _finish() -> void:
    var correction: String = presented[answer.word][1].replace("{word}", answer.word)
    reviewed_words.append(correction)
    panel._label(panel.body, correction, 18, panel.GOLD)
+  var context: String = presented[answer.word][1].replace("{word}", answer.word)
+  var audio_row: HBoxContainer = panel._row(panel.body)
+  panel._button(audio_row, "Hear " + answer.word, Callable(panel, "_play").bind(answer.word))
+  var caption: Label
+  if not reviewed_words.has(context):
+   caption = panel._label(panel.body, context, 18)
+   caption.hide()
+  panel._button(audio_row, "Hear in a sentence", _hear_result_sentence.bind(context, caption))
   if _bank().by_word.has(answer.word):
    var skill: Dictionary = _bank().by_word[answer.word]
    if not missed.has(skill.id):

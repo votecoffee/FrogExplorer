@@ -2,6 +2,13 @@ extends "res://scripts/activities/echo_valley_smoke.gd"
 ## Headless practice check. Requires an imported copy and an unused test save.
 const BeePanel = preload("res://scripts/activities/echo_valley_panel.gd")
 
+class ListeningPanel extends "res://scripts/activities/echo_valley_panel.gd":
+ var spoken := []
+
+ func _speak_reference(text: String, fallback_word: String, _exact := false) -> bool:
+  spoken = [text, fallback_word]
+  return true
+
 func verify_rounds(bank: RefCounted) -> void:
  var draws := 0
  for id: String in bank.skills:
@@ -673,6 +680,56 @@ func verify_suggested_comparison(panel: Control, path: String) -> void:
  check(bee.adaptive_round and bee.set_id == "building" and bee.items.size() == 8,
   "Sentence results continue at the promoted level after a comparison")
 
+func verify_result_listening(path: String) -> void:
+ var panel := ListeningPanel.new()
+ root.add_child(panel)
+ panel.journal = Journal.new()
+ panel.journal.load_from(path)
+ panel.open_station("spelling_bee")
+ var bee = panel.spelling_bee
+ bee._start("building")
+ var missed: Array = bee.items[0]
+ var skipped: String = bee.items[1][0]
+ var helped: String = bee.items[2][0]
+ check(find_button(panel, "Hear " + missed[0]) == null, "No labeled correction before the round ends")
+ bee._answer("zz")
+ bee._answer("")
+ bee._show_hint()
+ bee._answer(helped)
+ var correct: String = bee.items[3][0]
+ for i in range(3, bee.items.size()):
+  bee._answer(bee.items[i][0])
+ var word := find_button(panel, "Hear " + missed[0])
+ var buttons := panel.body.find_children("*", "Button", true, false).map(func(button: Button) -> String: return button.text)
+ check(word != null and buttons.has("Hear " + skipped) and buttons.has("Hear " + helped) and not buttons.has("Hear " + correct),
+  "Only wrong, skipped, and hinted words can be replayed")
+ if word != null:
+  word.grab_focus()
+  await key(KEY_ENTER)
+  check(panel.spoken == [missed[0], missed[0]], "Enter replays the corrected spelling")
+  var sentence := word.get_parent().get_child(1) as Button
+  sentence.grab_focus()
+  await pad(JOY_BUTTON_A)
+  var context: String = missed[1].replace("{word}", missed[0])
+  check(panel.spoken == [context, ""] and panel.body.find_children("*", "Label", true, false).any(
+   func(label: Label) -> bool: return label.visible and label.text.contains(context)),
+   "Gamepad A reads the full sentence and makes the text available")
+ var bank = panel.journal.bee_bank
+ bank.followups[correct] = {"step":0,"due":1}
+ bee._start(bee.FOLLOWUP)
+ var alternate: String = bank.review_sentences[correct]
+ check(bee.items == [[correct, alternate]], "Due review shows the alternate prompt")
+ for item: Array in bee.items:
+  bee._answer("zz")
+ var delayed := find_button(panel, "Hear " + correct)
+ check(delayed != null, "Due review offers the same listening controls")
+ if delayed != null:
+  delayed.get_parent().get_child(1).pressed.emit()
+  check(alternate != bank.prompts[correct][1] and panel.spoken == [alternate.replace("{word}", correct), ""],
+   "Replay uses the alternate sentence from the visit")
+ panel.queue_free()
+
+
 func run() -> void:
  var path := OS.get_environment("ECHO_VALLEY_TEST_SAVE")
  if path.is_empty() or FileAccess.file_exists(path) or "--test-session" not in OS.get_cmdline_user_args():
@@ -889,5 +946,6 @@ func run() -> void:
   quit(2)
   return
  await verify_sentence_practice(panel, sentence_path)
+ await verify_result_listening(path + "-listen.json")
  print("SPELLING_BEE ", JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)
