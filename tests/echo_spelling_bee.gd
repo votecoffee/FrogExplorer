@@ -566,6 +566,14 @@ func verify_suggested_pattern(panel: Control, path: String) -> void:
  evidence[1].attempted = false
  check(bank.suggested_pattern(evidence, "").is_empty(), "Skipped words alone do not nominate a practice pattern")
  bank.restore_review([], Journal.Bee.SETS)
+ var shown: Array = bank.patterns.air.words.duplicate()
+ shown.erase("air")
+ bank.restore(shown)
+ var named: Array[Dictionary] = [{"word":shown[0], "attempted":true, "correct":false, "helped":false}]
+ var named_practice := bank.suggested_pattern(named, "")
+ check(named_practice.get("rows", []).size() == 4 and named_practice.rows.all(func(row: Array) -> bool:
+  return row[0] != "air"), "The suggestion's label does not show a target spelling")
+ bank.restore(null)
  panel.journal = journal
  panel.open_station("spelling_bee")
  var bee = panel.spelling_bee

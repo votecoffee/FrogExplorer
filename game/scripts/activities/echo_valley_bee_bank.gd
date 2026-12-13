@@ -419,7 +419,11 @@ func suggested_pattern(answers: Array[Dictionary], printed: String) -> Dictionar
  for need: Dictionary in needs.values():
   if need.weight <= best.get("weight", 0):
    continue
-  var rows := draw_pattern(need.group, PATTERN_SIZE, blocked)
+  var excluded := blocked.duplicate()
+  var title: String = need.group.title
+  for token in tokens.search_all(title.to_lower().replace("’", "'")):
+   excluded[token.get_string()] = true
+  var rows := draw_pattern(need.group, PATTERN_SIZE, excluded)
   if rows.size() == PATTERN_SIZE:
    best = need
    best.rows = rows
