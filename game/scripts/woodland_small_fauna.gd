@@ -10,6 +10,9 @@ const PILLBUG_HOMES := [Vector2(-.59,3.60),Vector2(-3.13,2.91),Vector2(4.60,1.06
 const WORM_HOMES := [Vector2(1.63,3.27),Vector2(-2.14,-2.84),Vector2(32.10,-16.0),Vector2(54.4,3.1)]
 const NECTAR_STOP := 1.75
 const NECTAR_LEG := 4.15
+const BEE_FEED := .91
+const BEE_LEG := 2.48
+const BEE_PERCH_RISE := .0035
 
 var terrain_at: Callable
 var shoreline_at: Callable
@@ -22,6 +25,7 @@ var pillbugs: Array[Dictionary] = []
 var worms: Array[Dictionary] = []
 var moths: Array[Dictionary] = []
 var butterflies: Array[Dictionary] = []
+var bumblebees: Array[Dictionary] = []
 var seconds := 0.0
 
 func _ready() -> void:
@@ -55,6 +59,8 @@ func _ready() -> void:
   var orange := _nearby_flower(home,Plants.BUTTERFLY_WEED)
   if pink.is_finite() and orange.is_finite():
    butterflies.back().nectar_stops = PackedVector3Array([pink,orange])
+ for patch: Vector2 in [Vector2(-1.72,5.97),Vector2(.84,6.18)]:
+  _add_bumblebee(patch)
  _process(0.0)
 
 func _critter(label: String, index: int, home: Vector2, texture: Texture2D, width: float) -> Dictionary:
@@ -78,6 +84,7 @@ func _process(delta: float) -> void:
  _inch_worms()
  _fly(moths,true)
  _fly(butterflies,false)
+ _forage_bumblebees()
  _respect_habitats()
 
 func _hop_crickets() -> void:
@@ -150,9 +157,9 @@ func _fly(group: Array[Dictionary], luna: bool) -> void:
   var flap := lerpf(.44 if luna else .82,sin(time*(49.0 if luna else 37.0))*flutter,flight)
   _flap(actor.wings,flap)
 
-func _nearby_flower(home: Vector2, species: StringName) -> Vector3:
+func _nearby_flower(home: Vector2, species: StringName, reach: float = 2.9) -> Vector3:
  var nearest := Vector3.INF
- var best_distance := 2.9*2.9
+ var best_distance := reach*reach
  for flower: Vector3 in meadow_flowers.get(species,PackedVector3Array()):
   var distance := home.distance_squared_to(Vector2(flower.x,flower.z))
   if distance<best_distance:
@@ -178,6 +185,125 @@ func _visit_flowers(actor: Dictionary, time: float) -> void:
  insect.rotation.y = _yaw(-direction)+PI*smoothstep(.80,NECTAR_STOP,beat)
  var wingbeat := sin(time*TAU*8.9)*.96
  _flap(actor.wings,lerpf(.96,wingbeat,smoothstep(.0,.25,arc)))
+
+func _add_bumblebee(patch: Vector2) -> void:
+ var stops := PackedVector3Array()
+ for offset: Vector2 in [Vector2(-.40,-.08),Vector2(.02,.15),Vector2(.43,-.06)]:
+  var flower := _nearby_flower(patch+offset,Plants.VIRGINIA_MOUNTAIN_MINT,.52)
+  if flower.is_finite() and not stops.has(flower):
+   stops.append(flower)
+ if stops.size()<2:
+  return
+ var index := bumblebees.size()
+ var bee := _new_animal("CommonEasternBumbleBee",index)
+ var body := Forms.start()
+ var dark := Color("#2d2825")
+ var yellow := Color("#d7b056").lightened(index*.08)
+ var thorax := Vector3(.0041,.0037,.0046)
+ var abdomen := Vector3(0,-.00045,.0089)
+ var belly := Vector3(.0045,.0037,.0069)
+ Forms.cluster(body,Vector3.ZERO,thorax,.14,yellow,12,6)
+ Forms.cluster(body,abdomen,belly,.42,dark,12,6)
+ Forms.cluster(body,Vector3(0,-.0002,-.0059),Vector3(.0031,.0028,.0031),.12,dark,10,5)
+ # Yellow hair covers the first abdominal segment. The remaining segments are dark.
+ Forms.tube(body,[Vector3(0,-.00026,.0029),Vector3(0,-.00026,.0042),Vector3(0,-.00026,.00615)],
+  [.0028,.00384,.00427],yellow.darkened(.06),12,.85,.025)
+ _bee_pile(body,Vector3.ZERO,thorax,yellow,0.0,90)
+ _bee_pile(body,abdomen,belly,dark,.22,78)
+ _bee_pile(body,Vector3(0,-.0002,.0045),Vector3(.0039,.00345,.0019),yellow,.49,31)
+ for side: float in [-1.0,1.0]:
+  var eye := Vector3(side*.00255,.00026,-.00640)
+  Forms.cluster(body,eye,Vector3(.00093,.00158,.00155),.28,dark.darkened(.39),7,4)
+  var face := Vector3(side*.00085,.00125,-.0083)
+  Forms.tube(body,[face,face+Vector3(side*.0007,.00185,-.0010),
+   face+Vector3(side*.0024,.00148,-.0031)],[.00039,.00033,.00018],dark,5)
+  for pair in 3:
+   var socket := Vector3(side*.002,-.0006,-.0024+pair*.0024)
+   var knee := socket+Vector3(side*.00335,-.0014,.0010+pair*.00065)
+   var ankle := knee+Vector3(-side*.00135,-.00280,.0014)
+   Forms.tube(body,[socket,knee,ankle,ankle+Vector3(side*.0007,-.0005,.0013)],
+    [.00058,.00063,.00035,.00014],dark,5)
+   if pair==2:
+    var basket := knee.lerp(ankle,.54)
+    Forms.cluster(body,basket,Vector3(.00091,.00155,.00143),.54,dark.darkened(.2),7,4)
+    if index==0:
+     Forms.cluster(body,basket+Vector3(side*.00059,.00003,.0002),Vector3(.00118,.00139,.0016),
+      .09,Color("#d49239"),7,4)
+ _colored_detail(bee,body,.81,true)
+ var wings: Array[Node3D] = []
+ for side: float in [-1.0,1.0]:
+  wings.append(_bee_wings(bee,side))
+ bee.scale = Vector3.ONE*(.67-index*.09)
+ bumblebees.append({"node":bee,"stops":stops,"wings":wings,"phase":index*1.39})
+
+func _bee_pile(surface: SurfaceTool, center: Vector3, radii: Vector3, tone: Color,
+               phase: float, count: int) -> void:
+ for hair in count:
+  var y := 1.0-2.0*(hair+.5)/count
+  var azimuth := hair*2.399963+phase
+  var rim := sqrt(1.0-y*y)
+  var normal := Vector3(cos(azimuth)*rim,y,sin(azimuth)*rim)
+  var root := center+normal*radii*.95
+  var axis := Vector3(-sin(azimuth),.16,cos(azimuth))*.00018
+  var tip := root+normal*(.00047+.00015*sin(hair*3.72))+Vector3(0,0,.00025)
+  var shade := tone.lightened(.14*sin(hair*2.14))
+  Forms.triangle(surface,root-axis,root+axis,tip,shade)
+
+func _bee_wings(bee: Node3D, side: float) -> Node3D:
+ var hinge := _pivot(bee,Vector3(side*.0021,.0022,-.00045))
+ var membrane := Forms.start()
+ var veins := Forms.start()
+ for rear in 2:
+  var root := Vector3(0,-rear*.00026,rear*.0013)
+  var span := .0101 if rear==0 else .0075
+  var sweep := .0040+rear*.0024
+  var points := PackedVector3Array([root,
+   root+Vector3(side*span*.34,.00036,-.00065),
+   root+Vector3(side*span*.73,.00085,sweep*.23),
+   root+Vector3(side*span,.00122,sweep*.86),
+   root+Vector3(side*span*.74,.00061,sweep*1.23),
+   root+Vector3(side*span*.32,.00030,sweep*.84)])
+  var center := root+Vector3(side*span*.51,.00074,sweep*.56)
+  for point in points.size():
+   Forms.triangle(membrane,points[point],points[(point+1)%points.size()],center,Color.WHITE)
+  for point in [2,3,4]:
+   Forms.tube(veins,[root,center,points[point]],[.000099,.000073,.000039],Color("#817365"),3,.7,0.0)
+ var wing := MeshInstance3D.new()
+ wing.mesh = Forms.finish(membrane)
+ var membrane_material := StandardMaterial3D.new()
+ membrane_material.albedo_color = Color(.74,.68,.60,.50)
+ membrane_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ membrane_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ membrane_material.roughness = .46
+ wing.material_override = membrane_material
+ wing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ hinge.add_child(wing)
+ _colored_detail(hinge,veins,.54,true)
+ return hinge
+
+func _forage_bumblebees() -> void:
+ for worker in bumblebees:
+  var stops: PackedVector3Array = worker.stops
+  var time: float = seconds+worker.phase
+  var leg := floori(time/BEE_LEG)%stops.size()
+  var beat := fposmod(time,BEE_LEG)
+  var perch := stops[leg]
+  var target := stops[(leg+1)%stops.size()]
+  var previous := stops[posmod(leg-1,stops.size())]
+  var outgoing := Vector2(target.x-perch.x,target.z-perch.z)
+  var incoming := Vector2(perch.x-previous.x,perch.z-previous.z)
+  var travel := smoothstep(BEE_FEED+.11,BEE_LEG-.17,beat)
+  var flight := smoothstep(BEE_FEED,BEE_FEED+.26,beat)*(1.0-smoothstep(BEE_LEG-.35,BEE_LEG,beat))
+  var drift := outgoing.normalized().orthogonal()*sin(time*13.6)*.029*flight
+  var bee: Node3D = worker.node
+  bee.position = perch.lerp(target,travel)+Vector3(drift.x,BEE_PERCH_RISE+.116*flight,drift.y)
+  bee.rotation.y = lerp_angle(_yaw(incoming),_yaw(outgoing),smoothstep(.26,BEE_FEED,beat))
+  bee.rotation.x = lerpf(.09,.17*sin(PI*travel),flight)
+  for index in 2:
+   var side := float(index*2-1)
+   var hinge: Node3D = worker.wings[index]
+   hinge.rotation.y = -side*lerpf(1.13,.17,flight)
+   hinge.rotation.z = side*(.08+sin(time*TAU*111.0)*.82*flight)
 
 func _lake_spot(angle: float, radius: float) -> Vector2:
  var edge: Vector2 = shoreline_at.call(angle)

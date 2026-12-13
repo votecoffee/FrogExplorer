@@ -200,6 +200,35 @@ func _woodland() -> void:
   and absf(creek_starts[0].y-creek_starts[1].y)>.25,
   "Two striders patrol at the local surface of separate creek reaches at different elevations")
  _check(squirrel_forages, "The shoreline squirrel can still reach its acorn")
+ _bumblebee_forage(map)
+
+func _bumblebee_forage(map: WoodlandWorld) -> void:
+ var workers := map.small_fauna.bumblebees
+ var mint: PackedVector3Array = map.vegetation.meadow_flowers.get(Plants.VIRGINIA_MOUNTAIN_MINT,PackedVector3Array())
+ _check(workers.size()==2 and map.field_guide.has_subject("Common eastern bumble bee"),
+  "Two common eastern bumble bee workers and their Field Guide entry are present")
+ for worker: Dictionary in workers:
+  var bee: Node3D = worker.node
+  var stops: PackedVector3Array = worker.stops
+  var wing: Node3D = worker.wings[0]
+  var all_on_mint := stops.size()>=2
+  for stop: Vector3 in stops:
+   all_on_mint = all_on_mint and mint.has(stop)
+  var visited := {}
+  var in_flight := false
+  var in_meadow := true
+  for tick in 64:
+   map.small_fauna._process(.125)
+   in_meadow = in_meadow and bee.is_visible_in_tree() and bee.get_meta("habitat_id")==&"pond_meadow"
+   var near_flower := false
+   for stop: Vector3 in stops:
+    var distance := bee.position.distance_to(stop+Vector3.UP*.0035)
+    near_flower = near_flower or distance<.04
+    if distance<.004 and absf(wing.rotation.y)>1.0:
+     visited[stop] = true
+   in_flight = in_flight or (not near_flower and absf(wing.rotation.y)<.30)
+  _check(all_on_mint and in_meadow and visited.size()==stops.size() and in_flight,
+   "%s flies and settles on its Virginia mountain mint flower heads (%d/%d visited)" % [bee.name,visited.size(),stops.size()])
 
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():

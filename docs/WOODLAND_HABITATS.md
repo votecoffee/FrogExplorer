@@ -21,7 +21,7 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | Current area | Current encounters | Next placement |
 | --- | --- | --- |
 | `pond_marsh` | Tussock sedge, broadleaf cattail, northern blue flag and pickerelweed in the shallows. Common green darners above open pockets and green frogs at the waterline. | Put Eastern forktails on stems beside open water. Give painted turtles basking logs at the boundary of shallow and open water. |
-| `pond_meadow` | Little bluestem and butterfly weed on dry ground, common milkweed in open patches, and Virginia mountain mint and white turtlehead in the damp swale. A monarch visits flowers on both milkweeds. | Pair bumble bees with summer flowers and monarch larvae with milkweed. Use white turtlehead as the host plant for a Baltimore checkerspot encounter. |
+| `pond_meadow` | Little bluestem and butterfly weed on dry ground, common milkweed in open patches, and Virginia mountain mint and white turtlehead in the damp swale. A monarch visits both milkweeds, and common eastern bumble bees forage on the mint. | Pair monarch larvae with milkweed and Baltimore checkerspot caterpillars with white turtlehead. |
 | `woodland_creek` | Water striders in sheltered runs, American water-willow in shallows, and scouring rush, sedges, sensitive fern and red-osier dogwood along the banks. | Put ebony jewelwings on vegetation over shaded runs. Check depth and route continuity before adding creek chubs to a pool. |
 | `woodland_lakeshore` | Floating leaves in sheltered coves, yellow perch in open water, and water striders and belted kingfishers along the edge. | Keep open feeding lanes and extend submerged plant cover where the inlet gives way to still water. Place mudpuppies under rock or submerged wood if added. |
 | `hardwood_forest` | Sugar maple, eastern hemlock, American beech, Christmas fern, eastern chipmunks and downy woodpeckers. | Place a fish-free seasonal pool in a shaded hollow, with a spring breeding route for spotted salamanders through adjacent forest cover. Pair toothwort with West Virginia white butterflies in mature woods. |
@@ -77,4 +77,4 @@ terrain, and several complete patrol cycles in the real Woodland scene. It
 also checks the creek-to-lake transition and the two water strider patrols
 at different creek elevations. The meadow checks verify the dry-ground
 plantings, swale depth and species placement, Field Guide registration, and
-a monarch’s flight and flower stops.
+the monarch and bumble bee flights and flower stops.

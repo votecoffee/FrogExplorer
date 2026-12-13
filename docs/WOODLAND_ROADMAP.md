@@ -78,6 +78,9 @@
 - [x] Shape a shallow damp swale in the pond meadow. Grow Virginia mountain
   mint and white turtlehead along its floor and shoulders and add illustrated
   Field Guide entries for both.
+- [x] Add common eastern bumble bee workers that forage on Virginia mountain
+  mint in the swale. Include photographs of their markings and pollen loads in
+  the Field Guide.
 
 - [ ] Add a densely planted meadow with mapped sunny rises, partly shaded
   woodland edges, and moist swales. Use large, irregular drifts of grasses,
