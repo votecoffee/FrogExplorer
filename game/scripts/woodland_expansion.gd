@@ -137,6 +137,7 @@ func _ready() -> void:
  _creek()
  _understory()
  _regional_plants()
+ _backshore_plants()
  var log_paths := _fallen_wood()
  Deadwood.add_hollow_trunk(self,terrain_pose(Vector2(26.5,-8.6)).origin,2.95)
  var cover := GroundCover.new()
@@ -172,7 +173,7 @@ func _ready() -> void:
 static func _terrain_steps(area: Rect2) -> int:
  if area.intersects(Creek.REACH):
   return 80
- if area.intersects(Landforms.MOUNTAIN_BOUNDS) or area.intersects(Landforms.BAY_BOUNDS):
+ if area.intersects(Landforms.MOUNTAIN_BOUNDS) or area.intersects(Landforms.BAY_BOUNDS) or area.intersects(Landforms.BACKSHORE_BOUNDS):
   return 48
  var lake_bounds := Rect2(LAKE_CENTER-LAKE_EXTENT,LAKE_EXTENT*2.0).grow(4.0)
  return STEPS*2 if lake_bounds.intersects(area) else STEPS
@@ -243,7 +244,8 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
     color = color.lerp(bank,Landforms.trail_cover(point))
     colors.append(color)
    else:
-    colors.append(Color(Landforms.mountain_weight(point),Landforms.sand_cover(point),Landforms.trail_cover(point)))
+    colors.append(Color(Landforms.mountain_weight(point),Landforms.sand_cover(point),
+     Landforms.trail_cover(point),Landforms.backshore_cover(point)))
    if row < steps and column < steps:
     var a := row * side + column
     indices.append_array(PackedInt32Array([a, a + 1, a + side, a + 1, a + side + 1, a + side]))
@@ -303,7 +305,7 @@ func _forest() -> void:
     var tree := _tree_placement(point,species)
     if Creek.bank_distance(point)<1.42:
      continue
-    if Landforms.mountain_contains(point) or Landforms.trail_cover(point)>.14:
+    if Landforms.mountain_contains(point) or Landforms.backshore_contains(point) or Landforms.trail_cover(point)>.14:
      continue
     if Landforms.shore_contains(point) and tree.origin.y<1.46:
      continue
@@ -431,6 +433,7 @@ func _regional_landmarks() -> void:
  _add_sign(Landforms.OVERLOOK+Vector2(-1.3,.45),"Adirondack Ridge\nBedrock overlook")
  _add_sign(Vector2(15.5,-3.3),"Barrier Bay\nTake the trail around the south shore")
  _add_sign(Vector2(42,2.2),"Lake Ontario Shore\nFollow the trail east to Barrier Bay")
+ _add_sign(Vector2(108.3,5.0),"Backshore meadow\nWatch for the northern harrier")
  _add_sign(Vector2(118.7,.5),"Barrier Bay\nSand beach  •  Lake Ontario")
 
 func _regional_rock_fields() -> void:
@@ -506,6 +509,35 @@ func _regional_plants() -> void:
   var leaves := Plants.material()
   leaves.set_shader_parameter("wind_strength",.19 if species==Plants.BEACHGRASS else .061)
   for batch in Plants.planting_batches(species,beds[species],leaves):
+   _batch(group,batch.label,batch.mesh,batch.poses,species)
+ rng.state = original_seed
+
+func _backshore_plants() -> void:
+ var group := Node3D.new()
+ group.name = "BackshoreMeadow"
+ add_child(group)
+ var original_seed := rng.state
+ rng.seed = 774093
+ var drifts := {Plants.LITTLE_BLUESTEM:[],Plants.SEDGE:[],Plants.COMMON_MILKWEED:[]}
+ # The grassy rise gives way to damp patches of tussock sedge on the bay side.
+ for cluster in 142:
+  var radial := Vector2.from_angle(rng.randf_range(0,TAU))*sqrt(rng.randf())
+  var center := Landforms.BACKSHORE_CENTER+radial*Landforms.BACKSHORE_RADII
+  var milkweed := cluster%13==0 and Landforms.bay_distance(center)>9.0
+  for sample in rng.randi_range(6,11):
+   var point := center+Vector2.from_angle(rng.randf_range(0,TAU))*rng.randf_range(.20,1.74)
+   if not Landforms.backshore_contains(point) or Landforms.trail_cover(point)>.15:
+    continue
+   var support := terrain_pose(point)
+   if support.origin.y<.12 or support.basis.y.y<.83:
+    continue
+   var damp := Landforms.bay_distance(point)<7.8 and support.origin.y<1.44
+   var species := Plants.SEDGE if damp else (Plants.COMMON_MILKWEED if milkweed else Plants.LITTLE_BLUESTEM)
+   _plant(drifts[species],support,rng.randf_range(.66,1.15))
+ for species: StringName in drifts:
+  var leaves := Plants.material()
+  leaves.set_shader_parameter("wind_strength",.14 if species==Plants.LITTLE_BLUESTEM else .08)
+  for batch in Plants.planting_batches(species,drifts[species],leaves):
    _batch(group,batch.label,batch.mesh,batch.poses,species)
  rng.state = original_seed
 

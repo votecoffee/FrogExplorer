@@ -51,6 +51,7 @@ const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
 const WoodlandShoreGulls = preload("res://scripts/woodland_shore_gulls.gd")
 const WoodlandCormorants = preload("res://scripts/woodland_cormorants.gd")
 const WoodlandTerns = preload("res://scripts/woodland_terns.gd")
+const WoodlandHarrier = preload("res://scripts/woodland_harrier.gd")
 const PondFrogLife = preload("res://scripts/pond_frog_life.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
@@ -107,6 +108,7 @@ var edge_fauna: WoodlandEdgeFauna
 var shore_gulls: WoodlandShoreGulls
 var coastal_cormorants: WoodlandCormorants
 var coastal_terns: WoodlandTerns
+var backshore_harrier: WoodlandHarrier
 var frog_life: PondFrogLife
 var field_guide: FieldGuide
 var wildlife_habitats: WoodlandHabitats
@@ -221,6 +223,7 @@ func _ready():
   return point.x<WoodlandCreek.MOUTH-4.0 and WoodlandCreek.bank_distance(point)<1.55)
  wildlife_habitats.register_region(&"adirondack_ridge","montane_forest",WoodlandLandforms.mountain_contains)
  wildlife_habitats.register_region(&"ontario_barrier_beach","barrier_beach",WoodlandLandforms.beach_contains)
+ wildlife_habitats.register_region(&"ontario_backshore_meadow","coastal_grassland",WoodlandLandforms.backshore_contains)
  wildlife_habitats.register_region(&"ontario_barrier_bay","coastal_bay",WoodlandLandforms.bay_contains)
  wildlife_habitats.register_region(&"lake_ontario_shore","great_lakes_nearshore",WoodlandLandforms.shore_contains)
  wildlife_habitats.read_regions()
@@ -328,7 +331,12 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  coastal_terns.water_at = _wildlife_water_at
  coastal_terns.ripple_at = _add_pond_ripple
  add_child(coastal_terns)
- for herd in [wildlife,lake_wildlife,visitors,land_fauna,small_fauna,edge_fauna,shore_gulls,coastal_cormorants,coastal_terns,frog_life]:
+ backshore_harrier = WoodlandHarrier.new()
+ backshore_harrier.name = "WoodlandHarrier"
+ backshore_harrier.wildlife_habitats = wildlife_habitats
+ backshore_harrier.terrain_at = expansion.terrain_pose
+ add_child(backshore_harrier)
+ for herd in [wildlife,lake_wildlife,visitors,land_fauna,small_fauna,edge_fauna,shore_gulls,coastal_cormorants,coastal_terns,backshore_harrier,frog_life]:
   field_guide.add_animals(herd.field_animals)
  var center := WoodlandExpansion.LAKE_CENTER
  for p: Vector2 in [Vector2(38,-14), WoodlandExpansion.OAK_POINT + Vector2(-4,3), center + Vector2(7,26)]:

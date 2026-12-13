@@ -29,7 +29,8 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | `adirondack_ridge` | A northwest switchback trail climbs to a bare bedrock overlook. Paper birch, hemlock and sugar maple intermingle with balsam fir below, with shorter firs near the exposed crest and lowbush blueberry in openings. | Add red spruce to the upper forest and choose wildlife for the cool slopes and rocky openings. [NYSDEC Adirondack forest communities](https://extapps.dec.ny.gov/docs/lands_forests_pdf/saranaclakesump.pdf#page=30) |
 | `ontario_barrier_beach` | The eastbound trail leads to a low sand ridge with American beachgrass and cobbles above the swash. Ring-billed gulls walk and peck along the exposed sand. | Add eastern cottonwood behind the dunes and habitat for sand insects and other shorebirds. |
 | `ontario_barrier_bay` | A narrow channel connects a Sodus Bay-inspired basin to Lake Ontario. A mallard pair dabbles on shallow shelves near giant bur-reed, tussock sedge and common waterweed. | Add fish and other wetland wildlife around the sheltered beds. [NYSDEC Crescent Beach description](https://dec.ny.gov/news/environmental-notice-bulletin/2023-06-14/completed-application/crescent-beach-0) |
-| `lake_ontario_shore` | A common loon dives offshore, ring-billed gulls fly over the beach shallows, and double-crested cormorants dry their wings on exposed rocks. Common terns patrol and plunge-dive on the lake side of Barrier Beach. | Add northern harrier hunting routes over the backshore and marsh. [NYSDEC common tern profile](https://extapps.dec.ny.gov/docs/wildlife_pdf/sgcnbirds.pdf#page=54) |
+| `ontario_backshore_meadow` | A northern harrier quarters low over an opening between the Barrier Beach trail and the bay. Little bluestem and common milkweed grow on the rise, with tussock sedge on the damp bay edge. | Add grassland insects and other wildlife matched to the dry and damp patches. [NYSDEC Braddock Bay habitat and wildlife](https://dec.ny.gov/places/braddock-bay-wildlife-management-area) |
+| `lake_ontario_shore` | A common loon dives offshore, ring-billed gulls fly over the beach shallows, and double-crested cormorants dry their wings on exposed rocks. Common terns patrol and plunge-dive on the lake side of Barrier Beach. | Add shoreline wildlife to the quiet beach reaches. [NYSDEC common tern profile](https://extapps.dec.ny.gov/docs/wildlife_pdf/sgcnbirds.pdf#page=54) |
 | `hardwood_forest` | Sugar maple, eastern hemlock, American beech, Christmas fern, eastern chipmunks and downy woodpeckers. | Place a fish-free seasonal pool in a shaded hollow, with a spring breeding route for spotted salamanders through adjacent forest cover. Pair toothwort with West Virginia white butterflies in mature woods. |
 
 ### Planned areas
@@ -92,3 +93,5 @@ exposed side of Barrier Beach.
 Cormorant checks follow two complete dives and returns to the drying rocks.
 Tern checks follow nearshore flights, hovers, water entry with a ripple,
 and a return to flight.
+Backshore checks confirm the native plant drifts and the harrier's low
+passes in both directions over dry meadow ground.

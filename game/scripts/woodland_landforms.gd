@@ -14,6 +14,9 @@ const WATER_BOUNDS := Rect2(28,-234,206,270)
 const INLET_LAKE := Vector2(176,-29)
 const INLET_BAY := Vector2(173,-1)
 const BARRIER_BEACH := Vector2(146,-16)
+const BACKSHORE_CENTER := Vector2(112.4,17.0)
+const BACKSHORE_RADII := Vector2(18.8,13.8)
+const BACKSHORE_BOUNDS := Rect2(BACKSHORE_CENTER-BACKSHORE_RADII,BACKSHORE_RADII*2.0)
 const MOUNTAIN_APPROACH := [
  Vector2(-7,-4),Vector2(-19,-14),Vector2(-37,-23),Vector2(-51,-43),
  Vector2(-69,-55),Vector2(-78,-77),Vector2(-96,-92),Vector2(-113,-109),
@@ -116,6 +119,17 @@ static func coast_distance(point: Vector2) -> float:
 static func bay_contains(point: Vector2) -> bool:
  return BAY_BOUNDS.has_point(point) and (bay_distance(point)<4.3 or inlet_distance(point)<4.0) \
   and open_shore_distance(point)>-3.25
+
+static func backshore_cover(point: Vector2) -> float:
+ if not BACKSHORE_BOUNDS.has_point(point):
+  return 0.0
+ var relative := (point-BACKSHORE_CENTER)/BACKSHORE_RADII
+ var ragged_edge := .020*sin(point.x*.87+point.y*1.09)+.025*sin(point.x*.28-point.y*.51)
+ var meadow := 1.0-smoothstep(.57,1.0,relative.length()+ragged_edge)
+ return meadow*smoothstep(.9,3.1,bay_distance(point))
+
+static func backshore_contains(point: Vector2) -> bool:
+ return backshore_cover(point)>.12
 
 static func beach_contains(point: Vector2) -> bool:
  return point.x>=113.0 and point.y<0.0 and COAST_BOUNDS.has_point(point) \

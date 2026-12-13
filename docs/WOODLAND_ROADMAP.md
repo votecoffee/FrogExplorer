@@ -153,8 +153,10 @@
   on low exposed rocks. Include an illustrated Field Guide entry.
 - [x] Add common terns that hover and plunge-dive over nearshore water at
   Barrier Beach. Include an illustrated Field Guide entry.
-- [ ] Give northern harriers room to hunt over the marsh and open
-  backshore. Reserve quiet, sparsely vegetated beach for occasional piping
+- [x] Open a backshore meadow with little bluestem, milkweed, and a damp
+  sedge margin. Give a northern harrier a low quartering route and an
+  illustrated Field Guide entry. [Braddock Bay habitats and wildlife](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)
+- [ ] Reserve quiet, sparsely vegetated beach for occasional piping
   plovers. [Braddock Bay birds](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)
   · [Niagara River terns](https://buffaloaudubon.org/tern-island/)
   · [Great Lakes piping plover](https://www.fws.gov/species/piping-plover-charadrius-melodus)

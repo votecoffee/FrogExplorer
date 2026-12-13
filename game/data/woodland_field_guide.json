@@ -2721,6 +2721,63 @@
         }
       ]
     },
+    "Northern harrier": {
+      "scientific_name": "Circus hudsonius",
+      "content": [
+        {
+          "type": "photo",
+          "file": "northern-harrier-flight.jpg",
+          "credit": "Bear Golden Retriever (Auburnxc)",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Circus_hudsonius_male_flight_2.jpg",
+          "text": "An adult male photographed in Auburn, New York. The long tail, pale underside and dark wingtips are visible from below.",
+          "detail": "adult male in flight"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open grasslands, fields and marshes. Northern harriers use the meadows and wetlands along Lake Ontario, including Braddock Bay. In Woodland, look over the meadow beside the Barrier Beach trail."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a white patch at the base of the long tail and broad wings held in a shallow V. The adult male is gray above and pale below with dark wingtips. Females and young birds are browner. The face has a ring of feathers around the eyes."
+        },
+        {
+          "type": "text",
+          "title": "Watch it hunt",
+          "text": "A northern harrier quarters back and forth low over open cover, listening and looking for small animals. It can change direction sharply as it follows the edge of a patch of grass or sedges."
+        },
+        {
+          "type": "photo",
+          "file": "northern-harrier-face.jpg",
+          "credit": "Len Blumin",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Northern_%28Hen%29_Harrier.jpg",
+          "text": "A brown harrier shows the owl-like ring of feathers around its face and the short, hooked bill.",
+          "detail": "facial disk and bill"
+        },
+        {
+          "type": "photo",
+          "file": "northern-harrier-hunt.jpg",
+          "credit": "Dori",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Circus_hudsonius_female_hunt.jpg",
+          "text": "An immature bird hovers over tall grass. The white patch above its banded tail is visible.",
+          "detail": "white rump and hunting habitat"
+        },
+        {
+          "type": "link",
+          "title": "Northern harrier identification · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Northern_Harrier/id"
+        },
+        {
+          "type": "link",
+          "title": "Braddock Bay Wildlife Management Area · NYSDEC",
+          "url": "https://dec.ny.gov/places/braddock-bay-wildlife-management-area"
+        }
+      ]
+    },
     "Northern spicebush": {
       "scientific_name": "Lindera benzoin",
       "content": [

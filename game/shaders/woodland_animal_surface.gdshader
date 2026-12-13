@@ -12,6 +12,7 @@ uniform bool mallard_collar = false;
 uniform bool goose_chinstrap = false;
 uniform bool loon_back = false;
 uniform bool loon_collar = false;
+uniform bool harrier_rump = false;
 uniform bool perch_bars = false;
 uniform bool shiner_line = false;
 uniform bool painted_turtle_stripes = false;
@@ -217,6 +218,12 @@ void fragment() {
    float stripe = 1.0 - smoothstep(0.24, 0.43, abs(fract(flank * 30.0) - 0.5));
    float collar = smoothstep(0.27, 0.34, UV.y) * (1.0 - smoothstep(0.48, 0.57, UV.y));
    tone = mix(tone, vec3(0.83, 0.84, 0.78), stripe * collar * panel);
+  }
+  if (harrier_rump) {
+   float flank = abs(fract(UV.x + 0.5) - 0.5);
+   float coverts = smoothstep(0.65, 0.76, UV.y + 0.07 * flank);
+   coverts *= 1.0 - smoothstep(0.205, 0.319, flank);
+   tone = mix(tone, vec3(0.85, 0.86, 0.78), coverts);
   }
   if (chickadee_cheeks) {
    float side = abs(fract(UV.x + 0.5) - 0.5);

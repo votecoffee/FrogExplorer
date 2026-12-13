@@ -69,15 +69,19 @@ func _pond_meadow(map: WoodlandWorld) -> void:
  var limits := {"Little bluestem":60,"Common milkweed":18,"Butterfly weed":12}
  for name: String in limits:
   var specimens: Array = map.field_guide.fixed_by_species.get(name,[])
-  var correctly_planted := specimens.size()>=int(limits[name])
+  var correctly_planted := true
+  var meadow_count := 0
   for specimen: Dictionary in specimens:
    var foot: Vector3 = specimen.base
    var world_foot := map.to_global(foot)
    var region := map.wildlife_habitats.region_at(Vector2(foot.x,foot.z))
+   if region==&"ontario_backshore_meadow" and name!="Butterfly weed":
+    continue
+   meadow_count += 1
    correctly_planted = correctly_planted and region==&"pond_meadow" and foot.y>=.04
    correctly_planted = correctly_planted and not is_finite(map.water_level_at(world_foot.x,world_foot.z))
-  _check(correctly_planted and map.field_guide.has_subject(name),
-   "%s grows in dry pond meadow drifts and can be found in the Field Guide (%d plants)" % [name,specimens.size()])
+  _check(correctly_planted and meadow_count>=int(limits[name]) and map.field_guide.has_subject(name),
+   "%s grows in dry pond meadow drifts and can be found in the Field Guide (%d plants)" % [name,meadow_count])
  var center := Vegetation.SWALE_CENTER
  var bottom: Transform3D = map.vegetation.surface_at.call(center)
  var low_side: Transform3D = map.vegetation.surface_at.call(center-Vector2(0,.93))
@@ -207,6 +211,57 @@ func _woodland() -> void:
  _barrier_beach_gulls(map)
  _rocky_perch_cormorants(map)
  _nearshore_terns(map)
+ _backshore_meadow(map)
+
+func _backshore_meadow(map: WoodlandWorld) -> void:
+ var minima := {"Little bluestem":75,"Common milkweed":8,"Tussock sedge":8}
+ for name: String in minima:
+  var count := 0
+  var on_dry_ground := true
+  for specimen: Dictionary in map.field_guide.fixed_by_species.get(name,[]):
+   var foot: Vector3 = specimen.base
+   if map.wildlife_habitats.region_at(Vector2(foot.x,foot.z))!=&"ontario_backshore_meadow":
+    continue
+   count += 1
+   var at := map.to_global(foot)
+   on_dry_ground = on_dry_ground and not is_finite(map.water_level_at(at.x,at.z))
+  _check(count>=int(minima[name]) and on_dry_ground,
+   "%s grows in the backshore meadow (%d plants)" % [name,count])
+ var harrier := map.backshore_harrier
+ var bird := harrier.bird
+ var old := bird.position
+ var meadow_only := true
+ var close_to_trail := false
+ var east_pass := false
+ var west_pass := false
+ var shallow_v := false
+ var lowest := INF
+ var highest := 0.0
+ var largest_step := 0.0
+ for tick in 480:
+  harrier._process(.06)
+  var at := bird.position
+  var point := Vector2(at.x,at.z)
+  var world := bird.global_position
+  var bed := map.vegetation.surface_at.call(point) as Transform3D
+  var height := at.y-bed.origin.y
+  meadow_only = meadow_only and bird.is_visible_in_tree() and bird.get_meta("habitat_id")==&"ontario_backshore_meadow"
+  meadow_only = meadow_only and map.wildlife_habitats.region_at(point)==&"ontario_backshore_meadow"
+  meadow_only = meadow_only and not is_finite(map.water_level_at(world.x,world.z))
+  lowest = minf(lowest,height)
+  highest = maxf(highest,height)
+  largest_step = maxf(largest_step,at.distance_to(old))
+  close_to_trail = close_to_trail or point.distance_to(Vector2(108.3,5.0))<5.8
+  east_pass = east_pass or (at.x>old.x+.18 and at.z>8.0 and at.z<11.8)
+  west_pass = west_pass or (at.x<old.x-.18 and at.z>14.4 and at.z<18.4)
+  var left: Node3D = harrier.wings[0].shoulder
+  var right: Node3D = harrier.wings[1].shoulder
+  shallow_v = shallow_v or (left.rotation.z<-.26 and right.rotation.z>.26 and absf(bird.rotation.z)<.18)
+  old = at
+ _check(meadow_only and close_to_trail and east_pass and west_pass and shallow_v and largest_step<.53
+  and lowest>.66 and highest<2.67 and map.field_guide.has_subject("Northern harrier"),
+  "The northern harrier quarters and glides in a shallow V over the backshore meadow (%.2f–%.2f m clearance)"
+   % [lowest,highest])
 
 func _nearshore_terns(map: WoodlandWorld) -> void:
  var pair := map.coastal_terns.terns
