@@ -4,6 +4,7 @@ render_mode cull_disabled, diffuse_lambert;
 uniform bool canopy = false;
 uniform float wind_strength : hint_range(0.0, 0.25) = 0.14;
 uniform sampler2D crown_leaves : source_color, filter_linear_mipmap, repeat_disable;
+varying float leaf_shimmer;
 
 void vertex() {
  vec3 world_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -11,10 +12,17 @@ void vertex() {
  float ripple = sin(dot(world_point, vec3(0.71, 0.83, -0.53)) - TIME * 2.37);
  float anchor = smoothstep(0.07, 1.02, VERTEX.y);
  float flutter = 0.0;
+ leaf_shimmer = 0.0;
  if (canopy) {
   // UV2.x runs along the woody shoot. Keep the petiole end near the branch.
   anchor = 0.10 + 0.75 * UV2.x * UV2.x;
   flutter = 0.17 * sin(dot(world_point, vec3(1.9, 3.1, -2.4)) - TIME * 5.0);
+  if (UV2.y < -2.5) {
+   // The flattened petioles let cottonwood leaves twist rapidly in short gusts.
+   float twist = sin(dot(world_point, vec3(5.2, 2.1, -4.7)) - TIME * 12.6);
+   flutter += 0.28 * twist;
+   leaf_shimmer = 0.11 * twist * (0.55 + 0.45 * gust);
+  }
  }
  vec3 breeze = wind_strength * anchor * vec3(0.61 * gust + 0.27 * ripple + flutter,
   (0.12 * gust + flutter) * 0.28, 0.42 * gust - 0.19 * ripple);
@@ -35,6 +43,7 @@ void fragment() {
  if (canopy) {
   vec4 spray = texture(crown_leaves, UV);
   tone *= 0.47 + 0.72 * spray.rgb;
+  tone *= 1.0 + leaf_shimmer;
   coverage = spray.a;
   // Keep individual needles from disappearing as their mask becomes subpixel.
   float texel_span = dot(fwidth(UV), vec2(textureSize(crown_leaves, 0)));

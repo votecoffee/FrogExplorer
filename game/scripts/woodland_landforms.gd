@@ -143,6 +143,14 @@ static func plover_beach_contains(point: Vector2) -> bool:
  var shore := open_shore_distance(point)
  return shore>=.29 and shore<=4.85 and beach_contains(point) and coast_distance(point)>=.29
 
+static func dune_woodland_contains(point: Vector2) -> bool:
+ var west := point.x>=112.0 and point.x<=132.0
+ var east := point.x>=185.5 and point.x<=215.5
+ if not (west or east) or point.y>=0.0:
+  return false
+ var offset := open_shore_distance(point)
+ return offset>=5.5 and offset<=12.2 and bay_distance(point)>1.5 and inlet_distance(point)>6.0
+
 static func shore_contains(point: Vector2) -> bool:
  return point.x>=99.0 and COAST_BOUNDS.has_point(point) and coast_distance(point)<12.0
 

@@ -1568,6 +1568,81 @@
         }
       ]
     },
+    "Eastern cottonwood": {
+      "scientific_name": "Populus deltoides",
+      "content": [
+        {
+          "type": "photo",
+          "file": "eastern-cottonwood-dunes.jpg",
+          "credit": "Eric A. Schiff",
+          "license": "CC BY-SA 3.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Lakeview_WMA_NY_-_foredune_flora_and_sign.jpg",
+          "text": "Eastern cottonwoods along the dune crest at Lakeview Wildlife Management Area on Lake Ontario. American beachgrass grows in front of the trees.",
+          "detail": "habitat"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Sunny banks, floodplains and newly exposed sand or silt. Eastern cottonwood also grows on Lake Ontario's dunes, where it can root along portions of its stem buried by sand. In Woodland, find groves behind Barrier Beach and east of the bay inlet."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a tall trunk that divides into heavy limbs and an open, spreading crown. The shiny, broadly triangular leaves have coarse teeth, sharply pointed tips and long flattened stalks. These stalks let the leaves flutter in a light breeze. Smooth green-gray young bark gives way to thick gray ridges and deep furrows on mature trunks."
+        },
+        {
+          "type": "photo",
+          "file": "eastern-cottonwood-bark.jpg",
+          "credit": "Cohee",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Bark_on_bole_of_mature_Eastern_Cottonwood.jpg",
+          "text": "The close, deep channels between the bark ridges mark the base of a mature tree.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "eastern-cottonwood-foliage.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Populus_deltoides_15-p.bot-popu.deltoid-14.jpg",
+          "text": "A twig with long leaf stalks and toothed blades that widen abruptly near the base.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Seeds",
+          "text": "Separate trees carry male and female catkins. The female catkins lengthen into hanging strings of capsules, which split and release tiny seeds on silky white hairs. Wind can carry them to fresh sand and silt."
+        },
+        {
+          "type": "photo",
+          "file": "eastern-cottonwood-fruit.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Populus_deltoides_15-p.bot-popu.deltoid-19.jpg",
+          "text": "A ripe capsule splitting open to expose the white fibers around the seeds.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "eastern-cottonwood-seed.jpg",
+          "credit": "Jay Sturner",
+          "license": "CC BY 2.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Eastern_Cottonwood_(Populus_deltoides)_seed_-_Flickr_-_Jay_Sturner.jpg",
+          "text": "Cottony seed tufts caught in grass after release. Each tiny seed travels with its own bundle of white hairs.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "Eastern Lake Ontario dune flora · New York Sea Grant",
+          "url": "https://www.nyseagrant.net/glhabitat/dune/flora.htm"
+        },
+        {
+          "type": "link",
+          "title": "Eastern cottonwood identification · Oregon State University",
+          "url": "https://landscapeplants.oregonstate.edu/plants/populus-deltoides"
+        }
+      ]
+    },
     "Eastern gray squirrel": {
       "scientific_name": "Sciurus carolinensis",
       "content": [

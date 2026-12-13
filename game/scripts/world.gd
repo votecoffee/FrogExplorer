@@ -225,6 +225,7 @@ func _ready():
   return point.x<WoodlandCreek.MOUTH-4.0 and WoodlandCreek.bank_distance(point)<1.55)
  wildlife_habitats.register_region(&"adirondack_ridge","montane_forest",WoodlandLandforms.mountain_contains)
  wildlife_habitats.register_region(&"ontario_quiet_shore","sand_and_cobble_beach",WoodlandLandforms.plover_beach_contains)
+ wildlife_habitats.register_region(&"ontario_dune_woodland","great_lakes_dune_woodland",WoodlandLandforms.dune_woodland_contains)
  wildlife_habitats.register_region(&"ontario_barrier_beach","barrier_beach",WoodlandLandforms.beach_contains)
  wildlife_habitats.register_region(&"ontario_backshore_meadow","coastal_grassland",WoodlandLandforms.backshore_contains)
  wildlife_habitats.register_region(&"ontario_barrier_bay","coastal_bay",WoodlandLandforms.bay_contains)

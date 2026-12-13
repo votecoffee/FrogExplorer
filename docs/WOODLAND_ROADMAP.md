@@ -138,11 +138,12 @@
   using Lake Ontario and Lake Erie shoreline communities as references.
   [Braddock Bay](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)
   · [Presque Isle](https://waterlandlife.org/regions/lake-erie/)
-- [ ] Add eastern cottonwood
-  (*Populus deltoides*) behind the dunes and locally native milkweeds in sunny
-  areas matched to their soil moisture. Research native tiger beetles and
-  sand wasps for open sand, and pollinators for the flowering backshore.
+- [x] Plant eastern cottonwood (*Populus deltoides*) in two groves behind
+  the dunes, with open space between the stands and an illustrated Field Guide entry.
   [Great Lakes dune plants](https://www.nyseagrant.net/glhabitat/dune/flora.htm)
+- [ ] Add locally native milkweeds to sunny sites matched to soil moisture.
+  Research native tiger beetles and sand wasps for open sand, and pollinators
+  for the flowering backshore.
   · [Presque Isle habitat inventory](https://www.naturalheritage.state.pa.us/cnhi/cnhi/PresqueIsle.pdf#page=4)
 - [x] Give a mallard pair shallow feeding sites in Barrier Bay and add a
   common loon that dives in open Lake Ontario water. Include an illustrated

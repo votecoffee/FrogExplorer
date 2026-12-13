@@ -18,6 +18,7 @@ const PLANT_NAMES := {
  &"PaperBirch":"Paper birch", &"BlackWillow":"Black willow", &"RedMaple":"Red maple",
  &"EasternHemlock":"Eastern hemlock", &"NorthernWhiteCedar":"Northern white cedar",
  &"BalsamFir":"Balsam fir", &"AmericanBeachgrass":"American beachgrass",
+ &"EasternCottonwood":"Eastern cottonwood",
  &"SugarMaple":"Sugar maple", &"AmericanBeech":"American beech", &"ShagbarkHickory":"Shagbark hickory",
  &"TulipTree":"Tulip tree", &"AmericanSycamore":"American sycamore",
  &"ChristmasFern":"Christmas fern", &"LowbushBlueberry":"Lowbush blueberry",

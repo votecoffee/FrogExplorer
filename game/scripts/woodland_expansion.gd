@@ -283,7 +283,7 @@ func _forest() -> void:
   var detailed_bark := Trees.bark_material(species,bark_color,bark_normal,bark_moss,true)
   detailed_meshes[species] = Trees.prototype(species,detailed_bark,canopy_material,true)
   simple_meshes[species] = Trees.prototype(species,bark,distant_foliage,false)
- _trail_groves(grove,detailed_meshes,roots)
+ var trailside := _trail_groves(grove,detailed_meshes,roots)
  litter_sites.append({"point":OAK_POINT,"species":Trees.OAK,"spread":4.1})
  for row in range(-3, 4):
   for column in range(-3, 4):
@@ -307,6 +307,8 @@ func _forest() -> void:
      continue
     if Landforms.mountain_contains(point) or Landforms.backshore_contains(point) or Landforms.trail_cover(point)>.14:
      continue
+    if Landforms.dune_woodland_contains(point):
+     continue
     if Landforms.shore_contains(point) and tree.origin.y<1.46:
      continue
     batches[species].append(tree)
@@ -319,6 +321,7 @@ func _forest() -> void:
     if detailed:
      _tree_roots(roots,species,batches[species])
  _mountain_groves(grove,detailed_meshes,simple_meshes)
+ _dune_cottonwoods(trailside,detailed_meshes[Trees.COTTONWOOD],roots)
  var rooted := Node3D.new()
  rooted.name = "ForestSurfaceRoots"
  add_child(rooted)
@@ -395,7 +398,7 @@ func _grove_species(shore: float, roll: float) -> StringName:
   Trees.BIRCH,Trees.HEMLOCK,Trees.PINE,Trees.HEMLOCK]
  return WOODS[mini(int(roll*WOODS.size()),WOODS.size()-1)]
 
-func _trail_groves(grove: Node3D, meshes: Dictionary, roots: Dictionary[StringName, SurfaceTool]) -> void:
+func _trail_groves(grove: Node3D, meshes: Dictionary, roots: Dictionary[StringName, SurfaceTool]) -> Node3D:
  var specimens := {
   Trees.OAK:[Vector2(15,-12),Vector2(38,-9),Vector2(65,8)],
   Trees.PINE:[Vector2(12.8,5),Vector2(-12,2),Vector2(17,6),Vector2(29,-23)],
@@ -426,6 +429,45 @@ func _trail_groves(grove: Node3D, meshes: Dictionary, roots: Dictionary[StringNa
   Trees.SYCAMORE:sycamores
  },roots)
  rng.state = landscape_seed
+ return trailside
+
+func _dune_cottonwoods(trailside: Node3D, crown: ArrayMesh, roots: Dictionary[StringName, SurfaceTool]) -> void:
+ # Pairs are metres along the shore and inland from the lake-facing waterline.
+ var mature_sites := [Vector2(115.3,8.5),Vector2(120.8,9.6),Vector2(125.5,8.6),Vector2(130.4,7.8),
+  Vector2(187.9,9.2),Vector2(195.1,9.8),Vector2(202.7,9.4),Vector2(211.5,10.1)]
+ var sapling_sites := [Vector2(113.5,6.4),Vector2(117.7,6.3),Vector2(122.5,6.7),Vector2(127.4,6.3),
+  Vector2(130.4,5.8),Vector2(186.1,6.0),Vector2(192.3,6.8),Vector2(199.4,6.6),
+  Vector2(206.0,6.0),Vector2(214.1,6.8)]
+ var landscape_seed := rng.state
+ rng.seed = 531205
+ var mature := _cottonwood_placements(mature_sites,false)
+ var saplings := _cottonwood_placements(sapling_sites,true)
+ rng.state = landscape_seed
+ _batch(trailside,Trees.COTTONWOOD,crown,mature)
+ var young_crown := crown.duplicate() as ArrayMesh
+ var bark := crown.surface_get_material(0) as ShaderMaterial
+ if bark:
+  var young_bark := bark.duplicate() as ShaderMaterial
+  young_bark.set_shader_parameter("cottonwood_sapling",true)
+  young_crown.surface_set_material(0,young_bark)
+ _batch(trailside,&"DuneCottonwoodSaplings",young_crown,saplings,Trees.COTTONWOOD)
+ _tree_roots(roots,Trees.COTTONWOOD,mature)
+
+func _cottonwood_placements(sites: Array, sapling: bool) -> Array[Transform3D]:
+ var placements: Array[Transform3D] = []
+ for offset: Vector2 in sites:
+  var point := Vector2(offset.x,Landforms.open_shore_z(offset.x)+offset.y)
+  var foot := terrain_pose(point)
+  if not Landforms.dune_woodland_contains(point) or foot.origin.y<.40 or foot.basis.y.y<.79:
+   continue
+  if Landforms.trail_cover(point)>.11:
+   continue
+  var placement := _tree_placement(point,Trees.COTTONWOOD)
+  if sapling:
+   placement.basis = placement.basis.scaled_local(Vector3(.44,.44,.44))
+  placements.append(placement)
+  litter_sites.append({"point":point,"species":Trees.COTTONWOOD,"spread":1.12 if sapling else 2.35})
+ return placements
 
 func _regional_landmarks() -> void:
  _add_sign(Vector2(-7.4,-3.1),"Adirondack Ridge\nFollow the northwest trail")
@@ -605,10 +647,10 @@ func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array, sp
  instance.multimesh = batch
  instance.extra_cull_margin = .20
  instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- if label in Trees.SPECIES:
+ var taxon := label if species.is_empty() else species
+ if taxon in Trees.SPECIES:
   instance.layers |= LAKE_REFLECTION_SOURCES
  parent.add_child(instance)
- var taxon := label if species.is_empty() else species
  if field_guide and FieldGuide.PLANT_NAMES.has(taxon):
   field_guide.add_batch(taxon,transforms,mesh.get_aabb(),taxon in Trees.SPECIES)
 

@@ -3,6 +3,7 @@ extends SceneTree
 const Habitats = preload("res://scripts/woodland_habitats.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
+const Trees = preload("res://scripts/woodland_trees.gd")
 
 var game: Node3D
 var checks := 0
@@ -213,6 +214,49 @@ func _woodland() -> void:
  _nearshore_terns(map)
  _backshore_meadow(map)
  _quiet_shore_plover(map)
+ _dune_cottonwoods(map)
+
+func _dune_cottonwoods(map: WoodlandWorld) -> void:
+ var grove := map.get_node("WoodlandExpansion/MixedForest/TrailsideTrees")
+ var mature := grove.get_node_or_null("EasternCottonwood") as MultiMeshInstance3D
+ var saplings := grove.get_node_or_null("DuneCottonwoodSaplings") as MultiMeshInstance3D
+ _check(mature!=null and saplings!=null,"Mature cottonwoods and saplings grow behind the dunes")
+ if mature==null or saplings==null:
+  return
+ var mesh: Mesh = mature.multimesh.mesh
+ var sapling_ceiling := mesh.get_aabb().end.y*.49
+ # The headless renderer preserves counts but cannot read back instance transforms.
+ var specimens: Array = map.field_guide.fixed_by_species.get("Eastern cottonwood",[])
+ var shore_sites := {"west":0,"east":0}
+ var tree_sites_ok := true
+ var short_trees := 0
+ for specimen: Dictionary in specimens:
+  var base: Vector3 = specimen.base
+  var point := Vector2(base.x,base.z)
+  var contact := map.vegetation.surface_at.call(point) as Transform3D
+  var world := map.to_global(base)
+  shore_sites["west" if point.x<140.0 else "east"] += 1
+  short_trees += int(specimen.height < sapling_ceiling)
+  tree_sites_ok = tree_sites_ok and map.wildlife_habitats.region_at(point)==&"ontario_dune_woodland"
+  tree_sites_ok = tree_sites_ok and not is_finite(map.water_level_at(world.x,world.z))
+  tree_sites_ok = tree_sites_ok and Landforms.trail_cover(point)<.12
+  tree_sites_ok = tree_sites_ok and base.y<contact.origin.y and base.y>contact.origin.y-.13
+ _check(tree_sites_ok and shore_sites.west>=6 and shore_sites.east>=6
+  and short_trees==saplings.multimesh.instance_count
+  and specimens.size()==saplings.multimesh.instance_count+mature.multimesh.instance_count
+  and map.field_guide.has_subject("Eastern cottonwood"),
+  "Cottonwood groves keep the trail and active beach clear and register %d Field Guide specimens" % specimens.size())
+ var bark := mesh.surface_get_material(0) as ShaderMaterial
+ var juvenile := saplings.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+ var leaves: Array = mesh.surface_get_arrays(1)
+ var uv: PackedVector2Array = leaves[Mesh.ARRAY_TEX_UV]
+ var flags: PackedVector2Array = leaves[Mesh.ARRAY_TEX_UV2]
+ var cottonwood_tile := Rect2(.25,.75,.25001,.25001)
+ _check(bark!=null and juvenile!=null and bark.get_shader_parameter("hardwood_bark")==4
+  and juvenile.get_shader_parameter("cottonwood_sapling")==true and uv.size()>50
+  and Array(uv).all(func(point: Vector2) -> bool: return cottonwood_tile.has_point(point))
+  and Array(flags).all(func(point: Vector2) -> bool: return point.y==-3.0),
+  "Cottonwood crowns use their own fluttering leaf sprays and age-specific bark")
 
 func _quiet_shore_plover(map: WoodlandWorld) -> void:
  var grass_in_quiet_strip := 0
