@@ -43,6 +43,7 @@ const POND_SPLASH=preload("res://assets/audio/pond_splash.tres")
 const PondWildlife = preload("res://scripts/pond_wildlife.gd")
 const WoodlandVegetation = preload("res://scripts/woodland_vegetation.gd")
 const WoodlandExpansion = preload("res://scripts/woodland_expansion.gd")
+const WoodlandLandforms = preload("res://scripts/woodland_landforms.gd")
 const WoodlandHabitats = preload("res://scripts/woodland_habitats.gd")
 const WoodlandCreek = preload("res://scripts/woodland_creek.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
@@ -171,6 +172,9 @@ func water_level_at(x:float,z:float)->float:
   var bed: Transform3D = _woodland_surface.call(point)
   if bed.origin.y<level:
    return offset.y+level
+ if WoodlandLandforms.coast_water_possible(point):
+  var bed: Transform3D = _woodland_surface.call(point)
+  return offset.y+WATER if bed.origin.y<WATER else -INF
  if (point/POND).length_squared()>=1.0 and WoodlandExpansion.lake_radius(point)>=1.11:return -INF
  return offset.y+WATER if ground_height(point.x,point.y)<WATER else -INF
 
@@ -207,6 +211,10 @@ func _ready():
  # The upstream reach includes its banks. At the inlet the lake takes over.
  wildlife_habitats.register_region(&"woodland_creek","rocky_creek",func(point: Vector2) -> bool:
   return point.x<WoodlandCreek.MOUTH-4.0 and WoodlandCreek.bank_distance(point)<1.55)
+ wildlife_habitats.register_region(&"adirondack_ridge","montane_forest",WoodlandLandforms.mountain_contains)
+ wildlife_habitats.register_region(&"ontario_barrier_beach","barrier_beach",WoodlandLandforms.beach_contains)
+ wildlife_habitats.register_region(&"ontario_barrier_bay","coastal_bay",WoodlandLandforms.bay_contains)
+ wildlife_habitats.register_region(&"lake_ontario_shore","great_lakes_nearshore",WoodlandLandforms.shore_contains)
  wildlife_habitats.read_regions()
  expansion.wildlife_habitats = wildlife_habitats
  _pond(_woodland_surface)
@@ -364,6 +372,7 @@ func _terrain() -> MeshInstance3D:
     var color=Color(0.20,0.16,0.095).lerp(green,smoothstep(0.95,1.38,r))
     if y<-0.1: color=Color(0.12,0.16,0.11).lerp(Color(0.24,0.23,0.15),noise)
     st.set_color(color);st.set_uv(p*.3)
+    st.set_uv2(Vector2(0.0,WoodlandLandforms.trail_cover(p)))
     st.set_normal(Vector3(ground_height(p.x-.02,p.y)-ground_height(p.x+.02,p.y),.04,ground_height(p.x,p.y-.02)-ground_height(p.x,p.y+.02)).normalized())
     st.add_vertex(Vector3(p.x,y,p.y))
  var mesh=st.commit()
@@ -529,12 +538,16 @@ func _pond(terrain_at: Callable):
  stalks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _large_lake() -> void:
- var center := WoodlandExpansion.LAKE_CENTER
- var extent := WoodlandExpansion.LAKE_EXTENT
+ var bounds := WoodlandLandforms.WATER_BOUNDS
+ var center := bounds.get_center()
+ var extent := bounds.size*.5
  var plane := PlaneMesh.new()
- plane.size = extent * 2.0
- plane.subdivide_width = 80
- plane.subdivide_depth = 64
+ # Continue the northern and eastern water past the terrain tiles for the view offshore.
+ # The bathymetry texture clamps to the last in-map depth along those edges.
+ plane.size = bounds.size+Vector2.ONE*236.0
+ plane.center_offset = Vector3(118.0,0,-118.0)
+ plane.subdivide_width = 188
+ plane.subdivide_depth = 240
  lake_material = ShaderMaterial.new()
  lake_material.shader = pond_material.shader
  lake_material.set_shader_parameter("pond_half_extent",extent)
@@ -547,19 +560,27 @@ func _large_lake() -> void:
  var inlet := mouth-center
  lake_material.set_shader_parameter("creek_inlet",Vector4(inlet.x,inlet.y,stream_heading.x,stream_heading.y))
  lake_material.set_shader_parameter("depth_range",WoodlandExpansion.LAKE_DEPTH)
- lake_material.set_shader_parameter("bed_depth",_pond_depth_texture(center,extent,WoodlandExpansion.LAKE_DEPTH,Vector2i(256,216)))
+ lake_material.set_shader_parameter("bed_depth",_pond_depth_texture(center,extent,WoodlandExpansion.LAKE_DEPTH,Vector2i(704,864)))
  lake_material.set_shader_parameter("shallow_color",Color(.24,.33,.26))
  lake_material.set_shader_parameter("deep_color",Color(.063,.14,.17))
+ var bay := WoodlandLandforms.BAY_CENTER-center
+ lake_material.set_shader_parameter("sheltered_water",Vector4(bay.x,bay.y,36.0,24.0))
  var lake: MeshInstance3D = mesh_instance(plane,lake_material,Vector3(center.x,.004,center.y))
  lake.name = "WoodlandLake"
  lake.layers |= POND_REFLECTION_WATER
  lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- var reflection := _water_reflection("LakeReflection", Vector3(center.x,.26,center.y),
-  Vector3(extent.x*2.1,2.6,extent.y*2.1), WoodlandExpansion.LAKE_REFLECTION_SOURCES)
+ var woodland_lake := WoodlandExpansion.LAKE_CENTER
+ var reflection := _water_reflection("LakeReflection", Vector3(woodland_lake.x,.26,woodland_lake.y),
+  Vector3(WoodlandExpansion.LAKE_EXTENT.x*2.1,2.6,WoodlandExpansion.LAKE_EXTENT.y*2.1), WoodlandExpansion.LAKE_REFLECTION_SOURCES)
  reflection.max_distance = 89.0
  reflection.origin_offset = Vector3.UP*.19
  reflection.intensity = .88
  add_child(reflection)
+ var bay_reflection := _water_reflection("BarrierBayReflection",Vector3(WoodlandLandforms.BAY_CENTER.x,.24,WoodlandLandforms.BAY_CENTER.y),
+  Vector3(74.0,2.6,59.0),WoodlandExpansion.LAKE_REFLECTION_SOURCES)
+ bay_reflection.max_distance = 77.0
+ bay_reflection.intensity = .82
+ add_child(bay_reflection)
 
 func _pond_depth_texture(center := Vector2.ZERO, extent := POND, depth_range := POND_DEPTH_RANGE, resolution := POND_DEPTH_MAP_SIZE) -> ImageTexture:
  # Sample bathymetry in pond-local coordinates so it follows a moved pond.
@@ -568,6 +589,10 @@ func _pond_depth_texture(center := Vector2.ZERO, extent := POND, depth_range := 
   var z := center.y + ((float(row) + .5) / resolution.y * 2.0 - 1.0) * extent.y
   for column in resolution.x:
    var x := center.x + ((float(column) + .5) / resolution.x * 2.0 - 1.0) * extent.x
+   if depth_range==WoodlandExpansion.LAKE_DEPTH:
+    var point := Vector2(x,z)
+    if not WoodlandLandforms.coast_water_possible(point) and WoodlandExpansion.lake_radius(point)>=1.13:
+     continue
    var bed: float = ground_height(x,z)
    if depth_range==POND_DEPTH_RANGE or absf(bed-WATER)<1.4:
     # Near shore, follow the same terrain triangles used for collision.
@@ -610,9 +635,8 @@ func _create_pond_spray():
  pond_spray.visible_instance_count=0
  # Cover the entire pond and all spray arcs without rebuilding bounds each frame.
  pond_spray.custom_aabb=AABB(Vector3(-POND.x-4.0,0,-POND.y-4.0),Vector3(2*POND.x+8.0,2.0,2*POND.y+8.0))
- var lake := WoodlandExpansion.LAKE_CENTER
- var extent := WoodlandExpansion.LAKE_EXTENT + Vector2.ONE * 4.0
- pond_spray.custom_aabb = pond_spray.custom_aabb.merge(AABB(Vector3(lake.x-extent.x,0,lake.y-extent.y),Vector3(extent.x*2.0,2.0,extent.y*2.0)))
+ var lake := WoodlandLandforms.WATER_BOUNDS
+ pond_spray.custom_aabb = pond_spray.custom_aabb.merge(AABB(Vector3(lake.position.x,0,lake.position.y),Vector3(lake.size.x,2.0,lake.size.y)))
  var spray=MultiMeshInstance3D.new()
  spray.name="PondSpray"
  spray.multimesh=pond_spray

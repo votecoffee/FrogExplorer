@@ -115,16 +115,30 @@
   plantings. Add new species to the Field Guide and check that each planting
   zone reads clearly from frog height.
 
+### Adirondack Ridge
+
+- [x] Add an Adirondack-inspired ridge in the northwest corner with rock
+  slabs, lower mixed forest, balsam fir, and switchbacks to a bedrock overlook.
+  Include an illustrated balsam fir Field Guide entry.
+  [NYSDEC Adirondack forest communities](https://extapps.dec.ny.gov/docs/lands_forests_pdf/saranaclakesump.pdf#page=30)
+- [ ] Add red spruce and allocate wildlife to the lower mixed forest,
+  upper conifer slopes, and exposed ledges.
+
 ### Great Lakes shoreline
 
-- [ ] Turn one edge of the Woodland map into a Great Lakes shoreline with
-  open water to the horizon. Map exposed sand and cobble beaches, foredunes,
-  a sheltered bay and coastal marsh, a creek mouth, and rocky underwater
-  shelves. Use the south shore of Lake Ontario and the Lake Erie coast as
-  references for terrain and native species. [Braddock Bay](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)
+- [x] Extend Woodland Lake to the east map edge. Add a Sodus Bay-inspired
+  sheltered bay behind a sand and cobble barrier beach with low dunes,
+  a marked footpath, and a channel into open Lake Ontario.
+  [Sodus Bay and Crescent Beach](https://dec.ny.gov/news/environmental-notice-bulletin/2023-06-14/completed-application/crescent-beach-0)
+- [x] Plant American beachgrass, also called American marram grass
+  (*Ammophila breviligulata*), on the exposed foredunes. Plant giant bur-reed,
+  tussock sedge and waterweed in the bay and add an illustrated beachgrass
+  Field Guide entry.
+- [ ] Extend the coastal marsh, creek mouth, and rocky underwater shelves
+  using Lake Ontario and Lake Erie shoreline communities as references.
+  [Braddock Bay](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)
   · [Presque Isle](https://waterlandlife.org/regions/lake-erie/)
-- [ ] Plant American beachgrass, also called American marram grass
-  (*Ammophila breviligulata*), on the exposed foredunes. Add eastern cottonwood
+- [ ] Add eastern cottonwood
   (*Populus deltoides*) behind the dunes and locally native milkweeds in sunny
   areas matched to their soil moisture. Research native tiger beetles and
   sand wasps for open sand, and pollinators for the flowering backshore.

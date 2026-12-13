@@ -36,6 +36,7 @@ const COMMON_MILKWEED := &"CommonMilkweed"
 const BUTTERFLY_WEED := &"ButterflyWeed"
 const VIRGINIA_MOUNTAIN_MINT := &"VirginiaMountainMint"
 const WHITE_TURTLEHEAD := &"WhiteTurtlehead"
+const BEACHGRASS := &"AmericanBeachgrass"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
 const BASE_UNDERSTORY := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL]
 const REGIONAL_UNDERSTORY := [TRILLIUM,GINGER,SENSITIVE_FERN,JEWELWEED,ASTER,DOGWOOD]
@@ -45,7 +46,7 @@ const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAI
 const AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
-const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD]+MEADOW_SPECIES
+const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD]+MEADOW_SPECIES+[BEACHGRASS]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -164,7 +165,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var nectar := PackedVector3Array()
  var rng := RandomNumberGenerator.new()
  # The regional additions follow the existing models so their seeds stay stable.
- rng.seed = 202067+(BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES+MEADOW_SPECIES).find(species)*137+variant*419
+ rng.seed = 202067+(BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES+MEADOW_SPECIES+[BEACHGRASS]).find(species)*137+variant*419
  match species:
   FERN: _fern(surface,rng,variant)
   BLUEBERRY: _blueberry(surface,rng,variant)
@@ -198,6 +199,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   BUTTERFLY_WEED: nectar = _butterfly_weed(surface,rng,variant)
   VIRGINIA_MOUNTAIN_MINT: nectar = _virginia_mountain_mint(surface,rng,variant)
   WHITE_TURTLEHEAD: _white_turtlehead(surface,rng,variant)
+  BEACHGRASS: _beachgrass(surface,rng,variant)
  var mesh := Forms.finish(surface)
  mesh.surface_set_material(0,leaves)
  if not nectar.is_empty():
@@ -1150,6 +1152,33 @@ static func _bloom(surface: SurfaceTool, center: Vector3, size: float, tint: Col
    heading.cross(Vector3.UP),tint.lightened(.045*sin(petal*2.7)),false,false)
  Forms.cluster(surface,center+Vector3.UP*size*.11,Vector3(size*.29,size*.15,size*.29),
   .4,Color("#d99625"),6,3)
+
+static func _beachgrass(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var grass := Color("#889260").lerp(Color("#9c9260"),variant*.20)
+ for leaf in 24+variant*3:
+  var heading := _radial(leaf*2.399963)
+  var root := heading*rng.randf_range(.02,.125)
+  var height := rng.randf_range(.25,.58)
+  var spread := rng.randf_range(.07,.34)
+  var path := PackedVector3Array()
+  for node in 7:
+   var t := node/6.0
+   path.append(root+heading*(spread*pow(t,1.8))+Vector3.UP*height*sin(t*1.77))
+  _ribbon(surface,path,rng.randf_range(.0045,.008),heading.cross(Vector3.UP),
+   grass.lightened(rng.randf_range(-.20,.14)),false,false)
+ for stalk in 4+variant:
+  var heading := _radial(stalk*2.399963+variant)
+  var foot := heading*rng.randf_range(.026,.094)
+  var tip := foot+heading*.11+Vector3.UP*rng.randf_range(.57,.84)
+  var shoulder := foot.lerp(tip,.56)
+  Forms.tube(surface,[foot,shoulder,tip],[.0033,.0022,.0012],grass,4)
+  var head := tip+Vector3.UP*rng.randf_range(.10,.17)+heading*.024
+  for floret in 19:
+   var unit := (floret+.5)/19.0
+   var outward := _radial(floret*2.399963)
+   var seat := tip.lerp(head,unit)+outward*.008*sin(unit*PI)
+   var husk := Color("#bda36a").lightened(rng.randf_range(-.15,.13))
+   Forms.leaflet(surface,seat,seat+Vector3.UP*.021+outward*.004,outward.cross(Vector3.UP),.0044,.0012,husk)
 
 static func _little_bluestem(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var blue_green := Color("#59795d").lerp(Color("#48756c"),variant*.32)

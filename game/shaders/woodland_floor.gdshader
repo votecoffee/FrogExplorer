@@ -17,11 +17,13 @@ uniform vec2 lake_extent;
 varying vec2 floor_position;
 varying float floor_height;
 varying float creek_sediment;
+varying vec3 landform_cover;
 
 void vertex() {
  floor_position = exterior_tile ? UV : VERTEX.xz;
  floor_height = VERTEX.y;
  creek_sediment = exterior_tile ? UV2.x : 0.0;
+ landform_cover = exterior_tile ? COLOR.rgb : vec3(0.0, 0.0, UV2.y);
 }
 
 float ground_hash(vec2 cell) {
@@ -76,9 +78,9 @@ void fragment() {
   float edge = max(abs(position.x), abs(position.y));
   region = mix(clearing, region, smoothstep(11.8, terrain_half_extent - 0.24, edge));
  }
- float path = worn_trail(position, detail);
+ float path = max(worn_trail(position, detail), landform_cover.b * (0.81 + 0.19 * detail));
  float pond = 1.0 - smoothstep(1.16, 1.39, length(position / pond_half_extent));
- float shore = max(pond, lake);
+ float shore = max(max(pond, lake), landform_cover.g);
  float elevation = floor_height + 0.10 * (detail - 0.5);
  float bare_bank = shore * (1.0 - smoothstep(0.055, mix(0.21, 0.44, lake), elevation));
  float creek = smoothstep(0.018, 0.78, creek_sediment * (0.91 + 0.18 * detail));
@@ -117,10 +119,22 @@ void fragment() {
  vec3 floor_color = mix(mix(grass, soil, exposed), moss, moss_cover);
  floor_color *= mix(0.74, 1.16, 0.66 * region.a + 0.34 * broad);
  floor_color *= 1.0 - bank_band * (0.10 + 0.17 * debris);
+ float sand = landform_cover.g * (1.0 - path * 0.30);
+ if (sand > 0.001) {
+  float grit = ground_noise(position * 13.7);
+  float wrack = ground_noise(position * vec2(2.7, 6.1) + detail);
+  vec3 beach = mix(vec3(0.36, 0.27, 0.16), vec3(0.64, 0.54, 0.37), 0.23 + 0.48 * detail + 0.19 * grit);
+  beach *= mix(0.65, 1.0, smoothstep(-0.14, 0.28, elevation));
+  beach = mix(beach, vec3(0.24, 0.186, 0.121), bank_band * smoothstep(0.62, 0.85, wrack) * 0.48);
+  floor_color = mix(floor_color, beach, sand);
+ }
 
  float ridge = 1.0 - smoothstep(1.23, 1.84, length((position - lake_center) / lake_extent));
  float rock = smoothstep(0.16, 0.38, slope + 0.19 * (detail - 0.5));
  rock *= smoothstep(0.75, 2.9, elevation) * ridge * (1.0 - max(path, creek));
+ float mountain = landform_cover.r * smoothstep(9.0, 24.0, elevation);
+ float outcrop = max(smoothstep(0.08, 0.31, slope), smoothstep(25.0, 34.0, elevation));
+ rock = max(rock, mountain * outcrop * (1.0 - path * 0.64));
  if (rock > 0.001) {
   vec3 projection = pow(abs(landscape_normal), vec3(3.0));
   projection /= max(0.001, projection.x + projection.y + projection.z);
@@ -135,10 +149,12 @@ void fragment() {
   float seam_edge = fwidth(seams);
   float bed = 1.0 - smoothstep(0.022, 0.16 + min(seam_edge, 0.24), abs(fract(seams) - 0.5));
   bed *= smoothstep(0.29, 0.79, fracture + 0.12 * detail) * (1.0 - smoothstep(0.16, 0.62, seam_edge));
+  bed *= 1.0 - mountain * 0.74;
   vec3 stone_tint = mix(vec3(0.75, 0.76, 0.72), vec3(1.00, 0.89, 0.72), broad);
+  stone_tint = mix(stone_tint, vec3(0.84, 0.89, 0.95), mountain);
   vec3 weathered = ref * stone_tint * (0.79 + 0.24 * detail - 0.14 * bed);
   float stone_cover = smoothstep(0.26, 0.69, 0.67 * fracture + 0.33 * detail);
-  floor_color = mix(floor_color, weathered, rock * (0.33 + 0.57 * stone_cover));
+  floor_color = mix(floor_color, weathered, rock * (0.33 + 0.57 * max(stone_cover, mountain * 0.72)));
  }
 
  // Low relief from the texture rides on the terrain geometry without changing contact.

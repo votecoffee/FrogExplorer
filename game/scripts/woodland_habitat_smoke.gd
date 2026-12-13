@@ -2,6 +2,7 @@ extends SceneTree
 
 const Habitats = preload("res://scripts/woodland_habitats.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
+const Landforms = preload("res://scripts/woodland_landforms.gd")
 
 var game: Node3D
 var checks := 0
@@ -99,6 +100,7 @@ func _pond_meadow(map: WoodlandWorld) -> void:
 func _woodland() -> void:
  var map: WoodlandWorld = game.woodland
  _pond_meadow(map)
+ _regional_landscapes(map)
  const Creek = WoodlandWorld.WoodlandCreek
  var index = map.wildlife_habitats
  _check(index.region_at(Vector2.ZERO)==&"pond_marsh" and index.region_at(Vector2(0,4.35))==&"pond_meadow"
@@ -201,6 +203,63 @@ func _woodland() -> void:
   "Two striders patrol at the local surface of separate creek reaches at different elevations")
  _check(squirrel_forages, "The shoreline squirrel can still reach its acorn")
  _bumblebee_forage(map)
+
+func _regional_landscapes(map: WoodlandWorld) -> void:
+ var ridge_path: Array = Landforms.MOUNTAIN_APPROACH+Landforms.RIDGE_PATH.slice(1)
+ var mountain_grade := _dry_trail_grade(map,ridge_path)
+ var beach_grade := _dry_trail_grade(map,Landforms.BEACH_PATH)
+ var foot := map.vegetation.surface_at.call(Landforms.OVERLOOK) as Transform3D
+ _check(map.travel_bounds.has_point(Landforms.OVERLOOK) and foot.origin.y>29.0
+  and map.wildlife_habitats.region_at(Landforms.OVERLOOK)==&"adirondack_ridge" and mountain_grade<.92,
+  "The dry northwest trail climbs to a rocky overlook within the map (steepest grade %.2f)" % mountain_grade)
+ _check(Landforms.sand_cover(Landforms.BARRIER_BEACH)>.7 and beach_grade<.92
+  and map.wildlife_habitats.region_at(Landforms.BARRIER_BEACH)==&"ontario_barrier_beach",
+  "The marked shoreline trail reaches the dry sandy barrier (steepest grade %.2f)" % beach_grade)
+ var water_routes := [
+  [Landforms.BAY_CENTER,Landforms.INLET_BAY,Landforms.INLET_LAKE,Vector2(208,-54)],
+  [Vector2(76,-25),Vector2(106,-28),Vector2(205,-59)]]
+ var minimum_depth := INF
+ for route: Array in water_routes:
+  for index in range(1,route.size()):
+   var start: Vector2 = route[index-1]
+   var finish: Vector2 = route[index]
+   for step in 81:
+    var point := start.lerp(finish,step/80.0)
+    var bed := map.vegetation.surface_at.call(point) as Transform3D
+    var global_bed := map.to_global(bed.origin)
+    minimum_depth = minf(minimum_depth,map.water_depth_at(global_bed))
+ _check(minimum_depth>.24 and map.wildlife_habitats.region_at(Landforms.BAY_CENTER)==&"ontario_barrier_bay"
+  and map.wildlife_habitats.region_at(Vector2(208,-54))==&"lake_ontario_shore",
+  "The bay and original lake both join open Lake Ontario at navigable depth (minimum %.2f m)" % minimum_depth)
+ var allocations := {
+  "Balsam fir":&"adirondack_ridge","American beachgrass":&"ontario_barrier_beach",
+  "Giant bur-reed":&"ontario_barrier_bay","Common waterweed":&"ontario_barrier_bay"}
+ for name: String in allocations:
+  var count := 0
+  for specimen: Dictionary in map.field_guide.fixed_by_species.get(name,[]):
+   var point: Vector3 = specimen.base
+   if map.wildlife_habitats.region_at(Vector2(point.x,point.z))==allocations[name]:
+    count += 1
+  _check(count>=10 and map.field_guide.has_subject(name),"%s has %d discoverable plants in its new habitat" % [name,count])
+
+func _dry_trail_grade(map: WoodlandWorld, path: Array) -> float:
+ var steepest := 0.0
+ for index in range(1,path.size()):
+  var start: Vector2 = path[index-1]
+  var finish: Vector2 = path[index]
+  var samples := ceili(start.distance_to(finish)*2.0)
+  var run := start.distance_to(finish)/samples
+  var previous := INF
+  for step in samples+1:
+   var point := start.lerp(finish,float(step)/samples)
+   var support := map.vegetation.surface_at.call(point) as Transform3D
+   var world_point := map.to_global(support.origin)
+   if is_finite(map.water_level_at(world_point.x,world_point.z)) or support.basis.y.y<cos(deg_to_rad(55.0)):
+    return INF
+   if step>0:
+    steepest = maxf(steepest,absf(support.origin.y-previous)/run)
+   previous = support.origin.y
+ return steepest
 
 func _bumblebee_forage(map: WoodlandWorld) -> void:
  var workers := map.small_fauna.bumblebees

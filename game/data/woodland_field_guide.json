@@ -86,6 +86,44 @@
         }
       ]
     },
+    "American beachgrass": {
+      "scientific_name": "Ammophila breviligulata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "american-beachgrass-dunes.jpg",
+          "credit": "Fungus Guy",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Ammophila_brevigulata.jpg",
+          "text": "Clumps growing in open dunes at Pancake Bay on Lake Superior.",
+          "detail": "habitat"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open sand and foredunes on the Great Lakes and Atlantic shores. In Woodland, it grows above the swash line on the sand barrier between the bay and Lake Ontario."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Narrow, often rolled blades and tall, dense seed heads. Underground stems spread through shifting sand and help hold the dunes together."
+        },
+        {
+          "type": "photo",
+          "file": "american-beachgrass-seed-head.jpg",
+          "credit": "Chris Light",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Marram_grass_1205.jpg",
+          "text": "A narrow seed head among the long, wiry leaves.",
+          "detail": "seed heads"
+        },
+        {
+          "type": "link",
+          "title": "USDA Natural Resources Conservation Service plant guide",
+          "url": "https://plants.usda.gov/DocumentLibrary/plantguide/pdf/pg_ambr.pdf"
+        }
+      ]
+    },
     "American beech": {
       "scientific_name": "Fagus grandifolia",
       "content": [
@@ -339,6 +377,53 @@
           "type": "link",
           "title": "Animal Diversity Web",
           "url": "https://animaldiversity.org/accounts/Camponotus_pennsylvanicus/"
+        }
+      ]
+    },
+    "Balsam fir": {
+      "scientific_name": "Abies balsamea",
+      "content": [
+        {
+          "type": "photo",
+          "file": "balsam-fir-cones.jpg",
+          "credit": "U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Abies_balsamea.jpg",
+          "text": "Seed cones stand upright on branches near the top of the crown.",
+          "detail": "cones"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Cool forests in northeastern North America, from moist lowlands to rocky Adirondack slopes. On Adirondack Ridge, firs are mixed with hardwoods below and become shorter near the exposed rock."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a narrow, spire-shaped crown, short flat needles with two pale bands underneath, and upright cones. Young gray bark often has resin blisters."
+        },
+        {
+          "type": "photo",
+          "file": "balsam-fir-needles.jpg",
+          "credit": "National Park Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:The_short_needles_of_a_Balsam_Fir_are_flat_and_slightly_rounded_at_the_tips%2C_as_opposed_to_the_sharp%2C_round_needles_of_spruce_(f2e4034e-32a7-4c50-bd02-abf13f8e8ac1).jpg",
+          "text": "Short, flattened needles with rounded tips.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "balsam-fir-bark.jpg",
+          "credit": "Treetime.ca",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Abies_balsamea_bark_with_blisters.jpg",
+          "text": "Resin blisters swell beneath the smooth gray bark.",
+          "detail": "bark"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension Plant Toolbox",
+          "url": "https://plants.ces.ncsu.edu/plants/abies-balsamea/"
         }
       ]
     },

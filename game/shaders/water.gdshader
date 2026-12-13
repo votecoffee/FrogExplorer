@@ -10,6 +10,7 @@ uniform vec2 ripple_origin = vec2(0.0);
 uniform float wave_scale = 1.0;
 uniform float wind_strength = 0.72;
 uniform vec4 creek_inlet = vec4(0.0);
+uniform vec4 sheltered_water = vec4(0.0);
 uniform int pond_ripple_count = 0;
 uniform vec4 pond_ripples[12];
 varying vec3 world_position;
@@ -25,6 +26,9 @@ void vertex() {
 void fragment() {
  vec2 uv = pond_position / (2.0 * pond_half_extent) + 0.5;
  float encoded_depth = texture(bed_depth, uv).r;
+ if (encoded_depth < 0.001) {
+  discard;
+ }
  float depth = encoded_depth * encoded_depth * depth_range;
  float wet = smoothstep(0.004, 0.034, depth);
 
@@ -44,7 +48,12 @@ void fragment() {
  vec2 slope = vec2(0.012, -0.026) * cos(breeze + 0.41 * sin(crosswind))
   + vec2(0.024, 0.011) * cos(crosswind + 0.31 * sin(breeze));
  slope += fine_visible * (vec2(0.010, -0.007) * cos(capillary) + vec2(-0.006, -0.010) * cos(cross_ripple));
- slope *= wind_strength * patches * mix(0.62, 0.95, smoothstep(0.03, 0.38, depth));
+ float shelter = 0.0;
+ if (sheltered_water.z > 0.0) {
+  shelter = 1.0 - smoothstep(0.54, 1.12, length((pond_position - sheltered_water.xy) / sheltered_water.zw));
+ }
+ float wind = wind_strength * mix(1.0, 0.39, shelter);
+ slope *= wind * patches * mix(0.62, 0.95, smoothstep(0.03, 0.38, depth));
  slope *= mix(1.0, 0.16, unresolved);
 
  float inlet_silt = 0.0;
@@ -99,11 +108,16 @@ void fragment() {
  // Preserve sky and bank highlights and let the bed show through the shallows.
  // Blur the reflection before wave slopes or the grazing-angle reflection become subpixel.
  float normal_variance = length(fwidth(slope));
- float rough_water = 0.155 + 0.066 * wind_strength * patches
+ float rough_water = 0.155 + 0.066 * wind * patches
   + 0.18 * max(unresolved, smoothstep(0.025, 0.064, normal_variance));
  ROUGHNESS = mix(0.23, rough_water, above) + 0.06 * crest;
  SPECULAR = mix(0.42, 0.72, above);
  float surface_opacity = 0.07 + 0.61 * absorption + 0.33 * reflectance + 0.066 * inlet_silt;
  float under_opacity = 0.13 + 0.25 * reflectance;
- ALPHA = wet * min(0.91, mix(under_opacity, surface_opacity, above) + 0.074 * crest);
+ float opacity = min(0.91, mix(under_opacity, surface_opacity, above) + 0.074 * crest);
+ if (sheltered_water.z > 0.0) {
+  // The distant open lake continues past the modeled bed.
+  opacity = mix(opacity, 1.0, above * smoothstep(2.6, 5.7, depth));
+ }
+ ALPHA = wet * opacity;
 }

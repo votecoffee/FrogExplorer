@@ -10,8 +10,10 @@ or shore transitions retain those phases.
 The shipped [habitat map](../game/data/woodland_habitats.json) marks the
 starting pond marsh and meadow and the Woodland Lake shoreline and basin.
 Woodland Creek uses the generated channel and banks for its boundary, with
-the inlet assigned to the lake. The rest of the map uses the hardwood
-forest assignment. [New York ecological communities](https://gisservices.dec.ny.gov/gis/erm/naturalHeritageCommunities.html)
+the inlet assigned to the lake. The northwest ridge, the sand barrier,
+the sheltered bay, and the open Lake Ontario edge use the landform generator
+for their boundaries. The rest of the map uses the hardwood forest assignment.
+[New York ecological communities](https://gisservices.dec.ny.gov/gis/erm/naturalHeritageCommunities.html)
 
 ## Woodland habitat rosters
 
@@ -24,6 +26,10 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | `pond_meadow` | Little bluestem and butterfly weed on dry ground, common milkweed in open patches, and Virginia mountain mint and white turtlehead in the damp swale. A monarch visits both milkweeds, and common eastern bumble bees forage on the mint. | Pair monarch larvae with milkweed and Baltimore checkerspot caterpillars with white turtlehead. |
 | `woodland_creek` | Water striders in sheltered runs, American water-willow in shallows, and scouring rush, sedges, sensitive fern and red-osier dogwood along the banks. | Put ebony jewelwings on vegetation over shaded runs. Check depth and route continuity before adding creek chubs to a pool. |
 | `woodland_lakeshore` | Floating leaves in sheltered coves, yellow perch in open water, and water striders and belted kingfishers along the edge. | Keep open feeding lanes and extend submerged plant cover where the inlet gives way to still water. Place mudpuppies under rock or submerged wood if added. |
+| `adirondack_ridge` | A northwest switchback trail climbs to a bare bedrock overlook. Paper birch, hemlock and sugar maple intermingle with balsam fir below, with shorter firs near the exposed crest and lowbush blueberry in openings. | Add red spruce to the upper forest and choose wildlife for the cool slopes and rocky openings. [NYSDEC Adirondack forest communities](https://extapps.dec.ny.gov/docs/lands_forests_pdf/saranaclakesump.pdf#page=30) |
+| `ontario_barrier_beach` | The eastbound trail leads to a low sand ridge with American beachgrass and cobbles above the swash. | Add eastern cottonwood behind the dunes and habitat for sand insects and shorebirds. |
+| `ontario_barrier_bay` | A narrow channel connects a Sodus Bay-inspired basin to Lake Ontario. Giant bur-reed and tussock sedge occupy shallow shelves, with common waterweed below the surface. | Add fish and wetland wildlife around the sheltered beds. [NYSDEC Crescent Beach description](https://dec.ny.gov/news/environmental-notice-bulletin/2023-06-14/completed-application/crescent-beach-0) |
+| `lake_ontario_shore` | The exposed east edge connects the bay and Woodland Lake to continuous open water. | Add lake-edge wildlife and offshore patrols. |
 | `hardwood_forest` | Sugar maple, eastern hemlock, American beech, Christmas fern, eastern chipmunks and downy woodpeckers. | Place a fish-free seasonal pool in a shaded hollow, with a spring breeding route for spotted salamanders through adjacent forest cover. Pair toothwort with West Virginia white butterflies in mature woods. |
 
 ### Planned areas
@@ -35,7 +41,6 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | Sphagnum Bog | Use the peat basin with open mats, hummocks, and a wooded margin. | Purple pitcher plant, round-leaved sundew, small cranberry and leatherleaf on mats. Give four-toed salamanders moss-covered pool edges connected to moist woodland. |
 | Mineral-fed fen and cedar swamp | Place a separate calcareous seep and sedge opening next to cedar shade. | Northern white cedar in the woods, Kalm’s lobelia in wet openings, and small white lady’s slipper as an occasional flowering encounter. Use white turtlehead and Baltimore checkerspot together along moist, sunny edges. |
 | Native Meadow | Keep an open grassland core, with dry rises, damp swales, and part-shaded edges. | Extend the pond meadow roster with wild bergamot and asters in sun, spotted Joe-Pye weed and boneset in swales, and bottlebrush grass at the shade edge. Use bobolinks seasonally in a broad enough grassland interior. |
-| Great Lakes shoreline | Give the map edge distinct sand and cobble strand, dune and backshore, coastal marsh, and offshore water. | American beachgrass on shifting sand, eastern cottonwood behind it, ring-billed gulls on the shoreline, common terns over nearshore water, and occasional piping plovers on quiet sparse beach. |
 
 The Woodland Marsh, Maple Swamp, and Sphagnum Bog allocations can use
 the wetland generator’s basin and bog outline checks when that terrain is
@@ -77,4 +82,6 @@ terrain, and several complete patrol cycles in the real Woodland scene. It
 also checks the creek-to-lake transition and the two water strider patrols
 at different creek elevations. The meadow checks verify the dry-ground
 plantings, swale depth and species placement, Field Guide registration, and
-the monarch and bumble bee flights and flower stops.
+the monarch and bumble bee flights and flower stops. The ridge and shoreline
+checks sample walkable terrain along both signed trails, water depth on both
+routes to Lake Ontario, and guide specimens within each habitat.

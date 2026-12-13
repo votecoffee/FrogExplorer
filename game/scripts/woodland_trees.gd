@@ -15,23 +15,24 @@ const BEECH := &"AmericanBeech"
 const HICKORY := &"ShagbarkHickory"
 const TULIP := &"TulipTree"
 const SYCAMORE := &"AmericanSycamore"
+const FIR := &"BalsamFir"
 const REGIONAL_HARDWOODS := [SUGAR_MAPLE,BEECH,HICKORY,TULIP,SYCAMORE]
-const SPECIES := [OAK,PINE,BIRCH,WILLOW,MAPLE,HEMLOCK,CEDAR]+REGIONAL_HARDWOODS
+const SPECIES := [OAK,PINE,BIRCH,WILLOW,MAPLE,HEMLOCK,CEDAR]+REGIONAL_HARDWOODS+[FIR]
 const CROWN_ATLAS_GRID := Vector2i(4,4)
-const CONIFERS := [PINE,HEMLOCK,CEDAR]
+const CONIFERS := [PINE,HEMLOCK,CEDAR,FIR]
 const BARK_TONES := {
  OAK:Color(.53,.51,.43), PINE:Color(.56,.42,.33),
  BIRCH:Color(.81,.79,.71), WILLOW:Color(.44,.39,.30),
  MAPLE:Color(.52,.49,.44), HEMLOCK:Color(.50,.32,.25), CEDAR:Color(.48,.36,.30),
  SUGAR_MAPLE:Color(.47,.42,.36), BEECH:Color(.59,.59,.54), HICKORY:Color(.42,.40,.36),
- TULIP:Color(.47,.50,.39), SYCAMORE:Color(.71,.69,.59)
+ TULIP:Color(.47,.50,.39), SYCAMORE:Color(.71,.69,.59), FIR:Color(.54,.53,.49)
 }
 const LEAF_TONES := {
  OAK:Color(.29,.40,.16), PINE:Color(.23,.37,.28),
  BIRCH:Color(.44,.54,.21), WILLOW:Color(.34,.47,.25),
  MAPLE:Color(.54,.37,.17), HEMLOCK:Color(.20,.34,.24), CEDAR:Color(.32,.43,.21),
  SUGAR_MAPLE:Color(.65,.48,.19), BEECH:Color(.39,.47,.20), HICKORY:Color(.51,.53,.19),
- TULIP:Color(.36,.52,.25), SYCAMORE:Color(.42,.48,.24)
+ TULIP:Color(.36,.52,.25), SYCAMORE:Color(.42,.48,.24), FIR:Color(.23,.36,.27)
 }
 const BARK_STRUCTURE := {
  OAK:Vector4(9,1.8,.46,.55), PINE:Vector4(7,1.52,.54,.77),
@@ -39,7 +40,7 @@ const BARK_STRUCTURE := {
  HEMLOCK:Vector4(10,2.25,.62,.68), CEDAR:Vector4(17,1.22,.44,.19),
  SUGAR_MAPLE:Vector4(13,2.4,.43,.62), BEECH:Vector4(6,6.0,.12,.86),
  HICKORY:Vector4(11,1.6,.59,.70), TULIP:Vector4(13,1.9,.56,.32),
- SYCAMORE:Vector4(8,3.7,.29,.72)
+ SYCAMORE:Vector4(8,3.7,.29,.72), FIR:Vector4(6,5.5,.16,.85)
 }
 const SPECIAL_BARK := {BEECH:1,HICKORY:2,SYCAMORE:3}
 # Lateral reach, collar height, and how quickly the tips dive into the soil.
@@ -48,15 +49,16 @@ const ROOT_PROFILES := {
  WILLOW:Vector3(1.25,.76,.94), MAPLE:Vector3(1.30,.85,.82),
  HEMLOCK:Vector3(1.01,.94,.91), CEDAR:Vector3(1.40,1.02,.80),
  SUGAR_MAPLE:Vector3(1.23,1.01,.90), BEECH:Vector3(1.43,1.04,.75),
- HICKORY:Vector3(.87,.82,1.18), TULIP:Vector3(1.06,.74,1.13), SYCAMORE:Vector3(1.25,1.17,.86)
+ HICKORY:Vector3(.87,.82,1.18), TULIP:Vector3(1.06,.74,1.13), SYCAMORE:Vector3(1.25,1.17,.86),
+ FIR:Vector3(.78,.76,1.16)
 }
 const ROOT_COUNTS := {
  OAK:5,PINE:4,BIRCH:4,WILLOW:7,MAPLE:6,HEMLOCK:5,CEDAR:7,
- SUGAR_MAPLE:6,BEECH:7,HICKORY:4,TULIP:5,SYCAMORE:7
+ SUGAR_MAPLE:6,BEECH:7,HICKORY:4,TULIP:5,SYCAMORE:7,FIR:4
 }
 const TRUNK_RADII := {
  OAK:.40,PINE:.30,BIRCH:.20,WILLOW:.31,MAPLE:.32,HEMLOCK:.31,CEDAR:.38,
- SUGAR_MAPLE:.40,BEECH:.35,HICKORY:.35,TULIP:.37,SYCAMORE:.51
+ SUGAR_MAPLE:.40,BEECH:.35,HICKORY:.35,TULIP:.37,SYCAMORE:.51,FIR:.27
 }
 # Each tier records attachment height as a fraction of the trunk, lateral reach,
 # and rise in meters. The lower beech limbs spread and the tulip tree clears its bole.
@@ -113,7 +115,7 @@ static func prototype(species: StringName, bark: Material, foliage: Material, de
   BIRCH: _birch(wood,leaves,rng,detailed)
   WILLOW: _willow(wood,leaves,rng,detailed)
   MAPLE: _maple(wood,leaves,rng,detailed)
-  HEMLOCK,CEDAR: _evergreen(wood,leaves,rng,detailed,species)
+  HEMLOCK,CEDAR,FIR: _evergreen(wood,leaves,rng,detailed,species)
   _: _regional_hardwood(wood,leaves,rng,detailed,species)
  var mesh := Forms.finish(wood,null,true)
  Forms.finish(leaves,mesh)
@@ -280,26 +282,37 @@ static func _maple(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGene
 static func _evergreen(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator,
  detailed: bool, species: StringName) -> void:
  var cedar := species==CEDAR
- var height := 7.25 if cedar else 9.18
+ var fir := species==FIR
+ var height := 7.25 if cedar else (8.65 if fir else 9.18)
  var crown := Vector3(.29,height-.34,.12)
  var top := crown+Vector3(.29,.13,-.15) if not cedar else Vector3(.19,height,.17)
+ if fir:
+  crown = Vector3(.07,height-.78,.04)
+  top = Vector3(.04,height,0)
  Forms.tube(wood,[Vector3(0,-.16,0),Vector3(.025,.53,0),Vector3(.08,height*.35,-.06),
   Vector3(-.07,height*.65,.05),crown,top],[.47 if cedar else .37,.27,.19,.105,.033,.011],
   Color.WHITE,9,1.0,.18 if cedar else .073)
- for tier in (7 if detailed else 5):
-  var unit := tier/float(7 if detailed else 5)
+ var tiers := (9 if detailed else 7) if fir else (7 if detailed else 5)
+ for tier in tiers:
+  var unit := tier/float(tiers)
   var start := Vector3(.10*sin(tier),height*(.24+.67*unit),.08*unit)
   var width := (1.47 if cedar else 2.47)*pow(1.0-unit,.83)
+  if fir:
+   start.y = height*(.17+.77*unit)
+   width = 1.79*pow(1.0-unit,1.13)
   for spoke in (5 if detailed else 3):
    var angle := spoke*TAU/(5 if detailed else 3)+tier*.79+rng.randf_range(-.22,.22)
    var outward := Vector3(cos(angle),0,sin(angle))
    var bend := start+outward*width*.61+Vector3.UP*(.12 if cedar else .02)
-   var tip := start+outward*width+Vector3.UP*(.49 if cedar else -.36)*(1.0-unit*.6)
+   var rise := .23 if fir else (.49 if cedar else -.36)
+   var tip := start+outward*width+Vector3.UP*rise*(1.0-unit*.6)
    Forms.tube(wood,[start,bend,tip],[.078*(1.0-unit*.57),.034,.007],Color.WHITE,5)
    var middle := bend.lerp(tip,.48)
    var size := Vector3(.48,.63,.44) if cedar else Vector3(.68,.27,.52)
    size *= 1.0-.41*unit
    leaf_bough(leaves,middle,size,rng,detailed,species,tip-bend)
+   if fir:
+    leaf_bough(leaves,start.lerp(bend,.69)+Vector3.UP*.12,size*.83,rng,false,species,bend-start)
    if detailed and tier<4:
     var side := outward.cross(Vector3.UP)
     for offset: float in [-1.0,1.0]:
@@ -391,7 +404,7 @@ static func leaf_bough(surface: SurfaceTool, center: Vector3, size: Vector3,
   tone = tone.lerp(Color("#b56e27") if rng.randf()<.68 else Color("#7f853a"),rng.randf_range(.22,.71))
  elif species==BEECH or species==HICKORY:
   tone = tone.lerp(Color("#a48c35"),rng.randf_range(.0,.48))
- var tile := SPECIES.find(species)
+ var tile := SPECIES.find(HEMLOCK if species==FIR else species)
  var phase := rng.randf()*TAU
  var conifer := species in CONIFERS
  var spread_width := maxf(size.x,size.z)

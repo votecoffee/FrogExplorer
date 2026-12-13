@@ -12,7 +12,8 @@ const LITTER_NAMES := {
  Trees.BIRCH:&"BirchLeafLitter", Trees.WILLOW:&"WillowLeafLitter",
  Trees.MAPLE:&"MapleLeafLitter", Trees.HEMLOCK:&"HemlockNeedleLitter", Trees.CEDAR:&"CedarSprayLitter",
  Trees.SUGAR_MAPLE:&"SugarMapleLeafLitter", Trees.BEECH:&"BeechLeafLitter",
- Trees.HICKORY:&"HickoryLeafLitter", Trees.TULIP:&"TulipTreeLeafLitter", Trees.SYCAMORE:&"SycamoreLeafLitter"
+ Trees.HICKORY:&"HickoryLeafLitter", Trees.TULIP:&"TulipTreeLeafLitter", Trees.SYCAMORE:&"SycamoreLeafLitter",
+ Trees.FIR:&"BalsamFirNeedleLitter"
 }
 const LITTER_TONES := {
  Trees.OAK:[Color("#875737"),Color("#63432e"),Color("#a78253")],
@@ -26,7 +27,8 @@ const LITTER_TONES := {
  Trees.BEECH:[Color("#ab7e49"),Color("#a38a5a"),Color("#795237")],
  Trees.HICKORY:[Color("#ad9646"),Color("#8b7545"),Color("#947341")],
  Trees.TULIP:[Color("#c49b43"),Color("#ab782f"),Color("#746238")],
- Trees.SYCAMORE:[Color("#977852"),Color("#6c593b"),Color("#94643d")]
+ Trees.SYCAMORE:[Color("#977852"),Color("#6c593b"),Color("#94643d")],
+ Trees.FIR:[Color("#655339"),Color("#826942"),Color("#8b7050")]
 }
 
 var surface_at: Callable
