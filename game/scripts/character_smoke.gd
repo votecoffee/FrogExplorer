@@ -420,7 +420,8 @@ func check_curl_clearance(avatar: FrogPilot.Wildlife) -> void:
    previous=direction
  check(braced>=3,"The opossum closes its jaw and braces a forepaw before raising the haunches")
  check(lowest>.005,"The opossum's chin clears the ground throughout the roll and recovery")
- check(bend<.90 and rotation_step<.60,"The tail curls without reversing or twisting abruptly during recovery")
+ var max_bend := .35 if imported else .90
+ check(bend<max_bend and rotation_step<.60,"The tail curls without reversing or twisting abruptly during recovery")
 
 func check_turtle_shore(pilot: FrogPilot) -> void:
  var avatar := pilot.animal_avatar
@@ -607,9 +608,17 @@ func check_opossum(pilot: FrogPilot) -> void:
   await physics_frame
   if pilot.mode=="CLIMB":break
  var pushing := false
+ var tip: Node3D = possum.rig.tail_links[-1]
+ var last_tip := tip.global_position
+ var longest_step := 0.
+ var lowest_link := INF
  for tick in 36:
   if possum.ground_stride.transfer.is_empty():break
   pushing = pushing or bridging_bark(possum)
+  longest_step = maxf(longest_step,tip.global_position.distance_to(last_tip))
+  last_tip = tip.global_position
+  for link: Node3D in possum.rig.tail_links:
+   lowest_link = minf(lowest_link,link.global_position.y-possum.ground_stride.base_y)
   controls.remote_until=Time.get_ticks_msec()/1000.0+1.0
   await physics_frame
  check(pushing,"The opossum grips the trunk before the hind feet leave the ground")
@@ -672,16 +681,28 @@ func check_opossum(pilot: FrogPilot) -> void:
   controls.velocity_until=Time.get_ticks_msec()/1000.+1.
   await physics_frame
   if pilot.mode=="LAND":
+   if not possum.ground_stride.transfer.is_empty():
+    longest_step = maxf(longest_step,tip.global_position.distance_to(last_tip))
+    for link: Node3D in possum.rig.tail_links:
+     lowest_link = minf(lowest_link,link.global_position.y-possum.ground_stride.base_y)
    landing = landing or bridging_bark(possum)
    var nose: Vector3 = possum.rig.head.to_global(muzzle)
    var surface_point := WoodlandWorld.bark_point(tree,nose,0.)
    clearance=minf(clearance,(nose-surface_point).dot(tree.basis.x))
    if possum.ground_stride.transfer.is_empty():break
+  last_tip = tip.global_position
  controls.remote_velocity=Vector4.ZERO
  controls.velocity_until=0.
  check(landing and pilot.mode=="LAND" and possum.ground_stride.transfer.is_empty(),
   "The opossum lowers its hind feet before releasing the forefeet on descent")
  check(clearance>.002 and is_finite(clearance),"The muzzle clears the trunk throughout the backward step")
+ var model_scale := possum.animal.global_basis.x.length()
+ longest_step /= model_scale
+ lowest_link /= model_scale
+ if longest_step>=.10 or lowest_link<=.003:
+  print("Tail movement per tick ",longest_step," minimum clearance ",lowest_link)
+ check(longest_step<.10 and lowest_link>.003 and is_finite(lowest_link),
+  "The tail sweeps clear of the soil without whipping forward when changing between ground and trunk")
 
  pilot.reset_position()
  var surface := pilot.woodland.water_level_at(0,0)

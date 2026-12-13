@@ -31,10 +31,11 @@ static func mount(visual: MeshInstance3D) -> Dictionary:
  return {"model":visual,"food":food,"profile":profile,"lift_paws":source!="north-american-beaver"}
 
 
-static func animate(actor: Dictionary, time: float, focus := 1.0) -> void:
+static func animate(actor: Dictionary, time: float, focus := 1.0) -> int:
  var beat := fposmod(time,8.1)
  var feeding := focus*smoothstep(.48,1.42,beat)*(1.0-smoothstep(5.25,6.30,beat))
- var chew := (.52+.48*sin(time*33.0+.38*sin(time*6.2)))*feeding
+ var jaw_phase := time*33.0+.38*sin(time*6.2)
+ var chew := (.52+.48*sin(jaw_phase))*feeding
  var profile: Dictionary = actor.profile
  var model: MeshInstance3D = actor.model
  Models.pose(model,feeding*float(profile.nod)+.029*sin(time*2.8)+.022*chew,chew)
@@ -45,6 +46,8 @@ static func animate(actor: Dictionary, time: float, focus := 1.0) -> void:
  food.position = profile.food+Vector3(0,lift,.006*sin(time*15.0)*feeding)
  food.rotation.x = .10*feeding+.034*chew
  food.rotation.z = .058*sin(time*2.9)*feeding
+ # Count jaw closures so the nibble sound follows the existing motion.
+ return floori((jaw_phase+PI*.5)/TAU)
 
 
 static func _acorn(food: Node3D) -> void:

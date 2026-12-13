@@ -10,6 +10,9 @@ See LICENSE. Starter models are authored stand-ins, not repackaged scans.
 The tree forms, understory meshes, birch bark pattern, and rock surfaces are
 procedural FrogExplorer artwork. The canopy's species-specific branch-spray
 atlas is original artwork built by `scripts/make_woodland_foliage.py`.
+Leaf outlines, twig arrangements, and the four distinct conifer sprays draw on
+[Cornell's Know Your Trees](https://cpb-us-e1.wpmucdn.com/blogs.cornell.edu/dist/d/5957/files/2020/03/Know-Your-Trees-2014.pdf)
+and its [New York conifer identification guide](https://smallfarms.cornell.edu/2019/02/arent-they-all-just-pines-how-to-id-conifer-trees/).
 The references below informed the woodland shapes and placement. The choice of
 interior hardwoods and shoreline sycamores follows the regional forest
 communities in the [Erie Canalway guide](https://eriecanalway.org/learn/nature-science/plants)
@@ -323,6 +326,15 @@ The 512-pixel albedo textures in `game/assets/woodland/` use the following
 FrogExplorer generates the shoreline, moss, and ground-cover blending map.
 
 ## Woodland Pond bark
+
+The 14 textures in `game/assets/woodland/tree_bark/` are cropped,
+color-corrected, and tiled derivatives of the bundled Field Guide photographs
+with added relief channels. Rebuild them with `python scripts/make_woodland_bark.py`.
+Each texture follows its individual photo's license in the
+[Woodland Field Guide photo credits](docs/WOODLAND_FIELD_GUIDE_PHOTO_CREDITS.md).
+The `*-bark-closeup.jpg` photos supply white oak, red maple, northern white cedar,
+American beech, and paper birch. The other textures use their corresponding
+`*-bark.jpg` photos.
 
 The bark color and OpenGL normal maps are 512-pixel derivatives of Rob
 Tuytel’s [Tree Bark 03](https://polyhaven.com/a/tree_bark_03), released under

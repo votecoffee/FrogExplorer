@@ -2,8 +2,8 @@ extends AudioStreamPlayer3D
 
 const Synthesis := preload("res://scripts/woodland_bird_calls.gd")
 
-# Note start, duration, and opening, peak and closing pitch. The four calls
-# are original syntheses. The offsets fit the neck and muzzle of each mesh.
+# Note start, duration, and opening, peak and closing pitch. Calls and
+# movement sounds are original syntheses. Neck offsets fit each source mesh.
 const PROFILES := {
  "groundhog": {
   "syllables":[[0.0,.18,1950,2810,2470],[.237,.115,2190,2640,1870]],
@@ -24,12 +24,64 @@ const PROFILES := {
   "syllables":[[0.0,2.48,299,517,353]],
   "harmonics":Vector4(.70,.24,.083,.032),"roughness":.09,"volume":-19.0,"reach":29.0,
   "neck":Vector3(.20,.34,.53),"muzzle":Vector2(.34,.62),"pitch":.49,"pause":2.8,
+  "ambient":true,"initial":Vector2(24.0,58.0),"interval":Vector2(38.0,77.0),"unit_size":2.25,
+ },
+ "black-bear": {
+  "syllables":[[0.0,.195,118,169,92],[.306,.164,126,153,84]],
+  "harmonics":Vector4(.21,.19,.13,.08),"roughness":.68,"volume":-22.0,"reach":15.0,
+  "neck":Vector3(.11,.30,.53),"muzzle":Vector2(.35,.60),"pitch":.16,
+ },
+ "elk-bull": {
+  "syllables":[[0.0,1.48,430,2450,1780],[1.60,.133,183,294,147],[1.82,.108,173,246,117]],
+  "harmonics":Vector4(.68,.17,.067,.031),"roughness":.21,"flutter":13.5,"undertone":Vector2(161,.19),
+  "volume":-17.0,"reach":34.0,"pause":2.1,"ambient":true,"interval":Vector2(31.0,70.0),"unit_size":2.25,
+  "neck":Vector3(.21,.39,.36),"muzzle":Vector2(.19,.36),"pitch":.24,
+ },
+ "cow-elk": {
+  "syllables":[[0.0,.41,550,1240,687],[.54,.182,618,1090,550]],
+  "harmonics":Vector4(.68,.21,.071,.026),"roughness":.13,"volume":-24.0,"reach":18.0,"pause":.8,
+  "ambient":true,"interval":Vector2(19.0,45.0),
+  "neck":Vector3(.45,.62,.37),"muzzle":Vector2(.27,.48),"pitch":.16,
+ },
+ "bull-moose": {
+  "syllables":[[0.0,.23,115,254,111],[.34,.19,125,204,101],[.65,.16,117,191,92]],
+  "harmonics":Vector4(.28,.40,.19,.11),"roughness":.5,"volume":-22.0,"reach":21.5,"pause":.9,
+  "ambient":true,"interval":Vector2(27.0,60.0),"unit_size":2.25,
+  "neck":Vector3(.23,.37,.40),"muzzle":Vector2(.16,.36),"pitch":.15,
+ },
+ "cow-moose": {
+  "syllables":[[0.0,.92,223,388,234]],
+  "harmonics":Vector4(.41,.37,.18,.063),"roughness":.25,"flutter":18.0,"volume":-21.0,
+  "reach":22.0,"pause":1.0,"ambient":true,"interval":Vector2(25.0,58.0),"unit_size":2.25,
+  "neck":Vector3(.42,.62,.40),"muzzle":Vector2(.21,.48),"pitch":.18,
+ },
+ "striped-skunk": {
+  "syllables":[[.12,.082,110,158,55],[.328,.078,100,140,51]],
+  "harmonics":Vector4(.27,.19,.075,.02),"roughness":.41,"volume":-28.0,"reach":7.0,
+  "pause":.43,"stamp":true,"unit_size":.85,
+ },
+ "river-otter": {
+  "syllables":[[0.0,.096,1250,2270,1640],[.128,.132,1330,2380,1340]],
+  "harmonics":Vector4(.79,.11,.054,.014),"roughness":.11,"volume":-24.0,"reach":10.0,
+  "event":&"surface","interval":Vector2(1.8,2.8),"snout":Vector3(0,.36,.86),
+  "neck":Vector3(.13,.31,.51),"muzzle":Vector2(.42,.66),"pitch":.15,
+ },
+ "north-american-beaver": {
+  "syllables":[[0.0,.099,170,316,94],[.106,.046,135,202,84]],
+  "harmonics":Vector4(.21,.14,.10,.03),"roughness":.73,"bright_noise":true,"volume":-33.0,"reach":4.4,
+  "event":&"bite","interval":Vector2(.20,.28),"unit_size":.74,
+ },
+ "fox-squirrel": {
+  "syllables":[[0.0,.046,465,730,199],[.060,.035,368,505,208]],
+  "harmonics":Vector4(.35,.15,.082,.02),"roughness":.59,"bright_noise":true,"volume":-34.0,"reach":3.5,
+  "event":&"bite","interval":Vector2(.18,.26),"unit_size":.62,
  },
 }
 
 static var streams: Dictionary[String,AudioStreamWAV] = {}
 var profile: Dictionary
-var howl := false
+var ambient := false
+var event: StringName = &""
 var was_alert := false
 var next_call := 0.0
 var call_age := INF
@@ -42,28 +94,27 @@ func configure(source: String, seed_value: int) -> void:
  if not streams.has(source):
   streams[source] = Synthesis.synthesize(profile,hash(source))
  stream = streams[source]
- howl = source=="wolf"
+ ambient = profile.get("ambient",false)
+ event = profile.get("event",&"")
  rng.seed = seed_value
- next_call = rng.randf_range(24.0,58.0) if howl else 0.0
+ var initial: Vector2 = profile.get("initial",profile.get("interval",Vector2.ZERO))
+ next_call = rng.randf_range(initial.x,initial.y) if ambient else 0.0
  max_distance = profile.reach
  volume_db = profile.volume
- unit_size = 2.25 if howl else 1.6
+ unit_size = profile.get("unit_size",1.6)
 
 
 # Alarm calls are limited to one per encounter and have their own spacing.
-# The wolf howls only when resting, and breaks off when it notices a threat.
+# Ambient callers pause to vocalize. Feeding and surface cues are driven by the motion.
 func advance(delta: float, disturbed: bool, resting: bool, audible: bool) -> float:
  next_call -= delta
  call_age += delta
- if not audible:
+ if not audible or (disturbed and (ambient or event!=&"")):
   _silence()
   return 0.0
  var fresh_alert := disturbed and not was_alert
  was_alert = disturbed
- if howl and disturbed:
-  _silence()
-  return 0.0
- if next_call<=0.0 and (resting if howl else fresh_alert):
+ if event==&"" and next_call<=0.0 and (resting if ambient else fresh_alert):
   _call()
  if call_age>=duration:
   if not is_inf(call_age):
@@ -78,14 +129,31 @@ func advance(delta: float, disturbed: bool, resting: bool, audible: bool) -> flo
 
 
 func pause_time_left() -> float:
- return maxf(0.0,minf(duration,float(profile.pause))-call_age)
+ return maxf(0.0,minf(duration,float(profile.get("pause",0.0)))-call_age)
+
+
+func play_event() -> void:
+ if event!=&"" and next_call<=0.0:
+  _call()
+
+
+func stamp_lift() -> float:
+ if not playing:
+  return 0.0
+ var elapsed := call_age*pitch_scale
+ for note: Array in profile.syllables:
+  var anticipation := (elapsed-float(note[0])+.105)/.105
+  if anticipation>=0.0 and anticipation<1.0:
+   return sin(PI*anticipation)
+ return 0.0
 
 
 func _call() -> void:
  pitch_scale = rng.randf_range(.96,1.045)
  duration = stream.get_length()/pitch_scale
  call_age = 0.0
- next_call = rng.randf_range(38.0,77.0) if howl else rng.randf_range(7.0,11.0)
+ var interval: Vector2 = profile.get("interval",Vector2(7.0,11.0))
+ next_call = rng.randf_range(interval.x,interval.y)
  play()
 
 

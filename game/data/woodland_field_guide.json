@@ -157,6 +157,15 @@
         },
         {
           "type": "photo",
+          "file": "american-beech-bark-closeup.jpg",
+          "credit": "Rob Duval",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Fagus_grandifolia_bark.jpg",
+          "text": "Close view of the fine marks on smooth gray beech bark.",
+          "detail": "bark close-up"
+        },
+        {
+          "type": "photo",
           "file": "american-beech-fruit.jpg",
           "credit": "Vik Nanda",
           "license": "CC BY 2.0",
@@ -2971,6 +2980,15 @@
         },
         {
           "type": "photo",
+          "file": "northern-white-cedar-bark-closeup.jpg",
+          "credit": "Wilfredor",
+          "license": "CC0 1.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Bark_of_an_eastern_white_cedar,_Quebec_City.jpg",
+          "text": "Fine, stringy bark fibers run lengthwise on the trunk.",
+          "detail": "bark close-up"
+        },
+        {
+          "type": "photo",
           "file": "northern-white-cedar-fruit-8d5a83a.jpg",
           "credit": "Terry.grignon",
           "license": "CC0 1.0",
@@ -3077,6 +3095,15 @@
           "url": "https://plants.ces.ncsu.edu/plants/betula-papyrifera/",
           "text": "Bark of paper birch.",
           "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "paper-birch-bark-closeup.jpg",
+          "credit": "Robbie Hannawacker/National Park Service",
+          "license": "Public domain (U.S.) · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Paper_Birch_(3c87946f-8658-4d1d-ae31-678035c18a6e).jpg",
+          "text": "Paper-thin layers lift around branch scars and fine horizontal marks.",
+          "detail": "bark close-up"
         },
         {
           "type": "photo",
@@ -3450,6 +3477,15 @@
           "url": "https://plants.ces.ncsu.edu/plants/acer-rubrum/",
           "text": "Trunk.",
           "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "red-maple-bark-closeup.jpg",
+          "credit": "Cody Hough",
+          "license": "CC BY-SA 3.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Acer_rubrum(Bark).JPG",
+          "text": "Scaly mature bark with irregular gray plates and narrow cracks.",
+          "detail": "bark close-up"
         },
         {
           "type": "photo",
@@ -4055,7 +4091,7 @@
         {
           "type": "photo",
           "file": "tulip-tree-bark.jpg",
-          "credit": "The making of this document was supported by Wikimedia Polska .",
+          "credit": "Przykuta · with support from Wikimedia Polska",
           "license": "CC BY 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:Liriodendron_tulipifera_bark_02.05.2011_p.jpg",
           "text": "Bark of tulip tree.",
@@ -4397,6 +4433,15 @@
           "url": "https://plants.ces.ncsu.edu/plants/quercus-alba/",
           "text": "Mature Tree Trunk - Fall - Buncombe Co., NC.",
           "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "white-oak-bark-closeup.jpg",
+          "credit": "Dcrjsr",
+          "license": "CC BY 3.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Quercus_alba_white_oak_bark.jpg",
+          "text": "Pale ridges and flaking plates on a white oak trunk.",
+          "detail": "bark close-up"
         },
         {
           "type": "photo",
@@ -4823,6 +4868,11 @@
           "text": "Rounded ears sit on a relatively straight facial profile with a long muzzle. Fur can vary in color, so look for shape and proportions as well."
         },
         {
+          "type": "text",
+          "title": "Warning sounds",
+          "text": "A bear that feels crowded may make a forceful huff."
+        },
+        {
           "type": "link",
           "title": "National Park Service · Bear identification",
           "url": "https://home.nps.gov/articles/bear-identification.htm"
@@ -4831,6 +4881,11 @@
           "type": "link",
           "title": "New York State DEC · Black bear natural history",
           "url": "https://extapps.dec.ny.gov/docs/wildlife_pdf/bbnathis.pdf"
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Bear warning sounds",
+          "url": "https://www.nps.gov/lacl/planyourvisit/bear-safety.htm"
         }
       ]
     },
@@ -4856,9 +4911,19 @@
           "text": "Look for a small falcon with two dark marks on each side of its face. Males have blue-gray wings and a rusty back. Females have rusty, barred wings."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "Listen for a short run of sharp, high notes, often given in a small group."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab of Ornithology",
           "url": "https://www.allaboutbirds.org/guide/American_Kestrel/id/"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · American kestrel sounds",
+          "url": "https://www.allaboutbirds.org/guide/American_Kestrel/sounds"
         }
       ]
     },
@@ -4946,9 +5011,19 @@
           "text": "Adult Bald eagles have white heads and tails, dark bodies and large yellow bills. Immature birds are mottled brown and white and develop the adult pattern over several years."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "Bald eagles often give thin, high piping notes in a brief series."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab of Ornithology",
           "url": "https://www.allaboutbirds.org/guide/Bald_Eagle/id"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Bald eagle sounds",
+          "url": "https://www.allaboutbirds.org/guide/Bald_eagle/sounds"
         }
       ]
     },
@@ -5009,9 +5084,19 @@
           "text": "A blue back, rusty throat and long, sharply pointed wings. The outer feathers form a deep fork in the tail."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "Barn swallows give brief, sharp calls in flight. Listen for a quick group of clipped notes."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab · Barn swallow",
           "url": "https://www.allaboutbirds.org/guide/Barn_Swallow/id"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Barn swallow",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/barn-swallow"
         }
       ]
     },
@@ -5401,6 +5486,11 @@
           "text": "A pale rump and darker neck help identify elk. Bulls grow branching antlers with pointed tines. Cows lack antlers and also show the pale rump."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "A bull's bugle rises to a high whistle and may end with low grunts. Cows make shorter calls, including mews."
+        },
+        {
           "type": "link",
           "title": "National Park Service · North American elk",
           "url": "https://home.nps.gov/romo/learn/nature/elk.htm"
@@ -5409,6 +5499,11 @@
           "type": "link",
           "title": "National Park Service · Elk identification",
           "url": "https://home.nps.gov/jeca/learn/nature/elk-cervus-canadensis.htm"
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Elk bugling",
+          "url": "https://www.nps.gov/thingstodo/elk-bugling-wica.htm"
         }
       ]
     },
@@ -5846,6 +5941,11 @@
           "detail": "female"
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "Listen for short grunts from bulls and longer nasal calls from cows during the fall rut."
+        },
+        {
           "type": "link",
           "title": "New York State DEC · Moose",
           "url": "https://dec.ny.gov/nature/animals-fish-plants/moose"
@@ -5854,6 +5954,11 @@
           "type": "link",
           "title": "National Park Service · Moose identification",
           "url": "https://www.nps.gov/romo/learn/nature/moose.htm"
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · The moose rut",
+          "url": "https://www.nps.gov/articles/denali-moose-rut.htm"
         }
       ]
     },
@@ -5942,9 +6047,19 @@
           "text": "A heavy-bodied swimmer with a broad, flat tail. On land, look for the large front teeth and gnawed ends on nearby branches."
         },
         {
+          "type": "text",
+          "title": "Feeding",
+          "text": "Beavers use their large front teeth to gnaw through twigs and strip bark from branches."
+        },
+        {
           "type": "link",
           "title": "New York State DEC · Beaver",
           "url": "https://dec.ny.gov/nature/animals-fish-plants/beaver"
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Beaver feeding",
+          "url": "https://www.nps.gov/mnrr/learn/nature/beaver.htm"
         }
       ]
     },
@@ -6019,9 +6134,19 @@
           "text": "Look for a wave of movement traveling along the back and tail. Otters use their webbed feet, flexible body and tail to swim."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "River otters use short chirps and whistles to keep in contact."
+        },
+        {
           "type": "link",
           "title": "National Park Service",
           "url": "https://www.nps.gov/articles/north-american-river-otters.htm"
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Otter sounds",
+          "url": "https://home.nps.gov/subjects/sound/sounds-otter.htm"
         }
       ]
     },
@@ -6114,9 +6239,19 @@
           "text": "Adults have slate-colored upperparts, barred underparts and a dark mark down each cheek. Look for long, pointed wings in flight."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "A wary Peregrine falcon can give several harsh notes in quick succession."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab · Peregrine falcon",
           "url": "https://www.allaboutbirds.org/guide/Peregrine_Falcon/id"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Peregrine falcon sounds",
+          "url": "https://www.allaboutbirds.org/guide/Peregrine_Falcon/sounds"
         }
       ]
     },
@@ -6229,9 +6364,19 @@
           "text": "A compact ground bird with mottled brown plumage. In Northern bobwhites, the male has a white throat and eyebrow with a dark border. The female has buff face markings."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "A Northern bobwhite often gives a two-part whistle with a stronger, rising second note."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab · Northern bobwhite",
           "url": "https://www.allaboutbirds.org/guide/Northern_Bobwhite/id"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Northern bobwhite sounds",
+          "url": "https://www.allaboutbirds.org/guide/northern_bobwhite/sounds"
         }
       ]
     },
@@ -6397,9 +6542,19 @@
           "text": "Broad, rounded wings and a short, wide tail. Many adults have a rusty red tail. Young birds usually have narrower brown bands across the tail."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "Listen for a long, rough cry that slides downward, often while the bird is soaring."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab · Red-tailed hawk",
           "url": "https://www.allaboutbirds.org/guide/Red-tailed_Hawk/id"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Red-tailed hawk sounds",
+          "url": "https://www.allaboutbirds.org/guide/Red-tailed_Hawk/sounds"
         }
       ]
     },
@@ -6426,9 +6581,19 @@
           "text": "A very small bird with a long, narrow bill and a green back. The adult male has a throat patch that can flash ruby red. The female has a pale throat."
         },
         {
+          "type": "text",
+          "title": "Flight sound",
+          "text": "Rapid wingbeats make a low hum during hovering and flight. Listen near flowering plants."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab · Ruby-throated hummingbird",
           "url": "https://www.allaboutbirds.org/guide/Ruby-throated_Hummingbird/id"
+        },
+        {
+          "type": "link",
+          "title": "Journal of Experimental Biology · Ruby-throated hummingbird wingbeats",
+          "url": "https://doi.org/10.1242/jeb.089383"
         }
       ]
     },

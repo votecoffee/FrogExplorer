@@ -42,13 +42,17 @@ void fragment() {
  float leaf_detail = 0.0;
  if (canopy) {
   vec4 spray = texture(crown_leaves, UV);
-  tone *= 0.47 + 0.72 * spray.rgb;
+  float tissue = smoothstep(0.39, 0.87, spray.r);
+  tone *= mix(vec3(0.67, 0.72, 0.66), vec3(1.13, 1.15, 1.04), tissue);
+  if (!FRONT_FACING) {
+   tone = mix(tone, tone * vec3(1.14, 1.14, 1.21), 0.65);
+  }
   tone *= 1.0 + leaf_shimmer;
   coverage = spray.a;
   // Keep individual needles from disappearing as their mask becomes subpixel.
   float texel_span = dot(fwidth(UV), vec2(textureSize(crown_leaves, 0)));
   cutoff = mix(0.39, 0.15, smoothstep(2.0, 8.0, texel_span));
-  leaf_detail = 0.58;
+  leaf_detail = 0.64 + 0.17 * tissue;
  } else if (UV2.y >= 0.0) {
   float signed_spread = UV2.x - 0.5;
   float spread = abs(signed_spread);

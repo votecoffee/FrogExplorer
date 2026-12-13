@@ -1099,14 +1099,9 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
 func _shared_bark() -> Material:
  if not foreground_bark is ShaderMaterial:
   return materials["bark"]
- var surface := StandardMaterial3D.new()
- surface.albedo_texture = foreground_bark.get_shader_parameter("bark_color")
- surface.albedo_color = Color(.59,.53,.46)
- surface.normal_enabled = true
- surface.normal_texture = foreground_bark.get_shader_parameter("bark_normal")
- surface.normal_scale = .65
- surface.roughness = .88
- surface.vertex_color_use_as_albedo = true
+ var surface := Trees.bark_material(Trees.OAK,foreground_bark.get_shader_parameter("bark_color"),
+  foreground_bark.get_shader_parameter("bark_normal")) as StandardMaterial3D
+ surface.uv1_scale = Vector3(1.18,1.18,1.18)
  surface.uv1_triplanar = true
  surface.uv1_world_triplanar = true
  return surface

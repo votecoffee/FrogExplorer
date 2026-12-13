@@ -59,9 +59,12 @@ var landing_activity: StringName = &""
 var stroke_phase := 0.0
 var peck_voice: AudioStreamPlayer3D
 var bird_voice: BirdCalls
+var bird_call_lift := 0.0
 var hopping_bird_voice: HoppingBirdCalls
 var insect_voice: InsectSounds
 var mammal_voice: MammalCalls
+var last_bite := -1
+var otter_submerged := false
 var last_peck := -1
 var threat := Vector3.ZERO
 var dive := 0.0
@@ -107,6 +110,10 @@ func _ready() -> void:
   if bird_voice.profile.has("neck"):
    coat.set_shader_parameter(&"call_neck",bird_voice.profile.neck)
    coat.set_shader_parameter(&"call_pitch",bird_voice.head_angle)
+   if bird_voice.profile.has("muzzle"):
+    coat.set_shader_parameter(&"call_muzzle_range",bird_voice.profile.muzzle)
+  if bird_voice.flight_loop:
+   landing_activity = &"perched"
   body.add_child(bird_voice)
  if HoppingBirdCalls.PROFILES.has(species):
   hopping_bird_voice = HoppingBirdCalls.new()
@@ -121,15 +128,19 @@ func _ready() -> void:
   body.add_child(insect_voice)
   if insect_voice.flight_loop:
    landing_activity = &"visiting_flower" if species=="honey-bee" else &"perched"
-   landing_height = -(visual.transform*visual.mesh.get_aabb()).position.y
+ if landing_activity!=&"":
+  var bounds := visual.transform*visual.mesh.get_aabb()
+  var feet := float(profile.get("perch_foot",0.0))
+  landing_height = -(bounds.position.y+bounds.size.y*feet)
  if MammalCalls.PROFILES.has(species):
   mammal_voice = MammalCalls.new()
   mammal_voice.name = "MammalCall"
   mammal_voice.configure(species,random.seed)
   var call_profile: Dictionary = MammalCalls.PROFILES[species]
-  coat.set_shader_parameter(&"call_neck",call_profile.neck)
-  coat.set_shader_parameter(&"call_muzzle_range",call_profile.muzzle)
-  coat.set_shader_parameter(&"call_pitch",call_profile.pitch)
+  if call_profile.has("neck"):
+   coat.set_shader_parameter(&"call_neck",call_profile.neck)
+   coat.set_shader_parameter(&"call_muzzle_range",call_profile.muzzle)
+   coat.set_shader_parameter(&"call_pitch",call_profile.pitch)
   body.add_child(mammal_voice)
  seconds = random.randf_range(0.0,5.0)
  observer_delay = random.randf_range(0.0,OBSERVER_INTERVAL)
@@ -193,11 +204,14 @@ func _physics_process(delta: float) -> void:
  if alert_turn!=look:
   alert_turn = move_toward(alert_turn,look,delta*3.8)
   coat.set_shader_parameter(&"alert_turn",alert_turn)
- if is_instance_valid(mammal_voice):
+ if is_instance_valid(mammal_voice) and mammal_voice.event==&"":
   var grounded := supported and body.is_visible_in_tree()
   var resting := rest>delta or radius<=0.0
   var call_lift := mammal_voice.advance(delta,reaction_time>0.0,resting,grounded)
-  coat.set_shader_parameter(&"call_lift",call_lift)
+  if mammal_voice.profile.has("neck"):
+   coat.set_shader_parameter(&"call_lift",call_lift)
+  if mammal_voice.profile.get("stamp",false):
+   coat.set_shader_parameter(&"forepaw_stamp",mammal_voice.stamp_lift())
   rest = maxf(rest,mammal_voice.pause_time_left())
  var before := body.global_position
  match behavior:
@@ -223,12 +237,29 @@ func _physics_process(delta: float) -> void:
  var traveled := Vector2(body.global_position.x-before.x,body.global_position.z-before.z).length()
  distance_walked += traveled
  motion_weight = move_toward(motion_weight,1.0 if traveled>delta*.004 else 0.0,delta*8.0)
+ if is_instance_valid(bird_voice):
+  _advance_bird_voice(delta)
  _pose(delta)
  if is_instance_valid(insect_voice):
   var allowed := activity in [&"hovering",&"darting"] if insect_voice.flight_loop else activity==&"resting" and reaction_time<=0.0
   insect_voice.advance(delta,allowed and body.is_visible_in_tree(),flight_alert)
   if insect_voice.scrape!=Vector2.ZERO:
    coat.set_shader_parameter(&"stridulation",insect_voice.scrape_pose() if allowed else 0.0)
+
+
+func _advance_bird_voice(delta: float) -> void:
+ if bird_voice.flight_loop:
+  var flying := activity in [&"hovering",&"darting"] and body.is_visible_in_tree()
+  bird_voice.advance_hum(delta,flying,flight_alert)
+  return
+ var cruising := activity in [&"flying",&"gliding"]
+ var audible := body.is_visible_in_tree() and (supported or cruising or behavior==Behavior.PERCH)
+ bird_call_lift = bird_voice.advance(delta,reaction_time>0.0,audible,activity==&"resting")
+ if bird_voice.profile.has("neck"):
+  coat.set_shader_parameter(&"call_lift",bird_call_lift)
+ var hold := bird_voice.rest_time_left()
+ if hold>0.0:
+  rest = maxf(rest,hold)
 
 
 func _route(delta: float) -> void:
@@ -427,13 +458,18 @@ func _pose(delta: float) -> void:
   Models.WORM:
    Models.pose(visual,seconds*9.7)
   Models.WINGS,Models.AERIAL:
-   var frequency := 38.0 if behavior==Behavior.HOVER else 23.0
+   var frequency := float(profile.get("wing_rate",38.0 if behavior==Behavior.HOVER else 23.0))
    var beat := sin(_stroke(delta,frequency*(1.0+.31*flight_alert)))
    var sweep := float(profile.get("sweep",.14))*(.5+.5*ripple)
    if landing_activity!=&"":
     wing_drive = move_toward(wing_drive,0.0 if activity==landing_activity else 1.0,delta*8.0)
-    sweep += (.60 if species=="honey-bee" else .42)*(1.0-wing_drive)
-   Models.pose(visual,beat*.62*wing_drive,sweep)
+    sweep += float(profile.get("perch_sweep",.60 if species=="honey-bee" else .42))*(1.0-wing_drive)
+   var fold := 0.0
+   if profile.has("perch_fold"):
+    var tuck := 1.0-wing_drive
+    fold = float(profile.perch_fold)*tuck
+    coat.set_shader_parameter(&"wing_tuck",tuck)
+   Models.pose(visual,beat*.62*wing_drive-fold,sweep)
   Models.FISH:
    Models.pose(visual,.37*sin(_stroke(delta,12.0 if reaction_time>0.0 else 6.5)))
   Models.WATERFOWL:
@@ -442,24 +478,29 @@ func _pose(delta: float) -> void:
    var dip := 0.0 if reaction_time>0.0 else smoothstep(.70,.96,cos(seconds*1.26))*(1.0-motion_weight)
    var nod := .13*ripple*motion_weight+.36*dip
    if is_instance_valid(bird_voice):
-    var call_lift := bird_voice.advance(delta,reaction_time>0.0,supported and body.is_visible_in_tree())
-    nod = lerpf(nod,bird_voice.head_angle,call_lift)
+    nod = lerpf(nod,bird_voice.head_angle,bird_call_lift)
    Models.pose(visual,nod,.08*sin(seconds*1.75))
   Models.OTTER:
    Models.pose(visual,_stroke(delta,10.0 if reaction_time>0.0 else 7.1),dive)
+   if is_instance_valid(mammal_voice):
+    _otter_surface_voice(delta)
   Models.WADER:
    var lift := sin(stride)
    coat.set_shader_parameter(&"left_foot",Vector2(.17*cos(stride),.11*maxf(0.0,lift))*motion_weight)
    coat.set_shader_parameter(&"right_foot",Vector2(-.17*cos(stride),.11*maxf(0.0,-lift))*motion_weight)
    var nod := .18*ripple*(1.0-motion_weight)
    if is_instance_valid(bird_voice):
-    var call_lift := bird_voice.advance(delta,reaction_time>0.0,supported and body.is_visible_in_tree(),activity==&"resting")
-    nod = lerpf(nod,bird_voice.head_angle,call_lift)
-    rest = maxf(rest,bird_voice.rest_time_left())
+    nod = lerpf(nod,bird_voice.head_angle,bird_call_lift)
    Models.pose(visual,nod)
   Models.NIBBLE:
    feeding_focus = move_toward(feeding_focus,0.0 if activity==&"alert" else 1.0,delta*3.5)
-   Feeding.animate(feeding,seconds,feeding_focus)
+   var bite := Feeding.animate(feeding,seconds,feeding_focus)
+   if is_instance_valid(mammal_voice):
+    var audible := activity==&"feeding" and body.is_visible_in_tree()
+    if audible and last_bite>=0 and bite!=last_bite and bite%2==0:
+     mammal_voice.play_event()
+    mammal_voice.advance(delta,false,false,audible)
+   last_bite = bite
   Models.PECK:
    var beat := seconds*PECK_RATE
    Models.pose(visual,.32*pow(maxf(0.0,sin(beat)),3.0) if activity==&"pecking" else .07*ripple)
@@ -474,10 +515,24 @@ func _pose(delta: float) -> void:
     var call_lift := hopping_bird_voice.advance(delta,reaction_time>0.0,grounded,supported and body.is_visible_in_tree())
     coat.set_shader_parameter(&"call_lift",call_lift)
     rest = maxf(rest,hopping_bird_voice.contact_time_left())
-   elif is_instance_valid(bird_voice):
-    var call_lift := bird_voice.advance(delta,reaction_time>0.0,body.is_visible_in_tree())
-    coat.set_shader_parameter(&"call_lift",call_lift)
    Models.pose(visual,head)
+
+
+func _otter_surface_voice(delta: float) -> void:
+ var snout := visual.to_global(mammal_voice.profile.snout)
+ var water := float(water_at.call(snout.x,snout.z)) if water_at.is_valid() else -INF
+ var audible := supported and body.is_visible_in_tree() and is_finite(water)
+ var surfaced := audible and snout.y>=water
+ if not audible:
+  otter_submerged = false
+ elif not surfaced and dive>.42:
+  otter_submerged = true
+ elif surfaced and otter_submerged:
+  if reaction_time<=0.0:
+   mammal_voice.play_event()
+  otter_submerged = false
+ var lift := mammal_voice.advance(delta,reaction_time>0.0,false,surfaced)
+ coat.set_shader_parameter(&"call_lift",lift)
 
 
 func _stroke(delta: float, frequency: float) -> float:

@@ -25,6 +25,8 @@ uniform vec3 call_neck;
 uniform vec2 call_muzzle_range;
 uniform float call_pitch = 0.21;
 uniform float stridulation;
+uniform float wing_tuck;
+uniform float forepaw_stamp;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
@@ -124,6 +126,7 @@ void vertex() {
   float stride = amount + step(0.0, VERTEX.x) * 3.14159 + step(0.0, VERTEX.z) * 1.57080;
   VERTEX.z += second * motion_weight * leg * sin(stride);
   VERTEX.y += 0.10 * motion_weight * leg * max(0.0, cos(stride));
+  VERTEX.y += 0.18 * forepaw_stamp * leg * smoothstep(-0.11, 0.33, source_position.z);
  } else if (motion == 8) {
   // Flying poses face +Z. The wings pivot at either side of the upper body.
   float side = sign(VERTEX.x);
@@ -137,6 +140,11 @@ void vertex() {
   vec2 hinge = vec2(side * 0.13, 0.02);
   VERTEX.xy = rotated(VERTEX.xy - hinge, flap) + hinge;
   VERTEX.xz = rotated(VERTEX.xz - vec2(hinge.x, 0.0), sweep) + vec2(hinge.x, 0.0);
+  if (wing_tuck > 0.0) {
+   // Bring the outer flight feathers against the body of the perched hummingbird.
+   vec3 tucked = vec3(mix(hinge.x, VERTEX.x, 0.40), 0.025 + 0.46 * VERTEX.z, 0.85 * VERTEX.z);
+   VERTEX = mix(VERTEX, tucked, 0.83 * wing_tuck * wing);
+  }
   NORMAL.xy = rotated(NORMAL.xy, flap);
   NORMAL.xz = rotated(NORMAL.xz, sweep);
   TANGENT.xy = rotated(TANGENT.xy, flap);
