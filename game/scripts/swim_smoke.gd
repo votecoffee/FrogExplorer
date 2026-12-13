@@ -50,6 +50,11 @@ func check_roster():
   await enter()
   var name=FrogPilot.SPECIES[index].name
   check(in_glide(),name+" settles in the extended glide pose when still")
+  var chest := pilot.skeleton.find_bone("DEF-spine.002")
+  if chest>=0:
+   var water := pilot.woodland.water_level_at(pilot.global_position.x,pilot.global_position.z)
+   var height := pilot.skeleton.to_global(pilot.skeleton.get_bone_global_pose(chest).origin).y
+   check(height<=water+.012 and height>=water-.065,name+" glides with its chest at the surface")
   hold(Vector2.UP)
   await step(18)
   var foot=pilot.skeleton.find_bone("DEF-foot.L")
@@ -222,8 +227,8 @@ func check_depth_stop():
   "Holding dive against the pond bed levels the frog and stops the kick")
  hold(Vector2.ZERO)
  pilot.reset_position()
- check(pilot.mode=="LAND" and is_zero_approx(pilot.swim_pitch) and pilot.visual_root.basis.y.dot(Vector3.UP)>.999,
-  "Resetting onto the bank clears the swim tilt")
+ check(pilot.mode=="LAND" and is_zero_approx(pilot.swim_pitch) and pilot.visual_root.basis.y.dot(Vector3.UP)>.999
+  and is_zero_approx(pilot.model.position.y), "Resetting onto the bank clears the swim tilt and model offset")
 
 func check_water_jumps():
  var rows={}

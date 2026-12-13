@@ -31,6 +31,9 @@ const SWIM_VERTICAL_ACCEL = 2.0
 const SWIM_IMPACT_DRAG = 24.0
 const SWIM_RISE_DEPTH = .06
 const SWIM_FLOAT_DEPTH = .08
+const SWIM_BODY_DEPTH = .012
+const SWIM_MODEL_SETTLE_RATE = 2.6
+const FROG_MODEL_SCALE = 2.8
 const SWIM_FLOAT_SPEED = .18
 const SWIM_RISE_GAIN = 5.0
 const SWIM_FLOAT_GAIN = 1.8
@@ -133,6 +136,7 @@ var swim_phase=0.0
 var swim_kick_power=0.0
 var swim_dabble := 0.0
 var swim_pitch=0.0
+var swim_model_drop := 0.0
 var swim_jump_pending=false
 var swim_jump_blocked_time=0.0
 var shore_exit_pending=false
@@ -186,7 +190,7 @@ func select_species(index):
   walk_reference_speed=float(SPECIES[species].get("walk_contact_speed",WALK_CADENCE_REFERENCE))
   # The imported legacy labels oppose the spine lean in Godot's yaw convention.
   reversed_turn_clips=SPECIES[species].file in REVERSED_TURN_CLIPS
- model.scale=Vector3.ONE*(2.8*metrics.factor);visual_root.add_child(model)
+ model.scale=Vector3.ONE*(FROG_MODEL_SCALE*metrics.factor);visual_root.add_child(model)
  set_render_layer(render_layer)
  player=null;skeleton=null;_find_nodes(model)
  assert(player!=null and skeleton!=null,"Frog asset missing its rig")
@@ -217,6 +221,17 @@ func select_species(index):
  # AFK's Climb already pitches the skeleton upright. Remove that bulk pose
  # before orienting it onto the current trunk, so it is not rotated twice.
  var spine=skeleton.find_bone("DEF-spine.003")
+ # Legacy swim clips carry an elevated torso pose even with the root track disabled.
+ # Align the rendered chest to the floating body without changing collision or buoyancy.
+ swim_model_drop=0.0
+ var chest := skeleton.find_bone("DEF-spine.002")
+ if chest>=0 and player.has_animation("Swim"):
+  player.play("Swim",0.0)
+  player.advance(0.0)
+  player.seek(player.current_animation_length*SWIM_GLIDE_PHASE,true)
+  skeleton.force_update_all_bone_transforms()
+  var point := skeleton.to_global(skeleton.get_bone_global_pose(chest).origin)
+  swim_model_drop=maxf(0.0,model.to_local(point).y*FROG_MODEL_SCALE-(SWIM_FLOAT_DEPTH-SWIM_BODY_DEPTH))
  player.play("Living_Idle");player.seek(.1,true);player.advance(0)
  idle_spine_rotation=skeleton.get_bone_global_pose(spine).basis.get_rotation_quaternion()
  var variant:String=SPECIES[species].file
@@ -326,6 +341,9 @@ func _mount_wildlife(offset: int) -> void:
  event_occurred.emit("frog_switched",{"species":character_name()})
 
 func _process(delta: float) -> void:
+ if not paused and is_instance_valid(model) and not is_instance_valid(animal_avatar):
+  var drop: float = -swim_model_drop*metrics.factor if mode=="SWIM" else 0.0
+  model.position.y=move_toward(model.position.y,drop,SWIM_MODEL_SETTLE_RATE*metrics.factor*delta)
  if is_instance_valid(animal_avatar) and not paused:
   var airborne := not is_on_floor()
   if is_physics_processing() and (animal_avatar.animal is Wildlife.Retriever or
@@ -751,6 +769,7 @@ func reset_position(checked_spawn:Variant=null):
   destination=result.position
  release_contacts()
  position=destination;velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO;heading=woodland.spawn_heading;mode="LAND";action_timer=0;grab_cooldown=1;current_clip="";visual_root.basis=Basis(Vector3.UP,heading)
+ model.position.y=0.0
  coyote=0.0
  last_safe_position=destination;last_safe_world=woodland
  return true
@@ -808,7 +827,7 @@ func _apply_size(factor:float,keep_ground_contacts:=false):
  if foot_plant and not keep_ground_contacts:foot_plant.clear()
  metrics.factor=factor
  collision_shape.shape=FrogBodyMetrics.capsule(factor);collision_shape.position.y=.15*factor
- model.scale=Vector3.ONE*(2.8*factor);floor_snap_length=.18*factor;safe_margin=.001*factor;sound.max_distance=15*factor
+ model.scale=Vector3.ONE*(FROG_MODEL_SCALE*factor);floor_snap_length=.18*factor;safe_margin=.001*factor;sound.max_distance=15*factor
  if animal_avatar:animal_avatar.scale=Vector3.ONE*factor
 
 func arrive_at_default_size(checked_spawn:Vector3):

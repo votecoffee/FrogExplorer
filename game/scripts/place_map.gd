@@ -7,6 +7,7 @@ const LOAD_TIMEOUT := 60000
 const WOODLAND_WATER_LABELS := {
  Vector2.ZERO:"Vernal Pond",
  WoodlandWorld.WoodlandExpansion.LAKE_CENTER:"Woodland Lake",
+ Vector2(27.94,-22.13):"Marsh, reeds & Maple Swamp",
  Vector2(154,-92):"Lake Ontario",
 }
 const DIRECTIONS := {
