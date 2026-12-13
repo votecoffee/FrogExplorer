@@ -167,6 +167,9 @@ func _ready():
 func _find_nodes(node):
  if node is AnimationPlayer:player=node
  if node is Skeleton3D:skeleton=node
+ # Player and LAN catches use the aimed tongue. Keep the animated bones for the mouth anchor.
+ if node is MeshInstance3D and node.name in [&"FrogTongue",&"StrikeTongue",&"TongueRoot",&"Articulated tongue"]:
+  node.hide()
  for child in node.get_children():_find_nodes(child)
 
 func select_species(index):

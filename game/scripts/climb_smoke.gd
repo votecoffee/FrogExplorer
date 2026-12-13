@@ -1146,6 +1146,15 @@ func check_tongue_anchors():
   var file:String=FrogPilot.SPECIES[species].file
   var skel=pilot.skeleton
   var starter=pilot.model.get_meta("starter_model",false)
+  if not starter:
+   var tongue_mesh_names=["FrogTongue"]
+   if file in ["bullfrog","whites"]:tongue_mesh_names=["StrikeTongue","TongueRoot"]
+   elif file=="red_eye_original":tongue_mesh_names=["Articulated tongue"]
+   var hidden=true
+   for mesh_name in tongue_mesh_names:
+    var authored_tongue=pilot.model.find_child(mesh_name,true,false) as MeshInstance3D
+    hidden=hidden and authored_tongue!=null and not authored_tongue.is_visible_in_tree()
+   check(hidden,"Only the aimed tongue can render during a catch for "+file)
   var reference_name="Tongue" if file=="red_eye_original" else "FX_tongue_1"
   if starter:reference_name="FX-jaw"
   var joint=skel.find_bone(reference_name)
