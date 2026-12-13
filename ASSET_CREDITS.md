@@ -213,6 +213,13 @@ The pond's painted turtle follows the Midland form documented at
 The staggered shell plates and dark plastron marking draw on the
 [NYSDEC turtle guide](https://extapps.dec.ny.gov/docs/administration_pdf/turtles2.pdf)
 and the [COSEWIC Midland and Eastern painted turtle assessment](https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/midland-eastern-painted-turtle-2018.html).
+The dark eye stripe, paired yellow head spots, red foreleg stripes and
+broken markings along the shell rim reference Joe Crowley's Midland turtles
+at [Ontario Nature](https://ontarionature.org/programs/community-science/reptile-amphibian-atlas/midland-painted-turtle/)
+and [The Canadian Encyclopedia](https://www.thecanadianencyclopedia.ca/en/article/painted-turtle).
+The plastron colour and faded central blotch follow this
+[Midland painted turtle underside photograph](https://commons.wikimedia.org/wiki/File:Midland_painted_turtle,_plastron.jpg).
+The markings are drawn by the Godot shader in bind coordinates.
 The basking posture and limb emergence from under the rim use the
 [Canadian Herpetological Society's Midland painted turtle photographs](https://canadianherpetology.ca/species/species_page.html?cname=Midland+Painted+Turtle).
 The low shell and rear leg extension also reference

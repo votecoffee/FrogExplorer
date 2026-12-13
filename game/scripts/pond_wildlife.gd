@@ -268,14 +268,23 @@ func _turtle(label: String) -> Node3D:
  _field_tag(turtle,"PaintedTurtle")
  if ImportedTurtle.build_if_available(turtle):
   var skull: Node3D = turtle.get_meta("skull")
+  var lens := SphereMesh.new()
+  lens.radial_segments = 24
+  lens.rings = 14
   for side: float in [-1.0,1.0]:
    var eye := Vector3(.0218*side,-.0006,-.023)
    var frame := Basis.looking_at(Vector3(-side*.82,-.12,.55).normalized(),Vector3.UP)
-   var iris := _piece(skull,Color("#ac8637"),eye,Vector3(.012,.009,.005))
+   # A horizontal dark band crosses the gold iris on both sides of the pupil.
+   var iris := _piece(skull,Color("#ccac5a"),eye,Vector3(.011,.0087,.005))
+   iris.mesh = lens
    iris.basis = frame*Basis.from_scale(iris.scale)
-   var pupil := _piece(skull,INK,eye+frame.z*.0015,Vector3(.009,.0065,.004))
+   var band := _piece(skull,INK,eye+frame.z*.00035,Vector3(.0114,.0021,.005))
+   band.mesh = lens
+   band.basis = frame*Basis.from_scale(band.scale)
+   var pupil := _piece(skull,Color("#121411"),eye+frame.z*.0017,Vector3(.0064,.0059,.0036))
+   pupil.mesh = lens
    pupil.basis = frame*Basis.from_scale(pupil.scale)
-   _piece(skull,Color("#eee1ba"),eye+frame.z*.0036+Vector3(0,.001,-.001),Vector3.ONE*.0012)
+   _piece(skull,Color("#f6f1db"),eye+frame.z*.00326+Vector3(0,.0012,-.0008),Vector3.ONE*.00095)
   return turtle
  var olive := Color("#292d27")
  var shell := Meshes.material(Meshes.PAINTED_TURTLE)
