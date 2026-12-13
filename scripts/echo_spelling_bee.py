@@ -248,13 +248,16 @@ def validate(bank):
         require(sentence not in prompts, "Repeated review clue for " + word)
         prompts.add(sentence)
     contrasts = validate_contrasts(bank["levels"], alternatives)
-    # A whole skill can mix groups that never meet in a two-pattern comparison.
+    # A live draw can mix any eight skills, independently of the printed visits.
     for level in bank["levels"]:
+        pool = {w for skill in level["skills"] for w, _ in skill["items"]}
         for skill in level["skills"]:
             members = {word for word, _ in skill["items"]}
             for word, primary in skill["items"]:
                 for clue in (primary, alternatives[word]):
-                    require(members.isdisjoint(visible_words(clue)), "Skill clue shows another answer for " + word)
+                    shown = pool.intersection(visible_words(clue))
+                    require(members.isdisjoint(shown), "Skill clue shows another answer for " + word)
+                    require(not shown, f"Mixed level clue for {word} shows another target {sorted(shown)}")
                     if skill["id"] == "contractions" and word.endswith("'s"):
                         require("{word} not " in clue, "Expected contracted is followed by not for " + word)
     return {"levels": levels, "skills": skills, "library": len(targets), "recorded": len(recorded),
@@ -298,29 +301,28 @@ def level_batches(level, alternatives):
     count = ROUND_SIZE * SKILL_ROUNDS
     rows = [[] for _ in range(count)]
 
-    def fits(row, item):
-        word, clue = item
-        visible = visible_words(clue)
-        return all(w not in visible and word not in visible_words(c) for w, c, _ in row)
-
+    # Validation rules out answer leaks across the whole level before scheduling.
     for skill in level["skills"]:
         practiced = [w for batch in skill_batches(skill) for w, _ in batch]
         remaining = [(w, c) for w, c in skill["items"] if w not in practiced]
         require(len(remaining) <= count, "More mixed visits needed for " + skill["id"])
         column = remaining + [(w, alternatives[w]) for w in practiced[:count-len(remaining)]]
-        # Keep the new words first where possible. A swap takes priority over exposing an answer.
-        for i, row in enumerate(rows):
-            if not fits(row, column[i]):
-                j = next((k for k, other in enumerate(rows)
-                          if fits(other, column[i]) and fits(row, column[k])), None)
-                require(j is not None, "Cannot separate mixed clues for " + column[i][0])
-                column[i], column[j] = column[j], column[i]
         for row, (word, clue) in zip(rows, column):
             row.append((word, clue, skill["id"]))
     rng = random.Random(level["id"])
     for row in rows:
         rng.shuffle(row)
     return rows
+
+
+def visit_positions(level, batches):
+    """Index the mixed answer slots by skill, retaining the level's column order."""
+    skills = [s["id"] for s in level["skills"]]
+    for batch in batches:
+        positions = {key: i for i, (_, _, key) in enumerate(batch, 1)}
+        require(len(batch) == len(skills) and positions.keys() == set(skills),
+                "Need one item per skill on each mixed visit in " + level["id"])
+        yield [positions[key] for key in skills]
 
 
 def build_visits(bank, destination):
@@ -333,6 +335,7 @@ def build_visits(bank, destination):
              "Mark I for independent, H for helped, S for skipped or R for revisit.",
              "Use the S cards for one skill or the M visits for one word from each skill.",
              "A mixed visit can revisit an earlier skill word in a different sentence.",
+             "Use the records at the end to follow each skill across the fixed mixed visits.",
              "Follow the key after each mix to find a skill to practice. Keep placement separate.", ""]
     for n, level in enumerate(bank["levels"], 1):
         ids = [numbers[s["id"]] for s in level["skills"]]
@@ -350,12 +353,25 @@ def build_visits(bank, destination):
                 visit(i, batch)
             lines.extend(["", "After spelling    " + skill["tip"],
                           "Ask for a new sentence. Note the learner’s explanation and any help."])
+    records = []
     for n, level in enumerate(bank["levels"], 1):
         lines.extend(["", "═" * 78, f"M{n:02d}   {level['title']}    /    Mixed visits"])
         lines.extend(f"{numbers[s['id']]}   {s['title']}" for s in level["skills"])
-        for i, batch in enumerate(level_batches(level, bank["review_sentences"]), 1):
+        batches = level_batches(level, bank["review_sentences"])
+        for i, batch in enumerate(batches, 1):
             visit(i, batch)
             lines.append(" Skill key in order    " + "   ".join(numbers[k] for _, _, k in batch))
+        records.extend(["", "═" * 78, f"M{n:02d}   {level['title']}    /    Mixed visit record",
+                        "Use only with the matching fixed visits. Each number is a word position, 1 to 8.",
+                        "Mark I for independent, H for helped, S for skipped or R for revisit.", ""])
+        records.extend(f"{numbers[s['id']]}   {s['title']}" for s in level["skills"])
+        records.extend(["", "Visit   Date      " + "   ".join(numbers[s["id"]] for s in level["skills"])])
+        for i, positions in enumerate(visit_positions(level, batches), 1):
+            records.append(f"  {i:02d}    ______    " + "   ".join(f"{slot} __" for slot in positions))
+        records.extend(["", "Skill to practice ______   Spelling observed ______________________________",
+                        "Support used ___________   New example to try later ______________________",
+                        "Leave untried items blank. Keep these notes separate from placement."])
+    lines.extend(records)
     destination.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
 
 

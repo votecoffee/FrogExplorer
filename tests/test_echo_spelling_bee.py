@@ -74,14 +74,43 @@ class SpellingBeeTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             self.assertEqual(text.count("Independent ___ / 8"), 768)
             self.assertEqual(text.count("Skill key in order"), 384)
+            records = text.split("/    Mixed visit record\n")[1:]
+            self.assertEqual(len(records), 16)
+            for level, record in zip(self.bank["levels"], records):
+                rows = [line for line in record.splitlines() if re.match(r"^  \d\d    ______", line)]
+                self.assertEqual(len(rows), 24)
+                batches = bee.level_batches(level, clues)
+                for i, (line, batch) in enumerate(zip(rows, batches), 1):
+                    self.assertEqual(int(line.split()[0]), i)
+                    positions = [int(n) for n in re.findall(r"([1-8]) __", line)]
+                    self.assertEqual([batch[n-1][2] for n in positions], [s["id"] for s in level["skills"]])
+            bad = list(batches[0])
+            bad[0] = bad[1]
+            with self.assertRaisesRegex(ValueError, "one item per skill"):
+                list(bee.visit_positions(self.bank["levels"][-1], [bad]))
             self.assertNotIn("{word}", text)
             with self.assertRaisesRegex(ValueError, "text file"):
                 bee.build_visits(self.bank, path.with_suffix(".json"))
+
+    def test_both_contexts_hide_every_library_spelling_in_the_level(self):
+        checked = 0
+        for level in self.bank["levels"]:
+            targets = {w for skill in level["skills"] for w, _ in skill["items"]}
+            for skill in level["skills"]:
+                for word, primary in skill["items"]:
+                    for clue in (primary, self.bank["review_sentences"][word]):
+                        text = clue.replace("{word}", " ").replace("’", "'").lower()
+                        self.assertFalse(targets.intersection(re.findall(r"[a-z]+(?:'[a-z]*)?", text)), word)
+                        checked += 1
+        self.assertEqual(checked, 2 * self.report["library"])
 
     def test_cross_group_leaks_and_misleading_contractions_fail(self):
         self.assertEqual(bee.visible_words("The pilot’s {word} isn’t on the pilots’ maps."),
                          {"the", "pilot's", "isn't", "on", "pilots'", "maps"})
         for word, bad, error in [("archive", "Keep an {word} of photos.", "Skill clue"),
+                                 ("dig", "We can {word} here.", "Mixed level clue for dig.*'we'"),
+                                 ("confident", "I feel {word} while the game’s in progress.",
+                                  "Mixed level clue for confident.*game's"),
                                  ("game's", "The {word} score changed.", "contracted is")]:
             for alternate in (False, True):
                 sample = copy.deepcopy(self.bank)

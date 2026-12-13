@@ -21,6 +21,13 @@ p{margin:.5em 0;color:#47665b}
 @media screen{.paired li:nth-child(4n+1):before,.whole li:nth-child(8n+1):before{background:#145942;color:white}}
 #task{padding:14px 22px;border-top:1px solid #c6d5c6;break-inside:avoid}
 #task p{margin:5px 0}
+.skillKey{font-size:.81rem;color:#3f705e;font-weight:650;font-variant-numeric:tabular-nums}
+.overlap{display:block;color:#704511;background:#fff1d7;padding:4px 7px;font-size:.88rem;margin:5px 0}
+#task table{width:100%;border-collapse:collapse;font-size:.9rem;margin:12px 0}
+#task th,#task td{text-align:left;padding:5px 8px;border-bottom:1px solid #c6d5c6}
+#task td{white-space:nowrap;font-variant-numeric:tabular-nums}
+#task thead{background:#eaf2e8}
+@media(max-width:540px){#task{padding:12px}#task table{font-size:.8rem}#task th,#task td{padding:5px 3px}}
 label{font-size:.86rem;font-weight:700;flex:1;min-width:0}
 button,select{font:inherit;color:inherit;border:1px solid #acbfb0;background:white;border-radius:10px;padding:11px 13px;cursor:pointer}
 select{display:block;width:100%;font-size:1rem;margin-top:5px;font-weight:500;min-height:48px}
@@ -59,9 +66,18 @@ button:disabled{opacity:.6;cursor:default}
 @media screen and (min-width:761px){li{grid-template-columns:32px minmax(140px,22%) 1fr 115px}}
 @media screen and (max-width:760px){.flag{grid-column:2;min-height:30px}}
 @media print{.flag{display:none}li:has(input:checked){background:white}}
-@media(max-width:760px){.controls{display:grid;grid-template-columns:1fr;margin-top:15px}.bar,main{padding:14px 16px}.bar{flex-wrap:wrap;gap:6px}li{grid-template-columns:30px 1fr;gap:6px 10px;padding:13px}li div{grid-column:2}.row{padding:14px;flex-wrap:wrap;gap:3px}.actions{gap:8px}button{font-size:.93rem}#stats{font-size:.78rem}}
+@media screen and (max-width:760px){.controls{display:grid;grid-template-columns:1fr;margin-top:15px}.bar,main{padding:14px 16px}.bar{flex-wrap:wrap;gap:6px}li{grid-template-columns:30px 1fr;gap:6px 10px;padding:13px}li div{grid-column:2}.row{padding:14px;flex-wrap:wrap;gap:3px}.actions{gap:8px}button{font-size:.93rem}#stats{font-size:.78rem}}
 @media print{body{background:white;font-size:11pt;color:#000}main{padding:0}header,.controls,.actions,.note,details,.intro{display:none}h1{font-size:18pt}.row{padding:8px}.sheet{overflow:visible;border:none}li{grid-template-columns:28px 29% 1fr;gap:10px;padding:9px 2px}strong{font-size:12pt}mark{font-weight:bold}li:before{color:black}}
 .heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media print{
+ .whole li,.paired li{font-size:10pt;padding:5px 2px}
+ .whole li:nth-child(17),.paired li:nth-child(17){break-before:page}
+ #task{padding:10px 0;font-size:10pt}
+ #task table{font-size:10pt}
+ #task th,#task td{padding:3px 6px}
+ #count:after{content:" · Sentence A"}
+ #round:has(#second:checked) #count:after{content:" · Sentence B"}
+}
 #sentenceBox{padding:clamp(18px,4vw,40px)}
 #sentenceBox .actions{margin-bottom:0}
 #sentenceBox h3{margin:0 0 8px;font-size:1.24rem}
@@ -124,7 +140,8 @@ Echo Valley</div><span id="stats"></span></div></header>
 <p class="note">Check “Review” beside a word to save it for this learner. In a review round, check “Spelled alone” for each unaided spelling. Finish review to remove checked words and move the others to the back of the list.</p>
 <p class="note">Before finishing review, open Review plan to print a schedule for all the words on your list.</p>
 <p class="note">Choose Mix two patterns to draw two words from each group in mixed order. Save the comparison sentence for after the fourth word. Cover the example before asking the learner to write a new sentence.</p>
-<p class="note">Print three rounds of eight for a whole skill, three rounds of four for one pattern or six rounds of four for a comparison. Try one round per visit. Back to round keeps the printed order until you change your selection. Use Next to count the current round. Previewing a list leaves the history alone. Reload or choose New learner to clear this tab’s history.</p>
+<p class="note">Print three rounds of eight for a mixed level or a whole skill, three rounds of four for one pattern or six rounds of four for a comparison. Try one round per visit. For a mixed level, use the skill key below the list to compare visits. Match the S number to the Practice menu or the skill sheet.</p>
+<p class="note">Back to round keeps the printed order until you change your selection. Use Next to count the current round. Previewing a list leaves the history alone. Reload or choose New learner to clear this tab’s history.</p>
 </div>
 <section id="plan" hidden>
 <div class="actions"><button id="back">Back to words</button><button class="primary" id="printPlan">Print review plan</button></div>
@@ -144,6 +161,7 @@ const el=id=>document.getElementById(id);
 const level=el("level"),skill=el("skill"),words=el("words");
 const patternSelect=el("pattern");
 const groups=levels.flatMap(l=>l.skills);
+const skillKeys=new Map(groups.map((s,i)=>[s.id,"S"+String(i+1).padStart(3,"0")]));
 const recent=new Map(),review=new Map(),partners=new Map(),patterns=new Map();
 for(const s of groups){
  const items=new Map(s.items);
@@ -184,7 +202,7 @@ function draw(s,n,omit){
 function nextRows(omit=new Set()){
  const n=skill.value==="mix"?1:comparison()?2:patternSelect.value?4:8;
  const rows=selected().flatMap(s=>draw(s,n,omit));
- return comparison()?shuffle(rows):rows;
+ return comparison()||skill.value==="mix"?shuffle(rows):rows;
 }
 function start(){
  sheet=nextRows();
@@ -202,10 +220,20 @@ function chooseSkill(){
  start();
 }
 function populate(){
- skill.replaceChildren(new Option("Mix all eight skills","mix"),new Option("Mix two patterns","contrast"),...current().skills.map(s=>new Option(s.title,s.id)));
+ skill.replaceChildren(new Option("Mix all eight skills","mix"),new Option("Mix two patterns","contrast"),...current().skills.map(s=>new Option(skillKeys.get(s.id)+" · "+s.title,s.id)));
  chooseSkill();
 }
 function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function clueWords(clue){
+ return clue.replace("{word}"," ").replaceAll("’","'").toLowerCase().match(/[a-z]+(?:'[a-z]*)?/g)||[];
+}
+function noteOverlap(parent,forms){
+ // A pending word may be on a later page of the review list.
+ const shown=forms.filter(([,clue])=>clueWords(clue).some(w=>review.has(w))).map(([form])=>form);
+ if(!shown.length)return;
+ const note=node("span",shown.join(" and ")+" · Keep covered while reading aloud. Another review spelling appears here.");
+ note.className="overlap";parent.append(note);
+}
 function reviewStatus(){
  el("review").disabled=review.size===0;
  el("planButton").disabled=review.size===0;
@@ -219,13 +247,14 @@ el("planButton").onclick=()=>{
  for(const {word,clue} of review.values()){
   if(partners.has(word))blocked.add(partners.get(word)[0]);
   for(const sentence of [clue,alternatives[word]]){
-   for(const w of sentence.replace("{word}"," ").toLowerCase().match(/[a-z]+(?:'[a-z]*)?/g)||[])blocked.add(w);
+   for(const w of clueWords(sentence))blocked.add(w);
   }
  }
  for(const {word,clue} of review.values()){
   const item=document.createElement("article"),line=document.createElement("p"),dates=document.createElement("div");
-  line.append(node("strong",word),node("br",""),"A · "+clue.replace("{word}",word),
+  line.append(node("strong",word)," · "+skillKeys.get(patterns.get(word).s.id),node("br",""),"A · "+clue.replace("{word}",word),
    node("br",""),"B · "+alternatives[word].replace("{word}",word));
+  noteOverlap(line,[["A",clue],["B",alternatives[word]]]);
   dates.className="dates";
   for(const label of ["A · First","B · +1 day","A · +3 days","B · +7 days","A · +14 days","B · +30 days"])dates.append(node("span",label));
   item.append(line,dates);
@@ -263,6 +292,24 @@ el("second").onchange=()=>{
  render();
  if(reviewing)for(const box of words.querySelectorAll("input"))box.checked=checked.has(box.value);
 };
+function mixedKey(rows){
+ const table=document.createElement("table");
+ const header=table.createTHead().insertRow();
+ header.append(node("th","Skill"));
+ for(let i=1;i<=roundsShown;i++)header.append(node("th","Visit "+i));
+ const body=table.createTBody();
+ for(const s of current().skills){
+  const row=body.insertRow();
+  const label=node("th",skillKeys.get(s.id)+" · "+s.title);
+  label.scope="row";row.append(label);
+  rows.forEach((item,i)=>{
+   if(item.s.id===s.id)row.append(node("td",String(i+1)+" ___"));
+  });
+ }
+ el("task").append(node("b","Skill key · Numbers refer to the list above."),
+  node("p","Mark I for independent, H for helped, S for skipped or R for revisit."),table,
+  node("p","Look for a skill that needs more practice. Use its S number in the Practice menu or on the printed skill sheets. Keep placement separate."));
+}
 function render(){
  const printingRounds=roundsShown>1&&!reviewing;
  const size=sheet.length;
@@ -273,7 +320,7 @@ function render(){
  el("title").textContent=reviewing?"Review · check each unaided spelling":current().title+" · "+title;
  el("count").textContent=full&&!reviewing?total+" words":rows.length+" of "+total+" words";
  level.disabled=skill.disabled=patternSelect.disabled=reviewing;
- el("both").hidden=reviewing||full||skill.value==="mix";
+ el("both").hidden=reviewing||full;
  const entry=comparison();
  el("both").textContent=printingRounds?"Back to round":"Show two rounds";
  el("series").hidden=el("both").hidden||roundsShown>2;
@@ -287,7 +334,8 @@ function render(){
   for(let i=0;i<roundsShown;i++){
    el("task").append(node("p",(i*size+1)+"–"+(i*size+size)+"   Date __________   Unaided ____ / "+size+"     Support used __________________"));
   }
-  if(!entry)el("task").append(node("p",size===8?sheet[0].s.tip:patterns.get(sheet[0].word).write));
+  if(skill.value==="mix")mixedKey(rows);
+  else if(!entry)el("task").append(node("p",size===8?sheet[0].s.tip:patterns.get(sheet[0].word).write));
  }
  if(entry&&!reviewing){
   if(!full)for(const anchor of entry.anchors){
@@ -305,8 +353,14 @@ function render(){
  words.replaceChildren();
  for(const {word,clue,s} of rows){
   const row=document.createElement("li"),text=document.createElement("div"),detail=document.createElement("details");
-  const [before,after]=sentenceFor(word,clue).split("{word}");
+  const sentence=sentenceFor(word,clue);
+  const [before,after]=sentence.split("{word}");
+  if(reviewing||skill.value==="mix"){
+   const key=node("span",skillKeys.get(s.id)+" · ");
+   key.className="skillKey";text.append(key);
+  }
   text.append(before,node("mark",word),after);
+  if(reviewing)noteOverlap(text,[[el("second").checked?"B":"A",sentence]]);
   detail.append(node("summary",s.title),node("p",s.tip));
   const pattern=patterns.get(word);
   detail.append(node("p",pattern.title+" · "+pattern.write));
