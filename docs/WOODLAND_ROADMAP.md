@@ -35,6 +35,14 @@
   [Tussock sedge](https://gobotany.nativeplanttrust.org/species/Carex/stricta/) ·
   [Broadleaf cattail](https://mdc.mo.gov/discover-nature/field-guide/cattails) ·
   [Giant bur-reed](https://burkeherbarium.org/imagecollection/taxon.php?Taxon=Sparganium+eurycarpum)
+- White trillium has three ruffled petals that fade pink with age. Wild ginger
+  hides a three-lobed maroon flower beneath its broad leaves. The hanging
+  flowers of spotted jewelweed have curved nectar spurs and rust-colored
+  spots, while sensitive fern has separate green and beadlike fertile fronds.
+  [White trillium](https://www.minnesotawildflowers.info/flower/large-flowered-trillium) ·
+  [Wild ginger](https://plants.ces.ncsu.edu/plants/asarum-canadense/common-name/common-wild-ginger/) ·
+  [Spotted jewelweed](https://hort.extension.wisc.edu/articles/jewelweed-impatiens-capensis/) ·
+  [Sensitive fern](https://www.paenflowered.org/apgii/polypodiales/onocleaceae/onoclea/onoclea-sensibilis)
 - Moss cushions follow the soil around roots and fallen logs. Bark flakes,
   branches, acorns, and pine cones sit among the leaf litter. Creek debris
   gathers in short strips above the water at bends.

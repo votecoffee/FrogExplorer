@@ -66,6 +66,19 @@ void fragment() {
   float texel_span = dot(fwidth(UV), vec2(textureSize(crown_leaves, 0)));
   cutoff = mix(0.39, 0.15, smoothstep(2.0, 8.0, texel_span));
   leaf_detail = 0.64 + 0.17 * tissue;
+ } else if (UV2.y <= -10.0) {
+  // Jewelweed's rusty spots are pigment on the lower petals.
+  float along = clamp(-10.0 - UV2.y, 0.0, 1.0);
+  vec2 patch = vec2(UV2.x * 7.0, along * 8.0);
+  vec2 cell = floor(patch);
+  float seed = fract(sin(dot(cell, vec2(52.83, 173.27))) * 10492.57);
+  vec2 spot = vec2(0.5) + 0.32 * vec2(sin(seed * 21.4), sin(seed * 33.9));
+  float radius = length((fract(patch) - spot) * vec2(1.12, 0.87));
+  float blur = min(0.21, max(fwidth(radius), 0.019));
+  float pigment = (1.0 - smoothstep(0.072 + 0.083 * seed, 0.092 + 0.083 * seed + blur, radius))
+   * smoothstep(0.32, 0.66, seed) * (1.0 - smoothstep(0.57, 0.95, along));
+  tone = mix(tone, vec3(0.53, 0.115, 0.048), pigment * 0.89);
+  leaf_detail = 0.40;
  } else if (UV2.y <= -7.0) {
   // The tightly packed flowers and seeds give cattail spikes a matte, felted surface.
   vec2 grain_uv = vec2(fract(UV2.x) * 121.0, (-7.0 - UV2.y) * 272.0);

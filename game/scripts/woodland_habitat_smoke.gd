@@ -218,6 +218,7 @@ func _woodland() -> void:
  _dune_cottonwoods(map)
  _shore_flowers(map)
  _wetland_seed_heads(map)
+ _woodland_understory_forms(map)
  _tree_surfaces(map)
  _peeling_bark(map)
  _close_tree_shoots(map)
@@ -294,6 +295,27 @@ func _wetland_seed_heads(map: WoodlandWorld) -> void:
   for base in pollen_bases:
    touching = touching or tip.distance_squared_to(base)<.004*.004
  _check(touching,"Broadleaf cattail's pollen spike directly adjoins the seed-bearing spike")
+
+func _woodland_understory_forms(map: WoodlandWorld) -> void:
+ var trail := map.get_node("WoodlandExpansion/NativeUnderstory")
+ var ready := true
+ for habitat: Node in [map.vegetation,trail]:
+  for species: StringName in [Plants.TRILLIUM,Plants.GINGER,Plants.SENSITIVE_FERN,Plants.JEWELWEED]:
+   var forms := {}
+   for variant in 3:
+    var label := String(species) if variant==0 else "%s_%d" % [species,variant+1]
+    var batch := habitat.get_node_or_null(label) as MultiMeshInstance3D
+    if batch!=null and batch.multimesh.instance_count>0:
+     forms[batch.multimesh.mesh] = true
+   ready = ready and forms.size()==3
+ _check(ready,"The four woodland plants have three living forms in both the clearing and the trail understory")
+ var jewelweed := map.vegetation.get_node("SpottedJewelweed") as MultiMeshInstance3D
+ var coordinates: PackedVector2Array = jewelweed.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ var marked := 0
+ for uv in coordinates:
+  if uv.y<=-10.0:
+   marked += 1
+ _check(marked>=110,"The jewelweed's lower lip carries pigmentation on the petal surface")
 
 func _peeling_bark(map: WoodlandWorld) -> void:
  var species_with_relief := {}
