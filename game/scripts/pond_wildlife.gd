@@ -1,6 +1,7 @@
 extends "res://scripts/woodland_animal_rig.gd"
 ## Small, non-colliding animals authored at pond scale.
 
+const Rodent = preload("res://scripts/woodland_rodent.gd")
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const Voice = preload("res://scripts/woodland_bird_calls.gd")
 const ImportedTurtle = preload("res://scripts/woodland_painted_turtle.gd")
@@ -442,6 +443,8 @@ func _make_wake() -> void:
 func _squirrel() -> Node3D:
  var animal := _animal("BankSquirrel")
  _field_tag(animal,"BankSquirrel",.12)
+ if Rodent.new().fit(animal,false):
+  return animal
  var grizzled := Color("#77746a")
  var pale := Color("#dcd2bd")
  var fur := Meshes.material(Meshes.FUR,false,1.16)
@@ -592,6 +595,8 @@ func stop_calls() -> void:
  _audio_enabled = false
  for call in _calls:
   call.voice.stop()
+ if squirrel and squirrel.has_meta("rodent"):
+  squirrel.get_meta("rodent").voice.stop()
 
 
 func _update_turtles(delta: float = 0.0) -> void:
@@ -773,6 +778,20 @@ func _update_squirrel() -> void:
  var p := start.lerp(finish, moving)
  var trot := smoothstep(.16,.29,progress)*(1.0-smoothstep(.84,.96,progress))
  var phase := moving*3.1
+ if squirrel.has_meta("rodent"):
+  squirrel.position = Vector3(p.x,ground_at.call(p.x,p.y),p.y)
+  _face(squirrel,finish-start)
+  var rig: Rodent = squirrel.get_meta("rodent")
+  # Inspect the shore acorn before drawing the paws up to the mouth.
+  var sniff := smoothstep(.0,.23,forage_phase)*(1.-smoothstep(.63,.95,forage_phase))
+  var sit := smoothstep(.64,.97,forage_phase)*(1.-smoothstep(1.23,1.51,forage_phase))
+  var pickup := smoothstep(.59,.67,forage_phase)*(1.-smoothstep(1.29,1.40,forage_phase))
+  var acorn := get_node("ShoreAcorn") as Node3D
+  acorn.visible = pickup<.5
+  rig.pose(time,phase,trot,sit,0.,sniff,pickup)
+  if _audio_enabled and rig.chewing:
+   rig.sound(time)
+  return
  var bound := pow(absf(sin(phase*PI)),1.36)
  var rise := .046*bound*trot
  squirrel.position = Vector3(p.x,ground_at.call(p.x,p.y)+rise,p.y)

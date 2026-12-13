@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import re
 
-from runtime_assets import ROOT,MAX_FILE,RETRIEVER,PAINTED_TURTLE,VIRGINIA_OPOSSUM,asset_path
+from runtime_assets import ROOT,MAX_FILE,RETRIEVER,PAINTED_TURTLE,VIRGINIA_OPOSSUM,GRAY_SQUIRREL,EASTERN_CHIPMUNK,asset_path
 from manage_assets import sha256
 
 FROGS={
@@ -55,6 +55,8 @@ def main():
     for model,slug,changes in [
         (PAINTED_TURTLE,'painted-turtle','Rescaled and aligned the shell and neck. Godot adds markings, skin weights and an articulated jaw and feet.'),
         (VIRGINIA_OPOSSUM,'virginia-opossum','Rescaled and recentered the model. Godot shapes the muzzle, adds fur and fits the skeleton, mobile digits and tail.'),
+        (GRAY_SQUIRREL,'gray-squirrel','Rescaled and rigged the textured mesh. Detached its acorn from the paws and chin for foraging and bounding.'),
+        (EASTERN_CHIPMUNK,'eastern-chipmunk','Rescaled and rigged the textured mesh. Detached its acorn from the paws and chin for feeding and escape.'),
     ]:
         add(model)
         woodland.append({'path':model,'license':'CC0-1.0','source':'https://mint.gg/free-3d-models/'+slug,

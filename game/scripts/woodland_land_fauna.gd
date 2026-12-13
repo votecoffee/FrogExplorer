@@ -1,5 +1,6 @@
 extends "res://scripts/woodland_animal_rig.gd"
 
+const Rodent = preload("res://scripts/woodland_rodent.gd")
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const ImportedOpossum = preload("res://scripts/woodland_imported_opossum.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
@@ -414,6 +415,10 @@ func _chipmunk(home: Vector2, shelters: PackedVector2Array) -> void:
 
 func chipmunk_model(index: int = 0) -> Dictionary:
  var chipmunk := _new_animal("Chipmunk",index)
+ var rig := Rodent.new()
+ if rig.fit(chipmunk,true):
+  return {"node":chipmunk,"rodent":rig,"body":rig.chest,"head":rig.head,"tail":rig.tail,"legs":rig.feet,
+   "sit":0.0}
  var russet := Color("#82634b")
  var underfur := Color("#dbccb2")
  var body := _pivot(chipmunk,Vector3(0,.085,0))
@@ -633,6 +638,7 @@ func _dash_chipmunks(delta: float) -> void:
   var heading := Vector2(-sin(angle),cos(angle))*radii
   var node: Node3D = actor.node
   var before := Vector2(node.position.x,node.position.z)
+  var was_dashing: bool = actor.cover_clock>=0.0 and actor.cover_clock<=SHELTER
   var point := _chipmunk_retreat(actor,baseline,delta)
   var sit := smoothstep(2.28,2.76,step)*(1.0-smoothstep(5.04,5.59,step))
   var crouch := 0.0
@@ -649,6 +655,16 @@ func _dash_chipmunks(delta: float) -> void:
    sit = 0.0
    gait = cover_clock*TAU*3.7
   _ground_actor(node,point,heading)
+  if actor.has("rodent"):
+   var rig: Rodent = actor.rodent
+   if not was_dashing and actor.cover_clock>=0.0:
+    rig.sound(time)
+   # Lower a feeding chipmunk onto its paws over the start of the dash.
+   if delta>0.:
+    sit = move_toward(actor.sit,sit,delta*(8.5 if actor.cover_clock>=0.0 else 3.2))
+   actor.sit = sit
+   rig.pose(time,gait/TAU,stride,sit,crouch)
+   continue
   var rise := .031*pow(absf(sin(gait*.5)),1.35)*stride
   actor.body.position.y = .085+rise+.006*sit-.019*crouch
   actor.body.rotation.x = .30*sit+.13*stride*sin(gait)-.13*crouch

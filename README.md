@@ -296,7 +296,9 @@ At Woodland Pond, watch for green darners over the sedge, painted turtles
 swimming in the shallows or basking on the bank, black-capped chickadees
 above the water, and an eastern gray squirrel bounding along the shoreline.
 Chickadees rest on low branches, darners hang from reeds between flights,
-and the squirrel pauses to sniff an acorn.
+and the squirrel pauses to sniff an acorn, then sits up to nibble it.
+The gray squirrel and eastern chipmunks use [bundled textured models](docs/ASSETS.md#rebuild-the-bundled-squirrel-and-chipmunk).
+Listen for a pair of chirps when a chipmunk drops to all fours and darts into cover.
 Approach slowly to watch the wildlife. A frog that gets too close sends turtles
 underwater and prompts perched chickadees and darners to take flight early.
 Give the basking turtle some room and it will climb back onto its stone.

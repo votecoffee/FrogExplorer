@@ -4,6 +4,12 @@
 /backups/
 /tools/
 /game/.godot/
+/game/assets/woodland/gray_squirrel_diffuse.jpg
+/game/assets/woodland/gray_squirrel_normal.jpg
+/game/assets/woodland/gray_squirrel_orm.jpg
+/game/assets/woodland/eastern_chipmunk_diffuse.jpg
+/game/assets/woodland/eastern_chipmunk_normal.jpg
+/game/assets/woodland/eastern_chipmunk_orm.jpg
 /game/assets/woodland/painted_turtle_diffuse.jpg
 /game/assets/woodland/painted_turtle_normal.jpg
 /game/assets/woodland/painted_turtle_orm.jpg

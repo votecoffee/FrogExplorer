@@ -192,6 +192,14 @@ and [monarch butterflies](https://www.butterfliesandmoths.org/species/Danaus-ple
 Cornell Wildlife Health Lab's [Virginia opossum profile](https://cwhl.vet.cornell.edu/article/weird-wonderful-wildlife-opossum)
 and Animal Diversity Web's chipmunk alarm response notes informed the
 pausing and sheltering animations.
+The bundled `gray_squirrel.glb` and `eastern_chipmunk.glb` adapt Mint's
+[gray squirrel](https://mint.gg/free-3d-models/gray-squirrel) and
+[eastern chipmunk](https://mint.gg/free-3d-models/eastern-chipmunk)
+under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+The fitted models retain the original fur textures and feeding poses.
+FrogExplorer separates the acorns from the paws and chins, closes the
+surfaces and adds skeletons, skin weights, motions and synthesized sounds.
+
 The eastern chipmunk's cheek markings, five dorsal stripes, and unstriped rump
 draw on [Animal Diversity Web's species account](https://animaldiversity.org/accounts/Tamias_striatus/)
 and the [Missouri Department of Conservation field photographs](https://mdc.mo.gov/discover-nature/field-guide/eastern-chipmunk).

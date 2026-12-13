@@ -9,12 +9,14 @@ MAX_FILE=100*1024*1024
 RETRIEVER='assets/woodland/golden_retriever.glb'
 PAINTED_TURTLE='assets/woodland/painted_turtle.glb'
 VIRGINIA_OPOSSUM='assets/woodland/virginia_opossum.glb'
+GRAY_SQUIRREL='assets/woodland/gray_squirrel.glb'
+EASTERN_CHIPMUNK='assets/woodland/eastern_chipmunk.glb'
 
 
 def asset_path(root,relative):
     if not isinstance(relative,str) or ':' in relative or '\\' in relative or '..' in relative.split('/'):
         raise ValueError('Unsafe runtime asset path: '+str(relative))
-    if relative not in (RETRIEVER,PAINTED_TURTLE,VIRGINIA_OPOSSUM) and not relative.startswith(('assets/worlds/','assets/frogs/')):
+    if relative not in (RETRIEVER,PAINTED_TURTLE,VIRGINIA_OPOSSUM,GRAY_SQUIRREL,EASTERN_CHIPMUNK) and not relative.startswith(('assets/worlds/','assets/frogs/')):
         raise ValueError('Unsafe runtime asset path: '+str(relative))
     path=(Path(root)/'game'/relative).resolve()
     if not path.is_relative_to((Path(root)/'game').resolve()):raise ValueError('Runtime asset escapes game root')

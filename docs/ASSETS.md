@@ -1,6 +1,6 @@
 # Runtime assets and optional source files
 
-The public game includes six animated frog GLBs, the golden retriever GLB and all 16 runtime world tile packs, alongside starter frogs, vehicles, synthesized audio and the pond. `config/runtime_assets.lock.json` identifies the published files and their source notices. The installer verifies this inventory before importing Godot resources. Run `python scripts/runtime_assets.py` to check it manually.
+The public game includes six animated frog GLBs, five Woodland mammal and reptile GLBs and all 16 runtime world tile packs, alongside starter frogs, vehicles, synthesized audio and the pond. `config/runtime_assets.lock.json` identifies the published files and their source notices. The installer verifies this inventory before importing Godot resources. Run `python scripts/runtime_assets.py` to check it manually.
 
 The red-eyed species uses the original MIT `red_eye_original.glb`. The earlier
 third-party `red_eye.glb` and its derived shape passes remain local authoring
@@ -20,6 +20,27 @@ Linux uses `bash scripts/install_linux.sh --asset-source /path/to/project --test
 `config/assets.lock.json` identifies the previously prepared reference files by path, size and SHA-256. Every source file is checked before copying starts. Differing existing destination files cause a refusal rather than being overwritten. Original files stay intact. The importer records its source only in ignored `.local/assets.json`.
 
 The reference lock does not grant redistribution rights. The separate runtime inventory and narrow ignore exceptions define the reviewed files committed to Git. Do not add original full scenes, raw downloads, intermediate glTF buffers or the restricted red-eyed model. Both inventories preserve their own purpose: the original reference set supports local authoring; the runtime inventory supports public installation.
+
+## Rebuild the bundled squirrel and chipmunk
+
+The Woodland Pond NPCs use fitted copies of Mint’s
+[gray squirrel](https://mint.gg/free-3d-models/gray-squirrel) and
+[eastern chipmunk](https://mint.gg/free-3d-models/eastern-chipmunk)
+under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+Players get both animals with the game. To rebuild the skin weights or acorn
+seams, put the original `gray-squirrel.glb` and `eastern-chipmunk.glb` in
+Downloads and run the following commands from the repository root.
+
+```powershell
+python scripts/animals/build_woodland_rodents.py "$env:USERPROFILE/Downloads"
+python scripts/prepare_runtime_assets.py
+& $env:GODOT_BIN --headless --editor --path game --import
+& $env:GODOT_BIN --headless --path game --script res://scripts/woodland_rodent_smoke.gd -- --test-session --no-ros
+```
+
+The builder checks both source hashes before using the indexed seams. Godot
+shares each imported mesh and animates a separate skeleton per animal.
+Keep the original downloads and Godot’s extracted textures out of Git.
 
 ## Rebuild the bundled turtle and opossum
 
