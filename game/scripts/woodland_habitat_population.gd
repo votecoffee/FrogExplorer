@@ -171,6 +171,7 @@ func spawn_optional_models() -> void:
   if entry.is_empty():
    animal.queue_free()
    continue
+  entry.species = source
   entry.node.set_meta("habitat_id",site.region)
   optional_actors[key] = animal
   field_animals.append(entry)
