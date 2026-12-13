@@ -75,6 +75,7 @@ var collision_shape:CollisionShape3D
 var resize_blocked=false
 var resize_message=""
 var resize_notice_after=0
+var resize_blocked_until=0
 var jump_factor=1.0
 var jump_duration=.68
 var jump_phase=JumpPhase.NONE
@@ -717,8 +718,13 @@ func reset_position(checked_spawn:Variant=null):
 
 func _resize_warning(reason:String):
  resize_blocked=true;resize_message=reason
- if Time.get_ticks_msec()>resize_notice_after:
-  resize_notice_after=Time.get_ticks_msec()+1500;event_occurred.emit("resize_blocked",{"reason":reason})
+ # Refresh the HUD and network state on every blocked attempt, even if
+ # another attempt just displayed the same warning.
+ var now := Time.get_ticks_msec()
+ resize_blocked_until=now+1500
+ if now>resize_notice_after:
+  resize_notice_after=resize_blocked_until
+  event_occurred.emit("resize_blocked",{"reason":reason})
 
 func _can_climb(tree:Dictionary,size:float)->bool:
  return FrogBodyMetrics.BASE_RADIUS*size<=float(tree.radius)*2 and float(tree.height)>.5*size
@@ -770,7 +776,7 @@ func arrive_at_default_size(checked_spawn:Vector3):
  # Travel validates this position with the default capsule before committing.
  # Apply dimensions here rather than testing growth at the previous location.
  _apply_size(FrogBodyMetrics.DEFAULT_FACTOR)
- resize_blocked=false;resize_message="";resize_notice_after=0
+ resize_blocked=false;resize_message="";resize_notice_after=0;resize_blocked_until=0
  reset_position(checked_spawn)
 
 func try_resize(requested:float,continuous:=false)->bool:
@@ -801,7 +807,7 @@ func try_resize(requested:float,continuous:=false)->bool:
 func _resize_input(delta:float):
  if absf(controls.size_axis)>.001:
   try_resize(metrics.factor*exp(controls.size_axis*FrogBodyMetrics.LOG_RATE*delta),true)
- elif Time.get_ticks_msec()>resize_notice_after:resize_blocked=false;resize_message=""
+ elif Time.get_ticks_msec()>resize_blocked_until:resize_blocked=false;resize_message=""
 
 
 func forward():
