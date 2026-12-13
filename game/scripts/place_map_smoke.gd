@@ -72,6 +72,52 @@ func _pad(button: JoyButton) -> void:
  root.push_input(event)
  await process_frame
 
+func _check_habitat_map() -> void:
+ const Wetlands = WoodlandWorld.WoodlandWetlands
+ var map = game.place_map
+ var deadline := Time.get_ticks_msec() + 20000
+ while map.habitat_overlay.texture == null and Time.get_ticks_msec() < deadline:
+  await process_frame
+ await process_frame
+ var mini = map.minimaps[0].view
+ var overlay: Texture2D = map.habitat_overlay.texture
+ _check(overlay != null and map.large_map.habitat_layer == overlay and mini.habitat_layer == overlay,
+  "The minimap and the full map share the built habitat boundaries")
+ _check(mini.visible_bounds().size.x < map.large_map.visible_bounds().size.x
+  and mini.visible_bounds().has_point(_at(game)) and map.large_map.visible_bounds() == game.woodland.travel_bounds,
+  "The minimap frames nearby habitats while the full map shows the whole landscape")
+ var local_point: Vector2 = mini.visible_bounds().get_center() + Vector2(12.0,5.0)
+ var round_trip: Variant = mini.position_on_map(mini.map_pixel(local_point))
+ _check(round_trip is Vector2 and local_point.distance_to(round_trip) < .01,
+  "The local crop keeps habitat and player coordinates aligned")
+ _check(map.legend.is_visible_in_tree()
+  and map.legend_rows.get_child_count() == game.woodland.wildlife_habitats.regions.size() + 1,
+  "The full map key includes the registered habitats and hardwood forest")
+ var marsh: Vector2 = Wetlands.MARSH
+ map._aim(marsh)
+ _check("Woodland Marsh" in map.aim_label.text, "The cursor names the marsh using its gameplay habitat")
+ _check(map.large_map.landmarks.get(Wetlands.REED_BED) == "Dense Reed Bed"
+  and map.large_map.landmark_at(map.large_map.map_pixel(Wetlands.REED_BED)) == Wetlands.REED_BED,
+  "The full map places a selectable pin at the reed bed")
+ if overlay != null:
+  var bitmap := overlay.get_image()
+  if bitmap != null:
+   var area: Rect2 = game.woodland.travel_bounds
+   var pixel := Vector2i((marsh - area.position) / area.size * Vector2(bitmap.get_size()))
+   var fill := bitmap.get_pixelv(pixel)
+   var marsh_color := Color("#64e2a7")
+   _check(fill.a > .2 and absf(fill.g - marsh_color.g) < .01 and absf(fill.r - marsh_color.r) < .01,
+    "The texture marks the marsh interior in its key color")
+   var outline := false
+   for delta in range(1, 16):
+    var color := bitmap.get_pixelv(pixel + Vector2i(delta, 0))
+    if color.a > .8 and absf(color.r - fill.r) < .01 and absf(color.g - fill.g) < .01:
+     outline = true
+     break
+   _check(outline, "The marsh has a distinct outline at its boundary")
+  else:
+   _check(false, "Godot provides the habitat texture pixels for inspection")
+
 func _check_wetland_stops() -> void:
  const Wetlands = WoodlandWorld.WoodlandWetlands
  var map = game.place_map
@@ -129,6 +175,17 @@ func _check_wetland_stops() -> void:
   and world.wildlife_habitats.region_at(_at(game)) == &"maple_swamp",
   "The gamepad jumps directly to Maple Swamp")
 
+ await _key(KEY_U)
+ var label: Rect2 = map.large_map.landmark_tags.get(Wetlands.REED_BED, Rect2())
+ _check(label.has_area(), "The landmark layout keeps a readable Dense Reed Bed label")
+ if label.has_area():
+  await _click(map.large_map, label.get_center())
+  await _wait_for_jump()
+  _check(not map.visible and _at(game).distance_to(Wetlands.REED_LOOKOUT) < .55,
+   "Clicking the reed-bed label jumps to its overlook")
+ else:
+  await _key(KEY_ESCAPE)
+
 func _run() -> void:
  game = load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -149,6 +206,7 @@ func _run() -> void:
  _check(map.large_map.landmarks.get(Vector2.ZERO)=="Vernal Pond"
   and map.large_map.landmarks.values().has("Woodland Lake")
   and map.large_map.landmarks.values().has("Lake Ontario"),"The full map names the three water features separately")
+ await _check_habitat_map()
  var marker: Vector2 = map.large_map.point
  _check(marker.distance_to(_at(game)) < .01, "The marker tracks the current frog")
  var dry := Vector2(6, 2)
@@ -184,8 +242,9 @@ func _run() -> void:
 
  if await _visit("echo_valley"):
   await _key(KEY_U)
-  _check(map.large_map.landmarks.is_empty() and not map.wetland_row.visible,
-   "Woodland labels and wetland stops are cleared on other destination maps")
+  _check(map.large_map.landmarks.is_empty() and not map.wetland_row.visible
+   and not map.legend.visible and map.large_map.habitat_layer == null,
+   "Woodland habitats, labels and stops are cleared on other destinations")
   var cup := Vector2(Lookout.CUP_POSITION.x, Lookout.CUP_POSITION.z)
   await _click_spot(cup)
   await physics_frame

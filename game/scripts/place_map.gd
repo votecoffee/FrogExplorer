@@ -2,13 +2,25 @@ extends CanvasLayer
 
 const View = preload("res://scripts/place_map_view.gd")
 const Wetlands = WoodlandWorld.WoodlandWetlands
+const Expansion = WoodlandWorld.WoodlandExpansion
+const Landforms = WoodlandWorld.WoodlandLandforms
+const HabitatOverlay = preload("res://scripts/woodland_map_overlay.gd")
 const MAP_KEY := KEY_U
 const CAPTURE_SIZE := 704
 const LOAD_TIMEOUT := 60000
-const WOODLAND_WATER_LABELS := {
+const WOODLAND_MINIMAP_SPAN := 112.0
+const WOODLAND_LANDMARKS := {
  Vector2.ZERO:"Vernal Pond",
- WoodlandWorld.WoodlandExpansion.LAKE_CENTER:"Woodland Lake",
- Wetlands.CHANNEL:"Woodland Wetlands",
+ Expansion.OAK_POINT+Vector2(2.6,0):"Great Oak",
+ Wetlands.MARSH:"Woodland Marsh",
+ Wetlands.REED_BED:"Dense Reed Bed",
+ Wetlands.SWAMP:"Maple Swamp",
+ Wetlands.Bog.CENTER:"Sphagnum Bog",
+ Vector2(26.7,-6.8):"Woodland Creek",
+ Expansion.LAKE_CENTER:"Woodland Lake",
+ Landforms.OVERLOOK:"Ridge Overlook",
+ Landforms.BARRIER_BEACH:"Barrier Beach",
+ Landforms.BAY_CENTER:"Barrier Bay",
  Vector2(154,-92):"Lake Ontario",
 }
 const WETLAND_STOPS := [
@@ -36,6 +48,10 @@ var target := Vector2.ZERO
 var panel: PanelContainer
 var title: Label
 var instructions: Label
+var aim_label: Label
+var legend: VBoxContainer
+var legend_rows: VBoxContainer
+var habitat_overlay: HabitatOverlay
 var wetland_row: HBoxContainer
 var wetland_buttons: Array[Button] = []
 var wetland_index := -1
@@ -92,17 +108,67 @@ func _build_popup() -> void:
   button.pressed.connect(_visit_wetland.bind(index))
   wetland_row.add_child(button)
   wetland_buttons.append(button)
+ var body := HBoxContainer.new()
+ body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ body.add_theme_constant_override("separation", 12)
+ layout.add_child(body)
  large_map = View.new()
  large_map.name = "DestinationMap"
  large_map.expanded = true
- large_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ large_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
  large_map.gui_input.connect(_map_gui)
- layout.add_child(large_map)
+ body.add_child(large_map)
+ _build_legend(body)
+ aim_label = game.hud.label("", 14, Color("#f0d698"))
+ aim_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+ layout.add_child(aim_label)
+ aim_label.hide()
  instructions = game.hud.label("", 15, Color("#dce8d9"))
  instructions.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  instructions.custom_minimum_size.y = 40
  layout.add_child(instructions)
  _resize_popup()
+
+func _build_legend(parent: Control) -> void:
+ legend = VBoxContainer.new()
+ legend.custom_minimum_size.x = 198
+ legend.add_theme_constant_override("separation", 7)
+ parent.add_child(legend)
+ legend.add_child(game.hud.label("Habitats", 17, Color("#f0d698")))
+ var scroll := ScrollContainer.new()
+ scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+ scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ legend.add_child(scroll)
+ legend_rows = VBoxContainer.new()
+ legend_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ legend_rows.add_theme_constant_override("separation", 5)
+ scroll.add_child(legend_rows)
+ legend.hide()
+
+func _set_legend() -> void:
+ legend.visible = habitat_overlay != null
+ aim_label.visible = legend.visible
+ for row in legend_rows.get_children():
+  legend_rows.remove_child(row)
+  row.queue_free()
+ if habitat_overlay == null:
+  return
+ for id in habitat_overlay.habitat_ids:
+  var row := HBoxContainer.new()
+  row.name = id
+  row.add_theme_constant_override("separation", 7)
+  legend_rows.add_child(row)
+  var chip := ColorRect.new()
+  chip.color = HabitatOverlay.color_for(id)
+  chip.custom_minimum_size = Vector2(11,11)
+  chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+  row.add_child(chip)
+  var name := HabitatOverlay.title_for(id)
+  var label = game.hud.label(name, 13, Color("#e2ecdc"))
+  label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+  label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+  label.tooltip_text = name
+  row.add_child(label)
 
 func make_minimap(slot: Node3D, parent: Node, split := false) -> void:
  var mini := Button.new()
@@ -130,6 +196,7 @@ func make_minimap(slot: Node3D, parent: Node, split := false) -> void:
  layout.offset_bottom = -5
  var caption := Label.new()
  caption.text = "Map · U" if slot == game else "Map"
+ caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
  caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
  caption.add_theme_font_size_override("font_size", 14)
  caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -138,7 +205,7 @@ func make_minimap(slot: Node3D, parent: Node, split := false) -> void:
  thumbnail.mouse_filter = Control.MOUSE_FILTER_IGNORE
  thumbnail.size_flags_vertical = Control.SIZE_EXPAND_FILL
  layout.add_child(thumbnail)
- minimaps.append({"button":mini, "view":thumbnail, "slot":slot})
+ minimaps.append({"button":mini, "view":thumbnail, "slot":slot, "caption":caption})
 
 func _style(color: Color, large: bool) -> StyleBoxFlat:
  var style := StyleBoxFlat.new()
@@ -158,7 +225,8 @@ func _resize_popup() -> void:
  var aspect := 1.0
  if is_instance_valid(world):
   aspect = world.travel_bounds.size.x / world.travel_bounds.size.y
- var width := minf(frame.x - 36, clampf((height - 114) * aspect + 48, 480, 920))
+ var key_width := legend.custom_minimum_size.x + 12.0 if legend.visible else 0.0
+ var width := minf(frame.x - 36, clampf((height - 114) * aspect + 48, 480, 920) + key_width)
  panel.offset_left = -width * .5
  panel.offset_right = width * .5
  panel.offset_top = -height * .5
@@ -185,8 +253,10 @@ func _build_capture() -> void:
 
 func _select_world() -> void:
  world = game.woodland
- wetland_row.visible = game.travel.current_id == "home_woodland_pond"
- large_map.set_landmarks(WOODLAND_WATER_LABELS if wetland_row.visible else {})
+ wetland_row.visible = game.travel.current_id == "home_woodland_pond" and world.wildlife_habitats != null
+ large_map.set_landmarks(WOODLAND_LANDMARKS if wetland_row.visible else {})
+ habitat_overlay = HabitatOverlay.new(world.wildlife_habitats, world.travel_bounds) if wetland_row.visible else null
+ _set_legend()
  scenery = null
  if capture_view == null:
   scenery = _fallback_map()
@@ -230,12 +300,15 @@ func _fallback_map() -> ImageTexture:
 func _process(_delta: float) -> void:
  if not is_instance_valid(world) or world != game.woodland:
   _select_world()
+ if habitat_overlay != null and habitat_overlay.texture == null:
+  habitat_overlay.build_slice(world.wildlife_habitats)
  for index in range(minimaps.size() - 1, -1, -1):
   var entry := minimaps[index]
   if not is_instance_valid(entry.button) or not is_instance_valid(entry.slot):
    minimaps.remove_at(index)
   elif entry.button.is_visible_in_tree():
    _set_view(entry.view, entry.slot)
+   _set_minimap_caption(entry.caption, entry.slot)
  if visible:
   if not is_instance_valid(owner_slot):
    close()
@@ -248,7 +321,17 @@ func _actor_point(slot: Node3D) -> Vector2:
  return Vector2(position.x, position.z)
 
 func _set_view(view: View, slot: Node3D) -> void:
- view.set_view(world.travel_bounds, scenery, _actor_point(slot), slot.pilot.heading)
+ var overlay: Texture2D = habitat_overlay.texture if habitat_overlay != null else null
+ var span := WOODLAND_MINIMAP_SPAN if habitat_overlay != null and not view.expanded else 0.0
+ view.set_view(world.travel_bounds, scenery, _actor_point(slot), slot.pilot.heading, overlay, span)
+
+func _set_minimap_caption(caption: Label, slot: Node3D) -> void:
+ var id: StringName = slot.hud.habitat_id if habitat_overlay != null else &""
+ var name := HabitatOverlay.title_for(id) if not id.is_empty() else "Map"
+ var text := name + (" · U" if slot == game else "")
+ if caption.text != text:
+  caption.text = text
+  caption.add_theme_color_override("font_color", HabitatOverlay.color_for(id))
 
 func open(slot: Node3D) -> void:
  if visible or not is_instance_valid(slot) or game.quitting or game.travel.busy or game.party == null:
@@ -301,13 +384,17 @@ func _restriction() -> String:
   return "Finish or leave the activity before jumping."
  return ""
 
-func _aim(next: Vector2, stop := -1) -> void:
+func _aim(next: Vector2, stop := -1, landmark := "") -> void:
  wetland_index = stop
  for index in wetland_buttons.size():
   wetland_buttons[index].set_pressed_no_signal(index == stop)
  var interior := world.travel_bounds.grow(-.001)
  target = next.clamp(interior.position, interior.end)
  large_map.set_target(target)
+ if habitat_overlay != null:
+  var habitat := HabitatOverlay.title_for(world.wildlife_habitats.region_at(target))
+  var description: String = WETLAND_STOPS[stop].name if stop >= 0 else landmark
+  aim_label.text = "Aim · " + (habitat if description.is_empty() or description == habitat else description + "  ·  " + habitat)
 
 func _cycle_wetlands(direction: int) -> void:
  if pending or not wetland_row.visible:
@@ -370,12 +457,24 @@ func _map_gui(event: InputEvent) -> void:
   return
  if event is InputEventMouseMotion or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
   var point: Variant = large_map.position_on_map(event.position)
-  if point is Vector2:
-   _aim(point)
-   if event is InputEventMouseButton:
-    large_map.accept_event()
-    if not event.pressed:
-     _jump(point)
+  if not point is Vector2:
+   return
+  var pin: Variant = large_map.landmark_at(event.position)
+  var stop := -1
+  var landmark := ""
+  if pin is Vector2:
+   landmark = large_map.landmarks[pin]
+   point = pin
+   for index in WETLAND_STOPS.size():
+    if WETLAND_STOPS[index].name == landmark:
+     point = WETLAND_STOPS[index].landing
+     stop = index
+     break
+  _aim(point, stop, landmark)
+  if event is InputEventMouseButton:
+   large_map.accept_event()
+   if not event.pressed:
+    _jump(target)
 
 func _jump(point: Vector2) -> void:
  if pending or not visible or not is_instance_valid(owner_slot):

@@ -176,6 +176,10 @@ Click the minimap in the lower-right corner, press **U**, or choose
 to jump there, or aim with the arrows or D-pad and press **Enter / A**.
 The game loads any needed terrain and checks the landing before moving you.
 In local split screen, use your own minimap. On LAN, the host can jump on the map.
+In Woodland Pond, the minimap follows you and colors the nearby habitats.
+The full map shows the whole landscape, with outlined habitats, a color key,
+and named landmarks. Move the cursor to read the habitat at that spot. Click
+a landmark label or pin to jump to it.
 
 Press **O**, or choose **Start → Field Guide** on the controller. Switch
 between **Nearby**, **All species**, and **With notes** with **Tab / LB**. Use **Left / Right**
