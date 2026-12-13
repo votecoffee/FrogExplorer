@@ -85,7 +85,7 @@ Install ROS separately using the [official Windows instructions](https://docs.ro
 
 The prefix must contain `local_setup.ps1`. The launcher recognizes the usual `.pixi/envs/default/python.exe` layout; pass `-RosPython "C:\path\to\ros-python.exe"` for another layout. ROS uses its own compatible Python, rather than assuming the installer's Python has `rclpy`.
 
-The Windows build defaults to the checkout's `ros2_ws` directory. A checkout on C: keeps `build`, `install` and `log` on C:. After ROS is configured, the launcher starts its bridge automatically. Use `-WithoutRos` for standalone play.
+The Windows build defaults to the checkout's `ros2_ws` directory. A checkout on C: keeps `build`, `install` and `log` on C:. After ROS is configured, the default launcher opens the game while the bridge starts in the background. The game connects when the bridge is ready and can be played standalone if ROS is unavailable. Use `-WithRos` to wait for the bridge before opening, or `-WithoutRos` to skip ROS startup. Bridge progress and errors are written to `state/bridge.log` and `state/bridge_errors.log`.
 
 Pass `-RosWorkspace` to build into a separate workspace for one run. For example:
 
@@ -935,6 +935,7 @@ The `woodland` frame is local to the current place. Travel changes `map_epoch`; 
 python -m unittest discover -s tests -v
 python scripts/repo_check.py
 .\scripts\run_windows.ps1 -WithoutRos -Smoke
+.\scripts\run_windows.ps1 -WithRos -Smoke
 .\scripts\build_windows.ps1 -Test
 ```
 
