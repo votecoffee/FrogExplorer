@@ -6,9 +6,12 @@ if (!$env:FROG_SPEECH_MODEL -and $FrogSettings["speech_model"]) { $env:FROG_SPEE
 if (!$env:FROG_SPEECH_OPENPRONOUNCE_MODEL -and $FrogSettings["speech_openpronounce_model"]) { $env:FROG_SPEECH_OPENPRONOUNCE_MODEL = $FrogSettings["speech_openpronounce_model"] }
 $Godot=Resolve-FrogGodot
 $EnginePython=(Get-Command python -ErrorAction Stop).Source
-$UseRos=(!$WithoutRos -and ($WithRos -or $FrogSettings['use_ros']))
 if ($WithRos -and $WithoutRos) { throw "Choose WithRos or WithoutRos." }
+$UseRos=(!$WithoutRos -and !$JoinLan -and ($WithRos -or $FrogSettings['use_ros']))
+$RequireRos=$UseRos -and $WithRos
 $Bridge=$null
+$RosLease=$null
+$HaveRosLease=$false
 New-Item -ItemType Directory -Path "$FrogRoot\state" -Force | Out-Null
 if (!(Test-Path -LiteralPath $Godot)) { throw "Set GODOT_BIN to a Godot 4 executable." }
 if ($HostLan -and $JoinLan) { throw "Choose HostLan or JoinLan." }
@@ -33,22 +36,43 @@ if ($ImportAssets) { $PrepareArgs+='--import-assets' }
 & $EnginePython "$PSScriptRoot\prepare_windows_game.py" @PrepareArgs
 if ($LASTEXITCODE -ne 0) { throw "Game asset import failed. See $StatePath\import.log" }
 try {
- if ($UseRos -and !$JoinLan) {
-  if (Get-NetUDPEndpoint -LocalPort 17776 -ErrorAction SilentlyContinue | Where-Object { $_.LocalAddress -in '127.0.0.1','0.0.0.0' }) {
-   throw "ROS bridge port 17776 is already in use. Close the other FrogExplorer session or use -WithoutRos."
+ if ($UseRos) {
+  try {
+   # Reserve the local bridge and game ports while the worker is still starting.
+   $RosLease=[Threading.Mutex]::new($false,'Local\FrogExplorerRosPorts')
+   try { $HaveRosLease=$RosLease.WaitOne(0) } catch [Threading.AbandonedMutexException] { $HaveRosLease=$true }
+   if (!$HaveRosLease) { throw "Another FrogExplorer launcher is using ROS." }
+   $Busy=Get-NetUDPEndpoint -LocalPort 17776,17777 -ErrorAction SilentlyContinue | Where-Object { $_.LocalAddress -in '127.0.0.1','0.0.0.0','::' } | Select-Object -First 1
+   if ($Busy) {
+    throw "FrogExplorer UDP port $($Busy.LocalPort) is already in use."
+   }
+   $BridgeOutput=Join-Path $StatePath 'bridge.log'
+   $BridgeErrors=Join-Path $StatePath 'bridge_errors.log'
+   $Worker=(Join-Path $PSScriptRoot 'run_ros_windows.ps1').Replace("'", "''")
+   $PrefixArg=$RosPrefix.Replace("'", "''")
+   $OverlayArg=$RosOverlay.Replace("'", "''")
+   $Command="& '$Worker' -DomainId $DomainId -RosPrefix '$PrefixArg' -RosOverlay '$OverlayArg'"
+   $Encoded=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Command))
+   $Shell=(Get-Process -Id $PID).Path
+   $Bridge=Start-Process -FilePath $Shell -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand',$Encoded) -WorkingDirectory $FrogRoot -PassThru -WindowStyle Hidden -RedirectStandardOutput $BridgeOutput -RedirectStandardError $BridgeErrors
+  } catch {
+   if ($RequireRos) { throw }
+   if ($HaveRosLease) { $RosLease.ReleaseMutex(); $HaveRosLease=$false }
+   $UseRos=$false
+   Write-Warning "Starting without ROS. $($_.Exception.Message)"
   }
-  Write-Host "Starting the ROS bridge..."
-  . "$PSScriptRoot\environment.ps1" -DomainId $DomainId -RosPrefix $RosPrefix -RosOverlay $RosOverlay
-  $BridgeOutput=Join-Path $StatePath 'bridge.log'
-  $BridgeErrors=Join-Path $StatePath 'bridge_errors.log'
-  $Bridge=Start-Process -FilePath $RosPython -ArgumentList @('-u','-m','frog_explorer.bridge') -WorkingDirectory $FrogRoot -PassThru -WindowStyle Hidden -RedirectStandardOutput $BridgeOutput -RedirectStandardError $BridgeErrors
-  $Waiting=[Diagnostics.Stopwatch]::StartNew()
-  do {
-   if ($Bridge.HasExited) { throw "ROS bridge stopped during startup. See $BridgeErrors" }
-   if ($Waiting.Elapsed.TotalSeconds -ge 95) { throw "ROS bridge startup timed out. See $BridgeErrors" }
-   $Ready=Select-String -LiteralPath $BridgeErrors,$BridgeOutput -SimpleMatch 'FrogExplorer bridge ready' -Quiet
-   if (!$Ready) { Start-Sleep -Milliseconds 200 }
-  } until ($Ready)
+  if ($RequireRos) {
+   Write-Host "Waiting for the ROS bridge. See $BridgeOutput for progress."
+   $Waiting=[Diagnostics.Stopwatch]::StartNew()
+   do {
+    if ($Bridge.HasExited) { throw "ROS bridge stopped during startup. See $BridgeErrors" }
+    if ($Waiting.Elapsed.TotalMinutes -ge 15) { throw "ROS setup or bridge startup timed out. See $BridgeOutput and $BridgeErrors" }
+    $Ready=Select-String -LiteralPath $BridgeErrors,$BridgeOutput -SimpleMatch 'FrogExplorer bridge ready' -Quiet
+    if (!$Ready) { Start-Sleep -Milliseconds 200 }
+   } until ($Ready)
+  } elseif ($Bridge) {
+   Write-Host "ROS is starting in the background. See $BridgeOutput for progress."
+  }
  }
  $GameArgs=@('--path',$GamePath)
  $UserArgs=@()
@@ -56,19 +80,27 @@ try {
  if ($RunSmoke) {
   $CheckMode=if ($RideSmoke) { '--ride-smoke' } elseif ($SizeSmoke) { '--size-smoke' } elseif ($TravelSmoke) { '--travel-smoke' } else { '--smoke' }
   $GameArgs+=@('--headless');$UserArgs+=@($CheckMode,'--test-session')
-  if ($UseRos) { $UserArgs+=@('--require-ros') }
+  if ($RequireRos) { $UserArgs+=@('--require-ros') }
  }
  if ($Place -and !$RunSmoke) {
   $UserArgs+="--place=$Place"
  }
  if ($HostLan) { $UserArgs+="--host=$LanPort" }
  if ($JoinLan) { $UserArgs+=@("--join=$JoinLan",'--no-ros') }
- if (!$UseRos -or $JoinLan) { $UserArgs+='--no-ros' }
+ if (!$UseRos) { $UserArgs+='--no-ros' }
  if ($UserArgs.Count) { $GameArgs+=@('--')+$UserArgs }
  Write-Host "Starting FrogExplorer."
  $GameLog=Join-Path $StatePath 'game.log'
  & $EnginePython "$PSScriptRoot\wait_engine.py" --log $GameLog -- $Godot @GameArgs
  if ($LASTEXITCODE -ne 0) { throw "Game exited with an error. See $GameLog" }
 } finally {
- if ($Bridge -and !$Bridge.HasExited) { Stop-Process -Id $Bridge.Id -ErrorAction SilentlyContinue }
+ try {
+  if ($Bridge -and !$Bridge.HasExited) {
+   # The worker can be in setup, running the bridge, or exiting on its own.
+   Start-Process -FilePath "$env:SystemRoot\System32\taskkill.exe" -ArgumentList @('/PID',$Bridge.Id,'/T','/F') -Wait -WindowStyle Hidden
+  }
+ } finally {
+  if ($HaveRosLease) { $RosLease.ReleaseMutex() }
+  if ($RosLease) { $RosLease.Dispose() }
+ }
 }
