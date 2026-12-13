@@ -6,9 +6,20 @@ if (Test-Path -LiteralPath $SettingsPath) {
  foreach ($SettingProperty in $LoadedSettings.PSObject.Properties) { $FrogSettings[$SettingProperty.Name]=$SettingProperty.Value }
 }
 function Resolve-FrogGodot {
- if ($env:GODOT_BIN) { return $env:GODOT_BIN }
- if ($FrogSettings['godot']) { return $FrogSettings['godot'] }
- $FromPath=Get-Command godot4,godot -ErrorAction SilentlyContinue | Select-Object -First 1
+ $Configured=$FrogSettings['godot']
+ $Source=$SettingsPath
+ if ($env:GODOT_BIN) {
+  $Configured=$env:GODOT_BIN
+  $Source='GODOT_BIN'
+ }
+ if ($Configured) {
+  if (![IO.Path]::IsPathRooted($Configured)) { $Configured=Join-Path $FrogRoot $Configured }
+  if (!(Test-Path -LiteralPath $Configured -PathType Leaf)) {
+   throw "Godot executable not found at '$Configured' (configured by $Source). Update that path or run scripts/install_windows.ps1."
+  }
+  return (Get-Item -LiteralPath $Configured).FullName
+ }
+ $FromPath=Get-Command godot4,godot -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
  if ($FromPath) { return $FromPath.Source }
  throw 'Run scripts/install_windows.ps1 first, or set GODOT_BIN to your Godot 4.7+ executable.'
 }

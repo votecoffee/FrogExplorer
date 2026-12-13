@@ -13,7 +13,6 @@ $Bridge=$null
 $RosLease=$null
 $HaveRosLease=$false
 New-Item -ItemType Directory -Path "$FrogRoot\state" -Force | Out-Null
-if (!(Test-Path -LiteralPath $Godot)) { throw "Set GODOT_BIN to a Godot 4 executable." }
 if ($HostLan -and $JoinLan) { throw "Choose HostLan or JoinLan." }
 if (($HostLan -or $JoinLan) -and ($Smoke -or $SizeSmoke -or $TravelSmoke -or $RideSmoke)) { throw "Run acceptance checks without HostLan or JoinLan." }
 if ($LanPort -lt 1024 -or $LanPort -gt 65535) { throw "LanPort must be 1024-65535." }
