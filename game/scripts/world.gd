@@ -45,6 +45,7 @@ const WoodlandVegetation = preload("res://scripts/woodland_vegetation.gd")
 const WoodlandExpansion = preload("res://scripts/woodland_expansion.gd")
 const WoodlandLandforms = preload("res://scripts/woodland_landforms.gd")
 const WoodlandHabitats = preload("res://scripts/woodland_habitats.gd")
+const HabitatPopulation = preload("res://scripts/woodland_habitat_population.gd")
 const WoodlandCreek = preload("res://scripts/woodland_creek.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
@@ -120,6 +121,7 @@ var beach_plover: WoodlandPlover
 var frog_life: PondFrogLife
 var field_guide: FieldGuide
 var wildlife_habitats: WoodlandHabitats
+var habitat_population: HabitatPopulation
 var fungi: WoodlandFungi
 var land_fauna: WoodlandLandFauna
 var small_fauna: WoodlandSmallFauna
@@ -287,6 +289,15 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  _large_lake()
  expansion.add_aquatic_plants(_pond_shoreline,water_level_at)
  expansion.add_riparian_plants(water_level_at)
+ habitat_population = HabitatPopulation.new()
+ habitat_population.name = "HabitatWildlife"
+ habitat_population.habitats = wildlife_habitats
+ habitat_population.trail_distance = WoodlandExpansion.trail_distance
+ add_child(habitat_population)
+ expansion.add_habitat_plant_beds(habitat_population.populate(
+  _pond_shoreline,WoodlandExpansion.shoreline_at,WoodlandExpansion.LAKE_CENTER))
+ habitat_population.spawn_optional_models()
+ field_guide.add_animals(habitat_population.field_animals)
  _add_frog_clutches(expansion)
  _add_great_oak(expansion)
  visitors = WoodlandVisitors.new()
@@ -297,6 +308,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  visitors.dry_at = wildlife_ground_dry
  visitors.water_at = _wildlife_water_at
  visitors.lake_center = WoodlandExpansion.LAKE_CENTER
+ visitors.habitat_sites = habitat_population.animal_sites
  add_child(visitors)
  land_fauna = WoodlandLandFauna.new()
  land_fauna.name = "WoodlandLandFauna"
@@ -313,6 +325,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  small_fauna.shoreline_at = WoodlandExpansion.shoreline_at
  small_fauna.lake_center = WoodlandExpansion.LAKE_CENTER
  small_fauna.meadow_flowers = vegetation.meadow_flowers
+ small_fauna.habitat_sites = habitat_population.animal_sites
  add_child(small_fauna)
  edge_fauna = WoodlandEdgeFauna.new()
  edge_fauna.name = "WoodlandEdgeFauna"
@@ -321,6 +334,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  edge_fauna.shoreline_at = WoodlandExpansion.shoreline_at
  edge_fauna.water_at = water_level_at
  edge_fauna.lake_center = WoodlandExpansion.LAKE_CENTER
+ edge_fauna.habitat_sites = habitat_population.animal_sites
  add_child(edge_fauna)
  shore_gulls = WoodlandShoreGulls.new()
  shore_gulls.name = "WoodlandShoreGulls"

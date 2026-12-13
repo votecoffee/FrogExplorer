@@ -35,6 +35,31 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | `lake_ontario_shore` | A common loon dives offshore, ring-billed gulls fly over the beach shallows, and double-crested cormorants dry their wings on exposed rocks. Common terns patrol and plunge-dive on the lake side of Barrier Beach. | Add shoreline wildlife to the quiet beach reaches. [NYSDEC common tern profile](https://extapps.dec.ny.gov/docs/wildlife_pdf/sgcnbirds.pdf#page=54) |
 | `hardwood_forest` | Sugar maple, eastern hemlock, American beech, Christmas fern, eastern chipmunks and downy woodpeckers. | Place a fish-free seasonal pool in a shaded hollow, with a spring breeding route for spotted salamanders through adjacent forest cover. Pair toothwort with West Virginia white butterflies in mature woods. |
 
+## Plants and animals within each habitat
+
+The map samples the rendered ground and the active water level before planting.
+Emergent plants such as arrowhead and pickerelweed root in shallow shelves.
+Wild celery and coontail use deeper water, with their foliage kept below the
+surface. Marsh marigold, sensitive fern and dogwood use damp ground near the
+waterline. Butterfly weed and prairie grasses use dry rises. Plantings occur
+in small patches, with open swimming lanes and gaps along the trails.
+[Cornell Cooperative Extension aquatic plant guide](https://s3.amazonaws.com/assets.cce.cornell.edu/attachments/5879/A_Field_Guide_of_Aquatic_Macrophyte_Species...pdf)
+
+| Area | Encounters to look for |
+| --- | --- |
+| Pond marsh and meadow | Arrowhead, pickerelweed and marsh marigold at the pond edge. Butterfly weed and New England asters on dry meadow ground. |
+| Woodland Creek | Sensitive fern and red-osier dogwood on damp banks. Water striders use sheltered pools beside the current. |
+| Woodland Lake | Giant bur-reed in the shallows, wild celery farther under water, and dogwood just above it. Optional beaver and mink use the dry bank, while northern pike swim below the surface. |
+| Barrier Bay | Water striders skate on sheltered water. Muskrat patrols the flooded margin. Optional wood ducks dabble on a shelf near emergent plants, with wild celery and coontail beds farther in. |
+| Backshore Meadow and Dune Woodland | Cottontail patrols dry grass. Milkweed and asters thicken the meadow, with an optional grasshopper in a dry patch. Ants use the litter under the sheltered dunes. [New York Sea Grant dune wildlife](https://www.nyseagrant.org/glhabitat/dune/fauna.htm) |
+| Hardwood Forest and Adirondack Ridge | Ferns and wild ginger fill the forest understory. Ferns grow below the exposed ridge crest. Optional coyote roams inland on dry ground. [NYSDEC eastern coyote profile](https://dec.ny.gov/nature/animals-fish-plants/eastern-coyote) |
+| Barrier Beach, Quiet Shore, and open Lake Ontario | Beachgrass is concentrated on the upper sand. The plover feeding strip and open nearshore water have clear routes for the existing shorebirds. |
+
+Optional animals use reviewed [local models](ASSETS.md#install-optional-woodland-pond-wildlife-models)
+when installed. Their routes are checked during movement against the same
+water depth and habitat rules used to select their patrols. The map keeps
+its built-in plantings, insects, and animals available with the base game.
+
 ## Habitat titles and sound
 
 A habitat title appears for about three seconds after a short dwell across
@@ -105,7 +130,7 @@ With the Windows Godot executable and installed game path, run
 
 The smoke checks a flooded strip, a concave habitat boundary, translated
 terrain, and several complete patrol cycles in the real Woodland scene. It
-also checks the creek-to-lake transition and the two water strider patrols
+also checks the creek-to-lake transition and the three water strider patrols
 at different creek elevations. The meadow checks verify the dry-ground
 plantings, swale depth and species placement, Field Guide registration, and
 the monarch and bumble bee flights and flower stops. The ridge and shoreline

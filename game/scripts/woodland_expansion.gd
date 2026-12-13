@@ -1058,6 +1058,20 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable) -> void:
 static func _creek_bank_point(x: float, side: float) -> Vector2:
  return Vector2(x,Creek.center(x)+side*Creek.width(x))
 
+func add_habitat_plant_beds(layout: Dictionary) -> void:
+ var cover := Node3D.new()
+ cover.name = "HabitatPlantBeds"
+ add_child(cover)
+ var leaves := Plants.material()
+ leaves.set_shader_parameter("wind_strength",.067)
+ for region: StringName in layout:
+  var group := Node3D.new()
+  group.name = region
+  cover.add_child(group)
+  for species: StringName in layout[region]:
+   for batch in Plants.planting_batches(species,layout[region][species],leaves):
+    _batch(group,batch.label,batch.mesh,batch.poses,species)
+
 func add_riparian_plants(water_at: Callable) -> void:
  var band := Node3D.new()
  band.name = "RiparianPlants"

@@ -44,12 +44,16 @@ var swallowtails: Array[Dictionary] = []
 var salamanders: Array[Dictionary] = []
 var striders: Array[Dictionary] = []
 var seconds := 0.0
+var habitat_sites := {}
 
 func _ready() -> void:
  for angle in [2.79,.70]:
   _heron(angle)
  for angle in [2.50,1.22]:
   _muskrat(angle)
+ if habitat_sites.has(&"bay_muskrat"):
+  _muskrat(0.0)
+  muskrats.back().bay_home = habitat_sites[&"bay_muskrat"].center
  for home in SALAMANDER_HOMES:
   _salamander(home)
  var wing := Sprites.swallowtail_wing()
@@ -64,6 +68,10 @@ func _ready() -> void:
  for reach in [Vector2(23.8,.48),Vector2(31.35,-.48)]:
   var home := Vector2(reach.x,Creek.center(reach.x)+Creek.width(reach.x)*reach.y)
   _strider(home,.17,strider_texture)
+ for key in [&"bay_strider_west",&"bay_strider_south",&"creek_strider_pool"]:
+  if habitat_sites.has(key):
+   var site: Dictionary = habitat_sites[key]
+   _strider(site.center,float(site.radius)*.81,strider_texture)
  _process(0.0)
 
 func _heron(angle: float) -> void:
@@ -637,9 +645,16 @@ func _swim_muskrats(delta: float) -> void:
   var start_dive := smoothstep(.13,.60,age)
   var submerged := start_dive*(1.0-smoothstep(1.35,2.44,age))
   var inward := (lake_center-point).normalized()
+  if actor.has("bay_home"):
+   var center: Vector2 = actor.bay_home
+   var loop := time*.48
+   point = center+Vector2(cos(loop)*.59,sin(loop)*.39)
+   next = center+Vector2(cos(loop+.06)*.59,sin(loop+.06)*.39)
+   inward = (center-point).normalized()
   var facing := (next-point).normalized().lerp(inward,.81*submerged)
-  point += inward*MUSKRAT_DIVE_TRAVEL*submerged
-  var depth := .002+.012*sin(time*3.7)-.43*submerged
+  point += inward*(.38 if actor.has("bay_home") else MUSKRAT_DIVE_TRAVEL)*submerged
+  var surface: float = water_at.call(point)
+  var depth := (surface if is_finite(surface) else 0.0)+.002+.012*sin(time*3.7)-.43*submerged
   if submerged>0.0:
    var bed: Transform3D = terrain_at.call(point)
    depth = maxf(depth,bed.origin.y+.12)

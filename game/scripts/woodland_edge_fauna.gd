@@ -16,12 +16,15 @@ var deer: Array[Dictionary] = []
 var rabbits: Array[Dictionary] = []
 var kingfishers: Array[Dictionary] = []
 var seconds := 0.0
+var habitat_sites := {}
 
 func _ready() -> void:
  _doe(Vector2(16.9,-11.8),1.0)
  _doe(Vector2(32.6,-6.6),.86)
  for patch: Vector2 in [Vector2(4.4,3.99),Vector2(-4.35,3.61),Vector2(15.6,-2.13),Vector2(33.4,-9.6)]:
   _cottontail(patch)
+ if habitat_sites.has(&"backshore_rabbit"):
+  _cottontail(habitat_sites[&"backshore_rabbit"].center)
  _kingfisher(Vector2(.51,-3.37),Vector2(.4,-1.22),false)
  var edge: Vector2 = shoreline_at.call(2.78)
  var bank := (edge-lake_center).normalized()

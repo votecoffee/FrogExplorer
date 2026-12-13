@@ -531,8 +531,8 @@ func check_expanded_woodland(game) -> void:
  check_waterfowl_flocks(game,wildlife)
  check_waterfowl_feeding(game,wildlife)
  var visitors := pond.visitors
- check(visitors.herons.size()==2 and visitors.muskrats.size()==2 and visitors.salamanders.size()==3
-  and visitors.swallowtails.size()==4 and visitors.striders.size()==10
+ check(visitors.herons.size()==2 and visitors.muskrats.size()==3 and visitors.salamanders.size()==3
+  and visitors.swallowtails.size()==4 and visitors.striders.size()==13
   and visitors.find_children("*","CollisionObject3D",true,false).is_empty(),
   "The woodland adds five ambient wildlife types without blocking frog movement")
  var marsh_ready := true
@@ -629,7 +629,7 @@ func sample_wildlife_frog(game, point: Vector3) -> void:
 
 func check_western_ny_wildlife(game, wildlife: Node3D) -> void:
  var world: WoodlandWorld = game.woodland
- check(wildlife.deer.size()==2 and wildlife.rabbits.size()==4 and wildlife.kingfishers.size()==2
+ check(wildlife.deer.size()==2 and wildlife.rabbits.size()==5 and wildlife.kingfishers.size()==2
   and wildlife.find_children("*","CollisionObject3D",true,false).is_empty(),
   "White-tailed deer, eastern cottontails and belted kingfishers inhabit the woodland")
  var saved_time: float = wildlife.seconds
@@ -1985,7 +1985,7 @@ func check_woodland_fauna(pond: WoodlandWorld) -> void:
  var land := pond.land_fauna
  var small := pond.small_fauna
  check(land.opossums.size()==2 and land.chipmunks.size()==4 and land.snakes.size()==2 and land.woodpeckers.size()==2
-  and small.crickets.size()==7 and small.water_bugs.size()==4 and small.ants.size()==14
+  and small.crickets.size()==7 and small.water_bugs.size()==4 and small.ants.size()==28
   and small.pillbugs.size()==6 and small.worms.size()==4 and small.moths.size()==4 and small.butterflies.size()==5 and small.shore_beetles.size()==3,
   "The woodland spawns the regional insects, invertebrates and land animals")
  var habitats := true
@@ -2245,10 +2245,10 @@ func run(game):
  check(is_instance_valid(game.woodland.pond_reflection),"Returning home rebuilds the pond reflection")
  check(game.woodland.travel_bounds.size==Vector2(420,420) and is_instance_valid(game.woodland.lake_material)
   and game.woodland.has_node("GreatOak"),"Returning home restores the large lake and Great Oak")
- check(is_instance_valid(game.woodland.visitors) and game.woodland.visitors.striders.size()==10,
+ check(is_instance_valid(game.woodland.visitors) and game.woodland.visitors.striders.size()==13,
   "Returning home restores the woodland visitors and their sprite animations")
  check(is_instance_valid(game.woodland.land_fauna) and is_instance_valid(game.woodland.small_fauna)
-  and game.woodland.land_fauna.snakes.size()==2 and game.woodland.small_fauna.ants.size()==14,
+  and game.woodland.land_fauna.snakes.size()==2 and game.woodland.small_fauna.ants.size()==28,
   "Returning home restores the new animals and insects")
  check(game.pond_ambience_active and (game.ambience.stream == null or not game.ambience.stream_paused) and p.species==4 and p.flies_caught==7,"Returning home restores ambience and preserves the chosen frog and score")
  check(t.history.back()=="home_woodland_pond" and t.history.has("helsinki_senate_square"),"Travel history records successful arrivals")

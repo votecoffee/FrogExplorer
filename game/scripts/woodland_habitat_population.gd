@@ -1,0 +1,184 @@
+extends Node3D
+## Woodland sites, plant beds and small patrols follow the actual terrain and water.
+const Plants = preload("res://scripts/woodland_plants.gd")
+const Habitats = preload("res://scripts/woodland_habitats.gd")
+const Landforms = preload("res://scripts/woodland_landforms.gd")
+const Creek = preload("res://scripts/woodland_creek.gd")
+const Models = preload("res://scripts/woodland_downloaded_model.gd")
+const NPC = preload("res://animals/woodland_npc.tscn")
+const GOLDEN_ANGLE := 2.399963
+
+enum Medium { DRY, BANK, WATER }
+
+var habitats: Habitats
+var trail_distance: Callable
+var plant_beds: Array[Dictionary] = []
+var animal_sites := {}
+var optional_actors := {}
+var field_animals: Array[Dictionary] = []
+var _rng := RandomNumberGenerator.new()
+
+func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2) -> Dictionary:
+ _rng.seed = 813071
+ var bay := Landforms.BAY_CENTER
+ var shoreline := [
+  # Habitat, species, seed, spread, medium, elevation or depth band, and count.
+  [&"pond_marsh",Plants.ARROWHEAD,pond_edge.call(.86),Vector2(.93,.73),Medium.WATER,Vector2(.075,.22),17],
+  [&"pond_marsh",Plants.PICKEREL,Vector2(.24,-2.16),Vector2(1.25,.85),Medium.WATER,Vector2(.14,.32),15],
+  [&"pond_marsh",Plants.MARIGOLD,pond_edge.call(2.74),Vector2(.84,.62),Medium.BANK,Vector2(.02,.24),11],
+  [&"pond_meadow",Plants.BUTTERFLY_WEED,Vector2(2.55,6.54),Vector2(1.22,.70),Medium.DRY,Vector2(.11,1.30),16],
+  [&"pond_meadow",Plants.ASTER,Vector2(-3.05,6.55),Vector2(.99,.59),Medium.DRY,Vector2(.03,.62),13],
+  [&"woodland_creek",Plants.SENSITIVE_FERN,Vector2(26.92,-4.68),Vector2(1.22,.79),Medium.BANK,Vector2(.055,.40),15],
+  [&"woodland_creek",Plants.DOGWOOD,_creek_side(29.6,1.20),Vector2(1.55,.65),Medium.BANK,Vector2(.10,.55),9],
+  [&"woodland_lakeshore",Plants.BUR_REED,lake_center.lerp(lake_edge.call(2.31),.98),Vector2(2.4,1.2),Medium.WATER,Vector2(.12,.35),20],
+  [&"woodland_lakeshore",Plants.CELERY,lake_center.lerp(lake_edge.call(2.31),.91),Vector2(2.25,1.30),Medium.WATER,Vector2(.44,1.28),24],
+  [&"woodland_lakeshore",Plants.DOGWOOD,lake_center.lerp(lake_edge.call(-1.88),1.03),Vector2(1.7,.95),Medium.BANK,Vector2(.10,.56),10],
+  [&"ontario_barrier_bay",Plants.ARROWHEAD,bay+Vector2(-28.7,6.7),Vector2(2.9,1.6),Medium.WATER,Vector2(.07,.24),22],
+  [&"ontario_barrier_bay",Plants.PICKEREL,bay+Vector2(-23.5,12.5),Vector2(2.5,2.1),Medium.WATER,Vector2(.14,.36),22],
+  [&"ontario_barrier_bay",Plants.CELERY,bay+Vector2(-22.2,9.3),Vector2(3.1,2.95),Medium.WATER,Vector2(.50,1.37),26],
+  [&"ontario_barrier_bay",Plants.COONTAIL,bay+Vector2(-19.6,9.4),Vector2(3.2,2.85),Medium.WATER,Vector2(.72,1.78),23],
+  [&"ontario_backshore_meadow",Plants.COMMON_MILKWEED,Vector2(112.8,18.9),Vector2(1.45,1.0),Medium.DRY,Vector2(.18,2.3),18],
+  [&"ontario_backshore_meadow",Plants.ASTER,Vector2(118.1,20.6),Vector2(1.65,1.15),Medium.DRY,Vector2(.02,.95),22],
+  [&"ontario_barrier_beach",Plants.BEACHGRASS,Vector2(162.68,-16.04),Vector2(2.6,1.05),Medium.DRY,Vector2(.27,1.80),11],
+  [&"ontario_dune_woodland",Plants.BLUEBERRY,_coast_at(122.0,9.70),Vector2(2.7,1.25),Medium.DRY,Vector2(.28,3.5),22],
+  [&"ontario_dune_woodland",Plants.BLUEBERRY,_coast_at(198.4,9.30),Vector2(2.7,1.32),Medium.DRY,Vector2(.28,3.5),19],
+  [&"adirondack_ridge",Plants.FERN,Vector2(-133.2,-145.6),Vector2(2.75,2.0),Medium.DRY,Vector2(2.5,17.0),18],
+  [&"hardwood_forest",Plants.GINGER,Vector2(-9.0,-7.2),Vector2(1.6,1.28),Medium.DRY,Vector2(.10,2.8),20],
+  [&"hardwood_forest",Plants.FERN,Vector2(17.6,-13.2),Vector2(2.15,1.3),Medium.DRY,Vector2(.16,2.8),19],
+ ]
+ var layout := {}
+ for plot in shoreline:
+  _plant_plot(plot,layout)
+ _site(&"bay_strider_west",&"ontario_barrier_bay",bay+Vector2(-27.1,8.0),3.2,.33,Medium.WATER,Vector2(.04,.46))
+ _site(&"bay_strider_south",&"ontario_barrier_bay",bay+Vector2(-11.5,16.3),3.1,.38,Medium.WATER,Vector2(.04,.54))
+ _site(&"creek_strider_pool",&"woodland_creek",_creek_side(27.65,.39),1.9,.19,Medium.WATER,Vector2(.04,.40))
+ _site(&"bay_muskrat",&"ontario_barrier_bay",bay+Vector2(-24.5,8.9),4.3,1.04,Medium.WATER,Vector2(.32,1.67))
+ _site(&"backshore_rabbit",&"ontario_backshore_meadow",Vector2(110.4,22.1),4.2,1.16,Medium.DRY,Vector2(.14,2.7))
+ _site(&"dune_ant_west",&"ontario_dune_woodland",_coast_at(124.3,9.8),2.6,.70,Medium.DRY,Vector2(.30,3.8))
+ _site(&"dune_ant_east",&"ontario_dune_woodland",_coast_at(196.7,9.2),2.6,.70,Medium.DRY,Vector2(.30,3.8))
+ _site(&"wood-duck",&"ontario_barrier_bay",bay+Vector2(-15.5,10.1),6.6,1.75,Medium.WATER,Vector2(.22,1.08))
+ _site(&"north-american-beaver",&"woodland_lakeshore",lake_center.lerp(lake_edge.call(-1.02),1.05),
+  5.0,0.0,Medium.BANK,Vector2(.065,.46))
+ _site(&"american-mink",&"woodland_lakeshore",lake_center.lerp(lake_edge.call(2.58),1.03),
+  5.0,.57,Medium.BANK,Vector2(.06,.61))
+ _site(&"northern-pike",&"woodland_lakeshore",lake_center.lerp(lake_edge.call(1.10),.81),
+  7.0,1.75,Medium.WATER,Vector2(.68,3.7))
+ _site(&"green-grasshopper",&"ontario_backshore_meadow",Vector2(112.1,18.25),3.0,.46,Medium.DRY,Vector2(.10,2.6))
+ _site(&"wild-coyote",&"hardwood_forest",Vector2(18.8,-16.0),6.8,3.5,Medium.DRY,Vector2(.30,3.6))
+ return layout
+
+static func _creek_side(x: float, bank_offset: float) -> Vector2:
+ return Vector2(x,Creek.center(x)+Creek.width(x)*bank_offset)
+
+static func _coast_at(x: float, sand_offset: float) -> Vector2:
+ return Vector2(x,Landforms.open_shore_z(x)+sand_offset)
+
+func _plant_plot(plot: Array, layout: Dictionary) -> void:
+ var region: StringName = plot[0]
+ var species: StringName = plot[1]
+ var center: Vector2 = plot[2]
+ var spread: Vector2 = plot[3]
+ var medium: int = plot[4]
+ var band: Vector2 = plot[5]
+ var count: int = plot[6]
+ var planting: Array[Transform3D] = []
+ var separation := .30 if species==Plants.DOGWOOD else .14
+ var azimuth := _rng.randf_range(0.0,TAU)
+ for index in 116:
+  var radial := Vector2.from_angle(azimuth+GOLDEN_ANGLE*index)*sqrt((float(index)+.2)/116.0)
+  var point := center+radial*spread
+  if medium!=Medium.WATER and (trail_distance.call(point)<.85 or Landforms.trail_cover(point)>.45):
+   continue
+  var support := contact(point,region,medium,band)
+  if support.origin==Vector3.INF:continue
+  if planting.any(func(pose: Transform3D) -> bool: return pose.origin.distance_squared_to(support.origin)<separation*separation):
+   continue
+  var size := _rng.randf_range(.68,1.16)
+  var pose := Plants.planting_pose(support,_rng.randf_range(0.0,TAU),size,.012)
+  if species in Plants.SUBMERGED_HEIGHTS:
+   var depth: float = habitats.water_at.call(point)-support.origin.y
+   var lift := Plants.COONTAIL_BED_CLEARANCE if species==Plants.COONTAIL else 0.0
+   pose.origin.y += lift
+   var height := minf(size,(depth-lift-.10)/float(Plants.SUBMERGED_HEIGHTS[species]))
+   pose.basis.y = Vector3.UP*height
+  planting.append(pose)
+  if planting.size()>=count:break
+ if planting.is_empty():return
+ if not layout.has(region):layout[region] = {}
+ if not layout[region].has(species):layout[region][species] = []
+ layout[region][species].append_array(planting)
+ plant_beds.append({"region":region,"species":species,"medium":medium,"band":band,"plants":planting})
+
+func contact(point: Vector2, region: StringName, medium: int, band: Vector2) -> Transform3D:
+ if habitats.region_at(point)!=region:return Transform3D(Basis.IDENTITY,Vector3.INF)
+ var support: Transform3D = habitats.terrain_at.call(point)
+ if support.basis.y.y<(.63 if medium==Medium.WATER else .76):return Transform3D(Basis.IDENTITY,Vector3.INF)
+ var level: float = habitats.water_at.call(point)
+ var height := support.origin.y
+ if medium==Medium.WATER:
+  if not is_finite(level):return Transform3D(Basis.IDENTITY,Vector3.INF)
+  height = level-support.origin.y
+ else:
+  if is_finite(level):return Transform3D(Basis.IDENTITY,Vector3.INF)
+  if medium==Medium.BANK:
+   level = _nearby_water(point)
+   if not is_finite(level):return Transform3D(Basis.IDENTITY,Vector3.INF)
+   height -= level
+ if height<band.x or height>band.y:return Transform3D(Basis.IDENTITY,Vector3.INF)
+ return support
+
+func _nearby_water(point: Vector2) -> float:
+ for reach: float in [.38,.76,1.14,1.52]:
+  for ray in 8:
+   var offset := Vector2.from_angle(ray*TAU/8.0)*reach
+   var level: float = habitats.water_at.call(point+offset)
+   if is_finite(level):return level
+ return -INF
+
+func _site(key: StringName, region: StringName, seed: Vector2, search: float,
+            radius: float, medium: int, band: Vector2) -> void:
+ for index in 128:
+  var offset := Vector2.from_angle(GOLDEN_ANGLE*index)*search*sqrt(float(index)/128.0)
+  var center := seed+offset
+  if contact(center,region,medium,band).origin==Vector3.INF:continue
+  if radius>0.0 and not _patrol_fits(center,radius,region,medium,band):continue
+  animal_sites[key] = {"center":center,"region":region,"radius":radius,"medium":medium,"band":band}
+  return
+
+func _patrol_fits(center: Vector2, radius: float, region: StringName, medium: int, band: Vector2) -> bool:
+ for ring: float in [.52,1.0]:
+  for axis in 12:
+   var point := center+Vector2.from_angle(axis*TAU/12.0)*radius*ring
+   if contact(point,region,medium,band).origin==Vector3.INF:return false
+ return true
+
+func spawn_optional_models() -> void:
+ for source: String in ["wood-duck","north-american-beaver","american-mink","northern-pike",
+                        "green-grasshopper","wild-coyote"]:
+  var key := StringName(source)
+  if not animal_sites.has(key) or not ResourceLoader.exists(Models.DIRECTORY+source+".glb","PackedScene"):
+   continue
+  var site: Dictionary = animal_sites[key]
+  var at: Transform3D = habitats.terrain_at.call(site.center)
+  var animal = NPC.instantiate()
+  animal.name = source.to_pascal_case()
+  animal.species = source
+  animal.roam_radius = site.radius
+  animal.position = at.origin
+  animal.ground_at = _ground_for.bind(site)
+  add_child(animal)
+  var entry: Dictionary = animal.field_subject()
+  if entry.is_empty():
+   animal.queue_free()
+   continue
+  entry.node.set_meta("habitat_id",site.region)
+  optional_actors[key] = animal
+  field_animals.append(entry)
+
+func _ground_for(world_point: Vector3, site: Dictionary) -> Dictionary:
+ var local := to_local(world_point)
+ var point := Vector2(local.x,local.z)
+ if point.distance_squared_to(site.center)>pow(float(site.radius)+.045,2.0):return {}
+ var support := contact(point,site.region,site.medium,site.band)
+ if support.origin==Vector3.INF:return {}
+ return {"position":to_global(support.origin),"normal":global_basis*support.basis.y}
