@@ -66,6 +66,23 @@ void fragment() {
   float texel_span = dot(fwidth(UV), vec2(textureSize(crown_leaves, 0)));
   cutoff = mix(0.39, 0.15, smoothstep(2.0, 8.0, texel_span));
   leaf_detail = 0.64 + 0.17 * tissue;
+ } else if (UV2.y <= -4.0) {
+  // Blue flag falls have a white throat with a yellow guide and violet veins.
+  float along = clamp(-4.0 - UV2.y, 0.0, 1.0);
+  float spread = abs(2.0 * UV2.x - 1.0);
+  float throat = smoothstep(0.09, 0.35, along) * (1.0 - smoothstep(0.51, 0.75, along))
+   * (1.0 - smoothstep(0.60, 0.98, spread));
+  float guide = smoothstep(0.16, 0.36, along) * (1.0 - smoothstep(0.51, 0.66, along))
+   * (1.0 - smoothstep(0.13, 0.29, spread));
+  float veins = spread * (6.4 + 2.85 * along) - 0.61 * sin(along * 3.0 + spread);
+  float feather = fwidth(veins);
+  float lines = (1.0 - smoothstep(0.055, 0.13 + 0.28 * feather, abs(fract(veins) - 0.5)))
+   * (1.0 - smoothstep(0.36, 0.72, feather)) * smoothstep(0.13, 0.35, along);
+  vec3 violet = tone;
+  tone = mix(tone, vec3(0.91, 0.85, 0.93), throat * 0.94);
+  tone = mix(tone, vec3(1.0, 0.74, 0.19), guide * 0.90);
+  tone = mix(tone, violet * 0.56, lines * (0.20 + 0.54 * throat) * (1.0 - 0.70 * guide));
+  leaf_detail = 0.47;
  } else if (UV2.y >= 0.0) {
   float signed_spread = UV2.x - 0.5;
   float spread = abs(signed_spread);

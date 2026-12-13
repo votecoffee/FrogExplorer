@@ -12,6 +12,14 @@
   waterline. Bands of scouring rush occupy the damp bank while flowering
   American water-willow grows in the shallows beside it and in lake coves.
   Aquatic patches in the pond and lake vary in size from center to edge.
+- By the pond, northern blue flag has veined, yellow-marked falls above fans
+  of sword-shaped leaves. Marsh marigold has scalloped kidney-shaped foliage
+  and small golden cups. Cardinal flower carries red two-lipped blossoms,
+  while pickerelweed raises violet-blue spikes above broad, heart-based leaves.
+  [Blue flag](https://www.paenflowered.org/apgii/asparagales/iridaceae/iris/iris-versicolor) ·
+  [Marsh marigold](https://research.fs.usda.gov/download/treesearch/30420.pdf#page=53) ·
+  [Cardinal flower](https://mdc.mo.gov/discover-nature/field-guide/cardinal-flower) ·
+  [Pickerelweed](https://www.dnr.state.mn.us/minnaqua/speciesprofile/pickerelweed.html)
 - Moss cushions follow the soil around roots and fallen logs. Bark flakes,
   branches, acorns, and pine cones sit among the leaf litter. Creek debris
   gathers in short strips above the water at bends.

@@ -46,7 +46,7 @@ const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAI
 const AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
-const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,MAYAPPLE,TRILLIUM,JEWELWEED,DOGWOOD]+MEADOW_SPECIES+[BEACHGRASS]
+const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,JEWELWEED,DOGWOOD]+MEADOW_SPECIES+[BEACHGRASS]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -64,6 +64,14 @@ const DUCKWEED_PATCH_RADIUS := .145
 # The fronds clear the shallow wave mesh. Their root tips hang below it.
 const DUCKWEED_FROND_HEIGHT := .014
 const SOIL_TONE := Color(.165,.115,.073)
+const CARDINAL_LEAF := [
+ Vector2(0,0),Vector2(.40,.12),Vector2(.61,.21),Vector2(.56,.26),Vector2(.93,.34),
+ Vector2(.82,.38),Vector2(1.0,.45),Vector2(.86,.49),Vector2(.92,.57),Vector2(.71,.59),
+ Vector2(.73,.67),Vector2(.49,.69),Vector2(.54,.76),Vector2(.29,.80),Vector2(.29,.87),Vector2(0,1),
+ Vector2(-.23,.87),Vector2(-.30,.80),Vector2(-.39,.77),Vector2(-.47,.69),Vector2(-.62,.66),
+ Vector2(-.64,.59),Vector2(-.80,.56),Vector2(-.84,.48),Vector2(-.96,.45),Vector2(-.84,.38),
+ Vector2(-.91,.33),Vector2(-.61,.26),Vector2(-.64,.21),Vector2(-.38,.12)
+]
 const FERN_PINNA := [
  Vector2(0,0),Vector2(-.66,.16),Vector2(-.94,.38),Vector2(-.86,.59),
  Vector2(-.49,.83),Vector2(0,1),Vector2(.43,.81),Vector2(.71,.55),
@@ -176,7 +184,8 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   DRY_SEDGE: _dry_sedge(surface,rng)
   MAYAPPLE: _mayapple(surface,rng,variant)
   MARIGOLD: _marigold(surface,rng)
-  CARDINAL,PICKEREL: _flower_spikes(surface,rng,species)
+  CARDINAL: _cardinal(surface,rng)
+  PICKEREL: _pickerelweed(surface,rng)
   TRILLIUM: _trillium(surface,rng,variant)
   GINGER: _wild_ginger(surface,rng)
   SENSITIVE_FERN: _sensitive_fern(surface,rng)
@@ -400,20 +409,82 @@ static func _cattail(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
 
 static func _iris(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
  Forms.plant_roots(surface,Vector3.DOWN*.008,.039,.165,7,43,SOIL_TONE)
- for blade in 9:
-  var angle := float(blade%2)*PI+(blade/2)*.18
-  var direction := _radial(angle)
-  _blade(surface,direction,Vector3.ZERO,rng.randf_range(.23,.57),rng.randf_range(.12,.28),.032,Color(.22,.37,.19),false)
+ var phase := rng.randf_range(0,TAU)
+ var axis := _radial(phase)
+ for fan in 2:
+  var base := axis*float(fan)*.079
+  var side := axis.rotated(Vector3.UP,.46*fan)
+  for blade in 6:
+   var reach := (blade-2.6)*rng.randf_range(.055,.080)
+   var height := rng.randf_range(.43,.63)-.31*absf(reach)
+   var tint := Color("#537854").lerp(Color("#688765"),rng.randf())
+   _iris_blade(surface,base+side*((blade-2.6)*.004),side,height,reach,tint)
  for stem in 2:
-  var tip := Vector3(.13*stem,.52+stem*.17,.065*stem)
-  Forms.tube(surface,[Vector3.ZERO,tip*.55,tip],[.012,.009,.006],Color(.21,.34,.15),5)
-  for petal in 3:
-   var direction := _radial(petal*TAU/3+.38*stem)
-   var across := Vector3(-direction.z,0,direction.x)
-   _ribbon(surface,[tip,tip+direction*.047+Vector3.UP*.020,tip+direction*.088+Vector3.UP*.002,tip+direction*.115-Vector3.UP*.036],
-    .027,across,Color(.295,.24,.61),false,false)
-   Forms.leaflet(surface,tip+direction*.018,tip+direction*.057+Vector3.UP*.006,across,.010,.005,Color(.75,.69,.28))
-   Forms.leaflet(surface,tip,tip+direction.rotated(Vector3.UP,1.05)*.039+Vector3.UP*.068,across,.024,.005,Color(.44,.40,.76))
+  var base := axis*stem*.079
+  var tip := base+axis*(.033+stem*.044)+Vector3.UP*rng.randf_range(.59,.73)
+  var branch := base.lerp(tip,.87)
+  var leaf_green := Color("#587b4d")
+  Forms.tube(surface,[base-Vector3.UP*.013,base.lerp(tip,.54),branch,tip],[.0060,.0050,.0037,.0027],leaf_green,6)
+  _iris_bloom(surface,tip,phase+stem*1.21,rng.randf_range(.86,1.06))
+  var bud_direction := _radial(phase+.92+stem*2.8)
+  var bud := branch+bud_direction*.041+Vector3.UP*.036
+  Forms.tube(surface,[branch,branch.lerp(bud,.46),bud],[.0031,.0028,.0016],leaf_green,5)
+  var end := bud+bud_direction*.021+Vector3.UP*.027
+  _rounded_lobe(surface,bud-Vector3.UP*.009,end,bud_direction.cross(Vector3.UP)*.008,Vector3.UP*.002,leaf_green)
+  Forms.tube(surface,[bud,bud.lerp(end,.46),end],[.0044,.0060,.0007],Color("#8175b2"),7)
+
+static func _iris_blade(surface: SurfaceTool, base: Vector3, axis: Vector3, height: float,
+                        reach: float, green: Color) -> void:
+ var previous := PackedVector3Array([base-axis*.003,base,base+axis*.003])
+ var fold := axis.cross(Vector3.UP)
+ for row in range(1,10):
+  var t := row/9.0
+  var middle := base+Vector3.UP*height*sin(t*1.67)+axis*reach*t*t
+  var width := .0125*lerpf(.40,1.0,smoothstep(0.0,.20,t))*(1.0-.98*pow(t,3.1))
+  var current := PackedVector3Array([middle-axis*width,middle+fold*width*.24,middle+axis*width])
+  for side in 2:
+   var tone := green.lightened(.095 if side==0 else -.083)
+   Forms.triangle(surface,previous[side],current[side],previous[side+1],tone)
+   Forms.triangle(surface,previous[side+1],current[side],current[side+1],tone)
+  previous = current
+
+static func _iris_bloom(surface: SurfaceTool, receptacle: Vector3, phase: float, scale: float) -> void:
+ for part in 3:
+  var facing := _radial(phase+part*TAU/3.0)
+  _iris_tepal(surface,receptacle,facing,scale,Color("#6551ad").lightened(.09*sin(part*2.7+phase)),true)
+  # Above each fall is the pale style arm. The upright standards alternate with the falls.
+  _rounded_lobe(surface,receptacle+Vector3.UP*.001,receptacle+(facing*.027+Vector3.UP*.014)*scale,
+   facing.cross(Vector3.UP)*.0060*scale,Vector3.UP*.003*scale,Color("#b5a2d6"))
+  var inner := facing.rotated(Vector3.UP,TAU/6.0)
+  _iris_tepal(surface,receptacle,inner,scale,Color("#8673c6"),false)
+
+static func _iris_tepal(surface: SurfaceTool, base: Vector3, facing: Vector3, scale: float,
+                        tone: Color, fall: bool) -> void:
+ var across := facing.cross(Vector3.UP)
+ var points: Array[PackedVector3Array] = []
+ for row in 13:
+  var t := row/12.0
+  var forward := .053*t if fall else .036*pow(t,1.45)
+  var rise := .009*sin(PI*t)-.022*smoothstep(.54,1.0,t) if fall else .034*sin(t*1.66)
+  var center := base+(facing*forward+Vector3.UP*rise)*scale
+  var spread := scale*(.0165 if fall else .0118)*(.05+.95*pow(sin(PI*pow(t,1.78)),.42))
+  var rail := PackedVector3Array()
+  for col in 5:
+   var u := col/2.0-1.0
+   var ruffle := absf(u)*absf(u)*t*(.0029*sin(t*26.0+u*4.0)+.005*t)
+   rail.append(center+across*u*spread+Vector3.UP*ruffle*scale)
+  points.append(rail)
+ for row in 12:
+  # Only the falls use the petal markings in the foliage material.
+  var v0 := -4.0-row/12.0 if fall else -1.0
+  var v1 := -4.0-(row+1)/12.0 if fall else -1.0
+  for col in 4:
+   var u0 := col*.25
+   var u1 := (col+1)*.25
+   Forms.leaf_triangle(surface,points[row][col],points[row+1][col],points[row][col+1],
+    Vector2(u0,v0),Vector2(u0,v1),Vector2(u1,v0),tone)
+   Forms.leaf_triangle(surface,points[row][col+1],points[row+1][col],points[row+1][col+1],
+    Vector2(u1,v0),Vector2(u0,v1),Vector2(u1,v1),tone)
 
 static func _blade(surface: SurfaceTool, direction: Vector3, base: Vector3, height: float, length: float,
                    width: float, tone: Color, droop: bool) -> void:
@@ -478,53 +549,155 @@ static func _mayapple_blade(surface: SurfaceTool, crown: Vector3, span: float, l
 
 static func _marigold(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
  Forms.plant_roots(surface,Vector3.ZERO,.024,.112,6,47,SOIL_TONE)
- for index in 6:
-  var heading := _radial(index*2.4)
-  var fork := heading*.090+Vector3.UP*.12
-  var leaf := fork+heading*.12+Vector3.UP*.070
-  var flower := fork+heading*.065+Vector3.UP*rng.randf_range(.12,.25)
-  Forms.tube(surface,[Vector3.DOWN*.012,fork,flower],[.012,.008,.0035],Color("#547137"),5)
-  _heart_leaf(surface,leaf,heading,.075,Color("#366b2b"))
-  if index<4:
-   _bloom(surface,flower,.043,Color("#edbd28"),5)
+ var phase := rng.randf_range(0,TAU)
+ var stem_tone := Color("#66823c")
+ for index in 8:
+  var heading := _radial(phase+index*2.399963)
+  var joint := heading*rng.randf_range(.047,.135)+Vector3.UP*rng.randf_range(.068,.142)
+  var base := heading*.011-Vector3.UP*.013
+  Forms.tube(surface,[base,base.lerp(joint,.52)+Vector3.UP*.024,joint],[.0036,.0032,.0021],stem_tone,6)
+  _marigold_leaf(surface,joint,heading,rng.randf_range(.058,.117),Color("#4a762f").lightened(.12*rng.randf()))
+ for index in rng.randi_range(4,6):
+  var heading := _radial(phase+.73+index*2.399963)
+  var fork := heading*.039+Vector3.UP*rng.randf_range(.103,.171)
+  var crown := fork+heading*rng.randf_range(.017,.084)+Vector3.UP*rng.randf_range(.047,.135)
+  Forms.tube(surface,[heading*.012-Vector3.UP*.014,fork,crown],[.0043,.0035,.0020],stem_tone,6)
+  if index%2==0:
+   var joint := fork+heading*.033+Vector3.UP*.028
+   Forms.tube(surface,[fork,joint],[.0029,.0016],stem_tone,5)
+   _marigold_leaf(surface,joint,heading,.042,Color("#588039"))
+  _marigold_bloom(surface,crown,rng.randf_range(.015,.020),phase+index*.7,rng.randi_range(5,7))
 
-static func _flower_spikes(surface: SurfaceTool, rng: RandomNumberGenerator, species: StringName) -> void:
- var pickerel := species==PICKEREL
- var green := Color("#42682b") if pickerel else Color("#354d29")
- var flower := Color("#9878da") if pickerel else Color("#dc282b")
+static func _marigold_leaf(surface: SurfaceTool, joint: Vector3, heading: Vector3,
+                           width: float, green: Color) -> void:
+ var across := heading.cross(Vector3.UP)
+ var origin := joint-(heading*.18+Vector3.UP*.059)*width
+ var rim := PackedVector3Array()
+ var uvs := PackedVector2Array()
+ for index in 32:
+  var angle := index*TAU/32.0
+  var notch := .39*pow(maxf(0.0,-cos(angle)),18.0)
+  var outline := 1.0+.038*cos(14.0*angle)
+  var xy := Vector2(.55*sin(angle)*outline,.13+.46*cos(angle)*outline+notch)
+  rim.append(origin+(across*xy.x+heading*xy.y+Vector3.UP*(.096*cos(angle)-.053*absf(sin(angle))))*width)
+  uvs.append(Vector2(.5+xy.x*.81,clampf((xy.y+.2)/.84,0.0,1.0)))
+ for index in rim.size():
+  var next := (index+1)%rim.size()
+  Forms.leaf_triangle(surface,joint,rim[index],rim[next],Vector2(.5,.41),uvs[index],uvs[next],green)
+
+static func _marigold_bloom(surface: SurfaceTool, crown: Vector3, size: float, phase: float, sepals: int) -> void:
+ for index in sepals:
+  var outward := _radial(phase+index*TAU/sepals)
+  var tip := crown+(outward*(1.0+.085*sin(index*4.1+phase))+Vector3.UP*.18)*size
+  _rounded_lobe(surface,crown,tip,outward.cross(Vector3.UP)*size*.35,
+   Vector3.DOWN*size*.13,Color("#ffd62b").lightened(.09*sin(index*3.5+phase)))
+ Forms.cluster(surface,crown+Vector3.UP*size*.13,Vector3(.21,.19,.21)*size,phase,Color("#c2aa39"),7,4)
+ for index in 28:
+  var axis := _radial(phase+index*2.399963)
+  var ring := sqrt((index+.5)/28.0)*size
+  var base := crown+axis*ring*.26
+  var tip := crown+axis*ring*.51+Vector3.UP*size*(.25+.10*sin(index*2.1))
+  Forms.tube(surface,[base,base.lerp(tip,.84),tip],[.00037,.00075,.00049],Color("#eeb332"),4,1.0,0.0)
+
+static func _cardinal(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
  Forms.plant_roots(surface,Vector3.DOWN*.008,.029,.17,6,83,SOIL_TONE)
- for stem in 3:
-  var heading := _radial(stem*2.4)
-  var across := heading.cross(Vector3.UP)
-  var base := heading*.064
-  var top := heading*.14+Vector3.UP*rng.randf_range(.63,.84)
-  Forms.tube(surface,[base-Vector3.UP*.035,base.lerp(top,.47),top],[.014,.010,.004],green,6)
-  for leaf in (3 if pickerel else 6):
-   var side := heading.rotated(Vector3.UP,PI*.88*leaf)
-   var joint := base.lerp(top,.13+.082*leaf)
-   var tip := joint+side*.18+Vector3.UP*(.16 if pickerel else .063)
-   if pickerel:
-    Forms.tube(surface,[joint,joint.lerp(tip,.48),tip],[.008,.005,.004],green,5)
-    _heart_leaf(surface,tip,side,.119,green)
-   else:
-    Forms.leaflet(surface,joint,tip,across,.033,.013,green)
-  for tier in (7 if pickerel else 5):
-   var level := top-Vector3.UP*(.022+tier*.028)
-   for petal in (4 if pickerel else 3):
-    var facing := _radial(petal*TAU/(4 if pickerel else 3)+tier*1.17)
-    var blossom := level+facing*(.018+.003*tier)
-    if pickerel:
-     var tint := flower.lightened(.025*tier)
-     for petal_index in 3:
-      var direction := facing.rotated(Vector3.UP,petal_index*2.094)
-      var petal_tip := blossom+direction*.015+Vector3.UP*.004
-      var edge := direction.cross(Vector3.UP)*.009
-      Forms.triangle(surface,blossom,petal_tip-edge,petal_tip+edge,tint)
-    else:
-     Forms.tube(surface,[level,blossom,blossom+facing*.027+Vector3.UP*.013],
-      [.007,.008,.005],flower,5)
-     var lip := blossom+facing*.028
-     Forms.leaflet(surface,blossom,lip+facing*.014-Vector3.UP*.018,facing.cross(Vector3.UP),.019,.005,flower.lightened(.07))
+ var phase := rng.randf_range(0,TAU)
+ for stem in 2:
+  var heading := _radial(phase+stem*2.7)
+  var base := heading*.036-Vector3.UP*.016
+  var top := heading*rng.randf_range(.070,.126)+Vector3.UP*rng.randf_range(.79,1.01)
+  var green := Color("#557037")
+  Forms.tube(surface,[base,base.lerp(top,.40),base.lerp(top,.77),top],[.007,.0048,.0037,.0016],green,6)
+  for leaf in 9:
+   var joint := base.lerp(top,.14+.065*leaf)
+   var facing := _radial(phase+leaf*2.399963+stem*1.8)
+   var length := lerpf(.144,.056,leaf/8.0)*rng.randf_range(.88,1.12)
+   var blade := joint+facing*.008
+   Forms.tube(surface,[joint,blade],[.0018,.0014],green,4)
+   _outline_leaf(surface,CARDINAL_LEAF,blade,blade+facing*length-Vector3.UP*length*.12,
+    facing.cross(Vector3.UP)*length*.18,length*.12,Color("#446c35").lightened(.12*rng.randf()))
+  for flower in 15:
+   var t := flower/14.0
+   var joint := base.lerp(top,lerpf(.72,.989,t))
+   var facing := _radial(phase+flower*2.399963+stem*1.52)
+   var scale := lerpf(1.12,.61,t)*rng.randf_range(.86,1.09)
+   _cardinal_bloom(surface,joint,facing,scale,flower>=11)
+
+static func _cardinal_bloom(surface: SurfaceTool, joint: Vector3, facing: Vector3, scale: float, bud: bool) -> void:
+ var up := Vector3.UP*scale
+ var out := facing*scale
+ var across := facing.cross(Vector3.UP)*scale
+ var heel := joint+out*.012+up*.007
+ var lip := heel+out*.019+up*.010
+ var red := Color("#d9232a")
+ Forms.tube(surface,[joint,heel],[.0014,.0022],Color("#758846"),5)
+ Forms.leaflet(surface,heel,heel+out*.008+up*.007,across,.0027*scale,.0015,Color("#728442"))
+ Forms.tube(surface,[heel,heel.lerp(lip,.43),lip],[.0026*scale,.0035*scale,.0039*scale],red.darkened(.17),6)
+ if bud:
+  Forms.tube(surface,[lip,lip+out*.006+up*.004,lip+out*.010+up*.008],
+   [.0036*scale,.0034*scale,.0011*scale],Color("#a65245"),6)
+  return
+ for lobe: float in [-1.0,0.0,1.0]:
+  var point := lip+out*(.018-.003*absf(lobe))+across*lobe*.011-up*(.011-.002*absf(lobe))
+  _rounded_lobe(surface,lip,point,across*.0037,up*.0014,red.lightened(.10-.05*absf(lobe)))
+ for side: float in [-1.0,1.0]:
+  _rounded_lobe(surface,lip,lip+across*side*.015+up*.011+out*.003,
+   up*.0019,out*.0010,red.lightened(.075))
+ var column := lip+out*.010+up*.016
+ Forms.tube(surface,[lip,lip+up*.011,column],[.0017*scale,.0013*scale,.00085*scale],Color("#c83338"),5)
+ Forms.cluster(surface,column,Vector3(.0016,.0013,.0016)*scale,.2,Color("#dbd8bb"),5,3)
+
+static func _pickerelweed(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
+ Forms.plant_roots(surface,Vector3.DOWN*.011,.031,.191,7,112,SOIL_TONE)
+ var phase := rng.randf_range(0,TAU)
+ var stem_tone := Color("#557c39")
+ for leaf in 6:
+  var heading := _radial(phase+leaf*2.399963)
+  var root := heading*.022-Vector3.UP*.019
+  var point := heading*rng.randf_range(.09,.218)+Vector3.UP*rng.randf_range(.43,.62)
+  Forms.tube(surface,[root,root.lerp(point,.48)-heading*.029,point],[.006,.0048,.0036],stem_tone,6)
+  _heart_leaf(surface,point-Vector3.UP*.014,heading,rng.randf_range(.082,.111),
+   Color("#4a7934").lightened(.14*rng.randf()),.46,.45,.71)
+ for shoot in 2:
+  var heading := _radial(phase+shoot*2.72+.71)
+  var root := heading*.064-Vector3.UP*.019
+  var joint := heading*.106+Vector3.UP*rng.randf_range(.58,.77)
+  var head := joint+Vector3.UP*.076+heading*.024
+  Forms.tube(surface,[root,root.lerp(joint,.54),joint,head],[.008,.0064,.0047,.0034],stem_tone,6)
+  _heart_leaf(surface,joint,heading,rng.randf_range(.080,.097),Color("#4b7533"),.45,.40,.72)
+  var spike := Vector3.UP*rng.randf_range(.082,.113)+heading*.012
+  Forms.tube(surface,[head,head+spike*.53,head+spike],[.0043,.0031,.0014],Color("#506b38"),7)
+  for tier in 13:
+   var t := tier/12.0
+   var level := head+spike*t
+   for index in (2 if tier>=11 else 4):
+    var facing := _radial(phase+index*TAU/4.0+tier*1.07+rng.randf_range(-.18,.18))
+    var width := lerpf(1.0,.48,smoothstep(.44,1.0,t))*rng.randf_range(.85,1.12)
+    _pickerel_floret(surface,level+Vector3.UP*rng.randf_range(-.0015,.0018),facing,width,tier>=11)
+
+static func _pickerel_floret(surface: SurfaceTool, level: Vector3, facing: Vector3, scale: float, bud: bool) -> void:
+ var up := Vector3.UP*scale
+ var across := facing.cross(Vector3.UP)*scale
+ var out := facing*scale
+ var throat := level+out*.0067+up*.0036
+ var tint := Color("#8d7bcf").lightened(.074*sin(level.y*56.0+facing.x*3.6))
+ Forms.tube(surface,[level,throat],[.0013*scale,.0017*scale],tint.darkened(.19),5)
+ if bud:
+  Forms.tube(surface,[throat,throat+up*.005+out*.002],[.0022*scale,.0009*scale],tint.lightened(.13),5)
+  return
+ for side: float in [-1.0,1.0]:
+  for column: float in [-1.0,0.0,1.0]:
+   var end := throat+out*.004+up*side*(.006-.0017*absf(column))+across*column*.0042
+   var mid := throat.lerp(end,.61)+out*.0012
+   var width := (end-throat).cross(facing).normalized()*.0016*scale
+   var edge := throat.lerp(end,.89)
+   Forms.triangle(surface,throat,mid-width,mid+width,tint)
+   Forms.triangle(surface,mid-width,edge-width*.58,mid+width,tint.lightened(.10))
+   Forms.triangle(surface,edge-width*.58,edge+width*.58,mid+width,tint.lightened(.08))
+   Forms.triangle(surface,edge-width*.58,end,edge+width*.58,tint.lightened(.14))
+ for side: float in [-1.0,1.0]:
+  var mark := throat+up*.0031+out*.0033+across*side*.00061
+  Forms.triangle(surface,mark-across*.00043,mark+across*.00043,mark+up*.00145+out*.0011,Color("#efce4e"))
 
 static func _trillium(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var head := Vector3(.016,.235+variant*.026,-.011)
@@ -1126,7 +1299,7 @@ static func _water_willow_bloom(surface: SurfaceTool, flower: Vector3, facing: V
  Forms.leaflet(surface,mark,mark.lerp(lip,.56),side,size*.17,size*.06,Color("#735080"))
 
 static func _heart_leaf(surface: SurfaceTool, base: Vector3, heading: Vector3, size: float,
-                        tone: Color, cleft := .30) -> void:
+                        tone: Color, cleft := .30, lift := 0.0, width_scale := 1.0) -> void:
  var across := heading.cross(Vector3.UP)
  var border := PackedVector3Array()
  for edge in 16:
@@ -1135,7 +1308,8 @@ static func _heart_leaf(surface: SurfaceTool, base: Vector3, heading: Vector3, s
   var contour := .72+.23*forward
   var tip := (forward*1.10+.33)*size
   var notch := cleft*smoothstep(.8,1.0,-forward)*absf(cos(angle))*size
-  border.append(base+heading*(tip+notch)+across*(sin(angle)*contour*size)+Vector3.UP*(.013*forward))
+  border.append(base+heading*(tip+notch)+across*(sin(angle)*contour*size*width_scale)
+   +Vector3.UP*(.013*forward+(tip+notch)*lift))
  for edge in border.size():
   var tint := tone.lightened(.07*sin(edge*1.46))
   var first := border[edge]-base
@@ -1144,14 +1318,17 @@ static func _heart_leaf(surface: SurfaceTool, base: Vector3, heading: Vector3, s
   var second_uv := Vector2(.5+second.dot(across)/(2.1*size),clampf((second.dot(heading)/size+.45)/1.94,0,1))
   Forms.leaf_triangle(surface,base+Vector3.UP*.014,base+first,base+second,Vector2(.5,.23),first_uv,second_uv,tint)
 
-static func _bloom(surface: SurfaceTool, center: Vector3, size: float, tint: Color, petals: int) -> void:
- for petal in petals:
-  var heading := _radial(petal*TAU/petals)
-  var tip := center+heading*size+Vector3.UP*size*.19
-  _ribbon(surface,[center,center.lerp(tip,.50),tip],size*.37,
-   heading.cross(Vector3.UP),tint.lightened(.045*sin(petal*2.7)),false,false)
- Forms.cluster(surface,center+Vector3.UP*size*.11,Vector3(size*.29,size*.15,size*.29),
-  .4,Color("#d99625"),6,3)
+static func _rounded_lobe(surface: SurfaceTool, base: Vector3, tip: Vector3,
+                          half_width: Vector3, camber: Vector3, tint: Color) -> void:
+ var rounded := base.lerp(tip,.86)
+ var shoulder := base.lerp(tip,.59)
+ var center := shoulder+camber
+ var outline := PackedVector3Array([base,base.lerp(shoulder,.47)-half_width*.53,
+  shoulder-half_width,rounded-half_width*.67,tip-half_width*.23,tip+half_width*.23,
+  rounded+half_width*.67,shoulder+half_width,base.lerp(shoulder,.47)+half_width*.53])
+ for index in outline.size():
+  var shade := .065*sin(PI*index/(outline.size()-1))
+  Forms.triangle(surface,center,outline[index],outline[(index+1)%outline.size()],tint.lightened(shade))
 
 static func _beachgrass(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var grass := Color("#889260").lerp(Color("#9c9260"),variant*.20)
