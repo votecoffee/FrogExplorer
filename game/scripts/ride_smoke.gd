@@ -122,7 +122,57 @@ func run(owner_game):
  await trip("helsinki_senate_square");await square();r.request("BALLOON");await wait(.5);r.toggle_profile();await await_foot(5)
  check(not r.active() and not r.enabled and not c.vehicle_triggers,"L3 while flying lands before returning to size controls")
  await test_jump_exits()
+ await check_car_grade()
  await finish()
+
+func check_car_grade() -> void:
+ stop()
+ r.clear_for_travel()
+ p.try_resize(1)
+ var ramp := StaticBody3D.new()
+ var collider := CollisionShape3D.new()
+ var slope := BoxShape3D.new()
+ slope.size=Vector3(10,.5,12)
+ collider.shape=slope
+ ramp.rotation=Vector3(-.23,0,.14)
+ ramp.position=p.global_position+Vector3.UP*5
+ ramp.add_child(collider)
+ game.add_child(ramp)
+ await wait(.08)
+ p.reset_position(ramp.to_global(Vector3(0,.25,0))+Vector3.UP*.055)
+ p.heading=0.0
+ await wait(.3)
+ r.request("CAR")
+ await wait(.45)
+ check(r.kind=="CAR","Convertible deploys on a dry moderate grade")
+ if r.kind=="CAR":
+  var normal := ramp.global_basis.y
+  var car_basis: Basis = r.prop.global_basis.orthonormalized()
+  check(car_basis.y.dot(normal)>.997 and absf(car_basis.z.y)>.15 and absf(car_basis.x.y)>.10
+   and r.body.global_basis.y.is_equal_approx(Vector3.UP),
+   "Convertible pitches and banks with the surface while its collision stays upright")
+  check(p.visual_root.global_basis.y.dot(car_basis.y)>.999 and
+   p.global_position.distance_to(r.prop.to_global(ExplorerRides.CAR_SEAT))<.005,
+   "The rider follows the tilted seat")
+  var start: Vector3 = r.body.global_position
+  move(Vector2(0,-.20))
+  await wait(.65)
+  stop()
+  check(r.body.global_position.z>start.z+.75 and r.body.global_position.y>start.y+.12
+   and r.prop.global_basis.y.normalized().dot(normal)>.995,
+   "The convertible follows the same incline while driving uphill")
+  var local: Dictionary = game.party.record_for(game)
+  var remote: Dictionary = game.party.add_record(42,0,false)
+  remote.needs_warp=true
+  var snapshot: Dictionary = game.party.lan._snapshot(local)
+  game.party.lan._apply(remote,snapshot,1.0/60.0)
+  check(remote.slot.rides.prop.global_basis.y.normalized().dot(r.car_up)>.998,
+   "The LAN copy receives the slope pose")
+  game.party.remove_record(remote.key)
+ r.clear_for_travel()
+ p.reset_position()
+ ramp.queue_free()
+
 func finish():
  stop();r.clear_for_travel()
  var report={"checks":checks,"failures":failures,"measurements":measurements,"scope":"Windows headless Godot physics and internal controller events; physical F710, rendering performance, Linux and Pi untested."}

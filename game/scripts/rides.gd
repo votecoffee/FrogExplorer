@@ -9,6 +9,8 @@ const BALLOON_BRAKING=24.0
 const BALLOON_VERTICAL_SPEED=12.0
 const PARACHUTE_TERMINAL_SPEED=12.0
 const PARACHUTE_ACCELERATION=24.0
+const CAR_SEAT=Vector3(-.14,.30,-.10)
+const CAR_SUSPENSION_RATE=12.0
 
 var game
 var pilot:FrogPilot
@@ -26,6 +28,8 @@ var steering=0.0
 var age=0.0
 var heading=0.0
 var last_dry=Vector3.ZERO
+var car_up := Vector3.UP
+var car_height_offset := 0.0
 var landing=false
 var exit_pending=false
 var next_ride=""
@@ -159,6 +163,7 @@ func _visual_props():
    var line=MeshInstance3D.new();line.mesh=mesh;var mat=StandardMaterial3D.new();mat.albedo_color=Color(.16,.10,.055);line.material_override=mat;body.add_child(line);suspension.append(line)
 
 func _new_body(ride:String,foot:Vector3):
+ car_up=Vector3.UP;car_height_offset=0.0
  body=CharacterBody3D.new();body.name="ExplorationRide";body.collision_layer=pilot.actor_layer;body.collision_mask=1;body.safe_margin=.001*ride_scale
  body.floor_snap_length=(.18 if ride in ["PARACHUTE","COAST"] else .35)*ride_scale
  body.floor_max_angle=deg_to_rad(55 if ride in ["PARACHUTE","COAST"] else 38);body.max_slides=6
@@ -292,12 +297,32 @@ func _drive(delta:float):
  if body.is_on_wall() and actual<absf(speed)*.5:speed=signf(speed)*actual
  if pilot.woodland.in_water(body.position):body.position=last_dry;body.velocity=Vector3.ZERO;speed=0;notify("The convertible cannot swim.")
  elif body.is_on_floor():last_dry=body.position
+ _update_car_suspension(delta)
  for node in prop.find_children("Wheel_*","Node3D",true,false):node.rotate_x(speed*delta/(.148*ride_scale))
  if exit_pending and absf(speed)<.15:
   var wanted=next_ride
   if exit_ride():
    if not wanted.is_empty():request(wanted)
   else:exit_pending=false;next_ride=""
+
+func _update_car_suspension(delta:float) -> void:
+ var up := Vector3.UP
+ var height := 0.0
+ if body.is_on_floor():
+  up=body.get_floor_normal()
+  # The upright collision capsule clears the high side of a slope. Seat the
+  # rendered tires on the ground below the chassis without pitching the collider.
+  var base := body.global_position
+  var support := pilot.woodland.ground_hit(base+Vector3.UP*(.10*ride_scale),
+   base.y-.43*ride_scale,body.collision_mask,[pilot.get_rid(),body.get_rid()])
+  if not support.is_empty() and support.normal.dot(up)>.88:
+   height=clampf(support.position.y-base.y,-.34*ride_scale,.10*ride_scale)
+ _blend_car_suspension(up,height,delta)
+
+func _blend_car_suspension(up:Vector3,height:float,delta:float,warp:=false) -> void:
+ var weight := 1.0 if warp else 1.0-exp(-CAR_SUSPENSION_RATE*delta)
+ car_up=car_up.slerp(up,weight).normalized()
+ car_height_offset=lerpf(car_height_offset,height,weight)
 
 func _bound(radius:float):
  var bounds=pilot.woodland.travel_bounds.grow(-radius);var before=body.position
@@ -307,9 +332,19 @@ func _bound(radius:float):
 
 func _sync_rider():
  pilot.heading=heading;pilot.mode=kind
- var offset=Vector3(-.14,.30,-.10)*ride_scale if kind=="CAR" else Vector3.ZERO
- pilot.position=body.position+Basis(Vector3.UP,heading)*offset;pilot.velocity=body.velocity
- pilot.visual_root.basis=Basis(Vector3.UP,heading)*(Basis(Vector3.RIGHT,.35) if kind in ["BALLOON","PARACHUTE"] else Basis.IDENTITY)
+ var yaw := Basis(Vector3.UP,heading)
+ var rider_basis := yaw
+ var rider_position := body.global_position
+ if kind=="CAR":
+  var forward := yaw.z.slide(car_up).normalized()
+  rider_basis=Basis(car_up.cross(forward).normalized(),car_up,forward)
+  prop.global_basis=rider_basis.scaled(Vector3.ONE*ride_scale)
+  prop.position.y=car_height_offset
+  rider_position=prop.global_position+rider_basis*(CAR_SEAT*ride_scale)
+ elif kind in ["BALLOON","PARACHUTE"]:
+  rider_basis=yaw*Basis(Vector3.RIGHT,.35)
+ pilot.global_position=rider_position;pilot.velocity=body.velocity
+ pilot.visual_root.global_basis=rider_basis
  var clip="Living_Idle" if kind=="CAR" else "Climb"
  if kind=="COAST":clip="Big_Jump" if pilot.action_timer>0 else ("Hop" if not body.is_on_floor() else ("Slow_Walk" if speed>.1*ride_scale else "Living_Idle"))
  if last_pose_species!=pilot.species or pilot.current_clip!=clip and pilot.action_timer<=0:
@@ -394,6 +429,10 @@ func replicate(data:Dictionary,delta:float,warp:bool):
   var target:Vector3=data.body_position
   body.position=target if warp or body.position.distance_to(target)>5*ride_scale else body.position.lerp(target,1-exp(-delta*18))
   body.velocity=data.velocity;heading=float(data.heading);speed=float(data.ride_speed);body.rotation.y=heading
+  if kind=="CAR":
+   var surface: Vector3 = data.get("car_up",Vector3.UP)
+   var height := float(data.get("car_height_offset",0.0))
+   _blend_car_suspension(surface,height,delta,warp)
   _sync_rider()
 
 func state()->Dictionary:

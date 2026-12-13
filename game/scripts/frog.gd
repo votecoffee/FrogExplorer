@@ -23,7 +23,9 @@ const MAX_TURN_RATE = 3.0
 const SWIM_CYCLE_DISTANCE = .60
 const SWIM_MAX_CYCLES_PER_SECOND = 2.7
 const SWIM_GLIDE_PHASE = .42
-const SWIM_GLIDE_POSE_RATE = 2.2
+const SWIM_GLIDE_END_PHASE = .50
+const SWIM_MIN_CYCLES_PER_SECOND = .72
+const SWIM_FINISH_CYCLES_PER_SECOND = 3.6
 const SWIM_GLIDE_DRAG = 3.0
 const SWIM_STOP_SPEED = .020
 const SWIM_VERTICAL_SPEED = .60
@@ -498,15 +500,20 @@ func _swim_animation(displacement:Vector3,planar_input:bool,depth_input:bool,del
  if distance>SWIM_STOP_SPEED*delta:
   var cycle_distance := float(tuning.get("cycle",SWIM_CYCLE_DISTANCE))
   var cycles=minf(distance/cycle_distance,SWIM_MAX_CYCLES_PER_SECOND*delta)
+  if tuning.is_empty() and planar_input:
+   cycles=maxf(cycles,SWIM_MIN_CYCLES_PER_SECOND*delta)
   if planar_input:
    var planar_distance=Vector2(displacement.x,displacement.z).length()
    var speed: float = float(tuning.get("speed",FrogBodyMetrics.SWIM_SPEED))*metrics.factor
    swim_kick_power=clampf(planar_distance/(delta*speed),0.0,1.0)
   _sample_swim(swim_phase+cycles)
  elif tuning.is_empty():
-  # Relax to the closest extended pose without playing an extra kick.
-  var glide=swim_phase+wrapf(SWIM_GLIDE_PHASE-swim_phase,-.5,.5)
-  _sample_swim(move_toward(swim_phase,glide,delta*SWIM_GLIDE_POSE_RATE))
+  # Finish forward through the tuck and kick, then hold the extended glide.
+  # The finishing stroke carries no propulsion or wake power.
+  var phase := fposmod(swim_phase,1.0)
+  var in_glide := phase>=SWIM_GLIDE_PHASE-.00001 and phase<=SWIM_GLIDE_END_PHASE
+  var remaining := 0.0 if in_glide else fposmod(SWIM_GLIDE_PHASE-phase,1.0)
+  _sample_swim(swim_phase+minf(remaining,SWIM_FINISH_CYCLES_PER_SECOND*delta))
  else:
   _sample_swim(swim_phase)
 

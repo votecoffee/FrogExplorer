@@ -35,7 +35,8 @@ func clip_phase()->float:
  return pilot.player.current_animation_position/pilot.player.current_animation_length
 
 func in_glide()->bool:
- return pilot.mode=="SWIM" and absf(clip_phase()-FrogPilot.SWIM_GLIDE_PHASE)<.001
+ var phase := clip_phase()
+ return pilot.mode=="SWIM" and phase>=FrogPilot.SWIM_GLIDE_PHASE-.001 and phase<=FrogPilot.SWIM_GLIDE_END_PHASE+.001
 
 func measured_stroke(ticks:int)->Dictionary:
  var before=pilot.position
@@ -67,8 +68,9 @@ func check_roster():
   hold(Vector2.UP*.35)
   await step(15)
   var slow=await measured_stroke(18)
-  check(slow.cycles>.05 and absf(slow.cycles-fast.cycles*.35)<.015,
-   name+" kicks proportionally slower at partial stick")
+  var partial_cadence := maxf(slow.distance/FrogPilot.SWIM_CYCLE_DISTANCE,FrogPilot.SWIM_MIN_CYCLES_PER_SECOND*18.0/60.0)
+  check(slow.cycles<fast.cycles and absf(slow.cycles-partial_cadence)<.015,
+   name+" has a slower but continuous partial-stick stroke")
   measurements[FrogPilot.SPECIES[index].file]={"full":fast,"partial":slow}
 
 func check_coast():
@@ -90,6 +92,41 @@ func check_coast():
  check(in_glide() and pilot.position.distance_to(stopped)<.005,
   "A resting frog holds its glide pose without repeating strokes")
  measurements["coast"]={"first_18_ticks_m":first_distance,"total_m":stopped.distance_to(before)}
+
+func check_stroke_finish():
+ await enter()
+ hold(Vector2.UP*.22)
+ var knee := pilot.skeleton.find_bone("DEF-shin.L")
+ var hip := pilot.skeleton.find_bone("DEF-thigh.L")
+ var ankle := pilot.skeleton.find_bone("DEF-foot.L")
+ var shortest := INF
+ var longest := 0.0
+ var previous: float = pilot.swim_phase
+ var advanced := true
+ for tick in 105:
+  await physics_frame
+  var thigh := pilot.skeleton.get_bone_global_pose(hip).origin
+  var shin := pilot.skeleton.get_bone_global_pose(knee).origin
+  var foot := pilot.skeleton.get_bone_global_pose(ankle).origin
+  var angle := (thigh-shin).angle_to(foot-shin)
+  shortest=minf(shortest,angle)
+  longest=maxf(longest,angle)
+  advanced=advanced and pilot.swim_phase>=previous
+  previous=pilot.swim_phase
+ check(advanced and longest-shortest>.52,"Gentle input visibly folds and extends the hind leg")
+ # Release during recovery, when the next glide is beyond the cycle seam.
+ pilot._sample_swim(2.76)
+ hold(Vector2.ZERO)
+ previous=pilot.swim_phase
+ advanced=true
+ for tick in 20:
+  await physics_frame
+  advanced=advanced and pilot.swim_phase>=previous
+  previous=pilot.swim_phase
+ var finished: float = pilot.swim_phase
+ await step(20)
+ check(advanced and finished>=3.41 and in_glide() and is_equal_approx(finished,pilot.swim_phase),
+  "Release completes the partial stroke forward then holds a quiet glide")
 
 func check_depth_and_strafe():
  await enter()
@@ -1212,6 +1249,7 @@ func run():
  game.camera_rig.view_mode=0
  await check_roster()
  await check_coast()
+ await check_stroke_finish()
  await check_depth_and_strafe()
  await check_surface_control()
  await check_swim_pitch()
