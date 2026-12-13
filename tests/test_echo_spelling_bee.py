@@ -2,6 +2,7 @@
 import copy
 import json
 from pathlib import Path
+import re
 import tempfile
 import unittest
 
@@ -20,17 +21,78 @@ class SpellingBeeTests(unittest.TestCase):
         self.assertEqual(len(self.report["levels"]), 16)
         self.assertEqual(len(self.report["skills"]), 128)
         self.assertEqual(self.report["lessons"], 124)
-        self.assertGreaterEqual(min(self.report["skills"].values()), 18)
-        self.assertTrue(all(len(s["items"]) >= 24 for s in self.bank["levels"][0]["skills"]))
-        self.assertEqual(self.report["library"], 3163)
+        self.assertGreaterEqual(min(self.report["skills"].values()), 24)
+        self.assertEqual(self.report["library"], 3318)
         self.assertEqual(self.report["recorded"], 36)
-        self.assertEqual(self.report["combined"], 3175)
-        self.assertEqual(self.report["pairs"], 374)
+        self.assertEqual(self.report["combined"], 3330)
+        self.assertEqual(self.report["pairs"], 384)
         self.assertEqual(self.report["patterns"], 222)
         self.assertEqual(self.report["contrasts"], 150)
         self.assertEqual(self.report["sentence_practice"], 300)
         self.assertEqual(self.report["sentence_targets"], 600)
         self.assertEqual(self.report["review_sentences"], self.report["combined"])
+
+    def test_three_visits_per_skill_balance_patterns_and_separate_pairs(self):
+        for level in self.bank["levels"]:
+            for skill in level["skills"]:
+                batches = bee.skill_batches(skill)
+                self.assertEqual(batches, bee.skill_batches(skill))
+                self.assertEqual([len(row) for row in batches], [8, 8, 8])
+                self.assertEqual(len({w for row in batches for w, _ in row}), 24)
+                for batch in batches:
+                    self.assertTrue(set(batch) <= {tuple(item) for item in skill["items"]})
+                    targets = {w for w, _ in batch}
+                    self.assertFalse(any(set(pair) <= targets for pair in skill.get("pairs", [])))
+                    sizes = [len(targets.intersection(g["words"])) for g in skill["patterns"]]
+                    self.assertLessEqual(max(sizes) - min(sizes), 1)
+                    self.assertGreater(min(sizes), 0)
+
+    def test_mixed_visits_complete_the_library_without_giving_answers(self):
+        clues = self.bank["review_sentences"]
+        for level in self.bank["levels"]:
+            batches = bee.level_batches(level, clues)
+            self.assertEqual(batches, bee.level_batches(level, clues))
+            self.assertEqual(len(batches), 24)
+            first = {w for s in level["skills"] for row in bee.skill_batches(s) for w, _ in row}
+            original = {w: c for s in level["skills"] for w, c in s["items"]}
+            mixed = set()
+            for row in batches:
+                self.assertEqual(len(row), 8)
+                self.assertEqual({s for _, _, s in row}, {skill["id"] for skill in level["skills"]})
+                targets = {word for word, _, _ in row}
+                for word, clue, skill in row:
+                    self.assertIn(word, self.words[skill])
+                    self.assertNotIn(word, mixed)
+                    self.assertEqual(clue, clues[word] if word in first else original[word])
+                    self.assertTrue(targets.isdisjoint(re.findall(
+                        r"[a-z]+(?:'[a-z]*)?", clue.replace("{word}", " ").lower())))
+                    mixed.add(word)
+            self.assertEqual(first | mixed, set(original))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "visits.txt"
+            bee.build_visits(self.bank, path)
+            text = path.read_text(encoding="utf-8")
+            self.assertEqual(text.count("Independent ___ / 8"), 768)
+            self.assertEqual(text.count("Skill key in order"), 384)
+            self.assertNotIn("{word}", text)
+            with self.assertRaisesRegex(ValueError, "text file"):
+                bee.build_visits(self.bank, path.with_suffix(".json"))
+
+    def test_cross_group_leaks_and_misleading_contractions_fail(self):
+        self.assertEqual(bee.visible_words("The pilot’s {word} isn’t on the pilots’ maps."),
+                         {"the", "pilot's", "isn't", "on", "pilots'", "maps"})
+        for word, bad, error in [("archive", "Keep an {word} of photos.", "Skill clue"),
+                                 ("game's", "The {word} score changed.", "contracted is")]:
+            for alternate in (False, True):
+                sample = copy.deepcopy(self.bank)
+                if alternate:
+                    sample["review_sentences"][word] = bad
+                else:
+                    row = next(r for l in sample["levels"] for s in l["skills"]
+                               for r in s["items"] if r[0] == word)
+                    row[1] = bad
+                with self.assertRaisesRegex(ValueError, error):
+                    bee.validate(sample)
 
     def test_related_examples_match_the_spelling_feature(self):
         patterns = {w: group for level in self.bank["levels"] for skill in level["skills"]
@@ -283,7 +345,7 @@ class SpellingBeeTests(unittest.TestCase):
             ("Invalid blank", lambda skill: skill["items"][0].__setitem__(1, "No word here.")),
             ("Answer in clue", lambda skill: skill["items"][0].__setitem__(1, "I am {word}.")),
             ("Repeated target", lambda skill: skill["items"].append(skill["items"][0])),
-            ("two rounds", lambda skill: skill.update(items=skill["items"][:17])),
+            ("three rounds", lambda skill: skill.update(items=skill["items"][:23])),
             ("Lesson links", lambda skill: skill["lessons"].append("F077")),
             ("Invalid ID", lambda skill: skill.update(id="vowels")),
             ("Invalid ID", lambda skill: skill.update(id="due-words")),

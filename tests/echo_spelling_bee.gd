@@ -9,7 +9,10 @@ func verify_rounds(bank: RefCounted) -> void:
   bank.restore(null)
   var seen := {}
   var order := []
-  for i in 3:
+  if skill.items.size() < 24:
+   check(false, "Expected three full skill rounds in " + id)
+   return
+  while order.size() < skill.items.size() + 8:
    var batch: Array = bank.draw(id)
    if batch.size() != 8:
     check(false, "Wrong round size for " + id)
@@ -25,8 +28,9 @@ func verify_rounds(bank: RefCounted) -> void:
     seen[word] = true
     order.append(word)
     bank.remember(word)
-    draws += 1
- check(draws == 128 * 24, "Cycle through every focused pool and reuse the oldest words")
+    if order.size() <= 24:
+     draws += 1
+ check(draws == 128 * 24, "Three distinct rounds in every skill, then recycle only after exhausting its pool")
  for id: String in bank.levels:
   bank.restore(null)
   var coverage := {}
@@ -117,7 +121,7 @@ func verify_review_queue() -> void:
   updates.append({"word":item[0],"correct":false,"helped":false})
  bank.finish_round(updates, 100)
  check(behind.size() >= 2 and bank.review.slice(0, behind.size()) == behind, "Misses cannot block words later in the list")
- check(bank.partners.size() == 748 and bank.partners.get("device") == "devise" and bank.partners.get("devise") == "device" and bank.partners.get("erupt") == "eruption", "Symmetric spelling comparisons")
+ check(bank.partners.size() == 768 and bank.partners.get("device") == "devise" and bank.partners.get("devise") == "device" and bank.partners.get("cents") == "scents", "Symmetric spelling comparisons")
 
 func verify_related(bank: RefCounted) -> void:
  var answers: Array[Dictionary] = [{"word":"bridge","correct":true,"helped":false}]
@@ -134,7 +138,7 @@ func verify_related(bank: RefCounted) -> void:
    if one.size() != 1 or one[0][2] != word or not bank.prompts.has(one[0][0]) or one[0][0] == word or one[0][0] == bank.partners.get(word, "") or bank.patterns[word] != bank.patterns[one[0][0]]:
     check(false, "Different example for " + word)
     return
- check(bank.patterns.size() == 3175 and bank.recent.is_empty(), "Both contexts for every source, including quick words, allow another example without consuming it")
+ check(bank.patterns.size() == 3330 and bank.recent.is_empty(), "Both contexts for every source, including quick words, allow another example without consuming it")
  answers = [{"word":"bridge","correct":true,"helped":false},{"word":"badge","correct":true,"helped":false},
   {"word":"device","correct":true,"helped":true},{"word":"cooks","correct":false,"helped":false},
   {"word":"teen","correct":true,"helped":false}]
@@ -549,8 +553,8 @@ func run() -> void:
  var journal := Journal.new()
  journal.load_from(path)
  var bank = journal.bee_bank
- check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 3163, "Complete skill library loads")
- check(bank.review_sentences.size() == 3175, "Every spelling has an alternate context")
+ check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 3318, "Complete skill library loads")
+ check(bank.review_sentences.size() == 3330, "Every spelling has an alternate context")
  verify_rounds(bank)
  verify_patterns(bank)
  verify_contrasts(bank)

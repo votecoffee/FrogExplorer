@@ -297,9 +297,13 @@
         ["chart", "The {word} shows the weather."],
         ["hunch", "I have a {word} about the surprise."],
         ["beech", "A tall {word} shades the lane."],
-        ["chewy", "This bread is {word}."]
+        ["chewy", "This bread is {word}."],
+        ["chapel", "A bell rang in the little {word}."],
+        ["archer", "The {word} stood by the target."],
+        ["peaches", "We picked a basket of {word}."],
+        ["crunchy", "The carrots are {word}."]
       ], "patterns": [
-        {"title": "Ch as in chew", "write": "Describe a snack. Mark the two letters you use for the ch sound.", "words": ["check", "chew", "chocolate", "charm", "chilly", "chapter", "chatter", "chunky", "chipmunk", "champ", "cheerleader", "chestnut", "chinstrap", "checklist", "inches", "arch", "chart", "hunch", "beech", "chewy"]}
+        {"title": "Ch as in chew", "write": "Describe a snack. Mark the two letters you use for the ch sound.", "words": ["check", "chew", "chocolate", "charm", "chilly", "chapter", "chatter", "chunky", "chipmunk", "champ", "cheerleader", "chestnut", "chinstrap", "checklist", "inches", "arch", "chart", "hunch", "beech", "chewy", "chapel", "archer", "peaches", "crunchy"]}
       ]},
       {"id": "th", "title": "Two sounds of th", "lessons": ["F014", "F015"], "tip": "Feel for a voice buzz. Both sounds can use th.", "items": [
         ["thunder", "We heard {word}."],
@@ -353,9 +357,13 @@
         ["whiskers", "The kitten has long {word}."],
         ["whittle", "We {word} tiny boats from wood."],
         ["whisking", "He is {word} the eggs."],
-        ["wheelbarrow", "Put the dirt in the {word}."]
+        ["wheelbarrow", "Put the dirt in the {word}."],
+        ["whirling", "I saw the leaves {word} in the wind."],
+        ["whirring", "A fan was {word} in the corner."],
+        ["wheels", "The cart has four {word}."],
+        ["whipped", "The wind {word} my hair around."]
       ], "patterns": [
-        {"title": "Wh at the start", "write": "Ask a question about the weather. Underline a word that starts with wh.", "words": ["where", "why", "white", "wheel", "whisk", "whim", "wharf", "whiff", "whenever", "whatever", "wherever", "wheelchair", "whiteboard", "whimper", "whirlwind", "whales", "whiskers", "whittle", "whisking", "wheelbarrow"]}
+        {"title": "Wh at the start", "write": "Ask a question about the weather. Underline a word that starts with wh.", "words": ["where", "why", "white", "wheel", "whisk", "whim", "wharf", "whiff", "whenever", "whatever", "wherever", "wheelchair", "whiteboard", "whimper", "whirlwind", "whales", "whiskers", "whittle", "whisking", "wheelbarrow", "whirling", "whirring", "wheels", "whipped"]}
       ]},
       {"id": "ng", "title": "Ng at the end", "lessons": ["F020"], "tip": "Notice the nose sound at the end. Use ng for that sound here.", "items": [
         ["sang", "We {word} a tune."],
@@ -376,9 +384,14 @@
         ["singalong", "We joined a {word}."],
         ["slung", "She {word} the bag over her back."],
         ["fling", "We can {word} the ball into the net."],
-        ["prong", "One {word} on the fork bent."]
+        ["prong", "One {word} on the fork bent."],
+        ["among", "A red kite flew {word} the clouds."],
+        ["icing", "We put lemon {word} on the cake."],
+        ["evening", "The stars came out this {word}."],
+        ["hanging", "My coat is {word} on a peg."],
+        ["tang", "This juice has a sharp {word}."]
       ], "patterns": [
-        {"title": "Final ng", "write": "Describe a sound. Underline the last two letters of a word ending in ng.", "words": ["sang", "clang", "sprang", "slang", "mustang", "boomerang", "bring", "sling", "ping", "cling", "song", "along", "belong", "swung", "sung", "singalong", "slung", "fling", "prong"]}
+        {"title": "Final ng", "write": "Describe a sound. Underline the last two letters of a word ending in ng.", "words": ["sang", "clang", "sprang", "slang", "mustang", "boomerang", "bring", "sling", "ping", "cling", "song", "along", "belong", "swung", "sung", "singalong", "slung", "fling", "prong", "among", "icing", "evening", "hanging", "tang"]}
       ]},
       {"id": "nk", "title": "Nk after a vowel", "lessons": ["F021"], "tip": "Listen for the extra k sound after the nose sound.", "items": [
         ["drank", "I {word} some milk."],
@@ -399,9 +412,14 @@
         ["shrunk", "My sweater has {word} in the wash."],
         ["clink", "We heard two glasses {word}."],
         ["flank", "A white spot marks the horse's {word}."],
-        ["stank", "The wet socks {word}."]
+        ["stank", "The wet socks {word}."],
+        ["banker", "A {word} helped us save money."],
+        ["linked", "We {word} the two rings."],
+        ["planks", "The dock is made of {word}."],
+        ["winks", "My uncle {word} at me."],
+        ["tanker", "A {word} carried oil across the sea."]
       ], "patterns": [
-        {"title": "Final nk", "write": "Tell how to make a drink. Listen for the final k after the nasal sound.", "words": ["drank", "crank", "shrank", "clank", "drink", "pink", "stink", "brink", "shrink", "sunk", "hunk", "plunk", "clunk", "riverbank", "rethink", "shrunk", "clink", "flank", "stank"]}
+        {"title": "Final nk", "write": "Tell how to make a drink. Listen for the final k after the nasal sound.", "words": ["drank", "crank", "shrank", "clank", "drink", "pink", "stink", "brink", "shrink", "sunk", "hunk", "plunk", "clunk", "riverbank", "rethink", "shrunk", "clink", "flank", "stank", "banker", "linked", "planks", "winks", "tanker"]}
       ]},
       {"id": "double-end", "title": "Double final letters", "lessons": ["F012", "F013"], "tip": "After one short vowel, check for a doubled f, l, s or z at the end.", "pairs": [["ball", "small"]], "items": [
         ["fluff", "Pillow {word} floated up."],
@@ -518,9 +536,13 @@
         ["clamp", "Please {word} the board in place."],
         ["pluck", "You can {word} a string on a guitar."],
         ["blast", "A {word} of cold air blew in."],
-        ["slog", "We had to {word} through mud."]
+        ["slog", "We had to {word} through mud."],
+        ["sloth", "A {word} hung from a branch."],
+        ["crops", "The rain helped our {word} grow."],
+        ["blobs", "Two {word} of paint fell on the floor."],
+        ["skids", "The bike {word} on ice."]
       ], "patterns": [
-        {"title": "Two opening consonants", "write": "Describe something moving fast. Circle the opening blend and say both sounds.", "words": ["clean", "flake", "glide", "flame", "plate", "slate", "cream", "dream", "freeze", "frame", "fruit", "grape", "swim", "truck", "snack", "grade", "clamp", "pluck", "blast", "slog"]}
+        {"title": "Two opening consonants", "write": "Describe something moving fast. Circle the opening blend and say both sounds.", "words": ["clean", "flake", "glide", "flame", "plate", "slate", "cream", "dream", "freeze", "frame", "fruit", "grape", "swim", "truck", "snack", "grade", "clamp", "pluck", "blast", "slog", "sloth", "crops", "blobs", "skids"]}
       ]},
       {"id": "three-start", "title": "Three opening letters", "lessons": ["F025", "F028"], "tip": "Notice all three letters before the vowel. In shrimp, s and h work together for one sound.", "items": [
         ["screw", "Use a {word} to fasten it."],
@@ -543,9 +565,12 @@
         ["streak", "A bright {word} crossed the sky."],
         ["scraps", "Save the paper {word}."],
         ["sprung", "The gate has {word} open."],
-        ["strike", "We saw lightning {word} a tree."]
+        ["strike", "We saw lightning {word} a tree."],
+        ["shrubs", "Birds hide in the {word}."],
+        ["straps", "The bag has two {word}."],
+        ["strut", "Watch the peacock {word}."]
       ], "patterns": [
-        {"title": "Three opening letters", "write": "Write a line about a sport. Mark the first three letters of a word and read its start slowly.", "words": ["screw", "stretch", "shrimp", "shrug", "scramble", "scrapbook", "scrape", "script", "stride", "stroke", "struck", "sprig", "strand", "strum", "sprinkle", "shrill", "sprain", "streak", "scraps", "sprung", "strike"]}
+        {"title": "Three opening letters", "write": "Write a line about a sport. Mark the first three letters of a word and read its start slowly.", "words": ["screw", "stretch", "shrimp", "shrug", "scramble", "scrapbook", "scrape", "script", "stride", "stroke", "struck", "sprig", "strand", "strum", "sprinkle", "shrill", "sprain", "streak", "scraps", "sprung", "strike", "shrubs", "straps", "strut"]}
       ]},
       {"id": "last-blends", "title": "Tricky endings", "lessons": ["F026", "F027", "F028"], "tip": "Say the last two sounds. Listen for a consonant that is easy to leave out.", "items": [
         ["pulp", "Paper is made from {word}."],
@@ -567,9 +592,13 @@
         ["lent", "My uncle {word} me his bike."],
         ["bond", "A strong {word} holds the pieces together."],
         ["vast", "A {word} plain lay ahead."],
-        ["thrust", "A gust {word} the door open."]
+        ["thrust", "A gust {word} the door open."],
+        ["draft", "A cold {word} came through the crack."],
+        ["stunt", "The dog did a clever {word}."],
+        ["boost", "Give me a {word} up the hill."],
+        ["chant", "We made up a team {word}."]
       ], "patterns": [
-        {"title": "Consonant clusters at the end", "write": "Write about a trip. Check each sound in the final cluster of one word.", "words": ["pulp", "wilt", "land", "trend", "grand", "bent", "dump", "romp", "risk", "dusk", "west", "sift", "craft", "drift", "slept", "clasp", "lent", "bond", "vast", "thrust"]}
+        {"title": "Consonant clusters at the end", "write": "Write about a trip. Check each sound in the final cluster of one word.", "words": ["pulp", "wilt", "land", "trend", "grand", "bent", "dump", "romp", "risk", "dusk", "west", "sift", "craft", "drift", "slept", "clasp", "lent", "bond", "vast", "thrust", "draft", "stunt", "boost", "chant"]}
       ]},
       {"id": "c-k", "title": "Starting c or k", "lessons": ["F029"], "tip": "For the k sound before e or i, try k first. Before a, o or u, look for c.", "items": [
         ["car", "Park the {word} here."],
@@ -753,9 +782,11 @@
         ["fame", "The star rose to {word}."],
         ["fake", "The crown has {word} gems."],
         ["scale", "Stand on the {word}."],
-        ["haze", "A gray {word} hung over the hills."]
+        ["haze", "A gray {word} hung over the hills."],
+        ["glaze", "We put a shiny {word} on the pot."],
+        ["parade", "We waved at the {word}."]
       ], "patterns": [
-        {"title": "Long a with final e", "write": "Write a plan for a game. Link a to the final e in one word.", "words": ["make", "rake", "take", "wake", "stake", "brake", "came", "tame", "date", "crate", "cape", "gave", "plane", "sale", "pale", "blame", "maze", "lane", "fame", "fake", "scale", "haze"]}
+        {"title": "Long a with final e", "write": "Write a plan for a game. Link a to the final e in one word.", "words": ["make", "rake", "take", "wake", "stake", "brake", "came", "tame", "date", "crate", "cape", "gave", "plane", "sale", "pale", "blame", "maze", "lane", "fame", "fake", "scale", "haze", "glaze", "parade"]}
       ]},
       {"id": "magic-i", "title": "Long i with final e", "lessons": ["F044"], "tip": "Look for a consonant between i and a final e.", "pairs": [["pride", "bride"], ["dine", "mine"], ["bike", "like"], ["file", "mile"], ["prize", "size"]], "items": [
         ["tide", "The {word} washed over the shore."],
@@ -778,9 +809,12 @@
         ["wipe", "Please {word} your feet on the mat."],
         ["nice", "What a {word} surprise."],
         ["prime", "Seven is a {word} number."],
-        ["slime", "The snail left a trail of {word}."]
+        ["slime", "The snail left a trail of {word}."],
+        ["trike", "A {word} has three wheels."],
+        ["swipe", "I can {word} to turn the page."],
+        ["invite", "Please {word} your friend to lunch."]
       ], "patterns": [
-        {"title": "Long i with final e", "write": "Describe a bike ride. Mark the consonant between i and final e.", "words": ["tide", "pride", "bride", "spine", "dine", "mine", "bike", "like", "bite", "site", "file", "mile", "pipe", "prize", "size", "tile", "pile", "wipe", "nice", "prime", "slime"]}
+        {"title": "Long i with final e", "write": "Describe a bike ride. Mark the consonant between i and final e.", "words": ["tide", "pride", "bride", "spine", "dine", "mine", "bike", "like", "bite", "site", "file", "mile", "pipe", "prize", "size", "tile", "pile", "wipe", "nice", "prime", "slime", "trike", "swipe", "invite"]}
       ]},
       {"id": "magic-o", "title": "Long o with final e", "lessons": ["F045"], "tip": "Hold the long o as you check the final e.", "items": [
         ["cone", "The pine {word} fell."],
@@ -803,9 +837,12 @@
         ["cove", "Our boat rested in a quiet {word}."],
         ["role", "I have a speaking {word}."],
         ["lone", "A {word} tree stood on the hill."],
-        ["pose", "We {word} for a picture."]
+        ["pose", "We {word} for a picture."],
+        ["tone", "Her {word} was calm and kind."],
+        ["stole", "A gull {word} my sandwich."],
+        ["tote", "Pack the books in a cloth {word}."]
       ], "patterns": [
-        {"title": "Long o with final e", "write": "Write a line about home. Mark the long o and the silent e.", "words": ["cone", "broke", "drove", "froze", "chose", "woke", "poke", "robe", "slope", "mode", "drone", "dome", "probe", "wrote", "spoke", "clone", "mole", "cove", "role", "lone", "pose"]}
+        {"title": "Long o with final e", "write": "Write a line about home. Mark the long o and the silent e.", "words": ["cone", "broke", "drove", "froze", "chose", "woke", "poke", "robe", "slope", "mode", "drone", "dome", "probe", "wrote", "spoke", "clone", "mole", "cove", "role", "lone", "pose", "tone", "stole", "tote"]}
       ]},
       {"id": "other-e", "title": "More jobs for final e", "lessons": ["F046", "F047", "F048"], "tip": "Check whether e helps the vowel or finishes a word after v or s.", "items": [
         ["plume", "The peacock lost a {word}."],
@@ -884,9 +921,15 @@
         ["later", "We can go {word}."],
         ["chosen", "Our team was {word} to play."],
         ["tuba", "The band needs a {word} player."],
-        ["diner", "We ate lunch at a {word}."]
+        ["diner", "We ate lunch at a {word}."],
+        ["raven", "A black {word} sat on a post."],
+        ["logo", "Our team has a new {word}."],
+        ["basin", "Pour water into the {word}."],
+        ["bison", "A {word} grazed on the plain."],
+        ["lilac", "A purple {word} bloomed by the gate."],
+        ["silo", "The tall {word} holds grain."]
       ], "patterns": [
-        {"title": "Open syllables", "write": "Describe a trip. Find a syllable ending with a vowel sound and draw a line after it.", "words": ["hotel", "local", "final", "famous", "silent", "focus", "motor", "potato", "spider", "token", "broken", "cozy", "table", "donation", "later", "chosen", "tuba", "diner"]}
+        {"title": "Open syllables", "write": "Describe a trip. Find a syllable ending with a vowel sound and draw a line after it.", "words": ["hotel", "local", "final", "famous", "silent", "focus", "motor", "potato", "spider", "token", "broken", "cozy", "table", "donation", "later", "chosen", "tuba", "diner", "raven", "logo", "basin", "bison", "lilac", "silo"]}
       ]},
       {"id": "ai-ay", "title": "Long a with ai or ay", "lessons": ["F050", "F051"], "tip": "Try ai inside a syllable and ay at its end.", "pairs": [["brain", "drain"], ["gain", "stain"], ["train", "strain"]], "items": [
         ["brain", "Your {word} helps you think."],
@@ -1358,9 +1401,13 @@
         ["thirds", "We cut the pie into {word}."],
         ["stirred", "She {word} the soup with a spoon."],
         ["birdbath", "Fill the {word} with water."],
-        ["birthmark", "A small {word} shows on my arm."]
+        ["birthmark", "A small {word} shows on my arm."],
+        ["birdcage", "The {word} has a red perch."],
+        ["chirps", "A cricket {word} at night."],
+        ["birdsong", "We woke to the sound of {word}."],
+        ["girls", "The {word} made a kite."]
       ], "patterns": [
-        {"title": "Ir", "write": "Describe a bird. Box ir even if the word has extra endings.", "words": ["shirts", "skirts", "birthdays", "swirling", "squirts", "twirls", "birdhouse", "birdseed", "circular", "whirlpool", "birdwatching", "stirring", "dirtier", "squirrel", "chirping", "birthplace", "thirds", "stirred", "birdbath", "birthmark"]}
+        {"title": "Ir", "write": "Describe a bird. Box ir even if the word has extra endings.", "words": ["shirts", "skirts", "birthdays", "swirling", "squirts", "twirls", "birdhouse", "birdseed", "circular", "whirlpool", "birdwatching", "stirring", "dirtier", "squirrel", "chirping", "birthplace", "thirds", "stirred", "birdbath", "birthmark", "birdcage", "chirps", "birdsong", "girls"]}
       ]},
       {"id": "ur-ear", "title": "Ur and ear", "lessons": ["F083"], "tip": "Compare the stressed sounds in return and learner. Recall the spelling of the base.", "items": [
         ["return", "Please {word} the pen."],
@@ -1590,7 +1637,7 @@
         ["earphones", "I put on my {word} for the bus ride."],
         ["chords", "Both {word} sound bright on the piano."],
         ["brochures", "We brought home travel {word}."],
-        ["archive", "The town keeps an {word} of photos."],
+        ["archive", "The town keeps an {word} of historic maps."],
         ["chefs", "The {word} made soup for lunch."],
         ["parachutes", "Our toy figures floated down on {word}."],
         ["crochet", "I can {word} a scarf with this yarn."],
@@ -1720,9 +1767,15 @@
         ["heart", "My {word} beats."],
         ["easy", "We made it look {word}."],
         ["really", "I {word} like your new hat."],
-        ["usually", "I {word} wake up early."]
+        ["usually", "I {word} wake up early."],
+        ["truly", "I am {word} glad you came."],
+        ["sometimes", "We {word} have soup for lunch."],
+        ["woman", "The {word} in blue waved."],
+        ["everyone", "There is room for {word}."],
+        ["nothing", "I could see {word} in the dark."],
+        ["somebody", "I heard {word} at the door."]
       ], "patterns": [
-        {"title": "Frequent words with tricky spellings", "write": "Write a quick message using your word. Mark the part you had to remember.", "words": ["are", "one", "once", "every", "again", "because", "always", "little", "something", "before", "very", "pretty", "busy", "different", "heart", "easy", "really", "usually"]}
+        {"title": "Frequent words with tricky spellings", "write": "Write a quick message using your word. Mark the part you had to remember.", "words": ["are", "one", "once", "every", "again", "because", "always", "little", "something", "before", "very", "pretty", "busy", "different", "heart", "easy", "really", "usually", "truly", "sometimes", "woman", "everyone", "nothing", "somebody"]}
       ]},
       {"id": "irregular", "title": "Irregular plurals and past forms", "lessons": ["F097", "F098", "F124", "F125"], "tip": "Use the sentence to decide number or time. Check for a change inside the word.", "items": [
         ["children", "The {word} played."],
@@ -1785,9 +1838,11 @@
         ["bathroom", "The {word} is down the hall."],
         ["snowball", "He rolled a huge {word}."],
         ["toothpaste", "I squeezed out some {word}."],
-        ["classroom", "Our {word} has tall windows."]
+        ["classroom", "Our {word} has tall windows."],
+        ["footpath", "A narrow {word} crossed the meadow."],
+        ["bedspread", "The blue {word} covered my quilt."]
       ], "patterns": [
-        {"title": "Compound words", "write": "Invent a label for something at home or outside. Draw a line between its two base words.", "words": ["backpack", "catfish", "lunchbox", "cupcake", "desktop", "laptop", "pancake", "bedroom", "haircut", "blackbird", "goldfish", "dishcloth", "cobweb", "basketball", "pigpen", "topsoil", "doorbell", "crosswalk", "bathroom", "snowball", "toothpaste", "classroom", "sunset", "dishpan", "handshake", "landslide", "tadpole"]}
+        {"title": "Compound words", "write": "Invent a label for something at home or outside. Draw a line between its two base words.", "words": ["backpack", "catfish", "lunchbox", "cupcake", "desktop", "laptop", "pancake", "bedroom", "haircut", "blackbird", "goldfish", "dishcloth", "cobweb", "basketball", "pigpen", "topsoil", "doorbell", "crosswalk", "bathroom", "snowball", "toothpaste", "classroom", "sunset", "dishpan", "handshake", "landslide", "tadpole", "footpath", "bedspread"]}
       ]},
       {"id": "closed", "title": "Two closed syllables", "lessons": ["F089"], "tip": "Listen for a vowel in each part. Check the consonants between them.", "items": [
         ["basket", "The {word} holds apples."],
@@ -1809,9 +1864,13 @@
         ["mascot", "Our team has a frog for a {word}."],
         ["catnip", "The kitten rolled in the {word}."],
         ["sandbag", "A {word} held the sign down."],
-        ["napkins", "Fold the paper {word} neatly."]
+        ["napkins", "Fold the paper {word} neatly."],
+        ["bobcat", "A {word} left tracks in the mud."],
+        ["bandit", "The masked {word} escaped in the story."],
+        ["cricket", "A {word} chirped under the steps."],
+        ["padlock", "A {word} kept the shed shut."]
       ], "patterns": [
-        {"title": "Closed syllables", "write": "Write about a trip. Split one longer word into syllables and check the short vowels.", "words": ["basket", "tablet", "muffin", "plastic", "traffic", "puppet", "planet", "blanket", "pumpkin", "ticket", "rabbit", "attic", "jacket", "rocket", "contest", "mattress", "mascot", "catnip", "sandbag", "napkins"]}
+        {"title": "Closed syllables", "write": "Write about a trip. Split one longer word into syllables and check the short vowels.", "words": ["basket", "tablet", "muffin", "plastic", "traffic", "puppet", "planet", "blanket", "pumpkin", "ticket", "rabbit", "attic", "jacket", "rocket", "contest", "mattress", "mascot", "catnip", "sandbag", "napkins", "bobcat", "bandit", "cricket", "padlock"]}
       ]},
       {"id": "division", "title": "One or two middle consonants", "lessons": ["F090"], "tip": "Try the consonant with each syllable. Say the familiar word and check the vowel.", "items": [
         ["minus", "Five {word} two is three."],
@@ -1832,9 +1891,14 @@
         ["silence", "We sat in {word}."],
         ["lizard", "A green {word} climbed the wall."],
         ["trumpet", "A {word} played the first note."],
-        ["radar", "The weather {word} shows rain."]
+        ["radar", "The weather {word} shows rain."],
+        ["dinner", "We had rice for {word}."],
+        ["comet", "We tracked a {word} across the sky."],
+        ["depend", "Young birds {word} on their parents."],
+        ["credit", "Give the artist {word} for the sketch."],
+        ["parent", "A {word} signed my form."]
       ], "patterns": [
-        {"title": "Syllable boundaries", "write": "Write about an object. Mark where you divided the syllables and read the whole word again.", "words": ["minus", "unit", "program", "finish", "apple", "pocket", "never", "camel", "vanish", "winter", "cover", "clever", "second", "oval", "ruler", "silence", "lizard", "trumpet", "radar"]}
+        {"title": "Syllable boundaries", "write": "Write about an object. Mark where you divided the syllables and read the whole word again.", "words": ["minus", "unit", "program", "finish", "apple", "pocket", "never", "camel", "vanish", "winter", "cover", "clever", "second", "oval", "ruler", "silence", "lizard", "trumpet", "radar", "dinner", "comet", "depend", "credit", "parent"]}
       ]},
       {"id": "apart", "title": "Separate vowel sounds", "lessons": ["F057", "F092"], "tip": "Tap each vowel sound. Two vowel letters beside each other can belong to separate syllables.", "pairs": [["duet", "trio"]], "items": [
         ["poem", "We recited a {word}."],
@@ -1855,9 +1919,14 @@
         ["diagonal", "Take the {word} path."],
         ["duet", "A {word} calls for two singers."],
         ["trio", "A {word} of singers took the stage."],
-        ["trial", "The first {word} was a success."]
+        ["trial", "The first {word} was a success."],
+        ["quietest", "This is the {word} room in the house."],
+        ["violet", "A small {word} grew by the path."],
+        ["duo", "The singing {word} shared a microphone."],
+        ["area", "Measure the {word} of the rug."],
+        ["heroism", "The rescue was an act of {word}."]
       ], "patterns": [
-        {"title": "Adjacent vowels in separate syllables", "write": "Describe a show or a discovery. Mark the two neighboring vowels you pronounce separately.", "words": ["poem", "lion", "fluid", "science", "diary", "triangle", "create", "react", "ruin", "neon", "video", "creation", "scientist", "variety", "theater", "diagonal", "duet", "trio", "trial"]}
+        {"title": "Adjacent vowels in separate syllables", "write": "Describe a show or a discovery. Mark the two neighboring vowels you pronounce separately.", "words": ["poem", "lion", "fluid", "science", "diary", "triangle", "create", "react", "ruin", "neon", "video", "creation", "scientist", "variety", "theater", "diagonal", "duet", "trio", "trial", "quietest", "violet", "duo", "area", "heroism"]}
       ]},
       {"id": "inside", "title": "Teams inside longer words", "lessons": ["F093", "F094"], "tip": "Find the stressed part and keep the letters of each vowel team together.", "items": [
         ["railroad", "A {word} links the towns."],
@@ -1880,9 +1949,12 @@
         ["archway", "They built an {word} over the gate."],
         ["moonbeam", "A {word} slipped under the curtain."],
         ["seashore", "We collected stones at the {word}."],
-        ["rainfall", "We measured the {word} this week."]
+        ["rainfall", "We measured the {word} this week."],
+        ["sailor", "A {word} tied the rope."],
+        ["raindrop", "One {word} landed on my nose."],
+        ["coastline", "We drew the {word} on a map."]
       ], "patterns": [
-        {"title": "Vowel teams inside longer words", "write": "Write about the weather. Box the vowel team inside a longer word.", "words": ["railroad", "teammate", "seaweed", "daytime", "oatmeal", "weekday", "doorway", "seashell", "paintbrush", "rainstorm", "snowflake", "toothbrush", "meaning", "eager", "beneath", "floating", "roadway", "archway", "moonbeam", "seashore", "rainfall"]}
+        {"title": "Vowel teams inside longer words", "write": "Write about the weather. Box the vowel team inside a longer word.", "words": ["railroad", "teammate", "seaweed", "daytime", "oatmeal", "weekday", "doorway", "seashell", "paintbrush", "rainstorm", "snowflake", "toothbrush", "meaning", "eager", "beneath", "floating", "roadway", "archway", "moonbeam", "seashore", "rainfall", "sailor", "raindrop", "coastline"]}
       ]},
       {"id": "consonant-le", "title": "Consonant plus le", "lessons": ["F095"], "tip": "Listen for a final syllable ending in the l sound. Check the consonant just before le.", "items": [
         ["able", "I am {word} to help."],
@@ -1963,9 +2035,11 @@
         ["ocean", "We sailed across the {word}."],
         ["salad", "Would you like a green {word}?"],
         ["alike", "The twins look very much {word}."],
-        ["debate", "They held a {word} in class."]
+        ["debate", "They held a {word} in class."],
+        ["upon", "The cat leaped {word} the wall."],
+        ["tomato", "I cut a {word} for lunch."]
       ], "patterns": [
-        {"title": "Unstressed vowels", "write": "Write about your day. Stress the strongest syllable, then check one quieter vowel.", "words": ["about", "alarm", "amazing", "amount", "address", "addition", "apart", "account", "apartment", "family", "memory", "separate", "interest", "probably", "banana", "bottom", "doctor", "actor", "ocean", "salad", "alike", "debate"]}
+        {"title": "Unstressed vowels", "write": "Write about your day. Stress the strongest syllable, then check one quieter vowel.", "words": ["about", "alarm", "amazing", "amount", "address", "addition", "apart", "account", "apartment", "family", "memory", "separate", "interest", "probably", "banana", "bottom", "doctor", "actor", "ocean", "salad", "alike", "debate", "upon", "tomato"]}
       ]}
     ]},
     {"id": "endings", "title": "Endings and spelling changes", "band": "Grades 2–5", "contrasts": [
@@ -1999,9 +2073,13 @@
         ["hops", "The rabbit {word} across the lawn."],
         ["chips", "We made potato {word} in the oven."],
         ["forks", "Set out the {word} and spoons."],
-        ["masks", "We made paper {word} for the play."]
+        ["masks", "We made paper {word} for the play."],
+        ["ants", "A line of {word} crossed our path."],
+        ["lips", "My {word} felt dry."],
+        ["banks", "We walked along the {word} of the river."],
+        ["beaks", "Birds use their {word} to pick up food."]
       ], "patterns": [
-        {"title": "Final s sounding like s", "write": "Name several things in a room. Underline the base and listen for a hiss at the end.", "words": ["cups", "steps", "trips", "caps", "drops", "groups", "hats", "pets", "cats", "plants", "spots", "coats", "goats", "kites", "ducks", "shots", "hops", "chips", "forks", "masks"]}
+        {"title": "Final s sounding like s", "write": "Name several things in a room. Underline the base and listen for a hiss at the end.", "words": ["cups", "steps", "trips", "caps", "drops", "groups", "hats", "pets", "cats", "plants", "spots", "coats", "goats", "kites", "ducks", "shots", "hops", "chips", "forks", "masks", "ants", "lips", "banks", "beaks"]}
       ]},
       {"id": "buzz-s", "title": "Final s sounds like z", "lessons": ["F011", "F098"], "tip": "Feel the buzz at the end. A voiced sound can make final s sound like z.", "items": [
         ["bees", "The {word} buzzed."],
@@ -2023,9 +2101,13 @@
         ["jars", "We put the jam in glass {word}."],
         ["shells", "She found two {word} on the beach."],
         ["gloves", "These {word} fit perfectly."],
-        ["smiles", "His joke brought {word} to the crowd."]
+        ["smiles", "His joke brought {word} to the crowd."],
+        ["arms", "I stretched my {word} wide."],
+        ["figs", "We picked ripe {word} from the tree."],
+        ["bands", "Two {word} played at the fair."],
+        ["cans", "We saved three empty {word}."]
       ], "patterns": [
-        {"title": "Final s sounding like z", "write": "Describe things in a garden. Mark the s that sounds like z.", "words": ["bees", "skies", "shows", "ways", "plays", "bags", "eggs", "hands", "cards", "names", "friends", "seeds", "words", "balls", "songs", "bells", "jars", "shells", "gloves", "smiles"]}
+        {"title": "Final s sounding like z", "write": "Describe things in a garden. Mark the s that sounds like z.", "words": ["bees", "skies", "shows", "ways", "plays", "bags", "eggs", "hands", "cards", "names", "friends", "seeds", "words", "balls", "songs", "bells", "jars", "shells", "gloves", "smiles", "arms", "figs", "bands", "cans"]}
       ]},
       {"id": "extra-es", "title": "S or es adds a syllable", "lessons": ["F099"], "tip": "Listen for a new syllable after a hissing sound. Check whether the base already ends in e.", "items": [
         ["buses", "Two {word} arrived."],
@@ -2048,9 +2130,12 @@
         ["benches", "We sat on wooden {word}."],
         ["bridges", "Two {word} cross the river."],
         ["wishes", "She made three {word}."],
-        ["switches", "These {word} control the lights."]
+        ["switches", "These {word} control the lights."],
+        ["arches", "The old bridge has stone {word}."],
+        ["lashes", "Her long {word} brushed her cheek."],
+        ["noises", "Strange {word} came from the attic."]
       ], "patterns": [
-        {"title": "An extra syllable before final s", "write": "Describe more than one item. Write its singular first and check whether you add s or es.", "words": ["buses", "races", "roses", "noses", "faces", "places", "sizes", "prizes", "quizzes", "dresses", "passes", "guesses", "buzzes", "boxes", "watches", "hedges", "dishes", "benches", "bridges", "wishes", "switches"]}
+        {"title": "An extra syllable before final s", "write": "Describe more than one item. Write its singular first and check whether you add s or es.", "words": ["buses", "races", "roses", "noses", "faces", "places", "sizes", "prizes", "quizzes", "dresses", "passes", "guesses", "buzzes", "boxes", "watches", "hedges", "dishes", "benches", "bridges", "wishes", "switches", "arches", "lashes", "noises"]}
       ]},
       {"id": "ed-t", "title": "Ed sounds like t", "lessons": ["F100"], "tip": "Listen for a final t sound after a voiceless sound. Spell the regular past ending ed.", "items": [
         ["jumped", "We {word} high."],
@@ -2072,9 +2157,13 @@
         ["laughed", "We {word} at the joke."],
         ["tucked", "He {word} the note into his pocket."],
         ["fixed", "We {word} the loose hinge."],
-        ["mixed", "I {word} red and yellow."]
+        ["mixed", "I {word} red and yellow."],
+        ["hiked", "We {word} up a hill."],
+        ["dashed", "My puppy {word} across the yard."],
+        ["camped", "We {word} by a lake."],
+        ["locked", "I {word} the gate behind me."]
       ], "patterns": [
-        {"title": "Ed sounding like t", "write": "Write about yesterday. Mark ed and read it with the final t sound.", "words": ["jumped", "walked", "asked", "picked", "stopped", "cooked", "skipped", "hoped", "liked", "talked", "baked", "packed", "marked", "washed", "wished", "danced", "laughed", "tucked", "fixed", "mixed"]}
+        {"title": "Ed sounding like t", "write": "Write about yesterday. Mark ed and read it with the final t sound.", "words": ["jumped", "walked", "asked", "picked", "stopped", "cooked", "skipped", "hoped", "liked", "talked", "baked", "packed", "marked", "washed", "wished", "danced", "laughed", "tucked", "fixed", "mixed", "hiked", "dashed", "camped", "locked"]}
       ]},
       {"id": "ed-d", "title": "Ed sounds like d", "lessons": ["F101"], "tip": "After a voiced sound, a final d sound can be the past ending ed.", "items": [
         ["showed", "They {word} the picture."],
@@ -2096,9 +2185,13 @@
         ["cleaned", "I {word} my desk after art."],
         ["waved", "She {word} at the crowd."],
         ["called", "Someone {word} my name."],
-        ["saved", "We {word} you a seat."]
+        ["saved", "We {word} you a seat."],
+        ["mailed", "We {word} the letter on Friday."],
+        ["earned", "The team {word} a trophy."],
+        ["howled", "A wolf {word} in the distance."],
+        ["filmed", "We {word} the school play."]
       ], "patterns": [
-        {"title": "Ed sounding like d", "write": "Describe something you enjoyed. Mark ed and read it with the final d sound.", "words": ["showed", "snowed", "followed", "borrowed", "carried", "lived", "loved", "filled", "seemed", "changed", "hugged", "answered", "planned", "rolled", "bloomed", "shared", "cleaned", "waved", "called", "saved"]}
+        {"title": "Ed sounding like d", "write": "Describe something you enjoyed. Mark ed and read it with the final d sound.", "words": ["showed", "snowed", "followed", "borrowed", "carried", "lived", "loved", "filled", "seemed", "changed", "hugged", "answered", "planned", "rolled", "bloomed", "shared", "cleaned", "waved", "called", "saved", "mailed", "earned", "howled", "filmed"]}
       ]},
       {"id": "ed-extra", "title": "Ed adds a syllable", "lessons": ["F102"], "tip": "After a t or d sound, give ed its own syllable.", "items": [
         ["wanted", "I {word} an apple."],
@@ -2120,9 +2213,13 @@
         ["floated", "The leaf {word} down the stream."],
         ["traded", "We {word} seats on the bus."],
         ["trusted", "They {word} their guide."],
-        ["skated", "We {word} on the pond."]
+        ["skated", "We {word} on the pond."],
+        ["faded", "The rug {word} in the sun."],
+        ["petted", "I {word} the friendly dog."],
+        ["dusted", "We {word} the shelves."],
+        ["guided", "A rope {word} us through the cave."]
       ], "patterns": [
-        {"title": "Ed adding a syllable", "write": "Write about a completed task. Check for a base ending in a t or d sound.", "words": ["wanted", "waited", "planted", "acted", "tested", "rested", "lifted", "printed", "collected", "repeated", "greeted", "ended", "added", "landed", "decided", "roasted", "floated", "traded", "trusted", "skated"]}
+        {"title": "Ed adding a syllable", "write": "Write about a completed task. Check for a base ending in a t or d sound.", "words": ["wanted", "waited", "planted", "acted", "tested", "rested", "lifted", "printed", "collected", "repeated", "greeted", "ended", "added", "landed", "decided", "roasted", "floated", "traded", "trusted", "skated", "faded", "petted", "dusted", "guided"]}
       ]},
       {"id": "double", "title": "Doubling before ing", "lessons": ["F104"], "tip": "Check for one short vowel followed by one consonant. Double the final consonant in these bases.", "items": [
         ["sitting", "They are {word} here."],
@@ -2144,9 +2241,13 @@
         ["trimming", "We are {word} the hedge."],
         ["spinning", "The top kept {word} on the floor."],
         ["drumming", "We heard {word} in the distance."],
-        ["knitting", "My aunt is {word} a hat."]
+        ["knitting", "My aunt is {word} a hat."],
+        ["hitting", "The rain is {word} the roof."],
+        ["setting", "We are {word} the table."],
+        ["tipping", "The boat is {word} to one side."],
+        ["tugging", "The dog was {word} on the rope."]
       ], "patterns": [
-        {"title": "Doubling before ing", "write": "Describe what someone is doing. Show the short base and the doubled consonant.", "words": ["sitting", "shopping", "putting", "stopping", "getting", "rubbing", "digging", "skipping", "stepping", "winning", "grabbing", "flapping", "dripping", "wrapping", "wagging", "jogging", "trimming", "spinning", "drumming", "knitting"]}
+        {"title": "Doubling before ing", "write": "Describe what someone is doing. Show the short base and the doubled consonant.", "words": ["sitting", "shopping", "putting", "stopping", "getting", "rubbing", "digging", "skipping", "stepping", "winning", "grabbing", "flapping", "dripping", "wrapping", "wagging", "jogging", "trimming", "spinning", "drumming", "knitting", "hitting", "setting", "tipping", "tugging"]}
       ]},
       {"id": "drop-e", "title": "Drop e or keep the base", "lessons": ["F103", "F105"], "tip": "Find the base. Drop a single silent e before ing. Most other bases keep their letters.", "items": [
         ["making", "We are {word} soup."],
@@ -2185,7 +2286,7 @@
     {"id": "usage", "title": "Easily confused words", "band": "Grades 3–8", "contrasts": [
       {"title": "Change y or keep y", "anchors": ["cities", "monkeys"], "explain": "Look just before the y in city and monkey. After a consonant, change y to i before es. After a vowel, keep y and add s.", "model": "Some cities have wild monkeys.", "sentences": ["Two [families] rode the [donkeys].", "He made [copies] before [paying] the clerk."]},
       {"title": "Stress and doubling", "anchors": ["transferred", "traveled"], "explain": "Stress the final syllable in transfer as a verb. Compare travel, with stress at the start. Check the US spelling traveled.", "model": "We traveled by bus and transferred to a train.", "sentences": ["She [admitted] that she [ordered] the wrong size.", "I [preferred] [gardening] to painting."]},
-      {"title": "Not or have in a contraction", "anchors": ["couldn't", "could've"], "explain": "Replace each contraction with two words. Listen for could not and could have and mark what the apostrophe replaces.", "model": "We could've stayed longer, but we couldn't miss the bus.", "sentences": ["I [should've] called when you [didn't] arrive.", "You [must've] heard that the train [isn't] coming."]},
+      {"title": "Negative statements or contracted have", "anchors": ["couldn't", "could've"], "explain": "Expand the contraction. Compare could not with could have. When not stands alone after a noun plus ’s, expand ’s to is.", "model": "We could've stayed longer, but we couldn't miss the bus.", "sentences": ["I [should've] called when you [didn't] arrive.", "You [must've] heard that the train [isn't] coming."]},
       {"title": "One owner or several", "anchors": ["teachers'", "teacher's"], "explain": "Find the noun before you add the ownership mark. Compare one teacher with a group of teachers whose plural already ends in s.", "model": "One teacher's key opened both teachers' desks.", "sentences": ["One [pilot's] badge lay beside both [pilots'] maps.", "The two [artists'] coats hung near one [artist's] hat."]},
       {"title": "Possession or a contraction", "anchors": ["their", "we're"], "explain": "Replace we're with we are. Ask whose belongings the word their points to.", "model": "We're taking their books to the library.", "sentences": ["[We'll] wait an [hour] for the train.", "[There's] a boat out at [sea]."]},
       {"title": "Meaning and word choice", "anchors": ["advice", "aloud"], "explain": "Check that advice names a suggestion and aloud means out loud. Ask which similar spelling would change the meaning.", "model": "I read the coach's advice aloud.", "sentences": ["The [principal] spoke to [their] class.", "We [passed] the shop that sells [flour]."]},
@@ -2251,7 +2352,7 @@
         {"title": "Doubling after a stressed syllable", "write": "Write about a decision. Mark the strong syllable in the base and explain the doubled letter.", "words": ["beginning", "admitting", "preferred", "occurring", "transferred", "transferring", "regrettable", "forgettable", "omitted", "admitted", "equipping", "excelling"]},
         {"title": "No doubling after an unstressed syllable", "write": "Write a short report in the past tense. Mark the final syllable of the base and check for a single consonant.", "words": ["offering", "entered", "gardening", "limited", "remembered", "ordered", "discovering", "traveled", "covered", "presented", "whispered", "happened"]}
       ]},
-      {"id": "contractions", "title": "Contractions with not", "lessons": ["F108"], "tip": "Expand the two words mentally. Put the apostrophe where letters are missing and watch for an irregular change.", "pairs": [["isn't", "aren't"], ["haven't", "hasn't"], ["didn't", "doesn't"]], "items": [
+      {"id": "contractions", "title": "Contractions with not", "lessons": ["F108"], "tip": "Read the whole phrase. In isn’t, the apostrophe replaces the o in not. In the game’s not over, ’s means is.", "pairs": [["isn't", "aren't"], ["haven't", "hasn't"], ["didn't", "doesn't"]], "items": [
         ["isn't", "He {word} ready."],
         ["aren't", "The lights {word} on."],
         ["weren't", "We {word} late."],
@@ -2269,9 +2370,15 @@
         ["needn't", "You {word} worry."],
         ["mightn't", "I {word} finish in time."],
         ["shan't", "“I {word} go,” said the queen in the old tale."],
-        ["oughtn't", "You {word} to leave the tap running."]
+        ["oughtn't", "You {word} to leave the tap running."],
+        ["game's", "The {word} not over yet."],
+        ["train's", "The {word} not here yet."],
+        ["water's", "The {word} not warm enough for a swim."],
+        ["door's", "The {word} not wide enough for the sofa."],
+        ["dinner's", "Our {word} not quite ready."],
+        ["show's", "The {word} not on tonight."]
       ], "patterns": [
-        {"title": "Contractions with not", "write": "Write a negative statement. Expand the contraction and show what the apostrophe replaces.", "words": ["isn't", "aren't", "weren't", "won't", "couldn't", "shouldn't", "wouldn't", "haven't", "hasn't", "hadn't", "can't", "didn't", "doesn't", "mustn't", "needn't", "mightn't", "shan't", "oughtn't"]}
+        {"title": "Contractions with not", "write": "Write a negative statement two ways. Try the game isn’t over and the game’s not over. Expand both forms.", "words": ["isn't", "aren't", "weren't", "won't", "couldn't", "shouldn't", "wouldn't", "haven't", "hasn't", "hadn't", "can't", "didn't", "doesn't", "mustn't", "needn't", "mightn't", "shan't", "oughtn't", "game's", "train's", "water's", "door's", "dinner's", "show's"]}
       ]},
       {"id": "possession", "title": "One owner or many", "lessons": ["F109"], "tip": "Locate the owner. Put an apostrophe after a regular plural ending in s. Add apostrophe and s to other owners here.", "pairs": [["teacher's", "teachers'"], ["friend's", "friends'"], ["artist's", "artists'"], ["pilot's", "pilots'"], ["student's", "students'"], ["women's", "men's"], ["explorer's", "explorers'"]], "items": [
         ["dog's", "My {word} collar is red."],
@@ -2306,7 +2413,7 @@
         {"title": "Plural owners ending in s", "write": "Write about equipment belonging to two teams. Explain why the apostrophe follows s.", "words": ["teachers'", "friends'", "artists'", "teams'", "parents'", "pilots'", "students'", "explorers'", "coaches'", "sisters'", "cousins'", "neighbors'"]},
         {"title": "Ownership with apostrophe s", "write": "Write about a possession. Name the owner first and check whether the owner word already ends in plural s.", "words": ["dog's", "teacher's", "friend's", "brother's", "sister's", "mother's", "father's", "artist's", "puppy's", "children's", "neighbor's", "pilot's", "student's", "women's", "men's", "explorer's"]}
       ]},
-      {"id": "sound-alike", "title": "Which meaning fits", "lessons": ["F124", "F125"], "tip": "Listen to the sentence. Ask whether the word names a thing, describes something or joins ideas.", "pairs": [["their", "they're"], ["heel", "heal"], ["aloud", "allowed"], ["none", "nun"]], "items": [
+      {"id": "sound-alike", "title": "Which meaning fits", "lessons": ["F124", "F125"], "tip": "Listen to the sentence. Ask whether the word names a thing, describes something or joins ideas.", "pairs": [["their", "they're"], ["heel", "heal"], ["aloud", "allowed"], ["none", "nun"], ["cents", "scents"], ["seas", "sees"]], "items": [
         ["their", "The sailors folded {word} sails."],
         ["they're", "I think {word} ready to go."],
         ["who's", "I wonder {word} at the door."],
@@ -2326,11 +2433,15 @@
         ["none", "The hall was empty because {word} of us had arrived."],
         ["nun", "A {word} in a white veil opened the chapel."],
         ["aide", "The classroom {word} helped with the map."],
-        ["raise", "Please {word} your hand first."]
+        ["raise", "Please {word} your hand first."],
+        ["cents", "I found ten {word} in my pocket."],
+        ["scents", "The flowers have different {word}."],
+        ["seas", "The sailors crossed many {word}."],
+        ["sees", "She {word} the moon through her window."]
       ], "patterns": [
-        {"title": "Choose a homophone by meaning", "write": "Write a sentence with your word. Say a sound-alike and explain why its meaning would not fit.", "words": ["their", "they're", "who's", "too", "sea", "hour", "son", "flour", "male", "tale", "heel", "heal", "bye", "aloud", "allowed", "farther", "none", "nun", "aide", "raise"]}
+        {"title": "Choose a homophone by meaning", "write": "Write a sentence with your word. Say a sound-alike and explain why its meaning would not fit.", "words": ["their", "they're", "who's", "too", "sea", "hour", "son", "flour", "male", "tale", "heel", "heal", "bye", "aloud", "allowed", "farther", "none", "nun", "aide", "raise", "cents", "scents", "seas", "sees"]}
       ]},
-      {"id": "confused", "title": "Commonly confused pairs", "lessons": ["F125", "F123"], "tip": "Use the job of the word in its sentence. Check the spellings of related nouns and verbs separately.", "pairs": [["accept", "except"], ["advice", "advise"], ["affect", "effect"], ["passed", "past"], ["principal", "principle"], ["complement", "compliment"], ["employee", "employer"], ["besides", "beside"], ["access", "excess"]], "items": [
+      {"id": "confused", "title": "Commonly confused pairs", "lessons": ["F125", "F123"], "tip": "Use the job of the word in its sentence. Check the spellings of related nouns and verbs separately.", "pairs": [["accept", "except"], ["advice", "advise"], ["affect", "effect"], ["passed", "past"], ["principal", "principle"], ["complement", "compliment"], ["employee", "employer"], ["besides", "beside"], ["access", "excess"], ["confident", "confidant"], ["allude", "elude"]], "items": [
         ["accept", "I will {word} your invitation."],
         ["except", "Everyone came {word} Max."],
         ["advice", "I need some good {word}."],
@@ -2350,9 +2461,13 @@
         ["besides", "Who else is coming {word} my sister?"],
         ["beside", "Please sit {word} my sister."],
         ["access", "We have {word} to the gym."],
-        ["excess", "Pour off the {word} water."]
+        ["excess", "Pour off the {word} water."],
+        ["confident", "I felt {word} about my answer."],
+        ["confidant", "My closest friend is my {word}."],
+        ["allude", "The poet may {word} to an old myth."],
+        ["elude", "The clever fox managed to {word} the hounds."]
       ], "patterns": [
-        {"title": "Distinguish words by meaning and use", "write": "Write your own example. Explain which meaning or grammatical role makes the spelling fit.", "words": ["accept", "except", "advice", "advise", "affect", "effect", "passed", "past", "principal", "principle", "dessert", "complement", "compliment", "whether", "employee", "employer", "besides", "beside", "access", "excess"]}
+        {"title": "Distinguish words by meaning and use", "write": "Write your own example. Explain which meaning or grammatical role makes the spelling fit.", "words": ["accept", "except", "advice", "advise", "affect", "effect", "passed", "past", "principal", "principle", "dessert", "complement", "compliment", "whether", "employee", "employer", "besides", "beside", "access", "excess", "confident", "confidant", "allude", "elude"]}
       ]},
       {"id": "more-contractions", "title": "Contractions in sentences", "lessons": ["F108", "F109"], "tip": "Try the two full words first. The sentence tells you whether the apostrophe signals missing letters.", "pairs": [["you'd", "you've"], ["he's", "he'd"], ["she'll", "she'd"], ["might've", "must've"]], "items": [
         ["you'd", "I think {word} enjoy it."],
@@ -2404,9 +2519,13 @@
         ["jewelry", "The box is full of {word}."],
         ["exercise", "A little {word} can lift my mood."],
         ["remember", "Can you {word} the tune?"],
-        ["scissors", "These {word} cut paper."]
+        ["scissors", "These {word} cut paper."],
+        ["diamond", "The kite is shaped like a {word}."],
+        ["ordinary", "This looked like an {word} stone."],
+        ["broccoli", "We ate steamed {word} with rice."],
+        ["cupboard", "Put the plates in the {word}."]
       ], "patterns": [
-        {"title": "Commonly omitted letters", "write": "Write a reminder. Circle a letter you might miss if you relied on speech alone.", "words": ["business", "certain", "familiar", "favorite", "straight", "important", "interesting", "mountain", "tomorrow", "language", "clothes", "government", "minute", "money", "often", "several", "jewelry", "exercise", "remember", "scissors"]}
+        {"title": "Commonly omitted letters", "write": "Write a reminder. Circle a letter you might miss if you relied on speech alone.", "words": ["business", "certain", "familiar", "favorite", "straight", "important", "interesting", "mountain", "tomorrow", "language", "clothes", "government", "minute", "money", "often", "several", "jewelry", "exercise", "remember", "scissors", "diamond", "ordinary", "broccoli", "cupboard"]}
       ]}
     ]},
     {"id": "building", "title": "Prefixes and suffixes", "band": "Grades 4–8", "contrasts": [
@@ -3016,9 +3135,13 @@
         ["community", "The library serves the entire {word}."],
         ["nationality", "The form asks for the traveler's {word}."],
         ["humidity", "High {word} made the air feel damp."],
-        ["simplicity", "The design is known for its {word}."]
+        ["simplicity", "The design is known for its {word}."],
+        ["agility", "The gymnast demonstrated remarkable {word}."],
+        ["generosity", "The shelter depends on the {word} of donors."],
+        ["elasticity", "We compared the {word} of two fabrics."],
+        ["maturity", "The plants reach {word} in six weeks."]
       ], "patterns": [
-        {"title": "Words ending in ity", "write": "Describe a quality. Compare a related word and mark any change in stress.", "words": ["ability", "reality", "security", "curiosity", "creativity", "responsibility", "possibility", "identity", "personality", "majority", "gravity", "priority", "flexibility", "capacity", "publicity", "humanity", "community", "nationality", "humidity", "simplicity"]}
+        {"title": "Words ending in ity", "write": "Describe a quality. Compare a related word and mark any change in stress.", "words": ["ability", "reality", "security", "curiosity", "creativity", "responsibility", "possibility", "identity", "personality", "majority", "gravity", "priority", "flexibility", "capacity", "publicity", "humanity", "community", "nationality", "humidity", "simplicity", "agility", "generosity", "elasticity", "maturity"]}
       ]}
     ]},
     {"id": "challenge", "title": "Advanced spelling and editing", "band": "Grades 7–12+", "contrasts": [
@@ -3079,9 +3202,13 @@
         ["overture", "The orchestra began with an {word}."],
         ["juncture", "At this {word} we must choose a route."],
         ["suture", "The surgeon tied a {word}."],
-        ["premature", "It was {word} to celebrate."]
+        ["premature", "It was {word} to celebrate."],
+        ["recapture", "The team tried to {word} the lead."],
+        ["stature", "The author gained international {word}."],
+        ["rupture", "The pressure could {word} the pipe."],
+        ["misadventure", "Our camping {word} began with a missing tent."]
       ], "patterns": [
-        {"title": "Words ending in ture", "write": "Explain a structure or event. Mark the final four letters and read them together.", "words": ["pasture", "venture", "nurture", "posture", "fixture", "puncture", "agriculture", "architecture", "manufacture", "miniature", "legislature", "caricature", "horticulture", "aperture", "curvature", "expenditure", "overture", "juncture", "suture", "premature"]}
+        {"title": "Words ending in ture", "write": "Explain a structure or event. Mark the final four letters and read them together.", "words": ["pasture", "venture", "nurture", "posture", "fixture", "puncture", "agriculture", "architecture", "manufacture", "miniature", "legislature", "caricature", "horticulture", "aperture", "curvature", "expenditure", "overture", "juncture", "suture", "premature", "recapture", "stature", "rupture", "misadventure"]}
       ]},
       {"id": "doubles", "title": "Missing and extra consonants", "lessons": ["F039", "F123", "F125"], "tip": "Check one syllable at a time. Mark each place where you need a single or a doubled consonant.", "items": [
         ["accommodate", "The room can {word} fifty guests."],
@@ -3106,9 +3233,10 @@
         ["recommend", "Can you {word} a novel?"],
         ["additional", "We requested {word} information."],
         ["embarrassment", "To my {word}, I had called the wrong number."],
-        ["correspondence", "The archive holds the author's private {word}."]
+        ["correspondence", "The archive holds the author's private {word}."],
+        ["aggressive", "The team used an {word} strategy."]
       ], "patterns": [
-        {"title": "Double consonants in longer words", "write": "Write a formal request. Mark each doubled consonant and check where a single letter is needed.", "words": ["accommodate", "accommodation", "accidentally", "embarrass", "embarrassed", "committee", "exaggerate", "excellent", "necessary", "occurrence", "parallel", "recommendation", "questionnaire", "apparent", "dilemma", "collaborate", "millennium", "commitment", "success", "recommend", "additional", "embarrassment", "correspondence"]}
+        {"title": "Double consonants in longer words", "write": "Write a formal request. Mark each doubled consonant and check where a single letter is needed.", "words": ["accommodate", "accommodation", "accidentally", "embarrass", "embarrassed", "committee", "exaggerate", "excellent", "necessary", "occurrence", "parallel", "recommendation", "questionnaire", "apparent", "dilemma", "collaborate", "millennium", "commitment", "success", "recommend", "additional", "embarrassment", "correspondence", "aggressive"]}
       ]},
       {"id": "often-missed", "title": "Unstressed syllables in writing", "lessons": ["F087", "F123", "F125"], "tip": "Tap the syllables in careful speech. Check for a vowel that disappears in quick speech.", "items": [
         ["calendar", "The {word} has twelve months."],
@@ -3132,9 +3260,11 @@
         ["society", "The historical {word} met today."],
         ["experience", "Tell me about your {word} abroad."],
         ["parliamentary", "The club follows {word} procedure during elections."],
-        ["miscellaneous", "The last drawer holds {word} supplies."]
+        ["miscellaneous", "The last drawer holds {word} supplies."],
+        ["extraordinary", "The cave held an {word} collection of crystals."],
+        ["generally", "The trail is {word} dry by May."]
       ], "patterns": [
-        {"title": "Unstressed syllables in longer words", "write": "Write a calendar entry or report. Check each vowel in an unstressed syllable.", "words": ["calendar", "cemetery", "colleague", "definitely", "desperate", "environment", "immediately", "maintenance", "mischievous", "privilege", "restaurant", "secretary", "schedule", "perseverance", "relevant", "entrance", "category", "conference", "society", "experience", "parliamentary", "miscellaneous"]}
+        {"title": "Unstressed syllables in longer words", "write": "Write a calendar entry or report. Check each vowel in an unstressed syllable.", "words": ["calendar", "cemetery", "colleague", "definitely", "desperate", "environment", "immediately", "maintenance", "mischievous", "privilege", "restaurant", "secretary", "schedule", "perseverance", "relevant", "entrance", "category", "conference", "society", "experience", "parliamentary", "miscellaneous", "extraordinary", "generally"]}
       ]},
       {"id": "unusual", "title": "Unexpected letter sequences", "lessons": ["F035", "F037", "F056", "F123", "F125"], "tip": "Check for silent letters and surprising vowel sequences. Confirm the spelling in a dictionary after the round.", "pairs": [["conscience", "conscious"]], "items": [
         ["conscience", "My {word} guides my choices."],
@@ -3157,9 +3287,12 @@
         ["equilibrium", "The solution reached {word} after an hour."],
         ["bizarre", "The story had a {word} ending."],
         ["bureaucracy", "The new rules added a layer of {word}."],
-        ["entrepreneur", "The young {word} founded a repair business."]
+        ["entrepreneur", "The young {word} founded a repair business."],
+        ["queue", "We joined the {word} for tickets."],
+        ["sovereign", "The island became a {word} nation."],
+        ["symmetry", "The butterfly shows bilateral {word}."]
       ], "patterns": [
-        {"title": "Unexpected spellings", "write": "Write your word in a sentence. Circle the sequence that differs most from what you hear.", "words": ["conscience", "conscious", "guarantee", "pronunciation", "vacuum", "weird", "hierarchy", "reservoir", "camouflage", "catastrophe", "fluorescent", "hygiene", "maneuver", "vehicle", "psychology", "deceit", "silhouette", "equilibrium", "bizarre", "bureaucracy", "entrepreneur"]}
+        {"title": "Unexpected spellings", "write": "Write your word in a sentence. Circle the sequence that differs most from what you hear.", "words": ["conscience", "conscious", "guarantee", "pronunciation", "vacuum", "weird", "hierarchy", "reservoir", "camouflage", "catastrophe", "fluorescent", "hygiene", "maneuver", "vehicle", "psychology", "deceit", "silhouette", "equilibrium", "bizarre", "bureaucracy", "entrepreneur", "queue", "sovereign", "symmetry"]}
       ]},
       {"id": "evidence", "title": "Research and argument", "lessons": ["F113", "F116", "F117", "F123"], "tip": "Use related words to remember the stem. Check the spelling of the noun ending.", "items": [
         ["argument", "The writer presented an {word}."],
@@ -3183,9 +3316,11 @@
         ["quotation", "The essay opens with a {word}."],
         ["context", "Use the surrounding {word} for clues."],
         ["precedent", "The earlier ruling set a {word} for similar cases."],
-        ["exaggeration", "The critic called the claim an {word}."]
+        ["exaggeration", "The critic called the claim an {word}."],
+        ["assumption", "Our estimate rests on a single {word}."],
+        ["reliability", "We checked the {word} of each source."]
       ], "patterns": [
-        {"title": "Spelling in academic arguments", "write": "Use your word to state a claim or describe evidence. Check one difficult syllable.", "words": ["argument", "hypothesis", "evidence", "inference", "introduction", "purpose", "evaluation", "comparison", "reference", "persuasive", "interpretation", "presentation", "collaboration", "experiment", "observations", "conjecture", "counterargument", "anonymous", "quotation", "context", "precedent", "exaggeration"]}
+        {"title": "Spelling in academic arguments", "write": "Use your word to state a claim or describe evidence. Check one difficult syllable.", "words": ["argument", "hypothesis", "evidence", "inference", "introduction", "purpose", "evaluation", "comparison", "reference", "persuasive", "interpretation", "presentation", "collaboration", "experiment", "observations", "conjecture", "counterargument", "anonymous", "quotation", "context", "precedent", "exaggeration", "assumption", "reliability"]}
       ]},
       {"id": "stem", "title": "Math, science and technology", "lessons": ["F120", "F121", "F123"], "tip": "Separate the roots and suffixes. Reassemble the word and check every vowel.", "items": [
         ["algebra", "We solved equations in {word} class."],
@@ -3208,9 +3343,12 @@
         ["circuitry", "A light sensor monitors the {word}."],
         ["frequency", "We measured the {word} of the sound."],
         ["molecule", "Water has three atoms in each {word}."],
-        ["arithmetic", "We practiced mental {word}."]
+        ["arithmetic", "We practiced mental {word}."],
+        ["circumference", "We measured the {word} of a tree trunk."],
+        ["numerator", "The {word} sits above the dividing line."],
+        ["denominator", "The {word} tells how many equal parts make a whole."]
       ], "patterns": [
-        {"title": "Math and science vocabulary", "write": "Explain a scientific or mathematical idea. Identify a word part you can reuse elsewhere.", "words": ["algebra", "ratio", "fraction", "algorithm", "variable", "equation", "velocity", "laboratory", "ecosystem", "atmosphere", "precipitation", "engineering", "astronomy", "phenomenon", "circuit", "organism", "coefficient", "circuitry", "frequency", "molecule", "arithmetic"]}
+        {"title": "Math and science vocabulary", "write": "Explain a scientific or mathematical idea. Identify a word part you can reuse elsewhere.", "words": ["algebra", "ratio", "fraction", "algorithm", "variable", "equation", "velocity", "laboratory", "ecosystem", "atmosphere", "precipitation", "engineering", "astronomy", "phenomenon", "circuit", "organism", "coefficient", "circuitry", "frequency", "molecule", "arithmetic", "circumference", "numerator", "denominator"]}
       ]},
       {"id": "editing", "title": "Proofreading across subjects", "lessons": ["F087", "F114", "F115", "F123", "F125"], "tip": "Read for meaning, then check the stem, prefix and suffix. Watch for a real word used in the wrong place.", "pairs": [["stationary", "stationery"]], "items": [
         ["stationary", "The cart remained {word}."],
@@ -3231,9 +3369,14 @@
         ["achievement", "Her {word} deserves praise."],
         ["supersede", "The new law will {word} the old rule."],
         ["citation", "Check that each {word} matches the source."],
-        ["eligible", "All members are {word} to vote."]
+        ["eligible", "All members are {word} to vote."],
+        ["separately", "Please submit each file {word}."],
+        ["professional", "She wrote a {word} reply to the client."],
+        ["controversial", "The proposal proved {word} at the meeting."],
+        ["convenient", "The library offers a {word} place to study."],
+        ["publicly", "The results were announced {word}."]
       ], "patterns": [
-        {"title": "Proofreading across subjects", "write": "Write a formal sentence, then proofread the spelling and word choice separately.", "words": ["stationary", "stationery", "sufficient", "sustainable", "environmental", "tragedy", "intelligence", "individual", "sophisticated", "parliament", "sincerely", "unfortunately", "vocabulary", "democracy", "opportunity", "achievement", "supersede", "citation", "eligible"]}
+        {"title": "Proofreading across subjects", "write": "Write a formal sentence, then proofread the spelling and word choice separately.", "words": ["stationary", "stationery", "sufficient", "sustainable", "environmental", "tragedy", "intelligence", "individual", "sophisticated", "parliament", "sincerely", "unfortunately", "vocabulary", "democracy", "opportunity", "achievement", "supersede", "citation", "eligible", "separately", "professional", "controversial", "convenient", "publicly"]}
       ]}
     ]},
     {"id": "sound-pairs", "title": "Sound and spelling pairs", "band": "Grades 1–4", "contrasts": [
@@ -3246,7 +3389,7 @@
       {"title": "Two sounds of oo in families", "anchors": ["spoons", "cooks"], "explain": "Say both words before you write. Match the vowel in spoons to moon and the vowel in cooks to book.", "model": "The cooks washed the wooden spoons.", "sentences": ["We found a [hoop] in the [woods].", "Our [tools] hang on [hooks]."]},
       {"title": "Two sounds written ow", "anchors": ["towns", "flows"], "explain": "Mark ow in town and flow. Compare their vowel sounds after removing the final s.", "model": "The river flows through three towns.", "sentences": ["The stage [glowed] as the [cheers] grew louder.", "The empty [chairs] had [blown] over."]}
     ], "skills": [
-      {"id": "pair-a", "title": "Short a families", "lessons": ["F002", "F007", "F016", "F030"], "tip": "Keep the end of each pair. Name the letter or letters that change at the start.", "pairs": [["sag", "lag"], ["stag", "crag"], ["cram", "gram"], ["slat", "spat"], ["lack", "hack"], ["lash", "stash"], ["mats", "rats"], ["taps", "laps"], ["thrash", "brash"], ["claps", "flaps"]], "items": [
+      {"id": "pair-a", "title": "Short a families", "lessons": ["F002", "F007", "F016", "F030"], "tip": "Keep the end of each pair. Name the letter or letters that change at the start.", "pairs": [["sag", "lag"], ["stag", "crag"], ["cram", "gram"], ["slat", "spat"], ["lack", "hack"], ["lash", "stash"], ["mats", "rats"], ["taps", "laps"], ["thrash", "brash"], ["claps", "flaps"], ["cabs", "labs"], ["rags", "tags"]], "items": [
         ["sag", "A heavy load can {word} in the middle."],
         ["lag", "Tired hikers may {word} behind."],
         ["stag", "A {word} is a male deer."],
@@ -3266,11 +3409,15 @@
         ["thrash", "The storm may {word} the branches about."],
         ["brash", "His {word} remark surprised the crowd."],
         ["claps", "The crowd {word} along."],
-        ["flaps", "A bird {word} its wings."]
+        ["flaps", "A bird {word} its wings."],
+        ["cabs", "Two yellow {word} stopped by the curb."],
+        ["labs", "We toured the science {word}."],
+        ["rags", "We wiped the tables with {word}."],
+        ["tags", "Write your names on these {word}."]
       ], "patterns": [
-        {"title": "Short a families", "write": "Write a line with a short a word. Change the first sound to make a real rhyme.", "words": ["sag", "lag", "stag", "crag", "cram", "gram", "slat", "spat", "lack", "hack", "lash", "stash", "mats", "rats", "taps", "laps", "thrash", "brash", "claps", "flaps"]}
+        {"title": "Short a families", "write": "Write a line with a short a word. Change the first sound to make a real rhyme.", "words": ["sag", "lag", "stag", "crag", "cram", "gram", "slat", "spat", "lack", "hack", "lash", "stash", "mats", "rats", "taps", "laps", "thrash", "brash", "claps", "flaps", "cabs", "labs", "rags", "tags"]}
       ]},
-      {"id": "pair-i", "title": "Short i families", "lessons": ["F003", "F007", "F012", "F021"], "tip": "Check the short i and all the letters after it. Listen closely for the starting blend.", "pairs": [["fist", "mist"], ["flick", "slick"], ["grill", "frill"], ["sips", "tips"], ["chicks", "kicks"], ["pins", "bins"], ["links", "sinks"], ["drills", "skills"], ["flinch", "clinch"], ["bricks", "sticks"]], "items": [
+      {"id": "pair-i", "title": "Short i families", "lessons": ["F003", "F007", "F012", "F021"], "tip": "Check the short i and all the letters after it. Listen closely for the starting blend.", "pairs": [["fist", "mist"], ["flick", "slick"], ["grill", "frill"], ["sips", "tips"], ["chicks", "kicks"], ["pins", "bins"], ["links", "sinks"], ["drills", "skills"], ["flinch", "clinch"], ["bricks", "sticks"], ["hits", "kits"], ["drips", "flips"]], "items": [
         ["fist", "Hold your hand in a {word}."],
         ["mist", "A light {word} covered the hill."],
         ["flick", "Touch the switch with a {word}."],
@@ -3290,9 +3437,13 @@
         ["flinch", "The sudden noise made me {word}."],
         ["clinch", "One more win will {word} the title."],
         ["bricks", "We carried red {word}."],
-        ["sticks", "Tie the {word} together."]
+        ["sticks", "Tie the {word} together."],
+        ["hits", "The bat {word} the ball."],
+        ["kits", "We opened our art {word}."],
+        ["drips", "Water {word} from the tap."],
+        ["flips", "The gymnast did two {word}."]
       ], "patterns": [
-        {"title": "Short i families", "write": "Write a line with a short i word. Keep the ending and try a different beginning.", "words": ["fist", "mist", "flick", "slick", "grill", "frill", "sips", "tips", "chicks", "kicks", "pins", "bins", "links", "sinks", "drills", "skills", "flinch", "clinch", "bricks", "sticks"]}
+        {"title": "Short i families", "write": "Write a line with a short i word. Keep the ending and try a different beginning.", "words": ["fist", "mist", "flick", "slick", "grill", "frill", "sips", "tips", "chicks", "kicks", "pins", "bins", "links", "sinks", "drills", "skills", "flinch", "clinch", "bricks", "sticks", "hits", "kits", "drips", "flips"]}
       ]},
       {"id": "pair-o-u", "title": "Short o and u families", "lessons": ["F004", "F005", "F007", "F030"], "tip": "Look at the ending shared by each pair. Keep both sounds when a word starts with a blend.", "pairs": [["shock", "stock"], ["clod", "plod"], ["dots", "pots"], ["locks", "docks"], ["clump", "slump"], ["blush", "flush"], ["rust", "just"], ["mugs", "hugs"], ["clung", "flung"], ["props", "stops"], ["clocks", "blocks"], ["bumps", "lumps"]], "items": [
         ["shock", "The loud noise gave me a {word}."],
@@ -3323,7 +3474,7 @@
         {"title": "Short o families", "write": "Invent a short o rhyme. Mark the letters that stay the same.", "words": ["shock", "stock", "clod", "plod", "dots", "pots", "locks", "docks", "props", "stops", "clocks", "blocks"]},
         {"title": "Short u families", "write": "Invent a short u rhyme. Underline the shared vowel and final letters.", "words": ["clump", "slump", "blush", "flush", "rust", "just", "mugs", "hugs", "clung", "flung", "bumps", "lumps"]}
       ]},
-      {"id": "pair-e", "title": "Short e and final blends", "lessons": ["F006", "F007", "F026", "F027"], "tip": "Keep the e in the middle and check each consonant at the end.", "pairs": [["lend", "mend"], ["vent", "rent"], ["hens", "pens"], ["tents", "dents"], ["tests", "nests"], ["sells", "wells"], ["nets", "gets"], ["bends", "ends"], ["dell", "dwell"], ["belts", "melts"]], "items": [
+      {"id": "pair-e", "title": "Short e and final blends", "lessons": ["F006", "F007", "F026", "F027"], "tip": "Keep the e in the middle and check each consonant at the end.", "pairs": [["lend", "mend"], ["vent", "rent"], ["hens", "pens"], ["tents", "dents"], ["tests", "nests"], ["sells", "wells"], ["nets", "gets"], ["bends", "ends"], ["dell", "dwell"], ["belts", "melts"], ["pests", "vests"], ["necks", "pecks"]], "items": [
         ["lend", "Please {word} me a pencil."],
         ["mend", "Grandma can {word} my sock."],
         ["vent", "Air flows through a {word}."],
@@ -3343,9 +3494,13 @@
         ["dell", "A shady {word} lay between two hills."],
         ["dwell", "Many small animals {word} in the woods."],
         ["belts", "Our {word} have buckles."],
-        ["melts", "Snow {word} in the sun."]
+        ["melts", "Snow {word} in the sun."],
+        ["pests", "The farmer checked the plants for {word}."],
+        ["vests", "We wore life {word} on the boat."],
+        ["necks", "Giraffes have long {word}."],
+        ["pecks", "The hen {word} at the seeds."]
       ], "patterns": [
-        {"title": "Short e families", "write": "Write two words that rhyme. Mark the consonants following short e.", "words": ["lend", "mend", "vent", "rent", "hens", "pens", "tents", "dents", "tests", "nests", "sells", "wells", "nets", "gets", "bends", "ends", "dell", "dwell", "belts", "melts"]}
+        {"title": "Short e families", "write": "Write two words that rhyme. Mark the consonants following short e.", "words": ["lend", "mend", "vent", "rent", "hens", "pens", "tents", "dents", "tests", "nests", "sells", "wells", "nets", "gets", "bends", "ends", "dell", "dwell", "belts", "melts", "pests", "vests", "necks", "pecks"]}
       ]},
       {"id": "pair-long-a", "title": "Long a families", "lessons": ["F043", "F050", "F051"], "tip": "Decide which letters carry long a. A final s may follow the vowel pattern.", "pairs": [["pail", "hail"], ["wail", "fail"], ["braid", "laid"], ["fade", "blade"], ["mate", "fate"], ["cakes", "lakes"], ["sails", "tails"], ["trails", "nails"], ["crane", "mane"], ["pails", "snails"], ["gates", "dates"], ["snakes", "flakes"]], "items": [
         ["pail", "Carry water in a {word}."],
@@ -6877,7 +7032,7 @@
     "quiche": "We shared a slice of {word}.",
     "pistachio": "I chose {word} ice cream.",
     "parachuting": "The team practiced {word} over a field.",
-    "cache": "We found a {word} of old photos.",
+    "cache": "We found a {word} of old coins.",
     "roughness": "The {word} of the trail slowed us down.",
     "toughen": "Too much mixing can {word} the dough.",
     "roughest": "Which stone feels the {word}?",
@@ -7144,6 +7299,161 @@
     "stomp": "Can you {word} like a bear?",
     "punt": "Watch me {word} it high.",
     "tend": "We {word} a little garden.",
-    "pact": "Our {word} was a promise to take turns."
+    "pact": "Our {word} was a promise to take turns.",
+    "chapel": "We walked past a stone {word}.",
+    "archer": "A picture of an {word} hung in the hall.",
+    "peaches": "I like {word} with cream.",
+    "crunchy": "My lunch had a {word} apple.",
+    "whirling": "The dancer kept {word} in a circle.",
+    "whirring": "I heard a soft {word} sound.",
+    "wheels": "We put new {word} on the wagon.",
+    "whipped": "She {word} the cream in a cold bowl.",
+    "among": "I found a note {word} the books.",
+    "icing": "The {word} tastes like lemon.",
+    "evening": "We took an {word} walk.",
+    "hanging": "A bat was {word} upside down.",
+    "tang": "I like the {word} of a lemon.",
+    "banker": "The {word} counted the bills.",
+    "linked": "A path {word} the two ponds.",
+    "planks": "We laid three {word} across the gap.",
+    "winks": "The little light {word} on and off.",
+    "tanker": "The big {word} sailed into port.",
+    "sloth": "We watched a {word} move slowly.",
+    "crops": "The farmer planted two {word}.",
+    "blobs": "We shaped {word} of clay into balls.",
+    "skids": "The sled left marks from its {word}.",
+    "shrubs": "We planted {word} by the gate.",
+    "straps": "Pull the {word} tight.",
+    "strut": "The hens {word} around the yard.",
+    "draft": "I wrote a first {word} of my story.",
+    "stunt": "We watched a bicycle {word}.",
+    "boost": "Fresh air can {word} my energy.",
+    "chant": "Fans {word} our names.",
+    "glaze": "The cake has a lemon {word}.",
+    "parade": "A band led the {word}.",
+    "trike": "She learned to pedal a {word}.",
+    "swipe": "A bear took a {word} at the log.",
+    "invite": "Who will you {word} to the party?",
+    "tone": "The bell made a clear {word}.",
+    "stole": "The fox {word} an egg.",
+    "tote": "I can {word} that bag myself.",
+    "raven": "The {word} called from a pine.",
+    "logo": "I put the club {word} on a shirt.",
+    "basin": "The wide {word} caught the rain.",
+    "bison": "We watched a herd of {word}.",
+    "lilac": "The {word} has a sweet smell.",
+    "silo": "We saw a {word} beside the barn.",
+    "birdcage": "We cleaned the {word}.",
+    "chirps": "I heard three soft {word}.",
+    "birdsong": "I recorded the {word} at dawn.",
+    "girls": "Three {word} joined our team.",
+    "truly": "Do you {word} believe that?",
+    "sometimes": "The old gate {word} sticks.",
+    "woman": "A {word} led the tour.",
+    "everyone": "The coach thanked {word}.",
+    "nothing": "There was {word} left in the jar.",
+    "somebody": "Did {word} call my name?",
+    "footpath": "We followed a {word} to the lake.",
+    "bedspread": "Grandma sewed a patchwork {word}.",
+    "bobcat": "We saw a {word} near the woods.",
+    "bandit": "The cartoon {word} hid behind a tree.",
+    "cricket": "A green frog caught a {word}.",
+    "padlock": "We found the key to the {word}.",
+    "dinner": "I set the table before {word}.",
+    "comet": "We looked through a telescope at a {word}.",
+    "depend": "You can {word} on me.",
+    "credit": "The team deserves {word} for working together.",
+    "parent": "Each {word} brought a snack.",
+    "quietest": "The woods are {word} just before dawn.",
+    "violet": "The sky turned {word} at dusk.",
+    "duo": "The comedy {word} made us laugh.",
+    "area": "This {word} is open for picnics.",
+    "heroism": "The town honored her {word}.",
+    "sailor": "The {word} pointed to the harbor.",
+    "raindrop": "I watched a {word} run down the glass.",
+    "coastline": "The boat followed the rocky {word}.",
+    "upon": "Once {word} a time a fox lived here.",
+    "tomato": "We made fresh {word} sauce.",
+    "ants": "We watched the {word} carry a leaf.",
+    "lips": "Press your {word} together.",
+    "banks": "Both {word} of the stream were muddy.",
+    "beaks": "The ducklings have flat {word}.",
+    "arms": "The chair has wooden {word}.",
+    "figs": "I packed dried {word} for lunch.",
+    "bands": "The rock has {word} of color.",
+    "cans": "I put the {word} in the recycling bin.",
+    "arches": "We walked under two {word}.",
+    "lashes": "Rain clung to his {word}.",
+    "noises": "We heard loud {word} outside.",
+    "hiked": "The class {word} along the river.",
+    "dashed": "We {word} inside as the rain began.",
+    "camped": "They {word} in a tent last night.",
+    "locked": "He {word} his bike to the rack.",
+    "mailed": "I {word} a card to my aunt.",
+    "earned": "She {word} enough money for a bike.",
+    "howled": "The wind {word} all night.",
+    "filmed": "Dad {word} the ducks on the pond.",
+    "faded": "The sound {word} into the distance.",
+    "petted": "She {word} a tiny lamb.",
+    "dusted": "The baker {word} the cake with sugar.",
+    "guided": "The map {word} us back to camp.",
+    "hitting": "I practiced {word} a tennis ball.",
+    "setting": "The sun is {word} behind the trees.",
+    "tipping": "The tower of blocks is {word} over.",
+    "tugging": "A fish is {word} on my line.",
+    "game's": "Our {word} not on the schedule.",
+    "train's": "Our {word} not due until noon.",
+    "water's": "The {word} not deep near the shore.",
+    "door's": "The {word} not open yet.",
+    "dinner's": "The {word} not until seven.",
+    "show's": "The {word} not over until the last song.",
+    "cents": "The stamp costs fifty {word}.",
+    "scents": "Dogs follow familiar {word}.",
+    "seas": "Rough {word} delayed the ferry.",
+    "sees": "The owl {word} well in dim light.",
+    "confident": "The captain sounded {word} before the race.",
+    "confidant": "She told her secret to a trusted {word}.",
+    "allude": "Both stories {word} to the same event.",
+    "elude": "The answer continued to {word} us.",
+    "diamond": "A tiny {word} sparkled in the ring.",
+    "ordinary": "The day began in an {word} way.",
+    "broccoli": "I planted {word} in the garden.",
+    "cupboard": "The kitchen {word} has two shelves.",
+    "agility": "The course tested the dog's {word}.",
+    "generosity": "We thanked our neighbors for their {word}.",
+    "elasticity": "The rubber band lost its {word} over time.",
+    "maturity": "She handled the disagreement with {word}.",
+    "recapture": "A photograph can {word} a moment.",
+    "stature": "The young trees were similar in {word}.",
+    "rupture": "A {word} in the water line flooded the road.",
+    "misadventure": "We laughed about the muddy {word}.",
+    "aggressive": "The bird grew {word} near its nest.",
+    "extraordinary": "The athlete showed {word} endurance.",
+    "generally": "We {word} agree on the main points.",
+    "queue": "The files waited in the printer {word}.",
+    "sovereign": "The crown belonged to a medieval {word}.",
+    "symmetry": "We drew a line of {word} through the shape.",
+    "assumption": "The new data challenged that {word}.",
+    "reliability": "Repeating the study helped test the {word} of the results.",
+    "circumference": "Find the {word} of a circle with this radius.",
+    "numerator": "In three fifths the {word} is three.",
+    "denominator": "In five eighths the {word} is eight.",
+    "separately": "The researchers interviewed the students {word}.",
+    "professional": "The orchestra hired a {word} violinist.",
+    "controversial": "The article examines a {word} decision.",
+    "convenient": "Is this time {word} for the interview?",
+    "publicly": "We thanked the volunteers {word}.",
+    "cabs": "The station has a line of {word}.",
+    "labs": "Our school has two computer {word}.",
+    "rags": "The artist saved clean {word} for painting.",
+    "tags": "We tied {word} to the bags.",
+    "hits": "The team had six {word}.",
+    "kits": "The shelf held model airplane {word}.",
+    "drips": "I wiped up the paint {word}.",
+    "flips": "She {word} through the pages.",
+    "pests": "Some beetles are garden {word}.",
+    "vests": "The bright {word} helped drivers see us.",
+    "necks": "We wrapped scarves around our {word}.",
+    "pecks": "A bird made three quick {word} at the bark."
   }
 }

@@ -15,6 +15,7 @@ else:
 BANK = GAME_DATA / "spelling_bee.json"
 TEMPLATE = DOC / "spelling-bee.html"
 ROUND_SIZE = 8
+SKILL_ROUNDS = 3
 PATTERN_WORDS = 12  # Three rounds of four, or six draws of two per side.
 QUICK = {"warmup", "vowels", "longer"}
 PAIR_LEVELS = {"sound-pairs", "ending-pairs", "academic-pairs"}
@@ -31,7 +32,7 @@ PATTERNS = {
     "ph-ch": "ph|ch", "y-vowel": "y", "consonant-le": "[^aeiou]le$", "el-al": "[ea]l$",
     "quiet-s": "s$", "buzz-s": "s$", "extra-es": "es$", "ed-t": "ed$", "ed-d": "ed$",
     "ed-extra": "ed$", "double": r"([a-z])\1ing$", "drop-e": "ing$",
-    "contractions": "n't$", "more-contractions": "'", "possession": "'s?$",
+    "contractions": "(?:n't|'s)$", "more-contractions": "'", "possession": "'s?$",
     "re-un-mis": "^(re|un|mis)", "prefix-r": "^(over|under|inter)", "negative": "^(un|in|im)",
     "tion": "tion$", "sion": "sion$", "stress-ity": "ity$", "cian": "(cian|cial|tial)$",
     "ture": "ture$", "light-writing": "photo|graph", "scope-phone": "scope|phon",
@@ -64,6 +65,12 @@ def quick_rows():
     path = GAME_DATA.parents[1] / "scripts/activities/echo_valley_spelling_bee.gd"
     text = path.read_text(encoding="utf-8").partition("const SETS :=")[2].partition("var panel:")[0]
     return re.findall(r'\["([^"]+)","([^"]+)"\]', text)
+
+
+def visible_words(clue):
+    """Compare complete words, including contractions and plural possessives."""
+    text = clue.replace("{word}", " ").replace("’", "'").lower()
+    return set(re.findall(r"[a-z]+(?:'[a-z]*)?", text))
 
 
 def sentence_parts(line):
@@ -105,7 +112,7 @@ def validate_contrasts(levels, alternatives):
                     and title not in titles and model not in models and model.endswith((".", "?", "!"))
                     and not any(r in " ".join((title, explain, model)).lower() for r in families.RESERVED),
                     "Invalid contrast feedback in " + level["id"])
-            require(set(anchors) <= set(re.findall(r"[a-z]+(?:'[a-z]*)?", model.lower())),
+            require(set(anchors) <= visible_words(model),
                     "Missing anchor in " + title)
             combinations.add(sides)
             titles.add(title)
@@ -122,14 +129,13 @@ def validate_contrasts(levels, alternatives):
                         and targets.isdisjoint(anchors), "Wrong sentence targets in " + title)
                 require(targets.isdisjoint(sentence_words), "Repeated sentence target in " + title)
                 context = " ".join(parts[::2]).lower()
-                require(pool.isdisjoint(re.findall(r"[a-z]+(?:'[a-z]*)?", context)),
+                require(pool.isdisjoint(visible_words(context)),
                         "Visible comparison word in " + title)
                 sentences.add("".join(parts))
                 sentence_words.update(targets)
             for word in pool:
                 for clue in (prompts[word], alternatives[word]):
-                    text = clue.replace("{word}", " ").lower()
-                    shown = pool.intersection(re.findall(r"[a-z]+(?:'[a-z]*)?", text))
+                    shown = pool.intersection(visible_words(clue))
                     require(not shown, f"Contrast clue for {word} shows another target {sorted(shown)}")
         require(covered == prompts.keys(), "Missing pattern comparison in " + level["id"])
     require(sentences.isdisjoint(models), "Reused comparison model")
@@ -153,7 +159,7 @@ def validate(bank):
                 and not any(c in sentence.replace("{word}", "") for c in "{}_@"),
                 f"Invalid blank for {word}")
         visible = sentence.replace("{word}", " ").lower()
-        require(word not in re.findall(r"[a-z]+(?:'[a-z]*)?", visible), "Answer in clue for " + word)
+        require(word not in visible_words(sentence), "Answer in clue for " + word)
         require(not any(root in visible for root in families.RESERVED), "Reserved comparison in clue for " + word)
 
     def register(entry):
@@ -172,7 +178,7 @@ def validate(bank):
                     "Missing tip or lesson links in " + code)
             links.update(skill["lessons"])
             skills[code] = len(skill["items"])
-            require(skills[code] >= ROUND_SIZE * 2 + 2, "Need two rounds and two extra targets in " + code)
+            require(skills[code] >= ROUND_SIZE * SKILL_ROUNDS, "Need three rounds in " + code)
             for word, sentence in skill["items"]:
                 check_row(word, sentence, code)
                 require(word not in targets and sentence not in prompts, "Repeated target or clue for " + word)
@@ -242,10 +248,115 @@ def validate(bank):
         require(sentence not in prompts, "Repeated review clue for " + word)
         prompts.add(sentence)
     contrasts = validate_contrasts(bank["levels"], alternatives)
+    # A whole skill can mix groups that never meet in a two-pattern comparison.
+    for level in bank["levels"]:
+        for skill in level["skills"]:
+            members = {word for word, _ in skill["items"]}
+            for word, primary in skill["items"]:
+                for clue in (primary, alternatives[word]):
+                    require(members.isdisjoint(visible_words(clue)), "Skill clue shows another answer for " + word)
+                    if skill["id"] == "contractions" and word.endswith("'s"):
+                        require("{word} not " in clue, "Expected contracted is followed by not for " + word)
     return {"levels": levels, "skills": skills, "library": len(targets), "recorded": len(recorded),
             "combined": len(targets | recorded), "lessons": len(links), "protected": len(blocked),
             "pairs": pairs, "review_sentences": len(alternatives), "patterns": pattern_count,
             "contrasts": contrasts, "sentence_practice": contrasts * 2, "sentence_targets": contrasts * 4}
+
+
+def skill_batches(skill):
+    """Balance practice groups and give members of a correction pair different visits."""
+    rng = random.Random(skill["id"])
+    rows = dict(skill["items"])
+    pools = []
+    for group in skill["patterns"]:
+        pool = [w for w in group["words"] if w in rows]
+        rng.shuffle(pool)
+        pools.append(pool)
+    # Deal continuously across visits so a three-group skill rotates the extra slots.
+    plan = [pools[i % len(pools)].pop() for i in range(ROUND_SIZE * SKILL_ROUNDS)]
+    partners = {w: other for a, b in skill.get("pairs", []) for w, other in ((a, b), (b, a))}
+    for i, word in enumerate(plan):
+        start = i // ROUND_SIZE * ROUND_SIZE
+        batch = plan[start:start+ROUND_SIZE]
+        if partners.get(word) not in batch:
+            continue
+        # Keep the group counts unchanged. The moved word's partner stays in this batch.
+        swap = next((j for j in range(i % len(pools), len(plan), len(pools))
+                     if j // ROUND_SIZE != i // ROUND_SIZE and partners.get(plan[j]) not in batch), None)
+        require(swap is not None, "Cannot separate correction pair for " + word)
+        plan[i], plan[swap] = plan[swap], word
+    batches = []
+    for i in range(0, len(plan), ROUND_SIZE):
+        batch = plan[i:i+ROUND_SIZE]
+        rng.shuffle(batch)
+        batches.append([(word, rows[word]) for word in batch])
+    return batches
+
+
+def level_batches(level, alternatives):
+    """Use all remaining words first, then revisit the skill sheets in new contexts."""
+    count = ROUND_SIZE * SKILL_ROUNDS
+    rows = [[] for _ in range(count)]
+
+    def fits(row, item):
+        word, clue = item
+        visible = visible_words(clue)
+        return all(w not in visible and word not in visible_words(c) for w, c, _ in row)
+
+    for skill in level["skills"]:
+        practiced = [w for batch in skill_batches(skill) for w, _ in batch]
+        remaining = [(w, c) for w, c in skill["items"] if w not in practiced]
+        require(len(remaining) <= count, "More mixed visits needed for " + skill["id"])
+        column = remaining + [(w, alternatives[w]) for w in practiced[:count-len(remaining)]]
+        # Keep the new words first where possible. A swap takes priority over exposing an answer.
+        for i, row in enumerate(rows):
+            if not fits(row, column[i]):
+                j = next((k for k, other in enumerate(rows)
+                          if fits(other, column[i]) and fits(row, column[k])), None)
+                require(j is not None, "Cannot separate mixed clues for " + column[i][0])
+                column[i], column[j] = column[j], column[i]
+        for row, (word, clue) in zip(rows, column):
+            row.append((word, clue, skill["id"]))
+    rng = random.Random(level["id"])
+    for row in rows:
+        rng.shuffle(row)
+    return rows
+
+
+def build_visits(bank, destination):
+    report = validate(bank)
+    require(destination.suffix.lower() == ".txt", "Choose a text file for skill visits")
+    numbers = {key: f"S{i:03d}" for i, key in enumerate(report["skills"], 1)}
+    lines = ["ECHO VALLEY   /   EIGHT WORDS AT A TIME", "",
+             "Use one short visit at a time. Read the word, read the sentence, then repeat the word.",
+             "Try fewer words or write together as needed. Keep this key facing the helper.",
+             "Mark I for independent, H for helped, S for skipped or R for revisit.",
+             "Use the S cards for one skill or the M visits for one word from each skill.",
+             "A mixed visit can revisit an earlier skill word in a different sentence.",
+             "Follow the key after each mix to find a skill to practice. Keep placement separate.", ""]
+    for n, level in enumerate(bank["levels"], 1):
+        ids = [numbers[s["id"]] for s in level["skills"]]
+        lines.append(f"{ids[0]} to {ids[-1]}    M{n:02d}    {level['title']}    {level['band']}")
+
+    def visit(i, batch):
+        lines.extend(["", f"Visit {i:02d}   Date __________    Independent ___ / 8    Support _______________"])
+        for word, clue, *_ in batch:
+            lines.append(f" [  ]  {word:20}  {clue.replace('{word}', word)}")
+
+    for level in bank["levels"]:
+        for skill in level["skills"]:
+            lines.extend(["", "═" * 78, f"{numbers[skill['id']]}   {skill['title']}", level["title"]])
+            for i, batch in enumerate(skill_batches(skill), 1):
+                visit(i, batch)
+            lines.extend(["", "After spelling    " + skill["tip"],
+                          "Ask for a new sentence. Note the learner’s explanation and any help."])
+    for n, level in enumerate(bank["levels"], 1):
+        lines.extend(["", "═" * 78, f"M{n:02d}   {level['title']}    /    Mixed visits"])
+        lines.extend(f"{numbers[s['id']]}   {s['title']}" for s in level["skills"])
+        for i, batch in enumerate(level_batches(level, bank["review_sentences"]), 1):
+            visit(i, batch)
+            lines.append(" Skill key in order    " + "   ".join(numbers[k] for _, _, k in batch))
+    destination.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
 
 
 def pattern_cards(bank):
@@ -397,14 +508,15 @@ if __name__ == "__main__":
     parser.add_argument("--html", type=Path, help="Build a standalone caller's sheet")
     parser.add_argument("--start-sentences", action="store_true", help="Open the HTML in sentence practice")
     parser.add_argument("--patterns", type=Path, help="Build three printable rounds per pattern (.txt)")
+    parser.add_argument("--visits", type=Path, help="Build eight-word skill and mixed visits (.txt)")
     parser.add_argument("--cards", type=Path, help="Build six printable rounds per comparison (.txt)")
     parser.add_argument("--sentences", type=Path, help="Build paired sentence practice cards (.txt)")
     args = parser.parse_args()
     if args.start_sentences and not args.html:
         parser.error("--start-sentences requires --html")
-    outputs = [p.resolve() for p in (args.cards, args.sentences, args.patterns) if p]
+    outputs = [p.resolve() for p in (args.cards, args.sentences, args.patterns, args.visits) if p]
     if len(set(outputs)) != len(outputs):
-        parser.error("Choose different files for patterns, comparisons and sentences")
+        parser.error("Choose different files for visits, patterns, comparisons and sentences")
     bank = read_json(BANK)
     report = validate(bank)
     print({k: (len(v) if isinstance(v, dict) else v) for k, v in report.items()})
@@ -412,6 +524,8 @@ if __name__ == "__main__":
         build_html(bank, args.html, start_sentences=args.start_sentences)
     if args.patterns:
         build_patterns(bank, args.patterns)
+    if args.visits:
+        build_visits(bank, args.visits)
     if args.cards:
         build_cards(bank, args.cards)
     if args.sentences:

@@ -660,6 +660,8 @@ seven unaided spellings and down after four or fewer if you tried at least six.
 **Choose a level or skill** opens three recorded
 sets and the [Spelling Bee library](docs/echo-valley/spelling-bee.md).
 Choose a single skill or mix eight skills from any of 16 levels.
+Each of the 128 skills offers [three eight-word rounds](docs/echo-valley/spelling-bee.md#practice-eight-words-at-a-time)
+with 24 different targets. Use **New round** to stay with the same skill.
 For a shorter round, select **Choose a pattern · four words**.
 Each of the 222 patterns offers at least three rounds of four distinct words.
 Use **Next four words** to continue on the same pattern.
