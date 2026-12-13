@@ -513,7 +513,15 @@ func verify_pattern_menu(panel: Control, path: String) -> void:
    await key(KEY_ESCAPE)
    click(panel, "Resume round")
    check(bee.items == mixed and bee.active_contrast == entry, "Resume a mixed comparison in the same session")
- check(adaptive_feedback(panel, entry.model) and adaptive_feedback(panel, entry.explain) and adaptive_feedback(panel, "1 of 2 without hints") and adaptive_feedback(panel, "2 of 2 without hints"), "Report each pattern separately and show the complete model after the last attempt")
+ var pending := journal.bee_bank.pending_review_words(panel._now())
+ for row: Array in mixed:
+  pending.erase(row[0])
+ var model := Journal.Bee.Bank.cover_spellings(entry.model, pending)
+ var explain := Journal.Bee.Bank.cover_spellings(entry.explain, pending)
+ check(adaptive_feedback(panel, model) and adaptive_feedback(panel, explain) and
+  adaptive_feedback(panel, "1 of 2 without hints") and adaptive_feedback(panel, "2 of 2 without hints"),
+  "Report each pattern and reveal only the model words that are clear of pending review")
+ check(find_button(panel, "Retry original word") == null, "A manually selected comparison has no original spelling to retry")
  saved.load_from(path)
  check(assisted in saved.bee_bank.review and saved.spelling_bee_level == "challenge" and saved.spelling_bee_best.is_empty() and saved.course.observations.is_empty(), "Mixed practice records retries without changing adaptive level, best or placement")
  click(panel, "Next four words")
@@ -852,7 +860,7 @@ func verify_review_practice(panel: Control, path: String) -> void:
   {"word":"teen", "entered":"tene", "attempted":true, "correct":false, "helped":false}
  ]
  var quick := bank.suggested_practice(evidence, "")
- check(quick.get("level") == "long" and quick.get("rows", []).size() == 4 and
+ check(quick.get("word") == "teen" and quick.get("level") == "long" and quick.get("rows", []).size() == 4 and
   quick.rows.all(func(row: Array) -> bool: return row[0] in bank.patterns.teen.words and row[0] != "teen"),
   "A quick-only miss can lead to four library words from its pattern")
  bank.restore_review(["bridge"], Journal.Bee.SETS)
@@ -886,6 +894,20 @@ func verify_review_practice(panel: Control, path: String) -> void:
  check(journal.spelling_bee_round == checkpoint and journal.spelling_bee_best.is_empty() and
   bank.review == ["bridge"] and bank.followups.has("porridge"),
   "Targeted review practice leaves the original retry, follow-up, and paused round ready")
+ var retry := find_button(panel, "Retry original word")
+ check(retry != null and retry.has_focus(), "Guided drill results put the original retry in focus")
+ click(panel, "Next four words")
+ check(bee.items.size() == 4 and bee.items.all(func(row: Array) -> bool:
+  return row[0] != "bridge" and row[0] != "porridge" and row[0] not in checkpoint.words),
+  "Repeating the drill keeps the original, scheduled, and paused words out of its examples")
+ for item: Array in bee.items:
+  bee._answer(item[0])
+ click(panel, "Retry original word")
+ check(bee.set_id == bee.REVIEW and bee.items == [bank.prompts.bridge] and not panel.section_title.text.contains("bridge"),
+  "The original retry survives another short round and opens one covered prompt")
+ bee._answer("")
+ check(bank.review == ["bridge"] and journal.spelling_bee_round == checkpoint,
+  "Skipping the direct retry leaves the same word waiting and keeps the paused round")
  click(panel, "Resume adaptive · Blends and spelling choices")
  bee.pause_round()
  click(panel, "Review due words")
@@ -896,6 +918,21 @@ func verify_review_practice(panel: Control, path: String) -> void:
   bee.items.all(func(row: Array) -> bool: return row[0] not in ["teacher's", "teachers'"]) and
   journal.spelling_bee_round == checkpoint and bank.review == ["bridge", "teacher's"],
   "A missed due spelling offers the comparison with two new words per side and keeps the exact retry")
+ for item: Array in bee.items:
+  bee._answer(item[0])
+ var rotation: Array = bank.recent.duplicate()
+ var start: int = panel._now()
+ click(panel, "Retry original word")
+ check(bee.items == [bank.prompts["teacher's"]] and bank.review == ["bridge", "teacher's"],
+  "A comparison retries its own word even when an older word is first in the queue")
+ bee._answer("teacher's")
+ var reopened := Journal.new()
+ reopened.load_from(path)
+ var appointment: Dictionary = reopened.bee_bank.followups.get("teacher's", {})
+ check(reopened.bee_bank.review == ["bridge"] and appointment.get("step") == 0 and
+  appointment.get("due", 0) >= start + 86400 and appointment.get("due", 0) <= panel._now() + 86400 and
+  reopened.bee_bank.recent == rotation and reopened.spelling_bee_round == checkpoint and reopened.spelling_bee_best.is_empty(),
+  "The one-word retry schedules only that spelling and leaves the adaptive round and rotation intact")
 
 func verify_result_listening(path: String) -> void:
  var panel := ListeningPanel.new()

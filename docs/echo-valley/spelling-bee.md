@@ -146,7 +146,7 @@ Both review modes keep regular rotation and personal bests unchanged. Only compl
 
 For 384 pairs, the results can show both spellings in context after a miss, skip or hinted response. For example, compare *device* in “A compass is a useful device” with *devise* in “We must devise a better plan.” Ask which names an object and which describes an action. If *devise* is still waiting in another review batch, the game shows only the correction for *device*. Then try the missed word again. **Practice** on a mixed results screen offers more words with that skill.
 
-When a retry or due review still needs work, **Practice pattern** offers four different words that use the same spelling pattern. **Practice comparison** offers two examples of each pattern for a known mix-up. These options sit above the corrections. The original word stays in review, and any paused adaptive round is ready to resume.
+When a retry or due review still needs work, **Practice pattern** offers four different words that use the same spelling pattern. **Practice comparison** offers two examples of each pattern for a known mix-up. These options sit above the corrections. After the drill, choose **Retry original word** for a one-word round. An unaided success schedules the next review for the following day. Other words keep their place in the queue. Choose **Resume adaptive** to return to a paused round.
 
 ### Change the sentence
 

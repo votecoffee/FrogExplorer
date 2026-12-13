@@ -457,7 +457,7 @@ func _suggested_comparison(answers: Array[Dictionary], blocked: Dictionary, toke
    _exclude_printed(excluded, entry.title, tokens)
    var rows := draw_contrast(entry, excluded)
    if rows.size() == PATTERN_SIZE:
-    return {"title":entry.title, "level":level.id, "rows":rows, "contrast":entry}
+    return {"title":entry.title, "level":level.id, "rows":rows, "contrast":entry, "word":expected}
  return {}
 
 func _suggested_pattern(answers: Array[Dictionary], blocked: Dictionary, tokens: RegEx) -> Dictionary:
@@ -469,8 +469,12 @@ func _suggested_pattern(answers: Array[Dictionary], blocked: Dictionary, tokens:
   var group: Dictionary = patterns[word]
   var anchor: String = group.words[0]
   if not needs.has(anchor):
-   needs[anchor] = {"group":group, "weight":0}
-  needs[anchor].weight += 1 if answer.correct else 2
+   needs[anchor] = {"group":group, "weight":0, "word":word, "missed":not answer.correct}
+  var need: Dictionary = needs[anchor]
+  if not answer.correct and not need.missed:
+   need.word = word
+   need.missed = true
+  need.weight += 1 if answer.correct else 2
  var best := {}
  for need: Dictionary in needs.values():
   if need.weight <= best.get("weight", 0):
@@ -484,7 +488,7 @@ func _suggested_pattern(answers: Array[Dictionary], blocked: Dictionary, tokens:
  if not best.is_empty():
   var level := _level_for_skill(by_word[best.rows[0][0]])
   if not level.is_empty():
-   return {"title":best.group.title, "level":level.id, "rows":best.rows}
+   return {"title":best.group.title, "level":level.id, "rows":best.rows, "word":best.word}
  return {}
 
 func _level_for_skill(skill: Dictionary) -> Dictionary:

@@ -57,6 +57,7 @@ var letter_hint := ""
 var viewed_level := ""
 var pattern_level := ""
 var active_contrast := {}
+var original_drill_word := ""
 var sentences := Sentences.new()
 var adaptive_round := false
 var paused_adaptive := {}
@@ -104,6 +105,7 @@ func show_menu() -> void:
   answers.clear()
   viewed_level = ""
   active_contrast = {}
+  original_drill_word = ""
   sentences = Sentences.new()
   adaptive_round = false
   paused_adaptive.clear()
@@ -244,13 +246,17 @@ func _show_patterns() -> void:
  if selected != null:
   selected.grab_focus()
 
-func _start_pattern(group: Dictionary) -> void:
- _start_single_pattern(viewed_level, _bank().draw_pattern(group))
+func _start_pattern(group: Dictionary, original_word := "") -> void:
+ var rows := _bank().draw_pattern(group, Bank.PATTERN_SIZE, _drill_exclusions(original_word))
+ _start_pattern_round(viewed_level, rows, {}, original_word)
 
-func _start_single_pattern(level: String, rows: Array) -> void:
- pattern_level = level
- active_contrast = {}
- _start(PATTERN, rows)
+func _drill_exclusions(original_word: String) -> Dictionary:
+ if original_word.is_empty():
+  return {}
+ var blocked := _side_practice_pending(panel._now())
+ blocked.merge(_bank().followups)
+ blocked[original_word] = true
+ return blocked
 
 func _show_contrasts(for_sentences := false) -> void:
  var level: Dictionary = _bank().levels[viewed_level]
@@ -269,13 +275,25 @@ func _show_contrasts(for_sentences := false) -> void:
    selected = button
  selected.grab_focus()
 
-func _start_contrast(entry: Dictionary) -> void:
- _start_prepared_contrast(viewed_level, entry, _bank().draw_contrast(entry))
+func _start_contrast(entry: Dictionary, original_word := "") -> void:
+ var rows := _bank().draw_contrast(entry, _drill_exclusions(original_word))
+ _start_pattern_round(viewed_level, rows, entry, original_word)
 
-func _start_prepared_contrast(level: String, entry: Dictionary, rows: Array) -> void:
+func _start_pattern_round(level: String, rows: Array, contrast: Dictionary, original_word: String) -> void:
+ if rows.size() != Bank.PATTERN_SIZE:
+  panel.footer.text = "There aren't enough available examples for four more words."
+  return
  pattern_level = level
- active_contrast = entry
+ active_contrast = contrast
+ original_drill_word = original_word
  _start(PATTERN, rows)
+
+func _retry_original(word: String) -> void:
+ if word not in _bank().review:
+  return
+ var rows := _bank().review_round(SETS, [word])
+ if not rows.is_empty():
+  _start(REVIEW, rows)
 
 func _pattern_feedback(printed: PackedStringArray, pending: Dictionary) -> void:
  if active_contrast.is_empty():
@@ -309,19 +327,19 @@ func _pattern_actions(row: HBoxContainer) -> void:
  # Restore the original level after browsing while paused.
  viewed_level = pattern_level
  if not active_contrast.is_empty():
-  panel._button(row, "Next four words", _start_contrast.bind(active_contrast)).grab_focus()
+  panel._button(row, "Next four words", _start_contrast.bind(active_contrast, original_drill_word)).grab_focus()
   panel._button(row, "Change comparison", _show_contrasts)
   panel._button(panel.body, "Sentence practice · two blanks", sentences.open.bind(panel, active_contrast))
   for anchor: String in active_contrast.anchors:
    var group: Dictionary = _bank().patterns[anchor]
-   panel._button(panel.body, "Practice only · " + group.title, _start_pattern.bind(group))
+   panel._button(panel.body, "Practice only · " + group.title, _start_pattern.bind(group, original_drill_word))
   return
  var focus: Dictionary = _bank().patterns[items[0][0]]
- panel._button(row, "Next four words", _start_pattern.bind(focus)).grab_focus()
+ panel._button(row, "Next four words", _start_pattern.bind(focus, original_drill_word)).grab_focus()
  panel._button(row, "Change pattern", _show_patterns)
  for entry: Dictionary in _bank().levels[pattern_level].get("contrasts", []):
   if entry.anchors[0] in focus.words or entry.anchors[1] in focus.words:
-   panel._button(panel.body, "Mix · " + entry.title, _start_contrast.bind(entry))
+   panel._button(panel.body, "Mix · " + entry.title, _start_contrast.bind(entry, original_drill_word))
 
 func _start(id: String, practice_rows: Array = [], adaptive := false) -> void:
  if id in [RELATED, PATTERN]:
@@ -329,8 +347,10 @@ func _start(id: String, practice_rows: Array = [], adaptive := false) -> void:
    return
   items = practice_rows
  elif id == REVIEW or id == FOLLOWUP:
-  var targets := _bank().review if id == REVIEW else _bank().due_words(panel._now())
-  var review_items := _bank().review_round(SETS, targets)
+  var review_items := practice_rows
+  if review_items.is_empty():
+   var targets := _bank().review if id == REVIEW else _bank().due_words(panel._now())
+   review_items = _bank().review_round(SETS, targets)
   if review_items.is_empty():
    show_menu()
    return
@@ -348,6 +368,8 @@ func _start(id: String, practice_rows: Array = [], adaptive := false) -> void:
    items = _bank().focus_adaptive_round(items)
  if not _side_practice(id):
   paused_adaptive.clear()
+ if id != PATTERN:
+  original_drill_word = ""
  set_id = id
  adaptive_round = adaptive
  answers.clear()
@@ -535,11 +557,14 @@ func _finish() -> void:
  panel._label(panel.body, "%s · %d of %d correct" % [_title(set_id), score, items.size()], 28, panel.GOLD)
  var next_round: Button
  var pattern_row: HBoxContainer
+ var original_retry: Button
  if adaptive_round:
   next_round = _adaptive_result_controls(adjustment)
  elif _side_practice(set_id):
   next_round = add_adaptive_return()
   if set_id == PATTERN:
+   if original_drill_word in _bank().review:
+    original_retry = panel._button(panel.body, "Retry original word", _retry_original.bind(original_drill_word))
    pattern_row = panel._row(panel.body)
  var practice_position: int = panel.body.get_child_count()
  if _in_review():
@@ -628,8 +653,7 @@ func _finish() -> void:
   if not suggestion.is_empty():
    var contrast: Dictionary = suggestion.get("contrast", {})
    var label := "Practice pattern · " if contrast.is_empty() else "Practice comparison · "
-   var action := _start_single_pattern.bind(suggestion.level, suggestion.rows) if contrast.is_empty() \
-    else _start_prepared_contrast.bind(suggestion.level, contrast, suggestion.rows)
+   var action := _start_pattern_round.bind(suggestion.level, suggestion.rows, contrast, suggestion.word)
    var shortcut: Button = panel._button(panel.body, label + Bank.cover_spellings(suggestion.title, pending), action)
    panel.body.move_child(shortcut, practice_position)
  panel._record_course_print(" ".join(reviewed_words))
@@ -639,6 +663,8 @@ func _finish() -> void:
   next_round.grab_focus()
  elif set_id == PATTERN:
   _pattern_actions(row)
+  if original_retry != null:
+   original_retry.grab_focus()
  elif not _in_review() and set_id != RELATED:
   panel._button(row, "New round", _start.bind(set_id)).grab_focus()
  elif _bank().review.is_empty():
