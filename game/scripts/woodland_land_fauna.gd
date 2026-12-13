@@ -177,10 +177,11 @@ func _opossum_features(head: Node3D, jaw: Node3D) -> void:
   Vector4(.030,-.002,.027,.010)
  ],Color("#b3a99e"),Color("#a69c92"),null,28)
  var chin_skin := StandardMaterial3D.new()
- chin_skin.albedo_color = Color("#c2b8ad")
+ chin_skin.albedo_color = Color("#89786e")
  chin_skin.roughness = .91
  chin.material_override = chin_skin
- chin.scale.x = .71
+ chin.scale.x = .68
+ chin.scale.y = .82
  _opossum_mouth(jaw)
  var whiskers := Forms.start()
  var sphere := SphereMesh.new()
@@ -322,8 +323,8 @@ func _opossum_ear(head: Node3D, side: float) -> void:
 
 
 func _opossum_digits(palm: Node3D, side: float, hind: bool) -> void:
- var pink := Color("#945d54")
- var nail := Color("#88755c")
+ var pink := Color("#764f48")
+ var nail := Color("#57493d")
  var fan := _pivot(palm,Vector3(0,-.013,-.019))
  fan.name = "Digits"
  var digits := Forms.start()
@@ -338,8 +339,9 @@ func _opossum_digits(palm: Node3D, side: float, hind: bool) -> void:
   var knuckle := base+Vector3(.53*spread,-.001,-.012)
   var tip := base+Vector3(spread,-.004,(-.031 if hind else -.027)+.004*absf(offset))
   var pad := tip.lerp(knuckle,.24)+Vector3.UP*.0014
+  var skin := pink.lightened(.028*absf(offset))
   Forms.tube(digits,[base,knuckle,pad,tip,tip+Vector3(0,-.001,-.0015)],
-   [.0047,.0043,.0036,.0032,.0017],pink,10,.91)
+   [.0047,.0043,.0036,.0032,.0017],skin,10,.91)
   Forms.tube(digits,[tip,tip+Vector3(0,0,-.003),tip+Vector3(0,-.002,-.005),tip+Vector3(0,-.004,-.0056)],
    [.0019,.0016,.00095,.00032],nail,8)
  _colored_detail(fan,digits,.8)

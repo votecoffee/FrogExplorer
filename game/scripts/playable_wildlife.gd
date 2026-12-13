@@ -557,7 +557,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
   tail.rotation = Vector3(0,0,0)
   Land.pose_opossum_tail(rig,lerpf(.12,.44,step))
   _support_opossum_tail(tail)
-  _hook_opossum_tail(tail,Callable(),clampf((step-.08)/.92,0.,1.),0.)
+  _hook_opossum_tail(tail,Callable(),step,0.)
   return
  if opossum_roll>0:
   ground_stride.release()
@@ -651,6 +651,11 @@ func _hook_opossum_tail(tail: Node3D, probe: Callable, weight: float, pull: floa
  var size := animal.global_basis.x.length()
  var root_height := (tail.global_position.y-ground_stride.base_y)/size
  var low := 1.-smoothstep(.06,.36,root_height)
+ var turn := lerpf(weight,smoothstep(0.,1.,weight),.32)
+ var out := Vector3.ZERO
+ if not ground_stride.transfer.is_empty():
+  out = ground_stride.transfer.out.slide(Vector3.UP).normalized()
+ var sideways := Vector3.UP.cross(out)
  var joint := tail
  var parent := tail.get_parent_node_3d().global_basis.orthonormalized()
  var relaxed := parent
@@ -680,15 +685,17 @@ func _hook_opossum_tail(tail: Node3D, probe: Callable, weight: float, pull: floa
   var direction := down.rotated(normal,arc)*sqrt(1.-inward*inward)-normal*inward
   var axis := child.position.normalized()
   relaxed *= joint.basis
-  # As the pelvis pitches up, sweep sideways in the ground plane before
-  # bending around the trunk. Interpolating rotations here can send most
-  # of the tail through the ground for a few frames.
+  # Sweep across the ground at a steady angular rate as the hips turn.
+  # A chord between nearly opposite headings snaps the tip past the feet.
   var dorsal := normal
   if weight<1.:
    var start := relaxed*axis
-   var sideways := normal.cross(down)
-   var across := normal.slide(Vector3.UP).normalized().lerp(sideways,.78)
-   direction = start.lerp(across,smoothstep(0.,.76,weight)).lerp(direction,smoothstep(.31,1.,weight)).normalized()
+   var from := atan2(start.dot(sideways),maxf(.12,start.dot(out)))
+   var to := atan2(direction.dot(sideways),direction.dot(out))
+   if to<-.5:to+=TAU
+   var yaw := lerpf(from,to,turn)
+   var vertical := lerpf(start.y,direction.y,turn)
+   direction = (out*cos(yaw)+sideways*sin(yaw))*sqrt(maxf(0.,1.-vertical*vertical))+Vector3.UP*vertical
    dorsal = Vector3.UP.slerp(normal,weight)
   var floor_y: float = ground_stride.base_y+(.021-.011*along)*size
   var min_y := clampf((floor_y-point.y)/(child.position.length()*size),-1.,.72)
@@ -772,7 +779,7 @@ func _curl_opossum(amount: float) -> void:
   leg.digits.rotation.x = (-.61 if leg.hind else -.90+.13*leg.side)*fold
   if leg.thumb:leg.thumb.rotation.y = -.51*leg.side*fold
  # Let each link fall to the ground before sweeping the tip in a loose hook.
- var wrap := smoothstep(.30,1.,amount)
+ var wrap := smoothstep(.12,1.,amount)
  var joint := tail
  var parent := Basis.IDENTITY
  var relaxed := Basis.IDENTITY
@@ -787,11 +794,14 @@ func _curl_opossum(amount: float) -> void:
   # Interpolate the unwrapped heading. The last joint passes pi, so
   # shortest-path interpolation would send just the tip the opposite way.
   var along: float = float(index)/(rig.tail_links.size()-1)
-  var hook := 1.66+1.98*along
+  var hook := 2.02+2.04*along
   var arc := lerpf(atan2(natural.dot(lateral),natural.z),hook,wrap)
   var direction := Vector3.BACK.rotated(up,arc)
   var height := ground_mount.to_local(joint.global_position).y/animal.scale.y
-  var slope := clampf((.026-.016*along-height)/child.position.length(),-.71,.71)
+  # Spread the descent from the hip over several joints. Only the
+  # tapered end lies fully on the ground in the finished curl.
+  var span := maxf(child.position.length(),.122*(1.-along))
+  var slope := clampf((.026-.016*along-height)/span,-.71,.71)
   var vertical := lerpf(natural.dot(up),slope,contact)
   direction = direction*sqrt(maxf(0.,1.-vertical*vertical))+up*vertical
   # Guide axial twist from the relaxed tail into the finished hook.

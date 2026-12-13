@@ -9,13 +9,16 @@ const JAW := Vector3(0,.105,-.263)
 # These landmarks are measured on the supplied mesh after it is placed on the ground.
 const FRONT := [Vector3(.060,.148,-.146),Vector3(.053,.067,-.117),Vector3(.048,.024,-.157)]
 const REAR := [Vector3(.067,.154,.103),Vector3(.058,.073,.064),Vector3(.052,.025,.095)]
-const TAIL := [Vector3(.007,.144,.191),Vector3(.001,.145,.227),Vector3(-.023,.138,.291),
- Vector3(-.081,.120,.349),Vector3(-.136,.107,.310),Vector3(-.158,.100,.249),
- Vector3(-.144,.108,.179)]
+# Centres of cross-sections through the supplied tail, sampled at roughly
+# 26 mm intervals. The source doubles back on itself at the rump.
+const TAIL := [Vector3(.007,.144,.191),Vector3(.002,.145,.216),Vector3(-.0027,.1433,.2416),
+ Vector3(-.0089,.1400,.2666),Vector3(-.0186,.1366,.2905),Vector3(-.0321,.1327,.3123),
+ Vector3(-.0494,.1281,.3311),Vector3(-.0710,.1220,.3440),Vector3(-.0958,.1161,.3471),
+ Vector3(-.1192,.1104,.3381),Vector3(-.1375,.1060,.3203),Vector3(-.1497,.1023,.2978),
+ Vector3(-.1567,.1003,.2729),Vector3(-.1585,.0997,.2469),Vector3(-.1567,.1009,.2210),
+ Vector3(-.1507,.1027,.1958),Vector3(-.146,.104,.181)]
 const TAIL_START := 3
-# Relative changes of tangent in the tightly curled source tail, from the
-# rump out to the tip. Leave some curvature in the last two caudal joints.
-const TAIL_REST_YAW := [.34,.43,1.31,.58,.26,.0]
+static var trailing_frames := _trailing_frames()
 
 static var mesh: ArrayMesh
 
@@ -121,10 +124,27 @@ static func build_if_available(animal: Node3D) -> Dictionary:
   "legs":legs,"paws":paws,"spine":spine,"skeleton":skeleton,"mesh":visual,"step_distance":.046}
 
 
+# Unwind the original mesh in both pitch and yaw. Each frame sends a
+# bind-pose segment into a shallow hanging curve relative to the pelvis.
+static func _trailing_frames() -> Array[Basis]:
+ var frames: Array[Basis] = []
+ for index in range(1,TAIL.size()-1):
+  var along := float(index)/(TAIL.size()-2)
+  var axis: Vector3 = TAIL[index+1]-TAIL[index]
+  var drop := .40*smoothstep(0.,.29,along)*(1.-smoothstep(.76,1.,along))
+  var yaw := -.20+.33*along+.23*along*along
+  var direction := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,drop)*Vector3.BACK
+  frames.append(Basis.looking_at(direction,Vector3.UP)*Basis.looking_at(axis.normalized(),Vector3.UP).inverse())
+ return frames
+
 static func pose_tail(links: Array, bend: float) -> void:
- for index in links.size():
+ var parent := Basis.IDENTITY
+ for index in trailing_frames.size():
+  var along := float(index+1)/trailing_frames.size()
+  var frame := Basis(Vector3.UP,bend*along*(.34+.68*along))*trailing_frames[index]
   var link: Node3D = links[index]
-  link.rotation.y = TAIL_REST_YAW[index]+bend*(.10+.052*index)
+  link.basis = parent.transposed()*frame
+  parent = frame
 
 static func _joint(parent: Node3D, skeleton: Skeleton3D, label: String, ancestor: int,
                    offset: Vector3) -> Node3D:
@@ -217,9 +237,11 @@ static func _build_mesh() -> ArrayMesh:
   var soot := (1.0-smoothstep(-.074,.013,point.y))*coat
   var tint := Color.WHITE.lerp(Color("#797475"),soot)
   # Keep the pale face and naked tail legible in the clearing's direct sun.
-  tint = tint.lerp(Color("#c7c4bc"),smoothstep(.217,.288,-point.z))
+  tint = tint.lerp(Color("#aaa399"),smoothstep(.217,.288,-point.z))
   if _is_tail_region(point+Vector3.UP*BODY_HEIGHT):
-   tint = tint.lerp(Color("#bd988e"),smoothstep(.196,.249,point.z+.33*absf(point.x)))
+   var from_rump := point.z+.55*absf(point.x)
+   tint = tint.lerp(Color("#705d51"),smoothstep(.185,.232,from_rump))
+   tint = tint.lerp(Color("#ad9d8e"),smoothstep(.227,.31,from_rump))
   colors.append(tint)
  arrays[Mesh.ARRAY_COLOR] = colors
  var result := ArrayMesh.new()
@@ -262,7 +284,7 @@ static func _assign(point: Vector3, bones: PackedInt32Array, weights: PackedFloa
     section = index
     along = t
   if nearest<.00125:
-   var fade := smoothstep(.189,.231,point.z) if section==0 else 1.0
+   var fade := smoothstep(.189,.231,point.z) if section<2 else 1.0
    # Cross-fade at the joint itself, not halfway along the preceding bone.
    var joint := mini(section+int(along>=.5),TAIL.size()-1)
    var blend := smoothstep(-.48,.48,section+along-joint) if joint>0 else 0.0
@@ -301,35 +323,52 @@ static func _add_guard_hairs(result: ArrayMesh, arrays: Array, source_material: 
  var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
  var rng := RandomNumberGenerator.new()
  rng.seed = 39671
- for i in positions.size():
-  var p := positions[i]
-  if _is_tail_region(p+Vector3.UP*BODY_HEIGHT):
-   continue
-  var outward := normals[i]
-  var drape := smoothstep(.27,.88,absf(outward.x))
-  var coverage := smoothstep(-.088,-.018,p.y)*smoothstep(-.235,-.179,p.z)*(1.0-smoothstep(.167,.203,p.z))
-  coverage *= smoothstep(-.81,-.25,outward.y)
-  if rng.randf()>=coverage*lerpf(.68,.86,drape):
-   continue
-  var flow := (Vector3.BACK+Vector3.DOWN*(drape*1.35)+Vector3.RIGHT*rng.randf_range(-.27,.27)).slide(outward).normalized()
-  var length := rng.randf_range(.008,.026)*(.5+.5*coverage)
-  var width := length*rng.randf_range(.069,.12)
-  var across := flow.cross(outward)*width
-  var root := p-outward*.0015
-  var crest := root+flow*length*.39+outward*length*.19
-  var tip := root+flow*length+outward*length*rng.randf_range(.17,.39)
-  var pixel := Vector2i(uv[i]*Vector2(image.get_size())).clamp(Vector2i.ZERO,image.get_size()-Vector2i.ONE)
-  var base := (image.get_pixelv(pixel)*source_material.albedo_color).darkened(.03)
-  var silver := base.lerp(Color("#dacfc0"),rng.randf_range(.20,.59)*maxf(.32,outward.y*.92))
-  var points := PackedVector3Array([root,crest-across-outward*width,crest,crest+across-outward*width,tip])
-  for index: int in [0,1,2,1,4,2,0,2,3,2,4,3]:
-   coat.set_normal(outward)
-   coat.set_color(silver if index==2 or index==4 else base.darkened(.08))
-   coat.add_vertex(points[index])
+ var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+ # The Mint mesh has many more vertices on the face and feet than on
+ # the broad flanks. Scatter hairs by triangle area to fill out the coat
+ # without growing a fringe along each UV seam.
+ for tri in range(0,indices.size(),3):
+  var a := indices[tri]
+  var b := indices[tri+1]
+  var c := indices[tri+2]
+  var center := (positions[a]+positions[b]+positions[c])/3.
+  if _is_tail_region(center+Vector3.UP*BODY_HEIGHT):continue
+  var coverage := smoothstep(-.113,-.021,center.y)*smoothstep(-.268,-.203,center.z)*(1.-smoothstep(.17,.217,center.z))
+  if coverage<=0.:continue
+  var area := .5*(positions[b]-positions[a]).cross(positions[c]-positions[a]).length()
+  var count := floori(area*coverage*24500.+rng.randf())
+  for strand in count:
+   var u := sqrt(rng.randf())
+   var v := rng.randf()*u
+   var p := positions[a]*(1.-u)+positions[b]*(u-v)+positions[c]*v
+   var outward := (normals[a]*(1.-u)+normals[b]*(u-v)+normals[c]*v).normalized()
+   if outward.y<-.69:continue
+   var drape := smoothstep(.25,.88,absf(outward.x))
+   var sweep := Vector3(rng.randf_range(-.38,.38),-.94*drape+rng.randf_range(-.31,.31),1.)
+   var flow := sweep.slide(outward).normalized()
+   var length := rng.randf_range(.010,.030)*(.47+.53*coverage)
+   var width := length*rng.randf_range(.043,.087)
+   var across := flow.cross(outward)*width
+   var root := p-outward*.0013
+   var crest := root+flow*length*.39+outward*length*.17
+   var tip := root+flow*length+outward*length*rng.randf_range(.12,.38)
+   var texel := uv[a]*(1.-u)+uv[b]*(u-v)+uv[c]*v
+   var pixel := Vector2i(texel*Vector2(image.get_size())).clamp(Vector2i.ZERO,image.get_size()-Vector2i.ONE)
+   var base := image.get_pixelv(pixel)*source_material.albedo_color
+   base = base.darkened(rng.randf_range(.08,.34))
+   var guard := Color("#b8afa4") if rng.randf()<.67 else Color("#37302b")
+   var silver := base.lerp(guard,rng.randf_range(.21,.67))
+   var points := PackedVector3Array([root,crest-across,crest,crest+across,tip])
+   for index: int in [0,1,2,1,4,2,0,2,3,2,4,3]:
+    coat.set_normal(outward)
+    coat.set_color(silver if index==2 or index==4 else base)
+    coat.add_vertex(points[index])
  coat.index()
  var coat_mesh := coat.commit()
  var material := StandardMaterial3D.new()
  material.vertex_color_use_as_albedo = true
+ material.albedo_color = Color("#d6d3ce")
+ material.metallic_specular = .13
  material.cull_mode = BaseMaterial3D.CULL_DISABLED
  material.roughness = .94
  _add_surface(result,coat_mesh.surface_get_arrays(0),material)
