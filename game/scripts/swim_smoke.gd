@@ -388,7 +388,7 @@ func check_banks():
  var previous_character: int=pilot.character_index()
  for index in FrogPilot.Wildlife.ROSTER.size():
   if FrogPilot.Wildlife.ROSTER[index].id==&"Muskrat":
-   pilot.select_character(FrogPilot.SPECIES.size()+index)
+   pilot._mount_wildlife(index)
    break
  await check_bank_round_trip(1.0,Vector2(3.75,0.0),Vector2.LEFT,"Muskrat")
  await step(20)

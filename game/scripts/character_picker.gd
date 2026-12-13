@@ -12,6 +12,7 @@ var footer: Label
 var scroll: ScrollContainer
 var grid: GridContainer
 var buttons: Array[Button] = []
+var choices: Array[int]
 var preview: SubViewportContainer
 var preview_stage: Node3D
 var preview_index := -1
@@ -54,7 +55,8 @@ func _ready() -> void:
  footer = game.hud.label("",14,Color("#aac4c0"))
  footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  shell.add_child(footer)
- for index in FrogPilot.character_count():
+ choices=FrogPilot.playable_character_indices()
+ for index in choices:
   var item := Button.new()
   item.text = "%s\n%s" % [FrogPilot.character_label(index),_group(index)]
   item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -132,7 +134,7 @@ func open(slot: Node3D) -> void:
  was_paused=slot.pilot.paused
  slot.pilot.paused=true
  slot.controls.neutralize()
- selected=slot.pilot.character_index()
+ selected=maxi(0,choices.find(slot.pilot.character_index()))
  stick=Vector2.ZERO
  held_direction=Vector2i.ZERO
  footer.text="D-pad / left stick   •   A select   •   B / LB back" if slot.controls.device>=0 else "Arrow keys   •   Enter select   •   Esc / Tab back"
@@ -157,12 +159,10 @@ func _group(index: int) -> String:
 func _highlight() -> void:
  for index in buttons.size():
   buttons[index].set_pressed_no_signal(index==selected)
- var controls := ""
- if _group(selected)=="Bird":
-  controls="   •   X / Space takes off or lands · right stick / I and K control altitude"
- elif selected>=FrogPilot.SPECIES.size() and FrogPilot.Wildlife.ROSTER[selected-FrogPilot.SPECIES.size()].id==&"GoldenRetriever":
-  controls="   •   A / V barks · Y / F sniffs · B / G play bows"
- summary.text=FrogPilot.character_label(selected)+controls
+ var choice := choices[selected]
+ var details := "X / Space   Jump    ·    A / V   Call    ·    Y / F   Catch a fly    ·    B / G   Silly motion"
+ if choice>=FrogPilot.SPECIES.size():details=FrogPilot.Wildlife.controls_summary(choice-FrogPilot.SPECIES.size())
+ summary.text=details
  _reveal_selection.call_deferred()
  _queue_preview()
 
@@ -177,7 +177,7 @@ func _queue_preview() -> void:
 
 func _update_preview() -> void:
  preview_pending=false
- var wanted := selected if visible and preview.visible and DisplayServer.get_name()!="headless" else -1
+ var wanted := choices[selected] if visible and preview.visible and DisplayServer.get_name()!="headless" else -1
  if wanted==preview_index:return
  preview_index=wanted
  for child in preview_stage.get_children():
@@ -242,7 +242,7 @@ func _input(event: InputEvent) -> void:
    KEY_UP:_navigate(Vector2i.UP)
    KEY_DOWN:_navigate(Vector2i.DOWN)
    KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-    if not event.echo:_choose(selected)
+    if not event.echo:_choose(choices[selected])
    KEY_ESCAPE, KEY_TAB, KEY_Q:
     if not event.echo:close()
    _:return
@@ -255,7 +255,7 @@ func _input(event: InputEvent) -> void:
    JOY_BUTTON_DPAD_UP:direction=Vector2i.UP
    JOY_BUTTON_DPAD_DOWN:direction=Vector2i.DOWN
    JOY_BUTTON_A:
-    if event.pressed:_choose(selected)
+    if event.pressed:_choose(choices[selected])
    JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER:
     if event.pressed:close()
    _:return

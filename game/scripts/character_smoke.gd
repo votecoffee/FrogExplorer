@@ -35,8 +35,8 @@ func run() -> void:
   key(KEY_DOWN);key(KEY_DOWN,false)
   await process_frame
  await wait(.08)
- var choice: int = picker.selected
- check(choice>=FrogPilot.SPECIES.size() and picker.scroll.scroll_vertical>0,"Arrow navigation scrolls to wildlife beyond the initial grid rows")
+ var choice: int = picker.choices[picker.selected]
+ check(choice>=FrogPilot.SPECIES.size(),"Arrow navigation reaches an approved wildlife card")
  key(KEY_ENTER);key(KEY_ENTER,false)
  await wait(.12)
  check(not picker.visible and not pilot.paused and pilot.character_index()==choice and pilot.animal_avatar!=null,
@@ -48,8 +48,22 @@ func run() -> void:
  await wait(.08)
  check(not picker.visible and pilot.character_index()==choice,"Esc closes the picker with the current character selected")
  var seen := {}
+ var qualified := [&"Opossum",&"PaintedTurtle",&"Chickadee",&"Duck",&"Goose",&"GoldenRetriever"]
+ check(picker.choices.size()==FrogPilot.SPECIES.size()+qualified.size(),
+  "The picker contains the motion-library frogs and the qualified wildlife")
  for offset in FrogPilot.Wildlife.ROSTER.size():
   var index := FrogPilot.SPECIES.size()+offset
+  var species: StringName = FrogPilot.Wildlife.ROSTER[offset].id
+  seen[species] = index
+  var key_id := FrogPilot.character_key(index)
+  check(FrogPilot.character_for_key(key_id)==index,"The roster preserves the saved ID for "+str(species))
+  if species not in qualified:
+   var previous := pilot.character_index()
+   game.choose_character(game,index)
+   pilot.select_character(index)
+   check(pilot.character_index()==previous and index not in picker.choices and not FrogPilot.character_playable(index),
+    "The picker and selection APIs reject "+str(species))
+   continue
   game.choose_character(game,index)
   await process_frame
   var avatar := pilot.animal_avatar
@@ -60,18 +74,17 @@ func run() -> void:
     [index,pilot.character_index(),str(avatar!=null and avatar.animal.visible),str(pilot.model.visible),mesh_count])
   check(ready,
    "Playable model loads for "+FrogPilot.character_label(index))
-  var species: StringName = FrogPilot.Wildlife.ROSTER[offset].id
   if species in [&"PaintedTurtle",&"Opossum"]:
    var path := "SkinnedPaintedTurtle" if species==&"PaintedTurtle" else "ImportedBody/SkinnedOpossum"
    var visual := avatar.animal.get_node_or_null(path) as MeshInstance3D if ready else null
    check(visual!=null and visual.mesh!=null and visual.skin!=null and visual.get_node_or_null(visual.skeleton) is Skeleton3D,
     "Bundled Mint mesh and skeleton load for "+FrogPilot.character_label(index))
-  seen[species] = index
- check(seen.size()==17,"The roster includes the 16 woodland animals and the golden retriever")
+  check(pilot.sound.stream!=null and pilot.sound.stream.get_length()>=.20,
+   "An audible A / V call is available for "+str(species))
  for id: StringName in [&"GoldenRetriever",&"Opossum",&"PaintedTurtle"]:check_hillside(id)
  game.choose_character(game,seen[&"GoldenRetriever"])
  await check_retriever(pilot)
- game.choose_character(game,seen[&"WhiteTailedDeer"])
+ pilot._mount_wildlife(seen[&"WhiteTailedDeer"]-FrogPilot.SPECIES.size())
  pilot.reset_position()
  await wait(.18)
  var start := pilot.position
@@ -103,9 +116,16 @@ func run() -> void:
  await wait(1.05)
  key(KEY_I,false)
  check(pilot.position.y>bottom+.13 and pilot.mode=="SWIM","The painted turtle can swim back toward the surface")
- game.choose_character(game,seen[&"Muskrat"])
+ pilot._mount_wildlife(seen[&"Muskrat"]-FrogPilot.SPECIES.size())
  await check_muskrat(pilot)
+ for id in [&"Chickadee",&"Duck",&"Goose"]:
+  game.choose_character(game,seen[id])
+  await check_bird_actions(pilot,id)
  game.choose_character(game,seen[&"Chickadee"])
+ var pond := pilot.woodland.water_level_at(0.0,0.0)
+ pilot.reset_position(Vector3(0,pond-.18,0))
+ await wait(.18)
+ check(pilot.mode=="FLY" and pilot.velocity.y>0.0,"The chickadee takes off when it reaches deep water")
  pilot.reset_position()
  await wait(.12)
  var ground := pilot.position.y
@@ -197,7 +217,7 @@ func run() -> void:
  var flight_profiles := FrogPilot.BirdFlight.TUNING
  check(flight_profiles.size()==6 and flight_profiles[&"Goose"].cruise>flight_profiles[&"Chickadee"].cruise and
   flight_profiles[&"GreatBlueHeron"].beat<flight_profiles[&"Woodpecker"].beat,
-  "The six playable birds have separate flight tuning")
+  "The available and developmental bird rigs have separate flight tuning")
  game.camera_rig.view_mode=2
  await wait(.1)
  check(not pilot.animal_avatar.visible and not pilot.model.visible,"First person hides the active wildlife model and the frog rig")
@@ -210,6 +230,30 @@ func run() -> void:
  DirAccess.make_dir_recursive_absolute(path.get_base_dir())
  FileAccess.open(path,FileAccess.WRITE).store_string(JSON.stringify({"checks":checks,"failures":failures}, " "))
  await game.shutdown(0 if failures.is_empty() else 1)
+
+func check_bird_actions(pilot: FrogPilot, id: StringName) -> void:
+ pilot.reset_position()
+ await wait(.18)
+ var avatar := pilot.animal_avatar
+ var head: Node3D = avatar.rig.head
+ key(KEY_V);key(KEY_V,false)
+ await wait(.12)
+ check(pilot.action_name=="Wildlife_Call" and pilot.sound.playing,"V plays the call for "+str(id))
+ await wait(.48)
+ key(KEY_F);key(KEY_F,false)
+ await wait(.16)
+ check(pilot.action_name=="Wildlife_Feed" and head.rotation.x>float(avatar.pivots[head].rotation.x)+.16,
+  "F plays the forage pose for "+str(id))
+ await wait(.33)
+ key(KEY_G);key(KEY_G,false)
+ await wait(.28)
+ var changed := absf(head.rotation.z-float(avatar.pivots[head].rotation.z))>.25
+ if id!=&"Chickadee":
+  var wing: Node3D = avatar.wings[0]
+  var rest: Vector3 = avatar.pivots[wing].rotation
+  changed = wing.rotation.distance_to(rest)>.25
+ check(changed,"G plays the specific gesture for "+str(id))
+ await wait(.92)
 
 func check_ground_stride(id: StringName) -> void:
  var avatar := FrogPilot.Wildlife.new()
@@ -339,7 +383,7 @@ func check_hillside(id: StringName) -> void:
   if dog:avatar.animal.idle_seconds=5.51
   for tick in 65:
    avatar.animate(1./60,Vector3.ZERO,"LAND",false,"" if dog else "Wildlife_Play",
-    0. if dog else float(avatar.profile.play_duration)-tick/60.,Vector4.ZERO,Vector3.ZERO,floor_hit)
+    0. if dog else float(avatar.controls.gestures[0][1])-tick/60.,Vector4.ZERO,Vector3.ZERO,floor_hit)
   if dog:
    var hip: Vector3 = avatar.animal.pelvis.global_position
    var tail: Vector3 = avatar.animal.tail_tip.global_position
@@ -781,6 +825,14 @@ func check_retriever(pilot: FrogPilot) -> void:
  await wait(.30)
  check(dog.body.rotation.x<-.23,"G lowers the retriever's chest in a play bow")
  await wait(.64)
+ key(KEY_G);key(KEY_G,false)
+ await wait(.86)
+ check(pilot.action_name=="Wildlife_Sit" and dog.sit_blend>.90 and dog.body.rotation.x>.48,
+  "The next G lowers the retriever into a distinct sit")
+ key(KEY_W)
+ await wait(.22)
+ key(KEY_W,false)
+ check(pilot.action_name!="Wildlife_Sit" and dog.sit_blend<.8,"Moving interrupts the requested sit")
  await check_retriever_bound(pilot,dog)
  pilot.reset_position()
  var dry := pilot.position

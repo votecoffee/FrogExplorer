@@ -34,6 +34,7 @@ var player_menu:PlayerSaveMenu
 var player_slot:=1
 var paused_before_player_menu:=false
 var saved_player_settings:Dictionary={}
+var pending_character_key: String
 const Activities=preload("res://scripts/activities/activities.gd")
 const CharacterPicker=preload("res://scripts/character_picker.gd")
 const GameMenu=preload("res://scripts/game_menu.gd")
@@ -186,12 +187,19 @@ func _apply_player_settings() -> void:
  AudioServer.set_bus_mute(0,settings.get("muted",false)==true)
  hud.debug_enabled=settings.get("diagnostics",false)==true
  hud.coverage_enabled=settings.get("coverage",false)==true
- pilot.select_character(FrogPilot.character_for_key(str(settings.get("character",""))))
+ var saved_character := str(settings.get("character",""))
+ var index := FrogPilot.character_for_key(saved_character)
+ pending_character_key=""
+ if not FrogPilot.character_playable(index):
+  pending_character_key=saved_character
+  index=0
+ pilot.select_character(index)
  saved_player_settings=_current_player_settings()
 
 func _current_player_settings() -> Dictionary:
  return {
-  "character":FrogPilot.character_key(pilot.character_index()), "camera":camera_rig.view_mode,
+  "character":pending_character_key if not pending_character_key.is_empty() else FrogPilot.character_key(pilot.character_index()),
+  "camera":camera_rig.view_mode,
   "ride_triggers":rides.enabled, "muted":AudioServer.is_bus_mute(0),
   "random_travel":travel.category, "diagnostics":hud.debug_enabled, "coverage":hud.coverage_enabled
  }
@@ -298,9 +306,10 @@ func tick_player(slot,_delta):
    _:slot.pilot.request_action(action)
 
 func choose_character(slot, index: int) -> void:
- if travel.busy or index<0 or index>=FrogPilot.character_count():return
+ if travel.busy or not FrogPilot.character_playable(index):return
  var record: Dictionary=party.record_for(slot)
  if record.is_empty() or not record.local:return
+ if slot==self:pending_character_key=""
  if party.lan.is_client():party.lan.send_character(slot,index)
  else:slot.pilot.select_character(index)
 

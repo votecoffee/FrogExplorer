@@ -4,6 +4,7 @@ const COAT = preload("res://assets/woodland/golden_retriever.glb")
 const COAT_SURFACE = preload("res://shaders/golden_retriever_coat.gdshader")
 const CALL_DURATION := .45
 const PLAY_DURATION := .90
+const SIT_DURATION := 1.75
 const SHAKE_DURATION := .72
 const PAW_HEIGHT := .032
 const TOUCHDOWN_POSE := .84
@@ -264,7 +265,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   wet = false
   shake_remaining = SHAKE_DURATION
  shake_remaining = maxf(0.0,shake_remaining-delta) if settled else 0.0
- var sitting := idle_seconds>5.5
+ var requested_sit := action=="Wildlife_Sit" and remaining>.28 and dry_ground and not swimming and step_speed<.065
+ var sitting := idle_seconds>5.5 or requested_sit
  if not sitting and not rising and sit_blend>0. and not swimming:
   # Changing direction mid-sit can catch a hind foot in the air. Start
   # the return from the actual pads, including the unfinished step.
