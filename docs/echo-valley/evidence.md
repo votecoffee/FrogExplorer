@@ -1,5 +1,7 @@
 # Research review and curriculum comparison
 
+The [New York and Common Core review](grade-standards.md) separates grade expectations, source examples and local practice choices. It includes a first-use audit and identifies what still needs an independent observation. Standards describe goals. Instructional effectiveness and the comparability of assessment forms need separate evidence.
+
 [Roadmap](roadmap.md) · [Lesson audit](lesson-audit.md) · [Original pattern inventory](phonics-coverage.md)
 
 **Question.** What evidence would justify saying that someone can learn, practice and transfer a phonics skill in Echo Valley, from preschool through secondary school?

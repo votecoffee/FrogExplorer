@@ -379,7 +379,7 @@
     ]},
     {"id": "compounds", "title": "Compounds and base families", "lessons": ["F088"], "groups": [
       {"label": "Short bases", "words": ["backpack", "catfish", "lunchbox", "campfire", "cupcake", "desktop", "laptop", "pancake", "bedroom", "haircut", "blackbird", "goldfish", "fishnet", "dishcloth", "campout", "mailbag", "pigpen", "topsoil", "cobweb", "pondweed"]},
-      {"label": "Longer bases", "words": ["basketball", "skateboard", "butterfly", "toothbrush", "wallpaper", "weekend", "newspaper", "airplane", "strawberry", "treehouse", "firefly", "driveway", "outdoors", "underground", "keyboard", "thunderstorm"]},
+      {"label": "Longer bases", "words": ["basketball", "skateboard", "butterfly", "toothbrush", "wallpaper", "weekend", "newspaper", "airplane", "strawberry", "treehouse", "firefly", "driveway", "outdoors", "underground", "keyboard", "thunderstorm", "housefly"]},
       {"words": ["sunrise", "sunlight", "sunbeam", "sunscreen", "sunroof", "sundown", "sundial", "sunburn", "sunspot", "sunroom", "sunbathe", "sunglasses", "sunset", "sunfish", "sunflower"], "label": "Sun family"},
       {"words": ["bookstore", "bookcase", "bookmark", "textbook", "storybook", "yearbook", "handbook", "workbook", "guidebook", "bookshop", "cookbook", "bookworm", "schoolbook", "notebook", "bookshelf"], "label": "Book family"},
       {"words": ["snowfall", "snowball", "snowshoe", "snowfield", "snowdrift", "snowboard", "snowmobile", "snowplow", "snowbank", "snowcap", "snowflake", "snowstorm"], "label": "Snow family"},
@@ -426,7 +426,7 @@
     ]},
     {"id": "s-quiet", "title": "Final s as in cups", "lessons": ["F097"], "groups": [
       {"label": "After p and t", "words": ["cups", "steps", "trips", "caps", "drops", "groups", "hats", "pets", "cats", "plants", "spots", "lights", "coats", "goats", "kites", "notes", "plates", "nights", "roots"]},
-      {"label": "After other quiet sounds", "words": ["books", "desks", "parks", "snacks", "clocks", "lakes", "sticks", "laughs", "proofs", "chiefs", "graphs", "cakes", "weeks", "ducks", "sharks", "gifts"]}
+      {"label": "After other quiet sounds", "words": ["books", "desks", "parks", "snacks", "clocks", "lakes", "sticks", "laughs", "proofs", "chiefs", "graphs", "cakes", "weeks", "ducks", "sharks", "gifts", "looks"]}
     ]},
     {"id": "s-voice", "title": "Final s as in bags", "lessons": ["F098"], "groups": [
       {"label": "After a vowel", "words": ["bees", "skies", "shows", "ways", "plays"]},
@@ -437,7 +437,7 @@
       {"label": "ch, sh and j sounds", "words": ["watches", "brushes", "benches", "bridges", "edges", "pages", "inches", "catches", "teaches", "pushes", "washes", "rushes", "switches", "patches", "reaches", "branches", "wishes", "dishes", "changes"]}
     ]},
     {"id": "ed-t", "title": "Ed sounding like t", "lessons": ["F100"], "groups": [
-      {"label": "After p and k", "words": ["jumped", "walked", "asked", "picked", "stopped", "cooked", "skipped", "hoped", "liked", "talked", "baked", "packed"]},
+      {"label": "After p and k", "words": ["jumped", "walked", "asked", "picked", "stopped", "cooked", "skipped", "hoped", "liked", "talked", "baked", "packed", "marked"]},
       {"label": "Other quiet endings", "words": ["washed", "wished", "finished", "laughed", "danced", "watched", "passed", "reached", "brushed", "mixed", "fixed", "crossed", "flashed", "touched", "noticed", "bounced", "marched"]}
     ]},
     {"id": "ed-d", "title": "Ed sounding like d", "lessons": ["F101"], "groups": [
@@ -493,7 +493,7 @@
     ]},
     {"id": "prefix-more", "title": "More prefixes", "lessons": ["F111"], "groups": [
       {"label": "pre- and post-", "words": ["predict", "prepare", "prevent", "preheat", "prehistoric", "prefix", "postgame", "postpone", "postwar", "postgraduate", "postscript"]},
-      {"label": "Other prefixes", "words": ["disagree", "dislike", "impossible", "overcook", "underground", "subway", "bicycle", "triangle", "oversleep", "overfill", "overlook", "overcoat", "undercook", "underarm", "subtitle"]}
+      {"label": "Other prefixes", "words": ["disagree", "dislike", "impossible", "overcook", "underground", "subway", "bicycle", "triangle", "oversleep", "overfill", "overlook", "overcoat", "undercook", "underarm", "subtitle", "uncomfortable"]}
     ]},
     {"id": "prefix-related", "title": "Related prefixes", "lessons": ["F112"], "groups": [
       {"label": "Negative prefixes", "words": ["impossible", "inactive", "incorrect", "imperfect", "unwilling", "unhappy", "inaccurate", "impolite", "incredible", "inappropriate", "insecure", "insensitive", "inflexible", "unreasonable", "unequal", "untrue"]},
@@ -508,7 +508,7 @@
       {"label": "-ness and -ly", "words": ["happiness", "helpfulness", "brightness", "goodness", "slowly", "carefully", "happily", "kindly", "really", "clearly", "gently", "suddenly", "safely", "correctly", "badly", "loneliness", "stillness", "neatness", "weakly"]}
     ]},
     {"id": "adjective", "title": "Adjective endings", "lessons": ["F115"], "groups": [
-      {"label": "-able and -ible", "words": ["washable", "enjoyable", "movable", "responsible", "flexible", "available", "suitable", "lovable", "affordable", "reliable", "understandable", "reversible"]},
+      {"label": "-able and -ible", "words": ["washable", "enjoyable", "movable", "responsible", "flexible", "available", "suitable", "lovable", "affordable", "reliable", "understandable", "reversible", "agreeable", "disagreeable"]},
       {"label": "Other adjective endings", "words": ["dangerous", "famous", "nervous", "friendly", "cloudy", "musical", "natural", "sleepy", "personal", "snowy", "useful", "artistic", "doubtful", "careful", "skillful", "mysterious", "inventive", "fearful", "original", "gradual"]}
     ]},
     {"id": "tion", "title": "Tion", "lessons": ["F116"], "groups": [
@@ -531,7 +531,10 @@
       {"label": "port", "words": ["export", "import", "exports", "exportable"]},
       {"label": "spect", "words": ["inspect", "expect", "suspect", "prospect", "inspected", "expecting", "respectable", "unexpected", "expectations"]},
       {"label": "dict and struct", "words": ["predict", "dictionary", "construct", "instruction", "predicted", "predicting", "constructing"]},
-      {"label": "tract", "words": ["attract", "distract", "attraction", "tract", "distractions", "contracts"]}
+      {"label": "tract", "words": ["attract", "distract", "attraction", "tract", "distractions", "contracts"]},
+      {"label": "Hearing · aud", "words": ["audience", "audible", "inaudible", "audibly", "auditory", "auditorium", "audition"]},
+      {"label": "Conflict · bell", "words": ["belligerent", "belligerence", "bellicose", "rebel", "rebellion", "rebellious", "rebels"]},
+      {"label": "Going · cede", "words": ["precede", "recede", "secede", "concede", "intercede", "precedes", "receded", "conceded"]}
     ]},
     {"id": "greek", "title": "Greek forms", "lessons": ["F121"], "groups": [
       {"label": "bio and geo", "words": ["autobiography", "geography", "autobiographical", "bioscience"]},
@@ -565,11 +568,24 @@
       {"label": "Construct family", "words": ["construct", "constructing", "constructor", "constructions"]},
       {"label": "Compare family", "words": ["compare", "comparing", "compares", "compared", "comparison", "comparisons", "comparative", "comparable", "incomparable", "comparatively"]},
       {"label": "Connect family", "words": ["connecting", "connects", "connected", "connection", "connections", "disconnected", "reconnect", "reconnected", "connector", "connectors", "connectivity"]},
-      {"label": "Use family", "words": ["used", "uses", "user", "users", "useful", "usefulness", "reuse", "reusable", "unused", "usability", "misuse", "misused", "usable"]}
+      {"label": "Use family", "words": ["used", "uses", "user", "users", "useful", "usefulness", "reuse", "reusable", "unused", "usability", "misuse", "misused", "usable"]},
+      {"label": "Add family", "words": ["adds", "adding", "added", "addition", "additional", "additionally", "additive", "additives"]},
+      {"label": "Companion family", "words": ["companion", "companions", "companionship"]},
+      {"label": "Analyze family", "words": ["analyze", "analyzes", "analyzed", "analyzing", "analyzer", "reanalyze", "overanalyze", "analytically"]},
+      {"label": "Advocate family", "words": ["advocate", "advocates", "advocated", "advocating", "advocacy"]},
+      {"label": "Conceive family", "words": ["conceive", "conceives", "conceived", "conceiving", "conception", "conceivable", "conceivably", "inconceivable", "misconception", "misconceptions"]},
+      {"label": "Agree family", "words": ["agrees", "agreed", "agreeing", "agreement", "agreements", "agreeable", "disagree", "disagreeable", "disagreement"]},
+      {"label": "Comfort family", "words": ["comfort", "comforts", "comforted", "comforting", "discomfort", "uncomfortable", "uncomfortably", "comfortably"]},
+      {"label": "Conduct family", "words": ["conduct", "conducts", "conducted", "conducting", "conductor", "conductors", "conduction", "conductive", "conductivity"]}
     ]},
     {"id": "early-common", "title": "Common words", "lessons": ["F124"], "groups": [
       {"label": "Short words", "words": ["to", "of", "and", "we", "are", "one", "two", "there", "where", "me", "my", "by"]},
-      {"label": "More common words", "words": ["once", "every", "again", "because", "always", "little", "something", "before", "another", "their", "too", "very", "pretty"]}
+      {"label": "More common words", "words": ["once", "every", "again", "because", "always", "little", "something", "before", "another", "their", "too", "very", "pretty"]},
+      {"label": "Where and when", "words": ["past", "beside", "into", "under", "between", "after", "behind", "during", "later", "until"]},
+      {"label": "Joining ideas", "words": ["or", "also", "since", "although", "unless", "instead", "whether"]},
+      {"label": "People and things", "words": ["him", "ours", "our", "theirs", "mine", "yours", "it", "everyone", "nobody", "someone", "anything"]},
+      {"label": "Past forms", "words": ["swam", "sat", "hid", "stood", "ate", "wrote", "went", "came", "knew", "spoke", "sang", "did", "saw", "slept", "fell", "broke", "got", "gave", "began", "won"]},
+      {"label": "Special plurals", "words": ["children", "oxen", "women", "sheep", "fish", "species", "cacti", "leaves", "wolves", "knives", "shelves", "calves"]}
     ]},
     {"id": "exceptions", "title": "More common exceptions", "lessons": ["F125"], "groups": [
       {"label": "Everyday words", "words": ["busy", "business", "certain", "familiar", "favorite", "heart", "once", "picture", "pretty", "really", "straight", "water", "women"]},

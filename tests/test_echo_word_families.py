@@ -17,7 +17,7 @@ class WordFamiliesTests(unittest.TestCase):
     def test_all_chapters_and_game_patterns_have_depth(self):
         report = self.report
         self.assertEqual([report[k] for k in ("decks", "groups", "entries", "unique", "lessons")],
-                         [112, 350, 3943, 3095, 124])
+                         [112, 366, 4091, 3198, 124])
         self.assertGreaterEqual(min(report["deck_sizes"].values()), 25)
         self.assertEqual(len(report["game_patterns"]), 16)
         self.assertEqual(sum(report["game_patterns"].values()), 799)

@@ -38,7 +38,7 @@ func _cycles(bank: Families) -> void:
     return
    if index >= 0:
     groups += 1
- check(groups == 350 and turns == 7886, "Every deck and group cycles through its entire pool")
+ check(groups == 366 and turns == 8182, "Every deck and group cycles through its entire pool")
  bank.restore(["bogus", 7, "mat", "sat", "mat"])
  check(bank.recent == ["mat", "sat"] and bank.draw_word("invalid", -1) == "", "Ignore stale words and unknown groups")
  check(bank.draw_word("short-a", 999) == "" and bank.recent.size() == 2, "Bad group leaves history alone")

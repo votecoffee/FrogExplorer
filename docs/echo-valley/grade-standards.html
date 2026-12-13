@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word study by grade · Echo Valley</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#183d39;--teal:#126757;--line:#cad8cf;--muted:#506762;--gold:#ffda81}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f5f6ef;color:var(--ink)}
+.wrap{max-width:1140px;margin:auto;padding:24px}
+header{background:#153f39;color:#f7f9ef}
+.eyebrow{font-size:.78rem;font-weight:750;letter-spacing:.13em;text-transform:uppercase;color:var(--gold)}
+h1,h2,h3,p{margin:0}
+h1{font:600 clamp(2.15rem,5vw,3.4rem)/1.15 Georgia,serif;margin:.25em 0}
+h2{font-size:1.1rem}
+header p{max-width:80ch}
+header a{color:var(--gold)}
+a{color:var(--teal);text-underline-offset:3px}
+nav,.flex{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+nav{border-bottom:1px solid var(--line);padding-bottom:15px}
+button,select,input{font:inherit;background:white;color:var(--ink);border:1px solid #839e92;border-radius:8px;padding:8px 13px;min-height:44px;max-width:100%}
+input,select{width:100%}
+button{cursor:pointer;font-weight:650}
+button:hover{border-color:var(--teal);background:#e0f4eb}
+button[aria-pressed=true]{background:var(--teal);color:#fff}
+:focus-visible{outline:3px solid #d38400;outline-offset:2px}
+#filters{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:14px 0}
+label{font-size:.92rem;font-weight:650;flex:1;min-width:136px}
+label:first-child{flex:2;min-width:min(240px,100%)}
+label input,label select{font-weight:400;margin-top:4px}
+#count{font-weight:680;padding:.6em 0}
+.hint,footer{color:var(--muted);font-size:.92rem}
+#cards{display:grid;gap:12px;margin-bottom:18px}
+article{background:white;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere;padding:18px}
+.skill{display:grid;grid-template-columns:minmax(140px,1fr) 2.2fr 2fr;gap:20px}
+article h2{margin-bottom:6px}
+article h3{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:.7em 0 .25em}
+article h3:first-child{margin-top:0}
+article a{display:block;font-size:.93rem}
+.tag{display:inline-block;background:#e0f3e9;border-radius:6px;padding:3px 8px;font-size:.85rem;font-weight:650}
+.protected{background:#ffefc7;color:#75400b}
+.other{background:#ecedf4}
+.words{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:12px}
+button.chip{min-height:36px;font-size:.94rem;padding:4px 10px;border-color:#b1cbbf}
+.words article h2{font:600 1.55rem Georgia,serif;margin:0}
+.words article p{margin-top:6px}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:650;color:var(--teal)}
+#detail{margin-bottom:12px}
+#detail article{border:2px solid var(--teal);margin-top:8px}
+#detail button{margin:6px 0}
+#help{margin-bottom:14px}
+footer{border-top:1px solid var(--line);padding-top:15px}
+@media(max-width:740px){.skill{display:block}.skill>div+div{margin-top:12px}.wrap{padding:16px}article{padding:14px}button{padding:7px 10px}#filters{gap:8px}nav button{flex:auto}}
+@media print{body,header{color:#000;background:white}.wrap{padding:5px}nav,#filters,#detail button,#help{display:none}article{break-inside:avoid}header a,.eyebrow{color:#333}#cards,.words{display:block}article{margin-bottom:8px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="eyebrow">Echo Valley · Educator planning</div>
+<h1>Word study by grade</h1>
+<p>Compare New York and Common Core from PreK through grade 12. <a id="faq">New York leaves high-frequency word selection to educators.</a> The <a id="kwords">ten RF.K.3c words</a> are examples. Keep this guide private because it identifies assessment material.</p>
+</div></header>
+<main class="wrap">
+<nav aria-label="Views">
+<button id="skills" aria-pressed="true">Grade map</button>
+<button id="examples" aria-pressed="false">Source examples</button>
+<button id="recurring" aria-pressed="false">Recurring text</button>
+<button id="print">Print results</button>
+</nav>
+<div id="filters">
+<label>Find<input type="search" id="query" autocomplete="off" placeholder="Word, skill, standard or lesson"></label>
+<label id="gl">Grade<select id="grade"><option value="">All grades</option></select></label>
+<label id="sl" hidden>Use<select id="state"><option value="">All uses</option><option>Practice</option><option>Protected</option><option>Other</option></select></label>
+<button id="clear">Reset</button>
+</div>
+<div class="hint" id="intro"></div>
+<details id="help"><summary>How to use this review</summary>
+<p>New York L1 and L2 apply by the end of a band. Placement within the band is a teaching suggestion. Common Core starts in K. NY and CC identify the source of an example. Both means it occurs in both texts. Select a word to inspect its uses. Expand lesson IDs for titles.</p>
+<p>Practice means free rotation in the word-family game. Protected means reserved by an assessment rule, even when the check addresses only part of a word. Other covers words outside those sets. A lesson guide, a check, a text occurrence and independent recall all serve different purposes. Follow the learner’s actual response. Never infer a grade from these counts.</p>
+<p>Text counts include only the 125 base lesson sentences and 12 chapter passages. Case and apostrophes are normalized. First occurrences are reported separately. Instructions, distractors and teacher scripts are excluded. Check a learner’s history before using any prompt.</p></details>
+<div id="count" role="status"></div>
+<div id="detail" hidden></div>
+<section id="cards" aria-label="Results"></section>
+<footer>Word recognition, spelling and word-level language · <a id="ny">New York Next Generation ELA</a> · <a id="cc">Common Core ELA</a> · NYSED P–3 guides to <a id="guide">reading</a> and <a id="writing">writing</a>. Source links require a connection.</footer>
+</main>
+<script>
+const data=/*REVIEW*/null;
+const el=id=>document.getElementById(id);
+const node=(parent,tag,value="",cls="")=>{
+ const x=document.createElement(tag);x.textContent=value;x.className=cls;parent.append(x);return x;
+};
+const modes=["skills","examples","recurring"];
+const index=new Map(data.words.map(w=>[w.word,w]));
+const references=new Map();
+for(const row of data.rows)for(const group of row.examples)for(const word of group.words){
+ const codes=[...row.ny,...row.cc].map(item=>item.code);
+ references.set(word,[...(references.get(word)||[]),...codes]);
+}
+for(const key of ["faq","cc","ny","guide","writing"])el(key).href=data.links[key];
+el("kwords").href=data.links.c16;
+for(const grade of new Set(data.rows.map(r=>r.grade)))node(el("grade"),"option",grade);
+let view="skills";
+function wordCard(root,w){
+ const box=node(root,"article"), top=node(box,"div","","flex");
+ node(top,"h2",w.word);
+ node(top,"span",w.state,"tag "+w.state.toLowerCase());
+ if(w.grades.length)node(box,"p",w.grades.join("  /  "),"hint");
+ if(w.note)node(box,"p",w.note);
+ const places=w.places;
+ node(box,"h3","Text occurrences · "+w.count);
+ node(box,"p","First sentence "+(places.Sentence?.[0]||"—")+"  /  First passage "+(places.Passage?.[0]||"—"));
+ for(const [role,ids] of Object.entries(places)){
+  if(["Sentence","Passage"].includes(role))continue;
+  const line=node(box,"p");node(line,"strong",role+" · ");line.append(ids.join(", "));
+ }
+ if(w.count){
+  const more=node(box,"details");node(more,"summary","All text locations");
+  for(const key of ["Sentence","Passage"])if(places[key])node(more,"p",key+" · "+places[key].join(", "));
+ }
+}
+function showWord(word,button){
+ const d=el("detail");d.replaceChildren();d.hidden=false;
+ const back=node(d,"button","Back to skill");
+ back.onclick=()=>{d.hidden=true;button.focus()};
+ wordCard(d,index.get(word));back.focus();d.scrollIntoView({block:"nearest"});
+}
+function rowCard(root,r){
+ const box=node(root,"article","","skill"), source=node(box,"div"), main=node(box,"div"), check=node(box,"div");
+ node(source,"h2",["K","PreK"].includes(r.grade)?r.grade:"Grade "+r.grade);
+ for(const [key,label] of [["ny","New York"],["cc","Common Core"]]){
+  node(source,"h3",label);
+  if(!r[key].length)node(source,"span","Begins in K","hint");
+  for(const ref of r[key]){const a=node(source,"a",ref.code);a.href=ref.url}
+ }
+ node(main,"h3","Skill");node(main,"p",r.skill);
+ for(const group of r.examples){
+  node(main,"h3","Examples · "+group.source);
+  const list=node(main,"div","","flex");
+  for(const word of group.words){
+   const b=node(list,"button",word,"chip");b.onclick=()=>showWord(word,b);
+  }
+ }
+ node(check,"h3","Try next · Echo Valley");node(check,"p",r.task);
+ const more=node(check,"details");node(more,"summary",r.lessons.join(" · "));
+ for(const id of r.lessons)node(more,"p",id+" · "+data.titles[id],"hint");
+}
+function draw(){
+ const skill=view==="skills", recurring=view==="recurring", stats=data.summary;
+ for(const m of modes)el(m).setAttribute("aria-pressed",String(view===m));
+ el("gl").hidden=recurring;el("sl").hidden=skill;el("detail").hidden=true;
+ el("query").placeholder=skill?"Word, skill, standard or lesson":"Word, code, group or lesson";
+ el("intro").textContent=skill?"The linked standards describe goals. Try next offers local teaching ideas. Select an example to see its evidence.":recurring?
+ "Local words used at least twice across the course sentences and passages, including names. Counts do not measure frequency in English.":
+ stats.examples+" selected spellings across all grades · "+stats.Practice+" in free practice · "+stats.Protected+" protected · "+stats.Other+" other. Keep protected items out of free rotation.";
+ const q=el("query").value.trim().toLowerCase().replaceAll("’","'"),g=el("grade").value,s=el("state").value;
+ const root=el("cards");root.replaceChildren();
+ const dest=skill?root:node(root,"div","","words");
+ const rows=skill?data.rows:data.words;
+ let n=0;
+ for(const r of rows){
+  if(skill){
+   if(g&&r.grade!==g)continue;
+   const fields=[r.skill,r.task,...r.lessons.map(id=>id+" "+data.titles[id]),...r.examples.flatMap(x=>x.words),...[...r.ny,...r.cc].map(x=>x.code)];
+   if(q&&!fields.join(" ").toLowerCase().replaceAll("’","'").includes(q))continue;
+   rowCard(dest,r);
+  }else{
+   if(recurring?r.count<2:!r.grades.some(x=>!g||x.startsWith(g+" · ")))continue;
+   if(s&&s!==r.state)continue;
+   const fields=[r.word,...(references.get(r.word)||[]),...Object.values(r.places).flat()];
+   if(q&&!fields.join(" ").toLowerCase().includes(q))continue;
+   wordCard(dest,r);
+  }
+  n++;
+ }
+ el("count").textContent=n?(n+(skill?(n===1?" skill row":" skill rows"):(n===1?" spelling":" spellings"))+(g&&!recurring?" · "+g:"")+(s&&!skill?" · "+s:"")+(q?" · “"+q+"”":"")):"No matches. Clear a filter or reset.";
+}
+for(const mode of modes)el(mode).onclick=()=>{view=mode;el("state").value="";draw()};
+for(const id of ["query","grade","state"])el(id).oninput=draw;
+el("clear").onclick=()=>{for(const id of ["query","grade","state"])el(id).value="";draw()};
+el("print").onclick=()=>window.print();
+draw();
+</script>
+</body>
+</html>
