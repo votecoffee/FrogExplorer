@@ -654,17 +654,18 @@ func _dash_chipmunks(delta: float) -> void:
    stride = (1.0-crouch)*(1.0-smoothstep(REJOIN-.22,REJOIN,cover_clock))
    sit = 0.0
    gait = cover_clock*TAU*3.7
-  _ground_actor(node,point,heading)
   if actor.has("rodent"):
    var rig: Rodent = actor.rodent
+   _ground_actor(node,point,rig.steer(heading,delta))
    if not was_dashing and actor.cover_clock>=0.0:
     rig.sound(time)
    # Lower a feeding chipmunk onto its paws over the start of the dash.
    if delta>0.:
     sit = move_toward(actor.sit,sit,delta*(8.5 if actor.cover_clock>=0.0 else 3.2))
    actor.sit = sit
-   rig.pose(time,gait/TAU,stride,sit,crouch)
+   rig.scurry(before.distance_to(point),delta,time,stride,sit,crouch)
    continue
+  _ground_actor(node,point,heading)
   var rise := .031*pow(absf(sin(gait*.5)),1.35)*stride
   actor.body.position.y = .085+rise+.006*sit-.019*crouch
   actor.body.rotation.x = .30*sit+.13*stride*sin(gait)-.13*crouch

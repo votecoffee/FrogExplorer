@@ -12,6 +12,7 @@ const SQUIRREL_PATH := [
 ]
 const SQUIRREL_FORAGE_INDEX := 2
 const SQUIRREL_FORAGE_SPAN := 1.35
+const BOUNDS_PER_SEGMENT := 3.1
 const DARNER_REEDS := [
  Vector2(2.10,1.09), Vector2(-2.08,-.79), Vector2(.78,-1.91), Vector2(2.34,-.62),
 ]
@@ -536,6 +537,9 @@ func _add_forage_acorn() -> void:
  var acorn := _animal("ShoreAcorn")
  acorn.position = Vector3(point.x,ground_at.call(point.x,point.y)+.012,point.y)
  _face(acorn,next-stop)
+ if squirrel.has_meta("rodent"):
+  squirrel.get_meta("rodent").set_shore_acorn(acorn)
+  return
  _piece(acorn,Color("#825237"),Vector3.ZERO,Vector3(.024,.023,.041))
  _piece(acorn,Color("#695339"),Vector3(0,.002,.015),Vector3(.026,.024,.021))
  _link(acorn,Color("#53432a"),Vector3(0,.002,.021),Vector3(.003,.009,.029),.0046)
@@ -812,6 +816,26 @@ func _update_basking_turtle(delta: float) -> void:
   _turtle_ripple(basking_turtle.position)
 
 
+# Turn in the pause between consecutive bounds, including the two ends of
+# the bank. The route clock makes this continuous even across its wrap.
+func _squirrel_turn(rig: Rodent, index: int, forward: int, elapsed: float) -> void:
+ var last := SQUIRREL_PATH.size()-1
+ var point: Vector2 = SQUIRREL_PATH[index]
+ var prior := index-forward
+ var following := index+forward
+ if index==0 or index==last:
+  prior = 1 if index==0 else last-1
+  following = prior
+ var incoming: Vector2 = point-SQUIRREL_PATH[prior]
+ var outgoing: Vector2 = SQUIRREL_PATH[following]-point
+ var angle := angle_difference(_yaw(incoming),_yaw(outgoing))
+ if index==0 or index==last:
+  angle = PI if index==last else -PI
+ var progress := smoothstep(-.06,.17,elapsed)
+ squirrel.rotation.y = _yaw(incoming)+angle*progress
+ rig.turn = sin(PI*progress)*angle/PI
+
+
 func _update_squirrel() -> void:
  var count := SQUIRREL_PATH.size() - 1
  var route := fposmod(time*.63+.16,2.0*count+SQUIRREL_FORAGE_SPAN)
@@ -830,18 +854,20 @@ func _update_squirrel() -> void:
  var moving := smoothstep(.17, .94, progress)
  var p := start.lerp(finish, moving)
  var trot := smoothstep(.16,.29,progress)*(1.0-smoothstep(.84,.96,progress))
- var phase := moving*3.1
+ var phase := moving*BOUNDS_PER_SEGMENT
  if squirrel.has_meta("rodent"):
   squirrel.position = Vector3(p.x,ground_at.call(p.x,p.y),p.y)
-  _face(squirrel,finish-start)
   var rig: Rodent = squirrel.get_meta("rodent")
-  # Inspect the shore acorn before drawing the paws up to the mouth.
-  var sniff := smoothstep(.0,.23,forage_phase)*(1.-smoothstep(.63,.95,forage_phase))
-  var sit := smoothstep(.64,.97,forage_phase)*(1.-smoothstep(1.23,1.51,forage_phase))
-  var pickup := smoothstep(.59,.67,forage_phase)*(1.-smoothstep(1.29,1.40,forage_phase))
-  var acorn := get_node("ShoreAcorn") as Node3D
-  acorn.visible = pickup<.5
-  rig.pose(time,phase,trot,sit,0.,sniff,pickup)
+  var arriving := progress>.94
+  var elapsed := progress-1. if arriving else progress
+  if from_index==SQUIRREL_FORAGE_INDEX and not reverse and not arriving:
+   elapsed = forage_phase
+  _squirrel_turn(rig,to_index if arriving else from_index,-1 if reverse else 1,elapsed)
+  rig.cycle_distance = start.distance_to(finish)/BOUNDS_PER_SEGMENT
+  var sit := smoothstep(.62,.88,forage_phase)*(1.-smoothstep(1.245,1.43,forage_phase))
+  var reach := smoothstep(.07,.41,forage_phase)*(1.-smoothstep(1.43,1.55,forage_phase))
+  var pickup := forage_phase>=.62 and forage_phase<1.43
+  rig.pose(time,phase,trot,sit,0.,reach,pickup)
   if _audio_enabled and rig.chewing:
    rig.sound(time)
   return
