@@ -161,7 +161,8 @@ static func _cattail_floss(surface: SurfaceTool, split: Vector3, axis: Vector3, 
   Forms.triangle(surface,bend-width*.58,bend+width*.58,middle+width,straw)
   Forms.triangle(surface,bend-width*.58,tip,bend+width*.58,straw.lightened(.08))
 
-static func bur_reed(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
+static func bur_reed(surface: SurfaceTool, rng: RandomNumberGenerator) -> PackedVector3Array:
+ var grips := PackedVector3Array()
  var phase := rng.randf_range(0,TAU)
  Forms.plant_roots(surface,Vector3.DOWN*.013,.030,.184,7,114,Color("#645739"))
  for blade in 10:
@@ -177,6 +178,7 @@ static func bur_reed(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
   var top := heading*.092+Vector3.UP*(.87+stalk*.12)
   var bend := top*.55-heading*.022
   Forms.tube(surface,[heading*.033-Vector3.UP*.018,bend,top],[.0068,.0045,.0018],stem,6)
+  grips.append(bend.lerp(top,.60))
   for branch in 3-stalk:
    var joint := bend.lerp(top,.20+branch*.23)
    var out := heading.rotated(Vector3.UP,float(branch%2*2-1)*(1.06+.14*stalk))
@@ -193,6 +195,7 @@ static func bur_reed(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
   for male in 4:
    var at := bend.lerp(top,.72+.083*male)
    _bur_pollen(surface,at,.0045-.00051*male,phase+male)
+ return grips
 
 static func _bur_head(surface: SurfaceTool, center: Vector3, radius: float, phase: float,
                       rng: RandomNumberGenerator) -> void:

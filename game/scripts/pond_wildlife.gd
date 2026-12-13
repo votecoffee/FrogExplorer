@@ -19,6 +19,8 @@ const BIRD_REST := 2.05
 const BIRD_FLIGHT := 4.45
 const DARNER_REST := 2.25
 const DARNER_FLIGHT := 4.05
+const WETLAND_DARNER_SCALE := .39
+const WETLAND_DARNER_REACH := 1.3
 const BIRD_FOOT_HEIGHT := .064
 const BASK_POINT := Vector2(2.79, 1.12)
 const BASK_NOTICE := .88
@@ -53,6 +55,7 @@ var ambience_bus: StringName
 var bird_perches: Array[Transform3D] = []
 var birds: Array[Node3D] = []
 var dragonflies: Array[Node3D] = []
+var habitat_darners: Array[Dictionary] = []
 var swimming_turtle: Node3D
 var basking_turtle: Node3D
 var squirrel: Node3D
@@ -284,6 +287,38 @@ func _add_darner_reed(index: int) -> void:
   _taper(stem,[leaf,leaf+lateral*.077+Vector3.UP*.052,leaf+lateral*.151+Vector3.UP*.048],
    [.012,.010,.0008],Color("#64864a"),6)
  _darner_perches.append(Transform3D(Basis.looking_at(into_pond),grip))
+
+
+func add_habitat_darners(grips: Dictionary) -> void:
+ for region in [&"woodland_lakeshore",&"ontario_barrier_bay"]:
+  var site := _wetland_darner_site(region,grips.get(region,PackedVector3Array()))
+  if site.is_empty():continue
+  var insect := _dragonfly("HabitatDarner%d" % (habitat_darners.size()+1),region==&"ontario_barrier_bay")
+  insect.scale = Vector3.ONE*WETLAND_DARNER_SCALE
+  field_animals.back().habitat_id = region
+  site.node = insect
+  site.clock_offset = habitat_darners.size()*2.18
+  habitat_darners.append(site)
+ _update_darners()
+ _respect_habitats()
+
+
+func _wetland_darner_site(region: StringName, grips: PackedVector3Array) -> Dictionary:
+ for grip in grips:
+  for check_direction in 8:
+   var direction := Vector2.from_angle(check_direction*TAU/8.0)
+   var perch := Transform3D(Basis.looking_at(Vector3(direction.x,0,direction.y)),grip)
+   var curve := _darner_curve(perch,WETLAND_DARNER_SCALE,WETLAND_DARNER_REACH)
+   var fits := true
+   for i in 17:
+    var sample := curve[0].bezier_interpolate(curve[1],curve[2],curve[0],i/16.0)
+    var point := Vector2(sample.x,sample.z)
+    var surface: float = wildlife_habitats.water_at.call(point)
+    if wildlife_habitats.region_at(point)!=region or not is_finite(surface) or sample.y<surface+.14:
+     fits = false
+     break
+   if fits:return {"region":region,"perch":perch,"curve":curve}
+ return {}
 
 
 func _turtle(label: String) -> Node3D:
@@ -562,34 +597,52 @@ func _update_darners(delta: float = 0.0) -> void:
  for i: int in range(dragonflies.size()):
   var insect := dragonflies[i]
   var perch := _darner_perches[i]
-  var heading := -perch.basis.z
-  var lateral := perch.basis.x
-  var rest := perch.origin-heading*.021-Vector3.UP*.034
+  var curve := _darner_curve(perch,1.0,1.0)
+  var rest := curve[0]
   var phase := fposmod(time+i*1.54+_darner_flight_advance[i],DARNER_REST+DARNER_FLIGHT)
   if delta>0.0 and phase<DARNER_REST and nearest_frog(to_global(rest),frog_positions,.62).is_finite():
    _darner_flight_advance[i] = fposmod(_darner_flight_advance[i]+DARNER_REST-phase,DARNER_REST+DARNER_FLIGHT)
    phase = DARNER_REST
-  var flight := clampf((phase-DARNER_REST)/DARNER_FLIGHT,0.0,1.0)
-  var t := .43*smoothstep(.0,.43,flight)+.57*smoothstep(.59,1.0,flight)
-  var hover := smoothstep(.37,.43,flight)*(1.0-smoothstep(.59,.65,flight))
-  var airborne := smoothstep(.0,.10,flight)*(1.0-smoothstep(.87,1.0,flight))
-  var out := rest+heading*1.53+lateral*.60+Vector3.UP*.36
-  var approach := rest+heading*1.09-lateral*.72+Vector3.UP*.27
-  insect.position = rest.bezier_interpolate(out,approach,rest,t)+Vector3.UP*(.017*sin(phase*18.0)*hover)
-  var course := rest.bezier_derivative(out,approach,rest,t).normalized()
-  var perch_yaw := _yaw(Vector2(heading.x,heading.z))
-  insect.rotation.y = lerp_angle(perch_yaw,_yaw(Vector2(course.x,course.z)),airborne)
-  insect.rotation.x = lerpf(1.28,clampf(course.y*.37,-.28,.28),airborne)
-  insect.rotation.z = .16*(1.0-hover)*airborne*sin(phase*5.1)
-  var legs: Array = insect.get_meta("legs")
-  for leg in legs:
-   leg.rotation.x = .65*airborne
-  var wings: Array = insect.get_meta("wings")
-  for n: int in range(wings.size()):
-   var side := -1.0 if n<2 else 1.0
-   var beat := phase*103.0-(n%2)*1.21
-   wings[n].rotation.z = side*lerpf(-.08,.53*sin(beat)+.08,airborne)
-   wings[n].rotation.y = side*lerpf(-.19,.15*cos(beat-.38),airborne)
+  _pose_darner(insect,perch,curve,phase)
+ for site in habitat_darners:
+  var phase := fposmod(time+float(site.clock_offset),DARNER_REST+DARNER_FLIGHT)
+  if delta>0.0 and phase<DARNER_REST and nearest_frog(to_global(site.curve[0]),frog_positions,.62).is_finite():
+   site.clock_offset = fposmod(float(site.clock_offset)+DARNER_REST-phase,DARNER_REST+DARNER_FLIGHT)
+   phase = DARNER_REST
+  _pose_darner(site.node,site.perch,site.curve,phase)
+
+
+static func _darner_curve(perch: Transform3D, size: float, reach: float) -> PackedVector3Array:
+ var heading := -perch.basis.z
+ var lateral := perch.basis.x
+ var rest := perch.origin-(heading*.021+Vector3.UP*.034)*size
+ var out := rest+(heading*1.53+lateral*.60)*reach+Vector3.UP*.36
+ var approach := rest+(heading*1.09-lateral*.72)*reach+Vector3.UP*.27
+ return PackedVector3Array([rest,out,approach])
+
+
+func _pose_darner(insect: Node3D, perch: Transform3D, curve: PackedVector3Array, phase: float) -> void:
+ var rest := curve[0]
+ var heading := -perch.basis.z
+ var flight := clampf((phase-DARNER_REST)/DARNER_FLIGHT,0.0,1.0)
+ var t := .43*smoothstep(.0,.43,flight)+.57*smoothstep(.59,1.0,flight)
+ var hover := smoothstep(.37,.43,flight)*(1.0-smoothstep(.59,.65,flight))
+ var airborne := smoothstep(.0,.10,flight)*(1.0-smoothstep(.87,1.0,flight))
+ insect.position = rest.bezier_interpolate(curve[1],curve[2],rest,t)+Vector3.UP*(.017*sin(phase*18.0)*hover)
+ var course := rest.bezier_derivative(curve[1],curve[2],rest,t).normalized()
+ var perch_yaw := _yaw(Vector2(heading.x,heading.z))
+ insect.rotation.y = lerp_angle(perch_yaw,_yaw(Vector2(course.x,course.z)),airborne)
+ insect.rotation.x = lerpf(1.28,clampf(course.y*.37,-.28,.28),airborne)
+ insect.rotation.z = .16*(1.0-hover)*airborne*sin(phase*5.1)
+ var legs: Array = insect.get_meta("legs")
+ for leg in legs:
+  leg.rotation.x = .65*airborne
+ var wings: Array = insect.get_meta("wings")
+ for n: int in range(wings.size()):
+  var side := -1.0 if n<2 else 1.0
+  var beat := phase*103.0-(n%2)*1.21
+  wings[n].rotation.z = side*lerpf(-.08,.53*sin(beat)+.08,airborne)
+  wings[n].rotation.y = side*lerpf(-.19,.15*cos(beat-.38),airborne)
 
 func stop_calls() -> void:
  _audio_enabled = false

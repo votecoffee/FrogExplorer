@@ -199,6 +199,7 @@ static func planting_batches(species: StringName, poses: Array, leaves: Material
 static func mesh_for(species: StringName, leaves: Material, variant: int = 0) -> ArrayMesh:
  var surface := Forms.start()
  var nectar := PackedVector3Array()
+ var grips := PackedVector3Array()
  var rng := RandomNumberGenerator.new()
  # The regional additions follow the existing models so their seeds stay stable.
  rng.seed = 202067+(BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES+MEADOW_SPECIES+[BEACHGRASS]).find(species)*137+variant*419
@@ -213,7 +214,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   MAYAPPLE: _mayapple(surface,rng,variant)
   MARIGOLD: _marigold(surface,rng)
   CARDINAL: _cardinal(surface,rng)
-  PICKEREL: _pickerelweed(surface,rng)
+  PICKEREL: grips = _pickerelweed(surface,rng)
   TRILLIUM: _trillium(surface,rng,variant)
   GINGER: _wild_ginger(surface,rng)
   SENSITIVE_FERN: _sensitive_fern(surface,rng)
@@ -224,7 +225,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   CELERY: _wild_celery(surface,rng)
   ARROWHEAD: _arrowhead(surface,rng)
   DUCKWEED: _duckweed(surface,rng)
-  BUR_REED: WetlandPlants.bur_reed(surface,rng)
+  BUR_REED: grips = WetlandPlants.bur_reed(surface,rng)
   STARGRASS: _stargrass(surface,rng)
   PONDWEED: _pondweed(surface,rng)
   WATERWEED: _waterweed(surface,rng)
@@ -241,6 +242,8 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  mesh.surface_set_material(0,leaves)
  if not nectar.is_empty():
   mesh.set_meta("nectar",nectar)
+ if not grips.is_empty():
+  mesh.set_meta("darner_grips",grips)
  return mesh
 
 static func _radial(angle: float) -> Vector3:
@@ -640,7 +643,8 @@ static func _cardinal_bloom(surface: SurfaceTool, joint: Vector3, facing: Vector
  Forms.tube(surface,[lip,lip+up*.011,column],[.0017*scale,.0013*scale,.00085*scale],Color("#c83338"),5)
  Forms.cluster(surface,column,Vector3(.0016,.0013,.0016)*scale,.2,Color("#dbd8bb"),5,3)
 
-static func _pickerelweed(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
+static func _pickerelweed(surface: SurfaceTool, rng: RandomNumberGenerator) -> PackedVector3Array:
+ var grips := PackedVector3Array()
  Forms.plant_roots(surface,Vector3.DOWN*.011,.031,.191,7,112,SOIL_TONE)
  var phase := rng.randf_range(0,TAU)
  var stem_tone := Color("#557c39")
@@ -657,6 +661,7 @@ static func _pickerelweed(surface: SurfaceTool, rng: RandomNumberGenerator) -> v
   var joint := heading*.106+Vector3.UP*rng.randf_range(.58,.77)
   var head := joint+Vector3.UP*.076+heading*.024
   Forms.tube(surface,[root,root.lerp(joint,.54),joint,head],[.008,.0064,.0047,.0034],stem_tone,6)
+  grips.append(joint.lerp(head,.62))
   _heart_leaf(surface,joint,heading,rng.randf_range(.080,.097),Color("#4b7533"),.45,.40,.72)
   var spike := Vector3.UP*rng.randf_range(.082,.113)+heading*.012
   Forms.tube(surface,[head,head+spike*.53,head+spike],[.0043,.0031,.0014],Color("#506b38"),7)
@@ -667,6 +672,7 @@ static func _pickerelweed(surface: SurfaceTool, rng: RandomNumberGenerator) -> v
     var facing := _radial(phase+index*TAU/4.0+tier*1.07+rng.randf_range(-.18,.18))
     var width := lerpf(1.0,.48,smoothstep(.44,1.0,t))*rng.randf_range(.85,1.12)
     _pickerel_floret(surface,level+Vector3.UP*rng.randf_range(-.0015,.0018),facing,width,tier>=11)
+ return grips
 
 static func _pickerel_floret(surface: SurfaceTool, level: Vector3, facing: Vector3, scale: float, bud: bool) -> void:
  var up := Vector3.UP*scale
