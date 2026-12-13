@@ -328,7 +328,12 @@ func _opossum_digits(palm: Node3D, side: float, hind: bool) -> void:
  var nail := Color("#57493d")
  var fan := _pivot(palm,Vector3(0,-.013,-.019))
  fan.name = "Digits"
+ # Flex the tips about the knuckle line without rotating the whole palm.
+ # The opposing hind toe has its own axis and never carries a claw.
+ var knuckles := _pivot(fan,Vector3(0,-.001,-.012))
+ knuckles.name = "Knuckles"
  var digits := Forms.start()
+ var tips := Forms.start()
  # The palm overlaps the wrist through flexion. Round the metacarpal
  # pad into the base of the toes so the fan stays attached when curled.
  Forms.tube(digits,[Vector3(0,.008,.020),Vector3(0,.004,.011),Vector3.ZERO,Vector3(0,-.001,-.006)],
@@ -341,11 +346,17 @@ func _opossum_digits(palm: Node3D, side: float, hind: bool) -> void:
   var tip := base+Vector3(spread,-.004,(-.031 if hind else -.027)+.004*absf(offset))
   var pad := tip.lerp(knuckle,.24)+Vector3.UP*.0014
   var skin := pink.lightened(.028*absf(offset))
-  Forms.tube(digits,[base,knuckle,pad,tip,tip+Vector3(0,-.001,-.0015)],
-   [.0047,.0043,.0036,.0032,.0017],skin,10,.91)
-  Forms.tube(digits,[tip,tip+Vector3(0,0,-.003),tip+Vector3(0,-.002,-.005),tip+Vector3(0,-.004,-.0056)],
+  Forms.tube(digits,[base,knuckle,knuckle+Vector3.FORWARD*.0035],
+   [.0047,.0043,.0012],skin,10,.91)
+  knuckle -= knuckles.position
+  pad -= knuckles.position
+  tip -= knuckles.position
+  Forms.tube(tips,[knuckle+Vector3.BACK*.0035,knuckle,pad,tip,tip+Vector3(0,-.001,-.0015)],
+   [.0012,.0043,.0036,.0032,.0017],skin,10,.91)
+  Forms.tube(tips,[tip,tip+Vector3(0,0,-.003),tip+Vector3(0,-.002,-.005),tip+Vector3(0,-.004,-.0056)],
    [.0019,.0016,.00095,.00032],nail,8)
  _colored_detail(fan,digits,.8)
+ _colored_detail(knuckles,tips,.8)
  if hind:
   # The shorter opposing digit curls independently, without a claw.
   var thumb := _pivot(palm,Vector3(-side*.012,-.010,-.008))

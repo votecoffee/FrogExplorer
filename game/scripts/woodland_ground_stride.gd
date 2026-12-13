@@ -9,6 +9,7 @@ var last_heading := NAN
 var last_phase := NAN
 var prior_origin := Vector3.INF
 var bark_direction := Vector3.FORWARD
+var bark_axis := Vector3.FORWARD
 var bark_effort := 0.0
 var bark_cycle := .08
 var transfer := {}
@@ -35,6 +36,7 @@ func fit(animal: Node3D, sockets: Array, palms: Array, is_turtle: bool) -> void:
   legs.append({"socket":socket,"hinge":hinge,"palm":palm,"rest":rest,
    "base":socket.position,"pole":pole,"hind":hind,"side":side,
    "digits":palm.get_node_or_null("Digits"),"thumb":palm.get_node_or_null("Hallux"),
+   "knuckles":palm.get_node_or_null("Digits/Knuckles"),
    "height":maxf(.005,rest.y+animal.position.y/animal.scale.y),
    "contact":Vector3.INF,"normal":Vector3.UP,"stance":false})
 
@@ -45,12 +47,14 @@ func release() -> void:
  last_phase = NAN
  prior_origin = Vector3.INF
  bark_direction = Vector3.FORWARD
+ bark_axis = Vector3.FORWARD
  bark_effort = 0.0
  bark_cycle = .08
  for leg in legs:
   leg.contact = Vector3.INF
   leg.stance = false
   if leg.digits:leg.digits.rotation.x = 0.
+  if leg.knuckles:leg.knuckles.rotation.x = 0.
   if leg.thumb:leg.thumb.rotation = Vector3.ZERO
 
 func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable) -> void:
@@ -109,6 +113,7 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
   else:
    leg.contact = Vector3.INF
   leg.stance = stance
+  if leg.knuckles:leg.knuckles.rotation.x = -.50*lift*lift
   var parent := Transform3D.IDENTITY if turtle else (leg.socket.get_parent() as Node3D).transform
   var glide := (target-rest)*(.22 if turtle else .31)
   glide.y = 0
@@ -174,7 +179,9 @@ func step_onto_bark(animal: Node3D, rest_y: float) -> float:
    socket.position += arm.normalized()*slide*load_weight
   var axis := body.global_basis.orthonormalized().transposed()*normal
   var hand := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,leg.side*(-.48 if leg.hind else -.18)*reach)
+  hand *= Basis(Vector3.RIGHT,.19*plant)
   leg.digits.rotation.x = .22*sin(PI*reach)-.10*plant
+  leg.knuckles.rotation.x = -.54*plant
   if leg.thumb:leg.thumb.rotation.y=leg.side*(.38*sin(PI*reach)-.46*plant)
   _solve(leg,point,hand)
  return t
@@ -188,6 +195,7 @@ func finish_transfer(animal: Node3D) -> void:
  last_heading = NAN
  bark_cycle = .08
  bark_direction = Vector3.FORWARD
+ bark_axis = Vector3.FORWARD
  bark_effort = 0.
  for leg in legs:
   leg.contact = leg.bark if up else leg.soil
@@ -195,6 +203,7 @@ func finish_transfer(animal: Node3D) -> void:
   leg.stance = true
   if not up:
    leg.digits.rotation.x = 0.
+   leg.knuckles.rotation.x = 0.
    if leg.thumb:leg.thumb.rotation = Vector3.ZERO
  transfer.clear()
 
@@ -220,10 +229,14 @@ func climb(animal: Node3D, delta: float, phase: float, probe: Callable) -> void:
  if travel.length_squared()>.000001:
   bark_direction = travel.normalized()
  bark_effort = move_toward(bark_effort,smoothstep(.015,.12,travel.length()/maxf(delta,.001)),delta*9.0)
- # The pilot reports signed travel in 46 cm cycles, including lateral movement.
+ # Reverse the stroke along the same axis when backing down. Flipping
+ # the axis instead would jump each reaching paw across its whole step.
+ var reverse := bark_direction.dot(bark_axis)<0.
+ bark_axis = bark_axis.slerp(-bark_direction if reverse else bark_direction,minf(1.,delta*12.))
  var step_length := .218
  if is_finite(last_phase):
-  bark_cycle = fposmod(bark_cycle+absf(phase-last_phase)*.46/(animal.scale.x*step_length),1.0)
+  var advance := absf(phase-last_phase)*.46/(animal.scale.x*step_length)
+  bark_cycle = fposmod(bark_cycle+(-advance if reverse else advance),1.0)
  last_phase = phase
  var duty := .74
  for leg in legs:
@@ -232,7 +245,7 @@ func climb(animal: Node3D, delta: float, phase: float, probe: Callable) -> void:
   var lift := sin(PI*swing)*bark_effort
   var sweep := minf(step,duty)-.5*duty-smoothstep(0.,1.,swing)*duty
   var rest: Vector3 = leg.rest
-  var target := rest-bark_direction*step_length*sweep
+  var target := rest-bark_axis*step_length*sweep
   target.z -= .003 if leg.hind else .029
   target.x = leg.side*(.093 if leg.hind else .100)+target.x-rest.x
   var world := animal.to_global(target)
@@ -262,9 +275,12 @@ func climb(animal: Node3D, delta: float, phase: float, probe: Callable) -> void:
   var spread := -.48 if leg.hind else -.18
   var hand := Basis(Quaternion(Vector3.UP,normal))*Basis(Vector3.UP,leg.side*spread)
   # Unhook the tips before bringing the wrist up to its next purchase.
-  hand *= Basis(Vector3.RIGHT,-.025+.30*lift)
   var close := 1.-smoothstep(.05,.78,lift)
+  # Raise the wrist as the claws hook into the surface. Keep the pad
+  # anchored while the last phalanges open for the next stroke.
+  hand *= Basis(Vector3.RIGHT,.19+.12*lift)
   leg.digits.rotation.x = lerpf(.19,-.10,close)
+  leg.knuckles.rotation.x = -.54*close
   if leg.thumb:
    leg.thumb.rotation = Vector3(0.,leg.side*lerpf(.42,-.46,close),leg.side*.16*close)
   _solve(leg,reach,body.basis.inverse()*hand)

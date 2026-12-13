@@ -208,6 +208,9 @@ Resources Commission profile](https://www.ncwildlife.gov/media/2213/open).
 For the alternating grips, belly clearance and hanging tail, see the
 [tree profile](https://commons.wikimedia.org/wiki/File:Virginia_Opossum_(Didelphis_virginiana)_(16747337145).jpg)
 and [Terry W. Johnson's Georgia wildlife photograph](https://georgiawildlife.com/out-my-backdoor-amazing-opossum-no-kidding).
+The hooked fingertips and head movement on the trunk draw on
+[UF/IFAS Extension's climbing photograph](https://blogs.ifas.ufl.edu/leeco/2025/07/02/nuanced-wildlife-opossum/)
+and [MyDailyNature's overhead trail camera footage](https://www.youtube.com/watch?v=Plr-7aP8cXI).
 The independent hind toe, its angle and the shorter clawless tip follow
 [Mary Cummins' close-up of the hind foot](https://www.flickr.com/photos/marycummins/3736678487)
 and the [Missouri Department of Conservation field guide](https://mdc.mo.gov/discover-nature/field-guide/virginia-opossum).
@@ -216,6 +219,8 @@ The reach onto the lower trunk and trailing tail use the
 The defensive curl and jaw angle follow photographs of an opossum on its side
 from the [National University of Singapore biology blog](https://blog.nus.edu.sg/lsm1303student2013/2013/04/11/im-not-dead-opossum-plays-possum/)
 and [Tierchenwelt](https://www.tierchenwelt.de/beuteltiere/618-opossum-beutelratte.html).
+The resting cheek and folded toes also reference the
+[side view in WorldAtlas](https://www.worldatlas.com/articles/which-is-the-only-marsupial-found-in-north-america.html).
 The surface paddle follows [Virginia opossum swimming kinematics](https://academic.oup.com/jmammal/article-abstract/74/2/275/1038958).
 Run `python scripts/make_audio.py --opossum-hiss` to rebuild its synthesized hiss.
 The bundled `virginia_opossum.glb` adapts Mint's
