@@ -107,7 +107,7 @@ const HARDWOOD_GROWTH := {
 
 static func bark_material(species: StringName, albedo: Texture2D, normal: Texture2D,
  moss: Texture2D = null, along_tubes: bool = false) -> Material:
- var scan := _bark_photo(species)
+ var scan := bark_photo(species)
  var scale: Vector3 = BARK_PHOTO_SCALE[species]
  if species==BIRCH:
   var birch := ShaderMaterial.new()
@@ -140,7 +140,7 @@ static func bark_material(species: StringName, albedo: Texture2D, normal: Textur
  bark.roughness = .93
  return bark
 
-static func _bark_photo(species: StringName) -> Texture2D:
+static func bark_photo(species: StringName) -> Texture2D:
  if not _bark_mipmaps.has(species):
   var raw: Texture2D = BARK_PHOTOS[species]
   var image := raw.get_image()

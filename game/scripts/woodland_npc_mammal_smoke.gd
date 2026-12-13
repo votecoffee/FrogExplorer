@@ -3,7 +3,7 @@ extends SceneTree
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Calls := preload("res://scripts/woodland_mammal_calls.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
-const CARDS := ["American black bear","American mink","Bobcat","Canada lynx","Caribou","Eastern fox squirrel",
+const CARDS := ["American black bear","American mink","Bobcat","Canada lynx","Caribou","Coyote","Eastern fox squirrel",
  "Elk","Field mouse","Groundhog","Moose",
  "North American beaver","North American porcupine","North American river otter","Pine marten","Raccoon","Red fox","Striped skunk"]
 const STEP := .025
@@ -95,6 +95,72 @@ func _check_quiet_retreat(npc: Node3D) -> void:
  npc.notice(npc.body.global_position+Vector3(distance,0,0))
  _advance(npc,4)
  _check(npc.activity==&"retreating" and _quiet(npc),npc.species+" retreats quietly at its outer notice range")
+
+
+func _check_coyote_call(npc: Node3D) -> void:
+ npc.rest = 0.0
+ npc.has_target = true
+ npc.target = Vector2(1.5,0)
+ npc.mammal_voice.next_call = 0.0
+ _advance(npc,5)
+ _check(npc.activity==&"walking" and _quiet(npc),"the coyote waits to give its contact call")
+ npc.rest = .18
+ var planted: Vector3 = npc.body.position
+ _advance(npc,17)
+ _check(npc.activity==&"resting" and npc.body.position.distance_to(planted)<.002
+  and npc.mammal_voice.playing and float(npc.coat.get_shader_parameter(&"call_lift"))>.30,
+  "the coyote plants its feet and raises its muzzle for the yips and short howl")
+ _near(npc)
+ _advance(npc,12)
+ var gait: Vector4 = npc.coat.get_shader_parameter(&"coyote_pose")
+ _check(npc.activity==&"retreating" and npc.body.position.distance_to(planted)>.12 and _quiet(npc) and gait.x>.93,
+  "the coyote interrupts the contact call and trots away")
+
+
+func _start_listening(npc: Node3D) -> void:
+ npc.rest = 1.55
+ npc.pounce_wait = 0.0
+ _advance(npc,4)
+
+
+func _check_coyote_pounce(stage: Node3D) -> void:
+ var npc := _create(stage,"wild-coyote")
+ _start_listening(npc)
+ var start: Vector3 = npc.body.position
+ _advance(npc,10)
+ var pose: Vector4 = npc.coat.get_shader_parameter(&"coyote_pose")
+ _check(npc.activity==&"listening" and npc.body.position.distance_to(start)<.001 and pose.z>.03,
+  "a hunting coyote lowers its muzzle and listens with its feet planted")
+ var highest := 0.0
+ var tucked := false
+ var pitched := false
+ for tick in 47:
+  _advance(npc,1)
+  highest = maxf(highest,npc.body.position.y)
+  pose = npc.coat.get_shader_parameter(&"coyote_pose")
+  tucked = tucked or pose.y>.85
+  pitched = pitched or pose.w<-.22
+  if npc.activity==&"sniffing":
+   break
+ var range_covered: float = npc.body.position.distance_to(start)
+ _check(highest>.31 and tucked and pitched and absf(range_covered-.69)<.02,
+  "the pounce tucks the legs, pitches toward the landing and travels a bounded distance")
+ _advance(npc,6)
+ pose = npc.coat.get_shader_parameter(&"coyote_pose")
+ _check(npc.activity==&"sniffing" and is_zero_approx(npc.body.position.y) and pose.z>.29 and _quiet(npc),
+  "the coyote lands and briefly sniffs the spot")
+ var wary := _create(stage,"wild-coyote")
+ _start_listening(wary)
+ _near(wary)
+ _advance(wary,8)
+ _check(wary.activity==&"retreating" and wary.leap_duration==0.0 and wary.listen_left==0.0,
+  "a close approach interrupts the listening pose before takeoff")
+ var bank := _create(stage,"wild-coyote")
+ bank.water_at = func(_x: float,z: float) -> float: return .28 if z<-.20 else -INF
+ _start_listening(bank)
+ _advance(bank,39)
+ _check(bank.leap_duration==0.0 and bank.body.global_position.z>-.19 and not bank.activity in [&"sniffing",&"pouncing"],
+  "the coyote abandons a pounce that would cross standing water")
 
 
 func _check_porcupine(npc: Node3D) -> void:
@@ -280,6 +346,9 @@ func _run() -> void:
    match source:
     "wolf":
      _check_wolf(npc)
+    "wild-coyote":
+     _check_coyote_call(npc)
+     _check_coyote_pounce(stage)
     "elk-bull","cow-elk","bull-moose","cow-moose":
      _check_deer(npc)
     "striped-skunk":

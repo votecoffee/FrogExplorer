@@ -412,9 +412,19 @@
           "text": "Elbowed antennae and a narrow waist help distinguish ants. Workers cooperate to gather food and care for the colony."
         },
         {
+          "type": "text",
+          "title": "Foraging",
+          "text": "A black garden ant can pause and sweep its antennae as it follows scent marks along a trail."
+        },
+        {
           "type": "link",
           "title": "Animal Diversity Web",
           "url": "https://animaldiversity.org/accounts/Camponotus_pennsylvanicus/"
+        },
+        {
+          "type": "link",
+          "title": "Insectes Sociaux · Black garden ant trail following",
+          "url": "https://link.springer.com/article/10.1007/s00040-026-01106-9"
         }
       ]
     },
@@ -1476,9 +1486,19 @@
           "text": "The soft body is divided into rings. Tiny bristles grip the soil, and a swollen band on a mature worm is the clitellum."
         },
         {
+          "type": "text",
+          "title": "Crawling",
+          "text": "Waves of muscle contraction pass along the body. Segments lengthen and shorten while tiny bristles anchor portions of the worm to the ground."
+        },
+        {
           "type": "link",
           "title": "University of Minnesota Extension · Earthworm ecology",
           "url": "https://extension.umn.edu/natural-resources/forestry-and-wildlife/invasive-species/earthworms"
+        },
+        {
+          "type": "link",
+          "title": "University of Florida IFAS · Earthworm locomotion",
+          "url": "https://ask.ifas.ufl.edu/publication/IN946"
         }
       ]
     },
@@ -1818,9 +1838,19 @@
           "text": "Yellow adults carry bold black tiger stripes and tails on the hindwings. Some females have a dark form with blue markings near the hindwing edge."
         },
         {
+          "type": "text",
+          "title": "Flower visits",
+          "text": "Watch for a butterfly to slow down and settle on a flower. Adults visit many kinds of flowers for nectar."
+        },
+        {
           "type": "link",
           "title": "Animal Diversity Web",
           "url": "https://animaldiversity.org/accounts/Papilio_glaucus/"
+        },
+        {
+          "type": "link",
+          "title": "University of Florida IFAS · Eastern tiger swallowtail",
+          "url": "https://ask.ifas.ufl.edu/publication/IN218"
         }
       ]
     },
@@ -2478,9 +2508,19 @@
           "text": "Pale green wings have eyespots and long curved hindwing tails. Adults do not feed and are generally active at night."
         },
         {
+          "type": "text",
+          "title": "Daytime rest",
+          "text": "Look for an adult resting among leaves or on a tree during the day. Its pale green wings help it blend in until evening flight."
+        },
+        {
           "type": "link",
           "title": "Animal Diversity Web",
           "url": "https://animaldiversity.org/accounts/Actias_luna/"
+        },
+        {
+          "type": "link",
+          "title": "Mississippi State University Extension · Luna moth",
+          "url": "https://accessibility.extension.msstate.edu/newsletters/bugs-eye-view/2024/luna-moth-vol-10-no-12"
         }
       ]
     },
@@ -4868,9 +4908,19 @@
           "text": "Adults are small beetles with a long, narrow snout and antennae that bend like an elbow."
         },
         {
+          "type": "text",
+          "title": "The rostrum",
+          "text": "The long snout ends in tiny jaws. Females of acorn-feeding species can use them to cut into an acorn before laying eggs."
+        },
+        {
           "type": "link",
           "title": "The Wildlife Trusts · Acorn weevil",
           "url": "https://www.wildlifetrusts.org/wildlife-explorer/invertebrates/beetles/acorn-weevil"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension · Acorn weevil",
+          "url": "https://content.ces.ncsu.edu/acorn-weevil"
         }
       ]
     },
@@ -5022,9 +5072,19 @@
           "text": "Most have a pear-shaped body. Look for a pair of little tubes near the rear. Adults can be winged or wingless."
         },
         {
+          "type": "text",
+          "title": "On a host plant",
+          "text": "Aphids feed through thin mouthparts inserted into plant tissue. When disturbed, some flick a hind leg, walk away or drop off the plant."
+        },
+        {
           "type": "link",
           "title": "University of Minnesota Extension · Aphids",
           "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/aphids"
+        },
+        {
+          "type": "link",
+          "title": "Journal of Insect Science · Pea aphid defensive behavior",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5036285/"
         }
       ]
     },
@@ -5380,6 +5440,50 @@
         }
       ]
     },
+    "Coyote": {
+      "scientific_name": "Canis latrans",
+      "content": [
+        {
+          "type": "photo",
+          "file": "coyote-portrait.jpg",
+          "text": "A coyote walking along the woodland edge with its tail held low.",
+          "credit": "Hagerman National Wildlife Refuge / USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/coyote-canis-latrans",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Woodland edges, brush, and open areas with small prey. Coyotes often travel between cover and open ground."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for pointed ears, a slender muzzle, long legs and a bushy tail often carried low. The coat ranges from gray-brown to rusty tones."
+        },
+        {
+          "type": "text",
+          "title": "Hunting",
+          "text": "A coyote may pause to listen before making a short pounce on a small animal in grass or leaf litter."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "Short yips and barks can lead into a sustained howl. Coyotes use calls to keep in contact and advertise their location."
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Coyote behavior",
+          "url": "https://www.nps.gov/cuva/planyourvisit/coexisting-with-coyotes.htm"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Coyote",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/coyote"
+        }
+      ]
+    },
     "Crow": {
       "scientific_name": "Corvus sp.",
       "content": [
@@ -5638,9 +5742,19 @@
           "text": "A mottled brown shell coils over a soft body. The eyes are on the longer pair of tentacles. The broad foot glides over a film of mucus."
         },
         {
+          "type": "text",
+          "title": "Grazing",
+          "text": "The snail scrapes food from a surface with a ribbon of tiny teeth called the radula."
+        },
+        {
           "type": "link",
           "title": "University of California IPM · Snails and slugs",
           "url": "https://ipm.ucanr.edu/home-and-landscape/snails-and-slugs/"
+        },
+        {
+          "type": "link",
+          "title": "Royal Society Open Science · Garden snail feeding motion",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6689628/"
         }
       ]
     },
@@ -5886,9 +6000,19 @@
           "text": "An elongated body narrows toward the back. Some species have shimmering green, bronze or blue surfaces."
         },
         {
+          "type": "text",
+          "title": "Adults on plants",
+          "text": "Look for adults on leaves and bark. Adults of many species feed on foliage."
+        },
+        {
           "type": "link",
           "title": "University of Minnesota Extension · Metallic wood-boring beetles",
           "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/metallic-wood-boring-beetles"
+        },
+        {
+          "type": "link",
+          "title": "University of Wisconsin Extension · Beetles",
+          "url": "https://hort.extension.wisc.edu/articles/beetles/"
         }
       ]
     },
@@ -5949,9 +6073,19 @@
           "text": "Adults usually have a rounded back and short legs. Color and spot patterns vary by species. The example here has red wing covers with dark spots."
         },
         {
+          "type": "text",
+          "title": "Hunting",
+          "text": "Adults search leaf surfaces and stems for aphids and other soft-bodied prey."
+        },
+        {
           "type": "link",
           "title": "University of Minnesota Extension · Lady beetles",
           "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/lady-beetles"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Cooperative Extension · Lady beetles",
+          "url": "https://biocontrol.entomology.cornell.edu/predators/ladybeetles.php"
         }
       ]
     },
@@ -6449,9 +6583,19 @@
           "text": "A triangular head and long thorax. The spiny front legs fold under the head and unfold quickly to grasp prey."
         },
         {
+          "type": "text",
+          "title": "Looking for prey",
+          "text": "A mantis can move its head from side to side while its feet stay planted. The changing view helps it judge distance."
+        },
+        {
           "type": "link",
           "title": "Missouri Department of Conservation · Mantids",
           "url": "https://mdc.mo.gov/discover-nature/field-guide/mantids-mantises"
+        },
+        {
+          "type": "link",
+          "title": "Behavioural Processes · Mantis distance estimation",
+          "url": "https://www.sciencedirect.com/science/article/pii/S0376635798000072"
         }
       ]
     },
@@ -6859,9 +7003,24 @@
           "text": "A sturdy, often brown or gray spider with hairy legs and two conspicuously large forward-facing eyes above a row of smaller eyes."
         },
         {
+          "type": "text",
+          "title": "Vibrations",
+          "text": "Some males make low courtship vibrations. Dry leaf litter can carry these signals, and a few species can make a leaf audibly vibrate."
+        },
+        {
           "type": "link",
           "title": "Penn State Extension · Wolf spiders",
           "url": "https://extension.psu.edu/wolf-spiders"
+        },
+        {
+          "type": "link",
+          "title": "Animal Behaviour · Wolf spider courtship on different surfaces",
+          "url": "https://www.sciencedirect.com/science/article/pii/S0003347210004409"
+        },
+        {
+          "type": "link",
+          "title": "University of Cincinnati · Purring wolf spider vibrations",
+          "url": "https://www.isv2013.org/ISV_files/ISV2013%20Abstract%20Book%20Final_web.pdf#page=62"
         }
       ]
     },
@@ -6921,9 +7080,19 @@
           "text": "Follow the spokes toward the hub and look for the white zigzag of thicker silk in the middle."
         },
         {
+          "type": "text",
+          "title": "Checking the web",
+          "text": "The spider waits at the hub and uses vibrations to detect activity. It can tug on the spokes to locate prey or flex the web when disturbed."
+        },
+        {
           "type": "link",
           "title": "Penn State Extension",
           "url": "https://extension.psu.edu/yellow-garden-spider"
+        },
+        {
+          "type": "link",
+          "title": "University of Florida IFAS · Yellow garden spider",
+          "url": "https://ask.ifas.ufl.edu/publication/IN1273"
         }
       ]
     }

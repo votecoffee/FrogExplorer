@@ -4,6 +4,7 @@ const Habitats = preload("res://scripts/woodland_habitats.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
+const Forms = preload("res://scripts/woodland_forms.gd")
 
 var game: Node3D
 var checks := 0
@@ -215,8 +216,80 @@ func _woodland() -> void:
  _backshore_meadow(map)
  _quiet_shore_plover(map)
  _dune_cottonwoods(map)
+ _shore_flowers(map)
  _tree_surfaces(map)
+ _peeling_bark(map)
  _close_tree_shoots(map)
+
+func _shore_flowers(map: WoodlandWorld) -> void:
+ var iris := map.vegetation.get_node_or_null(String(Plants.IRIS)) as MultiMeshInstance3D
+ var marigold := map.vegetation.get_node_or_null(String(Plants.MARIGOLD)) as MultiMeshInstance3D
+ var cardinal := map.vegetation.get_node_or_null(String(Plants.CARDINAL)) as MultiMeshInstance3D
+ var pickerel := map.get_node_or_null("WoodlandExpansion/AquaticPlants/SmallPond/Pickerelweed") as MultiMeshInstance3D
+ _check(iris!=null and marigold!=null and cardinal!=null and pickerel!=null,
+  "The four remodeled shoreline flowers grow in the live pond scene")
+ if iris==null or marigold==null or cardinal==null or pickerel==null:
+  return
+ var iris_uv: PackedVector2Array = iris.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ var fall_vertices := 0
+ for uv in iris_uv:
+  if uv.y<=-4.0:
+   fall_vertices += 1
+ _check(fall_vertices>=250,"The blue flag has marked fall surfaces distinct from its leaves and standards")
+ var marigold_mesh: Array = marigold.multimesh.mesh.surface_get_arrays(0)
+ var leaf_uv: PackedVector2Array = marigold_mesh[Mesh.ARRAY_TEX_UV2]
+ var vertices: PackedVector3Array = marigold_mesh[Mesh.ARRAY_VERTEX]
+ var joints := PackedVector3Array()
+ var stems := PackedVector3Array()
+ for index in vertices.size():
+  if leaf_uv[index].is_equal_approx(Vector2(.5,.41)):
+   joints.append(vertices[index])
+  elif leaf_uv[index].y<0.0:
+   stems.append(vertices[index])
+ var attached := joints.size()>=8
+ for joint in joints:
+  var contact := false
+  for point in stems:
+   if point.distance_squared_to(joint)<.003*.003:
+    contact = true
+    break
+  attached = attached and contact
+ _check(attached,"The marsh marigold's leaf blades connect to their petioles")
+ var emerged := true
+ var specimens: Array = map.field_guide.fixed_by_species.get("Pickerelweed",[])
+ for specimen: Dictionary in specimens:
+  var foot := map.to_global(specimen.base)
+  var water := map.water_level_at(foot.x,foot.z)
+  emerged = emerged and is_finite(water) and foot.y+specimen.height>water+.10
+ _check(not specimens.is_empty() and emerged,"Pickerelweed spikes rise above the water in all existing beds")
+
+func _peeling_bark(map: WoodlandWorld) -> void:
+ var species_with_relief := {}
+ var on_trunk := true
+ for tree: Dictionary in map.trees:
+  if tree.species not in [Trees.BIRCH,Trees.HICKORY]:
+   continue
+  var trunk: MeshInstance3D = tree.collider.get_parent()
+  var detail := trunk.get_node_or_null("BarkDetail") as MeshInstance3D
+  if detail==null:
+   on_trunk = false
+   continue
+  var vertices: PackedVector3Array = detail.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  var material := detail.material_override as ShaderMaterial
+  on_trunk = on_trunk and material.get_shader_parameter("bark_photo")==Trees.bark_photo(tree.species)
+  var deepest := INF
+  var lifted := 0.0
+  for point in vertices:
+   var angle := atan2(point.z,point.x)
+   var radius := Forms.trunk_facet_radius(map.trunk_radius_at(tree,point.y),angle,PI/map.TRUNK_SIDES)
+   var relief := Vector2(point.x,point.z).length()-radius
+   deepest = minf(relief,deepest)
+   lifted = maxf(relief,lifted)
+  species_with_relief[tree.species] = true
+  on_trunk = on_trunk and deepest<.007 and deepest>-.009 and lifted>.012 and lifted<.065
+  on_trunk = on_trunk and detail.get_child_count()==0 and is_equal_approx(detail.position.y,-tree.bark_height*.5)
+ _check(species_with_relief.size()==2 and on_trunk,
+  "Birch paper and hickory plates stay anchored to their climbable trunks and lift away from the surface")
 
 func _close_tree_shoots(map: WoodlandWorld) -> void:
  var modeled_species := {}

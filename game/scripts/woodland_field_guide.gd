@@ -60,6 +60,7 @@ const ANIMAL_NAMES := {
  "GreenFrog":"Green frog", "GreenFrogSpawn":"Green frog", "GoldenRetriever":"Golden retriever", "Fly":"Fly"
 }
 const OPTIONAL_ANIMAL_NAMES := {
+ "Coyote":"Coyote",
  "WoodDuck":"Wood duck", "LargemouthBass":"Largemouth bass", "ChannelCatfish":"Channel catfish",
  "NorthernPike":"Northern pike", "RainbowTrout":"Rainbow trout",
  "LadyBeetle":"Lady beetle", "GardenSnail":"Garden snail", "AcornWeevil":"Acorn weevil",

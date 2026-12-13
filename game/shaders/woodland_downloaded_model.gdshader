@@ -26,8 +26,16 @@ uniform vec2 call_muzzle_range;
 uniform float call_pitch = 0.21;
 uniform bool lower_call_jaw;
 uniform float stridulation;
+uniform float spider_drum;
+uniform vec4 search_patch;
+uniform float search_sweep;
+uniform float weevil_probe;
+uniform float aphid_kick;
+uniform float snail_graze;
+uniform float snail_retract;
 uniform float wing_tuck;
 uniform float forepaw_stamp;
+uniform vec4 coyote_pose;
 uniform float pectoral_sweep;
 varying vec3 source_position;
 
@@ -80,9 +88,10 @@ void vertex() {
   TANGENT.xz = rotated(TANGENT.xz, angle);
   BINORMAL.xz = rotated(BINORMAL.xz, angle);
  } else if (motion == 3) {
+  // A contraction starts near the head and travels rearward, narrowing each extending segment.
   float pulse = 4.6 * VERTEX.z + amount;
-  VERTEX.z += 0.065 * sin(pulse);
-  VERTEX.y += 0.044 * (1.0 + cos(pulse));
+  VERTEX.z += 0.090 * motion_weight * sin(pulse);
+  VERTEX.y = floor_y + (VERTEX.y - floor_y) * (1.0 + 0.25 * motion_weight * cos(pulse));
  } else if (motion == 4) {
   // The head follows the feeding motion, with the blend ending at the chest.
   float neck = smoothstep(0.06, 0.51, VERTEX.y) * smoothstep(-0.22, 0.24, VERTEX.z);
@@ -116,12 +125,41 @@ void vertex() {
   NORMAL.xz = rotated(NORMAL.xz, tilt);
   TANGENT.xz = rotated(TANGENT.xz, tilt);
   BINORMAL.xz = rotated(BINORMAL.xz, tilt);
+  if (abs(aphid_kick) > 0.0) {
+   float rear = (1.0 - smoothstep(-0.53, -0.16, source_position.z)) *
+    smoothstep(0.24, 0.52, source_position.x * sign(aphid_kick)) *
+    (1.0 - smoothstep(-0.45, -0.16, source_position.y));
+   VERTEX.y += 0.32 * rear * abs(aphid_kick);
+   VERTEX.x += 0.16 * rear * aphid_kick;
+  }
  } else if (motion == 6) {
   // A low amplitude alternating stride is restricted to the outside of the legs.
   float leg = smoothstep(0.17, 0.64, abs(VERTEX.x)) * (1.0 - smoothstep(-0.38, 0.02, VERTEX.y));
   float stride = amount + VERTEX.z * 7.0 + step(0.0, VERTEX.x) * 3.14159;
   VERTEX.z += 0.085 * motion_weight * leg * sin(stride);
   VERTEX.y += 0.075 * motion_weight * leg * max(0.0, cos(stride));
+  float front = smoothstep(0.12, 0.48, source_position.z);
+  VERTEX.y += 0.095 * spider_drum * front * leg;
+  if (abs(search_sweep) > 0.0) {
+   // The ant explores with its antennae. The mantis turns its raised head and thorax.
+   float upper = smoothstep(search_patch.x, search_patch.y, source_position.z) *
+    smoothstep(search_patch.z, search_patch.w, source_position.y);
+   float angle = search_sweep * upper;
+   vec2 pivot = vec2(0.0, search_patch.x);
+   VERTEX.xz = rotated(VERTEX.xz - pivot, angle) + pivot;
+   NORMAL.xz = rotated(NORMAL.xz, angle);
+   TANGENT.xz = rotated(TANGENT.xz, angle);
+   BINORMAL.xz = rotated(BINORMAL.xz, angle);
+  }
+  if (weevil_probe > 0.0) {
+   float snout = smoothstep(0.39, 0.78, source_position.z) * (1.0 - smoothstep(0.10, 0.25, abs(source_position.x)));
+   float nod = 0.28 * weevil_probe * snout;
+   vec2 neck = vec2(0.02, 0.42);
+   VERTEX.yz = rotated(VERTEX.yz - neck, nod) + neck;
+   NORMAL.yz = rotated(NORMAL.yz, nod);
+   TANGENT.yz = rotated(TANGENT.yz, nod);
+   BINORMAL.yz = rotated(BINORMAL.yz, nod);
+  }
   if (stridulation > 0.0) {
    // The katydid works the raised forewings while standing still.
    float cover = smoothstep(0.015, 0.15, VERTEX.y) * (1.0 - smoothstep(-0.18, 0.08, VERTEX.z));
@@ -135,10 +173,39 @@ void vertex() {
   // Advance the feet in a four-beat walk, blending the stroke to zero above each leg.
   float leg = (1.0 - smoothstep(0.08, 0.42, VERTEX.y - floor_y)) *
    smoothstep(0.025, 0.11, abs(VERTEX.x));
-  float stride = amount + step(0.0, VERTEX.x) * 3.14159 + step(0.0, VERTEX.z) * 1.57080;
+  float fore = step(0.0, VERTEX.z);
+  float stride = amount + step(0.0, VERTEX.x) * PI + fore * mix(PI * 0.5, PI, coyote_pose.x);
   VERTEX.z += second * motion_weight * leg * sin(stride);
   VERTEX.y += 0.10 * motion_weight * leg * max(0.0, cos(stride));
   VERTEX.y += 0.18 * forepaw_stamp * leg * smoothstep(-0.11, 0.33, source_position.z);
+  if (coyote_pose.y > 0.0) {
+   // Rotate the lower legs around the elbow and hock while the body is airborne.
+   float limb = (1.0 - smoothstep(-0.29, -0.02, source_position.y)) *
+    smoothstep(0.062, 0.122, abs(source_position.x));
+   float angle = mix(-0.55, 0.63, fore) * coyote_pose.y * limb;
+   vec2 joint = vec2(-0.23, mix(-0.51, 0.29, fore));
+   VERTEX.yz = rotated(VERTEX.yz - joint, angle) + joint;
+   NORMAL.yz = rotated(NORMAL.yz, angle);
+   TANGENT.yz = rotated(TANGENT.yz, angle);
+   BINORMAL.yz = rotated(BINORMAL.yz, angle);
+  }
+  if (coyote_pose.z > 0.0) {
+   float neck = smoothstep(0.19, 0.36, source_position.y) * smoothstep(0.37, 0.70, source_position.z);
+   float angle = coyote_pose.z * neck;
+   vec2 joint = vec2(0.23, 0.48);
+   VERTEX.yz = rotated(VERTEX.yz - joint, angle) + joint;
+   NORMAL.yz = rotated(NORMAL.yz, angle);
+   TANGENT.yz = rotated(TANGENT.yz, angle);
+   BINORMAL.yz = rotated(BINORMAL.yz, angle);
+  }
+  if (abs(coyote_pose.w) > 0.0) {
+   float pitch = -coyote_pose.w;
+   vec2 pivot = vec2(-0.15, 0.0);
+   VERTEX.yz = rotated(VERTEX.yz - pivot, pitch) + pivot;
+   NORMAL.yz = rotated(NORMAL.yz, pitch);
+   TANGENT.yz = rotated(TANGENT.yz, pitch);
+   BINORMAL.yz = rotated(BINORMAL.yz, pitch);
+  }
  } else if (motion == 8) {
   // Flying poses face +Z. The wings pivot at either side of the upper body.
   float side = sign(VERTEX.x);
@@ -228,11 +295,25 @@ void vertex() {
    1.0 - smoothstep(-0.76, -0.52, VERTEX.z));
   float foot = exposed * smoothstep(floor_y + 0.01, floor_y + 0.13, VERTEX.y) *
    (1.0 - smoothstep(-0.34, -0.19, VERTEX.y));
-  VERTEX.y += 0.035 * foot * (1.0 + sin(pedal));
-  float head = smoothstep(0.35, 0.78, VERTEX.z);
-  VERTEX.z += 0.075 * head * (0.55 + 0.45 * sin(amount));
-  float feeler = head * smoothstep(0.04, 0.56, VERTEX.y);
-  VERTEX.x += 0.095 * feeler * sin(0.48 * amount + step(0.0, VERTEX.x) * 1.37);
+  VERTEX.y += 0.035 * foot * second * (1.0 + sin(pedal));
+  float head = smoothstep(0.35, 0.78, source_position.z);
+  VERTEX.z += 0.075 * head * second * (0.55 + 0.45 * sin(amount));
+  float feeler = head * smoothstep(0.04, 0.56, source_position.y);
+  VERTEX.x += 0.095 * feeler * (1.0 - snail_retract) * sin(0.48 * amount + step(0.0, VERTEX.x) * 1.37);
+  VERTEX.z -= 0.15 * head * snail_retract;
+  if (snail_retract > 0.0) {
+   // Shorten both tentacle pairs along their axes into the withdrawing head.
+   float side = sign(source_position.x);
+   float upper = head * smoothstep(0.045, 0.165, source_position.y);
+   vec3 eye_root = vec3(side * 0.086, 0.073, 0.694 - 0.12 * snail_retract);
+   VERTEX = mix(VERTEX, eye_root + 0.115 * (VERTEX - eye_root), snail_retract * upper);
+   float lower = smoothstep(0.79, 0.91, source_position.z) *
+    smoothstep(0.11, 0.21, abs(source_position.x)) *
+    (1.0 - smoothstep(-0.10, 0.01, source_position.y));
+   vec3 lower_root = vec3(side * 0.135, -0.173, 0.747 - 0.13 * snail_retract);
+   VERTEX = mix(VERTEX, lower_root + 0.28 * (VERTEX - lower_root), snail_retract * lower);
+  }
+  VERTEX.y -= 0.075 * snail_graze * head * (1.0 - smoothstep(-0.23, 0.04, source_position.y));
  } else if (motion == 14) {
   // A planted hoof moves backward at the travel rate. It lifts for the return stroke.
   float fore = step(-0.25, VERTEX.z);

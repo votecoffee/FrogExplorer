@@ -133,6 +133,10 @@ The adapted mesh is bundled as `game/assets/woodland/golden_retriever.glb`.
 The Blender conversion script is `scripts/animals/build_golden_retriever.py`.
 The walk and trot use footfall timings informed by [canine locomotion research](https://doi.org/10.1371/journal.pone.0133936).
 The jump uses forelimb extension and flexion cues from [canine jump biomechanics](https://pubmed.ncbi.nlm.nih.gov/32098886/).
+The play bow uses the low elbows and elevated hips in this
+[side view of a retriever](https://commons.wikimedia.org/wiki/File:Vorderkoerpertiefstellung_THWZ_%28cropped%29.jpg)
+and the forepaw spacing in this
+[front view on snow from Westy Dogs](https://westydogs.org/hs-fs/hubfs/e_250121_IMG_6826FX2-MXc3x3.jpg?height=1200&name=e_250121_IMG_6826FX2-MXc3x3.jpg&width=1029).
 The retriever's head sweep and closed-mouth sniff draw on
 [observations of dogs locating a scent](https://pmc.ncbi.nlm.nih.gov/articles/PMC10902392/).
 The retriever's forward head carriage at a trot follows the gait photographs
@@ -157,6 +161,9 @@ The position of the muzzle, the rear steps into a sit and the lighter
 feathering were compared with a [seated profile](https://sobakovod.club/18413-sobaka-sidit-na-boku-33-foto.html)
 and outdoor portraits from [Goldigger](https://www.goldiggers.com/)
 and [The Happy Puppy Site](https://thehappypuppysite.com/pictures-of-golden-retrievers/).
+The tail carriage and direction of the long feathering follow the
+[standing profile of Seven Up at Lorinford](https://www.dbdog.it/Portals/0/dog/seven_up_at_lorinford.jpg)
+and [JB Photography's side view of a retriever in stride](https://www.pinterest.com/pin/pedigree-gch-shorline-sovereign-of-the-seas-golden-retriever--9710955441807212/).
 The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
 
 The new woodland visitors use authored models or procedural sprites. References
