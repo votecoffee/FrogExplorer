@@ -1036,6 +1036,59 @@ func _habitat_population(map: WoodlandWorld) -> void:
  _check(added_land.has_all(["Eastern cottontail","Ant"]) and sheltered.has_all(["Water strider","Muskrat"]),
   "Dry meadow and dune animals and sheltered-water visitors spawn without optional downloads")
 
+func _bay_perch_cover(map: WoodlandWorld) -> void:
+ var lake := map.lake_wildlife
+ var school: Array[Dictionary] = []
+ for fish in lake.animals:
+  if fish.get("school",-1)==lake.BAY_SCHOOL:school.append(fish)
+ var anchored := false
+ for bed in map.habitat_population.plant_beds:
+  if bed.region!=&"ontario_barrier_bay" or bed.species!=Plants.COONTAIL:continue
+  for pose: Transform3D in bed.plants:
+   anchored = anchored or lake.bay_perch_cover.is_equal_approx(Vector2(pose.origin.x,pose.origin.z))
+ _check(anchored and school.size()==3 and school.all(func(fish: Dictionary) -> bool: return fish.has("coontail_patrol")),
+  "All three Barrier Bay perch use a patrol centered on the visible coontail bed")
+ if not anchored or school.is_empty():return
+ lake.track_frogs(PackedVector3Array())
+ var witness: Node3D = school[0].node
+ var first := witness.position
+ var travel := 0.0
+ var lowest := INF
+ var highest := -INF
+ var suitable := true
+ for step in 180:
+  lake._process(.20)
+  travel = maxf(travel,witness.position.distance_to(first))
+  lowest = minf(lowest,witness.position.y)
+  highest = maxf(highest,witness.position.y)
+  for fish in school:
+   var node: Node3D = fish.node
+   var local := map.to_local(node.global_position)
+   var point := Vector2(local.x,local.z)
+   var bed: Transform3D = map.wildlife_habitats.terrain_at.call(point)
+   suitable = suitable and node.is_visible_in_tree() and map.wildlife_habitats.region_at(point)==&"ontario_barrier_bay" \
+    and point.distance_to(lake.bay_perch_cover)<1.6 and map.water_depth_at(node.global_position)>.19 \
+    and local.y-bed.origin.y>.17
+ _check(suitable and travel>1.7 and highest-lowest>.15,
+  "The coontail school travels and dips below the surface while clearing the real bed")
+ var unaffected := {}
+ for fish in lake.animals:
+  if fish.has("school") and fish.school!=lake.BAY_SCHOOL:unaffected[fish.node] = fish.escape_at
+ lake.track_frogs(PackedVector3Array([witness.global_position]))
+ for step in 12:lake._process(.075)
+ var scattered := 0
+ var stayed_wet := true
+ for fish in school:
+  var at: Vector3 = fish.node.global_position
+  if is_finite(fish.escape_at) and fish.offset.length()>.16:scattered += 1
+  stayed_wet = stayed_wet and map.water_depth_at(at)>.19 and fish.node.is_visible_in_tree()
+ for fish in lake.animals:
+  if unaffected.has(fish.node):stayed_wet = stayed_wet and fish.escape_at==unaffected[fish.node]
+ _check(scattered>=2 and stayed_wet and lake.school_ready_at[lake.BAY_SCHOOL]>lake.elapsed,
+  "A close swimmer startles the Bay school underwater without triggering either Woodland Lake school")
+ lake.track_frogs(PackedVector3Array())
+
+
 func _regional_roster(map: WoodlandWorld) -> void:
  var frog := map.wildlife.get_node("FrogCalls") as AudioStreamPlayer3D
  var cricket := map.wildlife.get_node("Crickets") as AudioStreamPlayer3D
@@ -1178,5 +1231,6 @@ func _run() -> void:
  _regional_roster(game.woodland)
  _scavenger(game.woodland)
  _woodland()
+ _bay_perch_cover(game.woodland)
  print("WOODLAND_HABITAT_SMOKE " + JSON.stringify({"checks":checks,"failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

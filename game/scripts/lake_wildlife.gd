@@ -4,11 +4,14 @@ const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const WaterfowlFeeding := preload("res://scripts/woodland_waterfowl_feeding.gd")
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
+const Plants = preload("res://scripts/woodland_plants.gd")
 const INK := Color("#232628")
 const CREAM := Color("#bbb3a2")
 const SCHOOL_NOTICE := 1.75
 const SCHOOL_WAVE_REACH := 5.35
 const FISH_ESCAPE_INTERVAL := 2.45
+const BAY_SCHOOL := 2
+const WEED_PATROL := Vector2(1.54,.98)
 const FORAGE_BOUT := 4.8
 const WATERFOWL_NOTICE := 2.85
 const ALARM_THRESHOLD := .23
@@ -39,6 +42,7 @@ var wake_material := StandardMaterial3D.new()
 var forage_ring := TorusMesh.new()
 var frog_positions := PackedVector3Array()
 var school_ready_at := PackedFloat64Array([0.0,0.0,0.0])
+var bay_perch_cover := Vector2.INF
 
 
 func _ready() -> void:
@@ -117,6 +121,48 @@ func _bay_waterfowl() -> void:
    "rate":.075,"phase":1.10-index*.22,"next_feed":5.8+index*3.6,
    "feed_index":index,"feeding_site":bay_feeding_sites[index]-origin},true)
  _add_loon()
+
+
+func use_bay_coontail(plant_beds: Array[Dictionary]) -> void:
+ var sites := PackedVector2Array()
+ var midpoint := Vector2.ZERO
+ for bed in plant_beds:
+  if bed.region!=&"ontario_barrier_bay" or bed.species!=Plants.COONTAIL:continue
+  for pose: Transform3D in bed.plants:
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   sites.append(point)
+   midpoint += point
+ if sites.is_empty():return
+ midpoint /= sites.size()
+ var nearest := INF
+ for point in sites:
+  var distance := point.distance_squared_to(midpoint)
+  if distance<nearest and _coontail_patrol_fits(point):
+   bay_perch_cover = point
+   nearest = distance
+ if not bay_perch_cover.is_finite():return
+ var order := 0
+ for fish in animals:
+  if fish.get("school",-1)!=BAY_SCHOOL:continue
+  fish.center = bay_perch_cover-Vector2(position.x,position.z)
+  fish.radii = WEED_PATROL*(1.0-order*.12)
+  fish.phase = .84+order*.48
+  fish.depth = .49+order*.065
+  fish.coontail_patrol = true
+  order += 1
+ _process(0.0)
+
+
+func _coontail_patrol_fits(center: Vector2) -> bool:
+ for ring: float in [.76,1.0]:
+  for sample in 18:
+   var point := center+Vector2.from_angle(sample*TAU/18.0)*WEED_PATROL*ring
+   if wildlife_habitats.region_at(point)!=&"ontario_barrier_bay":return false
+   var terrain: Transform3D = wildlife_habitats.terrain_at.call(point)
+   var level: float = wildlife_habitats.water_at.call(point)
+   if not is_finite(level) or level-terrain.origin.y<.65:return false
+ return true
+
 
 func _add_loon() -> void:
  var bird := _new_animal("CommonLoon",0)
@@ -379,7 +425,7 @@ func _fish(index: int, bay := false) -> void:
   Vector3(0,-.064,.058),Vector3(0,-.015,-.009)
  ]),fin_color,olive.darkened(.13))
  fish.scale *= (.93 if perch else .73)+.08*(index%5)
- var school := 2 if bay else (0 if not perch else 1)
+ var school := BAY_SCHOOL if bay else (0 if not perch else 1)
  var center := Vector2(-12,4) if school==0 else Vector2(9,-4)
  if bay:center = Landforms.BAY_CENTER-Vector2(position.x,position.z)+Vector2(-7.5,2.0)
  center += Vector2((index%3)*.78,(index%4)*.64)
@@ -680,7 +726,9 @@ func _avoid_frog(point: Vector3, radius: float) -> Vector2:
 func _signal_fish_schools(delta: float) -> void:
  if delta<=0.0 or frog_positions.is_empty():
   return
- var leaders: Array[Dictionary] = [{},{}]
+ var leaders: Array[Dictionary] = []
+ leaders.resize(school_ready_at.size())
+ leaders.fill({})
  var sightings: Array[Dictionary] = []
  for animal in animals:
   if animal.kind!="fish" or _fish_recovering(animal):
@@ -971,6 +1019,8 @@ func _process(delta: float) -> void:
   var node: Node3D = animal.node
   var radius: Vector2 = animal.radii
   var t: float = elapsed*animal.rate+animal.phase
+  var among_coontail: bool = animal.get("coontail_patrol",false)
+  if among_coontail:t += .62*sin(t)
   var home: Vector2 = animal.center+Vector2(cos(t),sin(t))*radius
   var heading := Vector2(-sin(t)*radius.x,cos(t)*radius.y)*signf(animal.rate)
   if animal.kind=="crawdad":
@@ -1011,6 +1061,13 @@ func _process(delta: float) -> void:
     _pose_waterfowl(animal,node,y,beat,alert,delta)
    "fish":
     y = clampf(-animal.depth+.20*sin(t*4.0)+escape.y,_bed(point)+.22,-.22)
+    if among_coontail:
+     var at := point+Vector2(position.x,position.z)
+     var floor_pose: Transform3D = wildlife_habitats.terrain_at.call(at)
+     var level: float = wildlife_habitats.water_at.call(at)
+     # Ease down to inspect small prey along the stems at the slow end of the loop.
+     var forage := smoothstep(.60,.99,-cos(t))
+     y = clampf(level-animal.depth+.075*sin(t*3.0)-.18*forage+escape.y,floor_pose.origin.y+.19,level-.22)
     yaw = _pose_lake_fish(animal,node,beat,alert,y,yaw,delta)
   node.position = Vector3(point.x,y,point.y)
   node.rotation.y = lerp_angle(node.rotation.y,yaw,1.0-exp(-delta*8.2)) if delta>0.0 else yaw
