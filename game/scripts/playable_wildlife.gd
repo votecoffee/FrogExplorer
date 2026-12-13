@@ -22,7 +22,7 @@ const CONTROLS := {
  },
  &"PaintedTurtle":{
   "x":"shell","swim":"dive","climb":false,"voice":"turtle-hiss",
-  "feed":"Snap at food","catches_flies":true,"call":"Hiss and retract","call_time":1.05,
+  "feed":"Snap at food","catches_flies":true,"call":"Hiss and retract","call_time":1.60,
   "gestures":[["Wildlife_Play",1.65,"Stretch out and bask"]],
  },
  &"Chickadee":{
@@ -362,6 +362,13 @@ func camera_eye() -> Vector3:
   var point := animal.position+animal.basis*eye
   point.y = maxf(point.y,float(swim_tuning.draft)+surface_offset+.033)
   return to_global(point)
+ if profile.id==&"PaintedTurtle":
+  var rest: Vector3 = animal.get_meta("neck_rest")
+  var withdrawn: float = rig.head.position.z-rest.z
+  if withdrawn>0.:
+   var skull: Node3D = animal.get_meta("skull")
+   var eyes := skull.to_global(Vector3(0,0,-.023))
+   return animal.to_global(eye).lerp(eyes,smoothstep(0.,.060,withdrawn))
  return animal.to_global(eye)
 
 func flight_capable() -> bool:
@@ -554,9 +561,20 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  var stride := maxf(smoothstep(.012,.32,planar.length()),.55*absf(turn))
  var direction := planar.limit_length(.26)/.26+Vector2(.48*turn,0)
  phase = ground_stride.cycle
- var tuck := _wildlife_action(remaining,1.05) if action in ["Wildlife_Shell","Wildlife_Call"] else 0.0
+ var startle := action in ["Wildlife_Shell","Wildlife_Call"] and remaining>0.
+ var tuck := 0.
+ var fold := 0.
+ var peek := 0.
  var bask := 0.
  var settle := 0.
+ if startle:
+  var since: float = controls.call_time-remaining
+  # Pull in the head immediately. The front feet brace as the plastron
+  # settles. On emergence, pause with only the eyes beyond the rim.
+  tuck = smoothstep(0.,.15,since)*(.60*smoothstep(.02,.36,remaining)+.40*smoothstep(.56,.86,remaining))
+  settle = smoothstep(.02,.155,since)*smoothstep(.03,.22,remaining)
+  fold = smoothstep(.085,.315,since)*smoothstep(.19,.53,remaining)
+  peek = smoothstep(.29,.53,remaining)*(1.-smoothstep(.55,.82,remaining))
  var elapsed: float = controls.gestures[0][1]-remaining
  if action=="Wildlife_Play":
   # The plastron takes the load before either foot lifts off. On the
@@ -565,12 +583,13 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
   bask = smoothstep(.06,.61,elapsed)*smoothstep(.10,.54,remaining)*(1.-stride)
  var feed := _wildlife_action(remaining,.45) if action=="Wildlife_Feed" else 0.0
  var bite := feed*smoothstep(.21,.33,remaining)
- tuck *= 1.0-.85*stride
  if airborne:
   tuck = maxf(tuck,.75)
+  fold = maxf(fold,.75)
+  settle = maxf(settle,.75)
   stride = 0.0
  # Lower the plastron onto the bank before the rear legs leave the ground.
- animal.position.y = lerpf(resting_y,plastron_y,maxf(settle,tuck))+.002*absf(sin(phase*TAU))*stride
+ animal.position.y = lerpf(resting_y,plastron_y,settle)+.002*absf(sin(phase*TAU))*stride
  if shore:
   animal.position.y = lerpf(animal.position.y,_waterline_height(),buoyancy)
   animal.position.y += .013*sin(buoyancy*PI)
@@ -584,10 +603,11 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  if bask>0.:
   scan = bask*(.55-1.17*smoothstep(.55,1.36,elapsed))
  idle_look.y = move_toward(idle_look.y,scan,delta*5.0)
- if tuck>.01 or airborne:
+ if fold>.01 or airborne:
   ground_stride.release()
- ground_stride.walk(animal,movement,delta,floor_probe if tuck<=.01 and not airborne else Callable())
- Pond.pose_turtle_land(animal,phase,stride,direction,tuck,bask,feed,bite,idle_look.y*(1.0-tuck))
+ ground_stride.walk(animal,movement,delta,floor_probe if fold<=.01 and not airborne else Callable())
+ var look := idle_look.y*(1.-tuck)+.48*peek
+ Pond.pose_turtle_land(animal,phase,stride,direction,tuck,fold,bask,feed,bite,look)
  if shore and maxf(tuck,maxf(bask,feed))<=.001:
   _turtle_shallows(delta,planar.length(),turn,depth,buoyancy)
 

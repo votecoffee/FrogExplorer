@@ -9,6 +9,8 @@ const TAIL_AT := Vector3(0,.023,.129)
 const LIMB_SIZE := 3
 const FIRST_LIMB := 4
 const JAW := FIRST_LIMB+4*LIMB_SIZE
+const NAPE := JAW+1
+const THROAT := JAW+2
 # Shoulder/hip, elbow/knee and wrist/ankle in the normalized mesh.
 const FRONT := [Vector3(.074,.035,-.107),Vector3(.111,.023,-.124),Vector3(.124,.008,-.163)]
 const HIND := [Vector3(.073,.030,.100),Vector3(.108,.021,.107),Vector3(.115,.012,.132)]
@@ -42,6 +44,8 @@ static func build_if_available(turtle: Node3D) -> bool:
    legs.append(upper)
    paddles.append(paddle)
  var jaw := _joint(head,rig,"Mandible",2,Vector3(0,.066,-.191)-HEAD_AT)
+ turtle.set_meta("nape",_joint(turtle,rig,"Nape",0,Vector3.ZERO))
+ turtle.set_meta("throat",_joint(neck,rig,"Throat",1,Vector3.ZERO))
  rig.reset_bone_poses()
  var visual := MeshInstance3D.new()
  visual.name = "SkinnedPaintedTurtle"
@@ -72,6 +76,13 @@ static func _joint(parent: Node3D, rig: Skeleton3D, label: String, ancestor: int
  joint.bind_joint(rig,index)
  return joint
 
+static func fold_neck(turtle: Node3D, amount: float) -> void:
+ if not turtle.has_meta("nape"):return
+ var nape: Node3D = turtle.get_meta("nape")
+ var throat: Node3D = turtle.get_meta("throat")
+ nape.position = Vector3(0,-.026,.005)*amount
+ throat.position = Vector3.UP*.019*amount
+
 static func _skin_model() -> ArrayMesh:
  if not ResourceLoader.exists(MODEL_PATH,"PackedScene"):
   return null
@@ -99,6 +110,7 @@ static func _skin_model() -> ArrayMesh:
   _assign_vertex(point,bones,weights)
   var joint := bones[bones.size()-3]
   var amount := 1.0-weights[weights.size()-4]
+  if bones[-1]==NAPE:amount-=weights[-1]
   coordinates.append(Vector2(point.x,point.z))
   regions.append(Color(point.y*10.0,amount if joint>=FIRST_LIMB else 0.0,amount if joint==1 else 0.0))
  arrays[Mesh.ARRAY_TEX_UV2] = coordinates
@@ -126,11 +138,22 @@ static func _assign_vertex(point: Vector3, bones: PackedInt32Array, weights: Pac
  var opening := smoothstep(.020,.034,point.y)*(1.0-smoothstep(.056,.071,point.y))
  var neck := smoothstep(.134,.161,front)*(1.0-smoothstep(.032,.054,x))
  neck *= lerpf(opening,1.0,smoothstep(.159,.177,front))
- if neck>0.0:
+ var nape := (1.-neck)*smoothstep(.153,.159,front)*clampf((point.y-.065)/.026,0.,1.)
+ if neck>0.0 or nape>0.:
   var head := smoothstep(.177,.207,-point.z)
   var jaw := smoothstep(.193,.211,-point.z)*(1.0-smoothstep(.059,.078,point.y))
-  bones.append_array([0,1,2,JAW])
-  weights.append_array([1.0-neck,neck*(1.0-head),neck*head*(1.0-jaw),neck*head*jaw])
+  # The fourth weight is free behind the jaw. Fold the top seam under
+  # the rigid rim and lift the loose throat skin clear of the plastron.
+  if front<.193 and point.y>.056:
+   bones.append_array([0,1,2,NAPE])
+   weights.append_array([1.-neck-nape,neck*(1.-head),neck*head,nape])
+  elif front<.193:
+   var throat := neck*(1.-head)*(1.-smoothstep(.033,.056,point.y))*(1.-smoothstep(.179,.193,front))
+   bones.append_array([0,1,2,THROAT])
+   weights.append_array([1.-neck,neck*(1.-head)-throat,neck*head,throat])
+  else:
+   bones.append_array([0,1,2,JAW])
+   weights.append_array([1.0-neck,neck*(1.0-head),neck*head*(1.0-jaw),neck*head*jaw])
   return
  var tail := smoothstep(.143,.171,point.z)*(1.0-smoothstep(.016,.034,point.y))*(1.0-smoothstep(.013,.035,x))
  if tail>.0:

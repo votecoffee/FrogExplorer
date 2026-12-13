@@ -254,6 +254,10 @@ The basking posture and limb emergence from under the rim use the
 [Canadian Herpetological Society's Midland painted turtle photographs](https://canadianherpetology.ca/species/species_page.html?cname=Midland+Painted+Turtle).
 The low shell and rear leg extension also reference
 [Rosemary Harris' basking turtle](https://www.flickr.com/photos/138176055%40N04/52197006800).
+The defensive tuck and cautious return to standing reference
+[Bill Hubick's Midland painted turtle](https://www.billhubick.com/photos/herps/midland_painted_turtle.php),
+[a view of the folded limbs from below](https://commons.wikimedia.org/wiki/File:B2_Midland_painted_turtle_underside.jpg)
+and [a turtle bracing its forefeet on the ground](https://inaturalist-open-data.s3.amazonaws.com/photos/45678275/large.jpg).
 The raised neck, splayed toes and worn seams between the shell plates reference
 the [Minnesota Amphibian & Reptile Survey's painted turtle photographs](https://www.mnherps.com/species/chrysemys_picta).
 The waterline at the shell and the extended neck at the bank reference the

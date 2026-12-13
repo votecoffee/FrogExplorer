@@ -267,7 +267,9 @@ models](docs/ASSETS.md#rebuild-the-bundled-turtle-and-opossum) in the pond and a
 The painted turtle crawls on land and rows with all four feet in the pond.
 In a tight turn it holds the inside feet steady. Release movement to glide.
 It slowly looks around when you stop on land. Use the right stick or
-**I / K** to dive and surface. **X / Space** tucks the turtle into its shell on land. **A / V** adds a short hiss.
+**I / K** to dive and surface. On land, **X / Space** draws the head and feet
+under the shell. **A / V** adds a short hiss. The turtle peeks out before
+planting its feet and standing up. Move to shorten the pause.
 While basking, it rests on its shell, stretches its hind legs and looks around.
 Press **Y / F** to reach and snap at food on land or in water.
 The Virginia opossum walks, jumps, climbs trunks and paddles at the surface.

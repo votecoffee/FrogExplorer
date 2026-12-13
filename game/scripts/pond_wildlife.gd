@@ -727,6 +727,7 @@ static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, d
  var skull: Node3D = turtle.get_meta("skull")
  var tail: Node3D = turtle.get_meta("tail")
  var rest: Vector3 = turtle.get_meta("neck_rest")
+ ImportedTurtle.fold_neck(turtle,0.)
  neck.position = rest+Vector3(0,0,.018*dive-.009*effort-.015*bite)
  var surface_reach := .46 if rest.y<.035 else .18
  neck.rotation = Vector3((.045+.050*cos(cadence*2.0-.5))*effort+lerpf(surface_reach,.10,dive),-.17*turn,0)
@@ -735,8 +736,30 @@ static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, d
  jaw.rotation.x = -.34*bite
  tail.rotation = Vector3(0,.14*sin(cadence-.89)*effort,0)
 
+# Bring the wrist back toward the midline, keeping the elbow out in the
+# gap between the carapace and plastron. Work in shell space so rotating
+# the upper arm does not swing the claws back outside the rim.
+static func _fold_turtle_foot(socket: Node3D, hinge: Node3D, foot: Node3D,
+                              rest: Vector3, side: float, hind: bool, fold: float) -> void:
+ var weight := smoothstep(.0 if hind else .16,.89 if hind else 1.,fold)
+ var z := 1. if hind else -1.
+ var upper := Vector3(side,.03,-z*.37).normalized()
+ var lower := Vector3(-side*.86,-.11,z).normalized()
+ var elbow := Quaternion(hinge.position.normalized(),upper)
+ var wrist := Quaternion(foot.position.normalized(),lower)
+ var claw := Quaternion(Vector3.UP,-z*side*1.08)
+ var arm := socket.quaternion
+ var forearm := arm*hinge.quaternion
+ var hand := forearm*foot.quaternion
+ socket.position = socket.position.lerp(rest-Vector3(side*.023,-.003,z*.019),weight)
+ arm = arm.slerp(elbow,weight)
+ forearm = forearm.slerp(wrist,weight)
+ socket.quaternion = arm
+ hinge.quaternion = arm.inverse()*forearm
+ foot.quaternion = forearm.inverse()*hand.slerp(claw,weight)
+
 static func pose_turtle_land(turtle: Node3D, cycle: float, effort: float, direction: Vector2,
-                             tuck: float, bask: float, feed: float, bite: float, scan: float) -> void:
+                             tuck: float, fold: float, bask: float, feed: float, bite: float, scan: float) -> void:
  var legs: Array = turtle.get_meta("legs")
  var paddles: Array = turtle.get_meta("paddles")
  for index in legs.size():
@@ -753,26 +776,24 @@ static func pose_turtle_land(turtle: Node3D, cycle: float, effort: float, direct
    socket.quaternion = socket.quaternion.slerp(Quaternion.from_euler(Vector3(0,-side*.93,side*.31)),reach)
    hinge.quaternion = hinge.quaternion.slerp(Quaternion.IDENTITY,reach)
    foot.quaternion = foot.quaternion.slerp(Quaternion.from_euler(Vector3(.33,-side*.18,-side*.16)),reach)
-  if tuck>0.0:
-   var folded := Vector3(-side*.031,.008,-.029 if hind else .029)
-   var angle := -1.06 if not hind else 1.06
-   socket.position = socket.position.lerp(rest+folded,tuck)
-   socket.quaternion = socket.quaternion.slerp(Quaternion.from_euler(Vector3(0,side*angle,side*.10)),tuck)
-   hinge.quaternion = hinge.quaternion.slerp(Quaternion(Vector3.UP,side*angle*.74),tuck)
-   foot.quaternion = foot.quaternion.slerp(Quaternion(Vector3.RIGHT,-.22),tuck)
+  if fold>0.:
+   _fold_turtle_foot(socket,hinge,foot,rest,side,hind,fold)
  var neck: Node3D = turtle.get_meta("head")
  var skull: Node3D = turtle.get_meta("skull")
  var tail: Node3D = turtle.get_meta("tail")
  var rest: Vector3 = turtle.get_meta("neck_rest")
- neck.position = rest+Vector3(0,.010*bask-.009*tuck,.117*tuck-.021*bask-.023*bite)
- var stretch := .375 if turtle.has_node("SkinnedPaintedTurtle") else .53
- neck.rotation = Vector3(stretch*bask-.14*tuck-.24*feed+.038*sin(cycle*TAU)*effort,
+ var imported := turtle.has_node("SkinnedPaintedTurtle")
+ var lower := smoothstep(0.,.67,tuck)
+ ImportedTurtle.fold_neck(turtle,smoothstep(0.,.47,tuck))
+ neck.position = rest+Vector3(0,.010*bask-.011*lower,.114*tuck-.021*bask-.023*bite)
+ var stretch := .375 if imported else .53
+ neck.rotation = Vector3(stretch*bask-(.254 if imported else .08)*lower-.24*feed+.038*sin(cycle*TAU)*effort,
   .11*direction.x*effort+.29*scan,0)
  neck.rotation.x += .104*absf(scan)
- skull.rotation = Vector3(-.025*bask-.34*tuck-.15*feed+.16*bite,.17*scan,.044*scan)
+ skull.rotation = Vector3(-.025*bask+.25*lower-.15*feed+.16*bite,.17*scan,.044*scan)
  var jaw: Node3D = turtle.get_meta("jaw")
  jaw.rotation.x = -.34*bite
- tail.rotation = Vector3(.16*tuck,0,.10*sin(cycle*TAU)*effort)
+ tail.rotation = Vector3(-.38*fold,1.25*fold,.10*sin(cycle*TAU)*effort)
 
 static func turtle_paddle_tips(turtle: Node3D) -> PackedVector3Array:
  var paddles: Array = turtle.get_meta("paddles")
