@@ -242,7 +242,7 @@ func _physics_process(delta: float) -> void:
   alert_turn = move_toward(alert_turn,look,delta*3.8)
   coat.set_shader_parameter(&"alert_turn",alert_turn)
  if is_instance_valid(mammal_voice) and mammal_voice.event==&"":
-  var grounded := supported and body.is_visible_in_tree()
+  var grounded := (supported or behavior==Behavior.FEED) and body.is_visible_in_tree()
   var resting := (rest>delta or radius<=0.0) and activity not in [&"listening",&"pouncing",&"sniffing"]
   var warning_range := float(mammal_voice.profile.get("warning_range",INF))
   var close_enough := body.global_position.distance_squared_to(observer_position)<=warning_range*warning_range
@@ -696,7 +696,7 @@ func _pose(delta: float) -> void:
   Models.NIBBLE:
    feeding_focus = move_toward(feeding_focus,0.0 if activity==&"alert" else 1.0,delta*3.5)
    var bite := Feeding.animate(feeding,seconds,feeding_focus)
-   if is_instance_valid(mammal_voice):
+   if is_instance_valid(mammal_voice) and mammal_voice.event==&"bite":
     var audible := activity==&"feeding" and body.is_visible_in_tree()
     if audible and last_bite>=0 and bite!=last_bite and bite%2==0:
      mammal_voice.play_event()

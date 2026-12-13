@@ -63,6 +63,7 @@ const PROFILES := {
  "red-fox": ["Red fox",1.06,Behavior.WALK,Models.WALK,.79,3.5],
  "red-headed-woodpecker": ["Red-headed woodpecker",.245,Behavior.PECK,Models.PECK,0,0,{"anchor":Vector3(.5,.54,.50),"rotation":Vector3(-.075,PI,0)}],
  "red-ladybug": ["Lady beetle",.022,Behavior.WALK,Models.CRAWL,.026,.16],
+ "red-squirrel": ["American red squirrel",.235,Behavior.FEED,Models.NIBBLE,0,0],
  "river-otter": ["North American river otter",1.07,Behavior.DIVE,Models.OTTER,.86,4.1,{"anchor":Vector3(.5,.49,.52)}],
  "sandhill-crane": ["Sandhill crane",1.14,Behavior.WADE,Models.WADER,.34,2.0,{"anchor":Vector3(.5,0,.49)}],
  "striped-skunk": ["Striped skunk",.59,Behavior.WALK,Models.WALK,.48,1.7],

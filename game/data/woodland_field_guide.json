@@ -5216,6 +5216,50 @@
         }
       ]
     },
+    "American red squirrel": {
+      "scientific_name": "Tamiasciurus hudsonicus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "american-red-squirrel-portrait.jpg",
+          "text": "An American red squirrel on a log. Look for the pale ring around the eye and the dark edge of the tail.",
+          "credit": "Vladislav Litvinov · Wikimedia Commons",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:American_red_squirrel_%28Tamiasciurus_hudsonicus%29_%2851422750083%29.jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look among spruces, firs and pines. A pile of loose cone scales on a stump can mark a favorite feeding spot."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Smaller than a gray squirrel, with a pale belly and a ring of light fur around each eye. In summer, a thin dark line can separate the belly from the reddish sides."
+        },
+        {
+          "type": "text",
+          "title": "Cone caches",
+          "text": "A red squirrel can snip green cones from a branch and collect them on the ground. It stores whole cones and later peels off the scales to reach the seeds."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "Red squirrels use a rattling call to announce their territory. In the game, the squirrel pauses its meal and gives a descending trill when you get close."
+        },
+        {
+          "type": "link",
+          "title": "SUNY ESF · Adirondack red squirrels",
+          "url": "https://www.esf.edu/aec/adks/mammals/redsquirrel.php"
+        },
+        {
+          "type": "link",
+          "title": "Kluane Red Squirrel Project · Territorial calls",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9832554/"
+        }
+      ]
+    },
     "Aphid": {
       "scientific_name": "Aphididae",
       "content": [

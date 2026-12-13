@@ -20,6 +20,7 @@ uniform vec4 nibble_head;
 uniform vec2 nibble_joint;
 uniform vec2 nibble_muzzle;
 uniform float lift_forepaws;
+uniform bool cone_feeder;
 uniform float idle_time;
 uniform float motion_weight = 1.0;
 uniform float alert_turn;
@@ -288,6 +289,21 @@ void vertex() {
    (1.0 - smoothstep(nibble_muzzle.x, nibble_muzzle.x + 0.064, VERTEX.y));
   float paw = lift_forepaws * smoothstep(0.50, 0.73, VERTEX.z) *
    smoothstep(-0.50, -0.36, VERTEX.y) * (1.0 - smoothstep(-0.20, -0.10, VERTEX.y));
+  if (cone_feeder) {
+   // Fit the shorter ears and narrower brush to the American red squirrel.
+   float ear = smoothstep(0.12, 0.29, VERTEX.z);
+   VERTEX.y -= max(VERTEX.y - 0.43, 0.0) * 0.62 * ear;
+   float tail = 1.0 - smoothstep(-0.42, -0.13, VERTEX.z - 0.31 * max(0.0, VERTEX.y));
+   VERTEX.x *= 1.0 - 0.24 * tail;
+   float flick = 0.075 * sin(idle_time * 3.7) + 0.19 * alert_turn + 0.055 * call_lift;
+   float sweep = tail * smoothstep(-0.63, 0.55, VERTEX.y) * flick;
+   VERTEX.xy = rotated(VERTEX.xy - vec2(0.0, -0.52), sweep) + vec2(0.0, -0.52);
+   NORMAL.xy = rotated(NORMAL.xy, sweep);
+   TANGENT.xy = rotated(TANGENT.xy, sweep);
+   BINORMAL.xy = rotated(BINORMAL.xy, sweep);
+   paw = lift_forepaws * smoothstep(0.43, 0.74, source_position.z) *
+    smoothstep(-0.44, -0.31, source_position.y) * (1.0 - smoothstep(-0.15, -0.078, source_position.y));
+  }
   VERTEX.y += paw - 0.038 * second * jaw;
   VERTEX.yz = rotated(VERTEX.yz - nibble_joint, angle) + nibble_joint;
   NORMAL.yz = rotated(NORMAL.yz, angle);
@@ -296,6 +312,9 @@ void vertex() {
   float glance = 0.43 * alert_turn *
    smoothstep(nibble_head.x - 0.07, nibble_head.y + 0.17, VERTEX.y) *
    smoothstep(nibble_head.z - 0.15, nibble_head.w + 0.14, VERTEX.z);
+  if (cone_feeder) {
+   glance = 0.54 * alert_turn * head;
+  }
   VERTEX.xz = rotated(VERTEX.xz - vec2(0.0, nibble_joint.y), glance) + vec2(0.0, nibble_joint.y);
   NORMAL.xz = rotated(NORMAL.xz, glance);
   TANGENT.xz = rotated(TANGENT.xz, glance);
@@ -363,6 +382,17 @@ void vertex() {
 
 void fragment() {
  vec3 coat = texture(color_map, UV).rgb;
+ if (cone_feeder) {
+  // Preserve the light belly, eye ring and nose of the source texture.
+  float russet = smoothstep(0.018, 0.10, coat.r - coat.g);
+  vec3 chestnut = coat * vec3(0.96, 0.92, 0.95);
+  float mantle = smoothstep(-0.38, 0.15, source_position.y) * smoothstep(-0.55, -0.20, source_position.z);
+  chestnut = mix(chestnut, vec3(dot(coat, vec3(0.25, 0.62, 0.13))) * vec3(0.88, 0.79, 0.70), mantle * 0.34);
+  float tail = 1.0 - smoothstep(-0.42, -0.13, source_position.z - 0.31 * max(0.0, source_position.y));
+  float edge = smoothstep(0.55, 0.78, source_position.y) * tail;
+  chestnut = mix(chestnut, chestnut * vec3(0.27, 0.32, 0.44), edge);
+  coat = mix(coat, chestnut, russet);
+ }
  if (red_headed_plumage) {
   float luminance = dot(coat, vec3(0.2126, 0.7152, 0.0722));
   float back = 1.0 - smoothstep(-0.16, -0.045, source_position.z);
@@ -381,4 +411,7 @@ void fragment() {
  ALBEDO = coat * albedo_gain;
  NORMAL_MAP = texture(normal_map, UV).rgb;
  ROUGHNESS = 0.85;
+ if (cone_feeder && source_position.z > 0.45 && source_position.y > 0.07) {
+  ROUGHNESS = mix(0.19, 0.85, smoothstep(0.009, 0.050, coat.r));
+ }
 }

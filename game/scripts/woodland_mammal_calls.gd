@@ -77,6 +77,14 @@ const PROFILES := {
   "harmonics":Vector4(.21,.14,.10,.03),"roughness":.73,"bright_noise":true,"volume":-33.0,"reach":4.4,
   "event":&"bite","interval":Vector2(.20,.28),"unit_size":.74,
  },
+ "red-squirrel": {
+  "syllables":[[.0,.090,2380,2950,2300],[.116,.081,2200,2600,2040],[.218,.074,1970,2270,1760],
+   [.305,.068,1740,2050,1610],[.386,.064,1560,1910,1430],[.465,.059,1370,1690,1230],
+   [.535,.057,1240,1480,1110],[.609,.061,1170,1320,950],[.695,.095,1070,1210,780]],
+  "harmonics":Vector4(.51,.20,.105,.038),"roughness":.27,"flutter":34.0,
+  "volume":-27.,"reach":8.5,"unit_size":.96,"interval":Vector2(5.5,8.5),
+  "neck":Vector3(-.15,-.055,.51),"muzzle":Vector2(.20,.53),"pitch":.087,
+ },
  "fox-squirrel": {
   "syllables":[[0.0,.046,465,730,199],[.060,.035,368,505,208]],
   "harmonics":Vector4(.35,.15,.082,.02),"roughness":.59,"bright_noise":true,"volume":-34.0,"reach":3.5,
