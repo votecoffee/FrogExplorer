@@ -14,6 +14,8 @@ const WATER_BOUNDS := Rect2(28,-234,206,270)
 const INLET_LAKE := Vector2(176,-29)
 const INLET_BAY := Vector2(173,-1)
 const BARRIER_BEACH := Vector2(146,-16)
+const PLOVER_BEACH_WEST := 126.5
+const PLOVER_BEACH_EAST := 138.4
 const BACKSHORE_CENTER := Vector2(112.4,17.0)
 const BACKSHORE_RADII := Vector2(18.8,13.8)
 const BACKSHORE_BOUNDS := Rect2(BACKSHORE_CENTER-BACKSHORE_RADII,BACKSHORE_RADII*2.0)
@@ -134,6 +136,12 @@ static func backshore_contains(point: Vector2) -> bool:
 static func beach_contains(point: Vector2) -> bool:
  return point.x>=113.0 and point.y<0.0 and COAST_BOUNDS.has_point(point) \
   and coast_distance(point)>=-.14 and coast_distance(point)<7.2
+
+static func plover_beach_contains(point: Vector2) -> bool:
+ if point.x<PLOVER_BEACH_WEST or point.x>PLOVER_BEACH_EAST:
+  return false
+ var shore := open_shore_distance(point)
+ return shore>=.29 and shore<=4.85 and beach_contains(point) and coast_distance(point)>=.29
 
 static func shore_contains(point: Vector2) -> bool:
  return point.x>=99.0 and COAST_BOUNDS.has_point(point) and coast_distance(point)<12.0

@@ -435,6 +435,7 @@ func _regional_landmarks() -> void:
  _add_sign(Vector2(42,2.2),"Lake Ontario Shore\nFollow the trail east to Barrier Bay")
  _add_sign(Vector2(108.3,5.0),"Backshore meadow\nWatch for the northern harrier")
  _add_sign(Vector2(118.7,.5),"Barrier Bay\nSand beach  •  Lake Ontario")
+ _add_sign(Vector2(132.0,-13.0),"Quiet shore\nWatch for piping plovers from the dunes")
 
 func _regional_rock_fields() -> void:
  var group := Node3D.new()
@@ -469,6 +470,23 @@ func _regional_rock_fields() -> void:
  var cobble := Stone.rock_mesh(0,16.25,2)
  cobble.surface_set_material(0,Stone.material(0,.0,-100.0,0.0,true))
  _batch(group,&"BeachCobble",cobble,beach)
+ var pebbles: Array[Transform3D] = []
+ for patch in 16:
+  var x := samples.randf_range(Landforms.PLOVER_BEACH_WEST,Landforms.PLOVER_BEACH_EAST)
+  var center := Vector2(x,Landforms.open_shore_z(x)+samples.randf_range(2.10,4.4))
+  for pebble in 11:
+   var point := center+Vector2(samples.randf_range(-.59,.59),samples.randf_range(-.25,.25))
+   if not Landforms.plover_beach_contains(point):
+    continue
+   var support := terrain_pose(point)
+   var size := samples.randf_range(.014,.051)
+   var turn := support.basis*Basis(Vector3.UP,samples.randf_range(0.0,TAU))
+   pebbles.append(Transform3D(turn.scaled_local(Vector3(1.2,.53,.86)*size),support.origin+Vector3.UP*size*.09))
+ var beach_gravel := Stone.rock_mesh(0,20.5,2)
+ var gravel_material := Stone.material(0,.0,-100.0,0.0,true)
+ gravel_material.set_shader_parameter("base_tone",Color("#756b5e"))
+ beach_gravel.surface_set_material(0,gravel_material)
+ _batch(group,&"QuietShorePebbles",beach_gravel,pebbles)
 
 func _regional_plants() -> void:
  var group := Node3D.new()
@@ -484,7 +502,10 @@ func _regional_plants() -> void:
    var point := center+Vector2(rng.randf_range(-2.0,2.0),rng.randf_range(-.72,.72))
    var support := terrain_pose(point)
    if Landforms.beach_contains(point) and Landforms.trail_cover(point)<.22 and support.origin.y>.22 and support.origin.y<1.37:
-    _plant(beds[Plants.BEACHGRASS],support,rng.randf_range(.67,1.30))
+    var size := rng.randf_range(.67,1.30)
+    var turn := rng.randf_range(0.0,TAU)
+    if not Landforms.plover_beach_contains(point):
+     beds[Plants.BEACHGRASS].append(Plants.planting_pose(support,turn,size,.012))
  # Beds are placed on the bay floor behind the barrier, away from the inlet.
  for cluster in 31:
   var center := Landforms.BAY_CENTER+Vector2.from_angle(rng.randf_range(.10,PI*1.50))*Landforms.BAY_RADII

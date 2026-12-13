@@ -32,6 +32,7 @@ const MOVEMENT := {
  "GreatBlueHeron": [Medium.SHORE,0.0], "BeltedKingfisher": [Medium.SHORE,0.0],
  "DoubleCrestedCormorant": [Medium.SHORE,0.0],
  "CommonTern": [Medium.SHORE,0.0],
+ "PipingPlover": [Medium.SHORE,0.0],
  "PaintedTurtle": [Medium.SHORE,0.0], "GreenFrog": [Medium.SHORE,0.0],
  "GreenFrogSpawn": [Medium.SURFACE,.012]
 }

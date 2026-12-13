@@ -8,11 +8,13 @@ uniform float pattern_scale = 1.0;
 uniform vec4 breast_tint : source_color = vec4(0.0);
 uniform bool feather_bars = false;
 uniform float feather_bar_strength = 1.0;
+uniform float feather_grain_strength = 1.0;
 uniform bool mallard_collar = false;
 uniform bool goose_chinstrap = false;
 uniform bool loon_back = false;
 uniform bool loon_collar = false;
 uniform bool harrier_rump = false;
+uniform int plover_mark = 0;
 uniform bool perch_bars = false;
 uniform bool shiner_line = false;
 uniform bool painted_turtle_stripes = false;
@@ -225,6 +227,21 @@ void fragment() {
    coverts *= 1.0 - smoothstep(0.205, 0.319, flank);
    tone = mix(tone, vec3(0.85, 0.86, 0.78), coverts);
   }
+  if (plover_mark != 0) {
+   float flank = abs(fract(UV.x + 0.5) - 0.5);
+   float mark = 0.0;
+   if (plover_mark == 1) {
+    float band = UV.y + 0.41 * flank;
+    mark = smoothstep(0.53, 0.57, band) * (1.0 - smoothstep(0.71, 0.77, band));
+    mark *= smoothstep(0.09, 0.16, flank);
+   } else {
+    float cheek = smoothstep(0.13, 0.24, flank) * (1.0 - smoothstep(0.58, 0.85, UV.y));
+    tone = mix(tone, vec3(0.69, 0.66, 0.59), cheek);
+    mark = smoothstep(0.17, 0.22, UV.y) * (1.0 - smoothstep(0.30, 0.37, UV.y));
+    mark *= 1.0 - smoothstep(0.14, 0.21, flank);
+   }
+   tone = mix(tone, vec3(0.033, 0.029, 0.025), mark);
+  }
   if (chickadee_cheeks) {
    float side = abs(fract(UV.x + 0.5) - 0.5);
    float mask = smoothstep(0.154, 0.198, side) * (1.0 - smoothstep(0.333, 0.397, side)) *
@@ -233,7 +250,7 @@ void fragment() {
   }
   vec2 barb = UV * vec2(102.0, 44.0) * pattern_scale;
   float tuft = fur_grain(vec2(barb.x + sin(barb.y * 0.28), barb.y));
-  tone *= 0.85 + 0.31 * tuft;
+  tone *= mix(1.0, 0.85 + 0.31 * tuft, feather_grain_strength);
   if (feather_bars) {
    vec2 covert = UV * vec2(21.0, 18.0) * pattern_scale;
    covert.y += 0.40 * abs(fract(covert.x) - 0.5) + 0.27 * mod(floor(covert.x), 2.0);

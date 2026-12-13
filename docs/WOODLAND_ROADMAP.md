@@ -156,9 +156,10 @@
 - [x] Open a backshore meadow with little bluestem, milkweed, and a damp
   sedge margin. Give a northern harrier a low quartering route and an
   illustrated Field Guide entry. [Braddock Bay habitats and wildlife](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)
-- [ ] Reserve quiet, sparsely vegetated beach for occasional piping
-  plovers. [Braddock Bay birds](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)
-  · [Niagara River terns](https://buffaloaudubon.org/tern-island/)
+- [x] Reserve a quiet strip of open sand and small pebbles at Barrier Beach.
+  Give a piping plover a stop-and-run feeding route, an offshore flight
+  between visits, and an illustrated Field Guide entry.
+  [Braddock Bay spring sightings](https://www.aba.org/hudson-delaware-region-spring-2021/)
   · [Great Lakes piping plover](https://www.fws.gov/species/piping-plover-charadrius-melodus)
 - [ ] Place American mink along rocky and brushy banks, Blanding's turtles
   in sheltered vegetated backwaters, and mudpuppies beneath submerged rocks

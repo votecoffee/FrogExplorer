@@ -212,6 +212,65 @@ func _woodland() -> void:
  _rocky_perch_cormorants(map)
  _nearshore_terns(map)
  _backshore_meadow(map)
+ _quiet_shore_plover(map)
+
+func _quiet_shore_plover(map: WoodlandWorld) -> void:
+ var grass_in_quiet_strip := 0
+ for specimen: Dictionary in map.field_guide.fixed_by_species.get("American beachgrass",[]):
+  var base: Vector3 = specimen.base
+  if Landforms.plover_beach_contains(Vector2(base.x,base.z)):
+   grass_in_quiet_strip += 1
+ var plover := map.beach_plover
+ var bird := plover.bird
+ _check(grass_in_quiet_strip==0 and bird.get_meta("habitat_id")==&"ontario_quiet_shore"
+  and map.field_guide.has_subject("Piping plover"),
+  "The quiet sand-and-pebble beach has an identifiable plover and an open feeding strip")
+ var dry_strand := true
+ var offshore_clear := true
+ var ran := false
+ var pecked := false
+ var quiet_pause := false
+ var offshore_flight := false
+ var returns := 0
+ var was_feeding := true
+ var old := bird.position
+ var largest_step := 0.0
+ var cycle: float = plover.FORAGE_TIME+plover.FLIGHT_TIME
+ for tick in ceili(cycle*2.1/.065):
+  plover._process(.065)
+  var at := bird.position
+  var world := bird.global_position
+  var point := Vector2(at.x,at.z)
+  var wet := is_finite(map.water_level_at(world.x,world.z))
+  var stride := at.distance_to(old)
+  var feeding := fposmod(plover.elapsed,cycle)<plover.FORAGE_TIME
+  largest_step = maxf(largest_step,stride)
+  if feeding:
+   var support := map.vegetation.surface_at.call(point) as Transform3D
+   dry_strand = dry_strand and not wet and bird.is_visible_in_tree() and plover.folded[0].visible
+   dry_strand = dry_strand and map.wildlife_habitats.region_at(point)==&"ontario_quiet_shore"
+   dry_strand = dry_strand and absf(at.y-support.origin.y-plover.STAND_HEIGHT)<.006
+   if was_feeding:
+    ran = ran or stride>.038
+    quiet_pause = quiet_pause or (stride<.001 and absf(plover.body.rotation.x)<.05)
+   if plover.body.rotation.x<-.36:
+    var tip := plover.head.to_global(Vector3(0,-.010,-.050))
+    var ground := map.vegetation.surface_at.call(Vector2(tip.x-map.global_position.x,tip.z-map.global_position.z)) as Transform3D
+    var clearance := tip.y-map.global_position.y-ground.origin.y
+    pecked = pecked or (clearance>-.014 and clearance<.016)
+   if not was_feeding and at.x<128.6:
+    returns += 1
+  else:
+   if wet:
+    var clearance := map.water_depth_at(world)
+    offshore_clear = offshore_clear and clearance<-.060
+    offshore_flight = offshore_flight or (plover.spread[0].visible and at.z<-50.0 and clearance<-2.0)
+  old = at
+  was_feeding = feeding
+ _check(dry_strand and ran and quiet_pause and pecked,
+  "The piping plover runs, pauses and pecks at the actual sand surface within its dry feeding strip")
+ _check(offshore_clear and offshore_flight and returns==2 and largest_step<.52,
+  "The plover flies out over the lake and lands smoothly twice (maximum step %.2f m, %d returns)" % [largest_step,returns])
 
 func _backshore_meadow(map: WoodlandWorld) -> void:
  var minima := {"Little bluestem":75,"Common milkweed":8,"Tussock sedge":8}

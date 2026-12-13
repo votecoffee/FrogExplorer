@@ -3231,6 +3231,68 @@
         }
       ]
     },
+    "Piping plover": {
+      "scientific_name": "Charadrius melodus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "piping-plover-great-lakes.jpg",
+          "credit": "Jim Hudgins/USFWS",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/endangered-piping-plover-michigan",
+          "text": "An adult in Michigan with the black brow, breast band and short orange bill of breeding plumage. The colored leg bands identify this individual.",
+          "detail": "Great Lakes breeding adult"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open sand and gravel beaches with little plant cover. Great Lakes birds place their nests in shallow scrapes above the waterline and search damp sand for small prey. Look for a visiting bird on the quiet stretch west of the Barrier Beach overlook in Woodland."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A small, plump shorebird with a pale sandy back, white belly and orange legs. Breeding adults have a dark forehead bar and one dark breast band. The bill has an orange base and black tip. In flight, look for white wing stripes and a pale rump."
+        },
+        {
+          "type": "text",
+          "title": "Watch it forage",
+          "text": "A piping plover darts a short distance, stops, then picks insects and other tiny invertebrates off the sand. Its pale feathers make it easy to miss when it stands still."
+        },
+        {
+          "type": "photo",
+          "file": "piping-plover-walking.jpg",
+          "credit": "Gene Nieminen/USFWS",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/piping-plover-walking-beach",
+          "text": "Side profile showing the rounded body, short bill and slender feet used in quick runs across flat sand.",
+          "detail": "adult on open sand"
+        },
+        {
+          "type": "photo",
+          "file": "piping-plover-chick.jpg",
+          "credit": "Tamima Itani/USFWS",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/piping-plover-chick-beach",
+          "text": "Young piping plover at Montrose Beach on Lake Michigan. The muted markings and mottled feathers blend with the sand.",
+          "detail": "juvenile plumage"
+        },
+        {
+          "type": "link",
+          "title": "Piping plover profile · U.S. Fish and Wildlife Service",
+          "url": "https://www.fws.gov/species/piping-plover-charadrius-melodus"
+        },
+        {
+          "type": "link",
+          "title": "Piping plover identification · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Piping_Plover/id/"
+        },
+        {
+          "type": "link",
+          "title": "Spring Lake Ontario sightings · American Birding Association",
+          "url": "https://www.aba.org/hudson-delaware-region-spring-2021/"
+        }
+      ]
+    },
     "Purple pitcher plant": {
       "scientific_name": "Sarracenia purpurea",
       "content": [
