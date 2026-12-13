@@ -531,6 +531,28 @@ func check_bark_reversal(avatar: FrogPilot.Wildlife) -> void:
  check(held and looked,"The opossum looks around while holding the trunk with all four sets of claws")
  check(largest<.055,"Reversing down the tree continues the stroke without jumping across a paw span")
 
+ # Reverse partway through a pivot. The same feet should take the load
+ # again without snapping to the start of an unrelated climbing stride.
+ var stride := avatar.ground_stride
+ var frame := avatar.basis
+ var angle := 0.
+ var previous := PackedVector3Array()
+ for leg in stride.legs:previous.append(leg.palm.global_position)
+ for tick in 92:
+  var speed := -.30 if tick<34 else .30
+  if not stride.turn_on_trunk(1./60.,speed,true):
+   avatar.position.y += speed/60.
+   cycle += speed/(60.*.46)
+  angle = maxf(angle,stride.trunk_angle())
+  avatar.basis = frame*Basis(Vector3.UP,stride.trunk_angle())
+  avatar.animate(1./60.,Vector3.ZERO,"CLIMB",false,"",0.,Vector4.ZERO,Vector3.ZERO,bark,0.,cycle)
+  for index in 4:
+   var at: Vector3 = stride.legs[index].palm.global_position
+   largest = maxf(largest,previous[index].distance_to(at)/size)
+   previous[index] = at
+ check(angle>.60 and stride.turn_time<0. and not stride.facing_down and largest<.055,
+  "Reversing mid-turn recovers the previous grips and resumes climbing without a paw jump")
+
 func check_turtle_shore(pilot: FrogPilot) -> void:
  var avatar := pilot.animal_avatar
  var controls: ExplorerControls = game.controls
@@ -648,7 +670,10 @@ func bridging_bark(possum: FrogPilot.Wildlife) -> bool:
  var back := false
  for leg in possum.ground_stride.legs:
   var point: Vector3 = leg.palm.global_position
-  if leg.hind:back = back or point.distance_to(leg.soil)<.010
+  if possum.ground_stride.transfer.headfirst:
+   if leg.hind:back = back or point.distance_to(leg.lower)<.010
+   else:front = front or point.distance_to(leg.first)<.010
+  elif leg.hind:back = back or point.distance_to(leg.soil)<.010
   else:front = front or point.distance_to(leg.bark)<.015
  return front and back
 
@@ -784,27 +809,59 @@ func check_opossum(pilot: FrogPilot) -> void:
 
  var landing := false
  var clearance := INF
+ var nose_height := INF
  var muzzle := Vector3(0,-.069,-.16) if possum.rig.has("skeleton") else Vector3(0,-.029,-.146)
+ var stride := possum.ground_stride
+ var pivot_ticks := 0
+ var least_grips := 4
+ var headfirst := false
+ var axis: Vector3 = tree.basis.y
+ var eyes := ExplorerCamera.new()
+ eyes.pilot = pilot
+ var previous_view := eyes._eye_basis(1./60.).get_rotation_quaternion()
+ eyes.initialized = true
+ var view_step := 0.
+ # Resume frame-to-frame sampling after the climb and stationary checks.
+ last_tip = tip.global_position
  controls.remote_velocity=Vector4(-.30,0,0,0)
- for tick in 180:
+ for tick in 300:
   controls.velocity_until=Time.get_ticks_msec()/1000.+1.
   await physics_frame
+  var view := eyes._eye_basis(1./60.)
+  var current_view := view.get_rotation_quaternion()
+  view_step = maxf(view_step,previous_view.angle_to(current_view))
+  previous_view = current_view
+  if pilot.mode=="CLIMB":
+   if stride.turn_time>=0.:
+    pivot_ticks+=1
+    var grips := 0
+    for leg in stride.legs:
+     if leg.contact.is_finite() and leg.palm.global_position.distance_to(leg.contact)<.004:grips+=1
+    least_grips = mini(least_grips,grips)
+   if stride.facing_down and view.z.dot(axis)<-.95:
+    headfirst = headfirst or tip.global_position.y>possum.rig.head.global_position.y
+  if not stride.transfer.is_empty() or pilot.mode=="CLIMB":
+   longest_step = maxf(longest_step,tip.global_position.distance_to(last_tip))
+   for link: Node3D in possum.rig.tail_links:
+    lowest_link = minf(lowest_link,link.global_position.y-stride.base_y)
   if pilot.mode=="LAND":
-   if not possum.ground_stride.transfer.is_empty():
-    longest_step = maxf(longest_step,tip.global_position.distance_to(last_tip))
-    for link: Node3D in possum.rig.tail_links:
-     lowest_link = minf(lowest_link,link.global_position.y-possum.ground_stride.base_y)
    landing = landing or bridging_bark(possum)
    var nose: Vector3 = possum.rig.head.to_global(muzzle)
    var surface_point := WoodlandWorld.bark_point(tree,nose,0.)
    clearance=minf(clearance,(nose-surface_point).dot(tree.basis.x))
-   if possum.ground_stride.transfer.is_empty():break
+   nose_height=minf(nose_height,nose.y-game.woodland.ground_height(nose.x,nose.z))
+   if stride.transfer.is_empty():break
   last_tip = tip.global_position
  controls.remote_velocity=Vector4.ZERO
  controls.velocity_until=0.
- check(landing and pilot.mode=="LAND" and possum.ground_stride.transfer.is_empty(),
-  "The opossum lowers its hind feet before releasing the forefeet on descent")
- check(clearance>.002 and is_finite(clearance),"The muzzle clears the trunk throughout the backward step")
+ eyes.free()
+ check(headfirst and view_step<.18,"The first-person view turns down the trunk and levels out without a sudden flip")
+ check(pivot_ticks>50 and least_grips>=2 and headfirst,
+  "The opossum keeps at least two pads planted while turning to descend headfirst")
+ check(landing and pilot.mode=="LAND" and stride.transfer.is_empty() and pilot.forward().dot(tree.basis.x)>.9,
+  "Forepaws land before the hind feet release the bark and the opossum steps away from the tree")
+ check(clearance>.002 and nose_height>.005 and is_finite(clearance),
+  "The muzzle clears both the bark and the ground through the landing")
  var model_scale := possum.animal.global_basis.x.length()
  longest_step /= model_scale
  lowest_link /= model_scale

@@ -272,8 +272,10 @@ While basking, it rests on its shell, stretches its hind legs and looks around.
 Press **Y / F** to reach and snap at food on land or in water.
 The Virginia opossum walks, jumps, climbs trunks and paddles at the surface.
 On a trunk it alternates its grips and curls its tail around the side.
-When you stop, it braces all four paws against the bark.
-On the ground it sniffs and pauses to listen.
+When you stop, it braces all four paws against the bark. Tap down for a short
+backward step. Hold down and it turns to descend headfirst if there is room.
+Hold up to turn back toward the canopy. Near the ground or on a narrow trunk
+it backs down instead. On the ground it sniffs and pauses to listen.
 Press **A / V** to gape and hiss, **Y / F** to forage, or **B / G** to play
 dead on land. It curls onto one side and slowly uncurls. Move to get up early.
 The muskrat can also dive and surface with the right stick or **I / K**.
