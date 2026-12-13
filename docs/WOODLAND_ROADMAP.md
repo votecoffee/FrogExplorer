@@ -151,8 +151,9 @@
   low flights over Lake Ontario. Include an illustrated Field Guide entry.
 - [x] Add double-crested cormorants that dive offshore and dry their wings
   on low exposed rocks. Include an illustrated Field Guide entry.
-- [ ] Place common terns over nearshore water. Give northern
-  harriers room to hunt over the marsh and open
+- [x] Add common terns that hover and plunge-dive over nearshore water at
+  Barrier Beach. Include an illustrated Field Guide entry.
+- [ ] Give northern harriers room to hunt over the marsh and open
   backshore. Reserve quiet, sparsely vegetated beach for occasional piping
   plovers. [Braddock Bay birds](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)
   · [Niagara River terns](https://buffaloaudubon.org/tern-island/)

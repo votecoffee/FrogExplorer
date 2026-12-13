@@ -206,6 +206,56 @@ func _woodland() -> void:
  _coastal_waterfowl(map)
  _barrier_beach_gulls(map)
  _rocky_perch_cormorants(map)
+ _nearshore_terns(map)
+
+func _nearshore_terns(map: WoodlandWorld) -> void:
+ var pair := map.coastal_terns.terns
+ _check(pair.size()==2 and map.field_guide.has_subject("Common tern"),
+  "Two common terns patrol the Lake Ontario shore and appear in the Field Guide")
+ var previous := {}
+ var hovered := {}
+ var flown := {}
+ var plunged := {}
+ var climbed := {}
+ var offshore := true
+ var largest_step := 0.0
+ for frame in 815:
+  map.coastal_terns._process(.04)
+  for tern: Dictionary in pair:
+   var bird: Node3D = tern.node
+   var at := bird.global_position
+   var local := bird.position
+   var depth := map.water_depth_at(at)
+   var point := Vector2(local.x,local.z)
+   var bed := map.vegetation.surface_at.call(point) as Transform3D
+   var wing: Node3D = tern.wings[0].shoulder
+   offshore = offshore and bird.is_visible_in_tree() and bird.get_meta("habitat_id")==&"lake_ontario_shore"
+   offshore = offshore and is_finite(depth) and local.y>bed.origin.y+.24
+   var last: Vector3 = previous.get(bird,at)
+   var travel := at-last
+   var across := Vector2(travel.x,travel.z).length()
+   largest_step = maxf(largest_step,travel.length())
+   previous[bird] = at
+   if depth<-1.8 and across>.050:
+    flown[bird] = true
+   if depth<-2.3 and across<.012 and bird.rotation.x<-.12 and wing.scale.x>.90:
+    hovered[bird] = true
+   if hovered.has(bird) and depth>.115 and bird.rotation.x<-.85 and wing.scale.x<.68:
+    plunged[bird] = true
+   if plunged.has(bird) and depth<-1.65 and wing.scale.x>.84:
+    climbed[bird] = true
+ var splashes := {}
+ for ripple in map.pond_ripples:
+  var center: Vector2 = ripple.center
+  for tern: Dictionary in pair:
+   if absf(center.x-float(tern.coast_x)-.68)<.55 and Landforms.open_shore_distance(center)<-4.7:
+    splashes[tern.node] = true
+ _check(offshore and largest_step<.34 and flown.size()==2 and hovered.size()==2,
+  "Both terns make continuous low passes and hover over water (%d patrols, %d hovers, max step %.2f m)"
+   % [flown.size(),hovered.size(),largest_step])
+ _check(plunged.size()==2 and climbed.size()==2 and splashes.size()==2,
+  "Both terns fold into a plunge, make a ripple on entry and climb out (%d plunged, %d climbed, %d splashes)"
+   % [plunged.size(),climbed.size(),splashes.size()])
 
 func _rocky_perch_cormorants(map: WoodlandWorld) -> void:
  var flock := map.coastal_cormorants.cormorants

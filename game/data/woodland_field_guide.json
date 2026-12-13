@@ -1187,6 +1187,63 @@
         }
       ]
     },
+    "Common tern": {
+      "scientific_name": "Sterna hirundo",
+      "content": [
+        {
+          "type": "photo",
+          "file": "common-tern-standing.jpg",
+          "credit": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Common_tern_%28Sterna_hirundo%29.jpg",
+          "text": "A breeding adult shows its black cap, red legs, and red bill with a dark tip.",
+          "detail": "breeding plumage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open water around beaches, islands and inlets, including the Great Lakes and the Niagara River. In Woodland, watch the Lake Ontario side of Barrier Beach."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for long, angular wings, a forked tail and a straight, slender bill. Breeding adults have a black cap, pale gray underparts, red legs and a red bill with a dark tip."
+        },
+        {
+          "type": "text",
+          "title": "Watch it feed",
+          "text": "A common tern watches the water from above and may hover briefly before plunging for a small fish near the surface."
+        },
+        {
+          "type": "photo",
+          "file": "common-tern-flight.jpg",
+          "credit": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Common_tern_%28Sterna_hirundo%29_in_flight_1.jpg",
+          "text": "Long, angular wings and a narrow body give the common tern its distinctive flight shape.",
+          "detail": "flight"
+        },
+        {
+          "type": "photo",
+          "file": "common-tern-fish.jpg",
+          "credit": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Common_tern_%28Sterna_hirundo%29_with_common_roach_%28Rutilus_rutilus%29_Haff_Reimech.jpg",
+          "text": "A common tern carries a small fish after a foraging dive at Haff Réimech, Luxembourg.",
+          "detail": "foraging"
+        },
+        {
+          "type": "link",
+          "title": "Common tern identification · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Common_Tern/id/"
+        },
+        {
+          "type": "link",
+          "title": "Common tern in New York · NYSDEC",
+          "url": "https://extapps.dec.ny.gov/docs/wildlife_pdf/sgcnbirds.pdf#page=54"
+        }
+      ]
+    },
     "Common waterweed": {
       "scientific_name": "Elodea canadensis",
       "content": [

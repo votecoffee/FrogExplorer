@@ -50,6 +50,7 @@ const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
 const WoodlandShoreGulls = preload("res://scripts/woodland_shore_gulls.gd")
 const WoodlandCormorants = preload("res://scripts/woodland_cormorants.gd")
+const WoodlandTerns = preload("res://scripts/woodland_terns.gd")
 const PondFrogLife = preload("res://scripts/pond_frog_life.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
@@ -104,6 +105,7 @@ var visitors: WoodlandVisitors
 var edge_fauna: WoodlandEdgeFauna
 var shore_gulls: WoodlandShoreGulls
 var coastal_cormorants: WoodlandCormorants
+var coastal_terns: WoodlandTerns
 var frog_life: PondFrogLife
 var field_guide: FieldGuide
 var wildlife_habitats: WoodlandHabitats
@@ -317,7 +319,14 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  coastal_cormorants.terrain_at = expansion.terrain_pose
  coastal_cormorants.water_at = _wildlife_water_at
  add_child(coastal_cormorants)
- for herd in [wildlife,lake_wildlife,visitors,land_fauna,small_fauna,edge_fauna,shore_gulls,coastal_cormorants,frog_life]:
+ coastal_terns = WoodlandTerns.new()
+ coastal_terns.name = "WoodlandTerns"
+ coastal_terns.wildlife_habitats = wildlife_habitats
+ coastal_terns.terrain_at = expansion.terrain_pose
+ coastal_terns.water_at = _wildlife_water_at
+ coastal_terns.ripple_at = _add_pond_ripple
+ add_child(coastal_terns)
+ for herd in [wildlife,lake_wildlife,visitors,land_fauna,small_fauna,edge_fauna,shore_gulls,coastal_cormorants,coastal_terns,frog_life]:
   field_guide.add_animals(herd.field_animals)
  var center := WoodlandExpansion.LAKE_CENTER
  for p: Vector2 in [Vector2(38,-14), WoodlandExpansion.OAK_POINT + Vector2(-4,3), center + Vector2(7,26)]:
