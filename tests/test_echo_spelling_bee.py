@@ -21,10 +21,11 @@ class SpellingBeeTests(unittest.TestCase):
         self.assertEqual(len(self.report["skills"]), 128)
         self.assertEqual(self.report["lessons"], 124)
         self.assertGreaterEqual(min(self.report["skills"].values()), 18)
-        self.assertEqual(self.report["library"], 2729)
+        self.assertTrue(all(len(s["items"]) >= 24 for s in self.bank["levels"][0]["skills"]))
+        self.assertEqual(self.report["library"], 3163)
         self.assertEqual(self.report["recorded"], 36)
-        self.assertEqual(self.report["combined"], 2741)
-        self.assertEqual(self.report["pairs"], 336)
+        self.assertEqual(self.report["combined"], 3175)
+        self.assertEqual(self.report["pairs"], 374)
         self.assertEqual(self.report["patterns"], 222)
         self.assertEqual(self.report["contrasts"], 150)
         self.assertEqual(self.report["sentence_practice"], 300)
@@ -47,7 +48,7 @@ class SpellingBeeTests(unittest.TestCase):
                 self.assertIs(patterns[word], patterns[related])
                 self.assertIsNot(patterns[word], patterns[different])
 
-    def test_two_short_rounds_per_pattern_exclude_quick_only_anchors(self):
+    def test_three_short_rounds_per_pattern_exclude_quick_only_anchors(self):
         sizes = []
         for level in self.bank["levels"]:
             for skill in level["skills"]:
@@ -55,15 +56,43 @@ class SpellingBeeTests(unittest.TestCase):
                 for group in skill["patterns"]:
                     pool = members.intersection(group["words"])
                     sizes.append(len(pool))
-                    self.assertGreaterEqual(len(pool), 8, group["title"])
+                    self.assertGreaterEqual(len(pool), 12, group["title"])
         self.assertEqual(len(sizes), 222)
         self.assertEqual(sum(sizes), self.report["library"])
         sample = copy.deepcopy(self.bank)
         skill = next(s for level in sample["levels"] for s in level["skills"] if s["id"] == "ee-ea")
         group = next(g for g in skill["patterns"] if "teen" in g["words"])
-        group["words"] = ["teen"] + [w for w in group["words"] if w != "teen"][:7]
-        with self.assertRaisesRegex(ValueError, "eight library"):
+        group["words"] = ["teen"] + [w for w in group["words"] if w != "teen"][:11]
+        with self.assertRaisesRegex(ValueError, "twelve library"):
             bee.validate(sample)
+
+    def test_printed_patterns_give_three_distinct_rounds_and_keep_clues(self):
+        cards = list(bee.pattern_cards(self.bank))
+        self.assertEqual(cards, list(bee.pattern_cards(self.bank)))
+        self.assertEqual(len(cards), 222)
+        visited = set()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "patterns.txt"
+            bee.build_patterns(self.bank, path)
+            text = path.read_text(encoding="utf-8")
+            self.assertEqual(text.count("Independent ___ / 4"), 666)
+            self.assertNotIn("{word}", text)
+            printed = [row.split()[2] for row in text.splitlines() if row.startswith(" [  ]  ")]
+            self.assertCountEqual(printed, set.union(*self.words.values()))
+            for index, (_, skill, group, rounds) in enumerate(cards, 1):
+                self.assertIn(f"P{index:03d}   {group['title']}", text)
+                self.assertEqual([len(batch) for batch in rounds], [4, 4, 4])
+                for i, batch in enumerate(rounds):
+                    clues = self.bank["review_sentences"] if i == 1 else dict(skill["items"])
+                    for word, sentence in batch:
+                        self.assertIn(word, group["words"])
+                        self.assertIn(word, self.words[skill["id"]])
+                        self.assertNotIn(word, visited)
+                        visited.add(word)
+                        self.assertEqual(sentence, clues[word].replace("{word}", word))
+            self.assertEqual(len(visited), 2664)
+            with self.assertRaisesRegex(ValueError, "text file"):
+                bee.build_patterns(self.bank, path.with_suffix(".json"))
 
     def test_mixed_pattern_examples_and_integrity(self):
         models = {tuple(c["anchors"]): c["model"] for level in self.bank["levels"] for c in level["contrasts"]}
@@ -104,10 +133,10 @@ class SpellingBeeTests(unittest.TestCase):
             groups = {w: g for s in level["skills"] for g in s["patterns"] for w in g["words"]}
             seen = set()
             held = {w.lower() for line in entry["sentences"] for w in bee.sentence_parts(line)[1::2]}
-            self.assertEqual(len(rounds), 4)
+            self.assertEqual(len(rounds), 6)
             self.assertTrue(set(entry["anchors"]) <= {w for w, _, _ in rounds[0]})
             for i, batch in enumerate(rounds):
-                if i < 3:
+                if i < 5:
                     self.assertTrue(held.isdisjoint(w for w, _, _ in batch))
                 self.assertEqual(sorted(i for _, _, i in batch), [0, 0, 1, 1])
                 for word, sentence, side in batch:
@@ -115,12 +144,12 @@ class SpellingBeeTests(unittest.TestCase):
                     self.assertIs(groups[word], groups[entry["anchors"][side]])
                     self.assertEqual(groups[word]["title"], labels[side])
                     seen.add(word)
-            self.assertEqual(len(seen), 16)
+            self.assertEqual(len(seen), 24)
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "cards.txt"
             bee.build_cards(self.bank, path)
             text = path.read_text(encoding="utf-8")
-            self.assertEqual(text.count("Key in order"), 600)
+            self.assertEqual(text.count("Key in order"), 900)
             self.assertNotIn("{word}", text)
             for _, entry, _, _ in cards:
                 self.assertIn(entry["model"], text)
@@ -175,7 +204,7 @@ class SpellingBeeTests(unittest.TestCase):
             ("Incorrect shared root", lambda groups: groups[0].update(root="am")),
             ("pattern word", lambda groups: groups[0]["words"].append("bridge")),
             ("pattern word", lambda groups: groups[0]["words"].append("am")),
-            ("eight library", lambda groups: groups[0].update(words=groups[0]["words"][:7])),
+            ("twelve library", lambda groups: groups[0].update(words=groups[0]["words"][:11])),
             ("Every spelling", lambda groups: groups[0]["words"].pop()),
         ]:
             sample = copy.deepcopy(self.bank)
@@ -254,7 +283,7 @@ class SpellingBeeTests(unittest.TestCase):
             ("Invalid blank", lambda skill: skill["items"][0].__setitem__(1, "No word here.")),
             ("Answer in clue", lambda skill: skill["items"][0].__setitem__(1, "I am {word}.")),
             ("Repeated target", lambda skill: skill["items"].append(skill["items"][0])),
-            ("two rounds", lambda skill: skill["items"].pop()),
+            ("two rounds", lambda skill: skill.update(items=skill["items"][:17])),
             ("Lesson links", lambda skill: skill["lessons"].append("F077")),
             ("Invalid ID", lambda skill: skill.update(id="vowels")),
             ("Invalid ID", lambda skill: skill.update(id="due-words")),

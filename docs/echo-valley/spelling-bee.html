@@ -17,8 +17,8 @@ h1{font-size:clamp(1.9rem,5vw,2.65rem);letter-spacing:-.035em;line-height:1.15;m
 p{margin:.5em 0;color:#47665b}
 .controls{margin:24px 0 20px;align-items:end}
 @media screen and (min-width:761px){.controls:has(#patternLabel:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
-.paired li:nth-child(5){border-top:3px solid #39775e}
-@media screen{.paired li:nth-child(1):before,.paired li:nth-child(5):before{background:#145942;color:white}}
+.paired li:nth-child(4n+5){border-top:3px solid #39775e}
+@media screen{.paired li:nth-child(4n+1):before{background:#145942;color:white}}
 #task{padding:14px 22px;border-top:1px solid #c6d5c6;break-inside:avoid}
 #task p{margin:5px 0}
 label{font-size:.86rem;font-weight:700;flex:1;min-width:0}
@@ -117,13 +117,14 @@ Echo Valley</div><span id="stats"></span></div></header>
 </section>
 <div class="actions">
 <button id="both" hidden>Show two rounds</button>
+<button id="series" hidden>Show three rounds</button>
 <button id="review"></button><button id="planButton">Review plan</button><button id="all">Show full list</button><button id="print">Print this sheet</button><button id="reset">New learner</button>
 </div>
 <p class="note">For younger learners, start with one word and help them find the sounds. Open the skill notes after an attempt to see tips and comparisons. The grade bands are suggestions.</p>
 <p class="note">Check “Review” beside a word to save it for this learner. In a review round, check “Spelled alone” for each unaided spelling. Finish review to remove checked words and move the others to the back of the list.</p>
 <p class="note">Before finishing review, open Review plan to print a schedule for all the words on your list.</p>
 <p class="note">Choose Mix two patterns to draw two words from each group in mixed order. Save the comparison sentence for after the fourth word. Cover the example before asking the learner to write a new sentence.</p>
-<p class="note">Choose a skill and pattern for four words. Show two rounds lets you print the current four and the next four together. Go back to the round and select Next four words to count the first four. Changing selections or viewing a list does not count a round. Reload or choose New learner to clear this tab’s history.</p>
+<p class="note">Choose a pattern to print up to three rounds of four. Mix two patterns for up to six rounds. Use one round per visit. Back to round keeps the printed order until you change your selection. Next four words counts the current four. Previewing a list leaves the history alone. Reload or choose New learner to clear this tab’s history.</p>
 </div>
 <section id="plan" hidden>
 <div class="actions"><button id="back">Back to words</button><button class="primary" id="printPlan">Print review plan</button></div>
@@ -155,7 +156,7 @@ for(const s of groups){
   partners.set(a,[b,items.get(b)]);partners.set(b,[a,items.get(a)]);
  }
 }
-let sheet=[],preview=[],paired=false,full=false,serial=0,reviewing=false;
+let sheet=[],preview=[],roundsShown=1,full=false,serial=0,reviewing=false;
 function current(){return levels[level.selectedIndex]}
 function comparison(){return skill.value==="contrast"?current().contrasts[Number(patternSelect.value)]:null}
 function selected(){
@@ -187,7 +188,7 @@ function nextRows(omit=new Set()){
 }
 function start(){
  sheet=nextRows();
- preview=[];paired=false;full=false;reviewing=false;render();
+ preview=[];roundsShown=1;full=false;reviewing=false;render();
 }
 function chooseSkill(){
  const mix=skill.value==="mix";
@@ -263,24 +264,27 @@ el("second").onchange=()=>{
  if(reviewing)for(const box of words.querySelectorAll("input"))box.checked=checked.has(box.value);
 };
 function render(){
- const two=paired&&!reviewing;
+ const printingRounds=roundsShown>1&&!reviewing;
  const rows=reviewing?Array.from(review.values()).slice(0,8):
-  full?selected().flatMap(s=>pool(s).map(([word,clue])=>({word,clue,s}))):two?sheet.concat(preview):sheet;
+  full?selected().flatMap(s=>pool(s).map(([word,clue])=>({word,clue,s}))):printingRounds?sheet.concat(preview.slice(0,4*(roundsShown-1))):sheet;
  const total=reviewing?review.size:selected().reduce((n,s)=>n+pool(s).length,0);
  const title=patternSelect.value?patternSelect.selectedOptions[0].text:skill.selectedOptions[0].text;
  el("title").textContent=reviewing?"Review · check each unaided spelling":current().title+" · "+title;
  el("count").textContent=full&&!reviewing?total+" words":rows.length+" of "+total+" words";
  level.disabled=skill.disabled=patternSelect.disabled=reviewing;
  el("both").hidden=reviewing||full||!patternSelect.value;
- el("both").textContent=two?"Back to round":"Show two rounds";
- words.classList.toggle("paired",two);
  const entry=comparison();
- el("task").hidden=!two&&(!entry||reviewing);
+ el("both").textContent=printingRounds?"Back to round":"Show two rounds";
+ el("series").hidden=el("both").hidden||roundsShown>2;
+ el("series").textContent=entry?"Show six rounds":"Show three rounds";
+ words.classList.toggle("paired",printingRounds);
+ el("task").hidden=!printingRounds&&(!entry||reviewing);
  el("task").replaceChildren();
- if(two){
-  el("task").append(node("b","Caller’s copy · Give four words at a time. Keep the spelling list covered."),
-   node("p","1–4   Date __________   Unaided ____ / 4     Support used __________________"),
-   node("p","5–8   Date __________   Unaided ____ / 4     Support used __________________"));
+ if(printingRounds){
+  el("task").append(node("b","Caller’s copy · Give four words at a time. Keep the spelling list covered."));
+  for(let i=0;i<roundsShown;i++){
+   el("task").append(node("p",(i*4+1)+"–"+(i*4+4)+"   Date __________   Unaided ____ / 4     Support used __________________"));
+  }
   if(!entry)el("task").append(node("p",patterns.get(sheet[0].word).write));
  }
  if(entry&&!reviewing){
@@ -291,9 +295,9 @@ function render(){
   }
   el("task").append(node("b","After spelling · "+entry.model),node("p",entry.explain));
  }
- el("all").hidden=reviewing||two;
+ el("all").hidden=reviewing||printingRounds;
  el("all").textContent=full?"Back to round":"Show full list";
- el("next").hidden=(full||paired)&&!reviewing;
+ el("next").hidden=(full||printingRounds)&&!reviewing;
  el("next").textContent=reviewing?"Finish review":patternSelect.value?"Next four words":"Next eight words";
  reviewStatus();
  words.replaceChildren();
@@ -334,17 +338,21 @@ el("next").onclick=()=>{
   reviewing=review.size>0;render();return;
  }
  for(const row of sheet)recent.set(row.word,++serial);
- if(preview.length){sheet=preview;preview=[];render();return}
+ if(preview.length){sheet=preview.splice(0,4);render();return}
  start();
 };
-// A paper preview neither consumes words nor changes the next four on return.
-el("both").onclick=()=>{
- if(!preview.length){
-  const currentWords=new Set(sheet.map(r=>r.word));
-  preview=nextRows(currentWords);
+// Reserve the printed order in memory. Only Next four words advances history.
+function showRounds(count){
+ while(preview.length<4*(count-1)){
+  const reserved=new Set([...sheet,...preview].map(row=>row.word));
+  const batch=nextRows(reserved);
+  if(batch.length!==4)throw new Error("A practice group needs twelve library words.");
+  preview.push(...batch);
  }
- paired=!paired;render();
-};
+ roundsShown=count;render();
+}
+el("both").onclick=()=>showRounds(roundsShown>1?1:2);
+el("series").onclick=()=>showRounds(comparison()?6:3);
 el("review").onclick=()=>{reviewing=!reviewing;render();el("title").scrollIntoView({block:"nearest"})};
 el("all").onclick=()=>{full=!full;render()};
 el("print").onclick=()=>window.print();

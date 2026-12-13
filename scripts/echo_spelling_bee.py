@@ -15,6 +15,7 @@ else:
 BANK = GAME_DATA / "spelling_bee.json"
 TEMPLATE = DOC / "spelling-bee.html"
 ROUND_SIZE = 8
+PATTERN_WORDS = 12  # Three rounds of four, or six draws of two per side.
 QUICK = {"warmup", "vowels", "longer"}
 PAIR_LEVELS = {"sound-pairs", "ending-pairs", "academic-pairs"}
 # These are spelling checks. The sentence and pronunciation still need editorial review.
@@ -223,7 +224,7 @@ def validate(bank):
                         and len(words) == len(set(words)) and assigned.isdisjoint(words)
                         and set(words) <= members | (recorded - targets),
                         "Unknown, repeated or misplaced pattern word in " + title)
-                require(len(members.intersection(words)) >= ROUND_SIZE, "Need eight library examples in " + title)
+                require(len(members.intersection(words)) >= PATTERN_WORDS, "Need twelve library examples in " + title)
                 if "root" in group:
                     root = group["root"]
                     require(root in words and all(root in word for word in words),
@@ -247,8 +248,50 @@ def validate(bank):
             "contrasts": contrasts, "sentence_practice": contrasts * 2, "sentence_targets": contrasts * 4}
 
 
+def pattern_cards(bank):
+    """Select three disjoint rounds per group. Exclude quick-only anchors."""
+    for level in bank["levels"]:
+        for skill in level["skills"]:
+            primary = dict(skill["items"])
+            for group in skill["patterns"]:
+                pool = [w for w in group["words"] if w in primary]
+                random.Random(skill["id"] + "/" + group["title"]).shuffle(pool)
+                rounds = []
+                for start in range(0, PATTERN_WORDS, 4):
+                    clues = bank["review_sentences"] if start == 4 else primary
+                    rounds.append([(w, clues[w].replace("{word}", w)) for w in pool[start:start+4]])
+                yield level, skill, group, rounds
+
+
+def build_patterns(bank, destination):
+    report = validate(bank)
+    require(destination.suffix.lower() == ".txt", "Choose a text file for pattern cards")
+    lines = ["ECHO VALLEY   /   ONE PATTERN", "",
+             f"{report['patterns']} patterns   ·   {report['patterns'] * 3} short rounds   ·   Caller’s copy", "",
+             "Keep this sheet facing you. Try one set of four per visit.",
+             "Say the word, read its sentence and repeat the word. For a new writer, share one word.",
+             "Mark I for independent, H for helped, S for skipped and R for revisit.",
+             "After the round, compare two spellings and invite a new sentence.",
+             "Where more examples are available, use them for a later visit.",
+             "P numbers refer to these pattern cards only. The mixed and sentence cards have separate numbers.",
+             "These practice words can appear in other activities. Use separate materials for assessment."]
+    for n, (level, skill, group, rounds) in enumerate(pattern_cards(bank), 1):
+        lines.extend(["", "═" * 78, f"P{n:03d}   {group['title']}",
+                      f"{level['title']}   /   {skill['title']}   ·   {level['band']}"])
+        for i, batch in enumerate(rounds, 1):
+            lines.extend(["", f"Round {i}   Date __________   Independent ___ / 4   Support __________________"])
+            lines.extend(f" [  ]  {word:20}  {sentence}" for word, sentence in batch)
+        seen = {word for batch in rounds for word, _ in batch}
+        extra = [(w, c) for w, c in skill["items"] if w in group["words"] and w not in seen]
+        if extra:
+            lines.extend(["", "More practice"])
+            lines.extend(f" [  ]  {word:20}  {clue.replace('{word}', word)}" for word, clue in extra)
+        lines.extend(["", skill["tip"], group["write"], "Notes    " + "_" * 68])
+    destination.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+
+
 def comparison_cards(bank):
-    """Make reproducible four-round cards with each model word in the first round."""
+    """Make six reproducible rounds with both model words in the first round."""
     for level in bank["levels"]:
         prompts = {w: c for s in level["skills"] for w, c in s["items"]}
         groups = {w: group for s in level["skills"] for group in s["patterns"] for w in group["words"]}
@@ -258,12 +301,12 @@ def comparison_cards(bank):
             sides = []
             for anchor in entry["anchors"]:
                 pool = [w for w in groups[anchor]["words"] if w != anchor and w in prompts]
-                # Keep the four sentence targets out of at least the first three printed rounds.
+                # Keep the four sentence targets out of at least the first five printed rounds.
                 rng.shuffle(pool)
                 pool.sort(key=held.__contains__)
-                sides.append([anchor, *pool[:7]])
+                sides.append([anchor, *pool[:PATTERN_WORDS - 1]])
             rounds = []
-            for i in range(4):
+            for i in range(PATTERN_WORDS // 2):
                 context = prompts if i % 2 == 0 else bank["review_sentences"]
                 batch = [(word, context[word].replace("{word}", word), side)
                          for side, words in enumerate(sides) for word in words[2*i:2*i+2]]
@@ -276,12 +319,12 @@ def build_cards(bank, destination):
     report = validate(bank)
     require(destination.suffix.lower() == ".txt", "Choose a text file for comparison cards")
     index = ["ECHO VALLEY   /   MIX TWO PATTERNS", "",
-             f"{report['contrasts']} comparisons   ·   {4 * report['contrasts']} short rounds   ·   Caller’s copy", "",
+             f"{report['contrasts']} comparisons   ·   {6 * report['contrasts']} short rounds   ·   Caller’s copy", "",
              "Keep this page facing you. Give one round at a time. Do not announce the groups.",
              "Say each word, read its sentence and repeat the word. A helper may write for a young learner.",
              "Mark I for independent, H for helped or R for revisit. Note a skip separately.",
              "After the round, use the key to count independent spellings for each group.",
-             "For sentence practice use the matching card number before round four, which can reuse its words.",
+             "For sentence practice use the matching card number before round six, which can reuse its words.",
              "Read the model together, cover it and invite a new sentence using both patterns.",
              "Use the same words only for practice. Choose independent material for placement.", "",
              "CONTENTS"]
@@ -316,7 +359,7 @@ def build_sentences(bank, destination):
              "For a beginning learner, write together or stop after one word. Record help separately.",
              "If the learner reads the sentence first, mark Read and cover instead of Dictation.",
              "Check each spelling separately. Discuss meaning, capitalization and punctuation afterward.",
-             "The first three printed rounds on the matching card leave these four words for later.",
+             "The first five printed rounds on the matching card leave these four words for later.",
              "Other practice may have shown them. Keep these results separate from placement."]
     for number, (level, entry, labels, _) in enumerate(comparison_cards(bank), 1):
         lines.extend(["", "═" * 78, f"{number:03d}   {entry['title']}", level["title"] + "   ·   " + level["band"]])
@@ -353,18 +396,22 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--html", type=Path, help="Build a standalone caller's sheet")
     parser.add_argument("--start-sentences", action="store_true", help="Open the HTML in sentence practice")
-    parser.add_argument("--cards", type=Path, help="Build four printable rounds per comparison (.txt)")
+    parser.add_argument("--patterns", type=Path, help="Build three printable rounds per pattern (.txt)")
+    parser.add_argument("--cards", type=Path, help="Build six printable rounds per comparison (.txt)")
     parser.add_argument("--sentences", type=Path, help="Build paired sentence practice cards (.txt)")
     args = parser.parse_args()
     if args.start_sentences and not args.html:
         parser.error("--start-sentences requires --html")
-    if args.cards and args.sentences and args.cards.resolve() == args.sentences.resolve():
-        parser.error("Choose different files for comparisons and sentences")
+    outputs = [p.resolve() for p in (args.cards, args.sentences, args.patterns) if p]
+    if len(set(outputs)) != len(outputs):
+        parser.error("Choose different files for patterns, comparisons and sentences")
     bank = read_json(BANK)
     report = validate(bank)
     print({k: (len(v) if isinstance(v, dict) else v) for k, v in report.items()})
     if args.html:
         build_html(bank, args.html, start_sentences=args.start_sentences)
+    if args.patterns:
+        build_patterns(bank, args.patterns)
     if args.cards:
         build_cards(bank, args.cards)
     if args.sentences:

@@ -55,8 +55,8 @@ func verify_patterns(bank: RefCounted) -> void:
    var order := []
    while order.size() < pool.size() + 4:
     var batch: Array = bank.draw_pattern(group)
-    if batch.size() != 4 or pool.size() < 8:
-     check(false, "Expected two full rounds for " + group.title)
+    if batch.size() != 4 or pool.size() < 12:
+     check(false, "Expected three full rounds for " + group.title)
      return
     for row: Array in batch:
      var word: String = row[0]
@@ -68,7 +68,7 @@ func verify_patterns(bank: RefCounted) -> void:
      bank.remember(word)
    groups += 1
    total += pool.size()
- check(groups == 222 and total == bank.prompts.size(), "Every pattern supports two fresh fours and recycles the oldest library targets")
+ check(groups == 222 and total == bank.prompts.size(), "Every pattern supports three fresh fours and recycles the oldest library targets")
  bank.restore(null)
 
 func verify_contrasts(bank: RefCounted) -> void:
@@ -77,7 +77,7 @@ func verify_contrasts(bank: RefCounted) -> void:
   for entry: Dictionary in level.contrasts:
    bank.restore(null)
    var seen := {}
-   for n in 4:
+   for n in 6:
     var rows: Array = bank.draw_contrast(entry)
     if rows.size() != 4 or bank.recent.size() != seen.size():
      check(false, "Wrong count or advancing on preview in " + entry.title)
@@ -95,7 +95,7 @@ func verify_contrasts(bank: RefCounted) -> void:
      seen[row[0]] = true
     count += 1
  bank.restore(null)
- check(count == 600, "Four balanced rounds of different library words for every comparison")
+ check(count == 900, "Six balanced rounds of different library words for every comparison")
 
 func verify_review_queue() -> void:
  var bank := Journal.Bee.Bank.new(Journal.REVIEW_DAYS)
@@ -117,7 +117,7 @@ func verify_review_queue() -> void:
   updates.append({"word":item[0],"correct":false,"helped":false})
  bank.finish_round(updates, 100)
  check(behind.size() >= 2 and bank.review.slice(0, behind.size()) == behind, "Misses cannot block words later in the list")
- check(bank.partners.size() == 672 and bank.partners.get("device") == "devise" and bank.partners.get("devise") == "device", "Symmetric spelling comparisons")
+ check(bank.partners.size() == 748 and bank.partners.get("device") == "devise" and bank.partners.get("devise") == "device" and bank.partners.get("erupt") == "eruption", "Symmetric spelling comparisons")
 
 func verify_related(bank: RefCounted) -> void:
  var answers: Array[Dictionary] = [{"word":"bridge","correct":true,"helped":false}]
@@ -134,17 +134,19 @@ func verify_related(bank: RefCounted) -> void:
    if one.size() != 1 or one[0][2] != word or not bank.prompts.has(one[0][0]) or one[0][0] == word or one[0][0] == bank.partners.get(word, "") or bank.patterns[word] != bank.patterns[one[0][0]]:
     check(false, "Different example for " + word)
     return
- check(bank.patterns.size() == 2741 and bank.recent.is_empty(), "Both contexts for every source, including quick words, allow another example without consuming it")
+ check(bank.patterns.size() == 3175 and bank.recent.is_empty(), "Both contexts for every source, including quick words, allow another example without consuming it")
  answers = [{"word":"bridge","correct":true,"helped":false},{"word":"badge","correct":true,"helped":false},
   {"word":"device","correct":true,"helped":true},{"word":"cooks","correct":false,"helped":false},
   {"word":"teen","correct":true,"helped":false}]
  var mix: Array = bank.related_round(answers, "")
  check(mix.size() == 2 and mix[0][0].ends_with("dge") and not mix[0][0] in ["bridge","badge","drawbridge"] and mix[1][0].contains("ee"), "One per successful pattern and none for misses, hints or embedded answers")
  answers = [{"word":"cooks","correct":true,"helped":false}]
- bank.review.append_array(["goods","woods","nook","rook"])
+ for word: String in bank.patterns.cooks.words:
+  if word not in ["cooks", "hooks", "books", "looks"]:
+   bank.review.append(word)
  bank.restore(["books"])
  var fresh: Array = bank.related_round(answers, "")
- check(fresh[0][0] == "looks", "Prefer unplayed examples and exclude the original comparison partner")
+ check(fresh.size() == 1 and fresh[0][0] == "looks", "Prefer unplayed examples and exclude the original comparison partner")
  bank.review.append("looks")
  check(bank.related_round(answers, "Books were heavy.").is_empty(), "No padding when the examples are queued or visible")
  bank.followups.books = {"step":0,"due":1}
@@ -547,8 +549,8 @@ func run() -> void:
  var journal := Journal.new()
  journal.load_from(path)
  var bank = journal.bee_bank
- check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 2729, "Complete skill library loads")
- check(bank.review_sentences.size() == 2741, "Every spelling has an alternate context")
+ check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 3163, "Complete skill library loads")
+ check(bank.review_sentences.size() == 3175, "Every spelling has an alternate context")
  verify_rounds(bank)
  verify_patterns(bank)
  verify_contrasts(bank)

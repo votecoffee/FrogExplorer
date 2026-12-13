@@ -14,30 +14,34 @@ Up to two words in the next adaptive round can revisit spelling patterns from **
 
 ## Choose a starting point
 
-The skill library contains **2,729 distinct spellings**. All 128 skills have 18 to 32 words, two sentences for each word and a teaching note. The age bands are suggestions for practice. Use a learner’s actual spelling samples to choose the starting point. For preschoolers, say the word, tap its sounds and help choose the letters. Stop after a word or two if useful.
+The skill library contains **3,163 distinct spellings**. All 128 skills have 18 to 48 words, two sentences for each word and a teaching note. The age bands are suggestions for practice. Use a learner’s actual spelling samples to choose the starting point. For preschoolers, say the word, tap its sounds and help choose the letters. Stop after a word or two if useful.
 
 | Level | Suggested use | Words | Examples of what to practice |
 | --- | --- | ---: | --- |
-| First words | PreK–K with a helper | 164 | Short vowels, small common words, sounds at both ends |
-| Consonant teams | K–2 | 171 | Two sounds of th, sh, ch, wh, ng and nk, final doubles, qu, x and y |
-| Blends and spelling choices | 1–3 | 167 | Missing consonants, k or ck, ch or tch, ge or dge, soft c and g |
-| Long vowels and final e | 1–3 | 164 | Vowel plus consonant plus e, long vowels before clusters, open syllables, ai and ay, ee and ea |
-| Vowel teams and glides | 2–4 | 179 | Long o, i and u, two sounds of oo, oi and oy, ou and ow, aw and au |
-| Vowels with r and changing sounds | 2–5 | 171 | Ar and or, war and wor, er, ir, ur, air and ear, ire and ure, unusual ea and ough |
-| Tricky and silent letters | 2–6 | 173 | Kn, wr, silent letters, ph and ch, gh, ie and ei, y, irregular words |
-| Spelling by syllable | 3–6 | 167 | Compounds, syllable boundaries, neighboring vowels, consonant plus le, el and al, unstressed vowels |
-| Endings and spelling changes | 2–5 | 165 | Three pronunciations each of plural and past endings, doubling, dropping e |
-| Easily confused words | 3–8 | 164 | Changing y, stress, contractions, possession, homophones, commonly confused pairs |
-| Prefixes and suffixes | 4–8 | 194 | Prefix boundaries, negative prefixes, adjective endings, tion, sion and ssion |
-| Greek and Latin word parts | 5–10 | 178 | Roots and combining forms, technical vocabulary, stress shifts with ity |
-| Advanced spelling and editing | 7–12+ | 168 | Cian, cial, tial, ture, missed syllables, double letters, research, math, science and editing |
-| Sound and spelling pairs | 1–4 | 166 | Hold the ending constant and compare beginnings in pairs such as *clump* and *slump* |
-| Word pairs with endings | 2–6 | 168 | Base words and inflections, doubled consonants, silent e, changes before es, ed, er and est |
-| Academic word pairs | 6–12+ | 170 | Related nouns, verbs and adjectives, confusing spellings and meaning changes |
+| First words | PreK–K with a helper | 192 | Short vowels, small common words, sounds at both ends |
+| Consonant teams | K–2 | 202 | Two sounds of th, sh, ch, wh, ng and nk, final doubles, qu, x and y |
+| Blends and spelling choices | 1–3 | 185 | Missing consonants, k or ck, ch or tch, ge or dge, soft c and g |
+| Long vowels and final e | 1–3 | 179 | Vowel plus consonant plus e, long vowels before clusters, open syllables, ai and ay, ee and ea |
+| Vowel teams and glides | 2–4 | 229 | Long o, i and u, two sounds of oo, oi and oy, ou and ow, aw and au |
+| Vowels with r and changing sounds | 2–5 | 199 | Ar and or, war and wor, er, ir, ur, air and ear, ire and ure, unusual ea and ough |
+| Tricky and silent letters | 2–6 | 213 | Kn, wr, silent letters, ph and ch, gh, ie and ei, y, irregular words |
+| Spelling by syllable | 3–6 | 171 | Compounds, syllable boundaries, neighboring vowels, consonant plus le, el and al, unstressed vowels |
+| Endings and spelling changes | 2–5 | 169 | Three pronunciations each of plural and past endings, doubling, dropping e |
+| Easily confused words | 3–8 | 180 | Changing y, stress, contractions, possession, homophones, commonly confused pairs |
+| Prefixes and suffixes | 4–8 | 265 | Prefix boundaries, negative prefixes, adjective endings, tion, sion and ssion |
+| Greek and Latin word parts | 5–10 | 227 | Roots and combining forms, technical vocabulary, stress shifts with ity |
+| Advanced spelling and editing | 7–12+ | 172 | Cian, cial, tial, ture, missed syllables, double letters, research, math, science and editing |
+| Sound and spelling pairs | 1–4 | 194 | Hold the ending constant and compare beginnings in pairs such as *clump* and *slump* |
+| Word pairs with endings | 2–6 | 192 | Base words and inflections, doubled consonants, silent e, changes before es, ed, er and est |
+| Academic word pairs | 6–12+ | 194 | Related nouns, verbs and adjectives, confusing spellings and meaning changes |
+
+**Choosing a first activity.** Each First words skill has 24 spellings, enough for three separate eight-word visits. For a preschooler, start with a single word. Say *fins*, tap the sounds and let the learner pick the first letter while a helper writes the rest. In later levels, ask a learner to compare *sipped* with *sipping*, explain the two **p** letters and write about a different action. For academic writing, compare *erupt* with *eruption* or *responsive* with *responsiveness*. Use each form in a sentence about the same event.
+
+Choose words the learner knows in speech. Introduce a new meaning before asking for the spelling, and record the help. Informal contractions such as *where’ve* occur in dialogue. Allow the learner to expand them orally first. Use the full form in formal writing. Check local pronunciations before relying on a rhyme or a vowel contrast.
 
 ### Practice four words at a time
 
-Open **Choose a level or skill**, pick a level and select **Choose a pattern · four words**. The list groups patterns under their parent skills. Each of the 222 patterns has at least eight library words. The game draws four at a time, preferring unseen words and then the least recently shown. **Next four words** gives four different targets. **Change pattern** keeps you in the same level.
+Open **Choose a level or skill**, pick a level and select **Choose a pattern · four words**. The list groups patterns under their parent skills. Each of the 222 patterns has at least twelve library words. The game draws four at a time, preferring unseen words and then the least recently shown. **Next four words** can be used twice for three consecutive rounds with 12 different targets. **Change pattern** keeps you in the same level.
 
 For example, try **Tricky and silent letters → Silent t**. Ask the learner to spell four words, then read the results together. Have them circle the quiet letter in a word such as *castles*. On another turn, try four more, then ask for a sentence with one of the words. Later, mix in **Silent l** and **Silent b** by choosing the whole skill. A young learner can say a sentence for a helper to write down.
 
@@ -45,7 +49,7 @@ A short round shares the usual word history and review lists. Only displayed wor
 
 ### Mix two patterns
 
-Choose a level and select **Mix two patterns · four words**. Pick a comparison such as **Final dge or ge**. The game shuffles two words from each group. It leaves the pattern names off the prompt. Each of the 150 comparisons supports four consecutive rounds with 16 distinct targets. Other practice shares the same history and can change what comes next.
+Choose a level and select **Mix two patterns · four words**. Pick a comparison such as **Final dge or ge**. The game shuffles two words from each group. It leaves the pattern names off the prompt. Each of the 150 comparisons supports six consecutive rounds with 24 distinct targets. Other practice shares the same history and can change what comes next.
 
 After the fourth attempt, check the two counts of spellings completed without letter hints. A letter-assisted response may be correct in the overall score. It does not count as unaided. The game puts misses, skips and letter-assisted spellings on the usual review list. The two counts guide practice and leave placement, bests and adaptive difficulty alone.
 
@@ -58,7 +62,7 @@ After the fourth attempt, check the two counts of spellings completed without le
 
 For a beginning speller, contrast *mat* and *bit* and tap the middle sounds together. For an older learner, compare *specific* with *specifically*. Ask what job each word does in a sentence and what remains of the base. Some comparisons sort by meaning or grammatical role. Discuss the model words first if a sound distinction is absent in the learner’s speech.
 
-In the caller’s sheet, select **Mix two patterns** under **Practice**. Read the words and sentences without showing the page. The key beneath the list identifies each group. **Show two rounds** prints the next four as well. For four prepared rounds per comparison, use the text cards generated below. Their first round contains both words in the model sentence. The game shuffles independently, so its model may expose words before a later attempt. Record any such exposure when interpreting a later spelling.
+In the caller’s sheet, select **Mix two patterns** under **Practice**. Read the words and sentences without showing the page. The key beneath the list identifies each group. **Show two rounds** prints the next four as well. For six prepared rounds per comparison, use the text cards generated below. Their first round contains both words in the model sentence. The game shuffles independently, so its model may expose words before a later attempt. Record any such exposure when interpreting a later spelling.
 
 #### Find a comparison card
 
@@ -93,7 +97,7 @@ Choose **Sentence practice · two blanks** from a level or after a mixed compari
 
 On card **087 · One owner or several**, read “One pilot’s badge lay beside both pilots’ maps.” Ask who owns the badge and how many pilots own the maps. Have the learner write *pilot* and *pilots* before adding the apostrophes. Sentence B puts the plural owner first. Afterward, ask for a new example with an object shared by two people.
 
-**For a helper.** Use the [card index](#find-a-comparison-card) above. The two printable sets use the same numbers. The first three rounds on each printed comparison card leave its four sentence words unused as targets. Try the sentences before round four, which can reuse them. Other cards, the game and the offline caller draw independently. Note earlier exposure, shared writing and any clues. The two forms give practice with different words and can differ in difficulty.
+**For a helper.** Use the [card index](#find-a-comparison-card) above. The two printable sets use the same numbers. The first five rounds on each printed comparison card leave its four sentence words unused as targets. Try the sentences before round six, which can reuse them. Other cards, the game and the offline caller draw independently. Note earlier exposure, shared writing and any clues. The two forms give practice with different words and can differ in difficulty.
 
 **For offline use.** Open **Sentence practice** on the caller’s sheet, select a level, comparison and sentence, then hand the screen to the learner. **Back to caller** restores the current word list and review marks. Sentence attempts stay on screen only. In the game, the usual course exposure record includes text shown to the learner. Sentence practice leaves the paused adaptive round, word rotation, review dates, best scores and placement unchanged.
 
@@ -107,11 +111,11 @@ For example, a learner who misses *discreet* can compare it with *discrete*, ret
 
 Both review modes keep regular rotation and personal bests unchanged. Only completed rounds change the lists. A paused round can resume in the same session. Each player’s lists survive closing the game. The save stores target spellings, follow-up steps and due times. It omits typed errors. Use independent writing to see whether the learner can apply the spelling in a new context.
 
-For 336 pairs, the results show both spellings in context after a miss, skip or hinted response. For example, compare *device* in “A compass is a useful device” with *devise* in “We must devise a better plan.” Ask which names an object and which describes an action. Then try the missed word again. **Practice** on a mixed results screen offers more words with that skill.
+For 374 pairs, the results show both spellings in context after a miss, skip or hinted response. For example, compare *device* in “A compass is a useful device” with *devise* in “We must devise a better plan.” Ask which names an object and which describes an action. Then try the missed word again. **Practice** on a mixed results screen offers more words with that skill.
 
 ### Change the sentence
 
-Each of the 2,741 distinct game spellings has two review contexts. The first retry uses sentence A. After a successful retry, **Review due words** alternates the context at each step. The interval runs from the previous successful round. The five waits add up to 55 days if the learner returns on every due date.
+Each of the 3,175 distinct game spellings has two review contexts. The first retry uses sentence A. After a successful retry, **Review due words** alternates the context at each step. The interval runs from the previous successful round. The five waits add up to 55 days if the learner returns on every due date.
 
 | Word | A · retry, then after 3 and 14 days | B · after 1, 7 and 30 days |
 | --- | --- | --- |
@@ -154,15 +158,17 @@ A related word counts toward the ordinary library rotation when it appears. Miss
 3. **Show shuffled letters** allows silent practice. It gives the letters without putting them in answer order. If anyone uses it, the round still receives feedback and the saved best stays unchanged. A sentence alone can allow several plausible answers, so supply the word or use this hint before judging the spelling.
 4. Review misses and skips at the end. Each missed skill has a note. In mixed results choose **Practice** for a missed skill. **New round** retains the current skill or mix. Leaving the prompt pauses the round in memory. Starting another round replaces it.
 
-Warm-up, Vowel patterns and Longer words each have twelve targets with bundled word audio. Twenty targets that overlapped the assessment reserve have been replaced using existing recordings. The original three score IDs are retained, so older bests may reflect earlier words. Twenty-four of these 36 recorded spellings also occur in the library, for **2,741 distinct spellings** across the whole bee.
+Warm-up, Vowel patterns and Longer words each have twelve targets with bundled word audio. Twenty targets that overlapped the assessment reserve have been replaced using existing recordings. The original three score IDs are retained, so older bests may reflect earlier words. Twenty-four of these 36 recorded spellings also occur in the library, for **3,175 distinct spellings** across the whole bee.
 
 ## Run a bee away from the game
 
-**Use second sentences** switches between A and B for the current words, including comparison sentences in the notes. The switch keeps the word order and checked responses. **Review plan** prints both contexts for each selected word. The letters in the date boxes show which sentence to use. The offline sheet covers the 2,729 library words. All 36 quick words remain available in the game. The plan includes a writing idea for each represented group and, when available, a different word with a sentence. Give this word only after a successful retry. Keep the helper’s copy out of the learner’s view.
+**Use second sentences** switches between A and B for the current words, including comparison sentences in the notes. The switch keeps the word order and checked responses. **Review plan** prints both contexts for each selected word. The letters in the date boxes show which sentence to use. The offline sheet covers the 3,163 library words. All 36 quick words remain available in the game. The plan includes a writing idea for each represented group and, when available, a different word with a sentence. Give this word only after a successful retry. Keep the helper’s copy out of the learner’s view.
 
 Build the offline caller’s sheet with the command below. Open the generated HTML in a browser. Keep the answers facing the caller. Say the word, read the full sentence and repeat the word. Ask the learner to spell it aloud or on paper. Expand the note after the attempt. Select a skill to reveal **Pattern**. Choose one pattern to draw four words.
 
-To take two short rounds to the table, choose **Show two rounds** and **Print this sheet**. The sheet includes spaces for dates, unaided scores, support used and a writing idea. Previewing or printing it uses no words in the rotation. Choose **Back to round** and then **Next four words** to reach the second set on the sheet. Changing skills or patterns starts a new draw.
+Choose **Show two rounds** for a short preview. For the longer sequence, choose **Show three rounds** on one pattern or **Show six rounds** on a comparison, then **Print this sheet**. The sheet includes spaces for dates, unaided scores, support used and a writing idea. Previewing or printing it uses no words in the rotation. Choose **Back to round** and then **Next four words** to reach the second set on the sheet. Changing skills or patterns starts a new draw. The sheet remembers the printed order only while this tab stays open and the same selection is active. For a later visit, keep the paper copy.
+
+The text export for single patterns uses **P001–P222**. Each card includes three four-word rounds, extra practice when the group has more words, a teaching tip and a writing prompt. The 666 short rounds and 499 additional examples together use each library target once. The mixed comparison and sentence sets share their own **001–150** numbers. Use cards from the same edition together.
 
 **Show full list** and **Print this sheet** can produce a pattern, skill or level. **Next four words** and **Next eight words** count the displayed round and advance the caller’s own rotation. The caller and game draw independently.
 
@@ -172,13 +178,13 @@ Check **Review** beside a word and open **Review words** below the list. Before 
 
 Each level’s `contrasts` entries have a title, two library `anchors`, a `model` sentence and an `explain` prompt. Each anchor identifies its entire practice group. Each must occur as a word in the model, including any apostrophe. Select two library words independently from each side using the shared rotation and shuffle the four together. Show the group names, scores, model and explanation after submission. Short comparisons reuse the in-session pattern round and add no player fields.
 
-The validator checks every possible target against both versions of every single-word clue in the two groups. It rejects another target printed as a full word in a clue, even if a particular draw would avoid that pair. This check does not cover related forms, homophones or a word embedded inside another. Review these separately. Keep the 336 individual word pairs used for corrections distinct from the 150 comparisons between groups.
+The validator checks every possible target against both versions of every single-word clue in the two groups. It rejects another target printed as a full word in a clue, even if a particular draw would avoid that pair. This check does not cover related forms, homophones or a word embedded inside another. Review these separately. Keep the 374 individual word pairs used for corrections distinct from the 150 comparisons between groups.
 
 Each comparison also needs two complete lines under `sentences`. Mark one target from each group in reading order, as in `The [ant] [hid] in a cup.` Keep case and apostrophes inside the brackets and final sentence punctuation outside. Exclude both model anchors, any previously marked sentence target and any unmarked member of the two groups in the frame. The [game activity](../../game/scripts/activities/echo_valley_bee_sentences.gd) and offline sheet share these lines. Keep comparison order stable so the two printed sets and browser agree. Generate both sets together when editing content.
 
 The bank’s `review_sentences` map uses the exact lower-case spelling as its key. Sentence A comes from the library when a word belongs to both sets, or the recorded set for a quick-only word. Zero-based steps 0, 2 and 4 use sentence B. Steps 1 and 3 use A. Resolve each row separately when assembling a due round. Use the selected sentence for the blank, read-aloud and correction. A missing alternate falls back to A in the game. The validator rejects missing, extra or repeated alternate sentences, visible answers and reserved comparison roots. No save migration is required.
 
-Each skill has a `patterns` array. Each entry has a `title`, a `write` task and a list of `words`. Every spelling belongs to exactly one group. A quick-only word can lead into a group, and each group must have at least eight library targets. For example, *teen* leads to **ee** words. Draw from the library using the existing player history, preferring words not yet drawn there and then the oldest shown.
+Each skill has a `patterns` array. Each entry has a `title`, a `write` task and a list of `words`. Every spelling belongs to exactly one group. A quick-only word can lead into a group, and each group must have at least twelve library targets. For example, *teen* leads to **ee** words. Draw from the library using the existing player history, preferring words not yet drawn there and then the oldest shown.
 
 For **Try related words**, keep current review answers, their comparison partners, visible clue words, immediate retries and scheduled follow-ups out of the draw. Avoid embedded spellings such as *bridge* inside *drawbridge*. An explicit `root` allows a base like *tract* or *scope* to lead to a longer word containing it. A simple **s** plural still does not count as a new example for that root. If the group is exhausted, omit that challenge. The game stores no additional learner records. The caller’s sheet uses its own review selection and history.
 
@@ -189,7 +195,7 @@ For **Try related words**, keep current review answers, their comparison partner
 
 ```powershell
 python -B -X utf8 scripts/echo_spelling_bee.py --html "$env:TEMP\Echo-Valley-Spelling-Bee.html"
-python -B -X utf8 scripts/echo_spelling_bee.py --html "$env:TEMP\Echo-Valley-Sentences.html" --start-sentences --cards "$env:TEMP\Echo-Valley-Comparisons.txt" --sentences "$env:TEMP\Echo-Valley-Sentence-Cards.txt"
+python -B -X utf8 scripts/echo_spelling_bee.py --html "$env:TEMP\Echo-Valley-Sentences.html" --start-sentences --patterns "$env:TEMP\Echo-Valley-Patterns.txt" --cards "$env:TEMP\Echo-Valley-Comparisons.txt" --sentences "$env:TEMP\Echo-Valley-Sentence-Cards.txt"
 python -B -X utf8 -m unittest discover -s tests -p test_echo_spelling_bee.py
 ```
 

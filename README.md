@@ -661,9 +661,11 @@ seven unaided spellings and down after four or fewer if you tried at least six.
 sets and the [Spelling Bee library](docs/echo-valley/spelling-bee.md).
 Choose a single skill or mix eight skills from any of 16 levels.
 For a shorter round, select **Choose a pattern · four words**.
-**Next four words** gives a different set on that pattern.
+Each of the 222 patterns offers at least three rounds of four distinct words.
+Use **Next four words** to continue on the same pattern.
 Choose **Mix two patterns** to practice two examples of each in mixed
-order. The results show the two groups and a sentence using both.
+order. Each comparison supports six rounds before a word repeats.
+The results show the two groups and a sentence using both.
 Short rounds keep your adaptive level and best scores unchanged.
 Choose [Sentence practice](docs/echo-valley/spelling-bee.md#sentence-practice)
 to spell two missing words together. Read and cover the sentence or have
