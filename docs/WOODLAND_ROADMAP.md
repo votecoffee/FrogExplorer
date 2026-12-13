@@ -15,6 +15,10 @@
 - Moss cushions follow the soil around roots and fallen logs. Bark flakes,
   branches, acorns, and pine cones sit among the leaf litter. Creek debris
   gathers in short strips above the water at bends.
+- Look beside Great Oak's landing branch for paired white oak acorns with
+  shallow cups. Other climbable trees carry late-season sugar maple samaras,
+  paper birch fruit catkins, sycamore seed balls, hickory husks, beech burs,
+  and the pendulous cones of eastern white pine and eastern hemlock.
 - The optional hollow trunk stands between the trail and the creek, with its
   opening facing the trail. Copy `hollow-tree-trunk.glb` into
   `user://woodland/` to load it on that machine. In a standard Windows

@@ -76,13 +76,50 @@ const PROFILES := {
   "harmonics":Vector4(.35,.15,.082,.02),"roughness":.59,"bright_noise":true,"volume":-34.0,"reach":3.5,
   "event":&"bite","interval":Vector2(.18,.26),"unit_size":.62,
  },
+ "american-mink": {
+  "syllables":[[0.0,.09,2160,3810,1670],[.127,.074,1920,3190,1440]],
+  "harmonics":Vector4(.58,.14,.052,.018),"roughness":.39,"bright_noise":true,
+  "volume":-29.0,"reach":7.0,"unit_size":.74,"warning_range":.59,
+  "neck":Vector3(.07,.20,.55),"muzzle":Vector2(.46,.74),"pitch":.13,
+ },
+ "bobcat": {
+  "syllables":[[0.0,.384,95,167,72]],
+  "harmonics":Vector4(.18,.12,.069,.045),"roughness":.86,"bright_noise":true,
+  "volume":-25.0,"reach":9.8,"unit_size":1.10,"warning_range":.88,
+  "neck":Vector3(.19,.36,.57),"muzzle":Vector2(.43,.74),"pitch":.17,
+ },
+ "canada-lynx": {
+  "syllables":[[0.0,.46,91,146,75],[.51,.15,102,124,65]],
+  "harmonics":Vector4(.32,.36,.24,.14),"roughness":.29,"flutter":26.0,
+  "volume":-26.0,"reach":10.5,"unit_size":1.16,"warning_range":.96,
+  "neck":Vector3(.18,.37,.59),"muzzle":Vector2(.48,.74),"pitch":.14,
+ },
+ "field-mouse": {
+  "syllables":[[0.0,.033,4750,6690,3930],[.059,.037,4620,6220,4110],[.112,.026,3970,5340,3370]],
+  "harmonics":Vector4(.68,0,0,0),"roughness":.32,"bright_noise":true,
+  "volume":-36.0,"reach":2.2,"unit_size":.26,"warning_range":.19,
+  "neck":Vector3(.02,.28,.48),"muzzle":Vector2(.53,.79),"pitch":.10,
+ },
+ "north-american-porcupine": {
+  "syllables":[[.052,.038,1230,1650,296],[.122,.033,1280,1750,260],[.197,.038,1120,1450,280],
+   [.276,.035,1195,1550,270],[.349,.033,1050,1400,240]],
+  "harmonics":Vector4(.32,.12,.083,.027),"roughness":.44,"bright_noise":true,
+  "volume":-31.0,"reach":5.8,"unit_size":.83,"warning_range":.78,"pause":.41,"jaw_lead":.052,
+  "neck":Vector3(.018,.126,.61),"muzzle":Vector2(.63,.82),"pitch":-.25,
+ },
+ "pine-marten": {
+  "syllables":[[0.0,.107,297,481,219],[.157,.066,362,468,201],[.256,.079,280,391,173]],
+  "harmonics":Vector4(.40,.25,.13,.059),"roughness":.63,
+  "volume":-30.0,"reach":7.5,"unit_size":.82,"warning_range":.67,
+  "neck":Vector3(.11,.28,.55),"muzzle":Vector2(.48,.73),"pitch":.14,
+ },
 }
 
 static var streams: Dictionary[String,AudioStreamWAV] = {}
 var profile: Dictionary
 var ambient := false
 var event: StringName = &""
-var was_alert := false
+var warning_attempted := false
 var next_call := 0.0
 var call_age := INF
 var duration := 0.0
@@ -106,21 +143,25 @@ func configure(source: String, seed_value: int) -> void:
 
 # Alarm calls are limited to one per encounter and have their own spacing.
 # Ambient callers pause to vocalize. Feeding and surface cues are driven by the motion.
-func advance(delta: float, disturbed: bool, resting: bool, audible: bool) -> float:
+func advance(delta: float, disturbed: bool, resting: bool, audible: bool, close_enough := true) -> float:
  next_call -= delta
  call_age += delta
  if not audible or (disturbed and (ambient or event!=&"")):
   _silence()
   return 0.0
- var fresh_alert := disturbed and not was_alert
- was_alert = disturbed
- if event==&"" and next_call<=0.0 and (resting if ambient else fresh_alert):
+ # A wary animal can retreat quietly, then warn if the observer follows it.
+ var fresh_warning := disturbed and close_enough and not warning_attempted
+ warning_attempted = disturbed and (warning_attempted or close_enough)
+ if event==&"" and next_call<=0.0 and (resting if ambient else fresh_warning):
   _call()
  if call_age>=duration:
   if not is_inf(call_age):
    _silence()
   return 0.0
  var elapsed := call_age*pitch_scale
+ var jaw_lead := float(profile.get("jaw_lead",0.0))
+ if jaw_lead>0.0:
+  return _contact_lift(elapsed,jaw_lead)
  for note: Array in profile.syllables:
   var phase := (elapsed-float(note[0]))/float(note[1])
   if phase>=0.0 and phase<1.0:
@@ -138,11 +179,12 @@ func play_event() -> void:
 
 
 func stamp_lift() -> float:
- if not playing:
-  return 0.0
- var elapsed := call_age*pitch_scale
+ return _contact_lift(call_age*pitch_scale,.105) if playing else 0.0
+
+
+func _contact_lift(elapsed: float, lead: float) -> float:
  for note: Array in profile.syllables:
-  var anticipation := (elapsed-float(note[0])+.105)/.105
+  var anticipation := (elapsed-float(note[0])+lead)/lead
   if anticipation>=0.0 and anticipation<1.0:
    return sin(PI*anticipation)
  return 0.0

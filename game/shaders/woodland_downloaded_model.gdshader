@@ -24,9 +24,11 @@ uniform float call_lift;
 uniform vec3 call_neck;
 uniform vec2 call_muzzle_range;
 uniform float call_pitch = 0.21;
+uniform bool lower_call_jaw;
 uniform float stridulation;
 uniform float wing_tuck;
 uniform float forepaw_stamp;
+uniform float pectoral_sweep;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
@@ -40,6 +42,10 @@ void vertex() {
  if (call_lift > 0.0) {
   // Raise the bill or muzzle in time with the call while the feet stay planted.
   float head = smoothstep(call_neck.x, call_neck.y, VERTEX.y);
+  if (lower_call_jaw) {
+   // The porcupine moves its lower muzzle before each tooth contact.
+   head = (1.0 - head) * smoothstep(0.24, 0.43, VERTEX.y - floor_y);
+  }
   if (call_muzzle_range.x < call_muzzle_range.y) {
    head *= smoothstep(call_muzzle_range.x, call_muzzle_range.y, VERTEX.z);
   }
@@ -58,6 +64,12 @@ void vertex() {
   NORMAL.xz = rotated(NORMAL.xz, turn);
   TANGENT.xz = rotated(TANGENT.xz, turn);
   BINORMAL.xz = rotated(BINORMAL.xz, turn);
+  // The catfish pushes one pectoral spine forward as it rasps.
+  float fin = smoothstep(0.19, 0.39, source_position.x * sign(pectoral_sweep)) *
+   smoothstep(0.12, 0.25, source_position.z) * (1.0 - smoothstep(0.40, 0.54, source_position.z)) *
+   (1.0 - smoothstep(-0.22, -0.12, source_position.y));
+  VERTEX.x += pectoral_sweep * fin * 0.048;
+  VERTEX.z += abs(pectoral_sweep) * fin * 0.20;
  } else if (motion == 2) {
   // Wings are authored in the XY plane with the backs toward +Z.
   float side = sign(VERTEX.x);

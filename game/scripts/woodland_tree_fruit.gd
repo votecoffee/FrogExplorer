@@ -1,0 +1,188 @@
+extends RefCounted
+
+const Forms = preload("res://scripts/woodland_forms.gd")
+const SPECIES := [&"WhiteOak",&"EasternWhitePine",&"EasternHemlock",&"SugarMaple",
+ &"PaperBirch",&"AmericanSycamore",&"ShagbarkHickory",&"AmericanBeech"]
+const STEM := Color("#80704b")
+
+static func append(surface: SurfaceTool, species: StringName, anchor: Vector3,
+                   heading: Vector3, rng: RandomNumberGenerator) -> void:
+ var forward := Vector3(heading.x,0,heading.z).normalized()
+ var across := forward.cross(Vector3.UP).rotated(Vector3.UP,rng.randf_range(-.60,.60))
+ var size := rng.randf_range(.89,1.11)
+ match species:
+  &"WhiteOak": _acorns(surface,anchor,forward,across,size)
+  &"EasternWhitePine":
+   var base := _stalk(surface,anchor,forward*.020+Vector3.DOWN*.015,.0026)
+   _cone(surface,base,(Vector3.DOWN+forward*.19).normalized(),across,.136*size,.016*size,
+    10,7,Color("#8c6842"))
+  &"EasternHemlock":
+   var base := _stalk(surface,anchor,forward*.004+Vector3.DOWN*.006,.0009)
+   _cone(surface,base,(Vector3.DOWN+forward*.26).normalized(),across,.018*size,.0057*size,
+    5,5,Color("#795639"))
+  &"SugarMaple": _samaras(surface,anchor,forward,across,size)
+  &"PaperBirch":
+   var base := _stalk(surface,anchor,forward*.009+Vector3.DOWN*.012,.0012)
+   _birch_catkin(surface,base,(Vector3.DOWN+forward*.18).normalized(),across,size)
+  &"AmericanSycamore":
+   var base := _stalk(surface,anchor,forward*.017+Vector3.DOWN*.102*size,.0011)
+   _bristled_head(surface,base+Vector3.DOWN*.013*size,.014*size,Color("#959053"),112,.14)
+  &"ShagbarkHickory":
+   var base := _stalk(surface,anchor,forward*.012+Vector3.DOWN*.010,.0026)
+   _hickory_husk(surface,base+Vector3.DOWN*.021*size,across,.020*size)
+  &"AmericanBeech":
+   var base := _stalk(surface,anchor,forward*.012+Vector3.DOWN*.015,.0018)
+   _bristled_head(surface,base+Vector3.DOWN*.009*size,.0095*size,Color("#8c7749"),49,.46)
+
+static func _stalk(surface: SurfaceTool, anchor: Vector3, offset: Vector3, thickness: float) -> Vector3:
+ var tip := anchor+offset
+ var bend := anchor.lerp(tip,.48)+Vector3.UP*offset.length()*.19
+ Forms.tube(surface,[anchor,bend,tip],[thickness,thickness*.78,thickness*.62],STEM,5,1.0,0)
+ return tip
+
+static func _acorns(surface: SurfaceTool, anchor: Vector3, forward: Vector3, across: Vector3,
+                    size: float) -> void:
+ var joint := _stalk(surface,anchor,(forward*.010+Vector3.DOWN*.018)*size,.0016)
+ for side: float in [-1.0,1.0]:
+  var cap_top := _stalk(surface,joint,(side*across*.010+Vector3.DOWN*(.006+.002*side))*size,.0011)
+  var axis := (Vector3.DOWN+across*side*.22).normalized()*size
+  Forms.tube(surface,[cap_top+axis*.002,cap_top+axis*.005,cap_top+axis*.011,
+   cap_top+axis*.017,cap_top+axis*.021,cap_top+axis*.022],
+   [.0049*size,.008*size,.0076*size,.0058*size,.0026*size,.0002*size],
+   Color("#a18951").lightened(.10*side),12,1.0,.008)
+  Forms.tube(surface,[cap_top,cap_top+axis*.0015,cap_top+axis*.0044,cap_top+axis*.0057],
+   [.002*size,.0068*size,.0086*size,.0082*size],Color("#806b4a"),12,1.0,.036)
+  var around := across.cross(axis).normalized()
+  var radial := axis.cross(around).normalized()
+  for row in 2:
+   for index in 13:
+    var angle := (index+.48*row)*TAU/13
+    var normal := radial*cos(angle)+around*sin(angle)
+    var edge := axis.normalized().cross(normal)*.0014*size
+    var root := cap_top+axis*(.0012+.0021*row)+normal*(.0059+.0019*row)*size
+    var shoulder := root+axis*.0012+normal*(.0016-.0006*row)*size
+    var rim := cap_top+axis*(.0032+.0021*row)+normal*(.0081+.00055*row)*size
+    _folded_scale(surface,root,shoulder,edge,rim,normal*.0006*size,
+     Color("#988359").lightened(.12*sin(index*4.7+row*6.4)))
+
+static func _cone(surface: SurfaceTool, base: Vector3, axis: Vector3, across: Vector3, length: float,
+                  radius: float, rings: int, scales: int, wood: Color) -> void:
+ var turn := axis.cross(across).normalized()
+ var edge := turn.cross(axis)
+ var tip := base+axis*length+edge*radius*.32
+ Forms.tube(surface,[base,base.lerp(tip,.18),base.lerp(tip,.42),base.lerp(tip,.74),tip],
+  [radius*.19,radius*.60,radius*.70,radius*.48,radius*.025],wood.darkened(.25),9)
+ for row in rings:
+  var t := float(row)/(rings-1)
+  var taper := pow(sin(PI*lerpf(.15,.94,t)),.72)
+  var level := base.lerp(tip,lerpf(.048,.92,t))
+  for slot in scales:
+   var angle := (slot+.47*row)*TAU/scales
+   var normal := edge*cos(angle)+turn*sin(angle)
+   var wing := axis.cross(normal)*radius*taper*PI/scales*.82
+   var root := level+normal*radius*taper*.58
+   var shoulder := level+normal*radius*taper*.94+axis*length/rings*.62
+   var rim := shoulder+normal*radius*.09+axis*length/rings*.45
+   _rounded_scale(surface,root,shoulder,wing,rim,normal*radius*.079,
+    wood.lightened(.11*sin(row*2.41+slot*3.12)))
+
+static func _rounded_scale(surface: SurfaceTool, base: Vector3, shoulder: Vector3, half_width: Vector3,
+                           rim: Vector3, ridge: Vector3, tone: Color) -> void:
+ var curve := shoulder.lerp(rim,.63)
+ var center := shoulder.lerp(rim,.38)+ridge
+ var outline := PackedVector3Array([base,shoulder-half_width*.84,curve-half_width,
+  rim-half_width*.51,rim+half_width*.51,curve+half_width,shoulder+half_width*.84])
+ for index in outline.size():
+  var color := tone.lightened(.075*cos(index*.88))
+  Forms.triangle(surface,outline[index],outline[(index+1)%outline.size()],center,color)
+
+static func _folded_scale(surface: SurfaceTool, base: Vector3, shoulder: Vector3, half_width: Vector3,
+                          tip: Vector3, ridge: Vector3, color: Color) -> void:
+ var left := shoulder-half_width
+ var right := shoulder+half_width
+ var middle := shoulder+ridge
+ Forms.triangle(surface,base,left,middle,color.darkened(.09))
+ Forms.triangle(surface,base,middle,right,color)
+ Forms.triangle(surface,left,tip,middle,color)
+ Forms.triangle(surface,middle,tip,right,color.lightened(.13))
+
+static func _birch_catkin(surface: SurfaceTool, base: Vector3, axis: Vector3, across: Vector3,
+                          size: float) -> void:
+ var right := axis.cross(across).normalized()
+ var side := right.cross(axis)
+ var length := .032*size
+ var tone := Color("#978651")
+ Forms.tube(surface,[base,base+axis*length*.18,base+axis*length*.82,base+axis*length],
+  [.0016*size,.0040*size,.0041*size,.0012*size],tone.darkened(.26),9)
+ for row in 10:
+  var t := float(row)/9.0
+  var level := base+axis*length*lerpf(.06,.94,t)
+  var radius := .0045*size*pow(sin(PI*lerpf(.15,.88,t)),.34)
+  for slot in 8:
+   var angle := (slot+.48*row)*TAU/8
+   var normal := side*cos(angle)+right*sin(angle)
+   var rib := axis.cross(normal)*radius*.36
+   var root := level+normal*radius*.72
+   var shoulder := level+normal*radius+axis*.0011*size
+   var tip := shoulder+axis*.0018*size+normal*.0005*size
+   _folded_scale(surface,root,shoulder,rib,tip,normal*.0006*size,
+    tone.lightened(.14*sin(row*3.7+slot*2.4)))
+
+static func _samaras(surface: SurfaceTool, anchor: Vector3, forward: Vector3, across: Vector3,
+                     size: float) -> void:
+ var joint := _stalk(surface,anchor,(forward*.013+Vector3.DOWN*.021)*size,.0010)
+ for side: float in [-1.0,1.0]:
+  var base := joint+side*across*.0032*size
+  var wing := (Vector3.DOWN+side*across*.36+forward*.16).normalized()*size
+  var width := (across*side+Vector3.UP*.36).normalized()*size
+  var seed := base+wing*.0046
+  Forms.tube(surface,[joint,base,seed],[.0008,.0007,.0005],STEM,4,1.0,0)
+  Forms.cluster(surface,seed,Vector3(.0033,.0052,.0027)*size,side,Color("#9d8852"),7,4)
+  var waist := base+wing*.010
+  var shoulder := base+wing*.020+width*.0023
+  var tip := base+wing*.025+width*.0043
+  var rib := shoulder+forward*.0014*size
+  var inner := shoulder-width*.0044
+  var outer := shoulder+width*.0035
+  var gold := Color("#b4a46b").lightened(.10*side)
+  Forms.triangle(surface,seed,waist-width*.002,inner,gold.darkened(.11))
+  Forms.triangle(surface,seed,inner,rib,gold)
+  Forms.triangle(surface,seed,rib,outer,gold.lightened(.13))
+  Forms.triangle(surface,inner,tip,rib,gold)
+  Forms.triangle(surface,rib,tip,outer,gold.lightened(.12))
+
+static func _hickory_husk(surface: SurfaceTool, center: Vector3, across: Vector3, radius: float) -> void:
+ var forward := across.cross(Vector3.UP).normalized()
+ for valve in 4:
+  var rings: Array[PackedVector3Array] = []
+  for row in 8:
+   var latitude := lerpf(.04,PI-.04,row/7.0)
+   var ring := PackedVector3Array()
+   for slot in 6:
+    var angle := (valve+slot/5.0)*TAU/4
+    # Recess the boundaries where the four valves split.
+    var fullness := sin(latitude)*(.89+.11*sin(PI*slot/5.0))
+    ring.append(center+(across*cos(angle)+forward*sin(angle))*radius*fullness
+     +Vector3.UP*cos(latitude)*radius*.94)
+   rings.append(ring)
+  for row in range(1,rings.size()):
+   for slot in 5:
+    var tone := Color("#81834d").lightened(.05*sin(valve*2.4+row*.9)).darkened(.16 if slot in [0,4] else 0.0)
+    Forms.triangle(surface,rings[row-1][slot],rings[row][slot],rings[row-1][slot+1],tone)
+    Forms.triangle(surface,rings[row-1][slot+1],rings[row][slot],rings[row][slot+1],tone)
+
+static func _bristled_head(surface: SurfaceTool, center: Vector3, radius: float, tone: Color,
+                          count: int, reach: float) -> void:
+ Forms.cluster(surface,center,Vector3(.88,.91,.88)*radius,.46,tone.darkened(.17),12,8)
+ for index in count:
+  var y := 1.0-2.0*(index+.5)/count
+  var ring := sqrt(1.0-y*y)
+  var angle := index*2.39996
+  var direction := Vector3(ring*cos(angle),y,ring*sin(angle))
+  var side := direction.cross(Vector3.UP).normalized()*radius*.108
+  var foot := center+direction*radius*.78
+  var shoulder := center+direction*radius
+  var tip := shoulder+(direction+Vector3.DOWN*.33)*radius*reach*(1.0+.25*sin(index*3.9))
+  var color := tone.lightened(.17*sin(index*2.1))
+  Forms.triangle(surface,foot-side,foot+side,tip,color)
+  Forms.triangle(surface,foot+side,foot+direction.cross(side),tip,color.darkened(.15))

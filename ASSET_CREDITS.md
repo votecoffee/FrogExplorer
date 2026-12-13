@@ -10,6 +10,9 @@ See LICENSE. Starter models are authored stand-ins, not repackaged scans.
 The tree forms, understory meshes, birch bark pattern, and rock surfaces are
 procedural FrogExplorer artwork. The canopy's species-specific branch-spray
 atlas is original artwork built by `scripts/make_woodland_foliage.py`.
+The same generator exports the broadleaf outlines used for the modeled
+blades on climbable branches. The nearby shoots include stems, petioles,
+compound hickory leaves, and evergreen needles or scales.
 Leaf outlines, twig arrangements, and the four distinct conifer sprays draw on
 [Cornell's Know Your Trees](https://cpb-us-e1.wpmucdn.com/blogs.cornell.edu/dist/d/5957/files/2020/03/Know-Your-Trees-2014.pdf)
 and its [New York conifer identification guide](https://smallfarms.cornell.edu/2019/02/arent-they-all-just-pines-how-to-id-conifer-trees/).
@@ -150,6 +153,10 @@ and the initial forepaw reach in the
 [exercise photographs from Clinician's Brief](https://www.cliniciansbrief.com/article/5-essential-therapeutic-exercises-dogs-osteoarthritis).
 The spacing of the forepaws and the width of the seated hindquarters follow
 [the front view in Peteat's breed guide](https://peteat.co.il/pages/golden-retriever-breed-guide).
+The position of the muzzle, the rear steps into a sit and the lighter
+feathering were compared with a [seated profile](https://sobakovod.club/18413-sobaka-sidit-na-boku-33-foto.html)
+and outdoor portraits from [Goldigger](https://www.goldiggers.com/)
+and [The Happy Puppy Site](https://thehappypuppysite.com/pictures-of-golden-retrievers/).
 The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
 
 The new woodland visitors use authored models or procedural sprites. References

@@ -2,9 +2,12 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert;
 
 uniform bool canopy = false;
+uniform bool attached_leaf = false;
+uniform bool fade_close_atlas = false;
 uniform float wind_strength : hint_range(0.0, 0.25) = 0.14;
 uniform sampler2D crown_leaves : source_color, filter_linear_mipmap, repeat_disable;
 varying float leaf_shimmer;
+varying vec3 foliage_point;
 
 void vertex() {
  vec3 world_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -23,9 +26,15 @@ void vertex() {
    flutter += 0.28 * twist;
    leaf_shimmer = 0.11 * twist * (0.55 + 0.45 * gust);
   }
+ } else if (attached_leaf) {
+  // Here each UV2.y starts at a real petiole or needle base. Leave it fixed.
+  float along = clamp(UV2.y, 0.0, 1.0);
+  anchor = 0.36 * along * along * UV.x;
+  flutter = 0.24 * sin(dot(world_point, vec3(6.1, 3.9, -5.5)) - TIME * 7.7);
  }
  vec3 breeze = wind_strength * anchor * vec3(0.61 * gust + 0.27 * ripple + flutter,
   (0.12 * gust + flutter) * 0.28, 0.42 * gust - 0.19 * ripple);
+ foliage_point = world_point + breeze;
  // Convert from a common world breeze to each plant's rotated and scaled mesh.
  vec3 model_x = MODEL_MATRIX[0].xyz;
  vec3 model_y = MODEL_MATRIX[1].xyz;
@@ -49,6 +58,10 @@ void fragment() {
   }
   tone *= 1.0 + leaf_shimmer;
   coverage = spray.a;
+  if (fade_close_atlas) {
+   // Near the lens, individual blades take the place of broad canopy cards.
+   coverage *= smoothstep(0.54, 1.13, distance(foliage_point, CAMERA_POSITION_WORLD));
+  }
   // Keep individual needles from disappearing as their mask becomes subpixel.
   float texel_span = dot(fwidth(UV), vec2(textureSize(crown_leaves, 0)));
   cutoff = mix(0.39, 0.15, smoothstep(2.0, 8.0, texel_span));
@@ -71,6 +84,9 @@ void fragment() {
   tone *= 0.98 + 0.06 * tip + 0.070 * tissue + 0.028 * fine_grain
    - 0.13 * smoothstep(0.31, 0.50, spread);
   tone *= mix(vec3(1.0), vec3(1.27, 1.22, 1.05), max(0.64 * rib, 0.36 * branches));
+  if (attached_leaf && !FRONT_FACING) {
+   tone *= vec3(1.15, 1.12, 1.22);
+  }
   leaf_detail = 1.0;
  }
  ALBEDO = tone;

@@ -4949,6 +4949,11 @@
           "text": "A long, low body with short legs, a furry tail and dark brown fur. A small white patch is often visible on the chin."
         },
         {
+          "type": "text",
+          "title": "Warning sounds",
+          "text": "Mink can hiss or give a short, sharp squeak when disturbed."
+        },
+        {
           "type": "link",
           "title": "New York State DEC · Mink",
           "url": "https://dec.ny.gov/nature/animals-fish-plants/mink"
@@ -4957,6 +4962,11 @@
           "type": "link",
           "title": "ITIS · Scientific name",
           "url": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=1271751"
+        },
+        {
+          "type": "link",
+          "title": "American Society of Mammalogists · American mink",
+          "url": "https://academic.oup.com/mspecies/article-pdf/doi/10.2307/3504420/8071509/608-1.pdf"
         }
       ]
     },
@@ -5156,6 +5166,11 @@
           "text": "Look for a short tail, spotted coat and pointed ears. Its feet and ear tufts are generally smaller than those of the Canada lynx."
         },
         {
+          "type": "text",
+          "title": "Warning sounds",
+          "text": "Bobcats are usually quiet. They may hiss, growl or spit when threatened or defending territory."
+        },
+        {
           "type": "link",
           "title": "New York State DEC · Bobcat",
           "url": "https://dec.ny.gov/nature/animals-fish-plants/bobcat"
@@ -5164,6 +5179,11 @@
           "type": "link",
           "title": "USFWS · Comparing bobcats and Canada lynx",
           "url": "https://www.fws.gov/species/canada-lynx-lynx-canadensis"
+        },
+        {
+          "type": "link",
+          "title": "San Diego Zoo Wildlife Alliance · Bobcat behavior",
+          "url": "https://ielc.libguides.com/sdzg/factsheets/bobcat/behavior"
         }
       ]
     },
@@ -5190,9 +5210,19 @@
           "text": "Look for long black ear tufts, a cheek ruff, large furry feet and a short tail with a black tip."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "Canada lynx can growl when threatened. Long wails are associated with the breeding season."
+        },
+        {
           "type": "link",
           "title": "USFWS · Canada lynx",
           "url": "https://www.fws.gov/species/canada-lynx-lynx-canadensis"
+        },
+        {
+          "type": "link",
+          "title": "Mammalian Species · Canada lynx",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7149466/"
         }
       ]
     },
@@ -5266,6 +5296,11 @@
           "text": "Look for whisker-like barbels around the mouth and a distinctly forked tail. A bullhead has a much squarer tail."
         },
         {
+          "type": "text",
+          "title": "Fin sounds",
+          "text": "A disturbed channel catfish can make a rapid rasp by moving a pectoral fin spine against its shoulder girdle."
+        },
+        {
           "type": "link",
           "title": "USFWS · Channel catfish",
           "url": "https://www.fws.gov/sites/default/files/documents/channel-catfish.pdf"
@@ -5274,6 +5309,11 @@
           "type": "link",
           "title": "New York State DEC · Freshwater fish identification",
           "url": "https://dec.ny.gov/sites/default/files/2024-03/fishguide.pdf#page=99"
+        },
+        {
+          "type": "link",
+          "title": "Journal of Experimental Biology · Channel catfish fin sounds",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/8873247/"
         }
       ]
     },
@@ -5530,9 +5570,19 @@
           "text": "In white-footed mice, look for large ears, prominent eyes, a white underside and white feet. Field mouse is a common name used for several different small rodents."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "White-footed mice use short, high calls in confrontations. Some of their calls are above the range of human hearing."
+        },
+        {
           "type": "link",
           "title": "Animal Diversity Web · White-footed mouse",
           "url": "https://animaldiversity.org/accounts/Peromyscus_leucopus/"
+        },
+        {
+          "type": "link",
+          "title": "Journal of the Association for Research in Otolaryngology · White-footed mouse hearing and calls",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9613845/"
         }
       ]
     },
@@ -5898,6 +5948,11 @@
           "text": "The upper jaw reaches behind the eye, and many fish show a dark band along the side. A deep notch separates the spiny and soft portions of the dorsal fin."
         },
         {
+          "type": "text",
+          "title": "Surface strikes",
+          "text": "Watch for a sudden splash when a bass lunges at prey close to the surface."
+        },
+        {
           "type": "link",
           "title": "New York State DEC · Freshwater fish identification",
           "url": "https://dec.ny.gov/sites/default/files/2024-03/fishguide.pdf#page=99"
@@ -5906,6 +5961,11 @@
           "type": "link",
           "title": "American Fisheries Society · Updated scientific name",
           "url": "https://newyork.fisheries.org/2024/05/21/names-changes-of-ny-fishes/"
+        },
+        {
+          "type": "link",
+          "title": "California Department of Fish and Wildlife · Black bass",
+          "url": "https://wildlife.ca.gov/Fishing/Inland/Black-Bass"
         }
       ]
     },
@@ -6086,9 +6146,19 @@
           "text": "Look for a rounded back, short legs and stiff quills among the coarse outer hairs. The broad tail is also covered in quills."
         },
         {
+          "type": "text",
+          "title": "Warning sounds",
+          "text": "A threatened porcupine can chatter its teeth. Listen for a rapid string of dry clacks."
+        },
+        {
           "type": "link",
           "title": "National Park Service · Porcupines",
           "url": "https://www.nps.gov/articles/000/fast-facts-porcupines.htm"
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · North American porcupine",
+          "url": "https://www.nps.gov/whsa/learn/nature/porcupine.htm"
         }
       ]
     },
@@ -6205,6 +6275,11 @@
           "text": "An elongated fish with a flattened snout, pale spots on a darker body and a dorsal fin set far back toward the tail."
         },
         {
+          "type": "text",
+          "title": "Ambush",
+          "text": "Pike wait in cover, then close the distance in a short burst. Near the surface, the rush can leave a swirl."
+        },
+        {
           "type": "link",
           "title": "USFWS · Northern pike",
           "url": "https://www.fws.gov/sites/default/files/documents/northern-pike.pdf"
@@ -6213,6 +6288,11 @@
           "type": "link",
           "title": "New York State DEC · Freshwater fish identification",
           "url": "https://dec.ny.gov/sites/default/files/2024-03/fishguide.pdf#page=99"
+        },
+        {
+          "type": "link",
+          "title": "Minnesota DNR · Northern pike",
+          "url": "https://www.dnr.state.mn.us/minnaqua/speciesprofile/northern_pike.html"
         }
       ]
     },
@@ -6304,6 +6384,11 @@
           "type": "text",
           "title": "Identification",
           "text": "An American marten is slender and long-tailed, with rounded ears and usually a cream to orange patch on its throat and chest."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "American martens are usually quiet. Their calls include huffs, chuckles and sharp shouts."
         },
         {
           "type": "link",
@@ -6436,6 +6521,11 @@
           "text": "A pink to reddish stripe often runs along the side. Dark spots extend onto the tail, and a small adipose fin sits behind the dorsal fin."
         },
         {
+          "type": "text",
+          "title": "Surface feeding",
+          "text": "When trout rise to take drifting insects, watch for a small dimple and a ring spreading across the surface."
+        },
+        {
           "type": "link",
           "title": "Oregon Department of Fish and Wildlife · Rainbow trout",
           "url": "https://myodfw.com/fishing/species/rainbow-trout"
@@ -6444,6 +6534,11 @@
           "type": "link",
           "title": "New York State DEC · Freshwater fish guide",
           "url": "https://extapps.dec.ny.gov/docs/fish_marine_pdf/gsfishing.pdf#page=16"
+        },
+        {
+          "type": "link",
+          "title": "Vermont Fish and Wildlife Department · Rainbow trout",
+          "url": "https://www.vtfishandwildlife.com/learn-more/vermont-critters/fish/rainbow-trout"
         }
       ]
     },
@@ -6696,9 +6791,19 @@
           "text": "Look for rows of bony plates, the longer upper lobe of the tail and four barbels under the snout. The mouth opens downward."
         },
         {
+          "type": "text",
+          "title": "Breaching",
+          "text": "Lake sturgeon sometimes leap clear of the surface and make a splash when they re-enter the water."
+        },
+        {
           "type": "link",
           "title": "USFWS · Lake sturgeon",
           "url": "https://www.fws.gov/species/lake-sturgeon-acipenser-fulvescens"
+        },
+        {
+          "type": "link",
+          "title": "Wisconsin DNR · Lake sturgeon habits",
+          "url": "https://dnr.wisconsin.gov/topic/Fishing/sturgeon/LakeSturgeon.html"
         }
       ]
     },
