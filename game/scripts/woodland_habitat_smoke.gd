@@ -216,6 +216,43 @@ func _woodland() -> void:
  _quiet_shore_plover(map)
  _dune_cottonwoods(map)
  _tree_surfaces(map)
+ _close_tree_shoots(map)
+
+func _close_tree_shoots(map: WoodlandWorld) -> void:
+ var modeled_species := {}
+ var all_trees := true
+ var split_from_canopy := true
+ for tree: Dictionary in map.trees:
+  var samples: Array = tree.canopy.filter(func(part: MeshInstance3D) -> bool:
+   return part.name==&"DetailedTreeShoots")
+  if samples.size()!=1:
+   all_trees = false
+   continue
+  var detail: MeshInstance3D = samples[0]
+  var mesh := detail.mesh as ArrayMesh
+  if mesh.get_surface_count()!=2:
+   all_trees = false
+   continue
+  var twig_surface := mesh.surface_get_material(0) as StandardMaterial3D
+  var blade_surface := mesh.surface_get_material(1) as ShaderMaterial
+  modeled_species[tree.species] = true
+  all_trees = all_trees and mesh.surface_get_array_index_len(0)>100
+  all_trees = all_trees and mesh.surface_get_array_index_len(1)>300
+  split_from_canopy = split_from_canopy and detail.visibility_range_end>9.0 and detail.visibility_range_end<14.0
+  split_from_canopy = split_from_canopy and twig_surface.vertex_color_use_as_albedo
+  split_from_canopy = split_from_canopy and blade_surface.get_shader_parameter("attached_leaf")==true
+  split_from_canopy = split_from_canopy and detail.get_child_count()==0
+ var great_oak := map.get_node("GreatOak")
+ var oak_shoots := great_oak.get_node("DetailedTreeShoots") as MeshInstance3D
+ var perch := great_oak.get_node("GreatOakPerch") as MeshInstance3D
+ _check(all_trees and modeled_species.size()>=11 and split_from_canopy,
+  "The climbable trees carry nearby twig and blade meshes that follow the existing camera cutaway")
+ _check(perch.get_child(0) is StaticBody3D and oak_shoots.mesh.get_aabb().end.x>5.9,
+  "Modeled leaf shoots reach the end of Great Oak's climbable perch")
+ _check(map.climbable_canopy_material.get_shader_parameter("fade_close_atlas")==true
+  and map.canopy_material.get_shader_parameter("fade_close_atlas")!=true
+  and (map.trees[0].canopy[0] as MeshInstance3D).material_override==map.climbable_canopy_material,
+  "The canopy cards recede near the camera only on trees with modeled shoots")
 
 func _tree_surfaces(map: WoodlandWorld) -> void:
  var atlas: Texture2D = map.canopy_material.get_shader_parameter("crown_leaves")

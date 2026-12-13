@@ -104,6 +104,9 @@ var bird_perches: Array[Transform3D] = []
 var vegetation: WoodlandVegetation
 var foreground_bark: Material
 var canopy_material: ShaderMaterial
+var climbable_canopy_material: ShaderMaterial
+var twig_material: StandardMaterial3D
+var shoot_material: ShaderMaterial
 var visitors: WoodlandVisitors
 var edge_fauna: WoodlandEdgeFauna
 var shore_gulls: WoodlandShoreGulls
@@ -915,6 +918,14 @@ func _woodland(expansion: WoodlandExpansion) -> void:
  foreground_bark = _wood_material(distant_bark)
  var bark := foreground_bark
  canopy_material = Plants.canopy_material(Plants.crown_texture())
+ climbable_canopy_material = canopy_material.duplicate() as ShaderMaterial
+ climbable_canopy_material.set_shader_parameter("fade_close_atlas",true)
+ twig_material = StandardMaterial3D.new()
+ twig_material.vertex_color_use_as_albedo = true
+ twig_material.roughness = .87
+ shoot_material = Plants.material()
+ shoot_material.set_shader_parameter("attached_leaf",true)
+ shoot_material.set_shader_parameter("wind_strength",.069)
  var roots := {}
  var soil := func(x: float,z: float) -> float: return expansion.terrain_pose(Vector2(x,z)).origin.y
  var shared_bark := _shared_bark()
@@ -963,10 +974,11 @@ func _woodland(expansion: WoodlandExpansion) -> void:
   var crown := Trees.starter_crown(species,h,radius,737+i,TRUNK_TOP_RATIO)
   var forks: MeshInstance3D = mesh_instance(crown[0],species_tubes[species],Vector3.ZERO,Vector3.ONE,tree)
   forks.layers |= POND_REFLECTION_SOURCES
-  var canopy: MeshInstance3D = mesh_instance(crown[1],canopy_material,Vector3.ZERO,Vector3.ONE,tree)
+  var canopy: MeshInstance3D = mesh_instance(crown[1],climbable_canopy_material,Vector3.ZERO,Vector3.ONE,tree)
   canopy.extra_cull_margin = .20
   canopy.layers |= POND_REFLECTION_SOURCES
-  var record={"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":[canopy,forks],"collider":trunk_collider,"species":species}
+  var shoots := _close_tree_shoots(tree,crown[2])
+  var record={"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":[canopy,forks,shoots],"collider":trunk_collider,"species":species}
   if i==1:record.perch=_west_bank_perch(tree,bark)
   if i==UPPER_PERCH_TREE:record.perch=_upper_west_bank_perch(tree,bark)
   if i in [0,2]:
@@ -981,6 +993,17 @@ func _woodland(expansion: WoodlandExpansion) -> void:
   var root_batch: MeshInstance3D = mesh_instance(mesh,_species_wood(species,true,.54),Vector3.ZERO,Vector3.ONE,roots_layer)
   root_batch.name = species
   root_batch.layers |= POND_REFLECTION_SOURCES
+
+func _close_tree_shoots(tree: Node3D, mesh: ArrayMesh) -> MeshInstance3D:
+ mesh.surface_set_material(0,twig_material)
+ mesh.surface_set_material(1,shoot_material)
+ var instance: MeshInstance3D = mesh_instance(mesh,null,Vector3.ZERO,Vector3.ONE,tree)
+ instance.name = "DetailedTreeShoots"
+ instance.visibility_range_end = 11.5
+ instance.visibility_range_end_margin = 1.4
+ instance.extra_cull_margin = .09
+ instance.layers |= POND_REFLECTION_SOURCES
+ return instance
 
 func _tree_soil_height(frame: Transform3D, bed: Callable, x: float, z: float) -> float:
  var at := frame*Vector3(x,0,z)
@@ -1048,10 +1071,11 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
  var collider := _add_solid(stem)
  var limbs := _shared_bark()
  var shoulder := Vector3(1.36,4.5,.10)
+ var perch_tip := Vector3(5.6,5.3,.65)
  _branch(tree,limbs,Vector3(.3,4.20,0),shoulder,.59)
  var record := {"center":base,"basis":Basis.IDENTITY,"radius":RADIUS,"height":HEIGHT-.45,
   "bark_height":HEIGHT,"canopy":[],"collider":collider,"species":Trees.OAK,
-  "perch":_build_branch_perch(tree,limbs,"GreatOakPerch",shoulder,Vector3(5.6,5.3,.65),.52)}
+  "perch":_build_branch_perch(tree,limbs,"GreatOakPerch",shoulder,perch_tip,.52)}
  var roots := Forms.start()
  var bed := func(x: float,z: float) -> float: return expansion.terrain_pose(Vector2(x,z)).origin.y
  var root_layout := Forms.roots(roots,base,RADIUS,8,55827,bed,Color(.69,.70,.51))
@@ -1065,6 +1089,19 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
  mesh_instance(Forms.finish(main_fork,null,true),_species_wood(Trees.OAK,true),Vector3.ZERO,Vector3.ONE,tree)
  var foliage_rng := RandomNumberGenerator.new()
  foliage_rng.seed = 10799
+ var shoot_rng := RandomNumberGenerator.new()
+ shoot_rng.seed = 429813
+ var twig_mesh := Forms.start()
+ var blade_mesh := Forms.start()
+ var oak_leaves: Color = Trees.LEAF_TONES[Trees.OAK]
+ for side: float in [-1.0,1.0]:
+  # Keep the middle of the landing branch open. These twigs grow off its sides.
+  var joint := shoulder.lerp(perch_tip,.80+side*.078)+Vector3(0,.10,side*.17)
+  var middle := joint+Vector3(.27,.18,side*.43)
+  var tip := middle+Vector3(.34,.15,side*.49)
+  Forms.tube(twig_mesh,[joint,middle,tip],[.061,.036,.009],Color("#706142"),7)
+  Trees.Shoots.append(twig_mesh,blade_mesh,middle,Vector3(.12,.14,side*.81),Trees.OAK,oak_leaves,shoot_rng)
+  Trees.Shoots.append(twig_mesh,blade_mesh,tip,tip-middle,Trees.OAK,oak_leaves,shoot_rng)
  for index in 14:
   var a := (index+.61)*2.39996
   var outward := Vector3(cos(a),0,sin(a))
@@ -1085,14 +1122,19 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
    var shape := Vector3(1.80+.28*sin(index*2.3),.96+.36*cos(index),1.5+.24*cos(index*1.9))
    var foliage := Forms.start()
    Trees.leaf_bough(foliage,Vector3.ZERO,shape,foliage_rng,true,Trees.OAK)
-   var crown: MeshInstance3D = mesh_instance(Forms.finish(foliage),canopy_material,end+Vector3.UP*.53,Vector3.ONE,tree)
+   var crown: MeshInstance3D = mesh_instance(Forms.finish(foliage),climbable_canopy_material,end+Vector3.UP*.53,Vector3.ONE,tree)
    crown.extra_cull_margin = .20
    record.canopy.append(crown)
+   if index<5:
+    var contact := fork.lerp(end,.86)
+    Trees.Shoots.append(twig_mesh,blade_mesh,contact,(end-fork).normalized()+sideways*side*.47,
+     Trees.OAK,oak_leaves,shoot_rng)
  var top := Forms.start()
  Trees.leaf_bough(top,Vector3.ZERO,Vector3(2.7,1.4,2.48),foliage_rng,true,Trees.OAK)
- var crown: MeshInstance3D = mesh_instance(Forms.finish(top),canopy_material,Vector3(1.1,18.1,-.75),Vector3.ONE,tree)
+ var crown: MeshInstance3D = mesh_instance(Forms.finish(top),climbable_canopy_material,Vector3(1.1,18.1,-.75),Vector3.ONE,tree)
  crown.extra_cull_margin = .20
  record.canopy.append(crown)
+ record.canopy.append(_close_tree_shoots(tree,Trees.Shoots.finish(twig_mesh,blade_mesh)))
  trees.append(record)
  field_guide.add_plant(Trees.OAK,base,HEIGHT,RADIUS)
 

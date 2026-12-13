@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Forms = preload("res://scripts/woodland_forms.gd")
+const Shoots = preload("res://scripts/woodland_tree_shoots.gd")
 const BARK_SHADER = preload("res://shaders/woodland_bark.gdshader")
 const BIRCH_SHADER = preload("res://shaders/paper_birch.gdshader")
 const OAK := &"WhiteOak"
@@ -172,8 +173,13 @@ static func starter_crown(species: StringName, height: float, radius: float, see
                           trunk_top_ratio: float) -> Array[ArrayMesh]:
  var wood := Forms.start()
  var leaves := Forms.start()
+ var shoot_wood := Forms.start()
+ var shoot_leaves := Forms.start()
  var rng := RandomNumberGenerator.new()
  rng.seed = seed
+ var shoot_rng := RandomNumberGenerator.new()
+ shoot_rng.seed = seed+193747
+ var shoot_tone: Color = LEAF_TONES[species]
  var conifer := species in CONIFERS
  var direction := Vector3(cos(seed),0,sin(seed))
  var crown := Vector3.UP*height
@@ -219,13 +225,20 @@ static func starter_crown(species: StringName, height: float, radius: float, see
   if not woodland_profile.is_empty():
    shape = Vector3(woodland_profile.leaf_pack)*.69
   leaf_bough(leaves,tip,shape,rng,true,species,tip-bend)
+  if branch<7:
+   var turn := side*(.52 if branch%2==0 else -.49)
+   var contact := curved[3].lerp(tip,.80)
+   Shoots.append(shoot_wood,shoot_leaves,contact,(tip-bend).normalized()+turn,species,shoot_tone,shoot_rng)
   if not conifer or tier<2:
    var lateral := (outward+side*rng.randf_range(-1.2,1.2)).normalized()
    var joint := curved[3]
    var twig := joint+lateral*spread*.41+Vector3.UP*(.24 if conifer else .36)
    Forms.tube(wood,[joint,joint.lerp(twig,.64),twig],[radius*.14,.018,.006],Color.WHITE,5)
    leaf_bough(leaves,twig,shape*.63,rng,false,species,twig-joint)
- return [Forms.finish(wood,null,true),Forms.finish(leaves)]
+   if branch<5:
+    Shoots.append(shoot_wood,shoot_leaves,twig,(twig-joint).normalized()-side*.47,
+     species,shoot_tone,shoot_rng)
+ return [Forms.finish(wood,null,true),Forms.finish(leaves),Shoots.finish(shoot_wood,shoot_leaves)]
 
 static func _oak(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
  Forms.tube(wood,[Vector3(0,-.16,0),Vector3(0,.32,0),Vector3(.09,1.85,-.08),Vector3(-.10,3.6,.16),Vector3(.24,5.8,.24),Vector3(.67,7.4,.12)],

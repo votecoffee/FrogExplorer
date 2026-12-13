@@ -4,6 +4,7 @@
 Run from any directory with: python scripts/make_woodland_foliage.py
 """
 
+import json
 from math import cos, pi, sin
 from pathlib import Path
 from random import Random
@@ -51,6 +52,19 @@ LEAF_DIMENSIONS = {
     "tulip": (28, 16), "sycamore": (32, 19), "cottonwood": (23, 14.1),
 }
 PETIOLES = {"maple": .38, "sugar_maple": .39, "tulip": .38, "sycamore": .27, "cottonwood": .51}
+# The close tree shoots use the same outline proportions as the canopy atlas.
+TREE_BLADES = {
+    "oak": ("WhiteOak", .148),
+    "birch": ("PaperBirch", .067),
+    "willow": ("BlackWillow", .103),
+    "maple": ("RedMaple", .097),
+    "sugar_maple": ("SugarMaple", .116),
+    "beech": ("AmericanBeech", .094),
+    "hickory": ("ShagbarkHickory", .105),
+    "tulip": ("TulipTree", .134),
+    "sycamore": ("AmericanSycamore", .154),
+    "cottonwood": ("EasternCottonwood", .108),
+}
 
 
 def gray(value):
@@ -297,6 +311,20 @@ def main():
         atlas.paste(tile, (TILE * (index % COLUMNS) + margin, TILE * (index // COLUMNS) + margin))
     root = Path(__file__).resolve().parents[1]
     atlas.save(root / "game/assets/woodland/branch_sprays.png", optimize=True)
+    profiles = {
+        species: {
+            "length": length,
+            "half_width": round(LEAF_DIMENSIONS[name][1] / LEAF_DIMENSIONS[name][0], 4),
+            "petiole": PETIOLES.get(name, .15),
+            "outline": [[round(along, 4), round(width, 4)] for along, width in OUTLINES[name]],
+        }
+        for name, (species, length) in TREE_BLADES.items()
+    }
+    # Keep each complete outline on a line so changes to the profiles are easy to compare.
+    entries = [f"  {json.dumps(species)}: {json.dumps(profile)}" for species, profile in profiles.items()]
+    (root / "game/data/woodland_tree_blades.json").write_text(
+        "{\n" + ",\n".join(entries) + "\n}\n", encoding="utf-8", newline="\n"
+    )
 
 
 if __name__ == "__main__":

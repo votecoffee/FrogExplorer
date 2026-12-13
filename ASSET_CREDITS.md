@@ -10,6 +10,9 @@ See LICENSE. Starter models are authored stand-ins, not repackaged scans.
 The tree forms, understory meshes, birch bark pattern, and rock surfaces are
 procedural FrogExplorer artwork. The canopy's species-specific branch-spray
 atlas is original artwork built by `scripts/make_woodland_foliage.py`.
+The same generator exports the broadleaf outlines used for the modeled
+blades on climbable branches. The nearby shoots include stems, petioles,
+compound hickory leaves, and evergreen needles or scales.
 Leaf outlines, twig arrangements, and the four distinct conifer sprays draw on
 [Cornell's Know Your Trees](https://cpb-us-e1.wpmucdn.com/blogs.cornell.edu/dist/d/5957/files/2020/03/Know-Your-Trees-2014.pdf)
 and its [New York conifer identification guide](https://smallfarms.cornell.edu/2019/02/arent-they-all-just-pines-how-to-id-conifer-trees/).
