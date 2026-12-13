@@ -67,7 +67,7 @@ summary{font-weight:660;cursor:pointer;padding:6px 0}
 Echo Valley</div><small id="stats"></small></div></header>
 <main>
 <h1>Word families</h1>
-<p class="sub">Try a quick round of reading or cover each word and rebuild it. No timer or score.</p>
+<p class="sub">Read and rebuild words, listen with a helper in Shared play, or try longer words in Family review. No timer or score.</p>
 <div class="filters">
 <label>Browse<select id="chapter"></select></label>
 <label>Pattern<select id="deck"></select></label>
@@ -101,6 +101,7 @@ function button(title,action,primary=false){
 }
 function populate(){
  const available=data.decks.filter(d=>chapter.value==="games"?data.patterns.includes(d.id):
+  chapter.value==="shared"?Boolean(d.prompt):chapter.value==="review"?d.id.startsWith("review-"):
   chapter.value==="all"||d.lessons.some(code=>data.lessons[code]===chapter.value));
  options(deck,available.map(d=>[d.id,d.title]));
  groups();
@@ -119,7 +120,7 @@ function prepare(){
   const heading=document.createElement("h2");heading.textContent=g.label;list.append(heading);
   for(const w of g.words){const entry=document.createElement("span");entry.textContent=w;list.append(entry)}
  }
- update("Choose a group above or start here.",limit+" words",button("Start round",next,true));
+ update(current().prompt||"Choose a group above or start here.",limit+" words",button("Start round",next,true));
 }
 function update(message,value,...buttons){
  tiles.replaceChildren();chosen=[];actions.replaceChildren(...buttons);
@@ -137,7 +138,7 @@ function display(value){
 }
 function next(){
  if(count===limit){
-  phase="end";update("Read the same group again or try a different one.","Round complete",button("Another round",()=>{count=0;next()},true),button("Choose a group",()=>{prepare();group.focus()}));
+  phase="end";update("Try another round or choose a different group.","Round complete",button("Another round",()=>{count=0;next()},true),button("Choose a group",()=>{prepare();group.focus()}));
   return;
  }
  const unused=pool.filter(w=>!recent.has(w));
@@ -148,10 +149,12 @@ function next(){
  if(order.join("")===word)order.push(order.shift());
  showWord();
 }
-const advance=()=>button(count===limit?"Finish round":"Next word",next);
+const advance=(primary=false)=>button(count===limit?"Finish round":"Next word",next,primary);
 function showWord(){
  phase="read";
- update("Read the word. Look for a familiar part.",word,button("Cover and build",build,true),advance());
+ const prompt=current().prompt;
+ if(prompt)update(prompt,word,advance(true),button("Cover and build",build));
+ else update("Read the word. Look for a familiar part.",word,button("Cover and build",build,true),advance());
 }
 function build(){
  phase="build";
@@ -185,7 +188,7 @@ el("reset").onclick=()=>{recent.clear();chapter.value="games";populate();chapter
 el("print").onclick=()=>window.print();
 window.addEventListener("resize",()=>display(face.textContent));
 el("stats").textContent=data.unique.toLocaleString("en-US")+" words · "+data.decks.length+" decks";
-options(chapter,[["games","Game patterns"],...Object.entries(data.chapters),["all","All patterns"]]);
+options(chapter,[["games","Game patterns"],["shared","Shared play"],["review","Family review"],...Object.entries(data.chapters),["all","All patterns"]]);
 chapter.onchange=populate;deck.onchange=groups;group.onchange=prepare;
 populate();
 </script>

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Bank = preload("res://scripts/activities/echo_valley_word_families.gd")
+const SHORTCUTS := {"game": "Game patterns", "shared": "Shared play", "review": "Family review"}
 var panel: Control
 var chapter := ""
 var deck_id := ""
@@ -33,10 +34,11 @@ func show_menu() -> void:
   panel._label(panel.body, "Word families could not be opened. Other course activities are still available.")
   panel.back_button.grab_focus()
   return
- panel._label(panel.body, "Read a word, then cover it and build it from letters. Try up to five words at a time. Practice only.")
- var first := _button("Game patterns", _show_chapter.bind("game"))
- if chapter.is_empty() or chapter == "game":
-  first.grab_focus()
+ panel._label(panel.body, "Read and rebuild words, listen with a helper in Shared play, or try longer words in Family review. Five words per round. Practice only.")
+ for id: String in SHORTCUTS:
+  var shortcut := _button(SHORTCUTS[id], _show_chapter.bind(id))
+  if chapter == id or (chapter.is_empty() and id == "game"):
+   shortcut.grab_focus()
  for entry: Dictionary in panel.journal.course.catalog.chapters:
   var button := _button(entry.name, _show_chapter.bind(entry.id))
   if entry.id == chapter:
@@ -45,7 +47,7 @@ func show_menu() -> void:
 func _show_chapter(id: String) -> void:
  chapter = id
  var catalog = panel.journal.course.catalog
- var title := "Game patterns"
+ var title: String = SHORTCUTS.get(id, "")
  for entry: Dictionary in catalog.chapters:
   if entry.id == chapter:
    title = entry.name
@@ -58,6 +60,10 @@ func _show_chapter(id: String) -> void:
     if deck.id == lesson.id:
      include = true
      break
+  elif chapter == "shared":
+   include = deck.has("prompt")
+  elif chapter == "review":
+   include = deck.id.begins_with("review-")
   else:
    for code: String in deck.lessons:
     if catalog.lessons.get(code, {}).get("chapter") == chapter:
@@ -79,7 +85,7 @@ func _show_groups(id: String) -> void:
  word = ""
  var deck: Dictionary = _bank().decks[id]
  _begin("groups", deck.title, "Patterns")
- panel._label(panel.body, "Pick one group or mix the whole set. Words you have seen most recently come back last.")
+ panel._label(panel.body, deck.get("prompt", "Pick one group or mix the whole set. Words you have seen most recently come back last."))
  var selected := _button("Mix all %d words" % deck.pool.size(), _start.bind(-1))
  if deck.groups.size() > 1:
   for i in deck.groups.size():
@@ -121,11 +127,17 @@ func _header(mode: String) -> void:
 
 func _show_word() -> void:
  _header("read")
- panel._label(panel.body, "Read the word. Look for a familiar part.")
+ var deck: Dictionary = _bank().decks[deck_id]
+ panel._label(panel.body, deck.get("prompt", "Read the word. Look for a familiar part."))
  var display: Label = panel._label(panel.body, word, 43, Color("#b2efd0"))
  display.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
- _button("Cover and build", _build).grab_focus()
- _button("Finish round" if number == total else "Next word", _next)
+ var next_label := "Finish round" if number == total else "Next word"
+ if deck.has("prompt"):
+  _button(next_label, _next).grab_focus()
+  _button("Cover and build", _build)
+ else:
+  _button("Cover and build", _build).grab_focus()
+  _button(next_label, _next)
 
 func _build() -> void:
  _header("build")

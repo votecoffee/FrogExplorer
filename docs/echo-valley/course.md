@@ -1,6 +1,6 @@
 # Echo Valley phonics fieldbook
 
-**For repeated practice**, open **Word Study Course → Word families · read and build** in the game. The [practice guide](word-families.md) covers 112 decks, 366 groups and a printable browser companion. Choose a group for a short visit or mix the whole deck. See the [New York and Common Core comparison](grade-standards.md) for grade expectations, specific examples and next observations.
+**For repeated practice**, open **Word Study Course → Word families · read and build** in the game. The [practice guide](word-families.md) covers 143 decks, 1,661 groups and a printable browser companion. Try Shared play for listening with a helper or Family review for longer words and endings. Choose a group for a short visit or mix the whole deck. See the [New York and Common Core comparison](grade-standards.md) for grade expectations, specific examples and next observations.
 
 **For alternating vowels and r**, choose **Focused checks → Alternating vowels and r**. The [nine-lesson guide](focused-checks.md#alternating-vowels-and-r) covers oi and oy, ou and ow, short e in ea, ar, er, ir and the air, are and ear families. Try *bow*, *read* and *perfect* in complete sentences. Keep meaning, pronunciation and spelling separate. F084 adds an optional spelling with the same base before a different family.
 

@@ -15,6 +15,8 @@ GAME = GAME_DATA.parent
 RESERVED = ("break", "great", "steak")
 WORD = re.compile("[a-z]+(?:'[a-z]+|'$)?")
 ID = re.compile("[a-z][a-z0-9-]*")
+SHARED = {"first-sounds", "last-sounds", "clap", "rhyming"}
+ROUND_SIZE = 5
 
 
 def protected_words():
@@ -87,17 +89,35 @@ def validate(bank):
     patterns = [x["id"] for x in read_json(GAME / "echo_valley_lessons.json")["lessons"]]
     ensure([d["id"] for d in bank["decks"][:len(patterns)]] == patterns, "Game pattern links")
     seen, lessons, counts = Counter(), set(), {}
+    lesson_chapters = {lesson["id"]: lesson["chapter"] for lesson in content["lessons"]}
+    chapter_words = {chapter["id"]: set() for chapter in content["chapters"]}
+    shared, review = set(), set()
+    review_groups = 0
     groups = 0
     for deck in bank["decks"]:
         key = deck["id"]
         ensure(ID.fullmatch(key) and key not in counts and deck["title"].strip(), "Deck " + key)
         ensure(deck["lessons"] and len(set(deck["lessons"])) == len(deck["lessons"]), key + " lesson IDs")
+        ensure(all(code in lesson_chapters for code in deck["lessons"]), key + " unknown lesson")
+        if key in SHARED:
+            ensure(deck["lessons"] == ["F001"] and isinstance(deck.get("prompt"), str)
+                   and deck["prompt"].strip(), key + " helper prompt")
+        else:
+            ensure("prompt" not in deck, key + " unexpected helper prompt")
         lessons.update(deck["lessons"])
         labels, pool = set(), set()
         for group in deck["groups"]:
             groups += 1
             label, words = group["label"], group["words"]
-            ensure(label.strip() and label not in labels and len(words) >= 3, key + " group " + label)
+            ensure(label and label == label.strip() and label not in labels and len(words) >= ROUND_SIZE,
+                   key + " group " + label)
+            if key.startswith("review-"):
+                ensure(re.fullmatch("Build from -[a-z]+", label) and len(words) >= 2 * ROUND_SIZE,
+                       key + " review group " + label)
+                ending = label.split("-")[1]
+                ensure(all(re.search(ending + r"(?:s|es|ed|ing)?$", w) for w in words),
+                       key + " review ending " + label)
+                review_groups += 1
             labels.add(label)
             for word in words:
                 loc = f"{key} / {label} / {word}"
@@ -112,11 +132,20 @@ def validate(bank):
                     ensure(word.startswith(label[:-1]), "Beginning " + loc)
                 pool.add(word)
                 seen[word] += 1
-        ensure(len(pool) >= 25, key + " needs five rounds")
+        ensure(len(pool) >= 10 * ROUND_SIZE, key + " needs ten rounds")
+        if key in SHARED:
+            shared.update(pool)
+        if key.startswith("review-"):
+            review.update(pool)
+        for chapter in {lesson_chapters[code] for code in deck["lessons"]}:
+            chapter_words[chapter].update(pool)
         counts[key] = len(pool)
+    ensure(SHARED.issubset(counts), "Missing shared play deck")
     ensure(lessons == {x["id"] for x in content["lessons"]} - {"F077"}, "Coverage or reserved lesson changed")
     return {"decks": len(counts), "groups": groups, "unique": len(seen), "entries": sum(seen.values()),
             "protected": len(blocked), "lessons": len(lessons), "game_patterns": {k: counts[k] for k in patterns},
+            "shared_unique": len(shared), "review_unique": len(review), "review_groups": review_groups,
+            "chapter_unique": {key: len(words) for key, words in chapter_words.items()},
             "deck_sizes": counts}
 
 

@@ -16,7 +16,7 @@ class GradeStandardsTests(unittest.TestCase):
 
     def test_examples_are_illustrations_with_sources(self):
         self.assertEqual(self.report["summary"], {
-            "rows": 32, "examples": 93, "bank": 3198, "recurring": 117,
+            "rows": 32, "examples": 93, "bank": 10258, "recurring": 117,
             "Practice": 58, "Protected": 35, "Other": 0,
         })
         self.assertEqual({r["grade"] for r in self.report["rows"]}, set(review.GRADES))

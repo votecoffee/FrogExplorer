@@ -38,7 +38,7 @@ func _cycles(bank: Families) -> void:
     return
    if index >= 0:
     groups += 1
- check(groups == 366 and turns == 8182, "Every deck and group cycles through its entire pool")
+ check(groups == 1661 and turns == 37086, "Every deck and group cycles through its entire pool")
  bank.restore(["bogus", 7, "mat", "sat", "mat"])
  check(bank.recent == ["mat", "sat"] and bank.draw_word("invalid", -1) == "", "Ignore stale words and unknown groups")
  check(bank.draw_word("short-a", 999) == "" and bank.recent.size() == 2, "Bad group leaves history alone")
@@ -55,7 +55,7 @@ func run() -> void:
   quit(2)
   return
  var bank := Families.new()
- check(bank.load_bank() and bank.decks.size() == 112, "The practice bank is available")
+ check(bank.load_bank() and bank.decks.size() == 143, "The practice bank is available")
  _cycles(bank)
  var panel := FamilyPanel.new()
  root.add_child(panel)
@@ -107,6 +107,25 @@ func run() -> void:
  check(state.word_families.recent.size() == 6, "Another round continues the queue")
  await key(KEY_ESCAPE)
  check(panel.mode == "course_family_groups", "Escape returns to the selected pattern")
+ panel.course_view.back()
+ panel.course_view.back()
+ click(panel, "Shared play")
+ check(panel.body.get_child_count() == 4, "All four helper activities are available")
+ click(panel, "Shared play · first sounds")
+ click(panel, "Start with m")
+ check(panel.body.get_child(0).text == bank.decks["first-sounds"].prompt, "Show the helper's sound prompt")
+ var spoken: String = families.word
+ await pad(JOY_BUTTON_A)
+ check(panel.mode == "course_family_read" and families.word != spoken, "Shared play advances without requiring tiles")
+ click(panel, "Cover and build")
+ check(panel.mode == "course_family_build", "Building remains optional in shared play")
+ for i in 4:
+  panel.course_view.back()
+ click(panel, "Family review")
+ check(panel.body.get_child_count() == 6, "Five short vowels and long vowels are available for review")
+ click(panel, "Short a · family review")
+ click(panel, "Build from -at")
+ check(families.word in bank.pool_for("review-a", 0) and families.total == 5, "Review a longer family in five-word rounds")
  var saved := Journal.new()
  saved.load_from(fixture)
  check(saved.course.word_families.recent == state.word_families.recent, "The rotation survives a disk reload")
