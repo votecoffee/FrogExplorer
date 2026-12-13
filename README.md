@@ -351,7 +351,12 @@ splits around the larger stones, and curls behind them.
 The [Woodland roadmap](docs/WOODLAND_ROADMAP.md) tracks scenery
 work and describes how to install the optional hollow trunk.
 
-Past the Great Oak, follow the sign for **Marsh & Maple Swamp**. The spur
+In Woodland Pond, press **U** or open the minimap. Choose **Woodland Marsh**,
+**Dense Reed Bed**, or **Maple Swamp** to jump directly there. Use **Tab** on a
+keyboard or **LB/RB** on a controller to select a wetland, then **Enter/A** to
+jump. The reed-bed stop lands on the trail overlooking the cattails.
+
+On foot, follow the **Marsh & Maple Swamp** sign past the Great Oak. The spur
 opens onto a freshwater marsh with a dense cattail and bulrush bed,
 marsh marigolds, and black willows rooted in shallow water. Black chokeberry
 thickets on the upper bank carry glossy leaves and clusters of dark fruit.

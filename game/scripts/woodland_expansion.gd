@@ -230,7 +230,7 @@ func _ready() -> void:
  _add_sign(Vector2(22.5, -8.2), "Great Oak  •  Woodland Lake\nFollow the shore trail  →")
  _regional_landmarks()
  _add_sign(Vector2(28.92,-13.43), "Marsh & Maple Swamp\nFollow the narrow trail")
- _add_sign(Vector2(27.94,-22.13), "Woodland Marsh\nMaple Swamp  •  Beyond the reeds")
+ _add_sign(Vector2(27.94,-22.13), "Woodland Marsh\nDense Reed Bed • Maple Swamp beyond")
  _add_sign(Vector2(18.10,-37.62), "Sphagnum Bog\nJust over the low rise")
  lake_wildlife = LakeWildlife.new()
  lake_wildlife.name = "LakeWildlife"

@@ -64,6 +64,71 @@ func _visit(id: String) -> bool:
 func _at(slot: Node3D) -> Vector2:
  return Vector2(slot.pilot.position.x, slot.pilot.position.z)
 
+func _pad(button: JoyButton) -> void:
+ var event := InputEventJoypadButton.new()
+ event.device = game.controls.device
+ event.button_index = button
+ event.pressed = true
+ root.push_input(event)
+ await process_frame
+
+func _check_wetland_stops() -> void:
+ const Wetlands = WoodlandWorld.WoodlandWetlands
+ var map = game.place_map
+ var world: WoodlandWorld = game.woodland
+ var wetland_nodes := world.get_node("WoodlandExpansion/WoodlandWetlands")
+ var beds: Dictionary = wetland_nodes.planting_layout()[&"DenseReedBed"]
+ var names := ["Woodland Marsh", "Dense Reed Bed", "Maple Swamp"]
+ await _key(KEY_U)
+ _check(map.wetland_row.is_visible_in_tree() and map.wetland_buttons.size() == names.size(),
+  "The Woodland map offers three wetland jump buttons")
+ if not map.wetland_row.is_visible_in_tree():return
+ for index in names.size():
+  _check(map.wetland_buttons[index].text == names[index], "The map names " + names[index])
+
+ await _click(map.wetland_buttons[0], map.wetland_buttons[0].size * .5)
+ await _wait_for_jump()
+ _check(not map.visible and _at(game).distance_to(Wetlands.MARSH) < .8
+  and world.wildlife_habitats.region_at(_at(game)) == &"woodland_marsh",
+  "Clicking Woodland Marsh lands in the open marsh")
+
+ await _key(KEY_U)
+ await _key(KEY_TAB)
+ await _key(KEY_TAB)
+ _check(map.wetland_buttons[1].button_pressed and map.target.distance_to(Wetlands.REED_LOOKOUT) < .01,
+  "Tab selects the named reed-bed stop and aims the map")
+ await _key(KEY_ENTER)
+ await _wait_for_jump()
+ for frame in 8:
+  await process_frame
+ var toward_reeds := Wetlands.REED_BED - _at(game)
+ _check(not map.visible and _at(game).distance_to(Wetlands.REED_LOOKOUT) < .55
+  and not is_finite(world.water_level_at(_at(game).x, _at(game).y))
+  and absf(angle_difference(game.pilot.heading, atan2(toward_reeds.x,toward_reeds.y))) < .04,
+  "The reed-bed jump lands on the dry overlook facing the reeds")
+ var in_view := 0
+ var stem_count := 0
+ for species: StringName in beds:
+  for stem: Transform3D in beds[species]:
+   stem_count += 1
+   if game.camera_rig.is_position_in_frustum(wetland_nodes.to_global(stem.origin) + Vector3.UP * .45):
+    in_view += 1
+ _check(stem_count >= 49 and in_view >= 30,
+  "The overhead camera frames %d of %d reed plants from the overlook" % [in_view, stem_count])
+
+ await _key(KEY_U)
+ await _pad(JOY_BUTTON_LEFT_SHOULDER)
+ _check(map.wetland_buttons[2].button_pressed and map.target.distance_to(Wetlands.SWAMP) < .01,
+  "The left bumper selects the last waypoint from the start")
+ await _pad(JOY_BUTTON_RIGHT_SHOULDER)
+ _check(map.wetland_buttons[0].button_pressed, "The right bumper wraps to the first wetland")
+ await _pad(JOY_BUTTON_LEFT_SHOULDER)
+ await _pad(JOY_BUTTON_A)
+ await _wait_for_jump()
+ _check(not map.visible and _at(game).distance_to(Wetlands.SWAMP) < .8
+  and world.wildlife_habitats.region_at(_at(game)) == &"maple_swamp",
+  "The gamepad jumps directly to Maple Swamp")
+
 func _run() -> void:
  game = load("res://main.tscn").instantiate()
  root.add_child(game)
@@ -115,9 +180,12 @@ func _run() -> void:
  _check(not map.visible and _at(game).length() < .75 and game.pilot.mode == "SWIM",
   "A jump to the pond lands at the water surface and enters swimming")
 
+ await _check_wetland_stops()
+
  if await _visit("echo_valley"):
   await _key(KEY_U)
-  _check(map.large_map.landmarks.is_empty(),"Woodland labels are cleared on other destination maps")
+  _check(map.large_map.landmarks.is_empty() and not map.wetland_row.visible,
+   "Woodland labels and wetland stops are cleared on other destination maps")
   var cup := Vector2(Lookout.CUP_POSITION.x, Lookout.CUP_POSITION.z)
   await _click_spot(cup)
   await physics_frame

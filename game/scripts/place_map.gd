@@ -1,15 +1,21 @@
 extends CanvasLayer
 
 const View = preload("res://scripts/place_map_view.gd")
+const Wetlands = WoodlandWorld.WoodlandWetlands
 const MAP_KEY := KEY_U
 const CAPTURE_SIZE := 704
 const LOAD_TIMEOUT := 60000
 const WOODLAND_WATER_LABELS := {
  Vector2.ZERO:"Vernal Pond",
  WoodlandWorld.WoodlandExpansion.LAKE_CENTER:"Woodland Lake",
- Vector2(27.94,-22.13):"Marsh, reeds & Maple Swamp",
+ Wetlands.CHANNEL:"Woodland Wetlands",
  Vector2(154,-92):"Lake Ontario",
 }
+const WETLAND_STOPS := [
+ {"name":"Woodland Marsh", "landing":Wetlands.MARSH, "look":Wetlands.CHANNEL},
+ {"name":"Dense Reed Bed", "landing":Wetlands.REED_LOOKOUT, "look":Wetlands.REED_BED},
+ {"name":"Maple Swamp", "landing":Wetlands.SWAMP, "look":Vector2(14.66,-33.83)},
+]
 const DIRECTIONS := {
  KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN
 }
@@ -30,6 +36,9 @@ var target := Vector2.ZERO
 var panel: PanelContainer
 var title: Label
 var instructions: Label
+var wetland_row: HBoxContainer
+var wetland_buttons: Array[Button] = []
+var wetland_index := -1
 var capture_view: SubViewport
 var capture_camera: Camera3D
 var capture_token := 0
@@ -69,6 +78,20 @@ func _build_popup() -> void:
  back.focus_mode = Control.FOCUS_NONE
  back.pressed.connect(close)
  header.add_child(back)
+ wetland_row = HBoxContainer.new()
+ wetland_row.hide()
+ layout.add_child(wetland_row)
+ for index in WETLAND_STOPS.size():
+  var button := Button.new()
+  button.text = WETLAND_STOPS[index].name
+  button.focus_mode = Control.FOCUS_NONE
+  button.toggle_mode = true
+  button.custom_minimum_size.y = 34
+  button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+  button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+  button.pressed.connect(_visit_wetland.bind(index))
+  wetland_row.add_child(button)
+  wetland_buttons.append(button)
  large_map = View.new()
  large_map.name = "DestinationMap"
  large_map.expanded = true
@@ -162,7 +185,8 @@ func _build_capture() -> void:
 
 func _select_world() -> void:
  world = game.woodland
- large_map.set_landmarks(WOODLAND_WATER_LABELS if game.travel.current_id=="home_woodland_pond" else {})
+ wetland_row.visible = game.travel.current_id == "home_woodland_pond"
+ large_map.set_landmarks(WOODLAND_WATER_LABELS if wetland_row.visible else {})
  scenery = null
  if capture_view == null:
   scenery = _fallback_map()
@@ -245,7 +269,9 @@ func open(slot: Node3D) -> void:
  _aim(_actor_point(slot))
  instructions.text = _restriction()
  if instructions.text.is_empty():
-  instructions.text = "Click a spot to jump there. Arrows or D-pad to aim · Enter or A to jump"
+  instructions.text = "Click the map to jump. Arrows or D-pad to aim · Enter or A to jump"
+  if wetland_row.visible:
+   instructions.text += "\nClick a wetland to visit · Tab or LB/RB to select one"
  show()
  if capture_view != null:
   _capture()
@@ -275,10 +301,29 @@ func _restriction() -> String:
   return "Finish or leave the activity before jumping."
  return ""
 
-func _aim(next: Vector2) -> void:
+func _aim(next: Vector2, stop := -1) -> void:
+ wetland_index = stop
+ for index in wetland_buttons.size():
+  wetland_buttons[index].set_pressed_no_signal(index == stop)
  var interior := world.travel_bounds.grow(-.001)
  target = next.clamp(interior.position, interior.end)
  large_map.set_target(target)
+
+func _cycle_wetlands(direction: int) -> void:
+ if pending or not wetland_row.visible:
+  return
+ var index := wetland_index + direction
+ if wetland_index < 0:
+  index = 0 if direction > 0 else WETLAND_STOPS.size() - 1
+ index = posmod(index, WETLAND_STOPS.size())
+ _aim(WETLAND_STOPS[index].landing, index)
+
+func _visit_wetland(index: int) -> void:
+ if pending or not wetland_row.visible:
+  wetland_buttons[index].set_pressed_no_signal(index == wetland_index)
+  return
+ _aim(WETLAND_STOPS[index].landing, index)
+ _jump(target)
 
 func _move_target(direction: Vector2) -> void:
  if pending:
@@ -299,6 +344,9 @@ func _input(event: InputEvent) -> void:
    return
   match event.physical_keycode:
    KEY_ESCAPE: close()
+   KEY_TAB:
+    if not event.echo and is_instance_valid(owner_slot) and owner_slot.controls.keyboard_enabled:
+     _cycle_wetlands(-1 if event.shift_pressed else 1)
    KEY_ENTER, KEY_KP_ENTER:
     if not event.echo and is_instance_valid(owner_slot) and owner_slot.controls.keyboard_enabled:
      _jump(target)
@@ -311,6 +359,8 @@ func _input(event: InputEvent) -> void:
    close()
   elif event.button_index == JOY_BUTTON_A:
    _jump(target)
+  elif event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+   _cycle_wetlands(-1 if event.button_index == JOY_BUTTON_LEFT_SHOULDER else 1)
   elif PAD_DIRECTIONS.has(event.button_index):
    _move_target(PAD_DIRECTIONS[event.button_index])
   get_viewport().set_input_as_handled()
@@ -373,6 +423,9 @@ func _jump(point: Vector2) -> void:
   pending = false
   return
  var heading: float = pilot.heading
+ if wetland_index >= 0:
+  var facing: Vector2 = WETLAND_STOPS[wetland_index].look - Vector2(spot.position.x, spot.position.z)
+  heading = atan2(facing.x, facing.y)
  owner_slot.rides.clear_for_travel()
  pilot.reset_position(spot.position)
  pilot.heading = heading
