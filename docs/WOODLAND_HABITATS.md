@@ -8,7 +8,11 @@ and a cottontail stays on dry footing. Birds and amphibians with authored dives
 or shore transitions retain those phases.
 
 The shipped [habitat map](../game/data/woodland_habitats.json) marks the
-starting pond marsh and meadow and the Woodland Lake shoreline and basin.
+Vernal Pond, the adjacent meadow, and Woodland Lake's basin and shore. The frog
+starts on the Vernal Pond's south bank. A dry, wooded rise separates the small
+spring-filled basin from the trail to Woodland Lake. The pool has a leaf-lined
+bed and quiet, tea-colored water.
+[NYSDEC woodland pool wildlife guide](https://extapps.dec.ny.gov/docs/remediation_hudson_pdf/hrepwpwid.pdf)
 Woodland Creek uses the generated channel and banks for its boundary, with
 the inlet assigned to the lake. The northwest ridge, the sand barrier,
 the sheltered bay, and the open Lake Ontario edge use the landform generator
@@ -74,7 +78,7 @@ muffles both layers.
 | --- | --- |
 | Hardwood Forest and Dune Woodland | Leaf rustle |
 | Pond Meadow and Backshore Meadow | Cricket trills |
-| Pond Marsh, Woodland Lake and Barrier Bay | Quiet water and occasional plips |
+| Vernal Pond, Woodland Lake and Barrier Bay | Quiet water and occasional plips |
 | Woodland Creek | Running water and burbles |
 | Adirondack Spruce–Fir Forest and Adirondack Ledges | Gusts over exposed rock |
 | Barrier Beach, Quiet Shore and Lake Ontario Shore | Breaking and retreating waves |

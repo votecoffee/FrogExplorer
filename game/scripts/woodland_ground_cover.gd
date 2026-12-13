@@ -57,6 +57,8 @@ func _ready() -> void:
  detail.name = "ForestFloorDetails"
  add_child(detail)
  _stranded_leaves(detail)
+ if pond_shoreline_at.is_valid():
+  _vernal_pool_litter(detail)
  rng.seed = 119320
  _tree_fall(detail)
  _fallen_fragments(detail)
@@ -235,6 +237,29 @@ func _stranded_leaves(detail: Node3D) -> void:
   wrack_sites[label] = deposits
   _batch(label,mesh,material,deposits,shades)
  _creek_wrack(detail,mesh,material)
+
+func _vernal_pool_litter(detail: Node3D) -> void:
+ var material := _material(Color.WHITE)
+ material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ var leaves := RandomNumberGenerator.new()
+ leaves.seed = 674259
+ for species: StringName in [Trees.OAK,Trees.SUGAR_MAPLE]:
+  var placements: Array[Transform3D] = []
+  var tones := PackedColorArray()
+  for sector in 18:
+   var bank: Vector2 = pond_shoreline_at.call((sector+leaves.randf_range(-.34,.34))*TAU/18.0)
+   var tangent := bank.normalized().orthogonal()
+   for index in 22:
+    var at := bank*leaves.randf_range(.72,1.12)+tangent*leaves.randfn(0.0,.21)
+    var contact: Transform3D = surface_at.call(at)
+    if contact.origin.y<-.53 or contact.origin.y>.13:
+     continue
+    var axes := Vector3(.88,.48,1.0)*leaves.randf_range(.051,.117)
+    var turn := Basis(Vector3.UP,leaves.randf_range(0.0,TAU))
+    placements.append(Transform3D((contact.basis*turn).scaled_local(axes),contact.origin+contact.basis.y*.004))
+    var tone := Color("#493a2d").lerp(Color("#8a704c"),leaves.randf())
+    tones.append(tone.darkened(.20*(1.0-smoothstep(-.25,.07,contact.origin.y))))
+  _batch(StringName("VernalLitter%s" % species),_litter_mesh(species),material,placements,tones,detail)
 
 func _creek_wrack(detail: Node3D, mesh: Mesh, material: Material) -> void:
  var deposits: Array[Transform3D] = []

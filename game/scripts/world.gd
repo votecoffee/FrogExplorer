@@ -3,6 +3,7 @@ extends Node3D
 
 const WATER = 0.0
 const POND = Vector2(3.45,2.7)
+const POND_START := Vector2(.54,2.84)
 const TERRAIN_HALF_EXTENT := 18.0
 const FLOOR_REGION_SIZE := 192
 const FLOOR_TEXTURES := {
@@ -79,7 +80,7 @@ var lily_fly_pad:MeshInstance3D
 var stone_mesh: Mesh
 var materials = {}
 var staging=false
-var spawn_point=Vector3(2.8,.2,3.5)
+var spawn_point=Vector3(POND_START.x,.2,POND_START.y)
 var spawn_heading=PI
 var recovery_points:Array[Vector3]=[]
 var travel_bounds=Rect2(-10.5,-10.5,21,21)
@@ -167,13 +168,19 @@ func ground_height(x: float,z: float):
  if edge >= TERRAIN_HALF_EXTENT:
   return WoodlandExpansion.height_at(x,z)
  var r = pond_radius(x,z)
- var land = 0.13+0.065*sin(x*0.8)*cos(z*0.7)+0.025*sin(x*2+z)+.65*smoothstep(7.5,16.0,Vector2(x,z).length())
+ var point := Vector2(x,z)
+ var land = 0.13+0.065*sin(x*0.8)*cos(z*0.7)+0.025*sin(x*2+z)+.65*smoothstep(7.5,16.0,point.length())
+ # An uneven dry rise frames the basin on the lake side, with a lower grade along the footpath.
+ var rim := ((point-Vector2(9.3,-4.7))/Vector2(5.7,5.5)).length_squared()
+ if rim<1.0:
+  var trail := WoodlandExpansion.trail_distance(point)
+  land += 1.35*(1.0-smoothstep(0.0,1.0,rim))*smoothstep(4.6,7.0,point.length())*lerpf(.34,1.0,smoothstep(.64,2.8,trail))
  var bed = -1.18*(1-smoothstep(0.18,1.0,r))+0.10*smoothstep(0.88,1.15,r)
  var height=lerpf(bed,land,smoothstep(1.0,1.28,r))
- var swale := WoodlandVegetation.swale_weight(Vector2(x,z))
+ var swale := WoodlandVegetation.swale_weight(point)
  height = lerpf(height,minf(height,.040),swale)
  if height < -WEST_SHELF_DEPTH:
-  var offset=Vector2(x,z)-WEST_SHELF_CENTER
+  var offset=point-WEST_SHELF_CENTER
   var blend=1.0-smoothstep(.48,1.0,(offset/WEST_SHELF_RADII).length())
   # The shelf slopes down into the pond at its inner edge.
   var shelf=-WEST_SHELF_DEPTH-.45*maxf(0.0,offset.x-.35)
@@ -215,7 +222,8 @@ func _ready():
  fungi.name = "WoodlandFungi"
  fungi.field_guide = field_guide
  add_child(fungi)
- spawn_point=Vector3(2.8,ground_height(2.8,3.5)+.04,3.5)
+ spawn_point=Vector3(POND_START.x,ground_height(POND_START.x,POND_START.y)+.04,POND_START.y)
+ spawn_heading=atan2(-POND_START.x,-POND_START.y)
  for p in [Vector2(0,5),Vector2(-2,4),Vector2(4.5,0),Vector2(0,0)]:recovery_points.append(Vector3(p.x,ground_height(p.x,p.y),p.y))
  rng.seed=7102026
  _lighting()
@@ -547,6 +555,9 @@ func _pond(terrain_at: Callable):
  pond_material.set_shader_parameter("bed_depth", _pond_depth_texture())
  pond_material.set_shader_parameter("pond_half_extent", POND)
  pond_material.set_shader_parameter("depth_range", POND_DEPTH_RANGE)
+ pond_material.set_shader_parameter("wind_strength",.32)
+ pond_material.set_shader_parameter("shallow_color",Color(.30,.27,.18))
+ pond_material.set_shader_parameter("deep_color",Color(.13,.18,.16))
  var surface: MeshInstance3D = mesh_instance(st.commit(),pond_material,Vector3.ZERO)
  surface.name = "PondSurface"
  surface.layers |= POND_REFLECTION_WATER

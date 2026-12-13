@@ -327,6 +327,16 @@ func _forest() -> void:
      _tree_roots(roots,species,batches[species])
  _mountain_groves(grove,detailed_meshes,simple_meshes,roots)
  _dune_cottonwoods(trailside,detailed_meshes[Trees.COTTONWOOD],roots)
+ var pond_woodland := Node3D.new()
+ pond_woodland.name = "VernalPondWoodland"
+ grove.add_child(pond_woodland)
+ var forest_seed := rng.state
+ _add_specimens(pond_woodland,detailed_meshes,{
+  Trees.HEMLOCK:[Vector2(4.6,-7.3),Vector2(8.4,-6.2),Vector2(10.5,-.4)],
+  Trees.BEECH:[Vector2(7.1,-8.7),Vector2(11.7,-6.5)],
+  Trees.SUGAR_MAPLE:[Vector2(.7,-9.9),Vector2(5.8,-5.7)],
+ },roots)
+ rng.state = forest_seed
  var rooted := Node3D.new()
  rooted.name = "ForestSurfaceRoots"
  add_child(rooted)

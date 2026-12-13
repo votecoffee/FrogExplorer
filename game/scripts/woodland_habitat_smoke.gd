@@ -105,6 +105,7 @@ func _pond_meadow(map: WoodlandWorld) -> void:
 
 func _woodland() -> void:
  var map: WoodlandWorld = game.woodland
+ _vernal_start(map)
  _pond_meadow(map)
  _regional_landscapes(map)
  const Creek = WoodlandWorld.WoodlandCreek
@@ -299,6 +300,29 @@ func _wetland_seed_heads(map: WoodlandWorld) -> void:
   for base in pollen_bases:
    touching = touching or tip.distance_squared_to(base)<.004*.004
  _check(touching,"Broadleaf cattail's pollen spike directly adjoins the seed-bearing spike")
+
+func _vernal_start(map: WoodlandWorld) -> void:
+ var start: Vector3 = game.pilot.position
+ var bank := Vector2(start.x,start.z)
+ var forward: Vector3 = game.pilot.forward()
+ var faces_water := Vector2(forward.x,forward.z).dot(-bank.normalized())>.99
+ _check(bank.distance_to(WoodlandWorld.POND_START)<.10 and faces_water
+  and not is_finite(map.water_level_at(start.x,start.z))
+  and map.wildlife_habitats.region_at(bank)==&"pond_marsh",
+  "The frog starts on dry ground at the vernal pond facing the water")
+ var isolated := is_finite(map.water_level_at(0,0))
+ for angle in 72:
+  var point := Vector2.from_angle(angle*TAU/72.0)*WoodlandWorld.POND*1.55
+  isolated = isolated and not is_finite(map.water_level_at(point.x,point.y)) and map.ground_height(point.x,point.y)>WoodlandWorld.WATER
+ var lake := WoodlandWorld.WoodlandExpansion.LAKE_CENTER
+ _check(isolated and is_finite(map.water_level_at(lake.x,lake.y))
+  and is_finite(map.water_level_at(154,-92)), "A closed dry rim separates the vernal pond from the eastern waters")
+ var detail := map.get_node("WoodlandExpansion/GroundCover/ForestFloorDetails")
+ var leaf_count := 0
+ for child in detail.get_children():
+  if child is MultiMeshInstance3D and child.name.begins_with("VernalLitter"):
+   leaf_count += child.multimesh.instance_count
+ _check(leaf_count>=300,"The spring pool has a leaf-litter fringe over its shallow bed")
 
 func _woodland_understory_forms(map: WoodlandWorld) -> void:
  var trail := map.get_node("WoodlandExpansion/NativeUnderstory")
@@ -1284,20 +1308,21 @@ func _scavenger(map: WoodlandWorld) -> void:
  var pilot: FrogPilot = game.pilot
  var hud: ExplorerHUD = game.hud
  var start := pilot.position
+ var meadow := Vector3(2.8,.2,3.5)
  pilot.position = Vector3(0,.05,0)
  hud.update_woodland(.01,pilot,true)
  hud.update_woodland(.34,pilot,true)
- _check(hud.habitat_banner.visible and hud.habitat_banner.title.text=="Pond Marsh",
+ _check(hud.habitat_banner.visible and hud.habitat_banner.title.text=="Vernal Pond",
   "A large top title announces the habitat after a short boundary dwell")
  game._process(.0)
  _check(game.soundscape.current==&"wetland","Entering the pond marsh selects wetland ambience")
- pilot.position = start
+ pilot.position = meadow
  hud.update_woodland(.01,pilot,true)
  hud.update_woodland(.16,pilot,true)
  pilot.position = Vector3(0,.05,0)
  hud.update_woodland(.19,pilot,true)
  _check(hud.habitat_id==&"pond_marsh","A brief reversal at a boundary does not show a second title")
- pilot.position = start
+ pilot.position = meadow
  hud.update_woodland(.01,pilot,true)
  hud.update_woodland(.34,pilot,true)
  _check(hud.habitat_banner.title.text=="Pond Meadow","The new habitat title follows the player's committed crossing")

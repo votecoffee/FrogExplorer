@@ -2,6 +2,11 @@
 
 ## In the woodland
 
+- The frog starts facing the small Vernal Pond from its south bank. Leaf
+  litter collects in the shallows, and a wooded rise shelters the pool from
+  the lake side. Open the map with **U** to see Vernal Pond, Woodland Lake,
+  and Lake Ontario marked separately.
+
 - Hills, hollows, and uneven banks shape the ground from Woodland Pond to
   Woodland Lake. A rocky creek runs below part of the trail and feeds the
   lake at its west inlet. Patchy sandstone and slate outcrops break up the

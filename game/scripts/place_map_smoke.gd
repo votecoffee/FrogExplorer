@@ -81,6 +81,9 @@ func _run() -> void:
  if not map.visible:
   await _finish()
   return
+ _check(map.large_map.landmarks.get(Vector2.ZERO)=="Vernal Pond"
+  and map.large_map.landmarks.values().has("Woodland Lake")
+  and map.large_map.landmarks.values().has("Lake Ontario"),"The full map names the three water features separately")
  var marker: Vector2 = map.large_map.point
  _check(marker.distance_to(_at(game)) < .01, "The marker tracks the current frog")
  var dry := Vector2(6, 2)
@@ -114,6 +117,7 @@ func _run() -> void:
 
  if await _visit("echo_valley"):
   await _key(KEY_U)
+  _check(map.large_map.landmarks.is_empty(),"Woodland labels are cleared on other destination maps")
   var cup := Vector2(Lookout.CUP_POSITION.x, Lookout.CUP_POSITION.z)
   await _click_spot(cup)
   await physics_frame
@@ -146,6 +150,9 @@ func _run() -> void:
   _check(false, "Visit the bundled tiled Holland map")
 
  if await _visit("home_woodland_pond"):
+  _check(_at(game).distance_to(WoodlandWorld.POND_START)<.12
+   and absf(angle_difference(game.pilot.heading,atan2(-WoodlandWorld.POND_START.x,-WoodlandWorld.POND_START.y)))<.02,
+   "Return to Woodland Pond arrives on the same bank facing the pool")
   game.party.join_local(41)
   game.party.join_local(42)
   if game.party.panels.size() == 2:

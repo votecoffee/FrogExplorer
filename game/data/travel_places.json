@@ -13,14 +13,8 @@
         "pi5"
       ],
       "random_eligible": false,
-      "spawn": [
-        2.8,
-        0.2,
-        3.5
-      ],
-      "heading_degrees": 180,
       "attribution": "FrogExplorer procedural woodland",
-      "description": "Explore the 420 m woodland. Follow the northeast signs from the starting pond to the Great Oak and the deeper Woodland Lake.",
+      "description": "Start on the bank of a sheltered woodland vernal pond. Follow the northeast footpath through the woods to the Great Oak and the deeper Woodland Lake.",
       "capabilities": [
         "walking",
         "jumping",

@@ -8,7 +8,7 @@ const DEFAULT_ZONE := &"hardwood_forest"
 # positional animal sounds. Keep the NPC region IDs stable.
 const PRESENTATION := {
  &"hardwood_forest":["Hardwood Forest",&"forest"],
- &"pond_marsh":["Pond Marsh",&"wetland"],
+ &"pond_marsh":["Vernal Pond",&"wetland"],
  &"pond_meadow":["Pond Meadow",&"meadow"],
  &"woodland_creek":["Woodland Creek",&"creek"],
  &"woodland_lakeshore":["Woodland Lake",&"wetland"],
