@@ -453,11 +453,20 @@ func check_turtle_land(pilot: FrogPilot) -> void:
  await wait(.21)
  check(neck.position.z>neck_rest.z+.08 and pilot.jump_phase==FrogPilot.JumpPhase.NONE,
   "Space tucks the turtle under its shell on land")
- await wait(.89)
+ # The shell action and brief beak strike advance on physics ticks. A
+ # rendered frame can span the entire open part of the strike under load.
+ for tick in 64:
+  if pilot.action_timer<=0.:break
+  await physics_frame
  key(KEY_F);key(KEY_F,false)
- await wait(.17)
- check(jaw.rotation.x<-.12,"The turtle reaches and snaps its beak on F")
- await wait(.34)
+ var reached := false
+ var snapped := false
+ for tick in 36:
+  await physics_frame
+  if pilot.action_name!="Wildlife_Feed":continue
+  if jaw.rotation.x<-.12 and neck.position.z<neck_rest.z-.008:reached=true
+  if reached and jaw.rotation.x>-.01:snapped=true
+ check(snapped,"The turtle reaches and snaps its beak on F")
  key(KEY_G);key(KEY_G,false)
  await wait(.27)
  check(neck.position.z<neck_rest.z-.014 and neck.rotation.x>.18,
