@@ -48,6 +48,7 @@ const WoodlandHabitats = preload("res://scripts/woodland_habitats.gd")
 const WoodlandCreek = preload("res://scripts/woodland_creek.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
+const WoodlandShoreGulls = preload("res://scripts/woodland_shore_gulls.gd")
 const PondFrogLife = preload("res://scripts/pond_frog_life.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
@@ -100,6 +101,7 @@ var foreground_bark: Material
 var canopy_material: ShaderMaterial
 var visitors: WoodlandVisitors
 var edge_fauna: WoodlandEdgeFauna
+var shore_gulls: WoodlandShoreGulls
 var frog_life: PondFrogLife
 var field_guide: FieldGuide
 var wildlife_habitats: WoodlandHabitats
@@ -301,7 +303,13 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  edge_fauna.water_at = water_level_at
  edge_fauna.lake_center = WoodlandExpansion.LAKE_CENTER
  add_child(edge_fauna)
- for herd in [wildlife,lake_wildlife,visitors,land_fauna,small_fauna,edge_fauna,frog_life]:
+ shore_gulls = WoodlandShoreGulls.new()
+ shore_gulls.name = "WoodlandShoreGulls"
+ shore_gulls.wildlife_habitats = wildlife_habitats
+ shore_gulls.terrain_at = expansion.terrain_pose
+ shore_gulls.water_at = _wildlife_water_at
+ add_child(shore_gulls)
+ for herd in [wildlife,lake_wildlife,visitors,land_fauna,small_fauna,edge_fauna,shore_gulls,frog_life]:
   field_guide.add_animals(herd.field_animals)
  var center := WoodlandExpansion.LAKE_CENTER
  for p: Vector2 in [Vector2(38,-14), WoodlandExpansion.OAK_POINT + Vector2(-4,3), center + Vector2(7,26)]:

@@ -42,6 +42,7 @@ const ANIMAL_NAMES := {
  "PaintedTurtle":"Painted turtle", "BankSquirrel":"Eastern gray squirrel",
  "Duck":"Mallard", "Goose":"Canada goose", "Perch":"Yellow perch",
  "CommonLoon":"Common loon",
+ "RingBilledGull":"Ring-billed gull",
  "Shiner":"Golden shiner", "Crawdad":"Virile crayfish", "GreatBlueHeron":"Great blue heron",
  "Muskrat":"Muskrat", "TigerSwallowtail":"Eastern tiger swallowtail",
  "SpottedSalamander":"Spotted salamander", "WaterStrider":"Water strider",

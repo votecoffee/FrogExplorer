@@ -204,6 +204,55 @@ func _woodland() -> void:
  _check(squirrel_forages, "The shoreline squirrel can still reach its acorn")
  _bumblebee_forage(map)
  _coastal_waterfowl(map)
+ _barrier_beach_gulls(map)
+
+func _barrier_beach_gulls(map: WoodlandWorld) -> void:
+ var flock := map.shore_gulls.gulls
+ _check(flock.size()==3 and map.field_guide.has_subject("Ring-billed gull"),
+  "Barrier Beach has three ring-billed gulls and a Field Guide entry")
+ var walked := {}
+ var pecked := {}
+ var flown := {}
+ var landed := {}
+ var previous := {}
+ var habitat_ok := true
+ var dry_feet := true
+ var largest_step := 0.0
+ for frame in 310:
+  map.shore_gulls._process(.1)
+  for gull: Dictionary in flock:
+   var bird: Node3D = gull.node
+   var wing: Node3D = gull.wings[0].shoulder
+   var at := bird.global_position
+   var local := bird.position
+   var point := Vector2(local.x,local.z)
+   var water := map.water_level_at(at.x,at.z)
+   var bed := map.vegetation.surface_at.call(point) as Transform3D
+   habitat_ok = habitat_ok and bird.is_visible_in_tree() and bird.get_meta("habitat_id")==&"lake_ontario_shore"
+   if previous.has(bird):
+    largest_step = maxf(largest_step,at.distance_to(previous[bird]))
+   previous[bird] = at
+   if is_finite(water):
+    habitat_ok = habitat_ok and at.y>water+.065
+    if wing.visible and at.y>water+.75:
+     flown[bird] = true
+   elif not wing.visible and local.y-bed.origin.y<.17:
+    dry_feet = dry_feet and Landforms.beach_contains(point)
+    var first: Vector2 = walked.get(bird,point)
+    if not walked.has(bird):
+     walked[bird] = first
+    if flown.has(bird) and point.distance_to(gull.sand_start)<.31:
+     landed[bird] = true
+    if gull.neck.rotation.x<-.60 and first.distance_to(point)> .38:
+     var bill: Vector3 = map.to_local(gull.head.to_global(Vector3(0,-.011,-.105)))
+     var bill_bed := map.vegetation.surface_at.call(Vector2(bill.x,bill.z)) as Transform3D
+     if absf(bill.y-bill_bed.origin.y)<.067:
+      pecked[bird] = true
+ _check(dry_feet and walked.size()==3 and pecked.size()==3,
+  "All three gulls walk and peck along the dry strand (%d pecked)" % pecked.size())
+ _check(habitat_ok and flown.size()==3 and landed.size()==3 and largest_step<.96,
+  "All three gulls fly over Lake Ontario and return to sand without jumps (%d flew, %d landed, max step %.2f m)"
+   % [flown.size(),landed.size(),largest_step])
 
 func _coastal_waterfowl(map: WoodlandWorld) -> void:
  var wildlife := map.lake_wildlife

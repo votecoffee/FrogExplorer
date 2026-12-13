@@ -93,11 +93,13 @@ static func _path_distance(point: Vector2, path: Array) -> float:
   closest = minf(closest,point.distance_squared_to(foot))
  return sqrt(closest)
 
+static func open_shore_z(x: float) -> float:
+ return -20.0+2.7*sin((x-131.0)*.074)+1.1*sin(x*.141)
+
 static func open_shore_distance(point: Vector2) -> float:
- var southern_shore := -20.0+2.7*sin((point.x-131.0)*.074)+1.1*sin(point.x*.141)
  var western_shore := 101.5+15.0*smoothstep(0.0,175.0,-point.y)
  western_shore -= 17.5*exp(-pow((point.y+24.0)/14.0,2.0))
- return maxf(point.y-southern_shore,western_shore-point.x)
+ return maxf(point.y-open_shore_z(point.x),western_shore-point.x)
 
 static func bay_distance(point: Vector2) -> float:
  var relative := (point-BAY_CENTER)/BAY_RADII
