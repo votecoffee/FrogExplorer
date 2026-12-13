@@ -58,6 +58,8 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
   [Landforms.RIDGE_CONIFERS,Plants.BLUEBERRY,Vector2(-161.9,-147.6),Vector2(2.6,1.65),Medium.DRY,Vector2(18.0,26.3),20],
   [Landforms.RIDGE_LEDGE,Plants.BLUEBERRY,Vector2(-172.3,-162.4),Vector2(2.85,1.70),Medium.DRY,Vector2(28.5,33.7),15],
   [Landforms.RIDGE_LEDGE,Plants.BLUEBERRY,Vector2(-177.1,-171.7),Vector2(2.75,1.85),Medium.DRY,Vector2(28.5,33.4),12],
+  [Landforms.RIDGE_CONIFERS,Plants.BOG_BILBERRY,Landforms.BILBERRY_SLOPE,Vector2(1.65,1.30),Medium.DRY,Vector2(20.5,28.4),16],
+  [Landforms.RIDGE_LEDGE,Plants.BOG_BILBERRY,Landforms.BILBERRY_LEDGE,Vector2(1.65,1.25),Medium.DRY,Vector2(28.5,33.7),14],
  ]
  for plot in ridge_plots:
   _plant_plot(plot,layout)

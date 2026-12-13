@@ -717,6 +717,63 @@
         }
       ]
     },
+    "Bog bilberry": {
+      "scientific_name": "Vaccinium uliginosum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "bog-bilberry-flower.jpg",
+          "credit": "Meneerke bloem",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Vaccinium_uliginosum_flowers.jpg",
+          "text": "Pale, hanging bells flare slightly at the mouth. Older twig bark turns gray-brown.",
+          "detail": "flowers and stems"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A low shrub of cool, acidic ground, including peatlands, alpine heath and rocky ridges. On Adirondack Ridge, look for it in sheltered soil pockets near the upper spruce–fir forest and summit ledges."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The oval leaves alternate along woody shoots. Their edges are smooth and the undersides are pale. Small white or pink bells hang beneath the shoots. Ripe blue-black berries have a powdery bloom and a small calyx scar."
+        },
+        {
+          "type": "photo",
+          "file": "bog-bilberry-leaf.jpg",
+          "credit": "Bartosz Cuber",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Vaccinium_uliginosum_-_leaves.jpg",
+          "text": "Leaves alternate along the shoot. The upper surface is greener and the underside paler.",
+          "detail": "leaves and undersides"
+        },
+        {
+          "type": "photo",
+          "file": "bog-bilberry-fruit.jpg",
+          "credit": "David Gaya",
+          "license": "CC BY-SA 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:Vaccinium_uliginosum_fruit.jpg",
+          "text": "A waxy bloom gives the ripe berries a dusty blue finish. The dark scar at each tip is the remains of the calyx.",
+          "detail": "fruit and calyx"
+        },
+        {
+          "type": "link",
+          "title": "Adirondack Park native plant list",
+          "url": "https://apa.ny.gov/research/MasterNativeListByHabitAlphaByScientificName.pdf#page=13"
+        },
+        {
+          "type": "link",
+          "title": "SUNY ESF Adirondack forest communities",
+          "url": "https://www.esf.edu/aec/adks/forestcomm.php"
+        },
+        {
+          "type": "link",
+          "title": "New York Botanical Garden flora",
+          "url": "https://sweetgum.nybg.org/science/world-flora/monographs-details/?irn=6606"
+        }
+      ]
+    },
     "Boreal chickadee": {
       "scientific_name": "Poecile hudsonicus",
       "content": [
@@ -4460,6 +4517,58 @@
           "type": "link",
           "title": "Flora of North America",
           "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=220012500"
+        }
+      ]
+    },
+    "Tricolored bumble bee": {
+      "scientific_name": "Bombus ternarius",
+      "content": [
+        {
+          "type": "photo",
+          "file": "tricolored-bumble-bee-profile.jpg",
+          "credit": "Rrburke",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Bombus_ternarius_2374_%28cropped%29.JPG",
+          "text": "A bee visits Canada goldenrod with a pack of orange pollen on its hind leg.",
+          "detail": "worker and pollen basket"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Workers forage in flower-rich openings and edges, including cool northern woodlands. In Woodland, watch flowers in the upper spruce–fir forest and near the ridge crest. Simulated workers grip the hanging bog bilberry flowers from below."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "On a worker, look for a dark T-shaped mark between the wings and two orange-red abdominal bands. The orange sits between pale yellow bands, with a dark tail tip."
+        },
+        {
+          "type": "photo",
+          "file": "tricolored-bumble-bee-dorsal.jpg",
+          "credit": "Sam Droege",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Bombus_ternarius%2C_F%2C_Back%2C_NY%2C_Franklin_County_2014-07-01-16.18.08_ZS_PMax.jpg",
+          "text": "A Franklin County, New York, specimen shows the pale and orange bands and the dark mark between the wings.",
+          "detail": "thorax and abdominal bands"
+        },
+        {
+          "type": "photo",
+          "file": "tricolored-bumble-bee-side.jpg",
+          "credit": "USGS Bee Inventory and Monitoring Lab",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Bombus_ternarius%2C_F%2C_Side%2C_NY%2C_Franklin_County_2014-07-01-16.36_%2826204259908%29.jpg",
+          "text": "The side view of a Franklin County specimen shows the dark head, wing veins and flattened outer hind tibia.",
+          "detail": "head, wings and legs"
+        },
+        {
+          "type": "link",
+          "title": "University of Minnesota Bee Atlas",
+          "url": "https://minnesotabeeatlas.umn.edu/species-guide/bees/bombus/bombus-ternarius"
+        },
+        {
+          "type": "link",
+          "title": "Eastern U.S. bumble bee identification guide",
+          "url": "https://botgarden.uga.edu/wp-content/uploads/2024/07/Bumble-Bees-of-Eastern-US.pdf#page=41"
         }
       ]
     },

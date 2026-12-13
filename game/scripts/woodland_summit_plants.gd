@@ -7,6 +7,101 @@ const CINQUEFOIL_EDGE := [
  Vector2(-.72,.93),Vector2(-.39,.844),Vector2(0,1),Vector2(.39,.844),
  Vector2(.72,.93),Vector2(.98,.76),Vector2(.92,.53),Vector2(.56,.23)
 ]
+const BILBERRY_EDGE := [
+ Vector2(0,0),Vector2(-.51,.12),Vector2(-.86,.31),Vector2(-1,.53),
+ Vector2(-.86,.74),Vector2(-.50,.91),Vector2(0,1),Vector2(.50,.91),
+ Vector2(.86,.74),Vector2(1,.53),Vector2(.86,.31),Vector2(.51,.12)
+]
+
+static func bilberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> PackedVector3Array:
+ var nectar := PackedVector3Array()
+ var wood := Color("#716451")
+ var phase := rng.randf_range(0.0,TAU)
+ for shoot in 6:
+  var out := _radial(phase+shoot*2.399963+rng.randf_range(-.21,.21))
+  var length := rng.randf_range(.091,.164)
+  var foot := out*.019+Vector3.DOWN*.009
+  var bend := out*length*.67+Vector3.UP*rng.randf_range(.027,.058)
+  var tip := out*length+Vector3.UP*rng.randf_range(.09,.17)
+  Forms.tube(surface,[foot,foot.lerp(bend,.52),bend],[.0026,.0023,.0017],wood,8,1.0,.07)
+  Forms.tube(surface,[bend,bend.lerp(tip,.46),tip],[.0017,.00135,.00062],wood.lerp(Color("#81695c"),.62),8,1.0,.04)
+  for row in 8:
+   var progress := .10+row*.121
+   var joint := bend.lerp(tip,progress)
+   var heading := out.rotated(Vector3.UP,row*2.399963+.23*variant)
+   var reach := rng.randf_range(.013,.027)*(1.0-.21*progress)
+   var base := joint+heading*.0018
+   var end := base+heading*reach+Vector3.UP*rng.randf_range(-.0025,.006)
+   var green := Color("#496c5a").lerp(Color("#618671"),rng.randf_range(.05,.80))
+   Forms.tube(surface,[joint,base],[.00079,.00048],wood.lightened(.13),4)
+   _summit_leaf(surface,BILBERRY_EDGE,base,end,heading,green,reach*.31,.00148)
+   if row in [2,5]:
+    var fork := base+heading*.012+Vector3.UP*.0065
+    Forms.tube(surface,[joint,base,fork],[.00110,.00083,.00044],wood.lightened(.10),5)
+    for side: float in [-1.0,1.0]:
+     var spray := heading.rotated(Vector3.UP,side*.65)
+     var leaf := fork+spray*.014+Vector3.UP*.0018
+     _summit_leaf(surface,BILBERRY_EDGE,fork,leaf,spray,green,.0047,.00095)
+  if (shoot+variant)%3==0:
+   continue
+  for head in 3:
+   var joint := bend.lerp(tip,.57+.18*head)
+   var out_bloom := out.rotated(Vector3.UP,head*2.37+variant*.48)
+   var tip_bloom := joint+out_bloom*rng.randf_range(.009,.017)-Vector3.UP*rng.randf_range(.004,.012)
+   var curve := joint.lerp(tip_bloom,.57)+Vector3.UP*.0027
+   Forms.tube(surface,[joint,curve,tip_bloom],[.00072,.00057,.00039],Color("#827e53"),5)
+   if variant==2:
+    _bilberry_fruit(surface,tip_bloom,rng.randf_range(.0034,.0056),(head+shoot)%5==0)
+   else:
+    var anchor := _bilberry_flower(surface,tip_bloom,out_bloom,phase+shoot+head,variant==1)
+    nectar.append(anchor)
+ return nectar
+
+static func _bilberry_flower(surface: SurfaceTool, calyx: Vector3, direction: Vector3,
+                            phase: float, blush: bool) -> Vector3:
+ var axis := (Vector3.DOWN+direction*.28).normalized()
+ var side := direction.cross(Vector3.UP)
+ var size := .91+.14*sin(phase*2.71)
+ var ivory := Color("#ceb5b9") if blush else Color("#d7d2be")
+ Forms.cluster(surface,calyx+axis*.00056,Vector3(.00235,.00148,.00230)*size,phase,
+  Color("#829066"),7,3)
+ var rim := PackedVector3Array()
+ var last := PackedVector3Array()
+ const FACETS := 30
+ for ring in 6:
+  var u: float = [.0010,.0021,.0041,.0064,.00730,.00772][ring]*size
+  var radius: float = [.00139,.00224,.00270,.00240,.00166,.00165][ring]*size
+  var current := PackedVector3Array()
+  for facet in FACETS:
+   var angle := facet*TAU/FACETS
+   var radial := side.rotated(axis,angle)
+   var lobe := (.5+.5*cos(angle*5.0)) if ring==5 else 0.0
+   current.append(calyx+axis*(u+.00056*size*lobe)+radial*(radius+.00029*size*lobe))
+  if ring>0:
+   for facet in FACETS:
+    var next := (facet+1)%FACETS
+    var tone := ivory.lightened(.022*sin(facet*.34)-.034*float(ring==1)+.055*float(ring==5))
+    Forms.triangle(surface,last[facet],current[facet],last[next],tone)
+    Forms.triangle(surface,last[next],current[facet],current[next],tone)
+  last = current
+  rim = current
+ var throat := calyx+axis*.0049*size
+ for facet in FACETS:
+  Forms.triangle(surface,rim[facet],throat,rim[(facet+1)%FACETS],ivory.darkened(.41))
+ return rim[0]
+
+static func _bilberry_fruit(surface: SurfaceTool, stalk: Vector3, size: float, green: bool) -> void:
+ var body := stalk-Vector3.UP*size*.78
+ var tint := Color("#737d55") if green else Color("#617994")
+ Forms.cluster(surface,body,Vector3(1.0,.94,1.02)*size,1.14,tint,22,11,.16)
+ var crown := body-Vector3.UP*size*.84
+ Forms.cluster(surface,crown,Vector3(.32,.13,.32)*size,1.61,tint.darkened(.47),7,3)
+ for sepal in 5:
+  var heading := _radial(sepal*TAU/5.0)
+  var rim := crown+heading*size*.30
+  var tooth := crown+heading*size*.43+Vector3.DOWN*size*.13
+  var width := heading.cross(Vector3.UP)*size*.088
+  Forms.triangle(surface,rim-width,rim+width,tooth,tint.darkened(.29))
 
 static func cinquefoil(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0,TAU)
@@ -30,7 +125,7 @@ static func cinquefoil(surface: SurfaceTool, rng: RandomNumberGenerator, variant
     var heading := face.rotated(Vector3.UP,part*.83)
     var length := rng.randf_range(.018,.032)*(1.0-.19*absf(part))
     var end := stalk+heading*length+Vector3.UP*rng.randf_range(.000,.007)
-    _cinquefoil_leaflet(surface,stalk,end,heading,tone,length*.28)
+    _summit_leaf(surface,CINQUEFOIL_EDGE,stalk,end,heading,tone,length*.28,.0024)
   if runner==3:
    continue
   var fork := tip+Vector3.UP*rng.randf_range(.031,.063)
@@ -82,14 +177,14 @@ static func sandwort(surface: SurfaceTool, rng: RandomNumberGenerator, variant: 
    else:
     _flower(surface,head,face,ray,rng.randf_range(.0074,.0095),false)
 
-static func _cinquefoil_leaflet(surface: SurfaceTool, base: Vector3, tip: Vector3, heading: Vector3,
-                               tone: Color, width: float) -> void:
+static func _summit_leaf(surface: SurfaceTool, outline: Array, base: Vector3, tip: Vector3,
+                        heading: Vector3, tone: Color, width: float, rise: float) -> void:
  var along := tip-base
  var side := heading.cross(Vector3.UP)*width
- var keel := base+along*.55+Vector3.UP*.0024
- for segment in CINQUEFOIL_EDGE.size():
-  var a: Vector2 = CINQUEFOIL_EDGE[segment]
-  var b: Vector2 = CINQUEFOIL_EDGE[(segment+1)%CINQUEFOIL_EDGE.size()]
+ var keel := base+along*.55+Vector3.UP*rise
+ for segment in outline.size():
+  var a: Vector2 = outline[segment]
+  var b: Vector2 = outline[(segment+1)%outline.size()]
   Forms.leaf_triangle(surface,keel,base+along*a.y+side*a.x,base+along*b.y+side*b.x,
    Vector2(.5,.55),Vector2(.5+.5*a.x,a.y),Vector2(.5+.5*b.x,b.y),tone.lightened(.06*(a.x+b.x)))
 

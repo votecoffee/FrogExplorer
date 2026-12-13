@@ -1191,7 +1191,7 @@ func add_habitat_plant_beds(layout: Dictionary) -> Dictionary:
   group.name = region
   cover.add_child(group)
   for species: StringName in layout[region]:
-   var forage := species in [Plants.ASTER,Plants.COMMON_MILKWEED,Plants.BUTTERFLY_WEED]
+   var forage := species in [Plants.ASTER,Plants.COMMON_MILKWEED,Plants.BUTTERFLY_WEED,Plants.BOG_BILBERRY]
    var grips := PackedVector3Array()
    var host := (region==&"ontario_barrier_bay" and species==Plants.PICKEREL) \
     or (region==&"woodland_lakeshore" and species==Plants.BUR_REED)

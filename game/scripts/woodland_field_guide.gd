@@ -37,7 +37,8 @@ const PLANT_NAMES := {
  &"LittleBluestem":"Little bluestem", &"CommonMilkweed":"Common milkweed",
  &"ButterflyWeed":"Butterfly weed",
  &"VirginiaMountainMint":"Virginia mountain mint", &"WhiteTurtlehead":"White turtlehead",
- &"MountainSandwort":"Mountain sandwort", &"ThreeToothedCinquefoil":"Three-toothed cinquefoil"
+ &"MountainSandwort":"Mountain sandwort", &"ThreeToothedCinquefoil":"Three-toothed cinquefoil",
+ &"BogBilberry":"Bog bilberry"
 }
 const ANIMAL_NAMES := {
  "Chickadee":"Black-capped chickadee", "BorealChickadee":"Boreal chickadee", "Dragonfly":"Common green darner",
@@ -57,6 +58,7 @@ const ANIMAL_NAMES := {
  "Woodpecker":"Downy woodpecker", "Cricket":"Field cricket", "WaterBug":"Giant water bug",
  "Ant":"Ant", "RolyPoly":"Pill bug", "Earthworm":"Earthworm", "LunaMoth":"Luna moth",
  "CommonEasternBumbleBee":"Common eastern bumble bee", "BeachTigerBeetle":"Hairy-necked tiger beetle",
+ "TricoloredBumbleBee":"Tricolored bumble bee",
  "MonarchButterfly":"Monarch butterfly", "WhiteTailedDeer":"White-tailed deer",
  "EasternCottontail":"Eastern cottontail", "BeltedKingfisher":"Belted kingfisher",
  "GreenFrog":"Green frog", "GreenFrogSpawn":"Green frog", "GoldenRetriever":"Golden retriever", "Fly":"Fly"

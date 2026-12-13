@@ -43,6 +43,7 @@ const WHITE_TURTLEHEAD := &"WhiteTurtlehead"
 const BUNCHBERRY := &"Bunchberry"
 const MOUNTAIN_SANDWORT := &"MountainSandwort"
 const TOOTHED_CINQUEFOIL := &"ThreeToothedCinquefoil"
+const BOG_BILBERRY := &"BogBilberry"
 const BEACHGRASS := &"AmericanBeachgrass"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
 const BASE_UNDERSTORY := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL]
@@ -54,7 +55,7 @@ const AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGION
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
- GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD]+MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL]
+ GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD]+MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -208,7 +209,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var rng := RandomNumberGenerator.new()
  # The regional additions follow the existing models so their seeds stay stable.
  var roster := BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES+MEADOW_SPECIES \
-  +[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL]
+  +[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
  rng.seed = 202067+roster.find(species)*137+variant*419
  match species:
   FERN: _fern(surface,rng,variant)
@@ -247,6 +248,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   BUNCHBERRY: _bunchberry(surface,rng,variant)
   MOUNTAIN_SANDWORT: SummitPlants.sandwort(surface,rng,variant)
   TOOTHED_CINQUEFOIL: SummitPlants.cinquefoil(surface,rng,variant)
+  BOG_BILBERRY: nectar = SummitPlants.bilberry(surface,rng,variant)
   BEACHGRASS: _beachgrass(surface,rng,variant)
  var mesh := Forms.finish(surface)
  mesh.surface_set_material(0,leaves)

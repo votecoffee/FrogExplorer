@@ -942,7 +942,7 @@ func _dry_trail_grade(map: WoodlandWorld, path: Array) -> float:
  return steepest
 
 func _pollinator_forage(map: WoodlandWorld) -> void:
- var workers := map.small_fauna.bumblebees
+ var workers := map.small_fauna.bumblebees.filter(func(worker: Dictionary) -> bool: return not worker.hanging)
  var mint: PackedVector3Array = map.vegetation.meadow_flowers.get(Plants.VIRGINIA_MOUNTAIN_MINT,PackedVector3Array())
  var flowers := map.small_fauna.habitat_flowers
  _check(workers.size()==4 and map.field_guide.has_subject("Common eastern bumble bee"),
@@ -981,6 +981,7 @@ func _pollinator_forage(map: WoodlandWorld) -> void:
    "%s visits its rendered flower heads over dry %s (%d/%d visited)" % [bee.name,region,visited.size(),stops.size()])
  _check(on_mint==2 and sites[&"pond_meadow"]==1 and sites[&"ontario_backshore_meadow"]==1,
   "Pond Meadow has two workers on mint and one on asters, and Backshore Meadow has an aster worker")
+ _ridge_pollinators(map)
  var coastal: Dictionary = map.small_fauna.butterflies.back()
  var backshore: Dictionary = flowers.get(&"ontario_backshore_meadow",{})
  var nectar: PackedVector3Array = coastal.get("nectar_stops",PackedVector3Array())
@@ -1051,6 +1052,51 @@ func _wetland_darners(map: WoodlandWorld) -> void:
  _check(wildlife.dragonflies.size()==4 and wildlife.habitat_darners.size()==2 and seen.has_all([
   &"woodland_lakeshore",&"ontario_barrier_bay"]) and map.field_guide.has_subject("Common green darner"),
   "Woodland Lake and Barrier Bay both have their own darner and share the Field Guide entry")
+
+func _ridge_pollinators(map: WoodlandWorld) -> void:
+ var regions := {Landforms.RIDGE_CONIFERS:0,Landforms.RIDGE_LEDGE:0}
+ var flowers := map.small_fauna.habitat_flowers
+ for worker: Dictionary in map.small_fauna.bumblebees:
+  if not worker.hanging:
+   continue
+  var bee: Node3D = worker.node
+  var wing: Node3D = worker.wings[0]
+  var region: StringName = bee.get_meta("habitat_id",&"")
+  var blooms: PackedVector3Array = flowers.get(region,{}).get(Plants.BOG_BILBERRY,PackedVector3Array())
+  var stops: PackedVector3Array = worker.stops
+  var on_route := stops.size()>=2 and bee.name.begins_with("TricoloredBumbleBee")
+  for stop: Vector3 in stops:
+   on_route = on_route and blooms.has(stop)
+  var visited := {}
+  var flying := false
+  for tick in 64:
+   map.small_fauna._process(.125)
+   var point := Vector2(bee.position.x,bee.position.z)
+   var support: Transform3D = map.wildlife_habitats.terrain_at.call(point)
+   on_route = on_route and bee.is_visible_in_tree() and map.wildlife_habitats.region_at(point)==region
+   on_route = on_route and bee.position.y>=support.origin.y+.009
+   if absf(bee.rotation.z-PI)<.06:
+    var face := bee.to_global(Vector3(0,-.0002,-.0087))
+    for stop: Vector3 in stops:
+     if bee.position.y<stop.y and face.distance_to(map.to_global(stop))<.004:
+      visited[stop] = true
+   flying = flying or (absf(bee.rotation.z)<.2 and absf(wing.rotation.y)<.30)
+  if on_route and visited.size()==stops.size() and flying and regions.has(region):
+   regions[region] += 1
+  _check(on_route and visited.size()==stops.size() and flying,
+   "%s flies and clings below modeled bilberry flowers in %s (%d/%d visited)" % [bee.name,region,visited.size(),stops.size()])
+ _check(regions[Landforms.RIDGE_CONIFERS]==1 and regions[Landforms.RIDGE_LEDGE]==1 \
+  and map.field_guide.has_subject("Bog bilberry") and map.field_guide.has_subject("Tricolored bumble bee"),
+  "Both upper ridge habitats have bilberry patches and a resident tricolored worker with Field Guide entries")
+ var contact_mesh := true
+ for variant in 3:
+  var mesh := Plants.mesh_for(Plants.BOG_BILBERRY,Plants.material(),variant)
+  var anchors: PackedVector3Array = mesh.get_meta("nectar",PackedVector3Array())
+  var vertices: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  contact_mesh = contact_mesh and (anchors.is_empty() if variant==2 else anchors.size()>=8)
+  for anchor: Vector3 in anchors:
+   contact_mesh = contact_mesh and vertices.has(anchor)
+ _check(contact_mesh,"Bilberry nectar anchors sit on flower geometry and the fruiting variant has no flower anchors")
 
 func _habitat_population(map: WoodlandWorld) -> void:
  const Population = WoodlandWorld.HabitatPopulation

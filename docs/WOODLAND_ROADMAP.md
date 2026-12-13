@@ -187,6 +187,11 @@
   red squirrel a feeding site in the spruce–fir forest.
   [Mountain sandwort](https://www.maine.gov/dacf/mnap/features/mingro.htm) ·
   [Three-toothed cinquefoil](https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=220012500)
+- [x] Plant bog bilberry in pockets at the upper spruce–fir forest and crest.
+  Give tricolored bumble bee workers short flights between hanging flowers.
+  Include photo guides to the bilberry and bee.
+  [Adirondack Park native plant list](https://apa.ny.gov/research/MasterNativeListByHabitAlphaByScientificName.pdf#page=13) ·
+  [Eastern U.S. bumble bee identification guide](https://botgarden.uga.edu/wp-content/uploads/2024/07/Bumble-Bees-of-Eastern-US.pdf#page=41)
 
 ### Great Lakes shoreline
 

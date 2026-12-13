@@ -83,6 +83,10 @@ func _ready() -> void:
  var pond: Dictionary = habitat_flowers.get(&"pond_meadow",{})
  _add_bumblebee(_bee_flower_stops(pond,Plants.ASTER,Vector2(-3.05,6.55),.64))
  _add_bumblebee(_bee_flower_stops(backshore,Plants.ASTER,Vector2(118.1,20.6),.64))
+ var bilberry_sites := {Landforms.RIDGE_CONIFERS:Landforms.BILBERRY_SLOPE,Landforms.RIDGE_LEDGE:Landforms.BILBERRY_LEDGE}
+ for region: StringName in bilberry_sites:
+  var bilberries: Dictionary = habitat_flowers.get(region,{})
+  _add_bumblebee(_bee_flower_stops(bilberries,Plants.BOG_BILBERRY,bilberry_sites[region],1.65),true)
  _process(0.0)
 
 func _critter(label: String, index: int, home: Vector2, texture: Texture2D, width: float) -> Dictionary:
@@ -252,26 +256,34 @@ static func _bee_flower_stops(flowers: Dictionary, species: StringName, patch: V
    stops.append(flower)
  return stops
 
-func _add_bumblebee(stops: PackedVector3Array) -> void:
+func _add_bumblebee(stops: PackedVector3Array, hanging := false) -> void:
  if stops.size()<2:
   return
  var index := bumblebees.size()
- var bee := _new_animal("CommonEasternBumbleBee",index)
+ var bee := _new_animal("TricoloredBumbleBee" if hanging else "CommonEasternBumbleBee",index)
  var body := Forms.start()
  var dark := Color("#2d2825")
- var yellow := Color("#d7b056").lightened(index*.08)
+ var yellow := Color("#e2cc8e") if hanging else Color("#d7b056").lightened(index*.08)
  var thorax := Vector3(.0041,.0037,.0046)
  var abdomen := Vector3(0,-.00045,.0089)
  var belly := Vector3(.0045,.0037,.0069)
  Forms.cluster(body,Vector3.ZERO,thorax,.14,yellow,12,6)
- Forms.cluster(body,abdomen,belly,.42,dark,12,6)
  Forms.cluster(body,Vector3(0,-.0002,-.0059),Vector3(.0031,.0028,.0031),.12,dark,10,5)
- # Yellow hair covers the first abdominal segment. The remaining segments are dark.
- Forms.tube(body,[Vector3(0,-.00026,.0029),Vector3(0,-.00026,.0042),Vector3(0,-.00026,.00615)],
-  [.0028,.00384,.00427],yellow.darkened(.06),12,.85,.025)
- _bee_pile(body,Vector3.ZERO,thorax,yellow,0.0,90)
- _bee_pile(body,abdomen,belly,dark,.22,78)
- _bee_pile(body,Vector3(0,-.0002,.0045),Vector3(.0039,.00345,.0019),yellow,.49,31)
+ if hanging:
+  var bands: Array[Color] = [yellow,Color("#c65a2d"),Color("#d46832"),yellow.lightened(.04),dark]
+  _banded_bee_abdomen(body,abdomen,belly,bands)
+  _bee_pile(body,abdomen,belly,dark,.22,460,bands,1.40)
+  # The black saddle crosses between the wing bases and tapers toward the abdomen.
+  Forms.cluster(body,Vector3(0,.00280,.00007),Vector3(.00374,.00114,.00124),.21,dark,11,5)
+  Forms.cluster(body,Vector3(0,.00263,.00133),Vector3(.00138,.00102,.00214),.73,dark,9,5)
+  _bee_pile(body,Vector3.ZERO,thorax,yellow,0.0,460,[],1.56)
+ else:
+  Forms.cluster(body,abdomen,belly,.42,dark,12,6)
+  Forms.tube(body,[Vector3(0,-.00026,.0029),Vector3(0,-.00026,.0042),Vector3(0,-.00026,.00615)],
+   [.0028,.00384,.00427],yellow.darkened(.06),12,.85,.025)
+  _bee_pile(body,Vector3.ZERO,thorax,yellow,0.0,90)
+  _bee_pile(body,abdomen,belly,dark,.22,78)
+  _bee_pile(body,Vector3(0,-.0002,.0045),Vector3(.0039,.00345,.0019),yellow,.49,31)
  for side: float in [-1.0,1.0]:
   var eye := Vector3(side*.00255,.00026,-.00640)
   Forms.cluster(body,eye,Vector3(.00093,.00158,.00155),.28,dark.darkened(.39),7,4)
@@ -280,6 +292,10 @@ func _add_bumblebee(stops: PackedVector3Array) -> void:
    face+Vector3(side*.0024,.00148,-.0031)],[.00039,.00033,.00018],dark,5)
   for pair in 3:
    var socket := Vector3(side*.002,-.0006,-.0024+pair*.0024)
+   if hanging and pair==0:
+    Forms.tube(body,[socket,Vector3(side*.0032,-.0021,-.0046),Vector3(side*.0020,-.0039,-.0071),
+     Vector3(side*.0009,-.00325,-.0081)],[.00047,.00043,.00025,.00010],dark,6)
+    continue
    var knee := socket+Vector3(side*.00335,-.0014,.0010+pair*.00065)
    var ankle := knee+Vector3(-side*.00135,-.00280,.0014)
    Forms.tube(body,[socket,knee,ankle,ankle+Vector3(side*.0007,-.0005,.0013)],
@@ -294,11 +310,21 @@ func _add_bumblebee(stops: PackedVector3Array) -> void:
  var wings: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
   wings.append(_bee_wings(bee,side))
- bee.scale = Vector3.ONE*(.67-(index%2)*.09)
- bumblebees.append({"node":bee,"stops":stops,"wings":wings,"phase":index*1.39})
+ bee.scale = Vector3.ONE*(.60 if hanging else .67-(index%2)*.09)
+ bumblebees.append({"node":bee,"stops":stops,"wings":wings,"phase":index*1.39,"hanging":hanging})
+
+func _banded_bee_abdomen(surface: SurfaceTool, center: Vector3, radii: Vector3, bands: Array[Color]) -> void:
+ for band in bands.size():
+  var span := PackedVector3Array()
+  var widths := PackedFloat32Array()
+  for ring in 6:
+   var station := 2.0*(band+float(ring)/5.0)/bands.size()-1.0
+   span.append(center+Vector3.BACK*radii.z*station)
+   widths.append(radii.x*sqrt(maxf(.001,1.0-station*station)))
+  Forms.tube(surface,span,widths,bands[band],20,radii.y/radii.x,0.0)
 
 func _bee_pile(surface: SurfaceTool, center: Vector3, radii: Vector3, tone: Color,
-               phase: float, count: int) -> void:
+               phase: float, count: int, bands: Array[Color] = [], length_scale := 1.0) -> void:
  for hair in count:
   var y := 1.0-2.0*(hair+.5)/count
   var azimuth := hair*2.399963+phase
@@ -306,8 +332,9 @@ func _bee_pile(surface: SurfaceTool, center: Vector3, radii: Vector3, tone: Colo
   var normal := Vector3(cos(azimuth)*rim,y,sin(azimuth)*rim)
   var root := center+normal*radii*.95
   var axis := Vector3(-sin(azimuth),.16,cos(azimuth))*.00018
-  var tip := root+normal*(.00047+.00015*sin(hair*3.72))+Vector3(0,0,.00025)
-  var shade := tone.lightened(.14*sin(hair*2.14))
+  var tip := root+normal*((.00047+.00015*sin(hair*3.72))*length_scale)+Vector3(0,0,.00025)
+  var color := tone if bands.is_empty() else bands[mini(int((normal.z+1.0)*.5*bands.size()),bands.size()-1)]
+  var shade := color.lightened(.14*sin(hair*2.14))
   Forms.triangle(surface,root-axis,root+axis,tip,shade)
 
 func _bee_wings(bee: Node3D, side: float) -> Node3D:
@@ -357,9 +384,11 @@ func _forage_bumblebees() -> void:
   var flight := smoothstep(BEE_FEED,BEE_FEED+.26,beat)*(1.0-smoothstep(BEE_LEG-.35,BEE_LEG,beat))
   var drift := outgoing.normalized().orthogonal()*sin(time*13.6)*.029*flight
   var bee: Node3D = worker.node
-  bee.position = perch.lerp(target,travel)+Vector3(drift.x,BEE_PERCH_RISE+.116*flight,drift.y)
-  bee.rotation.y = lerp_angle(_yaw(incoming),_yaw(outgoing),smoothstep(.26,BEE_FEED,beat))
-  bee.rotation.x = lerpf(.09,.17*sin(PI*travel),flight)
+  var hang := 1.0-flight if worker.hanging else 0.0
+  var yaw := lerp_angle(_yaw(incoming),_yaw(outgoing),smoothstep(.26,BEE_FEED,beat))
+  var rear := Vector3.BACK.rotated(Vector3.UP,yaw)*(.0043*hang)
+  bee.position = perch.lerp(target,travel)+rear+Vector3(drift.x,BEE_PERCH_RISE*(1.0-2.0*hang)+.116*flight,drift.y)
+  bee.rotation = Vector3(lerpf(.09,.17*sin(PI*travel),flight)+hang*.50,yaw,PI*hang)
   for index in 2:
    var side := float(index*2-1)
    var hinge: Node3D = worker.wings[index]
