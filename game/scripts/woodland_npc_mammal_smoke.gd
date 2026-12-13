@@ -3,7 +3,8 @@ extends SceneTree
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Calls := preload("res://scripts/woodland_mammal_calls.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
-const CARDS := ["American black bear","Caribou","Eastern fox squirrel","Elk","Field mouse","Groundhog","Moose",
+const CARDS := ["American black bear","American mink","Bobcat","Canada lynx","Caribou","Eastern fox squirrel",
+ "Elk","Field mouse","Groundhog","Moose",
  "North American beaver","North American porcupine","North American river otter","Pine marten","Raccoon","Red fox","Striped skunk"]
 const STEP := .025
 var checks := 0
@@ -53,11 +54,14 @@ func _check_alarm(npc: Node3D) -> void:
  npc.notice(Vector3(20,0,0))
  _advance(npc,4)
  _check(npc.activity==&"resting" and _quiet(npc),label+" stays quiet with a distant observer")
+ _check_quiet_retreat(npc)
  var initial: Vector3 = npc.body.position
  _near(npc)
- _advance(npc,3)
- _check(npc.mammal_voice.playing and float(npc.coat.get_shader_parameter(&"call_lift"))>.6,
-  label+" gives its warning with a muzzle accent")
+ var lift := 0.0
+ for tick in 3:
+  _advance(npc,1)
+  lift = maxf(lift,float(npc.coat.get_shader_parameter(&"call_lift")))
+ _check(npc.mammal_voice.playing and lift>.6,label+" gives its warning with a muzzle accent")
  if npc.species=="groundhog":
   _check(npc.activity==&"alert" and npc.body.position.distance_to(initial)<.002,
    "the groundhog pauses briefly to whistle")
@@ -82,6 +86,48 @@ func _check_alarm(npc: Node3D) -> void:
  _advance(npc,1)
  _check(_quiet(npc) and is_zero_approx(float(npc.coat.get_shader_parameter(&"call_lift"))),
   label+" goes quiet and relaxes its muzzle when hidden")
+
+
+func _check_quiet_retreat(npc: Node3D) -> void:
+ if not npc.mammal_voice.profile.has("warning_range"):
+  return
+ var distance := lerpf(npc.mammal_voice.profile.warning_range,npc.notice_range,.55)
+ npc.notice(npc.body.global_position+Vector3(distance,0,0))
+ _advance(npc,4)
+ _check(npc.activity==&"retreating" and _quiet(npc),npc.species+" retreats quietly at its outer notice range")
+
+
+func _check_porcupine(npc: Node3D) -> void:
+ _advance(npc,1)
+ _check_quiet_retreat(npc)
+ var initial: Vector3 = npc.body.position
+ _near(npc)
+ var opening_count := 0
+ var opened := false
+ var planted := true
+ for tick in 45:
+  npc._physics_process(.008)
+  var opening := float(npc.coat.get_shader_parameter(&"call_lift"))>.42
+  if opening and not opened:
+   opening_count += 1
+  opened = opening
+  planted = planted and npc.body.position.distance_to(initial)<.002
+ _check(opening_count==5 and planted and npc.activity==&"alert" and npc.coat.get_shader_parameter(&"lower_call_jaw"),
+  "the porcupine plants its feet and opens its lower muzzle before each of five clacks")
+ _advance(npc,10)
+ _check(npc.activity==&"retreating" and npc.body.position.distance_to(initial)>.03 and _quiet(npc),
+  "the porcupine resumes its retreat after chattering")
+
+
+func _check_mouse_threshold(npc: Node3D) -> void:
+ var point: Vector3 = npc.body.global_position
+ npc.notice(point+Vector3(.204,0,0))
+ npc.rest = 1.0
+ _advance(npc,1)
+ _check(_quiet(npc),"the field mouse waits until the observer crosses its short warning range")
+ npc.notice(point+Vector3(.177,0,0))
+ _advance(npc,1)
+ _check(npc.mammal_voice.playing,"the field mouse chirps when a small second approach crosses the warning range")
 
 
 func _check_wolf(npc: Node3D) -> void:
@@ -238,12 +284,18 @@ func _run() -> void:
      _check_deer(npc)
     "striped-skunk":
      _check_skunk(npc)
+    "north-american-porcupine":
+     _check_porcupine(npc)
     "north-american-beaver","fox-squirrel":
      _check_feeding(npc)
     "river-otter":
      _check_otter(npc)
     _:
      _check_alarm(npc)
+  if source=="field-mouse":
+   var threshold_mouse := _create(stage,source)
+   _advance(threshold_mouse,1)
+   _check_mouse_threshold(threshold_mouse)
  _check(signatures.size()==Calls.PROFILES.size(),"all mammal cues have distinct waveforms")
  var catalog := Guide.read_catalog(Guide.CATALOG)
  for name: String in CARDS:

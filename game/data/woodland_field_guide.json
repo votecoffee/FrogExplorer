@@ -4949,6 +4949,11 @@
           "text": "A long, low body with short legs, a furry tail and dark brown fur. A small white patch is often visible on the chin."
         },
         {
+          "type": "text",
+          "title": "Warning sounds",
+          "text": "Mink can hiss or give a short, sharp squeak when disturbed."
+        },
+        {
           "type": "link",
           "title": "New York State DEC · Mink",
           "url": "https://dec.ny.gov/nature/animals-fish-plants/mink"
@@ -4957,6 +4962,11 @@
           "type": "link",
           "title": "ITIS · Scientific name",
           "url": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=1271751"
+        },
+        {
+          "type": "link",
+          "title": "American Society of Mammalogists · American mink",
+          "url": "https://academic.oup.com/mspecies/article-pdf/doi/10.2307/3504420/8071509/608-1.pdf"
         }
       ]
     },
@@ -5156,6 +5166,11 @@
           "text": "Look for a short tail, spotted coat and pointed ears. Its feet and ear tufts are generally smaller than those of the Canada lynx."
         },
         {
+          "type": "text",
+          "title": "Warning sounds",
+          "text": "Bobcats are usually quiet. They may hiss, growl or spit when threatened or defending territory."
+        },
+        {
           "type": "link",
           "title": "New York State DEC · Bobcat",
           "url": "https://dec.ny.gov/nature/animals-fish-plants/bobcat"
@@ -5164,6 +5179,11 @@
           "type": "link",
           "title": "USFWS · Comparing bobcats and Canada lynx",
           "url": "https://www.fws.gov/species/canada-lynx-lynx-canadensis"
+        },
+        {
+          "type": "link",
+          "title": "San Diego Zoo Wildlife Alliance · Bobcat behavior",
+          "url": "https://ielc.libguides.com/sdzg/factsheets/bobcat/behavior"
         }
       ]
     },
@@ -5190,9 +5210,19 @@
           "text": "Look for long black ear tufts, a cheek ruff, large furry feet and a short tail with a black tip."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "Canada lynx can growl when threatened. Long wails are associated with the breeding season."
+        },
+        {
           "type": "link",
           "title": "USFWS · Canada lynx",
           "url": "https://www.fws.gov/species/canada-lynx-lynx-canadensis"
+        },
+        {
+          "type": "link",
+          "title": "Mammalian Species · Canada lynx",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7149466/"
         }
       ]
     },
@@ -5530,9 +5560,19 @@
           "text": "In white-footed mice, look for large ears, prominent eyes, a white underside and white feet. Field mouse is a common name used for several different small rodents."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "White-footed mice use short, high calls in confrontations. Some of their calls are above the range of human hearing."
+        },
+        {
           "type": "link",
           "title": "Animal Diversity Web · White-footed mouse",
           "url": "https://animaldiversity.org/accounts/Peromyscus_leucopus/"
+        },
+        {
+          "type": "link",
+          "title": "Journal of the Association for Research in Otolaryngology · White-footed mouse hearing and calls",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9613845/"
         }
       ]
     },
@@ -6086,9 +6126,19 @@
           "text": "Look for a rounded back, short legs and stiff quills among the coarse outer hairs. The broad tail is also covered in quills."
         },
         {
+          "type": "text",
+          "title": "Warning sounds",
+          "text": "A threatened porcupine can chatter its teeth. Listen for a rapid string of dry clacks."
+        },
+        {
           "type": "link",
           "title": "National Park Service · Porcupines",
           "url": "https://www.nps.gov/articles/000/fast-facts-porcupines.htm"
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · North American porcupine",
+          "url": "https://www.nps.gov/whsa/learn/nature/porcupine.htm"
         }
       ]
     },
@@ -6304,6 +6354,11 @@
           "type": "text",
           "title": "Identification",
           "text": "An American marten is slender and long-tailed, with rounded ears and usually a cream to orange patch on its throat and chest."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "American martens are usually quiet. Their calls include huffs, chuckles and sharp shouts."
         },
         {
           "type": "link",

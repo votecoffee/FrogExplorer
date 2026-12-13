@@ -24,6 +24,7 @@ uniform float call_lift;
 uniform vec3 call_neck;
 uniform vec2 call_muzzle_range;
 uniform float call_pitch = 0.21;
+uniform bool lower_call_jaw;
 uniform float stridulation;
 uniform float wing_tuck;
 uniform float forepaw_stamp;
@@ -40,6 +41,10 @@ void vertex() {
  if (call_lift > 0.0) {
   // Raise the bill or muzzle in time with the call while the feet stay planted.
   float head = smoothstep(call_neck.x, call_neck.y, VERTEX.y);
+  if (lower_call_jaw) {
+   // The porcupine moves its lower muzzle before each tooth contact.
+   head = (1.0 - head) * smoothstep(0.24, 0.43, VERTEX.y - floor_y);
+  }
   if (call_muzzle_range.x < call_muzzle_range.y) {
    head *= smoothstep(call_muzzle_range.x, call_muzzle_range.y, VERTEX.z);
   }

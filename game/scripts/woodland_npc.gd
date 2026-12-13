@@ -66,6 +66,7 @@ var mammal_voice: MammalCalls
 var last_bite := -1
 var otter_submerged := false
 var last_peck := -1
+var observer_position := Vector3.ZERO
 var threat := Vector3.ZERO
 var dive := 0.0
 var leap_elapsed := 0.0
@@ -141,6 +142,7 @@ func _ready() -> void:
    coat.set_shader_parameter(&"call_neck",call_profile.neck)
    coat.set_shader_parameter(&"call_muzzle_range",call_profile.muzzle)
    coat.set_shader_parameter(&"call_pitch",call_profile.pitch)
+   coat.set_shader_parameter(&"lower_call_jaw",call_profile.has("jaw_lead"))
   body.add_child(mammal_voice)
  seconds = random.randf_range(0.0,5.0)
  observer_delay = random.randf_range(0.0,OBSERVER_INTERVAL)
@@ -181,6 +183,7 @@ func _sample_observers(delta: float) -> void:
 func notice(at: Vector3) -> void:
  if not is_instance_valid(visual) or not at.is_finite() or body.global_position.distance_squared_to(at)>notice_range*notice_range:
   return
+ observer_position = at
  if reaction_time<=0.0 or threat.distance_to(at)>notice_range*.22:
   threat = at
   has_target = false
@@ -207,7 +210,9 @@ func _physics_process(delta: float) -> void:
  if is_instance_valid(mammal_voice) and mammal_voice.event==&"":
   var grounded := supported and body.is_visible_in_tree()
   var resting := rest>delta or radius<=0.0
-  var call_lift := mammal_voice.advance(delta,reaction_time>0.0,resting,grounded)
+  var warning_range := float(mammal_voice.profile.get("warning_range",INF))
+  var close_enough := body.global_position.distance_squared_to(observer_position)<=warning_range*warning_range
+  var call_lift := mammal_voice.advance(delta,reaction_time>0.0,resting,grounded,close_enough)
   if mammal_voice.profile.has("neck"):
    coat.set_shader_parameter(&"call_lift",call_lift)
   if mammal_voice.profile.get("stamp",false):
