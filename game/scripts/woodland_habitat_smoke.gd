@@ -739,6 +739,13 @@ func _bumblebee_forage(map: WoodlandWorld) -> void:
    "%s flies and settles on its Virginia mountain mint flower heads (%d/%d visited)" % [bee.name,visited.size(),stops.size()])
 
 func _regional_roster(map: WoodlandWorld) -> void:
+ var frog := map.wildlife.get_node("FrogCalls") as AudioStreamPlayer3D
+ var cricket := map.wildlife.get_node("Crickets") as AudioStreamPlayer3D
+ _check(frog.stream==map.wildlife.synthesized[&"green_frog"]
+  and cricket.stream==map.wildlife.synthesized[&"field_cricket"]
+  and frog.stream.get_length()>1.0 and cricket.stream.get_length()>1.0
+  and frog.bus==WoodlandWorld.POND_AMBIENCE_BUS and cricket.bus==frog.bus,
+  "The marsh uses distinct regional frog and field cricket cues on its positional audio bus")
  var region_sites := {}
  for entry in map.field_guide.animals:
   var subject: Node3D = entry.node

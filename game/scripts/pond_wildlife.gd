@@ -2,6 +2,7 @@ extends "res://scripts/woodland_animal_rig.gd"
 ## Small, non-colliding animals authored at pond scale.
 
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
+const Voice = preload("res://scripts/woodland_bird_calls.gd")
 const ImportedTurtle = preload("res://scripts/woodland_painted_turtle.gd")
 const MEMBRANE = preload("res://shaders/pond_dragonfly_wing.gdshader")
 const INK := Color("#272a2a")
@@ -24,9 +25,25 @@ const BASK_DIVE_DISTANCE := 1.34
 const BASK_CLEAR_DELAY := 2.50
 const SWIMMER_NOTICE := .79
 const TURTLE_NECK_Z := -.115
+# Original local voices shaped to the springy green frog call and
+# grouped cricket chirps. Each sound has its own positional emitter.
+const LOCAL_CALLS := {
+ &"field_cricket":{
+  "syllables":[[.08,.24,4320.0,4340.0,4260.0],[.71,.22,4190.0,4250.0,4160.0],
+   [1.46,.25,4290.0,4340.0,4220.0]],
+  "harmonics":Vector4(.61,.03,0,0),"roughness":.014,"flutter":22.0,
+ },
+ &"green_frog":{
+  "syllables":[[.10,.16,330.0,298.0,241.0],[.37,.12,289.0,263.0,207.0],
+   [1.27,.16,318.0,291.0,241.0]],
+  "harmonics":Vector4(.48,.37,.13,.05),"roughness":.13,
+ },
+}
+static var synthesized: Dictionary[StringName,AudioStreamWAV] = {}
+
 const CALLS := [
- ["Crickets", preload("res://assets/audio/pond_cricket.tres"), Vector3(1.62, .21, 2.55), 1.3, 4.6, 8.2, -15.0],
- ["FrogCalls", preload("res://assets/audio/pond_frogs.tres"), Vector3(-2.15, .14, -1.16), 3.4, 9.5, 15.0, -11.0],
+ ["Crickets", &"field_cricket", Vector3(1.62, .21, 2.55), 1.3, 4.6, 8.2, -15.0],
+ ["FrogCalls", &"green_frog", Vector3(-2.15, .14, -1.16), 3.4, 9.5, 15.0, -11.0],
  ["Birdsong", preload("res://assets/audio/pond_bird.tres"), Vector3(2.62, 2.35, -.91), .7, 12.0, 18.0, -11.0],
 ]
 
@@ -65,7 +82,12 @@ func _ready() -> void:
  for cue in CALLS:
   var voice := AudioStreamPlayer3D.new()
   voice.name = cue[0]
-  voice.stream = cue[1]
+  if cue[1] is AudioStream:
+   voice.stream = cue[1]
+  else:
+   var key: StringName = cue[1]
+   if not synthesized.has(key):synthesized[key] = Voice.synthesize(LOCAL_CALLS[key],hash(key))
+   voice.stream = synthesized[key]
   voice.position = cue[2]
   voice.bus = ambience_bus
   voice.unit_size = 3.5
