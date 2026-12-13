@@ -5440,6 +5440,50 @@
         }
       ]
     },
+    "Coyote": {
+      "scientific_name": "Canis latrans",
+      "content": [
+        {
+          "type": "photo",
+          "file": "coyote-portrait.jpg",
+          "text": "A coyote walking along the woodland edge with its tail held low.",
+          "credit": "Hagerman National Wildlife Refuge / USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/coyote-canis-latrans",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Woodland edges, brush, and open areas with small prey. Coyotes often travel between cover and open ground."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for pointed ears, a slender muzzle, long legs and a bushy tail often carried low. The coat ranges from gray-brown to rusty tones."
+        },
+        {
+          "type": "text",
+          "title": "Hunting",
+          "text": "A coyote may pause to listen before making a short pounce on a small animal in grass or leaf litter."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "Short yips and barks can lead into a sustained howl. Coyotes use calls to keep in contact and advertise their location."
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Coyote behavior",
+          "url": "https://www.nps.gov/cuva/planyourvisit/coexisting-with-coyotes.htm"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Coyote",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/coyote"
+        }
+      ]
+    },
     "Crow": {
       "scientific_name": "Corvus sp.",
       "content": [

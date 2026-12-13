@@ -35,6 +35,7 @@ uniform float snail_graze;
 uniform float snail_retract;
 uniform float wing_tuck;
 uniform float forepaw_stamp;
+uniform vec4 coyote_pose;
 uniform float pectoral_sweep;
 varying vec3 source_position;
 
@@ -172,10 +173,39 @@ void vertex() {
   // Advance the feet in a four-beat walk, blending the stroke to zero above each leg.
   float leg = (1.0 - smoothstep(0.08, 0.42, VERTEX.y - floor_y)) *
    smoothstep(0.025, 0.11, abs(VERTEX.x));
-  float stride = amount + step(0.0, VERTEX.x) * 3.14159 + step(0.0, VERTEX.z) * 1.57080;
+  float fore = step(0.0, VERTEX.z);
+  float stride = amount + step(0.0, VERTEX.x) * PI + fore * mix(PI * 0.5, PI, coyote_pose.x);
   VERTEX.z += second * motion_weight * leg * sin(stride);
   VERTEX.y += 0.10 * motion_weight * leg * max(0.0, cos(stride));
   VERTEX.y += 0.18 * forepaw_stamp * leg * smoothstep(-0.11, 0.33, source_position.z);
+  if (coyote_pose.y > 0.0) {
+   // Rotate the lower legs around the elbow and hock while the body is airborne.
+   float limb = (1.0 - smoothstep(-0.29, -0.02, source_position.y)) *
+    smoothstep(0.062, 0.122, abs(source_position.x));
+   float angle = mix(-0.55, 0.63, fore) * coyote_pose.y * limb;
+   vec2 joint = vec2(-0.23, mix(-0.51, 0.29, fore));
+   VERTEX.yz = rotated(VERTEX.yz - joint, angle) + joint;
+   NORMAL.yz = rotated(NORMAL.yz, angle);
+   TANGENT.yz = rotated(TANGENT.yz, angle);
+   BINORMAL.yz = rotated(BINORMAL.yz, angle);
+  }
+  if (coyote_pose.z > 0.0) {
+   float neck = smoothstep(0.19, 0.36, source_position.y) * smoothstep(0.37, 0.70, source_position.z);
+   float angle = coyote_pose.z * neck;
+   vec2 joint = vec2(0.23, 0.48);
+   VERTEX.yz = rotated(VERTEX.yz - joint, angle) + joint;
+   NORMAL.yz = rotated(NORMAL.yz, angle);
+   TANGENT.yz = rotated(TANGENT.yz, angle);
+   BINORMAL.yz = rotated(BINORMAL.yz, angle);
+  }
+  if (abs(coyote_pose.w) > 0.0) {
+   float pitch = -coyote_pose.w;
+   vec2 pivot = vec2(-0.15, 0.0);
+   VERTEX.yz = rotated(VERTEX.yz - pivot, pitch) + pivot;
+   NORMAL.yz = rotated(NORMAL.yz, pitch);
+   TANGENT.yz = rotated(TANGENT.yz, pitch);
+   BINORMAL.yz = rotated(BINORMAL.yz, pitch);
+  }
  } else if (motion == 8) {
   // Flying poses face +Z. The wings pivot at either side of the upper body.
   float side = sign(VERTEX.x);

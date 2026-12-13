@@ -83,6 +83,10 @@ var leap_elapsed := 0.0
 var leap_duration := 0.0
 var leap_from := Vector3.ZERO
 var leap_to := Vector3.ZERO
+var pounce_wait := INF
+var listen_left := 0.0
+var sniff_left := 0.0
+var coyote_trot := 0.0
 var random := RandomNumberGenerator.new()
 
 @onready var body: Node3D = $Body
@@ -118,6 +122,8 @@ func _ready() -> void:
  notice_range = clampf(float(profile.span)*1.65,.24,3.15)
  radius = float(profile.radius) if roam_radius<0.0 else roam_radius
  random.seed = hash([species,variation,global_position])
+ if profile.has("pounce"):
+  pounce_wait = random.randf_range(10.0,22.0)
  if behavior==Behavior.FISH and FishActivity.PROFILES.has(species):
   fish = FishActivity.new()
   fish.name = "FishActivity"
@@ -230,7 +236,7 @@ func _physics_process(delta: float) -> void:
   coat.set_shader_parameter(&"alert_turn",alert_turn)
  if is_instance_valid(mammal_voice) and mammal_voice.event==&"":
   var grounded := supported and body.is_visible_in_tree()
-  var resting := rest>delta or radius<=0.0
+  var resting := (rest>delta or radius<=0.0) and activity not in [&"listening",&"pouncing",&"sniffing"]
   var warning_range := float(mammal_voice.profile.get("warning_range",INF))
   var close_enough := body.global_position.distance_squared_to(observer_position)<=warning_range*warning_range
   var call_lift := mammal_voice.advance(delta,reaction_time>0.0,resting,grounded,close_enough)
@@ -311,6 +317,8 @@ func _route(delta: float) -> void:
   _jump(delta)
   return
  rest -= delta
+ if profile.has("pounce") and _coyote_foraging(delta):
+  return
  if species=="garden-snail" and (reaction_time>0.0 or snail_retract>.34):
   rest = maxf(rest,delta)
  if rest>0.0 or radius<=0.0:
@@ -330,6 +338,8 @@ func _route(delta: float) -> void:
   _pause(aquatic)
   return
  var speed := float(profile.speed)*(1.35 if reaction_time>0.0 else 1.0)
+ if profile.has("pounce"):
+  speed *= lerpf(1.0,1.28,coyote_trot)
  if int(profile.motion)==Models.WORM:
   speed *= 1.0-.70*cos(seconds*WORM_PACE)
  if is_instance_valid(fish):
@@ -405,12 +415,70 @@ func _pause(aquatic: bool, blocked := false) -> void:
   activity = &"swimming" if aquatic else &"resting"
 
 
+func _coyote_foraging(delta: float) -> bool:
+ pounce_wait -= delta
+ if reaction_time>0.0:
+  listen_left = 0.0
+  sniff_left = 0.0
+  return false
+ if listen_left>0.0:
+  listen_left -= delta
+  if listen_left>0.0:
+   activity = &"listening"
+   return true
+  if _start_coyote_pounce():
+   _jump(delta)
+   return true
+ if sniff_left>0.0:
+  sniff_left -= delta
+  activity = &"sniffing"
+  return true
+ if pounce_wait<=0.0 and rest>0.0 and radius>=.43 and not mammal_voice.playing:
+  pounce_wait = random.randf_range(21.0,39.0)
+  listen_left = .56
+  activity = &"listening"
+  return true
+ return false
+
+
+func _start_coyote_pounce() -> bool:
+ # The leap stays in the existing roaming radius and needs a dry, walkable approach.
+ var current := Vector2(body.position.x,body.position.z)
+ var nose := -body.basis.z
+ var forward := Vector2(nose.x,nose.z).normalized()
+ var goal := (current+forward*float(profile.pounce)).limit_length(radius)
+ var travel := goal-current
+ if travel.length()<.35 or travel.normalized().dot(forward)<.76:
+  return false
+ var landing: Dictionary
+ for fraction: float in [.34,.67,1.0]:
+  var sample := current.lerp(goal,fraction)
+  landing = _support(to_global(Vector3(sample.x,body.position.y,sample.y)))
+  if landing.is_empty() or absf(float(landing.position.y)-body.global_position.y)>.19:
+   return false
+ leap_from = body.position
+ leap_to = to_local(landing.position)
+ leap_elapsed = 0.0
+ leap_duration = sqrt(8.0*float(profile.hop)/9.81)
+ return true
+
+
 func _jump(delta: float) -> void:
  leap_elapsed = minf(leap_elapsed+delta,leap_duration)
  var lift := leap_elapsed/leap_duration
  var heading := leap_to-leap_from
  body.position = leap_from.lerp(leap_to,lift)+Vector3.UP*(4.0*lift*(1.0-lift)*float(profile.hop))
  _face(Vector3(heading.x,0,heading.z),delta,Vector3.UP)
+ if profile.has("pounce"):
+  if lift>=1.0:
+   leap_duration = 0.0
+   has_target = false
+   rest = 0.0
+   sniff_left = .72 if reaction_time<=0.0 else 0.0
+   activity = &"sniffing" if sniff_left>0.0 else &"alert"
+  else:
+   activity = &"pouncing"
+  return
  body.rotate_object_local(Vector3.RIGHT,.24*sin(PI*lift)*cos(PI*lift))
  if lift>=1.0:
   leap_duration = 0.0
@@ -516,6 +584,8 @@ func _pose(delta: float) -> void:
    else:
     coat.set_shader_parameter(&"motion_weight",motion_weight)
     Models.pose(visual,stride,.23)
+    if profile.has("pounce"):
+     _pose_coyote(delta,hop_phase)
     if is_instance_valid(insect_voice) and insect_voice.event==&"step":
      var contact := floori((stride+PI*.5)/PI)
      var moving := supported and motion_weight>.25 and activity in [&"walking",&"retreating"]
@@ -611,6 +681,18 @@ func _pose(delta: float) -> void:
    Models.pose(visual,head)
    if species=="aphid":
     _pose_aphid(delta)
+
+
+func _pose_coyote(delta: float, phase: float) -> void:
+ var airborne := leap_duration>0.0
+ var tuck := sin(PI*phase) if airborne else 0.0
+ var pitch := .27*sin(TAU*phase) if airborne else 0.0
+ coyote_trot = move_toward(coyote_trot,1.0 if reaction_time>0.0 else 0.0,delta*4.4)
+ var listen := 1.0-smoothstep(.17,.56,listen_left) if listen_left>0.0 else 0.0
+ var sniff := smoothstep(0.0,.19,sniff_left)*(1.0-smoothstep(.52,.72,sniff_left))
+ coat.set_shader_parameter(&"coyote_pose",Vector4(coyote_trot,tuck,.17*listen+.37*sniff,pitch))
+ if airborne:
+  coat.set_shader_parameter(&"motion_weight",0.0)
 
 
 func _ground_contact(delta: float, period: float, strike_at: float) -> float:

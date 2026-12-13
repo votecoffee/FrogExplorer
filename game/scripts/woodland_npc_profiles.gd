@@ -68,6 +68,7 @@ const PROFILES := {
  "striped-skunk": ["Striped skunk",.59,Behavior.WALK,Models.WALK,.48,1.7],
  "swallowtail-butterfly": ["Eastern tiger swallowtail",.135,Behavior.HOVER,Models.WINGS,1.5,1.1,{"anchor":Vector3(.5,.5,.47),"rotation":Models.DORSAL_FRONT,"wing_rate":TAU*11.0,"perch_foot":0.0,"perch_fold":-1.23}],
  "white-swan": ["Mute swan",1.20,Behavior.SURFACE,Models.WATERFOWL,.51,4.1,{"anchor":Vector3(.5,.12,.47)}],
+ "wild-coyote": ["Coyote",1.14,Behavior.WALK,Models.WALK,.77,4.4,{"hop":.33,"pounce":.69}],
  "wolf": ["Gray wolf",1.36,Behavior.WALK,Models.WALK,.88,4.4],
  "wolf-spider": ["Wolf spider",.071,Behavior.WALK,Models.CRAWL,.15,.38],
  "wood-duck": ["Wood duck",.86,Behavior.SURFACE,Models.WATERFOWL,.53,2.6,{"anchor":Vector3(.5,.28,.47)}],

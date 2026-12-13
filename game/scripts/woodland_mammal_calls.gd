@@ -26,6 +26,12 @@ const PROFILES := {
   "neck":Vector3(.20,.34,.53),"muzzle":Vector2(.34,.62),"pitch":.49,"pause":2.8,
   "ambient":true,"initial":Vector2(24.0,58.0),"interval":Vector2(38.0,77.0),"unit_size":2.25,
  },
+ "wild-coyote": {
+  "syllables":[[0.0,.10,381,712,309],[.158,.083,476,904,502],[.308,1.02,447,837,562]],
+  "harmonics":Vector4(.57,.24,.089,.044),"roughness":.23,"flutter":10.3,"volume":-21.0,"reach":27.5,
+  "ambient":true,"initial":Vector2(24.0,48.0),"interval":Vector2(34.0,67.0),"pause":1.40,"unit_size":1.9,
+  "neck":Vector3(.23,.40,.53),"muzzle":Vector2(.42,.73),"pitch":.44,
+ },
  "black-bear": {
   "syllables":[[0.0,.195,118,169,92],[.306,.164,126,153,84]],
   "harmonics":Vector4(.21,.19,.13,.08),"roughness":.68,"volume":-22.0,"reach":15.0,
