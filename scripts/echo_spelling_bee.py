@@ -67,7 +67,7 @@ def quick_rows():
 def validate(bank):
     require(bank["version"] == 1 and bank["levels"], "Invalid spelling bee bank")
     blocked = families.protected_words()
-    targets, prompts, ids, links = set(), set(), QUICK | {"my-review", "due-words"}, set()
+    targets, prompts, ids, links = set(), set(), QUICK | {"my-review", "due-words", "related-words"}, set()
     pairs = 0
     levels, skills = {}, {}
 
@@ -131,6 +131,34 @@ def validate(bank):
                 "Missing recording for " + word)
         recorded.add(word)
     require(len(recorded) == 36, "Recheck recorded quick sets")
+    assigned = set()
+    pattern_count = 0
+    for level in bank["levels"]:
+        for skill in level["skills"]:
+            members = {w for w, _ in skill["items"]}
+            patterns = skill.get("patterns")
+            require(isinstance(patterns, list) and patterns, "Missing patterns in " + skill["id"])
+            titles = set()
+            for group in patterns:
+                require(isinstance(group, dict), "Invalid pattern in " + skill["id"])
+                title, task, words = (group.get(k) for k in ("title", "write", "words"))
+                require(isinstance(title, str) and title.strip() and title not in titles
+                        and isinstance(task, str) and task.strip()
+                        and not any(root in (title + " " + task).lower() for root in families.RESERVED),
+                        "Invalid writing prompt in " + skill["id"])
+                titles.add(title)
+                require(isinstance(words, list) and all(isinstance(w, str) for w in words)
+                        and len(words) == len(set(words)) and assigned.isdisjoint(words)
+                        and set(words) <= members | (recorded - targets),
+                        "Unknown, repeated or misplaced pattern word in " + title)
+                require(len(members.intersection(words)) >= 4, "Need four library examples in " + title)
+                if "root" in group:
+                    root = group["root"]
+                    require(root in words and all(root in word for word in words),
+                            "Incorrect shared root in " + title)
+                assigned.update(words)
+                pattern_count += 1
+    require(assigned == targets | recorded, "Every spelling needs a related practice group")
     alternatives = bank.get("review_sentences")
     require(isinstance(alternatives, dict) and set(alternatives) == targets | recorded,
             "Need exactly one review sentence for every library and quick spelling")
@@ -142,7 +170,7 @@ def validate(bank):
         prompts.add(sentence)
     return {"levels": levels, "skills": skills, "library": len(targets), "recorded": len(recorded),
             "combined": len(targets | recorded), "lessons": len(links), "protected": len(blocked),
-            "pairs": pairs, "review_sentences": len(alternatives)}
+            "pairs": pairs, "review_sentences": len(alternatives), "patterns": pattern_count}
 
 
 def build_html(bank, destination):

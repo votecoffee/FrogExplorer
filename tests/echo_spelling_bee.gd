@@ -65,7 +65,39 @@ func verify_review_queue() -> void:
   updates.append({"word":item[0],"correct":false,"helped":false})
  bank.finish_round(updates, 100)
  check(behind.size() >= 2 and bank.review.slice(0, behind.size()) == behind, "Misses cannot block words later in the list")
- check(bank.partners.size() == 592 and bank.partners.get("device") == "devise" and bank.partners.get("devise") == "device", "Symmetric spelling comparisons")
+ check(bank.partners.size() == 646 and bank.partners.get("device") == "devise" and bank.partners.get("devise") == "device", "Symmetric spelling comparisons")
+
+func verify_related(bank: RefCounted) -> void:
+ var answers: Array[Dictionary] = [{"word":"bridge","correct":true,"helped":false}]
+ var primary := {}
+ for group: Dictionary in Journal.Bee.SETS.values():
+  for row: Array in group.items:
+   primary[row[0]] = row[1]
+ for word: String in bank.prompts:
+  primary[word] = bank.prompts[word][1]
+ for word: String in bank.review_sentences:
+  answers[0].word = word
+  for sentence: String in [primary[word], bank.review_sentences[word]]:
+   var one: Array = bank.related_round(answers, sentence.replace("{word}", word))
+   if one.size() != 1 or one[0][2] != word or not bank.prompts.has(one[0][0]) or one[0][0] == word or one[0][0] == bank.partners.get(word, "") or bank.patterns[word] != bank.patterns[one[0][0]]:
+    check(false, "Different example for " + word)
+    return
+ check(bank.patterns.size() == 2581 and bank.recent.is_empty(), "Both contexts for every source, including quick words, allow another example without consuming it")
+ answers = [{"word":"bridge","correct":true,"helped":false},{"word":"badge","correct":true,"helped":false},
+  {"word":"device","correct":true,"helped":true},{"word":"cooks","correct":false,"helped":false},
+  {"word":"teen","correct":true,"helped":false}]
+ var mix: Array = bank.related_round(answers, "")
+ check(mix.size() == 2 and mix[0][0].ends_with("dge") and not mix[0][0] in ["bridge","badge","drawbridge"] and mix[1][0].contains("ee"), "One per successful pattern and none for misses, hints or embedded answers")
+ answers = [{"word":"cooks","correct":true,"helped":false}]
+ bank.restore(["books"])
+ var fresh: Array = bank.related_round(answers, "")
+ check(fresh[0][0] == "looks", "Prefer unplayed examples and exclude the original comparison partner")
+ bank.review.append("looks")
+ check(bank.related_round(answers, "Books were heavy.").is_empty(), "No padding when the examples are queued or visible")
+ bank.followups.books = {"step":0,"due":1}
+ check(bank.related_round(answers, "").is_empty(), "Due targets cannot be borrowed for related practice")
+ bank.restore_review(null, Journal.Bee.SETS)
+ bank.restore(null)
 
 func verify_followups() -> void:
  var bank := Journal.Bee.Bank.new(Journal.REVIEW_DAYS)
@@ -118,9 +150,10 @@ func run() -> void:
  var journal := Journal.new()
  journal.load_from(path)
  var bank = journal.bee_bank
- check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 2313, "Complete skill library loads")
- check(bank.review_sentences.size() == 2325, "Every spelling has an alternate context")
+ check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 2569, "Complete skill library loads")
+ check(bank.review_sentences.size() == 2581, "Every spelling has an alternate context")
  verify_rounds(bank)
+ verify_related(bank)
  verify_review_queue()
  verify_followups()
  var panel := BeePanel.new()
@@ -261,6 +294,33 @@ func run() -> void:
  check(panel.body.find_children("*","Label",true,false).any(func(n: Label) -> bool:
   return n.text == unpaired), "An unpaired follow-up shows the correct spelling in its own context")
  check(saved.spelling_check_results.is_empty() and saved.course.observations.is_empty() and saved.fireflies == 0, "No assessment score or rewards")
+ saved.bee_bank.restore_review(["bridge","teacher's","teen"], Journal.Bee.SETS)
+ panel.open_station("spelling_bee")
+ click(panel, "Review my words")
+ for prompt: Array in bee.items:
+  bee._answer(prompt[0])
+ var before_order: Array = saved.bee_bank.recent.duplicate()
+ var scheduled: Dictionary = saved.bee_bank.followups.duplicate(true)
+ var before_best: Dictionary = saved.spelling_bee_best.duplicate()
+ click(panel, "Try related words")
+ var related: String = bee.items[0][0]
+ var writing: String = saved.bee_bank.patterns[related].write
+ check(bee.items.size() == 3 and related.ends_with("dge") and bee.items[0][2] == "bridge", "A short round covers corrected patterns in order")
+ check(not panel.body.find_children("*","Label",true,false).any(func(n: Label) -> bool:
+  return n.text.contains(related) or n.text.contains(writing)), "Comparison and writing task stay hidden before the attempt")
+ await key(KEY_ESCAPE)
+ click(panel, "Resume round")
+ check(bee.items[0][0] == related and saved.bee_bank.recent.back() == related, "Pausing preserves the related word")
+ bee._answer(related)
+ click(panel, "Show shuffled letters")
+ bee._answer(bee.items[1][0])
+ click(panel, "Skip word")
+ check(panel.body.find_children("*","Label",true,false).any(func(n: Label) -> bool:
+  return n.text == writing), "Show the writing prompt after spelling")
+ reopened.load_from(path)
+ check(reopened.bee_bank.review == [bee.items[1][0],bee.items[2][0]] and reopened.bee_bank.followups == scheduled, "Only the new assisted and skipped targets enter review")
+ check(reopened.bee_bank.recent.size() >= before_order.size() and reopened.bee_bank.recent.back() == bee.items[2][0] and reopened.spelling_bee_best == before_best, "Related practice advances regular history without recording a best")
+ check(reopened.course.observations.is_empty() and reopened.spelling_check_results.is_empty() and reopened.fireflies == 0 and find_button(panel, "Try related words") == null, "No score, rewards, observations or recursive challenge")
  panel.journal = Journal.new()
  panel.open_station("spelling_bee")
  check(find_button(panel, "Resume round") == null and panel.journal.bee_bank.recent.is_empty() and find_button(panel, "Review my words") == null and panel.journal.bee_bank.followups.is_empty(), "Player histories are separate")

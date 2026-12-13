@@ -6,6 +6,7 @@ const Families = preload("res://scripts/activities/echo_valley_word_families.gd"
 const ROUND_SIZE := Bank.ROUND_SIZE
 const REVIEW := "my-review"
 const FOLLOWUP := "due-words"
+const RELATED := "related-words"
 # These three quick sets also work with the bundled recordings.
 const SETS := {
  "warmup": {
@@ -64,6 +65,8 @@ func _title(id: String) -> String:
   return "My review words"
  if id == FOLLOWUP:
   return "Spaced review"
+ if id == RELATED:
+  return "Related words"
  return SETS[id].title if SETS.has(id) else _bank().title(id)
 
 func _choice(id: String, text: String, action: Callable) -> Button:
@@ -151,8 +154,12 @@ func _show_skills(id: String) -> void:
    selected = button
  selected.grab_focus()
 
-func _start(id: String) -> void:
- if id == REVIEW or id == FOLLOWUP:
+func _start(id: String, related: Array = []) -> void:
+ if id == RELATED:
+  if related.is_empty():
+   return
+  items = related
+ elif id == REVIEW or id == FOLLOWUP:
   var targets := _bank().review if id == REVIEW else _bank().due_words(panel._now())
   items = _bank().review_round(SETS, targets)
   if items.is_empty():
@@ -187,6 +194,8 @@ func _show_word() -> void:
   panel._label(panel.body, "Spell it without a letter hint to try it again in a day. Finish the round to save changes.")
  elif set_id == FOLLOWUP:
   panel._label(panel.body, "Listen for the same word in a different sentence. Misses, skips and letter hints return to Review my words.")
+ elif set_id == RELATED:
+  panel._label(panel.body, "Try a different word on your own. Compare the spellings at the end.")
  var row: HBoxContainer = panel._row(panel.body)
  var item: Array = items[answers.size()]
  panel.listen = panel._button(row, "Hear word  ·  F6 / Y", _hear_word.bind(item[0]))
@@ -253,7 +262,7 @@ func _finish() -> void:
  # A quick round can be the first activity in this session.
  _bank().load_bank()
  _bank().finish_round(answers, panel._now())
- if not supported and not _in_review():
+ if not supported and not _in_review() and set_id != RELATED:
   panel.journal.spelling_bee_best[set_id] = maxi(score, panel.journal.spelling_bee_best.get(set_id, 0))
  panel._begin_screen("bee_results", "Spelling Bee  /  Results")
  panel.back_button.text = "Spelling Bee"
@@ -262,6 +271,9 @@ func _finish() -> void:
   var remaining := _bank().review.size()
   var note := "No immediate retries." if remaining == 0 else "Still on your review list · %d" % remaining
   panel._label(panel.body, note + " Review rounds leave personal bests unchanged.")
+ elif set_id == RELATED:
+  var independent := answers.filter(func(a: Dictionary) -> bool: return a.correct and not a.helped).size()
+  panel._label(panel.body, "%d of %d without a letter hint. Compare each pair, then try the writing idea on paper. Personal bests stay the same." % [independent, items.size()])
  elif supported:
   panel._label(panel.body, "You used a letter hint. This practice round leaves your personal best unchanged.")
  if not _in_review() and not _bank().review.is_empty():
@@ -285,6 +297,14 @@ func _finish() -> void:
    panel._label(panel.body, "%s · Skipped" % answer.word, 20)
   else:
    panel._label(panel.body, "%s · You entered %s" % [answer.word, answer.entered], 20)
+  if set_id == RELATED:
+   var related: Array = presented[answer.word]
+   var group: Dictionary = _bank().patterns[related[2]]
+   var example: String = related[1].replace("{word}", answer.word)
+   var comparison := "%s → %s · %s" % [related[2], answer.word, group.title]
+   panel._label(panel.body, comparison + "\n" + example, 18, panel.GOLD)
+   panel._label(panel.body, group.write, 17)
+   reviewed_words.append_array([comparison, example, group.write])
   if answer.correct and not answer.helped:
    continue
   if _bank().partners.has(answer.word) and not compared.has(answer.word):
@@ -304,22 +324,33 @@ func _finish() -> void:
   if _bank().by_word.has(answer.word):
    var skill: Dictionary = _bank().by_word[answer.word]
    if not missed.has(skill.id):
-    missed[skill.id] = true
+    missed[skill.id] = skill
     practice[skill.id] = skill
     panel._label(panel.body, skill.title + " · " + skill.tip, 17)
  panel._record_course_print(" ".join(reviewed_words))
  panel._save_progress()
  var row: HBoxContainer = panel._row(panel.body)
- if not _in_review():
+ if not _in_review() and set_id != RELATED:
   panel._button(row, "New round", _start_auto if SETS.has(set_id) else _start.bind(set_id)).grab_focus()
  elif _bank().review.is_empty():
   panel._button(row, "Return to Spelling Bee", show_menu).grab_focus()
  panel._button(row, "Choose a level", show_levels)
  if not _bank().review.is_empty():
   var retry := _review_button()
-  if _in_review():
+  if _in_review() or set_id == RELATED:
    retry.grab_focus()
  _followup_choice()
+ if _in_review():
+  var visible := reviewed_words.duplicate()
+  for item: Array in items:
+   visible.append(item[1].replace("{word}", " "))
+  for answer: Dictionary in answers:
+   visible.append(answer.entered)
+  for skill: Dictionary in missed.values():
+   visible.append(skill.title + " " + skill.tip)
+  var next := _bank().related_round(answers, " ".join(visible))
+  if not next.is_empty():
+   panel._button(panel.body, "Try related words · %d" % next.size(), _start.bind(RELATED, next))
  for skill: Dictionary in practice.values():
   if skill.id != set_id:
    panel._button(panel.body, "Practice · " + skill.title, _start.bind(skill.id))

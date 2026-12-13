@@ -9,6 +9,7 @@ var by_word: Dictionary = {}
 var prompts: Dictionary = {}
 var review_sentences: Dictionary = {}
 var partners: Dictionary = {}
+var patterns: Dictionary = {}
 var recent: Array[String] = []
 var review: Array[String] = []
 var followups: Dictionary = {}
@@ -31,6 +32,7 @@ func load_bank() -> bool:
  var words := {}
  var rows := {}
  var pairs := {}
+ var related := {}
  for level: Variant in data.levels:
   if not level is Dictionary or not level.get("id") is String or not level.get("title") is String or not level.get("band") is String:
    return false
@@ -43,6 +45,13 @@ func load_bank() -> bool:
    if groups.has(skill.id) or topics.has(skill.id) or not skill.get("items") is Array or skill.items.size() < ROUND_SIZE:
     return false
    topics[skill.id] = skill
+   for group: Variant in skill.get("patterns", []):
+    if not group is Dictionary or not group.get("words") is Array or not group.get("title") is String or not group.get("write") is String:
+     return false
+    for source: Variant in group.words:
+     if not source is String or related.has(source):
+      return false
+     related[source] = group
    for row: Variant in skill.items:
     if not row is Array or row.size() != 2 or not row[0] is String or not row[1] is String:
      return false
@@ -67,6 +76,7 @@ func load_bank() -> bool:
  if data.get("review_sentences") is Dictionary:
   review_sentences = data.review_sentences
  partners = pairs
+ patterns = related
  return not levels.is_empty()
 
 func restore(order: Variant) -> void:
@@ -166,6 +176,59 @@ func review_round(quick: Dictionary, words: Array[String]) -> Array:
 
 func title(id: String) -> String:
  return levels[id].title if levels.has(id) else skills[id].title
+
+# One different library example per successful review pattern. A quick-only
+# spelling can start a comparison, but only library words can be drawn here.
+# The third field names the source spelling for feedback after the attempt.
+func related_round(answers: Array[Dictionary], printed: String) -> Array:
+ var blocked := followups.duplicate()
+ for word: String in review:
+  blocked[word] = true
+ for answer: Dictionary in answers:
+  blocked[answer.word] = true
+  if partners.has(answer.word):
+   blocked[partners[answer.word]] = true
+ var tokens := RegEx.create_from_string("[a-z]+(?:'[a-z]*)?")
+ for token: RegExMatch in tokens.search_all(printed.to_lower()):
+  blocked[token.get_string()] = true
+ var rank := {}
+ for i in recent.size():
+  rank[recent[i]] = i
+ var result := []
+ var selected := {}
+ for answer: Dictionary in answers:
+  var source: String = answer.word
+  if not answer.correct or answer.helped or not patterns.has(source):
+   continue
+  var group: Dictionary = patterns[source]
+  if selected.has(group.words[0]):
+   continue
+  var choices: Array = group.words.duplicate()
+  choices.shuffle()
+  choices.sort_custom(func(a: String, b: String) -> bool: return rank.get(a, -1) < rank.get(b, -1))
+  for word: String in choices:
+   if blocked.has(word) or not prompts.has(word):
+    continue
+   if group.get("root") == source:
+    if word == source + "s":
+     continue
+   elif mini(source.length(), word.length()) >= 3 and (source.contains(word) or word.contains(source)):
+    continue
+   # Do not let one visible sentence give away another answer in this round.
+   var visible: String = prompts[word][1].replace("{word}", " ").to_lower()
+   if result.any(func(row: Array) -> bool: return visible.contains(row[0])):
+    continue
+   result.append([word, prompts[word][1], source])
+   selected[group.words[0]] = true
+   blocked[word] = true
+   if partners.has(word):
+    blocked[partners[word]] = true
+   for token: RegExMatch in tokens.search_all(visible):
+    blocked[token.get_string()] = true
+   break
+  if result.size() >= ROUND_SIZE:
+   break
+ return result
 
 func draw(id: String) -> Array:
  if not levels.has(id) and not skills.has(id):

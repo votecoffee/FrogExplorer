@@ -21,11 +21,44 @@ class SpellingBeeTests(unittest.TestCase):
         self.assertEqual(len(self.report["skills"]), 128)
         self.assertEqual(self.report["lessons"], 124)
         self.assertGreaterEqual(min(self.report["skills"].values()), 18)
-        self.assertEqual(self.report["library"], 2313)
+        self.assertEqual(self.report["library"], 2569)
         self.assertEqual(self.report["recorded"], 36)
-        self.assertEqual(self.report["combined"], 2325)
-        self.assertEqual(self.report["pairs"], 296)
+        self.assertEqual(self.report["combined"], 2581)
+        self.assertEqual(self.report["pairs"], 323)
+        self.assertEqual(self.report["patterns"], 222)
         self.assertEqual(self.report["review_sentences"], self.report["combined"])
+
+    def test_related_examples_match_the_spelling_feature(self):
+        patterns = {w: group for level in self.bank["levels"] for skill in level["skills"]
+                    for group in skill["patterns"] for w in group["words"]}
+        self.assertEqual(set(patterns), set(self.bank["review_sentences"]))
+        for word, related, different in [
+            ("bridge", "badge", "orange"), ("teen", "bee", "leader"),
+            ("moonlight", "upright", "butterfly"),
+            ("woolen", "look", "balloon"), ("teachers'", "students'", "student's"),
+            ("talk", "chalkboard", "doubts"), ("unpacking", "unlocking", "repacking"),
+            ("flipped", "mapped", "mapping"), ("pollination", "narration", "narrate"),
+            ("phoneme", "homophone", "microscope"),
+        ]:
+            with self.subTest(word=word):
+                self.assertIs(patterns[word], patterns[related])
+                self.assertIsNot(patterns[word], patterns[different])
+
+    def test_invalid_related_examples_fail(self):
+        for error, change in [
+            ("Missing patterns", lambda groups: groups.clear()),
+            ("Invalid writing", lambda groups: groups[0].update(write=" ")),
+            ("Invalid writing", lambda groups: groups[0].update(write="At daybreak.")),
+            ("Incorrect shared root", lambda groups: groups[0].update(root="am")),
+            ("pattern word", lambda groups: groups[0]["words"].append("bridge")),
+            ("pattern word", lambda groups: groups[0]["words"].append("am")),
+            ("four library", lambda groups: groups[0].update(words=["am", "an", "it"])),
+            ("Every spelling", lambda groups: groups[0]["words"].pop()),
+        ]:
+            sample = copy.deepcopy(self.bank)
+            change(sample["levels"][0]["skills"][0]["patterns"])
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                bee.validate(sample)
 
     def test_review_contexts_include_quick_only_words_and_distinguish_meanings(self):
         contexts = self.bank["review_sentences"]
@@ -100,6 +133,7 @@ class SpellingBeeTests(unittest.TestCase):
             ("Lesson links", lambda skill: skill["lessons"].append("F077")),
             ("Invalid ID", lambda skill: skill.update(id="vowels")),
             ("Invalid ID", lambda skill: skill.update(id="due-words")),
+            ("Invalid ID", lambda skill: skill.update(id="related-words")),
         ):
             sample = copy.deepcopy(self.bank)
             change(sample["levels"][0]["skills"][0])

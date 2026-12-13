@@ -47,6 +47,7 @@ button:disabled{opacity:.6;cursor:default}
 .dates{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid #a4b4aa;border-radius:6px}
 .dates span{padding:3px 6px 29px;font-size:.78rem;font-weight:600;border-left:1px solid #a4b4aa}
 .dates span:first-child{border:0}
+.extension{font-size:.92rem;margin-top:10px;line-height:1.45;overflow-wrap:anywhere}
 @media screen and (max-width:610px){.dates{grid-template-columns:repeat(3,1fr)}.dates span:nth-child(n+4){border-top:1px solid #a4b4aa}.dates span:nth-child(4){border-left:0}}
 @media print{#plan article{padding:8px 0}#plan article p{margin-bottom:5px}.dates span{font-size:9pt;padding-bottom:22px}}
 @media screen and (min-width:761px){li{grid-template-columns:32px minmax(140px,22%) 1fr 115px}}
@@ -90,7 +91,8 @@ Echo Valley</div><span id="stats"></span></div></header>
 <div class="actions"><button id="back">Back to words</button><button class="primary" id="printPlan">Print review plan</button></div>
 <div class="sheet">
 <div class="row"><h2>Spaced review · caller’s copy</h2><span id="planCount" class="tag"></span></div>
-<article><p>Keep this sheet facing you. Say the word, read sentence A and repeat the word. Record the date of the first unaided spelling. Use sentence B next time and alternate as shown. Wait the number of days in the next box after each success. If the learner misses, skips or needs letters, practice the word and start its dates again.</p></article>
+<article><p>Keep this sheet facing you. Say the word, read sentence A and repeat the word. Record the date of the first unaided spelling. Use sentence B next time and alternate as shown. Wait the number of days in the next box after each success. If the learner misses, skips or needs letters, practice the word and start its dates again.</p>
+<p>After a successful retry, try the related word without a hint. Discuss what the words share, then invite the learner to write or dictate a sentence. Keep this separate from the dates above each writing idea.</p></article>
 <div id="entries"></div>
 </div>
 </section>
@@ -102,9 +104,14 @@ const alternatives=/*REVIEW*/null;
 const el=id=>document.getElementById(id);
 const level=el("level"),skill=el("skill"),words=el("words");
 const groups=levels.flatMap(l=>l.skills);
-const recent=new Map(),review=new Map(),partners=new Map();
+const recent=new Map(),review=new Map(),partners=new Map(),patterns=new Map();
 for(const s of groups){
  const items=new Map(s.items);
+ for(const group of s.patterns){
+  const examples=group.words.filter(w=>items.has(w)).map(word=>({word,clue:items.get(word)}));
+  const pattern={...group,examples};
+  for(const {word} of examples)patterns.set(word,pattern);
+ }
  for(const [a,b] of s.pairs||[]){
   partners.set(a,[b,items.get(b)]);partners.set(b,[a,items.get(a)]);
  }
@@ -135,13 +142,38 @@ function reviewStatus(){
 el("planButton").onclick=()=>{
  const entries=el("entries");
  entries.replaceChildren();
+ const blocked=new Set(review.keys()),covered=new Set();
+ for(const {word,clue} of review.values()){
+  if(partners.has(word))blocked.add(partners.get(word)[0]);
+  for(const sentence of [clue,alternatives[word]]){
+   for(const w of sentence.replace("{word}"," ").toLowerCase().match(/[a-z]+(?:'[a-z]*)?/g)||[])blocked.add(w);
+  }
+ }
  for(const {word,clue} of review.values()){
   const item=document.createElement("article"),line=document.createElement("p"),dates=document.createElement("div");
   line.append(node("strong",word),node("br",""),"A · "+clue.replace("{word}",word),
    node("br",""),"B · "+alternatives[word].replace("{word}",word));
   dates.className="dates";
   for(const label of ["A · First","B · +1 day","A · +3 days","B · +7 days","A · +14 days","B · +30 days"])dates.append(node("span",label));
-  item.append(line,dates);entries.append(item);
+  item.append(line,dates);
+  const pattern=patterns.get(word);
+  if(!covered.has(pattern)){
+   const options=pattern.examples.filter(({word:w})=>!blocked.has(w)&&
+    (pattern.root===word?w!==word+"s":Math.min(w.length,word.length)<3||(!w.includes(word)&&!word.includes(w))));
+   options.sort((a,b)=>(recent.get(a.word)||0)-(recent.get(b.word)||0));
+   const extension=node("div","");
+   extension.className="extension";
+   if(options.length){
+    const {word:w,clue:c}=options[0];
+    extension.append(node("b","Try "+w+" · "),c.replace("{word}",w),node("br",""));
+    blocked.add(w);
+    if(partners.has(w))blocked.add(partners.get(w)[0]);
+   }
+   extension.append(node("b",pattern.title+" · "),pattern.write);
+   item.append(extension);
+   covered.add(pattern);
+  }
+  entries.append(item);
  }
  el("planCount").textContent=review.size+(review.size===1?" word":" words");
  el("round").hidden=true;el("plan").hidden=false;el("back").focus();
@@ -175,6 +207,8 @@ function render(){
   const [before,after]=sentenceFor(word,clue).split("{word}");
   text.append(before,node("mark",word),after);
   detail.append(node("summary",s.title),node("p",s.tip));
+  const pattern=patterns.get(word);
+  detail.append(node("p",pattern.title+" · "+pattern.write));
   if(partners.has(word)){
    const [other,sentence]=partners.get(word);
    detail.append(node("p","Compare "+other+" · "+sentenceFor(other,sentence).replace("{word}",other)));

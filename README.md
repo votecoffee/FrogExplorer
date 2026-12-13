@@ -669,6 +669,8 @@ An unaided retry schedules the word for the next day. **Review due words**
 appears when a follow-up is ready. Each successful follow-up extends the
 wait until the last check at 30 days. Follow-ups alternate between two
 sentences for each spelling. Both review modes leave bests alone.
+After a successful review, **Try related words** offers a different example
+when available. Results show the spelling connection and a writing idea.
 
 Open **Decode Trail** to sound out made-up words across the ten patterns.
 Read the word aloud, then press **L / Y** or choose **Hear and compare** to
