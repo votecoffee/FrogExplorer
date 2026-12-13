@@ -25,6 +25,7 @@ uniform vec3 call_neck;
 uniform vec2 call_muzzle_range;
 uniform float call_pitch = 0.21;
 uniform float stridulation;
+uniform float wing_tuck;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
@@ -137,6 +138,11 @@ void vertex() {
   vec2 hinge = vec2(side * 0.13, 0.02);
   VERTEX.xy = rotated(VERTEX.xy - hinge, flap) + hinge;
   VERTEX.xz = rotated(VERTEX.xz - vec2(hinge.x, 0.0), sweep) + vec2(hinge.x, 0.0);
+  if (wing_tuck > 0.0) {
+   // Bring the outer flight feathers against the body of the perched hummingbird.
+   vec3 tucked = vec3(mix(hinge.x, VERTEX.x, 0.40), 0.025 + 0.46 * VERTEX.z, 0.85 * VERTEX.z);
+   VERTEX = mix(VERTEX, tucked, 0.83 * wing_tuck * wing);
+  }
   NORMAL.xy = rotated(NORMAL.xy, flap);
   NORMAL.xz = rotated(NORMAL.xz, sweep);
   TANGENT.xy = rotated(TANGENT.xy, flap);

@@ -4856,9 +4856,19 @@
           "text": "Look for a small falcon with two dark marks on each side of its face. Males have blue-gray wings and a rusty back. Females have rusty, barred wings."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "Listen for a short run of sharp, high notes, often given in a small group."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab of Ornithology",
           "url": "https://www.allaboutbirds.org/guide/American_Kestrel/id/"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · American kestrel sounds",
+          "url": "https://www.allaboutbirds.org/guide/American_Kestrel/sounds"
         }
       ]
     },
@@ -4946,9 +4956,19 @@
           "text": "Adult Bald eagles have white heads and tails, dark bodies and large yellow bills. Immature birds are mottled brown and white and develop the adult pattern over several years."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "Bald eagles often give thin, high piping notes in a brief series."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab of Ornithology",
           "url": "https://www.allaboutbirds.org/guide/Bald_Eagle/id"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Bald eagle sounds",
+          "url": "https://www.allaboutbirds.org/guide/Bald_eagle/sounds"
         }
       ]
     },
@@ -5009,9 +5029,19 @@
           "text": "A blue back, rusty throat and long, sharply pointed wings. The outer feathers form a deep fork in the tail."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "Barn swallows give brief, sharp calls in flight. Listen for a quick group of clipped notes."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab · Barn swallow",
           "url": "https://www.allaboutbirds.org/guide/Barn_Swallow/id"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Barn swallow",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/barn-swallow"
         }
       ]
     },
@@ -6114,9 +6144,19 @@
           "text": "Adults have slate-colored upperparts, barred underparts and a dark mark down each cheek. Look for long, pointed wings in flight."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "A wary Peregrine falcon can give several harsh notes in quick succession."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab · Peregrine falcon",
           "url": "https://www.allaboutbirds.org/guide/Peregrine_Falcon/id"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Peregrine falcon sounds",
+          "url": "https://www.allaboutbirds.org/guide/Peregrine_Falcon/sounds"
         }
       ]
     },
@@ -6229,9 +6269,19 @@
           "text": "A compact ground bird with mottled brown plumage. In Northern bobwhites, the male has a white throat and eyebrow with a dark border. The female has buff face markings."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "A Northern bobwhite often gives a two-part whistle with a stronger, rising second note."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab · Northern bobwhite",
           "url": "https://www.allaboutbirds.org/guide/Northern_Bobwhite/id"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Northern bobwhite sounds",
+          "url": "https://www.allaboutbirds.org/guide/northern_bobwhite/sounds"
         }
       ]
     },
@@ -6397,9 +6447,19 @@
           "text": "Broad, rounded wings and a short, wide tail. Many adults have a rusty red tail. Young birds usually have narrower brown bands across the tail."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "Listen for a long, rough cry that slides downward, often while the bird is soaring."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab · Red-tailed hawk",
           "url": "https://www.allaboutbirds.org/guide/Red-tailed_Hawk/id"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Red-tailed hawk sounds",
+          "url": "https://www.allaboutbirds.org/guide/Red-tailed_Hawk/sounds"
         }
       ]
     },
@@ -6426,9 +6486,19 @@
           "text": "A very small bird with a long, narrow bill and a green back. The adult male has a throat patch that can flash ruby red. The female has a pale throat."
         },
         {
+          "type": "text",
+          "title": "Flight sound",
+          "text": "Rapid wingbeats make a low hum during hovering and flight. Listen near flowering plants."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab · Ruby-throated hummingbird",
           "url": "https://www.allaboutbirds.org/guide/Ruby-throated_Hummingbird/id"
+        },
+        {
+          "type": "link",
+          "title": "Journal of Experimental Biology · Ruby-throated hummingbird wingbeats",
+          "url": "https://doi.org/10.1242/jeb.089383"
         }
       ]
     },

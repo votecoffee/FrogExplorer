@@ -700,6 +700,8 @@ Barn owls and Eastern screech owls call from their perches and fall quiet when d
 
 All 63 types in the optional Woodland NPC roster have illustrated Field Guide entries. The Eastern screech owl entry shows both gray and reddish forms. The generic quail entry uses Northern bobwhites as its North American example.
 
+Each of the 21 bird types now has a positional sound. Barn swallows call in cruising flight and Red-tailed hawks call while gliding. Perched kestrels and Bald eagles have distinct calls, and the Peregrine falcon gives an alarm on a fresh approach. Quail pause to whistle, with Northern bobwhite as the sound reference. The Ruby-throated hummingbird has a wing hum that varies with flight effort. Set `rest_landing` and author its origin at the perch contact point for a quiet rest with the wings tucked.
+
 For Field Guide tracking, register `field_subject()` after adding the scene. An empty result means the species or model could not be loaded.
 
 The source and redistribution license for these local downloads are pending identification. Their original files and Godot-generated textures stay outside the public runtime asset inventory.

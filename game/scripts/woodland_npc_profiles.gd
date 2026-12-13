@@ -45,7 +45,7 @@ const PROFILES := {
  "honey-bee": ["Honey bee",.027,Behavior.HOVER,Models.AERIAL,1.65,.23],
  "house-cricket": ["House cricket",.058,Behavior.HOP,Models.CRAWL,1.1,.41,{"hop":.078}],
  "house-sparrow": ["House sparrow",.17,Behavior.HOP,Models.BODY,.74,.82,{"hop":.075}],
- "hovering-hummingbird": ["Ruby-throated hummingbird",.13,Behavior.HOVER,Models.AERIAL,1.53,.42],
+ "hovering-hummingbird": ["Ruby-throated hummingbird",.13,Behavior.HOVER,Models.AERIAL,1.53,.42,{"wing_rate":82.0,"perch_foot":.24,"perch_sweep":1.61,"perch_fold":.87}],
  "jewel-beetle": ["Jewel beetle",.036,Behavior.WALK,Models.CRAWL,.032,.20],
  "largemouth-bass": ["Largemouth bass",.59,Behavior.FISH,Models.FISH,.63,4.5,{"depth":1.22}],
  "luna-moth": ["Luna moth",.155,Behavior.FLIGHT,Models.WINGS,1.4,1.3,{"anchor":Vector3(.5,.5,.48),"rotation":Models.DORSAL_FRONT}],
