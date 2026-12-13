@@ -85,6 +85,14 @@ func flush_progress() -> void:
 func editor_open() -> bool:
  return (garden != null and garden.visible) or (echo != null and echo.visible)
 
+func allows_map_jump() -> bool:
+ return world_practice == null and not starting and (course.finished or course.next_gate() < 0)
+
+func map_target_unlocked(point: Vector2) -> bool:
+ if not is_instance_valid(current) or current.activity != "echo_valley":
+  return true
+ return current.echo_lookout.map_target_unlocked(point)
+
 func _travel_changed() -> void:
  var next := game.woodland as ExplorerActivityWorld
  if next == current:

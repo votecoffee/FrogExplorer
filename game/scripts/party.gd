@@ -48,6 +48,7 @@ func tell(text:String):
  message=text;notice_time=4;game.hud.toast(text)
 
 func _input(event):
+ if game.place_map and game.place_map.visible:return
  if game.game_menu and game.game_menu.visible:return
  if game.field_guide_popup and game.field_guide_popup.visible:return
  if game.player_menu and game.player_menu.visible:return
@@ -101,6 +102,7 @@ func add_record(peer:int,index:int,is_local:bool,device=-1)->Dictionary:
 func remove_record(key:String):
  var record=record_key(key)
  if record.is_empty() or record.slot==game:return
+ if game.place_map and game.place_map.locks(record.slot):game.place_map.close()
  if game.character_picker and game.character_picker.owner_slot==record.slot:game.character_picker.close()
  records.erase(record);record.slot.dispose();_layout()
 
@@ -178,6 +180,7 @@ func _layout():
    overlay.add_theme_color_override("font_outline_color",Color(.01,.02,.01));overlay.add_theme_constant_override("outline_size",5);container.add_child(overlay)
    var encounter: Label = r.slot.hud.make_encounter_label(container)
    var tracking: Label = r.slot.hud.make_tracking_label(container,true)
+   game.place_map.make_minimap(r.slot,container,true)
    panels.append({"container":container,"viewport":viewport,"camera":camera,"label":overlay,"encounter":encounter,"tracking":tracking,"record":r})
  _rects();_layers()
 

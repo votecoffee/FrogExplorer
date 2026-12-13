@@ -112,8 +112,14 @@ func _target_level(cell:Vector2i)->int:
  return -1
 
 func _has_coverage(point:Vector3)->bool:
+ return has_map_coverage(Vector2(point.x,point.z))
+
+func has_map_coverage(point:Vector2)->bool:
  var size=float(manifest.tile_size)
- return tiles.has(Vector2i(floori(point.x/size),floori(point.z/size)))
+ return tiles.has(Vector2i(floori(point.x/size),floori(point.y/size)))
+
+func surface_load_failed(point:Vector3,radius:float)->bool:
+ return _region(point,radius).any(func(cell):return failed_lods.has(cell) and failed_lods[cell].has(0))
 
 func surface_ready(point:Vector3,radius:float)->bool:
  if not _has_coverage(point):return false
@@ -134,7 +140,7 @@ func allow_motion(body:CharacterBody3D,radius:float,delta:float)->bool:
  if active and Time.get_ticks_msec()>notice_after:
   var message="Edge of the mapped scenery. Turn back or press H for the pond."
   if mapped:
-   var blocked=_region(center,extent).any(func(cell):return failed_lods.has(cell) and failed_lods[cell].has(0))
+   var blocked=surface_load_failed(center,extent)
    message="Scenery ahead is unavailable. Try another route or press H for the pond." if blocked else "Loading nearby scenery..."
   game.party.tell(message)
   notice_after=Time.get_ticks_msec()+4000

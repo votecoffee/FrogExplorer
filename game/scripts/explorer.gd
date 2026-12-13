@@ -27,6 +27,8 @@ var ambience_water_blend=-1.0
 var marker:Label3D
 var party:ExplorerParty
 var activities:CanvasLayer
+const PlaceMap=preload("res://scripts/place_map.gd")
+var place_map:PlaceMap
 var player_saves:=PlayerSaves.new()
 var player_menu:PlayerSaveMenu
 var player_slot:=1
@@ -79,6 +81,7 @@ func _ready():
  travel=WorldTravel.new();travel.game=self;travel.save_root=player_saves.folder(player_slot);add_child(travel)
  travel_menu=ExplorerTravelMenu.new();travel_menu.game=self;add_child(travel_menu)
  rides=ExplorerRides.new();rides.game=self;rides.pilot=pilot;rides.controls=controls;pilot.rides=rides;add_child(rides)
+ place_map=PlaceMap.new();place_map.game=self;add_child(place_map)
  party=ExplorerParty.new();party.game=self;add_child(party)
  activities=Activities.new();activities.game=self;add_child(activities)
  character_picker=CharacterPicker.new();character_picker.game=self;add_child(character_picker)
@@ -102,7 +105,7 @@ func _ready():
 
 func open_game_menu(slot:Node3D, guide_only:=false, travel_action:="") -> void:
  if quitting or game_menu.visible or player_menu.visible or character_picker.visible:return
- if party.menu.visible or activities.editor_open() or field_guide_popup.visible:return
+ if party.menu.visible or activities.editor_open() or field_guide_popup.visible or place_map.visible:return
  if travel_menu.visible:travel_menu.close()
  game_menu.open(slot,guide_only,travel_action)
 
@@ -115,16 +118,18 @@ func menu_action_available(slot:Node3D, action:String) -> bool:
   "travel_cancel":return party.can_travel(slot) and travel.busy
   "next_frog":return not travel.busy
   "field_guide":return not travel.busy
+  "place_map":return not travel.busy
   _:return true
 
 func _run_menu_action(slot:Node3D, action:String) -> void:
  if not menu_action_available(slot,action):return
  if GameMenu.TRAVEL_FILTERS.has(action):travel_menu.open(GameMenu.TRAVEL_FILTERS[action],action)
+ elif action=="place_map":place_map.open(slot)
  elif action=="multiplayer":party.toggle_menu()
  else:slot.controls.pending.append(action)
 
 func open_field_guide(slot: Node3D) -> void:
- if field_guide_popup.visible or game_menu.visible or character_picker.visible or travel_menu.visible:return
+ if field_guide_popup.visible or game_menu.visible or character_picker.visible or travel_menu.visible or place_map.visible:return
  if travel.busy:return
  var nearby: Array[String] = []
  if woodland.field_guide!=null:
@@ -134,7 +139,7 @@ func open_field_guide(slot: Node3D) -> void:
 
 func open_player_menu() -> void:
  if quitting or player_menu.visible or game_menu.visible or field_guide_popup.visible:return
- if character_picker.visible or activities.editor_open() or party.menu.visible:return
+ if character_picker.visible or activities.editor_open() or party.menu.visible or place_map.visible:return
  if travel.busy or party.records.size()!=1 or party.lan.role!="local":
   var message:="Switch players in a local solo session between trips."
   if travel_menu.visible:travel_menu.details.text=message
@@ -226,6 +231,8 @@ func _physics_process(delta):
 func tick_player(slot,_delta):
  var input=slot.controls;input.sample()
  if player_menu.visible:
+  input.neutralize();return
+ if place_map.locks(slot):
   input.neutralize();return
  if game_menu.visible and game_menu.owner_slot==slot:
   input.neutralize();return
@@ -342,6 +349,7 @@ func shutdown(code=0):
  get_tree().quit(code)
 
 func _stop_session() -> void:
+ if place_map:place_map.close()
  if game_menu:game_menu.close()
  if field_guide_popup:field_guide_popup.close()
  if character_picker:character_picker.close()
