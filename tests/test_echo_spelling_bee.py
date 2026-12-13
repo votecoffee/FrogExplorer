@@ -17,13 +17,36 @@ class SpellingBeeTests(unittest.TestCase):
                      for level in cls.bank["levels"] for s in level["skills"]}
 
     def test_round_depth_and_links(self):
-        self.assertEqual(len(self.report["levels"]), 13)
-        self.assertEqual(len(self.report["skills"]), 104)
+        self.assertEqual(len(self.report["levels"]), 16)
+        self.assertEqual(len(self.report["skills"]), 128)
         self.assertEqual(self.report["lessons"], 124)
         self.assertGreaterEqual(min(self.report["skills"].values()), 16)
-        self.assertEqual(self.report["library"], 1673)
+        self.assertEqual(self.report["library"], 2057)
         self.assertEqual(self.report["recorded"], 36)
-        self.assertEqual(self.report["combined"], 1685)
+        self.assertEqual(self.report["combined"], 2069)
+        self.assertEqual(self.report["pairs"], 257)
+
+    def test_contrast_pairs_belong_to_their_skill(self):
+        comparisons = {tuple(pair) for level in self.bank["levels"] for skill in level["skills"]
+                       for pair in skill.get("pairs", [])}
+        for pair in [("mat", "sat"), ("hummed", "humming"), ("artist's", "artists'"),
+                     ("device", "devise"), ("strategic", "strategically")]:
+            self.assertIn(pair, comparisons)
+        for change, error in (("other", "Invalid comparison"), ("duplicate", "Invalid comparison"),
+                              ("missing", "Incomplete comparisons"), ("swap", "Mismatched forms")):
+            sample = copy.deepcopy(self.bank)
+            pairs = next(s["pairs"] for level in sample["levels"] for s in level["skills"]
+                         if s["id"] == "pair-ment")
+            if change == "other":
+                pairs[0][1] = "sat"
+            elif change == "duplicate":
+                pairs.append(pairs[0])
+            elif change == "missing":
+                pairs.pop()
+            else:
+                pairs[0].reverse()
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, error):
+                bee.validate(sample)
 
     def test_specific_trouble_spots(self):
         for skill, examples in {

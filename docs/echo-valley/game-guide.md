@@ -1,6 +1,6 @@
 # Echo Valley game implementation guide
 
-**Spelling Bee** has its own [skill bank, caller’s sheet and test guide](spelling-bee.md). The pavilion offers focused practice or a mix of eight skills. Preserve its player history, sentence blanks and separation from assessment when adding more words.
+**Spelling Bee** has its own [skill bank, caller’s sheet and test guide](spelling-bee.md). The pavilion offers focused practice or a mix of eight skills. Review my words uses a separate per-player list and accepts a shorter round. Keep that list independent of the regular rotation, high scores and assessment records. Comparisons appear during feedback after the last answer.
 
 **Word families** is a separate reading and letter-building activity with a per-player queue. Shared play puts the helper’s sound prompt and Next word first. Family review mixes familiar spellings with longer forms. Both use the existing practice queue and leave placement alone. See the [data contract and tests](word-families.md#for-game-and-curriculum-development) before extending the same vocabulary into another activity.
 

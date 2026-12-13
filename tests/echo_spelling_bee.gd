@@ -26,7 +26,7 @@ func verify_rounds(bank: RefCounted) -> void:
     order.append(word)
     bank.remember(word)
     draws += 1
- check(draws == 104 * 24, "Cycle through every focused pool and reuse the oldest words")
+ check(draws == 128 * 24, "Cycle through every focused pool and reuse the oldest words")
  for id: String in bank.levels:
   bank.restore(null)
   var coverage := {}
@@ -45,6 +45,28 @@ func verify_rounds(bank: RefCounted) -> void:
  check(bank.recent == ["mat", "sat"], "Discard obsolete and duplicate history entries")
  bank.restore(null)
 
+func verify_review_queue() -> void:
+ var bank := Journal.Bee.Bank.new()
+ bank.restore_review(["invalid", 7, "mat", "mat", "sunset", "sat"], Journal.Bee.SETS)
+ check(bank.review == ["mat", "sunset", "sat"], "Review keeps valid quick and library targets once")
+ var updates: Array[Dictionary] = [
+  {"word":"mat","correct":false,"helped":false},
+  {"word":"sunset","correct":true,"helped":false},
+  {"word":"sat","correct":true,"helped":true}
+ ]
+ bank.finish_round(updates)
+ check(bank.review == ["mat", "sat"], "Only an unaided spelling removes a word")
+ bank.restore_review(["sunset","sat","mat","pan","fan","din","bag","ear","hills","duck","adopt","adapt"], Journal.Bee.SETS)
+ var batch := bank.review_round(Journal.Bee.SETS)
+ check(batch.size() == 8 and batch[0][0] == "sunset" and batch[0][1].contains("{word}"), "Review is capped at eight and resolves quick-only clues")
+ var behind: Array = bank.review.slice(8)
+ updates.clear()
+ for item: Array in batch:
+  updates.append({"word":item[0],"correct":false,"helped":false})
+ bank.finish_round(updates)
+ check(behind.size() >= 2 and bank.review.slice(0, behind.size()) == behind, "Misses cannot block words later in the list")
+ check(bank.partners.size() == 514 and bank.partners.get("device") == "devise" and bank.partners.get("devise") == "device", "Symmetric spelling comparisons")
+
 func run() -> void:
  var path := OS.get_environment("ECHO_VALLEY_TEST_SAVE")
  if path.is_empty() or FileAccess.file_exists(path) or "--test-session" not in OS.get_cmdline_user_args():
@@ -53,8 +75,9 @@ func run() -> void:
  var journal := Journal.new()
  journal.load_from(path)
  var bank = journal.bee_bank
- check(bank.load_bank() and bank.levels.size() == 13 and bank.skills.size() == 104 and bank.by_word.size() == 1673, "Complete skill library loads")
+ check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 2057, "Complete skill library loads")
  verify_rounds(bank)
+ verify_review_queue()
  var panel := BeePanel.new()
  root.add_child(panel)
  panel.journal = journal
@@ -111,14 +134,45 @@ func run() -> void:
  for i in 8:
   bee._answer("" if i == 0 else bee.items[i][0])
  check(not journal.spelling_bee_best.has("challenge"), "Hints leave the best unchanged")
+ check(bank.review.size() == 1 and bank.review[0] == bee.items[0][0], "A skipped word enters review")
  click(panel, "Practice · " + missed.title)
  check(bee.set_id == missed.id, "Review leads back to the missed skill")
  var saved := Journal.new()
  saved.load_from(path)
  check(saved.spelling_bee_best == journal.spelling_bee_best and saved.bee_bank.recent == bank.recent, "Rotation and scores survive a reload")
+ check(saved.bee_bank.review == bank.review, "Review survives a reload")
+ panel.journal = saved
+ panel.open_station("spelling_bee")
+ var order: Array = saved.bee_bank.recent.duplicate()
+ var scores: Dictionary = saved.spelling_bee_best.duplicate()
+ click(panel, "Review my words")
+ check(bee.items.size() == 1 and bee.items[0][0] == bank.review[0], "A single word can be reviewed without padding")
+ click(panel, "Show shuffled letters")
+ bee._answer(bee.items[0][0])
+ check(saved.bee_bank.review == bank.review, "A hinted correct answer stays queued")
+ click(panel, "Review my words")
+ await key(KEY_ESCAPE)
+ check(find_button(panel, "Resume round") != null and find_button(panel, "Review my words") == null, "Paused review has one way back")
+ click(panel, "Resume round")
+ bee._answer(bee.items[0][0])
+ check(saved.bee_bank.review.is_empty() and saved.bee_bank.recent == order and saved.spelling_bee_best == scores, "Review clears without changing scores or fresh-word order")
+ click(panel, "Return to Spelling Bee")
+ click(panel, "Choose a level")
+ click(panel, "Academic word pairs")
+ click(panel, "Close spellings")
+ var target: String = bee.items[0][0]
+ var partner: String = saved.bee_bank.partners[target]
+ bee._answer("zz")
+ for i in range(1, 8):
+  bee._answer(bee.items[i][0])
+ check(saved.bee_bank.review == [target] and panel.body.find_children("*", "Label", true, false).any(func(n: Label) -> bool:
+  return n.text.contains(partner + " · ") and n.text.contains(target + " · ")), "A miss shows both sentences and queues the exact target")
+ var reopened := Journal.new()
+ reopened.load_from(path)
+ check(reopened.bee_bank.review == [target] and not FileAccess.get_file_as_string(path).contains('"zz"'), "Save the target without storing the typed error")
  check(saved.spelling_check_results.is_empty() and saved.course.observations.is_empty() and saved.fireflies == 0, "No assessment score or rewards")
  panel.journal = Journal.new()
  panel.open_station("spelling_bee")
- check(find_button(panel, "Resume round") == null and panel.journal.bee_bank.recent.is_empty(), "Player histories are separate")
+ check(find_button(panel, "Resume round") == null and panel.journal.bee_bank.recent.is_empty() and find_button(panel, "Review my words") == null, "Player histories are separate")
  print("SPELLING_BEE ", JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)

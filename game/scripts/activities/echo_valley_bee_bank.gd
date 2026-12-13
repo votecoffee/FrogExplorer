@@ -6,7 +6,10 @@ const ROUND_SIZE := 8
 var levels: Dictionary = {}
 var skills: Dictionary = {}
 var by_word: Dictionary = {}
+var prompts: Dictionary = {}
+var partners: Dictionary = {}
 var recent: Array[String] = []
+var review: Array[String] = []
 
 func load_bank() -> bool:
  if not levels.is_empty():
@@ -20,6 +23,8 @@ func load_bank() -> bool:
  var groups := {}
  var topics := {}
  var words := {}
+ var rows := {}
+ var pairs := {}
  for level: Variant in data.levels:
   if not level is Dictionary or not level.get("id") is String or not level.get("title") is String or not level.get("band") is String:
    return false
@@ -38,9 +43,22 @@ func load_bank() -> bool:
     if words.has(row[0]) or row[0].length() < 2 or row[0].length() > 24 or row[1].count("{word}") != 1:
      return false
     words[row[0]] = skill
+    rows[row[0]] = row
+   if not skill.get("pairs", []) is Array:
+    return false
+   for pair: Variant in skill.get("pairs", []):
+    if not pair is Array or pair.size() != 2 or pair[0] == pair[1]:
+     return false
+    for word: Variant in pair:
+     if not word is String or pairs.has(word) or words.get(word) != skill:
+      return false
+    pairs[pair[0]] = pair[1]
+    pairs[pair[1]] = pair[0]
  levels = groups
  skills = topics
  by_word = words
+ prompts = rows
+ partners = pairs
  return not levels.is_empty()
 
 func restore(order: Variant) -> void:
@@ -57,6 +75,40 @@ func remember(word: String) -> void:
  if by_word.has(word):
   recent.erase(word)
   recent.append(word)
+
+func restore_review(order: Variant, quick: Dictionary) -> void:
+ review.clear()
+ if not order is Array or order.is_empty():
+  return
+ load_bank()
+ var valid := prompts.duplicate()
+ for group: Dictionary in quick.values():
+  for item: Array in group.items:
+   valid[item[0]] = item
+ for word: Variant in order:
+  if word is String and valid.erase(word):
+   review.append(word)
+
+# Change the queue only at the end of a round. Repeated misses go to the back
+# so that a small set of difficult words cannot block the rest of the queue.
+func finish_round(answers: Array[Dictionary]) -> void:
+ for answer: Dictionary in answers:
+  review.erase(answer.word)
+  if not answer.correct or answer.helped:
+   review.append(answer.word)
+
+func review_round(quick: Dictionary) -> Array:
+ load_bank()
+ var pool := []
+ for word: String in review.slice(0, ROUND_SIZE):
+  if prompts.has(word):
+   pool.append(prompts[word])
+  else:
+   for group: Dictionary in quick.values():
+    for item: Array in group.items:
+     if item[0] == word:
+      pool.append(item)
+ return pool
 
 func title(id: String) -> String:
  return levels[id].title if levels.has(id) else skills[id].title

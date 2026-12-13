@@ -15,6 +15,7 @@ BANK = GAME_DATA / "spelling_bee.json"
 TEMPLATE = DOC / "spelling-bee.html"
 ROUND_SIZE = 8
 QUICK = {"warmup", "vowels", "longer"}
+PAIR_LEVELS = {"sound-pairs", "ending-pairs", "academic-pairs"}
 # These are spelling checks. The sentence and pronunciation still need editorial review.
 PATTERNS = {
     "sh": "sh", "ch": "ch", "wh": "^wh", "th": "th", "ng": "ng$", "nk": "nk",
@@ -32,6 +33,28 @@ PATTERNS = {
     "re-un-mis": "^(re|un|mis)", "prefix-r": "^(over|under|inter)", "negative": "^(un|in|im)",
     "tion": "tion$", "sion": "sion$", "stress-ity": "ity$", "cian": "(cian|cial|tial)$",
     "ture": "ture$", "light-writing": "photo|graph", "scope-phone": "scope|phon",
+    "pair-ion": "t(ion)?$", "pair-ation": "at(e|ion)$",
+    "pair-y": "i(es|ed)$", "pair-y-degree": "i(er|est)$", "pair-degree": "(er|est)$",
+    "pair-ically": "ic(ally)?$", "pair-doubled": r"([a-z])\1(ed|ing)$",
+}
+
+# Ordered comparisons where the two spellings have a predictable relationship.
+PAIR_FORMS = {
+    "pair-plurals": lambda a: (a + "s",),
+    "pair-es": lambda a: (a + "es",),
+    "pair-base": lambda a: (a + "ing",),
+    "pair-doubled": lambda a: (a[:-2] + "ing",),
+    "pair-silent-e": lambda a: (a[:-2] + "ing",),
+    "pair-y": lambda a: (a[:-1] + "d",),
+    "pair-degree": lambda a: (a[:-1] + "st",),
+    "pair-y-degree": lambda a: (a[:-1] + "st",),
+    "pair-ion": lambda a: (a + "ion",),
+    "pair-ation": lambda a: (a[:-1] + "ion",),
+    "pair-ment": lambda a: (a + "ment",),
+    "pair-ness": lambda a: (a + "ness",),
+    "pair-ically": lambda a: (a + "ally",),
+    "pair-agent": lambda a: (a + "er", a + "or"),
+    "pair-mis": lambda a: ("mis" + a,),
 }
 
 
@@ -44,7 +67,8 @@ def quick_rows():
 def validate(bank):
     require(bank["version"] == 1 and bank["levels"], "Invalid spelling bee bank")
     blocked = families.protected_words()
-    targets, prompts, ids, links = set(), set(), set(QUICK), set()
+    targets, prompts, ids, links = set(), set(), QUICK | {"my-review"}, set()
+    pairs = 0
     levels, skills = {}, {}
 
     def check_row(word, sentence, location):
@@ -83,10 +107,22 @@ def validate(bank):
                     require(re.search(PATTERNS[code], word), f"Wrong pattern in {code} / {word}")
                 targets.add(word)
                 prompts.add(sentence)
+            members = {w for w, _ in skill["items"]}
+            paired = set()
+            for pair in skill.get("pairs", []):
+                require(isinstance(pair, list) and len(pair) == 2 and all(isinstance(w, str) for w in pair)
+                        and pair[0] != pair[1] and set(pair) <= members and not paired.intersection(pair),
+                        "Invalid comparison in " + code)
+                if code in PAIR_FORMS:
+                    require(pair[1] in PAIR_FORMS[code](pair[0]), "Mismatched forms in " + code)
+                paired.update(pair)
+                pairs += 1
+            if key in PAIR_LEVELS:
+                require(paired == members, "Incomplete comparisons in " + code)
         levels[key] = len(targets) - start
     require(links == {r["id"] for r in read_json(DOC / "course.json")["lessons"]} - {"F077"},
             "Lesson links or assessment reserve changed")
-    require(PATTERNS.keys() <= skills.keys(), "Missing guarded skill")
+    require(PATTERNS.keys() <= skills.keys() and PAIR_LEVELS <= levels.keys(), "Missing guarded skill")
     recorded = set()
     for word, sentence in quick_rows():
         check_row(word, sentence, "quick rounds")
@@ -96,7 +132,8 @@ def validate(bank):
         recorded.add(word)
     require(len(recorded) == 36, "Recheck recorded quick sets")
     return {"levels": levels, "skills": skills, "library": len(targets), "recorded": len(recorded),
-            "combined": len(targets | recorded), "lessons": len(links), "protected": len(blocked)}
+            "combined": len(targets | recorded), "lessons": len(links), "protected": len(blocked),
+            "pairs": pairs}
 
 
 def build_html(bank, destination):

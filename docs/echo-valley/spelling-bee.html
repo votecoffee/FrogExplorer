@@ -37,6 +37,14 @@ details p{color:#38594e;font-size:.93rem}
 mark{background:#fff1be;color:inherit;border-radius:3px}
 .actions{margin:18px 0;justify-content:flex-start;flex-wrap:wrap}
 .note{font-size:.9rem}
+.flag{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.8rem;font-weight:600;color:#3f705e}
+.flag input{margin:0;accent-color:#126351;width:18px;height:18px}
+.flag:has(input:checked){color:#145342}
+li:has(input:checked){background:#f0f7ed}
+#review:disabled{opacity:.6;cursor:default}
+@media screen and (min-width:761px){li{grid-template-columns:32px minmax(140px,22%) 1fr 115px}}
+@media screen and (max-width:760px){.flag{grid-column:2;min-height:30px}}
+@media print{.flag{display:none}li:has(input:checked){background:white}}
 @media(max-width:760px){.controls{display:grid;grid-template-columns:1fr;margin-top:15px}.bar,main{padding:14px 16px}.bar{flex-wrap:wrap;gap:6px}li{grid-template-columns:30px 1fr;gap:6px 10px;padding:13px}li div{grid-column:2}.row{padding:14px;flex-wrap:wrap;gap:3px}.actions{gap:8px}button{font-size:.93rem}#stats{font-size:.78rem}}
 @media print{body{background:white;font-size:11pt;color:#000}main{padding:0}header,.controls,.actions,.note,details,.intro{display:none}h1{font-size:18pt}.row{padding:8px}.sheet{overflow:visible;border:none}li{grid-template-columns:28px 29% 1fr;gap:10px;padding:9px 2px}strong{font-size:12pt}mark{font-weight:bold}li:before{color:black}}
 </style>
@@ -62,10 +70,11 @@ Echo Valley</div><span id="stats"></span></div></header>
 <ol id="words"></ol>
 </section>
 <div class="actions">
-<button id="all">Show full list</button><button id="print">Print this sheet</button><button id="reset">New learner</button>
+<button id="review"></button><button id="all">Show full list</button><button id="print">Print this sheet</button><button id="reset">New learner</button>
 </div>
-<p class="note">For younger learners, start with one word and help them find the sounds. Open the skill notes after an attempt. Grade bands are suggestions. Choose the level that fits the learner.</p>
-<p class="note">Next eight words rotates through this skill or takes one word per skill in a mix. Changing levels or opening a list does not count a round. Next eight words counts the sheet you just used. History stays in this tab until you reload or choose New learner.</p>
+<p class="note">For younger learners, start with one word and help them find the sounds. Open the skill notes after an attempt to see tips and comparisons. The grade bands are suggestions.</p>
+<p class="note">Check “Review” beside a word to save it for this learner. In a review round, check “Spelled alone” for each unaided spelling. Finish review to remove checked words and move the others to the back of the list.</p>
+<p class="note">Next eight words counts the sheet you just used. Changing levels or viewing a list does not count a round. This tab has its own history. Reload or choose New learner to clear it.</p>
 </main>
 <script>
 "use strict";
@@ -73,8 +82,14 @@ const levels=/*BANK*/null;
 const el=id=>document.getElementById(id);
 const level=el("level"),skill=el("skill"),words=el("words");
 const groups=levels.flatMap(l=>l.skills);
-const recent=new Map();
-let sheet=[],full=false,serial=0;
+const recent=new Map(),review=new Map(),partners=new Map();
+for(const s of groups){
+ const items=new Map(s.items);
+ for(const [a,b] of s.pairs||[]){
+  partners.set(a,[b,items.get(b)]);partners.set(b,[a,items.get(a)]);
+ }
+}
+let sheet=[],full=false,serial=0,reviewing=false;
 function current(){return levels[level.selectedIndex]}
 function selected(){return current().skills.filter(s=>skill.value==="mix"||s.id===skill.value)}
 function draw(s,n){
@@ -85,36 +100,71 @@ function draw(s,n){
 }
 function start(){
  sheet=selected().flatMap(s=>draw(s,skill.value==="mix"?1:8));
- full=false;render();
+ full=false;reviewing=false;render();
 }
 function populate(){
  skill.replaceChildren(new Option("Mix all eight skills","mix"),...current().skills.map(s=>new Option(s.title,s.id)));
  start();
 }
 function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function reviewStatus(){
+ el("review").disabled=review.size===0;
+ el("review").textContent=reviewing?"Back without saving":"Review words · "+review.size;
+}
 function render(){
- const rows=full?selected().flatMap(s=>s.items.map(([word,clue])=>({word,clue,s}))):sheet;
- const total=selected().reduce((n,s)=>n+s.items.length,0);
- el("title").textContent=current().title+" · "+skill.selectedOptions[0].text;
- el("count").textContent=full?total+" words":rows.length+" of "+total+" words";
+ const rows=reviewing?Array.from(review.values()).slice(0,8):
+  full?selected().flatMap(s=>s.items.map(([word,clue])=>({word,clue,s}))):sheet;
+ const total=reviewing?review.size:selected().reduce((n,s)=>n+s.items.length,0);
+ el("title").textContent=reviewing?"Review · check each unaided spelling":current().title+" · "+skill.selectedOptions[0].text;
+ el("count").textContent=full&&!reviewing?total+" words":rows.length+" of "+total+" words";
+ level.disabled=skill.disabled=reviewing;
+ el("all").hidden=reviewing;
  el("all").textContent=full?"Back to round":"Show full list";
- el("next").hidden=full;
+ el("next").hidden=full&&!reviewing;
+ el("next").textContent=reviewing?"Finish review":"Next eight words";
+ reviewStatus();
  words.replaceChildren();
  for(const {word,clue,s} of rows){
   const row=document.createElement("li"),text=document.createElement("div"),detail=document.createElement("details");
   const [before,after]=clue.split("{word}");
   text.append(before,node("mark",word),after);
   detail.append(node("summary",s.title),node("p",s.tip));
-  text.append(detail);row.append(node("strong",word),text);words.append(row);
+  if(partners.has(word)){
+   const [other,sentence]=partners.get(word);
+   detail.append(node("p","Compare "+other+" · "+sentence.replace("{word}",other)));
+  }
+  const flag=node("label",""),box=document.createElement("input");
+  flag.className="flag";box.type="checkbox";box.value=word;
+  const action=reviewing?"Spelled alone":"Review";
+  box.setAttribute("aria-label",action+" · "+word);
+  box.checked=!reviewing&&review.has(word);
+  box.onchange=()=>{
+   if(reviewing)return;
+   if(box.checked)review.set(word,{word,clue,s});else review.delete(word);
+   reviewStatus();
+  };
+  flag.append(box,action);
+  text.append(detail);row.append(node("strong",word),text,flag);words.append(row);
  }
 }
 el("stats").textContent=groups.reduce((n,s)=>n+s.items.length,0).toLocaleString("en-US")+" words · "+groups.length+" skills";
 level.replaceChildren(...levels.map(l=>new Option(l.title+" · "+l.band,l.id)));
 level.onchange=populate;skill.onchange=start;
-el("next").onclick=()=>{for(const row of sheet)recent.set(row.word,++serial);start()};
+el("next").onclick=()=>{
+ if(reviewing){
+  for(const box of words.querySelectorAll("input")){
+   const entry=review.get(box.value);review.delete(box.value);
+   if(!box.checked)review.set(box.value,entry);
+  }
+  reviewing=review.size>0;render();return;
+ }
+ for(const row of sheet)recent.set(row.word,++serial);
+ start();
+};
+el("review").onclick=()=>{reviewing=!reviewing;render();el("title").scrollIntoView({block:"nearest"})};
 el("all").onclick=()=>{full=!full;render()};
 el("print").onclick=()=>window.print();
-el("reset").onclick=()=>{recent.clear();serial=0;start()};
+el("reset").onclick=()=>{recent.clear();review.clear();serial=0;start()};
 populate();
 </script>
 </body>

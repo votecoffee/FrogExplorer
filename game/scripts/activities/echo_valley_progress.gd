@@ -53,6 +53,7 @@ func load_from(save_path: String) -> void:
  course.restore(null)
  spelling_bee_best.clear()
  bee_bank.restore(null)
+ bee_bank.restore_review(null, Bee.SETS)
  lookout_celebrated = false
  if not FileAccess.file_exists(path):
   return
@@ -72,6 +73,7 @@ func load_from(save_path: String) -> void:
  spelling_check_results = _read_spellings(data.get("spelling_check_results"))
  previous_spelling_check_results = _read_spellings(data.get("previous_spelling_check_results"))
  bee_bank.restore(data.get("spelling_bee_recent"))
+ bee_bank.restore_review(data.get("spelling_bee_review"), Bee.SETS)
  var saved_bee: Variant = data.get("spelling_bee_best")
  if saved_bee is Dictionary:
   for id: String in saved_bee:
@@ -135,6 +137,7 @@ func save() -> Error:
   "spelling_check_results":spelling_check_results,
   "spelling_bee_best":spelling_bee_best,
   "spelling_bee_recent":bee_bank.recent,
+  "spelling_bee_review":bee_bank.review,
   "lookout_celebrated":lookout_celebrated,
   "previous_placement_results":previous_placement_results,
   "previous_sound_count_results":previous_sound_count_results,
