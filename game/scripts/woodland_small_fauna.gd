@@ -4,8 +4,9 @@ const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const Sprites = preload("res://scripts/woodland_small_sprites.gd")
 const Wings = preload("res://scripts/woodland_insect_sprites.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
+const Landforms = preload("res://scripts/woodland_landforms.gd")
 const CRICKET_HOMES := [Vector2(2.75,4.16),Vector2(-2.12,3.72),Vector2(-1.32,-3.76),
- Vector2(20.2,-7.2),Vector2(32.7,-10.9)]
+ Vector2(20.2,-7.2),Vector2(32.7,-10.9),Vector2(111.4,19.1),Vector2(116.6,22.5)]
 const PILLBUG_HOMES := [Vector2(-.59,3.60),Vector2(-3.13,2.91),Vector2(4.60,1.06),
  Vector2(21.25,-8.07),Vector2(25.89,-12.04),Vector2(35.9,-5.8)]
 const WORM_HOMES := [Vector2(1.63,3.27),Vector2(-2.14,-2.84),Vector2(32.10,-16.0),Vector2(54.4,3.1)]
@@ -20,6 +21,7 @@ var shoreline_at: Callable
 var lake_center: Vector2
 var meadow_flowers: Dictionary = {}
 var crickets: Array[Dictionary] = []
+var shore_beetles: Array[Dictionary] = []
 var water_bugs: Array[Dictionary] = []
 var ants: Array[Dictionary] = []
 var pillbugs: Array[Dictionary] = []
@@ -33,6 +35,10 @@ func _ready() -> void:
  var cricket := Sprites.sheet(Sprites.CRICKET)
  for home in CRICKET_HOMES:
   crickets.append(_critter("Cricket",crickets.size(),home,cricket,.139))
+ var beetle := Sprites.sheet(Sprites.TIGER_BEETLE)
+ for x: float in [143.0,149.0,155.0]:
+  var home := Vector2(x,Landforms.open_shore_z(x)+1.45)
+  shore_beetles.append(_critter("BeachTigerBeetle",shore_beetles.size(),home,beetle,.115))
  var swimmer := Sprites.sheet(Sprites.WATER_BUG)
  var shallows := [Vector2(-1.34,-.53),Vector2(1.47,.69),_lake_spot(2.72,.867),_lake_spot(-2.36,.886)]
  for home in shallows:
@@ -53,6 +59,7 @@ func _ready() -> void:
  var luna := Wings.woodland_wing(true)
  for home: Vector2 in [Vector2(-4.14,3.77),Vector2(25.63,-10.98),Vector2(39.8,-12.6)]:
   _add_flier(moths,"LunaMoth",home,luna,Color("#a3a460"),.91)
+ _add_flier(moths,"LunaMoth",Vector2(123.0,Landforms.open_shore_z(123.0)+9.8),luna,Color("#a3a460"),.86)
  var monarch := Wings.woodland_wing(false)
  for home: Vector2 in [Vector2(.63,3.78),Vector2(-1.60,-3.49),Vector2(32.85,-13.49),Vector2(45.70,-1.89)]:
   _add_flier(butterflies,"MonarchButterfly",home,monarch,Color("#302523"),.86)
@@ -60,6 +67,7 @@ func _ready() -> void:
   var orange := _nearby_flower(home,Plants.BUTTERFLY_WEED)
   if pink.is_finite() and orange.is_finite():
    butterflies.back().nectar_stops = PackedVector3Array([pink,orange])
+ _add_flier(butterflies,"MonarchButterfly",Vector2(113.7,18.0),monarch,Color("#302523"),.87)
  for patch: Vector2 in [Vector2(-1.72,5.97),Vector2(.84,6.18)]:
   _add_bumblebee(patch)
  _process(0.0)
@@ -95,6 +103,7 @@ func _add_flier(group: Array[Dictionary], label: String, home: Vector2,
 func _process(delta: float) -> void:
  seconds += delta
  _hop_crickets()
+ _scurry_beetles()
  _swim_water_bugs()
  _march_ants()
  _roll_pillbugs()
@@ -115,6 +124,16 @@ func _hop_crickets() -> void:
   var lift := sin(jump*PI)*.18
   _surface_actor(actor.node,point,Vector2(-sin(angle),cos(angle)),.011+lift)
   actor.sprite.frame = 2 if lift>.055 else floori(time*7.0)%2
+
+func _scurry_beetles() -> void:
+ for actor in shore_beetles:
+  var age: float = seconds+actor.phase
+  var sprint := smoothstep(.24,.62,fposmod(age,1.95))
+  var angle := (floorf(age/1.95)+sprint)*1.15
+  var course := Vector2.from_angle(angle)
+  var point: Vector2 = actor.home+course*Vector2(.78,.40)
+  _surface_actor(actor.node,point,course.orthogonal(),.009)
+  actor.sprite.frame = int(age*26.0)%4 if sprint>0.0 and sprint<1.0 else 0
 
 func _swim_water_bugs() -> void:
  var radii := Vector2(.28,.16)

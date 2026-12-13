@@ -738,6 +738,128 @@ func _bumblebee_forage(map: WoodlandWorld) -> void:
   _check(all_on_mint and in_meadow and visited.size()==stops.size() and in_flight,
    "%s flies and settles on its Virginia mountain mint flower heads (%d/%d visited)" % [bee.name,visited.size(),stops.size()])
 
+func _regional_roster(map: WoodlandWorld) -> void:
+ var region_sites := {}
+ for entry in map.field_guide.animals:
+  var subject: Node3D = entry.node
+  if not subject.is_visible_in_tree():continue
+  var region: StringName = subject.get_meta("habitat_id",&"")
+  if not region_sites.has(region):region_sites[region] = {}
+  region_sites[region][entry.name] = true
+ for item in [
+  [&"adirondack_ridge","Eastern chipmunk"],
+  [&"ontario_dune_woodland","Luna moth"],
+  [&"ontario_barrier_beach","Hairy-necked tiger beetle"],
+  [&"ontario_backshore_meadow","Monarch butterfly"],
+  [&"ontario_backshore_meadow","Field cricket"],
+  [&"ontario_barrier_bay","Yellow perch"],
+ ]:
+  _check(region_sites.get(item[0],{}).has(item[1]),"%s has an encounter in %s" % [item[1],item[0]])
+ for fish in map.lake_wildlife.animals:
+  if not fish.has("school") or fish.school!=2:continue
+  var at: Vector3 = fish.node.global_position
+  _check(map.water_depth_at(at)>.20 and at.y>map.ground_height(at.x,at.z)+.17,
+   "A Barrier Bay perch has suitable depth and bed clearance")
+ var aster_sites := 0
+ for plant in map.field_guide.fixed_by_species.get("New England aster",[]):
+  var point: Vector3 = plant.base
+  if map.wildlife_habitats.region_at(Vector2(point.x,point.z))==&"ontario_backshore_meadow":
+   aster_sites += 1
+ _check(aster_sites>=3,"New England asters fill damp spots in Backshore Meadow (%d specimens)" % aster_sites)
+ var zones := map.wildlife_habitats.regions.map(func(region):return region.id)
+ zones.append(Habitats.DEFAULT_ZONE)
+ var loops := {}
+ for id in zones:
+  var info: Array = Habitats.PRESENTATION.get(id,[])
+  _check(info.size()==2 and not info[0].is_empty() and not info[1].is_empty(),
+   "Habitat title and local ambience exist for "+str(id))
+  if info.size()==2 and not loops.has(info[1]):
+   var bed: AudioStreamWAV = game.Soundscape.make_bed(info[1])
+   loops[info[1]] = bed.data.hex_encode().sha256_text()
+   _check(bed.loop_mode==AudioStreamWAV.LOOP_FORWARD and is_equal_approx(bed.get_length(),6.0)
+    and bed.data.count(0)<bed.data.size()*.90,"The "+str(info[1])+" bed contains six seconds of looped audio")
+ _check(loops.size()==6 and loops.values().all(func(digest):return loops.values().count(digest)==1),
+  "Forest, creek, ridge, meadow, shore and wetland each have distinct audio")
+
+func _guide_key(code: Key) -> void:
+ var key := InputEventKey.new()
+ key.physical_keycode = code
+ key.pressed = true
+ Input.parse_input_event(key)
+ Input.flush_buffered_events()
+ key = key.duplicate()
+ key.pressed = false
+ Input.parse_input_event(key)
+ Input.flush_buffered_events()
+
+func _scavenger(map: WoodlandWorld) -> void:
+ var pilot: FrogPilot = game.pilot
+ var hud: ExplorerHUD = game.hud
+ var start := pilot.position
+ pilot.position = Vector3(0,.05,0)
+ hud.update_woodland(.01,pilot,true)
+ hud.update_woodland(.34,pilot,true)
+ _check(hud.habitat_banner.visible and hud.habitat_banner.title.text=="Pond Marsh",
+  "A large top title announces the habitat after a short boundary dwell")
+ game._process(.0)
+ _check(game.soundscape.current==&"wetland","Entering the pond marsh selects wetland ambience")
+ pilot.position = start
+ hud.update_woodland(.01,pilot,true)
+ hud.update_woodland(.16,pilot,true)
+ pilot.position = Vector3(0,.05,0)
+ hud.update_woodland(.19,pilot,true)
+ _check(hud.habitat_id==&"pond_marsh","A brief reversal at a boundary does not show a second title")
+ pilot.position = start
+ hud.update_woodland(.01,pilot,true)
+ hud.update_woodland(.34,pilot,true)
+ _check(hud.habitat_banner.title.text=="Pond Meadow","The new habitat title follows the player's committed crossing")
+ hud.update_woodland(3.5,pilot,true)
+ _check(not hud.habitat_banner.visible,"The habitat title disappears automatically")
+ var popup = game.field_guide_popup
+ game.open_field_guide(game)
+ _guide_key(KEY_H)
+ _check(popup.visible and popup.hunt_view and popup.track_button.text=="Start hunt",
+  "Open the scavenger hunt from the Field Guide")
+ _guide_key(KEY_ENTER)
+ _check(hud.hunt.targets.size()==6 and popup.species_list.item_count==6,
+  "Start a six-item randomized Field Guide checklist")
+ for group in ExplorerHUD.Hunt.GROUPS:
+  _check(hud.hunt.targets.filter(func(name):return name in group and map.field_guide.has_subject(name)).size()==2,
+   "The checklist draws two distinct on-map targets from each group")
+ _guide_key(KEY_ENTER)
+ _check(not popup.visible and hud.tracked_species==hud.hunt.targets[0],
+  "Selecting a checklist item starts directional tracking")
+ var first := hud.hunt.targets[0]
+ hud.encountered_species[first] = true
+ pilot.global_position = map.field_guide.nearest_position(first,pilot.global_position,map)
+ hud.update_woodland(.25,pilot,false)
+ _check(hud.hunt.found.is_empty(),"A paused or busy player does not collect a target")
+ hud.update_woodland(.25,pilot,true)
+ _check(hud.hunt.found.has(first) and hud.tracked_species.is_empty(),
+  "Getting close counts a target even if it was encountered before the hunt")
+ var already := hud.hunt.found.size()
+ hud.update_woodland(.25,pilot,true)
+ _check(hud.hunt.found.size()==already,"A repeated sighting never gives duplicate credit")
+ var stored := ExplorerHUD.Hunt.new()
+ stored.restore(game._current_player_settings().woodland_hunt,map.field_guide)
+ _check(stored.snapshot()==hud.hunt.snapshot(),"Player settings restore the exact checklist and discoveries")
+ for common in hud.hunt.targets:
+  if hud.hunt.found.has(common):continue
+  pilot.global_position = map.field_guide.nearest_position(common,pilot.global_position,map)
+  hud.update_woodland(.25,pilot,true)
+ _check(hud.hunt.complete() and hud.celebration_time>0.0 and hud.habitat_banner.burst_age<.1
+  and hud.habitat_banner.title.text=="Scavenger Hunt Complete!" and not hud.hunt_progress.visible,
+  "The last find completes the round and starts the celebration")
+ hud.update_woodland(.6,pilot,true)
+ _check(hud.celebration_time<ExplorerHUD.HUNT_CELEBRATION,"A completed hunt does not replay the celebration on later sightings")
+ game.open_field_guide(game)
+ _guide_key(KEY_H)
+ _check(popup.new_hunt_button.visible and popup.count.text=="Complete","Reopening the guide shows the completed hunt")
+ _guide_key(KEY_R)
+ _check(hud.hunt.targets.size()==6 and hud.hunt.found.is_empty(),"A new round draws a fresh checklist with no previous finds")
+ popup.close()
+ pilot.position = start
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -747,6 +869,8 @@ func _run() -> void:
  game = load("res://main.tscn").instantiate()
  root.add_child(game)
  await process_frame
+ _regional_roster(game.woodland)
+ _scavenger(game.woodland)
  _woodland()
  print("WOODLAND_HABITAT_SMOKE " + JSON.stringify({"checks":checks,"failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

@@ -26,14 +26,36 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | `pond_meadow` | Little bluestem and butterfly weed on dry ground, common milkweed in open patches, and Virginia mountain mint and white turtlehead in the damp swale. A monarch visits both milkweeds, and common eastern bumble bees forage on the mint. | Pair monarch larvae with milkweed and Baltimore checkerspot caterpillars with white turtlehead. |
 | `woodland_creek` | Water striders in sheltered runs, American water-willow in shallows, and scouring rush, sedges, sensitive fern and red-osier dogwood along the banks. | Put ebony jewelwings on vegetation over shaded runs. Check depth and route continuity before adding creek chubs to a pool. |
 | `woodland_lakeshore` | Floating leaves in sheltered coves, yellow perch in open water, and water striders and belted kingfishers along the edge. | Keep open feeding lanes and extend submerged plant cover where the inlet gives way to still water. Place mudpuppies under rock or submerged wood if added. |
-| `adirondack_ridge` | A northwest switchback trail climbs to a bare bedrock overlook. Paper birch, hemlock and sugar maple intermingle with balsam fir below, with shorter firs near the exposed crest and lowbush blueberry in openings. | Add red spruce to the upper forest and choose wildlife for the cool slopes and rocky openings. [NYSDEC Adirondack forest communities](https://extapps.dec.ny.gov/docs/lands_forests_pdf/saranaclakesump.pdf#page=30) |
-| `ontario_barrier_beach` | The eastbound trail leads to a low sand ridge with American beachgrass and cobbles above the swash. Ring-billed gulls walk and peck along the exposed sand. | Add native sand insects to the sunny openings. |
-| `ontario_dune_woodland` | Eastern cottonwood stands behind the dunes west of Barrier Beach and east of the bay inlet. Short saplings grow toward the water, below the taller inland crowns. | Add dune shrubs and associated insects. [New York Sea Grant dune flora](https://www.nyseagrant.net/glhabitat/dune/flora.htm) |
+| `adirondack_ridge` | A northwest switchback trail climbs to a bare bedrock overlook. Paper birch, hemlock and sugar maple intermingle with balsam fir below, with shorter firs near the exposed crest and lowbush blueberry in openings. An eastern chipmunk uses cover below the switchbacks. | Add red spruce to the upper forest and choose wildlife for the cool slopes and rocky openings. [NYSDEC Adirondack forest communities](https://extapps.dec.ny.gov/docs/lands_forests_pdf/saranaclakesump.pdf#page=30) |
+| `ontario_barrier_beach` | The eastbound trail leads to a low sand ridge with American beachgrass and cobbles above the swash. Ring-billed gulls walk and peck along the exposed sand. Hairy-necked tiger beetles make short runs between stops in the open sand above the waterline. | Maintain open sand between the dune plants and swash. [NYSDEC species status assessment](https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Beetles/Cicindela%20hirticollis.pdf) |
+| `ontario_dune_woodland` | Eastern cottonwood stands behind the dunes west of Barrier Beach and east of the bay inlet. Short saplings grow toward the water, below the taller inland crowns. A luna moth patrols a sheltered grove. | Add dune shrubs and associated insects. [New York Sea Grant dune flora](https://www.nyseagrant.net/glhabitat/dune/flora.htm) |
 | `ontario_quiet_shore` | A piping plover makes short feeding runs across open sand at the west end of Barrier Beach. Look from the signed dune edge. The bird circles offshore in between visits. | Keep the open sand and pebble margin clear of beachgrass. [USFWS piping plover profile](https://www.fws.gov/species/piping-plover-charadrius-melodus) |
-| `ontario_barrier_bay` | A narrow channel connects a Sodus Bay-inspired basin to Lake Ontario. A mallard pair dabbles on shallow shelves near giant bur-reed, tussock sedge and common waterweed. | Add fish and other wetland wildlife around the sheltered beds. [NYSDEC Crescent Beach description](https://dec.ny.gov/news/environmental-notice-bulletin/2023-06-14/completed-application/crescent-beach-0) |
-| `ontario_backshore_meadow` | A northern harrier quarters low over an opening between the Barrier Beach trail and the bay. Little bluestem and common milkweed grow on the rise, with tussock sedge on the damp bay edge. | Add grassland insects and other wildlife matched to the dry and damp patches. [NYSDEC Braddock Bay habitat and wildlife](https://dec.ny.gov/places/braddock-bay-wildlife-management-area) |
+| `ontario_barrier_bay` | A narrow channel connects a Sodus Bay-inspired basin to Lake Ontario. A mallard pair dabbles on shallow shelves near giant bur-reed, tussock sedge and common waterweed. A small yellow perch school keeps to deeper water inside the sheltered basin. | Add other wetland wildlife around the sheltered beds. [NYSDEC Crescent Beach description](https://dec.ny.gov/news/environmental-notice-bulletin/2023-06-14/completed-application/crescent-beach-0) |
+| `ontario_backshore_meadow` | A northern harrier quarters low over an opening between the Barrier Beach trail and the bay. Little bluestem and common milkweed grow on the rise, with New England asters and tussock sedge in damper pockets. Field crickets and a monarch use the meadow. | Add other wildlife matched to the dry and damp patches. [NYSDEC Braddock Bay habitat and wildlife](https://dec.ny.gov/places/braddock-bay-wildlife-management-area) |
 | `lake_ontario_shore` | A common loon dives offshore, ring-billed gulls fly over the beach shallows, and double-crested cormorants dry their wings on exposed rocks. Common terns patrol and plunge-dive on the lake side of Barrier Beach. | Add shoreline wildlife to the quiet beach reaches. [NYSDEC common tern profile](https://extapps.dec.ny.gov/docs/wildlife_pdf/sgcnbirds.pdf#page=54) |
 | `hardwood_forest` | Sugar maple, eastern hemlock, American beech, Christmas fern, eastern chipmunks and downy woodpeckers. | Place a fish-free seasonal pool in a shaded hollow, with a spring breeding route for spotted salamanders through adjacent forest cover. Pair toothwort with West Virginia white butterflies in mature woods. |
+
+## Habitat titles and sound
+
+A habitat title appears for about three seconds after a short dwell across
+the boundary. Split-screen players see the habitat under their own camera.
+The primary player hears a mix that blends into the new habitat over about a
+second. Nearby wildlife still uses positional sound and the underwater mix
+muffles both layers.
+
+| Habitat | Local sound layer |
+| --- | --- |
+| Hardwood Forest and Dune Woodland | Leaf rustle |
+| Pond Meadow and Backshore Meadow | Cricket trills |
+| Pond Marsh, Woodland Lake and Barrier Bay | Quiet water and occasional plips |
+| Woodland Creek | Running water and burbles |
+| Adirondack Ridge | Gusts over exposed rock |
+| Barrier Beach, Quiet Shore and Lake Ontario Shore | Breaking and retreating waves |
+
+The sound layers are original synthesized loops. The shore and inland
+regions use the same habitat boundaries for titles, sound, and wildlife.
+The Field Guide offers a six-species scavenger hunt. It chooses from
+visible, recurring Woodland encounters and saves each player's finds.
 
 ### Planned areas
 

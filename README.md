@@ -350,7 +350,17 @@ then wait for the frog to leave. [Wildlife references](ASSET_CREDITS.md#woodland
 Woodland NPCs have named habitats and movement rules. Land animals stay on
 dry footing, flying insects keep clearance above water, and fish and
 water-surface animals stay over water. See the [habitat map and authoring
-guide](docs/WOODLAND_HABITATS.md).
+guide](docs/WOODLAND_HABITATS.md). Habitat names appear briefly at the top
+as you enter. Listen for wind on the ridge, running water by the creek,
+or waves on the Lake Ontario shore.
+
+Open **Field Guide** with **O** or **Start → Field Guide**, then choose
+**Scavenger hunt**. You can also press **H / Y** inside the guide. Each
+round draws two plants, two insects, and two other animals present in
+Woodland Pond. Get close to each target to check it off. Select a target
+and press **Enter / A** to use its tracking arrow. The last find
+triggers a burst of color and a chime. Your save slot keeps the checklist
+and finds. Choose **New round** after finishing to draw another list.
 
 Opossums, chipmunks, and black rat snakes roam the forest floor, and downy
 woodpeckers climb and peck on the trunks. Look closely for hopping crickets,

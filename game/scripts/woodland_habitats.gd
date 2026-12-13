@@ -4,6 +4,22 @@ enum Medium { LAND, AIR, SURFACE, SUBMERGED, BED, WATER, SHORE }
 
 const ZONES := "res://data/woodland_habitats.json"
 const DEFAULT_ZONE := &"hardwood_forest"
+# Player-facing labels and the ambience mixed underneath the existing
+# positional animal sounds. Keep the NPC region IDs stable.
+const PRESENTATION := {
+ &"hardwood_forest":["Hardwood Forest",&"forest"],
+ &"pond_marsh":["Pond Marsh",&"wetland"],
+ &"pond_meadow":["Pond Meadow",&"meadow"],
+ &"woodland_creek":["Woodland Creek",&"creek"],
+ &"woodland_lakeshore":["Woodland Lake",&"wetland"],
+ &"adirondack_ridge":["Adirondack Ridge",&"ridge"],
+ &"ontario_quiet_shore":["Quiet Shore",&"shore"],
+ &"ontario_dune_woodland":["Dune Woodland",&"forest"],
+ &"ontario_barrier_beach":["Barrier Beach",&"shore"],
+ &"ontario_backshore_meadow":["Backshore Meadow",&"meadow"],
+ &"ontario_barrier_bay":["Barrier Bay",&"wetland"],
+ &"lake_ontario_shore":["Lake Ontario Shore",&"shore"],
+}
 const SWEEP_STEP := .12
 const LAND_EDGES := [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN,
  Vector2(.707,.707),Vector2(.707,-.707),Vector2(-.707,.707),Vector2(-.707,-.707)]
@@ -14,6 +30,7 @@ const MOVEMENT := {
  "Opossum": [Medium.LAND,.26], "Chipmunk": [Medium.LAND,.12],
  "BankSquirrel": [Medium.LAND,.15], "BlackRatSnake": [Medium.LAND,.07],
  "SpottedSalamander": [Medium.LAND,.08], "Cricket": [Medium.LAND,.05],
+ "BeachTigerBeetle": [Medium.LAND,.044],
  "Ant": [Medium.LAND,.024], "RolyPoly": [Medium.LAND,.04], "Earthworm": [Medium.LAND,.06],
  "Chickadee": [Medium.AIR,.06], "Dragonfly": [Medium.AIR,.10],
  "TigerSwallowtail": [Medium.AIR,.055], "LunaMoth": [Medium.AIR,.055],

@@ -6,6 +6,7 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 
 | Species and bundled photo | Photographer and source | License |
 | --- | --- | --- |
+| Hairy-necked tiger beetle<br>`hairy-necked-tiger-beetle.jpg` | Anne Schultz / Insects Unlocked · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Hairy-necked_Tiger_Beetle%3B_Cicindela_hirticollis_%2834394557413%29.jpg) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Acorn weevil<br>`acorn-weevil.jpg` | Dave Pemcoast · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Acorn_weevil_Curculio_glandium.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Allegheny vine<br>`allegheny-vine-flower-eb60838.jpg` | Étienne Lacroix-Carignan · [iNaturalist](https://www.inaturalist.org/observations/67073582) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Allegheny vine<br>`allegheny-vine-foliage.jpg` | Tom Norton · [iNaturalist](https://www.inaturalist.org/observations/223048371) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

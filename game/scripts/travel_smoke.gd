@@ -1984,10 +1984,10 @@ func check_green_frog_life(pond: WoodlandWorld, scene_clock: float) -> void:
 func check_woodland_fauna(pond: WoodlandWorld) -> void:
  var land := pond.land_fauna
  var small := pond.small_fauna
- check(land.opossums.size()==2 and land.chipmunks.size()==3 and land.snakes.size()==2 and land.woodpeckers.size()==2
-  and small.crickets.size()==5 and small.water_bugs.size()==4 and small.ants.size()==14
-  and small.pillbugs.size()==6 and small.worms.size()==4 and small.moths.size()==3 and small.butterflies.size()==4,
-  "The woodland spawns all eleven additional wildlife types")
+ check(land.opossums.size()==2 and land.chipmunks.size()==4 and land.snakes.size()==2 and land.woodpeckers.size()==2
+  and small.crickets.size()==7 and small.water_bugs.size()==4 and small.ants.size()==14
+  and small.pillbugs.size()==6 and small.worms.size()==4 and small.moths.size()==4 and small.butterflies.size()==5 and small.shore_beetles.size()==3,
+  "The woodland spawns the regional insects, invertebrates and land animals")
  var habitats := true
  for actor in small.water_bugs:
   var at: Vector3 = actor.node.global_position

@@ -180,8 +180,10 @@ func _layout():
    overlay.add_theme_color_override("font_outline_color",Color(.01,.02,.01));overlay.add_theme_constant_override("outline_size",5);container.add_child(overlay)
    var encounter: Label = r.slot.hud.make_encounter_label(container)
    var tracking: Label = r.slot.hud.make_tracking_label(container,true)
+   var habitat: Control = r.slot.hud.make_habitat_banner(container,true)
+   var hunt: Label = r.slot.hud.make_hunt_progress(container)
    game.place_map.make_minimap(r.slot,container,true)
-   panels.append({"container":container,"viewport":viewport,"camera":camera,"label":overlay,"encounter":encounter,"tracking":tracking,"record":r})
+   panels.append({"container":container,"viewport":viewport,"camera":camera,"label":overlay,"encounter":encounter,"tracking":tracking,"habitat":habitat,"hunt":hunt,"record":r})
  _rects();_layers()
 
 func _rects():
@@ -202,6 +204,7 @@ func _process(delta):
   if r.slot!=game:r.slot.hud.update(delta,r.slot.pilot,r.slot.camera_rig,r.slot.controls,game.ros)
   if r.local:
    var can_observe: bool = not r.slot.pilot.paused and not menu.visible and not game.travel_menu.visible
+   r.slot.hud.update_woodland(delta,r.slot.pilot,can_observe and not game.travel.busy)
    r.slot.hud.update_encounter(delta,r.slot.pilot,can_observe)
    r.slot.hud.update_tracking(delta,r.slot.pilot,r.slot.camera_rig)
  for view in panels:
@@ -216,6 +219,9 @@ func _process(delta):
   view.encounter.visible = slot.hud.encounter_label.visible
   view.tracking.text = slot.hud.tracking_label.text
   view.tracking.visible = slot.hud.tracking_label.visible
+  slot.hud.apply_woodland_banner(view.habitat)
+  view.hunt.visible = slot.hud.hunt_progress.visible
+  view.hunt.text = slot.hud.hunt_progress.text
  status_label.text=lan.status+"\n%d local · %d frogs in this place\n%s"%[local_records().size(),records.size(),message]
 
 func _menu():

@@ -28,6 +28,23 @@ var encountered_species := {}
 var encounter_remaining := 0.0
 var encounter_scan := 0.0
 const ENCOUNTER_DURATION := 3.0
+const Hunt = preload("res://scripts/woodland_hunt.gd")
+const HabitatBanner = preload("res://scripts/woodland_habitat_banner.gd")
+const HabitatData = preload("res://scripts/woodland_habitats.gd")
+const Celebration = preload("res://scripts/activities/echo_valley_celebration.gd")
+const ENTRY_DELAY := .32
+const BANNER_DURATION := 3.2
+const HUNT_CELEBRATION := 3.6
+var hunt := Hunt.new()
+var habitat_id := &""
+var habitat_pending := &""
+var habitat_wait := 0.0
+var habitat_time := 0.0
+var hunt_scan := 0.0
+var celebration_time := 0.0
+var habitat_banner: HabitatBanner
+var hunt_progress: Label
+var hunt_chime: AudioStreamPlayer
 const TRACKING_SCAN_INTERVAL := .20
 const TRACKING_ARROWS := ["↑","↗","→","↘","↓","↙","←","↖"]
 var tracking_label: Label
@@ -162,6 +179,11 @@ func _ready():
  notice_label=label("",18,Color(.95,.92,.64));notice_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM);notice_label.position=Vector2(-260,-160);notice_label.size=Vector2(520,32);notice_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;root.add_child(notice_label)
  encounter_label = make_encounter_label(root)
  tracking_label = make_tracking_label(root)
+ habitat_banner = make_habitat_banner(root)
+ hunt_progress = make_hunt_progress(root)
+ hunt_chime = AudioStreamPlayer.new()
+ hunt_chime.volume_db = -16.0
+ add_child(hunt_chime)
  debug_label=label("",13);debug_label.position=Vector2(24,150);debug_label.visible=false;root.add_child(debug_label)
 
 func toast(text):
@@ -185,6 +207,70 @@ func make_encounter_label(parent: Control) -> Label:
  caption.offset_bottom = -40
  caption.hide()
  return caption
+
+func make_habitat_banner(parent: Control, split := false) -> HabitatBanner:
+ var banner := HabitatBanner.new()
+ banner.split = split
+ parent.add_child(banner)
+ return banner
+
+func make_hunt_progress(parent: Control) -> Label:
+ var caption := make_encounter_label(parent)
+ caption.name = "ScavengerHuntProgress"
+ caption.add_theme_font_size_override("font_size",16)
+ caption.offset_top = -101.0
+ caption.offset_bottom = -73.0
+ return caption
+
+func update_woodland(delta: float, pilot: FrogPilot, can_observe: bool) -> void:
+ var world := pilot.woodland
+ var index = world.wildlife_habitats
+ if index==null:
+  habitat_id = &""
+  habitat_pending = &""
+  habitat_time = 0.0
+  celebration_time = 0.0
+  habitat_banner.hide()
+  hunt_progress.hide()
+  return
+ habitat_time = maxf(0.0,habitat_time-delta)
+ celebration_time = maxf(0.0,celebration_time-delta)
+ var point := world.to_local(pilot.global_position)
+ if can_observe:
+  var region: StringName = index.region_at(Vector2(point.x,point.z))
+  if region!=habitat_pending:
+   habitat_pending = region
+   habitat_wait = ENTRY_DELAY
+  elif region!=habitat_id:
+   habitat_wait -= delta
+   if habitat_wait<=0.0:
+    habitat_id = region
+    habitat_time = BANNER_DURATION
+  hunt_scan -= delta
+  if hunt_scan<=0.0 and not hunt.targets.is_empty() and not hunt.complete():
+   hunt_scan = .18
+   var radius := clampf(.66+.45*sqrt(pilot.metrics.factor),.75,1.55)
+   var noticed := hunt.observe(world.field_guide,point,world.global_position,radius)
+   if not noticed.is_empty():
+    if tracked_species in noticed:track_species("")
+    if hunt.complete():
+     celebration_time = HUNT_CELEBRATION
+     if DisplayServer.get_name()!="headless":
+      if hunt_chime.stream==null:hunt_chime.stream = Celebration._make_chime()
+      hunt_chime.play()
+    else:
+     toast("Found "+", ".join(noticed))
+ apply_woodland_banner(habitat_banner)
+ hunt_progress.visible = not hunt.targets.is_empty() and not hunt.complete()
+ if hunt_progress.visible:
+  hunt_progress.text = "Scavenger hunt   %d / %d  ·  Field Guide" % [hunt.found.size(),hunt.targets.size()]
+
+func apply_woodland_banner(banner: HabitatBanner) -> void:
+ if celebration_time>0.0:
+  banner.show_notice("Scavenger Hunt Complete!",celebration_time,HUNT_CELEBRATION-celebration_time)
+ else:
+  var details: Array = HabitatData.PRESENTATION.get(habitat_id,["", &""])
+  banner.show_notice(details[0],habitat_time,HabitatBanner.BURST_LENGTH)
 
 func update_encounter(delta: float, pilot: FrogPilot, can_observe: bool) -> void:
  encounter_remaining = maxf(0.0,encounter_remaining-delta)

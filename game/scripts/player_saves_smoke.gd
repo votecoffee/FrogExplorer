@@ -121,6 +121,11 @@ func _run() -> void:
  game.travel.history.append(PLACE)
  game.travel._save_history()
  game.choose_character(game, 2)
+ _check(game.hud.hunt.targets.is_empty() and game.hud.hunt.start(game.woodland.field_guide),
+  "Player 1 can start a scavenger hunt from legacy settings")
+ var hunt: ExplorerHUD.Hunt = game.hud.hunt
+ hunt.found[hunt.targets[0]] = true
+ var saved_hunt := hunt.snapshot()
  await _frame_after_key(KEY_C)
  await _frame_after_key(KEY_F3)
  await _frame_after_key(KEY_M)
@@ -151,6 +156,7 @@ func _run() -> void:
   _finish()
   return
  game = current_scene
+ _check(game.hud.hunt.targets.is_empty(),"A new save slot starts without Player 1's scavenger hunt")
  var other: Journal = game.activities.echo.journal
  _check(other.fireflies == 0 and other.study_focus.is_empty() and other.checkpoint.is_empty(),
   "A new player starts with no Echo Valley progress, focus areas, or checkpoint")
@@ -228,6 +234,10 @@ func _run() -> void:
   and not course.focused_visits.has(application_id + ".read"),
   "The first player's course draft resumes at their own follow-up")
  _check(game.travel.favorites == [PLACE] and game.travel.history == [PLACE], "Player 1's travel favorites and history return")
+ var restored_hunt: Dictionary = game.hud.hunt.snapshot()
+ _check(restored_hunt.get("targets")==saved_hunt.targets and saved_hunt.found.all(
+  func(target):return target in restored_hunt.get("found",[])),
+  "Switching back restores Player 1's checklist and previous finds")
  _check(game.pilot.character_index() == 2 and game.camera_rig.view_mode == 1 and game.controls.vehicle_triggers
   and AudioServer.is_bus_mute(0) and game.travel.category == "city"
   and game.hud.debug_enabled and game.hud.coverage_enabled, "Switching back restores Player 1's character and settings")
