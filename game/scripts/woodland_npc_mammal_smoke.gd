@@ -3,8 +3,8 @@ extends SceneTree
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Calls := preload("res://scripts/woodland_mammal_calls.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
-const CARDS := ["Caribou","Eastern fox squirrel","Field mouse","Groundhog","North American porcupine",
- "North American river otter","Pine marten","Raccoon","Red fox","Striped skunk"]
+const CARDS := ["American black bear","Caribou","Eastern fox squirrel","Elk","Field mouse","Groundhog","Moose",
+ "North American beaver","North American porcupine","North American river otter","Pine marten","Raccoon","Red fox","Striped skunk"]
 const STEP := .025
 var checks := 0
 var failures := PackedStringArray()
@@ -24,8 +24,11 @@ func _check(passed: bool, reason: String) -> void:
 func _create(stage: Node3D, source: String) -> Node3D:
  var npc: Node3D = NPC.instantiate()
  npc.species = source
+ var wet := source=="river-otter"
+ if wet:
+  npc.water_at = func(_x: float, _z: float) -> float: return 0.0
  npc.ground_at = func(point: Vector3) -> Dictionary:
-  return {"position":Vector3(point.x,0,point.z),"normal":Vector3.UP}
+  return {"position":Vector3(point.x,-1.7 if wet else 0.0,point.z),"normal":Vector3.UP}
  stage.add_child(npc)
  npc.set_physics_process(false)
  return npc
@@ -104,6 +107,102 @@ func _check_wolf(npc: Node3D) -> void:
  _check(_quiet(npc),"the wolf waits for its spacing interval before calling again")
 
 
+func _check_deer(npc: Node3D) -> void:
+ var label: String = npc.species
+ npc.rest = 0.0
+ npc.has_target = true
+ npc.target = Vector2(.85,0)
+ npc.mammal_voice.next_call = 0.0
+ _advance(npc,4)
+ _check(npc.activity==&"walking" and _quiet(npc),label+" waits for a rest before calling")
+ npc.rest = .14
+ var initial: Vector3 = npc.body.position
+ _advance(npc,7)
+ _check(npc.activity==&"resting" and npc.body.position.distance_to(initial)<.002 and npc.rest>.4
+  and npc.mammal_voice.playing and float(npc.coat.get_shader_parameter(&"call_lift"))>.35,
+  label+" holds a planted calling pose with a raised muzzle")
+ _near(npc)
+ _advance(npc,4)
+ _check(npc.activity==&"retreating" and _quiet(npc) and npc.body.position.distance_to(initial)>.025,
+  label+" breaks off the call and retreats on approach")
+
+
+func _check_skunk(npc: Node3D) -> void:
+ _advance(npc,1)
+ var initial: Vector3 = npc.body.position
+ _near(npc)
+ var first_lift := false
+ var second_lift := false
+ var planted := true
+ for tick in 14:
+  _advance(npc,1)
+  var lift := float(npc.coat.get_shader_parameter(&"forepaw_stamp"))
+  if tick<6:
+   first_lift = first_lift or lift>.45
+  else:
+   second_lift = second_lift or lift>.45
+  planted = planted and npc.body.position.distance_to(initial)<.002
+ _check(first_lift and second_lift and planted and npc.mammal_voice.playing and npc.activity==&"alert",
+  "the skunk twice lifts its front paws for a warning stamp while planted")
+ _advance(npc,10)
+ _check(npc.activity==&"retreating" and npc.body.position.distance_to(initial)>.03
+  and _quiet(npc) and is_zero_approx(float(npc.coat.get_shader_parameter(&"forepaw_stamp"))),
+  "the skunk retreats after stamping")
+
+
+func _check_feeding(npc: Node3D) -> void:
+ var label: String = npc.species
+ npc.seconds = 0.0
+ var bites := 0
+ var synchronized := true
+ var quiet_between := true
+ for tick in 327:
+  var before: int = npc.last_bite
+  _advance(npc,1)
+  if is_equal_approx(npc.mammal_voice.call_age,STEP):
+   bites += 1
+   synchronized = synchronized and npc.activity==&"feeding" and npc.last_bite!=before and npc.last_bite%2==0
+  if npc.activity!=&"feeding":
+   quiet_between = quiet_between and _quiet(npc)
+ _check(bites>=7 and synchronized and quiet_between,label+" sounds only on alternating feeding bites")
+ for tick in 150:
+  _advance(npc,1)
+  if npc.mammal_voice.playing:
+   break
+ _check(npc.mammal_voice.playing,label+" resumes its feeding sounds on the next cycle")
+ _near(npc)
+ _advance(npc,1)
+ _check(npc.activity==&"alert" and _quiet(npc),label+" stops its feeding cue when approached")
+
+
+func _check_otter(npc: Node3D) -> void:
+ npc.seconds = 0.0
+ npc.rest = 20.0
+ _advance(npc,50)
+ _check(npc.supported and _quiet(npc),"the otter is quiet before its first dive")
+ var quiet_below := true
+ var heard_surface := false
+ var calls := 0
+ for tick in 319:
+  _advance(npc,1)
+  var snout_y: float = npc.visual.to_global(npc.mammal_voice.profile.snout).y
+  if npc.dive>.42:
+   quiet_below = quiet_below and _quiet(npc)
+  if is_equal_approx(npc.mammal_voice.call_age,STEP):
+   calls += 1
+   heard_surface = snout_y>=0.0 and npc.dive<.2
+ _check(quiet_below and heard_surface and calls==1,"the otter chirps once after surfacing nose-first from a dive")
+ npc.seconds = 4.1
+ _advance(npc,48)
+ _check(npc.otter_submerged and _quiet(npc),"the otter arms its next calm surface cue underwater")
+ _near(npc)
+ _advance(npc,5)
+ _check(npc.otter_submerged and _quiet(npc),"the otter stays quiet during an escape dive")
+ npc.hide()
+ _advance(npc,1)
+ _check(not npc.otter_submerged and _quiet(npc),"a hidden otter clears its pending surface cue")
+
+
 func _check_wav(source: String, signatures: Dictionary) -> void:
  var wav := Calls.Synthesis.synthesize(Calls.PROFILES[source],hash(source))
  var pcm := wav.data
@@ -132,11 +231,20 @@ func _run() -> void:
    continue
   _check(is_instance_valid(npc.mammal_voice),source+" has a positional voice")
   if is_instance_valid(npc.mammal_voice):
-   if source=="wolf":
-    _check_wolf(npc)
-   else:
-    _check_alarm(npc)
- _check(signatures.size()==Calls.PROFILES.size(),"all four mammal voices have distinct waveforms")
+   match source:
+    "wolf":
+     _check_wolf(npc)
+    "elk-bull","cow-elk","bull-moose","cow-moose":
+     _check_deer(npc)
+    "striped-skunk":
+     _check_skunk(npc)
+    "north-american-beaver","fox-squirrel":
+     _check_feeding(npc)
+    "river-otter":
+     _check_otter(npc)
+    _:
+     _check_alarm(npc)
+ _check(signatures.size()==Calls.PROFILES.size(),"all mammal cues have distinct waveforms")
  var catalog := Guide.read_catalog(Guide.CATALOG)
  for name: String in CARDS:
   var card: Dictionary = catalog.get(name,{})

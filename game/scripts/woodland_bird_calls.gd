@@ -172,6 +172,7 @@ static func synthesize(profile: Dictionary, seed_value: int) -> AudioStreamWAV:
  var flutter: float = profile.get("flutter",0.0)
  var bright_noise: bool = profile.get("bright_noise",false)
  var roughness := float(profile.roughness)
+ var undertone: Vector2 = profile.get("undertone",Vector2.ZERO)
  var noise := RandomNumberGenerator.new()
  noise.seed = seed_value
  for syllable_index in syllables.size():
@@ -192,6 +193,9 @@ static func synthesize(profile: Dictionary, seed_value: int) -> AudioStreamWAV:
    var envelope := smoothstep(0.0,.17,position)*(1.0-smoothstep(.67,1.0,position))
    var noise_band := grain-breath if bright_noise else breath
    var texture := roughness*(noise_band+.33*sin(TAU*57.0*seconds)*voice)
+   if undertone.y>0.0:
+    var low_phase := TAU*(undertone.x*seconds+.09*sin(TAU*5.0*seconds))
+    voice += undertone.y*(sin(low_phase)+.35*sin(2.0*low_phase))
    var tremor := .72+.28*cos(TAU*flutter*seconds) if flutter>0.0 else 1.0
    var sample := (voice+texture)*envelope*tremor*(.62 if syllable_index==0 else .53)
    pcm.encode_s16((start+index)*2,roundi(sample*32767.0))

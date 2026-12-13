@@ -26,6 +26,7 @@ uniform vec2 call_muzzle_range;
 uniform float call_pitch = 0.21;
 uniform float stridulation;
 uniform float wing_tuck;
+uniform float forepaw_stamp;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
@@ -125,6 +126,7 @@ void vertex() {
   float stride = amount + step(0.0, VERTEX.x) * 3.14159 + step(0.0, VERTEX.z) * 1.57080;
   VERTEX.z += second * motion_weight * leg * sin(stride);
   VERTEX.y += 0.10 * motion_weight * leg * max(0.0, cos(stride));
+  VERTEX.y += 0.18 * forepaw_stamp * leg * smoothstep(-0.11, 0.33, source_position.z);
  } else if (motion == 8) {
   // Flying poses face +Z. The wings pivot at either side of the upper body.
   float side = sign(VERTEX.x);

@@ -4868,6 +4868,11 @@
           "text": "Rounded ears sit on a relatively straight facial profile with a long muzzle. Fur can vary in color, so look for shape and proportions as well."
         },
         {
+          "type": "text",
+          "title": "Warning sounds",
+          "text": "A bear that feels crowded may make a forceful huff."
+        },
+        {
           "type": "link",
           "title": "National Park Service · Bear identification",
           "url": "https://home.nps.gov/articles/bear-identification.htm"
@@ -4876,6 +4881,11 @@
           "type": "link",
           "title": "New York State DEC · Black bear natural history",
           "url": "https://extapps.dec.ny.gov/docs/wildlife_pdf/bbnathis.pdf"
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Bear warning sounds",
+          "url": "https://www.nps.gov/lacl/planyourvisit/bear-safety.htm"
         }
       ]
     },
@@ -5476,6 +5486,11 @@
           "text": "A pale rump and darker neck help identify elk. Bulls grow branching antlers with pointed tines. Cows lack antlers and also show the pale rump."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "A bull's bugle rises to a high whistle and may end with low grunts. Cows make shorter calls, including mews."
+        },
+        {
           "type": "link",
           "title": "National Park Service · North American elk",
           "url": "https://home.nps.gov/romo/learn/nature/elk.htm"
@@ -5484,6 +5499,11 @@
           "type": "link",
           "title": "National Park Service · Elk identification",
           "url": "https://home.nps.gov/jeca/learn/nature/elk-cervus-canadensis.htm"
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Elk bugling",
+          "url": "https://www.nps.gov/thingstodo/elk-bugling-wica.htm"
         }
       ]
     },
@@ -5921,6 +5941,11 @@
           "detail": "female"
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "Listen for short grunts from bulls and longer nasal calls from cows during the fall rut."
+        },
+        {
           "type": "link",
           "title": "New York State DEC · Moose",
           "url": "https://dec.ny.gov/nature/animals-fish-plants/moose"
@@ -5929,6 +5954,11 @@
           "type": "link",
           "title": "National Park Service · Moose identification",
           "url": "https://www.nps.gov/romo/learn/nature/moose.htm"
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · The moose rut",
+          "url": "https://www.nps.gov/articles/denali-moose-rut.htm"
         }
       ]
     },
@@ -6017,9 +6047,19 @@
           "text": "A heavy-bodied swimmer with a broad, flat tail. On land, look for the large front teeth and gnawed ends on nearby branches."
         },
         {
+          "type": "text",
+          "title": "Feeding",
+          "text": "Beavers use their large front teeth to gnaw through twigs and strip bark from branches."
+        },
+        {
           "type": "link",
           "title": "New York State DEC · Beaver",
           "url": "https://dec.ny.gov/nature/animals-fish-plants/beaver"
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Beaver feeding",
+          "url": "https://www.nps.gov/mnrr/learn/nature/beaver.htm"
         }
       ]
     },
@@ -6094,9 +6134,19 @@
           "text": "Look for a wave of movement traveling along the back and tail. Otters use their webbed feet, flexible body and tail to swim."
         },
         {
+          "type": "text",
+          "title": "Calls",
+          "text": "River otters use short chirps and whistles to keep in contact."
+        },
+        {
           "type": "link",
           "title": "National Park Service",
           "url": "https://www.nps.gov/articles/north-american-river-otters.htm"
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Otter sounds",
+          "url": "https://home.nps.gov/subjects/sound/sounds-otter.htm"
         }
       ]
     },
