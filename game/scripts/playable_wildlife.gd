@@ -531,10 +531,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  head.position = pivots[head].position
  tail.position = pivots[tail].position
  for section in rig.spine:section.rotation.x = 0.
- if rig.has("tail_links"):
-  for link in rig.tail_links:link.rotation = Vector3.ZERO
- else:
-  rig.tail_skin.set_shader_parameter("tail_curl",0.0)
+ for link in rig.tail_links:link.rotation = Vector3.ZERO
  if not ground_stride.transfer.is_empty():
   animal.rotation = Vector3(0,PI,0)
   body.position = body_rest
@@ -562,7 +559,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
   body.rotation = Vector3(-.026,.061*pull,-.067*pull)
   head.rotation = Vector3(-.227+.043*pull,-.085*pull,0)
   jaw.rotation.x = 0
-  tail.rotation = Vector3(.056 if rig.has("tail_links") else -.15,-.12*pull,0)
+  tail.rotation = Vector3(.056 if rig.has("skeleton") else -.15,-.12*pull,0)
   Land.pose_opossum_tail(rig,.44+.14*pull)
   ground_stride.climb(animal,delta,climb_cycle,floor_probe)
   _support_opossum_tail(tail)
@@ -633,8 +630,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
 func _support_opossum_tail(tail: Node3D) -> void:
  if not is_finite(ground_stride.base_y):return
  var frame := tail.get_parent_node_3d().global_basis.orthonormalized()
- var end := Vector3(0,-.099,.416)
- if rig.has("tail_links"):end=tail.to_local(rig.tail_links[-1].global_position)
+ var end := tail.to_local(rig.tail_links[-1].global_position)
  var height := (tail.global_position.y-ground_stride.base_y)/animal.global_basis.x.length()
  var pitch := atan2(-frame.z.y,frame.y.y)+atan2(-end.y,end.z)
  var reach := Vector2(end.y,end.z).length()
@@ -705,41 +701,39 @@ func _curl_opossum(amount: float) -> void:
   if leg.thumb:leg.thumb.rotation.y = -.51*leg.side*fold
  # Let each link fall to the ground before sweeping the tip in a loose hook.
  var wrap := smoothstep(.30,1.,amount)
- if rig.has("tail_links"):
-  var joint := tail
-  var parent := Basis.IDENTITY
-  var relaxed := Basis.IDENTITY
-  var up := local_up
-  var lateral := up.cross(Vector3.BACK)
-  var final_up := Vector3.UP.rotated(Vector3.BACK,-on_side)
-  var contact := smoothstep(.20,.73,amount)
-  for index in rig.tail_links.size():
-   var child: Node3D = rig.tail_links[index]
-   relaxed *= joint.basis
-   var natural := relaxed*child.position.normalized()
-   # Interpolate the unwrapped heading. The last joint passes pi, so
-   # shortest-path interpolation would send just the tip the opposite way.
-   var hook: float = 1.46+.39*index
-   var arc := lerpf(atan2(natural.dot(lateral),natural.z),hook,wrap)
-   var direction := Vector3.BACK.rotated(up,arc)
-   var height := ground_mount.to_local(joint.global_position).y/animal.scale.y
-   var slope := clampf((.026-.0032*index-height)/child.position.length(),-.71,.71)
-   var vertical := lerpf(natural.dot(up),slope,contact)
-   direction = direction*sqrt(maxf(0.,1.-vertical*vertical))+up*vertical
-   # Guide axial twist from the relaxed tail into the finished hook.
-   # The source mesh doubles back near its tip, so aligning each link
-   # from scratch can spin the skin even while the tip is moving slowly.
-   var axis := child.position.normalized()
-   var curled := Vector3.BACK.rotated(final_up,hook)
-   var dorsal := Basis(Quaternion(axis,curled))*Vector3.UP.slide(axis).normalized()
-   var twist := fposmod(final_up.signed_angle_to(dorsal,curled),TAU)
-   var guide := Basis.looking_at(direction,up)*Basis.looking_at(axis,Vector3.UP).inverse()
-   var bend := Basis(direction,twist*wrap)*guide
-   joint.basis = parent.inverse()*bend
-   parent = bend
-   joint = child
- else:
-  rig.tail_skin.set_shader_parameter("tail_curl",wrap)
+ var joint := tail
+ var parent := Basis.IDENTITY
+ var relaxed := Basis.IDENTITY
+ var up := local_up
+ var lateral := up.cross(Vector3.BACK)
+ var final_up := Vector3.UP.rotated(Vector3.BACK,-on_side)
+ var contact := smoothstep(.20,.73,amount)
+ for index in rig.tail_links.size():
+  var child: Node3D = rig.tail_links[index]
+  relaxed *= joint.basis
+  var natural := relaxed*child.position.normalized()
+  # Interpolate the unwrapped heading. The last joint passes pi, so
+  # shortest-path interpolation would send just the tip the opposite way.
+  var along: float = float(index)/(rig.tail_links.size()-1)
+  var hook := 1.46+1.95*along
+  var arc := lerpf(atan2(natural.dot(lateral),natural.z),hook,wrap)
+  var direction := Vector3.BACK.rotated(up,arc)
+  var height := ground_mount.to_local(joint.global_position).y/animal.scale.y
+  var slope := clampf((.026-.016*along-height)/child.position.length(),-.71,.71)
+  var vertical := lerpf(natural.dot(up),slope,contact)
+  direction = direction*sqrt(maxf(0.,1.-vertical*vertical))+up*vertical
+  # Guide axial twist from the relaxed tail into the finished hook.
+  # The source mesh doubles back near its tip, so aligning each link
+  # from scratch can spin the skin even while the tip is moving slowly.
+  var axis := child.position.normalized()
+  var curled := Vector3.BACK.rotated(final_up,hook)
+  var dorsal := Basis(Quaternion(axis,curled))*Vector3.UP.slide(axis).normalized()
+  var twist := fposmod(final_up.signed_angle_to(dorsal,curled),TAU)
+  var guide := Basis.looking_at(direction,up)*Basis.looking_at(axis,Vector3.UP).inverse()
+  var bend := Basis(direction,twist*wrap)*guide
+  joint.basis = parent.inverse()*bend
+  parent = bend
+  joint = child
 
 func _animal_turn(frame: Basis, delta: float) -> float:
  var heading := atan2(-frame.z.x,-frame.z.z)

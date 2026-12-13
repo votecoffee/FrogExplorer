@@ -122,22 +122,50 @@ func opossum_model(index: int = 0) -> Dictionary:
  _colored_detail(head,vibrissae,.83)
  var tail := _pivot(body,Vector3(0,.015,.229))
  tail.name = "TailBase"
- var tail_skin := Meshes.material(Meshes.SKIN)
- tail_skin.set_shader_parameter("opossum_tail",true)
- tail_skin.set_shader_parameter("tail_bend",.18)
- var tail_shape := Meshes.loft(tail,[
-  Vector4(-.029,.002,.021,.020),Vector4(.015,-.011,.020,.019),
-  Vector4(.064,-.043,.018,.017),Vector4(.123,-.080,.016,.015),
-  Vector4(.186,-.108,.014,.012),Vector4(.253,-.125,.011,.010),
-  Vector4(.309,-.130,.009,.008),Vector4(.354,-.128,.007,.007),
-  Vector4(.386,-.119,.005,.005),Vector4(.408,-.106,.003,.003),
-  Vector4(.416,-.099,.001,.001)
- ],Color("#a78279"),Color("#c29c8d"),tail_skin,24)
- tail_shape.extra_cull_margin = .18
+ var tail_links := _opossum_tail(tail)
  var limbs := _opossum_feet(body,fur,underfur)
- return {"node":possum,"body":body,"head":head,"jaw":jaw,"tail":tail,"tail_skin":tail_skin,
+ return {"node":possum,"body":body,"head":head,"jaw":jaw,"tail":tail,"tail_links":tail_links,
   "legs":limbs.legs,"paws":limbs.paws,"coats":[torso,hairs]}
 
+
+# Use the same contact and curl solver as the imported opossum. Stations
+# roughly 45 mm apart follow the resting arc from the rump to the tip.
+func _opossum_tail(tail: Node3D) -> Array[Node3D]:
+ var anchors := PackedVector3Array([
+  Vector3.ZERO,Vector3(0,-.029,.034),Vector3(0,-.055,.071),Vector3(0,-.077,.110),
+  Vector3(0,-.097,.151),Vector3(0,-.112,.193),Vector3(0,-.122,.237),
+  Vector3(0,-.127,.281),Vector3(0,-.125,.326),Vector3(0,-.116,.369),Vector3(0,-.103,.412)])
+ var surface := Meshes.material(Meshes.SKIN)
+ surface.set_shader_parameter("opossum_tail",true)
+ var rings: Array[Vector4] = [Vector4(-.62,0,.021,.020)]
+ var last := anchors.size()-1
+ for station in range(3*last+1):
+  var t := float(station)/(3*last)
+  var radius := lerpf(.020,.0012,pow(t,1.23))
+  rings.append(Vector4(station/3.,0,radius,radius*.95))
+ var shape := Meshes.loft(tail,rings,Color("#a78279"),Color("#c29c8d"),surface,18)
+ shape.extra_cull_margin = .46
+ var bones := Skeleton3D.new()
+ tail.add_child(bones)
+ bones.add_bone("TailBase")
+ var links: Array[Node3D] = []
+ var parent := tail
+ for index in range(1,last+1):
+  var link := Meshes.LimbJoint.new()
+  link.name = "Caudal%d"%index
+  parent.add_child(link)
+  link.position = anchors[index]-anchors[index-1]
+  bones.add_bone(link.name)
+  bones.set_bone_parent(index,index-1)
+  bones.set_bone_rest(index,link.transform)
+  link.bind_joint(bones,index)
+  links.append(link)
+  parent = link
+ bones.reset_bone_poses()
+ Meshes.skin_limb(shape,anchors,0)
+ shape.skeleton = shape.get_path_to(bones)
+ shape.skin = bones.create_skin_from_rest_transforms()
+ return links
 
 func _opossum_features(head: Node3D, jaw: Node3D) -> void:
  # The supplied muzzle and chin form one continuous mesh. A separate chin
@@ -565,10 +593,12 @@ func _walk_opossums(delta: float) -> void:
    pose_opossum_paw(actor.paws[index],fore,lift,pace)
 
 static func pose_opossum_tail(actor: Dictionary, bend: float) -> void:
- if actor.has("tail_links"):
+ if actor.has("skeleton"):
   ImportedOpossum.pose_tail(actor.tail_links,bend)
- else:
-  actor.tail_skin.set_shader_parameter("tail_bend",bend)
+  return
+ for index in actor.tail_links.size():
+  var link: Node3D = actor.tail_links[index]
+  link.rotation.y = .24*smoothstep(3.,6.,index)+bend*(.066+.012*index)
 
 static func pose_opossum_paw(paw: Node3D, fore: bool, recovery: float, effort: float) -> void:
  var swing := sin(PI*recovery)*effort

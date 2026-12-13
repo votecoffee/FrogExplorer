@@ -18,8 +18,6 @@ uniform bool opossum_coat = false;
 uniform bool opossum_face = false;
 uniform bool opossum_leg = false;
 uniform bool opossum_tail = false;
-uniform float tail_bend = 0.0;
-uniform float tail_curl = 0.0;
 uniform bool deer_throat = false;
 uniform bool cottontail_coat = false;
 uniform bool retriever_coat = false;
@@ -42,31 +40,6 @@ void vertex() {
   VERTEX.xz = vec2(VERTEX.x * c + bend_radius * (1.0 - c),
    -0.06 + (bend_radius - VERTEX.x) * s);
   NORMAL.xz = vec2(NORMAL.x * c + NORMAL.z * s, NORMAL.z * c - NORMAL.x * s);
- }
- if (opossum_tail) {
-  vec3 straight = VERTEX;
-  float distance = max(VERTEX.z, 0.0);
-  float curl_start = 0.203;
-  if (distance > curl_start) {
-   float radius = 0.095;
-   float curl = (distance - curl_start) / radius;
-   float c = cos(curl);
-   float s = sin(curl);
-   VERTEX.xz = vec2(VERTEX.x * c + radius * (1.0 - c),
-    curl_start + (radius - VERTEX.x) * s);
-   NORMAL.xz = vec2(NORMAL.x * c + NORMAL.z * s, NORMAL.z * c - NORMAL.x * s);
-  }
-  VERTEX.x += tail_bend * distance * distance;
-  NORMAL.z -= 2.0 * tail_bend * distance * NORMAL.x;
-  if (tail_curl > 0.0) {
-   // Bring the trailing end down along the flank and around to the forefeet.
-   float t = distance / 0.416;
-   float settle = smoothstep(0.0, 0.46, t);
-   vec3 hook = vec3(straight.x - 0.119 * settle,
-    straight.y - 0.060 * t, 0.022 * sin(t * 6.283) - 0.302 * t * t);
-   VERTEX = mix(VERTEX, hook, tail_curl);
-   NORMAL.yz = mix(NORMAL.yz, -NORMAL.yz, tail_curl * smoothstep(0.0, 0.6, t));
-  }
  }
 }
 

@@ -315,12 +315,11 @@ func check_hillside(id: StringName) -> void:
   else:
    var body: Node3D = avatar.rig.body
    supported = supported and absf((body.global_position-origin).dot(normal)/size-.095)<.009
-   if avatar.rig.has("tail_links"):
-    var tip: Vector3 = avatar.rig.tail_links[-1].global_position
-    var relative := support.to_local(tip)
-    supported = supported and absf((tip-origin).dot(normal)/size-.01)<.008
-    if prior_tip.is_finite():supported = supported and relative.distance_to(prior_tip)<.001
-    prior_tip = relative
+   var tip: Vector3 = avatar.rig.tail_links[-1].global_position
+   var relative := support.to_local(tip)
+   supported = supported and absf((tip-origin).dot(normal)/size-.01)<.008
+   if prior_tip.is_finite():supported = supported and relative.distance_to(prior_tip)<.001
+   prior_tip = relative
   avatar.release_footholds()
   var travel := Vector3(sin(avatar.rotation.y),0,cos(avatar.rotation.y))*(.21 if turtle else .53)
   travel.y = -travel.dot(normal)/normal.y
@@ -348,7 +347,7 @@ func check_hillside(id: StringName) -> void:
 
 func check_curl_clearance(avatar: FrogPilot.Wildlife) -> void:
  var rig: Dictionary = avatar.rig
- var imported := rig.has("tail_links")
+ var imported := rig.has("skeleton")
  var jaw_point := Vector3(0,-.017,-.112) if imported else Vector3(0,-.036,-.115)
  var lowest := INF
  var bend := 0.
@@ -367,23 +366,21 @@ func check_curl_clearance(avatar: FrogPilot.Wildlife) -> void:
    if local.distance_to(target)<.005 and absf(rig.jaw.rotation.x)<.06:braced+=1
   var chin: Vector3 = rig.jaw.to_global(jaw_point)
   lowest = minf(lowest,avatar.to_local(chin).y)
-  if imported:
-   var origin: Vector3 = rig.tail.global_position
-   var previous := Vector3.ZERO
-   for index in rig.tail_links.size():
-    var joint: Node3D = rig.tail_links[index]
-    var pose := joint.get_parent_node_3d().global_basis.orthonormalized().get_rotation_quaternion()
-    if tick==0:poses.append(pose)
-    rotation_step = maxf(rotation_step,pose.angle_to(poses[index]))
-    poses[index] = pose
-    var direction := joint.global_position-origin
-    if previous!=Vector3.ZERO:bend=maxf(bend,previous.angle_to(direction))
-    origin=joint.global_position
-    previous=direction
+  var origin: Vector3 = rig.tail.global_position
+  var previous := Vector3.ZERO
+  for index in rig.tail_links.size():
+   var joint: Node3D = rig.tail_links[index]
+   var pose := joint.get_parent_node_3d().global_basis.orthonormalized().get_rotation_quaternion()
+   if tick==0:poses.append(pose)
+   rotation_step = maxf(rotation_step,pose.angle_to(poses[index]))
+   poses[index] = pose
+   var direction := joint.global_position-origin
+   if previous!=Vector3.ZERO:bend=maxf(bend,previous.angle_to(direction))
+   origin=joint.global_position
+   previous=direction
  check(braced>=3,"The opossum closes its jaw and braces a forepaw before raising the haunches")
  check(lowest>.005,"The opossum's chin clears the ground throughout the roll and recovery")
- if imported:
-  check(bend<.90 and rotation_step<.60,"The tail curls without reversing or twisting abruptly during recovery")
+ check(bend<.90 and rotation_step<.60,"The tail curls without reversing or twisting abruptly during recovery")
 
 func check_turtle_shore(pilot: FrogPilot) -> void:
  var avatar := pilot.animal_avatar
