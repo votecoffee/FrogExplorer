@@ -3,6 +3,7 @@ extends RefCounted
 const Forms = preload("res://scripts/woodland_forms.gd")
 const WetlandPlants = preload("res://scripts/woodland_wetland_plants.gd")
 const MeadowHeads = preload("res://scripts/woodland_meadow_heads.gd")
+const SwaleFlowers = preload("res://scripts/woodland_swale_flowers.gd")
 const BRANCH_SPRAYS = preload("res://assets/woodland/branch_sprays.png")
 static var _mipmapped_crown: Texture2D
 const FERN := &"ChristmasFern"
@@ -1758,36 +1759,16 @@ static func _virginia_mountain_mint(surface: SurfaceTool, rng: RandomNumberGener
     var tip := joint+heading*reach+Vector3.UP*rng.randf_range(-.009,.020)
     _ribbon(surface,[joint,joint.lerp(tip,.58)+Vector3.UP*.005,tip],reach*.070,
      heading.cross(Vector3.UP),foliage.lightened(rng.randf_range(-.09,.12)))
-  nectar.append(_mountain_mint_head(surface,crown,phase,false))
+  nectar.append(SwaleFlowers.mountain_mint_head(surface,crown,phase,false))
   for fork in 2:
    var joint := foot.lerp(crown,.72+.095*fork)
    var direction := _radial(phase+fork*2.39)
-   var head := joint+direction*rng.randf_range(.045,.083)+Vector3.UP*rng.randf_range(.053,.074)
+   var head := joint+direction*rng.randf_range(.038,.064)+Vector3.UP*(height*(.235-.09*fork))
    Forms.tube(surface,[joint,joint.lerp(head,.61),head],[.0017,.0013,.0009],stem,4,1.0,.02)
-   var perch := _mountain_mint_head(surface,head,phase+fork,variant==2 and fork==1)
+   var perch := SwaleFlowers.mountain_mint_head(surface,head,phase+fork,variant==2 and fork==1)
    if perch.is_finite():
     nectar.append(perch)
  return nectar
-
-static func _mountain_mint_head(surface: SurfaceTool, crown: Vector3, phase: float, spent: bool) -> Vector3:
- var bracts := Color("#798565") if not spent else Color("#766d58")
- var perch := Vector3.INF
- for floret in 21:
-  var progress := sqrt((floret+.5)/21.0)
-  var outward := _radial(phase+floret*2.399963)
-  var seat := crown+outward*progress*.0128+Vector3.UP*(.008+.008*(1.0-progress))
-  Forms.cluster(surface,seat,Vector3(.0019,.0032,.0019),phase+floret,bracts,5,2)
-  if spent or floret<5 or (floret+int(phase))%3==0:
-   continue
-  var flower := seat+Vector3.UP*.0042+outward*.0015
-  if not perch.is_finite():
-   perch = flower+Vector3.UP*.0027
-  var side := outward.cross(Vector3.UP)
-  Forms.leaflet(surface,flower,flower+Vector3.UP*.0027+outward*.0016,side,.0013,.0004,Color("#faf0df"))
-  Forms.leaflet(surface,flower,flower+outward*.0040-Vector3.UP*.0013,side,.0023,.00045,Color("#f7e8f1"))
-  Forms.triangle(surface,flower+Vector3.UP*.0008,flower+outward*.0018+side*.00065,
-   flower+outward*.0013-side*.00075,Color("#966e94"))
- return perch
 
 static func _white_turtlehead(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var stem := Color("#536747")
@@ -1805,46 +1786,31 @@ static func _white_turtlehead(surface: SurfaceTool, rng: RandomNumberGenerator, 
   var outward := _radial(phase)
   var foot := outward*.034
   var crown := outward*rng.randf_range(.032,.081)+Vector3.UP*rng.randf_range(.54,.82)
-  Forms.tube(surface,[foot,foot.lerp(crown,.44),crown],[.0054,.0040,.0020],stem,5)
+  Forms.tube(surface,[foot,foot.lerp(crown,.44),crown],[.0050,.0038,.0015],stem,4,1.0,.025)
   for pair in 6:
    var fraction := .17+pair*.111
    var joint := foot.lerp(crown,fraction)
    var axis := _radial(phase+pair*PI*.5)
    for side: float in [-1.0,1.0]:
     var heading := axis*side
-    var base := joint+heading*.008
+    var base := joint+heading*.0026
     var reach := rng.randf_range(.076,.143)*(1.0-fraction*.49)
     var tip := base+heading*reach+Vector3.UP*rng.randf_range(-.009,.034)
     _outline_leaf(surface,outline,base,tip,heading.cross(Vector3.UP)*reach*.145,.006,
      foliage.lightened(rng.randf_range(-.075,.13)))
+  var blush := .10+.41*variant
   for level in 5:
-   var joint := foot.lerp(crown,.76+level*.054)
+   var joint := foot.lerp(crown,.798+level*.044)
    var axis := _radial(phase+level*PI*.5)
    for side: float in [-1.0,1.0]:
     var heading := axis*side
-    var heel := joint+heading*.004
-    var scale := 1.0-.074*level
-    if variant==2 and level==0:
-     Forms.cluster(surface,heel+heading*.009+Vector3.UP*.008,Vector3(.0057,.0098,.0056),
-      phase,Color("#7c8153"),6,3)
+    var heel := joint+heading*.0026
+    var size := 1.0-.061*level
+    var seed_levels := (2+shoot) if variant==2 else 0
+    if level<seed_levels:
+     SwaleFlowers.turtlehead_capsule(surface,heel,heading,size,phase+level,level==0)
+    elif level>=3:
+     SwaleFlowers.turtlehead_bud(surface,heel,heading,size,phase+level)
     else:
-     _turtlehead_bloom(surface,heel,heading,scale,level>=4)
-
-static func _turtlehead_bloom(surface: SurfaceTool, heel: Vector3, heading: Vector3, size: float, bud: bool) -> void:
- var up := Vector3.UP
- var across := heading.cross(up)
- var base := heel+heading*size*.008+up*size*.004
- var mid := heel+heading*size*.017+up*size*.009
- var mouth := heel+heading*size*.030+up*size*.010
- var ivory := Color("#f0e9d4")
- Forms.tube(surface,[heel,base],[.0038*size,.0047*size],Color("#6d8550"),5,.82)
- if bud:
-  Forms.cluster(surface,mid+up*.003,Vector3(.007,.008,.007)*size,1.0,Color("#c8d1a5"),6,3)
-  return
- Forms.tube(surface,[base,mid,mouth],[.0044*size,.0091*size,.0064*size],ivory,9,.86)
- # The arched upper lip covers a narrow, darker seam above the lower lip.
- Forms.leaflet(surface,mid+up*.006*size, mouth+(heading*.006+up*.003)*size,across,.0073*size,.0038*size,ivory)
- Forms.leaflet(surface,mouth-up*.0037*size,mouth+(heading*.006-up*.0025)*size,across,.0064*size,.0016*size,Color("#e8d6cc"))
- Forms.triangle(surface,mouth+(heading*.006+up*.0006)*size,
-  mouth+(heading*.002-up*.002+across*.005)*size,
-  mouth+(heading*.002-up*.002-across*.005)*size,Color("#976b77"))
+     SwaleFlowers.turtlehead_flower(surface,heel,heading,size,blush)
+  SwaleFlowers.turtlehead_bud(surface,crown,outward,.53,phase)

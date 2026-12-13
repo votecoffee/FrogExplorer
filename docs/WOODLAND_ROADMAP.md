@@ -52,6 +52,12 @@
   [Butterfly weed](https://hort.extension.wisc.edu/articles/butterflyweed-asclepias-tuberosa/) ·
   [Little bluestem](https://www.nrcs.usda.gov/plantmaterials/mopmcpgscscnomo.pdf#page=1) ·
   [New England aster](https://www.paenflowered.org/apgii/asterales/asteraceae/symphyotrichum/symphyotrichum-novae-angliae)
+- In the damp meadow swale, Virginia mountain mint forms compact heads with
+  tiny, lavender-flecked flowers and gray heads after bloom. White turtlehead
+  has cream-colored tubular flowers with a pale beard along the lower lip,
+  pointed buds above the blooms, and oval capsules that split at maturity.
+  [Virginia mountain mint](https://tallgrassprairiecenter.org/native-seed-production-manual/species-production-guides/forbs/virginia-mountain-mint) ·
+  [White turtlehead](https://www.minnesotawildflowers.info/flower/white-turtlehead)
 - Moss cushions follow the soil around roots and fallen logs. Bark flakes,
   branches, acorns, and pine cones sit among the leaf litter. Creek debris
   gathers in short strips above the water at bends.
