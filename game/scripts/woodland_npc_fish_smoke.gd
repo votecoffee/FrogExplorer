@@ -1,0 +1,141 @@
+extends SceneTree
+
+const NPC := preload("res://animals/woodland_npc.tscn")
+const Fish := preload("res://scripts/woodland_fish_activity.gd")
+const STEP := 1.0/60.0
+var checks := 0
+var failures := PackedStringArray()
+
+
+func _initialize() -> void:
+ _run.call_deferred()
+
+
+func _check(passed: bool, reason: String) -> void:
+ checks += 1
+ if not passed:
+  failures.append(reason)
+  print("FAIL ",reason)
+
+
+func _create(stage: Node3D, source: String, depth: float) -> Node3D:
+ var npc: Node3D = NPC.instantiate()
+ npc.species = source
+ npc.roam_radius = 2.0
+ npc.ground_at = func(point: Vector3) -> Dictionary:
+  return {"position":Vector3(point.x,-depth,point.z),"normal":Vector3.UP}
+ npc.water_at = func(_x: float,_z: float) -> float:
+  return 0.0
+ stage.add_child(npc)
+ npc.set_physics_process(false)
+ return npc
+
+
+func _advance(npc: Node3D, ticks: int) -> void:
+ for tick in ticks:
+  npc._physics_process(STEP)
+
+
+func _check_surface(npc: Node3D) -> void:
+ var label: String = npc.species
+ var action: Fish = npc.fish
+ _advance(npc,10)
+ var cruise: float = npc.body.global_position.y
+ _check(cruise<-.3 and action.surface_action and is_inf(action.bout_age) and not action.ripple.visible,
+  label+" starts at its cruising depth")
+ action.next_bout = 0.0
+ var highest := -INF
+ var contacts := 0
+ var was_contact := false
+ var contact_height := INF
+ var attack_pose := false
+ for tick in 240:
+  _advance(npc,1)
+  highest = maxf(highest,npc.body.global_position.y)
+  attack_pose = attack_pose or (npc.activity==action.profile.effect and action.pitch>.07)
+  if action.contacted and not was_contact:
+   contacts += 1
+   contact_height = npc.body.global_position.y
+   _check(action.ripple.visible and is_zero_approx(action.voice.global_position.y),label+" plays its cue at the surface ring")
+  was_contact = action.contacted
+ _check(contacts==1 and attack_pose,label+" produces exactly one sound and a species-specific rising pose")
+ _check(highest>action.profile.crest-.025 and (highest>0.35 if label=="common-sturgeon" else highest<.035),
+  label+" reaches the appropriate waterline height")
+ if label=="common-sturgeon":
+  _check(contact_height<=0.0 and action.cleared_surface,"sturgeon splashes on its return to the water")
+ _check(is_equal_approx(npc.body.global_position.y,cruise) and not action.ripple.visible,
+  label+" returns to cruising depth and its ring fades")
+ action.next_bout = 0.0
+ _advance(npc,12)
+ npc.notice(npc.body.global_position+Vector3.RIGHT*.15)
+ _advance(npc,50)
+ _check(not action.contacted and is_inf(action.bout_age) and action.lift==0.0 and not action.ripple.visible,
+  label+" abandons a rise when disturbed")
+
+
+func _check_catfish(npc: Node3D) -> void:
+ var action: Fish = npc.fish
+ _advance(npc,10)
+ var at: Vector3 = npc.body.global_position
+ npc.notice(at+Vector3.RIGHT*.73)
+ _advance(npc,3)
+ _check(npc.activity==&"retreating" and is_inf(action.bout_age),
+  "catfish retreats quietly when it first detects a swimmer")
+ npc.notice(npc.body.global_position+Vector3.RIGHT*.24)
+ _advance(npc,10)
+ _check(absf(float(npc.coat.get_shader_parameter(&"pectoral_sweep")))>.8 and action.voice.playing,
+  "a close submerged observer triggers a rasp and forward sweep of one pectoral spine")
+ _advance(npc,20)
+ _check(is_inf(action.bout_age) and is_zero_approx(float(npc.coat.get_shader_parameter(&"pectoral_sweep"))),
+  "catfish folds its pectoral fin after rasping")
+ action.next_bout = 0.0
+ npc.notice(npc.body.global_position+Vector3.RIGHT*.24)
+ _advance(npc,10)
+ _check(is_inf(action.bout_age),"a continuing encounter does not restart the rasp")
+ _advance(npc,140)
+ npc.notice(npc.body.global_position+Vector3.RIGHT*.24)
+ _advance(npc,5)
+ _check(not is_inf(action.bout_age),"a new underwater encounter can trigger the rasp")
+ npc.hide()
+ _advance(npc,1)
+ _check(not action.voice.playing,"a hidden catfish stops its audio")
+
+
+func _run() -> void:
+ if "--test-session" not in OS.get_cmdline_user_args():
+  push_error("Run with --test-session")
+  quit(2)
+  return
+ var require_models := "--require-models" in OS.get_cmdline_user_args()
+ var stage := Node3D.new()
+ root.add_child(stage)
+ for source: String in Fish.PROFILES:
+  var npc := _create(stage,source,3.0)
+  if not is_instance_valid(npc.visual):
+   _check(not require_models and npc.fish==null,source+" keeps its fish cues inactive without the mesh")
+   continue
+  _check(is_instance_valid(npc.fish) and npc.fish.voice.stream.get_length()>.1,source+" has a positional audio stream")
+  if npc.fish.surface_action:
+   _check_surface(npc)
+  else:
+   _check_catfish(npc)
+  if source=="common-sturgeon":
+   var shallow := _create(stage,source,.68)
+   _advance(shallow,1)
+   shallow.fish.next_bout = 0.0
+   _advance(shallow,200)
+   _check(is_inf(shallow.fish.bout_age) and not shallow.fish.ripple.visible,
+    "sturgeon does not attempt a breach in shallow water")
+   shallow.water_at = func(_x: float,_z: float) -> float: return -INF
+   _advance(shallow,5)
+   _check(shallow.activity==&"waiting_for_surface" and not shallow.body.visible,
+    "loss of water withdraws the fish rather than leaving it suspended")
+  if source=="channel-catfish":
+   var shallow := _create(stage,source,.42)
+   _advance(shallow,5)
+   shallow.notice(Vector3(shallow.body.global_position.x,.04,shallow.body.global_position.z))
+   _advance(shallow,10)
+   _check(is_inf(shallow.fish.bout_age) and shallow.reaction_time>0.0,
+    "the catfish remains quiet on an above-water disturbance")
+ print("WOODLAND_NPC_FISH_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
+ quit(0 if failures.is_empty() else 1)
