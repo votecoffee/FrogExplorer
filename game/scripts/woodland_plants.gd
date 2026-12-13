@@ -196,7 +196,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   LITTLE_BLUESTEM: _little_bluestem(surface,rng,variant)
   COMMON_MILKWEED: nectar = _common_milkweed(surface,rng,variant)
   BUTTERFLY_WEED: nectar = _butterfly_weed(surface,rng,variant)
-  VIRGINIA_MOUNTAIN_MINT: _virginia_mountain_mint(surface,rng,variant)
+  VIRGINIA_MOUNTAIN_MINT: nectar = _virginia_mountain_mint(surface,rng,variant)
   WHITE_TURTLEHEAD: _white_turtlehead(surface,rng,variant)
  var mesh := Forms.finish(surface)
  mesh.surface_set_material(0,leaves)
@@ -1284,7 +1284,8 @@ static func _butterfly_weed(surface: SurfaceTool, rng: RandomNumberGenerator, va
     [.0017,.0079,.0048,.0006],stem.lightened(.13),6)
  return nectar
 
-static func _virginia_mountain_mint(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+static func _virginia_mountain_mint(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> PackedVector3Array:
+ var nectar := PackedVector3Array()
  var stem := Color("#63774d")
  var foliage := Color("#517747")
  for shoot in 4+variant%2:
@@ -1304,16 +1305,20 @@ static func _virginia_mountain_mint(surface: SurfaceTool, rng: RandomNumberGener
     var tip := joint+heading*reach+Vector3.UP*rng.randf_range(-.009,.020)
     _ribbon(surface,[joint,joint.lerp(tip,.58)+Vector3.UP*.005,tip],reach*.070,
      heading.cross(Vector3.UP),foliage.lightened(rng.randf_range(-.09,.12)))
-  _mountain_mint_head(surface,crown,phase,false)
+  nectar.append(_mountain_mint_head(surface,crown,phase,false))
   for fork in 2:
    var joint := foot.lerp(crown,.72+.095*fork)
    var direction := _radial(phase+fork*2.39)
    var head := joint+direction*rng.randf_range(.045,.083)+Vector3.UP*rng.randf_range(.053,.074)
    Forms.tube(surface,[joint,joint.lerp(head,.61),head],[.0017,.0013,.0009],stem,4,1.0,.02)
-   _mountain_mint_head(surface,head,phase+fork,variant==2 and fork==1)
+   var perch := _mountain_mint_head(surface,head,phase+fork,variant==2 and fork==1)
+   if perch.is_finite():
+    nectar.append(perch)
+ return nectar
 
-static func _mountain_mint_head(surface: SurfaceTool, crown: Vector3, phase: float, spent: bool) -> void:
+static func _mountain_mint_head(surface: SurfaceTool, crown: Vector3, phase: float, spent: bool) -> Vector3:
  var bracts := Color("#798565") if not spent else Color("#766d58")
+ var perch := Vector3.INF
  for floret in 21:
   var progress := sqrt((floret+.5)/21.0)
   var outward := _radial(phase+floret*2.399963)
@@ -1322,11 +1327,14 @@ static func _mountain_mint_head(surface: SurfaceTool, crown: Vector3, phase: flo
   if spent or floret<5 or (floret+int(phase))%3==0:
    continue
   var flower := seat+Vector3.UP*.0042+outward*.0015
+  if not perch.is_finite():
+   perch = flower+Vector3.UP*.0027
   var side := outward.cross(Vector3.UP)
   Forms.leaflet(surface,flower,flower+Vector3.UP*.0027+outward*.0016,side,.0013,.0004,Color("#faf0df"))
   Forms.leaflet(surface,flower,flower+outward*.0040-Vector3.UP*.0013,side,.0023,.00045,Color("#f7e8f1"))
   Forms.triangle(surface,flower+Vector3.UP*.0008,flower+outward*.0018+side*.00065,
    flower+outward*.0013-side*.00075,Color("#966e94"))
+ return perch
 
 static func _white_turtlehead(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var stem := Color("#536747")

@@ -138,7 +138,12 @@ func _build_meadow() -> void:
   var grass := species==Plants.LITTLE_BLUESTEM
   var swale_plant := species in Plants.SWALE_SPECIES
   var palette := Plants.material()
-  palette.set_shader_parameter("wind_strength",.17 if grass else (.065 if swale_plant else .030))
+  var wind := .17 if grass else .030
+  if species==Plants.VIRGINIA_MOUNTAIN_MINT:
+   wind = .014 # The small flower heads stay close to the bee's landing pose.
+  elif swale_plant:
+   wind = .065
+  palette.set_shader_parameter("wind_strength",wind)
   var radii := Vector2(.98,.71) if grass else Vector2(.62,.48)
   if swale_plant:
    radii = Vector2(.36,.20)

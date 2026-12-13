@@ -912,6 +912,58 @@
         }
       ]
     },
+    "Common eastern bumble bee": {
+      "scientific_name": "Bombus impatiens",
+      "content": [
+        {
+          "type": "photo",
+          "file": "common-eastern-bumble-bee-foraging.jpg",
+          "credit": "Tom Koerner / U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Bombus_impatiens_%28Common_eastern_bumblebee%29_nectaring_on_leadplant_%2854308349092%29.jpg",
+          "text": "A worker on leadplant with a bright orange load of pollen packed onto its hind leg.",
+          "detail": "worker and pollen load"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Flower-rich meadows, field edges, gardens and clearings across eastern North America. In Woodland, watch for workers making short flights between Virginia mountain mint flower heads in the pond meadow swale."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Workers usually have a dark face and pale yellow hairs on the thorax and the first segment of the abdomen. The rest of the abdomen is black. Workers often carry compact loads of pollen in baskets on their hind legs."
+        },
+        {
+          "type": "photo",
+          "file": "common-eastern-bumble-bee-profile.jpg",
+          "credit": "Judy Gallagher",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Common_eastern_bumble_bee_%2853648142218%29.jpg",
+          "text": "A side view shows the dark abdomen and smoky wings folded over the back.",
+          "detail": "wings and abdomen"
+        },
+        {
+          "type": "photo",
+          "file": "common-eastern-bumble-bee-detail.jpg",
+          "credit": "USGS Bee Inventory and Monitoring Lab",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Bombus_impatiens_%2818079823419%29.jpg",
+          "text": "A close-up of a queen shows the dark face, bent antennae and pale thorax hairs.",
+          "detail": "queen head close-up"
+        },
+        {
+          "type": "link",
+          "title": "University of Minnesota Bee Atlas",
+          "url": "https://minnesotabeeatlas.umn.edu/species-guide/bees/bombus/bombus-impatiens"
+        },
+        {
+          "type": "link",
+          "title": "LSU AgCenter species account",
+          "url": "https://www.lsuagcenter.com/articles/page1619555444643"
+        }
+      ]
+    },
     "Common green darner": {
       "scientific_name": "Anax junius",
       "content": [
