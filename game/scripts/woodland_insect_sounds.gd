@@ -8,6 +8,12 @@ const PROFILES := {
  "honey-bee":{"volume":-27.0,"reach":5.5,"unit_size":.75,"wing_hz":230.0,"buzz":Vector3(.30,.12,.052),"warble":.033},
  "common-housefly":{"volume":-31.0,"reach":3.5,"unit_size":.51,"wing_hz":180.0,"buzz":Vector3(.21,.19,.094),"warble":.096},
  "aedes-dengue-mosquito":{"volume":-39.0,"reach":1.9,"unit_size":.24,"wing_hz":435.0,"buzz":Vector3(.31,.062,.019),"warble":.026},
+ "swallowtail-butterfly":{"volume":-37.0,"reach":1.45,"unit_size":.26,"event":&"wing","duration":.053},
+ "luna-moth":{"volume":-35.0,"reach":1.65,"unit_size":.32,"event":&"wing","duration":.072},
+ "wolf-spider":{"volume":-41.0,"reach":.95,"unit_size":.21,"interval":Vector2(8.0,15.0),"duration":.68,"scrape":Vector2(.147,.106)},
+ "garden-orb-weaver-spider":{"volume":-43.0,"reach":.78,"unit_size":.18,"event":&"web","duration":.29,"interval":Vector2(.55,.55)},
+ "jewel-beetle":{"volume":-46.0,"reach":.70,"unit_size":.16,"event":&"step","duration":.041},
+ "red-ladybug":{"volume":-49.0,"reach":.54,"unit_size":.14,"event":&"step","duration":.030},
 }
 const RATE := 24000
 
@@ -15,6 +21,7 @@ static var streams: Dictionary[String,AudioStreamWAV] = {}
 
 var source: String
 var flight_loop := false
+var event: StringName = &""
 var scrape := Vector2.ZERO
 var elapsed := INF
 var level := 0.0
@@ -31,6 +38,7 @@ func configure(profile: String, seed_value: int) -> void:
  rng.seed = seed_value
  var settings: Dictionary = PROFILES[source]
  flight_loop = settings.has("wing_hz")
+ event = settings.get("event",&"")
  scrape = settings.get("scrape",Vector2.ZERO)
  full_volume = float(settings.volume)
  volume_db = -73.0
@@ -52,6 +60,23 @@ func advance(delta: float, allowed: bool, effort := 0.0) -> void:
  volume_db = maxf(-73.0,full_volume+linear_to_db(maxf(.0005,level)))
  if not allowed and level<=0.0 and playing:
   stop()
+
+
+# Short contacts are fired by the mesh motion rather than by the ambient timer.
+func advance_event(delta: float, allowed: bool, trigger: bool, gain := 1.0) -> bool:
+ wait -= delta
+ elapsed += delta
+ if not allowed or elapsed>=stream.get_length():
+  if playing:
+   stop()
+  elapsed = INF
+ if not allowed or not trigger or wait>0.0:
+  return false
+ volume_db = full_volume+linear_to_db(gain)
+ elapsed = 0.0
+ play()
+ _schedule()
+ return true
 
 
 func scrape_pose() -> float:
@@ -81,6 +106,7 @@ static func _synthesize(source: String) -> AudioStreamWAV:
  pcm.resize(count*2)
  var random := RandomNumberGenerator.new()
  random.seed = hash(source)
+ var air := 0.0
  for index in count:
   var time := float(index)/RATE
   var amplitude := 0.0
@@ -90,6 +116,32 @@ static func _synthesize(source: String) -> AudioStreamWAV:
    amplitude = (tone.x*sin(phase)+tone.y*sin(2.0*phase)+tone.z*sin(3.0*phase))*(.82+.18*cos(TAU*3.0*time))
   else:
    match source:
+    "swallowtail-butterfly","luna-moth":
+     var grain := random.randf_range(-1.0,1.0)
+     var luna := source=="luna-moth"
+     air = lerpf(air,grain,.15 if luna else .27)
+     var end := float(settings.duration)
+     var envelope := smoothstep(0.0,end*.24,time)*(1.0-smoothstep(end*.48,end*.94,time))
+     var flutter := sin(TAU*(94.0 if luna else 152.0)*time)
+     amplitude = envelope*(air*.51+(grain-air)*(.09 if luna else .19)+.18*flutter)
+    "wolf-spider":
+     var within := fmod(time,scrape_timing.x)
+     var envelope := smoothstep(0.0,.014,within)*(1.0-smoothstep(.048,scrape_timing.y,within))
+     var tail := smoothstep(.0,.018,time)*(1.0-smoothstep(.55,.66,time))
+     var grain := random.randf_range(-1.0,1.0)
+     air = lerpf(air,grain,.14)
+     amplitude = tail*envelope*(.15*sin(TAU*166.0*within)+.11*sin(TAU*241.0*within)+.38*air)
+    "garden-orb-weaver-spider":
+     var envelope := smoothstep(0.0,.008,time)*exp(-time*17.0)*(1.0-smoothstep(.23,.28,time))
+     amplitude = envelope*(.30*sin(TAU*131.0*time)+.18*sin(TAU*197.5*time)+.095*sin(TAU*289.0*time))
+    "jewel-beetle","red-ladybug":
+     var grain := random.randf_range(-1.0,1.0)
+     var jewel := source=="jewel-beetle"
+     air = lerpf(air,grain,.41 if jewel else .27)
+     var end := float(settings.duration)
+     var envelope := smoothstep(0.0,.0035,time)*(1.0-smoothstep(end*.34,end*.91,time))
+     var contact := sin(TAU*(738.0 if jewel else 972.0)*time)*exp(-time*92.0)
+     amplitude = envelope*(.40*air+.14*(grain-air)+.18*contact)
     "house-cricket":
      var within_chirp := fmod(time,.212)
      var pulse := fmod(within_chirp,.024)

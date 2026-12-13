@@ -63,6 +63,10 @@ var bird_voice: BirdCalls
 var bird_call_lift := 0.0
 var hopping_bird_voice: HoppingBirdCalls
 var insect_voice: InsectSounds
+var last_leaf_step := -1
+var web_silk: ShaderMaterial
+var web_state: StringName = &""
+var web_shake := 0.0
 var mammal_voice: MammalCalls
 var fish: FishActivity
 var last_bite := -1
@@ -99,7 +103,7 @@ func _ready() -> void:
  if behavior==Behavior.FEED:
   feeding = Feeding.mount(visual)
  if behavior==Behavior.WEB:
-  OrbWeb.add(self,web_anchors)
+  web_silk = OrbWeb.add(self,web_anchors)
  if behavior==Behavior.PECK:
   _mount_peck_voice()
  _find_world_providers()
@@ -136,6 +140,8 @@ func _ready() -> void:
   body.add_child(insect_voice)
   if insect_voice.flight_loop:
    landing_activity = &"visiting_flower" if species=="honey-bee" else &"perched"
+  elif insect_voice.event==&"wing":
+   landing_activity = &"visiting_flower" if behavior==Behavior.HOVER and flower_landing else &"perched"
  if landing_activity!=&"":
   var bounds := visual.transform*visual.mesh.get_aabb()
   var feet := float(profile.get("perch_foot",0.0))
@@ -256,11 +262,12 @@ func _physics_process(delta: float) -> void:
  _pose(delta)
  if is_instance_valid(fish) and fish.surface_action and reaction_time<=0.0 and not is_inf(fish.bout_age):
   activity = fish.profile.effect
- if is_instance_valid(insect_voice):
+ if is_instance_valid(insect_voice) and insect_voice.event==&"":
   var allowed := activity in [&"hovering",&"darting"] if insect_voice.flight_loop else activity==&"resting" and reaction_time<=0.0
   insect_voice.advance(delta,allowed and body.is_visible_in_tree(),flight_alert)
   if insect_voice.scrape!=Vector2.ZERO:
-   coat.set_shader_parameter(&"stridulation",insect_voice.scrape_pose() if allowed else 0.0)
+   var accent := &"spider_drum" if species=="wolf-spider" else &"stridulation"
+   coat.set_shader_parameter(accent,insect_voice.scrape_pose() if allowed else 0.0)
 
 
 func _advance_bird_voice(delta: float) -> void:
@@ -404,7 +411,9 @@ func _jump(delta: float) -> void:
 func _flight(delta: float) -> void:
  var t := seconds*float(profile.speed)
  var hovering := behavior==Behavior.HOVER
- var approach := smoothstep(.21,.91,cos(t*.48)) if hovering else 0.0
+ var can_land := flower_landing if landing_activity==&"visiting_flower" else rest_landing and landing_activity==&"perched"
+ var lands_on_return := can_land and is_instance_valid(insect_voice) and insect_voice.event==&"wing"
+ var approach := smoothstep(.21,.91,cos(t*.48)) if hovering or lands_on_return else 0.0
  var reach := radius*(1.0-.87*approach)
  var offset := (Vector2(sin(t),sin(t*1.14)*.68)*reach).limit_length(radius)
  var rise := radius*.19*(.5+.5*sin(t*1.67))*(1.0-approach)
@@ -414,7 +423,6 @@ func _flight(delta: float) -> void:
   var evade := (current+_away_from_threat(current)*radius).limit_length(radius)
   offset = offset.lerp(evade,flight_alert)
   rise += minf(.42,radius*.43)*flight_alert
- var can_land := flower_landing if landing_activity==&"visiting_flower" else rest_landing and landing_activity==&"perched"
  var landing := can_land and flight_alert<.04
  var perch := Vector3.UP*landing_height
  var desired := Vector3(offset.x,rise+(landing_height if can_land else 0.0),offset.y)
@@ -491,15 +499,25 @@ func _pose(delta: float) -> void:
   Models.SNAIL:
    Models.pose(visual,seconds*4.3)
   Models.WALK,Models.CRAWL:
-   coat.set_shader_parameter(&"motion_weight",motion_weight if behavior!=Behavior.WEB else .26)
-   Models.pose(visual,stride if behavior!=Behavior.WEB else seconds*9.0,.23)
+   if behavior==Behavior.WEB:
+    _pose_web(delta)
+   else:
+    coat.set_shader_parameter(&"motion_weight",motion_weight)
+    Models.pose(visual,stride,.23)
+    if is_instance_valid(insect_voice) and insect_voice.event==&"step":
+     var contact := floori((stride+PI*.5)/PI)
+     var moving := supported and motion_weight>.25 and activity in [&"walking",&"retreating"]
+     insect_voice.advance_event(delta,moving and body.is_visible_in_tree(),last_leaf_step>=0 and contact!=last_leaf_step)
+     last_leaf_step = contact
   Models.HOPPER:
    Models.pose(visual,hop_phase,seconds)
   Models.WORM:
    Models.pose(visual,seconds*9.7)
   Models.WINGS,Models.AERIAL:
    var frequency := float(profile.get("wing_rate",38.0 if behavior==Behavior.HOVER else 23.0))
-   var beat := sin(_stroke(delta,frequency*(1.0+.31*flight_alert)))
+   var previous := stroke_phase
+   var phase := _stroke(delta,frequency*(1.0+.31*flight_alert))
+   var beat := sin(phase)
    var sweep := float(profile.get("sweep",.14))*(.5+.5*ripple)
    if landing_activity!=&"":
     wing_drive = move_toward(wing_drive,0.0 if activity==landing_activity else 1.0,delta*8.0)
@@ -510,6 +528,10 @@ func _pose(delta: float) -> void:
     fold = float(profile.perch_fold)*tuck
     coat.set_shader_parameter(&"wing_tuck",tuck)
    Models.pose(visual,beat*.62*wing_drive-fold,sweep)
+   if is_instance_valid(insect_voice) and insect_voice.event==&"wing":
+    var flying := activity in [&"hovering",&"flying",&"darting"] and body.is_visible_in_tree()
+    var downstroke := phase>=PI and (previous<PI or phase<previous)
+    insect_voice.advance_event(delta,flying,downstroke,maxf(.16,wing_drive))
   Models.FISH:
    var drive := fish.pace() if is_instance_valid(fish) else 1.0
    var frequency := 12.0 if reaction_time>0.0 else 6.5*sqrt(drive)
@@ -562,6 +584,25 @@ func _pose(delta: float) -> void:
     coat.set_shader_parameter(&"call_lift",call_lift)
     rest = maxf(rest,hopping_bird_voice.contact_time_left())
    Models.pose(visual,head)
+
+
+func _pose_web(delta: float) -> void:
+ var checking := activity==&"checking_web"
+ var alerted := activity==&"alert" and activity!=web_state
+ var plucking := checking and activity!=web_state
+ var strength := .48 if checking else 1.0
+ if alerted:
+  insect_voice.wait = 0.0
+ if insect_voice.advance_event(delta,body.is_visible_in_tree(),plucking or alerted,strength):
+  web_shake = strength
+ web_state = activity
+ var age := insect_voice.elapsed
+ var bend := web_shake*.019*sin(TAU*8.0*age)*exp(-age*9.8) if is_finite(age) else 0.0
+ web_silk.set_shader_parameter(&"hub_shift",bend)
+ var hub_weight := 1.0-smoothstep(0.0,.25,absf(body.position.x))
+ body.position.z = bend*hub_weight
+ coat.set_shader_parameter(&"motion_weight",.36 if checking else absf(bend)*18.0)
+ Models.pose(visual,seconds*9.0,.23)
 
 
 func _otter_surface_voice(delta: float) -> void:

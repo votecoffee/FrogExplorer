@@ -1789,9 +1789,19 @@
           "text": "Yellow adults carry bold black tiger stripes and tails on the hindwings. Some females have a dark form with blue markings near the hindwing edge."
         },
         {
+          "type": "text",
+          "title": "Flower visits",
+          "text": "Watch for a butterfly to slow down and settle on a flower. Adults visit many kinds of flowers for nectar."
+        },
+        {
           "type": "link",
           "title": "Animal Diversity Web",
           "url": "https://animaldiversity.org/accounts/Papilio_glaucus/"
+        },
+        {
+          "type": "link",
+          "title": "University of Florida IFAS · Eastern tiger swallowtail",
+          "url": "https://ask.ifas.ufl.edu/publication/IN218"
         }
       ]
     },
@@ -2449,9 +2459,19 @@
           "text": "Pale green wings have eyespots and long curved hindwing tails. Adults do not feed and are generally active at night."
         },
         {
+          "type": "text",
+          "title": "Daytime rest",
+          "text": "Look for an adult resting among leaves or on a tree during the day. Its pale green wings help it blend in until evening flight."
+        },
+        {
           "type": "link",
           "title": "Animal Diversity Web",
           "url": "https://animaldiversity.org/accounts/Actias_luna/"
+        },
+        {
+          "type": "link",
+          "title": "Mississippi State University Extension · Luna moth",
+          "url": "https://accessibility.extension.msstate.edu/newsletters/bugs-eye-view/2024/luna-moth-vol-10-no-12"
         }
       ]
     },
@@ -5857,9 +5877,19 @@
           "text": "An elongated body narrows toward the back. Some species have shimmering green, bronze or blue surfaces."
         },
         {
+          "type": "text",
+          "title": "Adults on plants",
+          "text": "Look for adults on leaves and bark. Adults of many species feed on foliage."
+        },
+        {
           "type": "link",
           "title": "University of Minnesota Extension · Metallic wood-boring beetles",
           "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/metallic-wood-boring-beetles"
+        },
+        {
+          "type": "link",
+          "title": "University of Wisconsin Extension · Beetles",
+          "url": "https://hort.extension.wisc.edu/articles/beetles/"
         }
       ]
     },
@@ -5920,9 +5950,19 @@
           "text": "Adults usually have a rounded back and short legs. Color and spot patterns vary by species. The example here has red wing covers with dark spots."
         },
         {
+          "type": "text",
+          "title": "Hunting",
+          "text": "Adults search leaf surfaces and stems for aphids and other soft-bodied prey."
+        },
+        {
           "type": "link",
           "title": "University of Minnesota Extension · Lady beetles",
           "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/lady-beetles"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Cooperative Extension · Lady beetles",
+          "url": "https://biocontrol.entomology.cornell.edu/predators/ladybeetles.php"
         }
       ]
     },
@@ -6830,9 +6870,24 @@
           "text": "A sturdy, often brown or gray spider with hairy legs and two conspicuously large forward-facing eyes above a row of smaller eyes."
         },
         {
+          "type": "text",
+          "title": "Vibrations",
+          "text": "Some males make low courtship vibrations. Dry leaf litter can carry these signals, and a few species can make a leaf audibly vibrate."
+        },
+        {
           "type": "link",
           "title": "Penn State Extension · Wolf spiders",
           "url": "https://extension.psu.edu/wolf-spiders"
+        },
+        {
+          "type": "link",
+          "title": "Animal Behaviour · Wolf spider courtship on different surfaces",
+          "url": "https://www.sciencedirect.com/science/article/pii/S0003347210004409"
+        },
+        {
+          "type": "link",
+          "title": "University of Cincinnati · Purring wolf spider vibrations",
+          "url": "https://www.isv2013.org/ISV_files/ISV2013%20Abstract%20Book%20Final_web.pdf#page=62"
         }
       ]
     },
@@ -6892,9 +6947,19 @@
           "text": "Follow the spokes toward the hub and look for the white zigzag of thicker silk in the middle."
         },
         {
+          "type": "text",
+          "title": "Checking the web",
+          "text": "The spider waits at the hub and uses vibrations to detect activity. It can tug on the spokes to locate prey or flex the web when disturbed."
+        },
+        {
           "type": "link",
           "title": "Penn State Extension",
           "url": "https://extension.psu.edu/yellow-garden-spider"
+        },
+        {
+          "type": "link",
+          "title": "University of Florida IFAS · Yellow garden spider",
+          "url": "https://ask.ifas.ufl.edu/publication/IN1273"
         }
       ]
     }

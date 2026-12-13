@@ -7,9 +7,11 @@ const SPECIES := {
  "house-cricket":"House cricket","cicada":"Cicada","honey-bee":"Honey bee",
  "common-housefly":"Fly","aedes-dengue-mosquito":"Mosquito",
  "green-grasshopper":"Grasshopper","green-katydid":"Katydid",
+ "swallowtail-butterfly":"Eastern tiger swallowtail","luna-moth":"Luna moth",
+ "wolf-spider":"Wolf spider","garden-orb-weaver-spider":"Yellow garden spider",
+ "jewel-beetle":"Jewel beetle","red-ladybug":"Lady beetle",
 }
-const ADDITIONAL_CARDS := ["Acorn weevil","Aphid","Garden snail","Jewel beetle","Lady beetle",
- "Praying mantis","Wolf spider","Yellow garden spider"]
+const ADDITIONAL_CARDS := ["Acorn weevil","Aphid","Garden snail","Praying mantis"]
 var checks := 0
 var failures := PackedStringArray()
 
@@ -28,8 +30,8 @@ func _check(passed: bool, description: String) -> void:
 func _create(stage: Node3D, species: String) -> Node3D:
  var npc: Node3D = NPC.instantiate()
  npc.species = species
- npc.flower_landing = species=="honey-bee"
- npc.rest_landing = species in ["common-housefly","aedes-dengue-mosquito"]
+ npc.flower_landing = species in ["honey-bee","swallowtail-butterfly"]
+ npc.rest_landing = species in ["common-housefly","aedes-dengue-mosquito","luna-moth"]
  npc.ground_at = func(point: Vector3) -> Dictionary:
   return {"position":Vector3(point.x,0,point.z),"normal":Vector3.UP}
  stage.add_child(npc)
@@ -47,17 +49,18 @@ func _rest_call(npc: Node3D) -> void:
  npc.rest = .9
  npc.insect_voice.wait = 0.0
  var scrape_seen := false
+ var accent := &"spider_drum" if npc.species=="wolf-spider" else &"stridulation"
  for tick in 5:
   _advance(npc,1)
   if npc.insect_voice.scrape!=Vector2.ZERO:
-   scrape_seen = scrape_seen or float(npc.coat.get_shader_parameter(&"stridulation"))>.12
+   scrape_seen = scrape_seen or float(npc.coat.get_shader_parameter(accent))>.12
  _check(npc.activity==&"resting" and npc.insect_voice.playing and is_equal_approx(npc.insect_voice.level,1.0),
   npc.species+" makes a positional call while resting")
  if npc.insect_voice.scrape!=Vector2.ZERO:
   _check(scrape_seen,npc.species+" moves its legs or forewings in time with the rasp")
  npc.notice(npc.body.global_position+Vector3(-.10,0,0))
  _advance(npc,7)
- var scrape_stopped: bool = npc.insect_voice.scrape==Vector2.ZERO or is_zero_approx(float(npc.coat.get_shader_parameter(&"stridulation")))
+ var scrape_stopped: bool = npc.insect_voice.scrape==Vector2.ZERO or is_zero_approx(float(npc.coat.get_shader_parameter(accent)))
  _check(npc.activity!=&"resting" and not npc.insect_voice.playing and scrape_stopped,
   npc.species+" falls quiet and ends the audible display when approached")
 
@@ -81,6 +84,72 @@ func _flier(npc: Node3D) -> void:
  _advance(npc,13)
  _check(npc.activity==&"darting" and npc.insect_voice.playing and npc.insect_voice.pitch_scale>1.03
   and npc.body.position.y>float(npc.landing_height)+.012,npc.species+" leaves its perch with a stronger buzz")
+
+
+func _wing_contacts(npc: Node3D) -> void:
+ npc.seconds = PI/(float(npc.profile.speed)*.48)
+ var landed: StringName = &"visiting_flower" if npc.flower_landing else &"perched"
+ var count := 0
+ var synchronized := true
+ var perched := false
+ for tick in 480:
+  var before: float = npc.stroke_phase
+  _advance(npc,1)
+  if is_zero_approx(npc.insect_voice.elapsed):
+   count += 1
+   synchronized = synchronized and npc.stroke_phase>=PI and before<PI
+  if npc.activity==landed and npc.wing_drive<.04:
+   perched = absf(npc.body.position.y-float(npc.landing_height))<.001 and not npc.insect_voice.playing
+   break
+ _check(count>30 and synchronized,npc.species+" sounds steady downstrokes in flight")
+ _check(perched,npc.species+" settles and falls silent on its configured perch")
+ var resting_pose := float(npc.coat.get_shader_parameter(&"amount"))
+ _check(resting_pose>1.1 if npc.flower_landing else absf(resting_pose)<.03,
+  npc.species+" settles with the appropriate folded or spread wing pose")
+ npc.notice(npc.body.global_position+Vector3(-.11,0,0))
+ var audible := false
+ for tick in 16:
+  _advance(npc,1)
+  audible = audible or (npc.activity==&"darting" and is_zero_approx(npc.insect_voice.elapsed))
+ _check(audible and npc.body.position.y>float(npc.landing_height)+.01,
+  npc.species+" resumes wing sounds on escape flight")
+
+
+func _web_contacts(npc: Node3D) -> void:
+ npc.seconds = 3.10
+ npc.insect_voice.wait = 0.0
+ var sampled := false
+ for tick in 10:
+  _advance(npc,1)
+  var shift := float(npc.web_silk.get_shader_parameter(&"hub_shift"))
+  sampled = sampled or (absf(shift)>.002 and absf(shift-npc.body.position.z)<.001)
+ _check(sampled and npc.activity==&"checking_web","the garden spider checks and plucks its web near the hub")
+ npc.notice(npc.body.global_position+Vector3(.11,0,0))
+ _advance(npc,1)
+ _check(is_zero_approx(npc.insect_voice.elapsed) and npc.insect_voice.playing and npc.web_shake==1.0,
+  "disturbing the spider triggers a stronger flex once, even after a quiet pluck")
+ _advance(npc,26)
+ _check(npc.activity==&"alert" and not npc.insect_voice.playing
+  and is_zero_approx(float(npc.web_silk.get_shader_parameter(&"hub_shift"))),
+  "silk returns to its plane without repeated sounds on the same approach")
+
+
+func _leaf_contacts(npc: Node3D) -> void:
+ npc.rest = 0.0
+ npc.has_target = true
+ npc.target = Vector2(.13,0)
+ var count := 0
+ var synchronized := true
+ for tick in 100:
+  var before: int = npc.last_leaf_step
+  _advance(npc,1)
+  if is_zero_approx(npc.insect_voice.elapsed):
+   count += 1
+   synchronized = synchronized and npc.activity==&"walking" and npc.last_leaf_step!=before
+ _check(count>=4 and synchronized,npc.species+" makes small contacts in time with its grounded crawl")
+ npc.rest = .8
+ _advance(npc,3)
+ _check(npc.activity==&"resting" and not npc.insect_voice.playing,npc.species+" footsteps stop while resting")
 
 
 func _check_card(guide: Dictionary, label: String) -> void:
@@ -114,7 +183,9 @@ func _run() -> void:
   var peak := 0
   for i in range(0,pcm.size(),2):
    peak = maxi(peak,absi(pcm.decode_s16(i)))
-  _check(peak>8000 and peak<26500 and wave.mix_rate==Sounds.RATE,label+" has a distinct unclipped synthesized cue")
+  var quiet_cue: bool = source=="wolf-spider" or npc.insect_voice.event!=&""
+  _check(peak>(2800 if quiet_cue else 8000) and peak<26500 and wave.mix_rate==Sounds.RATE,
+   label+" has a distinct unclipped synthesized cue")
   if npc.insect_voice.flight_loop:
    var seam := pcm.decode_s16(0)-pcm.decode_s16(pcm.size()-2)
    var next := pcm.decode_s16(2)-pcm.decode_s16(0)
@@ -124,10 +195,14 @@ func _run() -> void:
   else:
    _check(wave.loop_mode==AudioStreamWAV.LOOP_DISABLED and pcm.decode_s16(0)==0 and pcm.decode_s16(pcm.size()-2)==0,
     label+" call ends at silence")
-   _rest_call(npc)
+   match npc.insect_voice.event:
+    &"wing": _wing_contacts(npc)
+    &"step": _leaf_contacts(npc)
+    &"web": _web_contacts(npc)
+    _: _rest_call(npc)
  for label: String in ADDITIONAL_CARDS:
   _check_card(guide,label)
  if require_models:
-  _check(signatures.size()==SPECIES.size(),"all seven insect cues have distinct waveforms")
+  _check(signatures.size()==SPECIES.size(),"all invertebrate cues have distinct waveforms")
  print("WOODLAND_NPC_INSECT_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)

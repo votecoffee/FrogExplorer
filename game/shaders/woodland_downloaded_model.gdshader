@@ -26,6 +26,7 @@ uniform vec2 call_muzzle_range;
 uniform float call_pitch = 0.21;
 uniform bool lower_call_jaw;
 uniform float stridulation;
+uniform float spider_drum;
 uniform float wing_tuck;
 uniform float forepaw_stamp;
 uniform float pectoral_sweep;
@@ -122,6 +123,8 @@ void vertex() {
   float stride = amount + VERTEX.z * 7.0 + step(0.0, VERTEX.x) * 3.14159;
   VERTEX.z += 0.085 * motion_weight * leg * sin(stride);
   VERTEX.y += 0.075 * motion_weight * leg * max(0.0, cos(stride));
+  float front = smoothstep(0.12, 0.48, source_position.z);
+  VERTEX.y += 0.095 * spider_drum * front * leg;
   if (stridulation > 0.0) {
    // The katydid works the raised forewings while standing still.
    float cover = smoothstep(0.015, 0.15, VERTEX.y) * (1.0 - smoothstep(-0.18, 0.08, VERTEX.z));
