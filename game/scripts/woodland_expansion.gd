@@ -60,6 +60,7 @@ var bark_moss: Texture2D
 var deadwood_bark: Material
 var rng := RandomNumberGenerator.new()
 var litter_sites: Array[Dictionary] = []
+var ridge_litter_sites: Array[Dictionary] = []
 var lake_wildlife: LakeWildlife
 var wildlife_habitats: RefCounted
 var darner_grips := {}
@@ -152,6 +153,7 @@ func _ready() -> void:
  cover.bark_color = bark_color
  cover.deadwood_bark = deadwood_bark
  cover.tree_sites = litter_sites
+ cover.ridge_litter_sites = ridge_litter_sites
  cover.log_paths = log_paths
  cover.trail_distance = trail_distance
  if floor_material is ShaderMaterial:
@@ -385,7 +387,7 @@ func _mountain_groves(forest: Node3D, detailed: Dictionary, simple: Dictionary,
    perch_choices.append(perch)
  for index in range(0,spruce_trailside.size(),3):
   var base := spruce_trailside[index].origin
-  litter_sites.append({"point":Vector2(base.x,base.z),"species":Trees.SPRUCE,"spread":1.32})
+  ridge_litter_sites.append({"point":Vector2(base.x,base.z),"species":Trees.SPRUCE,"spread":1.32})
  for species: StringName in grove:
   _batch(mountain,species,simple[species],grove[species])
  _batch(mountain,&"TrailsideRedSpruce",detailed[Trees.SPRUCE],spruce_trailside,Trees.SPRUCE)

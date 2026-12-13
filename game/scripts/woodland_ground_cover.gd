@@ -42,6 +42,7 @@ var lake_center: Vector2
 var bark_color: Texture2D
 var deadwood_bark: Material
 var tree_sites: Array[Dictionary] = []
+var ridge_litter_sites: Array[Dictionary] = []
 var log_paths: Array[PackedVector2Array] = []
 var trail_distance: Callable
 var moss_texture: Texture2D
@@ -67,30 +68,37 @@ func _leaf_litter() -> void:
  for species: StringName in Trees.SPECIES:
   placements[species] = []
   tints[species] = []
- for site in tree_sites:
+ _scatter_litter(tree_sites,placements,tints,rng)
+ var ridge_rng := RandomNumberGenerator.new()
+ ridge_rng.seed = 221573
+ _scatter_litter(ridge_litter_sites,placements,tints,ridge_rng)
+ var litter_material := _material(Color.WHITE)
+ litter_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ for species: StringName in Trees.SPECIES:
+  _batch(LITTER_NAMES[species],_litter_mesh(species),litter_material,placements[species],PackedColorArray(tints[species]))
+
+func _scatter_litter(sites: Array[Dictionary], placements: Dictionary, tints: Dictionary,
+                     random: RandomNumberGenerator) -> void:
+ for site in sites:
   var species: StringName = site.species
   var center: Vector2 = site.point
   var spread: float = site.spread
   var colors: Array = LITTER_TONES[species]
   var count := 68 if spread>3.0 else 28
   for index in count:
-   var radial := Vector2.from_angle(rng.randf_range(-PI,PI))
-   var point := center+radial*spread*sqrt(rng.randf_range(.10,1.0))
+   var radial := Vector2.from_angle(random.randf_range(-PI,PI))
+   var point := center+radial*spread*sqrt(random.randf_range(.10,1.0))
    var contact: Transform3D = surface_at.call(point)
    if contact.origin.y < .022:
     continue
    var age := .5+.5*sin(index*2.39996+center.x*1.75+center.y*.81)
-   var scale := rng.randf_range(.066,.169)
-   var axes := Vector3(rng.randf_range(.81,1.23),lerpf(.94,.53,age),rng.randf_range(.76,1.17))*scale
+   var scale := random.randf_range(.066,.169)
+   var axes := Vector3(random.randf_range(.81,1.23),lerpf(.94,.53,age),random.randf_range(.76,1.17))*scale
    var frame := _grounded(contact,axes,lerpf(.007,.004,age))
    placements[species].append(frame)
-   var tone: Color = colors[rng.randi_range(0,colors.size()-1)]
+   var tone: Color = colors[random.randi_range(0,colors.size()-1)]
    var damp := 1.0-smoothstep(.048,.55,contact.origin.y)
    tints[species].append(tone.lerp(Color("#594638"),.56*age).darkened(.13*damp))
- var litter_material := _material(Color.WHITE)
- litter_material.cull_mode = BaseMaterial3D.CULL_DISABLED
- for species: StringName in Trees.SPECIES:
-  _batch(LITTER_NAMES[species],_litter_mesh(species),litter_material,placements[species],PackedColorArray(tints[species]))
 
 func _litter_mesh(species: StringName) -> ArrayMesh:
  var surface := Forms.start()
@@ -231,22 +239,28 @@ func _stranded_leaves(detail: Node3D) -> void:
 func _creek_wrack(detail: Node3D, mesh: Mesh, material: Material) -> void:
  var deposits: Array[Transform3D] = []
  var shades := PackedColorArray()
+ var creek_rng := RandomNumberGenerator.new()
+ creek_rng.seed = 65237
  for site: Vector2 in CREEK_DEPOSITS:
-  for index in 28:
-   var x := site.x+rng.randf_range(-.57,.57)
-   var side := site.y*rng.randf_range(.75,1.16)
+  var count := 0
+  for index in 90:
+   var x := site.x+creek_rng.randf_range(-.57,.57)
+   var side := site.y*creek_rng.randf_range(.75,1.16)
    var point := Vector2(x,Creek.center(x)+side*Creek.width(x))
    var bed: Transform3D = surface_at.call(point)
    var above := bed.origin.y-Creek.grade(x)
-   if above<.012 or above>.086 or bed.basis.y.y<.68:
+   if above<.015 or above>.086 or bed.basis.y.y<.68:
     continue
    var downstream := Vector2(1.0,Creek.center(x+.5)-Creek.center(x-.5)).normalized()
-   var angle := atan2(downstream.x,downstream.y)+rng.randf_range(-.46,.46)
-   var width := rng.randf_range(.042,.085)
+   var angle := atan2(downstream.x,downstream.y)+creek_rng.randf_range(-.46,.46)
+   var width := creek_rng.randf_range(.042,.085)
    var axes := Vector3(.72,.50,1.18)*width
    var flow := bed.basis*Basis(Vector3.UP,angle)
    deposits.append(Transform3D(flow.scaled_local(axes),bed.origin+bed.basis.y*.003))
-   shades.append(Color("#75674e").lerp(Color("#c0a585"),rng.randf()))
+   shades.append(Color("#75674e").lerp(Color("#c0a585"),creek_rng.randf()))
+   count += 1
+   if count==4:
+    break
  wrack_sites[&"CreekWrack"] = deposits
  _batch(&"CreekWrack",mesh,material,deposits,shades,detail)
 
