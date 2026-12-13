@@ -54,9 +54,19 @@ func show_menu() -> void:
  panel._begin_screen("spelling_bee")
  panel._label(panel.body, "Hear the word, then type its spelling or use the controller alphabet.", 21)
  panel._label(panel.body, "%d words. Replay or skip any word. Review your spellings at the end." % ROUND_SIZE)
- var first: Button
+ var first: Button = panel._button(panel.body, "Start round", _start_auto)
  if not items.is_empty() and answers.size() < items.size():
   first = panel._button(panel.body, "Resume round · " + str(SETS[set_id].title), _show_word)
+ panel._button(panel.body, "Choose a level", show_levels)
+ first.grab_focus()
+
+func _start_auto() -> void:
+ _start("longer" if int(panel.journal.spelling_bee_best.get("vowels", 0)) >= ROUND_SIZE else "vowels")
+
+func show_levels() -> void:
+ panel._begin_screen("bee_levels", "Spelling Bee  /  Choose a level")
+ panel.back_button.text = "Spelling Bee"
+ var first: Button
  for id: String in SETS:
   var label: String = SETS[id].title
   var best: int = panel.journal.spelling_bee_best.get(id, -1)
@@ -142,5 +152,5 @@ func _finish() -> void:
  panel._record_course_print(" ".join(reviewed_words))
  panel._save_progress()
  var row: HBoxContainer = panel._row(panel.body)
- panel._button(row, "New round", _start.bind(set_id)).grab_focus()
- panel._button(row, "Choose a word set", show_menu)
+ panel._button(row, "New round", _start_auto).grab_focus()
+ panel._button(row, "Choose a level", show_levels)

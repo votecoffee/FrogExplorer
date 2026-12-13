@@ -30,6 +30,11 @@ const TITLES := {
 }
 const MINT := Color("#a8e1c0")
 const GOLD := Color("#f1c682")
+const ARCADE_GAMES := {
+ "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
+ "pairs":"Sound Pairs", "dictation":"Word Dictation", "sort":"Vowel Team Sort",
+ "decode":"Decode Trail", "story":"Story Trail", "speech":"Echo Chamber"
+}
 const STUDY_LABELS := {
  "syllables":"Read longer words", "dictation":"Spell from audio", "decode":"Decode made-up words"
 }
@@ -67,6 +72,7 @@ var earlier_take_result := ""
 var mode := ""
 var selected := 0
 var from_study_focus := false
+var from_arcade := false
 var sort_lesson := -1
 var sort_sentence: Label
 var pair_practice_position := ""
@@ -197,6 +203,7 @@ func _row(parent: Control) -> HBoxContainer:
  return row
 
 func open_station(station := "") -> void:
+ from_arcade = false
  show()
  match station:
   "lesson": _learning_center()
@@ -205,7 +212,7 @@ func open_station(station := "") -> void:
   "spelling_bee": spelling_bee.show_menu()
   "shop": _shop()
   "crystals": _crystal_garden()
-  "lookout": _story_menu()
+  "lookout": _play_arcade("story", -1, true)
   _: _hub()
 
 func close() -> void:
@@ -264,6 +271,8 @@ func _gamepad(button: JoyButton) -> void:
  elif button == JOY_BUTTON_A and focus is Button and not focus.disabled:
   if focus is OptionButton:
    focus.show_popup()
+  elif focus is CheckButton:
+   focus.button_pressed = not focus.button_pressed
   else:
    focus.pressed.emit()
  elif focus != null and button in PAD_SIDES:
@@ -286,7 +295,7 @@ func _back() -> void:
   close()
  elif mode == "bee_prompt":
   spelling_bee.pause_round()
- elif mode == "bee_results":
+ elif mode in ["bee_results", "bee_levels"]:
   spelling_bee.show_menu()
  elif mode == "course" or mode.begins_with("course_"):
   course_view.back()
@@ -304,10 +313,14 @@ func _back() -> void:
   _study_focus()
  elif mode == "speak":
   _introduction(selected)
- elif mode == "pair_menu":
+ elif mode == "arcade_game_picker":
   _arcade()
+ elif mode in ["arcade_levels", "pair_menu"]:
+  _arcade_game_picker()
  elif mode == "pair_guide":
   _sound_pairs_menu()
+ elif from_arcade:
+  _arcade()
  elif mode == "pairs":
   if selected == Curriculum.MIXED_SOUND_PAIRS:
    _sound_pairs_menu()
@@ -335,6 +348,8 @@ func _back() -> void:
 
 func _begin_screen(next_mode: String, subtitle := "") -> void:
  mode = next_mode
+ if mode not in ARCADE_GAMES and mode != "syllables":
+  from_arcade = false
  if mode not in Journal.STUDY_ACTIVITIES:
   from_study_focus = false
  _reset_analysis()
@@ -356,7 +371,9 @@ func _begin_screen(next_mode: String, subtitle := "") -> void:
  section_title.text = subtitle if not subtitle.is_empty() else TITLES.get(mode, "Woodland Outpost")
  balance.text = "%d fireflies" % journal.fireflies
  back_button.text = "Close" if mode.is_empty() else "Outpost"
- if mode == "speak":
+ if from_arcade:
+  back_button.text = "Practice Arcade"
+ elif mode == "speak":
   back_button.text = "Lesson"
  elif mode in ["study", "word_check"]:
   back_button.text = "Learning Center"
@@ -1049,27 +1066,154 @@ func _introduction(index: int) -> void:
 
 func _arcade() -> void:
  _begin_screen("arcade")
- _label(body, "Pick a pattern for the outpost games.", 25)
- selected = journal.suggested(curriculum.lessons, curriculum.starter_lessons.size(), _now())
- _picker(body, selected)
- _button(body, "Lily Pad Crossing · jump onto word pads", func() -> void: world_practice_requested.emit("crossing", selected)).grab_focus()
- _button(body, "Lily Pad Crossing · practice in the panel", func() -> void: _start_round("crossing", selected))
- _button(body, "Word Forge · build with floor tiles", func() -> void: world_practice_requested.emit("forge", selected))
- _button(body, "Word Forge · practice in the panel", func() -> void: _start_round("forge", selected))
- _button(body, "Sound Boxes · tap once per sound", func() -> void: _start_round("segment", selected))
- _button(body, "Sound Pairs · hear one sound change", _sound_pairs_menu)
- _button(body, "Word Dictation · spell the word you hear", func() -> void: _start_round("dictation", selected))
- for index in curriculum.sort_sets.size():
-  _button(body, "Vowel Team Sort · " + str(curriculum.sort_sets[index].title), _start_sort.bind(index))
- _button(body, "Decode Trail · sound out a made-up word", func() -> void: _start_round("decode", selected))
- _button(body, "Decode Trail · read two syllables", _syllable_sets)
- _button(body, "Decode Trail · read three syllables", _syllable_sets.bind(3))
- _button(body, "Story Trail · read along the path", _story_menu.bind(true))
- _button(body, "Story Trail · read in the panel", _story_menu)
- _button(body, "Echo Chamber · read a word and listen back", _speech)
+ var tools := _row(body)
+ _label(tools, "Choose a game to start.", 23).size_flags_horizontal = SIZE_EXPAND_FILL
+ _button(tools, "Choose a level or set", _arcade_game_picker)
+ var grid := _arcade_grid()
+ for kind: String in ARCADE_GAMES:
+  var play := _button(grid, ARCADE_GAMES[kind], _play_arcade.bind(kind))
+  play.size_flags_horizontal = SIZE_EXPAND_FILL
+  if kind == "crossing":
+   play.grab_focus()
+
+func _arcade_game_picker() -> void:
+ _begin_screen("arcade_game_picker", "Practice Arcade  /  Choose a level or set")
+ back_button.text = "Practice Arcade"
+ var grid := _arcade_grid()
+ for kind: String in ARCADE_GAMES:
+  var choice := _button(grid, ARCADE_GAMES[kind], _arcade_levels.bind(kind))
+  choice.size_flags_horizontal = SIZE_EXPAND_FILL
+  if kind == "crossing":
+   choice.grab_focus()
+
+func _arcade_grid() -> GridContainer:
+ var grid := GridContainer.new()
+ grid.columns = 2
+ grid.add_theme_constant_override("h_separation", 12)
+ grid.add_theme_constant_override("v_separation", 8)
+ body.add_child(grid)
+ return grid
+
+func _arcade_levels(kind: String, in_panel := false) -> void:
+ if kind == "pairs":
+  _sound_pairs_menu()
+  return
+ _begin_screen("arcade_levels", "%s  /  Choose a level or set" % ARCADE_GAMES[kind])
+ back_button.text = "Choose a game"
+ var panel_only: CheckButton
+ if kind in ["crossing", "forge", "story"]:
+  panel_only = CheckButton.new()
+  panel_only.text = "Play in the panel"
+  panel_only.button_pressed = in_panel
+  body.add_child(panel_only)
+ var groups: Dictionary = {}
+ var topics: Array = curriculum.lessons
+ if kind == "story":
+  topics = curriculum.stories
+ elif kind == "sort":
+  topics = curriculum.sort_sets
+ for index in topics.size():
+  var topic: Dictionary = topics[index]
+  var level: String = topic.get("unit", "Vowel teams")
+  if kind == "story":
+   level = "Vowel team stories" if "Long " in topic.focus else ("Silent E stories" if "Silent E" in topic.focus else "Short vowel and consonant stories")
+  elif kind == "sort" and topic.has("sentences"):
+   level = "Vowel teams in sentences"
+  elif kind == "decode":
+   level = "Made-up words · " + level
+  if not groups.has(level):
+   groups[level] = []
+  groups[level].append({"kind":kind, "index":index, "title":topic.title})
+ if kind == "decode":
+  for index in curriculum.syllable_sets.size():
+   var topic: Dictionary = curriculum.syllable_sets[index]
+   var level := "Three syllables" if int(topic.get("syllable_count", 2)) == 3 else "Two syllables"
+   if not groups.has(level):
+    groups[level] = []
+   groups[level].append({"kind":"syllables", "index":index, "title":topic.title})
+ var first: Button
+ for level: String in groups:
+  _label(body, level, 21, GOLD)
+  var grid := _arcade_grid()
+  for entry: Dictionary in groups[level]:
+   var option := _button(grid, entry.title, func() -> void:
+    _play_arcade(entry.kind, entry.index, panel_only != null and panel_only.button_pressed))
+   option.size_flags_horizontal = SIZE_EXPAND_FILL
+   if first == null:
+    first = option
+ if first != null:
+  first.grab_focus()
+
+func _arcade_pattern(kind: String) -> int:
+ var goal := journal.practice_goal
+ if goal.get("activity") == kind and int(goal.completed) < int(goal.target):
+  var index := _lesson_index(str(goal.topic))
+  if index >= 0:
+   return index
+ for entry: Dictionary in _study_entries():
+  if entry.target.activity == kind:
+   return entry.index
+ return journal.suggested(curriculum.lessons, curriculum.starter_lessons.size(), _now())
+
+func _next_arcade_topic(topics: Array, activity: String) -> int:
+ for previous: Dictionary in journal.recent_rounds:
+  if previous.activity != activity:
+   continue
+  var index := Journal.lesson_index(topics, str(previous.topic))
+  if index >= 0:
+   var finished: int = previous.get("correct", previous.get("references", 0))
+   var total := int(previous.total)
+   return (index + 1) % topics.size() if total > 0 and finished >= total else index
+ return 0
+
+func _play_arcade(kind: String, index := -1, in_panel := false) -> void:
+ from_arcade = true
+ if index < 0:
+  match kind:
+   "pairs":
+    index = Curriculum.MIXED_SOUND_PAIRS
+   "sort":
+    index = _next_arcade_topic(curriculum.sort_sets, kind)
+   "story":
+    index = _next_arcade_topic(curriculum.stories, kind)
+   "decode":
+    _play_next_decode()
+    return
+   _:
+    index = _arcade_pattern(kind)
+ match kind:
+  "crossing", "forge", "story":
+   if not in_panel:
+    world_practice_requested.emit(kind, index)
+   elif kind == "story":
+    _read_story(index)
+   else:
+    _start_round(kind, index)
+  "sort":
+   _start_sort(index)
+  "speech":
+   _speech(index)
+  _:
+   _start_round(kind, index)
+
+func _play_next_decode() -> void:
+ from_arcade = true
+ for entry: Dictionary in _study_entries():
+  if entry.target.activity in ["decode", "syllables"]:
+   _start_round(entry.target.activity, entry.index)
+   return
+ var pattern := _arcade_pattern("decode")
+ var topics: Array = [curriculum.lessons[pattern]]
+ topics.append_array(curriculum.syllable_sets)
+ var next := _next_arcade_topic(topics, "decode")
+ if next == 0:
+  _start_round("decode", pattern)
+ else:
+  _start_round("syllables", next - 1)
 
 func _sound_pairs_menu() -> void:
  _begin_screen("pair_menu", "Sound Pairs")
+ back_button.text = "Choose a game"
  _label(body, "Choose a sound position or listen to a pair.", 25)
  _button(body, "Start mixed round", _start_round.bind("pairs", Curriculum.MIXED_SOUND_PAIRS)).grab_focus()
  var groups := _row(body)
@@ -1105,16 +1249,6 @@ func _toggle_guide_pair(pair: Dictionary) -> void:
  var second: String = pair.pair_words[1].word
  _play_reference_pair(listen, first, second, first, second)
 
-func _story_menu(walk := false) -> void:
- _begin_screen("story", "Story Trail  /  Story Walk" if walk else "")
- for index in curriculum.stories.size():
-  var story: Dictionary = curriculum.stories[index]
-  var choose := world_practice_requested.emit.bind("story", index) if walk else _read_story.bind(index)
-  var button := _button(body, "%s  ·  %s" % [story.title, story.focus], choose)
-  if index == 0:
-   button.grab_focus()
- _button(body, "Return to Practice Arcade", _arcade)
-
 func _read_story(index: int) -> void:
  var story: Dictionary = curriculum.stories[index]
  story_audio_used = false
@@ -1144,23 +1278,6 @@ func _play_story(story: Dictionary) -> void:
  if _speak_reference(" ".join(story.sentences), story.id):
   story_audio_used = true
   assisted = true
-
-func _syllable_sets(count := 2) -> void:
- var title := "Three syllables" if count == 3 else "Two syllables"
- _begin_screen("syllables", "Decode Trail  /  " + title)
- _label(body, "Choose a word set.", 24)
- if count == 3:
-  _label(body, "Look for un- (undo) or re- (again) before the base word. The ending is -ing.")
- var first := true
- for index in curriculum.syllable_sets.size():
-  var course: Dictionary = curriculum.syllable_sets[index]
-  if int(course.get("syllable_count", 2)) != count:
-   continue
-  var set_button := _button(body, course.title, _start_round.bind("syllables", index))
-  if first:
-   set_button.grab_focus()
-   first = false
- _button(body, "Return to Practice Arcade", _arcade)
 
 func _checkpoint_index() -> int:
  return _lesson_index(str(journal.checkpoint.get("lesson", "")))
@@ -1785,10 +1902,9 @@ func _finish(kind: String) -> void:
   _label(body, "References opened for %d of %d words." % [decode_compared, round_questions.size()])
   if from_study_focus:
    _button(body, "Back to Word Study Focus", _study_focus).grab_focus()
-  elif kind == "syllables":
-   _button(body, "Choose another set", _syllable_sets.bind(int(course.get("syllable_count", 2)))).grab_focus()
   else:
-   _button(body, "Choose another pattern", _arcade).grab_focus()
+   _button(body, "Play next", _play_next_decode).grab_focus()
+   _button(body, "Choose another set", _arcade_levels.bind("decode"))
   _button(body, "Read these words again", _start_round.bind(kind, selected, false, from_study_focus))
  elif kind == "story":
   var story: Dictionary = curriculum.stories[selected]
@@ -1796,7 +1912,8 @@ func _finish(kind: String) -> void:
   journal.finish(story.id, kind, correct, independent, total, _now())
   _label(body, "Story complete", 29, GOLD)
   _label(body, "%d of %d answered  ·  %d on the first try without help" % [correct, total, independent])
-  _button(body, "Choose another story", _story_menu).grab_focus()
+  _button(body, "Read next story", _play_arcade.bind("story", -1, true)).grab_focus()
+  _button(body, "Choose another story", _arcade_levels.bind("story", true))
   _button(body, "Read it again", _read_story.bind(selected))
  elif kind == "sort":
   var total := round_questions.size()
@@ -1804,6 +1921,8 @@ func _finish(kind: String) -> void:
   _label(body, "Sort complete", 30, GOLD)
   _label(body, "%d of %d sorted  ·  %d on the first try without hints" % [correct, total, independent])
   _button(body, "Sort again", _start_round.bind(kind, selected)).grab_focus()
+  if sort_lesson < 0:
+   _button(body, "Play next", _play_arcade.bind("sort"))
   _button(body, "Back to lesson" if sort_lesson >= 0 else "Back to Practice Arcade", _back)
  else:
   if kind == "lesson":
@@ -1859,7 +1978,8 @@ func _finish_sound_pairs() -> void:
  var again := _button(body, "Play again", restart)
  if pairs_to_review.is_empty():
   again.grab_focus()
- _button(body, "Back to Sound Pairs" if selected == Curriculum.MIXED_SOUND_PAIRS else "Back to pair guide", _back)
+ var back_label := "Back to Sound Pairs" if selected == Curriculum.MIXED_SOUND_PAIRS else "Back to pair guide"
+ _button(body, "Back to Practice Arcade" if from_arcade else back_label, _back)
 
 func lit_crystals() -> Array[String]:
  return journal.lit_crystals(curriculum.lessons, curriculum.stories)
@@ -2090,13 +2210,13 @@ func _buy(id: String) -> void:
   _shop()
   _save_progress()
 
-func _speech() -> void:
+func _speech(index := -1) -> void:
  _begin_screen("speech")
  var heading := _row(body)
  _label(heading, "Echo Chamber", 27, GOLD).size_flags_horizontal = SIZE_EXPAND_FILL
  _button(heading, "Sound guide", _toggle_sound_guide)
- selected = journal.suggested(curriculum.lessons, curriculum.starter_lessons.size(), _now())
- var chooser := _picker(body, selected)
+ selected = _arcade_pattern("speech") if index < 0 else index
+ var choose_level := _button(body, "Choose a level", _arcade_levels.bind("speech"))
  var guide := _label(body, str(curriculum.lessons[selected].rule), 17, MINT)
  guide.name = "SpeechSoundGuide"
  guide.hide()
@@ -2202,13 +2322,9 @@ func _speech() -> void:
   _update_take_analysis_button()
   listen.disabled = busy
   next_word.disabled = busy
-  chooser.disabled = busy
+  choose_level.disabled = busy
   input.disabled = busy
   refresh.disabled = busy
- chooser.item_selected.connect(func(index: int) -> void:
-  guide.text = str(curriculum.lessons[index].rule)
-  _set_speech_word(word, curriculum.speech_words(index), 0)
- )
  listen.grab_focus()
 
 func _toggle_paired_playback(compare_takes := false) -> void:

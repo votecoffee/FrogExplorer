@@ -67,6 +67,14 @@ func click(panel: Control, text: String) -> void:
  if button != null and not button.disabled:
   button.pressed.emit()
 
+func choose_arcade_levels(panel: Control, game_title: String, in_panel := false) -> void:
+ click(panel, "Choose a level or set")
+ click(panel, game_title)
+ if in_panel:
+  var format := find_button(panel, "Play in the panel")
+  if format != null:
+   format.button_pressed = true
+
 func drive_answer(panel: Control, wrong_first := false) -> void:
  var task: Dictionary = panel.round_questions[panel.cursor]
  if task.kind == "listen":
@@ -327,7 +335,7 @@ func check_vowel_sort(panel: Control, path: String) -> void:
  journal.set_practice_goal("long-a-ai", "dictation", 1)
  panel.journal = journal
  panel.open_station("arcade")
- click(panel, "Vowel Team Sort · AI or AY")
+ click(panel, "Vowel Team Sort")
  var tasks: Array[Dictionary] = panel.round_questions
  var word_teams := {"paint":"AI", "train":"AI", "stain":"AI", "drain":"AI",
   "stay":"AY", "day":"AY", "say":"AY", "pay":"AY"}
@@ -398,8 +406,9 @@ func check_long_o(panel: Control, path: String) -> void:
  var long_a := journal.record("sort-long-a").duplicate(true)
  panel.journal = journal
  panel.open_station("arcade")
- check(find_button(panel, "Vowel Team Sort · AI or AY") != null and find_button(panel, "Vowel Team Sort · OA or OW") != null,
-  "The Arcade offers the original long-A sort and the new long-O sort separately")
+ choose_arcade_levels(panel, "Vowel Team Sort")
+ check(find_button(panel, "AI or AY") != null and find_button(panel, "OA or OW") != null,
+  "The manual sort picker offers both long-A and long-O sets")
  var ow: int = panel.curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == "long-o-ow")
  panel._introduction(ow)
  click(panel, "Vowel Team Sort · OA or OW")
@@ -1157,7 +1166,7 @@ func check_course_print_history(panel: Control, path: String) -> void:
  check(state.next_prompt().get("word") == "line" and not state.rehearsal(state.next_prompt()),
   "An unseen word is fresh when the check first presents it")
  await key(KEY_ESCAPE)
- panel._story_menu()
+ panel._arcade_levels("story", true)
  check(not state.exposures.has("gust"), "Browsing stories leaves unopened text out of the word history")
  click(panel, "The Kite at the Lake")
  check(state.exposures.has("gust") and state.rehearsal(state.next_prompt()),
@@ -2774,8 +2783,8 @@ func check_lookout_walk(panel: Control) -> void:
  var below := Vector3(Lookout.READING_BENCH.x, .04, Lookout.READING_BENCH.z)
  check(Outpost.nearest(below) != "lookout", "Standing beneath the raised deck stays outside the reading bench interaction")
  await key(KEY_F5)
- check(panel.visible and panel.mode == "story" and find_button(panel, "Sam's Cap") != null,
-  "F5 at the lookout bench opens the original story selector")
+ check(panel.visible and panel.mode == "story" and find_button(panel, "Answer questions") != null,
+  "F5 at the lookout bench opens a recommended story directly")
 
 func finish_sound_boxes(panel: Control) -> void:
  for position in range(panel.cursor, panel.round_questions.size()):
@@ -2791,7 +2800,7 @@ func check_sound_pair_guide(panel: Control) -> void:
  var save_path: String = panel.journal.path
  var before := saved_progress_outside_course(save_path)
  panel.open_station("arcade")
- click(panel, "Sound Pairs · hear one sound change")
+ choose_arcade_levels(panel, "Sound Pairs")
  check(find_button(panel, "thin / pin") != null
   and find_button(panel, "bat / bit") != null
   and find_button(panel, "cat / cap") != null,
@@ -2847,7 +2856,7 @@ func check_sound_pair_guide(panel: Control) -> void:
 
 func check_sound_pair_positions(panel: Control) -> void:
  panel.open_station("arcade")
- click(panel, "Sound Pairs · hear one sound change")
+ choose_arcade_levels(panel, "Sound Pairs")
  for position: String in Curriculum.SOUND_PAIR_POSITIONS:
   var button := find_button(panel, "Practice %s sounds" % position)
   button.grab_focus()
@@ -2878,8 +2887,7 @@ func check_sound_pairs(panel: Control) -> void:
  var save_path: String = panel.journal.path
  var before := saved_progress_outside_course(save_path)
  panel.open_station("arcade")
- click(panel, "Sound Pairs · hear one sound change")
- click(panel, "Start mixed round")
+ click(panel, "Sound Pairs")
  var heard_words: Array[String] = []
  var positions := {"first":0, "middle":0, "last":0}
  var valid := true
@@ -2944,16 +2952,16 @@ func check_sound_pairs(panel: Control) -> void:
  check(panel.mode == "pairs" and panel.cursor == 0 and panel.correct == 0,
   "Playing again starts a fresh round")
  await pad(JOY_BUTTON_B)
- check(panel.mode == "pair_menu" and not panel.audio_reference.playing,
-  "Gamepad Back returns from mixed practice to the Sound Pairs menu")
+ check(panel.mode == "arcade" and not panel.audio_reference.playing,
+  "Gamepad Back returns from one-click mixed practice to the Arcade")
  await pad(JOY_BUTTON_B)
- check(panel.mode == "arcade", "Gamepad Back returns from Sound Pairs to the arcade")
+ check(panel.mode == "", "Gamepad Back opens the outpost menu from the Arcade")
 
 func check_sound_pair_review(panel: Control) -> void:
  var save_path: String = panel.journal.path
  var before := saved_progress_outside_course(save_path)
  panel.open_station("arcade")
- click(panel, "Sound Pairs · hear one sound change")
+ choose_arcade_levels(panel, "Sound Pairs")
  click(panel, "Start mixed round")
  for index in panel.round_questions.size():
   var word: String = panel.round_questions[index].word
@@ -3010,12 +3018,8 @@ func check_sound_pair_review(panel: Control) -> void:
 
 func check_sound_boxes(panel: Control) -> void:
  panel.open_station("arcade")
- var options: Array[Node] = panel.body.find_children("*", "OptionButton", true, false)
- var picker: OptionButton = options[0]
- var lesson_index: int = panel.curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == "silent-e")
- picker.select(lesson_index)
- picker.item_selected.emit(lesson_index)
- click(panel, "Sound Boxes")
+ choose_arcade_levels(panel, "Sound Boxes")
+ click(panel, "Silent E")
  check(panel.mode == "segment" and panel.sound_boxes.get_child_count() == 0 and find_button(panel, "Check sounds").disabled,
   "Sound Boxes starts with the goal and an empty board")
  click(panel, "Listen")
@@ -3044,7 +3048,7 @@ func check_sound_boxes(panel: Control) -> void:
  var stats: Dictionary = panel.journal.record("silent-e")
  check(stats.get("segment_total") == 3 and stats.get("segment_independent") == 2 and panel.journal.fireflies == 50,
   "Sound Boxes saves assisted and independent practice and awards its first completed round")
- panel._start_round("segment", lesson_index)
+ panel._start_round("segment", panel.selected)
  finish_sound_boxes(panel)
  check(panel.journal.fireflies == 50, "Repeating a completed sound-box round leaves its one-time reward intact")
  panel.open_station()
@@ -3066,11 +3070,8 @@ func check_dictation(panel: Control) -> void:
    complete = complete and task.word not in hint_words and not task.has("choices")
  check(playable == 48 and complete, "All sixteen patterns have three playable dictation prompts with answer-free hints")
  panel.open_station("arcade")
- var picker: OptionButton = panel.body.find_children("*", "OptionButton", true, false)[0]
- var index: int = panel.curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == "short-i")
- picker.select(index)
- picker.item_selected.emit(index)
- click(panel, "Word Dictation")
+ choose_arcade_levels(panel, "Word Dictation")
+ click(panel, "Short I")
  var entry: LineEdit = panel.dictation_input.entry
  check(panel.mode == "dictation" and entry.text.is_empty() and entry.has_focus() and panel.dictation_input.check.disabled
   and not panel.dictation_input.keyboard.visible and not panel.reveal_spelling.visible,
@@ -3124,7 +3125,7 @@ func check_dictation(panel: Control) -> void:
  var stats: Dictionary = panel.journal.record("short-i")
  check(stats.get("dictation_total") == 3 and stats.get("dictation_independent") == 2 and panel.journal.fireflies == 60,
   "A completed dictation round saves its own first-try count and awards ten fireflies")
- panel._start_round("dictation", index)
+ panel._start_round("dictation", panel.selected)
  await key(KEY_B, "b")
  await key(KEY_ENTER)
  click(panel, "Show spelling")
@@ -3153,12 +3154,9 @@ func check_decoding(panel: Control) -> void:
    unique[task.word] = true
  check(valid and unique.size() == 32, "All sixteen patterns include two decoding prompts with distinct bundled clips")
  panel.open_station("arcade")
- var picker: OptionButton = panel.body.find_children("*", "OptionButton", true, false)[0]
- var index: int = panel.curriculum.lessons.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == "silent-e")
- picker.select(index)
- picker.item_selected.emit(index)
  var score: Dictionary = panel.journal.record("silent-e").duplicate()
- click(panel, "Decode Trail")
+ choose_arcade_levels(panel, "Decode Trail")
+ click(panel, "Silent E")
  var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
  check(panel.mode == "decode" and not panel.revealed and not panel.audio_reference.playing
   and labels.any(func(label: Label) -> bool: return label.text == "fime")
@@ -3211,9 +3209,10 @@ func check_two_syllables(panel: Control) -> void:
  check(valid and unique.size() == 12, "Both syllable sets have six distinct compounds with aligned sounds and audio")
 
  panel.open_station("arcade")
- click(panel, "Decode Trail · read two syllables")
+ choose_arcade_levels(panel, "Decode Trail")
  await process_frame
- await pad(JOY_BUTTON_DPAD_DOWN)
+ find_button(panel, "Two closed syllables").grab_focus()
+ await pad(JOY_BUTTON_DPAD_RIGHT)
  await pad(JOY_BUTTON_A)
  var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
  check(panel.mode == "syllables" and panel.selected == 1 and not panel.revealed and not panel.audio_reference.playing
@@ -3278,8 +3277,9 @@ func check_three_syllables(panel: Control) -> void:
  check(valid and words.size() == 8, "All eight longer words have distinct references and three labeled parts")
  var fireflies: int = panel.journal.fireflies
  panel.open_station("arcade")
- click(panel, "Decode Trail · read three syllables")
- check(find_button(panel, "Two closed syllables") == null, "The three-syllable menu shows only its own set")
+ choose_arcade_levels(panel, "Decode Trail")
+ check(find_button(panel, "Two closed syllables") != null and find_button(panel, "Prefixes + -ing") != null,
+  "The manual Decode Trail picker groups both levels in one place")
  click(panel, "Prefixes + -ing")
  var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
  check(panel.selected == set_index and not panel.revealed and not panel.audio_reference.playing
@@ -3303,8 +3303,8 @@ func check_three_syllables(panel: Control) -> void:
  check(panel.journal.record("decode-prefix-ing").get("decode_compared") == 1 and panel.journal.fireflies == fireflies,
   "The new set records reference use separately from scores and rewards")
  click(panel, "Choose another set")
- check(panel.section_title.text.ends_with("Three syllables") and find_button(panel, "Prefixes + -ing") != null,
-  "The round returns to the three-syllable set picker")
+ check(panel.mode == "arcade_levels" and find_button(panel, "Prefixes + -ing") != null,
+  "The round returns to the grouped Decode Trail picker")
 
 func check_story_trail(panel: Control) -> void:
  var valid := true
@@ -3320,7 +3320,8 @@ func check_story_trail(panel: Control) -> void:
  check(valid, "All four stories have reference audio, two questions, valid supporting lines and answer-free hints")
 
  panel.open_station("arcade")
- click(panel, "Story Trail · read in the panel")
+ choose_arcade_levels(panel, "Story Trail", true)
+ find_button(panel, "Sam's Cap").grab_focus()
  await pad(JOY_BUTTON_A)
  var labels: Array[Node] = panel.body.find_children("*", "Label", true, false)
  check(panel.mode == "story" and labels.any(func(label: Label) -> bool: return label.text == "Sam has a red cap.")
@@ -3392,19 +3393,14 @@ func steer_to_pad(crossing: Node3D, choice: int) -> float:
  hold_key(KEY_W, false)
  return highest
 
-func choose_crossing_pattern(panel: Control, index: int) -> void:
- var picker: OptionButton = panel.body.find_children("*", "OptionButton", true, false)[0]
- picker.select(index)
- picker.item_selected.emit(index)
-
 func check_world_crossing(panel: Control) -> void:
  panel.close()
  var initial_offset: Vector3 = game.woodland.overhead_view_offset
  game.camera_rig.view_mode = 1
  panel.open_station("arcade")
- choose_crossing_pattern(panel, 0)
  var prior: Dictionary = panel.journal.record("short-a").duplicate()
- click(panel, "Lily Pad Crossing · jump")
+ choose_arcade_levels(panel, "Lily Pad Crossing")
+ click(panel, "Short A")
  var crossing: Node3D = game.woodland.echo_crossing
  check(crossing.running and not panel.visible and not game.pilot.paused
   and game.camera_rig.view_mode == 0 and crossing.pads[0][0].visible and not crossing.pads[1][0].visible
@@ -3475,9 +3471,9 @@ func check_world_forge(panel: Control) -> void:
   supported = supported and forge.supports(panel.curriculum.questions("forge", index))
  check(supported, "The Forge courtyard supports all sixteen lesson tile banks")
  panel.open_station("arcade")
- choose_crossing_pattern(panel, 0)
  var prior_total := int(panel.journal.record("short-a").total)
- click(panel, "Word Forge · build with floor tiles")
+ choose_arcade_levels(panel, "Word Forge")
+ click(panel, "Short A")
  check(forge.running and not panel.visible and not game.pilot.paused and game.camera_rig.view_mode == 0
   and forge.voice.stream.resource_path.ends_with("/map.wav")
   and game.hud.world_practice_controls == "forge",
@@ -3524,8 +3520,8 @@ func check_world_forge(panel: Control) -> void:
  await key(KEY_F5)
  check(panel.visible and panel.mode == "arcade" and not forge.running and game.hud.world_practice_controls.is_empty(),
   "F5 closes the physical Forge and restores the regular controls")
- choose_crossing_pattern(panel, 0)
- click(panel, "Word Forge · practice in the panel")
+ choose_arcade_levels(panel, "Word Forge", true)
+ click(panel, "Short A")
  for index in range(3):
   drive_answer(panel)
  check(panel.journal.fireflies == 70 and panel.journal.record("short-a").total == prior_total + 6,
@@ -3549,7 +3545,7 @@ func check_story_walk(panel: Control) -> void:
   supported = supported and trail.supports(panel.curriculum.questions("story", index), panel.curriculum.stories[index])
  check(supported, "All stories fit the numbered trail and answer clearing")
  panel.open_station("arcade")
- click(panel, "Story Trail · read along the path")
+ choose_arcade_levels(panel, "Story Trail")
  click(panel, "The Stuck Sled")
  check(trail.running and not panel.visible and not game.pilot.paused and not trail.voice.playing
   and game.hud.world_practice_controls == "story" and not trail.choices[0].visible,
@@ -3611,7 +3607,7 @@ func check_kite_story(panel: Control) -> void:
  var voice := load(Curriculum.audio_path(id)) as AudioStreamWAV
  check(voice != null and voice.get_length() > 20, "The longer story includes its read-aloud recording")
  panel.open_station("arcade")
- click(panel, "Story Trail · read in the panel")
+ choose_arcade_levels(panel, "Story Trail", true)
  click(panel, "The Kite at the Lake")
  check(panel.story_lines.size() == 8 and not panel.audio_reference.playing,
   "The reading panel opens the eight-sentence story before questions and narration")
@@ -3635,7 +3631,7 @@ func check_kite_story(panel: Control) -> void:
   "The panel saves all three questions and distinguishes independent answers")
 
  panel.open_station("arcade")
- click(panel, "Story Trail · read along the path")
+ choose_arcade_levels(panel, "Story Trail")
  click(panel, "The Kite at the Lake")
  await walk_step(trail, 0, trail.SIGN_Z[0])
  check(trail.lines_per_post == 2 and trail.seen == [0]
@@ -3912,6 +3908,47 @@ func check_take_analysis(panel: Control, mic: Node, analysis: Label, models: Opt
   and mic.previous_recording == earlier and mic.recording == latest,
   "One worker reports the two different takes in order: " + analysis.text.replace("\n", " | "))
 
+func check_automatic_arcade(panel: Control) -> void:
+ var saved: RefCounted = panel.journal
+ var journal := Journal.new()
+ panel.journal = journal
+ panel.open_station("arcade")
+ check(find_button(panel, "Lily Pad Crossing") != null and find_button(panel, "Decode Trail") != null and
+  find_button(panel, "Choose a level or set") != null and
+  panel.body.find_children("*", "OptionButton", true, false).is_empty(),
+  "The Arcade opens with game choices and leaves level selection in a separate menu")
+ journal.set_practice_goal("short-i", "dictation", 1)
+ click(panel, "Word Dictation")
+ check(panel.mode == "dictation" and panel.round_questions[0].word == "pin",
+  "One click starts dictation at the level selected by the active practice goal")
+ journal.add_study_focus("syllables", "decode-prefix-ing")
+ panel.open_station("arcade")
+ click(panel, "Decode Trail")
+ check(panel.mode == "syllables" and panel.round_questions[0].word == "unpacking",
+  "Decode Trail automatically honors an explicitly chosen longer-word focus")
+ journal.finish("sort-long-a", "sort", 8, 8, 8, 1)
+ panel.open_station("arcade")
+ click(panel, "Vowel Team Sort")
+ check(panel.mode == "sort" and panel.round_questions[0].choices == ["OA", "OW"],
+  "Completing one sort automatically offers the next vowel set")
+ panel.open_station("arcade")
+ choose_arcade_levels(panel, "Sound Boxes")
+ var labels: Array[Node] = panel.body.find_children("*", "Label", false, false)
+ check(labels.any(func(label: Label) -> bool: return label.text == "Short vowels") and
+  labels.any(func(label: Label) -> bool: return label.text == "Digraphs") and
+  find_button(panel, "Silent E") != null, "The optional list groups levels by their teaching units")
+ panel._back()
+ check(panel.mode == "arcade_game_picker", "Back from levels returns to the manual game picker")
+ click(panel, "Lily Pad Crossing")
+ var play_in_panel := find_button(panel, "Play in the panel")
+ play_in_panel.grab_focus()
+ await pad(JOY_BUTTON_A)
+ check(play_in_panel.button_pressed, "Controller A toggles the manual panel option")
+ click(panel, "Short A")
+ check(panel.mode == "crossing" and game.activities.world_practice == null,
+  "Choosing a level after the panel toggle starts the in-panel version")
+ panel.journal = saved
+
 func check_spelling_bee(panel: Control, save_path: String) -> void:
  var saved: RefCounted = panel.journal
  var fixture := save_path + ".bee"
@@ -3928,7 +3965,8 @@ func check_spelling_bee(panel: Control, save_path: String) -> void:
  if panel.mode != "spelling_bee":
   panel.journal = saved
   return
- click(panel, "Vowel patterns")
+ check(find_button(panel, "Vowel patterns") == null, "The bee starts with Play and keeps the level list optional")
+ click(panel, "Start round")
  var bee = panel.spelling_bee
  var expected: String = bee.items[0][0]
  var unique: Dictionary = {}
@@ -3979,10 +4017,16 @@ func check_spelling_bee(panel: Control, save_path: String) -> void:
  for index in 8:
   click(panel, "Skip word")
  check(journal.spelling_bee_best == {"vowels":1}, "A lower score cannot overwrite a personal best")
+ journal.spelling_bee_best["vowels"] = 8
+ click(panel, "New round")
+ check(bee.set_id == "longer", "A perfect vowel round moves automatic bee play to longer words")
  panel.journal = Journal.new()
  panel.open_station("spelling_bee")
- check(find_button(panel, "Vowel patterns").text == "Vowel patterns" and find_button(panel, "Resume round") == null,
+ check(find_button(panel, "Start round") != null and find_button(panel, "Resume round") == null,
   "Another player opens the bee without the first player's score or round")
+ click(panel, "Choose a level")
+ check(find_button(panel, "Warm-up") != null and find_button(panel, "Vowel patterns").text == "Vowel patterns" and
+  find_button(panel, "Longer words") != null, "Manual bee choices are listed together by level")
  panel.close()
  panel.journal = saved
 
@@ -4129,8 +4173,8 @@ func run() -> void:
  await check_sound_pairs(panel)
  await check_sound_pair_review(panel)
  panel.open_station("arcade")
- choose_crossing_pattern(panel, 0)
- click(panel, "Lily Pad Crossing · practice in the panel")
+ choose_arcade_levels(panel, "Lily Pad Crossing", true)
+ click(panel, "Short A")
  check(panel.mode == "crossing" and panel.round_questions[0].kind == "listen", "Lily Pad Crossing uses the shared listening exercises")
  for i in range(3):
   drive_answer(panel)
@@ -4141,7 +4185,8 @@ func run() -> void:
  check_crystal_lights(["listening"], "Completing a panel crossing lights only the Listening crystal")
  await check_sound_practice(panel, path)
  panel.open_station("arcade")
- click(panel, "Word Forge · practice in the panel")
+ choose_arcade_levels(panel, "Word Forge", true)
+ click(panel, "Short A")
  check(panel.mode == "forge" and panel.round_questions[0].kind == "build", "Word Forge uses the shared tile exercises")
  await check_sound_boxes(panel)
  await check_dictation(panel)
@@ -4170,7 +4215,8 @@ func run() -> void:
  await key(KEY_F5)
  check(panel.mode == "shop", "A station's porch opens the matching panel directly")
  panel.open_station("arcade")
- click(panel, "Lily Pad Crossing · jump")
+ click(panel, "Lily Pad Crossing")
+ check(game.activities.practice_kind == "crossing" and not panel.visible, "One click opens the physical Lily Pad Crossing directly")
  await key(KEY_H)
  check(await arrive("home_woodland_pond"), "Home travel returns from Echo Valley")
  check(game.activities.world_practice == null, "Travel away releases an unfinished crossing")
@@ -4204,6 +4250,7 @@ func run() -> void:
   check(game.woodland.echo_beacon.emission == Color("#ffd17e"), "The garden lights preserve the equipped reward-shop beacon")
   await check_bridge_shape(true, "The saved crystal goals restore the bridge after traveling away and back")
   await check_goal_removal(panel)
+  await check_automatic_arcade(panel)
   await check_spelling_bee(panel, path)
  else:
   check(false, "Can return to Echo Valley after reloading the save")

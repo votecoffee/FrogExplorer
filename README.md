@@ -567,14 +567,19 @@ change the order for the active player.
 After finishing the same check again, choose **Compare attempts** from its
 results on the starter checks. Listening compares patterns, and the other
 starter checks pair shared words.
-In the Practice Arcade, pick a pattern and choose **Lily Pad Crossing ·
-jump onto word pads**. Move along the dock with **WASD / left stick**, then
+Choose a game in the **Practice Arcade** to start right away. Echo Valley
+selects the practice set and words. It uses your active practice goal or
+Word Study Focus when relevant, and uses recent rounds to choose the next
+story, vowel sort, or decoding set. To pick deliberately, open
+**Choose a level or set**, select a game, and browse its grouped choices.
+For Lily Pad Crossing, Word Forge, and Story Trail, that screen also offers
+**Play in the panel**.
+
+In **Lily Pad Crossing**, move along the dock with **WASD / left stick**, then
 use **Space / X** to land on the pad with the word you heard. **F / Y**
 replays the word. Each correct landing advances to the next dock.
 **R** resets to the current dock. **F5 / A** returns to the arcade.
-Choose **practice in the panel** to
-play the same exercise from the menu.
-Choose **Word Forge · build with floor tiles** to spell from audio in the
+Choose **Word Forge** to spell from audio in the
 courtyard. Walk onto letter groups in order, then step on **Check**.
 Use **F / Y** to replay and **B** to undo the last group. **R** returns you
 to the start with your draft, and **F5 / A** returns to the arcade. The
@@ -583,10 +588,9 @@ Open **Sound Boxes** in the Practice Arcade to hear a word and add one
 box per sound. **Space / X** adds a box and **L / Y** replays the word.
 Check your count to see the spellings for each sound. You can also open
 Sound Boxes from a lesson's introduction.
-Open **Sound Pairs** in the Practice Arcade. Choose a first-, middle-, or
-last-sound round for four listening questions, or open a pair to hear how
-one sound changes. **Practice this pair** gives two questions. **Start
-mixed round** offers all twelve. Replay with **L / Y** and compare the two
+Open **Sound Pairs** for a mixed round, or use the manual picker for
+first, middle, or last sounds and individual pairs. Replay with
+**L / Y** and compare the two
 spellings after a correct answer. After a round, **Review pairs** practices
 both words from any pair that had a miss, a hint, or a skipped question.
 Open **Word Dictation** from the Practice Arcade or a lesson's introduction
@@ -597,8 +601,10 @@ spelling appears after a correct answer or when you choose **Show spelling**
 after a try.
 
 Visit the **Spelling Bee** pavilion south of the Echo Valley plaza and press
-**F5 / A**, or choose **Spelling Bee** from the outpost menu. Pick **Warm-up**,
-**Vowel patterns**, or **Longer words** for an eight-word round. Replay with
+**F5 / A**, or choose **Spelling Bee** from the outpost menu. **Start round**
+picks eight words, starting with vowel patterns and moving to longer words
+after a perfect vowel round. **Choose a level** opens all three word sets.
+Replay with
 **F6 / Y**, ask to hear the word in a sentence, then type and press **Enter**
 or use **X** to open the controller alphabet. The review shows each spelling
 after the round, and each word set saves a personal best for the active player.
@@ -607,20 +613,21 @@ Open **Decode Trail** to sound out made-up words across the ten patterns.
 Read the word aloud, then press **L / Y** or choose **Hear and compare** to
 hear the reference and see its sounds. **Show letter groups** gives a hint
 before you listen. The journal counts references opened. No microphone is needed.
-Choose **Decode Trail · read two syllables** for compound words such as
+In the Decode Trail level picker, choose **Two closed syllables** or
+**Closed + silent E** for compound words such as
 **sunset** and **cupcake**. Start with the whole word or choose **Show syllables**
 to see where it splits. **L / Y** plays the full word and shows how the letters
 in each syllable map to sounds.
-Choose **Decode Trail · read three syllables → Prefixes + -ing** for words
+Choose **Prefixes + -ing** under **Three syllables** for words
 such as **unpacking** and **retelling**. Reveal the prefix, base word, and
 ending when you need help.
-Choose **Story Trail · read in the panel** to read short stories that practice short vowels,
+Choose **Play in the panel** in the Story Trail level picker to read stories that practice short vowels,
 digraphs, blends, and silent E. Read at your own pace, then choose
 **Answer questions**. The passage stays visible. **Hint** points you to a
 sentence or pair of clues, and **L / Y** reads the story aloud when you want help.
 Choose **The Kite at the Lake** for a longer Silent E story with three
 questions about how events connect.
-Choose **Story Trail · read along the path** to walk past numbered posts
+Start **Story Trail** from the Arcade to walk past numbered posts
 that display parts of the story. After all four posts, step onto an answer stone
 in the clearing. **B** points to a sign to reread and **F / Y** reads the story
 aloud. Step onto **Continue** or **Finish** after a correct answer.

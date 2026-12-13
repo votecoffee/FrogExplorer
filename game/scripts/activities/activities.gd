@@ -197,7 +197,7 @@ func _start_world_practice(kind: String, index: int) -> void:
  var topic: Dictionary = echo.curriculum.stories[index] if kind == "story" else echo.curriculum.lessons[index]
  var supported: bool = activity.supports(questions, topic) if kind == "story" else activity.supports(questions)
  if not supported:
-  game.hud.toast("Try this pattern in the practice panel.")
+  echo._play_arcade(kind, index, true)
   return
  echo.close()
  world_practice = activity
