@@ -100,6 +100,11 @@ func set_restored(restored: bool) -> void:
 func cup_in_reach(point: Vector3) -> bool:
  return trophy.visible and point.y >= DECK_HEIGHT - .14 and point.distance_squared_to(CUP_POSITION) < 2.56
 
+func map_target_unlocked(point: Vector2) -> bool:
+ var north_edge := -18.52
+ var crossing := Rect2(-2.05, north_edge, 4.1, SPAN_NEAR - north_edge)
+ return span.visible or not crossing.has_point(point)
+
 func play_celebration() -> void:
  if not trophy.visible or is_instance_valid(celebration):
   return

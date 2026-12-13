@@ -171,6 +171,12 @@ destination, or return to Woodland Pond. **Back to Travel** returns to the
 menu item you opened. The menu also opens **Players & saves**, **Characters**, and
 **Rides & size**, and shows shortcuts beside the actions they trigger.
 
+Click the minimap in the lower-right corner, press **U**, or choose
+**Start → Current map** to see the current destination from above. Click a spot
+to jump there, or aim with the arrows or D-pad and press **Enter / A**.
+The game loads any needed terrain and checks the landing before moving you.
+In local split screen, use your own minimap. On LAN, the host can jump on the map.
+
 Press **O**, or choose **Start → Field Guide** on the controller. Switch
 between **Nearby**, **All species**, and **With notes** with **Tab / LB**. Use **Left / Right**
 on the keyboard or D-pad to select a species, **Up / Down** to scroll its
@@ -209,6 +215,7 @@ at the top of the guide.
 | — | 0 | Attempt default 1× size |
 | Back / Select | T | Random travel; cancel an in-progress trip |
 | R3 | N | Places list and coverage map toggle |
+| Start → Current map | U / Click minimap | Open the current map and jump to a spot |
 | R3 → Players & saves | P | Choose a local player |
 | A at an activity | F5 | Start or restart a race, or open the Garden or Echo Valley panel |
 | Select Woodland pond | H | Return home |

@@ -2,7 +2,7 @@ extends CanvasLayer
 
 signal action_chosen(slot: Node3D, action: String)
 
-const MAIN := ["resume", "travel", "players", "next_frog", "next_camera", "rides", "field_guide", "more", "controls"]
+const MAIN := ["resume", "travel", "players", "next_frog", "next_camera", "rides", "field_guide", "place_map", "more", "controls"]
 const TRAVEL := ["travel_menu", "travel_favorites", "travel_recent", "travel_activities", "travel_random", "travel_home"]
 const TRAVEL_FILTERS := {
  "travel_menu":ExplorerTravelMenu.BrowseFilter.ALL,
@@ -17,6 +17,7 @@ const ACTIONS := {
  "controls":["Controls", "F1", ""],
  "players":["Players & saves", "P", ""],
  "field_guide":["Field Guide", "O", "Start → Field Guide"],
+ "place_map":["Current map", "U / Click minimap", "Start → Current map"],
  "next_frog":["Characters", "Tab / Q", "LB"],
  "travel":["Travel", "", ""],
  "travel_menu":["Browse places", "N", "R3"],
@@ -59,7 +60,7 @@ const GUIDE := {
   "toggle_trigger_mode", "ride_balloon", "ride_car", "ride_exit", "reset_size",
  ],
  "Travel and menus":[
-  "travel_menu", "travel_random", "travel_home", "travel_cancel", "players",
+  "travel_menu", "travel_random", "travel_home", "travel_cancel", "place_map", "players",
   ["Open game menu", "Esc", "Start"],
   "controls", "multiplayer", "mute", "debug",
  ],
