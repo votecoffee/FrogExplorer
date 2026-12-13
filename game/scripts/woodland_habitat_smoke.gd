@@ -208,7 +208,7 @@ func _woodland() -> void:
   and absf(creek_starts[0].y-creek_starts[1].y)>.25,
   "Three striders patrol at the local surface of separate creek reaches at different elevations")
  _check(squirrel_forages, "The shoreline squirrel can still reach its acorn")
- _bumblebee_forage(map)
+ _pollinator_forage(map)
  _coastal_waterfowl(map)
  _barrier_beach_gulls(map)
  _rocky_perch_cormorants(map)
@@ -857,24 +857,35 @@ func _dry_trail_grade(map: WoodlandWorld, path: Array) -> float:
    previous = support.origin.y
  return steepest
 
-func _bumblebee_forage(map: WoodlandWorld) -> void:
+func _pollinator_forage(map: WoodlandWorld) -> void:
  var workers := map.small_fauna.bumblebees
  var mint: PackedVector3Array = map.vegetation.meadow_flowers.get(Plants.VIRGINIA_MOUNTAIN_MINT,PackedVector3Array())
- _check(workers.size()==2 and map.field_guide.has_subject("Common eastern bumble bee"),
-  "Two common eastern bumble bee workers and their Field Guide entry are present")
+ var flowers := map.small_fauna.habitat_flowers
+ _check(workers.size()==4 and map.field_guide.has_subject("Common eastern bumble bee"),
+  "Four common eastern bumble bee workers and their Field Guide entry are present")
+ var sites := {&"pond_meadow":0,&"ontario_backshore_meadow":0}
+ var on_mint := 0
  for worker: Dictionary in workers:
   var bee: Node3D = worker.node
   var stops: PackedVector3Array = worker.stops
   var wing: Node3D = worker.wings[0]
-  var all_on_mint := stops.size()>=2
+  var region: StringName = bee.get_meta("habitat_id",&"")
+  var aster: PackedVector3Array = flowers.get(region,{}).get(Plants.ASTER,PackedVector3Array())
+  var uses_mint := stops.size()>=2
+  var uses_aster := stops.size()>=2
   for stop: Vector3 in stops:
-   all_on_mint = all_on_mint and mint.has(stop)
+   uses_mint = uses_mint and region==&"pond_meadow" and mint.has(stop)
+   uses_aster = uses_aster and aster.has(stop)
+  if uses_mint:on_mint += 1
+  if uses_aster and sites.has(region):sites[region] += 1
   var visited := {}
   var in_flight := false
   var in_meadow := true
   for tick in 64:
    map.small_fauna._process(.125)
-   in_meadow = in_meadow and bee.is_visible_in_tree() and bee.get_meta("habitat_id")==&"pond_meadow"
+   var point := Vector2(bee.position.x,bee.position.z)
+   in_meadow = in_meadow and bee.is_visible_in_tree() and map.wildlife_habitats.region_at(point)==region
+   in_meadow = in_meadow and not is_finite(map.wildlife_habitats.water_at.call(point))
    var near_flower := false
    for stop: Vector3 in stops:
     var distance := bee.position.distance_to(stop+Vector3.UP*.0035)
@@ -882,8 +893,32 @@ func _bumblebee_forage(map: WoodlandWorld) -> void:
     if distance<.004 and absf(wing.rotation.y)>1.0:
      visited[stop] = true
    in_flight = in_flight or (not near_flower and absf(wing.rotation.y)<.30)
-  _check(all_on_mint and in_meadow and visited.size()==stops.size() and in_flight,
-   "%s flies and settles on its Virginia mountain mint flower heads (%d/%d visited)" % [bee.name,visited.size(),stops.size()])
+  _check((uses_mint or uses_aster) and in_meadow and visited.size()==stops.size() and in_flight,
+   "%s visits its rendered flower heads over dry %s (%d/%d visited)" % [bee.name,region,visited.size(),stops.size()])
+ _check(on_mint==2 and sites[&"pond_meadow"]==1 and sites[&"ontario_backshore_meadow"]==1,
+  "Pond Meadow has two workers on mint and one on asters, and Backshore Meadow has an aster worker")
+ var coastal: Dictionary = map.small_fauna.butterflies.back()
+ var backshore: Dictionary = flowers.get(&"ontario_backshore_meadow",{})
+ var nectar: PackedVector3Array = coastal.get("nectar_stops",PackedVector3Array())
+ var contact: bool = nectar.size()==2 and backshore.get(Plants.COMMON_MILKWEED,PackedVector3Array()).has(nectar[0]) \
+  and backshore.get(Plants.ASTER,PackedVector3Array()).has(nectar[1])
+ var butterfly: Node3D = coastal.node
+ var reached := {}
+ var airborne := false
+ var stayed := true
+ for tick in 80:
+  map.small_fauna._process(.125)
+  var point := Vector2(butterfly.position.x,butterfly.position.z)
+  stayed = stayed and butterfly.is_visible_in_tree() and map.wildlife_habitats.region_at(point)==&"ontario_backshore_meadow" \
+   and not is_finite(map.wildlife_habitats.water_at.call(point))
+  var on_flower := false
+  for stop in nectar:
+   if butterfly.position.distance_to(stop+Vector3.UP*.018)<.008:
+    on_flower = true
+    reached[stop] = true
+  airborne = airborne or not on_flower
+ _check(contact and stayed and reached.size()==2 and airborne,
+  "Backshore monarch lands on real common milkweed and New England aster blooms without leaving its dry meadow")
 
 func _habitat_population(map: WoodlandWorld) -> void:
  const Population = WoodlandWorld.HabitatPopulation

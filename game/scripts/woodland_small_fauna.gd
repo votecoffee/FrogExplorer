@@ -20,6 +20,7 @@ var terrain_at: Callable
 var shoreline_at: Callable
 var lake_center: Vector2
 var meadow_flowers: Dictionary = {}
+var habitat_flowers: Dictionary = {}
 var crickets: Array[Dictionary] = []
 var shore_beetles: Array[Dictionary] = []
 var water_bugs: Array[Dictionary] = []
@@ -70,9 +71,18 @@ func _ready() -> void:
   var orange := _nearby_flower(home,Plants.BUTTERFLY_WEED)
   if pink.is_finite() and orange.is_finite():
    butterflies.back().nectar_stops = PackedVector3Array([pink,orange])
- _add_flier(butterflies,"MonarchButterfly",Vector2(113.7,18.0),monarch,Color("#302523"),.87)
+ var backshore_home := Vector2(113.7,18.0)
+ _add_flier(butterflies,"MonarchButterfly",backshore_home,monarch,Color("#302523"),.87)
+ var backshore: Dictionary = habitat_flowers.get(&"ontario_backshore_meadow",{})
+ var milkweed := _nearest_bloom(backshore,Plants.COMMON_MILKWEED,backshore_home,2.9)
+ var aster := _nearest_bloom(backshore,Plants.ASTER,Vector2(117.0,20.4),2.9)
+ if milkweed.is_finite() and aster.is_finite():
+  butterflies.back().nectar_stops = PackedVector3Array([milkweed,aster])
  for patch: Vector2 in [Vector2(-1.72,5.97),Vector2(.84,6.18)]:
-  _add_bumblebee(patch)
+  _add_bumblebee(_bee_flower_stops(meadow_flowers,Plants.VIRGINIA_MOUNTAIN_MINT,patch,.52))
+ var pond: Dictionary = habitat_flowers.get(&"pond_meadow",{})
+ _add_bumblebee(_bee_flower_stops(pond,Plants.ASTER,Vector2(-3.05,6.55),.64))
+ _add_bumblebee(_bee_flower_stops(backshore,Plants.ASTER,Vector2(118.1,20.6),.64))
  _process(0.0)
 
 func _critter(label: String, index: int, home: Vector2, texture: Texture2D, width: float) -> Dictionary:
@@ -203,9 +213,12 @@ func _fly(group: Array[Dictionary], luna: bool) -> void:
    Models.pose(actor.model,flap)
 
 func _nearby_flower(home: Vector2, species: StringName, reach: float = 2.9) -> Vector3:
+ return _nearest_bloom(meadow_flowers,species,home,reach)
+
+static func _nearest_bloom(flowers: Dictionary, species: StringName, home: Vector2, reach: float) -> Vector3:
  var nearest := Vector3.INF
  var best_distance := reach*reach
- for flower: Vector3 in meadow_flowers.get(species,PackedVector3Array()):
+ for flower: Vector3 in flowers.get(species,PackedVector3Array()):
   var distance := home.distance_squared_to(Vector2(flower.x,flower.z))
   if distance<best_distance:
    nearest = flower
@@ -231,12 +244,15 @@ func _visit_flowers(actor: Dictionary, time: float) -> void:
  var wingbeat := sin(time*TAU*8.9)*.96
  _flap(actor.wings,lerpf(.96,wingbeat,smoothstep(.0,.25,arc)))
 
-func _add_bumblebee(patch: Vector2) -> void:
+static func _bee_flower_stops(flowers: Dictionary, species: StringName, patch: Vector2, reach: float) -> PackedVector3Array:
  var stops := PackedVector3Array()
  for offset: Vector2 in [Vector2(-.40,-.08),Vector2(.02,.15),Vector2(.43,-.06)]:
-  var flower := _nearby_flower(patch+offset,Plants.VIRGINIA_MOUNTAIN_MINT,.52)
+  var flower := _nearest_bloom(flowers,species,patch+offset,reach)
   if flower.is_finite() and not stops.has(flower):
    stops.append(flower)
+ return stops
+
+func _add_bumblebee(stops: PackedVector3Array) -> void:
  if stops.size()<2:
   return
  var index := bumblebees.size()
@@ -278,7 +294,7 @@ func _add_bumblebee(patch: Vector2) -> void:
  var wings: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
   wings.append(_bee_wings(bee,side))
- bee.scale = Vector3.ONE*(.67-index*.09)
+ bee.scale = Vector3.ONE*(.67-(index%2)*.09)
  bumblebees.append({"node":bee,"stops":stops,"wings":wings,"phase":index*1.39})
 
 func _bee_pile(surface: SurfaceTool, center: Vector3, radii: Vector3, tone: Color,

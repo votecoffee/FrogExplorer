@@ -1058,19 +1058,32 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable) -> void:
 static func _creek_bank_point(x: float, side: float) -> Vector2:
  return Vector2(x,Creek.center(x)+side*Creek.width(x))
 
-func add_habitat_plant_beds(layout: Dictionary) -> void:
+func add_habitat_plant_beds(layout: Dictionary) -> Dictionary:
  var cover := Node3D.new()
  cover.name = "HabitatPlantBeds"
  add_child(cover)
  var leaves := Plants.material()
  leaves.set_shader_parameter("wind_strength",.067)
+ var forage_leaves := Plants.material()
+ forage_leaves.set_shader_parameter("wind_strength",.006)
+ var flowers := {}
  for region: StringName in layout:
   var group := Node3D.new()
   group.name = region
   cover.add_child(group)
   for species: StringName in layout[region]:
-   for batch in Plants.planting_batches(species,layout[region][species],leaves):
+   var forage := species in [Plants.ASTER,Plants.COMMON_MILKWEED,Plants.BUTTERFLY_WEED]
+   var centers := PackedVector3Array()
+   for batch in Plants.planting_batches(species,layout[region][species],forage_leaves if forage else leaves):
     _batch(group,batch.label,batch.mesh,batch.poses,species)
+    if forage:
+     for pose: Transform3D in batch.poses:
+      for anchor: Vector3 in batch.mesh.get_meta("nectar",PackedVector3Array()):
+       centers.append(pose*anchor)
+   if not centers.is_empty():
+    if not flowers.has(region):flowers[region] = {}
+    flowers[region][species] = centers
+ return flowers
 
 func add_riparian_plants(water_at: Callable) -> void:
  var band := Node3D.new()

@@ -120,6 +120,11 @@ creek water. At runtime, the game samples longer steps at 12 cm intervals and
 clips the movement at the first detected boundary. These constraints apply to NPCs. Player
 controls still allow exploration across habitats.
 
+In Backshore Meadow, a monarch feeds at common milkweed and New England aster.
+Common eastern bumble bees visit aster heads there and in Pond Meadow. The
+landing points come from the same flower meshes and transforms used to render
+each bed. [U.S. Fish and Wildlife Service monarch migration](https://www.fws.gov/story/phenomenal-monarch-migration)
+
 ## Verify
 
 With the Windows Godot executable and installed game path, run

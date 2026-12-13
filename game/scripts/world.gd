@@ -294,7 +294,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  habitat_population.habitats = wildlife_habitats
  habitat_population.trail_distance = WoodlandExpansion.trail_distance
  add_child(habitat_population)
- expansion.add_habitat_plant_beds(habitat_population.populate(
+ var habitat_flowers := expansion.add_habitat_plant_beds(habitat_population.populate(
   _pond_shoreline,WoodlandExpansion.shoreline_at,WoodlandExpansion.LAKE_CENTER))
  habitat_population.spawn_optional_models()
  field_guide.add_animals(habitat_population.field_animals)
@@ -325,6 +325,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  small_fauna.shoreline_at = WoodlandExpansion.shoreline_at
  small_fauna.lake_center = WoodlandExpansion.LAKE_CENTER
  small_fauna.meadow_flowers = vegetation.meadow_flowers
+ small_fauna.habitat_flowers = habitat_flowers
  small_fauna.habitat_sites = habitat_population.animal_sites
  add_child(small_fauna)
  edge_fauna = WoodlandEdgeFauna.new()

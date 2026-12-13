@@ -146,7 +146,7 @@ static func bluestem_raceme(surface: SurfaceTool, base: Vector3, side: Vector3, 
    Forms.triangle(surface,foot,center-filament,center+filament,ivory.darkened(.083))
    Forms.triangle(surface,center-filament,end,center+filament,ivory)
 
-static func aster_head(surface: SurfaceTool, center: Vector3, size: float, phase: float, older: bool) -> void:
+static func aster_head(surface: SurfaceTool, center: Vector3, size: float, phase: float, older: bool) -> Vector3:
  var purple := Color("#7857ad").lerp(Color("#aa72b2"),.46+.42*sin(phase))
  var bract := Color("#526c39")
  Forms.tube(surface,[center-Vector3.UP*size*.27,center-Vector3.UP*size*.16,center],
@@ -172,6 +172,7 @@ static func aster_head(surface: SurfaceTool, center: Vector3, size: float, phase
    Forms.triangle(surface,mid+width,point-width*.37,point+width*.37,color.lightened(.084))
  var disk := Color("#984d43") if older else Color("#cd9c26")
  Forms.cluster(surface,center+Vector3.UP*size*.032,Vector3(.303,.112,.303)*size,phase,disk.darkened(.20),11,4)
+ var perch := center
  for flower in 57:
   var t := sqrt((flower+.5)/57.0)
   var direction := _radial(phase+flower*2.399963)
@@ -180,6 +181,8 @@ static func aster_head(surface: SurfaceTool, center: Vector3, size: float, phase
   var base_tone := Color("#c48b2e").lerp(disk,smoothstep(.13,.88,t)) if older else disk
   var tone := base_tone.lightened(.17*sin(flower*3.35)+.16*t)
   Forms.tube(surface,[seat,tip],[size*.015,size*.027],tone,5,.95,.04)
+  if tip.y>perch.y:perch = tip
+ return perch
 
 static func _radial(angle: float) -> Vector3:
  return Vector3(cos(angle),0,sin(angle))
