@@ -20,6 +20,14 @@
   [Marsh marigold](https://research.fs.usda.gov/download/treesearch/30420.pdf#page=53) ·
   [Cardinal flower](https://mdc.mo.gov/discover-nature/field-guide/cardinal-flower) ·
   [Pickerelweed](https://www.dnr.state.mn.us/minnaqua/speciesprofile/pickerelweed.html)
+- Oval, deeply notched spatterdock leaves float beside round yellow flower
+  cups. Below the surface, wild celery has blunt ribbon leaves with pale
+  midribs. Common waterweed has small leaves in threes along branched stems,
+  and rootless coontail has stiff, forked leaves that crowd toward the shoot tips.
+  [Spatterdock](https://www.minnesotawildflowers.info/flower/yellow-pond-lily) ·
+  [Wild celery](https://fortress.wa.gov/ecy/gisresources/lakes/AquaticPlantGuide/descriptions/valame.html) ·
+  [Common waterweed](https://www.dnr.state.mn.us/aquatic_plants/submerged_plants/canada_waterweed.html) ·
+  [Coontail](https://fortress.wa.gov/ecy/gispublic/AppResources/lakes/AquaticPlantGuide/descriptions/cerdem.html)
 - Moss cushions follow the soil around roots and fallen logs. Bark flakes,
   branches, acorns, and pine cones sit among the leaf litter. Creek debris
   gathers in short strips above the water at bends.
