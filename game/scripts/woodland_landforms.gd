@@ -6,6 +6,11 @@ const MOUNTAIN_CENTER := Vector2(-170,-165)
 const MOUNTAIN_RADII := Vector2(64,62)
 const MOUNTAIN_BOUNDS := Rect2(MOUNTAIN_CENTER-MOUNTAIN_RADII,MOUNTAIN_RADII*2.0)
 const OVERLOOK := Vector2(-174,-168)
+const RIDGE_MIXED := &"adirondack_ridge"
+const RIDGE_CONIFERS := &"adirondack_spruce_fir"
+const RIDGE_LEDGE := &"adirondack_ledge"
+const SPRUCE_FIR_HEIGHT := 13.5
+const LEDGE_HEIGHT := 28.5
 const BAY_CENTER := Vector2(154,7)
 const BAY_RADII := Vector2(30,20)
 const BAY_BOUNDS := Rect2(117,-27,78,59)
@@ -36,6 +41,17 @@ const BEACH_PATH_BOUNDS := Rect2(12,-20,138,38)
 
 static func mountain_contains(point: Vector2) -> bool:
  return mountain_weight(point)>.055
+
+static func ridge_habitat(height: float) -> StringName:
+ if height>=LEDGE_HEIGHT:
+  return RIDGE_LEDGE
+ return RIDGE_CONIFERS if height>=SPRUCE_FIR_HEIGHT else RIDGE_MIXED
+
+static func ridge_contains(point: Vector2, terrain_at: Callable, habitat: StringName) -> bool:
+ if not mountain_contains(point):
+  return false
+ var support: Transform3D = terrain_at.call(point)
+ return ridge_habitat(support.origin.y)==habitat
 
 static func mountain_weight(point: Vector2) -> float:
  if not MOUNTAIN_BOUNDS.has_point(point):
@@ -90,6 +106,9 @@ static func trail_cover(point: Vector2) -> float:
  if BEACH_PATH_BOUNDS.has_point(point):
   distance = minf(distance,_path_distance(point,BEACH_PATH))
  return 1.0-smoothstep(.58,1.78,distance)
+
+static func ridge_trail_distance(point: Vector2) -> float:
+ return _path_distance(point,RIDGE_PATH)
 
 static func _path_distance(point: Vector2, path: Array) -> float:
  var closest := INF

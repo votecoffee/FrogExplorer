@@ -39,6 +39,7 @@ const COMMON_MILKWEED := &"CommonMilkweed"
 const BUTTERFLY_WEED := &"ButterflyWeed"
 const VIRGINIA_MOUNTAIN_MINT := &"VirginiaMountainMint"
 const WHITE_TURTLEHEAD := &"WhiteTurtlehead"
+const BUNCHBERRY := &"Bunchberry"
 const BEACHGRASS := &"AmericanBeachgrass"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
 const BASE_UNDERSTORY := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL]
@@ -50,7 +51,7 @@ const AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGION
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
- GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD]+MEADOW_SPECIES+[BEACHGRASS]
+ GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD]+MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -203,7 +204,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var grips := PackedVector3Array()
  var rng := RandomNumberGenerator.new()
  # The regional additions follow the existing models so their seeds stay stable.
- rng.seed = 202067+(BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES+MEADOW_SPECIES+[BEACHGRASS]).find(species)*137+variant*419
+ rng.seed = 202067+(BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES+MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY]).find(species)*137+variant*419
  match species:
   FERN: _fern(surface,rng,variant)
   BLUEBERRY: _blueberry(surface,rng,variant)
@@ -238,6 +239,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   BUTTERFLY_WEED: nectar = _butterfly_weed(surface,rng,variant)
   VIRGINIA_MOUNTAIN_MINT: nectar = _virginia_mountain_mint(surface,rng,variant)
   WHITE_TURTLEHEAD: _white_turtlehead(surface,rng,variant)
+  BUNCHBERRY: _bunchberry(surface,rng,variant)
   BEACHGRASS: _beachgrass(surface,rng,variant)
  var mesh := Forms.finish(surface)
  mesh.surface_set_material(0,leaves)
@@ -331,6 +333,43 @@ static func _fern(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int
    var tint := frond_tone.lightened(.13*t).darkened(rng.randf_range(0,.13))
    var width := size*(.16 if fertile else .23)
    _outline_leaf(surface,FERN_PINNA,base,tip,forward*width,width*.37,tint)
+
+static func _bunchberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var crown := _radial(phase)*.013+Vector3.UP*rng.randf_range(.10,.16)
+ var stem := Color("#5c704a")
+ Forms.tube(surface,[Vector3.DOWN*.008,crown*.47,crown],[.0024,.0017,.00105],stem,5)
+ var green := Color("#3f633d").lerp(Color("#626d43"),.27*variant)
+ const OUTLINE := [Vector2(0,0),Vector2(-.71,.18),Vector2(-1,.40),Vector2(-.88,.59),
+  Vector2(-.57,.77),Vector2(-.20,.92),Vector2(0,1),Vector2(.20,.92),Vector2(.57,.77),
+  Vector2(.88,.59),Vector2(1,.40),Vector2(.71,.18)]
+ for pair in 3:
+  var axis := _radial(phase+pair*TAU/6.0)
+  var joint := crown-Vector3.UP*.0035*pair
+  for side: float in [-1.0,1.0]:
+   var heading := axis*side
+   var reach := rng.randf_range(.038,.071)
+   var tip := joint+heading*reach+Vector3.UP*rng.randf_range(-.010,.009)
+   _outline_leaf(surface,OUTLINE,joint,tip,heading.cross(Vector3.UP)*reach*.29,.004,
+    green.lightened(rng.randf_range(-.10,.10)))
+ var stalk := crown+Vector3.UP*.017
+ Forms.tube(surface,[crown,stalk],[.00125,.00093],stem,5)
+ if variant==2:
+  for index in 9:
+   var theta := phase+index*2.399963
+   var center := stalk+_radial(theta)*sqrt(index/9.0)*.0083+Vector3.UP*(.007+.0016*sin(index))
+   Forms.cluster(surface,center,Vector3(.0043,.0049,.0043),theta,Color("#b93928").lightened(.16*sin(index*2.7)),8,5)
+  return
+ for bract in 4:
+  var heading := _radial(phase+.25+bract*PI*.5)
+  var foot := stalk+heading*.0025
+  var tip := foot+heading*rng.randf_range(.013,.019)+Vector3.UP*rng.randf_range(.0008,.0033)
+  _outline_leaf(surface,OUTLINE,foot,tip,heading.cross(Vector3.UP)*.0050,.0019,Color("#dfdfca"))
+ for flower in 18:
+  var progress := sqrt((flower+.5)/18.0)
+  var center := stalk+_radial(phase+flower*2.399963)*progress*.0056+Vector3.UP*(.0026+.0033*(1.0-progress))
+  var tint := Color("#89914e").lerp(Color("#d4d3a0"),.45+.43*cos(flower*1.7+variant))
+  Forms.cluster(surface,center,Vector3(.00115,.00148,.00115),phase+flower,tint,5,3)
 
 static func _blueberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  Forms.plant_roots(surface,Vector3.ZERO,.049,.212,7,19+variant,SOIL_TONE)

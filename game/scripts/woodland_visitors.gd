@@ -59,6 +59,9 @@ func _ready() -> void:
  var wing := Sprites.swallowtail_wing()
  for home in SWALLOWTAIL_HOMES:
   _swallowtail(home,wing)
+ for key in [&"ridge_tiger_lower",&"ridge_tiger_upper"]:
+  if habitat_sites.has(key):
+   _swallowtail(habitat_sites[key].center,Sprites.swallowtail_wing(true),true)
  var strider_texture := Sprites.strider_sheet()
  for home in STRIDER_HOMES:
   _strider(home,.18,strider_texture)
@@ -307,12 +310,13 @@ func salamander_model(index: int = 0) -> Dictionary:
    feet.append(foot)
  return {"node":amphibian,"tail":tail,"feet":feet}
 
-func _swallowtail(home: Vector2, texture: Texture2D) -> void:
- var insect := _winged_rig("TigerSwallowtail",swallowtails.size(),texture,Color("#312832"))
+func _swallowtail(home: Vector2, texture: Texture2D, canadian := false) -> void:
+ var label := "CanadianTigerSwallowtail" if canadian else "TigerSwallowtail"
+ var insect := _winged_rig(label,swallowtails.size(),texture,Color("#312832"),.63 if canadian else 1.0)
  var model_root: Node3D = insect.node
  var fallback := model_root.get_children()
- insect.model = Models.add(model_root,"swallowtail-butterfly",.135,Models.DORSAL_FRONT,
-  Vector3(.5,.5,.47),Models.WINGS)
+ insect.model = null if canadian else Models.add(model_root,"swallowtail-butterfly",.135,
+  Models.DORSAL_FRONT,Vector3(.5,.5,.47),Models.WINGS)
  if insect.model != null:
   for child: Node3D in fallback:
    child.hide()

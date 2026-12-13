@@ -17,11 +17,11 @@ const PLANT_NAMES := {
  &"WhiteOak":"White oak", &"EasternWhitePine":"Eastern white pine",
  &"PaperBirch":"Paper birch", &"BlackWillow":"Black willow", &"RedMaple":"Red maple",
  &"EasternHemlock":"Eastern hemlock", &"NorthernWhiteCedar":"Northern white cedar",
- &"BalsamFir":"Balsam fir", &"AmericanBeachgrass":"American beachgrass",
+ &"BalsamFir":"Balsam fir", &"RedSpruce":"Red spruce", &"AmericanBeachgrass":"American beachgrass",
  &"EasternCottonwood":"Eastern cottonwood",
  &"SugarMaple":"Sugar maple", &"AmericanBeech":"American beech", &"ShagbarkHickory":"Shagbark hickory",
  &"TulipTree":"Tulip tree", &"AmericanSycamore":"American sycamore",
- &"ChristmasFern":"Christmas fern", &"LowbushBlueberry":"Lowbush blueberry",
+ &"ChristmasFern":"Christmas fern", &"LowbushBlueberry":"Lowbush blueberry", &"Bunchberry":"Bunchberry",
  &"SkunkCabbage":"Skunk cabbage", &"TussockSedge":"Tussock sedge",
  &"BroadleafCattail":"Broadleaf cattail", &"NorthernBlueFlag":"Northern blue flag",
  &"PennsylvaniaSedge":"Pennsylvania sedge", &"Mayapple":"Mayapple",
@@ -39,7 +39,7 @@ const PLANT_NAMES := {
  &"VirginiaMountainMint":"Virginia mountain mint", &"WhiteTurtlehead":"White turtlehead"
 }
 const ANIMAL_NAMES := {
- "Chickadee":"Black-capped chickadee", "Dragonfly":"Common green darner",
+ "Chickadee":"Black-capped chickadee", "BorealChickadee":"Boreal chickadee", "Dragonfly":"Common green darner",
  "PaintedTurtle":"Painted turtle", "BankSquirrel":"Eastern gray squirrel",
  "Duck":"Mallard", "Goose":"Canada goose", "Perch":"Yellow perch",
  "CommonLoon":"Common loon",
@@ -50,6 +50,7 @@ const ANIMAL_NAMES := {
  "PipingPlover":"Piping plover",
  "Shiner":"Golden shiner", "Crawdad":"Virile crayfish", "GreatBlueHeron":"Great blue heron",
  "Muskrat":"Muskrat", "TigerSwallowtail":"Eastern tiger swallowtail",
+ "CanadianTigerSwallowtail":"Canadian tiger swallowtail",
  "SpottedSalamander":"Spotted salamander", "WaterStrider":"Water strider",
  "Opossum":"Virginia opossum", "Chipmunk":"Eastern chipmunk", "BlackRatSnake":"Black rat snake",
  "Woodpecker":"Downy woodpecker", "Cricket":"Field cricket", "WaterBug":"Giant water bug",

@@ -48,6 +48,7 @@ const CREEK_STONES := [Vector2(20.8,.86),Vector2(22.35,-.93),Vector2(24.95,.92),
 
 var ground_at: Callable
 var pond_shoreline_at: Callable
+var ridge_spruce_perches: Array[Transform3D] = []
 var lily_landing_center := Vector2.INF
 var field_guide: FieldGuide
 var fungi: WoodlandFungi
@@ -321,7 +322,7 @@ func _forest() -> void:
     _batch(tall_forest,species,meshes[species],batches[species])
     if detailed:
      _tree_roots(roots,species,batches[species])
- _mountain_groves(grove,detailed_meshes,simple_meshes)
+ _mountain_groves(grove,detailed_meshes,simple_meshes,roots)
  _dune_cottonwoods(trailside,detailed_meshes[Trees.COTTONWOOD],roots)
  var rooted := Node3D.new()
  rooted.name = "ForestSurfaceRoots"
@@ -334,14 +335,18 @@ func _forest() -> void:
   root_mesh.layers |= LAKE_REFLECTION_SOURCES
   rooted.add_child(root_mesh)
 
-func _mountain_groves(forest: Node3D, detailed: Dictionary, simple: Dictionary) -> void:
+func _mountain_groves(forest: Node3D, detailed: Dictionary, simple: Dictionary,
+                      roots: Dictionary[StringName, SurfaceTool]) -> void:
  var mountain := Node3D.new()
  mountain.name = "AdirondackRidgeForest"
  forest.add_child(mountain)
  var original_seed := rng.state
  rng.seed = 705513
  var young_fir: Array[Transform3D] = []
- var grove := {Trees.FIR:[],Trees.BIRCH:[],Trees.HEMLOCK:[],Trees.SUGAR_MAPLE:[]}
+ var grove := {Trees.FIR:[],Trees.SPRUCE:[],Trees.BIRCH:[],Trees.HEMLOCK:[],Trees.SUGAR_MAPLE:[],Trees.BEECH:[]}
+ var spruce_trailside: Array[Transform3D] = []
+ var fir_regrowth: Array[Transform3D] = []
+ var perch_choices: Array[Transform3D] = []
  for row in 22:
   for column in 22:
    var point := Landforms.MOUNTAIN_CENTER+6.1*Vector2(column-10.5,row-10.5)
@@ -350,24 +355,86 @@ func _mountain_groves(forest: Node3D, detailed: Dictionary, simple: Dictionary) 
     continue
    var support := terrain_pose(point)
    var height := support.origin.y
-   if support.basis.y.y<.50 or height>35.0 or point.distance_to(Landforms.OVERLOOK)<5.5:
+   if support.basis.y.y<.59 or height>35.0 or point.distance_to(Landforms.OVERLOOK)<6.2:
     continue
+   var habitat := Landforms.ridge_habitat(height)
    var roll := rng.randf()
    var species := Trees.FIR
-   if height<17.0:
-    species = Trees.BIRCH if roll<.33 else (Trees.HEMLOCK if roll<.54 else (Trees.SUGAR_MAPLE if roll<.78 else Trees.FIR))
-   elif height<25.0 and roll<.16:
-    species = Trees.BIRCH
+   if habitat==Landforms.RIDGE_MIXED:
+    var hardwoods := [Trees.BIRCH,Trees.HEMLOCK,Trees.SUGAR_MAPLE,Trees.BEECH,Trees.FIR,Trees.SPRUCE]
+    species = hardwoods[mini(floori(roll*hardwoods.size()),hardwoods.size()-1)]
+   elif habitat==Landforms.RIDGE_CONIFERS:
+    var spruce_share := lerpf(.79,.21,smoothstep(19.0,Landforms.LEDGE_HEIGHT,height))
+    species = Trees.SPRUCE if roll<spruce_share else Trees.FIR
+   elif roll>.62:
+    continue
    var placement := _tree_placement(point,species)
-   if height>26.0:
-    placement.basis = placement.basis.scaled_local(Vector3(.71,.47,.71))
+   if habitat==Landforms.RIDGE_LEDGE:
+    placement.basis = placement.basis.scaled_local(Vector3(.82,rng.randf_range(.19,.38),.72))
     young_fir.append(placement)
+   elif species==Trees.SPRUCE and Landforms.ridge_trail_distance(point)<7.0:
+    spruce_trailside.append(placement)
    else:
     grove[species].append(placement)
+ _ridge_regrowth(grove,spruce_trailside,fir_regrowth)
+ for placement in spruce_trailside:
+  var perch: Transform3D = placement*Trees.SPRUCE_PERCH
+  var perch_point := Vector2(perch.origin.x,perch.origin.z)
+  var floor := terrain_pose(perch_point).origin.y
+  if Landforms.ridge_habitat(floor)==Landforms.RIDGE_CONIFERS and perch.origin.y-floor>.65:
+   perch_choices.append(perch)
+ for index in range(0,spruce_trailside.size(),3):
+  var base := spruce_trailside[index].origin
+  litter_sites.append({"point":Vector2(base.x,base.z),"species":Trees.SPRUCE,"spread":1.32})
  for species: StringName in grove:
   _batch(mountain,species,simple[species],grove[species])
+ _batch(mountain,&"TrailsideRedSpruce",detailed[Trees.SPRUCE],spruce_trailside,Trees.SPRUCE)
+ _batch(mountain,&"SpruceFirRegrowth",detailed[Trees.FIR],fir_regrowth,Trees.FIR)
  _batch(mountain,&"WindStuntedFir",detailed[Trees.FIR],young_fir,Trees.FIR)
+ _tree_roots(roots,Trees.SPRUCE,spruce_trailside)
+ _tree_roots(roots,Trees.FIR,fir_regrowth)
+ for site: Vector2 in [Vector2(-150.5,-168.0),Vector2(-163.5,-151.2)]:
+  var nearest := INF
+  var chosen := Transform3D.IDENTITY
+  for option in perch_choices:
+   if ridge_spruce_perches.any(func(pose: Transform3D) -> bool: return pose.origin.distance_to(option.origin)<5.0):
+    continue
+   var distance := site.distance_squared_to(Vector2(option.origin.x,option.origin.z))
+   if distance<nearest:
+    nearest = distance
+    chosen = option
+  if is_finite(nearest):
+   ridge_spruce_perches.append(chosen)
  rng.state = original_seed
+
+func _ridge_regrowth(grove: Dictionary, spruce: Array[Transform3D], fir: Array[Transform3D]) -> void:
+ var occupied: Array[Vector2] = []
+ for pose: Transform3D in grove[Trees.SPRUCE]+grove[Trees.FIR]+spruce:
+  occupied.append(Vector2(pose.origin.x,pose.origin.z))
+ for center: Vector2 in [Vector2(-147.9,-163.0),Vector2(-157.4,-155.1),Vector2(-165.6,-153.0)]:
+  var count := 0
+  for candidate in 95:
+   var point := center+Vector2.from_angle(candidate*2.399963)*6.4*sqrt((candidate+.5)/95.0)
+   if Landforms.ridge_trail_distance(point)<2.3:
+    continue
+   var support := terrain_pose(point)
+   if Landforms.ridge_habitat(support.origin.y)!=Landforms.RIDGE_CONIFERS or support.basis.y.y<.74:
+    continue
+   if occupied.any(func(existing: Vector2) -> bool: return point.distance_squared_to(existing)<6.5):
+    continue
+   var species := Trees.SPRUCE if count<2 else Trees.FIR
+   var pose := _tree_placement(point,species)
+   pose.origin.y -= .11+.22*(1.0-support.basis.y.y)
+   if count>=2:
+    pose.basis = pose.basis.scaled_local(Vector3(.77,.49,.77))
+   if species==Trees.SPRUCE:
+    spruce.append(pose)
+   else:
+    fir.append(pose)
+   occupied.append(point)
+   count += 1
+   if count==5:
+    break
 
 func _tree_roots(surfaces: Dictionary[StringName, SurfaceTool], species: StringName, trees: Array) -> void:
  if trees.is_empty():
@@ -562,13 +629,6 @@ func _regional_plants() -> void:
     _plant(beds[Plants.BUR_REED] if height<.036 else beds[Plants.SEDGE],support,rng.randf_range(.81,1.24))
    elif height> -1.3 and height<-.52:
     _plant(beds[Plants.WATERWEED],support,rng.randf_range(.61,.91))
- for cluster in 26:
-  var center := Landforms.MOUNTAIN_CENTER+Vector2(rng.randf_range(-32.0,32.0),rng.randf_range(-34.0,34.0))
-  for plant in 6:
-   var point := center+Vector2(rng.randf_range(-2.1,2.1),rng.randf_range(-2.1,2.1))
-   var support := terrain_pose(point)
-   if support.origin.y>6.5 and support.origin.y<28.0 and support.basis.y.y>.72 and Landforms.trail_cover(point)<.14:
-    _plant(beds[Plants.BLUEBERRY],support,rng.randf_range(.62,.96))
  for species: StringName in beds:
   var leaves := Plants.material()
   leaves.set_shader_parameter("wind_strength",.19 if species==Plants.BEACHGRASS else .061)

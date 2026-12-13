@@ -221,6 +221,7 @@ func _woodland() -> void:
  _wetland_seed_heads(map)
  _woodland_understory_forms(map)
  _meadow_nectar_surfaces(map)
+ _ridge_ecology(map)
  _tree_surfaces(map)
  _peeling_bark(map)
  _close_tree_shoots(map)
@@ -438,9 +439,9 @@ func _tree_surfaces(map: WoodlandWorld) -> void:
   height_fields_ok = height_fields_ok and surface.get_format()==Image.FORMAT_RGBA8
   height_fields_ok = height_fields_ok and surface.get_pixel(90,90).a>0.0 and surface.get_pixel(90,90).a<1.0
  _check(image.get_width()==2048 and sprays.size()==Trees.SPECIES.size(),
-  "All fourteen tree species have their own populated foliage tile, including balsam fir")
+  "Every tree species has its own populated foliage tile")
  _check(height_fields_ok and bark_surfaces.size()==Trees.SPECIES.size(),
-  "All fourteen tree species have distinct photographed bark color and relief")
+  "Every tree species has distinct photographed bark color and relief")
  var grove := map.get_node("WoodlandExpansion/MixedForest/TrailsideTrees")
  var oak := grove.get_node("WhiteOak") as MultiMeshInstance3D
  var birch := grove.get_node("PaperBirch") as MultiMeshInstance3D
@@ -807,7 +808,7 @@ func _regional_landscapes(map: WoodlandWorld) -> void:
  var beach_grade := _dry_trail_grade(map,Landforms.BEACH_PATH)
  var foot := map.vegetation.surface_at.call(Landforms.OVERLOOK) as Transform3D
  _check(map.travel_bounds.has_point(Landforms.OVERLOOK) and foot.origin.y>29.0
-  and map.wildlife_habitats.region_at(Landforms.OVERLOOK)==&"adirondack_ridge" and mountain_grade<.92,
+  and map.wildlife_habitats.region_at(Landforms.OVERLOOK)==Landforms.RIDGE_LEDGE and mountain_grade<.92,
   "The dry northwest trail climbs to a rocky overlook within the map (steepest grade %.2f)" % mountain_grade)
  _check(Landforms.sand_cover(Landforms.BARRIER_BEACH)>.7 and beach_grade<.92
   and map.wildlife_habitats.region_at(Landforms.BARRIER_BEACH)==&"ontario_barrier_beach",
@@ -830,6 +831,7 @@ func _regional_landscapes(map: WoodlandWorld) -> void:
   "The bay and original lake both join open Lake Ontario at navigable depth (minimum %.2f m)" % minimum_depth)
  var allocations := {
   "Balsam fir":&"adirondack_ridge","American beachgrass":&"ontario_barrier_beach",
+  "Red spruce":Landforms.RIDGE_CONIFERS,"Bunchberry":Landforms.RIDGE_CONIFERS,
   "Giant bur-reed":&"ontario_barrier_bay","Common waterweed":&"ontario_barrier_bay"}
  for name: String in allocations:
   var count := 0
@@ -838,6 +840,59 @@ func _regional_landscapes(map: WoodlandWorld) -> void:
    if map.wildlife_habitats.region_at(Vector2(point.x,point.z))==allocations[name]:
     count += 1
   _check(count>=10 and map.field_guide.has_subject(name),"%s has %d discoverable plants in its new habitat" % [name,count])
+
+func _ridge_ecology(map: WoodlandWorld) -> void:
+ var habitats := map.wildlife_habitats
+ var stops: Array = [Vector2(-135,-146),Vector2(-158,-151),Landforms.OVERLOOK]
+ var bands := [Landforms.RIDGE_MIXED,Landforms.RIDGE_CONIFERS,Landforms.RIDGE_LEDGE]
+ for index in bands.size():
+  _check(habitats.region_at(stops[index])==bands[index],"The switchbacks reach "+String(bands[index]))
+ var expansion := map.get_node("WoodlandExpansion") as WoodlandWorld.WoodlandExpansion
+ var mountain := expansion.get_node("MixedForest/AdirondackRidgeForest")
+ var stunted := mountain.get_node("WindStuntedFir") as MultiMeshInstance3D
+ var ledge_firs := 0
+ var all_stunted := true
+ for plant: Dictionary in map.field_guide.fixed_by_species.get("Balsam fir",[]):
+  var base: Vector3 = plant.base
+  var ground := Vector2(base.x,base.z)
+  if habitats.region_at(ground)!=Landforms.RIDGE_LEDGE:
+   continue
+  ledge_firs += 1
+  all_stunted = all_stunted and ground.distance_to(Landforms.OVERLOOK)>6.0 and float(plant.height)<4.0
+ _check(stunted!=null and ledge_firs>0 and ledge_firs==stunted.multimesh.instance_count and all_stunted,
+  "The overlook is open with low firs on surrounding ledge pockets")
+ var birds: Array[Node3D] = []
+ var butterflies: Array[Node3D] = []
+ var butterflies_by_band := {}
+ for entry in map.field_guide.animals:
+  if entry.species=="BorealChickadee":
+   birds.append(entry.node)
+  elif entry.species=="CanadianTigerSwallowtail":
+   butterflies.append(entry.node)
+   butterflies_by_band[entry.node.get_meta("habitat_id",&"")] = true
+ _check(birds.size()==2 and expansion.ridge_spruce_perches.size()==2
+  and map.field_guide.has_subject("Boreal chickadee"),"Boreal chickadees use two real red spruce branches")
+ _check(butterflies.size()==2 and butterflies_by_band.has_all([Landforms.RIDGE_MIXED,Landforms.RIDGE_CONIFERS])
+  and map.field_guide.has_subject("Canadian tiger swallowtail"),"Canadian tiger swallowtails visit openings in both forest bands")
+ var animals := birds+butterflies
+ var homes := {}
+ var starts := {}
+ for animal: Node3D in animals:
+  homes[animal] = animal.get_meta("habitat_id",&"")
+  starts[animal] = animal.position
+ var moved := {}
+ var above_ground := true
+ for step in 80:
+  map.wildlife._process(.12)
+  map.visitors._process(.12)
+  for animal: Node3D in animals:
+   var at := map.to_local(animal.global_position)
+   var point := Vector2(at.x,at.z)
+   var surface: Transform3D = habitats.terrain_at.call(point)
+   above_ground = above_ground and at.y>=surface.origin.y+.052 and habitats.region_at(point)==homes[animal]
+   if animal.position.distance_to(starts[animal])>.21:
+    moved[animal] = true
+ _check(above_ground and moved.size()==4,"The ridge fliers move above ground within their elevation bands")
 
 func _dry_trail_grade(map: WoodlandWorld, path: Array) -> float:
  var steepest := 0.0
@@ -989,8 +1044,8 @@ func _habitat_population(map: WoodlandWorld) -> void:
     suitable = suitable and pose.origin.y+pose.basis.y.y*float(Plants.SUBMERGED_HEIGHTS[bed.species])<surface
    if bed.medium!=Population.Medium.WATER:
     suitable = suitable and population.trail_distance.call(point)>=.85 and Landforms.trail_cover(point)<=.45
- _check(suitable and plant_count>=240 and zones.size()==10 and layers.size()==3,
-  "Habitat plantings cover ten regions and stay within measured dry, damp-bank, and submerged bands (%d plants, %d regions)"
+ _check(suitable and plant_count>=240 and zones.size()==12 and layers.size()==3,
+  "Habitat plantings cover twelve regions and stay within measured dry, damp-bank, and submerged bands (%d plants, %d regions)"
   % [plant_count,zones.size()])
  _check(not zones.has(&"ontario_quiet_shore") and not zones.has(&"lake_ontario_shore"),
   "The plover's open feeding strand and exposed lake stay clear of added planting beds")

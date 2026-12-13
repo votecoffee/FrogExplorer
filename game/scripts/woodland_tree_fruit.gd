@@ -20,6 +20,10 @@ static func append(surface: SurfaceTool, species: StringName, anchor: Vector3,
    var base := _stalk(surface,anchor,forward*.004+Vector3.DOWN*.006,.0009)
    _cone(surface,base,(Vector3.DOWN+forward*.26).normalized(),across,.018*size,.0057*size,
     5,5,Color("#795639"))
+  &"RedSpruce":
+   var base := _stalk(surface,anchor,forward*.009+Vector3.DOWN*.009,.0012)
+   _cone(surface,base,(Vector3.DOWN+forward*.16).normalized(),across,.042*size,.0108*size,
+    8,7,Color("#976f46"))
   &"SugarMaple": _samaras(surface,anchor,forward,across,size)
   &"PaperBirch":
    var base := _stalk(surface,anchor,forward*.009+Vector3.DOWN*.012,.0012)

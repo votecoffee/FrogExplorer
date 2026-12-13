@@ -175,8 +175,13 @@
   slabs, lower mixed forest, balsam fir, and switchbacks to a bedrock overlook.
   Include an illustrated balsam fir Field Guide entry.
   [NYSDEC Adirondack forest communities](https://extapps.dec.ny.gov/docs/lands_forests_pdf/saranaclakesump.pdf#page=30)
-- [ ] Add red spruce and allocate wildlife to the lower mixed forest,
-  upper conifer slopes, and exposed ledges.
+- [x] Give the ridge three mapped habitats based on the terrain surface.
+  Lower mixed woods carry ferns, sedges and bunchberry, with an eastern
+  chipmunk and a Canadian tiger swallowtail. Higher slopes carry red spruce
+  and balsam fir, with boreal chickadees on spruce branches and a swallowtail
+  in a sheltered opening. Stunted fir and lowbush blueberry occupy pockets
+  beside the open bedrock at the overlook.
+  [SUNY ESF Adirondack forest communities](https://www.esf.edu/aec/adks/forestcomm.php)
 
 ### Great Lakes shoreline
 

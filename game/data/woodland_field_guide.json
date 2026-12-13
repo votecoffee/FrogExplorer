@@ -717,6 +717,35 @@
         }
       ]
     },
+    "Boreal chickadee": {
+      "scientific_name": "Poecile hudsonicus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "boreal-chickadee.jpg",
+          "credit": "Greg Schechter",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Boreal_Chickadee_-_Flickr_-_GregTheBusker_(1).jpg",
+          "text": "The brown crown, gray collar and cinnamon flanks help identify this chickadee.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Spruce and fir forests across northern North America. In New York it occurs in the Adirondacks, including at higher elevations. In Woodland, look near spruce branches on the middle and upper slopes."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for the brown cap, small pale cheeks, gray collar, dark bib and cinnamon flanks. It searches branches for insects and also eats seeds."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab of Ornithology",
+          "url": "https://www.allaboutbirds.org/guide/Boreal_Chickadee/overview"
+        }
+      ]
+    },
     "Broadleaf arrowhead": {
       "scientific_name": "Sagittaria latifolia",
       "content": [
@@ -889,6 +918,44 @@
         }
       ]
     },
+    "Bunchberry": {
+      "scientific_name": "Cornus canadensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "bunchberry-flower.jpg",
+          "credit": "Forest Service Alaska Region, USDA",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Bunchberry_(Cornus_canadensis).jpg",
+          "text": "Four pale bracts frame the cluster of tiny flowers above a whorl of leaves.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Cool, moist mixed woods and spruce–fir forest floors. Find low colonies beside the Adirondack Ridge switchbacks."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Six pointed leaves often appear as a whorl. Four white bracts surround a tight head of tiny flowers. Red, berry-like fruits replace the flowers later in summer."
+        },
+        {
+          "type": "photo",
+          "file": "bunchberry-fruit.jpg",
+          "credit": "Robert H. Mohlenbrock, USDA NRCS",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Cornus_canadensis_usda2.jpg",
+          "text": "Red fruits cluster above the pointed leaves.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "US Forest Service species review",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/corcan"
+        }
+      ]
+    },
     "Canada goose": {
       "scientific_name": "Branta canadensis",
       "content": [
@@ -971,6 +1038,35 @@
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/lobelia-cardinalis/"
+        }
+      ]
+    },
+    "Canadian tiger swallowtail": {
+      "scientific_name": "Papilio canadensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "canadian-tiger-swallowtail.jpg",
+          "credit": "Ralf Lotys (Sicherlich)",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2019-06_Jasper_National_Park_(02)_Papilio_canadensis.jpg",
+          "text": "A Canadian tiger swallowtail with broad black stripes and yellow wings.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Northern deciduous and mixed woods, with adults active in sunny gaps and at woodland edges. In Woodland, watch for short flights along open sections of the Adirondack Ridge switchbacks."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Yellow wings carry broad black tiger stripes. Pale spots along the underside of the forewing join into a nearly continuous band. Caterpillars feed on trees including birches, aspens and willows."
+        },
+        {
+          "type": "link",
+          "title": "Butterflies and Moths of North America",
+          "url": "https://www.butterfliesandmoths.org/species/Papilio-canadensis"
         }
       ]
     },
@@ -3665,6 +3761,62 @@
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/cornus-sericea/"
+        }
+      ]
+    },
+    "Red spruce": {
+      "scientific_name": "Picea rubens",
+      "content": [
+        {
+          "type": "photo",
+          "file": "red-spruce-tree.jpg",
+          "credit": "Alex Abair",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Picea_rubens_tree.jpg",
+          "text": "The narrow evergreen crown of a red spruce.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Cool, moist forests of northeastern North America. On Adirondack Ridge it grows with balsam fir in the upper forest and occurs among hardwoods on lower slopes."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Short, sharp, four-sided needles project around the twig. The bark is reddish brown and scaly. Small, rounded cones hang down from branches."
+        },
+        {
+          "type": "photo",
+          "file": "red-spruce-bark.jpg",
+          "credit": "Douglas Goldman",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:PiceaRubens1.jpg",
+          "text": "Thin reddish-brown bark breaks into small, irregular scales. The coin gives a sense of scale.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "red-spruce-needles.jpg",
+          "credit": "Alex Abair",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Picea_rubens_needles_with_scale.jpg",
+          "text": "Short pointed needles project around the twig. The ruler shows their size.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "red-spruce-cone.jpg",
+          "credit": "Robert H. Mohlenbrock, USDA NRCS",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Picea_rubens_cone.jpg",
+          "text": "An oval cone with overlapping rounded scales.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "US Forest Service species review",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/picrub"
         }
       ]
     },

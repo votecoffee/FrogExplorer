@@ -125,6 +125,15 @@ func _animal(label: String) -> Node3D:
  add_child(root)
  return root
 
+func add_boreal_perches(perches: Array[Transform3D]) -> void:
+ bird_perches = bird_perches.duplicate()
+ for i in perches.size():
+  birds.append(_bird("BorealChickadee%d" % (i + 1),true))
+ bird_perches.append_array(perches)
+ _bird_flight_advance.resize(birds.size())
+ _update_birds()
+ _respect_habitats()
+
 
 func _wing(parent: Node3D, side: float, hinge: Vector3, outline: PackedVector2Array,
            material: Material) -> Node3D:
@@ -150,28 +159,33 @@ func _wing(parent: Node3D, side: float, hinge: Vector3, outline: PackedVector2Ar
  return pivot
 
 
-func _bird(label: String) -> Node3D:
+func _bird(label: String, boreal := false) -> Node3D:
  _flight_feathers.vertex_color_use_as_albedo = true
  _flight_feathers.cull_mode = BaseMaterial3D.CULL_DISABLED
  _flight_feathers.roughness = .81
  var bird := _animal(label)
- _field_tag(bird,"Chickadee")
- var slate := Color("#6f7470")
- var cream := Color("#bfb69d")
+ _field_tag(bird,"BorealChickadee" if boreal else "Chickadee")
+ var slate := Color("#84776c") if boreal else Color("#6f7470")
+ var cream := Color("#d0cab9") if boreal else Color("#bfb69d")
  var feathers := Meshes.material(Meshes.FEATHERS)
+ var body := Meshes.material(Meshes.FEATHERS) if boreal else feathers
+ if boreal:
+  body.set_shader_parameter("boreal_flanks",true)
+  bird.set_meta("boreal_perch",true)
  Meshes.loft(bird, [
   Vector4(-.079,.008,.010,.016),Vector4(-.058,.004,.029,.031),
   Vector4(-.019,-.004,.042,.043),Vector4(.026,-.001,.040,.032),
   Vector4(.060,.006,.028,.021),Vector4(.089,.010,.010,.009)
- ],slate,cream,feathers,20)
+ ],slate,cream,body,20)
  var face := Meshes.material(Meshes.FEATHERS,false,1.23)
  face.set_shader_parameter("chickadee_cheeks",true)
+ face.set_shader_parameter("boreal_head",boreal)
  var head := _pivot(bird,Vector3(0,.031,-.051))
  Meshes.loft(head, [
   Vector4(-.050,-.005,.005,.007),Vector4(-.038,.000,.019,.022),
   Vector4(-.023,.001,.031,.028),Vector4(.000,.000,.033,.029),
   Vector4(.024,-.004,.021,.022),Vector4(.036,-.017,.008,.009)
- ],INK,INK.darkened(.11),face,20)
+ ],Color("#6d5648") if boreal else INK,INK.darkened(.11),face,20)
  _taper(head,[Vector3(0,-.007,-.040),Vector3(0,-.009,-.056),Vector3(0,-.011,-.074)],
   [.011,.007,.001],INK,8)
  Meshes.loft(bird,[
@@ -568,6 +582,7 @@ func _update_birds(delta: float = 0.0) -> void:
   var heading := -perch.basis.z
   var perch_yaw := _yaw(Vector2(heading.x,heading.z))
   var rest := perch.origin+Vector3.UP*BIRD_FOOT_HEIGHT
+  var boreal := bird.has_meta("boreal_perch")
   var phase := fposmod(time+i*3.21+_bird_flight_advance[i],BIRD_REST+BIRD_FLIGHT)
   if delta>0.0 and phase<BIRD_REST and nearest_frog(to_global(rest),frog_positions,.85).is_finite():
    _bird_flight_advance[i] = fposmod(_bird_flight_advance[i]+BIRD_REST-phase,BIRD_REST+BIRD_FLIGHT)
@@ -577,7 +592,15 @@ func _update_birds(delta: float = 0.0) -> void:
   var airborne := smoothstep(.0,.11,flight)*(1.0-smoothstep(.85,1.0,flight))
   var out := rest+heading*2.65+Vector3(-1.20,.92,0)
   var approach := rest-heading*1.67+Vector3(-1.90,.36,0)
+  if boreal:
+   var side := heading.cross(Vector3.UP).normalized()
+   out = rest+heading*1.70+side*.56+Vector3.UP*.64
+   approach = rest+heading*.27-side*1.25+Vector3.UP*.25
   bird.position = rest.bezier_interpolate(out,approach,rest,t)
+  if boreal and wildlife_habitats!=null:
+   var point := Vector2(bird.position.x,bird.position.z)
+   var floor: Transform3D = wildlife_habitats.terrain_at.call(point)
+   bird.position.y = maxf(bird.position.y,floor.origin.y+.19)
   var course := rest.bezier_derivative(out,approach,rest,t).normalized()
   var flight_yaw := _yaw(Vector2(course.x,course.z))
   bird.rotation.y = lerp_angle(perch_yaw,flight_yaw,airborne)

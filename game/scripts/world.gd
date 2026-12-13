@@ -231,7 +231,12 @@ func _ready():
  # The upstream reach includes its banks. At the inlet the lake takes over.
  wildlife_habitats.register_region(&"woodland_creek","rocky_creek",func(point: Vector2) -> bool:
   return point.x<WoodlandCreek.MOUTH-4.0 and WoodlandCreek.bank_distance(point)<1.55)
- wildlife_habitats.register_region(&"adirondack_ridge","montane_forest",WoodlandLandforms.mountain_contains)
+ wildlife_habitats.register_region(WoodlandLandforms.RIDGE_MIXED,"northern_mixed_forest",
+  WoodlandLandforms.ridge_contains.bind(_woodland_surface,WoodlandLandforms.RIDGE_MIXED))
+ wildlife_habitats.register_region(WoodlandLandforms.RIDGE_CONIFERS,"mountain_spruce_fir",
+  WoodlandLandforms.ridge_contains.bind(_woodland_surface,WoodlandLandforms.RIDGE_CONIFERS))
+ wildlife_habitats.register_region(WoodlandLandforms.RIDGE_LEDGE,"exposed_ridge_ledge",
+  WoodlandLandforms.ridge_contains.bind(_woodland_surface,WoodlandLandforms.RIDGE_LEDGE))
  wildlife_habitats.register_region(&"ontario_quiet_shore","sand_and_cobble_beach",WoodlandLandforms.plover_beach_contains)
  wildlife_habitats.register_region(&"ontario_dune_woodland","great_lakes_dune_woodland",WoodlandLandforms.dune_woodland_contains)
  wildlife_habitats.register_region(&"ontario_barrier_beach","barrier_beach",WoodlandLandforms.beach_contains)
@@ -284,6 +289,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
   expansion.bark_normal = foreground_bark.get_shader_parameter("bark_normal")
   expansion.bark_moss = foreground_bark.get_shader_parameter("moss_color")
  add_child(expansion)
+ wildlife.add_boreal_perches(expansion.ridge_spruce_perches)
  fungi.bake()
  lake_wildlife = expansion.lake_wildlife
  _large_lake()

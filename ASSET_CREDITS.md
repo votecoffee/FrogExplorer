@@ -360,7 +360,7 @@ FrogExplorer generates the shoreline, moss, and ground-cover blending map.
 
 ## Woodland Pond bark
 
-The 14 textures in `game/assets/woodland/tree_bark/` are cropped,
+The textures in `game/assets/woodland/tree_bark/` are cropped,
 color-corrected, and tiled derivatives of the bundled Field Guide photographs
 with added relief channels. Rebuild them with `python scripts/make_woodland_bark.py`.
 Each texture follows its individual photo's license in the

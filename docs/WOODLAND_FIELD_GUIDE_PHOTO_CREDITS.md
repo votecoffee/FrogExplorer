@@ -6,6 +6,14 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 
 | Species and bundled photo | Photographer and source | License |
 | --- | --- | --- |
+| Boreal chickadee<br>`boreal-chickadee.jpg` | Greg Schechter · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Boreal_Chickadee_-_Flickr_-_GregTheBusker_(1).jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| Bunchberry<br>`bunchberry-flower.jpg` | Forest Service Alaska Region, USDA · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bunchberry_(Cornus_canadensis).jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| Bunchberry<br>`bunchberry-fruit.jpg` | Robert H. Mohlenbrock, USDA NRCS · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cornus_canadensis_usda2.jpg) | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) |
+| Canadian tiger swallowtail<br>`canadian-tiger-swallowtail.jpg` | Ralf Lotys (Sicherlich) · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:2019-06_Jasper_National_Park_(02)_Papilio_canadensis.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Red spruce<br>`red-spruce-tree.jpg` | Alex Abair · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Picea_rubens_tree.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Red spruce<br>`red-spruce-bark.jpg` | Douglas Goldman · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:PiceaRubens1.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Red spruce<br>`red-spruce-needles.jpg` | Alex Abair · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Picea_rubens_needles_with_scale.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Red spruce<br>`red-spruce-cone.jpg` | Robert H. Mohlenbrock, USDA NRCS · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Picea_rubens_cone.jpg) | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) |
 | Hairy-necked tiger beetle<br>`hairy-necked-tiger-beetle.jpg` | Anne Schultz / Insects Unlocked · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Hairy-necked_Tiger_Beetle%3B_Cicindela_hirticollis_%2834394557413%29.jpg) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Acorn weevil<br>`acorn-weevil.jpg` | Dave Pemcoast · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Acorn_weevil_Curculio_glandium.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Allegheny vine<br>`allegheny-vine-flower-eb60838.jpg` | Étienne Lacroix-Carignan · [iNaturalist](https://www.inaturalist.org/observations/67073582) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |

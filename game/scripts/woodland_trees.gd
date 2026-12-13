@@ -19,23 +19,27 @@ const TULIP := &"TulipTree"
 const SYCAMORE := &"AmericanSycamore"
 const FIR := &"BalsamFir"
 const COTTONWOOD := &"EasternCottonwood"
+const SPRUCE := &"RedSpruce"
+const SPRUCE_PERCH := Transform3D(Basis(Vector3.UP,-PI*.5),Vector3(1.23,1.70,0.0))
 const REGIONAL_HARDWOODS := [SUGAR_MAPLE,BEECH,HICKORY,TULIP,SYCAMORE]
-const SPECIES := [OAK,PINE,BIRCH,WILLOW,MAPLE,HEMLOCK,CEDAR]+REGIONAL_HARDWOODS+[FIR,COTTONWOOD]
+const SPECIES := [OAK,PINE,BIRCH,WILLOW,MAPLE,HEMLOCK,CEDAR]+REGIONAL_HARDWOODS+[FIR,COTTONWOOD,SPRUCE]
 const CROWN_ATLAS_GRID := Vector2i(4,4)
-const CONIFERS := [PINE,HEMLOCK,CEDAR,FIR]
+const CONIFERS := [PINE,HEMLOCK,CEDAR,FIR,SPRUCE]
 const BARK_TONES := {
  OAK:Color(.53,.51,.43), PINE:Color(.56,.42,.33),
  BIRCH:Color(.81,.79,.71), WILLOW:Color(.44,.39,.30),
  MAPLE:Color(.52,.49,.44), HEMLOCK:Color(.50,.32,.25), CEDAR:Color(.48,.36,.30),
  SUGAR_MAPLE:Color(.47,.42,.36), BEECH:Color(.59,.59,.54), HICKORY:Color(.42,.40,.36),
- TULIP:Color(.47,.50,.39), SYCAMORE:Color(.71,.69,.59), FIR:Color(.54,.53,.49), COTTONWOOD:Color(.54,.52,.45)
+ TULIP:Color(.47,.50,.39), SYCAMORE:Color(.71,.69,.59), FIR:Color(.54,.53,.49), COTTONWOOD:Color(.54,.52,.45),
+ SPRUCE:Color(.49,.43,.39)
 }
 const LEAF_TONES := {
  OAK:Color(.29,.40,.16), PINE:Color(.23,.37,.28),
  BIRCH:Color(.44,.54,.21), WILLOW:Color(.34,.47,.25),
  MAPLE:Color(.54,.37,.17), HEMLOCK:Color(.20,.34,.24), CEDAR:Color(.32,.43,.21),
  SUGAR_MAPLE:Color(.65,.48,.19), BEECH:Color(.39,.47,.20), HICKORY:Color(.51,.53,.19),
- TULIP:Color(.36,.52,.25), SYCAMORE:Color(.42,.48,.24), FIR:Color(.23,.36,.27), COTTONWOOD:Color(.36,.50,.25)
+ TULIP:Color(.36,.52,.25), SYCAMORE:Color(.42,.48,.24), FIR:Color(.23,.36,.27), COTTONWOOD:Color(.36,.50,.25),
+ SPRUCE:Color(.28,.38,.19)
 }
 const BARK_STRUCTURE := {
  OAK:Vector4(9,1.8,.46,.55), PINE:Vector4(7,1.52,.54,.77),
@@ -43,7 +47,8 @@ const BARK_STRUCTURE := {
  HEMLOCK:Vector4(10,2.25,.62,.68), CEDAR:Vector4(17,1.22,.44,.19),
  SUGAR_MAPLE:Vector4(13,2.4,.43,.62), BEECH:Vector4(6,6.0,.12,.86),
  HICKORY:Vector4(11,1.6,.59,.70), TULIP:Vector4(13,1.9,.56,.32),
- SYCAMORE:Vector4(8,3.7,.29,.72), FIR:Vector4(6,5.5,.16,.85), COTTONWOOD:Vector4(12,1.55,.59,.45)
+ SYCAMORE:Vector4(8,3.7,.29,.72), FIR:Vector4(6,5.5,.16,.85), COTTONWOOD:Vector4(12,1.55,.59,.45),
+ SPRUCE:Vector4(12,4.8,.31,.78)
 }
 const SPECIAL_BARK := {BEECH:1,HICKORY:2,SYCAMORE:3,COTTONWOOD:4}
 const BARK_PHOTOS := {
@@ -60,7 +65,8 @@ const BARK_PHOTOS := {
  TULIP:preload("res://assets/woodland/tree_bark/tulip-tree.png"),
  SYCAMORE:preload("res://assets/woodland/tree_bark/american-sycamore.png"),
  FIR:preload("res://assets/woodland/tree_bark/balsam-fir.png"),
- COTTONWOOD:preload("res://assets/woodland/tree_bark/eastern-cottonwood.png")
+ COTTONWOOD:preload("res://assets/woodland/tree_bark/eastern-cottonwood.png"),
+ SPRUCE:preload("res://assets/woodland/tree_bark/red-spruce.png")
 }
 # Texture repeats around the bark, repeats per metre up the trunk, and relief.
 const BARK_PHOTO_SCALE := {
@@ -68,7 +74,7 @@ const BARK_PHOTO_SCALE := {
  WILLOW:Vector3(2,.71,1.12),MAPLE:Vector3(2,1.03,.76),HEMLOCK:Vector3(2,1.07,.91),
  CEDAR:Vector3(2,.69,.84),SUGAR_MAPLE:Vector3(2,.88,.76),BEECH:Vector3(1,.98,.22),
  HICKORY:Vector3(2,.65,1.06),TULIP:Vector3(2,.92,.89),SYCAMORE:Vector3(2,.92,.48),
- FIR:Vector3(1,1.46,.37),COTTONWOOD:Vector3(2,.52,1.02)
+ FIR:Vector3(1,1.46,.37),COTTONWOOD:Vector3(2,.52,1.02),SPRUCE:Vector3(2,1.10,.66)
 }
 static var _bark_mipmaps: Dictionary[StringName, Texture2D] = {}
 # Lateral reach, collar height, and how quickly the tips dive into the soil.
@@ -78,15 +84,15 @@ const ROOT_PROFILES := {
  HEMLOCK:Vector3(1.01,.94,.91), CEDAR:Vector3(1.40,1.02,.80),
  SUGAR_MAPLE:Vector3(1.23,1.01,.90), BEECH:Vector3(1.43,1.04,.75),
  HICKORY:Vector3(.87,.82,1.18), TULIP:Vector3(1.06,.74,1.13), SYCAMORE:Vector3(1.25,1.17,.86),
- FIR:Vector3(.78,.76,1.16), COTTONWOOD:Vector3(1.14,.91,.97)
+ FIR:Vector3(.78,.76,1.16), COTTONWOOD:Vector3(1.14,.91,.97),SPRUCE:Vector3(1.15,.76,1.14)
 }
 const ROOT_COUNTS := {
  OAK:5,PINE:4,BIRCH:4,WILLOW:7,MAPLE:6,HEMLOCK:5,CEDAR:7,
- SUGAR_MAPLE:6,BEECH:7,HICKORY:4,TULIP:5,SYCAMORE:7,FIR:4,COTTONWOOD:6
+ SUGAR_MAPLE:6,BEECH:7,HICKORY:4,TULIP:5,SYCAMORE:7,FIR:4,COTTONWOOD:6,SPRUCE:5
 }
 const TRUNK_RADII := {
  OAK:.40,PINE:.30,BIRCH:.20,WILLOW:.31,MAPLE:.32,HEMLOCK:.31,CEDAR:.38,
- SUGAR_MAPLE:.40,BEECH:.35,HICKORY:.35,TULIP:.37,SYCAMORE:.51,FIR:.27,COTTONWOOD:.47
+ SUGAR_MAPLE:.40,BEECH:.35,HICKORY:.35,TULIP:.37,SYCAMORE:.51,FIR:.27,COTTONWOOD:.47,SPRUCE:.32
 }
 # Each tier records attachment height as a fraction of the trunk, lateral reach,
 # and rise in meters. The lower beech limbs spread and the tulip tree clears its bole.
@@ -154,6 +160,7 @@ static func bark_photo(species: StringName) -> Texture2D:
 static func prototype(species: StringName, bark: Material, foliage: Material, detailed: bool) -> ArrayMesh:
  var wood := Forms.start()
  var leaves := Forms.start()
+ var cones := Forms.start() if species==SPRUCE and detailed else null
  var rng := RandomNumberGenerator.new()
  rng.seed = 116232+SPECIES.find(species)*973
  match species:
@@ -163,11 +170,18 @@ static func prototype(species: StringName, bark: Material, foliage: Material, de
   WILLOW: _willow(wood,leaves,rng,detailed)
   MAPLE: _maple(wood,leaves,rng,detailed)
   HEMLOCK,CEDAR,FIR: _evergreen(wood,leaves,rng,detailed,species)
+  SPRUCE: _spruce(wood,leaves,cones,rng,detailed)
   _: _regional_hardwood(wood,leaves,rng,detailed,species)
  var mesh := Forms.finish(wood,null,true)
  Forms.finish(leaves,mesh)
  mesh.surface_set_material(0,bark)
  mesh.surface_set_material(1,foliage)
+ if cones!=null:
+  Forms.finish(cones,mesh)
+  var skin := StandardMaterial3D.new()
+  skin.vertex_color_use_as_albedo = true
+  skin.roughness = .89
+  mesh.surface_set_material(2,skin)
  return mesh
 
 static func starter_crown(species: StringName, height: float, radius: float, seed: int,
@@ -343,6 +357,42 @@ static func _maple(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGene
    Forms.tube(wood,[bend,bend.lerp(outer,.54),outer],[.060,.031,.009],Color.WHITE,5)
    leaf_bough(leaves,outer,Vector3(.72,.57,.68),rng,false,MAPLE,outer-bend)
  leaf_bough(leaves,Vector3(.41,8.12,-.24),Vector3(.95,.81,.91),rng,detailed,MAPLE)
+
+static func _spruce(wood: SurfaceTool, leaves: SurfaceTool, cones: SurfaceTool,
+                   rng: RandomNumberGenerator, detailed: bool) -> void:
+ const HEIGHT := 9.8
+ const TIERS := [.190,.273,.371,.485,.593,.696,.79,.877,.945]
+ var top := Vector3(.12,HEIGHT,.035)
+ Forms.tube(wood,[Vector3.DOWN*.15,Vector3.UP*.43,Vector3.UP*3.5,
+  Vector3(.045,6.67,.012),top],[.39,.31,.183,.084,.008],Color.WHITE,9,1.0,.062)
+ for tier in TIERS.size():
+  var fraction: float = TIERS[tier]
+  var joint := Vector3(.09*fraction*fraction,HEIGHT*fraction,.035*fraction*fraction)
+  var width := 2.53*pow((1.0-fraction)/.81,1.16)
+  var spokes := 5 if tier==0 else (5 if detailed else 3)
+  for branch in spokes:
+   var first := tier==0 and branch==0
+   var azimuth := 0.0 if first else branch*TAU/spokes+tier*.89+rng.randf_range(-.22,.22)
+   var heading := Vector3(cos(azimuth),0,sin(azimuth))
+   var side := heading.cross(Vector3.UP)
+   var reach := width*(.90 if first else rng.randf_range(.73,1.12))
+   var dip := lerpf(.29,.045,fraction)
+   var bow := joint+heading*reach*.54-Vector3.UP*dip
+   if first:
+    bow = SPRUCE_PERCH.origin
+   var tip := joint+heading*reach+Vector3.UP*(.035+.16*fraction)
+   Forms.tube(wood,[joint,bow,tip],[.084*(1.0-fraction),.035*(1.0-fraction),.005],Color.WHITE,5)
+   var spread := (1.0-.63*fraction)*Vector3(.84,.36,.77)
+   leaf_bough(leaves,bow.lerp(tip,.68),spread,rng,detailed,SPRUCE,tip-bow)
+   for fork: float in [-1.0,1.0]:
+    var foot := joint.lerp(bow,.44+.16*fork)
+    var end := foot+heading*reach*.34+side*fork*reach*.29-Vector3.UP*dip*.74
+    if detailed:
+     Forms.tube(wood,[foot,foot.lerp(end,.59),end],[.021,.013,.003],Color.WHITE,5)
+    leaf_bough(leaves,foot.lerp(end,.75),spread*.74,rng,false,SPRUCE,end-foot)
+   if cones!=null and tier>=1 and branch%2==0:
+    Fruit.append(cones,SPRUCE,bow.lerp(tip,.72),heading,rng)
+ leaf_bough(leaves,top-Vector3.UP*.24,Vector3(.32,.48,.32),rng,detailed,SPRUCE,Vector3.UP)
 
 static func _evergreen(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator,
  detailed: bool, species: StringName) -> void:

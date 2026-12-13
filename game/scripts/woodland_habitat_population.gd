@@ -49,6 +49,17 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2) ->
  var layout := {}
  for plot in shoreline:
   _plant_plot(plot,layout)
+ var ridge_plots := [
+  [Landforms.RIDGE_MIXED,Plants.BUNCHBERRY,Vector2(-138.1,-148.2),Vector2(2.5,1.55),Medium.DRY,Vector2(4.0,13.5),26],
+  [Landforms.RIDGE_MIXED,Plants.DRY_SEDGE,Vector2(-129.2,-141.3),Vector2(2.4,1.65),Medium.DRY,Vector2(3.0,11.0),24],
+  [Landforms.RIDGE_CONIFERS,Plants.BUNCHBERRY,Vector2(-152.1,-158.3),Vector2(2.9,1.85),Medium.DRY,Vector2(16.0,26.6),32],
+  [Landforms.RIDGE_CONIFERS,Plants.BUNCHBERRY,Vector2(-164.2,-154.2),Vector2(2.65,1.78),Medium.DRY,Vector2(17.0,28.0),30],
+  [Landforms.RIDGE_CONIFERS,Plants.BLUEBERRY,Vector2(-161.9,-147.6),Vector2(2.6,1.65),Medium.DRY,Vector2(18.0,26.3),20],
+  [Landforms.RIDGE_LEDGE,Plants.BLUEBERRY,Vector2(-172.3,-162.4),Vector2(2.85,1.70),Medium.DRY,Vector2(28.5,33.7),15],
+  [Landforms.RIDGE_LEDGE,Plants.BLUEBERRY,Vector2(-177.1,-171.7),Vector2(2.75,1.85),Medium.DRY,Vector2(28.5,33.4),12],
+ ]
+ for plot in ridge_plots:
+  _plant_plot(plot,layout)
  _site(&"bay_strider_west",&"ontario_barrier_bay",bay+Vector2(-27.1,8.0),3.2,.33,Medium.WATER,Vector2(.04,.46))
  _site(&"bay_strider_south",&"ontario_barrier_bay",bay+Vector2(-11.5,16.3),3.1,.38,Medium.WATER,Vector2(.04,.54))
  _site(&"creek_strider_pool",&"woodland_creek",_creek_side(27.65,.39),1.9,.19,Medium.WATER,Vector2(.04,.40))
@@ -65,6 +76,8 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2) ->
   7.0,1.75,Medium.WATER,Vector2(.68,3.7))
  _site(&"green-grasshopper",&"ontario_backshore_meadow",Vector2(112.1,18.25),3.0,.46,Medium.DRY,Vector2(.10,2.6))
  _site(&"wild-coyote",&"hardwood_forest",Vector2(18.8,-16.0),6.8,3.5,Medium.DRY,Vector2(.30,3.6))
+ _site(&"ridge_tiger_lower",Landforms.RIDGE_MIXED,Vector2(-136.6,-145.8),5.2,1.16,Medium.DRY,Vector2(4.0,13.5))
+ _site(&"ridge_tiger_upper",Landforms.RIDGE_CONIFERS,Vector2(-158.0,-153.3),6.2,1.16,Medium.DRY,Vector2(17.0,26.6))
  return layout
 
 static func _creek_side(x: float, bank_offset: float) -> Vector2:

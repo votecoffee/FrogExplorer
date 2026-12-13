@@ -27,6 +27,8 @@ uniform bool deer_throat = false;
 uniform bool cottontail_coat = false;
 uniform bool retriever_coat = false;
 uniform bool chickadee_cheeks = false;
+uniform bool boreal_head = false;
+uniform bool boreal_flanks = false;
 uniform float fish_bend = 0.0;
 
 void vertex() {
@@ -250,7 +252,18 @@ void fragment() {
    float side = abs(fract(UV.x + 0.5) - 0.5);
    float mask = smoothstep(0.154, 0.198, side) * (1.0 - smoothstep(0.333, 0.397, side)) *
     smoothstep(0.17, 0.28, UV.y) * (1.0 - smoothstep(0.72, 0.94, UV.y));
+   if (boreal_head) {
+    float collar = smoothstep(0.47, 0.77, UV.y) * smoothstep(0.075, 0.19, side);
+    tone = mix(tone, vec3(0.36, 0.35, 0.33), collar * 0.88);
+    mask *= 1.0 - smoothstep(0.56, 0.71, UV.y);
+   }
    tone = mix(tone, vec3(0.78, 0.76, 0.68), mask);
+  }
+  if (boreal_flanks) {
+   float side = abs(fract(UV.x + 0.5) - 0.5);
+   float flank = smoothstep(0.23, 0.30, side) * (1.0 - smoothstep(0.39, 0.46, side)) *
+    smoothstep(0.32, 0.54, UV.y) * (1.0 - smoothstep(0.84, 0.98, UV.y));
+   tone = mix(tone, vec3(0.55, 0.295, 0.175), flank * 0.90);
   }
   vec2 barb = UV * vec2(102.0, 44.0) * pattern_scale;
   float tuft = fur_grain(vec2(barb.x + sin(barb.y * 0.28), barb.y));

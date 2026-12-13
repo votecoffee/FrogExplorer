@@ -3,13 +3,13 @@ extends RefCounted
 const STRIDER_STROKES := 3
 const STRIDER_FRAMES := STRIDER_STROKES*2
 
-static var swallowtail_texture: ImageTexture
+static var swallowtail_textures: Dictionary[bool, ImageTexture] = {}
 static var strider_texture: ImageTexture
 static var woodland_textures: Dictionary[bool, ImageTexture] = {}
 
-static func swallowtail_wing() -> ImageTexture:
- if swallowtail_texture!=null:
-  return swallowtail_texture
+static func swallowtail_wing(canadian := false) -> ImageTexture:
+ if swallowtail_textures.has(canadian):
+  return swallowtail_textures[canadian]
  const SIZE := 144
  var fore := PackedVector2Array([
   Vector2(.063,.49),Vector2(.19,.30),Vector2(.42,.10),Vector2(.78,.036),
@@ -27,27 +27,31 @@ static func swallowtail_wing() -> ImageTexture:
    var point := (Vector2(x,y)+Vector2.ONE*.5)/SIZE
    var color := Color.TRANSPARENT
    if Geometry2D.is_point_in_polygon(point,hind):
-    color = _paint_wing(point,hind,Vector2(.17,.55),true)
+    color = _paint_wing(point,hind,Vector2(.17,.55),true,canadian)
    if Geometry2D.is_point_in_polygon(point,fore):
-    color = _paint_wing(point,fore,Vector2(.18,.51),false)
+    color = _paint_wing(point,fore,Vector2(.18,.51),false,canadian)
    image.set_pixel(x,y,_wing_scales(color,point))
  image.fix_alpha_edges()
  image.generate_mipmaps()
- swallowtail_texture = ImageTexture.create_from_image(image)
- return swallowtail_texture
+ swallowtail_textures[canadian] = ImageTexture.create_from_image(image)
+ return swallowtail_textures[canadian]
 
-static func _paint_wing(point: Vector2, edge: PackedVector2Array, hinge: Vector2, hind: bool) -> Color:
+static func _paint_wing(point: Vector2, edge: PackedVector2Array, hinge: Vector2, hind: bool, canadian: bool) -> Color:
  var delta := point-hinge
  var border := INF
  for index in edge.size():
   var near := Geometry2D.get_closest_point_to_segment(point,edge[index],edge[(index+1)%edge.size()])
   border = minf(border,point.distance_to(near))
  var golden := Color("#eab43f").lerp(Color("#fff1a0"),smoothstep(.11,.72,delta.length()))
+ if canadian:
+  golden = golden.lerp(Color("#efd986"),.42)
  var angle := delta.angle()
  var vein := absf(sin(angle*13.0))
  golden = golden.darkened(.17*(1.0-smoothstep(.0,.10,vein)))
  var dark := Color("#272427")
- var boundary := .026 if hind else .045
+ var boundary := (.033 if hind else .055) if canadian else (.026 if hind else .045)
+ if hind and canadian and point.x<.23+.33*(point.y-.50):
+  return dark
  if border<boundary:
   var flecks := absf(sin(angle*20.4+point.x*3.2))
   if hind and point.y>.65 and flecks>.72 and border>.009:
@@ -58,7 +62,8 @@ static func _paint_wing(point: Vector2, edge: PackedVector2Array, hinge: Vector2
  if not hind:
   var stripes := absf(sin((point.x+.36*point.y+.081*point.y*point.y)*24.5))
   var taper := 1.0-smoothstep(.24,.53,point.y)
-  if stripes<.19+.32*taper and point.y<.51-point.x*.14:
+  var stripe_width := .31 if canadian else .19
+  if stripes<stripe_width+.32*taper and point.y<.51-point.x*.14:
    return dark
  if hind and Vector2((point.x-.391)*1.3,point.y-.744).length()<.026:
   return Color("#e28a41")

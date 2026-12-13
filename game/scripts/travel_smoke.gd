@@ -441,10 +441,11 @@ func check_expanded_woodland(game) -> void:
   forest_roots.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Detailed forest trees have terrain-following roots clear of player collision")
  var grove := expansion.get_node("MixedForest/TrailsideTrees")
+ var ridge := expansion.get_node("MixedForest/AdirondackRidgeForest")
  var understory := expansion.get_node("NativeUnderstory")
- check(pond.Trees.SPECIES.all(func(species):return grove.has_node(NodePath(species)))
+ check(pond.Trees.SPECIES.all(func(species):return grove.has_node(NodePath(species)) or ridge.has_node(NodePath(species)))
   and pond.Plants.SPECIES.all(func(species):return understory.has_node(NodePath(species))),
-  "The route and lakeshore contain all twelve tree species and sixteen understory species")
+  "The woodland route, lakeshore and ridge contain their tree and understory rosters")
  check_regional_hardwoods(pond,expansion,grove,cover)
  check_understory_variants(pond,understory)
  check_regional_understory(pond,expansion,understory)
@@ -532,7 +533,7 @@ func check_expanded_woodland(game) -> void:
  check_waterfowl_feeding(game,wildlife)
  var visitors := pond.visitors
  check(visitors.herons.size()==2 and visitors.muskrats.size()==3 and visitors.salamanders.size()==3
-  and visitors.swallowtails.size()==4 and visitors.striders.size()==13
+  and visitors.swallowtails.size()==6 and visitors.striders.size()==13
   and visitors.find_children("*","CollisionObject3D",true,false).is_empty(),
   "The woodland adds five ambient wildlife types without blocking frog movement")
  var marsh_ready := true
@@ -2076,7 +2077,9 @@ func run(game):
   check(woodland_plants.find_children("*", "CollisionObject3D", true, false).is_empty(),
    "The understory leaves travel and approach routes clear of collision")
  var wildlife=game.woodland.wildlife
- check(is_instance_valid(wildlife) and wildlife.birds.size()==2 and wildlife.dragonflies.size()==4
+ check(is_instance_valid(wildlife)
+  and wildlife.birds.filter(func(bird: Node3D) -> bool: return not bird.has_meta("boreal_perch")).size()==2
+  and wildlife.dragonflies.size()==4
   and wildlife.swimming_turtle!=null and wildlife.basking_turtle!=null and wildlife.squirrel!=null,
   "The starting pond has birds, dragonflies, turtles and a shoreline squirrel")
  if is_instance_valid(wildlife):
