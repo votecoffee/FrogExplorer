@@ -10,6 +10,8 @@ uniform bool feather_bars = false;
 uniform float feather_bar_strength = 1.0;
 uniform bool mallard_collar = false;
 uniform bool goose_chinstrap = false;
+uniform bool loon_back = false;
+uniform bool loon_collar = false;
 uniform bool perch_bars = false;
 uniform bool shiner_line = false;
 uniform bool painted_turtle_stripes = false;
@@ -167,6 +169,31 @@ void fragment() {
    float cheek = smoothstep(0.17, 0.23, side) * smoothstep(0.28, 0.38, UV.y) *
     (1.0 - smoothstep(0.68, 0.82, UV.y + (0.50 - side) * 0.33));
    tone = mix(tone, vec3(0.72, 0.70, 0.62), cheek);
+  }
+  if (loon_back) {
+   float flank = abs(fract(UV.x + 0.5) - 0.5);
+   vec2 feather = vec2(UV.x * 28.0, UV.y * 16.0);
+   feather.x += 0.38 * mod(floor(feather.y), 2.0) + 0.20 * sin(UV.y * 17.0);
+   vec2 center = abs(fract(feather) - 0.5);
+   float spots = smoothstep(0.14, 0.30, flank);
+   vec2 mark = center * vec2(1.74, 2.1);
+   float spacing = mix(max(mark.x, mark.y), length(mark), spots);
+   spacing *= 1.0 + 0.67 * spots + 0.24 * smoothstep(0.62, 0.89, UV.y);
+   float variation = hair_hash(mod(floor(feather), vec2(28.0, 16.0)));
+   float size = 0.55 + 0.17 * (variation - 0.5);
+   float checkers = 1.0 - smoothstep(size - 0.07, size + min(fwidth(spacing), 0.19), spacing);
+   float mantle = smoothstep(0.14, 0.25, UV.y) * (1.0 - smoothstep(0.82, 0.96, UV.y));
+   mantle *= 1.0 - smoothstep(0.264, 0.318, flank);
+   tone = mix(tone, vec3(0.82, 0.84, 0.79), checkers * mantle * 0.94);
+   float breast = (1.0 - smoothstep(0.155, 0.29, UV.y)) * smoothstep(0.13, 0.27, flank);
+   tone = mix(tone, vec3(0.83, 0.82, 0.77), breast);
+  }
+  if (loon_collar) {
+   float flank = abs(fract(UV.x + 0.5) - 0.5);
+   float panel = smoothstep(0.13, 0.17, flank) * (1.0 - smoothstep(0.37, 0.42, flank));
+   float stripe = 1.0 - smoothstep(0.24, 0.43, abs(fract(flank * 30.0) - 0.5));
+   float collar = smoothstep(0.27, 0.34, UV.y) * (1.0 - smoothstep(0.48, 0.57, UV.y));
+   tone = mix(tone, vec3(0.83, 0.84, 0.78), stripe * collar * panel);
   }
   if (chickadee_cheeks) {
    float side = abs(fract(UV.x + 0.5) - 0.5);

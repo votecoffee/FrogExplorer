@@ -203,6 +203,64 @@ func _woodland() -> void:
   "Two striders patrol at the local surface of separate creek reaches at different elevations")
  _check(squirrel_forages, "The shoreline squirrel can still reach its acorn")
  _bumblebee_forage(map)
+ _coastal_waterfowl(map)
+
+func _coastal_waterfowl(map: WoodlandWorld) -> void:
+ var wildlife := map.lake_wildlife
+ var pair: Array[Dictionary] = []
+ for bird: Dictionary in wildlife.animals:
+  if bird.has("feeding_site"):
+   pair.append(bird)
+ var loon: Dictionary = wildlife.loon
+ _check(pair.size()==2 and not loon.is_empty() and map.field_guide.has_subject("Common loon"),
+  "Barrier Bay has two mallards and an offshore common loon with a Field Guide entry")
+ if loon.is_empty():
+  return
+ var drake_and_hen_stay_afloat := true
+ var fed := {}
+ var diver: Node3D = loon.node
+ var wake: MeshInstance3D = loon.wake
+ var deep_start := Vector3.INF
+ var traveled_submerged := false
+ var resurfaced := false
+ var first_surface := false
+ var loon_stays_offshore := true
+ for step in 450:
+  wildlife._process(.125)
+  for bird: Dictionary in pair:
+   var duck: Node3D = bird.node
+   var level := map.water_level_at(duck.global_position.x,duck.global_position.z)
+   drake_and_hen_stay_afloat = drake_and_hen_stay_afloat and duck.is_visible_in_tree() \
+    and is_finite(level) and absf(duck.global_position.y-level)<.083 and duck.get_meta("habitat_id")==&"ontario_barrier_bay"
+   var patch: Vector2 = bird.feeding_site
+   var at := Vector2(duck.position.x,duck.position.z)
+   var bill: Vector3 = bird.bill.global_position
+   var bill_water := map.water_level_at(bill.x,bill.z)
+   if at.distance_to(patch)<.28 and bird.feeding>.65 and bill.y<bill_water:
+    fed[duck] = true
+  var point := diver.global_position
+  var depth := map.water_depth_at(point)
+  var bed := map.vegetation.surface_at.call(Vector2(diver.position.x+wildlife.position.x,diver.position.z+wildlife.position.z)) as Transform3D
+  loon_stays_offshore = loon_stays_offshore and diver.is_visible_in_tree() and is_finite(depth) \
+   and diver.get_meta("habitat_id")==&"lake_ontario_shore" and point.y>map.to_global(bed.origin).y+.22
+  if depth<.065 and wake.visible:
+   first_surface = true
+   resurfaced = resurfaced or traveled_submerged
+  elif depth>.78 and not wake.visible and first_surface:
+   if not deep_start.is_finite():
+    deep_start = point
+   traveled_submerged = traveled_submerged or Vector2(point.x,point.z).distance_to(Vector2(deep_start.x,deep_start.z))>2.0
+ _check(drake_and_hen_stay_afloat and fed.size()==2,
+  "Both bay mallards stay afloat and dabble at their assigned shoals (%d fed)" % fed.size())
+ _check(loon_stays_offshore and traveled_submerged and resurfaced,
+  "The common loon swims over deep water, travels below the surface and returns with a visible wake")
+ if pair.size()==2:
+  var duck: Node3D = pair[0].node
+  wildlife.track_frogs(PackedVector3Array([duck.global_position+Vector3.RIGHT*.64]))
+  wildlife._process(.125)
+  wildlife.track_frogs(PackedVector3Array())
+  _check(pair[0].retreat.length()>.45 and duck.get_meta("habitat_id")==&"ontario_barrier_bay",
+   "A nearby frog prompts a bay mallard to paddle away within its habitat")
 
 func _regional_landscapes(map: WoodlandWorld) -> void:
  var ridge_path: Array = Landforms.MOUNTAIN_APPROACH+Landforms.RIDGE_PATH.slice(1)

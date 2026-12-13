@@ -1,6 +1,7 @@
 extends "res://scripts/woodland_animal_rig.gd"
 
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
+const Landforms = preload("res://scripts/woodland_landforms.gd")
 const INK := Color("#232628")
 const CREAM := Color("#bbb3a2")
 const SCHOOL_NOTICE := 1.75
@@ -13,6 +14,10 @@ const CRAYFISH_FLIP_RADIUS := .54
 const CRAYFISH_FLIP_RANGE := 1.51
 const CRAYFISH_FLIP_TIME := .96
 const CRAYFISH_FLIP_BED := -.24
+const LOON_HOME := Vector2(150,-33.5)
+const LOON_RADII := Vector2(10.0,4.2)
+const LOON_SURFACE_TIME := 13.0
+const LOON_CYCLE := 37.0
 const RESPONSE := {
  "bird": {"notice":WATERFOWL_NOTICE,"retreat":2.55,"bed_limit":-.14},
  "fish": {"notice":SCHOOL_NOTICE,"retreat":2.80,"bed_limit":-.54},
@@ -21,8 +26,10 @@ const RESPONSE := {
 
 var ground_at: Callable
 var shoreline_at: Callable
+var bay_feeding_sites := PackedVector2Array()
 var elapsed := 0.0
 var animals: Array[Dictionary] = []
+var loon: Dictionary = {}
 var fin_material := StandardMaterial3D.new()
 var wake_mesh: ArrayMesh
 var wake_material := StandardMaterial3D.new()
@@ -52,22 +59,19 @@ func _ready() -> void:
   _fish(index)
  for index in 5:
   _crawdad(index)
+ if not bay_feeding_sites.is_empty():
+  _bay_waterfowl()
  for animal in animals:
   animal.offset = Vector2.ZERO
   animal.extra_beat = 0.0
  _process(0.0)
 
 
-func _bird(goose: bool, index: int) -> void:
+func _bird(goose: bool, index: int) -> Dictionary:
  var actor := bird_model(goose,index)
  var bird: Node3D = actor.node
  var neck: Node3D = actor.neck
- var wake := MeshInstance3D.new()
- wake.name = "Wake"
- wake.mesh = wake_mesh
- wake.material_override = wake_material
- wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- bird.add_child(wake)
+ var wake := _bird_wake(bird)
  actor.merge({"center":Vector2(6,2) if goose else Vector2(-13,3.3),
   "radii":Vector2(10,7) if goose else Vector2(6.5,7.5),
   "rate":.085 if goose else .11,"phase":(-.7-index*.12 if goose else .42-index*.18),
@@ -78,6 +82,101 @@ func _bird(goose: bool, index: int) -> void:
   "signal":Vector2.ZERO,"signal_origin":Vector2.ZERO,"heard":Vector2.ZERO,"heard_until":-INF,
   "spacing":Vector2.ZERO,"watch":0.0})
  animals.append(actor)
+ return actor
+
+
+func _bay_waterfowl() -> void:
+ var origin := Vector2(position.x,position.z)
+ var bay := Landforms.BAY_CENTER-origin
+ for index in bay_feeding_sites.size():
+  var bird := _bird(false,4+index)
+  bird.merge({"center":bay+Vector2(-9,3.5),"radii":Vector2(7.5,5.0),
+   "rate":.075,"phase":1.10-index*.22,"next_feed":5.8+index*3.6,
+   "feed_index":index,"feeding_site":bay_feeding_sites[index]-origin},true)
+ _add_loon()
+
+func _add_loon() -> void:
+ var bird := _new_animal("CommonLoon",0)
+ bird.scale = Vector3.ONE*.83
+ var body := _pivot(bird,Vector3.ZERO)
+ var neck := _pivot(body,Vector3(0,.022,-.258))
+ var head := _pivot(neck,Vector3(0,.177,-.097))
+ var black := Color("#1c2325")
+ var white := Color("#e4e3d8")
+ var plumage := Meshes.material(Meshes.FEATHERS,false,1.36)
+ var mantle := Meshes.material(Meshes.FEATHERS,false,1.36)
+ mantle.set_shader_parameter("loon_back",true)
+ var collar := Meshes.material(Meshes.FEATHERS)
+ collar.set_shader_parameter("loon_collar",true)
+ Meshes.loft(body,[
+  Vector4(-.391,.025,.004,.010),Vector4(-.346,.026,.070,.083),
+  Vector4(-.237,.036,.124,.110),Vector4(-.106,.030,.153,.122),
+  Vector4(.062,.022,.146,.107),Vector4(.212,.017,.116,.077),
+  Vector4(.337,.025,.059,.038),Vector4(.429,.025,.008,.011)
+ ],black,white,mantle,28)
+ Meshes.loft(neck,[
+  Vector4(-.162,.170,.028,.034),Vector4(-.129,.156,.048,.057),
+  Vector4(-.093,.128,.051,.074),Vector4(-.054,.094,.060,.091),
+  Vector4(-.008,.067,.075,.090),Vector4(.056,.029,.077,.057)
+ ],black,Color("#263033"),collar,24)
+ Meshes.loft(head,[
+  Vector4(-.098,.009,.024,.026),Vector4(-.071,.023,.041,.049),
+  Vector4(-.028,.029,.056,.062),Vector4(.028,.024,.054,.058),
+  Vector4(.072,.012,.037,.041),Vector4(.099,.006,.007,.014)
+ ],black,black.darkened(.14),plumage,24)
+ var bill := Color("#373e40")
+ Meshes.loft(head,[
+  Vector4(-.239,-.010,.001,.001),Vector4(-.190,-.004,.010,.008),
+  Vector4(-.132,.004,.021,.020),Vector4(-.085,.005,.029,.027)
+ ],bill,bill.darkened(.28),Meshes.material(Meshes.SKIN),16)
+ var feet: Array[Node3D] = []
+ for side: float in [-1.0,1.0]:
+  var eye := Vector3(side*.048,.046,-.047)
+  _piece(head,Color("#79282d"),eye,Vector3(.017,.020,.020))
+  _piece(head,INK,eye+Vector3(side*.006,.0005,-.0022),Vector3(.010,.011,.011))
+  _piece(head,white,eye+Vector3(side*.011,.0034,-.0044),Vector3.ONE*.0030)
+  var foot := _pivot(body,Vector3(side*.066,-.064,.278))
+  var ankle := Vector3(side*.027,-.026,.056)
+  _link(foot,bill,Vector3.ZERO,ankle,.022)
+  var palm := Forms.start()
+  var toe := ankle+Vector3(side*.046,-.018,.075)
+  var inner := ankle+Vector3(-side*.015,-.013,.080)
+  var outer := ankle+Vector3(side*.071,-.011,.042)
+  Forms.triangle(palm,ankle,inner,toe,bill)
+  Forms.triangle(palm,ankle,toe,outer,bill.lightened(.09))
+  _colored_detail(foot,palm,.64,true)
+  feet.append(foot)
+ loon = {"node":bird,"body":body,"neck":neck,"feet":feet,"wake":_bird_wake(bird)}
+
+func _swim_loon() -> void:
+ var time := elapsed+2.2
+ var phase := fposmod(time,LOON_CYCLE)
+ var underwater_time := LOON_CYCLE-LOON_SURFACE_TIME
+ var submerged := floorf(time/LOON_CYCLE)*underwater_time+maxf(0.0,phase-LOON_SURFACE_TIME)
+ var angle := .068*time+.045*submerged
+ var patrol := LOON_HOME-Vector2(position.x,position.z)
+ var point := patrol+Vector2.from_angle(angle)*LOON_RADII
+ var heading := Vector2(-sin(angle)*LOON_RADII.x,cos(angle)*LOON_RADII.y)
+ var down := smoothstep(LOON_SURFACE_TIME,LOON_SURFACE_TIME+2.8,phase)
+ var up := smoothstep(LOON_CYCLE-5.1,LOON_CYCLE,phase)
+ var dive := down*(1.0-up)
+ var submerged_depth := minf(2.25,-_bed(point)-.47)
+ var y := lerpf(-.028+.007*sin(time*2.2),-submerged_depth,dive)
+ var bird: Node3D = loon.node
+ bird.position = Vector3(point.x,y,point.y)
+ bird.rotation.y = _yaw(heading)
+ loon.body.rotation.x = -.23*sin(down*PI)+.25*sin(up*PI)+.018*sin(time*1.87)
+ var survey := smoothstep(9.7,11.2,phase)*(1.0-down)
+ loon.neck.rotation.x = -.43*dive-.23*survey+.028*sin(time*2.5)*(1.0-dive)
+ loon.neck.rotation.y = .125*sin(time*1.35)*(1.0-dive)
+ for index in 2:
+  var foot: Node3D = loon.feet[index]
+  foot.rotation.x = lerpf(.45,.91,dive)*sin(time*7.1+index*.78*PI)-.27*dive
+  foot.rotation.y = (.22+.13*dive)*(index*2-1)
+ var wake: MeshInstance3D = loon.wake
+ wake.visible = dive<.045
+ wake.position.y = (.012-y)/bird.scale.y
+ wake.scale = Vector3(.89,1.0,.91+.05*sin(time*2.2))
 
 func bird_model(goose: bool, index: int = 0) -> Dictionary:
  var bird := _new_animal("Goose" if goose else "Duck",index)
@@ -388,6 +487,15 @@ func _wake_ribbons() -> ArrayMesh:
     surface.add_vertex(Vector3(side*(.120+.32*t+.033*point.y),0,-.15+.96*t))
  return surface.commit()
 
+func _bird_wake(bird: Node3D) -> MeshInstance3D:
+ var wake := MeshInstance3D.new()
+ wake.name = "Wake"
+ wake.mesh = wake_mesh
+ wake.material_override = wake_material
+ wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ bird.add_child(wake)
+ return wake
+
 func _feeding_ripple(bird: Node3D) -> MeshInstance3D:
  var ring := MeshInstance3D.new()
  ring.name = "FeedingRipple"
@@ -418,15 +526,22 @@ func _feeding_shoal(start: Vector2, depth: float, lean: float) -> Vector2:
 func _start_foraging(animal: Dictionary, start: Vector2, heading: Vector2) -> void:
  var depth := .72 if animal.goose else .60
  var bias: float = (animal.feed_index-1.0)*.065
- var patch := _feeding_shoal(start,depth,bias)
- var inland := -patch.normalized()
- var side := Vector2(-inland.y,inland.x)
+ var patch: Vector2
+ var deep_water: Vector2
+ if animal.has("feeding_site"):
+  patch = animal.feeding_site
+  var bay_center := Landforms.BAY_CENTER-Vector2(position.x,position.z)
+  deep_water = patch.direction_to(bay_center)
+ else:
+  patch = _feeding_shoal(start,depth,bias)
+  deep_water = -patch.normalized()
+ var side := Vector2(-deep_water.y,deep_water.x)
  if heading.dot(side)<0.0:
   side = -side
  var distance := start.distance_to(patch)
- var face := side.lerp(inland,.24).normalized()
+ var face := side.lerp(deep_water,.24).normalized()
  # Keep the last control point inside the shoal while turning along the bank.
- var entrance := patch-side*.94+inland*.28
+ var entrance := patch-side*.94+deep_water*.28
  animal.foraging = {"started":elapsed,"from":start,"out":start+heading.normalized()*minf(distance*.17,2.3),
   "entrance":entrance,"patch":patch,"face":face,"previous":start,
   "travel":clampf(distance/1.58,2.0,15.0),"leave_at":INF}
@@ -514,9 +629,12 @@ func _update_feed_ripple(animal: Dictionary, delta: float) -> void:
 
 func track_frogs(positions: PackedVector3Array) -> void:
  frog_positions.clear()
+ var bay_center := Landforms.BAY_CENTER-Vector2(position.x,position.z)
  for frog in positions:
   var point := to_local(frog)
-  if Vector2(point.x,point.z).length_squared()<38.0*38.0 and point.y>-8.0 and point.y<4.0:
+  var horizontal := Vector2(point.x,point.z)
+  var within_bay := not bay_feeding_sites.is_empty() and horizontal.distance_squared_to(bay_center)<35.0*35.0
+  if (horizontal.length_squared()<38.0*38.0 or within_bay) and point.y>-8.0 and point.y<4.0:
    frog_positions.append(point)
 
 
@@ -869,6 +987,8 @@ func _process(delta: float) -> void:
   node.rotation.y = lerp_angle(node.rotation.y,yaw,1.0-exp(-delta*8.2)) if delta>0.0 else yaw
   if animal.kind=="bird":
    _update_feed_ripple(animal,delta)
+ if not loon.is_empty():
+  _swim_loon()
  _respect_habitats()
 
 

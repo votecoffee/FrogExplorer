@@ -1078,6 +1078,59 @@
         }
       ]
     },
+    "Common loon": {
+      "scientific_name": "Gavia immer",
+      "content": [
+        {
+          "type": "photo",
+          "file": "common-loon-breeding.jpg",
+          "credit": "U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Gavia_immer_1.jpg",
+          "text": "A breeding adult sits low in the water. Its red eye, pointed bill, striped collar and checkered back are visible.",
+          "detail": "breeding plumage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Breeds on quiet freshwater lakes in northern New York and farther north. During spring and fall migration, look for loons along Lake Ontario’s nearshore and offshore waters. In Woodland, watch the open water beyond Barrier Beach."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A large, low-riding waterbird with a long, straight, dagger-shaped bill. Breeding adults have a black head, red eyes, a striped white collar and a black-and-white checkered back. Nonbreeding birds have a pale throat and a mostly gray-brown back."
+        },
+        {
+          "type": "text",
+          "title": "Watch it feed",
+          "text": "A loon can peer underwater before slipping beneath the surface. Its webbed feet are set far back and propel it underwater in pursuit of fish."
+        },
+        {
+          "type": "photo",
+          "file": "common-loon-nonbreeding.jpg",
+          "credit": "Acroterion",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Common_loon_Assateague_VA1.jpg",
+          "text": "A November bird shows the pale throat and plainer back typical of nonbreeding plumage.",
+          "detail": "nonbreeding plumage"
+        },
+        {
+          "type": "link",
+          "title": "Common loon · New York State DEC",
+          "url": "https://dec.ny.gov/nature/animals-fish-plants/common-loon"
+        },
+        {
+          "type": "link",
+          "title": "Common loon identification · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Common_Loon/id"
+        },
+        {
+          "type": "link",
+          "title": "Lake Ontario migration at Hamlin Beach",
+          "url": "https://nybirds.org/Publications/Monograph-HamlinBeachLakewatch2001.pdf#page=23"
+        }
+      ]
+    },
     "Common milkweed": {
       "scientific_name": "Asclepias syriaca",
       "content": [
@@ -2218,7 +2271,7 @@
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Ponds, marshes, rivers, and other wetlands, especially where shallow water is easy to reach."
+          "text": "Ponds, marshes, rivers, and other wetlands, especially where shallow water is easy to reach. In Woodland, look for a pair feeding along the sheltered edge of Barrier Bay."
         },
         {
           "type": "text",
