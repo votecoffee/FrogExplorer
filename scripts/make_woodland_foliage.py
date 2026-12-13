@@ -10,31 +10,32 @@ from random import Random
 
 from PIL import Image, ImageDraw
 
-TILE = 256
+PLATE = 256
+TILE = 512
 SUPERSAMPLE = 3
-# Tile order matches SPECIES in woodland_trees.gd. Balsam fir shares hemlock's
-# spray, so its slot stays empty.
+# Tile order matches SPECIES in woodland_trees.gd.
 SPECIES = ("oak", "pine", "birch", "willow", "maple", "hemlock", "cedar",
-           "sugar_maple", "beech", "hickory", "tulip", "sycamore", None, "cottonwood")
+           "sugar_maple", "beech", "hickory", "tulip", "sycamore", "fir", "cottonwood")
 COLUMNS, ROWS = 4, 4
 
 # Coordinates run from the petiole to the tip, with signed half-width.
 OAK = ((0, 0), (.13, .27), (.25, .51), (.35, .29), (.43, .76),
        (.54, .30), (.63, .76), (.72, .40), (.81, .54), (.91, .34), (1, 0))
-MAPLE = ((0, 0), (.09, .35), (.13, .60), (.27, .78), (.37, 1),
-         (.43, .65), (.54, .52), (.67, .63), (.62, .30), (.78, .28), (1, 0))
+MAPLE = ((0, 0), (.055, .30), (.13, .46), (.18, .36), (.30, .77), (.38, .95),
+         (.40, .68), (.50, .59), (.49, .25), (.66, .36), (.78, .23), (1, 0))
 BIRCH = ((0, 0), (.08, .31), (.17, .52), (.25, .65), (.33, .68),
          (.46, .54), (.61, .42), (.78, .25), (1, 0))
 WILLOW = ((0, 0), (.11, .56), (.23, .84), (.36, 1), (.48, .89),
           (.65, .66), (.81, .36), (1, 0))
-SUGAR_MAPLE = ((0, 0), (.10, .28), (.19, .62), (.29, .73), (.28, .44), (.36, .39),
-               (.48, .68), (.57, 1), (.56, .60), (.60, .30), (.74, .42), (.80, .34), (1, 0))
+SUGAR_MAPLE = ((0, 0), (.065, .26), (.17, .61), (.27, .77), (.28, .50), (.32, .47),
+               (.41, .62), (.51, .98), (.54, .81), (.54, .57), (.58, .36),
+               (.62, .29), (.68, .34), (.81, .38), (.84, .23), (1, 0))
 BEECH = ((0, 0), (.09, .36), (.21, .68), (.37, .87), (.52, .82),
          (.67, .64), (.80, .41), (.91, .18), (1, 0))
 HICKORY = ((0, 0), (.11, .24), (.28, .62), (.44, .91), (.56, .95),
            (.69, .72), (.82, .46), (.93, .20), (1, 0))
-TULIP = ((0, 0), (.10, .34), (.25, .68), (.40, .95), (.46, .67),
-         (.56, .66), (.76, .83), (.91, .78), (.87, .47), (.79, .24), (.74, 0))
+TULIP = ((0, 0), (.10, .34), (.25, .68), (.40, .95), (.47, .66), (.53, .62),
+         (.70, .77), (.97, .74), (.95, .52), (.87, .30), (.78, 0))
 SYCAMORE = ((0, 0), (.04, .31), (.13, .64), (.14, .89), (.29, .75), (.36, 1),
             (.48, .70), (.53, .46), (.64, .48), (.82, .34), (.78, .24), (1, 0))
 COTTONWOOD = ((0, 0), (.045, .38), (.10, .74), (.16, .91), (.24, .95),
@@ -45,13 +46,15 @@ LEAF_OUTLINES = {
     "tulip": TULIP, "sycamore": SYCAMORE, "cottonwood": COTTONWOOD,
 }
 LEAF_DIMENSIONS = {
-    "oak": (24, 13), "maple": (25, 15), "birch": (22, 13), "willow": (35, 4.4),
-    "sugar_maple": (24, 16), "beech": (24, 10.5), "hickory": (32, 4.8),
-    "tulip": (26, 15), "sycamore": (28, 18), "cottonwood": (24, 14.1),
+    "oak": (31, 13), "maple": (27, 15), "birch": (20, 10.3), "willow": (30, 3.5),
+    "sugar_maple": (29, 17), "beech": (25, 9.8), "hickory": (36, 5.1),
+    "tulip": (28, 16), "sycamore": (32, 19), "cottonwood": (23, 14.1),
 }
+PETIOLES = {"maple": .38, "sugar_maple": .39, "tulip": .38, "sycamore": .27, "cottonwood": .51}
 
 
 def gray(value):
+    value = int(max(0, min(255, value)))
     return (value, value, value, 255)
 
 
@@ -75,10 +78,11 @@ def leaf_outline(species):
                     for a, b, c in zip(before, joint, after)
                 ))
         return rounded + [points[-1]]
-    if species in ("birch", "beech", "hickory", "cottonwood"):
+    if species in ("birch", "beech", "hickory", "cottonwood", "willow"):
         # The coarse cottonwood teeth stand out against its triangular blade.
         points = LEAF_OUTLINES[species]
-        tooth, notch = {"birch": (.095, .035), "cottonwood": (.080, .039)}.get(species, (.065, .024))
+        tooth, notch = {"birch": (.095, .035), "cottonwood": (.075, .040),
+                        "willow": (.053, .023)}.get(species, (.063, .024))
         serrated = [points[0]]
         for (a, width_a), (b, width_b) in zip(points, points[1:]):
             span = b - a
@@ -87,6 +91,13 @@ def leaf_outline(species):
                              (a + .71 * span, width - notch),
                              (b, width_b)))
         return serrated
+    if species == "maple":
+        points = MAPLE
+        toothed = [points[0]]
+        for (a, width_a), (b, width_b) in zip(points, points[1:]):
+            toothed.append((a + (b - a) * .48, (width_a + width_b) * .5 + .074))
+            toothed.append((b, width_b))
+        return toothed
     return LEAF_OUTLINES[species]
 
 
@@ -96,31 +107,36 @@ OUTLINES = {species: leaf_outline(species) for species in LEAF_OUTLINES}
 def broad_leaf(draw, species, joint, angle, length, width, rng):
     origin_x, origin_y = joint
     dx, dy = cos(angle), sin(angle)
-    stem = length * (.49 if species == "cottonwood" else .13)
+    stem = length * PETIOLES.get(species, .15)
 
     def at(t, side=0):
         along = stem + length * t
         across = width * (side + .11 * sin(pi * t))
         return origin_x + dx * along - dy * across, origin_y + dy * along + dx * across
 
-    tone = rng.randint(167, 239)
-    line(draw, [joint, at(.16)], tone - 49, 1.0)
+    tone = rng.randint(146, 225)
+    line(draw, [joint, at(0)], tone - 36, .63)
+    shading = rng.uniform(.83, 1.11)
     for side in (-1, 1):
         half = [at(t, w * side) for t, w in OUTLINES[species]]
-        draw.polygon(pixels(half + [at(.52), at(0)]), fill=gray(tone + side * 10))
-        if species == "willow":
-            continue
-        if species in ("sugar_maple", "sycamore", "tulip"):
-            # Palmately veined leaves have major veins rising from the petiole.
-            line(draw, [at(.07), at(.35, side * .45), at(.48, side * .58)], tone + 12, .50)
+        base_tone = tone * (shading if side == 1 else .93)
+        draw.polygon(pixels(half + [at(.52), at(0)]), fill=gray(base_tone * .92))
+        mid = at(.43, side * (.055 if species == "willow" else .13))
+        for blade in range(len(half) - 1):
+            t = (.5 + blade) / len(half)
+            brightness = base_tone * (1.02 + .09 * sin(t * pi) + .050 * sin(t * 18) + rng.uniform(-.034, .034))
+            draw.polygon(pixels([mid, half[blade], half[blade + 1]]), fill=gray(brightness))
+        if species in ("maple", "sugar_maple", "sycamore", "tulip"):
+            line(draw, [at(.02), at(.23, side * .40), at(.46, side * .72)], base_tone + 24, .46)
+            line(draw, [at(.04), at(.18, side * .40), at(.26, side * .53)], base_tone + 14, .29)
             continue
         if species == "cottonwood":
-            line(draw, [at(0), at(.16, side * .48), at(.23, side * .78)], tone + 13, .51)
-        veins = (.17, .28, .40, .51, .62, .71) if species == "beech" else (.19, .35, .50, .66)
+            line(draw, [at(0), at(.16, side * .48), at(.23, side * .78)], base_tone + 24, .42)
+        veins = (.16, .26, .37, .48, .58, .68, .76) if species in ("beech", "birch") else (.21, .36, .50, .65)
         for t in veins:
-            line(draw, [at(t), at(t + (.12 if species == "beech" else .13), side * .34)], tone + 11, .36)
-    end = .73 if species == "tulip" else .93
-    line(draw, [at(0), at(.48), at(end)], tone + 13, .60)
+            line(draw, [at(t), at(t + .063, side * .21), at(t + .12, side * .33)], base_tone + 19, .30)
+    end = .76 if species == "tulip" else .93
+    line(draw, [at(0), at(.43), at(end)], tone + 15, .49)
 
 
 def hickory_leaf(draw, joint, angle, length, width, rng):
@@ -143,18 +159,22 @@ def broad_spray(draw, species, rng):
     forks = [(28, -1, 1.03, 62), (54, 1, .88, 74), (80, -1, .81, 80),
              (107, 1, .75, 78), (136, -1, .61, 72), (162, 1, .53, 55), (182, -1, .50, 44)]
     leaves = []
+    opposite = species in ("maple", "sugar_maple")
     for i, (x, side, angle, length) in enumerate(forks):
         angle *= side
         y = 135 - x * .035
         tip = (x + cos(angle) * length, y + sin(angle) * length)
         elbow = (x * .53 + tip[0] * .47, y * .44 + tip[1] * .56 + 3 * side)
         line(draw, [(x, y), elbow, tip], 139 + i * 4, 2.3 - i * .20)
-        for row in range(6 if species == "willow" else 5):
-            t = .20 + .74 * row / (5 if species == "willow" else 4)
+        nodes = 6 if species == "willow" else (3 if opposite else 4)
+        for row in range(nodes):
+            t = .19 + .72 * row / (nodes - 1)
             joint = (x + (tip[0] - x) * t, y + (tip[1] - y) * t + sin(pi * t) * 4 * side)
-            turn = angle + (-1 if row % 2 else 1) * rng.uniform(.43, 1.05)
-            scale = rng.uniform(.84, 1.23) * (1.05 - t * .27)
-            leaves.append((joint, turn, leaf_size[0] * scale, leaf_size[1] * scale))
+            directions = (-1, 1) if opposite else ((-1 if row % 2 else 1),)
+            for direction in directions:
+                turn = angle + direction * rng.uniform(.49, 1.13)
+                scale = rng.uniform(.79, 1.17) * (1.08 - t * .29)
+                leaves.append((joint, turn, leaf_size[0] * scale, leaf_size[1] * scale * rng.uniform(.82, 1.06)))
         leaves.append((tip, angle, leaf_size[0] * .72, leaf_size[1] * .68))
     line(draw, [(16, 136), (92, 132), (152, 130), (225, 117)], 151, 2.9)
     for x in (55, 99, 151, 190, 213):
@@ -166,59 +186,105 @@ def broad_spray(draw, species, rng):
             broad_leaf(draw, species, joint, angle, length, width, rng)
 
 
-def conifer_spray(draw, species, rng):
-    # Pine fascicles flare around the shoot. Hemlock lies in one plane.
-    # Cedar branches divide repeatedly into flat fans of overlapping scales.
-    line(draw, [(16, 136), (94, 133), (168, 118), (222, 114)], 150, 3.7)
-    for index in range(11):
-        x = 31 + index * 15.5
-        y = 139 - x * .11
+def needle(draw, joint, angle, reach, width, curve, tone, blunt=False):
+    dx, dy = cos(angle), sin(angle)
+
+    def point(t, cross=0):
+        offset = width * cross + curve * t * t
+        return joint[0] + dx * reach * t - dy * offset, joint[1] + dy * reach * t + dx * offset
+
+    end = .34 if blunt else 0
+    edge = [point(0), point(.22, .74), point(.65, 1), point(.94, end),
+            point(1), point(.93, -end), point(.65, -.73), point(.22, -.53)]
+    draw.polygon(pixels(edge), fill=gray(tone))
+    line(draw, [point(.10), point(.44, .16), point(.81, .14)], tone + 23, .34)
+
+
+def cedar_scales(draw, start, angle, length, size, tone):
+    dx, dy = cos(angle), sin(angle)
+    end = (start[0] + dx * length, start[1] + dy * length)
+    line(draw, [start, end], tone - 29, size * 1.42)
+    scales = max(5, round(length / 2.3))
+    for row in range(1, scales):
+        stride = row / scales
+        joint = (start[0] + dx * stride * length, start[1] + dy * stride * length)
+        for side in (-1, 1):
+            needle(draw, joint, angle + side * .30, size * (5.6 - stride),
+                   size * (1.18 - .37 * stride), 0, tone + side * 10, True)
+
+
+def cedar_spray(draw, rng):
+    # The branchlets are flat fans covered in paired, overlapping scales.
+    line(draw, [(15, 135), (109, 130), (174, 121), (225, 113)], 140, 2.9)
+    for index in range(10):
+        x = 31 + index * 16.2
+        y = 136 - index * 2.17
         side = -1 if index % 2 == 0 else 1
-        angle = side * rng.uniform(.64, 1.15)
-        reach = (68 - index * 3.0) * rng.uniform(.86, 1.10)
+        angle = side * rng.uniform(.72, 1.17)
+        reach = (78 - index * 4.3) * rng.uniform(.83, 1.12)
+        cedar_scales(draw, (x, y), angle, reach, 1.14, rng.randint(149, 186))
+        for row in range(8):
+            t = .20 + row * .092
+            start = (x + cos(angle) * t * reach, y + sin(angle) * t * reach)
+            direction = -1 if row % 2 else 1
+            tilt = angle + direction * rng.uniform(.40, .72)
+            length = (17.3 - 9.5 * t) * rng.uniform(.88, 1.14)
+            cedar_scales(draw, start, tilt, length, .92, rng.randint(165, 210))
+            split = (start[0] + .55 * cos(tilt) * length, start[1] + .55 * sin(tilt) * length)
+            cedar_scales(draw, split, tilt - direction * .52, length * .63, .70, rng.randint(171, 211))
+
+
+def conifer_spray(draw, species, rng):
+    if species == "cedar":
+        cedar_spray(draw, rng)
+        return
+    line(draw, [(15, 136), (92, 133), (166, 118), (220, 113)], 147, 3.0)
+    for index in range(11):
+        x = 29 + index * 16.0
+        y = 139 - x * .107
+        side = -1 if index % 2 == 0 else 1
+        angle = side * rng.uniform(.63, 1.18)
+        reach = (69 - index * 3.1) * rng.uniform(.83, 1.14)
 
         def at(t, offset=0):
             return x + cos(angle) * t * reach - sin(angle) * offset, y + sin(angle) * t * reach + cos(angle) * offset
 
-        line(draw, [at(0), at(.64, side * 3), at(1)], 157, 2.0 - .08 * index)
+        line(draw, [at(0), at(.56, side * 3), at(1)], 151, 2.0 - .08 * index)
         for row in range(11):
-            t = .14 + row * .081
-            at_x, at_y = at(t, side * 3 * sin(t * pi))
-            joint = at_x, at_y
-            if species == "pine" and row % 2:
-                continue
-            count = 5 if species == "pine" else 2
-            for needle in range(count):
-                if species == "pine":
-                    tilt = angle + (needle - 2) * .53 + rng.uniform(-.15, .15)
-                    length, width = rng.uniform(16, 27) * (.96 - index * .022), rng.uniform(1.2, 2.0)
-                else:
-                    tilt = angle + (1 if needle else -1) * rng.uniform(.63, 1.07)
-                    length = rng.uniform(8, 14) * (1.1 - .34 * t)
-                    width = 3.0 if species == "cedar" else 1.4
-                dx, dy = cos(tilt) * length, sin(tilt) * length
-                bx, by = -sin(tilt) * width, cos(tilt) * width
-                tip = (at_x + dx, at_y + dy)
-                shoulder = (at_x + .44 * dx, at_y + .44 * dy)
-                points = [joint, (shoulder[0] + bx, shoulder[1] + by), tip,
-                          (shoulder[0] - bx, shoulder[1] - by)]
-                tone = rng.randint(154, 235)
-                draw.polygon(pixels(points), fill=gray(tone))
-                if species == "cedar":
-                    line(draw, [joint, shoulder, tip], min(253, tone + 18), .55)
-                    if row % 2 == 0:
-                        # The tips of the scale-covered side fingers overlap.
-                        for offset in (-1, 1):
-                            fork = shoulder[0] + .62 * dx + bx * offset, shoulder[1] + .62 * dy + by * offset
-                            line(draw, [joint, shoulder, fork], tone, 1.9)
+            t = .12 + row * .083
+            joint = at(t, side * 3 * sin(t * pi))
+            if species == "pine":
+                if row % 2:
+                    continue
+                # Five slender needles reach from the same fascicle.
+                for finger in range(5):
+                    tilt = angle + (finger - 2) * .42 + rng.uniform(-.12, .12)
+                    needle(draw, joint, tilt, rng.uniform(20, 34) * (1 - .26 * t),
+                           rng.uniform(.52, .82), rng.uniform(-2.5, 2.5), rng.randint(153, 217))
+            elif species == "hemlock":
+                # Two low ranks, with individual narrow, flat needles.
+                direction = -1 if row % 2 else 1
+                for lateral in (-1, 1):
+                    joint = at(t + direction * lateral * .018, side * 3 * sin(t * pi))
+                    tilt = angle + lateral * rng.uniform(.89, 1.38)
+                    needle(draw, joint, tilt, rng.uniform(8, 13) * (1 - .29 * t),
+                           rng.uniform(.68, .98), rng.uniform(-.7, .7), rng.randint(147, 212), True)
+            else:
+                # Fir carries longer, broad, blunt needles. Upper needles
+                # turn forward over the twig between the two swept ranks.
+                for lateral in (-1, 1):
+                    tilt = angle + lateral * rng.uniform(.53, 1.16)
+                    needle(draw, joint, tilt, rng.uniform(12, 19) * (1 - .30 * t),
+                           rng.uniform(.78, 1.26), lateral * -.70, rng.randint(144, 203), True)
+                if row % 2 == 0:
+                    needle(draw, joint, angle + side * .21, rng.uniform(10, 15),
+                           1.04, side * .39, rng.randint(167, 221), True)
 
 
 def main():
     atlas = Image.new("RGBA", (COLUMNS * TILE, ROWS * TILE))
     for index, species in enumerate(SPECIES):
-        if species is None:
-            continue
-        plate = Image.new("RGBA", (TILE * SUPERSAMPLE,) * 2)
+        plate = Image.new("RGBA", (PLATE * SUPERSAMPLE,) * 2)
         draw = ImageDraw.Draw(plate)
         rng = Random(7813 + 79 * index)
         if species in LEAF_OUTLINES:
@@ -226,8 +292,9 @@ def main():
         else:
             conifer_spray(draw, species, rng)
         # Keep the outer texels empty so neighboring alpha masks stay separate.
-        tile = plate.resize((TILE - 16, TILE - 16), Image.Resampling.LANCZOS)
-        atlas.paste(tile, (TILE * (index % COLUMNS) + 8, TILE * (index // COLUMNS) + 8))
+        margin = TILE // 32
+        tile = plate.resize((TILE - 2 * margin,) * 2, Image.Resampling.LANCZOS)
+        atlas.paste(tile, (TILE * (index % COLUMNS) + margin, TILE * (index // COLUMNS) + margin))
     root = Path(__file__).resolve().parents[1]
     atlas.save(root / "game/assets/woodland/branch_sprays.png", optimize=True)
 

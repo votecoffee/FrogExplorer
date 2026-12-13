@@ -44,6 +44,31 @@ const BARK_STRUCTURE := {
  SYCAMORE:Vector4(8,3.7,.29,.72), FIR:Vector4(6,5.5,.16,.85), COTTONWOOD:Vector4(12,1.55,.59,.45)
 }
 const SPECIAL_BARK := {BEECH:1,HICKORY:2,SYCAMORE:3,COTTONWOOD:4}
+const BARK_PHOTOS := {
+ OAK:preload("res://assets/woodland/tree_bark/white-oak.png"),
+ PINE:preload("res://assets/woodland/tree_bark/eastern-white-pine.png"),
+ BIRCH:preload("res://assets/woodland/tree_bark/paper-birch.png"),
+ WILLOW:preload("res://assets/woodland/tree_bark/black-willow.png"),
+ MAPLE:preload("res://assets/woodland/tree_bark/red-maple.png"),
+ HEMLOCK:preload("res://assets/woodland/tree_bark/eastern-hemlock.png"),
+ CEDAR:preload("res://assets/woodland/tree_bark/northern-white-cedar.png"),
+ SUGAR_MAPLE:preload("res://assets/woodland/tree_bark/sugar-maple.png"),
+ BEECH:preload("res://assets/woodland/tree_bark/american-beech.png"),
+ HICKORY:preload("res://assets/woodland/tree_bark/shagbark-hickory.png"),
+ TULIP:preload("res://assets/woodland/tree_bark/tulip-tree.png"),
+ SYCAMORE:preload("res://assets/woodland/tree_bark/american-sycamore.png"),
+ FIR:preload("res://assets/woodland/tree_bark/balsam-fir.png"),
+ COTTONWOOD:preload("res://assets/woodland/tree_bark/eastern-cottonwood.png")
+}
+# Texture repeats around the bark, repeats per metre up the trunk, and relief.
+const BARK_PHOTO_SCALE := {
+ OAK:Vector3(2,1.40,.92),PINE:Vector3(2,.96,.79),BIRCH:Vector3(2,1.10,.36),
+ WILLOW:Vector3(2,.71,1.12),MAPLE:Vector3(2,1.03,.76),HEMLOCK:Vector3(2,1.07,.91),
+ CEDAR:Vector3(2,.69,.84),SUGAR_MAPLE:Vector3(2,.88,.76),BEECH:Vector3(1,.98,.22),
+ HICKORY:Vector3(2,.65,1.06),TULIP:Vector3(2,.92,.89),SYCAMORE:Vector3(2,.92,.48),
+ FIR:Vector3(1,1.46,.37),COTTONWOOD:Vector3(2,.52,1.02)
+}
+static var _bark_mipmaps: Dictionary[StringName, Texture2D] = {}
 # Lateral reach, collar height, and how quickly the tips dive into the soil.
 const ROOT_PROFILES := {
  OAK:Vector3(1.0,1.12,1.0), PINE:Vector3(.86,.78,1.21), BIRCH:Vector3(.78,.66,1.16),
@@ -80,10 +105,13 @@ const HARDWOOD_GROWTH := {
 
 static func bark_material(species: StringName, albedo: Texture2D, normal: Texture2D,
  moss: Texture2D = null, along_tubes: bool = false) -> Material:
+ var scan := _bark_photo(species)
+ var scale: Vector3 = BARK_PHOTO_SCALE[species]
  if species==BIRCH:
   var birch := ShaderMaterial.new()
   birch.shader = BIRCH_SHADER
   birch.set_shader_parameter("tube_uv",along_tubes)
+  birch.set_shader_parameter("bark_photo",scan)
   return birch
  if albedo and normal and moss:
   var detail := ShaderMaterial.new()
@@ -92,20 +120,34 @@ static func bark_material(species: StringName, albedo: Texture2D, normal: Textur
   detail.set_shader_parameter("bark_normal",normal)
   detail.set_shader_parameter("moss_color",moss)
   detail.set_shader_parameter("hardwood_bark",SPECIAL_BARK.get(species,0))
+  detail.set_shader_parameter("bark_photo",scan)
+  detail.set_shader_parameter("bark_photo_scale",scale)
+  detail.set_shader_parameter("use_bark_photo",true)
   var tint: Color = BARK_TONES[species].lightened(.15)
   detail.set_shader_parameter("bark_tint",Vector3(tint.r,tint.g,tint.b))
   detail.set_shader_parameter("bark_profile",BARK_STRUCTURE[species])
   detail.set_shader_parameter("tube_uv",along_tubes)
   return detail
  var bark := StandardMaterial3D.new()
- bark.albedo_color = BARK_TONES[species]
- bark.albedo_texture = albedo
+ bark.albedo_texture = scan
+ bark.uv1_scale = Vector3(scale.x,scale.y,1)
  bark.normal_enabled = normal!=null
  bark.normal_texture = normal
- bark.normal_scale = .72
+ bark.normal_scale = .34
  bark.vertex_color_use_as_albedo = true
  bark.roughness = .93
  return bark
+
+static func _bark_photo(species: StringName) -> Texture2D:
+ if not _bark_mipmaps.has(species):
+  var raw: Texture2D = BARK_PHOTOS[species]
+  var image := raw.get_image()
+  if image and not image.is_empty() and not image.has_mipmaps():
+   if not image.is_compressed() or image.decompress()==OK:
+    image.generate_mipmaps()
+    raw = ImageTexture.create_from_image(image)
+  _bark_mipmaps[species] = raw
+ return _bark_mipmaps[species]
 
 static func prototype(species: StringName, bark: Material, foliage: Material, detailed: bool) -> ArrayMesh:
  var wood := Forms.start()
@@ -419,12 +461,12 @@ static func leaf_bough(surface: SurfaceTool, center: Vector3, size: Vector3,
   tone = tone.lerp(Color("#b56e27") if rng.randf()<.68 else Color("#7f853a"),rng.randf_range(.22,.71))
  elif species==BEECH or species==HICKORY:
   tone = tone.lerp(Color("#a48c35"),rng.randf_range(.0,.48))
- var tile := SPECIES.find(HEMLOCK if species==FIR else species)
+ var tile := SPECIES.find(species)
  var phase := rng.randf()*TAU
  var conifer := species in CONIFERS
  var spread_width := maxf(size.x,size.z)
  var card_length := spread_width-.34*maxf(0.0,spread_width-1.0)
- var count := (15 if conifer else 18) if detailed else (7 if conifer else 8)
+ var count := (18 if conifer else 21) if detailed else (8 if conifer else 9)
  if detailed:
   count += ceili(10.0*maxf(0.0,spread_width-1.0))
  var bias := heading.normalized()*.64
@@ -436,8 +478,8 @@ static func leaf_bough(surface: SurfaceTool, center: Vector3, size: Vector3,
   var reach := rng.randf_range(.58,.91)
   var spread := center+radial*size*reach
   var direction := (Vector3(radial.x,radial.y*(.40 if conifer else .68),radial.z)+bias).normalized()
-  var length := card_length*rng.randf_range(.93,1.38)
-  var width := length*rng.randf_range(.39,.58)
+  var length := card_length*rng.randf_range(.78,1.22)
+  var width := length*rng.randf_range(.38,.60)
   var reference := Vector3.UP if absf(direction.y)<.94 else Vector3.RIGHT
   var side := direction.cross(reference).normalized()
   var roll := rng.randf_range(-.52,.52) if conifer else rng.randf_range(-1.35,1.35)

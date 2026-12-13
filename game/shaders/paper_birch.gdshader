@@ -1,6 +1,7 @@
 shader_type spatial;
 uniform bool tube_uv = false;
 uniform float root_bark = 0.0;
+uniform sampler2D bark_photo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 instance uniform float trunk_height = 4.0;
 varying vec3 birch_point;
 varying flat float bark_phase;
@@ -50,6 +51,9 @@ void fragment() {
  paper += vec3(0.052, 0.043, 0.032) * lip;
  paper = mix(paper, vec3(0.14, 0.112, 0.086), gap * 0.82);
  vec3 basal = mix(vec3(0.17, 0.15, 0.13), vec3(0.35, 0.32, 0.28), smoothstep(-0.65, 0.74, vein));
+ vec4 photo = texture(bark_photo, vec2(around * 2.0, lengthwise * 1.10 + bark_phase));
+ paper = mix(paper, photo.rgb, 0.44 * (1.0 - max(gap, peel)));
+ basal *= 0.80 + 0.36 * photo.a;
  ALBEDO = mix(paper, basal * (0.94 + 0.11 * grain), old_bark);
  NORMAL_MAP = vec3(0.5 + gap * 0.042 + old_bark * vein * 0.16, 0.5 + lip * 0.15 - old_bark * 0.08, 1.0);
  NORMAL_MAP_DEPTH = 0.38;

@@ -3,6 +3,9 @@ shader_type spatial;
 uniform sampler2D bark_color : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D bark_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D moss_color : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D bark_photo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 bark_photo_scale = vec3(2.0, 1.0, 1.0);
+uniform bool use_bark_photo = false;
 uniform vec3 bark_tint = vec3(0.62, 0.55, 0.46);
 // Columns per material repeat, plates per meter, relief, and broken seams.
 uniform vec4 bark_profile = vec4(9.0, 1.8, 0.46, 0.55);
@@ -22,11 +25,13 @@ instance uniform float wood_decay : hint_range(0.0, 1.0) = 0.0;
 varying vec3 wood_position;
 varying float cap_face;
 varying float upward;
+varying flat float photo_phase;
 
 void vertex() {
  wood_position = VERTEX;
  cap_face = abs(NORMAL.y);
  upward = normalize(MODEL_NORMAL_MATRIX * NORMAL).y;
+ photo_phase = fract(dot(MODEL_MATRIX[3].xz, vec2(0.124, 0.317)));
 }
 
 vec3 end_grain(vec2 face) {
@@ -188,6 +193,31 @@ void fragment() {
    grain_normal = old_bark * vec2(-sign(fract(ribs) - 0.5) * furrow * 0.18, crack * 0.08);
    grain_depth = mix(0.16, 0.78, old_bark);
   }
+  // The photo tile wraps around the trunk. Sample its relief in the same frame
+  // so the dark cracks in the image agree with the direction of the lighting.
+  float repeats = tube_uv ? bark_photo_scale.x : max(1.0, round(turns * bark_photo_scale.x * 0.5));
+  vec2 photo_uv = vec2(UV.x * repeats, region_height * bark_photo_scale.y) + vec2(photo_phase, photo_phase * 0.71);
+  if (tube_uv) {
+   photo_uv.y = UV.y * bark_photo_scale.y + photo_phase * 0.71;
+  }
+  photo_uv += 0.105 * vec2(sin(photo_uv.y * 1.91 + UV.x * TAU),
+   sin(UV.x * TAU * 2.0 - photo_uv.y * 0.64));
+  vec4 photo = texture(bark_photo, photo_uv);
+  float photo_weight = use_bark_photo ? 0.91 * (1.0 - stripped) : 0.0;
+  if (hardwood_bark == 1) {
+   photo_weight *= 0.62;
+  } else if (hardwood_bark == 3) {
+   photo_weight *= mix(0.33, 0.72, smoothstep(0.48, 3.6, region_height));
+  } else if (hardwood_bark == 4) {
+   photo_weight *= cottonwood_sapling ? 0.10 : mix(0.18, 1.0, 1.0 - smoothstep(3.2, 7.6, region_height));
+  }
+  bark = mix(bark, photo.rgb, photo_weight);
+  vec2 texel = 1.0 / vec2(textureSize(bark_photo, 0));
+  float height_u = texture(bark_photo, photo_uv + vec2(texel.x, 0.0)).a - photo.a;
+  float height_v = texture(bark_photo, photo_uv + vec2(0.0, texel.y)).a - photo.a;
+  grain_depth *= 1.0 - 0.69 * photo_weight;
+  grain_normal = mix(grain_normal, clamp(vec2(-height_u, height_v) * 2.45 * bark_photo_scale.z,
+   vec2(-0.24), vec2(0.24)), photo_weight);
   float near_ground = 1.0 - smoothstep(0.12, 0.82, root_height);
   float top_cover = 0.22 + 0.78 * smoothstep(-0.22, 0.66, upward);
   float cover = clamp(dot(moss_profile, vec2(near_ground, top_cover)) + tube_moss * top_cover, 0.0, 1.0);

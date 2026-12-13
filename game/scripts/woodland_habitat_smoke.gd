@@ -215,6 +215,41 @@ func _woodland() -> void:
  _backshore_meadow(map)
  _quiet_shore_plover(map)
  _dune_cottonwoods(map)
+ _tree_surfaces(map)
+
+func _tree_surfaces(map: WoodlandWorld) -> void:
+ var atlas: Texture2D = map.canopy_material.get_shader_parameter("crown_leaves")
+ var image := atlas.get_image()
+ var grid := Trees.CROWN_ATLAS_GRID
+ var tile_size := Vector2i(image.get_size())/grid
+ var sprays := {}
+ var bark_surfaces := {}
+ var height_fields_ok := true
+ for index in Trees.SPECIES.size():
+  var species: StringName = Trees.SPECIES[index]
+  var tile := Vector2i(index%grid.x,floori(float(index)/grid.x))*tile_size
+  var foliage := image.get_region(Rect2i(tile,tile_size))
+  if foliage.get_used_rect().has_area():
+   sprays[hash(foliage.get_data())] = true
+  var bark: Texture2D = Trees.BARK_PHOTOS[species]
+  var surface := bark.get_image()
+  bark_surfaces[hash(surface.get_data())] = true
+  height_fields_ok = height_fields_ok and surface.get_format()==Image.FORMAT_RGBA8
+  height_fields_ok = height_fields_ok and surface.get_pixel(90,90).a>0.0 and surface.get_pixel(90,90).a<1.0
+ _check(image.get_width()==2048 and sprays.size()==Trees.SPECIES.size(),
+  "All fourteen tree species have their own populated foliage tile, including balsam fir")
+ _check(height_fields_ok and bark_surfaces.size()==Trees.SPECIES.size(),
+  "All fourteen tree species have distinct photographed bark color and relief")
+ var grove := map.get_node("WoodlandExpansion/MixedForest/TrailsideTrees")
+ var oak := grove.get_node("WhiteOak") as MultiMeshInstance3D
+ var birch := grove.get_node("PaperBirch") as MultiMeshInstance3D
+ var oak_bark := oak.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+ var birch_bark := birch.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+ var oak_photo: Texture2D = oak_bark.get_shader_parameter("bark_photo")
+ var birch_photo: Texture2D = birch_bark.get_shader_parameter("bark_photo")
+ _check(oak_bark.get_shader_parameter("use_bark_photo")==true and oak_photo!=birch_photo
+  and oak_photo!=null and birch_photo!=null and birch_bark.shader==Trees.BIRCH_SHADER,
+  "The live trees use species bark photos and retain the peeling birch treatment")
 
 func _dune_cottonwoods(map: WoodlandWorld) -> void:
  var grove := map.get_node("WoodlandExpansion/MixedForest/TrailsideTrees")
