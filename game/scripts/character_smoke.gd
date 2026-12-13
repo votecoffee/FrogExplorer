@@ -762,6 +762,7 @@ func check_retriever(pilot: FrogPilot) -> void:
  check(holds_foot,"A retriever paw holds its world position while the body moves through stance")
  check(blades_counter_rotate,"The shoulder blades glide in opposite directions during the stride")
  check_retriever_footfalls(dog)
+ check_retriever_transfer()
  pilot.reset_position()
  await wait(.23)
  key(KEY_V);key(KEY_V,false)
@@ -906,6 +907,55 @@ func check_retriever_bound(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) 
  key(KEY_W,false)
  check(running_launch_speed>standing_launch_speed+.26,
   "A running retriever carries its approach speed into takeoff")
+
+func check_retriever_transfer() -> void:
+ var dog := FrogPilot.Wildlife.Retriever.new()
+ root.add_child(dog)
+ dog.build_model()
+ var skeleton := dog.limb_skeleton
+ var floor_probe := func(point: Vector3, _scale: float) -> Dictionary:
+  return {"position":point.slide(Vector3.UP),"normal":Vector3.UP}
+ var knee_clearance := INF
+ var supports := 4
+ var largest_step := 0.
+ var level := true
+ for speed in [.25,.73]:
+  dog.release_footholds()
+  dog.position = Vector3.ZERO
+  dog.idle_seconds = 4.66
+  var velocity := 0.
+  for tick in 160:
+   var moving := tick>=118
+   if moving:
+    dog.idle_seconds = 0.
+    velocity = move_toward(velocity,speed*(1.-smoothstep(.23,.97,dog.sit_blend)),2.5/(.66*60.))
+   var pads := PackedVector3Array()
+   for leg in dog.legs:pads.append(leg.paw.global_position)
+   dog.position.z -= velocity/60.
+   dog.pose(1./60.,Vector3.FORWARD*velocity,false,false,"",0.,Vector3.ZERO,floor_probe)
+   if dog.sit_blend>0.:
+    for index in [2,3]:
+     var femur: int = dog.legs[index].bone
+     var knee := skeleton.get_bone_global_pose(femur+1).origin
+     var hock := skeleton.get_bone_global_pose(femur+2).origin
+     knee_clearance = minf(knee_clearance,knee.y-hock.y)
+   if dog.sit_blend>=1. and dog.idle_seconds<6.75:
+    # Measure the source nose direction after skinning, including the
+    # pitch of the chest and the original sideways pose of the head.
+    var skull := skeleton.find_bone("Skull")
+    var skin := skeleton.get_bone_global_pose(skull).basis*skeleton.get_bone_global_rest(skull).basis.inverse()
+    var muzzle := skin*Vector3(-.225,0,-.207).normalized()
+    level = level and muzzle.dot(Vector3.FORWARD)>.98 and absf(muzzle.y)<.10
+   if dog.rising:
+    supports = mini(supports,dog.legs.filter(func(leg):return leg.stance and leg.contact.is_finite()).size())
+   if moving:
+    for index in 4:
+     largest_step = maxf(largest_step,pads[index].distance_to(dog.legs[index].paw.global_position))
+ check(level,"The seated retriever looks forward with a level muzzle before turning to listen")
+ check(knee_clearance>.01,"Both knees stay above the hocks on the way down and back up")
+ check(supports>=2,"At least two paws support the rise into a walk or trot")
+ check(largest_step<.075,"The retriever steps out of a sit without snapping a paw into the new gait")
+ dog.free()
 
 func check_retriever_footfalls(dog: FrogPilot.Wildlife.Retriever) -> void:
  var forward := -dog.global_basis.z.normalized()

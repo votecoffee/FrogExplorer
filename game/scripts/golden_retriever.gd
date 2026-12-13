@@ -13,7 +13,9 @@ const PELVIS_AT := Vector3(.013,.463,.286)
 const NECK_AT := Vector3(-.012,.514,-.190)
 const HEAD_AT := Vector3(-.025,.617,-.268)
 const HEAD_FORWARD := Vector3(-.6197,0,-.7848)
-const HEAD_YAW := -.53
+# The downloaded dog is looking sideways. Express head motion in a level
+# forward frame so a nod doesn't roll the eyes or swing the muzzle sideways.
+const SKULL_REST_YAW := .825
 # Upper end of each shoulder blade at the withers, above and behind the shoulder joint.
 const BLADE_AT := [Vector3(-.068,.579,-.145),Vector3(.080,.581,-.105)]
 
@@ -53,6 +55,7 @@ var idle_seconds := 0.0
 var sit_blend := 0.0
 var rising := false
 var rise_from := 1.0
+var first_step := 0.0
 var wet := false
 var shake_remaining := 0.0
 var exertion := 0.0
@@ -68,11 +71,12 @@ func build_model() -> void:
  pelvis = _bind_control(loin,"Pelvis",PELVIS_AT-LOIN_AT,LOIN)
  neck = _bind_control(body,"Neck",NECK_AT-TORSO_AT,TORSO)
  head = _bind_control(neck,"Skull",HEAD_AT-NECK_AT,NECK)
- jaw = _bind_control(head,"Mandible",Vector3(-.060,.622,-.314)-HEAD_AT,SKULL)
- jaw.rotation.y = .67
- limb_skeleton.set_bone_rest(JAW,jaw.transform)
- ears.append(_bind_control(head,"LeftPinna",Vector3(-.108,.692,-.350)-HEAD_AT,SKULL))
- ears.append(_bind_control(head,"RightPinna",Vector3(.019,.699,-.258)-HEAD_AT,SKULL))
+ var skull_rest := Basis(Vector3.UP,SKULL_REST_YAW)
+ limb_skeleton.set_bone_rest(SKULL,Transform3D(skull_rest,head.position))
+ var to_skull := skull_rest.transposed()
+ jaw = _bind_control(head,"Mandible",to_skull*(Vector3(-.060,.622,-.314)-HEAD_AT),SKULL)
+ ears.append(_bind_control(head,"LeftPinna",to_skull*(Vector3(-.108,.692,-.350)-HEAD_AT),SKULL))
+ ears.append(_bind_control(head,"RightPinna",to_skull*(Vector3(.019,.699,-.258)-HEAD_AT),SKULL))
  var tail_base := Vector3(-.004,.524,.367)
  var middle_at := Vector3(-.055,.597,.482)
  tail = _bind_control(pelvis,"TailBase",tail_base-PELVIS_AT,PELVIS)
@@ -133,8 +137,13 @@ func _build_coat() -> void:
   var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
   var bones := PackedInt32Array()
   var weights := PackedFloat32Array()
+  # Store pigment regions in bind space so they follow the skin through
+  # the fold of a leg and the sweep of the plume.
+  var regions := PackedVector2Array()
   for vertex in vertices:
    _bind_vertex(vertex,bones,weights)
+   regions.append(_coat_region(vertex))
+  arrays[Mesh.ARRAY_TEX_UV2] = regions
   arrays[Mesh.ARRAY_BONES] = bones
   arrays[Mesh.ARRAY_WEIGHTS] = weights
   skinned_coat = ArrayMesh.new()
@@ -155,6 +164,15 @@ func _build_coat() -> void:
  coat.skeleton = coat.get_path_to(limb_skeleton)
  coat.skin = limb_skeleton.create_skin_from_rest_transforms()
 
+static func _coat_region(point: Vector3) -> Vector2:
+ var ruff := smoothstep(.12,.29,-point.z)*(1.-smoothstep(.41,.57,point.y))
+ var skirts := 1.-smoothstep(.22,.46,point.y)
+ var plume := smoothstep(.35,.48,point.z)*smoothstep(.46,.64,point.y)
+ var local := Basis(Vector3.UP,-SKULL_REST_YAW)*(point-HEAD_AT)
+ var ear := smoothstep(.06,.117,absf(local.x))*(1.-smoothstep(.055,.148,-local.z))
+ ear *= smoothstep(.535,.615,point.y)*(1.-smoothstep(.67,.775,point.y))*smoothstep(.14,.28,-point.z)
+ return Vector2(maxf(ruff,maxf(skirts,plume)),ear)
+
 func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
  var height := point.y
  var depth := point.z
@@ -163,7 +181,8 @@ func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat3
  if tail_mass>0.0:
   # Overlap the two bends across the feathering to avoid a crease in a sit.
   var mid := smoothstep(.492,.694,height)
-  var tip := smoothstep(.621,.784,height)
+  var tip := smoothstep(.621,.784,height+.57*maxf(.444-depth,0.0))
+  mid = maxf(mid,tip)
   bones.append_array([PELVIS,TAIL_BASE,TAIL_MIDDLE,TAIL_TIP])
   weights.append_array([1.-tail_mass,tail_mass*(1.-mid),tail_mass*(mid-tip),tail_mass*tip])
   return
@@ -171,9 +190,19 @@ func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat3
  var torso_station := smoothstep(0.0,.154,depth)+smoothstep(.163,.330,depth)
  var torso_joint := mini(floori(torso_station),1)
  var torso_blend := torso_station-torso_joint
+ # Only the front of the head should turn with the muzzle. The source
+ # pose brings the right shoulder up behind the ear in the same depth band.
+ var from_head := point-HEAD_AT
+ var muzzle := from_head.dot(HEAD_FORWARD)
+ var skull := smoothstep(.0,.078,height-.553+.31*maxf(muzzle,0.0))*smoothstep(.14,.275,-depth)
+ skull *= smoothstep(-.128,.012,muzzle+.36*maxf(height-.636,0.))
  var limb := (2 if depth>.037 else 0)+(1 if point.x>0.0 else 0)
  var fore := limb<2
  var side_reach := smoothstep(.016,.105,absf(point.x))
+ if fore:
+  # The inside of each forearm lies close to the midline. Keep its
+  # feathering on the elbow when the chest turns up between the legs.
+  side_reach = lerpf(smoothstep(.012,.054,absf(point.x)),side_reach,smoothstep(.22,.36,height))
  var end_reach := smoothstep(.043,.147,absf(depth-.037))
  var limb_mass := ((1.0-smoothstep(.25,.494 if fore else .529,height))*
   maxf(side_reach,1.0-smoothstep(.170,.270,height))*end_reach)
@@ -187,10 +216,9 @@ func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat3
   if fore and height>.49:
    # Blend the transition from shoulder blade to collar across the ruff.
    var collar := smoothstep(.43,.595,height)*smoothstep(.125,.275,-depth)
-   var skull_blend := smoothstep(.553,.631,height)*smoothstep(.14,.275,-depth)
    var skin := 1.0-blade_mass
    bones.append_array([TORSO,LEFT_SCAPULA+limb,NECK,SKULL])
-   weights.append_array([skin*(1.0-collar)*(1.0-skull_blend),blade_mass,skin*collar*(1.0-skull_blend),skin*skull_blend])
+   weights.append_array([skin*(1.0-collar)*(1.0-skull),blade_mass,skin*collar*(1.0-skull),skin*skull])
    return
   var elbow_station: float = (point-rest[1]).dot(legs[limb].bend_axes[0])
   var wrist_station: float = (point-rest[2]).dot(legs[limb].bend_axes[1])
@@ -213,10 +241,7 @@ func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat3
   weights.append_array([1.0-torso_blend,torso_blend,0.0,0.0])
   return
 
- var from_head := point-HEAD_AT
- var muzzle := from_head.dot(HEAD_FORWARD)
  var lateral := from_head.dot(Vector3(-HEAD_FORWARD.z,0,HEAD_FORWARD.x))
- var skull := smoothstep(.0,.078,height-.553+.31*maxf(muzzle,0.0))*smoothstep(.14,.275,-depth)
  var neck := smoothstep(.43,.595,height)*smoothstep(.125,.275,-depth)*(1.0-skull)
  var jaw_mass := smoothstep(.064,.161,muzzle)*(1.0-smoothstep(.619,.655,height))*smoothstep(.559,.605,height)
  var ear_mass := (smoothstep(.063,.115,absf(lateral))*(1.0-smoothstep(.018,.107,muzzle))*
@@ -243,6 +268,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   idle_seconds = 0.0
   sit_blend = 0.0
   rising = false
+  first_step = 0.0
   shake_remaining = 0.0
   var fall_pose := lerpf(.56,.82,smoothstep(0.0,2.5,-movement.y))
   _pose_bound(jump_sample if jump_sample>0.0 else fall_pose,jumping,floor_probe)
@@ -273,16 +299,22 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    leg.seated_pad = leg.paw.global_position
    leg.lifted = not leg.stance
   rising = true
- var rise_rate := 2.19*clampf(rise_from/.74,.12,1.) if rising else 2.19
+ var rise_rate := 2.10*clampf(rise_from/.74,.12,1.)
  sit_blend = move_toward(sit_blend,float(sitting),delta*(1.27 if sitting else rise_rate))
  if sit_blend<=0. or swimming:rising=false
+ first_step = 1. if rising else move_toward(first_step,0.,delta*10.)
+ if swimming:first_step = 0.
  var sit := smoothstep(.04,.98,sit_blend)
  var brace := sin(sit*PI)
  # Lead with the muzzle and shoulders, then extend the hips.
  var lean := rise_from*sin(PI*smoothstep(.22,1.,sit_blend/rise_from)) if rising else 0.
  trot_blend = move_toward(trot_blend,smoothstep(.43,.86,horizontal.length()),delta*3.0)
  var cycle_length := lerpf(.39,.57,trot_blend)
- if not swimming:
+ if rising:
+  # The second hind paw lands as the rise ends. Join the walk in its
+  # support phase, independent of which paw finished the previous walk.
+  gait = .5*TAU
+ elif not swimming:
   gait = fposmod(gait+step_speed*delta*TAU/cycle_length,TAU)
  var bark := 0.0
  var sniff := 0.0
@@ -338,20 +370,19 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   jaw.rotation.x = .064
  else:
   neck.rotation.x += .049*sit-.11*trot_blend*stride-.16*lean
-  head.rotation.x -= .035*trot_blend*stride+.687*sit+.12*brace-.075*lean
-  # Center the muzzle between the forepaws. The source dog was looking
-  # over its shoulder, which otherwise tilts the eyes when the chest rises.
-  head.rotation.y += .30*attend-.144*sit
-  head.rotation.x -= .125*sit
+  # Counter the rising chest before turning to listen. Keep the nose level
+  # through the fold and let it follow the weight transfer on the way up.
+  head.rotation.x -= .035*trot_blend*stride+.668*sit+.051*brace-.074*lean
+  head.rotation.y += .24*attend
   neck.position.z -= .018*call
-  head.rotation.z += .14*attend
+  head.rotation.z += .083*attend
   # Stabilize the gaze on slopes while leaving the nose free to follow a scent.
   var balance := (1.-sniff)*(1.-bow)
   var incline := asin(clampf(-facing.z.y,-1.,1.))*balance
   neck.rotation.x -= .39*incline
   head.rotation.x -= .40*incline
   head.rotation.z -= .68*asin(clampf(facing.x.y,-1.,1.))*balance
-  neck.rotation.y += .12*attend
+  neck.rotation.y += .10*attend
   jaw.rotation.x -= .085*pant+.038*breath
   ears[0].rotation.z += .13*maxf(attend,0.0)
   ears[1].rotation.z += .13*minf(attend,0.0)
@@ -469,18 +500,17 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
   target.z -= bow*.084
   flex -= .125*sit
  else:
-  # Gather the back feet individually before the hocks reach the floor.
-  var start := .015 if leg.side<0.0 else .355
-  if not rising:gather = smoothstep(start,start+.51,sit_blend)
-  target.z = lerpf(target.z,-.044+.018*float(leg.side),gather)
+  # Stagger the rear steps but gather both paws before the pelvis lowers.
+  var start := .015 if leg.side<0.0 else .19
+  if not rising:gather = smoothstep(start,start+.54,sit_blend)
+  target.z = lerpf(target.z,-.032+.006*float(leg.side),gather)
   target.y += .039*pow(sin(gather*PI),2.)
   target.x += float(leg.side)*.029*gather
-  flex += 4.0*smoothstep(start+.14,.96,sit_blend)
+  flex += 4.0*smoothstep(.34,.96,sit_blend)
  var grip := 1.0 if standing else smoothstep(0.0,.065,step)*(1.0-smoothstep(duty-.065,duty,step))
  if leg.rear:
   # Replant the supporting paw as soon as its individual step finishes.
-  grip *= 1.-smoothstep(0.,.08,gather)*(1.-smoothstep(.92,1.,gather))
-  if gather>.08 and gather<.92:stance = false
+  if gather>0. and gather<1.:stance = false
  else:
   grip *= 1.0-bow
   # Square a widely staggered forepaw before loading the hindquarters.
@@ -492,23 +522,46 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
     target.y += .031*pow(sin(PI*settle),2.)
     grip *= 1.-settle
     if settle>=1.:leg.contact = Vector3.INF
+ var first: bool = (leg.side>0.)!=leg.rear
  if rising:
-  # Step one diagonal at a time. Hold the other pair in world space until
-  # the leading forepaw has reached forward and can support the chest.
-  var first: bool = (leg.side>0.)!=leg.rear
-  var begin := (.15 if first else .54)+(.07 if leg.rear else 0.)
+  # The forepaw leads. Both forelimbs support the chest as the rear
+  # paws pass each other. Unload the second forepaw after the first
+  # hind foot takes the weight.
+  var begin := .09 if first else .67
+  var duration := .33
+  if leg.rear:
+   begin = .335 if first else .50
+   duration = .335 if first else .48
   var elapsed := 1.-sit_blend/rise_from
-  var progress := clampf((elapsed-begin)/.38,0.,1.)
+  var progress := clampf((elapsed-begin)/duration,0.,1.)
   if leg.lifted:progress = minf(elapsed/.58,1.)
+  if first:
+   # The first pair meets the ground before the normal gait starts.
+   # Keep this support while the other pair moves into position.
+   var lead := .042 if leg.rear else minf(.124,.022+.15*speed)
+   var pad := rest+direction*lead*rise_from
+   if progress>=1. and leg.stance and leg.contact.is_finite():
+    pad = to_local(leg.contact)
+   target = pad
+   stance = true
+   grip = 1.
+   pitch = 0.
   if progress<1.:
    var reach := smoothstep(0.,1.,progress)
    target = to_local(leg.seated_pad).lerp(target,reach)
-   target.y += (.044 if leg.rear else .051)*pow(sin(progress*PI),2.)*rise_from
+   target.y += (.020 if leg.rear else .043)*pow(sin(progress*PI),2.)*rise_from
    pitch *= reach
    stance = progress<=0.
    grip = float(stance)
    if stance:leg.contact=leg.seated_pad
+ elif first and first_step>0.:
+  # Lift off from the actual pad, even when the stride length changes
+  # during the transfer from a walk to a trot.
+  var support := smoothstep(0.,1.,first_step)
+  target = target.lerp(to_local(leg.launch_pad),support)
+  pitch *= 1.-support
  _apply_paw_pose(leg,target,pitch,stance,grip,floor_probe,flex)
+ if rising and first:leg.launch_pad = leg.paw.global_position
 
 func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: bool, grip: float,
                      floor_probe: Callable, flex: float) -> void:
@@ -535,6 +588,7 @@ func release_footholds() -> void:
  idle_seconds = 0.0
  sit_blend = 0.0
  rising = false
+ first_step = 0.
  exertion = 0.0
  tail_lift = 0.0
  wet = false
@@ -547,7 +601,7 @@ func _pose_head(bark: float, sniff: float, bow: float, stride: float, search: fl
  var breath := sin(5.0*TAU*search*CALL_DURATION)*sniff
  neck.rotation = Vector3(-.53*sniff+.055*bark,.18*sweep,.021*sweep)
  head.rotation.x = .15*bark-.44*sniff+.13*bow+.035*sin(gait)*stride+.024*breath
- head.rotation.y = HEAD_YAW+.051*sin(clock*3.4)*(1.0-stride)*(1.0-sniff)+.21*sweep
+ head.rotation.y = .051*sin(clock*3.4)*(1.0-stride)*(1.0-sniff)+.21*sweep
  jaw.rotation.x = -.37*bark-.13*stride*(1.0-sniff)+.043*sniff
  for index in ears.size():
   var side := -1.0 if index==0 else 1.0
@@ -611,6 +665,10 @@ func _girdle_frame(leg: Dictionary) -> Transform3D:
 func _leg_anchors(leg: Dictionary, target: Vector3, ankle_frame: Basis) -> PackedVector3Array:
  var girdle := _girdle_frame(leg)
  var socket: Vector3 = girdle*leg.socket
+ if leg.rear:
+  # The standing bind pose staggers the two hips along the spine. Square
+  # them over the folded legs as the pelvis tips under the lumbar spine.
+  socket += girdle.basis*Vector3(0,.01-leg.socket.y,.041-leg.socket.z)*smoothstep(.16,.91,sit_blend)
  var ankle_offset: Vector3 = ankle_frame*leg.ankle_offset
  var lengths: Vector2 = leg.lengths
  var max_reach := (lengths.x+lengths.y)*.997

@@ -153,6 +153,10 @@ and the initial forepaw reach in the
 [exercise photographs from Clinician's Brief](https://www.cliniciansbrief.com/article/5-essential-therapeutic-exercises-dogs-osteoarthritis).
 The spacing of the forepaws and the width of the seated hindquarters follow
 [the front view in Peteat's breed guide](https://peteat.co.il/pages/golden-retriever-breed-guide).
+The position of the muzzle, the rear steps into a sit and the lighter
+feathering were compared with a [seated profile](https://sobakovod.club/18413-sobaka-sidit-na-boku-33-foto.html)
+and outdoor portraits from [Goldigger](https://www.goldiggers.com/)
+and [The Happy Puppy Site](https://thehappypuppysite.com/pictures-of-golden-retrievers/).
 The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
 
 The new woodland visitors use authored models or procedural sprites. References
