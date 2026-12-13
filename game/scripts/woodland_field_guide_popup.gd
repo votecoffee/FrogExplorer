@@ -19,6 +19,10 @@ var card: PanelContainer
 var nearby_button: Button
 var all_button: Button
 var notes_button: Button
+var hunt_button: Button
+var new_hunt_button: Button
+var instructions: Label
+var hunt_view := false
 var species_list: ItemList
 var count: Label
 var track_button: Button
@@ -60,6 +64,10 @@ func _ready() -> void:
  nearby_button = _button(nav,"Nearby",_show_list.bind(false))
  all_button = _button(nav,"All species",_show_list.bind(true))
  notes_button = _button(nav,"With notes",_show_list.bind(true,true))
+ hunt_button = _button(nav,"Scavenger hunt",_open_hunt)
+ hunt_button.toggle_mode = true
+ new_hunt_button = _button(nav,"New round",_start_hunt)
+ new_hunt_button.hide()
  nearby_button.toggle_mode = true
  all_button.toggle_mode = true
  notes_button.toggle_mode = true
@@ -104,7 +112,8 @@ func _ready() -> void:
  content.add_theme_constant_override("separation", 9)
  scroll.add_child(content)
  layout.add_child(HSeparator.new())
- _label(layout,"Tab / LB: List  ·  ← / →: Species  ·  ↑ / ↓: Notes  ·  Enter / A: Track  ·  Esc / B: Close",15,MUTED)
+ instructions = _label(layout,"",15,MUTED)
+ instructions.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  get_viewport().size_changed.connect(_fit)
  _fit()
 
@@ -142,6 +151,12 @@ func close() -> void:
  owner_slot = null
 
 func _show_list(show_all: bool, with_notes := false) -> void:
+ hunt_view = false
+ hunt_button.set_pressed_no_signal(false)
+ hunt_button.disabled = owner_slot.pilot.woodland.wildlife_habitats==null
+ new_hunt_button.hide()
+ instructions.text = "Tab / LB  Lists  ·  ← →  Species  ·  ↑ ↓  Notes  ·  Enter / A  Track  ·  Esc / B  Close"
+ if not hunt_button.disabled:instructions.text += "  ·  H / Y  Hunt"
  var common := "" if species.is_empty() else species[selected]
  if common.is_empty():
   common = owner_slot.hud.tracked_species
@@ -161,17 +176,64 @@ func _show_list(show_all: bool, with_notes := false) -> void:
  species_list.force_update_list_size()
  _select(maxi(0,species.find(common)))
 
+func _open_hunt() -> void:
+ if hunt_button.disabled:return
+ if hunt_view:
+  _show_list(nearby_species.is_empty())
+  return
+ _show_hunt()
+
+func _show_hunt() -> void:
+ hunt_view = true
+ nearby_button.set_pressed_no_signal(false)
+ all_button.set_pressed_no_signal(false)
+ notes_button.set_pressed_no_signal(false)
+ hunt_button.set_pressed_no_signal(true)
+ var hunt: ExplorerHUD.Hunt = owner_slot.hud.hunt
+ species = hunt.targets.duplicate()
+ species_list.clear()
+ for common in species:
+  species_list.add_item(("✓  " if hunt.found.has(common) else "○  ")+common)
+ new_hunt_button.visible = hunt.complete()
+ instructions.text = "← →  Targets  ·  ↑ ↓  Notes  ·  Enter / A  Track or start  ·  H / Y  Guide  ·  Esc / B  Close"
+ if hunt.complete():instructions.text += "  ·  R / X  New round"
+ if species.is_empty():
+  selected = 0
+  count.text = ""
+  _clear_details()
+  heading.text = "Scavenger hunt"
+  subtitle.text = "Get close to six species to find them."
+  _label(content,"Each round picks two plants, two insects, and two other animals from Woodland Pond. Use the Field Guide’s tracking arrow to help find them.",18,INK)
+  track_button.text = "Start hunt"
+  track_button.disabled = false
+  track_status.text = ""
+ else:
+  count.text = "Complete" if hunt.complete() else "%d / %d found" % [hunt.found.size(),species.size()]
+  _select(maxi(0,species.find(owner_slot.hud.tracked_species)))
+
+func _start_hunt() -> void:
+ var hunt: ExplorerHUD.Hunt = owner_slot.hud.hunt
+ if not hunt.targets.is_empty() and not hunt.complete():return
+ if not hunt.start(owner_slot.pilot.woodland.field_guide):
+  track_status.text = "Look around Woodland Pond first, then try again."
+  return
+ _show_hunt()
+
 func _select(index: int) -> void:
+ if index<0 or index>=species.size():return
  selected = index
  species_list.select(index)
  species_list.ensure_current_is_visible()
  _show_entry()
 
-func _show_entry() -> void:
+func _clear_details() -> void:
  for child in content.get_children():
   content.remove_child(child)
   child.queue_free()
  scroll.scroll_vertical = 0
+
+func _show_entry() -> void:
+ _clear_details()
  var common := species[selected]
  var base := _entry(bundled, common)
  var extra := _entry(additions, common)
@@ -193,6 +255,9 @@ func _show_entry() -> void:
   track_status.text = "Found on this map"
  else:
   track_status.text = "No match on this map"
+ if hunt_view and owner_slot.hud.hunt.found.has(common):
+  track_status.text = "Found"
+  if not tracking_current:track_button.disabled = true
  _show_blocks(base,false)
  _show_blocks(extra,true)
  if content.get_child_count()==0:
@@ -289,12 +354,15 @@ func _button(parent: Control, value: String, action: Callable) -> Button:
 func _toggle_tracking() -> void:
  if track_button.disabled:
   return
+ if hunt_view and species.is_empty():
+  _start_hunt()
+  return
  var common := species[selected]
  owner_slot.hud.track_species("" if owner_slot.hud.tracked_species==common else common)
  close()
 
 func _switch_list() -> void:
- if nearby_button.button_pressed:
+ if hunt_view or nearby_button.button_pressed:
   _show_list(true)
  elif all_button.button_pressed and not notes_button.disabled:
   _show_list(true,true)
@@ -320,6 +388,10 @@ func _input(event: InputEvent) -> void:
     if not event.echo:close()
    KEY_TAB:
     if not event.echo:_switch_list()
+   KEY_H:
+    if not event.echo:_open_hunt()
+   KEY_R:
+    if not event.echo and new_hunt_button.visible:_start_hunt()
    KEY_ENTER,KEY_KP_ENTER:
     if not event.echo:_toggle_tracking()
    KEY_HOME: _select(0)
@@ -338,6 +410,9 @@ func _input(event: InputEvent) -> void:
    JOY_BUTTON_B,JOY_BUTTON_START: close()
    JOY_BUTTON_LEFT_SHOULDER: _switch_list()
    JOY_BUTTON_A: _toggle_tracking()
+   JOY_BUTTON_Y: _open_hunt()
+   JOY_BUTTON_X:
+    if new_hunt_button.visible:_start_hunt()
    JOY_BUTTON_DPAD_LEFT: _step(-1)
    JOY_BUTTON_DPAD_RIGHT: _step(1)
    JOY_BUTTON_DPAD_UP: scroll.scroll_vertical -= SCROLL_STEP

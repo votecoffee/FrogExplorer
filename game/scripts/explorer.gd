@@ -1,6 +1,8 @@
 extends Node3D
 
 const POND_AMBIENCE_BUS=WoodlandWorld.POND_AMBIENCE_BUS
+const Soundscape = preload("res://scripts/woodland_soundscape.gd")
+const HabitatData = preload("res://scripts/woodland_habitats.gd")
 const AMBIENCE_DRY_DB=-17.0
 const AMBIENCE_WET_DB=-27.0
 const AMBIENCE_DRY_CUTOFF=20000.0
@@ -20,6 +22,7 @@ var character_picker:CanvasLayer
 var hud:ExplorerHUD
 var ros:ExplorerRosLink
 var ambience:AudioStreamPlayer
+var soundscape: Soundscape
 var pond_ambience_active := true
 var ambience_bus=-1
 var ambience_filter:AudioEffectLowPassFilter
@@ -75,6 +78,7 @@ func _ready():
  if ambience_bus>=0 and AudioServer.get_bus_effect_count(ambience_bus)>0:
   ambience.bus=POND_AMBIENCE_BUS
   ambience_filter=AudioServer.get_bus_effect(ambience_bus,0) as AudioEffectLowPassFilter
+ soundscape=Soundscape.new();add_child(soundscape)
  _update_pond_audio(0.0)
  # The headless audio driver has no output and can retain this looping stream at exit.
  if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/audio/woodland.wav"):
@@ -194,6 +198,7 @@ func _apply_player_settings() -> void:
   pending_character_key=saved_character
   index=0
  pilot.select_character(index)
+ hud.hunt.restore(settings.get("woodland_hunt",{}),woodland.field_guide)
  saved_player_settings=_current_player_settings()
 
 func _current_player_settings() -> Dictionary:
@@ -201,7 +206,8 @@ func _current_player_settings() -> Dictionary:
   "character":pending_character_key if not pending_character_key.is_empty() else FrogPilot.character_key(pilot.character_index()),
   "camera":camera_rig.view_mode,
   "ride_triggers":rides.enabled, "muted":AudioServer.is_bus_mute(0),
-  "random_travel":travel.category, "diagnostics":hud.debug_enabled, "coverage":hud.coverage_enabled
+  "random_travel":travel.category, "diagnostics":hud.debug_enabled, "coverage":hud.coverage_enabled,
+  "woodland_hunt":hud.hunt.snapshot()
  }
 
 func _save_player_settings() -> Error:
@@ -318,6 +324,8 @@ func _process(delta):
  woodland.update_pond_ripples(party.records,delta)
  woodland.update_wildlife_players(party.records)
  _update_pond_audio(camera_rig.water_blend)
+ var habitat: Array = HabitatData.PRESENTATION.get(hud.habitat_id,["",&""])
+ soundscape.update_bed(habitat[1] if pond_ambience_active else &"")
  clock+=delta
  if woodland.frog_life:woodland.frog_life.pose_at(clock)
  hud.update(delta,pilot,camera_rig,controls,ros);ros.travel_state=travel.state();ros.travel_state.merge(rides.state())

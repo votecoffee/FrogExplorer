@@ -1,6 +1,35 @@
 {
   "version": 1,
   "entries": {
+    "Hairy-necked tiger beetle": {
+      "scientific_name": "Cicindela hirticollis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "hairy-necked-tiger-beetle.jpg",
+          "credit": "Anne Schultz / Insects Unlocked",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Hairy-necked_Tiger_Beetle%3B_Cicindela_hirticollis_%2834394557413%29.jpg",
+          "text": "A close view of the wing-cover markings.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look for small, fast beetles on open sand near the waterline at Barrier Beach."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Long legs carry a bronze body with pale markings along the wing covers. Watch for short runs interrupted by sudden stops."
+        },
+        {
+          "type": "link",
+          "title": "NYSDEC species status assessment",
+          "url": "https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Beetles/Cicindela%20hirticollis.pdf"
+        }
+      ]
+    },
     "Allegheny vine": {
       "scientific_name": "Adlumia fungosa",
       "content": [

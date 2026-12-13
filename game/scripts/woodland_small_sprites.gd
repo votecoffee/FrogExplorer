@@ -3,6 +3,7 @@ extends RefCounted
 const SIZE := 104
 const FRAMES := 4
 const CRICKET := &"Cricket"
+const TIGER_BEETLE := &"BeachTigerBeetle"
 const WATER_BUG := &"WaterBug"
 const ANT := &"Ant"
 const PILLBUG := &"RolyPoly"
@@ -19,6 +20,7 @@ static func sheet(kind: StringName) -> ImageTexture:
   var stride := sin(float(frame)*TAU/FRAMES)
   match kind:
    CRICKET: _cricket(image,frame,stride)
+   TIGER_BEETLE: _tiger_beetle(image,frame,stride)
    WATER_BUG: _water_bug(image,frame,stride)
    ANT: _ant(image,frame,stride)
    PILLBUG: _pillbug(image,frame,stride)
@@ -28,6 +30,31 @@ static func sheet(kind: StringName) -> ImageTexture:
  var texture := ImageTexture.create_from_image(image)
  sheets[kind] = texture
  return texture
+
+static func _tiger_beetle(image: Image, frame: int, stride: float) -> void:
+ var cream := Color("#d0b089")
+ var bronze := Color("#775438")
+ for side: float in [-1.0,1.0]:
+  for pair in 3:
+   var y := .39+pair*.13
+   var swing := stride*side*(.072 if pair%2==0 else -.072)
+   _leg(image,frame,Vector2(.5+side*.07,y),Vector2(.5+side*.26,y-.03),
+    Vector2(.5+side*.38,y+.02+swing),.013,bronze.darkened(.24))
+  _leg(image,frame,Vector2(.5+side*.06,.24),Vector2(.5+side*.17,.11),
+   Vector2(.5+side*.28,.06),.009,INK)
+ _oval(image,frame,Vector2(.5,.606),Vector2(.145,.229),0.0,bronze)
+ for side: float in [-1.0,1.0]:
+  _oval(image,frame,Vector2(.5+side*.083,.61),Vector2(.048,.181),side*.10,bronze.lightened(.12))
+  _line(image,frame,Vector2(.5+side*.082,.423),Vector2(.5+side*.127,.50),.021,cream)
+  _leg(image,frame,Vector2(.5+side*.139,.561),Vector2(.5+side*.073,.60),
+   Vector2(.5+side*.102,.65),.021,cream)
+  _line(image,frame,Vector2(.5+side*.119,.744),Vector2(.5+side*.066,.802),.024,cream)
+ _line(image,frame,Vector2(.5,.388),Vector2(.5,.813),.009,INK)
+ _oval(image,frame,Vector2(.5,.383),Vector2(.108,.075),0.0,bronze.darkened(.22))
+ _oval(image,frame,Vector2(.5,.284),Vector2(.124,.080),0.0,bronze.darkened(.17))
+ for side: float in [-1.0,1.0]:
+  _oval(image,frame,Vector2(.5+side*.096,.275),Vector2(.039,.044),0.0,INK)
+  _line(image,frame,Vector2(.5+side*.052,.23),Vector2(.5+side*.018,.169),.021,cream.darkened(.24))
 
 static func _cricket(image: Image, frame: int, stride: float) -> void:
  for side: float in [-1.0,1.0]:

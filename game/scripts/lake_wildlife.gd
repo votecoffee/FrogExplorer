@@ -37,7 +37,7 @@ var wake_mesh: ArrayMesh
 var wake_material := StandardMaterial3D.new()
 var forage_ring := TorusMesh.new()
 var frog_positions := PackedVector3Array()
-var school_ready_at := PackedFloat64Array([0.0,0.0])
+var school_ready_at := PackedFloat64Array([0.0,0.0,0.0])
 
 
 func _ready() -> void:
@@ -67,6 +67,7 @@ func _ready() -> void:
   _crawdad(index)
  if not bay_feeding_sites.is_empty():
   _bay_waterfowl()
+  for index in range(9,12):_fish(index,true)
  for animal in animals:
   animal.offset = Vector2.ZERO
   animal.extra_beat = 0.0
@@ -308,7 +309,7 @@ func _waterfowl_head(bird: Node3D, goose: bool, hen: bool) -> Node3D:
  return neck
 
 
-func _fish(index: int) -> void:
+func _fish(index: int, bay := false) -> void:
  var fish := _new_animal("Fish",index)
  var perch := index>=5
  _field_tag(fish,"Perch" if perch else "Shiner",0.0)
@@ -375,12 +376,13 @@ func _fish(index: int) -> void:
   Vector3(0,-.064,.058),Vector3(0,-.015,-.009)
  ]),fin_color,olive.darkened(.13))
  fish.scale *= (.93 if perch else .73)+.08*(index%5)
- var school := 0 if not perch else 1
+ var school := 2 if bay else (0 if not perch else 1)
  var center := Vector2(-12,4) if school==0 else Vector2(9,-4)
+ if bay:center = Landforms.BAY_CENTER-Vector2(position.x,position.z)+Vector2(-7.5,2.0)
  center += Vector2((index%3)*.78,(index%4)*.64)
- animals.append({"node":fish,"center":center,"radii":Vector2(6.4,4.2),
+ animals.append({"node":fish,"center":center,"radii":Vector2(3.8,2.35) if bay else Vector2(6.4,4.2),
   "rate":.23 if school==0 else -.18,"phase":school*1.8+(index%5)*.15,
-  "depth":.65+index*.13,"tail":tail,"tail_socket":tail_socket,"paddle":paddle,"fins":fins,"coat":coat,
+  "depth":.73+(index%3)*.15 if bay else .65+index*.13,"tail":tail,"tail_socket":tail_socket,"paddle":paddle,"fins":fins,"coat":coat,
   "kind":"fish","school":school,"escape_at":-INF,"escape_heading":Vector2.ZERO,
   "escape_power":0.0,"escape_lane":Vector2.ZERO,"escape_turn":1.0,"escape_dive":.36+(index%3)*.13})
 

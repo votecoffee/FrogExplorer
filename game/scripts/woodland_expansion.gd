@@ -581,7 +581,7 @@ func _backshore_plants() -> void:
  add_child(group)
  var original_seed := rng.state
  rng.seed = 774093
- var drifts := {Plants.LITTLE_BLUESTEM:[],Plants.SEDGE:[],Plants.COMMON_MILKWEED:[]}
+ var drifts := {Plants.LITTLE_BLUESTEM:[],Plants.SEDGE:[],Plants.COMMON_MILKWEED:[],Plants.ASTER:[]}
  # The grassy rise gives way to damp patches of tussock sedge on the bay side.
  for cluster in 142:
   var radial := Vector2.from_angle(rng.randf_range(0,TAU))*sqrt(rng.randf())
@@ -596,6 +596,7 @@ func _backshore_plants() -> void:
     continue
    var damp := Landforms.bay_distance(point)<7.8 and support.origin.y<1.44
    var species := Plants.SEDGE if damp else (Plants.COMMON_MILKWEED if milkweed else Plants.LITTLE_BLUESTEM)
+   if cluster%7==0 and damp and sample%3!=0:species = Plants.ASTER
    _plant(drifts[species],support,rng.randf_range(.66,1.15))
  for species: StringName in drifts:
   var leaves := Plants.material()
