@@ -678,7 +678,7 @@ to spell two missing words together. Read and cover the sentence or have
 a helper read it. Each comparison has a second sentence for another day.
 In word rounds, replay with **F6 / Y**, type and press **Enter**, or use **X** to open the
 controller alphabet. The library shows a sentence with a blank and uses
-the device’s English voice when available. **Show shuffled letters** allows
+the device’s English voice when available. **Reveal shuffled letters** allows
 silent practice and leaves personal bests unchanged. Review spellings at
 the end and choose a missed skill to practice next. **Review my words**
 brings back up to eight missed, skipped or hint-assisted words per player.
@@ -686,6 +686,8 @@ An unaided retry schedules the word for the next day. **Review due words**
 appears when a follow-up is ready. Each successful follow-up extends the
 wait until the last check at 30 days. Follow-ups alternate between two
 sentences for each spelling. Both review modes leave bests alone.
+Spell the word at the blank. An ellipsis (…) in a review sentence covers
+another queued or due spelling. **Use in a sentence** keeps the full context.
 After a successful review, **Try related words** offers a different example
 when available. Results show the spelling connection and a writing idea.
 

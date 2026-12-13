@@ -363,25 +363,41 @@ func _checkpoint_adaptive_round() -> bool:
 
 func _show_word() -> void:
  var skill_round := not SETS.has(set_id)
- panel._begin_screen("bee_prompt", "Spelling Bee  /  " + _title(set_id))
- panel.back_button.text = "Pause round"
- panel._label(panel.body, "Word %d of %d" % [answers.size() + 1, items.size()], 28, panel.GOLD)
+ var pending := _bank().pending_review_words(panel._now()) if _in_review() else {}
+ for prompt: Array in items:
+  pending[prompt[0]] = true
+ # Some headings contain an example, such as "Ch as in chew".
+ var heading := "Spelling Bee  /  " + _title(set_id)
  if set_id == REVIEW:
-  panel._label(panel.body, "Spell it without a letter hint to try it again in a day. Finish the round to save changes.")
+  heading = "Spelling  /  Retry"
  elif set_id == FOLLOWUP:
-  panel._label(panel.body, "Listen for the same word in a different sentence. Misses, skips and letter hints return to Review my words.")
+  heading = "Spelling  /  Follow-up"
+ elif Bank.cover_spellings(heading, pending) != heading:
+  heading = "Spelling  /  Practice"
+ panel._begin_screen("bee_prompt", heading)
+ panel.back_button.text = "Round menu"
+ panel.footer.text = "Arrows / D-pad · Move     Enter / A · Select     Esc / B · Back"
+ panel._label(panel.body, "Word %d / %d" % [answers.size() + 1, items.size()], 28, panel.GOLD)
+ if set_id == REVIEW:
+  panel._label(panel.body, "Spell independently. A hint keeps the word on the retry list.")
+ elif set_id == FOLLOWUP:
+  panel._label(panel.body, "Try a fresh sentence. Missed items go back on the retry list.")
  elif set_id == RELATED:
-  panel._label(panel.body, "Try a different word on your own. Compare the spellings at the end.")
+  panel._label(panel.body, "Try a fresh example. Discuss both spellings at the end.")
  var row: HBoxContainer = panel._row(panel.body)
  var item: Array = items[answers.size()]
  panel.listen = panel._button(row, "Hear word  ·  F6 / Y", _hear_word.bind(item[0]))
- var sentence: Label = panel._label(panel.body, str(item[1]).replace("{word}", "____"), 22)
+ var clue := str(item[1]).replace("{word}", "____")
+ var printed := Bank.cover_spellings(clue, pending)
+ var sentence: Label = panel._label(panel.body, printed, 22)
  sentence.visible = sentence_shown
+ if printed != clue:
+  panel._label(panel.body, "Spell the missing word. The … hides other answers.", 17)
  panel._button(row, "Use in a sentence", _hear_sentence.bind(item, sentence))
  var needs_save := _checkpoint_adaptive_round()
  if skill_round:
   if letter_hint.is_empty():
-   panel._button(panel.body, "Show shuffled letters · practice only", _show_hint)
+   panel._button(panel.body, "Reveal shuffled letters · practice only", _show_hint)
   else:
    panel._label(panel.body, letter_hint, 23, panel.MINT)
   if _in_review():
@@ -439,7 +455,7 @@ func _answer(text: String) -> void:
 func _hear_result_sentence(text: String, caption: Label) -> void:
  if caption != null and not caption.visible:
   caption.show()
-  panel._record_course_print(text)
+  panel._record_course_print(caption.text)
  panel._speak_reference(text, "")
 
 func _adaptive_result_controls(result: Dictionary) -> Button:
@@ -458,7 +474,13 @@ func _finish() -> void:
  var supported := answers.any(func(answer: Dictionary) -> bool: return answer.helped)
  # A quick round can be the first activity in this session.
  _bank().load_bank()
- _bank().finish_round(answers, panel._now())
+ var now: int = panel._now()
+ _bank().finish_round(answers, now)
+ # Give feedback on this batch, even for misses that just rejoined the queue.
+ # Keep untried answers covered in corrections, comparisons and replay captions.
+ var pending := _bank().pending_review_words(now) if _in_review() else {}
+ for answer in answers:
+  pending.erase(answer.word)
  if not supported and not _in_review() and set_id not in [RELATED, PATTERN]:
   panel.journal.spelling_bee_best[set_id] = maxi(score, panel.journal.spelling_bee_best.get(set_id, 0))
  var adjustment := {}
@@ -527,21 +549,24 @@ func _finish() -> void:
    compared[partner] = true
    var contrast := PackedStringArray()
    for word: String in [answer.word, partner]:
+    if pending.has(word):
+     continue
     var prompt: Array = presented.get(word, _bank().prompts[word])
-    var sentence: String = prompt[1].replace("{word}", word)
+    var sentence := Bank.cover_spellings(prompt[1].replace("{word}", word), pending)
     contrast.append(word + " · " + sentence)
     reviewed_words.append(sentence)
    panel._label(panel.body, "\n".join(contrast), 18, panel.GOLD)
   elif set_id == FOLLOWUP and not _bank().partners.has(answer.word):
-   var correction: String = presented[answer.word][1].replace("{word}", answer.word)
+   var correction := Bank.cover_spellings(presented[answer.word][1].replace("{word}", answer.word), pending)
    reviewed_words.append(correction)
    panel._label(panel.body, correction, 18, panel.GOLD)
   var context: String = presented[answer.word][1].replace("{word}", answer.word)
+  var printed := Bank.cover_spellings(context, pending)
   var audio_row: HBoxContainer = panel._row(panel.body)
   panel._button(audio_row, "Hear " + answer.word, Callable(panel, "_play").bind(answer.word))
   var caption: Label
-  if not reviewed_words.has(context):
-   caption = panel._label(panel.body, context, 18)
+  if not reviewed_words.has(printed):
+   caption = panel._label(panel.body, printed, 18)
    caption.hide()
   panel._button(audio_row, "Hear in a sentence", _hear_result_sentence.bind(context, caption))
   if _bank().by_word.has(answer.word):
@@ -549,7 +574,7 @@ func _finish() -> void:
    if not missed.has(skill.id):
     missed[skill.id] = skill
     practice[skill.id] = skill
-    panel._label(panel.body, skill.title + " · " + skill.tip, 17)
+    panel._label(panel.body, Bank.cover_spellings(skill.title + " · " + skill.tip, pending), 17)
     practice_notes.append(skill.tip)
  if not _in_review() and set_id not in [RELATED, PATTERN]:
   practice_notes.append_array(reviewed_words)
@@ -591,4 +616,4 @@ func _finish() -> void:
    panel._button(panel.body, "Try related words · %d" % next.size(), _start.bind(RELATED, next))
  for skill: Dictionary in practice.values():
   if skill.id != set_id:
-   panel._button(panel.body, "Practice · " + skill.title, _start.bind(skill.id))
+   panel._button(panel.body, "Practice · " + Bank.cover_spellings(skill.title, pending), _start.bind(skill.id))

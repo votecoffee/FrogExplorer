@@ -9,6 +9,119 @@ class ListeningPanel extends "res://scripts/activities/echo_valley_panel.gd":
   spoken = [text, fallback_word]
   return true
 
+class ReviewPanel extends ListeningPanel:
+ var recorded: Array[String] = []
+
+ func _record_course_print(text: String) -> void:
+  recorded.append(text)
+  super._record_course_print(text)
+
+func verify_review_vocabulary(bank: RefCounted) -> void:
+ var masked := Journal.Bee.Bank.cover_spellings("We, WE! Weave. The pilot’s ____ is on the pilots’ map.",
+  {"we":true, "pilot's":true, "pilots":true})
+ check(masked == "…, …! Weave. The … ____ is on the pilots’ map.",
+  "Cover repeated whole words and curly contractions without swallowing a longer word or plural possessive")
+ check(Journal.Bee.Bank.cover_spellings("The pilots’ maps aren't here.", {"pilots'":true, "aren't":true}) == "The … maps … here.",
+  "Cover final apostrophes and internal apostrophes as complete spellings")
+ var primary := {}
+ for group: Dictionary in Journal.Bee.SETS.values():
+  for row: Array in group.items:
+   primary[row[0]] = row[1]
+ for word: String in bank.prompts:
+  primary[word] = bank.prompts[word][1]
+ var tokens := RegEx.create_from_string("[a-z]+(?:'[a-z]*)?")
+ var count := 0
+ for word: String in bank.review_sentences:
+  for sentence: String in [primary[word], bank.review_sentences[word]]:
+   var clue := sentence.replace("{word}", "____")
+   var covered := Journal.Bee.Bank.cover_spellings(clue, primary)
+   if covered.count("____") != 1 or tokens.search_all(covered.to_lower().replace("’", "'")).any(
+     func(token: RegExMatch) -> bool: return primary.has(token.get_string())):
+    check(false, "Exposed review spelling in the context for " + word)
+    return
+   count += 1
+ check(count == 6660, "Both contexts for every possible review spelling can hide all other answers")
+
+func verify_review_print(path: String) -> void:
+ var panel := ReviewPanel.new()
+ root.add_child(panel)
+ var journal := Journal.new()
+ journal.load_from(path)
+ panel.journal = journal
+ var bank := journal.bee_bank
+ bank.restore_review(["research","we"], Journal.Bee.SETS, {"sky":{"step":0,"due":200}})
+ check(bank.pending_review_words(199) == {"research":true,"we":true} and bank.pending_review_words(200).has("sky"),
+  "Protect both queues at the due time without exposing or consuming later appointments")
+ panel.open_station("spelling_bee")
+ var bee = panel.spelling_bee
+ click(panel, "Review my words")
+ check(adaptive_feedback(panel, "… did our ____.") and not adaptive_feedback(panel, "We did our") and
+  bee.items == [bank.prompts.research, bank.prompts.we], "Keep the assigned sentence and cover the second retry on screen")
+ click(panel, "Use in a sentence")
+ check(panel.spoken == ["We did our research.", "research"] and panel.recorded.back() == "… did our ____.",
+  "Replay keeps the full context while exposure tracking gets only the printed clue")
+ panel.dictation_input.entry.text = "res"
+ bee.pause_round()
+ click(panel, "Resume round")
+ click(panel, "Reveal shuffled letters")
+ check(panel.dictation_input.entry.text == "res" and adaptive_feedback(panel, "… did our ____.") and
+  bank.review == ["research","we"], "Pause, resume and a letter hint retain the covered context and retry order")
+ bee._answer("research")
+ bee._answer("we")
+ check(bank.review == ["research"] and bank.followups.we.step == 0 and bank.followups.sky.due == 200,
+  "A hint keeps the exact retry and an independent answer moves to its first follow-up")
+ click(panel, "Review my words")
+ check(adaptive_feedback(panel, "We did our ____.") and not adaptive_feedback(panel, "… did our ____."),
+  "The original sentence returns once the conflicting word is no longer pending")
+ bee._answer("research")
+
+ var queue := ["research","device","fan","mat","dig","bug","duck","sat","we","devise"]
+ bank.restore_review(queue, Journal.Bee.SETS)
+ bee._start(bee.REVIEW)
+ check(adaptive_feedback(panel, "… did our ____.") and bee.items.size() == 8, "The ninth retry is covered in the first clue")
+ for item: Array in bee.items:
+  bee._answer("zz" if item[0] in ["research","device"] else item[0])
+ check(bank.review == ["we","devise","research","device"] and not adaptive_feedback(panel, "devise · ") and
+  adaptive_feedback(panel, "device · A compass is a useful device."), "Hold an untried comparison partner while correcting this batch")
+ var replay := find_button(panel, "Hear research")
+ check(replay != null and not adaptive_feedback(panel, "We did our research."), "A concealed result caption also omits the ninth answer")
+ if replay != null:
+  replay.get_parent().get_child(1).pressed.emit()
+  check(panel.spoken == ["We did our research.", ""] and panel.recorded.back() == "… did our research." and
+   adaptive_feedback(panel, "… did our research."), "A result replay reveals only the attempted spelling")
+
+ var due := {"mat":{"step":0,"due":1}, "wipe":{"step":0,"due":3}}
+ for word: String in ["sat","fan","lap","dig","bug","duck","catfish"]:
+  due[word] = {"step":1,"due":2}
+ bank.restore_review([], Journal.Bee.SETS, due)
+ bee._start(bee.FOLLOWUP)
+ check(bee.items[0] == ["mat",bank.review_sentences.mat] and adaptive_feedback(panel, "… your feet on the ____.") and
+  bank.due_words(3).back() == "wipe", "Sentence B protects a ninth due word without changing the sort or interval")
+ for item: Array in bee.items:
+  bee._answer("" if item[0] == "mat" else item[0])
+ check(adaptive_feedback(panel, "… your feet on the mat.") and not adaptive_feedback(panel, "Wipe your feet") and
+  bank.review == ["mat"] and bank.due_words(3) == ["wipe"] and bank.followups.wipe == due.wipe and bank.followups.sat.step == 2,
+  "Cover a still-due word in a correction, preserving the skip and all due dates")
+ var restored := Journal.new()
+ restored.load_from(path)
+ check(restored.bee_bank.review == bank.review and restored.bee_bank.followups == bank.followups and
+  restored.bee_bank.recent.is_empty() and restored.spelling_bee_best.is_empty() and restored.spelling_check_results.is_empty() and
+  restored.course.observations.is_empty() and restored.fireflies == 0, "Review protection saves only normal progress and grants no placement or rewards")
+
+ bank.restore_review(["sunset"], Journal.Bee.SETS, {"sky":{"step":0,"due":1}})
+ bee._start(bee.REVIEW)
+ check(adaptive_feedback(panel, "The … glowed at ____.") and bee.items[0][1] == "The sky glowed at {word}.",
+  "A quick-only retry protects the other queue and keeps the original quick prompt")
+ bank.restore_review(["we"], Journal.Bee.SETS, {"research":{"step":0,"due":1}})
+ bee._start(bee.FOLLOWUP)
+ check(adaptive_feedback(panel, "… did ____ on turtles."), "Cover an immediate retry during a scheduled follow-up")
+ bee.items = [bank.prompts.chew, bank.prompts.show]
+ bee.set_id = "ch"
+ bee._show_word()
+ check(not panel.section_title.text.to_lower().contains("chew") and find_button(panel, "Show ") == null,
+  "The prompt heading and letter hint control do not give away a skill example")
+ panel.queue_free()
+
 func verify_rounds(bank: RefCounted) -> void:
  var draws := 0
  for id: String in bank.skills:
@@ -277,7 +390,7 @@ func verify_adaptive(panel: Control, path: String) -> void:
  check(bee.set_id == "teams-vowels", "The next adaptive round draws from the higher level")
  for i in 8:
   if i >= 4 and i < 6:
-   click(panel, "Show shuffled letters")
+   click(panel, "Reveal shuffled letters")
   bee._answer(bee.items[i][0] if i < 6 else "zz")
  check(journal.spelling_bee_level == "long" and not journal.spelling_bee_best.has("teams-vowels"),
   "Four unaided responses and four supported or missed words lower the next level")
@@ -371,7 +484,7 @@ func verify_pattern_menu(panel: Control, path: String) -> void:
  check(journal.spelling_bee_level == "challenge" and journal.spelling_bee_best.is_empty() and panel.body.find_children("*","Label",true,false).any(func(n: Label) -> bool: return n.text == focus.write), "Unaided practice offers writing without adjusting difficulty or bests")
  click(panel, "Next four words")
  check(bee.items.size() == 4 and bee.items.all(func(r: Array) -> bool: return r[0] in focus.words and r not in batch), "A second four has the remaining silent t examples")
- click(panel, "Show shuffled letters")
+ click(panel, "Reveal shuffled letters")
  bee._answer(bee.items[0][0])
  bee._answer("")
  bee._answer("zz")
@@ -394,7 +507,7 @@ func verify_pattern_menu(panel: Control, path: String) -> void:
   var target: String = mixed[i][0]
   if target in joined and assisted.is_empty():
    assisted = target
-   click(panel, "Show shuffled letters")
+   click(panel, "Reveal shuffled letters")
   bee._answer(target)
   if i == 0:
    await key(KEY_ESCAPE)
@@ -516,7 +629,7 @@ func verify_adaptive_resume(panel: Control, path: String) -> void:
  var words: Array = bee.items.map(func(item: Array) -> String: return item[0])
  bee._answer(words[0])
  bee._answer("incorrecttypedtextxyz")
- click(panel, "Show shuffled letters")
+ click(panel, "Reveal shuffled letters")
  panel.dictation_input.entry.text = "unfinishedtextxyz"
  bee.pause_round()
  var disk := FileAccess.get_file_as_string(path)
@@ -740,6 +853,7 @@ func run() -> void:
  var bank = journal.bee_bank
  check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 3318, "Complete skill library loads")
  check(bank.review_sentences.size() == 3330, "Every spelling has an alternate context")
+ verify_review_vocabulary(bank)
  verify_rounds(bank)
  verify_patterns(bank)
  verify_contrasts(bank)
@@ -798,7 +912,7 @@ func run() -> void:
  click(panel, "Advanced spelling and editing")
  click(panel, "Mix all eight skills")
  var missed: Dictionary = bank.by_word[bee.items[0][0]]
- click(panel, "Show shuffled letters")
+ click(panel, "Reveal shuffled letters")
  check(bee.letter_hint.replace(" ", "") != bee.items[0][0] and not bee.letter_hint.is_empty(), "Silent practice offers unsolved letters")
  for i in 8:
   bee._answer("" if i == 0 else bee.items[i][0])
@@ -816,7 +930,7 @@ func run() -> void:
  var scores: Dictionary = saved.spelling_bee_best.duplicate()
  click(panel, "Review my words")
  check(bee.items.size() == 1 and bee.items[0][0] == bank.review[0], "A single word can be reviewed without padding")
- click(panel, "Show shuffled letters")
+ click(panel, "Reveal shuffled letters")
  bee._answer(bee.items[0][0])
  check(saved.bee_bank.review == bank.review, "A hinted correct answer stays queued")
  click(panel, "Review my words")
@@ -903,7 +1017,7 @@ func run() -> void:
  click(panel, "Resume round")
  check(bee.items[0][0] == related and saved.bee_bank.recent.back() == related, "Pausing preserves the related word")
  bee._answer(related)
- click(panel, "Show shuffled letters")
+ click(panel, "Reveal shuffled letters")
  bee._answer(bee.items[1][0])
  click(panel, "Skip word")
  check(panel.body.find_children("*","Label",true,false).any(func(n: Label) -> bool:
@@ -946,6 +1060,11 @@ func run() -> void:
   quit(2)
   return
  await verify_sentence_practice(panel, sentence_path)
+ var review_path := path + "-review-print.json"
+ if FileAccess.file_exists(review_path):
+  quit(2)
+  return
+ verify_review_print(review_path)
  await verify_result_listening(path + "-listen.json")
  print("SPELLING_BEE ", JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)

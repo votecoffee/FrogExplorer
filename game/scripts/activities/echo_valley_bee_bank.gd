@@ -19,6 +19,7 @@ var recent: Array[String] = []
 var review: Array[String] = []
 var followups: Dictionary = {}
 var _days: Array
+static var _clue_tokens := RegEx.create_from_string("[a-z]+(?:'[a-z]*)?")
 
 func _init(review_days: Array) -> void:
  _days = review_days
@@ -301,6 +302,31 @@ func due_words(now: int) -> Array[String]:
    return a < b
   return followups[a].due < followups[b].due)
  return due
+
+# Include words beyond the eight on screen and the other review queue. Future
+# appointments are not active yet. This lookup never advances either list.
+func pending_review_words(now: int) -> Dictionary:
+ var pending := {}
+ for word in review:
+  pending[word] = true
+ for word: String in followups:
+  if followups[word].due <= now:
+   pending[word] = true
+ return pending
+
+# Mask whole spellings in the printed copy only. Preserve punctuation, case and
+# the distinction between a contraction, a possessive and a regular plural.
+static func cover_spellings(text: String, pending: Dictionary) -> String:
+ if pending.is_empty():
+  return text
+ var normalized := text.to_lower().replace("’", "'").replace("‘", "'")
+ var start := 0
+ var result := ""
+ for token: RegExMatch in _clue_tokens.search_all(normalized):
+  if pending.has(token.get_string()):
+   result += text.substr(start, token.get_start() - start) + "…"
+   start = token.get_end()
+ return text if start == 0 else result + text.substr(start)
 
 func review_round(quick: Dictionary, words: Array[String]) -> Array:
  load_bank()
