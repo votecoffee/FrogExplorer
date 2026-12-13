@@ -843,6 +843,60 @@ func verify_suggested_comparison(panel: Control, path: String) -> void:
  check(bee.adaptive_round and bee.set_id == "building" and bee.items.size() == 8,
   "Sentence results continue at the promoted level after a comparison")
 
+func verify_review_practice(panel: Control, path: String) -> void:
+ var journal := Journal.new()
+ journal.load_from(path)
+ var bank := journal.bee_bank
+ bank.load_bank()
+ var evidence: Array[Dictionary] = [
+  {"word":"teen", "entered":"tene", "attempted":true, "correct":false, "helped":false}
+ ]
+ var quick := bank.suggested_practice(evidence, "")
+ check(quick.get("level") == "long" and quick.get("rows", []).size() == 4 and
+  quick.rows.all(func(row: Array) -> bool: return row[0] in bank.patterns.teen.words and row[0] != "teen"),
+  "A quick-only miss can lead to four library words from its pattern")
+ bank.restore_review(["bridge"], Journal.Bee.SETS)
+ bank.followups["teacher's"] = {"step":0,"due":1}
+ bank.followups.porridge = {"step":0,"due":panel._now() + 86400}
+ var seen: Array = bank.by_word.bridge.items.map(func(row: Array) -> String: return row[0])
+ seen.erase("sledge")
+ bank.restore(seen)
+ journal.spelling_bee_level = "clusters"
+ panel.journal = journal
+ panel.open_station("spelling_bee")
+ var bee = panel.spelling_bee
+ click(panel, "Start round · Blends and spelling choices")
+ bee.pause_round()
+ var checkpoint := journal.spelling_bee_round.duplicate(true)
+ check("sledge" in checkpoint.words, "The unfinished adaptive round reserves an example from the same pattern")
+ var recent := bank.recent.duplicate()
+ click(panel, "Review my words")
+ bee._answer("brige")
+ var practice := find_button(panel, "Practice pattern · Final dge")
+ check(practice != null and practice.get_index() < find_button(panel, "Hear bridge").get_parent().get_index() and
+  bank.recent == recent, "An immediate miss offers short practice above the corrections without drawing a word yet")
+ click(panel, "Practice pattern · Final dge")
+ check(bee.set_id == bee.PATTERN and bee.items.size() == 4 and
+  bee.items.all(func(row: Array) -> bool:
+   var word: String = row[0]
+   return word in bank.patterns.bridge.words and word not in ["bridge", "porridge"] and word not in checkpoint.words),
+  "The review drill uses four different examples and holds back the original, scheduled, and paused spellings")
+ for item: Array in bee.items:
+  bee._answer(item[0])
+ check(journal.spelling_bee_round == checkpoint and journal.spelling_bee_best.is_empty() and
+  bank.review == ["bridge"] and bank.followups.has("porridge"),
+  "Targeted review practice leaves the original retry, follow-up, and paused round ready")
+ click(panel, "Resume adaptive · Blends and spelling choices")
+ bee.pause_round()
+ click(panel, "Review due words")
+ bee._answer("teachers'")
+ click(panel, "Practice comparison · One owner or several")
+ check(bee.set_id == bee.PATTERN and bee.active_contrast.get("title") == "One owner or several" and
+  bee.items.size() == 4 and bee.items.filter(func(row: Array) -> bool: return row[0] in bank.patterns["teacher's"].words).size() == 2 and
+  bee.items.all(func(row: Array) -> bool: return row[0] not in ["teacher's", "teachers'"]) and
+  journal.spelling_bee_round == checkpoint and bank.review == ["bridge", "teacher's"],
+  "A missed due spelling offers the comparison with two new words per side and keeps the exact retry")
+
 func verify_result_listening(path: String) -> void:
  var panel := ListeningPanel.new()
  root.add_child(panel)
@@ -1105,6 +1159,11 @@ func run() -> void:
   quit(2)
   return
  verify_suggested_comparison(panel, comparison_path)
+ var review_practice_path := path + "-review-practice.json"
+ if FileAccess.file_exists(review_practice_path):
+  quit(2)
+  return
+ verify_review_practice(panel, review_practice_path)
  var pattern_path := path + "-patterns.json"
  if FileAccess.file_exists(pattern_path):
   quit(2)

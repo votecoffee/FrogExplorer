@@ -70,6 +70,16 @@ func _in_review() -> bool:
 func _side_practice(id: String) -> bool:
  return id in [REVIEW, FOLLOWUP, RELATED, PATTERN]
 
+func _side_practice_pending(now: int) -> Dictionary:
+ if not _side_practice(set_id):
+  return {}
+ var pending := _bank().pending_review_words(now)
+ var paused: Dictionary = panel.journal.spelling_bee_round
+ if not paused.is_empty():
+  for word: String in paused.words.slice(paused.marks.size()):
+   pending[word] = true
+ return pending
+
 func _title(id: String) -> String:
  if id == REVIEW:
   return "My review words"
@@ -267,12 +277,14 @@ func _start_prepared_contrast(level: String, entry: Dictionary, rows: Array) -> 
  active_contrast = entry
  _start(PATTERN, rows)
 
-func _pattern_feedback(printed: PackedStringArray) -> void:
+func _pattern_feedback(printed: PackedStringArray, pending: Dictionary) -> void:
  if active_contrast.is_empty():
   var focus: Dictionary = _bank().patterns[items[0][0]]
-  panel._label(panel.body, focus.title, 21, panel.MINT)
-  panel._label(panel.body, focus.write, 18)
-  printed.append_array([focus.title, focus.write])
+  var title := Bank.cover_spellings(focus.title, pending)
+  var writing := Bank.cover_spellings(focus.write, pending)
+  panel._label(panel.body, title, 21, panel.MINT)
+  panel._label(panel.body, writing, 18)
+  printed.append_array([title, writing])
   return
  for anchor: String in active_contrast.anchors:
   var group: Dictionary = _bank().patterns[anchor]
@@ -283,12 +295,15 @@ func _pattern_feedback(printed: PackedStringArray) -> void:
     words.append(answer.word)
     if answer.correct and not answer.helped:
      independent += 1
-  var line := "%s · %s · %d of %d without hints" % [group.title, ", ".join(words), independent, words.size()]
+  var title := Bank.cover_spellings(group.title, pending)
+  var line := "%s · %s · %d of %d without hints" % [title, ", ".join(words), independent, words.size()]
   panel._label(panel.body, line, 19, panel.MINT)
   printed.append(line)
- panel._label(panel.body, active_contrast.model, 20, panel.GOLD)
- panel._label(panel.body, active_contrast.explain, 18)
- printed.append_array([active_contrast.model, active_contrast.explain])
+ var model := Bank.cover_spellings(active_contrast.model, pending)
+ var explanation := Bank.cover_spellings(active_contrast.explain, pending)
+ panel._label(panel.body, model, 20, panel.GOLD)
+ panel._label(panel.body, explanation, 18)
+ printed.append_array([model, explanation])
 
 func _pattern_actions(row: HBoxContainer) -> void:
  # Restore the original level after browsing while paused.
@@ -389,7 +404,7 @@ func _checkpoint_adaptive_round() -> bool:
 
 func _show_word() -> void:
  var skill_round := not SETS.has(set_id)
- var pending := _bank().pending_review_words(panel._now()) if _in_review() else {}
+ var pending := _side_practice_pending(panel._now())
  for prompt: Array in items:
   pending[prompt[0]] = true
  # Some headings contain an example, such as "Ch as in chew".
@@ -504,7 +519,7 @@ func _finish() -> void:
  _bank().finish_round(answers, now)
  # Give feedback on this batch, even for misses that just rejoined the queue.
  # Keep untried answers covered in corrections, comparisons and replay captions.
- var pending := _bank().pending_review_words(now) if _in_review() else {}
+ var pending := _side_practice_pending(now)
  for answer in answers:
   pending.erase(answer.word)
  if not supported and not _in_review() and set_id not in [RELATED, PATTERN]:
@@ -541,7 +556,7 @@ func _finish() -> void:
  var reviewed_words := PackedStringArray()
  var practice_notes := PackedStringArray()
  if set_id == PATTERN:
-  _pattern_feedback(reviewed_words)
+  _pattern_feedback(reviewed_words, pending)
  var practice := {}
  var missed := {}
  var compared := {}
@@ -604,15 +619,18 @@ func _finish() -> void:
     practice[skill.id] = skill
     panel._label(panel.body, Bank.cover_spellings(skill.title + " · " + skill.tip, pending), 17)
     practice_notes.append(skill.tip)
- if not _in_review() and set_id not in [RELATED, PATTERN]:
+ if set_id not in [RELATED, PATTERN]:
   practice_notes.append_array(reviewed_words)
-  var suggestion := _bank().suggested_practice(answers, " ".join(practice_notes))
+  if _in_review():
+   for item: Array in items:
+    practice_notes.append(item[1].replace("{word}", " "))
+  var suggestion := _bank().suggested_practice(answers, " ".join(practice_notes), pending)
   if not suggestion.is_empty():
    var contrast: Dictionary = suggestion.get("contrast", {})
    var label := "Practice pattern · " if contrast.is_empty() else "Practice comparison · "
    var action := _start_single_pattern.bind(suggestion.level, suggestion.rows) if contrast.is_empty() \
     else _start_prepared_contrast.bind(suggestion.level, contrast, suggestion.rows)
-   var shortcut: Button = panel._button(panel.body, label + suggestion.title, action)
+   var shortcut: Button = panel._button(panel.body, label + Bank.cover_spellings(suggestion.title, pending), action)
    panel.body.move_child(shortcut, practice_position)
  panel._record_course_print(" ".join(reviewed_words))
  panel._save_progress()

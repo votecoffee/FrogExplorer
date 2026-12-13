@@ -423,9 +423,10 @@ func draw_pattern(group: Dictionary, count := PATTERN_SIZE, blocked: Dictionary 
    rows.append(prompts[word])
  return _pick(rows, count, _recent_rank())
 
-func suggested_practice(answers: Array[Dictionary], printed: String) -> Dictionary:
+func suggested_practice(answers: Array[Dictionary], printed: String, reserved: Dictionary = {}) -> Dictionary:
  var tokens := RegEx.create_from_string("[a-z]+(?:'[a-z]*)?")
  var blocked := followups.duplicate()
+ blocked.merge(reserved)
  for word in review:
   blocked[word] = true
  _exclude_printed(blocked, printed, tokens)
@@ -463,12 +464,12 @@ func _suggested_pattern(answers: Array[Dictionary], blocked: Dictionary, tokens:
  var needs := {}
  for answer in answers:
   var word: String = answer.word
-  if not answer.attempted or (answer.correct and not answer.helped) or not by_word.has(word) or not patterns.has(word):
+  if not answer.attempted or (answer.correct and not answer.helped) or not patterns.has(word):
    continue
   var group: Dictionary = patterns[word]
   var anchor: String = group.words[0]
   if not needs.has(anchor):
-   needs[anchor] = {"group":group, "skill":by_word[word], "weight":0}
+   needs[anchor] = {"group":group, "weight":0}
   needs[anchor].weight += 1 if answer.correct else 2
  var best := {}
  for need: Dictionary in needs.values():
@@ -481,7 +482,7 @@ func _suggested_pattern(answers: Array[Dictionary], blocked: Dictionary, tokens:
    best = need
    best.rows = rows
  if not best.is_empty():
-  var level := _level_for_skill(best.skill)
+  var level := _level_for_skill(by_word[best.rows[0][0]])
   if not level.is_empty():
    return {"title":best.group.title, "level":level.id, "rows":best.rows}
  return {}
