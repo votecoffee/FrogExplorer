@@ -16,8 +16,9 @@ TILE = 512
 SUPERSAMPLE = 3
 # Tile order matches SPECIES in woodland_trees.gd.
 SPECIES = ("oak", "pine", "birch", "willow", "maple", "hemlock", "cedar",
-           "sugar_maple", "beech", "hickory", "tulip", "sycamore", "fir", "cottonwood")
-COLUMNS, ROWS = 4, 4
+           "sugar_maple", "beech", "hickory", "tulip", "sycamore", "fir", "cottonwood", "spruce", "basswood")
+COLUMNS, ROWS = 8, 4
+VARIANTS = 2
 
 # Coordinates run from the petiole to the tip, with signed half-width.
 OAK = ((0, 0), (.13, .27), (.25, .51), (.35, .29), (.43, .76),
@@ -41,15 +42,17 @@ SYCAMORE = ((0, 0), (.04, .31), (.13, .64), (.14, .89), (.29, .75), (.36, 1),
             (.48, .70), (.53, .46), (.64, .48), (.82, .34), (.78, .24), (1, 0))
 COTTONWOOD = ((0, 0), (.045, .38), (.10, .74), (.16, .91), (.24, .95),
               (.36, .81), (.48, .66), (.61, .46), (.75, .26), (.86, .14), (1, 0))
+BASSWOOD = ((0, 0), (-.106, .34), (-.092, .63), (.037, .86), (.21, .93),
+            (.37, .89), (.54, .71), (.67, .53), (.82, .28), (.93, .12), (1, 0))
 LEAF_OUTLINES = {
     "oak": OAK, "maple": MAPLE, "birch": BIRCH, "willow": WILLOW,
     "sugar_maple": SUGAR_MAPLE, "beech": BEECH, "hickory": HICKORY,
-    "tulip": TULIP, "sycamore": SYCAMORE, "cottonwood": COTTONWOOD,
+    "tulip": TULIP, "sycamore": SYCAMORE, "cottonwood": COTTONWOOD, "basswood": BASSWOOD,
 }
 LEAF_DIMENSIONS = {
     "oak": (31, 13), "maple": (27, 15), "birch": (20, 10.3), "willow": (30, 3.5),
     "sugar_maple": (29, 17), "beech": (25, 9.8), "hickory": (36, 5.1),
-    "tulip": (28, 16), "sycamore": (32, 19), "cottonwood": (23, 14.1),
+    "tulip": (28, 16), "sycamore": (32, 19), "cottonwood": (23, 14.1), "basswood": (26, 14.5),
 }
 PETIOLES = {"maple": .38, "sugar_maple": .39, "tulip": .38, "sycamore": .27, "cottonwood": .51}
 # The close tree shoots use the same outline proportions as the canopy atlas.
@@ -64,6 +67,7 @@ TREE_BLADES = {
     "tulip": ("TulipTree", .134),
     "sycamore": ("AmericanSycamore", .154),
     "cottonwood": ("EasternCottonwood", .108),
+    "basswood": ("AmericanBasswood", .130),
 }
 
 
@@ -92,7 +96,7 @@ def leaf_outline(species):
                     for a, b, c in zip(before, joint, after)
                 ))
         return rounded + [points[-1]]
-    if species in ("birch", "beech", "hickory", "cottonwood", "willow"):
+    if species in ("birch", "beech", "hickory", "cottonwood", "willow", "basswood"):
         # The coarse cottonwood teeth stand out against its triangular blade.
         points = LEAF_OUTLINES[species]
         tooth, notch = {"birch": (.095, .035), "cottonwood": (.075, .040),
@@ -168,10 +172,13 @@ def hickory_leaf(draw, joint, angle, length, width, rng):
     broad_leaf(draw, "hickory", at(.67), angle, length * .47, width * 1.12, rng)
 
 
-def broad_spray(draw, species, rng):
+def broad_spray(draw, species, rng, variant):
     leaf_size = LEAF_DIMENSIONS[species]
     forks = [(28, -1, 1.03, 62), (54, 1, .88, 74), (80, -1, .81, 80),
              (107, 1, .75, 78), (136, -1, .61, 72), (162, 1, .53, 55), (182, -1, .50, 44)]
+    if variant:
+        forks = [(38, 1, .77, 50), (55, -1, 1.13, 67), (94, -1, .66, 65),
+                 (115, 1, 1.01, 57), (155, 1, .51, 51), (178, -1, .78, 41)]
     leaves = []
     opposite = species in ("maple", "sugar_maple")
     for i, (x, side, angle, length) in enumerate(forks):
@@ -248,17 +255,17 @@ def cedar_spray(draw, rng):
             cedar_scales(draw, split, tilt - direction * .52, length * .63, .70, rng.randint(171, 211))
 
 
-def conifer_spray(draw, species, rng):
+def conifer_spray(draw, species, rng, variant):
     if species == "cedar":
         cedar_spray(draw, rng)
         return
     line(draw, [(15, 136), (92, 133), (166, 118), (220, 113)], 147, 3.0)
-    for index in range(11):
-        x = 29 + index * 16.0
+    for index in range(11 - 2 * variant):
+        x = 29 + index * (16.0 + 3.1 * variant)
         y = 139 - x * .107
         side = -1 if index % 2 == 0 else 1
         angle = side * rng.uniform(.63, 1.18)
-        reach = (69 - index * 3.1) * rng.uniform(.83, 1.14)
+        reach = (69 - index * 3.1 - 7 * variant) * rng.uniform(.83, 1.14)
 
         def at(t, offset=0):
             return x + cos(angle) * t * reach - sin(angle) * offset, y + sin(angle) * t * reach + cos(angle) * offset
@@ -283,6 +290,11 @@ def conifer_spray(draw, species, rng):
                     tilt = angle + lateral * rng.uniform(.89, 1.38)
                     needle(draw, joint, tilt, rng.uniform(8, 13) * (1 - .29 * t),
                            rng.uniform(.68, .98), rng.uniform(-.7, .7), rng.randint(147, 212), True)
+            elif species == "spruce":
+                for lateral in (-1, 0, 1):
+                    tilt = angle + lateral * rng.uniform(.77, 1.28)
+                    needle(draw, joint, tilt, rng.uniform(9, 15) * (1 - .27 * t),
+                           rng.uniform(.62, .9), 0.2 * lateral, rng.randint(143, 208))
             else:
                 # Fir carries longer, broad, blunt needles. Upper needles
                 # turn forward over the twig between the two swept ranks.
@@ -298,17 +310,19 @@ def conifer_spray(draw, species, rng):
 def main():
     atlas = Image.new("RGBA", (COLUMNS * TILE, ROWS * TILE))
     for index, species in enumerate(SPECIES):
-        plate = Image.new("RGBA", (PLATE * SUPERSAMPLE,) * 2)
-        draw = ImageDraw.Draw(plate)
-        rng = Random(7813 + 79 * index)
-        if species in LEAF_OUTLINES:
-            broad_spray(draw, species, rng)
-        else:
-            conifer_spray(draw, species, rng)
-        # Keep the outer texels empty so neighboring alpha masks stay separate.
-        margin = TILE // 32
-        tile = plate.resize((TILE - 2 * margin,) * 2, Image.Resampling.LANCZOS)
-        atlas.paste(tile, (TILE * (index % COLUMNS) + margin, TILE * (index // COLUMNS) + margin))
+        for variant in range(VARIANTS):
+            plate = Image.new("RGBA", (PLATE * SUPERSAMPLE,) * 2)
+            draw = ImageDraw.Draw(plate)
+            rng = Random(7813 + 79 * index + 7351 * variant)
+            if species in LEAF_OUTLINES:
+                broad_spray(draw, species, rng, variant)
+            else:
+                conifer_spray(draw, species, rng, variant)
+            # Keep the outer texels empty so neighboring alpha masks stay separate.
+            margin = TILE // 32
+            tile = plate.resize((TILE - 2 * margin,) * 2, Image.Resampling.LANCZOS)
+            slot = index * VARIANTS + variant
+            atlas.paste(tile, (TILE * (slot % COLUMNS) + margin, TILE * (slot // COLUMNS) + margin))
     root = Path(__file__).resolve().parents[1]
     atlas.save(root / "game/assets/woodland/branch_sprays.png", optimize=True)
     profiles = {

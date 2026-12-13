@@ -55,6 +55,7 @@ var clock := 0.0
 var gait := 0.0
 var paddling := 0.0
 var trot_blend := 0.0
+var departure := 0.0
 var last_yaw := NAN
 var idle_seconds := 0.0
 var sit_blend := 0.0
@@ -122,6 +123,7 @@ func _build_legs() -> void:
   var leg := {
    "rear":rear,"side":side,"girdle":girdle,"socket":rest[0]-(PELVIS_AT if rear else BLADE_AT[index]),
    "rest":rest[3],"paw":foot,"contact":Vector3.INF,"normal":Vector3.UP,"stance":true,
+   "push_off":Vector3.INF,"landing":Vector3.INF,
    "bone":limb_skeleton.get_bone_count(),"ankle_offset":rest[2]-rest[3],
    "bend_normal":upper.cross(lower).normalized(),"lengths":Vector2(upper.length(),lower.length()),
    "bend_axes":[(upper.normalized()+lower.normalized()).normalized(),
@@ -408,14 +410,27 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var brace := sin(sit*PI)
  # Lead with the muzzle and shoulders, then extend the hips.
  var lean := rise_from*sin(PI*smoothstep(.22,1.,sit_blend/rise_from)) if rising else 0.
+ var previous_trot := trot_blend
  trot_blend = move_toward(trot_blend,smoothstep(.43,.86,horizontal.length()),delta*3.0)
- var cycle_length := lerpf(.39,.57,trot_blend)
+ # A short first step unloads the paws under the standing dog. Open
+ # the stride as the hind feet start following the forefeet's tracks.
+ var forward := smoothstep(.20,.90,-local_velocity.z/maxf(step_speed,.001))
+ var extension := trot_blend*forward
+ departure = 0. if step_speed<.025 else minf(1.,departure+step_speed*delta/.29)
+ var cycle_length := lerpf(.42,.57,trot_blend)+.27*extension
+ cycle_length *= lerpf(.51,1.,smoothstep(0.,1.,departure))
  if rising:
   # The second hind paw lands as the rise ends. Join the walk in its
   # support phase, independent of which paw finished the previous walk.
   gait = .5*TAU
  elif not swimming:
-  gait = fposmod(gait+step_speed*delta*TAU/cycle_length,TAU)
+  # Share the phase shift between both pairs instead of making
+  # the forelegs wait out the whole transition under load.
+  var advance := step_speed*delta/cycle_length+.10*maxf(0.,trot_blend-previous_trot)
+  # During braking the growing support phase must not run backward
+  # over a hind paw that's already in the air.
+  if step_speed>=.025:advance += .12*maxf(0.,previous_trot-trot_blend)
+  gait = fposmod(gait+TAU*advance,TAU)
  var bark := 0.0
  var sniff := 0.0
  var search := 0.0
@@ -444,6 +459,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  body.position = TORSO_AT+Vector3.UP*(.004*sin(clock*5.0)*(1.0-stride)-.041*sniff)
  # Pitch around the hips, keeping the pelvis over the two supporting pads.
  body.position += Vector3(0,-.087,-.061)*bow
+ # Each diagonal yields under the load, then pushes up into the handoff.
+ if not swimming:body.position.y -= extension*(.026-.004*cos(2.*gait))
  body.rotation.x = -.54*bow+.013*cos(gait*2.0)*stride-.12*sniff
  body.rotation.z = .036*sin(gait)*stride*(1.0-trot_blend)+.018*turn_rate*stride
  # Fold the trunk over the stifles and take the weight on the haunches.
@@ -463,6 +480,10 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  loin.rotation = Vector3(-.026*cos(2.0*back_cycle)*back_effort,.054*sin(back_cycle-.38)*back_effort,-body.rotation.z*.52)
  pelvis.rotation = Vector3(.035*sin(2.0*back_cycle-.52)*back_effort,.033*sin(back_cycle-.72)*back_effort,-body.rotation.z*.50)
  loin.rotation.x += .301*sit+.065*brace+.10*bow
+ # Turn each hip forward behind the reaching hind paw.
+ if not swimming:
+  pelvis.rotation.y -= .16*stride*cos(gait)
+  loin.rotation.x += .047*stride
  pelvis.rotation.x += .196*sit+.31*bow
  neck.position = NECK_AT-TORSO_AT+Vector3(0,.029,-.012)*sit
  neck.position += Vector3(0,-.015,-.035)*bow
@@ -499,6 +520,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   var rear: bool = leg.rear
   var side: float = leg.side
   var target: Vector3 = leg.rest
+  if swimming or rising or sit_blend>0. or bow_phase>0.:
+   leg.push_off = Vector3.INF
+   leg.landing = Vector3.INF
   var pitch := 0.0
   if swimming:
    # The forepaw sweeps down and back on the power stroke, then folds up to recover.
@@ -515,7 +539,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    leg.stance = false
    _pose_leg(leg,target,pitch,Vector3.UP,lift*paddling)
   else:
-   _place_ground_paw(leg,local_velocity,turn_rate,step_speed,cycle_length,stride,sit,floor_probe)
+   _place_ground_paw(leg,local_velocity,turn_rate,step_speed,cycle_length,stride,sit,floor_probe,delta)
  _sync_control_bones()
 
 func _pose_shake(elapsed: float) -> void:
@@ -555,6 +579,8 @@ func _pose_bound(sample: float, airborne: bool, floor_probe: Callable) -> void:
   ear.rotate_object_local(Vector3.RIGHT,.22*push+.14*tuck-.17*compression)
  for leg in legs:
   var rear: bool = leg.rear
+  leg.push_off = Vector3.INF
+  leg.landing = Vector3.INF
   var target: Vector3 = leg.rest
   var pitch := 0.0
   if rear:
@@ -572,7 +598,8 @@ func _pose_bound(sample: float, airborne: bool, floor_probe: Callable) -> void:
  _sync_control_bones()
 
 func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, speed: float,
-                       cycle_length: float, stride: float, sit: float, floor_probe: Callable) -> void:
+                       cycle_length: float, stride: float, sit: float, floor_probe: Callable,
+                       delta: float) -> void:
  var rest: Vector3 = leg.rest
  var turn := Vector3.UP.cross(rest)*turn_rate
  var direction := (velocity+turn)/maxf(speed,.001)
@@ -588,16 +615,55 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
  var target := rest
  var pitch := 0.0
  var flex := 0.0
+ # The downloaded stance staggers the paws. At speed the tracks narrow
+ # and each hind foot comes up behind the departing forefoot.
+ var track := trot_blend*smoothstep(.20,.90,-direction.z)
+ target.x = lerpf(rest.x,.074*float(leg.side),track)
+ target.z = lerpf(rest.z,.324 if leg.rear else -.238,track)
+ var planted := floor_probe.is_valid() and not rising and sit_blend<=0. and bow_phase<=0.
+ var previous_pad: Vector3 = leg.paw.position
+ var extended := previous_pad.distance_to(rest)>.18
+ if planted and not stance and leg.stance and departure<.2 and step>.87:
+  # Skip the tail end of a swing when starting with that foot on the ground.
+  stance = true
  if stance:
   target += direction*(half_stance-travel*step)
+  if planted and (not leg.stance or standing and extended and leg.contact.is_finite()):
+   # Finish a braking step near the last paw position. Only a foot
+   # that would leave the leg stretched needs to step under the body.
+   if standing:
+    target = rest if extended else Vector3(previous_pad.x,rest.y,previous_pad.z)
+   elif leg.landing.is_finite():
+    target = to_local(leg.landing)
+   var next := previous_pad.move_toward(target,delta*(1.2+speed))
+   stance = next.is_equal_approx(target)
+   target = next
+   if not stance and extended:target.y = maxf(target.y,rest.y+.012)
+  if stance or standing:
+   leg.push_off = Vector3.INF
+   leg.landing = Vector3.INF
  else:
   var swing := (step-duty)/(1.0-duty)
   var clearance := sin(swing*PI)
-  # The swing starts and ends with the rearward velocity of a loaded paw.
-  var tangent := -travel*(1.0-duty)*swing*(swing-1.0)*(2.0*swing-1.0)
-  target += direction*(lerpf(-half_stance,half_stance,smoothstep(0.0,1.0,swing))+tangent)
-  target.y += lerpf(.041,.085,trot_blend)*clearance*clearance*stride
-  pitch = .37*clearance*cos(swing*PI)*stride
+  # Start at the planted pad. Limit how far the predicted landing can
+  # move each tick when the player changes direction or speed.
+  var launch := target-direction*(half_stance+travel*(step-duty))
+  target += direction*(half_stance+travel*(1.-step))
+  if planted:
+   if not leg.push_off.is_finite():
+    leg.push_off = leg.contact if leg.contact.is_finite() else leg.paw.global_position
+   launch = to_local(leg.push_off)
+   var aim := to_global(target)
+   if leg.landing.is_finite():
+    aim = leg.landing.move_toward(aim,delta*global_basis.x.length()*1.25)
+   leg.landing = aim
+   target = to_local(aim)
+  target = launch.lerp(target,smoothstep(0.,1.,swing))
+  var effort := smoothstep(.04,.44,speed)
+  var lift := lerpf(.042,.077,trot_blend)*effort
+  target.y += lift*clearance*clearance
+  pitch = (.40+.72*track)*clearance*cos(swing*PI)*effort
+  target.y += .029*maxf(0.,pitch)
   flex = clearance*stride
  var gather := 0.0
  if not leg.rear:
@@ -619,7 +685,7 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
   target.y += .039*pow(sin(gather*PI),2.)
   target.x += float(leg.side)*.029*gather
   flex += 4.0*smoothstep(.34,.96,sit_blend)
- var grip := 1.0 if standing else smoothstep(0.0,.065,step)*(1.0-smoothstep(duty-.065,duty,step))
+ var grip := 1.0 if standing or planted else smoothstep(0.0,.065,step)*(1.0-smoothstep(duty-.065,duty,step))
  if leg.rear:
   # Replant the supporting paw as soon as its individual step finishes.
   if gather>0. and gather<1.:stance = false
@@ -671,17 +737,17 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
   var support := smoothstep(0.,1.,first_step)
   target = target.lerp(to_local(leg.launch_pad),support)
   pitch *= 1.-support
- _apply_paw_pose(leg,target,pitch,stance,grip,floor_probe,flex)
+ _apply_paw_pose(leg,target,pitch,stance,grip,floor_probe,flex,track)
  if rising and first:leg.launch_pad = leg.paw.global_position
 
 func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: bool, grip: float,
-                     floor_probe: Callable, flex: float) -> void:
+                     floor_probe: Callable, flex: float, track := 0.) -> void:
  var normal := Vector3.UP
  if stance and floor_probe.is_valid():
   var predicted := to_global(target)
   var world_scale := global_basis.x.length()
   var contact: Vector3 = leg.contact
-  if not leg.stance or contact.distance_to(predicted)>.16*world_scale:
+  if not leg.stance or contact.distance_to(predicted)>.26*world_scale:
    var hit: Dictionary = floor_probe.call(predicted,world_scale)
    leg.contact = hit.position+hit.normal*(PAW_HEIGHT*world_scale) if not hit.is_empty() else Vector3.INF
    leg.normal = hit.normal if not hit.is_empty() else Vector3.UP
@@ -692,10 +758,11 @@ func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: boo
  else:
   leg.contact = Vector3.INF
  leg.stance = stance
- _pose_leg(leg,target,pitch,normal,flex)
+ _pose_leg(leg,target,pitch,normal,flex,track)
 
 func release_footholds() -> void:
  last_yaw = NAN
+ departure = 0.
  idle_seconds = 0.0
  sit_blend = 0.0
  bow_phase = 0.0
@@ -706,7 +773,10 @@ func release_footholds() -> void:
  wet = false
  shake_remaining = 0.0
  for leg in legs:
+  leg.stance = true
   leg.contact = Vector3.INF
+  leg.push_off = Vector3.INF
+  leg.landing = Vector3.INF
 
 func _pose_head(bark: float, sniff: float, bow: float, stride: float, search: float = 0.0) -> void:
  var sweep := sin(TAU*(search-.11))*sniff
@@ -751,13 +821,14 @@ func _sync_control_bones() -> void:
   limb_skeleton.set_bone_pose_position(index,controls[index].position)
   limb_skeleton.set_bone_pose_rotation(index,controls[index].quaternion)
 
-func _pose_leg(leg: Dictionary, target: Vector3, pitch: float, normal: Vector3, flex: float) -> void:
+func _pose_leg(leg: Dictionary, target: Vector3, pitch: float, normal: Vector3, flex: float, track := 0.) -> void:
  if not leg.rear:
   var index: int = leg.girdle-LEFT_SCAPULA
   var blade := controls[leg.girdle]
   var reach: float = leg.rest.z-target.z
   blade.position = BLADE_AT[index]-TORSO_AT+Vector3(0,.012*flex,-.11*reach)
   blade.rotation.x = clampf(reach*.89,-.19,.22)
+  blade.position.y -= .017*smoothstep(.10,.23,-reach)*track
   var sit := smoothstep(.04,.98,sit_blend)
   blade.position += Vector3(0,.024+.023*index,.076)*sit
   blade.rotation.x -= .14*sit
@@ -770,7 +841,13 @@ func _pose_leg(leg: Dictionary, target: Vector3, pitch: float, normal: Vector3, 
  var paw_frame := support_frame*Basis(Vector3.RIGHT,-pitch)
  if not leg.rear and bow_phase>0.:
   paw_frame *= Basis(Vector3.UP,-.15*float(leg.side)*smoothstep(.04,.70,bow_phase))
- var ankle_frame := support_frame*Basis(Vector3.RIGHT,-pitch*.46+(.26 if leg.rear else .43)*flex)
+ # Fold the wrist under the forearm as the paw leaves the ground.
+ # The hock straightens behind the hip before the leg comes through.
+ var ankle_pitch := -pitch*.46+(.26 if leg.rear else .43)*flex
+ if track>0.:
+  var behind := smoothstep(.075,.245,target.z-leg.rest.z)
+  ankle_pitch -= track*((.94 if leg.rear else 1.16)*behind+.72*flex)
+ var ankle_frame := support_frame*Basis(Vector3.RIGHT,ankle_pitch)
  var anchors := _leg_anchors(leg,target,ankle_frame)
  _set_leg_chain(leg,anchors,paw_frame,false)
  leg.paw.position = anchors[3]

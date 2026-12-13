@@ -598,8 +598,9 @@ func _grounded_perch_tree()->int:
 
 func _request_jump():
  if animal_avatar and animal_avatar.controls.get("x")=="shell":
+  if action_timer>0. and action_name in ["Wildlife_Shell","Wildlife_Call"]:return
   if mode!="SWIM":
-   action_name="Wildlife_Shell";action_timer=1.05
+   action_name="Wildlife_Shell";action_timer=animal_avatar.controls.call_time
   return
  if jump_phase in [JumpPhase.CROUCH,JumpPhase.FLIGHT]:return
  if mode=="SWIM":
@@ -1054,6 +1055,13 @@ func _physics_process(delta):
   action_name="";action_timer=0.0
  # Let the weight return to the feet before accepting a step from a curl.
  if animal_avatar and animal_avatar.opossum_roll>.14:
+  m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
+ if animal_avatar and animal_avatar.profile.id==&"PaintedTurtle" and mode in ["LAND","WADE"] and (
+   action_name in ["Wildlife_Shell","Wildlife_Call"] and action_timer>.15):
+  # Movement cuts the pause short. Give the toes time to plant before
+  # resuming the crawl, even if the player keeps holding a direction.
+  if action_timer<=animal_avatar.controls.call_time-.32 and (move_command.length()>.035 or absf(aux.x)>.1):
+   action_timer=maxf(.15,minf(action_timer,.86)-.75*delta)
   m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  if not perch_exit_input.is_zero_approx() and not frozen:
   # Holding descent through the transfer should keep the frog on the branch.

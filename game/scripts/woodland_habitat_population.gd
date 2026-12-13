@@ -18,7 +18,8 @@ var optional_actors := {}
 var field_animals: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 
-func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2) -> Dictionary:
+func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
+              ridge_spruce: Array[Dictionary] = []) -> Dictionary:
  _rng.seed = 813071
  var bay := Landforms.BAY_CENTER
  var shoreline := [
@@ -49,6 +50,19 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2) ->
  var layout := {}
  for plot in shoreline:
   _plant_plot(plot,layout)
+ var ridge_plots := [
+  [Landforms.RIDGE_MIXED,Plants.BUNCHBERRY,Vector2(-138.1,-148.2),Vector2(2.5,1.55),Medium.DRY,Vector2(4.0,13.5),26],
+  [Landforms.RIDGE_MIXED,Plants.DRY_SEDGE,Vector2(-129.2,-141.3),Vector2(2.4,1.65),Medium.DRY,Vector2(3.0,11.0),24],
+  [Landforms.RIDGE_CONIFERS,Plants.BUNCHBERRY,Vector2(-152.1,-158.3),Vector2(2.9,1.85),Medium.DRY,Vector2(16.0,26.6),32],
+  [Landforms.RIDGE_CONIFERS,Plants.BUNCHBERRY,Vector2(-164.2,-154.2),Vector2(2.65,1.78),Medium.DRY,Vector2(17.0,28.0),30],
+  [Landforms.RIDGE_CONIFERS,Plants.BLUEBERRY,Vector2(-161.9,-147.6),Vector2(2.6,1.65),Medium.DRY,Vector2(18.0,26.3),20],
+  [Landforms.RIDGE_LEDGE,Plants.BLUEBERRY,Vector2(-172.3,-162.4),Vector2(2.85,1.70),Medium.DRY,Vector2(28.5,33.7),15],
+  [Landforms.RIDGE_LEDGE,Plants.BLUEBERRY,Vector2(-177.1,-171.7),Vector2(2.75,1.85),Medium.DRY,Vector2(28.5,33.4),12],
+  [Landforms.RIDGE_CONIFERS,Plants.BOG_BILBERRY,Landforms.BILBERRY_SLOPE,Vector2(1.65,1.30),Medium.DRY,Vector2(20.5,28.4),16],
+  [Landforms.RIDGE_LEDGE,Plants.BOG_BILBERRY,Landforms.BILBERRY_LEDGE,Vector2(1.65,1.25),Medium.DRY,Vector2(28.5,33.7),14],
+ ]
+ for plot in ridge_plots:
+  _plant_plot(plot,layout)
  _site(&"bay_strider_west",&"ontario_barrier_bay",bay+Vector2(-27.1,8.0),3.2,.33,Medium.WATER,Vector2(.04,.46))
  _site(&"bay_strider_south",&"ontario_barrier_bay",bay+Vector2(-11.5,16.3),3.1,.38,Medium.WATER,Vector2(.04,.54))
  _site(&"creek_strider_pool",&"woodland_creek",_creek_side(27.65,.39),1.9,.19,Medium.WATER,Vector2(.04,.40))
@@ -65,7 +79,24 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2) ->
   7.0,1.75,Medium.WATER,Vector2(.68,3.7))
  _site(&"green-grasshopper",&"ontario_backshore_meadow",Vector2(112.1,18.25),3.0,.46,Medium.DRY,Vector2(.10,2.6))
  _site(&"wild-coyote",&"hardwood_forest",Vector2(18.8,-16.0),6.8,3.5,Medium.DRY,Vector2(.30,3.6))
+ _site(&"ridge_tiger_lower",Landforms.RIDGE_MIXED,Vector2(-136.6,-145.8),5.2,1.16,Medium.DRY,Vector2(4.0,13.5))
+ _site(&"ridge_tiger_upper",Landforms.RIDGE_CONIFERS,Vector2(-158.0,-153.3),6.2,1.16,Medium.DRY,Vector2(17.0,26.6))
+ _ridge_squirrel_site(ridge_spruce)
  return layout
+
+func _ridge_squirrel_site(spruces: Array[Dictionary]) -> void:
+ for spruce in spruces:
+  var tree: Vector2 = spruce.point
+  if habitats.region_at(tree)!=Landforms.RIDGE_CONIFERS:
+   continue
+  for edge in 12:
+   var direction := Vector2.from_angle(edge*2.399963)
+   var point := tree+direction*1.10
+   if Landforms.ridge_trail_distance(point)<2.0:
+    continue
+   _site(&"red-squirrel",Landforms.RIDGE_CONIFERS,point,0.0,0.0,Medium.DRY,Vector2(16.0,28.5))
+   if animal_sites.has(&"red-squirrel"):
+    return
 
 static func _creek_side(x: float, bank_offset: float) -> Vector2:
  return Vector2(x,Creek.center(x)+Creek.width(x)*bank_offset)
@@ -95,6 +126,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
    continue
   var size := _rng.randf_range(.68,1.16)
   var pose := Plants.planting_pose(support,_rng.randf_range(0.0,TAU),size,.012)
+  pose.origin.x = point.x
+  pose.origin.z = point.y
   if species in Plants.SUBMERGED_HEIGHTS:
    var depth: float = habitats.water_at.call(point)-support.origin.y
    var lift := Plants.COONTAIL_BED_CLEARANCE if species==Plants.COONTAIL else 0.0
@@ -137,7 +170,7 @@ func _nearby_water(point: Vector2) -> float:
 
 func _site(key: StringName, region: StringName, seed: Vector2, search: float,
             radius: float, medium: int, band: Vector2) -> void:
- for index in 128:
+ for index in (128 if search>0.0 else 1):
   var offset := Vector2.from_angle(GOLDEN_ANGLE*index)*search*sqrt(float(index)/128.0)
   var center := seed+offset
   if contact(center,region,medium,band).origin==Vector3.INF:continue
@@ -154,7 +187,7 @@ func _patrol_fits(center: Vector2, radius: float, region: StringName, medium: in
 
 func spawn_optional_models() -> void:
  for source: String in ["wood-duck","north-american-beaver","american-mink","northern-pike",
-                        "green-grasshopper","wild-coyote"]:
+                        "green-grasshopper","wild-coyote","red-squirrel"]:
   var key := StringName(source)
   if not animal_sites.has(key) or not ResourceLoader.exists(Models.DIRECTORY+source+".glb","PackedScene"):
    continue

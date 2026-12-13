@@ -3,7 +3,7 @@ extends SceneTree
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Calls := preload("res://scripts/woodland_mammal_calls.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
-const CARDS := ["American black bear","American mink","Bobcat","Canada lynx","Caribou","Coyote","Eastern fox squirrel",
+const CARDS := ["American black bear","American mink","American red squirrel","Bobcat","Canada lynx","Caribou","Coyote","Eastern fox squirrel",
  "Elk","Field mouse","Groundhog","Moose",
  "North American beaver","North American porcupine","North American river otter","Pine marten","Raccoon","Red fox","Striped skunk"]
 const STEP := .025
@@ -287,6 +287,39 @@ func _check_feeding(npc: Node3D) -> void:
  _check(npc.activity==&"alert" and _quiet(npc),label+" stops its feeding cue when approached")
 
 
+func _check_red_squirrel(npc: Node3D) -> void:
+ var food: Node3D = npc.feeding.food
+ var start: Vector3 = npc.body.position
+ npc.seconds = 1.80
+ _advance(npc,1)
+ var high := food.position.y
+ var initial := food.rotation.y
+ _advance(npc,16)
+ _check(npc.activity==&"feeding" and food.name=="HeldSpruceCone" and food.get_child_count()==1
+  and absf(angle_difference(initial,food.rotation.y))>1.1 and _quiet(npc),
+  "the red squirrel rolls a spruce cone between bites without giving its alarm")
+ _near(npc)
+ _advance(npc,2)
+ _check(npc.mammal_voice.playing and npc.coat.get_shader_parameter(&"call_lift")>.60
+  and npc.feeding_focus>0. and npc.feeding_focus<1.,"an approach interrupts feeding with a voiced head lift")
+ _advance(npc,14)
+ var interrupted := food.rotation.y
+ _advance(npc,29)
+ _check(npc.activity==&"alert" and _quiet(npc) and food.position.y<high-.06
+  and is_equal_approx(food.rotation.y,interrupted) and absf(npc.alert_turn)>.4,
+  "the squirrel holds the cone still while watching the nearby observer")
+ _near(npc)
+ _advance(npc,3)
+ _check(_quiet(npc),"a lingering observer does not trigger a second trill")
+ _advance(npc,96)
+ _check(npc.feeding_focus==1. and npc.reaction_time==0. and npc.body.position.is_equal_approx(start),
+  "the red squirrel settles at its original perch")
+ npc.seconds = 1.86
+ _advance(npc,18)
+ _check(npc.activity==&"feeding" and food.position.y>high-.018 and _quiet(npc),
+  "the squirrel raises its cone again after the observer leaves")
+
+
 func _check_otter(npc: Node3D) -> void:
  npc.seconds = 0.0
  npc.rest = 20.0
@@ -355,6 +388,8 @@ func _run() -> void:
      _check_skunk(npc)
     "north-american-porcupine":
      _check_porcupine(npc)
+    "red-squirrel":
+     _check_red_squirrel(npc)
     "north-american-beaver","fox-squirrel":
      _check_feeding(npc)
     "river-otter":

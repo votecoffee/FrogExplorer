@@ -71,7 +71,7 @@ func _ready():
  pilot=FrogPilot.new();pilot.name="Frog";pilot.woodland=woodland;pilot.controls=controls;pilot.event_occurred.connect(_event);add_child(pilot);pilot.reset_position()
  camera_rig=ExplorerCamera.new();camera_rig.pilot=pilot;camera_rig.woodland=woodland;pilot.camera_rig=camera_rig;add_child(camera_rig)
  hud=ExplorerHUD.new();hud.open_players=open_player_menu;hud.open_menu=open_game_menu.bind(self);add_child(hud)
- hud.toast("Follow the northeast trail to the Great Oak and Woodland Lake.")
+ hud.toast("Vernal Pond • Follow the northeast trail to Woodland Lake.")
  marker=Label3D.new();marker.text="F / Y";marker.font_size=42;marker.pixel_size=.003;marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;marker.modulate=Color(1,.88,.28);marker.outline_size=10;marker.visible=false;add_child(marker)
  ambience=AudioStreamPlayer.new();add_child(ambience)
  ambience_bus=AudioServer.get_bus_index(POND_AMBIENCE_BUS)

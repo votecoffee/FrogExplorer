@@ -6,6 +6,11 @@ const TONES := [Color("#827f79"),Color("#616a73"),Color("#a28a6d")]
 const SURFACES := ["res://assets/woodland/stone_rounded.png","res://assets/woodland/stone_fractured.png"]
 const RADII := [Vector3(.56,.53,.51),Vector3(.63,.35,.55),Vector3(.60,.43,.54)]
 const BEVELS := [8.0,15.0,11.0]
+const LEDGE_PROFILE := [
+ Vector2(-.53,-.61),Vector2(.20,-.60),Vector2(.46,-.41),Vector2(.51,.15),
+ Vector2(.43,.43),Vector2(.24,.55),Vector2(-.09,.58),Vector2(-.35,.56),
+ Vector2(-.52,.44),Vector2(-.54,-.14)
+]
 static var _scans := {}
 
 static func material(kind: int, moss: float, ground_level := -100.0, water_level := 0.0,
@@ -95,3 +100,60 @@ static func rock_mesh(kind: int, phase: float, detail := 3, radii := Vector3.ZER
    cached[direction] = point*axes
   surface.add_vertex(cached[direction])
  return Forms.finish(surface)
+
+static func ledge_mesh(size: Vector3, phase: float, sections: int, ground_at := Callable()) -> ArrayMesh:
+ var surface := Forms.start()
+ if ground_at.is_valid():
+  var cuts := [0.0,.29+.069*sin(phase),.67+.059*cos(phase*1.67),1.0]
+  for slab in 3:
+   var gap := (.018+.016*absf(sin(slab*2.1+phase)))/size.x
+   var start: float = cuts[slab]+(0.0 if slab==0 else gap)
+   var finish: float = cuts[slab+1]-(0.0 if slab==2 else gap)
+   _ledge_slab(surface,size,phase+slab*1.57,Vector2(start,finish),ceili(float(sections)/3.0),ground_at)
+ else:
+  _ledge_slab(surface,size,phase,Vector2(0,1),sections,ground_at)
+ return Forms.finish(surface)
+
+static func _ledge_slab(surface: SurfaceTool, size: Vector3, phase: float, span: Vector2,
+ sections: int, ground_at: Callable) -> void:
+ var rows: Array[PackedVector3Array] = []
+ var bedding_step := size.y*.093*sin(phase*3.27)
+ var jut := .12*sin(phase*2.17)
+ for column in sections+1:
+  var along := lerpf(span.x,span.y,float(column)/sections)
+  var edge := absf(along*2.0-1.0)
+  var taper := 1.0-.32*pow(edge,4.0)
+  var front := jut+.045*sin(8.3*along+phase)+.029*sin(27.8*along+phase*1.32)
+  var row := PackedVector3Array()
+  for profile: Vector2 in LEDGE_PROFILE:
+   var offset := (profile.y*taper+front*smoothstep(-.21,.53,profile.y))*size.z
+   var wave := .037*sin(along*15.0+profile.y*3.8+phase)+.025*cos(along*37.1+phase)
+   var height := (profile.x*(.85+.15*taper)+wave)*size.y+bedding_step
+   var along_axis := (along-.50)*size.x+size.y*(.13*profile.y+.10*profile.x)
+   if profile.x<=-.35 and ground_at.is_valid():
+    var contact: float = ground_at.call(Vector2(along_axis,offset))
+    height = minf(height,contact-.13)
+   row.append(Vector3(along_axis,height,offset))
+  rows.append(row)
+ for column in sections:
+  var first := rows[column]
+  var second := rows[column+1]
+  for edge in LEDGE_PROFILE.size():
+   var next := (edge+1)%LEDGE_PROFILE.size()
+   surface.set_smooth_group(edge+1)
+   var color := Color.WHITE.darkened(.06+.040*sin(column*1.49+edge*.43+phase))
+   Forms.triangle(surface,first[edge],second[edge],first[next],color)
+   Forms.triangle(surface,first[next],second[edge],second[next],color)
+ _ledge_cap(surface,rows[0],false)
+ _ledge_cap(surface,rows[-1],true)
+
+static func _ledge_cap(surface: SurfaceTool, edge: PackedVector3Array, far_side: bool) -> void:
+ var center := Vector3.ZERO
+ for point: Vector3 in edge:
+  center += point/edge.size()
+ surface.set_smooth_group(LEDGE_PROFILE.size()+1+int(far_side))
+ for index in edge.size():
+  var next := (index+1)%edge.size()
+  var first := edge[next] if far_side else edge[index]
+  var second := edge[index] if far_side else edge[next]
+  Forms.triangle(surface,center,first,second,Color("#d9d9d9"))

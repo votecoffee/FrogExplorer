@@ -12,6 +12,7 @@ const SQUIRREL_PATH := [
 ]
 const SQUIRREL_FORAGE_INDEX := 2
 const SQUIRREL_FORAGE_SPAN := 1.35
+const BOUNDS_PER_SEGMENT := 3.1
 const DARNER_REEDS := [
  Vector2(2.10,1.09), Vector2(-2.08,-.79), Vector2(.78,-1.91), Vector2(2.34,-.62),
 ]
@@ -69,6 +70,7 @@ var _wing_membrane := ShaderMaterial.new()
 var _calls: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 var _audio_enabled := false
+var green_frog_call: AudioStreamPlayer3D
 var _darner_perches: Array[Transform3D] = []
 var _bird_flight_advance := PackedFloat32Array()
 var _darner_flight_advance := PackedFloat32Array()
@@ -98,6 +100,8 @@ func _ready() -> void:
   voice.max_distance = 17.0
   voice.volume_db = cue[6]
   add_child(voice)
+  if cue[0]=="FrogCalls":
+   green_frog_call = voice
   _calls.append({"voice":voice, "at":cue[3], "interval":Vector2(cue[4], cue[5])})
  for i in bird_perches.size():
   birds.append(_bird("Chickadee%d" % (i + 1)))
@@ -124,6 +128,15 @@ func _animal(label: String) -> Node3D:
  add_child(root)
  return root
 
+func add_boreal_perches(perches: Array[Transform3D]) -> void:
+ bird_perches = bird_perches.duplicate()
+ for i in perches.size():
+  birds.append(_bird("BorealChickadee%d" % (i + 1),true))
+ bird_perches.append_array(perches)
+ _bird_flight_advance.resize(birds.size())
+ _update_birds()
+ _respect_habitats()
+
 
 func _wing(parent: Node3D, side: float, hinge: Vector3, outline: PackedVector2Array,
            material: Material) -> Node3D:
@@ -149,28 +162,33 @@ func _wing(parent: Node3D, side: float, hinge: Vector3, outline: PackedVector2Ar
  return pivot
 
 
-func _bird(label: String) -> Node3D:
+func _bird(label: String, boreal := false) -> Node3D:
  _flight_feathers.vertex_color_use_as_albedo = true
  _flight_feathers.cull_mode = BaseMaterial3D.CULL_DISABLED
  _flight_feathers.roughness = .81
  var bird := _animal(label)
- _field_tag(bird,"Chickadee")
- var slate := Color("#6f7470")
- var cream := Color("#bfb69d")
+ _field_tag(bird,"BorealChickadee" if boreal else "Chickadee")
+ var slate := Color("#84776c") if boreal else Color("#6f7470")
+ var cream := Color("#d0cab9") if boreal else Color("#bfb69d")
  var feathers := Meshes.material(Meshes.FEATHERS)
+ var body := Meshes.material(Meshes.FEATHERS) if boreal else feathers
+ if boreal:
+  body.set_shader_parameter("boreal_flanks",true)
+  bird.set_meta("boreal_perch",true)
  Meshes.loft(bird, [
   Vector4(-.079,.008,.010,.016),Vector4(-.058,.004,.029,.031),
   Vector4(-.019,-.004,.042,.043),Vector4(.026,-.001,.040,.032),
   Vector4(.060,.006,.028,.021),Vector4(.089,.010,.010,.009)
- ],slate,cream,feathers,20)
+ ],slate,cream,body,20)
  var face := Meshes.material(Meshes.FEATHERS,false,1.23)
  face.set_shader_parameter("chickadee_cheeks",true)
+ face.set_shader_parameter("boreal_head",boreal)
  var head := _pivot(bird,Vector3(0,.031,-.051))
  Meshes.loft(head, [
   Vector4(-.050,-.005,.005,.007),Vector4(-.038,.000,.019,.022),
   Vector4(-.023,.001,.031,.028),Vector4(.000,.000,.033,.029),
   Vector4(.024,-.004,.021,.022),Vector4(.036,-.017,.008,.009)
- ],INK,INK.darkened(.11),face,20)
+ ],Color("#6d5648") if boreal else INK,INK.darkened(.11),face,20)
  _taper(head,[Vector3(0,-.007,-.040),Vector3(0,-.009,-.056),Vector3(0,-.011,-.074)],
   [.011,.007,.001],INK,8)
  Meshes.loft(bird,[
@@ -536,6 +554,14 @@ func _add_forage_acorn() -> void:
  var acorn := _animal("ShoreAcorn")
  acorn.position = Vector3(point.x,ground_at.call(point.x,point.y)+.012,point.y)
  _face(acorn,next-stop)
+ if squirrel.has_meta("rodent"):
+  var rig: Rodent = squirrel.get_meta("rodent")
+  if wildlife_habitats!=null and wildlife_habitats.terrain_at.is_valid():
+   rig.bank_surface = wildlife_habitats.terrain_at
+   var surface: Transform3D = rig.bank_surface.call(point)
+   acorn.position.y = surface.origin.y+.012
+  rig.set_shore_acorn(acorn)
+  return
  _piece(acorn,Color("#825237"),Vector3.ZERO,Vector3(.024,.023,.041))
  _piece(acorn,Color("#695339"),Vector3(0,.002,.015),Vector3(.026,.024,.021))
  _link(acorn,Color("#53432a"),Vector3(0,.002,.021),Vector3(.003,.009,.029),.0046)
@@ -564,6 +590,7 @@ func _update_birds(delta: float = 0.0) -> void:
   var heading := -perch.basis.z
   var perch_yaw := _yaw(Vector2(heading.x,heading.z))
   var rest := perch.origin+Vector3.UP*BIRD_FOOT_HEIGHT
+  var boreal := bird.has_meta("boreal_perch")
   var phase := fposmod(time+i*3.21+_bird_flight_advance[i],BIRD_REST+BIRD_FLIGHT)
   if delta>0.0 and phase<BIRD_REST and nearest_frog(to_global(rest),frog_positions,.85).is_finite():
    _bird_flight_advance[i] = fposmod(_bird_flight_advance[i]+BIRD_REST-phase,BIRD_REST+BIRD_FLIGHT)
@@ -573,7 +600,15 @@ func _update_birds(delta: float = 0.0) -> void:
   var airborne := smoothstep(.0,.11,flight)*(1.0-smoothstep(.85,1.0,flight))
   var out := rest+heading*2.65+Vector3(-1.20,.92,0)
   var approach := rest-heading*1.67+Vector3(-1.90,.36,0)
+  if boreal:
+   var side := heading.cross(Vector3.UP).normalized()
+   out = rest+heading*1.70+side*.56+Vector3.UP*.64
+   approach = rest+heading*.27-side*1.25+Vector3.UP*.25
   bird.position = rest.bezier_interpolate(out,approach,rest,t)
+  if boreal and wildlife_habitats!=null:
+   var point := Vector2(bird.position.x,bird.position.z)
+   var floor: Transform3D = wildlife_habitats.terrain_at.call(point)
+   bird.position.y = maxf(bird.position.y,floor.origin.y+.19)
   var course := rest.bezier_derivative(out,approach,rest,t).normalized()
   var flight_yaw := _yaw(Vector2(course.x,course.z))
   bird.rotation.y = lerp_angle(perch_yaw,flight_yaw,airborne)
@@ -723,6 +758,7 @@ static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, d
  var skull: Node3D = turtle.get_meta("skull")
  var tail: Node3D = turtle.get_meta("tail")
  var rest: Vector3 = turtle.get_meta("neck_rest")
+ ImportedTurtle.fold_neck(turtle,0.)
  neck.position = rest+Vector3(0,0,.018*dive-.009*effort-.015*bite)
  var surface_reach := .46 if rest.y<.035 else .18
  neck.rotation = Vector3((.045+.050*cos(cadence*2.0-.5))*effort+lerpf(surface_reach,.10,dive),-.17*turn,0)
@@ -731,8 +767,30 @@ static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, d
  jaw.rotation.x = -.34*bite
  tail.rotation = Vector3(0,.14*sin(cadence-.89)*effort,0)
 
+# Bring the wrist back toward the midline, keeping the elbow out in the
+# gap between the carapace and plastron. Work in shell space so rotating
+# the upper arm does not swing the claws back outside the rim.
+static func _fold_turtle_foot(socket: Node3D, hinge: Node3D, foot: Node3D,
+                              rest: Vector3, side: float, hind: bool, fold: float) -> void:
+ var weight := smoothstep(.0 if hind else .16,.89 if hind else 1.,fold)
+ var z := 1. if hind else -1.
+ var upper := Vector3(side,.03,-z*.37).normalized()
+ var lower := Vector3(-side*.86,-.11,z).normalized()
+ var elbow := Quaternion(hinge.position.normalized(),upper)
+ var wrist := Quaternion(foot.position.normalized(),lower)
+ var claw := Quaternion(Vector3.UP,-z*side*1.08)
+ var arm := socket.quaternion
+ var forearm := arm*hinge.quaternion
+ var hand := forearm*foot.quaternion
+ socket.position = socket.position.lerp(rest-Vector3(side*.023,-.003,z*.019),weight)
+ arm = arm.slerp(elbow,weight)
+ forearm = forearm.slerp(wrist,weight)
+ socket.quaternion = arm
+ hinge.quaternion = arm.inverse()*forearm
+ foot.quaternion = forearm.inverse()*hand.slerp(claw,weight)
+
 static func pose_turtle_land(turtle: Node3D, cycle: float, effort: float, direction: Vector2,
-                             tuck: float, bask: float, feed: float, bite: float, scan: float) -> void:
+                             tuck: float, fold: float, bask: float, feed: float, bite: float, scan: float) -> void:
  var legs: Array = turtle.get_meta("legs")
  var paddles: Array = turtle.get_meta("paddles")
  for index in legs.size():
@@ -749,26 +807,24 @@ static func pose_turtle_land(turtle: Node3D, cycle: float, effort: float, direct
    socket.quaternion = socket.quaternion.slerp(Quaternion.from_euler(Vector3(0,-side*.93,side*.31)),reach)
    hinge.quaternion = hinge.quaternion.slerp(Quaternion.IDENTITY,reach)
    foot.quaternion = foot.quaternion.slerp(Quaternion.from_euler(Vector3(.33,-side*.18,-side*.16)),reach)
-  if tuck>0.0:
-   var folded := Vector3(-side*.031,.008,-.029 if hind else .029)
-   var angle := -1.06 if not hind else 1.06
-   socket.position = socket.position.lerp(rest+folded,tuck)
-   socket.quaternion = socket.quaternion.slerp(Quaternion.from_euler(Vector3(0,side*angle,side*.10)),tuck)
-   hinge.quaternion = hinge.quaternion.slerp(Quaternion(Vector3.UP,side*angle*.74),tuck)
-   foot.quaternion = foot.quaternion.slerp(Quaternion(Vector3.RIGHT,-.22),tuck)
+  if fold>0.:
+   _fold_turtle_foot(socket,hinge,foot,rest,side,hind,fold)
  var neck: Node3D = turtle.get_meta("head")
  var skull: Node3D = turtle.get_meta("skull")
  var tail: Node3D = turtle.get_meta("tail")
  var rest: Vector3 = turtle.get_meta("neck_rest")
- neck.position = rest+Vector3(0,.010*bask-.009*tuck,.117*tuck-.021*bask-.023*bite)
- var stretch := .375 if turtle.has_node("SkinnedPaintedTurtle") else .53
- neck.rotation = Vector3(stretch*bask-.14*tuck-.24*feed+.038*sin(cycle*TAU)*effort,
+ var imported := turtle.has_node("SkinnedPaintedTurtle")
+ var lower := smoothstep(0.,.67,tuck)
+ ImportedTurtle.fold_neck(turtle,smoothstep(0.,.47,tuck))
+ neck.position = rest+Vector3(0,.010*bask-.011*lower,.114*tuck-.021*bask-.023*bite)
+ var stretch := .375 if imported else .53
+ neck.rotation = Vector3(stretch*bask-(.254 if imported else .08)*lower-.24*feed+.038*sin(cycle*TAU)*effort,
   .11*direction.x*effort+.29*scan,0)
  neck.rotation.x += .104*absf(scan)
- skull.rotation = Vector3(-.025*bask-.34*tuck-.15*feed+.16*bite,.17*scan,.044*scan)
+ skull.rotation = Vector3(-.025*bask+.25*lower-.15*feed+.16*bite,.17*scan,.044*scan)
  var jaw: Node3D = turtle.get_meta("jaw")
  jaw.rotation.x = -.34*bite
- tail.rotation = Vector3(.16*tuck,0,.10*sin(cycle*TAU)*effort)
+ tail.rotation = Vector3(-.38*fold,1.25*fold,.10*sin(cycle*TAU)*effort)
 
 static func turtle_paddle_tips(turtle: Node3D) -> PackedVector3Array:
  var paddles: Array = turtle.get_meta("paddles")
@@ -812,6 +868,26 @@ func _update_basking_turtle(delta: float) -> void:
   _turtle_ripple(basking_turtle.position)
 
 
+# Turn in the pause between consecutive bounds, including the two ends of
+# the bank. The route clock makes this continuous even across its wrap.
+func _squirrel_turn(rig: Rodent, index: int, forward: int, elapsed: float) -> void:
+ var last := SQUIRREL_PATH.size()-1
+ var point: Vector2 = SQUIRREL_PATH[index]
+ var prior := index-forward
+ var following := index+forward
+ if index==0 or index==last:
+  prior = 1 if index==0 else last-1
+  following = prior
+ var incoming: Vector2 = point-SQUIRREL_PATH[prior]
+ var outgoing: Vector2 = SQUIRREL_PATH[following]-point
+ var angle := angle_difference(_yaw(incoming),_yaw(outgoing))
+ if index==0 or index==last:
+  angle = PI if index==last else -PI
+ var progress := smoothstep(-.06,.17,elapsed)
+ squirrel.rotation.y = _yaw(incoming)+angle*progress
+ rig.turn = sin(PI*progress)*angle/PI
+
+
 func _update_squirrel() -> void:
  var count := SQUIRREL_PATH.size() - 1
  var route := fposmod(time*.63+.16,2.0*count+SQUIRREL_FORAGE_SPAN)
@@ -830,18 +906,20 @@ func _update_squirrel() -> void:
  var moving := smoothstep(.17, .94, progress)
  var p := start.lerp(finish, moving)
  var trot := smoothstep(.16,.29,progress)*(1.0-smoothstep(.84,.96,progress))
- var phase := moving*3.1
+ var phase := moving*BOUNDS_PER_SEGMENT
  if squirrel.has_meta("rodent"):
   squirrel.position = Vector3(p.x,ground_at.call(p.x,p.y),p.y)
-  _face(squirrel,finish-start)
   var rig: Rodent = squirrel.get_meta("rodent")
-  # Inspect the shore acorn before drawing the paws up to the mouth.
-  var sniff := smoothstep(.0,.23,forage_phase)*(1.-smoothstep(.63,.95,forage_phase))
-  var sit := smoothstep(.64,.97,forage_phase)*(1.-smoothstep(1.23,1.51,forage_phase))
-  var pickup := smoothstep(.59,.67,forage_phase)*(1.-smoothstep(1.29,1.40,forage_phase))
-  var acorn := get_node("ShoreAcorn") as Node3D
-  acorn.visible = pickup<.5
-  rig.pose(time,phase,trot,sit,0.,sniff,pickup)
+  var arriving := progress>.94
+  var elapsed := progress-1. if arriving else progress
+  if from_index==SQUIRREL_FORAGE_INDEX and not reverse and not arriving:
+   elapsed = forage_phase
+  _squirrel_turn(rig,to_index if arriving else from_index,-1 if reverse else 1,elapsed)
+  rig.cycle_distance = start.distance_to(finish)/BOUNDS_PER_SEGMENT
+  var sit := smoothstep(.62,.88,forage_phase)*(1.-smoothstep(1.245,1.43,forage_phase))
+  var reach := smoothstep(.07,.41,forage_phase)*(1.-smoothstep(1.43,1.55,forage_phase))
+  var pickup := forage_phase>=.62 and forage_phase<1.43
+  rig.pose(time,phase,trot,sit,0.,reach,pickup)
   if _audio_enabled and rig.chewing:
    rig.sound(time)
   return

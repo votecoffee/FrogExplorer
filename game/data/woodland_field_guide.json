@@ -717,6 +717,92 @@
         }
       ]
     },
+    "Bog bilberry": {
+      "scientific_name": "Vaccinium uliginosum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "bog-bilberry-flower.jpg",
+          "credit": "Meneerke bloem",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Vaccinium_uliginosum_flowers.jpg",
+          "text": "Pale, hanging bells flare slightly at the mouth. Older twig bark turns gray-brown.",
+          "detail": "flowers and stems"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A low shrub of cool, acidic ground, including peatlands, alpine heath and rocky ridges. On Adirondack Ridge, look for it in sheltered soil pockets near the upper spruce–fir forest and summit ledges."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The oval leaves alternate along woody shoots. Their edges are smooth and the undersides are pale. Small white or pink bells hang beneath the shoots. Ripe blue-black berries have a powdery bloom and a small calyx scar."
+        },
+        {
+          "type": "photo",
+          "file": "bog-bilberry-leaf.jpg",
+          "credit": "Bartosz Cuber",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Vaccinium_uliginosum_-_leaves.jpg",
+          "text": "Leaves alternate along the shoot. The upper surface is greener and the underside paler.",
+          "detail": "leaves and undersides"
+        },
+        {
+          "type": "photo",
+          "file": "bog-bilberry-fruit.jpg",
+          "credit": "David Gaya",
+          "license": "CC BY-SA 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:Vaccinium_uliginosum_fruit.jpg",
+          "text": "A waxy bloom gives the ripe berries a dusty blue finish. The dark scar at each tip is the remains of the calyx.",
+          "detail": "fruit and calyx"
+        },
+        {
+          "type": "link",
+          "title": "Adirondack Park native plant list",
+          "url": "https://apa.ny.gov/research/MasterNativeListByHabitAlphaByScientificName.pdf#page=13"
+        },
+        {
+          "type": "link",
+          "title": "SUNY ESF Adirondack forest communities",
+          "url": "https://www.esf.edu/aec/adks/forestcomm.php"
+        },
+        {
+          "type": "link",
+          "title": "New York Botanical Garden flora",
+          "url": "https://sweetgum.nybg.org/science/world-flora/monographs-details/?irn=6606"
+        }
+      ]
+    },
+    "Boreal chickadee": {
+      "scientific_name": "Poecile hudsonicus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "boreal-chickadee.jpg",
+          "credit": "Greg Schechter",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Boreal_Chickadee_-_Flickr_-_GregTheBusker_(1).jpg",
+          "text": "The brown crown, gray collar and cinnamon flanks help identify this chickadee.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Spruce and fir forests across northern North America. In New York it occurs in the Adirondacks, including at higher elevations. In Woodland, look near spruce branches on the middle and upper slopes."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for the brown cap, small pale cheeks, gray collar, dark bib and cinnamon flanks. It searches branches for insects and also eats seeds."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab of Ornithology",
+          "url": "https://www.allaboutbirds.org/guide/Boreal_Chickadee/overview"
+        }
+      ]
+    },
     "Broadleaf arrowhead": {
       "scientific_name": "Sagittaria latifolia",
       "content": [
@@ -889,6 +975,44 @@
         }
       ]
     },
+    "Bunchberry": {
+      "scientific_name": "Cornus canadensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "bunchberry-flower.jpg",
+          "credit": "Forest Service Alaska Region, USDA",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Bunchberry_(Cornus_canadensis).jpg",
+          "text": "Four pale bracts frame the cluster of tiny flowers above a whorl of leaves.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Cool, moist mixed woods and spruce–fir forest floors. Find low colonies beside the Adirondack Ridge switchbacks."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Six pointed leaves often appear as a whorl. Four white bracts surround a tight head of tiny flowers. Red, berry-like fruits replace the flowers later in summer."
+        },
+        {
+          "type": "photo",
+          "file": "bunchberry-fruit.jpg",
+          "credit": "Robert H. Mohlenbrock, USDA NRCS",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Cornus_canadensis_usda2.jpg",
+          "text": "Red fruits cluster above the pointed leaves.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "US Forest Service species review",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/corcan"
+        }
+      ]
+    },
     "Canada goose": {
       "scientific_name": "Branta canadensis",
       "content": [
@@ -971,6 +1095,35 @@
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/lobelia-cardinalis/"
+        }
+      ]
+    },
+    "Canadian tiger swallowtail": {
+      "scientific_name": "Papilio canadensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "canadian-tiger-swallowtail.jpg",
+          "credit": "Ralf Lotys (Sicherlich)",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2019-06_Jasper_National_Park_(02)_Papilio_canadensis.jpg",
+          "text": "A Canadian tiger swallowtail with broad black stripes and yellow wings.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Northern deciduous and mixed woods, with adults active in sunny gaps and at woodland edges. In Woodland, watch for short flights along open sections of the Adirondack Ridge switchbacks."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Yellow wings carry broad black tiger stripes. Pale spots along the underside of the forewing join into a nearly continuous band. Caterpillars feed on trees including birches, aspens and willows."
+        },
+        {
+          "type": "link",
+          "title": "Butterflies and Moths of North America",
+          "url": "https://www.butterfliesandmoths.org/species/Papilio-canadensis"
         }
       ]
     },
@@ -2267,8 +2420,8 @@
         },
         {
           "type": "text",
-          "title": "Watch in Woodland Pond",
-          "text": "Follow the Green frog marker to look for eggs, tadpoles, froglets, or adults. Different groups start at different stages, and the game compresses development into about ten minutes."
+          "title": "Watch at Woodland Lake",
+          "text": "Follow the Green frog marker along the larger lake's shore to look for eggs, tadpoles, froglets, or adults. Different groups start at different stages, and the game compresses development into about ten minutes."
         },
         {
           "type": "link",
@@ -2731,6 +2884,44 @@
           "type": "link",
           "title": "Forestry and Forest Products Research Institute",
           "url": "https://www.ffpri.go.jp/tmk/en/visit/garden-highlights/amphibian-reptiles/montane-brown-frog.html"
+        }
+      ]
+    },
+    "Mountain sandwort": {
+      "scientific_name": "Mononeuria groenlandica",
+      "content": [
+        {
+          "type": "photo",
+          "file": "mountain-sandwort-habit.jpg",
+          "credit": "André-Philippe Drapeau Picard",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Minuartia_groenlandica_ADK.jpg",
+          "text": "A low tuft of pointed leaves and one open flower in a rock crevice on Giant Mountain in the Adirondacks.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Dry, wind-exposed rock crevices and gravel on northeastern summits, including the Adirondacks. In FrogExplorer, look beside granite near the overlook."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for small mats of narrow, pointed leaves in opposite pairs. Thin stems raise white flowers with five spoon-shaped petals above the mat. The flowers give way to small capsules."
+        },
+        {
+          "type": "photo",
+          "file": "mountain-sandwort-flower.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Mononeuria_groenlandica_15-p.bot-arena.gren-2.jpg",
+          "text": "Five white petals rise from narrow green sepals above the crowded basal leaves.",
+          "detail": "flower"
+        },
+        {
+          "type": "link",
+          "title": "Maine Natural Areas Program",
+          "url": "https://www.maine.gov/dacf/mnap/features/mingro.htm"
         }
       ]
     },
@@ -3668,6 +3859,62 @@
         }
       ]
     },
+    "Red spruce": {
+      "scientific_name": "Picea rubens",
+      "content": [
+        {
+          "type": "photo",
+          "file": "red-spruce-tree.jpg",
+          "credit": "Alex Abair",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Picea_rubens_tree.jpg",
+          "text": "The narrow evergreen crown of a red spruce.",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Cool, moist forests of northeastern North America. On Adirondack Ridge it grows with balsam fir in the upper forest and occurs among hardwoods on lower slopes."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Short, sharp, four-sided needles project around the twig. The bark is reddish brown and scaly. Small, rounded cones hang down from branches."
+        },
+        {
+          "type": "photo",
+          "file": "red-spruce-bark.jpg",
+          "credit": "Douglas Goldman",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:PiceaRubens1.jpg",
+          "text": "Thin reddish-brown bark breaks into small, irregular scales. The coin gives a sense of scale.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "red-spruce-needles.jpg",
+          "credit": "Alex Abair",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Picea_rubens_needles_with_scale.jpg",
+          "text": "Short pointed needles project around the twig. The ruler shows their size.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "red-spruce-cone.jpg",
+          "credit": "Robert H. Mohlenbrock, USDA NRCS",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Picea_rubens_cone.jpg",
+          "text": "An oval cone with overlapping rounded scales.",
+          "detail": "fruit"
+        },
+        {
+          "type": "link",
+          "title": "US Forest Service species review",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/picrub"
+        }
+      ]
+    },
     "Ring-billed gull": {
       "scientific_name": "Larus delawarensis",
       "content": [
@@ -4232,6 +4479,96 @@
           "type": "link",
           "title": "MushroomExpert species account",
           "url": "https://www.mushroomexpert.com/trametes_versicolor.html"
+        }
+      ]
+    },
+    "Three-toothed cinquefoil": {
+      "scientific_name": "Sibbaldia tridentata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "three-toothed-cinquefoil-flower.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Sibbaldia_tridentata_15-p.bot-poten.triden-06.jpg",
+          "text": "White flowers rise just above a low spread of three-part leaves among moss and lichens.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open, rocky ledges, summits and gravelly ground in northern North America. On Adirondack Ridge it spreads through shallow soil beside granite."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Three leathery leaflets meet at the end of each leaf stalk. Each leaflet has three teeth at the tip. The white flowers have five petals and sit in small clusters above the mat."
+        },
+        {
+          "type": "photo",
+          "file": "three-toothed-cinquefoil-leaf.jpg",
+          "credit": "Ben Armstrong",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Sibbaldiopsis_tridentata_iNat-9389234.jpg",
+          "text": "Each leaf has three leaflets, with three small teeth at each leaflet tip. Some leaves redden with age.",
+          "detail": "foliage"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America",
+          "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=220012500"
+        }
+      ]
+    },
+    "Tricolored bumble bee": {
+      "scientific_name": "Bombus ternarius",
+      "content": [
+        {
+          "type": "photo",
+          "file": "tricolored-bumble-bee-profile.jpg",
+          "credit": "Rrburke",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Bombus_ternarius_2374_%28cropped%29.JPG",
+          "text": "A bee visits Canada goldenrod with a pack of orange pollen on its hind leg.",
+          "detail": "worker and pollen basket"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Workers forage in flower-rich openings and edges, including cool northern woodlands. In Woodland, watch flowers in the upper spruce–fir forest and near the ridge crest. Simulated workers grip the hanging bog bilberry flowers from below."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "On a worker, look for a dark T-shaped mark between the wings and two orange-red abdominal bands. The orange sits between pale yellow bands, with a dark tail tip."
+        },
+        {
+          "type": "photo",
+          "file": "tricolored-bumble-bee-dorsal.jpg",
+          "credit": "Sam Droege",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Bombus_ternarius%2C_F%2C_Back%2C_NY%2C_Franklin_County_2014-07-01-16.18.08_ZS_PMax.jpg",
+          "text": "A Franklin County, New York, specimen shows the pale and orange bands and the dark mark between the wings.",
+          "detail": "thorax and abdominal bands"
+        },
+        {
+          "type": "photo",
+          "file": "tricolored-bumble-bee-side.jpg",
+          "credit": "USGS Bee Inventory and Monitoring Lab",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Bombus_ternarius%2C_F%2C_Side%2C_NY%2C_Franklin_County_2014-07-01-16.36_%2826204259908%29.jpg",
+          "text": "The side view of a Franklin County specimen shows the dark head, wing veins and flattened outer hind tibia.",
+          "detail": "head, wings and legs"
+        },
+        {
+          "type": "link",
+          "title": "University of Minnesota Bee Atlas",
+          "url": "https://minnesotabeeatlas.umn.edu/species-guide/bees/bombus/bombus-ternarius"
+        },
+        {
+          "type": "link",
+          "title": "Eastern U.S. bumble bee identification guide",
+          "url": "https://botgarden.uga.edu/wp-content/uploads/2024/07/Bumble-Bees-of-Eastern-US.pdf#page=41"
         }
       ]
     },
@@ -4865,6 +5202,77 @@
         }
       ]
     },
+    "Wood frog": {
+      "scientific_name": "Lithobates sylvaticus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "wood-frog-adult.jpg",
+          "credit": "Judy Gallagher",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Wood_Frog_-_Lithobates_sylvaticus_and_Wood_Frog_eggs%2C_Lake_Accotink_Park%2C_Springfield%2C_Virginia%2C_February_23%2C_2017_%2852200154406%29.jpg",
+          "text": "An adult among egg masses, with a dark mask through the eye and a pale line along the upper lip.",
+          "detail": "adult eye mask"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Moist deciduous and mixed woods with leaf litter. Adults gather in fishless woodland pools to breed in early spring. In Woodland, listen just off the starting bank of Vernal Pond."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults are tan, pinkish brown, or reddish brown with a dark mask that extends from the snout through the eye toward the ear. Look for a pale upper lip. Males give short, hoarse calls that sound like duck quacks."
+        },
+        {
+          "type": "photo",
+          "file": "wood-frog-eggs.jpg",
+          "credit": "Zachary Cava / U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Wood_frog_egg_mass_%284621670481%29.jpg",
+          "text": "A mass of clear jelly capsules, each containing a dark embryo.",
+          "detail": "egg mass"
+        },
+        {
+          "type": "text",
+          "title": "Breeding",
+          "text": "Females lay round egg masses near the surface. Neighboring clutches can join into broad rafts. Tadpoles grow hind legs first, then front legs. The tail shortens as the froglets begin leaving the pool. Woodland compresses development into minutes of play."
+        },
+        {
+          "type": "photo",
+          "file": "wood-frog-tadpole.jpg",
+          "credit": "Brian Gratwicke",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Woodfrog_tadpole.jpg",
+          "text": "A mottled tadpole with hind legs starting to emerge and a broad, translucent tail fin.",
+          "detail": "tadpole"
+        },
+        {
+          "type": "photo",
+          "file": "wood-frog-froglet.jpg",
+          "credit": "Brian Gratwicke",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Wood_frog_tadpole.jpg",
+          "text": "A late-stage froglet has four legs and retains its tail during metamorphosis.",
+          "detail": "froglet"
+        },
+        {
+          "type": "link",
+          "title": "NYSDEC woodland pool wildlife guide",
+          "url": "https://extapps.dec.ny.gov/docs/remediation_hudson_pdf/hrepwpwid.pdf"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation species account",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/wood-frog"
+        },
+        {
+          "type": "link",
+          "title": "Wood frog spring chorus recording",
+          "url": "https://commons.wikimedia.org/wiki/File:Wood_Frogs_calling_in_spring.ogg"
+        }
+      ]
+    },
     "Yellow perch": {
       "scientific_name": "Perca flavescens",
       "content": [
@@ -5061,6 +5469,50 @@
           "type": "link",
           "title": "American Society of Mammalogists · American mink",
           "url": "https://academic.oup.com/mspecies/article-pdf/doi/10.2307/3504420/8071509/608-1.pdf"
+        }
+      ]
+    },
+    "American red squirrel": {
+      "scientific_name": "Tamiasciurus hudsonicus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "american-red-squirrel-portrait.jpg",
+          "text": "An American red squirrel on a log. Look for the pale ring around the eye and the dark edge of the tail.",
+          "credit": "Vladislav Litvinov · Wikimedia Commons",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:American_red_squirrel_%28Tamiasciurus_hudsonicus%29_%2851422750083%29.jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look among spruces, firs and pines. A pile of loose cone scales on a stump can mark a favorite feeding spot."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Smaller than a gray squirrel, with a pale belly and a ring of light fur around each eye. In summer, a thin dark line can separate the belly from the reddish sides."
+        },
+        {
+          "type": "text",
+          "title": "Cone caches",
+          "text": "A red squirrel can snip green cones from a branch and collect them on the ground. It stores whole cones and later peels off the scales to reach the seeds."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "Red squirrels use a rattling call to announce their territory. In the game, the squirrel pauses its meal and gives a descending trill when you get close."
+        },
+        {
+          "type": "link",
+          "title": "SUNY ESF · Adirondack red squirrels",
+          "url": "https://www.esf.edu/aec/adks/mammals/redsquirrel.php"
+        },
+        {
+          "type": "link",
+          "title": "Kluane Red Squirrel Project · Territorial calls",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9832554/"
         }
       ]
     },

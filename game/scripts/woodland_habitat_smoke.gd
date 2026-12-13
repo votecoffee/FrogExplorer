@@ -105,6 +105,8 @@ func _pond_meadow(map: WoodlandWorld) -> void:
 
 func _woodland() -> void:
  var map: WoodlandWorld = game.woodland
+ _vernal_start(map)
+ _vernal_wood_frogs(map)
  _pond_meadow(map)
  _regional_landscapes(map)
  const Creek = WoodlandWorld.WoodlandCreek
@@ -220,7 +222,9 @@ func _woodland() -> void:
  _shore_flowers(map)
  _wetland_seed_heads(map)
  _woodland_understory_forms(map)
- _milkweed_nectar_surfaces(map)
+ _meadow_nectar_surfaces(map)
+ _ridge_ecology(map)
+ _summit_plants(map)
  _tree_surfaces(map)
  _peeling_bark(map)
  _close_tree_shoots(map)
@@ -298,6 +302,75 @@ func _wetland_seed_heads(map: WoodlandWorld) -> void:
    touching = touching or tip.distance_squared_to(base)<.004*.004
  _check(touching,"Broadleaf cattail's pollen spike directly adjoins the seed-bearing spike")
 
+func _vernal_start(map: WoodlandWorld) -> void:
+ var start: Vector3 = game.pilot.position
+ var bank := Vector2(start.x,start.z)
+ var forward: Vector3 = game.pilot.forward()
+ var faces_water := Vector2(forward.x,forward.z).dot(-bank.normalized())>.99
+ _check(bank.distance_to(WoodlandWorld.POND_START)<.10 and faces_water
+  and not is_finite(map.water_level_at(start.x,start.z))
+  and map.wildlife_habitats.region_at(bank)==&"pond_marsh",
+  "The frog starts on dry ground at the vernal pond facing the water")
+ var isolated := is_finite(map.water_level_at(0,0))
+ for angle in 72:
+  var point := Vector2.from_angle(angle*TAU/72.0)*WoodlandWorld.POND*1.55
+  isolated = isolated and not is_finite(map.water_level_at(point.x,point.y)) and map.ground_height(point.x,point.y)>WoodlandWorld.WATER
+ var lake := WoodlandWorld.WoodlandExpansion.LAKE_CENTER
+ _check(isolated and is_finite(map.water_level_at(lake.x,lake.y))
+  and is_finite(map.water_level_at(154,-92)), "A closed dry rim separates the vernal pond from the eastern waters")
+ var detail := map.get_node("WoodlandExpansion/GroundCover/ForestFloorDetails")
+ var leaf_count := 0
+ for child in detail.get_children():
+  if child is MultiMeshInstance3D and child.name.begins_with("VernalLitter"):
+   leaf_count += child.multimesh.instance_count
+ _check(leaf_count>=300,"The spring pool has a leaf-litter fringe over its shallow bed")
+
+func _vernal_wood_frogs(map: WoodlandWorld) -> void:
+ var life := map.frog_life
+ var wood_clutches := 0
+ var green_clutches := 0
+ for clutch: Dictionary in life.clutches:
+  var expected := &"pond_marsh" if clutch.wood_frog else &"woodland_lakeshore"
+  if map.wildlife_habitats.region_at(clutch.pool)!=expected:
+   continue
+  if clutch.wood_frog:
+   wood_clutches += 1
+  else:
+   green_clutches += 1
+ _check(wood_clutches==3 and green_clutches==3 and map.field_guide.has_subject("Wood frog")
+  and map.field_guide.has_subject("Green frog"),
+  "Vernal Pond holds wood frog clutches and Woodland Lake holds green frog clutches, with guide entries for both")
+ if wood_clutches!=3:
+  return
+ life.pose_at(0.0,false)
+ var wood: Dictionary = life.clutches[0]
+ var eggs: Node3D = wood.eggs
+ _check(eggs.is_visible_in_tree() and eggs.name.begins_with("WoodFrogSpawn")
+  and absf(eggs.position.y-wood.water+.012)<.002 and eggs.get_child_count()==2,
+  "The wood frog egg raft sits in the surface film with jelly and visible embryos")
+ life.pose_at(120.0,false)
+ var larva: Node3D = wood.frog
+ _check(wood.stage==life.Stage.TADPOLE and larva.is_visible_in_tree() and wood.tail.visible
+  and map.water_depth_at(larva.global_position)>.025 and not eggs.visible,
+  "A wood frog tadpole hatches and swims below the pool surface")
+ life.pose_at(600.0,false)
+ _check(wood.stage==life.Stage.ADULT and larva.is_visible_in_tree() and not wood.tail.visible
+  and not is_finite(map.water_level_at(larva.global_position.x,larva.global_position.z)),
+  "A wood frog completes metamorphosis and reaches dry ground")
+ var in_pool := life.callers.size()==2
+ var inflated := false
+ for step in 80:
+  life.pose_at(.23*step,false)
+  for actor: Dictionary in life.callers:
+   var frog: Node3D = actor.frog
+   var at := frog.global_position
+   var depth := map.water_depth_at(at)
+   in_pool = in_pool and frog.is_visible_in_tree() and frog.get_meta("habitat_id")==&"pond_marsh"
+   in_pool = in_pool and depth>.009 and depth<.019
+   inflated = inflated or actor.throat.scale.y>1.40
+ _check(in_pool and inflated,"Two adult wood frogs stay at the surface and inflate their throats during the chorus")
+ life.pose_at(0.0,false)
+
 func _woodland_understory_forms(map: WoodlandWorld) -> void:
  var trail := map.get_node("WoodlandExpansion/NativeUnderstory")
  var ready := true
@@ -319,10 +392,10 @@ func _woodland_understory_forms(map: WoodlandWorld) -> void:
    marked += 1
  _check(marked>=110,"The jewelweed's lower lip carries pigmentation on the petal surface")
 
-func _milkweed_nectar_surfaces(map: WoodlandWorld) -> void:
+func _meadow_nectar_surfaces(map: WoodlandWorld) -> void:
  var on_crowns := true
  var checked := 0
- for species: StringName in [Plants.COMMON_MILKWEED,Plants.BUTTERFLY_WEED]:
+ for species: StringName in [Plants.COMMON_MILKWEED,Plants.BUTTERFLY_WEED,Plants.VIRGINIA_MOUNTAIN_MINT]:
   for variant in 3:
    var label := String(species) if variant==0 else "%s_%d" % [species,variant+1]
    var flowers := map.vegetation.get_node_or_null(label) as MultiMeshInstance3D
@@ -335,8 +408,8 @@ func _milkweed_nectar_surfaces(map: WoodlandWorld) -> void:
    on_crowns = on_crowns and not nectar.is_empty()
    for landing in nectar:
     on_crowns = on_crowns and points.has(landing)
- _check(checked==6 and on_crowns,
-  "All six milkweed forms furnish pollinator landing points on the modeled flower crowns")
+ _check(checked==9 and on_crowns,
+  "The milkweed and mountain mint variants offer landings on the modeled flower surfaces")
 
 func _peeling_bark(map: WoodlandWorld) -> void:
  var species_with_relief := {}
@@ -428,19 +501,21 @@ func _tree_surfaces(map: WoodlandWorld) -> void:
  var height_fields_ok := true
  for index in Trees.SPECIES.size():
   var species: StringName = Trees.SPECIES[index]
-  var tile := Vector2i(index%grid.x,floori(float(index)/grid.x))*tile_size
-  var foliage := image.get_region(Rect2i(tile,tile_size))
-  if foliage.get_used_rect().has_area():
-   sprays[hash(foliage.get_data())] = true
+  for variant in Trees.CROWN_SPRAYS_PER_SPECIES:
+   var slot := index*Trees.CROWN_SPRAYS_PER_SPECIES+variant
+   var tile := Vector2i(slot%grid.x,floori(float(slot)/grid.x))*tile_size
+   var foliage := image.get_region(Rect2i(tile,tile_size))
+   if foliage.get_used_rect().has_area():
+    sprays[hash(foliage.get_data())] = true
   var bark: Texture2D = Trees.BARK_PHOTOS[species]
   var surface := bark.get_image()
   bark_surfaces[hash(surface.get_data())] = true
   height_fields_ok = height_fields_ok and surface.get_format()==Image.FORMAT_RGBA8
   height_fields_ok = height_fields_ok and surface.get_pixel(90,90).a>0.0 and surface.get_pixel(90,90).a<1.0
- _check(image.get_width()==2048 and sprays.size()==Trees.SPECIES.size(),
-  "All fourteen tree species have their own populated foliage tile, including balsam fir")
+ _check(sprays.size()==Trees.SPECIES.size()*Trees.CROWN_SPRAYS_PER_SPECIES,
+  "Every tree species has two distinct populated foliage tiles")
  _check(height_fields_ok and bark_surfaces.size()==Trees.SPECIES.size(),
-  "All fourteen tree species have distinct photographed bark color and relief")
+  "Every tree species has distinct photographed bark color and relief")
  var grove := map.get_node("WoodlandExpansion/MixedForest/TrailsideTrees")
  var oak := grove.get_node("WhiteOak") as MultiMeshInstance3D
  var birch := grove.get_node("PaperBirch") as MultiMeshInstance3D
@@ -487,7 +562,10 @@ func _dune_cottonwoods(map: WoodlandWorld) -> void:
  var leaves: Array = mesh.surface_get_arrays(1)
  var uv: PackedVector2Array = leaves[Mesh.ARRAY_TEX_UV]
  var flags: PackedVector2Array = leaves[Mesh.ARRAY_TEX_UV2]
- var cottonwood_tile := Rect2(.25,.75,.25001,.25001)
+ var grid := Vector2(Trees.CROWN_ATLAS_GRID)
+ var slot := Trees.SPECIES.find(Trees.COTTONWOOD)*Trees.CROWN_SPRAYS_PER_SPECIES
+ var tile := Vector2(slot%Trees.CROWN_ATLAS_GRID.x,floori(slot/grid.x))
+ var cottonwood_tile := Rect2(tile/grid,Vector2(Trees.CROWN_SPRAYS_PER_SPECIES+.00001,1.00001)/grid)
  _check(bark!=null and juvenile!=null and bark.get_shader_parameter("hardwood_bark")==4
   and juvenile.get_shader_parameter("cottonwood_sapling")==true and uv.size()>50
   and Array(uv).all(func(point: Vector2) -> bool: return cottonwood_tile.has_point(point))
@@ -807,7 +885,7 @@ func _regional_landscapes(map: WoodlandWorld) -> void:
  var beach_grade := _dry_trail_grade(map,Landforms.BEACH_PATH)
  var foot := map.vegetation.surface_at.call(Landforms.OVERLOOK) as Transform3D
  _check(map.travel_bounds.has_point(Landforms.OVERLOOK) and foot.origin.y>29.0
-  and map.wildlife_habitats.region_at(Landforms.OVERLOOK)==&"adirondack_ridge" and mountain_grade<.92,
+  and map.wildlife_habitats.region_at(Landforms.OVERLOOK)==Landforms.RIDGE_LEDGE and mountain_grade<.92,
   "The dry northwest trail climbs to a rocky overlook within the map (steepest grade %.2f)" % mountain_grade)
  _check(Landforms.sand_cover(Landforms.BARRIER_BEACH)>.7 and beach_grade<.92
   and map.wildlife_habitats.region_at(Landforms.BARRIER_BEACH)==&"ontario_barrier_beach",
@@ -830,6 +908,7 @@ func _regional_landscapes(map: WoodlandWorld) -> void:
   "The bay and original lake both join open Lake Ontario at navigable depth (minimum %.2f m)" % minimum_depth)
  var allocations := {
   "Balsam fir":&"adirondack_ridge","American beachgrass":&"ontario_barrier_beach",
+  "Red spruce":Landforms.RIDGE_CONIFERS,"Bunchberry":Landforms.RIDGE_CONIFERS,
   "Giant bur-reed":&"ontario_barrier_bay","Common waterweed":&"ontario_barrier_bay"}
  for name: String in allocations:
   var count := 0
@@ -838,6 +917,86 @@ func _regional_landscapes(map: WoodlandWorld) -> void:
    if map.wildlife_habitats.region_at(Vector2(point.x,point.z))==allocations[name]:
     count += 1
   _check(count>=10 and map.field_guide.has_subject(name),"%s has %d discoverable plants in its new habitat" % [name,count])
+
+func _ridge_ecology(map: WoodlandWorld) -> void:
+ var habitats := map.wildlife_habitats
+ var stops: Array = [Vector2(-135,-146),Vector2(-158,-151),Landforms.OVERLOOK]
+ var bands := [Landforms.RIDGE_MIXED,Landforms.RIDGE_CONIFERS,Landforms.RIDGE_LEDGE]
+ for index in bands.size():
+  _check(habitats.region_at(stops[index])==bands[index],"The switchbacks reach "+String(bands[index]))
+ var expansion := map.get_node("WoodlandExpansion") as WoodlandWorld.WoodlandExpansion
+ var mountain := expansion.get_node("MixedForest/AdirondackRidgeForest")
+ var stunted := mountain.get_node("WindStuntedFir") as MultiMeshInstance3D
+ var ledge_firs := 0
+ var all_stunted := true
+ for plant: Dictionary in map.field_guide.fixed_by_species.get("Balsam fir",[]):
+  var base: Vector3 = plant.base
+  var ground := Vector2(base.x,base.z)
+  if habitats.region_at(ground)!=Landforms.RIDGE_LEDGE:
+   continue
+  ledge_firs += 1
+  all_stunted = all_stunted and ground.distance_to(Landforms.OVERLOOK)>6.0 and float(plant.height)<4.0
+ _check(stunted!=null and ledge_firs>0 and ledge_firs==stunted.multimesh.instance_count and all_stunted,
+  "The overlook is open with low firs on surrounding ledge pockets")
+ var birds: Array[Node3D] = []
+ var butterflies: Array[Node3D] = []
+ var butterflies_by_band := {}
+ for entry in map.field_guide.animals:
+  if entry.species=="BorealChickadee":
+   birds.append(entry.node)
+  elif entry.species=="CanadianTigerSwallowtail":
+   butterflies.append(entry.node)
+   butterflies_by_band[entry.node.get_meta("habitat_id",&"")] = true
+ _check(birds.size()==2 and expansion.ridge_spruce_perches.size()==2
+  and map.field_guide.has_subject("Boreal chickadee"),"Boreal chickadees use two real red spruce branches")
+ _check(butterflies.size()==2 and butterflies_by_band.has_all([Landforms.RIDGE_MIXED,Landforms.RIDGE_CONIFERS])
+  and map.field_guide.has_subject("Canadian tiger swallowtail"),"Canadian tiger swallowtails visit openings in both forest bands")
+ var animals := birds+butterflies
+ var homes := {}
+ var starts := {}
+ for animal: Node3D in animals:
+  homes[animal] = animal.get_meta("habitat_id",&"")
+  starts[animal] = animal.position
+ var moved := {}
+ var above_ground := true
+ for step in 80:
+  map.wildlife._process(.12)
+  map.visitors._process(.12)
+  for animal: Node3D in animals:
+   var at := map.to_local(animal.global_position)
+   var point := Vector2(at.x,at.z)
+   var surface: Transform3D = habitats.terrain_at.call(point)
+   above_ground = above_ground and at.y>=surface.origin.y+.052 and habitats.region_at(point)==homes[animal]
+   if animal.position.distance_to(starts[animal])>.21:
+    moved[animal] = true
+ _check(above_ground and moved.size()==4,"The ridge fliers move above ground within their elevation bands")
+
+func _summit_plants(map: WoodlandWorld) -> void:
+ var expansion := map.get_node("WoodlandExpansion") as WoodlandWorld.WoodlandExpansion
+ var site: Dictionary = map.habitat_population.animal_sites.get(&"red-squirrel",{})
+ var under_spruce: bool = not site.is_empty() and site.region==Landforms.RIDGE_CONIFERS \
+  and Landforms.ridge_trail_distance(site.center)>=2.0 and expansion.ridge_litter_sites.any(func(spot: Dictionary) -> bool:
+   return Vector2(spot.point).distance_squared_to(site.center)<1.28)
+ _check(under_spruce,"The red squirrel feeds beside a spruce off the upper switchbacks")
+ var stones := expansion.get_node("RidgeAndShoreStones/RidgeGranite") as MultiMeshInstance3D
+ var extents := stones.multimesh.mesh.get_aabb().size*.5
+ for species: String in ["Mountain sandwort","Three-toothed cinquefoil"]:
+  var specimens: Array = map.field_guide.fixed_by_species.get(species,[])
+  var sheltered := true
+  for plant: Dictionary in specimens:
+   var base: Vector3 = plant.base
+   var point := Vector2(base.x,base.z)
+   var has_rock := expansion.ridge_scree.any(func(rock: Transform3D) -> bool:
+    var offset := rock.affine_inverse()*base
+    var separation := Vector3(offset.x-clampf(offset.x,-extents.x,extents.x),0,
+     offset.z-clampf(offset.z,-extents.z,extents.z))
+    return (rock.basis*separation).length()<.61)
+   var contact := expansion.terrain_pose(point)
+   sheltered = sheltered and has_rock and Landforms.trail_cover(point)<.09 \
+    and point.distance_to(Landforms.OVERLOOK)>2.0 and plant.height<.24 \
+    and absf(base.y-contact.origin.y)<.02 and map.wildlife_habitats.region_at(point)==Landforms.RIDGE_LEDGE
+  _check(specimens.size()>=9 and sheltered and map.field_guide.has_subject(species),
+   "%s stays low to the granite outside the summit path (%d plants)" % [species,specimens.size()])
 
 func _dry_trail_grade(map: WoodlandWorld, path: Array) -> float:
  var steepest := 0.0
@@ -859,7 +1018,7 @@ func _dry_trail_grade(map: WoodlandWorld, path: Array) -> float:
  return steepest
 
 func _pollinator_forage(map: WoodlandWorld) -> void:
- var workers := map.small_fauna.bumblebees
+ var workers := map.small_fauna.bumblebees.filter(func(worker: Dictionary) -> bool: return not worker.hanging)
  var mint: PackedVector3Array = map.vegetation.meadow_flowers.get(Plants.VIRGINIA_MOUNTAIN_MINT,PackedVector3Array())
  var flowers := map.small_fauna.habitat_flowers
  _check(workers.size()==4 and map.field_guide.has_subject("Common eastern bumble bee"),
@@ -898,6 +1057,7 @@ func _pollinator_forage(map: WoodlandWorld) -> void:
    "%s visits its rendered flower heads over dry %s (%d/%d visited)" % [bee.name,region,visited.size(),stops.size()])
  _check(on_mint==2 and sites[&"pond_meadow"]==1 and sites[&"ontario_backshore_meadow"]==1,
   "Pond Meadow has two workers on mint and one on asters, and Backshore Meadow has an aster worker")
+ _ridge_pollinators(map)
  var coastal: Dictionary = map.small_fauna.butterflies.back()
  var backshore: Dictionary = flowers.get(&"ontario_backshore_meadow",{})
  var nectar: PackedVector3Array = coastal.get("nectar_stops",PackedVector3Array())
@@ -969,6 +1129,51 @@ func _wetland_darners(map: WoodlandWorld) -> void:
   &"woodland_lakeshore",&"ontario_barrier_bay"]) and map.field_guide.has_subject("Common green darner"),
   "Woodland Lake and Barrier Bay both have their own darner and share the Field Guide entry")
 
+func _ridge_pollinators(map: WoodlandWorld) -> void:
+ var regions := {Landforms.RIDGE_CONIFERS:0,Landforms.RIDGE_LEDGE:0}
+ var flowers := map.small_fauna.habitat_flowers
+ for worker: Dictionary in map.small_fauna.bumblebees:
+  if not worker.hanging:
+   continue
+  var bee: Node3D = worker.node
+  var wing: Node3D = worker.wings[0]
+  var region: StringName = bee.get_meta("habitat_id",&"")
+  var blooms: PackedVector3Array = flowers.get(region,{}).get(Plants.BOG_BILBERRY,PackedVector3Array())
+  var stops: PackedVector3Array = worker.stops
+  var on_route := stops.size()>=2 and bee.name.begins_with("TricoloredBumbleBee")
+  for stop: Vector3 in stops:
+   on_route = on_route and blooms.has(stop)
+  var visited := {}
+  var flying := false
+  for tick in 64:
+   map.small_fauna._process(.125)
+   var point := Vector2(bee.position.x,bee.position.z)
+   var support: Transform3D = map.wildlife_habitats.terrain_at.call(point)
+   on_route = on_route and bee.is_visible_in_tree() and map.wildlife_habitats.region_at(point)==region
+   on_route = on_route and bee.position.y>=support.origin.y+.009
+   if absf(bee.rotation.z-PI)<.06:
+    var face := bee.to_global(Vector3(0,-.0002,-.0087))
+    for stop: Vector3 in stops:
+     if bee.position.y<stop.y and face.distance_to(map.to_global(stop))<.004:
+      visited[stop] = true
+   flying = flying or (absf(bee.rotation.z)<.2 and absf(wing.rotation.y)<.30)
+  if on_route and visited.size()==stops.size() and flying and regions.has(region):
+   regions[region] += 1
+  _check(on_route and visited.size()==stops.size() and flying,
+   "%s flies and clings below modeled bilberry flowers in %s (%d/%d visited)" % [bee.name,region,visited.size(),stops.size()])
+ _check(regions[Landforms.RIDGE_CONIFERS]==1 and regions[Landforms.RIDGE_LEDGE]==1 \
+  and map.field_guide.has_subject("Bog bilberry") and map.field_guide.has_subject("Tricolored bumble bee"),
+  "Both upper ridge habitats have bilberry patches and a resident tricolored worker with Field Guide entries")
+ var contact_mesh := true
+ for variant in 3:
+  var mesh := Plants.mesh_for(Plants.BOG_BILBERRY,Plants.material(),variant)
+  var anchors: PackedVector3Array = mesh.get_meta("nectar",PackedVector3Array())
+  var vertices: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  contact_mesh = contact_mesh and (anchors.is_empty() if variant==2 else anchors.size()>=8)
+  for anchor: Vector3 in anchors:
+   contact_mesh = contact_mesh and vertices.has(anchor)
+ _check(contact_mesh,"Bilberry nectar anchors sit on flower geometry and the fruiting variant has no flower anchors")
+
 func _habitat_population(map: WoodlandWorld) -> void:
  const Population = WoodlandWorld.HabitatPopulation
  var population := map.habitat_population
@@ -989,19 +1194,20 @@ func _habitat_population(map: WoodlandWorld) -> void:
     suitable = suitable and pose.origin.y+pose.basis.y.y*float(Plants.SUBMERGED_HEIGHTS[bed.species])<surface
    if bed.medium!=Population.Medium.WATER:
     suitable = suitable and population.trail_distance.call(point)>=.85 and Landforms.trail_cover(point)<=.45
- _check(suitable and plant_count>=240 and zones.size()==10 and layers.size()==3,
-  "Habitat plantings cover ten regions and stay within measured dry, damp-bank, and submerged bands (%d plants, %d regions)"
+ _check(suitable and plant_count>=240 and zones.size()==12 and layers.size()==3,
+  "Habitat plantings cover twelve regions and stay within measured dry, damp-bank, and submerged bands (%d plants, %d regions)"
   % [plant_count,zones.size()])
  _check(not zones.has(&"ontario_quiet_shore") and not zones.has(&"lake_ontario_shore"),
   "The plover's open feeding strand and exposed lake stay clear of added planting beds")
  for key in [&"bay_strider_west",&"bay_strider_south",&"creek_strider_pool",&"bay_muskrat",
              &"backshore_rabbit",&"dune_ant_west",&"dune_ant_east",&"wood-duck",
-             &"north-american-beaver",&"american-mink",&"northern-pike",&"green-grasshopper",&"wild-coyote"]:
+             &"north-american-beaver",&"american-mink",&"northern-pike",&"green-grasshopper",&"wild-coyote",&"red-squirrel"]:
   var site: Dictionary = population.animal_sites.get(key,{})
   _check(not site.is_empty() and (site.radius==0.0 or population._patrol_fits(
    site.center,site.radius,site.region,site.medium,site.band)),
    str(key)+" has a native habitat with enough room for its selected patrol")
- for id in [&"wood-duck",&"north-american-beaver",&"american-mink",&"northern-pike",&"green-grasshopper",&"wild-coyote"]:
+ for id in [&"wood-duck",&"north-american-beaver",&"american-mink",&"northern-pike",
+            &"green-grasshopper",&"wild-coyote",&"red-squirrel"]:
   var scene = population.optional_actors.get(id)
   var available := ResourceLoader.exists(Population.Models.DIRECTORY+str(id)+".glb","PackedScene")
   _check(is_instance_valid(scene)==available,str(id)+" appears only when the reviewed model is installed")
@@ -1090,13 +1296,18 @@ func _bay_perch_cover(map: WoodlandWorld) -> void:
 
 
 func _regional_roster(map: WoodlandWorld) -> void:
- var frog := map.wildlife.get_node("FrogCalls") as AudioStreamPlayer3D
+ var frog := map.wildlife.green_frog_call
  var cricket := map.wildlife.get_node("Crickets") as AudioStreamPlayer3D
+ var chorus := map.frog_life.chorus
  _check(frog.stream==map.wildlife.synthesized[&"green_frog"]
   and cricket.stream==map.wildlife.synthesized[&"field_cricket"]
   and frog.stream.get_length()>1.0 and cricket.stream.get_length()>1.0
   and frog.bus==WoodlandWorld.POND_AMBIENCE_BUS and cricket.bus==frog.bus,
-  "The marsh uses distinct regional frog and field cricket cues on its positional audio bus")
+  "Synthesized green frog and field cricket cues use the shared positional audio bus")
+ _check(chorus!=null and chorus.stream==map.frog_life.CHORUS and chorus.stream.get_length()>5.5
+  and chorus.bus==frog.bus and chorus.max_distance<chorus.position.distance_to(frog.position)
+  and map.wildlife_habitats.region_at(Vector2(frog.position.x,frog.position.z))==&"woodland_lakeshore",
+  "Vernal Pond plays a recorded wood frog chorus and the green frog call is at the lake")
  var region_sites := {}
  for entry in map.field_guide.animals:
   var subject: Node3D = entry.node
@@ -1154,20 +1365,21 @@ func _scavenger(map: WoodlandWorld) -> void:
  var pilot: FrogPilot = game.pilot
  var hud: ExplorerHUD = game.hud
  var start := pilot.position
+ var meadow := Vector3(2.8,.2,3.5)
  pilot.position = Vector3(0,.05,0)
  hud.update_woodland(.01,pilot,true)
  hud.update_woodland(.34,pilot,true)
- _check(hud.habitat_banner.visible and hud.habitat_banner.title.text=="Pond Marsh",
+ _check(hud.habitat_banner.visible and hud.habitat_banner.title.text=="Vernal Pond",
   "A large top title announces the habitat after a short boundary dwell")
  game._process(.0)
  _check(game.soundscape.current==&"wetland","Entering the pond marsh selects wetland ambience")
- pilot.position = start
+ pilot.position = meadow
  hud.update_woodland(.01,pilot,true)
  hud.update_woodland(.16,pilot,true)
  pilot.position = Vector3(0,.05,0)
  hud.update_woodland(.19,pilot,true)
  _check(hud.habitat_id==&"pond_marsh","A brief reversal at a boundary does not show a second title")
- pilot.position = start
+ pilot.position = meadow
  hud.update_woodland(.01,pilot,true)
  hud.update_woodland(.34,pilot,true)
  _check(hud.habitat_banner.title.text=="Pond Meadow","The new habitat title follows the player's committed crossing")

@@ -8,11 +8,16 @@ const DEFAULT_ZONE := &"hardwood_forest"
 # positional animal sounds. Keep the NPC region IDs stable.
 const PRESENTATION := {
  &"hardwood_forest":["Hardwood Forest",&"forest"],
- &"pond_marsh":["Pond Marsh",&"wetland"],
+ &"pond_marsh":["Vernal Pond",&"wetland"],
+ &"woodland_marsh":["Woodland Marsh",&"wetland"],
+ &"maple_swamp":["Maple Swamp",&"wetland"],
+ &"sphagnum_bog":["Sphagnum Bog",&"wetland"],
  &"pond_meadow":["Pond Meadow",&"meadow"],
  &"woodland_creek":["Woodland Creek",&"creek"],
  &"woodland_lakeshore":["Woodland Lake",&"wetland"],
- &"adirondack_ridge":["Adirondack Ridge",&"ridge"],
+ &"adirondack_ridge":["Adirondack Mixed Woods",&"forest"],
+ &"adirondack_spruce_fir":["Adirondack Spruce–Fir Forest",&"ridge"],
+ &"adirondack_ledge":["Adirondack Ledges",&"ridge"],
  &"ontario_quiet_shore":["Quiet Shore",&"shore"],
  &"ontario_dune_woodland":["Dune Woodland",&"forest"],
  &"ontario_barrier_beach":["Barrier Beach",&"shore"],
@@ -32,10 +37,12 @@ const MOVEMENT := {
  "SpottedSalamander": [Medium.LAND,.08], "Cricket": [Medium.LAND,.05],
  "BeachTigerBeetle": [Medium.LAND,.044],
  "Ant": [Medium.LAND,.024], "RolyPoly": [Medium.LAND,.04], "Earthworm": [Medium.LAND,.06],
- "Chickadee": [Medium.AIR,.06], "Dragonfly": [Medium.AIR,.10],
+ "Chickadee": [Medium.AIR,.06], "BorealChickadee": [Medium.AIR,.06], "Dragonfly": [Medium.AIR,.10],
  "TigerSwallowtail": [Medium.AIR,.055], "LunaMoth": [Medium.AIR,.055],
+ "CanadianTigerSwallowtail": [Medium.AIR,.055],
  "MonarchButterfly": [Medium.AIR,.055], "Fly": [Medium.AIR,.009],
  "CommonEasternBumbleBee": [Medium.AIR,.010],
+ "TricoloredBumbleBee": [Medium.AIR,.010],
  "RingBilledGull": [Medium.AIR,.06],
  "NorthernHarrier": [Medium.AIR,.40],
  "Woodpecker": [Medium.AIR,.06],
@@ -51,7 +58,8 @@ const MOVEMENT := {
  "CommonTern": [Medium.SHORE,0.0],
  "PipingPlover": [Medium.SHORE,0.0],
  "PaintedTurtle": [Medium.SHORE,0.0], "GreenFrog": [Medium.SHORE,0.0],
- "GreenFrogSpawn": [Medium.SURFACE,.012]
+ "GreenFrogSpawn": [Medium.SURFACE,.012], "WoodFrogSpawn": [Medium.SURFACE,.012],
+ "WoodFrog": [Medium.SHORE,0.0]
 }
 
 var world: Node3D

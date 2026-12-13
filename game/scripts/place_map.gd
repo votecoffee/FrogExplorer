@@ -4,6 +4,11 @@ const View = preload("res://scripts/place_map_view.gd")
 const MAP_KEY := KEY_U
 const CAPTURE_SIZE := 704
 const LOAD_TIMEOUT := 60000
+const WOODLAND_WATER_LABELS := {
+ Vector2.ZERO:"Vernal Pond",
+ WoodlandWorld.WoodlandExpansion.LAKE_CENTER:"Woodland Lake",
+ Vector2(154,-92):"Lake Ontario",
+}
 const DIRECTIONS := {
  KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN
 }
@@ -156,6 +161,7 @@ func _build_capture() -> void:
 
 func _select_world() -> void:
  world = game.woodland
+ large_map.set_landmarks(WOODLAND_WATER_LABELS if game.travel.current_id=="home_woodland_pond" else {})
  scenery = null
  if capture_view == null:
   scenery = _fallback_map()

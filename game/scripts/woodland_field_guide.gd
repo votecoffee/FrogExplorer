@@ -8,26 +8,23 @@ const PLAYABLE_FROGS := [
  "Montane brown frog", "Japanese toad", "American bullfrog",
  "White’s tree frog", "Red-eyed tree frog", "American toad"
 ]
-const REFERENCE_PLANTS := [
- "Allegheny vine", "American basswood", "Beck's water-marigold", "Black chokeberry",
- "Jack-in-the-pulpit", "Northern spicebush", "Northern water-plantain", "Partridgeberry",
- "Purple pitcher plant", "Softstem bulrush", "Sphagnum moss", "Wild strawberry"
-]
+const REFERENCE_PLANTS := ["Sphagnum moss"]
 const PLANT_NAMES := {
  &"WhiteOak":"White oak", &"EasternWhitePine":"Eastern white pine",
  &"PaperBirch":"Paper birch", &"BlackWillow":"Black willow", &"RedMaple":"Red maple",
  &"EasternHemlock":"Eastern hemlock", &"NorthernWhiteCedar":"Northern white cedar",
- &"BalsamFir":"Balsam fir", &"AmericanBeachgrass":"American beachgrass",
+ &"BalsamFir":"Balsam fir", &"RedSpruce":"Red spruce", &"AmericanBeachgrass":"American beachgrass",
  &"EasternCottonwood":"Eastern cottonwood",
  &"SugarMaple":"Sugar maple", &"AmericanBeech":"American beech", &"ShagbarkHickory":"Shagbark hickory",
  &"TulipTree":"Tulip tree", &"AmericanSycamore":"American sycamore",
- &"ChristmasFern":"Christmas fern", &"LowbushBlueberry":"Lowbush blueberry",
+ &"ChristmasFern":"Christmas fern", &"LowbushBlueberry":"Lowbush blueberry", &"Bunchberry":"Bunchberry",
  &"SkunkCabbage":"Skunk cabbage", &"TussockSedge":"Tussock sedge",
  &"BroadleafCattail":"Broadleaf cattail", &"NorthernBlueFlag":"Northern blue flag",
  &"PennsylvaniaSedge":"Pennsylvania sedge", &"Mayapple":"Mayapple",
  &"MarshMarigold":"Marsh marigold", &"CardinalFlower":"Cardinal flower",
  &"WhiteTrillium":"White trillium", &"WildGinger":"Wild ginger", &"SensitiveFern":"Sensitive fern",
  &"SpottedJewelweed":"Spotted jewelweed", &"NewEnglandAster":"New England aster", &"RedOsierDogwood":"Red-osier dogwood",
+ &"WildStrawberry":"Wild strawberry", &"Partridgeberry":"Partridgeberry", &"NorthernSpicebush":"Northern spicebush",
  &"Pickerelweed":"Pickerelweed", &"Spatterdock":"Spatterdock",
  &"WildCelery":"Wild celery", &"FragrantWaterLily":"Fragrant water lily",
  &"BroadleafArrowhead":"Broadleaf arrowhead", &"CommonDuckweed":"Common duckweed",
@@ -36,10 +33,16 @@ const PLANT_NAMES := {
  &"ScouringRush":"Scouring rush", &"AmericanWaterWillow":"American water-willow",
  &"LittleBluestem":"Little bluestem", &"CommonMilkweed":"Common milkweed",
  &"ButterflyWeed":"Butterfly weed",
- &"VirginiaMountainMint":"Virginia mountain mint", &"WhiteTurtlehead":"White turtlehead"
+ &"VirginiaMountainMint":"Virginia mountain mint", &"WhiteTurtlehead":"White turtlehead",
+ &"MountainSandwort":"Mountain sandwort", &"ThreeToothedCinquefoil":"Three-toothed cinquefoil",
+ &"BogBilberry":"Bog bilberry",
+ &"AmericanBasswood":"American basswood", &"SoftstemBulrush":"Softstem bulrush",
+ &"NorthernWaterPlantain":"Northern water-plantain", &"BecksWaterMarigold":"Beck's water-marigold",
+ &"JackInThePulpit":"Jack-in-the-pulpit", &"BlackChokeberry":"Black chokeberry",
+ &"AlleghenyVine":"Allegheny vine", &"PurplePitcherPlant":"Purple pitcher plant"
 }
 const ANIMAL_NAMES := {
- "Chickadee":"Black-capped chickadee", "Dragonfly":"Common green darner",
+ "Chickadee":"Black-capped chickadee", "BorealChickadee":"Boreal chickadee", "Dragonfly":"Common green darner",
  "PaintedTurtle":"Painted turtle", "BankSquirrel":"Eastern gray squirrel",
  "Duck":"Mallard", "Goose":"Canada goose", "Perch":"Yellow perch",
  "CommonLoon":"Common loon",
@@ -50,16 +53,20 @@ const ANIMAL_NAMES := {
  "PipingPlover":"Piping plover",
  "Shiner":"Golden shiner", "Crawdad":"Virile crayfish", "GreatBlueHeron":"Great blue heron",
  "Muskrat":"Muskrat", "TigerSwallowtail":"Eastern tiger swallowtail",
+ "CanadianTigerSwallowtail":"Canadian tiger swallowtail",
  "SpottedSalamander":"Spotted salamander", "WaterStrider":"Water strider",
  "Opossum":"Virginia opossum", "Chipmunk":"Eastern chipmunk", "BlackRatSnake":"Black rat snake",
  "Woodpecker":"Downy woodpecker", "Cricket":"Field cricket", "WaterBug":"Giant water bug",
  "Ant":"Ant", "RolyPoly":"Pill bug", "Earthworm":"Earthworm", "LunaMoth":"Luna moth",
  "CommonEasternBumbleBee":"Common eastern bumble bee", "BeachTigerBeetle":"Hairy-necked tiger beetle",
+ "TricoloredBumbleBee":"Tricolored bumble bee",
  "MonarchButterfly":"Monarch butterfly", "WhiteTailedDeer":"White-tailed deer",
  "EasternCottontail":"Eastern cottontail", "BeltedKingfisher":"Belted kingfisher",
- "GreenFrog":"Green frog", "GreenFrogSpawn":"Green frog", "GoldenRetriever":"Golden retriever", "Fly":"Fly"
+ "GreenFrog":"Green frog", "GreenFrogSpawn":"Green frog", "GoldenRetriever":"Golden retriever", "Fly":"Fly",
+ "WoodFrog":"Wood frog", "WoodFrogSpawn":"Wood frog"
 }
 const OPTIONAL_ANIMAL_NAMES := {
+ "AmericanRedSquirrel":"American red squirrel",
  "Coyote":"Coyote",
  "WoodDuck":"Wood duck", "LargemouthBass":"Largemouth bass", "ChannelCatfish":"Channel catfish",
  "NorthernPike":"Northern pike", "RainbowTrout":"Rainbow trout",

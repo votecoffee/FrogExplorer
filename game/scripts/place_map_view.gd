@@ -11,6 +11,7 @@ var point := Vector2.ZERO
 var heading := 0.0
 var target: Variant
 var expanded := false
+var landmarks := {}
 
 func set_view(area: Rect2, image: Texture2D, position_on_map: Vector2, angle: float) -> void:
  if bounds == area and scenery == image and point.is_equal_approx(position_on_map) and is_equal_approx(heading, angle):
@@ -44,6 +45,10 @@ func set_target(next: Variant) -> void:
  target = next
  queue_redraw()
 
+func set_landmarks(labels: Dictionary) -> void:
+ landmarks = labels
+ queue_redraw()
+
 func _draw() -> void:
  var area := map_rect()
  if not area.has_area():
@@ -70,6 +75,16 @@ func _draw() -> void:
   player - direction * 2 - side * 2.7]), FRAME)
 
  var font := get_theme_default_font()
+ if expanded:
+  for location: Vector2 in landmarks:
+   var point_on_map := map_pixel(location)
+   var label: String = landmarks[location]
+   var span := font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
+   var tag := Rect2(point_on_map+Vector2(-span-23,10),Vector2(span+12,20))
+   draw_line(point_on_map,tag.position+Vector2(tag.size.x,5),PLAYER,1.5,true)
+   draw_rect(tag,FRAME)
+   draw_rect(tag,BORDER,false)
+   draw_string(font,tag.position+Vector2(6,14),label,HORIZONTAL_ALIGNMENT_LEFT,-1,13,PLAYER)
  var north := area.position + Vector2(area.size.x - 16, 14)
  draw_circle(north + Vector2(4.5, -4), 9, FRAME, true, -1, true)
  draw_string(font, north, "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, PLAYER)

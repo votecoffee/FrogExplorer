@@ -9,7 +9,7 @@ import unittest
 GAME = Path(__file__).resolve().parents[1] / "game"
 PHOTO_DIR = GAME / "assets/woodland/field_guide"
 ILLUSTRATED_OPTIONAL_CARDS = {
-    "Acorn weevil", "American black bear", "American kestrel", "American mink", "Aphid",
+    "Acorn weevil", "American black bear", "American kestrel", "American mink", "American red squirrel", "Aphid",
     "Bald eagle", "Barn owl", "Barn swallow", "Blue jay", "Bobcat", "Canada lynx", "Caribou",
     "Channel catfish", "Cicada", "Coyote", "Crow", "Eastern bluebird", "Eastern fox squirrel",
     "Eastern screech owl", "Elk", "Field mouse", "Garden snail", "Grasshopper", "Gray wolf",

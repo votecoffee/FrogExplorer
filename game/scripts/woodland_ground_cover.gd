@@ -13,7 +13,8 @@ const LITTER_NAMES := {
  Trees.MAPLE:&"MapleLeafLitter", Trees.HEMLOCK:&"HemlockNeedleLitter", Trees.CEDAR:&"CedarSprayLitter",
  Trees.SUGAR_MAPLE:&"SugarMapleLeafLitter", Trees.BEECH:&"BeechLeafLitter",
  Trees.HICKORY:&"HickoryLeafLitter", Trees.TULIP:&"TulipTreeLeafLitter", Trees.SYCAMORE:&"SycamoreLeafLitter",
- Trees.FIR:&"BalsamFirNeedleLitter", Trees.COTTONWOOD:&"CottonwoodLeafLitter"
+ Trees.FIR:&"BalsamFirNeedleLitter", Trees.COTTONWOOD:&"CottonwoodLeafLitter",
+ Trees.SPRUCE:&"RedSpruceNeedleLitter", Trees.BASSWOOD:&"BasswoodLeafLitter"
 }
 const LITTER_TONES := {
  Trees.OAK:[Color("#875737"),Color("#63432e"),Color("#a78253")],
@@ -29,7 +30,9 @@ const LITTER_TONES := {
  Trees.TULIP:[Color("#c49b43"),Color("#ab782f"),Color("#746238")],
  Trees.SYCAMORE:[Color("#977852"),Color("#6c593b"),Color("#94643d")],
  Trees.FIR:[Color("#655339"),Color("#826942"),Color("#8b7050")],
- Trees.COTTONWOOD:[Color("#c1a254"),Color("#969052"),Color("#92703e")]
+ Trees.COTTONWOOD:[Color("#c1a254"),Color("#969052"),Color("#92703e")],
+ Trees.SPRUCE:[Color("#806047"),Color("#776140"),Color("#9a794a")],
+ Trees.BASSWOOD:[Color("#958347"),Color("#ad8c46"),Color("#786345")]
 }
 
 var surface_at: Callable
@@ -40,6 +43,7 @@ var lake_center: Vector2
 var bark_color: Texture2D
 var deadwood_bark: Material
 var tree_sites: Array[Dictionary] = []
+var ridge_litter_sites: Array[Dictionary] = []
 var log_paths: Array[PackedVector2Array] = []
 var trail_distance: Callable
 var moss_texture: Texture2D
@@ -54,6 +58,8 @@ func _ready() -> void:
  detail.name = "ForestFloorDetails"
  add_child(detail)
  _stranded_leaves(detail)
+ if pond_shoreline_at.is_valid():
+  _vernal_pool_litter(detail)
  rng.seed = 119320
  _tree_fall(detail)
  _fallen_fragments(detail)
@@ -65,35 +71,44 @@ func _leaf_litter() -> void:
  for species: StringName in Trees.SPECIES:
   placements[species] = []
   tints[species] = []
- for site in tree_sites:
+ _scatter_litter(tree_sites,placements,tints,rng)
+ var ridge_rng := RandomNumberGenerator.new()
+ ridge_rng.seed = 221573
+ _scatter_litter(ridge_litter_sites,placements,tints,ridge_rng)
+ var litter_material := _material(Color.WHITE)
+ litter_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ for species: StringName in Trees.SPECIES:
+  _batch(LITTER_NAMES[species],_litter_mesh(species),litter_material,placements[species],PackedColorArray(tints[species]))
+
+func _scatter_litter(sites: Array[Dictionary], placements: Dictionary, tints: Dictionary,
+                     random: RandomNumberGenerator) -> void:
+ for site in sites:
   var species: StringName = site.species
   var center: Vector2 = site.point
   var spread: float = site.spread
   var colors: Array = LITTER_TONES[species]
   var count := 68 if spread>3.0 else 28
   for index in count:
-   var radial := Vector2.from_angle(rng.randf_range(-PI,PI))
-   var point := center+radial*spread*sqrt(rng.randf_range(.10,1.0))
+   var radial := Vector2.from_angle(random.randf_range(-PI,PI))
+   var point := center+radial*spread*sqrt(random.randf_range(.10,1.0))
    var contact: Transform3D = surface_at.call(point)
    if contact.origin.y < .022:
     continue
    var age := .5+.5*sin(index*2.39996+center.x*1.75+center.y*.81)
-   var scale := rng.randf_range(.066,.169)
-   var axes := Vector3(rng.randf_range(.81,1.23),lerpf(.94,.53,age),rng.randf_range(.76,1.17))*scale
+   var scale := random.randf_range(.066,.169)
+   var axes := Vector3(random.randf_range(.81,1.23),lerpf(.94,.53,age),random.randf_range(.76,1.17))*scale
    var frame := _grounded(contact,axes,lerpf(.007,.004,age))
    placements[species].append(frame)
-   var tone: Color = colors[rng.randi_range(0,colors.size()-1)]
+   var tone: Color = colors[random.randi_range(0,colors.size()-1)]
    var damp := 1.0-smoothstep(.048,.55,contact.origin.y)
    tints[species].append(tone.lerp(Color("#594638"),.56*age).darkened(.13*damp))
- var litter_material := _material(Color.WHITE)
- litter_material.cull_mode = BaseMaterial3D.CULL_DISABLED
- for species: StringName in Trees.SPECIES:
-  _batch(LITTER_NAMES[species],_litter_mesh(species),litter_material,placements[species],PackedColorArray(tints[species]))
 
 func _litter_mesh(species: StringName) -> ArrayMesh:
  var surface := Forms.start()
  if species in [Trees.MAPLE,Trees.SUGAR_MAPLE,Trees.TULIP,Trees.SYCAMORE,Trees.COTTONWOOD]:
   Trees.lobed_leaf(surface,species,Vector3.ZERO,Vector3(.18,.08,1.02),Vector3(1,0,-.16),Color.WHITE)
+ elif species==Trees.BASSWOOD:
+  Trees.basswood_leaf(surface,Vector3.ZERO,Vector3(.04,.048,1.02),Vector3.RIGHT,Color.WHITE)
  elif species==Trees.HICKORY:
   var stem := Vector3(.06,.025,.64)
   Forms.tube(surface,[Vector3.ZERO,stem],[.008,.003],Color.WHITE.darkened(.25),4)
@@ -226,25 +241,54 @@ func _stranded_leaves(detail: Node3D) -> void:
   _batch(label,mesh,material,deposits,shades)
  _creek_wrack(detail,mesh,material)
 
+func _vernal_pool_litter(detail: Node3D) -> void:
+ var material := _material(Color.WHITE)
+ material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ var leaves := RandomNumberGenerator.new()
+ leaves.seed = 674259
+ for species: StringName in [Trees.OAK,Trees.SUGAR_MAPLE]:
+  var placements: Array[Transform3D] = []
+  var tones := PackedColorArray()
+  for sector in 18:
+   var bank: Vector2 = pond_shoreline_at.call((sector+leaves.randf_range(-.34,.34))*TAU/18.0)
+   var tangent := bank.normalized().orthogonal()
+   for index in 22:
+    var at := bank*leaves.randf_range(.72,1.12)+tangent*leaves.randfn(0.0,.21)
+    var contact: Transform3D = surface_at.call(at)
+    if contact.origin.y<-.53 or contact.origin.y>.13:
+     continue
+    var axes := Vector3(.88,.48,1.0)*leaves.randf_range(.051,.117)
+    var turn := Basis(Vector3.UP,leaves.randf_range(0.0,TAU))
+    placements.append(Transform3D((contact.basis*turn).scaled_local(axes),contact.origin+contact.basis.y*.004))
+    var tone := Color("#493a2d").lerp(Color("#8a704c"),leaves.randf())
+    tones.append(tone.darkened(.20*(1.0-smoothstep(-.25,.07,contact.origin.y))))
+  _batch(StringName("VernalLitter%s" % species),_litter_mesh(species),material,placements,tones,detail)
+
 func _creek_wrack(detail: Node3D, mesh: Mesh, material: Material) -> void:
  var deposits: Array[Transform3D] = []
  var shades := PackedColorArray()
+ var creek_rng := RandomNumberGenerator.new()
+ creek_rng.seed = 65237
  for site: Vector2 in CREEK_DEPOSITS:
-  for index in 28:
-   var x := site.x+rng.randf_range(-.57,.57)
-   var side := site.y*rng.randf_range(.75,1.16)
+  var count := 0
+  for index in 90:
+   var x := site.x+creek_rng.randf_range(-.57,.57)
+   var side := site.y*creek_rng.randf_range(.75,1.16)
    var point := Vector2(x,Creek.center(x)+side*Creek.width(x))
    var bed: Transform3D = surface_at.call(point)
    var above := bed.origin.y-Creek.grade(x)
-   if above<.012 or above>.086 or bed.basis.y.y<.68:
+   if above<.015 or above>.086 or bed.basis.y.y<.68:
     continue
    var downstream := Vector2(1.0,Creek.center(x+.5)-Creek.center(x-.5)).normalized()
-   var angle := atan2(downstream.x,downstream.y)+rng.randf_range(-.46,.46)
-   var width := rng.randf_range(.042,.085)
+   var angle := atan2(downstream.x,downstream.y)+creek_rng.randf_range(-.46,.46)
+   var width := creek_rng.randf_range(.042,.085)
    var axes := Vector3(.72,.50,1.18)*width
    var flow := bed.basis*Basis(Vector3.UP,angle)
    deposits.append(Transform3D(flow.scaled_local(axes),bed.origin+bed.basis.y*.003))
-   shades.append(Color("#75674e").lerp(Color("#c0a585"),rng.randf()))
+   shades.append(Color("#75674e").lerp(Color("#c0a585"),creek_rng.randf()))
+   count += 1
+   if count==4:
+    break
  wrack_sites[&"CreekWrack"] = deposits
  _batch(&"CreekWrack",mesh,material,deposits,shades,detail)
 

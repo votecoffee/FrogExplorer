@@ -7,10 +7,17 @@ uniform float moss_cover : hint_range(0.0, 1.0) = 0.55;
 uniform float ground_level = -100.0;
 uniform float water_level = 0.0;
 uniform bool pebbles = false;
+uniform vec2 water_grade = vec2(0.0);
+uniform bool creek_pebbles = false;
+uniform bool bedded_outcrop = false;
+uniform vec4 bedding_plane = vec4(0.0, 1.0, 0.0, 0.0);
+uniform vec4 ground_grade = vec4(0.0);
+uniform vec4 spring_channels = vec4(0.0);
 varying vec3 stone_position;
 varying vec3 stone_normal;
 varying vec3 world_position;
 varying vec3 world_normal;
+varying flat vec4 creek_wetness;
 
 float hash(vec3 cell) {
  vec3 p = fract(cell * 0.1031);
@@ -43,6 +50,10 @@ void vertex() {
  stone_normal = normalize(NORMAL / max(dimensions,vec3(0.001)));
  world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
  world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+ if (creek_pebbles) {
+  vec3 origin = MODEL_MATRIX[3].xyz;
+  creek_wetness = vec4(origin.x, origin.y + INSTANCE_CUSTOM.x, INSTANCE_CUSTOM.z, INSTANCE_CUSTOM.y);
+ }
 }
 
 void fragment() {
@@ -53,7 +64,10 @@ void fragment() {
  float coarse = grain(p * (pebbles ? 35.0 : 2.4));
  float grit = grain(p * (pebbles ? 145.0 : 68.0));
  float luminance = dot(scan.rgb,vec3(0.25,0.58,0.17));
- vec3 mineral = pebbles ? COLOR.rgb : base_tone;
+ vec3 mineral = base_tone;
+ if (pebbles) {
+  mineral = creek_pebbles ? base_tone * creek_wetness.w : COLOR.rgb;
+ }
  vec3 tone = mix(scan.rgb,mineral * (0.59 + 0.92 * luminance),pebbles ? 0.82 : 0.54);
  float relief = (scan.a - 0.5) * (pebbles ? 0.0032 : (stone_type==2 ? 0.026 : 0.022)) + grit * 0.0018;
 
@@ -72,7 +86,12 @@ void fragment() {
   }
  } else {
   // Keep the sediment lines narrow and irregular, with larger breaks between beds.
-  float layer = (p.y + .13 * p.x - .055 * p.z + .052 * (coarse - .5)) * (stone_type==1 ? 13.1 : 6.4);
+  float bed_height = p.y + .13 * p.x - .055 * p.z;
+  if (bedded_outcrop) {
+   bed_height = dot(world_position, bedding_plane.xyz) - bedding_plane.w;
+   bed_height += 0.017 * (grain(world_position * vec3(1.1, 0.2, 1.1)) - 0.5);
+  }
+  float layer = (bed_height + .052 * (coarse - .5)) * (stone_type==1 ? 13.1 : 6.4);
   layer += 0.18 * sin(layer * 0.91) + 0.099 * sin(layer * 2.45);
   float phase = fract(layer);
   float aa = min(fwidth(layer),0.25);
@@ -83,16 +102,35 @@ void fragment() {
   tone *= 0.88 + 0.23 * stratum * exposed + 0.10 * coarse;
   tone *= 1.0 - bedding * exposed * breakup * (stone_type==1 ? .43 : .36);
   relief -= (stone_type==1 ? .013 : .016) * bedding * exposed * breakup;
-  if (stone_type==1) {
+  if (bedded_outcrop) {
+   float joint = dot(world_position.xz, vec2(0.64, -0.52));
+   joint += 0.075 * sin(world_position.y * 1.86) + 0.052 * (coarse - 0.5);
+   float crack = abs(fract(joint + 0.5) - 0.5);
+   float split = 1.0 - smoothstep(0.008, 0.029 + min(fwidth(joint), 0.12), crack);
+   float breaks = split * exposed * smoothstep(0.24, 0.69, coarse + stratum * 0.16);
+   tone *= COLOR.rgb * (1.0 - breaks * 0.36);
+   relief -= breaks * 0.012;
+  } else if (stone_type==1) {
    float quartz = 1.0 - smoothstep(0.012,0.036,abs(p.x + p.z * .68 - p.y * .24 - .63 + .045 * coarse));
    tone = mix(tone,vec3(.53,.51,.45),quartz * .49);
   }
  }
 
- float damp_height = world_position.y - water_level + .045 * (coarse - .5);
+ float level = water_level + (world_position.x - water_grade.x) * water_grade.y;
+ if (creek_pebbles) {
+  level = creek_wetness.y + (world_position.x - creek_wetness.x) * creek_wetness.z;
+ }
+ float damp_height = world_position.y - level + .045 * (coarse - .5);
  float wet = 1.0 - smoothstep(.008,.127,damp_height);
+ if (spring_channels.w > 0.0) {
+  vec3 channels = abs(vec3(world_position.z + 0.052 * (coarse - 0.5)) - spring_channels.xyz);
+  float nearest = min(min(channels.x, channels.y), channels.z);
+  float stain = (1.0 - smoothstep(0.057, 0.147, nearest)) * spring_channels.w;
+  wet = max(wet, stain);
+ }
  float algae = (1.0 - smoothstep(.013,.118,abs(damp_height + .022))) * smoothstep(.35,.66,coarse);
- float dust = (1.0 - smoothstep(.012,.34,world_position.y - ground_level)) * (.29 + .35 * coarse);
+ float bed_ground = ground_level + dot(world_position.xz - ground_grade.xy, ground_grade.zw);
+ float dust = (1.0 - smoothstep(.012,.34,world_position.y - bed_ground)) * (.29 + .35 * coarse);
  vec3 up = normalize(world_normal);
  float shelf = smoothstep(.02,.85,up.y);
  float colonies = grain(p * 8.4 + vec3(coarse * 1.36,2.5,1.7));
@@ -108,9 +146,11 @@ void fragment() {
  tone = mix(tone,vec3(.17,.128,.085) * (.73 + .42 * scan.a),dust);
  tone = mix(tone,vec3(.090,.128,.048) * (.65 + .42 * scan.a + .24 * grit),moss);
  tone = mix(tone,vec3(.076,.105,.043) * (.61 + .36 * scan.a),algae * .63);
- ALBEDO = tone * mix(1.0,.57,wet);
- ROUGHNESS = mix(.87 + .10 * moss,.36 + .12 * grit,wet);
- SPECULAR = mix(.23,.43,wet);
+ float soaked_tone = creek_pebbles ? 0.67 + 0.10 * coarse : 0.57;
+ ALBEDO = tone * mix(1.0,soaked_tone,wet);
+ float wet_roughness = creek_pebbles ? 0.47 : 0.36;
+ ROUGHNESS = mix(.87 + .10 * moss,wet_roughness + .12 * grit,wet);
+ SPECULAR = mix(.23,creek_pebbles ? .37 : .43,wet);
  relief += moss * (grit * .004 + colonies * .006) + lichen * .002;
 
  // Perturb the view-space normal from the packed scan height, without moving the collision surface.

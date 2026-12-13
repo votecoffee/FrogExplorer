@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert;
 
+#include "res://shaders/woodland_water_wave.gdshaderinc"
+
 uniform bool canopy = false;
 uniform bool attached_leaf = false;
 uniform bool fade_close_atlas = false;
@@ -8,6 +10,15 @@ uniform float wind_strength : hint_range(0.0, 0.25) = 0.14;
 uniform sampler2D crown_leaves : source_color, filter_linear_mipmap, repeat_disable;
 varying float leaf_shimmer;
 varying vec3 foliage_point;
+uniform float water_wave_scale = 0.0;
+uniform vec2 water_wave_origin = vec2(0.0);
+uniform bool free_floating = false;
+uniform bool underwater_current = false;
+uniform float submerged_stem_depth = 0.0;
+uniform bool loose_stems = false;
+uniform bool parallel_veins = false;
+uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
+uniform bool pitcher_veins = false;
 
 void vertex() {
  vec3 world_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -34,6 +45,21 @@ void vertex() {
  }
  vec3 breeze = wind_strength * anchor * vec3(0.61 * gust + 0.27 * ripple + flutter,
   (0.12 * gust + flutter) * 0.28, 0.42 * gust - 0.19 * ripple);
+ if (underwater_current) {
+  float bend = smoothstep(0.018, 0.53, VERTEX.y + submerged_stem_depth);
+  float motion = loose_stems ? mix(0.24, 1.0, bend) : bend * bend;
+  float flow = sin(dot(world_point.xz, vec2(0.38, 0.26)) - TIME * 0.63);
+  float eddy = sin(dot(world_point.xz, vec2(-0.60, 0.45)) + TIME * 0.39);
+  vec3 current = wind_strength * motion * vec3(0.68 * flow + 0.19 * eddy,
+   0.09 * eddy, 0.44 * flow - 0.23 * eddy);
+  // Stems modeled about the waterline transition from the current to wind above it.
+  breeze = submerged_stem_depth > 0.0 ? mix(current, breeze, smoothstep(-0.15, 0.035, VERTEX.y)) : current;
+ }
+ if (water_wave_scale > 0.0) {
+  float surface_motion = free_floating ? 1.0 : smoothstep(-0.45, 0.0, VERTEX.y);
+  breeze.y += surface_motion * woodland_water_wave(world_point.xz + breeze.xz - water_wave_origin,
+   water_wave_scale, TIME);
+ }
  foliage_point = world_point + breeze;
  // Convert from a common world breeze to each plant's rotated and scaled mesh.
  vec3 model_x = MODEL_MATRIX[0].xyz;
@@ -49,7 +75,8 @@ void fragment() {
  float coverage = 1.0;
  float cutoff = 0.39;
  float leaf_detail = 0.0;
- if (canopy) {
+ float transmission = 0.0;
+ if (canopy && UV2.y >= -3.0 && UV2.y <= -2.0) {
   vec4 spray = texture(crown_leaves, UV);
   float tissue = smoothstep(0.39, 0.87, spray.r);
   tone *= mix(vec3(0.67, 0.72, 0.66), vec3(1.13, 1.15, 1.04), tissue);
@@ -66,10 +93,27 @@ void fragment() {
   float texel_span = dot(fwidth(UV), vec2(textureSize(crown_leaves, 0)));
   cutoff = mix(0.39, 0.15, smoothstep(2.0, 8.0, texel_span));
   leaf_detail = 0.64 + 0.17 * tissue;
+ } else if (canopy) {
+  leaf_detail = 0.74;
+  transmission = 0.53;
+ } else if (pitcher_veins && UV2.y >= 0.0) {
+  float tip = UV2.y;
+  float main = UV2.x * 9.0 + 0.13 * sin(tip * 9.0 + UV2.x * 13.0);
+  float branch = 9.8 * tip + 0.66 * sin(main * TAU + tip * 1.8) + 0.28 * sin(main * 1.9);
+  float vein = abs(fract(main + 0.5) - 0.5);
+  float cross_vein = abs(fract(branch + 0.5) - 0.5);
+  float ribs = 1.0 - smoothstep(0.020, 0.072 + 0.5 * fwidth(main), vein);
+  float net = 1.0 - smoothstep(0.013, 0.058 + 0.34 * fwidth(branch), cross_vein);
+  float detail = 1.0 - smoothstep(0.18, 0.72, max(fwidth(main), fwidth(branch)));
+  vec3 wine = tone * vec3(0.86, 0.36, 0.62) + vec3(0.047, 0.004, 0.018);
+  tone = mix(tone * (0.88 + 0.17 * tip), wine, detail * max(0.86 * ribs, 0.49 * net));
+  leaf_detail = 0.91;
+  transmission = 0.49;
  } else if (UV2.y <= -10.0) {
-  // Jewelweed's rusty spots are pigment on the lower petals.
-  float along = clamp(-10.0 - UV2.y, 0.0, 1.0);
-  vec2 patch = vec2(UV2.x * 7.0, along * 8.0);
+  // Jewelweed and mountain mint carry different pigments on their lower petals.
+  bool mint_lip = UV2.y <= -12.0;
+  float along = clamp((mint_lip ? -12.0 : -10.0) - UV2.y, 0.0, 1.0);
+  vec2 patch = vec2(UV2.x, along) * (mint_lip ? vec2(3.0, 5.0) : vec2(7.0, 8.0));
   vec2 cell = floor(patch);
   float seed = fract(sin(dot(cell, vec2(52.83, 173.27))) * 10492.57);
   vec2 spot = vec2(0.5) + 0.32 * vec2(sin(seed * 21.4), sin(seed * 33.9));
@@ -77,7 +121,8 @@ void fragment() {
   float blur = min(0.21, max(fwidth(radius), 0.019));
   float pigment = (1.0 - smoothstep(0.072 + 0.083 * seed, 0.092 + 0.083 * seed + blur, radius))
    * smoothstep(0.32, 0.66, seed) * (1.0 - smoothstep(0.57, 0.95, along));
-  tone = mix(tone, vec3(0.53, 0.115, 0.048), pigment * 0.89);
+  vec3 spot_color = mint_lip ? vec3(0.37, 0.23, 0.50) : vec3(0.53, 0.115, 0.048);
+  tone = mix(tone, spot_color, pigment * 0.89);
   leaf_detail = 0.40;
  } else if (UV2.y <= -7.0) {
   // The tightly packed flowers and seeds give cattail spikes a matte, felted surface.
@@ -110,11 +155,20 @@ void fragment() {
   float width = max(fwidth(UV2.x), 0.006);
   float rib = (1.0 - smoothstep(width, width * 2.1 + 0.013 * (1.0 - tip), spread))
    * (1.0 - smoothstep(0.08, 0.23, width));
-  float veins = 6.2 * tip - 2.37 * pow(spread * 2.0, 0.67) + 0.15 * signed_spread;
+  float veins = 6.2 * tip - (1.91 + 0.71 * tip) * pow(spread * 2.0, 0.68) + 0.13 * signed_spread;
   float vein_width = fwidth(veins);
   float bars = abs(fract(veins + 0.11 * sin(tip * 26.0)) - 0.5);
   float branches = (1.0 - smoothstep(0.013, 0.060 + min(0.11, vein_width), bars))
    * (1.0 - smoothstep(0.11, 0.36, vein_width)) * (1.0 - smoothstep(0.28, 0.5, spread));
+  if (parallel_veins) {
+   float lane = spread * 5.96;
+   float lane_width = fwidth(lane);
+   float rib_line = abs(fract(lane + 0.085 * sin(PI * tip)) - 0.5);
+   branches = (1.0 - smoothstep(0.028, 0.097 + 0.60 * lane_width, rib_line))
+    * (1.0 - smoothstep(0.13, 0.47, lane_width))
+    * smoothstep(0.035, 0.21, tip) * (1.0 - smoothstep(0.79, 0.99, tip))
+    * (1.0 - smoothstep(0.35, 0.49, spread));
+  }
   float tissue = sin(UV2.x * 28.0 + tip * 12.0) * cos(tip * 27.0 - UV2.x * 21.0);
   float fine_grain = sin(UV2.x * 157.0 + tip * 83.0) * cos(tip * 123.0 - UV2.x * 98.0);
   fine_grain *= 1.0 - smoothstep(0.012, 0.037, width);
@@ -126,10 +180,14 @@ void fragment() {
   }
   leaf_detail = 1.0;
  }
- ALBEDO = tone;
- ROUGHNESS = mix(0.88, 0.66, leaf_detail);
- SPECULAR = mix(0.20, 0.32, leaf_detail);
- BACKLIGHT = tone * mix(0.10, 0.25, leaf_detail);
+ float underside = smoothstep(0.10, 0.85, -(mat3(INV_VIEW_MATRIX) * NORMAL).y) * leaf_detail;
+ ALBEDO = tone * mix(vec3(1.0), vec3(1.08, 1.04, 0.87), underside);
+ // Fruit skin uses the unused UV2 row below the default wood and roots.
+ bool fruit = UV2.y < -1.5;
+ float wax = leaf_detail * leaf_gloss * (1.0 - 0.58 * underside);
+ ROUGHNESS = fruit ? 0.34 : mix(mix(0.88, 0.65, leaf_detail) + 0.10 * underside, 0.34, wax);
+ SPECULAR = fruit ? 0.47 : (mix(0.19, 0.31, leaf_detail) + 0.14 * wax) * (1.0 - 0.28 * underside);
+ BACKLIGHT = tone * vec3(0.91, 1.09, 0.75) * (0.065 + 0.29 * transmission);
  ALPHA = coverage;
  ALPHA_SCISSOR_THRESHOLD = cutoff;
 }

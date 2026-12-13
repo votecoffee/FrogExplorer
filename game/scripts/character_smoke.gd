@@ -302,7 +302,59 @@ func check_ground_stride(id: StringName) -> void:
   avatar.position.y -= .15
   check(avatar.camera_eye().y<-.06,"The turtle's first-person view follows it underwater")
   check_turtle_turns(avatar)
+  check_turtle_tuck(avatar)
  avatar.free()
+
+func check_turtle_tuck(avatar: FrogPilot.Wildlife) -> void:
+ var turtle := avatar.animal
+ var mesh := turtle.get_node_or_null("SkinnedPaintedTurtle") as MeshInstance3D
+ if not mesh:return
+ var rig := mesh.get_node(mesh.skeleton) as Skeleton3D
+ var arrays := mesh.mesh.surface_get_arrays(0)
+ var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var neck := PackedInt32Array()
+ for i in points.size():
+  if absf(points[i].x)<.014 and points[i].z<-.155:neck.append(i)
+ avatar.release_footholds()
+ avatar.transform = Transform3D.IDENTITY
+ var duration := float(avatar.controls.call_time)
+ var low := INF
+ var high := -INF
+ var retracted := false
+ var peeked := false
+ var braced := false
+ var skull: Node3D = turtle.get_meta("skull")
+ for tick in ceili(duration*60.)+1:
+  var remaining := maxf(0.,duration-tick/60.)
+  avatar.animate(1./60.,Vector3.ZERO,"LAND",false,"Wildlife_Shell",remaining)
+  var folded := true
+  var planted := true
+  for leg in avatar.ground_stride.legs:
+   var wrist := turtle.to_local(leg.palm.global_position)
+   folded = folded and absf(wrist.x)<.08 and absf(wrist.z)<.12 and wrist.y>.022
+   planted = planted and absf(wrist.x)>.09 and wrist.y<.019
+  var nose := turtle.to_local(skull.to_global(Vector3(0,0,-.043)))
+  if folded and nose.z>-.14 and avatar.camera_eye().z<.16*turtle.scale.x:retracted=true
+  if retracted and folded and nose.z<-.16 and absf(nose.x)>.01:peeked=true
+  if peeked and planted and turtle.position.y<avatar.resting_y-.003:braced=true
+  # Measure skin on the underside of the throat and along the top seam.
+  # The head pivot alone cannot detect either kind of intersection.
+  var bones: Array[Transform3D] = []
+  for b in rig.get_bone_count():
+   bones.append(rig.get_bone_global_pose(b)*rig.get_bone_global_rest(b).affine_inverse())
+  for i in neck:
+   var height := turtle.position.y/turtle.scale.y
+   for k in range(i*4,i*4+4):
+    height += (bones[arrays[Mesh.ARRAY_BONES][k]]*points[i]).y*arrays[Mesh.ARRAY_WEIGHTS][k]
+   low = minf(low,height)
+   if folded and points[i].z>-.181:high = maxf(high,height)
+ check(retracted and peeked and braced,"The turtle draws its eyes and feet inside, peeks out, then braces before standing")
+ check(low>.003 and high<.068 and is_finite(low) and is_finite(high),
+  "The folded neck stays between the shell rim and the ground")
+ avatar.animate(1./60.,Vector3.ZERO,"LAND",false,"Wildlife_Shell",duration-.4)
+ avatar.animate(1./60.,Vector3.ZERO,"SWIM",false,"",0.)
+ check(turtle.get_meta("throat").position.is_zero_approx() and turtle.get_meta("nape").position.is_zero_approx(),
+  "Entering water releases the turtle's neck folds")
 
 func check_turtle_turns(avatar: FrogPilot.Wildlife) -> void:
  var turtle := avatar.animal
@@ -626,7 +678,7 @@ func check_turtle_land(pilot: FrogPilot) -> void:
   "Space tucks the turtle under its shell on land")
  # The shell action and brief beak strike advance on physics ticks. A
  # rendered frame can span the entire open part of the strike under load.
- for tick in 64:
+ for tick in ceili(float(turtle.controls.call_time)*60.):
   if pilot.action_timer<=0.:break
   await physics_frame
  key(KEY_F);key(KEY_F,false)
@@ -662,6 +714,24 @@ func check_turtle_land(pilot: FrogPilot) -> void:
  check(absf(turtle.animal.position.y-resting_shell)<.002 and
   absf(turtle.animal.to_local(rear.global_position).z-back_at_rest)<.005,
   "The turtle brings the feet back under the rim and stands after basking")
+ key(KEY_V);key(KEY_V,false)
+ await wait(.42)
+ var origin := pilot.position
+ var skull: Node3D = turtle.animal.get_meta("skull")
+ var previous := skull.global_position
+ var largest := 0.
+ var planted := false
+ var stopped := true
+ key(KEY_W)
+ for tick in 42:
+  await physics_frame
+  largest = maxf(largest,previous.distance_to(skull.global_position)/turtle.animal.global_basis.x.length())
+  previous = skull.global_position
+  if absf(turtle.animal.to_local(paddles[0].global_position).x)>.09:planted=true
+  if not planted and pilot.position.distance_to(origin)>.004:stopped=false
+ key(KEY_W,false)
+ check(stopped and planted and largest<.025 and pilot.position.distance_to(origin)>.01,
+  "Moving during a hiss brings the feet down before travel without popping the head forward")
  pilot.reset_position()
 
 func bridging_bark(possum: FrogPilot.Wildlife) -> bool:
@@ -1131,7 +1201,58 @@ func check_retriever_transfer() -> void:
  check(largest_step<.075,"The retriever steps out of a sit without snapping a paw into the new gait")
  check_retriever_bow(dog,floor_probe)
  check_retriever_plume(dog)
+ check_retriever_gait_changes(dog,floor_probe)
  dog.free()
+
+func check_retriever_gait_changes(dog: FrogPilot.Wildlife.Retriever, floor_probe: Callable) -> void:
+ # Translate the rig over a plane so each paw's world position can be
+ # measured across changes of gait, including a stop during recovery.
+ dog.scale = Vector3.ONE*.66
+ var slip := 0.
+ var largest_step := 0.
+ var support := 4
+ var settled := true
+ var closest := Vector2(INF,INF)
+ for quick_stop in [false,true]:
+  for phase in [0.,.25,.50,.75]:
+   dog.release_footholds()
+   dog.gait = TAU*phase
+   dog.position = Vector3.ZERO
+   var speed := 0.
+   for tick in 340:
+    var goal := .89
+    if quick_stop:
+     if tick<10 or tick>=240 or (tick>=85 and tick<105):goal = 0.
+    else:
+     if tick<10 or tick>=298:goal = 0.
+     elif tick<90 or tick>=222:goal = .31
+    var previous := PackedVector3Array()
+    var loaded: Array[bool] = []
+    for leg in dog.legs:
+     previous.append(leg.paw.global_position)
+     loaded.append(leg.stance and leg.contact.is_finite())
+    speed = move_toward(speed,goal,(3.5 if tick<222 else 2.6)/60.)
+    dog.position.z -= speed/60.
+    dog.pose(1./60.,Vector3.FORWARD*speed,false,false,"",0.,Vector3.ZERO,floor_probe)
+    var pads := 0
+    for index in 4:
+     var leg: Dictionary = dog.legs[index]
+     var distance := previous[index].distance_to(leg.paw.global_position)
+     if tick>=10:largest_step = maxf(largest_step,distance)
+     if leg.stance and leg.contact.is_finite():
+      pads += 1
+      if loaded[index]:slip = maxf(slip,distance)
+    if tick>=10:support = mini(support,pads)
+    if tick==339:settled = settled and pads==4
+    if tick>=160 and tick<220:
+     for side in 2:
+      var hind: Vector3 = dog.legs[side+2].paw.position
+      var fore: Vector3 = dog.legs[side].paw.position
+      closest[side] = minf(closest[side],hind.z-fore.z)
+ check(slip<.004 and support>=2,"The retriever keeps weight on planted paws while changing speed")
+ check(largest_step<.075 and settled,"The retriever finishes braking steps without snapping a paw on restart")
+ check(minf(closest.x,closest.y)>.08 and maxf(closest.x,closest.y)<.18,
+  "At a trot each hind paw reaches close behind the departing forepaw without crossing it")
 
 func check_retriever_bow(dog: FrogPilot.Wildlife.Retriever, floor_probe: Callable) -> void:
  var skeleton := dog.limb_skeleton

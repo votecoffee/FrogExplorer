@@ -233,7 +233,7 @@ func _prepare(item:Dictionary,token:int):
  if not reason.is_empty():_fail(reason);return
  status="arrival";progress=.85;message="Checking a safe arrival...";changed.emit()
  var p=item.get("spawn",[2.8,.2,3.5]);var expected=Vector3(float(p[0]),float(p[1]),float(p[2]))
- var spawn=_safe_spawn(staged,staged.spawn_point if staged is ExplorerActivityWorld else expected)
+ var spawn=_safe_spawn(staged,staged.spawn_point if item.provider=="pond" or staged is ExplorerActivityWorld else expected)
  if spawn.is_empty():_fail("There is no clear, walkable ground at this arrival point. Staying here.");return
  _commit(item,spawn)
 
@@ -287,7 +287,8 @@ func _commit(item:Dictionary,spawn:Dictionary):
  if game.rides:game.rides.clear_for_travel()
  game.pilot.release_contacts() # release the old tree/tongue references first
  staged.spawn_point=spawn.position
- if not staged is ExplorerActivityWorld:staged.spawn_heading=deg_to_rad(float(item.get("heading_degrees",0)))
+ if item.provider!="pond" and not staged is ExplorerActivityWorld:
+  staged.spawn_heading=deg_to_rad(float(item.get("heading_degrees",0)))
  old.set_collision_layers(0)
  game.woodland=staged;game.pilot.woodland=staged;game.camera_rig.woodland=staged
  game.remove_child(old);old.queue_free()

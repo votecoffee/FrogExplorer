@@ -4,6 +4,7 @@ uniform int surface_type = 0;
 uniform bool chipmunk_stripes = false;
 uniform bool chipmunk_face = false;
 uniform bool salamander_spots = false;
+uniform float wood_frog_maturity = -1.0;
 uniform float pattern_scale = 1.0;
 uniform vec4 breast_tint : source_color = vec4(0.0);
 uniform bool feather_bars = false;
@@ -27,6 +28,8 @@ uniform bool deer_throat = false;
 uniform bool cottontail_coat = false;
 uniform bool retriever_coat = false;
 uniform bool chickadee_cheeks = false;
+uniform bool boreal_head = false;
+uniform bool boreal_flanks = false;
 uniform float fish_bend = 0.0;
 
 void vertex() {
@@ -250,7 +253,18 @@ void fragment() {
    float side = abs(fract(UV.x + 0.5) - 0.5);
    float mask = smoothstep(0.154, 0.198, side) * (1.0 - smoothstep(0.333, 0.397, side)) *
     smoothstep(0.17, 0.28, UV.y) * (1.0 - smoothstep(0.72, 0.94, UV.y));
+   if (boreal_head) {
+    float collar = smoothstep(0.47, 0.77, UV.y) * smoothstep(0.075, 0.19, side);
+    tone = mix(tone, vec3(0.36, 0.35, 0.33), collar * 0.88);
+    mask *= 1.0 - smoothstep(0.56, 0.71, UV.y);
+   }
    tone = mix(tone, vec3(0.78, 0.76, 0.68), mask);
+  }
+  if (boreal_flanks) {
+   float side = abs(fract(UV.x + 0.5) - 0.5);
+   float flank = smoothstep(0.23, 0.30, side) * (1.0 - smoothstep(0.39, 0.46, side)) *
+    smoothstep(0.32, 0.54, UV.y) * (1.0 - smoothstep(0.84, 0.98, UV.y));
+   tone = mix(tone, vec3(0.55, 0.295, 0.175), flank * 0.90);
   }
   vec2 barb = UV * vec2(102.0, 44.0) * pattern_scale;
   float tuft = fur_grain(vec2(barb.x + sin(barb.y * 0.28), barb.y));
@@ -292,6 +306,20 @@ void fragment() {
     (fract(strip) - 0.5) / (0.24 + 0.10 * offset));
    float mask = (1.0 - smoothstep(0.77, 1.0, length(spot))) * smoothstep(0.02, 0.10, UV.y);
    tone = mix(tone, vec3(0.65, 0.40, 0.039) * (0.82 + 0.24 * offset), mask);
+  }
+  if (wood_frog_maturity >= 0.0) {
+   float head = smoothstep(0.015, 0.11, UV.y) * (1.0 - smoothstep(0.41, 0.52, UV.y));
+   float flank = abs(fract(UV.x + 0.5) - 0.5);
+   float eye_line = 0.176 + 0.042 * smoothstep(0.20, 0.48, UV.y);
+   float eye_band = (1.0 - smoothstep(0.062, 0.097, abs(flank - eye_line))) * head;
+   float lip = (1.0 - smoothstep(0.009,0.025,abs(flank-eye_line-0.082))) * head;
+   float ridge = (1.0 - smoothstep(0.009,0.024,abs(flank-0.114))) * smoothstep(0.27,0.37,UV.y)
+    * (1.0 - smoothstep(0.78,0.88,UV.y));
+   float mottles = fur_grain(UV * vec2(18.0, 23.0));
+   tone *= mix(0.41 + 0.27 * mottles, 0.82 + 0.29 * mottles, wood_frog_maturity);
+   tone = mix(tone, vec3(0.081, 0.038, 0.031), eye_band * wood_frog_maturity);
+   tone = mix(tone, vec3(0.69, 0.56, 0.41), lip * wood_frog_maturity);
+   tone *= 1.0 + 0.24 * ridge * wood_frog_maturity;
   }
   tone *= 0.89 + 0.20 * pores;
   roughness = 0.49;

@@ -22,6 +22,53 @@ func _skin(animal: Node3D, path: String) -> void:
   "%s has a short positional cue on the pond bus" % animal.name)
 
 
+# Skin the vertices from the imported mesh independently of the rig's toe
+# landmarks. A low ankle alone is no guarantee that the toes touch the floor.
+func _footing(rig: Rodent) -> void:
+ var skel := rig.skeleton
+ var mesh: Mesh = skel.get_node("Coat").mesh
+ var arrays := mesh.surface_get_arrays(0)
+ var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+ var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+ var candidates := PackedInt32Array()
+ var indices := {}
+ for i in rig.feet.size():
+  indices[rig.feet[i].bone] = i
+ for v in points.size():
+  if indices.has(bones[v*4]):
+   candidates.append(v)
+ var surface := rig.bank_surface
+ rig.bank_surface = Callable()
+ rig.cycle_distance = .12 if rig.chip else .28
+ rig.turn = 0.
+ var deepest := 0.
+ var worst := 0.
+ var clearance := [0.,0.,0.,0.]
+ for sample in 32:
+  var cycle := sample/32.
+  rig.pose(1.,cycle,1.,0.,0.)
+  var skin: Array[Transform3D] = []
+  for b in skel.get_bone_count():
+   skin.append(skel.get_bone_global_pose(b)*skel.get_bone_global_rest(b).affine_inverse())
+  var floor_y := [INF,INF,INF,INF]
+  for v in candidates:
+   var paw: int = indices[bones[4*v]]
+   var y := 0.
+   for j in range(4*v,4*v+4):
+    y += weights[j]*(skin[bones[j]]*points[v]).y
+   floor_y[paw] = minf(floor_y[paw],y)
+  for i in 4:
+   var offset := cycle-(.56 if i%2==0 else 0.)+(-.014 if i<2 else .014)
+   if absf(wrapf(offset,-.5,.5))<(.16 if rig.chip else .11):
+    worst = maxf(worst,absf(floor_y[i]))
+   deepest = minf(deepest,floor_y[i])
+   clearance[i] = maxf(clearance[i],floor_y[i])
+ rig.bank_surface = surface
+ checks.check(deepest>-.001 and worst<.001 and clearance.min()>.012,
+  "%s lifts all four paws and lands within 1 mm of the ground" % rig.actor.name)
+
+
 func _squirrel(pond: Node3D) -> void:
  var squirrel: Node3D = pond.squirrel
  _skin(squirrel,Rodent.SQUIRREL)
@@ -33,14 +80,22 @@ func _squirrel(pond: Node3D) -> void:
  pond.time += .19
  pond._update_squirrel()
  var nose := rig.head.to_global(Vector3(0,-.011,-.089))
- checks.check(acorn.visible and nose.distance_to(acorn.global_position)<.06 and stop.distance_to(squirrel.global_position)<.001,
+ checks.check(acorn.visible and rig.head.position.y<.11 and nose.distance_to(acorn.global_position)<.06
+  and stop.distance_to(squirrel.global_position)<.001,
   "The squirrel reaches the shore acorn with its snout while stopped")
  var low := rig.head.position.y
+ var toe_error := 0.
  var gnaws := false
  for i in 24:
   pond.time = 4.43+i*.02
   pond._update_squirrel()
   gnaws = gnaws or rig.chewing
+  for foot in [1,3]:
+   var paw := rig.feet[foot]
+   var toe: Vector3 = squirrel.transform*(paw.transform*(Rodent.GRAY_TOES[foot]-rig.rest[paw]))
+   var surface: Transform3D = pond.wildlife_habitats.terrain_at.call(Vector2(toe.x,toe.z))
+   toe_error = maxf(toe_error,absf(toe.y-surface.origin.y))
+ checks.check(toe_error<.001,"The squirrel keeps its hind toes on the sloping bank throughout its meal")
  checks.check(not acorn.visible and rig.skeleton.get_bone_pose_scale(rig.nut.bone).x>.99
   and rig.head.position.y>low+.10 and gnaws,"The squirrel sits and gnaws one acorn")
  checks.check(rig.nut.position.distance_to((rig.feet[0].position+rig.feet[2].position)*.5)<.012,
@@ -57,6 +112,46 @@ func _squirrel(pond: Node3D) -> void:
   "The squirrel bounds with moving feet and brush and leaves the shore acorn behind")
 
 
+func _bank_loop(pond: Node3D) -> void:
+ var squirrel: Node3D = pond.squirrel
+ var rig: Rodent = squirrel.get_meta("rodent")
+ var prop := rig.shore_nut
+ var coat := rig.skeleton.get_node("Coat") as MeshInstance3D
+ checks.check(prop.mesh.surface_get_material(0)==coat.mesh.surface_get_material(0)
+  and prop.get_aabb().size.length()>.05,"The shore acorn uses the fitted model and coat texture")
+ var last_pos := prop.global_position
+ var handoffs := 0
+ var peak_jump := 0.
+ var grip_error := 0.
+ var peak_turn := 0.
+ var turning := 0.
+ var bank := true
+ var one_acorn := true
+ # Follow both ends of the bank and cross the clock wrap at 60 Hz.
+ for frame in 910:
+  var previous := squirrel.rotation.y
+  pond.time = frame/60.
+  pond._update_squirrel()
+  var held := rig.skeleton.get_bone_pose_scale(rig.nut.bone).x>.99
+  if held==bank:
+   handoffs += 1
+  bank = not held
+  one_acorn = one_acorn and prop.get_parent().visible==bank
+  var point := prop.global_position if bank else rig.nut.global_position
+  peak_jump = maxf(peak_jump,last_pos.distance_to(point))
+  last_pos = point
+  if held:
+   var hands := (rig.feet[0].position+rig.feet[2].position)*.5
+   grip_error = maxf(grip_error,rig.nut.position.distance_to(hands))
+  if frame>0:
+   var change := absf(angle_difference(previous,squirrel.rotation.y))
+   turning += change
+   peak_turn = maxf(peak_turn,change)
+ checks.check(handoffs==2 and one_acorn and bank and peak_jump<.021 and grip_error<.011,
+  "Both paws lift and replace the same acorn without a jump or a midair release")
+ checks.check(turning>TAU and peak_turn<.25,"The squirrel rounds both reversals without snapping around")
+
+
 func _chipmunks(land: Node3D) -> void:
  for resident in land.chipmunks:
   _skin(resident.node,Rodent.CHIPMUNK)
@@ -64,6 +159,13 @@ func _chipmunks(land: Node3D) -> void:
  var b: Rodent = land.chipmunks[1].rodent
  checks.check(a.skeleton!=b.skeleton and a.skeleton.get_node("Coat").mesh==b.skeleton.get_node("Coat").mesh,
   "Chipmunks share texture and geometry resources while posing independently")
+ var gap := 0.
+ for step in 61:
+  var sit := .24+.76*step/60.
+  a.pose(3.,.0,0.,sit,.0)
+  var grip := (a.feet[0].position+a.feet[2].position)*.5
+  gap = maxf(gap,a.nut.position.distance_to(grip))
+ checks.check(gap<.005,"The chipmunk keeps both palms together around the food on the way to its cheek")
  land.seconds = 3.7
  land._dash_chipmunks(0.)
  checks.check(a.nut.position.y>.095 and a.skeleton.get_bone_pose_scale(a.nut.bone).x>.99
@@ -73,12 +175,37 @@ func _chipmunks(land: Node3D) -> void:
  land.frog_positions = PackedVector3Array([land.chipmunks[0].node.global_position+Vector3.RIGHT*.32])
  land._dash_chipmunks(.04)
  var chirp := a.next_sound
+ var palms := (a.feet[0].position+a.feet[2].position)*.5
+ checks.check(palms.distance_to(a.nut.position)<.009 and a.nut.position.distance_to(a.head.position)<.067,
+  "The chipmunk brings the food to its cheek before releasing its grip")
  checks.check(a.head.position.y<start.y and a.head.position.y>.068 and chirp>land.seconds,
   "An approaching frog interrupts the meal with a chirp and a smooth descent")
  land.seconds += .17
  land._dash_chipmunks(.17)
  checks.check(a.skeleton.get_bone_pose_scale(a.nut.bone).x<.001 and a.next_sound==chirp,
   "The escaping chipmunk frees both forepaws without repeating the alarm")
+ var peak_turn := 0.
+ var fastest := a.cycle_distance
+ var sheltered := false
+ var first := a.step_cycle
+ var quiet := true
+ for frame in 168:
+  if frame==74:
+   land.frog_positions.clear()
+  var previous := a.heading
+  land.seconds += 1./60.
+  land._dash_chipmunks(1./60.)
+  peak_turn = maxf(peak_turn,absf(angle_difference(previous,a.heading)))
+  fastest = maxf(fastest,a.cycle_distance)
+  if frame==38:
+   first = a.step_cycle
+  if frame>38 and frame<64:
+   sheltered = land.chipmunks[0].cover_clock>land.BOLT
+   quiet = quiet and is_equal_approx(first,a.step_cycle)
+ checks.check(sheltered and quiet and fastest>.22 and a.cycle_distance<=.121,
+  "The escape lengthens each bound, pauses in the brush and resumes short patrol steps")
+ checks.check(peak_turn<.34 and land.chipmunks[0].cover_clock<0.,
+  "The chipmunk turns back out of shelter without a one-frame reversal")
 
 
 func _run() -> void:
@@ -96,7 +223,10 @@ func _run() -> void:
   loaded = loaded and resident.has("rodent")
  checks.check(loaded,"Every bank squirrel and chipmunk uses the bundled model")
  if loaded:
+  _footing(pond.squirrel.get_meta("rodent"))
+  _footing(land.chipmunks[0].rodent)
   _squirrel(pond)
+  _bank_loop(pond)
   checks.check_land_reactions(game,land)
   _chipmunks(land)
  print("WOODLAND_RODENTS ",checks.checks.size()," checks, failures ",checks.failures)
