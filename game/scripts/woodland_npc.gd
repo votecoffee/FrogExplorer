@@ -22,6 +22,7 @@ static var peck_stream: AudioStreamWAV
 @export var roam_radius := -1.0
 @export var variation := 0
 @export var flower_landing := false
+@export var rest_landing := false
 @export_flags_3d_physics var terrain_layers := 1
 
 # Overrides accept global coordinates. Without overrides, ground uses terrain
@@ -53,7 +54,8 @@ var alert_turn := 0.0
 var evade_turn := 0.0
 var flight_alert := 0.0
 var wing_drive := 1.0
-var flower_height := 0.0
+var landing_height := 0.0
+var landing_activity: StringName = &""
 var stroke_phase := 0.0
 var peck_voice: AudioStreamPlayer3D
 var waterfowl_voice: WaterfowlCalls
@@ -114,6 +116,9 @@ func _ready() -> void:
   insect_voice.name = "InsectSound"
   insect_voice.configure(species,random.seed)
   body.add_child(insect_voice)
+  if insect_voice.flight_loop:
+   landing_activity = &"visiting_flower" if species=="honey-bee" else &"perched"
+   landing_height = -(visual.transform*visual.mesh.get_aabb()).position.y
  if MammalCalls.PROFILES.has(species):
   mammal_voice = MammalCalls.new()
   mammal_voice.name = "MammalCall"
@@ -123,8 +128,6 @@ func _ready() -> void:
   coat.set_shader_parameter(&"call_muzzle_range",call_profile.muzzle)
   coat.set_shader_parameter(&"call_pitch",call_profile.pitch)
   body.add_child(mammal_voice)
- if species=="honey-bee":
-  flower_height = -(visual.transform*visual.mesh.get_aabb()).position.y
  seconds = random.randf_range(0.0,5.0)
  observer_delay = random.randf_range(0.0,OBSERVER_INTERVAL)
  stroke_phase = random.randf_range(0.0,TAU)
@@ -219,8 +222,10 @@ func _physics_process(delta: float) -> void:
  motion_weight = move_toward(motion_weight,1.0 if traveled>delta*.004 else 0.0,delta*8.0)
  _pose(delta)
  if is_instance_valid(insect_voice):
-  var allowed := activity in [&"hovering",&"darting"] if species=="honey-bee" else activity==&"resting" and reaction_time<=0.0
+  var allowed := activity in [&"hovering",&"darting"] if insect_voice.flight_loop else activity==&"resting" and reaction_time<=0.0
   insect_voice.advance(delta,allowed and body.is_visible_in_tree(),flight_alert)
+  if insect_voice.scrape!=Vector2.ZERO:
+   coat.set_shader_parameter(&"stridulation",insect_voice.scrape_pose() if allowed else 0.0)
 
 
 func _route(delta: float) -> void:
@@ -338,17 +343,18 @@ func _flight(delta: float) -> void:
   var evade := (current+_away_from_threat(current)*radius).limit_length(radius)
   offset = offset.lerp(evade,flight_alert)
   rise += minf(.42,radius*.43)*flight_alert
- var land_on_flower := species=="honey-bee" and flower_landing and flight_alert<.04
- var perch := Vector3.UP*flower_height
- var desired := Vector3(offset.x,rise,offset.y)
- if land_on_flower:
+ var can_land := flower_landing if landing_activity==&"visiting_flower" else rest_landing and landing_activity==&"perched"
+ var landing := can_land and flight_alert<.04
+ var perch := Vector3.UP*landing_height
+ var desired := Vector3(offset.x,rise+(landing_height if can_land else 0.0),offset.y)
+ if landing:
   desired = desired.lerp(perch,smoothstep(.81,.96,approach))
  var forward := desired-body.position
  body.position = body.position.lerp(desired,1.0-exp(-delta*(7.0+4.0*flight_alert)))
- if land_on_flower and approach>.96 and body.position.distance_squared_to(perch)<.000009:
+ if landing and approach>.96 and body.position.distance_squared_to(perch)<.000009:
   body.position = perch
   body.basis = body.basis.orthonormalized().slerp(Basis(Vector3.UP,body.rotation.y),minf(1.0,delta*14.0))
-  activity = &"visiting_flower"
+  activity = landing_activity
   return
  if forward.length_squared()>.0000001:
   _face(forward,delta,Vector3.UP)
@@ -421,9 +427,9 @@ func _pose(delta: float) -> void:
    var frequency := 38.0 if behavior==Behavior.HOVER else 23.0
    var beat := sin(_stroke(delta,frequency*(1.0+.31*flight_alert)))
    var sweep := float(profile.get("sweep",.14))*(.5+.5*ripple)
-   if species=="honey-bee":
-    wing_drive = move_toward(wing_drive,0.0 if activity==&"visiting_flower" else 1.0,delta*8.0)
-    sweep += .60*(1.0-wing_drive)
+   if landing_activity!=&"":
+    wing_drive = move_toward(wing_drive,0.0 if activity==landing_activity else 1.0,delta*8.0)
+    sweep += (.60 if species=="honey-bee" else .42)*(1.0-wing_drive)
    Models.pose(visual,beat*.62*wing_drive,sweep)
   Models.FISH:
    Models.pose(visual,.37*sin(_stroke(delta,12.0 if reaction_time>0.0 else 6.5)))

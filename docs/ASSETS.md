@@ -690,6 +690,10 @@ Groundhogs give a warning whistle and briefly hold their stance before retreatin
 
 All 18 mammal types in the optional NPC roster have illustrated Field Guide entries. The field mouse and pine marten cards use identified North American examples for those common names.
 
+Grasshoppers make short rasps with small hind-leg strokes, and katydids give a longer, pulsed call with forewing motion. Both call at rest and quiet down when disturbed. Houseflies and mosquitoes have separate positional wing buzzes. Enable `rest_landing` on either NPC and author the scene origin at the contact point to let it land, fold its wings and fall quiet before flying again. [Grasshopper calls](https://mdc.mo.gov/blogs/discover-nature-notes/grasshopper-calling) · [Common true katydid](https://arthropod.uark.edu/true-katydid/) · [Fly wingbeat measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC9504876/) · [Mosquito flight tones](https://pubmed.ncbi.nlm.nih.gov/25234901/)
+
+All 19 invertebrate types in the optional NPC roster have illustrated Field Guide entries. Several cards use a named species as a reference for the broader in-game label.
+
 For Field Guide tracking, register `field_subject()` after adding the scene. An empty result means the species or model could not be loaded.
 
 The source and redistribution license for these local downloads are pending identification. Their original files and Godot-generated textures stay outside the public runtime asset inventory.

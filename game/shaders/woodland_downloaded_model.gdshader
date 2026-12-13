@@ -24,6 +24,7 @@ uniform float call_lift;
 uniform vec3 call_neck;
 uniform vec2 call_muzzle_range;
 uniform float call_pitch = 0.21;
+uniform float stridulation;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
@@ -107,6 +108,15 @@ void vertex() {
   float stride = amount + VERTEX.z * 7.0 + step(0.0, VERTEX.x) * 3.14159;
   VERTEX.z += 0.085 * motion_weight * leg * sin(stride);
   VERTEX.y += 0.075 * motion_weight * leg * max(0.0, cos(stride));
+  if (stridulation > 0.0) {
+   // The katydid works the raised forewings while standing still.
+   float cover = smoothstep(0.015, 0.15, VERTEX.y) * (1.0 - smoothstep(-0.18, 0.08, VERTEX.z));
+   float twist = sign(VERTEX.x) * 0.075 * stridulation * cover;
+   VERTEX.xy = rotated(VERTEX.xy, twist);
+   NORMAL.xy = rotated(NORMAL.xy, twist);
+   TANGENT.xy = rotated(TANGENT.xy, twist);
+   BINORMAL.xy = rotated(BINORMAL.xy, twist);
+  }
  } else if (motion == 7) {
   // Advance the feet in a four-beat walk, blending the stroke to zero above each leg.
   float leg = (1.0 - smoothstep(0.08, 0.42, VERTEX.y - floor_y)) *
@@ -227,7 +237,7 @@ void vertex() {
   float rear = smoothstep(0.18, 0.38, abs(VERTEX.x)) *
    (1.0 - smoothstep(-0.18, 0.03, VERTEX.z));
   float launch = sin(3.14159 * clamp(amount / 0.62, 0.0, 1.0));
-  float fold = -0.46 * rear * launch;
+  float fold = rear * (-0.46 * launch + 0.115 * stridulation);
   vec2 hip = vec2(-0.13, -0.025);
   VERTEX.yz = rotated(VERTEX.yz - hip, fold) + hip;
   NORMAL.yz = rotated(NORMAL.yz, fold);

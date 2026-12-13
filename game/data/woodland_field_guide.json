@@ -4696,6 +4696,35 @@
     }
   },
   "optional_entries": {
+    "Acorn weevil": {
+      "scientific_name": "Curculio sp.",
+      "content": [
+        {
+          "type": "photo",
+          "file": "acorn-weevil.jpg",
+          "text": "An adult Curculio glandium, one example of an acorn weevil.",
+          "credit": "Dave Pemcoast",
+          "license": "CC BY 2.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Acorn_weevil_Curculio_glandium.jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Oak woods and woodland edges. The larvae of acorn-feeding species grow inside the nuts."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults are small beetles with a long, narrow snout and antennae that bend like an elbow."
+        },
+        {
+          "type": "link",
+          "title": "The Wildlife Trusts · Acorn weevil",
+          "url": "https://www.wildlifetrusts.org/wildlife-explorer/invertebrates/beetles/acorn-weevil"
+        }
+      ]
+    },
     "American black bear": {
       "scientific_name": "Ursus americanus",
       "content": [
@@ -4792,11 +4821,31 @@
       ]
     },
     "Aphid": {
+      "scientific_name": "Aphididae",
       "content": [
         {
+          "type": "photo",
+          "file": "green-peach-aphid-reference.jpg",
+          "text": "A winged green peach aphid (Myzus persicae), one example of the aphid family.",
+          "credit": "Scott Bauer/USDA ARS",
+          "license": "Public domain · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Myzus_persicae.jpg",
+          "detail": "portrait"
+        },
+        {
           "type": "text",
-          "title": "Where to look",
+          "title": "Habitat",
           "text": "Look along tender shoots, buds and the undersides of leaves for clusters of small, soft-bodied insects."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Most have a pear-shaped body. Look for a pair of little tubes near the rear. Adults can be winged or wingless."
+        },
+        {
+          "type": "link",
+          "title": "University of Minnesota Extension · Aphids",
+          "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/aphids"
         }
       ]
     },
@@ -5220,6 +5269,74 @@
         }
       ]
     },
+    "Garden snail": {
+      "scientific_name": "Cornu aspersum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "garden-snail.jpg",
+          "text": "A brown garden snail, an example of a shelled land snail found in gardens.",
+          "credit": "Patrick Alexander",
+          "license": "CC0 1.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Cornu_aspersum_-_Flickr_-_aspidoscelis.jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Damp, shaded gardens and other places with shelter under vegetation, stones or logs. Land snails often emerge in cool, wet conditions."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A mottled brown shell coils over a soft body. The eyes are on the longer pair of tentacles. The broad foot glides over a film of mucus."
+        },
+        {
+          "type": "link",
+          "title": "University of California IPM · Snails and slugs",
+          "url": "https://ipm.ucanr.edu/home-and-landscape/snails-and-slugs/"
+        }
+      ]
+    },
+    "Grasshopper": {
+      "scientific_name": "Caelifera",
+      "content": [
+        {
+          "type": "photo",
+          "file": "grasshopper.jpg",
+          "text": "A grasshopper among vegetation, with large hind legs for jumping.",
+          "credit": "Dean Biggins",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/grasshopper-0",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Grasses, meadow edges and openings in woodland. Many species feed in sunny patches with plenty of low plants."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Grasshoppers have enlarged hind legs. In the short-horned group, the antennae are typically much shorter than a katydid’s."
+        },
+        {
+          "type": "text",
+          "title": "Sound",
+          "text": "Some grasshoppers scrape a hind leg against a forewing to make a short rasp. The pattern varies by species."
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Short-horned grasshoppers",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/short-horned-grasshoppers"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Grasshopper calls",
+          "url": "https://mdc.mo.gov/blogs/discover-nature-notes/grasshopper-calling"
+        }
+      ]
+    },
     "Gray wolf": {
       "scientific_name": "Canis lupus",
       "content": [
@@ -5366,6 +5483,98 @@
         }
       ]
     },
+    "Jewel beetle": {
+      "scientific_name": "Buprestidae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "jewel-beetle.jpg",
+          "text": "A close view of the metallic underside of a jewel beetle.",
+          "credit": "Alejandro Santillana / Insects Unlocked",
+          "license": "CC0 1.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Unidentified_Jewel_Beetle_(Buprestidae)_(33661239213).jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Many species live around trees and woody shrubs. Their larvae are often found beneath bark or in wood."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "An elongated body narrows toward the back. Some species have shimmering green, bronze or blue surfaces."
+        },
+        {
+          "type": "link",
+          "title": "University of Minnesota Extension · Metallic wood-boring beetles",
+          "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/metallic-wood-boring-beetles"
+        }
+      ]
+    },
+    "Katydid": {
+      "scientific_name": "Tettigoniidae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "katydid.jpg",
+          "text": "A common true katydid (Pterophylla camellifolia) showing its leaflike wings.",
+          "credit": "Judy Gallagher",
+          "license": "CC BY 2.0 · resized",
+          "url": "https://www.fws.gov/media/common-true-katydid",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Katydids live in grasses, shrubs and tree canopies. Common true katydids often call from higher foliage after dark."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for very long, threadlike antennae. The common true katydid has green, veined forewings that resemble a leaf."
+        },
+        {
+          "type": "text",
+          "title": "Sound",
+          "text": "A calling male rubs its forewings together to make short, raspy syllables."
+        },
+        {
+          "type": "link",
+          "title": "University of Arkansas Arthropod Museum · True katydid",
+          "url": "https://arthropod.uark.edu/true-katydid/"
+        }
+      ]
+    },
+    "Lady beetle": {
+      "scientific_name": "Coccinellidae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "lady-beetle.jpg",
+          "text": "A seven-spotted lady beetle (Coccinella septempunctata), one example of the family.",
+          "credit": "Kaldari",
+          "license": "Public domain · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Coccinella_septempunctata_Kaldari.jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Leaves and stems where aphids or other small prey gather. Many lady beetles hunt in gardens, meadows and woodland edges."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults usually have a rounded back and short legs. Color and spot patterns vary by species. The example here has red wing covers with dark spots."
+        },
+        {
+          "type": "link",
+          "title": "University of Minnesota Extension · Lady beetles",
+          "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/lady-beetles"
+        }
+      ]
+    },
     "Largemouth bass": {
       "scientific_name": "Micropterus nigricans",
       "content": [
@@ -5439,6 +5648,35 @@
           "type": "link",
           "title": "National Park Service · Moose identification",
           "url": "https://www.nps.gov/romo/learn/nature/moose.htm"
+        }
+      ]
+    },
+    "Mosquito": {
+      "scientific_name": "Aedes aegypti",
+      "content": [
+        {
+          "type": "photo",
+          "file": "mosquito.jpg",
+          "text": "A resting female Aedes aegypti with banded legs.",
+          "credit": "Lauren Bishop and Brandon Clifton / CDC",
+          "license": "Public domain · resized",
+          "url": "https://wwwn.cdc.gov/phil/Details.aspx?pid=26042",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This species often lives in sheltered areas near people. Small containers that collect water can provide habitat for its aquatic young."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The slim body is dark, with pale bands on the legs and pale markings on the back. Look for the long mouthparts and a single pair of narrow wings."
+        },
+        {
+          "type": "link",
+          "title": "CDC · Aedes mosquito life cycle",
+          "url": "https://www.cdc.gov/mosquitoes/about/life-cycles/aedes.html"
         }
       ]
     },
@@ -5699,6 +5937,35 @@
         }
       ]
     },
+    "Praying mantis": {
+      "scientific_name": "Mantodea",
+      "content": [
+        {
+          "type": "photo",
+          "file": "praying-mantis.jpg",
+          "text": "A mantis showing folded front legs and camouflage against bark.",
+          "credit": "Mark Musselman / National Audubon Society",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/mantis",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Grassy openings, gardens, woodland edges and other places where a mantis can wait near moving insects."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A triangular head and long thorax. The spiny front legs fold under the head and unfold quickly to grasp prey."
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Mantids",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/mantids-mantises"
+        }
+      ]
+    },
     "Raccoon": {
       "scientific_name": "Procyon lotor",
       "content": [
@@ -5920,6 +6187,35 @@
         }
       ]
     },
+    "Wolf spider": {
+      "scientific_name": "Lycosidae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "wolf-spider.jpg",
+          "text": "A wolf spider on the ground among leaves and twigs.",
+          "credit": "Kris Spaeth/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/wolf-spider",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look on the ground among fallen leaves, low growth and stones. Wolf spiders usually hunt by moving over the ground."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A sturdy, often brown or gray spider with hairy legs and two conspicuously large forward-facing eyes above a row of smaller eyes."
+        },
+        {
+          "type": "link",
+          "title": "Penn State Extension · Wolf spiders",
+          "url": "https://extension.psu.edu/wolf-spiders"
+        }
+      ]
+    },
     "Wood duck": {
       "scientific_name": "Aix sponsa",
       "content": [
@@ -5952,9 +6248,23 @@
       "scientific_name": "Argiope aurantia",
       "content": [
         {
+          "type": "photo",
+          "file": "yellow-garden-spider.jpg",
+          "text": "A yellow garden spider on an orb web with a zigzag of silk.",
+          "credit": "Ryan Hagerty/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/black-and-yellow-garden-spider-web-1",
+          "detail": "portrait"
+        },
+        {
           "type": "text",
-          "title": "Where to look",
+          "title": "Habitat",
           "text": "Look for a vertical web between sturdy stems or branches along sunny edges. The spider often hangs head down near the center."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The adult female has a broad black abdomen marked with yellow and long, banded legs. It often hangs head down at the center of the web."
         },
         {
           "type": "text",

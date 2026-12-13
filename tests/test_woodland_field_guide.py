@@ -9,13 +9,15 @@ import unittest
 GAME = Path(__file__).resolve().parents[1] / "game"
 PHOTO_DIR = GAME / "assets/woodland/field_guide"
 ILLUSTRATED_OPTIONAL_CARDS = {
-    "American black bear", "American kestrel", "American mink", "Bald eagle", "Blue jay",
-    "Bobcat", "Canada lynx", "Caribou", "Channel catfish", "Cicada", "Crow",
-    "Eastern bluebird", "Eastern fox squirrel", "Elk", "Field mouse", "Gray wolf", "Groundhog",
-    "Honey bee", "House cricket", "Largemouth bass", "Moose", "North American beaver",
+    "Acorn weevil", "American black bear", "American kestrel", "American mink", "Aphid",
+    "Bald eagle", "Blue jay", "Bobcat", "Canada lynx", "Caribou", "Channel catfish", "Cicada",
+    "Crow", "Eastern bluebird", "Eastern fox squirrel", "Elk", "Field mouse", "Garden snail",
+    "Grasshopper", "Gray wolf", "Groundhog", "Honey bee", "House cricket", "Jewel beetle",
+    "Katydid", "Lady beetle", "Largemouth bass", "Moose", "Mosquito", "North American beaver",
     "North American porcupine", "North American river otter", "Northern cardinal",
-    "Northern pike", "Pileated woodpecker", "Pine marten", "Raccoon", "Rainbow trout",
-    "Red fox", "Red-headed woodpecker", "Striped skunk", "Sturgeon", "Wood duck",
+    "Northern pike", "Pileated woodpecker", "Pine marten", "Praying mantis", "Raccoon",
+    "Rainbow trout", "Red fox", "Red-headed woodpecker", "Striped skunk", "Sturgeon",
+    "Wolf spider", "Wood duck", "Yellow garden spider",
 }
 
 
