@@ -126,6 +126,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
    continue
   var size := _rng.randf_range(.68,1.16)
   var pose := Plants.planting_pose(support,_rng.randf_range(0.0,TAU),size,.012)
+  pose.origin.x = point.x
+  pose.origin.z = point.y
   if species in Plants.SUBMERGED_HEIGHTS:
    var depth: float = habitats.water_at.call(point)-support.origin.y
    var lift := Plants.COONTAIL_BED_CLEARANCE if species==Plants.COONTAIL else 0.0

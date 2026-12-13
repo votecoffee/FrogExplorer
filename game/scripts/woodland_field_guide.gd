@@ -8,11 +8,7 @@ const PLAYABLE_FROGS := [
  "Montane brown frog", "Japanese toad", "American bullfrog",
  "White’s tree frog", "Red-eyed tree frog", "American toad"
 ]
-const REFERENCE_PLANTS := [
- "Allegheny vine", "American basswood", "Beck's water-marigold", "Black chokeberry",
- "Jack-in-the-pulpit", "Northern spicebush", "Northern water-plantain", "Partridgeberry",
- "Purple pitcher plant", "Softstem bulrush", "Sphagnum moss", "Wild strawberry"
-]
+const REFERENCE_PLANTS := ["Sphagnum moss"]
 const PLANT_NAMES := {
  &"WhiteOak":"White oak", &"EasternWhitePine":"Eastern white pine",
  &"PaperBirch":"Paper birch", &"BlackWillow":"Black willow", &"RedMaple":"Red maple",
@@ -28,6 +24,7 @@ const PLANT_NAMES := {
  &"MarshMarigold":"Marsh marigold", &"CardinalFlower":"Cardinal flower",
  &"WhiteTrillium":"White trillium", &"WildGinger":"Wild ginger", &"SensitiveFern":"Sensitive fern",
  &"SpottedJewelweed":"Spotted jewelweed", &"NewEnglandAster":"New England aster", &"RedOsierDogwood":"Red-osier dogwood",
+ &"WildStrawberry":"Wild strawberry", &"Partridgeberry":"Partridgeberry", &"NorthernSpicebush":"Northern spicebush",
  &"Pickerelweed":"Pickerelweed", &"Spatterdock":"Spatterdock",
  &"WildCelery":"Wild celery", &"FragrantWaterLily":"Fragrant water lily",
  &"BroadleafArrowhead":"Broadleaf arrowhead", &"CommonDuckweed":"Common duckweed",
@@ -38,7 +35,11 @@ const PLANT_NAMES := {
  &"ButterflyWeed":"Butterfly weed",
  &"VirginiaMountainMint":"Virginia mountain mint", &"WhiteTurtlehead":"White turtlehead",
  &"MountainSandwort":"Mountain sandwort", &"ThreeToothedCinquefoil":"Three-toothed cinquefoil",
- &"BogBilberry":"Bog bilberry"
+ &"BogBilberry":"Bog bilberry",
+ &"AmericanBasswood":"American basswood", &"SoftstemBulrush":"Softstem bulrush",
+ &"NorthernWaterPlantain":"Northern water-plantain", &"BecksWaterMarigold":"Beck's water-marigold",
+ &"JackInThePulpit":"Jack-in-the-pulpit", &"BlackChokeberry":"Black chokeberry",
+ &"AlleghenyVine":"Allegheny vine", &"PurplePitcherPlant":"Purple pitcher plant"
 }
 const ANIMAL_NAMES := {
  "Chickadee":"Black-capped chickadee", "BorealChickadee":"Boreal chickadee", "Dragonfly":"Common green darner",

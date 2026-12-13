@@ -1,0 +1,135 @@
+extends RefCounted
+
+const Forms = preload("res://scripts/woodland_forms.gd")
+const Plants = preload("res://scripts/woodland_plants.gd")
+const Pitcher = preload("res://scripts/woodland_pitcher.gd")
+
+const CENTER := Vector2(16.75,-40.33)
+const REGION := Rect2(10.8,-45.0,12.5,8.85)
+const RADII := Vector2(3.16,2.14)
+const TILT := -.19
+const HUMMOCKS := [
+ Vector4(14.35,-39.73,.68,.18),Vector4(15.54,-39.01,.72,.16),Vector4(17.09,-38.69,.61,.14),
+ Vector4(18.15,-39.18,.73,.16),Vector4(19.17,-40.12,.88,.19),Vector4(18.74,-41.31,.76,.17),
+ Vector4(16.80,-41.89,.79,.18),Vector4(15.26,-41.71,.60,.16),Vector4(14.53,-40.84,.86,.16),
+ Vector4(17.86,-40.57,.99,.31),Vector4(15.81,-39.60,.81,.24)
+]
+
+static func basin_radius(point: Vector2) -> float:
+ var scale := (point-CENTER).rotated(-TILT)/RADII
+ var angle := scale.angle()
+ var edge := 1.0+.11*sin(3.0*angle+.47)+.068*cos(5.0*angle-1.1)
+ return scale.length()/edge
+
+static func contains_surface(point: Vector2) -> bool:
+ return REGION.has_point(point) and basin_radius(point)<1.12
+
+static func height_at(point: Vector2, terrain: float) -> float:
+ if not REGION.has_point(point):
+  return terrain
+ var radius := basin_radius(point)
+ if radius>1.72:
+  return terrain
+ var bed := -.25+.48*smoothstep(.24,1.05,radius)
+ bed += .025*sin(point.x*4.3+point.y*2.9)+.016*cos(point.x*7.4-point.y*4.2)
+ for hummock: Vector4 in HUMMOCKS:
+  var reach := point.distance_to(Vector2(hummock.x,hummock.y))/hummock.z
+  bed += hummock.w*(1.0-smoothstep(.16,1.0,reach))
+ return lerpf(bed,terrain,smoothstep(1.06,1.72,radius))
+
+static func mat_cover(point: Vector2) -> float:
+ if not REGION.has_point(point):
+  return 0.0
+ return 1.0-smoothstep(.95,1.23,basin_radius(point))
+
+static func pitcher_layout(terrain_at: Callable) -> Array[Transform3D]:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 74186
+ var poses: Array[Transform3D] = []
+ for hummock: Vector4 in HUMMOCKS:
+  var limit := rng.randi_range(2,5)
+  var planted := 0
+  for candidate in 28:
+   var spread := Vector2.from_angle(rng.randf_range(0.0,TAU))*hummock.z*rng.randf_range(.29,.83)
+   var point := Vector2(hummock.x,hummock.y)+spread
+   var soil: Transform3D = terrain_at.call(point)
+   if soil.origin.y<.060 or soil.origin.y>.36 or soil.basis.y.y<.73 or mat_cover(point)<.40:
+    continue
+   if poses.any(func(pose: Transform3D) -> bool: return pose.origin.distance_squared_to(soil.origin)<.092):
+    continue
+   poses.append(Plants.planting_pose(soil,rng.randf_range(0.0,TAU),rng.randf_range(.72,1.22),.008))
+   planted += 1
+   if planted==limit:
+    break
+ return poses
+
+static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, reflection_layer: int) -> void:
+ var habitat := Node3D.new()
+ habitat.name = "SphagnumBog"
+ parent.add_child(habitat)
+ var leaves := Plants.material()
+ leaves.set_shader_parameter("wind_strength",.039)
+ leaves.set_shader_parameter("leaf_gloss",.40)
+ leaves.set_shader_parameter("pitcher_veins",true)
+ var plants := pitcher_layout(terrain_at)
+ for variant in 3:
+  var poses: Array[Transform3D] = []
+  for index in range(variant,plants.size(),3):
+   poses.append(plants[index])
+  if poses.is_empty():
+   continue
+  var label := StringName("PurplePitcherPlant" if variant==0 else "PurplePitcherPlant_%d"%(variant+1))
+  var stand: MultiMeshInstance3D = batch_at.call(habitat,label,Pitcher.rosette(leaves,variant),poses,Pitcher.SPECIES)
+  stand.layers |= reflection_layer
+  stand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+ _moss(habitat,terrain_at,batch_at,reflection_layer)
+
+static func _moss(habitat: Node3D, terrain_at: Callable, batch_at: Callable, layer: int) -> void:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 61282
+ var material := StandardMaterial3D.new()
+ material.vertex_color_use_as_albedo = true
+ material.vertex_color_is_srgb = true
+ material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ material.roughness = .88
+ var patches := [[],[],[]]
+ for row in 22:
+  for column in 30:
+   var step := Vector2(column/29.0,row/21.0)*2.12-Vector2.ONE*1.06
+   var point := CENTER+(step*RADII).rotated(TILT)+Vector2(rng.randf_range(-.078,.078),rng.randf_range(-.071,.071))
+   var cover := mat_cover(point)
+   if cover<.14 or rng.randf()>.38+.54*cover:
+    continue
+   var soil: Transform3D = terrain_at.call(point)
+   if soil.origin.y<-.014 or soil.origin.y>.39 or soil.basis.y.y<.73:
+    continue
+   var stain := sin(point.x*2.53+point.y*.69)*cos(point.y*2.87-point.x*.52)
+   var variant := 2 if stain>.27 else (1 if soil.origin.y>.15 else 0)
+   patches[variant].append(Plants.planting_pose(soil,rng.randf_range(0.0,TAU),rng.randf_range(.81,1.20),.001))
+ for variant in patches.size():
+  if patches[variant].is_empty():
+   continue
+  var label := StringName("SphagnumTufts_%d"%variant)
+  var moss: MultiMeshInstance3D = batch_at.call(habitat,label,_moss_patch(rng,material,variant),patches[variant])
+  moss.layers |= layer
+
+static func _moss_patch(rng: RandomNumberGenerator, material: Material, variant: int) -> ArrayMesh:
+ var surface := Forms.start()
+ var tones := [Color("#677b3e"),Color("#8c7942"),Color("#855240")]
+ for shoot in 32:
+  var angle := shoot*2.39996
+  var root := Vector3(cos(angle),0.0,sin(angle))*sqrt(shoot/32.0)*rng.randf_range(.074,.123)
+  var head := root+Vector3.UP*rng.randf_range(.011,.027)
+  var tint: Color = tones[variant].lightened(rng.randf_range(-.15,.08))
+  # Star-shaped heads sit above shorter branches at the sides of the shoot.
+  for ray in 5:
+   var bearing := Vector3.RIGHT.rotated(Vector3.UP,angle+ray*TAU/5)
+   var length := rng.randf_range(.0048,.0105)
+   Forms.leaflet(surface,head,head+bearing*length-Vector3.UP*.002,bearing.cross(Vector3.UP),.0025,.001,tint)
+   if ray%2==0:
+    var stem := head-Vector3.UP*.006
+    Forms.leaflet(surface,stem,stem+bearing*length*.92-Vector3.UP*.005,
+     bearing.cross(Vector3.UP),.0024,.0007,tint.darkened(.20))
+ var mesh := Forms.finish(surface)
+ mesh.surface_set_material(0,material)
+ return mesh

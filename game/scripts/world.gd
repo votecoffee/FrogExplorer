@@ -48,6 +48,7 @@ const WoodlandLandforms = preload("res://scripts/woodland_landforms.gd")
 const WoodlandHabitats = preload("res://scripts/woodland_habitats.gd")
 const HabitatPopulation = preload("res://scripts/woodland_habitat_population.gd")
 const WoodlandCreek = preload("res://scripts/woodland_creek.gd")
+const WoodlandWetlands = preload("res://scripts/woodland_wetlands.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
 const WoodlandShoreGulls = preload("res://scripts/woodland_shore_gulls.gd")
@@ -69,7 +70,7 @@ const BarkDetail = preload("res://scripts/woodland_bark_detail.gd")
 const BARK_FLAKE_SHADER = preload("res://shaders/woodland_bark_flakes.gdshader")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
-const CLEARING_HARDWOODS := {4:Trees.SYCAMORE,7:Trees.BEECH,11:Trees.SUGAR_MAPLE,16:Trees.HICKORY,19:Trees.TULIP}
+const CLEARING_HARDWOODS := {4:Trees.SYCAMORE,5:Trees.BASSWOOD,7:Trees.BEECH,11:Trees.SUGAR_MAPLE,16:Trees.HICKORY,19:Trees.TULIP}
 var trees: Array[Dictionary] = []
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
@@ -95,6 +96,7 @@ var flight_ceiling=120.0
 var pond_water_enabled=false
 var pond_material:ShaderMaterial
 var lake_material:ShaderMaterial
+var wetland_material:ShaderMaterial
 var pond_reflection: ReflectionProbe
 var pond_tracks:Dictionary={}
 var pond_ripples:Array[Dictionary]=[]
@@ -128,6 +130,7 @@ var land_fauna: WoodlandLandFauna
 var small_fauna: WoodlandSmallFauna
 var _woodland_surface: Callable
 var _wildlife_observers := PackedVector3Array()
+static var _daylight_sky: Sky
 
 func activate():
  staging=false
@@ -185,6 +188,7 @@ func ground_height(x: float,z: float):
   # The shelf slopes down into the pond at its inner edge.
   var shelf=-WEST_SHELF_DEPTH-.45*maxf(0.0,offset.x-.35)
   height=lerpf(height,maxf(height,shelf),blend)
+ height-=WoodlandExpansion.trail_cut(Vector2(x,z))
  if edge > 11.5:
   height=lerpf(height,WoodlandExpansion.height_at(x,z),smoothstep(11.5,TERRAIN_HALF_EXTENT,edge))
  return height
@@ -194,7 +198,7 @@ func water_level_at(x:float,z:float)->float:
  if not pond_water_enabled:return -INF
  var offset=global_position
  var point=Vector2(x-offset.x,z-offset.z)
- if point.x>=19.65 and point.x<35.8 and WoodlandCreek.bank_distance(point)<1.18:
+ if WoodlandCreek.contains_surface(point):
   var level := WoodlandCreek.grade(point.x)
   var bed: Transform3D = _woodland_surface.call(point)
   if bed.origin.y<level:
@@ -202,6 +206,9 @@ func water_level_at(x:float,z:float)->float:
  if WoodlandLandforms.coast_water_possible(point):
   var bed: Transform3D = _woodland_surface.call(point)
   return offset.y+WATER if bed.origin.y<WATER else -INF
+ if WoodlandWetlands.contains_surface(point):
+  var floor: Transform3D = _woodland_surface.call(point)
+  return offset.y+WATER if floor.origin.y<WATER else -INF
  if (point/POND).length_squared()>=1.0 and WoodlandExpansion.lake_radius(point)>=1.11:return -INF
  return offset.y+WATER if ground_height(point.x,point.y)<WATER else -INF
 
@@ -230,6 +237,8 @@ func _ready():
  var terrain := _terrain()
  var expansion := WoodlandExpansion.new()
  expansion.ground_at = ground_height
+ expansion.surface_water_at = _wildlife_water_at
+ expansion.pond_shoreline_at = _pond_shoreline
  _woodland_surface = expansion.terrain_pose
  wildlife_habitats = WoodlandHabitats.new()
  wildlife_habitats.world = self
@@ -239,6 +248,12 @@ func _ready():
  # The upstream reach includes its banks. At the inlet the lake takes over.
  wildlife_habitats.register_region(&"woodland_creek","rocky_creek",func(point: Vector2) -> bool:
   return point.x<WoodlandCreek.MOUTH-4.0 and WoodlandCreek.bank_distance(point)<1.55)
+ wildlife_habitats.register_region(&"woodland_marsh","emergent_marsh",
+  WoodlandWetlands.habitat_contains.bind(&"woodland_marsh"))
+ wildlife_habitats.register_region(&"maple_swamp","wooded_swamp",
+  WoodlandWetlands.habitat_contains.bind(&"maple_swamp"))
+ wildlife_habitats.register_region(&"sphagnum_bog","peatland",
+  WoodlandWetlands.habitat_contains.bind(&"sphagnum_bog"))
  wildlife_habitats.register_region(WoodlandLandforms.RIDGE_MIXED,"northern_mixed_forest",
   WoodlandLandforms.ridge_contains.bind(_woodland_surface,WoodlandLandforms.RIDGE_MIXED))
  wildlife_habitats.register_region(WoodlandLandforms.RIDGE_CONIFERS,"mountain_spruce_fir",
@@ -265,6 +280,8 @@ func _ready():
  vegetation.name = "WoodlandVegetation"
  vegetation.surface_at = expansion.terrain_pose
  vegetation.field_guide = field_guide
+ vegetation.arrival_point = Vector2(spawn_point.x,spawn_point.z)
+ vegetation.wetland_shoots = expansion.wetland_placements(false)
  for tree in trees:
   vegetation.tree_centers.append(tree.center)
  add_child(vegetation)
@@ -284,7 +301,6 @@ func _ready():
 func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material) -> void:
  expansion.name = "WoodlandExpansion"
  expansion.field_guide = field_guide
- expansion.pond_shoreline_at = _pond_shoreline
  expansion.fungi = fungi
  expansion.canopy_material = canopy_material
  expansion.deadwood_bark = foreground_bark
@@ -292,6 +308,11 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  if clearing_material is ShaderMaterial:
   expansion.floor_material = clearing_material.duplicate()
   expansion.floor_material.set_shader_parameter("exterior_tile",true)
+  expansion.floor_material.set_shader_parameter("wetland_trail",PackedVector2Array(WoodlandWetlands.TRAIL))
+  var plot := WoodlandWetlands.AREA
+  expansion.floor_material.set_shader_parameter("wetland_region",Vector4(plot.position.x,plot.position.y,plot.end.x,plot.end.y))
+  var reach := WoodlandCreek.REACH
+  expansion.floor_material.set_shader_parameter("creek_region",Vector4(reach.position.x,reach.position.y,reach.end.x,reach.end.y))
  if foreground_bark is ShaderMaterial:
   expansion.bark_color = foreground_bark.get_shader_parameter("bark_color")
   expansion.bark_normal = foreground_bark.get_shader_parameter("bark_normal")
@@ -300,8 +321,9 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  wildlife.add_boreal_perches(expansion.ridge_spruce_perches)
  fungi.bake()
  lake_wildlife = expansion.lake_wildlife
+ wetland_material = expansion.wetlands.water_material
  _large_lake()
- expansion.add_aquatic_plants(_pond_shoreline,water_level_at)
+ expansion.add_aquatic_plants(_pond_shoreline,water_level_at,POND_REFLECTION_SOURCES)
  expansion.add_riparian_plants(water_level_at)
  habitat_population = HabitatPopulation.new()
  habitat_population.name = "HabitatWildlife"
@@ -423,12 +445,14 @@ func _lighting():
  if staging:return
  environment=Environment.new()
  environment.background_mode=Environment.BG_SKY
- var clouds := ShaderMaterial.new()
- clouds.shader = preload("res://shaders/woodland_sky.gdshader")
- var sky := Sky.new()
- sky.sky_material = clouds
- sky.radiance_size = Sky.RADIANCE_SIZE_128
- environment.sky = sky
+ if _daylight_sky==null:
+  var clouds := ShaderMaterial.new()
+  clouds.shader = preload("res://shaders/woodland_sky.gdshader")
+  _daylight_sky = Sky.new()
+  _daylight_sky.sky_material = clouds
+  _daylight_sky.radiance_size = Sky.RADIANCE_SIZE_512
+  _daylight_sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+ environment.sky = _daylight_sky
  environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
  environment.ambient_light_color = Color(.72,.81,.89)
  environment.ambient_light_energy = .72
@@ -436,6 +460,8 @@ func _lighting():
  environment.fog_enabled = true
  environment.fog_light_color = dry_fog_color
  environment.fog_density = dry_fog_density
+ environment.fog_aerial_perspective = .22
+ environment.fog_sun_scatter = .13
  environment.fog_sky_affect = .14
  var env := WorldEnvironment.new()
  env.environment = environment
@@ -449,24 +475,36 @@ func _lighting():
  add_child(sun)
 
 func _terrain() -> MeshInstance3D:
- var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
- var size=TERRAIN_HALF_EXTENT;var n=WoodlandExpansion.CLEARING_STEPS;var step=size*2/n
- for iz in range(n):
-  for ix in range(n):
-   var x=-size+ix*step;var z=-size+iz*step
-   var points=[Vector2(x,z),Vector2(x+step,z),Vector2(x,z+step),Vector2(x+step,z),Vector2(x+step,z+step),Vector2(x,z+step)]
-   for p in points:
-    var y=WoodlandExpansion.seam_height(p,absf(p.x)==size,absf(p.y)==size,ground_height)
-    var r=pond_radius(p.x,p.y)
-    var noise=0.5+0.5*sin(p.x*5.3+cos(p.y*3.7))*cos(p.y*6.1)
-    var green=Color(0.12,0.22,0.085).lerp(Color(0.24,0.32,0.12),noise)
-    var color=Color(0.20,0.16,0.095).lerp(green,smoothstep(0.95,1.38,r))
-    if y<-0.1: color=Color(0.12,0.16,0.11).lerp(Color(0.24,0.23,0.15),noise)
-    st.set_color(color);st.set_uv(p*.3)
-    st.set_uv2(Vector2(0.0,WoodlandLandforms.trail_cover(p)))
-    st.set_normal(Vector3(ground_height(p.x-.02,p.y)-ground_height(p.x+.02,p.y),.04,ground_height(p.x,p.y-.02)-ground_height(p.x,p.y+.02)).normalized())
-    st.add_vertex(Vector3(p.x,y,p.y))
- var mesh=st.commit()
+ var surface := SurfaceTool.new()
+ surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var size := TERRAIN_HALF_EXTENT
+ var steps := WoodlandExpansion.CLEARING_STEPS
+ var side := steps+1
+ var step := size*2.0/steps
+ # Each grid vertex supplies the same height, color, and normal to all adjacent triangles.
+ for row in side:
+  for column in side:
+   var point := Vector2(-size+column*step,-size+row*step)
+   var height := WoodlandExpansion.seam_height(point,column==0 or column==steps,row==0 or row==steps,ground_height)
+   var radius: float = pond_radius(point.x,point.y)
+   var noise := .5+.5*sin(point.x*5.3+cos(point.y*3.7))*cos(point.y*6.1)
+   var green := Color(.12,.22,.085).lerp(Color(.24,.32,.12),noise)
+   var color := Color(.20,.16,.095).lerp(green,smoothstep(.95,1.38,radius))
+   if height<-.1:
+    color = Color(.12,.16,.11).lerp(Color(.24,.23,.15),noise)
+   var dx: float = ground_height(point.x-.02,point.y)-ground_height(point.x+.02,point.y)
+   var dz: float = ground_height(point.x,point.y-.02)-ground_height(point.x,point.y+.02)
+   surface.set_color(color)
+   surface.set_uv(point*.3)
+   surface.set_uv2(Vector2(0.0,WoodlandLandforms.trail_cover(point)))
+   surface.set_normal(Vector3(dx,.04,dz).normalized())
+   surface.add_vertex(Vector3(point.x,height,point.y))
+ for row in steps:
+  for column in steps:
+   var corner := row*side+column
+   for index: int in [corner,corner+1,corner+side,corner+1,corner+side+1,corner+side]:
+    surface.add_index(index)
+ var mesh := surface.commit()
  var ground: MeshInstance3D = mesh_instance(mesh,null,Vector3.ZERO)
  ground.name = "PondGround"
  var body=StaticBody3D.new();body.collision_layer=1;var collision=CollisionShape3D.new();var shape=mesh.create_trimesh_shape();shape.backface_collision=true;collision.shape=shape;body.add_child(collision);ground.add_child(body)
@@ -553,13 +591,33 @@ func _stamp_root_moss(image: Image, root: Vector2, trunk_radius: float, step: fl
    mask.g = maxf(mask.g, moss)
    image.set_pixel(column, row, mask)
 
+func _pond_surface_mesh() -> ArrayMesh:
+ var surface := SurfaceTool.new()
+ surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ surface.set_normal(Vector3.UP)
+ surface.set_uv(Vector2.ZERO)
+ surface.add_vertex(Vector3.UP*.004)
+ const RINGS := 16
+ const SECTORS := 128
+ # Interior vertices let the ripple height change across the pond, close to the floating leaves.
+ for ring in range(1,RINGS+1):
+  for sector in SECTORS:
+   var point := Vector2.from_angle(sector*TAU/SECTORS)*POND*(float(ring)/RINGS)
+   surface.set_uv(point)
+   surface.add_vertex(Vector3(point.x,.004,point.y))
+ for sector in SECTORS:
+  var next := (sector+1)%SECTORS
+  for index: int in [0,1+next,1+sector]:
+   surface.add_index(index)
+  for ring in range(1,RINGS):
+   var inner := 1+(ring-1)*SECTORS
+   var outer := inner+SECTORS
+   for index: int in [inner+sector,outer+next,outer+sector,inner+sector,inner+next,outer+next]:
+    surface.add_index(index)
+ return surface.commit()
+
 func _pond(terrain_at: Callable):
  pond_water_enabled=true
- var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
- for i in range(128):
-  var a=i*TAU/128;var b=(i+1)*TAU/128
-  for p in [Vector3.ZERO,Vector3(cos(b)*POND.x,0,sin(b)*POND.y),Vector3(cos(a)*POND.x,0,sin(a)*POND.y)]:
-   st.set_normal(Vector3.UP);st.set_uv(Vector2(p.x,p.z));st.add_vertex(p+Vector3(0,.004,0))
  pond_material=ShaderMaterial.new()
  pond_material.shader=load("res://shaders/water.gdshader")
  pond_material.set_shader_parameter("bed_depth", _pond_depth_texture())
@@ -568,7 +626,7 @@ func _pond(terrain_at: Callable):
  pond_material.set_shader_parameter("wind_strength",.32)
  pond_material.set_shader_parameter("shallow_color",Color(.30,.27,.18))
  pond_material.set_shader_parameter("deep_color",Color(.13,.18,.16))
- var surface: MeshInstance3D = mesh_instance(st.commit(),pond_material,Vector3.ZERO)
+ var surface: MeshInstance3D = mesh_instance(_pond_surface_mesh(),pond_material,Vector3.ZERO)
  surface.name = "PondSurface"
  surface.layers |= POND_REFLECTION_WATER
  surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -646,7 +704,7 @@ func _large_lake() -> void:
  lake_material.shader = pond_material.shader
  lake_material.set_shader_parameter("pond_half_extent",extent)
  lake_material.set_shader_parameter("ripple_origin",center)
- lake_material.set_shader_parameter("wave_scale",.84)
+ lake_material.set_shader_parameter("wave_scale",WoodlandExpansion.LAKE_WAVE_SCALE)
  lake_material.set_shader_parameter("wind_strength",.82)
  var mouth_x := WoodlandCreek.MOUTH-1.75
  var mouth := Vector2(mouth_x,WoodlandCreek.center(mouth_x))
@@ -676,7 +734,8 @@ func _large_lake() -> void:
  bay_reflection.intensity = .82
  add_child(bay_reflection)
 
-func _pond_depth_texture(center := Vector2.ZERO, extent := POND, depth_range := POND_DEPTH_RANGE, resolution := POND_DEPTH_MAP_SIZE) -> ImageTexture:
+func _pond_depth_texture(center := Vector2.ZERO, extent := POND, depth_range := POND_DEPTH_RANGE,
+                        resolution := POND_DEPTH_MAP_SIZE) -> ImageTexture:
  # Sample bathymetry in pond-local coordinates so it follows a moved pond.
  var image := Image.create_empty(resolution.x, resolution.y, false, Image.FORMAT_R8)
  for row in resolution.y:
@@ -883,6 +942,9 @@ func update_pond_ripples(players:Array[Dictionary],delta:float):
  if lake_material:
   lake_material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
   if not pond_ripples.is_empty():lake_material.set_shader_parameter("pond_ripples",shader_ripples)
+ if wetland_material:
+  wetland_material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
+  if not pond_ripples.is_empty():wetland_material.set_shader_parameter("pond_ripples",shader_ripples)
 
 func _swim_wake_step(frog,depth:float,previous_phase:float):
  if depth>=.18:return
@@ -1156,7 +1218,6 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
  var main_fork := Forms.start()
  Forms.tube(main_fork,[Vector3(.12,5.6,0),Vector3(.64,8.7,-.07),Vector3(1.72,12.1,-.80),Vector3(3.1,15.1,-1.62),Vector3(3.55,17.0,-2.16)],
   [1.02,.91,.64,.39,.13],Color.WHITE,12)
- mesh_instance(Forms.finish(main_fork,null,true),_species_wood(Trees.OAK,true),Vector3.ZERO,Vector3.ONE,tree)
  var foliage_rng := RandomNumberGenerator.new()
  foliage_rng.seed = 10799
  var shoot_rng := RandomNumberGenerator.new()
@@ -1186,14 +1247,26 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
   var shoulder_point := Vector3.UP*h+outward*.62+Vector3(maxf(0.0, h-7.0)*.164,0,maxf(0.0, 7.0-h)*-.07)
   var bend := shoulder_point+outward*spread*.57+Vector3.UP*(.49+.12*(index%4))
   var tip := bend+outward*spread*.57+sideways*(.55*cos(index*1.4))+Vector3.UP*(1.38+.18*(index%3))
-  var base_limb := _branch(tree,limbs,shoulder_point,bend,maxf(.24,.54-index*.018))
-  if index < 6:
-   _add_solid(base_limb)
-  _branch(tree,limbs,bend,tip,.30)
-  for side in [-1,1]:
-   var fork := bend.lerp(tip,.29)
+  var radius := maxf(.24,.54-index*.018)
+  if index<6:
+   var support := _branch(tree,limbs,shoulder_point,bend,radius)
+   support.name = "CrownLimbSupport_%02d" % index
+   _add_solid(support)
+   support.hide()
+  var elbow := bend.lerp(tip,.55)+sideways*sin(index*.71)*.22-Vector3.UP*.24
+  var limb := [shoulder_point-outward*.37,shoulder_point,shoulder_point.lerp(bend,.51),
+   bend,elbow,elbow.lerp(tip,.63),tip]
+  Forms.tube(main_fork,limb,[radius*1.05,radius,radius*.82,radius*.65,radius*.46,radius*.26,.034],
+   Color.WHITE,11,1.0,.045)
+  for side: float in [-1.0,1.0]:
+   var fork := bend.lerp(elbow,.64)
    var end: Vector3 = tip+sideways*side*(1.35+.55*sin(index))+Vector3.UP*(.69+.16*side)
-   _branch(tree,limbs,fork,end,.17)
+   var joint := fork.lerp(end,.61)+sideways*side*.27-Vector3.UP*.19
+   Forms.tube(main_fork,[fork,joint,joint.lerp(end,.67),end],[.182,.136,.073,.019],Color.WHITE,8)
+   var stem_tip := end+(end-joint).normalized()*.31+Vector3.UP*.24
+   var lateral := joint.lerp(end,.66)+sideways*side*.45+Vector3.UP*.48
+   Forms.tube(main_fork,[joint.lerp(end,.57),end,stem_tip],[.056,.031,.008],Color.WHITE,6)
+   Forms.tube(main_fork,[joint.lerp(end,.40),joint.lerp(lateral,.61),lateral],[.043,.022,.008],Color.WHITE,6)
    var shape := Vector3(1.80+.28*sin(index*2.3),.96+.36*cos(index),1.5+.24*cos(index*1.9))
    var foliage := Forms.start()
    Trees.leaf_bough(foliage,Vector3.ZERO,shape,foliage_rng,true,Trees.OAK)
@@ -1206,6 +1279,9 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
     var fruit_joint := Trees.Shoots.append(twig_mesh,blade_mesh,contact,heading,Trees.OAK,oak_leaves,shoot_rng)
     if index%2==0 and side==1:
      Trees.Fruit.append(fruit_mesh,Trees.OAK,fruit_joint,heading,fruit_rng)
+ var outer_branches: MeshInstance3D = mesh_instance(Forms.finish(main_fork,null,true),
+  _species_wood(Trees.OAK,true),Vector3.ZERO,Vector3.ONE,tree)
+ outer_branches.name = "OuterBranches"
  var top := Forms.start()
  Trees.leaf_bough(top,Vector3.ZERO,Vector3(2.7,1.4,2.48),foliage_rng,true,Trees.OAK)
  var crown: MeshInstance3D = mesh_instance(Forms.finish(top),climbable_canopy_material,Vector3(1.1,18.1,-.75),Vector3.ONE,tree)

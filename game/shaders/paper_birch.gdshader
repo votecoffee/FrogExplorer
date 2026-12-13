@@ -2,6 +2,7 @@ shader_type spatial;
 uniform bool tube_uv = false;
 uniform float root_bark = 0.0;
 uniform sampler2D bark_photo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool juvenile_bark = false;
 instance uniform float trunk_height = 4.0;
 varying vec3 birch_point;
 varying flat float bark_phase;
@@ -50,6 +51,13 @@ void fragment() {
  paper = mix(paper, vec3(0.50, 0.36, 0.245), peel * patch * 0.41);
  paper += vec3(0.052, 0.043, 0.032) * lip;
  paper = mix(paper, vec3(0.14, 0.112, 0.086), gap * 0.82);
+ if (juvenile_bark) {
+  vec3 copper = mix(vec3(0.27, 0.16, 0.125), vec3(0.44, 0.29, 0.224),
+   0.49 + 0.18 * curve + 0.10 * grain + 0.08 * vein);
+  paper = mix(copper, vec3(0.20, 0.15, 0.13), gap * 0.63) + gap * vec3(0.017, 0.012, 0.008);
+  peel = 0.0;
+  lip = 0.0;
+ }
  vec3 basal = mix(vec3(0.17, 0.15, 0.13), vec3(0.35, 0.32, 0.28), smoothstep(-0.65, 0.74, vein));
  vec4 photo = texture(bark_photo, vec2(around * 2.0, lengthwise * 1.10 + bark_phase));
  paper = mix(paper, photo.rgb, 0.44 * (1.0 - max(gap, peel)));

@@ -334,13 +334,33 @@ pond and the larger lake, then plunge into the water.
 Ducks and geese paddle on the surface, fish swim below it, and crawdads walk
 along the shallower bed. Mist drifts over the north shore, and large boulders
 line several banks.
+Look up through the canopy for sunlit cumulus clouds and high cirrus wisps.
+The same sky colors the distance haze and appears in reflections on the lake.
 The first close encounter with each plant or animal species shows its name for
 three seconds. In split-screen, each player discovers species independently.
 
-Look for the rocky creek below the south side of the trail. Follow it downhill
-past shallow riffles and gravel bars to the lake's west inlet. The
-[Woodland roadmap](docs/WOODLAND_ROADMAP.md) tracks scenery work and describes
-how to install the optional hollow trunk.
+Follow the worn dirt trail from the pond toward the lake. Slate and
+sandstone chips lie in the tread, with leaf litter and low sedge along its
+edges. Look for the rocky creek below the south side of the trail. It starts at a
+hillside spring, where water trickles over shale into a pool edged by
+marsh marigold and ferns. Follow the creek downhill through shallow cobble
+riffles and clearer pools to the lake's west inlet.
+Gravel gathers on low shelves inside the bends, with coarser stones at the
+upstream ends and fine shingle along the wet edge. Foam rides the faster riffles,
+splits around the larger stones, and curls behind them.
+The [Woodland roadmap](docs/WOODLAND_ROADMAP.md) tracks scenery
+work and describes how to install the optional hollow trunk.
+
+Past the Great Oak, follow the sign for **Marsh & Maple Swamp**. The spur
+opens onto a freshwater marsh with a dense cattail and bulrush bed,
+marsh marigolds, and black willows rooted in shallow water. Black chokeberry
+thickets on the upper bank carry glossy leaves and clusters of dark fruit.
+Swim across the open pool or follow the channel into the shaded swamp, where
+red maples and willows grow on raised root mounds. Look for Jack-in-the-pulpit
+on the damp soil between the trees and pale Allegheny vine flowers hanging
+from branches on fallen logs.
+Beyond the swamp, a sign points over the low rise to **Sphagnum Bog**.
+Look for purple pitcher plants on the moss hummocks around its shallow pool.
 
 Listen for the ducklike calls of wood frogs at Vernal Pond. Look for dark-masked
 adults and clumps of eggs in the southeast shallows. Green frogs breed along
@@ -392,30 +412,55 @@ oaks, tiered eastern white pines, red maples, and drooping eastern hemlocks grow
 inland. Along the trail, look for paper birches, sugar maples, smooth gray
 American beeches, and shagbark hickories with five leaflets. Tulip trees have
 tall trunks and notched leaves. American sycamores with patchy pale bark grow
-near the lake alongside black willows and northern white cedars. Around the
-starting clearing you can climb the five new hardwoods alongside red maples,
-hemlocks, and cedars.
+near the lake alongside black willows and northern white cedars. American
+basswood has a broad crown, toothed heart-shaped leaves, and pale bracts
+with small hanging nutlets. Look for leafy shoots around the base. Around the
+starting clearing you can climb the regional hardwoods alongside red maples,
+hemlocks, and cedars. Low hemlocks and beech saplings fill gaps under taller
+crowns. Look for young paper birches at the edge of the clearing and red
+maple saplings on the damp banks.
 Look for mayapple, Christmas fern, lowbush blueberry, and Pennsylvania
 sedge on the forest floor. White trillium and heart-leaved wild ginger grow
-under trees, and New England asters flower along open trail edges. Sensitive
-fern and spotted jewelweed grow on damp banks. Red-osier dogwood has red
-stems and pale berries. Marsh marigold and cardinal flower join skunk
-cabbage, tussock sedge, broadleaf cattail, and northern blue flag on the
-banks. Along the creek and in sheltered lake coves, look for the dark bands
-on scouring rush stems just above water and the pale, purple-marked flowers
-of American water-willow rooted in the shallows. In both ponds, purple
-pickerelweed and broadleaf arrowhead rise from the shallows. Yellow-flowered spatterdock and
-small patches of common duckweed float at the surface. Look for giant
-bur-reed's round fruit heads in shallow water, six-petaled yellow water
-stargrass flowers at the surface, and large-leaf pondweed with oval floating
-leaves and upright spikes. Below the surface, wild celery forms ribbons you
-can swim through. Common waterweed grows in leafy whorls, and forked coontail
-stems form loose patches above the bed.
+under trees. Look close to the ground for wild strawberry on open edges
+and partridgeberry runners in the shade. New England asters along the trail
+carry buds, purple flowers, and dry seed heads. Look for green sensitive fern
+fronds and brown bead-like spore stalks on damp banks alongside spotted
+jewelweed. Red-osier dogwood has red stems and pale berries. Northern spicebush
+arches over the creek banks and grows around the pond, with smooth-edged
+leaves and glossy oval fruit tucked along the twigs. Cardinal flower
+spikes on the banks range from closed buds to red blooms and seed capsules. Broadleaf
+cattails gather in beds in the shallows, with some spikes beginning to shed
+their down. Northern blue flag grows behind them and by the creek, with
+violet flowers, folded buds, and green seed pods.
+Marsh marigold, skunk cabbage, and tussock sedge also grow at the water's edge.
+
+Along the creek and in sheltered lake coves, look for the dark bands on
+scouring rush stems above water and the pale, purple-marked flowers of
+American water-willow rooted in the shallows. In both ponds, purple
+pickerelweed and broadleaf arrowhead rise from the shallows.
+Look for northern water-plantain's open flower clusters near the muddy
+edge and softstem bulrush's round stems farther out in quiet coves.
+Beck's water-marigold has finely divided leaves below the surface and
+toothed leaves with small yellow flowers above it.
+Look for spatterdock's notched floating leaves, yellow cups, and green seed
+pods. Thin reddish leaves grow on the same plant below the surface.
+Common duckweed collects in broken patches in quiet coves, with fine
+roots hanging below the fronds. Floating leaves rise and fall with the
+small surface waves. Look for giant bur-reed's round fruit heads in
+shallow water, six-petaled yellow water stargrass flowers at the surface,
+and oval pondweed leaves beside upright spikes.
+Below the surface, large-leaf pondweed has broad, curled leaves that
+alternate along the stem. Wild celery ribbons and waterweed shoots bend
+in the current, with the waterweed's short leaves grouped around each stem.
+Coontail has forked leaves crowded toward the tips of its loose stems,
+which sway above the bed.
 Fragrant water lilies have rounded pads with fine veins, reddish undersides,
 and white flowers above the surface. In the larger lake, they grow in scattered
 beds along the shore with open water between them.
 At frog height, look for the oak's branching roots disappearing into the
-soil, peeling birch bark, narrow cedar ridges, and veins on the leaves.
+soil, peeling birch bark, narrow cedar ridges, and raised veins on leaves.
+Look up through the Great Oak's tapering outer branches. Open and dense
+sprays mix through the canopy, and the breeze moves the tips of the shoots.
 The clearing's climbable trunks flare into roots near the ground. Cedar and
 red maple have wider surface roots, and bank plants sit into the slope.
 Fern crowns, blueberry shrubs, skunk cabbage, and mayapple vary from one
@@ -423,7 +468,9 @@ plant to the next. Look for stocking-shaped fern leaflets, lowbush blueberries
 at different stages of ripeness, and mayapple flowers or fruit under a fork
 between the two leaves.
 Granite, slate, and sandstone show different grain, layering, moss, and lichen
-when you get close. Near the ground, look for low moss cushions on shaded
+when you get close. Sandstone and shale ledges step down to Woodland Lake,
+with broken rock and gravel below their exposed faces.
+Near the ground, look for low moss cushions on shaded
 soil, curled bark and twigs around fallen wood, and acorns or pine cones under
 their trees. Small patches of leaf debris collect along the creek bends.
 [Woodland reference species](ASSET_CREDITS.md#woodland-species-and-rock-references)

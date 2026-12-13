@@ -9,6 +9,9 @@ const DEFAULT_ZONE := &"hardwood_forest"
 const PRESENTATION := {
  &"hardwood_forest":["Hardwood Forest",&"forest"],
  &"pond_marsh":["Vernal Pond",&"wetland"],
+ &"woodland_marsh":["Woodland Marsh",&"wetland"],
+ &"maple_swamp":["Maple Swamp",&"wetland"],
+ &"sphagnum_bog":["Sphagnum Bog",&"wetland"],
  &"pond_meadow":["Pond Meadow",&"meadow"],
  &"woodland_creek":["Woodland Creek",&"creek"],
  &"woodland_lakeshore":["Woodland Lake",&"wetland"],

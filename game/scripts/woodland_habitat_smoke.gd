@@ -501,17 +501,19 @@ func _tree_surfaces(map: WoodlandWorld) -> void:
  var height_fields_ok := true
  for index in Trees.SPECIES.size():
   var species: StringName = Trees.SPECIES[index]
-  var tile := Vector2i(index%grid.x,floori(float(index)/grid.x))*tile_size
-  var foliage := image.get_region(Rect2i(tile,tile_size))
-  if foliage.get_used_rect().has_area():
-   sprays[hash(foliage.get_data())] = true
+  for variant in Trees.CROWN_SPRAYS_PER_SPECIES:
+   var slot := index*Trees.CROWN_SPRAYS_PER_SPECIES+variant
+   var tile := Vector2i(slot%grid.x,floori(float(slot)/grid.x))*tile_size
+   var foliage := image.get_region(Rect2i(tile,tile_size))
+   if foliage.get_used_rect().has_area():
+    sprays[hash(foliage.get_data())] = true
   var bark: Texture2D = Trees.BARK_PHOTOS[species]
   var surface := bark.get_image()
   bark_surfaces[hash(surface.get_data())] = true
   height_fields_ok = height_fields_ok and surface.get_format()==Image.FORMAT_RGBA8
   height_fields_ok = height_fields_ok and surface.get_pixel(90,90).a>0.0 and surface.get_pixel(90,90).a<1.0
- _check(image.get_width()==2048 and sprays.size()==Trees.SPECIES.size(),
-  "Every tree species has its own populated foliage tile")
+ _check(sprays.size()==Trees.SPECIES.size()*Trees.CROWN_SPRAYS_PER_SPECIES,
+  "Every tree species has two distinct populated foliage tiles")
  _check(height_fields_ok and bark_surfaces.size()==Trees.SPECIES.size(),
   "Every tree species has distinct photographed bark color and relief")
  var grove := map.get_node("WoodlandExpansion/MixedForest/TrailsideTrees")
@@ -560,7 +562,10 @@ func _dune_cottonwoods(map: WoodlandWorld) -> void:
  var leaves: Array = mesh.surface_get_arrays(1)
  var uv: PackedVector2Array = leaves[Mesh.ARRAY_TEX_UV]
  var flags: PackedVector2Array = leaves[Mesh.ARRAY_TEX_UV2]
- var cottonwood_tile := Rect2(.25,.75,.25001,.25001)
+ var grid := Vector2(Trees.CROWN_ATLAS_GRID)
+ var slot := Trees.SPECIES.find(Trees.COTTONWOOD)*Trees.CROWN_SPRAYS_PER_SPECIES
+ var tile := Vector2(slot%Trees.CROWN_ATLAS_GRID.x,floori(slot/grid.x))
+ var cottonwood_tile := Rect2(tile/grid,Vector2(Trees.CROWN_SPRAYS_PER_SPECIES+.00001,1.00001)/grid)
  _check(bark!=null and juvenile!=null and bark.get_shader_parameter("hardwood_bark")==4
   and juvenile.get_shader_parameter("cottonwood_sapling")==true and uv.size()>50
   and Array(uv).all(func(point: Vector2) -> bool: return cottonwood_tile.has_point(point))

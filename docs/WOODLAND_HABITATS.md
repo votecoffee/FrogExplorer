@@ -34,6 +34,9 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | `adirondack_ridge` | The lower switchbacks pass through mixed birch, beech, sugar maple and hemlock with spruce and fir scattered among them. Bunchberry, Pennsylvania sedge and Christmas fern grow off the path. A chipmunk uses ground cover and a Canadian tiger swallowtail flies in a gap. | [SUNY ESF Adirondack forest communities](https://www.esf.edu/aec/adks/forestcomm.php) |
 | `adirondack_spruce_fir` | Red spruce and balsam fir form the upper forest. Bunchberry grows beneath the canopy. Blueberry and bog bilberry occupy openings, and a tricolored bumble bee visits hanging bilberry flowers. Boreal chickadees perch on spruce branches and a second Canadian tiger swallowtail flies in a sunny opening. With the optional model installed, an American red squirrel handles a spruce cone beside a tree off the switchbacks. | [NYSDEC boreal chickadee assessment](https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Birds/boreal_chickadee.pdf) · [SUNY ESF red squirrel profile](https://www.esf.edu/aec/adks/mammals/redsquirrel.php) |
 | `adirondack_ledge` | Bare bedrock surrounds the overlook. Wind-stunted balsam firs, lowbush blueberry and bog bilberry grow in sheltered strips. Mountain sandwort forms tight tufts and three-toothed cinquefoil spreads through shallow soil beside granite. A second tricolored bumble bee visits the bilberry flowers. | [SUNY ESF Adirondack forest communities](https://www.esf.edu/aec/adks/forestcomm.php) · [University of Minnesota Bee Atlas](https://minnesotabeeatlas.umn.edu/species-guide/bees/bombus/bombus-ternarius) |
+| `woodland_marsh` | The signed spur from the Woodland Lake trail reaches open water and a dense bed of cattail and softstem bulrush. Marsh marigold and chokeberry grow around the edges. | |
+| `maple_swamp` | A shallow channel connects the marsh to flooded willows, maple root mounds and shaded deadfall. Allegheny vine climbs fallen timber. | |
+| `sphagnum_bog` | A drier saddle leads to the peat basin. Purple pitcher plant grows among sphagnum hummocks around dark pools. | |
 | `ontario_barrier_beach` | The eastbound trail leads to a low sand ridge with American beachgrass and cobbles above the swash. Ring-billed gulls walk and peck along the exposed sand. Hairy-necked tiger beetles make short runs between stops in the open sand above the waterline. | Maintain open sand between the dune plants and swash. [NYSDEC species status assessment](https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Beetles/Cicindela%20hirticollis.pdf) |
 | `ontario_dune_woodland` | Eastern cottonwood stands behind the dunes west of Barrier Beach and east of the bay inlet. Short saplings grow toward the water, below the taller inland crowns. A luna moth patrols a sheltered grove. | Add dune shrubs and associated insects. [New York Sea Grant dune flora](https://www.nyseagrant.net/glhabitat/dune/flora.htm) |
 | `ontario_quiet_shore` | A piping plover makes short feeding runs across open sand at the west end of Barrier Beach. Look from the signed dune edge. The bird circles offshore in between visits. | Keep the open sand and pebble margin clear of beachgrass. [USFWS piping plover profile](https://www.fws.gov/species/piping-plover-charadrius-melodus) |
@@ -94,15 +97,15 @@ visible, recurring Woodland encounters and saves each player's finds.
 
 | Area | Where to allocate it | First roster |
 | --- | --- | --- |
-| Woodland Marsh and its reed bed | Use the open marsh basin and mark the reed bed as a smaller zone. Leave open water alongside dense stems. | Softstem bulrush, broadleaf cattail, marsh marigold, black chokeberry and flooded black willow. Use Eastern pondhawks over openings and red-winged blackbirds in tall stems. |
-| Maple Swamp | Use the wooded basin, shaded standing water, and dry root mounds. | Red maple and sensitive fern with Allegheny vine on deadfall at brighter margins. Give wood ducks sheltered openings with cavity trees and gray treefrogs shrubs above the water. |
-| Sphagnum Bog | Use the peat basin with open mats, hummocks, and a wooded margin. | Purple pitcher plant, round-leaved sundew, small cranberry and leatherleaf on mats. Give four-toed salamanders moss-covered pool edges connected to moist woodland. |
+| Woodland Marsh reed bed | Mark the dense reed bed as a smaller zone. | Use Eastern pondhawks over openings and red-winged blackbirds in tall stems. |
+| Maple Swamp | Use standing water and dry root mounds. | Give wood ducks sheltered openings with cavity trees and gray treefrogs shrubs above the water. |
+| Sphagnum Bog | Use open mats, hummocks, and the wooded margin. | Add round-leaved sundew, small cranberry and leatherleaf. Give four-toed salamanders moss-covered pool edges connected to moist woodland. |
 | Mineral-fed fen and cedar swamp | Place a separate calcareous seep and sedge opening next to cedar shade. | Northern white cedar in the woods, Kalm’s lobelia in wet openings, and small white lady’s slipper as an occasional flowering encounter. Use white turtlehead and Baltimore checkerspot together along moist, sunny edges. |
 | Native Meadow | Keep an open grassland core, with dry rises, damp swales, and part-shaded edges. | Extend the pond meadow roster with wild bergamot and asters in sun, spotted Joe-Pye weed and boneset in swales, and bottlebrush grass at the shade edge. Use bobolinks seasonally in a broad enough grassland interior. |
 
-The Woodland Marsh, Maple Swamp, and Sphagnum Bog allocations can use
-the wetland generator’s basin and bog outline checks when that terrain is
-integrated. Give each NPC room for its full patrol in suitable cover.
+Woodland Marsh, Maple Swamp, and Sphagnum Bog use the wetland generator’s
+basin and bog outline checks. Give each NPC room for its full patrol in
+suitable cover.
 
 ## Designate an area
 

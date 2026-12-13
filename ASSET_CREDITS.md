@@ -16,10 +16,22 @@ compound hickory leaves, and evergreen needles or scales.
 Leaf outlines, twig arrangements, and the four distinct conifer sprays draw on
 [Cornell's Know Your Trees](https://cpb-us-e1.wpmucdn.com/blogs.cornell.edu/dist/d/5957/files/2020/03/Know-Your-Trees-2014.pdf)
 and its [New York conifer identification guide](https://smallfarms.cornell.edu/2019/02/arent-they-all-just-pines-how-to-id-conifer-trees/).
+Each tree uses a fuller spray and an open side shoot with the same leaf shape.
 The references below informed the woodland shapes and placement. The choice of
 interior hardwoods and shoreline sycamores follows the regional forest
 communities in the [Erie Canalway guide](https://eriecanalway.org/learn/nature-science/plants)
 and the [Erie County tree guide](https://www3.erie.gov/environment/treeresources).
+Lakeside ground cover draws on the [NYS DEC sedge and fern guide](https://extapps.dec.ny.gov/docs/lands_forests_pdf/factnatives.pdf#page=4)
+and [Penn State Extension's lowbush blueberry profile](https://extension.psu.edu/keystone-shrubs-of-pennsylvania).
+Sapling placement draws on the USDA Forest Service profiles for
+[American beech](https://research.fs.usda.gov/silvics/american-beech),
+[eastern hemlock](https://research.fs.usda.gov/silvics/eastern-hemlock),
+[paper birch](https://research.fs.usda.gov/feis/species-reviews/betpap), and
+[red maple](https://research.fs.usda.gov/feis/species-reviews/acerub).
+Conifer crown shapes draw on guides to
+[eastern white pine](https://ask.ifas.ufl.edu/publication/ST473),
+[eastern hemlock](https://www.fpl.fs.usda.gov/documnts/usda/amwood/239hemlo.pdf),
+and [northern white cedar](https://plants.ces.ncsu.edu/plants/thuja-occidentalis/).
 The bark profiles draw on the [Cornell tree identification guide](https://smallfarms.cornell.edu/2021/01/features-of-trees-useful-for-identification/),
 the [USDA hemlock reference](https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_tsca.pdf),
 and the [USDA northern white cedar reference](https://www.fpl.fs.usda.gov/documnts/usda/amwood/227nwhce.pdf).
@@ -41,6 +53,13 @@ Understory shapes also follow Native Plant Trust profiles for
 and [lowbush blueberry](https://gobotany.nativeplanttrust.org/species/vaccinium/angustifolium/),
 with leaf and flower details from [UW–Madison Extension's skunk cabbage profile](https://hort.extension.wisc.edu/articles/skunk-cabbage-symplocarpus-foetidus/)
 and [NC State Extension's mayapple profile](https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/common-name/mayapple/).
+Buds and seed capsules follow the [UW–Madison cardinal flower profile](https://hort.extension.wisc.edu/articles/cardinal-flower-lobelia-cardinalis/).
+Sensitive fern's separate green and fertile fronds follow the
+[Native Plant Trust species profile](https://gobotany.nativeplanttrust.org/species/onoclea/sensibilis/).
+The [US Forest Service cattail profile](https://research.fs.usda.gov/feis/species-reviews/typlat)
+informed the shallow-water beds and joined spikes. Blue flag's drooping
+sepals, violet veins, and angled capsules follow the
+[Morton Arboretum's blue flag profile](https://mortonarb.org/plant-and-protect/trees-and-plants/blue-flag-iris/).
 
 | Woodland species | Field reference |
 | --- | --- |
@@ -56,6 +75,7 @@ and [NC State Extension's mayapple profile](https://plants.ces.ncsu.edu/plants/p
 | Shagbark hickory (*Carya ovata*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/carya-ovata/) |
 | Tulip tree (*Liriodendron tulipifera*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/liriodendron-tulipifera/) |
 | American sycamore (*Platanus occidentalis*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/platanus-occidentalis/) |
+| American basswood (*Tilia americana*) | [Erie County tree species booklet](https://www3.erie.gov/environment/sites/www3.erie.gov.environment/files/2026-03/accessible-final-tree-species-booklet-5.5-x-8.5-in.pdf#page=4) and [Cornell's Know Your Trees](https://cpb-us-e1.wpmucdn.com/blogs.cornell.edu/dist/d/5957/files/2020/03/Know-Your-Trees-2014.pdf#page=34) |
 | Christmas fern (*Polystichum acrostichoides*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/polystichum-acrostichoides/) |
 | Lowbush blueberry (*Vaccinium angustifolium*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/vaccinium-angustifolium/) |
 | Skunk cabbage (*Symplocarpus foetidus*) | [NC State Extension](https://plants.ces.ncsu.edu/plants/symplocarpus-foetidus/) |
@@ -68,22 +88,32 @@ and [NC State Extension's mayapple profile](https://plants.ces.ncsu.edu/plants/p
 | Cardinal flower (*Lobelia cardinalis*) | [Buffalo Niagara Waterkeeper](https://bnwaterkeeper.org/nativeplantguide/) |
 | White trillium (*Trillium grandiflorum*) | [Buffalo Audubon](https://buffaloaudubon.org/blog/environmental-conservation/new-york-native-plants-in-western-new-york-your-guide-to-backyard-conservation/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/trillium/grandiflorum/) |
 | Wild ginger (*Asarum canadense*) | [Buffalo Niagara Waterkeeper](https://bnwaterkeeper.org/nativeplantguide/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/asarum/canadense/) |
+| Wild strawberry (*Fragaria virginiana*) | [Erie County native plant list](https://www.foodisourmedicine.org/native-plants/native-plants-of-erie-county/) and [University of Maine Extension](https://extension.umaine.edu/signs-of-the-seasons/indicator-species/wild-strawberry-fact-sheet/) |
+| Partridgeberry (*Mitchella repens*) | [Erie County native plant list](https://www.foodisourmedicine.org/native-plants/native-plants-of-erie-county/) and [Virginia Native Plant Society](https://vnps.org/wildflowers-of-the-year-2/2012-partridge-berry-mitchella-repens/) |
 | Sensitive fern (*Onoclea sensibilis*) | [Erie County native plant list](https://www.foodisourmedicine.org/native-plants/native-plants-of-erie-county/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/onoclea/sensibilis/) |
 | Spotted jewelweed (*Impatiens capensis*) | [Erie County native plant list](https://www.foodisourmedicine.org/native-plants/native-plants-of-erie-county/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/impatiens/capensis/) |
 | New England aster (*Symphyotrichum novae-angliae*) | [Buffalo Niagara Waterkeeper](https://bnwaterkeeper.org/nativeplantguide/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/symphyotrichum/novae-angliae/) |
 | Scouring rush (*Equisetum hyemale* subsp. *affine*) | [Erie County native plant list](https://www.foodisourmedicine.org/native-plants/native-plants-of-erie-county/) and [New York Botanical Garden](https://sweetgum.nybg.org/science/world-flora/monographs-details/?irn=4831) |
 | American water-willow (*Justicia americana*) | [Chautauqua Lake field guide](https://chautauqualakeassociation.org/wp-content/uploads/2022/01/Aquatic-Plant-ID-Booklet-CHA-12-12-2021.pdf#page=10) and [Vascular Plants of North Carolina](https://auth1.dpr.ncparks.gov/flora/species_account.php?nrid_sciName=Justicia+americana) |
 | Red-osier dogwood (*Cornus sericea*) | [Buffalo Niagara Waterkeeper](https://bnwaterkeeper.org/nativeplantguide/) and [NC State Extension](https://plants.ces.ncsu.edu/plants/cornus-sericea/) |
+| Northern spicebush (*Lindera benzoin*) | [Buffalo Niagara Waterkeeper](https://bnwaterkeeper.org/wp-content/uploads/2026/03/Native-Plant-Guide-Digital-Version_2026_Update.pdf#page=57) and [NC State Extension](https://plants.ces.ncsu.edu/plants/lindera-benzoin/) |
 | Pickerelweed (*Pontederia cordata*) | [Adirondack Wildflowers](https://wildadirondacks.org/adirondack-wildflowers.html) |
-| Spatterdock (*Nuphar variegata*) | [New York State DEC wetland survey](https://extapps.dec.ny.gov/docs/lands_forests_pdf/bogriver.pdf#page=22) |
+| Spatterdock (*Nuphar variegata*) | [New York State DEC wetland survey](https://extapps.dec.ny.gov/docs/lands_forests_pdf/bogriver.pdf#page=22), [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/nuphar/variegata/), and [US Forest Service aquatic plant guide](https://research.fs.usda.gov/download/treesearch/30420.pdf#page=46) |
 | Wild celery (*Vallisneria americana*) | [New York State DEC wetland survey](https://extapps.dec.ny.gov/docs/lands_forests_pdf/bogriver.pdf#page=22) |
 | Broadleaf arrowhead (*Sagittaria latifolia*) | [Finger Lakes Native Plant Society](https://flnps.org/plants/sagittaria-latifolia) and [USDA plant guide](https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_sala2.pdf#page=2) |
-| Common duckweed (*Lemna minor*) | [Cornell Cooperative Extension field guide](https://s3.amazonaws.com/assets.cce.cornell.edu/attachments/5879/A_Field_Guide_of_Aquatic_Macrophyte_Species...pdf#page=8) |
+| Common duckweed (*Lemna minor*) | [Cornell Cooperative Extension field guide](https://s3.amazonaws.com/assets.cce.cornell.edu/attachments/5879/A_Field_Guide_of_Aquatic_Macrophyte_Species...pdf#page=8) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/lemna/minor/) |
 | Giant bur-reed (*Sparganium eurycarpum*) | [Erie County native plant list](https://www.foodisourmedicine.org/native-plants/native-plants-of-erie-county/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/sparganium/eurycarpum/) |
+| Softstem bulrush (*Schoenoplectus tabernaemontani*) | [Erie County native plant list](https://www.foodisourmedicine.org/native-plants/native-plants-of-erie-county/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/schoenoplectus/tabernaemontani/) |
+| Northern water-plantain (*Alisma triviale*) | [Erie County native plant list](https://www.foodisourmedicine.org/native-plants/native-plants-of-erie-county/) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/alisma/triviale/) |
+| Beck's water-marigold (*Bidens beckii*) | [Chautauqua Lake field guide and historical record](https://chautauqualakeassociation.org/wp-content/uploads/2022/01/Aquatic-Plant-ID-Booklet-CHA-12-12-2021.pdf#page=13) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/bidens/beckii/) |
+| Jack-in-the-pulpit (*Arisaema triphyllum*) | [Cornell Botanic Gardens](https://cornellbotanicgardens.org/plant/jack-pulpit-5) and [EPA Great Lakes native plant guide](https://archive.epa.gov/greenacres/web/html/jackpul.html) |
+| Black chokeberry (*Aronia melanocarpa*) | [Cornell Woody Plants Database](https://woodyplants.cals.cornell.edu/plant/29) and [University of Maine Cooperative Extension](https://extension.umaine.edu/agriculture/aronia/plant-description-and-habitat/) |
+| Allegheny vine (*Adlumia fungosa*) | [Finger Lakes Native Plant Society](https://flnps.org/node/57), [Flora of North America](https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=233500029), and [Minnesota Wildflowers](https://www.minnesotawildflowers.info/flower/allegheny-vine) |
+| Purple pitcher plant (*Sarracenia purpurea*) and sphagnum bog habitat | [US Forest Service](https://research.fs.usda.gov/feis/species-reviews/sarpur), [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/Sarracenia/purpurea/), and [NYS DEC Moss Lake Preserve](https://dec.ny.gov/things-to-do/watchable-wildlife/sites/moss-lake-preserve) |
 | Water stargrass (*Heteranthera dubia*) | [Tonawanda Creek and Erie Canal survey](https://corpslakes.erdc.dren.mil/employees/invasive/pdfs/Aurora_Hydrilla_RevisedEA-FONSI_Final.pdf#page=27) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/heteranthera/dubia/) |
-| Large-leaf pondweed (*Potamogeton amplifolius*) | [Chautauqua Lake 2023 survey](https://www.chautauquaalliance.org/wp-content/uploads/2024/01/Chautauqua-Lake-Survey-Report_Tables-and-Figures-Fall-2023_Final_Draft.pdf#page=4) and [Chautauqua Lake field guide](https://chautauqualakeassociation.org/wp-content/uploads/2022/01/Aquatic-Plant-ID-Booklet-CHA-12-12-2021.pdf#page=20) |
-| Common waterweed (*Elodea canadensis*) | [Chautauqua Lake field guide](https://chautauqualakeassociation.org/wp-content/uploads/2022/01/Aquatic-Plant-ID-Booklet-CHA-12-12-2021.pdf) |
-| Coontail (*Ceratophyllum demersum*) | [Chautauqua Lake field guide](https://chautauqualakeassociation.org/wp-content/uploads/2022/01/Aquatic-Plant-ID-Booklet-CHA-12-12-2021.pdf#page=6) |
+| Large-leaf pondweed (*Potamogeton amplifolius*) | [Chautauqua Lake 2023 survey](https://www.chautauquaalliance.org/wp-content/uploads/2024/01/Chautauqua-Lake-Survey-Report_Tables-and-Figures-Fall-2023_Final_Draft.pdf#page=4), [Chautauqua Lake field guide](https://chautauqualakeassociation.org/wp-content/uploads/2022/01/Aquatic-Plant-ID-Booklet-CHA-12-12-2021.pdf#page=20), and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/potamogeton/amplifolius/) |
+| Common waterweed (*Elodea canadensis*) | [Chautauqua Lake field guide](https://chautauqualakeassociation.org/wp-content/uploads/2022/01/Aquatic-Plant-ID-Booklet-CHA-12-12-2021.pdf) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/elodea/canadensis/) |
+| Coontail (*Ceratophyllum demersum*) | [Chautauqua Lake field guide](https://chautauqualakeassociation.org/wp-content/uploads/2022/01/Aquatic-Plant-ID-Booklet-CHA-12-12-2021.pdf#page=6) and [Native Plant Trust](https://gobotany.nativeplanttrust.org/species/ceratophyllum/demersum/) |
 | Fragrant water lily (*Nymphaea odorata*) | [New York Botanical Garden species account](https://sweetgum.nybg.org/science/world-flora/monographs-details/?irn=5165) and [Cornell Cooperative Extension field guide](https://s3.amazonaws.com/assets.cce.cornell.edu/attachments/5879/A_Field_Guide_of_Aquatic_Macrophyte_Species...pdf#page=14) |
 
 The lake lily placements draw on the shallow-water habitat and shared rhizomes
@@ -95,6 +125,17 @@ The boulder shapes and shoreline weathering use
 [Deer Creek Woods field photos](https://www.geneseelandtrust.org/news-stories/deercreekwoods11-22)
 and the [Buffalo Museum of Science geology exhibit](https://nyheritage.org/exhibits/what-lies-beneath-exploring-geology-western-new-york)
 as visual references.
+The gently dipping lake beds draw on the [USGS Genesee Formation report](https://pubs.usgs.gov/pp/1032a/report.pdf).
+The rock fragments below the ledges draw on [field observations of talus sorting](https://nhess.copernicus.org/articles/21/1159/2021/).
+The procedural sky follows [National Weather Service cloud descriptions](https://www.weather.gov/fgz/cloudscontrails)
+and [NOAA's explanation of horizon color](https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/why-the-sky-blue).
+Gravel bars, shallow cobble riffles, and finer pools draw on the
+[National Park Service guide to stream morphology](https://home.nps.gov/articles/fluvial-geomorphology-monitoring-stream-systems-in-response-to-a-changing-environment.htm).
+Creek surface wakes draw on the observed [flow around boulders](https://doi.org/10.1002/2017JF004221).
+Creek shelves and sorted gravel draw on the [USDA Forest Service gravel-bed stream guide](https://www.fs.usda.gov/biology/nsaec/assets/rmrs-gtr-74samplingsurfandsubsufpartszdist.pdf#page=135).
+The worn woodland tread and its cut into the slope draw on the [USDA Forest Service trail maintenance notebook](https://www.fs.usda.gov/sites/default/files/fs_media/fs_document/trail-maintenance-notebook.pdf#page=252).
+The emergent marsh and maple swamp draw on the [New York Natural Heritage community types](https://gisservices.dec.ny.gov/gis/erm/naturalHeritageCommunities.html) and [NYSDEC's notes on depressional wetlands in Western New York](https://dec.ny.gov/nature/waterbodies/wetlands/freshwater-wetlands-program/conserve/freshwater-wetlands-act-and-owners).
+The hillside spring combines local [shale and sandstone bedding at Letchworth Gorge](https://nysm.nysed.gov/research-collections/geology/resources/letchworth-gorge) with [USGS observations of contact springs in New York bedrock](https://pubs.usgs.gov/sir/2013/5025/pdf/sir2013-5025_reynolds_508.pdf#page=21).
 
 `stone_rounded.png` packs diffuse RGB and displacement alpha from
 [Rock 01 by Rob Tuytel](https://polyhaven.com/a/rock_01).

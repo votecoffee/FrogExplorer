@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_opaque;
 
+#include "res://shaders/woodland_water_wave.gdshaderinc"
+
 uniform vec3 shallow_color : source_color = vec3(0.27, 0.37, 0.25);
 uniform vec3 deep_color : source_color = vec3(0.075, 0.17, 0.19);
 uniform sampler2D bed_depth : filter_linear, repeat_disable;
@@ -9,8 +11,10 @@ uniform float depth_range = 1.2;
 uniform vec2 ripple_origin = vec2(0.0);
 uniform float wave_scale = 1.0;
 uniform float wind_strength = 0.72;
+uniform float absorption_strength = 0.78;
 uniform vec4 creek_inlet = vec4(0.0);
 uniform vec4 sheltered_water = vec4(0.0);
+uniform vec4 peat_pool = vec4(0.0);
 uniform int pond_ripple_count = 0;
 uniform vec4 pond_ripples[12];
 varying vec3 world_position;
@@ -18,8 +22,7 @@ varying vec2 pond_position;
 
 void vertex() {
  pond_position = VERTEX.xz;
- VERTEX.y += sin(dot(VERTEX.xz, vec2(2.24, 0.67)) * wave_scale + TIME * 1.42) * 0.004;
- VERTEX.y += sin(dot(VERTEX.xz, vec2(-1.41, 2.51)) * wave_scale - TIME * 1.11) * 0.002;
+ VERTEX.y += woodland_water_wave(pond_position, wave_scale, TIME);
  world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -31,6 +34,11 @@ void fragment() {
  }
  float depth = encoded_depth * encoded_depth * depth_range;
  float wet = smoothstep(0.004, 0.034, depth);
+ float tannins = 0.0;
+ if (peat_pool.z > 0.0) {
+  vec2 offset = (pond_position + ripple_origin - peat_pool.xy) / peat_pool.zw;
+  tannins = 1.0 - smoothstep(0.64, 1.20, length(offset));
+ }
 
  vec2 p = pond_position * wave_scale;
  vec2 gusts = vec2(sin(dot(p, vec2(0.31, 0.73)) + TIME * 0.28),
@@ -53,7 +61,7 @@ void fragment() {
   shelter = 1.0 - smoothstep(0.54, 1.12, length((pond_position - sheltered_water.xy) / sheltered_water.zw));
  }
  float wind = wind_strength * mix(1.0, 0.39, shelter);
- slope *= wind * patches * mix(0.62, 0.95, smoothstep(0.03, 0.38, depth));
+ slope *= wind * patches * mix(0.62, 0.95, smoothstep(0.03, 0.38, depth)) * mix(1.0, 0.63, tannins);
  slope *= mix(1.0, 0.16, unresolved);
 
  float inlet_silt = 0.0;
@@ -100,11 +108,13 @@ void fragment() {
  float reflectance = 0.0204 + 0.9796 * pow(1.0 - surface_sight, 5.0);
 
  float optical_path = depth / max(0.36, sight);
- float absorption = 1.0 - exp(-0.78 * optical_path);
- vec3 water_color = mix(shallow_color, deep_color, absorption);
+ float absorption = 1.0 - exp(-absorption_strength * optical_path);
+ vec3 shallows = mix(shallow_color, vec3(0.33, 0.25, 0.14), tannins);
+ vec3 depths = mix(deep_color, vec3(0.126, 0.085, 0.054), tannins);
+ vec3 water_color = mix(shallows, depths, absorption);
  water_color = mix(water_color, vec3(0.29, 0.27, 0.19), inlet_silt * 0.21);
  float pool = 0.97 + 0.045 * sin(dot(p, vec2(0.74, 0.38)) + 0.48 * sin(crosswind));
- ALBEDO = mix(shallow_color, water_color * pool, above) + vec3(0.09, 0.108, 0.092) * crest;
+ ALBEDO = mix(shallows, water_color * pool, above) + vec3(0.09, 0.108, 0.092) * crest;
  // Preserve sky and bank highlights and let the bed show through the shallows.
  // Blur the reflection before wave slopes or the grazing-angle reflection become subpixel.
  float normal_variance = length(fwidth(slope));

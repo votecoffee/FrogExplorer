@@ -356,7 +356,7 @@ func check_expanded_woodland(game) -> void:
  var expansion := pond.get_node("WoodlandExpansion")
  var lake := WoodlandWorld.WoodlandExpansion.LAKE_CENTER
  check(pond.travel_bounds.size == Vector2(420,420) and pond.pond_material != pond.lake_material,
-  "Home expands to 420 m square with two independent water surfaces")
+  "Home expands to 420 m square with distinct pond and lake surfaces")
  var lake_surface := pond.get_node("WoodlandLake") as MeshInstance3D
  var reflection := pond.get_node("LakeReflection") as ReflectionProbe
  var rocks := expansion.get_node("LakeBoulders")
@@ -366,10 +366,12 @@ func check_expanded_woodland(game) -> void:
   and (lake_surface.layers & reflection.cull_mask)==0
   and rocks.get_children().all(func(rock): return (rock.layers & reflection.cull_mask)!=0),
   "The lake captures static shoreline reflections once for its water surface")
- var sky := pond.environment.sky.sky_material as ShaderMaterial
- check(sky!=null and sky.shader==preload("res://shaders/woodland_sky.gdshader")
-  and pond.environment.fog_sky_affect<.5,
-  "Daylight clouds stay visible above the distance haze")
+ var daylight := pond.environment.sky
+ var clouds := daylight.sky_material as ShaderMaterial
+ check(clouds!=null and clouds.shader==preload("res://shaders/woodland_sky.gdshader")
+  and daylight.process_mode==Sky.PROCESS_MODE_INCREMENTAL and daylight.radiance_size==Sky.RADIANCE_SIZE_512
+  and pond.environment.fog_sky_affect<.5 and pond.environment.fog_aerial_perspective>0.0,
+  "The shared daylight sky supplies cloud reflections and color for the distance haze")
  var origin := Vector3(lake.x,0,lake.y)
  var bed := pond.ground_hit(origin+Vector3.UP*10,-8,1)
  check(is_equal_approx(pond.water_level_at(origin.x,origin.z),0.0)
@@ -384,6 +386,8 @@ func check_expanded_woodland(game) -> void:
    seams_are_solid = seams_are_solid and absf(terrain.position.y-pond.ground_height(point.x,point.y)) < .15
  check(seams_are_solid,"Terrain collision is continuous from the clearing across tile seams to the edge")
  check_woodland_creek(pond,expansion)
+ check_trail_margins(pond,expansion)
+ check_woodland_wetlands(pond,expansion)
  var cover := expansion.get_node("GroundCover")
  var cover_batches := cover.get_children().filter(func(child): return child is MultiMeshInstance3D)
  check(cover_batches.size()==pond.Trees.SPECIES.size()+4
@@ -426,16 +430,7 @@ func check_expanded_woodland(game) -> void:
   if surface:
    stone_types[surface.get_shader_parameter("stone_type")] = true
  check(stone_types.size()==3,"Lake boulders use granite, slate and sandstone surface profiles")
- var outcrops := expansion.get_node("LakesideOutcrops")
- var rock_layers := {}
- var grounded := outcrops.get_child_count()>=8
- for shelf: MeshInstance3D in outcrops.get_children():
-  var contact: Transform3D = expansion.terrain_pose(Vector2(shelf.position.x,shelf.position.z))
-  var surface := shelf.material_override as ShaderMaterial
-  grounded = grounded and shelf.position.y<contact.origin.y and shelf.get_child(0) is StaticBody3D
-  grounded = grounded and (shelf.layers & reflection.cull_mask)!=0
-  rock_layers[surface.get_shader_parameter("stone_type")] = true
- check(grounded and rock_layers.size()==2,"Sandstone and slate shelves are embedded in the slope and reflect in the lake")
+ check_lake_outcrops(pond,expansion,reflection.cull_mask)
  var forest_roots := expansion.get_node("ForestSurfaceRoots")
  check(forest_roots.get_child_count()==pond.Trees.SPECIES.size() and
   forest_roots.find_children("*","CollisionObject3D",true,false).is_empty(),
@@ -448,7 +443,11 @@ func check_expanded_woodland(game) -> void:
   "The woodland route, lakeshore and ridge contain their tree and understory rosters")
  check_regional_hardwoods(pond,expansion,grove,cover)
  check_understory_variants(pond,understory)
+ check_lake_ground_cover(pond,expansion)
+ check_wetland_bands(pond,expansion,understory)
  check_regional_understory(pond,expansion,understory)
+ check_spicebush(pond,expansion,understory)
+ check_creeping_plants(understory)
  check_aquatic_plants(pond,expansion)
  check_riparian_plants(pond,expansion)
  check_lake_water_lilies(pond,expansion)
@@ -469,11 +468,19 @@ func check_expanded_woodland(game) -> void:
     [species,specimens,crown,has_litter,climbable])
   batches_ready = batches_ready and specimens>=3 and crown and has_litter and climbable
  check(batches_ready,"New tree species have trailside crowns, leaf litter and climbable trunks in the clearing")
+ check_conifer_crowns(expansion,grove)
  var cattail: Mesh = understory.get_node("BroadleafCattail").multimesh.mesh
  var leaves := cattail.surface_get_material(0) as ShaderMaterial
  var atlas := pond.canopy_material.get_shader_parameter("crown_leaves") as Texture2D
- var distant_oak: Mesh = expansion.get_node("MixedForest/Grove_0_0/WhiteOak").multimesh.mesh
- var distant := distant_oak.surface_get_material(1) as StandardMaterial3D
+ var distant: StandardMaterial3D
+ for woodlot in expansion.get_node("MixedForest").get_children():
+  if not String(woodlot.name).begins_with("Grove_"):
+   continue
+  var stand := woodlot.get_node_or_null(^"WhiteOak") as MultiMeshInstance3D
+  if stand:
+   distant = stand.multimesh.mesh.surface_get_material(1) as StandardMaterial3D
+   if distant:
+    break
  check(leaves!=null and leaves.shader==pond.canopy_material.shader
   and atlas!=null and atlas.get_image().has_mipmaps()
   and distant!=null and distant.albedo_texture==atlas
@@ -481,21 +488,41 @@ func check_expanded_woodland(game) -> void:
   "Near crowns animate and distant crowns share the mipmapped cutout atlas")
  var crown_sprays := true
  var grid := Vector2(pond.Trees.CROWN_ATLAS_GRID)
+ var variants: int = pond.Trees.CROWN_SPRAYS_PER_SPECIES
  for index in pond.Trees.SPECIES.size():
   var species: StringName = pond.Trees.SPECIES[index]
+  if not grove.has_node(NodePath(species)):
+   continue
   var mesh: Mesh = grove.get_node(NodePath(species)).multimesh.mesh
-  var uv: PackedVector2Array = mesh.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV]
-  var tile := Vector2(index%pond.Trees.CROWN_ATLAS_GRID.x,floori(index/grid.x))
-  crown_sprays = crown_sprays and mesh.surface_get_material(1)==pond.canopy_material and uv.size()>=6
-  for point: Vector2 in uv:
-   var local_uv := point*grid-tile
-   crown_sprays = crown_sprays and local_uv.x>=0.0 and local_uv.x<=1.0 and local_uv.y>=0.0 and local_uv.y<=1.0
- check(crown_sprays,"Each trailside crown uses its own branch-spray tile")
+  var arrays := mesh.surface_get_arrays(1)
+  var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+  var shading: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var used := {}
+  crown_sprays = crown_sprays and mesh.surface_get_material(1)==pond.canopy_material and uv.size()>=12
+  for vertex in uv.size():
+   if shading[vertex].y>-2.0 or shading[vertex].y<-3.0:
+    continue
+   var point := uv[vertex]
+   var valid_tile := false
+   for variant in variants:
+    var slot := index*variants+variant
+    var tile := Vector2(slot%pond.Trees.CROWN_ATLAS_GRID.x,floori(slot/grid.x))
+    var local_uv := point*grid-tile
+    valid_tile = valid_tile or Rect2(-.001,-.001,1.002,1.002).has_point(local_uv)
+    if Rect2(.01,.01,.98,.98).has_point(local_uv):
+     used[variant] = true
+   crown_sprays = crown_sprays and valid_tile
+  crown_sprays = crown_sprays and used.size()==variants
+ check(crown_sprays,"Each trailside crown mixes its own two branch sprays and folds the nearby foliage")
+ check_basswood(grove)
  check_grounded_woodland(pond,expansion)
+ check_woodland_saplings(pond,expansion)
  var wildlife := expansion.get_node("LakeWildlife")
  var residents := {"Duck":0,"Goose":0,"Fish":0,"Crawdad":0}
  var habitat_ok := true
- for animal: Node3D in wildlife.get_children():
+ # The first 21 actors are the inland lake's residents. The bay has its own population.
+ for actor: Dictionary in wildlife.animals.slice(0,21):
+  var animal: Node3D = actor.node
   var kind := str(animal.name).get_slice("_",0)
   residents[kind] += 1
   var position := animal.global_position
@@ -627,6 +654,27 @@ func sample_wildlife_frog(game, point: Vector3) -> void:
  frog.global_position = point
  game.woodland.update_wildlife_players(game.party.records)
  frog.global_position = original
+
+func check_conifer_crowns(expansion: Node3D, trailside: Node3D) -> void:
+ var forest := expansion.get_node("MixedForest")
+ var old: Mesh = trailside.get_node("EasternWhitePine").multimesh.mesh
+ var compact: MultiMeshInstance3D = forest.get_node_or_null("Grove_4_3/EasternWhitePine")
+ var ridge: MultiMeshInstance3D = forest.get_node_or_null("Grove_4_2/EasternWhitePine")
+ var compact_size := Vector3.ZERO if not compact else compact.multimesh.mesh.get_aabb().size
+ var old_size := old.get_aabb().size
+ check(compact!=null and ridge!=null and ridge.multimesh.mesh==old
+  and old_size.x*old_size.z>1.15*compact_size.x*compact_size.z,
+  "The shoreline ridge and trail carry broad old white pines while another grove grows tapered pines")
+ var crown_base: Array[float] = []
+ for species: String in ["NorthernWhiteCedar","EasternHemlock","EasternWhitePine"]:
+  var mesh: Mesh = trailside.get_node(species).multimesh.mesh
+  var points: PackedVector3Array = mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
+  var lowest := INF
+  for point in points:
+   lowest = minf(lowest,point.y)
+  crown_base.append(lowest/mesh.get_aabb().size.y)
+ check(crown_base[0]+.12<crown_base[2] and crown_base[1]+.12<crown_base[2],
+  "Cedar fans and hanging hemlock sprays reach lower on the trunk than the old pine crown")
 
 func check_western_ny_wildlife(game, wildlife: Node3D) -> void:
  var world: WoodlandWorld = game.woodland
@@ -1081,8 +1129,10 @@ func check_lake_reactions(game, wildlife: Node3D) -> void:
   "The crawdad backs away with raised claws while staying on the lakebed")
  game.woodland.update_wildlife_players(game.party.records)
  wildlife._process(.85)
- var safe: Vector2 = wildlife._stay_in_water(Vector2.ZERO,Vector2(36,0),-.14)
- check(crawdad.offset.length()<retreat*.71 and safe.x>0.0 and safe.x<36.0 and wildlife._bed(safe)<-.14,
+ var toward_shore := Vector2(66.0,0.0)
+ var safe: Vector2 = wildlife._stay_in_water(Vector2.ZERO,toward_shore,-.14)
+ check(crawdad.offset.length()<retreat*.71 and wildlife._bed(toward_shore)>=-.14
+  and safe.x>0.0 and safe.x<toward_shore.x and wildlife._bed(safe)<-.14,
   "Wildlife settles back toward its route and retreats stop before dry ground")
  wildlife.elapsed = clock
  for animal in wildlife.animals:
@@ -1503,12 +1553,30 @@ func check_woodland_creek(pond: WoodlandWorld, expansion: Node3D) -> void:
   and not is_finite(pond.water_level_at(bank.x,bank.y)) and creek.get_child_count()>=10,
   "The rocky creek runs downhill into the lake with a walkable dry bank")
  var water_material := flow.material_override as ShaderMaterial
+ var wake_count := int(water_material.get_shader_parameter("wake_count"))
+ var wakes: PackedVector4Array = water_material.get_shader_parameter("rock_wakes")
+ var wakes_fit := wake_count>=2 and wake_count<=wakes.size()
+ var shaped := false
+ for index in mini(wake_count,wakes.size()):
+  var wake := wakes[index]
+  wakes_fit = wakes_fit and wake.z>=.13 and wake.w>=.12
+  var source := Vector2(wake.y+Creek.SOURCE,Creek.center(wake.y+Creek.SOURCE)+wake.x)
+  var rock_found := false
+  for node: Node3D in creek.get_children():
+   if String(node.name).begins_with("CreekStone_"):
+    rock_found = rock_found or source.distance_to(Vector2(node.position.x,node.position.z))<.001
+  wakes_fit = wakes_fit and rock_found
+  shaped = shaped or absf(wake.z-wake.w)>.045
  var inlet: Vector4 = pond.lake_material.get_shader_parameter("creek_inlet")
- var inlet_point := Vector2(inlet.x,inlet.y)+WoodlandWorld.WoodlandExpansion.LAKE_CENTER
- check(int(water_material.get_shader_parameter("wake_count"))>=2
+ var water_center: Vector2 = pond.lake_material.get_shader_parameter("ripple_origin")
+ var inlet_point := Vector2(inlet.x,inlet.y)+water_center
+ check(wakes_fit and shaped
   and absf(inlet_point.y-Creek.center(inlet_point.x))<.01
   and is_equal_approx(Vector2(inlet.z,inlet.w).length(),1.0),
-  "Creek wakes use the placed rocks and the inlet follows the channel into the lake")
+  "Creek wakes carry the placed rocks' distinct cross-stream and downstream radii")
+ check_creek_current(flow.mesh)
+ check_creek_bed(pond,expansion,creek)
+ check_creek_spring(pond,expansion,creek,water_material)
  var trail_clear := true
  var trail := WoodlandWorld.WoodlandExpansion.TRAIL
  for i in range(1,trail.size()):
@@ -1525,6 +1593,422 @@ func check_woodland_creek(pond: WoodlandWorld, expansion: Node3D) -> void:
   var trunk := expansion.get_node_or_null("HollowTreeTrunk") as Node3D
   check(trunk!=null and not trunk.find_children("*","StaticBody3D",true,false).is_empty(),
    "The local hollow trunk loads with collision along its visible surfaces")
+
+func check_woodland_wetlands(pond: WoodlandWorld, expansion: Node3D) -> void:
+ const Wetlands = WoodlandWorld.WoodlandWetlands
+ const Plants = WoodlandWorld.Plants
+ const Trees = WoodlandWorld.Trees
+ var site := expansion.get_node_or_null(^"WoodlandWetlands") as Wetlands
+ if not site:
+  check(false,"Woodland Marsh and Maple Swamp are present")
+  return
+ var water := site.get_node(^"WetlandSurface") as MeshInstance3D
+ var reflection := site.get_node(^"WetlandReflection") as ReflectionProbe
+ var connected := water.material_override==pond.wetland_material and pond.wetland_material!=pond.lake_material
+ connected = connected and (water.layers & reflection.reflection_mask)!=0 and (water.layers & reflection.cull_mask)==0
+ for pair: Array in [[Wetlands.MARSH,Wetlands.CHANNEL],[Wetlands.CHANNEL,Wetlands.SWAMP]]:
+  var start: Vector2 = pair[0]
+  var finish: Vector2 = pair[1]
+  for step in 17:
+   var point := start.lerp(finish,float(step)/16.0)
+   var floor: Transform3D = expansion.terrain_pose(point)
+   var level := pond.water_level_at(point.x,point.y)
+   connected = connected and is_zero_approx(level) and level-floor.origin.y>.041
+ var floor_contact := pond.ground_hit(Vector3(Wetlands.MARSH.x,1.0,Wetlands.MARSH.y),-1.2,1)
+ check(connected and not floor_contact.is_empty() and floor_contact.position.y<-.40
+  and not is_finite(pond.water_level_at(31.0,-26.0)),
+  "The marsh, channel and swamp have connected playable water over solid terrain with dry outer banks")
+
+ var reachable: bool = expansion.trail_distance(Wetlands.TRAIL[0])<.36
+ for index in range(1,Wetlands.TRAIL.size()):
+  var start: Vector2 = Wetlands.TRAIL[index-1]
+  var finish: Vector2 = Wetlands.TRAIL[index]
+  for step in 13:
+   var point := start.lerp(finish,float(step)/12.0)
+   var foot: Transform3D = expansion.terrain_pose(point)
+   reachable = reachable and foot.basis.y.y>.73 and not is_finite(pond.water_level_at(point.x,point.y))
+ var signs := expansion.find_children("*","Label3D",true,false)
+ check(reachable and signs.any(func(label: Label3D) -> bool: return "Marsh & Maple Swamp" in label.text),
+  "A signed dry spur leads from the shore trail to the marsh edge")
+
+ var layout := site.planting_layout()
+ var reeds := site.get_node(^"OpenMarsh/DenseReedBed")
+ var dense := 0
+ var stems_fit := reeds.find_children("*","CollisionObject3D",true,false).is_empty()
+ for species: StringName in [Plants.CATTAIL,Plants.BULRUSH]:
+  var poses: Array = layout[&"DenseReedBed"][species]
+  dense += poses.size()
+  var rendered := 0
+  for node: MultiMeshInstance3D in reeds.get_children():
+   if String(node.name).begins_with(String(species)):
+    rendered += node.multimesh.instance_count
+  stems_fit = stems_fit and rendered==poses.size() and rendered>=9
+  for pose: Transform3D in poses:
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   stems_fit = stems_fit and point.distance_to(Wetlands.REED_BED)<2.25
+   stems_fit = stems_fit and is_finite(pond.water_level_at(point.x,point.y))
+ var reed_free_pool := dense>=49 and Wetlands.MARSH.distance_to(Wetlands.REED_BED)>2.25
+ check(stems_fit and reed_free_pool and layout[&"OpenMarsh"][Plants.MARIGOLD].size()>=4,
+  "A dense cattail and bulrush bed borders clear swimming water and marsh marigolds")
+ check_marsh_chokeberry(pond,site.get_node(^"OpenMarsh"),layout[&"OpenMarsh"][Plants.CHOKEBERRY])
+
+ var trees := site.get_node(^"MapleSwamp/FloodplainTrees")
+ var flooded := site.get_node(^"OpenMarsh/FloodplainTrees")
+ var roots_fit := trees.get_node(^"RedMaple") is MultiMeshInstance3D
+ var trunks_fit := true
+ for group in [trees,flooded]:
+  for node in group.get_children():
+   if node is StaticBody3D:
+    var point: Vector3 = node.position
+    trunks_fit = trunks_fit and is_finite(pond.water_level_at(point.x,point.z))==(group==flooded)
+ var jacks: Array = layout[&"MapleSwamp"][Plants.JACK_IN_PULPIT]
+ var discoverable := false
+ if not jacks.is_empty():
+  var present := {}
+  for name: String in pond.FieldGuide.PLANT_NAMES.values():
+   if name!="Jack-in-the-pulpit":
+    present[name] = true
+  var sample: Transform3D = jacks[0]
+  discoverable = pond.field_guide.nearest(sample.origin+Vector3.UP*.22,pond.global_position,.15,present)=="Jack-in-the-pulpit"
+ check(roots_fit and trunks_fit and jacks.size()>=8 and discoverable
+  and not site.get_node(^"MapleSwamp/SwampDeadfall_00").find_children("*","StaticBody3D",true,false).is_empty(),
+  "The swamp has dry tree mounds, solid deadfall and discoverable Jack-in-the-pulpit beside flooded willows")
+ check_allegheny_vine(pond,site.get_node(^"MapleSwamp"))
+ check_sphagnum_bog(pond,expansion,site.get_node_or_null(^"SphagnumBog"))
+
+func check_sphagnum_bog(pond: WoodlandWorld, expansion: Node3D, habitat: Node3D) -> void:
+ const Wetlands = WoodlandWorld.WoodlandWetlands
+ const Bog = Wetlands.Bog
+ var center := Bog.CENTER
+ var saddle: Vector2 = center.lerp(Wetlands.SWAMP,.26)
+ var floor: Transform3D = expansion.terrain_pose(center)
+ var hit := pond.ground_hit(floor.origin+Vector3.UP,-.75,1)
+ var wet := is_zero_approx(pond.water_level_at(center.x,center.y)) and floor.origin.y<-.16
+ var separated := not is_finite(pond.water_level_at(saddle.x,saddle.y))
+ var signs := expansion.find_children("*","Label3D",true,false)
+ var signed := signs.any(func(label: Label3D) -> bool: return "Sphagnum Bog" in label.text)
+ check(wet and separated and signed and not hit.is_empty() and absf(hit.position.y-floor.origin.y)<.015,
+  "A signed rise separates the sphagnum bog's shallow playable pool from the swamp")
+
+ var layout := Bog.pitcher_layout(expansion.terrain_pose)
+ var rooted := habitat!=null and layout.size()>=20
+ var rendered := 0
+ var moss := 0
+ if habitat:
+  for stand: MultiMeshInstance3D in habitat.get_children():
+   if String(stand.name).begins_with("PurplePitcherPlant"):
+    var leaves := stand.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+    rooted = rooted and bool(leaves.get_shader_parameter("pitcher_veins"))
+    rendered += stand.multimesh.instance_count
+   elif String(stand.name).begins_with("SphagnumTufts"):
+    moss += stand.multimesh.instance_count
+ var seen := {}
+ for label: String in pond.FieldGuide.PLANT_NAMES.values():
+  if label!="Purple pitcher plant":
+   seen[label] = true
+ for pose in layout:
+  var foot := pose.origin
+  var point := Vector2(foot.x,foot.z)
+  rooted = rooted and Bog.mat_cover(point)>.40 and foot.y>.045
+  rooted = rooted and not is_finite(pond.water_level_at(point.x,point.y))
+  rooted = rooted and pond.field_guide.nearest(foot+Vector3.UP*.09,pond.global_position,.14,seen)=="Purple pitcher plant"
+ check(rooted and rendered==layout.size() and moss>135,
+  "Discoverable purple pitcher plants grow among sphagnum tufts on raised hummocks")
+
+func check_allegheny_vine(pond: WoodlandWorld, swamp: Node3D) -> void:
+ var supported := true
+ for index in 2:
+  var snag := swamp.get_node_or_null(NodePath("VineSnag_%02d"%index)) as MeshInstance3D
+  var climber := swamp.get_node_or_null(NodePath("AlleghenyVine_%02d"%index)) as MultiMeshInstance3D
+  var rosette := swamp.get_node_or_null(NodePath("AlleghenyRosette_%02d"%index)) as MultiMeshInstance3D
+  if not snag or not climber or not rosette:
+   supported = false
+   continue
+  var flowering := climber.multimesh.mesh
+  var pigments: PackedColorArray = flowering.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+  var petals := 0
+  for tint in pigments:
+   petals += int(tint.r>.77 and tint.b>.54)
+  supported = supported and petals>100 and flowering.get_aabb().size.y>.43
+  supported = supported and rosette.multimesh.mesh.get_aabb().size.y<.26
+  supported = supported and climber.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+ var seen := {}
+ for label: String in pond.FieldGuide.PLANT_NAMES.values():
+  if label!="Allegheny vine":
+   seen[label] = true
+ var specimens := 0
+ for cell: Array in pond.field_guide.cells.values():
+  for plant: Dictionary in cell:
+   if plant.name!="Allegheny vine":
+    continue
+   specimens += 1
+   var foot: Vector3 = plant.base
+   supported = supported and foot.y>.03 and not is_finite(pond.water_level_at(foot.x,foot.z))
+   supported = supported and pond.field_guide.nearest(foot+Vector3.UP*.09,pond.global_position,.12,seen)=="Allegheny vine"
+ check(supported and specimens==4,
+  "Allegheny vine climbs deadfall limbs and grows first-year rosettes on dry ground within field-guide reach")
+
+func check_marsh_chokeberry(pond: WoodlandWorld, marsh: Node3D, poses: Array) -> void:
+ const Wetlands = WoodlandWorld.WoodlandWetlands
+ var valid := poses.size()>=12
+ var rendered := 0
+ for variant in 3:
+  var label := "BlackChokeberry" if variant==0 else "BlackChokeberry_%d"%(variant+1)
+  var batch := marsh.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if not batch:
+   valid = false
+   continue
+  rendered += batch.multimesh.instance_count
+  var mesh := batch.multimesh.mesh
+  var material := mesh.surface_get_material(0) as ShaderMaterial
+  var surface := mesh.surface_get_arrays(0)
+  var coords: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV2]
+  var fruit := 0
+  for uv in coords:
+   fruit += int(uv.y< -1.5)
+  valid = valid and (fruit>0)==(variant!=0) and material.get_shader_parameter("leaf_gloss")>.4
+ var seen := {}
+ for label: String in pond.FieldGuide.PLANT_NAMES.values():
+  if label!="Black chokeberry":
+   seen[label] = true
+ for pose: Transform3D in poses:
+  var point := Vector2(pose.origin.x,pose.origin.z)
+  valid = valid and pose.origin.y>.045 and pose.origin.y<.44 and Wetlands.path_distance(point)>=1.48
+  valid = valid and not is_finite(pond.water_level_at(point.x,point.y))
+  valid = valid and pond.field_guide.nearest(pose.origin+Vector3.UP*.4,pond.global_position,.14,seen)=="Black chokeberry"
+ check(valid and rendered==poses.size(),
+  "Black chokeberry grows discoverable leafy and fruiting thickets above marsh water and clear of the trail")
+
+func check_trail_margins(pond: WoodlandWorld, expansion: Node3D) -> void:
+ const Trail = WoodlandWorld.WoodlandExpansion
+ var start: Vector2 = Trail.TRAIL[2]
+ var finish: Vector2 = Trail.TRAIL[3]
+ var across := start.direction_to(finish).orthogonal()
+ var center := start.lerp(finish,.5)
+ var foot: Transform3D = expansion.terrain_pose(center)
+ var high: Transform3D = expansion.terrain_pose(center+across*.88)
+ var low: Transform3D = expansion.terrain_pose(center-across*.88)
+ var flattened := minf(high.origin.y,low.origin.y)-foot.origin.y>.024
+ var inland := Trail.trail_cut(center)
+ start = Trail.TRAIL[3]
+ finish = Trail.TRAIL[4]
+ center = start.lerp(finish,.53)
+ across = start.direction_to(finish).orthogonal()
+ var shoulder_cut := Trail.trail_cut(center+across*.55)
+ var lower_cut := Trail.trail_cut(center-across*.55)
+ check(inland>.032 and flattened and shoulder_cut>lower_cut+.033
+  and is_zero_approx(Trail.trail_cut(center+across*1.8)),
+  "The worn trail sits below its margins and cuts farther into the uphill lake bank")
+
+ var track := expansion.get_node_or_null("TrailMargins")
+ if not track:
+  check(false,"The route has grounded flat stone chips and low sedge on the dry margins")
+  return
+ var layout: Dictionary = expansion.trail_margin_layout()
+ var fitted := track.find_children("*","CollisionObject3D",true,false).is_empty()
+ var close_chips := 0
+ for kind in 2:
+  var path := ^"SlateChips" if kind==0 else ^"SandstoneChips"
+  var batch := track.get_node_or_null(path) as MultiMeshInstance3D
+  var stones: Array = layout.chips[kind]
+  if batch==null:
+   fitted = false
+   continue
+  fitted = fitted and stones.size()>25 and batch.multimesh.use_colors and batch.multimesh.instance_count==stones.size()
+  for pose: Transform3D in stones:
+   var at := Vector2(pose.origin.x,pose.origin.z)
+   var bed: Transform3D = expansion.terrain_pose(at)
+   var gap := Trail.trail_distance(at)
+   fitted = fitted and gap<1.82 and absf(bed.origin.y-pose.origin.y)<.02
+   fitted = fitted and not is_finite(pond.water_level_at(at.x,at.y))
+   if gap<.53:
+    close_chips += 1
+    fitted = fitted and pose.basis.y.length()<.057
+ var sedge := track.get_node_or_null(^"PennsylvaniaSedge") as MultiMeshInstance3D
+ fitted = fitted and sedge!=null and sedge.multimesh.instance_count==layout.sedges.size()
+ for pose: Transform3D in layout.sedges:
+  var p := Vector2(pose.origin.x,pose.origin.z)
+  var bed: Transform3D = expansion.terrain_pose(p)
+  fitted = fitted and Trail.trail_distance(p)>.99 and absf(bed.origin.y-pose.origin.y)<.016
+  fitted = fitted and not is_finite(pond.water_level_at(p.x,p.y))
+ check(fitted and close_chips>24 and layout.sedges.size()>15,
+  "The route has grounded flat stone chips and low sedge on the dry margins")
+
+func check_creek_spring(pond: WoodlandWorld, expansion: Node3D, creek: Node3D, water: ShaderMaterial) -> void:
+ const Creek = WoodlandWorld.WoodlandCreek
+ const Plants = WoodlandWorld.WoodlandExpansion.Plants
+ var spring := creek.get_node_or_null("SpringHeadwater")
+ var rills := creek.get_node_or_null("SpringHeadwater/SeepRills") as MeshInstance3D
+ check(spring!=null and rills!=null,"The creek has a distinct spring headwater and seep surface")
+ if spring==null or rills==null:
+  return
+ var ledges_fit := true
+ for label in ["LowerShale","FracturedShale","SandstoneCap"]:
+  var ledge := spring.get_node_or_null(label) as MeshInstance3D
+  if ledge==null:
+   ledges_fit = false
+   continue
+  var skin := ledge.material_override as ShaderMaterial
+  var stains: Vector4 = skin.get_shader_parameter("spring_channels")
+  var stone_type := int(skin.get_shader_parameter("stone_type"))
+  ledges_fit = ledges_fit and stone_type==(2 if label=="SandstoneCap" else 1) and stains.w>0.0
+  ledges_fit = ledges_fit and not ledge.find_children("*","StaticBody3D",true,false).is_empty()
+ var planted := true
+ for species: StringName in [Plants.MARIGOLD,Plants.SENSITIVE_FERN,Plants.FERN]:
+  planted = planted and spring.has_node(NodePath(String(species)))
+ check(ledges_fit and planted,"The spring has collidable shale and sandstone with wet stains and planted banks")
+
+ var film := rills.material_override as ShaderMaterial
+ var arrays := rills.mesh.surface_get_arrays(0)
+ var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+ var impacts: Vector4 = water.get_shader_parameter("spring_impacts")
+ var all_flowing := film.shader==water.shader and bool(film.get_shader_parameter("seep_film"))
+ all_flowing = all_flowing and rills.find_children("*","CollisionObject3D",true,false).is_empty()
+ for outlet in Creek.SPRING_OUTLETS.size():
+  var spill := false
+  var lands := false
+  var channel: Vector2 = Creek.SPRING_OUTLETS[outlet]
+  for index in vertices.size():
+   var point := vertices[index]
+   if colors[index].g<.12 or absf(point.z-Creek.center(point.x)-channel.x)>.13:
+    continue
+   var height := point.y-Creek.grade(point.x)
+   spill = spill or height>.22
+   lands = lands or (height<.03 and absf(point.x-Creek.SOURCE-impacts.w)<.18)
+  all_flowing = all_flowing and spill and lands and is_equal_approx(impacts[outlet],channel.x)
+ check(all_flowing,"Each visible trickle descends from the ledges to ripples in the spring pool")
+
+ var connected := true
+ for x: float in [Creek.SPRING_POOL,Creek.SPRING_POOL+.20,21.10]:
+  var point := Vector2(x,Creek.center(x))
+  var bed: Transform3D = expansion.terrain_pose(point)
+  var level := pond.water_level_at(point.x,point.y)
+  connected = connected and is_equal_approx(level,Creek.grade(x)) and level-bed.origin.y>.09
+  connected = connected and not is_finite(pond.water_level_at(x,point.y+1.25*Creek.width(x)))
+ var upstream := Creek.SPRING_FACE-.10
+ check(connected and not is_finite(pond.water_level_at(upstream,Creek.center(upstream))),
+  "The headwater pools on the creek grade and leaves dry banks beside and above it")
+
+func check_creek_current(mesh: Mesh) -> void:
+ const Creek = WoodlandWorld.WoodlandCreek
+ var surface := mesh.surface_get_arrays(0)
+ var positions: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV]
+ var current: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV2]
+ var times := {}
+ for index in positions.size():
+  if absf(positions[index].x)<.001:
+   times[positions[index].y] = current[index]
+ var stations := times.keys()
+ stations.sort()
+ var runs_downstream := stations.size()>100
+ var riffle_rates := Vector2.ZERO
+ var pool_rates := Vector2.ZERO
+ for index in stations.size():
+  var distance: float = stations[index]
+  var x := distance+Creek.SOURCE
+  var clock: Vector2 = times[distance]
+  if index>0:
+   var previous: Vector2 = times[stations[index-1]]
+   runs_downstream = runs_downstream and clock.x>previous.x
+  if Creek.riffle_strength(x)>.78:
+   riffle_rates += Vector2(clock.y,1)
+  elif Creek.riffle_strength(x)<.12:
+   pool_rates += Vector2(clock.y,1)
+ check(runs_downstream and riffle_rates.y>0 and pool_rates.y>0
+  and riffle_rates.x/riffle_rates.y>1.8*pool_rates.x/pool_rates.y,
+  "The creek surface carries increasing travel time and moves faster over riffles than in pools")
+
+func check_creek_bed(pond: WoodlandWorld, expansion: Node3D, creek: Node3D) -> void:
+ const Creek = WoodlandWorld.WoodlandCreek
+ const Stone = WoodlandWorld.WoodlandExpansion.Stone
+ var riffle_depth := 0.0
+ for riffle: Vector2 in Creek.RIFFLES:
+  var point := Vector2(riffle.x,Creek.center(riffle.x))
+  var surface := pond.water_level_at(point.x,point.y)
+  var bed: Transform3D = expansion.terrain_pose(point)
+  riffle_depth += surface-bed.origin.y
+ var runs := [23.43,26.48,31.33,33.78]
+ var pool_depth := 0.0
+ for x: float in runs:
+  var point := Vector2(x,Creek.center(x))
+  var surface := pond.water_level_at(point.x,point.y)
+  var bed: Transform3D = expansion.terrain_pose(point)
+  pool_depth += surface-bed.origin.y
+ check(pool_depth/runs.size()>riffle_depth/Creek.RIFFLES.size()+.09,
+  "The sampled creek bed is shallower over its cobble sills than in the pools between")
+ var gravel := creek.get_node("GravelBeds")
+ var plan: Array[Dictionary] = expansion.creek_gravel_placements()
+ var rendered := DisplayServer.get_name()!="headless"
+ var valid := gravel.find_children("*","CollisionObject3D",true,false).is_empty()
+ var wet := 0
+ var dry := 0
+ var bar_head := Vector2.ZERO
+ var bar_tail := Vector2.ZERO
+ for kind in Stone.NAMES.size():
+  for coarse in 2:
+   var label := "%s_%d"%[Stone.NAMES[kind],coarse]
+   var batch := gravel.get_node(label) as MultiMeshInstance3D
+   var group := plan[kind*2+coarse]
+   valid = valid and batch.multimesh.use_custom_data and batch.multimesh.instance_count==group.poses.size()
+   for index in group.poses.size():
+    var pose: Transform3D = group.poses[index]
+    var data: Color = group.custom[index]
+    var local_grade := Creek.grade(pose.origin.x)
+    var point := Vector2(pose.origin.x,pose.origin.z)
+    var bed: Transform3D = expansion.terrain_pose(point)
+    valid = valid and absf(bed.origin.y-pose.origin.y)<.041 and expansion.trail_distance(point)>1.9
+    valid = valid and absf(pose.origin.y+data.r-local_grade)<.001
+    if rendered:
+     var stored := batch.multimesh.get_instance_custom_data(index)
+     valid = valid and absf(stored.r-data.r)<.002 and absf(stored.g-data.g)<.002 and absf(stored.b-data.b)<.002
+    wet += int(data.r>.085)
+    dry += int(data.r<-.045)
+    for bar: Vector3 in Creek.GRAVEL_BARS:
+     var along := (point.x-bar.x)/bar.z
+     var offset := (point.y-Creek.center(point.x))/Creek.width(point.x)
+     if absf(along)>.92 or absf(offset-bar.y*.95)>.40:
+      continue
+     if along<-.21:
+      bar_head += Vector2(pose.basis.x.length(),1.0)
+     elif along>.21:
+      bar_tail += Vector2(pose.basis.x.length(),1.0)
+ check(valid and wet>100 and dry>65,
+  "Creek gravel rests in wet and dry clusters and each pebble receives the local water height")
+ check(bar_head.y>=20 and bar_tail.y>=20 and bar_head.x/bar_head.y>1.18*bar_tail.x/bar_tail.y,
+  "Creek bars have larger pebbles at their upstream ends and finer shingle downstream")
+ check_creek_bank_contacts(expansion,creek)
+
+func check_creek_bank_contacts(expansion: Node3D, creek: Node3D) -> void:
+ const Creek = WoodlandWorld.WoodlandCreek
+ var seated := 0
+ var wet := 0
+ var dry := 0
+ var local_depth := true
+ for boulder: Node3D in creek.get_children():
+  if not String(boulder.name).begins_with("CreekStone_"):
+   continue
+  var support: Transform3D = expansion.terrain_pose(Vector2(boulder.position.x,boulder.position.z))
+  seated += int(support.basis.y.y<.95 and boulder.position.y<support.origin.y+.055)
+ for tile: MeshInstance3D in expansion.get_node("TerrainTiles").get_children():
+  var mesh := tile.mesh as ArrayMesh
+  var format := mesh.surface_get_format(0)
+  if (format & Mesh.ARRAY_FORMAT_COLOR)==0 or (format & Mesh.ARRAY_FORMAT_TEX_UV2)==0:
+   continue
+  var surface := mesh.surface_get_arrays(0)
+  var ground: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+  var positions: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV]
+  var masks: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV2]
+  var colors: PackedColorArray = surface[Mesh.ARRAY_COLOR]
+  for index in positions.size():
+   if masks[index].x<.22:
+    continue
+   var depth := Creek.grade(positions[index].x)-ground[index].y
+   local_depth = local_depth and absf(colors[index].r-clampf(depth+.5,0.0,1.0))<.006
+   wet += int(depth>.06)
+   dry += int(depth<-.03)
+ check(seated>=2 and local_depth and wet>=30 and dry>=20,
+  "Bank boulders follow the downhill soil and wet sediment follows the creek's sloping waterline")
 
 func check_stranded_leaves(pond: WoodlandWorld, expansion: Node3D, cover: Node3D) -> void:
  var aligned := true
@@ -1594,11 +2078,47 @@ func check_deadwood(pond: WoodlandWorld, expansion: Node3D, cover: Node3D) -> vo
   and drift.get_instance_shader_parameter("wood_decay")>.80,
   "Logs at different stages of decay sit off the trail and driftwood stays weathered at the waterline")
 
+func check_woodland_saplings(pond: WoodlandWorld, expansion: Node3D) -> void:
+ const Trees = WoodlandWorld.Trees
+ const Creek = WoodlandWorld.WoodlandCreek
+ var young := expansion.get_node("YoungTrees")
+ var layout: Dictionary = expansion.sapling_placements()
+ var rooted := true
+ var varied := true
+ for species: StringName in Trees.SAPLING_SPECIES:
+  var small := young.get_node_or_null(NodePath(species)) as MultiMeshInstance3D
+  var large := young.get_node_or_null(NodePath("%sSaplings"%species)) as MultiMeshInstance3D
+  if not small or not large:
+   varied = false
+   continue
+  var small_mesh := small.multimesh.mesh
+  var large_mesh := large.multimesh.mesh
+  varied = varied and small_mesh!=large_mesh and small_mesh.get_surface_count()==2 and large_mesh.get_surface_count()==2
+  varied = varied and small_mesh.get_aabb().end.y+.24<large_mesh.get_aabb().end.y
+  varied = varied and small.multimesh.instance_count>=4 and large.multimesh.instance_count>=4
+  varied = varied and small.multimesh.instance_count==layout[species][0].size()
+  varied = varied and large.multimesh.instance_count==layout[species][1].size()
+  for ages: Array in layout[species]:
+   for pose: Transform3D in ages:
+    var root := pose.origin+Vector3.UP*.022
+    var point := Vector2(root.x,root.z)
+    var bed: Transform3D = expansion.terrain_pose(point)
+    rooted = rooted and bed.origin.distance_to(root)<.002
+    rooted = rooted and expansion.trail_distance(point)>2.24 and Creek.bank_distance(point)>1.52
+    rooted = rooted and WoodlandWorld.WoodlandWetlands.path_distance(point)>1.45
+    rooted = rooted and not is_finite(pond.water_level_at(point.x,point.y))
+ check(varied and rooted and young.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Four native trees have independently shaped juveniles and saplings rooted clear of the trail and creek")
+
 func check_understory_variants(pond: WoodlandWorld, understory: Node3D) -> void:
+ const Plants = WoodlandWorld.Plants
+ var shores := [Plants.FERN,Plants.BLUEBERRY,Plants.CABBAGE,Plants.IRIS,Plants.MAYAPPLE,
+  Plants.MARIGOLD,Plants.CARDINAL,Plants.TRILLIUM,Plants.GINGER,Plants.SENSITIVE_FERN,
+  Plants.JEWELWEED,Plants.DOGWOOD,Plants.STRAWBERRY,Plants.PARTRIDGEBERRY,Plants.SPICEBUSH]
  var distinct := true
  var variants := 0
  for placement in [pond.vegetation,understory]:
-  for species: StringName in pond.Plants.VARIED_SPECIES:
+  for species: StringName in shores:
    var meshes := {}
    for variant in 3:
     var label := String(species) if variant==0 else "%s_%d" % [species,variant+1]
@@ -1609,14 +2129,55 @@ func check_understory_variants(pond: WoodlandWorld, understory: Node3D) -> void:
     meshes[batch.multimesh.mesh] = true
     variants += 1
    distinct = distinct and meshes.size()==3
- check(distinct and variants==pond.Plants.VARIED_SPECIES.size()*6,
-  "Seven native understory species use three different forms in both areas")
+ check(distinct and variants==shores.size()*6,
+  "Native understory plants mix three different forms around both waters")
+
+func check_wetland_bands(pond: WoodlandWorld, expansion: Node3D, understory: Node3D) -> void:
+ const Plants = WoodlandWorld.Plants
+ const Creek = WoodlandWorld.WoodlandCreek
+ var planted := true
+ var creek_irises := 0
+ for large: bool in [false,true]:
+  var plan: Dictionary = expansion.wetland_placements(large)
+  var group: Node3D = understory if large else pond.vegetation
+  for species: StringName in plan:
+   var cattail := species==Plants.CATTAIL
+   var stand: Array = plan[species]
+   var count := 0
+   for variant in 3:
+    var label := String(species) if variant==0 else "%s_%d" % [species,variant+1]
+    var batch := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+    if batch:
+     count += batch.multimesh.instance_count
+   planted = planted and count==stand.size() and count>=(40 if large else 15)
+   for index in stand.size():
+    var position: Vector3 = stand[index].origin
+    var site := Vector2(position.x,position.z)
+    var ground: Transform3D = expansion.terrain_pose(site)
+    var wet := is_finite(pond.water_level_at(site.x,site.y))
+    planted = planted and wet==cattail and absf(position.y-ground.origin.y)<.013
+    planted = planted and expansion.trail_distance(site)>2.14
+    planted = planted and site.distance_to(expansion.lily_landing_center)>1.05
+    for other in range(index):
+     var neighbor: Vector3 = stand[other].origin
+     planted = planted and site.distance_squared_to(Vector2(neighbor.x,neighbor.z))>.20*.20
+    if not cattail and Creek.bank_distance(site)<1.35:
+     creek_irises += 1
+ check(planted and creek_irises>=4,
+  "Cattail beds emerge from the shallows and iris fans root on damp banks clear of the trail and lily pad")
 
 func check_regional_understory(pond: WoodlandWorld, expansion: Node3D, understory: Node3D) -> void:
  const Plants = WoodlandWorld.Plants
+ const Creek = WoodlandWorld.WoodlandCreek
  var catalog := {}
- for species: StringName in Plants.REGIONAL_UNDERSTORY:
+ var species_list := Plants.COLONY_SPECIES
+ for species: StringName in species_list:
   catalog[pond.FieldGuide.PLANT_NAMES[species]] = species
+ var plot_bands := {}
+ for plot in pond.habitat_population.plant_beds:
+  if plot.species in species_list:
+   for pose: Transform3D in plot.plants:
+    plot_bands[pose.origin] = plot
  var clearing := {}
  var outer := {}
  var grounded := true
@@ -1630,19 +2191,93 @@ func check_regional_understory(pond: WoodlandWorld, expansion: Node3D, understor
    var support: Transform3D = expansion.terrain_pose(point)
    var habitat: Vector3 = Plants.UNDERSTORY_HABITAT[species]
    grounded = grounded and absf(foot.y-support.origin.y)<.018
-   grounded = grounded and support.origin.y>=habitat.y-.014 and support.origin.y<=habitat.z+.014
+   if plot_bands.has(foot):
+    var plot: Dictionary = plot_bands[foot]
+    grounded = grounded and pond.habitat_population.contact(point,plot.region,plot.medium,plot.band).origin!=Vector3.INF
+    continue
+   var elevation := support.origin.y
+   # The headwater colony uses the local waterline high above the lake.
+   var spring_bank := point.x>=Creek.SPRING_FACE-.13 and point.x<=Creek.SPRING_POOL+.55
+   if species==Plants.SENSITIVE_FERN and spring_bank and Creek.bank_distance(point)<=1.62:
+    elevation -= Creek.grade(point.x)
+   grounded = grounded and elevation>=habitat.y-.014 and elevation<=habitat.z+.014
    var around_pond := maxf(absf(point.x),absf(point.y))<8.0
    var area := clearing if around_pond else outer
    area[species] = area.get(species,0)+1
    if not around_pond:
     grounded = grounded and float(expansion.trail_distance(point))>=1.83
  var colonies := true
- for species: StringName in Plants.REGIONAL_UNDERSTORY:
+ for species: StringName in species_list:
   colonies = colonies and clearing.get(species,0)>=6 and outer.get(species,0)>=6
   colonies = colonies and pond.vegetation.has_node(NodePath(species)) and understory.has_node(NodePath(species))
- check(colonies,"All six regional plants have colonies and field-guide entries around both waters")
+ check(colonies,"Regional plants have colonies and field-guide entries around both waters")
  check(grounded and understory.find_children("*","CollisionObject3D",true,false).is_empty(),
   "Regional colonies follow the ground at their habitat elevations and leave the trail clear")
+
+func check_spicebush(pond: WoodlandWorld, expansion: Node3D, understory: Node3D) -> void:
+ const Plants = WoodlandWorld.Plants
+ const Creek = WoodlandWorld.WoodlandCreek
+ var forms_fit := true
+ for variant in 3:
+  var label := String(Plants.SPICEBUSH) if variant==0 else "%s_%d"%[Plants.SPICEBUSH,variant+1]
+  var batch := understory.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if not batch:
+   forms_fit = false
+   continue
+  var mesh := batch.multimesh.mesh
+  var bounds := mesh.get_aabb()
+  var surface: Array = mesh.surface_get_arrays(0)
+  var coordinates: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV2]
+  var fruit_count := 0
+  for uv in coordinates:
+   if uv.y< -1.5:
+    fruit_count += 1
+  forms_fit = forms_fit and bounds.end.y>.91 and minf(bounds.size.x,bounds.size.z)>.56
+  forms_fit = forms_fit and (fruit_count>0)==(variant!=0)
+  forms_fit = forms_fit and batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+ var along_creek := 0
+ var clear := true
+ var label: String = pond.FieldGuide.PLANT_NAMES[Plants.SPICEBUSH]
+ var seen := {}
+ for name: String in pond.FieldGuide.PLANT_NAMES.values():
+  if name!=label:
+   seen[name] = true
+ for cell: Array in pond.field_guide.cells.values():
+  for specimen: Dictionary in cell:
+   if specimen.name!=label:
+    continue
+   var foot: Vector3 = specimen.base
+   var point := Vector2(foot.x,foot.z)
+   if Creek.bank_distance(point)>3.2:
+    continue
+   along_creek += 1
+   clear = clear and expansion.trail_distance(point)>=2.30
+   clear = clear and pond.field_guide.nearest(foot+Vector3.UP*.8,pond.global_position,.16,seen)==label
+ check(forms_fit and clear and along_creek>=4,
+  "Spicebush casts shade and grows leafy and fruiting forms along the creek within field-guide reach")
+
+func check_creeping_plants(understory: Node3D) -> void:
+ const Plants = WoodlandWorld.Plants
+ var correct := true
+ for species: StringName in Plants.CREEPING_SPECIES:
+  var height_limit := .085 if species==Plants.PARTRIDGEBERRY else .23
+  for variant in 3:
+   var label := String(species) if variant==0 else "%s_%d"%[species,variant+1]
+   var batch := understory.get_node_or_null(label) as MultiMeshInstance3D
+   if not batch:
+    correct = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var bounds := mesh.get_aabb()
+   var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+   var petals := false
+   var fruit := false
+   for tint in colors:
+    petals = petals or (tint.r>.72 and tint.g>.68 and tint.b>.60)
+    fruit = fruit or (tint.r>.55 and tint.g<.43 and tint.r>1.7*tint.g)
+   correct = correct and bounds.end.y<height_limit and minf(bounds.size.x,bounds.size.z)>.24
+   correct = correct and petals==(variant==1) and fruit==(variant==2)
+ check(correct,"Strawberry and partridgeberry spread close to the soil with distinct leaf, bloom and fruit stages")
 
 func check_regional_hardwoods(pond: WoodlandWorld, expansion: Node3D, grove: Node3D, cover: Node3D) -> void:
  const Trees = WoodlandWorld.Trees
@@ -1650,7 +2285,7 @@ func check_regional_hardwoods(pond: WoodlandWorld, expansion: Node3D, grove: Nod
  var all_planted := true
  var all_climbable := true
  var bark_patterns := {}
- for species: StringName in Trees.REGIONAL_HARDWOODS:
+ for species: StringName in Trees.REGIONAL_HARDWOODS+[Trees.BASSWOOD]:
   var stand := grove.get_node_or_null(NodePath(species)) as MultiMeshInstance3D
   all_planted = all_planted and stand!=null and stand.multimesh.instance_count>=3 and cover.has_node(NodePath(litter_names[species]))
   for tree: Dictionary in pond.trees:
@@ -1659,10 +2294,10 @@ func check_regional_hardwoods(pond: WoodlandWorld, expansion: Node3D, grove: Nod
     bark_patterns[species] = skin.get_shader_parameter("hardwood_bark") if skin else -1
     break
   all_climbable = all_climbable and bark_patterns.has(species)
- check(all_planted and all_climbable,"Five regional hardwoods have trailside specimens, their own litter, and climbable trunks")
+ check(all_planted and all_climbable,"Regional hardwoods have trailside specimens, their own litter, and climbable trunks")
  check(bark_patterns.get(Trees.BEECH,-1)==1 and bark_patterns.get(Trees.HICKORY,-1)==2
-  and bark_patterns.get(Trees.SYCAMORE,-1)==3,
-  "Beech, hickory and sycamore use their own smooth, shaggy and peeling bark")
+  and bark_patterns.get(Trees.SYCAMORE,-1)==3 and bark_patterns.get(Trees.BASSWOOD,-1)==5,
+  "Beech, hickory, sycamore and basswood use their own smooth, shaggy, peeling and ridged bark")
  var shoreline_trees := 0
  var common_name: String = pond.FieldGuide.PLANT_NAMES[Trees.SYCAMORE]
  for cell: Array in pond.field_guide.cells.values():
@@ -1673,6 +2308,139 @@ func check_regional_hardwoods(pond: WoodlandWorld, expansion: Node3D, grove: Nod
     if shoreline>1.0 and shoreline<1.24:
      shoreline_trees += 1
  check(shoreline_trees>=4,"The field guide indexes American sycamores on the dry side of the lake bank")
+
+func check_basswood(grove: Node3D) -> void:
+ const Trees = WoodlandWorld.Trees
+ var stand := grove.get_node_or_null(^"AmericanBasswood") as MultiMeshInstance3D
+ if not stand:
+  check(false,"Basswood has leafy basal shoots and modeled bracts with hanging nutlets")
+  return
+ var mesh := stand.multimesh.mesh
+ var arrays := mesh.surface_get_arrays(1)
+ var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var sprays: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+ var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+ var low_leaves := 0
+ var bracts := 0
+ var nuts := 0
+ for index in vertices.size():
+  if sprays[index].y>=0.0 or sprays[index].y<=-2.0:
+   continue
+  var y := vertices[index].y
+  var tone := colors[index]
+  if y<1.45 and tone.g>tone.r*1.16:
+   low_leaves += 1
+  elif y>3.0 and tone.r>.66 and tone.g>.60 and tone.b>.39:
+   bracts += 1
+  elif y>3.0 and tone.r>.52 and tone.g>.44 and tone.b>.30:
+   nuts += 1
+ var material := mesh.surface_get_material(1) as ShaderMaterial
+ var atlas := material.get_shader_parameter("crown_leaves") as Texture2D
+ var tiles_fit := atlas!=null and atlas.get_width()==Trees.CROWN_ATLAS_GRID.x*512
+ tiles_fit = tiles_fit and atlas.get_height()==Trees.CROWN_ATLAS_GRID.y*512
+ check(low_leaves>100 and bracts>6 and nuts>24 and tiles_fit,
+  "Basswood has leafy basal shoots and modeled bracts with hanging nutlets")
+
+func check_lake_outcrops(pond: WoodlandWorld, expansion: Node3D, reflection_mask: int) -> void:
+ var outcrops := expansion.get_node("LakesideOutcrops")
+ var types := {}
+ var embedded: bool = outcrops.get_child_count()==expansion.OUTCROP_SITES.size()*3
+ var bedding := Vector4.ZERO
+ for index in outcrops.get_child_count():
+  var shelf := outcrops.get_child(index) as MeshInstance3D
+  var body := shelf.get_child(0) as StaticBody3D
+  var collision := body.get_child(0) as CollisionShape3D
+  var shape := collision.shape as ConcavePolygonShape3D
+  var skin := shelf.material_override as ShaderMaterial
+  var contact: Transform3D = expansion.terrain_pose(Vector2(shelf.position.x,shelf.position.z))
+  var bounds := shelf.get_aabb()
+  var plane: Vector4 = skin.get_shader_parameter("bedding_plane")
+  if index%3==0:
+   bedding = plane
+  embedded = embedded and plane.is_equal_approx(bedding) and plane.y>.99 and skin.get_shader_parameter("bedded_outcrop")==true
+  embedded = embedded and shelf.position.y<contact.origin.y and (shelf.layers & reflection_mask)!=0
+  embedded = embedded and bounds.size.x>3.0 and bounds.size.x>bounds.size.y*2.0
+  embedded = embedded and shape!=null and shape.get_faces().size()==shelf.mesh.get_faces().size()
+  var supports := 0
+  for width: float in [-.27,-.12,.06,.21,.30]:
+   for reach: float in [-.12,.19]:
+    var point := shelf.to_global(Vector3(bounds.size.x*width,bounds.end.y+.14,bounds.size.z*reach))
+    var hit := pond.ground_hit(point,point.y-2.8,1)
+    if hit.get("collider")==body and hit.normal.y>.59:
+     supports += 1
+  embedded = embedded and supports>=2
+  types[skin.get_shader_parameter("stone_type")] = true
+ check(embedded and types.size()==2,
+  "Sandstone and shale beds share layers, support the frog on their exposed surfaces and reflect in the lake")
+
+ var talus := expansion.get_node("LakesideTalus")
+ var plan: Array[Array] = expansion.talus_placements()
+ var total := 0
+ var grounded := talus.get_child_count()==plan.size()
+ for index in plan.size():
+  var batch := talus.get_child(index) as MultiMeshInstance3D
+  grounded = grounded and batch.multimesh.instance_count==plan[index].size()
+  total += plan[index].size()
+  for pose: Transform3D in plan[index]:
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var foot: Transform3D = expansion.terrain_pose(point)
+   grounded = grounded and foot.origin.y-pose.origin.y>.005 and foot.origin.y-pose.origin.y<.09
+   grounded = grounded and not is_finite(pond.water_level_at(point.x,point.y)) and expansion.trail_distance(point)>2.18
+ var soil_tiles := 0
+ for tile: MeshInstance3D in expansion.get_node("TerrainTiles").get_children():
+  if (tile.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2)==0:
+   continue
+  var masks: PackedVector2Array = tile.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  for mask: Vector2 in masks:
+   if mask.y<-.35:
+    soil_tiles += 1
+    break
+ check(grounded and total>115 and soil_tiles>=3 and talus.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Angular talus sits in gravelly soil below the lake outcrops and leaves the banks passable")
+
+func check_lake_ground_cover(pond: WoodlandWorld, expansion: Node3D) -> void:
+ var colonies := expansion.get_node("LakesideGroundCover")
+ var floor_material: ShaderMaterial = expansion.floor_material
+ var carpet := floor_material.get_shader_parameter("lake_plant_cover") as Texture2D
+ var color := carpet.get_image()
+ var region: Rect2 = expansion.LAKE_GROUND_COVER
+ var pixel_size := Vector2(color.get_size())
+ var planned: Dictionary = expansion.lake_ground_cover_placements()
+ var grounded := colonies.get_child_count()==planned.size()
+ var counts := {}
+ var painted := 0
+ var steep := 0
+ for sector: Vector2i in planned:
+  var plot := colonies.get_node("Slope_%d_%d"%[sector.x,sector.y])
+  var rendered := {}
+  for batch: MultiMeshInstance3D in plot.get_children():
+   var label := StringName(String(batch.name).get_slice("_",0))
+   rendered[label] = rendered.get(label,0)+batch.multimesh.instance_count
+  for species: StringName in planned[sector]:
+   var poses: Array = planned[sector][species]
+   grounded = grounded and rendered.get(species,0)==poses.size()
+   counts[species] = counts.get(species,0)+poses.size()
+   for pose: Transform3D in poses:
+    var base := pose.origin
+    var point := Vector2(base.x,base.z)
+    var bed: Transform3D = expansion.terrain_pose(point)
+    var gap := bed.origin.y-base.y
+    grounded = grounded and gap>=.008 and gap<=.073 and region.has_point(point)
+    grounded = grounded and expansion.trail_distance(point)>2.11
+    grounded = grounded and WoodlandWorld.WoodlandCreek.bank_distance(point)>1.61
+    grounded = grounded and not is_finite(pond.water_level_at(point.x,point.y))
+    if species==pond.Plants.DRY_SEDGE and bed.basis.y.y<.80:
+     steep += 1
+    var pixel := Vector2i((point-region.position)/region.size*pixel_size)
+    if region.has_point(point) and color.get_pixelv(pixel).r>.25:
+     painted += 1
+ var total: int = counts.values().reduce(func(sum: int, count: int) -> int: return sum+count,0)
+ check(grounded and colonies.get_child_count()>=9 and counts.size()==3 and total>=1500 and steep>=30
+  and colonies.find_children("*","CollisionObject3D",true,false).is_empty(),
+  "Sedges, ferns and blueberry colonies follow the lake slopes and leave the trail, creek and water clear")
+ var lake_pixel := Vector2i((expansion.LAKE_CENTER-region.position)/region.size*pixel_size)
+ check(painted>.95*total and color.get_pixelv(lake_pixel).r==0.0 and color.has_mipmaps(),
+  "The terrain mask darkens the soil under the live colonies and stays clear of the open lake")
 
 func check_grounded_woodland(pond: WoodlandWorld, expansion: Node3D) -> void:
  var roots := pond.get_node("ClearingTreeRoots")
@@ -1775,21 +2543,66 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  var headless := DisplayServer.get_name()=="headless"
  var all_cohorts := true
  var correctly_rooted := true
+ var wave_link := true
+ var current_link := true
+ var coontail_clearance := true
+ var emergent_bands := true
+ var marigold_forms := true
  for waterbody in beds.get_children():
+  var large: bool = waterbody.name==&"WoodlandLake"
+  var center: Vector2 = expansion.LAKE_CENTER if large else Vector2.ZERO
+  var world_center: Vector3 = expansion.to_global(Vector3(center.x,0.0,center.y))
+  var wave_origin := Vector2(world_center.x,world_center.z)
+  var wave_scale: float = expansion.LAKE_WAVE_SCALE if large else 1.0
+  var reflection: ReflectionProbe = pond.get_node("LakeReflection") if large else pond.pond_reflection
+  var coontail_lifts := Vector2(INF,-INF)
+  var emergent_depths := {}
   for species: StringName in Plants.AQUATIC_SPECIES:
-   var batch := waterbody.get_node_or_null(NodePath(species)) as MultiMeshInstance3D
-   if batch==null or batch.multimesh.instance_count<4:
+   var emergent := species in Plants.EMERGENT_SPECIES
+   var placements: Array[Transform3D] = plan[waterbody.name][species]
+   var variants := 3 if species in Plants.AQUATIC_VARIANTS else 1
+   var batches: Array[MultiMeshInstance3D] = []
+   var meshes := {}
+   var count := 0
+   for variant in variants:
+    var label := String(species) if variant==0 else "%s_%d" % [species,variant+1]
+    var batch := waterbody.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+    if batch==null:
+     continue
+    batches.append(batch)
+    var mesh := batch.multimesh.mesh
+    meshes[mesh] = true
+    count += batch.multimesh.instance_count
+    if species in Plants.SURFACE_STEM_DEPTHS or species==Plants.DUCKWEED:
+     var material := mesh.surface_get_material(0) as ShaderMaterial
+     wave_link = wave_link and material!=null and is_equal_approx(material.get_shader_parameter("water_wave_scale"),wave_scale)
+     wave_link = wave_link and material.get_shader_parameter("water_wave_origin")==wave_origin
+     wave_link = wave_link and (material.get_shader_parameter("free_floating")==true)==(species==Plants.DUCKWEED)
+     if species==Plants.WATER_MARIGOLD:
+      marigold_forms = marigold_forms and material.get_shader_parameter("underwater_current")==true
+      marigold_forms = marigold_forms and is_equal_approx(material.get_shader_parameter("submerged_stem_depth"),
+       Plants.WATER_MARIGOLD_STEM_DEPTH) and (batch.layers & reflection.cull_mask)!=0
+      marigold_forms = marigold_forms and batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+      marigold_forms = marigold_forms and water_marigold_form(mesh,variant)
+    elif species in Plants.SUBMERGED_HEIGHTS:
+     var material := mesh.surface_get_material(0) as ShaderMaterial
+     current_link = current_link and material!=null and material.get_shader_parameter("underwater_current")==true
+     current_link = current_link and (material.get_shader_parameter("loose_stems")==true)==(species==Plants.COONTAIL)
+    elif emergent:
+     var material := mesh.surface_get_material(0) as ShaderMaterial
+     emergent_bands = emergent_bands and material!=null and (batch.layers & reflection.cull_mask)!=0
+     emergent_bands = emergent_bands and batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+     emergent_bands = emergent_bands and (material.get_shader_parameter("parallel_veins")==true)==(species==Plants.WATER_PLANTAIN)
+   if meshes.size()!=variants or count!=placements.size() or count<4:
     all_cohorts = false
     continue
-   var placements: Array[Transform3D] = plan[waterbody.name][species]
-   all_cohorts = all_cohorts and batch.multimesh.instance_count==placements.size()
-   if species==Plants.DUCKWEED:
-    var material := batch.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
-    all_cohorts = all_cohorts and material!=null and material.albedo_texture==null
-   var mesh_bounds := batch.multimesh.mesh.get_aabb()
+   var depth_total := 0.0
    for index in placements.size():
+    var batch := batches[index%variants]
+    var mesh_bounds := batch.multimesh.mesh.get_aabb()
     # Godot's headless rendering backend does not retain MultiMesh transforms.
-    var planting := placements[index] if headless else batch.multimesh.get_instance_transform(index)
+    var slot := floori(float(index)/variants)
+    var planting := placements[index] if headless else batch.multimesh.get_instance_transform(slot)
     if not headless:
      correctly_rooted = correctly_rooted and planting.is_equal_approx(placements[index])
     var foot := planting.origin
@@ -1798,39 +2611,88 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
     var crown := foot.y+planting.basis.y.y*mesh_bounds.end.y
     var rooted := is_finite(level)
     var position := Vector2(foot.x,foot.z)
-    var plant_radius := float(Plants.SHORE_PLANT_RADII.get(species,0.0))*planting.basis.x.length()
-    if waterbody.name==&"SmallPond" and species not in Plants.SUBMERGED_HEIGHTS and species!=Plants.DUCKWEED:
+    var radius := Plants.DUCKWEED_PATCH_RADIUS if species==Plants.DUCKWEED else float(Plants.SHORE_PLANT_RADII.get(species,0.0))
+    var plant_radius := radius*planting.basis.x.length()
+    if not large and species not in Plants.SUBMERGED_HEIGHTS:
      var landing := Vector2(pond.lily_fly_pad.position.x,pond.lily_fly_pad.position.z)
      rooted = rooted and position.distance_to(landing)>=expansion.LILY_LANDING_CLEARANCE+plant_radius-.001
     if species==Plants.DUCKWEED:
      var below := foot.y+mesh_bounds.position.y
-     rooted = rooted and absf(foot.y-level)<.001 and below<level-.008 and crown>level+.013 and crown<level+.020
+     rooted = rooted and absf(foot.y-level)<.001 and below<level-.020 and crown>level+.009 and crown<level+.011
      for edge in 8:
-      var rim := Vector2(foot.x,foot.z)+Vector2.from_angle(edge*TAU/8)*Plants.DUCKWEED_PATCH_RADIUS*planting.basis.x.length()
-      rooted = rooted and is_finite(pond.water_level_at(rim.x,rim.y))
+      var rim := position+Vector2.from_angle(edge*TAU/8)*plant_radius
+      var bed_at_rim: Transform3D = expansion.terrain_pose(rim)
+      rooted = rooted and is_finite(pond.water_level_at(rim.x,rim.y)) and bed_at_rim.origin.y<level-.060
     elif species in Plants.SURFACE_STEM_DEPTHS:
      var stem_base := foot.y-planting.basis.y.y*float(Plants.SURFACE_STEM_DEPTHS[species])
      rooted = rooted and absf(foot.y-level)<.001 and absf(stem_base-floor_pose.origin.y)<.001
-     if species!=Plants.SPATTERDOCK:
-      rooted = rooted and crown>level+.013
-      for edge in 8:
-       var rim := position+Vector2.from_angle(edge*TAU/8)*plant_radius
-       var bed_at_rim: Transform3D = expansion.terrain_pose(rim)
-       rooted = rooted and is_finite(pond.water_level_at(rim.x,rim.y)) and bed_at_rim.origin.y<level-.030
+     rooted = rooted and crown>level+.013
+     if species==Plants.WATER_MARIGOLD and large:
+      marigold_forms = marigold_forms and expansion.trail_distance(position)>=2.15
+      marigold_forms = marigold_forms and WoodlandWorld.WoodlandCreek.bank_distance(position)>=1.45
+     for edge in 8:
+      var rim := position+Vector2.from_angle(edge*TAU/8)*plant_radius
+      var bed_at_rim: Transform3D = expansion.terrain_pose(rim)
+      rooted = rooted and is_finite(pond.water_level_at(rim.x,rim.y)) and bed_at_rim.origin.y<level-.030
     elif species in Plants.SUBMERGED_HEIGHTS:
-     var lift := Plants.COONTAIL_BED_CLEARANCE if species==Plants.COONTAIL else 0.0
-     rooted = rooted and absf(foot.y-floor_pose.origin.y-lift)<.001 and crown<level-.04
+     rooted = rooted and crown<level-.070
      if species==Plants.COONTAIL:
-      rooted = rooted and foot.y+mesh_bounds.position.y*planting.basis.y.y>floor_pose.origin.y+.08
+      var lift := foot.y-floor_pose.origin.y
+      coontail_lifts = Vector2(minf(coontail_lifts.x,lift),maxf(coontail_lifts.y,lift))
+      coontail_clearance = coontail_clearance and lift>=Plants.COONTAIL_BED_CLEARANCE-.001
+      var bottom := foot.y+mesh_bounds.position.y*planting.basis.y.y
+      for edge in 8:
+       var rim := position+Vector2.from_angle(edge*TAU/8)*Plants.COONTAIL_RADIUS*planting.basis.x.length()
+       var bed_at_rim: Transform3D = expansion.terrain_pose(rim)
+       coontail_clearance = coontail_clearance and bottom>bed_at_rim.origin.y+.052
+     else:
+      rooted = rooted and absf(foot.y-floor_pose.origin.y)<.001
     else:
      rooted = rooted and absf(foot.y-floor_pose.origin.y)<.001 and crown>level+.08
+     if emergent:
+      depth_total += level-floor_pose.origin.y
+      if large:
+       emergent_bands = emergent_bands and expansion.trail_distance(position)>=2.15
+       emergent_bands = emergent_bands and WoodlandWorld.WoodlandCreek.bank_distance(position)>=1.45
     if not rooted:
      print("AQUATIC_PLANT %s %s anchor=%.3f bed=%.3f crown=%.3f surface=%.3f" %
       [waterbody.name,species,foot.y,floor_pose.origin.y,crown,level])
     correctly_rooted = correctly_rooted and rooted
+   if emergent:
+    emergent_depths[species] = depth_total/placements.size()
+  coontail_clearance = coontail_clearance and coontail_lifts.y-coontail_lifts.x>.045
+  emergent_bands = emergent_bands and emergent_depths.size()==2
+  emergent_bands = emergent_bands and emergent_depths.get(Plants.BULRUSH,0.0)>emergent_depths.get(Plants.WATER_PLANTAIN,0.0)+.16
  check(beds.get_child_count()==2 and all_cohorts and beds.find_children("*","CollisionObject3D",true,false).is_empty(),
-  "Both ponds have ten kinds of nonblocking shoreline and aquatic plants")
+  "Both waters have every registered shoreline and aquatic plant without collision")
  check(correctly_rooted,"Aquatic plants sit at their habitat depths and leave the lily pad landing clear")
+ var pond_surface: MeshInstance3D = pond.get_node("PondSurface")
+ check(wave_link and pond_surface.mesh.surface_get_array_len(0)>1000,
+  "Floating leaves use each basin's wave origin and the pond surface has interior wave vertices")
+ check(current_link and coontail_clearance,
+  "Rooted water plants bend in the current and loose coontail stays above the bed across its full spread")
+ check(emergent_bands,
+  "Bulrush grows in deeper water than water-plantain and both stands reflect clear of the creek approach")
+ check(marigold_forms,
+  "Water-marigold has submerged leaf fans, aerial leaves and flower stages with current and wave motion")
+
+func water_marigold_form(mesh: Mesh, variant: int) -> bool:
+ var arrays := mesh.surface_get_arrays(0)
+ var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var leaf_uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+ var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+ var underwater_leaves := 0
+ var aerial_leaves := 0
+ var yellow_rays := false
+ for index in vertices.size():
+  var y := vertices[index].y
+  if leaf_uv[index].y>=0.0 and y<-.020:
+   underwater_leaves += 1
+  if leaf_uv[index].y>=0.0 and y>.025 and y<.154:
+   aerial_leaves += 1
+  var tone := colors[index]
+  yellow_rays = yellow_rays or (y>.16 and tone.r>.83 and tone.g>.67 and tone.b<.25)
+ return underwater_leaves>8*aerial_leaves and aerial_leaves>30 and yellow_rays==(variant==1)
 
 func check_riparian_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  const Plants = WoodlandWorld.Plants
@@ -2014,14 +2876,20 @@ func check_woodland_fauna(pond: WoodlandWorld) -> void:
  var head_at: float = land.woodpeckers[0].head.rotation.x
  var opossum_at: Vector3 = land.opossums[0].node.position
  var ant_at: Vector3 = small.ants[0].node.position
- var wing_at: float = small.butterflies[0].wings[0].rotation.z
  land._process(.16)
  small._process(.16)
+ var ants_move := ant_at.distance_to(small.ants[0].node.position)>.012
+ var monarch: Dictionary = small.butterflies[0]
+ small.seconds = lerpf(small.NECTAR_STOP,small.NECTAR_LEG,.5)-monarch.phase
+ small._process(0.0)
+ var wing_at: float = monarch.wings[0].rotation.z
+ var monarch_flaps := false
+ for sample in 4:
+  small._process(.03)
+  monarch_flaps = monarch_flaps or absf(wing_at-monarch.wings[0].rotation.z)>.02
  check(snake_at.distance_to(spine.get_bone_pose_position(7))>.012
   and opossum_at.distance_to(land.opossums[0].node.position)>.01
-  and absf(head_at-land.woodpeckers[0].head.rotation.x)>.04
-  and ant_at.distance_to(small.ants[0].node.position)>.012
-  and absf(wing_at-small.butterflies[0].wings[0].rotation.z)>.02,
+  and absf(head_at-land.woodpeckers[0].head.rotation.x)>.04 and ants_move and monarch_flaps,
   "The snake slithers, opossum walks, woodpecker pecks, ants march and monarch wings move")
  small.seconds = 6.1
  small._process(0.0)
@@ -2040,6 +2908,7 @@ func run(game):
  check(t.current_id=="home_woodland_pond","Starts at the home pond")
  await check_expanded_woodland(game)
  var pond: WoodlandWorld = game.woodland
+ var daylight := pond.environment.sky
  var ground: MeshInstance3D = pond.get_node("PondGround")
  var floor_material := ground.material_override as ShaderMaterial
  check(floor_material!=null and floor_material.get_shader_parameter("floor_regions") is Texture2D
@@ -2148,7 +3017,9 @@ func run(game):
   wildlife._update_squirrel()
   check_pond_reactions(game,wildlife)
   var cues=wildlife.get_children().filter(func(node):return node is AudioStreamPlayer3D)
-  check(cues.size()==3 and cues.all(func(cue):return cue.bus==game.POND_AMBIENCE_BUS and cue.stream.get_length()>2.0),
+  var chorus := game.woodland.frog_life.chorus as AudioStreamPlayer3D
+  check(cues.size()==3 and cues.all(func(cue):return cue.bus==game.POND_AMBIENCE_BUS and cue.stream.get_length()>1.0)
+   and chorus!=null and chorus.bus==game.POND_AMBIENCE_BUS and chorus.stream.get_length()>5.0,
    "Spatial bird, frog and cricket clips share the pond's underwater audio bus")
  check(t.catalog.filter(func(item):return item.get("distribution","")!="optional_download" and not t.unavailable(item).is_empty()).is_empty(),"Every bundled catalog entry is ready on Windows")
  check(ExplorerControls.BUTTONS[JOY_BUTTON_BACK]=="travel_random" and ExplorerControls.KEYS[KEY_T]=="travel_random","Back / Select and T request travel")
@@ -2247,6 +3118,7 @@ func run(game):
  check(is_instance_valid(game.woodland.vegetation) and game.woodland.vegetation.has_node("LowbushBlueberry"),
   "Returning home restores the native woodland understory")
  check(is_instance_valid(game.woodland.pond_reflection),"Returning home rebuilds the pond reflection")
+ check(game.woodland.environment.sky==daylight,"Returning home reuses the baked daylight sky")
  check(game.woodland.travel_bounds.size==Vector2(420,420) and is_instance_valid(game.woodland.lake_material)
   and game.woodland.has_node("GreatOak"),"Returning home restores the large lake and Great Oak")
  check(is_instance_valid(game.woodland.visitors) and game.woodland.visitors.striders.size()==13,
