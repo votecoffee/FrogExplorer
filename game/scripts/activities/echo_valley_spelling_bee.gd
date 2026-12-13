@@ -87,6 +87,7 @@ func show_menu() -> void:
   answers.clear()
   viewed_level = ""
   adaptive_round = false
+  _restore_adaptive_round()
  panel._begin_screen("spelling_bee", "", true)
  panel._label(panel.body, "Finish a round to adjust the next level, or choose a skill to practice.", 21)
  panel._label(panel.body, "Up to %d words. Type or use the controller alphabet. Review spellings at the end." % ROUND_SIZE)
@@ -227,6 +228,36 @@ func pause_round() -> void:
  draft = panel.dictation_input.entry.text
  show_menu()
 
+func _restore_adaptive_round() -> void:
+ var saved: Dictionary = panel.journal.spelling_bee_round
+ if saved.is_empty():
+  return
+ set_id = saved.level
+ adaptive_round = true
+ draft = ""
+ sentence_shown = true
+ for word: String in saved.words:
+  items.append(_bank().prompts[word])
+ for mark: Dictionary in saved.marks:
+  var answer := mark.duplicate()
+  answer.word = items[answers.size()][0]
+  answer.entered = ""
+  answers.append(answer)
+ var current_word: String = items[answers.size()][0]
+ letter_hint = "   ".join(Families.shuffled_letters(current_word)) if saved.hinted else ""
+
+func _checkpoint_adaptive_round() -> bool:
+ var saved := {}
+ if adaptive_round:
+  var words := items.map(func(row: Array) -> String: return row[0])
+  var marks := answers.map(func(answer: Dictionary) -> Dictionary:
+   return {"attempted":answer.attempted, "correct":answer.correct, "helped":answer.helped, "at":answer.at})
+  saved = {"level":set_id, "words":words, "marks":marks, "hinted":not letter_hint.is_empty()}
+ if panel.journal.spelling_bee_round == saved:
+  return false
+ panel.journal.spelling_bee_round = saved
+ return true
+
 func _show_word() -> void:
  var skill_round := not SETS.has(set_id)
  panel._begin_screen("bee_prompt", "Spelling Bee  /  " + _title(set_id))
@@ -244,17 +275,20 @@ func _show_word() -> void:
  var sentence: Label = panel._label(panel.body, str(item[1]).replace("{word}", "____"), 22)
  sentence.visible = sentence_shown
  panel._button(row, "Use in a sentence", _hear_sentence.bind(item, sentence))
+ var needs_save := _checkpoint_adaptive_round()
  if skill_round:
   if letter_hint.is_empty():
    panel._button(panel.body, "Show shuffled letters · practice only", _show_hint)
   else:
    panel._label(panel.body, letter_hint, 23, panel.MINT)
   if _in_review():
-   panel._record_course_print(sentence.text)
+   needs_save = panel.journal.course.record_exposure(sentence.text) or needs_save
   elif _bank().recent.is_empty() or _bank().recent.back() != item[0]:
    _bank().remember(item[0])
    panel.journal.course.record_exposure(sentence.text)
-   panel._save_progress()
+   needs_save = true
+ if needs_save:
+  panel._save_progress()
  panel.dictation_input = DictationInput.new()
  panel.dictation_input.submit_label = "Submit spelling"
  panel.dictation_input.allow_apostrophe = skill_round
@@ -289,7 +323,8 @@ func _answer(text: String) -> void:
  if panel.mode != "bee_prompt" or answers.size() >= items.size():
   return
  var expected: String = items[answers.size()][0]
- answers.append({"word":expected,"entered":text,"correct":text == expected,"helped":not letter_hint.is_empty(),"at":panel._now()})
+ answers.append({"word":expected,"entered":text,"attempted":not text.is_empty(),"correct":text == expected,
+  "helped":not letter_hint.is_empty(),"at":panel._now()})
  draft = ""
  letter_hint = ""
  sentence_shown = not SETS.has(set_id)
@@ -321,6 +356,7 @@ func _finish() -> void:
  if adaptive_round:
   adjustment = Bank.adaptive_result(set_id, answers)
   panel.journal.spelling_bee_level = adjustment.level
+  panel.journal.spelling_bee_round.clear()
  panel._begin_screen("bee_results", "Spelling Bee  /  Results")
  panel.back_button.text = "Spelling Bee"
  panel._label(panel.body, "%s · %d of %d correct" % [_title(set_id), score, items.size()], 28, panel.GOLD)
@@ -358,8 +394,10 @@ func _finish() -> void:
   if answer.correct:
    var mark := "Correct with letter hint" if answer.helped else "Correct"
    panel._label(panel.body, "%s · %s" % [answer.word, mark], 20, panel.MINT)
-  elif answer.entered.is_empty():
+  elif not answer.attempted:
    panel._label(panel.body, "%s · Skipped" % answer.word, 20)
+  elif answer.entered.is_empty():
+   panel._label(panel.body, "%s · Needs practice" % answer.word, 20)
   else:
    panel._label(panel.body, "%s · You entered %s" % [answer.word, answer.entered], 20)
   if set_id == RELATED:

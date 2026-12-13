@@ -10,6 +10,8 @@ The results show how many words were attempted and spelled without letter hints.
 
 Up to two words in the next adaptive round can revisit spelling patterns from **Review my words**. The bee picks a new example when the pattern belongs to the current level and a suitable word is available. Each round still covers all eight skills at that level. Use **Review my words** to retry the original spellings.
 
+**Resume round** restores an unfinished adaptive round when you return to the game or switch back to the same player slot. The game saves the word order, submitted results, and whether you used the current hint. Unsubmitted letters are kept for a pause during the same session. Starting a new round replaces the saved round. Finish the round to apply its score, review changes, and next difficulty.
+
 ## Choose a starting point
 
 The skill library contains **2,729 distinct spellings**. All 128 skills have 18 to 32 words, two sentences for each word and a teaching note. The age bands are suggestions for practice. Use a learner’s actual spelling samples to choose the starting point. For preschoolers, say the word, tap its sounds and help choose the letters. Stop after a word or two if useful.

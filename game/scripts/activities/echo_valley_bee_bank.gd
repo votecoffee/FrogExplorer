@@ -30,12 +30,41 @@ func adaptive_level(saved: String) -> String:
   return saved
  return STARTING_LEVEL if levels.has(STARTING_LEVEL) else ""
 
+func restore_adaptive_round(saved: Variant) -> Dictionary:
+ if not saved is Dictionary or saved.is_empty():
+  return {}
+ var level: Variant = saved.get("level")
+ var words: Variant = saved.get("words")
+ var marks: Variant = saved.get("marks")
+ var hinted: Variant = saved.get("hinted", false)
+ if not level is String or level not in ADAPTIVE_LEVELS or not words is Array or words.size() != ROUND_SIZE \
+   or not marks is Array or marks.size() >= ROUND_SIZE or not hinted is bool or not load_bank() or not levels.has(level):
+  return {}
+ var seen := {}
+ for word: Variant in words:
+  if not word is String or not by_word.has(word):
+   return {}
+  var skill: Dictionary = by_word[word]
+  if seen.has(skill.id) or skill not in levels[level].skills:
+   return {}
+  seen[skill.id] = true
+ var restored_marks: Array[Dictionary] = []
+ for mark: Variant in marks:
+  if not mark is Dictionary or not mark.get("correct") is bool or not mark.get("helped") is bool \
+    or not mark.get("attempted") is bool or (mark.correct and not mark.attempted):
+   return {}
+  var at: Variant = mark.get("at")
+  if not (at is float or at is int) or not is_finite(float(at)) or at < 0 or at > 253402300799 or at != int(at):
+   return {}
+  restored_marks.append({"correct":mark.correct, "helped":mark.helped, "attempted":mark.attempted, "at":int(at)})
+ return {"level":level, "words":words.duplicate(), "marks":restored_marks, "hinted":hinted}
+
 static func adaptive_result(level: String, answers: Array[Dictionary]) -> Dictionary:
  var rank := ADAPTIVE_LEVELS.find(level)
  var attempted := 0
  var independent := 0
  for answer in answers:
-  if answer.entered.is_empty():
+  if not answer.get("attempted", str(answer.get("entered", "")) != ""):
    continue
   attempted += 1
   if answer.correct and not answer.helped:

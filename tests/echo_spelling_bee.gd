@@ -344,6 +344,64 @@ func verify_pattern_menu(panel: Control, path: String) -> void:
  click(panel, "Change pattern")
  check(panel.mode == "bee_patterns" and find_button(panel, "Silent l") != null, "Changing pattern keeps the original level even after browsing")
 
+func verify_adaptive_resume(panel: Control, path: String) -> void:
+ var journal := Journal.new()
+ journal.load_from(path)
+ panel.journal = journal
+ panel.open_station("spelling_bee")
+ var bee = panel.spelling_bee
+ click(panel, "Start round · Long vowels and final e")
+ var words: Array = bee.items.map(func(item: Array) -> String: return item[0])
+ bee._answer(words[0])
+ bee._answer("incorrecttypedtextxyz")
+ click(panel, "Show shuffled letters")
+ panel.dictation_input.entry.text = "unfinishedtextxyz"
+ bee.pause_round()
+ var disk := FileAccess.get_file_as_string(path)
+ check(not disk.contains("incorrecttypedtextxyz") and not disk.contains("unfinishedtextxyz"),
+  "The adaptive checkpoint stores outcomes and omits typed spellings and drafts")
+ check(journal.bee_bank.review.is_empty(),
+  "Submitting early words keeps the review list open until the round finishes")
+ var reopened := Journal.new()
+ reopened.load_from(path)
+ var checkpoint: Dictionary = reopened.spelling_bee_round.duplicate(true)
+ check(checkpoint.get("words") == words and checkpoint.get("marks", []).size() == 2 and checkpoint.get("hinted") == true,
+  "Reloading keeps the exact eight prompts, the two submitted marks, and the current hint")
+ if checkpoint.is_empty():
+  return
+ var invalid := checkpoint.duplicate(true)
+ invalid.words[1] = invalid.words[0]
+ check(reopened.bee_bank.restore_adaptive_round(invalid).is_empty(), "Duplicate skill slots cannot resume from a damaged journal")
+ invalid = checkpoint.duplicate(true)
+ invalid.marks[0].at = "not a time"
+ check(reopened.bee_bank.restore_adaptive_round(invalid).is_empty(), "Invalid marks cannot resume from a damaged journal")
+ panel.journal = Journal.new()
+ panel.open_station("spelling_bee")
+ check(find_button(panel, "Resume round") == null, "A fresh player does not see another player's adaptive round")
+ panel.journal = reopened
+ panel.open_station("spelling_bee")
+ click(panel, "Resume round · Long vowels and final e")
+ check(bee.answers.size() == 2 and bee.items[2][0] == words[2] and not bee.letter_hint.is_empty() and
+  panel.dictation_input.entry.text.is_empty() and reopened.bee_bank.recent.size() == 3,
+  "Resuming restores word three, preserves the hint, and retains the recorded exposure count")
+ for i in range(2, 8):
+  bee._answer(words[i])
+ check(reopened.spelling_bee_level == "long" and reopened.spelling_bee_best.is_empty() and
+  adaptive_feedback(panel, "6 correct without hints · 8 attempted") and
+  adaptive_feedback(panel, words[1] + " · Needs practice"),
+  "A resumed round counts the hinted answer and the earlier miss correctly")
+ var finished := Journal.new()
+ finished.load_from(path)
+ check(finished.spelling_bee_round.is_empty() and finished.bee_bank.review == [words[1], words[2]],
+  "Finishing commits both retries and removes the saved round")
+ click(panel, "Next round · Long vowels and final e")
+ check(not reopened.spelling_bee_round.is_empty(), "The next adaptive round gets its own checkpoint")
+ bee.pause_round()
+ click(panel, "Choose a level or skill")
+ click(panel, "Vowel patterns")
+ finished.load_from(path)
+ check(finished.spelling_bee_round.is_empty(), "Starting a fixed round replaces the saved adaptive round")
+
 func run() -> void:
  var path := OS.get_environment("ECHO_VALLEY_TEST_SAVE")
  if path.is_empty() or FileAccess.file_exists(path) or "--test-session" not in OS.get_cmdline_user_args():
@@ -534,6 +592,11 @@ func run() -> void:
   return
  verify_adaptive_pattern_choice()
  verify_adaptive(panel, adaptive_path)
+ var resume_path := path + "-resume.json"
+ if FileAccess.file_exists(resume_path):
+  quit(2)
+  return
+ verify_adaptive_resume(panel, resume_path)
  var pattern_path := path + "-patterns.json"
  if FileAccess.file_exists(pattern_path):
   quit(2)

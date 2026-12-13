@@ -35,6 +35,7 @@ var sound_count_results: Array[Dictionary] = []
 var spelling_check_results: Array[Dictionary] = []
 var spelling_bee_best: Dictionary = {}
 var spelling_bee_level := ""
+var spelling_bee_round: Dictionary = {}
 var bee_bank := Bee.Bank.new(REVIEW_DAYS)
 var lookout_celebrated := false
 var previous_placement_results: Dictionary = {}
@@ -54,6 +55,7 @@ func load_from(save_path: String) -> void:
  course.restore(null)
  spelling_bee_best.clear()
  spelling_bee_level = ""
+ spelling_bee_round.clear()
  bee_bank.restore(null)
  bee_bank.restore_review(null, Bee.SETS)
  lookout_celebrated = false
@@ -79,6 +81,7 @@ func load_from(save_path: String) -> void:
  var saved_level: Variant = data.get("spelling_bee_level")
  if saved_level is String and saved_level in Bee.Bank.ADAPTIVE_LEVELS:
   spelling_bee_level = saved_level
+ spelling_bee_round = bee_bank.restore_adaptive_round(data.get("spelling_bee_round"))
  var saved_bee: Variant = data.get("spelling_bee_best")
  if saved_bee is Dictionary:
   for id: String in saved_bee:
@@ -142,6 +145,7 @@ func save() -> Error:
   "spelling_check_results":spelling_check_results,
   "spelling_bee_best":spelling_bee_best,
   "spelling_bee_level":spelling_bee_level,
+  "spelling_bee_round":spelling_bee_round,
   "spelling_bee_recent":bee_bank.recent,
   "spelling_bee_review":bee_bank.review,
   "spelling_bee_followups":bee_bank.followups,
