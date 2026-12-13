@@ -62,7 +62,7 @@ In the caller’s sheet, select **Mix two patterns** under **Practice**. Read th
 
 #### Find a comparison card
 
-The numbers below follow the order of the printed cards. In the game, open the named level and choose the comparison by its title. Ask the question after spelling so it does not cue the answer.
+The numbers below follow the order of the printed cards. In the game, open the named level and choose the comparison by its title. The sentence practice heading gives the card number and letter. Ask the question after spelling so it does not cue the answer.
 
 | Cards | Level | A question to try |
 | --- | --- | --- |
@@ -82,6 +82,20 @@ The numbers below follow the order of the printed cards. In the game, open the n
 | 125–132 | Sound and spelling pairs | If *pins* and *pens* sound alike to you, what could the sentence tell you? |
 | 133–141 | Word pairs with endings | What is the base of *tidier* and *tidiest*? Where did the **y** go? |
 | 142–150 | Academic word pairs | How do the spelling and job of *specific* change in *specifically*? |
+
+### Sentence practice
+
+Choose **Sentence practice · two blanks** from a level or after a mixed comparison. Each comparison has two sentences. Try A today and B on a later visit. The 300 sentences use 600 different spellings from the existing library, one word from each group in every sentence. They cover all 16 levels, 128 skills and 222 groups.
+
+1. Pick **Read and cover** to study both spellings. Choose **Cover and spell** when ready. For **Helper dictation**, keep the matching card facing the helper. Read the sentence twice, then ask for the missing words in order. A frame can fit more than one word, so give the complete sentence first.
+2. In the game, type the first word or press **X** for the controller alphabet. Choose **Next word**, then **Check both** after the second word. Use **Skip word** when needed. In the browser, fill both boxes and leave a box empty to skip. **Study and restart** discards the attempt and shows the sentence.
+3. Check the feedback for each spelling after both attempts. Apostrophes count. Discuss capitals and sentence punctuation separately. Cover the example and invite a different sentence using both words. A beginning writer can say the sentence while a helper writes or tackle just one spelling on paper.
+
+On card **087 · One owner or several**, read “One pilot’s badge lay beside both pilots’ maps.” Ask who owns the badge and how many pilots own the maps. Have the learner write *pilot* and *pilots* before adding the apostrophes. Sentence B puts the plural owner first. Afterward, ask for a new example with an object shared by two people.
+
+**For a helper.** Use the [card index](#find-a-comparison-card) above. The two printable sets use the same numbers. The first three rounds on each printed comparison card leave its four sentence words unused as targets. Try the sentences before round four, which can reuse them. Other cards, the game and the offline caller draw independently. Note earlier exposure, shared writing and any clues. The two forms give practice with different words and can differ in difficulty.
+
+**For offline use.** Open **Sentence practice** on the caller’s sheet, select a level, comparison and sentence, then hand the screen to the learner. **Back to caller** restores the current word list and review marks. Sentence attempts stay on screen only. In the game, the usual course exposure record includes text shown to the learner. Sentence practice leaves the paused adaptive round, word rotation, review dates, best scores and placement unchanged.
 
 ### Practice the exact word
 
@@ -158,7 +172,9 @@ Check **Review** beside a word and open **Review words** below the list. Before 
 
 Each level’s `contrasts` entries have a title, two library `anchors`, a `model` sentence and an `explain` prompt. Each anchor identifies its entire practice group. Each must occur as a word in the model, including any apostrophe. Select two library words independently from each side using the shared rotation and shuffle the four together. Show the group names, scores, model and explanation after submission. Short comparisons reuse the in-session pattern round and add no player fields.
 
-The validator checks every possible target against both versions of every sentence in the two groups. It rejects another target printed as a full word in a clue, even if a particular draw would avoid that pair. This check does not cover related forms, homophones or a word embedded inside another. Review these separately. Keep the 336 individual word pairs used for corrections distinct from the 150 comparisons between groups.
+The validator checks every possible target against both versions of every single-word clue in the two groups. It rejects another target printed as a full word in a clue, even if a particular draw would avoid that pair. This check does not cover related forms, homophones or a word embedded inside another. Review these separately. Keep the 336 individual word pairs used for corrections distinct from the 150 comparisons between groups.
+
+Each comparison also needs two complete lines under `sentences`. Mark one target from each group in reading order, as in `The [ant] [hid] in a cup.` Keep case and apostrophes inside the brackets and final sentence punctuation outside. Exclude both model anchors, any previously marked sentence target and any unmarked member of the two groups in the frame. The [game activity](../../game/scripts/activities/echo_valley_bee_sentences.gd) and offline sheet share these lines. Keep comparison order stable so the two printed sets and browser agree. Generate both sets together when editing content.
 
 The bank’s `review_sentences` map uses the exact lower-case spelling as its key. Sentence A comes from the library when a word belongs to both sets, or the recorded set for a quick-only word. Zero-based steps 0, 2 and 4 use sentence B. Steps 1 and 3 use A. Resolve each row separately when assembling a due round. Use the selected sentence for the blank, read-aloud and correction. A missing alternate falls back to A in the game. The validator rejects missing, extra or repeated alternate sentences, visible answers and reserved comparison roots. No save migration is required.
 
@@ -173,7 +189,7 @@ For **Try related words**, keep current review answers, their comparison partner
 
 ```powershell
 python -B -X utf8 scripts/echo_spelling_bee.py --html "$env:TEMP\Echo-Valley-Spelling-Bee.html"
-python -B -X utf8 scripts/echo_spelling_bee.py --cards "$env:TEMP\Echo-Valley-Comparisons.txt"
+python -B -X utf8 scripts/echo_spelling_bee.py --html "$env:TEMP\Echo-Valley-Sentences.html" --start-sentences --cards "$env:TEMP\Echo-Valley-Comparisons.txt" --sentences "$env:TEMP\Echo-Valley-Sentence-Cards.txt"
 python -B -X utf8 -m unittest discover -s tests -p test_echo_spelling_bee.py
 ```
 

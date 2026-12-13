@@ -665,7 +665,10 @@ For a shorter round, select **Choose a pattern · four words**.
 Choose **Mix two patterns** to practice two examples of each in mixed
 order. The results show the two groups and a sentence using both.
 Short rounds keep your adaptive level and best scores unchanged.
-Replay with **F6 / Y**, type and press **Enter**, or use **X** to open the
+Choose [Sentence practice](docs/echo-valley/spelling-bee.md#sentence-practice)
+to spell two missing words together. Read and cover the sentence or have
+a helper read it. Each comparison has a second sentence for another day.
+In word rounds, replay with **F6 / Y**, type and press **Enter**, or use **X** to open the
 controller alphabet. The library shows a sentence with a blank and uses
 the device’s English voice when available. **Show shuffled letters** allows
 silent practice and leaves personal bests unchanged. Review spellings at

@@ -65,9 +65,22 @@ def quick_rows():
     return re.findall(r'\["([^"]+)","([^"]+)"\]', text)
 
 
+def sentence_parts(line):
+    """Preserve capital letters in the two marked words and keep punctuation outside."""
+    parts = re.split(r"\[([A-Za-z]+(?:'[A-Za-z]*)?)\]", line)
+    require(len(parts) == 5 and line.endswith((".", "?", "!")) and line == line.strip()
+            and not re.search(r"[\[\]{}_\n\r]", "".join(parts[::2]))
+            and not re.search(r"[A-Za-z']\[|\][A-Za-z']|\]\[", line)
+            and not any(root in line.lower() for root in families.RESERVED),
+            "Invalid two-word sentence " + line)
+    return parts
+
+
 def validate_contrasts(levels, alternatives):
     """Check both versions of every possible four-word comparison."""
     models = set()
+    sentence_words = set()
+    sentences = set()
     for level in levels:
         prompts = {w: c for s in level["skills"] for w, c in s["items"]}
         groups = {}
@@ -98,12 +111,27 @@ def validate_contrasts(levels, alternatives):
             models.add(model)
             pool = frozenset.union(*sides)
             covered.update(pool)
+            lines = item.get("sentences")
+            require(isinstance(lines, list) and len(lines) == 2 and all(isinstance(s, str) for s in lines),
+                    "Need two sentences in " + title)
+            for line in lines:
+                parts = sentence_parts(line)
+                targets = {w.lower() for w in parts[1::2]}
+                require(len(targets) == 2 and all(len(side & targets) == 1 for side in sides)
+                        and targets.isdisjoint(anchors), "Wrong sentence targets in " + title)
+                require(targets.isdisjoint(sentence_words), "Repeated sentence target in " + title)
+                context = " ".join(parts[::2]).lower()
+                require(pool.isdisjoint(re.findall(r"[a-z]+(?:'[a-z]*)?", context)),
+                        "Visible comparison word in " + title)
+                sentences.add("".join(parts))
+                sentence_words.update(targets)
             for word in pool:
                 for clue in (prompts[word], alternatives[word]):
                     text = clue.replace("{word}", " ").lower()
                     shown = pool.intersection(re.findall(r"[a-z]+(?:'[a-z]*)?", text))
                     require(not shown, f"Contrast clue for {word} shows another target {sorted(shown)}")
         require(covered == prompts.keys(), "Missing pattern comparison in " + level["id"])
+    require(sentences.isdisjoint(models), "Reused comparison model")
     return len(models)
 
 
@@ -212,10 +240,11 @@ def validate(bank):
         check_row(word, sentence, "spaced review")
         require(sentence not in prompts, "Repeated review clue for " + word)
         prompts.add(sentence)
+    contrasts = validate_contrasts(bank["levels"], alternatives)
     return {"levels": levels, "skills": skills, "library": len(targets), "recorded": len(recorded),
             "combined": len(targets | recorded), "lessons": len(links), "protected": len(blocked),
             "pairs": pairs, "review_sentences": len(alternatives), "patterns": pattern_count,
-            "contrasts": validate_contrasts(bank["levels"], alternatives)}
+            "contrasts": contrasts, "sentence_practice": contrasts * 2, "sentence_targets": contrasts * 4}
 
 
 def comparison_cards(bank):
@@ -225,10 +254,14 @@ def comparison_cards(bank):
         groups = {w: group for s in level["skills"] for group in s["patterns"] for w in group["words"]}
         for entry in level["contrasts"]:
             rng = random.Random(" ".join(entry["anchors"]))
+            held = {w.lower() for line in entry["sentences"] for w in sentence_parts(line)[1::2]}
             sides = []
             for anchor in entry["anchors"]:
                 pool = [w for w in groups[anchor]["words"] if w != anchor and w in prompts]
-                sides.append([anchor, *rng.sample(pool, 7)])
+                # Keep the four sentence targets out of at least the first three printed rounds.
+                rng.shuffle(pool)
+                pool.sort(key=held.__contains__)
+                sides.append([anchor, *pool[:7]])
             rounds = []
             for i in range(4):
                 context = prompts if i % 2 == 0 else bank["review_sentences"]
@@ -248,6 +281,7 @@ def build_cards(bank, destination):
              "Say each word, read its sentence and repeat the word. A helper may write for a young learner.",
              "Mark I for independent, H for helped or R for revisit. Note a skip separately.",
              "After the round, use the key to count independent spellings for each group.",
+             "For sentence practice use the matching card number before round four, which can reuse its words.",
              "Read the model together, cover it and invite a new sentence using both patterns.",
              "Use the same words only for practice. Choose independent material for placement.", "",
              "CONTENTS"]
@@ -271,7 +305,36 @@ def build_cards(bank, destination):
     destination.write_bytes(("\n".join(index + pages) + "\n").encode("utf-8"))
 
 
-def build_html(bank, destination):
+def build_sentences(bank, destination):
+    report = validate(bank)
+    require(destination.suffix.lower() == ".txt", "Choose a text file for sentence cards")
+    lines = ["ECHO VALLEY   /   SENTENCE PRACTICE", "",
+             f"{report['contrasts']} cards   ·   {report['sentence_practice']} sentences   ·   Caller’s copy", "",
+             "Find the number on the matching comparison card. Try A now and B on a later visit.",
+             "Keep this page facing you. Say the whole sentence, pause and repeat it naturally.",
+             "Ask for the whole sentence on paper, or read the frame aloud and ask for the two spellings.",
+             "For a beginning learner, write together or stop after one word. Record help separately.",
+             "If the learner reads the sentence first, mark Read and cover instead of Dictation.",
+             "Check each spelling separately. Discuss meaning, capitalization and punctuation afterward.",
+             "The first three printed rounds on the matching card leave these four words for later.",
+             "Other practice may have shown them. Keep these results separate from placement."]
+    for number, (level, entry, labels, _) in enumerate(comparison_cards(bank), 1):
+        lines.extend(["", "═" * 78, f"{number:03d}   {entry['title']}", level["title"] + "   ·   " + level["band"]])
+        sides = {w: labels[i] for i, a in enumerate(entry["anchors"]) for s in level["skills"]
+                 for g in s["patterns"] if a in g["words"] for w in g["words"]}
+        for letter, line in zip("AB", entry["sentences"]):
+            parts = sentence_parts(line)
+            lines.extend(["", f"Sentence {letter}   Date __________    [ ] Dictation   [ ] Read and cover   [ ] Together",
+                          "".join(parts), "Frame    " + "____".join(parts[::2])])
+            for i, word in enumerate(parts[1::2], 1):
+                lines.append(f" {i}   {word}   ·   {sides[word.lower()]}   [ ] Correct   [ ] Helped   [ ] Revisit")
+        lines.extend(["", "Compare after both attempts    " + entry["model"], entry["explain"],
+                      "Invite a new sentence with one word from each group. Note any support.",
+                      "Notes    __________________________________________________________________"])
+    destination.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+
+
+def build_html(bank, destination, *, start_sentences=False):
     validate(bank)
     html = TEMPLATE.read_text(encoding="utf-8")
     require(destination.suffix.lower() == ".html" and destination.resolve() != TEMPLATE.resolve()
@@ -280,18 +343,29 @@ def build_html(bank, destination):
     data = json.dumps(bank["levels"], ensure_ascii=False).replace("<", "\\u003c")
     review = json.dumps(bank["review_sentences"], ensure_ascii=False).replace("<", "\\u003c")
     page = html.replace("/*BANK*/null", data).replace("/*REVIEW*/null", review)
+    if start_sentences:
+        require(page.count('data-start="caller"') == 1, "Missing caller start screen")
+        page = page.replace('data-start="caller"', 'data-start="sentences"')
     destination.write_bytes(page.encode("utf-8"))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--html", type=Path, help="Build a standalone caller's sheet")
+    parser.add_argument("--start-sentences", action="store_true", help="Open the HTML in sentence practice")
     parser.add_argument("--cards", type=Path, help="Build four printable rounds per comparison (.txt)")
+    parser.add_argument("--sentences", type=Path, help="Build paired sentence practice cards (.txt)")
     args = parser.parse_args()
+    if args.start_sentences and not args.html:
+        parser.error("--start-sentences requires --html")
+    if args.cards and args.sentences and args.cards.resolve() == args.sentences.resolve():
+        parser.error("Choose different files for comparisons and sentences")
     bank = read_json(BANK)
     report = validate(bank)
     print({k: (len(v) if isinstance(v, dict) else v) for k, v in report.items()})
     if args.html:
-        build_html(bank, args.html)
+        build_html(bank, args.html, start_sentences=args.start_sentences)
     if args.cards:
         build_cards(bank, args.cards)
+    if args.sentences:
+        build_sentences(bank, args.sentences)

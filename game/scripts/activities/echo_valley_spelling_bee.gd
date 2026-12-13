@@ -2,6 +2,7 @@ extends RefCounted
 
 const DictationInput = preload("res://scripts/activities/echo_valley_dictation_input.gd")
 const Bank = preload("res://scripts/activities/echo_valley_bee_bank.gd")
+const Sentences = preload("res://scripts/activities/echo_valley_bee_sentences.gd")
 const Families = preload("res://scripts/activities/echo_valley_word_families.gd")
 const ROUND_SIZE := Bank.ROUND_SIZE
 const REVIEW := "my-review"
@@ -56,6 +57,7 @@ var letter_hint := ""
 var viewed_level := ""
 var pattern_level := ""
 var active_contrast := {}
+var sentences := Sentences.new()
 var adaptive_round := false
 
 func _bank() -> Bank:
@@ -88,6 +90,7 @@ func show_menu() -> void:
   answers.clear()
   viewed_level = ""
   active_contrast = {}
+  sentences = Sentences.new()
   adaptive_round = false
   _restore_adaptive_round()
  panel._begin_screen("spelling_bee", "", true)
@@ -171,6 +174,7 @@ func _show_skills(id: String) -> void:
   selected = patterns
  if not level.get("contrasts", []).is_empty():
   var mixed: Button = panel._button(panel.body, "Mix two patterns · four words", _show_contrasts)
+  panel._button(panel.body, "Sentence practice · two blanks", _show_contrasts.bind(true))
   if set_id == PATTERN and not active_contrast.is_empty():
    selected = mixed
  if id in Bank.ADAPTIVE_LEVELS:
@@ -201,15 +205,20 @@ func _start_pattern(group: Dictionary) -> void:
  active_contrast = {}
  _start(PATTERN, _bank().draw_pattern(group))
 
-func _show_contrasts() -> void:
+func _show_contrasts(for_sentences := false) -> void:
  var level: Dictionary = _bank().levels[viewed_level]
- panel._begin_screen("bee_patterns", "Spelling Bee  /  Mix two patterns")
+ var title := "Sentence practice" if for_sentences else "Mix two patterns"
+ panel._begin_screen("bee_patterns", "Spelling Bee  /  " + title)
  panel.back_button.text = "Choose a skill"
- panel._label(panel.body, "Spell four words in mixed order. Compare the patterns after the last word. Your level and best scores stay the same.")
+ if for_sentences:
+  panel._label(panel.body, "Choose a comparison. Try sentence A now and sentence B on another visit.")
+ else:
+  panel._label(panel.body, "Spell four words in mixed order. Compare the patterns after the last word. Your level and best scores stay the same.")
  var selected: Button
  for entry: Dictionary in level.contrasts:
-  var button: Button = panel._button(panel.body, entry.title, _start_contrast.bind(entry))
-  if selected == null or entry == active_contrast:
+  var action := sentences.open.bind(panel, entry) if for_sentences else _start_contrast.bind(entry)
+  var button: Button = panel._button(panel.body, entry.title, action)
+  if selected == null or entry == (sentences.entry if for_sentences else active_contrast):
    selected = button
  selected.grab_focus()
 
@@ -247,6 +256,7 @@ func _pattern_actions(row: HBoxContainer) -> void:
  if not active_contrast.is_empty():
   panel._button(row, "Next four words", _start_contrast.bind(active_contrast)).grab_focus()
   panel._button(row, "Change comparison", _show_contrasts)
+  panel._button(panel.body, "Sentence practice · two blanks", sentences.open.bind(panel, active_contrast))
   for anchor: String in active_contrast.anchors:
    var group: Dictionary = _bank().patterns[anchor]
    panel._button(panel.body, "Practice only · " + group.title, _start_pattern.bind(group))

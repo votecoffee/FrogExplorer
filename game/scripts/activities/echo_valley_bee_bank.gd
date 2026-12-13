@@ -150,6 +150,8 @@ func load_bank() -> bool:
  var rows := {}
  var pairs := {}
  var related := {}
+ var card_number := 0
+ var sentence_targets := {}
  for level: Variant in data.levels:
   if not level is Dictionary or not level.get("id") is String or not level.get("title") is String or not level.get("band") is String:
    return false
@@ -198,6 +200,23 @@ func load_bank() -> bool:
      return false
    if related[entry.anchors[0]] == related[entry.anchors[1]]:
     return false
+   if not entry.get("sentences") is Array or entry.sentences.size() != 2:
+    return false
+   card_number += 1
+   entry.card_number = card_number
+   for line: Variant in entry.sentences:
+    if not line is String or line.count("[") != 2 or line.count("]") != 2:
+     return false
+    var parts: PackedStringArray = line.replace("]", "[").split("[")
+    if line != "%s[%s]%s[%s]%s" % [parts[0], parts[1], parts[2], parts[3], parts[4]]:
+     return false
+    var sides := [related[entry.anchors[0]], related[entry.anchors[1]]]
+    for i in [1, 3]:
+     var word := parts[i].to_lower()
+     if not words.has(word) or word in entry.anchors or sentence_targets.has(word) or related.get(word) not in sides:
+      return false
+     sides.erase(related[word])
+     sentence_targets[word] = true
  levels = groups
  skills = topics
  by_word = words

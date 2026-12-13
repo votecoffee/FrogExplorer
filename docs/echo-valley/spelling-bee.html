@@ -6,6 +6,7 @@
 <title>Echo Valley · Spelling Bee</title>
 <style>
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:#f5f5eb;color:#193b34;font:16px/1.45 system-ui,sans-serif}
 header{background:#11483d;color:#fff}
 .bar,main{max-width:1030px;margin:auto;padding:20px 30px}
@@ -60,6 +61,22 @@ button:disabled{opacity:.6;cursor:default}
 @media print{.flag{display:none}li:has(input:checked){background:white}}
 @media(max-width:760px){.controls{display:grid;grid-template-columns:1fr;margin-top:15px}.bar,main{padding:14px 16px}.bar{flex-wrap:wrap;gap:6px}li{grid-template-columns:30px 1fr;gap:6px 10px;padding:13px}li div{grid-column:2}.row{padding:14px;flex-wrap:wrap;gap:3px}.actions{gap:8px}button{font-size:.93rem}#stats{font-size:.78rem}}
 @media print{body{background:white;font-size:11pt;color:#000}main{padding:0}header,.controls,.actions,.note,details,.intro{display:none}h1{font-size:18pt}.row{padding:8px}.sheet{overflow:visible;border:none}li{grid-template-columns:28px 29% 1fr;gap:10px;padding:9px 2px}strong{font-size:12pt}mark{font-weight:bold}li:before{color:black}}
+.heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#sentenceBox{padding:clamp(18px,4vw,40px)}
+#sentenceBox .actions{margin-bottom:0}
+#sentenceBox h3{margin:0 0 8px;font-size:1.24rem}
+#sentenceBox .line{font-size:clamp(1.38rem,3.2vw,2.05rem);font-weight:630;color:#173e34;line-height:1.5;overflow-wrap:anywhere;margin:12px 0 22px}
+#sentenceBox mark{padding:1px 4px}
+.blank{display:inline-block;min-width:4.5em;border-bottom:2px solid #126351;background:#eef6ed;font-size:.75em;text-align:center;color:#32614e;border-radius:6px 6px 0 0;padding:4px}
+.sentenceFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.sentenceFields input{display:block;font:inherit;font-weight:500;font-size:1.15rem;color:inherit;background:#fcfdf9;width:100%;padding:13px;border:1px solid #80a698;border-radius:9px;margin-top:6px}
+.sentenceFields input:focus{outline:3px solid #cc8100;outline-offset:2px}
+.sentenceFields div{padding:16px;background:#eef6ed;border-radius:9px;overflow-wrap:anywhere}
+.sentenceFields .retry{background:#fff1d7}
+.sentenceFields p{margin:4px 0 0}
+#sentenceControls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 95px}
+@media(max-width:760px){#sentenceControls,.sentenceFields{grid-template-columns:minmax(0,1fr)}}
+@media print{.heading button{display:none}}
 </style>
 </head>
 <body>
@@ -70,8 +87,20 @@ button:disabled{opacity:.6;cursor:default}
 <path d="M17 18Q12 30 18 40M29 15Q24 28 30 43" stroke="#42341c" stroke-width="6" fill="none"/>
 <circle cx="43" cy="25" r="2.6" fill="#342b18"/><path d="M42 33q5 5 9-1" stroke="#342b18" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
 Echo Valley</div><span id="stats"></span></div></header>
-<main>
-<h1>Spelling Bee</h1>
+<main data-start="caller">
+<div class="heading"><h1>Spelling Bee</h1><button id="openSentences">Sentence practice</button></div>
+<section id="sentencePage" hidden>
+<div class="controls" id="sentenceControls">
+<label>Level<select id="sentenceLevel"></select></label>
+<label>Comparison<select id="sentencePair"></select></label>
+<label>Sentence<select id="sentenceForm"><option>A</option><option>B</option></select></label>
+</div>
+<div class="sheet">
+<div class="row"><h2 id="sentenceTitle">Sentence practice</h2><span class="tag" id="sentenceNumber"></span></div>
+<div id="sentenceBox"></div>
+</div>
+<p class="note">Try one sentence now and the other on a later visit. Your answers stay on this screen. They do not change the caller’s list or the game.</p>
+</section>
 <div id="round">
 <p class="intro">Caller’s sheet · Keep the answers facing you. Say the word, read its sentence, then repeat the word.</p>
 <div class="controls">
@@ -182,6 +211,7 @@ function reviewStatus(){
  el("review").textContent=reviewing?"Back without saving":"Review words · "+review.size;
 }
 el("planButton").onclick=()=>{
+ el("openSentences").hidden=true;
  const entries=el("entries");
  entries.replaceChildren();
  const blocked=new Set(review.keys()),covered=new Set();
@@ -221,6 +251,7 @@ el("planButton").onclick=()=>{
  el("round").hidden=true;el("plan").hidden=false;el("back").focus();
 };
 el("back").onclick=()=>{
+ el("openSentences").hidden=false;
  el("plan").hidden=true;el("round").hidden=false;el("entries").replaceChildren();el("planButton").focus();
 };
 el("printPlan").onclick=()=>window.print();
@@ -318,7 +349,122 @@ el("review").onclick=()=>{reviewing=!reviewing;render();el("title").scrollIntoVi
 el("all").onclick=()=>{full=!full;render()};
 el("print").onclick=()=>window.print();
 el("reset").onclick=()=>{recent.clear();review.clear();serial=0;el("second").checked=false;start()};
+// The learner sees the complete sentence only during study or after submitting both blanks.
+const sentenceLevel=el("sentenceLevel"),sentencePair=el("sentencePair"),sentenceForm=el("sentenceForm");
+const box=el("sentenceBox");
+sentenceLevel.replaceChildren(...levels.map(l=>new Option(l.title+" · "+l.band,l.id)));
+function sentenceEntry(){return levels[sentenceLevel.selectedIndex].contrasts[sentencePair.selectedIndex]}
+function sentenceParts(){return sentenceEntry().sentences[sentenceForm.selectedIndex].split(/[\[\]]/)}
+function sentenceScreen(title,choose=false){
+ el("sentenceControls").hidden=!choose;
+ el("sentenceTitle").textContent=title;
+ const earlier=levels.slice(0,sentenceLevel.selectedIndex).reduce((n,l)=>n+l.contrasts.length,0);
+ const number=String(earlier+sentencePair.selectedIndex+1).padStart(3,"0");
+ el("sentenceNumber").textContent="Card "+number+" · Sentence "+sentenceForm.value;
+ box.replaceChildren();
+}
+function actions(parent=box){
+ const row=node("div","");row.className="actions";parent.append(row);return row;
+}
+function action(row,id,text,fn,primary=false){
+ const b=node("button",text);b.id=id;b.type="button";b.onclick=fn;
+ if(primary)b.className="primary";
+ row.append(b);return b;
+}
+function sentenceLine(parts,masked){
+ const line=node("p","");line.className="line";
+ for(let i=0;i<5;i++){
+  if(i%2===0)line.append(parts[i]);
+  else if(masked){
+   const blank=node("span","Word "+((i+1)/2));blank.className="blank";line.append(blank);
+  }else line.append(node("mark",parts[i]));
+ }
+ box.append(line);
+}
+function sentenceMenu(){
+ sentenceScreen("Sentence practice",true);
+ box.append(node("h3","Spell two missing words"),node("p","Read the sentence first, then cover it and spell both words from memory. If someone can read the sentence to you from the matching card, choose helper dictation."));
+ const row=actions();
+ action(row,"study","Read and cover",studySentence,true);
+ action(row,"dictate","Helper dictation",()=>writeSentence(false));
+}
+function chooseAgain(){sentenceMenu();sentencePair.focus()}
+function studySentence(){
+ sentenceScreen("Read the sentence");
+ sentenceLine(sentenceParts(),false);
+ box.append(node("p","Notice the two highlighted words in order. When you’re ready, cover the sentence."));
+ const row=actions();
+ action(row,"cover","Cover and spell",()=>writeSentence(true),true).focus();
+ action(row,"otherPair","Choose a comparison",chooseAgain);
+}
+function writeSentence(studied){
+ const parts=sentenceParts();
+ const mode=studied?"Read and cover":"Helper dictation";
+ sentenceScreen(mode);
+ sentenceLine(parts,true);
+ const form=document.createElement("form"),fields=node("div","");
+ fields.className="sentenceFields";
+ const inputs=[1,2].map(n=>{
+  const label=node("label","Word "+n),input=document.createElement("input");
+  input.id="word"+n;input.maxLength=24;input.autocomplete="off";input.spellcheck=false;
+  input.setAttribute("autocorrect","off");input.setAttribute("autocapitalize","off");
+  label.append(input);fields.append(label);return input;
+ });
+ form.append(fields,node("p","Leave a word blank to skip it. Check both words together."));
+ const row=actions(form);
+ const submit=node("button","Check both");submit.className="primary";submit.type="submit";row.append(submit);
+ action(row,"readAgain","Study and restart",studySentence);
+ action(row,"cancelSentence","Choose a comparison",chooseAgain);
+ inputs[0].onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();inputs[1].focus()}};
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const attempts=inputs.map(input=>input.value.trim().toLowerCase().replace(/[‘’]/g,"'"));
+  const targets=[parts[1].toLowerCase(),parts[3].toLowerCase()];
+  const correct=targets.map((word,i)=>word===attempts[i]);
+  sentenceScreen(mode+" · "+correct.filter(Boolean).length+" of 2 correct");
+  sentenceLine(parts,false);
+  const results=node("div","");results.className="sentenceFields";
+  targets.forEach((word,i)=>{
+   const item=node("div","");
+   if(!correct[i])item.className="retry";
+   const mark=correct[i]?"Correct":attempts[i]?"You wrote "+attempts[i]:"Skipped";
+   item.append(node("strong",word),node("p",mark),node("p",patterns.get(word).title));
+   results.append(item);
+  });
+  box.append(results,node("p","Cover the example. Say or write a new sentence with both words."));
+  const buttons=actions();
+  const next=sentenceForm.selectedIndex===0?"B":"A";
+  action(buttons,"switchSentence","Try sentence "+next,()=>{sentenceForm.value=next;sentenceMenu();el("study").focus()},true);
+  action(buttons,"retrySentence","Try again",studySentence);
+  action(buttons,"returnChoices","Choose a comparison",chooseAgain);
+  el("sentenceTitle").tabIndex=-1;el("sentenceTitle").focus();
+ };
+ box.append(form);inputs[0].focus();
+}
+function sentenceOptions(index=0){
+ const entries=levels[sentenceLevel.selectedIndex].contrasts;
+ sentencePair.replaceChildren(...entries.map(c=>new Option(c.title)));
+ sentencePair.selectedIndex=Math.max(0,index);
+ sentenceForm.selectedIndex=0;sentenceMenu();
+}
+sentenceLevel.onchange=()=>sentenceOptions();
+sentencePair.onchange=()=>{sentenceForm.selectedIndex=0;sentenceMenu()};
+sentenceForm.onchange=sentenceMenu;
+function toggleSentences(){
+ const opening=el("sentencePage").hidden;
+ el("round").hidden=opening;el("sentencePage").hidden=!opening;
+ el("openSentences").textContent=opening?"Back to caller":"Sentence practice";
+ if(opening){
+  sentenceLevel.selectedIndex=level.selectedIndex;
+  sentenceOptions(current().contrasts.indexOf(comparison()));
+  sentenceLevel.focus();
+ }else{
+  box.replaceChildren();el("openSentences").focus();
+ }
+}
+el("openSentences").onclick=toggleSentences;
 populate();
+if(document.querySelector("main").dataset.start==="sentences"||location.hash==="#sentences")toggleSentences();
 </script>
 </body>
 </html>

@@ -402,8 +402,84 @@ func verify_pattern_menu(panel: Control, path: String) -> void:
  check(bee.active_contrast == entry, "Return to a comparison from focused results")
  for row: Array in bee.items:
   bee._answer(row[0])
+ click(panel, "Sentence practice")
+ click(panel, "Read and cover")
+ check(adaptive_feedback(panel, "We listened to music on our walk."), "Sentence practice opens the matching comparison from results")
+ click(panel, "Cover and spell")
+ check(not adaptive_feedback(panel, "listened") and not adaptive_feedback(panel, "walk") and adaptive_feedback(panel, "(2) ____"), "Cover both words before writing")
+ submit_sentence_word(panel, "LISTENED")
+ check(not adaptive_feedback(panel, "listened") and not adaptive_feedback(panel, "Correct"), "No first-word feedback before both attempts")
+ submit_sentence_word(panel, "walk")
+ check(adaptive_feedback(panel, "Read and cover · 2 of 2 correct"), "Memory practice is labelled separately")
+ click(panel, "Try sentence B")
+ click(panel, "Helper dictation")
+ check(not adaptive_feedback(panel, "castles") and not adaptive_feedback(panel, "chalkboard"), "A helper can start without showing the key")
+ click(panel, "Skip word")
+ submit_sentence_word(panel, "misspeltword")
+ check(adaptive_feedback(panel, "Helper dictation · 0 of 2 correct") and adaptive_feedback(panel, "castles · Skipped") and adaptive_feedback(panel, "chalkboard · You wrote misspeltword"), "Sentence results distinguish skips and attempted words")
  click(panel, "Change comparison")
  check(panel.mode == "bee_patterns" and find_button(panel, "Ph or gh") != null, "Comparison menu returns to the original level")
+ check(not FileAccess.get_file_as_string(path).contains("misspeltword"), "Typed sentence mistakes stay out of the save")
+
+func submit_sentence_word(panel: Control, word: String) -> void:
+ panel.dictation_input.entry.text = word
+ panel.dictation_input._refresh()
+ panel.dictation_input._submit()
+
+func verify_sentence_practice(panel: Control, path: String) -> void:
+ var journal := Journal.new()
+ journal.load_from(path)
+ journal.spelling_bee_level = "challenge"
+ panel.journal = journal
+ panel.open_station("spelling_bee")
+ var bank = journal.bee_bank
+ var distinct := {}
+ for level: Dictionary in bank.levels.values():
+  for entry: Dictionary in level.contrasts:
+   for sentence: String in entry.sentences:
+    var parts := sentence.replace("]", "[").split("[")
+    var labels := []
+    for i in [1, 3]:
+     var word := parts[i].to_lower()
+     if not bank.prompts.has(word) or distinct.has(word) or word in entry.anchors:
+      check(false, "Sentence target mismatch in " + entry.title)
+      return
+     distinct[word] = true
+     labels.append(bank.patterns[word])
+    if labels[0] == labels[1] or bank.patterns[entry.anchors[0]] not in labels or bank.patterns[entry.anchors[1]] not in labels:
+     check(false, "Sentence groups mismatch in " + entry.title)
+     return
+ check(distinct.size() == 600, "All 300 sentences have two distinct targets from the intended groups")
+ bank.restore_review(["pilot's"], Journal.Bee.SETS, {"pilots'":{"step":0,"due":1}})
+ click(panel, "Start round · Advanced spelling and editing")
+ panel.spelling_bee.pause_round()
+ var checkpoint := journal.spelling_bee_round.duplicate(true)
+ check(not checkpoint.is_empty(), "An adaptive checkpoint exists before visiting sentence practice")
+ var history: Array = bank.recent.duplicate()
+ click(panel, "Choose a level or skill")
+ click(panel, "Easily confused words")
+ click(panel, "Sentence practice")
+ click(panel, "One owner or several")
+ check(panel.section_title.text.contains("Card 087 · Sentence A"), "A helper can find the numbered paper key")
+ click(panel, "Helper dictation")
+ await pad(JOY_BUTTON_X)
+ check(panel.dictation_input.keyboard.visible and panel.dictation_input.allow_apostrophe, "Controller can enter possessives in sentence practice")
+ submit_sentence_word(panel, "PILOT’S")
+ submit_sentence_word(panel, "pilots’")
+ check(adaptive_feedback(panel, "Helper dictation · 2 of 2 correct"), "Curly apostrophes, plural owners and sentence order")
+ click(panel, "Try sentence B")
+ click(panel, "Helper dictation")
+ check(panel.section_title.text.contains("Card 087 · Sentence B"), "The matching card and sentence stay visible during dictation")
+ submit_sentence_word(panel, "typedword")
+ click(panel, "Study and restart")
+ click(panel, "Cover and spell")
+ check(panel.dictation_input.entry.text.is_empty() and adaptive_feedback(panel, "Spell word 1 of 2"), "Seeing the key clears partial work and starts again")
+ await key(KEY_ESCAPE)
+ check(panel.mode == "bee_patterns" and panel.dictation_input == null, "Back from a sentence clears the input")
+ var saved := Journal.new()
+ saved.load_from(path)
+ check(saved.bee_bank.review == ["pilot's"] and saved.bee_bank.followups.has("pilots'") and saved.bee_bank.followups["pilots'"].due == 1 and saved.bee_bank.recent == history, "Sentence practice keeps saved retries, schedules and rotation intact")
+ check(saved.spelling_bee_round == checkpoint and saved.spelling_bee_level == "challenge" and saved.spelling_bee_best.is_empty() and saved.course.observations.is_empty() and saved.fireflies == 0, "No change to adaptive checkpoint, difficulty, bests, placement or rewards")
 
 func verify_adaptive_resume(panel: Control, path: String) -> void:
  var journal := Journal.new()
@@ -664,5 +740,10 @@ func run() -> void:
   quit(2)
   return
  await verify_pattern_menu(panel, pattern_path)
+ var sentence_path := path + "-sentences.json"
+ if FileAccess.file_exists(sentence_path):
+  quit(2)
+  return
+ await verify_sentence_practice(panel, sentence_path)
  print("SPELLING_BEE ", JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)

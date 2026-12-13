@@ -27,6 +27,8 @@ class SpellingBeeTests(unittest.TestCase):
         self.assertEqual(self.report["pairs"], 336)
         self.assertEqual(self.report["patterns"], 222)
         self.assertEqual(self.report["contrasts"], 150)
+        self.assertEqual(self.report["sentence_practice"], 300)
+        self.assertEqual(self.report["sentence_targets"], 600)
         self.assertEqual(self.report["review_sentences"], self.report["combined"])
 
     def test_related_examples_match_the_spelling_feature(self):
@@ -101,9 +103,12 @@ class SpellingBeeTests(unittest.TestCase):
         for level, entry, labels, rounds in cards:
             groups = {w: g for s in level["skills"] for g in s["patterns"] for w in g["words"]}
             seen = set()
+            held = {w.lower() for line in entry["sentences"] for w in bee.sentence_parts(line)[1::2]}
             self.assertEqual(len(rounds), 4)
             self.assertTrue(set(entry["anchors"]) <= {w for w, _, _ in rounds[0]})
-            for batch in rounds:
+            for i, batch in enumerate(rounds):
+                if i < 3:
+                    self.assertTrue(held.isdisjoint(w for w, _, _ in batch))
                 self.assertEqual(sorted(i for _, _, i in batch), [0, 0, 1, 1])
                 for word, sentence, side in batch:
                     self.assertIn(word, sentence)
@@ -121,6 +126,46 @@ class SpellingBeeTests(unittest.TestCase):
                 self.assertIn(entry["model"], text)
             with self.assertRaisesRegex(ValueError, "text file"):
                 bee.build_cards(self.bank, path.with_suffix(".json"))
+
+    def test_sentence_cards_are_paired_in_reading_order(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sentences.txt"
+            bee.build_sentences(self.bank, path)
+            text = path.read_text(encoding="utf-8")
+            self.assertEqual(text.count("Sentence A   Date"), 150)
+            self.assertEqual(text.count("Sentence B   Date"), 150)
+            self.assertEqual(text.count("Frame    "), 300)
+            self.assertIn("One pilot's badge lay beside both pilots' maps.", text)
+            self.assertIn("2   pilots'   ·   Plural owners ending in s", text)
+            self.assertIn("We'll wait an hour for the train.", text)
+            for level in self.bank["levels"]:
+                for entry in level["contrasts"]:
+                    for line in entry["sentences"]:
+                        parts = bee.sentence_parts(line)
+                        self.assertIn("".join(parts) + "\nFrame    " + "____".join(parts[::2]), text)
+            with self.assertRaisesRegex(ValueError, "text file"):
+                bee.build_sentences(self.bank, path.with_suffix(".json"))
+
+    def test_invalid_sentence_practice_fails(self):
+        for problem, line in [
+            ("Invalid two-word", "The [ant] hid."),
+            ("Invalid two-word", "The [ant] [hid] in a [cup]."),
+            ("Invalid two-word", "The [ant]s [hid]."),
+            ("Invalid two-word", "The [ant] [hid] at daybreak."),
+            ("Wrong sentence", "The [mat] [hid]."),
+            ("Wrong sentence", "The [ant] [ran]."),
+            ("Wrong sentence", "The [ant] [sat]."),
+            ("Visible comparison", "The [ant] [hid] by the fan."),
+            ("Repeated sentence", "The [ant] saw [him]."),
+        ]:
+            sample = copy.deepcopy(self.bank)
+            sample["levels"][0]["contrasts"][0]["sentences"][0] = line
+            with self.subTest(line=line), self.assertRaisesRegex(ValueError, problem):
+                bee.validate(sample)
+        sample = copy.deepcopy(self.bank)
+        sample["levels"][0]["contrasts"][0]["sentences"].pop()
+        with self.assertRaisesRegex(ValueError, "Need two sentences"):
+            bee.validate(sample)
 
     def test_invalid_related_examples_fail(self):
         for error, change in [
@@ -244,5 +289,8 @@ class SpellingBeeTests(unittest.TestCase):
             self.assertEqual(contexts, self.bank["review_sentences"])
             for term in ("fetch(", "localStorage", "<script src", "/*BANK*/null", "/*REVIEW*/null"):
                 self.assertNotIn(term, html)
+            bee.build_html(self.bank, page, start_sentences=True)
+            self.assertEqual(page.read_text(encoding="utf-8"),
+                             html.replace('data-start="caller"', 'data-start="sentences"'))
             with self.assertRaisesRegex(ValueError, "separate HTML"):
                 bee.build_html(self.bank, bee.TEMPLATE)
