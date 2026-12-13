@@ -4,6 +4,7 @@ const Habitats = preload("res://scripts/woodland_habitats.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
+const Forms = preload("res://scripts/woodland_forms.gd")
 
 var game: Node3D
 var checks := 0
@@ -216,7 +217,36 @@ func _woodland() -> void:
  _quiet_shore_plover(map)
  _dune_cottonwoods(map)
  _tree_surfaces(map)
+ _peeling_bark(map)
  _close_tree_shoots(map)
+
+func _peeling_bark(map: WoodlandWorld) -> void:
+ var species_with_relief := {}
+ var on_trunk := true
+ for tree: Dictionary in map.trees:
+  if tree.species not in [Trees.BIRCH,Trees.HICKORY]:
+   continue
+  var trunk: MeshInstance3D = tree.collider.get_parent()
+  var detail := trunk.get_node_or_null("BarkDetail") as MeshInstance3D
+  if detail==null:
+   on_trunk = false
+   continue
+  var vertices: PackedVector3Array = detail.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  var material := detail.material_override as ShaderMaterial
+  on_trunk = on_trunk and material.get_shader_parameter("bark_photo")==Trees.bark_photo(tree.species)
+  var deepest := INF
+  var lifted := 0.0
+  for point in vertices:
+   var angle := atan2(point.z,point.x)
+   var radius := Forms.trunk_facet_radius(map.trunk_radius_at(tree,point.y),angle,PI/map.TRUNK_SIDES)
+   var relief := Vector2(point.x,point.z).length()-radius
+   deepest = minf(relief,deepest)
+   lifted = maxf(relief,lifted)
+  species_with_relief[tree.species] = true
+  on_trunk = on_trunk and deepest<.007 and deepest>-.009 and lifted>.012 and lifted<.065
+  on_trunk = on_trunk and detail.get_child_count()==0 and is_equal_approx(detail.position.y,-tree.bark_height*.5)
+ _check(species_with_relief.size()==2 and on_trunk,
+  "Birch paper and hickory plates stay anchored to their climbable trunks and lift away from the surface")
 
 func _close_tree_shoots(map: WoodlandWorld) -> void:
  var modeled_species := {}

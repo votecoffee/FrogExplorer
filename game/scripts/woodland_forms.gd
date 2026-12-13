@@ -163,6 +163,9 @@ static func plant_roots(surface: SurfaceTool, collar: Vector3, width: float, rea
    _root_branch(surface,primary[2],offset.rotated(Vector3.UP,.82)*.47,thickness*.44,collar.y-.002,
     Callable(),color.darkened(.08),4)
 
+static func trunk_facet_radius(radius: float, angle: float, half_facet: float) -> float:
+ return radius*cos(half_facet)/cos(wrapf(angle,0,half_facet*2.0)-half_facet)
+
 static func rooted_trunk(radius: float, height: float, top_ratio: float, trunk_sides: int,
                          layout: PackedVector2Array, local_bed: Callable, shoulder: float = 1.0) -> ArrayMesh:
  # Preserve the faceted climbing hull above the flare. The bottom rings follow the soil.
@@ -183,7 +186,7 @@ static func rooted_trunk(radius: float, height: float, top_ratio: float, trunk_s
      ridge = maxf(ridge,root.y*(1.0-smoothstep(.035,.32,distance)))
    var flare := (1.0-smoothstep(-.07,.51,level))*(.033+ridge*1.64)*shoulder
    var shell := lerpf(1.0,top_ratio,clampf(local_height/height,0,1))
-   var radial := radius*(shell*cos(facet)/cos(wrapf(angle,0,facet*2.0)-facet)+flare)
+   var radial := trunk_facet_radius(radius*shell,angle,facet)+radius*flare
    var point := Vector3(cos(angle)*radial,local_height-height*.5,sin(angle)*radial)
    if level<.54:
     var floor: float = local_bed.call(point.x,point.z)

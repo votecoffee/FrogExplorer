@@ -63,6 +63,8 @@ const WoodlandSmallFauna = preload("res://scripts/woodland_small_fauna.gd")
 const DownloadedModel = preload("res://scripts/woodland_downloaded_model.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
+const BarkDetail = preload("res://scripts/woodland_bark_detail.gd")
+const BARK_FLAKE_SHADER = preload("res://shaders/woodland_bark_flakes.gdshader")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
 const CLEARING_HARDWOODS := {4:Trees.SYCAMORE,7:Trees.BEECH,11:Trees.SUGAR_MAPLE,16:Trees.HICKORY,19:Trees.TULIP}
@@ -906,10 +908,7 @@ static func bark_point(tree:Dictionary,point:Vector3,clearance:float)->Vector3:
  var local=trunk_local_point(tree,point)
  var y=clampf(local.y,0.0,tree.bark_height)
  var angle=atan2(local.x,local.z)
- var half_side=PI/TRUNK_SIDES
- var facet_angle=wrapf(angle,0.0,2.0*half_side)-half_side
- var radius=trunk_radius_at(tree,y)
- radius=radius*cos(half_side)/cos(facet_angle)+clearance
+ var radius:=Forms.trunk_facet_radius(trunk_radius_at(tree,y),angle,PI/TRUNK_SIDES)+clearance
  return trunk_point(tree,Vector3(radius*sin(angle),y,radius*cos(angle)))
 
 func _woodland(expansion: WoodlandExpansion) -> void:
@@ -931,6 +930,7 @@ func _woodland(expansion: WoodlandExpansion) -> void:
  tree_fruit_material.vertex_color_use_as_albedo = true
  tree_fruit_material.cull_mode = BaseMaterial3D.CULL_DISABLED
  tree_fruit_material.roughness = .77
+ var bark_plates := {}
  var roots := {}
  var soil := func(x: float,z: float) -> float: return expansion.terrain_pose(Vector2(x,z)).origin.y
  var shared_bark := _shared_bark()
@@ -940,6 +940,11 @@ func _woodland(expansion: WoodlandExpansion) -> void:
   if species!=Trees.OAK:
    species_bark[species] = _species_wood(species,false)
   species_tubes[species] = _species_wood(species,true)
+  if species in [Trees.BIRCH,Trees.HICKORY]:
+   var flakes := ShaderMaterial.new()
+   flakes.shader = BARK_FLAKE_SHADER
+   flakes.set_shader_parameter("bark_photo",Trees.bark_photo(species))
+   bark_plates[species] = flakes
  var positions=[Vector2(3.6,3.4),Vector2(-3.9,2.5),Vector2(4.2,-1.4),Vector2(-3.5,-3.5)]
  var choices := [Trees.OAK,Trees.PINE,Trees.BIRCH,Trees.MAPLE,Trees.HEMLOCK,Trees.CEDAR]
  for i in range(22):
@@ -973,6 +978,8 @@ func _woodland(expansion: WoodlandExpansion) -> void:
   var frame: Transform3D = tree.transform
   var local_soil := func(x: float,z: float) -> float: return _tree_soil_height(frame,soil,x,z)
   trunk_instance.mesh = Forms.rooted_trunk(radius,h,TRUNK_TOP_RATIO,TRUNK_SIDES,layout,local_soil,profile.y)
+  if bark_plates.has(species):
+   _add_trunk_bark_detail(trunk_instance,trunk,species,bark_plates[species],14783+i*2099)
   # Keep the seeded scenery sequence used by the fly and shoreline placements.
   for j in range(4):
    rng.randf_range(-.3,.3)
@@ -998,6 +1005,18 @@ func _woodland(expansion: WoodlandExpansion) -> void:
   var root_batch: MeshInstance3D = mesh_instance(mesh,_species_wood(species,true,.54),Vector3.ZERO,Vector3.ONE,roots_layer)
   root_batch.name = species
   root_batch.layers |= POND_REFLECTION_SOURCES
+
+func _add_trunk_bark_detail(trunk: MeshInstance3D, cylinder: CylinderMesh, species: StringName,
+                            material: ShaderMaterial, seed: int) -> void:
+ var profile := Vector4(cylinder.bottom_radius,cylinder.height,TRUNK_TOP_RATIO,PI/TRUNK_SIDES)
+ var rng := RandomNumberGenerator.new()
+ rng.seed = seed
+ var surface := BarkDetail.birch(profile,rng) if species==Trees.BIRCH else BarkDetail.hickory(profile,rng)
+ var detail: MeshInstance3D = mesh_instance(surface,material,Vector3.DOWN*cylinder.height*.5,Vector3.ONE,trunk)
+ detail.name = "BarkDetail"
+ detail.visibility_range_end = 16.0
+ detail.visibility_range_end_margin = 2.0
+ detail.layers = trunk.layers
 
 func _close_tree_shoots(tree: Node3D, mesh: ArrayMesh) -> MeshInstance3D:
  mesh.surface_set_material(0,twig_material)

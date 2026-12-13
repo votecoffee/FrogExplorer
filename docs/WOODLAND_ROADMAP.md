@@ -19,6 +19,10 @@
   shallow cups. Other climbable trees carry late-season sugar maple samaras,
   paper birch fruit catkins, sycamore seed balls, hickory husks, beech burs,
   and the pendulous cones of eastern white pine and eastern hemlock.
+- Along the pond, paper birch bark rolls up in thin horizontal sheets.
+  Shagbark hickory carries thicker upright plates that lift at the ends.
+  [Paper birch](https://www.dnr.state.mn.us/trees/paper-birch.html) ·
+  [Shagbark hickory](https://dendro.cnre.vt.edu/DENDROLOGY/syllabus/factsheet.cfm?ID=20)
 - The optional hollow trunk stands between the trail and the creek, with its
   opening facing the trail. Copy `hollow-tree-trunk.glb` into
   `user://woodland/` to load it on that machine. In a standard Windows
