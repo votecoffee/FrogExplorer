@@ -1,0 +1,157 @@
+extends SceneTree
+
+const NPC := preload("res://animals/woodland_npc.tscn")
+const Calls := preload("res://scripts/woodland_bird_calls.gd")
+const Guide := preload("res://scripts/woodland_field_guide.gd")
+const MODELS := ["barn-owl","eastern-screech-owl","sandhill-crane","white-swan"]
+const CARDS := ["Barn owl","Barn swallow","Eastern screech owl","Red-tailed hawk","House sparrow",
+ "Ruby-throated hummingbird","Peregrine falcon","Quail","Sandhill crane","Mute swan"]
+const STEP := .025
+var checks := 0
+var failures := PackedStringArray()
+
+
+func _initialize() -> void:
+ _run.call_deferred()
+
+
+func _check(passed: bool, reason: String) -> void:
+ checks += 1
+ if not passed:
+  failures.append(reason)
+  print("FAIL ",reason)
+
+
+func _create(stage: Node3D, source: String) -> Node3D:
+ var npc: Node3D = NPC.instantiate()
+ npc.species = source
+ npc.water_at = func(_x: float, _z: float) -> float:
+  return 0.0
+ var ground := -.17 if source=="sandhill-crane" else -.8
+ npc.ground_at = func(point: Vector3) -> Dictionary:
+  return {"position":Vector3(point.x,ground,point.z),"normal":Vector3.UP}
+ stage.add_child(npc)
+ npc.set_physics_process(false)
+ return npc
+
+
+func _advance(npc: Node3D, frames: int) -> void:
+ for tick in frames:
+  npc._physics_process(STEP)
+
+
+func _near(npc: Node3D) -> void:
+ npc.notice(npc.body.global_position+Vector3(.18,0,0))
+
+
+func _test_owl(npc: Node3D) -> void:
+ var label: String = npc.species
+ var original: Vector3 = npc.body.position
+ npc.bird_voice.next_call = 0.0
+ npc.bird_voice.cooldown = 0.0
+ _advance(npc,6)
+ _check(npc.bird_voice.playing and npc.activity==&"watching" and npc.body.position==original
+  and float(npc.coat.get_shader_parameter(&"call_lift"))>.3,
+  label+" calls and tilts its head without shifting its perch")
+ _near(npc)
+ _advance(npc,4)
+ _check(not npc.bird_voice.playing and npc.activity==&"alert" and npc.body.position==original
+  and is_zero_approx(float(npc.coat.get_shader_parameter(&"call_lift"))),label+" falls quiet and watches an approach")
+ npc.bird_voice.next_call = 0.0
+ npc.bird_voice.cooldown = 0.0
+ _advance(npc,96)
+ _check(npc.activity==&"watching" and npc.bird_voice.playing,label+" resumes calling after the approach ends")
+ npc.hide()
+ _advance(npc,1)
+ _check(not npc.bird_voice.playing,label+" falls quiet when hidden")
+
+
+func _test_crane(npc: Node3D) -> void:
+ npc.rest = 0.0
+ npc.has_target = true
+ npc.target = Vector2(.42,.12)
+ npc.bird_voice.next_call = 0.0
+ npc.bird_voice.cooldown = 0.0
+ _advance(npc,8)
+ _check(npc.activity==&"wading" and not npc.bird_voice.playing,"the crane waits to call until it stops wading")
+ npc.rest = .16
+ var original: Vector3 = npc.body.position
+ _advance(npc,6)
+ _check(npc.activity==&"resting" and npc.bird_voice.playing and npc.body.position==original
+  and npc.rest>.8 and float(npc.coat.get_shader_parameter(&"amount"))<-.20,
+  "the crane holds its stance and raises its bill in time with its call")
+ _near(npc)
+ _advance(npc,7)
+ _check(npc.activity==&"retreating" and not npc.bird_voice.playing
+  and npc.body.position.distance_to(original)>.025,"the crane breaks off and retreats through the shallows")
+
+
+func _test_swan(npc: Node3D) -> void:
+ npc.bird_voice.next_call = 0.0
+ npc.bird_voice.cooldown = 0.0
+ _advance(npc,12)
+ _check(npc.activity==&"swimming" and not npc.bird_voice.playing,"the swan stays quiet while undisturbed")
+ _near(npc)
+ _advance(npc,6)
+ _check(npc.bird_voice.playing and float(npc.coat.get_shader_parameter(&"amount"))>.16,
+  "the swan hisses and dips its head on a fresh approach")
+ _advance(npc,29)
+ var repeated := false
+ for tick in 389:
+  _near(npc)
+  _advance(npc,1)
+  if npc.bird_voice.call_age<STEP:
+   repeated = true
+ _check(not repeated,"the swan does not repeat its hiss during one continuous encounter")
+ _advance(npc,98)
+ _near(npc)
+ _advance(npc,3)
+ _check(npc.bird_voice.playing and npc.bird_voice.call_age<.10,"the swan can hiss on a later approach")
+
+
+func _cue(source: String, signatures: Dictionary) -> void:
+ var clip := Calls.synthesize(Calls.CALLS[source],hash(source))
+ var data := clip.data
+ var peak := 0
+ for i in range(0,data.size(),2):
+  peak = maxi(peak,absi(data.decode_s16(i)))
+ _check(clip.mix_rate==24000 and peak>4000 and peak<31600 and data.decode_s16(0)==0
+  and data.decode_s16(data.size()-2)==0,source+" has an unclipped voice with quiet endpoints")
+ signatures[hash(data)] = true
+
+
+func _run() -> void:
+ if "--test-session" not in OS.get_cmdline_user_args():
+  push_error("Run with --test-session")
+  quit(2)
+  return
+ var require_models := "--require-models" in OS.get_cmdline_user_args()
+ var stage := Node3D.new()
+ root.add_child(stage)
+ var signatures := {}
+ for source: String in MODELS:
+  _cue(source,signatures)
+  var npc := _create(stage,source)
+  if not is_instance_valid(npc.visual):
+   _check(not require_models and not is_instance_valid(npc.bird_voice),source+" has no voice without its model")
+   continue
+  _check(is_instance_valid(npc.bird_voice),source+" has a positional voice")
+  if not is_instance_valid(npc.bird_voice):
+   continue
+  match source:
+   "white-swan":
+    _test_swan(npc)
+   "sandhill-crane":
+    _test_crane(npc)
+   _:
+    _test_owl(npc)
+ _check(signatures.size()==MODELS.size(),"the four new birds have distinct waveforms")
+ var catalog := Guide.read_catalog(Guide.CATALOG)
+ for label: String in CARDS:
+  var entry: Dictionary = catalog.get(label,{})
+  var has_photo := false
+  for block: Dictionary in entry.get("content",[]):
+   has_photo = has_photo or (block.type=="photo" and Guide.photo_texture(block.file,false)!=null)
+  _check(has_photo,label+" has a loadable offline photo")
+ print("WOODLAND_NPC_BIRD_CALLS_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
+ quit(0 if failures.is_empty() else 1)

@@ -20,6 +20,7 @@ const MOVEMENT := {
  "MonarchButterfly": [Medium.AIR,.055], "Fly": [Medium.AIR,.009],
  "CommonEasternBumbleBee": [Medium.AIR,.010],
  "RingBilledGull": [Medium.AIR,.06],
+ "NorthernHarrier": [Medium.AIR,.40],
  "Woodpecker": [Medium.AIR,.06],
  "Duck": [Medium.SURFACE,.075], "Goose": [Medium.SURFACE,.075],
  "WaterStrider": [Medium.SURFACE,.012],
@@ -30,6 +31,8 @@ const MOVEMENT := {
  # These characters already move across the waterline in specific phases.
  "GreatBlueHeron": [Medium.SHORE,0.0], "BeltedKingfisher": [Medium.SHORE,0.0],
  "DoubleCrestedCormorant": [Medium.SHORE,0.0],
+ "CommonTern": [Medium.SHORE,0.0],
+ "PipingPlover": [Medium.SHORE,0.0],
  "PaintedTurtle": [Medium.SHORE,0.0], "GreenFrog": [Medium.SHORE,0.0],
  "GreenFrogSpawn": [Medium.SURFACE,.012]
 }

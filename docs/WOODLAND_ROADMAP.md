@@ -138,11 +138,12 @@
   using Lake Ontario and Lake Erie shoreline communities as references.
   [Braddock Bay](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)
   · [Presque Isle](https://waterlandlife.org/regions/lake-erie/)
-- [ ] Add eastern cottonwood
-  (*Populus deltoides*) behind the dunes and locally native milkweeds in sunny
-  areas matched to their soil moisture. Research native tiger beetles and
-  sand wasps for open sand, and pollinators for the flowering backshore.
+- [x] Plant eastern cottonwood (*Populus deltoides*) in two groves behind
+  the dunes, with open space between the stands and an illustrated Field Guide entry.
   [Great Lakes dune plants](https://www.nyseagrant.net/glhabitat/dune/flora.htm)
+- [ ] Add locally native milkweeds to sunny sites matched to soil moisture.
+  Research native tiger beetles and sand wasps for open sand, and pollinators
+  for the flowering backshore.
   · [Presque Isle habitat inventory](https://www.naturalheritage.state.pa.us/cnhi/cnhi/PresqueIsle.pdf#page=4)
 - [x] Give a mallard pair shallow feeding sites in Barrier Bay and add a
   common loon that dives in open Lake Ontario water. Include an illustrated
@@ -151,11 +152,15 @@
   low flights over Lake Ontario. Include an illustrated Field Guide entry.
 - [x] Add double-crested cormorants that dive offshore and dry their wings
   on low exposed rocks. Include an illustrated Field Guide entry.
-- [ ] Place common terns over nearshore water. Give northern
-  harriers room to hunt over the marsh and open
-  backshore. Reserve quiet, sparsely vegetated beach for occasional piping
-  plovers. [Braddock Bay birds](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)
-  · [Niagara River terns](https://buffaloaudubon.org/tern-island/)
+- [x] Add common terns that hover and plunge-dive over nearshore water at
+  Barrier Beach. Include an illustrated Field Guide entry.
+- [x] Open a backshore meadow with little bluestem, milkweed, and a damp
+  sedge margin. Give a northern harrier a low quartering route and an
+  illustrated Field Guide entry. [Braddock Bay habitats and wildlife](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)
+- [x] Reserve a quiet strip of open sand and small pebbles at Barrier Beach.
+  Give a piping plover a stop-and-run feeding route, an offshore flight
+  between visits, and an illustrated Field Guide entry.
+  [Braddock Bay spring sightings](https://www.aba.org/hudson-delaware-region-spring-2021/)
   · [Great Lakes piping plover](https://www.fws.gov/species/piping-plover-charadrius-melodus)
 - [ ] Place American mink along rocky and brushy banks, Blanding's turtles
   in sheltered vegetated backwaters, and mudpuppies beneath submerged rocks

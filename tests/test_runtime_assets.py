@@ -8,7 +8,7 @@ import unittest
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
 sys.path.insert(0,str(ROOT/'ros2_ws/src/frog_explorer'))
-from runtime_assets import asset_path,verify
+from runtime_assets import asset_path,read_manifest,verify
 from frog_explorer.asset_files import game_files
 
 
@@ -23,8 +23,21 @@ class RuntimeAssetTests(unittest.TestCase):
             path.write_bytes(b'xxxx')
             with self.assertRaisesRegex(ValueError,'checksum'):verify(root)
 
+    def test_bundled_mint_models(self):
+        manifest=read_manifest()
+        files={entry['path']:entry for entry in manifest['files']}
+        credits={entry['path']:entry for entry in manifest['woodland']}
+        for name in ('painted_turtle','virginia_opossum'):
+            path=f'assets/woodland/{name}.glb'
+            with self.subTest(path=path):
+                self.assertEqual(credits[path]['license'],'CC0-1.0')
+                self.assertEqual(credits[path]['source'],'https://mint.gg/free-3d-models/'+name.replace('_','-'))
+                mesh=asset_path(ROOT,path).read_bytes()
+                self.assertEqual(files[path]['size'],len(mesh))
+                self.assertEqual(files[path]['sha256'],hashlib.sha256(mesh).hexdigest())
+
     def test_inventory_paths_cannot_escape_game(self):
-        for path in ['../secret','assets/worlds/../secret','assets/frogs/C:/other','assets/frogs/a\\b','scripts/frog.gd']:
+        for path in ['../secret','assets/woodland/unlisted.glb','assets/worlds/../secret','assets/frogs/C:/other','assets/frogs/a\\b','scripts/frog.gd']:
             with self.assertRaises(ValueError):asset_path(ROOT,path)
 
     def test_ros_install_selects_active_pack_and_optional_frog(self):

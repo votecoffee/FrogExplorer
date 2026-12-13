@@ -228,6 +228,10 @@ painted turtle and black rat snake; spotted salamander and adult green
 frog; and chickadee, mallard, Canada goose, great blue heron, downy
 woodpecker, and belted kingfisher. Each player chooses their own character.
 The golden retriever uses a bundled textured coat and articulated skeleton.
+After a sustained trot it pants and gradually lowers its tail. After swimming
+it shakes off when you stop on dry ground. During a longer pause it gathers
+its rear paws and sits back on its haunches. It can bark while seated.
+Move at any point during the sit to get back up.
 It walks, trots, jumps and paddles at the water's surface.
 Press **A / V** to bark, **Y / F** to sniff, or **B / G** for a play bow.
 Birds take off under their own power with **X / Space**, **1**, **LT** in ride
@@ -240,11 +244,26 @@ acceleration, and wingbeat.
 
 The mallard and Canada goose paddle at the surface. Hold the right stick
 down or **K** to tip forward and dabble, then release to sit upright.
-The painted turtle paddles with all four feet and uses the right stick
-or **I / K** to swim up and down.
-The muskrat uses the same depth controls. Its hind feet alternate through
-each stroke while the forepaws tuck. Release movement to glide, or steer
-up a shallow bank to wade out and resume walking.
+
+The painted turtle and Virginia opossum use the same [bundled textured
+models](docs/ASSETS.md#rebuild-the-bundled-turtle-and-opossum) in the pond and as playable characters.
+
+The painted turtle crawls on land and rows with all four feet in the pond.
+In a tight turn it holds the inside feet steady. Release movement to glide.
+It slowly looks around when you stop on land. Use the right stick or
+**I / K** to dive and surface. On land, press
+**X / Space** or **A / V** to tuck under the shell and **B / G** to bask.
+While basking, it rests on its shell, stretches its hind legs and looks around.
+Press **Y / F** to reach and snap at food on land or in water.
+The Virginia opossum walks, jumps, climbs trunks and paddles at the surface.
+On a trunk it alternates its grips and curls its tail around the side.
+When you stop, it braces all four paws against the bark.
+On the ground it sniffs and pauses to listen.
+Press **A / V** to gape and hiss, **Y / F** to forage, or **B / G** to play
+dead on land. It curls onto one side and slowly uncurls. Move to get up early.
+The muskrat can also dive and surface with the right stick or **I / K**.
+Its hind feet alternate through each stroke while the forepaws tuck.
+Release movement to glide, or steer up a shallow bank to resume walking.
 
 On land, hold a movement key or the D-pad to reach full crawl speed in about 0.8 seconds. A partial stick deflection ramps toward a slower speed. Releasing movement brakes the frog to rest. The walk animation follows how far the frog moves, reverses when backing up, and returns to idle when a wall blocks movement.
 
@@ -269,6 +288,8 @@ Give the basking turtle some room and it will climb back onto its stone.
 Shrub thickets, fallen leaves, and a deeper tree line surround the clearing. Spatial recordings
 of birds, frogs, and crickets play from different parts of the pond and become
 muffled underwater. [Recording credits](ASSET_CREDITS.md#woodland-pond-recordings)
+
+Woodland Pond can use [optional textured wildlife models](docs/ASSETS.md#install-optional-woodland-pond-wildlife-models) from a local download folder.
 
 The shallow shelves show gravel on the pond bed. The water darkens toward
 the center and picks up soft woodland reflections when viewed from the bank.

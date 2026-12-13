@@ -8,6 +8,7 @@ uniform vec3 bark_tint = vec3(0.62, 0.55, 0.46);
 uniform vec4 bark_profile = vec4(9.0, 1.8, 0.46, 0.55);
 // Smooth beech, shaggy hickory, and exfoliating sycamore use distinct bark patterns.
 uniform int hardwood_bark = 0;
+uniform bool cottonwood_sapling = false;
 uniform bool tube_uv = false;
 uniform float tube_moss = 0.0;
 
@@ -165,6 +166,27 @@ void fragment() {
    bark *= (1.0 - 0.32 * old_bark) * (0.91 + 0.15 * grain);
    bark *= 0.86 + 0.14 * smoothstep(0.0, 0.055, plates.y);
    grain_depth = 0.27;
+  } else if (hardwood_bark == 4) {
+   // Narrow grooves divide the heavy ash-gray ridges. The upper stems stay pale.
+   float twist = 0.28 * sin(grain_uv.y * 2.3) + 0.13 * sin(grain_uv.y * 8.1 + grain_uv.x * TAU * 2.0);
+   float ribs = grain_uv.x * 15.0 + twist;
+   float lane = mod(floor(ribs), 15.0);
+   float variation = bark_hash(vec2(lane, 39.0));
+   float width = abs(fract(ribs) - 0.5) * 2.0;
+   float furrow = smoothstep(0.66 + variation * 0.16, 0.97, width);
+   float drift = grain_uv.y * (1.63 + 0.38 * variation) + variation * 8.32;
+   float crack = 1.0 - smoothstep(0.012, 0.065, abs(fract(drift + 0.19 * cos(ribs * TAU)) - 0.5));
+   float side_crack = smoothstep(0.70, 0.94, sin(grain_uv.y * 7.61 + 11.0 * variation));
+   side_crack *= 1.0 - smoothstep(0.024, 0.092, abs(fract(ribs + 0.093 * sin(drift * 3.6)) - 0.40));
+   float old_bark = cottonwood_sapling ? 0.0
+    : 1.0 - smoothstep(2.15 + variation * 0.85, 6.9 + variation, region_height);
+   float grit = dot(texture(bark_color, displaced * vec2(2.0, 2.2)).rgb, vec3(0.25, 0.55, 0.20));
+   vec3 ash = mix(vec3(0.27, 0.265, 0.251), vec3(0.48, 0.462, 0.420), 0.54 * variation + 0.46 * grit);
+   ash *= (1.06 - 0.49 * furrow - 0.23 * crack - 0.21 * side_crack) * (0.77 + 0.42 * grit);
+   vec3 young = mix(vec3(0.29, 0.33, 0.26), vec3(0.49, 0.51, 0.43), 0.36 + 0.39 * grit);
+   bark = mix(young, ash, old_bark);
+   grain_normal = old_bark * vec2(-sign(fract(ribs) - 0.5) * furrow * 0.18, crack * 0.08);
+   grain_depth = mix(0.16, 0.78, old_bark);
   }
   float near_ground = 1.0 - smoothstep(0.12, 0.82, root_height);
   float top_cover = 0.22 + 0.78 * smoothstep(-0.22, 0.66, upward);

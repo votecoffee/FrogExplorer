@@ -8,17 +8,21 @@ uniform float pattern_scale = 1.0;
 uniform vec4 breast_tint : source_color = vec4(0.0);
 uniform bool feather_bars = false;
 uniform float feather_bar_strength = 1.0;
+uniform float feather_grain_strength = 1.0;
 uniform bool mallard_collar = false;
 uniform bool goose_chinstrap = false;
 uniform bool loon_back = false;
 uniform bool loon_collar = false;
+uniform bool harrier_rump = false;
+uniform int plover_mark = 0;
 uniform bool perch_bars = false;
 uniform bool shiner_line = false;
 uniform bool painted_turtle_stripes = false;
 uniform bool painted_turtle_head = false;
 uniform bool opossum_coat = false;
+uniform bool opossum_face = false;
+uniform bool opossum_leg = false;
 uniform bool opossum_tail = false;
-uniform float tail_bend = 0.0;
 uniform bool deer_throat = false;
 uniform bool cottontail_coat = false;
 uniform bool retriever_coat = false;
@@ -26,6 +30,13 @@ uniform bool chickadee_cheeks = false;
 uniform float fish_bend = 0.0;
 
 void vertex() {
+ if (surface_type == 6) {
+  // The marginal scutes form a narrow overhanging lip above the plastron.
+  float side = abs(fract(UV.x + 0.5) - 0.5);
+  float lip = smoothstep(0.183, 0.235, side) * (1.0 - smoothstep(0.235, 0.296, side));
+  VERTEX.xz *= 1.0 + 0.046 * lip;
+  VERTEX.y += 0.003 * lip;
+ }
  if (abs(fish_bend) > 0.001 && VERTEX.z > -0.06) {
   float bend_radius = 0.30 / fish_bend;
   float angle = (VERTEX.z + 0.06) / bend_radius;
@@ -34,11 +45,6 @@ void vertex() {
   VERTEX.xz = vec2(VERTEX.x * c + bend_radius * (1.0 - c),
    -0.06 + (bend_radius - VERTEX.x) * s);
   NORMAL.xz = vec2(NORMAL.x * c + NORMAL.z * s, NORMAL.z * c - NORMAL.x * s);
- }
- if (opossum_tail) {
-  float distance = max(VERTEX.z, 0.0);
-  VERTEX.x += tail_bend * distance * distance;
-  NORMAL.z -= 2.0 * tail_bend * distance * NORMAL.x;
  }
 }
 
@@ -99,16 +105,34 @@ void fragment() {
    tone *= 0.94 + 0.11 * locks + visible_guard * (0.10 * (shine - 0.28) + 0.13 * fine * (strands - 0.49));
    tone += vec3(0.020, 0.013, 0.007) * shine * visible_guard;
    roughness = 0.79 + 0.12 * (1.0 - shine);
-  } else {
+  } else if (!opossum_face) {
    tone *= 0.87 + 0.22 * tips + fine * 0.22 * (strands - 0.49);
   }
-  if (opossum_coat) {
-   vec2 bundles = UV * vec2(97.0, 17.0);
-   bundles.x += 1.8 * fur_grain(UV * vec2(17.0, 9.0));
-   float guard = fur_grain(bundles);
-   float pale = smoothstep(0.57, 0.81, guard);
-   float dark = 1.0 - smoothstep(0.19, 0.43, guard);
-   tone *= 1.0 - 0.17 * dark + 0.23 * pale;
+  if (opossum_coat || opossum_leg) {
+   float side = abs(fract(UV.x + 0.5) - 0.5);
+   float lay = sin(UV.x * TAU) * (opossum_leg ? 0.045 : 0.32);
+   vec2 locks = vec2(UV.x - UV.y * lay, UV.y) * vec2(144.0, 21.0);
+   locks.x += 0.92 * sin(locks.y * 0.66 + UV.x * TAU * 11.0);
+   float soft = 1.0 - smoothstep(0.32, 1.28, length(fwidth(locks)));
+   float guard = fur_grain(locks);
+   float mottling = fur_grain(UV * vec2(18.0, 17.0));
+   tone *= 0.79 + mottling * 0.30 + soft * (guard - 0.43) * 0.51;
+   float soot = opossum_leg ? smoothstep(0.25, 0.91, UV.y) : smoothstep(0.16, 0.40, side);
+   tone *= mix(1.0, opossum_leg ? 0.36 : 0.81, soot);
+  }
+  if (opossum_face) {
+   float side = abs(fract(UV.x + 0.5) - 0.5);
+   float mottling = fur_grain(UV * vec2(105.0, 27.0));
+   vec2 socket = vec2((side - 0.132) / 0.088, (UV.y - 0.270) / 0.134);
+   float eye_mask = 1.0 - smoothstep(0.27, 1.08, length(socket) + (mottling - 0.5) * 0.23);
+   float crown_width = mix(0.045, 0.142, smoothstep(0.36, 0.83, UV.y));
+   float crown = (1.0 - smoothstep(crown_width * 0.47, crown_width, side + 0.027 * (mottling - 0.5))) *
+    smoothstep(0.28, 0.56, UV.y);
+   tone *= 0.96 + 0.09 * mottling + fine * 0.13 * (strands - 0.5);
+   tone = mix(tone, tone * vec3(0.31, 0.26, 0.23), eye_mask * 0.88);
+   tone = mix(tone, tone * (0.21 + 0.27 * mottling), crown * 0.89);
+   float ruff = smoothstep(0.33, 0.66, UV.y + 0.10 * (mottling - 0.5) + 0.08 * side);
+   tone = mix(tone, vec3(0.090, 0.082, 0.074) * (0.6 + mottling), ruff);
   }
   if (deer_throat) {
    float around = abs(fract(UV.x + 0.5) - 0.5);
@@ -152,10 +176,16 @@ void fragment() {
    float fade = smoothstep(0.04, 0.17, UV.y) * (1.0 - smoothstep(0.87, 0.99, UV.y));
    if (painted_turtle_head) {
     float post_eye = length(vec2((flank - 0.194) / 0.021, (UV.y - 0.64) / 0.17));
-    tone = mix(tone, vec3(0.80, 0.60, 0.17), max(1.0 - smoothstep(0.78, 1.0, post_eye), jaw * fade));
+    float nape = 1.0 - smoothstep(0.007, 0.016, abs(flank - 0.114 + 0.014 * sin(UV.y * 8.0)));
+    float crown = smoothstep(0.43, 0.63, UV.y) * nape;
+    float blotch = 1.0 - smoothstep(0.73, 1.0, post_eye);
+    tone = mix(tone, vec3(0.82, 0.63, 0.14), max(blotch, max(jaw * fade, crown * 0.81)));
    } else {
-    tone = mix(tone, vec3(0.74, 0.51, 0.12), upper * fade);
-    tone = mix(tone, vec3(0.62, 0.24, 0.092), jaw * fade * 0.86);
+    float pinstripe = 1.0 - smoothstep(0.004, 0.012, abs(flank - 0.195 + 0.012 * sin(UV.y * 10.0)));
+    tone = mix(tone, vec3(0.74, 0.51, 0.12), max(upper, pinstripe * 0.76) * fade);
+    tone = mix(tone, vec3(0.56, 0.068, 0.021), jaw * fade * 0.91);
+    float stripe = abs(flank - 0.412 - 0.014 * sin(UV.y * 13.0));
+    tone = mix(tone, vec3(0.41, 0.052, 0.019), (1.0 - smoothstep(0.008, 0.025, stripe)) * fade);
    }
   }
  } else if (surface_type == 2) {
@@ -195,6 +225,27 @@ void fragment() {
    float collar = smoothstep(0.27, 0.34, UV.y) * (1.0 - smoothstep(0.48, 0.57, UV.y));
    tone = mix(tone, vec3(0.83, 0.84, 0.78), stripe * collar * panel);
   }
+  if (harrier_rump) {
+   float flank = abs(fract(UV.x + 0.5) - 0.5);
+   float coverts = smoothstep(0.65, 0.76, UV.y + 0.07 * flank);
+   coverts *= 1.0 - smoothstep(0.205, 0.319, flank);
+   tone = mix(tone, vec3(0.85, 0.86, 0.78), coverts);
+  }
+  if (plover_mark != 0) {
+   float flank = abs(fract(UV.x + 0.5) - 0.5);
+   float mark = 0.0;
+   if (plover_mark == 1) {
+    float band = UV.y + 0.41 * flank;
+    mark = smoothstep(0.53, 0.57, band) * (1.0 - smoothstep(0.71, 0.77, band));
+    mark *= smoothstep(0.09, 0.16, flank);
+   } else {
+    float cheek = smoothstep(0.13, 0.24, flank) * (1.0 - smoothstep(0.58, 0.85, UV.y));
+    tone = mix(tone, vec3(0.69, 0.66, 0.59), cheek);
+    mark = smoothstep(0.17, 0.22, UV.y) * (1.0 - smoothstep(0.30, 0.37, UV.y));
+    mark *= 1.0 - smoothstep(0.14, 0.21, flank);
+   }
+   tone = mix(tone, vec3(0.033, 0.029, 0.025), mark);
+  }
   if (chickadee_cheeks) {
    float side = abs(fract(UV.x + 0.5) - 0.5);
    float mask = smoothstep(0.154, 0.198, side) * (1.0 - smoothstep(0.333, 0.397, side)) *
@@ -203,7 +254,7 @@ void fragment() {
   }
   vec2 barb = UV * vec2(102.0, 44.0) * pattern_scale;
   float tuft = fur_grain(vec2(barb.x + sin(barb.y * 0.28), barb.y));
-  tone *= 0.85 + 0.31 * tuft;
+  tone *= mix(1.0, 0.85 + 0.31 * tuft, feather_grain_strength);
   if (feather_bars) {
    vec2 covert = UV * vec2(21.0, 18.0) * pattern_scale;
    covert.y += 0.40 * abs(fract(covert.x) - 0.5) + 0.27 * mod(floor(covert.x), 2.0);
@@ -214,13 +265,21 @@ void fragment() {
  } else if (surface_type == 3) {
   float folds = sin(UV.y * 188.0 + sin(UV.x * TAU * 8.0));
   float pore = fur_grain(UV * vec2(62.0, 110.0));
-  tone *= 0.85 + 0.23 * pore + 0.11 * folds;
   if (opossum_tail) {
-   float ring = 1.0 - smoothstep(0.06, 0.20, abs(fract(UV.y * 78.0) - 0.5));
-   tone = mix(tone * 0.43, tone, smoothstep(0.15, 0.43, UV.y));
-   tone *= 1.0 - ring * 0.19;
+   vec2 cells = UV * vec2(22.0, 99.0);
+   cells.x += 0.5 * mod(floor(cells.y), 2.0);
+   vec2 tile = abs(fract(cells) - 0.5);
+   float scales = smoothstep(0.53, 0.66, tile.y + 0.48 * tile.x);
+   float visible = 1.0 - smoothstep(0.29, 1.25, length(fwidth(cells)));
+   float pigment = smoothstep(0.15, 0.39, UV.y + 0.11 * (pore - 0.5));
+   vec3 base = mix(tone * vec3(0.27, 0.30, 0.31), tone, pigment);
+   tone = base * (0.9 + 0.14 * pore - 0.26 * scales * visible);
+   tone = mix(tone, tone * 1.30, smoothstep(0.58, 1.0, UV.y));
+   roughness = 0.70 - 0.09 * scales * visible;
+  } else {
+   tone *= 0.85 + 0.23 * pore + 0.11 * folds;
+   roughness = 0.69;
   }
-  roughness = 0.69;
  } else if (surface_type == 4) {
   vec2 cells = UV * vec2(94.0, 106.0);
   float pores = fur_grain(cells);
@@ -251,23 +310,38 @@ void fragment() {
   float cross_seam = abs(fract(pleural + 0.5) - 0.5);
   float groove = min(abs(side - shield) * 8.0, cross_seam);
   float seam = (1.0 - smoothstep(0.013, 0.032, groove)) * (1.0 - smoothstep(0.193, 0.231, side));
-  float edge = smoothstep(0.183, 0.217, side) * (1.0 - smoothstep(0.32, 0.36, side));
-  float rim_row = fract(UV.y * 11.0 + 0.15 * sin(UV.y * PI)) - 0.5;
-  float rim_arc = length(vec2(rim_row * 2.7, (side - 0.26) * 17.0));
-  float rim = smoothstep(0.46, 0.69, rim_arc) * (1.0 - smoothstep(0.85, 1.08, rim_arc));
+  float edge = smoothstep(0.193, 0.218, side) * (1.0 - smoothstep(0.32, 0.35, side));
+  float rim_station = UV.y * 12.0 + 0.14 * sin(UV.y * PI);
+  float rim_panel = fract(rim_station) - 0.5;
+  float rim_variety = hair_hash(vec2(floor(rim_station), 17.0));
+  float marginal_seam = (1.0 - smoothstep(0.015, 0.043, abs(abs(rim_panel) - 0.5))) * edge;
+  float arc_height = side - 0.275 + 0.019 * sin(rim_station * 7.5);
+  float rim_arc = length(vec2((rim_panel + (rim_variety - 0.5) * 0.19) * 2.37, arc_height * 15.0));
+  float rim = smoothstep(0.40, 0.56, rim_arc) * (1.0 - smoothstep(0.72, 0.89, rim_arc));
+  rim *= smoothstep(0.216, 0.241, side) * (1.0 - smoothstep(0.283, 0.32, side));
   float grain = fur_grain(UV * vec2(38.0, 49.0));
   float scute = length(vec2(fract(pleural) - 0.5, (side - step(shield, side) * 0.155) * 4.1));
-  tone *= 0.87 + 0.21 * grain + 0.019 * sin(scute * 44.0 + grain * 0.9);
-  tone *= 1.0 - 0.30 * seam;
-  tone = mix(tone, vec3(0.55, 0.103, 0.063), edge * rim * mix(0.62, 0.85, grain));
+  // A fine worn line borders the dark seam. Keep the weathering
+  // attached to each plate and fade the close detail with distance.
+  float wear = fur_grain(UV * vec2(15.0, 23.0));
+  float fine = 1.0 - smoothstep(0.03, 0.14, fwidth(scute));
+  float growth = sin(54.0 * scute + 2.9 * wear);
+  tone *= 0.79 + 0.32 * grain + 0.069 * fine * growth;
+  tone += vec3(0.037, 0.028, 0.012) * smoothstep(0.46, 0.87, wear);
+  float bevel = (1.0 - smoothstep(0.010, 0.025, abs(groove - 0.032))) * fine;
+  tone += vec3(0.17, 0.13, 0.070) * bevel * (0.17 + 0.64 * wear) * (1.0 - edge);
+  tone *= 1.0 - 0.39 * seam - 0.34 * marginal_seam;
+  float lip = 1.0 - smoothstep(0.004, 0.011, abs(side - 0.239 - 0.004 * sin(rim_station * 4.6)));
+  tone = mix(tone, vec3(0.47, 0.066, 0.018), lip * (0.32 + 0.43 * wear));
+  tone = mix(tone, vec3(0.58, 0.124, 0.073), edge * rim * mix(0.46, 0.79, grain));
   float plastron = smoothstep(0.31, 0.375, side);
   float sides = (0.5 - side) / (0.05 + 0.018 * cos(UV.y * 32.0));
   float blotch = 1.0 - smoothstep(0.73, 1.07, length(vec2(sides, (UV.y - 0.51) * 3.1)));
   float bottom_seams = 1.0 - smoothstep(0.016, 0.041, min(abs(fract(UV.y * 6.0 + 0.5) - 0.5), (0.5 - side) * 10.0));
   vec3 below = mix(vec3(0.68, 0.48, 0.22), vec3(0.23, 0.19, 0.13), blotch * 0.84);
   tone = mix(tone, below * (0.82 + 0.21 * grain - 0.18 * bottom_seams), plastron);
-  roughness = mix(0.39 + 0.16 * grain, 0.63, plastron);
-  specular = 0.41;
+  roughness = mix(0.35 + 0.18 * grain + 0.13 * seam, 0.66, plastron);
+  specular = 0.39;
  }
  ALBEDO = tone;
  ROUGHNESS = roughness;

@@ -1187,6 +1187,63 @@
         }
       ]
     },
+    "Common tern": {
+      "scientific_name": "Sterna hirundo",
+      "content": [
+        {
+          "type": "photo",
+          "file": "common-tern-standing.jpg",
+          "credit": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Common_tern_%28Sterna_hirundo%29.jpg",
+          "text": "A breeding adult shows its black cap, red legs, and red bill with a dark tip.",
+          "detail": "breeding plumage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open water around beaches, islands and inlets, including the Great Lakes and the Niagara River. In Woodland, watch the Lake Ontario side of Barrier Beach."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for long, angular wings, a forked tail and a straight, slender bill. Breeding adults have a black cap, pale gray underparts, red legs and a red bill with a dark tip."
+        },
+        {
+          "type": "text",
+          "title": "Watch it feed",
+          "text": "A common tern watches the water from above and may hover briefly before plunging for a small fish near the surface."
+        },
+        {
+          "type": "photo",
+          "file": "common-tern-flight.jpg",
+          "credit": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Common_tern_%28Sterna_hirundo%29_in_flight_1.jpg",
+          "text": "Long, angular wings and a narrow body give the common tern its distinctive flight shape.",
+          "detail": "flight"
+        },
+        {
+          "type": "photo",
+          "file": "common-tern-fish.jpg",
+          "credit": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Common_tern_%28Sterna_hirundo%29_with_common_roach_%28Rutilus_rutilus%29_Haff_Reimech.jpg",
+          "text": "A common tern carries a small fish after a foraging dive at Haff Réimech, Luxembourg.",
+          "detail": "foraging"
+        },
+        {
+          "type": "link",
+          "title": "Common tern identification · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Common_Tern/id/"
+        },
+        {
+          "type": "link",
+          "title": "Common tern in New York · NYSDEC",
+          "url": "https://extapps.dec.ny.gov/docs/wildlife_pdf/sgcnbirds.pdf#page=54"
+        }
+      ]
+    },
     "Common waterweed": {
       "scientific_name": "Elodea canadensis",
       "content": [
@@ -1508,6 +1565,81 @@
           "type": "link",
           "title": "New York State DEC · Tracks and scat guide",
           "url": "https://extapps.dec.ny.gov/docs/administration_pdf/1019c4ksurvwinter.pdf#page=6"
+        }
+      ]
+    },
+    "Eastern cottonwood": {
+      "scientific_name": "Populus deltoides",
+      "content": [
+        {
+          "type": "photo",
+          "file": "eastern-cottonwood-dunes.jpg",
+          "credit": "Eric A. Schiff",
+          "license": "CC BY-SA 3.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Lakeview_WMA_NY_-_foredune_flora_and_sign.jpg",
+          "text": "Eastern cottonwoods along the dune crest at Lakeview Wildlife Management Area on Lake Ontario. American beachgrass grows in front of the trees.",
+          "detail": "habitat"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Sunny banks, floodplains and newly exposed sand or silt. Eastern cottonwood also grows on Lake Ontario's dunes, where it can root along portions of its stem buried by sand. In Woodland, find groves behind Barrier Beach and east of the bay inlet."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a tall trunk that divides into heavy limbs and an open, spreading crown. The shiny, broadly triangular leaves have coarse teeth, sharply pointed tips and long flattened stalks. These stalks let the leaves flutter in a light breeze. Smooth green-gray young bark gives way to thick gray ridges and deep furrows on mature trunks."
+        },
+        {
+          "type": "photo",
+          "file": "eastern-cottonwood-bark.jpg",
+          "credit": "Cohee",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Bark_on_bole_of_mature_Eastern_Cottonwood.jpg",
+          "text": "The close, deep channels between the bark ridges mark the base of a mature tree.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "eastern-cottonwood-foliage.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Populus_deltoides_15-p.bot-popu.deltoid-14.jpg",
+          "text": "A twig with long leaf stalks and toothed blades that widen abruptly near the base.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Seeds",
+          "text": "Separate trees carry male and female catkins. The female catkins lengthen into hanging strings of capsules, which split and release tiny seeds on silky white hairs. Wind can carry them to fresh sand and silt."
+        },
+        {
+          "type": "photo",
+          "file": "eastern-cottonwood-fruit.jpg",
+          "credit": "Ayotte, Gilles, 1948-",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Populus_deltoides_15-p.bot-popu.deltoid-19.jpg",
+          "text": "A ripe capsule splitting open to expose the white fibers around the seeds.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "eastern-cottonwood-seed.jpg",
+          "credit": "Jay Sturner",
+          "license": "CC BY 2.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Eastern_Cottonwood_(Populus_deltoides)_seed_-_Flickr_-_Jay_Sturner.jpg",
+          "text": "Cottony seed tufts caught in grass after release. Each tiny seed travels with its own bundle of white hairs.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "Eastern Lake Ontario dune flora · New York Sea Grant",
+          "url": "https://www.nyseagrant.net/glhabitat/dune/flora.htm"
+        },
+        {
+          "type": "link",
+          "title": "Eastern cottonwood identification · Oregon State University",
+          "url": "https://landscapeplants.oregonstate.edu/plants/populus-deltoides"
         }
       ]
     },
@@ -2664,6 +2796,63 @@
         }
       ]
     },
+    "Northern harrier": {
+      "scientific_name": "Circus hudsonius",
+      "content": [
+        {
+          "type": "photo",
+          "file": "northern-harrier-flight.jpg",
+          "credit": "Bear Golden Retriever (Auburnxc)",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Circus_hudsonius_male_flight_2.jpg",
+          "text": "An adult male photographed in Auburn, New York. The long tail, pale underside and dark wingtips are visible from below.",
+          "detail": "adult male in flight"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open grasslands, fields and marshes. Northern harriers use the meadows and wetlands along Lake Ontario, including Braddock Bay. In Woodland, look over the meadow beside the Barrier Beach trail."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a white patch at the base of the long tail and broad wings held in a shallow V. The adult male is gray above and pale below with dark wingtips. Females and young birds are browner. The face has a ring of feathers around the eyes."
+        },
+        {
+          "type": "text",
+          "title": "Watch it hunt",
+          "text": "A northern harrier quarters back and forth low over open cover, listening and looking for small animals. It can change direction sharply as it follows the edge of a patch of grass or sedges."
+        },
+        {
+          "type": "photo",
+          "file": "northern-harrier-face.jpg",
+          "credit": "Len Blumin",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Northern_%28Hen%29_Harrier.jpg",
+          "text": "A brown harrier shows the owl-like ring of feathers around its face and the short, hooked bill.",
+          "detail": "facial disk and bill"
+        },
+        {
+          "type": "photo",
+          "file": "northern-harrier-hunt.jpg",
+          "credit": "Dori",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Circus_hudsonius_female_hunt.jpg",
+          "text": "An immature bird hovers over tall grass. The white patch above its banded tail is visible.",
+          "detail": "white rump and hunting habitat"
+        },
+        {
+          "type": "link",
+          "title": "Northern harrier identification · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Northern_Harrier/id"
+        },
+        {
+          "type": "link",
+          "title": "Braddock Bay Wildlife Management Area · NYSDEC",
+          "url": "https://dec.ny.gov/places/braddock-bay-wildlife-management-area"
+        }
+      ]
+    },
     "Northern spicebush": {
       "scientific_name": "Lindera benzoin",
       "content": [
@@ -3114,6 +3303,68 @@
           "type": "link",
           "title": "Animal Diversity Web",
           "url": "https://animaldiversity.org/accounts/Armadillidium_vulgare/"
+        }
+      ]
+    },
+    "Piping plover": {
+      "scientific_name": "Charadrius melodus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "piping-plover-great-lakes.jpg",
+          "credit": "Jim Hudgins/USFWS",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/endangered-piping-plover-michigan",
+          "text": "An adult in Michigan with the black brow, breast band and short orange bill of breeding plumage. The colored leg bands identify this individual.",
+          "detail": "Great Lakes breeding adult"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open sand and gravel beaches with little plant cover. Great Lakes birds place their nests in shallow scrapes above the waterline and search damp sand for small prey. Look for a visiting bird on the quiet stretch west of the Barrier Beach overlook in Woodland."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A small, plump shorebird with a pale sandy back, white belly and orange legs. Breeding adults have a dark forehead bar and one dark breast band. The bill has an orange base and black tip. In flight, look for white wing stripes and a pale rump."
+        },
+        {
+          "type": "text",
+          "title": "Watch it forage",
+          "text": "A piping plover darts a short distance, stops, then picks insects and other tiny invertebrates off the sand. Its pale feathers make it easy to miss when it stands still."
+        },
+        {
+          "type": "photo",
+          "file": "piping-plover-walking.jpg",
+          "credit": "Gene Nieminen/USFWS",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/piping-plover-walking-beach",
+          "text": "Side profile showing the rounded body, short bill and slender feet used in quick runs across flat sand.",
+          "detail": "adult on open sand"
+        },
+        {
+          "type": "photo",
+          "file": "piping-plover-chick.jpg",
+          "credit": "Tamima Itani/USFWS",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/piping-plover-chick-beach",
+          "text": "Young piping plover at Montrose Beach on Lake Michigan. The muted markings and mottled feathers blend with the sand.",
+          "detail": "juvenile plumage"
+        },
+        {
+          "type": "link",
+          "title": "Piping plover profile · U.S. Fish and Wildlife Service",
+          "url": "https://www.fws.gov/species/piping-plover-charadrius-melodus"
+        },
+        {
+          "type": "link",
+          "title": "Piping plover identification · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Piping_Plover/id/"
+        },
+        {
+          "type": "link",
+          "title": "Spring Lake Ontario sightings · American Birding Association",
+          "url": "https://www.aba.org/hudson-delaware-region-spring-2021/"
         }
       ]
     },
@@ -4515,6 +4766,1865 @@
           "type": "link",
           "title": "USGS species profile",
           "url": "https://nas.er.usgs.gov/queries/factsheet.aspx?speciesid=820"
+        }
+      ]
+    }
+  },
+  "optional_entries": {
+    "Acorn weevil": {
+      "scientific_name": "Curculio sp.",
+      "content": [
+        {
+          "type": "photo",
+          "file": "acorn-weevil.jpg",
+          "text": "An adult Curculio glandium, one example of an acorn weevil.",
+          "credit": "Dave Pemcoast",
+          "license": "CC BY 2.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Acorn_weevil_Curculio_glandium.jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Oak woods and woodland edges. The larvae of acorn-feeding species grow inside the nuts."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults are small beetles with a long, narrow snout and antennae that bend like an elbow."
+        },
+        {
+          "type": "link",
+          "title": "The Wildlife Trusts · Acorn weevil",
+          "url": "https://www.wildlifetrusts.org/wildlife-explorer/invertebrates/beetles/acorn-weevil"
+        }
+      ]
+    },
+    "American black bear": {
+      "scientific_name": "Ursus americanus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "american-black-bear.jpg",
+          "text": "An adult black bear. Its rounded ears and shoulder profile are visible.",
+          "credit": "U.S. Forest Service",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/american-black-bearjpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Forests with cover and seasonal food, including berry patches and stands of nut-bearing trees. Black bears also forage along forest openings and wetlands."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Rounded ears sit on a relatively straight facial profile with a long muzzle. Fur can vary in color, so look for shape and proportions as well."
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Bear identification",
+          "url": "https://home.nps.gov/articles/bear-identification.htm"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Black bear natural history",
+          "url": "https://extapps.dec.ny.gov/docs/wildlife_pdf/bbnathis.pdf"
+        }
+      ]
+    },
+    "American kestrel": {
+      "scientific_name": "Falco sparverius",
+      "content": [
+        {
+          "type": "photo",
+          "file": "american-kestrel.jpg",
+          "text": "An American kestrel on a post, with dark face marks and blue-gray wings.",
+          "credit": "Naser Mojtahed/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/american-kestrel-perched-post"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open ground with elevated hunting perches, such as meadows and pasture edges. Kestrels can also hover briefly over prey."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a small falcon with two dark marks on each side of its face. Males have blue-gray wings and a rusty back. Females have rusty, barred wings."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab of Ornithology",
+          "url": "https://www.allaboutbirds.org/guide/American_Kestrel/id/"
+        }
+      ]
+    },
+    "American mink": {
+      "scientific_name": "Neogale vison",
+      "content": [
+        {
+          "type": "photo",
+          "file": "american-mink.jpg",
+          "text": "A mink swimming along a reedy edge.",
+          "credit": "George Gentry/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/cute-mink"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Stream banks, marshes, lake edges and beaver ponds. Mink investigate brush piles, root cavities and other cover along the water."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A long, low body with short legs, a furry tail and dark brown fur. A small white patch is often visible on the chin."
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Mink",
+          "url": "https://dec.ny.gov/nature/animals-fish-plants/mink"
+        },
+        {
+          "type": "link",
+          "title": "ITIS · Scientific name",
+          "url": "https://www.itis.gov/servlet/SingleRpt/SingleRpt?search_topic=TSN&search_value=1271751"
+        }
+      ]
+    },
+    "Aphid": {
+      "scientific_name": "Aphididae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "green-peach-aphid-reference.jpg",
+          "text": "A winged green peach aphid (Myzus persicae), one example of the aphid family.",
+          "credit": "Scott Bauer/USDA ARS",
+          "license": "Public domain · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Myzus_persicae.jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look along tender shoots, buds and the undersides of leaves for clusters of small, soft-bodied insects."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Most have a pear-shaped body. Look for a pair of little tubes near the rear. Adults can be winged or wingless."
+        },
+        {
+          "type": "link",
+          "title": "University of Minnesota Extension · Aphids",
+          "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/aphids"
+        }
+      ]
+    },
+    "Bald eagle": {
+      "scientific_name": "Haliaeetus leucocephalus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "bald-eagle.jpg",
+          "text": "An adult Bald eagle with a white head and yellow bill.",
+          "credit": "Peter Pearsall/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/bald-eagle"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Large rivers, lakes and coasts where fish are available. Tall trees and snags make useful perches around the water."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adult Bald eagles have white heads and tails, dark bodies and large yellow bills. Immature birds are mottled brown and white and develop the adult pattern over several years."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab of Ornithology",
+          "url": "https://www.allaboutbirds.org/guide/Bald_Eagle/id"
+        }
+      ]
+    },
+    "Barn owl": {
+      "scientific_name": "Tyto furcata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "barn-owl.jpg",
+          "text": "An American barn owl showing its pale heart-shaped face.",
+          "credit": "Brian Ferguson/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/barn-owl-1",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open fields, marshes and rough grasslands for hunting. Barn owls roost and nest in sheltered cavities, buildings and other structures."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A pale, heart-shaped face with dark eyes and no ear tufts. The back is tawny and gray, and the underparts are paler."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "American barn owls often give a drawn-out, raspy screech."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · American barn owl sounds",
+          "url": "https://www.allaboutbirds.org/guide/barn_owl/sounds"
+        }
+      ]
+    },
+    "Barn swallow": {
+      "scientific_name": "Hirundo rustica",
+      "content": [
+        {
+          "type": "photo",
+          "file": "barn-swallow.jpg",
+          "text": "A Barn swallow showing its deeply forked tail at Seedskadee National Wildlife Refuge.",
+          "credit": "Tom Koerner/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/barn-swallow-3",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open country, fields and water margins where flying insects are abundant. Barn swallows often build mud nests beneath sheltered ledges and bridges."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A blue back, rusty throat and long, sharply pointed wings. The outer feathers form a deep fork in the tail."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Barn swallow",
+          "url": "https://www.allaboutbirds.org/guide/Barn_Swallow/id"
+        }
+      ]
+    },
+    "Blue jay": {
+      "scientific_name": "Cyanocitta cristata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "blue-jay.jpg",
+          "text": "A Blue jay showing the black necklace and barred wing and tail.",
+          "credit": "Mike Carlo/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/blue-jay-0"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Deciduous and mixed woods, woodland edges and yards. Where oaks grow, blue jays carry off acorns and cache some for later."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A blue crest, pale underside and dark necklace frame the face. The wings and tail show black barring and contrasting white patches."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "Blue jays make clear whistles as well as a much louder, rough jeer. They also use softer mixtures of clicks and other notes."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab of Ornithology",
+          "url": "https://www.allaboutbirds.org/guide/blue_jay/sounds"
+        }
+      ]
+    },
+    "Bobcat": {
+      "scientific_name": "Lynx rufus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "bobcat.jpg",
+          "text": "A bobcat crouches at the edge of dry cover.",
+          "credit": "Dave Menke/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/bobcat-2",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Broken woodland, rocky slopes and brushy edges offer hiding places and cover for stalking prey."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a short tail, spotted coat and pointed ears. Its feet and ear tufts are generally smaller than those of the Canada lynx."
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Bobcat",
+          "url": "https://dec.ny.gov/nature/animals-fish-plants/bobcat"
+        },
+        {
+          "type": "link",
+          "title": "USFWS · Comparing bobcats and Canada lynx",
+          "url": "https://www.fws.gov/species/canada-lynx-lynx-canadensis"
+        }
+      ]
+    },
+    "Canada lynx": {
+      "scientific_name": "Lynx canadensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "canada-lynx.jpg",
+          "text": "A Canada lynx portrait showing its long black ear tufts and cheek ruff.",
+          "credit": "Lisa Hupp/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/canada-lynxjpg",
+          "detail": "head"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Cold northern forests with spruce, fir and dense cover for snowshoe hares. Large furry paws help lynx move over soft snow."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for long black ear tufts, a cheek ruff, large furry feet and a short tail with a black tip."
+        },
+        {
+          "type": "link",
+          "title": "USFWS · Canada lynx",
+          "url": "https://www.fws.gov/species/canada-lynx-lynx-canadensis"
+        }
+      ]
+    },
+    "Caribou": {
+      "scientific_name": "Rangifer tarandus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "caribou.jpg",
+          "text": "A caribou showing broad hooves and branching antlers.",
+          "credit": "Karen Laubenstein/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/caribou-5",
+          "detail": "portrait"
+        },
+        {
+          "type": "photo",
+          "file": "caribou-herd.jpg",
+          "text": "A herd running across snow in open country.",
+          "credit": "Kyle Joly/NPS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/caribou-kyle-joly-nps",
+          "detail": "habitat"
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for large, rounded hooves and a pale neck. Both sexes can grow antlers."
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Forest-dwelling caribou in Ontario use mature evergreen forests and peatlands."
+        },
+        {
+          "type": "link",
+          "title": "Ontario · Boreal caribou",
+          "url": "https://www.ontario.ca/page/caribou-boreal-population"
+        },
+        {
+          "type": "text",
+          "title": "Seasonal movement",
+          "text": "Caribou that live on the tundra can travel long distances between seasonal ranges."
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Caribou migration",
+          "url": "https://www.nps.gov/articles/000/migrationdecisions.htm"
+        }
+      ]
+    },
+    "Channel catfish": {
+      "scientific_name": "Ictalurus punctatus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "channel-catfish.jpg",
+          "text": "Side view showing the barbels and forked tail.",
+          "credit": "Sam Stukel/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Channel_Catfish_(Ictalurus_punctatus)_(53025368170).jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Rivers, streams, ponds and reservoirs. The fish often searches near the bottom for insects, small fish and crayfish."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for whisker-like barbels around the mouth and a distinctly forked tail. A bullhead has a much squarer tail."
+        },
+        {
+          "type": "link",
+          "title": "USFWS · Channel catfish",
+          "url": "https://www.fws.gov/sites/default/files/documents/channel-catfish.pdf"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Freshwater fish identification",
+          "url": "https://dec.ny.gov/sites/default/files/2024-03/fishguide.pdf#page=99"
+        }
+      ]
+    },
+    "Cicada": {
+      "scientific_name": "Cicadidae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "annual-cicada-reference.jpg",
+          "text": "An annual cicada from the Neotibicen group, shown as a reference for the family.",
+          "credit": "Alejandro Santillana / Insects Unlocked",
+          "license": "CC0 1.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Annual_cicada_(Cicadidae,_Neotibicen_sp.)_(28934345681).jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Young cicadas live underground near roots. Adults perch on trees and other vegetation after emerging."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Wide-set eyes and clear, strongly veined wings folded over the body are easy clues. Males of most species make their calls with vibrating membranes on the abdomen called tymbals."
+        },
+        {
+          "type": "link",
+          "title": "University of Wisconsin Extension · Cicadas",
+          "url": "https://hort.extension.wisc.edu/articles/cicadas/"
+        },
+        {
+          "type": "link",
+          "title": "University of Florida Extension · Cicada sound production",
+          "url": "https://ask.ifas.ufl.edu/publication/in602"
+        }
+      ]
+    },
+    "Crow": {
+      "scientific_name": "Corvus sp.",
+      "content": [
+        {
+          "type": "photo",
+          "file": "american-crow-reference.jpg",
+          "text": "American crow (Corvus brachyrhynchos), a North American example.",
+          "credit": "Warren Bielenberg/NPS · Great Smoky Mountains National Park",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/american-crow-1"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "American crows use open land with trees for watching, roosting and nesting. Look along field margins, town streets and woodland edges."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The American crow is all black with a straight, stout bill. In flight, its tail often looks broadly rounded. A common raven has a heavier bill and a more wedge-shaped tail."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "American crows are easy to recognize by their familiar caw. Repeated caws can vary in length, pitch and rhythm."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab of Ornithology",
+          "url": "https://www.allaboutbirds.org/guide/American_Crow/sounds"
+        }
+      ]
+    },
+    "Eastern bluebird": {
+      "scientific_name": "Sialia sialis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "eastern-bluebird.jpg",
+          "text": "An Eastern bluebird with prey in its bill.",
+          "credit": "Dave Menke/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/eastern-bluebird-7"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open woods, meadows and pastures with scattered perches and cavities for nesting. A bluebird often watches the ground from a low perch before dropping onto an insect."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The adult male has a blue head and back, rusty throat and breast, and a pale belly. The female is grayer, with blue on the wings and tail and softer orange on the breast."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "Listen for a soft, wavering tu-a-wee. A bird alarmed by something on the ground may switch to a string of sharper chits."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab of Ornithology",
+          "url": "https://www.allaboutbirds.org/guide/Eastern_Bluebird/sounds"
+        }
+      ]
+    },
+    "Eastern fox squirrel": {
+      "scientific_name": "Sciurus niger",
+      "content": [
+        {
+          "type": "photo",
+          "file": "eastern-fox-squirrel.jpg",
+          "text": "An Eastern fox squirrel showing a rusty underside and thick tail.",
+          "credit": "Alan Schmierer/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/eastern-fox-squirrel-0",
+          "detail": "portrait"
+        },
+        {
+          "type": "photo",
+          "file": "eastern-fox-squirrel-dark.jpg",
+          "text": "A dark-coated Eastern fox squirrel at Santee National Wildlife Refuge.",
+          "credit": "USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/eastern-fox-squirrel-santee-nwr",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open woods, forest edges and tree-lined fields. Oaks and other nut-producing trees provide food."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for an orange underside and a bushy tail. Color varies among fox squirrels. Some populations have very dark coats."
+        },
+        {
+          "type": "text",
+          "title": "Feeding",
+          "text": "Watch for fox squirrels holding acorns and other nuts in their forepaws as they eat. They also bury nuts for later."
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/eastern-gray-squirrel-eastern-fox-squirrel"
+        }
+      ]
+    },
+    "Eastern screech owl": {
+      "scientific_name": "Megascops asio",
+      "content": [
+        {
+          "type": "photo",
+          "file": "eastern-screech-owl.jpg",
+          "text": "A gray Eastern screech owl blending into bark at a tree cavity.",
+          "credit": "Danielle Brigida/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/eastern-screech-owl",
+          "detail": "portrait"
+        },
+        {
+          "type": "photo",
+          "file": "eastern-screech-owl-rufous.jpg",
+          "text": "A reddish Eastern screech owl in a tree cavity.",
+          "credit": "Grayson Smith/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/eastern-screech-owl-5",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Wooded areas with tree cavities, from woodland edges to parks and yards. A cavity or dense foliage can hide a roosting owl by day."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A small owl with yellow eyes, pointed ear tufts and streaked barklike plumage. Both gray and reddish forms occur."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "Listen for a wavering trill or a descending whinny. The whinny can sound like a much larger animal heard from a distance."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Eastern screech owl sounds",
+          "url": "https://www.allaboutbirds.org/guide/Eastern_Screech-Owl/sounds"
+        }
+      ]
+    },
+    "Elk": {
+      "scientific_name": "Cervus canadensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "elk-bull-and-cows.jpg",
+          "text": "A bull elk stands between two cows in an open field.",
+          "credit": "Jake Bonello/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/bull-elk-couple-elk-cows-cervus-canadensis-all-standing-alert-grassy-field-photo-credit-jake",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open meadows and grasslands provide grazing, with adjacent woodland for shelter."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A pale rump and darker neck help identify elk. Bulls grow branching antlers with pointed tines. Cows lack antlers and also show the pale rump."
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · North American elk",
+          "url": "https://home.nps.gov/romo/learn/nature/elk.htm"
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Elk identification",
+          "url": "https://home.nps.gov/jeca/learn/nature/elk-cervus-canadensis.htm"
+        }
+      ]
+    },
+    "Field mouse": {
+      "scientific_name": "Rodentia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "white-footed-mouse-reference.jpg",
+          "text": "A white-footed mouse (Peromyscus leucopus), one North American mouse that may be called a field mouse.",
+          "credit": "CDC Public Health Image Library, image 6630",
+          "license": "Public domain · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Peromyscus_leucopus.JPG",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "White-footed mice use woodland edges, brush and old fields. Logs, roots and leaf litter provide shelter near their feeding areas."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "In white-footed mice, look for large ears, prominent eyes, a white underside and white feet. Field mouse is a common name used for several different small rodents."
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web · White-footed mouse",
+          "url": "https://animaldiversity.org/accounts/Peromyscus_leucopus/"
+        }
+      ]
+    },
+    "Garden snail": {
+      "scientific_name": "Cornu aspersum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "garden-snail.jpg",
+          "text": "A brown garden snail, an example of a shelled land snail found in gardens.",
+          "credit": "Patrick Alexander",
+          "license": "CC0 1.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Cornu_aspersum_-_Flickr_-_aspidoscelis.jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Damp, shaded gardens and other places with shelter under vegetation, stones or logs. Land snails often emerge in cool, wet conditions."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A mottled brown shell coils over a soft body. The eyes are on the longer pair of tentacles. The broad foot glides over a film of mucus."
+        },
+        {
+          "type": "link",
+          "title": "University of California IPM · Snails and slugs",
+          "url": "https://ipm.ucanr.edu/home-and-landscape/snails-and-slugs/"
+        }
+      ]
+    },
+    "Grasshopper": {
+      "scientific_name": "Caelifera",
+      "content": [
+        {
+          "type": "photo",
+          "file": "grasshopper.jpg",
+          "text": "A grasshopper among vegetation, with large hind legs for jumping.",
+          "credit": "Dean Biggins",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/grasshopper-0",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Grasses, meadow edges and openings in woodland. Many species feed in sunny patches with plenty of low plants."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Grasshoppers have enlarged hind legs. In the short-horned group, the antennae are typically much shorter than a katydid’s."
+        },
+        {
+          "type": "text",
+          "title": "Sound",
+          "text": "Some grasshoppers scrape a hind leg against a forewing to make a short rasp. The pattern varies by species."
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Short-horned grasshoppers",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/short-horned-grasshoppers"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Grasshopper calls",
+          "url": "https://mdc.mo.gov/blogs/discover-nature-notes/grasshopper-calling"
+        }
+      ]
+    },
+    "Gray wolf": {
+      "scientific_name": "Canis lupus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "gray-wolf.jpg",
+          "text": "A gray wolf standing in a snowy roadway in Yellowstone.",
+          "credit": "Jim Peaco/NPS",
+          "license": "Public domain · resized",
+          "url": "https://npgallery.nps.gov/AssetDetail/180f55cf-0103-415f-b916-835c7d8f7f91",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Gray wolves range across many habitats, including forests and open country with sufficient prey and room to travel."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A broad muzzle, long legs and heavy build help distinguish wolves from coyotes. Coat color varies from pale through gray-brown to black."
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Gray wolf",
+          "url": "https://dec.ny.gov/nature/animals-fish-plants/gray-wolf"
+        },
+        {
+          "type": "link",
+          "title": "USFWS · Gray wolf",
+          "url": "https://www.fws.gov/species/gray-wolf-canis-lupus"
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "A long howl can help pack members locate each other or signal to wolves in neighboring territories."
+        },
+        {
+          "type": "link",
+          "title": "Smithsonian National Zoo · Wolf howls",
+          "url": "https://nationalzoo.si.edu/animals/news/why-do-wolves-howl-and-other-top-wolf-questions-answered"
+        }
+      ]
+    },
+    "Groundhog": {
+      "scientific_name": "Marmota monax",
+      "content": [
+        {
+          "type": "photo",
+          "file": "groundhog.jpg",
+          "text": "A groundhog holding food in its forepaws.",
+          "credit": "NPS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/groundhog-1",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Fields, meadows and woodland edges with dry ground for digging. Groundhogs feed on leafy plants and spend the winter in their burrows."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A stout body, short legs, small rounded ears and a short, bushy tail. It often sits upright to watch its surroundings."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "When startled, a groundhog may sound a sharp whistle before heading for cover."
+        },
+        {
+          "type": "link",
+          "title": "Pennsylvania Game Commission · Woodchuck",
+          "url": "https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/woodchuck"
+        }
+      ]
+    },
+    "Honey bee": {
+      "scientific_name": "Apis mellifera",
+      "content": [
+        {
+          "type": "photo",
+          "file": "honey-bee.jpg",
+          "text": "A honey bee gathering food on a yellow flower.",
+          "credit": "Holly Keepers/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/honey-bee-flower-0",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Flower-rich places provide nectar and pollen for workers. Colonies can nest in sheltered cavities such as hollow trees."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a hairy chest and a banded abdomen. Workers carrying pollen may have visible clumps on the flattened part of their rear legs."
+        },
+        {
+          "type": "link",
+          "title": "USFWS · Honey bee on a flower",
+          "url": "https://www.fws.gov/media/honey-bee-flower-0"
+        },
+        {
+          "type": "link",
+          "title": "Honey bee flight and wingbeats · Published research",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16330767/"
+        }
+      ]
+    },
+    "House cricket": {
+      "scientific_name": "Acheta domesticus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "house-cricket.jpg",
+          "text": "A house cricket showing its long antennae and large hind legs.",
+          "credit": "Kiloueka",
+          "license": "CC0 1.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:House_Cricket_(Acheta_domesticus).jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Warm shelter near buildings or accumulated debris is common. Crickets often remain hidden by day and are more active when it is dark."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Long antennae, enlarged jumping legs and dark bands on the head help identify a house cricket. Males rub their forewings together to produce short chirps."
+        },
+        {
+          "type": "link",
+          "title": "University of Florida Extension · House cricket",
+          "url": "https://edis.ifas.ufl.edu/publication/IN220"
+        },
+        {
+          "type": "link",
+          "title": "Singing Insects of North America · House cricket song",
+          "url": "https://sina.orthsoc.org/487a.htm"
+        }
+      ]
+    },
+    "House sparrow": {
+      "scientific_name": "Passer domesticus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "house-sparrow.jpg",
+          "text": "A male House sparrow showing its gray crown, chestnut sides and dark bib.",
+          "credit": "Mathias Appel",
+          "license": "CC0 1.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:House_Sparrow%28Passer_domesticus%29.jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Settlements, farms and open areas with buildings, shrubs and other sheltered places to nest."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A stocky little bird with a thick bill. The male has a dark bib, gray crown and chestnut behind the eye. The female is plainer brown with a pale eyebrow."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "House sparrows make short, repeated cheeps and harsher notes when agitated."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · House sparrow sounds",
+          "url": "https://blog.allaboutbirds.org/guide/House_Sparrow/sounds"
+        }
+      ]
+    },
+    "Jewel beetle": {
+      "scientific_name": "Buprestidae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "jewel-beetle.jpg",
+          "text": "A close view of the metallic underside of a jewel beetle.",
+          "credit": "Alejandro Santillana / Insects Unlocked",
+          "license": "CC0 1.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Unidentified_Jewel_Beetle_(Buprestidae)_(33661239213).jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Many species live around trees and woody shrubs. Their larvae are often found beneath bark or in wood."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "An elongated body narrows toward the back. Some species have shimmering green, bronze or blue surfaces."
+        },
+        {
+          "type": "link",
+          "title": "University of Minnesota Extension · Metallic wood-boring beetles",
+          "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/metallic-wood-boring-beetles"
+        }
+      ]
+    },
+    "Katydid": {
+      "scientific_name": "Tettigoniidae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "katydid.jpg",
+          "text": "A common true katydid (Pterophylla camellifolia) showing its leaflike wings.",
+          "credit": "Judy Gallagher",
+          "license": "CC BY 2.0 · resized",
+          "url": "https://www.fws.gov/media/common-true-katydid",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Katydids live in grasses, shrubs and tree canopies. Common true katydids often call from higher foliage after dark."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for very long, threadlike antennae. The common true katydid has green, veined forewings that resemble a leaf."
+        },
+        {
+          "type": "text",
+          "title": "Sound",
+          "text": "A calling male rubs its forewings together to make short, raspy syllables."
+        },
+        {
+          "type": "link",
+          "title": "University of Arkansas Arthropod Museum · True katydid",
+          "url": "https://arthropod.uark.edu/true-katydid/"
+        }
+      ]
+    },
+    "Lady beetle": {
+      "scientific_name": "Coccinellidae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "lady-beetle.jpg",
+          "text": "A seven-spotted lady beetle (Coccinella septempunctata), one example of the family.",
+          "credit": "Kaldari",
+          "license": "Public domain · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Coccinella_septempunctata_Kaldari.jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Leaves and stems where aphids or other small prey gather. Many lady beetles hunt in gardens, meadows and woodland edges."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults usually have a rounded back and short legs. Color and spot patterns vary by species. The example here has red wing covers with dark spots."
+        },
+        {
+          "type": "link",
+          "title": "University of Minnesota Extension · Lady beetles",
+          "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/lady-beetles"
+        }
+      ]
+    },
+    "Largemouth bass": {
+      "scientific_name": "Micropterus nigricans",
+      "content": [
+        {
+          "type": "photo",
+          "file": "largemouth-bass.jpg",
+          "text": "Largemouth bass in profile, showing the dark stripe along its side.",
+          "credit": "Sam Stukel/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Largemouth_Bass_(Micropterus_salmoides)_(51745624867).jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Vegetated ponds, lakes and slow backwaters. Adults can wait among submerged stems and wood to ambush prey."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The upper jaw reaches behind the eye, and many fish show a dark band along the side. A deep notch separates the spiny and soft portions of the dorsal fin."
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Freshwater fish identification",
+          "url": "https://dec.ny.gov/sites/default/files/2024-03/fishguide.pdf#page=99"
+        },
+        {
+          "type": "link",
+          "title": "American Fisheries Society · Updated scientific name",
+          "url": "https://newyork.fisheries.org/2024/05/21/names-changes-of-ny-fishes/"
+        }
+      ]
+    },
+    "Moose": {
+      "scientific_name": "Alces alces",
+      "content": [
+        {
+          "type": "photo",
+          "file": "bull-moose.jpg",
+          "text": "A bull moose with broad antlers and a dark coat.",
+          "credit": "Tom Koerner/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/bull-moose",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Cool mixed forests, shrubby openings and wetlands. Moose browse young woody growth and can feed among aquatic plants."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Long legs, a large rounded muzzle and a hanging throat fold identify both sexes. Mature bulls grow broad, flattened antlers."
+        },
+        {
+          "type": "photo",
+          "file": "cow-moose.jpg",
+          "text": "A cow moose with two calves. The cow shows the same long legs and large muzzle without antlers.",
+          "credit": "USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/moose-cow-two-calves",
+          "detail": "female"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Moose",
+          "url": "https://dec.ny.gov/nature/animals-fish-plants/moose"
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Moose identification",
+          "url": "https://www.nps.gov/romo/learn/nature/moose.htm"
+        }
+      ]
+    },
+    "Mosquito": {
+      "scientific_name": "Aedes aegypti",
+      "content": [
+        {
+          "type": "photo",
+          "file": "mosquito.jpg",
+          "text": "A resting female Aedes aegypti with banded legs.",
+          "credit": "Lauren Bishop and Brandon Clifton / CDC",
+          "license": "Public domain · resized",
+          "url": "https://wwwn.cdc.gov/phil/Details.aspx?pid=26042",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This species often lives in sheltered areas near people. Small containers that collect water can provide habitat for its aquatic young."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The slim body is dark, with pale bands on the legs and pale markings on the back. Look for the long mouthparts and a single pair of narrow wings."
+        },
+        {
+          "type": "link",
+          "title": "CDC · Aedes mosquito life cycle",
+          "url": "https://www.cdc.gov/mosquitoes/about/life-cycles/aedes.html"
+        }
+      ]
+    },
+    "Mute swan": {
+      "scientific_name": "Cygnus olor",
+      "content": [
+        {
+          "type": "photo",
+          "file": "mute-swan.jpg",
+          "text": "A Mute swan showing its orange bill and the black knob above it.",
+          "credit": "Amanda Boyd/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/mute-swan",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Ponds, lakes and sheltered waterways with underwater vegetation. Mute swans often reach below the surface to feed."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults are large white birds with an orange bill and black knob at its base. The neck often curves in an S."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "Mute swans are usually quiet but can hiss when disturbed."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Mute swan sounds",
+          "url": "https://www.allaboutbirds.org/guide/Mute_Swan/sounds"
+        }
+      ]
+    },
+    "North American beaver": {
+      "scientific_name": "Castor canadensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "north-american-beaver.jpg",
+          "text": "A beaver swimming with its head above the surface.",
+          "credit": "Tom Koerner/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/north-american-beaver"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Ponds, marshes and wooded streams. Beavers use branches to build shelters and eat twigs and the inner bark of trees."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A heavy-bodied swimmer with a broad, flat tail. On land, look for the large front teeth and gnawed ends on nearby branches."
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Beaver",
+          "url": "https://dec.ny.gov/nature/animals-fish-plants/beaver"
+        }
+      ]
+    },
+    "North American porcupine": {
+      "scientific_name": "Erethizon dorsatum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "north-american-porcupine.jpg",
+          "text": "A porcupine showing its dense coat of quills.",
+          "credit": "Lisa Hupp/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/north-american-porcupine",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Forests with trees for feeding and shelter. North American porcupines eat a variety of plants and may feed on bark and evergreen needles in winter."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a rounded back, short legs and stiff quills among the coarse outer hairs. The broad tail is also covered in quills."
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Porcupines",
+          "url": "https://www.nps.gov/articles/000/fast-facts-porcupines.htm"
+        }
+      ]
+    },
+    "North American river otter": {
+      "scientific_name": "Lontra canadensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "north-american-river-otter.jpg",
+          "text": "A river otter on the bank, showing its long body and tail.",
+          "credit": "Keenan Adams/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/north-american-river-otter-1",
+          "detail": "portrait"
+        },
+        {
+          "type": "photo",
+          "file": "north-american-river-otter-swimming.jpg",
+          "text": "A river otter raises its whiskered muzzle above the surface.",
+          "credit": "Mike Budd/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/river-otter-1",
+          "detail": "habitat"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Rivers, lakes and wetlands with enough fish and cover along the bank. River otters may also use coastal waters."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a long, low body, small ears, a broad whiskered muzzle and a thick tail tapering to the tip."
+        },
+        {
+          "type": "text",
+          "title": "At the surface",
+          "text": "Look for the head above water with the rest of the body mostly submerged."
+        },
+        {
+          "type": "text",
+          "title": "Underwater",
+          "text": "Look for a wave of movement traveling along the back and tail. Otters use their webbed feet, flexible body and tail to swim."
+        },
+        {
+          "type": "link",
+          "title": "National Park Service",
+          "url": "https://www.nps.gov/articles/north-american-river-otters.htm"
+        }
+      ]
+    },
+    "Northern cardinal": {
+      "scientific_name": "Cardinalis cardinalis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "northern-cardinal.jpg",
+          "text": "A male Northern cardinal showing its red crest and black face.",
+          "credit": "Erin Huggins/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/northern-cardinal-0"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Thickets, hedgerows and woodland edges with dense low cover. Cardinals often feed on or near the ground."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a pointed crest and thick orange-red bill. Adult males are bright red with black around the bill. Females are mostly warm brown with red on the wings, tail and crest."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "A song of clear slurred whistles may come from a high perch. Listen for a short metallic chip when a bird is wary."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab of Ornithology",
+          "url": "https://blog.allaboutbirds.org/guide/Northern_Cardinal/sounds"
+        }
+      ]
+    },
+    "Northern pike": {
+      "scientific_name": "Esox lucius",
+      "content": [
+        {
+          "type": "photo",
+          "file": "northern-pike.jpg",
+          "text": "Close-up of the long snout and pale markings.",
+          "credit": "Brett Billings/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/northern-pike-0"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Lakes, slow rivers and shallow marsh edges. Flooded vegetation supports spawning and can shelter young pike."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "An elongated fish with a flattened snout, pale spots on a darker body and a dorsal fin set far back toward the tail."
+        },
+        {
+          "type": "link",
+          "title": "USFWS · Northern pike",
+          "url": "https://www.fws.gov/sites/default/files/documents/northern-pike.pdf"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Freshwater fish identification",
+          "url": "https://dec.ny.gov/sites/default/files/2024-03/fishguide.pdf#page=99"
+        }
+      ]
+    },
+    "Peregrine falcon": {
+      "scientific_name": "Falco peregrinus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "peregrine-falcon.jpg",
+          "text": "An adult male Peregrine falcon on a branch.",
+          "credit": "Roy W. Lowe/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/male-peregrine-falcon",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Cliffs, coasts and river valleys with open airspace for hunting. In cities, tall buildings and bridges can serve as nesting sites."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults have slate-colored upperparts, barred underparts and a dark mark down each cheek. Look for long, pointed wings in flight."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Peregrine falcon",
+          "url": "https://www.allaboutbirds.org/guide/Peregrine_Falcon/id"
+        }
+      ]
+    },
+    "Pileated woodpecker": {
+      "scientific_name": "Dryocopus pileatus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "pileated-woodpecker.jpg",
+          "text": "A Pileated woodpecker braced against a tree trunk.",
+          "credit": "Jim Hudgins/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/pileated-woodpecker"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Mature woods with large trees, standing deadwood and fallen logs. Pileated woodpeckers excavate wood to reach carpenter ants and other insects."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "This crow-sized woodpecker has a tall red crest, a long bill and white stripes down the sides of its face and neck. Fresh, roughly rectangular holes can be a clue to its feeding sites."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab of Ornithology",
+          "url": "https://www.allaboutbirds.org/guide/pileated_Woodpecker/id"
+        }
+      ]
+    },
+    "Pine marten": {
+      "scientific_name": "Martes sp.",
+      "content": [
+        {
+          "type": "photo",
+          "file": "pine-marten.jpg",
+          "text": "An American marten (Martes americana), a North American example of a pine marten.",
+          "credit": "Courtney Celley/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/american-marten",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "American martens use mature conifer and mixed forests with plenty of cover. They hunt both among trees and on the ground."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "An American marten is slender and long-tailed, with rounded ears and usually a cream to orange patch on its throat and chest."
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · American marten",
+          "url": "https://www.nps.gov/articles/000/american-marten.htm"
+        }
+      ]
+    },
+    "Praying mantis": {
+      "scientific_name": "Mantodea",
+      "content": [
+        {
+          "type": "photo",
+          "file": "praying-mantis.jpg",
+          "text": "A mantis showing folded front legs and camouflage against bark.",
+          "credit": "Mark Musselman / National Audubon Society",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/mantis",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Grassy openings, gardens, woodland edges and other places where a mantis can wait near moving insects."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A triangular head and long thorax. The spiny front legs fold under the head and unfold quickly to grasp prey."
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Mantids",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/mantids-mantises"
+        }
+      ]
+    },
+    "Quail": {
+      "scientific_name": "Colinus virginianus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "northern-bobwhite-reference.jpg",
+          "text": "Two Northern bobwhites, a North American example of quail.",
+          "credit": "Steve Maslowski/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/northern-bobwhite-quail-0",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Northern bobwhites use grassy openings, brushy field edges and open woods with enough low cover."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A compact ground bird with mottled brown plumage. In Northern bobwhites, the male has a white throat and eyebrow with a dark border. The female has buff face markings."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Northern bobwhite",
+          "url": "https://www.allaboutbirds.org/guide/Northern_Bobwhite/id"
+        }
+      ]
+    },
+    "Raccoon": {
+      "scientific_name": "Procyon lotor",
+      "content": [
+        {
+          "type": "photo",
+          "file": "raccoon.jpg",
+          "text": "A raccoon showing its dark face mask and pale-edged ears.",
+          "credit": "Robert H. Burton/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/raccoon-move",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Woodlands near ponds and streams offer water, food and hollow trees. Raccoons also forage in towns, especially after dark."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A dark mask surrounds the eyes. Look for a ringed tail and long, narrow fingers on the forefeet."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "A threatened raccoon can hiss or give a rough growl."
+        },
+        {
+          "type": "link",
+          "title": "Minnesota DNR · Raccoon",
+          "url": "https://www.dnr.state.mn.us/mammals/raccoon.html"
+        }
+      ]
+    },
+    "Rainbow trout": {
+      "scientific_name": "Oncorhynchus mykiss",
+      "content": [
+        {
+          "type": "photo",
+          "file": "rainbow-trout.jpg",
+          "text": "Rainbow trout in profile with the characteristic spotted back and pink side.",
+          "credit": "Sam Stukel/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/rainbow-trout-oncorhynchus-mykiss-0"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Cool lakes and streams. Spawning fish use well-oxygenated gravel beds."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A pink to reddish stripe often runs along the side. Dark spots extend onto the tail, and a small adipose fin sits behind the dorsal fin."
+        },
+        {
+          "type": "link",
+          "title": "Oregon Department of Fish and Wildlife · Rainbow trout",
+          "url": "https://myodfw.com/fishing/species/rainbow-trout"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Freshwater fish guide",
+          "url": "https://extapps.dec.ny.gov/docs/fish_marine_pdf/gsfishing.pdf#page=16"
+        }
+      ]
+    },
+    "Red fox": {
+      "scientific_name": "Vulpes vulpes",
+      "content": [
+        {
+          "type": "photo",
+          "file": "red-fox.jpg",
+          "text": "A red fox showing its pointed ears and dark lower legs.",
+          "credit": "Kristine Sowl/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/red-fox-rock",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open country with enough cover for hunting and denning, such as meadows, hedgerows and forest edges."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a narrow muzzle, pointed ears, dark lower legs and a long, bushy tail. A white tail tip is a clue even when the coat is darker than the familiar rusty red."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "A short bark can alert another fox. Foxes also use other calls, including whines and growls."
+        },
+        {
+          "type": "link",
+          "title": "Minnesota DNR · Red fox",
+          "url": "https://www.dnr.state.mn.us/mammals/redfox.html"
+        },
+        {
+          "type": "link",
+          "title": "Minnesota DNR · Fox and wolf calls",
+          "url": "https://www.dnr.state.mn.us/mcvmagazine/issues/2021/jan-feb/yn.html"
+        }
+      ]
+    },
+    "Red-headed woodpecker": {
+      "scientific_name": "Melanerpes erythrocephalus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "red-headed-woodpecker.jpg",
+          "text": "An adult Red-headed woodpecker showing its red head and broad white wing patches.",
+          "credit": "Jim Hudgins/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/red-headed-woodpecker-tree"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open woodland and groves with large trees and exposed branches. Standing deadwood provides cavities, and open spaces give the birds room to catch insects in flight."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults have a solid red head and throat, a white belly and broad white areas on otherwise black wings. Young birds have a brownish head and a more mottled pattern."
+        },
+        {
+          "type": "text",
+          "title": "Behavior",
+          "text": "Watch for short pecking bouts on trunks and exposed branches. Red-headed woodpeckers also catch flying insects."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab of Ornithology",
+          "url": "https://www.allaboutbirds.org/guide/red-headed_woodpecker/id"
+        }
+      ]
+    },
+    "Red-tailed hawk": {
+      "scientific_name": "Buteo jamaicensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "red-tailed-hawk.jpg",
+          "text": "A Red-tailed hawk in flight showing broad wings and a rusty tail.",
+          "credit": "Tom Koerner/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/red-tailed-hawk-1",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open landscapes, woodland edges and fields with tall trees or poles for hunting perches. Red-tailed hawks often soar above open ground."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Broad, rounded wings and a short, wide tail. Many adults have a rusty red tail. Young birds usually have narrower brown bands across the tail."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Red-tailed hawk",
+          "url": "https://www.allaboutbirds.org/guide/Red-tailed_Hawk/id"
+        }
+      ]
+    },
+    "Ruby-throated hummingbird": {
+      "scientific_name": "Archilochus colubris",
+      "content": [
+        {
+          "type": "photo",
+          "file": "ruby-throated-hummingbird.jpg",
+          "text": "A Ruby-throated hummingbird hovering to feed at tubular flowers.",
+          "credit": "Jim Hudgins/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/ruby-throated-hummingbird-13",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Deciduous woodland edges, gardens and meadows with flowering plants. Hummingbirds also catch tiny insects."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A very small bird with a long, narrow bill and a green back. The adult male has a throat patch that can flash ruby red. The female has a pale throat."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Ruby-throated hummingbird",
+          "url": "https://www.allaboutbirds.org/guide/Ruby-throated_Hummingbird/id"
+        }
+      ]
+    },
+    "Sandhill crane": {
+      "scientific_name": "Antigone canadensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "sandhill-crane.jpg",
+          "text": "A close view of the red crown and pale cheek on an adult Sandhill crane.",
+          "credit": "Keenan Adams/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/sandhill-crane-4",
+          "detail": "portrait"
+        },
+        {
+          "type": "photo",
+          "file": "sandhill-cranes-dancing.jpg",
+          "text": "Sandhill cranes displaying together in an open field.",
+          "credit": "Rachel Portwood/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/sandhill-cranes-dancing",
+          "detail": "habitat"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Shallow marshes, wet meadows and open fields. Sandhill cranes often roost in shallow water and forage on land."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A tall gray bird with long legs, a long neck and a red crown in adults. In flight, cranes hold their necks nearly straight."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "A ringing, rattling trumpet can carry far. Pairs may call together."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Sandhill crane sounds",
+          "url": "https://www.allaboutbirds.org/guide/Sandhill_Crane/sounds"
+        }
+      ]
+    },
+    "Striped skunk": {
+      "scientific_name": "Mephitis mephitis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "striped-skunk.jpg",
+          "text": "A striped skunk with broad pale stripes across its back.",
+          "credit": "Courtney Celley/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/striped-skunk-1",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Woodland edges, grassy areas and neighborhoods. Striped skunks dig for insects and other small prey and often forage at dusk or at night."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A stocky, low body and a bushy tail. Pale stripes run from the head along the back, with width and pattern varying between individuals."
+        },
+        {
+          "type": "text",
+          "title": "Warning display",
+          "text": "A skunk may stamp its front feet or raise its tail when it feels threatened."
+        },
+        {
+          "type": "link",
+          "title": "USFWS · Living with skunks",
+          "url": "https://www.fws.gov/story/living-skunks"
+        }
+      ]
+    },
+    "Sturgeon": {
+      "scientific_name": "Acipenseridae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "lake-sturgeon-reference.jpg",
+          "text": "A young lake sturgeon, a Great Lakes example of this fish family.",
+          "credit": "Sam Stukel/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/juvenile-lake-sturgeon-6"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Lake sturgeon use large lakes and rivers. They search along the bed and move into flowing water to spawn."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for rows of bony plates, the longer upper lobe of the tail and four barbels under the snout. The mouth opens downward."
+        },
+        {
+          "type": "link",
+          "title": "USFWS · Lake sturgeon",
+          "url": "https://www.fws.gov/species/lake-sturgeon-acipenser-fulvescens"
+        }
+      ]
+    },
+    "Wolf spider": {
+      "scientific_name": "Lycosidae",
+      "content": [
+        {
+          "type": "photo",
+          "file": "wolf-spider.jpg",
+          "text": "A wolf spider on the ground among leaves and twigs.",
+          "credit": "Kris Spaeth/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/wolf-spider",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look on the ground among fallen leaves, low growth and stones. Wolf spiders usually hunt by moving over the ground."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A sturdy, often brown or gray spider with hairy legs and two conspicuously large forward-facing eyes above a row of smaller eyes."
+        },
+        {
+          "type": "link",
+          "title": "Penn State Extension · Wolf spiders",
+          "url": "https://extension.psu.edu/wolf-spiders"
+        }
+      ]
+    },
+    "Wood duck": {
+      "scientific_name": "Aix sponsa",
+      "content": [
+        {
+          "type": "photo",
+          "file": "wood-duck.jpg",
+          "text": "An adult drake showing its red eye and white face markings.",
+          "credit": "Tom Koerner/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/wood-duck-usfwsjpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Wooded swamps, quiet ponds and slow streams. Wood ducks use tree cavities and suitable nest boxes near water."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The drake has bold white face stripes, a red eye and a swept crest. The hen is gray-brown with a conspicuous white eye patch."
+        },
+        {
+          "type": "link",
+          "title": "Smithsonian National Zoo · Wood duck",
+          "url": "https://nationalzoo.si.edu/animals/wood-duck"
+        }
+      ]
+    },
+    "Yellow garden spider": {
+      "scientific_name": "Argiope aurantia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "yellow-garden-spider.jpg",
+          "text": "A yellow garden spider on an orb web with a zigzag of silk.",
+          "credit": "Ryan Hagerty/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/black-and-yellow-garden-spider-web-1",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look for a vertical web between sturdy stems or branches along sunny edges. The spider often hangs head down near the center."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The adult female has a broad black abdomen marked with yellow and long, banded legs. It often hangs head down at the center of the web."
+        },
+        {
+          "type": "text",
+          "title": "Web detail",
+          "text": "Follow the spokes toward the hub and look for the white zigzag of thicker silk in the middle."
+        },
+        {
+          "type": "link",
+          "title": "Penn State Extension",
+          "url": "https://extension.psu.edu/yellow-garden-spider"
         }
       ]
     }

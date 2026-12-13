@@ -18,6 +18,7 @@ const PLANT_NAMES := {
  &"PaperBirch":"Paper birch", &"BlackWillow":"Black willow", &"RedMaple":"Red maple",
  &"EasternHemlock":"Eastern hemlock", &"NorthernWhiteCedar":"Northern white cedar",
  &"BalsamFir":"Balsam fir", &"AmericanBeachgrass":"American beachgrass",
+ &"EasternCottonwood":"Eastern cottonwood",
  &"SugarMaple":"Sugar maple", &"AmericanBeech":"American beech", &"ShagbarkHickory":"Shagbark hickory",
  &"TulipTree":"Tulip tree", &"AmericanSycamore":"American sycamore",
  &"ChristmasFern":"Christmas fern", &"LowbushBlueberry":"Lowbush blueberry",
@@ -44,6 +45,9 @@ const ANIMAL_NAMES := {
  "CommonLoon":"Common loon",
  "RingBilledGull":"Ring-billed gull",
  "DoubleCrestedCormorant":"Double-crested cormorant",
+ "CommonTern":"Common tern",
+ "NorthernHarrier":"Northern harrier",
+ "PipingPlover":"Piping plover",
  "Shiner":"Golden shiner", "Crawdad":"Virile crayfish", "GreatBlueHeron":"Great blue heron",
  "Muskrat":"Muskrat", "TigerSwallowtail":"Eastern tiger swallowtail",
  "SpottedSalamander":"Spotted salamander", "WaterStrider":"Water strider",
@@ -55,12 +59,35 @@ const ANIMAL_NAMES := {
  "EasternCottontail":"Eastern cottontail", "BeltedKingfisher":"Belted kingfisher",
  "GreenFrog":"Green frog", "GreenFrogSpawn":"Green frog", "GoldenRetriever":"Golden retriever", "Fly":"Fly"
 }
+const OPTIONAL_ANIMAL_NAMES := {
+ "WoodDuck":"Wood duck", "LargemouthBass":"Largemouth bass", "ChannelCatfish":"Channel catfish",
+ "NorthernPike":"Northern pike", "RainbowTrout":"Rainbow trout",
+ "LadyBeetle":"Lady beetle", "GardenSnail":"Garden snail", "AcornWeevil":"Acorn weevil",
+ "WolfSpider":"Wolf spider", "JewelBeetle":"Jewel beetle", "PrayingMantis":"Praying mantis",
+ "EasternBluebird":"Eastern bluebird", "NorthernCardinal":"Northern cardinal", "BlueJay":"Blue jay",
+ "RedTailedHawk":"Red-tailed hawk",
+ "Crow":"Crow", "RedFox":"Red fox", "Raccoon":"Raccoon", "StripedSkunk":"Striped skunk",
+ "AmericanMink":"American mink", "BlackBear":"American black bear", "Bobcat":"Bobcat",
+ "Groundhog":"Groundhog", "Beaver":"North American beaver", "Porcupine":"North American porcupine",
+ "PineMarten":"Pine marten", "Grasshopper":"Grasshopper", "Katydid":"Katydid",
+ "BaldEagle":"Bald eagle", "ScreechOwl":"Eastern screech owl", "PileatedWoodpecker":"Pileated woodpecker",
+ "RubyThroatedHummingbird":"Ruby-throated hummingbird", "BarnSwallow":"Barn swallow",
+ "HoneyBee":"Honey bee", "Cicada":"Cicada",
+ "MuteSwan":"Mute swan", "RiverOtter":"North American river otter", "SandhillCrane":"Sandhill crane",
+ "Sturgeon":"Sturgeon", "BullMoose":"Moose", "CowMoose":"Moose", "BullElk":"Elk", "CowElk":"Elk",
+ "GrayWolf":"Gray wolf", "CanadaLynx":"Canada lynx", "Caribou":"Caribou", "FieldMouse":"Field mouse",
+ "HouseCricket":"House cricket", "YellowGardenSpider":"Yellow garden spider",
+ "AmericanKestrel":"American kestrel", "BarnOwl":"Barn owl", "PeregrineFalcon":"Peregrine falcon",
+ "HouseSparrow":"House sparrow", "Quail":"Quail", "Aphid":"Aphid", "Mosquito":"Mosquito",
+ "FoxSquirrel":"Eastern fox squirrel", "RedHeadedWoodpecker":"Red-headed woodpecker"
+}
 const FUNGUS_NAMES := {
  &"TurkeyTail":"Turkey tail", &"OysterMushroom":"Oyster mushroom",
  &"PearShapedPuffball":"Pear-shaped puffball"
 }
 
 # Stationary species keep their CPU coordinates independent of the renderer.
+var lilies := {}
 var cells := {}
 var fixed_by_species := {}
 var animals: Array[Dictionary] = []
@@ -71,6 +98,31 @@ func _cell(point: Vector3) -> Vector2i:
 
 func add_plant(species: StringName, base: Vector3, height: float, width: float) -> void:
  _add_fixed(PLANT_NAMES[species],base,height,width)
+ if species==&"FragrantWaterLily":
+  var cell := _cell(base)
+  if not lilies.has(cell):lilies[cell]=[]
+  lilies[cell].append(Vector3(base.x,base.z,width))
+
+# Floating cover uses the same local coordinates as the plant sightings.
+# Check the span from the back of the shell to the nose, including the
+# edge of the next cell when a leaf straddles a cell boundary.
+func lily_cover(point: Vector3, facing: Vector3, size: float) -> float:
+ if lilies.is_empty():return 0.
+ var at := Vector2(point.x,point.z)
+ var forward := Vector2(facing.x,facing.z)*size
+ var margin := .42+.52*size
+ var start := _cell(point-Vector3.ONE*margin)
+ var end := _cell(point+Vector3.ONE*margin)
+ var gap := INF
+ for z in range(start.y,end.y+1):
+  for x in range(start.x,end.x+1):
+   var cell := Vector2i(x,z)
+   if not lilies.has(cell):continue
+   for leaf: Vector3 in lilies[cell]:
+    var center := Vector2(leaf.x,leaf.y)
+    var nearest := Geometry2D.get_closest_point_to_segment(center,at-forward*.136,at+forward*.276)
+    gap = minf(gap,nearest.distance_to(center)-leaf.z)
+ return 1.-smoothstep(.065*size,.205*size,gap)
 
 func add_fungus(species: StringName, base: Vector3, height: float, width: float) -> void:
  _add_fixed(FUNGUS_NAMES[species],base,height,width)
@@ -175,11 +227,14 @@ func nearest_position(common: String, point: Vector3, world: Node3D) -> Variant:
 func _animal_visible(subject: Variant) -> bool:
  return is_instance_valid(subject) and subject.is_visible_in_tree()
 
+static func animal_name(species: String) -> String:
+ return ANIMAL_NAMES.get(species,OPTIONAL_ANIMAL_NAMES.get(species,""))
+
 static func all_species() -> Array[String]:
  var unique := {}
  for name: String in PLAYABLE_FROGS+REFERENCE_PLANTS:
   unique[name] = true
- for names: Dictionary in [PLANT_NAMES,ANIMAL_NAMES,FUNGUS_NAMES]:
+ for names: Dictionary in [PLANT_NAMES,ANIMAL_NAMES,OPTIONAL_ANIMAL_NAMES,FUNGUS_NAMES]:
   for name in names.values():
    unique[name] = true
  var result: Array[String] = []
@@ -199,6 +254,9 @@ static func read_catalog(path: String) -> Dictionary:
   return {}
  var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
  if data is Dictionary and data.get("version")==1 and data.get("entries") is Dictionary:
+  var notes: Variant = data.get("optional_entries")
+  if notes is Dictionary:
+   return data.entries.merged(notes)
   return data.entries
  return {}
 

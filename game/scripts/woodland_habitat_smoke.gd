@@ -3,6 +3,7 @@ extends SceneTree
 const Habitats = preload("res://scripts/woodland_habitats.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
+const Trees = preload("res://scripts/woodland_trees.gd")
 
 var game: Node3D
 var checks := 0
@@ -69,15 +70,19 @@ func _pond_meadow(map: WoodlandWorld) -> void:
  var limits := {"Little bluestem":60,"Common milkweed":18,"Butterfly weed":12}
  for name: String in limits:
   var specimens: Array = map.field_guide.fixed_by_species.get(name,[])
-  var correctly_planted := specimens.size()>=int(limits[name])
+  var correctly_planted := true
+  var meadow_count := 0
   for specimen: Dictionary in specimens:
    var foot: Vector3 = specimen.base
    var world_foot := map.to_global(foot)
    var region := map.wildlife_habitats.region_at(Vector2(foot.x,foot.z))
+   if region==&"ontario_backshore_meadow" and name!="Butterfly weed":
+    continue
+   meadow_count += 1
    correctly_planted = correctly_planted and region==&"pond_meadow" and foot.y>=.04
    correctly_planted = correctly_planted and not is_finite(map.water_level_at(world_foot.x,world_foot.z))
-  _check(correctly_planted and map.field_guide.has_subject(name),
-   "%s grows in dry pond meadow drifts and can be found in the Field Guide (%d plants)" % [name,specimens.size()])
+  _check(correctly_planted and meadow_count>=int(limits[name]) and map.field_guide.has_subject(name),
+   "%s grows in dry pond meadow drifts and can be found in the Field Guide (%d plants)" % [name,meadow_count])
  var center := Vegetation.SWALE_CENTER
  var bottom: Transform3D = map.vegetation.surface_at.call(center)
  var low_side: Transform3D = map.vegetation.surface_at.call(center-Vector2(0,.93))
@@ -206,6 +211,209 @@ func _woodland() -> void:
  _coastal_waterfowl(map)
  _barrier_beach_gulls(map)
  _rocky_perch_cormorants(map)
+ _nearshore_terns(map)
+ _backshore_meadow(map)
+ _quiet_shore_plover(map)
+ _dune_cottonwoods(map)
+
+func _dune_cottonwoods(map: WoodlandWorld) -> void:
+ var grove := map.get_node("WoodlandExpansion/MixedForest/TrailsideTrees")
+ var mature := grove.get_node_or_null("EasternCottonwood") as MultiMeshInstance3D
+ var saplings := grove.get_node_or_null("DuneCottonwoodSaplings") as MultiMeshInstance3D
+ _check(mature!=null and saplings!=null,"Mature cottonwoods and saplings grow behind the dunes")
+ if mature==null or saplings==null:
+  return
+ var mesh: Mesh = mature.multimesh.mesh
+ var sapling_ceiling := mesh.get_aabb().end.y*.49
+ # The headless renderer preserves counts but cannot read back instance transforms.
+ var specimens: Array = map.field_guide.fixed_by_species.get("Eastern cottonwood",[])
+ var shore_sites := {"west":0,"east":0}
+ var tree_sites_ok := true
+ var short_trees := 0
+ for specimen: Dictionary in specimens:
+  var base: Vector3 = specimen.base
+  var point := Vector2(base.x,base.z)
+  var contact := map.vegetation.surface_at.call(point) as Transform3D
+  var world := map.to_global(base)
+  shore_sites["west" if point.x<140.0 else "east"] += 1
+  short_trees += int(specimen.height < sapling_ceiling)
+  tree_sites_ok = tree_sites_ok and map.wildlife_habitats.region_at(point)==&"ontario_dune_woodland"
+  tree_sites_ok = tree_sites_ok and not is_finite(map.water_level_at(world.x,world.z))
+  tree_sites_ok = tree_sites_ok and Landforms.trail_cover(point)<.12
+  tree_sites_ok = tree_sites_ok and base.y<contact.origin.y and base.y>contact.origin.y-.13
+ _check(tree_sites_ok and shore_sites.west>=6 and shore_sites.east>=6
+  and short_trees==saplings.multimesh.instance_count
+  and specimens.size()==saplings.multimesh.instance_count+mature.multimesh.instance_count
+  and map.field_guide.has_subject("Eastern cottonwood"),
+  "Cottonwood groves keep the trail and active beach clear and register %d Field Guide specimens" % specimens.size())
+ var bark := mesh.surface_get_material(0) as ShaderMaterial
+ var juvenile := saplings.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+ var leaves: Array = mesh.surface_get_arrays(1)
+ var uv: PackedVector2Array = leaves[Mesh.ARRAY_TEX_UV]
+ var flags: PackedVector2Array = leaves[Mesh.ARRAY_TEX_UV2]
+ var cottonwood_tile := Rect2(.25,.75,.25001,.25001)
+ _check(bark!=null and juvenile!=null and bark.get_shader_parameter("hardwood_bark")==4
+  and juvenile.get_shader_parameter("cottonwood_sapling")==true and uv.size()>50
+  and Array(uv).all(func(point: Vector2) -> bool: return cottonwood_tile.has_point(point))
+  and Array(flags).all(func(point: Vector2) -> bool: return point.y==-3.0),
+  "Cottonwood crowns use their own fluttering leaf sprays and age-specific bark")
+
+func _quiet_shore_plover(map: WoodlandWorld) -> void:
+ var grass_in_quiet_strip := 0
+ for specimen: Dictionary in map.field_guide.fixed_by_species.get("American beachgrass",[]):
+  var base: Vector3 = specimen.base
+  if Landforms.plover_beach_contains(Vector2(base.x,base.z)):
+   grass_in_quiet_strip += 1
+ var plover := map.beach_plover
+ var bird := plover.bird
+ _check(grass_in_quiet_strip==0 and bird.get_meta("habitat_id")==&"ontario_quiet_shore"
+  and map.field_guide.has_subject("Piping plover"),
+  "The quiet sand-and-pebble beach has an identifiable plover and an open feeding strip")
+ var dry_strand := true
+ var offshore_clear := true
+ var ran := false
+ var pecked := false
+ var quiet_pause := false
+ var offshore_flight := false
+ var returns := 0
+ var was_feeding := true
+ var old := bird.position
+ var largest_step := 0.0
+ var cycle: float = plover.FORAGE_TIME+plover.FLIGHT_TIME
+ for tick in ceili(cycle*2.1/.065):
+  plover._process(.065)
+  var at := bird.position
+  var world := bird.global_position
+  var point := Vector2(at.x,at.z)
+  var wet := is_finite(map.water_level_at(world.x,world.z))
+  var stride := at.distance_to(old)
+  var feeding := fposmod(plover.elapsed,cycle)<plover.FORAGE_TIME
+  largest_step = maxf(largest_step,stride)
+  if feeding:
+   var support := map.vegetation.surface_at.call(point) as Transform3D
+   dry_strand = dry_strand and not wet and bird.is_visible_in_tree() and plover.folded[0].visible
+   dry_strand = dry_strand and map.wildlife_habitats.region_at(point)==&"ontario_quiet_shore"
+   dry_strand = dry_strand and absf(at.y-support.origin.y-plover.STAND_HEIGHT)<.006
+   if was_feeding:
+    ran = ran or stride>.038
+    quiet_pause = quiet_pause or (stride<.001 and absf(plover.body.rotation.x)<.05)
+   if plover.body.rotation.x<-.36:
+    var tip := plover.head.to_global(Vector3(0,-.010,-.050))
+    var ground := map.vegetation.surface_at.call(Vector2(tip.x-map.global_position.x,tip.z-map.global_position.z)) as Transform3D
+    var clearance := tip.y-map.global_position.y-ground.origin.y
+    pecked = pecked or (clearance>-.014 and clearance<.016)
+   if not was_feeding and at.x<128.6:
+    returns += 1
+  else:
+   if wet:
+    var clearance := map.water_depth_at(world)
+    offshore_clear = offshore_clear and clearance<-.060
+    offshore_flight = offshore_flight or (plover.spread[0].visible and at.z<-50.0 and clearance<-2.0)
+  old = at
+  was_feeding = feeding
+ _check(dry_strand and ran and quiet_pause and pecked,
+  "The piping plover runs, pauses and pecks at the actual sand surface within its dry feeding strip")
+ _check(offshore_clear and offshore_flight and returns==2 and largest_step<.52,
+  "The plover flies out over the lake and lands smoothly twice (maximum step %.2f m, %d returns)" % [largest_step,returns])
+
+func _backshore_meadow(map: WoodlandWorld) -> void:
+ var minima := {"Little bluestem":75,"Common milkweed":8,"Tussock sedge":8}
+ for name: String in minima:
+  var count := 0
+  var on_dry_ground := true
+  for specimen: Dictionary in map.field_guide.fixed_by_species.get(name,[]):
+   var foot: Vector3 = specimen.base
+   if map.wildlife_habitats.region_at(Vector2(foot.x,foot.z))!=&"ontario_backshore_meadow":
+    continue
+   count += 1
+   var at := map.to_global(foot)
+   on_dry_ground = on_dry_ground and not is_finite(map.water_level_at(at.x,at.z))
+  _check(count>=int(minima[name]) and on_dry_ground,
+   "%s grows in the backshore meadow (%d plants)" % [name,count])
+ var harrier := map.backshore_harrier
+ var bird := harrier.bird
+ var old := bird.position
+ var meadow_only := true
+ var close_to_trail := false
+ var east_pass := false
+ var west_pass := false
+ var shallow_v := false
+ var lowest := INF
+ var highest := 0.0
+ var largest_step := 0.0
+ for tick in 480:
+  harrier._process(.06)
+  var at := bird.position
+  var point := Vector2(at.x,at.z)
+  var world := bird.global_position
+  var bed := map.vegetation.surface_at.call(point) as Transform3D
+  var height := at.y-bed.origin.y
+  meadow_only = meadow_only and bird.is_visible_in_tree() and bird.get_meta("habitat_id")==&"ontario_backshore_meadow"
+  meadow_only = meadow_only and map.wildlife_habitats.region_at(point)==&"ontario_backshore_meadow"
+  meadow_only = meadow_only and not is_finite(map.water_level_at(world.x,world.z))
+  lowest = minf(lowest,height)
+  highest = maxf(highest,height)
+  largest_step = maxf(largest_step,at.distance_to(old))
+  close_to_trail = close_to_trail or point.distance_to(Vector2(108.3,5.0))<5.8
+  east_pass = east_pass or (at.x>old.x+.18 and at.z>8.0 and at.z<11.8)
+  west_pass = west_pass or (at.x<old.x-.18 and at.z>14.4 and at.z<18.4)
+  var left: Node3D = harrier.wings[0].shoulder
+  var right: Node3D = harrier.wings[1].shoulder
+  shallow_v = shallow_v or (left.rotation.z<-.26 and right.rotation.z>.26 and absf(bird.rotation.z)<.18)
+  old = at
+ _check(meadow_only and close_to_trail and east_pass and west_pass and shallow_v and largest_step<.53
+  and lowest>.66 and highest<2.67 and map.field_guide.has_subject("Northern harrier"),
+  "The northern harrier quarters and glides in a shallow V over the backshore meadow (%.2f–%.2f m clearance)"
+   % [lowest,highest])
+
+func _nearshore_terns(map: WoodlandWorld) -> void:
+ var pair := map.coastal_terns.terns
+ _check(pair.size()==2 and map.field_guide.has_subject("Common tern"),
+  "Two common terns patrol the Lake Ontario shore and appear in the Field Guide")
+ var previous := {}
+ var hovered := {}
+ var flown := {}
+ var plunged := {}
+ var climbed := {}
+ var offshore := true
+ var largest_step := 0.0
+ for frame in 815:
+  map.coastal_terns._process(.04)
+  for tern: Dictionary in pair:
+   var bird: Node3D = tern.node
+   var at := bird.global_position
+   var local := bird.position
+   var depth := map.water_depth_at(at)
+   var point := Vector2(local.x,local.z)
+   var bed := map.vegetation.surface_at.call(point) as Transform3D
+   var wing: Node3D = tern.wings[0].shoulder
+   offshore = offshore and bird.is_visible_in_tree() and bird.get_meta("habitat_id")==&"lake_ontario_shore"
+   offshore = offshore and is_finite(depth) and local.y>bed.origin.y+.24
+   var last: Vector3 = previous.get(bird,at)
+   var travel := at-last
+   var across := Vector2(travel.x,travel.z).length()
+   largest_step = maxf(largest_step,travel.length())
+   previous[bird] = at
+   if depth<-1.8 and across>.050:
+    flown[bird] = true
+   if depth<-2.3 and across<.012 and bird.rotation.x<-.12 and wing.scale.x>.90:
+    hovered[bird] = true
+   if hovered.has(bird) and depth>.115 and bird.rotation.x<-.85 and wing.scale.x<.68:
+    plunged[bird] = true
+   if plunged.has(bird) and depth<-1.65 and wing.scale.x>.84:
+    climbed[bird] = true
+ var splashes := {}
+ for ripple in map.pond_ripples:
+  var center: Vector2 = ripple.center
+  for tern: Dictionary in pair:
+   if absf(center.x-float(tern.coast_x)-.68)<.55 and Landforms.open_shore_distance(center)<-4.7:
+    splashes[tern.node] = true
+ _check(offshore and largest_step<.34 and flown.size()==2 and hovered.size()==2,
+  "Both terns make continuous low passes and hover over water (%d patrols, %d hovers, max step %.2f m)"
+   % [flown.size(),hovered.size(),largest_step])
+ _check(plunged.size()==2 and climbed.size()==2 and splashes.size()==2,
+  "Both terns fold into a plunge, make a ripple on entry and climb out (%d plunged, %d climbed, %d splashes)"
+   % [plunged.size(),climbed.size(),splashes.size()])
 
 func _rocky_perch_cormorants(map: WoodlandWorld) -> void:
  var flock := map.coastal_cormorants.cormorants

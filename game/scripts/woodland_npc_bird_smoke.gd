@@ -1,0 +1,120 @@
+extends SceneTree
+
+const NPC := preload("res://animals/woodland_npc.tscn")
+const Calls := preload("res://scripts/woodland_hopping_bird_calls.gd")
+const Guide := preload("res://scripts/woodland_field_guide.gd")
+const CARDS := ["Northern cardinal","Eastern bluebird","Blue jay","Crow","House sparrow","Pileated woodpecker",
+ "Red-headed woodpecker","American kestrel","Bald eagle"]
+var checks := 0
+var failures := PackedStringArray()
+
+
+func _initialize() -> void:
+ _run.call_deferred()
+
+
+func _check(passed: bool, reason: String) -> void:
+ checks += 1
+ if not passed:
+  failures.append(reason)
+  print("FAIL ",reason)
+
+
+func _create(stage: Node3D, source: String) -> Node3D:
+ var npc: Node3D = NPC.instantiate()
+ npc.species = source
+ npc.ground_at = func(point: Vector3) -> Dictionary:
+  return {"position":Vector3(point.x,0,point.z),"normal":Vector3.UP}
+ stage.add_child(npc)
+ npc.set_physics_process(false)
+ return npc
+
+
+func _wait_for_alarm(npc: Node3D) -> bool:
+ var voice: Calls = npc.hopping_bird_voice
+ for tick in 40:
+  npc._physics_process(.025)
+  if voice.mode==Calls.Mode.ALARM:
+   return npc.leap_duration<=0.0 and voice.playing and voice.stream==voice.alarm_stream
+ return false
+
+
+func _check_behavior(npc: Node3D) -> void:
+ var label: String = npc.species
+ var voice: Calls = npc.hopping_bird_voice
+ npc.rest = .15
+ voice.next_contact = 0.0
+ npc._physics_process(.025)
+ npc._physics_process(.025)
+ _check(voice.mode==Calls.Mode.CONTACT and voice.playing and npc.activity==&"resting"
+  and npc.rest>.15 and float(npc.coat.get_shader_parameter(&"call_lift"))>.5,
+  label+" holds its stance and raises its head with the contact note")
+
+ var behind: Vector3 = npc.body.global_position+Vector3(.13,0,0)
+ npc.notice(behind)
+ npc._physics_process(.025)
+ _check(npc.leap_duration>0.0 and voice.mode==Calls.Mode.QUIET and not voice.playing and voice.alarm_pending
+  and is_zero_approx(float(npc.coat.get_shader_parameter(&"call_lift"))),
+  label+" interrupts contact and waits until landing to call in alarm")
+ _check(_wait_for_alarm(npc),label+" plays the distinct alarm on landing")
+ var no_repeats := true
+ var finished := false
+ for tick in 490:
+  npc.notice(npc.body.global_position+Vector3(.13,0,0))
+  npc._physics_process(.025)
+  finished = finished or voice.mode==Calls.Mode.QUIET
+  if finished and voice.mode!=Calls.Mode.QUIET:
+   no_repeats = false
+ _check(finished and no_repeats,label+" does not repeat alarm continuously on the same approach")
+
+ # Clear the observation for a recovery period, then verify the next alarm.
+ for tick in 102:
+  npc._physics_process(.025)
+ npc.notice(npc.body.global_position+Vector3(.13,0,0))
+ _check(_wait_for_alarm(npc),label+" responds to a new approach after cooldown")
+ npc.hide()
+ npc._physics_process(.025)
+ _check(voice.mode==Calls.Mode.QUIET and not voice.playing,label+" goes silent when hidden")
+
+
+func _check_streams(source: String, signatures: Dictionary) -> void:
+ for kind: String in ["contact","alarm"]:
+  var wav := Calls._make_stream(source,kind)
+  var pcm := wav.data
+  var peak := 0
+  for index in range(0,pcm.size(),2):
+   peak = maxi(peak,absi(pcm.decode_s16(index)))
+  _check(wav.mix_rate==24000 and peak>5000 and peak<32000 and pcm.decode_s16(0)==0
+   and pcm.decode_s16(pcm.size()-2)==0,source+" "+kind+" has an unclipped cue with quiet endpoints")
+  signatures[hash(pcm)] = true
+
+
+func _run() -> void:
+ if "--test-session" not in OS.get_cmdline_user_args():
+  push_error("Run with --test-session")
+  quit(2)
+  return
+ var require_models := "--require-models" in OS.get_cmdline_user_args()
+ var stage := Node3D.new()
+ root.add_child(stage)
+ var guide := Guide.read_catalog(Guide.CATALOG)
+ var signatures := {}
+ for source: String in Calls.PROFILES:
+  _check_streams(source,signatures)
+  var npc := _create(stage,source)
+  if not is_instance_valid(npc.visual):
+   _check(not require_models and not is_instance_valid(npc.hopping_bird_voice),source+" stays silent with no local model")
+   continue
+  _check(is_instance_valid(npc.hopping_bird_voice),source+" has a positional voice")
+  if is_instance_valid(npc.hopping_bird_voice):
+   _check_behavior(npc)
+ _check(signatures.size()==Calls.PROFILES.size()*2,"all hopping-bird calls have distinct audio waveforms")
+ for name: String in CARDS:
+  var card: Dictionary = guide.get(name,{})
+  var photos := 0
+  for block: Dictionary in card.get("content",[]):
+   if block.type=="photo" and Guide.photo_texture(block.file,false)!=null:
+    photos += 1
+  _check(photos>0,name+" has a loadable offline photo")
+ print("WOODLAND_NPC_BIRD_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
+ quit(0 if failures.is_empty() else 1)

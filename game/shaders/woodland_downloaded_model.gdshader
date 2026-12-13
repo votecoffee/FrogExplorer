@@ -1,0 +1,271 @@
+shader_type spatial;
+
+uniform sampler2D color_map : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D normal_map : hint_normal, filter_linear_mipmap, repeat_disable;
+uniform float albedo_gain = 1.0;
+uniform int motion;
+uniform float amount;
+uniform float second;
+uniform float floor_y;
+uniform bool rear_wing_mask;
+uniform bool red_headed_plumage;
+uniform vec2 left_foot;
+uniform vec2 right_foot;
+uniform vec2 paddle_angles;
+uniform float flight_tuck;
+uniform vec4 nibble_head;
+uniform vec2 nibble_joint;
+uniform vec2 nibble_muzzle;
+uniform float lift_forepaws;
+uniform float idle_time;
+uniform float motion_weight = 1.0;
+uniform float alert_turn;
+uniform float call_lift;
+uniform vec3 call_neck;
+uniform vec2 call_muzzle_range;
+uniform float call_pitch = 0.21;
+uniform float stridulation;
+varying vec3 source_position;
+
+vec2 rotated(vec2 point, float angle) {
+ float c = cos(angle);
+ float s = sin(angle);
+ return vec2(c * point.x - s * point.y, s * point.x + c * point.y);
+}
+
+void vertex() {
+ source_position = VERTEX;
+ if (call_lift > 0.0) {
+  // Raise the bill or muzzle in time with the call while the feet stay planted.
+  float head = smoothstep(call_neck.x, call_neck.y, VERTEX.y);
+  if (call_muzzle_range.x < call_muzzle_range.y) {
+   head *= smoothstep(call_muzzle_range.x, call_muzzle_range.y, VERTEX.z);
+  }
+  float pitch = -call_pitch * call_lift * head;
+  vec2 neck = call_neck.xz;
+  VERTEX.yz = rotated(VERTEX.yz - neck, pitch) + neck;
+  NORMAL.yz = rotated(NORMAL.yz, pitch);
+  TANGENT.yz = rotated(TANGENT.yz, pitch);
+  BINORMAL.yz = rotated(BINORMAL.yz, pitch);
+ }
+ if (motion == 1) {
+  // The fish face +Z in their source meshes, with flex increasing toward the tail.
+  float tail = max(0.0, 0.25 - VERTEX.z);
+  VERTEX.x += amount * tail * tail;
+  float turn = atan(2.0 * amount * tail);
+  NORMAL.xz = rotated(NORMAL.xz, turn);
+  TANGENT.xz = rotated(TANGENT.xz, turn);
+  BINORMAL.xz = rotated(BINORMAL.xz, turn);
+ } else if (motion == 2) {
+  // Wings are authored in the XY plane with the backs toward +Z.
+  float side = sign(VERTEX.x);
+  float hinge = side * 0.078;
+  float angle = side * amount * smoothstep(0.055, 0.16, abs(VERTEX.x));
+  VERTEX.xz = rotated(VERTEX.xz - vec2(hinge, 0.0), angle) + vec2(hinge, 0.0);
+  NORMAL.xz = rotated(NORMAL.xz, angle);
+  TANGENT.xz = rotated(TANGENT.xz, angle);
+  BINORMAL.xz = rotated(BINORMAL.xz, angle);
+ } else if (motion == 3) {
+  float pulse = 4.6 * VERTEX.z + amount;
+  VERTEX.z += 0.065 * sin(pulse);
+  VERTEX.y += 0.044 * (1.0 + cos(pulse));
+ } else if (motion == 4) {
+  // The head follows the feeding motion, with the blend ending at the chest.
+  float neck = smoothstep(0.06, 0.51, VERTEX.y) * smoothstep(-0.22, 0.24, VERTEX.z);
+  float nod = amount * neck;
+  vec2 neck_root = vec2(0.10, 0.34);
+  VERTEX.yz = rotated(VERTEX.yz - neck_root, nod) + neck_root;
+  VERTEX.xz = rotated(VERTEX.xz, second * neck);
+  NORMAL.yz = rotated(NORMAL.yz, nod);
+  NORMAL.xz = rotated(NORMAL.xz, second * neck);
+  TANGENT.yz = rotated(TANGENT.yz, nod);
+  TANGENT.xz = rotated(TANGENT.xz, second * neck);
+  BINORMAL.yz = rotated(BINORMAL.yz, nod);
+  BINORMAL.xz = rotated(BINORMAL.xz, second * neck);
+  // Transfer the existing paddle and walk cycles to the webbed feet of the source mesh.
+  float from_floor = VERTEX.y - floor_y;
+  float foot = (1.0 - smoothstep(0.10, 0.41, from_floor)) *
+   smoothstep(0.065, 0.17, abs(VERTEX.x));
+  float stroke = mix(paddle_angles.x, paddle_angles.y, step(0.0, VERTEX.x)) * foot * (1.0 - flight_tuck);
+  vec2 ankle = vec2(floor_y + 0.27, 0.11);
+  VERTEX.yz = rotated(VERTEX.yz - ankle, stroke) + ankle;
+  float leg_fold = 1.0 - smoothstep(0.10, 0.65, from_floor);
+  VERTEX.yz += vec2(0.54, -0.36) * leg_fold * flight_tuck;
+  NORMAL.yz = rotated(NORMAL.yz, stroke);
+  TANGENT.yz = rotated(TANGENT.yz, stroke);
+  BINORMAL.yz = rotated(BINORMAL.yz, stroke);
+ } else if (motion == 5) {
+  // A shallow body turn keeps the planted feet in place during a lookout.
+  float tilt = amount * smoothstep(-0.37, 0.43, VERTEX.y) +
+   alert_turn * smoothstep(0.25, 0.59, VERTEX.y);
+  VERTEX.xz = rotated(VERTEX.xz, tilt);
+  NORMAL.xz = rotated(NORMAL.xz, tilt);
+  TANGENT.xz = rotated(TANGENT.xz, tilt);
+  BINORMAL.xz = rotated(BINORMAL.xz, tilt);
+ } else if (motion == 6) {
+  // A low amplitude alternating stride is restricted to the outside of the legs.
+  float leg = smoothstep(0.17, 0.64, abs(VERTEX.x)) * (1.0 - smoothstep(-0.38, 0.02, VERTEX.y));
+  float stride = amount + VERTEX.z * 7.0 + step(0.0, VERTEX.x) * 3.14159;
+  VERTEX.z += 0.085 * motion_weight * leg * sin(stride);
+  VERTEX.y += 0.075 * motion_weight * leg * max(0.0, cos(stride));
+  if (stridulation > 0.0) {
+   // The katydid works the raised forewings while standing still.
+   float cover = smoothstep(0.015, 0.15, VERTEX.y) * (1.0 - smoothstep(-0.18, 0.08, VERTEX.z));
+   float twist = sign(VERTEX.x) * 0.075 * stridulation * cover;
+   VERTEX.xy = rotated(VERTEX.xy, twist);
+   NORMAL.xy = rotated(NORMAL.xy, twist);
+   TANGENT.xy = rotated(TANGENT.xy, twist);
+   BINORMAL.xy = rotated(BINORMAL.xy, twist);
+  }
+ } else if (motion == 7) {
+  // Advance the feet in a four-beat walk, blending the stroke to zero above each leg.
+  float leg = (1.0 - smoothstep(0.08, 0.42, VERTEX.y - floor_y)) *
+   smoothstep(0.025, 0.11, abs(VERTEX.x));
+  float stride = amount + step(0.0, VERTEX.x) * 3.14159 + step(0.0, VERTEX.z) * 1.57080;
+  VERTEX.z += second * motion_weight * leg * sin(stride);
+  VERTEX.y += 0.10 * motion_weight * leg * max(0.0, cos(stride));
+ } else if (motion == 8) {
+  // Flying poses face +Z. The wings pivot at either side of the upper body.
+  float side = sign(VERTEX.x);
+  float wing = smoothstep(0.12, 0.38, abs(VERTEX.x)) * smoothstep(-0.27, 0.04, VERTEX.y);
+  if (rear_wing_mask) {
+   // Keep the head and compound eyes out of the housefly's wing pose.
+   wing *= 1.0 - smoothstep(-0.10, 0.24, VERTEX.z);
+  }
+  float flap = side * amount * wing;
+  float sweep = -side * second * wing;
+  vec2 hinge = vec2(side * 0.13, 0.02);
+  VERTEX.xy = rotated(VERTEX.xy - hinge, flap) + hinge;
+  VERTEX.xz = rotated(VERTEX.xz - vec2(hinge.x, 0.0), sweep) + vec2(hinge.x, 0.0);
+  NORMAL.xy = rotated(NORMAL.xy, flap);
+  NORMAL.xz = rotated(NORMAL.xz, sweep);
+  TANGENT.xy = rotated(TANGENT.xy, flap);
+  TANGENT.xz = rotated(TANGENT.xz, sweep);
+  BINORMAL.xy = rotated(BINORMAL.xy, flap);
+  BINORMAL.xz = rotated(BINORMAL.xz, sweep);
+ } else if (motion == 9) {
+  // Tilt the head toward the bark while the tail and feet stay against the trunk.
+  float nod = amount * smoothstep(0.24, 0.59, VERTEX.y);
+  vec2 neck = vec2(0.28, 0.17);
+  VERTEX.yz = rotated(VERTEX.yz - neck, nod) + neck;
+  NORMAL.yz = rotated(NORMAL.yz, nod);
+  TANGENT.yz = rotated(TANGENT.yz, nod);
+  BINORMAL.yz = rotated(BINORMAL.yz, nod);
+  float glance = alert_turn * smoothstep(0.32, 0.61, VERTEX.y);
+  VERTEX.xz = rotated(VERTEX.xz - vec2(0.0, neck.y), glance) + vec2(0.0, neck.y);
+  NORMAL.xz = rotated(NORMAL.xz, glance);
+  TANGENT.xz = rotated(TANGENT.xz, glance);
+  BINORMAL.xz = rotated(BINORMAL.xz, glance);
+ } else if (motion == 10) {
+  // Tuck the paws as a wave travels down the spine and tail.
+  float tail = smoothstep(-0.14, 1.0, -VERTEX.z);
+  float stroke = sin(amount - 3.7 * (0.8 - VERTEX.z));
+  float legs = (1.0 - smoothstep(0.095, 0.31, VERTEX.y - floor_y)) *
+   smoothstep(0.07, 0.19, abs(VERTEX.x));
+  VERTEX.y += stroke * tail * (0.105 + 0.105 * second);
+  VERTEX.y += legs * (0.12 + second * 0.095);
+  VERTEX.z -= legs * (0.11 + 0.060 * sin(amount + VERTEX.z * 4.0));
+  float twist = -stroke * tail * (0.17 + 0.18 * second);
+  NORMAL.yz = rotated(NORMAL.yz, twist);
+  TANGENT.yz = rotated(TANGENT.yz, twist);
+  BINORMAL.yz = rotated(BINORMAL.yz, twist);
+ } else if (motion == 11) {
+  // Offsets are measured against the terrain under each planted foot.
+  vec2 foot = mix(left_foot, right_foot, step(0.0, VERTEX.x));
+  float leg = 1.0 - smoothstep(0.10, 0.82, VERTEX.y - floor_y);
+  VERTEX.z += foot.x * leg;
+  VERTEX.y += foot.y * leg;
+  float nod = amount * smoothstep(0.12, 0.57, VERTEX.y);
+  vec2 hinge = vec2(0.27, 0.10);
+  VERTEX.yz = rotated(VERTEX.yz - hinge, nod) + hinge;
+  NORMAL.yz = rotated(NORMAL.yz, nod);
+  TANGENT.yz = rotated(TANGENT.yz, nod);
+  BINORMAL.yz = rotated(BINORMAL.yz, nod);
+ } else if (motion == 12) {
+  float head = smoothstep(nibble_head.x, nibble_head.y, VERTEX.y) *
+   smoothstep(nibble_head.z, nibble_head.w, VERTEX.z);
+  float angle = amount * head;
+  float jaw = (1.0 - smoothstep(0.035, 0.15, length(VERTEX.yz - nibble_muzzle))) *
+   (1.0 - smoothstep(nibble_muzzle.x, nibble_muzzle.x + 0.064, VERTEX.y));
+  float paw = lift_forepaws * smoothstep(0.50, 0.73, VERTEX.z) *
+   smoothstep(-0.50, -0.36, VERTEX.y) * (1.0 - smoothstep(-0.20, -0.10, VERTEX.y));
+  VERTEX.y += paw - 0.038 * second * jaw;
+  VERTEX.yz = rotated(VERTEX.yz - nibble_joint, angle) + nibble_joint;
+  NORMAL.yz = rotated(NORMAL.yz, angle);
+  TANGENT.yz = rotated(TANGENT.yz, angle);
+  BINORMAL.yz = rotated(BINORMAL.yz, angle);
+  float glance = 0.43 * alert_turn *
+   smoothstep(nibble_head.x - 0.07, nibble_head.y + 0.17, VERTEX.y) *
+   smoothstep(nibble_head.z - 0.15, nibble_head.w + 0.14, VERTEX.z);
+  VERTEX.xz = rotated(VERTEX.xz - vec2(0.0, nibble_joint.y), glance) + vec2(0.0, nibble_joint.y);
+  NORMAL.xz = rotated(NORMAL.xz, glance);
+  TANGENT.xz = rotated(TANGENT.xz, glance);
+  BINORMAL.xz = rotated(BINORMAL.xz, glance);
+ } else if (motion == 13) {
+  // The shell stays rigid as pedal waves travel along the exposed foot.
+  float pedal = amount - 5.0 * VERTEX.z;
+  float exposed = max(smoothstep(0.25, 0.61, VERTEX.z),
+   1.0 - smoothstep(-0.76, -0.52, VERTEX.z));
+  float foot = exposed * smoothstep(floor_y + 0.01, floor_y + 0.13, VERTEX.y) *
+   (1.0 - smoothstep(-0.34, -0.19, VERTEX.y));
+  VERTEX.y += 0.035 * foot * (1.0 + sin(pedal));
+  float head = smoothstep(0.35, 0.78, VERTEX.z);
+  VERTEX.z += 0.075 * head * (0.55 + 0.45 * sin(amount));
+  float feeler = head * smoothstep(0.04, 0.56, VERTEX.y);
+  VERTEX.x += 0.095 * feeler * sin(0.48 * amount + step(0.0, VERTEX.x) * 1.37);
+ } else if (motion == 14) {
+  // A planted hoof moves backward at the travel rate. It lifts for the return stroke.
+  float fore = step(-0.25, VERTEX.z);
+  float right = step(0.0, VERTEX.x);
+  float cycle = fract(amount + 0.5 * right + 0.23 * fore);
+  float swing = clamp((cycle - 0.64) / 0.36, 0.0, 1.0);
+  float travel = 0.46 * (0.5 - min(cycle / 0.64, 1.0) + smoothstep(0.0, 1.0, swing));
+  float leg = (1.0 - smoothstep(-0.73, -0.34, VERTEX.y)) * smoothstep(0.055, 0.108, abs(VERTEX.x));
+  VERTEX.z += leg * travel * second;
+  VERTEX.y += leg * 0.16 * sin(3.14159 * swing) * second;
+  float neck = max(smoothstep(0.24, 0.34, VERTEX.y),
+   smoothstep(0.05, 0.36, VERTEX.z) * smoothstep(-0.34, 0.09, VERTEX.y));
+  float stride_nod = 0.048 * sin(12.56637 * amount);
+  float idle_nod = 0.029 * sin(idle_time * 1.31);
+  float tilt = neck * mix(idle_nod, stride_nod, second);
+  VERTEX.yz = rotated(VERTEX.yz - vec2(-0.11, 0.33), tilt) + vec2(-0.11, 0.33);
+  NORMAL.yz = rotated(NORMAL.yz, tilt);
+  TANGENT.yz = rotated(TANGENT.yz, tilt);
+  BINORMAL.yz = rotated(BINORMAL.yz, tilt);
+ } else if (motion == 15) {
+  // Only the long rear legs extend for takeoff. The folded wings stay in place.
+  float rear = smoothstep(0.18, 0.38, abs(VERTEX.x)) *
+   (1.0 - smoothstep(-0.18, 0.03, VERTEX.z));
+  float launch = sin(3.14159 * clamp(amount / 0.62, 0.0, 1.0));
+  float fold = rear * (-0.46 * launch + 0.115 * stridulation);
+  vec2 hip = vec2(-0.13, -0.025);
+  VERTEX.yz = rotated(VERTEX.yz - hip, fold) + hip;
+  NORMAL.yz = rotated(NORMAL.yz, fold);
+  TANGENT.yz = rotated(TANGENT.yz, fold);
+  BINORMAL.yz = rotated(BINORMAL.yz, fold);
+  float antenna = smoothstep(0.49, 0.67, VERTEX.z) * smoothstep(0.29, 0.54, VERTEX.y);
+  VERTEX.x += antenna * 0.065 * sin(second * 16.0 + step(0.0, VERTEX.x) * 1.89);
+ }
+}
+
+void fragment() {
+ vec3 coat = texture(color_map, UV).rgb;
+ if (red_headed_plumage) {
+  float luminance = dot(coat, vec3(0.2126, 0.7152, 0.0722));
+  float back = 1.0 - smoothstep(-0.16, -0.045, source_position.z);
+  float wing_band = smoothstep(-0.32, -0.22, source_position.y) *
+   (1.0 - smoothstep(0.05, 0.15, source_position.y));
+  vec3 dark = coat * vec3(0.44, 0.45, 0.48);
+  vec3 white = vec3(0.53 + 0.29 * luminance);
+  coat = mix(coat, mix(dark, white, wing_band), back);
+  // Bring the red crown down through the cheeks and throat while keeping the dark eye and bill.
+  float collar = smoothstep(0.49, 0.57, source_position.y);
+  float beak = 1.0 - smoothstep(0.055, 0.15, source_position.z);
+  float facial_feathers = max(smoothstep(0.065, 0.24, luminance), smoothstep(0.14, 0.42, coat.r));
+  vec3 crimson = vec3(0.43 + 0.23 * luminance, 0.020 + 0.029 * luminance, 0.033 + 0.022 * luminance);
+  coat = mix(coat, crimson, collar * beak * facial_feathers);
+ }
+ ALBEDO = coat * albedo_gain;
+ NORMAL_MAP = texture(normal_map, UV).rgb;
+ ROUGHNESS = 0.85;
+}

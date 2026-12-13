@@ -16,12 +16,12 @@ func _new_animal(label: String, index: int) -> Node3D:
  var animal := Node3D.new()
  animal.name = "%s_%02d"%[label,index+1]
  add_child(animal)
- if FieldGuide.ANIMAL_NAMES.has(label):
+ if not FieldGuide.animal_name(label).is_empty():
   _field_tag(animal,label,.67 if label=="WhiteTailedDeer" else .045)
  return animal
 
 func _field_tag(animal: Node3D, species: String, center: float = .045) -> void:
- field_animals.append({"node":animal,"name":FieldGuide.ANIMAL_NAMES[species],"center":center,"species":species})
+ field_animals.append({"node":animal,"name":FieldGuide.animal_name(species),"center":center,"species":species})
 
 func _respect_habitats() -> void:
  if wildlife_habitats!=null:

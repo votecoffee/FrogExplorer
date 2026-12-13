@@ -1,0 +1,204 @@
+extends SceneTree
+
+const NPC := preload("res://animals/woodland_npc.tscn")
+const CHECK_MODELS := ["garden-snail","honey-bee","red-headed-woodpecker","river-otter","fox-squirrel"]
+const WATERFOWL := ["mallard-duck","canada-goose","wood-duck"]
+var game: Node3D
+var checks := 0
+var failures := PackedStringArray()
+var observers := PackedVector3Array()
+
+
+func _initialize() -> void:
+ _run.call_deferred()
+
+
+func _check(condition: bool, label: String) -> void:
+ checks += 1
+ if not condition:
+  failures.append(label)
+  print("FAIL ",label)
+
+
+func _fixture(parent: Node3D, species: String, origin: Vector3) -> Node3D:
+ var npc: Node3D = NPC.instantiate()
+ npc.species = species
+ npc.position = origin
+ parent.add_child(npc)
+ npc.set_physics_process(false)
+ return npc
+
+
+func _advance(actor: Node3D, count: int) -> void:
+ for tick in count:
+  actor._physics_process(.025)
+
+
+func _woodpecker(bird: Node3D) -> void:
+ bird.seconds = 0.0
+ bird.last_peck = -1
+ _advance(bird,1)
+ var before_contact: bool = bird.peck_voice.playing
+ _advance(bird,3)
+ var wave: AudioStreamWAV = bird.peck_voice.stream
+ var peak := 0
+ var bytes := wave.data
+ for sample in range(0,bytes.size(),2):
+  peak = maxi(peak,absi(bytes.decode_s16(sample)))
+ _check(not before_contact and bird.peck_voice.playing and wave.mix_rate==24000 and peak>3000 and peak<26000,
+  "the fitted woodpecker plays one short, unclipped tap when its bill reaches contact")
+ bird.peck_voice.stop()
+ var at: Vector3 = bird.body.global_position
+ observers = PackedVector3Array([at+Vector3(.18,0,0),at+Vector3(-.38,0,0)])
+ _advance(bird,12)
+ _check(bird.activity==&"alert" and not bird.peck_voice.playing and bird.alert_turn>.40,
+  "the nearest observer interrupts tapping and turns the bird's head toward the approach")
+ _check(bird.body.global_position.is_equal_approx(at),"a startled woodpecker keeps its bark contact")
+ observers.clear()
+ _advance(bird,113)
+ _check(bird.reaction_time<=0.0 and absf(bird.alert_turn)<.008
+  and bird.activity in [&"watching",&"pecking"],"the perched bird resumes its routine after the observer leaves")
+
+
+func _flight(bee: Node3D) -> void:
+ var at: Vector3 = bee.body.global_position
+ var source := at+Vector3(-.12,0,0)
+ observers = PackedVector3Array([source])
+ var initial_distance := at.distance_to(source)
+ _advance(bee,13)
+ var offset := Vector2(bee.body.position.x,bee.body.position.z)
+ _check(bee.activity==&"darting" and bee.body.global_position.distance_to(source)>initial_distance+.035
+  and offset.length()<=float(bee.radius)+.002,"the bee darts away within its allotted flight space")
+ observers.clear()
+ _advance(bee,134)
+ _check(bee.activity==&"hovering" and bee.flight_alert<.02,"the bee settles back into its hovering visits")
+
+
+func _feeding(squirrel: Node3D) -> void:
+ squirrel.seconds = 2.2
+ _advance(squirrel,1)
+ var acorn: Node3D = squirrel.feeding.food
+ var feeding_y := acorn.position.y
+ squirrel.notice(squirrel.body.global_position+Vector3(.20,0,0))
+ _advance(squirrel,1)
+ _check(acorn.position.y>feeding_y-.035 and squirrel.feeding_focus<1.0,
+  "an interrupted squirrel starts lowering the acorn without snapping to the idle pose")
+ _advance(squirrel,14)
+ _check(squirrel.activity==&"alert" and squirrel.feeding_focus==0.0 and acorn.position.y<feeding_y-.08,
+  "the squirrel lowers the acorn and keeps watch until the disturbance passes")
+
+
+func _dive(otter: Node3D) -> void:
+ otter.seconds = 0.0
+ _advance(otter,1)
+ var start: Vector3 = otter.body.global_position
+ var source := start+Vector3(-.45,0,0)
+ observers = PackedVector3Array([source])
+ _advance(otter,24)
+ var at: Vector3 = otter.body.global_position
+ _check(otter.reaction_time>0.0 and at.y<start.y-.48 and at.y>=-1.78 and at.x>start.x+.20,
+  "the otter dives and retreats while staying above the bed")
+ observers.clear()
+ otter.seconds = 8.8
+ _advance(otter,116)
+ _check(otter.reaction_time<=0.0 and otter.dive<.15 and otter.body.global_position.y>-.36,
+  "the otter resurfaces after the disturbance")
+
+
+func _waterfowl(world: Node3D) -> void:
+ var streams := {}
+ for index in WATERFOWL.size():
+  var label: String = WATERFOWL[index]
+  var bird := _fixture(world,label,Vector3(.1+index*.17,0,0))
+  var voice: AudioStreamPlayer3D = bird.bird_voice
+  _check(is_instance_valid(voice),label+" loads its call through the normal NPC scene")
+  if not is_instance_valid(voice):
+   continue
+  bird.observers_at = func() -> PackedVector3Array: return PackedVector3Array()
+  var wave := voice.stream as AudioStreamWAV
+  var bytes := wave.data
+  var peak := 0
+  for sample in range(0,bytes.size(),2):
+   peak = maxi(peak,absi(bytes.decode_s16(sample)))
+  streams[hash(bytes)] = true
+  _check(wave.mix_rate==24000 and bytes.decode_s16(0)==0 and bytes.decode_s16(bytes.size()-2)==0
+   and peak>3800 and peak<24500,label+" uses an unclipped call with quiet endpoints")
+  _advance(bird,2)
+  voice.cooldown = 0.0
+  bird.notice(bird.body.global_position+Vector3(-.16,0,0))
+  _advance(bird,3)
+  var nod: float = bird.coat.get_shader_parameter(&"amount")
+  _check(voice.playing and float(voice.call_age)<.08 and nod<-.17,
+   label+" raises its head while the newly triggered call plays")
+  var age: float = voice.call_age
+  voice.advance(.15,false,true)
+  voice.advance(.15,true,true)
+  _check(float(voice.call_age)>age+.27,label+" suppresses repeated alerts during its cooldown")
+  voice.stop()
+  voice.advance(8.0,false,false)
+  voice.next_call = -.01
+  _check(not voice.playing,label+" stays silent without an audible perch or surface")
+  voice.advance(.01,false,true)
+  _check(voice.playing and is_zero_approx(float(voice.call_age)),label+" can call occasionally when calm")
+  bird.queue_free()
+ _check(streams.size()==WATERFOWL.size(),"the three waterfowl use distinct synthesized waveforms")
+
+
+func _run() -> void:
+ if "--test-session" not in OS.get_cmdline_user_args():
+  push_error("Run with --test-session")
+  quit(2)
+  return
+ game = load("res://main.tscn").instantiate()
+ root.add_child(game)
+ await process_frame
+ var world: WoodlandWorld = game.woodland
+ var snail := _fixture(world,"garden-snail",Vector3(5.20,world.ground_height(5.20,3.3)+.18,3.3))
+ world.update_wildlife_players(game.party.records)
+ var pilot: Node3D = game.pilot
+ var initial := world.wildlife_observers()
+ _check(initial.has(pilot.global_position),"Woodland Pond publishes the player positions already used by its wildlife")
+ var has_assets := true
+ for source in CHECK_MODELS:
+  has_assets = has_assets and ResourceLoader.exists("res://assets/local_woodland_models/"+source+".glb","PackedScene")
+ if "--require-models" in OS.get_cmdline_user_args():
+  _check(has_assets,"all response fixtures have their reviewed local models")
+ if has_assets:
+  _advance(snail,1)
+  pilot.global_position = snail.body.global_position+Vector3(-.12,0,0)
+  world.update_wildlife_players(game.party.records)
+  _advance(snail,11)
+  _check(snail.observers_at.is_valid() and snail.reaction_time>0.0,
+   "a normally placed NPC senses the live player through its parent world without a callback")
+  var stage := Node3D.new()
+  root.add_child(stage)
+  var bird := _fixture(stage,"red-headed-woodpecker",Vector3(0,1,0))
+  var bee := _fixture(stage,"honey-bee",Vector3(3,1,0))
+  var otter := _fixture(stage,"river-otter",Vector3(6,0,0))
+  for subject in [bird,bee,otter]:
+   subject.observers_at = func() -> PackedVector3Array: return observers
+   subject.observer_delay = 0.0
+  otter.ground_at = func(point: Vector3) -> Dictionary:
+   return {"position":Vector3(point.x,-2.0,point.z),"normal":Vector3.UP}
+  otter.water_at = func(_x: float,_z: float) -> float: return 0.0
+  var squirrel := _fixture(stage,"fox-squirrel",Vector3(9,0,0))
+  _woodpecker(bird)
+  _flight(bee)
+  _dive(otter)
+  _feeding(squirrel)
+ else:
+  _check(snail.visual==null and not snail.is_physics_processing(),"missing downloads keep response logic inactive")
+ var has_waterfowl := true
+ for species in WATERFOWL:
+  has_waterfowl = has_waterfowl and ResourceLoader.exists("res://assets/local_woodland_models/"+species+".glb","PackedScene")
+ if "--require-models" in OS.get_cmdline_user_args():
+  _check(has_waterfowl,"all call fixtures have their reviewed local models")
+ if has_waterfowl:
+  _waterfowl(world)
+ else:
+  var duck := _fixture(world,"mallard-duck",Vector3.ZERO)
+  if duck.visual==null:
+   _check(duck.bird_voice==null,"a missing mallard model produces no call emitter")
+  duck.queue_free()
+ print("WOODLAND_NPC_RESPONSE_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
+ await game.shutdown(0 if failures.is_empty() else 1)

@@ -16,8 +16,9 @@ const HICKORY := &"ShagbarkHickory"
 const TULIP := &"TulipTree"
 const SYCAMORE := &"AmericanSycamore"
 const FIR := &"BalsamFir"
+const COTTONWOOD := &"EasternCottonwood"
 const REGIONAL_HARDWOODS := [SUGAR_MAPLE,BEECH,HICKORY,TULIP,SYCAMORE]
-const SPECIES := [OAK,PINE,BIRCH,WILLOW,MAPLE,HEMLOCK,CEDAR]+REGIONAL_HARDWOODS+[FIR]
+const SPECIES := [OAK,PINE,BIRCH,WILLOW,MAPLE,HEMLOCK,CEDAR]+REGIONAL_HARDWOODS+[FIR,COTTONWOOD]
 const CROWN_ATLAS_GRID := Vector2i(4,4)
 const CONIFERS := [PINE,HEMLOCK,CEDAR,FIR]
 const BARK_TONES := {
@@ -25,14 +26,14 @@ const BARK_TONES := {
  BIRCH:Color(.81,.79,.71), WILLOW:Color(.44,.39,.30),
  MAPLE:Color(.52,.49,.44), HEMLOCK:Color(.50,.32,.25), CEDAR:Color(.48,.36,.30),
  SUGAR_MAPLE:Color(.47,.42,.36), BEECH:Color(.59,.59,.54), HICKORY:Color(.42,.40,.36),
- TULIP:Color(.47,.50,.39), SYCAMORE:Color(.71,.69,.59), FIR:Color(.54,.53,.49)
+ TULIP:Color(.47,.50,.39), SYCAMORE:Color(.71,.69,.59), FIR:Color(.54,.53,.49), COTTONWOOD:Color(.54,.52,.45)
 }
 const LEAF_TONES := {
  OAK:Color(.29,.40,.16), PINE:Color(.23,.37,.28),
  BIRCH:Color(.44,.54,.21), WILLOW:Color(.34,.47,.25),
  MAPLE:Color(.54,.37,.17), HEMLOCK:Color(.20,.34,.24), CEDAR:Color(.32,.43,.21),
  SUGAR_MAPLE:Color(.65,.48,.19), BEECH:Color(.39,.47,.20), HICKORY:Color(.51,.53,.19),
- TULIP:Color(.36,.52,.25), SYCAMORE:Color(.42,.48,.24), FIR:Color(.23,.36,.27)
+ TULIP:Color(.36,.52,.25), SYCAMORE:Color(.42,.48,.24), FIR:Color(.23,.36,.27), COTTONWOOD:Color(.36,.50,.25)
 }
 const BARK_STRUCTURE := {
  OAK:Vector4(9,1.8,.46,.55), PINE:Vector4(7,1.52,.54,.77),
@@ -40,9 +41,9 @@ const BARK_STRUCTURE := {
  HEMLOCK:Vector4(10,2.25,.62,.68), CEDAR:Vector4(17,1.22,.44,.19),
  SUGAR_MAPLE:Vector4(13,2.4,.43,.62), BEECH:Vector4(6,6.0,.12,.86),
  HICKORY:Vector4(11,1.6,.59,.70), TULIP:Vector4(13,1.9,.56,.32),
- SYCAMORE:Vector4(8,3.7,.29,.72), FIR:Vector4(6,5.5,.16,.85)
+ SYCAMORE:Vector4(8,3.7,.29,.72), FIR:Vector4(6,5.5,.16,.85), COTTONWOOD:Vector4(12,1.55,.59,.45)
 }
-const SPECIAL_BARK := {BEECH:1,HICKORY:2,SYCAMORE:3}
+const SPECIAL_BARK := {BEECH:1,HICKORY:2,SYCAMORE:3,COTTONWOOD:4}
 # Lateral reach, collar height, and how quickly the tips dive into the soil.
 const ROOT_PROFILES := {
  OAK:Vector3(1.0,1.12,1.0), PINE:Vector3(.86,.78,1.21), BIRCH:Vector3(.78,.66,1.16),
@@ -50,15 +51,15 @@ const ROOT_PROFILES := {
  HEMLOCK:Vector3(1.01,.94,.91), CEDAR:Vector3(1.40,1.02,.80),
  SUGAR_MAPLE:Vector3(1.23,1.01,.90), BEECH:Vector3(1.43,1.04,.75),
  HICKORY:Vector3(.87,.82,1.18), TULIP:Vector3(1.06,.74,1.13), SYCAMORE:Vector3(1.25,1.17,.86),
- FIR:Vector3(.78,.76,1.16)
+ FIR:Vector3(.78,.76,1.16), COTTONWOOD:Vector3(1.14,.91,.97)
 }
 const ROOT_COUNTS := {
  OAK:5,PINE:4,BIRCH:4,WILLOW:7,MAPLE:6,HEMLOCK:5,CEDAR:7,
- SUGAR_MAPLE:6,BEECH:7,HICKORY:4,TULIP:5,SYCAMORE:7,FIR:4
+ SUGAR_MAPLE:6,BEECH:7,HICKORY:4,TULIP:5,SYCAMORE:7,FIR:4,COTTONWOOD:6
 }
 const TRUNK_RADII := {
  OAK:.40,PINE:.30,BIRCH:.20,WILLOW:.31,MAPLE:.32,HEMLOCK:.31,CEDAR:.38,
- SUGAR_MAPLE:.40,BEECH:.35,HICKORY:.35,TULIP:.37,SYCAMORE:.51,FIR:.27
+ SUGAR_MAPLE:.40,BEECH:.35,HICKORY:.35,TULIP:.37,SYCAMORE:.51,FIR:.27,COTTONWOOD:.47
 }
 # Each tier records attachment height as a fraction of the trunk, lateral reach,
 # and rise in meters. The lower beech limbs spread and the tulip tree clears its bole.
@@ -72,7 +73,9 @@ const HARDWOOD_GROWTH := {
  TULIP:{"height":11.4,"lean":Vector2(.23,.14),"leaf_pack":Vector3(.96,.64,.89),"starter_spread":.82,
   "tiers":[Vector3(.54,1.60,.81),Vector3(.62,2.20,1.05),Vector3(.70,1.88,1.19),Vector3(.79,1.51,1.18),Vector3(.87,1.00,1.03)]},
  SYCAMORE:{"height":10.4,"lean":Vector2(.89,-.44),"leaf_pack":Vector3(1.22,.77,1.02),"starter_spread":1.43,
-  "tiers":[Vector3(.29,2.91,1.13),Vector3(.43,3.14,1.27),Vector3(.51,2.78,1.62),Vector3(.66,2.38,1.08),Vector3(.79,1.35,1.20)]}
+  "tiers":[Vector3(.29,2.91,1.13),Vector3(.43,3.14,1.27),Vector3(.51,2.78,1.62),Vector3(.66,2.38,1.08),Vector3(.79,1.35,1.20)]},
+ COTTONWOOD:{"height":12.6,"lean":Vector2(.80,.38),"leaf_pack":Vector3(1.21,.94,1.05),"starter_spread":1.32,
+  "tiers":[Vector3(.35,2.65,2.12),Vector3(.44,3.29,2.23),Vector3(.57,3.18,1.94),Vector3(.70,2.61,1.62),Vector3(.82,1.49,1.29)]}
 }
 
 static func bark_material(species: StringName, albedo: Texture2D, normal: Texture2D,
@@ -369,6 +372,18 @@ static func _regional_hardwood(wood: SurfaceTool, leaves: SurfaceTool, rng: Rand
  leaf_bough(leaves,top,shape*.91,rng,detailed,species,Vector3(lean.x,.83,lean.y).normalized())
  if detailed and species==HICKORY:
   _hickory_plates(wood,rng,height,radius,lean)
+ if species==COTTONWOOD:
+  # An upright secondary leader breaks up the silhouette of the wide crown.
+  var split: Vector3 = shaft.call(.35)
+  var outward := Vector3(cos(turn+.89),0,sin(turn+.89))
+  var bend := split+Vector3.UP*2.1+outward*.58
+  var shoulder := split+Vector3.UP*4.34+outward*1.39
+  var tip := split+Vector3.UP*6.75+outward*2.02
+  Forms.tube(wood,[split,bend,shoulder,tip],[radius*.67,radius*.41,radius*.22,.018],Color.WHITE,8,1.0,.045)
+  var fork := shoulder+outward*.91+Vector3.UP*1.36
+  Forms.tube(wood,[shoulder,shoulder.lerp(fork,.54),fork],[radius*.20,.041,.008],Color.WHITE,5)
+  leaf_bough(leaves,tip,shape*.95,rng,detailed,species,tip-shoulder)
+  leaf_bough(leaves,fork,shape*.77,rng,detailed,species,fork-shoulder)
 
 static func _hickory_plates(wood: SurfaceTool, rng: RandomNumberGenerator,
                             height: float, radius: float, lean: Vector2) -> void:
@@ -431,10 +446,10 @@ static func leaf_bough(surface: SurfaceTool, center: Vector3, size: Vector3,
   side = side.rotated(direction,roll)
   var lift := size.y*rng.randf_range(.08,.28)
   var tint := tone.lerp(Color(.56,.57,.33),rng.randf_range(.02,.19)).darkened(rng.randf_range(0,.23))
-  _branch_spray(surface,spread-direction*length*.57,direction*length,side*width,lift,tile,tint)
+  _branch_spray(surface,spread-direction*length*.57,direction*length,side*width,lift,tile,tint,species==COTTONWOOD)
 
 static func _branch_spray(surface: SurfaceTool, base: Vector3, axis: Vector3, across: Vector3,
-                          lift: float, tile: int, tint: Color) -> void:
+                          lift: float, tile: int, tint: Color, flutter: bool) -> void:
  # Two gently folded sections give each spray different lighting along its length.
  var grid := Vector2(CROWN_ATLAS_GRID)
  var tile_origin := Vector2(tile%CROWN_ATLAS_GRID.x,floori(tile/grid.x))
@@ -445,7 +460,7 @@ static func _branch_spray(surface: SurfaceTool, base: Vector3, axis: Vector3, ac
    var camber := lift*sin(PI*t)-lift*.53*t*t*side
    var width := (.72+.28*sin(PI*t))*side
    surface.set_uv((tile_origin+Vector2(t,corner.y))/grid)
-   surface.set_uv2(Vector2(t,-2))
+   surface.set_uv2(Vector2(t,-3 if flutter else -2))
    surface.set_color(tint)
    surface.add_vertex(base+axis*t+across*width+Vector3.UP*camber)
  surface.set_uv(Vector2.ZERO)
@@ -465,6 +480,10 @@ static func lobed_leaf(surface: SurfaceTool, species: StringName, base: Vector3,
   SYCAMORE:
    outline = [Vector2(0,0),Vector2(.28,.13),Vector2(.42,.23),Vector2(.35,.33),
     Vector2(.54,.44),Vector2(.27,.56),Vector2(.21,.74),Vector2(0,1)]
+  COTTONWOOD:
+   outline = [Vector2(0,0),Vector2(.32,.06),Vector2(.46,.16),Vector2(.42,.20),
+    Vector2(.46,.25),Vector2(.37,.31),Vector2(.40,.36),Vector2(.31,.43),
+    Vector2(.33,.48),Vector2(.24,.55),Vector2(.26,.60),Vector2(.15,.69),Vector2(.10,.77),Vector2(0,1)]
  var blade := tip-base
  var width := across.normalized()*blade.length()
  var crease := base+blade*.47+Vector3.UP*blade.length()*.045

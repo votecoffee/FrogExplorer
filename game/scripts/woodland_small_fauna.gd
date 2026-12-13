@@ -1,5 +1,6 @@
 extends "res://scripts/woodland_animal_rig.gd"
 
+const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const Sprites = preload("res://scripts/woodland_small_sprites.gd")
 const Wings = preload("res://scripts/woodland_insect_sprites.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
@@ -66,11 +67,27 @@ func _ready() -> void:
 func _critter(label: String, index: int, home: Vector2, texture: Texture2D, width: float) -> Dictionary:
  var actor := _new_animal(label,index)
  var sprite := _flat_sprite(actor,texture,width/Sprites.SIZE,Sprites.FRAMES)
- return {"node":actor,"sprite":sprite,"home":home,"phase":index*1.14}
+ var model: MeshInstance3D
+ if label=="Ant":
+  model = Models.add(actor,"black-garden-ant",width,Models.SOURCE_FORWARD,
+   Vector3(.5,0,.5),Models.CRAWL)
+ elif label=="Earthworm":
+  model = Models.add(actor,"common-earthworm",width,Models.SOURCE_FORWARD,
+   Vector3(.5,0,.5),Models.WORM)
+ sprite.visible = model==null
+ return {"node":actor,"sprite":sprite,"model":model,"home":home,"phase":index*1.14}
 
 func _add_flier(group: Array[Dictionary], label: String, home: Vector2,
                 texture: Texture2D, tone: Color, size: float) -> void:
  var actor := _winged_rig(label,group.size(),texture,tone,size)
+ if label=="LunaMoth":
+  var insect: Node3D = actor.node
+  var fallback := insect.get_children()
+  actor.model = Models.add(insect,"luna-moth",.155,Models.DORSAL_FRONT,
+   Vector3(.5,.5,.48),Models.WINGS)
+  if actor.model != null:
+   for child: Node3D in fallback:
+    child.hide()
  actor.home = home
  actor.phase = group.size()*2.37
  group.append(actor)
@@ -116,8 +133,10 @@ func _march_ants() -> void:
  for actor in ants:
   var angle: float = seconds*.88+actor.phase
   var point: Vector2 = actor.home+Vector2.from_angle(angle)*reaches
-  _surface_actor(actor.node,point,Vector2(-sin(angle),cos(angle))*reaches,.009)
+  _surface_actor(actor.node,point,Vector2(-sin(angle),cos(angle))*reaches,.002 if actor.model else .009)
   actor.sprite.frame = floori((seconds+actor.phase)*17.0)%Sprites.FRAMES
+  if actor.model != null:
+   Models.pose(actor.model,(seconds+actor.phase)*56.0)
 
 func _roll_pillbugs() -> void:
  for actor in pillbugs:
@@ -137,6 +156,8 @@ func _inch_worms() -> void:
   var point: Vector2 = actor.home+Vector2.from_angle(wave)*Vector2(.16,.10)
   _surface_actor(actor.node,point,Vector2(-sin(wave),cos(wave)),.009)
   actor.sprite.frame = floori(time*4.6)%Sprites.FRAMES
+  if actor.model != null:
+   Models.pose(actor.model,-time*10.0)
 
 func _fly(group: Array[Dictionary], luna: bool) -> void:
  var period := 10.6 if luna else 8.4
@@ -156,6 +177,8 @@ func _fly(group: Array[Dictionary], luna: bool) -> void:
   var flutter := .65+.35*cos(time*3.0)
   var flap := lerpf(.44 if luna else .82,sin(time*(49.0 if luna else 37.0))*flutter,flight)
   _flap(actor.wings,flap)
+  if actor.get("model") != null:
+   Models.pose(actor.model,flap)
 
 func _nearby_flower(home: Vector2, species: StringName, reach: float = 2.9) -> Vector3:
  var nearest := Vector3.INF

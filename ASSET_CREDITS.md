@@ -129,6 +129,24 @@ The walk and trot use footfall timings informed by [canine locomotion research](
 The jump uses forelimb extension and flexion cues from [canine jump biomechanics](https://pubmed.ncbi.nlm.nih.gov/32098886/).
 The retriever's head sweep and closed-mouth sniff draw on
 [observations of dogs locating a scent](https://pmc.ncbi.nlm.nih.gov/articles/PMC10902392/).
+The retriever's forward head carriage at a trot follows the gait photographs
+in the [GRCA illustrated study guide](https://grca.org/wp-content/uploads/2017/09/Final-GRCA-Study-Guide-2017-rev.pdf#page=37).
+The paw sweep and shake-off use high-speed observations of
+[domestic dog paddling](https://doi.org/10.1002/ar.24396) and
+[water shedding in mammals](https://pmc.ncbi.nlm.nih.gov/articles/PMC3481573/).
+The relaxed and raised tail positions and coat shading also reference the
+[Raad van Beheer breed photograph](https://www.houdenvanhonden.nl/hondenrassen/alle-rassen/fci-groep-8/golden-retriever/).
+The swimming waterline is based on a
+[retriever crossing open water](https://unsplash.com/it/foto/golden-retriever-in-acqua-durante-il-giorno-vdm1SFAqa9g).
+The seated silhouette, forearm alignment and folded hocks were checked
+against a [side view from Universal Images Group](https://www.mediastorehouse.com/uig/animals/vertical/sitting-golden-retriever-canis-familiaris-view-9451365.html)
+and [DCM's seated retriever](https://dcm-diyclub.com/diyer/article/21947).
+The rise uses the seated posture shown by
+[Jewel Veterinary Surgery](https://www.jewelvs.com/post-operative-care)
+and the initial forepaw reach in the
+[exercise photographs from Clinician's Brief](https://www.cliniciansbrief.com/article/5-essential-therapeutic-exercises-dogs-osteoarthritis).
+The spacing of the forepaws and the width of the seated hindquarters follow
+[the front view in Peteat's breed guide](https://peteat.co.il/pages/golden-retriever-breed-guide).
 The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
 
 The new woodland visitors use authored models or procedural sprites. References
@@ -163,6 +181,30 @@ and the [Missouri Department of Conservation field photographs](https://mdc.mo.g
 The revised Virginia opossum's proportions, guard hairs, ears, and hind paws
 draw on the [Missouri Department of Conservation field guide](https://mdc.mo.gov/discover-nature/field-guide/virginia-opossum)
 and the [U.S. Fish and Wildlife Service photo](https://www.fws.gov/rivers/media/virginia-opossum-tree).
+The shoulder and haunch placement and low head at a walk were checked against
+[a side-on photograph in stride](https://commons.wikimedia.org/wiki/File:Didelphis_virginiana_189957925.jpg)
+and [shoulder cineradiography](https://doi.org/10.1111/j.1469-7998.1979.tb03423.x).
+The muzzle, ear profile, whiskers and guard hairs also draw on
+[Mark Wilson's foraging opossum](https://www.inaturalist.org/observations/78600167).
+The grasping posture and defensive roll draw on the [North Carolina Wildlife
+Resources Commission profile](https://www.ncwildlife.gov/media/2213/open).
+For the alternating grips, belly clearance and hanging tail, see the
+[tree profile](https://commons.wikimedia.org/wiki/File:Virginia_Opossum_(Didelphis_virginiana)_(16747337145).jpg)
+and [Terry W. Johnson's Georgia wildlife photograph](https://georgiawildlife.com/out-my-backdoor-amazing-opossum-no-kidding).
+The independent hind toe, its angle and the shorter clawless tip follow
+[Mary Cummins' close-up of the hind foot](https://www.flickr.com/photos/marycummins/3736678487)
+and the [Missouri Department of Conservation field guide](https://mdc.mo.gov/discover-nature/field-guide/virginia-opossum).
+The reach onto the lower trunk and trailing tail use the
+[National Park Service photograph at Minute Man](https://www.nps.gov/mima/learn/nature/mammals.htm).
+The defensive curl and jaw angle follow photographs of an opossum on its side
+from the [National University of Singapore biology blog](https://blog.nus.edu.sg/lsm1303student2013/2013/04/11/im-not-dead-opossum-plays-possum/)
+and [Tierchenwelt](https://www.tierchenwelt.de/beuteltiere/618-opossum-beutelratte.html).
+The surface paddle follows [Virginia opossum swimming kinematics](https://academic.oup.com/jmammal/article-abstract/74/2/275/1038958).
+Run `python scripts/make_audio.py --opossum-hiss` to rebuild its synthesized hiss.
+The bundled `virginia_opossum.glb` adapts Mint's
+[Virginia opossum](https://mint.gg/free-3d-models/virginia-opossum)
+([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)).
+FrogExplorer fits the mesh to a jointed spine, paws, jaw and prehensile tail.
 The downy woodpecker's alternating flaps and folded-wing bounds draw on the
 [Cornell Lab's downy woodpecker life history](https://www.allaboutbirds.org/guide/Downy_Woodpecker/lifehistory).
 
@@ -171,6 +213,38 @@ The pond's painted turtle follows the Midland form documented at
 The staggered shell plates and dark plastron marking draw on the
 [NYSDEC turtle guide](https://extapps.dec.ny.gov/docs/administration_pdf/turtles2.pdf)
 and the [COSEWIC Midland and Eastern painted turtle assessment](https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/midland-eastern-painted-turtle-2018.html).
+The dark eye stripe, paired yellow head spots, red foreleg stripes and
+broken markings along the shell rim reference Joe Crowley's Midland turtles
+at [Ontario Nature](https://ontarionature.org/programs/community-science/reptile-amphibian-atlas/midland-painted-turtle/)
+and [The Canadian Encyclopedia](https://www.thecanadianencyclopedia.ca/en/article/painted-turtle).
+The plastron colour and faded central blotch follow this
+[Midland painted turtle underside photograph](https://commons.wikimedia.org/wiki/File:Midland_painted_turtle,_plastron.jpg).
+The markings are drawn by the Godot shader in bind coordinates.
+The basking posture and limb emergence from under the rim use the
+[Canadian Herpetological Society's Midland painted turtle photographs](https://canadianherpetology.ca/species/species_page.html?cname=Midland+Painted+Turtle).
+The low shell and rear leg extension also reference
+[Rosemary Harris' basking turtle](https://www.flickr.com/photos/138176055%40N04/52197006800).
+The raised neck, splayed toes and worn seams between the shell plates reference
+the [Minnesota Amphibian & Reptile Survey's painted turtle photographs](https://www.mnherps.com/species/chrysemys_picta).
+The waterline at the shell and the extended neck at the bank reference the
+[swimming turtle in Naturally North Idaho](https://www.naturallynorthidaho.com/2012/12/only-cartoon-turtles-can-remove-their.htm).
+The red marginal markings and eye placement also reference the
+[painted turtle on grass](https://a-z-animals.com/animals/painted-turtle/).
+The surfacing pose references the
+[U.S. Fish and Wildlife Service photograph](https://www.fws.gov/sites/default/files/2021-10/KL_Painted%20Turtle.jpg).
+The diagonal rows and turning stroke use
+[painted turtle swimming measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC3052254/)
+and the [aquatic turning study](https://doi.org/10.1242/jeb.02488).
+The inside feet hold steady on tight turns following the
+[swimming trials in Integrative Organismal Biology](https://academic.oup.com/iob/article/1/1/oby001/5262656).
+The extended webbing and folded wrists reference
+[Jean-Louis Courteau's underwater photograph](https://doris.ffessm.fr/Especes/Chrysemys-picta-Tortue-peinte-2152)
+and the [Royal Alberta Museum's western painted turtle](https://royalalbertamuseum.ca/blog/western-painted-turtles).
+The bundled `painted_turtle.glb` adapts Mint's
+[painted turtle](https://mint.gg/free-3d-models/painted-turtle)
+([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)).
+FrogExplorer aligns the shell and neck, adjusts the markings and rigs the
+head, jaw, tail and all four legs.
 The other starting pond wildlife took its markings and proportions from the
 [Cornell Lab's black-capped chickadee guide](https://www.allaboutbirds.org/guide/black-capped_chickadee),
 the [National Park Service's common green darner profile](https://www.nps.gov/articles/000/common-green-darner.htm),

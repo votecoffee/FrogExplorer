@@ -17,13 +17,13 @@ uniform vec2 lake_extent;
 varying vec2 floor_position;
 varying float floor_height;
 varying float creek_sediment;
-varying vec3 landform_cover;
+varying vec4 landform_cover;
 
 void vertex() {
  floor_position = exterior_tile ? UV : VERTEX.xz;
  floor_height = VERTEX.y;
  creek_sediment = exterior_tile ? UV2.x : 0.0;
- landform_cover = exterior_tile ? COLOR.rgb : vec3(0.0, 0.0, UV2.y);
+ landform_cover = exterior_tile ? COLOR : vec4(0.0, 0.0, UV2.y, 0.0);
 }
 
 float ground_hash(vec2 cell) {
@@ -78,6 +78,9 @@ void fragment() {
   float edge = max(abs(position.x), abs(position.y));
   region = mix(clearing, region, smoothstep(11.8, terrain_half_extent - 0.24, edge));
  }
+ float meadow = landform_cover.a;
+ region.r *= 1.0 - 0.61 * meadow;
+ region.g *= 1.0 - 0.77 * meadow;
  float path = max(worn_trail(position, detail), landform_cover.b * (0.81 + 0.19 * detail));
  float pond = 1.0 - smoothstep(1.16, 1.39, length(position / pond_half_extent));
  float shore = max(max(pond, lake), landform_cover.g);
@@ -102,6 +105,7 @@ void fragment() {
  float grass_mix = smoothstep(0.25, 0.71, 0.72 * debris + 0.28 * broad);
  vec3 grass = mix(leafy_grass, scattered_leaves, grass_mix);
  grass *= mix(vec3(0.53, 0.63, 0.48), vec3(0.75, 0.81, 0.64), broad);
+ grass *= mix(vec3(1.0), vec3(1.09, 1.15, 0.88), meadow);
  vec3 soil = texture(mud_texture, turn * 0.57 + vec2(0.06, 0.29)).rgb;
  soil *= mix(vec3(1.12, 1.06, 0.94), vec3(0.73, 0.76, 0.73), saturation);
  soil = mix(soil, vec3(0.236, 0.212, 0.168) * (0.68 + 0.54 * debris), creek * 0.58);

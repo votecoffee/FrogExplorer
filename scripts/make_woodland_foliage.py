@@ -12,9 +12,10 @@ from PIL import Image, ImageDraw
 
 TILE = 256
 SUPERSAMPLE = 3
-# Tile order matches SPECIES in woodland_trees.gd.
+# Tile order matches SPECIES in woodland_trees.gd. Balsam fir shares hemlock's
+# spray, so its slot stays empty.
 SPECIES = ("oak", "pine", "birch", "willow", "maple", "hemlock", "cedar",
-           "sugar_maple", "beech", "hickory", "tulip", "sycamore")
+           "sugar_maple", "beech", "hickory", "tulip", "sycamore", None, "cottonwood")
 COLUMNS, ROWS = 4, 4
 
 # Coordinates run from the petiole to the tip, with signed half-width.
@@ -36,15 +37,17 @@ TULIP = ((0, 0), (.10, .34), (.25, .68), (.40, .95), (.46, .67),
          (.56, .66), (.76, .83), (.91, .78), (.87, .47), (.79, .24), (.74, 0))
 SYCAMORE = ((0, 0), (.04, .31), (.13, .64), (.14, .89), (.29, .75), (.36, 1),
             (.48, .70), (.53, .46), (.64, .48), (.82, .34), (.78, .24), (1, 0))
+COTTONWOOD = ((0, 0), (.045, .38), (.10, .74), (.16, .91), (.24, .95),
+              (.36, .81), (.48, .66), (.61, .46), (.75, .26), (.86, .14), (1, 0))
 LEAF_OUTLINES = {
     "oak": OAK, "maple": MAPLE, "birch": BIRCH, "willow": WILLOW,
     "sugar_maple": SUGAR_MAPLE, "beech": BEECH, "hickory": HICKORY,
-    "tulip": TULIP, "sycamore": SYCAMORE,
+    "tulip": TULIP, "sycamore": SYCAMORE, "cottonwood": COTTONWOOD,
 }
 LEAF_DIMENSIONS = {
     "oak": (24, 13), "maple": (25, 15), "birch": (22, 13), "willow": (35, 4.4),
     "sugar_maple": (24, 16), "beech": (24, 10.5), "hickory": (32, 4.8),
-    "tulip": (26, 15), "sycamore": (28, 18),
+    "tulip": (26, 15), "sycamore": (28, 18), "cottonwood": (24, 14.1),
 }
 
 
@@ -72,11 +75,10 @@ def leaf_outline(species):
                     for a, b, c in zip(before, joint, after)
                 ))
         return rounded + [points[-1]]
-    if species in ("birch", "beech", "hickory"):
-        # Beech and hickory have finer teeth than the double-toothed birch.
+    if species in ("birch", "beech", "hickory", "cottonwood"):
+        # The coarse cottonwood teeth stand out against its triangular blade.
         points = LEAF_OUTLINES[species]
-        tooth = .095 if species == "birch" else .065
-        notch = .035 if species == "birch" else .024
+        tooth, notch = {"birch": (.095, .035), "cottonwood": (.080, .039)}.get(species, (.065, .024))
         serrated = [points[0]]
         for (a, width_a), (b, width_b) in zip(points, points[1:]):
             span = b - a
@@ -94,7 +96,7 @@ OUTLINES = {species: leaf_outline(species) for species in LEAF_OUTLINES}
 def broad_leaf(draw, species, joint, angle, length, width, rng):
     origin_x, origin_y = joint
     dx, dy = cos(angle), sin(angle)
-    stem = length * .13
+    stem = length * (.49 if species == "cottonwood" else .13)
 
     def at(t, side=0):
         along = stem + length * t
@@ -112,6 +114,8 @@ def broad_leaf(draw, species, joint, angle, length, width, rng):
             # Palmately veined leaves have major veins rising from the petiole.
             line(draw, [at(.07), at(.35, side * .45), at(.48, side * .58)], tone + 12, .50)
             continue
+        if species == "cottonwood":
+            line(draw, [at(0), at(.16, side * .48), at(.23, side * .78)], tone + 13, .51)
         veins = (.17, .28, .40, .51, .62, .71) if species == "beech" else (.19, .35, .50, .66)
         for t in veins:
             line(draw, [at(t), at(t + (.12 if species == "beech" else .13), side * .34)], tone + 11, .36)
@@ -212,6 +216,8 @@ def conifer_spray(draw, species, rng):
 def main():
     atlas = Image.new("RGBA", (COLUMNS * TILE, ROWS * TILE))
     for index, species in enumerate(SPECIES):
+        if species is None:
+            continue
         plate = Image.new("RGBA", (TILE * SUPERSAMPLE,) * 2)
         draw = ImageDraw.Draw(plate)
         rng = Random(7813 + 79 * index)

@@ -50,6 +50,9 @@ const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
 const WoodlandShoreGulls = preload("res://scripts/woodland_shore_gulls.gd")
 const WoodlandCormorants = preload("res://scripts/woodland_cormorants.gd")
+const WoodlandTerns = preload("res://scripts/woodland_terns.gd")
+const WoodlandHarrier = preload("res://scripts/woodland_harrier.gd")
+const WoodlandPlover = preload("res://scripts/woodland_plover.gd")
 const PondFrogLife = preload("res://scripts/pond_frog_life.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
@@ -57,6 +60,7 @@ const WoodlandFungi = preload("res://scripts/woodland_fungi.gd")
 const WaterLily = preload("res://scripts/woodland_water_lily.gd")
 const WoodlandLandFauna = preload("res://scripts/woodland_land_fauna.gd")
 const WoodlandSmallFauna = preload("res://scripts/woodland_small_fauna.gd")
+const DownloadedModel = preload("res://scripts/woodland_downloaded_model.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
@@ -104,6 +108,9 @@ var visitors: WoodlandVisitors
 var edge_fauna: WoodlandEdgeFauna
 var shore_gulls: WoodlandShoreGulls
 var coastal_cormorants: WoodlandCormorants
+var coastal_terns: WoodlandTerns
+var backshore_harrier: WoodlandHarrier
+var beach_plover: WoodlandPlover
 var frog_life: PondFrogLife
 var field_guide: FieldGuide
 var wildlife_habitats: WoodlandHabitats
@@ -111,6 +118,7 @@ var fungi: WoodlandFungi
 var land_fauna: WoodlandLandFauna
 var small_fauna: WoodlandSmallFauna
 var _woodland_surface: Callable
+var _wildlife_observers := PackedVector3Array()
 
 func activate():
  staging=false
@@ -216,7 +224,10 @@ func _ready():
  wildlife_habitats.register_region(&"woodland_creek","rocky_creek",func(point: Vector2) -> bool:
   return point.x<WoodlandCreek.MOUTH-4.0 and WoodlandCreek.bank_distance(point)<1.55)
  wildlife_habitats.register_region(&"adirondack_ridge","montane_forest",WoodlandLandforms.mountain_contains)
+ wildlife_habitats.register_region(&"ontario_quiet_shore","sand_and_cobble_beach",WoodlandLandforms.plover_beach_contains)
+ wildlife_habitats.register_region(&"ontario_dune_woodland","great_lakes_dune_woodland",WoodlandLandforms.dune_woodland_contains)
  wildlife_habitats.register_region(&"ontario_barrier_beach","barrier_beach",WoodlandLandforms.beach_contains)
+ wildlife_habitats.register_region(&"ontario_backshore_meadow","coastal_grassland",WoodlandLandforms.backshore_contains)
  wildlife_habitats.register_region(&"ontario_barrier_bay","coastal_bay",WoodlandLandforms.bay_contains)
  wildlife_habitats.register_region(&"lake_ontario_shore","great_lakes_nearshore",WoodlandLandforms.shore_contains)
  wildlife_habitats.read_regions()
@@ -317,7 +328,24 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  coastal_cormorants.terrain_at = expansion.terrain_pose
  coastal_cormorants.water_at = _wildlife_water_at
  add_child(coastal_cormorants)
- for herd in [wildlife,lake_wildlife,visitors,land_fauna,small_fauna,edge_fauna,shore_gulls,coastal_cormorants,frog_life]:
+ coastal_terns = WoodlandTerns.new()
+ coastal_terns.name = "WoodlandTerns"
+ coastal_terns.wildlife_habitats = wildlife_habitats
+ coastal_terns.terrain_at = expansion.terrain_pose
+ coastal_terns.water_at = _wildlife_water_at
+ coastal_terns.ripple_at = _add_pond_ripple
+ add_child(coastal_terns)
+ backshore_harrier = WoodlandHarrier.new()
+ backshore_harrier.name = "WoodlandHarrier"
+ backshore_harrier.wildlife_habitats = wildlife_habitats
+ backshore_harrier.terrain_at = expansion.terrain_pose
+ add_child(backshore_harrier)
+ beach_plover = WoodlandPlover.new()
+ beach_plover.name = "WoodlandPlover"
+ beach_plover.wildlife_habitats = wildlife_habitats
+ beach_plover.terrain_at = expansion.terrain_pose
+ add_child(beach_plover)
+ for herd in [wildlife,lake_wildlife,visitors,land_fauna,small_fauna,edge_fauna,shore_gulls,coastal_cormorants,coastal_terns,backshore_harrier,beach_plover,frog_life]:
   field_guide.add_animals(herd.field_animals)
  var center := WoodlandExpansion.LAKE_CENTER
  for p: Vector2 in [Vector2(38,-14), WoodlandExpansion.OAK_POINT + Vector2(-4,3), center + Vector2(7,26)]:
@@ -734,6 +762,9 @@ func _wildlife_water_at(point: Vector2) -> float:
 func wildlife_ground_dry(point: Vector2) -> bool:
  return not is_finite(_wildlife_water_at(point))
 
+func wildlife_observers() -> PackedVector3Array:
+ return _wildlife_observers
+
 func update_wildlife_players(players: Array[Dictionary]) -> void:
  if not is_instance_valid(wildlife) and not is_instance_valid(land_fauna) \
   and not is_instance_valid(lake_wildlife) and not is_instance_valid(visitors) and not is_instance_valid(edge_fauna):
@@ -743,6 +774,7 @@ func update_wildlife_players(players: Array[Dictionary]) -> void:
   var frog: Node3D = player.slot.pilot
   if is_instance_valid(frog) and frog.is_visible_in_tree():
    positions.append(frog.global_position)
+ _wildlife_observers = positions
  if is_instance_valid(land_fauna):
   land_fauna.frog_positions = positions
  if is_instance_valid(wildlife):
@@ -1311,6 +1343,17 @@ func _flies():
   var lily_fly=_add_fly(landing+Vector3.UP*.20)
   lily_fly.name="LilyPadFly"
   flies.back().landing=landing
+ for fly: Dictionary in flies:
+  var actor: Node3D = fly.node
+  var fallback := actor.get_children()
+  var model := DownloadedModel.add(actor,"common-housefly",.050,Vector3.ZERO,
+   Vector3(.5,.31,.51),DownloadedModel.AERIAL)
+  if model == null:
+   break
+  model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  for child: Node3D in fallback:
+   child.hide()
+  fly.model = model
 
 func _add_fly(home:Vector3)->Node3D:
  var fly=make_fly_visual()
@@ -1346,7 +1389,11 @@ func draw_flies(time:float):
  for fly in flies:
   var node:Node3D=fly.node
   node.visible=fly.respawn<=0.0
-  if node.visible:_animate_fly(fly,time)
+  if node.visible:
+   _animate_fly(fly,time)
+   if fly.get("model") != null:
+    var wing: Node3D = fly.left_wing
+    DownloadedModel.pose(fly.model,-wing.rotation.z,-wing.rotation.y)
 
 func _lily_landing_blend(time:float)->Vector2:
  var phase=fposmod(time,LILY_FLY_CYCLE)
