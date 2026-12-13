@@ -298,6 +298,17 @@ func _answer(text: String) -> void:
  else:
   _show_word()
 
+func _adaptive_result_controls(result: Dictionary) -> Button:
+ var detail := "Keep practicing at this level."
+ if result.step > 0:
+  detail = "Keep practicing at the highest level." if result.level == set_id else "Try the next level."
+ elif result.step < 0:
+  detail = "Keep practicing at the first level." if result.level == set_id else "The next round uses simpler spelling patterns."
+ elif result.attempted < Bank.ADAPTIVE_MIN_ATTEMPTS:
+  detail = "Try at least %d words to help choose the next level." % Bank.ADAPTIVE_MIN_ATTEMPTS
+ panel._label(panel.body, "%d correct without hints · %d attempted. %s" % [result.unaided, result.attempted, detail])
+ return panel._button(panel.body, "Next round · " + _title(result.level), _start_auto)
+
 func _finish() -> void:
  var score := answers.filter(func(answer: Dictionary) -> bool: return answer.correct).size()
  var supported := answers.any(func(answer: Dictionary) -> bool: return answer.helped)
@@ -306,11 +317,16 @@ func _finish() -> void:
  _bank().finish_round(answers, panel._now())
  if not supported and not _in_review() and set_id not in [RELATED, PATTERN]:
   panel.journal.spelling_bee_best[set_id] = maxi(score, panel.journal.spelling_bee_best.get(set_id, 0))
+ var adjustment := {}
  if adaptive_round:
-  panel.journal.spelling_bee_level = Bank.next_adaptive_level(set_id, answers)
+  adjustment = Bank.adaptive_result(set_id, answers)
+  panel.journal.spelling_bee_level = adjustment.level
  panel._begin_screen("bee_results", "Spelling Bee  /  Results")
  panel.back_button.text = "Spelling Bee"
  panel._label(panel.body, "%s · %d of %d correct" % [_title(set_id), score, items.size()], 28, panel.GOLD)
+ var next_round: Button
+ if adaptive_round:
+  next_round = _adaptive_result_controls(adjustment)
  if _in_review():
   var remaining := _bank().review.size()
   var note := "No immediate retries." if remaining == 0 else "Still on your review list · %d" % remaining
@@ -380,7 +396,7 @@ func _finish() -> void:
  panel._save_progress()
  var row: HBoxContainer = panel._row(panel.body)
  if adaptive_round:
-  panel._button(row, "Next round · " + _title(_adaptive_level()), _start_auto).grab_focus()
+  next_round.grab_focus()
  elif set_id == PATTERN:
   # The player may have browsed a different level while paused.
   viewed_level = pattern_level

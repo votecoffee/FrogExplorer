@@ -4,6 +4,7 @@ const SOURCE := "res://data/echo_course/spelling_bee.json"
 const ROUND_SIZE := 8
 const PATTERN_SIZE := 4
 const STARTING_LEVEL := "long"
+const ADAPTIVE_MIN_ATTEMPTS := 6
 const ADAPTIVE_LEVELS := ["first", "teams", "clusters", "long", "teams-vowels", "r-vowels",
  "tricky", "parts", "endings", "usage", "building", "roots", "challenge"]
 
@@ -29,10 +30,8 @@ func adaptive_level(saved: String) -> String:
   return saved
  return STARTING_LEVEL if levels.has(STARTING_LEVEL) else ""
 
-static func next_adaptive_level(level: String, answers: Array[Dictionary]) -> String:
+static func adaptive_result(level: String, answers: Array[Dictionary]) -> Dictionary:
  var rank := ADAPTIVE_LEVELS.find(level)
- if rank < 0 or answers.size() != ROUND_SIZE:
-  return level
  var attempted := 0
  var independent := 0
  for answer in answers:
@@ -41,11 +40,14 @@ static func next_adaptive_level(level: String, answers: Array[Dictionary]) -> St
   attempted += 1
   if answer.correct and not answer.helped:
    independent += 1
- if independent >= 7:
-  rank = mini(rank + 1, ADAPTIVE_LEVELS.size() - 1)
- elif attempted >= 6 and independent <= 4:
-  rank = maxi(0, rank - 1)
- return ADAPTIVE_LEVELS[rank]
+ var step := 0
+ if rank >= 0 and answers.size() == ROUND_SIZE:
+  if independent >= 7:
+   step = 1
+  elif attempted >= ADAPTIVE_MIN_ATTEMPTS and independent <= 4:
+   step = -1
+  level = ADAPTIVE_LEVELS[clampi(rank + step, 0, ADAPTIVE_LEVELS.size() - 1)]
+ return {"level":level, "unaided":independent, "attempted":attempted, "step":step}
 
 # Keep the mixed round balanced while sampling a new example of a pending
 # review pattern. Exact retries are still available in the review queue.
@@ -87,7 +89,8 @@ func _adaptive_example(source: String, skill: Dictionary, items: Array, slot: in
    continue
   var row: Array = items[i]
   other_answers[row[0]] = true
-  for token in tokens.search_all(str(row[1]).replace("{word}", " ").to_lower()):
+  var sentence := str(row[1]).replace("{word}", " ").replace("’", "'").to_lower()
+  for token in tokens.search_all(sentence):
    visible[token.get_string()] = true
  var group: Dictionary = patterns[source]
  var choices: Array = group.words.duplicate()
@@ -96,7 +99,8 @@ func _adaptive_example(source: String, skill: Dictionary, items: Array, slot: in
   if blocked.has(word) or visible.has(word) or word == partners.get(source, "") or by_word.get(word, {}) != skill:
    continue
   var row: Array = prompts[word]
-  var leaks := tokens.search_all(str(row[1]).replace("{word}", " ").to_lower()).any(
+  var sentence := str(row[1]).replace("{word}", " ").replace("’", "'").to_lower()
+  var leaks := tokens.search_all(sentence).any(
    func(token: RegExMatch) -> bool: return other_answers.has(token.get_string()))
   if not leaks:
    return row

@@ -199,7 +199,17 @@ func verify_adaptive_pattern_choice() -> void:
  mixed[other][1] = "A badge was on the {word}."
  check(bank.focus_adaptive_round(mixed) == mixed, "An example is ineligible if another sentence prints its spelling")
 
+func adaptive_feedback(panel: Control, text: String) -> bool:
+ return panel.body.find_children("*", "Label", true, false).any(func(label: Label) -> bool:
+  return label.text.contains(text))
+
 func verify_adaptive(panel: Control, path: String) -> void:
+ var attempts: Array[Dictionary] = []
+ for i in 8:
+  attempts.append({"entered":"zz" if i < 5 else "", "correct":false, "helped":false})
+ check(Journal.Bee.Bank.adaptive_result("long", attempts).level == "long", "Five attempts do not move the level down")
+ attempts[5].entered = "zz"
+ check(Journal.Bee.Bank.adaptive_result("long", attempts).level == "clusters", "Six attempts with few correct spellings lower the level")
  var journal := Journal.new()
  journal.load_from(path)
  panel.journal = journal
@@ -218,6 +228,12 @@ func verify_adaptive(panel: Control, path: String) -> void:
  for i in range(1, 8):
   bee._answer(bee.items[i][0] if i < 7 else "zz")
  check(journal.spelling_bee_level == "teams-vowels", "Seven unaided answers raise the next round by one level")
+ var next := find_button(panel, "Next round · Vowel teams and glides")
+ var corrections := panel.body.find_children("*", "Label", true, false).filter(func(label: Label) -> bool:
+  return label.text.ends_with("You entered zz"))
+ check(adaptive_feedback(panel, "7 correct without hints · 8 attempted. Try the next level.") and
+  next != null and not corrections.is_empty() and next.get_index() < corrections[0].get_index(),
+  "The promotion explanation and next round appear above the spelling corrections")
  click(panel, "Next round · Vowel teams and glides")
  check(bee.set_id == "teams-vowels", "The next adaptive round draws from the higher level")
  for i in 8:
@@ -226,14 +242,18 @@ func verify_adaptive(panel: Control, path: String) -> void:
   bee._answer(bee.items[i][0] if i < 6 else "zz")
  check(journal.spelling_bee_level == "long" and not journal.spelling_bee_best.has("teams-vowels"),
   "Four unaided responses and four supported or missed words lower the next level")
+ check(adaptive_feedback(panel, "4 correct without hints · 8 attempted. The next round uses simpler spelling patterns."),
+  "The easier-round explanation separates independent spelling from hint-assisted correctness")
  click(panel, "Next round · Long vowels and final e")
  for i in 8:
   bee._answer(bee.items[i][0] if i < 5 else "zz")
  check(journal.spelling_bee_level == "long", "A middle score repeats the current difficulty")
+ check(adaptive_feedback(panel, "Keep practicing at this level."), "The results explain an ordinary repeat of the level")
  click(panel, "Next round · Long vowels and final e")
  for i in 8:
   bee._answer("")
  check(journal.spelling_bee_level == "long", "A round with too few attempts does not lower the level")
+ check(adaptive_feedback(panel, "0 attempted. Try at least 6 words"), "Skipped rounds explain how many attempts are needed")
  click(panel, "Choose a level")
  click(panel, "First words")
  click(panel, "Start adaptive here")
@@ -246,6 +266,7 @@ func verify_adaptive(panel: Control, path: String) -> void:
  for item: Array in bee.items:
   bee._answer(item[0])
  check(journal.spelling_bee_level == "challenge", "The highest adaptive level cannot go higher")
+ check(adaptive_feedback(panel, "Keep practicing at the highest level."), "The top level confirms there is no further promotion")
  var reopened := Journal.new()
  reopened.load_from(path)
  panel.journal = reopened

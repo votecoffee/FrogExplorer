@@ -6,7 +6,7 @@ Open the pavilion south of the plaza or select **Spelling Bee** in the outpost. 
 
 The default starting level is **Long vowels and final e**. After a completed adaptive round, seven or eight unaided spellings move the next round up one level. Four or fewer move it down one level when at least six words were attempted. Five or six unaided spellings and rounds with too few attempts keep the current level. A spelling with shuffled-letter help is marked as assisted.
 
-The results show the level on the **Next round** button. Each player's next level is saved with their Spelling Bee journal. The adaptive sequence runs from First words through Advanced spelling and editing. The three word-pair levels are available as comparison practice. Fixed rounds and exact-word reviews keep the saved automatic level.
+The results show how many words were attempted and spelled without letter hints. They explain the difficulty choice and put **Next round** above the spelling corrections. Each player's next level is saved with their Spelling Bee journal. The adaptive sequence runs from First words through Advanced spelling and editing. The three word-pair levels are available as comparison practice. Fixed rounds and exact-word reviews keep the saved automatic level.
 
 Up to two words in the next adaptive round can revisit spelling patterns from **Review my words**. The bee picks a new example when the pattern belongs to the current level and a suitable word is available. Each round still covers all eight skills at that level. Use **Review my words** to retry the original spellings.
 
