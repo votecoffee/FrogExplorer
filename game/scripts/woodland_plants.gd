@@ -218,7 +218,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   GINGER: _wild_ginger(surface,rng)
   SENSITIVE_FERN: _sensitive_fern(surface,rng)
   JEWELWEED: _jewelweed(surface,rng,variant)
-  ASTER: _new_england_aster(surface,rng)
+  ASTER: nectar = _new_england_aster(surface,rng)
   DOGWOOD: _dogwood(surface,rng,variant)
   SPATTERDOCK: _spatterdock(surface,rng)
   CELERY: _wild_celery(surface,rng)
@@ -1037,7 +1037,8 @@ static func _jewelweed_lip(surface: SurfaceTool, root: Vector3, tip: Vector3, fa
   previous = band
   last = end
 
-static func _new_england_aster(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
+static func _new_england_aster(surface: SurfaceTool, rng: RandomNumberGenerator) -> PackedVector3Array:
+ var nectar := PackedVector3Array()
  for stem in 3:
   var direction := _radial(stem*2.399963+.53)
   var top := Vector3.UP*rng.randf_range(.55,.76)+direction*rng.randf_range(.083,.17)
@@ -1063,7 +1064,10 @@ static func _new_england_aster(surface: SurfaceTool, rng: RandomNumberGenerator)
    var joint := elbow.lerp(top,.68+flower*.105)
    var at := top+heading*(.060+.027*flower)+Vector3.UP*(.031-flower*.034)
    Forms.tube(surface,[joint,joint.lerp(at,.61),at],[.0032,.0027,.0016],stalk,5)
-   MeadowHeads.aster_head(surface,at,rng.randf_range(.016,.025),stem*.63+flower*.98,(flower+stem)%3==0)
+   var older := (flower+stem)%3==0
+   var perch := MeadowHeads.aster_head(surface,at,rng.randf_range(.016,.025),stem*.63+flower*.98,older)
+   if not older:nectar.append(perch)
+ return nectar
 
 static func _dogwood(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  Forms.plant_roots(surface,Vector3.ZERO,.041,.203,7,173+variant,SOIL_TONE)
