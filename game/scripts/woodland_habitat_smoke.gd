@@ -205,6 +205,52 @@ func _woodland() -> void:
  _bumblebee_forage(map)
  _coastal_waterfowl(map)
  _barrier_beach_gulls(map)
+ _rocky_perch_cormorants(map)
+
+func _rocky_perch_cormorants(map: WoodlandWorld) -> void:
+ var flock := map.coastal_cormorants.cormorants
+ var usable_rocks := true
+ for cormorant: Dictionary in flock:
+  var perch := map.to_global(cormorant.perch)
+  var probe := PhysicsRayQueryParameters3D.create(perch+Vector3.UP*.24,perch-Vector3.UP*.24,1)
+  var hit := map.get_world_3d().direct_space_state.intersect_ray(probe)
+  var water := map.water_level_at(perch.x,perch.z)
+  usable_rocks = usable_rocks and not hit.is_empty() and is_finite(water) and perch.y>water+.32
+  if not hit.is_empty():
+   usable_rocks = usable_rocks and hit.position.distance_to(perch)<.025 and hit.collider.get_parent().name.begins_with("CormorantRock")
+ _check(flock.size()==2 and usable_rocks and map.field_guide.has_subject("Double-crested cormorant"),
+  "Two cormorants have dry rock perches with collision and an illustrated Field Guide entry")
+ var offshore := true
+ var submerged := {}
+ var traveled := {}
+ var surfaced := {}
+ var dried := {}
+ for frame in 480:
+  map.coastal_cormorants._process(.1)
+  for cormorant: Dictionary in flock:
+   var bird: Node3D = cormorant.node
+   var at := bird.global_position
+   var depth := map.water_depth_at(at)
+   var local := bird.position
+   var floor_pose := map.vegetation.surface_at.call(Vector2(local.x,local.z)) as Transform3D
+   var open_wing: Node3D = cormorant.wings[0].shoulder
+   offshore = offshore and bird.is_visible_in_tree() and bird.get_meta("habitat_id")==&"lake_ontario_shore"
+   offshore = offshore and is_finite(depth) and local.y>floor_pose.origin.y+.27
+   if depth>.60 and not open_wing.visible:
+    if not submerged.has(bird):
+     submerged[bird] = at
+    var first: Vector3 = submerged[bird]
+    if Vector2(at.x,at.z).distance_to(Vector2(first.x,first.z))>1.45:
+     traveled[bird] = true
+   if traveled.has(bird) and absf(depth)<.082 and not open_wing.visible:
+    surfaced[bird] = true
+   var perch: Vector3 = cormorant.perch
+   if surfaced.has(bird) and open_wing.visible and absf(local.y-perch.y-.145*bird.scale.y)<.008:
+    if Vector2(local.x,local.z).distance_to(Vector2(perch.x,perch.z))<.035:
+     dried[bird] = true
+ _check(offshore and traveled.size()==2 and surfaced.size()==2 and dried.size()==2,
+  "Both cormorants swim underwater, resurface, and return to dry with wings spread (%d dived, %d surfaced, %d dried)"
+   % [traveled.size(),surfaced.size(),dried.size()])
 
 func _barrier_beach_gulls(map: WoodlandWorld) -> void:
  var flock := map.shore_gulls.gulls

@@ -1272,6 +1272,63 @@
         }
       ]
     },
+    "Double-crested cormorant": {
+      "scientific_name": "Nannopterum auritum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "double-crested-cormorant-drying.jpg",
+          "credit": "Frank Schulenburg",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Double-crested_cormorant_at_Sutro_Baths-6460.jpg",
+          "text": "An immature cormorant spreads its wings to dry on a rock. Young birds have a paler throat and breast.",
+          "detail": "wing drying"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "On large lakes, rivers, reservoirs and coastal waters, including Lake Ontario. In Woodland, look for the pair on the low rocks outside Barrier Beach and in the deeper water beyond them."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A dark waterbird with a long, crooked neck, a long tail and a narrow bill hooked at the tip. Adults have orange-yellow facial skin and turquoise eyes. The two crests are most apparent in breeding plumage."
+        },
+        {
+          "type": "text",
+          "title": "Watch it feed",
+          "text": "A cormorant pursues small fish underwater using its webbed feet. After swimming, it often returns to an exposed perch and holds its wings open to dry."
+        },
+        {
+          "type": "photo",
+          "file": "double-crested-cormorant-head.jpg",
+          "credit": "Polinova",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Breeding_Double-Crested_Cormorant_Close-Up.jpg",
+          "text": "A breeding adult shows the paired crests, hooked bill, turquoise eyes and orange throat.",
+          "detail": "head and bill"
+        },
+        {
+          "type": "photo",
+          "file": "double-crested-cormorant-swimming.jpg",
+          "credit": "Saiquaticlifeform",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Double-crested_Cormorant_%28Nannopterum_auritum%29_swimming_in_Lake_Spafford.jpg",
+          "text": "A cormorant swims low in the water with its long tail trailing behind.",
+          "detail": "swimming profile"
+        },
+        {
+          "type": "link",
+          "title": "Double-crested cormorant identification · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Double-crested_Cormorant/id"
+        },
+        {
+          "type": "link",
+          "title": "Lake Ontario fisheries report · NYSDEC",
+          "url": "https://dec.ny.gov/sites/default/files/2025-02/lakeontarioannualreport.pdf#page=87"
+        }
+      ]
+    },
     "Downy woodpecker": {
       "scientific_name": "Dryobates pubescens",
       "content": [
