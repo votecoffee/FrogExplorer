@@ -297,6 +297,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  var habitat_flowers := expansion.add_habitat_plant_beds(habitat_population.populate(
   _pond_shoreline,WoodlandExpansion.shoreline_at,WoodlandExpansion.LAKE_CENTER))
  wildlife.add_habitat_darners(expansion.darner_grips)
+ lake_wildlife.use_bay_coontail(habitat_population.plant_beds)
  habitat_population.spawn_optional_models()
  field_guide.add_animals(habitat_population.field_animals)
  _add_frog_clutches(expansion)

@@ -130,6 +130,10 @@ pickerelweed in Barrier Bay. Each patrol uses a plant stem with an open route
 above nearby water. A close approach can prompt an early takeoff.
 [National Park Service common green darner profile](https://www.nps.gov/articles/000/common-green-darner.htm)
 
+Barrier Bay's yellow perch school circles the submerged coontail. Watch the
+fish slow down and dip near the stems, then scatter together if you swim close.
+[New York State DEC guide to freshwater fish](https://extapps.dec.ny.gov/docs/fish_marine_pdf/gsfishing.pdf#page=14)
+
 ## Verify
 
 With the Windows Godot executable and installed game path, run
