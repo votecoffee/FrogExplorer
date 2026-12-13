@@ -12,8 +12,14 @@ const PROFILES := {
  "luna-moth":{"volume":-35.0,"reach":1.65,"unit_size":.32,"event":&"wing","duration":.072},
  "wolf-spider":{"volume":-41.0,"reach":.95,"unit_size":.21,"interval":Vector2(8.0,15.0),"duration":.68,"scrape":Vector2(.147,.106)},
  "garden-orb-weaver-spider":{"volume":-43.0,"reach":.78,"unit_size":.18,"event":&"web","duration":.29,"interval":Vector2(.55,.55)},
- "jewel-beetle":{"volume":-46.0,"reach":.70,"unit_size":.16,"event":&"step","duration":.041},
- "red-ladybug":{"volume":-49.0,"reach":.54,"unit_size":.14,"event":&"step","duration":.030},
+ "jewel-beetle":{"volume":-46.0,"reach":.70,"unit_size":.16,"event":&"step","duration":.041,"contact":Vector3(.41,738,92)},
+ "red-ladybug":{"volume":-49.0,"reach":.54,"unit_size":.14,"event":&"step","duration":.030,"contact":Vector3(.27,972,92)},
+ "black-garden-ant":{"volume":-53.0,"reach":.45,"unit_size":.11,"event":&"step","duration":.022,"contact":Vector3(.32,1290,158)},
+ "green-praying-mantis":{"volume":-45.0,"reach":.87,"unit_size":.19,"event":&"step","duration":.061,"contact":Vector3(.26,490,48)},
+ "acorn-weevil":{"volume":-49.0,"reach":.52,"unit_size":.14,"event":&"probe","duration":.095,"texture":Vector3(.37,1280,.52)},
+ "aphid":{"volume":-54.0,"reach":.39,"unit_size":.10,"event":&"kick","duration":.13,"texture":Vector3(.28,980,.64)},
+ "common-earthworm":{"volume":-51.0,"reach":.50,"unit_size":.14,"event":&"anchor","duration":.152,"texture":Vector3(.14,234,.32)},
+ "garden-snail":{"volume":-50.0,"reach":.49,"unit_size":.14,"event":&"graze","duration":.205,"texture":Vector3(.20,615,.38)},
 }
 const RATE := 24000
 
@@ -98,6 +104,8 @@ static func _synthesize(source: String) -> AudioStreamWAV:
  var settings: Dictionary = PROFILES[source]
  var flight := settings.has("wing_hz")
  var scrape_timing: Vector2 = settings.get("scrape",Vector2.ZERO)
+ var contact: Vector3 = settings.get("contact",Vector3.ZERO)
+ var texture: Vector3 = settings.get("texture",Vector3.ZERO)
  var count := RATE if flight else roundi(RATE*float(settings.duration))
  if flight:
   wave.loop_mode = AudioStreamWAV.LOOP_FORWARD
@@ -134,14 +142,20 @@ static func _synthesize(source: String) -> AudioStreamWAV:
     "garden-orb-weaver-spider":
      var envelope := smoothstep(0.0,.008,time)*exp(-time*17.0)*(1.0-smoothstep(.23,.28,time))
      amplitude = envelope*(.30*sin(TAU*131.0*time)+.18*sin(TAU*197.5*time)+.095*sin(TAU*289.0*time))
-    "jewel-beetle","red-ladybug":
+    "jewel-beetle","red-ladybug","black-garden-ant","green-praying-mantis":
      var grain := random.randf_range(-1.0,1.0)
-     var jewel := source=="jewel-beetle"
-     air = lerpf(air,grain,.41 if jewel else .27)
+     air = lerpf(air,grain,contact.x)
      var end := float(settings.duration)
      var envelope := smoothstep(0.0,.0035,time)*(1.0-smoothstep(end*.34,end*.91,time))
-     var contact := sin(TAU*(738.0 if jewel else 972.0)*time)*exp(-time*92.0)
-     amplitude = envelope*(.40*air+.14*(grain-air)+.18*contact)
+     var tap := sin(TAU*contact.y*time)*exp(-time*contact.z)
+     amplitude = envelope*(.40*air+.14*(grain-air)+.18*tap)
+    "acorn-weevil","aphid","common-earthworm","garden-snail":
+     var grain := random.randf_range(-1.0,1.0)
+     air = lerpf(air,grain,texture.x)
+     var end := float(settings.duration)
+     var envelope := smoothstep(end*.10,end*.31,time)*(1.0-smoothstep(end*.57,end*.96,time))
+     var contact_motion := .62+.38*cos(TAU*(3.4/end)*time)
+     amplitude = envelope*contact_motion*(.54*air+.13*(grain-air)+.095*sin(TAU*texture.y*time))*texture.z*1.75
     "house-cricket":
      var within_chirp := fmod(time,.212)
      var pulse := fmod(within_chirp,.024)

@@ -10,8 +10,9 @@ const SPECIES := {
  "swallowtail-butterfly":"Eastern tiger swallowtail","luna-moth":"Luna moth",
  "wolf-spider":"Wolf spider","garden-orb-weaver-spider":"Yellow garden spider",
  "jewel-beetle":"Jewel beetle","red-ladybug":"Lady beetle",
+ "black-garden-ant":"Ant","green-praying-mantis":"Praying mantis",
+ "acorn-weevil":"Acorn weevil","aphid":"Aphid","common-earthworm":"Earthworm","garden-snail":"Garden snail",
 }
-const ADDITIONAL_CARDS := ["Acorn weevil","Aphid","Garden snail","Praying mantis"]
 var checks := 0
 var failures := PackedStringArray()
 
@@ -140,7 +141,7 @@ func _leaf_contacts(npc: Node3D) -> void:
  npc.target = Vector2(.13,0)
  var count := 0
  var synchronized := true
- for tick in 100:
+ for tick in 160:
   var before: int = npc.last_leaf_step
   _advance(npc,1)
   if is_zero_approx(npc.insect_voice.elapsed):
@@ -150,6 +151,75 @@ func _leaf_contacts(npc: Node3D) -> void:
  npc.rest = .8
  _advance(npc,3)
  _check(npc.activity==&"resting" and not npc.insect_voice.playing,npc.species+" footsteps stop while resting")
+ if npc.species in ["black-garden-ant","green-praying-mantis"]:
+  var search := false
+  for tick in 14:
+   _advance(npc,1)
+   search = search or absf(float(npc.coat.get_shader_parameter(&"search_sweep")))>.12
+  _check(search,npc.species+" continues its antenna or head sweep while planted")
+
+
+func _probe_or_graze(npc: Node3D, parameter: StringName) -> void:
+ npc.rest = 1.3
+ _advance(npc,1)
+ var initial: Vector3 = npc.body.global_position
+ var contact := false
+ for tick in 30:
+  _advance(npc,1)
+  if is_zero_approx(npc.insect_voice.elapsed):
+   contact = npc.activity==&"resting" and absf(float(npc.coat.get_shader_parameter(parameter)))>.80
+ _check(contact and npc.body.global_position.distance_to(initial)<.001,
+  npc.species+" makes a quiet contact while lowering its front and holding position")
+ npc.notice(npc.body.global_position+Vector3(.09,0,0))
+ _advance(npc,10)
+ _check(not npc.insect_voice.playing and is_zero_approx(float(npc.coat.get_shader_parameter(parameter))),
+  npc.species+" stops its contact sound and pose when approached")
+ if npc.species=="garden-snail":
+  _check(float(npc.coat.get_shader_parameter(&"snail_retract"))>.95 and npc.body.global_position.distance_to(initial)<.002,
+   "the snail stays put and retracts its feelers with its shell planted")
+  _advance(npc,120)
+  _check(is_zero_approx(float(npc.coat.get_shader_parameter(&"snail_retract")))
+   and npc.body.global_position.distance_to(initial)>.003,"the snail extends and resumes crawling after the disturbance")
+
+
+func _aphid_contact(npc: Node3D) -> void:
+ var initial: Vector3 = npc.body.global_position
+ npc.notice(initial+Vector3(.166,0,0))
+ _advance(npc,4)
+ _check(npc.activity==&"alert" and not npc.insect_voice.playing,"the aphid stays attached and silent at the outer notice range")
+ npc.notice(initial+Vector3(.065,0,0))
+ _advance(npc,3)
+ _check(npc.insect_voice.playing and absf(float(npc.coat.get_shader_parameter(&"aphid_kick")))>.6
+  and npc.body.global_position.distance_to(initial)<.001,"the close approach produces one hind-leg flick and leaf contact")
+ _advance(npc,16)
+ npc.notice(initial+Vector3(.065,0,0))
+ _advance(npc,4)
+ _check(not npc.insect_voice.playing and is_zero_approx(float(npc.coat.get_shader_parameter(&"aphid_kick"))),
+  "the aphid does not repeat its kick during the same encounter")
+
+
+func _worm_contacts(npc: Node3D) -> void:
+ npc.seconds = 0.0
+ npc.rest = 0.0
+ npc.has_target = true
+ npc.target = Vector2(.13,0)
+ var pulses := 0
+ var slowest := INF
+ var fastest := 0.0
+ for tick in 125:
+  var before: Vector3 = npc.body.global_position
+  _advance(npc,1)
+  var motion: float = npc.body.global_position.distance_to(before)
+  slowest = minf(slowest,motion)
+  fastest = maxf(fastest,motion)
+  if is_zero_approx(npc.insect_voice.elapsed):
+   pulses += 1
+ _check(pulses>=3 and fastest>slowest*4.0 and slowest>0.0,
+  "the worm alternates slow anchor phases and forward motion with damp contact cues")
+ npc.rest = .8
+ _advance(npc,6)
+ _check(npc.activity==&"resting" and not npc.insect_voice.playing,
+  "the worm stops sounding when its crawl pauses")
 
 
 func _check_card(guide: Dictionary, label: String) -> void:
@@ -199,9 +269,11 @@ func _run() -> void:
     &"wing": _wing_contacts(npc)
     &"step": _leaf_contacts(npc)
     &"web": _web_contacts(npc)
+    &"anchor": _worm_contacts(npc)
+    &"probe": _probe_or_graze(npc,&"weevil_probe")
+    &"graze": _probe_or_graze(npc,&"snail_graze")
+    &"kick": _aphid_contact(npc)
     _: _rest_call(npc)
- for label: String in ADDITIONAL_CARDS:
-  _check_card(guide,label)
  if require_models:
   _check(signatures.size()==SPECIES.size(),"all invertebrate cues have distinct waveforms")
  print("WOODLAND_NPC_INSECT_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))

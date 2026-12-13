@@ -383,9 +383,19 @@
           "text": "Elbowed antennae and a narrow waist help distinguish ants. Workers cooperate to gather food and care for the colony."
         },
         {
+          "type": "text",
+          "title": "Foraging",
+          "text": "A black garden ant can pause and sweep its antennae as it follows scent marks along a trail."
+        },
+        {
           "type": "link",
           "title": "Animal Diversity Web",
           "url": "https://animaldiversity.org/accounts/Camponotus_pennsylvanicus/"
+        },
+        {
+          "type": "link",
+          "title": "Insectes Sociaux · Black garden ant trail following",
+          "url": "https://link.springer.com/article/10.1007/s00040-026-01106-9"
         }
       ]
     },
@@ -1447,9 +1457,19 @@
           "text": "The soft body is divided into rings. Tiny bristles grip the soil, and a swollen band on a mature worm is the clitellum."
         },
         {
+          "type": "text",
+          "title": "Crawling",
+          "text": "Waves of muscle contraction pass along the body. Segments lengthen and shorten while tiny bristles anchor portions of the worm to the ground."
+        },
+        {
           "type": "link",
           "title": "University of Minnesota Extension · Earthworm ecology",
           "url": "https://extension.umn.edu/natural-resources/forestry-and-wildlife/invasive-species/earthworms"
+        },
+        {
+          "type": "link",
+          "title": "University of Florida IFAS · Earthworm locomotion",
+          "url": "https://ask.ifas.ufl.edu/publication/IN946"
         }
       ]
     },
@@ -4859,9 +4879,19 @@
           "text": "Adults are small beetles with a long, narrow snout and antennae that bend like an elbow."
         },
         {
+          "type": "text",
+          "title": "The rostrum",
+          "text": "The long snout ends in tiny jaws. Females of acorn-feeding species can use them to cut into an acorn before laying eggs."
+        },
+        {
           "type": "link",
           "title": "The Wildlife Trusts · Acorn weevil",
           "url": "https://www.wildlifetrusts.org/wildlife-explorer/invertebrates/beetles/acorn-weevil"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension · Acorn weevil",
+          "url": "https://content.ces.ncsu.edu/acorn-weevil"
         }
       ]
     },
@@ -5013,9 +5043,19 @@
           "text": "Most have a pear-shaped body. Look for a pair of little tubes near the rear. Adults can be winged or wingless."
         },
         {
+          "type": "text",
+          "title": "On a host plant",
+          "text": "Aphids feed through thin mouthparts inserted into plant tissue. When disturbed, some flick a hind leg, walk away or drop off the plant."
+        },
+        {
           "type": "link",
           "title": "University of Minnesota Extension · Aphids",
           "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/aphids"
+        },
+        {
+          "type": "link",
+          "title": "Journal of Insect Science · Pea aphid defensive behavior",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5036285/"
         }
       ]
     },
@@ -5629,9 +5669,19 @@
           "text": "A mottled brown shell coils over a soft body. The eyes are on the longer pair of tentacles. The broad foot glides over a film of mucus."
         },
         {
+          "type": "text",
+          "title": "Grazing",
+          "text": "The snail scrapes food from a surface with a ribbon of tiny teeth called the radula."
+        },
+        {
           "type": "link",
           "title": "University of California IPM · Snails and slugs",
           "url": "https://ipm.ucanr.edu/home-and-landscape/snails-and-slugs/"
+        },
+        {
+          "type": "link",
+          "title": "Royal Society Open Science · Garden snail feeding motion",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6689628/"
         }
       ]
     },
@@ -6460,9 +6510,19 @@
           "text": "A triangular head and long thorax. The spiny front legs fold under the head and unfold quickly to grasp prey."
         },
         {
+          "type": "text",
+          "title": "Looking for prey",
+          "text": "A mantis can move its head from side to side while its feet stay planted. The changing view helps it judge distance."
+        },
+        {
           "type": "link",
           "title": "Missouri Department of Conservation · Mantids",
           "url": "https://mdc.mo.gov/discover-nature/field-guide/mantids-mantises"
+        },
+        {
+          "type": "link",
+          "title": "Behavioural Processes · Mantis distance estimation",
+          "url": "https://www.sciencedirect.com/science/article/pii/S0376635798000072"
         }
       ]
     },

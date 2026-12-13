@@ -15,6 +15,7 @@ const Behavior = Profiles.Behavior
 const OBSERVER_INTERVAL := .16
 const ALERT_TIME := 2.1
 const PECK_RATE := 26.0
+const WORM_PACE := 7.8
 
 static var peck_stream: AudioStreamWAV
 
@@ -64,6 +65,9 @@ var bird_call_lift := 0.0
 var hopping_bird_voice: HoppingBirdCalls
 var insect_voice: InsectSounds
 var last_leaf_step := -1
+var small_contact_time := 0.0
+var aphid_startled := false
+var snail_retract := 0.0
 var web_silk: ShaderMaterial
 var web_state: StringName = &""
 var web_shake := 0.0
@@ -100,6 +104,10 @@ func _ready() -> void:
   set_physics_process(false)
   return
  coat = visual.material_override as ShaderMaterial
+ if species=="black-garden-ant":
+  coat.set_shader_parameter(&"search_patch",Vector4(.49,.86,.15,.30))
+ elif species=="green-praying-mantis":
+  coat.set_shader_parameter(&"search_patch",Vector4(.11,.39,.18,.59))
  if behavior==Behavior.FEED:
   feeding = Feeding.mount(visual)
  if behavior==Behavior.WEB:
@@ -303,6 +311,8 @@ func _route(delta: float) -> void:
   _jump(delta)
   return
  rest -= delta
+ if species=="garden-snail" and (reaction_time>0.0 or snail_retract>.34):
+  rest = maxf(rest,delta)
  if rest>0.0 or radius<=0.0:
   activity = &"alert" if reaction_time>0.0 else (&"swimming" if aquatic else &"resting")
   # A resting swimmer still follows the water plane and its diving cycle.
@@ -320,6 +330,8 @@ func _route(delta: float) -> void:
   _pause(aquatic)
   return
  var speed := float(profile.speed)*(1.35 if reaction_time>0.0 else 1.0)
+ if int(profile.motion)==Models.WORM:
+  speed *= 1.0-.70*cos(seconds*WORM_PACE)
  if is_instance_valid(fish):
   speed *= fish.pace()
  if behavior==Behavior.HOP:
@@ -497,7 +509,7 @@ func _pose(delta: float) -> void:
  var ripple := sin(seconds*3.3)
  match int(profile.motion):
   Models.SNAIL:
-   Models.pose(visual,seconds*4.3)
+   _pose_snail(delta)
   Models.WALK,Models.CRAWL:
    if behavior==Behavior.WEB:
     _pose_web(delta)
@@ -509,10 +521,23 @@ func _pose(delta: float) -> void:
      var moving := supported and motion_weight>.25 and activity in [&"walking",&"retreating"]
      insect_voice.advance_event(delta,moving and body.is_visible_in_tree(),last_leaf_step>=0 and contact!=last_leaf_step)
      last_leaf_step = contact
+    if species=="black-garden-ant":
+     coat.set_shader_parameter(&"search_sweep",sin(seconds*11.0)*lerpf(.55,.22,motion_weight))
+    elif species=="green-praying-mantis":
+     coat.set_shader_parameter(&"search_sweep",sin(seconds*3.75)*lerpf(.23,.075,motion_weight))
+    elif species=="acorn-weevil":
+     coat.set_shader_parameter(&"weevil_probe",_ground_contact(delta,.86,.21))
   Models.HOPPER:
    Models.pose(visual,hop_phase,seconds)
   Models.WORM:
-   Models.pose(visual,seconds*9.7)
+   var phase := seconds*WORM_PACE
+   coat.set_shader_parameter(&"motion_weight",motion_weight)
+   Models.pose(visual,phase)
+   if is_instance_valid(insect_voice):
+    var contact := floori(phase/TAU)
+    var moving := supported and motion_weight>.25 and activity in [&"walking",&"retreating"]
+    insect_voice.advance_event(delta,moving and body.is_visible_in_tree(),last_leaf_step>=0 and contact!=last_leaf_step)
+    last_leaf_step = contact
   Models.WINGS,Models.AERIAL:
    var frequency := float(profile.get("wing_rate",38.0 if behavior==Behavior.HOVER else 23.0))
    var previous := stroke_phase
@@ -584,6 +609,39 @@ func _pose(delta: float) -> void:
     coat.set_shader_parameter(&"call_lift",call_lift)
     rest = maxf(rest,hopping_bird_voice.contact_time_left())
    Models.pose(visual,head)
+   if species=="aphid":
+    _pose_aphid(delta)
+
+
+func _ground_contact(delta: float, period: float, strike_at: float) -> float:
+ var allowed := supported and body.is_visible_in_tree() and activity==&"resting" and reaction_time<=0.0
+ var previous := small_contact_time
+ small_contact_time = fposmod(small_contact_time+delta,period) if allowed else 0.0
+ var contact := previous<strike_at and small_contact_time>=strike_at
+ insect_voice.advance_event(delta,allowed,contact)
+ return smoothstep(.02,strike_at,small_contact_time)*(1.0-smoothstep(strike_at+.12,period*.90,small_contact_time))
+
+
+func _pose_aphid(delta: float) -> void:
+ var alerted := reaction_time>0.0
+ var close := alerted and body.global_position.distance_squared_to(observer_position)<.11*.11
+ var first_kick := close and not aphid_startled
+ aphid_startled = alerted and (close or aphid_startled)
+ insect_voice.advance_event(delta,body.is_visible_in_tree() and alerted,first_kick)
+ var pulse := sin(PI*clampf(insect_voice.elapsed/.115,0.0,1.0)) if is_finite(insect_voice.elapsed) else 0.0
+ var side := 1.0 if visual.to_local(threat).x>=0.0 else -1.0
+ coat.set_shader_parameter(&"aphid_kick",side*pulse)
+
+
+func _pose_snail(delta: float) -> void:
+ snail_retract = move_toward(snail_retract,1.0 if reaction_time>0.0 else 0.0,delta*(6.5 if reaction_time>0.0 else 1.8))
+ var grazing := _ground_contact(delta,1.08,.29) if snail_retract<.10 else 0.0
+ if snail_retract>=.10:
+  small_contact_time = 0.0
+  insect_voice.advance_event(delta,false,false)
+ coat.set_shader_parameter(&"snail_graze",grazing)
+ coat.set_shader_parameter(&"snail_retract",snail_retract)
+ Models.pose(visual,seconds*4.3,motion_weight)
 
 
 func _pose_web(delta: float) -> void:
