@@ -186,9 +186,9 @@ func _run() -> void:
  _check(game.activities.progress.edit_draft(PUZZLE, "hop west") == OK, "The second draft saves")
  _check(game.activities.progress.record_run("car_circuit", 42.0, LAYOUT, PackedFloat64Array([22.0, 42.0])) == OK,
   "The second race record saves")
- var squirrel := FrogPilot.character_for_key("wildlife/BankSquirrel")
- _check(squirrel >= FrogPilot.SPECIES.size(), "Playable wildlife have a stable settings ID")
- game.choose_character(game, squirrel)
+ var opossum := FrogPilot.character_for_key("wildlife/Opossum")
+ _check(FrogPilot.character_playable(opossum), "Playable wildlife have a stable settings ID")
+ game.choose_character(game, opossum)
  _check(game.travel.toggle_favorite(OTHER_PLACE), "The second player saves a different favorite")
  game.travel.history.append(OTHER_PLACE)
  game.travel._save_history()
@@ -252,9 +252,23 @@ func _run() -> void:
    and course.focused_visits[application_id + ".read"][0].mixed_group == "F048.final"
    and not course.focused_visits.has("F048.z.read"),
    "Re-entry restores the second player's drafts and completed part of the mixed visit")
-  _check(game.pilot.character_index() == squirrel and game.camera_rig.view_mode == 0 and not game.controls.vehicle_triggers
+  _check(game.pilot.character_index() == opossum and game.camera_rig.view_mode == 0 and not game.controls.vehicle_triggers
    and not AudioServer.is_bus_mute(0) and game.travel.category == "any"
    and game.travel.favorites == [OTHER_PLACE] and game.travel.history == [OTHER_PLACE], "The second player's character and preferences restore independently")
+  var retired := "wildlife/BankSquirrel"
+  var settings: Dictionary = game.player_saves.read_settings(2)
+  settings.character = retired
+  _check(game.player_saves.write_settings(2,settings)==OK,"A pre-gate character can exist in a legacy save")
+  game._apply_player_settings()
+  _check(game.pilot.character_index()==0 and game.pending_character_key==retired,
+   "A locked saved character loads the starter frog")
+  game.camera_rig.view_mode=1
+  game._save_player_settings()
+  _check(game.player_saves.read_settings(2).character==retired,"Changing a setting preserves the locked saved preference")
+  game.choose_character(game,0)
+  game._save_player_settings()
+  _check(game.player_saves.read_settings(2).character==FrogPilot.character_key(0),
+   "Explicitly selecting the starter replaces the locked saved preference")
  else:
   _check(false, "The second player can be selected at launch")
  _finish()

@@ -3,12 +3,12 @@ extends CharacterBody3D
 
 signal event_occurred(kind:String,details:Dictionary)
 const SPECIES = [
- {"name":"Montane brown frog","file":"montane","pitch":1.1},
- {"name":"Japanese toad","file":"toad","pitch":0.75},
- {"name":"American bullfrog","file":"bullfrog","pitch":0.65},
- {"name":"White’s tree frog","file":"whites","pitch":0.95},
- {"name":"Red-eyed tree frog","file":"red_eye_original","pitch":1.3,"walk_contact_speed":.2016},
- {"name":"American toad","file":"american_toad","pitch":1.0,"call":"american_toad.wav"}]
+ {"name":"Montane brown frog","file":"montane","pitch":1.1,"playable":true},
+ {"name":"Japanese toad","file":"toad","pitch":0.75,"playable":true},
+ {"name":"American bullfrog","file":"bullfrog","pitch":0.65,"playable":true},
+ {"name":"White’s tree frog","file":"whites","pitch":0.95,"playable":true},
+ {"name":"Red-eyed tree frog","file":"red_eye_original","pitch":1.3,"walk_contact_speed":.2016,"playable":true},
+ {"name":"American toad","file":"american_toad","pitch":1.0,"call":"american_toad.wav","playable":true}]
 const LOOPING=["Idle","Living_Idle","Slow_Walk","Turn_Left","Turn_Right","Swim","Climb","Toe_Tap","Swamp_Shuffle","Disco_Frog"]
 const REVERSED_TURN_CLIPS=["montane","toad","bullfrog","whites","american_toad"]
 const SILLY=["Toe_Tap","Foot_Wave","Swamp_Shuffle","Disco_Frog","Victory_Ribbit","Breakdance"]
@@ -164,6 +164,8 @@ func _find_nodes(node):
  for child in node.get_children():_find_nodes(child)
 
 func select_species(index):
+ var next_species := posmod(int(index),SPECIES.size())
+ if not character_playable(next_species):return
  if is_instance_valid(animal_avatar):
   animal_avatar.hide()
   animal_avatar.queue_free()
@@ -172,7 +174,7 @@ func select_species(index):
  swim_dabble=0.0
  if mode=="FLY":mode="LAND"
  bird_flight.configure(&"")
- species=posmod(index,SPECIES.size())
+ species=next_species
  if foot_plant:foot_plant.clear()
  foot_plant=null
  if is_instance_valid(model):model.hide();model.queue_free()
@@ -273,11 +275,27 @@ func show_player_visual(visible: bool) -> void:
  if model:model.visible=visible and not is_instance_valid(animal_avatar)
  if is_instance_valid(animal_avatar):animal_avatar.visible=visible
 
+static func character_playable(index: int) -> bool:
+ if index<0 or index>=character_count():return false
+ if index<SPECIES.size():
+  return SPECIES[index].get("playable",false) and ResourceLoader.exists(
+   "res://assets/audio/"+str(SPECIES[index].get("call","croak.wav")),"AudioStream")
+ return Wildlife.is_playable(index-SPECIES.size())
+
+static func playable_character_indices() -> Array[int]:
+ var indices: Array[int] = []
+ for index in character_count():
+  if character_playable(index):indices.append(index)
+ return indices
+
 func select_character(index: int) -> void:
- if index<0 or index>=character_count() or index==character_index():return
+ if not character_playable(index) or index==character_index():return
  if index<SPECIES.size():
   select_species(index)
   return
+ _mount_wildlife(index-SPECIES.size())
+
+func _mount_wildlife(offset: int) -> void:
  if is_instance_valid(animal_avatar):
   animal_avatar.hide()
   animal_avatar.queue_free()
@@ -287,7 +305,7 @@ func select_character(index: int) -> void:
   foot_plant.queue_free()
   foot_plant=null
  animal_avatar=Wildlife.new()
- wildlife_index=index-SPECIES.size()
+ wildlife_index=offset
  swim_dabble=0.0
  animal_avatar.configure(wildlife_index)
  bird_flight.configure(animal_avatar.profile.id)
@@ -298,10 +316,10 @@ func select_character(index: int) -> void:
  climb_correction=Basis.IDENTITY
  if mode=="CLIMB" and not animal_avatar.profile.get("climbs",false):_leave_tree()
  if mode=="FLY" and not animal_avatar.flight_capable():mode="LAND"
+ if mode=="SWIM" and animal_avatar.controls.get("swim")=="none":mode="LAND"
  _clear_jump();_clear_catch()
  sound.stop()
- var call_file: String = animal_avatar.profile.get("call","")
- sound.stream=load("res://assets/audio/"+call_file) if not call_file.is_empty() else null
+ sound.stream=Wildlife.call_stream(animal_avatar.controls.get("voice",""))
  sound.pitch_scale=1.0
  action_name="";action_timer=0
  _play("Living_Idle")
@@ -413,6 +431,10 @@ func _update_water_contact(size:float,depth:float):
   _cancel_swim_jump()
   mode="LAND"
   shore_exit_pending=true
+ if animal_avatar and animal_avatar.controls.get("swim")=="none" and depth>=entry*size:
+  # A non-swimming bird aborts a landing in deep water.
+  take_off()
+  return
  if depth>=entry*size and not (jump_phase==JumpPhase.FLIGHT and velocity.y>0.0):
   shore_exit_pending=false
   _clear_jump()
@@ -575,7 +597,7 @@ func _grounded_perch_tree()->int:
  return woodland.tree_index_for_perch(floor_hit.collider)
 
 func _request_jump():
- if animal_avatar and animal_avatar.profile.id==&"PaintedTurtle":
+ if animal_avatar and animal_avatar.controls.get("x")=="shell":
   if mode!="SWIM":
    action_name="Wildlife_Shell";action_timer=1.05
   return
@@ -667,9 +689,14 @@ func request_action(action):
  if action_timer>0 and not (action_name in ["Water_Entry","Shore_Exit"]):return
  if animal_avatar and action in ["catch_fly","croak","silly"]:
   action_name={"catch_fly":"Wildlife_Feed","croak":"Wildlife_Call","silly":"Wildlife_Play"}[action]
-  action_timer=float(animal_avatar.profile.get("play_duration",.45)) if action=="silly" else .45
-  if animal_avatar.profile.id==&"PaintedTurtle" and action=="croak":action_timer=1.05
-  if action=="croak" and sound.stream:sound.play()
+  action_timer=.45
+  if action=="silly":
+   var gesture := animal_avatar.next_gesture()
+   action_name=gesture[0];action_timer=gesture[1]
+   event_occurred.emit("silly",{"clip":gesture[2]})
+  if action=="croak" and sound.stream:
+   action_timer=float(animal_avatar.controls.get("call_time",maxf(.45,sound.stream.get_length())))
+   sound.play()
   if action=="catch_fly":
    var target := fly_target()
    if target>=0 and woodland.catch_fly(target):
@@ -857,7 +884,7 @@ func _tongue_origin()->Vector3:
 
 func fly_target()->int:
  if animal_avatar:
-  if animal_avatar.profile.id in [&"WhiteTailedDeer",&"EasternCottontail",&"Goose",&"GoldenRetriever"]:return -1
+  if not animal_avatar.controls.get("catches_flies",false):return -1
   return woodland.nearest_fly(animal_avatar.camera_eye(),.42*metrics.factor,[get_rid()])
  return woodland.nearest_fly(_tongue_origin(),metrics.tongue_range(),[get_rid()])
 
@@ -1017,7 +1044,9 @@ func _physics_process(delta):
  var frozen=action_timer>0 and action_name in ["Croak",FEED_CLIP]+SILLY
  if frozen:m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  var move_command=Vector2(controls.remote_velocity.y,-controls.remote_velocity.x) if remote else m
- if action_name=="Wildlife_Play" and animal_avatar and animal_avatar.profile.id==&"Opossum" and move_command.length()>.15:
+ var interruptible: bool = action_name=="Wildlife_Sit" or (
+  action_name=="Wildlife_Play" and animal_avatar and animal_avatar.profile.id==&"Opossum")
+ if interruptible and move_command.length()>.15:
   action_name="";action_timer=0.0
  # Let the weight return to the feet before accepting a step from a curl.
  if animal_avatar and animal_avatar.opossum_roll>.14:

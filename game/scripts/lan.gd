@@ -265,7 +265,7 @@ func send_character(slot, character: int) -> void:
 @rpc("any_peer","call_remote","reliable",0)
 func choose_character(index: int, epoch: int, character: int) -> void:
  if role!="host" or epoch!=network_epoch or game.travel.busy:return
- if character<0 or character>=FrogPilot.character_count():return
+ if not FrogPilot.character_playable(character):return
  var sender:=multiplayer.get_remote_sender_id()
  var record:=_owned(sender,index)
  if not record.is_empty() and _accept_action(sender):record.slot.pilot.select_character(character)

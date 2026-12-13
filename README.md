@@ -228,19 +228,28 @@ at the top of the guide.
 
 In menus, use the left stick/D-pad or arrows to select, **A / Enter** to activate and **B / Escape** to close.
 
-**LB / Tab / Q** opens a scrollable grid with six frogs and toads plus
-16 woodland animals and a golden retriever. The woodland roster includes the gray squirrel,
-muskrat, opossum, chipmunk, white-tailed deer, and eastern cottontail;
-painted turtle and black rat snake; spotted salamander and adult green
-frog; and chickadee, mallard, Canada goose, great blue heron, downy
-woodpecker, and belted kingfisher. Each player chooses their own character.
+**LB / Tab / Q** opens the character picker. Each player chooses their own
+character. The picker includes six frogs and toads, a golden retriever,
+a Virginia opossum, a painted turtle, a black-capped chickadee, a mallard
+and a Canada goose. The picker shows the selected animal's actions. New
+animals join after passing the [playable-character checks](docs/PLAYABLE_WILDLIFE.md).
+
+| Animal | X / Space | A / V | Y / F | B / G |
+| --- | --- | --- | --- | --- |
+| Frogs and toads | Jump | Call | Catch a fly | Frog antics |
+| Golden retriever | Bound | Bark | Sniff | Alternate play bow and sit |
+| Virginia opossum | Bound | Hiss | Forage | Curl and play dead |
+| Painted turtle | Tuck into shell on land | Hiss and retract | Snap at food | Stretch out and bask |
+| Black-capped chickadee | Take off or land | Call | Peck | Cock head |
+| Mallard | Take off or land | Quack | Peck | Shake out feathers |
+| Canada goose | Take off or land | Honk | Graze | Stretch wings |
+
 The golden retriever uses a bundled textured coat and articulated skeleton.
 After a sustained trot it pants and gradually lowers its tail. After swimming
 it shakes off when you stop on dry ground. During a longer pause it gathers
 its rear paws and sits back on its haunches. It can bark while seated.
 Move at any point during the sit to get back up.
 It walks, trots, jumps and paddles at the water's surface.
-Press **A / V** to bark, **Y / F** to sniff, or **B / G** for a play bow.
 Birds take off under their own power with **X / Space**, **1**, **LT** in ride
 mode, or **Take off** in the **Rides & size** menu. Steer with the left stick or
 movement keys and use the right stick up/down or **I / K** to change altitude.
@@ -258,8 +267,7 @@ models](docs/ASSETS.md#rebuild-the-bundled-turtle-and-opossum) in the pond and a
 The painted turtle crawls on land and rows with all four feet in the pond.
 In a tight turn it holds the inside feet steady. Release movement to glide.
 It slowly looks around when you stop on land. Use the right stick or
-**I / K** to dive and surface. On land, press
-**X / Space** or **A / V** to tuck under the shell and **B / G** to bask.
+**I / K** to dive and surface. **X / Space** tucks the turtle into its shell on land. **A / V** adds a short hiss.
 While basking, it rests on its shell, stretches its hind legs and looks around.
 Press **Y / F** to reach and snap at food on land or in water.
 The Virginia opossum walks, jumps, climbs trunks and paddles at the surface.

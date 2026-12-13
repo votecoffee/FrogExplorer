@@ -10,6 +10,57 @@ const FrogLife = preload("res://scripts/pond_frog_life.gd")
 const BirdFlight = preload("res://scripts/bird_flight.gd")
 const GroundStride = preload("res://scripts/woodland_ground_stride.gd")
 const Retriever = preload("res://scripts/golden_retriever.gd")
+const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
+
+# Add a profile only once the species' controls and motions pass character_smoke.gd.
+# X is a bound, a species-specific alternative, or takeoff/approach for a flier.
+const CONTROLS := {
+ &"Opossum":{
+  "x":"bound","swim":"surface","climb":true,"voice":"opossum_hiss.tres",
+  "feed":"Sniff for insects","catches_flies":true,"call":"Hiss",
+  "gestures":[["Wildlife_Play",2.5,"Curl and play dead"]],
+ },
+ &"PaintedTurtle":{
+  "x":"shell","swim":"dive","climb":false,"voice":"turtle-hiss",
+  "feed":"Snap at food","catches_flies":true,"call":"Hiss and retract","call_time":1.05,
+  "gestures":[["Wildlife_Play",1.65,"Stretch out and bask"]],
+ },
+ &"Chickadee":{
+  "x":"flight","swim":"none","climb":false,"voice":"chickadee",
+  "feed":"Peck for insects","catches_flies":true,"call":"Chickadee call",
+  "gestures":[["Wildlife_HeadTilt",.72,"Cock head"]],
+ },
+ &"Duck":{
+  "x":"flight","swim":"dabble","climb":false,"voice":"mallard-duck",
+  "feed":"Peck for food","catches_flies":true,"call":"Quack",
+  "gestures":[["Wildlife_FeatherShake",.95,"Shake out feathers"]],
+ },
+ &"Goose":{
+  "x":"flight","swim":"dabble","climb":false,"voice":"canada-goose",
+  "feed":"Graze","catches_flies":false,"call":"Honk",
+  "gestures":[["Wildlife_WingStretch",1.10,"Stretch wings"]],
+ },
+ &"GoldenRetriever":{
+  "x":"bound","swim":"surface","climb":false,"voice":"retriever_bark.tres",
+  "feed":"Sniff","catches_flies":false,"call":"Bark",
+  "gestures":[["Wildlife_Play",Retriever.PLAY_DURATION,"Play bow"],
+   ["Wildlife_Sit",Retriever.SIT_DURATION,"Sit"]],
+ },
+}
+
+const LOCAL_VOICES := {
+ "chickadee":{
+  "syllables":[[.0,.061,3250.0,4230.0,3120.0],[.086,.064,3500.0,4000.0,3000.0],
+   [.175,.105,2360.0,2670.0,2060.0],[.302,.106,2200.0,2440.0,1950.0]],
+  "harmonics":Vector4(.59,.12,.05,.01),"roughness":.29,"flutter":42.0,
+ },
+ "turtle-hiss":{
+  "syllables":[[.018,.29,180.0,210.0,120.0]],
+  "harmonics":Vector4(.025,0,0,0),"roughness":.56,"bright_noise":true,
+ },
+}
+
+static var voices: Dictionary[String,AudioStream] = {}
 
 const SWIM_TUNING := {
  &"Opossum":{"speed":.63,"accel":1.8,"drag":2.25,"draft":.12,"waterline":.191,"cycle":.34,"surface_only":true},
@@ -24,11 +75,11 @@ const SWIM_TUNING := {
 const ROSTER := [
  {"id":&"BankSquirrel","group":"Mammal","scale":.93,"speed":1.65,"climbs":true},
  {"id":&"Muskrat","group":"Mammal","scale":.76,"speed":1.12},
- {"id":&"Opossum","group":"Mammal","scale":.71,"speed":1.21,"climbs":true,"play_duration":2.5,"call":"opossum_hiss.tres"},
+ {"id":&"Opossum","group":"Mammal","scale":.71,"speed":1.21,"climbs":true},
  {"id":&"Chipmunk","group":"Mammal","scale":1.15,"speed":1.52,"climbs":true},
  {"id":&"WhiteTailedDeer","group":"Mammal","scale":.36,"speed":1.85},
  {"id":&"EasternCottontail","group":"Mammal","scale":1.06,"speed":1.57},
- {"id":&"PaintedTurtle","group":"Reptile","scale":1.18,"speed":.57,"play_duration":1.65},
+ {"id":&"PaintedTurtle","group":"Reptile","scale":1.18,"speed":.57},
  {"id":&"BlackRatSnake","group":"Reptile","scale":.49,"speed":1.03,"climbs":true},
  {"id":&"SpottedSalamander","group":"Amphibian","scale":1.31,"speed":.75},
  {"id":&"GreenFrog","group":"Amphibian","scale":2.16,"speed":.98,"climbs":true},
@@ -38,11 +89,12 @@ const ROSTER := [
  {"id":&"GreatBlueHeron","group":"Bird","scale":.49,"speed":.87},
  {"id":&"Woodpecker","group":"Bird","scale":1.40,"speed":.88,"climbs":true},
  {"id":&"BeltedKingfisher","group":"Bird","scale":1.03,"speed":1.05},
- {"id":&"GoldenRetriever","group":"Mammal","scale":.66,"speed":1.72,"call":"retriever_bark.tres",
-  "play_duration":Retriever.PLAY_DURATION},
+ {"id":&"GoldenRetriever","group":"Mammal","scale":.66,"speed":1.72},
 ]
 
 var profile: Dictionary
+var controls: Dictionary
+var gesture_index := 0
 var swim_tuning: Dictionary
 var rig: Dictionary
 var animal: Node3D
@@ -79,9 +131,54 @@ var ground_y := 0.
 static func display_name(index: int) -> String:
  return Guide.ANIMAL_NAMES[ROSTER[index].id]
 
+static func is_playable(index: int) -> bool:
+ var species: Dictionary = ROSTER[index]
+ var spec: Dictionary = CONTROLS.get(species.id,{})
+ if spec.is_empty() or float(species.get("speed",0.0))<=0.0:return false
+ var swim: Dictionary = SWIM_TUNING.get(species.id,{})
+ var swim_mode := "none"
+ if not swim.is_empty():
+  swim_mode = "dabble" if swim.has("tip") else ("surface" if swim.get("surface_only",false) else "dive")
+ if spec.get("swim")!=swim_mode or spec.get("climb")!=species.get("climbs",false):return false
+ if spec.get("x") not in ["flight","bound","shell"] or (spec.x=="flight")!=BirdFlight.TUNING.has(species.id):return false
+ if not spec.has("catches_flies") or str(spec.get("feed","")).is_empty() or str(spec.get("call","")).is_empty():return false
+ var gestures: Array = spec.get("gestures",[])
+ if gestures.is_empty():return false
+ for gesture in gestures:
+  if gesture.size()!=3 or not str(gesture[0]).begins_with("Wildlife_") or float(gesture[1])<=0.0 or str(gesture[2]).is_empty():
+   return false
+ var voice := call_stream(str(spec.get("voice","")))
+ return voice!=null and voice.get_length()>0.0
+
+static func call_stream(source: String) -> AudioStream:
+ if voices.has(source):return voices[source]
+ var spec: Dictionary = LOCAL_VOICES.get(source,BirdCalls.CALLS.get(source,{}))
+ if not spec.is_empty():
+  voices[source] = BirdCalls.synthesize(spec,hash(source))
+ else:
+  var path := "res://assets/audio/"+source
+  if not ResourceLoader.exists(path,"AudioStream"):return null
+  voices[source] = load(path) as AudioStream
+ return voices[source]
+
+static func controls_summary(index: int) -> String:
+ var spec: Dictionary = CONTROLS[ROSTER[index].id]
+ var gestures := PackedStringArray()
+ for gesture in spec.gestures:gestures.append(gesture[2])
+ var primary: String = {"bound":"Jump","shell":"Withdraw on land","flight":"Take off / land"}[spec.x]
+ return "X / Space   %s    ·    A / V   %s    ·    Y / F   %s    ·    B / G   %s" % [
+  primary,spec.call,spec.feed," / ".join(gestures)]
+
+func next_gesture() -> Array:
+ var gestures: Array = controls.gestures
+ var gesture: Array = gestures[gesture_index]
+ gesture_index = (gesture_index+1)%gestures.size()
+ return gesture
+
 func configure(index: int) -> void:
  profile = ROSTER[index]
  var id: StringName = profile.id
+ controls = CONTROLS.get(id,{})
  swim_tuning = SWIM_TUNING.get(id,{})
  flight_cadence = float(BirdFlight.TUNING.get(id,{}).get("beat",0.0))
  var builder
@@ -338,7 +435,10 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
  var climbing := mode=="CLIMB"
  var activity := moving
  if swimming or climbing:activity = maxf(moving,clampf(absf(movement.y)*1.7,0,1))
- var gesture := sin(clampf(remaining/.45,0,1)*PI) if action.begins_with("Wildlife") else 0.0
+ var gesture := _wildlife_action(remaining,.45) if action in ["Wildlife_Feed","Wildlife_Call","Wildlife_Play"] else 0.0
+ var tilt := _wildlife_action(remaining,.72) if action=="Wildlife_HeadTilt" and not flying else 0.0
+ var shake := _wildlife_action(remaining,.95) if action=="Wildlife_FeatherShake" and not flying else 0.0
+ var stretch := _wildlife_action(remaining,1.10) if action=="Wildlife_WingStretch" and not flying else 0.0
  flight_seconds = flight_seconds+delta if flying else 0.0
  var cadence := flight_cadence*TAU*lerpf(.76,1.16,flight_pose.z) if flying else 4.1
  beat = fmod(beat+delta*cadence,TAU)
@@ -374,7 +474,7 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   var wing: Node3D = wings[index]
   var rest: Dictionary = pivots[wing]
   var side := -1.0 if index==0 else 1.0
-  var spread := flying or action=="Wildlife_Play" and gesture>.15
+  var spread := flying or maxf(stretch,shake)>.04 or action=="Wildlife_Play" and gesture>.15
   var effort := flight_pose.z if flying else .7
   var stroke := sin(beat)*(.08+.80*effort)
   var flap := side*(.08+stroke+flight_pose.w*.16)
@@ -388,11 +488,15 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    var wide := Vector3(1.55,1,1.30) if flight_yaw>0.0 else Vector3.ONE
    wing.rotation = rest.rotation.lerp(Vector3(flight_pitch,side*flight_yaw,flap),extension) if spread else rest.rotation
    wing.scale = rest.scale*Vector3.ONE.lerp(wide,extension) if spread else rest.scale
+  if stretch>0.0:
+   wing.rotation = rest.rotation.lerp(Vector3(-.21,side*1.09,side*.66),stretch)
+  elif shake>0.0:
+   wing.rotation = rest.rotation+Vector3(0,side*.38*shake,side*(.35+.24*sin(remaining*TAU*9.0))*shake)
  var head = rig.get("head")
  if head:
   var rest: Dictionary = pivots[head]
   head.rotation = rest.rotation+Vector3(-.085*sin(phase)*stride+gesture*(.26 if action=="Wildlife_Feed" else -.28),
-   .075*sin(beat)*(1.0-stride)+.18*gesture,0)
+   .075*sin(beat)*(1.0-stride)+.18*gesture-.26*tilt,.39*tilt)
   if flying:head.rotation.x=rest.rotation.x-flight_pose.y*.66
  if profile.id==&"GreatBlueHeron":
   var tuck := smoothstep(.05,.55,flight_seconds)*(1.0-flight_pose.w) if flying else 0.0
@@ -404,7 +508,10 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
  if profile.id==&"Muskrat":
   _pose_muskrat(mode=="SWIM",movement,swim_pose,delta)
  elif not swim_tuning.is_empty():
-  _pose_aquatic(mode=="SWIM",movement,swim_pose,delta)
+  var feed := gesture if action=="Wildlife_Feed" and not flying else 0.0
+  var call := gesture if action=="Wildlife_Call" else 0.0
+  _pose_aquatic(mode=="SWIM",swim_pose,delta,feed,call,shake)
+  if mode!="SWIM":animal.rotation.z += .065*sin(beat*9.0)*shake
 
 func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborne: bool,
                            action: String, remaining: float, stroke: Vector3, floor_probe: Callable,
@@ -449,8 +556,8 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  var tuck := _wildlife_action(remaining,1.05) if action in ["Wildlife_Shell","Wildlife_Call"] else 0.0
  var bask := 0.
  var settle := 0.
+ var elapsed: float = controls.gestures[0][1]-remaining
  if action=="Wildlife_Play":
-  var elapsed: float = profile.play_duration-remaining
   # The plastron takes the load before either foot lifts off. On the
   # return, put the toes down before raising the shell to walking height.
   settle = smoothstep(.0,.23,elapsed)*smoothstep(.0,.19,remaining)*(1.-stride)
@@ -474,7 +581,6 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  var scan := smoothstep(1.4,2.8,watch)*(1.0-smoothstep(4.0,5.7,watch))
  scan -= .75*smoothstep(7.2,8.6,watch)*(1.0-smoothstep(9.5,11.2,watch))
  if bask>0.:
-  var elapsed: float = profile.play_duration-remaining
   scan = bask*(.55-1.17*smoothstep(.55,1.36,elapsed))
  idle_look.y = move_toward(idle_look.y,scan,delta*5.0)
  if tuck>.01 or airborne:
@@ -863,11 +969,12 @@ func _pose_muskrat(swimming: bool, movement: Vector3, stroke: Vector3, delta: fl
    leg.rotation=leg.rotation.lerp(Vector3(rest.rotation)+Vector3(pitch,-side*.10,side*(.08+.28*recovery)),blend)
    leg.position=Vector3(rest.position)+Vector3(0,.023*recovery,0)*blend
 
-func _pose_aquatic(swimming: bool, movement: Vector3, stroke: Vector3, delta: float) -> void:
+func _pose_aquatic(swimming: bool, stroke: Vector3, delta: float, feed: float, call: float, shake: float) -> void:
  var surface := surface_swimmer()
  if surface:
   var neck: Node3D = rig.neck
   neck.rotation = pivots[neck].rotation
+  neck.rotation.x += .57*feed-.16*call
   if swimming:
    neck.rotation.x -= float(swim_tuning.reach)*stroke.z
  if not swimming:
@@ -875,11 +982,11 @@ func _pose_aquatic(swimming: bool, movement: Vector3, stroke: Vector3, delta: fl
   for foot: Node3D in feet:foot.position=pivots[foot].position
   return
  var phase_angle := stroke.x*TAU
- var target_effort := stroke.y if surface else maxf(stroke.y,clampf(absf(movement.y)*1.7,0.0,1.0))
+ var target_effort := stroke.y
  paddle_effort=move_toward(paddle_effort,target_effort,delta*5.0)
  animal.position.y = _waterline_height()
  animal.position.y += .005*cos(beat)+.010*cos(phase_angle*2.0)*paddle_effort
- animal.rotation.z = .034*sin(phase_angle)*paddle_effort*(1.0-stroke.z)
+ animal.rotation.z = .034*sin(phase_angle)*paddle_effort*(1.0-stroke.z)+.065*sin(beat*9.0)*shake
  if surface:
   animal.rotation.x = -float(swim_tuning.tip)*stroke.z+.040*cos(phase_angle*2.0)*paddle_effort
   for index in feet.size():
