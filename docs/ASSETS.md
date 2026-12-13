@@ -21,6 +21,24 @@ Linux uses `bash scripts/install_linux.sh --asset-source /path/to/project --test
 
 The reference lock does not grant redistribution rights. The separate runtime inventory and narrow ignore exceptions define the reviewed files committed to Git. Do not add original full scenes, raw downloads, intermediate glTF buffers or the restricted red-eyed model. Both inventories preserve their own purpose: the original reference set supports local authoring; the runtime inventory supports public installation.
 
+## Use the supplied local wildlife meshes
+
+The painted turtle and Virginia opossum each have an authored procedural
+model. A local checkout can also use the supplied textured meshes for both
+their Woodland Pond appearances and their playable avatars. From the
+repository root on Windows, prepare the matching Downloads files.
+
+```powershell
+python scripts/animals/build_painted_turtle.py "$env:USERPROFILE/Downloads/painted-turtle.glb" game/assets/woodland/painted_turtle.glb
+Copy-Item -LiteralPath "$env:USERPROFILE/Downloads/virginia-opossum.glb" -Destination game/assets/woodland/virginia_opossum.glb
+```
+
+Reimport the Godot project after adding the files. The turtle builder verifies
+its source hash. The opossum fit uses source SHA-256
+`f15b2284922a6cb8b80b318fee70eb8fecb2bec7fc93a611c2111569fd5f2293`.
+The GLBs and the textures Godot extracts from them stay local while their
+redistribution terms are pending.
+
 ## Rebuild world packs from sources
 
 Blender and Python GIS/image dependencies are development tools, not runtime game dependencies:

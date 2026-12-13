@@ -4,6 +4,14 @@
 /backups/
 /tools/
 /game/.godot/
+/game/assets/woodland/painted_turtle.glb
+/game/assets/woodland/painted_turtle_diffuse.jpg
+/game/assets/woodland/painted_turtle_normal.jpg
+/game/assets/woodland/painted_turtle_orm.jpg
+/game/assets/woodland/virginia_opossum.glb
+/game/assets/woodland/virginia_opossum_diffuse.jpg
+/game/assets/woodland/virginia_opossum_normal.jpg
+/game/assets/woodland/virginia_opossum_orm.jpg
 /game/assets/woodland/golden_retriever_Image_0.png
 /game/assets/woodland/golden_retriever_Image_2.png
 /game/assets/frogs/*

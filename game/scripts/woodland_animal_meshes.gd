@@ -4,6 +4,20 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const COAT = preload("res://shaders/woodland_animal_surface.gdshader")
 enum { FUR, SCALES, FEATHERS, SKIN, AMPHIBIAN, SHELL, PAINTED_TURTLE }
 
+class LimbJoint extends Node3D:
+ var rig: Skeleton3D
+ var bone := -1
+
+ func bind_joint(skeleton: Skeleton3D, index: int) -> void:
+  rig = skeleton
+  bone = index
+  set_notify_local_transform(true)
+
+ func _notification(what: int) -> void:
+  if what==NOTIFICATION_LOCAL_TRANSFORM_CHANGED and is_instance_valid(rig):
+   rig.set_bone_pose_position(bone,position)
+   rig.set_bone_pose_rotation(bone,quaternion)
+
 static func material(type: int, stripes: bool = false, density: float = 1.0) -> ShaderMaterial:
  var surface := ShaderMaterial.new()
  surface.shader = COAT
@@ -44,6 +58,76 @@ static func loft(parent: Node3D, rows: Array[Vector4], upper: Color, lower: Colo
  model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  parent.add_child(model)
  return model
+
+static func limb_frame(base: Vector3, tip: Vector3) -> Transform3D:
+ var along := (tip-base).normalized()
+ var guide := Vector3.FORWARD if absf(along.x)>.91 else Vector3.RIGHT
+ var across := guide.slide(along).normalized()
+ return Transform3D(Basis(across,along.cross(across),along),base)
+
+static func jointed_limb(root: Node3D, mesh: MeshInstance3D, middle: Vector3, distal: Vector3,
+                         labels: PackedStringArray) -> Node3D:
+ # The root stays under the animal's existing shoulder or hip control.
+ var skeleton := Skeleton3D.new()
+ skeleton.name = "LimbSkeleton"
+ root.add_child(skeleton)
+ for label in labels:
+  skeleton.add_bone(label)
+ skeleton.set_bone_parent(1,0)
+ skeleton.set_bone_parent(2,1)
+ skeleton.set_bone_rest(1,Transform3D(Basis.IDENTITY,middle))
+ skeleton.set_bone_rest(2,Transform3D(Basis.IDENTITY,distal-middle))
+ skeleton.reset_bone_poses()
+ skin_limb(mesh,PackedVector3Array([Vector3.ZERO,middle,distal]),0)
+ mesh.skeleton = mesh.get_path_to(skeleton)
+ mesh.skin = skeleton.create_skin_from_rest_transforms()
+ var hinge := LimbJoint.new()
+ hinge.name = labels[1]
+ hinge.position = middle
+ root.add_child(hinge)
+ var foot := LimbJoint.new()
+ foot.name = labels[2]
+ foot.position = distal-middle
+ hinge.add_child(foot)
+ hinge.bind_joint(skeleton,1)
+ foot.bind_joint(skeleton,2)
+ return foot
+
+static func skin_limb(mesh: MeshInstance3D, anchors: PackedVector3Array, first_bone: int) -> void:
+ # Each whole unit along the source loft is a joint station.
+ var last := anchors.size()-1
+ var frames: Array[Basis] = []
+ var lengths := PackedFloat32Array()
+ for index in last:
+  frames.append(limb_frame(anchors[index],anchors[index+1]).basis)
+  lengths.append(anchors[index].distance_to(anchors[index+1]))
+ var arrays := mesh.mesh.surface_get_arrays(0)
+ var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+ var bones := PackedInt32Array()
+ var weights := PackedFloat32Array()
+ for index in vertices.size():
+  var point := vertices[index]
+  var segment := clampi(floori(point.z),0,last-1)
+  var joint := clampi(roundi(point.z),1,last)
+  var blend := smoothstep(joint-.25,joint+.25,point.z)
+  var before := joint-1
+  var after := mini(joint,last-1)
+  var frame := frames[before].slerp(frames[after],blend)
+  var center := anchors[segment].lerp(anchors[segment+1],point.z-segment)
+  vertices[index] = center+frame*Vector3(point.x,point.y,0)
+  var normal := normals[index]
+  normal.z /= lerpf(lengths[before],lengths[after],blend)
+  normals[index] = (frame*normal).normalized()
+  bones.append_array([first_bone+before,first_bone+joint,0,0])
+  weights.append_array([1.0-blend,blend,0.0,0.0])
+ arrays[Mesh.ARRAY_VERTEX] = vertices
+ arrays[Mesh.ARRAY_NORMAL] = normals
+ arrays[Mesh.ARRAY_BONES] = bones
+ arrays[Mesh.ARRAY_WEIGHTS] = weights
+ var skinned := ArrayMesh.new()
+ skinned.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+ mesh.mesh = skinned
 
 static func furred_tail(parent: Node3D, rings: Array[Vector4], back: Color, underside: Color,
                         tips: Color, strand_length: float, count: int) -> void:

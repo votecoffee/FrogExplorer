@@ -62,6 +62,7 @@ const FUNGUS_NAMES := {
 }
 
 # Stationary species keep their CPU coordinates independent of the renderer.
+var lilies := {}
 var cells := {}
 var fixed_by_species := {}
 var animals: Array[Dictionary] = []
@@ -72,6 +73,31 @@ func _cell(point: Vector3) -> Vector2i:
 
 func add_plant(species: StringName, base: Vector3, height: float, width: float) -> void:
  _add_fixed(PLANT_NAMES[species],base,height,width)
+ if species==&"FragrantWaterLily":
+  var cell := _cell(base)
+  if not lilies.has(cell):lilies[cell]=[]
+  lilies[cell].append(Vector3(base.x,base.z,width))
+
+# Floating cover uses the same local coordinates as the plant sightings.
+# Check the span from the back of the shell to the nose, including the
+# edge of the next cell when a leaf straddles a cell boundary.
+func lily_cover(point: Vector3, facing: Vector3, size: float) -> float:
+ if lilies.is_empty():return 0.
+ var at := Vector2(point.x,point.z)
+ var forward := Vector2(facing.x,facing.z)*size
+ var margin := .42+.52*size
+ var start := _cell(point-Vector3.ONE*margin)
+ var end := _cell(point+Vector3.ONE*margin)
+ var gap := INF
+ for z in range(start.y,end.y+1):
+  for x in range(start.x,end.x+1):
+   var cell := Vector2i(x,z)
+   if not lilies.has(cell):continue
+   for leaf: Vector3 in lilies[cell]:
+    var center := Vector2(leaf.x,leaf.y)
+    var nearest := Geometry2D.get_closest_point_to_segment(center,at-forward*.136,at+forward*.276)
+    gap = minf(gap,nearest.distance_to(center)-leaf.z)
+ return 1.-smoothstep(.065*size,.205*size,gap)
 
 func add_fungus(species: StringName, base: Vector3, height: float, width: float) -> void:
  _add_fixed(FUNGUS_NAMES[species],base,height,width)

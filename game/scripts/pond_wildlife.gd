@@ -2,6 +2,7 @@ extends "res://scripts/woodland_animal_rig.gd"
 ## Small, non-colliding animals authored at pond scale.
 
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
+const ImportedTurtle = preload("res://scripts/woodland_painted_turtle.gd")
 const MEMBRANE = preload("res://shaders/pond_dragonfly_wing.gdshader")
 const INK := Color("#272a2a")
 const SQUIRREL_PATH := [
@@ -265,79 +266,115 @@ func _add_darner_reed(index: int) -> void:
 func _turtle(label: String) -> Node3D:
  var turtle := _animal(label)
  _field_tag(turtle,"PaintedTurtle")
- var olive := Color("#363c30")
+ if ImportedTurtle.build_if_available(turtle):
+  var skull: Node3D = turtle.get_meta("skull")
+  for side: float in [-1.0,1.0]:
+   var eye := Vector3(.0218*side,-.0006,-.023)
+   var frame := Basis.looking_at(Vector3(-side*.82,-.12,.55).normalized(),Vector3.UP)
+   var iris := _piece(skull,Color("#ac8637"),eye,Vector3(.012,.009,.005))
+   iris.basis = frame*Basis.from_scale(iris.scale)
+   var pupil := _piece(skull,INK,eye+frame.z*.0015,Vector3(.009,.0065,.004))
+   pupil.basis = frame*Basis.from_scale(pupil.scale)
+   _piece(skull,Color("#eee1ba"),eye+frame.z*.0036+Vector3(0,.001,-.001),Vector3.ONE*.0012)
+  return turtle
+ var olive := Color("#343a31")
  var shell := Meshes.material(Meshes.PAINTED_TURTLE)
  Meshes.loft(turtle,[
-  Vector4(-.158,.027,.004,.007),Vector4(-.151,.028,.042,.017),Vector4(-.130,.030,.079,.030),
-  Vector4(-.095,.034,.108,.045),Vector4(-.047,.037,.123,.055),Vector4(.010,.037,.128,.058),
-  Vector4(.066,.036,.120,.051),Vector4(.111,.034,.098,.037),Vector4(.144,.031,.068,.023),
-  Vector4(.165,.028,.036,.011),Vector4(.172,.026,.003,.004)
- ],Color("#3d4337"),Color("#af8c57"),shell,40,.52).name="CarapaceAndPlastron"
+  Vector4(-.158,.027,.003,.004),Vector4(-.151,.028,.045,.014),Vector4(-.135,.029,.074,.025),
+  Vector4(-.112,.031,.099,.036),Vector4(-.083,.032,.116,.044),
+  Vector4(-.046,.034,.127,.049),Vector4(-.006,.035,.131,.051),Vector4(.034,.035,.129,.050),
+  Vector4(.070,.034,.122,.046),Vector4(.102,.032,.108,.038),
+  Vector4(.130,.030,.090,.029),Vector4(.153,.029,.064,.019),
+  Vector4(.168,.027,.034,.010),Vector4(.174,.026,.003,.003)
+ ],Color("#41463a"),Color("#ac8a55"),shell,48,.50).name="CarapaceAndPlastron"
  var flesh := Meshes.material(Meshes.SCALES,false,1.27)
  flesh.set_shader_parameter("painted_turtle_stripes",true)
  var face := Meshes.material(Meshes.SCALES,false,1.21)
  face.set_shader_parameter("painted_turtle_stripes",true)
  face.set_shader_parameter("painted_turtle_head",true)
- var neck := _pivot(turtle,Vector3(0,.021,TURTLE_NECK_Z))
+ var neck := _pivot(turtle,Vector3(0,.028,TURTLE_NECK_Z))
+ neck.name = "CervicalBase"
  Meshes.loft(neck,[
-  Vector4(-.090,.018,.013,.010),Vector4(-.073,.014,.019,.015),
-  Vector4(-.047,.010,.018,.016),Vector4(-.014,.009,.022,.015),
-  Vector4(.014,.011,.028,.015),Vector4(.038,.013,.021,.013)
- ],olive,Color("#746348"),flesh,20)
+  Vector4(-.091,.018,.015,.012),Vector4(-.073,.014,.018,.014),
+  Vector4(-.048,.009,.019,.016),Vector4(-.022,.006,.022,.017),
+  Vector4(.005,.006,.025,.017),Vector4(.026,.009,.029,.015),Vector4(.038,.013,.022,.013)
+ ],olive,Color("#655d49"),flesh,24)
  var head := _pivot(neck,Vector3(0,.019,-.077))
+ head.name = "Skull"
  Meshes.loft(head,[
-  Vector4(-.050,-.002,.008,.005),Vector4(-.044,.001,.019,.010),Vector4(-.033,.005,.024,.014),
-  Vector4(-.017,.007,.028,.018),Vector4(.002,.006,.028,.018),
-  Vector4(.023,.003,.024,.014),Vector4(.042,-.003,.012,.008)
- ],olive,Color("#695d46"),face,28)
+  Vector4(-.051,-.002,.007,.004),Vector4(-.045,.000,.014,.008),Vector4(-.035,.003,.021,.012),
+  Vector4(-.021,.009,.026,.017),Vector4(-.006,.009,.029,.018),Vector4(.010,.007,.027,.015),
+  Vector4(.025,.004,.022,.013),Vector4(.042,-.002,.012,.008)
+ ],olive,Color("#665d47"),face,32,.80)
+ var jaw := _pivot(head,Vector3(0,-.005,.015))
+ jaw.name = "Mandible"
+ Meshes.loft(jaw,[
+  Vector4(-.065,-.001,.006,.002),Vector4(-.056,-.004,.013,.005),
+  Vector4(-.043,-.007,.019,.008),Vector4(-.028,-.007,.022,.009),
+  Vector4(-.012,-.006,.022,.008),Vector4(.006,-.004,.016,.006),Vector4(.014,-.002,.007,.004)
+ ],Color("#3c392c"),Color("#746855"),flesh,26,.82)
  var tail := _pivot(turtle,Vector3(0,.016,.145))
  _taper(tail,[Vector3.ZERO,Vector3(.002,-.007,.025),
   Vector3(.007,-.013,.047),Vector3(.012,-.016,.064)],[.012,.010,.006,.001],olive,8)
  var legs: Array[Node3D] = []
+ var paddles: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
-  var eye := Vector3(side*.025,.012,-.020)
-  _piece(head,Color("#777250"),eye,Vector3(.010,.013,.014))
-  _piece(head,INK,eye+Vector3(side*.004,.001,-.001),Vector3(.005,.008,.008))
-  _piece(head,Color("#dac8a4"),eye+Vector3(side*.006,.003,-.003),Vector3.ONE*.0016)
+  var eye := Vector3(side*.024,.014,-.023)
+  _piece(head,Color("#655d39"),eye,Vector3(.010,.013,.014))
+  _piece(head,Color("#b39a53"),eye+Vector3(side*.004,.000,-.001),Vector3(.005,.008,.010))
+  _piece(head,INK,eye+Vector3(side*.0055,.000,-.001),Vector3(.003,.0055,.008))
+  _piece(head,Color("#ded7b9"),eye+Vector3(side*.007,.002,-.004),Vector3.ONE*.0013)
   var mark := Color("#201f1a")
   _piece(head,mark,Vector3(side*.008,.003,-.047),Vector3(.004,.003,.002))
   _taper(head,[Vector3(side*.005,-.006,-.049),Vector3(side*.020,-.008,-.036),
    Vector3(side*.026,-.008,-.017),Vector3(side*.026,-.004,-.003)],[.0011,.0010,.0009,.0005],mark,5)
   for z: float in [-.086,.091]:
-   var hip := _pivot(turtle,Vector3(side*.067,.019,z))
-   _turtle_foot(hip,side,z>0.0,olive)
-   legs.append(hip)
+   var socket := _pivot(turtle,Vector3(side*.067,.019,z))
+   socket.name = "%s%s" % ["Left" if side<0.0 else "Right","Hip" if z>0.0 else "Shoulder"]
+   socket.set_meta("rest_position",socket.position)
+   paddles.append(_turtle_foot(socket,side,z>0.0,olive,flesh))
+   legs.append(socket)
  turtle.set_meta("head",neck)
+ turtle.set_meta("skull",head)
+ turtle.set_meta("jaw",jaw)
  turtle.set_meta("tail",tail)
- turtle.set_meta("legs", legs)
+ turtle.set_meta("legs",legs)
+ turtle.set_meta("paddles",paddles)
+ turtle.set_meta("neck_rest",neck.position)
  return turtle
 
 
-func _turtle_foot(hip: Node3D, side: float, hind: bool, olive: Color) -> void:
- var elbow := Vector3(side*.048,-.015,.020 if hind else .012)
- var palm := Vector3(side*.074,-.024,.017 if hind else -.012)
- _link(hip,olive,Vector3(side*-.008,.005,0),elbow,.033 if hind else .028)
- _link(hip,olive,elbow,palm,.021)
- _link(hip,Color("#9f4a2d"),Vector3(side*.013,.009,-.005),
-  Vector3(side*.057,-.009,elbow.z-.006),.0026)
- _piece(hip,olive,palm,Vector3(.033,.013,.036 if hind else .028))
+func _turtle_foot(socket: Node3D, side: float, hind: bool, olive: Color, skin: ShaderMaterial) -> Node3D:
+ var bend := Vector3(side*(.037 if hind else .044),-.012,.025 if hind else .012)
+ var distal := Vector3(side*.070,-.023,.023 if hind else -.015)
+ var width := 1.26 if hind else 1.14
+ var limb := Meshes.loft(socket,[
+  Vector4(-.34,0,.015*width,.014),Vector4(.0,0,.020*width,.017),
+  Vector4(.31,0,.020*width,.016),Vector4(.66,0,.018*width,.014),
+  Vector4(1.0,0,.015*width,.012),Vector4(1.28,0,.014*width,.011),
+  Vector4(1.65,0,.012*width,.009),Vector4(2.11,0,.010*width,.007)
+ ],olive,Color("#65584a"),skin,20,.81)
+ limb.extra_cull_margin = .05
+ var labels := ["Femur","Knee","Ankle"] if hind else ["UpperArm","Elbow","Wrist"]
+ var palm := Meshes.jointed_limb(socket,limb,bend,distal,PackedStringArray(labels))
+ _piece(palm,olive,Vector3(side*.008,0,-.002),Vector3(.034,.015,.043 if hind else .035))
  var digits := Forms.start()
  var previous := Vector3.ZERO
- var spread := .014 if hind else .010
- var claw := Color("#968d71")
+ var spread := .014 if hind else .009
  for digit in 5:
   var offset := float(digit-2)
-  var base := palm+Vector3(side*.006,.003,offset*.007)
-  var tip := palm+Vector3(side*(.031-.005*absf(offset)),-.003,offset*spread-.010)
-  Forms.tube(digits,[base,base.lerp(tip,.52),tip],[.0035 if hind else .0029,.0024,.0018],olive,6)
-  Forms.tube(digits,[tip,tip+Vector3(side*.007,-.002,-.003)],[.0013,.0005],claw,5)
-  var web := base.lerp(tip,.72 if hind else .54)
+  var base := Vector3(side*.008,.001,offset*.006-.002)
+  var knuckle := Vector3(side*(.018-.0015*absf(offset)),.001,offset*spread*.68-.005)
+  var tip := Vector3(side*(.034-.004*absf(offset)),-.003,offset*spread-.010)
+  Forms.tube(digits,[base,knuckle,tip],[.0046 if hind else .0039,.0036,.0021],olive.lightened(.10),8)
+  Forms.tube(digits,[tip,tip+Vector3(side*.006,-.001,-.002),tip+Vector3(side*.008,-.005,-.003)],
+   [.0015,.0010,.00038],Color("#91836b"),6)
+  var web := knuckle.lerp(tip,.73 if hind else .44)
   if digit>0:
-   for point: Vector3 in [palm+Vector3.UP*.002,previous,web]:
-    digits.set_color(olive.lightened(.055))
-    digits.add_vertex(point)
-  previous=web
- _colored_detail(hip,digits,.73,true)
+   Forms.triangle(digits,Vector3(side*.008,.000,-.003),previous,web,olive.lightened(.08))
+  previous = web
+ _colored_detail(palm,digits,.68,true)
+ return palm
 
 
 func _make_wake() -> void:
@@ -529,11 +566,10 @@ func _update_turtles(delta: float = 0.0) -> void:
  p.y -= .28*_swimmer_dive
  swimming_turtle.position = p
  _face(swimming_turtle,Vector2(-1.12*sin(a),.68*cos(a)))
- swimming_turtle.rotation.x = -.21*_swimmer_dive
- _paddle_turtle(swimming_turtle,time*5.3+.81*_swimmer_dive,1.0)
- var swimmer_head: Node3D = swimming_turtle.get_meta("head")
- swimmer_head.rotation.x = .07+.10*sin(time*5.3-.42)
- swimmer_head.position.z = TURTLE_NECK_Z+.018*_swimmer_dive-.005*sin(time*3.1)
+ var cadence := time*5.3+.81*_swimmer_dive
+ swimming_turtle.rotation.x = -.21*_swimmer_dive+.025*cos(2.0*cadence)
+ swimming_turtle.rotation.z = .037*sin(cadence-.25)
+ pose_turtle_strokes(swimming_turtle,cadence,1.0,_swimmer_dive)
  if p.y>-.10 and time>=next_wake:
   _turtle_ripple(p)
  _update_basking_turtle(delta)
@@ -548,15 +584,101 @@ func _turtle_ripple(point: Vector3) -> void:
  next_wake = time+1.25
 
 
-func _paddle_turtle(turtle: Node3D, cadence: float, amount: float) -> void:
+static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, dive: float = 0.0,
+                                turn: float = 0.0, bite: float = 0.0, coast: float = 0.0) -> void:
  var legs: Array = turtle.get_meta("legs")
- for i: int in range(legs.size()):
-  var stroke := cadence+(i%2)*1.12+(0.0 if i<2 else PI)
-  var side := -1.0 if i<2 else 1.0
-  var recovery := maxf(sin(stroke),0.0)
-  legs[i].rotation.y = side*lerpf(.11,.10-.52*cos(stroke),amount)
-  legs[i].rotation.z = side*(.10+.27*recovery)*amount
-  legs[i].rotation.x = .12*sin(stroke)*amount
+ var paddles: Array = turtle.get_meta("paddles")
+ for index in legs.size():
+  var hind := index%2==1
+  var right := index>=2
+  var side := 1.0 if right else -1.0
+  var paddle: Node3D = paddles[index]
+  var hinge := paddle.get_parent() as Node3D
+  # The opposite forefoot and hindfoot row together. Turn the broad hindfoot
+  # across the flow during the power stroke and fold it edgewise to recover.
+  var strike := fposmod(cadence/TAU+(.5 if right!=hind else 0.0)+(.07 if hind else 0.0),1.0)
+  # On a tight turn the inside forefoot and hindfoot brake at a steady
+  # angle. The opposite pair keep rowing, even for a pivot in place.
+  var brake := smoothstep(.10,.66,side*turn)
+  var power := smoothstep(0.,.85,effort)
+  var sweep := 1.0-2.0*smoothstep(0.0,.43,strike)+2.0*smoothstep(.43,1.0,strike)
+  var thrust := smoothstep(0.0,.12,strike)*(1.0-smoothstep(.35,.55,strike))
+  var recovery := smoothstep(.45,.65,strike)*(1.0-smoothstep(.81,1.0,strike))
+  legs[index].position = legs[index].get_meta("rest_position")
+  # The wrist starts ahead of the shoulder, the ankle behind the hip.
+  # Sweep from these different rest angles. Flex the elbow and knee
+  # during recovery to bring the webbing close to the shell.
+  var arc := (.12+.80*sweep) if hind else (-.32+.68*sweep)
+  var yaw := lerpf(.04,arc,power)
+  var bend := ((-.88 if hind else .73)*recovery-.12*thrust)*power
+  var roll := (.14*recovery-.23*thrust)*power
+  var catch := (.10+(.95 if hind else .78)*thrust)*power
+  yaw = lerpf(yaw,-.55 if hind else .31,coast)
+  bend = lerpf(bend,.18 if hind else .54,coast)
+  yaw = lerpf(yaw,-.15 if hind else -.08,brake)
+  bend = lerpf(bend,.08 if hind else .13,brake)
+  roll = lerpf(roll,-.24,brake)
+  catch = lerpf(catch,.83 if hind else .68,brake)
+  legs[index].rotation = Vector3((.10*recovery-.11*thrust)*power*(1.-brake),side*yaw,side*roll)
+  hinge.rotation = Vector3(0,side*bend,side*.15*recovery*power*(1.-brake))
+  paddle.rotation = Vector3(-catch,0,side*roll*.48)
+ var neck: Node3D = turtle.get_meta("head")
+ var skull: Node3D = turtle.get_meta("skull")
+ var tail: Node3D = turtle.get_meta("tail")
+ var rest: Vector3 = turtle.get_meta("neck_rest")
+ neck.position = rest+Vector3(0,0,.018*dive-.009*effort-.015*bite)
+ var surface_reach := .46 if rest.y<.035 else .18
+ neck.rotation = Vector3((.045+.050*cos(cadence*2.0-.5))*effort+lerpf(surface_reach,.10,dive),-.17*turn,0)
+ skull.rotation = Vector3(-.55*neck.rotation.x+.12*bite,0,0)
+ var jaw: Node3D = turtle.get_meta("jaw")
+ jaw.rotation.x = -.34*bite
+ tail.rotation = Vector3(0,.14*sin(cadence-.89)*effort,0)
+
+static func pose_turtle_land(turtle: Node3D, cycle: float, effort: float, direction: Vector2,
+                             tuck: float, bask: float, feed: float, bite: float, scan: float) -> void:
+ var legs: Array = turtle.get_meta("legs")
+ var paddles: Array = turtle.get_meta("paddles")
+ for index in legs.size():
+  var hind := index%2==1
+  var side := 1.0 if index>=2 else -1.0
+  var foot: Node3D = paddles[index]
+  var hinge := foot.get_parent() as Node3D
+  var socket: Node3D = legs[index]
+  var rest: Vector3 = socket.get_meta("rest_position")
+  if hind and bask>0.0:
+   # Shift the weight onto the shell, then extend one leg ahead of the other.
+   var reach := smoothstep(.26 if side<0. else .53,.90 if side<0. else 1.,bask)
+   socket.position = socket.position.lerp(rest+Vector3.UP*.008,reach)
+   socket.quaternion = socket.quaternion.slerp(Quaternion.from_euler(Vector3(0,-side*.64,side*.26)),reach)
+   hinge.quaternion = hinge.quaternion.slerp(Quaternion.IDENTITY,reach)
+   foot.quaternion = foot.quaternion.slerp(Quaternion(Vector3.RIGHT,.21),reach)
+  if tuck>0.0:
+   var folded := Vector3(-side*.031,.008,-.029 if hind else .029)
+   var angle := -1.06 if not hind else 1.06
+   socket.position = socket.position.lerp(rest+folded,tuck)
+   socket.quaternion = socket.quaternion.slerp(Quaternion.from_euler(Vector3(0,side*angle,side*.10)),tuck)
+   hinge.quaternion = hinge.quaternion.slerp(Quaternion(Vector3.UP,side*angle*.74),tuck)
+   foot.quaternion = foot.quaternion.slerp(Quaternion(Vector3.RIGHT,-.22),tuck)
+ var neck: Node3D = turtle.get_meta("head")
+ var skull: Node3D = turtle.get_meta("skull")
+ var tail: Node3D = turtle.get_meta("tail")
+ var rest: Vector3 = turtle.get_meta("neck_rest")
+ neck.position = rest+Vector3(0,.010*bask-.009*tuck,.117*tuck-.021*bask-.023*bite)
+ neck.rotation = Vector3(.26*bask-.14*tuck-.24*feed+.038*sin(cycle*TAU)*effort,
+  .11*direction.x*effort+.14*bask*sin(cycle*TAU)+.29*scan,0)
+ neck.rotation.x += .104*absf(scan)
+ skull.rotation = Vector3(.11*bask-.34*tuck-.15*feed+.16*bite,0,0)
+ var jaw: Node3D = turtle.get_meta("jaw")
+ jaw.rotation.x = -.34*bite
+ tail.rotation = Vector3(.16*tuck,0,.10*sin(cycle*TAU)*effort)
+
+static func turtle_paddle_tips(turtle: Node3D) -> PackedVector3Array:
+ var paddles: Array = turtle.get_meta("paddles")
+ var tips := PackedVector3Array()
+ for index in [1,3]:
+  var foot: Node3D = paddles[index]
+  tips.append(foot.to_global(Vector3(-.025 if index==1 else .025,0,-.012)))
+ return tips
 
 
 func _update_basking_turtle(delta: float) -> void:
@@ -582,11 +704,12 @@ func _update_basking_turtle(delta: float) -> void:
  var tilt := smoothstep(.04,.22,slide)*(1.0-smoothstep(.76,.98,slide))
  basking_turtle.rotation.x = angle+tilt*(.22 if returning else -.38)
  var moving := 0.0 if is_equal_approx(_bask_progress,before) else smoothstep(.02,.24,slide)
- _paddle_turtle(basking_turtle,time*6.7,moving)
+ pose_turtle_strokes(basking_turtle,time*6.7,moving,dip)
  var basking_head: Node3D = basking_turtle.get_meta("head")
+ var neck_rest: Vector3 = basking_turtle.get_meta("neck_rest")
  basking_head.rotation.y = .15*sin(time*.79)*(1.0-dip)
  basking_head.rotation.x = lerpf(-.062+.032*sin(time*1.9),.09,dip)
- basking_head.position.z = TURTLE_NECK_Z+lerpf(-.013,.021,dip)
+ basking_head.position.z = neck_rest.z+lerpf(-.013,.021,dip)
  if before<_bask_progress and old_height>.0 and basking_turtle.position.y<=.0:
   _turtle_ripple(basking_turtle.position)
 
