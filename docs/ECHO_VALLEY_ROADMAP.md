@@ -1,6 +1,6 @@
 # Echo Valley roadmap
 
-Echo Valley is a small FrogExplorer travel destination for learning and practicing English phonics. The Woodland Outpost is the first location. The stations and Crystal Garden are reachable from the outpost menu on arrival.
+Echo Valley is a small FrogExplorer travel destination for learning and practicing English phonics. The Woodland Outpost is the first location. Walk up to a doorway or the Spelling Bee pavilion to enter its station. The outpost menu also lists the stations and the Crystal Garden.
 
 ## Playable now
 

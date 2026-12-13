@@ -3949,6 +3949,93 @@ func check_automatic_arcade(panel: Control) -> void:
   "Choosing a level after the panel toggle starts the in-panel version")
  panel.journal = saved
 
+func check_automatic_doors(panel: Control) -> void:
+ panel.close()
+ game.camera_rig.view_mode = 0
+ var bee_door := Outpost.doorway_center("spelling_bee")
+ var regions_ok := true
+ for id: String in Outpost.STATIONS:
+  var door := Outpost.doorway_center(id)
+  regions_ok = regions_ok and Outpost.doorway_at(door) == id and Outpost.doorway_at(door + Vector3.UP).is_empty()
+ check(regions_ok and Outpost.doorway_at(Outpost.CRYSTAL_ENTRANCE).is_empty(),
+  "Building doors have their own entrances, away from the garden path and overhead flight")
+
+ game.pilot.reset_position(bee_door + Vector3(1.3, .04, -.2))
+ for frame in 4:
+  await physics_frame
+ check(not panel.visible and Outpost.nearest(game.pilot.global_position) == "spelling_bee",
+  "Passing beside a pavilion in the wider station area does not enter it")
+
+ game.pilot.reset_position(bee_door + Vector3(0, .04, -1.8))
+ for frame in 4:
+  await physics_frame
+ hold_key(KEY_S, true)
+ for frame in 140:
+  if panel.visible:
+   break
+  await physics_frame
+ hold_key(KEY_S, false)
+ check(panel.visible and panel.mode == "spelling_bee" and game.pilot.paused and panel.back_button.text == "Step outside",
+  "Walking through the pavilion entrance opens the Spelling Bee without an action key")
+
+ await key(KEY_ESCAPE)
+ for frame in 8:
+  await physics_frame
+ check(not panel.visible and not game.pilot.paused, "Closing at a doorway gives movement back without reopening the panel")
+ game.pilot.reset_position(bee_door + Vector3(0, .04, -1.25))
+ await physics_frame
+ await physics_frame
+ game.pilot.reset_position(bee_door + Vector3.UP * .04)
+ await physics_frame
+ await physics_frame
+ check(not panel.visible, "Stepping just outside the entry radius keeps the doorway held")
+ game.pilot.reset_position(bee_door + Vector3(0, .04, -1.8))
+ await physics_frame
+ await physics_frame
+ game.pilot.reset_position(bee_door + Vector3.UP * .04)
+ await physics_frame
+ await physics_frame
+ check(panel.visible and panel.mode == "spelling_bee", "Leaving the porch and returning opens it again")
+
+ panel.close()
+ game.pilot.reset_position(Vector3(0, .04, 4.2))
+ await physics_frame
+ await physics_frame
+ game.open_game_menu(game)
+ var shop := Outpost.doorway_center("shop") + Vector3.UP * .04
+ game.pilot.reset_position(shop)
+ await physics_frame
+ await physics_frame
+ check(game.game_menu.visible and not panel.visible, "Doorways do not steal focus from the game menu")
+ game.game_menu.close()
+ await physics_frame
+ await physics_frame
+ check(not panel.visible, "Dismissing a menu inside a doorway does not unexpectedly open a station")
+ game.pilot.reset_position(Vector3(0, .04, 4.2))
+ await physics_frame
+ await physics_frame
+ game.pilot.reset_position(shop)
+ await physics_frame
+ await physics_frame
+ check(panel.visible and panel.mode == "shop", "The Reward Shop entrance opens the shop directly")
+ panel.close()
+
+ for station in ["arcade", "speech", "lesson"]:
+  game.pilot.reset_position(Outpost.doorway_center(station) + Vector3.UP * .04)
+  await physics_frame
+  await physics_frame
+  check(panel.visible and panel.mode == station and panel.back_button.text == "Step outside",
+   "%s opens directly from its entrance" % Outpost.station_title(station))
+  if station != "lesson":
+   await pad(JOY_BUTTON_B)
+ click(panel, "Open lesson")
+ check(panel.visible and panel.back_button.text == "Learning Center",
+  "A lesson reached through the Learning Center has its own Back destination")
+ await key(KEY_ESCAPE)
+ check(panel.visible and panel.back_button.text == "Step outside", "Back from the lesson returns to the station menu")
+ await pad(JOY_BUTTON_B)
+ check(not panel.visible and not game.pilot.paused, "Gamepad B steps outside from the station's main screen")
+
 func check_spelling_bee(panel: Control, save_path: String) -> void:
  var saved: RefCounted = panel.journal
  var fixture := save_path + ".bee"
@@ -4251,6 +4338,7 @@ func run() -> void:
   await check_bridge_shape(true, "The saved crystal goals restore the bridge after traveling away and back")
   await check_goal_removal(panel)
   await check_automatic_arcade(panel)
+  await check_automatic_doors(panel)
   await check_spelling_bee(panel, path)
  else:
   check(false, "Can return to Echo Valley after reloading the save")

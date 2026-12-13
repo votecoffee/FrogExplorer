@@ -441,8 +441,11 @@ During split-screen or LAN play, local travel history and favorites belong
 to the primary player's slot.
 
 
-In **Echo Valley**, use **F5 / A** anywhere for quick access. At a station's
-porch the same button opens that station directly. Use the arrows or D-pad
+In **Echo Valley**, walk up to a building's doorway or the Spelling Bee
+pavilion entrance to open its activity. Close the panel and step away
+before walking back in. **Esc / B** steps outside from the station's main
+screen. **F5 / A** offers quick access, including at the
+Crystal Garden and the Lantern Lookout bench. Use the arrows or D-pad
 to move between controls, **Enter / A** to select, **L / Y** to replay the
 current word during an exercise, and **Esc / B** to go back.
 Model words and story narration use live text-to-speech through an installed
@@ -600,8 +603,8 @@ and check the spelling. Ask for a hint if you get stuck. The sound-by-sound
 spelling appears after a correct answer or when you choose **Show spelling**
 after a try.
 
-Visit the **Spelling Bee** pavilion south of the Echo Valley plaza and press
-**F5 / A**, or choose **Spelling Bee** from the outpost menu. **Start round**
+Walk up to the **Spelling Bee** pavilion south of the Echo Valley plaza,
+or choose **Spelling Bee** from the outpost menu. **Start round**
 picks eight words, starting with vowel patterns and moving to longer words
 after a perfect vowel round. **Choose a level** opens all three word sets.
 Replay with

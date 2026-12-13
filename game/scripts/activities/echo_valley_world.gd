@@ -9,6 +9,8 @@ const DEFAULT_BEACON := Color("#8ccae0")
 const CRYSTAL_ENTRANCE := Vector3(0, 0, -3.8)
 const CRYSTAL_CENTER := Vector3(0, 0, -5.65)
 const DORMANT_CRYSTAL := Color("#546961")
+const DOOR_ENTRY_RADIUS := 1.05
+const DOOR_EXIT_RADIUS := 1.55
 const STATIONS := {
  "lesson": {"title":"Learning Center", "at":Vector3(-7.5, 0, -6.5), "trim":"#e9bc7c"},
  "speech": {"title":"Speech Laboratory", "at":Vector3(7.5, 0, -6.5), "trim":"#9aafd5"},
@@ -19,14 +21,26 @@ const STATIONS := {
 
 static func nearest(point: Vector3) -> String:
  for id in STATIONS:
-  var center: Vector3 = STATIONS[id].at
-  var porch := center - center.normalized() * 2.8
-  if point.distance_squared_to(porch) < 9.0:
+  if point.distance_squared_to(doorway_center(id)) < 9.0:
    return id
  if point.distance_squared_to(CRYSTAL_ENTRANCE) < 5.3:
   return "crystals"
  if point.y >= Lookout.DECK_HEIGHT - .14 and point.distance_squared_to(Lookout.READING_BENCH) < 2.25:
   return "lookout"
+ return ""
+
+static func doorway_center(id: String) -> Vector3:
+ var center: Vector3 = STATIONS[id].at
+ return center - center.normalized() * 2.8
+
+static func doorway_at(point: Vector3, held := "") -> String:
+ if point.y < -.15 or point.y > .8:
+  return ""
+ for id: String in STATIONS:
+  var door := doorway_center(id)
+  var radius := DOOR_EXIT_RADIUS if id == held else DOOR_ENTRY_RADIUS
+  if Vector2(point.x - door.x, point.z - door.z).length_squared() <= radius * radius:
+   return id
  return ""
 
 static func station_title(id: String) -> String:

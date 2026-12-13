@@ -51,7 +51,7 @@ func show_menu() -> void:
   player_journal = panel.journal
   items.clear()
   answers.clear()
- panel._begin_screen("spelling_bee")
+ panel._begin_screen("spelling_bee", "", true)
  panel._label(panel.body, "Hear the word, then type its spelling or use the controller alphabet.", 21)
  panel._label(panel.body, "%d words. Replay or skip any word. Review your spellings at the end." % ROUND_SIZE)
  var first: Button = panel._button(panel.body, "Start round", _start_auto)

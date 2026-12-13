@@ -33,6 +33,7 @@ var practice_view := 0
 var practice_offset := Vector3.ZERO
 var practice_reward := 0
 var lit_crystals: Array[String] = []
+var held_doorway := ""
 
 func _ready() -> void:
  layer = 6
@@ -93,6 +94,7 @@ func _travel_changed() -> void:
  echo.close()
  _stop_world_practice()
  current = next
+ held_doorway = ""
  start_token += 1
  starting = false
  racer = null
@@ -178,11 +180,28 @@ func handle_action(action: String) -> bool:
   start_course()
  return true
 
-func _open_echo(station: String) -> void:
+func _open_echo(station: String, via_entrance := false) -> void:
+ held_doorway = EchoOutpost.doorway_at(game.pilot.global_position, held_doorway)
  saved_pause = game.pilot.paused
  game.pilot.paused = true
  game.controls.neutralize()
- echo.open_station(station)
+ echo.open_station(station, via_entrance)
+
+func _check_echo_doorway() -> void:
+ var station := EchoOutpost.doorway_at(game.pilot.global_position, held_doorway)
+ if station == held_doorway:
+  return
+ # Keep the entrance held until the player backs away, including while menus are open.
+ held_doorway = station
+ if station.is_empty() or game.pilot.paused or game.pilot.mode != "LAND":
+  return
+ if world_practice != null or game.rides.active() or game.travel.busy or game.quitting:
+  return
+ if editor_open() or game.travel_menu.visible or game.game_menu.visible or game.player_menu.visible:
+  return
+ if game.character_picker.visible or game.field_guide_popup.visible or game.party.menu.visible:
+  return
+ _open_echo(station, true)
 
 func _start_world_practice(kind: String, index: int) -> void:
  if not is_instance_valid(current) or current.activity != "echo_valley" or game.travel.busy:
@@ -292,6 +311,8 @@ func _course_label() -> String:
  return game.pilot.character_name() if game.pilot.can_fly() else "Balloon"
 
 func _physics_process(delta: float) -> void:
+ if is_instance_valid(current) and current.activity == "echo_valley":
+  _check_echo_doorway()
  if world_practice != null:
   if game.rides.active():
    _stop_world_practice()
@@ -364,7 +385,12 @@ func _update_panel() -> void:
   title.text = str(game.travel.place(game.travel.current_id).name)
   var station := EchoOutpost.nearest(game.pilot.global_position)
   stats.text = "Crystal Garden · %d of %d lit" % [lit_crystals.size(), echo.Journal.CRYSTALS.size()]
-  guide.text = "A / F5 opens %s" % EchoOutpost.station_title(station) if not station.is_empty() else "A / F5 opens the outpost menu"
+  if station.is_empty():
+   guide.text = "A / F5 opens the outpost menu"
+  elif EchoOutpost.STATIONS.has(station) and station != held_doorway:
+   guide.text = "Approach the %s entrance" % EchoOutpost.station_title(station)
+  else:
+   guide.text = "A / F5 opens %s" % EchoOutpost.station_title(station)
   return
  var car := current.activity == "car_circuit"
  var index := course.next_gate()

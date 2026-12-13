@@ -73,6 +73,8 @@ var mode := ""
 var selected := 0
 var from_study_focus := false
 var from_arcade := false
+var entrance_station := ""
+var at_entrance_home := false
 var sort_lesson := -1
 var sort_sentence: Label
 var pair_practice_position := ""
@@ -202,8 +204,9 @@ func _row(parent: Control) -> HBoxContainer:
  parent.add_child(row)
  return row
 
-func open_station(station := "") -> void:
+func open_station(station := "", via_entrance := false) -> void:
  from_arcade = false
+ entrance_station = station if via_entrance else ""
  show()
  match station:
   "lesson": _learning_center()
@@ -222,6 +225,8 @@ func close() -> void:
  _stop_paired_playback()
  microphone.clear()
  audio_reference.stop_reference()
+ entrance_station = ""
+ at_entrance_home = false
  hide()
  dismissed.emit()
 
@@ -291,7 +296,7 @@ func _replay() -> void:
   listen.pressed.emit()
 
 func _back() -> void:
- if mode.is_empty():
+ if mode.is_empty() or at_entrance_home:
   close()
  elif mode == "bee_prompt":
   spelling_bee.pause_round()
@@ -309,6 +314,8 @@ func _back() -> void:
   _word_check_intro()
  elif mode == "word_check_paper":
   _word_check_results()
+ elif mode == "lesson" and entrance_station == "lesson":
+  _learning_center()
  elif mode == "study_setup" or (from_study_focus and mode in Journal.STUDY_ACTIVITIES):
   _study_focus()
  elif mode == "speak":
@@ -346,8 +353,9 @@ func _back() -> void:
  else:
   _hub()
 
-func _begin_screen(next_mode: String, subtitle := "") -> void:
+func _begin_screen(next_mode: String, subtitle := "", station_home := false) -> void:
  mode = next_mode
+ at_entrance_home = station_home and mode == entrance_station
  if mode not in ARCADE_GAMES and mode != "syllables":
   from_arcade = false
  if mode not in Journal.STUDY_ACTIVITIES:
@@ -371,11 +379,13 @@ func _begin_screen(next_mode: String, subtitle := "") -> void:
  section_title.text = subtitle if not subtitle.is_empty() else TITLES.get(mode, "Woodland Outpost")
  balance.text = "%d fireflies" % journal.fireflies
  back_button.text = "Close" if mode.is_empty() else "Outpost"
- if from_arcade:
+ if at_entrance_home:
+  back_button.text = "Step outside"
+ elif from_arcade:
   back_button.text = "Practice Arcade"
  elif mode == "speak":
   back_button.text = "Lesson"
- elif mode in ["study", "word_check"]:
+ elif mode in ["study", "word_check"] or (mode == "lesson" and entrance_station == "lesson"):
   back_button.text = "Learning Center"
  elif mode in ["word_check_results", "word_check_discard"]:
   back_button.text = "Word Study Check"
@@ -427,7 +437,7 @@ func _picker(parent: Control, index: int) -> OptionButton:
  return chooser
 
 func _learning_center() -> void:
- _begin_screen("lesson")
+ _begin_screen("lesson", "", true)
  var now := _now()
  var schedule := journal.review_schedule(curriculum.lessons)
  var starter_count := curriculum.starter_lessons.size()
@@ -1065,7 +1075,7 @@ func _introduction(index: int) -> void:
   _button(body, "Practice review", _start_round.bind("review", index))
 
 func _arcade() -> void:
- _begin_screen("arcade")
+ _begin_screen("arcade", "", true)
  var tools := _row(body)
  _label(tools, "Choose a game to start.", 23).size_flags_horizontal = SIZE_EXPAND_FILL
  _button(tools, "Choose a level or set", _arcade_game_picker)
@@ -2194,7 +2204,7 @@ func _decode_progress(title: String, skill: Dictionary) -> void:
   _label(body, "%s · %d %s opened" % [title, compared, unit], 15, MINT)
 
 func _shop() -> void:
- _begin_screen("shop")
+ _begin_screen("shop", "", true)
  _label(body, "Outpost beacons", 27, GOLD)
  _label(body, "Spend fireflies to change the color of the four station lights.")
  for id in Journal.SHOP:
@@ -2211,7 +2221,7 @@ func _buy(id: String) -> void:
   _save_progress()
 
 func _speech(index := -1) -> void:
- _begin_screen("speech")
+ _begin_screen("speech", "", true)
  var heading := _row(body)
  _label(heading, "Echo Chamber", 27, GOLD).size_flags_horizontal = SIZE_EXPAND_FILL
  _button(heading, "Sound guide", _toggle_sound_guide)
