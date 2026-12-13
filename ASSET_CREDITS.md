@@ -132,6 +132,9 @@ material for real-time rendering, and added skin weights and a skeleton.
 The adapted mesh is bundled as `game/assets/woodland/golden_retriever.glb`.
 The Blender conversion script is `scripts/animals/build_golden_retriever.py`.
 The walk and trot use footfall timings informed by [canine locomotion research](https://doi.org/10.1371/journal.pone.0133936).
+The longer trot, wrist flexion and hind paw placement draw on
+[the Show Manager side view](https://cdn.showmanager.com.au/public-images/animal/225199/AnimalImage/8160/225199_8160.jpeg)
+and [Costadoro's photographs of Raffa](https://www.costadorogoldenretrievers.com/frozen.html).
 The jump uses forelimb extension and flexion cues from [canine jump biomechanics](https://pubmed.ncbi.nlm.nih.gov/32098886/).
 The play bow uses the low elbows and elevated hips in this
 [side view of a retriever](https://commons.wikimedia.org/wiki/File:Vorderkoerpertiefstellung_THWZ_%28cropped%29.jpg)

@@ -249,7 +249,9 @@ After a sustained trot it pants and gradually lowers its tail. After swimming
 it shakes off when you stop on dry ground. During a longer pause it gathers
 its rear paws and sits back on its haunches. It can bark while seated.
 Move at any point during the sit to get back up.
-It walks, trots, jumps and paddles at the water's surface.
+As it speeds up, the four-beat walk opens into a longer trot with diagonal
+paws landing together. It takes a short finishing step when you stop mid-stride.
+It can also jump and paddle at the water's surface.
 Birds take off under their own power with **X / Space**, **1**, **LT** in ride
 mode, or **Take off** in the **Rides & size** menu. Steer with the left stick or
 movement keys and use the right stick up/down or **I / K** to change altitude.

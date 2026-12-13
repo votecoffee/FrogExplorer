@@ -1201,7 +1201,58 @@ func check_retriever_transfer() -> void:
  check(largest_step<.075,"The retriever steps out of a sit without snapping a paw into the new gait")
  check_retriever_bow(dog,floor_probe)
  check_retriever_plume(dog)
+ check_retriever_gait_changes(dog,floor_probe)
  dog.free()
+
+func check_retriever_gait_changes(dog: FrogPilot.Wildlife.Retriever, floor_probe: Callable) -> void:
+ # Translate the rig over a plane so each paw's world position can be
+ # measured across changes of gait, including a stop during recovery.
+ dog.scale = Vector3.ONE*.66
+ var slip := 0.
+ var largest_step := 0.
+ var support := 4
+ var settled := true
+ var closest := Vector2(INF,INF)
+ for quick_stop in [false,true]:
+  for phase in [0.,.25,.50,.75]:
+   dog.release_footholds()
+   dog.gait = TAU*phase
+   dog.position = Vector3.ZERO
+   var speed := 0.
+   for tick in 340:
+    var goal := .89
+    if quick_stop:
+     if tick<10 or tick>=240 or (tick>=85 and tick<105):goal = 0.
+    else:
+     if tick<10 or tick>=298:goal = 0.
+     elif tick<90 or tick>=222:goal = .31
+    var previous := PackedVector3Array()
+    var loaded: Array[bool] = []
+    for leg in dog.legs:
+     previous.append(leg.paw.global_position)
+     loaded.append(leg.stance and leg.contact.is_finite())
+    speed = move_toward(speed,goal,(3.5 if tick<222 else 2.6)/60.)
+    dog.position.z -= speed/60.
+    dog.pose(1./60.,Vector3.FORWARD*speed,false,false,"",0.,Vector3.ZERO,floor_probe)
+    var pads := 0
+    for index in 4:
+     var leg: Dictionary = dog.legs[index]
+     var distance := previous[index].distance_to(leg.paw.global_position)
+     if tick>=10:largest_step = maxf(largest_step,distance)
+     if leg.stance and leg.contact.is_finite():
+      pads += 1
+      if loaded[index]:slip = maxf(slip,distance)
+    if tick>=10:support = mini(support,pads)
+    if tick==339:settled = settled and pads==4
+    if tick>=160 and tick<220:
+     for side in 2:
+      var hind: Vector3 = dog.legs[side+2].paw.position
+      var fore: Vector3 = dog.legs[side].paw.position
+      closest[side] = minf(closest[side],hind.z-fore.z)
+ check(slip<.004 and support>=2,"The retriever keeps weight on planted paws while changing speed")
+ check(largest_step<.075 and settled,"The retriever finishes braking steps without snapping a paw on restart")
+ check(minf(closest.x,closest.y)>.08 and maxf(closest.x,closest.y)<.18,
+  "At a trot each hind paw reaches close behind the departing forepaw without crossing it")
 
 func check_retriever_bow(dog: FrogPilot.Wildlife.Retriever, floor_probe: Callable) -> void:
  var skeleton := dog.limb_skeleton
