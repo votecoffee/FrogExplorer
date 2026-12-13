@@ -46,6 +46,63 @@ static func next_adaptive_level(level: String, answers: Array[Dictionary]) -> St
   rank = maxi(0, rank - 1)
  return ADAPTIVE_LEVELS[rank]
 
+# Keep the mixed round balanced while sampling a new example of a pending
+# review pattern. Exact retries are still available in the review queue.
+func focus_adaptive_round(items: Array) -> Array:
+ var slots := {}
+ for i in items.size():
+  var skill: Dictionary = by_word[items[i][0]]
+  slots[skill.id] = i
+ var blocked := followups.duplicate()
+ for word: String in recent:
+  blocked[word] = true
+ for word: String in review:
+  blocked[word] = true
+ var planned := items.duplicate()
+ var tokens := RegEx.create_from_string("[a-z]+(?:'[a-z]*)?")
+ var count := 0
+ for source: String in review:
+  var skill: Dictionary = by_word.get(source, {})
+  var id: String = skill.get("id", "")
+  if not slots.has(id) or not patterns.has(source):
+   continue
+  var slot: int = slots[id]
+  var row := _adaptive_example(source, skill, planned, slot, blocked, tokens)
+  if row.is_empty():
+   continue
+  planned[slot] = row
+  slots.erase(id)
+  count += 1
+  if count == 2:
+   break
+ return planned
+
+func _adaptive_example(source: String, skill: Dictionary, items: Array, slot: int,
+                        blocked: Dictionary, tokens: RegEx) -> Array:
+ var other_answers := {}
+ var visible := {}
+ for i in items.size():
+  if i == slot:
+   continue
+  var row: Array = items[i]
+  other_answers[row[0]] = true
+  var sentence := str(row[1]).replace("{word}", " ").replace("’", "'").to_lower()
+  for token in tokens.search_all(sentence):
+   visible[token.get_string()] = true
+ var group: Dictionary = patterns[source]
+ var choices: Array = group.words.duplicate()
+ choices.shuffle()
+ for word: String in choices:
+  if blocked.has(word) or visible.has(word) or word == partners.get(source, "") or by_word.get(word, {}) != skill:
+   continue
+  var row: Array = prompts[word]
+  var sentence := str(row[1]).replace("{word}", " ").replace("’", "'").to_lower()
+  var leaks := tokens.search_all(sentence).any(
+   func(token: RegExMatch) -> bool: return other_answers.has(token.get_string()))
+  if not leaks:
+   return row
+ return []
+
 func load_bank() -> bool:
  if not levels.is_empty():
   return true

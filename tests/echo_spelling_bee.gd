@@ -142,6 +142,36 @@ func verify_followups() -> void:
  bank.restore_review(null, Journal.Bee.SETS)
  check(bank.followups.is_empty() and bank.review.is_empty(), "Legacy saves and player reset clear follow-ups")
 
+func verify_adaptive_pattern_choice() -> void:
+ var bank := Journal.Bee.Bank.new(Journal.REVIEW_DAYS)
+ bank.load_bank()
+ var seen: Array = bank.patterns.bridge.words.duplicate()
+ for word in ["bridge", "badge", "sledge"]:
+  seen.erase(word)
+ bank.restore(seen)
+ bank.restore_review(["bridge"], Journal.Bee.SETS, {"sledge":{"step":0,"due":1}})
+ var mixed := []
+ var target_slot := -1
+ var original := ""
+ for skill: Dictionary in bank.levels.clusters.skills:
+  if skill.id == "ge-dge":
+   target_slot = mixed.size()
+   for item: Array in skill.items:
+    if not bank.patterns.bridge.words.has(item[0]):
+     original = item[0]
+     break
+   mixed.append([original, "Hear the {word}."])
+  else:
+   mixed.append([skill.items[0][0], "Hear the {word}."])
+ var planned := bank.focus_adaptive_round(mixed)
+ check(planned[target_slot][0] == "badge" and planned.size() == 8 and mixed[target_slot][0] == original,
+  "An adaptive round can swap the skill's prompt for a new example while retaining eight slots")
+ check(bank.review == ["bridge"] and bank.followups.has("sledge") and bank.recent == seen,
+  "Planning retains exact retries, scheduled words, and exposure history")
+ var other := (target_slot+1)%8
+ mixed[other][1] = "A badge was on the {word}."
+ check(bank.focus_adaptive_round(mixed) == mixed, "An example is ineligible if another sentence prints its spelling")
+
 func verify_adaptive(panel: Control, path: String) -> void:
  var journal := Journal.new()
  journal.load_from(path)
@@ -206,6 +236,18 @@ func verify_adaptive(panel: Control, path: String) -> void:
  for item: Array in bee.items:
   bee._answer(item[0])
  check(reopened.spelling_bee_level == "challenge", "Review success leaves adaptive difficulty alone")
+ reopened.spelling_bee_level = "clusters"
+ reopened.bee_bank.restore_review(["bridge"], Journal.Bee.SETS)
+ panel.open_station("spelling_bee")
+ click(panel, "Start round · Blends and spelling choices")
+ var practiced := false
+ var groups := {}
+ for item: Array in bee.items:
+  var word: String = item[0]
+  groups[reopened.bee_bank.by_word[word].id] = true
+  practiced = practiced or (word != "bridge" and word in reopened.bee_bank.patterns.bridge.words)
+ check(practiced and groups.size() == 8 and reopened.bee_bank.review == ["bridge"],
+  "An adaptive round revisits a missed pattern through a new word while retaining all eight skills")
  panel.journal = Journal.new()
  panel.open_station("spelling_bee")
  check(find_button(panel, "Start round · Long vowels and final e") != null and find_button(panel, "Resume round") == null,
@@ -398,6 +440,7 @@ func run() -> void:
  if FileAccess.file_exists(adaptive_path):
   quit(2)
   return
+ verify_adaptive_pattern_choice()
  verify_adaptive(panel, adaptive_path)
  print("SPELLING_BEE ", JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)

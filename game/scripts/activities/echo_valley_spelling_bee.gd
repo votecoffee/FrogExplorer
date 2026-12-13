@@ -187,6 +187,8 @@ func _start(id: String, related: Array = [], adaptive := false) -> void:
   if items.size() != ROUND_SIZE:
    show_levels()
    return
+  if adaptive:
+   items = _bank().focus_adaptive_round(items)
  set_id = id
  adaptive_round = adaptive
  answers.clear()

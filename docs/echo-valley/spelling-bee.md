@@ -8,6 +8,8 @@ The default starting level is **Long vowels and final e**. After a completed ada
 
 The results show the level on the **Next round** button. Each player's next level is saved with their Spelling Bee journal. The adaptive sequence runs from First words through Advanced spelling and editing. The three word-pair levels are available as comparison practice. Fixed rounds and exact-word reviews keep the saved automatic level.
 
+Up to two words in the next adaptive round can revisit spelling patterns from **Review my words**. The bee picks a new example when the pattern belongs to the current level and a suitable word is available. Each round still covers all eight skills at that level. Use **Review my words** to retry the original spellings.
+
 ## Choose a starting point
 
 The skill library contains **2,569 distinct spellings**. All 128 skills have 18 to 22 words, two sentences for each word and a teaching note. The age bands are suggestions for practice. Use a learner’s actual spelling samples to choose the starting point. For preschoolers, say the word, tap its sounds and help choose the letters. Stop after a word or two if useful.
