@@ -22,6 +22,53 @@ func _skin(animal: Node3D, path: String) -> void:
   "%s has a short positional cue on the pond bus" % animal.name)
 
 
+# Skin the vertices from the imported mesh independently of the rig's toe
+# landmarks. A low ankle alone is no guarantee that the toes touch the floor.
+func _footing(rig: Rodent) -> void:
+ var skel := rig.skeleton
+ var mesh: Mesh = skel.get_node("Coat").mesh
+ var arrays := mesh.surface_get_arrays(0)
+ var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+ var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+ var candidates := PackedInt32Array()
+ var indices := {}
+ for i in rig.feet.size():
+  indices[rig.feet[i].bone] = i
+ for v in points.size():
+  if indices.has(bones[v*4]):
+   candidates.append(v)
+ var surface := rig.bank_surface
+ rig.bank_surface = Callable()
+ rig.cycle_distance = .12 if rig.chip else .28
+ rig.turn = 0.
+ var deepest := 0.
+ var worst := 0.
+ var clearance := [0.,0.,0.,0.]
+ for sample in 32:
+  var cycle := sample/32.
+  rig.pose(1.,cycle,1.,0.,0.)
+  var skin: Array[Transform3D] = []
+  for b in skel.get_bone_count():
+   skin.append(skel.get_bone_global_pose(b)*skel.get_bone_global_rest(b).affine_inverse())
+  var floor_y := [INF,INF,INF,INF]
+  for v in candidates:
+   var paw: int = indices[bones[4*v]]
+   var y := 0.
+   for j in range(4*v,4*v+4):
+    y += weights[j]*(skin[bones[j]]*points[v]).y
+   floor_y[paw] = minf(floor_y[paw],y)
+  for i in 4:
+   var offset := cycle-(.56 if i%2==0 else 0.)+(-.014 if i<2 else .014)
+   if absf(wrapf(offset,-.5,.5))<(.16 if rig.chip else .11):
+    worst = maxf(worst,absf(floor_y[i]))
+   deepest = minf(deepest,floor_y[i])
+   clearance[i] = maxf(clearance[i],floor_y[i])
+ rig.bank_surface = surface
+ checks.check(deepest>-.001 and worst<.001 and clearance.min()>.012,
+  "%s lifts all four paws and lands within 1 mm of the ground" % rig.actor.name)
+
+
 func _squirrel(pond: Node3D) -> void:
  var squirrel: Node3D = pond.squirrel
  _skin(squirrel,Rodent.SQUIRREL)
@@ -37,11 +84,18 @@ func _squirrel(pond: Node3D) -> void:
   and stop.distance_to(squirrel.global_position)<.001,
   "The squirrel reaches the shore acorn with its snout while stopped")
  var low := rig.head.position.y
+ var toe_error := 0.
  var gnaws := false
  for i in 24:
   pond.time = 4.43+i*.02
   pond._update_squirrel()
   gnaws = gnaws or rig.chewing
+  for foot in [1,3]:
+   var paw := rig.feet[foot]
+   var toe: Vector3 = squirrel.transform*(paw.transform*(Rodent.GRAY_TOES[foot]-rig.rest[paw]))
+   var surface: Transform3D = pond.wildlife_habitats.terrain_at.call(Vector2(toe.x,toe.z))
+   toe_error = maxf(toe_error,absf(toe.y-surface.origin.y))
+ checks.check(toe_error<.001,"The squirrel keeps its hind toes on the sloping bank throughout its meal")
  checks.check(not acorn.visible and rig.skeleton.get_bone_pose_scale(rig.nut.bone).x>.99
   and rig.head.position.y>low+.10 and gnaws,"The squirrel sits and gnaws one acorn")
  checks.check(rig.nut.position.distance_to((rig.feet[0].position+rig.feet[2].position)*.5)<.012,
@@ -169,6 +223,8 @@ func _run() -> void:
   loaded = loaded and resident.has("rodent")
  checks.check(loaded,"Every bank squirrel and chipmunk uses the bundled model")
  if loaded:
+  _footing(pond.squirrel.get_meta("rodent"))
+  _footing(land.chipmunks[0].rodent)
   _squirrel(pond)
   _bank_loop(pond)
   checks.check_land_reactions(game,land)

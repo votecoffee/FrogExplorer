@@ -552,7 +552,12 @@ func _add_forage_acorn() -> void:
  acorn.position = Vector3(point.x,ground_at.call(point.x,point.y)+.012,point.y)
  _face(acorn,next-stop)
  if squirrel.has_meta("rodent"):
-  squirrel.get_meta("rodent").set_shore_acorn(acorn)
+  var rig: Rodent = squirrel.get_meta("rodent")
+  if wildlife_habitats!=null and wildlife_habitats.terrain_at.is_valid():
+   rig.bank_surface = wildlife_habitats.terrain_at
+   var surface: Transform3D = rig.bank_surface.call(point)
+   acorn.position.y = surface.origin.y+.012
+  rig.set_shore_acorn(acorn)
   return
  _piece(acorn,Color("#825237"),Vector3.ZERO,Vector3(.024,.023,.041))
  _piece(acorn,Color("#695339"),Vector3(0,.002,.015),Vector3(.026,.024,.021))

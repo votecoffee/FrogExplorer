@@ -13,6 +13,16 @@ const CHIRP := {
  "syllables":[[.0,.088,3150,4660,2830],[.167,.074,3390,4500,2960]],
  "harmonics":Vector4(.75,.11,.035,.0),"roughness":.14,
 }
+# The lowest toe vertices in the fitted GLBs, in bind space. Hands and
+# hind feet have different pivots, and the two sides are not mirror images.
+const GRAY_TOES := [
+ Vector3(-.00907,.13599,-.16258), Vector3(-.04801,.0,-.10140),
+ Vector3(.01184,.13413,-.16255), Vector3(.04760,.00012,-.10140),
+]
+const CHIP_TOES := [
+ Vector3(-.01227,.10009,-.09560), Vector3(-.04791,.0,-.05480),
+ Vector3(.01176,.10088,-.09496), Vector3(.04865,.00001,-.05632),
+]
 static var sounds := {}
 static var acorn_mesh: ArrayMesh
 
@@ -30,6 +40,8 @@ var voice: AudioStreamPlayer3D
 var next_sound := 0.0
 var chewing := false
 var shore_nut: MeshInstance3D
+var bank_surface: Callable
+var actor: Node3D
 var heading := NAN
 var turn := 0.
 var cycle_distance := .28
@@ -37,6 +49,7 @@ var step_cycle := 0.
 
 
 func fit(animal: Node3D, small: bool) -> bool:
+ actor = animal
  chip = small
  var path := CHIPMUNK if chip else SQUIRREL
  if not ResourceLoader.exists(path,"PackedScene"):
@@ -270,7 +283,8 @@ func _paws(cycle: float, stride: float, size: float, low: float, chew: float) ->
    origin.y += (.006 if chip else .003)+.002*size*chew
   else:
    contact.z += .073*size
-  contact.y += (.036*fold+(.022+side*.006)*absf(turn))*size
+  var lift := (.036*fold+(.022+side*.006)*absf(turn))*size
+  contact.y += lift
   contact.z += sweep*cycle_distance*stride
   paw.position = origin.lerp(contact,low)
   if front:
@@ -279,3 +293,41 @@ func _paws(cycle: float, stride: float, size: float, low: float, chew: float) ->
   else:
    paw.rotation.x = .38*flex
    paw.rotation.y = -side*.062*low
+  if not front or low>.9:
+   _land_toes(i,lift,fold,low)
+
+
+func _land_toes(i: int, lift: float, fold: float, low: float) -> void:
+ var front := i%2==0
+ var paw := feet[i]
+ var tip: Vector3 = CHIP_TOES[i] if chip else GRAY_TOES[i]
+ var toe: Vector3 = paw.transform*(tip-rest[paw])
+ var weight := 1.
+ if chip and front:
+  # In the chipmunk skin the fingertips share some of the muzzle's motion.
+  # Follow the same blend as the mesh, including the dip into cover.
+  var skull := .091 if i==0 else .110
+  var shoulder := .018 if i==0 else .021
+  weight = 1.-skull-shoulder-.004
+  toe = toe*weight+skull*(head.transform*(tip-rest[head]))
+  toe += shoulder*(chest.transform*(tip-rest[chest]))+.004*(haunch.transform*(tip-rest[haunch]))
+ var height := 0.
+ if bank_surface.is_valid():
+  # Chipmunks already inherit the terrain normal. The squirrel stays
+  # upright and can straddle two different triangles on the bank.
+  var point := actor.transform*toe
+  var surface: Transform3D = bank_surface.call(Vector2(point.x,point.z))
+  height = surface.origin.y-actor.position.y
+ var correction := (lift-toe.y)/weight
+ if chip and front:
+  # The outer digit becomes the contact point as the wrist rolls forward.
+  var digit := Vector3(-.01651,.09706,-.09265) if i==0 else Vector3(.01663,.09749,-.09390)
+  var outer: Vector3 = paw.transform*(digit-rest[paw])
+  correction = maxf(correction,lift-outer.y-.0004)
+ # Keep the natural wrist roll in the air. Never drag a hind toe through
+ # the surface as the long foot tips forward just before landing.
+ if not front:
+  correction = maxf(0.,correction)
+ elif correction<0.:
+  correction *= (1.-smoothstep(.0,.36,fold))*smoothstep(.90,1.,low)
+ paw.position.y += correction+height
