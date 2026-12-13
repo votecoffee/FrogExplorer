@@ -1007,8 +1007,59 @@ func check_retriever_transfer() -> void:
  check(knee_clearance>.01,"Both knees stay above the hocks on the way down and back up")
  check(supports>=2,"At least two paws support the rise into a walk or trot")
  check(largest_step<.075,"The retriever steps out of a sit without snapping a paw into the new gait")
+ check_retriever_bow(dog,floor_probe)
  check_retriever_plume(dog)
  dog.free()
+
+func check_retriever_bow(dog: FrogPilot.Wildlife.Retriever, floor_probe: Callable) -> void:
+ var skeleton := dog.limb_skeleton
+ var planted := true
+ var extended := true
+ var low := true
+ var recovered := true
+ for seated in [false,true]:
+  dog.release_footholds()
+  dog.position = Vector3.ZERO
+  if seated:dog.idle_seconds = 5.6
+  for tick in 60:
+   dog.pose(1./60.,Vector3.ZERO,false,false,"",0.,Vector3.ZERO,floor_probe)
+  var deepest := INF
+  for tick in 60:
+   var remaining := maxf(0.,dog.PLAY_DURATION-tick/60.)
+   dog.pose(1./60.,Vector3.ZERO,false,false,"Wildlife_Play" if remaining>0. else "",remaining,Vector3.ZERO,floor_probe)
+   var shoulder := skeleton.get_bone_global_pose(dog.legs[0].bone).origin
+   deepest = minf(deepest,shoulder.y)
+   # A seated dog must step back under its pelvis before it can bow.
+   if not seated or shoulder.y<.34:
+    for index in [2,3]:
+     var rear: Dictionary = dog.legs[index]
+     planted = planted and rear.stance and rear.paw.position.distance_to(rear.rest)<.003
+   if seated or tick<18 or tick>38:continue
+   var skull := skeleton.get_bone_global_pose(dog.SKULL)
+   low = low and skull.origin.y<.30 and skull.basis.z.dot(Vector3.BACK)>.98
+   low = low and dog.tail_tip.global_position.y>dog.tail.global_position.y+.055
+   for index in [0,1]:
+    var fore: Dictionary = dog.legs[index]
+    var elbow := skeleton.get_bone_global_pose(fore.bone+1).origin
+    var wrist := skeleton.get_bone_global_pose(fore.bone+2).origin
+    low = low and elbow.y<.093 and absf(elbow.y-wrist.y)<.047 and elbow.z-wrist.z>.145
+    var pad: Vector3 = fore.paw.position
+    extended = extended and fore.stance and pad.z<-.395 and absf(pad.x)>.136 and absf(pad.y-dog.PAW_HEIGHT)<.002
+  low = low and deepest<.26
+  for leg in dog.legs:
+   recovered = recovered and leg.stance and leg.paw.position.distance_to(leg.rest)<.003
+ check(planted,"The retriever keeps both hind feet planted as the chest drops and rises")
+ check(extended,"The forepaws reach forward and stay spread on the ground through the bow")
+ check(low,"The retriever bows from standing or sitting with low elbows, eyes forward and a raised tail")
+ check(recovered,"All four paws return to the standing stance after the bow")
+ var stepping := true
+ for tick in 48:
+  var speed := .42 if tick>=18 else 0.
+  dog.position.z -= speed/60.
+  dog.pose(1./60.,Vector3.FORWARD*speed,false,false,"Wildlife_Play",dog.PLAY_DURATION-tick/60.,Vector3.ZERO,floor_probe)
+  if tick>=34:
+   stepping = stepping and (dog.legs[0].stance or dog.legs[1].stance) and absf(dog.body.rotation.x)<.05
+ check(stepping,"Walking out of a play bow restores forepaw support before the gesture timer ends")
 
 func check_retriever_plume(dog: FrogPilot.Wildlife.Retriever) -> void:
  # A level tail bone alone can hide a hovering or buried fringe. Sample the

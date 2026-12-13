@@ -4,6 +4,7 @@ const COAT = preload("res://assets/woodland/golden_retriever.glb")
 const COAT_SURFACE = preload("res://shaders/golden_retriever_coat.gdshader")
 const CALL_DURATION := .45
 const PLAY_DURATION := .90
+const BOW_RECOVERY := .24
 const SIT_DURATION := 1.75
 const SHAKE_DURATION := .72
 const PAW_HEIGHT := .032
@@ -57,6 +58,7 @@ var trot_blend := 0.0
 var last_yaw := NAN
 var idle_seconds := 0.0
 var sit_blend := 0.0
+var bow_phase := 0.0
 var rising := false
 var rise_from := 1.0
 var first_step := 0.0
@@ -357,6 +359,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var turn_rate := clampf(angle_difference(last_yaw,yaw)/delta,-4.0,4.0) if delta>0.0 and is_finite(last_yaw) else 0.0
  last_yaw = yaw
  paddling = move_toward(paddling,swim_pose.y if swimming else 0.0,delta*5.0)
+ if swimming or jumping or jump_sample>0.0:
+  bow_phase = 0.
  if swimming:
   wet = true
  if not swimming and (jump_sample>0.0 or jumping):
@@ -415,7 +419,12 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var bark := 0.0
  var sniff := 0.0
  var search := 0.0
- var bow := 0.0
+ # Let the hind legs finish standing before dropping the forequarters.
+ # The pads reach the ground before the chest and leave after it lifts.
+ var playing := action=="Wildlife_Play" and step_speed<.065 and not swimming and not rising
+ var depth := clampf(remaining/BOW_RECOVERY,0.,1.) if playing else 0.
+ bow_phase = move_toward(bow_phase,depth,delta/(.28 if depth>bow_phase else BOW_RECOVERY))
+ var bow := smoothstep(.10,1.,bow_phase)
  if remaining>0.0:
   match action:
    "Wildlife_Call":
@@ -424,10 +433,6 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    "Wildlife_Feed":
     search = 1.0-clampf(remaining/CALL_DURATION,0.0,1.0)
     sniff = smoothstep(0.0,.20,search)*(1.0-smoothstep(.76,1.0,search))
-   "Wildlife_Play":
-    var elapsed := PLAY_DURATION-remaining
-    bow = smoothstep(0.0,.20,elapsed)*(1.0-smoothstep(.55,PLAY_DURATION,elapsed))
- bow *= 1.0-stride if not swimming else 0.0
  sniff *= 1.0-.56*stride if not swimming else 0.0
  # Let the breathing settle over several seconds after a sustained trot.
  var pant := exertion*(1.0-maxf(bark,sniff)) if not swimming else 0.0
@@ -437,7 +442,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  attend -= .8*smoothstep(6.8,7.5,listen)*(1.0-smoothstep(8.8,9.6,listen))
  var swim_angle := swim_pose.x*TAU
  body.position = TORSO_AT+Vector3.UP*(.004*sin(clock*5.0)*(1.0-stride)-.041*sniff)
- body.rotation.x = -.32*bow+.013*cos(gait*2.0)*stride-.12*sniff
+ # Pitch around the hips, keeping the pelvis over the two supporting pads.
+ body.position += Vector3(0,-.087,-.061)*bow
+ body.rotation.x = -.54*bow+.013*cos(gait*2.0)*stride-.12*sniff
  body.rotation.z = .036*sin(gait)*stride*(1.0-trot_blend)+.018*turn_rate*stride
  # Fold the trunk over the stifles and take the weight on the haunches.
  # The withers stay high while the head leads the return to standing.
@@ -455,9 +462,10 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var back_effort := paddling*.5 if swimming else stride
  loin.rotation = Vector3(-.026*cos(2.0*back_cycle)*back_effort,.054*sin(back_cycle-.38)*back_effort,-body.rotation.z*.52)
  pelvis.rotation = Vector3(.035*sin(2.0*back_cycle-.52)*back_effort,.033*sin(back_cycle-.72)*back_effort,-body.rotation.z*.50)
- loin.rotation.x += .301*sit+.065*brace
- pelvis.rotation.x += .196*sit
+ loin.rotation.x += .301*sit+.065*brace+.10*bow
+ pelvis.rotation.x += .196*sit+.31*bow
  neck.position = NECK_AT-TORSO_AT+Vector3(0,.029,-.012)*sit
+ neck.position += Vector3(0,-.015,-.035)*bow
  _pose_head(bark,sniff,bow,stride,search)
  head.rotation.z = -.62*body.rotation.z
  if swimming:
@@ -484,7 +492,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   ears[1].rotation.z += .13*minf(attend,0.0)
  tail_lift = move_toward(tail_lift,maxf(stride,maxf(bow,bark)),delta*3.5)
  var wag := (.033+.14*tail_lift+.24*bow+.14*bark)*(1.0-.77*sit)
- _pose_tail(wag,-.09*bark+.055*sniff+.14*paddling,-.083*turn_rate*stride,sit)
+ _pose_tail(wag,-.09*bark+.055*sniff+.14*paddling-.46*bow,-.083*turn_rate*stride,sit)
  if shake_remaining>0.0:
   _pose_shake(SHAKE_DURATION-shake_remaining)
  for leg in legs:
@@ -507,7 +515,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    leg.stance = false
    _pose_leg(leg,target,pitch,Vector3.UP,lift*paddling)
   else:
-   _place_ground_paw(leg,local_velocity,turn_rate,step_speed,cycle_length,stride,bow,sit,floor_probe)
+   _place_ground_paw(leg,local_velocity,turn_rate,step_speed,cycle_length,stride,sit,floor_probe)
  _sync_control_bones()
 
 func _pose_shake(elapsed: float) -> void:
@@ -564,7 +572,7 @@ func _pose_bound(sample: float, airborne: bool, floor_probe: Callable) -> void:
  _sync_control_bones()
 
 func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, speed: float,
-                       cycle_length: float, stride: float, bow: float, sit: float, floor_probe: Callable) -> void:
+                       cycle_length: float, stride: float, sit: float, floor_probe: Callable) -> void:
  var rest: Vector3 = leg.rest
  var turn := Vector3.UP.cross(rest)*turn_rate
  var direction := (velocity+turn)/maxf(speed,.001)
@@ -593,7 +601,15 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
   flex = clearance*stride
  var gather := 0.0
  if not leg.rear:
-  target.z -= bow*.084
+  if bow_phase>0.:
+   # The staggered stance gives the right paw a longer trip to the ground.
+   var side: float = leg.side
+   var spread := smoothstep(.04,.70+.08*side,bow_phase)
+   var pad := Vector3(.155*side,PAW_HEIGHT,-.439+.012*side)
+   target = target.lerp(pad,spread)
+   target.y += .033*pow(sin(PI*spread),2.)
+   flex += (.80+.17*side)*spread
+   if spread>0. and spread<1.:stance = false
   flex -= .125*sit
  else:
   # Stagger the rear steps but gather both paws before the pelvis lowers.
@@ -608,7 +624,6 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
   # Replant the supporting paw as soon as its individual step finishes.
   if gather>0. and gather<1.:stance = false
  else:
-  grip *= 1.0-bow
   # Square a widely staggered forepaw before loading the hindquarters.
   if standing and idle_seconds>4.8 and not rising:
    var start := 4.82 if leg.side<0. else 5.13
@@ -683,6 +698,7 @@ func release_footholds() -> void:
  last_yaw = NAN
  idle_seconds = 0.0
  sit_blend = 0.0
+ bow_phase = 0.0
  rising = false
  first_step = 0.
  exertion = 0.0
@@ -695,10 +711,10 @@ func release_footholds() -> void:
 func _pose_head(bark: float, sniff: float, bow: float, stride: float, search: float = 0.0) -> void:
  var sweep := sin(TAU*(search-.11))*sniff
  var breath := sin(5.0*TAU*search*CALL_DURATION)*sniff
- neck.rotation = Vector3(-.53*sniff+.055*bark,.18*sweep,.021*sweep)
- head.rotation.x = .15*bark-.44*sniff+.13*bow+.035*sin(gait)*stride+.024*breath
+ neck.rotation = Vector3(-.53*sniff+.055*bark-.36*bow,.18*sweep,.021*sweep)
+ head.rotation.x = .15*bark-.44*sniff+(.92+.043*sin(8.*clock))*bow+.035*sin(gait)*stride+.024*breath
  head.rotation.y = .051*sin(clock*3.4)*(1.0-stride)*(1.0-sniff)+.21*sweep
- jaw.rotation.x = -.37*bark-.13*stride*(1.0-sniff)+.043*sniff
+ jaw.rotation.x = -.37*bark-.13*stride*(1.0-sniff)+.043*sniff-.13*bow
  for index in ears.size():
   var side := -1.0 if index==0 else 1.0
   ears[index].rotation = Vector3(.11*stride*sin(gait+float(index)*.5)-.14*bark+.13*sniff,
@@ -745,9 +761,15 @@ func _pose_leg(leg: Dictionary, target: Vector3, pitch: float, normal: Vector3, 
   var sit := smoothstep(.04,.98,sit_blend)
   blade.position += Vector3(0,.024+.023*index,.076)*sit
   blade.rotation.x -= .14*sit
+  # Glide the scapula forward along the rib cage as the elbows fold.
+  var bow := smoothstep(.10,1.,bow_phase)
+  blade.position += Vector3(.013*float(leg.side),.014-.016*index,-.018)*bow
+  blade.rotation.x += .33*bow
  var back := Vector3.BACK.slide(normal).normalized()
  var support_frame := Basis(normal.cross(back),normal,back)
  var paw_frame := support_frame*Basis(Vector3.RIGHT,-pitch)
+ if not leg.rear and bow_phase>0.:
+  paw_frame *= Basis(Vector3.UP,-.15*float(leg.side)*smoothstep(.04,.70,bow_phase))
  var ankle_frame := support_frame*Basis(Vector3.RIGHT,-pitch*.46+(.26 if leg.rear else .43)*flex)
  var anchors := _leg_anchors(leg,target,ankle_frame)
  _set_leg_chain(leg,anchors,paw_frame,false)
