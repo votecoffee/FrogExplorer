@@ -222,6 +222,7 @@ func _woodland() -> void:
  _woodland_understory_forms(map)
  _meadow_nectar_surfaces(map)
  _ridge_ecology(map)
+ _summit_plants(map)
  _tree_surfaces(map)
  _peeling_bark(map)
  _close_tree_shoots(map)
@@ -894,6 +895,33 @@ func _ridge_ecology(map: WoodlandWorld) -> void:
     moved[animal] = true
  _check(above_ground and moved.size()==4,"The ridge fliers move above ground within their elevation bands")
 
+func _summit_plants(map: WoodlandWorld) -> void:
+ var expansion := map.get_node("WoodlandExpansion") as WoodlandWorld.WoodlandExpansion
+ var site: Dictionary = map.habitat_population.animal_sites.get(&"red-squirrel",{})
+ var under_spruce: bool = not site.is_empty() and site.region==Landforms.RIDGE_CONIFERS \
+  and Landforms.ridge_trail_distance(site.center)>=2.0 and expansion.ridge_litter_sites.any(func(spot: Dictionary) -> bool:
+   return Vector2(spot.point).distance_squared_to(site.center)<1.28)
+ _check(under_spruce,"The red squirrel feeds beside a spruce off the upper switchbacks")
+ var stones := expansion.get_node("RidgeAndShoreStones/RidgeGranite") as MultiMeshInstance3D
+ var extents := stones.multimesh.mesh.get_aabb().size*.5
+ for species: String in ["Mountain sandwort","Three-toothed cinquefoil"]:
+  var specimens: Array = map.field_guide.fixed_by_species.get(species,[])
+  var sheltered := true
+  for plant: Dictionary in specimens:
+   var base: Vector3 = plant.base
+   var point := Vector2(base.x,base.z)
+   var has_rock := expansion.ridge_scree.any(func(rock: Transform3D) -> bool:
+    var offset := rock.affine_inverse()*base
+    var separation := Vector3(offset.x-clampf(offset.x,-extents.x,extents.x),0,
+     offset.z-clampf(offset.z,-extents.z,extents.z))
+    return (rock.basis*separation).length()<.61)
+   var contact := expansion.terrain_pose(point)
+   sheltered = sheltered and has_rock and Landforms.trail_cover(point)<.09 \
+    and point.distance_to(Landforms.OVERLOOK)>2.0 and plant.height<.24 \
+    and absf(base.y-contact.origin.y)<.02 and map.wildlife_habitats.region_at(point)==Landforms.RIDGE_LEDGE
+  _check(specimens.size()>=9 and sheltered and map.field_guide.has_subject(species),
+   "%s stays low to the granite outside the summit path (%d plants)" % [species,specimens.size()])
+
 func _dry_trail_grade(map: WoodlandWorld, path: Array) -> float:
  var steepest := 0.0
  for index in range(1,path.size()):
@@ -1051,12 +1079,13 @@ func _habitat_population(map: WoodlandWorld) -> void:
   "The plover's open feeding strand and exposed lake stay clear of added planting beds")
  for key in [&"bay_strider_west",&"bay_strider_south",&"creek_strider_pool",&"bay_muskrat",
              &"backshore_rabbit",&"dune_ant_west",&"dune_ant_east",&"wood-duck",
-             &"north-american-beaver",&"american-mink",&"northern-pike",&"green-grasshopper",&"wild-coyote"]:
+             &"north-american-beaver",&"american-mink",&"northern-pike",&"green-grasshopper",&"wild-coyote",&"red-squirrel"]:
   var site: Dictionary = population.animal_sites.get(key,{})
   _check(not site.is_empty() and (site.radius==0.0 or population._patrol_fits(
    site.center,site.radius,site.region,site.medium,site.band)),
    str(key)+" has a native habitat with enough room for its selected patrol")
- for id in [&"wood-duck",&"north-american-beaver",&"american-mink",&"northern-pike",&"green-grasshopper",&"wild-coyote"]:
+ for id in [&"wood-duck",&"north-american-beaver",&"american-mink",&"northern-pike",
+            &"green-grasshopper",&"wild-coyote",&"red-squirrel"]:
   var scene = population.optional_actors.get(id)
   var available := ResourceLoader.exists(Population.Models.DIRECTORY+str(id)+".glb","PackedScene")
   _check(is_instance_valid(scene)==available,str(id)+" appears only when the reviewed model is installed")

@@ -6,6 +6,10 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 
 | Species and bundled photo | Photographer and source | License |
 | --- | --- | --- |
+| Mountain sandwort<br>`mountain-sandwort-habit.jpg` | André-Philippe Drapeau Picard · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Minuartia_groenlandica_ADK.jpg) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Mountain sandwort<br>`mountain-sandwort-flower.jpg` | Gilles Ayotte · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Mononeuria_groenlandica_15-p.bot-arena.gren-2.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Three-toothed cinquefoil<br>`three-toothed-cinquefoil-flower.jpg` | Gilles Ayotte · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sibbaldia_tridentata_15-p.bot-poten.triden-06.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Three-toothed cinquefoil<br>`three-toothed-cinquefoil-leaf.jpg` | Ben Armstrong · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sibbaldiopsis_tridentata_iNat-9389234.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Boreal chickadee<br>`boreal-chickadee.jpg` | Greg Schechter · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Boreal_Chickadee_-_Flickr_-_GregTheBusker_(1).jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Bunchberry<br>`bunchberry-flower.jpg` | Forest Service Alaska Region, USDA · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bunchberry_(Cornus_canadensis).jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Bunchberry<br>`bunchberry-fruit.jpg` | Robert H. Mohlenbrock, USDA NRCS · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cornus_canadensis_usda2.jpg) | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) |

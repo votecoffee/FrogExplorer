@@ -2830,6 +2830,44 @@
         }
       ]
     },
+    "Mountain sandwort": {
+      "scientific_name": "Mononeuria groenlandica",
+      "content": [
+        {
+          "type": "photo",
+          "file": "mountain-sandwort-habit.jpg",
+          "credit": "André-Philippe Drapeau Picard",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Minuartia_groenlandica_ADK.jpg",
+          "text": "A low tuft of pointed leaves and one open flower in a rock crevice on Giant Mountain in the Adirondacks.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Dry, wind-exposed rock crevices and gravel on northeastern summits, including the Adirondacks. In FrogExplorer, look beside granite near the overlook."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for small mats of narrow, pointed leaves in opposite pairs. Thin stems raise white flowers with five spoon-shaped petals above the mat. The flowers give way to small capsules."
+        },
+        {
+          "type": "photo",
+          "file": "mountain-sandwort-flower.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Mononeuria_groenlandica_15-p.bot-arena.gren-2.jpg",
+          "text": "Five white petals rise from narrow green sepals above the crowded basal leaves.",
+          "detail": "flower"
+        },
+        {
+          "type": "link",
+          "title": "Maine Natural Areas Program",
+          "url": "https://www.maine.gov/dacf/mnap/features/mingro.htm"
+        }
+      ]
+    },
     "Muskrat": {
       "scientific_name": "Ondatra zibethicus",
       "content": [
@@ -4384,6 +4422,44 @@
           "type": "link",
           "title": "MushroomExpert species account",
           "url": "https://www.mushroomexpert.com/trametes_versicolor.html"
+        }
+      ]
+    },
+    "Three-toothed cinquefoil": {
+      "scientific_name": "Sibbaldia tridentata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "three-toothed-cinquefoil-flower.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Sibbaldia_tridentata_15-p.bot-poten.triden-06.jpg",
+          "text": "White flowers rise just above a low spread of three-part leaves among moss and lichens.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open, rocky ledges, summits and gravelly ground in northern North America. On Adirondack Ridge it spreads through shallow soil beside granite."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Three leathery leaflets meet at the end of each leaf stalk. Each leaflet has three teeth at the tip. The white flowers have five petals and sit in small clusters above the mat."
+        },
+        {
+          "type": "photo",
+          "file": "three-toothed-cinquefoil-leaf.jpg",
+          "credit": "Ben Armstrong",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Sibbaldiopsis_tridentata_iNat-9389234.jpg",
+          "text": "Each leaf has three leaflets, with three small teeth at each leaflet tip. Some leaves redden with age.",
+          "detail": "foliage"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America",
+          "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=220012500"
         }
       ]
     },

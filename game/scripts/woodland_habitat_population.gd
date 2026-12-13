@@ -18,7 +18,8 @@ var optional_actors := {}
 var field_animals: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 
-func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2) -> Dictionary:
+func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
+              ridge_spruce: Array[Dictionary] = []) -> Dictionary:
  _rng.seed = 813071
  var bay := Landforms.BAY_CENTER
  var shoreline := [
@@ -78,7 +79,22 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2) ->
  _site(&"wild-coyote",&"hardwood_forest",Vector2(18.8,-16.0),6.8,3.5,Medium.DRY,Vector2(.30,3.6))
  _site(&"ridge_tiger_lower",Landforms.RIDGE_MIXED,Vector2(-136.6,-145.8),5.2,1.16,Medium.DRY,Vector2(4.0,13.5))
  _site(&"ridge_tiger_upper",Landforms.RIDGE_CONIFERS,Vector2(-158.0,-153.3),6.2,1.16,Medium.DRY,Vector2(17.0,26.6))
+ _ridge_squirrel_site(ridge_spruce)
  return layout
+
+func _ridge_squirrel_site(spruces: Array[Dictionary]) -> void:
+ for spruce in spruces:
+  var tree: Vector2 = spruce.point
+  if habitats.region_at(tree)!=Landforms.RIDGE_CONIFERS:
+   continue
+  for edge in 12:
+   var direction := Vector2.from_angle(edge*2.399963)
+   var point := tree+direction*1.10
+   if Landforms.ridge_trail_distance(point)<2.0:
+    continue
+   _site(&"red-squirrel",Landforms.RIDGE_CONIFERS,point,0.0,0.0,Medium.DRY,Vector2(16.0,28.5))
+   if animal_sites.has(&"red-squirrel"):
+    return
 
 static func _creek_side(x: float, bank_offset: float) -> Vector2:
  return Vector2(x,Creek.center(x)+Creek.width(x)*bank_offset)
@@ -150,7 +166,7 @@ func _nearby_water(point: Vector2) -> float:
 
 func _site(key: StringName, region: StringName, seed: Vector2, search: float,
             radius: float, medium: int, band: Vector2) -> void:
- for index in 128:
+ for index in (128 if search>0.0 else 1):
   var offset := Vector2.from_angle(GOLDEN_ANGLE*index)*search*sqrt(float(index)/128.0)
   var center := seed+offset
   if contact(center,region,medium,band).origin==Vector3.INF:continue
@@ -167,7 +183,7 @@ func _patrol_fits(center: Vector2, radius: float, region: StringName, medium: in
 
 func spawn_optional_models() -> void:
  for source: String in ["wood-duck","north-american-beaver","american-mink","northern-pike",
-                        "green-grasshopper","wild-coyote"]:
+                        "green-grasshopper","wild-coyote","red-squirrel"]:
   var key := StringName(source)
   if not animal_sites.has(key) or not ResourceLoader.exists(Models.DIRECTORY+source+".glb","PackedScene"):
    continue

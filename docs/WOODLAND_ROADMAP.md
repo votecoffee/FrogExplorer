@@ -182,6 +182,11 @@
   in a sheltered opening. Stunted fir and lowbush blueberry occupy pockets
   beside the open bedrock at the overlook.
   [SUNY ESF Adirondack forest communities](https://www.esf.edu/aec/adks/forestcomm.php)
+- [x] Plant mountain sandwort and three-toothed cinquefoil beside summit
+  rocks, with flowering and mature growth forms. Give the optional American
+  red squirrel a feeding site in the spruce–fir forest.
+  [Mountain sandwort](https://www.maine.gov/dacf/mnap/features/mingro.htm) ·
+  [Three-toothed cinquefoil](https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=220012500)
 
 ### Great Lakes shoreline
 

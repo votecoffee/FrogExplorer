@@ -49,6 +49,7 @@ const CREEK_STONES := [Vector2(20.8,.86),Vector2(22.35,-.93),Vector2(24.95,.92),
 var ground_at: Callable
 var pond_shoreline_at: Callable
 var ridge_spruce_perches: Array[Transform3D] = []
+var ridge_scree: Array[Transform3D] = []
 var lily_landing_center := Vector2.INF
 var field_guide: FieldGuide
 var fungi: WoodlandFungi
@@ -555,7 +556,6 @@ func _regional_rock_fields() -> void:
  add_child(group)
  var samples := RandomNumberGenerator.new()
  samples.seed = 365836
- var scree: Array[Transform3D] = []
  for index in 220:
   var point := Landforms.MOUNTAIN_CENTER+Vector2(samples.randf_range(-30.0,30.0),samples.randf_range(-32.0,32.0))
   var support := terrain_pose(point)
@@ -564,10 +564,11 @@ func _regional_rock_fields() -> void:
   var size := samples.randf_range(.19,1.2)
   var turn := support.basis*Basis(Vector3.UP,samples.randf_range(0.0,TAU))
   var scale := Vector3(size*1.81,size*.73,size*1.13)
-  scree.append(Transform3D(turn.scaled_local(scale),support.origin+Vector3.UP*size*.12))
+  ridge_scree.append(Transform3D(turn.scaled_local(scale),support.origin+Vector3.UP*size*.12))
  var slab := Stone.rock_mesh(0,3.6,2)
  slab.surface_set_material(0,Stone.material(0,.19))
- _batch(group,&"RidgeGranite",slab,scree)
+ _batch(group,&"RidgeGranite",slab,ridge_scree)
+ _summit_pockets(group,slab.get_aabb())
  var beach: Array[Transform3D] = []
  for cluster in 22:
   var center := Vector2(samples.randf_range(119.0,197.0),samples.randf_range(-20.0,-9.5))
@@ -637,6 +638,61 @@ func _regional_plants() -> void:
   for batch in Plants.planting_batches(species,beds[species],leaves):
    _batch(group,batch.label,batch.mesh,batch.poses,species)
  rng.state = original_seed
+
+func _summit_pockets(stones: Node3D, bounds: AABB) -> void:
+ var pockets := Node3D.new()
+ pockets.name = "SummitSoilPockets"
+ stones.add_child(pockets)
+ var samples := RandomNumberGenerator.new()
+ samples.seed = 712034
+ var beds := {Plants.MOUNTAIN_SANDWORT:[],Plants.TOOTHED_CINQUEFOIL:[]}
+ var extents := bounds.size*.5
+ for rock in ridge_scree:
+  var center := Vector2(rock.origin.x,rock.origin.z)
+  if center.distance_to(Landforms.OVERLOOK)>19.0 or terrain_pose(center).origin.y<Landforms.LEDGE_HEIGHT:
+   continue
+  var species := Plants.MOUNTAIN_SANDWORT if beds[Plants.MOUNTAIN_SANDWORT].size()<=beds[Plants.TOOTHED_CINQUEFOIL].size() \
+   else Plants.TOOTHED_CINQUEFOIL
+  if beds[species].size()>=34:
+   continue
+  var start := samples.randf_range(0.0,TAU)
+  var frame := rock.basis.inverse()
+  var normal := rock.basis.y.normalized()
+  for side in 5:
+   var outward := Vector2.from_angle(start+side*2.399963)
+   var tangent := outward.orthogonal()
+   var rise := -(normal.x*outward.x+normal.z*outward.y)/normal.y
+   var local_ray := frame*Vector3(outward.x,rise,outward.y)
+   var footprint := minf(extents.x/maxf(.001,absf(local_ray.x)),extents.z/maxf(.001,absf(local_ray.z)))
+   var count := 0
+   for plant in 7:
+    var gap := samples.randf_range(.125,.34)
+    var point := center+outward*(footprint+gap)+tangent*samples.randf_range(-.27,.27)
+    if point.distance_to(Landforms.OVERLOOK)<2.1 or Landforms.trail_cover(point)>.08:
+     continue
+    var ground := terrain_pose(point)
+    if ground.origin.y<Landforms.LEDGE_HEIGHT or ground.basis.y.y<.72:
+     continue
+    var offset := frame*(ground.origin-rock.origin)
+    if absf(offset.x)<extents.x+.025 and absf(offset.z)<extents.z+.025:
+     continue
+    var gap_to_rock := Vector3(maxf(0.0,absf(offset.x)-extents.x),0,maxf(0.0,absf(offset.z)-extents.z))
+    if (rock.basis*gap_to_rock).length()>.54:
+     continue
+    if beds[species].any(func(pose: Transform3D) -> bool: return pose.origin.distance_squared_to(ground.origin)<.017):
+     continue
+    var angle := samples.randf_range(0.0,TAU)
+    var size := samples.randf_range(.72,1.17)
+    var frame_on_ground := ground.basis*Basis(Vector3.UP,angle)
+    beds[species].append(Transform3D(frame_on_ground.scaled_local(Vector3.ONE*size),ground.origin+ground.basis.y*.0015))
+    count += 1
+   if count>1:
+    break
+ var leaves := Plants.material()
+ leaves.set_shader_parameter("wind_strength",.074)
+ for species: StringName in beds:
+  for batch in Plants.planting_batches(species,beds[species],leaves):
+   _batch(pockets,batch.label,batch.mesh,batch.poses,species)
 
 func _backshore_plants() -> void:
  var group := Node3D.new()

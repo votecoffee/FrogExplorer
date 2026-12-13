@@ -4,6 +4,7 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const WetlandPlants = preload("res://scripts/woodland_wetland_plants.gd")
 const MeadowHeads = preload("res://scripts/woodland_meadow_heads.gd")
 const SwaleFlowers = preload("res://scripts/woodland_swale_flowers.gd")
+const SummitPlants = preload("res://scripts/woodland_summit_plants.gd")
 const BRANCH_SPRAYS = preload("res://assets/woodland/branch_sprays.png")
 static var _mipmapped_crown: Texture2D
 const FERN := &"ChristmasFern"
@@ -40,6 +41,8 @@ const BUTTERFLY_WEED := &"ButterflyWeed"
 const VIRGINIA_MOUNTAIN_MINT := &"VirginiaMountainMint"
 const WHITE_TURTLEHEAD := &"WhiteTurtlehead"
 const BUNCHBERRY := &"Bunchberry"
+const MOUNTAIN_SANDWORT := &"MountainSandwort"
+const TOOTHED_CINQUEFOIL := &"ThreeToothedCinquefoil"
 const BEACHGRASS := &"AmericanBeachgrass"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
 const BASE_UNDERSTORY := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL]
@@ -51,7 +54,7 @@ const AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGION
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
- GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD]+MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY]
+ GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD]+MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -204,7 +207,9 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var grips := PackedVector3Array()
  var rng := RandomNumberGenerator.new()
  # The regional additions follow the existing models so their seeds stay stable.
- rng.seed = 202067+(BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES+MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY]).find(species)*137+variant*419
+ var roster := BASE_UNDERSTORY+AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES+MEADOW_SPECIES \
+  +[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL]
+ rng.seed = 202067+roster.find(species)*137+variant*419
  match species:
   FERN: _fern(surface,rng,variant)
   BLUEBERRY: _blueberry(surface,rng,variant)
@@ -240,6 +245,8 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   VIRGINIA_MOUNTAIN_MINT: nectar = _virginia_mountain_mint(surface,rng,variant)
   WHITE_TURTLEHEAD: _white_turtlehead(surface,rng,variant)
   BUNCHBERRY: _bunchberry(surface,rng,variant)
+  MOUNTAIN_SANDWORT: SummitPlants.sandwort(surface,rng,variant)
+  TOOTHED_CINQUEFOIL: SummitPlants.cinquefoil(surface,rng,variant)
   BEACHGRASS: _beachgrass(surface,rng,variant)
  var mesh := Forms.finish(surface)
  mesh.surface_set_material(0,leaves)
