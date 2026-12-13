@@ -1,6 +1,7 @@
 extends "res://scripts/woodland_animal_rig.gd"
 
 const Models := preload("res://scripts/woodland_downloaded_model.gd")
+const WaterfowlFeeding := preload("res://scripts/woodland_waterfowl_feeding.gd")
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
 const INK := Color("#232628")
@@ -103,6 +104,8 @@ func _mount_woodland_waterfowl(actor: Dictionary, goose: bool) -> void:
  for child: Node3D in fallback:
   child.hide()
  actor.model = visual
+ actor.feed_fit = WaterfowlFeeding.PROFILES[source]
+ WaterfowlFeeding.configure_mesh(visual,actor.feed_fit)
 
 
 func _bay_waterfowl() -> void:
@@ -632,11 +635,14 @@ func _pose_waterfowl(animal: Dictionary, node: Node3D, y: float, beat: float, al
   foot.position.z = .039-.083*feed
   foot.rotation.x = (.46+.19*feed+.16*alert)*sin(beat*(6.5+1.2*feed)+side*PI)-.28*feed
  if animal.get("model")!=null:
-  Models.pose_waterfowl(animal.model,reach-.050*sin(beat*3.65),.065*sin(beat*1.19)*(1.0-feed),animal.feet)
+  Models.pose_waterfowl(animal.model,-.050*sin(beat*3.65)*(1.0-feed),.065*sin(beat*1.19)*(1.0-feed),animal.feet)
+  WaterfowlFeeding.apply_reach(animal.model,animal.feed_fit,feed)
 
 func _update_feed_ripple(animal: Dictionary, delta: float) -> void:
  var ring: MeshInstance3D = animal.ring
  var tip := to_local(animal.bill.global_position)
+ if animal.get("model")!=null and animal.feeding>.10:
+  tip = to_local(WaterfowlFeeding.bill_at(animal.model,animal.feed_fit,animal.feeding))
  var underwater := tip.y<0.0
  var point := Vector2(tip.x,tip.z)
  if delta>0.0 and underwater and not animal.wet_bill and animal.feeding>.10 and _bed(point)<-.045:

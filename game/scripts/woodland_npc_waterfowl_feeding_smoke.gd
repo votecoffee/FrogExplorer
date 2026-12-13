@@ -1,0 +1,142 @@
+extends SceneTree
+
+const NPC := preload("res://animals/woodland_npc.tscn")
+const Feeding := preload("res://scripts/woodland_waterfowl_feeding.gd")
+const STEP := 1.0/60.0
+const SURFACE := .82
+var checks := 0
+var failures := PackedStringArray()
+
+
+func _initialize() -> void:
+ _run.call_deferred()
+
+
+func _check(passed: bool, reason: String) -> void:
+ checks += 1
+ if not passed:
+  failures.append(reason)
+  print("FAIL ",reason)
+
+
+func _create(stage: Node3D, source: String, depth: float, still := false) -> Node3D:
+ var bird: Node3D = NPC.instantiate()
+ bird.species = source
+ bird.position.y = SURFACE
+ if still:
+  bird.roam_radius = 0.0
+ bird.ground_at = func(point: Vector3) -> Dictionary:
+  return {"position":Vector3(point.x,SURFACE-depth,point.z),"normal":Vector3.UP}
+ bird.water_at = func(_x: float,_z: float) -> float:
+  return SURFACE
+ stage.add_child(bird)
+ bird.set_physics_process(false)
+ return bird
+
+
+func _advance(bird: Node3D, frames: int) -> void:
+ for tick in frames:
+  bird._physics_process(STEP)
+
+
+func _forage(bird: Node3D) -> void:
+ var label: String = bird.species
+ var action: Feeding = bird.waterfowl
+ bird.rest = 0.0
+ bird.has_target = true
+ bird.target = Vector2(0,-2.0)
+ _advance(bird,10)
+ var contacts := 0
+ var depth := 0.0
+ var stable := true
+ var peak_speed := INF
+ var normal_speed: float = bird.profile.speed
+ action.next_bout = 0.0
+ for tick in 224:
+  var before: Vector3 = bird.body.global_position
+  _advance(bird,1)
+  var bill := Feeding.bill_at(bird.visual,action.profile,action.drive)
+  depth = maxf(depth,SURFACE-bill.y)
+  if action.drive>.95:
+   peak_speed = minf(peak_speed,bird.body.global_position.distance_to(before)/STEP)
+  if action.ripple.visible and action.ripple.age<STEP*1.05:
+   contacts += 1
+   var marked := Vector2(action.ripple.global_position.x,action.ripple.global_position.z)
+   stable = stable and is_equal_approx(action.voice.global_position.y,SURFACE) and marked.distance_to(Vector2(bill.x,bill.z))<.002
+  stable = stable and is_equal_approx(bird.body.global_position.y,SURFACE)
+ _check(contacts==int(action.profile.get("repeats",1)) and stable,label+" makes a separate ripple and sound at each real bill entry")
+ var low := .009 if label=="wood-duck" else .040
+ var high := .045 if label=="wood-duck" else .34
+ _check(depth>low and depth<high and peak_speed<normal_speed*.27,label+" slows and grazes at its species-specific depth")
+ _check(bird.activity==&"swimming" and is_zero_approx(action.drive) and not action.ripple.visible,
+  label+" recovers its swimming pose and the contact ring fades")
+ action.next_bout = 0.0
+ for tick in 90:
+  _advance(bird,1)
+  if action.submerged:
+   break
+ _check(action.submerged,label+" can resume foraging after a previous bout")
+ bird.bird_voice.next_call = -.05
+ bird.bird_voice.cooldown = 0.0
+ _advance(bird,1)
+ _check(not bird.bird_voice.playing and bird.bird_voice.call_age==INF,
+  label+" does not call while its bill is underwater")
+ bird.notice(bird.body.global_position+Vector3(.12,0,0))
+ _advance(bird,18)
+ _check(bird.activity in [&"retreating",&"alert"] and not action.active() and is_zero_approx(action.drive)
+  and not action.submerged and bird.bird_voice.playing,label+" raises its bill before calling on a disturbance")
+
+
+func _swan_bill_landmark(bird: Node3D) -> void:
+ var mesh: Mesh = bird.visual.mesh
+ var arrays := mesh.surface_get_arrays(0)
+ var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var coordinates: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+ var landmark: Vector3 = bird.waterfowl.profile.bill
+ var texture: Texture2D = bird.coat.get_shader_parameter(&"color_map")
+ var pixels := texture.get_image()
+ if pixels.is_compressed():
+  pixels.decompress()
+ var extent := Vector2(pixels.get_width()-1,pixels.get_height()-1)
+ var bill_pixel := false
+ for index in points.size():
+  if points[index].distance_squared_to(landmark)>.046*.046:
+   continue
+  var uv := coordinates[index].clamp(Vector2.ZERO,Vector2.ONE)*extent
+  var shade := pixels.get_pixel(roundi(uv.x),roundi(uv.y))
+  bill_pixel = bill_pixel or (shade.r>.46 and shade.r>shade.g*1.34 and shade.g>shade.b*1.14)
+ _check(bill_pixel,"the swan's contact landmark sits on its painted orange bill")
+
+
+func _run() -> void:
+ if "--test-session" not in OS.get_cmdline_user_args():
+  push_error("Run with --test-session")
+  quit(2)
+  return
+ var required := "--require-models" in OS.get_cmdline_user_args()
+ var stage := Node3D.new()
+ root.add_child(stage)
+ for source: String in Feeding.PROFILES:
+  var bird := _create(stage,source,.92)
+  if not is_instance_valid(bird.visual):
+   _check(not required and bird.waterfowl==null,source+" does not create feeding effects without its model")
+   continue
+  _forage(bird)
+  if source=="white-swan":
+   _swan_bill_landmark(bird)
+  var shallow := _create(stage,source,.197,true)
+  _advance(shallow,4)
+  shallow.waterfowl.next_bout = 0.0
+  _advance(shallow,104)
+  _check(shallow.supported and not shallow.waterfowl.active() and not shallow.waterfowl.ripple.visible,
+   source+" stays afloat without lowering its bill into a shallow bed")
+ var bank := _create(stage,"mallard-duck",.92,true)
+ if is_instance_valid(bank.visual):
+  bank.water_at = func(_x: float,z: float) -> float: return SURFACE if z>=-.16 else -INF
+  _advance(bank,4)
+  bank.waterfowl.next_bout = 0.0
+  _advance(bank,110)
+  _check(bank.supported and not bank.waterfowl.active() and not bank.waterfowl.ripple.visible,
+   "a mallard skips a reach that would put its bill over dry land")
+ print("WOODLAND_WATERFOWL_FEEDING_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
+ quit(0 if failures.is_empty() else 1)
