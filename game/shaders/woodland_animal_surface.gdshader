@@ -34,7 +34,7 @@ void vertex() {
   // The marginal scutes form a narrow overhanging lip above the plastron.
   float side = abs(fract(UV.x + 0.5) - 0.5);
   float lip = smoothstep(0.183, 0.235, side) * (1.0 - smoothstep(0.235, 0.296, side));
-  VERTEX.xz *= 1.0 + 0.062 * lip;
+  VERTEX.xz *= 1.0 + 0.046 * lip;
   VERTEX.y += 0.003 * lip;
  }
  if (abs(fish_bend) > 0.001 && VERTEX.z > -0.06) {
@@ -118,7 +118,7 @@ void fragment() {
    float mottling = fur_grain(UV * vec2(18.0, 17.0));
    tone *= 0.79 + mottling * 0.30 + soft * (guard - 0.43) * 0.51;
    float soot = opossum_leg ? smoothstep(0.25, 0.91, UV.y) : smoothstep(0.16, 0.40, side);
-   tone *= mix(1.0, opossum_leg ? 0.31 : 0.60, soot);
+   tone *= mix(1.0, opossum_leg ? 0.36 : 0.81, soot);
   }
   if (opossum_face) {
    float side = abs(fract(UV.x + 0.5) - 0.5);
@@ -176,9 +176,13 @@ void fragment() {
    float fade = smoothstep(0.04, 0.17, UV.y) * (1.0 - smoothstep(0.87, 0.99, UV.y));
    if (painted_turtle_head) {
     float post_eye = length(vec2((flank - 0.194) / 0.021, (UV.y - 0.64) / 0.17));
-    tone = mix(tone, vec3(0.80, 0.60, 0.17), max(1.0 - smoothstep(0.78, 1.0, post_eye), jaw * fade));
+    float nape = 1.0 - smoothstep(0.007, 0.016, abs(flank - 0.114 + 0.014 * sin(UV.y * 8.0)));
+    float crown = smoothstep(0.43, 0.63, UV.y) * nape;
+    float blotch = 1.0 - smoothstep(0.73, 1.0, post_eye);
+    tone = mix(tone, vec3(0.82, 0.63, 0.14), max(blotch, max(jaw * fade, crown * 0.81)));
    } else {
-    tone = mix(tone, vec3(0.74, 0.51, 0.12), upper * fade);
+    float pinstripe = 1.0 - smoothstep(0.004, 0.012, abs(flank - 0.195 + 0.012 * sin(UV.y * 10.0)));
+    tone = mix(tone, vec3(0.74, 0.51, 0.12), max(upper, pinstripe * 0.76) * fade);
     tone = mix(tone, vec3(0.56, 0.068, 0.021), jaw * fade * 0.91);
     float stripe = abs(flank - 0.412 - 0.014 * sin(UV.y * 13.0));
     tone = mix(tone, vec3(0.41, 0.052, 0.019), (1.0 - smoothstep(0.008, 0.025, stripe)) * fade);
@@ -317,8 +321,18 @@ void fragment() {
   rim *= smoothstep(0.216, 0.241, side) * (1.0 - smoothstep(0.283, 0.32, side));
   float grain = fur_grain(UV * vec2(38.0, 49.0));
   float scute = length(vec2(fract(pleural) - 0.5, (side - step(shield, side) * 0.155) * 4.1));
-  tone *= 0.87 + 0.21 * grain + 0.019 * sin(scute * 44.0 + grain * 0.9);
-  tone *= 1.0 - 0.25 * seam - 0.15 * marginal_seam;
+  // A fine worn line borders the dark seam. Keep the weathering
+  // attached to each plate and fade the close detail with distance.
+  float wear = fur_grain(UV * vec2(15.0, 23.0));
+  float fine = 1.0 - smoothstep(0.03, 0.14, fwidth(scute));
+  float growth = sin(54.0 * scute + 2.9 * wear);
+  tone *= 0.79 + 0.32 * grain + 0.069 * fine * growth;
+  tone += vec3(0.037, 0.028, 0.012) * smoothstep(0.46, 0.87, wear);
+  float bevel = (1.0 - smoothstep(0.010, 0.025, abs(groove - 0.032))) * fine;
+  tone += vec3(0.17, 0.13, 0.070) * bevel * (0.17 + 0.64 * wear) * (1.0 - edge);
+  tone *= 1.0 - 0.39 * seam - 0.34 * marginal_seam;
+  float lip = 1.0 - smoothstep(0.004, 0.011, abs(side - 0.239 - 0.004 * sin(rim_station * 4.6)));
+  tone = mix(tone, vec3(0.47, 0.066, 0.018), lip * (0.32 + 0.43 * wear));
   tone = mix(tone, vec3(0.58, 0.124, 0.073), edge * rim * mix(0.46, 0.79, grain));
   float plastron = smoothstep(0.31, 0.375, side);
   float sides = (0.5 - side) / (0.05 + 0.018 * cos(UV.y * 32.0));
@@ -326,8 +340,8 @@ void fragment() {
   float bottom_seams = 1.0 - smoothstep(0.016, 0.041, min(abs(fract(UV.y * 6.0 + 0.5) - 0.5), (0.5 - side) * 10.0));
   vec3 below = mix(vec3(0.68, 0.48, 0.22), vec3(0.23, 0.19, 0.13), blotch * 0.84);
   tone = mix(tone, below * (0.82 + 0.21 * grain - 0.18 * bottom_seams), plastron);
-  roughness = mix(0.46 + 0.17 * grain, 0.66, plastron);
-  specular = 0.33;
+  roughness = mix(0.35 + 0.18 * grain + 0.13 * seam, 0.66, plastron);
+  specular = 0.39;
  }
  ALBEDO = tone;
  ROUGHNESS = roughness;

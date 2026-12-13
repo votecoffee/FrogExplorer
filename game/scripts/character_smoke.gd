@@ -60,7 +60,13 @@ func run() -> void:
     [index,pilot.character_index(),str(avatar!=null and avatar.animal.visible),str(pilot.model.visible),mesh_count])
   check(ready,
    "Playable model loads for "+FrogPilot.character_label(index))
-  seen[FrogPilot.Wildlife.ROSTER[offset].id] = index
+  var species: StringName = FrogPilot.Wildlife.ROSTER[offset].id
+  if species in [&"PaintedTurtle",&"Opossum"]:
+   var path := "SkinnedPaintedTurtle" if species==&"PaintedTurtle" else "ImportedBody/SkinnedOpossum"
+   var visual := avatar.animal.get_node_or_null(path) as MeshInstance3D if ready else null
+   check(visual!=null and visual.mesh!=null and visual.skin!=null and visual.get_node_or_null(visual.skeleton) is Skeleton3D,
+    "Bundled Mint mesh and skeleton load for "+FrogPilot.character_label(index))
+  seen[species] = index
  check(seen.size()==17,"The roster includes the 16 woodland animals and the golden retriever")
  for id: StringName in [&"GoldenRetriever",&"Opossum",&"PaintedTurtle"]:check_hillside(id)
  game.choose_character(game,seen[&"GoldenRetriever"])
@@ -501,10 +507,30 @@ func check_turtle_land(pilot: FrogPilot) -> void:
   if jaw.rotation.x<-.12 and neck.position.z<neck_rest.z-.008:reached=true
   if reached and jaw.rotation.x>-.01:snapped=true
  check(snapped,"The turtle reaches and snaps its beak on F")
+ var resting_shell := turtle.animal.position.y
+ var rear: Node3D = paddles[1]
+ var back_at_rest := turtle.animal.to_local(rear.global_position).z
+ var fore_at_rest: Vector3 = paddles[0].global_position
  key(KEY_G);key(KEY_G,false)
- await wait(.27)
- check(neck.position.z<neck_rest.z-.014 and neck.rotation.x>.18,
-  "The turtle extends its neck and settles into a basking pose")
+ var braced := false
+ var reached_back := false
+ var lifted := false
+ var looked_left := false
+ var looked_right := false
+ for tick in 107:
+  await physics_frame
+  var extension := turtle.animal.to_local(rear.global_position).z-back_at_rest
+  if extension<.003 and turtle.animal.position.y<resting_shell-.003:braced=true
+  if extension>.024:
+   reached_back = reached_back or (braced and fore_at_rest.distance_to(paddles[0].global_position)<.005)
+   lifted = lifted or (neck.position.z<neck_rest.z-.014 and neck.rotation.x>.30)
+   looked_left = looked_left or neck.rotation.y>.09
+   looked_right = looked_right or neck.rotation.y<-.09
+ check(lifted and reached_back,"The turtle rests on its shell and braces the forefeet before stretching back to bask")
+ check(looked_left and looked_right,"The basking turtle lifts its neck and scans both sides")
+ check(absf(turtle.animal.position.y-resting_shell)<.002 and
+  absf(turtle.animal.to_local(rear.global_position).z-back_at_rest)<.005,
+  "The turtle brings the feet back under the rim and stands after basking")
  pilot.reset_position()
 
 func bridging_bark(possum: FrogPilot.Wildlife) -> bool:
@@ -624,6 +650,15 @@ func check_opossum(pilot: FrogPilot) -> void:
   var separation: float = at.distance_to(bark)/(pilot.metrics.factor*possum.animal.scale.x)
   if separation>.007 and separation<.035:attached+=1
  check(attached==4,"The resting opossum grips the actual trunk with all four pads")
+ var links: Array = possum.rig.tail_links
+ var end: Vector3 = links[-1].global_position
+ var nearest := INF
+ for link: Node3D in links:
+  var bark := pilot._opossum_bark(link.global_position)
+  nearest = minf(nearest,(link.global_position-bark.position).dot(bark.normal)/possum.animal.global_basis.x.length())
+ var around := end.distance_to(WoodlandWorld.bark_point(tree,end,0.))/possum.animal.global_basis.x.length()
+ check(nearest>.004 and around<.052 and end.y>links[-2].global_position.y,
+  "The climbing opossum hooks the tail beside the trunk without passing through it")
  var closed := true
  for leg in possum.ground_stride.legs:
   closed = closed and leg.digits.rotation.x<-.05 and (not leg.thumb or leg.thumb.rotation.y*leg.side<-.32)
@@ -769,13 +804,16 @@ func check_retriever(pilot: FrogPilot) -> void:
  key(KEY_V);key(KEY_V,false)
  var barked := false
  var seated := true
+ var supported_tail := true
  for tick in 32:
   await physics_frame
   barked = barked or dog.jaw.rotation.x<-.22
   seated = seated and dog.sit_blend>.98 and not dog.rising
+  supported_tail = supported_tail and absf(dog.to_local(dog.tail_tip.global_position).y-plume.y)<.005
   for index in 4:
    seated = seated and pads[index].distance_to(dog.legs[index].paw.global_position)<.005
  check(barked and seated,"The retriever can bark from a sit without moving its supporting paws")
+ check(supported_tail,"The seated retriever's tail stays on the ground through a bark")
  var support: Vector3 = dog.legs[0].paw.global_position
  var rear_pad: Vector3 = dog.legs[3].paw.global_position
  key(KEY_W)
@@ -891,6 +929,19 @@ func check_retriever_footfalls(dog: FrogPilot.Wildlife.Retriever) -> void:
   dog.pose(1.0/60.0,Vector3.ZERO,false,false,"",0.0,Vector3.ZERO)
  check(is_zero_approx(dog.exertion) and absf(dog.jaw.rotation.x)<.005 and dog.legs[2].paw.position.z<.14,
   "The retriever settles its breathing and folds its hind legs forward into a sit")
+ var interrupted := true
+ for ticks in [10,23,36]:
+  dog.release_footholds()
+  dog.idle_seconds=5.51
+  for tick in ticks:dog.pose(1./60,Vector3.ZERO,false,false,"",0.,Vector3.ZERO)
+  var before := PackedVector3Array()
+  for leg in dog.legs:before.append(leg.paw.position)
+  dog.pose(1./60,forward*.16,false,false,"",0.,Vector3.ZERO)
+  for index in dog.legs.size():
+   interrupted = interrupted and before[index].distance_to(dog.legs[index].paw.position)<.018
+  for tick in 30:dog.pose(1./60,forward*.16,false,false,"",0.,Vector3.ZERO)
+  interrupted = interrupted and not dog.rising and dog.sit_blend==0.
+ check(interrupted,"A movement request partway into a sit preserves the retriever's current paw positions")
  dog.release_footholds()
 
 func check_muskrat(pilot: FrogPilot) -> void:
@@ -920,11 +971,16 @@ func check_muskrat(pilot: FrogPilot) -> void:
  var glide := Vector2(pilot.velocity.x,pilot.velocity.z).length()
  check(glide>powered*.50 and glide<powered*.82 and absf(pilot.swim_phase-coast_start)<.07,
   "The muskrat coasts while its hind feet relax")
- key(KEY_D)
- await wait(.13)
- key(KEY_D,false)
+ # Sample the rudder during the turn. Once the head has swung around
+ # and velocity lines up with the body, the tail straightens again.
  var tail: Node3D = rat.rig.tail
- check(absf(tail.rotation.y)>.15,"The muskrat trails its rudder-like tail into a turn")
+ var deflection := 0.
+ key(KEY_D)
+ for tick in 12:
+  await physics_frame
+  deflection = maxf(deflection,absf(tail.rotation.y))
+ key(KEY_D,false)
+ check(deflection>.15,"The muskrat trails its rudder-like tail into a turn")
  check_alternating_wakes(pilot,draft)
  pilot.reset_position(Vector3(0,surface-.17,0))
  await wait(.76)

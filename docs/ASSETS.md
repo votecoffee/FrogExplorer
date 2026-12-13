@@ -21,23 +21,25 @@ Linux uses `bash scripts/install_linux.sh --asset-source /path/to/project --test
 
 The reference lock does not grant redistribution rights. The separate runtime inventory and narrow ignore exceptions define the reviewed files committed to Git. Do not add original full scenes, raw downloads, intermediate glTF buffers or the restricted red-eyed model. Both inventories preserve their own purpose: the original reference set supports local authoring; the runtime inventory supports public installation.
 
-## Use the supplied local wildlife meshes
+## Rebuild the bundled turtle and opossum
 
-The painted turtle and Virginia opossum each have an authored procedural
-model. A local checkout can also use the supplied textured meshes for both
-their Woodland Pond appearances and their playable avatars. From the
-repository root on Windows, prepare the matching Downloads files.
+Woodland Pond and the character picker share the textured models from Mint.
+The [painted turtle](https://mint.gg/free-3d-models/painted-turtle) and
+[Virginia opossum](https://mint.gg/free-3d-models/virginia-opossum) are
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Both fitted
+GLBs ship in `game/assets/woodland`. Players need no extra downloads.
+
+To rebuild from the original downloads, run these commands at the repository root.
 
 ```powershell
 python scripts/animals/build_painted_turtle.py "$env:USERPROFILE/Downloads/painted-turtle.glb" game/assets/woodland/painted_turtle.glb
-Copy-Item -LiteralPath "$env:USERPROFILE/Downloads/virginia-opossum.glb" -Destination game/assets/woodland/virginia_opossum.glb
+python scripts/animals/build_virginia_opossum.py "$env:USERPROFILE/Downloads/virginia-opossum.glb" game/assets/woodland/virginia_opossum.glb
 ```
 
-Reimport the Godot project after adding the files. The turtle builder verifies
-its source hash. The opossum fit uses source SHA-256
-`f15b2284922a6cb8b80b318fee70eb8fecb2bec7fc93a611c2111569fd5f2293`.
-The GLBs and the textures Godot extracts from them stay local while their
-redistribution terms are pending.
+Both builders verify the source SHA-256 before fitting the mesh to its
+skeleton. Keep the originals outside the project. Reimport the Godot project
+and run the character smoke test to check both skins. Godot extracts textures
+locally. A procedural model remains available if an import fails.
 
 ## Rebuild world packs from sources
 

@@ -1,4 +1,4 @@
-"""Inventory completed world tiles and approved frogs for public Git commits.
+"""Inventory completed world tiles, frogs and woodland models for public Git commits.
 
 Run after tile_world.py --all --register. This updates the inventory and narrow
 ignore exceptions; it neither stages files nor deletes previous local packs.
@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import re
 
-from runtime_assets import ROOT,MAX_FILE,RETRIEVER,asset_path
+from runtime_assets import ROOT,MAX_FILE,RETRIEVER,PAINTED_TURTLE,VIRGINIA_OPOSSUM,asset_path
 from manage_assets import sha256
 
 FROGS={
@@ -51,7 +51,15 @@ def main():
     retriever={'path':RETRIEVER,'license':'CC-BY-4.0','source':'https://skfb.ly/pMwpz',
                'credit':'Realistic Golden Retriever – 3D Dog Model by EllX6',
                'changes':'Reduced mesh and textures, aligned stance and adjusted material. Godot applies the FrogExplorer skeleton and skin weights.'}
-    inventory={'version':1,'description':'Public runtime assets; source licenses apply separately from MIT code. Full originals and build intermediates are excluded.','worlds':worlds,'frogs':frogs,'woodland':[retriever],'excluded_frogs':[{'species':'red_eye_legacy','path':'assets/frogs/red_eye.glb','reason':'Historical Blendkit-derived model; royalty-free terms prohibit publicly extractable model distribution. The original authored replacement is included separately.','source':'https://www.blendkit.com/terms-and-conditions-2026/'}],'files':[files[key] for key in sorted(files)]}
+    woodland=[retriever]
+    for model,slug,changes in [
+        (PAINTED_TURTLE,'painted-turtle','Rescaled and aligned the shell and neck. Godot adds markings, skin weights and an articulated jaw and feet.'),
+        (VIRGINIA_OPOSSUM,'virginia-opossum','Rescaled and recentered the model. Godot shapes the muzzle, adds fur and fits the skeleton, mobile digits and tail.'),
+    ]:
+        add(model)
+        woodland.append({'path':model,'license':'CC0-1.0','source':'https://mint.gg/free-3d-models/'+slug,
+                         'credit':'Mint','changes':changes})
+    inventory={'version':1,'description':'Public runtime assets; source licenses apply separately from MIT code. Full originals and build intermediates are excluded.','worlds':worlds,'frogs':frogs,'woodland':woodland,'excluded_frogs':[{'species':'red_eye_legacy','path':'assets/frogs/red_eye.glb','reason':'Historical Blendkit-derived model; royalty-free terms prohibit publicly extractable model distribution. The original authored replacement is included separately.','source':'https://www.blendkit.com/terms-and-conditions-2026/'}],'files':[files[key] for key in sorted(files)]}
     (ROOT/'config/runtime_assets.lock.json').write_text(json.dumps(inventory,indent=2,ensure_ascii=False)+'\n',encoding='utf-8',newline='\n')
     ignore=ROOT/'.gitignore';text=ignore.read_text(encoding='utf-8')
     rules=['# BEGIN PUBLISHED RUNTIME ASSETS (prepare_runtime_assets.py)',*[f'!/game/assets/frogs/{name}.glb' for name in FROGS],

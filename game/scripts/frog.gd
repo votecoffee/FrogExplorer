@@ -1035,7 +1035,8 @@ func _physics_process(delta):
    climb_entry_direction=Vector2.ZERO
    motion=Vector2(controls.remote_velocity.y,controls.remote_velocity.x)
   elif not frozen:motion=_local_climb_motion(m,aux.x)
-  if animal_avatar and animal_avatar.profile.id==&"Opossum":
+  var opossum: bool = animal_avatar and animal_avatar.profile.id==&"Opossum"
+  if opossum:
    motion=motion.limit_length(.32*size)
    var step := animal_avatar.ground_stride.transfer
    if not step.is_empty():motion*=smoothstep(.77,1.,step.time)
@@ -1053,10 +1054,12 @@ func _physics_process(delta):
    position=previous;climb_angle=old_angle;height=old_height
   _update_climb_pose(facing_basis()*(climb_correction if action_timer<=0 else Basis.IDENTITY),delta)
   velocity=Vector3.ZERO
-  if height<=.17*size and vertical<0:
+  # Give the long tail room to turn sideways as the hind paws step off.
+  var release_height := .219 if opossum else .17
+  if height<=release_height*size and vertical<0:
    var radial:Vector3=facing_basis().y
    var landing := {}
-   if animal_avatar and animal_avatar.profile.id==&"Opossum":
+   if opossum:
     landing=_opossum_landing(tree,radial,size)
     if not landing.is_empty():
      animal_avatar.ground_stride.begin_transfer(animal_avatar.animal,tree,landing.foot,position,facing_basis(),false,_animal_floor)

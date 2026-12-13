@@ -125,7 +125,7 @@ func begin_transfer(animal: Node3D, tree: Dictionary, ground: Vector3, perch: Ve
  var lateral := -facing.x
  var out := Vector3(radial.x,0,radial.z).normalized()
  var surface := WoodlandWorld.bark_point(tree,perch,0.)
- transfer = {"ground":ground,"bark":surface-radial*.029*size,"out":radial,
+ transfer = {"ground":ground,"tree":tree,"bark":surface-radial*.029*size,"out":radial,
   "ascending":ascending,"time":0.}
  for leg in legs:
   var on_ground: Vector3 = ground+(lateral*leg.rest.x+out*leg.rest.z)*size

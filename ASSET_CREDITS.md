@@ -201,8 +201,10 @@ from the [National University of Singapore biology blog](https://blog.nus.edu.sg
 and [Tierchenwelt](https://www.tierchenwelt.de/beuteltiere/618-opossum-beutelratte.html).
 The surface paddle follows [Virginia opossum swimming kinematics](https://academic.oup.com/jmammal/article-abstract/74/2/275/1038958).
 Run `python scripts/make_audio.py --opossum-hiss` to rebuild its synthesized hiss.
-The optional supplied `virginia_opossum.glb` stays local pending source and
-redistribution terms. The bundled procedural opossum is authored in Godot.
+The bundled `virginia_opossum.glb` adapts Mint's
+[Virginia opossum](https://mint.gg/free-3d-models/virginia-opossum)
+([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)).
+FrogExplorer fits the mesh to a jointed spine, paws, jaw and prehensile tail.
 The downy woodpecker's alternating flaps and folded-wing bounds draw on the
 [Cornell Lab's downy woodpecker life history](https://www.allaboutbirds.org/guide/Downy_Woodpecker/lifehistory).
 
@@ -215,6 +217,8 @@ The basking posture and limb emergence from under the rim use the
 [Canadian Herpetological Society's Midland painted turtle photographs](https://canadianherpetology.ca/species/species_page.html?cname=Midland+Painted+Turtle).
 The low shell and rear leg extension also reference
 [Rosemary Harris' basking turtle](https://www.flickr.com/photos/138176055%40N04/52197006800).
+The raised neck, splayed toes and worn seams between the shell plates reference
+the [Minnesota Amphibian & Reptile Survey's painted turtle photographs](https://www.mnherps.com/species/chrysemys_picta).
 The waterline at the shell and the extended neck at the bank reference the
 [swimming turtle in Naturally North Idaho](https://www.naturallynorthidaho.com/2012/12/only-cartoon-turtles-can-remove-their.htm).
 The red marginal markings and eye placement also reference the
@@ -229,8 +233,11 @@ The inside feet hold steady on tight turns following the
 The extended webbing and folded wrists reference
 [Jean-Louis Courteau's underwater photograph](https://doris.ffessm.fr/Especes/Chrysemys-picta-Tortue-peinte-2152)
 and the [Royal Alberta Museum's western painted turtle](https://royalalbertamuseum.ca/blog/western-painted-turtles).
-The optional supplied `painted-turtle.glb` stays local pending source and
-redistribution terms. The bundled procedural turtle is authored in Godot.
+The bundled `painted_turtle.glb` adapts Mint's
+[painted turtle](https://mint.gg/free-3d-models/painted-turtle)
+([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)).
+FrogExplorer aligns the shell and neck, adjusts the markings and rigs the
+head, jaw, tail and all four legs.
 The other starting pond wildlife took its markings and proportions from the
 [Cornell Lab's black-capped chickadee guide](https://www.allaboutbirds.org/guide/black-capped_chickadee),
 the [National Park Service's common green darner profile](https://www.nps.gov/articles/000/common-green-darner.htm),

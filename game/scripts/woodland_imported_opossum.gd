@@ -4,8 +4,6 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const MODEL_PATH := "res://assets/woodland/virginia_opossum.glb"
 const BODY_HEIGHT := .151
-const SCALE := Vector3(-.235,.266,-.370)
-const OFFSET := Vector3(-.032,.16032,.009)
 const SKULL := Vector3(0,.164,-.229)
 const JAW := Vector3(0,.105,-.263)
 # These landmarks are measured on the supplied mesh after it is placed on the ground.
@@ -160,7 +158,7 @@ static func _build_mesh() -> ArrayMesh:
  var source_material := source.mesh.surface_get_material(0) as StandardMaterial3D
  var bounds := source.mesh.get_aabb()
  if (source_material==null or source_material.albedo_texture==null or
-  not bounds.size.is_equal_approx(Vector3(1.1136451,1.2102172,1.897587))):
+  bounds.size.distance_to(Vector3(.261707,.321918,.702107))>.0001):
   instance.free()
   return null
  var arrays := source.mesh.surface_get_arrays(0)
@@ -168,7 +166,7 @@ static func _build_mesh() -> ArrayMesh:
  var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
  var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
  for index in vertices.size():
-  var position := vertices[index]*SCALE+OFFSET
+  var position := vertices[index]
   # Lower the high arched back and taper the nose. Lift only the underside
   # of the fused chin so the independently hinged jaw seats below the palate.
   var t := clampf((-position.z-.263)/.069,0.0,1.0)
@@ -191,14 +189,14 @@ static func _build_mesh() -> ArrayMesh:
    var distal := minf(0.,at.z-wrist)
    at.z -= .84*distal*(1.-smoothstep(.024,.052,at.y))
   vertices[index] = at-Vector3.UP*BODY_HEIGHT
-  var normal := normals[index]/SCALE
+  var normal := normals[index]
   normal.x /= width
   normal.y /= height
   normal.z = (normal.z-cross_slope*normal.x)/depth
   normals[index] = normal.normalized()
   if not tangents.is_empty():
    var address := index*4
-   var tangent := Vector3(tangents[address],tangents[address+1],tangents[address+2])*SCALE
+   var tangent := Vector3(tangents[address],tangents[address+1],tangents[address+2])
    tangent = Vector3(width*tangent.x+cross_slope*tangent.z,height*tangent.y,depth*tangent.z).normalized()
    tangents[address] = tangent.x
    tangents[address+1] = tangent.y

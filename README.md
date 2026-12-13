@@ -231,7 +231,7 @@ The golden retriever uses a bundled textured coat and articulated skeleton.
 After a sustained trot it pants and gradually lowers its tail. After swimming
 it shakes off when you stop on dry ground. During a longer pause it gathers
 its rear paws and sits back on its haunches. It can bark while seated.
-Move to get up.
+Move at any point during the sit to get back up.
 It walks, trots, jumps and paddles at the water's surface.
 Press **A / V** to bark, **Y / F** to sniff, or **B / G** for a play bow.
 Birds take off under their own power with **X / Space**, **1**, **LT** in ride
@@ -244,14 +244,20 @@ acceleration, and wingbeat.
 
 The mallard and Canada goose paddle at the surface. Hold the right stick
 down or **K** to tip forward and dabble, then release to sit upright.
+
+The painted turtle and Virginia opossum use the same [bundled textured
+models](docs/ASSETS.md#rebuild-the-bundled-turtle-and-opossum) in the pond and as playable characters.
+
 The painted turtle crawls on land and rows with all four feet in the pond.
 In a tight turn it holds the inside feet steady. Release movement to glide.
 It slowly looks around when you stop on land. Use the right stick or
 **I / K** to dive and surface. On land, press
 **X / Space** or **A / V** to tuck under the shell and **B / G** to bask.
+While basking, it rests on its shell, stretches its hind legs and looks around.
 Press **Y / F** to reach and snap at food on land or in water.
 The Virginia opossum walks, jumps, climbs trunks and paddles at the surface.
-On a trunk it alternates its grips and braces against the bark when you stop.
+On a trunk it alternates its grips and curls its tail around the side.
+When you stop, it braces all four paws against the bark.
 On the ground it sniffs and pauses to listen.
 Press **A / V** to gape and hiss, **Y / F** to forage, or **B / G** to play
 dead on land. It curls onto one side and slowly uncurls. Move to get up early.

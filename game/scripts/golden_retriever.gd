@@ -52,6 +52,7 @@ var last_yaw := NAN
 var idle_seconds := 0.0
 var sit_blend := 0.0
 var rising := false
+var rise_from := 1.0
 var wet := false
 var shake_remaining := 0.0
 var exertion := 0.0
@@ -264,16 +265,21 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   shake_remaining = SHAKE_DURATION
  shake_remaining = maxf(0.0,shake_remaining-delta) if settled else 0.0
  var sitting := idle_seconds>5.5
- if not sitting and not rising and sit_blend>.90:
-  # Remember where each pad bore weight before the first forward step.
-  for leg in legs:leg.seated_pad = leg.paw.global_position
+ if not sitting and not rising and sit_blend>0. and not swimming:
+  # Changing direction mid-sit can catch a hind foot in the air. Start
+  # the return from the actual pads, including the unfinished step.
+  rise_from = sit_blend
+  for leg in legs:
+   leg.seated_pad = leg.paw.global_position
+   leg.lifted = not leg.stance
   rising = true
- sit_blend = move_toward(sit_blend,float(sitting),delta*(1.27 if sitting else 2.19))
+ var rise_rate := 2.19*clampf(rise_from/.74,.12,1.) if rising else 2.19
+ sit_blend = move_toward(sit_blend,float(sitting),delta*(1.27 if sitting else rise_rate))
  if sit_blend<=0. or swimming:rising=false
  var sit := smoothstep(.04,.98,sit_blend)
  var brace := sin(sit*PI)
  # Lead with the muzzle and shoulders, then extend the hips.
- var lean := sin(PI*smoothstep(.22,1.,sit_blend)) if rising else 0.
+ var lean := rise_from*sin(PI*smoothstep(.22,1.,sit_blend/rise_from)) if rising else 0.
  trot_blend = move_toward(trot_blend,smoothstep(.43,.86,horizontal.length()),delta*3.0)
  var cycle_length := lerpf(.39,.57,trot_blend)
  if not swimming:
@@ -336,7 +342,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   # Center the muzzle between the forepaws. The source dog was looking
   # over its shoulder, which otherwise tilts the eyes when the chest rises.
   head.rotation.y += .30*attend-.144*sit
-  head.rotation.x -= .086*sit
+  head.rotation.x -= .125*sit
   neck.position.z -= .018*call
   head.rotation.z += .14*attend
   # Stabilize the gaze on slopes while leaving the nose free to follow a scent.
@@ -466,7 +472,7 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
   # Gather the back feet individually before the hocks reach the floor.
   var start := .015 if leg.side<0.0 else .355
   if not rising:gather = smoothstep(start,start+.51,sit_blend)
-  target.z = lerpf(target.z,-.063+.025*float(leg.side),gather)
+  target.z = lerpf(target.z,-.044+.018*float(leg.side),gather)
   target.y += .039*pow(sin(gather*PI),2.)
   target.x += float(leg.side)*.029*gather
   flex += 4.0*smoothstep(start+.14,.96,sit_blend)
@@ -491,11 +497,13 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
   # the leading forepaw has reached forward and can support the chest.
   var first: bool = (leg.side>0.)!=leg.rear
   var begin := (.15 if first else .54)+(.07 if leg.rear else 0.)
-  var progress := clampf((1.-sit_blend-begin)/.38,0.,1.)
+  var elapsed := 1.-sit_blend/rise_from
+  var progress := clampf((elapsed-begin)/.38,0.,1.)
+  if leg.lifted:progress = minf(elapsed/.58,1.)
   if progress<1.:
    var reach := smoothstep(0.,1.,progress)
    target = to_local(leg.seated_pad).lerp(target,reach)
-   target.y += (.044 if leg.rear else .051)*pow(sin(progress*PI),2.)
+   target.y += (.044 if leg.rear else .051)*pow(sin(progress*PI),2.)*rise_from
    pitch *= reach
    stance = progress<=0.
    grip = float(stance)
@@ -555,7 +563,23 @@ func _pose_tail(wag: float, pitch: float, turn: float, sit := 0.0) -> void:
  carriage = lerpf(carriage,-.397,sit)
  tail.rotation = Vector3(carriage+pitch+.022*cos(beat),sin(beat)*wag+turn+.39*sit,0)
  tail_middle.rotation = Vector3(.93+.392*sit-.34*pitch,sin(beat-.78)*wag*.45+.21*sit,0)
- tail_tip.rotation = Vector3(.46+.71*sit-.24*pitch,sin(beat-1.42)*wag*.36+.15*sit,0)
+ tail_tip.rotation = Vector3(.46+.86*sit-.24*pitch,sin(beat-1.42)*wag*.36+.15*sit,0)
+ # Ease the plume onto the same slope as the pads. Once loaded, the
+ # feathering stays down through the lift of the chest during a bark.
+ var rest := smoothstep(.72,.99,sit)
+ if rest>0.:
+  _rest_plume(tail,tail_middle,.065,rest)
+  _rest_plume(tail_middle,tail_tip,.058,rest)
+
+func _rest_plume(joint: Node3D, child: Node3D, height: float, weight: float) -> void:
+ var start := to_local(joint.global_position)
+ var segment := to_local(child.global_position)-start
+ var drop := clampf(height-start.y,-.92*segment.length(),.92*segment.length())
+ var level := segment.slide(Vector3.UP).normalized()*sqrt(segment.length_squared()-drop*drop)
+ var target := level+Vector3.UP*drop
+ var correction := Quaternion(segment.normalized(),target.normalized())
+ var parent := (global_basis.inverse()*joint.get_parent_node_3d().global_basis).orthonormalized()
+ joint.basis = parent.inverse()*Basis(Quaternion.IDENTITY.slerp(correction,weight))*parent*joint.basis
 
 func _sync_control_bones() -> void:
  for index in controls.size():
