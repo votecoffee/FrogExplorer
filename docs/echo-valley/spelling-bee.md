@@ -10,13 +10,13 @@ The results show how many words were attempted and spelled without letter hints.
 
 Up to two words in the next adaptive round can revisit spelling patterns from **Review my words**. The bee picks a new example when the pattern belongs to the current level and a suitable word is available. Each round still covers all eight skills at that level. Use **Review my words** to retry the original spellings.
 
-**Resume round** restores an unfinished adaptive round when you return to the game or switch back to the same player slot. The game saves the word order, submitted results, and whether you used the current hint. Unsubmitted letters are kept for a pause during the same session. Starting a new round replaces the saved round. Finish the round to apply its score, review changes, and next difficulty.
+**Resume round** restores an unfinished adaptive round when you return to the game or switch back to the same player slot. The game saves the word order, submitted results, and whether you used the current hint. Unsubmitted letters are kept for a pause during the same session. Starting a new full round replaces the saved round. Finish the round to apply its score, review changes, and next difficulty.
 
 After a regular round, **Practice pattern** can offer four different examples of a pattern you missed or spelled with help. The suggestion uses words you attempted and draws from the original skill. You can take the short practice round or go straight to **Next round** at your saved adaptive level.
 
 **Practice comparison** appears when a miss matches a known spelling pair with a comparison in the library. For example, typing *teachers’* for *teacher’s* can bring up two new examples for one owner and two for several owners. The results then explain how to tell the patterns apart.
 
-After a four-word or sentence practice round, choose **Continue adaptive** to go to your saved level. If you opened sentence practice with an adaptive round in progress, **Resume adaptive** takes you back to the word you were on.
+After a review, four-word practice, or sentence practice round, **Continue adaptive** takes you to your saved level. If you already paused an adaptive round, choose **Resume adaptive** to return to the same word. When you return during the same session, your unfinished spelling stays in the input field.
 
 ## Choose a starting point
 

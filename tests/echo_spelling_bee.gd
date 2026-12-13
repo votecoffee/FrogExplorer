@@ -677,6 +677,56 @@ func verify_adaptive_resume(panel: Control, path: String) -> void:
  finished.load_from(path)
  check(finished.spelling_bee_round.is_empty(), "Starting a fixed round replaces the saved adaptive round")
 
+func verify_adaptive_review_detour(panel: Control, path: String) -> void:
+ var journal := Journal.new()
+ journal.load_from(path)
+ journal.bee_bank.restore_review(["research"], Journal.Bee.SETS)
+ journal.bee_bank.followups.wipe = {"step":0,"due":1}
+ panel.journal = journal
+ panel.open_station("spelling_bee")
+ var bee = panel.spelling_bee
+ click(panel, "Start round · Long vowels and final e")
+ bee._answer("priorwrongxyz")
+ click(panel, "Reveal shuffled letters")
+ var pending_word: String = bee.items[1][0]
+ var hint: String = bee.letter_hint
+ panel.dictation_input.entry.text = "unsubmittedxyz"
+ bee.pause_round()
+ var checkpoint: Dictionary = journal.spelling_bee_round.duplicate(true)
+ click(panel, "Review my words")
+ check(bee.set_id == bee.REVIEW and journal.spelling_bee_round == checkpoint, "A retry leaves the paused adaptive checkpoint intact")
+ bee.pause_round()
+ check(find_button(panel, "Resume round · My review words") != null and find_button(panel, "Resume adaptive") != null,
+  "The round menu offers both the paused retry and the paused adaptive round")
+ click(panel, "Resume round · My review words")
+ bee._answer("research")
+ var return_to_adaptive := find_button(panel, "Resume adaptive · Long vowels and final e")
+ check(return_to_adaptive != null and return_to_adaptive.has_focus(), "Retry results focus the direct return to adaptive practice")
+ click(panel, "Resume adaptive · Long vowels and final e")
+ check(bee.adaptive_round and bee.items[1][0] == pending_word and bee.answers.size() == 1 and
+  bee.answers[0].entered == "priorwrongxyz" and bee.letter_hint == hint and panel.dictation_input.entry.text == "unsubmittedxyz",
+  "The same session restores the current word, hint, earlier answer, and draft")
+ bee.pause_round()
+ click(panel, "Review due words")
+ check(bee.set_id == bee.FOLLOWUP and journal.spelling_bee_round == checkpoint, "A due review also leaves the checkpoint intact")
+ bee._answer("wipe")
+ check(find_button(panel, "Resume adaptive · Long vowels and final e") != null, "Due review results also offer a direct return")
+ var saved_text := FileAccess.get_file_as_string(path)
+ var reopened := Journal.new()
+ reopened.load_from(path)
+ check(reopened.spelling_bee_round == checkpoint and reopened.bee_bank.followups.wipe.step == 1 and
+  not saved_text.contains("priorwrongxyz") and not saved_text.contains("unsubmittedxyz"),
+  "Disk retains adaptive progress and the changed due schedule without retaining typed text")
+ panel.journal = Journal.new()
+ panel.open_station("spelling_bee")
+ check(find_button(panel, "Resume adaptive") == null and find_button(panel, "Resume round") == null,
+  "A different player cannot see the detour's paused adaptive round")
+ panel.journal = reopened
+ panel.open_station("spelling_bee")
+ click(panel, "Resume round · Long vowels and final e")
+ check(bee.items[1][0] == pending_word and not bee.letter_hint.is_empty() and panel.dictation_input.entry.text.is_empty(),
+  "Reopening after review restores the saved prompt and hint")
+
 func verify_suggested_pattern(panel: Control, path: String) -> void:
  var journal := Journal.new()
  journal.load_from(path)
@@ -1040,6 +1090,11 @@ func run() -> void:
   quit(2)
   return
  verify_adaptive_resume(panel, resume_path)
+ var detour_path := path + "-adaptive-detour.json"
+ if FileAccess.file_exists(detour_path):
+  quit(2)
+  return
+ verify_adaptive_review_detour(panel, detour_path)
  var suggestion_path := path + "-suggestion.json"
  if FileAccess.file_exists(suggestion_path):
   quit(2)

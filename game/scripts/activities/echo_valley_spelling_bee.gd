@@ -59,12 +59,16 @@ var pattern_level := ""
 var active_contrast := {}
 var sentences := Sentences.new()
 var adaptive_round := false
+var paused_adaptive := {}
 
 func _bank() -> Bank:
  return panel.journal.bee_bank
 
 func _in_review() -> bool:
  return set_id == REVIEW or set_id == FOLLOWUP
+
+func _side_practice(id: String) -> bool:
+ return id in [REVIEW, FOLLOWUP, RELATED, PATTERN]
 
 func _title(id: String) -> String:
  if id == REVIEW:
@@ -92,13 +96,18 @@ func show_menu() -> void:
   active_contrast = {}
   sentences = Sentences.new()
   adaptive_round = false
+  paused_adaptive.clear()
   _restore_adaptive_round()
  panel._begin_screen("spelling_bee", "", true)
  panel._label(panel.body, "Finish a round to adjust the next level, or choose a skill to practice.", 21)
  panel._label(panel.body, "Up to %d words. Type or use the controller alphabet. Review spellings at the end." % ROUND_SIZE)
- var level := _adaptive_level()
- var play := "Start round" if level.is_empty() else "Start round · " + _title(level)
- var first: Button = panel._button(panel.body, play, _start_auto)
+ var first: Button
+ if not adaptive_round and not panel.journal.spelling_bee_round.is_empty():
+  first = add_adaptive_return()
+ else:
+  var level := _adaptive_level()
+  var play := "Start round" if level.is_empty() else "Start round · " + _title(level)
+  first = panel._button(panel.body, play, _start_auto)
  if not items.is_empty() and answers.size() < items.size():
   first = panel._button(panel.body, "Resume round · " + _title(set_id), _show_word)
  panel._button(panel.body, "Choose a level or skill", show_levels)
@@ -143,21 +152,23 @@ func _start_auto() -> void:
  else:
   _start(level, [], true)
 
-func add_adaptive_return() -> void:
+func add_adaptive_return() -> Button:
  var saved: Dictionary = panel.journal.spelling_bee_round
  if not saved.is_empty():
-  panel._button(panel.body, "Resume adaptive · " + _title(saved.level), _continue_adaptive)
-  return
+  return panel._button(panel.body, "Resume adaptive · " + _title(saved.level), _continue_adaptive)
  var level := _adaptive_level()
- if not level.is_empty():
-  var label := "Start adaptive · " if panel.journal.spelling_bee_level.is_empty() else "Continue adaptive · "
-  panel._button(panel.body, label + _title(level), _continue_adaptive)
+ if level.is_empty():
+  return null
+ var label := "Start adaptive · " if panel.journal.spelling_bee_level.is_empty() else "Continue adaptive · "
+ return panel._button(panel.body, label + _title(level), _continue_adaptive)
 
 func _continue_adaptive() -> void:
  var saved: Dictionary = panel.journal.spelling_bee_round
  if saved.is_empty():
   _start_auto()
   return
+ if player_journal != panel.journal:
+  paused_adaptive.clear()
  if player_journal != panel.journal or not adaptive_round or set_id != saved.level \
    or items.size() != ROUND_SIZE or answers.size() != saved.marks.size():
   player_journal = panel.journal
@@ -304,10 +315,11 @@ func _start(id: String, practice_rows: Array = [], adaptive := false) -> void:
   items = practice_rows
  elif id == REVIEW or id == FOLLOWUP:
   var targets := _bank().review if id == REVIEW else _bank().due_words(panel._now())
-  items = _bank().review_round(SETS, targets)
-  if items.is_empty():
+  var review_items := _bank().review_round(SETS, targets)
+  if review_items.is_empty():
    show_menu()
    return
+  items = review_items
  elif SETS.has(id):
   var pool: Array = SETS[id].items.duplicate()
   pool.shuffle()
@@ -319,6 +331,8 @@ func _start(id: String, practice_rows: Array = [], adaptive := false) -> void:
    return
   if adaptive:
    items = _bank().focus_adaptive_round(items)
+ if not _side_practice(id):
+  paused_adaptive.clear()
  set_id = id
  adaptive_round = adaptive
  answers.clear()
@@ -329,6 +343,10 @@ func _start(id: String, practice_rows: Array = [], adaptive := false) -> void:
 
 func pause_round() -> void:
  draft = panel.dictation_input.entry.text
+ if adaptive_round:
+  # The checkpoint omits typed text. Keep it only in this play session.
+  paused_adaptive = {"round":panel.journal.spelling_bee_round, "answers":answers.duplicate(true),
+   "draft":draft, "hint":letter_hint}
  show_menu()
 
 func _restore_adaptive_round() -> void:
@@ -341,6 +359,12 @@ func _restore_adaptive_round() -> void:
  sentence_shown = true
  for word: String in saved.words:
   items.append(_bank().prompts[word])
+ if paused_adaptive.get("round") == saved:
+  answers.assign(paused_adaptive.answers)
+  draft = paused_adaptive.draft
+  letter_hint = paused_adaptive.hint
+  paused_adaptive.clear()
+  return
  for mark: Dictionary in saved.marks:
   var answer := mark.duplicate()
   answer.word = items[answers.size()][0]
@@ -350,6 +374,8 @@ func _restore_adaptive_round() -> void:
  letter_hint = "   ".join(Families.shuffled_letters(current_word)) if saved.hinted else ""
 
 func _checkpoint_adaptive_round() -> bool:
+ if _side_practice(set_id):
+  return false
  var saved := {}
  if adaptive_round:
   var words := items.map(func(row: Array) -> String: return row[0])
@@ -488,6 +514,7 @@ func _finish() -> void:
   adjustment = Bank.adaptive_result(set_id, answers)
   panel.journal.spelling_bee_level = adjustment.level
   panel.journal.spelling_bee_round.clear()
+  paused_adaptive.clear()
  panel._begin_screen("bee_results", "Spelling Bee  /  Results")
  panel.back_button.text = "Spelling Bee"
  panel._label(panel.body, "%s · %d of %d correct" % [_title(set_id), score, items.size()], 28, panel.GOLD)
@@ -495,9 +522,10 @@ func _finish() -> void:
  var pattern_row: HBoxContainer
  if adaptive_round:
   next_round = _adaptive_result_controls(adjustment)
- elif set_id == PATTERN:
-  add_adaptive_return()
-  pattern_row = panel._row(panel.body)
+ elif _side_practice(set_id):
+  next_round = add_adaptive_return()
+  if set_id == PATTERN:
+   pattern_row = panel._row(panel.body)
  var practice_position: int = panel.body.get_child_count()
  if _in_review():
   var remaining := _bank().review.size()
@@ -602,6 +630,8 @@ func _finish() -> void:
   var retry := _review_button()
   if _in_review() or set_id == RELATED:
    retry.grab_focus()
+ if (_in_review() or set_id == RELATED) and next_round != null and not panel.journal.spelling_bee_round.is_empty():
+  next_round.grab_focus()
  _followup_choice()
  if _in_review():
   var visible := reviewed_words.duplicate()
