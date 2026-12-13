@@ -107,6 +107,60 @@ Woodland Marsh, Maple Swamp, and Sphagnum Bog use the wetland generator’s
 basin and bog outline checks. Give each NPC room for its full patrol in
 suitable cover.
 
+## Marl fen and cedar swamp design
+
+Reserve the hollow west of Maple Swamp as the first site to lay out. The
+candidate fits inside the current Woodland without moving a trail or
+cutting into the mapped wetland basins.
+
+### Candidate site
+
+Coordinates are Woodland-local `(x, z)` in metres. The outer reservation
+runs from `(-4, -40)` to `(3, -19)`. Leave the surrounding hardwoods as
+a visual buffer, especially across the low ground east of the site
+toward Maple Swamp and Sphagnum Bog.
+
+| Part of the site | Approximate location | Terrain and water |
+| --- | --- | --- |
+| Mineral seep | Western shoulder near `(-2, -33)` | Expose a short band of light limestone and gravel where water emerges below the wooded slope. Let it spread into shallow threads on lower ground. |
+| Northern white cedar swamp | North end, roughly `z = -37` to `-30` | Put low cedar branches and flared roots over small dark hollows. Keep the roots on raised mounds and leave narrow gaps between trees where shallow water can be seen at frog height. |
+| Open marl fen | Lower hollow around `(2, -25)` | Keep a low, mostly open floor with pale chalky patches, short sedge clumps, thin clear water, and occasional drier hummocks. Let the seep continue south through a shallow swale. |
+| Dry approach and overlook | Screened approach from the south, with the overlook near `(4, -20)` | Use the east shoulder through about `(9, -18)`, then turn toward the overlook above the seep. The existing grade reaches about 33% on the surveyed approach. Give the downhill stretch a gentler contour and set the overlook above the finished waterline. |
+
+The Windows Godot survey at `941563f` sampled the reservation at one-metre
+spacing. All 176 positions were dry and resolved to the hardwood forest
+fallback. The sampled ground ranged from −1.63 to 3.98 m, and the nearest
+main trail sample was 18.78 m away. The open-fen floor candidate
+(`x = -1` to `3`, `z = -30` to `-21`) ranged from −1.63 to 0.14 m.
+Keep a dry divide between this seep and the bog and maple swamp. The
+water-level query currently reports the hollow dry even where its
+ground is below zero, which lets the wetland use its own grades.
+The 19 m approach was dry at all 78 samples taken no more than 25 cm apart.
+
+### First encounters
+
+| Setting | Planting and encounters |
+| --- | --- |
+| Sunlit seep and marl | Use low drifts of Crawe's sedge (*Carex crawei*) and scattered Kalm's lobelia (*Lobelia kalmii*). Leave exposed marl between drifts. Put a small white lady's slipper (*Cypripedium candidum*) on a sunlit hummock as an occasional flowering encounter. [Marl seep community](https://data.usgs.gov/usnvc-explorer/unitDetails/689410) · [Bergen Swamp field notes](https://www.wnyprism.org/field-notes-2023-bergen-swamp/) |
+| Open damp margin | Reuse white turtlehead at the edge of the seep. Give Baltimore checkerspot caterpillars actual host leaves and keep adult nectar stops in the sunny opening. [Baltimore checkerspot host plants](https://dnr.maryland.gov/wildlife/pages/plants_wildlife/rte/rteanimalfacts.aspx?AID=Baltimore+Checkerspot) |
+| Cedar hummocks and shallow pools | Reuse the northern white cedar tree and bark assets. Give a northern waterthrush (*Parkesia noveboracensis*) a low circuit past exposed roots and damp pool edges. Keep its singing perch low and register the bird as a Field Guide encounter. [New York northern white cedar swamp](https://web.cortland.edu/cirmoc/wetlands/NYNHPPC.pdf#page=23) · [Cornell Lab waterthrush habitat](https://www.allaboutbirds.org/guide/Northern_Waterthrush/lifehistory) |
+
+### Build and check the terrain first
+
+1. Shape the seep, open marl floor, and cedar hummocks using one terrain
+   sampler for the visible mesh and collision. Increase tile resolution
+   only where needed to resolve those features at frog height.
+2. Use a local water surface and matching `WoodlandWorld.water_level_at`
+   query. Share the new terrain outline with the habitat registry through
+   `register_region`. Give the open fen and cedar swamp separate regions
+   so plant beds, wildlife movement, map labels, and ambience can use the
+   same boundaries.
+3. Test the downhill walk and return, dry overlook, the dry divide with
+   the bog and existing swamp, and collision around the seep. Confirm the
+   existing wetland route still works. Then add the plantings and verify
+   that the host-plant stops and bird patrol remain inside their habitats
+   and appear in the Field Guide.
+
 ## Designate an area
 
 Add a region with a unique `id`, a `type` such as `swamp`,

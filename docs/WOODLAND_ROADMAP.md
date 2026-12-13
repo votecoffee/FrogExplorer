@@ -134,6 +134,9 @@
 - [ ] Use the marl fens and cedar swamps of [Bergen Swamp](https://www.wnyprism.org/field-notes-2023-bergen-swamp/)
   as references for an orchid habitat. Place showy lady's slipper on rich
   fen margins and ram's-head lady's slipper on cool, shaded cedar ground.
+- [x] Survey a candidate fen and cedar-swamp reservation and lay out the
+  seep, plant zones, and dry approach in the
+  [marl fen and cedar swamp design](WOODLAND_HABITATS.md#marl-fen-and-cedar-swamp-design).
 - [ ] Add more native trilliums to the spring woodland and place harebell on
   exposed gorge ledges.
 - [ ] Confirm the hollow trunk's source and license before including it in
