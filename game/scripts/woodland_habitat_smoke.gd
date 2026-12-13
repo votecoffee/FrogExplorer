@@ -204,9 +204,9 @@ func _woodland() -> void:
  _check(flower_stops.size()==2 and pink.has(flower_stops[0]) and orange.has(flower_stops[1])
   and monarch.node.get_meta("habitat_id")==&"pond_meadow" and visited_flowers.size()==2 and in_flight,
   "The meadow monarch flies between and settles on actual common milkweed and butterfly weed flower heads")
- _check(creek_striders.size()==2 and creek_surface_ok and creek_movement.size()==creek_striders.size()
+ _check(creek_striders.size()==3 and creek_surface_ok and creek_movement.size()==creek_striders.size()
   and absf(creek_starts[0].y-creek_starts[1].y)>.25,
-  "Two striders patrol at the local surface of separate creek reaches at different elevations")
+  "Three striders patrol at the local surface of separate creek reaches at different elevations")
  _check(squirrel_forages, "The shoreline squirrel can still reach its acorn")
  _bumblebee_forage(map)
  _coastal_waterfowl(map)
@@ -885,6 +885,73 @@ func _bumblebee_forage(map: WoodlandWorld) -> void:
   _check(all_on_mint and in_meadow and visited.size()==stops.size() and in_flight,
    "%s flies and settles on its Virginia mountain mint flower heads (%d/%d visited)" % [bee.name,visited.size(),stops.size()])
 
+func _habitat_population(map: WoodlandWorld) -> void:
+ const Population = WoodlandWorld.HabitatPopulation
+ var population := map.habitat_population
+ var zones := {}
+ var plant_count := 0
+ var suitable := true
+ var layers := {}
+ for bed in population.plant_beds:
+  zones[bed.region] = true
+  layers[bed.medium] = true
+  for pose: Transform3D in bed.plants:
+   plant_count += 1
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var terrain := population.contact(point,bed.region,bed.medium,bed.band)
+   suitable = suitable and terrain.origin!=Vector3.INF
+   if Plants.SUBMERGED_HEIGHTS.has(bed.species):
+    var surface: float = map.wildlife_habitats.water_at.call(point)
+    suitable = suitable and pose.origin.y+pose.basis.y.y*float(Plants.SUBMERGED_HEIGHTS[bed.species])<surface
+   if bed.medium!=Population.Medium.WATER:
+    suitable = suitable and population.trail_distance.call(point)>=.85 and Landforms.trail_cover(point)<=.45
+ _check(suitable and plant_count>=240 and zones.size()==10 and layers.size()==3,
+  "Habitat plantings cover ten regions and stay within measured dry, damp-bank, and submerged bands (%d plants, %d regions)"
+  % [plant_count,zones.size()])
+ _check(not zones.has(&"ontario_quiet_shore") and not zones.has(&"lake_ontario_shore"),
+  "The plover's open feeding strand and exposed lake stay clear of added planting beds")
+ for key in [&"bay_strider_west",&"bay_strider_south",&"creek_strider_pool",&"bay_muskrat",
+             &"backshore_rabbit",&"dune_ant_west",&"dune_ant_east",&"wood-duck",
+             &"north-american-beaver",&"american-mink",&"northern-pike",&"green-grasshopper",&"wild-coyote"]:
+  var site: Dictionary = population.animal_sites.get(key,{})
+  _check(not site.is_empty() and (site.radius==0.0 or population._patrol_fits(
+   site.center,site.radius,site.region,site.medium,site.band)),
+   str(key)+" has a native habitat with enough room for its selected patrol")
+ for id in [&"wood-duck",&"north-american-beaver",&"american-mink",&"northern-pike",&"green-grasshopper",&"wild-coyote"]:
+  var scene = population.optional_actors.get(id)
+  var available := ResourceLoader.exists(Population.Models.DIRECTORY+str(id)+".glb","PackedScene")
+  _check(is_instance_valid(scene)==available,str(id)+" appears only when the reviewed model is installed")
+  if not available or not is_instance_valid(scene):continue
+  var site: Dictionary = population.animal_sites[id]
+  var registered: Dictionary = scene.field_subject()
+  var ignores_outside: Dictionary = scene._support(scene.global_position+Vector3(200.0,0,200.0))
+  var stays_inside := not registered.is_empty() and ignores_outside.is_empty()
+  for step in 165:
+   scene._physics_process(.12)
+   var node: Node3D = registered.node
+   var local := map.to_local(node.global_position)
+   var point := Vector2(local.x,local.z)
+   stays_inside = stays_inside and node.is_visible_in_tree() and map.wildlife_habitats.region_at(point)==site.region
+   if site.medium==Population.Medium.WATER:
+    var depth := map.water_depth_at(node.global_position)
+    stays_inside = stays_inside and (absf(depth)<.05 if id==&"wood-duck" else depth>.09)
+   else:
+    stays_inside = stays_inside and not is_finite(map.water_level_at(node.global_position.x,node.global_position.z))
+  _check(stays_inside and map.field_guide.has_subject(registered.name),
+   str(id)+" follows its physical habitat at runtime and is visible in the Field Guide")
+ var added_land := {}
+ var sheltered := {}
+ for entry in map.field_guide.animals:
+  var node: Node3D = entry.node
+  var region: StringName = node.get_meta("habitat_id",&"")
+  if not node.is_visible_in_tree():continue
+  if region in [&"ontario_backshore_meadow",&"ontario_dune_woodland"]:
+   added_land[entry.name] = true
+  if region==&"ontario_barrier_bay":
+   sheltered[entry.name] = true
+ _check(added_land.has_all(["Eastern cottontail","Ant"]) and sheltered.has_all(["Water strider","Muskrat"]),
+  "Dry meadow and dune animals and sheltered-water visitors spawn without optional downloads")
+
 func _regional_roster(map: WoodlandWorld) -> void:
  var frog := map.wildlife.get_node("FrogCalls") as AudioStreamPlayer3D
  var cricket := map.wildlife.get_node("Crickets") as AudioStreamPlayer3D
@@ -1023,6 +1090,7 @@ func _run() -> void:
  game = load("res://main.tscn").instantiate()
  root.add_child(game)
  await process_frame
+ _habitat_population(game.woodland)
  _regional_roster(game.woodland)
  _scavenger(game.woodland)
  _woodland()

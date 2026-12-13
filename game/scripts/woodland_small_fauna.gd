@@ -30,6 +30,7 @@ var moths: Array[Dictionary] = []
 var butterflies: Array[Dictionary] = []
 var bumblebees: Array[Dictionary] = []
 var seconds := 0.0
+var habitat_sites := {}
 
 func _ready() -> void:
  var cricket := Sprites.sheet(Sprites.CRICKET)
@@ -45,6 +46,8 @@ func _ready() -> void:
   water_bugs.append(_critter("WaterBug",water_bugs.size(),home,swimmer,.147))
  var ant := Sprites.sheet(Sprites.ANT)
  var trails := [Vector2(-1.06,3.92),Vector2(22.81,-9.84)]
+ for key in [&"dune_ant_west",&"dune_ant_east"]:
+  if habitat_sites.has(key):trails.append(habitat_sites[key].center)
  for trail in trails:
   for index in 7:
    var actor := _critter("Ant",ants.size(),trail,ant,.061)
