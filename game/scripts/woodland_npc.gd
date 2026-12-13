@@ -5,7 +5,7 @@ const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const Feeding := preload("res://scripts/woodland_feeding.gd")
 const Caribou := preload("res://animals/caribou_rig.tscn")
 const OrbWeb := preload("res://scripts/woodland_orb_web.gd")
-const WaterfowlCalls := preload("res://scripts/woodland_waterfowl_calls.gd")
+const BirdCalls := preload("res://scripts/woodland_bird_calls.gd")
 const HoppingBirdCalls := preload("res://scripts/woodland_hopping_bird_calls.gd")
 const InsectSounds := preload("res://scripts/woodland_insect_sounds.gd")
 const MammalCalls := preload("res://scripts/woodland_mammal_calls.gd")
@@ -58,7 +58,7 @@ var landing_height := 0.0
 var landing_activity: StringName = &""
 var stroke_phase := 0.0
 var peck_voice: AudioStreamPlayer3D
-var waterfowl_voice: WaterfowlCalls
+var bird_voice: BirdCalls
 var hopping_bird_voice: HoppingBirdCalls
 var insect_voice: InsectSounds
 var mammal_voice: MammalCalls
@@ -100,11 +100,14 @@ func _ready() -> void:
  notice_range = clampf(float(profile.span)*1.65,.24,3.15)
  radius = float(profile.radius) if roam_radius<0.0 else roam_radius
  random.seed = hash([species,variation,global_position])
- if WaterfowlCalls.CALLS.has(species):
-  waterfowl_voice = WaterfowlCalls.new()
-  waterfowl_voice.name = "WaterfowlCall"
-  waterfowl_voice.configure(species,random.seed)
-  body.add_child(waterfowl_voice)
+ if BirdCalls.CALLS.has(species):
+  bird_voice = BirdCalls.new()
+  bird_voice.name = "BirdCall"
+  bird_voice.configure(species,random.seed)
+  if bird_voice.profile.has("neck"):
+   coat.set_shader_parameter(&"call_neck",bird_voice.profile.neck)
+   coat.set_shader_parameter(&"call_pitch",bird_voice.head_angle)
+  body.add_child(bird_voice)
  if HoppingBirdCalls.PROFILES.has(species):
   hopping_bird_voice = HoppingBirdCalls.new()
   hopping_bird_voice.name = "BirdCall"
@@ -437,10 +440,10 @@ func _pose(delta: float) -> void:
    var paddle := sin(_stroke(delta,10.4 if reaction_time>0.0 else 7.4))
    coat.set_shader_parameter(&"paddle_angles",Vector2(paddle,-paddle)*.63*motion_weight)
    var dip := 0.0 if reaction_time>0.0 else smoothstep(.70,.96,cos(seconds*1.26))*(1.0-motion_weight)
-   var call_lift := 0.0
-   if is_instance_valid(waterfowl_voice):
-    call_lift = waterfowl_voice.advance(delta,reaction_time>0.0,supported and body.is_visible_in_tree())
-   var nod := lerpf(.13*ripple*motion_weight+.36*dip,-.28,call_lift)
+   var nod := .13*ripple*motion_weight+.36*dip
+   if is_instance_valid(bird_voice):
+    var call_lift := bird_voice.advance(delta,reaction_time>0.0,supported and body.is_visible_in_tree())
+    nod = lerpf(nod,bird_voice.head_angle,call_lift)
    Models.pose(visual,nod,.08*sin(seconds*1.75))
   Models.OTTER:
    Models.pose(visual,_stroke(delta,10.0 if reaction_time>0.0 else 7.1),dive)
@@ -448,7 +451,12 @@ func _pose(delta: float) -> void:
    var lift := sin(stride)
    coat.set_shader_parameter(&"left_foot",Vector2(.17*cos(stride),.11*maxf(0.0,lift))*motion_weight)
    coat.set_shader_parameter(&"right_foot",Vector2(-.17*cos(stride),.11*maxf(0.0,-lift))*motion_weight)
-   Models.pose(visual,.18*ripple*(1.0-motion_weight))
+   var nod := .18*ripple*(1.0-motion_weight)
+   if is_instance_valid(bird_voice):
+    var call_lift := bird_voice.advance(delta,reaction_time>0.0,supported and body.is_visible_in_tree(),activity==&"resting")
+    nod = lerpf(nod,bird_voice.head_angle,call_lift)
+    rest = maxf(rest,bird_voice.rest_time_left())
+   Models.pose(visual,nod)
   Models.NIBBLE:
    feeding_focus = move_toward(feeding_focus,0.0 if activity==&"alert" else 1.0,delta*3.5)
    Feeding.animate(feeding,seconds,feeding_focus)
@@ -466,6 +474,9 @@ func _pose(delta: float) -> void:
     var call_lift := hopping_bird_voice.advance(delta,reaction_time>0.0,grounded,supported and body.is_visible_in_tree())
     coat.set_shader_parameter(&"call_lift",call_lift)
     rest = maxf(rest,hopping_bird_voice.contact_time_left())
+   elif is_instance_valid(bird_voice):
+    var call_lift := bird_voice.advance(delta,reaction_time>0.0,body.is_visible_in_tree())
+    coat.set_shader_parameter(&"call_lift",call_lift)
    Models.pose(visual,head)
 
 

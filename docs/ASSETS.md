@@ -696,6 +696,10 @@ Grasshoppers make short rasps with small hind-leg strokes, and katydids give a l
 
 All 19 invertebrate types in the optional NPC roster have illustrated Field Guide entries. Several cards use a named species as a reference for the broader in-game label.
 
+Barn owls and Eastern screech owls call from their perches and fall quiet when disturbed. Sandhill cranes pause their wading to call, and a mute swan dips its head and hisses on a fresh approach. House sparrows have separate contact and alarm calls with a bill movement for each note. [American barn owl](https://www.allaboutbirds.org/guide/barn_owl/sounds) · [Eastern screech owl](https://www.allaboutbirds.org/guide/Eastern_Screech-Owl/sounds) · [Sandhill crane](https://www.allaboutbirds.org/guide/Sandhill_Crane/sounds) · [Mute swan](https://www.allaboutbirds.org/guide/Mute_Swan/sounds) · [House sparrow](https://blog.allaboutbirds.org/guide/House_Sparrow/sounds)
+
+All 63 types in the optional Woodland NPC roster have illustrated Field Guide entries. The Eastern screech owl entry shows both gray and reddish forms. The generic quail entry uses Northern bobwhites as its North American example.
+
 For Field Guide tracking, register `field_subject()` after adding the scene. An empty result means the species or model could not be loaded.
 
 The source and redistribution license for these local downloads are pending identification. Their original files and Godot-generated textures stay outside the public runtime asset inventory.

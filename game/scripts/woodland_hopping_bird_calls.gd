@@ -1,6 +1,6 @@
 extends AudioStreamPlayer3D
 
-const Synthesis := preload("res://scripts/woodland_waterfowl_calls.gd")
+const Synthesis := preload("res://scripts/woodland_bird_calls.gd")
 enum Mode { QUIET, CONTACT, ALARM }
 
 # Each note has a start, duration, and opening, peak and closing frequency in Hz.
@@ -24,6 +24,12 @@ const PROFILES := {
   "alarm":[[0.0,.041,2110,2540,1860],[.092,.042,2210,2580,1930],[.183,.048,2100,2510,1890]],
   "overtones":Vector4(.83,.13,.033,.007),"rasp":.07,"volume":-25.0,"reach":13.0,
   "neck":Vector3(.42,.66,.32),
+ },
+ "house-sparrow": {
+  "contact":[[0.0,.095,2650,3440,2410],[.23,.088,2560,3370,2380]],
+  "alarm":[[0.0,.052,2600,3970,2320],[.09,.047,2700,3910,2390],[.178,.05,2430,3750,2210]],
+  "overtones":Vector4(.67,.20,.07,.02),"rasp":.21,"volume":-25.0,"reach":12.0,
+  "neck":Vector3(.39,.63,.41),
  },
  "red-cardinal": {
   "contact":[[0.0,.23,3080,3520,1920],[.30,.22,3150,3570,1900],[.585,.23,3240,3550,1990]],

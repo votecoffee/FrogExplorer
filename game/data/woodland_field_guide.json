@@ -4953,11 +4953,65 @@
       ]
     },
     "Barn owl": {
+      "scientific_name": "Tyto furcata",
       "content": [
+        {
+          "type": "photo",
+          "file": "barn-owl.jpg",
+          "text": "An American barn owl showing its pale heart-shaped face.",
+          "credit": "Brian Ferguson/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/barn-owl-1",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open fields, marshes and rough grasslands for hunting. Barn owls roost and nest in sheltered cavities, buildings and other structures."
+        },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Look for a pale heart-shaped face, dark eyes and long wings. Barn owls often hunt over open fields in low light."
+          "text": "A pale, heart-shaped face with dark eyes and no ear tufts. The back is tawny and gray, and the underparts are paler."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "American barn owls often give a drawn-out, raspy screech."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · American barn owl sounds",
+          "url": "https://www.allaboutbirds.org/guide/barn_owl/sounds"
+        }
+      ]
+    },
+    "Barn swallow": {
+      "scientific_name": "Hirundo rustica",
+      "content": [
+        {
+          "type": "photo",
+          "file": "barn-swallow.jpg",
+          "text": "A Barn swallow showing its deeply forked tail at Seedskadee National Wildlife Refuge.",
+          "credit": "Tom Koerner/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/barn-swallow-3",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open country, fields and water margins where flying insects are abundant. Barn swallows often build mud nests beneath sheltered ledges and bridges."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A blue back, rusty throat and long, sharply pointed wings. The outer feathers form a deep fork in the tail."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Barn swallow",
+          "url": "https://www.allaboutbirds.org/guide/Barn_Swallow/id"
         }
       ]
     },
@@ -5281,6 +5335,49 @@
         }
       ]
     },
+    "Eastern screech owl": {
+      "scientific_name": "Megascops asio",
+      "content": [
+        {
+          "type": "photo",
+          "file": "eastern-screech-owl.jpg",
+          "text": "A gray Eastern screech owl blending into bark at a tree cavity.",
+          "credit": "Danielle Brigida/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/eastern-screech-owl",
+          "detail": "portrait"
+        },
+        {
+          "type": "photo",
+          "file": "eastern-screech-owl-rufous.jpg",
+          "text": "A reddish Eastern screech owl in a tree cavity.",
+          "credit": "Grayson Smith/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/eastern-screech-owl-5",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Wooded areas with tree cavities, from woodland edges to parks and yards. A cavity or dense foliage can hide a roosting owl by day."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A small owl with yellow eyes, pointed ear tufts and streaked barklike plumage. Both gray and reddish forms occur."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "Listen for a wavering trill or a descending whinny. The whinny can sound like a much larger animal heard from a distance."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Eastern screech owl sounds",
+          "url": "https://www.allaboutbirds.org/guide/Eastern_Screech-Owl/sounds"
+        }
+      ]
+    },
     "Elk": {
       "scientific_name": "Cervus canadensis",
       "content": [
@@ -5558,6 +5655,40 @@
         }
       ]
     },
+    "House sparrow": {
+      "scientific_name": "Passer domesticus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "house-sparrow.jpg",
+          "text": "A male House sparrow showing its gray crown, chestnut sides and dark bib.",
+          "credit": "Mathias Appel",
+          "license": "CC0 1.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:House_Sparrow%28Passer_domesticus%29.jpg",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Settlements, farms and open areas with buildings, shrubs and other sheltered places to nest."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A stocky little bird with a thick bill. The male has a dark bib, gray crown and chestnut behind the eye. The female is plainer brown with a pale eyebrow."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "House sparrows make short, repeated cheeps and harsher notes when agitated."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · House sparrow sounds",
+          "url": "https://blog.allaboutbirds.org/guide/House_Sparrow/sounds"
+        }
+      ]
+    },
     "Jewel beetle": {
       "scientific_name": "Buprestidae",
       "content": [
@@ -5759,19 +5890,33 @@
       "scientific_name": "Cygnus olor",
       "content": [
         {
-          "type": "text",
-          "title": "How to recognize it",
-          "text": "Look for white plumage, an orange bill and a black knob at its base."
+          "type": "photo",
+          "file": "mute-swan.jpg",
+          "text": "A Mute swan showing its orange bill and the black knob above it.",
+          "credit": "Amanda Boyd/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/mute-swan",
+          "detail": "portrait"
         },
         {
           "type": "text",
-          "title": "At the lake",
-          "text": "Watch it paddle at the surface or reach underwater for vegetation."
+          "title": "Habitat",
+          "text": "Ponds, lakes and sheltered waterways with underwater vegetation. Mute swans often reach below the surface to feed."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults are large white birds with an orange bill and black knob at its base. The neck often curves in an S."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "Mute swans are usually quiet but can hiss when disturbed."
         },
         {
           "type": "link",
-          "title": "Cornell Lab of Ornithology",
-          "url": "https://www.allaboutbirds.org/guide/Mute_Swan/id"
+          "title": "Cornell Lab · Mute swan sounds",
+          "url": "https://www.allaboutbirds.org/guide/Mute_Swan/sounds"
         }
       ]
     },
@@ -5947,11 +6092,31 @@
       ]
     },
     "Peregrine falcon": {
+      "scientific_name": "Falco peregrinus",
       "content": [
+        {
+          "type": "photo",
+          "file": "peregrine-falcon.jpg",
+          "text": "An adult male Peregrine falcon on a branch.",
+          "credit": "Roy W. Lowe/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/male-peregrine-falcon",
+          "detail": "portrait"
+        },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Look for peregrines at cliffs, bridges or tall buildings that offer a high perch above open ground or water."
+          "text": "Cliffs, coasts and river valleys with open airspace for hunting. In cities, tall buildings and bridges can serve as nesting sites."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults have slate-colored upperparts, barred underparts and a dark mark down each cheek. Look for long, pointed wings in flight."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Peregrine falcon",
+          "url": "https://www.allaboutbirds.org/guide/Peregrine_Falcon/id"
         }
       ]
     },
@@ -6038,6 +6203,35 @@
           "type": "link",
           "title": "Missouri Department of Conservation · Mantids",
           "url": "https://mdc.mo.gov/discover-nature/field-guide/mantids-mantises"
+        }
+      ]
+    },
+    "Quail": {
+      "scientific_name": "Colinus virginianus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "northern-bobwhite-reference.jpg",
+          "text": "Two Northern bobwhites, a North American example of quail.",
+          "credit": "Steve Maslowski/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/northern-bobwhite-quail-0",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Northern bobwhites use grassy openings, brushy field edges and open woods with enough low cover."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A compact ground bird with mottled brown plumage. In Northern bobwhites, the male has a white throat and eyebrow with a dark border. The female has buff face markings."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Northern bobwhite",
+          "url": "https://www.allaboutbirds.org/guide/Northern_Bobwhite/id"
         }
       ]
     },
@@ -6180,23 +6374,104 @@
         }
       ]
     },
+    "Red-tailed hawk": {
+      "scientific_name": "Buteo jamaicensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "red-tailed-hawk.jpg",
+          "text": "A Red-tailed hawk in flight showing broad wings and a rusty tail.",
+          "credit": "Tom Koerner/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/red-tailed-hawk-1",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open landscapes, woodland edges and fields with tall trees or poles for hunting perches. Red-tailed hawks often soar above open ground."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Broad, rounded wings and a short, wide tail. Many adults have a rusty red tail. Young birds usually have narrower brown bands across the tail."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Red-tailed hawk",
+          "url": "https://www.allaboutbirds.org/guide/Red-tailed_Hawk/id"
+        }
+      ]
+    },
+    "Ruby-throated hummingbird": {
+      "scientific_name": "Archilochus colubris",
+      "content": [
+        {
+          "type": "photo",
+          "file": "ruby-throated-hummingbird.jpg",
+          "text": "A Ruby-throated hummingbird hovering to feed at tubular flowers.",
+          "credit": "Jim Hudgins/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/ruby-throated-hummingbird-13",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Deciduous woodland edges, gardens and meadows with flowering plants. Hummingbirds also catch tiny insects."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A very small bird with a long, narrow bill and a green back. The adult male has a throat patch that can flash ruby red. The female has a pale throat."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Ruby-throated hummingbird",
+          "url": "https://www.allaboutbirds.org/guide/Ruby-throated_Hummingbird/id"
+        }
+      ]
+    },
     "Sandhill crane": {
       "scientific_name": "Antigone canadensis",
       "content": [
         {
-          "type": "text",
-          "title": "How to recognize it",
-          "text": "Look for the red crown above gray plumage, a long neck and slender legs."
+          "type": "photo",
+          "file": "sandhill-crane.jpg",
+          "text": "A close view of the red crown and pale cheek on an adult Sandhill crane.",
+          "credit": "Keenan Adams/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/sandhill-crane-4",
+          "detail": "portrait"
+        },
+        {
+          "type": "photo",
+          "file": "sandhill-cranes-dancing.jpg",
+          "text": "Sandhill cranes displaying together in an open field.",
+          "credit": "Rachel Portwood/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/sandhill-cranes-dancing",
+          "detail": "habitat"
         },
         {
           "type": "text",
-          "title": "Where to look",
-          "text": "Look for these tall birds in shallow marshes, wet meadows and open fields. They walk slowly as they search for food."
+          "title": "Habitat",
+          "text": "Shallow marshes, wet meadows and open fields. Sandhill cranes often roost in shallow water and forage on land."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A tall gray bird with long legs, a long neck and a red crown in adults. In flight, cranes hold their necks nearly straight."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "A ringing, rattling trumpet can carry far. Pairs may call together."
         },
         {
           "type": "link",
-          "title": "Cornell Lab of Ornithology",
-          "url": "https://www.allaboutbirds.org/guide/Sandhill_Crane/id"
+          "title": "Cornell Lab · Sandhill crane sounds",
+          "url": "https://www.allaboutbirds.org/guide/Sandhill_Crane/sounds"
         }
       ]
     },

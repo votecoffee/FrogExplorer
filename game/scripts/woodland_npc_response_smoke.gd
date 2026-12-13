@@ -110,7 +110,7 @@ func _waterfowl(world: Node3D) -> void:
  for index in WATERFOWL.size():
   var label: String = WATERFOWL[index]
   var bird := _fixture(world,label,Vector3(.1+index*.17,0,0))
-  var voice: AudioStreamPlayer3D = bird.waterfowl_voice
+  var voice: AudioStreamPlayer3D = bird.bird_voice
   _check(is_instance_valid(voice),label+" loads its call through the normal NPC scene")
   if not is_instance_valid(voice):
    continue
@@ -198,7 +198,7 @@ func _run() -> void:
  else:
   var duck := _fixture(world,"mallard-duck",Vector3.ZERO)
   if duck.visual==null:
-   _check(duck.waterfowl_voice==null,"a missing mallard model produces no call emitter")
+   _check(duck.bird_voice==null,"a missing mallard model produces no call emitter")
   duck.queue_free()
  print("WOODLAND_NPC_RESPONSE_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

@@ -3,7 +3,7 @@ extends SceneTree
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Calls := preload("res://scripts/woodland_hopping_bird_calls.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
-const CARDS := ["Northern cardinal","Eastern bluebird","Blue jay","Crow","Pileated woodpecker",
+const CARDS := ["Northern cardinal","Eastern bluebird","Blue jay","Crow","House sparrow","Pileated woodpecker",
  "Red-headed woodpecker","American kestrel","Bald eagle"]
 var checks := 0
 var failures := PackedStringArray()
@@ -108,7 +108,7 @@ func _run() -> void:
   _check(is_instance_valid(npc.hopping_bird_voice),source+" has a positional voice")
   if is_instance_valid(npc.hopping_bird_voice):
    _check_behavior(npc)
- _check(signatures.size()==Calls.PROFILES.size()*2,"all eight calls have distinct audio waveforms")
+ _check(signatures.size()==Calls.PROFILES.size()*2,"all hopping-bird calls have distinct audio waveforms")
  for name: String in CARDS:
   var card: Dictionary = guide.get(name,{})
   var photos := 0

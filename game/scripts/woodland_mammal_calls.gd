@@ -1,6 +1,6 @@
 extends AudioStreamPlayer3D
 
-const Synthesis := preload("res://scripts/woodland_waterfowl_calls.gd")
+const Synthesis := preload("res://scripts/woodland_bird_calls.gd")
 
 # Note start, duration, and opening, peak and closing pitch. The four calls
 # are original syntheses. The offsets fit the neck and muzzle of each mesh.
