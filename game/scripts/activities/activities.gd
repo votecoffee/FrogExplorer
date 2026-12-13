@@ -175,7 +175,10 @@ func handle_action(action: String) -> bool:
   if game.rides.active():
    game.hud.toast("Step off your ride before opening Echo Valley.")
    return true
-  _open_echo(EchoOutpost.nearest(game.pilot.global_position))
+  if current.echo_lookout.cup_in_reach(game.pilot.global_position):
+   _celebrate_lookout()
+  else:
+   _open_echo(EchoOutpost.nearest(game.pilot.global_position))
  else:
   start_course()
  return true
@@ -193,15 +196,27 @@ func _check_echo_doorway() -> void:
   return
  # Keep the entrance held until the player backs away, including while menus are open.
  held_doorway = station
- if station.is_empty() or game.pilot.paused or game.pilot.mode != "LAND":
+ if not station.is_empty() and _walking_echo_outpost():
+  _open_echo(station, true)
+
+func _walking_echo_outpost() -> bool:
+ return not (game.pilot.paused or game.pilot.mode != "LAND" or world_practice != null
+  or game.rides.active() or game.travel.busy or game.quitting or editor_open() or game.travel_menu.visible
+  or game.game_menu.visible or game.player_menu.visible or game.character_picker.visible
+  or game.field_guide_popup.visible or game.party.menu.visible)
+
+func _check_lookout_reward() -> void:
+ if echo.journal.lookout_celebrated or not current.echo_lookout.cup_in_reach(game.pilot.global_position):
   return
- if world_practice != null or game.rides.active() or game.travel.busy or game.quitting:
-  return
- if editor_open() or game.travel_menu.visible or game.game_menu.visible or game.player_menu.visible:
-  return
- if game.character_picker.visible or game.field_guide_popup.visible or game.party.menu.visible:
-  return
- _open_echo(station, true)
+ if _walking_echo_outpost():
+  _celebrate_lookout()
+
+func _celebrate_lookout() -> void:
+ current.echo_lookout.play_celebration()
+ if not echo.journal.lookout_celebrated:
+  echo.journal.lookout_celebrated = true
+  if echo.journal.save() != OK:
+   game.hud.toast("Lookout visit could not be saved.")
 
 func _start_world_practice(kind: String, index: int) -> void:
  if not is_instance_valid(current) or current.activity != "echo_valley" or game.travel.busy:
@@ -258,7 +273,7 @@ func _world_practice_finished(total: int, independent: int) -> void:
   game.hud.toast("Practice progress could not be saved.")
   return
  if lit_crystals.size() == echo.Journal.CRYSTALS.size() and lit_crystals.size() > previously_lit.size():
-  game.hud.toast("North footbridge restored")
+  game.hud.toast("North footbridge restored. Your cup is at Lantern Lookout!")
   return
  for crystal: Dictionary in echo.Journal.CRYSTALS:
   if crystal.id in lit_crystals and crystal.id not in previously_lit:
@@ -313,6 +328,7 @@ func _course_label() -> String:
 func _physics_process(delta: float) -> void:
  if is_instance_valid(current) and current.activity == "echo_valley":
   _check_echo_doorway()
+  _check_lookout_reward()
  if world_practice != null:
   if game.rides.active():
    _stop_world_practice()
@@ -385,7 +401,11 @@ func _update_panel() -> void:
   title.text = str(game.travel.place(game.travel.current_id).name)
   var station := EchoOutpost.nearest(game.pilot.global_position)
   stats.text = "Crystal Garden · %d of %d lit" % [lit_crystals.size(), echo.Journal.CRYSTALS.size()]
-  if station.is_empty():
+  if current.echo_lookout.cup_in_reach(game.pilot.global_position):
+   guide.text = "Lantern Lookout Cup · A / F5 plays the fireworks"
+  elif station.is_empty() and current.echo_lookout.trophy.visible and not echo.journal.lookout_celebrated:
+   guide.text = "Cross the north footbridge to your Lantern Lookout Cup"
+  elif station.is_empty():
    guide.text = "A / F5 opens the outpost menu"
   elif EchoOutpost.STATIONS.has(station) and station != held_doorway:
    guide.text = "Approach the %s entrance" % EchoOutpost.station_title(station)

@@ -1,15 +1,19 @@
 extends Node3D
 
+const Celebration = preload("res://scripts/activities/echo_valley_celebration.gd")
 const DECK_HEIGHT := 1.08
 const RAMP_ENTRY := Vector3(0, 0, -9.18)
 const SPAN_NEAR := -12.34
 const SPAN_FAR := -14.96
 const SPAN_CENTER := Vector3(0, DECK_HEIGHT, (SPAN_NEAR + SPAN_FAR) * .5)
 const READING_BENCH := Vector3(0, DECK_HEIGHT, -17.6)
+const CUP_POSITION := Vector3(1.23, DECK_HEIGHT, -15.85)
 
 var span: Node3D
 var missing_span: Node3D
 var span_collision: CollisionShape3D
+var trophy: Node3D
+var celebration: Node3D
 
 func build(world, path: Material) -> void:
  var deck: Material = world.material("echo_bridge_deck", Color("#987451"))
@@ -80,6 +84,7 @@ func build(world, path: Material) -> void:
   world._box(post + Vector3.UP * 1.29, Vector3(.26, .24, .26), lantern, 0, false, self)
   world._box(post + Vector3.UP * 1.44, Vector3(.32, .08, .32), framing, 0, false, self)
  world._label("Lantern Lookout", Vector3(0, DECK_HEIGHT + 1.48, -18.3), .013, self)
+ _build_trophy(world, framing)
 
 func set_restored(restored: bool) -> void:
  if span.visible == restored:
@@ -87,6 +92,94 @@ func set_restored(restored: bool) -> void:
  span.visible = restored
  missing_span.visible = not restored
  span_collision.set_deferred("disabled", not restored)
+ trophy.visible = restored
+ if not restored and is_instance_valid(celebration):
+  celebration.queue_free()
+  celebration = null
+
+func cup_in_reach(point: Vector3) -> bool:
+ return trophy.visible and point.y >= DECK_HEIGHT - .14 and point.distance_squared_to(CUP_POSITION) < 2.56
+
+func play_celebration() -> void:
+ if not trophy.visible or is_instance_valid(celebration):
+  return
+ celebration = Celebration.new()
+ celebration.name = "LookoutFireworks"
+ celebration.position = READING_BENCH
+ add_child(celebration)
+ celebration.play()
+
+func _build_trophy(world, framing: Material) -> void:
+ trophy = Node3D.new()
+ trophy.name = "LanternLookoutCup"
+ trophy.position = CUP_POSITION
+ add_child(trophy)
+ var gold: StandardMaterial3D = world.material("lookout_cup_gold", Color("#e7ad46"), .27)
+ gold.metallic = .46
+ var brass: Material = world.material("lookout_cup_brass", Color("#aa7431"), .42)
+ world._box(Vector3.UP * .045, Vector3(.76, .09, .65), framing, 0, false, trophy)
+ world._box(Vector3.UP * .265, Vector3(.59, .36, .52), framing, 0, false, trophy)
+ world._box(Vector3.UP * .47, Vector3(.69, .09, .60), framing, 0, false, trophy)
+ world._box(Vector3(0, .29, .264), Vector3(.46, .17, .016), brass, 0, false, trophy)
+
+ var gem := PrismMesh.new()
+ gem.size = Vector3(.104, .12, .073)
+ var signs := [Celebration.CYAN, Celebration.AMBER, Celebration.LILAC]
+ for index in signs.size():
+  var enamel: Material = world._light("lookout_cup_gem_%d" % index, signs[index])
+  world.mesh_instance(gem, enamel, Vector3(.135 * (index - 1), .29, .29), Vector3.ONE, trophy)
+
+ var stem := CylinderMesh.new()
+ stem.height = .17
+ stem.bottom_radius = .19
+ stem.top_radius = .095
+ world.mesh_instance(stem, gold, Vector3.UP * .592, Vector3.ONE, trophy)
+ world.mesh_instance(_cup_bowl(), gold, Vector3.UP * .675, Vector3.ONE, trophy)
+
+ var rim := TorusMesh.new()
+ rim.inner_radius = .301
+ rim.outer_radius = .339
+ rim.ring_segments = 8
+ world.mesh_instance(rim, gold, Vector3.UP * 1.0, Vector3.ONE, trophy)
+ var handle := TorusMesh.new()
+ handle.inner_radius = .097
+ handle.outer_radius = .132
+ handle.rings = 20
+ handle.ring_segments = 8
+ for side in [-1, 1]:
+  var loop: MeshInstance3D = world.mesh_instance(handle, gold, Vector3(.291 * side, .865, 0), Vector3(.93, 1, 1.10), trophy)
+  loop.rotation.x = PI / 2
+ var sign: Label3D = world._label("Lantern Lookout Cup", Vector3.UP * 1.29, .008, trophy)
+ sign.modulate = Color("#ffe5a3")
+ trophy.hide()
+
+func _cup_bowl() -> ArrayMesh:
+ const SEGMENTS := 32
+ var profile := PackedVector2Array([
+  Vector2(.097, 0), Vector2(.159, .045), Vector2(.221, .113), Vector2(.278, .205),
+  Vector2(.312, .276), Vector2(.325, .325), Vector2(.302, .325), Vector2(.287, .27),
+  Vector2(.253, .202), Vector2(.200, .122), Vector2(.132, .064), Vector2(0, .041)
+ ])
+ var surface := SurfaceTool.new()
+ surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for band in profile.size() - 1:
+  var lower := profile[band]
+  var upper := profile[band + 1]
+  for index in SEGMENTS:
+   var angle := TAU * index / SEGMENTS
+   var next := TAU * (index + 1) / SEGMENTS
+   var lower_at := Vector3(lower.x * cos(angle), lower.y, lower.x * sin(angle))
+   var lower_next := Vector3(lower.x * cos(next), lower.y, lower.x * sin(next))
+   var upper_at := Vector3(upper.x * cos(angle), upper.y, upper.x * sin(angle))
+   surface.add_vertex(lower_at)
+   surface.add_vertex(lower_next)
+   surface.add_vertex(upper_at)
+   if upper.x > 0.0:
+    surface.add_vertex(upper_at)
+    surface.add_vertex(lower_next)
+    surface.add_vertex(Vector3(upper.x * cos(next), upper.y, upper.x * sin(next)))
+ surface.generate_normals()
+ return surface.commit()
 
 func _boards(world, parent: Node3D, center: Vector3, width: float, length: float, count: int, mat: Material) -> void:
  var pitch := length / count

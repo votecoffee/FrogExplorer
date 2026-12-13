@@ -2761,17 +2761,22 @@ func check_bridge_shape(restored: bool, message: String) -> void:
  var hit: Dictionary = game.woodland.ground_hit(Lookout.SPAN_CENTER + Vector3.UP, -.5, 1, exclude)
  var height := Lookout.DECK_HEIGHT if restored else 0.0
  check(lookout.span.visible == restored and lookout.missing_span.visible != restored
-  and lookout.span_collision.disabled != restored and not hit.is_empty() and absf(hit.position.y - height) < .04,
+  and lookout.span_collision.disabled != restored and lookout.trophy.visible == restored
+  and not hit.is_empty() and absf(hit.position.y - height) < .04,
   message)
 
 func check_lookout_walk(panel: Control) -> void:
  panel.close()
  game.camera_rig.view_mode = 0
  game.pilot.reset_position(Lookout.RAMP_ENTRY + Vector3(0, .04, .08))
+ var lookout: Node3D = game.woodland.echo_lookout
+ var saw_fireworks := false
  var walked_span := false
  hold_key(KEY_W, true)
  for frame in 1220:
   var point: Vector3 = game.pilot.position
+  if is_instance_valid(lookout.celebration):
+   saw_fireworks = saw_fireworks or not lookout.celebration.find_children("*", "CPUParticles3D", false, false).is_empty()
   if point.z < Lookout.SPAN_NEAR - .35 and point.z > Lookout.SPAN_FAR + .35 and game.pilot.is_on_floor():
    walked_span = walked_span or absf(point.y - Lookout.DECK_HEIGHT) < .06
   if point.z <= Lookout.READING_BENCH.z + .3 and Outpost.nearest(point) == "lookout":
@@ -2780,11 +2785,41 @@ func check_lookout_walk(panel: Control) -> void:
  hold_key(KEY_W, false)
  check(walked_span and Outpost.nearest(game.pilot.position) == "lookout",
   "Normal keyboard movement climbs the ramp and crosses the restored span to Lantern Lookout")
+ check(saw_fireworks and panel.journal.lookout_celebrated and not game.pilot.paused,
+  "Walking across to the earned cup starts fireworks while movement stays active")
  var below := Vector3(Lookout.READING_BENCH.x, .04, Lookout.READING_BENCH.z)
  check(Outpost.nearest(below) != "lookout", "Standing beneath the raised deck stays outside the reading bench interaction")
+ check(not lookout.cup_in_reach(Vector3(Lookout.CUP_POSITION.x, .04, Lookout.CUP_POSITION.z)),
+  "The trophy requires approaching on the deck")
  await key(KEY_F5)
  check(panel.visible and panel.mode == "story" and find_button(panel, "Answer questions") != null,
   "F5 at the lookout bench opens a recommended story directly")
+
+func check_lookout_revisit(panel: Control) -> void:
+ var lookout: Node3D = game.woodland.echo_lookout
+ game.pilot.reset_position(Lookout.CUP_POSITION + Vector3(-.5, .04, 0))
+ await physics_frame
+ await physics_frame
+ check(panel.journal.lookout_celebrated and lookout.trophy.visible and not is_instance_valid(lookout.celebration),
+  "A completed save retains the cup and remembers the show across travel and reload")
+ check(not Journal.new().lookout_celebrated, "Another player starts with an unviewed lookout celebration")
+ var device: int = game.controls.device
+ game.controls.device = 0
+ await pad(JOY_BUTTON_A)
+ game.controls.device = device
+ var show: Node3D = lookout.celebration
+ var chime: AudioStreamPlayer = show.get_child(0) if is_instance_valid(show) else null
+ check(is_instance_valid(show) and not panel.visible and is_instance_valid(chime)
+  and chime.stream.get_length() > 1.0, "Gamepad A by the trophy replays the fireworks and chime")
+ await key(KEY_F5)
+ check(is_instance_valid(show) and lookout.celebration == show, "Repeated replay input leaves the current celebration running")
+ var deadline := Time.get_ticks_msec() + 6500
+ while is_instance_valid(show) and Time.get_ticks_msec() < deadline:
+  await process_frame
+ check(not is_instance_valid(show) and lookout.trophy.visible, "The show cleans up its effects and leaves the cup on display")
+ await key(KEY_F5)
+ check(is_instance_valid(lookout.celebration) and not panel.visible, "F5 by the trophy can start a fresh replay")
+ game.pilot.reset_position(game.woodland.spawn_point)
 
 func finish_sound_boxes(panel: Control) -> void:
  for position in range(panel.cursor, panel.round_questions.size()):
@@ -4336,6 +4371,7 @@ func run() -> void:
   check_crystal_lights(["listening", "spelling", "reading"], "A freshly loaded save lights a newly built garden on arrival")
   check(game.woodland.echo_beacon.emission == Color("#ffd17e"), "The garden lights preserve the equipped reward-shop beacon")
   await check_bridge_shape(true, "The saved crystal goals restore the bridge after traveling away and back")
+  await check_lookout_revisit(panel)
   await check_goal_removal(panel)
   await check_automatic_arcade(panel)
   await check_automatic_doors(panel)

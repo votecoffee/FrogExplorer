@@ -641,9 +641,11 @@ Crossing** round to light Listening, solve every word in a **Word Forge** or **W
 round to light Spelling, and answer two **Story Trail** questions correctly
 to light Reading. The ring glows when all three are lit. Existing practice
 progress counts automatically.
-All three crystals also restore the **north footbridge**. Follow the path
-past the garden, up the ramp, and across to **Lantern Lookout**. Press
-**F5 / A** by the reading bench to open Story Trail.
+All three crystals restore the **north footbridge** and earn the **Lantern
+Lookout Cup**. Follow the path past the garden, up the ramp, and across the
+bridge for fireworks and a short fanfare on your first visit to the trophy.
+Press **F5 / A** near the cup to replay the show or by the reading bench
+to open Story Trail.
 In the optional Speech Laboratory, select your microphone and use **Check mic**
 to see the input level without keeping a recording. Choose **Record**, then
 **Hear both** to play the reference followed by your take. Record the word

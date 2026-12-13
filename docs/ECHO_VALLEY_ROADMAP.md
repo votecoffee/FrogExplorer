@@ -12,7 +12,7 @@ Echo Valley is a small FrogExplorer travel destination for learning and practici
 | Spelling Bee | The pavilion south of the plaza offers eight-word rounds in three sets. Hear the word and a sentence, type or use the controller alphabet, and review all spellings at the end. Personal bests are saved by word set and player. |
 | Reward Shop | First completions and independent due reviews earn fireflies. Spend them on visible outpost beacon colors. |
 | Crystal Garden | Three crystals and a stone ring light up as learners meet the listening, spelling, and reading goals. The board shows each goal and links to practice. |
-| Lantern Lookout | Lighting all three crystals repairs the north footbridge. Walk up the ramp and across the span, then open Story Trail at the reading bench. |
+| Lantern Lookout | Lighting all three crystals repairs the north footbridge and unlocks the Lantern Lookout Cup. Crossing to the trophy for the first time triggers fireworks and a short fanfare. Replay from the cup or open Story Trail at the reading bench. |
 | Progress | Local per-pattern completion, review dates, first-try counts, reference playback, and story comprehension. Recent Practice keeps the last 50 finished rounds. Export CSVs saves a local snapshot. Practice Goal tracks rounds for a selected pattern and activity. |
 
 The 3D Lily Pad Crossing uses the same three listening prompts per pattern as the panel. Land on the matching pad to advance to the next dock. A wrong choice marks a retry and a missed jump gives another attempt at the same word. Both versions share the same per-pattern reward and saved practice totals.
@@ -21,7 +21,7 @@ The Word Forge courtyard uses the same audio and shuffled grapheme tiles as the 
 
 The Crystal Garden reads the existing progress journal. Matching all three words in a Lily Pad Crossing round lights Listening. Solving every word in a Word Forge or Word Dictation round lights Spelling, and two correct Story Trail answers light Reading. All three activate the ring. Players can see the goals from the outpost menu or by approaching the garden north of the plaza.
 
-The restored bridge uses the same three milestones and becomes walkable when the final crystal lights. The route and the garden relight on arrival from saved practice.
+The restored bridge uses the same three milestones and becomes walkable when the final crystal lights. The route and the garden relight on arrival from saved practice. The trophy is restored with the bridge, and each player's journal remembers their first visit.
 
 Sound Boxes starts with whole-word audio and an empty board. A learner adds one box for each sound, then checks their count. The reveal shows which letters spell each sound. For example, **sh** occupies one box, and in **cape** the final **e** sits outside the three sound boxes. [Reading Rockets sound-box guide](https://www.readingrockets.org/classroom/classroom-strategies/elkonin-boxes) · [Foundational skills practice guide activities](https://ies.ed.gov/sites/default/files/migrated/rel/regions/southeast/pdf/REL_2016227a.pdf#page=35)
 

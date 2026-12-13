@@ -34,6 +34,7 @@ var placement_results: Dictionary = {}
 var sound_count_results: Array[Dictionary] = []
 var spelling_check_results: Array[Dictionary] = []
 var spelling_bee_best: Dictionary = {}
+var lookout_celebrated := false
 var previous_placement_results: Dictionary = {}
 var previous_sound_count_results: Array[Dictionary] = []
 var previous_spelling_check_results: Array[Dictionary] = []
@@ -50,6 +51,7 @@ func load_from(save_path: String) -> void:
  word_check.restore(null)
  course.restore(null)
  spelling_bee_best.clear()
+ lookout_celebrated = false
  if not FileAccess.file_exists(path):
   return
  var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -58,6 +60,7 @@ func load_from(save_path: String) -> void:
   return
  word_check.restore(data.get("word_check"))
  course.restore(data.get("course_v1"))
+ lookout_celebrated = data.get("lookout_celebrated", false) == true
  fireflies = maxi(0, int(data.get("fireflies", 0)))
  placement = int(data.get("placement", -1))
  placement_results = _read_placement(data.get("placement_results"))
@@ -126,6 +129,7 @@ func save() -> Error:
   "sound_count_results":sound_count_results,
   "spelling_check_results":spelling_check_results,
   "spelling_bee_best":spelling_bee_best,
+  "lookout_celebrated":lookout_celebrated,
   "previous_placement_results":previous_placement_results,
   "previous_sound_count_results":previous_sound_count_results,
   "previous_spelling_check_results":previous_spelling_check_results,

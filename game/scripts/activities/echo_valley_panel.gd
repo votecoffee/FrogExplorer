@@ -1963,7 +1963,8 @@ func _finish(kind: String) -> void:
   if crystal.id in lit and crystal.id not in previously_lit:
    _label(body, "%s crystal lit" % crystal.title, 20, Color(crystal.color))
  if lit.size() == Journal.CRYSTALS.size() and lit.size() > previously_lit.size():
-  _label(body, "North footbridge restored", 20, GOLD)
+  _label(body, "North footbridge restored · Lantern Lookout Cup earned!", 20, GOLD)
+  _label(body, "Follow the path north and cross the bridge for fireworks.")
  practice_completed.emit()
 
 func _finish_sound_pairs() -> void:
@@ -2010,7 +2011,8 @@ func _crystal_garden() -> void:
   _label(row, crystal.title, 21, tint).size_flags_horizontal = SIZE_EXPAND_FILL
   _label(row, "Lit" if active else "Dormant", 17, tint).autowrap_mode = TextServer.AUTOWRAP_OFF
   _label(text, crystal.goal, 17)
- var bridge := "North footbridge restored. Follow the path north to Lantern Lookout." if lit.size() == Journal.CRYSTALS.size() else "Light all three crystals to restore the north footbridge."
+ var bridge := ("North footbridge restored. Cross it to visit your Lantern Lookout Cup."
+  if lit.size() == Journal.CRYSTALS.size() else "Light all three crystals to restore the north footbridge and earn the Lantern Lookout Cup.")
  _label(body, bridge, 17, GOLD)
  _button(body, "Open Practice Arcade", _arcade).grab_focus()
 
