@@ -104,6 +104,22 @@ class SpellingBeeTests(unittest.TestCase):
                         checked += 1
         self.assertEqual(checked, 2 * self.report["library"])
 
+    def test_starters_mix_level_skills_and_exclude_unknown_or_repeated_words(self):
+        starters = [level["starter"] for level in self.bank["levels"]]
+        self.assertEqual(len({w for entry in starters for w in entry["words"]}), 128)
+        for level, starter in zip(self.bank["levels"], starters):
+            counts = [len(self.words[s["id"]].intersection(starter["words"])) for s in level["skills"]]
+            self.assertEqual(sum(counts), 8)
+            self.assertIn(sum(n > 0 for n in counts), (2, 3))
+        for change in (lambda s: s.update(after=" "), lambda s: s["words"].pop(),
+                       lambda s: s["words"].__setitem__(1, s["words"][0]),
+                       lambda s: s["words"].__setitem__(1, "research"),
+                       lambda s: s.update(words=list(sorted(self.words["short-a"]))[:8])):
+            sample = copy.deepcopy(self.bank)
+            change(sample["levels"][0]["starter"])
+            with self.assertRaisesRegex(ValueError, "starter"):
+                bee.validate(sample)
+
     def test_cross_group_leaks_and_misleading_contractions_fail(self):
         self.assertEqual(bee.visible_words("The pilot’s {word} isn’t on the pilots’ maps."),
                          {"the", "pilot's", "isn't", "on", "pilots'", "maps"})
@@ -407,7 +423,12 @@ class SpellingBeeTests(unittest.TestCase):
             self.assertEqual(value, self.bank["levels"])
             contexts = json.JSONDecoder().raw_decode(html.split("const alternatives=", 1)[1])[0]
             self.assertEqual(contexts, self.bank["review_sentences"])
-            for term in ("fetch(", "localStorage", "<script src", "/*BANK*/null", "/*REVIEW*/null"):
+            quick = json.JSONDecoder().raw_decode(html.split("const quickOnly=", 1)[1])[0]
+            library = {w for level in value for s in level["skills"] for w, _ in s["items"]}
+            self.assertEqual(quick, {w: c for w, c in bee.quick_rows() if w not in library})
+            self.assertEqual(len(quick), 12)
+            self.assertEqual(library | set(quick), set(contexts))
+            for term in ("fetch(", "localStorage", "<script src", "/*BANK*/null", "/*REVIEW*/null", "/*QUICK*/null"):
                 self.assertNotIn(term, html)
             bee.build_html(self.bank, page, start_sentences=True)
             self.assertEqual(page.read_text(encoding="utf-8"),

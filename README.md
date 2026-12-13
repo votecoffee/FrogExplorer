@@ -666,6 +666,9 @@ The offline caller can also preview three mixed rounds. Its
 [skill key](docs/echo-valley/spelling-bee.md#follow-a-skill-across-mixed-visits)
 connects each answer to a practice sheet. The fixed visits include a
 separate record for each level.
+The [offline caller](docs/echo-valley/spelling-bee.md#build-a-personal-review-list)
+also accepts a learner’s practice words or one of 16 editable starter lists.
+Save the remaining spellings as text and print a plan with teaching notes.
 For a shorter round, select **Choose a pattern · four words**.
 Each of the 222 patterns offers at least three rounds of four distinct words.
 Use **Next four words** to continue on the same pattern.

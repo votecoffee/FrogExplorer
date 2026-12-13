@@ -250,12 +250,19 @@ def validate(bank):
     contrasts = validate_contrasts(bank["levels"], alternatives)
     # A live draw can mix any eight skills, independently of the printed visits.
     for level in bank["levels"]:
-        pool = {w for skill in level["skills"] for w, _ in skill["items"]}
+        owners = {w: skill["id"] for skill in level["skills"] for w, _ in skill["items"]}
+        starter = level.get("starter")
+        require(isinstance(starter, dict) and all(isinstance(starter.get(k), str) and starter[k].strip()
+                for k in ("title", "after")), "Need a starter title and follow-up in " + level["id"])
+        words = starter.get("words")
+        require(isinstance(words, list) and len(words) == ROUND_SIZE
+                and all(isinstance(w, str) and w in owners for w in words) and len(set(words)) == ROUND_SIZE
+                and 2 <= len({owners[w] for w in words}) <= 3, "Invalid starter words in " + level["id"])
         for skill in level["skills"]:
             members = {word for word, _ in skill["items"]}
             for word, primary in skill["items"]:
                 for clue in (primary, alternatives[word]):
-                    shown = pool.intersection(visible_words(clue))
+                    shown = owners.keys() & visible_words(clue)
                     require(members.isdisjoint(shown), "Skill clue shows another answer for " + word)
                     require(not shown, f"Mixed level clue for {word} shows another target {sorted(shown)}")
                     if skill["id"] == "contractions" and word.endswith("'s"):
@@ -508,11 +515,14 @@ def build_html(bank, destination, *, start_sentences=False):
     validate(bank)
     html = TEMPLATE.read_text(encoding="utf-8")
     require(destination.suffix.lower() == ".html" and destination.resolve() != TEMPLATE.resolve()
-            and html.count("/*BANK*/null") == 1 and html.count("/*REVIEW*/null") == 1,
+            and all(html.count(marker) == 1 for marker in ("/*BANK*/null", "/*REVIEW*/null", "/*QUICK*/null")),
             "Choose a separate HTML destination")
     data = json.dumps(bank["levels"], ensure_ascii=False).replace("<", "\\u003c")
     review = json.dumps(bank["review_sentences"], ensure_ascii=False).replace("<", "\\u003c")
-    page = html.replace("/*BANK*/null", data).replace("/*REVIEW*/null", review)
+    library = {w for level in bank["levels"] for skill in level["skills"] for w, _ in skill["items"]}
+    extra = {w: c for w, c in quick_rows() if w not in library}
+    quick = json.dumps(extra, ensure_ascii=False).replace("<", "\\u003c")
+    page = html.replace("/*BANK*/null", data).replace("/*REVIEW*/null", review).replace("/*QUICK*/null", quick)
     if start_sentences:
         require(page.count('data-start="caller"') == 1, "Missing caller start screen")
         page = page.replace('data-start="caller"', 'data-start="sentences"')

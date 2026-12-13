@@ -195,7 +195,17 @@ Warm-up, Vowel patterns and Longer words each have twelve targets with bundled w
 
 ## Run a bee away from the game
 
-**Use second sentences** switches between A and B for the current words, including comparison sentences in the notes. The switch keeps the word order and checked responses. **Review plan** prints both contexts for each selected word. The letters in the date boxes show which sentence to use. The offline sheet covers the 3,318 library words. All 36 quick words remain available in the game. The plan includes a writing idea for each represented group and, when available, a different word with a sentence. Give this word only after a successful retry. Keep the helper’s copy out of the learner’s view.
+**Use second sentences** switches between A and B for the current words, including comparison sentences in the notes. The switch keeps the word order and checked responses. **Review plan** prints both contexts for each selected word. The letters in the date boxes show which sentence to use. The level menus cover 3,318 library words. Personal review also accepts the 12 quick-only spellings. The plan includes a writing idea for each represented group and, when available, a different word with a sentence. Give this word only after a successful retry. Keep the helper’s copy out of the learner’s view.
+
+### Build a personal review list
+
+1. Open **Use your own word list**. Enter the correct spellings you want to revisit. Use spaces, commas or new lines. Leave out learner names and scores. For instance, enter *hiked* if the learner wrote *hikt*.
+2. To try a prepared set, choose a starter. Each of the 16 levels offers eight examples from two or three skills and an idea to discuss after spelling. The starter appends words to the box. Edit or shorten the list before choosing **Add to review**. A beginning writer might work on just *mat* and *met* with help.
+3. Check any unmatched entries left in the box. The caller recognizes capitals and curly apostrophes, keeps *pilot’s* separate from *pilots’* and adds each spelling once. A word such as *sunset* uses its quick sentence and links to the compound word group. Shared words use their library sentences.
+4. Open **Review plan**. The first section shows up to three skills with the most words on this list. Use the level and S number to choose more practice. Counts reflect the words selected, so the list alone cannot establish a skill gap or a placement. For a contrast such as *device* and *devise*, keep the comparison covered until both attempts are complete.
+5. **Review words** presents up to eight at a time. Mark independent responses and choose **Finish review**. **Save word list** downloads the remaining spellings in order. Paste that text next time. Keep the printed plan for dates and notes. The file contains only spellings and the browser never changes the game save.
+
+### Print and run a round
 
 Build the offline caller’s sheet with the command below. Open the generated HTML in a browser. Keep the answers facing the caller. Say the word, read the full sentence and repeat the word. Ask the learner to spell it aloud or on paper. Expand the note after the attempt. Select a skill to reveal **Pattern**. Choose one pattern to draw four words.
 
@@ -210,6 +220,8 @@ The text export for single patterns uses **P001–P222**. Each card includes thr
 Check **Review** beside a word and open **Review words** below the list. A **Keep covered** note flags any sentence that includes another spelling on the pending review list, even beyond the first eight items. Read that sentence aloud with the sheet facing you. The note follows the selected sentence on screen. The printed review plan identifies A, B or both. Before removing words, choose **Review plan** and **Print review plan**. The caller gets every selected word and sentence with boxes to record dates through the last follow-up. **Back to words** preserves the current answers. The paper plan is independent of the player save. Mark **Spelled alone** for each unaided response and choose **Finish review** to remove those words. **Back without saving** cancels the review attempt. Reloading or choosing **New learner** clears the caller’s history and list.
 
 ## Development and review
+
+Each level’s `starter` includes a title, eight distinct library targets in teaching order and an `after` prompt. The validator checks level membership and the two-to-three-skill mix. The offline export includes only the 12 extra quick sentences needed to complete the review set. Keep those words available as starting points while drawing related examples from the library.
 
 The visit export builds S cards in skill order and M sets in level order. Keep both orders stable. The inline key maps word positions to S numbers. The record reverses that mapping for all 3,072 mixed responses. Generate both from the same batches. The offline preview uses the same skill order for its rows and derives positions from its own three rounds. Keep planned visits separate from the game’s automatic level, retry list and schedule.
 

@@ -50,6 +50,14 @@ details p{color:#38594e;font-size:.93rem}
 mark{background:#fff1be;color:inherit;border-radius:3px}
 .actions{margin:18px 0;justify-content:flex-start;flex-wrap:wrap}
 .note{font-size:.9rem}
+#listTools{padding:13px 18px;background:#e6f2e7;border-radius:12px;margin:14px 0}
+#listTools summary{font-size:1rem;color:#164d3a;margin:0}
+#listTools .actions{margin:10px 0}
+#listTools textarea{font:inherit;display:block;background:white;color:inherit;width:100%;min-height:80px;resize:vertical;padding:10px;border:1px solid #749883;border-radius:8px}
+#listTools textarea:focus{outline:3px solid #cc8100;outline-offset:2px}
+#listTools p{color:#285543}
+#listTools label{display:block;margin:10px 0 5px}
+#priorities h3{font-size:1.05rem;margin:0 0 5px}
 .flag{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.8rem;font-weight:600;color:#3f705e}
 .flag input{margin:0;accent-color:#126351;width:18px;height:18px}
 .flag:has(input:checked){color:#145342}
@@ -119,6 +127,18 @@ Echo Valley</div><span id="stats"></span></div></header>
 </section>
 <div id="round">
 <p class="intro">Caller’s sheet · Keep the answers facing you. Say the word, read its sentence, then repeat the word.</p>
+<details id="listTools">
+<summary>Use your own word list</summary>
+<label for="starterList">Start with eight words (optional)</label>
+<select id="starterList"></select>
+<p class="note" id="starterTip" hidden></p>
+<p class="note" id="listHelp">Enter the correct spellings from practice. Separate them with spaces, commas or new lines. Include only words. Leave out names and scores.</p>
+<label for="listInput">Spellings from any level or quick set</label>
+<textarea id="listInput" rows="2" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="listHelp" placeholder="mat, sunset, pilot’s, pilots’, research"></textarea>
+<div class="actions"><button class="primary" id="addList">Add to review</button><button id="startList">Review words</button><button id="listPlan">Review plan</button><button id="saveList">Save word list</button></div>
+<p class="note" id="listStatus" role="status"></p>
+<p class="note">Save the remaining words as a text file before closing this tab. Paste them here next time. Dates and responses stay off the file. Choose New learner before switching readers.</p>
+</details>
 <div class="controls">
 <label>Level<select id="level"></select></label>
 <label>Practice<select id="skill"></select></label>
@@ -149,6 +169,7 @@ Echo Valley</div><span id="stats"></span></div></header>
 <div class="row"><h2>Spaced review · caller’s copy</h2><span id="planCount" class="tag"></span></div>
 <article><p>Keep this sheet facing you. Say the word, read sentence A and repeat the word. Record the date of the first unaided spelling. Use sentence B next time and alternate as shown. Wait the number of days in the next box after each success. If the learner misses, skips or needs letters, practice the word and start its dates again.</p>
 <p>After a successful retry, try the related word without a hint. Discuss what the words share, then invite the learner to write or dictate a sentence. Keep this separate from the dates above each writing idea.</p></article>
+<article id="priorities"></article>
 <div id="entries"></div>
 </div>
 </section>
@@ -157,18 +178,21 @@ Echo Valley</div><span id="stats"></span></div></header>
 "use strict";
 const levels=/*BANK*/null;
 const alternatives=/*REVIEW*/null;
+const quickOnly=/*QUICK*/null;
 const el=id=>document.getElementById(id);
 const level=el("level"),skill=el("skill"),words=el("words");
 const patternSelect=el("pattern");
 const groups=levels.flatMap(l=>l.skills);
 const skillKeys=new Map(groups.map((s,i)=>[s.id,"S"+String(i+1).padStart(3,"0")]));
 const recent=new Map(),review=new Map(),partners=new Map(),patterns=new Map();
+const prompts=new Map(Object.entries(quickOnly));
 for(const s of groups){
  const items=new Map(s.items);
+ for(const [word,clue] of items)prompts.set(word,clue);
  for(const group of s.patterns){
   const examples=group.words.filter(w=>items.has(w)).map(word=>({word,clue:items.get(word)}));
   const pattern={...group,examples,s};
-  for(const {word} of examples)patterns.set(word,pattern);
+  for(const word of group.words)patterns.set(word,pattern);
  }
  for(const [a,b] of s.pairs||[]){
   partners.set(a,[b,items.get(b)]);partners.set(b,[a,items.get(a)]);
@@ -235,12 +259,70 @@ function noteOverlap(parent,forms){
  note.className="overlap";parent.append(note);
 }
 function reviewStatus(){
+ el("listTools").hidden=reviewing;
+ el("startList").disabled=el("listPlan").disabled=el("saveList").disabled=review.size===0;
+ el("startList").textContent="Review words · "+review.size;
  el("review").disabled=review.size===0;
  el("planButton").disabled=review.size===0;
  el("review").textContent=reviewing?"Back without saving":"Review words · "+review.size;
 }
+el("starterList").replaceChildren(new Option("Choose a starter to append",""),...levels.map((l,i)=>
+ new Option(l.title+" · "+l.starter.title,String(i))));
+el("starterList").onchange=()=>{
+ const list=el("starterList"),input=el("listInput");
+ if(!list.value)return;
+ const starter=levels[Number(list.value)].starter;
+ input.value=[input.value.trim(),starter.words.join(", ")].filter(Boolean).join("\n");
+ el("starterTip").textContent=starter.title+" · After spelling · "+starter.after;
+ el("starterTip").hidden=false;
+ el("listStatus").textContent="Edit the words below, then choose Add to review.";
+ list.value="";
+};
+el("addList").onclick=()=>{
+ const input=el("listInput");
+ const words=input.value.trim().split(/[\s,;]+/).filter(Boolean);
+ const missing=[];
+ let added=0,duplicates=0;
+ for(const token of words){
+  const word=token.toLowerCase().replace(/[‘’]/g,"'");
+  if(!prompts.has(word)){missing.push(token);continue}
+  if(review.has(word)){duplicates++;continue}
+  review.set(word,{word,clue:prompts.get(word),s:patterns.get(word).s});
+  added++;
+ }
+ input.value=missing.join("\n");
+ el("listStatus").textContent=words.length?
+  "Added "+added+" · Already listed "+duplicates+(missing.length?" · Unmatched "+missing.length+". Check the remaining spellings above.":""):
+  "Enter one or more spellings first.";
+ render();
+};
+el("startList").onclick=()=>el("review").click();
+el("listPlan").onclick=()=>el("planButton").click();
+el("saveList").onclick=()=>{
+ const file=new Blob([[...review.keys()].join("\n")+"\n"],{type:"text/plain;charset=utf-8"});
+ const link=document.createElement("a");
+ link.href=URL.createObjectURL(file);
+ link.download="Echo-Valley-review.txt";
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+function showPriorities(){
+ const counts=new Map();
+ for(const {s} of review.values())counts.set(s.id,(counts.get(s.id)||0)+1);
+ const summary=el("priorities");
+ summary.replaceChildren(node("h3","Skills to revisit"));
+ summary.append(node("p","Try one skill at a time. These are the three most frequent skills, or fewer for a shorter list. Ties follow the current list order. Choose the level, then the S number in the Practice menu."));
+ for(const [id,n] of [...counts].sort((a,b)=>b[1]-a[1]).slice(0,3)){
+  const s=groups.find(group=>group.id===id);
+  const line=node("p","");
+  const levelTitle=levels.find(l=>l.skills.includes(s)).title;
+  line.append(node("b",levelTitle+" / "+skillKeys.get(id)+" · "+s.title+" · "+n+(n===1?" word":" words")),node("br",""),s.tip);
+  summary.append(line);
+ }
+}
 el("planButton").onclick=()=>{
  el("openSentences").hidden=true;
+ showPriorities();
  const entries=el("entries");
  entries.replaceChildren();
  const blocked=new Set(review.keys()),covered=new Set();
@@ -282,6 +364,7 @@ el("planButton").onclick=()=>{
 };
 el("back").onclick=()=>{
  el("openSentences").hidden=false;
+ el("priorities").replaceChildren();
  el("plan").hidden=true;el("round").hidden=false;el("entries").replaceChildren();el("planButton").focus();
 };
 el("printPlan").onclick=()=>window.print();
@@ -382,7 +465,7 @@ function render(){
   text.append(detail);row.append(node("strong",word),text,flag);words.append(row);
  }
 }
-el("stats").textContent=groups.reduce((n,s)=>n+s.items.length,0).toLocaleString("en-US")+" words · "+groups.length+" skills";
+el("stats").textContent=prompts.size.toLocaleString("en-US")+" review words · "+groups.length+" skills";
 level.replaceChildren(...levels.map(l=>new Option(l.title+" · "+l.band,l.id)));
 level.onchange=populate;skill.onchange=chooseSkill;patternSelect.onchange=start;
 el("next").onclick=()=>{
@@ -412,7 +495,12 @@ el("series").onclick=()=>showRounds(comparison()?6:3);
 el("review").onclick=()=>{reviewing=!reviewing;render();el("title").scrollIntoView({block:"nearest"})};
 el("all").onclick=()=>{full=!full;render()};
 el("print").onclick=()=>window.print();
-el("reset").onclick=()=>{recent.clear();review.clear();serial=0;el("second").checked=false;start()};
+el("reset").onclick=()=>{
+ recent.clear();review.clear();serial=0;el("second").checked=false;
+ el("listInput").value="";el("listStatus").textContent="";el("listTools").open=false;
+ el("starterList").value="";el("starterTip").hidden=true;el("starterTip").textContent="";
+ start();
+};
 // The learner sees the complete sentence only during study or after submitting both blanks.
 const sentenceLevel=el("sentenceLevel"),sentencePair=el("sentencePair"),sentenceForm=el("sentenceForm");
 const box=el("sentenceBox");
