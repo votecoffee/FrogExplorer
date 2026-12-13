@@ -229,7 +229,7 @@ func verify_adaptive(panel: Control, path: String) -> void:
   bee._answer(bee.items[i][0] if i < 7 else "zz")
  check(journal.spelling_bee_level == "teams-vowels", "Seven unaided answers raise the next round by one level")
  var next := find_button(panel, "Next round · Vowel teams and glides")
- var corrections := panel.body.find_children("*", "Label", true, false).filter(func(label: Label) -> bool:
+ var corrections: Array = panel.body.find_children("*", "Label", true, false).filter(func(label: Label) -> bool:
   return label.text.ends_with("You entered zz"))
  check(adaptive_feedback(panel, "7 correct without hints · 8 attempted. Try the next level.") and
   next != null and not corrections.is_empty() and next.get_index() < corrections[0].get_index(),
