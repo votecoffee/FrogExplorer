@@ -1,5 +1,6 @@
 extends "res://scripts/woodland_animal_rig.gd"
 
+const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
 const INK := Color("#232628")
@@ -27,6 +28,7 @@ const RESPONSE := {
 var ground_at: Callable
 var shoreline_at: Callable
 var bay_feeding_sites := PackedVector2Array()
+var use_woodland_waterfowl_models := false
 var elapsed := 0.0
 var animals: Array[Dictionary] = []
 var loon: Dictionary = {}
@@ -52,9 +54,13 @@ func _ready() -> void:
  forage_ring.rings = 24
  forage_ring.ring_segments = 5
  for index in 4:
-  _bird(false,index)
+  var duck := _bird(false,index)
+  if use_woodland_waterfowl_models and index%3!=2:
+   _mount_woodland_waterfowl(duck,false)
  for index in 3:
-  _bird(true,index)
+  var goose := _bird(true,index)
+  if use_woodland_waterfowl_models:
+   _mount_woodland_waterfowl(goose,true)
  for index in 9:
   _fish(index)
  for index in 5:
@@ -83,6 +89,19 @@ func _bird(goose: bool, index: int) -> Dictionary:
   "spacing":Vector2.ZERO,"watch":0.0})
  animals.append(actor)
  return actor
+
+
+func _mount_woodland_waterfowl(actor: Dictionary, goose: bool) -> void:
+ var hull: Node3D = actor.hull
+ var fallback := hull.get_children()
+ var source := "canada-goose" if goose else "mallard-duck"
+ var anchor := Vector3(.5,.27 if goose else .28,.47)
+ var visual := Models.add(hull,source,.95 if goose else .86,Models.SOURCE_FORWARD,anchor,Models.WATERFOWL)
+ if visual==null:
+  return
+ for child: Node3D in fallback:
+  child.hide()
+ actor.model = visual
 
 
 func _bay_waterfowl() -> void:
@@ -610,6 +629,8 @@ func _pose_waterfowl(animal: Dictionary, node: Node3D, y: float, beat: float, al
   var foot: Node3D = animal.feet[side]
   foot.position.z = .039-.083*feed
   foot.rotation.x = (.46+.19*feed+.16*alert)*sin(beat*(6.5+1.2*feed)+side*PI)-.28*feed
+ if animal.get("model")!=null:
+  Models.pose_waterfowl(animal.model,reach-.050*sin(beat*3.65),.065*sin(beat*1.19)*(1.0-feed),animal.feet)
 
 func _update_feed_ripple(animal: Dictionary, delta: float) -> void:
  var ring: MeshInstance3D = animal.ring

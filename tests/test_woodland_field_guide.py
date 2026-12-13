@@ -8,6 +8,13 @@ import unittest
 
 GAME = Path(__file__).resolve().parents[1] / "game"
 PHOTO_DIR = GAME / "assets/woodland/field_guide"
+ILLUSTRATED_OPTIONAL_CARDS = {
+    "American black bear", "American kestrel", "American mink", "Bald eagle", "Blue jay",
+    "Bobcat", "Canada lynx", "Channel catfish", "Cicada", "Crow", "Eastern bluebird",
+    "Elk", "Gray wolf", "Honey bee", "House cricket", "Largemouth bass", "Moose",
+    "North American beaver", "Northern cardinal", "Northern pike", "Pileated woodpecker",
+    "Rainbow trout", "Red-headed woodpecker", "Sturgeon", "Wood duck",
+}
 
 
 class WoodlandFieldGuideTests(unittest.TestCase):
@@ -43,10 +50,44 @@ class WoodlandFieldGuideTests(unittest.TestCase):
                 self.assertTrue(any(b["type"] == "photo" for b in blocks))
                 self.assertTrue(any(b["type"] == "link" and b["url"].startswith("https://") for b in blocks))
 
+    def test_downloaded_wildlife_notes_use_registered_names(self):
+        guide = (GAME / "scripts/woodland_field_guide.gd").read_text(encoding="utf-8")
+        roster = re.search(r"const OPTIONAL_ANIMAL_NAMES\s*:=\s*\{(.*?)\}", guide, re.S)
+        self.assertIsNotNone(roster)
+        names = set(re.findall(r':\s*"([^"]+)"', roster.group(1)))
+        notes = self.catalog["optional_entries"]
+        sourced_names = {"Caribou", "Eastern fox squirrel", "Red-headed woodpecker"} | ILLUSTRATED_OPTIONAL_CARDS
+        self.assertLessEqual(sourced_names, notes.keys())
+        self.assertLessEqual(notes.keys(), names)
+        self.assertTrue(notes.keys().isdisjoint(self.entries))
+        for name, entry in notes.items():
+            with self.subTest(species=name):
+                self.assertTrue(any(
+                    block["type"] == "text" and block["text"].strip()
+                    for block in entry["content"]
+                ))
+        for name in sourced_names:
+            with self.subTest(species=name):
+                entry = notes[name]
+                self.assertTrue(entry["scientific_name"].strip())
+                self.assertTrue(any(
+                    block["type"] == "link" and block["url"].startswith("https://")
+                    for block in entry["content"]
+                ))
+
+    def test_illustrated_optional_cards_have_habitat_identification_and_a_photo(self):
+        for name in ILLUSTRATED_OPTIONAL_CARDS:
+            with self.subTest(species=name):
+                blocks = self.catalog["optional_entries"][name]["content"]
+                titles = {block["title"] for block in blocks
+                          if block["type"] == "text" and block["text"].strip()}
+                self.assertLessEqual({"Habitat", "Identification"}, titles)
+                self.assertTrue(any(block["type"] == "photo" for block in blocks))
+
     def test_photo_files_and_identification_details(self):
         files = set()
         roles = {}
-        for name, entry in self.entries.items():
+        for name, entry in (self.entries | self.catalog["optional_entries"]).items():
             roles[name] = set()
             for photo in (b for b in entry["content"] if b["type"] == "photo"):
                 with self.subTest(species=name, photo=photo["file"]):

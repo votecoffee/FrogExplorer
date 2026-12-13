@@ -37,6 +37,8 @@
 !.env.example
 *.tmp
 
+/game/assets/local_woodland_models/
+
 # BEGIN PUBLISHED RUNTIME ASSETS (prepare_runtime_assets.py)
 !/game/assets/frogs/montane.glb
 !/game/assets/frogs/toad.glb

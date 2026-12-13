@@ -1,5 +1,6 @@
 extends "res://scripts/woodland_animal_rig.gd"
 
+const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const Sprites = preload("res://scripts/woodland_insect_sprites.gd")
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const Creek = preload("res://scripts/woodland_creek.gd")
@@ -300,6 +301,13 @@ func salamander_model(index: int = 0) -> Dictionary:
 
 func _swallowtail(home: Vector2, texture: Texture2D) -> void:
  var insect := _winged_rig("TigerSwallowtail",swallowtails.size(),texture,Color("#312832"))
+ var model_root: Node3D = insect.node
+ var fallback := model_root.get_children()
+ insect.model = Models.add(model_root,"swallowtail-butterfly",.135,Models.DORSAL_FRONT,
+  Vector3(.5,.5,.47),Models.WINGS)
+ if insect.model != null:
+  for child: Node3D in fallback:
+   child.hide()
  insect.home = home
  insect.phase = swallowtails.size()*2.23
  swallowtails.append(insect)
@@ -699,6 +707,8 @@ func _fly_swallowtails() -> void:
   _face(insect,Vector2(cos(time*1.87),-sin(time*1.23)))
   var flap := lerpf(.73,sin(time*60.0)*.94,flight)
   _flap(actor.wings,flap)
+  if actor.model != null:
+   Models.pose(actor.model,flap)
 
 func _skate_striders(delta: float) -> void:
  for actor in striders:

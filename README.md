@@ -283,6 +283,8 @@ Shrub thickets, fallen leaves, and a deeper tree line surround the clearing. Spa
 of birds, frogs, and crickets play from different parts of the pond and become
 muffled underwater. [Recording credits](ASSET_CREDITS.md#woodland-pond-recordings)
 
+Woodland Pond can use [optional textured wildlife models](docs/ASSETS.md#install-optional-woodland-pond-wildlife-models) from a local download folder.
+
 The shallow shelves show gravel on the pond bed. The water darkens toward
 the center and picks up soft woodland reflections when viewed from the bank.
 Grass and leaf litter give way to damp soil at the shore, with patches of

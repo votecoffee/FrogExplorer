@@ -647,3 +647,45 @@ an orientation guard protect local transitions; review the exported model in
 climbing, swimming, jumping and mouth poses before installing it. These shape
 choices use the photographs linked above and [Smithsonian's active frog](https://nationalzoo.si.edu/animals/news/new-zoo-red-eyed-tree-frogs),
 without embedding the photographs in the asset.
+
+## Install optional Woodland Pond wildlife models
+
+```powershell
+python scripts/animals/install_woodland_models.py
+# To use a different folder:
+python scripts/animals/install_woodland_models.py "D:\path\to\model downloads"
+```
+
+Run the script in the FrogExplorer checkout you play from, then open that checkout's Godot project to import the models. For command-line use, run Godot with `--headless --editor --path game --import` before launching the game.
+
+The installer accepts the local GLBs identified in `config/woodland_models.lock.json` and supports a folder containing only a subset. It copies them into the ignored `game/assets/local_woodland_models/` directory.
+
+Installed models upgrade existing Woodland Pond mallard drakes, Canada geese, ants, earthworms, luna moths, Eastern tiger swallowtails and houseflies. They keep their existing positions and routes. The built-in visuals remain available when a download is missing.
+
+The downloads are static textured meshes. FrogExplorer supplies movement such as walking, swimming, flapping, hovering and pecking at runtime. The reusable NPC profiles cover land animals and birds, shoreline wildlife and fish, and small invertebrates. The fox squirrel handles an acorn, and the beaver chews a twig. FrogExplorer removes the beaver's molded display base, cleans up the barn owl's stand and rejoins the kestrel and peregrine tail pieces when it loads those meshes.
+
+The caribou is available as a preconfigured NPC at `res://animals/caribou.tscn`. The scene faces local −Z and its origin is at hoof level. Its walk cycle plays quiet synthesized hoof contacts, and it settles into a lookout pose at rest. The movement-driven visual rig is also available as `res://animals/caribou_rig.tscn`.
+
+The garden snail glides with a rigid shell, and the grasshopper launches by straightening its hind legs before landing.
+
+#### Reusable Woodland NPC scene
+
+Place `res://animals/woodland_npc.tscn` under Woodland Pond and set its `species` to a model name from `config/woodland_models.lock.json` without the extension. The scene covers all 65 reviewed models, including visual variants such as bull and cow moose. It starts its own motions and remains inactive if the download is absent. The root is the position and orientation chosen by the map. The scene leaves placement, paths between habitats and creature collisions to the map.
+
+Ground NPCs look for a surface and avoid standing water. Fish, waterfowl and otters use the containing world's water level, and cranes can wade in the shallows. Place perch, bark and host species at their contact point with local −Z facing forward. Place web spiders at the web hub and, optionally, supply three local `web_anchors` before adding the scene. Place fliers at their starting flight height. Each profile supplies a roaming radius in meters, and the map can override it with `roam_radius`. Use `variation` to offset otherwise identical NPCs.
+
+NPCs discover Woodland Pond's player-position feed through their parent world. A nearby player can cause a perched animal to turn and watch, a flier to dart away, or a swimmer to retreat or dive. Moving NPCs respect their roaming radius and surface limits during a retreat, then resume normal activity. The map can still pass custom disturbances to `notice()`. The woodpecker profiles play short synthesized taps during their pecking bouts.
+
+The mallard drake, Canada goose and wood duck drake have separate synthesized calls and raise their heads to call. These sounds play intermittently or on a fresh disturbance after a cooldown. The calls follow the descriptions in the field references. [Mallard](https://www.allaboutbirds.org/guide/Mallard/sounds) · [Canada goose](https://www.allaboutbirds.org/guide/Canada_Goose/lifehistory) · [Wood duck](https://nationalzoo.si.edu/animals/wood-duck)
+
+The offline Field Guide includes illustrated identification and habitat cards for the five fish profiles, American mink, North American beaver, and wood duck. The sturgeon card uses a juvenile lake sturgeon photograph as a Great Lakes example of the family. Image credits and source links are stored with each card.
+
+A house cricket emits groups of short chirps while resting, and a perched cicada gives an annual-cicada-style buzz. Movement or a disturbance quiets their sounds. A honey bee's buzz follows flight effort. Enable `flower_landing` when placing a honey bee at a flower contact point so it can land, fold its wings, and fall silent before taking off again. Sound references include [house cricket song](https://sina.orthsoc.org/487a.htm), [cicada sound production](https://ask.ifas.ufl.edu/publication/in602), and [honey bee wingbeat measurements](https://pubmed.ncbi.nlm.nih.gov/16330767/).
+
+The Field Guide also includes illustrated entries for American black bear, bobcat, Canada lynx, elk, gray wolf, moose, cicada, honey bee, and house cricket. The moose card shows both sexes. Image credits link to the public-domain or CC0 source for each photograph.
+
+Northern cardinals, Eastern bluebirds, blue jays and crows have species-specific synthesized calls. A bird pauses and raises its head in time with each note. A nearby player interrupts the calm call, and the bird can give an alarm when it next touches down. The guide uses the American crow as a reference for the generic crow model. [Cardinal](https://blog.allaboutbirds.org/guide/Northern_Cardinal/sounds) · [Bluebird](https://www.allaboutbirds.org/guide/Eastern_Bluebird/sounds) · [Blue jay](https://www.allaboutbirds.org/guide/blue_jay/sounds) · [American crow](https://www.allaboutbirds.org/guide/American_Crow/sounds)
+
+For Field Guide tracking, register `field_subject()` after adding the scene. An empty result means the species or model could not be loaded.
+
+The source and redistribution license for these local downloads are pending identification. Their original files and Godot-generated textures stay outside the public runtime asset inventory.

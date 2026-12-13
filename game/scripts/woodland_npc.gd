@@ -1,0 +1,483 @@
+extends Node3D
+
+const Profiles := preload("res://scripts/woodland_npc_profiles.gd")
+const Models := preload("res://scripts/woodland_downloaded_model.gd")
+const Feeding := preload("res://scripts/woodland_feeding.gd")
+const Caribou := preload("res://animals/caribou_rig.tscn")
+const OrbWeb := preload("res://scripts/woodland_orb_web.gd")
+const WaterfowlCalls := preload("res://scripts/woodland_waterfowl_calls.gd")
+const HoppingBirdCalls := preload("res://scripts/woodland_hopping_bird_calls.gd")
+const InsectSounds := preload("res://scripts/woodland_insect_sounds.gd")
+const Rig := preload("res://scripts/woodland_animal_rig.gd")
+const Behavior = Profiles.Behavior
+const OBSERVER_INTERVAL := .16
+const ALERT_TIME := 2.1
+const PECK_RATE := 26.0
+
+static var peck_stream: AudioStreamWAV
+
+# Set the species to a profile key before placing the scene in Woodland Pond.
+@export var species := ""
+@export var roam_radius := -1.0
+@export var variation := 0
+@export var flower_landing := false
+@export_flags_3d_physics var terrain_layers := 1
+
+# Overrides accept global coordinates. Without overrides, ground uses terrain
+# collision and water uses the nearest parent world that exposes water_level_at.
+var ground_at: Callable
+var water_at: Callable
+var observers_at: Callable
+var web_anchors := PackedVector3Array()
+var activity: StringName = &"unavailable"
+
+var profile: Dictionary
+var behavior: int
+var visual: MeshInstance3D
+var coat: ShaderMaterial
+var feeding: Dictionary
+var feeding_focus := 1.0
+var radius := 0.0
+var seconds := 0.0
+var distance_walked := 0.0
+var motion_weight := 0.0
+var rest := 0.0
+var target := Vector2.ZERO
+var has_target := false
+var supported := false
+var reaction_time := 0.0
+var notice_range := 0.0
+var observer_delay := 0.0
+var alert_turn := 0.0
+var evade_turn := 0.0
+var flight_alert := 0.0
+var wing_drive := 1.0
+var flower_height := 0.0
+var stroke_phase := 0.0
+var peck_voice: AudioStreamPlayer3D
+var waterfowl_voice: WaterfowlCalls
+var hopping_bird_voice: HoppingBirdCalls
+var insect_voice: InsectSounds
+var last_peck := -1
+var threat := Vector3.ZERO
+var dive := 0.0
+var leap_elapsed := 0.0
+var leap_duration := 0.0
+var leap_from := Vector3.ZERO
+var leap_to := Vector3.ZERO
+var random := RandomNumberGenerator.new()
+
+@onready var body: Node3D = $Body
+
+
+func _ready() -> void:
+ profile = Profiles.profile(species)
+ if profile.is_empty():
+  set_physics_process(false)
+  return
+ behavior = profile.behavior
+ if species=="caribou":
+  var rig := Caribou.instantiate()
+  body.add_child(rig)
+  visual = rig.get_node_or_null("DownloadedModel") as MeshInstance3D
+ else:
+  visual = Models.add(body,species,profile.span,profile.rotation,profile.anchor,profile.motion)
+ if visual==null:
+  set_physics_process(false)
+  return
+ coat = visual.material_override as ShaderMaterial
+ if behavior==Behavior.FEED:
+  feeding = Feeding.mount(visual)
+ if behavior==Behavior.WEB:
+  OrbWeb.add(self,web_anchors)
+ if behavior==Behavior.PECK:
+  _mount_peck_voice()
+ _find_world_providers()
+ notice_range = clampf(float(profile.span)*1.65,.24,3.15)
+ radius = float(profile.radius) if roam_radius<0.0 else roam_radius
+ random.seed = hash([species,variation,global_position])
+ if WaterfowlCalls.CALLS.has(species):
+  waterfowl_voice = WaterfowlCalls.new()
+  waterfowl_voice.name = "WaterfowlCall"
+  waterfowl_voice.configure(species,random.seed)
+  body.add_child(waterfowl_voice)
+ if HoppingBirdCalls.PROFILES.has(species):
+  hopping_bird_voice = HoppingBirdCalls.new()
+  hopping_bird_voice.name = "BirdCall"
+  hopping_bird_voice.configure(species,random.seed)
+  coat.set_shader_parameter(&"call_neck",HoppingBirdCalls.PROFILES[species].neck)
+  body.add_child(hopping_bird_voice)
+ if InsectSounds.PROFILES.has(species):
+  insect_voice = InsectSounds.new()
+  insect_voice.name = "InsectSound"
+  insect_voice.configure(species,random.seed)
+  body.add_child(insect_voice)
+ if species=="honey-bee":
+  flower_height = -(visual.transform*visual.mesh.get_aabb()).position.y
+ seconds = random.randf_range(0.0,5.0)
+ observer_delay = random.randf_range(0.0,OBSERVER_INTERVAL)
+ stroke_phase = random.randf_range(0.0,TAU)
+ last_peck = floori((seconds*PECK_RATE-PI*.5)/TAU)
+ rest = random.randf_range(.2,.9)
+ activity = &"resting"
+
+
+func field_subject() -> Dictionary:
+ if not is_instance_valid(visual):
+  return {}
+ return {"node":body,"name":profile.title,"center":float(profile.span)*.22}
+
+
+func _find_world_providers() -> void:
+ var ancestor := get_parent()
+ while ancestor!=null and (not water_at.is_valid() or not observers_at.is_valid()):
+  if not water_at.is_valid() and ancestor.has_method("water_level_at"):
+   water_at = Callable(ancestor,"water_level_at")
+  if not observers_at.is_valid() and ancestor.has_method("wildlife_observers"):
+   observers_at = Callable(ancestor,"wildlife_observers")
+  ancestor = ancestor.get_parent()
+
+
+func _sample_observers(delta: float) -> void:
+ observer_delay -= delta
+ if observer_delay>0.0 or not observers_at.is_valid() or not body.is_visible_in_tree():
+  return
+ observer_delay = OBSERVER_INTERVAL
+ var points: PackedVector3Array = observers_at.call()
+ var closest := Rig.nearest_frog(body.global_position,points,notice_range)
+ if closest.is_finite():
+  notice(closest)
+
+
+# Custom disturbances, such as a landing splash, can use the same response.
+func notice(at: Vector3) -> void:
+ if not is_instance_valid(visual) or not at.is_finite() or body.global_position.distance_squared_to(at)>notice_range*notice_range:
+  return
+ if reaction_time<=0.0 or threat.distance_to(at)>notice_range*.22:
+  threat = at
+  has_target = false
+  rest = 0.0
+  evade_turn = 0.0
+ reaction_time = ALERT_TIME
+
+
+func _physics_process(delta: float) -> void:
+ seconds += delta
+ var was_alert := reaction_time>0.0
+ reaction_time = maxf(0.0,reaction_time-delta)
+ _sample_observers(delta)
+ if was_alert and reaction_time<=0.0:
+  has_target = false
+  evade_turn = 0.0
+ var look := 0.0
+ if reaction_time>0.0:
+  var local := body.to_local(threat)
+  look = clampf(atan2(local.x,-local.z),-.88,.88)
+ if alert_turn!=look:
+  alert_turn = move_toward(alert_turn,look,delta*3.8)
+  coat.set_shader_parameter(&"alert_turn",alert_turn)
+ var before := body.global_position
+ match behavior:
+  Behavior.WALK,Behavior.HOP,Behavior.FISH,Behavior.SURFACE,Behavior.DIVE,Behavior.WADE:
+   _route(delta)
+  Behavior.FLIGHT,Behavior.HOVER,Behavior.GLIDE:
+   _flight(delta)
+  Behavior.FEED:
+   activity = &"feeding" if fposmod(seconds,8.1)>1.42 and fposmod(seconds,8.1)<5.25 else &"resting"
+  Behavior.PECK:
+   activity = &"pecking" if fposmod(seconds,4.6)<1.55 else &"watching"
+  Behavior.HOST:
+   activity = &"feeding" if fposmod(seconds,5.0)<3.1 else &"resting"
+  Behavior.WEB:
+   var approach := smoothstep(2.8,3.6,fposmod(seconds,7.0))*(1.0-smoothstep(4.2,5.1,fposmod(seconds,7.0)))
+   var web_shift := minf(radius,.039)*approach if reaction_time<=0.0 else 0.0
+   body.position.x = move_toward(body.position.x,web_shift,delta*.11)
+   activity = &"checking_web" if approach>.42 else &"waiting"
+  Behavior.PERCH:
+   activity = &"watching"
+ if reaction_time>0.0 and behavior in [Behavior.FEED,Behavior.PECK,Behavior.PERCH,Behavior.HOST,Behavior.WEB]:
+  activity = &"alert"
+ var traveled := Vector2(body.global_position.x-before.x,body.global_position.z-before.z).length()
+ distance_walked += traveled
+ motion_weight = move_toward(motion_weight,1.0 if traveled>delta*.004 else 0.0,delta*8.0)
+ _pose(delta)
+ if is_instance_valid(insect_voice):
+  var allowed := activity in [&"hovering",&"darting"] if species=="honey-bee" else activity==&"resting" and reaction_time<=0.0
+  insect_voice.advance(delta,allowed and body.is_visible_in_tree(),flight_alert)
+
+
+func _route(delta: float) -> void:
+ var aquatic := behavior in [Behavior.FISH,Behavior.SURFACE,Behavior.DIVE]
+ if behavior==Behavior.DIVE:
+  var beat := fposmod(seconds,11.5)
+  var dive_cycle := smoothstep(2.7,4.05,beat)*(1.0-smoothstep(6.9,8.2,beat))
+  dive = move_toward(dive,1.0 if reaction_time>0.0 else dive_cycle,delta*1.6)
+ if not supported:
+  var initial := _support(body.global_position)
+  body.visible = not initial.is_empty()
+  if initial.is_empty():
+   activity = &"waiting_for_surface"
+   return
+  body.global_position = initial.position
+  supported = true
+ if leap_duration>0.0:
+  _jump(delta)
+  return
+ rest -= delta
+ if rest>0.0 or radius<=0.0:
+  activity = &"alert" if reaction_time>0.0 else (&"swimming" if aquatic else &"resting")
+  # A resting swimmer still follows the water plane and its diving cycle.
+  if aquatic:
+   var seat := _support(body.global_position)
+   if not seat.is_empty():
+    body.global_position = seat.position
+  return
+ var current := Vector2(body.position.x,body.position.z)
+ if not has_target:
+  target = _next_target(current)
+  has_target = true
+ var remaining := target-current
+ if remaining.length()<.005:
+  _pause(aquatic)
+  return
+ var speed := float(profile.speed)*(1.35 if reaction_time>0.0 else 1.0)
+ if behavior==Behavior.HOP:
+  var stride := remaining.limit_length(.42 if profile.span<.10 else .33)
+  var next := current+stride
+  var landing := _support(to_global(Vector3(next.x,body.position.y,next.y)))
+  if landing.is_empty() or absf(float(landing.position.y)-body.global_position.y)>.19:
+   _pause(false,true)
+   return
+  leap_from = body.position
+  leap_to = to_local(landing.position)
+  leap_elapsed = 0.0
+  leap_duration = maxf(sqrt(8.0*float(profile.hop)/9.81),stride.length()/speed)
+  _jump(delta)
+  return
+ var step := current.move_toward(target,speed*delta)
+ var next_point := to_global(Vector3(step.x,body.position.y,step.y))
+ var contact := _support(next_point)
+ if contact.is_empty() or (not aquatic and absf(float(contact.position.y)-body.global_position.y)>.26):
+  _pause(aquatic,true)
+  return
+ body.global_position = contact.position
+ _face(Vector3(remaining.x,0,remaining.y),delta,contact.normal)
+ activity = &"retreating" if reaction_time>0.0 else (&"swimming" if aquatic else (&"wading" if behavior==Behavior.WADE else &"walking"))
+
+
+func _next_target(current: Vector2) -> Vector2:
+ if reaction_time>0.0:
+  var away := _away_from_threat(current)
+  return (current+away.rotated(evade_turn)*radius).limit_length(radius)
+ return Vector2.from_angle(random.randf_range(0,TAU))*radius*sqrt(random.randf_range(.08,1.0))
+
+
+func _away_from_threat(current: Vector2) -> Vector2:
+ var local := to_local(threat)
+ var away := current-Vector2(local.x,local.z)
+ return Vector2(0,-1) if away.is_zero_approx() else away.normalized()
+
+
+func _pause(aquatic: bool, blocked := false) -> void:
+ has_target = false
+ if reaction_time>0.0:
+  if blocked:
+   if is_zero_approx(evade_turn):
+    evade_turn = .92
+   else:
+    evade_turn = -.92 if evade_turn>0.0 else 0.0
+  rest = .36
+  activity = &"alert"
+ else:
+  rest = random.randf_range(.12,.36) if aquatic else random.randf_range(.68,2.1)
+  activity = &"swimming" if aquatic else &"resting"
+
+
+func _jump(delta: float) -> void:
+ leap_elapsed = minf(leap_elapsed+delta,leap_duration)
+ var lift := leap_elapsed/leap_duration
+ var heading := leap_to-leap_from
+ body.position = leap_from.lerp(leap_to,lift)+Vector3.UP*(4.0*lift*(1.0-lift)*float(profile.hop))
+ _face(Vector3(heading.x,0,heading.z),delta,Vector3.UP)
+ body.rotate_object_local(Vector3.RIGHT,.24*sin(PI*lift)*cos(PI*lift))
+ if lift>=1.0:
+  leap_duration = 0.0
+  rest = .22 if reaction_time>0.0 else random.randf_range(.45,1.17)
+  activity = &"alert" if reaction_time>0.0 else &"resting"
+ else:
+  activity = &"retreating" if reaction_time>0.0 else &"hopping"
+
+
+func _flight(delta: float) -> void:
+ var t := seconds*float(profile.speed)
+ var hovering := behavior==Behavior.HOVER
+ var approach := smoothstep(.21,.91,cos(t*.48)) if hovering else 0.0
+ var reach := radius*(1.0-.87*approach)
+ var offset := (Vector2(sin(t),sin(t*1.14)*.68)*reach).limit_length(radius)
+ var rise := radius*.19*(.5+.5*sin(t*1.67))*(1.0-approach)
+ flight_alert = move_toward(flight_alert,1.0 if reaction_time>0.0 else 0.0,delta*(4.8 if reaction_time>0.0 else 1.4))
+ if flight_alert>0.0:
+  var current := Vector2(body.position.x,body.position.z)
+  var evade := (current+_away_from_threat(current)*radius).limit_length(radius)
+  offset = offset.lerp(evade,flight_alert)
+  rise += minf(.42,radius*.43)*flight_alert
+ var land_on_flower := species=="honey-bee" and flower_landing and flight_alert<.04
+ var perch := Vector3.UP*flower_height
+ var desired := Vector3(offset.x,rise,offset.y)
+ if land_on_flower:
+  desired = desired.lerp(perch,smoothstep(.81,.96,approach))
+ var forward := desired-body.position
+ body.position = body.position.lerp(desired,1.0-exp(-delta*(7.0+4.0*flight_alert)))
+ if land_on_flower and approach>.96 and body.position.distance_squared_to(perch)<.000009:
+  body.position = perch
+  body.basis = body.basis.orthonormalized().slerp(Basis(Vector3.UP,body.rotation.y),minf(1.0,delta*14.0))
+  activity = &"visiting_flower"
+  return
+ if forward.length_squared()>.0000001:
+  _face(forward,delta,Vector3.UP)
+  body.rotate_object_local(Vector3.FORWARD,.22*sin(t)*(0.43 if hovering else 1.0))
+ if flight_alert>.40:
+  activity = &"darting"
+ else:
+  activity = &"hovering" if hovering else (&"gliding" if behavior==Behavior.GLIDE else &"flying")
+
+
+func _support(point: Vector3) -> Dictionary:
+ var water := float(water_at.call(point.x,point.z)) if water_at.is_valid() else -INF
+ var hit: Dictionary
+ if ground_at.is_valid():
+  hit = ground_at.call(point)
+ else:
+  var query := PhysicsRayQueryParameters3D.create(point+Vector3.UP*1.4,point+Vector3.DOWN*12.0,terrain_layers)
+  hit = get_world_3d().direct_space_state.intersect_ray(query)
+ if hit.is_empty():
+  return {}
+ var floor: Vector3 = hit.position
+ var normal: Vector3 = hit.get("normal",Vector3.UP)
+ var depth := water-floor.y
+ match behavior:
+  Behavior.FISH:
+   var margin := maxf(.08,float(profile.span)*.19)
+   if depth<margin*2.0:
+    return {}
+   var preferred := float(profile.get("depth",.65))
+   var y := floor.y+margin if preferred==0.0 else maxf(water-preferred,floor.y+margin)
+   return {"position":Vector3(point.x,minf(y,water-margin),point.z),"normal":Vector3.UP}
+  Behavior.SURFACE,Behavior.DIVE:
+   if depth<.18:
+    return {}
+   var y := water if behavior==Behavior.SURFACE else maxf(floor.y+.22,water-.13-1.14*dive)
+   return {"position":Vector3(point.x,y,point.z),"normal":Vector3.UP}
+  Behavior.WADE:
+   if depth>.26 or normal.y<.69:
+    return {}
+  _:
+   if depth>.012 or normal.y<.69:
+    return {}
+ return {"position":floor,"normal":normal}
+
+
+func _face(direction: Vector3, delta: float, normal: Vector3) -> void:
+ var up := (global_basis.inverse()*normal).normalized()
+ var forward := direction.slide(up).normalized()
+ if forward.is_zero_approx():
+  return
+ var aim := Basis.looking_at(forward,up)
+ body.basis = body.basis.orthonormalized().slerp(aim,minf(1.0,delta*15.0))
+
+
+func _pose(delta: float) -> void:
+ var stride := distance_walked*TAU/maxf(.015,float(profile.span)*.56)
+ var hop_phase := leap_elapsed/leap_duration if leap_duration>0.0 else 0.0
+ var ripple := sin(seconds*3.3)
+ match int(profile.motion):
+  Models.SNAIL:
+   Models.pose(visual,seconds*4.3)
+  Models.WALK,Models.CRAWL:
+   coat.set_shader_parameter(&"motion_weight",motion_weight if behavior!=Behavior.WEB else .26)
+   Models.pose(visual,stride if behavior!=Behavior.WEB else seconds*9.0,.23)
+  Models.HOPPER:
+   Models.pose(visual,hop_phase,seconds)
+  Models.WORM:
+   Models.pose(visual,seconds*9.7)
+  Models.WINGS,Models.AERIAL:
+   var frequency := 38.0 if behavior==Behavior.HOVER else 23.0
+   var beat := sin(_stroke(delta,frequency*(1.0+.31*flight_alert)))
+   var sweep := float(profile.get("sweep",.14))*(.5+.5*ripple)
+   if species=="honey-bee":
+    wing_drive = move_toward(wing_drive,0.0 if activity==&"visiting_flower" else 1.0,delta*8.0)
+    sweep += .60*(1.0-wing_drive)
+   Models.pose(visual,beat*.62*wing_drive,sweep)
+  Models.FISH:
+   Models.pose(visual,.37*sin(_stroke(delta,12.0 if reaction_time>0.0 else 6.5)))
+  Models.WATERFOWL:
+   var paddle := sin(_stroke(delta,10.4 if reaction_time>0.0 else 7.4))
+   coat.set_shader_parameter(&"paddle_angles",Vector2(paddle,-paddle)*.63*motion_weight)
+   var dip := 0.0 if reaction_time>0.0 else smoothstep(.70,.96,cos(seconds*1.26))*(1.0-motion_weight)
+   var call_lift := 0.0
+   if is_instance_valid(waterfowl_voice):
+    call_lift = waterfowl_voice.advance(delta,reaction_time>0.0,supported and body.is_visible_in_tree())
+   var nod := lerpf(.13*ripple*motion_weight+.36*dip,-.28,call_lift)
+   Models.pose(visual,nod,.08*sin(seconds*1.75))
+  Models.OTTER:
+   Models.pose(visual,_stroke(delta,10.0 if reaction_time>0.0 else 7.1),dive)
+  Models.WADER:
+   var lift := sin(stride)
+   coat.set_shader_parameter(&"left_foot",Vector2(.17*cos(stride),.11*maxf(0.0,lift))*motion_weight)
+   coat.set_shader_parameter(&"right_foot",Vector2(-.17*cos(stride),.11*maxf(0.0,-lift))*motion_weight)
+   Models.pose(visual,.18*ripple*(1.0-motion_weight))
+  Models.NIBBLE:
+   feeding_focus = move_toward(feeding_focus,0.0 if activity==&"alert" else 1.0,delta*3.5)
+   Feeding.animate(feeding,seconds,feeding_focus)
+  Models.PECK:
+   var beat := seconds*PECK_RATE
+   Models.pose(visual,.32*pow(maxf(0.0,sin(beat)),3.0) if activity==&"pecking" else .07*ripple)
+   var contact := floori((beat-PI*.5)/TAU)
+   if contact!=last_peck and activity==&"pecking":
+    peck_voice.play()
+   last_peck = contact
+  Models.BODY:
+   var head := .14*ripple if behavior==Behavior.HOP else .16*sin(seconds*1.4)+.063*sin(seconds*3.3)
+   if is_instance_valid(hopping_bird_voice):
+    var grounded := leap_duration<=0.0 and activity in [&"resting",&"alert"]
+    var call_lift := hopping_bird_voice.advance(delta,reaction_time>0.0,grounded,supported and body.is_visible_in_tree())
+    coat.set_shader_parameter(&"call_lift",call_lift)
+    rest = maxf(rest,hopping_bird_voice.contact_time_left())
+   Models.pose(visual,head)
+
+
+func _stroke(delta: float, frequency: float) -> float:
+ stroke_phase = fposmod(stroke_phase+delta*frequency,TAU)
+ return stroke_phase
+
+
+func _mount_peck_voice() -> void:
+ if peck_stream==null:
+  peck_stream = _make_peck_stream()
+ peck_voice = AudioStreamPlayer3D.new()
+ peck_voice.name = "Peck"
+ peck_voice.stream = peck_stream
+ peck_voice.volume_db = -22.0
+ peck_voice.unit_size = .95
+ peck_voice.max_distance = 14.0
+ peck_voice.pitch_scale = .89 if species=="pileated-woodpecker" else 1.07
+ body.add_child(peck_voice)
+
+
+static func _make_peck_stream() -> AudioStreamWAV:
+ var sound := AudioStreamWAV.new()
+ sound.format = AudioStreamWAV.FORMAT_16_BITS
+ sound.mix_rate = 24000
+ var samples := PackedByteArray()
+ var count := roundi(sound.mix_rate*.065)
+ samples.resize(count*2)
+ var noise := RandomNumberGenerator.new()
+ noise.seed = 473
+ for index in count:
+  var t := float(index)/sound.mix_rate
+  var resonance := .34*sin(TAU*715.0*t)*exp(-t*155.0)+.17*sin(TAU*1230.0*t)*exp(-t*198.0)
+  var contact := noise.randf_range(-.20,.20)*exp(-t*525.0)
+  var envelope := (1.0-exp(-t*4600.0))*(1.0-smoothstep(.047,.065,t))
+  samples.encode_s16(index*2,roundi(32767.0*envelope*(resonance+contact)))
+ sound.data = samples
+ return sound

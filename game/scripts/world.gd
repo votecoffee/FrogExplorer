@@ -58,6 +58,7 @@ const WoodlandFungi = preload("res://scripts/woodland_fungi.gd")
 const WaterLily = preload("res://scripts/woodland_water_lily.gd")
 const WoodlandLandFauna = preload("res://scripts/woodland_land_fauna.gd")
 const WoodlandSmallFauna = preload("res://scripts/woodland_small_fauna.gd")
+const DownloadedModel = preload("res://scripts/woodland_downloaded_model.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
@@ -113,6 +114,7 @@ var fungi: WoodlandFungi
 var land_fauna: WoodlandLandFauna
 var small_fauna: WoodlandSmallFauna
 var _woodland_surface: Callable
+var _wildlife_observers := PackedVector3Array()
 
 func activate():
  staging=false
@@ -743,6 +745,9 @@ func _wildlife_water_at(point: Vector2) -> float:
 func wildlife_ground_dry(point: Vector2) -> bool:
  return not is_finite(_wildlife_water_at(point))
 
+func wildlife_observers() -> PackedVector3Array:
+ return _wildlife_observers
+
 func update_wildlife_players(players: Array[Dictionary]) -> void:
  if not is_instance_valid(wildlife) and not is_instance_valid(land_fauna) \
   and not is_instance_valid(lake_wildlife) and not is_instance_valid(visitors) and not is_instance_valid(edge_fauna):
@@ -752,6 +757,7 @@ func update_wildlife_players(players: Array[Dictionary]) -> void:
   var frog: Node3D = player.slot.pilot
   if is_instance_valid(frog) and frog.is_visible_in_tree():
    positions.append(frog.global_position)
+ _wildlife_observers = positions
  if is_instance_valid(land_fauna):
   land_fauna.frog_positions = positions
  if is_instance_valid(wildlife):
@@ -1320,6 +1326,17 @@ func _flies():
   var lily_fly=_add_fly(landing+Vector3.UP*.20)
   lily_fly.name="LilyPadFly"
   flies.back().landing=landing
+ for fly: Dictionary in flies:
+  var actor: Node3D = fly.node
+  var fallback := actor.get_children()
+  var model := DownloadedModel.add(actor,"common-housefly",.050,Vector3.ZERO,
+   Vector3(.5,.31,.51),DownloadedModel.AERIAL)
+  if model == null:
+   break
+  model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  for child: Node3D in fallback:
+   child.hide()
+  fly.model = model
 
 func _add_fly(home:Vector3)->Node3D:
  var fly=make_fly_visual()
@@ -1355,7 +1372,11 @@ func draw_flies(time:float):
  for fly in flies:
   var node:Node3D=fly.node
   node.visible=fly.respawn<=0.0
-  if node.visible:_animate_fly(fly,time)
+  if node.visible:
+   _animate_fly(fly,time)
+   if fly.get("model") != null:
+    var wing: Node3D = fly.left_wing
+    DownloadedModel.pose(fly.model,-wing.rotation.z,-wing.rotation.y)
 
 func _lily_landing_blend(time:float)->Vector2:
  var phase=fposmod(time,LILY_FLY_CYCLE)

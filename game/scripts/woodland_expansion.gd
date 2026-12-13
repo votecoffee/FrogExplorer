@@ -160,6 +160,7 @@ func _ready() -> void:
  _regional_landmarks()
  lake_wildlife = LakeWildlife.new()
  lake_wildlife.name = "LakeWildlife"
+ lake_wildlife.use_woodland_waterfowl_models = true
  lake_wildlife.position = Vector3(LAKE_CENTER.x, 0, LAKE_CENTER.y)
  lake_wildlife.wildlife_habitats = wildlife_habitats
  lake_wildlife.ground_at = ground_at
