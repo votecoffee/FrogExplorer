@@ -556,7 +556,8 @@ func check_opossum(pilot: FrogPilot) -> void:
  var phase_before := float(pilot.climb_phase)
  var paw: Node3D = possum.rig.paws[0]
  var paw_before := paw.rotation
- await wait(.26)
+ # Stop at a consistent stride phase with a high forepaw grip on descent.
+ for tick in 17:await physics_frame
  check(pilot.mode=="CLIMB" and absf(pilot.climb_phase-phase_before)>.03
   and paw.rotation.distance_to(paw_before)>.015,"The opossum cycles its grasping paws as it climbs")
  var loaded := 0

@@ -163,6 +163,15 @@ func step_onto_bark(animal: Node3D, rest_y: float) -> float:
   var point := body.to_local(goal)
   var extension: Vector3 = point-leg.base
   socket.position = leg.base+Vector3(extension.x*.32,0,extension.z*.44)
+  # The last grip can be high on the trunk when the rear feet touch down.
+  # Let the shoulder blade glide with the loaded arm as the chest turns,
+  # keeping the wrist planted without lengthening either limb segment.
+  if not leg.hind:
+   var arm := point-socket.position
+   var span: float = leg.hinge.position.length()+leg.palm.position.length()
+   var load_weight := smoothstep(.08,.38,t)*(1.-smoothstep(.66,.96,t))
+   var slide := clampf(arm.length()-.985*span,0.,.026)
+   socket.position += arm.normalized()*slide*load_weight
   var axis := body.global_basis.orthonormalized().transposed()*normal
   var hand := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,leg.side*(-.48 if leg.hind else -.18)*reach)
   leg.digits.rotation.x = .22*sin(PI*reach)-.10*plant
