@@ -25,6 +25,7 @@ const MOVEMENT := {
  "Perch": [Medium.SUBMERGED,.27], "Shiner": [Medium.SUBMERGED,.27],
  "Crawdad": [Medium.BED,.10], "WaterBug": [Medium.SUBMERGED,.045],
  "Muskrat": [Medium.WATER,.11],
+ "CommonLoon": [Medium.WATER,.90],
  # These characters already move across the waterline in specific phases.
  "GreatBlueHeron": [Medium.SHORE,0.0], "BeltedKingfisher": [Medium.SHORE,0.0],
  "PaintedTurtle": [Medium.SHORE,0.0], "GreenFrog": [Medium.SHORE,0.0],

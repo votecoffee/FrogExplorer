@@ -144,9 +144,12 @@
   sand wasps for open sand, and pollinators for the flowering backshore.
   [Great Lakes dune plants](https://www.nyseagrant.net/glhabitat/dune/flora.htm)
   · [Presque Isle habitat inventory](https://www.naturalheritage.state.pa.us/cnhi/cnhi/PresqueIsle.pdf#page=4)
+- [x] Give a mallard pair shallow feeding sites in Barrier Bay and add a
+  common loon that dives in open Lake Ontario water. Include an illustrated
+  loon Field Guide entry.
 - [ ] Place ring-billed gulls along the waterline, double-crested cormorants
-  on rocky perches, common terns over nearshore water, and common loons over
-  open water. Give northern harriers room to hunt over the marsh and open
+  on rocky perches, and common terns over nearshore water. Give northern
+  harriers room to hunt over the marsh and open
   backshore. Reserve quiet, sparsely vegetated beach for occasional piping
   plovers. [Braddock Bay birds](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)
   · [Niagara River terns](https://buffaloaudubon.org/tern-island/)

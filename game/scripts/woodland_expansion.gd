@@ -164,6 +164,8 @@ func _ready() -> void:
  lake_wildlife.wildlife_habitats = wildlife_habitats
  lake_wildlife.ground_at = ground_at
  lake_wildlife.shoreline_at = shoreline_at
+ for bank: Vector2 in [Vector2(126,13),Vector2(131,19)]:
+  lake_wildlife.bay_feeding_sites.append(shore_height_point(Landforms.BAY_CENTER,bank,-.45))
  add_child(lake_wildlife)
 
 static func _terrain_steps(area: Rect2) -> int:
