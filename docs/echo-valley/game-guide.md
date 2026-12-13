@@ -1,5 +1,7 @@
 # Echo Valley game implementation guide
 
+**Word families** is a separate reading and letter-building activity with a per-player queue. See the [data contract and tests](word-families.md#for-game-and-curriculum-development) before extending the same vocabulary into another activity.
+
 **For the ROS 2 frog developer** · The game has the original U03/U07 Word Study Check and a separate **Word Study Course**. The course offers 125 word lessons and helper-led word checks by chapter. Each session samples up to two lessons in reading, paper spelling, or both. The offline helper fieldbook also includes oral and letter routes, invented items, and contrast cards.
 
 ## Reproduce the reference behavior

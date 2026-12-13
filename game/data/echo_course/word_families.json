@@ -1,0 +1,579 @@
+{
+  "version": 1,
+  "decks": [
+    {"id": "short-a", "title": "Short a", "lessons": ["F002", "F007"], "groups": [
+      {"label": "-at", "words": ["mat", "sat", "vat", "slat", "spat", "scat", "sprat"]},
+      {"label": "-an", "words": ["ban", "fan", "pan", "bran", "clan"]},
+      {"label": "-ap", "words": ["lap", "rap", "slap", "snap"]},
+      {"label": "-am", "words": ["am", "dam", "jam", "cram", "gram", "spam", "tram"]},
+      {"label": "-ad", "words": ["bad", "sad", "tad", "clad"]},
+      {"label": "-ag", "words": ["bag", "lag", "nag", "sag", "crag", "stag"]},
+      {"label": "-ab", "words": ["nab", "drab", "gab"]},
+      {"label": "-ack", "words": ["hack", "jack", "lack", "sack", "snack", "whack", "shack", "knack", "tack", "slack"]},
+      {"label": "-ash", "words": ["bash", "cash", "lash", "stash", "brash"]},
+      {"label": "-and", "words": ["and", "band", "land", "stand", "brand", "grand", "bland", "strand"]},
+      {"label": "More short a", "words": ["ant", "craft", "clamp", "match", "patch", "ramp", "champ", "sang"]}
+    ]},
+    {"id": "short-i", "title": "Short i", "lessons": ["F003", "F007"], "groups": [
+      {"label": "-it", "words": ["bit", "it", "lit", "wit", "slit", "spit", "flit"]},
+      {"label": "-in", "words": ["din", "shin", "twin", "win", "sin"]},
+      {"label": "-ig", "words": ["dig", "gig", "jig", "rig", "sprig"]},
+      {"label": "-id", "words": ["did", "hid", "slid", "grid"]},
+      {"label": "-ill", "words": ["bill", "drill", "fill", "grill", "mill", "pill", "still", "thrill", "till", "will", "shrill"]},
+      {"label": "-ick", "words": ["click", "flick", "wick", "slick", "nick"]},
+      {"label": "-ink", "words": ["ink", "drink", "pink", "stink", "shrink", "brink"]},
+      {"label": "ish words", "words": ["fish", "squish", "dishpan", "fishy", "fishnet"]},
+      {"label": "-ist", "words": ["mist", "fist", "gist"]},
+      {"label": "More short i", "words": ["him", "swim", "trim", "drift", "risk", "whisk", "shrimp", "winch", "film", "disk", "fifth"]}
+    ]},
+    {"id": "short-o", "title": "Short o", "lessons": ["F004", "F007"], "groups": [
+      {"label": "-ot", "words": ["got", "hot", "trot", "slot", "clot", "tot"]},
+      {"label": "-op", "words": ["shop", "plop", "slop"]},
+      {"label": "-og", "words": ["clog", "fog", "cog"]},
+      {"label": "-ock", "words": ["clock", "flock", "rock", "shock", "stock", "mock", "crock"]},
+      {"label": "-ob", "words": ["bob", "snob", "lob"]},
+      {"label": "-od", "words": ["sod", "plod", "prod", "clod"]},
+      {"label": "ox words", "words": ["oxen", "foxglove", "boxcar", "gearbox", "toolbox", "outfox"]},
+      {"label": "-oss", "words": ["boss", "cross", "floss", "moss", "gloss"]},
+      {"label": "More short o", "words": ["fond", "romp", "prompt", "loft", "cloth", "stomp", "blotch", "box"]}
+    ]},
+    {"id": "short-u", "title": "Short u", "lessons": ["F005", "F007"], "groups": [
+      {"label": "-un", "words": ["nun", "spun", "stun"]},
+      {"label": "-ug", "words": ["bug", "dug", "shrug"]},
+      {"label": "-ut", "words": ["gut", "rut", "shut", "strut"]},
+      {"label": "-ub", "words": ["stub", "shrub", "nub", "sub"]},
+      {"label": "-uck", "words": ["buck", "duck", "muck", "truck", "stuck", "cluck", "pluck", "struck", "chuck"]},
+      {"label": "-ump", "words": ["bump", "dump", "hump", "lump", "stump", "clump", "slump"]},
+      {"label": "-ush", "words": ["crush", "rush", "blush", "mush", "flush"]},
+      {"label": "-ust", "words": ["bust", "just", "must", "rust", "thrust"]},
+      {"label": "-um", "words": ["drum", "strum", "mum"]},
+      {"label": "More short u", "words": ["fuss", "stunt", "bulb", "pulp"]}
+    ]},
+    {"id": "short-e", "title": "Short e", "lessons": ["F006", "F007"], "groups": [
+      {"label": "-et", "words": ["let", "met", "net"]},
+      {"label": "en words", "words": ["wren", "glen", "hens", "henhouse"]},
+      {"label": "-ed", "words": ["led", "sled", "fled", "shred"]},
+      {"label": "-ell", "words": ["fell", "tell", "yell", "dwell"]},
+      {"label": "-eck", "words": ["check", "speck", "fleck"]},
+      {"label": "-est", "words": ["vest", "west", "pest", "zest"]},
+      {"label": "-end", "words": ["bend", "lend", "mend", "tend", "trend"]},
+      {"label": "-ent", "words": ["bent", "sent", "went", "vent", "rent", "scent"]},
+      {"label": "-ess", "words": ["less", "guess", "stress"]},
+      {"label": "More short e", "words": ["egg", "beg", "gem", "step", "slept", "help", "mesh", "stretch", "trek", "pep"]}
+    ]},
+    {"id": "sh", "title": "Sh", "lessons": ["F016"], "groups": [
+      {"label": "sh at the start", "words": ["shack", "shall", "shampoo", "shave", "sheep", "shelter", "shop", "show", "shower", "shut", "shutout", "shallow", "shift", "shin", "shuffle", "shrimp", "shred", "shrub", "shrug", "shiny", "shiver", "shopper", "shaking", "shaken", "shipwreck", "shutdown"]},
+      {"label": "sh at the end", "words": ["bash", "cash", "crush", "fish", "lash", "mesh", "rush", "blush", "finish", "radish", "vanish", "foolish", "punish", "flourish", "publish", "furnish", "selfish", "flush"]},
+      {"label": "sh in a longer word", "words": ["bushes", "washing", "friendship", "spaceship", "seashell", "shoebox", "seashore", "shadowy", "windshield", "pushcart", "dishcloth", "mushroom", "flashlight", "snapshot"]}
+    ]},
+    {"id": "ch", "title": "Ch as in chip", "lessons": ["F017"], "groups": [
+      {"label": "ch at the start", "words": ["check", "chew", "chocolate", "childlike", "charm", "chilly", "chinchilla", "chapter", "chatter", "choke", "chunky", "checklist", "chessboard", "chestnut", "charity", "cheeseburger", "chipmunk", "chinstrap", "cheerleader", "chickenpox", "champ"]},
+      {"label": "ch at the end", "words": ["each", "launch", "research", "approach", "roach", "trench", "birch", "arch", "preach", "touch"]},
+      {"label": "ch in longer words", "words": ["peaches", "benches", "reaching", "cheering", "marching", "archer", "orchard", "crunchy", "nachos", "recharge", "purchase"]}
+    ]},
+    {"id": "th", "title": "Quiet th", "lessons": ["F014"], "groups": [
+      {"label": "th at the start", "words": ["thunder", "throne", "thirty", "thirteen", "thing", "thrive", "threaten", "thrill", "throwback", "thimble", "thirtieth", "thumbprint", "thoroughly"]},
+      {"label": "th at the end", "words": ["cloth", "faith", "fourth", "month", "truth", "warmth", "wealth", "depth", "growth", "fifth", "sixth", "length", "width", "health", "strength", "beneath", "seventh", "ninth", "hundredth"]},
+      {"label": "th inside", "words": ["birthday", "healthy", "method", "nothing", "something", "toothpick", "toothbrush", "pathway", "panther", "theater", "thunderstorm", "toothpaste", "python", "marathon", "sympathy", "toothache", "thorny"]}
+    ]},
+    {"id": "initial-blends", "title": "Initial blends", "lessons": ["F022", "F023", "F024", "F025"], "groups": [
+      {"label": "l blends", "words": ["blade", "blast", "blind", "clay", "clean", "cloud", "clock", "flake", "flame", "glide", "plate", "sled", "slap", "slate", "clan"]},
+      {"label": "r blends", "words": ["brand", "bring", "cream", "cross", "drum", "draw", "dream", "drink", "freeze", "frame", "fruit", "grade", "grass", "green", "grape", "prize", "train", "tree", "truck", "brisk", "crane"]},
+      {"label": "s and tw blends", "words": ["sky", "small", "snack", "snap", "step", "swim", "twin", "twenty"]},
+      {"label": "Three consonants", "words": ["screw", "script", "stretch", "strike", "stride", "stroke"]}
+    ]},
+    {"id": "silent-e", "title": "Long vowels with final e", "lessons": ["F043", "F044", "F045", "F046", "F047"], "groups": [
+      {"label": "-ake", "words": ["cake", "fake", "make", "rake", "sake", "take", "wake", "stake", "flake", "brake"]},
+      {"label": "-ame", "words": ["came", "fame", "blame", "flame", "frame", "tame"]},
+      {"label": "-ate", "words": ["date", "fate", "mate", "plate", "crate"]},
+      {"label": "Other long a", "words": ["cape", "grape", "gave", "grade", "plane", "sale", "scale", "blade", "fade", "pale"]},
+      {"label": "-ide", "words": ["glide", "tide", "pride", "bride", "stride"]},
+      {"label": "-ine", "words": ["spine", "dine", "mine"]},
+      {"label": "Other long i", "words": ["bike", "like", "strike", "bite", "kite", "site", "white", "file", "mile", "pipe", "prize", "size", "ice"]},
+      {"label": "Long o", "words": ["cone", "broke", "drove", "froze", "chose", "woke", "poke", "robe", "slope", "quote", "throne"]},
+      {"label": "Long vowels in longer words", "words": ["dispute", "salute", "commute", "perfume", "assume", "consume", "stampede", "supreme", "costume", "concede", "precede", "recede", "scene"]}
+    ]},
+    {"id": "long-a-ai", "title": "Long a with ai", "lessons": ["F050"], "groups": [
+      {"label": "-ain", "words": ["brain", "drain", "gain", "stain", "train", "vain", "strain", "sprain", "explain", "remain", "contain", "regain", "complain", "maintain"]},
+      {"label": "-ail", "words": ["fail", "pail", "hail", "jail", "wail", "detail", "email"]},
+      {"label": "ai before t or d", "words": ["bait", "raid", "braid", "maid", "laid", "aid", "taint", "quaint"]},
+      {"label": "Other ai", "words": ["aim", "saint", "daily", "raise", "praise", "brainy", "railway", "rainfall", "raisin", "sailor", "trainer", "drainpipe", "container", "raincoat", "tailbone", "paintbrush"]}
+    ]},
+    {"id": "long-a-ay", "title": "Long a with ay", "lessons": ["F051"], "groups": [
+      {"label": "ay at the end", "words": ["clay", "may", "stray", "repay", "birthday", "array", "dismay", "decay"]},
+      {"label": "Compounds", "words": ["daytime", "daydream", "playpen", "playground", "playhouse", "playtime", "railway", "runway", "driveway", "subway", "doorway", "weekday", "pathway", "anyway", "halfway", "payback", "haystack", "payday", "stairway", "gateway"]},
+      {"label": "Base plus ending", "words": ["plays", "stays", "paying", "spraying", "laying", "player", "praying", "players"]}
+    ]},
+    {"id": "long-o-oa", "title": "Long o with oa", "lessons": ["F061"], "groups": [
+      {"label": "-oat", "words": ["coat", "moat", "oat", "bloat", "overcoat", "rowboat", "raincoat"]},
+      {"label": "-oad", "words": ["download", "unload", "reload", "railroad"]},
+      {"label": "oak and oal words", "words": ["foal", "shoal", "charcoal"]},
+      {"label": "Other oa", "words": ["toast", "roast", "coast", "boast", "loaf", "groan", "moan", "roam", "oath", "oats", "hoax", "loan", "approach", "oatmeal", "roadside", "toadstool", "soapbox", "coastline", "boathouse", "toaster", "roasted", "foamy", "floating", "soaking", "coachman", "boating", "upload", "loaner", "loafing", "goalpost"]}
+    ]},
+    {"id": "long-o-ow", "title": "Long o with ow", "lessons": ["F062"], "groups": [
+      {"label": "ow in one syllable", "words": ["low", "mow", "show", "know", "grown", "blown", "flown", "shown", "tow", "crow"]},
+      {"label": "Longer words", "words": ["arrow", "borrow", "follow", "hollow", "shallow", "narrow", "meadow", "slowest", "tomorrow", "sparrow", "willow", "sorrow", "fellow", "windowpane", "snowflake", "snowfall", "snowball", "snowy", "thrower", "showtime", "glowing", "flowing", "snowshoe", "snowboard", "snowstorm"]}
+    ]},
+    {"id": "long-e-ee", "title": "Long e with ee", "lessons": ["F053"], "groups": [
+      {"label": "-ee", "words": ["bee", "fee", "free", "see", "tree", "degree"]},
+      {"label": "-eed", "words": ["feed", "speed", "weed", "bleed", "indeed"]},
+      {"label": "-eep", "words": ["keep", "sheep", "creep", "jeep", "beep", "peep", "cheep"]},
+      {"label": "eet and een words", "words": ["greet", "fleet", "green", "seen", "teen", "between"]},
+      {"label": "Other ee", "words": ["beef", "feel", "heel", "wheel", "breeze", "freeze", "squeeze", "peek", "reef", "freebie", "weekend", "sleepy", "feedback", "freedom", "beehive", "treetop", "evergreen", "seedling", "meeting", "beetle", "teeny", "greenish", "greedy", "beet", "seventeen", "sixteen"]}
+    ]},
+    {"id": "long-e-ea", "title": "Long e with ea", "lessons": ["F054"], "groups": [
+      {"label": "-each", "words": ["each", "preach", "outreach"]},
+      {"label": "-eam", "words": ["cream", "dream", "steam", "gleam", "seam"]},
+      {"label": "-eat", "words": ["eat", "beat", "repeat"]},
+      {"label": "-eak", "words": ["creak", "streak", "teak"]},
+      {"label": "Other ea", "words": ["clean", "east", "least", "beast", "sea", "tea", "easy", "eager", "eagle", "dreamer", "reading", "leader", "leafy", "teammate", "meaning", "beneath", "seaside", "seagull", "teacup", "seahorse", "steamship", "deal", "steal", "jeans", "cheaper", "beaver", "speaker", "sneaker", "seaweed", "steamy", "dreamy", "cleaner", "meal"]}
+    ]},
+    {"id": "early", "title": "First blends and short words", "lessons": ["F001"], "groups": [
+      {"label": "Short starts", "words": ["am", "an", "it", "egg"]},
+      {"label": "Short words", "words": ["sat", "mat", "pan", "bag", "dig", "net", "fan", "lap", "hot", "sad", "lit", "met", "let", "jam", "win", "dug", "bit", "ant", "got", "bug", "tell", "fill", "puff"]}
+    ]},
+    {"id": "qu", "title": "Qu together", "lessons": ["F008"], "groups": [
+      {"label": "qu at the start", "words": ["quicksand", "quail", "quart", "quake", "quartz", "question", "quote", "quirky", "quarrel", "quirk", "quibble", "queenly", "quilted", "quicker", "quickest"]},
+      {"label": "qu inside", "words": ["liquid", "frequent", "inquire", "request", "banquet", "aquarium", "sequel", "squirrel", "acquire", "squish", "squeeze", "earthquake", "square"]}
+    ]},
+    {"id": "x", "title": "X in a word", "lessons": ["F009"], "groups": [
+      {"label": "Final x", "words": ["box", "suffix", "prefix", "complex", "duplex", "inbox", "toolbox", "outfox", "latex", "hoax"]},
+      {"label": "Inside", "words": ["extra", "explain", "expert", "express", "exercise", "explore", "excellent", "excited", "exam", "except", "sixteen", "sixty", "taxi", "expect", "exactly", "expensive"]}
+    ]},
+    {"id": "y-start", "title": "Y at the start", "lessons": ["F010"], "groups": [
+      {"label": "Shorter", "words": ["yell", "yuck", "young", "yacht", "yeast", "yikes"]},
+      {"label": "Longer", "words": ["yearly", "yesterday", "yourself", "yummy", "yucky", "younger", "youngest", "yanking", "yelling", "yapping", "yodel", "yearbook", "yardstick", "youngster", "youthful", "yellowish", "yellowing", "youthfully", "yearbooks", "yawning", "yawned", "yelled", "yards"]}
+    ]},
+    {"id": "s-buzz", "title": "S with a buzz", "lessons": ["F011"], "groups": [
+      {"label": "Inside", "words": ["busy", "easy", "poison", "design", "laser", "daisy", "husband"]},
+      {"label": "Endings", "words": ["bees", "games", "balls", "dolls", "hands", "bells", "songs", "flags", "tails", "windows", "rides", "plays", "comes", "moves", "bags", "drives", "loves", "covers", "stars", "legs"]}
+    ]},
+    {"id": "double-fl", "title": "Final ff and ll", "lessons": ["F012"], "groups": [
+      {"label": "-ff", "words": ["off", "puff", "fluff", "scoff", "bluff", "muff", "gruff", "whiff", "buff", "doff", "handcuff"]},
+      {"label": "-ll", "words": ["fell", "mill", "fill", "will", "still", "small", "thrill", "drill", "shall", "tell", "uphill", "downhill", "ball", "tall", "snowfall"]}
+    ]},
+    {"id": "double-sz", "title": "Double s and z", "lessons": ["F013"], "groups": [
+      {"label": "-ss", "words": ["cross", "grass", "less", "hiss", "floss", "boss", "bliss", "fuss", "stress", "moss", "guess", "brass", "bless", "success"]},
+      {"label": "zz words", "words": ["frizz", "whizz", "buzzes", "fizzy", "buzzing", "fizzle", "drizzle", "dazzle", "muzzle", "puzzled", "jazzy", "sizzle", "frizzy"]}
+    ]},
+    {"id": "th-voice", "title": "Voiced th", "lessons": ["F015"], "groups": [
+      {"label": "At the start", "words": ["there", "their", "theirs", "themselves", "therefore", "they've", "they're", "that'll", "thereby"]},
+      {"label": "Inside and at the end", "words": ["leather", "rather", "another", "northern", "southern", "clothing", "worthy", "teething", "bathing", "together", "grandmother", "grandfather", "smoother", "feathers", "breathing", "brotherhood"]}
+    ]},
+    {"id": "wh", "title": "Wh at the start", "lessons": ["F018"], "groups": [
+      {"label": "Shorter", "words": ["where", "why", "white", "wheel", "whisk", "whack", "whim", "wharf", "whiff"]},
+      {"label": "Longer", "words": ["whenever", "whatever", "wherever", "wheelchair", "whiteboard", "whistling", "wheatfield", "whirling", "whirlwind", "wheelbarrow", "whitewash", "whimper", "whittle", "whitecap", "whisking", "whales", "whitefish", "wheels", "whirring", "whispered", "whispers", "whiskers", "whatnot"]}
+    ]},
+    {"id": "ph", "title": "Ph for f", "lessons": ["F019"], "groups": [
+      {"label": "At the start", "words": ["photographer", "photocopy", "physics", "physical", "phosphorus", "photos", "photoshoot", "phonetic", "phoneme", "phonograph"]},
+      {"label": "Inside or at the end", "words": ["trophy", "geography", "telephone", "orphan", "atmosphere", "symphony", "graphic", "headphones", "dolphin", "alphabetize", "megaphone", "microphones", "saxophone", "earphones", "apostrophe", "metaphor", "orphanage", "graphs"]}
+    ]},
+    {"id": "ng", "title": "Ng endings", "lessons": ["F020"], "groups": [
+      {"label": "-ang", "words": ["sang", "slang", "sprang", "clang", "gang", "tang"]},
+      {"label": "-ing", "words": ["bring", "thing", "sling", "fling", "ping"]},
+      {"label": "-ong", "words": ["song", "along", "belong"]},
+      {"label": "ung endings", "words": ["sung", "swung", "sprung", "flung"]},
+      {"label": "Longer", "words": ["belonging", "evening", "walking", "looking", "singing", "helping", "sailing", "learning", "spelling", "thinking", "bringing", "throwing", "sleeping", "pushing", "climbing", "ringing", "rolling", "flying"]}
+    ]},
+    {"id": "nk", "title": "Nk endings", "lessons": ["F021"], "groups": [
+      {"label": "-ank", "words": ["drank", "crank", "flank"]},
+      {"label": "-ink", "words": ["ink", "drink", "pink", "stink", "brink", "shrink"]},
+      {"label": "-unk", "words": ["sunk", "hunk", "plunk", "shrunk", "clunk"]},
+      {"label": "More nk", "words": ["monk", "chipmunk", "riverbank", "snowbank", "blinking", "thinking", "drinking", "blankets", "blanket", "banknote", "banking", "riverbanks", "bunkhouse", "skunks", "dunking", "pinkish"]}
+    ]},
+    {"id": "final-blends", "title": "Consonants at the end", "lessons": ["F026", "F027", "F028"], "groups": [
+      {"label": "-lp -lt -lk", "words": ["help", "pulp", "built", "pelt"]},
+      {"label": "-nd -nt", "words": ["land", "stand", "trend", "bend", "band", "brand", "grand", "went", "scent"]},
+      {"label": "-mp -st -sk", "words": ["bump", "shrimp", "dump", "romp", "last", "must", "ask", "risk"]},
+      {"label": "Other clusters", "words": ["sift", "craft", "drift", "slept", "act", "fact", "shift", "strength", "clasp", "script"]}
+    ]},
+    {"id": "k-choice", "title": "C, k and ck", "lessons": ["F029", "F030"], "groups": [
+      {"label": "Initial c", "words": ["car", "coat", "cake", "cash", "coffee", "camera", "carrot", "corner", "carpet", "cocoa", "cactus"]},
+      {"label": "Initial k", "words": ["kite", "keep", "kettle", "kiwi", "kitten", "kitchen", "kindle", "kernel", "kingdom", "ketchup", "keyboard"]},
+      {"label": "Final k", "words": ["look", "peek", "ask", "pink", "paintwork"]},
+      {"label": "Final ck", "words": ["clock", "duck", "check", "rock", "truck", "snack", "sack", "flick"]}
+    ]},
+    {"id": "ch-choice", "title": "Final ch and tch", "lessons": ["F031"], "groups": [
+      {"label": "-tch", "words": ["catch", "match", "patch", "switch", "stretch", "twitch", "snatch", "stopwatch", "wristwatch", "dispatch", "thatch", "blotch", "glitch", "rematch", "crosshatch"]},
+      {"label": "-ch", "words": ["each", "touch", "sandwich", "research", "launch", "trench", "birch", "arch", "roach", "outreach", "enrich", "approach", "munch", "scorch", "brooch", "broach", "crouch", "spinach"]}
+    ]},
+    {"id": "soft-end", "title": "Final ge and dge", "lessons": ["F032", "F049"], "groups": [
+      {"label": "-ge", "words": ["orange", "village", "message", "package", "engage", "challenge", "damage", "image", "average", "emerge", "privilege", "language", "college", "courage", "storage", "luggage", "postage", "passage", "cabbage", "encourage", "discourage"]},
+      {"label": "dge words", "words": ["budget", "porridge", "bridge", "badge", "sledge", "edgewise", "hedgehog", "badges", "ridgeback", "ledges", "hedges", "smudges", "wedges"]}
+    ]},
+    {"id": "soft-c", "title": "Soft c", "lessons": ["F033"], "groups": [
+      {"label": "At the start", "words": ["circus", "ceiling", "certain", "cement", "century", "citizen", "civil", "celebrate", "celery", "central", "cedar", "cider", "cyclone", "circumstance", "citizenship", "cycling", "cyclists", "cents"]},
+      {"label": "Inside or at the end", "words": ["ice", "nice", "bicycle", "accident", "reduce", "justice", "practice", "service", "necessary", "medicine", "since"]}
+    ]},
+    {"id": "g-choices", "title": "Soft g and hard g", "lessons": ["F034"], "groups": [
+      {"label": "Soft g", "words": ["gem", "orange", "village", "imagine", "energy", "geography", "danger", "manager", "vegetable", "legend", "digital", "gigantic", "emergency", "strategy", "fragile", "origin", "region"]},
+      {"label": "Hard g", "words": ["green", "grass", "egg", "guess", "hungry", "regular", "league", "gorilla", "garbage", "guesses", "grape", "gone", "begin", "forgive"]}
+    ]},
+    {"id": "silent-start", "title": "Silent starters", "lessons": ["F035"], "groups": [
+      {"label": "kn", "words": ["know", "knew", "known", "knapsack", "knitted", "knuckle", "kneecap", "knack", "kneeling", "knocking", "knotted", "knitting", "knots"]},
+      {"label": "wr", "words": ["wren", "written", "writer", "wreath", "wrapper", "wriggle", "wrinkled"]},
+      {"label": "Other quiet starters", "words": ["hour", "honor", "heir", "rhyme", "rhinoceros", "psychology", "honorable", "hourly", "heirloom"]}
+    ]},
+    {"id": "silent-inside", "title": "Quiet consonants", "lessons": ["F036"], "groups": [
+      {"label": "Silent b", "words": ["lamb", "plumber", "climbing", "combing", "crumbs", "thumbs", "thumbprint", "combed", "climbers", "lambs", "plumbers", "plumbing", "doubted", "doubtful", "numbness"]},
+      {"label": "Silent l or t", "words": ["walk", "talk", "ballet", "walking", "talking", "sidewalk", "chalkboard", "calves", "listened", "fastened", "whistling"]},
+      {"label": "Other quiet letters", "words": ["design", "sword", "two", "salmon", "column", "scissors"]}
+    ]},
+    {"id": "ch-sounds", "title": "Other sounds of ch", "lessons": ["F037"], "groups": [
+      {"label": "ch for k", "words": ["chorus", "anchor", "mechanic", "technology", "chemistry", "monarch", "architect", "scholar", "headache", "echoing", "archive", "chaotic", "chemicals", "architecture", "schoolyard", "scholars", "mechanics"]},
+      {"label": "ch for sh", "words": ["mustache", "chauffeur", "machines", "parachutes", "machinery", "chevron", "parachuting", "chefs", "quiche"]}
+    ]},
+    {"id": "gh", "title": "Gh choices", "lessons": ["F038"], "groups": [
+      {"label": "Silent", "words": ["eight", "although", "doughnut", "highest", "highly", "highlight", "moonlight", "sunlight", "flashlight", "lighthouse", "tonight", "thoughtless"]},
+      {"label": "gh for f", "words": ["laughing", "laughter", "coughing", "tougher", "toughest", "roughly", "toughness", "laughed", "coughs", "toughen", "laughs", "roughness", "laughingstock"]}
+    ]},
+    {"id": "longer-consonants", "title": "Consonants in longer words", "lessons": ["F039"], "groups": [
+      {"label": "Teams", "words": ["children", "thunder", "marching", "shopping", "telephone", "kitchen", "birthday", "dolphin", "mushroom", "shadowy", "friendship", "shoelace", "championship", "chipmunk", "anchor", "teachers", "toothache", "toothpaste", "shampoo"]},
+      {"label": "Clusters", "words": ["blanket", "pumpkin", "cricket", "traffic", "plastic", "basket", "trumpet", "thunderstorm", "sandwich", "program", "hundred"]}
+    ]},
+    {"id": "before-two", "title": "Long vowels before two consonants", "lessons": ["F040"], "groups": [
+      {"label": "-ild and -ind", "words": ["blind", "behind", "remind", "grind"]},
+      {"label": "-old and -olt", "words": ["mold", "volt", "unfold", "uphold", "behold", "foretold", "foothold"]},
+      {"label": "Related longer words", "words": ["coldest", "childhood", "kindly", "mindful", "wildly", "blindfold", "postcard", "folder", "postman", "postage", "postbox", "mildest", "olden", "reminded", "reminding", "mostly", "goldfish", "childlike"]}
+    ]},
+    {"id": "all", "title": "A before ll", "lessons": ["F041"], "groups": [
+      {"label": "-all", "words": ["ball", "small", "tall"]},
+      {"label": "Longer words", "words": ["football", "basketball", "snowball", "softball", "rainfall", "waterfall", "ballpark", "wallflower", "smaller", "tallest", "calling", "fallen", "falling", "overall", "volleyball", "downfall", "windfall", "taller", "ballroom", "dodgeball", "meatball", "wallboard"]}
+    ]},
+    {"id": "open", "title": "Vowels in open syllables", "lessons": ["F042"], "groups": [
+      {"label": "Single beat", "words": ["me", "we", "no", "by", "my", "dry", "sky", "cry", "why"]},
+      {"label": "Longer words", "words": ["table", "local", "hotel", "unit", "final", "famous", "silent", "focus", "motor", "potato", "donut", "ruler", "donation", "program", "spider", "token", "broken", "cocoa", "polo", "motel", "chosen", "cozy"]}
+    ]},
+    {"id": "v-e", "title": "Final e after v or s", "lessons": ["F048"], "groups": [
+      {"label": "-ve", "words": ["relative", "adjective", "expensive", "gave", "sleeve", "believe", "weave", "thrive", "observe", "positive", "negative", "protective", "massive", "receive", "inventive", "deserve"]},
+      {"label": "-se", "words": ["sense", "promise", "surprise", "cause", "pause", "purpose", "increase", "exercise", "reverse", "release"]}
+    ]},
+    {"id": "other-a", "title": "Less common long a spellings", "lessons": ["F052"], "groups": [
+      {"label": "eigh", "words": ["eight", "eighty", "eighteen", "weighing", "weighted", "weights", "neighbors", "neighborhood", "overweight", "heavyweight", "outweighs", "sleighs", "lightweight", "paperweight", "eighteenth", "outweigh", "outweighing", "eightieth"]},
+      {"label": "Other long a", "words": ["hey", "vein", "reindeer", "bouquet", "whey", "heyday", "ballet", "veins", "conveys", "obeying", "surveyor"]}
+    ]},
+    {"id": "final-y", "title": "Final y and ey with long e", "lessons": ["F055"], "groups": [
+      {"label": "Final y", "words": ["happy", "funny", "body", "story", "family", "snowy", "sleepy", "silly", "friendly", "hungry", "pretty", "puppy", "candy", "jelly", "country", "carry", "heavy", "easy", "party", "curly", "cloudy", "cozy", "foggy"]},
+      {"label": "Final ey", "words": ["money", "trolley", "parsley", "pulley", "jockey"]}
+    ]},
+    {"id": "ie-e", "title": "Ie and ei with long e", "lessons": ["F056"], "groups": [
+      {"label": "ie words", "words": ["believe", "ladies", "cities", "achieved", "believing", "countries", "thieves", "shields", "beliefs", "achievements", "yielding", "fieldwork", "briefcase", "achieving", "relieved", "grieving"]},
+      {"label": "ei", "words": ["ceiling", "seize", "conceited", "receiving", "received", "seized", "deceived", "deceiving", "receive", "deceives", "receipts", "perceiving", "perceived", "ceilings"]}
+    ]},
+    {"id": "medial-i", "title": "A written i before a vowel", "lessons": ["F057"], "groups": [
+      {"label": "ia", "words": ["brilliant", "diary", "diamond", "triangle", "familiar", "colonial", "editorial", "industrial", "radiance", "diagonal", "trial", "diagram", "diameter"]},
+      {"label": "i with another vowel", "words": ["lion", "onion", "studio", "auditorium", "million", "variety", "experience", "opinion", "civilian", "medium", "science", "audience"]}
+    ]},
+    {"id": "igh", "title": "Igh with long i", "lessons": ["F058"], "groups": [
+      {"label": "-ight", "words": ["sunlight", "moonlight", "tonight", "skylight", "spotlight", "eyesight", "flashlight", "twilight", "starlight"]},
+      {"label": "Other igh words", "words": ["highest", "highly", "highlight", "lighted", "tightness", "brightly", "lightning", "lighthouse", "fights", "fighting", "sights", "lightbulb", "sighing", "lightly", "frightened", "nighttime"]}
+    ]},
+    {"id": "long-i-y", "title": "Long i in ie and y", "lessons": ["F059"], "groups": [
+      {"label": "ie in the word", "words": ["cried", "fried", "untie", "tied", "lied", "dries", "spied"]},
+      {"label": "Final y", "words": ["my", "by", "dry", "sky", "why", "cry", "deny", "multiply", "butterfly", "dragonfly", "simplify", "satisfy", "identify", "terrify", "modify", "clarify", "justify", "nearby", "standby", "firefly"]}
+    ]},
+    {"id": "short-y", "title": "Y with short i", "lessons": ["F060"], "groups": [
+      {"label": "One beat", "words": ["hymn", "cyst", "crypt"]},
+      {"label": "Longer words", "words": ["gymnast", "pyramid", "lyrics", "physical", "mythic", "gymnasium", "gymnastics", "synthetic", "sympathy", "symptom", "syllable", "physics", "myths", "systematic", "symptoms", "mystic", "mythological", "gymnastic", "symbols", "cryptic", "mythical", "mysterious", "lyrical", "gymnasts"]}
+    ]},
+    {"id": "other-o", "title": "More long o spellings", "lessons": ["F063"], "groups": [
+      {"label": "oe words", "words": ["toe", "toes", "tiptoes", "toenail", "tiptoed", "tiptoeing", "toenails", "mistletoe", "dominoes", "foes", "toeing", "cargoes", "tornadoes"]},
+      {"label": "ough", "words": ["although", "doughnut", "doughnuts", "doughy", "sourdough"]},
+      {"label": "Other long o", "words": ["sew", "sewing", "sewn", "sews", "shoulders", "soulful", "souls"]}
+    ]},
+    {"id": "u-glide", "title": "Long u with a possible glide", "lessons": ["F064", "F046"], "groups": [
+      {"label": "Initial u", "words": ["unit", "useful", "unique", "united", "unicorn", "university", "utensil", "unicycle", "usually", "universe", "universal", "user", "unite", "utilities", "uniforms", "unison", "units", "unusual"]},
+      {"label": "Longer words", "words": ["rescue", "cucumber", "statue", "amuse", "continue", "argue", "value", "community", "commute", "review", "perfume"]}
+    ]},
+    {"id": "ue-ew", "title": "Ue and ew", "lessons": ["F065"], "groups": [
+      {"label": "ue", "words": ["rescue", "statue", "argue", "value", "continue", "tissue", "issue", "avenue", "barbecue", "hue", "blueberry", "subdue", "pursue", "overdue"]},
+      {"label": "ew", "words": ["knew", "chew", "newspaper", "renew", "jewel", "screw", "news", "curfew", "chewy", "newer", "newest"]}
+    ]},
+    {"id": "oo-moon", "title": "Oo as in moon", "lessons": ["F066"], "groups": [
+      {"label": "oon words", "words": ["balloon", "afternoon", "cartoon", "raccoon", "lagoon", "swoon", "monsoon", "spoonful", "moonlight", "honeymoon"]},
+      {"label": "ool words", "words": ["fool", "stool", "drool", "spool", "schoolbag", "schoolwork", "schoolyard"]},
+      {"label": "More oo", "words": ["zoo", "too", "boom", "shoot", "hoop", "loop", "noodle", "boots", "proof", "mood", "toothpaste", "foolish", "toolbox"]}
+    ]},
+    {"id": "more-oo", "title": "Other spellings for the vowel in moon", "lessons": ["F067"], "groups": [
+      {"label": "ui", "words": ["fruit", "suitcase", "suitable", "swimsuit", "fruitful", "fruity", "suitcases", "cruiser", "fruitcake", "juicy", "suits", "bruised", "fruits", "unsuitable", "fruitless"]},
+      {"label": "ou", "words": ["routine", "groupings", "grouping", "cougar", "routines", "regroup"]},
+      {"label": "o and oe", "words": ["to", "two", "moves", "moving", "movement", "shoehorn", "losing"]}
+    ]},
+    {"id": "oo-book", "title": "Oo as in book", "lessons": ["F068"], "groups": [
+      {"label": "ook words", "words": ["look", "notebook", "cookbook", "lookout", "textbook", "storybook", "bookshelf", "bookmark", "booked", "booking", "looking", "cookie", "uncooked", "fishhook", "bookkeeping", "bookcase", "booklet", "books", "hooks", "cookout", "workbook"]},
+      {"label": "Other oo", "words": ["stood", "woolly", "football", "barefoot", "understood", "hoodie", "childhood", "footstep", "woods", "goodness"]}
+    ]},
+    {"id": "oi", "title": "Oi", "lessons": ["F069"], "groups": [
+      {"label": "oin and oint", "words": ["appointment", "coins", "joining", "pointed", "pointing", "joins", "joints", "ointment", "points"]},
+      {"label": "Other oi", "words": ["poison", "disappoint", "oilfield", "oily", "oiliness", "boiling", "oiled", "moisture", "disappointments", "spoiler", "voices", "avoiding", "invoice", "disappointed", "spoiling", "toilet", "oilcloth"]}
+    ]},
+    {"id": "oy", "title": "Oy", "lessons": ["F070"], "groups": [
+      {"label": "With more letters", "words": ["enjoys", "annoyance", "employment", "employer", "employee", "joyfully", "voyage", "boyhood", "annoying", "destroyer", "soybean", "joystick", "joyless", "toyshop", "boycott", "royally", "employees", "employers", "enjoyable", "royalties", "loyally", "oysters", "voyages", "soybeans", "annoyances", "destroyed", "joyride"]}
+    ]},
+    {"id": "ou", "title": "Ou as in out", "lessons": ["F071"], "groups": [
+      {"label": "out words", "words": ["about", "trout", "without", "outside", "workout", "lookout", "outing", "outdoors"]},
+      {"label": "ound words", "words": ["pound", "mound", "hound", "playground", "underground", "background", "surround", "surrounded"]},
+      {"label": "Other ou", "words": ["mountain", "ounce", "fountain", "bounce", "sour", "outdoor", "ours", "hour", "blouse", "discount", "campground", "account", "cloudy", "houses", "county", "cloud", "ouch"]}
+    ]},
+    {"id": "ow", "title": "Ow as in cow", "lessons": ["F072"], "groups": [
+      {"label": "own with the vowel in town", "words": ["town", "frown", "downtown"]},
+      {"label": "Other ow", "words": ["owl", "shower", "tower", "plow", "eyebrow", "brownish", "vowel", "downpour", "howl", "downstairs", "townhome", "crowded", "sunflower", "cowgirl", "somehow", "snowplow", "cowhand", "howling", "plowing", "showers", "towers", "townhouses", "townhouse", "download", "flowers", "owls", "crowds", "frowning"]}
+    ]},
+    {"id": "aw-au", "title": "Aw and au", "lessons": ["F073"], "groups": [
+      {"label": "aw", "words": ["saw", "draw", "hawk", "crawl", "awful", "drawing", "strawberry", "sawdust", "awkward", "lawnmower", "drawings", "crawling", "paws", "pawns", "hawks"]},
+      {"label": "au", "words": ["cause", "pause", "launch", "applaud", "laundry", "automatic", "audience", "astronaut", "caution", "haunted", "sausage", "saucer", "applause", "faults", "pauses"]}
+    ]},
+    {"id": "a-near", "title": "A after w or qu and before l", "lessons": ["F074"], "groups": [
+      {"label": "wa and qua", "words": ["water", "waterway", "swallow", "quartz", "washcloth", "waterfall", "wallpaper", "waterworks", "waterfront", "watercolor", "watchful", "wanted", "washing", "swans", "watermelon", "waterproof", "watering", "watchtower"]},
+      {"label": "Before l", "words": ["ball", "talk", "tall", "small", "always", "also", "false", "wallflower", "walk", "walking", "chalkboard", "football", "ballpark"]}
+    ]},
+    {"id": "ough", "title": "Augh and ough", "lessons": ["F075"], "groups": [
+      {"label": "Thought group", "words": ["ought", "afterthought", "thoughtless", "granddaughter", "nought", "thoughts", "granddaughters", "thoughtfulness", "thoughtlessly", "daughters", "thoughtfully"]},
+      {"label": "Other sounds", "words": ["laughing", "laughter", "although", "throughout", "drought", "toughen", "coughing", "doughnut", "doughnuts", "thoroughly", "coughed", "coughs", "roughness", "rougher", "doughy", "roughest", "toughest", "laughed"]}
+    ]},
+    {"id": "ea-short", "title": "Ea with short e", "lessons": ["F076"], "groups": [
+      {"label": "Shorter", "words": ["health", "wealth", "sweat", "breast", "threat"]},
+      {"label": "Longer words", "words": ["sweater", "leather", "already", "healthy", "pleasant", "pleasure", "meadow", "headache", "headlight", "breadfruit", "overhead", "headband", "forehead", "feathered", "healthier", "heavy", "instead", "sweatband", "headline", "feathers", "header", "sweatshirt"]}
+    ]},
+    {"id": "ar", "title": "Ar", "lessons": ["F078"], "groups": [
+      {"label": "ar in short words", "words": ["car", "bar", "scar", "start", "barn", "part", "far"]},
+      {"label": "Longer words", "words": ["carpet", "target", "party", "starfish", "farmyard", "alarm", "starry", "carton", "cartoon", "apartment", "market", "targets", "barnyard", "carpool", "backyard", "charcoal", "parking", "parkway", "marketplace", "cards", "farmland", "arctic", "farther"]}
+    ]},
+    {"id": "or", "title": "Or and relatives", "lessons": ["F079"], "groups": [
+      {"label": "or in a word", "words": ["for", "corn", "storm", "story", "cord", "corner", "stormy", "storms", "forth", "forty", "cornfield"]},
+      {"label": "ore, oar and oor", "words": ["store", "before", "explore", "aboard", "keyboard", "cardboard", "floorboard", "scoreboard", "seashore", "bookstore", "ignore", "more", "ore", "outdoors", "boardwalk", "scorekeeper"]}
+    ]},
+    {"id": "war-wor", "title": "War and wor", "lessons": ["F080"], "groups": [
+      {"label": "war", "words": ["award", "toward", "warmth", "warmest", "warming", "awards", "wardrobe", "warmed", "warnings"]},
+      {"label": "wor", "words": ["worst", "worker", "homework", "teamwork", "artwork", "workshop", "worldwide", "workbook", "network", "worthwhile", "workbench", "framework", "wording", "workplace", "words", "workers", "worthless", "wormhole"]}
+    ]},
+    {"id": "er", "title": "Er", "lessons": ["F081"], "groups": [
+      {"label": "Stressed er", "words": ["person", "certain", "service", "observe", "emergency", "determine"]},
+      {"label": "Weak ending", "words": ["sister", "water", "river", "summer", "dancer", "worker", "baker", "runner", "letter", "butterfly", "ladder", "number", "under", "writer", "driver", "corner", "better", "winter", "later", "player"]}
+    ]},
+    {"id": "ir", "title": "Ir", "lessons": ["F082"], "groups": [
+      {"label": "Ir in familiar words", "words": ["sir", "thirty", "girls", "shirts", "skirts", "birthdays", "swirling", "squirts", "twirls"]},
+      {"label": "Longer words", "words": ["birthday", "birdhouse", "circus", "thirteen", "girlhood", "birdseed", "circular", "whirlpool", "birdwatching", "stirring", "dirtier", "birdcage", "birdbath", "birthplace", "squirrel", "chirping"]}
+    ]},
+    {"id": "ur", "title": "Ur and ear", "lessons": ["F083"], "groups": [
+      {"label": "ur", "words": ["return", "curtain", "further", "surface", "turning", "urban", "furnace", "burger", "purchase", "burned", "churchyard", "curtains", "urge", "turtles", "returning"]},
+      {"label": "ear", "words": ["earthquake", "learner", "learning", "research", "earner", "yearn", "earnings", "earners", "earned", "earning", "searching", "learners", "researcher"]}
+    ]},
+    {"id": "air", "title": "Air, are and ear", "lessons": ["F084"], "groups": [
+      {"label": "air", "words": ["air", "hair", "airport", "airplane", "upstairs", "downstairs", "haircut", "airfield", "armchair", "wheelchair", "staircase", "hairbrush", "chairs", "hairband"]},
+      {"label": "are", "words": ["square", "rare", "prepare", "compare", "careful", "aware", "scarecrow", "beware"]},
+      {"label": "ear", "words": ["wearing", "pears", "wearable", "footwear", "bearable"]}
+    ]},
+    {"id": "eer", "title": "Ear, eer and ere", "lessons": ["F085"], "groups": [
+      {"label": "ear", "words": ["ear", "spear", "nearly", "nearby", "hearing", "yearly", "earring", "earphones", "ears", "appears", "disappearing", "fears", "clearly", "clearing", "nearest", "dearly", "earwax"]},
+      {"label": "eer and ere", "words": ["career", "volunteer", "cheering", "reindeer", "atmosphere", "steering", "volunteers", "engineers", "careers", "pioneering"]}
+    ]},
+    {"id": "ire-ure", "title": "Ire and ure", "lessons": ["F086"], "groups": [
+      {"label": "ire", "words": ["campfire", "fireworks", "fireplace", "retired", "desire", "empire", "wildfire", "firefighter", "hired", "fireside", "fired", "admires", "fires", "wires", "admired", "bonfire", "retirement", "inspired", "tired", "required", "wildfires", "campfires"]},
+      {"label": "ure", "words": ["picture", "nature", "pleasure", "moisture", "literature", "creatures", "departure", "measures"]}
+    ]},
+    {"id": "weak-vowels", "title": "Unstressed vowels", "lessons": ["F087"], "groups": [
+      {"label": "Beginning", "words": ["about", "along", "again", "alarm", "amazing", "amount", "another", "amazed", "address", "addition", "apart", "account", "apartment"]},
+      {"label": "Middle", "words": ["family", "memory", "camera", "chocolate", "separate", "interest", "energy", "probably", "banana"]},
+      {"label": "End", "words": ["extra", "bottom", "local", "doctor", "actor", "ocean"]}
+    ]},
+    {"id": "compounds", "title": "Compounds and base families", "lessons": ["F088"], "groups": [
+      {"label": "Short bases", "words": ["backpack", "catfish", "lunchbox", "campfire", "cupcake", "desktop", "laptop", "pancake", "bedroom", "haircut", "blackbird", "goldfish", "fishnet", "dishcloth", "campout", "mailbag", "pigpen", "topsoil", "cobweb", "pondweed"]},
+      {"label": "Longer bases", "words": ["basketball", "skateboard", "butterfly", "toothbrush", "wallpaper", "weekend", "newspaper", "airplane", "strawberry", "treehouse", "firefly", "driveway", "outdoors", "underground", "keyboard", "thunderstorm"]},
+      {"words": ["sunrise", "sunlight", "sunbeam", "sunscreen", "sunroof", "sundown", "sundial", "sunburn", "sunspot", "sunroom", "sunbathe", "sunglasses", "sunset", "sunfish", "sunflower"], "label": "Sun family"},
+      {"words": ["bookstore", "bookcase", "bookmark", "textbook", "storybook", "yearbook", "handbook", "workbook", "guidebook", "bookshop", "cookbook", "bookworm", "schoolbook", "notebook", "bookshelf"], "label": "Book family"},
+      {"words": ["snowfall", "snowball", "snowshoe", "snowfield", "snowdrift", "snowboard", "snowmobile", "snowplow", "snowbank", "snowcap", "snowflake", "snowstorm"], "label": "Snow family"},
+      {"words": ["starlight", "twilight", "spotlight", "lightbulb", "headlights", "headlight", "streetlight", "skylight", "lightweight", "lighthouse", "flashlight", "moonlight"], "label": "Light family"},
+      {"words": ["rainfall", "raindrop", "rainwater", "rainstorm", "rainforest", "raincloud", "rainmaker", "raincoat"], "label": "Rain family"},
+      {"words": ["footwear", "barefoot", "footprint", "footpath", "footstep", "footnote", "footbridge", "footstool", "footwork", "footrace", "foothill", "footfall", "football"], "label": "Foot family"},
+      {"words": ["seahorse", "seagull", "seashore", "seaside", "seabird", "seafood", "seaplane", "seasick", "seawater", "seascape", "seashell", "seaweed"], "label": "Sea family"},
+      {"words": ["playtime", "playhouse", "player", "playpen", "replay", "playroom", "playmate", "playoff", "playwright", "playbook", "playground"], "label": "Play family"},
+      {"words": ["watermelon", "watercolor", "waterfront", "waterway", "waterwheel", "watershed", "waterline", "watercraft", "waterfowl", "waterproof", "waterfall"], "label": "Water family"},
+      {"words": ["handmade", "handwriting", "handprint", "handstand", "handshake", "handrail", "handful", "handball", "handpicked", "handheld", "handbag"], "label": "Hand family"}
+    ]},
+    {"id": "two-closed", "title": "Two closed syllables", "lessons": ["F089"], "groups": [
+      {"label": "Two short parts", "words": ["basket", "tablet", "muffin", "plastic", "traffic", "cactus", "puppet", "planet", "blanket", "pumpkin", "ticket", "rabbit", "attic", "jacket", "rocket", "contest", "mattress", "summit"]},
+      {"label": "More closed parts", "words": ["contact", "collect", "expect", "invent", "inspect", "backpack", "sunset", "bandit", "publish"]}
+    ]},
+    {"id": "division", "title": "Try another syllable split", "lessons": ["F090"], "groups": [
+      {"label": "Try an open first part", "words": ["table", "silent", "final", "minus", "local", "unit", "focus", "program", "nature", "broken"]},
+      {"label": "Try a closed first part", "words": ["rabbit", "present", "finish", "apple", "pocket", "planet", "never", "camel", "vanish", "winter", "cover", "jacket", "river", "clever", "second"]}
+    ]},
+    {"id": "inside-e", "title": "Final e in longer words", "lessons": ["F091"], "groups": [
+      {"label": "Compounds", "words": ["homemade", "campsite", "pancake", "handshake", "shoreline", "hillside", "cupcake", "sunrise", "inside", "outside", "snowflake", "landscape", "pipeline", "suitcase", "lakeside", "lunchtime", "classmate", "handmade", "playtime", "daytime", "timeline", "fireplace"]},
+      {"label": "Other longer words", "words": ["invite", "dislike", "combine", "describe", "survive", "behave", "explode", "provide", "compose", "amuse", "invade"]}
+    ]},
+    {"id": "vowels-apart", "title": "Adjacent vowels in separate parts", "lessons": ["F092"], "groups": [
+      {"label": "Two vowel positions", "words": ["poem", "lion", "fluid", "science", "diary", "triangle", "create", "react", "ruin", "neon", "trial", "video"]},
+      {"label": "Longer words", "words": ["creation", "scientist", "variety", "quietest", "experience", "geography", "theater", "actual", "diagonal", "annual", "poetry", "cooperation", "area"]}
+    ]},
+    {"id": "teams-long", "title": "Vowel teams in longer words", "lessons": ["F093"], "groups": [
+      {"label": "Compounds", "words": ["railroad", "raincoat", "teammate", "seaweed", "daytime", "oatmeal", "weekday", "doorway", "seashell", "paintbrush", "rainstorm", "snowflake", "toothbrush"]},
+      {"label": "Other longer words", "words": ["meaning", "repeat", "contain", "explain", "eager", "beneath", "reading", "floating", "complain", "receive", "approach", "increase", "freezing", "beetle", "maintain", "detail", "weekend"]}
+    ]},
+    {"id": "r-long", "title": "Vowels with r in longer words", "lessons": ["F094"], "groups": [
+      {"label": "Stronger syllable", "words": ["birthday", "market", "carpet", "corner", "circus", "person", "service", "further", "thirty", "forty"]},
+      {"label": "Weaker ending", "words": ["sister", "river", "actor", "writer", "number", "runner", "summer", "water", "ladder", "tower", "baker", "visitor", "sailor", "motor", "doctor", "winter", "better", "thunder"]}
+    ]},
+    {"id": "le", "title": "Consonant and le", "lessons": ["F095"], "groups": [
+      {"label": "-ble", "words": ["table", "able", "cable", "trouble", "double", "unstable", "vegetable", "pebble", "unable", "reliable", "stumble", "scramble"]},
+      {"label": "-dle -tle -gle", "words": ["little", "beetle", "bottle", "single", "jungle", "struggle", "angle", "saddle", "noodle", "needle", "battle", "eagle"]},
+      {"label": "Other endings", "words": ["bicycle", "maple", "article", "obstacle", "crumple", "staple", "apple"]}
+    ]},
+    {"id": "el-al", "title": "Final el and al", "lessons": ["F096"], "groups": [
+      {"label": "-el", "words": ["camel", "novel", "parcel", "trowel", "vowel", "jewel", "hostel", "mussel", "easel", "hazel", "petrel", "kennel", "chisel", "caramel", "morsel"]},
+      {"label": "-al", "words": ["local", "metal", "final", "natural", "personal", "musical", "central", "physical", "original", "festival", "numeral", "regional", "environmental", "tropical", "factual"]}
+    ]},
+    {"id": "s-quiet", "title": "Final s as in cups", "lessons": ["F097"], "groups": [
+      {"label": "After p and t", "words": ["cups", "steps", "trips", "caps", "drops", "groups", "hats", "pets", "cats", "plants", "spots", "lights", "coats", "goats", "kites", "notes", "plates", "nights", "roots"]},
+      {"label": "After other quiet sounds", "words": ["books", "desks", "parks", "snacks", "clocks", "lakes", "sticks", "laughs", "proofs", "chiefs", "graphs", "cakes", "weeks", "ducks", "sharks", "gifts"]}
+    ]},
+    {"id": "s-voice", "title": "Final s as in bags", "lessons": ["F098"], "groups": [
+      {"label": "After a vowel", "words": ["bees", "skies", "shows", "ways", "plays"]},
+      {"label": "After a voiced consonant", "words": ["bags", "eggs", "hands", "cards", "names", "friends", "seeds", "words", "balls", "songs", "ends", "pens", "kids", "bugs", "clouds", "bells", "meals", "roads", "games", "stars", "girls", "flowers", "chairs", "doors"]}
+    ]},
+    {"id": "extra-es", "title": "An extra beat with es", "lessons": ["F099"], "groups": [
+      {"label": "s and z sounds", "words": ["buses", "races", "roses", "noses", "faces", "places", "sizes", "prizes", "quizzes", "dresses", "passes", "guesses", "buzzes", "boxes"]},
+      {"label": "ch, sh and j sounds", "words": ["watches", "brushes", "benches", "bridges", "edges", "pages", "inches", "catches", "teaches", "pushes", "washes", "rushes", "switches", "patches", "reaches", "branches", "wishes", "dishes", "changes"]}
+    ]},
+    {"id": "ed-t", "title": "Ed sounding like t", "lessons": ["F100"], "groups": [
+      {"label": "After p and k", "words": ["jumped", "walked", "asked", "picked", "stopped", "cooked", "skipped", "hoped", "liked", "talked", "baked", "packed"]},
+      {"label": "Other quiet endings", "words": ["washed", "wished", "finished", "laughed", "danced", "watched", "passed", "reached", "brushed", "mixed", "fixed", "crossed", "flashed", "touched", "noticed", "bounced", "marched"]}
+    ]},
+    {"id": "ed-d", "title": "Ed sounding like d", "lessons": ["F101"], "groups": [
+      {"label": "After a vowel", "words": ["cried", "showed", "snowed", "followed", "borrowed", "carried"]},
+      {"label": "Other voiced endings", "words": ["lived", "loved", "filled", "seemed", "listened", "changed", "hugged", "answered", "planned", "rolled", "shared", "arrived", "cleaned", "called", "smiled", "saved", "moved", "cheered", "waved", "entered", "formed"]}
+    ]},
+    {"id": "ed-extra", "title": "Ed with an extra beat", "lessons": ["F102"], "groups": [
+      {"label": "After t", "words": ["wanted", "waited", "planted", "pointed", "acted", "tested", "rested", "lifted", "printed", "collected", "repeated", "greeted"]},
+      {"label": "After d", "words": ["ended", "added", "landed", "decided", "handed", "included", "sounded", "divided", "attended", "crowded", "surrounded", "recorded", "guarded", "nodded", "padded", "loaded"]}
+    ]},
+    {"id": "keep-base", "title": "Base words and endings", "lessons": ["F103"], "groups": [
+      {"label": "-ing", "words": ["asking", "washing", "climbing", "looking", "singing", "turning", "walking", "learning", "picking", "camping", "talking"]},
+      {"label": "Other endings", "words": ["rested", "softer", "tallest", "stronger", "singers", "slowly", "honestly", "strongest"]},
+      {"words": ["help", "helps", "helpers", "unhelpful", "helpfulness", "helpless", "helplessness", "helping"], "label": "Help family"},
+      {"words": ["hopes", "hopelessness", "hopelessly", "hopefuls", "hopefulness"], "label": "Hope family"},
+      {"words": ["works", "worked", "workers", "teamwork", "artwork", "homework", "workshop", "workbook", "rework", "overwork", "workplace", "worker"], "label": "Work family"},
+      {"words": ["careful", "carefully", "carelessness", "caregiver"], "label": "Care family"},
+      {"words": ["kindly", "kinder", "unkind", "unkindness", "unkindly"], "label": "Kind family"},
+      {"words": ["teaching", "teaches", "teachers", "reteach", "reteaching", "teachable", "unteachable"], "label": "Teach family"},
+      {"words": ["reader", "readers", "rereading", "unreadable", "proofreading", "reading"], "label": "Read family"},
+      {"words": ["paints", "painters", "paintings", "repaint", "repainted", "repainting", "paintbrush"], "label": "Paint family"},
+      {"words": ["fill", "filling", "filled", "fills", "refills", "refilled", "refilling", "unfilled", "refillable"], "label": "Fill family"},
+      {"words": ["packed", "packing", "packs", "unpacks", "unpacking", "unpacked", "backpack", "backpacking"], "label": "Pack family"}
+    ]},
+    {"id": "double", "title": "Double before an ending", "lessons": ["F104"], "groups": [
+      {"label": "-ing", "words": ["sitting", "shopping", "putting", "stopping", "getting", "beginning", "rubbing", "digging", "skipping", "stepping", "winning", "grabbing"]},
+      {"label": "Ed and other endings", "words": ["hopped", "stopped", "planned", "hugged", "grabbed", "slipped", "skipped", "tapped", "rubbed", "bigger", "thinner", "hottest", "runner", "swimmer", "winner", "muddy", "funny"]}
+    ]},
+    {"id": "drop-keep", "title": "Final e before an ending", "lessons": ["F105"], "groups": [
+      {"label": "Drop e", "words": ["making", "hoping", "moving", "taking", "coming", "caring", "liking", "waving", "biting", "giving", "leaving", "arriving", "wasting", "placing", "shaping", "racing", "creating", "inviting"]},
+      {"label": "Keep e", "words": ["careful", "lovely", "safely", "useful", "movement", "excitement", "courageous", "timeless", "priceless", "safety", "completely", "placement", "agreement", "encouragement", "replacement"]}
+    ]},
+    {"id": "y-ending", "title": "Y before an ending", "lessons": ["F106"], "groups": [
+      {"label": "Change y", "words": ["carried", "cities", "happier", "busiest", "cried", "studies", "families", "countries", "copies", "easier", "prettier"]},
+      {"label": "Keep y", "words": ["monkeys", "crying", "carrying", "frying", "paying", "praying", "spraying", "saying", "delays", "employs", "players", "displays", "stays", "donkeys", "enjoys", "essays", "chimneys"]}
+    ]},
+    {"id": "stress-double", "title": "Doubling in longer words", "lessons": ["F107"], "groups": [
+      {"label": "Last beat stressed", "words": ["beginning", "admitting", "preferred", "admitted", "occurring", "transferred", "preferring", "transferring", "forbidding", "regrettable", "forgettable", "referral", "omitted", "compelling", "expelling"]},
+      {"label": "Other stress", "words": ["offering", "entered", "gardening", "limited", "remembered", "discovering", "listened", "ordered", "answered", "remembering", "lowered", "following"]}
+    ]},
+    {"id": "contractions", "title": "Contractions", "lessons": ["F108"], "groups": [
+      {"label": "With not", "words": ["isn't", "aren't", "weren't", "won't", "couldn't", "shouldn't", "wouldn't", "haven't", "hasn't", "hadn't", "can't", "didn't", "doesn't", "mustn't", "needn't"]},
+      {"label": "Other combinations", "words": ["you'd", "you've", "he's", "he'd", "she'll", "she'd", "it'll", "we're", "we'll", "we'd", "they're", "they'd", "they've", "here's", "there's", "let's", "that's", "who's", "what's", "how's", "where's", "when's"]}
+    ]},
+    {"id": "ownership", "title": "Ownership endings", "lessons": ["F109"], "groups": [
+      {"label": "One owner", "words": ["dog's", "teacher's", "friend's", "brother's", "sister's", "mother's", "father's", "reader's", "artist's", "neighbor's", "gardener's", "puppy's", "shopkeeper's"]},
+      {"label": "More than one owner", "words": ["teachers'", "friends'", "children's", "people's", "readers'", "teams'", "students'", "artists'", "parents'", "neighbors'", "farmers'", "helpers'", "explorers'"]}
+    ]},
+    {"id": "prefix", "title": "Re, un and mis", "lessons": ["F110"], "groups": [
+      {"label": "re-", "words": ["replay", "redo", "rewrite", "rename", "recheck", "reheat", "repaint", "reopen", "reconnect", "restart", "recharge", "reset", "reuse", "rejoin", "rereading"]},
+      {"label": "un-", "words": ["unhappy", "unlock", "untie", "unsafe", "unable", "uneven", "unkind", "unsure", "unreal", "unlucky", "unhelpful", "unplug", "unusual", "unfinished", "unclear"]},
+      {"label": "mis-", "words": ["mislead", "misunderstand", "misjudge", "miscount", "misuse", "misprint", "misbehave", "mislabel", "misspelled", "misheard", "misdirect", "misjudged"]}
+    ]},
+    {"id": "prefix-more", "title": "More prefixes", "lessons": ["F111"], "groups": [
+      {"label": "pre- and post-", "words": ["predict", "prepare", "prevent", "preheat", "prehistoric", "prefix", "postgame", "postpone", "postwar", "postgraduate", "postscript"]},
+      {"label": "Other prefixes", "words": ["disagree", "dislike", "impossible", "overcook", "underground", "subway", "bicycle", "triangle", "oversleep", "overfill", "overlook", "overcoat", "undercook", "underarm", "subtitle"]}
+    ]},
+    {"id": "prefix-related", "title": "Related prefixes", "lessons": ["F112"], "groups": [
+      {"label": "Negative prefixes", "words": ["impossible", "inactive", "incorrect", "imperfect", "unwilling", "unhappy", "inaccurate", "impolite", "incredible", "inappropriate", "insecure", "insensitive", "inflexible", "unreasonable", "unequal", "untrue"]},
+      {"label": "Related beginnings", "words": ["cooperate", "contribute", "compose", "collect", "correct", "community", "cooperation", "collaborate", "combine", "compile", "communicate", "compare", "compact", "composed", "connection", "contribution", "concentrate", "conversation", "commitment"]}
+    ]},
+    {"id": "parts-r", "title": "Word parts with r", "lessons": ["F113"], "groups": [
+      {"label": "Words starting with re", "words": ["return", "report", "repeat", "respond", "research", "review", "remember", "restore", "recover", "rewrite", "restart", "reduce", "reform"]},
+      {"label": "Endings", "words": ["reader", "writer", "driver", "runner", "baker", "visitor", "actor", "doctor", "worker", "smaller", "taller", "bigger", "younger"]}
+    ]},
+    {"id": "suffix", "title": "Everyday suffixes", "lessons": ["F114"], "groups": [
+      {"label": "-ful and -less", "words": ["careful", "useful", "thoughtless", "harmless", "powerless", "delightful", "successful", "restful", "skillful", "painless"]},
+      {"label": "-ness and -ly", "words": ["happiness", "helpfulness", "brightness", "goodness", "slowly", "carefully", "happily", "kindly", "really", "clearly", "gently", "suddenly", "safely", "correctly", "badly", "loneliness", "stillness", "neatness", "weakly"]}
+    ]},
+    {"id": "adjective", "title": "Adjective endings", "lessons": ["F115"], "groups": [
+      {"label": "-able and -ible", "words": ["washable", "enjoyable", "movable", "responsible", "flexible", "available", "suitable", "lovable", "affordable", "reliable", "understandable", "reversible"]},
+      {"label": "Other adjective endings", "words": ["dangerous", "famous", "nervous", "friendly", "cloudy", "musical", "natural", "sleepy", "personal", "snowy", "useful", "artistic", "doubtful", "careful", "skillful", "mysterious", "inventive", "fearful", "original", "gradual"]}
+    ]},
+    {"id": "tion", "title": "Tion", "lessons": ["F116"], "groups": [
+      {"label": "-ation", "words": ["station", "education", "communication", "vacation", "creation", "celebration", "imagination", "population", "observation", "invitation", "operation", "organization", "preparation", "decoration"]},
+      {"label": "More tion", "words": ["fiction", "attention", "position", "solution", "addition", "collection", "production", "pollution", "instruction", "condition", "connection", "fraction", "action"]}
+    ]},
+    {"id": "sion", "title": "Sion and ssion", "lessons": ["F117"], "groups": [
+      {"label": "-sion", "words": ["precision", "excursion", "inclusion", "conversion", "provision", "envision", "supervision", "dimension", "pension", "mansion"]},
+      {"label": "ssion words", "words": ["passion", "commission", "permission", "mission", "expression", "procession", "emissions", "succession", "sessions", "commissions", "possessions", "expressions", "passions", "missions", "professions"]}
+    ]},
+    {"id": "cian", "title": "Cian, cial and tial", "lessons": ["F118"], "groups": [
+      {"label": "-cian", "words": ["musician", "physician", "clinician", "beautician", "academician", "logician", "tactician", "obstetrician", "patrician"]},
+      {"label": "-cial and -tial", "words": ["social", "potential", "superficial", "impartial", "unofficial", "antisocial", "unsocial", "sequential", "credential", "torrential", "preferential", "exponential", "circumstantial", "sacrificial", "inconsequential", "prudential"]}
+    ]},
+    {"id": "ture", "title": "Ture", "lessons": ["F119"], "groups": [
+      {"label": "Shorter", "words": ["nature", "picture", "pasture", "moisture", "venture", "nurture", "posture", "fixture", "rapture", "puncture"]},
+      {"label": "Longer words", "words": ["literature", "agriculture", "architecture", "departure", "manufacture", "miniature", "legislature", "caricature", "horticulture", "premature", "aquaculture", "superstructure", "expenditure", "aperture", "curvature", "stature"]}
+    ]},
+    {"id": "latin", "title": "Latin roots", "lessons": ["F120"], "groups": [
+      {"label": "port", "words": ["export", "import", "exports", "exportable"]},
+      {"label": "spect", "words": ["inspect", "expect", "suspect", "prospect", "inspected", "expecting", "respectable", "unexpected", "expectations"]},
+      {"label": "dict and struct", "words": ["predict", "dictionary", "construct", "instruction", "predicted", "predicting", "constructing"]},
+      {"label": "tract", "words": ["attract", "distract", "attraction", "tract", "distractions", "contracts"]}
+    ]},
+    {"id": "greek", "title": "Greek forms", "lessons": ["F121"], "groups": [
+      {"label": "bio and geo", "words": ["autobiography", "geography", "autobiographical", "bioscience"]},
+      {"label": "photo and graph", "words": ["photosynthesis", "photographer", "photocopy", "graphic", "photographic", "photographs", "photocopier", "graphics", "graphing", "photographed", "photocopying"]},
+      {"label": "tele and micro", "words": ["telephone", "telegraph", "telecommunication", "microscope", "telescopes", "microscopes"]},
+      {"label": "hydro and scope", "words": ["hydration", "hydrate", "periscope", "stethoscope", "dehydration", "hydrated", "scope", "endoscope"]}
+    ]},
+    {"id": "ity", "title": "Stress and ity", "lessons": ["F122"], "groups": [
+      {"label": "-ity", "words": ["ability", "reality", "security", "curiosity", "community", "creativity", "responsibility", "possibility", "identity", "personality", "majority", "gravity", "priority", "humanity", "flexibility", "charity", "disability", "capacity", "publicity"]},
+      {"label": "Related adjectives", "words": ["real", "responsible", "similar", "flexible", "complex", "intense", "public", "available", "regular"]}
+    ]},
+    {"id": "academic", "title": "Academic word building", "lessons": ["F123"], "groups": [
+      {"label": "Science", "words": ["experiment", "environment", "condensation", "organism", "energy", "photosynthesis", "atmosphere", "ecosystem", "habitat"]},
+      {"label": "School and community", "words": ["presentation", "collaboration", "responsibility", "education", "technology", "determination", "interpretation", "democracy", "independence", "opportunity", "vocabulary", "identification"]},
+      {"label": "Observe family", "words": ["observe", "observed", "observing", "observes", "observation", "observations", "observatory", "observatories", "observer", "observers", "observable", "observational", "observant", "unobserved"]},
+      {"label": "Measure family", "words": ["measuring", "measured", "measures", "measurement", "measurements", "measurable", "immeasurable", "unmeasured", "remeasure", "mismeasure"]},
+      {"label": "Adapt family", "words": ["adapt", "adapts", "adapting", "adapted", "adaptation", "adaptations", "adaptive", "adaptable", "adaptability", "adaptively"]},
+      {"label": "Class family", "words": ["classroom", "classification", "classify", "classifying", "classified", "classifications", "classifier", "classmates", "classmate", "unclassified", "reclassify"]},
+      {"label": "Organize family", "words": ["organize", "organizes", "organized", "organizing", "organizer", "organizers", "organization", "organizations", "organizational", "reorganize", "reorganized", "reorganizing", "disorganized"]},
+      {"label": "Create family", "words": ["create", "creates", "creating", "created", "creation", "creations", "creativity", "creator", "creators", "creatively", "recreate", "recreated", "recreating"]},
+      {"label": "Invent family", "words": ["invent", "inventions", "invented", "invents", "inventor", "inventors", "inventive", "inventing", "reinvent", "reinvented", "reinventing", "inventiveness"]},
+      {"label": "Design family", "words": ["design", "designs", "designer", "designers", "designing", "designed", "redesign", "redesigned", "redesigning"]},
+      {"label": "Locate family", "words": ["locate", "locates", "locating", "located", "locations", "relocate", "relocation", "relocating", "relocated"]},
+      {"label": "Calculate family", "words": ["calculate", "calculates", "calculating", "calculated", "calculation", "calculations", "calculator", "calculators", "recalculate", "recalculated", "recalculating", "miscalculation"]},
+      {"label": "Communicate family", "words": ["communicate", "communicated", "communicates", "communicating", "communication", "communications", "communicator", "communicators", "communicative"]},
+      {"label": "Explore family", "words": ["explore", "explores", "explorers", "explorer", "explored", "exploring", "exploration", "explorations", "exploratory", "unexplored"]},
+      {"label": "Predict family", "words": ["predict", "predicting", "predicted", "predictably", "predictors"]},
+      {"label": "Explain family", "words": ["explain", "explained", "explains", "explaining", "explanations", "explanatory", "unexplained", "explainable"]},
+      {"label": "Inform family", "words": ["informed", "informing", "informs", "informative", "uninformed", "misinformed", "misinformation"]},
+      {"label": "Collect family", "words": ["collect", "collecting", "collection", "collections", "collectible", "collectibles", "collector", "collectors", "collected", "collects", "recollect", "recollection"]},
+      {"label": "Construct family", "words": ["construct", "constructing", "constructor", "constructions"]},
+      {"label": "Compare family", "words": ["compare", "comparing", "compares", "compared", "comparison", "comparisons", "comparative", "comparable", "incomparable", "comparatively"]},
+      {"label": "Connect family", "words": ["connecting", "connects", "connected", "connection", "connections", "disconnected", "reconnect", "reconnected", "connector", "connectors", "connectivity"]},
+      {"label": "Use family", "words": ["used", "uses", "user", "users", "useful", "usefulness", "reuse", "reusable", "unused", "usability", "misuse", "misused", "usable"]}
+    ]},
+    {"id": "early-common", "title": "Common words", "lessons": ["F124"], "groups": [
+      {"label": "Short words", "words": ["to", "of", "and", "we", "are", "one", "two", "there", "where", "me", "my", "by"]},
+      {"label": "More common words", "words": ["once", "every", "again", "because", "always", "little", "something", "before", "another", "their", "too", "very", "pretty"]}
+    ]},
+    {"id": "exceptions", "title": "More common exceptions", "lessons": ["F125"], "groups": [
+      {"label": "Everyday words", "words": ["busy", "business", "certain", "familiar", "favorite", "heart", "once", "picture", "pretty", "really", "straight", "water", "women"]},
+      {"label": "Longer words", "words": ["different", "important", "interesting", "mountain", "question", "remember", "sentence", "sometimes", "surprise", "together", "tomorrow", "usually", "young", "although", "science", "language"]}
+    ]}
+  ]
+}

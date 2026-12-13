@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word families · Echo Valley</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#183a3a;--deep:#104941;--muted:#456460;--line:#cfdfd5;--paper:#fffef9;--green:#196457}
+body{margin:0;background:#f2f4eb;color:var(--ink);font:17px/1.45 system-ui,sans-serif}
+header{background:var(--deep);color:white}
+.bar,main{max-width:1100px;margin:auto;padding:18px clamp(14px,3vw,36px)}
+.bar,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar{justify-content:space-between;gap:6px}
+.brand{font-weight:720;letter-spacing:.01em;font-size:1.22rem}
+svg{flex-shrink:0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.55rem,4vw,2.1rem);letter-spacing:-.03em;line-height:1.25}
+h2{font-size:1.06rem}
+header small{color:#daeee3;letter-spacing:.04em}
+main{padding-top:28px;padding-bottom:48px}
+.sub{font-size:.94rem;color:var(--muted);margin:6px 0 20px}
+small{font-size:.86rem}
+button,select{font:inherit;color:inherit;cursor:pointer;border-radius:12px;border:1px solid #abc7bc;background:#fff;padding:11px 16px;min-height:46px}
+button{font-weight:630;line-height:1.24}
+button:hover:not(:disabled){background:#e5f2e7}
+button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+button.primary:hover{background:#0d473e}
+:focus-visible{outline:4px solid #cf7920;outline-offset:3px}
+select{width:100%;padding:10px 12px;min-width:0}
+label{color:var(--muted);font-size:.87rem;font-weight:680;display:block}
+label select{display:block;margin-top:5px;color:var(--ink);font-weight:520;font-size:1rem}
+.filters{display:grid;grid-template-columns:1fr 1.15fr 1.15fr;gap:14px;margin-bottom:18px}
+.stage{border:1px solid var(--line);border-radius:24px;background:var(--paper);box-shadow:0 6px 14px #15382607;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 24px;background:#e0ede3;flex-wrap:wrap}
+.track{display:flex;gap:7px}
+.track i{border-radius:50%;height:13px;width:13px;background:#fff;border:1px solid #85afa3}
+.track i.past{background:var(--green);border-color:var(--green)}
+.track i.now{background:#edb44f;border-color:#9e6413}
+.play{text-align:center;padding:24px 5% 30px}
+#prompt{font-size:1.03rem;color:var(--muted)}
+#face{display:grid;place-items:center;line-height:1.25;min-height:167px;font-weight:640;margin:4px auto;letter-spacing:.02em;overflow-wrap:anywhere}
+.tiles,.actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px auto 0}
+.tiles{max-width:620px;margin:0 auto 22px}
+.tiles:empty{display:none}
+.tiles button{flex:0 0 53px;background:#fff0c6;border-color:#ddba65;font-size:1.55rem;box-shadow:0 3px 0 #c8aa6a;padding:8px 0}
+.tiles button:disabled{background:#f2efe6;color:#999;box-shadow:none;border-color:#e5decd;cursor:default}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+.link{background:none;border:none;text-decoration:underline;text-underline-offset:.22em;padding:5px 0}
+details{margin-top:20px;border-bottom:1px solid var(--line);padding-bottom:12px}
+summary{font-weight:660;cursor:pointer;padding:6px 0}
+#list{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}
+#list span{background:white;padding:5px 12px;border-radius:8px;border:1px solid var(--line);overflow-wrap:anywhere}
+#list h2{flex-basis:100%;margin-top:8px}
+#sheet{margin-top:12px}
+@media(max-width:720px){.filters{grid-template-columns:minmax(0,1fr);gap:8px}.bar small{font-size:.79rem}main{padding-top:17px}.sub{margin-bottom:13px}.top,.foot{padding:12px 15px}.foot{flex-wrap:wrap}#face{min-height:122px}.play{padding:18px 12px 22px}.tiles{gap:9px}.tiles button{flex-basis:44px}.actions button{font-size:.94rem}.bar{padding-block:12px}}
+@media print{header,.filters,.stage,.sub,button,summary{display:none}main{padding:0}details{border:0}details #list{display:flex}#list span{font-size:16pt;break-inside:avoid;border:1px dashed #888;padding:12px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="row brand">
+<svg width="47" height="40" viewBox="0 0 60 50" role="img" aria-label="Frog">
+<path fill="#b2df91" d="M5 27Q3 20 9 16C5 2 25 0 27 13H33C36 0 55 2 51 16Q58 20 55 31Q51 44 30 44T5 27"/>
+<ellipse cx="30" cy="33" rx="20" ry="10" fill="#e8f3c9"/>
+<path d="M17 29Q30 38 43 29" stroke="#173f39" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g fill="#173f39"><circle cx="17" cy="15" r="4"/><circle cx="43" cy="15" r="4"/></g></svg>
+Echo Valley</div><small id="stats"></small></div></header>
+<main>
+<h1>Word families</h1>
+<p class="sub">Try a quick round of reading or cover each word and rebuild it. No timer or score.</p>
+<div class="filters">
+<label>Browse<select id="chapter"></select></label>
+<label>Pattern<select id="deck"></select></label>
+<label>Group<select id="group"></select></label>
+</div>
+<section class="stage" aria-label="Practice">
+<div class="top"><h2 id="title"></h2><div class="track" id="track"></div></div>
+<div class="play"><div aria-live="polite" aria-atomic="true"><p id="prompt"></p><div id="face"></div></div>
+<div class="tiles" id="tiles"></div><div class="actions" id="actions"></div></div>
+<div class="foot"><span id="history"></span><button class="link" id="reset">New learner</button></div>
+</section>
+<details id="sheet"><summary>See and print the words in this group</summary>
+<p class="sub">Open this list after a round to make practice cards. Keep it separate from independent checks.</p>
+<div id="list"></div><button id="print">Print word cards</button></details>
+<p class="sub">This copy keeps practice history in the open page. Closing or reloading starts fresh. In FrogExplorer, the order is saved with the player.</p>
+</main>
+<script>
+"use strict";
+const data=/*BANK*/null;
+const el=id=>document.getElementById(id), chapter=el("chapter"),deck=el("deck"),group=el("group");
+const face=el("face"),promptLine=el("prompt"),tiles=el("tiles"),actions=el("actions");
+const recent=new Set();
+let pool=[], word="", phase="", count=0,limit=0,order=[],chosen=[];
+const current=()=>data.decks.find(d=>d.id===deck.value);
+function options(select,items){
+ select.replaceChildren(...items.map(([value,label])=>new Option(label,value)));
+}
+function button(title,action,primary=false){
+ const node=document.createElement("button");
+ node.textContent=title;node.onclick=action;if(primary)node.className="primary";return node;
+}
+function populate(){
+ const available=data.decks.filter(d=>chapter.value==="games"?data.patterns.includes(d.id):
+  chapter.value==="all"||d.lessons.some(code=>data.lessons[code]===chapter.value));
+ options(deck,available.map(d=>[d.id,d.title]));
+ groups();
+}
+function groups(){
+ const d=current(),n=d.groups.reduce((n,g)=>n+g.words.length,0);
+ options(group,[["-1","Mix all "+n+" words"],...d.groups.map((g,i)=>[i,g.label+" · "+g.words.length])]);
+ prepare();
+}
+function selected(){return current().groups.filter((g,i)=>group.value==="-1"||i===Number(group.value))}
+function prepare(){
+ pool=selected().flatMap(g=>g.words);
+ limit=Math.min(pool.length,5);count=0;word="";phase="ready";
+ const list=el("list");list.replaceChildren();el("sheet").open=false;
+ for(const g of selected()){
+  const heading=document.createElement("h2");heading.textContent=g.label;list.append(heading);
+  for(const w of g.words){const entry=document.createElement("span");entry.textContent=w;list.append(entry)}
+ }
+ update("Choose a group above or start here.",limit+" words",button("Start round",next,true));
+}
+function update(message,value,...buttons){
+ tiles.replaceChildren();chosen=[];actions.replaceChildren(...buttons);
+ el("title").textContent=current().title+(count?" · "+count+" of "+limit:"");
+ const dots=el("track");dots.replaceChildren();
+ for(let i=1;i<=limit;i++){let dot=document.createElement("i");dot.className=i<count||phase==="end"?"past":i===count?"now":"";dots.append(dot)}
+ promptLine.textContent=message;
+ display(value);el("history").textContent=pool.filter(w=>recent.has(w)).length+" of "+pool.length+" words shown in this group";
+ if(phase!=="ready")buttons[0].focus({preventScroll:true});
+}
+function display(value){
+ face.textContent=value;
+ const px=(face.clientWidth-8)/Math.max(1,value.length)/0.83;
+ face.style.fontSize=Math.max(16,Math.min(phase==="read"?86:51,px))+"px";
+}
+function next(){
+ if(count===limit){
+  phase="end";update("Read the same group again or try a different one.","Round complete",button("Another round",()=>{count=0;next()},true),button("Choose a group",()=>{prepare();group.focus()}));
+  return;
+ }
+ const unused=pool.filter(w=>!recent.has(w));
+ word=unused.length?unused[Math.floor(Math.random()*unused.length)]:Array.from(recent).find(w=>pool.includes(w));
+ recent.delete(word);recent.add(word);count++;
+ order=Array.from(word);
+ for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+ if(order.join("")===word)order.push(order.shift());
+ showWord();
+}
+const advance=()=>button(count===limit?"Finish round":"Next word",next);
+function showWord(){
+ phase="read";
+ update("Read the word. Look for a familiar part.",word,button("Cover and build",build,true),advance());
+}
+function build(){
+ phase="build";
+ el("sheet").open=false;
+ update("Choose the letters in order. You can also type.","·".repeat(word.length),button("Undo a letter",undo),button("Look again",showWord),advance());
+ order.forEach((letter,i)=>tiles.append(button(letter,()=>pick(i))));
+ tiles.firstChild.focus({preventScroll:true});
+}
+function pick(i){
+ if(phase!=="build"||!tiles.children[i]||tiles.children[i].disabled)return;
+ const tile=tiles.children[i];chosen.push(i);tile.disabled=true;
+ const answer=chosen.map(j=>order[j]).join("");display(answer);
+ if(answer===word){promptLine.textContent="That matches! Read it once more.";actions.lastChild.className="primary";actions.lastChild.focus()}
+ else if(chosen.length===order.length){promptLine.textContent="Try another order. You can look again.";actions.firstChild.focus()}
+ else tiles.querySelector("button:enabled").focus({preventScroll:true});
+}
+function undo(){
+ if(!chosen.length)return;
+ const tile=tiles.children[chosen.pop()];tile.disabled=false;tile.focus();
+ actions.lastChild.className="";promptLine.textContent="Choose another letter or look again.";
+ display(chosen.length?chosen.map(i=>order[i]).join(""):"·".repeat(word.length));
+}
+document.addEventListener("keydown",event=>{
+ if(phase!=="build"||event.ctrlKey||event.altKey||event.metaKey||event.target.closest?.("select,details"))return;
+ if(event.key==="Backspace"){event.preventDefault();undo()}
+ else if(/^[a-z']$/i.test(event.key)){
+  event.preventDefault();if(!event.repeat)pick(order.findIndex((v,i)=>v===event.key.toLowerCase()&&!chosen.includes(i)));
+ }
+});
+el("reset").onclick=()=>{recent.clear();chapter.value="games";populate();chapter.focus()};
+el("print").onclick=()=>window.print();
+window.addEventListener("resize",()=>display(face.textContent));
+el("stats").textContent=data.unique.toLocaleString("en-US")+" words · "+data.decks.length+" decks";
+options(chapter,[["games","Game patterns"],...Object.entries(data.chapters),["all","All patterns"]]);
+chapter.onchange=populate;deck.onchange=groups;group.onchange=prepare;
+populate();
+</script>
+</body>
+</html>

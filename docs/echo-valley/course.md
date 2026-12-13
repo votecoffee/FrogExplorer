@@ -1,5 +1,7 @@
 # Echo Valley phonics fieldbook
 
+**For repeated practice**, open **Word Study Course → Word families · read and build** in the game. The [practice guide](word-families.md) covers 112 decks, 350 groups and a printable browser companion. Choose a group for a short visit or mix the whole deck.
+
 **For alternating vowels and r**, choose **Focused checks → Alternating vowels and r**. The [nine-lesson guide](focused-checks.md#alternating-vowels-and-r) covers oi and oy, ou and ow, short e in ea, ar, er, ir and the air, are and ear families. Try *bow*, *read* and *perfect* in complete sentences. Keep meaning, pronunciation and spelling separate. F084 adds an optional spelling with the same base before a different family.
 
 **For long vowels and final e**, choose **Focused checks → Long vowels and final e**. Use the [vowel guide](focused-checks.md#long-vowels-and-final-e) to compare a short word with its final-e partner, record the learner’s explanation, or dictate spellings in context. Use the new F057 examples for written medial i. The original *cereal* prompt is a listening comparison only. Keep the [ea family reservation](focused-checks.md#reserve-an-ea-family) for its own visit.

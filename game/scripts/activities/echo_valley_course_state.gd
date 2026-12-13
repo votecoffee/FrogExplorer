@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Catalog = preload("res://scripts/activities/echo_valley_course_catalog.gd")
+const WordFamilies = preload("res://scripts/activities/echo_valley_word_families.gd")
 const MARKS = preload("res://scripts/activities/echo_valley_word_check.gd").MARKS
 const JOIN_MARKS := {"H":"Both parts work alone, join needs help", "C":"One part needs checking"}
 const OWNERSHIP_MARKS := {"H":"Written number or ownership needs help", "M":"Meaning unclear"}
@@ -28,6 +29,7 @@ const EA_MARKS := {"I":"Independent", "H":"Word needed help", "O":"Different dif
  "R":"Already seen or supplied", "S":"Skip"}
 
 var catalog := Catalog.new()
+var word_families := WordFamilies.new()
 var draft: Dictionary = {}
 var observations: Dictionary = {}
 var focused_visits: Dictionary = {}
@@ -593,12 +595,14 @@ func snapshot() -> Variant:
  if unreadable != null:
   return unreadable
  return {"version":1,"draft":draft,"observations":observations,"focused_visits":focused_visits,
+  "family_recent":word_families.recent.duplicate(),
   "exposures":exposures.keys(),"recall_exposure_days":recall_exposure_days,"goals":goals,"practice_order":practice_order,
   "secondary":{"draft":secondary_draft,"records":secondary_records,"goals":secondary_goals},
   "ea":{"draft":ea_draft,"exposures":ea_exposures,"observations":ea_observations}}
 
 func restore(value: Variant) -> void:
  draft = {}
+ word_families.restore(null)
  observations.clear()
  focused_visits = {}
  exposures.clear()
@@ -617,6 +621,7 @@ func restore(value: Variant) -> void:
  if not value is Dictionary or value.get("version") != 1 or not catalog.error.is_empty():
   unreadable = value
   return
+ word_families.restore(value.get("family_recent"))
  if value.get("exposures") is Array:
   for word: Variant in value.exposures:
    if word is String:

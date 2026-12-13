@@ -4,6 +4,7 @@ const State = preload("res://scripts/activities/echo_valley_course_state.gd")
 const SecondaryView = preload("res://scripts/activities/echo_valley_secondary_view.gd")
 const EaFamilyView = preload("res://scripts/activities/echo_valley_ea_family_view.gd")
 const PracticeFinder = preload("res://scripts/activities/echo_valley_practice_finder.gd")
+const WordFamilyView = preload("res://scripts/activities/echo_valley_word_family_view.gd")
 const TOPICS := {
  "F050.read":{"activity":"decode","topic":"long-a-ai"},
  "F050.spell":{"activity":"dictation","topic":"long-a-ai"},
@@ -40,6 +41,7 @@ var return_from_guided_practice: Callable
 var secondary := SecondaryView.new()
 var ea_family := EaFamilyView.new()
 var finder := PracticeFinder.new()
+var family_view := WordFamilyView.new()
 
 func show_home() -> void:
  panel._begin_screen("course", "Word Study Course")
@@ -55,6 +57,8 @@ func show_home() -> void:
  _button("Browse word lessons", _show_chapters).grab_focus()
  _button("My Course Plan", _show_plan)
  _button("Find practice", _open_practice_finder)
+ family_view.panel = panel
+ _button("Word families · read and build", family_view.show_menu)
  if not state.catalog.review_cards.is_empty():
   _button("Guided practice · with a helper", _show_guided_practice)
   if state.catalog.review_cards.values().any(func(card: Dictionary) -> bool: return card.has("line")):
@@ -84,6 +88,9 @@ func show_home() -> void:
   _button("Saved course check results", _show_history)
 
 func back() -> void:
+ if panel.mode.begins_with("course_family_"):
+  family_view.back()
+  return
  if panel.mode.begins_with("course_secondary_"):
   secondary.back()
   return

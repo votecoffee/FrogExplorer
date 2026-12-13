@@ -1,5 +1,7 @@
 # Echo Valley phonics roadmap
 
+**Repeated practice.** [Word families](word-families.md) adds 3,095 distinct spellings across 112 decks and 350 groups. The 16 game patterns have 35–76 words each in the new reading and rebuilding mode. The game saves the rotation separately for each player. Keep F077 reserved. Recheck all later assessment forms against this bank and account for prior versions. The word bank adds practice to 124 word lessons and leaves the 21 outstanding lesson revisions and extensions in the register below.
+
 **Phase 5 · Alternating vowels and r.** Open the [nine-lesson guide](focused-checks.md#alternating-vowels-and-r) for 35 checks, 140 main prompts, six optional related spellings and nine transfer lines. Compare *bow*, *read* and *perfect* in sentences. The [game handoff](focused-checks.md#alternating-vowel-handoff) covers meaning, word stress, local speech and spelling within a family.
 
 **Phase 4 · Long vowels and final e.** Open the [19-lesson guide](focused-checks.md#long-vowels-and-final-e) for 49 checks, including four mixed dictations, and 19 transfer lines. The 196 examples contain 192 distinct spellings. Three additional occurrences of *row* and one of *says* are deliberate. Four invented labels are reading observations only. The [game handoff](focused-checks.md#vowel-handoff) describes the earlier reading evidence, explanations and local pronunciation records.
