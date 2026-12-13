@@ -8,6 +8,7 @@ const OrbWeb := preload("res://scripts/woodland_orb_web.gd")
 const WaterfowlCalls := preload("res://scripts/woodland_waterfowl_calls.gd")
 const HoppingBirdCalls := preload("res://scripts/woodland_hopping_bird_calls.gd")
 const InsectSounds := preload("res://scripts/woodland_insect_sounds.gd")
+const MammalCalls := preload("res://scripts/woodland_mammal_calls.gd")
 const Rig := preload("res://scripts/woodland_animal_rig.gd")
 const Behavior = Profiles.Behavior
 const OBSERVER_INTERVAL := .16
@@ -58,6 +59,7 @@ var peck_voice: AudioStreamPlayer3D
 var waterfowl_voice: WaterfowlCalls
 var hopping_bird_voice: HoppingBirdCalls
 var insect_voice: InsectSounds
+var mammal_voice: MammalCalls
 var last_peck := -1
 var threat := Vector3.ZERO
 var dive := 0.0
@@ -112,6 +114,15 @@ func _ready() -> void:
   insect_voice.name = "InsectSound"
   insect_voice.configure(species,random.seed)
   body.add_child(insect_voice)
+ if MammalCalls.PROFILES.has(species):
+  mammal_voice = MammalCalls.new()
+  mammal_voice.name = "MammalCall"
+  mammal_voice.configure(species,random.seed)
+  var call_profile: Dictionary = MammalCalls.PROFILES[species]
+  coat.set_shader_parameter(&"call_neck",call_profile.neck)
+  coat.set_shader_parameter(&"call_muzzle_range",call_profile.muzzle)
+  coat.set_shader_parameter(&"call_pitch",call_profile.pitch)
+  body.add_child(mammal_voice)
  if species=="honey-bee":
   flower_height = -(visual.transform*visual.mesh.get_aabb()).position.y
  seconds = random.randf_range(0.0,5.0)
@@ -176,6 +187,12 @@ func _physics_process(delta: float) -> void:
  if alert_turn!=look:
   alert_turn = move_toward(alert_turn,look,delta*3.8)
   coat.set_shader_parameter(&"alert_turn",alert_turn)
+ if is_instance_valid(mammal_voice):
+  var grounded := supported and body.is_visible_in_tree()
+  var resting := rest>delta or radius<=0.0
+  var call_lift := mammal_voice.advance(delta,reaction_time>0.0,resting,grounded)
+  coat.set_shader_parameter(&"call_lift",call_lift)
+  rest = maxf(rest,mammal_voice.pause_time_left())
  var before := body.global_position
  match behavior:
   Behavior.WALK,Behavior.HOP,Behavior.FISH,Behavior.SURFACE,Behavior.DIVE,Behavior.WADE:

@@ -22,6 +22,8 @@ uniform float motion_weight = 1.0;
 uniform float alert_turn;
 uniform float call_lift;
 uniform vec3 call_neck;
+uniform vec2 call_muzzle_range;
+uniform float call_pitch = 0.21;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
@@ -32,6 +34,19 @@ vec2 rotated(vec2 point, float angle) {
 
 void vertex() {
  source_position = VERTEX;
+ if (call_lift > 0.0) {
+  // Raise the bill or muzzle in time with the call while the feet stay planted.
+  float head = smoothstep(call_neck.x, call_neck.y, VERTEX.y);
+  if (call_muzzle_range.x < call_muzzle_range.y) {
+   head *= smoothstep(call_muzzle_range.x, call_muzzle_range.y, VERTEX.z);
+  }
+  float pitch = -call_pitch * call_lift * head;
+  vec2 neck = call_neck.xz;
+  VERTEX.yz = rotated(VERTEX.yz - neck, pitch) + neck;
+  NORMAL.yz = rotated(NORMAL.yz, pitch);
+  TANGENT.yz = rotated(TANGENT.yz, pitch);
+  BINORMAL.yz = rotated(BINORMAL.yz, pitch);
+ }
  if (motion == 1) {
   // The fish face +Z in their source meshes, with flex increasing toward the tail.
   float tail = max(0.0, 0.25 - VERTEX.z);
@@ -79,15 +94,6 @@ void vertex() {
   TANGENT.yz = rotated(TANGENT.yz, stroke);
   BINORMAL.yz = rotated(BINORMAL.yz, stroke);
  } else if (motion == 5) {
-  if (call_lift > 0.0) {
-   // Raise the bill during each note while keeping the feet and lower body planted.
-   float pitch = -0.21 * call_lift * smoothstep(call_neck.x, call_neck.y, VERTEX.y);
-   vec2 neck = call_neck.xz;
-   VERTEX.yz = rotated(VERTEX.yz - neck, pitch) + neck;
-   NORMAL.yz = rotated(NORMAL.yz, pitch);
-   TANGENT.yz = rotated(TANGENT.yz, pitch);
-   BINORMAL.yz = rotated(BINORMAL.yz, pitch);
-  }
   // A shallow body turn keeps the planted feet in place during a lookout.
   float tilt = amount * smoothstep(-0.37, 0.43, VERTEX.y) +
    alert_turn * smoothstep(0.25, 0.59, VERTEX.y);

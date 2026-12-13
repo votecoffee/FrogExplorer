@@ -4818,6 +4818,24 @@
       "scientific_name": "Rangifer tarandus",
       "content": [
         {
+          "type": "photo",
+          "file": "caribou.jpg",
+          "text": "A caribou showing broad hooves and branching antlers.",
+          "credit": "Karen Laubenstein/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/caribou-5",
+          "detail": "portrait"
+        },
+        {
+          "type": "photo",
+          "file": "caribou-herd.jpg",
+          "text": "A herd running across snow in open country.",
+          "credit": "Kyle Joly/NPS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/caribou-kyle-joly-nps",
+          "detail": "habitat"
+        },
+        {
           "type": "text",
           "title": "Identification",
           "text": "Look for large, rounded hooves and a pale neck. Both sexes can grow antlers."
@@ -4831,6 +4849,16 @@
           "type": "link",
           "title": "Ontario · Boreal caribou",
           "url": "https://www.ontario.ca/page/caribou-boreal-population"
+        },
+        {
+          "type": "text",
+          "title": "Seasonal movement",
+          "text": "Caribou that live on the tundra can travel long distances between seasonal ranges."
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Caribou migration",
+          "url": "https://www.nps.gov/articles/000/migrationdecisions.htm"
         }
       ]
     },
@@ -4971,9 +4999,32 @@
       "scientific_name": "Sciurus niger",
       "content": [
         {
+          "type": "photo",
+          "file": "eastern-fox-squirrel.jpg",
+          "text": "An Eastern fox squirrel showing a rusty underside and thick tail.",
+          "credit": "Alan Schmierer/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/eastern-fox-squirrel-0",
+          "detail": "portrait"
+        },
+        {
+          "type": "photo",
+          "file": "eastern-fox-squirrel-dark.jpg",
+          "text": "A dark-coated Eastern fox squirrel at Santee National Wildlife Refuge.",
+          "credit": "USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/eastern-fox-squirrel-santee-nwr",
+          "detail": "portrait"
+        },
+        {
           "type": "text",
-          "title": "How to recognize it",
-          "text": "Look for an orange underside and a bushy tail. Color varies among fox squirrels."
+          "title": "Habitat",
+          "text": "Open woods, forest edges and tree-lined fields. Oaks and other nut-producing trees provide food."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for an orange underside and a bushy tail. Color varies among fox squirrels. Some populations have very dark coats."
         },
         {
           "type": "text",
@@ -5021,6 +5072,35 @@
         }
       ]
     },
+    "Field mouse": {
+      "scientific_name": "Rodentia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "white-footed-mouse-reference.jpg",
+          "text": "A white-footed mouse (Peromyscus leucopus), one North American mouse that may be called a field mouse.",
+          "credit": "CDC Public Health Image Library, image 6630",
+          "license": "Public domain · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Peromyscus_leucopus.JPG",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "White-footed mice use woodland edges, brush and old fields. Logs, roots and leaf litter provide shelter near their feeding areas."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "In white-footed mice, look for large ears, prominent eyes, a white underside and white feet. Field mouse is a common name used for several different small rodents."
+        },
+        {
+          "type": "link",
+          "title": "Animal Diversity Web · White-footed mouse",
+          "url": "https://animaldiversity.org/accounts/Peromyscus_leucopus/"
+        }
+      ]
+    },
     "Gray wolf": {
       "scientific_name": "Canis lupus",
       "content": [
@@ -5052,6 +5132,50 @@
           "type": "link",
           "title": "USFWS · Gray wolf",
           "url": "https://www.fws.gov/species/gray-wolf-canis-lupus"
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "A long howl can help pack members locate each other or signal to wolves in neighboring territories."
+        },
+        {
+          "type": "link",
+          "title": "Smithsonian National Zoo · Wolf howls",
+          "url": "https://nationalzoo.si.edu/animals/news/why-do-wolves-howl-and-other-top-wolf-questions-answered"
+        }
+      ]
+    },
+    "Groundhog": {
+      "scientific_name": "Marmota monax",
+      "content": [
+        {
+          "type": "photo",
+          "file": "groundhog.jpg",
+          "text": "A groundhog holding food in its forepaws.",
+          "credit": "NPS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/groundhog-1",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Fields, meadows and woodland edges with dry ground for digging. Groundhogs feed on leafy plants and spend the winter in their burrows."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A stout body, short legs, small rounded ears and a short, bushy tail. It often sits upright to watch its surroundings."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "When startled, a groundhog may sound a sharp whistle before heading for cover."
+        },
+        {
+          "type": "link",
+          "title": "Pennsylvania Game Commission · Woodchuck",
+          "url": "https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/woodchuck"
         }
       ]
     },
@@ -5247,9 +5371,66 @@
         }
       ]
     },
+    "North American porcupine": {
+      "scientific_name": "Erethizon dorsatum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "north-american-porcupine.jpg",
+          "text": "A porcupine showing its dense coat of quills.",
+          "credit": "Lisa Hupp/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/north-american-porcupine",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Forests with trees for feeding and shelter. North American porcupines eat a variety of plants and may feed on bark and evergreen needles in winter."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a rounded back, short legs and stiff quills among the coarse outer hairs. The broad tail is also covered in quills."
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Porcupines",
+          "url": "https://www.nps.gov/articles/000/fast-facts-porcupines.htm"
+        }
+      ]
+    },
     "North American river otter": {
       "scientific_name": "Lontra canadensis",
       "content": [
+        {
+          "type": "photo",
+          "file": "north-american-river-otter.jpg",
+          "text": "A river otter on the bank, showing its long body and tail.",
+          "credit": "Keenan Adams/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/north-american-river-otter-1",
+          "detail": "portrait"
+        },
+        {
+          "type": "photo",
+          "file": "north-american-river-otter-swimming.jpg",
+          "text": "A river otter raises its whiskered muzzle above the surface.",
+          "credit": "Mike Budd/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/river-otter-1",
+          "detail": "habitat"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Rivers, lakes and wetlands with enough fish and cover along the bank. River otters may also use coastal waters."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a long, low body, small ears, a broad whiskered muzzle and a thick tail tapering to the tip."
+        },
         {
           "type": "text",
           "title": "At the surface",
@@ -5370,6 +5551,69 @@
         }
       ]
     },
+    "Pine marten": {
+      "scientific_name": "Martes sp.",
+      "content": [
+        {
+          "type": "photo",
+          "file": "pine-marten.jpg",
+          "text": "An American marten (Martes americana), a North American example of a pine marten.",
+          "credit": "Courtney Celley/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/american-marten",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "American martens use mature conifer and mixed forests with plenty of cover. They hunt both among trees and on the ground."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "An American marten is slender and long-tailed, with rounded ears and usually a cream to orange patch on its throat and chest."
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · American marten",
+          "url": "https://www.nps.gov/articles/000/american-marten.htm"
+        }
+      ]
+    },
+    "Raccoon": {
+      "scientific_name": "Procyon lotor",
+      "content": [
+        {
+          "type": "photo",
+          "file": "raccoon.jpg",
+          "text": "A raccoon showing its dark face mask and pale-edged ears.",
+          "credit": "Robert H. Burton/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/raccoon-move",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Woodlands near ponds and streams offer water, food and hollow trees. Raccoons also forage in towns, especially after dark."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A dark mask surrounds the eyes. Look for a ringed tail and long, narrow fingers on the forefeet."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "A threatened raccoon can hiss or give a rough growl."
+        },
+        {
+          "type": "link",
+          "title": "Minnesota DNR · Raccoon",
+          "url": "https://www.dnr.state.mn.us/mammals/raccoon.html"
+        }
+      ]
+    },
     "Rainbow trout": {
       "scientific_name": "Oncorhynchus mykiss",
       "content": [
@@ -5400,6 +5644,45 @@
           "type": "link",
           "title": "New York State DEC · Freshwater fish guide",
           "url": "https://extapps.dec.ny.gov/docs/fish_marine_pdf/gsfishing.pdf#page=16"
+        }
+      ]
+    },
+    "Red fox": {
+      "scientific_name": "Vulpes vulpes",
+      "content": [
+        {
+          "type": "photo",
+          "file": "red-fox.jpg",
+          "text": "A red fox showing its pointed ears and dark lower legs.",
+          "credit": "Kristine Sowl/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/red-fox-rock",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Open country with enough cover for hunting and denning, such as meadows, hedgerows and forest edges."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a narrow muzzle, pointed ears, dark lower legs and a long, bushy tail. A white tail tip is a clue even when the coat is darker than the familiar rusty red."
+        },
+        {
+          "type": "text",
+          "title": "Calls",
+          "text": "A short bark can alert another fox. Foxes also use other calls, including whines and growls."
+        },
+        {
+          "type": "link",
+          "title": "Minnesota DNR · Red fox",
+          "url": "https://www.dnr.state.mn.us/mammals/redfox.html"
+        },
+        {
+          "type": "link",
+          "title": "Minnesota DNR · Fox and wolf calls",
+          "url": "https://www.dnr.state.mn.us/mcvmagazine/issues/2021/jan-feb/yn.html"
         }
       ]
     },
@@ -5453,6 +5736,40 @@
           "type": "link",
           "title": "Cornell Lab of Ornithology",
           "url": "https://www.allaboutbirds.org/guide/Sandhill_Crane/id"
+        }
+      ]
+    },
+    "Striped skunk": {
+      "scientific_name": "Mephitis mephitis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "striped-skunk.jpg",
+          "text": "A striped skunk with broad pale stripes across its back.",
+          "credit": "Courtney Celley/USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/striped-skunk-1",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Woodland edges, grassy areas and neighborhoods. Striped skunks dig for insects and other small prey and often forage at dusk or at night."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A stocky, low body and a bushy tail. Pale stripes run from the head along the back, with width and pattern varying between individuals."
+        },
+        {
+          "type": "text",
+          "title": "Warning display",
+          "text": "A skunk may stamp its front feet or raise its tail when it feels threatened."
+        },
+        {
+          "type": "link",
+          "title": "USFWS · Living with skunks",
+          "url": "https://www.fws.gov/story/living-skunks"
         }
       ]
     },

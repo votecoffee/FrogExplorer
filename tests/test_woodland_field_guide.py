@@ -10,10 +10,12 @@ GAME = Path(__file__).resolve().parents[1] / "game"
 PHOTO_DIR = GAME / "assets/woodland/field_guide"
 ILLUSTRATED_OPTIONAL_CARDS = {
     "American black bear", "American kestrel", "American mink", "Bald eagle", "Blue jay",
-    "Bobcat", "Canada lynx", "Channel catfish", "Cicada", "Crow", "Eastern bluebird",
-    "Elk", "Gray wolf", "Honey bee", "House cricket", "Largemouth bass", "Moose",
-    "North American beaver", "Northern cardinal", "Northern pike", "Pileated woodpecker",
-    "Rainbow trout", "Red-headed woodpecker", "Sturgeon", "Wood duck",
+    "Bobcat", "Canada lynx", "Caribou", "Channel catfish", "Cicada", "Crow",
+    "Eastern bluebird", "Eastern fox squirrel", "Elk", "Field mouse", "Gray wolf", "Groundhog",
+    "Honey bee", "House cricket", "Largemouth bass", "Moose", "North American beaver",
+    "North American porcupine", "North American river otter", "Northern cardinal",
+    "Northern pike", "Pileated woodpecker", "Pine marten", "Raccoon", "Rainbow trout",
+    "Red fox", "Red-headed woodpecker", "Striped skunk", "Sturgeon", "Wood duck",
 }
 
 

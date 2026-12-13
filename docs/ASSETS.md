@@ -686,6 +686,10 @@ The Field Guide also includes illustrated entries for American black bear, bobca
 
 Northern cardinals, Eastern bluebirds, blue jays and crows have species-specific synthesized calls. A bird pauses and raises its head in time with each note. A nearby player interrupts the calm call, and the bird can give an alarm when it next touches down. The guide uses the American crow as a reference for the generic crow model. [Cardinal](https://blog.allaboutbirds.org/guide/Northern_Cardinal/sounds) · [Bluebird](https://www.allaboutbirds.org/guide/Eastern_Bluebird/sounds) · [Blue jay](https://www.allaboutbirds.org/guide/blue_jay/sounds) · [American crow](https://www.allaboutbirds.org/guide/American_Crow/sounds)
 
+Groundhogs give a warning whistle and briefly hold their stance before retreating. Raccoons growl and red foxes bark as they move away. A gray wolf plants its feet and raises its muzzle for an occasional howl. An approach interrupts the howl. These are synthesized positional sounds. [Groundhog](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/woodchuck) · [Raccoon](https://www.dnr.state.mn.us/mammals/raccoon.html) · [Red fox](https://www.dnr.state.mn.us/mcvmagazine/issues/2021/jan-feb/yn.html) · [Gray wolf](https://nationalzoo.si.edu/animals/news/why-do-wolves-howl-and-other-top-wolf-questions-answered)
+
+All 18 mammal types in the optional NPC roster have illustrated Field Guide entries. The field mouse and pine marten cards use identified North American examples for those common names.
+
 For Field Guide tracking, register `field_subject()` after adding the scene. An empty result means the species or model could not be loaded.
 
 The source and redistribution license for these local downloads are pending identification. Their original files and Godot-generated textures stay outside the public runtime asset inventory.
