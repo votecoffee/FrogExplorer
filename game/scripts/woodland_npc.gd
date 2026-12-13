@@ -10,6 +10,7 @@ const HoppingBirdCalls := preload("res://scripts/woodland_hopping_bird_calls.gd"
 const InsectSounds := preload("res://scripts/woodland_insect_sounds.gd")
 const MammalCalls := preload("res://scripts/woodland_mammal_calls.gd")
 const FishActivity := preload("res://scripts/woodland_fish_activity.gd")
+const WaterfowlFeeding := preload("res://scripts/woodland_waterfowl_feeding.gd")
 const Rig := preload("res://scripts/woodland_animal_rig.gd")
 const Behavior = Profiles.Behavior
 const OBSERVER_INTERVAL := .16
@@ -73,6 +74,7 @@ var web_state: StringName = &""
 var web_shake := 0.0
 var mammal_voice: MammalCalls
 var fish: FishActivity
+var waterfowl: WaterfowlFeeding
 var last_bite := -1
 var otter_submerged := false
 var last_peck := -1
@@ -129,6 +131,11 @@ func _ready() -> void:
   fish.name = "FishActivity"
   fish.configure(species,random.seed,visual)
   add_child(fish)
+ if behavior==Behavior.SURFACE and WaterfowlFeeding.PROFILES.has(species):
+  waterfowl = WaterfowlFeeding.new()
+  waterfowl.name = "WaterfowlFeeding"
+  waterfowl.configure(species,random.seed,visual)
+  add_child(waterfowl)
  if BirdCalls.CALLS.has(species):
   bird_voice = BirdCalls.new()
   bird_voice.name = "BirdCall"
@@ -247,6 +254,8 @@ func _physics_process(delta: float) -> void:
   rest = maxf(rest,mammal_voice.pause_time_left())
  if is_instance_valid(fish):
   _advance_fish(delta)
+ if is_instance_valid(waterfowl):
+  _advance_waterfowl(delta)
  var before := body.global_position
  match behavior:
   Behavior.WALK,Behavior.HOP,Behavior.FISH,Behavior.SURFACE,Behavior.DIVE,Behavior.WADE:
@@ -291,7 +300,10 @@ func _advance_bird_voice(delta: float) -> void:
   return
  var cruising := activity in [&"flying",&"gliding"]
  var audible := body.is_visible_in_tree() and (supported or cruising or behavior==Behavior.PERCH)
- bird_call_lift = bird_voice.advance(delta,reaction_time>0.0,audible,activity==&"resting")
+ var submerged := is_instance_valid(waterfowl) and waterfowl.submerged
+ var feeding_now := is_instance_valid(waterfowl) and waterfowl.active()
+ bird_call_lift = bird_voice.advance(delta,reaction_time>0.0 and not submerged,
+  audible and not submerged and not feeding_now,activity==&"resting")
  if bird_voice.profile.has("neck"):
   coat.set_shader_parameter(&"call_lift",bird_call_lift)
  var hold := bird_voice.rest_time_left()
@@ -344,6 +356,8 @@ func _route(delta: float) -> void:
   speed *= 1.0-.70*cos(seconds*WORM_PACE)
  if is_instance_valid(fish):
   speed *= fish.pace()
+ if is_instance_valid(waterfowl) and reaction_time<=0.0:
+  speed *= waterfowl.pace()
  if behavior==Behavior.HOP:
   var stride := remaining.limit_length(.42 if profile.span<.10 else .33)
   var next := current+stride
@@ -372,6 +386,8 @@ func _seat(contact: Dictionary) -> void:
  body.global_position = contact.position
  if is_instance_valid(fish):
   fish.depth = contact.depth
+ if is_instance_valid(waterfowl):
+  waterfowl.depth = contact.depth
 
 
 func _advance_fish(delta: float) -> void:
@@ -385,6 +401,23 @@ func _advance_fish(delta: float) -> void:
   var water := float(water_at.call(observer_position.x,observer_position.z))
   close_submerged = observer_position.y<water-.05
  fish.advance(delta,wet and supported and body.is_visible_in_tree(),disturbed,close_submerged,at)
+
+
+func _advance_waterfowl(delta: float) -> void:
+ var at := body.global_position
+ var wet := water_at.is_valid() and is_finite(float(water_at.call(at.x,at.z)))
+ if not wet:
+  supported = false
+ var disturbed := reaction_time>0.0
+ var audible := supported and body.is_visible_in_tree()
+ var vocal := is_instance_valid(bird_voice) and bird_voice.playing
+ var reachable := false
+ if wet and audible and not disturbed and not vocal and waterfowl.next_bout<=delta \
+  and waterfowl.depth>=float(waterfowl.profile.depth):
+  var bill := waterfowl.full_reach_bill()
+  var patch := _support(bill)
+  reachable = not patch.is_empty() and bill.y>float(patch.position.y)-float(patch.depth)+.025
+ waterfowl.advance(delta,wet and audible,disturbed,vocal,reachable)
 
 
 func _next_target(current: Vector2) -> Vector2:
@@ -552,7 +585,7 @@ func _support(point: Vector3) -> Dictionary:
    if depth<.18:
     return {}
    var y := water if behavior==Behavior.SURFACE else maxf(floor.y+.22,water-.13-1.14*dive)
-   return {"position":Vector3(point.x,y,point.z),"normal":Vector3.UP}
+   return {"position":Vector3(point.x,y,point.z),"normal":Vector3.UP,"depth":depth}
   Behavior.WADE:
    if depth>.26 or normal.y<.69:
     return {}
@@ -636,13 +669,18 @@ func _pose(delta: float) -> void:
    else:
     Models.pose(visual,stroke)
   Models.WATERFOWL:
-   var paddle := sin(_stroke(delta,10.4 if reaction_time>0.0 else 7.4))
-   coat.set_shader_parameter(&"paddle_angles",Vector2(paddle,-paddle)*.63*motion_weight)
-   var dip := 0.0 if reaction_time>0.0 else smoothstep(.70,.96,cos(seconds*1.26))*(1.0-motion_weight)
-   var nod := .13*ripple*motion_weight+.36*dip
+   var feed := waterfowl.drive if is_instance_valid(waterfowl) else 0.0
+   var paddle := sin(_stroke(delta,10.4 if reaction_time>0.0 else lerpf(7.4,4.8,feed)))
+   var scull := maxf(motion_weight,.46*feed)*lerpf(.63,.42,feed)
+   coat.set_shader_parameter(&"paddle_angles",Vector2(paddle,-paddle)*scull)
+   var nod := .13*ripple*motion_weight
    if is_instance_valid(bird_voice):
     nod = lerpf(nod,bird_voice.head_angle,bird_call_lift)
-   Models.pose(visual,nod,.08*sin(seconds*1.75))
+   Models.pose(visual,nod*(1.0-feed),.08*sin(seconds*1.75)*(1.0-feed))
+   if is_instance_valid(waterfowl):
+    waterfowl.pose(delta,supported and body.is_visible_in_tree(),water_at)
+    if waterfowl.active():
+     activity = waterfowl.profile.activity
   Models.OTTER:
    Models.pose(visual,_stroke(delta,10.0 if reaction_time>0.0 else 7.1),dive)
    if is_instance_valid(mammal_voice):

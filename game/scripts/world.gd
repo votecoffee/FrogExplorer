@@ -1391,7 +1391,7 @@ func _pond_margin(expansion: WoodlandExpansion) -> void:
    continue
   var pose := Plants.planting_pose(soil,yaw,size,.009)
   poses.append(pose)
-  field_guide.add_plant(Plants.SEDGE,pose.origin,.32*size,.22*size)
+ field_guide.add_batch(Plants.SEDGE,poses,plants.mesh.get_aabb())
  plants.instance_count = poses.size()
  for index in poses.size():
   plants.set_instance_transform(index,poses[index])

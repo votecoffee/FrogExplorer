@@ -28,6 +28,30 @@
   [Wild celery](https://fortress.wa.gov/ecy/gisresources/lakes/AquaticPlantGuide/descriptions/valame.html) ·
   [Common waterweed](https://www.dnr.state.mn.us/aquatic_plants/submerged_plants/canada_waterweed.html) ·
   [Coontail](https://fortress.wa.gov/ecy/gispublic/AppResources/lakes/AquaticPlantGuide/descriptions/cerdem.html)
+- Tussock sedge raises narrow flower spikes above mounds of old leaf sheaths.
+  Broadleaf cattail has adjoining pollen and seed spikes, with pale floss
+  spilling from some mature heads. Giant bur-reed has keeled leaves and
+  branched stalks with small pollen heads above tightly packed angular fruits.
+  [Tussock sedge](https://gobotany.nativeplanttrust.org/species/Carex/stricta/) ·
+  [Broadleaf cattail](https://mdc.mo.gov/discover-nature/field-guide/cattails) ·
+  [Giant bur-reed](https://burkeherbarium.org/imagecollection/taxon.php?Taxon=Sparganium+eurycarpum)
+- White trillium has three ruffled petals that fade pink with age. Wild ginger
+  hides a three-lobed maroon flower beneath its broad leaves. The hanging
+  flowers of spotted jewelweed have curved nectar spurs and rust-colored
+  spots, while sensitive fern has separate green and beadlike fertile fronds.
+  [White trillium](https://www.minnesotawildflowers.info/flower/large-flowered-trillium) ·
+  [Wild ginger](https://plants.ces.ncsu.edu/plants/asarum-canadense/common-name/common-wild-ginger/) ·
+  [Spotted jewelweed](https://hort.extension.wisc.edu/articles/jewelweed-impatiens-capensis/) ·
+  [Sensitive fern](https://www.paenflowered.org/apgii/polypodiales/onocleaceae/onoclea/onoclea-sensibilis)
+- In the meadow, common milkweed has rounded pink clusters and warty pods
+  that split to expose silky seeds. Butterfly weed has flatter orange
+  clusters and slender pods. Little bluestem carries short racemes with bent
+  awns and turns copper as seed ripens. New England aster has two rows of
+  narrow purple rays and disk florets that deepen from gold to reddish brown.
+  [Common milkweed](https://www.uwgb.edu/biodiversity-old/herbarium/Vascular_plants/Misc_species/ascsyr02.htm) ·
+  [Butterfly weed](https://hort.extension.wisc.edu/articles/butterflyweed-asclepias-tuberosa/) ·
+  [Little bluestem](https://www.nrcs.usda.gov/plantmaterials/mopmcpgscscnomo.pdf#page=1) ·
+  [New England aster](https://www.paenflowered.org/apgii/asterales/asteraceae/symphyotrichum/symphyotrichum-novae-angliae)
 - Moss cushions follow the soil around roots and fallen logs. Bark flakes,
   branches, acorns, and pine cones sit among the leaf litter. Creek debris
   gathers in short strips above the water at bends.

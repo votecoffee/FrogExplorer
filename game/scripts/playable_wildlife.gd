@@ -424,6 +424,7 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   return
  if ground_stride:
   var quiet := mode=="LAND" and not airborne and remaining<=0 and movement.length_squared()<.001
+  if mode=="CLIMB":quiet = ground_stride.bark_effort<.02 and ground_stride.transfer.is_empty()
   quiet_time = quiet_time+delta if quiet else 0.0
   if swimming or (mode!="CLIMB" and (airborne or jump_sample>0.0)):ground_stride.release()
  if profile.id==&"PaintedTurtle":
@@ -658,7 +659,12 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
   body.rotation = Vector3.ZERO
   var step := ground_stride.step_onto_bark(animal,resting_y)
   var reach := sin(PI*step)
-  head.rotation = Vector3(lerpf(-.095,-.227,step)+.51*reach,0,0)
+  idle_look = idle_look.move_toward(Vector3.ZERO,delta*3.6)
+  if ground_stride.transfer.headfirst:
+   var t: float = ground_stride.transfer.time
+   # Lift the muzzle as the forepaws land, then stretch out to sniff.
+   reach = 1.84*smoothstep(.06,.34,t)*(1.-smoothstep(.42,.74,t))
+  head.rotation = Vector3(lerpf(-.095,-.227,step)+.51*reach,0,0)+idle_look
   jaw.rotation.x = 0.
   tail.rotation = Vector3(0,0,0)
   Land.pose_opossum_tail(rig,lerpf(.12,.44,step))
@@ -676,9 +682,21 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
   var beat_angle := ground_stride.bark_cycle*TAU
   var pull := sin(beat_angle)*ground_stride.bark_effort
   animal.rotation = Vector3(0,PI,0)
-  body.position = body_rest+Vector3(.010*pull,.004*absf(pull),0)
-  body.rotation = Vector3(-.026,.061*pull,-.067*pull)
-  head.rotation = Vector3(-.227+.043*pull,-.085*pull,0)
+  var curl := sin(ground_stride.trunk_angle())
+  var lead := -curl if ground_stride.facing_down else curl
+  body.position = body_rest+Vector3(.010*pull,.004*absf(pull)-.007*curl,0)
+  body.rotation = Vector3(-.026-.09*curl,.061*pull+.09*lead,-.067*pull)
+  # Sniff along the bark during a pause and look out past the shoulder
+  # when backing down. Let the loaded hands hold their existing grip.
+  var still := fposmod(quiet_time,4.2)
+  var peek := smoothstep(.06,.43,still)*(1.-smoothstep(1.12,1.75,still))
+  var travel := ground_stride.bark_direction*ground_stride.bark_effort
+  var back := maxf(0.,travel.z)
+  var gaze := Vector3(.17*peek+.22*back,-.38*peek-.59*back-.43*travel.x,.11*back)
+  if ground_stride.turn_time>=0.:gaze = Vector3(-.08*curl,.34*lead,0)
+  idle_look = idle_look.move_toward(gaze,delta*3.6)
+  var chin := .056*ground_stride.trunk_angle()/PI
+  head.rotation = Vector3(-.227+.043*pull+chin,-.13*pull,0)+idle_look
   jaw.rotation.x = 0
   tail.rotation = Vector3(.056 if rig.has("skeleton") else -.15,-.12*pull,0)
   Land.pose_opossum_tail(rig,.44+.14*pull)
@@ -785,7 +803,8 @@ func _hook_opossum_tail(tail: Node3D, probe: Callable, weight: float, pull: floa
   var down := Vector3.DOWN.slide(normal).normalized()
   var arc := .06+2.14*smoothstep(.18,.995,along)+.09*pull*along
   # At the foot of the tree turn sideways earlier to clear the soil.
-  arc += low*(1.56-.95*smoothstep(.12,.91,along))
+  var angle := ground_stride.trunk_angle()
+  arc += lerpf(low*(1.56-.95*smoothstep(.12,.91,along)),PI-.18-.9*smoothstep(.18,.995,along),angle/PI)
   var clearance := lerpf(.035,.012,along)
   var inward := clampf((distance-clearance)/.109,-.38,.49)
   var direction := down.rotated(normal,arc)*sqrt(1.-inward*inward)-normal*inward
@@ -794,7 +813,21 @@ func _hook_opossum_tail(tail: Node3D, probe: Callable, weight: float, pull: floa
   # Sweep across the ground at a steady angular rate as the hips turn.
   # A chord between nearly opposite headings snaps the tip past the feet.
   var dorsal := normal
-  if weight<1.:
+  if weight<1. and ground_stride.transfer.get("headfirst",false):
+   var t: float = ground_stride.transfer.time
+   # Let the tip trail up the bark as the base rotates down. Unwind
+   # sideways around the trunk before laying the tail on the ground.
+   var free := smoothstep(.24,.88,t-.10*along)
+   var sweep := sin(PI*free)
+   var trail := direction.rotated(normal,.94*sweep)
+   direction = (trail.slerp(relaxed*axis,free)-sideways*.25*sweep).normalized()
+   var margin := lerpf(.12,.03,smoothstep(.77,1.,t))
+   var limit := -tanh((distance-clearance)/margin)
+   if direction.dot(normal)<limit:
+    var tangent := direction.slide(normal)
+    direction = tangent.normalized()*sqrt(1.-limit*limit)+normal*limit
+   dorsal = animal.global_basis.y.normalized()
+  elif weight<1.:
    var start := relaxed*axis
    var from := atan2(start.dot(sideways),maxf(.12,start.dot(out)))
    var to := atan2(direction.dot(sideways),direction.dot(out))
@@ -830,7 +863,7 @@ func _curl_opossum(amount: float) -> void:
  var tail: Node3D = rig.tail
  # Let the shoulder land before the muzzle folds into the chest.
  var push := opossum_recover*sin(amount*PI)
- var chin := smoothstep(.32+.20*opossum_recover,.96,amount)
+ var chin := smoothstep(.26+.08*opossum_recover,.98,amount)
  var fall := smoothstep(.13,.82,amount)
  var gather := smoothstep(.0,.52,amount)
  var on_side := 1.77
@@ -838,7 +871,7 @@ func _curl_opossum(amount: float) -> void:
  var support_up := ground_mount.global_basis.y.normalized()
  var rest: Vector3 = pivots[body].position
  var center := rest.y+resting_y/animal.scale.y
- var support := lerpf(center,.095,gather)+.020*sin(fall*PI)-.013*push
+ var support := lerpf(center,.095,gather)+.020*sin(fall*PI)-.005*push
  body.position = rest
  body.rotation = Vector3.ZERO
  var arch := smoothstep(.18,.96,amount)
@@ -847,24 +880,33 @@ func _curl_opossum(amount: float) -> void:
  animal.rotation.z = roll
  animal.position.y = (support-rest.y*cos(roll))*animal.scale.y
  animal.position.x = (.068*fall-rest.y*sin(roll))*animal.scale.x
- head.position = pivots[head].position+Vector3(-.046,-.112,.039)*chin
+ var imported := rig.has("skeleton")
+ var tuck := Vector3(-.029,-.111,.030) if imported else Vector3(-.046,-.112,.039)
+ head.position = pivots[head].position+tuck*chin
  tail.position = pivots[tail].position+Vector3(0,-.071,-.029)*arch
  # Rest the cheek beside the hands. On waking, close the mouth and
  # lift the nose first, with the haunches still resting on the ground.
- head.rotation = Vector3(-.095-2.085*chin+.13*push,-.22*chin+.12*push,.81*chin)
- rig.jaw.rotation.x = -.43*smoothstep(.37+.23*opossum_recover,.86,amount)
  var local_up := body.global_basis.orthonormalized().transposed()*support_up
+ var turn := Vector3(-2.17,-.85,.85) if imported else Vector3(-2.085,-.22,.81)
+ head.rotation = Vector3(-.095+.13*push,.12*push,0.)+turn*chin
+ if imported:
+  # The long muzzle turns toward the feet as the weight comes onto the
+  # cheek. Allow the neck to yield where the lower ear meets the bank.
+  head.rotation.z -= .24*sin(PI*chin)
+  var ear := head.transform*Vector3(-.077,.081,-.028)
+  head.position += local_up*maxf(.005-support-ear.dot(local_up),0.)
+ rig.jaw.rotation.x = -.43*smoothstep(.37+.23*opossum_recover,.86,amount)
  for leg in ground_stride.legs:
   var fold := smoothstep(.0 if leg.side<0 else .16,.66,amount)
   var socket: Node3D = leg.socket
   var target: Vector3 = leg.rest-rest
   # Stagger the wrists and ankles instead of closing all four sets of
   # claws on a single line underneath the muzzle.
-  var tucked := Vector3(.026*leg.side-.023,-.161 if leg.hind else -.131,.042 if leg.hind else -.041)
+  var tucked := Vector3(.027*leg.side-.034,-.178 if leg.hind else -.138,.046 if leg.hind else -.043)
   tucked.z += leg.side*(.011 if leg.hind else -.006)
   tucked.y -= leg.side*(.007 if leg.hind else .016)
   socket.position = leg.base+Vector3(0,-.042,-.030 if leg.hind else .043)*fold
-  var hand := Basis(Vector3.RIGHT,(.47 if leg.hind else -1.22)*fold)*Basis(Vector3.UP,.39*leg.side*fold)
+  var hand := Basis(Vector3.RIGHT,(.29 if leg.hind else -1.22)*fold)*Basis(Vector3.UP,.39*leg.side*fold)
   target = target.lerp(tucked,fold)
   # Reach the free forepaw down first. Stabilize the hands on the
   # support plane as the chest rolls up, then draw the hind feet under it.
@@ -882,7 +924,8 @@ func _curl_opossum(amount: float) -> void:
   var clearance := maxf(leg.height,.006-toe.dot(local_up))
   target += local_up*maxf(0.,clearance-support-target.dot(local_up))
   GroundStride._solve(leg,target,hand)
-  leg.digits.rotation.x = (-.61 if leg.hind else -.90+.13*leg.side)*fold
+  leg.digits.rotation.x = (-.43 if leg.hind else -.66+.12*leg.side)*fold
+  leg.knuckles.rotation.x = (-.91 if leg.hind else -1.12)*fold
   if leg.thumb:leg.thumb.rotation.y = -.51*leg.side*fold
  # Let each link fall to the ground before sweeping the tip in a loose hook.
  var wrap := smoothstep(.12,1.,amount)
@@ -892,7 +935,7 @@ func _curl_opossum(amount: float) -> void:
  var up := local_up
  var lateral := up.cross(Vector3.BACK)
  var final_up := Vector3.UP.rotated(Vector3.BACK,-on_side)
- var contact := smoothstep(.20,.73,amount)
+ var contact := smoothstep(.14,.65,amount)
  for index in rig.tail_links.size():
   var child: Node3D = rig.tail_links[index]
   relaxed *= joint.basis

@@ -4,6 +4,7 @@ const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const Synthesis := preload("res://scripts/woodland_bird_calls.gd")
 const PLIP := preload("res://assets/audio/pond_plip.tres")
 const SPLASH := preload("res://assets/audio/pond_splash.tres")
+const WaterRing := preload("res://scripts/woodland_surface_ring.gd")
 const POND_BUS := &"Pond Ambience"
 const PROFILES := {
  "channel-catfish": {
@@ -46,10 +47,8 @@ var warned := false
 var scrape_side := 1.0
 var contacted := false
 var cleared_surface := false
-var ring_age := INF
 var voice: AudioStreamPlayer3D
-var ripple: MeshInstance3D
-var ripple_material: StandardMaterial3D
+var ripple: WaterRing
 var visual: MeshInstance3D
 var coat: ShaderMaterial
 var neutral: Transform3D
@@ -79,7 +78,10 @@ func _ready() -> void:
  if surface_action:
   voice.stream = profile.stream
   voice.pitch_scale = profile.rate
-  _make_ripple()
+  ripple = WaterRing.new()
+  ripple.name = "SurfaceRing"
+  ripple.reach = profile.ring
+  add_child(ripple)
  else:
   if rasp==null:
    rasp = Synthesis.synthesize(profile,hash("channel-catfish"))
@@ -160,7 +162,7 @@ func pose(delta: float, stroke: float, body_position: Vector3, wet: bool, water_
     contact = cleared_surface and above<=0.0
    if contact:
     _surface_contact(Vector3(point.x,water,point.z))
- _update_ripple(delta,wet)
+ ripple.advance(delta,wet)
 
 
 func _start_bout() -> void:
@@ -170,40 +172,8 @@ func _start_bout() -> void:
  cleared_surface = false
 
 
-func _make_ripple() -> void:
- var ring := TorusMesh.new()
- ring.inner_radius = .94
- ring.outer_radius = 1.0
- ring.rings = 36
- ring.ring_segments = 6
- ripple_material = StandardMaterial3D.new()
- ripple_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
- ripple_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
- ripple = MeshInstance3D.new()
- ripple.name = "SurfaceRing"
- ripple.top_level = true
- ripple.mesh = ring
- ripple.material_override = ripple_material
- ripple.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- ripple.hide()
- add_child(ripple)
-
-
 func _surface_contact(point: Vector3) -> void:
  contacted = true
  voice.global_position = point
  voice.play()
- ripple.global_position = point+Vector3.UP*.008
- ring_age = 0.0
-
-
-func _update_ripple(delta: float, wet: bool) -> void:
- if not wet:
-  ring_age = INF
- var life := ring_age/.87
- ripple.visible = life<1.0
- if ripple.visible:
-  var reach := float(profile.ring)*lerpf(.32,1.0,life)
-  ripple.scale = Vector3(reach,.08,reach)
-  ripple_material.albedo_color = Color(.66,.82,.79,.48*(1.0-life))
- ring_age += delta
+ ripple.strike(point)

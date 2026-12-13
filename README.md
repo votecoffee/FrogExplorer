@@ -272,8 +272,10 @@ While basking, it rests on its shell, stretches its hind legs and looks around.
 Press **Y / F** to reach and snap at food on land or in water.
 The Virginia opossum walks, jumps, climbs trunks and paddles at the surface.
 On a trunk it alternates its grips and curls its tail around the side.
-When you stop, it braces all four paws against the bark.
-On the ground it sniffs and pauses to listen.
+When you stop, it braces all four paws against the bark. Tap down for a short
+backward step. Hold down and it turns to descend headfirst if there is room.
+Hold up to turn back toward the canopy. Near the ground or on a narrow trunk
+it backs down instead. On the ground it sniffs and pauses to listen.
 Press **A / V** to gape and hiss, **Y / F** to forage, or **B / G** to play
 dead on land. It curls onto one side and slowly uncurls. Move to get up early.
 The muskrat can also dive and surface with the right stick or **I / K**.
@@ -296,7 +298,9 @@ At Woodland Pond, watch for green darners over the sedge, painted turtles
 swimming in the shallows or basking on the bank, black-capped chickadees
 above the water, and an eastern gray squirrel bounding along the shoreline.
 Chickadees rest on low branches, darners hang from reeds between flights,
-and the squirrel pauses to sniff an acorn.
+and the squirrel pauses to sniff an acorn, then sits up to nibble it.
+The gray squirrel and eastern chipmunks use [bundled textured models](docs/ASSETS.md#rebuild-the-bundled-squirrel-and-chipmunk).
+Listen for a pair of chirps when a chipmunk drops to all fours and darts into cover.
 Approach slowly to watch the wildlife. A frog that gets too close sends turtles
 underwater and prompts perched chickadees and darners to take flight early.
 Give the basking turtle some room and it will climb back onto its stone.

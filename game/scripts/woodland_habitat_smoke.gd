@@ -217,6 +217,9 @@ func _woodland() -> void:
  _quiet_shore_plover(map)
  _dune_cottonwoods(map)
  _shore_flowers(map)
+ _wetland_seed_heads(map)
+ _woodland_understory_forms(map)
+ _milkweed_nectar_surfaces(map)
  _tree_surfaces(map)
  _peeling_bark(map)
  _close_tree_shoots(map)
@@ -262,6 +265,77 @@ func _shore_flowers(map: WoodlandWorld) -> void:
   var water := map.water_level_at(foot.x,foot.z)
   emerged = emerged and is_finite(water) and foot.y+specimen.height>water+.10
  _check(not specimens.is_empty() and emerged,"Pickerelweed spikes rise above the water in all existing beds")
+
+func _wetland_seed_heads(map: WoodlandWorld) -> void:
+ var sedge := map.get_node("ShorelineSedge") as MultiMeshInstance3D
+ var mesh := sedge.multimesh.mesh
+ var records: Array = map.field_guide.fixed_by_species.get("Tussock sedge",[])
+ var shoreline_sedges := 0
+ var above_leaves := true
+ for record: Dictionary in records:
+  var point: Vector3 = record.base
+  if Vector2(point.x,point.z).length()<5.0:
+   shoreline_sedges += 1
+   above_leaves = above_leaves and record.height>=mesh.get_aabb().end.y*.68
+ _check(shoreline_sedges==sedge.multimesh.instance_count and above_leaves,
+  "The Field Guide includes the taller sedge spikes around Woodland Pond")
+ var cattail := map.get_node("WoodlandExpansion/NativeUnderstory/BroadleafCattail") as MultiMeshInstance3D
+ var spike: Array = cattail.multimesh.mesh.surface_get_arrays(0)
+ var uv: PackedVector2Array = spike[Mesh.ARRAY_TEX_UV2]
+ var colors: PackedColorArray = spike[Mesh.ARRAY_COLOR]
+ var points: PackedVector3Array = spike[Mesh.ARRAY_VERTEX]
+ var seed_tips := PackedVector3Array()
+ var pollen_bases := PackedVector3Array()
+ for index in points.size():
+  if is_equal_approx(uv[index].y,-8.0) and colors[index].g<.38:
+   seed_tips.append(points[index])
+  elif is_equal_approx(uv[index].y,-7.0) and colors[index].g>.53:
+   pollen_bases.append(points[index])
+ var touching := false
+ for tip in seed_tips:
+  for base in pollen_bases:
+   touching = touching or tip.distance_squared_to(base)<.004*.004
+ _check(touching,"Broadleaf cattail's pollen spike directly adjoins the seed-bearing spike")
+
+func _woodland_understory_forms(map: WoodlandWorld) -> void:
+ var trail := map.get_node("WoodlandExpansion/NativeUnderstory")
+ var ready := true
+ for habitat: Node in [map.vegetation,trail]:
+  for species: StringName in [Plants.TRILLIUM,Plants.GINGER,Plants.SENSITIVE_FERN,Plants.JEWELWEED]:
+   var forms := {}
+   for variant in 3:
+    var label := String(species) if variant==0 else "%s_%d" % [species,variant+1]
+    var batch := habitat.get_node_or_null(label) as MultiMeshInstance3D
+    if batch!=null and batch.multimesh.instance_count>0:
+     forms[batch.multimesh.mesh] = true
+   ready = ready and forms.size()==3
+ _check(ready,"The four woodland plants have three living forms in both the clearing and the trail understory")
+ var jewelweed := map.vegetation.get_node("SpottedJewelweed") as MultiMeshInstance3D
+ var coordinates: PackedVector2Array = jewelweed.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ var marked := 0
+ for uv in coordinates:
+  if uv.y<=-10.0:
+   marked += 1
+ _check(marked>=110,"The jewelweed's lower lip carries pigmentation on the petal surface")
+
+func _milkweed_nectar_surfaces(map: WoodlandWorld) -> void:
+ var on_crowns := true
+ var checked := 0
+ for species: StringName in [Plants.COMMON_MILKWEED,Plants.BUTTERFLY_WEED]:
+  for variant in 3:
+   var label := String(species) if variant==0 else "%s_%d" % [species,variant+1]
+   var flowers := map.vegetation.get_node_or_null(label) as MultiMeshInstance3D
+   if flowers==null or not flowers.multimesh.mesh.has_meta("nectar"):
+    continue
+   checked += 1
+   var mesh := flowers.multimesh.mesh
+   var nectar: PackedVector3Array = mesh.get_meta("nectar")
+   var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+   on_crowns = on_crowns and not nectar.is_empty()
+   for landing in nectar:
+    on_crowns = on_crowns and points.has(landing)
+ _check(checked==6 and on_crowns,
+  "All six milkweed forms furnish pollinator landing points on the modeled flower crowns")
 
 func _peeling_bark(map: WoodlandWorld) -> void:
  var species_with_relief := {}

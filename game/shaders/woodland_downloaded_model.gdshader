@@ -13,6 +13,9 @@ uniform vec2 left_foot;
 uniform vec2 right_foot;
 uniform vec2 paddle_angles;
 uniform float flight_tuck;
+uniform float forage_bend;
+uniform vec2 forage_joint;
+uniform vec4 forage_mask;
 uniform vec4 nibble_head;
 uniform vec2 nibble_joint;
 uniform vec2 nibble_muzzle;
@@ -105,6 +108,15 @@ void vertex() {
   TANGENT.xz = rotated(TANGENT.xz, second * neck);
   BINORMAL.yz = rotated(BINORMAL.yz, nod);
   BINORMAL.xz = rotated(BINORMAL.xz, second * neck);
+  if (forage_bend > 0.0) {
+   float reach = forage_bend *
+    smoothstep(forage_mask.x, forage_mask.y, source_position.y) *
+    smoothstep(forage_mask.z, forage_mask.w, source_position.z);
+   VERTEX.yz = rotated(VERTEX.yz - forage_joint, reach) + forage_joint;
+   NORMAL.yz = rotated(NORMAL.yz, reach);
+   TANGENT.yz = rotated(TANGENT.yz, reach);
+   BINORMAL.yz = rotated(BINORMAL.yz, reach);
+  }
   // Transfer the existing paddle and walk cycles to the webbed feet of the source mesh.
   float from_floor = VERTEX.y - floor_y;
   float foot = (1.0 - smoothstep(0.10, 0.41, from_floor)) *

@@ -1,6 +1,6 @@
 # Runtime assets and optional source files
 
-The public game includes six animated frog GLBs, the golden retriever GLB and all 16 runtime world tile packs, alongside starter frogs, vehicles, synthesized audio and the pond. `config/runtime_assets.lock.json` identifies the published files and their source notices. The installer verifies this inventory before importing Godot resources. Run `python scripts/runtime_assets.py` to check it manually.
+The public game includes six animated frog GLBs, five Woodland mammal and reptile GLBs and all 16 runtime world tile packs, alongside starter frogs, vehicles, synthesized audio and the pond. `config/runtime_assets.lock.json` identifies the published files and their source notices. The installer verifies this inventory before importing Godot resources. Run `python scripts/runtime_assets.py` to check it manually.
 
 The red-eyed species uses the original MIT `red_eye_original.glb`. The earlier
 third-party `red_eye.glb` and its derived shape passes remain local authoring
@@ -20,6 +20,27 @@ Linux uses `bash scripts/install_linux.sh --asset-source /path/to/project --test
 `config/assets.lock.json` identifies the previously prepared reference files by path, size and SHA-256. Every source file is checked before copying starts. Differing existing destination files cause a refusal rather than being overwritten. Original files stay intact. The importer records its source only in ignored `.local/assets.json`.
 
 The reference lock does not grant redistribution rights. The separate runtime inventory and narrow ignore exceptions define the reviewed files committed to Git. Do not add original full scenes, raw downloads, intermediate glTF buffers or the restricted red-eyed model. Both inventories preserve their own purpose: the original reference set supports local authoring; the runtime inventory supports public installation.
+
+## Rebuild the bundled squirrel and chipmunk
+
+The Woodland Pond NPCs use fitted copies of Mint’s
+[gray squirrel](https://mint.gg/free-3d-models/gray-squirrel) and
+[eastern chipmunk](https://mint.gg/free-3d-models/eastern-chipmunk)
+under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+Players get both animals with the game. To rebuild the skin weights or acorn
+seams, put the original `gray-squirrel.glb` and `eastern-chipmunk.glb` in
+Downloads and run the following commands from the repository root.
+
+```powershell
+python scripts/animals/build_woodland_rodents.py "$env:USERPROFILE/Downloads"
+python scripts/prepare_runtime_assets.py
+& $env:GODOT_BIN --headless --editor --path game --import
+& $env:GODOT_BIN --headless --path game --script res://scripts/woodland_rodent_smoke.gd -- --test-session --no-ros
+```
+
+The builder checks both source hashes before using the indexed seams. Godot
+shares each imported mesh and animates a separate skeleton per animal.
+Keep the original downloads and Godot’s extracted textures out of Git.
 
 ## Rebuild the bundled turtle and opossum
 
@@ -681,6 +702,8 @@ NPCs discover Woodland Pond's player-position feed through their parent world. A
 The mallard drake, Canada goose and wood duck drake have separate synthesized calls and raise their heads to call. These sounds play intermittently or on a fresh disturbance after a cooldown. The calls follow the descriptions in the field references. [Mallard](https://www.allaboutbirds.org/guide/Mallard/sounds) · [Canada goose](https://www.allaboutbirds.org/guide/Canada_Goose/lifehistory) · [Wood duck](https://nationalzoo.si.edu/animals/wood-duck)
 
 Woodland fish have distinct motions and positional cues. A channel catfish sweeps one pectoral fin forward and rasps on a close underwater approach. Bass make a surface strike, pike approach slowly and surge to leave a shallow swirl, trout rise to sip, and sturgeon occasionally leap before splashing down. Each surface cue leaves an expanding ring at contact, and a fish abandons its rise when disturbed. The four water cues use pitch and level variations of the game's synthesized splash and plip. [Channel catfish fins](https://pubmed.ncbi.nlm.nih.gov/8873247/) · [Bass](https://wildlife.ca.gov/Fishing/Inland/Black-Bass) · [Pike](https://www.dnr.state.mn.us/minnaqua/speciesprofile/northern_pike.html) · [Trout](https://www.vtfishandwildlife.com/learn-more/vermont-critters/fish/rainbow-trout) · [Lake sturgeon](https://dnr.wisconsin.gov/topic/Fishing/sturgeon/LakeSturgeon.html)
+
+The four optional Woodland waterfowl use species-specific feeding poses. The mallard tips up, the wood duck makes two quick surface pecks, the Canada goose stretches below the surface, and the Mute swan grazes with a longer reach. The birds slow their paddling to feed, lift their bills when disturbed, and make a quiet local ripple and sound at each water contact. An upending bout requires enough depth and a reachable water surface. The existing lake mallard and goose models use the same fitted neck motion and put their feeding ripples at the visible bill. [Mallard feeding](https://www.allaboutbirds.org/guide/Mallard/lifehistory) · [Wood duck feeding](https://www.nrcs.usda.gov/sites/default/files/2023-08/NRCS-Wetland-Management-for-Waterfowl-Handbook.pdf#page=60) · [Canada goose feeding](https://www.allaboutbirds.org/guide/Canada_Goose/lifehistory) · [Mute swan feeding](https://www.allaboutbirds.org/guide/Mute_Swan/lifehistory)
 
 The offline Field Guide includes illustrated identification and habitat cards for the five fish profiles, American mink, North American beaver, and wood duck. The sturgeon card uses a juvenile lake sturgeon photograph as a Great Lakes example of the family. Image credits and source links are stored with each card.
 

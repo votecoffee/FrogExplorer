@@ -854,7 +854,10 @@ func forward():
 func facing_basis():
  if mode=="CLIMB":
   var radial=Vector3(sin(climb_angle),0,cos(climb_angle))
-  return woodland.trees[tree_index].basis*Basis(radial.cross(Vector3.UP),radial,Vector3.UP)
+  var frame: Basis = woodland.trees[tree_index].basis*Basis(radial.cross(Vector3.UP),radial,Vector3.UP)
+  if animal_avatar and animal_avatar.profile.id==&"Opossum":
+   frame *= Basis(Vector3.UP,animal_avatar.ground_stride.trunk_angle())
+  return frame
  return Basis(Vector3.UP,heading)
 
 func eye_position():
@@ -911,21 +914,22 @@ func _update_climb_pose(target:Basis,delta:float):
   return
  var step := {}
  if animal_avatar and animal_avatar.ground_stride:step=animal_avatar.ground_stride.transfer
- var stride_time := .46 if not step.is_empty() else CLIMB_POSE_TIME
+ var headfirst := bool(step.get("headfirst",false))
+ var stride_time := .94 if headfirst else .46 if not step.is_empty() else CLIMB_POSE_TIME
  climb_pose_time=minf(climb_pose_time+delta*CLIMB_POSE_TIME/stride_time,CLIMB_POSE_TIME)
  if not step.is_empty():
   step.time=climb_pose_time/CLIMB_POSE_TIME
   if step.time>=1.:animal_avatar.ground_stride.finish_transfer(animal_avatar.animal)
- var weight=smoothstep(0.0,CLIMB_POSE_TIME,climb_pose_time)
+ var weight=smoothstep(.05,.72,step.time) if headfirst and not step.is_empty() else smoothstep(0.0,CLIMB_POSE_TIME,climb_pose_time)
  visual_root.quaternion=climb_pose_from.slerp(target.get_rotation_quaternion(),weight)
  visual_root.position=climb_pose_offset*(1.0-weight)
 
 func _opossum_landing(tree: Dictionary, radial: Vector3, size: float) -> Dictionary:
- # Check the short backward step needed to clear the muzzle. Fall back
- # to a regular release if the new footing is blocked or too far below.
+ # The headfirst exit needs room for two short steps to clear the tail.
  var out := Vector3(radial.x,0,radial.z).normalized()
- var point := WoodlandWorld.bark_point(tree,global_position,0.)+out*.304*size
- var hit := woodland.ground_hit(point+Vector3.UP*.06*size,point.y-.31*size,collision_mask,[get_rid()])
+ var down := animal_avatar.ground_stride.facing_down
+ var point := WoodlandWorld.bark_point(tree,global_position,0.)+out*(.44 if down else .304)*size
+ var hit := woodland.ground_hit(point+Vector3.UP*.06*size,point.y-(.47 if down else .31)*size,collision_mask,[get_rid()])
  if hit.is_empty() or hit.normal.y<.78:return {}
  var foot: Vector3 = hit.position+Vector3.UP*.008*size
  if not FrogPlacement.within_bounds(woodland,foot,size):return {}
@@ -1069,9 +1073,12 @@ func _physics_process(delta):
    motion=motion.limit_length(.32*size)
    var step := animal_avatar.ground_stride.transfer
    if not step.is_empty():motion*=smoothstep(.77,1.,step.time)
-  var vertical=motion.y
   var previous=position;var old_angle=climb_angle
   var old_height=WoodlandWorld.trunk_local_point(tree,previous).y
+  if opossum and climb_pose_time>=CLIMB_POSE_TIME:
+   var room: bool = old_height>.45*size and WoodlandWorld.trunk_radius_at(tree,old_height)>.16*size
+   if animal_avatar.ground_stride.turn_on_trunk(delta,motion.y/size,room):motion=Vector2.ZERO
+  var vertical=motion.y
   var radius=_climb_radius(tree,old_angle,old_height,size)
   climb_angle=wrapf(climb_angle+motion.x/radius*delta,-PI,PI)
   var heights=_climb_height_range(tree,size)
@@ -1083,8 +1090,9 @@ func _physics_process(delta):
    position=previous;climb_angle=old_angle;height=old_height
   _update_climb_pose(facing_basis()*(climb_correction if action_timer<=0 else Basis.IDENTITY),delta)
   velocity=Vector3.ZERO
-  # Give the long tail room to turn sideways as the hind paws step off.
-  var release_height := .219 if opossum else .17
+  # Begin the headfirst transfer higher to clear the long muzzle.
+  var headfirst: bool = opossum and animal_avatar.ground_stride.facing_down
+  var release_height := .322 if headfirst else .219 if opossum else .17
   if height<=release_height*size and vertical<0:
    var radial:Vector3=facing_basis().y
    var landing := {}
@@ -1097,7 +1105,8 @@ func _physics_process(delta):
    if not landing.is_empty():
     position=landing.foot
     _begin_climb_pose(start)
-   heading=wrapf(atan2(radial.x,radial.z)+PI,-PI,PI)
+   heading=wrapf(atan2(radial.x,radial.z)+(0. if headfirst else PI),-PI,PI)
+   if headfirst:perch_exit_input=move_command.normalized()
   elif action_timer<=0:
    # Measure the accepted vertical and circumferential steps after limits and collisions.
    var surface_step=Vector2(angle_difference(old_angle,climb_angle)*radius,height-old_height)
@@ -1150,7 +1159,8 @@ func _physics_process(delta):
   if desired.length()>.025*size:animal_avatar.animal.idle_seconds=0.
   desired*=1.-smoothstep(.23,.97,animal_avatar.animal.sit_blend)
  if ground_rig and not retriever and not animal_avatar.ground_stride.transfer.is_empty():
-  desired*=smoothstep(.79,1.,animal_avatar.ground_stride.transfer.time)
+  var step := animal_avatar.ground_stride.transfer
+  desired*=smoothstep(.94 if step.get("headfirst",false) else .79,1.,step.time)
  if jumping:desired+=hop_impulse
  if waterfowl:desired*=lerpf(1.0,.24,swim_dabble)
  if jump_phase==JumpPhase.CROUCH:desired=Vector3(velocity.x,0,velocity.z) if retriever else Vector3.ZERO

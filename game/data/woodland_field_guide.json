@@ -911,6 +911,11 @@
           "text": "The long black neck ends in a black head with a bright white patch that runs under the chin."
         },
         {
+          "type": "text",
+          "title": "Watch it feed",
+          "text": "A swimming goose can reach submerged plants by tipping forward and straightening its long neck below the surface."
+        },
+        {
           "type": "link",
           "title": "Canada Goose identification · Cornell Lab",
           "url": "https://www.allaboutbirds.org/guide/Canada_Goose/id/"
@@ -1526,6 +1531,11 @@
         },
         {
           "type": "text",
+          "title": "At Woodland Pond",
+          "text": "Watch from a little way off to see the chipmunk sit up and turn an acorn in its paws. If your frog comes too close, listen for two quick chips as it darts into the brush."
+        },
+        {
+          "type": "text",
           "title": "Tracks and scat",
           "text": "Bounding prints tend to form groups with the larger pair in front. Small pellets alone are difficult to separate from those of other small rodents."
         },
@@ -1722,6 +1732,11 @@
           "type": "text",
           "title": "Identification",
           "text": "A bushy tail, gray coat, and pale underside are typical, although black individuals also occur. In bounding tracks, the long hind feet land ahead of the front pair."
+        },
+        {
+          "type": "text",
+          "title": "At Woodland Pond",
+          "text": "Watch the tail as the squirrel bounds along the bank. At the acorn, the squirrel lowers its nose, sits upright and lifts the nut to its mouth. Listen closely for the crunch."
         },
         {
           "type": "text",
@@ -6242,9 +6257,19 @@
           "text": "Mute swans are usually quiet but can hiss when disturbed."
         },
         {
+          "type": "text",
+          "title": "Watch it feed",
+          "text": "The swan can lower its long neck to graze on submerged plants. When feeding deeper it may tip up with its tail above the surface."
+        },
+        {
           "type": "link",
           "title": "Cornell Lab · Mute swan sounds",
           "url": "https://www.allaboutbirds.org/guide/Mute_Swan/sounds"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Mute swan life history",
+          "url": "https://www.allaboutbirds.org/guide/Mute_Swan/lifehistory"
         }
       ]
     },
@@ -7046,9 +7071,19 @@
           "text": "The drake has bold white face stripes, a red eye and a swept crest. The hen is gray-brown with a conspicuous white eye patch."
         },
         {
+          "type": "text",
+          "title": "Watch it feed",
+          "text": "On the water, watch for short pecks at floating seeds or insects. Wood ducks often feed at the surface or along the edge of a wetland."
+        },
+        {
           "type": "link",
           "title": "Smithsonian National Zoo · Wood duck",
           "url": "https://nationalzoo.si.edu/animals/wood-duck"
+        },
+        {
+          "type": "link",
+          "title": "USDA Natural Resources Conservation Service · Wood duck feeding",
+          "url": "https://www.nrcs.usda.gov/sites/default/files/2023-08/NRCS-Wetland-Management-for-Waterfowl-Handbook.pdf#page=60"
         }
       ]
     },

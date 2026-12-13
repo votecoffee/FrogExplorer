@@ -27,7 +27,7 @@ class RuntimeAssetTests(unittest.TestCase):
         manifest=read_manifest()
         files={entry['path']:entry for entry in manifest['files']}
         credits={entry['path']:entry for entry in manifest['woodland']}
-        for name in ('painted_turtle','virginia_opossum'):
+        for name in ('painted_turtle','virginia_opossum','gray_squirrel','eastern_chipmunk'):
             path=f'assets/woodland/{name}.glb'
             with self.subTest(path=path):
                 self.assertEqual(credits[path]['license'],'CC0-1.0')
