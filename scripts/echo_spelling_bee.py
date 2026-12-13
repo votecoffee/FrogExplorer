@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import random
 import re
 
 if __package__:
@@ -64,10 +65,53 @@ def quick_rows():
     return re.findall(r'\["([^"]+)","([^"]+)"\]', text)
 
 
+def validate_contrasts(levels, alternatives):
+    """Check both versions of every possible four-word comparison."""
+    models = set()
+    for level in levels:
+        prompts = {w: c for s in level["skills"] for w, c in s["items"]}
+        groups = {}
+        for skill in level["skills"]:
+            for group in skill["patterns"]:
+                members = frozenset(prompts.keys() & set(group["words"]))
+                groups.update(dict.fromkeys(members, members))
+        contrasts = level.get("contrasts")
+        require(isinstance(contrasts, list) and contrasts, "Missing contrasts in " + level["id"])
+        combinations, titles, covered = set(), set(), set()
+        for item in contrasts:
+            require(isinstance(item, dict), "Invalid contrast in " + level["id"])
+            anchors = item.get("anchors")
+            require(isinstance(anchors, list) and len(anchors) == 2
+                    and all(isinstance(w, str) and w in groups for w in anchors),
+                    "Need two library anchors in " + level["id"])
+            sides = frozenset(groups[w] for w in anchors)
+            require(len(sides) == 2 and sides not in combinations, "Repeated or identical patterns in " + level["id"])
+            title, explain, model = (item.get(k) for k in ("title", "explain", "model"))
+            require(all(isinstance(t, str) and t.strip() for t in (title, explain, model))
+                    and title not in titles and model not in models and model.endswith((".", "?", "!"))
+                    and not any(r in " ".join((title, explain, model)).lower() for r in families.RESERVED),
+                    "Invalid contrast feedback in " + level["id"])
+            require(set(anchors) <= set(re.findall(r"[a-z]+(?:'[a-z]*)?", model.lower())),
+                    "Missing anchor in " + title)
+            combinations.add(sides)
+            titles.add(title)
+            models.add(model)
+            pool = frozenset.union(*sides)
+            covered.update(pool)
+            for word in pool:
+                for clue in (prompts[word], alternatives[word]):
+                    text = clue.replace("{word}", " ").lower()
+                    shown = pool.intersection(re.findall(r"[a-z]+(?:'[a-z]*)?", text))
+                    require(not shown, f"Contrast clue for {word} shows another target {sorted(shown)}")
+        require(covered == prompts.keys(), "Missing pattern comparison in " + level["id"])
+    return len(models)
+
+
 def validate(bank):
     require(bank["version"] == 1 and bank["levels"], "Invalid spelling bee bank")
     blocked = families.protected_words()
-    targets, prompts, ids, links = set(), set(), QUICK | {"my-review", "due-words", "related-words", "pattern-round"}, set()
+    ids = QUICK | {"my-review", "due-words", "related-words", "pattern-round", "mix", "contrast"}
+    targets, prompts, links = set(), set(), set()
     pairs = 0
     levels, skills = {}, {}
 
@@ -170,7 +214,61 @@ def validate(bank):
         prompts.add(sentence)
     return {"levels": levels, "skills": skills, "library": len(targets), "recorded": len(recorded),
             "combined": len(targets | recorded), "lessons": len(links), "protected": len(blocked),
-            "pairs": pairs, "review_sentences": len(alternatives), "patterns": pattern_count}
+            "pairs": pairs, "review_sentences": len(alternatives), "patterns": pattern_count,
+            "contrasts": validate_contrasts(bank["levels"], alternatives)}
+
+
+def comparison_cards(bank):
+    """Make reproducible four-round cards with each model word in the first round."""
+    for level in bank["levels"]:
+        prompts = {w: c for s in level["skills"] for w, c in s["items"]}
+        groups = {w: group for s in level["skills"] for group in s["patterns"] for w in group["words"]}
+        for entry in level["contrasts"]:
+            rng = random.Random(" ".join(entry["anchors"]))
+            sides = []
+            for anchor in entry["anchors"]:
+                pool = [w for w in groups[anchor]["words"] if w != anchor and w in prompts]
+                sides.append([anchor, *rng.sample(pool, 7)])
+            rounds = []
+            for i in range(4):
+                context = prompts if i % 2 == 0 else bank["review_sentences"]
+                batch = [(word, context[word].replace("{word}", word), side)
+                         for side, words in enumerate(sides) for word in words[2*i:2*i+2]]
+                rng.shuffle(batch)
+                rounds.append(batch)
+            yield level, entry, [groups[a]["title"] for a in entry["anchors"]], rounds
+
+
+def build_cards(bank, destination):
+    report = validate(bank)
+    require(destination.suffix.lower() == ".txt", "Choose a text file for comparison cards")
+    index = ["ECHO VALLEY   /   MIX TWO PATTERNS", "",
+             f"{report['contrasts']} comparisons   ·   {4 * report['contrasts']} short rounds   ·   Caller’s copy", "",
+             "Keep this page facing you. Give one round at a time. Do not announce the groups.",
+             "Say each word, read its sentence and repeat the word. A helper may write for a young learner.",
+             "Mark I for independent, H for helped or R for revisit. Note a skip separately.",
+             "After the round, use the key to count independent spellings for each group.",
+             "Read the model together, cover it and invite a new sentence using both patterns.",
+             "Use the same words only for practice. Choose independent material for placement.", "",
+             "CONTENTS"]
+    pages = []
+    previous = None
+    for number, (level, entry, sides, rounds) in enumerate(comparison_cards(bank), 1):
+        heading = f"{number:03d}   {entry['title']}"
+        if level["id"] != previous:
+            index.extend(["", level["title"] + "   ·   " + level["band"]])
+            previous = level["id"]
+        index.append(heading)
+        pages.extend(["", "═" * 78, heading, level["title"] + "   ·   " + level["band"],
+                      f"A   {sides[0]}      /      B   {sides[1]}"])
+        for i, batch in enumerate(rounds, 1):
+            pages.extend(["", f"Round {i}   Date _____________    Independent   A ___ / 2    B ___ / 2"])
+            for word, sentence, side in batch:
+                pages.append(f" [  ]  {word:20}  {sentence}")
+            pages.append(" Key in order    " + "   ".join("AB"[side] for _, _, side in batch))
+        pages.extend(["", "After spelling    " + entry["model"], entry["explain"],
+                      "New sentence or notes    ______________________________________________"])
+    destination.write_bytes(("\n".join(index + pages) + "\n").encode("utf-8"))
 
 
 def build_html(bank, destination):
@@ -188,9 +286,12 @@ def build_html(bank, destination):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--html", type=Path, help="Build a standalone caller's sheet")
+    parser.add_argument("--cards", type=Path, help="Build four printable rounds per comparison (.txt)")
     args = parser.parse_args()
     bank = read_json(BANK)
     report = validate(bank)
     print({k: (len(v) if isinstance(v, dict) else v) for k, v in report.items()})
     if args.html:
         build_html(bank, args.html)
+    if args.cards:
+        build_cards(bank, args.cards)

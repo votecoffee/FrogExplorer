@@ -77,7 +77,7 @@ Echo Valley</div><span id="stats"></span></div></header>
 <div class="controls">
 <label>Level<select id="level"></select></label>
 <label>Practice<select id="skill"></select></label>
-<label id="patternLabel" hidden>Pattern<select id="pattern"></select></label>
+<label id="patternLabel" hidden><span id="patternName">Pattern</span><select id="pattern"></select></label>
 <button class="primary" id="next">Next eight words</button>
 </div>
 <section class="sheet">
@@ -93,6 +93,7 @@ Echo Valley</div><span id="stats"></span></div></header>
 <p class="note">For younger learners, start with one word and help them find the sounds. Open the skill notes after an attempt to see tips and comparisons. The grade bands are suggestions.</p>
 <p class="note">Check “Review” beside a word to save it for this learner. In a review round, check “Spelled alone” for each unaided spelling. Finish review to remove checked words and move the others to the back of the list.</p>
 <p class="note">Before finishing review, open Review plan to print a schedule for all the words on your list.</p>
+<p class="note">Choose Mix two patterns to draw two words from each group in mixed order. Save the comparison sentence for after the fourth word. Cover the example before asking the learner to write a new sentence.</p>
 <p class="note">Choose a skill and pattern for four words. Show two rounds lets you print the current four and the next four together. Go back to the round and select Next four words to count the first four. Changing selections or viewing a list does not count a round. Reload or choose New learner to clear this tab’s history.</p>
 </div>
 <section id="plan" hidden>
@@ -118,7 +119,7 @@ for(const s of groups){
  const items=new Map(s.items);
  for(const group of s.patterns){
   const examples=group.words.filter(w=>items.has(w)).map(word=>({word,clue:items.get(word)}));
-  const pattern={...group,examples};
+  const pattern={...group,examples,s};
   for(const {word} of examples)patterns.set(word,pattern);
  }
  for(const [a,b] of s.pairs||[]){
@@ -127,31 +128,51 @@ for(const s of groups){
 }
 let sheet=[],preview=[],paired=false,full=false,serial=0,reviewing=false;
 function current(){return levels[level.selectedIndex]}
-function selected(){return current().skills.filter(s=>skill.value==="mix"||s.id===skill.value)}
+function comparison(){return skill.value==="contrast"?current().contrasts[Number(patternSelect.value)]:null}
+function selected(){
+ const entry=comparison();
+ if(entry)return entry.anchors.map(anchor=>{
+  const group=patterns.get(anchor);
+  return {...group.s,items:group.examples.map(({word,clue})=>[word,clue])};
+ });
+ return current().skills.filter(s=>skill.value==="mix"||s.id===skill.value);
+}
 function pool(s){
- if(!patternSelect.value)return s.items;
+ if(!patternSelect.value||comparison())return s.items;
  const group=s.patterns[Number(patternSelect.value)];
  return s.items.filter(([w])=>group.words.includes(w));
 }
-function draw(s,n){
- const rows=pool(s).slice();
+function shuffle(rows){
  for(let i=rows.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]]}
+ return rows;
+}
+function draw(s,n,omit){
+ const rows=shuffle(pool(s).filter(([word])=>!omit.has(word)));
  rows.sort((a,b)=>(recent.get(a[0])||0)-(recent.get(b[0])||0));
  return rows.slice(0,n).map(([word,clue])=>({word,clue,s}));
 }
+function nextRows(omit=new Set()){
+ const n=skill.value==="mix"?1:comparison()?2:patternSelect.value?4:8;
+ const rows=selected().flatMap(s=>draw(s,n,omit));
+ return comparison()?shuffle(rows):rows;
+}
 function start(){
- sheet=selected().flatMap(s=>draw(s,skill.value==="mix"?1:patternSelect.value?4:8));
+ sheet=nextRows();
  preview=[];paired=false;full=false;reviewing=false;render();
 }
 function chooseSkill(){
  const mix=skill.value==="mix";
- const options=mix?[]:selected()[0].patterns.map((g,i)=>new Option(g.title,String(i)));
+ const pairedPatterns=skill.value==="contrast";
+ const choices=pairedPatterns?current().contrasts:mix?[]:selected()[0].patterns;
+ const options=choices.map((g,i)=>new Option(g.title,String(i)));
+ if(!pairedPatterns)options.unshift(new Option("Whole skill · eight words",""));
  el("patternLabel").hidden=mix;
- patternSelect.replaceChildren(new Option("Whole skill · eight words",""),...options);
+ el("patternName").textContent=pairedPatterns?"Comparison":"Pattern";
+ patternSelect.replaceChildren(...options);
  start();
 }
 function populate(){
- skill.replaceChildren(new Option("Mix all eight skills","mix"),...current().skills.map(s=>new Option(s.title,s.id)));
+ skill.replaceChildren(new Option("Mix all eight skills","mix"),new Option("Mix two patterns","contrast"),...current().skills.map(s=>new Option(s.title,s.id)));
  chooseSkill();
 }
 function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
@@ -222,12 +243,22 @@ function render(){
  el("both").hidden=reviewing||full||!patternSelect.value;
  el("both").textContent=two?"Back to round":"Show two rounds";
  words.classList.toggle("paired",two);
- el("task").hidden=!two;
+ const entry=comparison();
+ el("task").hidden=!two&&(!entry||reviewing);
+ el("task").replaceChildren();
  if(two){
-  el("task").replaceChildren(node("b","Caller’s copy · Give four words at a time. Keep the spelling list covered."),
+  el("task").append(node("b","Caller’s copy · Give four words at a time. Keep the spelling list covered."),
    node("p","1–4   Date __________   Unaided ____ / 4     Support used __________________"),
-   node("p","5–8   Date __________   Unaided ____ / 4     Support used __________________"),
-   node("p",patterns.get(sheet[0].word).write));
+   node("p","5–8   Date __________   Unaided ____ / 4     Support used __________________"));
+  if(!entry)el("task").append(node("p",patterns.get(sheet[0].word).write));
+ }
+ if(entry&&!reviewing){
+  if(!full)for(const anchor of entry.anchors){
+   const side=patterns.get(anchor);
+   const examples=rows.filter(r=>patterns.get(r.word)===side).map(r=>r.word);
+   el("task").append(node("p",side.title+" · "+examples.join(", ")+" · Unaided ____ / "+examples.length));
+  }
+  el("task").append(node("b","After spelling · "+entry.model),node("p",entry.explain));
  }
  el("all").hidden=reviewing||two;
  el("all").textContent=full?"Back to round":"Show full list";
@@ -279,7 +310,7 @@ el("next").onclick=()=>{
 el("both").onclick=()=>{
  if(!preview.length){
   const currentWords=new Set(sheet.map(r=>r.word));
-  preview=draw(selected()[0],8).filter(r=>!currentWords.has(r.word)).slice(0,4);
+  preview=nextRows(currentWords);
  }
  paired=!paired;render();
 };

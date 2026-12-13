@@ -55,6 +55,7 @@ var sentence_shown := false
 var letter_hint := ""
 var viewed_level := ""
 var pattern_level := ""
+var active_contrast := {}
 var adaptive_round := false
 
 func _bank() -> Bank:
@@ -71,7 +72,7 @@ func _title(id: String) -> String:
  if id == RELATED:
   return "Related words"
  if id == PATTERN:
-  return "Four-word practice"
+  return "Four-word practice" if active_contrast.is_empty() else "Mixed patterns"
  return SETS[id].title if SETS.has(id) else _bank().title(id)
 
 func _choice(id: String, text: String, action: Callable) -> Button:
@@ -86,6 +87,7 @@ func show_menu() -> void:
   items.clear()
   answers.clear()
   viewed_level = ""
+  active_contrast = {}
   adaptive_round = false
   _restore_adaptive_round()
  panel._begin_screen("spelling_bee", "", true)
@@ -167,6 +169,10 @@ func _show_skills(id: String) -> void:
  var patterns: Button = panel._button(panel.body, "Choose a pattern · four words", _show_patterns)
  if set_id == PATTERN:
   selected = patterns
+ if not level.get("contrasts", []).is_empty():
+  var mixed: Button = panel._button(panel.body, "Mix two patterns · four words", _show_contrasts)
+  if set_id == PATTERN and not active_contrast.is_empty():
+   selected = mixed
  if id in Bank.ADAPTIVE_LEVELS:
   panel._button(panel.body, "Start adaptive here", _start.bind(id, [], true))
  for skill: Dictionary in level.skills:
@@ -192,7 +198,65 @@ func _show_patterns() -> void:
 
 func _start_pattern(group: Dictionary) -> void:
  pattern_level = viewed_level
+ active_contrast = {}
  _start(PATTERN, _bank().draw_pattern(group))
+
+func _show_contrasts() -> void:
+ var level: Dictionary = _bank().levels[viewed_level]
+ panel._begin_screen("bee_patterns", "Spelling Bee  /  Mix two patterns")
+ panel.back_button.text = "Choose a skill"
+ panel._label(panel.body, "Spell four words in mixed order. Compare the patterns after the last word. Your level and best scores stay the same.")
+ var selected: Button
+ for entry: Dictionary in level.contrasts:
+  var button: Button = panel._button(panel.body, entry.title, _start_contrast.bind(entry))
+  if selected == null or entry == active_contrast:
+   selected = button
+ selected.grab_focus()
+
+func _start_contrast(entry: Dictionary) -> void:
+ pattern_level = viewed_level
+ active_contrast = entry
+ _start(PATTERN, _bank().draw_contrast(entry))
+
+func _pattern_feedback(printed: PackedStringArray) -> void:
+ if active_contrast.is_empty():
+  var focus: Dictionary = _bank().patterns[items[0][0]]
+  panel._label(panel.body, focus.title, 21, panel.MINT)
+  panel._label(panel.body, focus.write, 18)
+  printed.append_array([focus.title, focus.write])
+  return
+ for anchor: String in active_contrast.anchors:
+  var group: Dictionary = _bank().patterns[anchor]
+  var words := PackedStringArray()
+  var independent := 0
+  for answer: Dictionary in answers:
+   if answer.word in group.words:
+    words.append(answer.word)
+    if answer.correct and not answer.helped:
+     independent += 1
+  var line := "%s · %s · %d of %d without hints" % [group.title, ", ".join(words), independent, words.size()]
+  panel._label(panel.body, line, 19, panel.MINT)
+  printed.append(line)
+ panel._label(panel.body, active_contrast.model, 20, panel.GOLD)
+ panel._label(panel.body, active_contrast.explain, 18)
+ printed.append_array([active_contrast.model, active_contrast.explain])
+
+func _pattern_actions(row: HBoxContainer) -> void:
+ # Restore the original level after browsing while paused.
+ viewed_level = pattern_level
+ if not active_contrast.is_empty():
+  panel._button(row, "Next four words", _start_contrast.bind(active_contrast)).grab_focus()
+  panel._button(row, "Change comparison", _show_contrasts)
+  for anchor: String in active_contrast.anchors:
+   var group: Dictionary = _bank().patterns[anchor]
+   panel._button(panel.body, "Practice only · " + group.title, _start_pattern.bind(group))
+  return
+ var focus: Dictionary = _bank().patterns[items[0][0]]
+ panel._button(row, "Next four words", _start_pattern.bind(focus)).grab_focus()
+ panel._button(row, "Change pattern", _show_patterns)
+ for entry: Dictionary in _bank().levels[pattern_level].get("contrasts", []):
+  if entry.anchors[0] in focus.words or entry.anchors[1] in focus.words:
+   panel._button(panel.body, "Mix · " + entry.title, _start_contrast.bind(entry))
 
 func _start(id: String, practice_rows: Array = [], adaptive := false) -> void:
  if id in [RELATED, PATTERN]:
@@ -376,10 +440,7 @@ func _finish() -> void:
   panel._label(panel.body, "Missed, skipped and letter-assisted words go on your review list.")
  var reviewed_words := PackedStringArray()
  if set_id == PATTERN:
-  var focus: Dictionary = _bank().patterns[items[0][0]]
-  panel._label(panel.body, focus.title, 21, panel.MINT)
-  panel._label(panel.body, focus.write, 18)
-  reviewed_words.append_array([focus.title, focus.write])
+  _pattern_feedback(reviewed_words)
  var practice := {}
  var missed := {}
  var compared := {}
@@ -436,11 +497,7 @@ func _finish() -> void:
  if adaptive_round:
   next_round.grab_focus()
  elif set_id == PATTERN:
-  # The player may have browsed a different level while paused.
-  viewed_level = pattern_level
-  var focus: Dictionary = _bank().patterns[items[0][0]]
-  panel._button(row, "Next four words", _start_pattern.bind(focus)).grab_focus()
-  panel._button(row, "Change pattern", _show_patterns)
+  _pattern_actions(row)
  elif not _in_review() and set_id != RELATED:
   panel._button(row, "New round", _start.bind(set_id)).grab_focus()
  elif _bank().review.is_empty():

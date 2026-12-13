@@ -71,6 +71,32 @@ func verify_patterns(bank: RefCounted) -> void:
  check(groups == 222 and total == bank.prompts.size(), "Every pattern supports two fresh fours and recycles the oldest library targets")
  bank.restore(null)
 
+func verify_contrasts(bank: RefCounted) -> void:
+ var count := 0
+ for level: Dictionary in bank.levels.values():
+  for entry: Dictionary in level.contrasts:
+   bank.restore(null)
+   var seen := {}
+   for n in 4:
+    var rows: Array = bank.draw_contrast(entry)
+    if rows.size() != 4 or bank.recent.size() != seen.size():
+     check(false, "Wrong count or advancing on preview in " + entry.title)
+     return
+    for anchor: String in entry.anchors:
+     var pool: Array = bank.patterns[anchor].words
+     if rows.filter(func(r: Array) -> bool: return r[0] in pool).size() != 2:
+      check(false, "Unbalanced draw in " + entry.title)
+      return
+    for row: Array in rows:
+     if seen.has(row[0]) or bank.prompts.get(row[0]) != row:
+      check(false, "Repeated or missing target in " + entry.title)
+      return
+     bank.remember(row[0])
+     seen[row[0]] = true
+    count += 1
+ bank.restore(null)
+ check(count == 600, "Four balanced rounds of different library words for every comparison")
+
 func verify_review_queue() -> void:
  var bank := Journal.Bee.Bank.new(Journal.REVIEW_DAYS)
  bank.restore_review(["invalid", 7, "mat", "mat", "sunset", "sat"], Journal.Bee.SETS)
@@ -343,6 +369,41 @@ func verify_pattern_menu(panel: Control, path: String) -> void:
  check(saved.spelling_bee_level == "challenge" and saved.spelling_bee_best.is_empty() and saved.course.observations.is_empty() and saved.spelling_check_results.is_empty() and saved.fireflies == 0, "No score, rewards or placement from short practice")
  click(panel, "Change pattern")
  check(panel.mode == "bee_patterns" and find_button(panel, "Silent l") != null, "Changing pattern keeps the original level even after browsing")
+ await key(KEY_ESCAPE)
+ click(panel, "Mix two patterns")
+ click(panel, "Silent l or silent t")
+ var entry: Dictionary = bee.active_contrast
+ var mixed: Array = bee.items.duplicate()
+ var joined: Array = journal.bee_bank.patterns["sidewalk"].words
+ check(mixed.size() == 4 and not bee.adaptive_round and not adaptive_feedback(panel, entry.model) and not adaptive_feedback(panel, entry.explain), "Hide the model and explanation during the mixed round")
+ var assisted := ""
+ for i in 4:
+  var target: String = mixed[i][0]
+  if target in joined and assisted.is_empty():
+   assisted = target
+   click(panel, "Show shuffled letters")
+  bee._answer(target)
+  if i == 0:
+   await key(KEY_ESCAPE)
+   click(panel, "Resume round")
+   check(bee.items == mixed and bee.active_contrast == entry, "Resume a mixed comparison in the same session")
+ check(adaptive_feedback(panel, entry.model) and adaptive_feedback(panel, entry.explain) and adaptive_feedback(panel, "1 of 2 without hints") and adaptive_feedback(panel, "2 of 2 without hints"), "Report each pattern separately and show the complete model after the last attempt")
+ saved.load_from(path)
+ check(assisted in saved.bee_bank.review and saved.spelling_bee_level == "challenge" and saved.spelling_bee_best.is_empty() and saved.course.observations.is_empty(), "Mixed practice records retries without changing adaptive level, best or placement")
+ click(panel, "Next four words")
+ check(bee.items.all(func(r: Array) -> bool: return r not in mixed), "New targets on both sides of a comparison")
+ for row: Array in bee.items:
+  bee._answer(row[0])
+ click(panel, "Practice only · Silent l")
+ check(bee.active_contrast.is_empty() and bee.items.all(func(r: Array) -> bool: return r[0] in joined), "Focus on one side from mixed results")
+ for row: Array in bee.items:
+  bee._answer(row[0])
+ click(panel, "Mix · Silent l or silent t")
+ check(bee.active_contrast == entry, "Return to a comparison from focused results")
+ for row: Array in bee.items:
+  bee._answer(row[0])
+ click(panel, "Change comparison")
+ check(panel.mode == "bee_patterns" and find_button(panel, "Ph or gh") != null, "Comparison menu returns to the original level")
 
 func verify_adaptive_resume(panel: Control, path: String) -> void:
  var journal := Journal.new()
@@ -414,6 +475,7 @@ func run() -> void:
  check(bank.review_sentences.size() == 2741, "Every spelling has an alternate context")
  verify_rounds(bank)
  verify_patterns(bank)
+ verify_contrasts(bank)
  verify_related(bank)
  verify_review_queue()
  verify_followups()

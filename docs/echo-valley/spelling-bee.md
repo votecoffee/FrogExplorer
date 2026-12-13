@@ -43,6 +43,46 @@ For example, try **Tricky and silent letters → Silent t**. Ask the learner to 
 
 A short round shares the usual word history and review lists. Only displayed words advance the rotation. Finish the round to add missed, skipped and letter-assisted spellings to review. A correct spelling without help follows the usual rules for words already under review. Short rounds leave adaptive difficulty and best scores unchanged. A comparison may show an example before it becomes a target. Use fresh assessment material to check independent spelling.
 
+### Mix two patterns
+
+Choose a level and select **Mix two patterns · four words**. Pick a comparison such as **Final dge or ge**. The game shuffles two words from each group. It leaves the pattern names off the prompt. Each of the 150 comparisons supports four consecutive rounds with 16 distinct targets. Other practice shares the same history and can change what comes next.
+
+After the fourth attempt, check the two counts of spellings completed without letter hints. A letter-assisted response may be correct in the overall score. It does not count as unaided. The game puts misses, skips and letter-assisted spellings on the usual review list. The two counts guide practice and leave placement, bests and adaptive difficulty alone.
+
+| What you notice | What to try next |
+| --- | --- |
+| The learner spells *village* correctly but drops the **d** in *bridge*. | Choose **Practice only** for final **dge**. Have the learner mark the preceding short vowel. From the results, use **Mix** to bring back **ge**. |
+| Both sides are difficult. | Say one familiar example from each side. Help the learner locate the sound or base word. Try a single pattern with support before another mixed round. |
+| Both sides are accurate in this round. | Cover the model and ask for a new sentence. Try **Next four words** after a pause. Two correct spellings per side give limited evidence. |
+| A learner writes the correct word after seeing letters. | Note the help separately. Use **Review my words** for an unaided retry with that exact word. |
+
+For a beginning speller, contrast *mat* and *bit* and tap the middle sounds together. For an older learner, compare *specific* with *specifically*. Ask what job each word does in a sentence and what remains of the base. Some comparisons sort by meaning or grammatical role. Discuss the model words first if a sound distinction is absent in the learner’s speech.
+
+In the caller’s sheet, select **Mix two patterns** under **Practice**. Read the words and sentences without showing the page. The key beneath the list identifies each group. **Show two rounds** prints the next four as well. For four prepared rounds per comparison, use the text cards generated below. Their first round contains both words in the model sentence. The game shuffles independently, so its model may expose words before a later attempt. Record any such exposure when interpreting a later spelling.
+
+#### Find a comparison card
+
+The numbers below follow the order of the printed cards. In the game, open the named level and choose the comparison by its title. Ask the question after spelling so it does not cue the answer.
+
+| Cards | Level | A question to try |
+| --- | --- | --- |
+| 001–008 | First words | Where do you hear the two sounds together in *drum* and *band*? |
+| 009–017 | Consonant teams | What sound do you hear at the end of *clank* that you do not hear in *clang*? |
+| 018–025 | Blends and spelling choices | What comes just before **dge** in *bridge*? |
+| 026–033 | Long vowels and final e | Which letters spell long **a** in *plane* and *railway*? |
+| 034–046 | Vowel teams and glides | What do you see after **oi** in *coin* and after **oy** in *enjoy*? |
+| 047–056 | Vowels with r and changing sounds | Which syllable carries the stress in *letter*? How does its **er** compare with *clerk*? |
+| 057–067 | Tricky and silent letters | Which letters stay in *plumber* and *fastened* even when you cannot hear them? |
+| 068–074 | Spelling by syllable | Which two complete words make *lunchbox*? What happens if you try that with *basket*? |
+| 075–083 | Endings and spelling changes | Which past form has an extra beat, *walked* or *waited*? |
+| 084–091 | Easily confused words | How many people own each item in the example about the key and the desks? |
+| 092–106 | Prefixes and suffixes | Does **un** do the same job in *unusual* and *unlock*? |
+| 107–117 | Greek and Latin word parts | Which parts of *hydration* and *aquatic* carry the idea of water? |
+| 118–124 | Advanced spelling and editing | How do the vowels change between *pronounce* and *pronunciation*? |
+| 125–132 | Sound and spelling pairs | If *pins* and *pens* sound alike to you, what could the sentence tell you? |
+| 133–141 | Word pairs with endings | What is the base of *tidier* and *tidiest*? Where did the **y** go? |
+| 142–150 | Academic word pairs | How do the spelling and job of *specific* change in *specifically*? |
+
 ### Practice the exact word
 
 After a completed round, **Review my words** opens up to eight saved targets, oldest first. Misses, skips and words spelled with a letter hint go on the player’s list. A list of one makes a one-word round. An unaided correct spelling in any completed round moves the word to spaced review. A word that still needs practice goes to the back so other words get a turn.
@@ -116,6 +156,10 @@ Check **Review** beside a word and open **Review words** below the list. Before 
 
 ## Development and review
 
+Each level’s `contrasts` entries have a title, two library `anchors`, a `model` sentence and an `explain` prompt. Each anchor identifies its entire practice group. Each must occur as a word in the model, including any apostrophe. Select two library words independently from each side using the shared rotation and shuffle the four together. Show the group names, scores, model and explanation after submission. Short comparisons reuse the in-session pattern round and add no player fields.
+
+The validator checks every possible target against both versions of every sentence in the two groups. It rejects another target printed as a full word in a clue, even if a particular draw would avoid that pair. This check does not cover related forms, homophones or a word embedded inside another. Review these separately. Keep the 336 individual word pairs used for corrections distinct from the 150 comparisons between groups.
+
 The bank’s `review_sentences` map uses the exact lower-case spelling as its key. Sentence A comes from the library when a word belongs to both sets, or the recorded set for a quick-only word. Zero-based steps 0, 2 and 4 use sentence B. Steps 1 and 3 use A. Resolve each row separately when assembling a due round. Use the selected sentence for the blank, read-aloud and correction. A missing alternate falls back to A in the game. The validator rejects missing, extra or repeated alternate sentences, visible answers and reserved comparison roots. No save migration is required.
 
 Each skill has a `patterns` array. Each entry has a `title`, a `write` task and a list of `words`. Every spelling belongs to exactly one group. A quick-only word can lead into a group, and each group must have at least eight library targets. For example, *teen* leads to **ee** words. Draw from the library using the existing player history, preferring words not yet drawn there and then the oldest shown.
@@ -129,6 +173,7 @@ For **Try related words**, keep current review answers, their comparison partner
 
 ```powershell
 python -B -X utf8 scripts/echo_spelling_bee.py --html "$env:TEMP\Echo-Valley-Spelling-Bee.html"
+python -B -X utf8 scripts/echo_spelling_bee.py --cards "$env:TEMP\Echo-Valley-Comparisons.txt"
 python -B -X utf8 -m unittest discover -s tests -p test_echo_spelling_bee.py
 ```
 

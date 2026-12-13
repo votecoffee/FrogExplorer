@@ -662,6 +662,8 @@ sets and the [Spelling Bee library](docs/echo-valley/spelling-bee.md).
 Choose a single skill or mix eight skills from any of 16 levels.
 For a shorter round, select **Choose a pattern · four words**.
 **Next four words** gives a different set on that pattern.
+Choose **Mix two patterns** to practice two examples of each in mixed
+order. The results show the two groups and a sentence using both.
 Short rounds keep your adaptive level and best scores unchanged.
 Replay with **F6 / Y**, type and press **Enter**, or use **X** to open the
 controller alphabet. The library shows a sentence with a blank and uses

@@ -186,6 +186,18 @@ func load_bank() -> bool:
       return false
     pairs[pair[0]] = pair[1]
     pairs[pair[1]] = pair[0]
+  if not level.get("contrasts", []) is Array:
+   return false
+  for entry: Variant in level.get("contrasts", []):
+   if not entry is Dictionary or not entry.get("anchors") is Array or entry.anchors.size() != 2:
+    return false
+   if not entry.get("title") is String or not entry.get("model") is String or not entry.get("explain") is String:
+    return false
+   for word: Variant in entry.anchors:
+    if not word is String or not related.has(word) or not words.has(word) or words[word] not in level.skills:
+     return false
+   if related[entry.anchors[0]] == related[entry.anchors[1]]:
+    return false
  levels = groups
  skills = topics
  by_word = words
@@ -358,13 +370,22 @@ func _pick(rows: Array, count: int, rank: Dictionary) -> Array:
  choices.sort_custom(func(a: Array, b: Array) -> bool: return rank.get(a[0], -1) < rank.get(b[0], -1))
  return choices.slice(0, count)
 
-func draw_pattern(group: Dictionary) -> Array:
+func draw_pattern(group: Dictionary, count := PATTERN_SIZE) -> Array:
  # Quick-only anchors can start a related challenge but have no library prompt.
  var rows := []
  for word: String in group.words:
   if prompts.has(word):
    rows.append(prompts[word])
- return _pick(rows, PATTERN_SIZE, _recent_rank())
+ return _pick(rows, count, _recent_rank())
+
+func draw_contrast(entry: Dictionary) -> Array:
+ # Draw separately so a larger group cannot crowd out the smaller one.
+ var result := []
+ for word: String in entry.anchors:
+  var group: Dictionary = patterns[word]
+  result.append_array(draw_pattern(group, 2))
+ result.shuffle()
+ return result
 
 func draw(id: String) -> Array:
  if not levels.has(id) and not skills.has(id):

@@ -26,6 +26,7 @@ class SpellingBeeTests(unittest.TestCase):
         self.assertEqual(self.report["combined"], 2741)
         self.assertEqual(self.report["pairs"], 336)
         self.assertEqual(self.report["patterns"], 222)
+        self.assertEqual(self.report["contrasts"], 150)
         self.assertEqual(self.report["review_sentences"], self.report["combined"])
 
     def test_related_examples_match_the_spelling_feature(self):
@@ -61,6 +62,65 @@ class SpellingBeeTests(unittest.TestCase):
         group["words"] = ["teen"] + [w for w in group["words"] if w != "teen"][:7]
         with self.assertRaisesRegex(ValueError, "eight library"):
             bee.validate(sample)
+
+    def test_mixed_pattern_examples_and_integrity(self):
+        models = {tuple(c["anchors"]): c["model"] for level in self.bank["levels"] for c in level["contrasts"]}
+        for anchors in [("mat", "bit"), ("bridge", "village"), ("coins", "enjoys"),
+                        ("teachers'", "teacher's"), ("sitting", "sleeping"), ("specific", "specifically")]:
+            self.assertIn(anchors, models)
+        for error, change in [
+            ("Missing contrasts", lambda rows: rows.clear()),
+            ("library anchors", lambda rows: rows[0].update(anchors=["mat", "bridge"])),
+            ("library anchors", lambda rows: rows[0].update(anchors=["mat", "teen"])),
+            ("identical patterns", lambda rows: rows[0].update(anchors=["mat", "sat"])),
+            ("identical patterns", lambda rows: rows.append(dict(rows[0], anchors=["bit", "mat"]))),
+            ("contrast feedback", lambda rows: rows[0].update(explain="")),
+            ("Missing anchor", lambda rows: rows[0].update(model="A pup sat down.")),
+            ("Missing pattern comparison", lambda rows: rows.pop()),
+        ]:
+            sample = copy.deepcopy(self.bank)
+            change(sample["levels"][0]["contrasts"])
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                bee.validate(sample)
+
+    def test_mixed_clues_never_print_other_answers(self):
+        for second in (True, False):
+            sample = copy.deepcopy(self.bank)
+            clue = "A bit of dirt landed on the {word}."
+            if second:
+                sample["review_sentences"]["mat"] = clue
+            else:
+                sample["levels"][0]["skills"][1]["items"][0][1] = clue
+            with self.assertRaisesRegex(ValueError, "Contrast clue for mat"):
+                bee.validate(sample)
+
+    def test_comparison_cards_use_balanced_fresh_words_and_match_keys(self):
+        cards = list(bee.comparison_cards(self.bank))
+        self.assertEqual(len(cards), 150)
+        self.assertEqual(cards, list(bee.comparison_cards(self.bank)))
+        for level, entry, labels, rounds in cards:
+            groups = {w: g for s in level["skills"] for g in s["patterns"] for w in g["words"]}
+            seen = set()
+            self.assertEqual(len(rounds), 4)
+            self.assertTrue(set(entry["anchors"]) <= {w for w, _, _ in rounds[0]})
+            for batch in rounds:
+                self.assertEqual(sorted(i for _, _, i in batch), [0, 0, 1, 1])
+                for word, sentence, side in batch:
+                    self.assertIn(word, sentence)
+                    self.assertIs(groups[word], groups[entry["anchors"][side]])
+                    self.assertEqual(groups[word]["title"], labels[side])
+                    seen.add(word)
+            self.assertEqual(len(seen), 16)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "cards.txt"
+            bee.build_cards(self.bank, path)
+            text = path.read_text(encoding="utf-8")
+            self.assertEqual(text.count("Key in order"), 600)
+            self.assertNotIn("{word}", text)
+            for _, entry, _, _ in cards:
+                self.assertIn(entry["model"], text)
+            with self.assertRaisesRegex(ValueError, "text file"):
+                bee.build_cards(self.bank, path.with_suffix(".json"))
 
     def test_invalid_related_examples_fail(self):
         for error, change in [
@@ -155,6 +215,8 @@ class SpellingBeeTests(unittest.TestCase):
             ("Invalid ID", lambda skill: skill.update(id="due-words")),
             ("Invalid ID", lambda skill: skill.update(id="related-words")),
             ("Invalid ID", lambda skill: skill.update(id="pattern-round")),
+            ("Invalid ID", lambda skill: skill.update(id="contrast")),
+            ("Invalid ID", lambda skill: skill.update(id="mix")),
         ):
             sample = copy.deepcopy(self.bank)
             change(sample["levels"][0]["skills"][0])
