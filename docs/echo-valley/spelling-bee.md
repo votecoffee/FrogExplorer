@@ -1,6 +1,12 @@
 # Echo Valley Spelling Bee
 
-Open the pavilion south of the plaza or select **Spelling Bee** in the outpost. Select **Choose a level or skill** and scroll past the three recorded sets. For eight words on a single difficulty, select a level and a skill. **Mix all eight skills** draws one word per skill within that level. A reader can enter at any level.
+Open the pavilion south of the plaza or select **Spelling Bee** in the outpost. **Start round** draws eight words at the current difficulty. To choose where to start, open **Choose a level or skill**, select a level, and choose **Start adaptive here** on the level screen. Pick a skill, **Mix all eight skills**, or one of the three recorded sets for a round at a fixed difficulty.
+
+## Automatic difficulty
+
+The default starting level is **Long vowels and final e**. After a completed adaptive round, seven or eight unaided spellings move the next round up one level. Four or fewer move it down one level when at least six words were attempted. Five or six unaided spellings and rounds with too few attempts keep the current level. A spelling with shuffled-letter help is marked as assisted.
+
+The results show the level on the **Next round** button. Each player's next level is saved with their Spelling Bee journal. The adaptive sequence runs from First words through Advanced spelling and editing. The three word-pair levels are available as comparison practice. Fixed rounds and exact-word reviews keep the saved automatic level.
 
 ## Choose a starting point
 
@@ -82,7 +88,7 @@ A related word counts toward the ordinary library rotation when it appears. Miss
 3. **Show shuffled letters** allows silent practice. It gives the letters without putting them in answer order. If anyone uses it, the round still receives feedback and the saved best stays unchanged. A sentence alone can allow several plausible answers, so supply the word or use this hint before judging the spelling.
 4. Review misses and skips at the end. Each missed skill has a note. In mixed results choose **Practice** for a missed skill. **New round** retains the current skill or mix. Leaving the prompt pauses the round in memory. Starting another round replaces it.
 
-**Start round** on the main menu keeps the original shortcut. It starts with Vowel patterns and moves to Longer words after a perfect vowel score. Warm-up, Vowel patterns and Longer words each have twelve targets with bundled word audio. Twenty targets that overlapped the assessment reserve have been replaced using existing recordings. The original three score IDs are retained, so older bests may reflect earlier words. Twenty-four of these 36 recorded spellings also occur in the library, for **2,581 distinct spellings** across the whole bee.
+Warm-up, Vowel patterns and Longer words each have twelve targets with bundled word audio. Twenty targets that overlapped the assessment reserve have been replaced using existing recordings. The original three score IDs are retained, so older bests may reflect earlier words. Twenty-four of these 36 recorded spellings also occur in the library, for **2,581 distinct spellings** across the whole bee.
 
 ## Run a bee away from the game
 

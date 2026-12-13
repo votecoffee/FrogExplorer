@@ -142,6 +142,75 @@ func verify_followups() -> void:
  bank.restore_review(null, Journal.Bee.SETS)
  check(bank.followups.is_empty() and bank.review.is_empty(), "Legacy saves and player reset clear follow-ups")
 
+func verify_adaptive(panel: Control, path: String) -> void:
+ var journal := Journal.new()
+ journal.load_from(path)
+ panel.journal = journal
+ panel.open_station("spelling_bee")
+ var bee = panel.spelling_bee
+ check(journal.spelling_bee_level.is_empty(), "An older or new journal has no saved adaptive level")
+ for level in Journal.Bee.Bank.ADAPTIVE_LEVELS:
+  check(journal.bee_bank.levels.has(level), "Adaptive level exists in the word bank: " + level)
+ click(panel, "Start round · Long vowels and final e")
+ check(bee.adaptive_round and bee.set_id == "long" and bee.items.size() == 8, "Start round uses the adaptive mixed library")
+ bee._answer(bee.items[0][0])
+ bee.pause_round()
+ check(journal.spelling_bee_level.is_empty(), "An incomplete adaptive round leaves the saved level alone")
+ click(panel, "Resume round")
+ check(bee.adaptive_round and bee.answers.size() == 1, "Resuming retains both the current level and the adaptive mode")
+ for i in range(1, 8):
+  bee._answer(bee.items[i][0] if i < 7 else "zz")
+ check(journal.spelling_bee_level == "teams-vowels", "Seven unaided answers raise the next round by one level")
+ click(panel, "Next round · Vowel teams and glides")
+ check(bee.set_id == "teams-vowels", "The next adaptive round draws from the higher level")
+ for i in 8:
+  if i >= 4 and i < 6:
+   click(panel, "Show shuffled letters")
+  bee._answer(bee.items[i][0] if i < 6 else "zz")
+ check(journal.spelling_bee_level == "long" and not journal.spelling_bee_best.has("teams-vowels"),
+  "Four unaided responses and four supported or missed words lower the next level")
+ click(panel, "Next round · Long vowels and final e")
+ for i in 8:
+  bee._answer(bee.items[i][0] if i < 5 else "zz")
+ check(journal.spelling_bee_level == "long", "A middle score repeats the current difficulty")
+ click(panel, "Next round · Long vowels and final e")
+ for i in 8:
+  bee._answer("")
+ check(journal.spelling_bee_level == "long", "A round with too few attempts does not lower the level")
+ click(panel, "Choose a level")
+ click(panel, "First words")
+ click(panel, "Start adaptive here")
+ for i in 8:
+  bee._answer("zz")
+ check(journal.spelling_bee_level == "first", "The easiest adaptive level cannot go lower")
+ click(panel, "Choose a level")
+ click(panel, "Advanced spelling and editing")
+ click(panel, "Start adaptive here")
+ for item: Array in bee.items:
+  bee._answer(item[0])
+ check(journal.spelling_bee_level == "challenge", "The highest adaptive level cannot go higher")
+ var reopened := Journal.new()
+ reopened.load_from(path)
+ panel.journal = reopened
+ panel.open_station("spelling_bee")
+ check(reopened.spelling_bee_level == "challenge" and find_button(panel, "Start round · Advanced spelling and editing") != null,
+  "Difficulty is restored with the player's journal")
+ click(panel, "Choose a level or skill")
+ click(panel, "First words")
+ click(panel, "Mix all eight skills")
+ for i in 8:
+  bee._answer("zz")
+ check(reopened.spelling_bee_level == "challenge" and find_button(panel, "New round") != null,
+  "An intentionally fixed level leaves adaptive difficulty alone")
+ click(panel, "Review my words")
+ for item: Array in bee.items:
+  bee._answer(item[0])
+ check(reopened.spelling_bee_level == "challenge", "Review success leaves adaptive difficulty alone")
+ panel.journal = Journal.new()
+ panel.open_station("spelling_bee")
+ check(find_button(panel, "Start round · Long vowels and final e") != null and find_button(panel, "Resume round") == null,
+  "Changing players restores the new player's own level and clears the previous round")
+
 func run() -> void:
  var path := OS.get_environment("ECHO_VALLEY_TEST_SAVE")
  if path.is_empty() or FileAccess.file_exists(path) or "--test-session" not in OS.get_cmdline_user_args():
@@ -166,7 +235,8 @@ func run() -> void:
   for row: Array in group.items:
    recorded = recorded and ResourceLoader.exists(Curriculum.audio_path(row[0]), "AudioStream")
  check(recorded, "Every quick round target has a bundled recording")
- click(panel, "Start round")
+ click(panel, "Choose a level or skill")
+ click(panel, "Vowel patterns")
  var first: String = bee.items[0][0]
  await key(KEY_F6)
  check(bee.set_id == "vowels" and panel.audio_reference.stream.resource_path == Curriculum.audio_path(first), "Recorded quick round and replay")
@@ -174,7 +244,7 @@ func run() -> void:
  for i in 8:
   bee._answer(bee.items[i][0])
  click(panel, "New round")
- check(bee.set_id == "longer" and journal.spelling_bee_best == {"vowels":8}, "Quick round advancement and best")
+ check(bee.set_id == "vowels" and journal.spelling_bee_best == {"vowels":8}, "A recorded round repeats its chosen set and retains the best")
  await key(KEY_ESCAPE)
  click(panel, "Choose a level")
  click(panel, "First words")
@@ -324,5 +394,10 @@ func run() -> void:
  panel.journal = Journal.new()
  panel.open_station("spelling_bee")
  check(find_button(panel, "Resume round") == null and panel.journal.bee_bank.recent.is_empty() and find_button(panel, "Review my words") == null and panel.journal.bee_bank.followups.is_empty(), "Player histories are separate")
+ var adaptive_path := path + "-adaptive.json"
+ if FileAccess.file_exists(adaptive_path):
+  quit(2)
+  return
+ verify_adaptive(panel, adaptive_path)
  print("SPELLING_BEE ", JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)

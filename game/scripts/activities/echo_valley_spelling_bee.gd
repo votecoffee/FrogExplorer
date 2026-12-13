@@ -53,6 +53,7 @@ var draft := ""
 var sentence_shown := false
 var letter_hint := ""
 var viewed_level := ""
+var adaptive_round := false
 
 func _bank() -> Bank:
  return panel.journal.bee_bank
@@ -81,10 +82,13 @@ func show_menu() -> void:
   items.clear()
   answers.clear()
   viewed_level = ""
+  adaptive_round = false
  panel._begin_screen("spelling_bee", "", true)
- panel._label(panel.body, "Start a quick round or choose a skill, from first words to advanced spelling.", 21)
+ panel._label(panel.body, "Finish a round to adjust the next level, or choose a skill to practice.", 21)
  panel._label(panel.body, "Up to %d words. Type or use the controller alphabet. Review spellings at the end." % ROUND_SIZE)
- var first: Button = panel._button(panel.body, "Start round", _start_auto)
+ var level := _adaptive_level()
+ var play := "Start round" if level.is_empty() else "Start round · " + _title(level)
+ var first: Button = panel._button(panel.body, play, _start_auto)
  if not items.is_empty() and answers.size() < items.size():
   first = panel._button(panel.body, "Resume round · " + _title(set_id), _show_word)
  panel._button(panel.body, "Choose a level or skill", show_levels)
@@ -119,8 +123,15 @@ func _review_button() -> Button:
  var label := "Review my words · %d of %d" % [mini(total, ROUND_SIZE), total]
  return panel._button(panel.body, label, _start.bind(REVIEW))
 
+func _adaptive_level() -> String:
+ return _bank().adaptive_level(panel.journal.spelling_bee_level)
+
 func _start_auto() -> void:
- _start("longer" if int(panel.journal.spelling_bee_best.get("vowels", 0)) >= ROUND_SIZE else "vowels")
+ var level := _adaptive_level()
+ if level.is_empty():
+  _start("vowels")
+ else:
+  _start(level, [], true)
 
 func show_levels() -> void:
  panel._begin_screen("bee_levels", "Spelling Bee  /  Choose a level")
@@ -148,13 +159,15 @@ func _show_skills(id: String) -> void:
  panel.back_button.text = "Choose a level"
  panel._label(panel.body, level.band + " · Choose any skill. Each mixed round includes one word from each skill.")
  var selected := _choice(id, "Mix all eight skills", _start.bind(id))
+ if id in Bank.ADAPTIVE_LEVELS:
+  panel._button(panel.body, "Start adaptive here", _start.bind(id, [], true))
  for skill: Dictionary in level.skills:
   var button := _choice(skill.id, skill.title, _start.bind(skill.id))
   if set_id == skill.id:
    selected = button
  selected.grab_focus()
 
-func _start(id: String, related: Array = []) -> void:
+func _start(id: String, related: Array = [], adaptive := false) -> void:
  if id == RELATED:
   if related.is_empty():
    return
@@ -175,6 +188,7 @@ func _start(id: String, related: Array = []) -> void:
    show_levels()
    return
  set_id = id
+ adaptive_round = adaptive
  answers.clear()
  draft = ""
  letter_hint = ""
@@ -264,6 +278,8 @@ func _finish() -> void:
  _bank().finish_round(answers, panel._now())
  if not supported and not _in_review() and set_id != RELATED:
   panel.journal.spelling_bee_best[set_id] = maxi(score, panel.journal.spelling_bee_best.get(set_id, 0))
+ if adaptive_round:
+  panel.journal.spelling_bee_level = Bank.next_adaptive_level(set_id, answers)
  panel._begin_screen("bee_results", "Spelling Bee  /  Results")
  panel.back_button.text = "Spelling Bee"
  panel._label(panel.body, "%s · %d of %d correct" % [_title(set_id), score, items.size()], 28, panel.GOLD)
@@ -330,8 +346,10 @@ func _finish() -> void:
  panel._record_course_print(" ".join(reviewed_words))
  panel._save_progress()
  var row: HBoxContainer = panel._row(panel.body)
- if not _in_review() and set_id != RELATED:
-  panel._button(row, "New round", _start_auto if SETS.has(set_id) else _start.bind(set_id)).grab_focus()
+ if adaptive_round:
+  panel._button(row, "Next round · " + _title(_adaptive_level()), _start_auto).grab_focus()
+ elif not _in_review() and set_id != RELATED:
+  panel._button(row, "New round", _start.bind(set_id)).grab_focus()
  elif _bank().review.is_empty():
   panel._button(row, "Return to Spelling Bee", show_menu).grab_focus()
  panel._button(row, "Choose a level", show_levels)

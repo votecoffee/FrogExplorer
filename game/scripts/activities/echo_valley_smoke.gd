@@ -4088,7 +4088,8 @@ func check_spelling_bee(panel: Control, save_path: String) -> void:
   panel.journal = saved
   return
  check(find_button(panel, "Vowel patterns") == null, "The bee starts with Play and keeps the level list optional")
- click(panel, "Start round")
+ click(panel, "Choose a level or skill")
+ click(panel, "Vowel patterns")
  var bee = panel.spelling_bee
  var expected: String = bee.items[0][0]
  var unique: Dictionary = {}
@@ -4139,9 +4140,9 @@ func check_spelling_bee(panel: Control, save_path: String) -> void:
  for index in 8:
   click(panel, "Skip word")
  check(journal.spelling_bee_best == {"vowels":1}, "A lower score cannot overwrite a personal best")
- journal.spelling_bee_best["vowels"] = 8
  click(panel, "New round")
- check(bee.set_id == "longer", "A perfect vowel round moves automatic bee play to longer words")
+ check(bee.set_id == "vowels" and journal.spelling_bee_level.is_empty(),
+  "A manually chosen recording set offers the same difficulty for another round")
  panel.journal = Journal.new()
  panel.open_station("spelling_bee")
  check(find_button(panel, "Start round") != null and find_button(panel, "Resume round") == null,

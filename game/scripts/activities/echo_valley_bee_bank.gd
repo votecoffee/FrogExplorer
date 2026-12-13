@@ -2,6 +2,9 @@ extends RefCounted
 ## Skill and mixed rounds share an oldest-first history for each player.
 const SOURCE := "res://data/echo_course/spelling_bee.json"
 const ROUND_SIZE := 8
+const STARTING_LEVEL := "long"
+const ADAPTIVE_LEVELS := ["first", "teams", "clusters", "long", "teams-vowels", "r-vowels",
+ "tricky", "parts", "endings", "usage", "building", "roots", "challenge"]
 
 var levels: Dictionary = {}
 var skills: Dictionary = {}
@@ -17,6 +20,31 @@ var _days: Array
 
 func _init(review_days: Array) -> void:
  _days = review_days
+
+func adaptive_level(saved: String) -> String:
+ if not load_bank():
+  return ""
+ if saved in ADAPTIVE_LEVELS and levels.has(saved):
+  return saved
+ return STARTING_LEVEL if levels.has(STARTING_LEVEL) else ""
+
+static func next_adaptive_level(level: String, answers: Array[Dictionary]) -> String:
+ var rank := ADAPTIVE_LEVELS.find(level)
+ if rank < 0 or answers.size() != ROUND_SIZE:
+  return level
+ var attempted := 0
+ var independent := 0
+ for answer in answers:
+  if answer.entered.is_empty():
+   continue
+  attempted += 1
+  if answer.correct and not answer.helped:
+   independent += 1
+ if independent >= 7:
+  rank = mini(rank + 1, ADAPTIVE_LEVELS.size() - 1)
+ elif attempted >= 6 and independent <= 4:
+  rank = maxi(0, rank - 1)
+ return ADAPTIVE_LEVELS[rank]
 
 func load_bank() -> bool:
  if not levels.is_empty():

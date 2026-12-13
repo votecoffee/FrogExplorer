@@ -655,8 +655,9 @@ after a try.
 
 Walk up to the **Spelling Bee** pavilion south of the Echo Valley plaza,
 or choose **Spelling Bee** from the outpost menu. **Start round**
-picks eight words, starting with vowel patterns and moving to longer words
-after a perfect vowel round. **Choose a level or skill** opens three recorded
+picks eight words and adjusts the next round to your score. It moves up after
+seven unaided spellings and down after four or fewer if you tried at least six.
+**Choose a level or skill** opens three recorded
 sets and the [Spelling Bee library](docs/echo-valley/spelling-bee.md).
 Choose a single skill or mix eight skills from any of 16 levels.
 Replay with **F6 / Y**, type and press **Enter**, or use **X** to open the
