@@ -3912,6 +3912,80 @@ func check_take_analysis(panel: Control, mic: Node, analysis: Label, models: Opt
   and mic.previous_recording == earlier and mic.recording == latest,
   "One worker reports the two different takes in order: " + analysis.text.replace("\n", " | "))
 
+func check_spelling_bee(panel: Control, save_path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := save_path + ".bee"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ check(journal.spelling_bee_best.is_empty(), "An empty player save starts without Spelling Bee records")
+ panel.close()
+ panel.journal = journal
+ var porch: Vector3 = Outpost.STATIONS.spelling_bee.at
+ game.pilot.global_position = porch - porch.normalized() * 2.8 + Vector3.UP * .06
+ await key(KEY_F5)
+ check(panel.visible and panel.mode == "spelling_bee" and game.pilot.paused and
+  game.woodland.has_node("SpellingBeePavilion"), "The pavilion entrance opens Spelling Bee and pauses the explorer")
+ if panel.mode != "spelling_bee":
+  panel.journal = saved
+  return
+ click(panel, "Vowel patterns")
+ var bee = panel.spelling_bee
+ var expected: String = bee.items[0][0]
+ var unique: Dictionary = {}
+ for item: Array in bee.items:
+  unique[item[0]] = true
+ check(bee.items.size() == 8 and unique.size() == 8 and panel.dictation_input.entry.text.is_empty(),
+  "A round presents eight different words and starts with an empty spelling field")
+ var audio_ok := true
+ for set_data: Dictionary in Journal.Bee.SETS.values():
+  for row: Array in set_data.items:
+   audio_ok = audio_ok and ResourceLoader.exists(Curriculum.audio_path(row[0]), "AudioStream") and row[1].count("{word}") == 1
+ check(audio_ok, "Every bee word has fallback audio and a sentence with a single blank")
+ await key(KEY_F6)
+ check(panel.audio_reference.stream != null and panel.audio_reference.stream.resource_path == Curriculum.audio_path(expected),
+  "F6 replays the word through the bundled fallback in headless mode")
+ click(panel, "Use in a sentence")
+ var clue: String = str(bee.items[0][1]).replace("{word}", "____")
+ check(panel.body.find_children("*", "Label", true, false).any(func(label: Label) -> bool:
+  return label.visible and label.text == clue), "Sentence help leaves a blank in place of the spelling")
+ await pad(JOY_BUTTON_X)
+ check(panel.dictation_input.keyboard.visible, "X opens the alphabet in Spelling Bee")
+ var letter: Button = panel.dictation_input.keyboard.get_child(expected.unicode_at(0) - "a".unicode_at(0))
+ letter.grab_focus()
+ await pad(JOY_BUTTON_A)
+ await key(KEY_ESCAPE)
+ check(panel.mode == "spelling_bee" and journal.spelling_bee_best.is_empty(), "Pausing practice does not write an incomplete score")
+ click(panel, "Resume round")
+ check(panel.dictation_input.entry.text == expected.left(1) and bee.items[0][0] == expected,
+  "Resuming keeps the same word and in-progress spelling")
+ panel.dictation_input.entry.clear()
+ for character in expected.to_upper():
+  await key(character.unicode_at(0), character)
+ await key(KEY_ENTER)
+ check(bee.answers.size() == 1 and bee.answers[0].correct, "Enter submits a spelling and accepts uppercase")
+ await key(KEY_Z, "z")
+ await key(KEY_ENTER)
+ for index in range(2, 8):
+  click(panel, "Skip word")
+ check(panel.mode == "bee_results" and journal.spelling_bee_best == {"vowels":1} and bee.answers.size() == 8 and
+  panel.body.find_children("*", "Label", true, false).any(func(label: Label) -> bool:
+   return label.text.ends_with("You entered z")), "Results distinguish misses and skips and save the first-try score")
+ var reopened := Journal.new()
+ reopened.load_from(fixture)
+ check(reopened.spelling_bee_best == {"vowels":1} and reopened.spelling_check_results.is_empty() and
+  reopened.course.observations.is_empty() and reopened.fireflies == 0,
+  "The bee best survives a reload without changing assessment or rewards")
+ click(panel, "New round")
+ for index in 8:
+  click(panel, "Skip word")
+ check(journal.spelling_bee_best == {"vowels":1}, "A lower score cannot overwrite a personal best")
+ panel.journal = Journal.new()
+ panel.open_station("spelling_bee")
+ check(find_button(panel, "Vowel patterns").text == "Vowel patterns" and find_button(panel, "Resume round") == null,
+  "Another player opens the bee without the first player's score or round")
+ panel.close()
+ panel.journal = saved
+
 func run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args() or not OS.has_environment("ECHO_VALLEY_TEST_SAVE"):
   push_error("Use --test-session and set ECHO_VALLEY_TEST_SAVE to a disposable file.")
@@ -4130,6 +4204,7 @@ func run() -> void:
   check(game.woodland.echo_beacon.emission == Color("#ffd17e"), "The garden lights preserve the equipped reward-shop beacon")
   await check_bridge_shape(true, "The saved crystal goals restore the bridge after traveling away and back")
   await check_goal_removal(panel)
+  await check_spelling_bee(panel, path)
  else:
   check(false, "Can return to Echo Valley after reloading the save")
  print("ECHO_VALLEY_SMOKE " + JSON.stringify({"checks":checks, "failures":failures}))

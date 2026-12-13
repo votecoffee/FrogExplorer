@@ -4,6 +4,7 @@ extends RefCounted
 const SAVE_PATH := "user://echo-valley-v1.json"
 const WordCheck = preload("res://scripts/activities/echo_valley_word_check.gd")
 const CourseState = preload("res://scripts/activities/echo_valley_course_state.gd")
+const Bee = preload("res://scripts/activities/echo_valley_spelling_bee.gd")
 const REVIEW_DAYS := [1, 3, 7, 14, 30]
 const PLACEMENT_AGREEMENT := 2
 const RECENT_ROUND_LIMIT := 50
@@ -32,6 +33,7 @@ var placement := -1
 var placement_results: Dictionary = {}
 var sound_count_results: Array[Dictionary] = []
 var spelling_check_results: Array[Dictionary] = []
+var spelling_bee_best: Dictionary = {}
 var previous_placement_results: Dictionary = {}
 var previous_sound_count_results: Array[Dictionary] = []
 var previous_spelling_check_results: Array[Dictionary] = []
@@ -47,6 +49,7 @@ func load_from(save_path: String) -> void:
  path = save_path
  word_check.restore(null)
  course.restore(null)
+ spelling_bee_best.clear()
  if not FileAccess.file_exists(path):
   return
  var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -63,6 +66,12 @@ func load_from(save_path: String) -> void:
  previous_sound_count_results = _read_sound_counts(data.get("previous_sound_count_results"))
  spelling_check_results = _read_spellings(data.get("spelling_check_results"))
  previous_spelling_check_results = _read_spellings(data.get("previous_spelling_check_results"))
+ var saved_bee: Variant = data.get("spelling_bee_best")
+ if saved_bee is Dictionary:
+  for id: String in Bee.SETS:
+   var score: Variant = saved_bee.get(id, -1)
+   if (score is int or score is float) and score >= 0 and score <= Bee.ROUND_SIZE and score == int(score):
+    spelling_bee_best[id] = int(score)
  beacon = str(data.get("beacon", ""))
  if data.get("skills") is Dictionary:
   skills = data.skills
@@ -116,6 +125,7 @@ func save() -> Error:
   "beacon":beacon, "placement":placement, "placement_results":placement_results,
   "sound_count_results":sound_count_results,
   "spelling_check_results":spelling_check_results,
+  "spelling_bee_best":spelling_bee_best,
   "previous_placement_results":previous_placement_results,
   "previous_sound_count_results":previous_sound_count_results,
   "previous_spelling_check_results":previous_spelling_check_results,

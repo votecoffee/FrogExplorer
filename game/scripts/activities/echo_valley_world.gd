@@ -13,6 +13,7 @@ const STATIONS := {
  "lesson": {"title":"Learning Center", "at":Vector3(-7.5, 0, -6.5), "trim":"#e9bc7c"},
  "speech": {"title":"Speech Laboratory", "at":Vector3(7.5, 0, -6.5), "trim":"#9aafd5"},
  "arcade": {"title":"Practice Arcade", "at":Vector3(-7.5, 0, 5.5), "trim":"#7aa997"},
+ "spelling_bee": {"title":"Spelling Bee", "at":Vector3(0, 0, 12.8)},
  "shop": {"title":"Reward Shop", "at":Vector3(7.5, 0, 5.5), "trim":"#ca8d71"}
 }
 
@@ -64,7 +65,10 @@ static func build(world) -> StandardMaterial3D:
  world.mesh_instance(crystal, beacon, Vector3(0, .73, 0))
  world._label("ECHO VALLEY", Vector3(0, 2.3, 0), .037)
  for id in STATIONS:
-  _station(world, id, loam, stone, timber, beacon)
+  if id == "spelling_bee":
+   _bee_pavilion(world, timber)
+  else:
+   _station(world, id, loam, stone, timber, beacon)
  _crystal_garden(world, stone)
  world.echo_lookout = Lookout.new()
  world.add_child(world.echo_lookout)
@@ -164,6 +168,39 @@ static func _ground_material(world, mat: StandardMaterial3D, texture_path: Strin
   mat.uv1_world_triplanar = true
   mat.uv1_scale = Vector3.ONE * repeat_scale
   mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
+static func _bee_pavilion(world, timber: Material) -> void:
+ var pavilion := Node3D.new()
+ pavilion.name = "SpellingBeePavilion"
+ world.add_child(pavilion)
+ pavilion.position = STATIONS.spelling_bee.at
+ var deck: StandardMaterial3D = world.material("echo_bee_deck", Color("#a57b48"))
+ var roof: StandardMaterial3D = world.material("echo_bee_roof", Color("#c08a34"))
+ var lantern: StandardMaterial3D = world._light("echo_bee_lantern", Color("#f8ce7e"))
+ var platform := CylinderMesh.new()
+ platform.radial_segments = 6
+ platform.top_radius = 2.73
+ platform.bottom_radius = 2.79
+ platform.height = .07
+ world.mesh_instance(platform, deck, Vector3(0, .019, 0), Vector3.ONE, pavilion)
+ var canopy := CylinderMesh.new()
+ canopy.radial_segments = 6
+ canopy.bottom_radius = 2.92
+ canopy.top_radius = .48
+ canopy.height = .87
+ world.mesh_instance(canopy, roof, Vector3(0, 3.13, 0), Vector3.ONE, pavilion)
+ for index in 6:
+  var angle := TAU * float(index) / 6.0
+  var corner := Vector3(cos(angle), 0, sin(angle)) * 2.48
+  world._box(corner + Vector3.UP * 1.38, Vector3(.14, 2.72, .14), timber, 0, false, pavilion)
+ world._box(Vector3(0, 2.43, -2.48), Vector3(2.8, .37, .15), timber, 0, false, pavilion)
+ world._label("SPELLING BEE", Vector3(0, 3.88, -2.63), .025, pavilion)
+ world._box(Vector3(0, .40, 1.23), Vector3(.80, .74, .49), timber, 0, false, pavilion)
+ world._box(Vector3(0, .80, 1.23), Vector3(1.04, .095, .68), deck, 0, false, pavilion)
+ for side: float in [-1.0, 1.0]:
+  world._box(Vector3(side * 1.65, .36, .64), Vector3(.47, .14, 1.54), timber, 0, false, pavilion)
+  world._box(Vector3(side * 1.72, .86, -2.43), Vector3(.16, 1.69, .16), timber, 0, false, pavilion)
+  world._box(Vector3(side * 1.72, 1.71, -2.43), Vector3(.28, .28, .28), lantern, 0, false, pavilion)
 
 static func _station(world, id: String, path: Material, stone: Material, wood: Material, glow: Material) -> void:
  var station: Dictionary = STATIONS[id]

@@ -595,6 +595,14 @@ or press **X** to open the alphabet and use the **D-pad / A** to pick letters
 and check the spelling. Ask for a hint if you get stuck. The sound-by-sound
 spelling appears after a correct answer or when you choose **Show spelling**
 after a try.
+
+Visit the **Spelling Bee** pavilion south of the Echo Valley plaza and press
+**F5 / A**, or choose **Spelling Bee** from the outpost menu. Pick **Warm-up**,
+**Vowel patterns**, or **Longer words** for an eight-word round. Replay with
+**F6 / Y**, ask to hear the word in a sentence, then type and press **Enter**
+or use **X** to open the controller alphabet. The review shows each spelling
+after the round, and each word set saves a personal best for the active player.
+
 Open **Decode Trail** to sound out made-up words across the ten patterns.
 Read the word aloud, then press **L / Y** or choose **Hear and compare** to
 hear the reference and see its sounds. **Show letter groups** gives a hint

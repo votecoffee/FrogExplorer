@@ -13,6 +13,7 @@ const CourseView = preload("res://scripts/activities/echo_valley_course_view.gd"
 const Microphone = preload("res://scripts/activities/echo_valley_microphone.gd")
 const Pronunciation = preload("res://scripts/activities/echo_valley_pronunciation.gd")
 const DictationInput = preload("res://scripts/activities/echo_valley_dictation_input.gd")
+const Bee = preload("res://scripts/activities/echo_valley_spelling_bee.gd")
 const PracticeExport = preload("res://scripts/activities/echo_valley_export.gd")
 const MAX_SOUND_BOXES := 8
 const HISTORY_PAGE_SIZE := 5
@@ -24,7 +25,7 @@ const TITLES := {
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
  "story":"Story Trail", "speak":"Sound Practice", "sort":"Vowel Team Sort", "pairs":"Sound Pairs",
- "arcade":"Practice Arcade", "shop":"Reward Shop", "crystals":"Crystal Garden", "journal":"Progress",
+ "arcade":"Practice Arcade", "spelling_bee":"Spelling Bee", "shop":"Reward Shop", "crystals":"Crystal Garden", "journal":"Progress",
  "history":"Recent Practice", "export":"Export Progress", "goal":"Practice Goal"
 }
 const MINT := Color("#a8e1c0")
@@ -36,6 +37,7 @@ const STUDY_LABELS := {
 var curriculum := Curriculum.new()
 var journal := Journal.new()
 var course_view := CourseView.new()
+var spelling_bee := Bee.new()
 var microphone: Node
 var audio_reference: Voice
 var body: VBoxContainer
@@ -100,6 +102,7 @@ var story_lines: Array[Label] = []
 
 func _ready() -> void:
  course_view.panel = self
+ spelling_bee.panel = self
  set_anchors_and_offsets_preset(PRESET_FULL_RECT)
  theme = Theme.new()
  theme.default_font_size = 19
@@ -199,6 +202,7 @@ func open_station(station := "") -> void:
   "lesson": _learning_center()
   "speech": _speech()
   "arcade": _arcade()
+  "spelling_bee": spelling_bee.show_menu()
   "shop": _shop()
   "crystals": _crystal_garden()
   "lookout": _story_menu()
@@ -243,7 +247,7 @@ func _input(event: InputEvent) -> void:
   if mode in ["course_turn_review", "course_secondary_observations", "course_find_practice"] and (
    get_viewport().gui_get_focus_owner() is LineEdit):
    return
-  var replay_key := KEY_F6 if mode in ["dictation", "spelling_check"] else KEY_L
+  var replay_key := KEY_F6 if mode in ["dictation", "spelling_check", "bee_prompt"] else KEY_L
   if event.physical_keycode == replay_key:
    get_viewport().set_input_as_handled()
    _replay()
@@ -280,6 +284,10 @@ func _replay() -> void:
 func _back() -> void:
  if mode.is_empty():
   close()
+ elif mode == "bee_prompt":
+  spelling_bee.pause_round()
+ elif mode == "bee_results":
+  spelling_bee.show_menu()
  elif mode == "course" or mode.begins_with("course_"):
   course_view.back()
  elif mode in ["schedule", "plan"]:
@@ -384,7 +392,7 @@ func _now() -> int:
 func _hub() -> void:
  _begin_screen("")
  _label(body, "Choose a station", 28)
- for id in ["lesson", "arcade", "speech", "shop", "crystals", "journal"]:
+ for id in ["lesson", "arcade", "spelling_bee", "speech", "shop", "crystals", "journal"]:
   var button := _button(body, TITLES[id], open_station.bind(id) if id != "journal" else _progress_screen)
   if id == "lesson":
    button.grab_focus()
