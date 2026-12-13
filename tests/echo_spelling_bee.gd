@@ -74,6 +74,7 @@ func verify_followups() -> void:
  bank.finish_round(updates, now)
  check(bank.followups.is_empty(), "First successes never create follow-ups")
  bank.restore_review(["sunset"], Journal.Bee.SETS)
+ var original: Array = bank.review_round(Journal.Bee.SETS, bank.review)[0]
  bank.finish_round(updates, now)
  for i in Journal.REVIEW_DAYS.size():
   var due: int = now + Journal.REVIEW_DAYS[i] * 86400
@@ -81,6 +82,8 @@ func verify_followups() -> void:
   check(bank.review.is_empty() and bank.followups.sunset == {"step":i,"due":due} and bank.due_words(due - 1).is_empty(), "Early success leaves interval %d unchanged" % i)
   var pool := bank.review_round(Journal.Bee.SETS, bank.due_words(due))
   check(pool.size() == 1 and pool[0][0] == "sunset", "Recorded-only target becomes due at interval %d" % i)
+  var expected: String = bank.review_sentences.sunset if i % 2 == 0 else original[1]
+  check(pool[0][1] == expected and bank.review_sentences.sunset != original[1], "Alternate the recorded-only clue at interval %d" % i)
   updates[0].at = due - 1
   bank.finish_round(updates, due)
   check(bank.followups.sunset.due == due, "An early answer stays early across a pause")
@@ -92,6 +95,10 @@ func verify_followups() -> void:
   "sunset":{"step":1,"due":1}, "gone-word":{"step":0,"due":1}, "pan":{"step":0,"due":"1"},
   "rap":{"step":0,"due":-1}, "tad":{"step":5,"due":1}, "pip":{"step":0.5,"due":2}, "rib":4}
  bank.restore_review(["sunset"], Journal.Bee.SETS, pending)
+ var mixed := bank.review_round(Journal.Bee.SETS, bank.due_words(200))
+ check(mixed == [bank.prompts.sat, ["fan",bank.review_sentences.fan], ["mat",bank.review_sentences.mat]], "Mixed intervals choose a sentence independently for each word")
+ bank.review_sentences.erase("fan")
+ check(bank.review_round(Journal.Bee.SETS, bank.due_words(200))[1] == bank.prompts.fan, "Missing alternate falls back to the original")
  check(bank.followups.size() == 3 and bank.due_words(200) == ["sat","fan","mat"], "Ignore invalid or queued entries and sort by due time, then spelling")
  updates = [{"word":"mat","correct":true,"helped":true}, {"word":"sat","correct":false,"helped":false}]
  bank.finish_round(updates, 150)
@@ -112,6 +119,7 @@ func run() -> void:
  journal.load_from(path)
  var bank = journal.bee_bank
  check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 2313, "Complete skill library loads")
+ check(bank.review_sentences.size() == 2325, "Every spelling has an alternate context")
  verify_rounds(bank)
  verify_review_queue()
  verify_followups()
@@ -202,14 +210,19 @@ func run() -> void:
  click(panel, "Return to Spelling Bee")
  click(panel, "Review due words")
  check(bee.items.size() == 1 and bee.items[0][0] == delayed, "Due practice reopens only the delayed target")
+ var second: String = saved.bee_bank.review_sentences[delayed]
+ check(bee.items[0][1] == second and second != saved.bee_bank.prompts[delayed][1] and panel.body.find_children("*","Label",true,false).any(func(n: Label) -> bool:
+  return n.text == second.replace("{word}", "____")), "New context is displayed with the spelling hidden")
  await key(KEY_ESCAPE)
  check(find_button(panel, "Resume round") != null and find_button(panel, "Review due words") == null, "Paused follow-up keeps one way back")
  click(panel, "Resume round")
+ check(bee.items[0][1] == second, "Resuming keeps the same context")
  bee._answer(delayed)
  check(saved.bee_bank.followups[delayed].step == 1 and saved.bee_bank.recent == order and saved.spelling_bee_best == scores, "Delayed review advances without consuming rotation or bests")
  saved.bee_bank.followups[delayed].due = 1
  click(panel, "Return to Spelling Bee")
  click(panel, "Review due words")
+ check(bee.items[0] == saved.bee_bank.prompts[delayed], "Next visit uses the unchanged library sentence")
  click(panel, "Skip word")
  check(saved.bee_bank.review == [delayed] and saved.bee_bank.followups.is_empty(), "A skipped follow-up returns to the retry queue")
  click(panel, "Review my words")
@@ -228,6 +241,25 @@ func run() -> void:
  var reopened := Journal.new()
  reopened.load_from(path)
  check(reopened.bee_bank.review == [target] and not FileAccess.get_file_as_string(path).contains('"zz"'), "Save the target without storing the typed error")
+ click(panel, "Review my words")
+ bee._answer(target)
+ saved.bee_bank.followups[target].due = 1
+ saved.bee_bank.followups[partner] = {"step":0,"due":1}
+ click(panel, "Return to Spelling Bee")
+ click(panel, "Review due words")
+ bee._answer("zz")
+ bee._answer("zz")
+ var corrected: String = saved.bee_bank.review_sentences[target].replace("{word}", target)
+ var other: String = saved.bee_bank.review_sentences[partner].replace("{word}", partner)
+ check(panel.body.find_children("*","Label",true,false).any(func(n: Label) -> bool:
+  return n.text.contains(corrected) and n.text.contains(other)), "Two missed partners share one correction with both presented sentences")
+ saved.bee_bank.followups.sunset = {"step":0,"due":1}
+ panel.open_station("spelling_bee")
+ click(panel, "Review due words")
+ click(panel, "Skip word")
+ var unpaired: String = saved.bee_bank.review_sentences.sunset.replace("{word}", "sunset")
+ check(panel.body.find_children("*","Label",true,false).any(func(n: Label) -> bool:
+  return n.text == unpaired), "An unpaired follow-up shows the correct spelling in its own context")
  check(saved.spelling_check_results.is_empty() and saved.course.observations.is_empty() and saved.fireflies == 0, "No assessment score or rewards")
  panel.journal = Journal.new()
  panel.open_station("spelling_bee")

@@ -25,6 +25,28 @@ class SpellingBeeTests(unittest.TestCase):
         self.assertEqual(self.report["recorded"], 36)
         self.assertEqual(self.report["combined"], 2325)
         self.assertEqual(self.report["pairs"], 296)
+        self.assertEqual(self.report["review_sentences"], self.report["combined"])
+
+    def test_review_contexts_include_quick_only_words_and_distinguish_meanings(self):
+        contexts = self.bank["review_sentences"]
+        self.assertTrue(set(dict(bee.quick_rows())) <= contexts.keys())
+        for word, cue in [("sunset", "purple"), ("pilot's", "single"), ("pilots'", "two"),
+                          ("their", "lunch"), ("they're", "asleep"), ("discrete", "stages")]:
+            self.assertIn(cue, contexts[word])
+        for error, change in [
+            ("exactly one", lambda items: items.pop("sunset")),
+            ("exactly one", lambda items: items.update(unknownword="Test {word}.")),
+            ("Missing review", lambda items: items.update(mat=None)),
+            ("Repeated review", lambda items: items.update(mat=items["sat"])),
+            ("Repeated review", lambda items: items.update(mat=dict(bee.quick_rows())["sunset"])),
+            ("Answer in clue", lambda items: items.update(mat="My mat is a {word}.")),
+            ("Invalid blank", lambda items: items.update(mat="We need a floor covering.")),
+            ("Reserved comparison", lambda items: items.update(mat="We met at daybreak on the {word}.")),
+        ]:
+            sample = copy.deepcopy(self.bank)
+            change(sample["review_sentences"])
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                bee.validate(sample)
 
     def test_contrast_pairs_belong_to_their_skill(self):
         comparisons = {tuple(pair) for level in self.bank["levels"] for skill in level["skills"]
@@ -101,7 +123,9 @@ class SpellingBeeTests(unittest.TestCase):
             html = page.read_text(encoding="utf-8")
             value = json.JSONDecoder().raw_decode(html.split("const levels=", 1)[1])[0]
             self.assertEqual(value, self.bank["levels"])
-            for term in ("fetch(", "localStorage", "<script src", "/*BANK*/null"):
+            contexts = json.JSONDecoder().raw_decode(html.split("const alternatives=", 1)[1])[0]
+            self.assertEqual(contexts, self.bank["review_sentences"])
+            for term in ("fetch(", "localStorage", "<script src", "/*BANK*/null", "/*REVIEW*/null"):
                 self.assertNotIn(term, html)
             with self.assertRaisesRegex(ValueError, "separate HTML"):
                 bee.build_html(self.bank, bee.TEMPLATE)

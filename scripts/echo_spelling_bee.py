@@ -131,18 +131,30 @@ def validate(bank):
                 "Missing recording for " + word)
         recorded.add(word)
     require(len(recorded) == 36, "Recheck recorded quick sets")
+    alternatives = bank.get("review_sentences")
+    require(isinstance(alternatives, dict) and set(alternatives) == targets | recorded,
+            "Need exactly one review sentence for every library and quick spelling")
+    prompts.update(sentence for _, sentence in quick_rows())
+    for word, sentence in alternatives.items():
+        require(isinstance(sentence, str), "Missing review sentence for " + word)
+        check_row(word, sentence, "spaced review")
+        require(sentence not in prompts, "Repeated review clue for " + word)
+        prompts.add(sentence)
     return {"levels": levels, "skills": skills, "library": len(targets), "recorded": len(recorded),
             "combined": len(targets | recorded), "lessons": len(links), "protected": len(blocked),
-            "pairs": pairs}
+            "pairs": pairs, "review_sentences": len(alternatives)}
 
 
 def build_html(bank, destination):
     validate(bank)
     html = TEMPLATE.read_text(encoding="utf-8")
     require(destination.suffix.lower() == ".html" and destination.resolve() != TEMPLATE.resolve()
-            and html.count("/*BANK*/null") == 1, "Choose a separate HTML destination")
+            and html.count("/*BANK*/null") == 1 and html.count("/*REVIEW*/null") == 1,
+            "Choose a separate HTML destination")
     data = json.dumps(bank["levels"], ensure_ascii=False).replace("<", "\\u003c")
-    destination.write_bytes(html.replace("/*BANK*/null", data).encode("utf-8"))
+    review = json.dumps(bank["review_sentences"], ensure_ascii=False).replace("<", "\\u003c")
+    page = html.replace("/*BANK*/null", data).replace("/*REVIEW*/null", review)
+    destination.write_bytes(page.encode("utf-8"))
 
 
 if __name__ == "__main__":

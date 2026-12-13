@@ -7,6 +7,7 @@ var levels: Dictionary = {}
 var skills: Dictionary = {}
 var by_word: Dictionary = {}
 var prompts: Dictionary = {}
+var review_sentences: Dictionary = {}
 var partners: Dictionary = {}
 var recent: Array[String] = []
 var review: Array[String] = []
@@ -63,6 +64,8 @@ func load_bank() -> bool:
  skills = topics
  by_word = words
  prompts = rows
+ if data.get("review_sentences") is Dictionary:
+  review_sentences = data.review_sentences
  partners = pairs
  return not levels.is_empty()
 
@@ -145,6 +148,13 @@ func review_round(quick: Dictionary, words: Array[String]) -> Array:
  load_bank()
  var pool := []
  for word: String in words.slice(0, ROUND_SIZE):
+  # Keep retries familiar, then alternate the two contexts on scheduled visits.
+  # Never edit a shared prompt. A missing bank still permits recorded practice.
+  if followups.has(word) and int(followups[word].step) % 2 == 0:
+   var alternate: Variant = review_sentences.get(word)
+   if alternate is String and alternate.count("{word}") == 1:
+    pool.append([word, alternate])
+    continue
   if prompts.has(word):
    pool.append(prompts[word])
   else:

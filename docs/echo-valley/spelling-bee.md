@@ -4,7 +4,7 @@ Open the pavilion south of the plaza or select **Spelling Bee** in the outpost. 
 
 ## Choose a starting point
 
-The skill library contains **2,313 distinct spellings**. All 128 skills have 18 to 21 words, a sentence for each word and a teaching note. The age bands are suggestions for practice. Use a learner’s actual spelling samples to choose the starting point. For preschoolers, say the word, tap its sounds and help choose the letters. Stop after a word or two if useful.
+The skill library contains **2,313 distinct spellings**. All 128 skills have 18 to 21 words, two sentences for each word and a teaching note. The age bands are suggestions for practice. Use a learner’s actual spelling samples to choose the starting point. For preschoolers, say the word, tap its sounds and help choose the letters. Stop after a word or two if useful.
 
 | Level | Suggested use | Words | Examples of what to practice |
 | --- | --- | ---: | --- |
@@ -37,6 +37,19 @@ Both review modes keep regular rotation and personal bests unchanged. Only compl
 
 For 296 pairs, the results show both spellings in context after a miss, skip or hinted response. For example, compare *device* in “A compass is a useful device” with *devise* in “We must devise a better plan.” Ask which names an object and which describes an action. Then try the missed word again. **Practice** on a mixed results screen offers more words with that skill.
 
+### Change the sentence
+
+Each of the 2,325 distinct game spellings has two review contexts. The first retry uses sentence A. After a successful retry, **Review due words** alternates the context at each step. The interval runs from the previous successful round. The five waits add up to 55 days if the learner returns on every due date.
+
+| Word | A · retry, then after 3 and 14 days | B · after 1, 7 and 30 days |
+| --- | --- | --- |
+| pilot’s | One pilot’s map was missing. | A single pilot’s helmet was found. |
+| pilots’ | Both pilots’ maps were missing. | The two pilots’ schedules differ. |
+| discreet | Use a discreet signal to avoid drawing attention. | The reporter made a discreet inquiry. |
+| discrete | The graph shows three discrete groups of data. | The process has four discrete stages. |
+
+Read the word aloud, give the sentence, then say the word again. For the first two rows, ask who owns the item after the learner has answered. For the last two, ask which sentence describes separate parts. Try a new example in the learner’s own writing.
+
 ### Use a miss to plan the next round
 
 - A reader who spells *bridge* with just **ge** can try **Blends and spelling choices → Final ge or dge**. Say the short vowel. Compare *bridge* and *badge* with *orange*. Revisit the pattern in a new sentence.
@@ -56,9 +69,13 @@ For 296 pairs, the results show both spellings in context after a miss, skip or 
 
 ## Run a bee away from the game
 
+**Use second sentences** switches between A and B for the current words, including comparison sentences in the notes. The switch keeps the word order and checked responses. **Review plan** prints both contexts for each selected word. The letters in the date boxes show which sentence to use. The offline sheet covers the 2,313 library words. All 36 quick words remain available in the game.
+
 Build the offline caller’s sheet with the command below. Open the generated HTML in a browser. Keep the answers facing the caller. Say the word, read the full sentence and repeat the word. Ask the learner to spell it aloud or on paper. Expand the note after the attempt. **Show full list** and **Print this sheet** can produce a whole skill or level. **Next eight words** advances the caller’s own rotation. The caller and game draw independently. Check **Review** beside a word and open **Review words** below the list. Before removing words, choose **Review plan** and **Print review plan**. The caller gets every selected word and sentence with boxes to record dates through the last follow-up. **Back to words** preserves the current answers. The paper plan is independent of the player save. Mark **Spelled alone** for each unaided response and choose **Finish review** to remove those words. **Back without saving** cancels the review attempt. Reloading or choosing **New learner** clears the caller’s history and list.
 
 ## Development and review
+
+The bank’s `review_sentences` map uses the exact lower-case spelling as its key. Sentence A comes from the library when a word belongs to both sets, or the recorded set for a quick-only word. Zero-based steps 0, 2 and 4 use sentence B. Steps 1 and 3 use A. Resolve each row separately when assembling a due round. Use the selected sentence for the blank, read-aloud and correction. A missing alternate falls back to A in the game. The validator rejects missing, extra or repeated alternate sentences, visible answers and reserved comparison roots. No save migration is required.
 
 - The [skill library](../../game/data/echo_course/spelling_bee.json) links skills to 124 word lessons. F077 and its three comparison families remain reserved. The [validator](../../scripts/echo_spelling_bee.py) checks library targets and recorded targets against the shared reserve, including the separate Word Study Check. The sentences may contain other assessment words as ordinary context. Prior exposure, including older versions and related forms, still matters. Recheck new assessment forms before release.
 - The [bank](../../game/scripts/activities/echo_valley_bee_bank.gd) draws unseen words first and then the oldest shown. Focused and mixed draws share that order. The [pavilion](../../game/scripts/activities/echo_valley_spelling_bee.gd) records a library word when it appears. Choosing a menu consumes no words. The [journal](../../game/scripts/activities/echo_valley_progress.gd) stores the order in `spelling_bee_recent`, the retry list in `spelling_bee_review`, follow-ups in `spelling_bee_followups` and personal bests by stable ID in `spelling_bee_best`. The three recorded sets keep their own quick shuffle. Quick targets that also appear in the library use the library sentence during review. Printed prompts, comparisons and results use the existing exposure tracking. Scores never award mastery, placement or fireflies.

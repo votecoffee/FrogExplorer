@@ -75,6 +75,7 @@ Echo Valley</div><span id="stats"></span></div></header>
 </div>
 <section class="sheet">
 <div class="row"><h2 id="title"></h2><span id="count" class="tag" aria-live="polite"></span></div>
+<label class="flag" style="padding:10px 22px;border-bottom:1px solid #e1e8df"><input type="checkbox" id="second">Use second sentences</label>
 <ol id="words"></ol>
 </section>
 <div class="actions">
@@ -89,7 +90,7 @@ Echo Valley</div><span id="stats"></span></div></header>
 <div class="actions"><button id="back">Back to words</button><button class="primary" id="printPlan">Print review plan</button></div>
 <div class="sheet">
 <div class="row"><h2>Spaced review · caller’s copy</h2><span id="planCount" class="tag"></span></div>
-<article><p>Keep this sheet facing you. Say the word, read the sentence and repeat the word. Record the date of the first unaided spelling. Wait the number of days in the next box after each success. If the learner misses, skips or needs letters, practice the word and start its dates again.</p></article>
+<article><p>Keep this sheet facing you. Say the word, read sentence A and repeat the word. Record the date of the first unaided spelling. Use sentence B next time and alternate as shown. Wait the number of days in the next box after each success. If the learner misses, skips or needs letters, practice the word and start its dates again.</p></article>
 <div id="entries"></div>
 </div>
 </section>
@@ -97,6 +98,7 @@ Echo Valley</div><span id="stats"></span></div></header>
 <script>
 "use strict";
 const levels=/*BANK*/null;
+const alternatives=/*REVIEW*/null;
 const el=id=>document.getElementById(id);
 const level=el("level"),skill=el("skill"),words=el("words");
 const groups=levels.flatMap(l=>l.skills);
@@ -135,9 +137,10 @@ el("planButton").onclick=()=>{
  entries.replaceChildren();
  for(const {word,clue} of review.values()){
   const item=document.createElement("article"),line=document.createElement("p"),dates=document.createElement("div");
-  line.append(node("strong",word)," · ",clue.replace("{word}",word));
+  line.append(node("strong",word),node("br",""),"A · "+clue.replace("{word}",word),
+   node("br",""),"B · "+alternatives[word].replace("{word}",word));
   dates.className="dates";
-  for(const label of ["First try","+1 day","+3 days","+7 days","+14 days","+30 days"])dates.append(node("span",label));
+  for(const label of ["A · First","B · +1 day","A · +3 days","B · +7 days","A · +14 days","B · +30 days"])dates.append(node("span",label));
   item.append(line,dates);entries.append(item);
  }
  el("planCount").textContent=review.size+(review.size===1?" word":" words");
@@ -147,6 +150,13 @@ el("back").onclick=()=>{
  el("plan").hidden=true;el("round").hidden=false;el("entries").replaceChildren();el("planButton").focus();
 };
 el("printPlan").onclick=()=>window.print();
+function sentenceFor(word,clue){return el("second").checked?alternatives[word]:clue}
+el("second").onchange=()=>{
+ // Changing context must not count a round or discard unfinished review marks.
+ const checked=new Set(Array.from(words.querySelectorAll("input:checked"),box=>box.value));
+ render();
+ if(reviewing)for(const box of words.querySelectorAll("input"))box.checked=checked.has(box.value);
+};
 function render(){
  const rows=reviewing?Array.from(review.values()).slice(0,8):
   full?selected().flatMap(s=>s.items.map(([word,clue])=>({word,clue,s}))):sheet;
@@ -162,12 +172,12 @@ function render(){
  words.replaceChildren();
  for(const {word,clue,s} of rows){
   const row=document.createElement("li"),text=document.createElement("div"),detail=document.createElement("details");
-  const [before,after]=clue.split("{word}");
+  const [before,after]=sentenceFor(word,clue).split("{word}");
   text.append(before,node("mark",word),after);
   detail.append(node("summary",s.title),node("p",s.tip));
   if(partners.has(word)){
    const [other,sentence]=partners.get(word);
-   detail.append(node("p","Compare "+other+" · "+sentence.replace("{word}",other)));
+   detail.append(node("p","Compare "+other+" · "+sentenceFor(other,sentence).replace("{word}",other)));
   }
   const flag=node("label",""),box=document.createElement("input");
   flag.className="flag";box.type="checkbox";box.value=word;
@@ -200,7 +210,7 @@ el("next").onclick=()=>{
 el("review").onclick=()=>{reviewing=!reviewing;render();el("title").scrollIntoView({block:"nearest"})};
 el("all").onclick=()=>{full=!full;render()};
 el("print").onclick=()=>window.print();
-el("reset").onclick=()=>{recent.clear();review.clear();serial=0;start()};
+el("reset").onclick=()=>{recent.clear();review.clear();serial=0;el("second").checked=false;start()};
 populate();
 </script>
 </body>

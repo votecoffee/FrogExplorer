@@ -186,7 +186,7 @@ func _show_word() -> void:
  if set_id == REVIEW:
   panel._label(panel.body, "Spell it without a letter hint to try it again in a day. Finish the round to save changes.")
  elif set_id == FOLLOWUP:
-  panel._label(panel.body, "Try it again from memory. Misses, skips and letter hints return to Review my words.")
+  panel._label(panel.body, "Listen for the same word in a different sentence. Misses, skips and letter hints return to Review my words.")
  var row: HBoxContainer = panel._row(panel.body)
  var item: Array = items[answers.size()]
  panel.listen = panel._button(row, "Hear word  ·  F6 / Y", _hear_word.bind(item[0]))
@@ -270,6 +270,9 @@ func _finish() -> void:
  var practice := {}
  var missed := {}
  var compared := {}
+ var presented := {}
+ for item: Array in items:
+  presented[item[0]] = item
  for answer: Dictionary in answers:
   reviewed_words.append(answer.word)
   if _in_review() and _bank().by_word.has(answer.word):
@@ -289,10 +292,15 @@ func _finish() -> void:
    compared[partner] = true
    var contrast := PackedStringArray()
    for word: String in [answer.word, partner]:
-    var sentence: String = _bank().prompts[word][1].replace("{word}", word)
+    var prompt: Array = presented.get(word, _bank().prompts[word])
+    var sentence: String = prompt[1].replace("{word}", word)
     contrast.append(word + " · " + sentence)
     reviewed_words.append(sentence)
    panel._label(panel.body, "\n".join(contrast), 18, panel.GOLD)
+  elif set_id == FOLLOWUP and not _bank().partners.has(answer.word):
+   var correction: String = presented[answer.word][1].replace("{word}", answer.word)
+   reviewed_words.append(correction)
+   panel._label(panel.body, correction, 18, panel.GOLD)
   if _bank().by_word.has(answer.word):
    var skill: Dictionary = _bank().by_word[answer.word]
    if not missed.has(skill.id):
