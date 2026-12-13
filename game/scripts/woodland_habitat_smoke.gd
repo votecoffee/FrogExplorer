@@ -219,6 +219,7 @@ func _woodland() -> void:
  _shore_flowers(map)
  _wetland_seed_heads(map)
  _woodland_understory_forms(map)
+ _milkweed_nectar_surfaces(map)
  _tree_surfaces(map)
  _peeling_bark(map)
  _close_tree_shoots(map)
@@ -316,6 +317,25 @@ func _woodland_understory_forms(map: WoodlandWorld) -> void:
   if uv.y<=-10.0:
    marked += 1
  _check(marked>=110,"The jewelweed's lower lip carries pigmentation on the petal surface")
+
+func _milkweed_nectar_surfaces(map: WoodlandWorld) -> void:
+ var on_crowns := true
+ var checked := 0
+ for species: StringName in [Plants.COMMON_MILKWEED,Plants.BUTTERFLY_WEED]:
+  for variant in 3:
+   var label := String(species) if variant==0 else "%s_%d" % [species,variant+1]
+   var flowers := map.vegetation.get_node_or_null(label) as MultiMeshInstance3D
+   if flowers==null or not flowers.multimesh.mesh.has_meta("nectar"):
+    continue
+   checked += 1
+   var mesh := flowers.multimesh.mesh
+   var nectar: PackedVector3Array = mesh.get_meta("nectar")
+   var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+   on_crowns = on_crowns and not nectar.is_empty()
+   for landing in nectar:
+    on_crowns = on_crowns and points.has(landing)
+ _check(checked==6 and on_crowns,
+  "All six milkweed forms furnish pollinator landing points on the modeled flower crowns")
 
 func _peeling_bark(map: WoodlandWorld) -> void:
  var species_with_relief := {}

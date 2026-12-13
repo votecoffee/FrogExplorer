@@ -43,6 +43,15 @@
   [Wild ginger](https://plants.ces.ncsu.edu/plants/asarum-canadense/common-name/common-wild-ginger/) ·
   [Spotted jewelweed](https://hort.extension.wisc.edu/articles/jewelweed-impatiens-capensis/) ·
   [Sensitive fern](https://www.paenflowered.org/apgii/polypodiales/onocleaceae/onoclea/onoclea-sensibilis)
+- In the meadow, common milkweed has rounded pink clusters and warty pods
+  that split to expose silky seeds. Butterfly weed has flatter orange
+  clusters and slender pods. Little bluestem carries short racemes with bent
+  awns and turns copper as seed ripens. New England aster has two rows of
+  narrow purple rays and disk florets that deepen from gold to reddish brown.
+  [Common milkweed](https://www.uwgb.edu/biodiversity-old/herbarium/Vascular_plants/Misc_species/ascsyr02.htm) ·
+  [Butterfly weed](https://hort.extension.wisc.edu/articles/butterflyweed-asclepias-tuberosa/) ·
+  [Little bluestem](https://www.nrcs.usda.gov/plantmaterials/mopmcpgscscnomo.pdf#page=1) ·
+  [New England aster](https://www.paenflowered.org/apgii/asterales/asteraceae/symphyotrichum/symphyotrichum-novae-angliae)
 - Moss cushions follow the soil around roots and fallen logs. Bark flakes,
   branches, acorns, and pine cones sit among the leaf litter. Creek debris
   gathers in short strips above the water at bends.
