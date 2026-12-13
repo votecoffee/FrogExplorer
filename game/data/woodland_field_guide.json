@@ -3240,6 +3240,63 @@
         }
       ]
     },
+    "Ring-billed gull": {
+      "scientific_name": "Larus delawarensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "ring-billed-gull-head.jpg",
+          "credit": "Chris Woodrich (Crisco 1492)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Portrait_of_ring-billed_gull_%28Larus_delawarensis%29%2C_Windsor%2C_Ontario%2C_2014-12-07.jpg",
+          "text": "An adult in winter plumage shows the pale eye and black band around the yellow bill. Fine brown streaks mark the head.",
+          "detail": "adult bill and eye"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Freshwater beaches, shores and islands of the Great Lakes, as well as rivers, coastal waters and open ground inland. In Woodland, look for gulls on the exposed sand of Barrier Beach and over the shallows on its Lake Ontario side."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults have a pale gray back, white body, yellow legs and a yellow bill with a black ring near the tip. Look for black wingtips with small white spots in flight. Young birds have browner, mottled plumage and less yellow on the bill and legs."
+        },
+        {
+          "type": "text",
+          "title": "Watch it feed",
+          "text": "Ring-billed gulls often search the waterline on foot. Watch them pause to inspect the strand, then lift off and circle low over the water."
+        },
+        {
+          "type": "photo",
+          "file": "ring-billed-gull-flight.jpg",
+          "credit": "Ianaré Sévi",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Larus_delawarensis_flight_2.jpg",
+          "text": "A gull glides just above the water with long wings and dark outer flight feathers.",
+          "detail": "flight"
+        },
+        {
+          "type": "photo",
+          "file": "ring-billed-gull-standing.jpg",
+          "credit": "Vlad Litvinov",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ring-billed_gull_%28Larus_delawarensis%29_%2850031024286%29.jpg",
+          "text": "An immature gull at the Toronto waterfront has mottled brown plumage and a mostly dark bill.",
+          "detail": "immature plumage"
+        },
+        {
+          "type": "link",
+          "title": "Ring-billed gull identification · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Ring-billed_Gull/id/"
+        },
+        {
+          "type": "link",
+          "title": "Lake Ontario sightings · Rochester Birding Association",
+          "url": "https://rochesterbirding.org/wp-content/uploads/2022/July%202022%20Sightings%20and%20Table.pdf#page=5"
+        }
+      ]
+    },
     "Scouring rush": {
       "scientific_name": "Equisetum hyemale",
       "content": [

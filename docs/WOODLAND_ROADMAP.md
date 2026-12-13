@@ -147,8 +147,10 @@
 - [x] Give a mallard pair shallow feeding sites in Barrier Bay and add a
   common loon that dives in open Lake Ontario water. Include an illustrated
   loon Field Guide entry.
-- [ ] Place ring-billed gulls along the waterline, double-crested cormorants
-  on rocky perches, and common terns over nearshore water. Give northern
+- [x] Add ring-billed gulls that forage on foot on Barrier Beach and make
+  low flights over Lake Ontario. Include an illustrated Field Guide entry.
+- [ ] Place double-crested cormorants on rocky perches and common terns over
+  nearshore water. Give northern
   harriers room to hunt over the marsh and open
   backshore. Reserve quiet, sparsely vegetated beach for occasional piping
   plovers. [Braddock Bay birds](https://dec.ny.gov/places/braddock-bay-wildlife-management-area)

@@ -27,9 +27,9 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | `woodland_creek` | Water striders in sheltered runs, American water-willow in shallows, and scouring rush, sedges, sensitive fern and red-osier dogwood along the banks. | Put ebony jewelwings on vegetation over shaded runs. Check depth and route continuity before adding creek chubs to a pool. |
 | `woodland_lakeshore` | Floating leaves in sheltered coves, yellow perch in open water, and water striders and belted kingfishers along the edge. | Keep open feeding lanes and extend submerged plant cover where the inlet gives way to still water. Place mudpuppies under rock or submerged wood if added. |
 | `adirondack_ridge` | A northwest switchback trail climbs to a bare bedrock overlook. Paper birch, hemlock and sugar maple intermingle with balsam fir below, with shorter firs near the exposed crest and lowbush blueberry in openings. | Add red spruce to the upper forest and choose wildlife for the cool slopes and rocky openings. [NYSDEC Adirondack forest communities](https://extapps.dec.ny.gov/docs/lands_forests_pdf/saranaclakesump.pdf#page=30) |
-| `ontario_barrier_beach` | The eastbound trail leads to a low sand ridge with American beachgrass and cobbles above the swash. | Add eastern cottonwood behind the dunes and habitat for sand insects and shorebirds. |
+| `ontario_barrier_beach` | The eastbound trail leads to a low sand ridge with American beachgrass and cobbles above the swash. Ring-billed gulls walk and peck along the exposed sand. | Add eastern cottonwood behind the dunes and habitat for sand insects and other shorebirds. |
 | `ontario_barrier_bay` | A narrow channel connects a Sodus Bay-inspired basin to Lake Ontario. A mallard pair dabbles on shallow shelves near giant bur-reed, tussock sedge and common waterweed. | Add fish and other wetland wildlife around the sheltered beds. [NYSDEC Crescent Beach description](https://dec.ny.gov/news/environmental-notice-bulletin/2023-06-14/completed-application/crescent-beach-0) |
-| `lake_ontario_shore` | The exposed east edge connects the bay and Woodland Lake to continuous open water. A common loon swims and makes feeding dives offshore. | Add gulls and terns along the exposed nearshore. [Lake Ontario migration counts](https://nybirds.org/Publications/Monograph-HamlinBeachLakewatch2001.pdf#page=23) |
+| `lake_ontario_shore` | The exposed east edge connects the bay and Woodland Lake to continuous open water. A common loon dives offshore while ring-billed gulls make short flights over the beach shallows. | Add terns along the exposed nearshore. [Lake Ontario migration counts](https://nybirds.org/Publications/Monograph-HamlinBeachLakewatch2001.pdf#page=23) |
 | `hardwood_forest` | Sugar maple, eastern hemlock, American beech, Christmas fern, eastern chipmunks and downy woodpeckers. | Place a fish-free seasonal pool in a shaded hollow, with a spring breeding route for spotted salamanders through adjacent forest cover. Pair toothwort with West Virginia white butterflies in mature woods. |
 
 ### Planned areas
@@ -87,3 +87,5 @@ checks sample walkable terrain along both signed trails, water depth on both
 routes to Lake Ontario, and guide specimens within each habitat.
 Waterfowl checks verify that mallards reach the bay shoals and that the loon
 dives and resurfaces while staying over its offshore route.
+Gull checks follow the entire walk, peck, flight and landing cycle on the
+exposed side of Barrier Beach.
