@@ -33,6 +33,7 @@ var placement := -1
 var placement_results: Dictionary = {}
 var sound_count_results: Array[Dictionary] = []
 var spelling_check_results: Array[Dictionary] = []
+var slower_voice := false
 var spelling_bee_best: Dictionary = {}
 var spelling_bee_level := ""
 var spelling_bee_round: Dictionary = {}
@@ -53,6 +54,7 @@ func load_from(save_path: String) -> void:
  path = save_path
  word_check.restore(null)
  course.restore(null)
+ slower_voice = false
  spelling_bee_best.clear()
  spelling_bee_level = ""
  spelling_bee_round.clear()
@@ -67,6 +69,9 @@ func load_from(save_path: String) -> void:
   return
  word_check.restore(data.get("word_check"))
  course.restore(data.get("course_v1"))
+ var saved_speed: Variant = data.get("slower_voice")
+ if saved_speed is bool:
+  slower_voice = saved_speed
  lookout_celebrated = data.get("lookout_celebrated", false) == true
  fireflies = maxi(0, int(data.get("fireflies", 0)))
  placement = int(data.get("placement", -1))
@@ -143,6 +148,7 @@ func save() -> Error:
   "beacon":beacon, "placement":placement, "placement_results":placement_results,
   "sound_count_results":sound_count_results,
   "spelling_check_results":spelling_check_results,
+  "slower_voice":slower_voice,
   "spelling_bee_best":spelling_bee_best,
   "spelling_bee_level":spelling_bee_level,
   "spelling_bee_round":spelling_bee_round,

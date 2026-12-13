@@ -251,6 +251,7 @@ func _start_world_practice(kind: String, index: int) -> void:
  current.overhead_view_offset = activity.VIEW_OFFSET
  game.camera_rig.view_mode = 0
  game.camera_rig.initialized = false
+ activity.voice.slower = echo.journal.slower_voice
  if kind == "story":
   activity.begin(game.pilot, questions, topic)
  else:

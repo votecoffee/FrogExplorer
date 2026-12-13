@@ -4153,6 +4153,50 @@ func check_spelling_bee(panel: Control, save_path: String) -> void:
  panel.close()
  panel.journal = saved
 
+func check_voice_speed(panel: Control, save_path: String) -> void:
+ var saved: RefCounted = panel.journal
+ var fixture := save_path + ".voice"
+ var journal := Journal.new()
+ journal.load_from(fixture)
+ panel.journal = journal
+ panel.open_station("spelling_bee")
+ check(panel.voice_speed_button.text == "Voice · Standard", "The default voice speed is standard")
+ click(panel, "Choose a level or skill")
+ click(panel, "Vowel patterns")
+ var prompt: Array = panel.spelling_bee.items[0]
+ var entry: LineEdit = panel.dictation_input.entry
+ entry.text = "tr"
+ panel.voice_speed_button.grab_focus()
+ await pad(JOY_BUTTON_A)
+ check(journal.slower_voice and panel.voice_speed_button.text == "Voice · Slower" and entry.text == "tr" and
+  panel.spelling_bee.items[0] == prompt and panel.spelling_bee.answers.is_empty(),
+  "Controller toggles voice speed without restarting the spelling prompt")
+ await key(KEY_F6)
+ check(panel.audio_reference.slower and panel.audio_reference.stream != null and panel.audio_reference.pitch_scale == 1.0,
+  "Panel sends the selected speed to the voice and preserves the recorded fallback pitch")
+ var reloaded := Journal.new()
+ reloaded.load_from(fixture)
+ check(reloaded.slower_voice and reloaded.spelling_bee_best.is_empty() and reloaded.bee_bank.review.is_empty(),
+  "The journal reloads the speech preference independently of spelling scores and review")
+ panel.journal = Journal.new()
+ panel.open_station("spelling_bee")
+ check(panel.voice_speed_button.text == "Voice · Standard", "Another player starts at standard speed")
+ panel.journal = reloaded
+ for kind: String in ["crossing", "forge", "story"]:
+  game.activities._start_world_practice(kind, 0)
+  var activity: Variant = game.activities.world_practice
+  check(activity != null and activity.voice.slower, "The outdoor %s activity uses the player's speech preference" % kind)
+  game.activities._stop_world_practice()
+ panel.open_station("spelling_bee")
+ check(panel.voice_speed_button.text == "Voice · Slower", "Returning to the original player restores the setting")
+ panel.voice_speed_button.grab_focus()
+ await key(KEY_ENTER)
+ reloaded.load_from(fixture)
+ check(not reloaded.slower_voice and panel.voice_speed_button.text == "Voice · Standard",
+  "Keyboard can switch back to standard and save the choice")
+ panel.close()
+ panel.journal = saved
+
 func run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args() or not OS.has_environment("ECHO_VALLEY_TEST_SAVE"):
   push_error("Use --test-session and set ECHO_VALLEY_TEST_SAVE to a disposable file.")
@@ -4377,6 +4421,7 @@ func run() -> void:
   await check_automatic_arcade(panel)
   await check_automatic_doors(panel)
   await check_spelling_bee(panel, path)
+  await check_voice_speed(panel, path)
  else:
   check(false, "Can return to Echo Valley after reloading the save")
  print("ECHO_VALLEY_SMOKE " + JSON.stringify({"checks":checks, "failures":failures}))

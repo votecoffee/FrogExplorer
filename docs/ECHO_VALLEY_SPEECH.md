@@ -16,6 +16,8 @@ Analysis runs on the CPU after setup. The time beside each result includes any m
 
 Echo Valley speaks authored words and passages through Godot's system text-to-speech engine. It prefers a U.S. English voice when available. Windows supplies local voices. On Linux, install and configure your distribution's speech system with an English voice to enable live playback. The game uses bundled Piper-generated audio when there is no English system voice, and for the authored sounds of made-up words. [Godot text-to-speech setup](https://docs.godotengine.org/en/4.7/tutorials/audio/text_to_speech.html)
 
+Choose **Voice · Standard** at the top of the Echo Valley panel to switch to **Voice · Slower**. The next spoken word or sentence uses the slower pace, including outdoor activities. Select it again to return to the standard pace. Each player slot remembers its choice. Bundled audio plays at its recorded pace.
+
 ## Optional model setup
 
 Use a separate Python environment. Set up the model on a computer with internet access, then point FrogExplorer at the resulting Python executable and model folder. The Windows reference setup uses Python 3.13.

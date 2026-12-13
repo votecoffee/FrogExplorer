@@ -2,6 +2,10 @@ extends AudioStreamPlayer
 ## Speaks model text through the system voice and owns its playback lifetime.
 
 const Curriculum = preload("res://scripts/activities/echo_valley_lessons.gd")
+const STANDARD_RATE := 0.88
+const SLOW_RATE := 0.68
+
+var slower := false
 
 static var _owner: WeakRef
 static var _next_utterance := 0
@@ -32,7 +36,8 @@ func speak(text: String, fallback_word: String, exact_pronunciation := false) ->
  DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_CANCELED, _recover_speech)
  set_process(true)
  var volume := clampi(roundi(100.0 * db_to_linear(volume_db + AudioServer.get_bus_volume_db(0))), 0, 100)
- DisplayServer.tts_speak(text, voice, volume, 1.0, 0.88, _utterance, true)
+ var rate := SLOW_RATE if slower else STANDARD_RATE
+ DisplayServer.tts_speak(text, voice, volume, 1.0, rate, _utterance, true)
  return true
 
 func _english_voice() -> String:

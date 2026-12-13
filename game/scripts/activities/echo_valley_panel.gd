@@ -48,6 +48,7 @@ var audio_reference: Voice
 var body: VBoxContainer
 var balance: Label
 var section_title: Label
+var voice_speed_button: Button
 var back_button: Button
 var footer: Label
 var feedback: Label
@@ -145,6 +146,8 @@ func _ready() -> void:
  balance = _label(top, "", 19, GOLD)
  balance.autowrap_mode = TextServer.AUTOWRAP_OFF
  balance.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ voice_speed_button = _button(top, "Voice · Standard", _toggle_voice_speed)
+ voice_speed_button.tooltip_text = "Change the speed of the English system voice."
  back_button = _button(top, "Close", _back)
  layout.add_child(HSeparator.new())
  var scroll := ScrollContainer.new()
@@ -384,6 +387,7 @@ func _begin_screen(next_mode: String, subtitle := "", station_home := false) -> 
  scroll.set_deferred("scroll_vertical", 0)
  section_title.text = subtitle if not subtitle.is_empty() else TITLES.get(mode, "Woodland Outpost")
  balance.text = "%d fireflies" % journal.fireflies
+ _refresh_voice_speed()
  back_button.text = "Close" if mode.is_empty() else "Outpost"
  if at_entrance_home:
   back_button.text = "Step outside"
@@ -410,6 +414,14 @@ func _begin_screen(next_mode: String, subtitle := "", station_home := false) -> 
  elif mode == "sort":
   back_button.text = "Lesson" if sort_lesson >= 0 else "Arcade"
  footer.text = "Arrows or D-pad to move · Enter or A to select · Esc or B to go back"
+
+func _refresh_voice_speed() -> void:
+ voice_speed_button.text = "Voice · Slower" if journal.slower_voice else "Voice · Standard"
+
+func _toggle_voice_speed() -> void:
+ journal.slower_voice = not journal.slower_voice
+ _refresh_voice_speed()
+ _save_progress()
 
 func _save_progress() -> void:
  if journal.save() != OK:
@@ -1635,6 +1647,7 @@ func _play(word: String, spoken_text := "") -> void:
 
 func _speak_reference(text: String, fallback_word: String, exact := false) -> bool:
  microphone.stop_playback()
+ audio_reference.slower = journal.slower_voice
  var started := audio_reference.speak(text, fallback_word, exact)
  _playback_status(started)
  return started
