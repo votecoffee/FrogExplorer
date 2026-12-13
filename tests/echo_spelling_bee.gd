@@ -552,25 +552,25 @@ func verify_suggested_pattern(panel: Control, path: String) -> void:
  bank.load_bank()
  var earlier: String = bank.levels.first.skills[0].items[0][0]
  var evidence: Array[Dictionary] = [
-  {"word":earlier, "attempted":true, "correct":true, "helped":true},
-  {"word":"bridge", "attempted":true, "correct":false, "helped":false},
+  {"word":earlier, "entered":earlier, "attempted":true, "correct":true, "helped":true},
+  {"word":"bridge", "entered":"brige", "attempted":true, "correct":false, "helped":false},
  ]
  bank.restore_review(["sledge"], Journal.Bee.SETS, {"porridge":{"step":0,"due":1}})
  var blocked := ["bridge", "badge", "sledge", "porridge"]
- var advice := bank.suggested_pattern(evidence, "A badge goes on a uniform.")
+ var advice := bank.suggested_practice(evidence, "A badge goes on a uniform.")
  check(advice.get("level") == "clusters" and advice.get("title") == bank.patterns.bridge.title and
   advice.get("rows", []).size() == 4 and advice.get("rows", []).all(func(row: Array) -> bool:
    return row[0] in bank.patterns.bridge.words and row[0] not in blocked),
   "A miss takes priority over an assisted success and leaves out printed and queued spellings")
  evidence[0].attempted = false
  evidence[1].attempted = false
- check(bank.suggested_pattern(evidence, "").is_empty(), "Skipped words alone do not nominate a practice pattern")
+ check(bank.suggested_practice(evidence, "").is_empty(), "Skipped words alone do not nominate a practice pattern")
  bank.restore_review([], Journal.Bee.SETS)
  var shown: Array = bank.patterns.air.words.duplicate()
  shown.erase("air")
  bank.restore(shown)
- var named: Array[Dictionary] = [{"word":shown[0], "attempted":true, "correct":false, "helped":false}]
- var named_practice := bank.suggested_pattern(named, "")
+ var named: Array[Dictionary] = [{"word":shown[0], "entered":"zz", "attempted":true, "correct":false, "helped":false}]
+ var named_practice := bank.suggested_practice(named, "")
  check(named_practice.get("rows", []).size() == 4 and named_practice.rows.all(func(row: Array) -> bool:
   return row[0] != "air"), "The suggestion's label does not show a target spelling")
  bank.restore(null)
@@ -598,6 +598,56 @@ func verify_suggested_pattern(panel: Control, path: String) -> void:
  check(journal.spelling_bee_level == "teams-vowels" and journal.spelling_bee_best == bests and
   journal.bee_bank.review == [words[0]] and find_button(panel, "Practice pattern · ") == null,
   "Completing short practice preserves the next level, best score, and exact retry")
+
+func verify_suggested_comparison(panel: Control, path: String) -> void:
+ var journal := Journal.new()
+ journal.load_from(path)
+ var bank := journal.bee_bank
+ bank.load_bank()
+ var expected := "teacher's"
+ var entered := "teachers'"
+ var groups := [bank.patterns[expected], bank.patterns[entered]]
+ var evidence: Array[Dictionary] = [{"word":expected, "entered":"TEACHERS’", "attempted":true, "correct":false, "helped":false}]
+ var comparison := bank.suggested_practice(evidence, "The pilot’s helmet was nearby.")
+ var draw: Array = comparison.get("rows", [])
+ check(comparison.get("level") == "usage" and comparison.get("title") == "One owner or several" and
+  draw.filter(func(row: Array) -> bool: return row[0] in groups[0].words).size() == 2 and
+  draw.filter(func(row: Array) -> bool: return row[0] in groups[1].words).size() == 2 and
+  draw.all(func(row: Array) -> bool: return row[0] not in [expected, entered, "pilot's"]),
+  "A known mix-up draws two fresh examples per side and avoids the written spellings and visible clue words")
+ var fallback := bank.suggested_practice(evidence, " ".join(groups[1].words))
+ check(not fallback.is_empty() and not fallback.has("contrast") and fallback.rows.size() == 4,
+  "A comparison that cannot supply both sides offers single-pattern practice")
+ var seen: Array = bank.by_word[expected].items.map(func(row: Array) -> String: return row[0])
+ seen.erase(expected)
+ bank.restore(seen)
+ panel.journal = journal
+ panel.open_station("spelling_bee")
+ var bee = panel.spelling_bee
+ click(panel, "Choose a level or skill")
+ click(panel, "Easily confused words")
+ click(panel, "Start adaptive here")
+ var submitted := false
+ for item: Array in bee.items:
+  if item[0] == expected:
+   panel.dictation_input.entry.text = "TEACHERS’"
+   panel.dictation_input._refresh()
+   panel.dictation_input._submit()
+   submitted = true
+  else:
+   bee._answer(item[0])
+ check(submitted and find_button(panel, "Practice pattern · ") == null and
+  find_button(panel, "Next round · Prefixes and suffixes") != null,
+  "An exact comparison is offered as the one suggestion alongside the adaptive next level")
+ click(panel, "Practice comparison · One owner or several")
+ check(bee.pattern_level == "usage" and bee.active_contrast.title == "One owner or several" and
+  not bee.adaptive_round and bee.items.all(func(row: Array) -> bool: return row[0] not in [expected, entered]),
+  "The comparison opens in its original level with different examples")
+ for item: Array in bee.items:
+  bee._answer(item[0])
+ check(journal.spelling_bee_level == "building" and journal.bee_bank.review == [expected] and
+  adaptive_feedback(panel, bee.active_contrast.explain) and find_button(panel, "Sentence practice · two blanks") != null,
+  "Comparison results teach the distinction and offer sentence practice while retaining the saved adaptive level and retry")
 
 func run() -> void:
  var path := OS.get_environment("ECHO_VALLEY_TEST_SAVE")
@@ -800,6 +850,11 @@ func run() -> void:
   quit(2)
   return
  verify_suggested_pattern(panel, suggestion_path)
+ var comparison_path := path + "-comparison-suggestion.json"
+ if FileAccess.file_exists(comparison_path):
+  quit(2)
+  return
+ verify_suggested_comparison(panel, comparison_path)
  var pattern_path := path + "-patterns.json"
  if FileAccess.file_exists(pattern_path):
   quit(2)

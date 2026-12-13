@@ -397,17 +397,46 @@ func draw_pattern(group: Dictionary, count := PATTERN_SIZE, blocked: Dictionary 
    rows.append(prompts[word])
  return _pick(rows, count, _recent_rank())
 
-func suggested_pattern(answers: Array[Dictionary], printed: String) -> Dictionary:
+func suggested_practice(answers: Array[Dictionary], printed: String) -> Dictionary:
+ var tokens := RegEx.create_from_string("[a-z]+(?:'[a-z]*)?")
  var blocked := followups.duplicate()
  for word in review:
   blocked[word] = true
- var tokens := RegEx.create_from_string("[a-z]+(?:'[a-z]*)?")
- for token in tokens.search_all(printed.to_lower().replace("’", "'")):
-  blocked[token.get_string()] = true
+ _exclude_printed(blocked, printed, tokens)
+ for answer in answers:
+  blocked[answer.word] = true
+  _exclude_printed(blocked, answer.entered, tokens)
+ var comparison := _suggested_comparison(answers, blocked, tokens)
+ return _suggested_pattern(answers, blocked, tokens) if comparison.is_empty() else comparison
+
+func _suggested_comparison(answers: Array[Dictionary], blocked: Dictionary, tokens: RegEx) -> Dictionary:
+ for answer in answers:
+  var expected: String = answer.word
+  var entered: String = str(answer.entered).to_lower().replace("’", "'")
+  if answer.correct or not answer.attempted or entered != partners.get(expected, ""):
+   continue
+  if not patterns.has(expected) or not patterns.has(entered) or not by_word.has(expected):
+   continue
+  var expected_group: Dictionary = patterns[expected]
+  var entered_group: Dictionary = patterns[entered]
+  if expected_group == entered_group:
+   continue
+  var level := _level_for_skill(by_word[expected])
+  for entry: Dictionary in level.get("contrasts", []):
+   var pair := [patterns[entry.anchors[0]], patterns[entry.anchors[1]]]
+   if expected_group not in pair or entered_group not in pair:
+    continue
+   var excluded := blocked.duplicate()
+   _exclude_printed(excluded, entry.title, tokens)
+   var rows := draw_contrast(entry, excluded)
+   if rows.size() == PATTERN_SIZE:
+    return {"title":entry.title, "level":level.id, "rows":rows, "contrast":entry}
+ return {}
+
+func _suggested_pattern(answers: Array[Dictionary], blocked: Dictionary, tokens: RegEx) -> Dictionary:
  var needs := {}
  for answer in answers:
   var word: String = answer.word
-  blocked[word] = true
   if not answer.attempted or (answer.correct and not answer.helped) or not by_word.has(word) or not patterns.has(word):
    continue
   var group: Dictionary = patterns[word]
@@ -420,25 +449,36 @@ func suggested_pattern(answers: Array[Dictionary], printed: String) -> Dictionar
   if need.weight <= best.get("weight", 0):
    continue
   var excluded := blocked.duplicate()
-  var title: String = need.group.title
-  for token in tokens.search_all(title.to_lower().replace("’", "'")):
-   excluded[token.get_string()] = true
+  _exclude_printed(excluded, need.group.title, tokens)
   var rows := draw_pattern(need.group, PATTERN_SIZE, excluded)
   if rows.size() == PATTERN_SIZE:
    best = need
    best.rows = rows
  if not best.is_empty():
-  for level: Dictionary in levels.values():
-   if best.skill in level.skills:
-    return {"title":best.group.title, "level":level.id, "rows":best.rows}
+  var level := _level_for_skill(best.skill)
+  if not level.is_empty():
+   return {"title":best.group.title, "level":level.id, "rows":best.rows}
  return {}
 
-func draw_contrast(entry: Dictionary) -> Array:
+func _level_for_skill(skill: Dictionary) -> Dictionary:
+ for level: Dictionary in levels.values():
+  if skill in level.skills:
+   return level
+ return {}
+
+static func _exclude_printed(blocked: Dictionary, printed: String, tokens: RegEx) -> void:
+ for token in tokens.search_all(printed.to_lower().replace("’", "'")):
+  blocked[token.get_string()] = true
+
+func draw_contrast(entry: Dictionary, blocked: Dictionary = {}) -> Array:
  # Draw separately so a larger group cannot crowd out the smaller one.
  var result := []
  for word: String in entry.anchors:
   var group: Dictionary = patterns[word]
-  result.append_array(draw_pattern(group, 2))
+  var rows := draw_pattern(group, 2, blocked)
+  if rows.size() != 2:
+   return []
+  result.append_array(rows)
  result.shuffle()
  return result
 

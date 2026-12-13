@@ -226,9 +226,12 @@ func _show_contrasts(for_sentences := false) -> void:
  selected.grab_focus()
 
 func _start_contrast(entry: Dictionary) -> void:
- pattern_level = viewed_level
+ _start_prepared_contrast(viewed_level, entry, _bank().draw_contrast(entry))
+
+func _start_prepared_contrast(level: String, entry: Dictionary, rows: Array) -> void:
+ pattern_level = level
  active_contrast = entry
- _start(PATTERN, _bank().draw_contrast(entry))
+ _start(PATTERN, rows)
 
 func _pattern_feedback(printed: PackedStringArray) -> void:
  if active_contrast.is_empty():
@@ -509,10 +512,13 @@ func _finish() -> void:
     practice_notes.append(skill.tip)
  if not _in_review() and set_id not in [RELATED, PATTERN]:
   practice_notes.append_array(reviewed_words)
-  var suggestion := _bank().suggested_pattern(answers, " ".join(practice_notes))
+  var suggestion := _bank().suggested_practice(answers, " ".join(practice_notes))
   if not suggestion.is_empty():
-   var shortcut: Button = panel._button(panel.body, "Practice pattern · " + suggestion.title,
-    _start_single_pattern.bind(suggestion.level, suggestion.rows))
+   var contrast: Dictionary = suggestion.get("contrast", {})
+   var label := "Practice pattern · " if contrast.is_empty() else "Practice comparison · "
+   var action := _start_single_pattern.bind(suggestion.level, suggestion.rows) if contrast.is_empty() \
+    else _start_prepared_contrast.bind(suggestion.level, contrast, suggestion.rows)
+   var shortcut: Button = panel._button(panel.body, label + suggestion.title, action)
    panel.body.move_child(shortcut, practice_position)
  panel._record_course_print(" ".join(reviewed_words))
  panel._save_progress()
