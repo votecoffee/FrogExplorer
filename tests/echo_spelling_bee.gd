@@ -46,7 +46,7 @@ func verify_rounds(bank: RefCounted) -> void:
  bank.restore(null)
 
 func verify_review_queue() -> void:
- var bank := Journal.Bee.Bank.new()
+ var bank := Journal.Bee.Bank.new(Journal.REVIEW_DAYS)
  bank.restore_review(["invalid", 7, "mat", "mat", "sunset", "sat"], Journal.Bee.SETS)
  check(bank.review == ["mat", "sunset", "sat"], "Review keeps valid quick and library targets once")
  var updates: Array[Dictionary] = [
@@ -54,18 +54,54 @@ func verify_review_queue() -> void:
   {"word":"sunset","correct":true,"helped":false},
   {"word":"sat","correct":true,"helped":true}
  ]
- bank.finish_round(updates)
+ bank.finish_round(updates, 100)
  check(bank.review == ["mat", "sat"], "Only an unaided spelling removes a word")
  bank.restore_review(["sunset","sat","mat","pan","fan","din","bag","ear","hills","duck","adopt","adapt"], Journal.Bee.SETS)
- var batch := bank.review_round(Journal.Bee.SETS)
+ var batch := bank.review_round(Journal.Bee.SETS, bank.review)
  check(batch.size() == 8 and batch[0][0] == "sunset" and batch[0][1].contains("{word}"), "Review is capped at eight and resolves quick-only clues")
  var behind: Array = bank.review.slice(8)
  updates.clear()
  for item: Array in batch:
   updates.append({"word":item[0],"correct":false,"helped":false})
- bank.finish_round(updates)
+ bank.finish_round(updates, 100)
  check(behind.size() >= 2 and bank.review.slice(0, behind.size()) == behind, "Misses cannot block words later in the list")
- check(bank.partners.size() == 514 and bank.partners.get("device") == "devise" and bank.partners.get("devise") == "device", "Symmetric spelling comparisons")
+ check(bank.partners.size() == 592 and bank.partners.get("device") == "devise" and bank.partners.get("devise") == "device", "Symmetric spelling comparisons")
+
+func verify_followups() -> void:
+ var bank := Journal.Bee.Bank.new(Journal.REVIEW_DAYS)
+ var now := 100000
+ var updates: Array[Dictionary] = [{"word":"sunset","correct":true,"helped":false}]
+ bank.finish_round(updates, now)
+ check(bank.followups.is_empty(), "First successes never create follow-ups")
+ bank.restore_review(["sunset"], Journal.Bee.SETS)
+ bank.finish_round(updates, now)
+ for i in Journal.REVIEW_DAYS.size():
+  var due: int = now + Journal.REVIEW_DAYS[i] * 86400
+  bank.finish_round(updates, due - 1)
+  check(bank.review.is_empty() and bank.followups.sunset == {"step":i,"due":due} and bank.due_words(due - 1).is_empty(), "Early success leaves interval %d unchanged" % i)
+  var pool := bank.review_round(Journal.Bee.SETS, bank.due_words(due))
+  check(pool.size() == 1 and pool[0][0] == "sunset", "Recorded-only target becomes due at interval %d" % i)
+  updates[0].at = due - 1
+  bank.finish_round(updates, due)
+  check(bank.followups.sunset.due == due, "An early answer stays early across a pause")
+  updates[0].erase("at")
+  now = due + 20
+  bank.finish_round(updates, now)
+ check(bank.followups.is_empty(), "Last unassisted delayed success ends the schedule")
+ var pending := {"mat":{"step":0.0,"due":200.0}, "sat":{"step":1,"due":100}, "fan":{"step":2,"due":200},
+  "sunset":{"step":1,"due":1}, "gone-word":{"step":0,"due":1}, "pan":{"step":0,"due":"1"},
+  "rap":{"step":0,"due":-1}, "tad":{"step":5,"due":1}, "pip":{"step":0.5,"due":2}, "rib":4}
+ bank.restore_review(["sunset"], Journal.Bee.SETS, pending)
+ check(bank.followups.size() == 3 and bank.due_words(200) == ["sat","fan","mat"], "Ignore invalid or queued entries and sort by due time, then spelling")
+ updates = [{"word":"mat","correct":true,"helped":true}, {"word":"sat","correct":false,"helped":false}]
+ bank.finish_round(updates, 150)
+ check(bank.review == ["sunset","mat","sat"] and bank.followups.keys() == ["fan"], "Early hint and overdue miss restart immediate review")
+ updates[0].helped = false
+ updates[1].correct = true
+ bank.finish_round(updates, 160)
+ check(bank.followups.sat.step == 0 and bank.followups.mat.due == 86560, "Relearning starts again at one day")
+ bank.restore_review(null, Journal.Bee.SETS)
+ check(bank.followups.is_empty() and bank.review.is_empty(), "Legacy saves and player reset clear follow-ups")
 
 func run() -> void:
  var path := OS.get_environment("ECHO_VALLEY_TEST_SAVE")
@@ -75,9 +111,10 @@ func run() -> void:
  var journal := Journal.new()
  journal.load_from(path)
  var bank = journal.bee_bank
- check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 2057, "Complete skill library loads")
+ check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 2313, "Complete skill library loads")
  verify_rounds(bank)
  verify_review_queue()
+ verify_followups()
  var panel := BeePanel.new()
  root.add_child(panel)
  panel.journal = journal
@@ -156,6 +193,27 @@ func run() -> void:
  click(panel, "Resume round")
  bee._answer(bee.items[0][0])
  check(saved.bee_bank.review.is_empty() and saved.bee_bank.recent == order and saved.spelling_bee_best == scores, "Review clears without changing scores or fresh-word order")
+ var delayed: String = bee.items[0][0]
+ var after_retry := Journal.new()
+ after_retry.load_from(path)
+ check(after_retry.bee_bank.followups == saved.bee_bank.followups and after_retry.bee_bank.followups.has(delayed), "Saved follow-up survives closing and reopening")
+ check(find_button(panel, "Practice · " + missed.title) != null and find_button(panel, "Review due words") == null, "Try related words while the exact spelling waits")
+ saved.bee_bank.followups[delayed].due = 1
+ click(panel, "Return to Spelling Bee")
+ click(panel, "Review due words")
+ check(bee.items.size() == 1 and bee.items[0][0] == delayed, "Due practice reopens only the delayed target")
+ await key(KEY_ESCAPE)
+ check(find_button(panel, "Resume round") != null and find_button(panel, "Review due words") == null, "Paused follow-up keeps one way back")
+ click(panel, "Resume round")
+ bee._answer(delayed)
+ check(saved.bee_bank.followups[delayed].step == 1 and saved.bee_bank.recent == order and saved.spelling_bee_best == scores, "Delayed review advances without consuming rotation or bests")
+ saved.bee_bank.followups[delayed].due = 1
+ click(panel, "Return to Spelling Bee")
+ click(panel, "Review due words")
+ click(panel, "Skip word")
+ check(saved.bee_bank.review == [delayed] and saved.bee_bank.followups.is_empty(), "A skipped follow-up returns to the retry queue")
+ click(panel, "Review my words")
+ bee._answer(delayed)
  click(panel, "Return to Spelling Bee")
  click(panel, "Choose a level")
  click(panel, "Academic word pairs")
@@ -173,6 +231,6 @@ func run() -> void:
  check(saved.spelling_check_results.is_empty() and saved.course.observations.is_empty() and saved.fireflies == 0, "No assessment score or rewards")
  panel.journal = Journal.new()
  panel.open_station("spelling_bee")
- check(find_button(panel, "Resume round") == null and panel.journal.bee_bank.recent.is_empty() and find_button(panel, "Review my words") == null, "Player histories are separate")
+ check(find_button(panel, "Resume round") == null and panel.journal.bee_bank.recent.is_empty() and find_button(panel, "Review my words") == null and panel.journal.bee_bank.followups.is_empty(), "Player histories are separate")
  print("SPELLING_BEE ", JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)

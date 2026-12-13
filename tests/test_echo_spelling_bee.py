@@ -20,17 +20,19 @@ class SpellingBeeTests(unittest.TestCase):
         self.assertEqual(len(self.report["levels"]), 16)
         self.assertEqual(len(self.report["skills"]), 128)
         self.assertEqual(self.report["lessons"], 124)
-        self.assertGreaterEqual(min(self.report["skills"].values()), 16)
-        self.assertEqual(self.report["library"], 2057)
+        self.assertGreaterEqual(min(self.report["skills"].values()), 18)
+        self.assertEqual(self.report["library"], 2313)
         self.assertEqual(self.report["recorded"], 36)
-        self.assertEqual(self.report["combined"], 2069)
-        self.assertEqual(self.report["pairs"], 257)
+        self.assertEqual(self.report["combined"], 2325)
+        self.assertEqual(self.report["pairs"], 296)
 
     def test_contrast_pairs_belong_to_their_skill(self):
         comparisons = {tuple(pair) for level in self.bank["levels"] for skill in level["skills"]
                        for pair in skill.get("pairs", [])}
         for pair in [("mat", "sat"), ("hummed", "humming"), ("artist's", "artists'"),
-                     ("device", "devise"), ("strategic", "strategically")]:
+                     ("device", "devise"), ("strategic", "strategically"),
+                     ("discreet", "discrete"), ("pilot's", "pilots'"), ("none", "nun"),
+                     ("pollinate", "pollination"), ("flipped", "flipping")]:
             self.assertIn(pair, comparisons)
         for change, error in (("other", "Invalid comparison"), ("duplicate", "Invalid comparison"),
                               ("missing", "Incomplete comparisons"), ("swap", "Mismatched forms")):
@@ -75,6 +77,7 @@ class SpellingBeeTests(unittest.TestCase):
             ("two rounds", lambda skill: skill["items"].pop()),
             ("Lesson links", lambda skill: skill["lessons"].append("F077")),
             ("Invalid ID", lambda skill: skill.update(id="vowels")),
+            ("Invalid ID", lambda skill: skill.update(id="due-words")),
         ):
             sample = copy.deepcopy(self.bank)
             change(sample["levels"][0]["skills"][0])

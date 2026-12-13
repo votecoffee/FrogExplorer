@@ -10,6 +10,11 @@ var prompts: Dictionary = {}
 var partners: Dictionary = {}
 var recent: Array[String] = []
 var review: Array[String] = []
+var followups: Dictionary = {}
+var _days: Array
+
+func _init(review_days: Array) -> void:
+ _days = review_days
 
 func load_bank() -> bool:
  if not levels.is_empty():
@@ -76,31 +81,70 @@ func remember(word: String) -> void:
   recent.erase(word)
   recent.append(word)
 
-func restore_review(order: Variant, quick: Dictionary) -> void:
+func restore_review(order: Variant, quick: Dictionary, saved: Variant = null) -> void:
  review.clear()
- if not order is Array or order.is_empty():
+ followups.clear()
+ if (not order is Array or order.is_empty()) and (not saved is Dictionary or saved.is_empty()):
   return
  load_bank()
  var valid := prompts.duplicate()
  for group: Dictionary in quick.values():
   for item: Array in group.items:
    valid[item[0]] = item
- for word: Variant in order:
-  if word is String and valid.erase(word):
-   review.append(word)
+ if order is Array:
+  for word: Variant in order:
+   if word is String and valid.erase(word):
+    review.append(word)
+ # Immediate review takes priority if a damaged save lists a word twice.
+ if saved is Dictionary:
+  for word: Variant in saved:
+   var entry: Variant = saved[word]
+   if not valid.has(word) or not entry is Dictionary:
+    continue
+   var step: Variant = entry.get("step")
+   var due: Variant = entry.get("due")
+   if (step is int or step is float) and step >= 0 and step < _days.size() and step == int(step) \
+     and (due is int or due is float) and due > 0 and due <= 253402300799 and due == int(due):
+    followups[word] = {"step":int(step), "due":int(due)}
 
 # Change the queue only at the end of a round. Repeated misses go to the back
 # so that a small set of difficult words cannot block the rest of the queue.
-func finish_round(answers: Array[Dictionary]) -> void:
+func finish_round(answers: Array[Dictionary], now: int) -> void:
  for answer: Dictionary in answers:
-  review.erase(answer.word)
+  var word: String = answer.word
   if not answer.correct or answer.helped:
-   review.append(answer.word)
+   followups.erase(word)
+   review.erase(word)
+   review.append(word)
+   continue
+  var step := 0
+  if review.has(word):
+   review.erase(word)
+  elif followups.has(word) and answer.get("at", now) >= followups[word].due:
+   step = followups[word].step + 1
+  else:
+   # A first success or an early repeat in a regular round needs no change.
+   continue
+  if step < _days.size():
+   followups[word] = {"step":step, "due":now + _days[step] * 86400}
+  else:
+   followups.erase(word)
 
-func review_round(quick: Dictionary) -> Array:
+func due_words(now: int) -> Array[String]:
+ var due: Array[String] = []
+ for word: String in followups:
+  if followups[word].due <= now:
+   due.append(word)
+ due.sort_custom(func(a: String, b: String) -> bool:
+  if followups[a].due == followups[b].due:
+   return a < b
+  return followups[a].due < followups[b].due)
+ return due
+
+func review_round(quick: Dictionary, words: Array[String]) -> Array:
  load_bank()
  var pool := []
- for word: String in review.slice(0, ROUND_SIZE):
+ for word: String in words.slice(0, ROUND_SIZE):
   if prompts.has(word):
    pool.append(prompts[word])
   else:

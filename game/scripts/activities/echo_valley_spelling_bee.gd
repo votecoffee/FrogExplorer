@@ -5,6 +5,7 @@ const Bank = preload("res://scripts/activities/echo_valley_bee_bank.gd")
 const Families = preload("res://scripts/activities/echo_valley_word_families.gd")
 const ROUND_SIZE := Bank.ROUND_SIZE
 const REVIEW := "my-review"
+const FOLLOWUP := "due-words"
 # These three quick sets also work with the bundled recordings.
 const SETS := {
  "warmup": {
@@ -55,9 +56,14 @@ var viewed_level := ""
 func _bank() -> Bank:
  return panel.journal.bee_bank
 
+func _in_review() -> bool:
+ return set_id == REVIEW or set_id == FOLLOWUP
+
 func _title(id: String) -> String:
  if id == REVIEW:
   return "My review words"
+ if id == FOLLOWUP:
+  return "Spaced review"
  return SETS[id].title if SETS.has(id) else _bank().title(id)
 
 func _choice(id: String, text: String, action: Callable) -> Button:
@@ -74,14 +80,36 @@ func show_menu() -> void:
   viewed_level = ""
  panel._begin_screen("spelling_bee", "", true)
  panel._label(panel.body, "Start a quick round or choose a skill, from first words to advanced spelling.", 21)
- panel._label(panel.body, "%d words. Type or use the controller alphabet. Review spellings at the end." % ROUND_SIZE)
+ panel._label(panel.body, "Up to %d words. Type or use the controller alphabet. Review spellings at the end." % ROUND_SIZE)
  var first: Button = panel._button(panel.body, "Start round", _start_auto)
  if not items.is_empty() and answers.size() < items.size():
   first = panel._button(panel.body, "Resume round · " + _title(set_id), _show_word)
  panel._button(panel.body, "Choose a level or skill", show_levels)
  if not _bank().review.is_empty() and not (set_id == REVIEW and answers.size() < items.size()):
   _review_button()
+ if not (set_id == FOLLOWUP and answers.size() < items.size()):
+  _followup_choice()
  first.grab_focus()
+
+func _followup_choice() -> void:
+ var pending := _bank().followups
+ if pending.is_empty():
+  return
+ var now: int = panel._now()
+ var total := _bank().due_words(now).size()
+ if total > 0:
+  var label := "Review due words · %d of %d" % [mini(total, ROUND_SIZE), total]
+  panel._button(panel.body, label, _start.bind(FOLLOWUP))
+  return
+ var soonest: int = pending.values()[0].due
+ for entry: Dictionary in pending.values():
+  soonest = mini(soonest, entry.due)
+ var hours := ceili((soonest - now) / 3600.0)
+ var wait := "within an hour" if hours == 1 else "in about %d hours" % hours
+ if hours >= 24:
+  var days := ceili(hours / 24.0)
+  wait = "in about a day" if days == 1 else "in about %d days" % days
+ panel._label(panel.body, "Next spelling review %s · %d scheduled" % [wait, pending.size()])
 
 func _review_button() -> Button:
  var total := _bank().review.size()
@@ -124,8 +152,9 @@ func _show_skills(id: String) -> void:
  selected.grab_focus()
 
 func _start(id: String) -> void:
- if id == REVIEW:
-  items = _bank().review_round(SETS)
+ if id == REVIEW or id == FOLLOWUP:
+  var targets := _bank().review if id == REVIEW else _bank().due_words(panel._now())
+  items = _bank().review_round(SETS, targets)
   if items.is_empty():
    show_menu()
    return
@@ -155,7 +184,9 @@ func _show_word() -> void:
  panel.back_button.text = "Pause round"
  panel._label(panel.body, "Word %d of %d" % [answers.size() + 1, items.size()], 28, panel.GOLD)
  if set_id == REVIEW:
-  panel._label(panel.body, "Spell it without a letter hint to take it off your list. Finish the round to save changes.")
+  panel._label(panel.body, "Spell it without a letter hint to try it again in a day. Finish the round to save changes.")
+ elif set_id == FOLLOWUP:
+  panel._label(panel.body, "Try it again from memory. Misses, skips and letter hints return to Review my words.")
  var row: HBoxContainer = panel._row(panel.body)
  var item: Array = items[answers.size()]
  panel.listen = panel._button(row, "Hear word  ·  F6 / Y", _hear_word.bind(item[0]))
@@ -167,7 +198,7 @@ func _show_word() -> void:
    panel._button(panel.body, "Show shuffled letters · practice only", _show_hint)
   else:
    panel._label(panel.body, letter_hint, 23, panel.MINT)
-  if set_id == REVIEW:
+  if _in_review():
    panel._record_course_print(sentence.text)
   elif _bank().recent.is_empty() or _bank().recent.back() != item[0]:
    _bank().remember(item[0])
@@ -207,7 +238,7 @@ func _answer(text: String) -> void:
  if panel.mode != "bee_prompt" or answers.size() >= items.size():
   return
  var expected: String = items[answers.size()][0]
- answers.append({"word":expected,"entered":text,"correct":text == expected,"helped":not letter_hint.is_empty()})
+ answers.append({"word":expected,"entered":text,"correct":text == expected,"helped":not letter_hint.is_empty(),"at":panel._now()})
  draft = ""
  letter_hint = ""
  sentence_shown = not SETS.has(set_id)
@@ -221,25 +252,29 @@ func _finish() -> void:
  var supported := answers.any(func(answer: Dictionary) -> bool: return answer.helped)
  # A quick round can be the first activity in this session.
  _bank().load_bank()
- _bank().finish_round(answers)
- if not supported and set_id != REVIEW:
+ _bank().finish_round(answers, panel._now())
+ if not supported and not _in_review():
   panel.journal.spelling_bee_best[set_id] = maxi(score, panel.journal.spelling_bee_best.get(set_id, 0))
  panel._begin_screen("bee_results", "Spelling Bee  /  Results")
  panel.back_button.text = "Spelling Bee"
  panel._label(panel.body, "%s · %d of %d correct" % [_title(set_id), score, items.size()], 28, panel.GOLD)
- if set_id == REVIEW:
+ if _in_review():
   var remaining := _bank().review.size()
-  var note := "Your review list is clear." if remaining == 0 else "Still on your review list · %d" % remaining
+  var note := "No immediate retries." if remaining == 0 else "Still on your review list · %d" % remaining
   panel._label(panel.body, note + " Review rounds leave personal bests unchanged.")
  elif supported:
   panel._label(panel.body, "You used a letter hint. This practice round leaves your personal best unchanged.")
- if set_id != REVIEW and not _bank().review.is_empty():
+ if not _in_review() and not _bank().review.is_empty():
   panel._label(panel.body, "Missed, skipped and letter-assisted words go on your review list.")
  var reviewed_words := PackedStringArray()
+ var practice := {}
  var missed := {}
  var compared := {}
  for answer: Dictionary in answers:
   reviewed_words.append(answer.word)
+  if _in_review() and _bank().by_word.has(answer.word):
+   var topic: Dictionary = _bank().by_word[answer.word]
+   practice[topic.id] = topic
   if answer.correct:
    var mark := "Correct with letter hint" if answer.helped else "Correct"
    panel._label(panel.body, "%s · %s" % [answer.word, mark], 20, panel.MINT)
@@ -261,20 +296,22 @@ func _finish() -> void:
   if _bank().by_word.has(answer.word):
    var skill: Dictionary = _bank().by_word[answer.word]
    if not missed.has(skill.id):
-    missed[skill.id] = skill
+    missed[skill.id] = true
+    practice[skill.id] = skill
     panel._label(panel.body, skill.title + " · " + skill.tip, 17)
  panel._record_course_print(" ".join(reviewed_words))
  panel._save_progress()
  var row: HBoxContainer = panel._row(panel.body)
- if set_id != REVIEW:
+ if not _in_review():
   panel._button(row, "New round", _start_auto if SETS.has(set_id) else _start.bind(set_id)).grab_focus()
  elif _bank().review.is_empty():
   panel._button(row, "Return to Spelling Bee", show_menu).grab_focus()
  panel._button(row, "Choose a level", show_levels)
  if not _bank().review.is_empty():
   var retry := _review_button()
-  if set_id == REVIEW:
+  if _in_review():
    retry.grab_focus()
- for skill: Dictionary in missed.values():
+ _followup_choice()
+ for skill: Dictionary in practice.values():
   if skill.id != set_id:
    panel._button(panel.body, "Practice · " + skill.title, _start.bind(skill.id))

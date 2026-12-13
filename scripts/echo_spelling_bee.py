@@ -67,7 +67,7 @@ def quick_rows():
 def validate(bank):
     require(bank["version"] == 1 and bank["levels"], "Invalid spelling bee bank")
     blocked = families.protected_words()
-    targets, prompts, ids, links = set(), set(), QUICK | {"my-review"}, set()
+    targets, prompts, ids, links = set(), set(), QUICK | {"my-review", "due-words"}, set()
     pairs = 0
     levels, skills = {}, {}
 
@@ -99,7 +99,7 @@ def validate(bank):
                     "Missing tip or lesson links in " + code)
             links.update(skill["lessons"])
             skills[code] = len(skill["items"])
-            require(skills[code] >= ROUND_SIZE * 2, "Need two rounds in " + code)
+            require(skills[code] >= ROUND_SIZE * 2 + 2, "Need two rounds and two extra targets in " + code)
             for word, sentence in skill["items"]:
                 check_row(word, sentence, code)
                 require(word not in targets and sentence not in prompts, "Repeated target or clue for " + word)

@@ -41,7 +41,14 @@ mark{background:#fff1be;color:inherit;border-radius:3px}
 .flag input{margin:0;accent-color:#126351;width:18px;height:18px}
 .flag:has(input:checked){color:#145342}
 li:has(input:checked){background:#f0f7ed}
-#review:disabled{opacity:.6;cursor:default}
+button:disabled{opacity:.6;cursor:default}
+#plan article{padding:13px 20px;border-top:1px solid #c6d5c6;break-inside:avoid}
+#plan article p{color:inherit;margin:0 0 9px;overflow-wrap:anywhere}
+.dates{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid #a4b4aa;border-radius:6px}
+.dates span{padding:3px 6px 29px;font-size:.78rem;font-weight:600;border-left:1px solid #a4b4aa}
+.dates span:first-child{border:0}
+@media screen and (max-width:610px){.dates{grid-template-columns:repeat(3,1fr)}.dates span:nth-child(n+4){border-top:1px solid #a4b4aa}.dates span:nth-child(4){border-left:0}}
+@media print{#plan article{padding:8px 0}#plan article p{margin-bottom:5px}.dates span{font-size:9pt;padding-bottom:22px}}
 @media screen and (min-width:761px){li{grid-template-columns:32px minmax(140px,22%) 1fr 115px}}
 @media screen and (max-width:760px){.flag{grid-column:2;min-height:30px}}
 @media print{.flag{display:none}li:has(input:checked){background:white}}
@@ -59,6 +66,7 @@ li:has(input:checked){background:#f0f7ed}
 Echo Valley</div><span id="stats"></span></div></header>
 <main>
 <h1>Spelling Bee</h1>
+<div id="round">
 <p class="intro">Caller’s sheet · Keep the answers facing you. Say the word, read its sentence, then repeat the word.</p>
 <div class="controls">
 <label>Level<select id="level"></select></label>
@@ -70,11 +78,21 @@ Echo Valley</div><span id="stats"></span></div></header>
 <ol id="words"></ol>
 </section>
 <div class="actions">
-<button id="review"></button><button id="all">Show full list</button><button id="print">Print this sheet</button><button id="reset">New learner</button>
+<button id="review"></button><button id="planButton">Review plan</button><button id="all">Show full list</button><button id="print">Print this sheet</button><button id="reset">New learner</button>
 </div>
 <p class="note">For younger learners, start with one word and help them find the sounds. Open the skill notes after an attempt to see tips and comparisons. The grade bands are suggestions.</p>
 <p class="note">Check “Review” beside a word to save it for this learner. In a review round, check “Spelled alone” for each unaided spelling. Finish review to remove checked words and move the others to the back of the list.</p>
+<p class="note">Before finishing review, open Review plan to print a schedule for all the words on your list.</p>
 <p class="note">Next eight words counts the sheet you just used. Changing levels or viewing a list does not count a round. This tab has its own history. Reload or choose New learner to clear it.</p>
+</div>
+<section id="plan" hidden>
+<div class="actions"><button id="back">Back to words</button><button class="primary" id="printPlan">Print review plan</button></div>
+<div class="sheet">
+<div class="row"><h2>Spaced review · caller’s copy</h2><span id="planCount" class="tag"></span></div>
+<article><p>Keep this sheet facing you. Say the word, read the sentence and repeat the word. Record the date of the first unaided spelling. Wait the number of days in the next box after each success. If the learner misses, skips or needs letters, practice the word and start its dates again.</p></article>
+<div id="entries"></div>
+</div>
+</section>
 </main>
 <script>
 "use strict";
@@ -109,8 +127,26 @@ function populate(){
 function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
 function reviewStatus(){
  el("review").disabled=review.size===0;
+ el("planButton").disabled=review.size===0;
  el("review").textContent=reviewing?"Back without saving":"Review words · "+review.size;
 }
+el("planButton").onclick=()=>{
+ const entries=el("entries");
+ entries.replaceChildren();
+ for(const {word,clue} of review.values()){
+  const item=document.createElement("article"),line=document.createElement("p"),dates=document.createElement("div");
+  line.append(node("strong",word)," · ",clue.replace("{word}",word));
+  dates.className="dates";
+  for(const label of ["First try","+1 day","+3 days","+7 days","+14 days","+30 days"])dates.append(node("span",label));
+  item.append(line,dates);entries.append(item);
+ }
+ el("planCount").textContent=review.size+(review.size===1?" word":" words");
+ el("round").hidden=true;el("plan").hidden=false;el("back").focus();
+};
+el("back").onclick=()=>{
+ el("plan").hidden=true;el("round").hidden=false;el("entries").replaceChildren();el("planButton").focus();
+};
+el("printPlan").onclick=()=>window.print();
 function render(){
  const rows=reviewing?Array.from(review.values()).slice(0,8):
   full?selected().flatMap(s=>s.items.map(([word,clue])=>({word,clue,s}))):sheet;
