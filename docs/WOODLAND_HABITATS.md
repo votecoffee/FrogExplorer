@@ -52,7 +52,8 @@ muffles both layers.
 | Adirondack Ridge | Gusts over exposed rock |
 | Barrier Beach, Quiet Shore and Lake Ontario Shore | Breaking and retreating waves |
 
-The sound layers are original synthesized loops. The shore and inland
+The sound layers are original synthesized loops. At the starter pond,
+positional frog and field cricket calls use original syntheses. The shore and inland
 regions use the same habitat boundaries for titles, sound, and wildlife.
 The Field Guide offers a six-species scavenger hunt. It chooses from
 visible, recurring Woodland encounters and saves each player's finds.

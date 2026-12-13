@@ -314,9 +314,11 @@ for the additional species, identification details, and license links.
 
 ## Woodland Pond recordings
 
-The game uses trimmed, filtered mono excerpts of these field recordings as
-spatial calls. The pond wildlife geometry, movement, and synthesized
-background bed are authored for FrogExplorer.
+The chickadee recording is used as a positional song. FrogExplorer
+synthesizes the green frog and field cricket voices in the active pond
+scene. The earlier frog and cricket clips are retained here with their
+source credits. The wildlife geometry, movement, and soundscape layers
+are authored for FrogExplorer.
 
 | Included audio | Recording and author | License |
 | --- | --- | --- |
