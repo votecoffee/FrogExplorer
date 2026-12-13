@@ -201,9 +201,12 @@ func _show_patterns() -> void:
   selected.grab_focus()
 
 func _start_pattern(group: Dictionary) -> void:
- pattern_level = viewed_level
+ _start_single_pattern(viewed_level, _bank().draw_pattern(group))
+
+func _start_single_pattern(level: String, rows: Array) -> void:
+ pattern_level = level
  active_contrast = {}
- _start(PATTERN, _bank().draw_pattern(group))
+ _start(PATTERN, rows)
 
 func _show_contrasts(for_sentences := false) -> void:
  var level: Dictionary = _bank().levels[viewed_level]
@@ -437,6 +440,7 @@ func _finish() -> void:
  var next_round: Button
  if adaptive_round:
   next_round = _adaptive_result_controls(adjustment)
+ var practice_position: int = panel.body.get_child_count()
  if _in_review():
   var remaining := _bank().review.size()
   var note := "No immediate retries." if remaining == 0 else "Still on your review list · %d" % remaining
@@ -449,6 +453,7 @@ func _finish() -> void:
  if not _in_review() and not _bank().review.is_empty():
   panel._label(panel.body, "Missed, skipped and letter-assisted words go on your review list.")
  var reviewed_words := PackedStringArray()
+ var practice_notes := PackedStringArray()
  if set_id == PATTERN:
   _pattern_feedback(reviewed_words)
  var practice := {}
@@ -501,6 +506,14 @@ func _finish() -> void:
     missed[skill.id] = skill
     practice[skill.id] = skill
     panel._label(panel.body, skill.title + " · " + skill.tip, 17)
+    practice_notes.append(skill.tip)
+ if not _in_review() and set_id not in [RELATED, PATTERN]:
+  practice_notes.append_array(reviewed_words)
+  var suggestion := _bank().suggested_pattern(answers, " ".join(practice_notes))
+  if not suggestion.is_empty():
+   var shortcut: Button = panel._button(panel.body, "Practice pattern · " + suggestion.title,
+    _start_single_pattern.bind(suggestion.level, suggestion.rows))
+   panel.body.move_child(shortcut, practice_position)
  panel._record_course_print(" ".join(reviewed_words))
  panel._save_progress()
  var row: HBoxContainer = panel._row(panel.body)

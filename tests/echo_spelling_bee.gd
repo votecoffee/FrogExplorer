@@ -545,6 +545,52 @@ func verify_adaptive_resume(panel: Control, path: String) -> void:
  finished.load_from(path)
  check(finished.spelling_bee_round.is_empty(), "Starting a fixed round replaces the saved adaptive round")
 
+func verify_suggested_pattern(panel: Control, path: String) -> void:
+ var journal := Journal.new()
+ journal.load_from(path)
+ var bank := journal.bee_bank
+ bank.load_bank()
+ var earlier: String = bank.levels.first.skills[0].items[0][0]
+ var evidence: Array[Dictionary] = [
+  {"word":earlier, "attempted":true, "correct":true, "helped":true},
+  {"word":"bridge", "attempted":true, "correct":false, "helped":false},
+ ]
+ bank.restore_review(["sledge"], Journal.Bee.SETS, {"porridge":{"step":0,"due":1}})
+ var blocked := ["bridge", "badge", "sledge", "porridge"]
+ var advice := bank.suggested_pattern(evidence, "A badge goes on a uniform.")
+ check(advice.get("level") == "clusters" and advice.get("title") == bank.patterns.bridge.title and
+  advice.get("rows", []).size() == 4 and advice.get("rows", []).all(func(row: Array) -> bool:
+   return row[0] in bank.patterns.bridge.words and row[0] not in blocked),
+  "A miss takes priority over an assisted success and leaves out printed and queued spellings")
+ evidence[0].attempted = false
+ evidence[1].attempted = false
+ check(bank.suggested_pattern(evidence, "").is_empty(), "Skipped words alone do not nominate a practice pattern")
+ bank.restore_review([], Journal.Bee.SETS)
+ panel.journal = journal
+ panel.open_station("spelling_bee")
+ var bee = panel.spelling_bee
+ click(panel, "Start round · Long vowels and final e")
+ var words: Array = bee.items.map(func(item: Array) -> String: return item[0])
+ var group: Dictionary = bank.patterns[words[0]]
+ for i in 8:
+  bee._answer("zz" if i == 0 else words[i])
+ var shortcut := find_button(panel, "Practice pattern · " + group.title)
+ var corrections: Array = panel.body.find_children("*", "Label", true, false).filter(func(label: Label) -> bool:
+  return label.text.ends_with("You entered zz"))
+ check(shortcut != null and not corrections.is_empty() and shortcut.get_index() < corrections[0].get_index() and
+  find_button(panel, "Next round · Vowel teams and glides") != null,
+  "The results offer short practice and the next adaptive level above individual corrections")
+ click(panel, "Practice pattern · " + group.title)
+ check(not bee.adaptive_round and bee.pattern_level == "long" and bee.items.size() == 4 and
+  bee.items.all(func(row: Array) -> bool: return row[0] in group.words and row[0] not in words),
+  "The suggested round uses four different spellings of the original pattern")
+ var bests := journal.spelling_bee_best.duplicate()
+ for item: Array in bee.items:
+  bee._answer(item[0])
+ check(journal.spelling_bee_level == "teams-vowels" and journal.spelling_bee_best == bests and
+  journal.bee_bank.review == [words[0]] and find_button(panel, "Practice pattern · ") == null,
+  "Completing short practice preserves the next level, best score, and exact retry")
+
 func run() -> void:
  var path := OS.get_environment("ECHO_VALLEY_TEST_SAVE")
  if path.is_empty() or FileAccess.file_exists(path) or "--test-session" not in OS.get_cmdline_user_args():
@@ -741,6 +787,11 @@ func run() -> void:
   quit(2)
   return
  verify_adaptive_resume(panel, resume_path)
+ var suggestion_path := path + "-suggestion.json"
+ if FileAccess.file_exists(suggestion_path):
+  quit(2)
+  return
+ verify_suggested_pattern(panel, suggestion_path)
  var pattern_path := path + "-patterns.json"
  if FileAccess.file_exists(pattern_path):
   quit(2)

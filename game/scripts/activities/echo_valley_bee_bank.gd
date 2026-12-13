@@ -389,13 +389,45 @@ func _pick(rows: Array, count: int, rank: Dictionary) -> Array:
  choices.sort_custom(func(a: Array, b: Array) -> bool: return rank.get(a[0], -1) < rank.get(b[0], -1))
  return choices.slice(0, count)
 
-func draw_pattern(group: Dictionary, count := PATTERN_SIZE) -> Array:
+func draw_pattern(group: Dictionary, count := PATTERN_SIZE, blocked: Dictionary = {}) -> Array:
  # Quick-only anchors can start a related challenge but have no library prompt.
  var rows := []
  for word: String in group.words:
-  if prompts.has(word):
+  if prompts.has(word) and not blocked.has(word):
    rows.append(prompts[word])
  return _pick(rows, count, _recent_rank())
+
+func suggested_pattern(answers: Array[Dictionary], printed: String) -> Dictionary:
+ var blocked := followups.duplicate()
+ for word in review:
+  blocked[word] = true
+ var tokens := RegEx.create_from_string("[a-z]+(?:'[a-z]*)?")
+ for token in tokens.search_all(printed.to_lower().replace("’", "'")):
+  blocked[token.get_string()] = true
+ var needs := {}
+ for answer in answers:
+  var word: String = answer.word
+  blocked[word] = true
+  if not answer.attempted or (answer.correct and not answer.helped) or not by_word.has(word) or not patterns.has(word):
+   continue
+  var group: Dictionary = patterns[word]
+  var anchor: String = group.words[0]
+  if not needs.has(anchor):
+   needs[anchor] = {"group":group, "skill":by_word[word], "weight":0}
+  needs[anchor].weight += 1 if answer.correct else 2
+ var best := {}
+ for need: Dictionary in needs.values():
+  if need.weight <= best.get("weight", 0):
+   continue
+  var rows := draw_pattern(need.group, PATTERN_SIZE, blocked)
+  if rows.size() == PATTERN_SIZE:
+   best = need
+   best.rows = rows
+ if not best.is_empty():
+  for level: Dictionary in levels.values():
+   if best.skill in level.skills:
+    return {"title":best.group.title, "level":level.id, "rows":best.rows}
+ return {}
 
 func draw_contrast(entry: Dictionary) -> Array:
  # Draw separately so a larger group cannot crowd out the smaller one.
