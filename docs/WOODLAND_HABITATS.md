@@ -125,6 +125,11 @@ Common eastern bumble bees visit aster heads there and in Pond Meadow. The
 landing points come from the same flower meshes and transforms used to render
 each bed. [U.S. Fish and Wildlife Service monarch migration](https://www.fws.gov/story/phenomenal-monarch-migration)
 
+Common green darners hang from giant bur-reed at Woodland Lake and
+pickerelweed in Barrier Bay. Each patrol uses a plant stem with an open route
+above nearby water. A close approach can prompt an early takeoff.
+[National Park Service common green darner profile](https://www.nps.gov/articles/000/common-green-darner.htm)
+
 ## Verify
 
 With the Windows Godot executable and installed game path, run

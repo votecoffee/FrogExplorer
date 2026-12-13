@@ -61,6 +61,7 @@ var rng := RandomNumberGenerator.new()
 var litter_sites: Array[Dictionary] = []
 var lake_wildlife: LakeWildlife
 var wildlife_habitats: RefCounted
+var darner_grips := {}
 
 static func lake_radius(point: Vector2) -> float:
  var relative := (point - LAKE_CENTER) / LAKE_RADII
@@ -1073,16 +1074,24 @@ func add_habitat_plant_beds(layout: Dictionary) -> Dictionary:
   cover.add_child(group)
   for species: StringName in layout[region]:
    var forage := species in [Plants.ASTER,Plants.COMMON_MILKWEED,Plants.BUTTERFLY_WEED]
+   var grips := PackedVector3Array()
+   var host := (region==&"ontario_barrier_bay" and species==Plants.PICKEREL) \
+    or (region==&"woodland_lakeshore" and species==Plants.BUR_REED)
    var centers := PackedVector3Array()
-   for batch in Plants.planting_batches(species,layout[region][species],forage_leaves if forage else leaves):
+   for batch in Plants.planting_batches(species,layout[region][species],forage_leaves if forage or host else leaves):
     _batch(group,batch.label,batch.mesh,batch.poses,species)
     if forage:
      for pose: Transform3D in batch.poses:
       for anchor: Vector3 in batch.mesh.get_meta("nectar",PackedVector3Array()):
        centers.append(pose*anchor)
+    if host:
+     for pose: Transform3D in batch.poses:
+      for anchor: Vector3 in batch.mesh.get_meta("darner_grips",PackedVector3Array()):
+       grips.append(pose*anchor)
    if not centers.is_empty():
     if not flowers.has(region):flowers[region] = {}
     flowers[region][species] = centers
+   if not grips.is_empty():darner_grips[region] = grips
  return flowers
 
 func add_riparian_plants(water_at: Callable) -> void:

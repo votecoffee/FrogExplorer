@@ -209,6 +209,7 @@ func _woodland() -> void:
   "Three striders patrol at the local surface of separate creek reaches at different elevations")
  _check(squirrel_forages, "The shoreline squirrel can still reach its acorn")
  _pollinator_forage(map)
+ _wetland_darners(map)
  _coastal_waterfowl(map)
  _barrier_beach_gulls(map)
  _rocky_perch_cormorants(map)
@@ -919,6 +920,54 @@ func _pollinator_forage(map: WoodlandWorld) -> void:
   airborne = airborne or not on_flower
  _check(contact and stayed and reached.size()==2 and airborne,
   "Backshore monarch lands on real common milkweed and New England aster blooms without leaving its dry meadow")
+
+func _wetland_darners(map: WoodlandWorld) -> void:
+ var wildlife := map.wildlife
+ var expansion := map.get_node("WoodlandExpansion") as WoodlandWorld.WoodlandExpansion
+ var seen := {}
+ var original_time := wildlife.time
+ var original_players := wildlife.frog_positions
+ wildlife.frog_positions = PackedVector3Array()
+ for site in wildlife.habitat_darners:
+  var insect: Node3D = site.node
+  var region: StringName = site.region
+  var perch: Transform3D = site.perch
+  var grips: PackedVector3Array = expansion.darner_grips.get(region,PackedVector3Array())
+  var rest: Vector3 = site.curve[0]
+  var native_grip := grips.has(perch.origin) and insect.scale.x<.5
+  var perched := false
+  var hunting := false
+  var above_surface := true
+  var returned := false
+  for step in 144:
+   wildlife.time = step*.06-float(site.clock_offset)
+   wildlife._update_darners()
+   wildlife._respect_habitats()
+   var point := Vector2(insect.position.x,insect.position.z)
+   var surface: float = map.wildlife_habitats.water_at.call(point)
+   above_surface = above_surface and insect.is_visible_in_tree() and is_finite(surface) \
+    and insect.position.y>surface+.12 and map.wildlife_habitats.region_at(point)==region
+   var at_stalk := insect.position.distance_to(rest)<.003 and insect.rotation.x>1.2
+   perched = perched or at_stalk
+   hunting = hunting or insect.position.distance_to(rest)>.90
+   returned = returned or (hunting and at_stalk)
+  wildlife.time = .30-float(site.clock_offset)
+  wildlife.frog_positions = PackedVector3Array([wildlife.to_global(rest)])
+  wildlife._update_darners(.02)
+  wildlife.time += .55
+  wildlife._update_darners(.55)
+  var startled := insect.position.distance_to(rest)>.07
+  wildlife.frog_positions = PackedVector3Array()
+  _check(native_grip and perched and hunting and returned and startled and above_surface,
+   "%s darner hangs from a rendered stem, patrols above water, returns, and takes off when approached" % region)
+  seen[region] = true
+ wildlife.time = original_time
+ wildlife.frog_positions = original_players
+ wildlife._update_darners()
+ wildlife._respect_habitats()
+ _check(wildlife.dragonflies.size()==4 and wildlife.habitat_darners.size()==2 and seen.has_all([
+  &"woodland_lakeshore",&"ontario_barrier_bay"]) and map.field_guide.has_subject("Common green darner"),
+  "Woodland Lake and Barrier Bay both have their own darner and share the Field Guide entry")
 
 func _habitat_population(map: WoodlandWorld) -> void:
  const Population = WoodlandWorld.HabitatPopulation
