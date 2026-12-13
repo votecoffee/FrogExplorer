@@ -1,5 +1,7 @@
 # Echo Valley phonics roadmap
 
+**Spelling Bee.** The [skill library](spelling-bee.md) offers 1,673 sentence prompts across 104 skills and 13 levels. Test the intended meanings with local readers, especially possessives and homophones. Review every level with an educator before treating the suggested age ranges as calibrated. Track words needing regional alternatives or a more specific spoken context. The three recorded quick sets use their existing score IDs.
+
 **Grade expectations.** The [New York and Common Core map](grade-standards.md) links 32 planning rows to draft lessons from PreK through grade 12. Of 93 selected source examples, 58 are in free practice and 35 are protected. The [follow-up register](grade-standards.md#classroom-and-game-follow-up) adds letter formation, local frequent words, spelling in context, reference use, fluency across genres and secondary editing to the work below. Keep these cross-cutting tasks separate from lesson revision totals.
 
 **Repeated practice.** [Word families](word-families.md) now offers 10,258 distinct spellings in 143 decks and 1,661 groups. Each of the 16 game patterns has 100–241 words. Shared play adds four helper-led activities. Family review offers 58 groups that extend a familiar spelling into longer words and inflected forms. The game saves the rotation separately for each player. The bank links to 124 word lessons. The 21 lesson revisions and extensions in the register below remain open.

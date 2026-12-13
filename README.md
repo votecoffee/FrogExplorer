@@ -642,11 +642,14 @@ after a try.
 Walk up to the **Spelling Bee** pavilion south of the Echo Valley plaza,
 or choose **Spelling Bee** from the outpost menu. **Start round**
 picks eight words, starting with vowel patterns and moving to longer words
-after a perfect vowel round. **Choose a level** opens all three word sets.
-Replay with
-**F6 / Y**, ask to hear the word in a sentence, then type and press **Enter**
-or use **X** to open the controller alphabet. The review shows each spelling
-after the round, and each word set saves a personal best for the active player.
+after a perfect vowel round. **Choose a level or skill** opens three recorded
+sets and the [Spelling Bee library](docs/echo-valley/spelling-bee.md).
+Choose a single skill or mix eight skills from any of 13 levels.
+Replay with **F6 / Y**, type and press **Enter**, or use **X** to open the
+controller alphabet. The library shows a sentence with a blank and uses
+the device’s English voice when available. **Show shuffled letters** allows
+silent practice and leaves personal bests unchanged. Review spellings at
+the end and choose a missed skill to practice next.
 
 Open **Decode Trail** to sound out made-up words across the ten patterns.
 Read the word aloud, then press **L / Y** or choose **Hear and compare** to

@@ -34,6 +34,7 @@ var placement_results: Dictionary = {}
 var sound_count_results: Array[Dictionary] = []
 var spelling_check_results: Array[Dictionary] = []
 var spelling_bee_best: Dictionary = {}
+var bee_bank := Bee.Bank.new()
 var lookout_celebrated := false
 var previous_placement_results: Dictionary = {}
 var previous_sound_count_results: Array[Dictionary] = []
@@ -51,6 +52,7 @@ func load_from(save_path: String) -> void:
  word_check.restore(null)
  course.restore(null)
  spelling_bee_best.clear()
+ bee_bank.restore(null)
  lookout_celebrated = false
  if not FileAccess.file_exists(path):
   return
@@ -69,9 +71,12 @@ func load_from(save_path: String) -> void:
  previous_sound_count_results = _read_sound_counts(data.get("previous_sound_count_results"))
  spelling_check_results = _read_spellings(data.get("spelling_check_results"))
  previous_spelling_check_results = _read_spellings(data.get("previous_spelling_check_results"))
+ bee_bank.restore(data.get("spelling_bee_recent"))
  var saved_bee: Variant = data.get("spelling_bee_best")
  if saved_bee is Dictionary:
-  for id: String in Bee.SETS:
+  for id: String in saved_bee:
+   if not Bee.SETS.has(id) and not (bee_bank.load_bank() and (bee_bank.levels.has(id) or bee_bank.skills.has(id))):
+    continue
    var score: Variant = saved_bee.get(id, -1)
    if (score is int or score is float) and score >= 0 and score <= Bee.ROUND_SIZE and score == int(score):
     spelling_bee_best[id] = int(score)
@@ -129,6 +134,7 @@ func save() -> Error:
   "sound_count_results":sound_count_results,
   "spelling_check_results":spelling_check_results,
   "spelling_bee_best":spelling_bee_best,
+  "spelling_bee_recent":bee_bank.recent,
   "lookout_celebrated":lookout_celebrated,
   "previous_placement_results":previous_placement_results,
   "previous_sound_count_results":previous_sound_count_results,

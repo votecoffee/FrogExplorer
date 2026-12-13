@@ -8,6 +8,7 @@ var letters: Button
 var keyboard: GridContainer
 var erase: Button
 var submit_label := "Check spelling"
+var allow_apostrophe := false
 
 func _ready() -> void:
  add_theme_constant_override("separation", 10)
@@ -28,11 +29,12 @@ func _ready() -> void:
  letters = _button(row, "Letters  ·  X", toggle_keyboard)
  keyboard = GridContainer.new()
  keyboard.name = "LetterKeyboard"
- keyboard.columns = 9
+ keyboard.columns = 7 if allow_apostrophe else 9
  keyboard.add_theme_constant_override("h_separation", 6)
  keyboard.add_theme_constant_override("v_separation", 6)
  add_child(keyboard)
- for letter in "abcdefghijklmnopqrstuvwxyz":
+ var alphabet := "abcdefghijklmnopqrstuvwxyz'" if allow_apostrophe else "abcdefghijklmnopqrstuvwxyz"
+ for letter in alphabet:
   var key := _button(keyboard, letter, _append.bind(letter))
   key.size_flags_horizontal = SIZE_EXPAND_FILL
  erase = _button(keyboard, "Erase", _erase)
@@ -80,4 +82,7 @@ func _erase() -> void:
 
 func _submit() -> void:
  if not check.disabled:
-  submitted.emit(entry.text.strip_edges().to_lower())
+  var value := entry.text.strip_edges().to_lower()
+  if allow_apostrophe:
+   value = value.replace("’", "'").replace("‘", "'")
+  submitted.emit(value)

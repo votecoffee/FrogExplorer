@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Echo Valley · Spelling Bee</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5eb;color:#193b34;font:16px/1.45 system-ui,sans-serif}
+header{background:#11483d;color:#fff}
+.bar,main{max-width:1030px;margin:auto;padding:20px 30px}
+.bar,.row,.controls,.actions{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{font-weight:730;font-size:1.14rem;display:flex;align-items:center;gap:12px}
+#stats,.tag{font-size:.88rem;font-weight:600}
+h1{font-size:clamp(1.9rem,5vw,2.65rem);letter-spacing:-.035em;line-height:1.15;margin:13px 0 9px}
+p{margin:.5em 0;color:#47665b}
+.controls{margin:24px 0 20px;align-items:end}
+label{font-size:.86rem;font-weight:700;flex:1;min-width:0}
+button,select{font:inherit;color:inherit;border:1px solid #acbfb0;background:white;border-radius:10px;padding:11px 13px;cursor:pointer}
+select{display:block;width:100%;font-size:1rem;margin-top:5px;font-weight:500;min-height:48px}
+button{font-weight:650;min-height:48px}
+button:hover{background:#edf7ed}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #cc8100;outline-offset:2px}
+.primary{background:#126351;color:white;border-color:#126351}
+.primary:hover{background:#17483c}
+.sheet{border:1px solid #c6d5c6;border-radius:17px;overflow:hidden;background:white}
+.row{background:#ffedbb;border-bottom:1px solid #e7d7ad;padding:16px 23px}
+.row h2{font-size:1.19rem;margin:0}
+.tag{color:#675126;white-space:nowrap}
+ol{padding:0;margin:0;list-style:none;counter-reset:number}
+li{display:grid;grid-template-columns:32px minmax(140px,25%) 1fr;align-items:baseline;gap:14px;padding:14px 22px;border-bottom:1px solid #e1e8df;counter-increment:number;break-inside:avoid}
+li:before{content:counter(number);font-weight:650;font-size:.86rem;border-radius:9px;background:#eaf2e8;padding:4px 0;text-align:center}
+li:last-child{border:0}
+strong{font-size:1.14rem;overflow-wrap:anywhere}
+summary{cursor:pointer;color:#3f705e;font-size:.82rem;margin-top:4px;font-weight:600}
+details p{color:#38594e;font-size:.93rem}
+mark{background:#fff1be;color:inherit;border-radius:3px}
+.actions{margin:18px 0;justify-content:flex-start;flex-wrap:wrap}
+.note{font-size:.9rem}
+@media(max-width:760px){.controls{display:grid;grid-template-columns:1fr;margin-top:15px}.bar,main{padding:14px 16px}.bar{flex-wrap:wrap;gap:6px}li{grid-template-columns:30px 1fr;gap:6px 10px;padding:13px}li div{grid-column:2}.row{padding:14px;flex-wrap:wrap;gap:3px}.actions{gap:8px}button{font-size:.93rem}#stats{font-size:.78rem}}
+@media print{body{background:white;font-size:11pt;color:#000}main{padding:0}header,.controls,.actions,.note,details,.intro{display:none}h1{font-size:18pt}.row{padding:8px}.sheet{overflow:visible;border:none}li{grid-template-columns:28px 29% 1fr;gap:10px;padding:9px 2px}strong{font-size:12pt}mark{font-weight:bold}li:before{color:black}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand">
+<svg width="50" height="40" viewBox="0 0 60 48" aria-hidden="true">
+<g fill="#d8f1de" stroke="#164f3c" stroke-width="2"><ellipse cx="22" cy="12" rx="8" ry="12" transform="rotate(-35 22 12)"/><ellipse cx="36" cy="12" rx="8" ry="12" transform="rotate(35 36 12)"/></g>
+<path fill="#ffcd4d" d="M6 30 1 26l6-2C13 9 48 9 53 26 57 50 11 50 6 30Z"/>
+<path d="M17 18Q12 30 18 40M29 15Q24 28 30 43" stroke="#42341c" stroke-width="6" fill="none"/>
+<circle cx="43" cy="25" r="2.6" fill="#342b18"/><path d="M42 33q5 5 9-1" stroke="#342b18" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+Echo Valley</div><span id="stats"></span></div></header>
+<main>
+<h1>Spelling Bee</h1>
+<p class="intro">Caller’s sheet · Keep the answers facing you. Say the word, read its sentence, then repeat the word.</p>
+<div class="controls">
+<label>Level<select id="level"></select></label>
+<label>Practice<select id="skill"></select></label>
+<button class="primary" id="next">Next eight words</button>
+</div>
+<section class="sheet">
+<div class="row"><h2 id="title"></h2><span id="count" class="tag" aria-live="polite"></span></div>
+<ol id="words"></ol>
+</section>
+<div class="actions">
+<button id="all">Show full list</button><button id="print">Print this sheet</button><button id="reset">New learner</button>
+</div>
+<p class="note">For younger learners, start with one word and help them find the sounds. Open the skill notes after an attempt. Grade bands are suggestions. Choose the level that fits the learner.</p>
+<p class="note">Next eight words rotates through this skill or takes one word per skill in a mix. Changing levels or opening a list does not count a round. Next eight words counts the sheet you just used. History stays in this tab until you reload or choose New learner.</p>
+</main>
+<script>
+"use strict";
+const levels=/*BANK*/null;
+const el=id=>document.getElementById(id);
+const level=el("level"),skill=el("skill"),words=el("words");
+const groups=levels.flatMap(l=>l.skills);
+const recent=new Map();
+let sheet=[],full=false,serial=0;
+function current(){return levels[level.selectedIndex]}
+function selected(){return current().skills.filter(s=>skill.value==="mix"||s.id===skill.value)}
+function draw(s,n){
+ const rows=s.items.slice();
+ for(let i=rows.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]]}
+ rows.sort((a,b)=>(recent.get(a[0])||0)-(recent.get(b[0])||0));
+ return rows.slice(0,n).map(([word,clue])=>({word,clue,s}));
+}
+function start(){
+ sheet=selected().flatMap(s=>draw(s,skill.value==="mix"?1:8));
+ full=false;render();
+}
+function populate(){
+ skill.replaceChildren(new Option("Mix all eight skills","mix"),...current().skills.map(s=>new Option(s.title,s.id)));
+ start();
+}
+function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function render(){
+ const rows=full?selected().flatMap(s=>s.items.map(([word,clue])=>({word,clue,s}))):sheet;
+ const total=selected().reduce((n,s)=>n+s.items.length,0);
+ el("title").textContent=current().title+" · "+skill.selectedOptions[0].text;
+ el("count").textContent=full?total+" words":rows.length+" of "+total+" words";
+ el("all").textContent=full?"Back to round":"Show full list";
+ el("next").hidden=full;
+ words.replaceChildren();
+ for(const {word,clue,s} of rows){
+  const row=document.createElement("li"),text=document.createElement("div"),detail=document.createElement("details");
+  const [before,after]=clue.split("{word}");
+  text.append(before,node("mark",word),after);
+  detail.append(node("summary",s.title),node("p",s.tip));
+  text.append(detail);row.append(node("strong",word),text);words.append(row);
+ }
+}
+el("stats").textContent=groups.reduce((n,s)=>n+s.items.length,0).toLocaleString("en-US")+" words · "+groups.length+" skills";
+level.replaceChildren(...levels.map(l=>new Option(l.title+" · "+l.band,l.id)));
+level.onchange=populate;skill.onchange=start;
+el("next").onclick=()=>{for(const row of sheet)recent.set(row.word,++serial);start()};
+el("all").onclick=()=>{full=!full;render()};
+el("print").onclick=()=>window.print();
+el("reset").onclick=()=>{recent.clear();serial=0;start()};
+populate();
+</script>
+</body>
+</html>

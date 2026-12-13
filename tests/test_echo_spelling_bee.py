@@ -1,0 +1,81 @@
+"""Check the complete Spelling Bee library, caller and assessment boundaries."""
+import copy
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from scripts import echo_spelling_bee as bee
+
+
+class SpellingBeeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.bank = bee.read_json(bee.BANK)
+        cls.report = bee.validate(cls.bank)
+        cls.words = {s["id"]: {w for w, _ in s["items"]}
+                     for level in cls.bank["levels"] for s in level["skills"]}
+
+    def test_round_depth_and_links(self):
+        self.assertEqual(len(self.report["levels"]), 13)
+        self.assertEqual(len(self.report["skills"]), 104)
+        self.assertEqual(self.report["lessons"], 124)
+        self.assertGreaterEqual(min(self.report["skills"].values()), 16)
+        self.assertEqual(self.report["library"], 1673)
+        self.assertEqual(self.report["recorded"], 36)
+        self.assertEqual(self.report["combined"], 1685)
+
+    def test_specific_trouble_spots(self):
+        for skill, examples in {
+            "short-a": {"pan", "mat"}, "sh": {"shin", "fish"}, "magic-i": {"bite", "bike"},
+            "c-k": {"kite", "coat"},
+            "ge-dge": {"bridge", "cottage"}, "two-oo": {"raccoon", "look"},
+            "kn-wr": {"knuckle", "written"},
+            "ed-t": {"jumped"}, "ed-d": {"loved"}, "ed-extra": {"wanted"},
+            "possession": {"teacher's", "teachers'", "children's"},
+            "confused": {"accept", "except", "principal", "principle", "advice", "advise"},
+            "sound-alike": {"their", "they're"}, "double": {"sitting", "winning"},
+            "stress": {"transferred", "limited"}, "stress-ity": {"responsibility"},
+            "unusual": {"fluorescent", "conscience"}, "stem": {"algorithm", "velocity"},
+            "editing": {"stationery", "stationary"},
+        }.items():
+            with self.subTest(skill=skill):
+                self.assertTrue(examples <= self.words[skill])
+
+    def test_malformed_content_fails(self):
+        for error, change in (
+            ("Reserved target", lambda skill: skill["items"][0].__setitem__(0, "cat")),
+            ("Reserved target", lambda skill: skill["items"][0].__setitem__(0, "daybreak")),
+            ("Invalid blank", lambda skill: skill["items"][0].__setitem__(1, "No word here.")),
+            ("Answer in clue", lambda skill: skill["items"][0].__setitem__(1, "I am {word}.")),
+            ("Repeated target", lambda skill: skill["items"].append(skill["items"][0])),
+            ("two rounds", lambda skill: skill["items"].pop()),
+            ("Lesson links", lambda skill: skill["lessons"].append("F077")),
+            ("Invalid ID", lambda skill: skill.update(id="vowels")),
+        ):
+            sample = copy.deepcopy(self.bank)
+            change(sample["levels"][0]["skills"][0])
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                bee.validate(sample)
+
+    def test_bad_mix_or_spelling_pattern(self):
+        sample = copy.deepcopy(self.bank)
+        group = sample["levels"][1]["skills"].pop()
+        with self.assertRaisesRegex(ValueError, "eight skills"):
+            bee.validate(sample)
+        sample["levels"][1]["skills"].append(group)
+        sample["levels"][1]["skills"][0]["items"][0][0] = "microplastics"
+        with self.assertRaisesRegex(ValueError, "Wrong pattern"):
+            bee.validate(sample)
+
+    def test_offline_caller_has_the_same_words_and_sentence_keys(self):
+        with tempfile.TemporaryDirectory() as directory:
+            page = Path(directory) / "bee.html"
+            bee.build_html(self.bank, page)
+            html = page.read_text(encoding="utf-8")
+            value = json.JSONDecoder().raw_decode(html.split("const levels=", 1)[1])[0]
+            self.assertEqual(value, self.bank["levels"])
+            for term in ("fetch(", "localStorage", "<script src", "/*BANK*/null"):
+                self.assertNotIn(term, html)
+            with self.assertRaisesRegex(ValueError, "separate HTML"):
+                bee.build_html(self.bank, bee.TEMPLATE)

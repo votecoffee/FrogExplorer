@@ -1,5 +1,7 @@
 # Echo Valley game implementation guide
 
+**Spelling Bee** has its own [skill bank, caller’s sheet and test guide](spelling-bee.md). The pavilion offers focused practice or a mix of eight skills. Preserve its player history, sentence blanks and separation from assessment when adding more words.
+
 **Word families** is a separate reading and letter-building activity with a per-player queue. Shared play puts the helper’s sound prompt and Next word first. Family review mixes familiar spellings with longer forms. Both use the existing practice queue and leave placement alone. See the [data contract and tests](word-families.md#for-game-and-curriculum-development) before extending the same vocabulary into another activity.
 
 **For the ROS 2 frog developer** · The game has the original U03/U07 Word Study Check and a separate **Word Study Course**. The course offers 125 word lessons and helper-led word checks by chapter. Each session samples up to two lessons in reading, paper spelling, or both. The offline helper fieldbook also includes oral and letter routes, invented items, and contrast cards.

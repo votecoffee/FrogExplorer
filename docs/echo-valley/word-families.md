@@ -43,7 +43,7 @@ These are distinct spellings in all decks linked to each chapter, counting a wor
 
 ### Practice for game patterns
 
-The 16 patterns supply 2,464 placements. The original listening, placement, spelling bee, speech, sound-box and recorded word activities retain their own data.
+The 16 patterns supply 2,464 placements. The [Spelling Bee](spelling-bee.md) has its own sentence bank for spelling without seeing the target first. Listening, placement, speech, sound-box and recorded word activities retain their own data.
 
 The [grade review](grade-standards.md) covers 93 selected examples from the standards. Of these, 58 appear in practice and 35 stay protected. In **Common words** try past forms and special plurals in a sentence that makes time or number clear. In **Latin roots**, the hearing, conflict and movement groups offer clues to meaning. Check the modern meaning separately. In **Academic word building** compare a verb with its noun or adjective in the Analyze, Advocate and Conceive families. Ask for a new sentence after the print is hidden. The assessment reserve still applies to individual relatives.
 
