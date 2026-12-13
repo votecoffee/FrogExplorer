@@ -321,7 +321,18 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
  var depth := NAN
  if mode=="CLIMB" and animal_avatar.profile.id==&"Opossum" and tree_index>=0:
   floor_probe = _opossum_bark
- if mode=="SWIM" and woodland and animal_avatar.swim_tuning.get("surface_only",false):
+ if woodland and animal_avatar.profile.id==&"PaintedTurtle" and mode in ["LAND","WADE"]:
+  var shore := woodland.water_level_at(global_position.x,global_position.z)
+  if not is_finite(shore):
+   var beak: Vector3 = global_position+forward()*.24*metrics.factor
+   shore = woodland.water_level_at(beak.x,beak.z)
+  depth = (shore-global_position.y)/maxf(metrics.factor,.001)
+ elif mode=="SWIM" and woodland and woodland.field_guide and animal_avatar.profile.id==&"PaintedTurtle":
+  var depth_below: float = woodland.water_depth_at(global_position)/metrics.factor
+  if depth_below<.21:
+   var shade := woodland.field_guide.lily_cover(woodland.to_local(global_position),forward(),metrics.factor)
+   swim_pose.z=shade*(1.-smoothstep(.115,.21,depth_below))
+ elif mode=="SWIM" and woodland and animal_avatar.swim_tuning.get("surface_only",false):
   depth = woodland.water_depth_at(global_position)/maxf(metrics.factor,.001)
  animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
   bird_flight.pose,swim_pose,floor_probe,jump_sample,climb_phase,depth)
@@ -331,7 +342,7 @@ func _opossum_bark(point: Vector3) -> Dictionary:
  var surface := WoodlandWorld.bark_point(tree,point,0.0)
  var radial := WoodlandWorld.trunk_local_point(tree,surface)
  radial.y = 0.0
- return {"position":surface,"normal":tree.basis*radial.normalized(),"grip":climb_grip_weight()}
+ return {"position":surface,"normal":tree.basis*radial.normalized(),"grip":climb_grip_weight(),"base_y":tree.center.y}
 
 func _animal_floor(point: Vector3, size: float) -> Dictionary:
  var hit := woodland.ground_hit(point+Vector3.UP*.19*size,point.y-.23*size,collision_mask,[get_rid()])
@@ -392,12 +403,16 @@ func _water_transition(clip):
 
 func _update_water_contact(size:float,depth:float):
  var grounded=is_on_floor()
+ # A turtle can float as soon as the water reaches the rim of its shell.
+ var aquatic: Dictionary = animal_avatar.swim_tuning if animal_avatar else {}
+ var entry := float(aquatic.get("entry_depth",SWIM_ENTER_DEPTH))
+ var exit_depth := float(aquatic.get("exit_depth",SWIM_EXIT_DEPTH))
  if mode=="SWIM":
-  if depth>=-.02*size and not (grounded and depth<=SWIM_EXIT_DEPTH*size):return
+  if depth>=-.02*size and not (grounded and depth<=exit_depth*size):return
   _cancel_swim_jump()
   mode="LAND"
   shore_exit_pending=true
- if depth>=SWIM_ENTER_DEPTH*size and not (jump_phase==JumpPhase.FLIGHT and velocity.y>0.0):
+ if depth>=entry*size and not (jump_phase==JumpPhase.FLIGHT and velocity.y>0.0):
   shore_exit_pending=false
   _clear_jump()
   mode="SWIM";hop_impulse=Vector3.ZERO;swim_phase=0.0
@@ -576,6 +591,7 @@ func _request_jump():
  _prepare_jump()
  if mode=="CLIMB":
   var launch=sqrt(jump_factor)
+  if animal_avatar and animal_avatar.ground_stride:animal_avatar.ground_stride.transfer.clear()
   jump_source_tree=tree_index
   var radial:Vector3=facing_basis().y
   radial.y=0.0
@@ -849,10 +865,29 @@ func _update_climb_pose(target:Basis,delta:float):
  if climb_pose_time>=CLIMB_POSE_TIME:
   visual_root.basis=target
   return
- climb_pose_time=minf(climb_pose_time+delta,CLIMB_POSE_TIME)
+ var step := {}
+ if animal_avatar and animal_avatar.ground_stride:step=animal_avatar.ground_stride.transfer
+ var stride_time := .46 if not step.is_empty() else CLIMB_POSE_TIME
+ climb_pose_time=minf(climb_pose_time+delta*CLIMB_POSE_TIME/stride_time,CLIMB_POSE_TIME)
+ if not step.is_empty():
+  step.time=climb_pose_time/CLIMB_POSE_TIME
+  if step.time>=1.:animal_avatar.ground_stride.finish_transfer(animal_avatar.animal)
  var weight=smoothstep(0.0,CLIMB_POSE_TIME,climb_pose_time)
  visual_root.quaternion=climb_pose_from.slerp(target.get_rotation_quaternion(),weight)
  visual_root.position=climb_pose_offset*(1.0-weight)
+
+func _opossum_landing(tree: Dictionary, radial: Vector3, size: float) -> Dictionary:
+ # Check the short backward step needed to clear the muzzle. Fall back
+ # to a regular release if the new footing is blocked or too far below.
+ var out := Vector3(radial.x,0,radial.z).normalized()
+ var point := WoodlandWorld.bark_point(tree,global_position,0.)+out*.304*size
+ var hit := woodland.ground_hit(point+Vector3.UP*.06*size,point.y-.31*size,collision_mask,[get_rid()])
+ if hit.is_empty() or hit.normal.y<.78:return {}
+ var foot: Vector3 = hit.position+Vector3.UP*.008*size
+ if not FrogPlacement.within_bounds(woodland,foot,size):return {}
+ if not FrogPlacement.fits(get_world_3d().direct_space_state,foot,size,collision_mask,[get_rid()]):return {}
+ if test_move(global_transform,out*maxf(0.,(foot-global_position).dot(out))):return {}
+ return {"foot":foot}
 
 func _leave_tree(blend_pose:bool=false):
  if blend_pose:_begin_climb_pose(visual_root.global_position+bark_pose_offset())
@@ -902,7 +937,8 @@ func _try_jump_grab(approach:Vector3,held_move:Vector2,size:float)->bool:
 func _try_climb(approach:Vector3,held_move:Vector2,size:float,candidate:=-1)->bool:
  if animal_avatar and not animal_avatar.profile.get("climbs",false):return false
  if approach.length()<=CLIMB_ENTRY_MIN:return false
- if candidate<0:candidate=woodland.nearest_tree(position,.33*size)
+ var opossum: bool = animal_avatar and animal_avatar.profile.id==&"Opossum"
+ if candidate<0:candidate=woodland.nearest_tree(position,(.283 if opossum else .33)*size)
  if candidate<0:return false
  var tree:Dictionary=woodland.trees[candidate]
  if not _can_climb(tree,size):return false
@@ -925,6 +961,8 @@ func _try_climb(approach:Vector3,held_move:Vector2,size:float,candidate:=-1)->bo
  climb_entry_direction=held_move.normalized() if held_move.length()>CLIMB_ENTRY_MIN else Vector2.ZERO
  position=contact;velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO
  _begin_climb_pose(visual_origin)
+ if opossum and not from_jump and local.y<.105*size:
+  animal_avatar.ground_stride.begin_transfer(animal_avatar.animal,tree,visual_origin,contact,facing_basis(),true,_animal_floor)
  swim_pitch=0.0
  shore_exit_pending=false
  for canopy in tree.canopy:canopy.visible=false
@@ -982,6 +1020,8 @@ func _physics_process(delta):
   elif not frozen:motion=_local_climb_motion(m,aux.x)
   if animal_avatar and animal_avatar.profile.id==&"Opossum":
    motion=motion.limit_length(.32*size)
+   var step := animal_avatar.ground_stride.transfer
+   if not step.is_empty():motion*=smoothstep(.77,1.,step.time)
   var vertical=motion.y
   var previous=position;var old_angle=climb_angle
   var old_height=WoodlandWorld.trunk_local_point(tree,previous).y
@@ -998,7 +1038,16 @@ func _physics_process(delta):
   velocity=Vector3.ZERO
   if height<=.17*size and vertical<0:
    var radial:Vector3=facing_basis().y
+   var landing := {}
+   if animal_avatar and animal_avatar.profile.id==&"Opossum":
+    landing=_opossum_landing(tree,radial,size)
+    if not landing.is_empty():
+     animal_avatar.ground_stride.begin_transfer(animal_avatar.animal,tree,landing.foot,position,facing_basis(),false,_animal_floor)
+   var start := visual_root.global_position
    _leave_tree(true)
+   if not landing.is_empty():
+    position=landing.foot
+    _begin_climb_pose(start)
    heading=wrapf(atan2(radial.x,radial.z)+PI,-PI,PI)
   elif action_timer<=0:
    # Measure the accepted vertical and circumferential steps after limits and collisions.
@@ -1050,7 +1099,9 @@ func _physics_process(delta):
  if retriever and mode=="LAND" and animal_avatar.animal.sit_blend>0.:
   # A small weight shift starts the rise before accelerating into the stride.
   if desired.length()>.025*size:animal_avatar.animal.idle_seconds=0.
-  desired*=lerpf(1.,.128,smoothstep(.06,.82,animal_avatar.animal.sit_blend))
+  desired*=1.-smoothstep(.23,.97,animal_avatar.animal.sit_blend)
+ if ground_rig and not retriever and not animal_avatar.ground_stride.transfer.is_empty():
+  desired*=smoothstep(.79,1.,animal_avatar.ground_stride.transfer.time)
  if jumping:desired+=hop_impulse
  if waterfowl:desired*=lerpf(1.0,.24,swim_dabble)
  if jump_phase==JumpPhase.CROUCH:desired=Vector3(velocity.x,0,velocity.z) if retriever else Vector3.ZERO
@@ -1133,7 +1184,8 @@ func _physics_process(delta):
   if _try_climb(climb_intent,m,size):return
  var wildlife_stroke: bool = action_name.begins_with("Wildlife") and animal_avatar!=null and (
   animal_avatar.profile.id in [&"PaintedTurtle",&"Opossum",&"GoldenRetriever"])
- if mode=="SWIM" and (action_timer<=0 or wildlife_stroke):
+ var first_stroke: bool = action_name=="Water_Entry" and aquatic.has("entry_depth")
+ if mode=="SWIM" and (action_timer<=0 or wildlife_stroke or first_stroke):
   _swim_animation(displacement,not desired.is_zero_approx(),swim_depth_input,delta,aquatic)
  elif action_timer<=0:
   if mode=="FLY":_play("Living_Idle")

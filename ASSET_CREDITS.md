@@ -141,6 +141,10 @@ The swimming waterline is based on a
 The seated silhouette, forearm alignment and folded hocks were checked
 against a [side view from Universal Images Group](https://www.mediastorehouse.com/uig/animals/vertical/sitting-golden-retriever-canis-familiaris-view-9451365.html)
 and [DCM's seated retriever](https://dcm-diyclub.com/diyer/article/21947).
+The rise uses the seated posture shown by
+[Jewel Veterinary Surgery](https://www.jewelvs.com/post-operative-care)
+and the initial forepaw reach in the
+[exercise photographs from Clinician's Brief](https://www.cliniciansbrief.com/article/5-essential-therapeutic-exercises-dogs-osteoarthritis).
 The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
 
 The new woodland visitors use authored models or procedural sprites. References
@@ -188,6 +192,8 @@ and [Terry W. Johnson's Georgia wildlife photograph](https://georgiawildlife.com
 The independent hind toe, its angle and the shorter clawless tip follow
 [Mary Cummins' close-up of the hind foot](https://www.flickr.com/photos/marycummins/3736678487)
 and the [Missouri Department of Conservation field guide](https://mdc.mo.gov/discover-nature/field-guide/virginia-opossum).
+The reach onto the lower trunk and trailing tail use the
+[National Park Service photograph at Minute Man](https://www.nps.gov/mima/learn/nature/mammals.htm).
 The defensive curl and jaw angle follow photographs of an opossum on its side
 from the [National University of Singapore biology blog](https://blog.nus.edu.sg/lsm1303student2013/2013/04/11/im-not-dead-opossum-plays-possum/)
 and [Tierchenwelt](https://www.tierchenwelt.de/beuteltiere/618-opossum-beutelratte.html).
@@ -207,6 +213,8 @@ The basking posture and limb emergence from under the rim use the
 [Canadian Herpetological Society's Midland painted turtle photographs](https://canadianherpetology.ca/species/species_page.html?cname=Midland+Painted+Turtle).
 The low shell and rear leg extension also reference
 [Rosemary Harris' basking turtle](https://www.flickr.com/photos/138176055%40N04/52197006800).
+The waterline at the shell and the extended neck at the bank reference the
+[swimming turtle in Naturally North Idaho](https://www.naturallynorthidaho.com/2012/12/only-cartoon-turtles-can-remove-their.htm).
 The red marginal markings and eye placement also reference the
 [painted turtle on grass](https://a-z-animals.com/animals/painted-turtle/).
 The surfacing pose references the

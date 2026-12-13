@@ -16,7 +16,8 @@ const SWIM_TUNING := {
  &"Muskrat":{"speed":1.18,"accel":2.7,"drag":1.65,"draft":.088,"waterline":.034,"cycle":.47},
  &"Duck":{"speed":.96,"accel":2.6,"drag":1.75,"draft":.09,"waterline":.047,"cycle":.37,"tip":1.08,"reach":.12},
  &"Goose":{"speed":1.08,"accel":1.85,"drag":1.25,"draft":.11,"waterline":.061,"cycle":.49,"tip":.42,"reach":.91},
- &"PaintedTurtle":{"speed":.55,"accel":1.45,"drag":2.25,"draft":.085,"waterline":.078,"cycle":.34},
+ &"PaintedTurtle":{"speed":.55,"accel":1.45,"drag":2.25,"draft":.085,"waterline":.078,"cycle":.34,
+  "entry_depth":.092,"exit_depth":.075},
  &"GoldenRetriever":{"speed":1.01,"accel":2.5,"drag":1.9,"draft":.09,"waterline":.618,"cycle":.43,"surface_only":true},
 }
 
@@ -58,6 +59,7 @@ var paddle_effort := 0.0
 var muskrat_swim_blend := 0.0
 var last_animal_heading := NAN
 var turtle_turn_cycle := 0.0
+var lily_dip := 0.0
 var opossum_roll := 0.0
 var ground_stride: GroundStride
 var swim_view := false
@@ -185,7 +187,7 @@ func _prepare_legs() -> void:
 
 # Fit a support plane across the feet. Keep the collision capsule upright
 # and allow the animal to bank without tilting the controls or other players.
-func _follow_ground(delta: float, grounded: bool, probe: Callable) -> void:
+func _follow_ground(delta: float, grounded: bool, probe: Callable, buoyancy: float) -> void:
  if not grounded or not probe.is_valid():
   _clear_ground()
   return
@@ -209,8 +211,9 @@ func _follow_ground(delta: float, grounded: bool, probe: Callable) -> void:
   ground_up = Vector3(-grade.x,1.,-grade.y).normalized()
   ground_y = clampf((hit.position.y-origin.y)/size,-.044,.029)
  var blend := 1. if first else 1.-exp(-delta*22.)
- ground_mount.quaternion = ground_mount.quaternion.slerp(Quaternion(Vector3.UP,ground_up),blend)
- ground_mount.position.y = lerpf(ground_mount.position.y,ground_y,blend)
+ var up := ground_up.slerp(Vector3.UP,buoyancy)
+ ground_mount.quaternion = ground_mount.quaternion.slerp(Quaternion(Vector3.UP,up),blend)
+ ground_mount.position.y = lerpf(ground_mount.position.y,ground_y*(1.-buoyancy),blend)
 
 static func _grade(probe: Callable, center: Dictionary, axis: Vector3, reach: float, size: float) -> float:
  var normal: Vector3 = center.normal
@@ -240,6 +243,8 @@ func release_footholds() -> void:
  idle_look = Vector3.ZERO
  last_animal_heading = NAN
  opossum_roll = 0.0
+ turtle_turn_cycle = 0.
+ lily_dip = 0.
  swim_view = false
  surface_offset = 0.0
 
@@ -290,14 +295,21 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
  var flying := mode=="FLY"
  var swimming := mode=="SWIM" or (mode=="WADE" and swim_tuning.is_empty())
  var jumping := airborne and not swimming and not flying and mode!="CLIMB"
+ if profile.id==&"PaintedTurtle" and swim_view and not swimming:
+  # Carry the last stroke into the shallows as the feet begin to plant.
+  turtle_turn_cycle = fposmod(turtle_turn_cycle+swim_pose.x,1.)
  swim_view = swimming and (animal is Retriever or ground_stride!=null)
  # The buoyant collision body takes time to rise after entering the pond.
  # The non-divers lift their muzzles clear during this transient.
  surface_offset = 0.0
  if swim_view and swim_tuning.get("surface_only",false) and is_finite(surface_depth):
   surface_offset = clampf(surface_depth-float(swim_tuning.draft),0.0,.22)
+ var buoyancy := 0.
+ if profile.id==&"PaintedTurtle" and is_finite(surface_depth):
+  buoyancy = smoothstep(-.002,.078,surface_depth)
  if ground_mount:
-  _follow_ground(delta,mode in ["LAND","WADE"] and not airborne,floor_probe)
+  var crossing: bool = ground_stride and not ground_stride.transfer.is_empty()
+  _follow_ground(delta,mode in ["LAND","WADE"] and not airborne and not crossing,floor_probe,buoyancy)
  if animal is Retriever:
   animal.position.y = _waterline_height() if swimming else resting_y
   animal.pose(delta,movement,swimming,jumping,action,remaining,swim_pose,floor_probe,jump_sample,mode=="LAND")
@@ -308,7 +320,7 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   quiet_time = quiet_time+delta if quiet else 0.0
   if swimming or (mode!="CLIMB" and (airborne or jump_sample>0.0)):ground_stride.release()
  if profile.id==&"PaintedTurtle":
-  _pose_painted_turtle(delta,movement,mode,airborne,action,remaining,swim_pose,floor_probe)
+  _pose_painted_turtle(delta,movement,mode,airborne,action,remaining,swim_pose,floor_probe,surface_depth,buoyancy)
   return
  if profile.id==&"Opossum":
   _pose_opossum(delta,movement,mode,jumping,action,remaining,swim_pose,climb_cycle,jump_sample,floor_probe)
@@ -385,12 +397,17 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   _pose_aquatic(mode=="SWIM",movement,swim_pose,delta)
 
 func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborne: bool,
-                           action: String, remaining: float, stroke: Vector3, floor_probe: Callable) -> void:
+                           action: String, remaining: float, stroke: Vector3, floor_probe: Callable,
+                           depth: float, buoyancy: float) -> void:
  var frame := animal.global_basis.orthonormalized()
  var turn := _animal_turn(frame,delta)
  var local := frame.transposed()*movement
  var planar := Vector2(local.x,-local.z)
  if mode=="SWIM":
+  # Slip below a pad, including the crown of the shell. Only the pose
+  # changes here. The player's dive input continues to control depth.
+  lily_dip = move_toward(lily_dip,stroke.z,delta*(6. if stroke.z>lily_dip else 3.8))
+  surface_offset = -.049*lily_dip
   var traveling := maxf(stroke.y,clampf(absf(movement.y)*1.7,0,1))
   var turning := absf(turn)*(1.0-smoothstep(.04,.24,traveling))
   var effort := maxf(traveling,.56*turning)
@@ -403,10 +420,13 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
   animal.rotation.z = .026*sin(beat_angle)*paddle_effort-.038*turn
   var alert := _wildlife_action(remaining,1.05) if action=="Wildlife_Call" else 0.0
   var bite := _wildlife_action(remaining,.45)*smoothstep(.21,.33,remaining) if action=="Wildlife_Feed" else 0.0
-  Pond.pose_turtle_strokes(animal,beat_angle,paddle_effort,maxf(dive,.82*alert),turn,bite)
+  Pond.pose_turtle_strokes(animal,beat_angle,paddle_effort,maxf(lily_dip,maxf(dive,.82*alert)),turn,bite)
   return
- paddle_effort = 0.0
- turtle_turn_cycle = 0.0
+ lily_dip = 0.
+ var shore := is_finite(depth) and depth>-.047 and not airborne
+ if not shore:
+  paddle_effort = 0.0
+  turtle_turn_cycle = 0.0
  var stride := maxf(smoothstep(.012,.32,planar.length()),.55*absf(turn))
  var direction := planar.limit_length(.26)/.26+Vector2(.48*turn,0)
  phase = ground_stride.cycle
@@ -422,6 +442,9 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  # Lower the plastron onto the bank before the rear legs leave the ground.
  var clearance := .0054 if animal.has_node("SkinnedPaintedTurtle") else .025
  animal.position.y = resting_y+.002*absf(sin(phase*TAU))*stride-clearance*maxf(settle,tuck)
+ if shore:
+  animal.position.y = lerpf(animal.position.y,_waterline_height(),buoyancy)
+  animal.position.y += .013*sin(buoyancy*PI)
  animal.rotation.x = -.027*feed+.016*cos(phase*TAU*2.0)*stride
  animal.rotation.z = .021*sin(phase*TAU)*stride
  # Pause between slow head turns. The forefeet support the shell while the
@@ -434,6 +457,41 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
   ground_stride.release()
  ground_stride.walk(animal,movement,delta,floor_probe if tuck<=.01 and not airborne else Callable())
  Pond.pose_turtle_land(animal,phase,stride,direction,tuck,bask,feed,bite,idle_look.y*(1.0-tuck))
+ if shore and maxf(tuck,maxf(bask,feed))<=.001:
+  _turtle_shallows(delta,planar.length(),turn,depth,buoyancy)
+
+# Let the downhill end start rowing while the other feet can still push
+# against the bottom. At the same depth the forefeet plant first on exit.
+func _turtle_shallows(delta: float, speed: float, turn: float, depth: float, buoyancy: float) -> void:
+ var grade := ground_up.z
+ var lead := clampf(grade*1.9,-1.,1.)*.023
+ var fore := smoothstep(.016,.084,depth+lead)
+ var hind := smoothstep(.016,.084,depth-lead)
+ var effort := clampf(speed/float(swim_tuning.speed),0.,1.)
+ paddle_effort = move_toward(paddle_effort,effort,delta*5.)
+ turtle_turn_cycle = fposmod(turtle_turn_cycle+speed*delta/float(swim_tuning.cycle),1.)
+ var nodes: Array[Node3D] = []
+ var weights: Array[float] = []
+ var land: Array[Transform3D] = []
+ for leg in ground_stride.legs:
+  var amount := hind if leg.hind else fore
+  for node: Node3D in [leg.socket,leg.hinge,leg.palm]:
+   nodes.append(node)
+   weights.append(amount)
+  if amount>.86:leg.contact=Vector3.INF
+ for joint in ["head","skull","jaw","tail"]:
+  nodes.append(animal.get_meta(joint))
+  weights.append(buoyancy)
+ for node in nodes:land.append(node.transform)
+ Pond.pose_turtle_strokes(animal,turtle_turn_cycle*TAU,paddle_effort,0.,turn)
+ for index in nodes.size():
+  var node := nodes[index]
+  node.transform = land[index].interpolate_with(node.transform,weights[index])
+ # Lift the nose early, before the downhill pitch puts it under water.
+ var neck: Node3D = rig.head
+ var reach := smoothstep(-.047,.018,depth)*(1.-buoyancy)
+ neck.rotation.x += (.23+.41*maxf(grade,0.))*reach
+ neck.position.y += .009*reach
 
 func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool, action: String,
                    remaining: float, stroke: Vector3, climb_cycle: float, jump_sample: float, floor_probe: Callable) -> void:
@@ -456,6 +514,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  opossum_roll = move_toward(opossum_roll,float(prone),delta*(2.0 if prone else 2.62))
  if climbing or swimming or jumping or jump_sample>0.0:opossum_roll = 0.0
  animal.position.x = 0.0
+ animal.position.z = 0.0
  head.position = pivots[head].position
  tail.position = pivots[tail].position
  for section in rig.spine:section.rotation.x = 0.
@@ -463,6 +522,18 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
   for link in rig.tail_links:link.rotation = Vector3.ZERO
  else:
   rig.tail_skin.set_shader_parameter("tail_curl",0.0)
+ if not ground_stride.transfer.is_empty():
+  animal.rotation = Vector3(0,PI,0)
+  body.position = body_rest
+  body.rotation = Vector3.ZERO
+  var step := ground_stride.step_onto_bark(animal,resting_y)
+  var reach := sin(PI*step)
+  head.rotation = Vector3(lerpf(-.095,-.227,step)+.51*reach,0,0)
+  jaw.rotation.x = 0.
+  tail.rotation = Vector3(0,0,0)
+  Land.pose_opossum_tail(rig,lerpf(.12,.44,step))
+  _support_opossum_tail(tail)
+  return
  if opossum_roll>0:
   ground_stride.release()
   tail.rotation = Vector3.ZERO
@@ -481,6 +552,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
   tail.rotation = Vector3(.056 if rig.has("tail_links") else -.15,-.12*pull,0)
   Land.pose_opossum_tail(rig,.44+.14*pull)
   ground_stride.climb(animal,delta,climb_cycle,floor_probe)
+  _support_opossum_tail(tail)
   return
  var vault := jump_sample if jump_sample>0.0 else .58 if jumping else 0.0
  var gather := smoothstep(0.0,.14,vault)*(1.0-smoothstep(.16,.27,vault))
@@ -542,6 +614,19 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
    Land.pose_opossum_paw(paw,fore,recovery,maxf(.4*tuck,.4*reach_on_descent))
   else:
    Land.pose_opossum_paw(paw,fore,recovery,foot_effort)
+
+# The tail hangs under gravity high on the trunk. At its base let the
+# tip sweep out over the leaf litter instead of passing through the floor.
+func _support_opossum_tail(tail: Node3D) -> void:
+ if not is_finite(ground_stride.base_y):return
+ var frame := tail.get_parent_node_3d().global_basis.orthonormalized()
+ var end := Vector3(0,-.099,.416)
+ if rig.has("tail_links"):end=tail.to_local(rig.tail_links[-1].global_position)
+ var height := (tail.global_position.y-ground_stride.base_y)/animal.global_basis.x.length()
+ var pitch := atan2(-frame.z.y,frame.y.y)+atan2(-end.y,end.z)
+ var reach := Vector2(end.y,end.z).length()
+ var drop := asin(clampf((height-.038)/reach,-.80,1.))
+ tail.rotation.x = minf(tail.rotation.x,drop-pitch)
 
 # Fold one forelimb first, tip over that shoulder, then draw the nose and
 # feet into the belly. Rotate about the ribcage so the flank takes the load.

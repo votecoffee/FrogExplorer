@@ -11,6 +11,8 @@ var prior_origin := Vector3.INF
 var bark_direction := Vector3.FORWARD
 var bark_effort := 0.0
 var bark_cycle := .08
+var transfer := {}
+var base_y := -INF
 
 func fit(animal: Node3D, sockets: Array, palms: Array, is_turtle: bool) -> void:
  turtle = is_turtle
@@ -37,6 +39,8 @@ func fit(animal: Node3D, sockets: Array, palms: Array, is_turtle: bool) -> void:
    "contact":Vector3.INF,"normal":Vector3.UP,"stance":false})
 
 func release() -> void:
+ transfer.clear()
+ base_y = -INF
  last_heading = NAN
  last_phase = NAN
  prior_origin = Vector3.INF
@@ -112,6 +116,79 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
   var palm_basis := Basis(Quaternion(Vector3.UP,normal))*Basis(Vector3.RIGHT,pitch)
   _solve(leg,parent.affine_inverse()*target,parent.basis.inverse()*palm_basis)
 
+# For a step at the base of a tree, keep both sets of contacts. The
+# forefeet climb the bark while the hind feet still push against the dirt.
+func begin_transfer(animal: Node3D, tree: Dictionary, ground: Vector3, perch: Vector3,
+                    facing: Basis, ascending: bool, floor_probe: Callable) -> void:
+ var size := animal.global_basis.x.length()
+ var radial := facing.y
+ var lateral := -facing.x
+ var out := Vector3(radial.x,0,radial.z).normalized()
+ var surface := WoodlandWorld.bark_point(tree,perch,0.)
+ transfer = {"ground":ground,"bark":surface-radial*.029*size,"out":radial,
+  "ascending":ascending,"time":0.}
+ for leg in legs:
+  var on_ground: Vector3 = ground+(lateral*leg.rest.x+out*leg.rest.z)*size
+  var hit: Dictionary = floor_probe.call(on_ground,size)
+  if not hit.is_empty():on_ground=hit.position
+  on_ground += Vector3.UP*leg.height*size
+  var point: Vector3 = surface+(lateral*leg.side*.096-facing.z*(leg.rest.z-(.003 if leg.hind else .029)))*size
+  if not leg.hind:point-=facing.z*.047*size
+  var pad := WoodlandWorld.bark_point(tree,point,.021*size)
+  leg.soil = leg.palm.global_position if ascending else on_ground
+  leg.bark = pad if ascending else leg.palm.global_position
+  leg.contact = Vector3.INF
+
+func step_onto_bark(animal: Node3D, rest_y: float) -> float:
+ var t: float = transfer.time if transfer.ascending else 1.-transfer.time
+ var ground: Vector3 = transfer.ground+Vector3.UP*rest_y*animal.get_parent_node_3d().global_basis.x.length()
+ var bark: Vector3 = transfer.bark
+ var path := ground.lerp(bark,smoothstep(.03,.91,t))
+ # Reach the trunk before lifting the haunches away from the ground.
+ path.y = lerpf(ground.y,bark.y,smoothstep(.23,.97,t))
+ var size := animal.global_basis.x.length()
+ # Leave space for the muzzle as it sweeps past the trunk.
+ path += (transfer.out*.046+Vector3.UP*.031)*size*sin(PI*t)
+ animal.global_position = path
+ base_y = ground.y
+ for leg in legs:
+  var start: float = (.49 if leg.hind else .018)+(.084 if leg.side>0 else 0.)
+  var reach := smoothstep(start,start+(.38 if leg.hind else .43),t)
+  var plant := smoothstep(.52,.97,reach)
+  var normal := Vector3.UP.slerp(transfer.out,reach)
+  var goal: Vector3 = leg.soil.lerp(leg.bark,reach)
+  goal += normal*size*(.034*sin(PI*reach))
+  var socket: Node3D = leg.socket
+  var body := socket.get_parent_node_3d()
+  var point := body.to_local(goal)
+  var extension: Vector3 = point-leg.base
+  socket.position = leg.base+Vector3(extension.x*.32,0,extension.z*.44)
+  var axis := body.global_basis.orthonormalized().transposed()*normal
+  var hand := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,leg.side*(-.48 if leg.hind else -.18)*reach)
+  leg.digits.rotation.x = .22*sin(PI*reach)-.10*plant
+  if leg.thumb:leg.thumb.rotation.y=leg.side*(.38*sin(PI*reach)-.46*plant)
+  _solve(leg,point,hand)
+ return t
+
+# Pass the loaded palms to the first stride so ending the turn onto
+# the trunk doesn't move every foot to a new place in one frame.
+func finish_transfer(animal: Node3D) -> void:
+ var up: bool = transfer.ascending
+ prior_origin = animal.get_parent_node_3d().global_position if up else Vector3.INF
+ last_phase = NAN
+ last_heading = NAN
+ bark_cycle = .08
+ bark_direction = Vector3.FORWARD
+ bark_effort = 0.
+ for leg in legs:
+  leg.contact = leg.bark if up else leg.soil
+  leg.normal = transfer.out if up else Vector3.UP
+  leg.stance = true
+  if not up:
+   leg.digits.rotation.x = 0.
+   if leg.thumb:leg.thumb.rotation = Vector3.ZERO
+ transfer.clear()
+
 # Hold the loaded palms in world space, even on sloping or tapered trunks.
 # Local +Y is the outward bark normal. Local -Z points towards the canopy.
 func climb(animal: Node3D, delta: float, phase: float, probe: Callable) -> void:
@@ -124,6 +201,7 @@ func climb(animal: Node3D, delta: float, phase: float, probe: Callable) -> void:
   var center: Dictionary = probe.call(origin)
   offset = (center.position-origin).dot(frame.y)
   grip = center.grip
+  base_y = center.get("base_y",-INF)
  animal.position.y = (offset/size-.029)*animal.scale.x*grip
  var travel := Vector3.ZERO
  if prior_origin.is_finite():
