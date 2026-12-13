@@ -6,6 +6,10 @@
   litter collects in the shallows, and a wooded rise shelters the pool from
   the lake side. Open the map with **U** to see Vernal Pond, Woodland Lake,
   and Lake Ontario marked separately.
+- Wood frogs call near Vernal Pond's south bank and have clustered egg masses
+  in the southeast shallows. The Field Guide shows adults, eggs, tadpoles,
+  and froglets. Green frog clutches and calls are at Woodland Lake.
+  [NYSDEC woodland pool wildlife guide](https://extapps.dec.ny.gov/docs/remediation_hudson_pdf/hrepwpwid.pdf)
 
 - Hills, hollows, and uneven banks shape the ground from Woodland Pond to
   Woodland Lake. A rocky creek runs below part of the trail and feeds the

@@ -452,7 +452,7 @@ func check_expanded_woodland(game) -> void:
  check_aquatic_plants(pond,expansion)
  check_riparian_plants(pond,expansion)
  check_lake_water_lilies(pond,expansion)
- check_green_frog_life(pond,float(game.clock))
+ check_frog_life(pond,float(game.clock))
  check_field_guide(game,pond)
  var added_trees := [pond.Trees.MAPLE,pond.Trees.HEMLOCK,pond.Trees.CEDAR]
  var batches_ready := true
@@ -1937,11 +1937,11 @@ func check_lake_water_lilies(pond: WoodlandWorld, expansion: Node3D) -> void:
  check(assembled,"Five lake lily beds have instanced pads and blooms, field guide names and room to swim through")
  check(floats,"Lake lilies float on the shallows with stalks anchored in the lakebed")
 
-func check_green_frog_life(pond: WoodlandWorld, scene_clock: float) -> void:
+func check_frog_life(pond: WoodlandWorld, scene_clock: float) -> void:
  var life := pond.frog_life
  var stages = pond.PondFrogLife.Stage
  check(life.clutches.size()==6 and life.find_children("*","CollisionObject3D",true,false).is_empty(),
-  "Six green frog clutches occupy the two waters without blocking travel")
+  "Six wood frog and green frog clutches occupy the two waters without blocking travel")
  if life.clutches.size()!=6:
   return
  var tracks: Array[Dictionary] = [life.clutches[0],life.clutches[3]]
@@ -1949,7 +1949,7 @@ func check_green_frog_life(pond: WoodlandWorld, scene_clock: float) -> void:
  var growth_stages := [stages.EGGS,stages.TADPOLE,stages.HIND_LEGS,stages.FOUR_LEGS,stages.FROGLET,stages.ADULT]
  var staged := true
  var shaped := true
- var placed := true
+ var placed: bool = tracks[0].wood_frog and not tracks[1].wood_frog
  for index in times.size():
   life.pose_at(times[index])
   for actor in tracks:
@@ -1957,7 +1957,8 @@ func check_green_frog_life(pond: WoodlandWorld, scene_clock: float) -> void:
    staged = staged and actor.stage==growth_stages[index]
    shaped = shaped and actor.eggs.visible==(index==0) and frog.visible==(index>0)
    if index==0:
-    placed = placed and absf(actor.eggs.position.y-float(actor.water))<.001
+    var offset := .012 if actor.wood_frog else 0.0
+    placed = placed and absf(actor.eggs.position.y-float(actor.water)+offset)<.001
     continue
    var rear: Node3D = actor.back_legs[0].hip
    var fore: Node3D = actor.front_legs[0].hip
@@ -2241,7 +2242,7 @@ func run(game):
   "Returning home restores wildlife with the rebuilt pond")
  var resumed := game.woodland.frog_life as Node3D
  check(is_instance_valid(resumed) and resumed.clutches.size()==6 and resumed.clutches[0].stage==game.woodland.PondFrogLife.Stage.HIND_LEGS,
-  "Green frog clutches resume their expedition age after travelling away and back")
+  "Wood frog clutches resume their expedition age after travelling away and back")
  game.clock = clock_before_life_test
  check(is_instance_valid(game.woodland.vegetation) and game.woodland.vegetation.has_node("LowbushBlueberry"),
   "Returning home restores the native woodland understory")

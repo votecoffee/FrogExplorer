@@ -342,8 +342,9 @@ past shallow riffles and gravel bars to the lake's west inlet. The
 [Woodland roadmap](docs/WOODLAND_ROADMAP.md) tracks scenery work and describes
 how to install the optional hollow trunk.
 
-Look for green frog spawn along the starting pond's southeast bank and at the
-western edge of Woodland Lake. Over ten minutes of play, a fresh clutch hatches
+Listen for the ducklike calls of wood frogs at Vernal Pond. Look for dark-masked
+adults and clumps of eggs in the southeast shallows. Green frogs breed along
+the western shore of Woodland Lake. Over ten minutes of play, a fresh clutch hatches
 into tadpoles, develops hind legs and then front legs, and becomes froglets
 that come ashore as their tails shrink. Adults remain by the banks, and
 staggered clutches let you see several stages in one visit. The clutches keep

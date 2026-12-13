@@ -338,14 +338,14 @@ for the additional species, identification details, and license links.
 
 ## Woodland Pond recordings
 
-The chickadee recording is used as a positional song. FrogExplorer
-synthesizes the green frog and field cricket voices in the active pond
-scene. The earlier frog and cricket clips are retained here with their
-source credits. The wildlife geometry, movement, and soundscape layers
-are authored for FrogExplorer.
+The wood frog chorus plays near Vernal Pond's south bank. FrogExplorer uses
+a positional chickadee recording and synthesized field cricket calls around
+the pond, and a synthesized green frog call at Woodland Lake. The earlier
+frog and cricket clips are retained here with their source credits.
 
 | Included audio | Recording and author | License |
 | --- | --- | --- |
+| `wood-frog-chorus.ogg` | [Wood Frogs calling in spring](https://commons.wikimedia.org/wiki/File:Wood_Frogs_calling_in_spring.ogg) by D. Gordon E. Robertson, recorded at Mer Bleue Conservation Area, Ontario. Original recording. | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | `pond_bird.tres` | [Black-capped Chickadee 201947598](https://commons.wikimedia.org/wiki/File:Black-capped_Chickadee_201947598.wav) by `*ngoomie` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `pond_frogs.tres` | [Pig Frogs 10 seconds](https://commons.wikimedia.org/wiki/File:Pig_Frogs_10_seconds_-_220608_2764.wav) by Navydad3 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `pond_cricket.tres` | [Acheta domesticus stridulation](https://commons.wikimedia.org/wiki/File:Acheta-domesticus-Stridulation.ogg) by Morray | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |

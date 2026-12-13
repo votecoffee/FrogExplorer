@@ -70,6 +70,7 @@ var _wing_membrane := ShaderMaterial.new()
 var _calls: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 var _audio_enabled := false
+var green_frog_call: AudioStreamPlayer3D
 var _darner_perches: Array[Transform3D] = []
 var _bird_flight_advance := PackedFloat32Array()
 var _darner_flight_advance := PackedFloat32Array()
@@ -99,6 +100,8 @@ func _ready() -> void:
   voice.max_distance = 17.0
   voice.volume_db = cue[6]
   add_child(voice)
+  if cue[0]=="FrogCalls":
+   green_frog_call = voice
   _calls.append({"voice":voice, "at":cue[3], "interval":Vector2(cue[4], cue[5])})
  for i in bird_perches.size():
   birds.append(_bird("Chickadee%d" % (i + 1)))

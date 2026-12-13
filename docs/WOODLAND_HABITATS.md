@@ -11,7 +11,8 @@ The shipped [habitat map](../game/data/woodland_habitats.json) marks the
 Vernal Pond, the adjacent meadow, and Woodland Lake's basin and shore. The frog
 starts on the Vernal Pond's south bank. A dry, wooded rise separates the small
 spring-filled basin from the trail to Woodland Lake. The pool has a leaf-lined
-bed and quiet, tea-colored water.
+bed and quiet, tea-colored water. Calling wood frogs and groups of jelly-covered
+eggs occupy its shallows. Green frog clutches occupy Woodland Lake's shore.
 [NYSDEC woodland pool wildlife guide](https://extapps.dec.ny.gov/docs/remediation_hudson_pdf/hrepwpwid.pdf)
 Woodland Creek uses the generated channel and banks for its boundary, with
 the inlet assigned to the lake. The northwest ridge, the sand barrier,
@@ -26,7 +27,7 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 
 | Current area | Current encounters | Next placement |
 | --- | --- | --- |
-| `pond_marsh` | Tussock sedge, broadleaf cattail, northern blue flag and pickerelweed in the shallows. Common green darners above open pockets and green frogs at the waterline. | Put Eastern forktails on stems beside open water. Give painted turtles basking logs at the boundary of shallow and open water. |
+| `pond_marsh` | Tussock sedge, broadleaf cattail, northern blue flag and pickerelweed in the shallows. Common green darners above open pockets and wood frogs calling and breeding at the waterline. | Put Eastern forktails on stems beside open water. Give painted turtles basking logs at the boundary of shallow and open water. |
 | `pond_meadow` | Little bluestem and butterfly weed on dry ground, common milkweed in open patches, and Virginia mountain mint and white turtlehead in the damp swale. A monarch visits both milkweeds, and common eastern bumble bees forage on the mint. | Pair monarch larvae with milkweed and Baltimore checkerspot caterpillars with white turtlehead. |
 | `woodland_creek` | Water striders in sheltered runs, American water-willow in shallows, and scouring rush, sedges, sensitive fern and red-osier dogwood along the banks. | Put ebony jewelwings on vegetation over shaded runs. Check depth and route continuity before adding creek chubs to a pool. |
 | `woodland_lakeshore` | Floating leaves in sheltered coves, yellow perch in open water, and water striders and belted kingfishers along the edge. | Keep open feeding lanes and extend submerged plant cover where the inlet gives way to still water. Place mudpuppies under rock or submerged wood if added. |

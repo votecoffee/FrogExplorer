@@ -106,6 +106,7 @@ func _pond_meadow(map: WoodlandWorld) -> void:
 func _woodland() -> void:
  var map: WoodlandWorld = game.woodland
  _vernal_start(map)
+ _vernal_wood_frogs(map)
  _pond_meadow(map)
  _regional_landscapes(map)
  const Creek = WoodlandWorld.WoodlandCreek
@@ -323,6 +324,52 @@ func _vernal_start(map: WoodlandWorld) -> void:
   if child is MultiMeshInstance3D and child.name.begins_with("VernalLitter"):
    leaf_count += child.multimesh.instance_count
  _check(leaf_count>=300,"The spring pool has a leaf-litter fringe over its shallow bed")
+
+func _vernal_wood_frogs(map: WoodlandWorld) -> void:
+ var life := map.frog_life
+ var wood_clutches := 0
+ var green_clutches := 0
+ for clutch: Dictionary in life.clutches:
+  var expected := &"pond_marsh" if clutch.wood_frog else &"woodland_lakeshore"
+  if map.wildlife_habitats.region_at(clutch.pool)!=expected:
+   continue
+  if clutch.wood_frog:
+   wood_clutches += 1
+  else:
+   green_clutches += 1
+ _check(wood_clutches==3 and green_clutches==3 and map.field_guide.has_subject("Wood frog")
+  and map.field_guide.has_subject("Green frog"),
+  "Vernal Pond holds wood frog clutches and Woodland Lake holds green frog clutches, with guide entries for both")
+ if wood_clutches!=3:
+  return
+ life.pose_at(0.0,false)
+ var wood: Dictionary = life.clutches[0]
+ var eggs: Node3D = wood.eggs
+ _check(eggs.is_visible_in_tree() and eggs.name.begins_with("WoodFrogSpawn")
+  and absf(eggs.position.y-wood.water+.012)<.002 and eggs.get_child_count()==2,
+  "The wood frog egg raft sits in the surface film with jelly and visible embryos")
+ life.pose_at(120.0,false)
+ var larva: Node3D = wood.frog
+ _check(wood.stage==life.Stage.TADPOLE and larva.is_visible_in_tree() and wood.tail.visible
+  and map.water_depth_at(larva.global_position)>.025 and not eggs.visible,
+  "A wood frog tadpole hatches and swims below the pool surface")
+ life.pose_at(600.0,false)
+ _check(wood.stage==life.Stage.ADULT and larva.is_visible_in_tree() and not wood.tail.visible
+  and not is_finite(map.water_level_at(larva.global_position.x,larva.global_position.z)),
+  "A wood frog completes metamorphosis and reaches dry ground")
+ var in_pool := life.callers.size()==2
+ var inflated := false
+ for step in 80:
+  life.pose_at(.23*step,false)
+  for actor: Dictionary in life.callers:
+   var frog: Node3D = actor.frog
+   var at := frog.global_position
+   var depth := map.water_depth_at(at)
+   in_pool = in_pool and frog.is_visible_in_tree() and frog.get_meta("habitat_id")==&"pond_marsh"
+   in_pool = in_pool and depth>.009 and depth<.019
+   inflated = inflated or actor.throat.scale.y>1.40
+ _check(in_pool and inflated,"Two adult wood frogs stay at the surface and inflate their throats during the chorus")
+ life.pose_at(0.0,false)
 
 func _woodland_understory_forms(map: WoodlandWorld) -> void:
  var trail := map.get_node("WoodlandExpansion/NativeUnderstory")
@@ -1244,13 +1291,18 @@ func _bay_perch_cover(map: WoodlandWorld) -> void:
 
 
 func _regional_roster(map: WoodlandWorld) -> void:
- var frog := map.wildlife.get_node("FrogCalls") as AudioStreamPlayer3D
+ var frog := map.wildlife.green_frog_call
  var cricket := map.wildlife.get_node("Crickets") as AudioStreamPlayer3D
+ var chorus := map.frog_life.chorus
  _check(frog.stream==map.wildlife.synthesized[&"green_frog"]
   and cricket.stream==map.wildlife.synthesized[&"field_cricket"]
   and frog.stream.get_length()>1.0 and cricket.stream.get_length()>1.0
   and frog.bus==WoodlandWorld.POND_AMBIENCE_BUS and cricket.bus==frog.bus,
-  "The marsh uses distinct regional frog and field cricket cues on its positional audio bus")
+  "Synthesized green frog and field cricket cues use the shared positional audio bus")
+ _check(chorus!=null and chorus.stream==map.frog_life.CHORUS and chorus.stream.get_length()>5.5
+  and chorus.bus==frog.bus and chorus.max_distance<chorus.position.distance_to(frog.position)
+  and map.wildlife_habitats.region_at(Vector2(frog.position.x,frog.position.z))==&"woodland_lakeshore",
+  "Vernal Pond plays a recorded wood frog chorus and the green frog call is at the lake")
  var region_sites := {}
  for entry in map.field_guide.animals:
   var subject: Node3D = entry.node

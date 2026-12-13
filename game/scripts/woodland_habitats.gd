@@ -55,7 +55,8 @@ const MOVEMENT := {
  "CommonTern": [Medium.SHORE,0.0],
  "PipingPlover": [Medium.SHORE,0.0],
  "PaintedTurtle": [Medium.SHORE,0.0], "GreenFrog": [Medium.SHORE,0.0],
- "GreenFrogSpawn": [Medium.SURFACE,.012]
+ "GreenFrogSpawn": [Medium.SURFACE,.012], "WoodFrogSpawn": [Medium.SURFACE,.012],
+ "WoodFrog": [Medium.SHORE,0.0]
 }
 
 var world: Node3D

@@ -61,7 +61,8 @@ const ANIMAL_NAMES := {
  "TricoloredBumbleBee":"Tricolored bumble bee",
  "MonarchButterfly":"Monarch butterfly", "WhiteTailedDeer":"White-tailed deer",
  "EasternCottontail":"Eastern cottontail", "BeltedKingfisher":"Belted kingfisher",
- "GreenFrog":"Green frog", "GreenFrogSpawn":"Green frog", "GoldenRetriever":"Golden retriever", "Fly":"Fly"
+ "GreenFrog":"Green frog", "GreenFrogSpawn":"Green frog", "GoldenRetriever":"Golden retriever", "Fly":"Fly",
+ "WoodFrog":"Wood frog", "WoodFrogSpawn":"Wood frog"
 }
 const OPTIONAL_ANIMAL_NAMES := {
  "AmericanRedSquirrel":"American red squirrel",

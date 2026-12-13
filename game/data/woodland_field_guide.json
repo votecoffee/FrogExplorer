@@ -2420,8 +2420,8 @@
         },
         {
           "type": "text",
-          "title": "Watch in Woodland Pond",
-          "text": "Follow the Green frog marker to look for eggs, tadpoles, froglets, or adults. Different groups start at different stages, and the game compresses development into about ten minutes."
+          "title": "Watch at Woodland Lake",
+          "text": "Follow the Green frog marker along the larger lake's shore to look for eggs, tadpoles, froglets, or adults. Different groups start at different stages, and the game compresses development into about ten minutes."
         },
         {
           "type": "link",
@@ -5199,6 +5199,77 @@
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/fragaria-virginiana/"
+        }
+      ]
+    },
+    "Wood frog": {
+      "scientific_name": "Lithobates sylvaticus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "wood-frog-adult.jpg",
+          "credit": "Judy Gallagher",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Wood_Frog_-_Lithobates_sylvaticus_and_Wood_Frog_eggs%2C_Lake_Accotink_Park%2C_Springfield%2C_Virginia%2C_February_23%2C_2017_%2852200154406%29.jpg",
+          "text": "An adult among egg masses, with a dark mask through the eye and a pale line along the upper lip.",
+          "detail": "adult eye mask"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Moist deciduous and mixed woods with leaf litter. Adults gather in fishless woodland pools to breed in early spring. In Woodland, listen just off the starting bank of Vernal Pond."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults are tan, pinkish brown, or reddish brown with a dark mask that extends from the snout through the eye toward the ear. Look for a pale upper lip. Males give short, hoarse calls that sound like duck quacks."
+        },
+        {
+          "type": "photo",
+          "file": "wood-frog-eggs.jpg",
+          "credit": "Zachary Cava / U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Wood_frog_egg_mass_%284621670481%29.jpg",
+          "text": "A mass of clear jelly capsules, each containing a dark embryo.",
+          "detail": "egg mass"
+        },
+        {
+          "type": "text",
+          "title": "Breeding",
+          "text": "Females lay round egg masses near the surface. Neighboring clutches can join into broad rafts. Tadpoles grow hind legs first, then front legs. The tail shortens as the froglets begin leaving the pool. Woodland compresses development into minutes of play."
+        },
+        {
+          "type": "photo",
+          "file": "wood-frog-tadpole.jpg",
+          "credit": "Brian Gratwicke",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Woodfrog_tadpole.jpg",
+          "text": "A mottled tadpole with hind legs starting to emerge and a broad, translucent tail fin.",
+          "detail": "tadpole"
+        },
+        {
+          "type": "photo",
+          "file": "wood-frog-froglet.jpg",
+          "credit": "Brian Gratwicke",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Wood_frog_tadpole.jpg",
+          "text": "A late-stage froglet has four legs and retains its tail during metamorphosis.",
+          "detail": "froglet"
+        },
+        {
+          "type": "link",
+          "title": "NYSDEC woodland pool wildlife guide",
+          "url": "https://extapps.dec.ny.gov/docs/remediation_hudson_pdf/hrepwpwid.pdf"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation species account",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/wood-frog"
+        },
+        {
+          "type": "link",
+          "title": "Wood frog spring chorus recording",
+          "url": "https://commons.wikimedia.org/wiki/File:Wood_Frogs_calling_in_spring.ogg"
         }
       ]
     },

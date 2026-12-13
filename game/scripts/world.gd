@@ -403,11 +403,21 @@ func _add_frog_clutches(expansion: WoodlandExpansion) -> void:
    var edge := WoodlandExpansion.shoreline_at(angle) if large else _pond_shoreline(angle)
    var pool := expansion.shore_height_point(center,edge,-.26)
    var bank := expansion.shore_height_point(center,edge,.18)
+   if not large and index==0:
+    # Keep the first raft visible through the gap between the emergent plants.
+    pool = pool.move_toward(center,.32)
    var point := to_global(Vector3(pool.x,0,pool.y))
    var water := water_level_at(point.x,point.z)-global_position.y
    if is_finite(water):
-    frog_life.add_clutch(pool,bank,water,ages[index])
- frog_life.pose_at(0.0)
+    frog_life.add_clutch(pool,bank,water,ages[index],not large)
+    if large and index==0:
+     wildlife.green_frog_call.position = Vector3(pool.x,water+.15,pool.y)
+ for pool: Vector2 in [Vector2(.98,1.71),Vector2(-1.28,1.41)]:
+  var point := to_global(Vector3(pool.x,0,pool.y))
+  var water := water_level_at(point.x,point.z)-global_position.y
+  if is_finite(water):
+   frog_life.add_caller(pool,water,POND_AMBIENCE_BUS)
+ frog_life.pose_at(0.0,false)
 
 func _lighting():
  if staging:return
