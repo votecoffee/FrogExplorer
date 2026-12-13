@@ -13,7 +13,7 @@ const MAPLES := [&"RedMaple",&"SugarMaple"]
 static var _shapes: Dictionary[StringName, Dictionary] = {}
 
 static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
-                   species: StringName, base_tone: Color, rng: RandomNumberGenerator) -> void:
+                   species: StringName, base_tone: Color, rng: RandomNumberGenerator) -> Vector3:
  var direction := heading.normalized()
  var reference := Vector3.UP if absf(direction.y)<.86 else Vector3.RIGHT
  var across := direction.cross(reference).normalized()
@@ -32,10 +32,13 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
   HEMLOCK,FIR: _needle_ranks(leaves,root,elbow,tip,direction,across,tone,species==FIR,rng)
   CEDAR: _cedar_fan(wood,leaves,root,elbow,tip,direction,across,tone,twig,rng)
   _: _broad_leaves(wood,leaves,root,elbow,tip,direction,across,tone,twig,species,rng)
+ return tip if species==HEMLOCK else elbow.lerp(tip,.50)
 
-static func finish(wood: SurfaceTool, leaves: SurfaceTool) -> ArrayMesh:
+static func finish(wood: SurfaceTool, leaves: SurfaceTool, fruit: SurfaceTool) -> ArrayMesh:
  var mesh := Forms.finish(wood)
  Forms.finish(leaves,mesh)
+ if fruit!=null:
+  Forms.finish(fruit,mesh)
  return mesh
 
 static func _shoot_position(root: Vector3, elbow: Vector3, tip: Vector3, t: float) -> Vector3:

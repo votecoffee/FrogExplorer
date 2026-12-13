@@ -107,6 +107,7 @@ var canopy_material: ShaderMaterial
 var climbable_canopy_material: ShaderMaterial
 var twig_material: StandardMaterial3D
 var shoot_material: ShaderMaterial
+var tree_fruit_material: StandardMaterial3D
 var visitors: WoodlandVisitors
 var edge_fauna: WoodlandEdgeFauna
 var shore_gulls: WoodlandShoreGulls
@@ -926,6 +927,10 @@ func _woodland(expansion: WoodlandExpansion) -> void:
  shoot_material = Plants.material()
  shoot_material.set_shader_parameter("attached_leaf",true)
  shoot_material.set_shader_parameter("wind_strength",.069)
+ tree_fruit_material = StandardMaterial3D.new()
+ tree_fruit_material.vertex_color_use_as_albedo = true
+ tree_fruit_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ tree_fruit_material.roughness = .77
  var roots := {}
  var soil := func(x: float,z: float) -> float: return expansion.terrain_pose(Vector2(x,z)).origin.y
  var shared_bark := _shared_bark()
@@ -997,6 +1002,8 @@ func _woodland(expansion: WoodlandExpansion) -> void:
 func _close_tree_shoots(tree: Node3D, mesh: ArrayMesh) -> MeshInstance3D:
  mesh.surface_set_material(0,twig_material)
  mesh.surface_set_material(1,shoot_material)
+ if mesh.get_surface_count()>2:
+  mesh.surface_set_material(2,tree_fruit_material)
  var instance: MeshInstance3D = mesh_instance(mesh,null,Vector3.ZERO,Vector3.ONE,tree)
  instance.name = "DetailedTreeShoots"
  instance.visibility_range_end = 11.5
@@ -1091,8 +1098,11 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
  foliage_rng.seed = 10799
  var shoot_rng := RandomNumberGenerator.new()
  shoot_rng.seed = 429813
+ var fruit_rng := RandomNumberGenerator.new()
+ fruit_rng.seed = 93173
  var twig_mesh := Forms.start()
  var blade_mesh := Forms.start()
+ var fruit_mesh := Forms.start()
  var oak_leaves: Color = Trees.LEAF_TONES[Trees.OAK]
  for side: float in [-1.0,1.0]:
   # Keep the middle of the landing branch open. These twigs grow off its sides.
@@ -1100,7 +1110,9 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
   var middle := joint+Vector3(.27,.18,side*.43)
   var tip := middle+Vector3(.34,.15,side*.49)
   Forms.tube(twig_mesh,[joint,middle,tip],[.061,.036,.009],Color("#706142"),7)
-  Trees.Shoots.append(twig_mesh,blade_mesh,middle,Vector3(.12,.14,side*.81),Trees.OAK,oak_leaves,shoot_rng)
+  var heading := Vector3(.12,.14,side*.81)
+  var fruit_joint := Trees.Shoots.append(twig_mesh,blade_mesh,middle,heading,Trees.OAK,oak_leaves,shoot_rng)
+  Trees.Fruit.append(fruit_mesh,Trees.OAK,fruit_joint,heading,fruit_rng)
   Trees.Shoots.append(twig_mesh,blade_mesh,tip,tip-middle,Trees.OAK,oak_leaves,shoot_rng)
  for index in 14:
   var a := (index+.61)*2.39996
@@ -1127,14 +1139,16 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
    record.canopy.append(crown)
    if index<5:
     var contact := fork.lerp(end,.86)
-    Trees.Shoots.append(twig_mesh,blade_mesh,contact,(end-fork).normalized()+sideways*side*.47,
-     Trees.OAK,oak_leaves,shoot_rng)
+    var heading: Vector3 = (end-fork).normalized()+sideways*side*.47
+    var fruit_joint := Trees.Shoots.append(twig_mesh,blade_mesh,contact,heading,Trees.OAK,oak_leaves,shoot_rng)
+    if index%2==0 and side==1:
+     Trees.Fruit.append(fruit_mesh,Trees.OAK,fruit_joint,heading,fruit_rng)
  var top := Forms.start()
  Trees.leaf_bough(top,Vector3.ZERO,Vector3(2.7,1.4,2.48),foliage_rng,true,Trees.OAK)
  var crown: MeshInstance3D = mesh_instance(Forms.finish(top),climbable_canopy_material,Vector3(1.1,18.1,-.75),Vector3.ONE,tree)
  crown.extra_cull_margin = .20
  record.canopy.append(crown)
- record.canopy.append(_close_tree_shoots(tree,Trees.Shoots.finish(twig_mesh,blade_mesh)))
+ record.canopy.append(_close_tree_shoots(tree,Trees.Shoots.finish(twig_mesh,blade_mesh,fruit_mesh)))
  trees.append(record)
  field_guide.add_plant(Trees.OAK,base,HEIGHT,RADIUS)
 

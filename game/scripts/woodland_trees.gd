@@ -2,6 +2,7 @@ extends RefCounted
 
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Shoots = preload("res://scripts/woodland_tree_shoots.gd")
+const Fruit = preload("res://scripts/woodland_tree_fruit.gd")
 const BARK_SHADER = preload("res://shaders/woodland_bark.gdshader")
 const BIRCH_SHADER = preload("res://shaders/paper_birch.gdshader")
 const OAK := &"WhiteOak"
@@ -175,6 +176,9 @@ static func starter_crown(species: StringName, height: float, radius: float, see
  var leaves := Forms.start()
  var shoot_wood := Forms.start()
  var shoot_leaves := Forms.start()
+ var fruit := Forms.start() if species in Fruit.SPECIES else null
+ var fruit_rng := RandomNumberGenerator.new()
+ fruit_rng.seed = seed+726173
  var rng := RandomNumberGenerator.new()
  rng.seed = seed
  var shoot_rng := RandomNumberGenerator.new()
@@ -228,7 +232,10 @@ static func starter_crown(species: StringName, height: float, radius: float, see
   if branch<7:
    var turn := side*(.52 if branch%2==0 else -.49)
    var contact := curved[3].lerp(tip,.80)
-   Shoots.append(shoot_wood,shoot_leaves,contact,(tip-bend).normalized()+turn,species,shoot_tone,shoot_rng)
+   var heading := (tip-bend).normalized()+turn
+   var fruit_joint := Shoots.append(shoot_wood,shoot_leaves,contact,heading,species,shoot_tone,shoot_rng)
+   if fruit!=null and branch%3==0:
+    Fruit.append(fruit,species,fruit_joint,heading,fruit_rng)
   if not conifer or tier<2:
    var lateral := (outward+side*rng.randf_range(-1.2,1.2)).normalized()
    var joint := curved[3]
@@ -238,7 +245,7 @@ static func starter_crown(species: StringName, height: float, radius: float, see
    if branch<5:
     Shoots.append(shoot_wood,shoot_leaves,twig,(twig-joint).normalized()-side*.47,
      species,shoot_tone,shoot_rng)
- return [Forms.finish(wood,null,true),Forms.finish(leaves),Shoots.finish(shoot_wood,shoot_leaves)]
+ return [Forms.finish(wood,null,true),Forms.finish(leaves),Shoots.finish(shoot_wood,shoot_leaves,fruit)]
 
 static func _oak(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
  Forms.tube(wood,[Vector3(0,-.16,0),Vector3(0,.32,0),Vector3(.09,1.85,-.08),Vector3(-.10,3.6,.16),Vector3(.24,5.8,.24),Vector3(.67,7.4,.12)],

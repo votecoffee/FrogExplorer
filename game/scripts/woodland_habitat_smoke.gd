@@ -220,6 +220,7 @@ func _woodland() -> void:
 
 func _close_tree_shoots(map: WoodlandWorld) -> void:
  var modeled_species := {}
+ var fruiting_species := {}
  var all_trees := true
  var split_from_canopy := true
  for tree: Dictionary in map.trees:
@@ -230,9 +231,12 @@ func _close_tree_shoots(map: WoodlandWorld) -> void:
    continue
   var detail: MeshInstance3D = samples[0]
   var mesh := detail.mesh as ArrayMesh
-  if mesh.get_surface_count()!=2:
+  var has_fruit: bool = tree.species in Trees.Fruit.SPECIES
+  if mesh.get_surface_count()!=(3 if has_fruit else 2):
    all_trees = false
    continue
+  if has_fruit and mesh.surface_get_array_index_len(2)>300 and mesh.surface_get_material(2)==map.tree_fruit_material:
+   fruiting_species[tree.species] = true
   var twig_surface := mesh.surface_get_material(0) as StandardMaterial3D
   var blade_surface := mesh.surface_get_material(1) as ShaderMaterial
   modeled_species[tree.species] = true
@@ -249,6 +253,18 @@ func _close_tree_shoots(map: WoodlandWorld) -> void:
   "The climbable trees carry nearby twig and blade meshes that follow the existing camera cutaway")
  _check(perch.get_child(0) is StaticBody3D and oak_shoots.mesh.get_aabb().end.x>5.9,
   "Modeled leaf shoots reach the end of Great Oak's climbable perch")
+ _check(fruiting_species.size()==Trees.Fruit.SPECIES.size(),
+  "Eight climbable tree species carry their late-season fruit or cones in the close-up mesh")
+ var oak_fruit: PackedVector3Array = PackedVector3Array()
+ if oak_shoots.mesh.get_surface_count()==3:
+  oak_fruit = oak_shoots.mesh.surface_get_arrays(2)[Mesh.ARRAY_VERTEX]
+ var perch_fruit := AABB(Vector3(4.6,5.0,-.9),Vector3(1.8,.85,2.9))
+ var acorns_near_perch := false
+ for point in oak_fruit:
+  if perch_fruit.has_point(point):
+   acorns_near_perch = true
+   break
+ _check(acorns_near_perch,"Great Oak has attached acorns beside the landing branch")
  _check(map.climbable_canopy_material.get_shader_parameter("fade_close_atlas")==true
   and map.canopy_material.get_shader_parameter("fade_close_atlas")!=true
   and (map.trees[0].canopy[0] as MeshInstance3D).material_override==map.climbable_canopy_material,
