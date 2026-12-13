@@ -59,8 +59,10 @@ var paddle_effort := 0.0
 var muskrat_swim_blend := 0.0
 var last_animal_heading := NAN
 var turtle_turn_cycle := 0.0
+var turtle_steer := 0.0
 var lily_dip := 0.0
 var opossum_roll := 0.0
+var opossum_recover := 0.0
 var ground_stride: GroundStride
 var swim_view := false
 var surface_offset := 0.0
@@ -243,7 +245,9 @@ func release_footholds() -> void:
  idle_look = Vector3.ZERO
  last_animal_heading = NAN
  opossum_roll = 0.0
+ opossum_recover = 0.0
  turtle_turn_cycle = 0.
+ turtle_steer = 0.
  lily_dip = 0.
  swim_view = false
  surface_offset = 0.0
@@ -408,21 +412,27 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
   # changes here. The player's dive input continues to control depth.
   lily_dip = move_toward(lily_dip,stroke.z,delta*(6. if stroke.z>lily_dip else 3.8))
   surface_offset = -.049*lily_dip
+  turtle_steer = move_toward(turtle_steer,turn,delta*5.6)
   var traveling := maxf(stroke.y,clampf(absf(movement.y)*1.7,0,1))
-  var turning := absf(turn)*(1.0-smoothstep(.04,.24,traveling))
-  var effort := maxf(traveling,.56*turning)
+  var turning := absf(turtle_steer)*(1.0-smoothstep(.04,.24,traveling))
+  var effort := maxf(traveling,.79*absf(turtle_steer))
   paddle_effort = move_toward(paddle_effort,effort,delta*5.0)
   turtle_turn_cycle = fposmod(turtle_turn_cycle+delta*turning*1.45,1.0)
   var beat_angle := (stroke.x+turtle_turn_cycle)*TAU
+  # Level the neck while cruising below the surface, even after the
+  # descent stops. Let the feet trail briefly as momentum carries the shell.
   var dive := smoothstep(.0,.55,-movement.y)
+  if is_finite(depth):dive=maxf(dive,smoothstep(.105,.215,depth))
+  var coast := smoothstep(.015,.18,planar.length())*(1.-smoothstep(.0,.34,paddle_effort))
   animal.position.y = _waterline_height()+.007*cos(beat_angle*2.0)*paddle_effort
   animal.rotation.x = clampf(movement.y*.28,-.24,.22)+.021*cos(beat_angle*2.0)*paddle_effort
-  animal.rotation.z = .026*sin(beat_angle)*paddle_effort-.038*turn
+  animal.rotation.z = .026*sin(beat_angle)*paddle_effort-.038*turtle_steer
   var alert := _wildlife_action(remaining,1.05) if action=="Wildlife_Call" else 0.0
   var bite := _wildlife_action(remaining,.45)*smoothstep(.21,.33,remaining) if action=="Wildlife_Feed" else 0.0
-  Pond.pose_turtle_strokes(animal,beat_angle,paddle_effort,maxf(lily_dip,maxf(dive,.82*alert)),turn,bite)
+  Pond.pose_turtle_strokes(animal,beat_angle,paddle_effort,maxf(lily_dip,maxf(dive,.82*alert)),turtle_steer,bite,coast)
   return
  lily_dip = 0.
+ turtle_steer = 0.
  var shore := is_finite(depth) and depth>-.047 and not airborne
  if not shore:
   paddle_effort = 0.0
@@ -511,8 +521,11 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  var feed := _wildlife_action(remaining,.45) if action=="Wildlife_Feed" else 0.0
  var gape := _wildlife_action(remaining,.45) if action=="Wildlife_Call" else 0.0
  var prone := action=="Wildlife_Play" and remaining>.42 and effort<.3 and mode=="LAND"
- opossum_roll = move_toward(opossum_roll,float(prone),delta*(2.0 if prone else 2.62))
+ opossum_roll = move_toward(opossum_roll,float(prone),delta*(2.0 if prone else 2.35))
+ # Ease into the brace even if the player interrupts a partial fall.
+ opossum_recover = move_toward(opossum_recover,float(not prone),delta*8.5)
  if climbing or swimming or jumping or jump_sample>0.0:opossum_roll = 0.0
+ if opossum_roll==0.:opossum_recover = 0.
  animal.position.x = 0.0
  animal.position.z = 0.0
  head.position = pivots[head].position
@@ -635,7 +648,8 @@ func _curl_opossum(amount: float) -> void:
  var head: Node3D = rig.head
  var tail: Node3D = rig.tail
  # Let the shoulder land before the muzzle folds into the chest.
- var chin := smoothstep(.32,.96,amount)
+ var push := opossum_recover*sin(amount*PI)
+ var chin := smoothstep(.32+.20*opossum_recover,.96,amount)
  var fall := smoothstep(.13,.82,amount)
  var gather := smoothstep(.0,.52,amount)
  var on_side := 1.77
@@ -643,7 +657,7 @@ func _curl_opossum(amount: float) -> void:
  var support_up := ground_mount.global_basis.y.normalized()
  var rest: Vector3 = pivots[body].position
  var center := rest.y+resting_y/animal.scale.y
- var support := lerpf(center,.095,gather)+.020*sin(fall*PI)
+ var support := lerpf(center,.095,gather)+.020*sin(fall*PI)-.013*push
  body.position = rest
  body.rotation = Vector3.ZERO
  var arch := smoothstep(.18,.96,amount)
@@ -652,26 +666,42 @@ func _curl_opossum(amount: float) -> void:
  animal.rotation.z = roll
  animal.position.y = (support-rest.y*cos(roll))*animal.scale.y
  animal.position.x = (.068*fall-rest.y*sin(roll))*animal.scale.x
- head.position = pivots[head].position+Vector3(-.043,-.074,.024)*chin
+ head.position = pivots[head].position+Vector3(-.046,-.103,.008)*chin
  tail.position = pivots[tail].position+Vector3(0,-.071,-.029)*arch
- head.rotation = Vector3(-.095-1.832*chin,.13*chin,-.18*chin)
- rig.jaw.rotation.x = -.412*smoothstep(.37,.71,amount)
+ # Rest the cheek beside the hands. On waking, close the mouth and
+ # lift the nose first, with the haunches still resting on the ground.
+ head.rotation = Vector3(-.095-1.98*chin+.13*push,-.22*chin+.12*push,.92*chin)
+ rig.jaw.rotation.x = -.43*smoothstep(.37+.23*opossum_recover,.86,amount)
+ var local_up := body.global_basis.orthonormalized().transposed()*support_up
  for leg in ground_stride.legs:
   var fold := smoothstep(.0 if leg.side<0 else .16,.66,amount)
   var socket: Node3D = leg.socket
   var target: Vector3 = leg.rest-rest
-  var tucked := Vector3(.032*leg.side,-.140,.043 if leg.hind else -.029)
-  tucked.x -= .020
+  # Stagger the wrists and ankles instead of closing all four sets of
+  # claws on a single line underneath the muzzle.
+  var tucked := Vector3(.032*leg.side-.021,-.165 if leg.hind else -.112,.052 if leg.hind else -.039)
+  tucked.z += leg.side*(.009 if leg.hind else .013)
+  tucked.y -= leg.side*.009
   socket.position = leg.base+Vector3(0,-.042,-.030 if leg.hind else .043)*fold
-  var hand := Basis(Vector3.RIGHT,(.61 if leg.hind else -1.49)*fold)*Basis(Vector3.UP,.25*leg.side*fold)
+  var hand := Basis(Vector3.RIGHT,(.47 if leg.hind else -1.22)*fold)*Basis(Vector3.UP,.39*leg.side*fold)
   target = target.lerp(tucked,fold)
+  # Reach the free forepaw down first. Stabilize the hands on the
+  # support plane as the chest rolls up, then draw the hind feet under it.
+  if opossum_recover>0.:
+   var ready := .07 if leg.hind else .41 if leg.side>0. else .28
+   var plant := opossum_recover*(1.-smoothstep(ready,ready+.37,amount))
+   var foot := Basis(Vector3.UP,animal.rotation.y)*Vector3(leg.rest.x,leg.height,leg.rest.z)*animal.scale
+   target = target.lerp(body.to_local(ground_mount.to_global(foot)),plant)
+   if leg.hind:target += local_up*.024*sin(PI*plant)
+   hand = hand.slerp(Basis(Vector3.BACK,-roll),plant)
+   socket.position = socket.position.lerp(leg.base,plant)
+   fold *= 1.-plant
   # During the tip the lower pair bears weight until the ribcage lands.
-  var local_up := body.global_basis.orthonormalized().transposed()*support_up
   var toe := hand*Vector3(0,-.018,-.047)
-  var clearance := maxf(.021,.006-toe.dot(local_up))
+  var clearance := maxf(leg.height,.006-toe.dot(local_up))
   target += local_up*maxf(0.,clearance-support-target.dot(local_up))
   GroundStride._solve(leg,target,hand)
-  leg.digits.rotation.x = -.66*fold
+  leg.digits.rotation.x = -.81*fold
   if leg.thumb:leg.thumb.rotation.y = -.51*leg.side*fold
  # Let each link fall to the ground before sweeping the tip in a loose hook.
  var wrap := smoothstep(.30,1.,amount)
@@ -679,7 +709,7 @@ func _curl_opossum(amount: float) -> void:
   var joint := tail
   var parent := Basis.IDENTITY
   var relaxed := Basis.IDENTITY
-  var up := body.global_basis.orthonormalized().transposed()*support_up
+  var up := local_up
   var lateral := up.cross(Vector3.BACK)
   var final_up := Vector3.UP.rotated(Vector3.BACK,-on_side)
   var contact := smoothstep(.20,.73,amount)
@@ -689,7 +719,7 @@ func _curl_opossum(amount: float) -> void:
    var natural := relaxed*child.position.normalized()
    # Interpolate the unwrapped heading. The last joint passes pi, so
    # shortest-path interpolation would send just the tip the opposite way.
-   var hook: float = 1.28+.43*index
+   var hook: float = 1.46+.39*index
    var arc := lerpf(atan2(natural.dot(lateral),natural.z),hook,wrap)
    var direction := Vector3.BACK.rotated(up,arc)
    var height := ground_mount.to_local(joint.global_position).y/animal.scale.y

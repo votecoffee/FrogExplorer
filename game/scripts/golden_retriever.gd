@@ -254,7 +254,10 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  local_velocity.y = 0.0
  var step_speed := maxf(local_velocity.length(),absf(turn_rate)*.26)
  var stride := smoothstep(.035,.95,step_speed)
- var settled := dry_ground and not swimming and step_speed<.065 and remaining<=0.0
+ # A bark from a sit uses the chest and jaw. A step, bow or sniff still
+ # releases the pose. The pilot clears idle_seconds on a movement request.
+ var seated_call := action=="Wildlife_Call" and idle_seconds>5.5
+ var settled := dry_ground and not swimming and step_speed<.065 and (remaining<=0.0 or seated_call)
  idle_seconds = idle_seconds+delta if settled else 0.0
  if settled and wet and idle_seconds>.20:
   wet = false
@@ -307,6 +310,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  body.position += Vector3(0,-.178*sit+.0025*breath,-.055*sit-.026*brace)
  body.position += Vector3(0,-.019,-.047)*lean
  body.rotation.x += .646*sit-.084*lean
+ var call := bark*sit
+ body.position.z -= .015*call
+ body.rotation.x += .022*call
  if swimming:
   body.position.y += .008*cos(swim_angle*2.0)*paddling
   body.rotation.x = .10+.026*sin(swim_angle*2.0)*paddling
@@ -327,7 +333,11 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  else:
   neck.rotation.x += .049*sit-.11*trot_blend*stride-.16*lean
   head.rotation.x -= .035*trot_blend*stride+.687*sit+.12*brace-.075*lean
-  head.rotation.y += .30*attend
+  # Center the muzzle between the forepaws. The source dog was looking
+  # over its shoulder, which otherwise tilts the eyes when the chest rises.
+  head.rotation.y += .30*attend-.144*sit
+  head.rotation.x -= .086*sit
+  neck.position.z -= .018*call
   head.rotation.z += .14*attend
   # Stabilize the gaze on slopes while leaving the nose free to follow a scent.
   var balance := (1.-sniff)*(1.-bow)
@@ -468,12 +478,14 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
  else:
   grip *= 1.0-bow
   # Square a widely staggered forepaw before loading the hindquarters.
-  if standing and idle_seconds>4.8 and leg.contact.is_finite() and absf(to_local(leg.contact).z-rest.z)>.035:
+  if standing and idle_seconds>4.8 and not rising:
    var start := 4.82 if leg.side<0. else 5.13
    var settle := smoothstep(start,start+.28,idle_seconds)
-   target.y += .036*sin(PI*settle)
-   grip *= 1.-settle
-   if settle>=1.:leg.contact = Vector3.INF
+   target.z = lerpf(rest.z,-.241,settle)
+   if leg.contact.is_finite() and absf(to_local(leg.contact).z+.241)>.021:
+    target.y += .031*pow(sin(PI*settle),2.)
+    grip *= 1.-settle
+    if settle>=1.:leg.contact = Vector3.INF
  if rising:
   # Step one diagonal at a time. Hold the other pair in world space until
   # the leading forepaw has reached forward and can support the chest.

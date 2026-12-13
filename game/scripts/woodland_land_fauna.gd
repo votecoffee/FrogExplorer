@@ -294,23 +294,26 @@ func _opossum_ear(head: Node3D, side: float) -> void:
 
 
 func _opossum_digits(palm: Node3D, side: float, hind: bool) -> void:
- var pink := Color("#743e36")
+ var pink := Color("#945d54")
  var nail := Color("#88755c")
  var fan := _pivot(palm,Vector3(0,-.013,-.019))
  fan.name = "Digits"
  var digits := Forms.start()
- Forms.tube(digits,[Vector3(0,.005,.013),Vector3.ZERO,Vector3(0,0,-.007)],
-  [.013,.018,.012],Color("#442622"),12,.41)
+ # The palm overlaps the wrist through flexion. Round the metacarpal
+ # pad into the base of the toes so the fan stays attached when curled.
+ Forms.tube(digits,[Vector3(0,.008,.020),Vector3(0,.004,.011),Vector3.ZERO,Vector3(0,-.001,-.006)],
+  [.010,.015,.018,.013],Color("#643e39"),14,.54)
  for digit in (4 if hind else 5):
   var offset := float(digit)-(1.5 if hind else 2.)
   var base := Vector3(offset*.007,0,0)
   var spread := offset*.0065
   var knuckle := base+Vector3(.53*spread,-.001,-.012)
   var tip := base+Vector3(spread,-.004,(-.031 if hind else -.027)+.004*absf(offset))
-  Forms.tube(digits,[base,knuckle,tip.lerp(knuckle,.28),tip],
-   [.0043,.0037,.0029,.0022],pink,9,.84)
-  Forms.tube(digits,[tip,tip+Vector3(0,-.001,-.004),tip+Vector3(0,-.004,-.006)],
-   [.0021,.0014,.00045],nail,7)
+  var pad := tip.lerp(knuckle,.24)+Vector3.UP*.0014
+  Forms.tube(digits,[base,knuckle,pad,tip,tip+Vector3(0,-.001,-.0015)],
+   [.0047,.0043,.0036,.0032,.0017],pink,10,.91)
+  Forms.tube(digits,[tip,tip+Vector3(0,0,-.003),tip+Vector3(0,-.002,-.005),tip+Vector3(0,-.004,-.0056)],
+   [.0019,.0016,.00095,.00032],nail,8)
  _colored_detail(fan,digits,.8)
  if hind:
   # The shorter opposing digit curls independently, without a claw.

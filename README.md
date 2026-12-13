@@ -215,7 +215,8 @@ woodpecker, and belted kingfisher. Each player chooses their own character.
 The golden retriever uses a bundled textured coat and articulated skeleton.
 After a sustained trot it pants and gradually lowers its tail. After swimming
 it shakes off when you stop on dry ground. During a longer pause it gathers
-its rear paws and sits back on its haunches. Move to get up.
+its rear paws and sits back on its haunches. It can bark while seated.
+Move to get up.
 It walks, trots, jumps and paddles at the water's surface.
 Press **A / V** to bark, **Y / F** to sniff, or **B / G** for a play bow.
 Birds use **X / Space** to take off. Steer with the left stick or movement
@@ -228,6 +229,7 @@ and wingbeat.
 The mallard and Canada goose paddle at the surface. Hold the right stick
 down or **K** to tip forward and dabble, then release to sit upright.
 The painted turtle crawls on land and rows with all four feet in the pond.
+In a tight turn it holds the inside feet steady. Release movement to glide.
 It slowly looks around when you stop on land. Use the right stick or
 **I / K** to dive and surface. On land, press
 **X / Space** or **A / V** to tuck under the shell and **B / G** to bask.

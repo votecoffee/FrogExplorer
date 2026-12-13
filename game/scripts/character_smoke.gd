@@ -217,7 +217,37 @@ func check_ground_stride(id: StringName) -> void:
  if turtle:
   avatar.position.y -= .15
   check(avatar.camera_eye().y<-.06,"The turtle's first-person view follows it underwater")
+  check_turtle_turns(avatar)
  avatar.free()
+
+func check_turtle_turns(avatar: FrogPilot.Wildlife) -> void:
+ var turtle := avatar.animal
+ var neck: Node3D = turtle.get_meta("head")
+ var rest := neck.rotation.x
+ for sign_turn: float in [-1.,1.]:
+  var held := true
+  var reach := [0.,0.,0.,0.]
+  var initial := PackedVector3Array()
+  for tick in 68:
+   avatar.rotation.y -= sign_turn*.045
+   var swim := Vector3(float(tick)/39.,.94,0.)
+   avatar.animate(1./60,avatar.basis.z*.5,"SWIM",false,"",0,Vector4.ZERO,swim,Callable(),0.,0.,.27)
+   if tick<25:continue
+   for index in 4:
+    var leg: Dictionary = avatar.ground_stride.legs[index]
+    var palm := turtle.to_local(leg.palm.global_position)
+    if tick==25:initial.append(palm)
+    if leg.side==sign_turn:
+     held = held and palm.distance_to(initial[index])<.002 and leg.palm.rotation.x<-.55
+    else:reach[index]=maxf(reach[index],absf(palm.z-initial[index].z))
+  var outside := 0 if sign_turn>0. else 2
+  check(held and reach[outside]>.025 and reach[outside+1]>.022,
+   "The turtle steers with both inside feet set and the outside pair rowing on a %s turn"%("right" if sign_turn>0. else "left"))
+ for tick in 24:
+  avatar.animate(1./60,avatar.basis.z*.27,"SWIM",false,"",0,Vector4.ZERO,Vector3.ZERO,Callable(),0.,0.,.27)
+ var limbs: Array = turtle.get_meta("legs")
+ check(avatar.paddle_effort<.01 and neck.rotation.x<rest-.045 and limbs[1].rotation.y>.47 and limbs[3].rotation.y<-.47,
+  "The turtle levels its head underwater and trails both hind feet during a glide")
 
 func check_hillside(id: StringName) -> void:
  var avatar := FrogPilot.Wildlife.new()
@@ -324,11 +354,17 @@ func check_curl_clearance(avatar: FrogPilot.Wildlife) -> void:
  var bend := 0.
  var rotation_step := 0.
  var poses: Array[Quaternion] = []
+ var braced := 0
  avatar.release_footholds()
  for tick in 61:
   var playing := tick>0 and tick<=32
   avatar.animate(1./60,Vector3.ZERO,"LAND",false,"Wildlife_Play" if playing else "",
    2.5-tick/60. if playing else 0.)
+  if tick>32 and avatar.opossum_roll>.18 and avatar.opossum_roll<.46:
+   var fore: Dictionary = avatar.ground_stride.legs[2]
+   var local := avatar.ground_mount.to_local(fore.palm.global_position)/avatar.animal.scale.x
+   var target := Vector3(-fore.rest.x,fore.height,-fore.rest.z)
+   if local.distance_to(target)<.005 and absf(rig.jaw.rotation.x)<.06:braced+=1
   var chin: Vector3 = rig.jaw.to_global(jaw_point)
   lowest = minf(lowest,avatar.to_local(chin).y)
   if imported:
@@ -344,6 +380,7 @@ func check_curl_clearance(avatar: FrogPilot.Wildlife) -> void:
     if previous!=Vector3.ZERO:bend=maxf(bend,previous.angle_to(direction))
     origin=joint.global_position
     previous=direction
+ check(braced>=3,"The opossum closes its jaw and braces a forepaw before raising the haunches")
  check(lowest>.005,"The opossum's chin clears the ground throughout the roll and recovery")
  if imported:
   check(bend<.90 and rotation_step<.60,"The tail curls without reversing or twisting abruptly during recovery")
@@ -685,6 +722,19 @@ func check_retriever(pilot: FrogPilot) -> void:
    "%s hind leg folds with knee forward and hock near ground"%side)
   check(elbow.y>wrist.y+.14 and absf(elbow.z-wrist.z)<.06,
    "%s forearm supports the seated chest above the wrist"%side)
+ var pads := PackedVector3Array()
+ for leg in dog.legs:pads.append(leg.paw.global_position)
+ check(absf(dog.to_local(pads[0]).z-dog.to_local(pads[1]).z)<.025,"The seated retriever squares its forepaws under the chest")
+ key(KEY_V);key(KEY_V,false)
+ var barked := false
+ var seated := true
+ for tick in 32:
+  await physics_frame
+  barked = barked or dog.jaw.rotation.x<-.22
+  seated = seated and dog.sit_blend>.98 and not dog.rising
+  for index in 4:
+   seated = seated and pads[index].distance_to(dog.legs[index].paw.global_position)<.005
+ check(barked and seated,"The retriever can bark from a sit without moving its supporting paws")
  var support: Vector3 = dog.legs[0].paw.global_position
  var rear_pad: Vector3 = dog.legs[3].paw.global_position
  key(KEY_W)

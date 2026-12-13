@@ -328,11 +328,11 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
    var beak: Vector3 = global_position+forward()*.24*metrics.factor
    shore = woodland.water_level_at(beak.x,beak.z)
   depth = (shore-global_position.y)/maxf(metrics.factor,.001)
- elif mode=="SWIM" and woodland and woodland.field_guide and animal_avatar.profile.id==&"PaintedTurtle":
-  var depth_below: float = woodland.water_depth_at(global_position)/metrics.factor
-  if depth_below<.21:
+ elif mode=="SWIM" and woodland and animal_avatar.profile.id==&"PaintedTurtle":
+  depth = woodland.water_depth_at(global_position)/metrics.factor
+  if woodland.field_guide and depth<.21:
    var shade := woodland.field_guide.lily_cover(woodland.to_local(global_position),forward(),metrics.factor)
-   swim_pose.z=shade*(1.-smoothstep(.115,.21,depth_below))
+   swim_pose.z=shade*(1.-smoothstep(.115,.21,depth))
  elif mode=="SWIM" and woodland and animal_avatar.swim_tuning.get("surface_only",false):
   depth = woodland.water_depth_at(global_position)/maxf(metrics.factor,.001)
  animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
@@ -1009,7 +1009,7 @@ func _physics_process(delta):
  if action_name=="Wildlife_Play" and animal_avatar and animal_avatar.profile.id==&"Opossum" and move_command.length()>.15:
   action_name="";action_timer=0.0
  # Let the weight return to the feet before accepting a step from a curl.
- if animal_avatar and animal_avatar.opossum_roll>.27:
+ if animal_avatar and animal_avatar.opossum_roll>.14:
   m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  if not perch_exit_input.is_zero_approx() and not frozen:
   # Holding descent through the transfer should keep the frog on the branch.

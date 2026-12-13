@@ -584,7 +584,7 @@ func _turtle_ripple(point: Vector3) -> void:
 
 
 static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, dive: float = 0.0,
-                                turn: float = 0.0, bite: float = 0.0) -> void:
+                                turn: float = 0.0, bite: float = 0.0, coast: float = 0.0) -> void:
  var legs: Array = turtle.get_meta("legs")
  var paddles: Array = turtle.get_meta("paddles")
  for index in legs.size():
@@ -596,15 +596,31 @@ static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, d
   # The opposite forefoot and hindfoot row together. Turn the broad hindfoot
   # across the flow during the power stroke and fold it edgewise to recover.
   var strike := fposmod(cadence/TAU+(.5 if right!=hind else 0.0)+(.07 if hind else 0.0),1.0)
-  var power := effort*(1.0-.58*maxf(side*turn,0.0))
+  # On a tight turn the inside forefoot and hindfoot brake at a steady
+  # angle. The opposite pair keep rowing, even for a pivot in place.
+  var brake := smoothstep(.10,.66,side*turn)
+  var power := smoothstep(0.,.85,effort)
   var sweep := 1.0-2.0*smoothstep(0.0,.43,strike)+2.0*smoothstep(.43,1.0,strike)
   var thrust := smoothstep(0.0,.12,strike)*(1.0-smoothstep(.35,.55,strike))
   var recovery := smoothstep(.45,.65,strike)*(1.0-smoothstep(.81,1.0,strike))
   legs[index].position = legs[index].get_meta("rest_position")
-  legs[index].rotation = Vector3((.10*recovery-.11*thrust)*power,
-   side*(.09+sweep*(.49 if hind else .39)*power),side*(.12+.22*recovery-.05*thrust)*effort)
-  hinge.rotation = Vector3(0,side*(.31*recovery-.17*thrust)*power,side*.12*recovery*effort)
-  paddle.rotation = Vector3(-(.15+(.88 if hind else .65)*thrust)*power,0,0)
+  # The wrist starts ahead of the shoulder, the ankle behind the hip.
+  # Sweep from these different rest angles. Flex the elbow and knee
+  # during recovery to bring the webbing close to the shell.
+  var arc := (.12+.80*sweep) if hind else (-.32+.68*sweep)
+  var yaw := lerpf(.04,arc,power)
+  var bend := ((-.88 if hind else .73)*recovery-.12*thrust)*power
+  var roll := (.14*recovery-.23*thrust)*power
+  var catch := (.10+(.95 if hind else .78)*thrust)*power
+  yaw = lerpf(yaw,-.55 if hind else .31,coast)
+  bend = lerpf(bend,.18 if hind else .54,coast)
+  yaw = lerpf(yaw,-.15 if hind else -.08,brake)
+  bend = lerpf(bend,.08 if hind else .13,brake)
+  roll = lerpf(roll,-.24,brake)
+  catch = lerpf(catch,.83 if hind else .68,brake)
+  legs[index].rotation = Vector3((.10*recovery-.11*thrust)*power*(1.-brake),side*yaw,side*roll)
+  hinge.rotation = Vector3(0,side*bend,side*.15*recovery*power*(1.-brake))
+  paddle.rotation = Vector3(-catch,0,side*roll*.48)
  var neck: Node3D = turtle.get_meta("head")
  var skull: Node3D = turtle.get_meta("skull")
  var tail: Node3D = turtle.get_meta("tail")

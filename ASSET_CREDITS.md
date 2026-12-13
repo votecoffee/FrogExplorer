@@ -145,6 +145,8 @@ The rise uses the seated posture shown by
 [Jewel Veterinary Surgery](https://www.jewelvs.com/post-operative-care)
 and the initial forepaw reach in the
 [exercise photographs from Clinician's Brief](https://www.cliniciansbrief.com/article/5-essential-therapeutic-exercises-dogs-osteoarthritis).
+The spacing of the forepaws and the width of the seated hindquarters follow
+[the front view in Peteat's breed guide](https://peteat.co.il/pages/golden-retriever-breed-guide).
 The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
 
 The new woodland visitors use authored models or procedural sprites. References
@@ -222,6 +224,11 @@ The surfacing pose references the
 The diagonal rows and turning stroke use
 [painted turtle swimming measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC3052254/)
 and the [aquatic turning study](https://doi.org/10.1242/jeb.02488).
+The inside feet hold steady on tight turns following the
+[swimming trials in Integrative Organismal Biology](https://academic.oup.com/iob/article/1/1/oby001/5262656).
+The extended webbing and folded wrists reference
+[Jean-Louis Courteau's underwater photograph](https://doris.ffessm.fr/Especes/Chrysemys-picta-Tortue-peinte-2152)
+and the [Royal Alberta Museum's western painted turtle](https://royalalbertamuseum.ca/blog/western-painted-turtles).
 The optional supplied `painted-turtle.glb` stays local pending source and
 redistribution terms. The bundled procedural turtle is authored in Godot.
 The other starting pond wildlife took its markings and proportions from the
