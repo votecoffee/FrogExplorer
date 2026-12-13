@@ -1007,7 +1007,51 @@ func check_retriever_transfer() -> void:
  check(knee_clearance>.01,"Both knees stay above the hocks on the way down and back up")
  check(supports>=2,"At least two paws support the rise into a walk or trot")
  check(largest_step<.075,"The retriever steps out of a sit without snapping a paw into the new gait")
+ check_retriever_plume(dog)
  dog.free()
+
+func check_retriever_plume(dog: FrogPilot.Wildlife.Retriever) -> void:
+ # A level tail bone alone can hide a hovering or buried fringe. Sample the
+ # skinned underside from the middle of the brush through the tapered end.
+ var mesh := dog.coat.mesh.surface_get_arrays(0)
+ var vertices: PackedVector3Array = mesh[Mesh.ARRAY_VERTEX]
+ var joints: PackedInt32Array = mesh[Mesh.ARRAY_BONES]
+ var weights: PackedFloat32Array = mesh[Mesh.ARRAY_WEIGHTS]
+ var fringe := PackedInt32Array()
+ for i in vertices.size():
+  if vertices[i].z>.50 and vertices[i].y>.36:fringe.append(i)
+ var skeleton := dog.limb_skeleton
+ var clearance := INF
+ var nearest := PackedFloat32Array([INF,INF,INF])
+ var left := INF
+ var right := -INF
+ var extended := true
+ dog.release_footholds()
+ for tick in 144:
+  var seated := tick<60
+  var speed := 0. if seated else .9*(1.-smoothstep(.23,.97,dog.sit_blend))
+  dog.pose(1./60.,Vector3.FORWARD*speed,false,false,"Wildlife_Sit" if seated else "",
+   dog.SIT_DURATION-tick/60. if seated else 0.,Vector3.ZERO)
+  if tick>=96:
+   var plume := dog.tail_tip.global_position-dog.tail.global_position
+   left = minf(left,plume.x)
+   right = maxf(right,plume.x)
+   extended = extended and plume.z>.29 and absf(plume.y)<.10
+  if tick>90 or tick%4!=0:continue
+  var skin: Array[Transform3D] = []
+  for bone in skeleton.get_bone_count():
+   skin.append(skeleton.get_bone_global_pose(bone)*skeleton.get_bone_global_rest(bone).affine_inverse())
+  for i in fringe:
+   var height := 0.
+   for k in range(i*4,i*4+4):
+    height += (skin[joints[k]]*vertices[i]).y*weights[k]
+   clearance = minf(clearance,height)
+   if tick==56:
+    var part := clampi(floori((vertices[i].z-.50)/.10),0,2)
+    nearest[part] = minf(nearest[part],height)
+ check(clearance>-.005 and maxf(nearest[0],maxf(nearest[1],nearest[2]))<.019,
+  "The retriever's feathering settles along the floor in a requested sit and clears it on the rise")
+ check(extended and right-left>.13,"The tail sweeps behind the trotting retriever without curling over the back")
 
 func check_retriever_footfalls(dog: FrogPilot.Wildlife.Retriever) -> void:
  var forward := -dog.global_basis.z.normalized()

@@ -157,6 +157,9 @@ The position of the muzzle, the rear steps into a sit and the lighter
 feathering were compared with a [seated profile](https://sobakovod.club/18413-sobaka-sidit-na-boku-33-foto.html)
 and outdoor portraits from [Goldigger](https://www.goldiggers.com/)
 and [The Happy Puppy Site](https://thehappypuppysite.com/pictures-of-golden-retrievers/).
+The tail carriage and direction of the long feathering follow the
+[standing profile of Seven Up at Lorinford](https://www.dbdog.it/Portals/0/dog/seven_up_at_lorinford.jpg)
+and [JB Photography's side view of a retriever in stride](https://www.pinterest.com/pin/pedigree-gch-shorline-sovereign-of-the-seas-golden-retriever--9710955441807212/).
 The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
 
 The new woodland visitors use authored models or procedural sprites. References

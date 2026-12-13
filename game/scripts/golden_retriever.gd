@@ -8,6 +8,8 @@ const SIT_DURATION := 1.75
 const SHAKE_DURATION := .72
 const PAW_HEIGHT := .032
 const TOUCHDOWN_POSE := .84
+const TAIL_AT := Vector3(0,.536,.350)
+const TAIL_LENGTH := .435
 const TORSO_AT := Vector3(0,.53,.12)
 const LOIN_AT := Vector3(.006,.477,.097)
 const PELVIS_AT := Vector3(.013,.463,.286)
@@ -29,7 +31,8 @@ const LANDMARKS := [
  [Vector3(.118,.480,.349),Vector3(.102,.276,.304),Vector3(.106,.125,.390),Vector3(.119,.032,.362)],
 ]
 
-enum { TORSO, LOIN, PELVIS, NECK, SKULL, JAW, LEFT_EAR, RIGHT_EAR, TAIL_BASE, TAIL_MIDDLE, TAIL_TIP, LEFT_SCAPULA, RIGHT_SCAPULA }
+enum { TORSO, LOIN, PELVIS, NECK, SKULL, JAW, LEFT_EAR, RIGHT_EAR, TAIL_BASE, TAIL_LOWER, TAIL_MIDDLE, TAIL_UPPER, TAIL_TIP, LEFT_SCAPULA, RIGHT_SCAPULA }
+const TAIL_LINKS := TAIL_TIP-TAIL_BASE+1
 
 static var skinned_coat: ArrayMesh
 
@@ -37,7 +40,7 @@ var head: Node3D
 var neck: Node3D
 var jaw: Node3D
 var tail: Node3D
-var tail_middle: Node3D
+var tail_links: Array[Node3D] = []
 var tail_tip: Node3D
 var body: Node3D
 var loin: Node3D
@@ -78,11 +81,12 @@ func build_model() -> void:
  jaw = _bind_control(head,"Mandible",to_skull*(Vector3(-.060,.622,-.314)-HEAD_AT),SKULL)
  ears.append(_bind_control(head,"LeftPinna",to_skull*(Vector3(-.108,.692,-.350)-HEAD_AT),SKULL))
  ears.append(_bind_control(head,"RightPinna",to_skull*(Vector3(.019,.699,-.258)-HEAD_AT),SKULL))
- var tail_base := Vector3(-.004,.524,.367)
- var middle_at := Vector3(-.055,.597,.482)
- tail = _bind_control(pelvis,"TailBase",tail_base-PELVIS_AT,PELVIS)
- tail_middle = _bind_control(tail,"TailMiddle",middle_at-tail_base,TAIL_BASE)
- tail_tip = _bind_control(tail_middle,"TailTip",Vector3(-.052,.730,.438)-middle_at,TAIL_MIDDLE)
+ tail = _bind_control(pelvis,"TailBase",TAIL_AT-PELVIS_AT,PELVIS)
+ tail_links.append(tail)
+ for label in ["TailLower","TailMiddle","TailUpper","TailTip"]:
+  var offset := Vector3.BACK*TAIL_LENGTH/TAIL_LINKS
+  tail_links.append(_bind_control(tail_links[-1],label,offset,TAIL_BASE+tail_links.size()-1))
+ tail_tip = tail_links[-1]
  _bind_control(body,"LeftScapula",BLADE_AT[0]-TORSO_AT,TORSO)
  _bind_control(body,"RightScapula",BLADE_AT[1]-TORSO_AT,TORSO)
  _build_legs()
@@ -141,12 +145,15 @@ func _build_coat() -> void:
   # Store pigment regions in bind space so they follow the skin through
   # the fold of a leg and the sweep of the plume.
   var regions := PackedVector2Array()
-  for vertex in vertices:
-   _bind_vertex(vertex,bones,weights)
+  for index in vertices.size():
+   var vertex := vertices[index]
    regions.append(_coat_region(vertex))
+   if not _bind_plume(index,arrays,bones,weights):
+    _bind_vertex(vertex,bones,weights)
   arrays[Mesh.ARRAY_TEX_UV2] = regions
   arrays[Mesh.ARRAY_BONES] = bones
   arrays[Mesh.ARRAY_WEIGHTS] = weights
+  _feather_coat(arrays)
   skinned_coat = ArrayMesh.new()
   skinned_coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
   var source_material := original.mesh.surface_get_material(0) as StandardMaterial3D
@@ -165,6 +172,75 @@ func _build_coat() -> void:
  coat.skeleton = coat.get_path_to(limb_skeleton)
  coat.skin = limb_skeleton.create_skin_from_rest_transforms()
 
+# Grow tapered locks from the imported coat. Each root shares the source
+# vertex's texture sample and four bone weights, including on the moving legs.
+static func _feather_coat(arrays: Array) -> void:
+ var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+ var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+ var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+ var regions: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+ var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+ var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+ var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 54119
+ for i in points.size():
+  var p := points[i]
+  var n := normals[i]
+  var flow := Vector3(0,-1.,.68)
+  var length := 0.
+  var plume := p.z>.46 and p.y>.418
+  if plume:
+   # The long hairs hang below the tail and shorten toward the point.
+   var fringe := 1.-smoothstep(.49,.56,p.y)
+   flow.z = 2.35
+   length = (.021+.027*fringe)*(1.-.30*smoothstep(.63,.79,p.z))
+  elif p.y>.106 and p.y<.55:
+   var outer := smoothstep(.032,.10,absf(p.x))
+   if p.z<-.079:
+    var chest := smoothstep(.27,.40,-p.z)
+    var leg := outer*smoothstep(-.51,.39,n.z)
+    flow.z = lerpf(.86,.13,chest)
+    length = (.021+.018*leg-.007*chest)*smoothstep(.106,.23,p.y)
+    length *= (1.-smoothstep(.445,.55,p.y))*maxf(outer,chest)
+   elif p.z<.38:
+    var skirt := (1.-smoothstep(.29,.428,p.y))*smoothstep(.17,.26,p.y)
+    length = .020*skirt*maxf(outer,-n.y)
+  if length<.009 or rng.randf()>(.66 if plume else .39):continue
+  length *= rng.randf_range(.54,1.08)
+  flow.x = rng.randf_range(-.23,.23)
+  flow.z += rng.randf_range(-.26,.26)
+  var sweep := (flow-.79*n*flow.dot(n)).normalized()
+  var across := sweep.cross(n).normalized()*length*rng.randf_range(.032,.066)
+  var root := p-n*.0015
+  var crest := root+(sweep*.43+n*.11)*length
+  var tip := root+(sweep+n*rng.randf_range(.13,.29))*length
+  if plume:
+   # Trim the bottom of the brush to a soft taper toward the tip.
+   tip.y = maxf(tip.y,.404+.092*smoothstep(.53,.815,tip.z))
+  var start := points.size()
+  points.append_array([root+across*.64,root-across*.64,crest+across,crest-across,tip])
+  var tangent := tangents.slice(i*4,i*4+4)
+  var joints := bones.slice(i*4,i*4+4)
+  var influence := weights.slice(i*4,i*4+4)
+  for j in 5:
+   normals.append(n)
+   tangents.append_array(tangent)
+   bones.append_array(joints)
+   weights.append_array(influence)
+   uv.append(uv[i])
+   regions.append(regions[i])
+  for k in [0,1,2,1,3,2,2,3,4]:indices.append(start+k)
+ arrays[Mesh.ARRAY_VERTEX] = points
+ arrays[Mesh.ARRAY_NORMAL] = normals
+ arrays[Mesh.ARRAY_TANGENT] = tangents
+ arrays[Mesh.ARRAY_TEX_UV] = uv
+ arrays[Mesh.ARRAY_TEX_UV2] = regions
+ arrays[Mesh.ARRAY_BONES] = bones
+ arrays[Mesh.ARRAY_WEIGHTS] = weights
+ arrays[Mesh.ARRAY_INDEX] = indices
+
 static func _coat_region(point: Vector3) -> Vector2:
  var ruff := smoothstep(.12,.29,-point.z)*(1.-smoothstep(.41,.57,point.y))
  var skirts := 1.-smoothstep(.22,.46,point.y)
@@ -174,20 +250,38 @@ static func _coat_region(point: Vector3) -> Vector2:
  ear *= smoothstep(.535,.615,point.y)*(1.-smoothstep(.67,.775,point.y))*smoothstep(.14,.28,-point.z)
  return Vector2(maxf(ruff,maxf(skirts,plume)),ear)
 
+func _bind_plume(index: int, arrays: Array, bones: PackedInt32Array, weights: PackedFloat32Array) -> bool:
+ # The source tail curls up and forward in a near semicircle. Unwrap it
+ # once in bind space, retaining the original UVs and individual locks.
+ var point: Vector3 = arrays[Mesh.ARRAY_VERTEX][index]
+ var mass := smoothstep(.359,.455,point.z+maxf(point.y-.59,0.)*.71)*smoothstep(.453,.567,point.y)
+ mass = maxf(mass,smoothstep(.624,.694,point.y)*smoothstep(.285,.324,point.z))
+ if mass<=0.:return false
+ var radial := Vector2(point.z-.329,point.y-.642)
+ var angle := radial.angle()
+ var along := clampf((angle+1.30)/2.87,0.,1.)
+ var center := lerpf(-.072,-.012,smoothstep(.55,.96,along))
+ var width := .63-.17*smoothstep(.68,1.,along)
+ var upper := lerpf(.090,.116,smoothstep(.05,.53,along))
+ var ribbon := Vector3((point.x-center)*width,upper-radial.length(),along*TAIL_LENGTH)
+ var straight := TAIL_AT+ribbon
+ arrays[Mesh.ARRAY_VERTEX][index] = point.lerp(straight,mass)
+ # Keep the tangent-space normal map aligned with the opened curl.
+ var frame := Basis(Vector3.RIGHT,(PI*.5+angle)*mass)
+ arrays[Mesh.ARRAY_NORMAL][index] = frame*arrays[Mesh.ARRAY_NORMAL][index]
+ var j := index*4
+ var tangent := frame*Vector3(arrays[Mesh.ARRAY_TANGENT][j],arrays[Mesh.ARRAY_TANGENT][j+1],arrays[Mesh.ARRAY_TANGENT][j+2])
+ for axis in 3:arrays[Mesh.ARRAY_TANGENT][j+axis] = tangent[axis]
+ var station := along*TAIL_LINKS
+ var joint := mini(floori(station),TAIL_LINKS-2)
+ var blend := smoothstep(0.,1.,station-joint)
+ bones.append_array([PELVIS,TAIL_BASE+joint,TAIL_BASE+joint+1,0])
+ weights.append_array([1.-mass,mass*(1.-blend),mass*blend,0.])
+ return true
+
 func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
  var height := point.y
  var depth := point.z
- # The plume curls forward above its widest part in the source mesh.
- var tail_mass := smoothstep(.355,.448,depth+maxf(height-.59,0.0)*.66)*smoothstep(.453,.567,height)
- if tail_mass>0.0:
-  # Overlap the two bends across the feathering to avoid a crease in a sit.
-  var mid := smoothstep(.492,.694,height)
-  var tip := smoothstep(.621,.784,height+.57*maxf(.444-depth,0.0))
-  mid = maxf(mid,tip)
-  bones.append_array([PELVIS,TAIL_BASE,TAIL_MIDDLE,TAIL_TIP])
-  weights.append_array([1.-tail_mass,tail_mass*(1.-mid),tail_mass*(mid-tip),tail_mass*tip])
-  return
-
  var torso_station := smoothstep(0.0,.154,depth)+smoothstep(.163,.330,depth)
  var torso_joint := mini(floori(torso_station),1)
  var torso_blend := torso_station-torso_joint
@@ -611,31 +705,30 @@ func _pose_head(bark: float, sniff: float, bow: float, stride: float, search: fl
    side*.055*sweep,side*.11*stride*cos(gait)+.063*sweep)
 
 func _pose_tail(wag: float, pitch: float, turn: float, sit := 0.0) -> void:
- # The plume relaxes at rest and lines up with the back in
- # motion. Compensate for the pelvis folding underneath the spine in a sit.
- var beat := clock*8.0
- var carriage := lerpf(1.33,.71,tail_lift)
- if paddling>0.0:carriage=lerpf(carriage,.86,paddling)
- carriage = lerpf(carriage,-.397,sit)
- tail.rotation = Vector3(carriage+pitch+.022*cos(beat),sin(beat)*wag+turn+.39*sit,0)
- tail_middle.rotation = Vector3(.93+.392*sit-.34*pitch,sin(beat-.78)*wag*.45+.21*sit,0)
- tail_tip.rotation = Vector3(.46+.86*sit-.24*pitch,sin(beat-1.42)*wag*.36+.15*sit,0)
- # Ease the plume onto the same slope as the pads. Once loaded, the
- # feathering stays down through the lift of the chest during a bark.
- var rest := smoothstep(.72,.99,sit)
- if rest>0.:
-  _rest_plume(tail,tail_middle,.065,rest)
-  _rest_plume(tail_middle,tail_tip,.058,rest)
-
-func _rest_plume(joint: Node3D, child: Node3D, height: float, weight: float) -> void:
- var start := to_local(joint.global_position)
- var segment := to_local(child.global_position)-start
- var drop := clampf(height-start.y,-.92*segment.length(),.92*segment.length())
- var level := segment.slide(Vector3.UP).normalized()*sqrt(segment.length_squared()-drop*drop)
- var target := level+Vector3.UP*drop
- var correction := Quaternion(segment.normalized(),target.normalized())
- var parent := (global_basis.inverse()*joint.get_parent_node_3d().global_basis).orthonormalized()
- joint.basis = parent.inverse()*Basis(Quaternion.IDENTITY.slerp(correction,weight))*parent*joint.basis
+ # Shape the sweep in the dog's ground frame. The pelvis can turn through
+ # more than a radian in a sit without dragging the tip through the floor.
+ var hip := body.transform*loin.transform*pelvis.transform
+ var beat := clock*8.
+ var lift := lerpf(tail_lift,.81,paddling)
+ var rest := smoothstep(.15,.64,sit)
+ tail.position = TAIL_AT-PELVIS_AT-hip.basis.transposed()*Vector3.UP*.022*rest
+ var dock := hip*tail.position
+ var squash := 1.-.40*rest
+ var clearance := lerpf(.102,.037,smoothstep(.32,.95,sit))
+ var fall := asin(clampf((dock.y-clearance)/TAIL_LENGTH,-.5,.95))
+ var previous := hip.basis
+ for i in tail_links.size():
+  var t := float(i)/(tail_links.size()-1)
+  var wave := beat-1.05*t
+  var yaw := sin(wave)*wag*(1.+.91*t)+turn+.32*sit*(1.+t)
+  var down := lerpf(.73+.23*sin(PI*t)-.25*t*t,.085-.39*t*t,lift)
+  down += pitch+.022*cos(wave)
+  var angle := lerpf(down,fall,rest)
+  var frame := Basis.from_euler(Vector3(angle,yaw,0.))
+  tail_links[i].basis = previous.transposed()*frame
+  previous = frame
+ # Flatten the long fringe as it takes weight, leaving the bones at length.
+ limb_skeleton.set_bone_pose_scale(TAIL_BASE,Vector3(1.,squash,1.))
 
 func _sync_control_bones() -> void:
  for index in controls.size():
