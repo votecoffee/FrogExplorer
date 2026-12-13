@@ -300,6 +300,8 @@ func _back() -> void:
   close()
  elif mode == "bee_prompt":
   spelling_bee.pause_round()
+ elif mode == "bee_patterns":
+  spelling_bee._show_skills(spelling_bee.viewed_level)
  elif mode == "bee_skills":
   spelling_bee.show_levels()
  elif mode in ["bee_results", "bee_levels"]:

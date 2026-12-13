@@ -15,6 +15,11 @@ header{background:#11483d;color:#fff}
 h1{font-size:clamp(1.9rem,5vw,2.65rem);letter-spacing:-.035em;line-height:1.15;margin:13px 0 9px}
 p{margin:.5em 0;color:#47665b}
 .controls{margin:24px 0 20px;align-items:end}
+@media screen and (min-width:761px){.controls:has(#patternLabel:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+.paired li:nth-child(5){border-top:3px solid #39775e}
+@media screen{.paired li:nth-child(1):before,.paired li:nth-child(5):before{background:#145942;color:white}}
+#task{padding:14px 22px;border-top:1px solid #c6d5c6;break-inside:avoid}
+#task p{margin:5px 0}
 label{font-size:.86rem;font-weight:700;flex:1;min-width:0}
 button,select{font:inherit;color:inherit;border:1px solid #acbfb0;background:white;border-radius:10px;padding:11px 13px;cursor:pointer}
 select{display:block;width:100%;font-size:1rem;margin-top:5px;font-weight:500;min-height:48px}
@@ -72,20 +77,23 @@ Echo Valley</div><span id="stats"></span></div></header>
 <div class="controls">
 <label>Level<select id="level"></select></label>
 <label>Practice<select id="skill"></select></label>
+<label id="patternLabel" hidden>Pattern<select id="pattern"></select></label>
 <button class="primary" id="next">Next eight words</button>
 </div>
 <section class="sheet">
 <div class="row"><h2 id="title"></h2><span id="count" class="tag" aria-live="polite"></span></div>
 <label class="flag" style="padding:10px 22px;border-bottom:1px solid #e1e8df"><input type="checkbox" id="second">Use second sentences</label>
 <ol id="words"></ol>
+<div id="task" hidden></div>
 </section>
 <div class="actions">
+<button id="both" hidden>Show two rounds</button>
 <button id="review"></button><button id="planButton">Review plan</button><button id="all">Show full list</button><button id="print">Print this sheet</button><button id="reset">New learner</button>
 </div>
 <p class="note">For younger learners, start with one word and help them find the sounds. Open the skill notes after an attempt to see tips and comparisons. The grade bands are suggestions.</p>
 <p class="note">Check “Review” beside a word to save it for this learner. In a review round, check “Spelled alone” for each unaided spelling. Finish review to remove checked words and move the others to the back of the list.</p>
 <p class="note">Before finishing review, open Review plan to print a schedule for all the words on your list.</p>
-<p class="note">Next eight words counts the sheet you just used. Changing levels or viewing a list does not count a round. This tab has its own history. Reload or choose New learner to clear it.</p>
+<p class="note">Choose a skill and pattern for four words. Show two rounds lets you print the current four and the next four together. Go back to the round and select Next four words to count the first four. Changing selections or viewing a list does not count a round. Reload or choose New learner to clear this tab’s history.</p>
 </div>
 <section id="plan" hidden>
 <div class="actions"><button id="back">Back to words</button><button class="primary" id="printPlan">Print review plan</button></div>
@@ -103,6 +111,7 @@ const levels=/*BANK*/null;
 const alternatives=/*REVIEW*/null;
 const el=id=>document.getElementById(id);
 const level=el("level"),skill=el("skill"),words=el("words");
+const patternSelect=el("pattern");
 const groups=levels.flatMap(l=>l.skills);
 const recent=new Map(),review=new Map(),partners=new Map(),patterns=new Map();
 for(const s of groups){
@@ -116,22 +125,34 @@ for(const s of groups){
   partners.set(a,[b,items.get(b)]);partners.set(b,[a,items.get(a)]);
  }
 }
-let sheet=[],full=false,serial=0,reviewing=false;
+let sheet=[],preview=[],paired=false,full=false,serial=0,reviewing=false;
 function current(){return levels[level.selectedIndex]}
 function selected(){return current().skills.filter(s=>skill.value==="mix"||s.id===skill.value)}
+function pool(s){
+ if(!patternSelect.value)return s.items;
+ const group=s.patterns[Number(patternSelect.value)];
+ return s.items.filter(([w])=>group.words.includes(w));
+}
 function draw(s,n){
- const rows=s.items.slice();
+ const rows=pool(s).slice();
  for(let i=rows.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]]}
  rows.sort((a,b)=>(recent.get(a[0])||0)-(recent.get(b[0])||0));
  return rows.slice(0,n).map(([word,clue])=>({word,clue,s}));
 }
 function start(){
- sheet=selected().flatMap(s=>draw(s,skill.value==="mix"?1:8));
- full=false;reviewing=false;render();
+ sheet=selected().flatMap(s=>draw(s,skill.value==="mix"?1:patternSelect.value?4:8));
+ preview=[];paired=false;full=false;reviewing=false;render();
+}
+function chooseSkill(){
+ const mix=skill.value==="mix";
+ const options=mix?[]:selected()[0].patterns.map((g,i)=>new Option(g.title,String(i)));
+ el("patternLabel").hidden=mix;
+ patternSelect.replaceChildren(new Option("Whole skill · eight words",""),...options);
+ start();
 }
 function populate(){
  skill.replaceChildren(new Option("Mix all eight skills","mix"),...current().skills.map(s=>new Option(s.title,s.id)));
- start();
+ chooseSkill();
 }
 function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
 function reviewStatus(){
@@ -190,16 +211,28 @@ el("second").onchange=()=>{
  if(reviewing)for(const box of words.querySelectorAll("input"))box.checked=checked.has(box.value);
 };
 function render(){
+ const two=paired&&!reviewing;
  const rows=reviewing?Array.from(review.values()).slice(0,8):
-  full?selected().flatMap(s=>s.items.map(([word,clue])=>({word,clue,s}))):sheet;
- const total=reviewing?review.size:selected().reduce((n,s)=>n+s.items.length,0);
- el("title").textContent=reviewing?"Review · check each unaided spelling":current().title+" · "+skill.selectedOptions[0].text;
+  full?selected().flatMap(s=>pool(s).map(([word,clue])=>({word,clue,s}))):two?sheet.concat(preview):sheet;
+ const total=reviewing?review.size:selected().reduce((n,s)=>n+pool(s).length,0);
+ const title=patternSelect.value?patternSelect.selectedOptions[0].text:skill.selectedOptions[0].text;
+ el("title").textContent=reviewing?"Review · check each unaided spelling":current().title+" · "+title;
  el("count").textContent=full&&!reviewing?total+" words":rows.length+" of "+total+" words";
- level.disabled=skill.disabled=reviewing;
- el("all").hidden=reviewing;
+ level.disabled=skill.disabled=patternSelect.disabled=reviewing;
+ el("both").hidden=reviewing||full||!patternSelect.value;
+ el("both").textContent=two?"Back to round":"Show two rounds";
+ words.classList.toggle("paired",two);
+ el("task").hidden=!two;
+ if(two){
+  el("task").replaceChildren(node("b","Caller’s copy · Give four words at a time. Keep the spelling list covered."),
+   node("p","1–4   Date __________   Unaided ____ / 4     Support used __________________"),
+   node("p","5–8   Date __________   Unaided ____ / 4     Support used __________________"),
+   node("p",patterns.get(sheet[0].word).write));
+ }
+ el("all").hidden=reviewing||two;
  el("all").textContent=full?"Back to round":"Show full list";
- el("next").hidden=full&&!reviewing;
- el("next").textContent=reviewing?"Finish review":"Next eight words";
+ el("next").hidden=(full||paired)&&!reviewing;
+ el("next").textContent=reviewing?"Finish review":patternSelect.value?"Next four words":"Next eight words";
  reviewStatus();
  words.replaceChildren();
  for(const {word,clue,s} of rows){
@@ -229,7 +262,7 @@ function render(){
 }
 el("stats").textContent=groups.reduce((n,s)=>n+s.items.length,0).toLocaleString("en-US")+" words · "+groups.length+" skills";
 level.replaceChildren(...levels.map(l=>new Option(l.title+" · "+l.band,l.id)));
-level.onchange=populate;skill.onchange=start;
+level.onchange=populate;skill.onchange=chooseSkill;patternSelect.onchange=start;
 el("next").onclick=()=>{
  if(reviewing){
   for(const box of words.querySelectorAll("input")){
@@ -239,7 +272,16 @@ el("next").onclick=()=>{
   reviewing=review.size>0;render();return;
  }
  for(const row of sheet)recent.set(row.word,++serial);
+ if(preview.length){sheet=preview;preview=[];render();return}
  start();
+};
+// A paper preview neither consumes words nor changes the next four on return.
+el("both").onclick=()=>{
+ if(!preview.length){
+  const currentWords=new Set(sheet.map(r=>r.word));
+  preview=draw(selected()[0],8).filter(r=>!currentWords.has(r.word)).slice(0,4);
+ }
+ paired=!paired;render();
 };
 el("review").onclick=()=>{reviewing=!reviewing;render();el("title").scrollIntoView({block:"nearest"})};
 el("all").onclick=()=>{full=!full;render()};

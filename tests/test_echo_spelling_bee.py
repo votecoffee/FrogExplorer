@@ -21,10 +21,10 @@ class SpellingBeeTests(unittest.TestCase):
         self.assertEqual(len(self.report["skills"]), 128)
         self.assertEqual(self.report["lessons"], 124)
         self.assertGreaterEqual(min(self.report["skills"].values()), 18)
-        self.assertEqual(self.report["library"], 2569)
+        self.assertEqual(self.report["library"], 2729)
         self.assertEqual(self.report["recorded"], 36)
-        self.assertEqual(self.report["combined"], 2581)
-        self.assertEqual(self.report["pairs"], 323)
+        self.assertEqual(self.report["combined"], 2741)
+        self.assertEqual(self.report["pairs"], 336)
         self.assertEqual(self.report["patterns"], 222)
         self.assertEqual(self.report["review_sentences"], self.report["combined"])
 
@@ -44,6 +44,24 @@ class SpellingBeeTests(unittest.TestCase):
                 self.assertIs(patterns[word], patterns[related])
                 self.assertIsNot(patterns[word], patterns[different])
 
+    def test_two_short_rounds_per_pattern_exclude_quick_only_anchors(self):
+        sizes = []
+        for level in self.bank["levels"]:
+            for skill in level["skills"]:
+                members = self.words[skill["id"]]
+                for group in skill["patterns"]:
+                    pool = members.intersection(group["words"])
+                    sizes.append(len(pool))
+                    self.assertGreaterEqual(len(pool), 8, group["title"])
+        self.assertEqual(len(sizes), 222)
+        self.assertEqual(sum(sizes), self.report["library"])
+        sample = copy.deepcopy(self.bank)
+        skill = next(s for level in sample["levels"] for s in level["skills"] if s["id"] == "ee-ea")
+        group = next(g for g in skill["patterns"] if "teen" in g["words"])
+        group["words"] = ["teen"] + [w for w in group["words"] if w != "teen"][:7]
+        with self.assertRaisesRegex(ValueError, "eight library"):
+            bee.validate(sample)
+
     def test_invalid_related_examples_fail(self):
         for error, change in [
             ("Missing patterns", lambda groups: groups.clear()),
@@ -52,7 +70,7 @@ class SpellingBeeTests(unittest.TestCase):
             ("Incorrect shared root", lambda groups: groups[0].update(root="am")),
             ("pattern word", lambda groups: groups[0]["words"].append("bridge")),
             ("pattern word", lambda groups: groups[0]["words"].append("am")),
-            ("four library", lambda groups: groups[0].update(words=["am", "an", "it"])),
+            ("eight library", lambda groups: groups[0].update(words=groups[0]["words"][:7])),
             ("Every spelling", lambda groups: groups[0]["words"].pop()),
         ]:
             sample = copy.deepcopy(self.bank)
@@ -87,7 +105,9 @@ class SpellingBeeTests(unittest.TestCase):
         for pair in [("mat", "sat"), ("hummed", "humming"), ("artist's", "artists'"),
                      ("device", "devise"), ("strategic", "strategically"),
                      ("discreet", "discrete"), ("pilot's", "pilots'"), ("none", "nun"),
-                     ("pollinate", "pollination"), ("flipped", "flipping")]:
+                     ("pollinate", "pollination"), ("flipped", "flipping"),
+                     ("explorer's", "explorers'"), ("beans", "jeans"), ("genetic", "genetically"),
+                     ("precede", "proceed"), ("tidies", "tidied")]:
             self.assertIn(pair, comparisons)
         for change, error in (("other", "Invalid comparison"), ("duplicate", "Invalid comparison"),
                               ("missing", "Incomplete comparisons"), ("swap", "Mismatched forms")):
@@ -134,6 +154,7 @@ class SpellingBeeTests(unittest.TestCase):
             ("Invalid ID", lambda skill: skill.update(id="vowels")),
             ("Invalid ID", lambda skill: skill.update(id="due-words")),
             ("Invalid ID", lambda skill: skill.update(id="related-words")),
+            ("Invalid ID", lambda skill: skill.update(id="pattern-round")),
         ):
             sample = copy.deepcopy(self.bank)
             change(sample["levels"][0]["skills"][0])

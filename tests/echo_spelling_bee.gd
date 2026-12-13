@@ -45,6 +45,32 @@ func verify_rounds(bank: RefCounted) -> void:
  check(bank.recent == ["mat", "sat"], "Discard obsolete and duplicate history entries")
  bank.restore(null)
 
+func verify_patterns(bank: RefCounted) -> void:
+ var groups := 0
+ var total := 0
+ for skill: Dictionary in bank.skills.values():
+  for group: Dictionary in skill.patterns:
+   var pool: Array = group.words.filter(func(w: String) -> bool: return bank.prompts.has(w))
+   bank.restore(null)
+   var order := []
+   while order.size() < pool.size() + 4:
+    var batch: Array = bank.draw_pattern(group)
+    if batch.size() != 4 or pool.size() < 8:
+     check(false, "Expected two full rounds for " + group.title)
+     return
+    for row: Array in batch:
+     var word: String = row[0]
+     var fresh := order.size() < pool.size()
+     if word not in pool or row != bank.prompts[word] or (fresh and word in order) or (not fresh and word != order[-pool.size()]):
+      check(false, "Unexpected pattern draw for " + word)
+      return
+     order.append(word)
+     bank.remember(word)
+   groups += 1
+   total += pool.size()
+ check(groups == 222 and total == bank.prompts.size(), "Every pattern supports two fresh fours and recycles the oldest library targets")
+ bank.restore(null)
+
 func verify_review_queue() -> void:
  var bank := Journal.Bee.Bank.new(Journal.REVIEW_DAYS)
  bank.restore_review(["invalid", 7, "mat", "mat", "sunset", "sat"], Journal.Bee.SETS)
@@ -65,7 +91,7 @@ func verify_review_queue() -> void:
   updates.append({"word":item[0],"correct":false,"helped":false})
  bank.finish_round(updates, 100)
  check(behind.size() >= 2 and bank.review.slice(0, behind.size()) == behind, "Misses cannot block words later in the list")
- check(bank.partners.size() == 646 and bank.partners.get("device") == "devise" and bank.partners.get("devise") == "device", "Symmetric spelling comparisons")
+ check(bank.partners.size() == 672 and bank.partners.get("device") == "devise" and bank.partners.get("devise") == "device", "Symmetric spelling comparisons")
 
 func verify_related(bank: RefCounted) -> void:
  var answers: Array[Dictionary] = [{"word":"bridge","correct":true,"helped":false}]
@@ -82,13 +108,14 @@ func verify_related(bank: RefCounted) -> void:
    if one.size() != 1 or one[0][2] != word or not bank.prompts.has(one[0][0]) or one[0][0] == word or one[0][0] == bank.partners.get(word, "") or bank.patterns[word] != bank.patterns[one[0][0]]:
     check(false, "Different example for " + word)
     return
- check(bank.patterns.size() == 2581 and bank.recent.is_empty(), "Both contexts for every source, including quick words, allow another example without consuming it")
+ check(bank.patterns.size() == 2741 and bank.recent.is_empty(), "Both contexts for every source, including quick words, allow another example without consuming it")
  answers = [{"word":"bridge","correct":true,"helped":false},{"word":"badge","correct":true,"helped":false},
   {"word":"device","correct":true,"helped":true},{"word":"cooks","correct":false,"helped":false},
   {"word":"teen","correct":true,"helped":false}]
  var mix: Array = bank.related_round(answers, "")
  check(mix.size() == 2 and mix[0][0].ends_with("dge") and not mix[0][0] in ["bridge","badge","drawbridge"] and mix[1][0].contains("ee"), "One per successful pattern and none for misses, hints or embedded answers")
  answers = [{"word":"cooks","correct":true,"helped":false}]
+ bank.review.append_array(["goods","woods","nook","rook"])
  bank.restore(["books"])
  var fresh: Array = bank.related_round(answers, "")
  check(fresh[0][0] == "looks", "Prefer unplayed examples and exclude the original comparison partner")
@@ -253,6 +280,49 @@ func verify_adaptive(panel: Control, path: String) -> void:
  check(find_button(panel, "Start round · Long vowels and final e") != null and find_button(panel, "Resume round") == null,
   "Changing players restores the new player's own level and clears the previous round")
 
+func verify_pattern_menu(panel: Control, path: String) -> void:
+ var journal := Journal.new()
+ journal.load_from(path)
+ journal.spelling_bee_level = "challenge"
+ panel.journal = journal
+ panel.open_station("spelling_bee")
+ var bee = panel.spelling_bee
+ click(panel, "Choose a level or skill")
+ click(panel, "Tricky and silent letters")
+ click(panel, "Choose a pattern")
+ check(panel.mode == "bee_patterns" and journal.bee_bank.recent.is_empty(), "Pattern menu consumes no words")
+ await key(KEY_ESCAPE)
+ check(panel.mode == "bee_skills" and bee.viewed_level == "tricky", "Pattern back returns to the same level")
+ click(panel, "Choose a pattern")
+ click(panel, "Silent t")
+ var batch: Array = bee.items.duplicate()
+ var focus: Dictionary = journal.bee_bank.patterns["castles"]
+ check(batch.size() == 4 and not bee.adaptive_round and batch.all(func(r: Array) -> bool: return r[0] in focus.words), "Practice only silent t")
+ bee._answer(batch[0][0])
+ await key(KEY_ESCAPE)
+ click(panel, "Choose a level or skill")
+ click(panel, "First words")
+ await key(KEY_ESCAPE)
+ await key(KEY_ESCAPE)
+ click(panel, "Resume round")
+ check(bee.items == batch and bee.answers.size() == 1 and journal.bee_bank.recent.size() == 2, "Resume keeps partial progress and counts only displayed targets")
+ for i in range(1, 4):
+  bee._answer(batch[i][0])
+ check(journal.spelling_bee_level == "challenge" and journal.spelling_bee_best.is_empty() and panel.body.find_children("*","Label",true,false).any(func(n: Label) -> bool: return n.text == focus.write), "Unaided practice offers writing without adjusting difficulty or bests")
+ click(panel, "Next four words")
+ check(bee.items.size() == 4 and bee.items.all(func(r: Array) -> bool: return r[0] in focus.words and r not in batch), "A second four has the remaining silent t examples")
+ click(panel, "Show shuffled letters")
+ bee._answer(bee.items[0][0])
+ bee._answer("")
+ bee._answer("zz")
+ bee._answer(bee.items[3][0])
+ var saved := Journal.new()
+ saved.load_from(path)
+ check(saved.bee_bank.review == [bee.items[0][0], bee.items[1][0], bee.items[2][0]] and saved.bee_bank.recent.size() == 8, "Hints, skips and misses reappear on review after reload")
+ check(saved.spelling_bee_level == "challenge" and saved.spelling_bee_best.is_empty() and saved.course.observations.is_empty() and saved.spelling_check_results.is_empty() and saved.fireflies == 0, "No score, rewards or placement from short practice")
+ click(panel, "Change pattern")
+ check(panel.mode == "bee_patterns" and find_button(panel, "Silent l") != null, "Changing pattern keeps the original level even after browsing")
+
 func run() -> void:
  var path := OS.get_environment("ECHO_VALLEY_TEST_SAVE")
  if path.is_empty() or FileAccess.file_exists(path) or "--test-session" not in OS.get_cmdline_user_args():
@@ -261,9 +331,10 @@ func run() -> void:
  var journal := Journal.new()
  journal.load_from(path)
  var bank = journal.bee_bank
- check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 2569, "Complete skill library loads")
- check(bank.review_sentences.size() == 2581, "Every spelling has an alternate context")
+ check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 2729, "Complete skill library loads")
+ check(bank.review_sentences.size() == 2741, "Every spelling has an alternate context")
  verify_rounds(bank)
+ verify_patterns(bank)
  verify_related(bank)
  verify_review_queue()
  verify_followups()
@@ -442,5 +513,10 @@ func run() -> void:
   return
  verify_adaptive_pattern_choice()
  verify_adaptive(panel, adaptive_path)
+ var pattern_path := path + "-patterns.json"
+ if FileAccess.file_exists(pattern_path):
+  quit(2)
+  return
+ await verify_pattern_menu(panel, pattern_path)
  print("SPELLING_BEE ", JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)

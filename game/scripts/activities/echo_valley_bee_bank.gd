@@ -2,6 +2,7 @@ extends RefCounted
 ## Skill and mixed rounds share an oldest-first history for each player.
 const SOURCE := "res://data/echo_course/spelling_bee.json"
 const ROUND_SIZE := 8
+const PATTERN_SIZE := 4
 const STARTING_LEVEL := "long"
 const ADAPTIVE_LEVELS := ["first", "teams", "clusters", "long", "teams-vowels", "r-vowels",
  "tricky", "parts", "endings", "usage", "building", "roots", "challenge"]
@@ -86,8 +87,7 @@ func _adaptive_example(source: String, skill: Dictionary, items: Array, slot: in
    continue
   var row: Array = items[i]
   other_answers[row[0]] = true
-  var sentence := str(row[1]).replace("{word}", " ").replace("’", "'").to_lower()
-  for token in tokens.search_all(sentence):
+  for token in tokens.search_all(str(row[1]).replace("{word}", " ").to_lower()):
    visible[token.get_string()] = true
  var group: Dictionary = patterns[source]
  var choices: Array = group.words.duplicate()
@@ -96,8 +96,7 @@ func _adaptive_example(source: String, skill: Dictionary, items: Array, slot: in
   if blocked.has(word) or visible.has(word) or word == partners.get(source, "") or by_word.get(word, {}) != skill:
    continue
   var row: Array = prompts[word]
-  var sentence := str(row[1]).replace("{word}", " ").replace("’", "'").to_lower()
-  var leaks := tokens.search_all(sentence).any(
+  var leaks := tokens.search_all(str(row[1]).replace("{word}", " ").to_lower()).any(
    func(token: RegExMatch) -> bool: return other_answers.has(token.get_string()))
   if not leaks:
    return row
@@ -276,9 +275,7 @@ func related_round(answers: Array[Dictionary], printed: String) -> Array:
  var tokens := RegEx.create_from_string("[a-z]+(?:'[a-z]*)?")
  for token: RegExMatch in tokens.search_all(printed.to_lower()):
   blocked[token.get_string()] = true
- var rank := {}
- for i in recent.size():
-  rank[recent[i]] = i
+ var rank := _recent_rank()
  var result := []
  var selected := {}
  for answer: Dictionary in answers:
@@ -315,21 +312,36 @@ func related_round(answers: Array[Dictionary], printed: String) -> Array:
    break
  return result
 
-func draw(id: String) -> Array:
- if not levels.has(id) and not skills.has(id):
-  return []
+func _recent_rank() -> Dictionary:
  var rank := {}
  for i in recent.size():
   rank[recent[i]] = i
+ return rank
+
+func _pick(rows: Array, count: int, rank: Dictionary) -> Array:
+ var choices := rows.duplicate()
+ # Ties are unseen words. Shuffle them before ordering previously shown words.
+ choices.shuffle()
+ choices.sort_custom(func(a: Array, b: Array) -> bool: return rank.get(a[0], -1) < rank.get(b[0], -1))
+ return choices.slice(0, count)
+
+func draw_pattern(group: Dictionary) -> Array:
+ # Quick-only anchors can start a related challenge but have no library prompt.
+ var rows := []
+ for word: String in group.words:
+  if prompts.has(word):
+   rows.append(prompts[word])
+ return _pick(rows, PATTERN_SIZE, _recent_rank())
+
+func draw(id: String) -> Array:
+ if not levels.has(id) and not skills.has(id):
+  return []
+ var rank := _recent_rank()
  var result := []
  var mixed := levels.has(id)
  var groups: Array = levels[id].skills if mixed else [skills[id]]
  for skill: Dictionary in groups:
-  var choices: Array = skill.items.duplicate()
-  # Ties are unseen words. Shuffle them before ordering previously shown words.
-  choices.shuffle()
-  choices.sort_custom(func(a: Array, b: Array) -> bool: return rank.get(a[0], -1) < rank.get(b[0], -1))
-  result.append_array(choices.slice(0, 1 if mixed else ROUND_SIZE))
+  result.append_array(_pick(skill.items, 1 if mixed else ROUND_SIZE, rank))
  if mixed:
   result.shuffle()
  return result

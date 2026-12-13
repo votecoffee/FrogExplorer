@@ -660,6 +660,9 @@ seven unaided spellings and down after four or fewer if you tried at least six.
 **Choose a level or skill** opens three recorded
 sets and the [Spelling Bee library](docs/echo-valley/spelling-bee.md).
 Choose a single skill or mix eight skills from any of 16 levels.
+For a shorter round, select **Choose a pattern · four words**.
+**Next four words** gives a different set on that pattern.
+Short rounds keep your adaptive level and best scores unchanged.
 Replay with **F6 / Y**, type and press **Enter**, or use **X** to open the
 controller alphabet. The library shows a sentence with a blank and uses
 the device’s English voice when available. **Show shuffled letters** allows

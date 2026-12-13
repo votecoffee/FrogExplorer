@@ -7,6 +7,7 @@ const ROUND_SIZE := Bank.ROUND_SIZE
 const REVIEW := "my-review"
 const FOLLOWUP := "due-words"
 const RELATED := "related-words"
+const PATTERN := "pattern-round"
 # These three quick sets also work with the bundled recordings.
 const SETS := {
  "warmup": {
@@ -53,6 +54,7 @@ var draft := ""
 var sentence_shown := false
 var letter_hint := ""
 var viewed_level := ""
+var pattern_level := ""
 var adaptive_round := false
 
 func _bank() -> Bank:
@@ -68,6 +70,8 @@ func _title(id: String) -> String:
   return "Spaced review"
  if id == RELATED:
   return "Related words"
+ if id == PATTERN:
+  return "Four-word practice"
  return SETS[id].title if SETS.has(id) else _bank().title(id)
 
 func _choice(id: String, text: String, action: Callable) -> Button:
@@ -159,6 +163,9 @@ func _show_skills(id: String) -> void:
  panel.back_button.text = "Choose a level"
  panel._label(panel.body, level.band + " · Choose any skill. Each mixed round includes one word from each skill.")
  var selected := _choice(id, "Mix all eight skills", _start.bind(id))
+ var patterns: Button = panel._button(panel.body, "Choose a pattern · four words", _show_patterns)
+ if set_id == PATTERN:
+  selected = patterns
  if id in Bank.ADAPTIVE_LEVELS:
   panel._button(panel.body, "Start adaptive here", _start.bind(id, [], true))
  for skill: Dictionary in level.skills:
@@ -167,11 +174,30 @@ func _show_skills(id: String) -> void:
    selected = button
  selected.grab_focus()
 
-func _start(id: String, related: Array = [], adaptive := false) -> void:
- if id == RELATED:
-  if related.is_empty():
+func _show_patterns() -> void:
+ var level: Dictionary = _bank().levels[viewed_level]
+ panel._begin_screen("bee_patterns", "Spelling Bee  /  " + level.title)
+ panel.back_button.text = "Choose a skill"
+ panel._label(panel.body, "Choose one pattern for four words. This practice keeps your level and best scores unchanged.")
+ var selected: Button
+ for skill: Dictionary in level.skills:
+  panel._label(panel.body, skill.title, 20, panel.GOLD)
+  for group: Dictionary in skill.get("patterns", []):
+   var button: Button = panel._button(panel.body, group.title, _start_pattern.bind(group))
+   if selected == null or (set_id == PATTERN and not items.is_empty() and items[0][0] in group.words):
+    selected = button
+ if selected != null:
+  selected.grab_focus()
+
+func _start_pattern(group: Dictionary) -> void:
+ pattern_level = viewed_level
+ _start(PATTERN, _bank().draw_pattern(group))
+
+func _start(id: String, practice_rows: Array = [], adaptive := false) -> void:
+ if id in [RELATED, PATTERN]:
+  if practice_rows.is_empty():
    return
-  items = related
+  items = practice_rows
  elif id == REVIEW or id == FOLLOWUP:
   var targets := _bank().review if id == REVIEW else _bank().due_words(panel._now())
   items = _bank().review_round(SETS, targets)
@@ -278,7 +304,7 @@ func _finish() -> void:
  # A quick round can be the first activity in this session.
  _bank().load_bank()
  _bank().finish_round(answers, panel._now())
- if not supported and not _in_review() and set_id != RELATED:
+ if not supported and not _in_review() and set_id not in [RELATED, PATTERN]:
   panel.journal.spelling_bee_best[set_id] = maxi(score, panel.journal.spelling_bee_best.get(set_id, 0))
  if adaptive_round:
   panel.journal.spelling_bee_level = Bank.next_adaptive_level(set_id, answers)
@@ -297,6 +323,11 @@ func _finish() -> void:
  if not _in_review() and not _bank().review.is_empty():
   panel._label(panel.body, "Missed, skipped and letter-assisted words go on your review list.")
  var reviewed_words := PackedStringArray()
+ if set_id == PATTERN:
+  var focus: Dictionary = _bank().patterns[items[0][0]]
+  panel._label(panel.body, focus.title, 21, panel.MINT)
+  panel._label(panel.body, focus.write, 18)
+  reviewed_words.append_array([focus.title, focus.write])
  var practice := {}
  var missed := {}
  var compared := {}
@@ -350,6 +381,12 @@ func _finish() -> void:
  var row: HBoxContainer = panel._row(panel.body)
  if adaptive_round:
   panel._button(row, "Next round · " + _title(_adaptive_level()), _start_auto).grab_focus()
+ elif set_id == PATTERN:
+  # The player may have browsed a different level while paused.
+  viewed_level = pattern_level
+  var focus: Dictionary = _bank().patterns[items[0][0]]
+  panel._button(row, "Next four words", _start_pattern.bind(focus)).grab_focus()
+  panel._button(row, "Change pattern", _show_patterns)
  elif not _in_review() and set_id != RELATED:
   panel._button(row, "New round", _start.bind(set_id)).grab_focus()
  elif _bank().review.is_empty():

@@ -67,7 +67,7 @@ def quick_rows():
 def validate(bank):
     require(bank["version"] == 1 and bank["levels"], "Invalid spelling bee bank")
     blocked = families.protected_words()
-    targets, prompts, ids, links = set(), set(), QUICK | {"my-review", "due-words", "related-words"}, set()
+    targets, prompts, ids, links = set(), set(), QUICK | {"my-review", "due-words", "related-words", "pattern-round"}, set()
     pairs = 0
     levels, skills = {}, {}
 
@@ -151,7 +151,7 @@ def validate(bank):
                         and len(words) == len(set(words)) and assigned.isdisjoint(words)
                         and set(words) <= members | (recorded - targets),
                         "Unknown, repeated or misplaced pattern word in " + title)
-                require(len(members.intersection(words)) >= 4, "Need four library examples in " + title)
+                require(len(members.intersection(words)) >= ROUND_SIZE, "Need eight library examples in " + title)
                 if "root" in group:
                     root = group["root"]
                     require(root in words and all(root in word for word in words),
