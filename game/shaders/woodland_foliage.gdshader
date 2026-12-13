@@ -66,6 +66,13 @@ void fragment() {
   float texel_span = dot(fwidth(UV), vec2(textureSize(crown_leaves, 0)));
   cutoff = mix(0.39, 0.15, smoothstep(2.0, 8.0, texel_span));
   leaf_detail = 0.64 + 0.17 * tissue;
+ } else if (UV2.y <= -7.0) {
+  // The tightly packed flowers and seeds give cattail spikes a matte, felted surface.
+  vec2 grain_uv = vec2(fract(UV2.x) * 121.0, (-7.0 - UV2.y) * 272.0);
+  float fleck = fract(sin(dot(floor(grain_uv), vec2(41.63, 289.1))) * 20431.57);
+  float grain = sin(grain_uv.x * TAU + 2.1 * sin(grain_uv.y * 1.64)) * cos(grain_uv.y * 3.7);
+  float near = 1.0 - smoothstep(0.29, 1.04, max(fwidth(grain_uv.x), fwidth(grain_uv.y)));
+  tone *= 0.98 + 0.028 * sin(grain_uv.y * 0.48) + near * (0.22 * (fleck - 0.5) + 0.072 * grain);
  } else if (UV2.y <= -4.0) {
   // Blue flag falls have a white throat with a yellow guide and violet veins.
   float along = clamp(-4.0 - UV2.y, 0.0, 1.0);

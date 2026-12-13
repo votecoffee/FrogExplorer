@@ -217,6 +217,7 @@ func _woodland() -> void:
  _quiet_shore_plover(map)
  _dune_cottonwoods(map)
  _shore_flowers(map)
+ _wetland_seed_heads(map)
  _tree_surfaces(map)
  _peeling_bark(map)
  _close_tree_shoots(map)
@@ -262,6 +263,37 @@ func _shore_flowers(map: WoodlandWorld) -> void:
   var water := map.water_level_at(foot.x,foot.z)
   emerged = emerged and is_finite(water) and foot.y+specimen.height>water+.10
  _check(not specimens.is_empty() and emerged,"Pickerelweed spikes rise above the water in all existing beds")
+
+func _wetland_seed_heads(map: WoodlandWorld) -> void:
+ var sedge := map.get_node("ShorelineSedge") as MultiMeshInstance3D
+ var mesh := sedge.multimesh.mesh
+ var records: Array = map.field_guide.fixed_by_species.get("Tussock sedge",[])
+ var shoreline_sedges := 0
+ var above_leaves := true
+ for record: Dictionary in records:
+  var point: Vector3 = record.base
+  if Vector2(point.x,point.z).length()<5.0:
+   shoreline_sedges += 1
+   above_leaves = above_leaves and record.height>=mesh.get_aabb().end.y*.68
+ _check(shoreline_sedges==sedge.multimesh.instance_count and above_leaves,
+  "The Field Guide includes the taller sedge spikes around Woodland Pond")
+ var cattail := map.get_node("WoodlandExpansion/NativeUnderstory/BroadleafCattail") as MultiMeshInstance3D
+ var spike: Array = cattail.multimesh.mesh.surface_get_arrays(0)
+ var uv: PackedVector2Array = spike[Mesh.ARRAY_TEX_UV2]
+ var colors: PackedColorArray = spike[Mesh.ARRAY_COLOR]
+ var points: PackedVector3Array = spike[Mesh.ARRAY_VERTEX]
+ var seed_tips := PackedVector3Array()
+ var pollen_bases := PackedVector3Array()
+ for index in points.size():
+  if is_equal_approx(uv[index].y,-8.0) and colors[index].g<.38:
+   seed_tips.append(points[index])
+  elif is_equal_approx(uv[index].y,-7.0) and colors[index].g>.53:
+   pollen_bases.append(points[index])
+ var touching := false
+ for tip in seed_tips:
+  for base in pollen_bases:
+   touching = touching or tip.distance_squared_to(base)<.004*.004
+ _check(touching,"Broadleaf cattail's pollen spike directly adjoins the seed-bearing spike")
 
 func _peeling_bark(map: WoodlandWorld) -> void:
  var species_with_relief := {}

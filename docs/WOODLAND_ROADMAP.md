@@ -28,6 +28,13 @@
   [Wild celery](https://fortress.wa.gov/ecy/gisresources/lakes/AquaticPlantGuide/descriptions/valame.html) ·
   [Common waterweed](https://www.dnr.state.mn.us/aquatic_plants/submerged_plants/canada_waterweed.html) ·
   [Coontail](https://fortress.wa.gov/ecy/gispublic/AppResources/lakes/AquaticPlantGuide/descriptions/cerdem.html)
+- Tussock sedge raises narrow flower spikes above mounds of old leaf sheaths.
+  Broadleaf cattail has adjoining pollen and seed spikes, with pale floss
+  spilling from some mature heads. Giant bur-reed has keeled leaves and
+  branched stalks with small pollen heads above tightly packed angular fruits.
+  [Tussock sedge](https://gobotany.nativeplanttrust.org/species/Carex/stricta/) ·
+  [Broadleaf cattail](https://mdc.mo.gov/discover-nature/field-guide/cattails) ·
+  [Giant bur-reed](https://burkeherbarium.org/imagecollection/taxon.php?Taxon=Sparganium+eurycarpum)
 - Moss cushions follow the soil around roots and fallen logs. Bark flakes,
   branches, acorns, and pine cones sit among the leaf litter. Creek debris
   gathers in short strips above the water at bends.
