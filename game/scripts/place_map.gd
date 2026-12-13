@@ -45,10 +45,15 @@ var was_paused := false
 var pending := false
 var jump_token := 0
 var target := Vector2.ZERO
+var target_selected := false
+var nearby_view := false
 var panel: PanelContainer
 var title: Label
 var instructions: Label
 var aim_label: Label
+var legend_title: Label
+var zoom_button: Button
+var jump_button: Button
 var legend: VBoxContainer
 var legend_rows: VBoxContainer
 var habitat_overlay: HabitatOverlay
@@ -88,6 +93,12 @@ func _build_popup() -> void:
  title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
  title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
  header.add_child(title)
+ zoom_button = Button.new()
+ zoom_button.custom_minimum_size = Vector2(115,34)
+ zoom_button.focus_mode = Control.FOCUS_NONE
+ zoom_button.pressed.connect(_toggle_zoom)
+ header.add_child(zoom_button)
+ zoom_button.hide()
  var back := Button.new()
  back.text = "Close"
  back.custom_minimum_size = Vector2(86, 34)
@@ -119,10 +130,24 @@ func _build_popup() -> void:
  large_map.gui_input.connect(_map_gui)
  body.add_child(large_map)
  _build_legend(body)
- aim_label = game.hud.label("", 14, Color("#f0d698"))
+ var landing := HBoxContainer.new()
+ landing.add_theme_constant_override("separation", 10)
+ layout.add_child(landing)
+ aim_label = game.hud.label("", 16, Color("#f0d698"))
+ aim_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
  aim_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
- layout.add_child(aim_label)
- aim_label.hide()
+ landing.add_child(aim_label)
+ jump_button = Button.new()
+ jump_button.text = "Jump here"
+ jump_button.custom_minimum_size = Vector2(128,36)
+ jump_button.focus_mode = Control.FOCUS_NONE
+ jump_button.add_theme_stylebox_override("normal", _style(Color("#f4c775"),false))
+ jump_button.add_theme_stylebox_override("hover", _style(Color("#ffdd9b"),false))
+ jump_button.add_theme_stylebox_override("pressed", _style(Color("#d4a555"),false))
+ for state in ["font_color","font_hover_color","font_pressed_color"]:
+  jump_button.add_theme_color_override(state, Color("#211c14"))
+ jump_button.pressed.connect(_confirm_jump)
+ landing.add_child(jump_button)
  instructions = game.hud.label("", 15, Color("#dce8d9"))
  instructions.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  instructions.custom_minimum_size.y = 40
@@ -134,7 +159,8 @@ func _build_legend(parent: Control) -> void:
  legend.custom_minimum_size.x = 198
  legend.add_theme_constant_override("separation", 7)
  parent.add_child(legend)
- legend.add_child(game.hud.label("Habitats", 17, Color("#f0d698")))
+ legend_title = game.hud.label("Habitats", 17, Color("#f0d698"))
+ legend.add_child(legend_title)
  var scroll := ScrollContainer.new()
  scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
  scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -147,7 +173,7 @@ func _build_legend(parent: Control) -> void:
 
 func _set_legend() -> void:
  legend.visible = habitat_overlay != null
- aim_label.visible = legend.visible
+ zoom_button.visible = legend.visible
  for row in legend_rows.get_children():
   legend_rows.remove_child(row)
   row.queue_free()
@@ -302,6 +328,7 @@ func _process(_delta: float) -> void:
   _select_world()
  if habitat_overlay != null and habitat_overlay.texture == null:
   habitat_overlay.build_slice(world.wildlife_habitats)
+  legend_title.text = "Habitats" if habitat_overlay.texture != null else "Drawing habitats…"
  for index in range(minimaps.size() - 1, -1, -1):
   var entry := minimaps[index]
   if not is_instance_valid(entry.button) or not is_instance_valid(entry.slot):
@@ -322,7 +349,8 @@ func _actor_point(slot: Node3D) -> Vector2:
 
 func _set_view(view: View, slot: Node3D) -> void:
  var overlay: Texture2D = habitat_overlay.texture if habitat_overlay != null else null
- var span := WOODLAND_MINIMAP_SPAN if habitat_overlay != null and not view.expanded else 0.0
+ var span := WOODLAND_MINIMAP_SPAN if habitat_overlay != null and (not view.expanded or nearby_view) else 0.0
+ view.atlas = habitat_overlay if overlay != null and view.expanded else null
  view.set_view(world.travel_bounds, scenery, _actor_point(slot), slot.pilot.heading, overlay, span)
 
 func _set_minimap_caption(caption: Label, slot: Node3D) -> void:
@@ -348,13 +376,12 @@ func open(slot: Node3D) -> void:
  slot.controls.neutralize()
  _resize_popup()
  title.text = str(game.travel.place(game.travel.current_id).name)
+ nearby_view = habitat_overlay != null
+ var here := _actor_point(slot)
+ large_map.center_on(here)
  _set_view(large_map, slot)
- _aim(_actor_point(slot))
- instructions.text = _restriction()
- if instructions.text.is_empty():
-  instructions.text = "Click the map to jump. Arrows or D-pad to aim · Enter or A to jump"
-  if wetland_row.visible:
-   instructions.text += "\nClick a wetland to visit · Tab or LB/RB to select one"
+ _aim(here, -1, "", false)
+ _refresh_zoom_label()
  show()
  if capture_view != null:
   _capture()
@@ -384,17 +411,51 @@ func _restriction() -> String:
   return "Finish or leave the activity before jumping."
  return ""
 
-func _aim(next: Vector2, stop := -1, landmark := "") -> void:
+func _refresh_zoom_label() -> void:
+ zoom_button.text = "Whole map" if nearby_view else "Nearby view"
+
+func _toggle_zoom() -> void:
+ if pending or habitat_overlay == null or not is_instance_valid(owner_slot):
+  return
+ nearby_view = not nearby_view
+ if nearby_view:
+  large_map.center_on(target if target_selected else _actor_point(owner_slot))
+ _set_view(large_map, owner_slot)
+ _refresh_zoom_label()
+
+func _aim(next: Vector2, stop := -1, landmark := "", selected := true) -> void:
  wetland_index = stop
+ target_selected = selected
  for index in wetland_buttons.size():
   wetland_buttons[index].set_pressed_no_signal(index == stop)
  var interior := world.travel_bounds.grow(-.001)
  target = next.clamp(interior.position, interior.end)
- large_map.set_target(target)
- if habitat_overlay != null:
-  var habitat := HabitatOverlay.title_for(world.wildlife_habitats.region_at(target))
+ if nearby_view and not large_map.visible_bounds().has_point(target):
+  large_map.center_on(target)
+ large_map.set_target(target if selected else null)
+ var restriction := _restriction()
+ jump_button.disabled = not selected or not restriction.is_empty()
+ if not selected:
+  aim_label.text = "Select a landing spot"
+ else:
   var description: String = WETLAND_STOPS[stop].name if stop >= 0 else landmark
-  aim_label.text = "Aim · " + (habitat if description.is_empty() or description == habitat else description + "  ·  " + habitat)
+  if habitat_overlay != null:
+   var habitat := HabitatOverlay.title_for(world.wildlife_habitats.region_at(target))
+   if description.is_empty() or description == habitat:
+    description = habitat
+   else:
+    description += " · " + habitat
+  aim_label.text = "%s · %d m away" % [
+   "Selected point" if description.is_empty() else description, roundi(_actor_point(owner_slot).distance_to(target))]
+ instructions.text = restriction
+ if instructions.text.is_empty():
+  instructions.text = "Click a spot or use the arrows / D-pad to select. Enter / A confirms the jump."
+  if habitat_overlay != null:
+   instructions.text += "\nZ / Y changes map scale. Tab / LB / RB selects a wetland."
+
+func _confirm_jump() -> void:
+ if target_selected:
+  _jump(target)
 
 func _cycle_wetlands(direction: int) -> void:
  if pending or not wetland_row.visible:
@@ -410,12 +471,12 @@ func _visit_wetland(index: int) -> void:
   wetland_buttons[index].set_pressed_no_signal(index == wetland_index)
   return
  _aim(WETLAND_STOPS[index].landing, index)
- _jump(target)
 
 func _move_target(direction: Vector2) -> void:
  if pending:
   return
- var step := minf(world.travel_bounds.size.x, world.travel_bounds.size.y) * .025
+ var extent := large_map.visible_bounds().size
+ var step := minf(extent.x, extent.y) * .025
  _aim(target + direction * step)
 
 func _input(event: InputEvent) -> void:
@@ -431,12 +492,15 @@ func _input(event: InputEvent) -> void:
    return
   match event.physical_keycode:
    KEY_ESCAPE: close()
+   KEY_Z:
+    if not event.echo and is_instance_valid(owner_slot) and owner_slot.controls.keyboard_enabled:
+     _toggle_zoom()
    KEY_TAB:
     if not event.echo and is_instance_valid(owner_slot) and owner_slot.controls.keyboard_enabled:
      _cycle_wetlands(-1 if event.shift_pressed else 1)
    KEY_ENTER, KEY_KP_ENTER:
     if not event.echo and is_instance_valid(owner_slot) and owner_slot.controls.keyboard_enabled:
-     _jump(target)
+     _confirm_jump()
    _:
     if DIRECTIONS.has(event.physical_keycode) and is_instance_valid(owner_slot) and owner_slot.controls.keyboard_enabled:
      _move_target(DIRECTIONS[event.physical_keycode])
@@ -445,7 +509,9 @@ func _input(event: InputEvent) -> void:
   if event.button_index in [JOY_BUTTON_B, JOY_BUTTON_START]:
    close()
   elif event.button_index == JOY_BUTTON_A:
-   _jump(target)
+   _confirm_jump()
+  elif event.button_index == JOY_BUTTON_Y:
+   _toggle_zoom()
   elif event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
    _cycle_wetlands(-1 if event.button_index == JOY_BUTTON_LEFT_SHOULDER else 1)
   elif PAD_DIRECTIONS.has(event.button_index):
@@ -453,28 +519,24 @@ func _input(event: InputEvent) -> void:
   get_viewport().set_input_as_handled()
 
 func _map_gui(event: InputEvent) -> void:
- if pending:
+ if pending or not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
   return
- if event is InputEventMouseMotion or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
-  var point: Variant = large_map.position_on_map(event.position)
-  if not point is Vector2:
-   return
-  var pin: Variant = large_map.landmark_at(event.position)
-  var stop := -1
-  var landmark := ""
-  if pin is Vector2:
-   landmark = large_map.landmarks[pin]
-   point = pin
-   for index in WETLAND_STOPS.size():
-    if WETLAND_STOPS[index].name == landmark:
-     point = WETLAND_STOPS[index].landing
-     stop = index
-     break
-  _aim(point, stop, landmark)
-  if event is InputEventMouseButton:
-   large_map.accept_event()
-   if not event.pressed:
-    _jump(target)
+ var point: Variant = large_map.position_on_map(event.position)
+ if not point is Vector2:
+  return
+ large_map.accept_event()
+ if event.pressed:
+  return
+ var pin: Variant = large_map.landmark_at(event.position)
+ if pin is Vector2:
+  var label := large_map.place_title(pin)
+  for index in WETLAND_STOPS.size():
+   if WETLAND_STOPS[index].name == label:
+    _aim(WETLAND_STOPS[index].landing, index)
+    return
+  _aim(pin, -1, label)
+ else:
+  _aim(point)
 
 func _jump(point: Vector2) -> void:
  if pending or not visible or not is_instance_valid(owner_slot):
@@ -497,6 +559,7 @@ func _jump(point: Vector2) -> void:
   return
 
  pending = true
+ jump_button.disabled = true
  jump_token += 1
  var ticket := jump_token
  var radius := pilot.metrics.radius() + .08
@@ -506,20 +569,17 @@ func _jump(point: Vector2) -> void:
  while _jump_is_current(ticket) and not world.surface_ready(position, radius):
   instructions.text = "Loading terrain at that spot… Esc or B cancels."
   if world is TiledMeshWorld and world.surface_load_failed(position, radius):
-   instructions.text = "This terrain could not load. Choose another spot."
-   pending = false
+   _jump_failed("This terrain could not load. Choose another spot.")
    return
   if Time.get_ticks_msec() > deadline:
-   instructions.text = "Terrain is taking too long to load. Try another spot."
-   pending = false
+   _jump_failed("Terrain is taking too long to load. Try another spot.")
    return
   await get_tree().physics_frame
  if not _jump_is_current(ticket):
   return
  var spot := _landing_near(point, pilot)
  if spot.is_empty():
-  instructions.text = "No clear landing here. Choose another spot."
-  pending = false
+  _jump_failed("No clear landing here. Choose another spot.")
   return
  var heading: float = pilot.heading
  if wetland_index >= 0:
@@ -531,6 +591,11 @@ func _jump(point: Vector2) -> void:
  owner_slot.camera_rig.initialized = false
  owner_slot.controls.resize_wait_for_release = true
  close()
+
+func _jump_failed(message: String) -> void:
+ pending = false
+ jump_button.disabled = false
+ instructions.text = message
 
 func _jump_is_current(ticket: int) -> bool:
  return ticket == jump_token and visible and world == game.woodland and is_instance_valid(owner_slot) and not game.travel.busy

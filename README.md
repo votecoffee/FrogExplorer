@@ -172,14 +172,15 @@ menu item you opened. The menu also opens **Players & saves**, **Characters**, a
 **Rides & size**, and shows shortcuts beside the actions they trigger.
 
 Click the minimap in the lower-right corner, press **U**, or choose
-**Start → Current map** to see the current destination from above. Click a spot
-to jump there, or aim with the arrows or D-pad and press **Enter / A**.
-The game loads any needed terrain and checks the landing before moving you.
-In local split screen, use your own minimap. On LAN, the host can jump on the map.
-In Woodland Pond, the minimap follows you and colors the nearby habitats.
-The full map shows the whole landscape, with outlined habitats, a color key,
-and named landmarks. Move the cursor to read the habitat at that spot. Click
-a landmark label or pin to jump to it.
+**Start → Current map**. Select a spot or landmark with the mouse, arrows, or
+D-pad. The map marks the selected landing and shows its distance. Press
+**Jump here**, **Enter**, or **A** to confirm. In local split screen, use your own
+minimap. On LAN, the host can jump on the map.
+
+In Woodland Pond, the map opens at a nearby scale with bold habitat
+boundaries and labels on the map. Switch between **Whole map** and
+**Nearby view** with the header button, **Z**, or **Y**. The minimap follows
+you and colors the surrounding habitats.
 
 Press **O**, or choose **Start → Field Guide** on the controller. Switch
 between **Nearby**, **All species**, and **With notes** with **Tab / LB**. Use **Left / Right**
@@ -356,9 +357,9 @@ The [Woodland roadmap](docs/WOODLAND_ROADMAP.md) tracks scenery
 work and describes how to install the optional hollow trunk.
 
 In Woodland Pond, press **U** or open the minimap. Choose **Woodland Marsh**,
-**Dense Reed Bed**, or **Maple Swamp** to jump directly there. Use **Tab** on a
-keyboard or **LB/RB** on a controller to select a wetland, then **Enter/A** to
-jump. The reed-bed stop lands on the trail overlooking the cattails.
+**Dense Reed Bed**, or **Maple Swamp** to select a landing. Use **Tab** on a
+keyboard or **LB/RB** on a controller to select a wetland, then confirm with
+**Jump here**, **Enter**, or **A**. The reed-bed stop lands on the trail overlooking the cattails.
 
 On foot, follow the **Marsh & Maple Swamp** sign past the Great Oak. The spur
 opens onto a freshwater marsh with a dense cattail and bulrush bed,

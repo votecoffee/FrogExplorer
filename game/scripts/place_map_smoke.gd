@@ -47,6 +47,10 @@ func _click_spot(point: Vector2) -> void:
  var map: Control = game.place_map.large_map
  await _click(map, map.map_pixel(point))
 
+func _click_jump() -> void:
+ var button: Button = game.place_map.jump_button
+ await _click(button, button.size * .5)
+
 func _wait_for_jump(ms := 40000) -> void:
  var deadline := Time.get_ticks_msec() + ms
  while game.place_map.pending and Time.get_ticks_msec() < deadline:
@@ -83,9 +87,21 @@ func _check_habitat_map() -> void:
  var overlay: Texture2D = map.habitat_overlay.texture
  _check(overlay != null and map.large_map.habitat_layer == overlay and mini.habitat_layer == overlay,
   "The minimap and the full map share the built habitat boundaries")
- _check(mini.visible_bounds().size.x < map.large_map.visible_bounds().size.x
-  and mini.visible_bounds().has_point(_at(game)) and map.large_map.visible_bounds() == game.woodland.travel_bounds,
-  "The minimap frames nearby habitats while the full map shows the whole landscape")
+ _check(map.nearby_view and map.large_map.visible_bounds().size.x < game.woodland.travel_bounds.size.x
+  and mini.visible_bounds().has_point(_at(game)) and map.large_map.visible_bounds().has_point(_at(game)),
+  "The map opens at a readable local scale around the player")
+ var expected_names := ["Pond Meadow","Woodland Marsh","Maple Swamp","Sphagnum Bog","Hardwood Forest"]
+ var shown: Dictionary = map.large_map.habitat_anchors
+ var matched := 0
+ for location: Vector2 in map.large_map.landmark_tags:
+  if map.large_map.place_title(location) in expected_names:
+   matched += 1
+ _check(shown.values().has(&"woodland_marsh") and shown.values().has(&"maple_swamp") and matched == expected_names.size(),
+  "Named habitat labels are drawn over the local map")
+ await _key(KEY_Z)
+ _check(not map.nearby_view and map.large_map.visible_bounds() == game.woodland.travel_bounds,
+  "Whole map mode shows the entire landscape")
+ await _key(KEY_Z)
  var local_point: Vector2 = mini.visible_bounds().get_center() + Vector2(12.0,5.0)
  var round_trip: Variant = mini.position_on_map(mini.map_pixel(local_point))
  _check(round_trip is Vector2 and local_point.distance_to(round_trip) < .01,
@@ -105,13 +121,13 @@ func _check_habitat_map() -> void:
    var area: Rect2 = game.woodland.travel_bounds
    var pixel := Vector2i((marsh - area.position) / area.size * Vector2(bitmap.get_size()))
    var fill := bitmap.get_pixelv(pixel)
-   var marsh_color := Color("#64e2a7")
-   _check(fill.a > .2 and absf(fill.g - marsh_color.g) < .01 and absf(fill.r - marsh_color.r) < .01,
-    "The texture marks the marsh interior in its key color")
+   var marsh_color := Color("#64e2a7").darkened(.40)
+   _check(fill.a > .85 and absf(fill.g - marsh_color.g) < .01 and absf(fill.r - marsh_color.r) < .01,
+    "The marsh fill stays legible over the aerial view")
    var outline := false
    for delta in range(1, 16):
     var color := bitmap.get_pixelv(pixel + Vector2i(delta, 0))
-    if color.a > .8 and absf(color.r - fill.r) < .01 and absf(color.g - fill.g) < .01:
+    if color.a > .98 and color.g > fill.g + .25 and color.r > fill.r + .25:
      outline = true
      break
    _check(outline, "The marsh has a distinct outline at its boundary")
@@ -132,11 +148,15 @@ func _check_wetland_stops() -> void:
  for index in names.size():
   _check(map.wetland_buttons[index].text == names[index], "The map names " + names[index])
 
+ var start := _at(game)
  await _click(map.wetland_buttons[0], map.wetland_buttons[0].size * .5)
+ _check(map.target_selected and map.visible and start.distance_to(_at(game)) < .05,
+  "A wetland button previews its landing without moving the frog")
+ await _click_jump()
  await _wait_for_jump()
  _check(not map.visible and _at(game).distance_to(Wetlands.MARSH) < .8
   and world.wildlife_habitats.region_at(_at(game)) == &"woodland_marsh",
-  "Clicking Woodland Marsh lands in the open marsh")
+  "Confirming Woodland Marsh lands in the open marsh")
 
  await _key(KEY_U)
  await _key(KEY_TAB)
@@ -180,9 +200,12 @@ func _check_wetland_stops() -> void:
  _check(label.has_area(), "The landmark layout keeps a readable Dense Reed Bed label")
  if label.has_area():
   await _click(map.large_map, label.get_center())
+  _check(map.visible and map.target_selected and map.target.distance_to(Wetlands.REED_LOOKOUT) < .02,
+   "Clicking the reed-bed label selects its overlook")
+  await _click_jump()
   await _wait_for_jump()
   _check(not map.visible and _at(game).distance_to(Wetlands.REED_LOOKOUT) < .55,
-   "Clicking the reed-bed label jumps to its overlook")
+   "Confirming the reed-bed label lands at its overlook")
  else:
   await _key(KEY_ESCAPE)
 
@@ -206,10 +229,20 @@ func _run() -> void:
  _check(map.large_map.landmarks.get(Vector2.ZERO)=="Vernal Pond"
   and map.large_map.landmarks.values().has("Woodland Lake")
   and map.large_map.landmarks.values().has("Lake Ontario"),"The full map names the three water features separately")
+ var start := _at(game)
+ await _key(KEY_ENTER)
+ _check(map.visible and map.jump_button.disabled and start.distance_to(_at(game)) < .05,
+  "Opening the map does not queue a jump")
  await _check_habitat_map()
  var marker: Vector2 = map.large_map.point
  _check(marker.distance_to(_at(game)) < .01, "The marker tracks the current frog")
- var dry := Vector2(6, 2)
+ var dry := Vector2(8, 14)
+ for candidate: Vector2 in [Vector2(8,14),Vector2(-9,14),Vector2(9,8),Vector2(-8,9)]:
+  if map.large_map.landmark_at(map.large_map.map_pixel(candidate)) == null:
+   var landing := FrogPlacement.from_map(game.woodland, candidate, game.pilot.metrics.factor, [game.pilot.get_rid()])
+   if not landing.is_empty():
+    dry = candidate
+    break
  var translated: Variant = map.large_map.position_on_map(map.large_map.map_pixel(dry))
  _check(translated is Vector2 and dry.distance_to(translated) < .01, "Map projection round trips the horizontal coordinates")
  var original := _at(game)
@@ -218,9 +251,13 @@ func _run() -> void:
  var factor: float = game.pilot.metrics.factor
  var epoch: int = game.travel.map_epoch
  await _click_spot(dry)
+ _check(map.visible and map.target_selected and not map.jump_button.disabled
+  and map.target.distance_to(dry) < .03 and _at(game).distance_to(original) < .05,
+  "A map click previews the exact selected ground without moving the frog")
+ await _click_jump()
  await _wait_for_jump()
  _check(not map.visible and _at(game).distance_to(dry) < 1.75 and not game.pilot.paused,
-  "A mouse click jumps to nearby clear ground and closes the map")
+  "Jump here lands on the selected clear ground and closes the map")
  _check(game.travel.map_epoch == epoch and is_equal_approx(game.pilot.metrics.factor, factor),
   "A local map jump preserves the place and the current size")
 
@@ -232,6 +269,7 @@ func _run() -> void:
  _check(not map.visible and not game.pilot.paused, "Escape closes the map and restores movement")
  await _key(KEY_U)
  await _click_spot(Vector2.ZERO)
+ await _key(KEY_ENTER)
  await _wait_for_jump()
  for frame in 15:
   await physics_frame
@@ -247,6 +285,7 @@ func _run() -> void:
    "Woodland habitats, labels and stops are cleared on other destinations")
   var cup := Vector2(Lookout.CUP_POSITION.x, Lookout.CUP_POSITION.z)
   await _click_spot(cup)
+  await _key(KEY_ENTER)
   await physics_frame
   _check(map.visible and not map.pending and "Restore the north footbridge" in map.instructions.text,
    "Map jumps respect the unrepaired Lantern Lookout crossing")
@@ -261,6 +300,7 @@ func _run() -> void:
   await _key(KEY_U)
   original = _at(game)
   await _click_spot(far)
+  await _key(KEY_ENTER)
   await physics_frame
   _check(map.pending and _at(game).distance_to(original) < .2, "A streamed jump waits for collision before moving")
   await _key(KEY_ESCAPE)
@@ -270,6 +310,7 @@ func _run() -> void:
    "Cancelling a pending tile load leaves the frog at its original position")
   await _key(KEY_U)
   await _click_spot(far)
+  await _key(KEY_ENTER)
   await _wait_for_jump()
   _check(not map.visible and _at(game).distance_to(far) < 2.5,
    "A distant click loads playable terrain and lands on the tiled city")
@@ -291,6 +332,7 @@ func _run() -> void:
     _check(map.visible and map.owner_slot == slot, "The second split-screen minimap opens for Player 2")
     original = _at(game)
     await _click_spot(dry)
+    await _click_jump()
     await _wait_for_jump()
     _check(_at(slot).distance_to(dry) < 1.75 and _at(game).distance_to(original) < .2,
      "A split-screen jump moves only the player who opened the map")

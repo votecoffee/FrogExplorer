@@ -73,19 +73,63 @@ func build_slice(habitats: Habitats) -> void:
    var cell := row + x
    var region := _regions[cell]
    var ink := _palette[region]
-   var border := region != 0 and (
+   var border := (
     (x > 0 and _regions[cell - 1] != region)
     or (x + 1 < size.x and _regions[cell + 1] != region)
     or (_paint_row > 0 and _regions[cell - size.x] != region)
     or (_paint_row + 1 < size.y and _regions[cell + size.x] != region))
+   var shade: Color
+   if region == 0:
+    shade = Color("#243629") if border else ink.darkened(.50)
+   else:
+    shade = ink.lightened(.57) if border else ink.darkened(.40)
    var pixel := cell * 4
-   _pixels[pixel] = ink.r8
-   _pixels[pixel + 1] = ink.g8
-   _pixels[pixel + 2] = ink.b8
-   _pixels[pixel + 3] = 230 if border else (94 if region != 0 else 22)
+   _pixels[pixel] = shade.r8
+   _pixels[pixel + 1] = shade.g8
+   _pixels[pixel + 2] = shade.b8
+   _pixels[pixel + 3] = 255 if border else (221 if region != 0 else 190)
   _paint_row += 1
   if Time.get_ticks_usec() >= deadline:
    return
  texture = ImageTexture.create_from_image(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, _pixels))
  _pixels.clear()
- _regions.clear()
+
+
+func labels_in(area: Rect2) -> Dictionary:
+ var scale := Vector2(size) / bounds.size
+ var corners := area.intersection(bounds)
+ var first := Vector2i(((corners.position - bounds.position) * scale).floor()).max(Vector2i.ZERO)
+ var last := Vector2i(((corners.end - bounds.position) * scale).ceil()).min(size)
+ var counts := PackedInt32Array()
+ var totals := PackedVector2Array()
+ counts.resize(habitat_ids.size())
+ totals.resize(counts.size())
+ for y in range(first.y, last.y, 2):
+  for x in range(first.x, last.x, 2):
+   var region := _regions[y * size.x + x]
+   counts[region] += 1
+   totals[region] += Vector2(x,y)
+ for index in counts.size():
+  if counts[index] > 0:
+   totals[index] /= float(counts[index])
+ var closest := PackedFloat32Array()
+ var sites := PackedVector2Array()
+ closest.resize(counts.size())
+ closest.fill(INF)
+ sites.resize(counts.size())
+ # A centroid can fall outside an irregular habitat. Label a classified cell.
+ for y in range(first.y, last.y):
+  for x in range(first.x, last.x):
+   var region := _regions[y * size.x + x]
+   if counts[region] == 0:
+    continue
+   var distance := totals[region].distance_squared_to(Vector2(x,y))
+   if distance < closest[region]:
+    closest[region] = distance
+    sites[region] = Vector2(x,y)
+ var labels := {}
+ for index in sites.size():
+  if closest[index] != INF:
+   var location := bounds.position + (sites[index] + Vector2.ONE * .5) / scale
+   labels[location] = habitat_ids[index]
+ return labels

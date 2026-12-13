@@ -1,5 +1,7 @@
 extends Control
 
+const Overlay = preload("res://scripts/woodland_map_overlay.gd")
+
 const FRAME := Color("#0d201f")
 const BORDER := Color("#6d8779")
 const PLAYER := Color("#f6f5da")
@@ -15,6 +17,12 @@ var landmarks := {}
 var habitat_layer: Texture2D
 var local_span := 0.0
 var landmark_tags: Dictionary = {}
+var habitat_anchors: Dictionary = {}
+var map_center := Vector2.ZERO
+var atlas: Overlay
+var _labeled_atlas: Overlay
+var _labeled_area := Rect2()
+var _place_titles: Dictionary = {}
 
 func set_view(area: Rect2, image: Texture2D, position_on_map: Vector2, angle: float,
   overlay: Texture2D = null, span := 0.0) -> void:
@@ -33,7 +41,12 @@ func visible_bounds() -> Rect2:
  if local_span <= 0.0 or not bounds.has_area():
   return bounds
  var extent := bounds.size.min(Vector2.ONE * local_span)
- return Rect2((point - extent * .5).clamp(bounds.position, bounds.end - extent), extent)
+ var center := map_center if expanded else point
+ return Rect2((center - extent * .5).clamp(bounds.position, bounds.end - extent), extent)
+
+func center_on(at: Vector2) -> void:
+ map_center = at
+ queue_redraw()
 
 func map_rect() -> Rect2:
  var inner := (size - Vector2.ONE * 8).max(Vector2.ZERO)
@@ -64,6 +77,7 @@ func set_target(next: Variant) -> void:
 func set_landmarks(labels: Dictionary) -> void:
  landmarks = labels
  landmark_tags.clear()
+ _place_titles.clear()
  queue_redraw()
 
 func landmark_at(pixel: Vector2) -> Variant:
@@ -74,12 +88,15 @@ func landmark_at(pixel: Vector2) -> Variant:
    return location
  var nearest: Variant = null
  var distance := 7.0
- for location: Vector2 in landmarks:
+ for location: Vector2 in _place_titles:
   var gap := map_pixel(location).distance_to(pixel)
   if gap < distance:
    nearest = location
    distance = gap
  return nearest
+
+func place_title(location: Vector2) -> String:
+ return _place_titles.get(location, "")
 
 func _draw_map_layer(texture: Texture2D, area: Rect2) -> void:
  if texture == null:
@@ -90,45 +107,68 @@ func _draw_map_layer(texture: Texture2D, area: Rect2) -> void:
  draw_texture_rect_region(texture, area, source)
 
 func _draw_landmarks(area: Rect2, font: Font) -> void:
+ var shown := visible_bounds()
+ if atlas != _labeled_atlas or shown != _labeled_area:
+  habitat_anchors = atlas.labels_in(shown) if atlas != null else {}
+  _labeled_area = shown
+  _labeled_atlas = atlas
  landmark_tags.clear()
- var anchors: Dictionary = {}
+ _place_titles.clear()
+ var habitat_at := {}
+ for site: Vector2 in habitat_anchors:
+  var id: StringName = habitat_anchors[site]
+  var label := Overlay.title_for(id)
+  var location := site
+  for landmark: Vector2 in landmarks:
+   if shown.has_point(landmark) and landmarks[landmark] == label:
+    location = landmark
+    break
+  _place_titles[location] = label
+  habitat_at[location] = id
  for location: Vector2 in landmarks:
-  var pin := map_pixel(location)
-  if area.has_point(pin):
-   anchors[location] = pin
+  if shown.has_point(location):
+   _place_titles[location] = landmarks[location]
+ var pins: Dictionary = {}
+ for location: Vector2 in _place_titles:
+  pins[location] = map_pixel(location)
  var usable := area.grow(-5)
  var occupied: Array[Rect2] = [Rect2(area.end.x - 30, area.position.y, 30, 25)]
- for location: Vector2 in anchors:
-  var pin: Vector2 = anchors[location]
-  var label: String = landmarks[location]
-  var extent := Vector2(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 12, 21)
+ for location: Vector2 in pins:
+  var pin: Vector2 = pins[location]
+  var label: String = _place_titles[location]
+  var is_habitat := habitat_at.has(location)
+  var ink := Overlay.color_for(habitat_at[location]) if is_habitat else TARGET
+  var font_size := 14 if is_habitat else 13
+  var extent := Vector2(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 18, 22)
   if extent.x > usable.size.x or extent.y > usable.size.y:
    continue
   var placed := false
-  for reach: float in [10.0, 25.0, 45.0, 68.0]:
-   for direction: Vector2 in [Vector2(1,-.5),Vector2(-1,-.5),Vector2(1,.5),Vector2(-1,.5),Vector2.DOWN,Vector2.UP]:
+  for reach: float in [0.0, 12.0, 26.0, 45.0, 72.0, 102.0]:
+   var directions := [Vector2.ZERO] if is_zero_approx(reach) else [
+    Vector2(1,-.5), Vector2(-1,-.5), Vector2(1,.5), Vector2(-1,.5), Vector2.DOWN, Vector2.UP]
+   for direction: Vector2 in directions:
+    if is_zero_approx(reach) and not is_habitat:
+     continue
     var center := pin + direction * reach + direction.sign() * extent * .5
     var tag := Rect2((center - extent * .5).clamp(usable.position, usable.end - extent), extent)
-    if tag.grow(4).has_point(pin):
-     continue
     if occupied.any(func(rect: Rect2) -> bool: return rect.intersects(tag.grow(3))):
      continue
-    if anchors.values().any(func(other: Vector2) -> bool: return tag.grow(3).has_point(other)):
+    if pins.values().any(func(other: Vector2) -> bool: return other != pin and tag.grow(3).has_point(other)):
      continue
-    var edge := pin.clamp(tag.position, tag.end)
-    draw_line(pin, edge, Color("#c3d3bb"), 1.0, true)
+    if not tag.has_point(pin):
+     draw_line(pin, pin.clamp(tag.position, tag.end), ink, 1.5, true)
     draw_rect(tag, FRAME)
-    draw_rect(tag, BORDER, false)
-    draw_string(font, tag.position + Vector2(6,15), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PLAYER)
+    draw_rect(tag, ink, false)
+    draw_string(font, tag.position + Vector2(9,16), label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, PLAYER)
     occupied.append(tag)
     landmark_tags[location] = tag
     placed = true
     break
    if placed:
     break
- for pin: Vector2 in anchors.values():
-  draw_circle(pin, 5, FRAME, true, -1, true)
-  draw_circle(pin, 3, TARGET, true, -1, true)
+  if not landmark_tags.has(location) or not landmark_tags[location].has_point(pin):
+   draw_circle(pin, 5, FRAME, true, -1, true)
+   draw_circle(pin, 3, ink, true, -1, true)
 
 func _draw() -> void:
  var area := map_rect()
@@ -142,7 +182,7 @@ func _draw() -> void:
  if expanded:
   _draw_landmarks(area, font)
 
- if expanded and target is Vector2 and bounds.has_point(target):
+ if expanded and target is Vector2 and visible_bounds().has_point(target):
   var cursor := map_pixel(target)
   draw_arc(cursor, 10, 0, TAU, 24, FRAME, 4, true)
   draw_arc(cursor, 10, 0, TAU, 24, TARGET, 1.6, true)
