@@ -458,6 +458,10 @@ func verify_sentence_practice(panel: Control, path: String) -> void:
  check(distinct.size() == 600, "All 300 sentences have two distinct targets from the intended groups")
  bank.restore_review(["pilot's"], Journal.Bee.SETS, {"pilots'":{"step":0,"due":1}})
  click(panel, "Start round · Advanced spelling and editing")
+ var bee = panel.spelling_bee
+ bee._answer(bee.items[0][0])
+ var pending_word: String = bee.items[1][0]
+ panel.dictation_input.entry.text = "draft"
  panel.spelling_bee.pause_round()
  var checkpoint := journal.spelling_bee_round.duplicate(true)
  check(not checkpoint.is_empty(), "An adaptive checkpoint exists before visiting sentence practice")
@@ -486,6 +490,14 @@ func verify_sentence_practice(panel: Control, path: String) -> void:
  saved.load_from(path)
  check(saved.bee_bank.review == ["pilot's"] and saved.bee_bank.followups.has("pilots'") and saved.bee_bank.followups["pilots'"].due == 1 and saved.bee_bank.recent == history, "Sentence practice keeps saved retries, schedules and rotation intact")
  check(saved.spelling_bee_round == checkpoint and saved.spelling_bee_level == "challenge" and saved.spelling_bee_best.is_empty() and saved.course.observations.is_empty() and saved.fireflies == 0, "No change to adaptive checkpoint, difficulty, bests, placement or rewards")
+ click(panel, "One owner or several")
+ click(panel, "Helper dictation")
+ submit_sentence_word(panel, "pilot's")
+ submit_sentence_word(panel, "pilots'")
+ click(panel, "Resume adaptive · Advanced spelling and editing")
+ check(panel.mode == "bee_prompt" and bee.adaptive_round and bee.answers.size() == 1 and
+  bee.items[1][0] == pending_word and panel.dictation_input.entry.text == "draft" and journal.spelling_bee_round == checkpoint,
+  "Sentence results resume the paused word and its in-session draft")
 
 func verify_adaptive_resume(panel: Control, path: String) -> void:
  var journal := Journal.new()
@@ -598,6 +610,10 @@ func verify_suggested_pattern(panel: Control, path: String) -> void:
  check(journal.spelling_bee_level == "teams-vowels" and journal.spelling_bee_best == bests and
   journal.bee_bank.review == [words[0]] and find_button(panel, "Practice pattern · ") == null,
   "Completing short practice preserves the next level, best score, and exact retry")
+ check(find_button(panel, "Next four words") != null, "The practice results offer another short round")
+ click(panel, "Continue adaptive · Vowel teams and glides")
+ check(panel.mode == "bee_prompt" and bee.adaptive_round and bee.set_id == "teams-vowels" and bee.items.size() == 8,
+  "Short practice returns to the promoted adaptive level")
 
 func verify_suggested_comparison(panel: Control, path: String) -> void:
  var journal := Journal.new()
@@ -648,6 +664,14 @@ func verify_suggested_comparison(panel: Control, path: String) -> void:
  check(journal.spelling_bee_level == "building" and journal.bee_bank.review == [expected] and
   adaptive_feedback(panel, bee.active_contrast.explain) and find_button(panel, "Sentence practice · two blanks") != null,
   "Comparison results teach the distinction and offer sentence practice while retaining the saved adaptive level and retry")
+ check(find_button(panel, "Continue adaptive · Prefixes and suffixes") != null, "Comparison results offer the saved adaptive level")
+ click(panel, "Sentence practice · two blanks")
+ click(panel, "Helper dictation")
+ submit_sentence_word(panel, bee.sentences.parts[1])
+ submit_sentence_word(panel, bee.sentences.parts[3])
+ click(panel, "Continue adaptive · Prefixes and suffixes")
+ check(bee.adaptive_round and bee.set_id == "building" and bee.items.size() == 8,
+  "Sentence results continue at the promoted level after a comparison")
 
 func run() -> void:
  var path := OS.get_environment("ECHO_VALLEY_TEST_SAVE")

@@ -79,11 +79,12 @@ func _answer(text: String, studied: bool, submitted: Array) -> void:
   lines.append("%s · %s · %s" % [word, mark, pattern.title])
  var route := "Read and cover" if studied else "Helper dictation"
  panel._label(panel.body, "%s · %d of 2 correct" % [route, score], 24, panel.GOLD)
+ panel.spelling_bee.add_adaptive_return()
+ panel._button(panel.body, "Try again", _study).grab_focus()
  panel._label(panel.body, "".join(parts), 22, panel.MINT)
  for line in lines:
   panel._label(panel.body, line, 19)
  panel._label(panel.body, "Cover the example. Say or write a different sentence with both words.")
  panel._record_course_print("".join(parts))
- panel._button(panel.body, "Try again", _study).grab_focus()
  _other_button()
  panel._button(panel.body, "Change comparison", panel.spelling_bee._show_contrasts.bind(true))

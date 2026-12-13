@@ -143,6 +143,29 @@ func _start_auto() -> void:
  else:
   _start(level, [], true)
 
+func add_adaptive_return() -> void:
+ var saved: Dictionary = panel.journal.spelling_bee_round
+ if not saved.is_empty():
+  panel._button(panel.body, "Resume adaptive · " + _title(saved.level), _continue_adaptive)
+  return
+ var level := _adaptive_level()
+ if not level.is_empty():
+  var label := "Start adaptive · " if panel.journal.spelling_bee_level.is_empty() else "Continue adaptive · "
+  panel._button(panel.body, label + _title(level), _continue_adaptive)
+
+func _continue_adaptive() -> void:
+ var saved: Dictionary = panel.journal.spelling_bee_round
+ if saved.is_empty():
+  _start_auto()
+  return
+ if player_journal != panel.journal or not adaptive_round or set_id != saved.level \
+   or items.size() != ROUND_SIZE or answers.size() != saved.marks.size():
+  player_journal = panel.journal
+  items.clear()
+  answers.clear()
+  _restore_adaptive_round()
+ _show_word()
+
 func show_levels() -> void:
  panel._begin_screen("bee_levels", "Spelling Bee  /  Choose a level")
  panel.back_button.text = "Spelling Bee"
@@ -441,8 +464,12 @@ func _finish() -> void:
  panel.back_button.text = "Spelling Bee"
  panel._label(panel.body, "%s · %d of %d correct" % [_title(set_id), score, items.size()], 28, panel.GOLD)
  var next_round: Button
+ var pattern_row: HBoxContainer
  if adaptive_round:
   next_round = _adaptive_result_controls(adjustment)
+ elif set_id == PATTERN:
+  add_adaptive_return()
+  pattern_row = panel._row(panel.body)
  var practice_position: int = panel.body.get_child_count()
  if _in_review():
   var remaining := _bank().review.size()
@@ -522,7 +549,7 @@ func _finish() -> void:
    panel.body.move_child(shortcut, practice_position)
  panel._record_course_print(" ".join(reviewed_words))
  panel._save_progress()
- var row: HBoxContainer = panel._row(panel.body)
+ var row: HBoxContainer = pattern_row if pattern_row != null else panel._row(panel.body)
  if adaptive_round:
   next_round.grab_focus()
  elif set_id == PATTERN:

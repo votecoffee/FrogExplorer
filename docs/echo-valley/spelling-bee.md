@@ -16,6 +16,8 @@ After a regular round, **Practice pattern** can offer four different examples of
 
 **Practice comparison** appears when a miss matches a known spelling pair with a comparison in the library. For example, typing *teachers’* for *teacher’s* can bring up two new examples for one owner and two for several owners. The results then explain how to tell the patterns apart.
 
+After a four-word or sentence practice round, choose **Continue adaptive** to go to your saved level. If you opened sentence practice with an adaptive round in progress, **Resume adaptive** takes you back to the word you were on.
+
 ## Choose a starting point
 
 The skill library contains **3,318 distinct spellings**. All 128 skills have 24 to 48 words, two sentences for each word and a teaching note. The age bands are suggestions for practice. Use a learner’s actual spelling samples to choose the starting point. For preschoolers, say the word, tap its sounds and help choose the letters. Stop after a word or two if useful.
