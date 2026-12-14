@@ -16,8 +16,8 @@ var approaching := false
 # Bank, pitch, wing effort, and landing flare. LAN clients interpolate these values.
 var pose := Vector4.ZERO
 
-func configure(id: StringName) -> void:
- profile = TUNING.get(id,{})
+func configure(id: StringName, tuning := {}) -> void:
+ profile = TUNING.get(id,tuning)
  reset()
 
 func reset() -> void:

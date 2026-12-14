@@ -311,7 +311,7 @@ func _mount_wildlife(offset: int) -> void:
  wildlife_index=offset
  swim_dabble=0.0
  animal_avatar.configure(wildlife_index)
- bird_flight.configure(animal_avatar.profile.id)
+ bird_flight.configure(animal_avatar.profile.id,animal_avatar.profile.get("flight",{}))
  animal_avatar.scale=Vector3.ONE*metrics.factor
  visual_root.add_child(animal_avatar)
  model.hide()
@@ -333,9 +333,11 @@ func _process(delta: float) -> void:
   var airborne := not is_on_floor()
   if is_physics_processing() and (animal_avatar.animal is Wildlife.Retriever or
    (animal_avatar.ground_stride and mode in ["LAND","WADE","CLIMB"])):return
-  if not is_physics_processing() and animal_avatar.profile.id in [&"GoldenRetriever",&"Opossum",&"PaintedTurtle"]:
+  if not is_physics_processing() and animal_avatar.ground_mount:
    airborne=replica_wildlife_jump.y>.5
-  _animate_avatar(delta,velocity,airborne)
+  var probe := Callable()
+  if animal_avatar.ground_mount and is_on_floor() and is_physics_processing():probe = _animal_floor
+  _animate_avatar(delta,velocity,airborne,probe)
 
 func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe := Callable()) -> void:
  var swim_pose := Vector3(swim_phase,swim_kick_power,swim_dabble)
@@ -600,6 +602,15 @@ func _grounded_perch_tree()->int:
  return woodland.tree_index_for_perch(floor_hit.collider)
 
 func _request_jump():
+ if animal_avatar and animal_avatar.controls.get("x") in ["burst","brace"] and mode!="CLIMB":
+  if action_timer>0. and action_name.begins_with("Wildlife_"):return
+  if animal_avatar.controls.x=="burst":
+   action_name="Wildlife_Burst";action_timer=.52
+   velocity += forward()*1.68*metrics.factor
+   if mode!="SWIM" and is_on_floor():velocity.y=.87*metrics.factor
+  else:
+   action_name="Wildlife_Brace";action_timer=.68
+  return
  if animal_avatar and animal_avatar.controls.get("x")=="shell":
   if action_timer>0. and action_name in ["Wildlife_Shell","Wildlife_Call"]:return
   if mode!="SWIM":
@@ -702,6 +713,7 @@ func request_action(action):
    action_timer=float(animal_avatar.controls.get("call_time",maxf(.45,sound.stream.get_length())))
    sound.play()
   if action=="catch_fly":
+   action_timer=float(animal_avatar.controls.get("feed_time",.45))
    food_index = food_target()
    if food_index>=0 and animal_avatar.animal is Wildlife.Retriever:
     action_name="Wildlife_Biscuit"
@@ -897,20 +909,22 @@ func food_target() -> int:
  if not animal_avatar or not woodland.forage or (rides and rides.active()):return -1
  if not is_physics_processing():return replica_food_index
  var kind: StringName = animal_avatar.profile.id
- if kind in [&"PaintedTurtle",&"Duck"]:
+ var diet: StringName = animal_avatar.controls.get("diet",kind)
+ if Wildlife.Forage.floating(diet):
   if mode not in ["WADE","SWIM"]:return -1
  elif mode not in ["LAND","WADE"] or not is_on_floor():return -1
- return woodland.forage.nearest(kind,global_position,forward(),metrics.factor,
-  woodland.tongue_path_clear,[get_rid()])
+ return woodland.forage.nearest(diet,global_position,forward(),metrics.factor,
+  woodland.tongue_path_clear,[get_rid()],animal_avatar.controls.get("reach",0.))
 
 
 func food_score() -> String:
  if not animal_avatar:return "Flies caught  %02d"%flies_caught
  var kind: StringName = animal_avatar.profile.id
- if not Wildlife.CONTROLS.has(kind):return ""
- var score := "%s  %02d"%[Wildlife.Forage.FOOD[kind],meals.get(kind,0)]
+ var diet: StringName = animal_avatar.controls.get("diet",kind)
+ if not Wildlife.Forage.FOOD.has(diet):return ""
+ var score := "%s  %02d"%[Wildlife.Forage.FOOD[diet],meals.get(kind,0)]
  if not woodland.forage:return score
- var hint := "F / Y" if food_target()>=0 else woodland.forage.hint(kind,global_position,forward(),metrics.factor)
+ var hint := "F / Y" if food_target()>=0 else woodland.forage.hint(diet,global_position,forward(),metrics.factor)
  return "%s  ·  %s"%[score,hint]
 
 
@@ -920,9 +934,10 @@ func _bite_food() -> void:
  food_index = -1
  if action_name not in ["Wildlife_Feed","Wildlife_Biscuit"] or index!=food_target():return
  var kind: StringName = animal_avatar.profile.id
- if not woodland.forage.eat(kind,index):return
+ var diet: StringName = animal_avatar.controls.get("diet",kind)
+ if not woodland.forage.eat(diet,index):return
  meals[kind] = meals.get(kind,0)+1
- event_occurred.emit("food_eaten",{"food":Wildlife.Forage.FOOD[kind],"count":meals[kind]})
+ event_occurred.emit("food_eaten",{"food":Wildlife.Forage.FOOD[diet],"count":meals[kind]})
 
 
 func bark_pose_offset()->Vector3:
@@ -1183,6 +1198,7 @@ func _physics_process(delta):
  elif animal_avatar and mode!="FLY":speed*=animal_avatar.resting_speed()
  if mode=="FLY":speed=float(bird_flight.profile.cruise)*size
  if mode=="WADE":speed*=WADE_SPEED_FACTOR
+ if action_name=="Wildlife_Brace" and action_timer>0.:speed*=.16
  var jumping=action_timer>0 and jump_phase==JumpPhase.FLIGHT
  if jumping:speed=(.20 if retriever else FrogBodyMetrics.WALK_SPEED)*sqrt(jump_factor)
  var planar_input=(direction+frame_right*aux.x).limit_length()
@@ -1283,7 +1299,7 @@ func _physics_process(delta):
  if mode=="LAND" and grab_cooldown<=0 and action_timer<=0 and (remote or direction.length()>CLIMB_ENTRY_MIN):
   if _try_climb(climb_intent,m,size):return
  var wildlife_stroke: bool = action_name.begins_with("Wildlife") and animal_avatar!=null and (
-  animal_avatar.profile.id in [&"PaintedTurtle",&"Opossum",&"GoldenRetriever"])
+  animal_avatar.imported or animal_avatar.rodent or animal_avatar.profile.id in [&"PaintedTurtle",&"Opossum",&"GoldenRetriever"])
  var first_stroke: bool = action_name=="Water_Entry" and aquatic.has("entry_depth")
  if mode=="SWIM" and (action_timer<=0 or wildlife_stroke or first_stroke):
   _swim_animation(displacement,not desired.is_zero_approx(),swim_depth_input,delta,aquatic)
@@ -1333,6 +1349,7 @@ func _sample_feed_pose(elapsed:float):
 func _catch_update(delta):
  if food_index>=0:
   var contact := Wildlife.Retriever.BISCUIT_DURATION*.5 if action_name=="Wildlife_Biscuit" else .23
+  if animal_avatar and action_name=="Wildlife_Feed":contact = float(animal_avatar.controls.get("feed_time",.46))*.5
   if action_timer<=contact:_bite_food()
  tongue.hide()
  carried_fly.hide()

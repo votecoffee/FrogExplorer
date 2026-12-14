@@ -277,7 +277,7 @@ func _snapshot(r:Dictionary)->Dictionary:
  var sampled=p.sampling_jump or climbing or swimming or p.current_clip==FrogPilot.FEED_CLIP
  var data={"key":r.key,"position":p.position,"basis":p.visual_root.quaternion,"velocity":p.velocity,"species":p.species,"scale":p.metrics.factor,"mode":p.mode,"heading":p.heading,"climb_angle":p.climb_angle,"tree_index":p.tree_index,"clip":p.current_clip,"clip_time":p.player.current_animation_position,"clip_rate":0.0 if sampled else p.player.speed_scale,"action_timer":p.action_timer,"action_name":p.action_name,"flies":p.flies_caught,"tongue":p.tongue.visible,"tongue_transform":p.tongue.global_transform,"ride":ride.kind,"ride_enabled":ride.enabled,"ride_speed":ride.speed,"body_position":ride.body.position if ride.active() else p.position}
  data.character=p.character_index()
- if p.animal_avatar and p.animal_avatar.profile.id in [&"GoldenRetriever",&"Opossum",&"PaintedTurtle"] and not ride.active():
+ if p.animal_avatar and p.animal_avatar.ground_mount and not ride.active():
   data.wildlife_jump=Vector2(p.jump_pose if p.jump_phase!=FrogPilot.JumpPhase.NONE else 0.0,0.0 if p.is_on_floor() else 1.0)
   if p.animal_avatar.animal is FrogPilot.Wildlife.Retriever:data.retriever_jump=data.wildlife_jump
  if p.mode=="FLY":

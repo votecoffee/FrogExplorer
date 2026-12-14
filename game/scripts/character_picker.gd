@@ -196,6 +196,11 @@ func _update_preview() -> void:
   var model := FrogPilot.Wildlife.new()
   model.configure(wanted-FrogPilot.SPECIES.size())
   preview_stage.add_child(model)
+  if model.imported or model.rodent:
+   var bounds := model._mesh_bounds(model.animal,model.animal.transform)
+   var scale_factor := .74/maxf(.01,bounds.size[bounds.size.max_axis_index()])
+   model.scale = Vector3.ONE*scale_factor
+   model.position = Vector3(0,.18,0)-bounds.get_center()*scale_factor
 
 func _choose(index: int) -> void:
  if not visible or not is_instance_valid(owner_slot):return

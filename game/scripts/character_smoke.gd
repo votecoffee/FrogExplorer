@@ -48,7 +48,10 @@ func run() -> void:
  await wait(.08)
  check(not picker.visible and pilot.character_index()==choice,"Esc closes the picker with the current character selected")
  var seen := {}
- var qualified := [&"Opossum",&"PaintedTurtle",&"Chickadee",&"Duck",&"Goose",&"GoldenRetriever"]
+ var qualified := [&"BankSquirrel",&"Chipmunk",&"Opossum",&"PaintedTurtle",&"Chickadee",&"Duck",&"Goose",&"GoldenRetriever"]
+ for entry: Dictionary in FrogPilot.Wildlife.ROSTER:
+  if entry.has("source") and FrogPilot.Wildlife.Catalog.available(entry.source):
+   qualified.append(entry.id)
  check(picker.choices.size()==FrogPilot.SPECIES.size()+qualified.size(),
   "The picker contains the motion-library frogs and the qualified wildlife")
  for offset in FrogPilot.Wildlife.ROSTER.size():
@@ -239,7 +242,7 @@ func check_food_sites(pilot: FrogPilot) -> void:
  var reachable := 0
  var exclude: Array[RID] = [pilot.get_rid()]
  for kind: StringName in forage.by_species:
-  var floating := kind in [&"PaintedTurtle",&"Duck"]
+  var floating: bool = forage.floating(kind)
   for index: int in forage.by_species[kind]:
    var point := forage.sites[index].global_position
    if floating!=(world.ground_height(point.x,point.z)<0.):continue
@@ -279,7 +282,7 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
   key(KEY_F);key(KEY_F,false)
   await wait(.10)
   var waiting := site.visible and pilot.food_index==index
-  await wait(.88 if kind==&"GoldenRetriever" else .44)
+  await wait(.88 if kind==&"GoldenRetriever" else float(pilot.animal_avatar.controls.get("feed_time",.44)))
   check(waiting and not site.visible and not forage.eat(kind,index) and pilot.meals.get(kind,0)==1
    and pilot.flies_caught==flies and pilot.food_target()==-1,
    "%s takes one portion at the bite without taking a fly"%kind)
@@ -292,7 +295,7 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
   key(KEY_F);key(KEY_F,false)
   await wait(.08)
   pilot.heading = PI
-  await wait(.88 if kind==&"GoldenRetriever" else .48)
+  await wait(.88 if kind==&"GoldenRetriever" else float(pilot.animal_avatar.controls.get("feed_time",.48)))
   check(site.visible and pilot.meals.get(kind,0)==1,"Turning away before contact cancels the %s bite"%kind)
  pilot.reset_position()
  game.choose_character(game,0)

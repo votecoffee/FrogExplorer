@@ -9,6 +9,9 @@ const Visitors = preload("res://scripts/woodland_visitors.gd")
 const Edge = preload("res://scripts/woodland_edge_fauna.gd")
 const FrogLife = preload("res://scripts/pond_frog_life.gd")
 const BirdFlight = preload("res://scripts/bird_flight.gd")
+const Catalog = preload("res://scripts/playable_catalog.gd")
+const PlayerModel = preload("res://scripts/playable_model.gd")
+const PlayerRodent = preload("res://scripts/playable_rodent.gd")
 const GroundStride = preload("res://scripts/woodland_ground_stride.gd")
 const Retriever = preload("res://scripts/golden_retriever.gd")
 const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
@@ -16,6 +19,16 @@ const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
 # Add a profile only once the species' controls and motions pass character_smoke.gd.
 # X is a bound, a species-specific alternative, or takeoff/approach for a flier.
 const CONTROLS := {
+ &"BankSquirrel":{
+  "x":"bound","swim":"surface","climb":true,"voice":"gray-kuk","call":"Kuk and quaa","call_time":.53,
+  "feed":"Gnaw an acorn","feed_time":1.35,
+  "gestures":[["Wildlife_TailFlick",.94,"Flag tail"],["Wildlife_Lookout",1.16,"Stand watch"]],
+ },
+ &"Chipmunk":{
+  "x":"bound","swim":"surface","climb":true,"voice":"chip-chip","call":"Chirp","call_time":.53,
+  "feed":"Stow a seed","feed_time":1.18,
+  "gestures":[["Wildlife_Lookout",1.16,"Peek around"],["Wildlife_TailFlick",.94,"Twitch tail"]],
+ },
  &"Opossum":{
   "x":"bound","swim":"surface","climb":true,"voice":"opossum_hiss.tres",
   "feed":"Find berries","call":"Hiss",
@@ -50,6 +63,8 @@ const CONTROLS := {
 }
 
 const LOCAL_VOICES := {
+ "gray-kuk":PlayerRodent.KUK,
+ "chip-chip":PlayerRodent.Rodent.CHIRP,
  "chickadee":{
   "syllables":[[.0,.061,3250.0,4230.0,3120.0],[.086,.064,3500.0,4000.0,3000.0],
    [.175,.105,2360.0,2670.0,2060.0],[.302,.106,2200.0,2440.0,1950.0]],
@@ -64,6 +79,8 @@ const LOCAL_VOICES := {
 static var voices: Dictionary[String,AudioStream] = {}
 
 const SWIM_TUNING := {
+ &"BankSquirrel":{"speed":.66,"accel":2.3,"drag":2.8,"draft":.068,"waterline":.069,"cycle":.28,"surface_only":true},
+ &"Chipmunk":{"speed":.54,"accel":2.2,"drag":3.1,"draft":.059,"waterline":.044,"cycle":.19,"surface_only":true},
  &"Opossum":{"speed":.63,"accel":1.8,"drag":2.25,"draft":.12,"waterline":.191,"cycle":.34,"surface_only":true},
  &"Muskrat":{"speed":1.18,"accel":2.7,"drag":1.65,"draft":.088,"waterline":.034,"cycle":.47},
  &"Duck":{"speed":.96,"accel":2.6,"drag":1.75,"draft":.09,"waterline":.047,"cycle":.37,"tip":1.08,"reach":.12},
@@ -73,7 +90,7 @@ const SWIM_TUNING := {
  &"GoldenRetriever":{"speed":1.01,"accel":2.5,"drag":1.9,"draft":.09,"waterline":.618,"cycle":.43,"surface_only":true},
 }
 
-const ROSTER := [
+const BUILTIN_ROSTER := [
  {"id":&"BankSquirrel","group":"Mammal","scale":.93,"speed":1.65,"climbs":true},
  {"id":&"Muskrat","group":"Mammal","scale":.76,"speed":1.12},
  {"id":&"Opossum","group":"Mammal","scale":.71,"speed":1.21,"climbs":true},
@@ -93,10 +110,13 @@ const ROSTER := [
  {"id":&"GoldenRetriever","group":"Mammal","scale":.66,"speed":1.72},
 ]
 
+static var ROSTER: Array = BUILTIN_ROSTER+Catalog.entries()
+var imported: PlayerModel
 var profile: Dictionary
 var controls: Dictionary
 var gesture_index := 0
 var swim_tuning: Dictionary
+var rodent: PlayerRodent
 var rig: Dictionary
 var animal: Node3D
 var feet: Array = []
@@ -130,19 +150,30 @@ var ground_up := Vector3.UP
 var ground_y := 0.
 
 static func display_name(index: int) -> String:
+ if ROSTER[index].has("title"):return ROSTER[index].title
  return Guide.ANIMAL_NAMES[ROSTER[index].id]
+
+static func actions(entry: Dictionary) -> Dictionary:
+ return entry.get("controls",CONTROLS.get(entry.id,{}))
 
 static func is_playable(index: int) -> bool:
  var species: Dictionary = ROSTER[index]
- var spec: Dictionary = CONTROLS.get(species.id,{})
+ if species.id in [&"BankSquirrel",&"Chipmunk"]:
+  var model := PlayerRodent.Rodent.CHIPMUNK if species.id==&"Chipmunk" else PlayerRodent.Rodent.SQUIRREL
+  if not ResourceLoader.exists(model,"PackedScene"):return false
+ if species.has("source") and not Catalog.available(species.source):return false
+ var spec: Dictionary = actions(species)
  if spec.is_empty() or float(species.get("speed",0.0))<=0.0:return false
- var swim: Dictionary = SWIM_TUNING.get(species.id,{})
+ var swim: Dictionary = species.get("aquatic",SWIM_TUNING.get(species.id,{}))
  var swim_mode := "none"
  if not swim.is_empty():
   swim_mode = "dabble" if swim.has("tip") else ("surface" if swim.get("surface_only",false) else "dive")
  if spec.get("swim")!=swim_mode or spec.get("climb")!=species.get("climbs",false):return false
- if spec.get("x") not in ["flight","bound","shell"] or (spec.x=="flight")!=BirdFlight.TUNING.has(species.id):return false
- if not Forage.REACH.has(species.id) or not Forage.FOOD.has(species.id) or str(spec.get("feed","")).is_empty() or str(spec.get("call","")).is_empty():return false
+ var flier := species.has("flight") or BirdFlight.TUNING.has(species.id)
+ if spec.get("x") not in ["flight","bound","shell","burst","brace"] or (spec.x=="flight")!=flier:return false
+ var diet: StringName = spec.get("diet",species.id)
+ if not Forage.REACH.has(diet) or not Forage.FOOD.has(diet):return false
+ if str(spec.get("feed","")).is_empty() or str(spec.get("call","")).is_empty():return false
  var gestures: Array = spec.get("gestures",[])
  if gestures.is_empty():return false
  for gesture in gestures:
@@ -154,7 +185,9 @@ static func is_playable(index: int) -> bool:
 static func call_stream(source: String) -> AudioStream:
  if voices.has(source):return voices[source]
  var spec: Dictionary = LOCAL_VOICES.get(source,BirdCalls.CALLS.get(source,{}))
- if not spec.is_empty():
+ if Catalog.Profiles.PROFILES.has(source):
+  voices[source] = Catalog.voice(source)
+ elif not spec.is_empty():
   voices[source] = BirdCalls.synthesize(spec,hash(source))
  else:
   var path := "res://assets/audio/"+source
@@ -163,10 +196,10 @@ static func call_stream(source: String) -> AudioStream:
  return voices[source]
 
 static func controls_summary(index: int) -> String:
- var spec: Dictionary = CONTROLS[ROSTER[index].id]
+ var spec := actions(ROSTER[index])
  var gestures := PackedStringArray()
  for gesture in spec.gestures:gestures.append(gesture[2])
- var primary: String = {"bound":"Jump","shell":"Withdraw on land","flight":"Take off / land"}[spec.x]
+ var primary: String = {"bound":"Jump","shell":"Withdraw on land","flight":"Take off / land","burst":"Tail burst","brace":"Brace"}[spec.x]
  return "X / Space   %s    ·    A / V   %s    ·    Y / F   %s    ·    B / G   %s" % [
   primary,spec.call,spec.feed," / ".join(gestures)]
 
@@ -179,22 +212,28 @@ func next_gesture() -> Array:
 func configure(index: int) -> void:
  profile = ROSTER[index]
  var id: StringName = profile.id
- controls = CONTROLS.get(id,{})
- swim_tuning = SWIM_TUNING.get(id,{})
+ controls = actions(profile)
+ swim_tuning = profile.get("aquatic",SWIM_TUNING.get(id,{}))
  flight_cadence = float(BirdFlight.TUNING.get(id,{}).get("beat",0.0))
  var builder
  match id:
-  &"Chickadee", &"PaintedTurtle", &"BankSquirrel":
+  &"BankSquirrel", &"Chipmunk":
+   rodent = PlayerRodent.new()
+   rig = rodent.mount(id==&"Chipmunk")
+  &"Chickadee", &"PaintedTurtle":
    builder = Pond.new()
    rig = builder.playable_model(id)
   &"Duck", &"Goose":
    builder = Lake.new()
    rig = builder.bird_model(id==&"Goose")
-  &"Opossum", &"Chipmunk", &"BlackRatSnake", &"Woodpecker":
+   # Retain the joint landmarks for controls, paddling and reach checks.
+   # Only spread the flight feathers when the folded model needs them.
+   rig.original_bounds = _mesh_bounds(rig.node,Transform3D.IDENTITY)
+   builder._mount_woodland_waterfowl(rig,id==&"Goose")
+  &"Opossum", &"BlackRatSnake", &"Woodpecker":
    builder = Land.new()
    match id:
     &"Opossum": rig = builder.opossum_model()
-    &"Chipmunk": rig = builder.chipmunk_model()
     &"BlackRatSnake": rig = builder.snake_model()
     &"Woodpecker": rig = builder.woodpecker_model()
   &"WhiteTailedDeer", &"EasternCottontail", &"BeltedKingfisher":
@@ -220,11 +259,14 @@ func configure(index: int) -> void:
    var dog := Retriever.new()
    dog.build_model()
    rig = {"node":dog,"head":dog.head,"tail":dog.tail}
+  _:
+   imported = PlayerModel.new()
+   rig = imported.mount(profile,maxf(.45,call_stream(controls.voice).get_length()))
  animal = rig.node
  if builder:
   builder.remove_child(animal)
   builder.free()
- if id in [&"GoldenRetriever",&"PaintedTurtle",&"Opossum"]:
+ if imported or rodent or id in [&"GoldenRetriever",&"PaintedTurtle",&"Opossum"]:
   ground_mount = Node3D.new()
   ground_mount.name = "GroundSupport"
   add_child(ground_mount)
@@ -236,9 +278,10 @@ func configure(index: int) -> void:
     visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
  else:
   add_child(animal)
- var bounds := _mesh_bounds(animal,Transform3D.IDENTITY)
+ var bounds: AABB = imported.bounds if imported else _mesh_bounds(animal,Transform3D.IDENTITY)
+ if rig.has("original_bounds"):bounds = rig.original_bounds
  animal.scale *= float(profile.scale)
- resting_y = -bounds.position.y*animal.scale.y
+ resting_y = 0. if rodent else -bounds.position.y*animal.scale.y
  if id==&"PaintedTurtle":
   # Only the shell bears weight when the legs leave the ground. The
   # imported shell shares a mesh with the feet, so use its midline landmark.
@@ -266,6 +309,11 @@ func configure(index: int) -> void:
   var node = rig.get(key)
   if node is Node3D:_remember(node)
  if id==&"BlackRatSnake":_snake(0.0,0.0,false)
+ if rig.has("model") and not imported:
+  var mesh: MeshInstance3D = rig.model
+  var bottom := (mesh.transform*mesh.mesh.get_aabb()).position.y
+  resting_y = -bottom*animal.scale.y
+  animal.position.y = resting_y
 
 func _mesh_bounds(node: Node3D, pose: Transform3D) -> AABB:
  var bounds: AABB = pose*node.get_aabb() if node is MeshInstance3D else AABB()
@@ -310,7 +358,7 @@ func _follow_ground(delta: float, grounded: bool, probe: Callable, buoyancy: flo
    _clear_ground()
    return
   # Sample the contact patch of this species, ignoring the far face of a step.
-  var span := Vector2(.076,.181) if animal is Retriever else Vector2(.067,.095) if profile.id==&"Opossum" else Vector2(.122,.132)
+  var span := Vector2(.043,.08) if rodent else Vector2(.076,.181) if animal is Retriever else Vector2(.067,.095) if profile.id==&"Opossum" else Vector2(.122,.132)
   var across := _grade(probe,hit,frame.x,span.x,size)
   var along := _grade(probe,hit,frame.z,span.y,size)
   var grade := Vector2(across,along).limit_length(.58)
@@ -357,6 +405,14 @@ func release_footholds() -> void:
  surface_offset = 0.0
 
 func camera_eye() -> Vector3:
+ if imported:
+  var point := animal.to_global(eye)
+  var height := .05
+  if swim_view and swim_tuning.get("surface_only",false):height += float(swim_tuning.draft)+surface_offset
+  point.y = maxf(point.y,global_position.y+height*global_basis.y.length())
+  return point
+ if rodent:
+  return rodent.rig.head.to_global(Vector3(0,.01,-.028 if rodent.rig.chip else -.047))
  if swim_view:
   # Keep the near plane clear at the surface. This is relative to the
   # collision body, so diving still carries the view underwater.
@@ -373,7 +429,7 @@ func camera_eye() -> Vector3:
  return animal.to_global(eye)
 
 func flight_capable() -> bool:
- return profile.group=="Bird"
+ return controls.get("x")=="flight" or BirdFlight.TUNING.has(profile.id)
 
 func resting_speed() -> float:
  return float(profile.speed)
@@ -382,13 +438,18 @@ func surface_swimmer() -> bool:
  return swim_tuning.has("tip")
 
 func alternating_paddles() -> bool:
- return surface_swimmer() or profile.id in [&"Muskrat",&"PaintedTurtle",&"Opossum"] or animal is Retriever
+ return rodent!=null or surface_swimmer() or profile.id in [&"Muskrat",&"PaintedTurtle",&"Opossum"] or animal is Retriever
 
 func paddle_tips() -> PackedVector3Array:
  if animal is Retriever:
   return animal.fore_paw_tips()
  var tips := PackedVector3Array()
- if surface_swimmer():
+ if imported:
+  for side: float in [-1.,1.]:
+   tips.append(animal.to_global(Vector3(side*.12,.0,.26)*imported.span))
+ elif rodent:
+  for i in [0,2]:tips.append(feet[i].global_position)
+ elif surface_swimmer():
   for foot: Node3D in feet:
    tips.append(foot.to_global(Vector3(signf(foot.position.x)*.03,-.093,.115)))
  elif profile.id==&"PaintedTurtle":
@@ -408,12 +469,12 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
              jump_sample := 0.0, climb_cycle := 0.0, surface_depth := NAN) -> void:
  var moving := clampf(Vector2(movement.x,movement.z).length()/.52,0,1.35)
  var flying := mode=="FLY"
- var swimming := mode=="SWIM" or (mode=="WADE" and swim_tuning.is_empty())
+ var swimming := mode=="SWIM" or (mode=="WADE" and swim_tuning.is_empty() and not imported)
  var jumping := airborne and not swimming and not flying and mode!="CLIMB"
  if profile.id==&"PaintedTurtle" and swim_view and not swimming:
   # Carry the last stroke into the shallows as the feet begin to plant.
   turtle_turn_cycle = fposmod(turtle_turn_cycle+swim_pose.x,1.)
- swim_view = swimming and (animal is Retriever or ground_stride!=null)
+ swim_view = swimming and (imported!=null or rodent!=null or animal is Retriever or ground_stride!=null)
  # The buoyant collision body takes time to rise after entering the pond.
  # The non-divers lift their muzzles clear during this transient.
  surface_offset = 0.0
@@ -425,6 +486,16 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
  if ground_mount:
   var crossing: bool = ground_stride and not ground_stride.transfer.is_empty()
   _follow_ground(delta,mode in ["LAND","WADE"] and not airborne and not crossing,floor_probe,buoyancy)
+ if imported:
+  imported.animate(delta,movement,mode,jumping,jump_sample,climb_cycle,swim_pose,flight_pose,action,remaining,
+   _waterline_height() if swimming else 0.)
+  paddle_effort = imported.drive if swimming else 0.
+  return
+ if rodent:
+  animal.position.y = _waterline_height() if swimming else resting_y
+  rodent.animate(delta,movement,mode,jumping,jump_sample,climb_cycle,swim_pose,action,remaining,global_rotation.y)
+  paddle_effort = rodent.effort if swimming else 0.
+  return
  if animal is Retriever:
   animal.position.y = _waterline_height() if swimming else resting_y
   animal.pose(delta,movement,swimming,jumping,action,remaining,swim_pose,floor_probe,jump_sample,mode=="LAND")
@@ -529,6 +600,11 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   var feed := gesture if action=="Wildlife_Feed" and not flying else 0.0
   var call := gesture if action=="Wildlife_Call" else 0.0
   _pose_aquatic(mode=="SWIM",swim_pose,delta,feed,call,shake)
+  if rig.has("model"):
+   var reach := maxf(feed,swim_pose.z if mode=="SWIM" else 0.)
+   Catalog.Models.pose_waterfowl(rig.model,.12*feed-.23*call,.09*sin(beat),feet,float(flying))
+   Catalog.Dabble.apply_reach(rig.model,rig.feed_fit,reach)
+   for wing: Node3D in wings:wing.visible = flying or maxf(stretch,shake)>.04
   if mode!="SWIM":animal.rotation.z += .065*sin(beat*9.0)*shake
 
 func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborne: bool,

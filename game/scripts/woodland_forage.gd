@@ -4,6 +4,9 @@ extends Node3D
 
 const Forms := preload("res://scripts/woodland_forms.gd")
 const FOOD := {
+ &"BankSquirrel":"Acorns", &"Chipmunk":"Sunflower seeds", &"Cone":"Spruce seeds",
+ &"Aquatic":"Aquatic larvae", &"Scraps":"Meat scraps", &"Bark":"Bark",
+ &"Nectar":"Nectar", &"Grubs":"Grubs", &"Litter":"Leaf litter",
  &"GoldenRetriever": "Dog biscuit",
  &"Opossum": "Berries",
  &"PaintedTurtle": "Duckweed",
@@ -15,6 +18,8 @@ const FOOD := {
 }
 # Horizontal reach of the active muzzle or bill at normal player size.
 const REACH := {
+ &"BankSquirrel":.14, &"Chipmunk":.11, &"Cone":.13, &"Aquatic":.26,
+ &"Scraps":.31, &"Bark":.18, &"Nectar":.11, &"Grubs":.14, &"Litter":.12,
  &"GoldenRetriever":.30, &"Opossum":.25, &"PaintedTurtle":.22,
  &"Chickadee":.105, &"Duck":.51, &"Goose":.76,
 }
@@ -51,6 +56,20 @@ func populate(terrain: Callable, shoreline: Callable, lily_cover: Callable) -> v
   _place(&"GoldenRetriever",terrain.call(point))
 
 
+ # Extend the existing forage ring deterministically. Site IDs and regrowth
+ # timers are shared by every player, including peers without optional skins.
+ var foods := [&"BankSquirrel",&"Chipmunk",&"Cone",&"Grubs",&"Bark",&"Scraps",&"Nectar",&"Litter"]
+ for i in 16:
+  var edge: Vector2 = shoreline.call(TAU*(i+.5)/16.)
+  _place(foods[i%8],terrain.call(edge+edge.normalized()*.68))
+  if i%4==0:
+   _place(&"Aquatic",Transform3D(Basis.IDENTITY,Vector3(edge.x*.56,-.047,edge.y*.56)))
+
+
+static func floating(kind: StringName) -> bool:
+ return kind in [&"PaintedTurtle",&"Duck",&"Aquatic"]
+
+
 func _place(kind: StringName, pose: Transform3D) -> void:
  var portion := make_food(kind)
  add_child(portion)
@@ -62,10 +81,10 @@ func _place(kind: StringName, pose: Transform3D) -> void:
 
 
 func nearest(kind: StringName, position_world: Vector3, heading: Vector3, size: float,
-  clear: Callable, exclude: Array[RID]) -> int:
+  clear: Callable, exclude: Array[RID], mouth_reach := 0.) -> int:
  var best := -1
  if not REACH.has(kind):return -1
- var reach := float(REACH[kind])*size
+ var reach := (mouth_reach if mouth_reach>0. else float(REACH[kind]))*size
  var distance := maxf(.09*size,.35*reach)+.035
  var mouth := position_world+heading*reach
  var eye := position_world+Vector3.UP*(.16*size)
@@ -125,6 +144,42 @@ static func make_food(kind: StringName) -> MeshInstance3D:
  if not meshes.has(kind):
   var surface := Forms.start()
   match kind:
+   &"BankSquirrel",&"Chipmunk",&"Cone":
+    for i in 5:
+     var center := Vector3.RIGHT.rotated(Vector3.UP,i*2.40)*.023*sqrt(float(i))
+     if kind==&"Chipmunk":
+      Forms.cluster(surface,center+Vector3.UP*.005,Vector3(.007,.005,.014),i,Color("#554234"))
+      Forms.cluster(surface,center+Vector3.UP*.009,Vector3(.002,.002,.012),i,Color("#e2c591"))
+     elif kind==&"BankSquirrel":
+      Forms.cluster(surface,center+Vector3.UP*.016,Vector3(.013,.016,.013),i,Color("#bb7931"))
+      Forms.cluster(surface,center+Vector3.UP*.027,Vector3(.014,.008,.014),i,Color("#684527"))
+     else:
+      for ring in 5:
+       Forms.cluster(surface,center+Vector3(0,.013,ring*.009),Vector3(.014,.015,.008)*(1.-ring*.1),i,Color("#a9713c"))
+   &"Grubs",&"Aquatic":
+    for i in 4:
+     var shift := Vector3(i*.025-.04,.007,.012*sin(i*3.4))
+     for j in 6:
+      var pos := shift+Vector3(.009*sin(j*.7),.003*sin(j*.5),.008*j)
+      Forms.cluster(surface,pos,Vector3.ONE*.006,j,Color("#765135") if j==5 else Color("#d3b46f"),6,3)
+   &"Scraps":
+    for i in 4:
+     var center := Vector3.RIGHT.rotated(Vector3.UP,i*2.40)*.035
+     Forms.cluster(surface,center+Vector3.UP*.012,Vector3(.027,.017,.024),i,Color("#903e2e").lightened(.06*i))
+   &"Bark":
+    for i in 4:
+     var p := Vector3(i*.021-.04,.011,sin(i*2.5)*.025)
+     Forms.tube(surface,[p,p+Vector3(.013,.003,.105)],[.014,.009],Color("#915835"),8,.74)
+   &"Nectar",&"Litter":
+    var flower := kind==&"Nectar"
+    for i in 8:
+     var axis := Vector3.RIGHT.rotated(Vector3.UP,TAU*i/8.)
+     var center := Vector3.UP*(.035 if flower else .007)
+     Forms.leaflet(surface,center,center+axis*.059,axis.cross(Vector3.UP),.021,.011,
+      Color("#cc76a9") if flower else Color("#976536").darkened(.08*(i%4)))
+    if flower:
+     Forms.tube(surface,[Vector3.ZERO,Vector3.UP*.035],[.003,.003],Color("#688738"),6)
+     Forms.cluster(surface,Vector3.UP*.039,Vector3(.021,.012,.021),0.,Color("#f1ac35"))
    &"GoldenRetriever":
     var dough := Color("#ca8645")
     Forms.tube(surface,[Vector3(-.040,.014,0),Vector3(.040,.014,0)],[.018,.018],dough,10,.64)

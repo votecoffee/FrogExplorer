@@ -41,6 +41,11 @@ uniform float wing_tuck;
 uniform float forepaw_stamp;
 uniform vec4 coyote_pose;
 uniform float pectoral_sweep;
+uniform vec2 player_head;
+uniform float player_tail;
+uniform float player_wing;
+uniform float flight_neck;
+uniform float bird_tuck;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
@@ -51,6 +56,47 @@ vec2 rotated(vec2 point, float angle) {
 
 void vertex() {
  source_position = VERTEX;
+ // Local +Z points toward the muzzle on the mammal and hawk scans.
+ if (player_head != vec2(0.0)) {
+  float mask = smoothstep(0.29, 0.71, VERTEX.z) * smoothstep(0.22, 0.62, VERTEX.y - floor_y);
+  vec2 angle = player_head * mask;
+  vec3 pivot = vec3(0.0, floor_y + 0.58, 0.37);
+  VERTEX.yz = rotated(VERTEX.yz - pivot.yz, angle.x) + pivot.yz;
+  VERTEX.xz = rotated(VERTEX.xz - pivot.xz, angle.y) + pivot.xz;
+  NORMAL.yz = rotated(NORMAL.yz, angle.x);
+  NORMAL.xz = rotated(NORMAL.xz, angle.y);
+  TANGENT.yz = rotated(TANGENT.yz, angle.x);
+  TANGENT.xz = rotated(TANGENT.xz, angle.y);
+  BINORMAL.yz = rotated(BINORMAL.yz, angle.x);
+  BINORMAL.xz = rotated(BINORMAL.xz, angle.y);
+ }
+ if (player_tail != 0.0) {
+  float sway = player_tail * (1.0 - smoothstep(-0.70, -0.23, VERTEX.z));
+  VERTEX.xz = rotated(VERTEX.xz, sway);
+  NORMAL.xz = rotated(NORMAL.xz, sway);
+  TANGENT.xz = rotated(TANGENT.xz, sway);
+  BINORMAL.xz = rotated(BINORMAL.xz, sway);
+ }
+ if (bird_tuck > 0.0) {
+  // Bring the toes up behind the belly while keeping the eyes on the horizon.
+  float feet = 1.0 - smoothstep(0.06, 0.40, VERTEX.y - floor_y);
+  VERTEX.yz += vec2(0.24, -0.24) * feet * bird_tuck;
+  float angle = -flight_neck * smoothstep(0.20, 0.60, VERTEX.y);
+  vec2 neck = vec2(0.38, 0.18);
+  VERTEX.yz = rotated(VERTEX.yz - neck, angle) + neck;
+  NORMAL.yz = rotated(NORMAL.yz, angle);
+  TANGENT.yz = rotated(TANGENT.yz, angle);
+  BINORMAL.yz = rotated(BINORMAL.yz, angle);
+ }
+ if (player_wing != 0.0) {
+  float side = sign(VERTEX.x);
+  float angle = player_wing * side * smoothstep(0.11, 0.41, abs(VERTEX.x));
+  vec2 hinge = vec2(side * 0.10, 0.0);
+  VERTEX.xy = rotated(VERTEX.xy - hinge, angle) + hinge;
+  NORMAL.xy = rotated(NORMAL.xy, angle);
+  TANGENT.xy = rotated(TANGENT.xy, angle);
+  BINORMAL.xy = rotated(BINORMAL.xy, angle);
+ }
  if (call_lift > 0.0) {
   // Raise the bill or muzzle in time with the call while the feet stay planted.
   float head = smoothstep(call_neck.x, call_neck.y, VERTEX.y);
