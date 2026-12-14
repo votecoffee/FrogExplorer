@@ -1524,6 +1524,66 @@ func _fen_flowers(map: WoodlandWorld) -> void:
    and title in near_subjects,
    "%s has distinct bloom and seed forms in the marl fen and can be discovered (%d specimens)" % [title,count])
 
+func _fen_checkerspots(map: WoodlandWorld) -> void:
+ var fauna = map.small_fauna
+ var fen = fauna.fen
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var sedges: Array = map.field_guide.fixed_by_species.get("Crawe's sedge",[])
+ var rooted := sedges.size()>=14
+ for sedge: Dictionary in sedges:
+  var base: Vector3 = sedge.base
+  var point := Vector2(base.x,base.z)
+  var support: Transform3D = expansion.terrain_pose(point)
+  rooted = rooted and map.wildlife_habitats.region_at(point)==Fen.MARL
+  rooted = rooted and absf(base.y-support.origin.y)<.02
+  rooted = rooted and float(sedge.height)>.12 and float(sedge.height)<.38
+ _check(rooted,"Low Crawe's sedge stands root in open Marl Fen ground")
+ var age: float = fauna.seconds
+ var larvae: Array[Dictionary] = fauna.checkerspot_larvae
+ var paths_match := larvae.size()==3
+ var hosts := []
+ fauna.seconds = .1
+ fauna._process(0.0)
+ for larva in larvae:
+  var leaf: PackedVector3Array = larva.leaf
+  var parts: Array[MeshInstance3D] = larva.segments
+  var insect: Node3D = larva.node
+  paths_match = paths_match and fen.turtlehead_leaves.has(leaf) and not hosts.has(leaf)
+  paths_match = paths_match and parts.size()==11 and insect.get_meta("habitat_id", &"")==Fen.MARL
+  hosts.append(leaf)
+  var head: Vector3 = parts[0].global_position
+  fauna.Checkerspot.crawl(larva,2.3)
+  var new_head: Vector3 = parts[0].global_position
+  var contact := Geometry3D.get_closest_point_to_segment(new_head,leaf[1],leaf[2])
+  paths_match = paths_match and new_head.distance_to(head)>.001 and new_head.distance_to(contact)<.002
+  paths_match = paths_match and "Baltimore checkerspot" in map.field_guide.nearby(insect.position,map.global_position,.05)
+ _check(paths_match,"Three discoverable Baltimore checkerspot caterpillars crawl on separate turtlehead leaves")
+ var route_ok: bool = fauna.checkerspots.size()==1
+ if route_ok:
+  var adult: Dictionary = fauna.checkerspots.front()
+  var stops: PackedVector3Array = adult.nectar_stops
+  var butterfly: Node3D = adult.node
+  route_ok = stops.size()==2 and stops[0].distance_to(stops[1])>.28
+  for stop in stops:
+   route_ok = route_ok and fen.mint_nectar.has(stop)
+  for i in 48:
+   fauna.seconds = float(i)*fauna.NECTAR_LEG/24.0
+   fauna._process(0.0)
+   var at := butterfly.position
+   var point := Vector2(at.x,at.z)
+   var foot: Transform3D = expansion.terrain_pose(point)
+   route_ok = route_ok and map.wildlife_habitats.region_at(point)==Fen.MARL
+   route_ok = route_ok and at.y>maxf(foot.origin.y,map.water_level_at(point.x,point.y))
+   if i%24==0:
+    route_ok = route_ok and at.distance_to(stops[0 if i==0 else 1]+Vector3.UP*.006)<.001
+    route_ok = route_ok and absf(adult.wings[1].rotation.z)>.9
+   if i%24==17:
+    route_ok = route_ok and at.y>maxf(stops[0].y,stops[1].y)+.25
+  route_ok = route_ok and "Baltimore checkerspot" in map.field_guide.nearby(butterfly.position,map.global_position,.075)
+ _check(route_ok,"Adult Baltimore checkerspot stays above fen ground and water between two Virginia mountain mint blooms")
+ fauna.seconds = age
+ fauna._process(0.0)
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -1537,6 +1597,7 @@ func _run() -> void:
  _regional_roster(game.woodland)
  _marl_fen(game.woodland)
  _fen_flowers(game.woodland)
+ _fen_checkerspots(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

@@ -5,6 +5,8 @@ const Sprites = preload("res://scripts/woodland_small_sprites.gd")
 const Wings = preload("res://scripts/woodland_insect_sprites.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
+const Fen = preload("res://scripts/woodland_fen.gd")
+const Checkerspot = preload("res://scripts/woodland_fen_checkerspot.gd")
 const CRICKET_HOMES := [Vector2(2.75,4.16),Vector2(-2.12,3.72),Vector2(-1.32,-3.76),
  Vector2(20.2,-7.2),Vector2(32.7,-10.9),Vector2(111.4,19.1),Vector2(116.6,22.5)]
 const PILLBUG_HOMES := [Vector2(-.59,3.60),Vector2(-3.13,2.91),Vector2(4.60,1.06),
@@ -20,6 +22,7 @@ var terrain_at: Callable
 var shoreline_at: Callable
 var lake_center: Vector2
 var meadow_flowers: Dictionary = {}
+var fen: Fen
 var habitat_flowers: Dictionary = {}
 var crickets: Array[Dictionary] = []
 var shore_beetles: Array[Dictionary] = []
@@ -29,6 +32,8 @@ var pillbugs: Array[Dictionary] = []
 var worms: Array[Dictionary] = []
 var moths: Array[Dictionary] = []
 var butterflies: Array[Dictionary] = []
+var checkerspots: Array[Dictionary] = []
+var checkerspot_larvae: Array[Dictionary] = []
 var bumblebees: Array[Dictionary] = []
 var seconds := 0.0
 var habitat_sites := {}
@@ -83,11 +88,47 @@ func _ready() -> void:
  var pond: Dictionary = habitat_flowers.get(&"pond_meadow",{})
  _add_bumblebee(_bee_flower_stops(pond,Plants.ASTER,Vector2(-3.05,6.55),.64))
  _add_bumblebee(_bee_flower_stops(backshore,Plants.ASTER,Vector2(118.1,20.6),.64))
+ _fen_checkerspots()
  var bilberry_sites := {Landforms.RIDGE_CONIFERS:Landforms.BILBERRY_SLOPE,Landforms.RIDGE_LEDGE:Landforms.BILBERRY_LEDGE}
  for region: StringName in bilberry_sites:
   var bilberries: Dictionary = habitat_flowers.get(region,{})
   _add_bumblebee(_bee_flower_stops(bilberries,Plants.BOG_BILBERRY,bilberry_sites[region],1.65),true)
  _process(0.0)
+
+func _fen_checkerspots() -> void:
+ if fen==null:
+  return
+ for leaf in fen.turtlehead_leaves:
+  if leaf[0].distance_to(leaf[2])<.042:
+   continue
+  var larva := Node3D.new()
+  larva.name = "CheckerspotLarva_%02d"%checkerspot_larvae.size()
+  larva.position = leaf[0]
+  add_child(larva)
+  _field_tag(larva,"BaltimoreCheckerspotLarva",.004)
+  field_animals.back().habitat_id = Fen.MARL
+  checkerspot_larvae.append({"node":larva,"leaf":leaf,"segments":Checkerspot.larva_segments(larva),
+   "phase":checkerspot_larvae.size()*1.97})
+  if checkerspot_larvae.size()>=3:
+   break
+ if fen.mint_nectar.is_empty():
+  return
+ var first := fen.mint_nectar[0]
+ var second := first
+ for candidate in fen.mint_nectar:
+  var distance := Vector2(candidate.x-first.x,candidate.z-first.z).length()
+  if distance>Vector2(second.x-first.x,second.z-first.z).length() and distance<=2.0:
+   second = candidate
+ if first.distance_to(second)<.28:
+  return
+ var home := Vector2(first.x,first.z)
+ _add_flier(checkerspots,"BaltimoreCheckerspot",home,Checkerspot.wing(),Checkerspot.INK,.41)
+ var adult := checkerspots[0]
+ adult.nectar_stops = PackedVector3Array([first,second])
+ adult.nectar_clearance = .006
+ Checkerspot.add_adult_legs(adult.node)
+ field_animals.back().habitat_id = Fen.MARL
+ field_animals.back().center = .016
 
 func _critter(label: String, index: int, home: Vector2, texture: Texture2D, width: float) -> Dictionary:
  var actor := _new_animal(label,index)
@@ -127,6 +168,9 @@ func _process(delta: float) -> void:
  _inch_worms()
  _fly(moths,true)
  _fly(butterflies,false)
+ _fly(checkerspots,false)
+ for actor in checkerspot_larvae:
+  Checkerspot.crawl(actor,seconds)
  _forage_bumblebees()
  _respect_habitats()
 
@@ -240,7 +284,8 @@ func _visit_flowers(actor: Dictionary, time: float) -> void:
  var point := perch.lerp(next,travel)
  var arc := sin(travel*PI)
  var bank := direction.orthogonal()*sin(travel*TAU)*.18
- point += Vector3(bank.x,.018+arc*.39,bank.y)
+ var clearance: float = actor.get("nectar_clearance",.018)
+ point += Vector3(bank.x,clearance+arc*.39,bank.y)
  var insect: Node3D = actor.node
  insect.position = point
  # Land facing along the approach and turn toward the next flower before liftoff.

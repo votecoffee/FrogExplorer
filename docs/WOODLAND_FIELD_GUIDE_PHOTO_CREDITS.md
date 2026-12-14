@@ -6,6 +6,12 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 
 | Species and bundled photo | Photographer and source | License |
 | --- | --- | --- |
+| Crawe's sedge<br>`crawes-sedge-habit.jpg` | Nate Martineau · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Carex_crawei_19578217.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Crawe's sedge<br>`crawes-sedge-spikes.jpg` | aarongunnar · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Carex_crawei_31689392.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Crawe's sedge<br>`crawes-sedge-fruit.jpg` | Reuven Martin · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Carex_crawei_47798945.jpg) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Baltimore checkerspot<br>`baltimore-checkerspot-dorsal.jpg` | Joshua Mayer · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Baltimore_Checkerspot_%28Euphydryas_phaeton%29_on_Swamp_Milkweed_%28Asclepias_incarnata%29.jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| Baltimore checkerspot<br>`baltimore-checkerspot-ventral.jpg` | Alison Hunter · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:BaltimoreDS.jpg) | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) |
+| Baltimore checkerspot<br>`baltimore-checkerspot-caterpillar.jpg` | Judy Gallagher · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:184_365_-_Baltimore_Checkerspot_-_Euphydryas_phaeton%2C_Finzel_Swamp%2C_Finzel%2C_Maryland%2C_July_3%2C_2023_%2853020594937%29.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Kalm's lobelia<br>`kalms-lobelia-flower.jpg` | Joshua Mayer · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kalm%27s_Lobelia_%28Lobelia_kalmii%29_-_Flickr_-_wackybadger_%281%29.jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
 | Kalm's lobelia<br>`kalms-lobelia-fruit.jpg` | Rose Zappa · [iNaturalist](https://www.inaturalist.org/photos/217272107) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Kalm's lobelia<br>`kalms-lobelia-foliage.jpg` | Gilles Ayotte / Université Laval · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Lobelia_kalmii_15-p.bot-lobel.kalmi-10.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |

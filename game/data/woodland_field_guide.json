@@ -428,6 +428,63 @@
         }
       ]
     },
+    "Baltimore checkerspot": {
+      "scientific_name": "Euphydryas phaeton",
+      "content": [
+        {
+          "type": "photo",
+          "file": "baltimore-checkerspot-dorsal.jpg",
+          "credit": "Joshua Mayer",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Baltimore_Checkerspot_%28Euphydryas_phaeton%29_on_Swamp_Milkweed_%28Asclepias_incarnata%29.jpg",
+          "text": "Open wings show orange spots along the edges and smaller cream spots on a charcoal ground.",
+          "detail": "wings"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "In the Northeast, look in sunny wet meadows, sedge wetlands and fen margins with white turtlehead. In Woodland, adults visit Virginia mountain mint in the Marl Fen. Search the turtlehead leaves for caterpillars."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults have black wings with orange spots around the edges and rows of pale spots inside. Folded wings reveal additional orange and cream markings. Caterpillars have alternating orange and black bands with branching dark spines."
+        },
+        {
+          "type": "photo",
+          "file": "baltimore-checkerspot-ventral.jpg",
+          "credit": "Alison Hunter",
+          "license": "CC BY-SA 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:BaltimoreDS.jpg",
+          "text": "Folded wings reveal pale patches bordered in black and orange.",
+          "detail": "underside"
+        },
+        {
+          "type": "photo",
+          "file": "baltimore-checkerspot-caterpillar.jpg",
+          "credit": "Judy Gallagher",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:184_365_-_Baltimore_Checkerspot_-_Euphydryas_phaeton%2C_Finzel_Swamp%2C_Finzel%2C_Maryland%2C_July_3%2C_2023_%2853020594937%29.jpg",
+          "text": "A caterpillar showing the orange and black bands and branched spines.",
+          "detail": "caterpillar"
+        },
+        {
+          "type": "text",
+          "title": "Host plant",
+          "text": "Young caterpillars share a silken shelter on their host, commonly white turtlehead in the Northeast. They feed together before overwintering. Older caterpillars can feed on a wider range of plants after winter."
+        },
+        {
+          "type": "link",
+          "title": "Maryland DNR Baltimore checkerspot account",
+          "url": "https://dnr.maryland.gov/wildlife/Pages/plants_wildlife/rte/rteanimalfacts.aspx?AID=Baltimore+Checkerspot"
+        },
+        {
+          "type": "link",
+          "title": "Adult nectar plants and larval hosts · Maryland DNR",
+          "url": "https://dnr.maryland.gov/wildlife/Documents/2013_Plan_ConservationBaltimoreCheckerspot.pdf#page=12"
+        }
+      ]
+    },
     "Balsam fir": {
       "scientific_name": "Abies balsamea",
       "content": [
@@ -1532,6 +1589,63 @@
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/ceratophyllum/demersum/"
+        }
+      ]
+    },
+    "Crawe's sedge": {
+      "scientific_name": "Carex crawei",
+      "content": [
+        {
+          "type": "photo",
+          "file": "crawes-sedge-habit.jpg",
+          "credit": "Nate Martineau",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Carex_crawei_19578217.jpg",
+          "text": "Narrow leaves rise in small fans beneath the flower and fruit stalks.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A native sedge of lime-rich, damp ground. It grows in open fens, seeps and wet calcareous shores. In Woodland, look for its low fans and separated spikes on exposed Marl Fen flats beside the seep."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Most blades sit low on the plant and are only 1–4 mm wide. A slender triangular stalk carries a narrow pollen spike at the tip and separate, thicker female spikes farther down. The lower spikes can have long stalks."
+        },
+        {
+          "type": "photo",
+          "file": "crawes-sedge-spikes.jpg",
+          "credit": "aarongunnar",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Carex_crawei_31689392.jpg",
+          "text": "The slender top spike sheds pollen. The thicker spikes below grow on separate stalks.",
+          "detail": "spikes"
+        },
+        {
+          "type": "photo",
+          "file": "crawes-sedge-fruit.jpg",
+          "credit": "Reuven Martin",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Carex_crawei_47798945.jpg",
+          "text": "This mature female spike is packed with the small sacs that enclose the fruits.",
+          "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Fruit",
+          "text": "Each little sac, called a perigynium, encloses a three-sided, one-seeded fruit. Look for the clustered sacs on the lower spikes as they mature."
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America species account",
+          "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=242357131"
+        },
+        {
+          "type": "link",
+          "title": "US National Vegetation Classification marl seep community",
+          "url": "https://data.usgs.gov/usnvc-explorer/unitDetails/689410"
         }
       ]
     },

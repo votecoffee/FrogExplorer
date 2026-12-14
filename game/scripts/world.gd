@@ -379,6 +379,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  small_fauna.meadow_flowers = vegetation.meadow_flowers
  small_fauna.habitat_flowers = habitat_flowers
  small_fauna.habitat_sites = habitat_population.animal_sites
+ small_fauna.fen = expansion.fen
  add_child(small_fauna)
  edge_fauna = WoodlandEdgeFauna.new()
  edge_fauna.name = "WoodlandEdgeFauna"

@@ -24,6 +24,7 @@ const TRAIL_HEIGHTS := [.15,.41,.06,-.52,-.93,-.99]
 const TRAIL_BOUNDS := Rect2(1.4,-22.3,9.35,17.0)
 const DEPTH_RANGE := .38
 const BLOOM_BEDS := {
+ Plants.VIRGINIA_MOUNTAIN_MINT:[Vector4(2.65,-22.1,.74,4),Vector4(.35,-21.80,.78,3)],
  Plants.KALMS_LOBELIA:[
   Vector4(2.55,-22.25,1.16,6),Vector4(-.43,-24.7,1.03,5),
   Vector4(2.48,-26.75,1.04,6),Vector4(-.27,-29.35,1.04,4)
@@ -38,6 +39,8 @@ var batch_at: Callable
 var cedar_bark: Material
 var canopy_material: Material
 var water_material: ShaderMaterial
+var turtlehead_leaves: Array[PackedVector3Array] = []
+var mint_nectar := PackedVector3Array()
 
 static func _outline(point: Vector2, center: Vector2, radii: Vector2) -> float:
  var offset := (point-center)/radii
@@ -247,7 +250,7 @@ func _cedars(woods: Node3D) -> void:
 func _plant_floor(marl: Node3D, woods: Node3D) -> void:
  var seed := RandomNumberGenerator.new()
  seed.seed = 52971
- var groups := [{Plants.SEDGE:[],Plants.WHITE_TURTLEHEAD:[]},{Plants.SENSITIVE_FERN:[]}]
+ var groups := [{Plants.CRAWES_SEDGE:[],Plants.SEDGE:[],Plants.WHITE_TURTLEHEAD:[]},{Plants.SENSITIVE_FERN:[]}]
  for attempt in 360:
   var point := AREA.position+Vector2(seed.randf(),seed.randf())*AREA.size
   var basins := _basins(point)
@@ -260,13 +263,17 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
   var minimum_bank := -.038 if in_fen else float(Plants.UNDERSTORY_HABITAT[Plants.SENSITIVE_FERN].y)
   if bank<minimum_bank or bank>.28 or bed.basis.y.y<.82:
    continue
-  var species := Plants.SEDGE if in_fen else Plants.SENSITIVE_FERN
+  var species := Plants.SENSITIVE_FERN
+  if in_fen:
+   species = Plants.SEDGE if bank<.024 and point.y<-26.2 else Plants.CRAWES_SEDGE
   if in_fen and bank>.065 and point.x>1.60 and seed.randf()<.68:
    species = Plants.WHITE_TURTLEHEAD
   var stand: Array = groups[0 if in_fen else 1][species]
   if stand.any(func(pose: Transform3D) -> bool: return pose.origin.distance_squared_to(bed.origin)<.30*.30):
    continue
   var size := seed.randf_range(.35,.63) if species==Plants.SEDGE else seed.randf_range(.55,.84)
+  if species==Plants.CRAWES_SEDGE:
+   size *= 1.34
   stand.append(Plants.planting_pose(bed,seed.randf_range(0.0,TAU),size,.012))
  _plant_bloom_beds(groups[0])
  var leaves := Plants.material()
@@ -275,6 +282,13 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
   for species: StringName in groups[i]:
    for batch in Plants.planting_batches(species,groups[i][species],leaves):
     batch_at.call(group,batch.label,batch.mesh,batch.poses,species)
+    var host: PackedVector3Array = batch.mesh.get_meta("host_leaf",PackedVector3Array())
+    var nectar: PackedVector3Array = batch.mesh.get_meta("nectar",PackedVector3Array())
+    for pose: Transform3D in batch.poses:
+     if not host.is_empty():
+      turtlehead_leaves.append(PackedVector3Array([pose*host[0],pose*host[1],pose*host[2]]))
+     for head in nectar:
+      mint_nectar.append(pose*head)
 
 
 func _plant_bloom_beds(floor_plants: Dictionary) -> void:
@@ -284,10 +298,13 @@ func _plant_bloom_beds(floor_plants: Dictionary) -> void:
  for stand: Array in floor_plants.values():
   for pose: Transform3D in stand:
    occupied.append(Vector2(pose.origin.x,pose.origin.z))
- for species: StringName in Plants.FEN_FLOWERS:
+ for species: StringName in BLOOM_BEDS:
   var orchid := species==Plants.SMALL_WHITE_SLIPPER
+  var mint := species==Plants.VIRGINIA_MOUNTAIN_MINT
   var band := Vector2(.084,.245) if orchid else Vector2(-.016,.148)
-  var spacing := .23 if orchid else .15
+  if mint:
+   band = Vector2(.115,.31)
+  var spacing := .29 if mint else (.23 if orchid else .15)
   var patch: Array[Transform3D] = []
   for bed: Vector4 in BLOOM_BEDS[species]:
    var accepted := 0

@@ -42,7 +42,7 @@ const MOVEMENT := {
  "Chickadee": [Medium.AIR,.06], "BorealChickadee": [Medium.AIR,.06], "Dragonfly": [Medium.AIR,.10],
  "TigerSwallowtail": [Medium.AIR,.055], "LunaMoth": [Medium.AIR,.055],
  "CanadianTigerSwallowtail": [Medium.AIR,.055],
- "MonarchButterfly": [Medium.AIR,.055], "Fly": [Medium.AIR,.009],
+ "MonarchButterfly": [Medium.AIR,.055], "BaltimoreCheckerspot": [Medium.AIR,.016], "Fly": [Medium.AIR,.009],
  "CommonEasternBumbleBee": [Medium.AIR,.010],
  "TricoloredBumbleBee": [Medium.AIR,.010],
  "RingBilledGull": [Medium.AIR,.06],
