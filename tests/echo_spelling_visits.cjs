@@ -24,14 +24,14 @@ const sandbox = {
 // Only skip the unrelated initial draw and sentence-mode routing.
 new vm.Script(code);
 vm.runInNewContext(code.slice(0,code.lastIndexOf("\npopulate();"))+
-  "\nthis.api={model:createVisitModel(prompts,alternatives,patterns,partners),prompts,patterns,partners,clueWords,levels,review};",sandbox);
-const {model:m,prompts,patterns,partners,clueWords,levels,review} = sandbox.api;
+  "\nthis.api={model:createVisitModel(prompts,alternatives,patterns,partners),library:createCheckModel(checkLibrary),prompts,patterns,partners,clueWords,levels,review};",sandbox);
+const {model:m,library,prompts,patterns,partners,clueWords,levels,review} = sandbox.api;
 const day="2028-02-28";
 const record=(rows,results,date=day,retry="")=>m.record(rows,new Map(Object.entries(results)),date,retry);
 const words=rows=>rows.map(r=>r.word).join(" ");
 const all=m.add([],prompts.keys());
 assert.equal(all.length,3330);
-assert.equal(m.encode(m.restore(m.encode(all),day)),m.encode(all));
+assert.equal(m.encode(m.readProgress(m.encode(all),day).rows),m.encode(all));
 assert(m.encode(all).length<1024*1024);
 assert.equal(m.focus(all).length,0);
 const groups=new Set();
@@ -85,7 +85,7 @@ for(const [i,date] of [day,"2028-02-29","2028-03-03","2028-03-10","2028-03-24","
   series=record(series,{mat:"alone"},date);
   assert.equal(series[0].step,i+1);
   assert.equal(m.agenda(series,date).ready.length,0);
-  assert.equal(m.encode(m.restore(m.encode(series),date)),m.encode(series));
+  assert.equal(m.encode(m.readProgress(m.encode(series),date).rows),m.encode(series));
 }
 assert.equal(m.agenda(series,"2029-05-23").done.length,1);
 assert.throws(()=>record(series,{mat:"alone"},"2029-05-23"));
@@ -99,11 +99,46 @@ for(const mark of ["miss","help","skip"]){
 const ok=JSON.parse(m.encode(record(m.add([],["mat"]),{mat:"alone"})));
 for(const patch of [{word:"?"},{mark:"new"},{mark:"toString"},{step:0},{step:7},{step:1.5},
                     {date:"2028-03-05"},{date:"2027-02-29"},{date:""},{debug:true}]){
-  assert.throws(()=>m.restore(JSON.stringify({...ok,rows:[{...ok.rows[0],...patch}]}),day));
+  assert.throws(()=>m.readProgress(JSON.stringify({...ok,rows:[{...ok.rows[0],...patch}]}),day));
 }
 for(const value of ["{","null",JSON.stringify({...ok,format:"other"}),JSON.stringify({...ok,rows:[]}),
                     JSON.stringify({...ok,rows:ok.rows.concat(ok.rows)}),JSON.stringify({...ok,name:"sample"})]){
-  assert.throws(()=>m.restore(value,day));
+  assert.throws(()=>m.readProgress(value,day));
+}
+
+// Separate whole-word accuracy and the selected feature. Help, passes and
+// untried words never enter either independent denominator.
+assert.equal(library.words.size,1332);
+assert.equal(library.cards.length,222);
+const checks=new Map();
+for(const card of library.cards){
+  const [u,v,w]=card.a.map(item=>item.word);
+  checks.set(u,{mark:"whole",date:day});
+  checks.set(v,{mark:"part",date:day});
+  checks.set(w,{mark:"miss",date:day});
+  const a=library.report(card.a,checks);
+  assert.deepEqual([a.focus,a.whole,a.independent],[2,1,3]);
+  assert.equal(a.practice.join(),[v,w].join());
+  const [x,y,z]=card.b.map(item=>item.word);
+  checks.set(x,{mark:"skip",date:day});
+  checks.set(y,{mark:"help",date:day});
+  const b=library.report(card.b,checks);
+  assert.deepEqual([b.focus,b.whole,b.independent,b.skip,b.help],[0,0,0,1,1]);
+  assert.equal(b.practice.join(),y);
+  checks.set(z,{mark:"part",date:day});
+  for(const {word} of card.a.concat(card.b))assert.equal(patterns.get(word).title,card.pattern);
+}
+const bytes=m.encode(all,checks);
+assert(bytes.length<1024*1024);
+const result=m.readProgress(bytes,day,library);
+assert.equal(m.encode(result.rows,result.checks),bytes);
+assert.equal(m.readProgress(m.encode([],checks),day,library).rows.length,0);
+assert.equal(m.readProgress(m.encode(all),day,library).checks.size,0);
+const one=JSON.parse(m.encode([],new Map([["mat",{mark:"part",date:day}]])));
+for(const invalid of [{},{nope:one.checks.mat},{mat:{mark:"alone",date:day}},
+                       {mat:{mark:"part",date:"2028-03-01"}},{mat:{mark:"miss",date:"2027-02-29"}},
+                       {mat:{mark:"part",date:day,name:"learner"}},{mat:null},[]]){
+  assert.throws(()=>m.readProgress(JSON.stringify({...one,checks:invalid}),day,library));
 }
 
 // A partial visit and undo must preserve unmarked items and the caller's list.
@@ -117,6 +152,7 @@ const choice=items()[0].children[1];
 choice.value="miss";
 choice.onchange();
 assert(el("saveVisits").disabled);
+assert(el("openChecks").disabled);
 click("recordVisit");
 assert.equal(el("visitPractice").hidden,false);
 const card=el("visitPractice").children.at(-1);

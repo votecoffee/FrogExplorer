@@ -3,6 +3,7 @@ function createVisitModel(prompts,alternatives,patterns,partners){
  const waits=[1,3,7,14,30];
  const labels={alone:"Spelled alone",help:"Needed help",miss:"Missed",skip:"Skipped"};
  const format="echo-valley-spelling-visits-v1";
+ const combined="echo-valley-spelling-visits-v2";
 
  // Dates are local calendar days. Shift them in UTC to avoid daylight saving changes.
  function nextDate(row){
@@ -47,17 +48,32 @@ function createVisitModel(prompts,alternatives,patterns,partners){
   }
   return result;
  }
- function encode(rows){
-  return JSON.stringify({format,rows},null,2)+"\n";
+ function encode(rows,checks){
+  const book=checks?.size?{format:combined,rows,checks:Object.fromEntries(checks)}:{format,rows};
+  return JSON.stringify(book,null,2)+"\n";
  }
- function restore(text,day){
+ function validDate(date,day){
+  return typeof date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&date<=day&&date>="0001-01-01"&&
+   Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date;
+ }
+ function readProgress(text,day,library){
   const invalid=()=>{throw Error("Choose a valid Echo Valley guided visit file. Your current work is unchanged.")};
   let book;
   try{book=JSON.parse(text)}catch{invalid()}
-  if(book?.format!==format||Object.keys(book).length!==2||!Array.isArray(book.rows)||
-     !book.rows.length||book.rows.length>prompts.size)invalid();
+  const checks=new Map();
+  if(book?.format===combined){
+   if(!library||Object.keys(book).length!==3||!book.checks||typeof book.checks!=="object"||
+      Array.isArray(book.checks))invalid();
+   for(const [word,item] of Object.entries(book.checks)){
+    if(!library.words.has(word)||!item||Object.keys(item).length!==2||typeof item.mark!=="string"||
+       !Object.hasOwn(library.labels,item.mark)||!validDate(item.date,day))invalid();
+    checks.set(word,{mark:item.mark,date:item.date});
+   }
+   if(!checks.size)invalid();
+  }else if(book?.format!==format||Object.keys(book).length!==2)invalid();
+  if(!Array.isArray(book.rows)||(!book.rows.length&&!checks.size)||book.rows.length>prompts.size)invalid();
   const seen=new Set();
-  return book.rows.map(item=>{
+  const rows=book.rows.map(item=>{
    if(!item||typeof item!=="object"||Object.keys(item).length!==4)invalid();
    const {word,mark,date,step}=item;
    if(!prompts.has(word)||seen.has(word)||typeof mark!=="string"||typeof date!=="string"||
@@ -65,13 +81,12 @@ function createVisitModel(prompts,alternatives,patterns,partners){
    if(mark==="new"){
     if(date!==""||step!==0)invalid();
    }else{
-    if(!Object.hasOwn(labels,mark)||(mark==="alone")!==(step>0)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||
-       date>day||date<"0001-01-01"||!Number.isFinite(Date.parse(date))||
-       new Date(date).toISOString().slice(0,10)!==date)invalid();
+    if(!Object.hasOwn(labels,mark)||(mark==="alone")!==(step>0)||!validDate(date,day))invalid();
    }
    seen.add(word);
    return {word,mark,date,step};
   });
+  return {rows,checks};
  }
  function focus(rows){
   // Use only observed difficulties. A skipped or unseen word does not nominate a pattern.
@@ -105,12 +120,15 @@ function createVisitModel(prompts,alternatives,patterns,partners){
   }
   return priorities.slice(0,3);
  }
- return {add,agenda,selection,record,encode,restore,focus,nextDate,labels};
+ return {add,agenda,selection,record,encode,readProgress,focus,nextDate,labels};
 }
 
 // Everything stays in this tab until a helper explicitly saves a file.
 const visits=(()=>{
  const model=createVisitModel(prompts,alternatives,patterns,partners);
+ const library=createCheckModel(checkLibrary);
+ let checks=new Map();
+ const hasProgress=()=>rows.length>0||checks.size>0;
  const marks=new Map();
  let rows=[],previous=null,summary=[],retry="",day="",busy=false;
  function today(){
@@ -144,7 +162,10 @@ const visits=(()=>{
   const editing=marks.size>0;
   el("recordVisit").disabled=el("clearVisit").disabled=!editing||busy;
   el("visitMarked").textContent=editing?marks.size+" marked · Finish or clear before saving.":"";
-  el("saveVisits").disabled=el("printVisits").disabled=!rows.length||editing||busy;
+  el("saveVisits").disabled=!hasProgress()||editing||busy;
+  el("printVisits").disabled=!rows.length||editing||busy;
+  el("openChecks").disabled=editing||busy;
+  el("openChecks").textContent=checks.size?"Pattern checks · "+checks.size+" marked":"Pattern checks";
   el("loadVisits").disabled=editing||busy;
   el("visitList").disabled=editing||!review.size||busy;
   el("visitRound").disabled=editing||busy||reviewing;
@@ -263,6 +284,7 @@ const visits=(()=>{
    card.append(node("p",pattern.write));
    const target=miss[0]||help[0];
    card.append(button("Retry "+target,"",()=>begin(target)));
+   card.append(button("Check this pattern","",()=>panel.open(pattern)));
    box.append(card);
   }
  }
@@ -294,7 +316,7 @@ const visits=(()=>{
   el("visitTitle").textContent="Guided visits · "+display(day);
   el("visitStats").textContent=rows.length?
    ready.length+" ready · "+waiting.length+" scheduled · "+done.length+" finished"+soon:
-   "Choose words below or open a saved progress file.";
+   checks.size?"Open Pattern checks for saved results or add words below.":"Choose words, try a pattern check or open a saved progress file.";
   el("visitList").textContent="Copy review list · "+review.size;
   el("visitRound").textContent="Copy current round · "+sheet.length;
   el("visitSetup").open=!rows.length;
@@ -324,10 +346,14 @@ const visits=(()=>{
   renderVisits();focusTitle();
  };
  el("printVisits").onclick=()=>window.print();
- el("saveVisits").onclick=()=>{
-  download("Echo-Valley-visits.json",model.encode(rows),"application/json");
+ function save(){
+  download("Echo-Valley-visits.json",model.encode(rows,checks),"application/json");
   message("Keep the latest progress file for your next visit.");
- };
+ }
+ const panel=createCheckPanel(library,{
+  listed:()=>new Set(rows.map(r=>r.word)),results:()=>checks,back:renderVisits,hasProgress,display,today,append,save
+ });
+ el("saveVisits").onclick=save;
  el("loadVisits").onclick=()=>el("visitFile").click();
  el("visitFile").onchange=async event=>{
   const file=event.target.files[0];
@@ -337,11 +363,11 @@ const visits=(()=>{
   el("visits").inert=true;
   try{
    if(file.size>1024*1024)throw Error("Choose an Echo Valley progress file under 1 MB.");
-   const incoming=model.restore(await file.text(),today());
-   if(rows.length&&!confirm("Replace the current guided visits with the saved progress?"))return;
-   rows=incoming;
+   const incoming=model.readProgress(await file.text(),today(),library);
+   if(hasProgress()&&!confirm("Replace the current guided visits and pattern checks with the saved progress?"))return;
+   rows=incoming.rows;checks=incoming.checks;panel.reset();
    begin();
-   message("Opened progress for "+rows.length+" spellings.");
+   message("Opened progress for "+rows.length+" visit words and "+checks.size+" pattern check results.");
   }catch(error){
    message(error.message||"Could not open that file.");
   }finally{
@@ -362,7 +388,8 @@ const visits=(()=>{
   el("openVisits").focus();
  };
  return {reset(){
-  if(rows.length&&!confirm("Clear this learner’s guided visits too? Save progress first if you want to keep it."))return false;
+  if(hasProgress()&&!confirm("Clear this learner’s guided visits and pattern checks too? Save progress first if you want to keep them."))return false;
+  checks.clear();panel.reset();
   rows=[];marks.clear();retry="";previous=null;summary=[];
   el("visitStarter").value="";message("");renderVisits();return true;
  }};

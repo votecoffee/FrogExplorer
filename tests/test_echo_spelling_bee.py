@@ -416,6 +416,41 @@ class SpellingBeeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Wrong pattern"):
             bee.validate(sample)
 
+    def test_pattern_checks_cover_the_library_in_print_order(self):
+        records = bee.read_json(bee.CHECKS)
+        cards = bee.check_cards(self.bank, records)
+        self.assertEqual(len(cards), 222)
+        self.assertEqual(len({w for *_, forms in cards for form in forms for w, _, _ in form}), 1332)
+        for card, original in zip(cards, bee.pattern_cards(self.bank)):
+            self.assertEqual(card[1:4], original[:3])
+            for items, source in zip(card[-1], (dict(card[2]["items"]), self.bank["review_sentences"])):
+                self.assertEqual(len(items), 3)
+                for word, marked, clue in items:
+                    self.assertEqual(clue, source[word])
+                    self.assertIn("[", marked)
+        self.assertEqual(records[35]["a"][0], "m[a]k[e]")
+        self.assertIn("teacher[s']", records[121]["a"])
+        self.assertIn("pilot['s]", records[122]["b"])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "checks.txt"
+            bee.build_checks(self.bank, path)
+            text = path.read_text(encoding="utf-8")
+            self.assertEqual(text.count(" [  ]  "), 1332)
+            for key, _, _, group, focus, _ in cards:
+                self.assertIn(key + "    " + group["title"], text)
+                self.assertIn(focus, text)
+
+    def test_pattern_checks_reject_bad_keys_and_spans(self):
+        records = bee.read_json(bee.CHECKS)
+        for field, value in [("a", ["[a]m"]), ("a", ["am", "[a]n", "i[t]"]),
+                             ("a", ["[a[m]", "a[n]", "i[t]"]), ("a", ["m[a]t", "a[n]", "i[t]"]),
+                             ("a", records[0]["b"]), ("focus", " "), ("skill", "other")]:
+            bad = [dict(records[0], **{field: value}), *records[1:]]
+            with self.assertRaises(ValueError):
+                bee.check_cards(self.bank, bad)
+        with self.assertRaises(ValueError):
+            bee.check_cards(self.bank, records[:-1])
+
     @unittest.skipUnless(shutil.which("node"), "Node.js required for offline scheduling checks")
     def test_guided_visits(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -439,6 +474,9 @@ class SpellingBeeTests(unittest.TestCase):
             self.assertEqual(len(quick), 12)
             self.assertEqual(library | set(quick), set(contexts))
             self.assertIn(bee.VISITS.read_text(encoding="utf-8"), html)
+            self.assertIn(bee.CHECK_PANEL.read_text(encoding="utf-8"), html)
+            checks = json.JSONDecoder().raw_decode(html.split("const checkLibrary=", 1)[1])[0]
+            self.assertEqual(checks, bee.read_json(bee.CHECKS))
             self.assertNotIn("/*GUIDED_VISITS*/", html)
             for term in ("fetch(", "localStorage", "<script src", "/*BANK*/null", "/*REVIEW*/null", "/*QUICK*/null"):
                 self.assertNotIn(term, html)

@@ -738,6 +738,9 @@ Save the remaining spellings as text and print a plan with teaching notes.
 [Guided visits](docs/echo-valley/spelling-bee.md#guided-visits) lets a helper
 record one to eight attempts, choose related practice and save a private
 schedule for next time. The caller and game keep separate records.
+[Pattern checks](docs/echo-valley/spelling-bee.md#pattern-checks) offer two
+short sets per pattern. Helpers can distinguish a correct spelling of the
+target letters from a correct whole word, then choose what to practice next.
 For a shorter round, select **Choose a pattern · four words**.
 Each of the 222 patterns offers at least three rounds of four distinct words.
 Use **Next four words** to continue on the same pattern.

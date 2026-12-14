@@ -78,7 +78,23 @@ button:disabled{opacity:.6;cursor:default}
 @media print{body{background:white;font-size:11pt;color:#000}main{padding:0}header,.controls,.actions,.note,details,.intro{display:none}h1{font-size:18pt}.row{padding:8px}.sheet{overflow:visible;border:none}li{grid-template-columns:28px 29% 1fr;gap:10px;padding:9px 2px}strong{font-size:12pt}mark{font-weight:bold}li:before{color:black}}
 .heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .modes{display:flex;gap:8px;flex-wrap:wrap}
-#visits h2,#visits h3{margin:0}
+#visits h2,#visits h3,#checkPanel h2,#checkPanel h3{margin:0}
+#checkPanel .sheet{margin:16px 0}
+#checkPanel .row{flex-wrap:wrap}
+#checkPanel h2{font-size:1.3rem}
+#checkPanel h3{font-size:1.05rem}
+#checkPanel .actions{gap:10px}
+#checkPanel .controls{display:grid;grid-template-columns:1fr 1.3fr 100px;margin:12px 0}
+#checkPanel .visitItem{grid-template-columns:minmax(0,1fr) 195px}
+#checkPanel mark{border-bottom:2px solid #8b5902;border-radius:0}
+#checkPanel strong{font-size:1.24rem}
+#checkTitle{color:white;background:#164d3a;padding:16px 22px}
+#checkTitle p{color:white}
+#checkMessage{color:#744606;font-weight:650}
+#checkHistory{font-size:.94rem}
+#checkJump{width:auto;max-width:100%;margin:0}
+#checkPanel .saved{color:#175841;font-weight:600;font-size:.91rem}
+#checkHelp{background:#eef6ee}
 #visits h2{font-size:1.3rem}
 #visits h3{font-size:1.04rem}
 #visits .sheet{margin:16px 0}
@@ -88,6 +104,8 @@ button:disabled{opacity:.6;cursor:default}
 #visitInfo{background:#164d3a;color:white}
 #visitInfo p{color:inherit}
 #visitSetup summary{margin:0;color:#164d3a;font-size:1rem}
+#visitPractice article>button{margin:6px 10px 0 0}
+#addCheckWords{overflow-wrap:anywhere;max-width:100%}
 .visitCard{break-inside:avoid;border-top:1px solid #d8e4db;overflow-wrap:anywhere}
 .visitCard p:last-child{margin-bottom:0}
 .visitItem{display:grid;grid-template-columns:minmax(0,1fr) 185px;align-items:center;gap:18px}
@@ -103,8 +121,17 @@ button:disabled{opacity:.6;cursor:default}
  #visitSetup,.visitCard,#visitInfo,#visitAgenda,#visitFinish{padding:13px}
  .visitItem{grid-template-columns:minmax(0,1fr);gap:8px}
  .modes button{padding:9px}
+ #checkPanel .controls,#checkPanel .visitItem{grid-template-columns:minmax(0,1fr)}
+ #checkTitle{padding:13px}
 }
 @media print{
+ #checkPanel .controls,#checkPanel button,#checkMessage,#checkPanel select{display:none}
+ #checkPanel .visitItem{grid-template-columns:1fr 105px}
+ #checkPanel h2,#checkPanel h3{font-size:13pt}
+ #checkPanel .visitCard,#checkTitle{padding:6px 0;background:white;color:black}
+ #checkPanel .row{padding:6px 0}
+ #checkPanel p{font-size:10pt;margin:3px 0;color:black}
+ #checkPanel strong{font-size:13pt}
  .modes,#visitSetup,#visitFinish,#visitMessage,.visitItem select,#visits button{display:none}
  #visitInfo,.visitCard,#visitAgenda{background:white;color:black;padding:5px 0}
  #visits p{font-size:10pt;margin:4px 0}
@@ -157,6 +184,7 @@ Echo Valley</div><span id="stats"></span></div></header>
 <section id="visits" hidden>
 <div class="actions">
 <button id="leaveVisits">Back to caller</button>
+<button id="openChecks">Pattern checks</button>
 <button id="loadVisits">Open progress</button><input type="file" id="visitFile" accept=".json,application/json" hidden>
 <button id="saveVisits">Save progress</button><button id="printVisits">Print visit</button>
 </div>
@@ -169,7 +197,7 @@ Echo Valley</div><span id="stats"></span></div></header>
 <div class="actions"><button id="visitList">Copy review list</button><button id="visitRound">Copy current round</button></div>
 <label>Starter from any level<select id="visitStarter"></select></label>
 <div class="actions"><button id="visitAdd">Add starter</button></div>
-<p class="note">Choose Save progress before closing this tab. The file contains spellings, the latest result and date, and review steps. Keep it private. Open it here next time. Guided visits leave the caller’s list and game save unchanged.</p>
+<p class="note">Choose Save progress before closing this tab. The file contains spellings, the latest results and dates for visits and pattern checks, and review steps. Keep it private. Open it here next time. Guided visits leave the caller’s list and game save unchanged.</p>
 </details>
 </div>
 <div class="sheet" id="visitToday">
@@ -183,6 +211,36 @@ Echo Valley</div><span id="stats"></span></div></header>
 <div id="visitSchedule" class="sheet" hidden>
 <div class="row"><h2>Review dates</h2></div>
 <div id="visitAgenda"></div>
+</div>
+</section>
+<section id="checkPanel" hidden>
+<div class="actions"><button id="closeChecks">Back to visits</button><button id="saveChecks">Save progress</button><button id="printCheck">Print check</button></div>
+<div class="controls">
+<label>Level<select id="checkLevel"></select></label>
+<label>Pattern<select id="checkPattern"></select></label>
+<label>Check<select id="checkForm"><option value="a">A</option><option value="b">B</option></select></label>
+</div>
+<p id="checkMessage" role="status"></p>
+<div class="sheet">
+<div id="checkTitle" tabindex="-1"><h2 id="checkName"></h2><p id="checkSkill"></p></div>
+<div class="visitCard" id="checkHelp">
+<p id="checkFocus"></p>
+<p>Keep the key facing you. Say the word, read the sentence and repeat the word. Try one to three words. Use B another day.</p>
+<p><b>Whole word</b> means correct without help. Choose <b>Focus only</b> if the learner met the goal above and wrote all marked letters in place but made another error. Choose <b>Revisit focus</b> for an error in the focus. Record help and skips separately. Leave untried words blank.</p>
+</div>
+<div id="checkWords"></div>
+<div class="visitCard">
+<div class="actions"><button class="primary" id="recordCheck">Record check</button><button id="clearCheck">Clear marks</button></div>
+<h3>After spelling</h3><p id="checkWriting"></p>
+</div>
+</div>
+<div class="sheet">
+<div class="row"><h3>Latest results</h3><select id="checkJump" aria-label="Find a recorded check"></select></div>
+<div class="visitCard">
+<div id="checkHistory"></div><p id="checkNext"></p>
+<div class="actions"><button id="addCheckWords">Copy to visits</button></div>
+<p class="note">Practice words can be familiar. These checks leave placement and review dates alone. Copying adds new words without changing earlier visits. Save progress before closing.</p>
+</div>
 </div>
 </section>
 <section id="sentencePage" hidden>
@@ -251,6 +309,7 @@ Echo Valley</div><span id="stats"></span></div></header>
 const levels=/*BANK*/null;
 const alternatives=/*REVIEW*/null;
 const quickOnly=/*QUICK*/null;
+const checkLibrary=/*CHECKS*/null;
 const el=id=>document.getElementById(id);
 const level=el("level"),skill=el("skill"),words=el("words");
 const patternSelect=el("pattern");

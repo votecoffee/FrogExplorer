@@ -221,13 +221,35 @@ Keep this page facing the helper. Say the word, read the sentence and repeat the
 | Chose to pass | Skipped | Move the word to the back for another try. A skip adds no evidence of a pattern difficulty. |
 | Stopped before this word | Leave it at Not tried | Keep its position and any due date. |
 
-Choose **Finish visit** after one to eight attempts. **Undo this visit** restores the previous schedule and reopens those marks until you move on. Choose **Save progress** before closing the tab. Keep the latest JSON file private and use **Open progress** on the next visit. Opening a file replaces the current guided record after confirmation. The file keeps only the ordered spellings, last result, date and review step. It contains no learner name. **Save word list** is a separate plain text export of the original caller list.
+Choose **Finish visit** after one to eight attempts. **Undo this visit** restores the previous schedule and reopens those marks until you move on. Choose **Save progress** before closing the tab. Keep the latest JSON file private and use **Open progress** on the next visit. Opening a file replaces the current guided record after confirmation. The file holds ordered spellings, latest results and dates for visits and pattern checks, plus the visit review steps. It contains no learner name. **Save word list** is a separate plain text export of the original caller list.
 
 **Try a short teaching sequence.** If a learner misses *mat*, needs help on *sat* and spells *bit* alone, the helper gets a short **a** activity and a date to check *bit*. Say two of the example words. Have a beginning writer tap the sounds and choose the middle letter. Then cover the examples and choose **Retry mat**. Record any help again. For an older learner, choose a word such as *discreet*. Discuss why it fits its sentence. Ask for a new sentence before trying the original word again.
 
 The caller offers up to three patterns, ordered by how many words were missed, then by how many needed help. It uses the latest result for each word. **More examples** works through the available words in groups of up to four. **First examples** returns to the beginning. A new visit starts the examples over. When a long list leaves no suitable examples, use the writing idea. Skill numbers link to the printed S cards and lesson codes link to the curriculum.
 
 Due words come first, earliest date first. A successful independent spelling starts waits of 1, 3, 7, 14 and 30 days in turn. The first sentence is A, then B, A, B, A and B. For example, a Monday success is due Tuesday. If the learner returns Thursday instead and succeeds, the next check is Sunday. A miss, hint or skip restarts that word at A. A completed word stays in the finished list. These visits guide practice only. Use separate, unseen assessment items for placement.
+
+### Pattern checks
+
+Choose **Guided visits → Pattern checks** or **Check this pattern** beside a practice suggestion. Each of the 222 patterns has two sets of three words drawn from the library. The six words differ and each appears on just one of these checks. The P number matches the printed practice card. The S number identifies the skill. The F codes lead to the linked lessons.
+
+**Give the check.** Keep the highlighted key facing the helper. Say each word, read its sentence and repeat the word. Try one to three words on A. A beginning writer can work on one letter with help. An older learner can start with a particular problem such as plural ownership or a suffix. Use B another day. Explain unfamiliar vocabulary and note any spelling help. Respect the learner’s pronunciation. These are practice snapshots with potentially familiar words. The forms can differ in difficulty. Use independent material for placement.
+
+| Mark | Decision | Example for P009, initial sh |
+| --- | --- | --- |
+| W · Whole word | Correct independently | The learner wrote *shop*. |
+| F · Focus only | All marked letters are correctly placed and the pattern rule is satisfied, with a different error elsewhere | The learner wrote *shob*. Keep the sh credit and revisit the final sound. |
+| R · Revisit focus | An independent response missed the target feature | The learner wrote *sop*. Model sh after the check. |
+| H · Needed help | Someone provided a letter, model or shared writing | A helper supplied h. |
+| S · Skipped | The learner passed | Return to the word later. |
+
+Leave untried words blank. If you cannot tell what a response shows, ask the learner to read it back and leave the mark blank if still unclear. Use **Record check** to save the marked rows in this tab. **Clear marks** cancels pending edits. **Remove result** followed by **Record check** clears a previous entry.
+
+**Read the results.** Both counts use only W, F and R attempts. The focus count includes W and F. The whole word count includes W alone. For example, one of each gives 2/3 for the focus and 1/3 for the whole word. Skips and help have their own counts. Latest results can combine dates after a partial return. Check the date beside each spelling before comparing the two forms.
+
+**Decide what to practice.** If the learner wrote *mak* for *make*, P036 requires both a and final e. If the learner wrote *teachers* for *teachers’*, P122 requires the apostrophe after plural s. For *discreet* on P222, check the ending and discuss how the intended meaning differs from *discrete*. Invite an original sentence after spelling. **Copy to visits** adds new F, R and H words from the displayed form. Existing words keep their dates. This action gives no score or credit in the game.
+
+**Save progress** works even with checks alone. Open the latest file through **Guided visits**. Choose **Pattern checks** to return to the last recorded form. Use **Recorded checks** to find an earlier one. A helper can also print the current form. In the text keys, square brackets mark the target letters.
 
 ### Print and run a round
 
@@ -244,6 +266,8 @@ The text export for single patterns uses **P001–P222**. Each card includes thr
 Check **Review** beside a word and open **Review words** below the list. A **Keep covered** note flags any sentence that includes another spelling on the pending review list, even beyond the first eight items. Read that sentence aloud with the sheet facing you. The note follows the selected sentence on screen. The printed review plan identifies A, B or both. Before removing words, choose **Review plan** and **Print review plan**. The caller gets every selected word and sentence with boxes to record dates through the last follow-up. **Back to words** preserves the current answers. The paper plan is independent of the player save. Mark **Spelled alone** for each unaided response and choose **Finish review** to remove those words. **Back without saving** cancels the review attempt. Reloading or choosing **New learner** clears the caller’s history and list.
 
 ## Development and review
+
+**Pattern check handoff.** The [keys](spelling-checks.json) follow the order of the printed P cards. Bind each entry by skill ID and pattern title. Strip brackets for word lookup and preserve all highlighted spans, including separated letters and apostrophes. Render A with the library sentence and B with the second review sentence. A helper judges the whole response in context. A substring hit alone cannot establish whether the word ends correctly or an apostrophe is in the right place. The [check panel](spelling-checks.js) keeps the latest mark and date per word. Export the original v1 format for visits alone and v2 when checks are present. Accept both in this caller and validate the entire file before replacing either record. Keep progress outside the player journal, mastery and placement calculations.
 
 Each level’s `starter` includes a title, eight distinct library targets in teaching order and an `after` prompt. The validator checks level membership and the two-to-three-skill mix. The offline export includes only the 12 extra quick sentences needed to complete the review set. Keep those words available as starting points while drawing related examples from the library.
 
@@ -274,6 +298,7 @@ For **Try related words**, keep current review answers, their comparison partner
 
 ```powershell
 python -B -X utf8 scripts/echo_spelling_bee.py --html "$env:TEMP\Echo-Valley-Spelling-Bee.html"
+python -B -X utf8 scripts/echo_spelling_bee.py --checks "$env:TEMP\Echo-Valley-Pattern-Checks.txt"
 python -B -X utf8 scripts/echo_spelling_bee.py --html "$env:TEMP\Echo-Valley-Sentences.html" --start-sentences --visits "$env:TEMP\Echo-Valley-Visits.txt" --patterns "$env:TEMP\Echo-Valley-Patterns.txt" --cards "$env:TEMP\Echo-Valley-Comparisons.txt" --sentences "$env:TEMP\Echo-Valley-Sentence-Cards.txt"
 python -B -X utf8 -m unittest discover -s tests -p test_echo_spelling_bee.py
 ```

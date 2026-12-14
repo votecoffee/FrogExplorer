@@ -15,6 +15,8 @@ else:
 BANK = GAME_DATA / "spelling_bee.json"
 TEMPLATE = DOC / "spelling-bee.html"
 VISITS = DOC / "spelling-visits.js"
+CHECKS = DOC / "spelling-checks.json"
+CHECK_PANEL = DOC / "spelling-checks.js"
 ROUND_SIZE = 8
 SKILL_ROUNDS = 3
 PATTERN_WORDS = 12  # Three rounds of four, or six draws of two per side.
@@ -512,10 +514,69 @@ def build_sentences(bank, destination):
     destination.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
 
 
+def check_cards(bank, records):
+    """Bind each pair of helper checks to the matching P card in printed order."""
+    groups = [(level, skill, group) for level in bank["levels"]
+              for skill in level["skills"] for group in skill["patterns"]]
+    require(isinstance(records, list) and len(records) == len(groups), "Need two checks per pattern")
+    seen = set()
+    cards = []
+    for i, ((level, skill, group), row) in enumerate(zip(groups, records), 1):
+        key = f"P{i:03d}"
+        require(isinstance(row, dict) and set(row) == {"skill", "pattern", "focus", "a", "b"}
+                and row["skill"] == skill["id"] and row["pattern"] == group["title"],
+                "Wrong check for " + key)
+        require(isinstance(row["focus"], str) and row["focus"].strip()
+                and not any(root in row["focus"].lower() for root in families.RESERVED),
+                "Missing or reserved focus in " + key)
+        primary = dict(skill["items"])
+        forms = []
+        for form, clues in (("a", primary), ("b", bank["review_sentences"])):
+            require(isinstance(row[form], list) and len(row[form]) == 3, "Need three words in " + key)
+            items = []
+            for marked in row[form]:
+                require(isinstance(marked, str) and "[" in marked
+                        and re.fullmatch(r"(?:[a-z']|\[[a-z']+\])+", marked), "Invalid focus marks in " + key)
+                word = marked.replace("[", "").replace("]", "")
+                require(word in group["words"] and word in primary and word not in seen,
+                        "Repeated or misplaced check word in " + key)
+                seen.add(word)
+                items.append((word, marked, clues[word]))
+            forms.append(items)
+        answers = {w for form in forms for w, _, _ in form}
+        require(all(not visible_words(clue) & answers for form in forms for _, _, clue in form),
+                "Check answer in sentence for " + key)
+        cards.append((key, level, skill, group, row["focus"], forms))
+    return cards
+
+
+def build_checks(bank, destination):
+    validate(bank)
+    require(destination.suffix.lower() == ".txt", "Choose a text file for pattern checks")
+    lines = ["ECHO VALLEY   /   SPELLING BEE   /   PATTERN CHECKS", "",
+             "Keep the key facing the helper. Say the word, read its sentence and say the word again.",
+             "Try one to three words in A. Use B on a later visit. Brackets show the focus letters.",
+             "W  Whole word unaided     F  Only the focus confirmed unaided     R  Revisit the focus",
+             "H  Help given             S  Skipped                           Leave untried words blank.",
+             "Practice words may be familiar. Keep these marks separate from placement."]
+    for key, level, skill, group, focus, forms in check_cards(bank, read_json(CHECKS)):
+        lines += ["", "=" * 78, key + "    " + group["title"], level["title"] + "   /   " + skill["title"],
+                  "Lessons    " + ", ".join(skill["lessons"]), focus]
+        for name, items in zip("AB", forms):
+            lines += ["", name + "    Date ______________"]
+            lines += [f" [  ]  {marked:25}  {clue.replace('{word}', word)}" for word, marked, clue in items]
+        lines += ["", "After spelling    " + group["write"], "Notes    " + "_" * 68]
+    destination.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+
+
 def build_html(bank, destination, *, start_sentences=False):
     validate(bank)
     html = TEMPLATE.read_text(encoding="utf-8")
-    visits = VISITS.read_text(encoding="utf-8")
+    checks = read_json(CHECKS)
+    check_cards(bank, checks)
+    visits = CHECK_PANEL.read_text(encoding="utf-8") + "\n" + VISITS.read_text(encoding="utf-8")
+    require(html.count("/*CHECKS*/null") == 1, "Need a pattern check library")
+    html = html.replace("/*CHECKS*/null", json.dumps(checks, ensure_ascii=False).replace("<", "\\u003c"))
     require(html.count("/*GUIDED_VISITS*/") == 1 and "</script" not in visits.lower(),
             "Need one guided visits script")
     html = html.replace("/*GUIDED_VISITS*/", visits)
@@ -539,15 +600,16 @@ if __name__ == "__main__":
     parser.add_argument("--html", type=Path, help="Build a standalone caller's sheet")
     parser.add_argument("--start-sentences", action="store_true", help="Open the HTML in sentence practice")
     parser.add_argument("--patterns", type=Path, help="Build three printable rounds per pattern (.txt)")
+    parser.add_argument("--checks", type=Path, help="Build paired spelling pattern checks (.txt)")
     parser.add_argument("--visits", type=Path, help="Build eight-word skill and mixed visits (.txt)")
     parser.add_argument("--cards", type=Path, help="Build six printable rounds per comparison (.txt)")
     parser.add_argument("--sentences", type=Path, help="Build paired sentence practice cards (.txt)")
     args = parser.parse_args()
     if args.start_sentences and not args.html:
         parser.error("--start-sentences requires --html")
-    outputs = [p.resolve() for p in (args.cards, args.sentences, args.patterns, args.visits) if p]
+    outputs = [p.resolve() for p in (args.cards, args.sentences, args.patterns, args.visits, args.checks) if p]
     if len(set(outputs)) != len(outputs):
-        parser.error("Choose different files for visits, patterns, comparisons and sentences")
+        parser.error("Choose different files for visits, patterns, checks, comparisons and sentences")
     bank = read_json(BANK)
     report = validate(bank)
     print({k: (len(v) if isinstance(v, dict) else v) for k, v in report.items()})
@@ -555,6 +617,8 @@ if __name__ == "__main__":
         build_html(bank, args.html, start_sentences=args.start_sentences)
     if args.patterns:
         build_patterns(bank, args.patterns)
+    if args.checks:
+        build_checks(bank, args.checks)
     if args.visits:
         build_visits(bank, args.visits)
     if args.cards:
