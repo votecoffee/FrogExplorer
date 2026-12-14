@@ -4219,6 +4219,100 @@
         }
       ]
     },
+    "Round-leaved sundew": {
+      "scientific_name": "Drosera rotundifolia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "round-leaved-sundew-rosette.jpg",
+          "credit": "Geoff Gallice",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Flickr_-_ggallice_-_Sundew%2C_Drosera_rotundifolia%2C_among_sphagnum_moss.jpg",
+          "detail": "rosette",
+          "text": "Round traps radiate from the center of each low rosette on narrow stalks."
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A native plant of open, wet, often acidic peat, especially sphagnum mats in bogs and similar wetlands. Moss Lake Preserve in Western New York is one place to see it. In Woodland, look among the low moss cushions beside the Sphagnum Bog pool."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for flat, nearly circular leaf blades on slender, hairy stalks. The round blades carry reddish glandular hairs with sticky droplets, with the longest hairs around the rim. In summer, a short stalk rises above the rosette with tiny five-petaled white flowers."
+        },
+        {
+          "type": "photo",
+          "file": "round-leaved-sundew-habitat.jpg",
+          "credit": "Tgsflash",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Drosera_rotundifolia_mit_sphagnum-sgm.jpg",
+          "detail": "habitat",
+          "text": "A rosette spreads close to the surface among wet moss shoots."
+        },
+        {
+          "type": "photo",
+          "file": "round-leaved-sundew-droplets.jpg",
+          "credit": "Bernard Dupont",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Round-leaved_Sundew_%28Drosera_rotundifolia%29_close-up_%289410374944%29.jpg",
+          "detail": "leaf glands",
+          "text": "Red glandular hairs hold droplets of sticky mucilage. Hairs near the leaf margin reach out farthest."
+        },
+        {
+          "type": "text",
+          "title": "How it feeds",
+          "text": "Small insects can stick to the droplets. Nearby hairs can slowly bend toward the prey. The plant digests it and absorbs nutrients that are scarce in the wet, acidic peat."
+        },
+        {
+          "type": "photo",
+          "file": "round-leaved-sundew-flower.jpg",
+          "credit": "T. Kebert",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Drosera_rotundifolia_TK_2023-07-08_10.jpg",
+          "detail": "flower",
+          "text": "Five small white petals surround the stamens and styles. Buds on the same stalk open in succession."
+        },
+        {
+          "type": "photo",
+          "file": "round-leaved-sundew-capsule.jpg",
+          "credit": "Stefan.lefnaer",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Drosera_rotundifolia_sl13.jpg",
+          "detail": "fruit",
+          "text": "The small elongated capsule develops inside the persistent sepals."
+        },
+        {
+          "type": "photo",
+          "file": "round-leaved-sundew-seed.jpg",
+          "credit": "Balázs Baranyai",
+          "license": "CC BY 4.0",
+          "url": "https://www.mires-and-peat.net/article/128839.pdf#page=8",
+          "detail": "seeds",
+          "text": "Magnified view of a narrow, dark sundew seed caught among sphagnum leaves."
+        },
+        {
+          "type": "text",
+          "title": "Fruit and seeds",
+          "text": "After flowering, capsules dry and split to release tiny, narrow seeds. The game shows leafy, flowering, and fruiting plants together."
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America species account",
+          "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=200009769"
+        },
+        {
+          "type": "link",
+          "title": "Moss Lake Preserve · The Nature Conservancy",
+          "url": "https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/central-moss-lake/"
+        },
+        {
+          "type": "link",
+          "title": "Round-leaved sundew ecology · USDA Forest Service",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/drorot"
+        }
+      ]
+    },
     "Scouring rush": {
       "scientific_name": "Equisetum hyemale",
       "content": [

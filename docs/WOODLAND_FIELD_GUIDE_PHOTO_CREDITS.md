@@ -6,6 +6,12 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 
 | Species and bundled photo | Photographer and source | License |
 | --- | --- | --- |
+| Round-leaved sundew<br>`round-leaved-sundew-rosette.jpg` | Geoff Gallice · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flickr_-_ggallice_-_Sundew%2C_Drosera_rotundifolia%2C_among_sphagnum_moss.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| Round-leaved sundew<br>`round-leaved-sundew-habitat.jpg` | Tgsflash · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Drosera_rotundifolia_mit_sphagnum-sgm.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Round-leaved sundew<br>`round-leaved-sundew-droplets.jpg` | Bernard Dupont · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Round-leaved_Sundew_%28Drosera_rotundifolia%29_close-up_%289410374944%29.jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| Round-leaved sundew<br>`round-leaved-sundew-flower.jpg` | T. Kebert · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Drosera_rotundifolia_TK_2023-07-08_10.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Round-leaved sundew<br>`round-leaved-sundew-capsule.jpg` | Stefan.lefnaer · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Drosera_rotundifolia_sl13.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Round-leaved sundew<br>`round-leaved-sundew-seed.jpg` | Balázs Baranyai · [Mires and Peat, Fig. 4 left](https://www.mires-and-peat.net/article/128839.pdf#page=8) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Northern waterthrush<br>`northern-waterthrush-profile.jpg` | Mikeschafer.wildlife · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Northern_Waterthrush_at_the_Pool_in_Central_Park%2C_New_York_City.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Northern waterthrush<br>`northern-waterthrush-throat.jpg` | Bill Bouton · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Northern_Waterthrush%2C_Parkesia_noveboracensis.jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
 | Northern waterthrush<br>`northern-waterthrush-pool.jpg` | Ron Knight · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Northern_Waterthrush_%28Parkesia_noveboracensis%29_%288079399813%29.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |

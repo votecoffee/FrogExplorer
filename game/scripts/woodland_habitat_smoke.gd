@@ -1628,6 +1628,50 @@ func _cedar_waterthrush(map: WoodlandWorld) -> void:
  flock.song_serial = -1
  flock._process(0.0)
 
+func _bog_sundews(map: WoodlandWorld) -> void:
+ const Bog = WoodlandWorld.WoodlandWetlands.Bog
+ const Sundew = Bog.Sundew
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var habitat := expansion.get_node(^"WoodlandWetlands/SphagnumBog")
+ var cushions := habitat.get_node_or_null(^"SphagnumTufts_Sundew") as MultiMeshInstance3D
+ var groups := 0
+ var count := 0
+ var form_ok := true
+ for variant in 4:
+  var label := Sundew.SPECIES if variant==0 else StringName("%s_%d"%[Sundew.SPECIES,variant+1])
+  var stand := habitat.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if not stand:
+   continue
+  groups += 1
+  count += stand.multimesh.instance_count
+  var mesh: Mesh = stand.multimesh.mesh
+  var size := mesh.get_aabb().size
+  var dew := mesh.surface_get_material(1) as StandardMaterial3D
+  var foliage: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+  var has_petals := false
+  for color in foliage:
+   has_petals = has_petals or (color.r>.88 and color.g>.86 and color.b>.75)
+  form_ok = form_ok and dew!=null and dew.roughness<.20 and size.x<.11
+  form_ok = form_ok and has_petals==(variant==Sundew.BLOOM)
+  form_ok = form_ok and (size.y<.068 if variant<Sundew.BLOOM else size.y>.086 and size.y<.16)
+ _check(form_ok and groups==4 and count>=35 and cushions!=null and cushions.multimesh.instance_count==count,
+  "Sphagnum Bog has low sundew rosettes with sticky drops and distinct flowering and fruiting stalks (%d plants)" % count)
+
+ var specimens: Array = map.field_guide.fixed_by_species.get("Round-leaved sundew",[])
+ var rooted := specimens.size()==count and count>0
+ var close_to_approach := false
+ var seen := {"Purple pitcher plant":true}
+ for specimen: Dictionary in specimens:
+  var at: Vector3 = specimen.base
+  var point := Vector2(at.x,at.z)
+  var support: Transform3D = expansion.terrain_pose(point)
+  rooted = rooted and map.wildlife_habitats.region_at(point)==&"sphagnum_bog" and Bog.mat_cover(point)>.75
+  rooted = rooted and not is_finite(map.water_level_at(at.x,at.z))
+  rooted = rooted and absf(at.y-support.origin.y)<.004 and at.y<.10
+  rooted = rooted and map.field_guide.nearest(at+Vector3.UP*.029,map.global_position,.07,seen)=="Round-leaved sundew"
+  close_to_approach = close_to_approach or point.distance_to(Vector2(18.10,-37.62))<2.0
+ _check(rooted and close_to_approach,"Round-leaved sundews are rooted in damp moss inside the bog and discoverable near its signed approach")
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -1643,6 +1687,7 @@ func _run() -> void:
  _fen_flowers(game.woodland)
  _fen_checkerspots(game.woodland)
  _cedar_waterthrush(game.woodland)
+ _bog_sundews(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

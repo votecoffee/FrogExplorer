@@ -41,7 +41,8 @@ const PLANT_NAMES := {
  &"AmericanBasswood":"American basswood", &"SoftstemBulrush":"Softstem bulrush",
  &"NorthernWaterPlantain":"Northern water-plantain", &"BecksWaterMarigold":"Beck's water-marigold",
  &"JackInThePulpit":"Jack-in-the-pulpit", &"BlackChokeberry":"Black chokeberry",
- &"AlleghenyVine":"Allegheny vine", &"PurplePitcherPlant":"Purple pitcher plant"
+ &"AlleghenyVine":"Allegheny vine", &"PurplePitcherPlant":"Purple pitcher plant",
+ &"RoundLeavedSundew":"Round-leaved sundew"
 }
 const ANIMAL_NAMES := {
  "Chickadee":"Black-capped chickadee", "BorealChickadee":"Boreal chickadee", "Dragonfly":"Common green darner",

@@ -3,6 +3,7 @@ extends RefCounted
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Pitcher = preload("res://scripts/woodland_pitcher.gd")
+const Sundew = preload("res://scripts/woodland_sundew.gd")
 
 const CENTER := Vector2(16.75,-40.33)
 const REGION := Rect2(10.8,-45.0,12.5,8.85)
@@ -63,7 +64,7 @@ static func pitcher_layout(terrain_at: Callable) -> Array[Transform3D]:
     break
  return poses
 
-static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, reflection_layer: int) -> void:
+static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, reflection_layer: int, open_bog: Callable) -> void:
  var habitat := Node3D.new()
  habitat.name = "SphagnumBog"
  parent.add_child(habitat)
@@ -82,17 +83,66 @@ static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, refl
   var stand: MultiMeshInstance3D = batch_at.call(habitat,label,Pitcher.rosette(leaves,variant),poses,Pitcher.SPECIES)
   stand.layers |= reflection_layer
   stand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
- _moss(habitat,terrain_at,batch_at,reflection_layer)
+ var mat := _moss(habitat,terrain_at,batch_at,reflection_layer)
+ _sundews(habitat,terrain_at,batch_at,reflection_layer,plants,mat,open_bog)
 
-static func _moss(habitat: Node3D, terrain_at: Callable, batch_at: Callable, layer: int) -> void:
+static func _sundews(habitat: Node3D, terrain_at: Callable, batch_at: Callable, layer: int,
+ pitchers: Array[Transform3D], moss: PackedVector2Array, open_bog: Callable) -> void:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 154659
+ var groups := [[],[],[],[]]
+ var stages := [Sundew.GREEN,Sundew.RED,Sundew.BLOOM,Sundew.GREEN,Sundew.FRUIT,Sundew.RED]
+ var spots := PackedVector2Array()
+ var cushions: Array[Transform3D] = []
+ var pitcher_feet := PackedVector2Array()
+ for pitcher in pitchers:
+  pitcher_feet.append(Vector2(pitcher.origin.x,pitcher.origin.z))
+ for hummock: Vector4 in HUMMOCKS:
+  var center := Vector2(hummock.x,hummock.y)
+  var planted := 0
+  var limit := rng.randi_range(4,7)
+  for attempt in 110:
+   var point := center+Vector2.from_angle(rng.randf_range(0.0,TAU))*hummock.z*rng.randf_range(.37,1.13)
+   if not contains_surface(point) or mat_cover(point)<.75 or not bool(open_bog.call(point)):
+    continue
+   var soil: Transform3D = terrain_at.call(point)
+   if soil.origin.y<.007 or soil.origin.y>.098 or soil.basis.y.y<.80:
+    continue
+   if not _within(point,moss,.127) or _within(point,pitcher_feet,.196) or _within(point,spots,.078):
+    continue
+   spots.append(point)
+   var variant: int = stages[(spots.size()-1)%stages.size()]
+   var turn := rng.randf_range(0.0,TAU)
+   groups[variant].append(Plants.planting_pose(soil,turn,rng.randf_range(.79,1.09),.0015))
+   cushions.append(Plants.planting_pose(soil,turn+1.1,.50+.09*cos(turn),.0024))
+   planted += 1
+   if planted>=limit:
+    break
+ for variant in groups.size():
+  if groups[variant].is_empty():
+   continue
+  var label := Sundew.SPECIES if variant==0 else StringName("%s_%d"%[Sundew.SPECIES,variant+1])
+  var stand: MultiMeshInstance3D = batch_at.call(habitat,label,Sundew.rosette(variant),
+   groups[variant],Sundew.SPECIES)
+  stand.layers |= layer
+ if not cushions.is_empty():
+  var cover: MultiMeshInstance3D = batch_at.call(habitat,&"SphagnumTufts_Sundew",
+   _moss_patch(rng,_moss_material(),0),cushions)
+  cover.layers |= layer
+
+static func _within(point: Vector2, locations: PackedVector2Array, radius: float) -> bool:
+ var distance := radius*radius
+ for other in locations:
+  if point.distance_squared_to(other)<distance:
+   return true
+ return false
+
+static func _moss(habitat: Node3D, terrain_at: Callable, batch_at: Callable, layer: int) -> PackedVector2Array:
  var rng := RandomNumberGenerator.new()
  rng.seed = 61282
- var material := StandardMaterial3D.new()
- material.vertex_color_use_as_albedo = true
- material.vertex_color_is_srgb = true
- material.cull_mode = BaseMaterial3D.CULL_DISABLED
- material.roughness = .88
+ var material := _moss_material()
  var patches := [[],[],[]]
+ var moss_sites := PackedVector2Array()
  for row in 22:
   for column in 30:
    var step := Vector2(column/29.0,row/21.0)*2.12-Vector2.ONE*1.06
@@ -106,12 +156,22 @@ static func _moss(habitat: Node3D, terrain_at: Callable, batch_at: Callable, lay
    var stain := sin(point.x*2.53+point.y*.69)*cos(point.y*2.87-point.x*.52)
    var variant := 2 if stain>.27 else (1 if soil.origin.y>.15 else 0)
    patches[variant].append(Plants.planting_pose(soil,rng.randf_range(0.0,TAU),rng.randf_range(.81,1.20),.001))
+   moss_sites.append(point)
  for variant in patches.size():
   if patches[variant].is_empty():
    continue
   var label := StringName("SphagnumTufts_%d"%variant)
   var moss: MultiMeshInstance3D = batch_at.call(habitat,label,_moss_patch(rng,material,variant),patches[variant])
   moss.layers |= layer
+ return moss_sites
+
+static func _moss_material() -> StandardMaterial3D:
+ var material := StandardMaterial3D.new()
+ material.vertex_color_use_as_albedo = true
+ material.vertex_color_is_srgb = true
+ material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ material.roughness = .88
+ return material
 
 static func _moss_patch(rng: RandomNumberGenerator, material: Material, variant: int) -> ArrayMesh:
  var surface := Forms.start()
