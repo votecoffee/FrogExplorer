@@ -1483,6 +1483,47 @@ func _marl_fen(map: WoodlandWorld) -> void:
   and fen.has_node(^"MarlFen/WhiteTurtlehead") and woods.has_node(^"SensitiveFern"),
   "Rooted white cedars stand on dry mounds beside shaded fern patches and a planted fen edge")
 
+func _fen_flowers(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var marl := expansion.get_node(^"WoodlandFen/MarlFen")
+ for species: StringName in Plants.FEN_FLOWERS:
+  var orchid := species==Plants.SMALL_WHITE_SLIPPER
+  var band := Vector2(.084,.245) if orchid else Vector2(-.016,.148)
+  var title: String = map.FieldGuide.PLANT_NAMES[species]
+  var specimens: Array = map.field_guide.fixed_by_species.get(title,[])
+  var rooted := true
+  for specimen: Dictionary in specimens:
+   var at: Vector3 = specimen.base
+   var point := Vector2(at.x,at.z)
+   var support: Transform3D = expansion.terrain_pose(point)
+   var level := support.origin.y-Fen.grade(point.y)
+   rooted = rooted and map.wildlife_habitats.region_at(point)==Fen.MARL
+   rooted = rooted and level>=band.x-.001 and level<=band.y+.001
+   rooted = rooted and absf(at.y-support.origin.y)<.009 and Fen.trail_cover(point)<.06
+  var count := 0
+  var forms := true
+  for i in 3:
+   var label := String(species) if i==0 else "%s_%d"%[species,i+1]
+   var stand := marl.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if not stand:
+    forms = false
+    continue
+   count += stand.multimesh.instance_count
+   var mesh: Mesh = stand.multimesh.mesh
+   var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+   var has_petals := false
+   for tone in colors:
+    has_petals = has_petals or (tone.r>.84 and tone.g>.79 and tone.b>.72 if orchid
+     else tone.b>.56 and tone.b>tone.g*1.22)
+   forms = forms and mesh.get_aabb().size.y<.36 and has_petals==(not orchid or i!=2)
+  var near_subjects: Array[String] = []
+  if not specimens.is_empty():
+   var first: Vector3 = specimens.front().base
+   near_subjects = map.field_guide.nearby(first+Vector3.UP*.11,map.global_position,.25)
+  _check(forms and rooted and specimens.size()==count and count>=(3 if orchid else 12)
+   and title in near_subjects,
+   "%s has distinct bloom and seed forms in the marl fen and can be discovered (%d specimens)" % [title,count])
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -1495,6 +1536,7 @@ func _run() -> void:
  _habitat_population(game.woodland)
  _regional_roster(game.woodland)
  _marl_fen(game.woodland)
+ _fen_flowers(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

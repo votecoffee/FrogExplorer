@@ -2521,6 +2521,72 @@
         }
       ]
     },
+    "Kalm's lobelia": {
+      "scientific_name": "Lobelia kalmii",
+      "content": [
+        {
+          "type": "photo",
+          "file": "kalms-lobelia-flower.jpg",
+          "credit": "Joshua Mayer",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Kalm%27s_Lobelia_%28Lobelia_kalmii%29_-_Flickr_-_wackybadger_%281%29.jpg",
+          "text": "Two narrow lobes rise over three broader lobes. The white throat stands out in the small flower.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A small native perennial of wet, mineral-rich ground. It grows on marl, damp limestone and open fen margins. In Woodland, look close to the shallow seep where the marl is still open between sedge clumps."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Slender upright stems typically stand 10–40 cm high. Narrow leaves alternate up the stem. A loose row of little blue to violet flowers opens on short stalks. Each flower has two narrow upper lobes, three broad lower lobes and a white center."
+        },
+        {
+          "type": "photo",
+          "file": "kalms-lobelia-foliage.jpg",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lobelia_kalmii_15-p.bot-lobel.kalmi-10.jpg",
+          "text": "Narrow leaves and short flower stalks sit along the upright stem.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "kalms-lobelia-roots.jpg",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lobelia_kalmii_15-p.bot-lobel.kalmi-30.jpg",
+          "text": "Fine roots spread from the base of the slender shoot.",
+          "detail": "roots"
+        },
+        {
+          "type": "photo",
+          "file": "kalms-lobelia-fruit.jpg",
+          "credit": "Rose Zappa",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/217272107",
+          "text": "The swelling green capsule just left of the open flowers still carries the remains of its corolla.",
+          "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Fruit and seeds",
+          "text": "A small capsule remains behind the flower and holds tiny seeds. Look for low capsules and flowers higher on the same stem."
+        },
+        {
+          "type": "link",
+          "title": "World Flora Online species account",
+          "url": "https://www.worldfloraonline.org/taxon/wfo-0000815396"
+        },
+        {
+          "type": "link",
+          "title": "US National Vegetation Classification marl seep community",
+          "url": "https://data.usgs.gov/usnvc-explorer/unitDetails/689410"
+        }
+      ]
+    },
     "Large-leaf pondweed": {
       "scientific_name": "Potamogeton amplifolius",
       "content": [
@@ -4139,6 +4205,77 @@
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/symplocarpus-foetidus/"
+        }
+      ]
+    },
+    "Small white lady's slipper": {
+      "scientific_name": "Cypripedium candidum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "small-white-ladys-slipper-flower.jpg",
+          "credit": "Thomas G. Barnes / U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Cypripedium_candidum_FWS_8221.jpg",
+          "text": "The waxy white pouch hangs below an upright sepal. The narrow side petals twist down beside it.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This native orchid grows in sunny, calcium-rich wetlands such as marl fens and wet prairies. Bergen Swamp is a Western New York example. In Woodland, look for a few shoots on raised ground just above the open Marl Fen seep."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "An upright stem carries three to five narrow, strongly ribbed leaves that clasp it. The flower is usually single. Its white pouch is surrounded by greenish yellow sepals and slender twisted petals, often marked purple-brown."
+        },
+        {
+          "type": "photo",
+          "file": "small-white-ladys-slipper-foliage.jpg",
+          "credit": "Thomas G. Barnes / U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Cypripedium_candidum_FWS_8201.jpg",
+          "text": "Upright leaves clasp each flowering stem. Their parallel ribs are visible without disturbing the plant.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "small-white-ladys-slipper-habitat.jpg",
+          "credit": "Thomas G. Barnes / U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Cypripedium_candidum_FWS_8202.jpg",
+          "text": "A few low shoots grow together among grasses and open ground.",
+          "detail": "habitat"
+        },
+        {
+          "type": "photo",
+          "file": "small-white-ladys-slipper-fruit.jpg",
+          "credit": "aarongunnar",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/42729915",
+          "text": "The ribbed green capsule stands above the upper leaf, with dried flower parts hanging from its tip.",
+          "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Fruit and seeds",
+          "text": "After flowering, a pollinated shoot can carry an upright, elongated green capsule. Many dust-like seeds are released when the capsule dries and splits. The game shows some shoots in fruit."
+        },
+        {
+          "type": "link",
+          "title": "Kew plant profile",
+          "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:75351-2/general-information"
+        },
+        {
+          "type": "link",
+          "title": "University of Iowa prairie plants account",
+          "url": "https://uipress.lib.uiowa.edu/ppi/display.php?record=Cypripedium_candidum"
+        },
+        {
+          "type": "link",
+          "title": "Bergen Swamp field notes",
+          "url": "https://www.wnyprism.org/field-notes-2023-bergen-swamp/"
         }
       ]
     },

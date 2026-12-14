@@ -37,7 +37,7 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | `woodland_marsh` | The signed spur from the Woodland Lake trail reaches open water and a dense bed of cattail and softstem bulrush. Marsh marigold and chokeberry grow around the edges. | |
 | `maple_swamp` | A shallow channel connects the marsh to flooded willows, maple root mounds and shaded deadfall. Allegheny vine climbs fallen timber. | |
 | `sphagnum_bog` | A drier saddle leads to the peat basin. Purple pitcher plant grows among sphagnum hummocks around dark pools. | |
-| `marl_fen` | A limestone seep threads through pale marl and short sedges. White turtlehead grows along the sunny wet margin. | Add Kalm’s lobelia, Crawe’s sedge, and occasional flowering orchids. |
+| `marl_fen` | A limestone seep threads through pale marl and short sedges. White turtlehead and Kalm’s lobelia grow along the sunny wet margin. Small white lady’s slipper grows on low, sunlit hummocks. | Add Crawe’s sedge. |
 | `northern_white_cedar_swamp` | Northern white cedars and exposed roots occupy raised mounds above shallow pockets, with sensitive fern around their margins. | Add a low northern waterthrush feeding route. |
 | `ontario_barrier_beach` | The eastbound trail leads to a low sand ridge with American beachgrass and cobbles above the swash. Ring-billed gulls walk and peck along the exposed sand. Hairy-necked tiger beetles make short runs between stops in the open sand above the waterline. | Maintain open sand between the dune plants and swash. [NYSDEC species status assessment](https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Beetles/Cicindela%20hirticollis.pdf) |
 | `ontario_dune_woodland` | Eastern cottonwood stands behind the dunes west of Barrier Beach and east of the bay inlet. Short saplings grow toward the water, below the taller inland crowns. A luna moth patrols a sheltered grove. | Add dune shrubs and associated insects. [New York Sea Grant dune flora](https://www.nyseagrant.net/glhabitat/dune/flora.htm) |
@@ -140,11 +140,11 @@ water-level query currently reports the hollow dry even where its
 ground is below zero, which lets the wetland use its own grades.
 The 19 m approach was dry at all 78 samples taken no more than 25 cm apart.
 
-### Next Field Guide encounters
+### Fen Field Guide encounters
 
 | Setting | Planting and encounters |
 | --- | --- |
-| Sunlit seep and marl | Use low drifts of Crawe's sedge (*Carex crawei*) and scattered Kalm's lobelia (*Lobelia kalmii*). Leave exposed marl between drifts. Put a small white lady's slipper (*Cypripedium candidum*) on a sunlit hummock as an occasional flowering encounter. [Marl seep community](https://data.usgs.gov/usnvc-explorer/unitDetails/689410) · [Bergen Swamp field notes](https://www.wnyprism.org/field-notes-2023-bergen-swamp/) |
+| Sunlit seep and marl | Kalm's lobelia (*Lobelia kalmii*) grows in scattered patches at the seep margin. A few small white lady's slipper shoots (*Cypripedium candidum*) grow on low hummocks above the water. The Field Guide shows both in photographs. Leave exposed marl between future drifts of Crawe's sedge (*Carex crawei*). [Marl seep community](https://data.usgs.gov/usnvc-explorer/unitDetails/689410) · [Bergen Swamp field notes](https://www.wnyprism.org/field-notes-2023-bergen-swamp/) |
 | Open damp margin | Reuse white turtlehead at the edge of the seep. Give Baltimore checkerspot caterpillars actual host leaves and keep adult nectar stops in the sunny opening. [Baltimore checkerspot host plants](https://dnr.maryland.gov/wildlife/pages/plants_wildlife/rte/rteanimalfacts.aspx?AID=Baltimore+Checkerspot) |
 | Cedar hummocks and shallow pools | Reuse the northern white cedar tree and bark assets. Give a northern waterthrush (*Parkesia noveboracensis*) a low circuit past exposed roots and damp pool edges. Keep its singing perch low and register the bird as a Field Guide encounter. [New York northern white cedar swamp](https://web.cortland.edu/cirmoc/wetlands/NYNHPPC.pdf#page=23) · [Cornell Lab waterthrush habitat](https://www.allaboutbirds.org/guide/Northern_Waterthrush/lifehistory) |
 

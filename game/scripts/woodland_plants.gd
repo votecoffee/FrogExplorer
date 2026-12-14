@@ -5,6 +5,7 @@ const WetlandPlants = preload("res://scripts/woodland_wetland_plants.gd")
 const MeadowHeads = preload("res://scripts/woodland_meadow_heads.gd")
 const SwaleFlowers = preload("res://scripts/woodland_swale_flowers.gd")
 const SummitPlants = preload("res://scripts/woodland_summit_plants.gd")
+const FenFlowers = preload("res://scripts/woodland_fen_flowers.gd")
 const BRANCH_SPRAYS = preload("res://assets/woodland/branch_sprays.png")
 static var _mipmapped_crown: Texture2D
 static var _plant_templates: Dictionary[Vector2i, ArrayMesh] = {}
@@ -53,6 +54,9 @@ const BUNCHBERRY := &"Bunchberry"
 const MOUNTAIN_SANDWORT := &"MountainSandwort"
 const TOOTHED_CINQUEFOIL := &"ThreeToothedCinquefoil"
 const BOG_BILBERRY := &"BogBilberry"
+const KALMS_LOBELIA := &"KalmsLobelia"
+const SMALL_WHITE_SLIPPER := &"SmallWhiteLadysSlipper"
+const FEN_FLOWERS := [KALMS_LOBELIA,SMALL_WHITE_SLIPPER]
 const BEACHGRASS := &"AmericanBeachgrass"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
 const BASE_UNDERSTORY := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL]
@@ -257,7 +261,7 @@ static func planting_batches(species: StringName, poses: Array, leaves: Material
  tints := PackedColorArray()) -> Array[Dictionary]:
  var groups: Array[Dictionary] = []
  var varied := (species in VARIED_SPECIES or species in RIPARIAN_SPECIES
-  or species in AQUATIC_VARIANTS or species in [JACK_IN_PULPIT,CHOKEBERRY])
+  or species in AQUATIC_VARIANTS or species in FEN_FLOWERS or species in [JACK_IN_PULPIT,CHOKEBERRY])
  var variants := mini(3 if varied else 1,poses.size())
  for variant in variants:
   var sample: Array[Transform3D] = []
@@ -274,7 +278,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
   +MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -336,6 +340,8 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   MOUNTAIN_SANDWORT: SummitPlants.sandwort(surface,rng,variant)
   TOOTHED_CINQUEFOIL: SummitPlants.cinquefoil(surface,rng,variant)
   BOG_BILBERRY: nectar = SummitPlants.bilberry(surface,rng,variant)
+  KALMS_LOBELIA: FenFlowers.lobelia(surface,rng,variant)
+  SMALL_WHITE_SLIPPER: FenFlowers.lady_slipper(surface,rng,variant)
   BEACHGRASS: _beachgrass(surface,rng,variant)
  var mesh := Forms.finish(surface)
  if not nectar.is_empty():

@@ -23,6 +23,15 @@ const TRAIL := [Vector2(3.0,-7.0),Vector2(6.0,-10.25),Vector2(8.4,-14.5),
 const TRAIL_HEIGHTS := [.15,.41,.06,-.52,-.93,-.99]
 const TRAIL_BOUNDS := Rect2(1.4,-22.3,9.35,17.0)
 const DEPTH_RANGE := .38
+const BLOOM_BEDS := {
+ Plants.KALMS_LOBELIA:[
+  Vector4(2.55,-22.25,1.16,6),Vector4(-.43,-24.7,1.03,5),
+  Vector4(2.48,-26.75,1.04,6),Vector4(-.27,-29.35,1.04,4)
+ ],
+ Plants.SMALL_WHITE_SLIPPER:[
+  Vector4(2.86,-23.45,.94,3),Vector4(-.63,-25.70,1.02,2)
+ ]
+}
 
 var terrain_at: Callable
 var batch_at: Callable
@@ -259,9 +268,47 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
    continue
   var size := seed.randf_range(.35,.63) if species==Plants.SEDGE else seed.randf_range(.55,.84)
   stand.append(Plants.planting_pose(bed,seed.randf_range(0.0,TAU),size,.012))
+ _plant_bloom_beds(groups[0])
  var leaves := Plants.material()
  for i in groups.size():
   var group: Node3D = marl if i==0 else woods
   for species: StringName in groups[i]:
    for batch in Plants.planting_batches(species,groups[i][species],leaves):
     batch_at.call(group,batch.label,batch.mesh,batch.poses,species)
+
+
+func _plant_bloom_beds(floor_plants: Dictionary) -> void:
+ var seed := RandomNumberGenerator.new()
+ seed.seed = 719153
+ var occupied: Array[Vector2] = []
+ for stand: Array in floor_plants.values():
+  for pose: Transform3D in stand:
+   occupied.append(Vector2(pose.origin.x,pose.origin.z))
+ for species: StringName in Plants.FEN_FLOWERS:
+  var orchid := species==Plants.SMALL_WHITE_SLIPPER
+  var band := Vector2(.084,.245) if orchid else Vector2(-.016,.148)
+  var spacing := .23 if orchid else .15
+  var patch: Array[Transform3D] = []
+  for bed: Vector4 in BLOOM_BEDS[species]:
+   var accepted := 0
+   var spin := seed.randf_range(0.0,TAU)
+   for index in 60:
+    var direction := Vector2.from_angle(spin+index*2.399963)
+    var point := Vector2(bed.x,bed.y)+direction*bed.z*sqrt(float(index)/60.0)
+    if not habitat_contains(point,MARL) or trail_cover(point)>.05:
+     continue
+    var foot: Transform3D = terrain_at.call(point)
+    var bank := foot.origin.y-grade(point.y)
+    if bank<band.x or bank>band.y or foot.basis.y.y<.87:
+     continue
+    if occupied.any(func(other: Vector2) -> bool: return point.distance_squared_to(other)<spacing*spacing):
+     continue
+    var pose := Plants.planting_pose(foot,seed.randf_range(0.0,TAU),seed.randf_range(.84,1.16),.0025)
+    pose.origin.x = point.x
+    pose.origin.z = point.y
+    occupied.append(point)
+    patch.append(pose)
+    accepted += 1
+    if accepted>=int(bed.w):
+     break
+  floor_plants[species] = patch

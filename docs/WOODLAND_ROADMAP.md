@@ -139,6 +139,9 @@
   [marl fen and cedar swamp design](WOODLAND_HABITATS.md#marl-fen-and-cedar-swamp-design).
 - [x] Build the mineral seep, shallow fen, northern white cedar mounds,
   and signed dry approach west of Maple Swamp.
+- [x] Plant Kalm's lobelia along the Marl Fen seep and small white lady's
+  slipper on raised marl. Add flowering and fruiting models and illustrated
+  Field Guide cards.
 - [ ] Add more native trilliums to the spring woodland and place harebell on
   exposed gorge ledges.
 - [ ] Confirm the hollow trunk's source and license before including it in
