@@ -55,7 +55,6 @@ func populate(terrain: Callable, shoreline: Callable, lily_cover: Callable) -> v
  for point: Vector2 in [Vector2(.87,3.29),Vector2(-2.1,3.7),Vector2(4.56,.38),Vector2(-3.3,-2.8)]:
   _place(&"GoldenRetriever",terrain.call(point))
 
-
  # Extend the existing forage ring deterministically. Site IDs and regrowth
  # timers are shared by every player, including peers without optional skins.
  var foods := [&"BankSquirrel",&"Chipmunk",&"Cone",&"Grubs",&"Bark",&"Scraps",&"Nectar",&"Litter"]

@@ -229,10 +229,11 @@ at the top of the guide.
 In menus, use the left stick/D-pad or arrows to select, **A / Enter** to activate and **B / Escape** to close.
 
 **LB / Tab / Q** opens the character picker. Each player chooses their own
-character. The picker includes six frogs and toads, a golden retriever,
-a Virginia opossum, a painted turtle, a black-capped chickadee, a mallard
-and a Canada goose. The picker shows the selected animal's actions. New
-animals join after passing the [playable-character checks](docs/PLAYABLE_WILDLIFE.md).
+character. There are six frogs and toads and eight other bundled characters.
+The [optional Woodland models](docs/ASSETS.md#install-optional-woodland-pond-wildlife-models)
+add up to 63 more choices and upgrade the mallard and Canada goose in place.
+The picker shows each animal's actions. See the
+[playable-character checks](docs/PLAYABLE_WILDLIFE.md) for details.
 
 | Animal | X / Space | A / V | Y / F | B / G |
 | --- | --- | --- | --- | --- |
@@ -243,10 +244,17 @@ animals join after passing the [playable-character checks](docs/PLAYABLE_WILDLIF
 | Black-capped chickadee | Take off or land | Call | Peck at seeds | Cock head |
 | Mallard | Take off or land | Quack | Nibble pondweed | Shake out feathers |
 | Canada goose | Take off or land | Honk | Graze on grass | Stretch wings |
+| Eastern gray squirrel | Bound | Kuk and quaa | Gnaw an acorn | Alternate tail flag and lookout |
+| Eastern chipmunk | Bound | Chirp | Stow a seed | Alternate lookout and tail twitch |
+| Other mammals | Bound | Call or contact sound | Forage | Species gesture |
+| Other birds and flying insects | Take off or land | Call, drum or wing sound | Feed | Species gesture |
+| Fish | Tail burst | Splash, plip or rasp | Feed | Fin or body gesture |
+| Other invertebrates | Hop or brace | Chirp, tap or rustle | Feed | Species gesture |
 
 In **Woodland Pond**, follow the distance and direction beside your animal's
 food count. Look along the paths for dog biscuits, on the bank for berries,
-seeds or grass, and on the water for duckweed or pondweed. Face the food
+acorns, seeds, cones, grubs, bark, nectar, leaf litter, scraps or grass, and
+in the pond for duckweed, pondweed or aquatic larvae. Face the food
 and press **F** or **Y** when the prompt appears. Stay within reach until
 the bite lands. Each portion feeds one player and returns after 22 seconds.
 Each animal keeps its own total when you switch characters during play.

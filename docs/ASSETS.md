@@ -674,7 +674,7 @@ without embedding the photographs in the asset.
 ## Install optional Woodland Pond wildlife models
 
 ```powershell
-python scripts/animals/install_woodland_models.py
+python scripts/animals/install_woodland_models.py "$HOME/Downloads/Models"
 # To use a different folder:
 python scripts/animals/install_woodland_models.py "D:\path\to\model downloads"
 ```
@@ -682,6 +682,8 @@ python scripts/animals/install_woodland_models.py "D:\path\to\model downloads"
 Run the script in the FrogExplorer checkout you play from, then open that checkout's Godot project to import the models. For command-line use, run Godot with `--headless --editor --path game --import` before launching the game.
 
 The installer accepts the local GLBs identified in `config/woodland_models.lock.json` and supports a folder containing only a subset. It copies them into the ignored `game/assets/local_woodland_models/` directory.
+
+The character picker adds up to 63 playable types from this pack. The mallard and Canada goose use the optional meshes in their existing slots. The gray squirrel and chipmunk are bundled. See [playable wildlife](PLAYABLE_WILDLIFE.md) for controls and verification.
 
 Installed models upgrade existing Woodland Pond mallard drakes, Canada geese, ants, earthworms, luna moths, Eastern tiger swallowtails and houseflies. They keep their existing positions and routes. The built-in visuals remain available when a download is missing.
 

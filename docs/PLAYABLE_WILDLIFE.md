@@ -1,5 +1,32 @@
 # Playable-character checks
 
+The Woodland set includes the eastern gray squirrel and eastern chipmunk
+with bundled skins, two waterfowl that can use local skins and 63 additional
+types from the [reviewed local pack](ASSETS.md#install-optional-woodland-pond-wildlife-models).
+Elk and moose each occupy one slot across their two variants. The picker hides
+missing optional entries while preserving their saved IDs. Use the same pack
+on LAN peers to see the same skins.
+
+The [catalog](../game/scripts/playable_catalog.gd) gives each type a sound,
+food, primary action, gesture and movement capabilities. Fish can burst forward
+in water and flop toward the shore on land. Use the depth controls to dive.
+Rodents can climb trunks and paddle at the surface. Pause before feeding them
+to see the paws bring food to the mouth. Each press of the call button plays
+one cue, including a finite burst for the insects that normally buzz continuously.
+
+Run these checks after importing the project with Godot. Omit `--require-models`
+for a partial pack or bundled-only installation.
+
+```sh
+godot --headless --path game --fixed-fps 60 --script res://scripts/playable_catalog_smoke.gd -- --test-session --no-ros --require-models
+godot --headless --path game --fixed-fps 60 --script res://scripts/character_smoke.gd -- --test-session --no-ros
+```
+
+The first check compares injected keyboard and gamepad bindings and exercises
+the selected models, movement modes, feeding, audio and gestures. The second
+runs a full game session with picker navigation, timed inputs and terrain.
+Test physical controls, listening levels and exported builds separately.
+
 A model can be used by Woodland NPCs and the Field Guide while it is being
 prepared for play. The character picker, direct selection, and LAN host
 all use the same availability check. The full roster keeps its existing
