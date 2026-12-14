@@ -1,5 +1,5 @@
 extends RefCounted
-## The same fitted skins drive the woodland residents and the roster previews.
+## The same fitted skins drive the woodland residents and playable animals.
 ## A control node mirrors each local bind frame. Moving it also updates its
 ## Skeleton3D bone, so the jaws, ears, eyes and feet stay on the same skin.
 

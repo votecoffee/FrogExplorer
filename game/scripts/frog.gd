@@ -331,7 +331,7 @@ func _mount_wildlife(offset: int) -> void:
 func _process(delta: float) -> void:
  if is_instance_valid(animal_avatar) and not paused:
   var airborne := not is_on_floor()
-  if is_physics_processing() and (animal_avatar.animal is Wildlife.Retriever or
+  if is_physics_processing() and (animal_avatar.animal is Wildlife.Retriever or animal_avatar.grazer or
    (animal_avatar.ground_stride and mode in ["LAND","WADE","CLIMB"])):return
   if not is_physics_processing() and animal_avatar.ground_mount:
    airborne=replica_wildlife_jump.y>.5
@@ -358,6 +358,12 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
    swim_pose.z=shade*(1.-smoothstep(.115,.21,depth))
  elif mode=="SWIM" and woodland and animal_avatar.swim_tuning.get("surface_only",false):
   depth = woodland.water_depth_at(global_position)/maxf(metrics.factor,.001)
+ if animal_avatar.grazer and action_name=="Wildlife_Feed" and woodland and woodland.forage:
+  var site := food_index if is_physics_processing() else replica_food_index
+  if site>=0 and site<woodland.forage.sites.size():
+   var tip := .088 if animal_avatar.grazer.deer else .056
+   var patch := woodland.forage.sites[site]
+   animal_avatar.grazer.meal = patch.to_global(Vector3.UP*tip)
  animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
   bird_flight.pose,swim_pose,floor_probe,jump_sample,climb_phase,depth)
 
@@ -545,6 +551,14 @@ func _start_flight():
 
 func _push_from_ground():
  var launch=sqrt(jump_factor)
+ if animal_avatar and animal_avatar.grazer:
+  var deer := animal_avatar.grazer.deer
+  var run := Vector3(velocity.x,0.,velocity.z)
+  hop_impulse=(run+forward()*((1.27 if deer else .86)*launch)).limit_length((2.10 if deer else 1.55)*launch)
+  velocity=hop_impulse+Vector3.UP*((2.69 if deer else 2.12)*launch)
+  coyote=0
+  _start_flight()
+  return
  if animal_avatar and animal_avatar.animal is Wildlife.Retriever:
   var run_up := Vector3(velocity.x,0.0,velocity.z)
   hop_impulse=(run_up+forward()*(.62*launch)).limit_length(1.37*launch)
@@ -659,7 +673,7 @@ func _jump_recovery_time()->float:
 func _update_jump_pose(delta:float):
  if jump_phase==JumpPhase.FLIGHT:
   if is_on_floor() and velocity.y<=0:
-   if animal_avatar and animal_avatar.animal is Wildlife.Retriever:_sample_jump(JUMP_BRACE_POSE)
+   if animal_avatar and (animal_avatar.animal is Wildlife.Retriever or animal_avatar.grazer):_sample_jump(JUMP_BRACE_POSE)
    jump_phase=JumpPhase.LANDING;jump_elapsed=0.0;landing_pose=jump_pose
    hop_impulse=Vector3.ZERO;action_timer=0.0
    return
@@ -936,6 +950,7 @@ func _bite_food() -> void:
  var kind: StringName = animal_avatar.profile.id
  var diet: StringName = animal_avatar.controls.get("diet",kind)
  if not woodland.forage.eat(diet,index):return
+ if animal_avatar.grazer:animal_avatar.grazer.bite.play()
  meals[kind] = meals.get(kind,0)+1
  event_occurred.emit("food_eaten",{"food":Wildlife.Forage.FOOD[diet],"count":meals[kind]})
 
@@ -1082,7 +1097,8 @@ func _physics_process(delta):
   if foot_plant:foot_plant.clear()
   return
  var retriever: bool = is_instance_valid(animal_avatar) and animal_avatar.animal is Wildlife.Retriever
- var ground_rig: bool = retriever or (is_instance_valid(animal_avatar) and animal_avatar.ground_stride!=null)
+ var grazer: bool = is_instance_valid(animal_avatar) and animal_avatar.grazer!=null
+ var ground_rig: bool = retriever or grazer or (is_instance_valid(animal_avatar) and animal_avatar.ground_stride!=null)
  if rides and rides.active():
   action_timer=maxf(0,action_timer-delta);_catch_update(delta);rides.physics_update(delta)
   if ground_rig:_animate_avatar(delta,Vector3.ZERO,false)
@@ -1175,7 +1191,7 @@ func _physics_process(delta):
  if mode!="WADE":wade_footfalls.clear()
  if jump_phase==JumpPhase.CROUCH:
   jump_elapsed+=delta
-  var windup=clampf(.115*sqrt(jump_factor),.075,.19) if retriever else clampf(.052*sqrt(jump_factor),.035,.075)
+  var windup=clampf(.115*sqrt(jump_factor),.075,.19) if retriever or grazer else clampf(.052*sqrt(jump_factor),.035,.075)
   if jump_elapsed<windup:_sample_jump(JUMP_PUSH_POSE*jump_elapsed/windup)
   elif is_on_floor() or coyote>0:_push_from_ground()
   else:_clear_jump()
@@ -1200,7 +1216,7 @@ func _physics_process(delta):
  if mode=="WADE":speed*=WADE_SPEED_FACTOR
  if action_name=="Wildlife_Brace" and action_timer>0.:speed*=.16
  var jumping=action_timer>0 and jump_phase==JumpPhase.FLIGHT
- if jumping:speed=(.20 if retriever else FrogBodyMetrics.WALK_SPEED)*sqrt(jump_factor)
+ if jumping:speed=(.20 if retriever or grazer else FrogBodyMetrics.WALK_SPEED)*sqrt(jump_factor)
  var planar_input=(direction+frame_right*aux.x).limit_length()
  var desired=planar_input*speed
  var climb_intent=planar_input
@@ -1215,12 +1231,12 @@ func _physics_process(delta):
   # A small weight shift starts the rise before accelerating into the stride.
   if desired.length()>.025*size:animal_avatar.animal.idle_seconds=0.
   desired*=1.-smoothstep(.23,.97,animal_avatar.animal.sit_blend)
- if ground_rig and not retriever and not animal_avatar.ground_stride.transfer.is_empty():
+ if animal_avatar and animal_avatar.ground_stride and not animal_avatar.ground_stride.transfer.is_empty():
   var step := animal_avatar.ground_stride.transfer
   desired*=smoothstep(.94 if step.get("headfirst",false) else .79,1.,step.time)
  if jumping:desired+=hop_impulse
  if waterfowl:desired*=lerpf(1.0,.24,swim_dabble)
- if jump_phase==JumpPhase.CROUCH:desired=Vector3(velocity.x,0,velocity.z) if retriever else Vector3.ZERO
+ if jump_phase==JumpPhase.CROUCH:desired=Vector3(velocity.x,0,velocity.z) if retriever or grazer else Vector3.ZERO
  var crawling=mode in ["LAND","WADE"] and is_on_floor() and not (jumping or frozen or remote)
  if mode=="FLY":
   var lift := clampf(controls.remote_velocity.z if remote else -aux.y,-1,1)
@@ -1299,7 +1315,7 @@ func _physics_process(delta):
  if mode=="LAND" and grab_cooldown<=0 and action_timer<=0 and (remote or direction.length()>CLIMB_ENTRY_MIN):
   if _try_climb(climb_intent,m,size):return
  var wildlife_stroke: bool = action_name.begins_with("Wildlife") and animal_avatar!=null and (
-  animal_avatar.imported or animal_avatar.rodent or animal_avatar.profile.id in [&"PaintedTurtle",&"Opossum",&"GoldenRetriever"])
+  animal_avatar.imported or grazer or animal_avatar.rodent or animal_avatar.profile.id in [&"PaintedTurtle",&"Opossum",&"GoldenRetriever"])
  var first_stroke: bool = action_name=="Water_Entry" and aquatic.has("entry_depth")
  if mode=="SWIM" and (action_timer<=0 or wildlife_stroke or first_stroke):
   _swim_animation(displacement,not desired.is_zero_approx(),swim_depth_input,delta,aquatic)
@@ -1309,7 +1325,7 @@ func _physics_process(delta):
   else:
    var yaw_delta=angle_difference(heading_before,heading) if steering or remote else 0.0
    _ground_animation(displacement,yaw_delta,delta)
- if retriever and mode=="SWIM":
+ if (retriever or grazer) and mode=="SWIM":
   _animate_avatar(delta,displacement/delta,false)
 
 func _flight_clearance(size: float) -> float:

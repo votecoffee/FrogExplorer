@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after importing the local model pack. --require-models asserts all 67 types.
+## Run after importing the local model pack. --require-models asserts all 69 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
 var game: Node3D
@@ -56,7 +56,9 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  var stream := pilot.sound.stream as AudioStreamWAV
  expect(stream!=null and stream.loop_mode==AudioStreamWAV.LOOP_DISABLED and stream.get_length()>=.20 and
   stream.data.count(0)<stream.data.size(),name+" finite, nonempty cue")
- if a.rodent:
+ if a.grazer:
+  expect(a.rig.coat.skin!=null and a.rig.skeleton.get_bone_count()==(24 if a.grazer.deer else 29),name+" fitted GLB")
+ elif a.rodent:
   var rig := a.rodent.rig
   var coat := rig.skeleton.get_node("Coat") as MeshInstance3D
   expect(coat.skin!=null and rig.skeleton.get_bone_count()==11 and rig.chip==(entry.id==&"Chipmunk"),name+" fitted GLB")
@@ -248,7 +250,7 @@ func run() -> void:
  var visited := {}
  for i in Wildlife.ROSTER.size():
   var entry: Dictionary = Wildlife.ROSTER[i]
-  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose"] and not entry.has("source"):continue
+  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail"] and not entry.has("source"):continue
   var index := FrogPilot.SPECIES.size()+i
   var available := not entry.has("source") or Wildlife.Catalog.available(entry.source)
   expect(FrogPilot.character_playable(index)==available,str(entry.id)+" availability")
@@ -267,7 +269,7 @@ func run() -> void:
   visited[label] = true
   if failures.size()==start:print("PASS ",label)
   await process_frame
- expect(checked>=4 and (not all_models or checked==67),"complete roster")
+ expect(checked>=6 and (not all_models or checked==69),"complete roster")
  if all_models:
   for waterbird in ["canada-goose","mallard-duck"]:expect(Wildlife.Catalog.available(waterbird),waterbird+" download")
  game.choose_character(game,0)

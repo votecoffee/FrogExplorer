@@ -229,7 +229,7 @@ at the top of the guide.
 In menus, use the left stick/D-pad or arrows to select, **A / Enter** to activate and **B / Escape** to close.
 
 **LB / Tab / Q** opens the character picker. Each player chooses their own
-character. There are six frogs and toads and eight other bundled characters.
+character. There are six frogs and toads and ten other bundled characters.
 The [optional Woodland models](docs/ASSETS.md#install-optional-woodland-pond-wildlife-models)
 add up to 63 more choices and upgrade the mallard and Canada goose in place.
 The picker shows each animal's actions. See the
@@ -246,6 +246,8 @@ The picker shows each animal's actions. See the
 | Canada goose | Take off or land | Honk | Graze on grass | Stretch wings |
 | Eastern gray squirrel | Bound | Kuk and quaa | Gnaw an acorn | Alternate tail flag and lookout |
 | Eastern chipmunk | Bound | Chirp | Stow a seed | Alternate lookout and tail twitch |
+| White-tailed deer (doe) | Leap | Snort and stamp | Browse leafy shoots | Raise the white tail and scan |
+| Eastern cottontail | Leap | Thump the ground twice | Nibble clover | Turn the ears and listen |
 | Other mammals | Bound | Call or contact sound | Forage | Species gesture |
 | Other birds and flying insects | Take off or land | Call, drum or wing sound | Feed | Species gesture |
 | Fish | Tail burst | Splash, plip or rasp | Feed | Fin or body gesture |
@@ -253,11 +255,16 @@ The picker shows each animal's actions. See the
 
 In **Woodland Pond**, follow the distance and direction beside your animal's
 food count. Look along the paths for dog biscuits, on the bank for berries,
-acorns, seeds, cones, grubs, bark, nectar, leaf litter, scraps or grass, and
+acorns, seeds, cones, grubs, bark, nectar, leaf litter, scraps, grass, leafy shoots or clover, and
 in the pond for duckweed, pondweed or aquatic larvae. Face the food
 and press **F** or **Y** when the prompt appears. Stay within reach until
 the bite lands. Each portion feeds one player and returns after 22 seconds.
 Each animal keeps its own total when you switch characters during play.
+
+The white-tailed doe walks on four independently planted hooves. The cottontail
+uses short hops during ordinary movement. Use **X / Space** for a longer leap.
+Both paddle at the surface. Look for small clumps of clover and taller green
+shoots on the bank. A bite lands partway through the feeding motion.
 
 The golden retriever uses a bundled textured coat and articulated skeleton.
 After a sustained trot it pants and gradually lowers its tail. After swimming

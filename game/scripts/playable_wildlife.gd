@@ -11,6 +11,7 @@ const FrogLife = preload("res://scripts/pond_frog_life.gd")
 const BirdFlight = preload("res://scripts/bird_flight.gd")
 const Catalog = preload("res://scripts/playable_catalog.gd")
 const PlayerModel = preload("res://scripts/playable_model.gd")
+const PlayerGrazer = preload("res://scripts/playable_grazer.gd")
 const PlayerRodent = preload("res://scripts/playable_rodent.gd")
 const GroundStride = preload("res://scripts/woodland_ground_stride.gd")
 const Retriever = preload("res://scripts/golden_retriever.gd")
@@ -19,6 +20,16 @@ const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
 # Add a profile only once the species' controls and motions pass character_smoke.gd.
 # X is a bound, a species-specific alternative, or takeoff/approach for a flier.
 const CONTROLS := {
+ &"WhiteTailedDeer":{
+  "x":"bound","swim":"surface","climb":false,"voice":"doe-snort","call":"Snort and stamp","call_time":PlayerGrazer.SNORT,
+  "feed":"Browse leafy shoots","feed_time":PlayerGrazer.DEER_FEED,
+  "gestures":[["Wildlife_Flag",PlayerGrazer.FLAG,"Flag tail and scan"]],
+ },
+ &"EasternCottontail":{
+  "x":"bound","swim":"surface","climb":false,"voice":"cottontail-thump","call":"Thump hind feet","call_time":PlayerGrazer.THUMP,
+  "feed":"Nibble clover","feed_time":PlayerGrazer.RABBIT_FEED,
+  "gestures":[["Wildlife_Listen",PlayerGrazer.LISTEN,"Listen and look around"]],
+ },
  &"BankSquirrel":{
   "x":"bound","swim":"surface","climb":true,"voice":"gray-kuk","call":"Kuk and quaa","call_time":.53,
   "feed":"Gnaw an acorn","feed_time":1.35,
@@ -63,6 +74,10 @@ const CONTROLS := {
 }
 
 const LOCAL_VOICES := {
+ "doe-snort":{
+  "syllables":[[.06,.32,206.,380.,143.],[.39,.14,182.,148.,112.]],
+  "harmonics":Vector4(.048,.044,.021,.01),"roughness":.91,"flutter":34.,
+ },
  "gray-kuk":PlayerRodent.KUK,
  "chip-chip":PlayerRodent.Rodent.CHIRP,
  "chickadee":{
@@ -79,6 +94,10 @@ const LOCAL_VOICES := {
 static var voices: Dictionary[String,AudioStream] = {}
 
 const SWIM_TUNING := {
+ &"WhiteTailedDeer":{"speed":.94,"accel":2.2,"drag":2.4,"draft":.11,"waterline":.94,"cycle":.53,"surface_only":true,
+  "entry_depth":.32,"exit_depth":.27},
+ &"EasternCottontail":{"speed":.57,"accel":1.9,"drag":3.3,"draft":.065,"waterline":.085,"cycle":.29,"surface_only":true,
+  "entry_depth":.085,"exit_depth":.066},
  &"BankSquirrel":{"speed":.66,"accel":2.3,"drag":2.8,"draft":.068,"waterline":.069,"cycle":.28,"surface_only":true},
  &"Chipmunk":{"speed":.54,"accel":2.2,"drag":3.1,"draft":.059,"waterline":.044,"cycle":.19,"surface_only":true},
  &"Opossum":{"speed":.63,"accel":1.8,"drag":2.25,"draft":.12,"waterline":.191,"cycle":.34,"surface_only":true},
@@ -95,8 +114,8 @@ const BUILTIN_ROSTER := [
  {"id":&"Muskrat","group":"Mammal","scale":.76,"speed":1.12},
  {"id":&"Opossum","group":"Mammal","scale":.71,"speed":1.21,"climbs":true},
  {"id":&"Chipmunk","group":"Mammal","scale":1.15,"speed":1.52,"climbs":true},
- {"id":&"WhiteTailedDeer","group":"Mammal","scale":.36,"speed":1.85},
- {"id":&"EasternCottontail","group":"Mammal","scale":1.06,"speed":1.57},
+ {"id":&"WhiteTailedDeer","group":"Mammal","scale":.48,"speed":1.85},
+ {"id":&"EasternCottontail","group":"Mammal","scale":.86,"speed":1.57},
  {"id":&"PaintedTurtle","group":"Reptile","scale":1.18,"speed":.57},
  {"id":&"BlackRatSnake","group":"Reptile","scale":.49,"speed":1.03,"climbs":true},
  {"id":&"SpottedSalamander","group":"Amphibian","scale":1.31,"speed":.75},
@@ -116,6 +135,7 @@ var profile: Dictionary
 var controls: Dictionary
 var gesture_index := 0
 var swim_tuning: Dictionary
+var grazer: PlayerGrazer
 var rodent: PlayerRodent
 var rig: Dictionary
 var animal: Node3D
@@ -185,7 +205,9 @@ static func is_playable(index: int) -> bool:
 static func call_stream(source: String) -> AudioStream:
  if voices.has(source):return voices[source]
  var spec: Dictionary = LOCAL_VOICES.get(source,BirdCalls.CALLS.get(source,{}))
- if Catalog.Profiles.PROFILES.has(source):
+ if source=="cottontail-thump":
+  voices[source] = PlayerGrazer.thumps()
+ elif Catalog.Profiles.PROFILES.has(source):
   voices[source] = Catalog.voice(source)
  elif not spec.is_empty():
   voices[source] = BirdCalls.synthesize(spec,hash(source))
@@ -266,7 +288,9 @@ func configure(index: int) -> void:
  if builder:
   builder.remove_child(animal)
   builder.free()
- if imported or rodent or id in [&"GoldenRetriever",&"PaintedTurtle",&"Opossum"]:
+ if id in [&"WhiteTailedDeer",&"EasternCottontail"]:
+  grazer = PlayerGrazer.new(rig)
+ if imported or grazer or rodent or id in [&"GoldenRetriever",&"PaintedTurtle",&"Opossum"]:
   ground_mount = Node3D.new()
   ground_mount.name = "GroundSupport"
   add_child(ground_mount)
@@ -359,6 +383,7 @@ func _follow_ground(delta: float, grounded: bool, probe: Callable, buoyancy: flo
    return
   # Sample the contact patch of this species, ignoring the far face of a step.
   var span := Vector2(.043,.08) if rodent else Vector2(.076,.181) if animal is Retriever else Vector2(.067,.095) if profile.id==&"Opossum" else Vector2(.122,.132)
+  if grazer:span = Vector2(.063,.17) if grazer.deer else Vector2(.047,.091)
   var across := _grade(probe,hit,frame.x,span.x,size)
   var along := _grade(probe,hit,frame.z,span.y,size)
   var grade := Vector2(across,along).limit_length(.58)
@@ -392,6 +417,7 @@ func _clear_ground() -> void:
 func release_footholds() -> void:
  _clear_ground()
  if animal is Retriever:animal.release_footholds()
+ if grazer:grazer.release()
  if ground_stride:ground_stride.release()
  quiet_time = 0.0
  idle_look = Vector3.ZERO
@@ -405,6 +431,10 @@ func release_footholds() -> void:
  surface_offset = 0.0
 
 func camera_eye() -> Vector3:
+ if grazer:
+  var point: Vector3 = rig.head.to_global(Vector3(0,.025,-.11) if grazer.deer else Vector3(0,.012,-.043))
+  if swim_view:point.y = maxf(point.y,global_position.y+(float(swim_tuning.draft)+surface_offset+.033)*global_basis.y.length())
+  return point
  if imported:
   var point := animal.to_global(eye)
   var height := .05
@@ -438,9 +468,10 @@ func surface_swimmer() -> bool:
  return swim_tuning.has("tip")
 
 func alternating_paddles() -> bool:
- return rodent!=null or surface_swimmer() or profile.id in [&"Muskrat",&"PaintedTurtle",&"Opossum"] or animal is Retriever
+ return grazer!=null or rodent!=null or surface_swimmer() or profile.id in [&"Muskrat",&"PaintedTurtle",&"Opossum"] or animal is Retriever
 
 func paddle_tips() -> PackedVector3Array:
+ if grazer:return grazer.paddle_tips()
  if animal is Retriever:
   return animal.fore_paw_tips()
  var tips := PackedVector3Array()
@@ -474,7 +505,7 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
  if profile.id==&"PaintedTurtle" and swim_view and not swimming:
   # Carry the last stroke into the shallows as the feet begin to plant.
   turtle_turn_cycle = fposmod(turtle_turn_cycle+swim_pose.x,1.)
- swim_view = swimming and (imported!=null or rodent!=null or animal is Retriever or ground_stride!=null)
+ swim_view = swimming and (imported!=null or grazer!=null or rodent!=null or animal is Retriever or ground_stride!=null)
  # The buoyant collision body takes time to rise after entering the pond.
  # The non-divers lift their muzzles clear during this transient.
  surface_offset = 0.0
@@ -490,6 +521,11 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   imported.animate(delta,movement,mode,jumping,jump_sample,climb_cycle,swim_pose,flight_pose,action,remaining,
    _waterline_height() if swimming else 0.)
   paddle_effort = imported.drive if swimming else 0.
+  return
+ if grazer:
+  grazer.animate(delta,movement,swimming,jumping,jump_sample,swim_pose,action,remaining,floor_probe,
+   _waterline_height() if swimming else 0.)
+  paddle_effort = grazer.effort if swimming else 0.
   return
  if rodent:
   animal.position.y = _waterline_height() if swimming else resting_y
@@ -1167,9 +1203,6 @@ func _jointed_leg(leg: Dictionary, angle: float, stride: float, flying: bool, fl
  if flying:
   var trail := Vector3(base.x,lerpf(base.y,hip.y,.66),hip.z+.53)
   destination = trail.lerp(base+Vector3(0,.025,-.045),flare)
- if profile.id==&"WhiteTailedDeer":
-  Edge.Grazer.place_hoof(leg,leg.rest+destination-base,maxf(0.0,cos(angle))*stride)
-  return
  foot.rotation.x = float(pivots[foot].rotation.x)+(lerpf(1.13,.12,flare) if flying else 0.0)
  var knee := hip.lerp(destination,.50)+Vector3(0,0,.06+.045*stride)
  var upper: MeshInstance3D = leg.get("upper",leg.get("thigh"))

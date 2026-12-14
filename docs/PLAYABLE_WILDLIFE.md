@@ -1,7 +1,7 @@
 # Playable-character checks
 
-The Woodland set includes the eastern gray squirrel and eastern chipmunk
-with bundled skins, two waterfowl that can use local skins and 63 additional
+The Woodland checks cover the gray squirrel, chipmunk, white-tailed doe and
+eastern cottontail with bundled skins, two waterfowl that can use local skins and 63 additional
 types from the [reviewed local pack](ASSETS.md#install-optional-woodland-pond-wildlife-models).
 Elk and moose each occupy one slot across their two variants. The picker hides
 missing optional entries while preserving their saved IDs. Use the same pack
@@ -13,6 +13,18 @@ in water and flop toward the shore on land. Use the depth controls to dive.
 Rodents can climb trunks and paddle at the surface. Pause before feeding them
 to see the paws bring food to the mouth. Each press of the call button plays
 one cue, including a finite burst for the insects that normally buzz continuously.
+
+The white-tailed deer slot uses the fitted doe. The antlered buck remains
+a resident. The doe snorts and stamps a forefoot, then uses the separate
+gesture to flag her tail and turn. A cottontail's call is two hind-foot
+thumps. The gesture turns the head and ears to listen. Both alarms are
+synthesized. See [Texas Parks and Wildlife on whitetail signals](https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/whitetail_body_language/index.phtml)
+and [SUNY ESF on cottontail communication](https://www.esf.edu/aec/adks/mammals/cottontail.php).
+
+These two characters use the same skins and joints as the residents. The player
+food map adds six clover patches and six clusters of leafy shoots after the
+older sites. Each shared portion follows the host's regrowth clock. Resident
+animals keep their own patrol stops. Resident bites leave the player portions available.
 
 Run these checks after importing the project with Godot. Omit `--require-models`
 for a partial pack or bundled-only installation.

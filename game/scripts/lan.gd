@@ -283,7 +283,7 @@ func _snapshot(r:Dictionary)->Dictionary:
  if p.animal_avatar and p.animal_avatar.profile.id in [&"GoldenRetriever",&"Opossum",&"PaintedTurtle"] and not ride.active():
   data.wildlife_jump=_jump_sample(p)
   if p.animal_avatar.animal is FrogPilot.Wildlife.Retriever:data.retriever_jump=data.wildlife_jump
- elif p.animal_avatar and (p.animal_avatar.rodent or p.animal_avatar.imported) and not ride.active():
+ elif p.animal_avatar and (p.animal_avatar.grazer or p.animal_avatar.rodent or p.animal_avatar.imported) and not ride.active():
   data.wildlife_jump=_jump_sample(p)
  if p.mode=="FLY":
   data.flight_pose=p.bird_flight.pose

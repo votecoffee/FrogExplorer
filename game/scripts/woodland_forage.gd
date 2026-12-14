@@ -18,6 +18,7 @@ const FOOD := {
 }
 # Horizontal reach of the active muzzle or bill at normal player size.
 const REACH := {
+ &"WhiteTailedDeer":.379, &"EasternCottontail":.152,
  &"BankSquirrel":.14, &"Chipmunk":.11, &"Cone":.13, &"Aquatic":.26,
  &"Scraps":.31, &"Bark":.18, &"Nectar":.11, &"Grubs":.14, &"Litter":.12,
  &"GoldenRetriever":.30, &"Opossum":.25, &"PaintedTurtle":.22,
@@ -64,6 +65,13 @@ func populate(terrain: Callable, shoreline: Callable, lily_cover: Callable) -> v
   if i%4==0:
    _place(&"Aquatic",Transform3D(Basis.IDENTITY,Vector3(edge.x*.56,-.047,edge.y*.56)))
 
+ # Append the grazers after all older site IDs. Each animal can approach
+ # from grass above the waterline. NPC patrols keep their own crop cycles.
+ for i in 12:
+  var edge: Vector2 = shoreline.call(TAU*(i+.82)/12.)
+  var kind: StringName = &"WhiteTailedDeer" if i%2==0 else &"EasternCottontail"
+  _place(kind,terrain.call(edge+edge.normalized()*(1.18+.085*(i%3))))
+
 
 static func floating(kind: StringName) -> bool:
  return kind in [&"PaintedTurtle",&"Duck",&"Aquatic"]
@@ -85,6 +93,8 @@ func nearest(kind: StringName, position_world: Vector3, heading: Vector3, size: 
  if not REACH.has(kind):return -1
  var reach := (mouth_reach if mouth_reach>0. else float(REACH[kind]))*size
  var distance := maxf(.09*size,.35*reach)+.035
+ if kind==&"WhiteTailedDeer":distance = .072*size+.052
+ if kind==&"EasternCottontail":distance = .041*size+.036
  var mouth := position_world+heading*reach
  var eye := position_world+Vector3.UP*(.16*size)
  for i: int in by_species.get(kind,[]):

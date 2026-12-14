@@ -265,8 +265,14 @@ func _run() -> void:
   _check(game.pilot.character_index() == opossum and game.camera_rig.view_mode == 0 and not game.controls.vehicle_triggers
    and not AudioServer.is_bus_mute(0) and game.travel.category == "any"
    and game.travel.favorites == [OTHER_PLACE] and game.travel.history == [OTHER_PLACE], "The second player's character and preferences restore independently")
-  var retired := "wildlife/WhiteTailedDeer"
   var settings: Dictionary = game.player_saves.read_settings(2)
+  for grazer in ["wildlife/WhiteTailedDeer","wildlife/EasternCottontail"]:
+   settings.character = grazer
+   _check(game.player_saves.write_settings(2,settings)==OK,"Save the existing ID for "+grazer)
+   game._apply_player_settings()
+   _check(game.pilot.character_index()==FrogPilot.character_for_key(grazer) and game.pilot.animal_avatar.grazer!=null,
+    "Restore the playable rig for "+grazer)
+  var retired := "wildlife/Muskrat"
   settings.character = retired
   _check(game.player_saves.write_settings(2,settings)==OK,"A pre-gate character can exist in a legacy save")
   game._apply_player_settings()
