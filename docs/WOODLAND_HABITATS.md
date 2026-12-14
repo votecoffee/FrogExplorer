@@ -38,7 +38,7 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | `maple_swamp` | A shallow channel connects the marsh to flooded willows, maple root mounds and shaded deadfall. Allegheny vine climbs fallen timber. | |
 | `sphagnum_bog` | A drier saddle leads to the peat basin. Purple pitcher plant grows among sphagnum hummocks around dark pools. | |
 | `marl_fen` | A limestone seep threads through pale marl and low Crawe’s sedge. Kalm’s lobelia and white turtlehead grow along the wet margin, with small white lady’s slipper on low hummocks. Baltimore checkerspot caterpillars crawl on turtlehead, and an adult visits Virginia mountain mint. | Add more native fen specialists as the planting fills out. |
-| `northern_white_cedar_swamp` | Northern white cedars and exposed roots occupy raised mounds above shallow pockets, with sensitive fern around their margins. | Add a low northern waterthrush feeding route. |
+| `northern_white_cedar_swamp` | Northern white cedars and exposed roots occupy raised mounds above shallow pockets, with sensitive fern around their margins. A northern waterthrush forages along the muddy pool edge and sings from a fallen cedar branch. | |
 | `ontario_barrier_beach` | The eastbound trail leads to a low sand ridge with American beachgrass and cobbles above the swash. Ring-billed gulls walk and peck along the exposed sand. Hairy-necked tiger beetles make short runs between stops in the open sand above the waterline. | Maintain open sand between the dune plants and swash. [NYSDEC species status assessment](https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Beetles/Cicindela%20hirticollis.pdf) |
 | `ontario_dune_woodland` | Eastern cottonwood stands behind the dunes west of Barrier Beach and east of the bay inlet. Short saplings grow toward the water, below the taller inland crowns. A luna moth patrols a sheltered grove. | Add dune shrubs and associated insects. [New York Sea Grant dune flora](https://www.nyseagrant.net/glhabitat/dune/flora.htm) |
 | `ontario_quiet_shore` | A piping plover makes short feeding runs across open sand at the west end of Barrier Beach. Look from the signed dune edge. The bird circles offshore in between visits. | Keep the open sand and pebble margin clear of beachgrass. [USFWS piping plover profile](https://www.fws.gov/species/piping-plover-charadrius-melodus) |
@@ -146,7 +146,7 @@ The 19 m approach was dry at all 78 samples taken no more than 25 cm apart.
 | --- | --- |
 | Sunlit seep and marl | Kalm's lobelia (*Lobelia kalmii*) grows in scattered patches at the seep margin. A few small white lady's slipper shoots (*Cypripedium candidum*) grow on low hummocks above the water. Crawe's sedge (*Carex crawei*) forms low fans with exposed marl between them. The Field Guide shows flowers, foliage, and fruits. [Marl seep community](https://data.usgs.gov/usnvc-explorer/unitDetails/689410) · [Bergen Swamp field notes](https://www.wnyprism.org/field-notes-2023-bergen-swamp/) |
 | Open damp margin | Baltimore checkerspot (*Euphydryas phaeton*) caterpillars crawl along modeled white turtlehead leaves. An adult visits two Virginia mountain mint flower heads on the sunny margin. The Field Guide shows the upper and lower wings and a caterpillar. [Baltimore checkerspot host and nectar plants](https://dnr.maryland.gov/wildlife/Documents/2013_Plan_ConservationBaltimoreCheckerspot.pdf#page=12) |
-| Cedar hummocks and shallow pools | Reuse the northern white cedar tree and bark assets. Give a northern waterthrush (*Parkesia noveboracensis*) a low circuit past exposed roots and damp pool edges. Keep its singing perch low and register the bird as a Field Guide encounter. [New York northern white cedar swamp](https://web.cortland.edu/cirmoc/wetlands/NYNHPPC.pdf#page=23) · [Cornell Lab waterthrush habitat](https://www.allaboutbirds.org/guide/Northern_Waterthrush/lifehistory) |
+| Cedar hummocks and shallow pools | A northern waterthrush (*Parkesia noveboracensis*) walks and wades the east bank, bobbing its tail and probing the shallows. It sings from a low fallen cedar branch. The Field Guide shows the tapered eyebrow, throat streaks, and the bird foraging at water level. [New York northern white cedar swamp](https://web.cortland.edu/cirmoc/wetlands/NYNHPPC.pdf#page=23) · [Cornell Lab waterthrush habitat](https://www.allaboutbirds.org/guide/Northern_Waterthrush/lifehistory) |
 
 ### Habitat verification
 
@@ -155,7 +155,8 @@ water levels. It also checks terrain collision, cedar root mounds, and
 plant placement. It checks that the adult checkerspot flies within the fen,
 folds its wings at nectar stops, and stays above the ground and water. It also
 checks that caterpillars move along turtlehead leaves and that both stages can
-be discovered in the Field Guide.
+be discovered in the Field Guide. It also checks that the waterthrush forages along
+the cedar shallows and sings from the fallen branch.
 
 ## Designate an area
 

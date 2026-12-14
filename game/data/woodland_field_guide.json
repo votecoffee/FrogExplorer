@@ -3402,6 +3402,73 @@
         }
       ]
     },
+    "Northern waterthrush": {
+      "scientific_name": "Parkesia noveboracensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "northern-waterthrush-profile.jpg",
+          "credit": "Mikeschafer.wildlife",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Northern_Waterthrush_at_the_Pool_in_Central_Park%2C_New_York_City.jpg",
+          "text": "A narrow buff eyebrow tapers behind the eye. Dark streaks reach down the pale belly.",
+          "detail": "profile"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look at water level in shaded swamps, bogs and along quiet forest pools. In Woodland, follow the shallow bank through the Northern White Cedar Swamp west of Maple Swamp."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A slender warbler with olive-brown upperparts, a fine pointed bill, long legs and a pale underside heavily streaked from throat to flanks. Watch for the rear of the body and tail bobbing as it walks."
+        },
+        {
+          "type": "photo",
+          "file": "northern-waterthrush-throat.jpg",
+          "credit": "Bill Bouton",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Northern_Waterthrush%2C_Parkesia_noveboracensis.jpg",
+          "text": "Small dark marks on the throat continue into the longer breast streaks.",
+          "detail": "throat"
+        },
+        {
+          "type": "photo",
+          "file": "northern-waterthrush-pool.jpg",
+          "credit": "Ron Knight",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Northern_Waterthrush_%28Parkesia_noveboracensis%29_%288079399813%29.jpg",
+          "text": "A bird searching for food among submerged twigs and exposed roots at the water’s edge.",
+          "detail": "habitat"
+        },
+        {
+          "type": "text",
+          "title": "Foraging and song",
+          "text": "It walks or wades after insects and other small prey on the wet ground. The territorial song has repeated clear notes followed by quicker, more emphatic notes. Listen from the cedar bank for a bird singing from a fallen branch."
+        },
+        {
+          "type": "link",
+          "title": "Identification · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Northern_Waterthrush/id"
+        },
+        {
+          "type": "link",
+          "title": "Habitat and behavior · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Northern_Waterthrush/lifehistory"
+        },
+        {
+          "type": "link",
+          "title": "Song and calls · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Northern_Waterthrush/sounds"
+        },
+        {
+          "type": "link",
+          "title": "Song used in Woodland · Jonathon Jongsma",
+          "url": "https://commons.wikimedia.org/wiki/File:Parkesia_noveboracensis_-_Northern_Waterthrush_XC178128.mp3"
+        }
+      ]
+    },
     "Northern white cedar": {
       "scientific_name": "Thuja occidentalis",
       "content": [

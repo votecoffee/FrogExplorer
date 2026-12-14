@@ -145,6 +145,8 @@
 - [x] Plant Crawe's sedge on open marl. Give Baltimore checkerspot caterpillars
   white turtlehead leaves and an adult Virginia mountain mint nectar stops.
   Add Field Guide photos of the sedge spikes and fruit and both insect stages.
+- [x] Add a northern waterthrush to the cedar swamp with a shallow foraging
+  route, low singing perch, field recording, and illustrated Field Guide card.
 - [ ] Add more native trilliums to the spring woodland and place harebell on
   exposed gorge ledges.
 - [ ] Confirm the hollow trunk's source and license before including it in

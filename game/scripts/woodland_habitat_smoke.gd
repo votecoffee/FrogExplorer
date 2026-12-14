@@ -1584,6 +1584,50 @@ func _fen_checkerspots(map: WoodlandWorld) -> void:
  fauna.seconds = age
  fauna._process(0.0)
 
+func _cedar_waterthrush(map: WoodlandWorld) -> void:
+ var flock := map.cedar_waterthrush
+ var bird := flock.bird
+ var age := flock.seconds
+ var registered: bool = bird.get_meta("habitat_id", &"")==Fen.CEDARS
+ var guide_ok := "Northern waterthrush" in map.field_guide.nearby(bird.position+Vector3.UP*.063,map.global_position,.09)
+ _check(registered and guide_ok,"Northern waterthrush is discoverable in the Cedar Swamp")
+ var bank := map.get_node(^"WoodlandExpansion")
+ var dry := 0
+ var wet := 0
+ var on_bank := true
+ var peck := 0.0
+ var tail_low := INF
+ var tail_high := -INF
+ for index in 200:
+  flock.seconds = flock.lap*float(index)/200.0
+  flock._process(0.0)
+  var at := bird.position
+  var site := Vector2(at.x,at.z)
+  var bed: Transform3D = bank.terrain_pose(site)
+  var water := map.water_level_at(at.x,at.z)
+  on_bank = on_bank and map.wildlife_habitats.region_at(site)==Fen.CEDARS
+  on_bank = on_bank and at.y>=bed.origin.y-.008 and water-at.y<.032
+  if is_finite(water):
+   wet += 1
+  elif index>60:
+   dry += 1
+  peck = minf(peck,flock.head.rotation.x)
+  tail_low = minf(tail_low,flock.tail.rotation.x)
+  tail_high = maxf(tail_high,flock.tail.rotation.x)
+ _check(on_bank and dry>20 and wet>4 and peck<-.55 and tail_high-tail_low>.28,
+  "Northern waterthrush walks both damp ground and shallow water, bobs its tail, and probes for prey (%d wading samples)" % wet)
+ flock.seconds = flock.SONG_TIME+.42
+ flock._process(0.0)
+ var perch_hit := map.ground_hit(flock.perch+Vector3.UP*.10,flock.perch.y-.06,1)
+ _check(flock.singing and flock.voice.stream.get_length()>1.5
+  and flock.voice.stream.get_length()<flock.PERCH_TIME-flock.SONG_TIME
+  and flock.voice.get_parent()==flock.head and bird.position.is_equal_approx(flock.perch)
+  and not perch_hit.is_empty() and absf(perch_hit.position.y-flock.perch.y)<.002,
+  "The recorded territorial song plays from the bird on the fallen cedar perch")
+ flock.seconds = age
+ flock.song_serial = -1
+ flock._process(0.0)
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -1598,6 +1642,7 @@ func _run() -> void:
  _marl_fen(game.woodland)
  _fen_flowers(game.woodland)
  _fen_checkerspots(game.woodland)
+ _cedar_waterthrush(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

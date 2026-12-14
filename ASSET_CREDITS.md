@@ -592,3 +592,7 @@ sequences specified for its made-up words. Godot uses an installed English
 system voice for live synthesis of ordinary words and narration. The
 bundled Piper clips supply the fixed pronunciation targets and the
 fallback on systems without an English voice.
+
+## Northern waterthrush song
+
+The song heard in Woodland is a 2.08-second excerpt of Jonathon Jongsma’s [XC178128 recording](https://commons.wikimedia.org/wiki/File:Parkesia_noveboracensis_-_Northern_Waterthrush_XC178128.mp3), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The game file, `game/assets/audio/northern_waterthrush_song.ogg`, retains that license. It was trimmed, downmixed to mono, high-pass filtered, leveled, and faded at the edges.

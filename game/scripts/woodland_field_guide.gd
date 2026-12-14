@@ -51,7 +51,7 @@ const ANIMAL_NAMES := {
  "RingBilledGull":"Ring-billed gull",
  "DoubleCrestedCormorant":"Double-crested cormorant",
  "CommonTern":"Common tern",
- "NorthernHarrier":"Northern harrier",
+ "NorthernHarrier":"Northern harrier", "NorthernWaterthrush":"Northern waterthrush",
  "PipingPlover":"Piping plover",
  "Shiner":"Golden shiner", "Crawdad":"Virile crayfish", "GreatBlueHeron":"Great blue heron",
  "Muskrat":"Muskrat", "TigerSwallowtail":"Eastern tiger swallowtail",

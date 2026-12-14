@@ -6,6 +6,9 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 
 | Species and bundled photo | Photographer and source | License |
 | --- | --- | --- |
+| Northern waterthrush<br>`northern-waterthrush-profile.jpg` | Mikeschafer.wildlife · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Northern_Waterthrush_at_the_Pool_in_Central_Park%2C_New_York_City.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Northern waterthrush<br>`northern-waterthrush-throat.jpg` | Bill Bouton · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Northern_Waterthrush%2C_Parkesia_noveboracensis.jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| Northern waterthrush<br>`northern-waterthrush-pool.jpg` | Ron Knight · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Northern_Waterthrush_%28Parkesia_noveboracensis%29_%288079399813%29.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Crawe's sedge<br>`crawes-sedge-habit.jpg` | Nate Martineau · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Carex_crawei_19578217.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Crawe's sedge<br>`crawes-sedge-spikes.jpg` | aarongunnar · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Carex_crawei_31689392.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Crawe's sedge<br>`crawes-sedge-fruit.jpg` | Reuven Martin · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Carex_crawei_47798945.jpg) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
