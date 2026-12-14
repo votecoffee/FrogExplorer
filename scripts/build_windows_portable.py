@@ -1,11 +1,13 @@
 """Build the portable Windows x64 download from a fresh FrogExplorer checkout."""
 import argparse
 from contextlib import ExitStack
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
@@ -72,6 +74,60 @@ def validate_python_bundle(zip_path, destination):
         damaged = archive.testzip()
         if damaged is not None:
             raise ValueError(f"Python ZIP is corrupt at {damaged}")
+
+
+def embedded_image_digests(model):
+    """Identify the embedded PNG and JPEG payloads Godot may extract."""
+    formats = {"image/png": ".png", "image/jpeg": ".jpg"}
+    with model.open("rb") as stream:
+        magic, version, _, size, kind = struct.unpack("<4sIII4s", stream.read(20))
+        if (magic, version, kind) != (b"glTF", 2, b"JSON"):
+            raise ValueError(f"Expected a glTF 2.0 binary: {model}")
+        document = json.loads(stream.read(size))
+        binary_header = stream.read(8)
+        if not binary_header:
+            return set()
+        data_size, kind = struct.unpack("<I4s", binary_header)
+        data_start = stream.tell()
+        if kind != b"BIN\0":
+            return set()
+
+        digests = set()
+        for image in document.get("images", []):
+            extension = formats.get(image.get("mimeType"))
+            if extension is None or "bufferView" not in image:
+                continue
+            view = document["bufferViews"][image["bufferView"]]
+            offset = view.get("byteOffset", 0)
+            length = view["byteLength"]
+            if view.get("buffer", 0) != 0 or length <= 0 or offset < 0 or offset + length > data_size:
+                raise ValueError(f"Embedded image is outside the GLB data: {model}")
+            stream.seek(data_start + offset)
+            payload = stream.read(length)
+            if len(payload) != length:
+                raise ValueError(f"Truncated embedded image: {model}")
+            digests.add((extension, hashlib.sha256(payload).hexdigest()))
+        return digests
+
+
+def unexpected_assets(game, tracked_paths):
+    model_folders = {game / "assets/frogs", game / "assets/woodland"}
+    models = {
+        path: embedded_image_digests(path) for path in tracked_paths
+        if path.parent in model_folders and path.suffix == ".glb"
+    }
+    for path in (game / "assets").rglob("*"):
+        if not path.is_file() or path in tracked_paths or path.suffix == ".import":
+            continue
+        candidates = [
+            digests for model, digests in models.items()
+            if model.parent == path.parent and path.name.startswith(model.stem + "_")
+        ]
+        if candidates and path.suffix in {".png", ".jpg"}:
+            identity = (path.suffix, sha256(path))
+            if any(identity in digests for digests in candidates):
+                continue
+        yield path
 
 
 def write_release_archive(bundle, archive_path, checksum_path):
@@ -204,18 +260,12 @@ def main():
     game = ROOT / "game"
     tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "game"], cwd=ROOT)
     tracked_paths = {ROOT / path.decode("utf-8") for path in tracked.split(b"\0") if path}
-    extracted_prefixes = tuple(
-        path.stem + "_" for path in tracked_paths if path.parent == game / "assets/frogs"
-        and path.suffix == ".glb"
-    )
-    extra_assets = [
-        path.relative_to(ROOT) for path in (game / "assets").rglob("*")
-        if path.is_file() and path not in tracked_paths and path.suffix != ".import"
-        and not (path.suffix == ".png" and path.parent == game / "assets/frogs"
-                 and path.name.startswith(extracted_prefixes))
-    ]
-    if extra_assets:
-        parser.error(f"Build from a fresh checkout without local assets ({extra_assets[0]})")
+    try:
+        extra_asset = next(unexpected_assets(game, tracked_paths), None)
+    except (OSError, ValueError, struct.error) as error:
+        parser.error(f"Could not verify imported model textures. {error}")
+    if extra_asset is not None:
+        parser.error(f"Build from a fresh checkout without local assets ({extra_asset.relative_to(ROOT)})")
     try:
         staging.mkdir(parents=True)
     except FileExistsError:
