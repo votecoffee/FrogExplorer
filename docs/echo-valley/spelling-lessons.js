@@ -164,7 +164,8 @@ function createLessonPanel(library,actions){
   });
   const follow=node("p","");
   follow.append(node("b","After spelling · "),"Use one word in a new sentence. A helper can write it down.");
-  body.append(follow,node("p","Course connection · "+lesson.lesson+" · "+lesson.title));
+  body.append(node("p","Meaning clue for the last word · "+lesson.clue),
+   follow,node("p","Course connection · "+lesson.lesson+" · "+lesson.title));
   const buttons=node("div","");
   buttons.className="actions";
   const show=button("Show word cards",()=>display(lesson.examples.slice(0,2),show));

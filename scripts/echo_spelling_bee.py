@@ -17,7 +17,7 @@ TEMPLATE = DOC / "spelling-bee.html"
 VISITS = DOC / "spelling-visits.js"
 CHECKS = DOC / "spelling-checks.json"
 CHECK_PANEL = DOC / "spelling-checks.js"
-LESSONS = DOC / "spelling-lessons.json"
+LESSONS = GAME_DATA / "spelling_lessons.json"
 LESSON_PANEL = DOC / "spelling-lessons.js"
 ROUND_SIZE = 8
 SKILL_ROUNDS = 3
@@ -550,6 +550,8 @@ def check_cards(bank, records):
                 items.append((word, marked, clues[word]))
             forms.append(items)
         answers = {w for form in forms for w, _, _ in form}
+        notes = " ".join([skill["title"], skill["tip"], group["title"], row["focus"]])
+        require(not visible_words(notes) & answers, "Check answer in heading or teaching note for " + key)
         require(all(not visible_words(clue) & answers for form in forms for _, _, clue in form),
                 "Check answer in sentence for " + key)
         cards.append((key, level, skill, group, row["focus"], forms))
@@ -583,7 +585,7 @@ def lesson_cards(bank, records, checks):
     used = {w for *_, forms in cards for items in forms for w, _, _ in items}
     lessons = []
     for (key, level, skill, group, _, forms), record in zip(cards, records):
-        require(isinstance(record, dict) and set(record) == {"skill", "pattern", "lesson", "teach", "examples"}
+        require(isinstance(record, dict) and set(record) == {"skill", "pattern", "lesson", "teach", "examples", "clue"}
                 and record["skill"] == skill["id"] and record["pattern"] == group["title"],
                 "Wrong lesson for " + key)
         link, move, examples = record["lesson"], record["teach"], record["examples"]
@@ -600,7 +602,11 @@ def lesson_cards(bank, records, checks):
                     and partners.get(word) not in answers, "Repeated, paired or misplaced lesson word in " + key)
             used.add(word)
         last = words[-1]
-        require(not (answers | {last}) & visible_words(move)
+        clue = record["clue"]
+        require(isinstance(clue, str) and clue.strip() and not any(r in clue.lower() for r in families.RESERVED)
+                and not visible_words(clue) & (answers | set(words)), "Missing or revealing meaning clue in " + key)
+        require(not answers & visible_words(move)
+                and not set(words[1:]) & visible_words(move + " " + group["title"])
                 and all(last not in w and w not in last and partners.get(w) != last for w in words[:2]),
                 "Compared word or answer in lesson prompt for " + key)
         require(all(not visible_words(primary[w]) & (answers | set(words)) for w in words),
@@ -626,7 +632,8 @@ def build_lessons(bank, destination):
         for label, marked in zip(("Show", "Together", "Try alone"), row["examples"]):
             word = focus_word(marked, row["key"])
             lines.append(f" {label:10}  {marked:24}  " + primary[word].replace("{word}", word))
-        lines += ["", "Use one word in a new sentence. A helper can write it down.",
+        lines += ["", "Meaning clue    " + row["clue"],
+                  "Use one word in a new sentence. A helper can write it down.",
                   "Next visit    " + "_" * 60]
     destination.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
 

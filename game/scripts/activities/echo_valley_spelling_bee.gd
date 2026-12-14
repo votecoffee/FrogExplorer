@@ -3,6 +3,7 @@ extends RefCounted
 const DictationInput = preload("res://scripts/activities/echo_valley_dictation_input.gd")
 const Bank = preload("res://scripts/activities/echo_valley_bee_bank.gd")
 const Sentences = preload("res://scripts/activities/echo_valley_bee_sentences.gd")
+const Lessons = preload("res://scripts/activities/echo_valley_bee_lessons.gd")
 const Families = preload("res://scripts/activities/echo_valley_word_families.gd")
 const ROUND_SIZE := Bank.ROUND_SIZE
 const REVIEW := "my-review"
@@ -59,6 +60,7 @@ var pattern_level := ""
 var active_contrast := {}
 var original_drill_word := ""
 var sentences := Sentences.new()
+var lessons := Lessons.new()
 var adaptive_round := false
 var paused_adaptive := {}
 
@@ -74,6 +76,9 @@ func _side_practice(id: String) -> bool:
 func _side_practice_pending(now: int) -> Dictionary:
  if not _side_practice(set_id):
   return {}
+ return pending_practice_words(now)
+
+func pending_practice_words(now: int) -> Dictionary:
  var pending := _bank().pending_review_words(now)
  var paused: Dictionary = panel.journal.spelling_bee_round
  if not paused.is_empty():
@@ -107,6 +112,7 @@ func show_menu() -> void:
   active_contrast = {}
   original_drill_word = ""
   sentences = Sentences.new()
+  lessons = Lessons.new()
   adaptive_round = false
   paused_adaptive.clear()
   _restore_adaptive_round()
@@ -215,6 +221,8 @@ func _show_skills(id: String) -> void:
  panel.back_button.text = "Choose a level"
  panel._label(panel.body, level.band + " · Choose any skill. Each mixed round includes one word from each skill.")
  var selected := _choice(id, "Mix all eight skills", _start.bind(id))
+ if lessons.load_cards(panel):
+  panel._button(panel.body, "Pattern lessons · study and spell", lessons.browse)
  var patterns: Button = panel._button(panel.body, "Choose a pattern · four words", _show_patterns)
  if set_id == PATTERN:
   selected = patterns
@@ -429,7 +437,7 @@ func _show_word() -> void:
  var pending := _side_practice_pending(panel._now())
  for prompt: Array in items:
   pending[prompt[0]] = true
- # Some headings contain an example, such as "Ch as in chew".
+ # A heading such as "Scope and phon" could include the answer.
  var heading := "Spelling Bee  /  " + _title(set_id)
  if set_id == REVIEW:
   heading = "Spelling  /  Retry"
@@ -656,6 +664,7 @@ func _finish() -> void:
    var action := _start_pattern_round.bind(suggestion.level, suggestion.rows, contrast, suggestion.word)
    var shortcut: Button = panel._button(panel.body, label + Bank.cover_spellings(suggestion.title, pending), action)
    panel.body.move_child(shortcut, practice_position)
+ lessons.suggest(panel, practice_position)
  panel._record_course_print(" ".join(reviewed_words))
  panel._save_progress()
  var row: HBoxContainer = pattern_row if pattern_row != null else panel._row(panel.body)

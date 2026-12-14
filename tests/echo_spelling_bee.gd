@@ -115,10 +115,10 @@ func verify_review_print(path: String) -> void:
  bank.restore_review(["we"], Journal.Bee.SETS, {"research":{"step":0,"due":1}})
  bee._start(bee.FOLLOWUP)
  check(adaptive_feedback(panel, "… did ____ on turtles."), "Cover an immediate retry during a scheduled follow-up")
- bee.items = [bank.prompts.chew, bank.prompts.show]
- bee.set_id = "ch"
+ bee.items = [bank.prompts.scope, bank.prompts.show]
+ bee.set_id = bank.by_word.scope.id
  bee._show_word()
- check(not panel.section_title.text.to_lower().contains("chew") and find_button(panel, "Show ") == null,
+ check(panel.section_title.text == "Spelling  /  Practice" and find_button(panel, "Show ") == null,
   "The prompt heading and letter hint control do not give away a skill example")
  panel.queue_free()
 
@@ -559,6 +559,173 @@ func submit_sentence_word(panel: Control, word: String) -> void:
  panel.dictation_input.entry.text = word
  panel.dictation_input._refresh()
  panel.dictation_input._submit()
+
+class CardPanel extends "res://scripts/activities/echo_valley_panel.gd":
+ var printed := PackedStringArray()
+
+ func _record_course_print(text: String) -> void:
+  printed.append(text)
+
+func displayed_word(panel: Control) -> String:
+ var words: Array = panel.body.find_children("*", "RichTextLabel", true, false)
+ return "" if words.is_empty() else words[0].get_parsed_text()
+
+func verify_all_lessons() -> void:
+ var panel := CardPanel.new()
+ root.add_child(panel)
+ panel.journal = Journal.new()
+ panel.open_station("spelling_bee")
+ var bank = panel.journal.bee_bank
+ var lessons = panel.spelling_bee.lessons
+ if not lessons.load_cards(panel):
+  check(false, "Lesson library loads")
+  panel.queue_free()
+  return
+ var malformed: Array = JSON.parse_string(FileAccess.get_file_as_string(lessons.SOURCE))
+ var empty = Journal.Bee.Lessons.new()
+ malformed[1].examples[0] = "b[a]d["
+ check(not empty._index(bank, malformed) and empty.by_word.is_empty() and empty.by_level.is_empty(),
+  "Reject a broken focus span without offering a partial set of lessons")
+ var unique := {}
+ var number := 0
+ var bad := []
+ for level: String in bank.levels:
+  for card: Dictionary in lessons.by_level[level]:
+   number += 1
+   var target: String = card.words[2]
+   var valid: bool = card.key == "P%03d" % number and card.level == level
+   for word: String in card.words:
+    valid = valid and not unique.has(word) and lessons.by_word[word] == card
+    unique[word] = true
+   panel.printed.clear()
+   lessons._open(card)
+   valid = valid and displayed_word(panel) == card.words[0] and adaptive_feedback(panel, card.row.teach)
+   lessons._example(1, false)
+   valid = valid and displayed_word(panel) == card.words[1]
+   lessons._write(false)
+   valid = valid and displayed_word(panel).is_empty() and adaptive_feedback(panel, card.row.clue)
+   var printed := " ".join(panel.printed)
+   var secret := {}
+   secret[target] = true
+   valid = valid and Journal.Bee.Bank.cover_spellings(printed, secret) == printed
+   submit_sentence_word(panel, target)
+   if not valid or displayed_word(panel) != target or not adaptive_feedback(panel, card.write):
+    bad.append(card.key)
+   if number % 10 == 0:
+    await process_frame
+ check(number == 222 and unique.size() == 666 and lessons.by_word.size() == 3330 and lessons.by_level.size() == 16,
+  "Every spelling maps to the matching P card across all levels with three distinct practice words")
+ check(bad.is_empty(), "All 222 lessons show two examples, conceal the third until feedback and end with writing · " + str(bad))
+ panel.queue_free()
+
+func verify_lesson_practice(panel: Control, path: String) -> void:
+ var journal := Journal.new()
+ journal.load_from(path)
+ journal.spelling_bee_level = "challenge"
+ journal.spelling_bee_best = {"short-a":6}
+ panel.journal = journal
+ panel.open_station("spelling_bee")
+ var bee = panel.spelling_bee
+ var bank = journal.bee_bank
+ var due := {"taps":{"step":1,"due":1}, "flags":{"step":0,"due":1}}
+ bank.restore_review(["we"], Journal.Bee.SETS, due)
+ click(panel, "Start round · Advanced spelling")
+ bee._answer(bee.items[0][0])
+ panel.dictation_input.entry.text = "draft"
+ bee.pause_round()
+ var checkpoint := journal.spelling_bee_round.duplicate(true)
+ var history: Array = bank.recent.duplicate()
+ click(panel, "Choose a level or skill")
+ click(panel, "First words")
+ click(panel, "Pattern lessons")
+ check(find_button(panel, "P001") == null and find_button(panel, "P007") == null and find_button(panel, "P002") != null,
+  "Hold lessons containing an immediate retry or due word and offer unaffected patterns")
+ click(panel, "P002")
+ check(displayed_word(panel) == "bad" and panel.section_title.text.contains("P002 · F002"), "First example matches the printed key")
+ await pad(JOY_BUTTON_A)
+ check(displayed_word(panel) == "sad" and find_button(panel, "Mark letters") != null, "The second example starts without marks")
+ click(panel, "Mark letters")
+ click(panel, "Cover and spell")
+ check(panel.mode == "bee_lesson_write" and displayed_word(panel).is_empty() and adaptive_feedback(panel, "Knock with a few quick ….") and
+  adaptive_feedback(panel, "3 letters") and not adaptive_feedback(panel, "rap"), "Show the meaning and length while covering both answers")
+ await pad(JOY_BUTTON_X)
+ check(panel.dictation_input.keyboard.visible, "The controller alphabet opens in a lesson")
+ submit_sentence_word(panel, "tap")
+ check(adaptive_feedback(panel, "You wrote tap") and displayed_word(panel) == "rap", "Compare the submitted spelling with the marked target")
+ click(panel, "Cover and retry")
+ submit_sentence_word(panel, "RAP")
+ check(adaptive_feedback(panel, "After study · Spelling matches") and adaptive_feedback(panel, bank.patterns.rap.write),
+  "A retry after seeing the word is explicitly supported practice")
+ await pad(JOY_BUTTON_B)
+ check(panel.mode == "bee_patterns" and panel.get_viewport().gui_get_focus_owner() == find_button(panel, "P002"),
+  "Back returns to the same card on the list")
+ panel._back()
+ panel._back()
+ click(panel, "Long vowels and final e")
+ click(panel, "Pattern lessons")
+ click(panel, "P036")
+ check(displayed_word(panel) == "take", "Separated vowel marks keep the whole word intact")
+ click(panel, "Try together")
+ click(panel, "Cover and spell")
+ await key(KEY_L, "l")
+ check(panel.dictation_input.entry.text == "l", "A typed L reaches the lesson field")
+ click(panel, "Study the answer")
+ check(displayed_word(panel) == "pale", "Explicit study shows the answer")
+ click(panel, "Cover and spell")
+ check(displayed_word(panel).is_empty() and panel.dictation_input.entry.text.is_empty(), "Cover removes the answer and clears the field")
+ await key(KEY_ESCAPE)
+ check(panel.dictation_input == null and panel.mode == "bee_patterns", "Escape discards an unfinished try")
+ bee._show_skills("usage")
+ click(panel, "Pattern lessons")
+ click(panel, "P122")
+ click(panel, "Try together")
+ click(panel, "Cover and spell")
+ check(adaptive_feedback(panel, "7 letters and an apostrophe"), "Apostrophes are separate from letter counts")
+ submit_sentence_word(panel, "COUSINS’")
+ check(adaptive_feedback(panel, "First try · Spelling matches") and displayed_word(panel) == "cousins'", "A curly final apostrophe matches")
+ click(panel, "Return to Spelling Bee")
+ var reopened := Journal.new()
+ reopened.load_from(path)
+ check(reopened.spelling_bee_round == checkpoint and reopened.bee_bank.recent == history and reopened.bee_bank.review == ["we"] and
+  reopened.bee_bank.followups == due and reopened.spelling_bee_best == {"short-a":6} and reopened.spelling_bee_level == "challenge",
+  "Lessons preserve the paused round, both review lists, history, bests and adaptive level on disk")
+ check(reopened.course.observations.is_empty() and reopened.spelling_check_results.is_empty() and reopened.fireflies == 0,
+  "Lesson attempts never grade placement or award fireflies")
+ click(panel, "Resume round")
+ check(panel.dictation_input.entry.text == "draft" and bee.items[bee.answers.size()][0] == checkpoint.words[1],
+  "Return to the same spelling and in-session draft")
+ bee.pause_round()
+ var held: Dictionary = bee.lessons.by_word.bad
+ journal.spelling_bee_round = {"words":["bad","sad"],"marks":[{}]}
+ check(bee.lessons._blocked(held, bee.lessons._pending()), "Protect an untried adaptive word while browsing lessons")
+ journal.spelling_bee_round = checkpoint
+ bee._show_skills("first")
+ click(panel, "Pattern lessons")
+ click(panel, "P002")
+ bank.followups.rap = {"step":1,"due":1}
+ click(panel, "Try together")
+ check(panel.mode == "bee_patterns" and find_button(panel, "P002") == null, "A newly due word closes the lesson before revealing it")
+ bank.restore_review(["mat"], Journal.Bee.SETS)
+ bee._start(bee.REVIEW)
+ bee._answer("")
+ check(find_button(panel, "Study pattern") == null, "A skip alone does not suggest a lesson")
+ bee._start(bee.REVIEW)
+ bee._answer("bad")
+ check(find_button(panel, "Study pattern") == null, "Avoid a lesson example just printed in the learner's answer")
+ bee._start(bee.REVIEW)
+ bee._answer("met")
+ click(panel, "Study pattern · P002")
+ check(displayed_word(panel) == "bad" and bank.review == ["mat"] and journal.spelling_bee_round == checkpoint,
+  "An attempted miss offers its pattern without consuming the original retry")
+ bank.restore_review(["sunset"], Journal.Bee.SETS)
+ bee._start(bee.REVIEW)
+ bee._answer("sunet")
+ click(panel, "Study pattern · P099")
+ check(displayed_word(panel) == "cupcake" and bee.viewed_level == "parts",
+  "A quick-only word can lead to a compound lesson in the skill library")
+ panel.journal = Journal.new()
+ panel.open_station("spelling_bee")
+ check(bee.lessons.card.is_empty() and bee.items.is_empty(), "Switching learners clears the last lesson and draft context")
 
 func verify_sentence_practice(panel: Control, path: String) -> void:
  var journal := Journal.new()
@@ -1211,6 +1378,13 @@ func run() -> void:
   quit(2)
   return
  await verify_sentence_practice(panel, sentence_path)
+ var lesson_path := path + "-lessons.json"
+ if FileAccess.file_exists(lesson_path):
+  quit(2)
+  return
+ panel.hide()
+ await verify_all_lessons()
+ await verify_lesson_practice(panel, lesson_path)
  var review_path := path + "-review-print.json"
  if FileAccess.file_exists(review_path):
   quit(2)

@@ -444,7 +444,7 @@ class SpellingBeeTests(unittest.TestCase):
         records = bee.read_json(bee.CHECKS)
         for field, value in [("a", ["[a]m"]), ("a", ["am", "[a]n", "i[t]"]),
                              ("a", ["[a[m]", "a[n]", "i[t]"]), ("a", ["m[a]t", "a[n]", "i[t]"]),
-                             ("a", records[0]["b"]), ("focus", " "), ("skill", "other")]:
+                             ("a", records[0]["b"]), ("focus", " "), ("focus", "Spell AM."), ("skill", "other")]:
             bad = [dict(records[0], **{field: value}), *records[1:]]
             with self.assertRaises(ValueError):
                 bee.check_cards(self.bank, bad)
@@ -459,6 +459,7 @@ class SpellingBeeTests(unittest.TestCase):
         self.assertEqual({lesson["level"] for lesson in lessons}, set(self.report["levels"]))
         self.assertEqual({lesson["skill"] for lesson in lessons}, set(self.report["skills"]))
         self.assertEqual(len({lesson["teach"] for lesson in lessons}), len(cards))
+        self.assertEqual(len({lesson["clue"] for lesson in lessons}), len(cards))
         taught = {bee.focus_word(m, r["key"]) for r in lessons for m in r["examples"]}
         checked = {w for *_, forms in cards for form in forms for w, _, _ in form}
         self.assertEqual(len(taught), 666)
@@ -473,6 +474,7 @@ class SpellingBeeTests(unittest.TestCase):
                                  (key, level["id"], group["title"]))
                 self.assertIn(lesson["lesson"], skill["lessons"])
                 self.assertIn(lesson["teach"], text)
+                self.assertIn("Meaning clue    " + lesson["clue"], text)
                 for marked in lesson["examples"]:
                     word = bee.focus_word(marked, key)
                     self.assertIn(dict(skill["items"])[word].replace("{word}", word), text)
@@ -485,7 +487,8 @@ class SpellingBeeTests(unittest.TestCase):
         for change in (dict(examples=[a, b]), dict(examples=[a, a, c]), dict(examples=[a, b, "m[a]t"]),
                        dict(examples=[a, b, "p[a]n"]), dict(examples=[a, b, "s[a]d["]),
                        dict(lesson="F077"), dict(pattern="Other"), dict(teach="Write MAT on a strip."),
-                       dict(teach="Try " + bee.focus_word(c, "P002") + ".")):
+                       dict(teach="Try " + bee.focus_word(c, "P002") + "."), dict(clue="  "),
+                       dict(clue="Try a RAP!"), dict(clue="A mat."), dict(clue="Sad."), dict(teach="Try sad.")):
             invalid = [records[0], {**row, **change}, *records[2:]]
             with self.assertRaises(ValueError):
                 bee.lesson_cards(self.bank, invalid, keys)

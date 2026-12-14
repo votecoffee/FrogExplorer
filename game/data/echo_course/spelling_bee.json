@@ -209,7 +209,7 @@
       ], "patterns": [
         {"title": "Two sounds at the start", "write": "Name something that moves. Say both starting sounds slowly before you write its name.", "words": ["sled", "drum", "swam", "tram", "step", "snap", "plop", "trot", "twin", "slid", "clan", "clay", "slap", "clock", "cloud", "brand", "drab", "flags", "glen", "clams", "crabs", "grins", "skips", "slugs"]}
       ]},
-      {"id": "finals", "title": "Hear both last sounds", "lessons": ["F007", "F026", "F027"], "tip": "Say the two ending sounds slowly before writing them.", "items": [
+      {"id": "finals", "title": "Hear both ending sounds", "lessons": ["F007", "F026", "F027"], "tip": "Say the two ending sounds slowly before writing them.", "items": [
         ["help", "Please {word} Dad."],
         ["bend", "Can you {word} this wire?"],
         ["went", "I {word} home."],
@@ -281,7 +281,7 @@
         {"title": "Initial sh", "write": "Invent a shop sign. Underline sh at the start of a word.", "words": ["sheep", "shop", "shut", "shin", "shack", "shower", "shampoo", "shallow", "shiver", "shiny", "shrub", "shuffle", "shred"]},
         {"title": "Sh inside or at the end", "write": "Describe something you found outside. Circle sh after the first sound.", "words": ["fish", "cash", "rush", "mush", "mesh", "lush", "bash", "polish", "bushes", "radish", "washer", "sunfish"]}
       ]},
-      {"id": "ch", "title": "Ch as in chew", "lessons": ["F017"], "tip": "Listen for the start of chew and write the two letters together.", "items": [
+      {"id": "ch", "title": "Ch as in chin", "lessons": ["F017"], "tip": "Listen for the start of chin and write the two letters together.", "items": [
         ["check", "Please {word} my work."],
         ["chew", "We {word} food."],
         ["chocolate", "I like {word} milk."],
@@ -307,7 +307,7 @@
         ["peaches", "We picked a basket of {word}."],
         ["crunchy", "The carrots are {word}."]
       ], "patterns": [
-        {"title": "Ch as in chew", "write": "Describe a snack. Mark the two letters you use for the ch sound.", "words": ["check", "chew", "chocolate", "charm", "chilly", "chapter", "chatter", "chunky", "chipmunk", "champ", "cheerleader", "chestnut", "chinstrap", "checklist", "inches", "arch", "chart", "hunch", "beech", "chewy", "chapel", "archer", "peaches", "crunchy"]}
+        {"title": "Ch as in chin", "write": "Describe a snack. Mark the two letters you use for the ch sound.", "words": ["check", "chew", "chocolate", "charm", "chilly", "chapter", "chatter", "chunky", "chipmunk", "champ", "cheerleader", "chestnut", "chinstrap", "checklist", "inches", "arch", "chart", "hunch", "beech", "chewy", "chapel", "archer", "peaches", "crunchy"]}
       ]},
       {"id": "th", "title": "Two sounds of th", "lessons": ["F014", "F015"], "tip": "Feel for a voice buzz. Both sounds can use th.", "items": [
         ["thunder", "We heard {word}."],
@@ -467,7 +467,7 @@
         {"title": "Final ll", "write": "Describe a ball game. Mark the doubled l at the end of a word.", "words": ["mill", "fill", "will", "still", "drill", "ball", "small", "sill", "uphill", "anthill", "eggshell", "seagull"]},
         {"title": "Final ss or zz", "write": "Describe a sound. Underline a final ss or zz and read the word aloud.", "words": ["cross", "grass", "less", "hiss", "floss", "fuss", "brass", "frizz", "mass", "bless", "bliss", "recess"]}
       ]},
-      {"id": "quxy", "title": "Qu, x and initial y", "lessons": ["F008", "F009", "F010"], "tip": "Try qu for the two opening sounds in quail. X can cover two sounds.", "items": [
+      {"id": "quxy", "title": "Qu, x and initial y", "lessons": ["F008", "F009", "F010"], "tip": "Try qu for the two opening sounds in queen. X can cover two sounds.", "items": [
         ["quail", "A {word} laid eggs."],
         ["quart", "A {word} holds four cups."],
         ["quake", "We felt the ground {word}."],
@@ -1128,7 +1128,7 @@
         {"title": "Long u with ew", "write": "Describe a new idea. Find ew in the base word.", "words": ["knew", "newspaper", "renew", "curfew", "review", "aircrew", "cashew", "news", "fewer", "newborn", "chewing", "mildew"]},
         {"title": "Long u with u", "write": "Make up a character with a special tool. Mark the vowel u in your word.", "words": ["useful", "unicorn", "utensil", "unicycle", "cucumber", "bugle", "universe", "user", "humor", "united", "unify", "units"]}
       ]},
-      {"id": "two-oo", "title": "Two sounds of oo", "lessons": ["F066", "F068"], "tip": "Compare the vowels in balloon and look. Both use oo.", "pairs": [["balloon", "raccoon"], ["stool", "spool"], ["notebook", "cookbook"]], "items": [
+      {"id": "two-oo", "title": "Two sounds of oo", "lessons": ["F066", "F068"], "tip": "Compare the vowels in moon and wood. Both use oo.", "pairs": [["balloon", "raccoon"], ["stool", "spool"], ["notebook", "cookbook"]], "items": [
         ["balloon", "A {word} floated away."],
         ["afternoon", "We meet this {word}."],
         ["cartoon", "We watched a {word}."],
@@ -1154,10 +1154,10 @@
         ["barefoot", "I walked {word} on the sand."],
         ["footstep", "I heard a {word} on the stairs."]
       ], "patterns": [
-        {"title": "Oo as in look", "write": "Write about a book. Mark oo and read it aloud as in look.", "words": ["look", "notebook", "cookbook", "textbook", "storybook", "bookshelf", "bookmark", "uncooked", "woolen", "footprint", "barefoot", "footstep"]},
+        {"title": "Oo as in wood", "write": "Write about a book. Mark oo and read it aloud as in look.", "words": ["look", "notebook", "cookbook", "textbook", "storybook", "bookshelf", "bookmark", "uncooked", "woolen", "footprint", "barefoot", "footstep"]},
         {"title": "Oo as in moon", "write": "Write about an afternoon adventure. Mark oo and read it aloud as in moon.", "words": ["balloon", "afternoon", "cartoon", "raccoon", "lagoon", "spoonful", "stool", "spool", "droop", "roost", "bamboo", "baboon"]}
       ]},
-      {"id": "other-oo", "title": "Other spellings of the vowel in two", "lessons": ["F067"], "tip": "Check the stressed vowel in the whole word. Listen for ui, ou or o spellings.", "items": [
+      {"id": "other-oo", "title": "Other spellings of the vowel in blue", "lessons": ["F067"], "tip": "Check the stressed vowel in the whole word. Listen for ui, ou or o spellings.", "items": [
         ["suitcase", "We packed a {word}."],
         ["suitable", "The chair is {word} for children."],
         ["swimsuit", "I wore a {word}."],
@@ -1185,7 +1185,7 @@
         ["moves", "The turtle {word} slowly."]
       ], "patterns": [
         {"title": "Ui as in fruit", "write": "Write about food or clothing. Mark the two vowel letters in your word.", "words": ["suitcase", "suitable", "swimsuit", "fruitful", "fruity", "cruiser", "juicy", "bruised", "fruitcake", "fruitless", "suits", "suitcases", "grapefruit"]},
-        {"title": "Other spellings of the vowel in two", "write": "Use your word in a sentence. Underline the letters representing the vowel sound in two.", "words": ["routine", "cougar", "regroup", "two", "soups", "doing", "movies", "improves", "grouped", "losing", "shoelace", "moves"]}
+        {"title": "Other spellings of the vowel in blue", "write": "Use your word in a sentence. Underline the letters representing the vowel sound in two.", "words": ["routine", "cougar", "regroup", "two", "soups", "doing", "movies", "improves", "grouped", "losing", "shoelace", "moves"]}
       ]},
       {"id": "oi-oy", "title": "Oi and oy", "lessons": ["F069", "F070"], "tip": "Try oi within a syllable and oy at its end. Find the base before adding an ending.", "items": [
         ["coins", "I counted the {word}."],
@@ -1216,7 +1216,7 @@
         {"title": "Oi inside a syllable", "write": "Write about a choice. Box the oi and mark the sound after it.", "words": ["coins", "joining", "pointed", "joints", "ointment", "poison", "oily", "boiling", "appointment", "rejoin", "invoice", "toilet"]},
         {"title": "Oy in a base word", "write": "Describe an enjoyable activity. Find the base and mark oy.", "words": ["enjoys", "joyfully", "voyage", "soybean", "joystick", "boyhood", "annoying", "envoy", "alloy", "toyshop", "loyalty", "oysters"]}
       ]},
-      {"id": "ou-ow", "title": "Ou and ow as in town", "lessons": ["F071", "F072"], "tip": "Listen for the moving vowel. Check for ou inside words and ow near n or l.", "items": [
+      {"id": "ou-ow", "title": "Ou and ow as in cow", "lessons": ["F071", "F072"], "tip": "Listen for the moving vowel. Check for ou inside words and ow near n or l.", "items": [
         ["trout", "We caught a {word}."],
         ["without", "Do not leave {word} me."],
         ["outside", "We ran {word}."],
@@ -1243,7 +1243,7 @@
         ["crowds", "Big {word} filled the park."]
       ], "patterns": [
         {"title": "Ou as in out", "write": "Describe a sound outside. Mark ou and name the sound that follows.", "words": ["trout", "without", "outside", "outing", "outdoors", "pound", "mound", "hound", "downpour", "clouds", "blouse", "bounce"]},
-        {"title": "Ow as in town", "write": "Write a weather report. Mark ow with the moving vowel sound in town.", "words": ["town", "frown", "owl", "tower", "plow", "howl", "eyebrow", "sundown", "downtown", "cowgirl", "browse", "crowds"]}
+        {"title": "Ow as in cow", "write": "Write a weather report. Mark ow with the moving vowel sound in town.", "words": ["town", "frown", "owl", "tower", "plow", "howl", "eyebrow", "sundown", "downtown", "cowgirl", "browse", "crowds"]}
       ]},
       {"id": "aw-au", "title": "Aw, au and a near w or l", "lessons": ["F041", "F073", "F074"], "tip": "Say the word naturally. Check the letters next to the vowel as well as the sound.", "items": [
         ["saw", "We {word} a bird."],
@@ -1421,7 +1421,7 @@
       ], "patterns": [
         {"title": "Ir", "write": "Describe a bird. Box ir even if the word has extra endings.", "words": ["shirts", "skirts", "birthdays", "swirling", "squirts", "twirls", "birdhouse", "birdseed", "circular", "whirlpool", "birdwatching", "stirring", "dirtier", "squirrel", "chirping", "birthplace", "thirds", "stirred", "birdbath", "birthmark", "birdcage", "chirps", "birdsong", "girls"]}
       ]},
-      {"id": "ur-ear", "title": "Ur and ear", "lessons": ["F083"], "tip": "Compare the stressed sounds in return and learner. Recall the spelling of the base.", "items": [
+      {"id": "ur-ear", "title": "Ur and ear", "lessons": ["F083"], "tip": "Compare the stressed sounds in hurt and learn. Recall the spelling of the base.", "items": [
         ["return", "Please {word} the pen."],
         ["curtain", "Draw the {word} at bedtime."],
         ["further", "We went {word} inland."],
@@ -1560,7 +1560,7 @@
       {"title": "Unusual plurals and past forms", "anchors": ["children", "stood"], "explain": "Work back from children to child and from stood to stand. Write the changes instead of adding a regular ending.", "model": "The children stood by the gate.", "sentences": ["The [calves] [ate] fresh grass.", "The [wolves] [began] to howl."]},
       {"title": "Common words and changed verbs", "anchors": ["every", "gone"], "explain": "Say every carefully and check both e letters. Connect gone to go before checking its final e.", "model": "By noon every guest had gone home.", "sentences": ["We [stood] together [again].", "I had [taken] a [different] path."]}
     ], "skills": [
-      {"id": "kn-wr", "title": "Quiet letters at the start", "lessons": ["F035"], "tip": "Listen to the first sound and check for kn or wr in the written word.", "items": [
+      {"id": "kn-wr", "title": "Quiet letters at the start", "lessons": ["F035"], "tip": "Listen to the first sound. Decide whether to write kn or wr.", "items": [
         ["know", "I {word} my name."],
         ["known", "She is {word} for her music."],
         ["knapsack", "I carry books in a {word}."],
@@ -1734,7 +1734,7 @@
         {"title": "Ie", "write": "Write about something you believe. Box ie and check the preceding letter.", "words": ["believe", "achieved", "shields", "beliefs", "fieldwork", "briefcase", "relieved", "briefly", "chiefs", "pieces", "fields", "yields"]},
         {"title": "Ei", "write": "Write about receiving something. Check which consonant comes before ei.", "words": ["seize", "receiving", "received", "receive", "receipts", "perceived", "weighed", "sleighs", "weighing", "reins", "receiver", "vein"]}
       ]},
-      {"id": "y-vowel", "title": "Y as a vowel", "lessons": ["F055", "F060"], "tip": "Try short i for y in a closed syllable and long e at the end of many longer words.", "items": [
+      {"id": "y-vowel", "title": "Y as a vowel", "lessons": ["F055", "F060"], "tip": "Try short i for y in gym. Listen for long e at the end of many longer words.", "items": [
         ["hymn", "We sang a {word}."],
         ["glyph", "The scribe drew a {word} on the scroll."],
         ["gymnast", "A {word} balances."],
@@ -2372,7 +2372,7 @@
         {"title": "Doubling after a stressed syllable", "write": "Write about a decision. Mark the strong syllable in the base and explain the doubled letter.", "words": ["beginning", "admitting", "preferred", "occurring", "transferred", "transferring", "regrettable", "forgettable", "omitted", "admitted", "equipping", "excelling"]},
         {"title": "No doubling after an unstressed syllable", "write": "Write a short report in the past tense. Mark the final syllable of the base and check for a single consonant.", "words": ["offering", "entered", "gardening", "limited", "remembered", "ordered", "discovering", "traveled", "covered", "presented", "whispered", "happened"]}
       ]},
-      {"id": "contractions", "title": "Contractions with not", "lessons": ["F108"], "tip": "Read the whole phrase. In isn’t, the apostrophe replaces the o in not. In the game’s not over, ’s means is.", "pairs": [["isn't", "aren't"], ["haven't", "hasn't"], ["didn't", "doesn't"]], "items": [
+      {"id": "contractions", "title": "Contractions with not", "lessons": ["F108"], "tip": "Read the whole phrase. Shorten she is not in two ways. Decide whether the apostrophe replaces the i in is or the o in not.", "pairs": [["isn't", "aren't"], ["haven't", "hasn't"], ["didn't", "doesn't"]], "items": [
         ["isn't", "He {word} ready."],
         ["aren't", "The lights {word} on."],
         ["weren't", "We {word} late."],
@@ -2567,7 +2567,7 @@
       {"title": "Single or double s before ion", "anchors": ["permission", "supervision"], "explain": "Find permit and supervise. Compare the spellings of the related nouns, especially the number of s letters before ion.", "model": "We need permission and adult supervision for the trip.", "sentences": ["The [mission] called for [precision].", "We discussed the [excursion] during [intermission]."]},
       {"title": "Tion or ssion", "anchors": ["action", "expression"], "explain": "Compare act and express. Keep the last consonants of each verb when adding ion.", "model": "The actor showed fear through action and expression.", "sentences": ["The [percussion] section earned special [recognition].", "The museum needs [permission] to display the [collection]."]}
     ], "skills": [
-      {"id": "re-un-mis", "title": "Re, un and mis", "lessons": ["F110"], "tip": "Find the base and decide whether the prefix means again, undo or wrongly.", "items": [
+      {"id": "re-un-mis", "title": "Re, un and mis", "lessons": ["F110"], "tip": "Find the base. Does the prefix mean to do something again, reverse an action or do it wrongly?", "items": [
         ["replay", "We can {word} the song."],
         ["redo", "Please {word} the work."],
         ["rewrite", "I will {word} the note."],
@@ -3320,7 +3320,7 @@
       ], "patterns": [
         {"title": "Unexpected spellings", "write": "Write your word in a sentence. Circle the sequence that differs most from what you hear.", "words": ["conscience", "conscious", "guarantee", "pronunciation", "vacuum", "weird", "hierarchy", "reservoir", "camouflage", "catastrophe", "fluorescent", "hygiene", "maneuver", "vehicle", "psychology", "deceit", "silhouette", "equilibrium", "bizarre", "bureaucracy", "entrepreneur", "queue", "sovereign", "symmetry"]}
       ]},
-      {"id": "evidence", "title": "Research and argument", "lessons": ["F113", "F116", "F117", "F123"], "tip": "Use related words to remember the stem. Check the spelling of the noun ending.", "items": [
+      {"id": "evidence", "title": "Research and reasoning", "lessons": ["F113", "F116", "F117", "F123"], "tip": "Use related words to remember the stem. Check the spelling of the noun ending.", "items": [
         ["argument", "The writer presented an {word}."],
         ["hypothesis", "We tested a {word}."],
         ["evidence", "The claim needs {word}."],
@@ -3346,7 +3346,7 @@
         ["assumption", "Our estimate rests on a single {word}."],
         ["reliability", "We checked the {word} of each source."]
       ], "patterns": [
-        {"title": "Spelling in academic arguments", "write": "Use your word to state a claim or describe evidence. Check one difficult syllable.", "words": ["argument", "hypothesis", "evidence", "inference", "introduction", "purpose", "evaluation", "comparison", "reference", "persuasive", "interpretation", "presentation", "collaboration", "experiment", "observations", "conjecture", "counterargument", "anonymous", "quotation", "context", "precedent", "exaggeration", "assumption", "reliability"]}
+        {"title": "Nouns in academic writing", "write": "Use your word to state a claim or describe evidence. Check one difficult syllable.", "words": ["argument", "hypothesis", "evidence", "inference", "introduction", "purpose", "evaluation", "comparison", "reference", "persuasive", "interpretation", "presentation", "collaboration", "experiment", "observations", "conjecture", "counterargument", "anonymous", "quotation", "context", "precedent", "exaggeration", "assumption", "reliability"]}
       ]},
       {"id": "stem", "title": "Math, science and technology", "lessons": ["F120", "F121", "F123"], "tip": "Separate the roots and suffixes. Reassemble the word and check every vowel.", "items": [
         ["algebra", "We solved equations in {word} class."],

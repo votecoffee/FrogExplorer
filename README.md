@@ -745,6 +745,10 @@ target letters from a correct whole word, then choose what to practice next.
 Open the [Teaching plan](docs/echo-valley/spelling-bee.md#teaching-plan)
 to turn saved results into short lessons. Each includes two word cards
 to show the learner and a separate word to dictate with the cards covered.
+In the game, choose a level and open [Pattern lessons](docs/echo-valley/spelling-bee.md#pattern-lessons-in-the-game).
+Study two examples, then use the sentence and meaning clue to spell a third
+word. **Study pattern** on a results screen can take you to a matching lesson.
+Lesson attempts leave scores, scheduled reviews and paused rounds unchanged.
 For a shorter round, select **Choose a pattern · four words**.
 Each of the 222 patterns offers at least three rounds of four distinct words.
 Use **Next four words** to continue on the same pattern.
