@@ -49,6 +49,7 @@ const WoodlandHabitats = preload("res://scripts/woodland_habitats.gd")
 const HabitatPopulation = preload("res://scripts/woodland_habitat_population.gd")
 const WoodlandCreek = preload("res://scripts/woodland_creek.gd")
 const WoodlandWetlands = preload("res://scripts/woodland_wetlands.gd")
+const WoodlandFen = preload("res://scripts/woodland_fen.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
 const WoodlandShoreGulls = preload("res://scripts/woodland_shore_gulls.gd")
@@ -99,6 +100,7 @@ var pond_water_enabled=false
 var pond_material:ShaderMaterial
 var lake_material:ShaderMaterial
 var wetland_material:ShaderMaterial
+var fen_material:ShaderMaterial
 var pond_reflection: ReflectionProbe
 var pond_tracks:Dictionary={}
 var pond_ripples:Array[Dictionary]=[]
@@ -200,6 +202,8 @@ func water_level_at(x:float,z:float)->float:
  if not pond_water_enabled:return -INF
  var offset=global_position
  var point=Vector2(x-offset.x,z-offset.z)
+ if WoodlandFen.wet_at(point,_woodland_surface):
+  return offset.y+WoodlandFen.grade(point.y)
  if WoodlandCreek.contains_surface(point):
   var level := WoodlandCreek.grade(point.x)
   var bed: Transform3D = _woodland_surface.call(point)
@@ -256,6 +260,8 @@ func _ready():
   WoodlandWetlands.habitat_contains.bind(&"maple_swamp"))
  wildlife_habitats.register_region(&"sphagnum_bog","peatland",
   WoodlandWetlands.habitat_contains.bind(&"sphagnum_bog"))
+ wildlife_habitats.register_region(WoodlandFen.MARL,"marl_fen",WoodlandFen.habitat_contains.bind(WoodlandFen.MARL))
+ wildlife_habitats.register_region(WoodlandFen.CEDARS,"cedar_swamp",WoodlandFen.habitat_contains.bind(WoodlandFen.CEDARS))
  wildlife_habitats.register_region(WoodlandLandforms.RIDGE_MIXED,"northern_mixed_forest",
   WoodlandLandforms.ridge_contains.bind(_woodland_surface,WoodlandLandforms.RIDGE_MIXED))
  wildlife_habitats.register_region(WoodlandLandforms.RIDGE_CONIFERS,"mountain_spruce_fir",
@@ -316,6 +322,8 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
   expansion.floor_material.set_shader_parameter("wetland_trail",PackedVector2Array(WoodlandWetlands.TRAIL))
   var plot := WoodlandWetlands.AREA
   expansion.floor_material.set_shader_parameter("wetland_region",Vector4(plot.position.x,plot.position.y,plot.end.x,plot.end.y))
+  var fen_area := WoodlandFen.AREA
+  expansion.floor_material.set_shader_parameter("fen_region",Vector4(fen_area.position.x,fen_area.position.y,fen_area.end.x,fen_area.end.y))
   var reach := WoodlandCreek.REACH
   expansion.floor_material.set_shader_parameter("creek_region",Vector4(reach.position.x,reach.position.y,reach.end.x,reach.end.y))
  if foreground_bark is ShaderMaterial:
@@ -327,6 +335,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  fungi.bake()
  lake_wildlife = expansion.lake_wildlife
  wetland_material = expansion.wetlands.water_material
+ fen_material = expansion.fen.water_material
  _large_lake()
  expansion.add_aquatic_plants(_pond_shoreline,water_level_at,POND_REFLECTION_SOURCES)
  expansion.add_riparian_plants(water_level_at)
@@ -501,7 +510,8 @@ func _terrain() -> MeshInstance3D:
    var dz: float = ground_height(point.x,point.y-.02)-ground_height(point.x,point.y+.02)
    surface.set_color(color)
    surface.set_uv(point*.3)
-   surface.set_uv2(Vector2(0.0,WoodlandLandforms.trail_cover(point)))
+   var trail_cover := maxf(WoodlandLandforms.trail_cover(point),WoodlandFen.trail_cover(point))
+   surface.set_uv2(Vector2(0.0,trail_cover))
    surface.set_normal(Vector3(dx,.04,dz).normalized())
    surface.add_vertex(Vector3(point.x,height,point.y))
  for row in steps:
@@ -947,9 +957,10 @@ func update_pond_ripples(players:Array[Dictionary],delta:float):
  if lake_material:
   lake_material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
   if not pond_ripples.is_empty():lake_material.set_shader_parameter("pond_ripples",shader_ripples)
- if wetland_material:
-  wetland_material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
-  if not pond_ripples.is_empty():wetland_material.set_shader_parameter("pond_ripples",shader_ripples)
+ for material: ShaderMaterial in [wetland_material,fen_material]:
+  if material:
+   material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
+   if not pond_ripples.is_empty():material.set_shader_parameter("pond_ripples",shader_ripples)
 
 func _swim_wake_step(frog,depth:float,previous_phase:float):
  if depth>=.18:return

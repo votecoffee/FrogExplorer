@@ -2169,6 +2169,7 @@ func check_wetland_bands(pond: WoodlandWorld, expansion: Node3D, understory: Nod
 func check_regional_understory(pond: WoodlandWorld, expansion: Node3D, understory: Node3D) -> void:
  const Plants = WoodlandWorld.Plants
  const Creek = WoodlandWorld.WoodlandCreek
+ const Fen = WoodlandWorld.WoodlandFen
  var catalog := {}
  var species_list := Plants.COLONY_SPECIES
  for species: StringName in species_list:
@@ -2200,6 +2201,8 @@ func check_regional_understory(pond: WoodlandWorld, expansion: Node3D, understor
    var spring_bank := point.x>=Creek.SPRING_FACE-.13 and point.x<=Creek.SPRING_POOL+.55
    if species==Plants.SENSITIVE_FERN and spring_bank and Creek.bank_distance(point)<=1.62:
     elevation -= Creek.grade(point.x)
+   elif species==Plants.SENSITIVE_FERN and Fen.habitat_contains(point,Fen.CEDARS):
+    elevation -= Fen.grade(point.y)
    grounded = grounded and elevation>=habitat.y-.014 and elevation<=habitat.z+.014
    var around_pond := maxf(absf(point.x),absf(point.y))<8.0
    var area := clearing if around_pond else outer

@@ -12,6 +12,8 @@ const PRESENTATION := {
  &"woodland_marsh":["Woodland Marsh",&"wetland"],
  &"maple_swamp":["Maple Swamp",&"wetland"],
  &"sphagnum_bog":["Sphagnum Bog",&"wetland"],
+ &"marl_fen":["Marl Fen",&"wetland"],
+ &"northern_white_cedar_swamp":["Northern White Cedar Swamp",&"wetland"],
  &"pond_meadow":["Pond Meadow",&"meadow"],
  &"woodland_creek":["Woodland Creek",&"creek"],
  &"woodland_lakeshore":["Woodland Lake",&"wetland"],

@@ -5,6 +5,7 @@ const Plants = preload("res://scripts/woodland_plants.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
+const Fen = preload("res://scripts/woodland_fen.gd")
 
 var game: Node3D
 var checks := 0
@@ -94,14 +95,17 @@ func _pond_meadow(map: WoodlandWorld) -> void:
   "The meadow has a shallow ground depression with no standing water")
  for name: String in ["Virginia mountain mint","White turtlehead"]:
   var specimens: Array = map.field_guide.fixed_by_species.get(name,[])
-  var follows_swale := specimens.size()>=12
+  var meadow_count := 0
+  var follows_swale := true
   for specimen: Dictionary in specimens:
    var foot: Vector3 = specimen.base
    var point := Vector2(foot.x,foot.z)
+   if map.wildlife_habitats.region_at(point)!=&"pond_meadow":
+    continue
+   meadow_count += 1
    follows_swale = follows_swale and Vegetation.swale_weight(point)>=.49
-   follows_swale = follows_swale and map.wildlife_habitats.region_at(point)==&"pond_meadow"
-  _check(follows_swale and map.field_guide.has_subject(name),
-   "%s grows in the swale and is discoverable in the Field Guide (%d plants)" % [name,specimens.size()])
+  _check(follows_swale and meadow_count>=12 and map.field_guide.has_subject(name),
+   "%s grows in the swale and is discoverable in the Field Guide (%d plants)" % [name,meadow_count])
 
 func _woodland() -> void:
  var map: WoodlandWorld = game.woodland
@@ -1430,6 +1434,55 @@ func _scavenger(map: WoodlandWorld) -> void:
  popup.close()
  pilot.position = start
 
+func _marl_fen(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen := expansion.get_node(^"WoodlandFen")
+ var fen_level := map.water_level_at(Fen.MARL_CENTER.x,Fen.MARL_CENTER.y)
+ var cedar_level := map.water_level_at(Fen.CEDAR_CENTER.x,Fen.CEDAR_CENTER.y)
+ _check(map.wildlife_habitats.region_at(Fen.MARL_CENTER)==Fen.MARL
+  and map.wildlife_habitats.region_at(Fen.CEDAR_CENTER)==Fen.CEDARS
+  and Habitats.PRESENTATION[Fen.MARL][0]=="Marl Fen"
+  and Habitats.PRESENTATION[Fen.CEDARS][0]=="Northern White Cedar Swamp",
+  "The marl opening and cedar swamp have distinct habitat boundaries and names")
+ var matching_water := fen.has_node(^"FenWater") and cedar_level>fen_level
+ for point: Vector2 in [Fen.MARL_CENTER,Fen.CEDAR_CENTER]:
+  var terrain: Transform3D = expansion.terrain_pose(point)
+  var water := map.water_level_at(point.x,point.y)
+  var hit := map.ground_hit(terrain.origin+Vector3.UP*.14,terrain.origin.y-.14,1)
+  matching_water = matching_water and is_equal_approx(water,Fen.grade(point.y))
+  matching_water = matching_water and water-terrain.origin.y>.08 and water-terrain.origin.y<Fen.DEPTH_RANGE
+  matching_water = matching_water and not hit.is_empty() and absf(hit.position.y-terrain.origin.y)<.003
+ _check(matching_water,"Fen and cedar shallows follow the seep downhill and lie above collidable ground")
+ _check(not is_finite(map.water_level_at(4.1,-34.0)) and not is_finite(map.water_level_at(4.1,-39.0))
+  and is_zero_approx(map.water_level_at(13.65,-32.1)) and is_zero_approx(map.water_level_at(16.75,-40.33)),
+  "A dry divide keeps fen water apart from Maple Swamp and Sphagnum Bog")
+ var trail_is_dry := true
+ var span := 0.0
+ for i in range(1,Fen.TRAIL.size()):
+  var start: Vector2 = Fen.TRAIL[i-1]
+  var stop: Vector2 = Fen.TRAIL[i]
+  span += start.distance_to(stop)
+  for step in 16:
+   var point := start.lerp(stop,float(step)/15.0)
+   var contact: Transform3D = expansion.terrain_pose(point)
+   trail_is_dry = trail_is_dry and not is_finite(map.water_level_at(point.x,point.y)) and contact.basis.y.y>.89
+ _check(trail_is_dry and span>15.0,"The signed approach and overlook are dry and walkable")
+ var woods := fen.get_node(^"CedarSwamp")
+ var trees := woods.get_node(^"NorthernWhiteCedar") as MultiMeshInstance3D
+ var supports := woods.find_children("CedarTrunk_*","StaticBody3D",false,false)
+ var rooted := woods.has_node(^"CedarRoots") and supports.size()==trees.multimesh.instance_count
+ for body: StaticBody3D in supports:
+  var at := body.global_position
+  rooted = rooted and not is_finite(map.water_level_at(at.x,at.z))
+ var fen_flowers := 0
+ for specimen: Dictionary in map.field_guide.fixed_by_species.get("White turtlehead",[]):
+  var foot: Vector3 = specimen.base
+  if map.wildlife_habitats.region_at(Vector2(foot.x,foot.z))==Fen.MARL:
+   fen_flowers += 1
+ _check(fen_flowers>0 and rooted and supports.size()>=4 and fen.has_node(^"MarlFen/TussockSedge")
+  and fen.has_node(^"MarlFen/WhiteTurtlehead") and woods.has_node(^"SensitiveFern"),
+  "Rooted white cedars stand on dry mounds beside shaded fern patches and a planted fen edge")
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -1441,6 +1494,7 @@ func _run() -> void:
  await process_frame
  _habitat_population(game.woodland)
  _regional_roster(game.woodland)
+ _marl_fen(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

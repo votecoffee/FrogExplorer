@@ -37,6 +37,8 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | `woodland_marsh` | The signed spur from the Woodland Lake trail reaches open water and a dense bed of cattail and softstem bulrush. Marsh marigold and chokeberry grow around the edges. | |
 | `maple_swamp` | A shallow channel connects the marsh to flooded willows, maple root mounds and shaded deadfall. Allegheny vine climbs fallen timber. | |
 | `sphagnum_bog` | A drier saddle leads to the peat basin. Purple pitcher plant grows among sphagnum hummocks around dark pools. | |
+| `marl_fen` | A limestone seep threads through pale marl and short sedges. White turtlehead grows along the sunny wet margin. | Add Kalm’s lobelia, Crawe’s sedge, and occasional flowering orchids. |
+| `northern_white_cedar_swamp` | Northern white cedars and exposed roots occupy raised mounds above shallow pockets, with sensitive fern around their margins. | Add a low northern waterthrush feeding route. |
 | `ontario_barrier_beach` | The eastbound trail leads to a low sand ridge with American beachgrass and cobbles above the swash. Ring-billed gulls walk and peck along the exposed sand. Hairy-necked tiger beetles make short runs between stops in the open sand above the waterline. | Maintain open sand between the dune plants and swash. [NYSDEC species status assessment](https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Beetles/Cicindela%20hirticollis.pdf) |
 | `ontario_dune_woodland` | Eastern cottonwood stands behind the dunes west of Barrier Beach and east of the bay inlet. Short saplings grow toward the water, below the taller inland crowns. A luna moth patrols a sheltered grove. | Add dune shrubs and associated insects. [New York Sea Grant dune flora](https://www.nyseagrant.net/glhabitat/dune/flora.htm) |
 | `ontario_quiet_shore` | A piping plover makes short feeding runs across open sand at the west end of Barrier Beach. Look from the signed dune edge. The bird circles offshore in between visits. | Keep the open sand and pebble margin clear of beachgrass. [USFWS piping plover profile](https://www.fws.gov/species/piping-plover-charadrius-melodus) |
@@ -109,23 +111,24 @@ suitable cover.
 
 ## Marl fen and cedar swamp design
 
-Reserve the hollow west of Maple Swamp as the first site to lay out. The
-candidate fits inside the current Woodland without moving a trail or
-cutting into the mapped wetland basins.
+The marl fen and cedar swamp occupy the hollow west of Maple Swamp.
+Follow the signed trail north from the Vernal Pond clearing to the
+east-bank overlook. Both habitats share a sloping seep with a local
+water level and have separate map names.
 
-### Candidate site
+### Layout
 
-Coordinates are Woodland-local `(x, z)` in metres. The outer reservation
-runs from `(-4, -40)` to `(3, -19)`. Leave the surrounding hardwoods as
-a visual buffer, especially across the low ground east of the site
-toward Maple Swamp and Sphagnum Bog.
+Coordinates are Woodland-local `(x, z)` in metres. The first survey
+covered `(-4, -40)` to `(3, -19)`. The terrain blends out slightly
+beyond the surveyed box into the surrounding hardwoods. The dry ground
+to the east divides the fen seep from Maple Swamp and Sphagnum Bog.
 
 | Part of the site | Approximate location | Terrain and water |
 | --- | --- | --- |
 | Mineral seep | Western shoulder near `(-2, -33)` | Expose a short band of light limestone and gravel where water emerges below the wooded slope. Let it spread into shallow threads on lower ground. |
 | Northern white cedar swamp | North end, roughly `z = -37` to `-30` | Put low cedar branches and flared roots over small dark hollows. Keep the roots on raised mounds and leave narrow gaps between trees where shallow water can be seen at frog height. |
 | Open marl fen | Lower hollow around `(2, -25)` | Keep a low, mostly open floor with pale chalky patches, short sedge clumps, thin clear water, and occasional drier hummocks. Let the seep continue south through a shallow swale. |
-| Dry approach and overlook | Screened approach from the south, with the overlook near `(4, -20)` | Use the east shoulder through about `(9, -18)`, then turn toward the overlook above the seep. The existing grade reaches about 33% on the surveyed approach. Give the downhill stretch a gentler contour and set the overlook above the finished waterline. |
+| Dry approach and overlook | Screened approach from the south, with the overlook near `(4.45, -20.6)` | Follow the east shoulder past `(9, -18)` and turn toward the dry overlook above the seep. |
 
 The Windows Godot survey at `941563f` sampled the reservation at one-metre
 spacing. All 176 positions were dry and resolved to the hardwood forest
@@ -137,7 +140,7 @@ water-level query currently reports the hollow dry even where its
 ground is below zero, which lets the wetland use its own grades.
 The 19 m approach was dry at all 78 samples taken no more than 25 cm apart.
 
-### First encounters
+### Next Field Guide encounters
 
 | Setting | Planting and encounters |
 | --- | --- |
@@ -145,21 +148,12 @@ The 19 m approach was dry at all 78 samples taken no more than 25 cm apart.
 | Open damp margin | Reuse white turtlehead at the edge of the seep. Give Baltimore checkerspot caterpillars actual host leaves and keep adult nectar stops in the sunny opening. [Baltimore checkerspot host plants](https://dnr.maryland.gov/wildlife/pages/plants_wildlife/rte/rteanimalfacts.aspx?AID=Baltimore+Checkerspot) |
 | Cedar hummocks and shallow pools | Reuse the northern white cedar tree and bark assets. Give a northern waterthrush (*Parkesia noveboracensis*) a low circuit past exposed roots and damp pool edges. Keep its singing perch low and register the bird as a Field Guide encounter. [New York northern white cedar swamp](https://web.cortland.edu/cirmoc/wetlands/NYNHPPC.pdf#page=23) · [Cornell Lab waterthrush habitat](https://www.allaboutbirds.org/guide/Northern_Waterthrush/lifehistory) |
 
-### Build and check the terrain first
+### Habitat verification
 
-1. Shape the seep, open marl floor, and cedar hummocks using one terrain
-   sampler for the visible mesh and collision. Increase tile resolution
-   only where needed to resolve those features at frog height.
-2. Use a local water surface and matching `WoodlandWorld.water_level_at`
-   query. Share the new terrain outline with the habitat registry through
-   `register_region`. Give the open fen and cedar swamp separate regions
-   so plant beds, wildlife movement, map labels, and ambience can use the
-   same boundaries.
-3. Test the downhill walk and return, dry overlook, the dry divide with
-   the bog and existing swamp, and collision around the seep. Confirm the
-   existing wetland route still works. Then add the plantings and verify
-   that the host-plant stops and bird patrol remain inside their habitats
-   and appear in the Field Guide.
+The Woodland habitat smoke test samples the approach, dry divide, and
+water levels. It also checks terrain collision, cedar root mounds, and
+the first plant batches. The next encounters should use these same
+habitat boundaries and be discoverable in the Field Guide.
 
 ## Designate an area
 

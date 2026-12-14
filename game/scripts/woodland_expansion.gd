@@ -8,6 +8,7 @@ const WaterLily = preload("res://scripts/woodland_water_lily.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
 const Creek = preload("res://scripts/woodland_creek.gd")
 const Wetlands = preload("res://scripts/woodland_wetlands.gd")
+const Fen = preload("res://scripts/woodland_fen.gd")
 const GroundCover = preload("res://scripts/woodland_ground_cover.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
@@ -100,6 +101,7 @@ var lake_wildlife: LakeWildlife
 var wildlife_habitats: RefCounted
 var darner_grips := {}
 var wetlands: Wetlands
+var fen: Fen
 
 static func lake_radius(point: Vector2) -> float:
  var relative := (point - LAKE_CENTER) / LAKE_RADII
@@ -138,7 +140,8 @@ static func height_at(x: float, z: float) -> float:
   dry = lerpf(bed,dry,smoothstep(.94,1.10,basin))
  dry = Landforms.mountain_height(point,dry)
  dry = Landforms.coast_height(point,dry)
- return Wetlands.terrain_height(point,Creek.carve(point,dry-trail_cut(point,across)))
+ dry = Wetlands.terrain_height(point,Creek.carve(point,dry-trail_cut(point,across)))
+ return Fen.terrain_height(point,dry)
 
 static func _knoll(point: Vector2, center: Vector2, spread: Vector2, rise: float) -> float:
  return rise*(1.0-smoothstep(0.0,1.0,((point-center)/spread).length_squared()))
@@ -206,6 +209,7 @@ func _ready() -> void:
  _backshore_plants()
  _trail_margins()
  _wetlands()
+ _fen()
  _lake_ground_cover()
  var log_paths := _fallen_wood()
  Deadwood.add_hollow_trunk(self,terrain_pose(Vector2(26.5,-8.6)).origin,2.95)
@@ -244,8 +248,10 @@ func _ready() -> void:
  add_child(lake_wildlife)
 
 static func _terrain_steps(area: Rect2) -> int:
- if area.intersects(Creek.REACH) or area.intersects(Wetlands.AREA):
+ if area.intersects(Creek.REACH) or area.intersects(Wetlands.AREA) or area.intersects(Fen.AREA):
   return 80
+ if area.intersects(Fen.TRAIL_BOUNDS):
+  return 48
  if area.intersects(Landforms.MOUNTAIN_BOUNDS) or area.intersects(Landforms.BAY_BOUNDS) or area.intersects(Landforms.BACKSHORE_BOUNDS):
   return 48
  var lake_bounds := Rect2(LAKE_CENTER-LAKE_EXTENT,LAKE_EXTENT*2.0).grow(4.0)
@@ -319,6 +325,8 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
     ground_masks.append(mask)
    var wetland_mask := Wetlands.sediment(point,elevation) if wetland_tile else Vector2.ZERO
    var bog_cover := Wetlands.Bog.mat_cover(point) if wetland_tile else 0.0
+   var fen_soil := Fen.soil_cover(point)
+   var trail_cover := maxf(Landforms.trail_cover(point),Fen.trail_cover(point))
    if use_fallback:
     var variation := .5+.5*sin(point.x*.413)*cos(point.y*.347)
     var grass := Color(.24,.35,.17).lerp(Color(.53,.62,.37),variation)
@@ -328,15 +336,19 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
      color = color.lerp(bank,1.0-smoothstep(.60,1.8,trail_distance(point)))
     color = color.lerp(Color(.66,.59,.43),Landforms.sand_cover(point))
     color = color.lerp(Color(.42,.43,.40),Landforms.mountain_weight(point)*smoothstep(15.0,31.0,elevation))
-    color = color.lerp(bank,Landforms.trail_cover(point))
+    color = color.lerp(bank,trail_cover)
     color = color.lerp(Color(.20,.16,.099),wetland_mask.x)
-    colors.append(color.lerp(Color(.42,.43,.22),bog_cover))
+    color = color.lerp(Color(.42,.43,.22),bog_cover)
+    var mineral := Color(.16,.14,.09).lerp(Color(.54,.52,.40),fen_soil.y)
+    colors.append(color.lerp(mineral,fen_soil.x))
+   elif Fen.AREA.has_point(point):
+    colors.append(Color(fen_soil.x,fen_soil.y,trail_cover,0.0))
    elif Wetlands.AREA.has_point(point) or Creek.REACH.has_point(point):
     var depth := Creek.grade(point.x)-elevation
     colors.append(Color(clampf(.5+depth,0.0,1.0),wetland_mask.x,wetland_mask.y,bog_cover))
    else:
     colors.append(Color(Landforms.mountain_weight(point),Landforms.sand_cover(point),
-     Landforms.trail_cover(point),Landforms.backshore_cover(point)))
+     trail_cover,Landforms.backshore_cover(point)))
    if row < steps and column < steps:
     var a := row * side + column
     indices.append_array(PackedInt32Array([a, a + 1, a + side, a + 1, a + side + 1, a + side]))
@@ -404,7 +416,9 @@ func _forest() -> void:
     var tree := _tree_placement(point,species)
     if Creek.bank_distance(point)<1.42 or Wetlands.contains_surface(point):
      continue
-    if Wetlands.path_distance(point)<1.67:
+    if Wetlands.path_distance(point)<1.67 or Fen.trail_cover(point)>.06:
+     continue
+    if Fen.habitat_contains(point,Fen.MARL) or Fen.habitat_contains(point,Fen.CEDARS):
      continue
     if Landforms.mountain_contains(point) or Landforms.backshore_contains(point) or Landforms.trail_cover(point)>.14:
      continue
@@ -1331,6 +1345,17 @@ func _wetlands() -> void:
  wetlands.bark_normal = bark_normal
  wetlands.bark_moss = bark_moss
  add_child(wetlands)
+
+func _fen() -> void:
+ fen = Fen.new()
+ fen.name = "WoodlandFen"
+ fen.terrain_at = terrain_pose
+ fen.batch_at = _batch
+ fen.cedar_bark = Trees.bark_material(Trees.CEDAR,bark_color,bark_normal,bark_moss,true)
+ fen.canopy_material = canopy_material
+ add_child(fen)
+ _add_sign(Vector2(3.76,-8.45),"Marl Fen & Cedar Swamp\nFollow the low trail")
+ _add_sign(Vector2(4.27,-21.49),"Marl Fen\nCedar swamp beyond the seep")
 
 func _trail_margins() -> void:
  var track := Node3D.new()
