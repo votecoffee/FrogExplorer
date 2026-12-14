@@ -237,9 +237,11 @@ func _arguments():
 func _physics_process(delta):
  if not controls:return
  ros.poll();tick_player(self,delta)
- var target=pilot.fly_target()
+ var target=pilot.food_target() if pilot.animal_avatar else pilot.fly_target()
  marker.visible=target>=0
- if target>=0:marker.global_position=woodland.flies[target].node.global_position+Vector3.UP*(.10*pilot.metrics.factor)
+ if marker.visible:
+  var item: Node3D = woodland.forage.sites[target] if pilot.animal_avatar else woodland.flies[target].node
+  marker.global_position=item.global_position+Vector3.UP*(.10*pilot.metrics.factor)
  marker.pixel_size=.003*pilot.metrics.factor
 
 func tick_player(slot,_delta):
@@ -393,6 +395,7 @@ func player_event(slot,kind,details):
  if not target:return
  match kind:
   "frog_switched":target.toast(details.species)
+  "food_eaten":target.toast("%s eaten  ·  %d"%[details.food,details.count])
   "fly_caught":target.toast("Got it!  %d flies caught."%details.count)
   "climb":target.toast("Climbing · hold your approach to ascend · right stick circles")
   "water_entry":

@@ -919,10 +919,15 @@ func _update_squirrel() -> void:
   var sit := smoothstep(.62,.88,forage_phase)*(1.-smoothstep(1.245,1.43,forage_phase))
   var reach := smoothstep(.07,.41,forage_phase)*(1.-smoothstep(1.43,1.55,forage_phase))
   var pickup := forage_phase>=.62 and forage_phase<1.43
-  rig.pose(time,phase,trot,sit,0.,reach,pickup)
+  # Each bite removes part of the nut. Only replenish the bank when
+  # the squirrel is back at the far end of its route.
+  var portion := 1.-.31*smoothstep(.92,.98,forage_phase)-.31*smoothstep(1.05,1.11,forage_phase)
+  portion *= 1.-smoothstep(1.18,1.24,forage_phase)
+  rig.pose(time,phase,trot,sit,0.,reach,pickup,portion)
   if _audio_enabled and rig.chewing:
    rig.sound(time)
   return
+ get_node("ShoreAcorn").visible = forage_phase<1.24
  var bound := pow(absf(sin(phase*PI)),1.36)
  var rise := .046*bound*trot
  squirrel.position = Vector3(p.x,ground_at.call(p.x,p.y)+rise,p.y)

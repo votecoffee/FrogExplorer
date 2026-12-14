@@ -237,12 +237,19 @@ animals join after passing the [playable-character checks](docs/PLAYABLE_WILDLIF
 | Animal | X / Space | A / V | Y / F | B / G |
 | --- | --- | --- | --- | --- |
 | Frogs and toads | Jump | Call | Catch a fly | Frog antics |
-| Golden retriever | Bound | Bark | Sniff | Alternate play bow and sit |
-| Virginia opossum | Bound | Hiss | Forage | Curl and play dead |
-| Painted turtle | Tuck into shell on land | Hiss and retract | Snap at food | Stretch out and bask |
-| Black-capped chickadee | Take off or land | Call | Peck | Cock head |
-| Mallard | Take off or land | Quack | Peck | Shake out feathers |
-| Canada goose | Take off or land | Honk | Graze | Stretch wings |
+| Golden retriever | Bound | Bark | Sniff out a dog biscuit | Alternate play bow and sit |
+| Virginia opossum | Bound | Hiss | Eat berries | Curl and play dead |
+| Painted turtle | Tuck into shell on land | Hiss and retract | Snap at duckweed | Stretch out and bask |
+| Black-capped chickadee | Take off or land | Call | Peck at seeds | Cock head |
+| Mallard | Take off or land | Quack | Nibble pondweed | Shake out feathers |
+| Canada goose | Take off or land | Honk | Graze on grass | Stretch wings |
+
+In **Woodland Pond**, follow the distance and direction beside your animal's
+food count. Look along the paths for dog biscuits, on the bank for berries,
+seeds or grass, and on the water for duckweed or pondweed. Face the food
+and press **F** or **Y** when the prompt appears. Stay within reach until
+the bite lands. Each portion feeds one player and returns after 22 seconds.
+Each animal keeps its own total when you switch characters during play.
 
 The golden retriever uses a bundled textured coat and articulated skeleton.
 After a sustained trot it pants and gradually lowers its tail. After swimming
@@ -273,7 +280,7 @@ It slowly looks around when you stop on land. Use the right stick or
 under the shell. **A / V** adds a short hiss. The turtle peeks out before
 planting its feet and standing up. Move to shorten the pause.
 While basking, it rests on its shell, stretches its hind legs and looks around.
-Press **Y / F** to reach and snap at food on land or in water.
+Press **Y / F** to snap at floating duckweed while swimming or wading.
 The Virginia opossum walks, jumps, climbs trunks and paddles at the surface.
 On a trunk it alternates its grips and curls its tail around the side.
 When you stop, it braces all four paws against the bark. Tap down for a short
@@ -306,7 +313,10 @@ At Woodland Pond, watch for green darners over the sedge, painted turtles
 swimming in the shallows or basking on the bank, black-capped chickadees
 above the water, and an eastern gray squirrel bounding along the shoreline.
 Chickadees rest on low branches, darners hang from reeds between flights,
-and the squirrel pauses to sniff an acorn, then sits up to nibble it.
+and the squirrel sniffs out a shore acorn, lifts it in both paws and eats
+it a bite at a time. Watch for cottontails nibbling clover and deer browsing
+leafy shoots. The plants get shorter as they eat and grow back after they
+move on. Give them some space or they will stop and watch you.
 The gray squirrel and eastern chipmunks use [bundled textured models](docs/ASSETS.md#rebuild-the-bundled-squirrel-and-chipmunk).
 Listen for a pair of chirps when a chipmunk drops to all fours and darts into cover.
 Approach slowly to watch the wildlife. A frog that gets too close sends turtles

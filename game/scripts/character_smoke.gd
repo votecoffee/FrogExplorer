@@ -82,6 +82,8 @@ func run() -> void:
   check(pilot.sound.stream!=null and pilot.sound.stream.get_length()>=.20,
    "An audible A / V call is available for "+str(species))
  for id: StringName in [&"GoldenRetriever",&"Opossum",&"PaintedTurtle"]:check_hillside(id)
+ check_food_sites(pilot)
+ await check_foraging(pilot,seen)
  game.choose_character(game,seen[&"GoldenRetriever"])
  await check_retriever(pilot)
  pilot._mount_wildlife(seen[&"WhiteTailedDeer"]-FrogPilot.SPECIES.size())
@@ -231,6 +233,73 @@ func run() -> void:
  FileAccess.open(path,FileAccess.WRITE).store_string(JSON.stringify({"checks":checks,"failures":failures}, " "))
  await game.shutdown(0 if failures.is_empty() else 1)
 
+func check_food_sites(pilot: FrogPilot) -> void:
+ var world := pilot.woodland
+ var forage := world.forage
+ var reachable := 0
+ var exclude: Array[RID] = [pilot.get_rid()]
+ for kind: StringName in forage.by_species:
+  var floating := kind in [&"PaintedTurtle",&"Duck"]
+  for index: int in forage.by_species[kind]:
+   var point := forage.sites[index].global_position
+   if floating!=(world.ground_height(point.x,point.z)<0.):continue
+   # Require a clear approach at normal size, including the real scenery.
+   for step in 12:
+    var heading := Vector3.BACK.rotated(Vector3.UP,TAU*step/12.)
+    var origin := point-heading*float(forage.REACH[kind])
+    var height: float = world.ground_height(origin.x,origin.z)
+    if (floating and height>-.16) or (not floating and height<0.):continue
+    origin.y = -.09 if floating else height
+    if forage.nearest(kind,origin,heading,1.,world.tongue_path_clear,exclude)==index:
+     reachable += 1
+     break
+ check(reachable>0 and reachable==forage.sites.size(),
+  "All %d food portions have an unobstructed approach in the correct habitat"%forage.sites.size())
+
+
+func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
+ var forage := pilot.woodland.forage
+ var flies: int = pilot.flies_caught
+ for kind: StringName in FrogPilot.Wildlife.CONTROLS:
+  game.choose_character(game,seen[kind])
+  var index: int = forage.by_species[kind][0]
+  var site := forage.sites[index]
+  var water := kind in [&"Duck",&"PaintedTurtle"]
+  var start := site.global_position+Vector3.FORWARD*float(forage.REACH[kind])
+  start.y = -.09 if water else pilot.woodland.ground_height(start.x,start.z)+.01
+  pilot.reset_position(start)
+  pilot.heading = 0.
+  pilot.visual_root.basis = Basis.IDENTITY
+  # Let water entry and the return to surface draft finish before feeding.
+  await wait(1.25 if water else .35)
+  var found: bool = pilot.food_target()==index and game.marker.visible and pilot.fly_target()==-1
+  var wrong := &"Goose" if water else &"Duck"
+  check(found and not forage.eat(wrong,index) and pilot.food_score().contains(forage.FOOD[kind]),
+   "%s finds only its own food with the feed prompt"%kind)
+  key(KEY_F);key(KEY_F,false)
+  await wait(.10)
+  var waiting := site.visible and pilot.food_index==index
+  await wait(.88 if kind==&"GoldenRetriever" else .44)
+  check(waiting and not site.visible and not forage.eat(kind,index) and pilot.meals.get(kind,0)==1
+   and pilot.flies_caught==flies and pilot.food_target()==-1,
+   "%s takes one portion at the bite without taking a fly"%kind)
+  var consumed := forage.timers.duplicate()
+  forage.advance(forage.REGROW+.1)
+  var returned := site.visible
+  forage.sync(consumed)
+  check(returned and not site.visible,"%s food regrows and follows the host's timer"%kind)
+  forage.advance(forage.REGROW+.1)
+  key(KEY_F);key(KEY_F,false)
+  await wait(.08)
+  pilot.heading = PI
+  await wait(.88 if kind==&"GoldenRetriever" else .48)
+  check(site.visible and pilot.meals.get(kind,0)==1,"Turning away before contact cancels the %s bite"%kind)
+ pilot.reset_position()
+ game.choose_character(game,0)
+ check(pilot.food_score()=="Flies caught  %02d"%flies and pilot.food_target()==-1,
+  "Switching back to a frog restores the independent fly score")
+
+
 func check_bird_actions(pilot: FrogPilot, id: StringName) -> void:
  pilot.reset_position()
  await wait(.18)
@@ -242,8 +311,8 @@ func check_bird_actions(pilot: FrogPilot, id: StringName) -> void:
  await wait(.48)
  key(KEY_F);key(KEY_F,false)
  await wait(.16)
- check(pilot.action_name=="Wildlife_Feed" and head.rotation.x>float(avatar.pivots[head].rotation.x)+.16,
-  "F plays the forage pose for "+str(id))
+ var lowered: bool = head.rotation.x<-.55 if id==&"Chickadee" else avatar.rig.neck.rotation.x<-1.
+ check(pilot.action_name=="Wildlife_Feed" and lowered,"F lowers the bill to forage for "+str(id))
  await wait(.33)
  key(KEY_G);key(KEY_G,false)
  await wait(.28)

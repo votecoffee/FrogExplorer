@@ -1,5 +1,6 @@
 extends Node3D
 
+const Forage = preload("res://scripts/woodland_forage.gd")
 const Guide = preload("res://scripts/woodland_field_guide.gd")
 const Pond = preload("res://scripts/pond_wildlife.gd")
 const Lake = preload("res://scripts/lake_wildlife.gd")
@@ -17,32 +18,32 @@ const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
 const CONTROLS := {
  &"Opossum":{
   "x":"bound","swim":"surface","climb":true,"voice":"opossum_hiss.tres",
-  "feed":"Sniff for insects","catches_flies":true,"call":"Hiss",
+  "feed":"Find berries","call":"Hiss",
   "gestures":[["Wildlife_Play",2.5,"Curl and play dead"]],
  },
  &"PaintedTurtle":{
   "x":"shell","swim":"dive","climb":false,"voice":"turtle-hiss",
-  "feed":"Snap at food","catches_flies":true,"call":"Hiss and retract","call_time":1.60,
+  "feed":"Snap at duckweed","call":"Hiss and retract","call_time":1.60,
   "gestures":[["Wildlife_Play",1.65,"Stretch out and bask"]],
  },
  &"Chickadee":{
   "x":"flight","swim":"none","climb":false,"voice":"chickadee",
-  "feed":"Peck for insects","catches_flies":true,"call":"Chickadee call",
+  "feed":"Peck for seeds","call":"Chickadee call",
   "gestures":[["Wildlife_HeadTilt",.72,"Cock head"]],
  },
  &"Duck":{
   "x":"flight","swim":"dabble","climb":false,"voice":"mallard-duck",
-  "feed":"Peck for food","catches_flies":true,"call":"Quack",
+  "feed":"Nibble pondweed","call":"Quack",
   "gestures":[["Wildlife_FeatherShake",.95,"Shake out feathers"]],
  },
  &"Goose":{
   "x":"flight","swim":"dabble","climb":false,"voice":"canada-goose",
-  "feed":"Graze","catches_flies":false,"call":"Honk",
+  "feed":"Graze on grass","call":"Honk",
   "gestures":[["Wildlife_WingStretch",1.10,"Stretch wings"]],
  },
  &"GoldenRetriever":{
   "x":"bound","swim":"surface","climb":false,"voice":"retriever_bark.tres",
-  "feed":"Sniff","catches_flies":false,"call":"Bark",
+  "feed":"Sniff for dog biscuits","call":"Bark",
   "gestures":[["Wildlife_Play",Retriever.PLAY_DURATION,"Play bow"],
    ["Wildlife_Sit",Retriever.SIT_DURATION,"Sit"]],
  },
@@ -141,7 +142,7 @@ static func is_playable(index: int) -> bool:
   swim_mode = "dabble" if swim.has("tip") else ("surface" if swim.get("surface_only",false) else "dive")
  if spec.get("swim")!=swim_mode or spec.get("climb")!=species.get("climbs",false):return false
  if spec.get("x") not in ["flight","bound","shell"] or (spec.x=="flight")!=BirdFlight.TUNING.has(species.id):return false
- if not spec.has("catches_flies") or str(spec.get("feed","")).is_empty() or str(spec.get("call","")).is_empty():return false
+ if not Forage.REACH.has(species.id) or not Forage.FOOD.has(species.id) or str(spec.get("feed","")).is_empty() or str(spec.get("call","")).is_empty():return false
  var gestures: Array = spec.get("gestures",[])
  if gestures.is_empty():return false
  for gesture in gestures:
@@ -506,6 +507,15 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   head.rotation = rest.rotation+Vector3(-.085*sin(phase)*stride+gesture*(.26 if action=="Wildlife_Feed" else -.28),
    .075*sin(beat)*(1.0-stride)+.18*gesture-.26*tilt,.39*tilt)
   if flying:head.rotation.x=rest.rotation.x-flight_pose.y*.66
+ if profile.id==&"Chickadee" and not flying:
+  # A peck pivots the breast around the ankles. Keep the toes planted.
+  var peck := gesture if action=="Wildlife_Feed" else 0.
+  animal.rotation.x -= .48*peck
+  head.rotation.x -= 1.04*peck
+  for foot: Node3D in feet:
+   var compensate := Basis(Vector3.RIGHT,.48*peck)
+   foot.position = compensate*Vector3(pivots[foot].position)
+   foot.rotation.x += .48*peck
  if profile.id==&"GreatBlueHeron":
   var tuck := smoothstep(.05,.55,flight_seconds)*(1.0-flight_pose.w) if flying else 0.0
   _heron_neck(tuck)
@@ -1037,7 +1047,10 @@ func _pose_aquatic(swimming: bool, stroke: Vector3, delta: float, feed: float, c
  if surface:
   var neck: Node3D = rig.neck
   neck.rotation = pivots[neck].rotation
-  neck.rotation.x += .57*feed-.16*call
+  # The neck extends toward the food while the head levels the bill.
+  var grazing: bool = profile.id==&"Goose"
+  neck.rotation.x -= (1.32 if grazing else 1.29)*feed+.16*call
+  rig.head.rotation.x += (.41 if grazing else .9)*feed
   if swimming:
    neck.rotation.x -= float(swim_tuning.reach)*stroke.z
  if not swimming:

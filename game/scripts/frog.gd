@@ -113,6 +113,9 @@ var action_timer=0.0
 var action_name=""
 var paused=false
 var flies_caught=0
+var meals := {}
+var food_index := -1
+var replica_food_index := -1
 var catch_index=-1
 var catch_timer=-1.0
 var catch_endpoint=Vector3.ZERO
@@ -699,10 +702,10 @@ func request_action(action):
    action_timer=float(animal_avatar.controls.get("call_time",maxf(.45,sound.stream.get_length())))
    sound.play()
   if action=="catch_fly":
-   var target := fly_target()
-   if target>=0 and woodland.catch_fly(target):
-    flies_caught+=1
-    event_occurred.emit("fly_caught",{"count":flies_caught})
+   food_index = food_target()
+   if food_index>=0 and animal_avatar.animal is Wildlife.Retriever:
+    action_name="Wildlife_Biscuit"
+    action_timer=Wildlife.Retriever.BISCUIT_DURATION
   return
  if action in ["catch_fly","croak","silly"]:_clear_jump()
  match action:
@@ -887,10 +890,40 @@ func _tongue_origin()->Vector3:
  return eye_position()-facing_basis().y*(.055*metrics.factor)
 
 func fly_target()->int:
- if animal_avatar:
-  if not animal_avatar.controls.get("catches_flies",false):return -1
-  return woodland.nearest_fly(animal_avatar.camera_eye(),.42*metrics.factor,[get_rid()])
+ if animal_avatar:return -1
  return woodland.nearest_fly(_tongue_origin(),metrics.tongue_range(),[get_rid()])
+
+func food_target() -> int:
+ if not animal_avatar or not woodland.forage or (rides and rides.active()):return -1
+ if not is_physics_processing():return replica_food_index
+ var kind: StringName = animal_avatar.profile.id
+ if kind in [&"PaintedTurtle",&"Duck"]:
+  if mode not in ["WADE","SWIM"]:return -1
+ elif mode not in ["LAND","WADE"] or not is_on_floor():return -1
+ return woodland.forage.nearest(kind,global_position,forward(),metrics.factor,
+  woodland.tongue_path_clear,[get_rid()])
+
+
+func food_score() -> String:
+ if not animal_avatar:return "Flies caught  %02d"%flies_caught
+ var kind: StringName = animal_avatar.profile.id
+ if not Wildlife.CONTROLS.has(kind):return ""
+ var score := "%s  %02d"%[Wildlife.Forage.FOOD[kind],meals.get(kind,0)]
+ if not woodland.forage:return score
+ var hint := "F / Y" if food_target()>=0 else woodland.forage.hint(kind,global_position,forward(),metrics.factor)
+ return "%s  ·  %s"%[score,hint]
+
+
+func _bite_food() -> void:
+ # A player can turn away or lose this portion to another player mid-gesture.
+ var index := food_index
+ food_index = -1
+ if action_name not in ["Wildlife_Feed","Wildlife_Biscuit"] or index!=food_target():return
+ var kind: StringName = animal_avatar.profile.id
+ if not woodland.forage.eat(kind,index):return
+ meals[kind] = meals.get(kind,0)+1
+ event_occurred.emit("food_eaten",{"food":Wildlife.Forage.FOOD[kind],"count":meals[kind]})
+
 
 func bark_pose_offset()->Vector3:
  if foot_plant and mode=="CLIMB":return foot_plant.bark_body_delta*foot_plant.bark_blend
@@ -1272,6 +1305,8 @@ func _flight_clearance(size: float) -> float:
  return point.y-surface
 
 func _clear_catch():
+ food_index = -1
+ replica_food_index = -1
  catch_timer=-1;catch_index=-1
  tongue.hide()
  carried_fly.hide()
@@ -1296,6 +1331,9 @@ func _sample_feed_pose(elapsed:float):
  player.seek(pose_time,true,true)
 
 func _catch_update(delta):
+ if food_index>=0:
+  var contact := Wildlife.Retriever.BISCUIT_DURATION*.5 if action_name=="Wildlife_Biscuit" else .23
+  if action_timer<=contact:_bite_food()
  tongue.hide()
  carried_fly.hide()
  if action_name==FEED_CLIP and action_timer>0.0:

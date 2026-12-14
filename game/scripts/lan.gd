@@ -294,6 +294,9 @@ func _snapshot(r:Dictionary)->Dictionary:
   data.wade_step=p.wade_step
   data.wade_footfalls=p.wade_footfalls
  if p.swim_jump_pending:data.swim_jump_pending=true
+ if not p.meals.is_empty():data.meals=p.meals
+ var food: int = p.food_target()
+ if food>=0:data.food_target=food
  if p.carried_fly.visible:data.tongue_fly=true
  if p.visual_root.position!=Vector3.ZERO:data.visual_offset=p.visual_root.position
  return data
@@ -305,6 +308,8 @@ func _receive_state(epoch:int,seq:int,clock:float,players:Array,elapsed:float,fl
   if not party.record_key(str(row.key)).is_empty():snapshots[row.key]=row
  var world:WoodlandWorld=game.woodland
  world.elapsed=elapsed
+ if world.forage and not players.is_empty() and players[0].has("forage_timers"):
+  world.forage.sync(players[0].forage_timers)
  if world.flies.is_empty():
   # Streamed scenes integrate tiles on snapshot ticks while their process is suspended.
   world._process(0)
@@ -351,6 +356,8 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
  var wildlife_call: bool = str(data.action_name)=="Wildlife_Call" and float(data.action_timer)>0.0 and (
   p.action_name!="Wildlife_Call" or p.action_timer<=0.0 or float(data.action_timer)>p.action_timer+.10)
  p.action_timer=float(data.action_timer);p.action_name=str(data.action_name);p.flies_caught=int(data.flies)
+ p.meals=data.get("meals",{})
+ p.replica_food_index=int(data.get("food_target",-1))
  if wildlife_call and p.animal_avatar and p.sound.stream:p.sound.play()
  rides.replicate(data,delta,warp)
  var travel_weight=1-exp(-delta*18)
@@ -436,6 +443,8 @@ func _process(delta):
   snapshot_elapsed=0;sequence+=1
   var players=[];var flies=[]
   for r in party.records:players.append(_snapshot(r))
+  # Include shared food just once, preserving the six fields of the state packet.
+  if game.woodland.forage and not players.is_empty():players[0].forage_timers=game.woodland.forage.timers
   for fly in game.woodland.flies:flies.append(fly.respawn)
   var packed=var_to_bytes([network_epoch,sequence,game.clock,players,game.woodland.elapsed,flies]).compress(FileAccess.COMPRESSION_DEFLATE)
   var chunks=ceili(packed.size()/1000.0)

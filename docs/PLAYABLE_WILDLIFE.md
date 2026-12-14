@@ -16,8 +16,9 @@ to [the character smoke test](../game/scripts/character_smoke.gd).
 - Bind X / Space to the species' jump, takeoff and landing, or an appropriate
   alternative. The painted turtle uses a shell tuck on land.
 - Give A / V a usable sound and an accompanying visible action. Give Y / F
-  a visible forage, sniff, peck, or catch action. Award a caught fly only for
-  species with that behavior.
+  a visible feeding action and a matching food in [Woodland Pond](../game/scripts/woodland_forage.gd).
+  Check the prompt in the correct habitat, the bite during the animation,
+  cancellation when turning away, and regrowth. Reserve the fly counter for frogs.
 - Give B / G at least one distinct, interruptible or finite gesture suited to
   the species. Multiple moves rotate on repeated presses. Check the return
   to normal movement.
@@ -38,3 +39,21 @@ opossum species account](https://www.ncwildlife.gov/species/virginia-opossum)
 For a new frog or toad, check the full shared motion library, call sound,
 and applicable movement before enabling the entry in [the frog pilot](../game/scripts/frog.gd).
 The startup smoke test verifies the existing frog motion libraries.
+
+## Woodland Pond feeding
+
+Each playable species has one food to find. The game uses a representative
+food for each animal. For the wild species, references include the Missouri
+Department of Conservation on [opossum fruit](https://mdc.mo.gov/discover-nature/field-guide/virginia-opossum)
+and the Cornell Lab on [chickadee seeds](https://www.allaboutbirds.org/guide/Black-capped_Chickadee/lifehistory),
+[mallard aquatic plants](https://www.allaboutbirds.org/guide/Mallard/lifehistory)
+and [goose grasses](https://www.allaboutbirds.org/guide/Canada_Goose/lifehistory).
+The duckweed choice comes from a [painted turtle diet account](https://www.tn.gov/twra/wildlife/reptiles/turtle/eastern-painted-turtle.html)
+for the eastern subspecies. The game's model represents a Midland painted turtle.
+
+The [squirrel](https://mdc.mo.gov/magazines/missouri-conservationist/2025-12/wild-guide-eastern-gray-squirrel),
+[cottontails](https://mdc.mo.gov/discover-nature/field-guide/eastern-cottontail-cottontail-rabbit)
+and [deer](https://mdc.mo.gov/improve-your-property/wildlife-management/deer-management/deer-food-water-needs)
+feed along their routes. Run [the woodland feeding checks](../game/scripts/woodland_rodent_smoke.gd)
+to verify the acorn pickup, the distance from each muzzle to the edible
+leaves at bite time, and the animals' response to visitors.

@@ -72,6 +72,8 @@ const Plants = preload("res://scripts/woodland_plants.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
 const CLEARING_HARDWOODS := {4:Trees.SYCAMORE,5:Trees.BASSWOOD,7:Trees.BEECH,11:Trees.SUGAR_MAPLE,16:Trees.HICKORY,19:Trees.TULIP}
 var trees: Array[Dictionary] = []
+const Forage = preload("res://scripts/woodland_forage.gd")
+var forage: Forage
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
 var rng = RandomNumberGenerator.new()
@@ -274,6 +276,9 @@ func _ready():
  _cover_terrain(terrain)
  _details(expansion)
  _pond_gravel(expansion)
+ forage = Forage.new()
+ add_child(forage)
+ forage.populate(_woodland_surface,_pond_shoreline,field_guide.lily_cover)
  _flies()
  _pond_margin(expansion)
  vegetation = WoodlandVegetation.new()
@@ -1571,6 +1576,7 @@ func make_fly_visual()->Node3D:
 
 func _process(delta):
  elapsed+=delta
+ if forage:forage.advance(delta)
  draw_flies(elapsed)
  for fly in flies:
   if fly.respawn>0:fly.respawn-=delta

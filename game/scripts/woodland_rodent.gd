@@ -168,7 +168,7 @@ func scurry(distance: float, delta: float, time: float, effort: float, sit: floa
 # The bind pose already holds the nut exactly between both palms. Fold the
 # spine forward for travel, leaving the skull level and the tail free to trail.
 func pose(time: float, cycle: float, stride: float, sit: float, crouch: float,
-  reach := 0.0, pickup := false) -> void:
+  reach := 0.0, pickup := false, portion := 1.) -> void:
  var low := 1.0-sit
  var sniff := reach*low
  var size := .61 if chip else 1.0
@@ -197,19 +197,19 @@ func pose(time: float, cycle: float, stride: float, sit: float, crouch: float,
  brush.position = tail.position+tail.basis*(rest[brush]-rest[tail])
  brush.rotation = tail.rotation+Vector3(.105*sin(time*4.5-.7),-.18*turn,.086*sin(time*3.1))
  _paws(cycle,stride,size,low,chew)
- var held := smoothstep(.23,.60,sit) if chip else float(pickup)
+ var held := smoothstep(.23,.60,sit) if chip else float(pickup)*portion
  nut.position = (feet[0].position+feet[2].position)*.5+(rest[nut]-rest[feet[0]]).y*Vector3.UP
  nut.rotation = Vector3(-.28*low+.048*chew,0,0)
  if chip and sit>0. and sit<1.:
   _cheek_pass(sit,held)
  if shore_nut:
-  shore_nut.get_parent().visible = not pickup
+  shore_nut.get_parent().visible = not pickup and portion>0.
   if reach>0.:
    _grasp(reach,sit,chew,time)
  if held<=0.:
   nut.position = chest.position
  skeleton.set_bone_pose_scale(nut.bone,Vector3.ONE*maxf(.0001,held))
- chewing = sit>.86 and chew<-.54
+ chewing = sit>.86 and chew<-.54 and portion>0.
 
 
 # Bring the paws to the cheek first. When startled, tuck the seed back

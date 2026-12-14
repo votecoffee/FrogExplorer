@@ -1,6 +1,9 @@
 extends "res://scripts/woodland_animal_rig.gd"
 
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
+const Forage = preload("res://scripts/woodland_forage.gd")
+const Rodent = preload("res://scripts/woodland_rodent.gd")
+const DEER_PATROL := Vector2(2.34,1.39)
 const DARK := Color("#302b29")
 const RABBIT_PATROL := Vector2(.87,.68)
 const PALE := Color("#e2d8c4")
@@ -35,6 +38,7 @@ func _doe(home: Vector2, size: float) -> void:
  var actor := deer_model(deer.size())
  actor.node.scale = Vector3.ONE*size
  actor.merge({"home":home,"clock":.78+deer.size()*4.10,"watch_until":-INF,"alert":0.0,"stride":0.0})
+ _plant_route(actor,&"WhiteTailedDeer",DEER_PATROL,5,.695*size)
  deer.append(actor)
 
 func deer_model(index: int = 0) -> Dictionary:
@@ -60,7 +64,7 @@ func deer_model(index: int = 0) -> Dictionary:
   Vector4(.006,.030,.066,.062),Vector4(.048,.022,.055,.052),Vector4(.079,.015,.022,.026)
  ],Color("#816049"),PALE,fur,30)
  _piece(head,Color("#252221"),Vector3(0,-.031,-.244),Vector3(.066,.037,.038))
- _piece(head,Color("#b1977c"),Vector3(0,-.057,-.189),Vector3(.073,.026,.115))
+ var jaw := _piece(head,Color("#b1977c"),Vector3(0,-.057,-.189),Vector3(.073,.026,.115))
  var face_detail := Forms.start()
  var ears: Array[Node3D] = []
  var legs: Array[Dictionary] = []
@@ -96,7 +100,7 @@ func deer_model(index: int = 0) -> Dictionary:
   Vector4(.064,-.078,.044,.020),Vector4(.087,-.128,.032,.016),Vector4(.103,-.171,.016,.011),
   Vector4(.110,-.192,.002,.003)
  ],coat.darkened(.15),Color("#e4dbc5"),fur,20)
- return {"node":doe,"neck":neck,"skeleton":skeleton,"head":head,"ears":ears,"tail":tail,"legs":legs}
+ return {"node":doe,"jaw":jaw,"chin":jaw.position.y,"neck":neck,"skeleton":skeleton,"head":head,"ears":ears,"tail":tail,"legs":legs}
 
 func _skin_deer_body(doe: Node3D, body: MeshInstance3D, neck_base: Vector3) -> Skeleton3D:
  var skeleton := Skeleton3D.new()
@@ -157,6 +161,7 @@ func _cottontail(home: Vector2) -> void:
   home = wildlife_habitats.land_patrol_home(home,RABBIT_PATROL,"EasternCottontail")
  var actor := rabbit_model(rabbits.size())
  actor.merge({"home":home,"clock":.37+rabbits.size()*.87,"watch_until":-INF,"alert":0.0})
+ _plant_route(actor,&"EasternCottontail",RABBIT_PATROL,12,.189)
  rabbits.append(actor)
 
 func rabbit_model(index: int = 0) -> Dictionary:
@@ -177,6 +182,7 @@ func rabbit_model(index: int = 0) -> Dictionary:
   Vector4(.016,.024,.052,.049),Vector4(.046,.018,.040,.038),Vector4(.072,.012,.018,.019)
  ],Color("#87705c"),PALE,Meshes.material(Meshes.FUR,false,1.2),32)
  _piece(head,Color("#5a4540"),Vector3(0,-.015,-.098),Vector3(.023,.016,.016))
+ var jaw := _piece(head,Color("#ccbaa5"),Vector3(0,-.031,-.079),Vector3(.036,.014,.033))
  var whiskers := Forms.start()
  var tail := _pivot(rabbit,Vector3(0,.112,.178))
  tail.rotation.x=-.41
@@ -223,7 +229,7 @@ func rabbit_model(index: int = 0) -> Dictionary:
   front.append(fore)
   forepaws.append(forepaw)
  _colored_detail(head,whiskers)
- return {"node":rabbit,"head":head,"ears":ears,"tail":tail,"front":front,"hind":hind,
+ return {"node":rabbit,"jaw":jaw,"chin":jaw.position.y,"head":head,"ears":ears,"tail":tail,"front":front,"hind":hind,
   "forepaws":forepaws,"hind_paws":hind_paws}
 
 func _cottontail_paw(paw: Node3D, hind: bool) -> void:
@@ -318,6 +324,70 @@ func _process(delta: float) -> void:
  _fly_kingfishers(delta)
  _respect_habitats()
 
+# Place plants at actual stops on each animal's route. Close each ellipse
+# after a whole number of stops so the next lap finds the same patch.
+func _plant_route(actor: Dictionary, kind: StringName, radius: Vector2, count: int, reach: float) -> void:
+ var patches: Array[MeshInstance3D] = []
+ var slopes := PackedFloat32Array()
+ for i in count:
+  var angle := TAU*i/count
+  var heading := (Vector2(-sin(angle),cos(angle))*radius).normalized()
+  var stop: Vector2 = actor.home+Vector2.from_angle(angle)*radius
+  var base: Transform3D = terrain_at.call(stop)
+  # Measure the incline across the animal's stance. On steep ground the
+  # same reach covers less horizontal distance. Aim halfway down the meal.
+  var height := .14 if kind==&"WhiteTailedDeer" else .05
+  var bed: Transform3D = terrain_at.call(stop+heading*reach)
+  var pitch := 0.
+  for step in 2:
+   pitch = clampf(atan2(bed.origin.y-base.origin.y,reach),-.55,.55)
+   bed = terrain_at.call(stop+heading*(reach*cos(pitch)-height*sin(pitch)))
+  slopes.append(pitch)
+  var plant := Forage.make_food(kind)
+  add_child(plant)
+  plant.position = bed.origin
+  plant.rotation.y = i*2.4
+  patches.append(plant)
+ actor.greens = patches
+ actor.slopes = slopes
+ actor.bites = 0
+ actor.last_bite = -1
+ var voice := AudioStreamPlayer3D.new()
+ voice.name = "CropLeaves"
+ voice.stream = Rodent.Voice.synthesize(Rodent.CHEW,418+count)
+ voice.bus = &"Pond Ambience"
+ voice.unit_size = .75
+ voice.max_distance = 5.
+ voice.volume_db = -28.
+ voice.pitch_scale = 1.24 if kind==&"EasternCottontail" else .78
+ actor.head.add_child(voice)
+ actor.nibble = voice
+
+
+func _incline(actor: Dictionary, stop: int, progress: float) -> float:
+ var slopes: PackedFloat32Array = actor.slopes
+ return lerpf(slopes[(stop-1)%slopes.size()],slopes[stop%slopes.size()],progress)
+
+
+func _graze(actor: Dictionary, stop: int, effort: float, cycle: float, delta: float) -> float:
+ var patches: Array = actor.greens
+ var patch: MeshInstance3D = patches[stop%patches.size()]
+ # Regrow behind the animal. Watching a visitor pauses both the bites
+ # and the route clock, so the same mouthful can't be taken twice.
+ var previous: MeshInstance3D = patches[posmod(stop-1,patches.size())]
+ previous.scale.y = move_toward(previous.scale.y,1.,delta*.18)
+ var bite := floori(cycle)
+ var close := sin(PI*fposmod(cycle,1.))*effort
+ actor.jaw.position.y = actor.chin-.008*close
+ if delta>0. and effort>.99 and actor.last_bite!=bite and close>.52:
+  actor.last_bite = bite
+  if patch.scale.y>.59:
+   actor.bites += 1
+   patch.scale.y = maxf(.56,patch.scale.y-.11)
+   if actor.node.is_visible_in_tree() and DisplayServer.get_name()!="headless":actor.nibble.play()
+ # Follow the shortening leaves on sloping ground.
+ return actor.node.to_local(patch.global_position).y
+
 func _walk_deer(delta: float) -> void:
  const PERIOD := 10.6
  for actor in deer:
@@ -330,19 +400,25 @@ func _walk_deer(delta: float) -> void:
   actor.clock += delta*(1.0-actor.alert)
   var time: float = actor.clock
   var phase := fposmod(time,PERIOD)
-  var progress := (floorf(time/PERIOD)+smoothstep(.56,4.77,phase))*1.29
-  var point: Vector2 = actor.home+Vector2(cos(progress)*2.34,sin(progress)*1.39)
-  var course := Vector2(-sin(progress)*2.34,cos(progress)*1.39)
+  var stop := floori(time/PERIOD)+1
+  var step := smoothstep(.56,4.77,phase)
+  var progress: float = (stop-1+step)*TAU/actor.greens.size()
+  var point: Vector2 = actor.home+Vector2.from_angle(progress)*DEER_PATROL
+  var course := Vector2(-sin(progress),cos(progress))*DEER_PATROL
   var ground: Transform3D = terrain_at.call(point)
   node.position = ground.origin
   _face(node,course)
+  node.rotation.x = _incline(actor,stop,step)
   var walk := smoothstep(.56,1.2,phase)*(1.0-smoothstep(4.03,4.77,phase))*(1.0-float(actor.alert))
   actor.stride += delta*7.4*walk
   var ground_feed := smoothstep(5.05,5.96,phase)*(1.0-smoothstep(7.87,8.54,phase))*(1.0-float(actor.alert))
-  var nibble := .040*sin(time*12.0)*ground_feed
-  actor.neck.position.y = .868-.075*ground_feed
-  actor.neck.rotation.x = -1.55*ground_feed+.119*actor.alert+nibble
-  actor.head.rotation.x = -.32*ground_feed
+  var ground_y := _graze(actor,stop,ground_feed,time*2.2,delta)
+  var patch: MeshInstance3D = actor.greens[stop%actor.greens.size()]
+  var height := ground_y+.183*patch.scale.y/node.scale.y
+  var nibble := .024*sin(time*13.82)*ground_feed
+  actor.neck.position.y = .868+clampf(height-.255,-.20,.04)*ground_feed
+  actor.neck.rotation.x = -1.68*ground_feed+.119*actor.alert+nibble
+  actor.head.rotation.x = .18*ground_feed
   actor.tail.rotation.x = -.56*actor.alert+.060*sin(time*4.1)
   if frog.is_finite() and watch:
    var toward := to_local(frog)-node.position
@@ -404,13 +480,19 @@ func _hop_rabbits(delta: float) -> void:
   var tuck := smoothstep(.24,.50,flight)*(1.0-smoothstep(.63,.92,flight))
   var reach := smoothstep(.42,.88,flight)*(1.0-smoothstep(.85,1.02,phase))
   var land := smoothstep(.72,.86,phase)*(1.0-smoothstep(.87,1.15,phase))
-  var progress := (floorf(time/PERIOD)+hop)*.50
+  var stop := floori(time/PERIOD)+1
+  var progress: float = (stop-1+hop)*TAU/actor.greens.size()
   var point: Vector2 = actor.home+Vector2.from_angle(progress)*RABBIT_PATROL
   var bed: Transform3D = terrain_at.call(point)
   node.position = bed.origin+Vector3.UP*(.014+.152*spring-.013*gather)
   _face(node,Vector2(-sin(progress),cos(progress))*RABBIT_PATROL)
-  node.rotation.x = .20*thrust-.18*reach+.06*land-.065*gather
-  actor.head.rotation.x = -.19*(1.0-spring)*(1.0-float(actor.alert))*maxf(0.0,sin(time*2.45))-.12*thrust+.11*reach
+  node.rotation.x = _incline(actor,stop,hop)+.20*thrust-.18*reach+.06*land-.065*gather
+  var graze := smoothstep(1.08,1.39,phase)*(1.-smoothstep(2.03,2.39,phase))*(1.-float(actor.alert))
+  var ground_y := _graze(actor,stop,graze,time*4.8,delta)
+  var patch: MeshInstance3D = actor.greens[stop%actor.greens.size()]
+  var lower := clampf(ground_y+.065*patch.scale.y-.087,-.078,0.)
+  actor.head.position = Vector3(0,.171,-.116)+Vector3(0,lower,-.015)*graze
+  actor.head.rotation.x = (-.68+.04*sin(time*30.16))*graze-.12*thrust+.11*reach
   actor.tail.rotation.x = -.41-.17*spring+.033*sin(seconds*3.8)
   for index in 2:
    actor.ears[index].rotation.x = .10-.49*actor.alert+.20*spring+.065*sin(seconds*3.10+index*1.31)

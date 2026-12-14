@@ -3,6 +3,7 @@ extends "res://scripts/woodland_animal_rig.gd"
 const COAT = preload("res://assets/woodland/golden_retriever.glb")
 const COAT_SURFACE = preload("res://shaders/golden_retriever_coat.gdshader")
 const CALL_DURATION := .45
+const BISCUIT_DURATION := .90
 const PLAY_DURATION := .90
 const BOW_RECOVERY := .24
 const SIT_DURATION := 1.75
@@ -434,6 +435,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var bark := 0.0
  var sniff := 0.0
  var search := 0.0
+ var bite := 0.
  # Let the hind legs finish standing before dropping the forequarters.
  # The pads reach the ground before the chest and leave after it lifts.
  var playing := action=="Wildlife_Play" and step_speed<.065 and not swimming and not rising
@@ -445,6 +447,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    "Wildlife_Call":
     var elapsed := CALL_DURATION-remaining
     bark = smoothstep(0.0,.035,elapsed)*(1.0-smoothstep(.11,.28,elapsed))
+   "Wildlife_Biscuit":
+    search = 1.-clampf(remaining/BISCUIT_DURATION,0.,1.)
+    bite = smoothstep(.0,.43,search)*(1.-smoothstep(.55,1.,search))
    "Wildlife_Feed":
     search = 1.0-clampf(remaining/CALL_DURATION,0.0,1.0)
     sniff = smoothstep(0.0,.20,search)*(1.0-smoothstep(.76,1.0,search))
@@ -462,6 +467,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  # Each diagonal yields under the load, then pushes up into the handoff.
  if not swimming:body.position.y -= extension*(.026-.004*cos(2.*gait))
  body.rotation.x = -.54*bow+.013*cos(gait*2.0)*stride-.12*sniff
+ # Shift weight onto the forepaws before lowering the muzzle to the path.
+ body.position += Vector3(0,-.055,-.03)*bite
+ body.rotation.x -= .37*bite
  body.rotation.z = .036*sin(gait)*stride*(1.0-trot_blend)+.018*turn_rate*stride
  # Fold the trunk over the stifles and take the weight on the haunches.
  # The withers stay high while the head leads the return to standing.
@@ -488,6 +496,11 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  neck.position = NECK_AT-TORSO_AT+Vector3(0,.029,-.012)*sit
  neck.position += Vector3(0,-.015,-.035)*bow
  _pose_head(bark,sniff,bow,stride,search)
+ if bite>0.:
+  neck.rotation.x -= .97*bite
+  head.rotation.x = lerpf(head.rotation.x,.18,bite)
+  head.rotation.y *= 1.-bite
+  jaw.rotation.x -= .21*bite*(1.-smoothstep(.38,.51,search))
  head.rotation.z = -.62*body.rotation.z
  if swimming:
   neck.rotation.x += .12+.075*paddling

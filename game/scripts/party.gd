@@ -213,7 +213,7 @@ func _process(delta):
   if slot.controls.device<0 and slot.controls.keyboard_enabled:legend="Esc Menu · F1 Controls"
   var mode="Rising to jump" if p.swim_jump_pending else p.mode
   var triggers := "LT %s / RT car" % slot.rides.air_action_label() if slot.rides.enabled else "LT grow / RT shrink"
-  view.label.text="P%d · %s\n%s\n%s · %s · %.2fx\n%s\nFlies %d · %s\n\n%s"%[r.index+1,p.character_name(),slot.controls.device_name,mode,ExplorerCamera.NAMES[slot.camera_rig.view_mode],p.metrics.factor,game.travel.place(game.travel.current_id).get("name",""),p.flies_caught,triggers,slot.hud.notice_label.text if slot.hud.toast_time>0 else (message if notice_time>0 else legend)]
+  view.label.text="P%d · %s\n%s\n%s · %s · %.2fx\n%s\n%s · %s\n\n%s"%[r.index+1,p.character_name(),slot.controls.device_name,mode,ExplorerCamera.NAMES[slot.camera_rig.view_mode],p.metrics.factor,game.travel.place(game.travel.current_id).get("name",""),p.food_score(),triggers,slot.hud.notice_label.text if slot.hud.toast_time>0 else (message if notice_time>0 else legend)]
   if p.paused:view.label.text+="\n\nPaused"
   view.encounter.text = slot.hud.encounter_label.text
   view.encounter.visible = slot.hud.encounter_label.visible
