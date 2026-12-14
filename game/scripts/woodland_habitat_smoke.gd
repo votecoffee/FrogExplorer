@@ -1730,6 +1730,63 @@ func _bog_shrubs(map: WoodlandWorld) -> void:
   _check(rooted and near_trail and common in choices,
    "%s is discoverable from rooted planting sites in its own part of the bog" % common)
 
+func _four_toed_salamanders(map: WoodlandWorld) -> void:
+ var residents := map.bog_salamanders
+ var forager: Node3D = residents.forager.node
+ var brooder: Node3D = residents.brooder.node
+ var clutch := residents.clutch
+ var anatomy := true
+ for actor: Dictionary in [residents.forager,residents.brooder]:
+  var feet: Array[Node3D] = actor.feet
+  anatomy = anatomy and feet.size()==4
+  for leg in feet:
+   anatomy = anatomy and leg.get_child(1).get_child_count()==4
+  var tail_mesh: Mesh = actor.tail.get_child(0).mesh
+  var points: PackedVector3Array = tail_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  var at_ring := 0.0
+  var past_ring := 0.0
+  for point in points:
+   if absf(point.z-.0030)<.0001:
+    at_ring = maxf(at_ring,absf(point.x))
+   if absf(point.z-.0056)<.0001:
+    past_ring = maxf(past_ring,absf(point.x))
+  anatomy = anatomy and at_ring>0.0 and at_ring<past_ring*.77
+  var material := (actor.body.get_child(0) as MeshInstance3D).material_override as ShaderMaterial
+  anatomy = anatomy and int(material.get_shader_parameter("four_toed_skin"))==1
+ _check(anatomy,"Both four-toed salamander models have four digits per foot, a constricted tail base, and their own skin markings")
+
+ var age := residents.seconds
+ var began := forager.position
+ var range_to_bank := INF
+ var stretch := 0.0
+ var route_ok: bool = forager.get_meta("habitat_id", &"")==residents.HABITAT
+ for index in 160:
+  residents.seconds = residents.LAP*float(index)/160.0
+  residents._process(0.0)
+  var point := forager.position
+  route_ok = route_ok and not is_finite(map.water_level_at(point.x,point.z))
+  route_ok = route_ok and map.wildlife_habitats.region_at(Vector2(point.x,point.z))==residents.HABITAT
+  stretch = maxf(stretch,began.distance_to(point))
+  range_to_bank = minf(range_to_bank,Vector2(point.x,point.z).distance_to(residents.SHELF))
+ _check(route_ok and stretch>.62 and range_to_bank<.58,
+  "The four-toed salamander travels between fallen wood and the mossy bank without entering the pool")
+
+ var nesting := clutch!=null and residents.egg_sites.size()==residents.EGGS
+ for point in residents.egg_sites:
+  var water := map.water_level_at(point.x,point.z)
+  var roof := map.ground_hit(point+Vector3.UP*.09,point.y+.002,1)
+  nesting = nesting and is_finite(water) and point.y>water+.014 and point.y<water+.032
+  nesting = nesting and not roof.is_empty()
+ var adult := brooder.position
+ var seat := map.ground_hit(adult+Vector3.UP*.006,adult.y-.007,1)
+ nesting = nesting and not seat.is_empty() and brooder.get_meta("habitat_id", &"")==residents.HABITAT
+ if clutch:
+  nesting = nesting and clutch.position.distance_to(adult)<.09
+  nesting = nesting and "Four-toed salamander" in map.field_guide.nearby(clutch.position,map.global_position,.06)
+ _check(nesting,"A discoverable clutch hangs under a moss overhang above the bog pool, with an adult resting beside it")
+ residents.seconds = age
+ residents._process(0.0)
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -1747,6 +1804,7 @@ func _run() -> void:
  _cedar_waterthrush(game.woodland)
  _bog_sundews(game.woodland)
  _bog_shrubs(game.woodland)
+ _four_toed_salamanders(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

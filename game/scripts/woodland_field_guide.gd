@@ -58,6 +58,8 @@ const ANIMAL_NAMES := {
  "Muskrat":"Muskrat", "TigerSwallowtail":"Eastern tiger swallowtail",
  "CanadianTigerSwallowtail":"Canadian tiger swallowtail",
  "SpottedSalamander":"Spotted salamander", "WaterStrider":"Water strider",
+ "FourToedSalamander":"Four-toed salamander", "FourToedSalamanderClutch":"Four-toed salamander",
+ "FourToedSalamanderBrooder":"Four-toed salamander",
  "Opossum":"Virginia opossum", "Chipmunk":"Eastern chipmunk", "BlackRatSnake":"Black rat snake",
  "Woodpecker":"Downy woodpecker", "Cricket":"Field cricket", "WaterBug":"Giant water bug",
  "Ant":"Ant", "RolyPoly":"Pill bug", "Earthworm":"Earthworm", "LunaMoth":"Luna moth",

@@ -2473,6 +2473,77 @@
         }
       ]
     },
+    "Four-toed salamander": {
+      "scientific_name": "Hemidactylium scutatum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "four-toed-salamander-moss.jpg",
+          "credit": "Peter Paplanus",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Four-Toed_Salamander_%28Hemidactylium_scutatum%29_%2830634944796%29.jpg",
+          "text": "A reddish-brown back and rust-colored tail help the salamander blend into the moss and leaf litter.",
+          "detail": "habitat"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A small native salamander of moist woods and wetlands. Adults shelter under wet leaf litter, moss, and rotting wood. Females seek mossy banks beside shallow pools for nesting. In Woodland, look along the east edge of Sphagnum Bog, where a second adult rests beside an egg clutch beneath the moss."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a rounded snout, a reddish-brown back, and a distinct narrow ring where the tail joins the body. The white belly carries scattered black spots. Each hind foot has four toes, a useful field mark among New York salamanders."
+        },
+        {
+          "type": "photo",
+          "file": "four-toed-salamander-back.jpg",
+          "credit": "Biojoe56 / Jose Lefebvre",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Four-toed_salamander_dorsal_%28cropped%29.jpg",
+          "text": "The view from above shows the elongated body and the narrow base of the tail.",
+          "detail": "back"
+        },
+        {
+          "type": "photo",
+          "file": "four-toed-salamander-belly.jpg",
+          "credit": "Biojoe56 / Jose Lefebvre",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Four-toed_salamander_ventral_%28cropped%29.jpg",
+          "text": "Dark spots stand out on the white belly and underside of the tail.",
+          "detail": "belly"
+        },
+        {
+          "type": "photo",
+          "file": "four-toed-salamander-clutch.jpg",
+          "credit": "Lindsey Pekurny / U.S. Geological Survey",
+          "license": "Public domain",
+          "url": "https://www.usgs.gov/media/images/four-toed-salamander",
+          "text": "An adult attends a clutch of translucent eggs tucked among wet plant material.",
+          "detail": "egg clutch"
+        },
+        {
+          "type": "text",
+          "title": "Nesting",
+          "text": "In spring, females lay eggs in damp moss or another sheltered pocket close to and often above water. A female may stay with the eggs. Newly hatched larvae wriggle or drop into the pool and develop there before moving onto land."
+        },
+        {
+          "type": "link",
+          "title": "New York amphibian identification guide",
+          "url": "https://extapps.dec.ny.gov/docs/remediation_hudson_pdf/amphguide.pdf#page=2"
+        },
+        {
+          "type": "link",
+          "title": "Hind-foot identification photo · Maryland DNR",
+          "url": "https://dnr.maryland.gov/wildlife/Pages/plants_wildlife/herps/Caudata.aspx?CaudataName=Four-toed+Salamander+%28Hemidactylium+scutatum%29"
+        },
+        {
+          "type": "link",
+          "title": "Nesting ecology · USDA Forest Service",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/hesc"
+        }
+      ]
+    },
     "Great blue heron": {
       "scientific_name": "Ardea herodias",
       "content": [

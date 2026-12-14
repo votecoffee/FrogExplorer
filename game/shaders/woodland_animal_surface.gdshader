@@ -4,6 +4,7 @@ uniform int surface_type = 0;
 uniform bool chipmunk_stripes = false;
 uniform bool chipmunk_face = false;
 uniform bool salamander_spots = false;
+uniform int four_toed_skin = 0;
 uniform float wood_frog_maturity = -1.0;
 uniform float pattern_scale = 1.0;
 uniform vec4 breast_tint : source_color = vec4(0.0);
@@ -291,6 +292,31 @@ void fragment() {
    float mask = (1.0 - smoothstep(0.77, 1.0, length(spot))) * smoothstep(0.02, 0.10, UV.y);
    tone = mix(tone, vec3(0.65, 0.40, 0.039) * (0.82 + 0.24 * offset), mask);
   }
+  if (four_toed_skin > 0) {
+   float back = abs(fract(UV.x + 0.5) - 0.5);
+   float venter = smoothstep(0.210, 0.292, back);
+   float speckle = fur_grain(UV * vec2(106.0, 87.0));
+   float mottling = fur_grain(UV * vec2(29.0, 23.0));
+   vec3 russet = mix(tone, vec3(0.29, 0.135, 0.070), 0.52 + 0.37 * mottling);
+   vec3 flank = mix(russet, vec3(0.13, 0.12, 0.13), smoothstep(0.12, 0.28, back) * 0.83);
+   float pepper = smoothstep(0.70, 0.77, speckle) * (0.52 + 0.48 * mottling);
+   flank = mix(flank, vec3(0.060, 0.047, 0.046), pepper * 0.68);
+   float costal = (1.0 - smoothstep(0.023, 0.11, abs(fract(UV.y * 15.0 + 0.36 * back) - 0.5)))
+    * smoothstep(0.35, 0.43, UV.y) * (1.0 - smoothstep(0.76, 0.89, UV.y))
+    * smoothstep(0.095, 0.22, back) * (1.0 - smoothstep(0.28, 0.35, back));
+   if (four_toed_skin == 1) {
+    flank *= 1.0 - 0.18 * costal;
+   }
+   vec2 patch = UV * vec2(25.0, 23.0);
+   vec2 cell = floor(patch);
+   float seed = hair_hash(cell);
+   vec2 center = vec2(0.5) + 0.29 * vec2(sin(seed * 21.1), sin(seed * 31.9));
+   float d = length((fract(patch) - center) * vec2(0.87, 1.14));
+   float spots = (1.0 - smoothstep(0.095 + 0.088 * seed, 0.169 + 0.093 * seed, d))
+    * smoothstep(0.27, 0.51, seed);
+   vec3 porcelain = mix(vec3(0.81, 0.79, 0.72), vec3(0.017, 0.014, 0.014), spots);
+   tone = mix(flank, porcelain, venter);
+  }
   if (wood_frog_maturity >= 0.0) {
    float head = smoothstep(0.015, 0.11, UV.y) * (1.0 - smoothstep(0.41, 0.52, UV.y));
    float flank = abs(fract(UV.x + 0.5) - 0.5);
@@ -306,7 +332,7 @@ void fragment() {
    tone *= 1.0 + 0.24 * ridge * wood_frog_maturity;
   }
   tone *= 0.89 + 0.20 * pores;
-  roughness = 0.49;
+  roughness = four_toed_skin > 0 ? 0.39 : 0.49;
   specular = 0.37;
  } else if (surface_type == 5) {
   float mottles = fur_grain(UV * vec2(15.0, 21.0));

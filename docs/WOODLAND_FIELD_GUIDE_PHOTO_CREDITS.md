@@ -6,6 +6,10 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 
 | Species and bundled photo | Photographer and source | License |
 | --- | --- | --- |
+| Four-toed salamander<br>`four-toed-salamander-moss.jpg` | Peter Paplanus · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Four-Toed_Salamander_%28Hemidactylium_scutatum%29_%2830634944796%29.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| Four-toed salamander<br>`four-toed-salamander-back.jpg` | Biojoe56 / Jose Lefebvre · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Four-toed_salamander_dorsal_%28cropped%29.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Four-toed salamander<br>`four-toed-salamander-belly.jpg` | Biojoe56 / Jose Lefebvre · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Four-toed_salamander_ventral_%28cropped%29.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Four-toed salamander<br>`four-toed-salamander-clutch.jpg` | Lindsey Pekurny / U.S. Geological Survey · [U.S. Geological Survey](https://www.usgs.gov/media/images/four-toed-salamander) | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) |
 | Small cranberry<br>`small-cranberry-berries.jpg` | Christian Fischer · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:VacciniumOxycoccos.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | Small cranberry<br>`small-cranberry-flower.jpg` | Matthias Kaiser (Kaiserm123) · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:20130615_mk_vaccinium_oxycoccos_03.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | Small cranberry<br>`small-cranberry-leaf-underside.jpg` | Gilles Ayotte / Université Laval · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Vaccinium_oxycoccos_15-p.bot-vacci.oxyco-07.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |

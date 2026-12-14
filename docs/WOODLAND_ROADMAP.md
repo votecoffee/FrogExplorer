@@ -40,7 +40,9 @@
   with open pitchers and a few nodding red flowers. Round-leaved sundew
   grows lower on the damp moss, with white flowers and seed capsules above
   its sticky leaf rosettes. Small cranberry trails over the moss and
-  leatherleaf forms low shrubs along the higher rim. The peatland draws on
+  leatherleaf forms low shrubs along the higher rim. Four-toed salamanders
+  use fallen wood at the wooded margin and a mossy nesting pocket above the
+  east bank shallows. The peatland draws on
   [Moss Lake Preserve](https://dec.ny.gov/things-to-do/watchable-wildlife/sites/moss-lake-preserve).
 - Pennsylvania sedge forms broken drifts on the lake slopes. Christmas
   ferns gather in sheltered pockets, and lowbush blueberry grows on drier
@@ -138,6 +140,8 @@
   Field Guide notes.
 - [x] Add small cranberry runners to open bog moss and evergreen leatherleaf
   to the higher edges, with flowers, fruit, and illustrated Field Guide cards.
+- [x] Add four-toed salamanders to the bog with a damp-bank route, a moss nest
+  above the pool, and Field Guide photos of the belly markings and egg clutch.
 - [ ] Use the marl fens and cedar swamps of [Bergen Swamp](https://www.wnyprism.org/field-notes-2023-bergen-swamp/)
   as references for an orchid habitat. Place showy lady's slipper on rich
   fen margins and ram's-head lady's slipper on cool, shaded cedar ground.

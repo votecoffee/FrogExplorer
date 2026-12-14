@@ -36,6 +36,8 @@ const MOVEMENT := {
  "EasternCottontail": [Medium.LAND,.20], "WhiteTailedDeer": [Medium.LAND,.45],
  "Opossum": [Medium.LAND,.26], "Chipmunk": [Medium.LAND,.12],
  "BankSquirrel": [Medium.LAND,.15], "BlackRatSnake": [Medium.LAND,.07],
+ "FourToedSalamander": [Medium.LAND,.015], "FourToedSalamanderClutch": [Medium.SHORE,0.0],
+ "FourToedSalamanderBrooder": [Medium.SHORE,0.0],
  "SpottedSalamander": [Medium.LAND,.08], "Cricket": [Medium.LAND,.05],
  "BeachTigerBeetle": [Medium.LAND,.044],
  "Ant": [Medium.LAND,.024], "RolyPoly": [Medium.LAND,.04], "Earthworm": [Medium.LAND,.06],
