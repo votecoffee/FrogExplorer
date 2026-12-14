@@ -341,8 +341,9 @@ along the shallower bed. Mist drifts over the north shore, and large boulders
 line several banks.
 Look up through the canopy for sunlit cumulus clouds and high cirrus wisps.
 The same sky colors the distance haze and appears in reflections on the lake.
-The first close encounter with each plant or animal species shows its name for
-three seconds. In split-screen, each player discovers species independently.
+When you get close to a plant, animal, or fungus, its name appears near the
+bottom center for three seconds. Step away and approach again to see the name
+again. In split screen, each player gets their own notices.
 
 Follow the worn dirt trail from the pond toward the lake. Slate and
 sandstone chips lie in the tread, with leaf litter and low sedge along its

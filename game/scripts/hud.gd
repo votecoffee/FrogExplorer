@@ -25,9 +25,11 @@ var menu_button:Button
 var player_button:Button
 var encounter_label: Label
 var encountered_species := {}
+var encounter_visit := {}
 var encounter_remaining := 0.0
 var encounter_scan := 0.0
 const ENCOUNTER_DURATION := 3.0
+const ENCOUNTER_EXIT_MARGIN := .40
 const Hunt = preload("res://scripts/woodland_hunt.gd")
 const HabitatBanner = preload("res://scripts/woodland_habitat_banner.gd")
 const HabitatData = preload("res://scripts/woodland_habitats.gd")
@@ -189,7 +191,7 @@ func _ready():
 func toast(text):
  notice_label.text=text;toast_time=3.5
 
-func make_encounter_label(parent: Control) -> Label:
+func make_encounter_label(parent: Control, species_notice := true) -> Label:
  var caption := Label.new()
  caption.name = "WildlifeEncounter"
  caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -205,6 +207,23 @@ func make_encounter_label(parent: Control) -> Label:
  caption.offset_right = 168
  caption.offset_top = -70
  caption.offset_bottom = -40
+ if species_notice:
+  caption.anchor_top = .74
+  caption.anchor_bottom = .74
+  caption.offset_left = -204
+  caption.offset_right = 204
+  caption.offset_top = -21
+  caption.offset_bottom = 21
+  caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+  var background := StyleBoxFlat.new()
+  background.bg_color = Color("#15261ef2")
+  background.border_color = Color("#adc496")
+  background.set_border_width_all(1)
+  background.set_corner_radius_all(8)
+  background.content_margin_left = 12
+  background.content_margin_right = 12
+  caption.add_theme_stylebox_override("normal",background)
+  caption.add_theme_constant_override("outline_size",3)
  caption.hide()
  return caption
 
@@ -215,7 +234,7 @@ func make_habitat_banner(parent: Control, split := false) -> HabitatBanner:
  return banner
 
 func make_hunt_progress(parent: Control) -> Label:
- var caption := make_encounter_label(parent)
+ var caption := make_encounter_label(parent,false)
  caption.name = "ScavengerHuntProgress"
  caption.add_theme_font_size_override("font_size",16)
  caption.offset_top = -101.0
@@ -273,31 +292,53 @@ func apply_woodland_banner(banner: HabitatBanner) -> void:
   banner.show_notice(details[0],habitat_time,HabitatBanner.BURST_LENGTH)
 
 func update_encounter(delta: float, pilot: FrogPilot, can_observe: bool) -> void:
- encounter_remaining = maxf(0.0,encounter_remaining-delta)
- if encounter_remaining>0.0:
-  return
- if encounter_label.visible:
+ var world := pilot.woodland
+ if world.field_guide==null:
   clear_encounter()
   return
- if not can_observe or pilot.woodland.field_guide==null:
+ if not can_observe:
+  encounter_label.hide()
   return
+ encounter_remaining = maxf(0.0,encounter_remaining-delta)
+ encounter_label.visible = encounter_remaining>0.0
+ if not encounter_label.visible:
+  encounter_label.text = ""
  encounter_scan -= delta
  if encounter_scan>0.0:
   return
  encounter_scan = .12
- var world := pilot.woodland
  var frog := world.to_local(pilot.global_position)
- var radius := clampf(.66+.45*sqrt(pilot.metrics.factor),.75,1.55)
- var species := world.field_guide.nearest(frog,world.global_position,radius,encountered_species)
- if species.is_empty():
+ frog.y += minf(.20,.11*pilot.metrics.factor)
+ var radius := clampf(.96+.56*sqrt(pilot.metrics.factor),1.07,2.20)
+ var distances := world.field_guide.near_distances(frog,world.global_position,radius+ENCOUNTER_EXIT_MARGIN)
+ # A sighting becomes eligible again once the player has left its wider range.
+ for species in encounter_visit.keys():
+  if not distances.has(species):
+   encounter_visit.erase(species)
+ if encounter_remaining>0.0:
   return
- encountered_species[species] = true
- encounter_label.text = species
+ var choice := ""
+ var closest := radius*radius
+ var new_species := false
+ for species: String in distances:
+  var gap: float = distances[species]
+  if encounter_visit.has(species) or gap>=radius*radius:
+   continue
+  var fresh := not encountered_species.has(species)
+  if (fresh and not new_species) or (fresh==new_species and gap<closest):
+   choice = species
+   closest = gap
+   new_species = fresh
+ if choice.is_empty():
+  return
+ encounter_visit[choice] = true
+ encountered_species[choice] = true
+ encounter_label.text = choice
  encounter_label.show()
  encounter_remaining = ENCOUNTER_DURATION
 
 func make_tracking_label(parent: Control, split := false) -> Label:
- var caption := make_encounter_label(parent)
+ var caption := make_encounter_label(parent,false)
  caption.name = "WildlifeTracking"
  caption.add_theme_font_size_override("font_size",17 if split else 22)
  caption.add_theme_color_override("font_color",Color("#f1cf8a"))
@@ -352,6 +393,7 @@ func clear_encounter() -> void:
  encounter_label.text = ""
  encounter_remaining = 0.0
  encounter_scan = 0.0
+ encounter_visit.clear()
 
 func toggle_diagnostics():
  debug_enabled=not debug_enabled

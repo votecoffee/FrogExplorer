@@ -2522,8 +2522,9 @@ func check_field_guide(game: Node3D, pond: WoodlandWorld) -> void:
  hud.update_encounter(.002,pilot,true)
  var expires := not hud.encounter_label.visible
  hud.update_encounter(.13,pilot,true)
- check(out_of_range and on_first_contact and stays_up and expires and not hud.encounter_label.visible,
-  "The first nearby species name appears for three seconds and stays discovered")
+ check(out_of_range and on_first_contact and stays_up and expires
+  and hud.encounter_label.text!="White oak" and hud.encountered_species.has("White oak"),
+  "A species name is shown for three seconds and does not repeat while still nearby")
  var deer: Node3D = pond.edge_fauna.deer[0].node
  other_species.erase("White-tailed deer")
  var near_deer := pond.to_local(deer.global_position)+Vector3.UP*.67

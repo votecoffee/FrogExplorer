@@ -45,6 +45,7 @@ func run():
  for label in game.woodland.FieldGuide.ANIMAL_NAMES.values():
   known[label] = true
  game.hud.encountered_species = known.duplicate()
+ game.hud.encounter_visit = known.duplicate()
  second.hud.encountered_species = known.duplicate()
  second.hud.encountered_species.erase("White oak")
  a.global_position = tree_site

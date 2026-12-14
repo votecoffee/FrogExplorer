@@ -156,7 +156,7 @@ func add_batch(species: StringName, transforms: Array, bounds: AABB, tree: bool 
   add_plant(species,pose.origin,height*pose.basis.y.length(),width*pose.basis.x.length())
 
 func nearest(point: Vector3, origin: Vector3, radius: float, seen: Dictionary) -> String:
- var distances := _near_distances(point,origin,radius,seen)
+ var distances := near_distances(point,origin,radius,seen)
  var distance := radius*radius
  var best := ""
  for species: String in distances:
@@ -166,14 +166,14 @@ func nearest(point: Vector3, origin: Vector3, radius: float, seen: Dictionary) -
  return best
 
 func nearby(point: Vector3, origin: Vector3, radius: float) -> Array[String]:
- var distances := _near_distances(point,origin,radius,{})
+ var distances := near_distances(point,origin,radius)
  var names: Array[String] = []
  names.assign(distances.keys())
  names.sort_custom(func(a: String,b: String) -> bool:
   return a.naturalnocasecmp_to(b)<0 if distances[a]==distances[b] else distances[a]<distances[b])
  return names
 
-func _near_distances(point: Vector3, origin: Vector3, radius: float, seen: Dictionary) -> Dictionary:
+func near_distances(point: Vector3, origin: Vector3, radius: float, seen: Dictionary = {}) -> Dictionary:
  var reach := Vector3.ONE*(radius+max_width)
  var start := _cell(point-reach)
  var finish := _cell(point+reach)
