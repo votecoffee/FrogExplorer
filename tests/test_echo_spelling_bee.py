@@ -3,6 +3,8 @@ import copy
 import json
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -414,6 +416,14 @@ class SpellingBeeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Wrong pattern"):
             bee.validate(sample)
 
+    @unittest.skipUnless(shutil.which("node"), "Node.js required for offline scheduling checks")
+    def test_guided_visits(self):
+        with tempfile.TemporaryDirectory() as directory:
+            page = Path(directory) / "bee.html"
+            bee.build_html(self.bank, page)
+            subprocess.run(["node", Path(__file__).with_name("echo_spelling_visits.cjs"), page],
+                           check=True, timeout=45)
+
     def test_offline_caller_has_the_same_words_and_sentence_keys(self):
         with tempfile.TemporaryDirectory() as directory:
             page = Path(directory) / "bee.html"
@@ -428,6 +438,8 @@ class SpellingBeeTests(unittest.TestCase):
             self.assertEqual(quick, {w: c for w, c in bee.quick_rows() if w not in library})
             self.assertEqual(len(quick), 12)
             self.assertEqual(library | set(quick), set(contexts))
+            self.assertIn(bee.VISITS.read_text(encoding="utf-8"), html)
+            self.assertNotIn("/*GUIDED_VISITS*/", html)
             for term in ("fetch(", "localStorage", "<script src", "/*BANK*/null", "/*REVIEW*/null", "/*QUICK*/null"):
                 self.assertNotIn(term, html)
             bee.build_html(self.bank, page, start_sentences=True)

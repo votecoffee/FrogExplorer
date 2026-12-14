@@ -77,6 +77,47 @@ button:disabled{opacity:.6;cursor:default}
 @media screen and (max-width:760px){.controls{display:grid;grid-template-columns:1fr;margin-top:15px}.bar,main{padding:14px 16px}.bar{flex-wrap:wrap;gap:6px}li{grid-template-columns:30px 1fr;gap:6px 10px;padding:13px}li div{grid-column:2}.row{padding:14px;flex-wrap:wrap;gap:3px}.actions{gap:8px}button{font-size:.93rem}#stats{font-size:.78rem}}
 @media print{body{background:white;font-size:11pt;color:#000}main{padding:0}header,.controls,.actions,.note,details,.intro{display:none}h1{font-size:18pt}.row{padding:8px}.sheet{overflow:visible;border:none}li{grid-template-columns:28px 29% 1fr;gap:10px;padding:9px 2px}strong{font-size:12pt}mark{font-weight:bold}li:before{color:black}}
 .heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.modes{display:flex;gap:8px;flex-wrap:wrap}
+#visits h2,#visits h3{margin:0}
+#visits h2{font-size:1.3rem}
+#visits h3{font-size:1.04rem}
+#visits .sheet{margin:16px 0}
+#visits .actions{margin:12px 0;gap:10px}
+#visits .row{flex-wrap:wrap}
+#visitSetup,.visitCard,#visitInfo,#visitAgenda{padding:16px 22px}
+#visitInfo{background:#164d3a;color:white}
+#visitInfo p{color:inherit}
+#visitSetup summary{margin:0;color:#164d3a;font-size:1rem}
+.visitCard{break-inside:avoid;border-top:1px solid #d8e4db;overflow-wrap:anywhere}
+.visitCard p:last-child{margin-bottom:0}
+.visitItem{display:grid;grid-template-columns:minmax(0,1fr) 185px;align-items:center;gap:18px}
+.visitItem select{margin:0}
+.visitItem:has(select:valid){background:#f2f8ed}
+#visitFinish{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 22px;background:#e7f2e8}
+#visitStarter{max-width:100%}
+#visitMessage{color:#744606;font-weight:650}
+#visitAgenda{overflow-wrap:anywhere}
+#visitAgenda p{break-inside:avoid}
+.visitExample{padding:6px 0;border-top:1px solid #dee6df}
+@media screen and (max-width:610px){
+ #visitSetup,.visitCard,#visitInfo,#visitAgenda,#visitFinish{padding:13px}
+ .visitItem{grid-template-columns:minmax(0,1fr);gap:8px}
+ .modes button{padding:9px}
+}
+@media print{
+ .modes,#visitSetup,#visitFinish,#visitMessage,.visitItem select,#visits button{display:none}
+ #visitInfo,.visitCard,#visitAgenda{background:white;color:black;padding:5px 0}
+ #visits p{font-size:10pt;margin:4px 0}
+ #visits .row{padding:6px 0}
+ #visits .actions{display:none}
+ #visitPractice>.visitCard:first-of-type{break-after:avoid}
+ .visitExample{padding:3px 0;font-size:10pt}
+ .visitItem{grid-template-columns:1fr 135px}
+ .visitItem:after{content:"Result  ____________"}
+ #visitInfo p{color:black}
+ #visits .sheet{margin:8px 0}
+ #visits .row{break-after:avoid}
+}
 @media print{
  .whole li,.paired li{font-size:10pt;padding:5px 2px}
  .whole li:nth-child(17),.paired li:nth-child(17){break-before:page}
@@ -112,7 +153,38 @@ button:disabled{opacity:.6;cursor:default}
 <circle cx="43" cy="25" r="2.6" fill="#342b18"/><path d="M42 33q5 5 9-1" stroke="#342b18" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
 Echo Valley</div><span id="stats"></span></div></header>
 <main data-start="caller">
-<div class="heading"><h1>Spelling Bee</h1><button id="openSentences">Sentence practice</button></div>
+<div class="heading"><h1>Spelling Bee</h1><div class="modes"><button class="primary" id="openVisits">Guided visits</button><button id="openSentences">Sentence practice</button></div></div>
+<section id="visits" hidden>
+<div class="actions">
+<button id="leaveVisits">Back to caller</button>
+<button id="loadVisits">Open progress</button><input type="file" id="visitFile" accept=".json,application/json" hidden>
+<button id="saveVisits">Save progress</button><button id="printVisits">Print visit</button>
+</div>
+<p id="visitMessage" role="status"></p>
+<div class="sheet">
+<div id="visitInfo" tabindex="-1"><h2 id="visitTitle"></h2><p id="visitStats"></p></div>
+<details id="visitSetup">
+<summary>Add words</summary>
+<p>Copy your review list or one round from the caller. You can also choose a starter below. Adding the same word again keeps its progress.</p>
+<div class="actions"><button id="visitList">Copy review list</button><button id="visitRound">Copy current round</button></div>
+<label>Starter from any level<select id="visitStarter"></select></label>
+<div class="actions"><button id="visitAdd">Add starter</button></div>
+<p class="note">Choose Save progress before closing this tab. The file contains spellings, the latest result and date, and review steps. Keep it private. Open it here next time. Guided visits leave the caller’s list and game save unchanged.</p>
+</details>
+</div>
+<div class="sheet" id="visitToday">
+<div class="row"><h2>Ready to try</h2><span id="visitCount" class="tag"></span></div>
+<div class="visitCard">Keep the page facing the helper. Say the word, read its sentence and say the word again. Mark only the words you tried. Stop after one if needed.</div>
+<div id="visitWords"></div>
+<div id="visitFinish"><button id="recordVisit" class="primary">Finish visit</button><button id="clearVisit">Clear marks</button><span id="visitMarked" role="status"></span></div>
+</div>
+<div id="visitResult" class="sheet" hidden></div>
+<div id="visitPractice" class="sheet" hidden></div>
+<div id="visitSchedule" class="sheet" hidden>
+<div class="row"><h2>Review dates</h2></div>
+<div id="visitAgenda"></div>
+</div>
+</section>
 <section id="sentencePage" hidden>
 <div class="controls" id="sentenceControls">
 <label>Level<select id="sentenceLevel"></select></label>
@@ -249,7 +321,7 @@ function populate(){
 }
 function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
 function clueWords(clue){
- return clue.replace("{word}"," ").replaceAll("’","'").toLowerCase().match(/[a-z]+(?:'[a-z]*)?/g)||[];
+ return clue.replace("{word}"," ").replace(/[‘’]/g,"'").toLowerCase().match(/[a-z]+(?:'[a-z]*)?/g)||[];
 }
 function noteOverlap(parent,forms){
  // A pending word may be on a later page of the review list.
@@ -298,14 +370,15 @@ el("addList").onclick=()=>{
 };
 el("startList").onclick=()=>el("review").click();
 el("listPlan").onclick=()=>el("planButton").click();
-el("saveList").onclick=()=>{
- const file=new Blob([[...review.keys()].join("\n")+"\n"],{type:"text/plain;charset=utf-8"});
+function download(name,text,type){
+ const file=new Blob([text],{type});
  const link=document.createElement("a");
  link.href=URL.createObjectURL(file);
- link.download="Echo-Valley-review.txt";
+ link.download=name;
  link.click();
  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
-};
+}
+el("saveList").onclick=()=>download("Echo-Valley-review.txt",[...review.keys()].join("\n")+"\n","text/plain;charset=utf-8");
 function showPriorities(){
  const counts=new Map();
  for(const {s} of review.values())counts.set(s.id,(counts.get(s.id)||0)+1);
@@ -321,6 +394,7 @@ function showPriorities(){
  }
 }
 el("planButton").onclick=()=>{
+ el("openVisits").hidden=true;
  el("openSentences").hidden=true;
  showPriorities();
  const entries=el("entries");
@@ -363,6 +437,7 @@ el("planButton").onclick=()=>{
  el("round").hidden=true;el("plan").hidden=false;el("back").focus();
 };
 el("back").onclick=()=>{
+ el("openVisits").hidden=false;
  el("openSentences").hidden=false;
  el("priorities").replaceChildren();
  el("plan").hidden=true;el("round").hidden=false;el("entries").replaceChildren();el("planButton").focus();
@@ -496,6 +571,7 @@ el("review").onclick=()=>{reviewing=!reviewing;render();el("title").scrollIntoVi
 el("all").onclick=()=>{full=!full;render()};
 el("print").onclick=()=>window.print();
 el("reset").onclick=()=>{
+ if(!visits.reset())return;
  recent.clear();review.clear();serial=0;el("second").checked=false;
  el("listInput").value="";el("listStatus").textContent="";el("listTools").open=false;
  el("starterList").value="";el("starterTip").hidden=true;el("starterTip").textContent="";
@@ -604,6 +680,7 @@ sentencePair.onchange=()=>{sentenceForm.selectedIndex=0;sentenceMenu()};
 sentenceForm.onchange=sentenceMenu;
 function toggleSentences(){
  const opening=el("sentencePage").hidden;
+ el("openVisits").hidden=opening;
  el("round").hidden=opening;el("sentencePage").hidden=!opening;
  el("openSentences").textContent=opening?"Back to caller":"Sentence practice";
  if(opening){
@@ -615,6 +692,7 @@ function toggleSentences(){
  }
 }
 el("openSentences").onclick=toggleSentences;
+/*GUIDED_VISITS*/
 populate();
 if(document.querySelector("main").dataset.start==="sentences"||location.hash==="#sentences")toggleSentences();
 </script>

@@ -14,6 +14,7 @@ else:
 
 BANK = GAME_DATA / "spelling_bee.json"
 TEMPLATE = DOC / "spelling-bee.html"
+VISITS = DOC / "spelling-visits.js"
 ROUND_SIZE = 8
 SKILL_ROUNDS = 3
 PATTERN_WORDS = 12  # Three rounds of four, or six draws of two per side.
@@ -514,6 +515,10 @@ def build_sentences(bank, destination):
 def build_html(bank, destination, *, start_sentences=False):
     validate(bank)
     html = TEMPLATE.read_text(encoding="utf-8")
+    visits = VISITS.read_text(encoding="utf-8")
+    require(html.count("/*GUIDED_VISITS*/") == 1 and "</script" not in visits.lower(),
+            "Need one guided visits script")
+    html = html.replace("/*GUIDED_VISITS*/", visits)
     require(destination.suffix.lower() == ".html" and destination.resolve() != TEMPLATE.resolve()
             and all(html.count(marker) == 1 for marker in ("/*BANK*/null", "/*REVIEW*/null", "/*QUICK*/null")),
             "Choose a separate HTML destination")

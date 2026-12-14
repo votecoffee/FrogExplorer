@@ -735,6 +735,9 @@ separate record for each level.
 The [offline caller](docs/echo-valley/spelling-bee.md#build-a-personal-review-list)
 also accepts a learner’s practice words or one of 16 editable starter lists.
 Save the remaining spellings as text and print a plan with teaching notes.
+[Guided visits](docs/echo-valley/spelling-bee.md#guided-visits) lets a helper
+record one to eight attempts, choose related practice and save a private
+schedule for next time. The caller and game keep separate records.
 For a shorter round, select **Choose a pattern · four words**.
 Each of the 222 patterns offers at least three rounds of four distinct words.
 Use **Next four words** to continue on the same pattern.

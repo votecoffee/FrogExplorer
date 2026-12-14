@@ -207,6 +207,28 @@ Warm-up, Vowel patterns and Longer words each have twelve targets with bundled w
 4. Open **Review plan**. The first section shows up to three skills with the most words on this list. Use the level and S number to choose more practice. Counts reflect the words selected, so the list alone cannot establish a skill gap or a placement. For a contrast such as *device* and *devise*, keep the comparison covered until both attempts are complete.
 5. **Review words** presents up to eight at a time. Mark independent responses and choose **Finish review**. **Save word list** downloads the remaining spellings in order. Paste that text next time. Keep the printed plan for dates and notes. The file contains only spellings and the browser never changes the game save.
 
+### Guided visits
+
+Open **Guided visits** in the offline caller. Start with a level’s eight-word starter or copy the current round or review list. A preview of three rounds copies only the first round. To add more later, expand **Add words**. Adding an existing spelling keeps its place and progress.
+
+Keep this page facing the helper. Say the word, read the sentence and repeat the word. Cover spelling examples until the learner has tried the words. Use **Print visit** for a paper copy. Enter the marks in the caller when you are ready to keep them.
+
+| What happened | What to mark | What happens next |
+| --- | --- | --- |
+| Correct with no letters or other spelling clues supplied | Spelled alone | Schedule the next check or finish the fifth follow-up. |
+| Finished with a letter, model or shared writing | Needed help | Offer practice and return the word to the retry list. |
+| Tried independently and spelled it incorrectly | Missed | Offer practice and return the word to the retry list. |
+| Chose to pass | Skipped | Move the word to the back for another try. A skip adds no evidence of a pattern difficulty. |
+| Stopped before this word | Leave it at Not tried | Keep its position and any due date. |
+
+Choose **Finish visit** after one to eight attempts. **Undo this visit** restores the previous schedule and reopens those marks until you move on. Choose **Save progress** before closing the tab. Keep the latest JSON file private and use **Open progress** on the next visit. Opening a file replaces the current guided record after confirmation. The file keeps only the ordered spellings, last result, date and review step. It contains no learner name. **Save word list** is a separate plain text export of the original caller list.
+
+**Try a short teaching sequence.** If a learner misses *mat*, needs help on *sat* and spells *bit* alone, the helper gets a short **a** activity and a date to check *bit*. Say two of the example words. Have a beginning writer tap the sounds and choose the middle letter. Then cover the examples and choose **Retry mat**. Record any help again. For an older learner, choose a word such as *discreet*. Discuss why it fits its sentence. Ask for a new sentence before trying the original word again.
+
+The caller offers up to three patterns, ordered by how many words were missed, then by how many needed help. It uses the latest result for each word. **More examples** works through the available words in groups of up to four. **First examples** returns to the beginning. A new visit starts the examples over. When a long list leaves no suitable examples, use the writing idea. Skill numbers link to the printed S cards and lesson codes link to the curriculum.
+
+Due words come first, earliest date first. A successful independent spelling starts waits of 1, 3, 7, 14 and 30 days in turn. The first sentence is A, then B, A, B, A and B. For example, a Monday success is due Tuesday. If the learner returns Thursday instead and succeeds, the next check is Sunday. A miss, hint or skip restarts that word at A. A completed word stays in the finished list. These visits guide practice only. Use separate, unseen assessment items for placement.
+
 ### Print and run a round
 
 Build the offline caller’s sheet with the command below. Open the generated HTML in a browser. Keep the answers facing the caller. Say the word, read the full sentence and repeat the word. Ask the learner to spell it aloud or on paper. Expand the note after the attempt. Select a skill to reveal **Pattern**. Choose one pattern to draw four words.
@@ -226,6 +248,8 @@ Check **Review** beside a word and open **Review words** below the list. A **Kee
 Each level’s `starter` includes a title, eight distinct library targets in teaching order and an `after` prompt. The validator checks level membership and the two-to-three-skill mix. The offline export includes only the 12 extra quick sentences needed to complete the review set. Keep those words available as starting points while drawing related examples from the library.
 
 The visit export builds S cards in skill order and M sets in level order. Keep both orders stable. The inline key maps word positions to S numbers. The record reverses that mapping for all 3,072 mixed responses. Generate both from the same batches. The offline preview uses the same skill order for its rows and derives positions from its own three rounds. Keep planned visits separate from the game’s automatic level, retry list and schedule.
+
+**Guided visit handoff.** The [scheduler](spelling-visits.js) is embedded in the standalone caller by the HTML exporter. Its local calendar dates and manually marked partial visits belong to the helper. Keep game saves, completed-round scoring and assessment reserves independent. A targeted retry can reach a missed or assisted word beyond the first eight. Update only submitted words and preserve the order of every other item. Exclude tracked spellings and their comparison partners from example targets. Filter example sentences for exact tracked words and flag overlaps in helper prompts. Check related forms and pronunciation separately. The [Node checks](../../tests/echo_spelling_visits.cjs) run against the generated HTML during Python test discovery when Node is available.
 
 Each level’s `contrasts` entries have a title, two library `anchors`, a `model` sentence and an `explain` prompt. Each anchor identifies its entire practice group. Each must occur as a word in the model, including any apostrophe. Select two library words independently from each side using the shared rotation and shuffle the four together. Show the group names, scores, model and explanation after submission. Short comparisons reuse the in-session pattern round and add no player fields.
 
