@@ -4,6 +4,14 @@
 /backups/
 /tools/
 /game/.godot/
+/game/assets/woodland/white_tailed_doe_diffuse.jpg
+/game/assets/woodland/white_tailed_doe_orm.jpg
+/game/assets/woodland/white_tailed_doe_normal.jpg
+/game/assets/woodland/white_tailed_deer_buck_diffuse.jpg
+/game/assets/woodland/white_tailed_deer_buck_orm.jpg
+/game/assets/woodland/white_tailed_deer_buck_normal.jpg
+/game/assets/woodland/eastern_cottontail_fur.png
+/game/assets/woodland/eastern_cottontail_orm.png
 /game/assets/woodland/gray_squirrel_diffuse.jpg
 /game/assets/woodland/gray_squirrel_normal.jpg
 /game/assets/woodland/gray_squirrel_orm.jpg

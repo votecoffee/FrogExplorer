@@ -346,8 +346,9 @@ rings at both ends.
 The woodland extends 420 × 420 m. Follow the signs northeast from the starting
 pond to the Great Oak and Woodland Lake. Climb the oak's thick trunk and step
 onto its lower branch. The lake is roughly 58 × 48 m and reaches about 7 m deep.
-Watch for white-tailed deer grazing along the trail and eastern cottontails
-hopping at the edge of the brush. Belted kingfishers perch above the starting
+Watch for a white-tailed doe and an antlered buck browsing along the trail.
+Eastern cottontails hop at the edge of the brush. The [deer and rabbits](docs/ASSETS.md#rebuild-the-bundled-deer-and-rabbit)
+use textured, jointed models. Belted kingfishers perch above the starting
 pond and the larger lake, then plunge into the water.
 Ducks and geese paddle on the surface, fish swim below it, and crawdads walk
 along the shallower bed. Mist drifts over the north shore, and large boulders

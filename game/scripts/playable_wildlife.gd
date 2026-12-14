@@ -1168,7 +1168,7 @@ func _jointed_leg(leg: Dictionary, angle: float, stride: float, flying: bool, fl
   var trail := Vector3(base.x,lerpf(base.y,hip.y,.66),hip.z+.53)
   destination = trail.lerp(base+Vector3(0,.025,-.045),flare)
  if profile.id==&"WhiteTailedDeer":
-  Edge.pose_deer_leg(leg,destination,maxf(0.0,cos(angle))*stride)
+  Edge.Grazer.place_hoof(leg,leg.rest+destination-base,maxf(0.0,cos(angle))*stride)
   return
  foot.rotation.x = float(pivots[foot].rotation.x)+(lerpf(1.13,.12,flare) if flying else 0.0)
  var knee := hip.lerp(destination,.50)+Vector3(0,0,.06+.045*stride)

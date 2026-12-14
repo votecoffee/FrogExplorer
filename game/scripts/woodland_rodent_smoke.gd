@@ -221,6 +221,53 @@ func _chipmunks(land: Node3D) -> void:
   "The chipmunk turns back out of shelter without a one-frame reversal")
 
 
+func _grazer_skins(edge: Node3D) -> void:
+ const Grazer := preload("res://scripts/woodland_grazer.gd")
+ var residents: Array = edge.deer+edge.rabbits
+ for index in residents.size():
+  var actor: Dictionary = residents[index]
+  var scene := Grazer.DOE if index==0 else Grazer.BUCK if index==1 else Grazer.COTTONTAIL
+  var coat: MeshInstance3D = actor.coat
+  var skeleton: Skeleton3D = actor.skeleton
+  var material := coat.mesh.surface_get_material(0) as StandardMaterial3D
+  var count := 24 if index<2 else 29
+  checks.check(skeleton.get_parent().scene_file_path==scene.resource_path
+   and coat.skin.get_bind_count()==count and coat.get_node(coat.skeleton)==skeleton
+   and material.albedo_texture!=null and coat.mesh.get_surface_count()==(1 if index<2 else 2)
+   and actor.node.find_children("*","MeshInstance3D",true,false).size()==1,
+   "%s uses the fitted %s mesh, coat and %d joints"%[actor.node.name,scene.resource_path.get_file(),count])
+ checks.check(edge.rabbits[0].coat.mesh==edge.rabbits[1].coat.mesh
+  and edge.rabbits[0].skeleton!=edge.rabbits[1].skeleton,
+  "Cottontails share the coat mesh and pose independently")
+
+
+func _deer_footing(edge: Node3D) -> void:
+ edge.frog_positions = PackedVector3Array()
+ for actor in edge.deer:
+  actor.watch_until = -INF
+  actor.alert = 0.
+  actor.clock = .56
+  for leg in actor.legs:
+   leg.previous = Vector3.INF
+   leg.still = 0
+   leg.high = 0.
+   leg.low = INF
+ for frame in 126:
+  edge._walk_deer(1./30.)
+  for actor in edge.deer:
+   for leg in actor.legs:
+    var hoof: Vector3 = edge.to_local(leg.hoof.global_position)
+    var floor_pose: Transform3D = edge.terrain_at.call(Vector2(hoof.x,hoof.z))
+    var clearance := hoof.y-floor_pose.origin.y-.032
+    leg.low = minf(leg.low,clearance)
+    leg.high = maxf(leg.high,clearance)
+    if absf(clearance)<.002 and hoof.distance_to(leg.previous)<.001:leg.still += 1
+    leg.previous = hoof
+ for actor in edge.deer:
+  var planted: bool = actor.legs.all(func(leg):return leg.still>45 and leg.high>.08 and leg.low>-.002)
+  checks.check(planted,"%s plants each hoof between swings without sliding on the trail"%actor.node.name)
+
+
 func _grazing(edge: Node3D) -> void:
  edge.frog_positions = PackedVector3Array()
  for deer: bool in [true,false]:
@@ -248,7 +295,7 @@ func _grazing(edge: Node3D) -> void:
      if actor.bites==actor.sampled:continue
      actor.sampled = actor.bites
      var plant: Node3D = actor.greens[(stop+1)%count]
-     var nose: Vector3 = actor.head.to_global(Vector3(0,-.057,-.225) if deer else Vector3(0,-.03,-.09))
+     var nose: Vector3 = actor.head.to_global(actor.muzzle)
      var tip := plant.to_global(Vector3.UP*(.183 if deer else .065))
      gap = maxf(gap,nose.distance_to(tip))
    for actor in animals:
@@ -292,6 +339,9 @@ func _run() -> void:
   _bank_loop(pond)
   checks.check_land_reactions(game,land)
   _chipmunks(land)
-  _grazing(game.woodland.edge_fauna)
+ _grazer_skins(game.woodland.edge_fauna)
+ checks.check_western_ny_wildlife(game,game.woodland.edge_fauna)
+ _deer_footing(game.woodland.edge_fauna)
+ _grazing(game.woodland.edge_fauna)
  print("WOODLAND_RODENTS ",checks.checks.size()," checks, failures ",checks.failures)
  await game.shutdown(0 if checks.failures.is_empty() else 1)

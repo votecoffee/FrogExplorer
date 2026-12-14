@@ -24,8 +24,6 @@ uniform bool opossum_coat = false;
 uniform bool opossum_face = false;
 uniform bool opossum_leg = false;
 uniform bool opossum_tail = false;
-uniform bool deer_throat = false;
-uniform bool cottontail_coat = false;
 uniform bool retriever_coat = false;
 uniform bool chickadee_cheeks = false;
 uniform bool boreal_head = false;
@@ -136,20 +134,6 @@ void fragment() {
    tone = mix(tone, tone * (0.21 + 0.27 * mottling), crown * 0.89);
    float ruff = smoothstep(0.33, 0.66, UV.y + 0.10 * (mottling - 0.5) + 0.08 * side);
    tone = mix(tone, vec3(0.090, 0.082, 0.074) * (0.6 + mottling), ruff);
-  }
-  if (deer_throat) {
-   float around = abs(fract(UV.x + 0.5) - 0.5);
-   float bib = smoothstep(0.325, 0.403, around + 0.021 * sin(UV.y * 15.0));
-   bib *= 1.0 - smoothstep(0.10, 0.25, UV.y);
-   tone = mix(tone, vec3(0.80, 0.72, 0.60) * (0.89 + 0.17 * tips), bib * 0.89);
-  }
-  if (cottontail_coat) {
-   float around = abs(fract(UV.x + 0.5) - 0.5);
-   float shoulder = 1.0 - smoothstep(0.24, 0.48, around);
-   float nape = smoothstep(0.025, 0.16, UV.y) * (1.0 - smoothstep(0.27, 0.43, UV.y));
-   float grizzle = fur_grain(UV * vec2(124.0, 81.0));
-   tone = mix(tone, vec3(0.41, 0.245, 0.15) * (0.83 + 0.34 * tips), nape * shoulder * 0.48);
-   tone *= 1.0 - shoulder * 0.22 * smoothstep(0.58, 0.81, grizzle);
   }
  } else if (surface_type == 1) {
   vec2 tile = UV * vec2(26.0, 106.0) * pattern_scale;
