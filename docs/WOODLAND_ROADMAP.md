@@ -37,7 +37,12 @@
   the bank. Young plants form leafy rosettes nearby.
 - Beyond Maple Swamp, Sphagnum Bog has a shallow pool surrounded by raised
   moss hummocks. Purple pitcher plants grow in clusters on the hummocks,
-  with open pitchers and a few nodding red flowers. The peatland draws on
+  with open pitchers and a few nodding red flowers. Round-leaved sundew
+  grows lower on the damp moss, with white flowers and seed capsules above
+  its sticky leaf rosettes. Small cranberry trails over the moss and
+  leatherleaf forms low shrubs along the higher rim. Four-toed salamanders
+  use fallen wood at the wooded margin and a mossy nesting pocket above the
+  east bank shallows. The peatland draws on
   [Moss Lake Preserve](https://dec.ny.gov/things-to-do/watchable-wildlife/sites/moss-lake-preserve).
 - Pennsylvania sedge forms broken drifts on the lake slopes. Christmas
   ferns gather in sheltered pockets, and lowbush blueberry grows on drier
@@ -130,10 +135,29 @@
 
 ## Planned work
 
-- [ ] Add round-leaved sundew to the open, damp edges of the Sphagnum Bog hummocks.
+- [x] Plant round-leaved sundew on the damp Sphagnum Bog hummock margins.
+  Include glistening leaf hairs, flowering and fruiting forms, and illustrated
+  Field Guide notes.
+- [x] Add small cranberry runners to open bog moss and evergreen leatherleaf
+  to the higher edges, with flowers, fruit, and illustrated Field Guide cards.
+- [x] Add four-toed salamanders to the bog with a damp-bank route, a moss nest
+  above the pool, and Field Guide photos of the belly markings and egg clutch.
 - [ ] Use the marl fens and cedar swamps of [Bergen Swamp](https://www.wnyprism.org/field-notes-2023-bergen-swamp/)
   as references for an orchid habitat. Place showy lady's slipper on rich
   fen margins and ram's-head lady's slipper on cool, shaded cedar ground.
+- [x] Survey a candidate fen and cedar-swamp reservation and lay out the
+  seep, plant zones, and dry approach in the
+  [marl fen and cedar swamp design](WOODLAND_HABITATS.md#marl-fen-and-cedar-swamp-design).
+- [x] Build the mineral seep, shallow fen, northern white cedar mounds,
+  and signed dry approach west of Maple Swamp.
+- [x] Plant Kalm's lobelia along the Marl Fen seep and small white lady's
+  slipper on raised marl. Add flowering and fruiting models and illustrated
+  Field Guide cards.
+- [x] Plant Crawe's sedge on open marl. Give Baltimore checkerspot caterpillars
+  white turtlehead leaves and an adult Virginia mountain mint nectar stops.
+  Add Field Guide photos of the sedge spikes and fruit and both insect stages.
+- [x] Add a northern waterthrush to the cedar swamp with a shallow foraging
+  route, low singing perch, field recording, and illustrated Field Guide card.
 - [ ] Add more native trilliums to the spring woodland and place harebell on
   exposed gorge ledges.
 - [ ] Confirm the hollow trunk's source and license before including it in

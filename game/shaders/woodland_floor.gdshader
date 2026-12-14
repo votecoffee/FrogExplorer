@@ -13,6 +13,7 @@ uniform bool exterior_tile = false;
 uniform vec2 trail[5];
 uniform vec2 wetland_trail[4];
 uniform vec4 wetland_region = vec4(0.0);
+uniform vec4 fen_region = vec4(0.0);
 uniform vec2 oak_position;
 uniform vec2 pond_half_extent = vec2(3.45, 2.7);
 uniform vec2 lake_center;
@@ -25,6 +26,7 @@ varying vec4 landform_cover;
 varying vec2 sediment_masks;
 varying float creek_depth;
 varying vec2 wetland_masks;
+varying vec2 fen_masks;
 varying float bog_cover;
 
 void vertex() {
@@ -34,6 +36,12 @@ void vertex() {
  sediment_masks = exterior_tile ? UV2 : vec2(0.0);
  creek_depth = COLOR.r - 0.5;
  wetland_masks = vec2(0.0);
+ fen_masks = vec2(0.0);
+ if (exterior_tile && all(greaterThanEqual(floor_position, fen_region.xy))
+     && all(lessThan(floor_position, fen_region.zw))) {
+  fen_masks = COLOR.rg;
+  landform_cover = vec4(0.0, 0.0, COLOR.b, 0.0);
+ }
  bog_cover = 0.0;
  if (exterior_tile && all(greaterThanEqual(floor_position, wetland_region.xy))
      && all(lessThanEqual(floor_position, wetland_region.zw))) {
@@ -254,6 +262,14 @@ void fragment() {
   vec3 sphagnum = mix(olive, rusty, smoothstep(0.49, 0.76, ground_noise(turn * 2.47)));
   sphagnum *= 0.88 + 0.27 * tips;
   floor_color = mix(floor_color, mix(peat, sphagnum, damp), bog_cover);
+ }
+ if (fen_masks.x > 0.002) {
+  float marl_patch = ground_noise(turn * vec2(2.4, 1.7));
+  float grains = ground_noise(position * vec2(23.7, 29.1));
+  vec3 damp_earth = vec3(0.126, 0.119, 0.076) * (0.86 + 0.33 * grains);
+  vec3 marl = vec3(0.49, 0.47, 0.38) * (0.72 + 0.30 * marl_patch + 0.15 * grains);
+  float marl_cover = fen_masks.y * smoothstep(0.21, 0.70, marl_patch + 0.23 * detail);
+  floor_color = mix(floor_color, mix(damp_earth, marl, marl_cover), fen_masks.x * (1.0 - path));
  }
  float litter_edge = track.y * (1.0 - bare_bank) * smoothstep(0.28, 0.72, 0.62 * detail + 0.38 * debris);
  vec3 duff = mix(scattered_leaves * vec3(0.56, 0.48, 0.36), soil * vec3(0.92, 0.84, 0.75), 0.51);

@@ -154,11 +154,26 @@ The added trees follow the [Buffalo Niagara Waterkeeper Western New York Native 
 The new woodland-edge and shore animals use the regional habitat descriptions
 from the [Erie Canalway National Heritage Corridor](https://eriecanalway.org/learn/nature-science/plants)
 and the [New York State DEC mammal guide](https://extapps.dec.ny.gov/docs/administration_pdf/mammals2.pdf).
-The authored deer, cottontail, and kingfisher models also use field references
+Woodland Pond uses fitted copies of Mint's
+[white-tailed doe](https://mint.gg/free-3d-models/white-tailed-doe)
+and [white-tailed buck](https://mint.gg/free-3d-models/white-tailed-deer-buck)
+under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+FrogExplorer aligns and scales each deer, adds joint frames and skin weights,
+and animates the feet, neck, jaw, ears and tail.
+
+The eastern cottontail is based on
+[Rabbit](https://sketchfab.com/3d-models/rabbit-073eef14ae3c4d06808498c3ba895e67)
+by [Dakota.Hinkle](https://sketchfab.com/Dakota.Hinkle), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+FrogExplorer rescales and reorients the mesh, retargets the skin and skeleton,
+adjusts the eye material and animates hopping, nibbling and alert poses.
+
+The deer, cottontail and kingfisher animations also use field references
 for [white-tailed deer](https://mdc.mo.gov/discover-nature/field-guide/white-tailed-deer),
 [eastern cottontail](https://mdc.mo.gov/discover-nature/field-guide/eastern-cottontail-cottontail-rabbit),
 and [belted kingfisher](https://www.allaboutbirds.org/guide/Belted_Kingfisher/lifehistory).
-The revised doe silhouette also uses a [U.S. Fish and Wildlife Service field photo](https://www.fws.gov/media/white-tailed-deer-16).
+Other references include a [U.S. Fish and Wildlife Service deer photo](https://www.fws.gov/media/white-tailed-deer-16)
+and a [running cottontail photographed by Phil Myers](https://animaldiversity.org/collections/contributors/phil_myers/Leporidae/Sylvilagus0094/).
 
 The playable golden retriever uses the credited coat mesh and an authored
 skeleton with separate lumbar, pelvic, forearm, wrist, stifle, hock, jaw,
@@ -577,3 +592,7 @@ sequences specified for its made-up words. Godot uses an installed English
 system voice for live synthesis of ordinary words and narration. The
 bundled Piper clips supply the fixed pronunciation targets and the
 fallback on systems without an English voice.
+
+## Northern waterthrush song
+
+The song heard in Woodland is a 2.08-second excerpt of Jonathon Jongsma’s [XC178128 recording](https://commons.wikimedia.org/wiki/File:Parkesia_noveboracensis_-_Northern_Waterthrush_XC178128.mp3), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The game file, `game/assets/audio/northern_waterthrush_song.ogg`, retains that license. It was trimmed, downmixed to mono, high-pass filtered, leveled, and faded at the edges.

@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 import re
 
-from runtime_assets import ROOT,MAX_FILE,RETRIEVER,PAINTED_TURTLE,VIRGINIA_OPOSSUM,GRAY_SQUIRREL,EASTERN_CHIPMUNK,asset_path
+from runtime_assets import (ROOT,MAX_FILE,RETRIEVER,PAINTED_TURTLE,VIRGINIA_OPOSSUM,GRAY_SQUIRREL,
+                            EASTERN_CHIPMUNK,WHITE_TAILED_DOE,WHITE_TAILED_BUCK,EASTERN_COTTONTAIL,asset_path)
 from manage_assets import sha256
 
 FROGS={
@@ -57,10 +58,17 @@ def main():
         (VIRGINIA_OPOSSUM,'virginia-opossum','Rescaled and recentered the model. Godot shapes the muzzle, adds fur and fits the skeleton, mobile digits and tail.'),
         (GRAY_SQUIRREL,'gray-squirrel','Rescaled and rigged the textured mesh. Detached its acorn from the paws and chin for foraging and bounding.'),
         (EASTERN_CHIPMUNK,'eastern-chipmunk','Rescaled and rigged the textured mesh. Detached its acorn from the paws and chin for feeding and escape.'),
+        (WHITE_TAILED_DOE,'white-tailed-doe','Fitted a skeleton and skin weights for walking, grazing, chewing and alert poses.'),
+        (WHITE_TAILED_BUCK,'white-tailed-deer-buck','Fitted a skeleton and skin weights for walking, grazing, chewing and alert poses.'),
     ]:
         add(model)
         woodland.append({'path':model,'license':'CC0-1.0','source':'https://mint.gg/free-3d-models/'+slug,
                          'credit':'Mint','changes':changes})
+    add(EASTERN_COTTONTAIL)
+    woodland.append({'path':EASTERN_COTTONTAIL,'license':'CC-BY-4.0',
+                     'source':'https://sketchfab.com/3d-models/rabbit-073eef14ae3c4d06808498c3ba895e67',
+                     'credit':'Rabbit by Dakota.Hinkle',
+                     'changes':'Aligned the body, retargeted the original skin, adjusted the eyes and added cottontail poses in Godot.'})
     inventory={'version':1,'description':'Public runtime assets; source licenses apply separately from MIT code. Full originals and build intermediates are excluded.','worlds':worlds,'frogs':frogs,'woodland':woodland,'excluded_frogs':[{'species':'red_eye_legacy','path':'assets/frogs/red_eye.glb','reason':'Historical Blendkit-derived model; royalty-free terms prohibit publicly extractable model distribution. The original authored replacement is included separately.','source':'https://www.blendkit.com/terms-and-conditions-2026/'}],'files':[files[key] for key in sorted(files)]}
     (ROOT/'config/runtime_assets.lock.json').write_text(json.dumps(inventory,indent=2,ensure_ascii=False)+'\n',encoding='utf-8',newline='\n')
     ignore=ROOT/'.gitignore';text=ignore.read_text(encoding='utf-8')

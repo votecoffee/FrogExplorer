@@ -1,0 +1,294 @@
+extends RefCounted
+## Directly pose the imported mesh. Travel uses the pilot's measured speed,
+## flight bank, trunk cycle and swim stroke instead of an NPC route.
+const Catalog = preload("res://scripts/playable_catalog.gd")
+const Models = Catalog.Models
+const Feeding = preload("res://scripts/woodland_feeding.gd")
+const Forms = preload("res://scripts/woodland_forms.gd")
+const Dabble = Catalog.Dabble
+const WING_COLORS := {
+ "blue-jay":0x3868a6,"eastern-bluebird":0x3c75ba,"red-cardinal":0xb63928,
+ "white-swan":0xe9e8df,"barn-owl":0xbfa484,"sandhill-crane":0x797971,
+ "wood-duck":0x364948,"black-crow":0x24242b,"house-sparrow":0x76533f,
+ "peregrine-falcon":0x555f6b,"american-kestrel":0x756960,"quail":0x866349,
+ "red-headed-woodpecker":0x28282b,"pileated-woodpecker":0x292931,
+}
+
+var root := Node3D.new()
+var visual: MeshInstance3D
+var coat: ShaderMaterial
+var source: String
+var spec: Dictionary
+var profile: Dictionary
+var span: float
+var food := {}
+var wings: Array[Node3D] = []
+var time := 0.
+var step := 0.
+var beat := 0.
+var drive := 0.
+var airborne := 0.
+var stretch := 0.
+var previous_climb := 0.
+var foot_y := 0.
+var bounds: AABB
+var bind_pose: Transform3D
+var sound_duration := .45
+
+func mount(entry: Dictionary, duration: float) -> Dictionary:
+ profile = entry
+ source = entry.source
+ sound_duration = duration
+ spec = Catalog.Profiles.profile(source)
+ span = spec.span
+ root.name = "PlayerModel"
+ visual = Models.add(root,source,span,spec.rotation,spec.anchor,spec.motion)
+ if not visual:
+  root.free()
+  return {}
+ coat = visual.material_override
+ bind_pose = visual.transform
+ bounds = visual.transform*visual.mesh.get_aabb()
+ foot_y = -bounds.position.y
+ if spec.motion==Models.NIBBLE:
+  food = Feeding.mount(visual)
+  food.food.hide()
+ if spec.motion==Models.WATERFOWL:Dabble.configure_mesh(visual,Dabble.PROFILES[source])
+ var voice: Dictionary = Catalog.Mammals.PROFILES.get(source,Catalog.Birds.CALLS.get(source,Catalog.Songs.PROFILES.get(source,{})))
+ if voice.has("neck"):
+  coat.set_shader_parameter("call_neck",voice.neck)
+  coat.set_shader_parameter("call_pitch",voice.get("pitch",voice.get("head_angle",.21)))
+  coat.set_shader_parameter("call_muzzle_range",voice.get("muzzle",Vector2.ZERO))
+  coat.set_shader_parameter("lower_call_jaw",voice.has("jaw_lead"))
+ if source=="black-garden-ant":coat.set_shader_parameter("search_patch",Vector4(.49,.86,.15,.30))
+ if source=="green-praying-mantis":coat.set_shader_parameter("search_patch",Vector4(.11,.39,.18,.59))
+ if profile.has("flight") and spec.motion not in [Models.AERIAL,Models.WINGS] and source!="flying-red-tailed-hawk":
+  _extend_wings()
+ return {"node":root,"model":visual}
+
+# On perched models the folded primaries are fused to the torso. Anchor the
+# flight feathers at each shoulder and keep a continuous web across the wrist.
+func _extend_wings() -> void:
+ var insect: bool = profile.group=="Invertebrate"
+ var color := Color.hex((int(WING_COLORS.get(source,0x574435))<<8)+255)
+ if insect:color = Color(.81,.74,.58,.48)
+ var center := bounds.get_center()+Vector3(0,bounds.size.y*(.10 if insect else .03),-.072*span)
+ if spec.motion==Models.WADER:center.y = bounds.position.y+.53*bounds.size.y
+ if spec.motion==Models.WATERFOWL:center.y = bounds.position.y+.46*bounds.size.y
+ if source=="cicada":center.y += span*.16
+ for side: float in [-1.,1.]:
+  var shoulder := Node3D.new()
+  root.add_child(shoulder)
+  wings.append(shoulder)
+  shoulder.position = center+Vector3.RIGHT*side*bounds.size.x*.21
+  var wrist := Node3D.new()
+  shoulder.add_child(wrist)
+  wrist.position.x = side*.48
+  for outer in [false,true]:
+   var mesh := Forms.start()
+   # A curved leading edge and a flexible trailing edge overlap at the hinge.
+   var previous := PackedVector3Array()
+   for i in 13:
+    var u := i/12.
+    var x := side*(.48*u if outer else -.075+.565*u)
+    var camber := sin(u*PI)
+    var leading := .005+.065*u-.048*camber if outer else .005-.075*camber
+    var chord := .24+.04*camber-.19*u*u if outer else .294+.085*camber-.054*u
+    if insect:chord *= .73
+    var top := -.028*u*u if outer else .035*camber
+    var strip := PackedVector3Array([Vector3(x,top,leading),
+     Vector3(x,top+.032,leading+.32*chord),Vector3(x,top-.025,leading+chord)])
+    if i>0:
+     for k in 2:
+      var tint := color.lightened(.12 if k==0 else .032)
+      Forms.triangle(mesh,previous[k],strip[k],strip[k+1],tint)
+      Forms.triangle(mesh,previous[k],strip[k+1],previous[k+1],tint)
+    previous = strip
+    if not insect and i<12:
+     var start := strip[1]
+     var end := strip[2]+Vector3(side*(.07+.18*u if outer else .06),-.026,.125-.10*u if outer else .103)
+     var axis := Vector3(.67,0,-side*.74) if outer else Vector3.RIGHT
+     Forms.leaflet(mesh,start,end,axis,.061,.015,color.lightened(.11*absf(sin(i*2.5))))
+   var material := StandardMaterial3D.new()
+   material.vertex_color_use_as_albedo = true
+   material.cull_mode = BaseMaterial3D.CULL_DISABLED
+   if insect:material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+   var piece := MeshInstance3D.new()
+   piece.mesh = Forms.finish(mesh)
+   piece.material_override = material
+   if outer:wrist.add_child(piece)
+   else:shoulder.add_child(piece)
+  shoulder.hide()
+
+func _wings(power: float, display: float, delta: float) -> void:
+ if wings.is_empty():return
+ stretch = move_toward(stretch,maxf(airborne,display),delta*7.)
+ var insect: bool = profile.group=="Invertebrate"
+ var span_factor := .81 if insect else 1.18
+ if source in ["bald-eagle","barn-owl","american-kestrel","peregrine-falcon","sandhill-crane"]:span_factor = 1.44
+ var pitch := 0.
+ if spec.motion==Models.BODY or spec.motion==Models.PECK:
+  pitch = -.62
+  if spec.motion==Models.PECK:pitch = -1.03
+  if source in ["barn-owl","eastern-screech-owl"]:pitch = -.81
+  if source=="cicada":pitch = -1.17
+ var pivot := (wings[0].position+wings[1].position)*.5
+ var tilt := Basis(Vector3.RIGHT,pitch*airborne)
+ visual.transform = Transform3D(tilt,pivot-tilt*pivot)*bind_pose
+ if not insect:
+  coat.set_shader_parameter("flight_neck",-pitch*airborne*.83)
+  coat.set_shader_parameter("bird_tuck",airborne)
+ for wing in wings:
+  var side := signf(wing.position.x)
+  wing.visible = stretch>.01
+  wing.scale = Vector3.ONE*span*span_factor*maxf(stretch,.001)
+  wing.rotation = Vector3(.15,-side*((1.-stretch)*1.1+.09*cos(beat)),side*(.13+sin(beat)*power+.45*display))
+  wing.get_child(0).rotation = Vector3(0,side*.11*cos(beat),side*(.09+sin(beat-.74)*power*.53))
+
+func _pulse(left: float, duration: float) -> float:
+ var edge := minf(duration*.32,.20)
+ return smoothstep(0.,edge,left)*smoothstep(0.,edge,duration-left)
+
+func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump: float,
+  climb: float, swim: Vector3, flight: Vector4, action: String, left: float, waterline: float) -> void:
+ time += delta
+ var flying := mode=="FLY"
+ var swimming := mode=="SWIM"
+ var climbing := mode=="CLIMB"
+ var speed := Vector2(velocity.x,velocity.z).length()/root.scale.x
+ var pace := smoothstep(.0,span*.48,speed)
+ var signal_power := _pulse(left,sound_duration) if action=="Wildlife_Call" else 0.
+ var feed := _pulse(left,profile.controls.feed_time) if action=="Wildlife_Feed" else 0.
+ var display := _pulse(left,1.18) if action=="Wildlife_Display" else 0.
+ var burst := _pulse(left,.52) if action=="Wildlife_Burst" else 0.
+ var brace := _pulse(left,.68) if action=="Wildlife_Brace" else 0.
+ var accent := signal_power*(.76+.24*sin(left*37.))
+ var air := sin(PI*clampf((jump-.2)/.64,0.,1.)) if jumping else 0.
+ var hop := 0.
+ if climbing:
+  pace = clampf(absf(wrapf(climb-previous_climb,-.5,.5))/maxf(delta,.001),0.,1.)
+  step = climb*TAU
+ elif swimming:
+  step = swim.x*TAU
+  pace = maxf(swim.y,clampf(absf(velocity.y),0.,1.))
+ else:
+  step = fposmod(step+TAU*delta*minf(7.,speed/(span*.56)),TAU)
+ previous_climb = climb
+ drive = move_toward(drive,pace,delta*8.)
+ airborne = move_toward(airborne,float(flying),delta*6.)
+ var cadence := float(profile.get("flight",{}).get("beat",2.))
+ beat = fposmod(beat+TAU*delta*cadence*lerpf(.74,1.1,flight.z),TAU)
+ var power := airborne*(.10+.77*flight.z)
+ var pitch := -.10*feed+.065*accent-.15*brace
+ var bank := 0.
+ var yaw := .035*sin(time*2.7)*(1.-drive)
+ var nod := .03*sin(time*3.4)+.32*feed-.21*accent
+ var scull := sin(step)*drive
+ var motion: int = spec.motion
+ var wave := sin(7.*left)*display
+ var bounce := 0.
+ coat.set_shader_parameter("motion_weight",drive*(1.-airborne))
+ coat.set_shader_parameter("idle_time",time)
+ coat.set_shader_parameter("call_lift",accent)
+ match motion:
+  Models.WALK,Models.CARIBOU:
+   if motion==Models.CARIBOU:
+    Models.pose(visual,step/TAU,drive)
+   else:
+    Models.pose(visual,step,.23)
+    coat.set_shader_parameter("coyote_pose",Vector4(smoothstep(.25,.92,drive),air,.34*feed if source=="wild-coyote" else 0.,0.))
+   var stamp := source in ["raccoon","striped-skunk","caribou"]
+   coat.set_shader_parameter("forepaw_stamp",maxf(accent if source=="striped-skunk" else 0.,display*absf(sin(left*9.)) if stamp else 0.))
+   var crouch := source in ["canada-lynx","bobcat","pine-marten"]
+   coat.set_shader_parameter("player_head",Vector2(.36*feed-.20*display,.29*wave))
+   bounce = -.05*display if crouch else .012*absf(scull)
+   if source=="field-mouse":pitch += .45*display
+   if source=="north-american-porcupine":bank = .16*wave
+  Models.CRAWL,Models.WORM,Models.HOPPER,Models.SNAIL:
+   Models.pose(visual,step,.23)
+   var rub := maxf(signal_power,display)*sin(time*41.)
+   coat.set_shader_parameter("search_sweep",sin(time*9.)*(.12+.49*display+.25*feed))
+   coat.set_shader_parameter("stridulation",rub)
+   coat.set_shader_parameter("spider_drum",rub)
+   coat.set_shader_parameter("weevil_probe",maxf(feed,accent))
+   if motion==Models.HOPPER:Models.pose(visual,jump if jumping else 0.,time)
+   if motion==Models.SNAIL:
+    coat.set_shader_parameter("snail_graze",maxf(feed,accent))
+    coat.set_shader_parameter("snail_retract",maxf(display,brace))
+   if motion==Models.WORM:
+    coat.set_shader_parameter("motion_weight",maxf(drive,maxf(maxf(brace,display),accent)))
+    Models.pose(visual,step+3.*display+brace*1.8)
+   if source=="quail":pitch -= .24*feed
+   elif source=="green-praying-mantis":pitch -= .22*feed
+   bank += wave*.17
+   yaw += .18*wave
+  Models.FISH:
+   var flex := .08+.22*drive+.21*burst
+   if swimming:
+    pitch += .19*feed+.13*accent
+    bank = (.85 if source in ["common-sturgeon","rainbow-trout"] else .20)*wave
+   else:
+    bank = 1.18+.22*scull+.17*display
+    hop = absf(scull)*.09
+   var sweep := flex*sin(time*3.2+step)+.36*wave+.18*accent
+   Models.pose(visual,sweep)
+   coat.set_shader_parameter("pectoral_sweep",maxf(display,signal_power)*sin(time*36.))
+   yaw += .18*burst*sin(time*22.)
+  Models.AERIAL,Models.WINGS:
+   var fold := (1.-airborne)*(1.-display)
+   var flap := maxf(power,maxf(.61*display,.47*accent))
+   coat.set_shader_parameter("wing_tuck",fold)
+   Models.pose(visual,flap*sin(beat)-fold*float(spec.get("perch_fold",.41)),fold*float(spec.get("perch_sweep",.48)))
+   pitch -= .24*feed
+   yaw += .41*wave
+   hop = .06*display
+  Models.WATERFOWL:
+   var dabble := swim.z if swimming else 0.
+   var reach := maxf(feed,dabble)
+   var fit: Dictionary = Dabble.PROFILES[source]
+   Models.pose(visual,nod,.15*wave)
+   Dabble.apply_reach(visual,fit,reach)
+   coat.set_shader_parameter("paddle_angles",Vector2(scull,-scull)*.63)
+   coat.set_shader_parameter("flight_tuck",airborne)
+   pitch -= fit.pitch*reach
+   bank += .083*display*sin(time*48.)
+  Models.OTTER:
+   Models.pose(visual,step+time*1.4,float(swimming))
+   bank = TAU*smoothstep(.0,1.18,1.18-left) if action=="Wildlife_Display" else 0.
+   pitch -= .22*feed
+  Models.WADER:
+   for side: float in [-1.,1.]:
+    var leg := Vector2(.17*side*cos(step),.11*maxf(0.,side*sin(step)))*drive*(1.-airborne)
+    coat.set_shader_parameter("left_foot" if side<0. else "right_foot",leg)
+   Models.pose(visual,nod+.43*display)
+  Models.NIBBLE:
+   var focus := maxf(feed,accent if source=="north-american-beaver" else 0.)
+   food.food.visible = focus>.035
+   food.food.scale = Vector3.ONE*maxf(.001,focus)
+   Feeding.animate(food,1.52+1.52-left if focus>0. else time,focus)
+   coat.set_shader_parameter("player_tail",.48*display*sin(time*16.))
+   yaw += .29*wave
+   hop = .063*absf(scull)
+  Models.PECK:
+   Models.pose(visual,.34*maxf(feed,signal_power)*pow(maxf(0.,sin(left*TAU/.11)),3.)+.025*sin(time*3.))
+   yaw += .32*wave
+   hop = .05*absf(scull)*(1.-airborne)
+  Models.BODY:
+   Models.pose(visual,.08*sin(time*3.1)+.60*wave)
+   if source=="aphid":coat.set_shader_parameter("aphid_kick",maxf(display,accent)*sin(time*29.))
+   if source=="flying-red-tailed-hawk":
+    coat.set_shader_parameter("player_wing",power*sin(beat))
+    bank += .43*wave
+   else:
+    hop = .078*absf(scull)*(1.-airborne)
+   pitch -= .19*feed
+ var spread := display if profile.controls.gestures[0][2] in ["Spread wings","Mantle","Arch wings","Shake feathers"] else 0.
+ _wings(power,spread,delta)
+ if flying:
+  pitch += flight.y
+  bank += flight.x
+  bounce += .015*sin(beat)*flight.z
+ if air>0.:pitch += .24*cos(jump*PI)*air
+ if swimming or climbing:hop = 0.
+ root.position.y = (waterline if swimming else foot_y*root.scale.y)+span*root.scale.y*(bounce+hop)
+ root.rotation = Vector3(pitch,PI+yaw,bank)

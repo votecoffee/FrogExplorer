@@ -21,6 +21,27 @@ Linux uses `bash scripts/install_linux.sh --asset-source /path/to/project --test
 
 The reference lock does not grant redistribution rights. The separate runtime inventory and narrow ignore exceptions define the reviewed files committed to Git. Do not add original full scenes, raw downloads, intermediate glTF buffers or the restricted red-eyed model. Both inventories preserve their own purpose: the original reference set supports local authoring; the runtime inventory supports public installation.
 
+## Rebuild the bundled deer and rabbit
+
+The game includes the fitted doe, buck and eastern cottontail. See the
+[model credits and modifications](../ASSET_CREDITS.md) for the original
+downloads and licenses. To reproduce the meshes, keep the original
+`white-tailed-doe.glb`, `white-tailed-deer-buck.glb` and `rabbit.zip`
+in a folder outside the checkout. The ZIP contains `source/rabbit.zip`
+with Dakota.Hinkle's skinned model. Leave the archive intact.
+
+```powershell
+python scripts/animals/build_woodland_grazers.py "$env:USERPROFILE/Downloads/Models"
+python scripts/runtime_assets.py
+& $env:GODOT_BIN --headless --path game --import
+& $env:GODOT_BIN --headless --path game --script res://scripts/woodland_rodent_smoke.gd -- --test-session --no-ros
+```
+
+The builder checks each source hash. It keeps the coat textures embedded,
+adds 24 joints to each deer, and retains the rabbit's 29 joint influences
+and separate eye surface. The smoke test loads all seven residents and
+checks the feeding distances on their routes, hoof contact and alert poses.
+
 ## Rebuild the bundled squirrel and chipmunk
 
 The Woodland Pond NPCs use fitted copies of Mint’s
@@ -674,7 +695,7 @@ without embedding the photographs in the asset.
 ## Install optional Woodland Pond wildlife models
 
 ```powershell
-python scripts/animals/install_woodland_models.py
+python scripts/animals/install_woodland_models.py "$HOME/Downloads/Models"
 # To use a different folder:
 python scripts/animals/install_woodland_models.py "D:\path\to\model downloads"
 ```
@@ -682,6 +703,8 @@ python scripts/animals/install_woodland_models.py "D:\path\to\model downloads"
 Run the script in the FrogExplorer checkout you play from, then open that checkout's Godot project to import the models. For command-line use, run Godot with `--headless --editor --path game --import` before launching the game.
 
 The installer accepts the local GLBs identified in `config/woodland_models.lock.json` and supports a folder containing only a subset. It copies them into the ignored `game/assets/local_woodland_models/` directory.
+
+The character picker adds up to 63 playable types from this pack. The mallard and Canada goose use the optional meshes in their existing slots. The gray squirrel and chipmunk are bundled. See [playable wildlife](PLAYABLE_WILDLIFE.md) for controls and verification.
 
 Installed models upgrade existing Woodland Pond mallard drakes, Canada geese, ants, earthworms, luna moths, Eastern tiger swallowtails and houseflies. They keep their existing positions and routes. The built-in visuals remain available when a download is missing.
 

@@ -12,6 +12,7 @@ uniform vec2 ripple_origin = vec2(0.0);
 uniform float wave_scale = 1.0;
 uniform float wind_strength = 0.72;
 uniform float absorption_strength = 0.78;
+uniform float surface_opacity_boost = 0.0;
 uniform vec4 creek_inlet = vec4(0.0);
 uniform vec4 sheltered_water = vec4(0.0);
 uniform vec4 peat_pool = vec4(0.0);
@@ -122,7 +123,7 @@ void fragment() {
   + 0.18 * max(unresolved, smoothstep(0.025, 0.064, normal_variance));
  ROUGHNESS = mix(0.23, rough_water, above) + 0.06 * crest;
  SPECULAR = mix(0.42, 0.72, above);
- float surface_opacity = 0.07 + 0.61 * absorption + 0.33 * reflectance + 0.066 * inlet_silt;
+ float surface_opacity = 0.07 + 0.61 * absorption + 0.33 * reflectance + 0.066 * inlet_silt + surface_opacity_boost;
  float under_opacity = 0.13 + 0.25 * reflectance;
  float opacity = min(0.91, mix(under_opacity, surface_opacity, above) + 0.074 * crest);
  if (sheltered_water.z > 0.0) {

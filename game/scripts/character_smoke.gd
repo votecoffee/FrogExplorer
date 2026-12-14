@@ -48,7 +48,10 @@ func run() -> void:
  await wait(.08)
  check(not picker.visible and pilot.character_index()==choice,"Esc closes the picker with the current character selected")
  var seen := {}
- var qualified := [&"Opossum",&"PaintedTurtle",&"Chickadee",&"Duck",&"Goose",&"GoldenRetriever"]
+ var qualified := [&"WhiteTailedDeer",&"EasternCottontail",&"BankSquirrel",&"Chipmunk",&"Opossum",&"PaintedTurtle",&"Chickadee",&"Duck",&"Goose",&"GoldenRetriever"]
+ for entry: Dictionary in FrogPilot.Wildlife.ROSTER:
+  if entry.has("source") and FrogPilot.Wildlife.Catalog.available(entry.source):
+   qualified.append(entry.id)
  check(picker.choices.size()==FrogPilot.SPECIES.size()+qualified.size(),
   "The picker contains the motion-library frogs and the qualified wildlife")
  for offset in FrogPilot.Wildlife.ROSTER.size():
@@ -82,16 +85,13 @@ func run() -> void:
   check(pilot.sound.stream!=null and pilot.sound.stream.get_length()>=.20,
    "An audible A / V call is available for "+str(species))
  for id: StringName in [&"GoldenRetriever",&"Opossum",&"PaintedTurtle"]:check_hillside(id)
+ check_food_sites(pilot)
+ await check_foraging(pilot,seen)
  game.choose_character(game,seen[&"GoldenRetriever"])
  await check_retriever(pilot)
- pilot._mount_wildlife(seen[&"WhiteTailedDeer"]-FrogPilot.SPECIES.size())
- pilot.reset_position()
- await wait(.18)
- var start := pilot.position
- key(KEY_W)
- await wait(.62)
- key(KEY_W,false)
- check(pilot.position.distance_to(start)>.08,"The deer walks under normal keyboard control")
+ for grazer: StringName in [&"WhiteTailedDeer",&"EasternCottontail"]:
+  check_grazer_ground(grazer)
+  await check_grazer(pilot,seen[grazer])
  game.choose_character(game,seen[&"Opossum"])
  check_ground_stride(&"Opossum")
  await check_opossum(pilot)
@@ -231,6 +231,202 @@ func run() -> void:
  FileAccess.open(path,FileAccess.WRITE).store_string(JSON.stringify({"checks":checks,"failures":failures}, " "))
  await game.shutdown(0 if failures.is_empty() else 1)
 
+func check_grazer(pilot: FrogPilot, index: int) -> void:
+ game.choose_character(game,index)
+ var avatar := pilot.animal_avatar
+ if not avatar or not avatar.grazer:
+  check(false,"A fitted grazer is available through the normal picker")
+  return
+ var driver := avatar.grazer
+ var deer := driver.deer
+ var label := pilot.character_name()
+ var rig := avatar.rig
+ var controls := FrogPilot.Wildlife.controls_summary(pilot.wildlife_index)
+ check(controls.contains(avatar.controls.call) and controls.contains(avatar.controls.feed)
+  and controls.contains(avatar.controls.gestures[0][2]),label+" shows its alarm, food and gesture in the picker")
+ pilot.reset_position()
+ await wait(.25)
+ var start := pilot.position
+ key(KEY_W)
+ var high := 0.
+ var low := INF
+ var active := false
+ for i in 47:
+  await physics_frame
+  var height: float = rig.legs[0].hoof.global_position.y-pilot.position.y if deer else avatar.animal.position.y
+  high = maxf(high,height)
+  low = minf(low,height)
+  active = active or driver.effort>.75
+ key(KEY_W,false)
+ check(pilot.position.distance_to(start)>.08 and active and high-low>.027,label+" walks or hops under keyboard control")
+ await wait(.64)
+ check(driver.effort<.001 and absf(avatar.animal.position.y)<.002,label+" settles on the bank after stopping")
+ # Face inland for a dry leap.
+ pilot.reset_position()
+ pilot.heading = 0.
+ pilot.visual_root.basis = Basis.IDENTITY
+ await wait(.25)
+ start = pilot.position
+ key(KEY_SPACE);key(KEY_SPACE,false)
+ var leap := false
+ var replicated := false
+ var landed := false
+ for i in 86:
+  await physics_frame
+  if pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT and pilot.position.y-start.y>.12:
+   if deer:leap = leap or avatar.animal.to_local(rig.legs[0].hoof.global_position).y>.28
+   else:leap = leap or rig.hindlegs[0].foot.rotation.x<-.65
+   if not replicated:
+    var state: Dictionary = game.party.lan._snapshot(game.party.record_for(game))
+    replicated = state.character==index and state.get("wildlife_jump",Vector2.ZERO)==Vector2(pilot.jump_pose,1.)
+  if leap and pilot.jump_phase==FrogPilot.JumpPhase.NONE and pilot.is_on_floor():
+   landed = true
+   break
+ check(leap and landed,label+" changes leg posture during a physical leap and returns to ground")
+ check(replicated,label+" sends the airborne pose and player slot in a LAN snapshot")
+ pilot.reset_position()
+ await wait(.25)
+ key(KEY_V);key(KEY_V,false)
+ await wait(.10)
+ var sounding := pilot.sound.playing and pilot.action_name=="Wildlife_Call"
+ var foot_up: bool = rig.hindlegs[0].upper.position.y>rig.hindlegs[0].base.y+.012 if not deer else false
+ await wait(.145)
+ if deer:foot_up = avatar.animal.to_local(rig.legs[0].hoof.global_position).y>.12
+ else:foot_up = foot_up and rig.hindlegs[0].upper.position.y<rig.hindlegs[0].base.y+.002
+ check(sounding and foot_up,label+" pairs the alarm sound with a foot lift and strike")
+ await wait(.70)
+ key(KEY_G);key(KEY_G,false)
+ await wait(.38)
+ var signaling: bool = rig.tail.rotation.x<.30 if deer else absf(rig.ears[0].rotation.y)>.25
+ check(pilot.action_name==avatar.controls.gestures[0][0] and signaling and absf(rig.neck.rotation.y)>.3,
+  label+" turns to scan the surroundings with a species-specific signal")
+ await wait(1.16)
+ check(pilot.action_timer<=0. and driver.rig.alert<.01,label+" recovers from the alert pose")
+ var pond: float = pilot.woodland.water_level_at(0.,0.)
+ pilot.reset_position(Vector3(0.,pond-.37,0.))
+ await wait(.60)
+ key(KEY_W);key(KEY_K)
+ await wait(.48)
+ key(KEY_W,false);key(KEY_K,false)
+ var muzzle: Vector3 = rig.head.to_global(rig.muzzle)
+ check(pilot.mode=="SWIM" and avatar.paddle_effort>.25 and avatar.paddle_tips().size()==2
+  and avatar.camera_eye().y>pond and muzzle.y>pond,label+" paddles at the surface and keeps its nose above water")
+ pilot.reset_position()
+ await wait(.25)
+ check(pilot.mode=="LAND" and not avatar.swim_view and avatar.paddle_effort==0.,label+" resumes land movement on the bank")
+
+
+func check_grazer_ground(id: StringName) -> void:
+ var avatar := FrogPilot.Wildlife.new()
+ avatar.configure(FrogPilot.Wildlife.ROSTER.find_custom(func(entry):return entry.id==id))
+ root.add_child(avatar)
+ var normal := Vector3(-.15,1.,.21).normalized()
+ var grade := func(point: Vector3, _size: float) -> Dictionary:
+  return {"position":point-Vector3.UP*(point.dot(normal)/normal.y),"normal":normal}
+ var aligned := true
+ var planted := 0
+ var slip := 0.
+ for size: float in [.5,1.,2.]:
+  avatar.scale = Vector3.ONE*size
+  for direction: Vector3 in [Vector3.BACK,Vector3.RIGHT,Vector3.FORWARD]:
+   avatar.release_footholds()
+   avatar.position = Vector3.ZERO
+   var previous := {}
+   var velocity := direction.slide(normal)*.76
+   for frame in 80:
+    avatar.position += velocity*(size/60.)
+    avatar.animate(1./60.,velocity,"LAND",false,"",0.,Vector4.ZERO,Vector3.ZERO,grade)
+    aligned = aligned and avatar.ground_mount.global_basis.orthonormalized().y.dot(normal)>.999
+    if not avatar.grazer.deer:continue
+    for i in 4:
+     var leg: Dictionary = avatar.rig.legs[i]
+     if avatar.grazer.swinging[i]:
+      previous.erase(i)
+      continue
+     var point: Vector3 = leg.hoof.global_position
+     if previous.has(i):
+      slip = maxf(slip,point.distance_to(previous[i])/size)
+      planted += 1
+     previous[i] = point
+ check(aligned,str(id)+" follows slopes moving forward, backward and sideways at three sizes")
+ if avatar.grazer.deer:
+  check(planted>1300 and slip<.002,"Deer hold each hoof still during stance (maximum slip %.4f m)"%slip)
+ avatar.free()
+
+
+func check_food_sites(pilot: FrogPilot) -> void:
+ var world := pilot.woodland
+ var forage := world.forage
+ var reachable := 0
+ var exclude: Array[RID] = [pilot.get_rid()]
+ for kind: StringName in forage.by_species:
+  var floating: bool = forage.floating(kind)
+  for index: int in forage.by_species[kind]:
+   var point := forage.sites[index].global_position
+   if floating!=(world.ground_height(point.x,point.z)<0.):continue
+   # Require a clear approach at normal size, including the real scenery.
+   for step in 12:
+    var heading := Vector3.BACK.rotated(Vector3.UP,TAU*step/12.)
+    var origin := point-heading*float(forage.REACH[kind])
+    var height: float = world.ground_height(origin.x,origin.z)
+    if (floating and height>-.16) or (not floating and height<0.):continue
+    origin.y = -.09 if floating else height
+    if forage.nearest(kind,origin,heading,1.,world.tongue_path_clear,exclude)==index:
+     reachable += 1
+     break
+ check(reachable>0 and reachable==forage.sites.size(),
+  "All %d food portions have an unobstructed approach in the correct habitat"%forage.sites.size())
+
+
+func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
+ var forage := pilot.woodland.forage
+ var flies: int = pilot.flies_caught
+ for kind: StringName in FrogPilot.Wildlife.CONTROLS:
+  game.choose_character(game,seen[kind])
+  var index: int = forage.by_species[kind][0]
+  var site := forage.sites[index]
+  var water := kind in [&"Duck",&"PaintedTurtle"]
+  var start := site.global_position+Vector3.FORWARD*float(forage.REACH[kind])
+  start.y = -.09 if water else pilot.woodland.ground_height(start.x,start.z)+.01
+  pilot.reset_position(start)
+  pilot.heading = 0.
+  pilot.visual_root.basis = Basis.IDENTITY
+  # Let water entry and the return to surface draft finish before feeding.
+  await wait(1.25 if water else .35)
+  var found: bool = pilot.food_target()==index and game.marker.visible and pilot.fly_target()==-1
+  var wrong := &"Goose" if water else &"Duck"
+  check(found and not forage.eat(wrong,index) and pilot.food_score().contains(forage.FOOD[kind]),
+   "%s finds only its own food with the feed prompt"%kind)
+  key(KEY_F);key(KEY_F,false)
+  await wait(.10)
+  var waiting := site.visible and pilot.food_index==index
+  if pilot.animal_avatar.grazer:
+   var rig := pilot.animal_avatar.rig
+   await wait(.42*float(pilot.animal_avatar.controls.feed_time)-.10)
+   var tip := .088 if pilot.animal_avatar.grazer.deer else .056
+   var gap: float = rig.head.to_global(rig.muzzle).distance_to(site.to_global(Vector3.UP*tip))
+   check(site.visible and gap<.033,"%s reaches the leaves before taking a bite (%.3f m)"%[kind,gap])
+  await wait(.88 if kind==&"GoldenRetriever" else float(pilot.animal_avatar.controls.get("feed_time",.44)))
+  check(waiting and not site.visible and not forage.eat(kind,index) and pilot.meals.get(kind,0)==1
+   and pilot.flies_caught==flies and pilot.food_target()==-1,
+   "%s takes one portion at the bite without taking a fly"%kind)
+  var consumed := forage.timers.duplicate()
+  forage.advance(forage.REGROW+.1)
+  var returned := site.visible
+  forage.sync(consumed)
+  check(returned and not site.visible,"%s food regrows and follows the host's timer"%kind)
+  forage.advance(forage.REGROW+.1)
+  key(KEY_F);key(KEY_F,false)
+  await wait(.08)
+  pilot.heading = PI
+  await wait(.88 if kind==&"GoldenRetriever" else float(pilot.animal_avatar.controls.get("feed_time",.48)))
+  check(site.visible and pilot.meals.get(kind,0)==1,"Turning away before contact cancels the %s bite"%kind)
+ pilot.reset_position()
+ game.choose_character(game,0)
+ check(pilot.food_score()=="Flies caught  %02d"%flies and pilot.food_target()==-1,
+  "Switching back to a frog restores the independent fly score")
+
+
 func check_bird_actions(pilot: FrogPilot, id: StringName) -> void:
  pilot.reset_position()
  await wait(.18)
@@ -242,8 +438,8 @@ func check_bird_actions(pilot: FrogPilot, id: StringName) -> void:
  await wait(.48)
  key(KEY_F);key(KEY_F,false)
  await wait(.16)
- check(pilot.action_name=="Wildlife_Feed" and head.rotation.x>float(avatar.pivots[head].rotation.x)+.16,
-  "F plays the forage pose for "+str(id))
+ var lowered: bool = head.rotation.x<-.55 if id==&"Chickadee" else avatar.rig.neck.rotation.x<-1.
+ check(pilot.action_name=="Wildlife_Feed" and lowered,"F lowers the bill to forage for "+str(id))
  await wait(.33)
  key(KEY_G);key(KEY_G,false)
  await wait(.28)

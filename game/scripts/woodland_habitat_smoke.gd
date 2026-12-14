@@ -5,6 +5,7 @@ const Plants = preload("res://scripts/woodland_plants.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
+const Fen = preload("res://scripts/woodland_fen.gd")
 
 var game: Node3D
 var checks := 0
@@ -94,14 +95,17 @@ func _pond_meadow(map: WoodlandWorld) -> void:
   "The meadow has a shallow ground depression with no standing water")
  for name: String in ["Virginia mountain mint","White turtlehead"]:
   var specimens: Array = map.field_guide.fixed_by_species.get(name,[])
-  var follows_swale := specimens.size()>=12
+  var meadow_count := 0
+  var follows_swale := true
   for specimen: Dictionary in specimens:
    var foot: Vector3 = specimen.base
    var point := Vector2(foot.x,foot.z)
+   if map.wildlife_habitats.region_at(point)!=&"pond_meadow":
+    continue
+   meadow_count += 1
    follows_swale = follows_swale and Vegetation.swale_weight(point)>=.49
-   follows_swale = follows_swale and map.wildlife_habitats.region_at(point)==&"pond_meadow"
-  _check(follows_swale and map.field_guide.has_subject(name),
-   "%s grows in the swale and is discoverable in the Field Guide (%d plants)" % [name,specimens.size()])
+  _check(follows_swale and meadow_count>=12 and map.field_guide.has_subject(name),
+   "%s grows in the swale and is discoverable in the Field Guide (%d plants)" % [name,meadow_count])
 
 func _woodland() -> void:
  var map: WoodlandWorld = game.woodland
@@ -1430,6 +1434,411 @@ func _scavenger(map: WoodlandWorld) -> void:
  popup.close()
  pilot.position = start
 
+func _marl_fen(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen := expansion.get_node(^"WoodlandFen")
+ var fen_level := map.water_level_at(Fen.MARL_CENTER.x,Fen.MARL_CENTER.y)
+ var cedar_level := map.water_level_at(Fen.CEDAR_CENTER.x,Fen.CEDAR_CENTER.y)
+ _check(map.wildlife_habitats.region_at(Fen.MARL_CENTER)==Fen.MARL
+  and map.wildlife_habitats.region_at(Fen.CEDAR_CENTER)==Fen.CEDARS
+  and Habitats.PRESENTATION[Fen.MARL][0]=="Marl Fen"
+  and Habitats.PRESENTATION[Fen.CEDARS][0]=="Northern White Cedar Swamp",
+  "The marl opening and cedar swamp have distinct habitat boundaries and names")
+ var matching_water := fen.has_node(^"FenWater") and cedar_level>fen_level
+ for point: Vector2 in [Fen.MARL_CENTER,Fen.CEDAR_CENTER]:
+  var terrain: Transform3D = expansion.terrain_pose(point)
+  var water := map.water_level_at(point.x,point.y)
+  var hit := map.ground_hit(terrain.origin+Vector3.UP*.14,terrain.origin.y-.14,1)
+  matching_water = matching_water and is_equal_approx(water,Fen.grade(point.y))
+  matching_water = matching_water and water-terrain.origin.y>.08 and water-terrain.origin.y<Fen.DEPTH_RANGE
+  matching_water = matching_water and not hit.is_empty() and absf(hit.position.y-terrain.origin.y)<.003
+ _check(matching_water,"Fen and cedar shallows follow the seep downhill and lie above collidable ground")
+ _check(not is_finite(map.water_level_at(4.1,-34.0)) and not is_finite(map.water_level_at(4.1,-39.0))
+  and is_zero_approx(map.water_level_at(13.65,-32.1)) and is_zero_approx(map.water_level_at(16.75,-40.33)),
+  "A dry divide keeps fen water apart from Maple Swamp and Sphagnum Bog")
+ var trail_is_dry := true
+ var span := 0.0
+ for i in range(1,Fen.TRAIL.size()):
+  var start: Vector2 = Fen.TRAIL[i-1]
+  var stop: Vector2 = Fen.TRAIL[i]
+  span += start.distance_to(stop)
+  for step in 16:
+   var point := start.lerp(stop,float(step)/15.0)
+   var contact: Transform3D = expansion.terrain_pose(point)
+   trail_is_dry = trail_is_dry and not is_finite(map.water_level_at(point.x,point.y)) and contact.basis.y.y>.89
+ _check(trail_is_dry and span>15.0,"The signed approach and overlook are dry and walkable")
+ var woods := fen.get_node(^"CedarSwamp")
+ var trees := woods.get_node(^"NorthernWhiteCedar") as MultiMeshInstance3D
+ var supports := woods.find_children("CedarTrunk_*","StaticBody3D",false,false)
+ var rooted := woods.has_node(^"CedarRoots") and supports.size()==trees.multimesh.instance_count
+ for body: StaticBody3D in supports:
+  var at := body.global_position
+  rooted = rooted and not is_finite(map.water_level_at(at.x,at.z))
+ var fen_flowers := 0
+ for specimen: Dictionary in map.field_guide.fixed_by_species.get("White turtlehead",[]):
+  var foot: Vector3 = specimen.base
+  if map.wildlife_habitats.region_at(Vector2(foot.x,foot.z))==Fen.MARL:
+   fen_flowers += 1
+ _check(fen_flowers>0 and rooted and supports.size()>=4 and fen.has_node(^"MarlFen/TussockSedge")
+  and fen.has_node(^"MarlFen/WhiteTurtlehead") and woods.has_node(^"SensitiveFern"),
+  "Rooted white cedars stand on dry mounds beside shaded fern patches and a planted fen edge")
+
+func _fen_flowers(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var marl := expansion.get_node(^"WoodlandFen/MarlFen")
+ for species: StringName in Plants.FEN_FLOWERS:
+  var orchid := species==Plants.SMALL_WHITE_SLIPPER
+  var band := Vector2(.084,.245) if orchid else Vector2(-.016,.148)
+  var title: String = map.FieldGuide.PLANT_NAMES[species]
+  var specimens: Array = map.field_guide.fixed_by_species.get(title,[])
+  var rooted := true
+  for specimen: Dictionary in specimens:
+   var at: Vector3 = specimen.base
+   var point := Vector2(at.x,at.z)
+   var support: Transform3D = expansion.terrain_pose(point)
+   var level := support.origin.y-Fen.grade(point.y)
+   rooted = rooted and map.wildlife_habitats.region_at(point)==Fen.MARL
+   rooted = rooted and level>=band.x-.001 and level<=band.y+.001
+   rooted = rooted and absf(at.y-support.origin.y)<.009 and Fen.trail_cover(point)<.06
+  var count := 0
+  var forms := true
+  for i in 3:
+   var label := String(species) if i==0 else "%s_%d"%[species,i+1]
+   var stand := marl.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if not stand:
+    forms = false
+    continue
+   count += stand.multimesh.instance_count
+   var mesh: Mesh = stand.multimesh.mesh
+   var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+   var has_petals := false
+   for tone in colors:
+    has_petals = has_petals or (tone.r>.84 and tone.g>.79 and tone.b>.72 if orchid
+     else tone.b>.56 and tone.b>tone.g*1.22)
+   forms = forms and mesh.get_aabb().size.y<.36 and has_petals==(not orchid or i!=2)
+  var near_subjects: Array[String] = []
+  if not specimens.is_empty():
+   var first: Vector3 = specimens.front().base
+   near_subjects = map.field_guide.nearby(first+Vector3.UP*.11,map.global_position,.25)
+  _check(forms and rooted and specimens.size()==count and count>=(3 if orchid else 12)
+   and title in near_subjects,
+   "%s has distinct bloom and seed forms in the marl fen and can be discovered (%d specimens)" % [title,count])
+
+func _fen_checkerspots(map: WoodlandWorld) -> void:
+ var fauna = map.small_fauna
+ var fen = fauna.fen
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var sedges: Array = map.field_guide.fixed_by_species.get("Crawe's sedge",[])
+ var rooted := sedges.size()>=14
+ for sedge: Dictionary in sedges:
+  var base: Vector3 = sedge.base
+  var point := Vector2(base.x,base.z)
+  var support: Transform3D = expansion.terrain_pose(point)
+  rooted = rooted and map.wildlife_habitats.region_at(point)==Fen.MARL
+  rooted = rooted and absf(base.y-support.origin.y)<.02
+  rooted = rooted and float(sedge.height)>.12 and float(sedge.height)<.38
+ _check(rooted,"Low Crawe's sedge stands root in open Marl Fen ground")
+ var age: float = fauna.seconds
+ var larvae: Array[Dictionary] = fauna.checkerspot_larvae
+ var paths_match := larvae.size()==3
+ var hosts := []
+ fauna.seconds = .1
+ fauna._process(0.0)
+ for larva in larvae:
+  var leaf: PackedVector3Array = larva.leaf
+  var parts: Array[MeshInstance3D] = larva.segments
+  var insect: Node3D = larva.node
+  paths_match = paths_match and fen.turtlehead_leaves.has(leaf) and not hosts.has(leaf)
+  paths_match = paths_match and parts.size()==11 and insect.get_meta("habitat_id", &"")==Fen.MARL
+  hosts.append(leaf)
+  var head: Vector3 = parts[0].global_position
+  fauna.Checkerspot.crawl(larva,2.3)
+  var new_head: Vector3 = parts[0].global_position
+  var contact := Geometry3D.get_closest_point_to_segment(new_head,leaf[1],leaf[2])
+  paths_match = paths_match and new_head.distance_to(head)>.001 and new_head.distance_to(contact)<.002
+  paths_match = paths_match and "Baltimore checkerspot" in map.field_guide.nearby(insect.position,map.global_position,.05)
+ _check(paths_match,"Three discoverable Baltimore checkerspot caterpillars crawl on separate turtlehead leaves")
+ var route_ok: bool = fauna.checkerspots.size()==1
+ if route_ok:
+  var adult: Dictionary = fauna.checkerspots.front()
+  var stops: PackedVector3Array = adult.nectar_stops
+  var butterfly: Node3D = adult.node
+  route_ok = stops.size()==2 and stops[0].distance_to(stops[1])>.28
+  for stop in stops:
+   route_ok = route_ok and fen.mint_nectar.has(stop)
+  for i in 48:
+   fauna.seconds = float(i)*fauna.NECTAR_LEG/24.0
+   fauna._process(0.0)
+   var at := butterfly.position
+   var point := Vector2(at.x,at.z)
+   var foot: Transform3D = expansion.terrain_pose(point)
+   route_ok = route_ok and map.wildlife_habitats.region_at(point)==Fen.MARL
+   route_ok = route_ok and at.y>maxf(foot.origin.y,map.water_level_at(point.x,point.y))
+   if i%24==0:
+    route_ok = route_ok and at.distance_to(stops[0 if i==0 else 1]+Vector3.UP*.006)<.001
+    route_ok = route_ok and absf(adult.wings[1].rotation.z)>.9
+   if i%24==17:
+    route_ok = route_ok and at.y>maxf(stops[0].y,stops[1].y)+.25
+  route_ok = route_ok and "Baltimore checkerspot" in map.field_guide.nearby(butterfly.position,map.global_position,.075)
+ _check(route_ok,"Adult Baltimore checkerspot stays above fen ground and water between two Virginia mountain mint blooms")
+ fauna.seconds = age
+ fauna._process(0.0)
+
+func _cedar_waterthrush(map: WoodlandWorld) -> void:
+ var flock := map.cedar_waterthrush
+ var bird := flock.bird
+ var age := flock.seconds
+ var registered: bool = bird.get_meta("habitat_id", &"")==Fen.CEDARS
+ var guide_ok := "Northern waterthrush" in map.field_guide.nearby(bird.position+Vector3.UP*.063,map.global_position,.09)
+ _check(registered and guide_ok,"Northern waterthrush is discoverable in the Cedar Swamp")
+ var bank := map.get_node(^"WoodlandExpansion")
+ var dry := 0
+ var wet := 0
+ var on_bank := true
+ var peck := 0.0
+ var tail_low := INF
+ var tail_high := -INF
+ for index in 200:
+  flock.seconds = flock.lap*float(index)/200.0
+  flock._process(0.0)
+  var at := bird.position
+  var site := Vector2(at.x,at.z)
+  var bed: Transform3D = bank.terrain_pose(site)
+  var water := map.water_level_at(at.x,at.z)
+  on_bank = on_bank and map.wildlife_habitats.region_at(site)==Fen.CEDARS
+  on_bank = on_bank and at.y>=bed.origin.y-.008 and water-at.y<.032
+  if is_finite(water):
+   wet += 1
+  elif index>60:
+   dry += 1
+  peck = minf(peck,flock.head.rotation.x)
+  tail_low = minf(tail_low,flock.tail.rotation.x)
+  tail_high = maxf(tail_high,flock.tail.rotation.x)
+ _check(on_bank and dry>20 and wet>4 and peck<-.55 and tail_high-tail_low>.28,
+  "Northern waterthrush walks both damp ground and shallow water, bobs its tail, and probes for prey (%d wading samples)" % wet)
+ flock.seconds = flock.SONG_TIME+.42
+ flock._process(0.0)
+ var perch_hit := map.ground_hit(flock.perch+Vector3.UP*.10,flock.perch.y-.06,1)
+ _check(flock.singing and flock.voice.stream.get_length()>1.5
+  and flock.voice.stream.get_length()<flock.PERCH_TIME-flock.SONG_TIME
+  and flock.voice.get_parent()==flock.head and bird.position.is_equal_approx(flock.perch)
+  and not perch_hit.is_empty() and absf(perch_hit.position.y-flock.perch.y)<.002,
+  "The recorded territorial song plays from the bird on the fallen cedar perch")
+ flock.seconds = age
+ flock.song_serial = -1
+ flock._process(0.0)
+
+func _bog_sundews(map: WoodlandWorld) -> void:
+ const Bog = WoodlandWorld.WoodlandWetlands.Bog
+ const Sundew = Bog.Sundew
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var habitat := expansion.get_node(^"WoodlandWetlands/SphagnumBog")
+ var cushions := habitat.get_node_or_null(^"SphagnumTufts_Sundew") as MultiMeshInstance3D
+ var groups := 0
+ var count := 0
+ var form_ok := true
+ for variant in 4:
+  var label := Sundew.SPECIES if variant==0 else StringName("%s_%d"%[Sundew.SPECIES,variant+1])
+  var stand := habitat.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if not stand:
+   continue
+  groups += 1
+  count += stand.multimesh.instance_count
+  var mesh: Mesh = stand.multimesh.mesh
+  var size := mesh.get_aabb().size
+  var dew := mesh.surface_get_material(1) as StandardMaterial3D
+  var foliage: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+  var has_petals := false
+  for color in foliage:
+   has_petals = has_petals or (color.r>.88 and color.g>.86 and color.b>.75)
+  form_ok = form_ok and dew!=null and dew.roughness<.20 and size.x<.11
+  form_ok = form_ok and has_petals==(variant==Sundew.BLOOM)
+  form_ok = form_ok and (size.y<.068 if variant<Sundew.BLOOM else size.y>.086 and size.y<.16)
+ _check(form_ok and groups==4 and count>=35 and cushions!=null and cushions.multimesh.instance_count==count,
+  "Sphagnum Bog has low sundew rosettes with sticky drops and distinct flowering and fruiting stalks (%d plants)" % count)
+
+ var specimens: Array = map.field_guide.fixed_by_species.get("Round-leaved sundew",[])
+ var rooted := specimens.size()==count and count>0
+ var close_to_approach := false
+ var seen := {"Purple pitcher plant":true}
+ for specimen: Dictionary in specimens:
+  var at: Vector3 = specimen.base
+  var point := Vector2(at.x,at.z)
+  var support: Transform3D = expansion.terrain_pose(point)
+  rooted = rooted and map.wildlife_habitats.region_at(point)==&"sphagnum_bog" and Bog.mat_cover(point)>.75
+  rooted = rooted and not is_finite(map.water_level_at(at.x,at.z))
+  rooted = rooted and absf(at.y-support.origin.y)<.004 and at.y<.10
+  rooted = rooted and map.field_guide.nearest(at+Vector3.UP*.029,map.global_position,.07,seen)=="Round-leaved sundew"
+  close_to_approach = close_to_approach or point.distance_to(Vector2(18.10,-37.62))<2.0
+ _check(rooted and close_to_approach,"Round-leaved sundews are rooted in damp moss inside the bog and discoverable near its signed approach")
+
+func _bog_shrubs(map: WoodlandWorld) -> void:
+ const Bog = WoodlandWorld.WoodlandWetlands.Bog
+ const Shrubs = Bog.Shrubs
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var habitat := expansion.get_node(^"WoodlandWetlands/SphagnumBog")
+ for species: StringName in [Shrubs.CRANBERRY,Shrubs.LEATHERLEAF]:
+  var cranberry := species==Shrubs.CRANBERRY
+  var common: String = map.FieldGuide.PLANT_NAMES[species]
+  var count := 0
+  var forms_ok := true
+  for variant in 3:
+   var label := species if variant==0 else StringName("%s_%d"%[species,variant+1])
+   var stand := habitat.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if not stand:
+    forms_ok = false
+    continue
+   count += stand.multimesh.instance_count
+   var mesh: Mesh = stand.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var size := mesh.get_aabb().size
+   var arrays := mesh.surface_get_arrays(0)
+   var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+   var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var has_flowers := false
+   var has_fruit := false
+   for index in colors.size():
+    var c := colors[index]
+    if cranberry:
+     has_flowers = has_flowers or (c.r>.83 and c.b>.60 and c.r>c.g*1.19)
+     has_fruit = has_fruit or uv[index].y<-1.5
+    else:
+     has_flowers = has_flowers or (c.r>.85 and c.g>.81 and c.b>.70)
+     has_fruit = has_fruit or is_equal_approx(uv[index].y,-1.25)
+   forms_ok = forms_ok and has_flowers==(variant==Shrubs.FLOWERING)
+   forms_ok = forms_ok and has_fruit==(variant==Shrubs.FRUITING)
+   forms_ok = forms_ok and int(material.get_shader_parameter("bog_evergreen"))==(1 if cranberry else 2)
+   forms_ok = forms_ok and (size.y<.095 and size.x>.22 if cranberry else size.y>.33 and size.y<.71)
+  _check(forms_ok and count>=(12 if cranberry else 6),
+   "%s has distinct leafy, flowering, and fruiting forms at the right height (%d plants)" % [common,count])
+  var records: Array = map.field_guide.fixed_by_species.get(common,[])
+  var rooted := records.size()==count and count>0
+  var near_trail := false
+  for record: Dictionary in records:
+   var foot: Vector3 = record.base
+   var point := Vector2(foot.x,foot.z)
+   var soil: Transform3D = expansion.terrain_pose(point)
+   rooted = rooted and map.wildlife_habitats.region_at(point)==&"sphagnum_bog"
+   rooted = rooted and not is_finite(map.water_level_at(point.x,point.y))
+   rooted = rooted and absf(foot.y-soil.origin.y)<.011
+   rooted = rooted and (soil.origin.y<.186 if cranberry else soil.origin.y>=.147 and Bog.basin_radius(point)>.905)
+   near_trail = near_trail or point.distance_to(Vector2(18.10,-37.62))<2.20
+  var choices: Array[String] = []
+  if not records.is_empty():
+   var first: Vector3 = records.front().base
+   choices = map.field_guide.nearby(first+Vector3.UP*(.034 if cranberry else .22),map.global_position,.10)
+  _check(rooted and near_trail and common in choices,
+   "%s is discoverable from rooted planting sites in its own part of the bog" % common)
+
+func _four_toed_salamanders(map: WoodlandWorld) -> void:
+ var residents := map.bog_salamanders
+ var forager: Node3D = residents.forager.node
+ var brooder: Node3D = residents.brooder.node
+ var clutch := residents.clutch
+ var anatomy := true
+ for actor: Dictionary in [residents.forager,residents.brooder]:
+  var feet: Array[Node3D] = actor.feet
+  anatomy = anatomy and feet.size()==4
+  for leg in feet:
+   anatomy = anatomy and leg.get_child(1).get_child_count()==4
+  var tail_mesh: Mesh = actor.tail.get_child(0).mesh
+  var points: PackedVector3Array = tail_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  var at_ring := 0.0
+  var past_ring := 0.0
+  for point in points:
+   if absf(point.z-.0030)<.0001:
+    at_ring = maxf(at_ring,absf(point.x))
+   if absf(point.z-.0056)<.0001:
+    past_ring = maxf(past_ring,absf(point.x))
+  anatomy = anatomy and at_ring>0.0 and at_ring<past_ring*.77
+  var material := (actor.body.get_child(0) as MeshInstance3D).material_override as ShaderMaterial
+  anatomy = anatomy and int(material.get_shader_parameter("four_toed_skin"))==1
+ _check(anatomy,"Both four-toed salamander models have four digits per foot, a constricted tail base, and their own skin markings")
+
+ var age := residents.seconds
+ var began := forager.position
+ var range_to_bank := INF
+ var stretch := 0.0
+ var route_ok: bool = forager.get_meta("habitat_id", &"")==residents.HABITAT
+ for index in 160:
+  residents.seconds = residents.LAP*float(index)/160.0
+  residents._process(0.0)
+  var point := forager.position
+  route_ok = route_ok and not is_finite(map.water_level_at(point.x,point.z))
+  route_ok = route_ok and map.wildlife_habitats.region_at(Vector2(point.x,point.z))==residents.HABITAT
+  stretch = maxf(stretch,began.distance_to(point))
+  range_to_bank = minf(range_to_bank,Vector2(point.x,point.z).distance_to(residents.SHELF))
+ _check(route_ok and stretch>.62 and range_to_bank<.58,
+  "The four-toed salamander travels between fallen wood and the mossy bank without entering the pool")
+
+ var nesting := clutch!=null and residents.egg_sites.size()==residents.EGGS
+ for point in residents.egg_sites:
+  var water := map.water_level_at(point.x,point.z)
+  var roof := map.ground_hit(point+Vector3.UP*.09,point.y+.002,1)
+  nesting = nesting and is_finite(water) and point.y>water+.014 and point.y<water+.032
+  nesting = nesting and not roof.is_empty()
+ var adult := brooder.position
+ var seat := map.ground_hit(adult+Vector3.UP*.006,adult.y-.007,1)
+ nesting = nesting and not seat.is_empty() and brooder.get_meta("habitat_id", &"")==residents.HABITAT
+ if clutch:
+  nesting = nesting and clutch.position.distance_to(adult)<.09
+  nesting = nesting and "Four-toed salamander" in map.field_guide.nearby(clutch.position,map.global_position,.06)
+ _check(nesting,"A discoverable clutch hangs under a moss overhang above the bog pool, with an adult resting beside it")
+ residents.seconds = age
+ residents._process(0.0)
+
+func _ebony_jewelwings(map: WoodlandWorld) -> void:
+ var residents := map.creek_jewelwings
+ var expansion := map.get_node(^"WoodlandExpansion") as WoodlandWorld.WoodlandExpansion
+ var sheltered := 0
+ for batch: MultiMeshInstance3D in expansion.get_node(^"RiparianPlants").get_children():
+  if str(batch.name).ends_with("_Sheltered"):
+   sheltered += batch.multimesh.instance_count
+ # Rebuild the placement data since the headless renderer cannot read back MultiMesh transforms.
+ var placements := expansion.riparian_placements(map.water_level_at)
+ var contacts: Array[Vector3] = []
+ for batch in Plants.planting_batches(Plants.WATER_WILLOW,placements[Plants.WATER_WILLOW],Plants.material()):
+  for pose: Transform3D in batch.poses:
+   for leaf: Transform3D in batch.mesh.get_meta("leaf_perches",[]):
+    contacts.append((pose*leaf).origin)
+ var sexes: Array[StringName] = []
+ var landed := residents.adults.size()==2 and sheltered==2
+ for adult: Dictionary in residents.adults:
+  residents._pose_adult(adult,0.0)
+  var insect: Node3D = adult.node
+  var point := insect.position
+  sexes.append(insect.get_meta("sex"))
+  landed = landed and contacts.any(func(contact: Vector3) -> bool: return contact.is_equal_approx(point))
+  landed = landed and "Ebony jewelwing" in map.field_guide.nearby(insect.global_position,map.global_position,.045)
+  var wings: Array[Node3D] = adult.wings
+  landed = landed and wings.size()==4 and absf(wings[0].rotation.z)>1.25 and absf(wings[2].rotation.z)>1.25
+ _check(landed and &"male" in sexes and &"female" in sexes,
+  "Male and female ebony jewelwings fold four wings over the back on actual water-willow leaves and appear in the guide")
+
+ var route_ok := residents.adults.size()==2
+ var previous_time := residents.elapsed
+ for adult: Dictionary in residents.adults:
+  var insect: Node3D = adult.node
+  var leaf: Transform3D = adult.perch
+  var excursion := 0.0
+  var lift := 0.0
+  for index in 81:
+   residents.elapsed = residents.PERIOD*float(index)/80.0-float(adult.phase)
+   residents._process(0.0)
+   var point := insect.global_position
+   var surface := map.water_level_at(point.x,point.z)
+   route_ok = route_ok and is_finite(surface) and point.y>surface+.017
+   route_ok = route_ok and insect.get_meta("habitat_id")==residents.HABITAT
+   route_ok = route_ok and map.wildlife_habitats.region_at(Vector2(insect.position.x,insect.position.z))==residents.HABITAT
+   excursion = maxf(excursion,insect.position.distance_to(leaf.origin))
+   lift = maxf(lift,point.y-surface)
+  route_ok = route_ok and excursion>.8 and lift>.34 and lift<1.1
+  route_ok = route_ok and insect.position.distance_to(leaf.origin)<.004
+ _check(route_ok,"Both jewelwings make short flights over the creek and return to the same leaf above the water")
+ residents.elapsed = previous_time
+ residents._process(0.0)
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -1441,6 +1850,14 @@ func _run() -> void:
  await process_frame
  _habitat_population(game.woodland)
  _regional_roster(game.woodland)
+ _marl_fen(game.woodland)
+ _fen_flowers(game.woodland)
+ _fen_checkerspots(game.woodland)
+ _cedar_waterthrush(game.woodland)
+ _bog_sundews(game.woodland)
+ _bog_shrubs(game.woodland)
+ _four_toed_salamanders(game.woodland)
+ _ebony_jewelwings(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

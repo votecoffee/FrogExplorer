@@ -1,0 +1,331 @@
+extends Node3D
+
+const Trees = preload("res://scripts/woodland_trees.gd")
+const Forms = preload("res://scripts/woodland_forms.gd")
+const Plants = preload("res://scripts/woodland_plants.gd")
+const Stone = preload("res://scripts/woodland_stone.gd")
+
+const MARL := &"marl_fen"
+const CEDARS := &"northern_white_cedar_swamp"
+const AREA := Rect2(-4.0,-40.0,7.9,22.0)
+const MARL_CENTER := Vector2(1.05,-25.5)
+const MARL_RADII := Vector2(2.4,4.8)
+const CEDAR_CENTER := Vector2(.0,-34.1)
+const CEDAR_RADII := Vector2(2.9,4.4)
+const SEEP := Vector2(-2.0,-33.15)
+const MOUNDS := [
+ Vector4(-2.01,-35.91,1.19,.47),Vector4(.72,-37.24,1.12,.42),
+ Vector4(1.69,-34.75,1.11,.46),Vector4(-1.74,-32.16,1.08,.39),
+ Vector4(.87,-31.59,1.04,.46)
+]
+const TRAIL := [Vector2(3.0,-7.0),Vector2(6.0,-10.25),Vector2(8.4,-14.5),
+ Vector2(9.0,-18.0),Vector2(7.7,-20.0),Vector2(4.45,-20.6)]
+const TRAIL_HEIGHTS := [.15,.41,.06,-.52,-.93,-.99]
+const TRAIL_BOUNDS := Rect2(1.4,-22.3,9.35,17.0)
+const DEPTH_RANGE := .38
+const BLOOM_BEDS := {
+ Plants.VIRGINIA_MOUNTAIN_MINT:[Vector4(2.65,-22.1,.74,4),Vector4(.35,-21.80,.78,3)],
+ Plants.KALMS_LOBELIA:[
+  Vector4(2.55,-22.25,1.16,6),Vector4(-.43,-24.7,1.03,5),
+  Vector4(2.48,-26.75,1.04,6),Vector4(-.27,-29.35,1.04,4)
+ ],
+ Plants.SMALL_WHITE_SLIPPER:[
+  Vector4(2.86,-23.45,.94,3),Vector4(-.63,-25.70,1.02,2)
+ ]
+}
+
+var terrain_at: Callable
+var batch_at: Callable
+var cedar_bark: Material
+var canopy_material: Material
+var water_material: ShaderMaterial
+var turtlehead_leaves: Array[PackedVector3Array] = []
+var mint_nectar := PackedVector3Array()
+
+static func _outline(point: Vector2, center: Vector2, radii: Vector2) -> float:
+ var offset := (point-center)/radii
+ var phase := offset.angle()
+ return offset.length()/(1.0+.072*sin(3.0*phase-.64)+.05*cos(5.0*phase+.53))
+
+static func _rill(point: Vector2) -> float:
+ var t := smoothstep(-33.15,-27.05,point.y)
+ var x := lerpf(SEEP.x,MARL_CENTER.x,t)+.29*sin(t*TAU)
+ return Vector2((point.x-x)/.71,(point.y+30.40)/3.85).length()
+
+static func _basins(point: Vector2) -> Vector2:
+ return Vector2(_outline(point,MARL_CENTER,MARL_RADII),_outline(point,CEDAR_CENTER,CEDAR_RADII))
+
+static func _edge(point: Vector2, basins: Vector2) -> float:
+ return minf(minf(basins.x,basins.y),_rill(point))
+
+static func grade(z: float) -> float:
+ return -.52-.075*clampf(z+35.0,0.0,10.0)
+
+static func habitat_contains(point: Vector2, id: StringName) -> bool:
+ if not AREA.has_point(point):
+  return false
+ var basins := _basins(point)
+ if _edge(point,basins)>1.16:
+  return false
+ return (MARL if basins.x<=basins.y else CEDARS)==id
+
+static func wet_at(point: Vector2, terrain: Callable) -> bool:
+ if not AREA.has_point(point) or _edge(point,_basins(point))>1.04:
+  return false
+ var foot: Transform3D = terrain.call(point)
+ return foot.origin.y<grade(point.y)
+
+static func _trail_profile(point: Vector2) -> Vector2:
+ var distance := INF
+ var height := 0.0
+ for i in range(1,TRAIL.size()):
+  var first: Vector2 = TRAIL[i-1]
+  var delta: Vector2 = TRAIL[i]-first
+  var fraction := clampf((point-first).dot(delta)/delta.length_squared(),0.0,1.0)
+  var gap := point.distance_squared_to(first+delta*fraction)
+  if gap<distance:
+   distance = gap
+   height = lerpf(TRAIL_HEIGHTS[i-1],TRAIL_HEIGHTS[i],fraction)
+ return Vector2(sqrt(distance),height)
+
+static func trail_cover(point: Vector2) -> float:
+ if not TRAIL_BOUNDS.has_point(point):
+  return 0.0
+ return 1.0-smoothstep(.18,.95,_trail_profile(point).x)
+
+static func terrain_height(point: Vector2, base: float) -> float:
+ var height := base
+ if AREA.has_point(point):
+  var basins := _basins(point)
+  var edge := _edge(point,basins)
+  if edge<1.31:
+   var relief := .031*sin(point.x*2.6+point.y*1.4)+.024*cos(point.x*5.3-point.y*.9)
+   var bed := grade(point.y)+lerpf(-.205,.51,smoothstep(.25,1.18,edge))+relief
+   for mound: Vector4 in MOUNDS:
+    var reach := point.distance_to(Vector2(mound.x,mound.y))/mound.z
+    bed += mound.w*(1.0-smoothstep(.12,1.0,reach))
+   # Feather into the existing terrain before reaching the dry divide.
+   var rim := minf(point.x-AREA.position.x,AREA.end.x-point.x)
+   rim = minf(rim,minf(point.y-AREA.position.y,AREA.end.y-point.y))
+   height = lerpf(height,bed,(1.0-smoothstep(1.0,1.31,edge))*smoothstep(0.0,.82,rim))
+ if TRAIL_BOUNDS.has_point(point):
+  var profile := _trail_profile(point)
+  var reach := 1.0-smoothstep(.24,1.7,profile.x)
+  height = lerpf(height,profile.y,reach*(1.0-smoothstep(-8.0,-6.98,point.y)))
+ return height
+
+static func soil_cover(point: Vector2) -> Vector2:
+ if not AREA.has_point(point):
+  return Vector2.ZERO
+ var basins := _basins(point)
+ var coverage := 1.0-smoothstep(.74,1.14,_edge(point,basins))
+ var marl := 1.0-smoothstep(.58,1.12,minf(basins.x,_rill(point)))
+ return Vector2(coverage,marl)
+
+func _ready() -> void:
+ var marsh := Node3D.new()
+ marsh.name = "MarlFen"
+ add_child(marsh)
+ var woods := Node3D.new()
+ woods.name = "CedarSwamp"
+ add_child(woods)
+ _water()
+ _limestone_seep()
+ _cedars(woods)
+ _plant_floor(marsh,woods)
+
+func _water() -> void:
+ const DIVISIONS := Vector2i(26,110)
+ var half := AREA.size*.5
+ var center := AREA.get_center()
+ var vertices := PackedVector3Array()
+ var normals := PackedVector3Array()
+ var indices := PackedInt32Array()
+ for row in (DIVISIONS.y+1):
+  for column in (DIVISIONS.x+1):
+   var at := Vector2(column,row)/Vector2(DIVISIONS)*AREA.size-half
+   vertices.append(Vector3(at.x,grade(center.y+at.y)+.002,at.y))
+   normals.append(Vector3.UP)
+   if row<DIVISIONS.y and column<DIVISIONS.x:
+    var i := row*(DIVISIONS.x+1)+column
+    var below := i+DIVISIONS.x+1
+    indices.append_array(PackedInt32Array([i,i+1,below,i+1,below+1,below]))
+ var arrays := []
+ arrays.resize(Mesh.ARRAY_MAX)
+ arrays[Mesh.ARRAY_VERTEX] = vertices
+ arrays[Mesh.ARRAY_NORMAL] = normals
+ arrays[Mesh.ARRAY_INDEX] = indices
+ var mesh := ArrayMesh.new()
+ mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+ var sheet := MeshInstance3D.new()
+ sheet.name = "FenWater"
+ sheet.mesh = mesh
+ sheet.position = Vector3(center.x,0.0,center.y)
+ sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ water_material = ShaderMaterial.new()
+ water_material.shader = preload("res://shaders/water.gdshader")
+ water_material.set_shader_parameter("pond_half_extent",half)
+ water_material.set_shader_parameter("ripple_origin",center)
+ water_material.set_shader_parameter("bed_depth",_depth_texture())
+ water_material.set_shader_parameter("depth_range",DEPTH_RANGE)
+ water_material.set_shader_parameter("wave_scale",.61)
+ water_material.set_shader_parameter("wind_strength",.19)
+ water_material.set_shader_parameter("absorption_strength",.76)
+ water_material.set_shader_parameter("surface_opacity_boost",.18)
+ water_material.set_shader_parameter("shallow_color",Color(.34,.45,.40))
+ water_material.set_shader_parameter("deep_color",Color(.14,.24,.20))
+ sheet.material_override = water_material
+ add_child(sheet)
+
+func _depth_texture() -> ImageTexture:
+ const SIZE := Vector2i(100,230)
+ var depth := Image.create_empty(SIZE.x,SIZE.y,false,Image.FORMAT_R8)
+ for row in SIZE.y:
+  for column in SIZE.x:
+   var point := AREA.position+(Vector2(column,row)+Vector2.ONE*.5)/Vector2(SIZE)*AREA.size
+   if _edge(point,_basins(point))>1.04:
+    continue
+   var foot: Transform3D = terrain_at.call(point)
+   var metres := maxf(0.0,grade(point.y)-foot.origin.y)
+   depth.set_pixel(column,row,Color(sqrt(clampf(metres/DEPTH_RANGE,0.0,1.0)),0,0))
+ return ImageTexture.create_from_image(depth)
+
+func _limestone_seep() -> void:
+ var site := SEEP+Vector2(-.78,-.26)
+ var foot: Transform3D = terrain_at.call(site)
+ var ledge := MeshInstance3D.new()
+ ledge.name = "LimestoneSeep"
+ ledge.position = foot.origin-Vector3.UP*.20
+ var origin := ledge.position
+ var floor_at := func(point: Vector2) -> float:
+  var contact: Transform3D = terrain_at.call(site+point)
+  return contact.origin.y-origin.y
+ ledge.mesh = Stone.ledge_mesh(Vector3(1.24,.40,.92),2.43,12,floor_at)
+ var stone := Stone.material(2,.22,foot.origin.y,grade(site.y))
+ stone.set_shader_parameter("base_tone",Color("#a6a69a"))
+ stone.set_shader_parameter("bedded_outcrop",true)
+ stone.set_shader_parameter("bedding_plane",Vector4(.018,1,.02,foot.origin.y))
+ ledge.material_override = stone
+ add_child(ledge)
+ ledge.create_trimesh_collision()
+
+func _cedars(woods: Node3D) -> void:
+ var seed := RandomNumberGenerator.new()
+ seed.seed = 84592
+ var poses: Array[Transform3D] = []
+ var roots := Forms.start()
+ var soil := func(x: float,z: float) -> float:
+  var support: Transform3D = terrain_at.call(Vector2(x,z))
+  return support.origin.y
+ for mound: Vector4 in MOUNDS:
+  var support: Transform3D = terrain_at.call(Vector2(mound.x,mound.y))
+  var scale := seed.randf_range(.51,.72)
+  var at := support.origin-Vector3.UP*.057
+  var axes := Vector3(scale*.88,scale,scale)
+  var turn := Basis(Vector3.UP,seed.randf_range(0.0,TAU))
+  poses.append(Transform3D(turn.scaled_local(axes),at))
+  var radius: float = Trees.TRUNK_RADII[Trees.CEDAR]*scale
+  Forms.roots(roots,at,radius,Trees.ROOT_COUNTS[Trees.CEDAR],seed.randi(),soil,
+   Color(.66,.59,.43),Trees.ROOT_PROFILES[Trees.CEDAR])
+  var trunk := StaticBody3D.new()
+  trunk.name = "CedarTrunk_%02d"%poses.size()
+  trunk.position = at
+  var cylinder := CylinderShape3D.new()
+  cylinder.radius = radius*.86
+  cylinder.height = 3.5*scale
+  var shape := CollisionShape3D.new()
+  shape.shape = cylinder
+  shape.position.y = cylinder.height*.5
+  trunk.add_child(shape)
+  woods.add_child(trunk)
+ var mesh := Trees.prototype(Trees.CEDAR,cedar_bark,canopy_material,true)
+ var stand: MultiMeshInstance3D = batch_at.call(woods,Trees.CEDAR,mesh,poses,Trees.CEDAR)
+ stand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+ var roots_node := MeshInstance3D.new()
+ roots_node.name = "CedarRoots"
+ roots_node.mesh = Forms.finish(roots,null,true)
+ roots_node.material_override = cedar_bark
+ woods.add_child(roots_node)
+
+func _plant_floor(marl: Node3D, woods: Node3D) -> void:
+ var seed := RandomNumberGenerator.new()
+ seed.seed = 52971
+ var groups := [{Plants.CRAWES_SEDGE:[],Plants.SEDGE:[],Plants.WHITE_TURTLEHEAD:[]},{Plants.SENSITIVE_FERN:[]}]
+ for attempt in 360:
+  var point := AREA.position+Vector2(seed.randf(),seed.randf())*AREA.size
+  var basins := _basins(point)
+  var in_fen := basins.x<=basins.y
+  var habitat := MARL if in_fen else CEDARS
+  if not habitat_contains(point,habitat):
+   continue
+  var bed: Transform3D = terrain_at.call(point)
+  var bank := bed.origin.y-grade(point.y)
+  var minimum_bank := -.038 if in_fen else float(Plants.UNDERSTORY_HABITAT[Plants.SENSITIVE_FERN].y)
+  if bank<minimum_bank or bank>.28 or bed.basis.y.y<.82:
+   continue
+  var species := Plants.SENSITIVE_FERN
+  if in_fen:
+   species = Plants.SEDGE if bank<.024 and point.y<-26.2 else Plants.CRAWES_SEDGE
+  if in_fen and bank>.065 and point.x>1.60 and seed.randf()<.68:
+   species = Plants.WHITE_TURTLEHEAD
+  var stand: Array = groups[0 if in_fen else 1][species]
+  if stand.any(func(pose: Transform3D) -> bool: return pose.origin.distance_squared_to(bed.origin)<.30*.30):
+   continue
+  var size := seed.randf_range(.35,.63) if species==Plants.SEDGE else seed.randf_range(.55,.84)
+  if species==Plants.CRAWES_SEDGE:
+   size *= 1.34
+  stand.append(Plants.planting_pose(bed,seed.randf_range(0.0,TAU),size,.012))
+ _plant_bloom_beds(groups[0])
+ var leaves := Plants.material()
+ for i in groups.size():
+  var group: Node3D = marl if i==0 else woods
+  for species: StringName in groups[i]:
+   for batch in Plants.planting_batches(species,groups[i][species],leaves):
+    batch_at.call(group,batch.label,batch.mesh,batch.poses,species)
+    var host: PackedVector3Array = batch.mesh.get_meta("host_leaf",PackedVector3Array())
+    var nectar: PackedVector3Array = batch.mesh.get_meta("nectar",PackedVector3Array())
+    for pose: Transform3D in batch.poses:
+     if not host.is_empty():
+      turtlehead_leaves.append(PackedVector3Array([pose*host[0],pose*host[1],pose*host[2]]))
+     for head in nectar:
+      mint_nectar.append(pose*head)
+
+
+func _plant_bloom_beds(floor_plants: Dictionary) -> void:
+ var seed := RandomNumberGenerator.new()
+ seed.seed = 719153
+ var occupied: Array[Vector2] = []
+ for stand: Array in floor_plants.values():
+  for pose: Transform3D in stand:
+   occupied.append(Vector2(pose.origin.x,pose.origin.z))
+ for species: StringName in BLOOM_BEDS:
+  var orchid := species==Plants.SMALL_WHITE_SLIPPER
+  var mint := species==Plants.VIRGINIA_MOUNTAIN_MINT
+  var band := Vector2(.084,.245) if orchid else Vector2(-.016,.148)
+  if mint:
+   band = Vector2(.115,.31)
+  var spacing := .29 if mint else (.23 if orchid else .15)
+  var patch: Array[Transform3D] = []
+  for bed: Vector4 in BLOOM_BEDS[species]:
+   var accepted := 0
+   var spin := seed.randf_range(0.0,TAU)
+   for index in 60:
+    var direction := Vector2.from_angle(spin+index*2.399963)
+    var point := Vector2(bed.x,bed.y)+direction*bed.z*sqrt(float(index)/60.0)
+    if not habitat_contains(point,MARL) or trail_cover(point)>.05:
+     continue
+    var foot: Transform3D = terrain_at.call(point)
+    var bank := foot.origin.y-grade(point.y)
+    if bank<band.x or bank>band.y or foot.basis.y.y<.87:
+     continue
+    if occupied.any(func(other: Vector2) -> bool: return point.distance_squared_to(other)<spacing*spacing):
+     continue
+    var pose := Plants.planting_pose(foot,seed.randf_range(0.0,TAU),seed.randf_range(.84,1.16),.0025)
+    pose.origin.x = point.x
+    pose.origin.z = point.y
+    occupied.append(point)
+    patch.append(pose)
+    accepted += 1
+    if accepted>=int(bed.w):
+     break
+  floor_plants[species] = patch

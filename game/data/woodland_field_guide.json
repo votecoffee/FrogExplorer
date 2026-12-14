@@ -428,6 +428,63 @@
         }
       ]
     },
+    "Baltimore checkerspot": {
+      "scientific_name": "Euphydryas phaeton",
+      "content": [
+        {
+          "type": "photo",
+          "file": "baltimore-checkerspot-dorsal.jpg",
+          "credit": "Joshua Mayer",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Baltimore_Checkerspot_%28Euphydryas_phaeton%29_on_Swamp_Milkweed_%28Asclepias_incarnata%29.jpg",
+          "text": "Open wings show orange spots along the edges and smaller cream spots on a charcoal ground.",
+          "detail": "wings"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "In the Northeast, look in sunny wet meadows, sedge wetlands and fen margins with white turtlehead. In Woodland, adults visit Virginia mountain mint in the Marl Fen. Search the turtlehead leaves for caterpillars."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults have black wings with orange spots around the edges and rows of pale spots inside. Folded wings reveal additional orange and cream markings. Caterpillars have alternating orange and black bands with branching dark spines."
+        },
+        {
+          "type": "photo",
+          "file": "baltimore-checkerspot-ventral.jpg",
+          "credit": "Alison Hunter",
+          "license": "CC BY-SA 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:BaltimoreDS.jpg",
+          "text": "Folded wings reveal pale patches bordered in black and orange.",
+          "detail": "underside"
+        },
+        {
+          "type": "photo",
+          "file": "baltimore-checkerspot-caterpillar.jpg",
+          "credit": "Judy Gallagher",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:184_365_-_Baltimore_Checkerspot_-_Euphydryas_phaeton%2C_Finzel_Swamp%2C_Finzel%2C_Maryland%2C_July_3%2C_2023_%2853020594937%29.jpg",
+          "text": "A caterpillar showing the orange and black bands and branched spines.",
+          "detail": "caterpillar"
+        },
+        {
+          "type": "text",
+          "title": "Host plant",
+          "text": "Young caterpillars share a silken shelter on their host, commonly white turtlehead in the Northeast. They feed together before overwintering. Older caterpillars can feed on a wider range of plants after winter."
+        },
+        {
+          "type": "link",
+          "title": "Maryland DNR Baltimore checkerspot account",
+          "url": "https://dnr.maryland.gov/wildlife/Pages/plants_wildlife/rte/rteanimalfacts.aspx?AID=Baltimore+Checkerspot"
+        },
+        {
+          "type": "link",
+          "title": "Adult nectar plants and larval hosts · Maryland DNR",
+          "url": "https://dnr.maryland.gov/wildlife/Documents/2013_Plan_ConservationBaltimoreCheckerspot.pdf#page=12"
+        }
+      ]
+    },
     "Balsam fir": {
       "scientific_name": "Abies balsamea",
       "content": [
@@ -1535,6 +1592,63 @@
         }
       ]
     },
+    "Crawe's sedge": {
+      "scientific_name": "Carex crawei",
+      "content": [
+        {
+          "type": "photo",
+          "file": "crawes-sedge-habit.jpg",
+          "credit": "Nate Martineau",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Carex_crawei_19578217.jpg",
+          "text": "Narrow leaves rise in small fans beneath the flower and fruit stalks.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A native sedge of lime-rich, damp ground. It grows in open fens, seeps and wet calcareous shores. In Woodland, look for its low fans and separated spikes on exposed Marl Fen flats beside the seep."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Most blades sit low on the plant and are only 1–4 mm wide. A slender triangular stalk carries a narrow pollen spike at the tip and separate, thicker female spikes farther down. The lower spikes can have long stalks."
+        },
+        {
+          "type": "photo",
+          "file": "crawes-sedge-spikes.jpg",
+          "credit": "aarongunnar",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Carex_crawei_31689392.jpg",
+          "text": "The slender top spike sheds pollen. The thicker spikes below grow on separate stalks.",
+          "detail": "spikes"
+        },
+        {
+          "type": "photo",
+          "file": "crawes-sedge-fruit.jpg",
+          "credit": "Reuven Martin",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Carex_crawei_47798945.jpg",
+          "text": "This mature female spike is packed with the small sacs that enclose the fruits.",
+          "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Fruit",
+          "text": "Each little sac, called a perigynium, encloses a three-sided, one-seeded fruit. Look for the clustered sacs on the lower spikes as they mature."
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America species account",
+          "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=242357131"
+        },
+        {
+          "type": "link",
+          "title": "US National Vegetation Classification marl seep community",
+          "url": "https://data.usgs.gov/usnvc-explorer/unitDetails/689410"
+        }
+      ]
+    },
     "Double-crested cormorant": {
       "scientific_name": "Nannopterum auritum",
       "content": [
@@ -2078,6 +2192,72 @@
         }
       ]
     },
+    "Ebony jewelwing": {
+      "scientific_name": "Calopteryx maculata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "ebony-jewelwing-male.jpg",
+          "credit": "Ryan Hodnett",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ebony_Jewelwing_%28Calopteryx_maculata%29%2C_Male_-_Saratoga_Springs%2C_New_York_04.jpg",
+          "text": "A male in Saratoga Springs, New York. The broad black wings fold above the metallic green abdomen.",
+          "detail": "male"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This native damselfly lives around small wooded streams and rivers in eastern North America. Adults perch on low streamside vegetation or on stems that rise through the water. In Woodland Creek, watch the water-willow leaves above shaded runs for short flights and a return to a leaf."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults are about 39–57 mm long. Males have a metallic green or blue-green body and broad, black wings. Females are often bronze-green with translucent brown wings and a pale spot near the leading edge of each wing tip."
+        },
+        {
+          "type": "photo",
+          "file": "ebony-jewelwing-female.jpg",
+          "credit": "Greg Schechter",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ebony_Jewelwing%2C_female%2C_Calopteryx_maculata_%283715720868%29.jpg",
+          "text": "A female with smoky brown wings. The pale spots near the wing tips can be seen even when the wings are folded.",
+          "detail": "female wing spots"
+        },
+        {
+          "type": "photo",
+          "file": "ebony-jewelwing-streamside.jpg",
+          "credit": "Ryan Hodnett",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ebony_Jewelwing_%28Calopteryx_maculata%29_on_Water-Cress_%28Nasturtium_sp.%29_-_Kitchener%2C_Ontario_2019-07-28.jpg",
+          "text": "A male resting on watercress beside a stream in Ontario.",
+          "detail": "streamside perch"
+        },
+        {
+          "type": "text",
+          "title": "Life cycle",
+          "text": "Adults catch small insects in flight. Females insert eggs into plant tissue. The young are aquatic predators and can be found among underwater plants or other cover in the stream."
+        },
+        {
+          "type": "photo",
+          "file": "ebony-jewelwing-mating.jpg",
+          "credit": "Badjoby",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ebony_Jewelwings_mating.jpg",
+          "text": "A mating pair. The male's abdomen clasps behind the female's head while she curves her abdomen forward.",
+          "detail": "mating pair"
+        },
+        {
+          "type": "link",
+          "title": "University of Florida Extension identification guide",
+          "url": "https://ask.ifas.ufl.edu/publication/IN1193"
+        },
+        {
+          "type": "link",
+          "title": "University of Nebraska State Museum species account",
+          "url": "https://www.unsm-ento.unl.edu/Odonata/cama.html"
+        }
+      ]
+    },
     "Field cricket": {
       "scientific_name": "Gryllus",
       "content": [
@@ -2359,6 +2539,77 @@
         }
       ]
     },
+    "Four-toed salamander": {
+      "scientific_name": "Hemidactylium scutatum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "four-toed-salamander-moss.jpg",
+          "credit": "Peter Paplanus",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Four-Toed_Salamander_%28Hemidactylium_scutatum%29_%2830634944796%29.jpg",
+          "text": "A reddish-brown back and rust-colored tail help the salamander blend into the moss and leaf litter.",
+          "detail": "habitat"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A small native salamander of moist woods and wetlands. Adults shelter under wet leaf litter, moss, and rotting wood. Females seek mossy banks beside shallow pools for nesting. In Woodland, look along the east edge of Sphagnum Bog, where a second adult rests beside an egg clutch beneath the moss."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a rounded snout, a reddish-brown back, and a distinct narrow ring where the tail joins the body. The white belly carries scattered black spots. Each hind foot has four toes, a useful field mark among New York salamanders."
+        },
+        {
+          "type": "photo",
+          "file": "four-toed-salamander-back.jpg",
+          "credit": "Biojoe56 / Jose Lefebvre",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Four-toed_salamander_dorsal_%28cropped%29.jpg",
+          "text": "The view from above shows the elongated body and the narrow base of the tail.",
+          "detail": "back"
+        },
+        {
+          "type": "photo",
+          "file": "four-toed-salamander-belly.jpg",
+          "credit": "Biojoe56 / Jose Lefebvre",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Four-toed_salamander_ventral_%28cropped%29.jpg",
+          "text": "Dark spots stand out on the white belly and underside of the tail.",
+          "detail": "belly"
+        },
+        {
+          "type": "photo",
+          "file": "four-toed-salamander-clutch.jpg",
+          "credit": "Lindsey Pekurny / U.S. Geological Survey",
+          "license": "Public domain",
+          "url": "https://www.usgs.gov/media/images/four-toed-salamander",
+          "text": "An adult attends a clutch of translucent eggs tucked among wet plant material.",
+          "detail": "egg clutch"
+        },
+        {
+          "type": "text",
+          "title": "Nesting",
+          "text": "In spring, females lay eggs in damp moss or another sheltered pocket close to and often above water. A female may stay with the eggs. Newly hatched larvae wriggle or drop into the pool and develop there before moving onto land."
+        },
+        {
+          "type": "link",
+          "title": "New York amphibian identification guide",
+          "url": "https://extapps.dec.ny.gov/docs/remediation_hudson_pdf/amphguide.pdf#page=2"
+        },
+        {
+          "type": "link",
+          "title": "Hind-foot identification photo · Maryland DNR",
+          "url": "https://dnr.maryland.gov/wildlife/Pages/plants_wildlife/herps/Caudata.aspx?CaudataName=Four-toed+Salamander+%28Hemidactylium+scutatum%29"
+        },
+        {
+          "type": "link",
+          "title": "Nesting ecology · USDA Forest Service",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/hesc"
+        }
+      ]
+    },
     "Great blue heron": {
       "scientific_name": "Ardea herodias",
       "content": [
@@ -2521,6 +2772,72 @@
         }
       ]
     },
+    "Kalm's lobelia": {
+      "scientific_name": "Lobelia kalmii",
+      "content": [
+        {
+          "type": "photo",
+          "file": "kalms-lobelia-flower.jpg",
+          "credit": "Joshua Mayer",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Kalm%27s_Lobelia_%28Lobelia_kalmii%29_-_Flickr_-_wackybadger_%281%29.jpg",
+          "text": "Two narrow lobes rise over three broader lobes. The white throat stands out in the small flower.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A small native perennial of wet, mineral-rich ground. It grows on marl, damp limestone and open fen margins. In Woodland, look close to the shallow seep where the marl is still open between sedge clumps."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Slender upright stems typically stand 10–40 cm high. Narrow leaves alternate up the stem. A loose row of little blue to violet flowers opens on short stalks. Each flower has two narrow upper lobes, three broad lower lobes and a white center."
+        },
+        {
+          "type": "photo",
+          "file": "kalms-lobelia-foliage.jpg",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lobelia_kalmii_15-p.bot-lobel.kalmi-10.jpg",
+          "text": "Narrow leaves and short flower stalks sit along the upright stem.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "kalms-lobelia-roots.jpg",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lobelia_kalmii_15-p.bot-lobel.kalmi-30.jpg",
+          "text": "Fine roots spread from the base of the slender shoot.",
+          "detail": "roots"
+        },
+        {
+          "type": "photo",
+          "file": "kalms-lobelia-fruit.jpg",
+          "credit": "Rose Zappa",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/217272107",
+          "text": "The swelling green capsule just left of the open flowers still carries the remains of its corolla.",
+          "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Fruit and seeds",
+          "text": "A small capsule remains behind the flower and holds tiny seeds. Look for low capsules and flowers higher on the same stem."
+        },
+        {
+          "type": "link",
+          "title": "World Flora Online species account",
+          "url": "https://www.worldfloraonline.org/taxon/wfo-0000815396"
+        },
+        {
+          "type": "link",
+          "title": "US National Vegetation Classification marl seep community",
+          "url": "https://data.usgs.gov/usnvc-explorer/unitDetails/689410"
+        }
+      ]
+    },
     "Large-leaf pondweed": {
       "scientific_name": "Potamogeton amplifolius",
       "content": [
@@ -2556,6 +2873,95 @@
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/potamogeton/amplifolius/"
+        }
+      ]
+    },
+    "Leatherleaf": {
+      "scientific_name": "Chamaedaphne calyculata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "leatherleaf-flowers.jpg",
+          "credit": "Superior National Forest",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chamaedaphne_calyculata_1_%285097220701%29.jpg",
+          "detail": "flowers",
+          "text": "Small white urns hang in a one-sided row along a leafy twig."
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This evergreen shrub grows on acidic peat in bogs and along quiet pond margins. It forms patches from spreading underground stems. In Woodland, the shrubs line the higher rim of Sphagnum Bog. Leatherleaf also grows at Western New York’s Moss Lake Preserve."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The leaves are alternate, leathery and oblong. They get smaller toward the tip of a flowering twig. Look for fine rusty scales under the leaves and dangling white urn-shaped flowers along one side of the twig in spring."
+        },
+        {
+          "type": "photo",
+          "file": "leatherleaf-leaves.jpg",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chamaedaphne_calyculata_15-p.bot-chama.calycu-05.jpg",
+          "detail": "leaf surfaces",
+          "text": "A twig shows both the green upper side and the paler, finely speckled underside of its leaves."
+        },
+        {
+          "type": "photo",
+          "file": "leatherleaf-twig.jpg",
+          "credit": "Joshua Mayer (wackybadger)",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Leatherleaf_%28Chamaedaphne_calyculata%29.jpg",
+          "detail": "twig",
+          "text": "Evergreen leaves alternate along the woody shoot and narrow toward its tip."
+        },
+        {
+          "type": "photo",
+          "file": "leatherleaf-young-capsules.jpg",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chamaedaphne_calyculata_15-p.bot-chama.calycu-07.jpg",
+          "detail": "fruit",
+          "text": "Young seed capsules develop along the same one-sided row occupied by the flowers."
+        },
+        {
+          "type": "photo",
+          "file": "leatherleaf-open-capsule.jpg",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chamaedaphne_calyculata_15-p.bot-chama.calycu-20.jpg",
+          "detail": "open capsule",
+          "text": "A magnified dry capsule has opened to reveal the compartments that held its seeds."
+        },
+        {
+          "type": "photo",
+          "file": "leatherleaf-seed.jpg",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chamaedaphne_calyculata_15-p.bot-chama.calycu-25.jpg",
+          "detail": "seed",
+          "text": "A magnified seed shows its small, warm-brown surface and texture."
+        },
+        {
+          "type": "text",
+          "title": "Fruit and seeds",
+          "text": "After the flowers fade, round capsules develop, dry, and split to release small brown seeds. Old capsules can remain on the twigs after opening."
+        },
+        {
+          "type": "link",
+          "title": "Leatherleaf plant guide · USDA Natural Resources Conservation Service",
+          "url": "https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_chca2.pdf"
+        },
+        {
+          "type": "link",
+          "title": "Leatherleaf species account · USDA Forest Service",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/chacal"
+        },
+        {
+          "type": "link",
+          "title": "Moss Lake Preserve · The Nature Conservancy",
+          "url": "https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/central-moss-lake/"
         }
       ]
     },
@@ -3219,6 +3625,73 @@
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/alisma/triviale/"
+        }
+      ]
+    },
+    "Northern waterthrush": {
+      "scientific_name": "Parkesia noveboracensis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "northern-waterthrush-profile.jpg",
+          "credit": "Mikeschafer.wildlife",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Northern_Waterthrush_at_the_Pool_in_Central_Park%2C_New_York_City.jpg",
+          "text": "A narrow buff eyebrow tapers behind the eye. Dark streaks reach down the pale belly.",
+          "detail": "profile"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look at water level in shaded swamps, bogs and along quiet forest pools. In Woodland, follow the shallow bank through the Northern White Cedar Swamp west of Maple Swamp."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A slender warbler with olive-brown upperparts, a fine pointed bill, long legs and a pale underside heavily streaked from throat to flanks. Watch for the rear of the body and tail bobbing as it walks."
+        },
+        {
+          "type": "photo",
+          "file": "northern-waterthrush-throat.jpg",
+          "credit": "Bill Bouton",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Northern_Waterthrush%2C_Parkesia_noveboracensis.jpg",
+          "text": "Small dark marks on the throat continue into the longer breast streaks.",
+          "detail": "throat"
+        },
+        {
+          "type": "photo",
+          "file": "northern-waterthrush-pool.jpg",
+          "credit": "Ron Knight",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Northern_Waterthrush_%28Parkesia_noveboracensis%29_%288079399813%29.jpg",
+          "text": "A bird searching for food among submerged twigs and exposed roots at the water’s edge.",
+          "detail": "habitat"
+        },
+        {
+          "type": "text",
+          "title": "Foraging and song",
+          "text": "It walks or wades after insects and other small prey on the wet ground. The territorial song has repeated clear notes followed by quicker, more emphatic notes. Listen from the cedar bank for a bird singing from a fallen branch."
+        },
+        {
+          "type": "link",
+          "title": "Identification · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Northern_Waterthrush/id"
+        },
+        {
+          "type": "link",
+          "title": "Habitat and behavior · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Northern_Waterthrush/lifehistory"
+        },
+        {
+          "type": "link",
+          "title": "Song and calls · Cornell Lab",
+          "url": "https://www.allaboutbirds.org/guide/Northern_Waterthrush/sounds"
+        },
+        {
+          "type": "link",
+          "title": "Song used in Woodland · Jonathon Jongsma",
+          "url": "https://commons.wikimedia.org/wiki/File:Parkesia_noveboracensis_-_Northern_Waterthrush_XC178128.mp3"
         }
       ]
     },
@@ -3972,6 +4445,100 @@
         }
       ]
     },
+    "Round-leaved sundew": {
+      "scientific_name": "Drosera rotundifolia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "round-leaved-sundew-rosette.jpg",
+          "credit": "Geoff Gallice",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Flickr_-_ggallice_-_Sundew%2C_Drosera_rotundifolia%2C_among_sphagnum_moss.jpg",
+          "detail": "rosette",
+          "text": "Round traps radiate from the center of each low rosette on narrow stalks."
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A native plant of open, wet, often acidic peat, especially sphagnum mats in bogs and similar wetlands. Moss Lake Preserve in Western New York is one place to see it. In Woodland, look among the low moss cushions beside the Sphagnum Bog pool."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for flat, nearly circular leaf blades on slender, hairy stalks. The round blades carry reddish glandular hairs with sticky droplets, with the longest hairs around the rim. In summer, a short stalk rises above the rosette with tiny five-petaled white flowers."
+        },
+        {
+          "type": "photo",
+          "file": "round-leaved-sundew-habitat.jpg",
+          "credit": "Tgsflash",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Drosera_rotundifolia_mit_sphagnum-sgm.jpg",
+          "detail": "habitat",
+          "text": "A rosette spreads close to the surface among wet moss shoots."
+        },
+        {
+          "type": "photo",
+          "file": "round-leaved-sundew-droplets.jpg",
+          "credit": "Bernard Dupont",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Round-leaved_Sundew_%28Drosera_rotundifolia%29_close-up_%289410374944%29.jpg",
+          "detail": "leaf glands",
+          "text": "Red glandular hairs hold droplets of sticky mucilage. Hairs near the leaf margin reach out farthest."
+        },
+        {
+          "type": "text",
+          "title": "How it feeds",
+          "text": "Small insects can stick to the droplets. Nearby hairs can slowly bend toward the prey. The plant digests it and absorbs nutrients that are scarce in the wet, acidic peat."
+        },
+        {
+          "type": "photo",
+          "file": "round-leaved-sundew-flower.jpg",
+          "credit": "T. Kebert",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Drosera_rotundifolia_TK_2023-07-08_10.jpg",
+          "detail": "flower",
+          "text": "Five small white petals surround the stamens and styles. Buds on the same stalk open in succession."
+        },
+        {
+          "type": "photo",
+          "file": "round-leaved-sundew-capsule.jpg",
+          "credit": "Stefan.lefnaer",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Drosera_rotundifolia_sl13.jpg",
+          "detail": "fruit",
+          "text": "The small elongated capsule develops inside the persistent sepals."
+        },
+        {
+          "type": "photo",
+          "file": "round-leaved-sundew-seed.jpg",
+          "credit": "Balázs Baranyai",
+          "license": "CC BY 4.0",
+          "url": "https://www.mires-and-peat.net/article/128839.pdf#page=8",
+          "detail": "seeds",
+          "text": "Magnified view of a narrow, dark sundew seed caught among sphagnum leaves."
+        },
+        {
+          "type": "text",
+          "title": "Fruit and seeds",
+          "text": "After flowering, capsules dry and split to release tiny, narrow seeds. The game shows leafy, flowering, and fruiting plants together."
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America species account",
+          "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=200009769"
+        },
+        {
+          "type": "link",
+          "title": "Moss Lake Preserve · The Nature Conservancy",
+          "url": "https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/central-moss-lake/"
+        },
+        {
+          "type": "link",
+          "title": "Round-leaved sundew ecology · USDA Forest Service",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/drorot"
+        }
+      ]
+    },
     "Scouring rush": {
       "scientific_name": "Equisetum hyemale",
       "content": [
@@ -4139,6 +4706,139 @@
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/symplocarpus-foetidus/"
+        }
+      ]
+    },
+    "Small cranberry": {
+      "scientific_name": "Vaccinium oxycoccos",
+      "content": [
+        {
+          "type": "photo",
+          "file": "small-cranberry-berries.jpg",
+          "credit": "Christian Fischer",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:VacciniumOxycoccos.jpg",
+          "detail": "fruit",
+          "text": "Red berries sit on thin stalks among creeping shoots and sphagnum moss."
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "An evergreen trailing shrub of acidic peatlands. Its threadlike stems run along open sphagnum mats and root as they go. In Woodland, follow the low moss hummocks around Sphagnum Bog. Moss Lake Preserve in Western New York has cranberry growing on its sphagnum mat."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The small alternate leaves are narrow and pointed, with dark green tops and pale undersides. Their edges roll under. A pink flower hangs from a slender stalk, with four petals swept back from a group of projecting stamens."
+        },
+        {
+          "type": "photo",
+          "file": "small-cranberry-flower.jpg",
+          "credit": "Matthias Kaiser (Kaiserm123)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:20130615_mk_vaccinium_oxycoccos_03.jpg",
+          "detail": "flower",
+          "text": "The backward-curving petals leave the stamens and style exposed beneath the flower."
+        },
+        {
+          "type": "photo",
+          "file": "small-cranberry-leaf-underside.jpg",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Vaccinium_oxycoccos_15-p.bot-vacci.oxyco-07.jpg",
+          "detail": "leaf underside",
+          "text": "A view from below shows the small, pointed leaves, their rolled edges, and the size of the berry against the millimeter scale."
+        },
+        {
+          "type": "text",
+          "title": "Fruit and seeds",
+          "text": "The red berry ripens in late summer or fall and contains several small brown seeds. In the game, berries and flowers appear on different patches."
+        },
+        {
+          "type": "link",
+          "title": "Small cranberry species account · USDA Forest Service",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/vacoxy"
+        },
+        {
+          "type": "link",
+          "title": "Magnified cranberry seeds · Agriculture Canada, plate 6-3",
+          "url": "https://publications.gc.ca/collections/collection_2014/aac-aafc/agrhist/A15-1817-1988-eng.pdf#page=44"
+        },
+        {
+          "type": "link",
+          "title": "Moss Lake Preserve · The Nature Conservancy",
+          "url": "https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/central-moss-lake/"
+        }
+      ]
+    },
+    "Small white lady's slipper": {
+      "scientific_name": "Cypripedium candidum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "small-white-ladys-slipper-flower.jpg",
+          "credit": "Thomas G. Barnes / U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Cypripedium_candidum_FWS_8221.jpg",
+          "text": "The waxy white pouch hangs below an upright sepal. The narrow side petals twist down beside it.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This native orchid grows in sunny, calcium-rich wetlands such as marl fens and wet prairies. Bergen Swamp is a Western New York example. In Woodland, look for a few shoots on raised ground just above the open Marl Fen seep."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "An upright stem carries three to five narrow, strongly ribbed leaves that clasp it. The flower is usually single. Its white pouch is surrounded by greenish yellow sepals and slender twisted petals, often marked purple-brown."
+        },
+        {
+          "type": "photo",
+          "file": "small-white-ladys-slipper-foliage.jpg",
+          "credit": "Thomas G. Barnes / U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Cypripedium_candidum_FWS_8201.jpg",
+          "text": "Upright leaves clasp each flowering stem. Their parallel ribs are visible without disturbing the plant.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "small-white-ladys-slipper-habitat.jpg",
+          "credit": "Thomas G. Barnes / U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Cypripedium_candidum_FWS_8202.jpg",
+          "text": "A few low shoots grow together among grasses and open ground.",
+          "detail": "habitat"
+        },
+        {
+          "type": "photo",
+          "file": "small-white-ladys-slipper-fruit.jpg",
+          "credit": "aarongunnar",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/42729915",
+          "text": "The ribbed green capsule stands above the upper leaf, with dried flower parts hanging from its tip.",
+          "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Fruit and seeds",
+          "text": "After flowering, a pollinated shoot can carry an upright, elongated green capsule. Many dust-like seeds are released when the capsule dries and splits. The game shows some shoots in fruit."
+        },
+        {
+          "type": "link",
+          "title": "Kew plant profile",
+          "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:75351-2/general-information"
+        },
+        {
+          "type": "link",
+          "title": "University of Iowa prairie plants account",
+          "url": "https://uipress.lib.uiowa.edu/ppi/display.php?record=Cypripedium_candidum"
+        },
+        {
+          "type": "link",
+          "title": "Bergen Swamp field notes",
+          "url": "https://www.wnyprism.org/field-notes-2023-bergen-swamp/"
         }
       ]
     },

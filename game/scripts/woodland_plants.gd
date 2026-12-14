@@ -5,6 +5,7 @@ const WetlandPlants = preload("res://scripts/woodland_wetland_plants.gd")
 const MeadowHeads = preload("res://scripts/woodland_meadow_heads.gd")
 const SwaleFlowers = preload("res://scripts/woodland_swale_flowers.gd")
 const SummitPlants = preload("res://scripts/woodland_summit_plants.gd")
+const FenFlowers = preload("res://scripts/woodland_fen_flowers.gd")
 const BRANCH_SPRAYS = preload("res://assets/woodland/branch_sprays.png")
 static var _mipmapped_crown: Texture2D
 static var _plant_templates: Dictionary[Vector2i, ArrayMesh] = {}
@@ -12,6 +13,7 @@ const FERN := &"ChristmasFern"
 const BLUEBERRY := &"LowbushBlueberry"
 const CABBAGE := &"SkunkCabbage"
 const SEDGE := &"TussockSedge"
+const CRAWES_SEDGE := &"CrawesSedge"
 const CATTAIL := &"BroadleafCattail"
 const IRIS := &"NorthernBlueFlag"
 const DRY_SEDGE := &"PennsylvaniaSedge"
@@ -53,6 +55,9 @@ const BUNCHBERRY := &"Bunchberry"
 const MOUNTAIN_SANDWORT := &"MountainSandwort"
 const TOOTHED_CINQUEFOIL := &"ThreeToothedCinquefoil"
 const BOG_BILBERRY := &"BogBilberry"
+const KALMS_LOBELIA := &"KalmsLobelia"
+const SMALL_WHITE_SLIPPER := &"SmallWhiteLadysSlipper"
+const FEN_FLOWERS := [KALMS_LOBELIA,SMALL_WHITE_SLIPPER]
 const BEACHGRASS := &"AmericanBeachgrass"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
 const BASE_UNDERSTORY := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL]
@@ -257,7 +262,7 @@ static func planting_batches(species: StringName, poses: Array, leaves: Material
  tints := PackedColorArray()) -> Array[Dictionary]:
  var groups: Array[Dictionary] = []
  var varied := (species in VARIED_SPECIES or species in RIPARIAN_SPECIES
-  or species in AQUATIC_VARIANTS or species in [JACK_IN_PULPIT,CHOKEBERRY])
+  or species in AQUATIC_VARIANTS or species in FEN_FLOWERS or species in [CRAWES_SEDGE,JACK_IN_PULPIT,CHOKEBERRY])
  var variants := mini(3 if varied else 1,poses.size())
  for variant in variants:
   var sample: Array[Transform3D] = []
@@ -274,7 +279,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
   +MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -287,6 +292,8 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
  var surface := Forms.start()
  var nectar := PackedVector3Array()
  var grips := PackedVector3Array()
+ var host_leaf := PackedVector3Array()
+ var leaf_perches: Array[Transform3D] = []
  var rng := RandomNumberGenerator.new()
  var variant := slot.y
  rng.seed = 202067+slot.x*137+variant*419
@@ -295,6 +302,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   BLUEBERRY: _blueberry(surface,rng,variant)
   CABBAGE: _cabbage(surface,rng,variant)
   SEDGE: WetlandPlants.sedge(surface,rng)
+  CRAWES_SEDGE: WetlandPlants.crawe_sedge(surface,rng,variant)
   CATTAIL: WetlandPlants.cattail(surface,rng)
   IRIS: _iris(surface,rng)
   DRY_SEDGE: _dry_sedge(surface,rng)
@@ -326,22 +334,28 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   BULRUSH: _bulrush(surface,rng,variant)
   WATER_PLANTAIN: _water_plantain(surface,rng,variant)
   SCOURING_RUSH: _scouring_rush(surface,rng,variant)
-  WATER_WILLOW: _water_willow(surface,rng,variant)
+  WATER_WILLOW: leaf_perches = _water_willow(surface,rng,variant)
   LITTLE_BLUESTEM: _little_bluestem(surface,rng,variant)
   COMMON_MILKWEED: nectar = _common_milkweed(surface,rng,variant)
   BUTTERFLY_WEED: nectar = _butterfly_weed(surface,rng,variant)
   VIRGINIA_MOUNTAIN_MINT: nectar = _virginia_mountain_mint(surface,rng,variant)
-  WHITE_TURTLEHEAD: _white_turtlehead(surface,rng,variant)
+  WHITE_TURTLEHEAD: host_leaf = _white_turtlehead(surface,rng,variant)
   BUNCHBERRY: _bunchberry(surface,rng,variant)
   MOUNTAIN_SANDWORT: SummitPlants.sandwort(surface,rng,variant)
   TOOTHED_CINQUEFOIL: SummitPlants.cinquefoil(surface,rng,variant)
   BOG_BILBERRY: nectar = SummitPlants.bilberry(surface,rng,variant)
+  KALMS_LOBELIA: FenFlowers.lobelia(surface,rng,variant)
+  SMALL_WHITE_SLIPPER: FenFlowers.lady_slipper(surface,rng,variant)
   BEACHGRASS: _beachgrass(surface,rng,variant)
  var mesh := Forms.finish(surface)
  if not nectar.is_empty():
   mesh.set_meta("nectar",nectar)
  if not grips.is_empty():
   mesh.set_meta("darner_grips",grips)
+ if not host_leaf.is_empty():
+  mesh.set_meta("host_leaf",host_leaf)
+ if not leaf_perches.is_empty():
+  mesh.set_meta("leaf_perches",leaf_perches)
  return mesh
 
 static func _radial(angle: float) -> Vector3:
@@ -2277,7 +2291,8 @@ static func _scouring_rush(surface: SurfaceTool, rng: RandomNumberGenerator, var
    Forms.cluster(surface,points[-1]+Vector3.UP*.009,Vector3(radius*1.31,.012,radius*1.30),
     .80+stem,Color("#777347"),7,4)
 
-static func _water_willow(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+static func _water_willow(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> Array[Transform3D]:
+ var perches: Array[Transform3D] = []
  for stem in (1 if variant==0 else 2):
   var heading := _radial(stem*2.55+rng.randf_range(-.6,.6))
   var foot := heading*(.018+.045*stem)-Vector3.UP*.024
@@ -2300,6 +2315,11 @@ static func _water_willow(surface: SurfaceTool, rng: RandomNumberGenerator, vari
     var tone := green.lightened(rng.randf_range(-.085,.060))
     _ribbon(surface,[join,join.lerp(rib,.5),rib,rib.lerp(tip,.53),tip],length*.104,
      facing.cross(Vector3.UP),tone)
+    if node>=4:
+     # On an upper leaf, face the stem so the abdomen extends toward the open tip.
+     var forward := (join-tip).normalized()
+     var across := forward.cross(Vector3.UP).normalized()
+     perches.append(Transform3D(Basis(across,across.cross(forward),-forward),rib))
   if variant==0:
    continue
   for stalk in 1+variant:
@@ -2313,6 +2333,7 @@ static func _water_willow(surface: SurfaceTool, rng: RandomNumberGenerator, vari
     Forms.cluster(surface,bud_tip,Vector3(.0029,.0051,.0029),float(bud),Color("#637d4a"),5,3)
     if bud<2:
      _water_willow_bloom(surface,bud_tip,facing,rng.randf_range(.008,.011))
+ return perches
 
 static func _water_willow_bloom(surface: SurfaceTool, flower: Vector3, facing: Vector3, size: float) -> void:
  var side := facing.cross(Vector3.UP)
@@ -2543,7 +2564,8 @@ static func _virginia_mountain_mint(surface: SurfaceTool, rng: RandomNumberGener
     nectar.append(perch)
  return nectar
 
-static func _white_turtlehead(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+static func _white_turtlehead(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> PackedVector3Array:
+ var host_leaf := PackedVector3Array()
  var stem := Color("#536747")
  var foliage := Color("#416a3d")
  var outline: Array[Vector2] = [Vector2.ZERO]
@@ -2571,6 +2593,8 @@ static func _white_turtlehead(surface: SurfaceTool, rng: RandomNumberGenerator, 
     var tip := base+heading*reach+Vector3.UP*rng.randf_range(-.009,.034)
     _outline_leaf(surface,outline,base,tip,heading.cross(Vector3.UP)*reach*.145,.006,
      foliage.lightened(rng.randf_range(-.075,.13)))
+    if shoot==0 and pair==3 and side>0.0:
+     host_leaf = PackedVector3Array([base,base.lerp(tip,.39)+Vector3.UP*.006,tip])
   var blush := .10+.41*variant
   for level in 5:
    var joint := foot.lerp(crown,.798+level*.044)
@@ -2587,3 +2611,4 @@ static func _white_turtlehead(surface: SurfaceTool, rng: RandomNumberGenerator, 
     else:
      SwaleFlowers.turtlehead_flower(surface,heel,heading,size,blush)
   SwaleFlowers.turtlehead_bud(surface,crown,outward,.53,phase)
+ return host_leaf

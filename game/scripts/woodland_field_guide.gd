@@ -36,10 +36,13 @@ const PLANT_NAMES := {
  &"VirginiaMountainMint":"Virginia mountain mint", &"WhiteTurtlehead":"White turtlehead",
  &"MountainSandwort":"Mountain sandwort", &"ThreeToothedCinquefoil":"Three-toothed cinquefoil",
  &"BogBilberry":"Bog bilberry",
+ &"KalmsLobelia":"Kalm's lobelia", &"SmallWhiteLadysSlipper":"Small white lady's slipper",
+ &"CrawesSedge":"Crawe's sedge",
  &"AmericanBasswood":"American basswood", &"SoftstemBulrush":"Softstem bulrush",
  &"NorthernWaterPlantain":"Northern water-plantain", &"BecksWaterMarigold":"Beck's water-marigold",
  &"JackInThePulpit":"Jack-in-the-pulpit", &"BlackChokeberry":"Black chokeberry",
- &"AlleghenyVine":"Allegheny vine", &"PurplePitcherPlant":"Purple pitcher plant"
+ &"AlleghenyVine":"Allegheny vine", &"PurplePitcherPlant":"Purple pitcher plant",
+ &"RoundLeavedSundew":"Round-leaved sundew", &"SmallCranberry":"Small cranberry", &"Leatherleaf":"Leatherleaf"
 }
 const ANIMAL_NAMES := {
  "Chickadee":"Black-capped chickadee", "BorealChickadee":"Boreal chickadee", "Dragonfly":"Common green darner",
@@ -49,18 +52,21 @@ const ANIMAL_NAMES := {
  "RingBilledGull":"Ring-billed gull",
  "DoubleCrestedCormorant":"Double-crested cormorant",
  "CommonTern":"Common tern",
- "NorthernHarrier":"Northern harrier",
+ "NorthernHarrier":"Northern harrier", "NorthernWaterthrush":"Northern waterthrush",
  "PipingPlover":"Piping plover",
  "Shiner":"Golden shiner", "Crawdad":"Virile crayfish", "GreatBlueHeron":"Great blue heron",
  "Muskrat":"Muskrat", "TigerSwallowtail":"Eastern tiger swallowtail",
  "CanadianTigerSwallowtail":"Canadian tiger swallowtail",
  "SpottedSalamander":"Spotted salamander", "WaterStrider":"Water strider",
+ "FourToedSalamander":"Four-toed salamander", "FourToedSalamanderClutch":"Four-toed salamander",
+ "FourToedSalamanderBrooder":"Four-toed salamander",
  "Opossum":"Virginia opossum", "Chipmunk":"Eastern chipmunk", "BlackRatSnake":"Black rat snake",
  "Woodpecker":"Downy woodpecker", "Cricket":"Field cricket", "WaterBug":"Giant water bug",
  "Ant":"Ant", "RolyPoly":"Pill bug", "Earthworm":"Earthworm", "LunaMoth":"Luna moth",
  "CommonEasternBumbleBee":"Common eastern bumble bee", "BeachTigerBeetle":"Hairy-necked tiger beetle",
  "TricoloredBumbleBee":"Tricolored bumble bee",
  "MonarchButterfly":"Monarch butterfly", "WhiteTailedDeer":"White-tailed deer",
+ "EbonyJewelwing":"Ebony jewelwing", "BaltimoreCheckerspot":"Baltimore checkerspot", "BaltimoreCheckerspotLarva":"Baltimore checkerspot",
  "EasternCottontail":"Eastern cottontail", "BeltedKingfisher":"Belted kingfisher",
  "GreenFrog":"Green frog", "GreenFrogSpawn":"Green frog", "GoldenRetriever":"Golden retriever", "Fly":"Fly",
  "WoodFrog":"Wood frog", "WoodFrogSpawn":"Wood frog"

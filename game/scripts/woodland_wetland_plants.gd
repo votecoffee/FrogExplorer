@@ -77,6 +77,56 @@ static func _sedge_spike(surface: SurfaceTool, base: Vector3, tip: Vector3, radi
     Forms.triangle(surface,end-edge*.19,end+edge*.19,fork,white)
     Forms.triangle(surface,fork-edge*.17,fork+edge*.16,branch,white)
 
+static func crawe_sedge(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var green := Color("#718450")
+ # Creeping rhizomes leave small, offset fans rather than a mound of old foliage.
+ for index in 9+variant:
+  var heading := _radial(phase+index*2.399963)
+  var offset := heading*.023 if index%3==0 else Vector3.ZERO
+  var height := rng.randf_range(.081,.183)
+  var reach := rng.randf_range(.031,.112)
+  _strap(surface,offset,heading,Vector4(height,reach,rng.randf_range(.0008,.00168),
+   rng.randf_range(1.30,1.96)),green.lightened(rng.randf_range(-.13,.11)),.46)
+ for culm in 2:
+  var heading := _radial(phase+culm*2.399963)
+  var base := heading*.018
+  var top := heading*rng.randf_range(.025,.066)+Vector3.UP*rng.randf_range(.143,.287)
+  var middle := base.lerp(top,.46)-heading*.009
+  Forms.tube(surface,[base,middle,top],[.00126,.00088,.00060],green,3,1.0,0.0)
+  var axis := (top-middle).normalized()
+  _crawe_spike(surface,top-axis*.018,top,.00165,Color("#aa9464"),phase)
+  for rank in 2+culm%2:
+   var joint := base.lerp(top,.24+rank*.218)
+   var side := heading.rotated(Vector3.UP,rank*2.21+.9)
+   var peduncle := lerpf(.048,.010,rank*.45)
+   var foot := joint+axis*peduncle+side*peduncle*.58
+   Forms.tube(surface,[joint,foot],[.00073,.00046],green,4)
+   var end := foot+axis*(.018+.003*rank)+side*.0034
+   var fruit := Color("#82904f").lerp(Color("#9d8352"),variant*.37)
+   _crawe_spike(surface,foot,end,.0026+.00020*rank,fruit,phase+rank)
+   if rank==0:
+    _strap(surface,joint,side,Vector4(.080,.035,.0015,1.5),green,.45)
+
+static func _crawe_spike(surface: SurfaceTool, base: Vector3, tip: Vector3, width: float, tone: Color, phase: float) -> void:
+ var axis := (tip-base).normalized()
+ var side := axis.cross(Vector3.RIGHT).normalized()
+ var across := axis.cross(side)
+ Forms.tube(surface,[base,base.lerp(tip,.22),base.lerp(tip,.79),tip],
+  [width*.23,width*.55,width*.52,width*.07],tone.darkened(.15),6)
+ for index in 18:
+  var t := (index+.55)/18
+  var angle := phase+index*2.399963
+  var outward := side*cos(angle)+across*sin(angle)
+  var mid := base.lerp(tip,t)+outward*width*.57
+  var rim := axis.cross(outward)*width*.39
+  var ridge := mid+outward*width*.40+axis*.0011
+  var beak := mid+outward*width*.28+axis*.0030
+  var shade := tone.lightened(.11*sin(index*3.2))
+  Forms.triangle(surface,mid-rim,mid+rim,ridge,shade)
+  Forms.triangle(surface,mid+rim,beak,ridge,shade.lightened(.07))
+  Forms.triangle(surface,ridge,beak,mid-rim,shade.darkened(.10))
+
 static func cattail(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
  var phase := rng.randf_range(0,TAU)
  var stem_tone := Color("#687b4a")

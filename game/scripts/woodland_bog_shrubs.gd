@@ -1,0 +1,249 @@
+extends RefCounted
+
+const Forms = preload("res://scripts/woodland_forms.gd")
+const Plants = preload("res://scripts/woodland_plants.gd")
+const CRANBERRY := &"SmallCranberry"
+const LEATHERLEAF := &"Leatherleaf"
+const CRANBERRY_WOOD := Color("#794839")
+const LEATHER_WOOD := Color("#665139")
+const PETAL := Color("#e6a1b6")
+const BELL := Color("#f2ede1")
+enum { LEAVES, FLOWERING, FRUITING }
+
+static var templates: Dictionary[Vector2i,ArrayMesh] = {}
+
+static func shrub(species: StringName, variant: int) -> ArrayMesh:
+ var cranberry := species==CRANBERRY
+ var key := Vector2i(0 if cranberry else 1,variant)
+ if templates.has(key):
+  return templates[key]
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 435917+variant*83+key.x*729
+ var surface := Forms.start()
+ if cranberry:
+  _cranberry(surface,rng,variant)
+ else:
+  _leatherleaf(surface,rng,variant)
+ var leaves := Plants.material()
+ leaves.set_shader_parameter("bog_evergreen",1 if cranberry else 2)
+ leaves.set_shader_parameter("wind_strength",.028)
+ leaves.set_shader_parameter("leaf_gloss",.32 if cranberry else .43)
+ var mesh := Forms.finish(surface)
+ mesh.surface_set_material(0,leaves)
+ templates[key] = mesh
+ return mesh
+
+static func _evergreen_leaf(surface: SurfaceTool, base: Vector3, tip: Vector3, width: float,
+ roll: float, teeth: float, color: Color) -> void:
+ var axis := (tip-base).normalized()
+ var across := axis.cross(Vector3.UP).normalized()
+ var normal := across.cross(axis)
+ var last := PackedVector3Array()
+ for row in 7:
+  var u := float(row)/6.0
+  var profile := .029+.971*pow(sin(u*PI),.76)*(1.10-.18*u)
+  var edge := width*profile*(1.0-teeth*float(row%2))
+  var rib := base.lerp(tip,u)+normal*sin(PI*u)*width*.21
+  var band := PackedVector3Array()
+  for layer in 5:
+   var across_leaf := (float(layer)-2.0)*.5
+   var curl := pow(absf(across_leaf),2.65)*roll*profile
+   band.append(rib+across*edge*across_leaf-normal*curl)
+  if row>0:
+   for lane in 4:
+    var a := Vector2(lane*.25,u-1.0/6.0)
+    var b := Vector2((lane+1)*.25,u)
+    var shade := color.lightened(.048*sin(u*PI)-.021*absf(float(lane)-1.5))
+    Forms.leaf_triangle(surface,last[lane],band[lane],last[lane+1],a,Vector2(a.x,b.y),Vector2(b.x,a.y),shade)
+    Forms.leaf_triangle(surface,last[lane+1],band[lane],band[lane+1],Vector2(b.x,a.y),Vector2(a.x,b.y),b,shade)
+  last = band
+
+static func _cranberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ for runner in 3:
+  var heading := Vector3.RIGHT.rotated(Vector3.UP,phase+runner*2.39996)
+  var cross := heading.cross(Vector3.UP)
+  var spread := rng.randf_range(.145,.258)
+  var curve := rng.randf_range(-.044,.053)
+  var vine := PackedVector3Array([Vector3.DOWN*.004])
+  var thickness := PackedFloat32Array([.00152])
+  var next_head := rng.randf_range(.7,1.6)
+  for knot in range(1,13):
+   var t := knot/12.0
+   var joint := heading*spread*t+cross*sin(PI*t)*curve+Vector3.UP*(.015+.0028*sin(t*TAU+phase)+t*.006)
+   vine.append(joint)
+   thickness.append(lerpf(.00122,.00055,t))
+   var bearing := heading.rotated(Vector3.UP,next_head*(1.0 if knot%2==0 else -1.0)+rng.randf_range(-.31,.33))
+   var length := rng.randf_range(.006,.010)*(1.0-.22*t)
+   var base := joint+bearing*.0017+Vector3.UP*.0013
+   var blade_tip := base+bearing*length+Vector3.UP*rng.randf_range(-.0008,.0043)
+   var green := Color("#3a532e").lerp(Color("#627341"),rng.randf_range(.12,.80))
+   if runner==2 and knot%5==0:
+    green = green.lerp(Color("#9b7b50"),.36)
+   Forms.tube(surface,[joint,base],[.00057,.00044],CRANBERRY_WOOD,4)
+   _evergreen_leaf(surface,base,blade_tip,length*.265,length*.177,0.0,green)
+   if knot%4==0:
+    Forms.tube(surface,[joint,joint+cross*.006-Vector3.UP*.023],[.00088,.00032],CRANBERRY_WOOD.darkened(.34),4)
+  Forms.tube(surface,vine,thickness,CRANBERRY_WOOD,5,.90,.025)
+  if variant!=LEAVES:
+   _cranberry_head(surface,vine[-1],heading,rng.randf_range(.82,1.14),variant==FRUITING)
+   if runner==1:
+    _cranberry_head(surface,vine[-2],heading.rotated(Vector3.UP,1.92),.87,variant==FRUITING)
+
+static func _cranberry_head(surface: SurfaceTool, joint: Vector3, heading: Vector3, scale: float, fruit: bool) -> void:
+ var arch := joint+heading*.013*scale+Vector3.UP*.026*scale
+ var calyx := arch+heading*.009*scale-Vector3.UP*.006*scale
+ Forms.tube(surface,[joint,joint.lerp(arch,.51),arch,calyx],[.00082,.00064,.00048,.00038],CRANBERRY_WOOD,5)
+ var side := heading.cross(Vector3.UP)
+ for bract: float in [-1.0,1.0]:
+  var collar := arch.lerp(calyx,bract*.15+.19)
+  Forms.leaflet(surface,collar,collar+side*bract*.0029+Vector3.UP*.0011,heading,.00081,.00034,PETAL.darkened(.40))
+ if fruit:
+  var size := .0058*scale
+  var center := calyx-Vector3.UP*size*.68
+  var red := Color("#a7383d").lerp(Color("#9c443d"),(scale-.8)*1.8)
+  surface.set_uv2(Vector2(.5,-2.0))
+  Forms.cluster(surface,center,Vector3(1.0,.95,1.03)*size,.5,red,18,10,.11)
+  surface.set_uv2(Vector2(-1.0,-1.0))
+  var crown := center-Vector3.UP*size*.87
+  Forms.cluster(surface,crown,Vector3(.00137,.00039,.0014)*scale,.4,red.darkened(.49),9,3)
+  for sepal in 4:
+   var ray := side.rotated(Vector3.UP,sepal*PI*.5)
+   Forms.leaflet(surface,crown,crown+ray*.0019*scale-Vector3.UP*.0004,
+    ray.cross(Vector3.UP),.00052*scale,.00017,red.darkened(.32))
+  return
+ var down := (Vector3.DOWN+heading*.21).normalized()
+ var base := calyx+down*.00083*scale
+ Forms.cluster(surface,calyx,Vector3(.00147,.00140,.00143)*scale,.4,Color("#957759"),8,5)
+ for lobe in 4:
+  var ray := side.rotated(down,lobe*PI*.5+.18)
+  var across := ray.cross(down)*.00175*scale
+  var shoulder := base+ray*.00376*scale+down*.00065*scale
+  var bend := base+ray*.00494*scale-down*.00286*scale
+  var tip := base+ray*.00389*scale-down*.0063*scale
+  Forms.triangle(surface,base,shoulder-across*.75,shoulder+across*.71,PETAL.darkened(.11))
+  Forms.triangle(surface,shoulder-across*.75,bend-across,shoulder+across*.71,PETAL)
+  Forms.triangle(surface,shoulder+across*.71,bend-across,bend+across,PETAL.lightened(.05))
+  Forms.triangle(surface,bend-across,bend+across,tip,PETAL.lightened(.12))
+ var anthers := base+down*.0053*scale
+ Forms.tube(surface,[base,base.lerp(anthers,.51),anthers],[.00162*scale,.00146*scale,.00056*scale],
+  Color("#ab722e"),8)
+ Forms.tube(surface,[anthers,anthers+down*.0020*scale],[.00052,.00021],Color("#e3a667"),5)
+
+static func _leatherleaf(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ for shoot in 6:
+  var heading := Vector3.RIGHT.rotated(Vector3.UP,phase+shoot*2.399963)
+  var height := rng.randf_range(.29,.57)*(1.05 if shoot==0 else 1.0)
+  var reach := rng.randf_range(.064,.167)
+  var foot := heading*rng.randf_range(.016,.047)+Vector3.DOWN*.009
+  var bend := foot+heading*reach*.48+Vector3.UP*height*.40
+  var shoulder := bend+heading*reach*.32+Vector3.UP*height*.40
+  var tip := shoulder+heading*reach*.43+Vector3.UP*height*.20
+  var arch := PackedVector3Array([foot,bend,shoulder,tip])
+  Forms.tube(surface,arch,[.0046,.0038,.00275,.00087],LEATHER_WOOD,8,.91,.14)
+  for index in 8:
+   var t := (index+.62)/8.0
+   var joint := bend.lerp(shoulder,t)
+   var ray := heading.rotated(Vector3.UP,index*2.399963+.23*shoot)
+   var length := rng.randf_range(.026,.044)*(1.0-.24*t)
+   _leatherleaf_blade(surface,rng,joint,ray,length,rng.randf_range(-.005,.020),index==0)
+   if index in [1,4]:
+    var reach_out := rng.randf_range(.055,.112)
+    var twig := joint+ray*reach_out+Vector3.UP*reach_out*.82
+    Forms.tube(surface,[joint,joint.lerp(twig,.53)+Vector3.UP*.006,twig],
+     [.0024,.00161,.00072],LEATHER_WOOD.lightened(.10),6)
+    for side_leaf in 4:
+     var turn := ray.rotated(Vector3.UP,side_leaf*2.399963)
+     _leatherleaf_blade(surface,rng,joint.lerp(twig,(side_leaf+1)*.21),turn,.028-side_leaf*.002,.012,false)
+  _leatherleaf_tip(surface,rng,shoulder,tip,heading,variant,shoot)
+
+static func _leatherleaf_blade(surface: SurfaceTool, rng: RandomNumberGenerator, joint: Vector3,
+ heading: Vector3, length: float, rise: float, winter: bool) -> void:
+ var base := joint+heading*.0034+Vector3.UP*.0028
+ var tip := base+heading*length+Vector3.UP*rise
+ var color := Color("#4e6637").lerp(Color("#77824b"),rng.randf_range(.0,.71))
+ if winter:
+  color = color.lerp(Color("#9a6f51"),.37)
+ Forms.tube(surface,[joint,base],[.00131,.00075],LEATHER_WOOD.lightened(.19),5)
+ _evergreen_leaf(surface,base,tip,length*.225,length*.072,.035,color)
+
+static func _leatherleaf_tip(surface: SurfaceTool, rng: RandomNumberGenerator, base: Vector3,
+ tip: Vector3, heading: Vector3, variant: int, shoot: int) -> void:
+ var span := base.distance_to(tip)
+ var flowers := clampi(roundi(span/.014),5,9)
+ for bloom in flowers:
+  var t := (bloom+.52)/flowers
+  var joint := base.lerp(tip,t)
+  var ray := heading.rotated(Vector3.UP,.36*sin(bloom*1.37+shoot))
+  var leaf_ray := ray.rotated(Vector3.UP,1.4 if bloom%2==0 else -1.4)
+  var leaf_length := lerpf(.022,.010,t)
+  _leatherleaf_blade(surface,rng,joint,leaf_ray,leaf_length,.008,true)
+  if variant==LEAVES:
+   continue
+  var rim := joint+ray*(.006-.002*t)-Vector3.UP*rng.randf_range(.0018,.0041)
+  Forms.tube(surface,[joint,joint.lerp(rim,.63)+Vector3.UP*.0017,rim],
+   [.00116,.00085,.00066],Color("#8e7855"),6)
+  if variant==FRUITING:
+   _capsule(surface,rim,ray,.88+.20*rng.randf(),t<.32)
+  else:
+   _urn(surface,rim,ray,(1.08-.29*t)*rng.randf_range(.91,1.11))
+
+static func _urn(surface: SurfaceTool, calyx: Vector3, ray: Vector3, size: float) -> void:
+ var axis := (Vector3.DOWN+ray*.28).normalized()
+ var side := ray.cross(Vector3.UP)
+ Forms.cluster(surface,calyx,Vector3(.00215,.00125,.00218)*size,2.4,Color("#a19469"),8,4)
+ var last := PackedVector3Array()
+ const FACETS := 20
+ const STATIONS := [0.0,.00195,.00465,.00655,.0079]
+ const WIDTHS := [.00118,.00246,.00272,.00210,.00165]
+ for ring in STATIONS.size():
+  var current := PackedVector3Array()
+  for facet in FACETS:
+   var angle := facet*TAU/FACETS
+   var radial := side.rotated(axis,angle)
+   var tooth := (.5+.5*cos(5.0*angle)) if ring==STATIONS.size()-1 else 0.0
+   current.append(calyx+axis*((STATIONS[ring]+tooth*.00050)*size)+radial*((WIDTHS[ring]+tooth*.00020)*size))
+  if ring>0:
+   for facet in FACETS:
+    var next := (facet+1)%FACETS
+    var tint := BELL.lerp(Color("#d1b0a3"),.21+(.11 if ring==1 else .0)*sin(facet*1.9))
+    Forms.triangle(surface,last[facet],current[facet],last[next],tint)
+    Forms.triangle(surface,last[next],current[facet],current[next],tint)
+  last = current
+ var throat := calyx+axis*.00575*size
+ for facet in FACETS:
+  Forms.triangle(surface,last[facet],last[(facet+1)%FACETS],throat,BELL.darkened(.57))
+
+static func _capsule(surface: SurfaceTool, calyx: Vector3, heading: Vector3, size: float, ripe: bool) -> void:
+ var axis := (Vector3.DOWN+heading*.41).normalized()
+ var center := calyx+axis*.00241*size
+ var pigment := Color("#a27758") if ripe else Color("#969657")
+ var capsule_uv := Vector2(float(ripe),-1.25)
+ surface.set_uv2(capsule_uv)
+ var hub := center+axis*.00175*size
+ var side := heading.cross(axis).normalized()
+ if ripe:
+  Forms.cluster(surface,center,Vector3.ONE*.00110*size,.3,pigment.darkened(.49),8,4)
+ else:
+  Forms.cluster(surface,center,Vector3(1.72,1.91,1.70)*.001*size,.31,pigment.darkened(.12),9,6)
+ for slot in 5:
+  surface.set_uv2(capsule_uv)
+  var radial := side.rotated(axis,slot*TAU/5)
+  if ripe:
+   var edge := radial.cross(axis)*.00088*size
+   var foot := center+radial*.0010*size
+   var mouth := center+radial*.0030*size+axis*.00136*size
+   var ridge := mouth-axis*.00063*size
+   Forms.triangle(surface,foot,foot+edge,mouth+edge*.62,pigment)
+   Forms.triangle(surface,foot,mouth+edge*.62,ridge,pigment.darkened(.26))
+   Forms.triangle(surface,foot,ridge,mouth-edge*.62,pigment.darkened(.12))
+   Forms.triangle(surface,foot, mouth-edge*.62,foot-edge,pigment.lightened(.15))
+  else:
+   var valve := center+radial*.00118*size
+   Forms.cluster(surface,valve,Vector3(.00149,.00188,.00147)*size,slot*.19,pigment,8,5)
+  Forms.leaflet(surface,calyx,calyx+radial*.0022*size+axis*.00125*size,radial.cross(axis),
+   .00066*size,.00038*size,pigment.darkened(.23))
+ surface.set_uv2(capsule_uv)
+ Forms.cluster(surface,hub,Vector3(.00041,.000583,.00046)*size,.19,pigment.lightened(.09),5,3)
+ surface.set_uv2(Vector2(-1.0,-1.0))

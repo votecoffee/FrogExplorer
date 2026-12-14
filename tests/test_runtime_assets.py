@@ -27,7 +27,8 @@ class RuntimeAssetTests(unittest.TestCase):
         manifest=read_manifest()
         files={entry['path']:entry for entry in manifest['files']}
         credits={entry['path']:entry for entry in manifest['woodland']}
-        for name in ('painted_turtle','virginia_opossum','gray_squirrel','eastern_chipmunk'):
+        for name in ('painted_turtle','virginia_opossum','gray_squirrel','eastern_chipmunk',
+                     'white_tailed_doe','white_tailed_deer_buck'):
             path=f'assets/woodland/{name}.glb'
             with self.subTest(path=path):
                 self.assertEqual(credits[path]['license'],'CC0-1.0')
@@ -35,6 +36,20 @@ class RuntimeAssetTests(unittest.TestCase):
                 mesh=asset_path(ROOT,path).read_bytes()
                 self.assertEqual(files[path]['size'],len(mesh))
                 self.assertEqual(files[path]['sha256'],hashlib.sha256(mesh).hexdigest())
+
+    def test_bundled_rabbit_credit_and_skin(self):
+        manifest=read_manifest()
+        path='assets/woodland/eastern_cottontail.glb'
+        notice=next(entry for entry in manifest['woodland'] if entry['path']==path)
+        self.assertEqual(notice['license'],'CC-BY-4.0')
+        self.assertIn('Dakota.Hinkle',notice['credit'])
+        self.assertIn('073eef14ae3c4d06808498c3ba895e67',notice['source'])
+        mesh=asset_path(ROOT,path).read_bytes()
+        expected=next(entry for entry in manifest['files'] if entry['path']==path)
+        self.assertEqual(expected['sha256'],hashlib.sha256(mesh).hexdigest())
+        doc=json.loads(mesh[20:20+int.from_bytes(mesh[12:16],'little')])
+        self.assertEqual(len(doc['skins'][0]['joints']),29)
+        self.assertEqual(len(doc['meshes'][0]['primitives']),2)
 
     def test_inventory_paths_cannot_escape_game(self):
         for path in ['../secret','assets/woodland/unlisted.glb','assets/worlds/../secret','assets/frogs/C:/other','assets/frogs/a\\b','scripts/frog.gd']:

@@ -437,7 +437,7 @@ func update(delta,pilot,camera,controls,link):
   state_label.text=ride_text+"\n"+ExplorerCamera.NAMES[camera.view_mode]
   size_label.text="Ride triggers · L3 / F3 switches controls"
  elif rides and rides.enabled:size_label.text+="  |  Ride triggers"
- score_label.text="Flies caught  %02d"%pilot.flies_caught
+ score_label.text=pilot.food_score()
  connection_label.text=("ROS 2 connected" if link.connected else "Local play · ROS 2 offline")+"  /  "+("Gamepad" if controls.device>=0 else "Keyboard")
  debug_label.visible=debug_enabled
  coverage_panel.visible=coverage_enabled and supports_coverage(pilot.woodland)

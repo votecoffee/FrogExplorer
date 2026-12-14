@@ -1,0 +1,279 @@
+extends SceneTree
+## Run after importing the local model pack. --require-models asserts all 69 types.
+const Wildlife = preload("res://scripts/playable_wildlife.gd")
+const Controls = preload("res://scripts/controls.gd")
+var game: Node3D
+var failures := PackedStringArray()
+var controls := Controls.new()
+var checked := 0
+
+func _initialize() -> void:
+ run.call_deferred()
+
+func expect(ok: bool, label: String) -> void:
+ if not ok:
+  failures.append(label)
+  print("FAIL ",label)
+
+func action(pilot: FrogPilot, key: Key, button: JoyButton) -> void:
+ var keyboard := InputEventKey.new()
+ keyboard.pressed = true
+ keyboard.physical_keycode = key
+ controls._input(keyboard)
+ var keys := controls.drain()
+ var joy := InputEventJoypadButton.new()
+ joy.device = controls.device
+ joy.pressed = true
+ joy.button_index = button
+ controls._input(joy)
+ var buttons := controls.drain()
+ expect(keys==buttons and buttons.size()==1,"Keyboard and pad map to the same action")
+ pilot.action_timer = 0.
+ pilot.action_name = ""
+ if not buttons.is_empty():pilot.request_action(buttons[0])
+
+func snapshot(avatar: Wildlife) -> Array:
+ var result := [avatar.animal.transform]
+ if avatar.rodent:
+  var rig := avatar.rodent.rig
+  result.append_array([rig.head.transform,rig.tail.transform,rig.feet[0].transform,rig.brush.transform])
+ if avatar.rig.has("model"):
+  var coat := avatar.rig.model.material_override as ShaderMaterial
+  for param in ["amount","call_lift","forage_bend","paddle_angles","player_head","player_tail","stridulation","aphid_kick"]:
+   result.append(coat.get_shader_parameter(param))
+ if avatar.rig.has("neck"):
+  result.append_array([avatar.rig.neck.transform,avatar.rig.head.transform])
+ for wing: Node3D in avatar.wings:result.append(wing.transform)
+ return result
+
+func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
+ var name := pilot.character_name()
+ var a := pilot.animal_avatar
+ var index := pilot.character_index()
+ var key := FrogPilot.character_key(index)
+ expect(FrogPilot.character_for_key(key)==index and index in game.character_picker.choices,name+" selection and save")
+ expect(a.profile.id==entry.id and a.animal.is_visible_in_tree(),name+" visible")
+ var stream := pilot.sound.stream as AudioStreamWAV
+ expect(stream!=null and stream.loop_mode==AudioStreamWAV.LOOP_DISABLED and stream.get_length()>=.20 and
+  stream.data.count(0)<stream.data.size(),name+" finite, nonempty cue")
+ if a.grazer:
+  expect(a.rig.coat.skin!=null and a.rig.skeleton.get_bone_count()==(24 if a.grazer.deer else 29),name+" fitted GLB")
+ elif a.rodent:
+  var rig := a.rodent.rig
+  var coat := rig.skeleton.get_node("Coat") as MeshInstance3D
+  expect(coat.skin!=null and rig.skeleton.get_bone_count()==11 and rig.chip==(entry.id==&"Chipmunk"),name+" fitted GLB")
+ else:
+  var source: String = entry.get("source","mallard-duck" if entry.id==&"Duck" else "canada-goose")
+  if Wildlife.Catalog.available(source):
+   var glb := a.rig.get("model") as MeshInstance3D
+   expect(glb!=null and glb.is_visible_in_tree() and glb.get_meta("source_model")==source,name+" matching GLB")
+ var grade := func(at: Vector3, _size: float) -> Dictionary:
+  return {"position":Vector3(at.x,.18*at.x,at.z),"normal":Vector3(-.18,1,0).normalized()}
+ for frame in 20:
+  a.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ var idle := snapshot(a)
+ for frame in 25:
+  a.animate(.016,Vector3.FORWARD*.72,"LAND",false,"",0.,Vector4.ZERO,Vector3.ZERO,grade)
+ expect(snapshot(a)!=idle and a.camera_eye().is_finite(),name+" locomotion")
+ if a.ground_mount:expect(a.ground_mount.global_basis.orthonormalized().y.dot(Vector3(-.18,1.,0.).normalized())>.998,name+" slope")
+ if a.rodent:expect(a.rodent.effort>.5,name+" bound")
+ if a.imported:expect(a.imported.drive>.4,name+" gait")
+ if a.controls.climb:
+  for tick in 18:
+   a.animate(.016,Vector3.ZERO,"CLIMB",false,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),0.,tick*.04)
+  expect((a.rodent.effort if a.rodent else a.imported.drive)>.35,name+" trunk stroke")
+ if a.controls.swim!="none":
+  for tick in 22:
+   a.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(tick*.036,.95,.5))
+  expect(a.paddle_effort>.4 and a.paddle_tips().size()==2 and a.camera_eye().is_finite(),name+" swim")
+ for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
+  action(pilot,command[0],command[1])
+  var clip: String = pilot.action_name
+  var duration: float = pilot.action_timer
+  if command[0]==KEY_V:expect(pilot.sound.playing,name+" sound playback")
+  if command[0]==KEY_G:expect(clip==a.controls.gestures[0][0],name+" gesture binding")
+  else:expect(clip==command[2],name+" action "+command[2])
+  var before := snapshot(a)
+  for tick in 20:
+   a.animate(.016,Vector3.ZERO,"LAND",false,clip,duration*(1.-.025*tick))
+  expect(clip.begins_with("Wildlife_") and duration>0. and snapshot(a)!=before,name+" "+clip)
+  if command[0]==KEY_F and a.rodent:
+   expect(a.rodent.feeding>.95 and a.rodent.rig.skeleton.get_bone_pose_scale(a.rodent.rig.nut.bone).x>.8,name+" holds food")
+  for tick in 28:a.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ if a.rodent:
+  action(pilot,KEY_G,JOY_BUTTON_B)
+  expect(pilot.action_name==a.controls.gestures[1][0] and a.rodent.feeding<.01,name+" second gesture and release")
+ pilot.coyote=.12
+ action(pilot,KEY_SPACE,JOY_BUTTON_X)
+ match a.controls.x:
+  "flight":
+   expect(pilot.mode=="FLY" and pilot.velocity.y>0.,name+" takeoff")
+   for tick in 24:a.animate(.016,Vector3.FORWARD,"FLY",true,"",0.,Vector4(.25,.12,1.,0.))
+   action(pilot,KEY_SPACE,JOY_BUTTON_X)
+   expect(pilot.bird_flight.approaching and absf(a.animal.rotation.z)>.06,name+" bank and approach")
+  "bound":
+   expect(pilot.jump_phase==FrogPilot.JumpPhase.CROUCH,name+" jump")
+   a.animate(.016,Vector3.UP,"LAND",true,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),.48)
+  "burst":expect(pilot.action_name=="Wildlife_Burst" and pilot.velocity.length()>1.,name+" burst")
+  "brace":expect(pilot.action_name=="Wildlife_Brace",name+" brace")
+ pilot.reset_position()
+ check_meal(pilot)
+ pilot.reset_position()
+ checked+=1
+
+func check_meal(pilot: FrogPilot) -> void:
+ var a := pilot.animal_avatar
+ var kind: StringName = a.profile.id
+ var diet: StringName = a.controls.get("diet",kind)
+ var forage := pilot.woodland.forage
+ var water := Wildlife.Forage.floating(diet)
+ var reach: float = a.controls.get("reach",Wildlife.Forage.REACH[diet])
+ var flies: int = pilot.flies_caught
+ for index: int in forage.by_species[diet]:
+  var site: Node3D = forage.sites[index]
+  for direction in 12:
+   var angle := direction*TAU/12.
+   var origin := site.global_position-Vector3.BACK.rotated(Vector3.UP,angle)*reach
+   origin.y = -.10 if water else pilot.woodland.ground_height(origin.x,origin.z)+.006
+   pilot.reset_position(origin)
+   pilot.heading = angle
+   if water:pilot.mode = "SWIM"
+   else:
+    pilot.velocity = Vector3.DOWN
+    pilot.move_and_slide()
+   if pilot.food_target()!=index:continue
+   expect(pilot.food_score().contains("F / Y"),str(kind)+" prompt")
+   action(pilot,KEY_F,JOY_BUTTON_Y)
+   pilot.heading += PI
+   pilot._bite_food()
+   expect(site.visible and pilot.meals.get(kind,0)==0,str(kind)+" turn cancels")
+   pilot.heading = angle
+   action(pilot,KEY_F,JOY_BUTTON_Y)
+   pilot.action_timer *= .42
+   pilot._catch_update(.016)
+   expect(not site.visible and pilot.meals.get(kind,0)==1 and pilot.flies_caught==flies,str(kind)+" bite")
+   forage.advance(forage.REGROW+.1)
+   expect(site.visible,str(kind)+" regrowth")
+   return
+ expect(false,str(kind)+" reachable food")
+
+func key(code: Key, down := true) -> void:
+ var event := InputEventKey.new()
+ event.physical_keycode = code
+ event.keycode = code
+ event.pressed = down
+ Input.parse_input_event(event)
+
+func exercise_rodent(pilot: FrogPilot) -> void:
+ var name := pilot.character_name()
+ var avatar := pilot.animal_avatar
+ var driver := avatar.rodent
+ pilot.reset_position()
+ await create_timer(.24).timeout
+ var start := pilot.position
+ key(KEY_W)
+ await create_timer(.54).timeout
+ key(KEY_W,false)
+ expect(pilot.position.distance_to(start)>.044 and driver.effort>.25,name+" ground movement from W")
+ # The starting bank faces open water. Jump inland for an unambiguous dry landing.
+ pilot.reset_position()
+ pilot.heading = 0.
+ pilot.visual_root.basis = Basis.IDENTITY
+ await create_timer(.34).timeout
+ key(KEY_SPACE)
+ key(KEY_SPACE,false)
+ var airborne := false
+ var landed := false
+ for frame in 76:
+  await physics_frame
+  if pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT:airborne = true
+  if airborne and pilot.is_on_floor() and pilot.jump_phase==FrogPilot.JumpPhase.NONE:
+   landed = true
+   break
+ expect(airborne and landed,name+" launch and land")
+ pilot.reset_position()
+ await create_timer(.21).timeout
+ key(KEY_V)
+ key(KEY_V,false)
+ await create_timer(.09).timeout
+ expect(pilot.action_name=="Wildlife_Call" and pilot.sound.playing,name+" keyboard call")
+ await create_timer(.57).timeout
+ key(KEY_G)
+ key(KEY_G,false)
+ await create_timer(.27).timeout
+ expect(pilot.action_timer>0. and pilot.action_name==avatar.controls.gestures[0][0],name+" keyboard gesture")
+ await create_timer(.97).timeout
+ expect(pilot.action_timer<=0.,name+" gesture recovers")
+ var tree: Dictionary = pilot.woodland.trees[0]
+ var foot: Vector3 = tree.center+Vector3.RIGHT*(tree.radius+.38)
+ foot.y=pilot.woodland.ground_height(foot.x,foot.z)+.01
+ pilot.reset_position(foot)
+ pilot.grab_cooldown = 0.
+ pilot.heading = -PI*.5
+ pilot.visual_root.basis = Basis(Vector3.UP,pilot.heading)
+ pilot.velocity = Vector3.LEFT*pilot.metrics.walk_speed()
+ var input: ExplorerControls = game.controls
+ input.remote_move = Vector2.LEFT
+ input.remote_until = Time.get_ticks_msec()/1000.+30.
+ input.velocity_until = 0
+ for frame in 60:
+  await physics_frame
+  if pilot.mode=="CLIMB":break
+ var height := pilot.position.y
+ await create_timer(.40).timeout
+ expect(pilot.mode=="CLIMB" and pilot.position.y>height+.015 and driver.effort>.01,name+" attach and climb")
+ input.neutralize()
+ key(KEY_SPACE)
+ key(KEY_SPACE,false)
+ await create_timer(.10).timeout
+ expect(pilot.mode!="CLIMB",name+" release trunk")
+ var pond: float = pilot.woodland.water_level_at(0.,0.)
+ pilot.reset_position(Vector3(0,pond-.16,0))
+ await create_timer(.5).timeout
+ key(KEY_W)
+ await create_timer(.41).timeout
+ key(KEY_W,false)
+ expect(pilot.mode=="SWIM" and avatar.paddle_effort>.2 and avatar.camera_eye().y>pond,name+" surface paddling")
+ pilot.reset_position()
+ await create_timer(.24).timeout
+
+func run() -> void:
+ if not "--test-session" in OS.get_cmdline_user_args():
+  controls.free()
+  quit(2)
+  return
+ game = load("res://main.tscn").instantiate()
+ root.add_child(game)
+ await create_timer(.28).timeout
+ var pilot: FrogPilot = game.pilot
+ var all_models := "--require-models" in OS.get_cmdline_user_args()
+ var visited := {}
+ for i in Wildlife.ROSTER.size():
+  var entry: Dictionary = Wildlife.ROSTER[i]
+  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail"] and not entry.has("source"):continue
+  var index := FrogPilot.SPECIES.size()+i
+  var available := not entry.has("source") or Wildlife.Catalog.available(entry.source)
+  expect(FrogPilot.character_playable(index)==available,str(entry.id)+" availability")
+  if not available:continue
+  game.choose_character(game,index)
+  if pilot.character_index()!=index:
+   expect(false,str(entry.id)+" mount")
+   continue
+  pilot.reset_position()
+  var start := failures.size()
+  if pilot.animal_avatar.rodent:await exercise_rodent(pilot)
+  pilot.animal_avatar.gesture_index=0
+  exercise(pilot,entry)
+  var label := pilot.character_name()
+  expect(not visited.has(label),label+" unique type")
+  visited[label] = true
+  if failures.size()==start:print("PASS ",label)
+  await process_frame
+ expect(checked>=6 and (not all_models or checked==69),"complete roster")
+ if all_models:
+  for waterbird in ["canada-goose","mallard-duck"]:expect(Wildlife.Catalog.available(waterbird),waterbird+" download")
+ game.choose_character(game,0)
+ expect(pilot.animal_avatar==null and pilot.character_index()==0,"restore starting character")
+ controls.free()
+ print("PLAYER_AUDIT types=",checked," failures=",failures.size())
+ await game.shutdown(0 if failures.is_empty() else 1)

@@ -29,14 +29,16 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | --- | --- | --- |
 | `pond_marsh` | Tussock sedge, broadleaf cattail, northern blue flag and pickerelweed in the shallows. Common green darners above open pockets and wood frogs calling and breeding at the waterline. | Put Eastern forktails on stems beside open water. Give painted turtles basking logs at the boundary of shallow and open water. |
 | `pond_meadow` | Little bluestem and butterfly weed on dry ground, common milkweed in open patches, and Virginia mountain mint and white turtlehead in the damp swale. A monarch visits both milkweeds, and common eastern bumble bees forage on the mint. | Pair monarch larvae with milkweed and Baltimore checkerspot caterpillars with white turtlehead. |
-| `woodland_creek` | Water striders in sheltered runs, American water-willow in shallows, and scouring rush, sedges, sensitive fern and red-osier dogwood along the banks. | Put ebony jewelwings on vegetation over shaded runs. Check depth and route continuity before adding creek chubs to a pool. |
+| `woodland_creek` | Water striders in sheltered runs, American water-willow in shallows, and scouring rush, sedges, sensitive fern and red-osier dogwood along the banks. Male and female ebony jewelwings make short flights over shaded runs and return to American water-willow leaves. | Check depth and route continuity before adding creek chubs to a pool. |
 | `woodland_lakeshore` | Floating leaves in sheltered coves, yellow perch in open water, and water striders and belted kingfishers along the edge. | Keep open feeding lanes and extend submerged plant cover where the inlet gives way to still water. Place mudpuppies under rock or submerged wood if added. |
 | `adirondack_ridge` | The lower switchbacks pass through mixed birch, beech, sugar maple and hemlock with spruce and fir scattered among them. Bunchberry, Pennsylvania sedge and Christmas fern grow off the path. A chipmunk uses ground cover and a Canadian tiger swallowtail flies in a gap. | [SUNY ESF Adirondack forest communities](https://www.esf.edu/aec/adks/forestcomm.php) |
 | `adirondack_spruce_fir` | Red spruce and balsam fir form the upper forest. Bunchberry grows beneath the canopy. Blueberry and bog bilberry occupy openings, and a tricolored bumble bee visits hanging bilberry flowers. Boreal chickadees perch on spruce branches and a second Canadian tiger swallowtail flies in a sunny opening. With the optional model installed, an American red squirrel handles a spruce cone beside a tree off the switchbacks. | [NYSDEC boreal chickadee assessment](https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Birds/boreal_chickadee.pdf) · [SUNY ESF red squirrel profile](https://www.esf.edu/aec/adks/mammals/redsquirrel.php) |
 | `adirondack_ledge` | Bare bedrock surrounds the overlook. Wind-stunted balsam firs, lowbush blueberry and bog bilberry grow in sheltered strips. Mountain sandwort forms tight tufts and three-toothed cinquefoil spreads through shallow soil beside granite. A second tricolored bumble bee visits the bilberry flowers. | [SUNY ESF Adirondack forest communities](https://www.esf.edu/aec/adks/forestcomm.php) · [University of Minnesota Bee Atlas](https://minnesotabeeatlas.umn.edu/species-guide/bees/bombus/bombus-ternarius) |
 | `woodland_marsh` | The signed spur from the Woodland Lake trail reaches open water and a dense bed of cattail and softstem bulrush. Marsh marigold and chokeberry grow around the edges. | |
 | `maple_swamp` | A shallow channel connects the marsh to flooded willows, maple root mounds and shaded deadfall. Allegheny vine climbs fallen timber. | |
-| `sphagnum_bog` | A drier saddle leads to the peat basin. Purple pitcher plant grows among sphagnum hummocks around dark pools. | |
+| `sphagnum_bog` | A drier saddle leads to the peat basin. Purple pitcher plants grow on sphagnum hummocks. Round-leaved sundews sit low on damp moss. Small cranberry creeps over the open hummocks, and leatherleaf forms clumps along the higher rim. A four-toed salamander moves between fallen wood and the damp east bank. A second adult attends eggs under the moss overhang. | [Moss Lake Preserve bog flora](https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/central-moss-lake/) |
+| `marl_fen` | A limestone seep threads through pale marl and low Crawe’s sedge. Kalm’s lobelia and white turtlehead grow along the wet margin, with small white lady’s slipper on low hummocks. Baltimore checkerspot caterpillars crawl on turtlehead, and an adult visits Virginia mountain mint. | Add more native fen specialists as the planting fills out. |
+| `northern_white_cedar_swamp` | Northern white cedars and exposed roots occupy raised mounds above shallow pockets, with sensitive fern around their margins. A northern waterthrush forages along the muddy pool edge and sings from a fallen cedar branch. | |
 | `ontario_barrier_beach` | The eastbound trail leads to a low sand ridge with American beachgrass and cobbles above the swash. Ring-billed gulls walk and peck along the exposed sand. Hairy-necked tiger beetles make short runs between stops in the open sand above the waterline. | Maintain open sand between the dune plants and swash. [NYSDEC species status assessment](https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Beetles/Cicindela%20hirticollis.pdf) |
 | `ontario_dune_woodland` | Eastern cottonwood stands behind the dunes west of Barrier Beach and east of the bay inlet. Short saplings grow toward the water, below the taller inland crowns. A luna moth patrols a sheltered grove. | Add dune shrubs and associated insects. [New York Sea Grant dune flora](https://www.nyseagrant.net/glhabitat/dune/flora.htm) |
 | `ontario_quiet_shore` | A piping plover makes short feeding runs across open sand at the west end of Barrier Beach. Look from the signed dune edge. The bird circles offshore in between visits. | Keep the open sand and pebble margin clear of beachgrass. [USFWS piping plover profile](https://www.fws.gov/species/piping-plover-charadrius-melodus) |
@@ -99,13 +101,62 @@ visible, recurring Woodland encounters and saves each player's finds.
 | --- | --- | --- |
 | Woodland Marsh reed bed | Mark the dense reed bed as a smaller zone. | Use Eastern pondhawks over openings and red-winged blackbirds in tall stems. |
 | Maple Swamp | Use standing water and dry root mounds. | Give wood ducks sheltered openings with cavity trees and gray treefrogs shrubs above the water. |
-| Sphagnum Bog | Use open mats, hummocks, and the wooded margin. | Add round-leaved sundew, small cranberry and leatherleaf. Give four-toed salamanders moss-covered pool edges connected to moist woodland. |
-| Mineral-fed fen and cedar swamp | Place a separate calcareous seep and sedge opening next to cedar shade. | Northern white cedar in the woods, Kalm’s lobelia in wet openings, and small white lady’s slipper as an occasional flowering encounter. Use white turtlehead and Baltimore checkerspot together along moist, sunny edges. |
+| Sphagnum Bog | Use open mats, hummocks, and the wooded margin. | Round-leaved sundew and small cranberry grow on the open moss, with leatherleaf on the higher rim. Four-toed salamanders use sheltered fallen wood and a moss nest above the shallow pool. [New York salamander guide](https://extapps.dec.ny.gov/docs/administration_pdf/salamanderb.pdf#page=2) |
+| Mineral-fed fen and cedar swamp | Place a separate calcareous seep and sedge opening next to cedar shade. | Northern white cedar in the woods, Kalm’s lobelia in wet openings, and small white lady’s slipper as an occasional flowering encounter. Crawe’s sedge grows on open marl. Baltimore checkerspot caterpillars use white turtlehead and the adult visits mint along the sunny edge. |
 | Native Meadow | Keep an open grassland core, with dry rises, damp swales, and part-shaded edges. | Extend the pond meadow roster with wild bergamot and asters in sun, spotted Joe-Pye weed and boneset in swales, and bottlebrush grass at the shade edge. Use bobolinks seasonally in a broad enough grassland interior. |
 
 Woodland Marsh, Maple Swamp, and Sphagnum Bog use the wetland generator’s
 basin and bog outline checks. Give each NPC room for its full patrol in
 suitable cover.
+
+## Marl fen and cedar swamp design
+
+The marl fen and cedar swamp occupy the hollow west of Maple Swamp.
+Follow the signed trail north from the Vernal Pond clearing to the
+east-bank overlook. Both habitats share a sloping seep with a local
+water level and have separate map names.
+
+### Layout
+
+Coordinates are Woodland-local `(x, z)` in metres. The first survey
+covered `(-4, -40)` to `(3, -19)`. The terrain blends out slightly
+beyond the surveyed box into the surrounding hardwoods. The dry ground
+to the east divides the fen seep from Maple Swamp and Sphagnum Bog.
+
+| Part of the site | Approximate location | Terrain and water |
+| --- | --- | --- |
+| Mineral seep | Western shoulder near `(-2, -33)` | Expose a short band of light limestone and gravel where water emerges below the wooded slope. Let it spread into shallow threads on lower ground. |
+| Northern white cedar swamp | North end, roughly `z = -37` to `-30` | Put low cedar branches and flared roots over small dark hollows. Keep the roots on raised mounds and leave narrow gaps between trees where shallow water can be seen at frog height. |
+| Open marl fen | Lower hollow around `(2, -25)` | Keep a low, mostly open floor with pale chalky patches, short sedge clumps, thin clear water, and occasional drier hummocks. Let the seep continue south through a shallow swale. |
+| Dry approach and overlook | Screened approach from the south, with the overlook near `(4.45, -20.6)` | Follow the east shoulder past `(9, -18)` and turn toward the dry overlook above the seep. |
+
+The Windows Godot survey at `941563f` sampled the reservation at one-metre
+spacing. All 176 positions were dry and resolved to the hardwood forest
+fallback. The sampled ground ranged from −1.63 to 3.98 m, and the nearest
+main trail sample was 18.78 m away. The open-fen floor candidate
+(`x = -1` to `3`, `z = -30` to `-21`) ranged from −1.63 to 0.14 m.
+Keep a dry divide between this seep and the bog and maple swamp. The
+water-level query currently reports the hollow dry even where its
+ground is below zero, which lets the wetland use its own grades.
+The 19 m approach was dry at all 78 samples taken no more than 25 cm apart.
+
+### Fen Field Guide encounters
+
+| Setting | Planting and encounters |
+| --- | --- |
+| Sunlit seep and marl | Kalm's lobelia (*Lobelia kalmii*) grows in scattered patches at the seep margin. A few small white lady's slipper shoots (*Cypripedium candidum*) grow on low hummocks above the water. Crawe's sedge (*Carex crawei*) forms low fans with exposed marl between them. The Field Guide shows flowers, foliage, and fruits. [Marl seep community](https://data.usgs.gov/usnvc-explorer/unitDetails/689410) · [Bergen Swamp field notes](https://www.wnyprism.org/field-notes-2023-bergen-swamp/) |
+| Open damp margin | Baltimore checkerspot (*Euphydryas phaeton*) caterpillars crawl along modeled white turtlehead leaves. An adult visits two Virginia mountain mint flower heads on the sunny margin. The Field Guide shows the upper and lower wings and a caterpillar. [Baltimore checkerspot host and nectar plants](https://dnr.maryland.gov/wildlife/Documents/2013_Plan_ConservationBaltimoreCheckerspot.pdf#page=12) |
+| Cedar hummocks and shallow pools | A northern waterthrush (*Parkesia noveboracensis*) walks and wades the east bank, bobbing its tail and probing the shallows. It sings from a low fallen cedar branch. The Field Guide shows the tapered eyebrow, throat streaks, and the bird foraging at water level. [New York northern white cedar swamp](https://web.cortland.edu/cirmoc/wetlands/NYNHPPC.pdf#page=23) · [Cornell Lab waterthrush habitat](https://www.allaboutbirds.org/guide/Northern_Waterthrush/lifehistory) |
+
+### Habitat verification
+
+The Woodland habitat smoke test samples the approach, dry divide, and
+water levels. It also checks terrain collision, cedar root mounds, and
+plant placement. It checks that the adult checkerspot flies within the fen,
+folds its wings at nectar stops, and stays above the ground and water. It also
+checks that caterpillars move along turtlehead leaves and that both stages can
+be discovered in the Field Guide. It also checks that the waterthrush forages along
+the cedar shallows and sings from the fallen branch.
 
 ## Designate an area
 

@@ -268,6 +268,27 @@
       "source": "https://mint.gg/free-3d-models/eastern-chipmunk",
       "credit": "Mint",
       "changes": "Rescaled and rigged the textured mesh. Detached its acorn from the paws and chin for feeding and escape."
+    },
+    {
+      "path": "assets/woodland/white_tailed_doe.glb",
+      "license": "CC0-1.0",
+      "source": "https://mint.gg/free-3d-models/white-tailed-doe",
+      "credit": "Mint",
+      "changes": "Fitted a skeleton and skin weights for walking, grazing, chewing and alert poses."
+    },
+    {
+      "path": "assets/woodland/white_tailed_deer_buck.glb",
+      "license": "CC0-1.0",
+      "source": "https://mint.gg/free-3d-models/white-tailed-deer-buck",
+      "credit": "Mint",
+      "changes": "Fitted a skeleton and skin weights for walking, grazing, chewing and alert poses."
+    },
+    {
+      "path": "assets/woodland/eastern_cottontail.glb",
+      "license": "CC-BY-4.0",
+      "source": "https://sketchfab.com/3d-models/rabbit-073eef14ae3c4d06808498c3ba895e67",
+      "credit": "Rabbit by Dakota.Hinkle",
+      "changes": "Aligned the body, retargeted the original skin, adjusted the eyes and added cottontail poses in Godot."
     }
   ],
   "excluded_frogs": [
@@ -315,6 +336,11 @@
       "sha256": "d71ba4dfd5514cff536ba06b533ea5a51d93065ee575d2f0f26652b9010ea71b"
     },
     {
+      "path": "assets/woodland/eastern_cottontail.glb",
+      "size": 6908600,
+      "sha256": "6ac685cc32efda674c4e3b14b6fb77633c0bf87bd2d953807f1c865409b0ddb9"
+    },
+    {
       "path": "assets/woodland/golden_retriever.glb",
       "size": 7830568,
       "sha256": "c3e9c42a12053a03b333b0d015a9a4e8b66819b35cec5e5c045cf9ca1f51089e"
@@ -333,6 +359,16 @@
       "path": "assets/woodland/virginia_opossum.glb",
       "size": 3787584,
       "sha256": "3b5106042c03101d8d7d04b517c3de0569a7867eb3736120b658299a763f416f"
+    },
+    {
+      "path": "assets/woodland/white_tailed_deer_buck.glb",
+      "size": 2359520,
+      "sha256": "da2f36bdbb63ac92def4153364c0a86f3bd72d919de435ee7ade53942105f2df"
+    },
+    {
+      "path": "assets/woodland/white_tailed_doe.glb",
+      "size": 2250368,
+      "sha256": "954b763a5616266df0246915ed99a572937bb3debc91757cdfa1e8689fa4d888"
     },
     {
       "path": "assets/worlds/berlin_teufelsberg/tiles_32_3481b92694d7/detail/x-1_z-1.tscn",

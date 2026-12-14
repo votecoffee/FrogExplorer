@@ -19,6 +19,7 @@ uniform bool loose_stems = false;
 uniform bool parallel_veins = false;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
+uniform int bog_evergreen = 0;
 
 void vertex() {
  vec3 world_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -180,12 +181,30 @@ void fragment() {
   }
   leaf_detail = 1.0;
  }
+ if (bog_evergreen > 0 && leaf_detail > 0.0 && !FRONT_FACING) {
+  if (bog_evergreen == 1) {
+   tone = mix(tone, vec3(0.43, 0.51, 0.42), 0.49);
+  } else {
+   vec2 grid = UV2 * vec2(26.0, 39.0);
+   vec2 cell = floor(grid);
+   float seed = fract(sin(dot(cell, vec2(41.63, 289.1))) * 20431.57);
+   vec2 offset = 0.5 + 0.23 * vec2(sin(seed * 89.2), cos(seed * 64.0));
+   float edge = length(fract(grid) - offset);
+   float scale = (1.0 - smoothstep(0.12, 0.24 + min(0.13,fwidth(edge)), edge)) * smoothstep(0.15, 0.28, seed);
+   tone = mix(tone * vec3(1.20, 1.16, 0.89), vec3(0.29, 0.14, 0.052), scale*0.77);
+  }
+ }
  float underside = smoothstep(0.10, 0.85, -(mat3(INV_VIEW_MATRIX) * NORMAL).y) * leaf_detail;
  ALBEDO = tone * mix(vec3(1.0), vec3(1.08, 1.04, 0.87), underside);
  // Fruit skin uses the unused UV2 row below the default wood and roots.
  bool fruit = UV2.y < -1.5;
  float wax = leaf_detail * leaf_gloss * (1.0 - 0.58 * underside);
+ bool leatherleaf_capsule = bog_evergreen == 2 && abs(UV2.y + 1.25) < 0.02;
  ROUGHNESS = fruit ? 0.34 : mix(mix(0.88, 0.65, leaf_detail) + 0.10 * underside, 0.34, wax);
+ if (leatherleaf_capsule) {
+  // Young capsules have a waxy skin. The open valves have dried.
+  ROUGHNESS = mix(0.61, 0.88, UV2.x);
+ }
  SPECULAR = fruit ? 0.47 : (mix(0.19, 0.31, leaf_detail) + 0.14 * wax) * (1.0 - 0.28 * underside);
  BACKLIGHT = tone * vec3(0.91, 1.09, 0.75) * (0.065 + 0.29 * transmission);
  ALPHA = coverage;

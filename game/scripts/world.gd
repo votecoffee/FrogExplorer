@@ -49,6 +49,7 @@ const WoodlandHabitats = preload("res://scripts/woodland_habitats.gd")
 const HabitatPopulation = preload("res://scripts/woodland_habitat_population.gd")
 const WoodlandCreek = preload("res://scripts/woodland_creek.gd")
 const WoodlandWetlands = preload("res://scripts/woodland_wetlands.gd")
+const WoodlandFen = preload("res://scripts/woodland_fen.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
 const WoodlandEdgeFauna = preload("res://scripts/woodland_edge_fauna.gd")
 const WoodlandShoreGulls = preload("res://scripts/woodland_shore_gulls.gd")
@@ -63,6 +64,9 @@ const WoodlandFungi = preload("res://scripts/woodland_fungi.gd")
 const WaterLily = preload("res://scripts/woodland_water_lily.gd")
 const WoodlandLandFauna = preload("res://scripts/woodland_land_fauna.gd")
 const WoodlandSmallFauna = preload("res://scripts/woodland_small_fauna.gd")
+const CreekJewelwings = preload("res://scripts/woodland_ebony_jewelwings.gd")
+const CedarWaterthrush = preload("res://scripts/woodland_cedar_waterthrush.gd")
+const BogSalamanders = preload("res://scripts/woodland_four_toed_salamander.gd")
 const DownloadedModel = preload("res://scripts/woodland_downloaded_model.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
@@ -72,6 +76,8 @@ const Plants = preload("res://scripts/woodland_plants.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
 const CLEARING_HARDWOODS := {4:Trees.SYCAMORE,5:Trees.BASSWOOD,7:Trees.BEECH,11:Trees.SUGAR_MAPLE,16:Trees.HICKORY,19:Trees.TULIP}
 var trees: Array[Dictionary] = []
+const Forage = preload("res://scripts/woodland_forage.gd")
+var forage: Forage
 var flies: Array[Dictionary] = []
 var elapsed = 0.0
 var rng = RandomNumberGenerator.new()
@@ -97,6 +103,7 @@ var pond_water_enabled=false
 var pond_material:ShaderMaterial
 var lake_material:ShaderMaterial
 var wetland_material:ShaderMaterial
+var fen_material:ShaderMaterial
 var pond_reflection: ReflectionProbe
 var pond_tracks:Dictionary={}
 var pond_ripples:Array[Dictionary]=[]
@@ -128,6 +135,9 @@ var habitat_population: HabitatPopulation
 var fungi: WoodlandFungi
 var land_fauna: WoodlandLandFauna
 var small_fauna: WoodlandSmallFauna
+var cedar_waterthrush: CedarWaterthrush
+var bog_salamanders: BogSalamanders
+var creek_jewelwings: CreekJewelwings
 var _woodland_surface: Callable
 var _wildlife_observers := PackedVector3Array()
 static var _daylight_sky: Sky
@@ -198,6 +208,8 @@ func water_level_at(x:float,z:float)->float:
  if not pond_water_enabled:return -INF
  var offset=global_position
  var point=Vector2(x-offset.x,z-offset.z)
+ if WoodlandFen.wet_at(point,_woodland_surface):
+  return offset.y+WoodlandFen.grade(point.y)
  if WoodlandCreek.contains_surface(point):
   var level := WoodlandCreek.grade(point.x)
   var bed: Transform3D = _woodland_surface.call(point)
@@ -254,6 +266,8 @@ func _ready():
   WoodlandWetlands.habitat_contains.bind(&"maple_swamp"))
  wildlife_habitats.register_region(&"sphagnum_bog","peatland",
   WoodlandWetlands.habitat_contains.bind(&"sphagnum_bog"))
+ wildlife_habitats.register_region(WoodlandFen.MARL,"marl_fen",WoodlandFen.habitat_contains.bind(WoodlandFen.MARL))
+ wildlife_habitats.register_region(WoodlandFen.CEDARS,"cedar_swamp",WoodlandFen.habitat_contains.bind(WoodlandFen.CEDARS))
  wildlife_habitats.register_region(WoodlandLandforms.RIDGE_MIXED,"northern_mixed_forest",
   WoodlandLandforms.ridge_contains.bind(_woodland_surface,WoodlandLandforms.RIDGE_MIXED))
  wildlife_habitats.register_region(WoodlandLandforms.RIDGE_CONIFERS,"mountain_spruce_fir",
@@ -274,6 +288,9 @@ func _ready():
  _cover_terrain(terrain)
  _details(expansion)
  _pond_gravel(expansion)
+ forage = Forage.new()
+ add_child(forage)
+ forage.populate(_woodland_surface,_pond_shoreline,field_guide.lily_cover)
  _flies()
  _pond_margin(expansion)
  vegetation = WoodlandVegetation.new()
@@ -311,6 +328,8 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
   expansion.floor_material.set_shader_parameter("wetland_trail",PackedVector2Array(WoodlandWetlands.TRAIL))
   var plot := WoodlandWetlands.AREA
   expansion.floor_material.set_shader_parameter("wetland_region",Vector4(plot.position.x,plot.position.y,plot.end.x,plot.end.y))
+  var fen_area := WoodlandFen.AREA
+  expansion.floor_material.set_shader_parameter("fen_region",Vector4(fen_area.position.x,fen_area.position.y,fen_area.end.x,fen_area.end.y))
   var reach := WoodlandCreek.REACH
   expansion.floor_material.set_shader_parameter("creek_region",Vector4(reach.position.x,reach.position.y,reach.end.x,reach.end.y))
  if foreground_bark is ShaderMaterial:
@@ -322,6 +341,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  fungi.bake()
  lake_wildlife = expansion.lake_wildlife
  wetland_material = expansion.wetlands.water_material
+ fen_material = expansion.fen.water_material
  _large_lake()
  expansion.add_aquatic_plants(_pond_shoreline,water_level_at,POND_REFLECTION_SOURCES)
  expansion.add_riparian_plants(water_level_at)
@@ -365,7 +385,27 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  small_fauna.meadow_flowers = vegetation.meadow_flowers
  small_fauna.habitat_flowers = habitat_flowers
  small_fauna.habitat_sites = habitat_population.animal_sites
+ small_fauna.fen = expansion.fen
  add_child(small_fauna)
+ creek_jewelwings = CreekJewelwings.new()
+ creek_jewelwings.name = "CreekJewelwings"
+ creek_jewelwings.wildlife_habitats = wildlife_habitats
+ creek_jewelwings.perches = expansion.jewelwing_perches
+ add_child(creek_jewelwings)
+ cedar_waterthrush = CedarWaterthrush.new()
+ cedar_waterthrush.name = "CedarWaterthrush"
+ cedar_waterthrush.wildlife_habitats = wildlife_habitats
+ cedar_waterthrush.terrain_at = expansion.terrain_pose
+ cedar_waterthrush.fen = expansion.fen
+ cedar_waterthrush.ambience_bus = POND_AMBIENCE_BUS
+ add_child(cedar_waterthrush)
+ bog_salamanders = BogSalamanders.new()
+ bog_salamanders.name = "BogSalamanders"
+ bog_salamanders.terrain_at = expansion.terrain_pose
+ bog_salamanders.water_at = _wildlife_water_at
+ bog_salamanders.wildlife_habitats = wildlife_habitats
+ bog_salamanders.bark = expansion.deadwood_bark
+ add_child(bog_salamanders)
  edge_fauna = WoodlandEdgeFauna.new()
  edge_fauna.name = "WoodlandEdgeFauna"
  edge_fauna.wildlife_habitats = wildlife_habitats
@@ -404,7 +444,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  beach_plover.wildlife_habitats = wildlife_habitats
  beach_plover.terrain_at = expansion.terrain_pose
  add_child(beach_plover)
- for herd in [wildlife,lake_wildlife,visitors,land_fauna,small_fauna,edge_fauna,shore_gulls,coastal_cormorants,coastal_terns,backshore_harrier,beach_plover,frog_life]:
+ for herd in [wildlife,lake_wildlife,visitors,land_fauna,small_fauna,creek_jewelwings,cedar_waterthrush,bog_salamanders,edge_fauna,shore_gulls,coastal_cormorants,coastal_terns,backshore_harrier,beach_plover,frog_life]:
   field_guide.add_animals(herd.field_animals)
  var center := WoodlandExpansion.LAKE_CENTER
  for p: Vector2 in [Vector2(38,-14), WoodlandExpansion.OAK_POINT + Vector2(-4,3), center + Vector2(7,26)]:
@@ -496,7 +536,8 @@ func _terrain() -> MeshInstance3D:
    var dz: float = ground_height(point.x,point.y-.02)-ground_height(point.x,point.y+.02)
    surface.set_color(color)
    surface.set_uv(point*.3)
-   surface.set_uv2(Vector2(0.0,WoodlandLandforms.trail_cover(point)))
+   var trail_cover := maxf(WoodlandLandforms.trail_cover(point),WoodlandFen.trail_cover(point))
+   surface.set_uv2(Vector2(0.0,trail_cover))
    surface.set_normal(Vector3(dx,.04,dz).normalized())
    surface.add_vertex(Vector3(point.x,height,point.y))
  for row in steps:
@@ -942,9 +983,10 @@ func update_pond_ripples(players:Array[Dictionary],delta:float):
  if lake_material:
   lake_material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
   if not pond_ripples.is_empty():lake_material.set_shader_parameter("pond_ripples",shader_ripples)
- if wetland_material:
-  wetland_material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
-  if not pond_ripples.is_empty():wetland_material.set_shader_parameter("pond_ripples",shader_ripples)
+ for material: ShaderMaterial in [wetland_material,fen_material]:
+  if material:
+   material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
+   if not pond_ripples.is_empty():material.set_shader_parameter("pond_ripples",shader_ripples)
 
 func _swim_wake_step(frog,depth:float,previous_phase:float):
  if depth>=.18:return
@@ -1571,6 +1613,7 @@ func make_fly_visual()->Node3D:
 
 func _process(delta):
  elapsed+=delta
+ if forage:forage.advance(delta)
  draw_flies(elapsed)
  for fly in flies:
   if fly.respawn>0:fly.respawn-=delta

@@ -86,18 +86,22 @@ func _squirrel(pond: Node3D) -> void:
  var low := rig.head.position.y
  var toe_error := 0.
  var gnaws := false
- for i in 24:
-  pond.time = 4.43+i*.02
+ var filling := 0.
+ for i in 32:
+  pond.time = 4.27+i*.02
   pond._update_squirrel()
   gnaws = gnaws or rig.chewing
+  filling = maxf(filling,rig.skeleton.get_bone_pose_scale(rig.nut.bone).x)
   for foot in [1,3]:
    var paw := rig.feet[foot]
    var toe: Vector3 = squirrel.transform*(paw.transform*(Rodent.GRAY_TOES[foot]-rig.rest[paw]))
    var surface: Transform3D = pond.wildlife_habitats.terrain_at.call(Vector2(toe.x,toe.z))
    toe_error = maxf(toe_error,absf(toe.y-surface.origin.y))
  checks.check(toe_error<.001,"The squirrel keeps its hind toes on the sloping bank throughout its meal")
- checks.check(not acorn.visible and rig.skeleton.get_bone_pose_scale(rig.nut.bone).x>.99
+ checks.check(not acorn.visible and filling>.99
   and rig.head.position.y>low+.10 and gnaws,"The squirrel sits and gnaws one acorn")
+ pond.time = 4.53
+ pond._update_squirrel()
  checks.check(rig.nut.position.distance_to((rig.feet[0].position+rig.feet[2].position)*.5)<.012,
   "The lifted acorn stays between the two front paws")
  pond.time = .63
@@ -109,7 +113,7 @@ func _squirrel(pond: Node3D) -> void:
  checks.check(absf(rig.feet[0].rotation.x-foot.basis.get_euler().x)>.05
   and tail.origin.distance_to(rig.brush.position)>.004 and acorn.visible
   and rig.skeleton.get_bone_pose_scale(rig.nut.bone).x<.001,
-  "The squirrel bounds with moving feet and brush and leaves the shore acorn behind")
+  "The squirrel bounds with moving feet and brush while an acorn awaits its next visit")
 
 
 func _bank_loop(pond: Node3D) -> void:
@@ -120,7 +124,9 @@ func _bank_loop(pond: Node3D) -> void:
  checks.check(prop.mesh.surface_get_material(0)==coat.mesh.surface_get_material(0)
   and prop.get_aabb().size.length()>.05,"The shore acorn uses the fitted model and coat texture")
  var last_pos := prop.global_position
- var handoffs := 0
+ var pickups := 0
+ var diminishing := false
+ var eaten := false
  var peak_jump := 0.
  var grip_error := 0.
  var peak_turn := 0.
@@ -132,14 +138,19 @@ func _bank_loop(pond: Node3D) -> void:
   var previous := squirrel.rotation.y
   pond.time = frame/60.
   pond._update_squirrel()
-  var held := rig.skeleton.get_bone_pose_scale(rig.nut.bone).x>.99
-  if held==bank:
-   handoffs += 1
-  bank = not held
-  one_acorn = one_acorn and prop.get_parent().visible==bank
-  var point := prop.global_position if bank else rig.nut.global_position
-  peak_jump = maxf(peak_jump,last_pos.distance_to(point))
-  last_pos = point
+  var portion := rig.skeleton.get_bone_pose_scale(rig.nut.bone).x
+  var held := portion>.001
+  if held and bank:pickups += 1
+  bank = prop.get_parent().visible
+  one_acorn = one_acorn and not (bank and held)
+  diminishing = diminishing or (held and portion<.75 and rig.chewing)
+  eaten = eaten or (not bank and not held and frame>300 and frame<720)
+  if held or bank:
+   var point := prop.global_position if bank else rig.nut.global_position
+   if last_pos.is_finite():peak_jump = maxf(peak_jump,last_pos.distance_to(point))
+   last_pos = point
+  else:
+   last_pos = Vector3.INF
   if held:
    var hands := (rig.feet[0].position+rig.feet[2].position)*.5
    grip_error = maxf(grip_error,rig.nut.position.distance_to(hands))
@@ -147,8 +158,10 @@ func _bank_loop(pond: Node3D) -> void:
    var change := absf(angle_difference(previous,squirrel.rotation.y))
    turning += change
    peak_turn = maxf(peak_turn,change)
- checks.check(handoffs==2 and one_acorn and bank and peak_jump<.021 and grip_error<.011,
-  "Both paws lift and replace the same acorn without a jump or a midair release")
+ checks.check(pickups==1 and one_acorn and peak_jump<.021 and grip_error<.011,
+  "Both paws lift the only acorn without a jump or a midair release")
+ checks.check(diminishing and eaten and bank,
+  "Bites reduce the acorn, the bank remains empty after the meal and a new nut appears on the next lap")
  checks.check(turning>TAU and peak_turn<.25,"The squirrel rounds both reversals without snapping around")
 
 
@@ -208,6 +221,103 @@ func _chipmunks(land: Node3D) -> void:
   "The chipmunk turns back out of shelter without a one-frame reversal")
 
 
+func _grazer_skins(edge: Node3D) -> void:
+ const Grazer := preload("res://scripts/woodland_grazer.gd")
+ var residents: Array = edge.deer+edge.rabbits
+ for index in residents.size():
+  var actor: Dictionary = residents[index]
+  var scene := Grazer.DOE if index==0 else Grazer.BUCK if index==1 else Grazer.COTTONTAIL
+  var coat: MeshInstance3D = actor.coat
+  var skeleton: Skeleton3D = actor.skeleton
+  var material := coat.mesh.surface_get_material(0) as StandardMaterial3D
+  var count := 24 if index<2 else 29
+  checks.check(skeleton.get_parent().scene_file_path==scene.resource_path
+   and coat.skin.get_bind_count()==count and coat.get_node(coat.skeleton)==skeleton
+   and material.albedo_texture!=null and coat.mesh.get_surface_count()==(1 if index<2 else 2)
+   and actor.node.find_children("*","MeshInstance3D",true,false).size()==1,
+   "%s uses the fitted %s mesh, coat and %d joints"%[actor.node.name,scene.resource_path.get_file(),count])
+ checks.check(edge.rabbits[0].coat.mesh==edge.rabbits[1].coat.mesh
+  and edge.rabbits[0].skeleton!=edge.rabbits[1].skeleton,
+  "Cottontails share the coat mesh and pose independently")
+
+
+func _deer_footing(edge: Node3D) -> void:
+ edge.frog_positions = PackedVector3Array()
+ for actor in edge.deer:
+  actor.watch_until = -INF
+  actor.alert = 0.
+  actor.clock = .56
+  for leg in actor.legs:
+   leg.previous = Vector3.INF
+   leg.still = 0
+   leg.high = 0.
+   leg.low = INF
+ for frame in 126:
+  edge._walk_deer(1./30.)
+  for actor in edge.deer:
+   for leg in actor.legs:
+    var hoof: Vector3 = edge.to_local(leg.hoof.global_position)
+    var floor_pose: Transform3D = edge.terrain_at.call(Vector2(hoof.x,hoof.z))
+    var clearance := hoof.y-floor_pose.origin.y-.032
+    leg.low = minf(leg.low,clearance)
+    leg.high = maxf(leg.high,clearance)
+    if absf(clearance)<.002 and hoof.distance_to(leg.previous)<.001:leg.still += 1
+    leg.previous = hoof
+ for actor in edge.deer:
+  var planted: bool = actor.legs.all(func(leg):return leg.still>45 and leg.high>.08 and leg.low>-.002)
+  checks.check(planted,"%s plants each hoof between swings without sliding on the trail"%actor.node.name)
+
+
+func _grazing(edge: Node3D) -> void:
+ edge.frog_positions = PackedVector3Array()
+ for deer: bool in [true,false]:
+  var animals: Array = edge.deer if deer else edge.rabbits
+  var count := 5 if deer else 12
+  var period := 10.6 if deer else 2.54
+  var start := 5.45 if deer else 1.18
+  var grazed := 0
+  var gap := 0.
+  var regrown := true
+  var species := "Deer" if deer else "Cottontails"
+  for actor in animals:
+   actor.watch_until = -INF
+   actor.alert = 0.
+   for patch in actor.greens:patch.scale.y = 1.
+  for stop in count:
+   for actor in animals:
+    actor.clock = stop*period+start
+    actor.bites = 0
+    actor.sampled = 0
+   for frame in (154 if deer else 56):
+    if deer:edge._walk_deer(1./60.)
+    else:edge._hop_rabbits(1./60.)
+    for actor in animals:
+     if actor.bites==actor.sampled:continue
+     actor.sampled = actor.bites
+     var plant: Node3D = actor.greens[(stop+1)%count]
+     var nose: Vector3 = actor.head.to_global(actor.muzzle)
+     var tip := plant.to_global(Vector3.UP*(.183 if deer else .065))
+     gap = maxf(gap,nose.distance_to(tip))
+   for actor in animals:
+    var patch: Node3D = actor.greens[(stop+1)%count]
+    if actor.bites>=3 and patch.scale.y<.70:grazed += 1
+    edge._graze(actor,stop+2,0.,0.,3.)
+    regrown = regrown and is_equal_approx(patch.scale.y,1.)
+  checks.check(grazed==animals.size()*count and grazed>0 and regrown,
+   "%s take repeated bites and leave regrowing plants at all %d stops"%[species,grazed])
+  checks.check(gap<(.055 if deer else .035),
+   "%s reach the foliage on sloping ground (maximum gap %.3f m)"%[species,gap])
+  for actor in animals:
+   actor.clock = start+.45
+   actor.bites = 0
+   actor.alert = 1.
+   actor.watch_until = edge.seconds+1.
+  for frame in 32:
+   if deer:edge._walk_deer(1./60.)
+   else:edge._hop_rabbits(1./60.)
+  checks.check(animals.all(func(a):return a.bites==0),species+" stop eating while watching a visitor")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   quit(2)
@@ -229,5 +339,9 @@ func _run() -> void:
   _bank_loop(pond)
   checks.check_land_reactions(game,land)
   _chipmunks(land)
+ _grazer_skins(game.woodland.edge_fauna)
+ checks.check_western_ny_wildlife(game,game.woodland.edge_fauna)
+ _deer_footing(game.woodland.edge_fauna)
+ _grazing(game.woodland.edge_fauna)
  print("WOODLAND_RODENTS ",checks.checks.size()," checks, failures ",checks.failures)
  await game.shutdown(0 if checks.failures.is_empty() else 1)

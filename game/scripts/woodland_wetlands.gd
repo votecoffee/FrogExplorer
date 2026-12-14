@@ -140,7 +140,9 @@ func _ready() -> void:
  _wetland_trees(woods,root_sites)
  _wetland_trees(meadow,FLOODED_WILLOWS,true)
  _swamp_deadwood(woods)
- Bog.plant(self,terrain_at,batch_at,REFLECTION_SOURCES)
+ var open_bog := func(point: Vector2) -> bool:
+  return not habitat_contains(point,&"maple_swamp") and not habitat_contains(point,&"woodland_marsh")
+ Bog.plant(self,terrain_at,batch_at,REFLECTION_SOURCES,open_bog)
 
 func _water() -> void:
  var extent := AREA.size*.5

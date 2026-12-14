@@ -234,20 +234,42 @@ at the top of the guide.
 In menus, use the left stick/D-pad or arrows to select, **A / Enter** to activate and **B / Escape** to close.
 
 **LB / Tab / Q** opens the character picker. Each player chooses their own
-character. The picker includes six frogs and toads, a golden retriever,
-a Virginia opossum, a painted turtle, a black-capped chickadee, a mallard
-and a Canada goose. The picker shows the selected animal's actions. New
-animals join after passing the [playable-character checks](docs/PLAYABLE_WILDLIFE.md).
+character. There are six frogs and toads and ten other bundled characters.
+The [optional Woodland models](docs/ASSETS.md#install-optional-woodland-pond-wildlife-models)
+add up to 63 more choices and upgrade the mallard and Canada goose in place.
+The picker shows each animal's actions. See the
+[playable-character checks](docs/PLAYABLE_WILDLIFE.md) for details.
 
 | Animal | X / Space | A / V | Y / F | B / G |
 | --- | --- | --- | --- | --- |
 | Frogs and toads | Jump | Call | Catch a fly | Frog antics |
-| Golden retriever | Bound | Bark | Sniff | Alternate play bow and sit |
-| Virginia opossum | Bound | Hiss | Forage | Curl and play dead |
-| Painted turtle | Tuck into shell on land | Hiss and retract | Snap at food | Stretch out and bask |
-| Black-capped chickadee | Take off or land | Call | Peck | Cock head |
-| Mallard | Take off or land | Quack | Peck | Shake out feathers |
-| Canada goose | Take off or land | Honk | Graze | Stretch wings |
+| Golden retriever | Bound | Bark | Sniff out a dog biscuit | Alternate play bow and sit |
+| Virginia opossum | Bound | Hiss | Eat berries | Curl and play dead |
+| Painted turtle | Tuck into shell on land | Hiss and retract | Snap at duckweed | Stretch out and bask |
+| Black-capped chickadee | Take off or land | Call | Peck at seeds | Cock head |
+| Mallard | Take off or land | Quack | Nibble pondweed | Shake out feathers |
+| Canada goose | Take off or land | Honk | Graze on grass | Stretch wings |
+| Eastern gray squirrel | Bound | Kuk and quaa | Gnaw an acorn | Alternate tail flag and lookout |
+| Eastern chipmunk | Bound | Chirp | Stow a seed | Alternate lookout and tail twitch |
+| White-tailed deer (doe) | Leap | Snort and stamp | Browse leafy shoots | Raise the white tail and scan |
+| Eastern cottontail | Leap | Thump the ground twice | Nibble clover | Turn the ears and listen |
+| Other mammals | Bound | Call or contact sound | Forage | Species gesture |
+| Other birds and flying insects | Take off or land | Call, drum or wing sound | Feed | Species gesture |
+| Fish | Tail burst | Splash, plip or rasp | Feed | Fin or body gesture |
+| Other invertebrates | Hop or brace | Chirp, tap or rustle | Feed | Species gesture |
+
+In **Woodland Pond**, follow the distance and direction beside your animal's
+food count. Look along the paths for dog biscuits, on the bank for berries,
+acorns, seeds, cones, grubs, bark, nectar, leaf litter, scraps, grass, leafy shoots or clover, and
+in the pond for duckweed, pondweed or aquatic larvae. Face the food
+and press **F** or **Y** when the prompt appears. Stay within reach until
+the bite lands. Each portion feeds one player and returns after 22 seconds.
+Each animal keeps its own total when you switch characters during play.
+
+The white-tailed doe walks on four independently planted hooves. The cottontail
+uses short hops during ordinary movement. Use **X / Space** for a longer leap.
+Both paddle at the surface. Look for small clumps of clover and taller green
+shoots on the bank. A bite lands partway through the feeding motion.
 
 The golden retriever uses a bundled textured coat and articulated skeleton.
 After a sustained trot it pants and gradually lowers its tail. After swimming
@@ -278,7 +300,7 @@ It slowly looks around when you stop on land. Use the right stick or
 under the shell. **A / V** adds a short hiss. The turtle peeks out before
 planting its feet and standing up. Move to shorten the pause.
 While basking, it rests on its shell, stretches its hind legs and looks around.
-Press **Y / F** to reach and snap at food on land or in water.
+Press **Y / F** to snap at floating duckweed while swimming or wading.
 The Virginia opossum walks, jumps, climbs trunks and paddles at the surface.
 On a trunk it alternates its grips and curls its tail around the side.
 When you stop, it braces all four paws against the bark. Tap down for a short
@@ -311,7 +333,10 @@ At Woodland Pond, watch for green darners over the sedge, painted turtles
 swimming in the shallows or basking on the bank, black-capped chickadees
 above the water, and an eastern gray squirrel bounding along the shoreline.
 Chickadees rest on low branches, darners hang from reeds between flights,
-and the squirrel pauses to sniff an acorn, then sits up to nibble it.
+and the squirrel sniffs out a shore acorn, lifts it in both paws and eats
+it a bite at a time. Watch for cottontails nibbling clover and deer browsing
+leafy shoots. The plants get shorter as they eat and grow back after they
+move on. Give them some space or they will stop and watch you.
 The gray squirrel and eastern chipmunks use [bundled textured models](docs/ASSETS.md#rebuild-the-bundled-squirrel-and-chipmunk).
 Listen for a pair of chirps when a chipmunk drops to all fours and darts into cover.
 Approach slowly to watch the wildlife. A frog that gets too close sends turtles
@@ -333,8 +358,9 @@ rings at both ends.
 The woodland extends 420 × 420 m. Follow the signs northeast from the starting
 pond to the Great Oak and Woodland Lake. Climb the oak's thick trunk and step
 onto its lower branch. The lake is roughly 58 × 48 m and reaches about 7 m deep.
-Watch for white-tailed deer grazing along the trail and eastern cottontails
-hopping at the edge of the brush. Belted kingfishers perch above the starting
+Watch for a white-tailed doe and an antlered buck browsing along the trail.
+Eastern cottontails hop at the edge of the brush. The [deer and rabbits](docs/ASSETS.md#rebuild-the-bundled-deer-and-rabbit)
+use textured, jointed models. Belted kingfishers perch above the starting
 pond and the larger lake, then plunge into the water.
 Ducks and geese paddle on the surface, fish swim below it, and crawdads walk
 along the shallower bed. Mist drifts over the north shore, and large boulders
