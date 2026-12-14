@@ -1672,6 +1672,64 @@ func _bog_sundews(map: WoodlandWorld) -> void:
   close_to_approach = close_to_approach or point.distance_to(Vector2(18.10,-37.62))<2.0
  _check(rooted and close_to_approach,"Round-leaved sundews are rooted in damp moss inside the bog and discoverable near its signed approach")
 
+func _bog_shrubs(map: WoodlandWorld) -> void:
+ const Bog = WoodlandWorld.WoodlandWetlands.Bog
+ const Shrubs = Bog.Shrubs
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var habitat := expansion.get_node(^"WoodlandWetlands/SphagnumBog")
+ for species: StringName in [Shrubs.CRANBERRY,Shrubs.LEATHERLEAF]:
+  var cranberry := species==Shrubs.CRANBERRY
+  var common: String = map.FieldGuide.PLANT_NAMES[species]
+  var count := 0
+  var forms_ok := true
+  for variant in 3:
+   var label := species if variant==0 else StringName("%s_%d"%[species,variant+1])
+   var stand := habitat.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if not stand:
+    forms_ok = false
+    continue
+   count += stand.multimesh.instance_count
+   var mesh: Mesh = stand.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var size := mesh.get_aabb().size
+   var arrays := mesh.surface_get_arrays(0)
+   var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+   var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var has_flowers := false
+   var has_fruit := false
+   for index in colors.size():
+    var c := colors[index]
+    if cranberry:
+     has_flowers = has_flowers or (c.r>.83 and c.b>.60 and c.r>c.g*1.19)
+     has_fruit = has_fruit or uv[index].y<-1.5
+    else:
+     has_flowers = has_flowers or (c.r>.85 and c.g>.81 and c.b>.70)
+     has_fruit = has_fruit or is_equal_approx(uv[index].y,-1.25)
+   forms_ok = forms_ok and has_flowers==(variant==Shrubs.FLOWERING)
+   forms_ok = forms_ok and has_fruit==(variant==Shrubs.FRUITING)
+   forms_ok = forms_ok and int(material.get_shader_parameter("bog_evergreen"))==(1 if cranberry else 2)
+   forms_ok = forms_ok and (size.y<.095 and size.x>.22 if cranberry else size.y>.33 and size.y<.71)
+  _check(forms_ok and count>=(12 if cranberry else 6),
+   "%s has distinct leafy, flowering, and fruiting forms at the right height (%d plants)" % [common,count])
+  var records: Array = map.field_guide.fixed_by_species.get(common,[])
+  var rooted := records.size()==count and count>0
+  var near_trail := false
+  for record: Dictionary in records:
+   var foot: Vector3 = record.base
+   var point := Vector2(foot.x,foot.z)
+   var soil: Transform3D = expansion.terrain_pose(point)
+   rooted = rooted and map.wildlife_habitats.region_at(point)==&"sphagnum_bog"
+   rooted = rooted and not is_finite(map.water_level_at(point.x,point.y))
+   rooted = rooted and absf(foot.y-soil.origin.y)<.011
+   rooted = rooted and (soil.origin.y<.186 if cranberry else soil.origin.y>=.147 and Bog.basin_radius(point)>.905)
+   near_trail = near_trail or point.distance_to(Vector2(18.10,-37.62))<2.20
+  var choices: Array[String] = []
+  if not records.is_empty():
+   var first: Vector3 = records.front().base
+   choices = map.field_guide.nearby(first+Vector3.UP*(.034 if cranberry else .22),map.global_position,.10)
+  _check(rooted and near_trail and common in choices,
+   "%s is discoverable from rooted planting sites in its own part of the bog" % common)
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -1688,6 +1746,7 @@ func _run() -> void:
  _fen_checkerspots(game.woodland)
  _cedar_waterthrush(game.woodland)
  _bog_sundews(game.woodland)
+ _bog_shrubs(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

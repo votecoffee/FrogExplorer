@@ -2739,6 +2739,95 @@
         }
       ]
     },
+    "Leatherleaf": {
+      "scientific_name": "Chamaedaphne calyculata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "leatherleaf-flowers.jpg",
+          "credit": "Superior National Forest",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chamaedaphne_calyculata_1_%285097220701%29.jpg",
+          "detail": "flowers",
+          "text": "Small white urns hang in a one-sided row along a leafy twig."
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This evergreen shrub grows on acidic peat in bogs and along quiet pond margins. It forms patches from spreading underground stems. In Woodland, the shrubs line the higher rim of Sphagnum Bog. Leatherleaf also grows at Western New York’s Moss Lake Preserve."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The leaves are alternate, leathery and oblong. They get smaller toward the tip of a flowering twig. Look for fine rusty scales under the leaves and dangling white urn-shaped flowers along one side of the twig in spring."
+        },
+        {
+          "type": "photo",
+          "file": "leatherleaf-leaves.jpg",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chamaedaphne_calyculata_15-p.bot-chama.calycu-05.jpg",
+          "detail": "leaf surfaces",
+          "text": "A twig shows both the green upper side and the paler, finely speckled underside of its leaves."
+        },
+        {
+          "type": "photo",
+          "file": "leatherleaf-twig.jpg",
+          "credit": "Joshua Mayer (wackybadger)",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Leatherleaf_%28Chamaedaphne_calyculata%29.jpg",
+          "detail": "twig",
+          "text": "Evergreen leaves alternate along the woody shoot and narrow toward its tip."
+        },
+        {
+          "type": "photo",
+          "file": "leatherleaf-young-capsules.jpg",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chamaedaphne_calyculata_15-p.bot-chama.calycu-07.jpg",
+          "detail": "fruit",
+          "text": "Young seed capsules develop along the same one-sided row occupied by the flowers."
+        },
+        {
+          "type": "photo",
+          "file": "leatherleaf-open-capsule.jpg",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chamaedaphne_calyculata_15-p.bot-chama.calycu-20.jpg",
+          "detail": "open capsule",
+          "text": "A magnified dry capsule has opened to reveal the compartments that held its seeds."
+        },
+        {
+          "type": "photo",
+          "file": "leatherleaf-seed.jpg",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chamaedaphne_calyculata_15-p.bot-chama.calycu-25.jpg",
+          "detail": "seed",
+          "text": "A magnified seed shows its small, warm-brown surface and texture."
+        },
+        {
+          "type": "text",
+          "title": "Fruit and seeds",
+          "text": "After the flowers fade, round capsules develop, dry, and split to release small brown seeds. Old capsules can remain on the twigs after opening."
+        },
+        {
+          "type": "link",
+          "title": "Leatherleaf plant guide · USDA Natural Resources Conservation Service",
+          "url": "https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_chca2.pdf"
+        },
+        {
+          "type": "link",
+          "title": "Leatherleaf species account · USDA Forest Service",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/chacal"
+        },
+        {
+          "type": "link",
+          "title": "Moss Lake Preserve · The Nature Conservancy",
+          "url": "https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/central-moss-lake/"
+        }
+      ]
+    },
     "Little bluestem": {
       "scientific_name": "Schizachyrium scoparium",
       "content": [
@@ -4480,6 +4569,68 @@
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/symplocarpus-foetidus/"
+        }
+      ]
+    },
+    "Small cranberry": {
+      "scientific_name": "Vaccinium oxycoccos",
+      "content": [
+        {
+          "type": "photo",
+          "file": "small-cranberry-berries.jpg",
+          "credit": "Christian Fischer",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:VacciniumOxycoccos.jpg",
+          "detail": "fruit",
+          "text": "Red berries sit on thin stalks among creeping shoots and sphagnum moss."
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "An evergreen trailing shrub of acidic peatlands. Its threadlike stems run along open sphagnum mats and root as they go. In Woodland, follow the low moss hummocks around Sphagnum Bog. Moss Lake Preserve in Western New York has cranberry growing on its sphagnum mat."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The small alternate leaves are narrow and pointed, with dark green tops and pale undersides. Their edges roll under. A pink flower hangs from a slender stalk, with four petals swept back from a group of projecting stamens."
+        },
+        {
+          "type": "photo",
+          "file": "small-cranberry-flower.jpg",
+          "credit": "Matthias Kaiser (Kaiserm123)",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:20130615_mk_vaccinium_oxycoccos_03.jpg",
+          "detail": "flower",
+          "text": "The backward-curving petals leave the stamens and style exposed beneath the flower."
+        },
+        {
+          "type": "photo",
+          "file": "small-cranberry-leaf-underside.jpg",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Vaccinium_oxycoccos_15-p.bot-vacci.oxyco-07.jpg",
+          "detail": "leaf underside",
+          "text": "A view from below shows the small, pointed leaves, their rolled edges, and the size of the berry against the millimeter scale."
+        },
+        {
+          "type": "text",
+          "title": "Fruit and seeds",
+          "text": "The red berry ripens in late summer or fall and contains several small brown seeds. In the game, berries and flowers appear on different patches."
+        },
+        {
+          "type": "link",
+          "title": "Small cranberry species account · USDA Forest Service",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/vacoxy"
+        },
+        {
+          "type": "link",
+          "title": "Magnified cranberry seeds · Agriculture Canada, plate 6-3",
+          "url": "https://publications.gc.ca/collections/collection_2014/aac-aafc/agrhist/A15-1817-1988-eng.pdf#page=44"
+        },
+        {
+          "type": "link",
+          "title": "Moss Lake Preserve · The Nature Conservancy",
+          "url": "https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/central-moss-lake/"
         }
       ]
     },
