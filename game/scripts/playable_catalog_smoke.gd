@@ -41,6 +41,8 @@ func snapshot(avatar: Wildlife) -> Array:
   var coat := avatar.rig.model.material_override as ShaderMaterial
   for param in ["amount","call_lift","forage_bend","paddle_angles","player_head","player_tail","stridulation","aphid_kick"]:
    result.append(coat.get_shader_parameter(param))
+ if avatar.rig.has("neck"):
+  result.append_array([avatar.rig.neck.transform,avatar.rig.head.transform])
  for wing: Node3D in avatar.wings:result.append(wing.transform)
  return result
 
@@ -153,6 +155,86 @@ func check_meal(pilot: FrogPilot) -> void:
    return
  expect(false,str(kind)+" reachable food")
 
+func key(code: Key, down := true) -> void:
+ var event := InputEventKey.new()
+ event.physical_keycode = code
+ event.keycode = code
+ event.pressed = down
+ Input.parse_input_event(event)
+
+func exercise_rodent(pilot: FrogPilot) -> void:
+ var name := pilot.character_name()
+ var avatar := pilot.animal_avatar
+ var driver := avatar.rodent
+ pilot.reset_position()
+ await create_timer(.24).timeout
+ var start := pilot.position
+ key(KEY_W)
+ await create_timer(.54).timeout
+ key(KEY_W,false)
+ expect(pilot.position.distance_to(start)>.044 and driver.effort>.25,name+" ground movement from W")
+ # The starting bank faces open water. Jump inland for an unambiguous dry landing.
+ pilot.reset_position()
+ pilot.heading = 0.
+ pilot.visual_root.basis = Basis.IDENTITY
+ await create_timer(.34).timeout
+ key(KEY_SPACE)
+ key(KEY_SPACE,false)
+ var airborne := false
+ var landed := false
+ for frame in 76:
+  await physics_frame
+  if pilot.jump_phase==FrogPilot.JumpPhase.FLIGHT:airborne = true
+  if airborne and pilot.is_on_floor() and pilot.jump_phase==FrogPilot.JumpPhase.NONE:
+   landed = true
+   break
+ expect(airborne and landed,name+" launch and land")
+ pilot.reset_position()
+ await create_timer(.21).timeout
+ key(KEY_V)
+ key(KEY_V,false)
+ await create_timer(.09).timeout
+ expect(pilot.action_name=="Wildlife_Call" and pilot.sound.playing,name+" keyboard call")
+ await create_timer(.57).timeout
+ key(KEY_G)
+ key(KEY_G,false)
+ await create_timer(.27).timeout
+ expect(pilot.action_timer>0. and pilot.action_name==avatar.controls.gestures[0][0],name+" keyboard gesture")
+ await create_timer(.97).timeout
+ expect(pilot.action_timer<=0.,name+" gesture recovers")
+ var tree: Dictionary = pilot.woodland.trees[0]
+ var foot: Vector3 = tree.center+Vector3.RIGHT*(tree.radius+.38)
+ foot.y=pilot.woodland.ground_height(foot.x,foot.z)+.01
+ pilot.reset_position(foot)
+ pilot.grab_cooldown = 0.
+ pilot.heading = -PI*.5
+ pilot.visual_root.basis = Basis(Vector3.UP,pilot.heading)
+ pilot.velocity = Vector3.LEFT*pilot.metrics.walk_speed()
+ var input: ExplorerControls = game.controls
+ input.remote_move = Vector2.LEFT
+ input.remote_until = Time.get_ticks_msec()/1000.+30.
+ input.velocity_until = 0
+ for frame in 60:
+  await physics_frame
+  if pilot.mode=="CLIMB":break
+ var height := pilot.position.y
+ await create_timer(.40).timeout
+ expect(pilot.mode=="CLIMB" and pilot.position.y>height+.015 and driver.effort>.01,name+" attach and climb")
+ input.neutralize()
+ key(KEY_SPACE)
+ key(KEY_SPACE,false)
+ await create_timer(.10).timeout
+ expect(pilot.mode!="CLIMB",name+" release trunk")
+ var pond: float = pilot.woodland.water_level_at(0.,0.)
+ pilot.reset_position(Vector3(0,pond-.16,0))
+ await create_timer(.5).timeout
+ key(KEY_W)
+ await create_timer(.41).timeout
+ key(KEY_W,false)
+ expect(pilot.mode=="SWIM" and avatar.paddle_effort>.2 and avatar.camera_eye().y>pond,name+" surface paddling")
+ pilot.reset_position()
+ await create_timer(.24).timeout
+
 func run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   controls.free()
@@ -177,6 +259,8 @@ func run() -> void:
    continue
   pilot.reset_position()
   var start := failures.size()
+  if pilot.animal_avatar.rodent:await exercise_rodent(pilot)
+  pilot.animal_avatar.gesture_index=0
   exercise(pilot,entry)
   var label := pilot.character_name()
   expect(not visited.has(label),label+" unique type")
