@@ -251,6 +251,28 @@ Leave untried words blank. If you cannot tell what a response shows, ask the lea
 
 **Save progress** works even with checks alone. Open the latest file through **Guided visits**. Choose **Pattern checks** to return to the last recorded form. Use **Recorded checks** to find an earlier one. A helper can also print the current form. In the text keys, square brackets mark the target letters.
 
+### Teaching plan
+
+Open **Guided visits → Teaching plan** after marking a visit or pattern check. **My next lessons** lists up to three suggestions per page. Use **Next** and **Previous** for more. Switch to **All lessons** to explore the full sequence. Filter by level or select one pattern to print just that lesson. With no recommendations the caller opens the full sequence. From a pattern check, **Teach this pattern** goes straight to the matching lesson.
+
+**Pick the next activity.** The plan considers both checks and the latest guided visit for each word. The first applicable row determines where a pattern appears. Within a group the plan gives priority to patterns with more unresolved results in the same order, then uses P number. A helper can choose another lesson when a learner’s age, vocabulary or recent work calls for it.
+
+| Plan heading | What prompted it | What to do |
+| --- | --- | --- |
+| Teach the focus | A check showed an error in the target letters. | Model the spelling and try another word together. |
+| Check other letters | The target part was right in a misspelled word. | Keep the correct part and compare the letters elsewhere. |
+| Try with less help | A check required help. | Let the learner take over one step and wait before offering a clue. |
+| Find the difficult part | A guided visit had a miss or help without a clear explanation. | Look at the attempt or give the corresponding check before choosing what to teach. |
+| Apply in writing | A whole word was independently correct on a check or a later visit resolved a difficulty. | Cover the examples. Try a different word and invite a new sentence. |
+
+For example, if a learner wrote *sop* for *shop*, mark **Revisit focus** on P009. If the same learner wrote *mab* for *mat*, mark **Focus only** on P002. The plan offers initial sh first. For the second word, compare the final consonants. The learner already supplied short a.
+
+**Use the cards.** Keep the plan facing the helper. Choose **Show word cards** for the learner. Read the first word together. **Show focus** underlines the target letters. Choose **Next word** for guided practice, then **Finish** or **Cover words**. Turn the device back to the helper before selecting **Return to helper**. The third spelling appears only in the helper key. Say it, read its sentence and repeat the word with the screen covered. A beginning writer may stop after one shared word. For an older learner, use the sentence to discuss meaning, then ask for a different sentence.
+
+**Follow up.** Copy the examples into guided visits for repeated practice. Existing words keep their order and due dates. The two check buttons return to the matching A and B forms. Choose **Save progress** before closing. Opening that file later rebuilds the plan. A later independent visit on a different calendar day can resolve a check difficulty for that word. Same-day success cannot do so because the file has no time of day. The original check counts stay visible. Skips alone never trigger a lesson.
+
+All 666 lesson spellings differ from the 1,332 check spellings. They come from the practice bank and may have appeared in other activities. These suggestions do not establish mastery, a grade level or a placement. Printed plans include learner results. Keep them private.
+
 ### Print and run a round
 
 Build the offline caller’s sheet with the command below. Open the generated HTML in a browser. Keep the answers facing the caller. Say the word, read the full sentence and repeat the word. Ask the learner to spell it aloud or on paper. Expand the note after the attempt. Select a skill to reveal **Pattern**. Choose one pattern to draw four words.
@@ -266,6 +288,8 @@ The text export for single patterns uses **P001–P222**. Each card includes thr
 Check **Review** beside a word and open **Review words** below the list. A **Keep covered** note flags any sentence that includes another spelling on the pending review list, even beyond the first eight items. Read that sentence aloud with the sheet facing you. The note follows the selected sentence on screen. The printed review plan identifies A, B or both. Before removing words, choose **Review plan** and **Print review plan**. The caller gets every selected word and sentence with boxes to record dates through the last follow-up. **Back to words** preserves the current answers. The paper plan is independent of the player save. Mark **Spelled alone** for each unaided response and choose **Finish review** to remove those words. **Back without saving** cancels the review attempt. Reloading or choosing **New learner** clears the caller’s history and list.
 
 ## Development and review
+
+**Teaching plan handoff.** Match [teaching examples](spelling-lessons.json) and [check keys](spelling-checks.json) by skill ID and pattern title in P order. Each lesson points to one supporting course topic from the parent skill. The F code can refer to a broader strategy. The specific teaching prompt and three marked examples belong to the P pattern. Preserve the bracket spans for split vowels and apostrophes. The [planner](spelling-lessons.js) rebuilds recommendations from the existing records without a new save schema. The learner display receives only the first two spellings. Clear the display before returning to the helper. Opening a lesson, reading a card or printing a plan must leave all assessment records, scheduled visits and game scores unchanged. Use the copy action only to append new words.
 
 **Pattern check handoff.** The [keys](spelling-checks.json) follow the order of the printed P cards. Bind each entry by skill ID and pattern title. Strip brackets for word lookup and preserve all highlighted spans, including separated letters and apostrophes. Render A with the library sentence and B with the second review sentence. A helper judges the whole response in context. A substring hit alone cannot establish whether the word ends correctly or an apostrophe is in the right place. The [check panel](spelling-checks.js) keeps the latest mark and date per word. Export the original v1 format for visits alone and v2 when checks are present. Accept both in this caller and validate the entire file before replacing either record. Keep progress outside the player journal, mastery and placement calculations.
 
@@ -299,6 +323,7 @@ For **Try related words**, keep current review answers, their comparison partner
 ```powershell
 python -B -X utf8 scripts/echo_spelling_bee.py --html "$env:TEMP\Echo-Valley-Spelling-Bee.html"
 python -B -X utf8 scripts/echo_spelling_bee.py --checks "$env:TEMP\Echo-Valley-Pattern-Checks.txt"
+python -B -X utf8 scripts/echo_spelling_bee.py --lessons "$env:TEMP\Echo-Valley-Pattern-Lessons.txt"
 python -B -X utf8 scripts/echo_spelling_bee.py --html "$env:TEMP\Echo-Valley-Sentences.html" --start-sentences --visits "$env:TEMP\Echo-Valley-Visits.txt" --patterns "$env:TEMP\Echo-Valley-Patterns.txt" --cards "$env:TEMP\Echo-Valley-Comparisons.txt" --sentences "$env:TEMP\Echo-Valley-Sentence-Cards.txt"
 python -B -X utf8 -m unittest discover -s tests -p test_echo_spelling_bee.py
 ```

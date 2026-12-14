@@ -164,7 +164,7 @@ const visits=(()=>{
   el("visitMarked").textContent=editing?marks.size+" marked · Finish or clear before saving.":"";
   el("saveVisits").disabled=!hasProgress()||editing||busy;
   el("printVisits").disabled=!rows.length||editing||busy;
-  el("openChecks").disabled=editing||busy;
+  el("openLessons").disabled=el("openChecks").disabled=editing||busy;
   el("openChecks").textContent=checks.size?"Pattern checks · "+checks.size+" marked":"Pattern checks";
   el("loadVisits").disabled=editing||busy;
   el("visitList").disabled=editing||!review.size||busy;
@@ -350,9 +350,11 @@ const visits=(()=>{
   download("Echo-Valley-visits.json",model.encode(rows,checks),"application/json");
   message("Keep the latest progress file for your next visit.");
  }
+ const shared={results:()=>checks,back:renderVisits,hasProgress,display,today,append,save};
  const panel=createCheckPanel(library,{
-  listed:()=>new Set(rows.map(r=>r.word)),results:()=>checks,back:renderVisits,hasProgress,display,today,append,save
+  ...shared,listed:()=>new Set(rows.map(r=>r.word)),lesson:key=>lessons.open(key)
  });
+ const lessons=createLessonPanel(library,{...shared,rows:()=>rows,showCheck:panel.show});
  el("saveVisits").onclick=save;
  el("loadVisits").onclick=()=>el("visitFile").click();
  el("visitFile").onchange=async event=>{
@@ -365,7 +367,7 @@ const visits=(()=>{
    if(file.size>1024*1024)throw Error("Choose an Echo Valley progress file under 1 MB.");
    const incoming=model.readProgress(await file.text(),today(),library);
    if(hasProgress()&&!confirm("Replace the current guided visits and pattern checks with the saved progress?"))return;
-   rows=incoming.rows;checks=incoming.checks;panel.reset();
+   rows=incoming.rows;checks=incoming.checks;panel.reset();lessons.reset();
    begin();
    message("Opened progress for "+rows.length+" visit words and "+checks.size+" pattern check results.");
   }catch(error){
@@ -389,7 +391,7 @@ const visits=(()=>{
  };
  return {reset(){
   if(hasProgress()&&!confirm("Clear this learner’s guided visits and pattern checks too? Save progress first if you want to keep them."))return false;
-  checks.clear();panel.reset();
+  checks.clear();panel.reset();lessons.reset();
   rows=[];marks.clear();retry="";previous=null;summary=[];
   el("visitStarter").value="";message("");renderVisits();return true;
  }};

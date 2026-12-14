@@ -741,6 +741,9 @@ schedule for next time. The caller and game keep separate records.
 [Pattern checks](docs/echo-valley/spelling-bee.md#pattern-checks) offer two
 short sets per pattern. Helpers can distinguish a correct spelling of the
 target letters from a correct whole word, then choose what to practice next.
+Open the [Teaching plan](docs/echo-valley/spelling-bee.md#teaching-plan)
+to turn saved results into short lessons. Each includes two word cards
+to show the learner and a separate word to dictate with the cards covered.
 For a shorter round, select **Choose a pattern · four words**.
 Each of the 222 patterns offers at least three rounds of four distinct words.
 Use **Next four words** to continue on the same pattern.

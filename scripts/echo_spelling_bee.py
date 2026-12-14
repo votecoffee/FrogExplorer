@@ -17,6 +17,8 @@ TEMPLATE = DOC / "spelling-bee.html"
 VISITS = DOC / "spelling-visits.js"
 CHECKS = DOC / "spelling-checks.json"
 CHECK_PANEL = DOC / "spelling-checks.js"
+LESSONS = DOC / "spelling-lessons.json"
+LESSON_PANEL = DOC / "spelling-lessons.js"
 ROUND_SIZE = 8
 SKILL_ROUNDS = 3
 PATTERN_WORDS = 12  # Three rounds of four, or six draws of two per side.
@@ -514,6 +516,12 @@ def build_sentences(bank, destination):
     destination.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
 
 
+def focus_word(marked, key):
+    require(isinstance(marked, str) and "[" in marked
+            and re.fullmatch(r"(?:[a-z']|\[[a-z']+\])+", marked), "Invalid focus marks in " + key)
+    return marked.replace("[", "").replace("]", "")
+
+
 def check_cards(bank, records):
     """Bind each pair of helper checks to the matching P card in printed order."""
     groups = [(level, skill, group) for level in bank["levels"]
@@ -535,9 +543,7 @@ def check_cards(bank, records):
             require(isinstance(row[form], list) and len(row[form]) == 3, "Need three words in " + key)
             items = []
             for marked in row[form]:
-                require(isinstance(marked, str) and "[" in marked
-                        and re.fullmatch(r"(?:[a-z']|\[[a-z']+\])+", marked), "Invalid focus marks in " + key)
-                word = marked.replace("[", "").replace("]", "")
+                word = focus_word(marked, key)
                 require(word in group["words"] and word in primary and word not in seen,
                         "Repeated or misplaced check word in " + key)
                 seen.add(word)
@@ -569,12 +575,70 @@ def build_checks(bank, destination):
     destination.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
 
 
+def lesson_cards(bank, records, checks):
+    """Pair the helper's model, guided word and independent try with each A/B key."""
+    cards = check_cards(bank, checks)
+    require(isinstance(records, list) and len(records) == len(cards), "Need one lesson per pattern")
+    titles = {r["id"]: r["title"] for r in read_json(DOC / "course.json")["lessons"]}
+    used = {w for *_, forms in cards for items in forms for w, _, _ in items}
+    lessons = []
+    for (key, level, skill, group, _, forms), record in zip(cards, records):
+        require(isinstance(record, dict) and set(record) == {"skill", "pattern", "lesson", "teach", "examples"}
+                and record["skill"] == skill["id"] and record["pattern"] == group["title"],
+                "Wrong lesson for " + key)
+        link, move, examples = record["lesson"], record["teach"], record["examples"]
+        require(link in skill["lessons"] and link in titles and link != "F077", "Invalid course link in " + key)
+        require(isinstance(move, str) and move.strip() and not any(r in move.lower() for r in families.RESERVED),
+                "Missing or reserved teaching prompt in " + key)
+        require(isinstance(examples, list) and len(examples) == 3, "Need three lesson words in " + key)
+        primary = dict(skill["items"])
+        answers = {w for items in forms for w, _, _ in items}
+        partners = {x: y for a, b in skill.get("pairs", []) for x, y in ((a, b), (b, a))}
+        words = [focus_word(marked, key) for marked in examples]
+        for word in words:
+            require(word in group["words"] and word in primary and word not in used
+                    and partners.get(word) not in answers, "Repeated, paired or misplaced lesson word in " + key)
+            used.add(word)
+        last = words[-1]
+        require(not (answers | {last}) & visible_words(move)
+                and all(last not in w and w not in last and partners.get(w) != last for w in words[:2]),
+                "Compared word or answer in lesson prompt for " + key)
+        require(all(not visible_words(primary[w]) & (answers | set(words)) for w in words),
+                "Lesson or check answer in sentence for " + key)
+        lessons.append({**record, "key": key, "level": level["id"], "title": titles[link]})
+    return lessons
+
+
+def build_lessons(bank, destination):
+    validate(bank)
+    require(destination.suffix.lower() == ".txt", "Choose a text file for pattern lessons")
+    lessons = lesson_cards(bank, read_json(LESSONS), read_json(CHECKS))
+    primary = {w: clue for level in bank["levels"] for skill in level["skills"] for w, clue in skill["items"]}
+    lines = ["ECHO VALLEY   /   SPELLING BEE   /   PATTERN LESSONS", "",
+             "Keep the key facing the helper. Brackets mark the focus. Show only the word you are teaching.",
+             "Model the first spelling. Work together on the second. Cover both and dictate the third.",
+             "Use the complete sentence between repetitions of the target. Stop after one word if needed.",
+             "If the focus was right, compare the other letters first. Give less help on a later attempt.",
+             "Use the matching P check on another day. All examples are practice words."]
+    for row in lessons:
+        lines += ["", "=" * 78, row["key"] + "    " + row["pattern"],
+                  "Course connection    " + row["lesson"] + "    " + row["title"], row["teach"], ""]
+        for label, marked in zip(("Show", "Together", "Try alone"), row["examples"]):
+            word = focus_word(marked, row["key"])
+            lines.append(f" {label:10}  {marked:24}  " + primary[word].replace("{word}", word))
+        lines += ["", "Use one word in a new sentence. A helper can write it down.",
+                  "Next visit    " + "_" * 60]
+    destination.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+
+
 def build_html(bank, destination, *, start_sentences=False):
     validate(bank)
     html = TEMPLATE.read_text(encoding="utf-8")
     checks = read_json(CHECKS)
-    check_cards(bank, checks)
-    visits = CHECK_PANEL.read_text(encoding="utf-8") + "\n" + VISITS.read_text(encoding="utf-8")
+    lessons = lesson_cards(bank, read_json(LESSONS), checks)
+    visits = "\n".join(path.read_text(encoding="utf-8") for path in (CHECK_PANEL, LESSON_PANEL, VISITS))
+    require(html.count("/*LESSONS*/null") == 1, "Need a pattern lesson library")
+    html = html.replace("/*LESSONS*/null", json.dumps(lessons, ensure_ascii=False).replace("<", "\\u003c"))
     require(html.count("/*CHECKS*/null") == 1, "Need a pattern check library")
     html = html.replace("/*CHECKS*/null", json.dumps(checks, ensure_ascii=False).replace("<", "\\u003c"))
     require(html.count("/*GUIDED_VISITS*/") == 1 and "</script" not in visits.lower(),
@@ -601,15 +665,16 @@ if __name__ == "__main__":
     parser.add_argument("--start-sentences", action="store_true", help="Open the HTML in sentence practice")
     parser.add_argument("--patterns", type=Path, help="Build three printable rounds per pattern (.txt)")
     parser.add_argument("--checks", type=Path, help="Build paired spelling pattern checks (.txt)")
+    parser.add_argument("--lessons", type=Path, help="Build three teaching examples per pattern (.txt)")
     parser.add_argument("--visits", type=Path, help="Build eight-word skill and mixed visits (.txt)")
     parser.add_argument("--cards", type=Path, help="Build six printable rounds per comparison (.txt)")
     parser.add_argument("--sentences", type=Path, help="Build paired sentence practice cards (.txt)")
     args = parser.parse_args()
     if args.start_sentences and not args.html:
         parser.error("--start-sentences requires --html")
-    outputs = [p.resolve() for p in (args.cards, args.sentences, args.patterns, args.visits, args.checks) if p]
+    outputs = [p.resolve() for p in (args.cards, args.sentences, args.patterns, args.visits, args.checks, args.lessons) if p]
     if len(set(outputs)) != len(outputs):
-        parser.error("Choose different files for visits, patterns, checks, comparisons and sentences")
+        parser.error("Choose different files for each text export")
     bank = read_json(BANK)
     report = validate(bank)
     print({k: (len(v) if isinstance(v, dict) else v) for k, v in report.items()})
@@ -619,6 +684,8 @@ if __name__ == "__main__":
         build_patterns(bank, args.patterns)
     if args.checks:
         build_checks(bank, args.checks)
+    if args.lessons:
+        build_lessons(bank, args.lessons)
     if args.visits:
         build_visits(bank, args.visits)
     if args.cards:

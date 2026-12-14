@@ -78,6 +78,43 @@ button:disabled{opacity:.6;cursor:default}
 @media print{body{background:white;font-size:11pt;color:#000}main{padding:0}header,.controls,.actions,.note,details,.intro{display:none}h1{font-size:18pt}.row{padding:8px}.sheet{overflow:visible;border:none}li{grid-template-columns:28px 29% 1fr;gap:10px;padding:9px 2px}strong{font-size:12pt}mark{font-weight:bold}li:before{color:black}}
 .heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .modes{display:flex;gap:8px;flex-wrap:wrap}
+#lessonPanel .controls{display:grid;grid-template-columns:1fr 1fr 1.35fr}
+#lessonPanel .actions{gap:10px}
+#lessonHeader{padding:16px 22px;color:white;background:#164d3a;border-radius:16px}
+#lessonHeader p{color:white;margin-bottom:0}
+#lessonPanel h2,#lessonPanel h3{margin:0;font-size:1.23rem}
+#lessonPanel article{margin:16px 0;overflow-wrap:anywhere}
+#lessonPanel .row{flex-wrap:wrap}
+#lessonPanel .lessonReason{font-size:.91rem;font-weight:650;color:#674d0c}
+.lessonBody{padding:14px 22px}
+.lessonBody p:first-child{margin-top:0}
+.lessonEvidence{background:#eff6ec;padding:10px 14px;border-radius:8px;margin-bottom:14px}
+.lessonEvidence p{margin:.2em 0}
+.lessonExample{display:grid;grid-template-columns:105px 23% 1fr;gap:12px;align-items:baseline;padding:11px 0;border-top:1px solid #d5e4d8}
+.lessonExample b{font-size:.93rem;color:#16604e}
+.lessonExample mark{border-bottom:2px solid #855707;border-radius:0}
+.lessonExample small{font-size:.8rem;color:#744606;display:block}
+#lessonRange{font-weight:650}
+#displayFace{container-type:inline-size;text-align:center;margin:0 12px}
+#displayWord{min-height:clamp(170px,42vh,360px);display:flex;align-items:center;justify-content:center}
+#displayWord strong{display:inline-block;font-size:min(6rem,var(--word-size));white-space:nowrap;line-height:1.25}
+#displayWord mark{border-bottom:.07em solid #855707}
+#lessonDisplay .row{flex-wrap:wrap}
+#lessonDisplay .actions{justify-content:center;padding:0 8px}
+#displayReturn{margin:4px auto 24px;display:block}
+@media screen and (max-width:760px){
+ #lessonPanel .controls,.lessonExample{grid-template-columns:minmax(0,1fr);gap:6px}
+ #lessonHeader,.lessonBody{padding:13px}
+}
+@media print{
+ #lessonPanel .actions,#lessonPanel .controls,#lessonHeader,#lessonMessage{display:none}
+ #lessonPanel article+article{break-before:page}
+ #lessonPanel .row,.lessonBody{padding:10px 0}
+ .lessonExample{grid-template-columns:85px 25% 1fr}
+ #lessonPanel p{color:black}
+ #lessonDisplay .actions,#displayReturn{display:none}
+ .lessonBody:after{display:block;content:"Date ____________       Notes ____________________________________________";padding:18px 0}
+}
 #visits h2,#visits h3,#checkPanel h2,#checkPanel h3{margin:0}
 #checkPanel .sheet{margin:16px 0}
 #checkPanel .row{flex-wrap:wrap}
@@ -185,6 +222,7 @@ Echo Valley</div><span id="stats"></span></div></header>
 <div class="actions">
 <button id="leaveVisits">Back to caller</button>
 <button id="openChecks">Pattern checks</button>
+<button id="openLessons" class="primary">Teaching plan</button>
 <button id="loadVisits">Open progress</button><input type="file" id="visitFile" accept=".json,application/json" hidden>
 <button id="saveVisits">Save progress</button><button id="printVisits">Print visit</button>
 </div>
@@ -213,6 +251,38 @@ Echo Valley</div><span id="stats"></span></div></header>
 <div id="visitAgenda"></div>
 </div>
 </section>
+<section id="lessonPanel" hidden>
+<div class="actions">
+<button id="leaveLessons">Back to visits</button><button id="lessonSave">Save progress</button>
+<button id="lessonPrint">Print displayed lessons</button>
+</div>
+<div id="lessonHeader" tabindex="-1"><h2>Teaching plan</h2><p id="lessonStats"></p></div>
+<p id="lessonMessage" role="status"></p>
+<div class="controls">
+<label>Show<select id="lessonFilter">
+<option value="plan">My next lessons</option><option value="all">All lessons</option>
+<option value="miss">Teach the focus</option><option value="part">Check other letters</option>
+<option value="help">Try with less help</option><option value="inspect">Find the difficult part</option>
+<option value="apply">Apply in writing</option>
+</select></label>
+<label>Level<select id="lessonLevel"></select></label>
+<label>Pattern<select id="lessonPick"></select></label>
+</div>
+<p class="note">Keep the answers facing the helper. Try one word if needed. These words can appear in other activities. Use separate materials for placement.</p>
+<div class="actions"><button id="lessonPrev">Previous</button><span id="lessonRange" role="status"></span><button id="lessonNext">Next</button></div>
+<div id="lessonList"></div>
+</section>
+<section id="lessonDisplay" hidden>
+<div class="sheet">
+<div class="row"><h2 id="displayTitle" tabindex="-1"></h2><span id="displayPosition" class="tag"></span></div>
+<div id="displayFace"><div id="displayWord" aria-live="polite"></div></div>
+<div class="actions">
+<button id="displayFirst">Previous</button><button id="displayFocus">Show focus</button>
+<button id="displayNext" class="primary">Next word</button><button id="displayCover">Cover words</button>
+</div>
+<button id="displayReturn" hidden>Return to helper</button>
+</div>
+</section>
 <section id="checkPanel" hidden>
 <div class="actions"><button id="closeChecks">Back to visits</button><button id="saveChecks">Save progress</button><button id="printCheck">Print check</button></div>
 <div class="controls">
@@ -238,7 +308,7 @@ Echo Valley</div><span id="stats"></span></div></header>
 <div class="row"><h3>Latest results</h3><select id="checkJump" aria-label="Find a recorded check"></select></div>
 <div class="visitCard">
 <div id="checkHistory"></div><p id="checkNext"></p>
-<div class="actions"><button id="addCheckWords">Copy to visits</button></div>
+<div class="actions"><button id="teachPattern" class="primary">Teach this pattern</button><button id="addCheckWords">Copy to visits</button></div>
 <p class="note">Practice words can be familiar. These checks leave placement and review dates alone. Copying adds new words without changing earlier visits. Save progress before closing.</p>
 </div>
 </div>
@@ -310,6 +380,7 @@ const levels=/*BANK*/null;
 const alternatives=/*REVIEW*/null;
 const quickOnly=/*QUICK*/null;
 const checkLibrary=/*CHECKS*/null;
+const lessonLibrary=/*LESSONS*/null;
 const el=id=>document.getElementById(id);
 const level=el("level"),skill=el("skill"),words=el("words");
 const patternSelect=el("pattern");

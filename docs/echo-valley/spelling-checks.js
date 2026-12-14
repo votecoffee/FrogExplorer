@@ -37,6 +37,14 @@ function createCheckModel(library){
  return {cards,words,labels,report,advice};
 }
 
+function markedSpelling(marked){
+ const key=node("strong","");
+ for(const [i,part] of marked.split(/[\[\]]/).entries()){
+  if(part)key.append(i%2?node("mark",part):part);
+ }
+ return key;
+}
+
 function createCheckPanel(model,actions){
  const {cards,labels}=model;
  const level=el("checkLevel"),pattern=el("checkPattern"),form=el("checkForm");
@@ -50,6 +58,7 @@ function createCheckPanel(model,actions){
 
  function controls(){
   const editing=drafts.size>0;
+  el("teachPattern").disabled=editing;
   for(const item of [level,pattern,form,jump,el("closeChecks"),el("printCheck"),el("addCheckWords")]){
    item.disabled=editing;
   }
@@ -58,11 +67,8 @@ function createCheckPanel(model,actions){
   if(editing)message.textContent="Record or clear the marks to continue.";
  }
  function addWord({word,marked},saved,listed){
-  const row=node("div",""),copy=node("div",""),key=node("strong","");
+  const row=node("div",""),copy=node("div",""),key=markedSpelling(marked);
   row.className="visitCard visitItem";
-  for(const [i,part] of marked.split(/[\[\]]/).entries()){
-   if(part)key.append(i%2?node("mark",part):part);
-  }
   const sentence=form.value==="a"?prompts.get(word):alternatives[word];
   copy.append(key,node("p",sentence.replace("{word}",word)));
   if(listed.has(word)||recent.has(word)||review.has(word)){
@@ -154,6 +160,9 @@ function createCheckPanel(model,actions){
    index=cards.findIndex(c=>c.a.concat(c.b).some(item=>item.word===last));
    key=cards[index].a.some(item=>item.word===last)?"a":"b";
   }
+  show(index,key);
+ }
+ function show(index,key){
   el("visits").hidden=true;
   el("checkPanel").hidden=false;
   choose(index,key);
@@ -180,6 +189,7 @@ function createCheckPanel(model,actions){
   if(jump.value)choose(Number(jump.value.slice(0,-1)),jump.value.slice(-1));
  };
  el("openChecks").onclick=()=>open();
+ el("teachPattern").onclick=()=>actions.lesson(current().key);
  el("closeChecks").onclick=close;
  el("printCheck").onclick=()=>window.print();
  el("clearCheck").onclick=()=>{drafts.clear();render()};
@@ -195,5 +205,5 @@ function createCheckPanel(model,actions){
   el("checkTitle").focus();
  };
  el("saveChecks").onclick=()=>{actions.save();message.textContent="Open the latest file under Guided visits next time."};
- return {open,reset};
+ return {open,show,reset};
 }

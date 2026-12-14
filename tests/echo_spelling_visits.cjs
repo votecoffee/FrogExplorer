@@ -24,7 +24,7 @@ const sandbox = {
 // Only skip the unrelated initial draw and sentence-mode routing.
 new vm.Script(code);
 vm.runInNewContext(code.slice(0,code.lastIndexOf("\npopulate();"))+
-  "\nthis.api={model:createVisitModel(prompts,alternatives,patterns,partners),library:createCheckModel(checkLibrary),prompts,patterns,partners,clueWords,levels,review};",sandbox);
+  "\nthis.api={model:createVisitModel(prompts,alternatives,patterns,partners),library:createCheckModel(checkLibrary),teachingPlan,lessonLibrary,prompts,patterns,partners,clueWords,levels,review};",sandbox);
 const {model:m,library,prompts,patterns,partners,clueWords,levels,review} = sandbox.api;
 const day="2028-02-28";
 const record=(rows,results,date=day,retry="")=>m.record(rows,new Map(Object.entries(results)),date,retry);
@@ -141,6 +141,44 @@ for(const invalid of [{},{nope:one.checks.mat},{mat:{mark:"alone",date:day}},
   assert.throws(()=>m.readProgress(JSON.stringify({...one,checks:invalid}),day,library));
 }
 
+// Selecting a lesson never changes a check or the queue. A later independent
+// visit can change the recommendation without rewriting the original mark.
+const plan=(results=checks,rows=[])=>sandbox.api.teachingPlan(library,sandbox.api.lessonLibrary,results,rows);
+assert.equal(plan().plan.length,222);
+for(const item of plan().all){
+  assert.equal(item.reason,"miss");
+  assert.equal(item.lesson.pattern,item.pattern.title);
+  assert.equal(item.lesson.key,library.cards[item.index].key);
+  assert.equal(item.forms.a.focus,2);
+  for(const marked of item.lesson.examples){
+    const w=marked.replace(/[\[\]]/g,"");
+    assert.equal(patterns.get(w),item.pattern);
+    assert(!library.words.has(w));
+  }
+}
+const dated=pairs=>new Map(Object.entries(pairs).map(([word,mark])=>[word,{mark,date:day}]));
+assert.equal(plan(dated({mat:"skip"}),initial).plan.length,0);
+const mixed=dated({mat:"part",sheep:"miss",shop:"miss",bit:"help",net:"skip",bug:"whole",hot:"miss"});
+const queue=record(m.add([],["sunset","hot"]),{sunset:"miss",hot:"alone"},"2028-02-29");
+const original=m.encode(queue,mixed);
+const ordered=plan(mixed,queue).plan;
+assert.equal(ordered.map(r=>r.reason).join(),"miss,part,help,inspect,apply,apply");
+assert.equal(ordered[0].evidence.miss.join(),"sheep,shop");
+assert.equal(ordered[1].lesson.lesson,"F002");
+assert.equal(ordered[3].evidence.inspect.join(),"sunset");
+assert.equal(ordered[4].evidence.later.join(),"hot");
+assert.equal(ordered[4].forms.a.miss,1);
+assert.equal(m.encode(queue,mixed),original);
+const restored=m.readProgress(original,"2028-02-29",library);
+assert.equal(JSON.stringify(plan(restored.checks,restored.rows).plan),JSON.stringify(ordered));
+const sameDay=record(initial,{mat:"alone"});
+assert.equal(plan(dated({mat:"miss"}),sameDay).plan[0].reason,"miss");
+assert.equal(plan(dated({mat:"part"}),sameDay).plan[0].reason,"part");
+const older=record(initial,{mat:"miss"},"2028-02-27");
+assert.equal(plan(dated({mat:"whole"}),older).plan[0].reason,"apply");
+assert.equal(plan(new Map(),older).plan[0].reason,"inspect");
+assert.equal(plan(dated({mat:"miss",sheep:"miss",shop:"miss"})).plan[0].lesson.key,"P009");
+
 // A partial visit and undo must preserve unmarked items and the caller's list.
 const click=id=>el(id).onclick();
 click("openVisits");
@@ -153,6 +191,7 @@ choice.value="miss";
 choice.onchange();
 assert(el("saveVisits").disabled);
 assert(el("openChecks").disabled);
+assert(el("openLessons").disabled);
 click("recordVisit");
 assert.equal(el("visitPractice").hidden,false);
 const card=el("visitPractice").children.at(-1);

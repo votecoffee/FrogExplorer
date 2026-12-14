@@ -451,6 +451,45 @@ class SpellingBeeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             bee.check_cards(self.bank, records[:-1])
 
+    def test_pattern_lessons_are_distinct_from_both_checks(self):
+        keys = bee.read_json(bee.CHECKS)
+        cards = bee.check_cards(self.bank, keys)
+        lessons = bee.lesson_cards(self.bank, bee.read_json(bee.LESSONS), keys)
+        self.assertEqual(len(lessons), 222)
+        self.assertEqual({lesson["level"] for lesson in lessons}, set(self.report["levels"]))
+        self.assertEqual({lesson["skill"] for lesson in lessons}, set(self.report["skills"]))
+        self.assertEqual(len({lesson["teach"] for lesson in lessons}), len(cards))
+        taught = {bee.focus_word(m, r["key"]) for r in lessons for m in r["examples"]}
+        checked = {w for *_, forms in cards for form in forms for w, _, _ in form}
+        self.assertEqual(len(taught), 666)
+        self.assertFalse(taught & checked)
+        self.assertFalse(taught & bee.families.protected_words())
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "lessons.txt"
+            bee.build_lessons(self.bank, path)
+            text = path.read_text(encoding="utf-8")
+            for lesson, (key, level, skill, group, _, _) in zip(lessons, cards):
+                self.assertEqual((lesson["key"], lesson["level"], lesson["pattern"]),
+                                 (key, level["id"], group["title"]))
+                self.assertIn(lesson["lesson"], skill["lessons"])
+                self.assertIn(lesson["teach"], text)
+                for marked in lesson["examples"]:
+                    word = bee.focus_word(marked, key)
+                    self.assertIn(dict(skill["items"])[word].replace("{word}", word), text)
+
+    def test_pattern_lessons_reject_clue_leaks_and_mismatches(self):
+        keys = bee.read_json(bee.CHECKS)
+        records = bee.read_json(bee.LESSONS)
+        row = records[1]
+        a, b, c = row["examples"]
+        for change in (dict(examples=[a, b]), dict(examples=[a, a, c]), dict(examples=[a, b, "m[a]t"]),
+                       dict(examples=[a, b, "p[a]n"]), dict(examples=[a, b, "s[a]d["]),
+                       dict(lesson="F077"), dict(pattern="Other"), dict(teach="Write MAT on a strip."),
+                       dict(teach="Try " + bee.focus_word(c, "P002") + ".")):
+            invalid = [records[0], {**row, **change}, *records[2:]]
+            with self.assertRaises(ValueError):
+                bee.lesson_cards(self.bank, invalid, keys)
+
     @unittest.skipUnless(shutil.which("node"), "Node.js required for offline scheduling checks")
     def test_guided_visits(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -475,6 +514,9 @@ class SpellingBeeTests(unittest.TestCase):
             self.assertEqual(library | set(quick), set(contexts))
             self.assertIn(bee.VISITS.read_text(encoding="utf-8"), html)
             self.assertIn(bee.CHECK_PANEL.read_text(encoding="utf-8"), html)
+            self.assertIn(bee.LESSON_PANEL.read_text(encoding="utf-8"), html)
+            lessons = json.JSONDecoder().raw_decode(html.split("const lessonLibrary=", 1)[1])[0]
+            self.assertEqual(lessons, bee.lesson_cards(self.bank, bee.read_json(bee.LESSONS), bee.read_json(bee.CHECKS)))
             checks = json.JSONDecoder().raw_decode(html.split("const checkLibrary=", 1)[1])[0]
             self.assertEqual(checks, bee.read_json(bee.CHECKS))
             self.assertNotIn("/*GUIDED_VISITS*/", html)
