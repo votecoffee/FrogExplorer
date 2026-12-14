@@ -749,6 +749,11 @@ In the game, choose a level and open [Pattern lessons](docs/echo-valley/spelling
 Study two examples, then use the sentence and meaning clue to spell a third
 word. **Study pattern** on a results screen can take you to a matching lesson.
 Lesson attempts leave scores, scheduled reviews and paused rounds unchanged.
+For a paper check, choose **Pattern checks · helper** at any level.
+Keep the key facing you, dictate up to three words and mark each response.
+**My pattern plan** shows which spelling patterns to teach next. You can
+[add the game checks to the offline caller](docs/echo-valley/spelling-bee.md#take-game-checks-to-the-offline-caller)
+and keep that learner’s existing visits and review dates.
 For a shorter round, select **Choose a pattern · four words**.
 Each of the 222 patterns offers at least three rounds of four distinct words.
 Use **Next four words** to continue on the same pattern.

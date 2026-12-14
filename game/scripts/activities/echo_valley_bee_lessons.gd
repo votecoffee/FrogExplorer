@@ -143,21 +143,24 @@ func _line(text: String, pending: Dictionary, size := 21) -> String:
  return visible
 
 func _word(index: int, marked: bool) -> void:
+ show_spelling(panel, card.row.examples[index], marked)
+
+static func show_spelling(host: Control, spelling: String, marked := true) -> void:
  var label := RichTextLabel.new()
  label.fit_content = true
  label.scroll_active = false
  label.add_theme_font_size_override("normal_font_size", 38)
- var parts: PackedStringArray = card.row.examples[index].replace("]", "[").split("[")
+ var parts := spelling.replace("]", "[").split("[")
  for i in parts.size():
   var focus := marked and i % 2 == 1
   if focus:
-   label.push_color(panel.GOLD)
+   label.push_color(host.GOLD)
    label.push_underline()
   label.add_text(parts[i])
   if focus:
    label.pop()
    label.pop()
- panel.body.add_child(label)
+ host.body.add_child(label)
 
 func _sentence(index: int) -> String:
  var word: String = card.words[index]
@@ -233,6 +236,7 @@ func _answer(text: String, studied: bool) -> void:
  panel._record_course_print(" ".join([card.words[2], sentence, writing]))
  var again: Button = panel._button(panel.body, "Cover and retry", _write.bind(true))
  var done: Button = panel._button(panel.body, "Choose another lesson", browse)
+ panel._button(panel.body, "Helper checks · " + card.key, panel.spelling_bee.checks.after_lesson.bind(panel, card.key))
  panel._button(panel.body, "Return to Spelling Bee", panel.spelling_bee.show_menu)
  if matched:
   done.grab_focus()

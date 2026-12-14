@@ -1,5 +1,12 @@
 # Echo Valley phonics roadmap
 
+**Helper checks in the game.** Each of the 222 patterns now has two three-word [paper checks](spelling-bee.md#helper-checks-in-the-game) in Godot. A helper can record results, open the matching lesson and bring a copy to the offline caller. Keep the following field tests separate from automated coverage.
+
+1. Use P009, P036, P122 and P222 with two helpers. Include a response with correct focus letters in the wrong position, an omitted final e, a plural owner missing its apostrophe, an unfamiliar word, a shared spelling and an unclear attempt. Have the helpers judge the same responses independently. Record where their choices differ and revise the prompt or examples before expansion.
+2. Try a one-word visit with an early writer and a three-word visit with an older learner. Check whether the helper can keep the key hidden, cover an unanswered word, find an unfinished form after reopening the game and explain how the two counts differ. Alternate A and B across learners. Review vocabulary and previous exposure before interpreting any change.
+3. For each level, compare the first pattern in the game plan with the helper’s next teaching choice. Use fresh writing on a later visit. Record whether the learner applies the focus independently, whether another part needs work and why the helper would override the order.
+4. Use two disposable profiles and two different offline schedules. Verify the correct learner before adding checks. Exercise a duplicate copy, an older mark, a same-day disagreement and a deliberate removal. Confirm the helper understands which record is local, what the copy contains and why the other device has no automatic update.
+
 **In-game pattern lessons.** [All 222 lessons](spelling-bee.md#pattern-lessons-in-the-game) now share the helper’s examples, teaching moves and meaning clues. All 3,330 spellings have a route to a pattern. Use the following checks before wider rollout.
 
 1. Try P002 with shared writing, P036 with two separated vowel marks, P122 with a final apostrophe and P222 with academic vocabulary. Check readability, focus movement, keyboard and controller access at the smallest supported screen size. Include a paused round and a word that becomes due while a card is open.

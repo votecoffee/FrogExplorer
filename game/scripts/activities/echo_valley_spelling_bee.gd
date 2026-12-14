@@ -4,6 +4,7 @@ const DictationInput = preload("res://scripts/activities/echo_valley_dictation_i
 const Bank = preload("res://scripts/activities/echo_valley_bee_bank.gd")
 const Sentences = preload("res://scripts/activities/echo_valley_bee_sentences.gd")
 const Lessons = preload("res://scripts/activities/echo_valley_bee_lessons.gd")
+const Checks = preload("res://scripts/activities/echo_valley_bee_checks.gd")
 const Families = preload("res://scripts/activities/echo_valley_word_families.gd")
 const ROUND_SIZE := Bank.ROUND_SIZE
 const REVIEW := "my-review"
@@ -61,6 +62,7 @@ var active_contrast := {}
 var original_drill_word := ""
 var sentences := Sentences.new()
 var lessons := Lessons.new()
+var checks := Checks.new()
 var adaptive_round := false
 var paused_adaptive := {}
 
@@ -113,6 +115,7 @@ func show_menu() -> void:
   original_drill_word = ""
   sentences = Sentences.new()
   lessons = Lessons.new()
+  checks = Checks.new()
   adaptive_round = false
   paused_adaptive.clear()
   _restore_adaptive_round()
@@ -129,6 +132,8 @@ func show_menu() -> void:
  if not items.is_empty() and answers.size() < items.size():
   first = panel._button(panel.body, "Resume round · " + _title(set_id), _show_word)
  panel._button(panel.body, "Choose a level or skill", show_levels)
+ if not _bank().levels.is_empty():
+  panel._button(panel.body, "My pattern plan · helper", checks.show_plan.bind(panel))
  if not _bank().review.is_empty() and not (set_id == REVIEW and answers.size() < items.size()):
   _review_button()
  if not (set_id == FOLLOWUP and answers.size() < items.size()):
@@ -223,6 +228,7 @@ func _show_skills(id: String) -> void:
  var selected := _choice(id, "Mix all eight skills", _start.bind(id))
  if lessons.load_cards(panel):
   panel._button(panel.body, "Pattern lessons · study and spell", lessons.browse)
+  panel._button(panel.body, "Pattern checks · helper", checks.browse.bind(panel))
  var patterns: Button = panel._button(panel.body, "Choose a pattern · four words", _show_patterns)
  if set_id == PATTERN:
   selected = patterns

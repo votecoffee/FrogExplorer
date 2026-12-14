@@ -88,6 +88,25 @@ function createVisitModel(prompts,alternatives,patterns,partners){
   });
   return {rows,checks};
  }
+ // A game copy contains only the latest check for each word. It cannot
+ // communicate deletions, determine same-day order or identify a learner.
+ function mergeChecks(existing,incoming){
+  if(incoming.rows.length||!incoming.checks.size)throw Error("Choose a checks-only export from the game. Use Open progress for a saved visit file.");
+  const checks=new Map(existing),conflicts=[];
+  let added=0,updated=0,older=0;
+  for(const [word,item] of incoming.checks){
+   const prior=existing.get(word);
+   if(prior&&prior.date>item.date){older++;continue}
+   if(prior&&prior.date===item.date){
+    if(prior.mark!==item.mark)conflicts.push(word);
+    continue;
+   }
+   if(prior)updated++;else added++;
+   checks.delete(word);
+   checks.set(word,item);
+  }
+  return {checks,added,updated,older,conflicts};
+ }
  function focus(rows){
   // Use only observed difficulties. A skipped or unseen word does not nominate a pattern.
   const groups=new Map(),tracked=new Set(rows.map(r=>r.word)),blocked=new Set(tracked);
@@ -120,7 +139,7 @@ function createVisitModel(prompts,alternatives,patterns,partners){
   }
   return priorities.slice(0,3);
  }
- return {add,agenda,selection,record,encode,readProgress,focus,nextDate,labels};
+ return {add,agenda,selection,record,encode,readProgress,mergeChecks,focus,nextDate,labels};
 }
 
 // Everything stays in this tab until a helper explicitly saves a file.
@@ -166,7 +185,7 @@ const visits=(()=>{
   el("printVisits").disabled=!rows.length||editing||busy;
   el("openLessons").disabled=el("openChecks").disabled=editing||busy;
   el("openChecks").textContent=checks.size?"Pattern checks · "+checks.size+" marked":"Pattern checks";
-  el("loadVisits").disabled=editing||busy;
+  el("loadVisits").disabled=el("addGameChecks").disabled=editing||busy;
   el("visitList").disabled=editing||!review.size||busy;
   el("visitRound").disabled=editing||busy||reviewing;
   el("visitStarter").disabled=editing||busy;
@@ -357,15 +376,33 @@ const visits=(()=>{
  const lessons=createLessonPanel(library,{...shared,rows:()=>rows,showCheck:panel.show});
  el("saveVisits").onclick=save;
  el("loadVisits").onclick=()=>el("visitFile").click();
- el("visitFile").onchange=async event=>{
+ el("addGameChecks").onclick=()=>el("gameChecksFile").click();
+ el("visitFile").onchange=event=>readFile(event,false);
+ el("gameChecksFile").onchange=event=>readFile(event,true);
+ async function readFile(event,merge){
   const file=event.target.files[0];
-  if(!file)return;
+  if(!file||busy||marks.size)return;
   event.target.value="";
   busy=true;
   el("visits").inert=true;
   try{
    if(file.size>1024*1024)throw Error("Choose an Echo Valley progress file under 1 MB.");
    const incoming=model.readProgress(await file.text(),today(),library);
+   if(merge){
+    const change=model.mergeChecks(checks,incoming);
+    const {added,updated,older,conflicts}=change;
+    const kept=(older?" Kept "+older+" newer caller results.":"")+
+     (conflicts.length?" Kept caller marks for same-day differences · "+conflicts.join(", ")+".":"");
+    if(!added&&!updated){message("No new or later results."+kept);return}
+    const prompt="Check that this is the same learner. Add "+added+" results and replace "+updated+
+     " with later marks? All guided visits and review dates stay in place. Keep "+older+
+     " newer caller marks and "+conflicts.length+" same-day differences.";
+    if(!confirm(prompt)){message("Import canceled. No results changed.");return}
+    checks=change.checks;panel.reset();lessons.reset();
+    renderVisits();focusTitle();
+    message("Added "+added+" and updated "+updated+" check results."+kept+" Save progress to keep this plan.");
+    return;
+   }
    if(hasProgress()&&!confirm("Replace the current guided visits and pattern checks with the saved progress?"))return;
    rows=incoming.rows;checks=incoming.checks;panel.reset();lessons.reset();
    begin();
@@ -375,7 +412,7 @@ const visits=(()=>{
   }finally{
    busy=false;el("visits").inert=false;controls();
   }
- };
+ }
  el("openVisits").onclick=()=>{
   el("round").hidden=el("openSentences").hidden=el("openVisits").hidden=true;
   el("visits").hidden=false;

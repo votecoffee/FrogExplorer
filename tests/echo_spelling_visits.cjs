@@ -135,6 +135,27 @@ assert.equal(m.encode(result.rows,result.checks),bytes);
 assert.equal(m.readProgress(m.encode([],checks),day,library).rows.length,0);
 assert.equal(m.readProgress(m.encode(all),day,library).checks.size,0);
 const one=JSON.parse(m.encode([],new Map([["mat",{mark:"part",date:day}]])));
+const current=new Map([
+  ["mat",{mark:"whole",date:day}],["fan",{mark:"help",date:"2028-02-27"}],
+  ["jam",{mark:"skip",date:day}],["lap",{mark:"part",date:day}]
+]);
+const gameCopy={rows:[],checks:new Map([
+  ["mat",{mark:"part",date:day}],["fan",{mark:"miss",date:day}],
+  ["jam",{mark:"whole",date:"2028-02-27"}],["bag",{mark:"whole",date:day}]
+])};
+const untouched=m.encode(all,current);
+const change=m.mergeChecks(current,gameCopy);
+assert.deepEqual([change.added,change.updated,change.older,change.conflicts.join()],[1,1,1,"mat"]);
+assert.equal(m.encode(all,current),untouched);
+assert.equal(change.checks.get("fan").mark,"miss");
+assert.equal(change.checks.get("mat").mark,"whole");
+assert.equal(change.checks.get("jam").mark,"skip");
+assert.equal(change.checks.get("lap").mark,"part");
+assert.equal(change.checks.get("bag").mark,"whole");
+assert.equal(m.encode(all,m.mergeChecks(change.checks,gameCopy).checks),m.encode(all,change.checks));
+assert.throws(()=>m.mergeChecks(current,result));
+assert.throws(()=>m.mergeChecks(current,{rows:[],checks:new Map()}));
+assert.equal(m.mergeChecks(new Map(),{rows:[],checks}).checks.size,1332);
 for(const invalid of [{},{nope:one.checks.mat},{mat:{mark:"alone",date:day}},
                        {mat:{mark:"part",date:"2028-03-01"}},{mat:{mark:"miss",date:"2027-02-29"}},
                        {mat:{mark:"part",date:day,name:"learner"}},{mat:null},[]]){
@@ -190,6 +211,7 @@ const choice=items()[0].children[1];
 choice.value="miss";
 choice.onchange();
 assert(el("saveVisits").disabled);
+assert(el("addGameChecks").disabled);
 assert(el("openChecks").disabled);
 assert(el("openLessons").disabled);
 click("recordVisit");
@@ -213,6 +235,7 @@ assert(pager.children[1].textContent.endsWith(" of "+seen.size));
 pager.children[0].onclick();
 assert(pager.children[1].textContent.startsWith("1–4"));
 assert.equal(el("saveVisits").disabled,false);
+assert.equal(el("addGameChecks").disabled,false);
 const undo=()=>el("visitResult").children.at(-1).children.at(-1).children.at(-1).onclick();
 now="2028-02-29T12:00:00";
 click("leaveVisits");
