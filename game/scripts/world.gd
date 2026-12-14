@@ -64,6 +64,7 @@ const WoodlandFungi = preload("res://scripts/woodland_fungi.gd")
 const WaterLily = preload("res://scripts/woodland_water_lily.gd")
 const WoodlandLandFauna = preload("res://scripts/woodland_land_fauna.gd")
 const WoodlandSmallFauna = preload("res://scripts/woodland_small_fauna.gd")
+const CreekJewelwings = preload("res://scripts/woodland_ebony_jewelwings.gd")
 const CedarWaterthrush = preload("res://scripts/woodland_cedar_waterthrush.gd")
 const BogSalamanders = preload("res://scripts/woodland_four_toed_salamander.gd")
 const DownloadedModel = preload("res://scripts/woodland_downloaded_model.gd")
@@ -136,6 +137,7 @@ var land_fauna: WoodlandLandFauna
 var small_fauna: WoodlandSmallFauna
 var cedar_waterthrush: CedarWaterthrush
 var bog_salamanders: BogSalamanders
+var creek_jewelwings: CreekJewelwings
 var _woodland_surface: Callable
 var _wildlife_observers := PackedVector3Array()
 static var _daylight_sky: Sky
@@ -385,6 +387,11 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  small_fauna.habitat_sites = habitat_population.animal_sites
  small_fauna.fen = expansion.fen
  add_child(small_fauna)
+ creek_jewelwings = CreekJewelwings.new()
+ creek_jewelwings.name = "CreekJewelwings"
+ creek_jewelwings.wildlife_habitats = wildlife_habitats
+ creek_jewelwings.perches = expansion.jewelwing_perches
+ add_child(creek_jewelwings)
  cedar_waterthrush = CedarWaterthrush.new()
  cedar_waterthrush.name = "CedarWaterthrush"
  cedar_waterthrush.wildlife_habitats = wildlife_habitats
@@ -437,7 +444,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  beach_plover.wildlife_habitats = wildlife_habitats
  beach_plover.terrain_at = expansion.terrain_pose
  add_child(beach_plover)
- for herd in [wildlife,lake_wildlife,visitors,land_fauna,small_fauna,cedar_waterthrush,bog_salamanders,edge_fauna,shore_gulls,coastal_cormorants,coastal_terns,backshore_harrier,beach_plover,frog_life]:
+ for herd in [wildlife,lake_wildlife,visitors,land_fauna,small_fauna,creek_jewelwings,cedar_waterthrush,bog_salamanders,edge_fauna,shore_gulls,coastal_cormorants,coastal_terns,backshore_harrier,beach_plover,frog_life]:
   field_guide.add_animals(herd.field_animals)
  var center := WoodlandExpansion.LAKE_CENTER
  for p: Vector2 in [Vector2(38,-14), WoodlandExpansion.OAK_POINT + Vector2(-4,3), center + Vector2(7,26)]:

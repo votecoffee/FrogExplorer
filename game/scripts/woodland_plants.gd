@@ -293,6 +293,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
  var nectar := PackedVector3Array()
  var grips := PackedVector3Array()
  var host_leaf := PackedVector3Array()
+ var leaf_perches: Array[Transform3D] = []
  var rng := RandomNumberGenerator.new()
  var variant := slot.y
  rng.seed = 202067+slot.x*137+variant*419
@@ -333,7 +334,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   BULRUSH: _bulrush(surface,rng,variant)
   WATER_PLANTAIN: _water_plantain(surface,rng,variant)
   SCOURING_RUSH: _scouring_rush(surface,rng,variant)
-  WATER_WILLOW: _water_willow(surface,rng,variant)
+  WATER_WILLOW: leaf_perches = _water_willow(surface,rng,variant)
   LITTLE_BLUESTEM: _little_bluestem(surface,rng,variant)
   COMMON_MILKWEED: nectar = _common_milkweed(surface,rng,variant)
   BUTTERFLY_WEED: nectar = _butterfly_weed(surface,rng,variant)
@@ -353,6 +354,8 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   mesh.set_meta("darner_grips",grips)
  if not host_leaf.is_empty():
   mesh.set_meta("host_leaf",host_leaf)
+ if not leaf_perches.is_empty():
+  mesh.set_meta("leaf_perches",leaf_perches)
  return mesh
 
 static func _radial(angle: float) -> Vector3:
@@ -2288,7 +2291,8 @@ static func _scouring_rush(surface: SurfaceTool, rng: RandomNumberGenerator, var
    Forms.cluster(surface,points[-1]+Vector3.UP*.009,Vector3(radius*1.31,.012,radius*1.30),
     .80+stem,Color("#777347"),7,4)
 
-static func _water_willow(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+static func _water_willow(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> Array[Transform3D]:
+ var perches: Array[Transform3D] = []
  for stem in (1 if variant==0 else 2):
   var heading := _radial(stem*2.55+rng.randf_range(-.6,.6))
   var foot := heading*(.018+.045*stem)-Vector3.UP*.024
@@ -2311,6 +2315,11 @@ static func _water_willow(surface: SurfaceTool, rng: RandomNumberGenerator, vari
     var tone := green.lightened(rng.randf_range(-.085,.060))
     _ribbon(surface,[join,join.lerp(rib,.5),rib,rib.lerp(tip,.53),tip],length*.104,
      facing.cross(Vector3.UP),tone)
+    if node>=4:
+     # On an upper leaf, face the stem so the abdomen extends toward the open tip.
+     var forward := (join-tip).normalized()
+     var across := forward.cross(Vector3.UP).normalized()
+     perches.append(Transform3D(Basis(across,across.cross(forward),-forward),rib))
   if variant==0:
    continue
   for stalk in 1+variant:
@@ -2324,6 +2333,7 @@ static func _water_willow(surface: SurfaceTool, rng: RandomNumberGenerator, vari
     Forms.cluster(surface,bud_tip,Vector3(.0029,.0051,.0029),float(bud),Color("#637d4a"),5,3)
     if bud<2:
      _water_willow_bloom(surface,bud_tip,facing,rng.randf_range(.008,.011))
+ return perches
 
 static func _water_willow_bloom(surface: SurfaceTool, flower: Vector3, facing: Vector3, size: float) -> void:
  var side := facing.cross(Vector3.UP)

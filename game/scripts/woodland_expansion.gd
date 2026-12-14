@@ -100,6 +100,7 @@ var ridge_litter_sites: Array[Dictionary] = []
 var lake_wildlife: LakeWildlife
 var wildlife_habitats: RefCounted
 var darner_grips := {}
+var jewelwing_perches: Array[Transform3D] = []
 var wetlands: Wetlands
 var fen: Fen
 
@@ -1968,11 +1969,64 @@ func add_riparian_plants(water_at: Callable) -> void:
  band.name = "RiparianPlants"
  add_child(band)
  var layout := riparian_placements(water_at)
- for species: StringName in Plants.RIPARIAN_SPECIES:
-  var leaves := Plants.material()
-  leaves.set_shader_parameter("wind_strength",.085 if species==Plants.WATER_WILLOW else .058)
-  for plant in Plants.planting_batches(species,layout[species],leaves):
-   _batch(band,plant.label,plant.mesh,plant.poses,species)
+ var rush := Plants.material()
+ rush.set_shader_parameter("wind_strength",.058)
+ for plant in Plants.planting_batches(Plants.SCOURING_RUSH,layout[Plants.SCOURING_RUSH],rush):
+  _batch(band,plant.label,plant.mesh,plant.poses,Plants.SCOURING_RUSH)
+
+ var leaves := Plants.material()
+ leaves.set_shader_parameter("wind_strength",.085)
+ var planting := Plants.planting_batches(Plants.WATER_WILLOW,layout[Plants.WATER_WILLOW],leaves)
+ var occupied := {}
+ for target: Vector2 in [Vector2(26.8,1.0),Vector2(31.2,-1.0)]:
+  var perch := _creek_leaf_perch(planting,target,water_at,occupied)
+  if perch.is_empty():
+   continue
+  var batch_id: int = perch.batch
+  var pose_id: int = perch.index
+  occupied[Vector2i(batch_id,pose_id)] = true
+  jewelwing_perches.append(perch.contact)
+ var sheltered_leaves := Plants.material()
+ sheltered_leaves.set_shader_parameter("wind_strength",0.0)
+ for batch_id in planting.size():
+  var batch: Dictionary = planting[batch_id]
+  var exposed: Array[Transform3D] = []
+  var sheltered: Array[Transform3D] = []
+  for pose_id in batch.poses.size():
+   var poses := sheltered if occupied.has(Vector2i(batch_id,pose_id)) else exposed
+   poses.append(batch.poses[pose_id])
+  _batch(band,batch.label,batch.mesh,exposed,Plants.WATER_WILLOW)
+  if not sheltered.is_empty():
+   # Keep these wind-sheltered leaves still so the insect's feet stay planted.
+   var mesh: ArrayMesh = batch.mesh.duplicate()
+   mesh.surface_set_material(0,sheltered_leaves)
+   _batch(band,StringName(str(batch.label)+"_Sheltered"),mesh,sheltered,Plants.WATER_WILLOW)
+
+func _creek_leaf_perch(planting: Array[Dictionary], target: Vector2, water_at: Callable,
+ occupied: Dictionary) -> Dictionary:
+ var destination := _creek_bank_point(target.x,target.y*.83)
+ var closest := 1.65*1.65
+ var best := {}
+ for batch_id in planting.size():
+  var batch: Dictionary = planting[batch_id]
+  var leaves: Array[Transform3D] = batch.mesh.get_meta("leaf_perches",[])
+  for pose_id in batch.poses.size():
+   var pose: Transform3D = batch.poses[pose_id]
+   if absf(pose.origin.x-target.x)>1.8 or occupied.has(Vector2i(batch_id,pose_id)):
+    continue
+   for leaf in leaves:
+    var contact := (pose*leaf).orthonormalized()
+    var point := Vector2(contact.origin.x,contact.origin.z)
+    var distance := destination.distance_squared_to(point)
+    if distance>=closest or (point.y-Creek.center(point.x))*target.y<0.0:
+     continue
+    var world := to_global(contact.origin)
+    var height: float = world.y-water_at.call(world.x,world.z)
+    if height<.065 or height>.42:
+     continue
+    closest = distance
+    best = {"batch":batch_id,"index":pose_id,"contact":contact}
+ return best
 
 func riparian_placements(water_at: Callable) -> Dictionary:
  var planting := RandomNumberGenerator.new()

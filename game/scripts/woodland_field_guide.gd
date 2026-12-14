@@ -66,7 +66,7 @@ const ANIMAL_NAMES := {
  "CommonEasternBumbleBee":"Common eastern bumble bee", "BeachTigerBeetle":"Hairy-necked tiger beetle",
  "TricoloredBumbleBee":"Tricolored bumble bee",
  "MonarchButterfly":"Monarch butterfly", "WhiteTailedDeer":"White-tailed deer",
- "BaltimoreCheckerspot":"Baltimore checkerspot", "BaltimoreCheckerspotLarva":"Baltimore checkerspot",
+ "EbonyJewelwing":"Ebony jewelwing", "BaltimoreCheckerspot":"Baltimore checkerspot", "BaltimoreCheckerspotLarva":"Baltimore checkerspot",
  "EasternCottontail":"Eastern cottontail", "BeltedKingfisher":"Belted kingfisher",
  "GreenFrog":"Green frog", "GreenFrogSpawn":"Green frog", "GoldenRetriever":"Golden retriever", "Fly":"Fly",
  "WoodFrog":"Wood frog", "WoodFrogSpawn":"Wood frog"

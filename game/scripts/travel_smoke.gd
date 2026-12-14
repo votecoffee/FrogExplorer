@@ -2736,6 +2736,9 @@ func check_riparian_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
     instances += batch.multimesh.instance_count
    else:
     planted_and_indexed = false
+   var sheltered := bands.get_node_or_null(NodePath(str(label)+"_Sheltered")) as MultiMeshInstance3D
+   if sheltered:
+    instances += sheltered.multimesh.instance_count
   var names := 0
   var common_name: String = pond.FieldGuide.PLANT_NAMES[species]
   for cell: Array in pond.field_guide.cells.values():

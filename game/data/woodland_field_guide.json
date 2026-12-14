@@ -2192,6 +2192,72 @@
         }
       ]
     },
+    "Ebony jewelwing": {
+      "scientific_name": "Calopteryx maculata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "ebony-jewelwing-male.jpg",
+          "credit": "Ryan Hodnett",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ebony_Jewelwing_%28Calopteryx_maculata%29%2C_Male_-_Saratoga_Springs%2C_New_York_04.jpg",
+          "text": "A male in Saratoga Springs, New York. The broad black wings fold above the metallic green abdomen.",
+          "detail": "male"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This native damselfly lives around small wooded streams and rivers in eastern North America. Adults perch on low streamside vegetation or on stems that rise through the water. In Woodland Creek, watch the water-willow leaves above shaded runs for short flights and a return to a leaf."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Adults are about 39–57 mm long. Males have a metallic green or blue-green body and broad, black wings. Females are often bronze-green with translucent brown wings and a pale spot near the leading edge of each wing tip."
+        },
+        {
+          "type": "photo",
+          "file": "ebony-jewelwing-female.jpg",
+          "credit": "Greg Schechter",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ebony_Jewelwing%2C_female%2C_Calopteryx_maculata_%283715720868%29.jpg",
+          "text": "A female with smoky brown wings. The pale spots near the wing tips can be seen even when the wings are folded.",
+          "detail": "female wing spots"
+        },
+        {
+          "type": "photo",
+          "file": "ebony-jewelwing-streamside.jpg",
+          "credit": "Ryan Hodnett",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ebony_Jewelwing_%28Calopteryx_maculata%29_on_Water-Cress_%28Nasturtium_sp.%29_-_Kitchener%2C_Ontario_2019-07-28.jpg",
+          "text": "A male resting on watercress beside a stream in Ontario.",
+          "detail": "streamside perch"
+        },
+        {
+          "type": "text",
+          "title": "Life cycle",
+          "text": "Adults catch small insects in flight. Females insert eggs into plant tissue. The young are aquatic predators and can be found among underwater plants or other cover in the stream."
+        },
+        {
+          "type": "photo",
+          "file": "ebony-jewelwing-mating.jpg",
+          "credit": "Badjoby",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ebony_Jewelwings_mating.jpg",
+          "text": "A mating pair. The male's abdomen clasps behind the female's head while she curves her abdomen forward.",
+          "detail": "mating pair"
+        },
+        {
+          "type": "link",
+          "title": "University of Florida Extension identification guide",
+          "url": "https://ask.ifas.ufl.edu/publication/IN1193"
+        },
+        {
+          "type": "link",
+          "title": "University of Nebraska State Museum species account",
+          "url": "https://www.unsm-ento.unl.edu/Odonata/cama.html"
+        }
+      ]
+    },
     "Field cricket": {
       "scientific_name": "Gryllus",
       "content": [

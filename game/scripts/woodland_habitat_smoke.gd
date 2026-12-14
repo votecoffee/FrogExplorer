@@ -1787,6 +1787,58 @@ func _four_toed_salamanders(map: WoodlandWorld) -> void:
  residents.seconds = age
  residents._process(0.0)
 
+func _ebony_jewelwings(map: WoodlandWorld) -> void:
+ var residents := map.creek_jewelwings
+ var expansion := map.get_node(^"WoodlandExpansion") as WoodlandWorld.WoodlandExpansion
+ var sheltered := 0
+ for batch: MultiMeshInstance3D in expansion.get_node(^"RiparianPlants").get_children():
+  if str(batch.name).ends_with("_Sheltered"):
+   sheltered += batch.multimesh.instance_count
+ # Rebuild the placement data since the headless renderer cannot read back MultiMesh transforms.
+ var placements := expansion.riparian_placements(map.water_level_at)
+ var contacts: Array[Vector3] = []
+ for batch in Plants.planting_batches(Plants.WATER_WILLOW,placements[Plants.WATER_WILLOW],Plants.material()):
+  for pose: Transform3D in batch.poses:
+   for leaf: Transform3D in batch.mesh.get_meta("leaf_perches",[]):
+    contacts.append((pose*leaf).origin)
+ var sexes: Array[StringName] = []
+ var landed := residents.adults.size()==2 and sheltered==2
+ for adult: Dictionary in residents.adults:
+  residents._pose_adult(adult,0.0)
+  var insect: Node3D = adult.node
+  var point := insect.position
+  sexes.append(insect.get_meta("sex"))
+  landed = landed and contacts.any(func(contact: Vector3) -> bool: return contact.is_equal_approx(point))
+  landed = landed and "Ebony jewelwing" in map.field_guide.nearby(insect.global_position,map.global_position,.045)
+  var wings: Array[Node3D] = adult.wings
+  landed = landed and wings.size()==4 and absf(wings[0].rotation.z)>1.25 and absf(wings[2].rotation.z)>1.25
+ _check(landed and &"male" in sexes and &"female" in sexes,
+  "Male and female ebony jewelwings fold four wings over the back on actual water-willow leaves and appear in the guide")
+
+ var route_ok := residents.adults.size()==2
+ var previous_time := residents.elapsed
+ for adult: Dictionary in residents.adults:
+  var insect: Node3D = adult.node
+  var leaf: Transform3D = adult.perch
+  var excursion := 0.0
+  var lift := 0.0
+  for index in 81:
+   residents.elapsed = residents.PERIOD*float(index)/80.0-float(adult.phase)
+   residents._process(0.0)
+   var point := insect.global_position
+   var surface := map.water_level_at(point.x,point.z)
+   route_ok = route_ok and is_finite(surface) and point.y>surface+.017
+   route_ok = route_ok and insect.get_meta("habitat_id")==residents.HABITAT
+   route_ok = route_ok and map.wildlife_habitats.region_at(Vector2(insect.position.x,insect.position.z))==residents.HABITAT
+   excursion = maxf(excursion,insect.position.distance_to(leaf.origin))
+   lift = maxf(lift,point.y-surface)
+  route_ok = route_ok and excursion>.8 and lift>.34 and lift<1.1
+  route_ok = route_ok and insect.position.distance_to(leaf.origin)<.004
+ _check(route_ok,"Both jewelwings make short flights over the creek and return to the same leaf above the water")
+ residents.elapsed = previous_time
+ residents._process(0.0)
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -1805,6 +1857,7 @@ func _run() -> void:
  _bog_sundews(game.woodland)
  _bog_shrubs(game.woodland)
  _four_toed_salamanders(game.woodland)
+ _ebony_jewelwings(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)
