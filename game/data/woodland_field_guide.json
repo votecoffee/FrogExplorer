@@ -7950,6 +7950,11 @@
           "type": "link",
           "title": "Cornell Lab of Ornithology",
           "url": "https://www.allaboutbirds.org/guide/pileated_Woodpecker/id"
+        },
+        {
+          "type": "text",
+          "title": "Drumming",
+          "text": "Listen for a deep, rolling drum lasting a few seconds. The beats quicken slightly at either end."
         }
       ]
     },
@@ -8210,7 +8215,7 @@
         {
           "type": "text",
           "title": "Behavior",
-          "text": "Watch for short pecking bouts on trunks and exposed branches. Red-headed woodpeckers also catch flying insects."
+          "text": "Watch for short pecking bouts on trunks and exposed branches. The drum can come in repeated, quick bursts. Red-headed woodpeckers also catch flying insects."
         },
         {
           "type": "link",

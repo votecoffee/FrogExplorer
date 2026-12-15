@@ -1,7 +1,8 @@
 extends SceneTree
 
 const NPC := preload("res://animals/woodland_npc.tscn")
-const CHECK_MODELS := ["garden-snail","honey-bee","red-headed-woodpecker","river-otter","fox-squirrel"]
+const Motion := preload("res://scripts/woodland_woodpecker_motion.gd")
+const CHECK_MODELS := ["garden-snail","honey-bee","red-headed-woodpecker","pileated-woodpecker","river-otter","fox-squirrel"]
 const WATERFOWL := ["mallard-duck","canada-goose","wood-duck"]
 var game: Node3D
 var checks := 0
@@ -35,29 +36,39 @@ func _advance(actor: Node3D, count: int) -> void:
 
 
 func _woodpecker(bird: Node3D) -> void:
- bird.seconds = 0.0
- bird.last_peck = -1
- _advance(bird,1)
- var before_contact: bool = bird.peck_voice.playing
+ var driver: Motion = bird.woodpecker
+ bird.seconds = 0.
  _advance(bird,3)
- var wave: AudioStreamWAV = bird.peck_voice.stream
+ var tap: AudioStreamWAV = driver.score[Motion.TAPS].stream
+ var first: float = driver.score[Motion.TAPS].strikes[0]
+ var first_sample := roundi(tap.mix_rate*first)
  var peak := 0
- var bytes := wave.data
- for sample in range(0,bytes.size(),2):
-  peak = maxi(peak,absi(bytes.decode_s16(sample)))
- _check(not before_contact and bird.peck_voice.playing and wave.mix_rate==24000 and peak>3000 and peak<26000,
-  "the fitted woodpecker plays one short, unclipped tap when its bill reaches contact")
- bird.peck_voice.stop()
+ var bytes := tap.data
+ for index in range(0,bytes.size(),2):peak = maxi(peak,absi(bytes.decode_s16(index)))
+ _check(driver.voice.playing and driver.voice.stream==tap and tap.mix_rate==24000 and peak>3000 and peak<30000
+  and bytes.decode_s16(2*(first_sample-3))==0 and absi(bytes.decode_s16(2*(first_sample+12)))>30,
+  bird.species+" starts its fitted foraging phrase with an unclipped bill tap")
+ bird.seconds = 2.
+ _advance(bird,12)
+ _check(driver.brace>.98 and driver.tail_angle<-.52 and driver.grip.is_zero_approx(),
+  bird.species+" rests with claws and tail braced")
+ bird.seconds = float(driver.fit.display_at)-.025
+ _advance(bird,2)
+ var beats: PackedFloat32Array = driver.score[Motion.DRUM].strikes
+ var drum: AudioStreamWAV = driver.score[Motion.DRUM].stream
+ var rhythm := (beats[1]-beats[0]<beats[20]-beats[19] and drum.get_length()>2.55) if bird.species==Motion.PILEATED else beats[21]-beats[20]>.32
+ _check(bird.activity==&"drumming" and driver.voice.stream==drum and driver.voice.playing and rhythm,
+  bird.species+" plays its distinct rolling or burst drum")
  var at: Vector3 = bird.body.global_position
  observers = PackedVector3Array([at+Vector3(.18,0,0),at+Vector3(-.38,0,0)])
  _advance(bird,12)
- _check(bird.activity==&"alert" and not bird.peck_voice.playing and bird.alert_turn>.40,
-  "the nearest observer interrupts tapping and turns the bird's head toward the approach")
+ _check(bird.activity==&"alert" and not driver.voice.playing and bird.alert_turn>.40,
+  "the nearest observer interrupts the drum and turns the bird's head toward the approach")
  _check(bird.body.global_position.is_equal_approx(at),"a startled woodpecker keeps its bark contact")
  observers.clear()
  _advance(bird,113)
- _check(bird.reaction_time<=0.0 and absf(bird.alert_turn)<.008
-  and bird.activity in [&"watching",&"pecking"],"the perched bird resumes its routine after the observer leaves")
+ _check(bird.reaction_time<=0.0 and absf(bird.alert_turn)<.008 and bird.activity in
+  [&"watching",&"pecking",&"drumming"],"the perched bird resumes its routine after the observer leaves")
 
 
 func _flight(bee: Node3D) -> void:
@@ -173,9 +184,10 @@ func _run() -> void:
   var stage := Node3D.new()
   root.add_child(stage)
   var bird := _fixture(stage,"red-headed-woodpecker",Vector3(0,1,0))
+  var pileated := _fixture(stage,"pileated-woodpecker",Vector3(-3,1,0))
   var bee := _fixture(stage,"honey-bee",Vector3(3,1,0))
   var otter := _fixture(stage,"river-otter",Vector3(6,0,0))
-  for subject in [bird,bee,otter]:
+  for subject in [bird,pileated,bee,otter]:
    subject.observers_at = func() -> PackedVector3Array: return observers
    subject.observer_delay = 0.0
   otter.ground_at = func(point: Vector3) -> Dictionary:
@@ -183,6 +195,7 @@ func _run() -> void:
   otter.water_at = func(_x: float,_z: float) -> float: return 0.0
   var squirrel := _fixture(stage,"fox-squirrel",Vector3(9,0,0))
   _woodpecker(bird)
+  _woodpecker(pileated)
   _flight(bee)
   _dive(otter)
   _feeding(squirrel)

@@ -76,6 +76,14 @@ during its warning display. Both models have positional footfalls and
 feeding sounds. See [Pennsylvania Game Commission on woodchucks](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/woodchuck)
 and [the National Park Service on porcupine quills](https://www.nps.gov/whsa/learn/nature/porcupine.htm).
 
+The pileated and red-headed woodpeckers alternate claw grips while climbing
+and brace their tails at the trunk. Use **A / V** to hear their drums. The
+pileated woodpecker plays a low roll, and the red-headed woodpecker plays
+two quick bursts. **Y / F** plays the slower foraging taps. The modeled bill
+reaches the bark at the same point in the timing as the synthesized strike.
+See [Cornell Lab on the pileated drum](https://www.allaboutbirds.org/news/how-to-recognize-woodpeckers-by-the-drumming-sounds/)
+and [red-headed woodpecker sounds](https://www.allaboutbirds.org/guide/Red-headed_Woodpecker/sounds).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot

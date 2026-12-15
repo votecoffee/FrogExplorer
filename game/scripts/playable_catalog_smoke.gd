@@ -68,6 +68,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.forager:
   var paws := avatar.imported.forager
   result.append_array([paws.reach,paws.lift,paws.tail,paws.head,paws.sit,paws.quill_power])
+ if avatar.imported and avatar.imported.woodpecker:
+  var pecker := avatar.imported.woodpecker
+  result.append_array([pecker.head,pecker.grip,pecker.tail_angle,pecker.ground])
  if avatar.rig.has("neck"):
   result.append_array([avatar.rig.neck.transform,avatar.rig.head.transform])
  for wing: Node3D in avatar.wings:result.append(wing.transform)
@@ -131,6 +134,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.feline:check_feline_pose(a,name)
  if a.imported and a.imported.cervid:check_cervid_pose(a,name)
  if a.imported and a.imported.forager:check_forager_pose(a,name)
+ if a.imported and a.imported.woodpecker:check_woodpecker_pose(a,name)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
   action(pilot,command[0],command[1])
   var clip: String = pilot.action_name
@@ -178,6 +182,28 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  check_meal(pilot)
  pilot.reset_position()
  checked+=1
+
+func check_woodpecker_pose(avatar: Wildlife, name: String) -> void:
+ var driver := avatar.imported.woodpecker
+ for tick in 24:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ var toepoint := avatar.animal.transform*(driver.visual.transform*driver.foot_center())
+ expect(driver.ground>.98 and absf(toepoint.y)<.008,name+" places its modeled claws on level ground")
+ var changed := false
+ var tail_at := driver.tail_angle
+ for tick in 31:
+  avatar.animate(.016,Vector3.UP,"CLIMB",false,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),0.,tick*.027)
+  changed = changed or (driver.grip.y<-.042 and absf(driver.grip.w)<.001)
+ expect(changed and driver.brace>.98 and driver.tail_angle<tail_at-.35,name+" alternates claws and braces the tail on bark")
+ var strikes: PackedFloat32Array = driver.score[1].strikes
+ var length: float = driver.score[1].stream.get_length()
+ avatar.animate(.008,Vector3.ZERO,"CLIMB",false,"Wildlife_Call",length-strikes[4],Vector4.ZERO,Vector3.ZERO,Callable(),0.,.81)
+ var plane: Vector2 = driver.fit.bark
+ expect(driver.stroke>.99 and absf(driver.bill.z-plane.x-plane.y*driver.bill.y)<.007,
+  name+" reaches the bark at an audible stroke in the drum")
+ avatar.animate(.016,Vector3.ZERO,"CLIMB",false,"Wildlife_Feed",.882)
+ expect(driver.voice.playing and driver.voice.stream==driver.score[0].stream,name+" uses a separate foraging tap phrase")
+
 
 func check_forager_pose(avatar: Wildlife, name: String) -> void:
  var gait := avatar.imported.forager

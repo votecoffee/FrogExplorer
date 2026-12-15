@@ -26,6 +26,7 @@ var mustelid: Models.MustelidMotion
 var feline: Models.FelineMotion
 var cervid: Models.CervidMotion
 var forager: Models.ForagerMotion
+var woodpecker: Models.WoodpeckerMotion
 var raptor: RaptorFlight
 var insect: InsectFlight
 var arthropod: Models.ArthropodGait
@@ -81,6 +82,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if Models.ForagerMotion.FITS.has(source):
   forager = Models.ForagerMotion.new()
   forager.bind(visual,source)
+ if Models.WoodpeckerMotion.FITS.has(source):
+  woodpecker = Models.WoodpeckerMotion.new()
+  woodpecker.bind(visual,source)
  if FishSwim.FITS.has(source):
   fish = FishSwim.new()
   fish.bind(visual,source)
@@ -178,7 +182,11 @@ func _wings(power: float, display: float, delta: float) -> void:
   if source in ["barn-owl","eastern-screech-owl"]:pitch = -.81
   if source=="cicada":pitch = -1.17
  var pivot := (wings[0].position+wings[1].position)*.5
- var tilt := Basis(Vector3.RIGHT,pitch*airborne)
+ var lean := pitch*airborne
+ if woodpecker:
+  pivot = pivot.lerp(bind_pose*woodpecker.foot_center(),woodpecker.ground)
+  lean = lerpf(lean,float(woodpecker.fit.ground_pitch),woodpecker.ground)
+ var tilt := Basis(Vector3.RIGHT,lean)
  visual.transform = Transform3D(tilt,pivot-tilt*pivot)*bind_pose
  if not insect:
   coat.set_shader_parameter("flight_neck",-pitch*airborne*.83)
@@ -369,9 +377,12 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    yaw += .29*wave
    hop = .063*absf(scull)
   Models.PECK:
-   Models.pose(visual,.34*maxf(feed,signal_power)*pow(maxf(0.,sin(left*TAU/.11)),3.)+.025*sin(time*3.))
-   yaw += .32*wave
-   hop = .05*absf(scull)*(1.-airborne)
+   var landed := mode in ["LAND","WADE"] and not jumping
+   woodpecker.player(delta,action,left,climb,pace,climbing,landed,swimming,flying,step,drive)
+   var toes := bind_pose*woodpecker.foot_center()
+   ground_y = lerpf(ground_y,-toes.y*root.scale.y,maxf(woodpecker.ground,woodpecker.brace))
+   if landed or climbing:pitch = 0.
+   yaw = 0.
   Models.BODY:
    Models.pose(visual,.08*sin(time*3.1)+.60*wave)
    if source=="aphid":coat.set_shader_parameter("aphid_kick",maxf(display,accent)*sin(time*29.))

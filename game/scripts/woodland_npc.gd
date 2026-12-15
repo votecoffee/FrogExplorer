@@ -17,10 +17,8 @@ const Rig := preload("res://scripts/woodland_animal_rig.gd")
 const Behavior = Profiles.Behavior
 const OBSERVER_INTERVAL := .16
 const ALERT_TIME := 2.1
-const PECK_RATE := 26.0
 const WORM_PACE := 7.8
 
-static var peck_stream: AudioStreamWAV
 
 # Set the species to a profile key before placing the scene in Woodland Pond.
 @export var species := ""
@@ -72,7 +70,7 @@ var wing_drive := 1.0
 var landing_height := 0.0
 var landing_activity: StringName = &""
 var stroke_phase := 0.0
-var peck_voice: AudioStreamPlayer3D
+var woodpecker: Models.WoodpeckerMotion
 var bird_voice: BirdCalls
 var bird_call_lift := 0.0
 var hopping_bird_voice: HoppingBirdCalls
@@ -89,7 +87,6 @@ var fish: FishActivity
 var waterfowl: WaterfowlFeeding
 var last_bite := -1
 var otter_submerged := false
-var last_peck := -1
 var observer_position := Vector3.ZERO
 var threat := Vector3.ZERO
 var dive := 0.0
@@ -153,8 +150,9 @@ func _ready() -> void:
   feeding = Feeding.mount(visual)
  if behavior==Behavior.WEB:
   web_silk = OrbWeb.add(self,web_anchors)
- if behavior==Behavior.PECK:
-  _mount_peck_voice()
+ if Models.WoodpeckerMotion.FITS.has(species):
+  woodpecker = Models.WoodpeckerMotion.new()
+  woodpecker.bind(visual,species)
  _find_world_providers()
  notice_range = clampf(float(profile.span)*1.65,.24,3.15)
  radius = float(profile.radius) if roam_radius<0.0 else roam_radius
@@ -216,7 +214,6 @@ func _ready() -> void:
  seconds = random.randf_range(0.0,5.0)
  observer_delay = random.randf_range(0.0,OBSERVER_INTERVAL)
  stroke_phase = random.randf_range(0.0,TAU)
- last_peck = floori((seconds*PECK_RATE-PI*.5)/TAU)
  rest = random.randf_range(.2,.9)
  activity = &"resting"
 
@@ -302,8 +299,6 @@ func _physics_process(delta: float) -> void:
    _flight(delta)
   Behavior.FEED:
    activity = &"feeding" if fposmod(seconds,8.1)>1.42 and fposmod(seconds,8.1)<5.25 else &"resting"
-  Behavior.PECK:
-   activity = &"pecking" if fposmod(seconds,4.6)<1.55 else &"watching"
   Behavior.HOST:
    activity = &"feeding" if fposmod(seconds,5.0)<3.1 else &"resting"
   Behavior.WEB:
@@ -820,12 +815,7 @@ func _pose(delta: float) -> void:
     mammal_voice.advance(delta,false,false,audible)
    last_bite = bite
   Models.PECK:
-   var beat := seconds*PECK_RATE
-   Models.pose(visual,.32*pow(maxf(0.0,sin(beat)),3.0) if activity==&"pecking" else .07*ripple)
-   var contact := floori((beat-PI*.5)/TAU)
-   if contact!=last_peck and activity==&"pecking":
-    peck_voice.play()
-   last_peck = contact
+   activity = woodpecker.resident(delta,seconds,reaction_time>0.0,alert_turn)
   Models.BODY:
    var head := .14*ripple if behavior==Behavior.HOP else .16*sin(seconds*1.4)+.063*sin(seconds*3.3)
    if is_instance_valid(hopping_bird_voice):
@@ -921,35 +911,3 @@ func _otter_surface_voice(delta: float) -> void:
 func _stroke(delta: float, frequency: float) -> float:
  stroke_phase = fposmod(stroke_phase+delta*frequency,TAU)
  return stroke_phase
-
-
-func _mount_peck_voice() -> void:
- if peck_stream==null:
-  peck_stream = _make_peck_stream()
- peck_voice = AudioStreamPlayer3D.new()
- peck_voice.name = "Peck"
- peck_voice.stream = peck_stream
- peck_voice.volume_db = -22.0
- peck_voice.unit_size = .95
- peck_voice.max_distance = 14.0
- peck_voice.pitch_scale = .89 if species=="pileated-woodpecker" else 1.07
- body.add_child(peck_voice)
-
-
-static func _make_peck_stream() -> AudioStreamWAV:
- var sound := AudioStreamWAV.new()
- sound.format = AudioStreamWAV.FORMAT_16_BITS
- sound.mix_rate = 24000
- var samples := PackedByteArray()
- var count := roundi(sound.mix_rate*.065)
- samples.resize(count*2)
- var noise := RandomNumberGenerator.new()
- noise.seed = 473
- for index in count:
-  var t := float(index)/sound.mix_rate
-  var resonance := .34*sin(TAU*715.0*t)*exp(-t*155.0)+.17*sin(TAU*1230.0*t)*exp(-t*198.0)
-  var contact := noise.randf_range(-.20,.20)*exp(-t*525.0)
-  var envelope := (1.0-exp(-t*4600.0))*(1.0-smoothstep(.047,.065,t))
-  samples.encode_s16(index*2,roundi(32767.0*envelope*(resonance+contact)))
- sound.data = samples
- return sound
