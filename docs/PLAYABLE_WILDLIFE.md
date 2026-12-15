@@ -69,6 +69,13 @@ toward a disturbance before giving its warning.
 See [Indiana DNR on raccoon forepaw use](https://www.in.gov/dnr/fish-and-wildlife/wildlife-resources/animals/raccoon/)
 and [Washington Fish and Wildlife on skunk warnings](https://wdfw.wa.gov/species-habitats/living/species-facts/skunks).
 
+The groundhog walks on all four fitted feet and rises into its original
+upright lookout pose on **B / G**. Use **Y / F** to see it crop grass or the
+porcupine browse. The porcupine's quills lie along its coat at ease and rise
+during its warning display. Both models have positional footfalls and
+feeding sounds. See [Pennsylvania Game Commission on woodchucks](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/woodchuck)
+and [the National Park Service on porcupine quills](https://www.nps.gov/whsa/learn/nature/porcupine.htm).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot

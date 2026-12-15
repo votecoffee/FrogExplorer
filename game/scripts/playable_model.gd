@@ -249,7 +249,6 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    if not cervid and not forager:coat.set_shader_parameter("player_head",Vector2(.36*feed-.20*display,.29*wave))
    bounce = -.05*display if crouch else .012*absf(scull)
    if source=="field-mouse":pitch += .45*display
-   if source=="north-american-porcupine":bank = .16*wave
    if canid:
     var forward := root.get_parent_node_3d().global_basis.z.normalized()
     var heading := atan2(forward.x,forward.z)
@@ -436,6 +435,8 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    elif action=="Wildlife_Display":
     const STAMPS := [[.31],[.68]]
     warning = Vector2(display,Catalog.Mammals.contact_lift(STAMPS,1.18-left,.146))
+  elif forager.rodent!=0:
+   warning.x = signal_power
   var distance := pace*span*1.75*delta if climbing else speed*delta
   forager.sample(delta,distance,planted or climbing,feed,display,warning,paddle,Vector2(jump,float(jumping)))
   bounce = 0.

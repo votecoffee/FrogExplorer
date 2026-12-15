@@ -67,7 +67,7 @@ func snapshot(avatar: Wildlife) -> Array:
   result.append_array([hoof.reach,hoof.lift,hoof.head])
  if avatar.imported and avatar.imported.forager:
   var paws := avatar.imported.forager
-  result.append_array([paws.reach,paws.lift,paws.tail,paws.head])
+  result.append_array([paws.reach,paws.lift,paws.tail,paws.head,paws.sit,paws.quill_power])
  if avatar.rig.has("neck"):
   result.append_array([avatar.rig.neck.transform,avatar.rig.head.transform])
  for wing: Node3D in avatar.wings:result.append(wing.transform)
@@ -187,6 +187,9 @@ func check_forager_pose(avatar: Wildlife, name: String) -> void:
   avatar.animate(.016,Vector3.FORWARD*.69*unit,"LAND",false,"",0.)
   if gait.touch>=0:touched[gait.touch] = true
  expect(touched.size()==4 and gait.voice.playing and gait.quick<.03,name+" sounds four fitted paw contacts")
+ if gait.rodent!=0:
+  check_rodent_forager(avatar,name)
+  return
  var paws := {}
  for tick in 86:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.65)
@@ -210,6 +213,32 @@ func check_forager_pose(avatar: Wildlife, name: String) -> void:
    avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.59)
   expect(gait.lift.x>.15 and gait.lift.y<.001 and gait.lift.z<.001 and gait.lift.w<.001,
    name+" raises one paw for its separate gesture")
+
+
+func check_rodent_forager(avatar: Wildlife, name: String) -> void:
+ var gait := avatar.imported.forager
+ var croppings := 0
+ for tick in 72:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.66)
+  if gait.chewing:croppings+=1
+ expect(croppings>=2 and gait.chew_sound.playing and gait.lift.is_zero_approx() and gait.head.x>.32,
+  name+" crops or browses with timed mouth sounds over planted paws")
+ var tail_swing := 0.
+ for tick in 31:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.61)
+  tail_swing = maxf(tail_swing,absf(gait.tail.y))
+ if gait.rodent==Wildlife.Catalog.Models.ForagerMotion.GROUNDHOG:
+  var data := gait.visual.mesh.surface_get_arrays(0)
+  expect(gait.sit>.96 and data[Mesh.ARRAY_CUSTOM0].size()==data[Mesh.ARRAY_VERTEX].size()*3,
+   name+" rises into its original lookout pose")
+ else:
+  var raised := float(gait.quills.material_override.get_shader_parameter(&"raised"))
+  expect(raised>.96 and gait.quills.multimesh.instance_count>70 and tail_swing>.09,
+   name+" erects the fitted quills and shakes its tail")
+ for tick in 31:
+  avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(.125,.83,0.))
+ expect(gait.sit<.12 and gait.quill_power<.12 and absf(gait.reach.x-gait.reach.y)>.11 and gait.touch<0,
+  name+" relaxes its display and paddles without dry contacts")
 
 
 func check_cervid_pose(avatar: Wildlife, name: String) -> void:

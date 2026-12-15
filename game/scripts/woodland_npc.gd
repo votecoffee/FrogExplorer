@@ -722,6 +722,10 @@ func _pose(delta: float) -> void:
      var warning := Vector2.ZERO
      if forager.fit.skunk and reaction_time>0.0 and mammal_voice.call_age<.43:
       warning = Vector2(1.,mammal_voice.stamp_lift())
+     elif forager.rodent==Models.ForagerMotion.GROUNDHOG and mammal_voice.playing:
+      warning.x = 1.
+     elif forager.rodent==Models.ForagerMotion.PORCUPINE and reaction_time>0.0:
+      warning.x = 1.-smoothstep(.59,1.04,body.global_position.distance_to(observer_position))
      forager.sample(delta,travel_step,supported,forage,0.,warning)
      forager.footfall()
     if species=="green-praying-mantis":

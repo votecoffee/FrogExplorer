@@ -144,6 +144,10 @@ uniform vec4 forager_curl;
 uniform vec2 forager_chest;
 uniform vec2 forager_head;
 uniform vec2 forager_tail_pose;
+uniform int rodent_form;
+uniform float groundhog_sit;
+uniform vec3 forager_mouth;
+uniform float forager_chew;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
@@ -256,7 +260,7 @@ void vertex() {
   TANGENT.xz = rotated(TANGENT.xz, turn);
   BINORMAL.xz = rotated(BINORMAL.xz, turn);
  }
- if (call_lift > 0.0 && !cervid_fit) {
+ if (call_lift > 0.0 && !cervid_fit && rodent_form!=1) {
   // Raise the bill or muzzle in time with the call while the feet stay planted.
   float head = smoothstep(call_neck.x, call_neck.y, VERTEX.y);
   if (lower_call_jaw) {
@@ -652,7 +656,12 @@ void vertex() {
   vec2 neck = forager_neck.xy;
   float muzzle = smoothstep(forager_neck.z,forager_neck.w,source_position.z)*
    smoothstep(0.20,0.40,h);
-  float tilt = forager_head.x*muzzle;
+  if (rodent_form>0) {
+   float lip = (1.0-smoothstep(0.055,0.145,length(source_position.yz-forager_mouth.yz)))*
+    (1.0-smoothstep(forager_mouth.y,forager_mouth.y+0.055,source_position.y));
+   VERTEX.y -= forager_chew*0.043*lip;
+  }
+  float tilt = (forager_head.x-0.17*call_lift*float(rodent_form==1))*muzzle;
   float glance = (forager_head.y+0.39*alert_turn)*muzzle;
   VERTEX.yz = rotated(VERTEX.yz-neck,tilt)+neck;
   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,neck.y),glance)+vec2(0.0,neck.y);
@@ -673,6 +682,19 @@ void vertex() {
   NORMAL.xz = rotated(NORMAL.xz,glance+sweep);
   TANGENT.xz = rotated(TANGENT.xz,glance+sweep);
   BINORMAL.xz = rotated(BINORMAL.xz,glance+sweep);
+  if (rodent_form==1 && groundhog_sit>0.0) {
+   vec3 upright = CUSTOM0.xyz;
+   vec3 up_normal = CUSTOM1.xyz;
+   float watch = smoothstep(0.23,0.61,upright.y);
+   float flick = -0.18*call_lift*watch;
+   vec2 snout = vec2(0.59,-0.039);
+   upright.yz = rotated(upright.yz-snout,flick)+snout;
+   up_normal.yz = rotated(up_normal.yz,flick);
+   VERTEX = mix(VERTEX,upright,groundhog_sit);
+   NORMAL = normalize(mix(NORMAL,up_normal,groundhog_sit));
+   TANGENT = normalize(TANGENT-NORMAL*dot(TANGENT,NORMAL));
+   BINORMAL = normalize(cross(NORMAL,TANGENT));
+  }
  } else if (cervid_fit) {
   float fore = step(-0.215,source_position.z);
   int foot = int(step(0.0,source_position.x))+int(1.0-fore)*2;
