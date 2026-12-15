@@ -40,7 +40,7 @@ func snapshot(avatar: Wildlife) -> Array:
   result.append_array([rig.head.transform,rig.tail.transform,rig.feet[0].transform,rig.brush.transform])
  if avatar.rig.has("model"):
   var coat := avatar.rig.model.material_override as ShaderMaterial
-  for param in ["amount","call_lift","forage_bend","paddle_angles","player_head","player_tail","stridulation","aphid_kick"]:
+  for param in ["amount","call_lift","forage_bend","web_foot_near","web_foot_far","player_head","player_tail","stridulation","aphid_kick"]:
    result.append(coat.get_shader_parameter(param))
  if avatar.imported and avatar.imported.insect:
   var wing_coat := avatar.imported.insect.coat
@@ -50,6 +50,9 @@ func snapshot(avatar: Wildlife) -> Array:
   var gait := avatar.imported.arthropod
   for parameter in [&"arthropod_action",&"arthropod_reach",&"arthropod_lift"]:
    result.append(gait.coat.get_shader_parameter(parameter))
+  if gait.spring!=Vector3.ZERO:
+   result.append(gait.coat.get_shader_parameter(&"orthoptera_spring"))
+   result.append(gait.coat.get_shader_parameter(&"orthoptera_wings"))
  if avatar.imported and avatar.imported.fish:
   result.append(avatar.imported.fish.centerline.duplicate())
   result.append(avatar.imported.fish.fin_angles)
@@ -109,6 +112,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   for tick in 22:
    a.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(tick*.036,.95,.5))
   expect(a.paddle_effort>.4 and a.paddle_tips().size()==2 and a.camera_eye().is_finite(),name+" swim")
+  if a.rig.has("stroke") or (a.imported and a.imported.waterfowl):check_waterfowl_stroke(a,name)
  if a.imported and a.imported.fish:check_fish_pose(a)
  if a.imported and a.imported.arthropod:check_arthropod_pose(a)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
@@ -149,12 +153,33 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   "bound":
    expect(pilot.jump_phase==FrogPilot.JumpPhase.CROUCH,name+" jump")
    a.animate(.016,Vector3.UP,"LAND",true,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),.48)
+   if a.imported and a.imported.arthropod and a.imported.arthropod.spring!=Vector3.ZERO:check_insect_jump(a)
   "burst":expect(pilot.action_name=="Wildlife_Burst" and pilot.velocity.length()>1.,name+" burst")
   "brace":expect(pilot.action_name=="Wildlife_Brace",name+" brace")
  pilot.reset_position()
  check_meal(pilot)
  pilot.reset_position()
  checked+=1
+
+func check_waterfowl_stroke(avatar: Wildlife, name: String) -> void:
+ var driver: Wildlife.Catalog.Models.WaterfowlStroke = avatar.imported.waterfowl if avatar.imported else avatar.rig.stroke
+ for tail in [.22,.72]:
+  for frame in 16:
+   avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(tail,.93,0.))
+  var push := int(tail>.4)
+  var drive := driver.feet[push]
+  var recovery := driver.feet[1-push]
+  var tips := avatar.paddle_tips()
+  expect(drive.w<.01 and recovery.w>.43 and tips[push].y<tips[1-push].y-.015 and is_equal_approx(driver.floating,1.),
+   name+" opens one webbed foot and folds the other above it")
+ var lifted := false
+ for frame in 37:
+  avatar.animate(.016,Vector3.FORWARD*.44,"LAND",false,"",0.)
+  var first := driver.feet[0].y+driver.bank_extension
+  var second := driver.feet[1].y+driver.bank_extension
+  lifted = lifted or (driver.floating<.01 and minf(first,second)<.001 and maxf(first,second)>.024)
+ expect(lifted and driver.floating<.01,name+" blends back to alternating plants on land")
+
 
 func check_arthropod_pose(avatar: Wildlife) -> void:
  var gait := avatar.imported.arthropod
@@ -181,6 +206,29 @@ func check_arthropod_pose(avatar: Wildlife) -> void:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-.172)
   expect(lift_before>.16 and gait.lift[0]<.025 and gait.lift[1]<.025 and gait.lift[5]<.025,
    name+" lands its forefeet at the percussion pulse")
+ if gait.spring!=Vector3.ZERO:
+  var duration := avatar.imported.sound_duration
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-.026)
+  var wings: Vector2 = gait.coat.get_shader_parameter(&"orthoptera_wings")
+  var limbs: Vector4 = gait.coat.get_shader_parameter(&"orthoptera_spring")
+  var grasshopper := gait.source=="green-grasshopper"
+  expect((wings.is_zero_approx() and limbs.x>.12) if grasshopper else (wings.x>.6 and limbs.is_zero_approx()),
+   name+" uses its fitted wings or hind legs for the audible note")
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+  wings = gait.coat.get_shader_parameter(&"orthoptera_wings")
+  limbs = gait.coat.get_shader_parameter(&"orthoptera_spring")
+  expect(wings.is_zero_approx() and limbs.is_zero_approx(),name+" releases the call pose at silence")
+
+
+func check_insect_jump(avatar: Wildlife) -> void:
+ var coat := avatar.imported.arthropod.coat
+ var name: String = avatar.profile.title
+ var stages: Array[Vector4] = []
+ for stage in [[.17,false],[.23,true],[.50,true],[.82,true],[.87,false],[0.,false]]:
+  avatar.animate(.016,Vector3.ZERO,"LAND",stage[1],"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),stage[0])
+  stages.append(coat.get_shader_parameter(&"orthoptera_spring"))
+ expect(stages[0].y<-.16 and stages[1].y>.45 and stages[2].y<-.08 and stages[3].z>.9 and
+  stages[4].w>.04 and stages[5].is_zero_approx(),name+" cocks, extends, tucks, and reaches in the player jump")
 
 
 func check_insect_pose(avatar: Wildlife) -> void:

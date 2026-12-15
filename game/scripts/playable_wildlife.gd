@@ -420,7 +420,7 @@ func release_footholds() -> void:
  if animal is Retriever:animal.release_footholds()
  if grazer:
   grazer.release()
-  if grazer.deer:ground_mount.transform = Transform3D.IDENTITY
+  ground_mount.transform = Transform3D.IDENTITY
  if ground_stride:ground_stride.release()
  quiet_time = 0.0
  idle_look = Vector3.ZERO
@@ -479,6 +479,10 @@ func paddle_tips() -> PackedVector3Array:
  if grazer:return grazer.paddle_tips()
  if animal is Retriever:
   return animal.fore_paw_tips()
+ if rig.has("stroke"):
+  return rig.stroke.tips()
+ if imported and imported.waterfowl:
+  return imported.waterfowl.tips()
  var tips := PackedVector3Array()
  if imported:
   for side: float in [-1.,1.]:
@@ -521,20 +525,19 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   buoyancy = smoothstep(-.002,.078,surface_depth)
  if ground_mount:
   var crossing: bool = ground_stride and not ground_stride.transfer.is_empty()
-  var doe: bool = grazer!=null and grazer.deer
-  if doe and swimming:
+  if grazer and swimming:
    # Retire the bank's support angle as buoyancy takes the body level.
    sampled_origin = Vector3.INF
    var ease := 1.-exp(-delta*15.)
    ground_mount.quaternion = ground_mount.quaternion.slerp(Quaternion.IDENTITY,ease)
    ground_mount.position.y = lerpf(ground_mount.position.y,0.,ease)
   else:
-   if doe:
+   if grazer:
     # The bank gets steeper under the forefeet while the hindquarters
     # still float. Ease in the ground angle as those legs take weight.
     buoyancy = smoothstep(0.,1.,grazer.hind_float)
    _follow_ground(delta,mode in ["LAND","WADE"] and not airborne and not crossing,floor_probe,buoyancy,
-    doe and grazer.hind_float>0.)
+    grazer!=null and grazer.hind_float>0.)
  if imported:
   imported.animate(delta,movement,mode,jumping,jump_sample,climb_cycle,swim_pose,flight_pose,action,remaining,
    _waterline_height() if swimming else 0.)
@@ -542,7 +545,7 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   return
  if grazer:
   grazer.animate(delta,movement,swimming,jumping,jump_sample,swim_pose,action,remaining,floor_probe,
-   _waterline_height() if swimming else 0.,mode=="LAND")
+   _waterline_height() if swimming else 0.,mode=="LAND",surface_depth)
   paddle_effort = grazer.effort if swimming else 0.
   return
  if rodent:
@@ -656,7 +659,13 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   _pose_aquatic(mode=="SWIM",swim_pose,delta,feed,call,shake)
   if rig.has("model"):
    var reach := maxf(feed,swim_pose.z if mode=="SWIM" else 0.)
-   Catalog.Models.pose_waterfowl(rig.model,.12*feed-.23*call,.09*sin(beat),feet,float(flying))
+   Catalog.Models.pose(rig.model,.12*feed-.23*call,.09*sin(beat))
+   var stroke: Catalog.Models.WaterfowlStroke = rig.stroke
+   var forward := global_basis.z
+   var land_step := Vector2(movement.x,movement.z).length()*delta/animal.scale.x
+   if mode=="SWIM" or jumping or flying:land_step = 0.
+   stroke.sample(delta,swim_pose.x,swim_pose.y,land_step,mode=="SWIM",float(flying),
+    swim_pose.z if mode=="SWIM" else 0.,atan2(forward.x,forward.z))
    Catalog.Dabble.apply_reach(rig.model,rig.feed_fit,reach)
    for wing: Node3D in wings:wing.visible = flying or maxf(stretch,shake)>.04
   if mode!="SWIM":animal.rotation.z += .065*sin(beat*9.0)*shake

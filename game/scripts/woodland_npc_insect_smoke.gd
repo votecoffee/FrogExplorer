@@ -52,20 +52,27 @@ func _rest_call(npc: Node3D) -> void:
  npc.insect_voice.wait = 0.0
  var scrape_seen := false
  var spider: bool = npc.species=="wolf-spider"
+ var spring: bool = npc.arthropod!=null and npc.arthropod.spring!=Vector3.ZERO
  for tick in 5:
   _advance(npc,1)
-  if npc.insect_voice.scrape!=Vector2.ZERO:
-   var strength: float = npc.arthropod.lift[0] if spider else npc.coat.get_shader_parameter(&"stridulation")
-   scrape_seen = scrape_seen or strength>.12
+  if spring:
+   var wings: Vector2 = npc.coat.get_shader_parameter(&"orthoptera_wings")
+   var legs: Vector4 = npc.coat.get_shader_parameter(&"orthoptera_spring")
+   scrape_seen = scrape_seen or (absf(legs.y)>.12 if npc.species=="green-grasshopper" else wings.x>.25)
+  elif spider:
+   scrape_seen = scrape_seen or npc.arthropod.lift[0]>.12
  _check(npc.activity==&"resting" and npc.insect_voice.playing and is_equal_approx(npc.insect_voice.level,1.0),
   npc.species+" makes a positional call while resting")
- if npc.insect_voice.scrape!=Vector2.ZERO:
+ if spring or spider:
   _check(scrape_seen,npc.species+" moves its legs or forewings in time with the rasp")
  npc.notice(npc.body.global_position+Vector3(-.10,0,0))
  _advance(npc,7)
  var scrape_stopped := true
- if npc.insect_voice.scrape!=Vector2.ZERO:
-  scrape_stopped = npc.arthropod.lift[0]<.14 if spider else is_zero_approx(float(npc.coat.get_shader_parameter(&"stridulation")))
+ if spring:
+  var wings: Vector2 = npc.coat.get_shader_parameter(&"orthoptera_wings")
+  scrape_stopped = wings.is_zero_approx()
+ elif spider:
+  scrape_stopped = npc.arthropod.lift[0]<.14
  _check(npc.activity!=&"resting" and not npc.insect_voice.playing and scrape_stopped,
   npc.species+" falls quiet and ends the audible display when approached")
 
@@ -77,6 +84,39 @@ func _fitted_wings(npc: Node3D) -> void:
  if npc.species=="common-housefly":
   _check(npc.visual.basis.z.normalized().dot(Vector3.FORWARD)>.98,
    "the housefly's eyes face the direction of travel")
+
+
+func _fitted_jump(npc: Node3D) -> void:
+ npc.notice(npc.body.global_position+Vector3(-.085,0,0))
+ var initial: Vector3 = npc.body.position
+ var forward: float = npc.arthropod.fit.get("forward",1.)
+ _check((npc.visual.basis.z.normalized()*forward).dot(Vector3.FORWARD)>.99,
+  npc.species+" faces forward on its original mesh")
+ if npc.species=="house-cricket":
+  var vertices: PackedVector3Array = npc.visual.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  var connected := {}
+  var highest := -INF
+  for vertex in vertices:
+   highest = maxf(highest,vertex.y)
+   if vertex.y>.319 and vertex.y<.334 and absf(vertex.x)>.08 and absf(vertex.z+.319)<.014:
+    connected[signf(vertex.x)] = true
+  _check(connected.size()==2 and highest<.84,"the source cricket has two joined antennae and no floating duplicate tips")
+ var loaded := false
+ var push := false
+ var reached := false
+ var landed := false
+ var within_patrol := true
+ for frame in 55:
+  _advance(npc,1)
+  var pose: Vector4 = npc.coat.get_shader_parameter(&"orthoptera_spring")
+  var position: Vector3 = npc.body.position
+  loaded = loaded or (npc.activity==&"loading_jump" and pose.w>.012 and position.is_equal_approx(initial))
+  push = push or (npc.activity==&"retreating" and position.y>.0 and pose.y>.40)
+  reached = reached or (position.y>.0 and pose.z>.57)
+  landed = landed or (npc.spring_landing>.80 and absf(position.y)<.002 and pose.w>.04)
+  within_patrol = within_patrol and Vector2(position.x,position.z).length()<=float(npc.radius)+.002
+  if landed:break
+ _check(loaded and push and reached and landed and within_patrol,npc.species+" loads, pushes, reaches and lands inside its original patrol")
 
 
 func _flier(npc: Node3D) -> void:
@@ -302,6 +342,12 @@ func _run() -> void:
     &"graze": _probe_or_graze(npc,&"snail_graze")
     &"kick": _aphid_contact(npc)
     _: _rest_call(npc)
+  if npc.arthropod and npc.arthropod.spring!=Vector3.ZERO:
+   npc.reaction_time = 0.0
+   npc.leap_duration = 0.0
+   npc.rest = .9
+   npc.body.position = Vector3.ZERO
+   _fitted_jump(npc)
  if require_models:
   _check(signatures.size()==SPECIES.size(),"all invertebrate cues have distinct waveforms")
  print("WOODLAND_NPC_INSECT_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))

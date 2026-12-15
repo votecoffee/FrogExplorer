@@ -108,6 +108,44 @@ func _swan_bill_landmark(bird: Node3D) -> void:
  _check(bill_pixel,"the swan's contact landmark sits on its painted orange bill")
 
 
+func _paddling(bird: Node3D) -> void:
+ var behavior: Feeding = bird.waterfowl
+ var label: String = bird.species
+ bird.rest = 0.0
+ bird.has_target = true
+ bird.target = Vector2(0.,-1.9)
+ behavior.next_bout = INF
+ var folded := [false,false]
+ var spread := [false,false]
+ for tick in 94:
+  _advance(bird,1)
+  for side in 2:
+   var foot := behavior.stroke.feet[side]
+   var other := behavior.stroke.feet[1-side]
+   folded[side] = folded[side] or (foot.w>.32 and foot.y>other.y+.018)
+   spread[side] = spread[side] or (foot.w<.01 and other.w>.30 and foot.x<other.x)
+ _check(folded.all(func(value):return value) and spread.all(func(value):return value) and not behavior.paddle_ring.visible,
+  label+" alternates a spread push with a higher folded recovery, quietly at cruise")
+ bird.notice(bird.body.global_position+Vector3(-.1,0.,.15))
+ var contacts := 0
+ var positioned := true
+ for tick in 58:
+  _advance(bird,1)
+  if behavior.paddle_ring.visible and behavior.paddle_ring.age<STEP*1.05:
+   contacts += 1
+   var point := behavior.paddle_voice.global_position
+   var tips := behavior.stroke.tips()
+   var at := Vector2(point.x,point.z)
+   positioned = positioned and is_equal_approx(point.y,SURFACE) and behavior.paddle_voice.playing and (
+    at.distance_to(Vector2(tips[0].x,tips[0].z))<.002 or at.distance_to(Vector2(tips[1].x,tips[1].z))<.002)
+ _check(contacts>=2 and positioned,label+" makes alternating escape splashes at the modeled feet")
+ bird.reaction_time = 0.
+ bird.rest = 2.0
+ _advance(bird,59)
+ _check(not behavior.paddle_ring.visible and is_zero_approx(behavior.stroke.paddling),
+  label+" rests its feet and the last paddle wake fades")
+
+
 func _run() -> void:
  if "--test-session" not in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -122,6 +160,7 @@ func _run() -> void:
    _check(not required and bird.waterfowl==null,source+" does not create feeding effects without its model")
    continue
   _forage(bird)
+  _paddling(_create(stage,source,.92))
   if source=="white-swan":
    _swan_bill_landmark(bird)
   var shallow := _create(stage,source,.197,true)

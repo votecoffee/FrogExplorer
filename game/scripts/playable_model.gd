@@ -26,6 +26,7 @@ var raptor: RaptorFlight
 var insect: InsectFlight
 var arthropod: Models.ArthropodGait
 var fish: FishSwim
+var waterfowl: Models.WaterfowlStroke
 var fish_previous_speed := 0.
 var fish_brake := 0.
 var fish_roll := 0.
@@ -73,7 +74,10 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if spec.motion==Models.NIBBLE:
   food = Feeding.mount(visual)
   food.food.hide()
- if spec.motion==Models.WATERFOWL:Dabble.configure_mesh(visual,Dabble.PROFILES[source])
+ if spec.motion==Models.WATERFOWL:
+  Dabble.configure_mesh(visual,Dabble.PROFILES[source])
+  waterfowl = Models.WaterfowlStroke.new()
+  waterfowl.bind(visual,source)
  var voice: Dictionary = Catalog.Mammals.PROFILES.get(source,Catalog.Birds.CALLS.get(source,Catalog.Songs.PROFILES.get(source,{})))
  if voice.has("neck"):
   coat.set_shader_parameter("call_neck",voice.neck)
@@ -244,7 +248,16 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   Models.CRAWL,Models.WORM,Models.HOPPER,Models.SNAIL:
    if arthropod:
     var cue_age := maxf(0.,sound_duration-left) if action=="Wildlife_Call" and left>0. else INF
-    arthropod.advance(delta,speed*delta,not jumping and mode=="LAND",time,feed,display,cue_age)
+    var spring := arthropod.spring!=Vector3.ZERO
+    var bark_stride := spring and climbing
+    var gait_speed := pace*arthropod.stride_meters*4. if bark_stride else speed
+    var planted := not jumping and mode=="LAND" and (not spring or is_zero_approx(jump))
+    arthropod.advance(delta,gait_speed*delta,planted or bark_stride,time,feed,display,cue_age)
+    if spring:
+     var charge := smoothstep(0.,.20,jump) if jump<.20 else 0.
+     var arc := clampf((jump-.20)/.64,0.,1.) if jumping and jump>=.20 else -1.
+     var landing := 1.-smoothstep(.84,1.,jump) if not jumping and jump>=.20 else 0.
+     arthropod.pose_spring(charge,arc,landing,cue_age,display*(1.-arthropod.moving))
     pitch = 0.
     yaw = 0.
    Models.pose(visual,step,.23)
@@ -317,8 +330,11 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    var fit: Dictionary = Dabble.PROFILES[source]
    Models.pose(visual,nod,.15*wave)
    Dabble.apply_reach(visual,fit,reach)
-   coat.set_shader_parameter("paddle_angles",Vector2(scull,-scull)*.63)
-   coat.set_shader_parameter("flight_tuck",airborne)
+   var forward := root.get_parent_node_3d().global_basis.z
+   var bank_step := speed*delta if not swimming and not flying and not jumping else 0.
+   waterfowl.sample(delta,swim.x,swim.y,bank_step,swimming,maxf(airborne,.55*air),dabble,
+    atan2(forward.x,forward.z))
+   if not swimming:ground_y += waterfowl.bank_lift()*root.scale.y
    pitch -= fit.pitch*reach
    bank += .083*display*sin(time*48.)
   Models.OTTER:

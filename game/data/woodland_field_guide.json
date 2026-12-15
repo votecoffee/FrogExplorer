@@ -3340,7 +3340,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Look for small mats of narrow, pointed leaves in opposite pairs. Thin stems raise white flowers with five spoon-shaped petals above the mat. The flowers give way to small capsules."
+          "text": "Look for dense tufts of pointed, narrow leaves arranged in opposite pairs. Slender stems hold white flowers with five spoon-shaped petals. In fruit, the dry capsule sticks out beyond its sepals and splits into three valves to release tiny brown seeds."
         },
         {
           "type": "photo",
@@ -3355,6 +3355,11 @@
           "type": "link",
           "title": "Maine Natural Areas Program",
           "url": "https://www.maine.gov/dacf/mnap/features/mingro.htm"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust leaf, flower and fruit traits",
+          "url": "https://gobotany.nativeplanttrust.org/species/minuartia/groenlandica/"
         }
       ]
     },
@@ -5313,7 +5318,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Three leathery leaflets meet at the end of each leaf stalk. Each leaflet has three teeth at the tip. The white flowers have five petals and sit in small clusters above the mat."
+          "text": "Three glossy, leathery leaflets meet at the end of each leaf stalk. Each leaflet has three shallow teeth at its tip. The low mat stays leafy through winter, and some leaves turn red as they age."
         },
         {
           "type": "photo",
@@ -5323,6 +5328,29 @@
           "url": "https://commons.wikimedia.org/wiki/File:Sibbaldiopsis_tridentata_iNat-9389234.jpg",
           "text": "Each leaf has three leaflets, with three small teeth at each leaflet tip. Some leaves redden with age.",
           "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Flowers and fruit",
+          "text": "Five white petals surround slender stamens with reddish anthers. After the petals fall, each flower head holds a cluster of tiny, hairy brown achenes. An achene is a dry fruit that holds one seed and falls from the head whole."
+        },
+        {
+          "type": "photo",
+          "file": "three-toothed-cinquefoil-anthers.jpg",
+          "credit": "Ryan Hodnett",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Three-toothed_Cinquefoil_(Sibbaldiopsis_tridentata)_-_Cape_St._Mary%27s_Ecological_Reserve,_Newfoundland_2019-08-10_(03).jpg",
+          "text": "Water droplets cling to the white petals. Reddish anthers sit at the tips of pale filaments.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "three-toothed-cinquefoil-fruit.jpg",
+          "credit": "Salicyna",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Potentilla_tridentata_2017-09-26_4925b.jpg",
+          "text": "The spent flower heads hold clusters of dry, hairy achenes inside persistent brown sepals.",
+          "detail": "fruit"
         },
         {
           "type": "link",
@@ -7512,7 +7540,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Adults are large white birds with an orange bill and black knob at its base. The neck often curves in an S."
+          "text": "Adults are large white birds with an orange bill, a black knob at its base and usually dark webbed feet. The neck often curves in an S."
         },
         {
           "type": "text",

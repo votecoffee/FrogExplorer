@@ -2,6 +2,7 @@ extends RefCounted
 
 const CanidGait := preload("res://scripts/woodland_canid_gait.gd")
 const ArthropodGait := preload("res://scripts/woodland_arthropod_gait.gd")
+const WaterfowlStroke := preload("res://scripts/woodland_waterfowl_stride.gd")
 const Surface := preload("res://shaders/woodland_downloaded_model.gdshader")
 const DIRECTORY := "res://assets/local_woodland_models/"
 const SOURCE_FORWARD := Vector3(0, PI, 0)
@@ -63,7 +64,8 @@ static func add(parent: Node3D, source: String, span: float, rotation: Vector3,
    coat.set_shader_parameter(&"albedo_gain",.73)
   coat.set_shader_parameter(&"floor_y",mesh.get_aabb().position.y)
   visual.material_override = coat
-  visual.custom_aabb = mesh.get_aabb().grow(.80 if motion in [WINGS,AERIAL] else .38)
+  var spring: Vector3 = ArthropodGait.FITS.get(source,{}).get("spring",Vector3.ZERO)
+  visual.custom_aabb = mesh.get_aabb().grow(.80 if motion in [WINGS,AERIAL] or spring!=Vector3.ZERO else .38)
  parent.add_child(visual)
  return visual
 
@@ -88,7 +90,7 @@ static func _source_mesh(path: String) -> Mesh:
  return null
 
 static func _clean_downloaded_mesh(mesh: Mesh, source: String) -> Mesh:
- if source not in ["american-kestrel","barn-owl","peregrine-falcon","north-american-beaver"] or mesh.get_surface_count()!=1:
+ if source not in ["american-kestrel","barn-owl","peregrine-falcon","north-american-beaver","house-cricket"] or mesh.get_surface_count()!=1:
   return mesh
  var arrays := mesh.surface_get_arrays(0)
  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -120,6 +122,12 @@ static func _clean_downloaded_mesh(mesh: Mesh, source: String) -> Mesh:
     if point.z<-.40 and point.y<-.632:
      point.y = lerpf(-.632,point.y,.34)
      vertices[index] = point
+   "house-cricket":
+    # A second pair of antenna copies floats above this source. Keep the
+    # shorter originals, align their cut ends to the head roots and join them.
+    clipped[index] = int(point.y>=.20 and (point.z>.012 or (point.y>.80 and point.z>-.045)))
+    if clipped[index]==0 and point.y>=.286 and point.z>-.262 and point.z<.012 and absf(point.x)>.105:
+     vertices[index] += Vector3(0,.044,-.071)
  var result := SurfaceTool.new()
  result.begin(Mesh.PRIMITIVE_TRIANGLES)
  for corner in range(0,indices.size(),3):
@@ -132,19 +140,41 @@ static func _clean_downloaded_mesh(mesh: Mesh, source: String) -> Mesh:
    result.set_normal(normals[index])
    result.set_uv(uvs[index])
    result.add_vertex(vertices[index])
+ if source=="house-cricket":
+  _join_cricket_antennae(result,vertices,uvs)
  result.index()
  result.generate_tangents()
  result.set_material(mesh.surface_get_material(0))
  return result.commit()
 
 
+static func _join_cricket_antennae(surface: SurfaceTool, vertices: PackedVector3Array, uvs: PackedVector2Array) -> void:
+ const CORNERS := [Vector2i(0,0),Vector2i(0,1),Vector2i(1,0),Vector2i(0,1),Vector2i(1,1),Vector2i(1,0)]
+ for side: float in [-1.,1.]:
+  var start := Vector3(side*.105,.295,-.324)
+  var end := Vector3(side*.115,.357,-.314)
+  var axis := (end-start).normalized()
+  var right := Vector3.UP.cross(axis).normalized()
+  var up := axis.cross(right)
+  var distance := INF
+  var sample := Vector2.ZERO
+  for index in vertices.size():
+   var from_stem := start.distance_squared_to(vertices[index])
+   if from_stem<distance:
+    distance = from_stem
+    sample = uvs[index]
+  for ring in 2:
+   for segment in 8:
+    for corner: Vector2i in CORNERS:
+     var along := (ring+corner.x)*.5
+     var around := (segment+corner.y)/8.
+     var radial := cos(TAU*around)*right+sin(TAU*around)*up
+     surface.set_normal(radial)
+     surface.set_uv(sample+Vector2(around-.5,along-.5)*.0013)
+     surface.add_vertex(start.lerp(end,along)+radial*lerpf(.011,.008,along))
+
+
 static func pose(visual: MeshInstance3D, amount: float, second: float = 0.0) -> void:
  var coat := visual.material_override as ShaderMaterial
  coat.set_shader_parameter(&"amount", amount)
  coat.set_shader_parameter(&"second", second)
-
-static func pose_waterfowl(visual: MeshInstance3D, nod: float, turn: float, feet: Array, tuck: float = 0.0) -> void:
- pose(visual,nod,turn)
- var coat := visual.material_override as ShaderMaterial
- coat.set_shader_parameter(&"paddle_angles",Vector2(feet[1].rotation.x,feet[0].rotation.x))
- coat.set_shader_parameter(&"flight_tuck",tuck)

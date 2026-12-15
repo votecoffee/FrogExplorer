@@ -2,6 +2,8 @@ extends AudioStreamPlayer3D
 
 const SPIDER_SCRAPE := Vector2(.147,.106)
 const CONTACT_PHRASE_SPACING := .086
+const CRICKET_CHIRP_SPACING := .212
+const CRICKET_TOOTH_SPACING := .024
 
 const PROFILES := {
  "house-cricket":{"volume":-24.0,"reach":8.0,"interval":Vector2(2.8,6.2),"duration":.60},
@@ -95,6 +97,25 @@ func scrape_pose() -> float:
  return level*sin(PI*clampf(phase,0.0,1.0))
 
 
+static func orthoptera_stroke(source: String, age: float) -> Vector2:
+ if not is_finite(age) or age<0. or age>=float(PROFILES[source].duration):
+  return Vector2.ZERO
+ if source=="house-cricket":
+  var chirp := fposmod(age,CRICKET_CHIRP_SPACING)
+  var tooth := fposmod(chirp,CRICKET_TOOTH_SPACING)
+  var close := smoothstep(0.,.0025,tooth)*(1.-smoothstep(.011,.018,tooth))
+  var lift := (1.-smoothstep(.072,.115,chirp))*(1.-smoothstep(.492,.54,age))
+  return Vector2(close if chirp<3.*CRICKET_TOOTH_SPACING else 0.,lift)
+ var scrape: Vector2 = PROFILES[source].scrape
+ var local := fposmod(age,scrape.x)
+ if source=="green-grasshopper":
+  return Vector2(smoothstep(0.,.014,local)*(1.-smoothstep(.05,scrape.y,local))*
+   (1.-smoothstep(.29,.355,age)),0.)
+ var shut := smoothstep(.003,.016,local)*(1.-smoothstep(.085,scrape.y,local))
+ var wing := (1.-smoothstep(.105,scrape.x,local))*(1.-smoothstep(.48,.555,age))
+ return Vector2(shut*wing,wing)
+
+
 func _schedule() -> void:
  var interval: Vector2 = PROFILES[source].get("interval",Vector2.ZERO)
  wait = rng.randf_range(interval.x,interval.y)
@@ -160,9 +181,9 @@ static func _synthesize(source: String) -> AudioStreamWAV:
      var contact_motion := .62+.38*cos(TAU*(3.4/end)*time)
      amplitude = envelope*contact_motion*(.54*air+.13*(grain-air)+.095*sin(TAU*texture.y*time))*texture.z*1.75
     "house-cricket":
-     var within_chirp := fmod(time,.212)
-     var pulse := fmod(within_chirp,.024)
-     if within_chirp<.072:
+     var within_chirp := fmod(time,CRICKET_CHIRP_SPACING)
+     var pulse := fmod(within_chirp,CRICKET_TOOTH_SPACING)
+     if within_chirp<3.*CRICKET_TOOTH_SPACING:
       var envelope := smoothstep(0.0,.0025,pulse)*(1.0-smoothstep(.011,.018,pulse))
       amplitude = envelope*(.43*sin(TAU*4800.0*pulse)+.037*sin(TAU*9600.0*pulse))
     "cicada":

@@ -297,15 +297,15 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   _plant_templates[slot] = _plant_shape(species,slot)
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
- if species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY] and leaves is ShaderMaterial:
+ if species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,TOOTHED_CINQUEFOIL] and leaves is ShaderMaterial:
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
   elif species==FERN:
    detailed.set_shader_parameter("christmas_fern",true)
    detailed.set_shader_parameter("leaf_gloss",.22)
-  elif species==BLUEBERRY:
-   detailed.set_shader_parameter("leaf_gloss",.27)
+  elif species in [BLUEBERRY,TOOTHED_CINQUEFOIL]:
+   detailed.set_shader_parameter("leaf_gloss",.47 if species==TOOTHED_CINQUEFOIL else .27)
   else:
    detailed.set_shader_parameter("arcuate_vein_pairs",3 if species==BUNCHBERRY else 5)
    if species==BUNCHBERRY:

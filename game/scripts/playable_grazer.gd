@@ -150,9 +150,14 @@ func paddle_tips() -> PackedVector3Array:
 
 
 func animate(delta: float, motion: Vector3, swimming: bool, airborne: bool, jump: float,
-  stroke: Vector3, action: String, left: float, floor_hit: Callable, water_y: float, dry: bool) -> void:
+  stroke: Vector3, action: String, left: float, floor_hit: Callable, water_y: float, dry: bool,
+  depth := NAN) -> void:
  clock += delta
- on_dry_land = dry
+ on_dry_land = dry and (not is_finite(depth) or depth<=0.)
+ # Let the hindquarters follow the forequarters into and out of suspension.
+ fore_float = move_toward(fore_float,float(swimming),delta*(4.6 if deer else 5.8))
+ hind_float = move_toward(hind_float,fore_float,delta*(2.7 if deer else 3.3))
+ if swimming:float_height = water_y
  var frame := body.global_basis.orthonormalized()
  var heading := atan2(frame.z.x,frame.z.z)
  var turn := 0. if not is_finite(last_heading) else angle_difference(last_heading,heading)
@@ -187,13 +192,13 @@ func animate(delta: float, motion: Vector3, swimming: bool, airborne: bool, jump
  var gather := smoothstep(.0,.17,jump)*(1.-smoothstep(.17,.27,jump))
  var land := smoothstep(.70,.84,jump)*(1.-smoothstep(.84,1.,jump))
  if deer:
-  _doe(delta,travel,motion,turn,swimming,stroke,water_y,airborne,jump,gather,land,feed,reach,call,gesture,floor_hit)
+  _doe(travel,motion,turn,swimming,stroke,airborne,jump,gather,land,feed,reach,call,gesture,floor_hit)
  else:
-  _cottontail(travel,motion,swimming,stroke,airborne,jump,gather,land,feed,reach,call,gesture)
+  _cottontail(travel,motion,swimming,stroke,airborne,jump,gather,land,feed,reach,call,gesture,floor_hit,depth)
 
 
-func _doe(delta: float, travel: float, motion: Vector3, turn: float, swimming: bool, stroke: Vector3,
-  water_y: float, airborne: bool, jump: float, gather: float, land: float, feed: float, reach: Vector3,
+func _doe(travel: float, motion: Vector3, turn: float, swimming: bool, stroke: Vector3,
+  airborne: bool, jump: float, gather: float, land: float, feed: float, reach: Vector3,
   call: float, gesture: float, floor_hit: Callable) -> void:
  var flag := smoothstep(.0,.20,FLAG-gesture)*smoothstep(.0,.46,gesture)
  var warn := smoothstep(0.,.13,SNORT-call)*smoothstep(.0,.31,call)
@@ -204,11 +209,6 @@ func _doe(delta: float, travel: float, motion: Vector3, turn: float, swimming: b
  rig.head.rotation.x += .065*sin((SNORT-call)*18.)*warn-.19*flight
  rig.tail.rotation.y = .29*flag*sin((FLAG-gesture)*14.)
  var stamp := smoothstep(.04,.26,SNORT-call)*(1.-smoothstep(.26,.36,SNORT-call))*smoothstep(0.,.15,call)
- # The forequarters meet the water first and take weight first on the
- # bank. The hindquarters follow even when the player reverses mid-step.
- fore_float = move_toward(fore_float,float(swimming),delta*4.6)
- hind_float = move_toward(hind_float,fore_float,delta*2.7)
- if swimming:float_height = water_y
  if not swimming and (jump>0. or (airborne and fore_float+hind_float<=0.)):
   fore_float = 0.
   hind_float = 0.
@@ -332,7 +332,7 @@ func _shore_hoof(leg: Dictionary, contact: Vector3, lift: float, floor_hit: Call
 
 func _cottontail(travel: float, motion: Vector3, swimming: bool, stroke: Vector3,
   airborne: bool, jump: float, gather: float, land: float, feed: float, reach: Vector3,
-  call: float, gesture: float) -> void:
+  call: float, gesture: float, floor_hit: Callable, depth: float) -> void:
  var listen := smoothstep(.0,.24,LISTEN-gesture)*smoothstep(.0,.35,gesture)
  var alert := smoothstep(.0,.13,THUMP-call)*smoothstep(.0,.22,call)
  rig.alert = maxf(listen,alert)
@@ -340,22 +340,31 @@ func _cottontail(travel: float, motion: Vector3, swimming: bool, stroke: Vector3
  var tuck := 0.
  var stretch := 0.
  spring = 0.
- if swimming:
-  phase = 0.
-  body.rotation.x = .14
- elif airborne or jump>0.:
+ var leaping := not swimming and (jump>0. or (airborne and fore_float+hind_float<=0.))
+ if leaping:
+  fore_float = 0.
+  hind_float = 0.
+ var fore := smoothstep(0.,1.,fore_float)
+ var hind := smoothstep(0.,1.,hind_float)
+ var floating := (fore+hind)*.5
+ var wading := smoothstep(-.012,.056,depth) if is_finite(depth) and not leaping else 0.
+ var land_support := (1.-floating)*(1.-.66*wading)
+ body.position = Vector3.ZERO
+ if leaping:
   phase = 0.
   thrust = smoothstep(.16,.38,jump)*(1.-smoothstep(.45,.64,jump))
   tuck = smoothstep(.45,.66,jump)*(1.-smoothstep(.71,.92,jump))
   stretch = smoothstep(.24,.52,jump)*(1.-smoothstep(.74,.92,jump))
   spring = smoothstep(.13,.36,jump)*(1.-smoothstep(.60,.88,jump))
+ elif floating>=.999:
+  phase = 0.
  elif travel>.00001 or effort>.0:
   var prior := phase
   var bound_length := lerpf(.21,.40,fast_gait)
-  phase = fposmod(phase+travel/bound_length,1.)
+  phase = fposmod(phase+travel/bound_length*(1.-floating),1.)
   var flight := smoothstep(.07,.86,phase)
   spring = sin(PI*flight)*effort*(1.-feed)
-  if effort>.27 and travel>.0015:
+  if floating<.05 and effort>.27 and travel>.0015:
    if _crossed(prior,phase,RABBIT_FORE_CONTACT):_step(Vector3(0,0,-.10),.56,1.21)
    if _crossed(prior,phase,RABBIT_HIND_CONTACT):_step(Vector3(0,0,.08),.73,1.06)
   gather = smoothstep(.0,.11,phase)*(1.-smoothstep(.11,.22,phase))*effort
@@ -366,38 +375,104 @@ func _cottontail(travel: float, motion: Vector3, swimming: bool, stroke: Vector3
   # Move the skin over the planted paws during compression. Recover that
   # distance in flight, leaving collision and camera movement continuous.
   var course := body.global_basis.orthonormalized().inverse()*motion.slide(Vector3.UP)
-  body.position -= course.normalized()*(bound_length*(flight-phase)*effort)
+  body.position -= course.normalized()*(bound_length*(flight-phase)*effort*land_support)
   body.position.y = lerpf(.060,.153,fast_gait)*spring*body.scale.y
   thrust *= lerpf(.57,1.,fast_gait)
   tuck *= lerpf(.54,1.,fast_gait)
  else:phase = 0.
- if not swimming:body.rotation.x = .13*thrust-.11*stretch-.03*land-.022*gather
+ # Wading uses shortened hops with the chest raised. Blend into a low,
+ # forward reach as the paws lose the bottom, then reverse that transfer.
+ var hop_pitch := .13*thrust-.11*stretch-.03*land-.022*gather
+ body.rotation.x = lerpf(lerpf(hop_pitch,.47,wading),.125+.017*sin(TAU*stroke.x)*effort,floating)
+ var step_height := body.position.y*(1.-.69*wading)+.011*wading*body.scale.y
+ var bob := .004*body.scale.y*effort*sin(TAU*stroke.x*2.)
+ body.position.y = lerpf(step_height,float_height+bob,floating)
  Pose.hop(rig,gather,thrust,tuck,stretch,land)
  # The hind paws land together. One forepaw reaches a little ahead of
  # the other on ordinary hops, matching the stagger in cottontail tracks.
- if not swimming and not airborne and jump<=0.:
+ if not leaping and floating<.999:
   # Collect the hind paws while the front paws take the landing load.
   # Lower them together under the haunches at the end of recovery.
-  var hind_clearance := .022*smoothstep(.66,.77,phase)*(1.-smoothstep(.86,.95,phase))*effort
+  var hind_clearance := .022*smoothstep(.66,.77,phase)*(1.-smoothstep(.86,.95,phase))*effort*land_support
   for leg in rig.hindlegs:leg.upper.position.y += hind_clearance
   var stagger := .096*stretch*(1.-.38*fast_gait)
   rig.forelegs[0].upper.rotation.x += stagger
   rig.forelegs[1].upper.rotation.x -= stagger
  Pose.nibble(rig,clock,feed,reach,spring)
  rig.neck.rotation.y = (.10*sin(1.63*clock)+.68*listen*sin(4.35*(LISTEN-gesture)))*(1.-feed)
- rig.head.rotation.x += .16*listen
+ rig.head.rotation.x += .16*listen-.24*wading*(1.-fore)+.12*fore
+ rig.neck.position.z -= .017*fore
+ rig.neck.rotation.x = -.075*fore
+ var size := body.global_basis.x.length()/body.scale.x
+ if is_finite(depth) and depth>-.006 and not leaping:
+  var support_frame: Node3D = body.get_parent()
+  var mouth: Vector3 = rig.head.to_global(rig.muzzle)
+  var surface := support_frame.get_parent_node_3d().global_position.y+depth*size
+  var gap := surface+.012*size-mouth.y
+  if gap>0.:
+   var forward := absf(body.to_local(mouth).z)*body.global_basis.z.length()
+   body.rotation.x += minf(.28,atan2(gap,maxf(.08*size,forward)))
  for i in 2:
   rig.ears[i].rotation.y = (.35 if i else -.35)*listen
-  if swimming:
+  rig.ears[i].rotation.x = lerpf(rig.ears[i].rotation.x,.27+.027*cos(TAU*stroke.x+i*.6),fore)
+  if floating>0.:
    var angle := stroke.x*TAU+i*PI
-   var fore: Dictionary = rig.forelegs[i]
-   var hind: Dictionary = rig.hindlegs[i]
-   fore.upper.rotation.x = .62*cos(angle)*effort
-   fore.lower.rotation.x = .25+.47*sin(angle)*effort
-   hind.upper.rotation.x = -.28-.28*cos(angle)*effort
-   hind.foot.rotation.x = -.52-.65*sin(angle)*effort
-  elif call>0.:
+   var front_leg: Dictionary = rig.forelegs[i]
+   var rear_leg: Dictionary = rig.hindlegs[i]
+   front_leg.upper.rotation.x = lerpf(front_leg.upper.rotation.x,.54*cos(angle)*effort,fore)
+   front_leg.lower.rotation.x = lerpf(front_leg.lower.rotation.x,.25+.37*sin(angle)*effort,fore)
+   front_leg.foot.rotation.x = lerpf(front_leg.foot.rotation.x,-.18-.29*sin(angle)*effort,fore)
+   rear_leg.upper.rotation.x = lerpf(rear_leg.upper.rotation.x,-.28-.32*cos(angle)*effort,hind)
+   rear_leg.lower.rotation.x = lerpf(rear_leg.lower.rotation.x,.19+.28*sin(angle)*effort,hind)
+   rear_leg.foot.rotation.x = lerpf(rear_leg.foot.rotation.x,-.52-.63*sin(angle)*effort,hind)
+  elif call>0. and wading<.25:
    var until: float = IMPACTS[i]-(THUMP-call)
    var lift := smoothstep(.0,.041,until)*(1.-smoothstep(.041,.147,until))
    rig.hindlegs[i].upper.position.y += .033*lift
    rig.hindlegs[i].foot.rotation.x += .21*lift
+  if not leaping and floor_hit.is_valid() and (wading>0. or floating>0.):
+   # Catch the slope with the front paws as they finish the last stroke.
+   # The rear paws keep kicking behind the body until the back settles.
+   var bank_reach := 0.
+   if not swimming:
+    bank_reach = maxf(wading*.61,smoothstep(.05,.40,hind-fore))*(1.-spring)
+   _rabbit_bank_paw(rig.forelegs[i],floor_hit,size,.023,bank_reach)
+   _rabbit_bank_paw(rig.hindlegs[i],floor_hit,size,.015,0.)
+
+
+func _rabbit_bank_paw(leg: Dictionary, floor_hit: Callable, size: float, toe_height: float, reach: float) -> void:
+ var upper: Node3D = leg.upper
+ var lower: Node3D = leg.lower
+ var foot: Node3D = leg.foot
+ var toe: Node3D = leg.toe
+ var space := upper.get_parent_node_3d()
+ var point := toe.global_position
+ var mount_position: Vector3 = body.get_parent_node_3d().global_position
+ var bed: Dictionary = floor_hit.call(Vector3(point.x,mount_position.y,point.z),size)
+ if bed.is_empty():return
+ var sole: float = bed.position.y+toe_height*body.global_basis.y.length()
+ var gap := point.y-sole
+ var approach := 1.-smoothstep(.028*size,.087*size,gap)
+ if gap>=0. and reach*approach<=0.:return
+ point.y = sole+maxf(0.,gap)*(1.-reach*approach)
+ # Move the wrist with a two-segment solve. Preserve the direction the
+ # toes are pointing and both bone lengths as the paw reaches the soil.
+ var shin_basis := upper.basis*lower.basis
+ var foot_basis := shin_basis*foot.basis
+ var elbow := upper.basis*lower.position
+ var wrist := shin_basis*foot.position
+ var aim := space.to_local(point)-upper.position-foot_basis*toe.position
+ var axis := aim.normalized()
+ var bend := elbow.slide(axis)
+ if aim.length_squared()<.000001 or bend.length_squared()<.000001:return
+ var a := elbow.length()
+ var b := wrist.length()
+ var distance := clampf(aim.length(),absf(a-b)+.0005,a+b-.0005)
+ var along := (a*a-b*b+distance*distance)/(2.*distance)
+ var joint := axis*along+bend.normalized()*sqrt(maxf(0.,a*a-along*along))
+ var new_wrist := axis*distance-joint
+ var first := Basis(Quaternion(elbow.normalized(),joint.normalized()))*upper.basis
+ var second := Basis(Quaternion(wrist.normalized(),new_wrist.normalized()))*shin_basis
+ upper.basis = first
+ lower.basis = first.transposed()*second
+ foot.basis = second.transposed()*foot_basis

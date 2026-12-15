@@ -110,6 +110,9 @@ func _mount_woodland_waterfowl(actor: Dictionary, goose: bool) -> void:
  actor.model = visual
  actor.feed_fit = WaterfowlFeeding.PROFILES[source]
  WaterfowlFeeding.configure_mesh(visual,actor.feed_fit)
+ var stroke := Models.WaterfowlStroke.new()
+ stroke.bind(visual,source)
+ actor.stroke = stroke
 
 
 func _bay_waterfowl() -> void:
@@ -655,7 +658,7 @@ func _forage_home(animal: Dictionary, nominal: Vector2, heading: Vector2, retrea
  plan.previous = point
  return point
 
-func _pose_waterfowl(animal: Dictionary, node: Node3D, y: float, beat: float, alert: float, delta: float) -> void:
+func _pose_waterfowl(animal: Dictionary, node: Node3D, y: float, beat: float, alert: float, delta: float, speed: float) -> void:
  var goal: float = animal.feed_target
  var feed: float = move_toward(animal.feeding,goal,delta*(5.6 if goal<animal.feeding else 3.7))
  animal.feeding = feed
@@ -681,7 +684,12 @@ func _pose_waterfowl(animal: Dictionary, node: Node3D, y: float, beat: float, al
   foot.position.z = .039-.083*feed
   foot.rotation.x = (.46+.19*feed+.16*alert)*sin(beat*(6.5+1.2*feed)+side*PI)-.28*feed
  if animal.get("model")!=null:
-  Models.pose_waterfowl(animal.model,-.050*sin(beat*3.65)*(1.0-feed),.065*sin(beat*1.19)*(1.0-feed),animal.feet)
+  Models.pose(animal.model,-.050*sin(beat*3.65)*(1.0-feed),.065*sin(beat*1.19)*(1.0-feed))
+  var stroke: Models.WaterfowlStroke = animal.stroke
+  var effort := smoothstep(.01,.65,speed)
+  stroke.surface_step(delta,effort,alert>.2,feed)
+  var forward := -node.global_basis.z
+  stroke.sample(delta,stroke.surface_phase,effort,0.,true,0.,feed,atan2(forward.x,forward.z))
   WaterfowlFeeding.apply_reach(animal.model,animal.feed_fit,feed)
 
 func _update_feed_ripple(animal: Dictionary, delta: float) -> void:
@@ -1058,7 +1066,8 @@ func _process(delta: float) -> void:
   var yaw := _yaw(heading)
   match animal.kind:
    "bird":
-    _pose_waterfowl(animal,node,y,beat,alert,delta)
+    var planar_speed := point.distance_to(Vector2(node.position.x,node.position.z))/delta if delta>0.0 else 0.
+    _pose_waterfowl(animal,node,y,beat,alert,delta,planar_speed)
    "fish":
     y = clampf(-animal.depth+.20*sin(t*4.0)+escape.y,_bed(point)+.22,-.22)
     if among_coontail:

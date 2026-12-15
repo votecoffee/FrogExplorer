@@ -90,6 +90,7 @@ var threat := Vector3.ZERO
 var dive := 0.0
 var leap_elapsed := 0.0
 var leap_duration := 0.0
+var spring_landing := 0.0
 var leap_from := Vector3.ZERO
 var leap_to := Vector3.ZERO
 var pounce_wait := INF
@@ -239,11 +240,14 @@ func notice(at: Vector3) -> void:
   has_target = false
   rest = 0.0
   evade_turn = 0.0
+  if leap_elapsed<0.0:
+   leap_duration = 0.0
  reaction_time = ALERT_TIME
 
 
 func _physics_process(delta: float) -> void:
  seconds += delta
+ spring_landing = move_toward(spring_landing,0.0,delta*7.5)
  var was_alert := reaction_time>0.0
  reaction_time = maxf(0.0,reaction_time-delta)
  _sample_observers(delta)
@@ -305,9 +309,14 @@ func _physics_process(delta: float) -> void:
  if is_instance_valid(insect_voice) and insect_voice.event==&"":
   var allowed := activity in [&"hovering",&"darting"] if insect_voice.flight_loop else activity==&"resting" and reaction_time<=0.0
   insect_voice.advance(delta,allowed and body.is_visible_in_tree(),flight_alert)
-  if species=="wolf-spider":
+  if arthropod:
    var age := insect_voice.elapsed if allowed and insect_voice.playing else INF
-   arthropod.advance(delta,travel_step,supported,seconds,0.,0.,age)
+   arthropod.advance(delta,travel_step,supported and leap_duration<=0.,seconds,0.,0.,age)
+   if arthropod.spring!=Vector3.ZERO:
+    var windup := _insect_windup()
+    var charge := (1.-clampf(-leap_elapsed/windup,0.,1.)) if leap_duration>0. and leap_elapsed<0. else 0.
+    var flight_phase := leap_elapsed/leap_duration if leap_duration>0. and leap_elapsed>=0. else -1.
+    arthropod.pose_spring(charge,flight_phase,spring_landing,age,0.)
   elif insect_voice.scrape!=Vector2.ZERO:
    coat.set_shader_parameter(&"stridulation",insect_voice.scrape_pose() if allowed else 0.0)
 
@@ -377,7 +386,8 @@ func _route(delta: float) -> void:
   speed *= fish.pace()
  if is_instance_valid(waterfowl) and reaction_time<=0.0:
   speed *= waterfowl.pace()
- if behavior==Behavior.HOP:
+ var insect_escape := profile.has("hop_speed") and reaction_time>0.0
+ if behavior==Behavior.HOP or insect_escape:
   var stride := remaining.limit_length(.42 if profile.span<.10 else .33)
   var next := current+stride
   var landing := _support(to_global(Vector3(next.x,body.position.y,next.y)))
@@ -386,8 +396,9 @@ func _route(delta: float) -> void:
    return
   leap_from = body.position
   leap_to = to_local(landing.position)
-  leap_elapsed = 0.0
-  leap_duration = maxf(sqrt(8.0*float(profile.hop)/9.81),stride.length()/speed)
+  leap_elapsed = -_insect_windup() if arthropod else 0.0
+  var leap_speed := float(profile.get("hop_speed",speed))
+  leap_duration = maxf(sqrt(8.0*float(profile.hop)/9.81),stride.length()/leap_speed)
   _jump(delta)
   return
  var step := current.move_toward(target,speed*delta)
@@ -515,10 +526,18 @@ func _start_coyote_pounce() -> bool:
  return true
 
 
+func _insect_windup() -> float:
+ return arthropod.spring.z*lerpf(1.,.62,float(reaction_time>0.0))
+
+
 func _jump(delta: float) -> void:
  leap_elapsed = minf(leap_elapsed+delta,leap_duration)
- var lift := leap_elapsed/leap_duration
  var heading := leap_to-leap_from
+ if leap_elapsed<0.0:
+  _face(Vector3(heading.x,0,heading.z),delta,body.basis.y)
+  activity = &"loading_jump"
+  return
+ var lift := leap_elapsed/leap_duration
  body.position = leap_from.lerp(leap_to,lift)+Vector3.UP*(4.0*lift*(1.0-lift)*float(profile.hop))
  _face(Vector3(heading.x,0,heading.z),delta,Vector3.UP)
  if profile.has("pounce"):
@@ -534,6 +553,7 @@ func _jump(delta: float) -> void:
  body.rotate_object_local(Vector3.RIGHT,.24*sin(PI*lift)*cos(PI*lift))
  if lift>=1.0:
   leap_duration = 0.0
+  if arthropod:spring_landing = 1.0
   rest = .22 if reaction_time>0.0 else random.randf_range(.45,1.17)
   activity = &"alert" if reaction_time>0.0 else &"resting"
  else:
@@ -708,16 +728,14 @@ func _pose(delta: float) -> void:
    else:
     Models.pose(visual,.37*sin(_stroke(delta,6.5)))
   Models.WATERFOWL:
-   var feed := waterfowl.drive if is_instance_valid(waterfowl) else 0.0
-   var paddle := sin(_stroke(delta,10.4 if reaction_time>0.0 else lerpf(7.4,4.8,feed)))
-   var scull := maxf(motion_weight,.46*feed)*lerpf(.63,.42,feed)
-   coat.set_shader_parameter(&"paddle_angles",Vector2(paddle,-paddle)*scull)
-   var nod := .13*ripple*motion_weight
-   if is_instance_valid(bird_voice):
-    nod = lerpf(nod,bird_voice.head_angle,bird_call_lift)
-   Models.pose(visual,nod*(1.0-feed),.08*sin(seconds*1.75)*(1.0-feed))
    if is_instance_valid(waterfowl):
-    waterfowl.pose(delta,supported and body.is_visible_in_tree(),water_at)
+    var feed := waterfowl.drive
+    var nod := .13*ripple*motion_weight
+    if is_instance_valid(bird_voice):
+     nod = lerpf(nod,bird_voice.head_angle,bird_call_lift)
+    Models.pose(visual,nod*(1.0-feed),.08*sin(seconds*1.75)*(1.0-feed))
+    var effort := clampf(.72*travel_step/maxf(.001,delta*float(profile.speed)),0.,1.)
+    waterfowl.pose(delta,supported and body.is_visible_in_tree(),water_at,effort,reaction_time>0.0)
     if waterfowl.active():
      activity = waterfowl.profile.activity
   Models.OTTER:

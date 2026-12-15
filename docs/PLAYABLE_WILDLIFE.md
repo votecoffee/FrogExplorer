@@ -25,6 +25,19 @@ they walk. The wolf spider staggers two groups of four legs. The spider's
 See [ant stepping patterns](https://pubmed.ncbi.nlm.nih.gov/9317406/)
 and [wolf spider courtship signal measurements](https://pubmed.ncbi.nlm.nih.gov/16513934/).
 
+The grasshopper, house cricket and katydid load their hind legs before takeoff
+and reach forward with their front legs on descent. The grasshopper rasps with
+its hind legs, while the cricket and katydid close their raised forewings
+in time with their synthesized notes. See [locust jump mechanics](https://pubmed.ncbi.nlm.nih.gov/18373101/)
+and the [house cricket species account](https://ask.ifas.ufl.edu/publication/IN220).
+
+The mallard, wood duck, Canada goose and mute swan open each webbed foot on
+the push and fold it on the return. The wake follows the modeled foot as
+it pushes. Resident birds can make a brief paddle splash when startled,
+and each bird's feeding splash still follows its bill. See [surface-swimming
+duck kinematics](https://pubmed.ncbi.nlm.nih.gov/40079220/) and
+[mute swan identification](https://www.allaboutbirds.org/guide/Mute_Swan/id).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot
@@ -39,6 +52,11 @@ When the doe reaches deeper water, her forelegs start paddling before the
 hind legs leave the bottom. She extends her neck low across the surface
 and takes weight on the forelegs first when leaving the pond. The swimming
 posture follows [Ray Hennessy’s field photograph](https://www.rayhennessy.com/blog/2020/07/28/whitetail-out-for-a-swim).
+
+The eastern cottontail can swim when necessary. Its shorter steps in the
+shallows give way to paddling as the feet lose the bottom. On the return
+to land, the forepaws follow the bank’s slope before the hind paws resume
+hopping. [Pennsylvania Game Commission species account](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/cottontail-rabbit)
 
 These two characters use the same skins and joints as the residents. The player
 food map adds six clover patches and six clusters of leafy shoots after the
