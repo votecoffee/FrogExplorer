@@ -2,6 +2,7 @@ extends RefCounted
 ## The helper keeps the screen and the learner writes on paper. The key is
 ## visible for one word at a time and never contributes learner exposure.
 const Record = preload("res://scripts/activities/echo_valley_bee_check_record.gd")
+const Starts = preload("res://scripts/activities/echo_valley_bee_starts.gd")
 const Lessons = preload("res://scripts/activities/echo_valley_bee_lessons.gd")
 const Bank = preload("res://scripts/activities/echo_valley_bee_bank.gd")
 const PAGE := 8
@@ -22,6 +23,8 @@ const CHOICES := {
 
 var panel: Control
 var book := Record.new()
+var starts := Starts.new()
+var from_start := false
 var card := {}
 var from_plan := false
 var page := 0
@@ -40,6 +43,7 @@ func _start(host: Control) -> bool:
   owner = panel.journal
   player_path = owner.path
   card = {}
+  starts = Starts.new()
   book.restore(player_path)
  if book.error != OK:
   panel.footer.text = "Could not load check notes. The saved file is untouched."
@@ -57,12 +61,24 @@ func _caption(entry: Dictionary) -> String:
 
 func after_lesson(host: Control, key: String) -> void:
  if _start(host):
+  from_start = false
   from_plan = false
   show_card(book.cards[key])
+
+func find_start(host: Control) -> void:
+ if _start(host):
+  from_start = false
+  from_plan = false
+  starts.open(host)
+
+func start_card(entry: Dictionary) -> void:
+ from_start = true
+ show_card(entry)
 
 func browse(host: Control) -> void:
  if not _start(host):
   return
+ from_start = false
  from_plan = false
  var level: String = panel.spelling_bee.viewed_level
  _heading("bee_patterns", panel.journal.bee_bank.levels[level].title, "Choose a skill")
@@ -82,14 +98,16 @@ func browse(host: Control) -> void:
 func show_plan(host: Control, start := 0) -> void:
  if not _start(host):
   return
+ from_start = false
  from_plan = true
  var entries := book.plan()
  page = clampi(start, 0, maxi(0, ((entries.size() - 1) / PAGE) * PAGE))
  _heading("bee_results", "My pattern plan", "Spelling Bee")
  panel._label(panel.body, "For a helper · Choose a pattern to see the evidence, continue a check or teach the lesson.", 20)
  if entries.is_empty():
-  panel._label(panel.body, "Start with Choose a level or skill. Pick a level, then Pattern checks.")
-  panel._button(panel.body, "Choose a level or skill", panel.spelling_bee.show_levels).grab_focus()
+  panel._label(panel.body, "Choose a starting activity or open Pattern checks in a level you know.")
+  panel._button(panel.body, "Find a starting point", find_start.bind(panel)).grab_focus()
+  panel._button(panel.body, "Choose a level or skill", panel.spelling_bee.show_levels)
   return
  var stop := mini(page + PAGE, entries.size())
  panel._label(panel.body, "Patterns %d to %d of %d · Focus misses first. Skips alone suggest no lesson." % [page + 1, stop, entries.size()], 18)
@@ -130,6 +148,9 @@ func _export() -> void:
 func back() -> void:
  if panel.mode == "bee_check_word":
   show_card(card)
+ elif from_start:
+  from_start = false
+  starts.show_route()
  elif from_plan:
   show_plan(panel, page)
  else:
@@ -143,7 +164,8 @@ func _summary(form: String, counts: Dictionary) -> String:
 
 func show_card(entry: Dictionary, last_form := "") -> void:
  card = entry
- _heading("bee_check", card.lesson.key, "My pattern plan" if from_plan else "Choose a pattern")
+ var back_title := "My pattern plan" if from_plan else "Choose a pattern"
+ _heading("bee_check", card.lesson.key, "Starting guide" if from_start else back_title)
  panel._label(panel.body, _caption(card), 23, panel.GOLD)
  panel._label(panel.body, "Helper only · Keep the screen out of view. Reveal one word to dictate or change its latest result.", 18)
  var pending := _lessons()._pending()
@@ -151,7 +173,7 @@ func show_card(entry: Dictionary, last_form := "") -> void:
  var first: Button
  var next: Button
  var columns: HBoxContainer = panel._row(panel.body)
- for form: String in ["a", "b"]:
+ for form: String in ([starts.form] if from_start else ["a", "b"]):
   var column := VBoxContainer.new()
   column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
   columns.add_child(column)
@@ -170,10 +192,14 @@ func show_card(entry: Dictionary, last_form := "") -> void:
     first = button
    if saved.is_empty() and next == null and (last_form.is_empty() or last_form == form):
     next = button
- var counts := book.report(card.a + card.b)
+ var counts := book.report(card[starts.form] if from_start else card.a + card.b)
  var reason := book.reason(counts)
+ if from_start:
+  var advice: Dictionary = starts.catalog.actions[Starts.action(counts)]
+  panel._label(panel.body, advice.title + " · " + advice.note, 19)
  if not reason.is_empty():
-  panel._label(panel.body, ADVICE[reason])
+  if not from_start:
+   panel._label(panel.body, ADVICE[reason])
   if not _lessons()._blocked(card.lesson, pending):
    panel._button(panel.body, "Teach this pattern", _lessons()._open.bind(card.lesson))
   else:

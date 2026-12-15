@@ -16,6 +16,8 @@ BANK = GAME_DATA / "spelling_bee.json"
 TEMPLATE = DOC / "spelling-bee.html"
 VISITS = DOC / "spelling-visits.js"
 CHECKS = GAME_DATA / "spelling_checks.json"
+STARTS = GAME_DATA / "spelling_starts.json"
+START_PANEL = DOC / "spelling-starts.js"
 CHECK_PANEL = DOC / "spelling-checks.js"
 LESSONS = GAME_DATA / "spelling_lessons.json"
 LESSON_PANEL = DOC / "spelling-lessons.js"
@@ -638,12 +640,51 @@ def build_lessons(bank, destination):
     destination.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
 
 
-def build_html(bank, destination, *, start_sentences=False):
+def validate_starts(bank, cards, guide):
+    """Bind a short list to valid P cards without creating another check bank."""
+    def strings(row, names):
+        return isinstance(row, dict) and all(isinstance(row.get(k), str) and row[k].strip() for k in names)
+
+    require(isinstance(guide, dict) and set(guide) == {"play", "settings", "levels", "actions"},
+            "Invalid starting guide")
+    play, settings, levels, actions = (guide[k] for k in ("play", "settings", "levels", "actions"))
+    require(isinstance(play, list) and len(play) == 4
+            and all(strings(row, ("title", "invite", "later")) and set(row) == {"title", "invite", "later"}
+                    for row in play), "Preschool needs four unscored invitations")
+    require(isinstance(actions, dict) and set(actions) == {"open", "again", "repeat", "mixed",
+                                                         "part", "help", "whole", "skip"}
+            and all(strings(item, ("title", "note")) for item in actions.values()), "Invalid starting advice")
+    require(isinstance(settings, list) and len(settings) == 5
+            and isinstance(levels, list) and len(levels) == len(bank["levels"]), "Missing starting routes")
+    by_key = {key: (level["id"], skill["id"], forms) for key, level, skill, _, _, forms in cards}
+    bands = {"early": 2, "basic": 4, "upper": 6, "middle": 4, "secondary": 4}
+    for n, route in enumerate(settings + levels):
+        require(strings(route, ("id", "coach")) and isinstance(route.get("patterns"), list), "Invalid route")
+        keys = route["patterns"]
+        require(all(isinstance(key, str) and key in by_key for key in keys)
+                and len(keys) == len(set(keys)), "Unknown or duplicate starting pattern")
+        if n < len(settings):
+            require(strings(route, ("title", "band")) and route["id"] == list(bands)[n]
+                    and len(keys) == bands[route["id"]], "Invalid starter for " + route["id"])
+        else:
+            level = bank["levels"][n - len(settings)]
+            require(route["id"] == level["id"] and [by_key[k][:2] for k in keys] ==
+                    [(level["id"], s["id"]) for s in level["skills"]], "Need one pattern per skill in " + level["id"])
+        answers = {word for key in keys for form in by_key[key][2] for word, _, _ in form}
+        require(not visible_words(route["coach"]) & answers, "Starting prompt names an answer in " + route["id"])
+    return guide
+
+
+def build_html(bank, destination, *, start_sentences=False, start_guide=False):
+    require(not (start_sentences and start_guide), "Choose one start screen")
     validate(bank)
     html = TEMPLATE.read_text(encoding="utf-8")
     checks = read_json(CHECKS)
     lessons = lesson_cards(bank, read_json(LESSONS), checks)
-    visits = "\n".join(path.read_text(encoding="utf-8") for path in (CHECK_PANEL, LESSON_PANEL, VISITS))
+    starts = validate_starts(bank, check_cards(bank, checks), read_json(STARTS))
+    visits = "\n".join(path.read_text(encoding="utf-8") for path in (CHECK_PANEL, LESSON_PANEL, START_PANEL, VISITS))
+    require(html.count("/*STARTS*/null") == 1, "Need a starting guide")
+    html = html.replace("/*STARTS*/null", json.dumps(starts, ensure_ascii=False).replace("<", "\\u003c"))
     require(html.count("/*LESSONS*/null") == 1, "Need a pattern lesson library")
     html = html.replace("/*LESSONS*/null", json.dumps(lessons, ensure_ascii=False).replace("<", "\\u003c"))
     require(html.count("/*CHECKS*/null") == 1, "Need a pattern check library")
@@ -660,16 +701,19 @@ def build_html(bank, destination, *, start_sentences=False):
     extra = {w: c for w, c in quick_rows() if w not in library}
     quick = json.dumps(extra, ensure_ascii=False).replace("<", "\\u003c")
     page = html.replace("/*BANK*/null", data).replace("/*REVIEW*/null", review).replace("/*QUICK*/null", quick)
-    if start_sentences:
+    if start_sentences or start_guide:
         require(page.count('data-start="caller"') == 1, "Missing caller start screen")
-        page = page.replace('data-start="caller"', 'data-start="sentences"')
+        screen = "guide" if start_guide else "sentences"
+        page = page.replace('data-start="caller"', f'data-start="{screen}"')
     destination.write_bytes(page.encode("utf-8"))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--html", type=Path, help="Build a standalone caller's sheet")
-    parser.add_argument("--start-sentences", action="store_true", help="Open the HTML in sentence practice")
+    start = parser.add_mutually_exclusive_group()
+    start.add_argument("--start-sentences", action="store_true", help="Open the HTML in sentence practice")
+    start.add_argument("--start-guide", action="store_true", help="Open the HTML in the helper's starting guide")
     parser.add_argument("--patterns", type=Path, help="Build three printable rounds per pattern (.txt)")
     parser.add_argument("--checks", type=Path, help="Build paired spelling pattern checks (.txt)")
     parser.add_argument("--lessons", type=Path, help="Build three teaching examples per pattern (.txt)")
@@ -679,6 +723,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.start_sentences and not args.html:
         parser.error("--start-sentences requires --html")
+    if args.start_guide and not args.html:
+        parser.error("--start-guide requires --html")
     outputs = [p.resolve() for p in (args.cards, args.sentences, args.patterns, args.visits, args.checks, args.lessons) if p]
     if len(set(outputs)) != len(outputs):
         parser.error("Choose different files for each text export")
@@ -686,7 +732,7 @@ if __name__ == "__main__":
     report = validate(bank)
     print({k: (len(v) if isinstance(v, dict) else v) for k, v in report.items()})
     if args.html:
-        build_html(bank, args.html, start_sentences=args.start_sentences)
+        build_html(bank, args.html, start_sentences=args.start_sentences, start_guide=args.start_guide)
     if args.patterns:
         build_patterns(bank, args.patterns)
     if args.checks:

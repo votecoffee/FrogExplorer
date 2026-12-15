@@ -493,6 +493,29 @@ class SpellingBeeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bee.lesson_cards(self.bank, invalid, keys)
 
+    def test_starting_guide_samples_all_skills_and_keeps_preschool_unscored(self):
+        cards = bee.check_cards(self.bank, bee.read_json(bee.CHECKS))
+        guide = bee.validate_starts(self.bank, cards, bee.read_json(bee.STARTS))
+        self.assertEqual(len(guide["play"]), 4)
+        self.assertEqual([len(item["patterns"]) for item in guide["settings"]], [2, 4, 6, 4, 4])
+        skills = {key: skill["id"] for key, _, skill, *_ in cards}
+        sample = [skills[key] for item in guide["levels"] for key in item["patterns"]]
+        self.assertEqual(len(set(sample)), 128)
+        self.assertEqual(sample, [s["id"] for level in self.bank["levels"] for s in level["skills"]])
+        for edit in (
+            lambda g: g["levels"][0]["patterns"].reverse(),
+            lambda g: g["levels"].pop(),
+            lambda g: g["settings"][0].update(patterns=["P002", "P002"]),
+            lambda g: g["settings"][0].update(patterns=["P002", "P999"]),
+            lambda g: g["settings"][0].update(coach="Try mat today."),
+            lambda g: g["play"][0].update(patterns=["P002"]),
+            lambda g: g["actions"].pop("skip"),
+        ):
+            invalid = copy.deepcopy(guide)
+            edit(invalid)
+            with self.assertRaises(ValueError):
+                bee.validate_starts(self.bank, cards, invalid)
+
     @unittest.skipUnless(shutil.which("node"), "Node.js required for offline scheduling checks")
     def test_guided_visits(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -518,6 +541,9 @@ class SpellingBeeTests(unittest.TestCase):
             self.assertIn(bee.VISITS.read_text(encoding="utf-8"), html)
             self.assertIn(bee.CHECK_PANEL.read_text(encoding="utf-8"), html)
             self.assertIn(bee.LESSON_PANEL.read_text(encoding="utf-8"), html)
+            self.assertIn(bee.START_PANEL.read_text(encoding="utf-8"), html)
+            starts = json.JSONDecoder().raw_decode(html.split("const startingGuide=", 1)[1])[0]
+            self.assertEqual(starts, bee.read_json(bee.STARTS))
             lessons = json.JSONDecoder().raw_decode(html.split("const lessonLibrary=", 1)[1])[0]
             self.assertEqual(lessons, bee.lesson_cards(self.bank, bee.read_json(bee.LESSONS), bee.read_json(bee.CHECKS)))
             checks = json.JSONDecoder().raw_decode(html.split("const checkLibrary=", 1)[1])[0]
@@ -528,5 +554,10 @@ class SpellingBeeTests(unittest.TestCase):
             bee.build_html(self.bank, page, start_sentences=True)
             self.assertEqual(page.read_text(encoding="utf-8"),
                              html.replace('data-start="caller"', 'data-start="sentences"'))
+            bee.build_html(self.bank, page, start_guide=True)
+            self.assertEqual(page.read_text(encoding="utf-8"),
+                             html.replace('data-start="caller"', 'data-start="guide"'))
+            with self.assertRaisesRegex(ValueError, "one start screen"):
+                bee.build_html(self.bank, page, start_guide=True, start_sentences=True)
             with self.assertRaisesRegex(ValueError, "separate HTML"):
                 bee.build_html(self.bank, bee.TEMPLATE)

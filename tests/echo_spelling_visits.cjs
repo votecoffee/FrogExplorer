@@ -8,6 +8,7 @@ const elements = new Map();
 function element(){
   return {
     children:[],value:"",
+    set id(value){elements.set(value,this)},
     replaceChildren(...items){this.children=items},
     append(...items){this.children.push(...items)},
     setAttribute(){},focus(){}
@@ -24,7 +25,7 @@ const sandbox = {
 // Only skip the unrelated initial draw and sentence-mode routing.
 new vm.Script(code);
 vm.runInNewContext(code.slice(0,code.lastIndexOf("\npopulate();"))+
-  "\nthis.api={model:createVisitModel(prompts,alternatives,patterns,partners),library:createCheckModel(checkLibrary),teachingPlan,lessonLibrary,prompts,patterns,partners,clueWords,levels,review};",sandbox);
+  "\nthis.api={model:createVisitModel(prompts,alternatives,patterns,partners),library:createCheckModel(checkLibrary),startingAction,startingGuide,teachingPlan,lessonLibrary,prompts,patterns,partners,clueWords,levels,review};",sandbox);
 const {model:m,library,prompts,patterns,partners,clueWords,levels,review} = sandbox.api;
 const day="2028-02-28";
 const record=(rows,results,date=day,retry="")=>m.record(rows,new Map(Object.entries(results)),date,retry);
@@ -200,9 +201,64 @@ assert.equal(plan(dated({mat:"whole"}),older).plan[0].reason,"apply");
 assert.equal(plan(new Map(),older).plan[0].reason,"inspect");
 assert.equal(plan(dated({mat:"miss",sheep:"miss",shop:"miss"})).plan[0].lesson.key,"P009");
 
-// A partial visit and undo must preserve unmarked items and the caller's list.
+// The recommendation uses only the selected form, independent of word order.
+const {startingAction,startingGuide}=sandbox.api;
+const outcomes={};
+const choices=["","skip","help","miss","part","whole"];
+for(const a of choices)for(const b of choices)for(const c of choices){
+  const slots=library.cards[1].a;
+  const marks=new Map();
+  [a,b,c].forEach((mark,i)=>{if(mark)marks.set(slots[i].word,{mark,date:day})});
+  const code=startingAction(library.report(slots,marks));
+  assert(startingGuide.actions[code]);
+  outcomes[code]=(outcomes[code]||0)+1;
+}
+assert.deepEqual(outcomes,{open:1,skip:7,help:37,whole:19,part:61,mixed:66,again:15,repeat:10});
 const click=id=>el(id).onclick();
 click("openVisits");
+click("openStarts");
+const select=(id,value)=>{el(id).value=value;el(id).onchange()};
+assert.equal(el("startPick").children.length,23);
+select("startPick","0");
+assert(el("startSwitch").hidden&&el("startSave").disabled);
+assert.equal(el("startRows").children.length,4);
+for(let i=6;i<el("startPick").children.length-1;i++){
+  select("startPick",String(i));
+  assert.equal(el("startRows").children.length,8);
+}
+select("startPick","1");
+const openShortA=()=>el("startRows").children[0].children[1].onclick();
+openShortA();
+assert.equal(el("checkForm").value,"a");
+assert(el("checkForm").disabled&&el("checkLevel").disabled);
+const markStart=(i,mark)=>{
+  const field=el("checkWords").children[i].children[1];
+  field.value=mark;
+  field.onchange();
+  assert(el("closeChecks").disabled);
+  click("recordCheck");
+};
+markStart(0,"miss");
+assert.match(el("checkNext").textContent,/Check one more word/);
+click("closeChecks");
+assert(!el("startPanel").hidden&&el("visits").hidden);
+assert.match(el("startSummary").textContent,/1 of 2/);
+select("startForm","b");
+assert.match(el("startSummary").textContent,/0 of 2/);
+openShortA();
+assert.equal(el("checkForm").value,"b");
+assert.match(el("checkNext").textContent,/Try one word/);
+click("closeChecks");
+select("startForm","a");
+openShortA();
+markStart(0,"remove");
+click("closeChecks");
+assert(el("startSave").disabled);
+click("startBack");
+click("openChecks");
+assert(!el("checkForm").disabled&&!el("checkLevel").disabled);
+click("closeChecks");
+// A partial visit and undo must preserve unmarked items and the caller's list.
 el("visitStarter").value="0";
 click("visitAdd");
 const items=()=>el("visitWords").children;
@@ -213,6 +269,7 @@ choice.onchange();
 assert(el("saveVisits").disabled);
 assert(el("addGameChecks").disabled);
 assert(el("openChecks").disabled);
+assert(el("openStarts").disabled);
 assert(el("openLessons").disabled);
 click("recordVisit");
 assert.equal(el("visitPractice").hidden,false);

@@ -183,7 +183,7 @@ const visits=(()=>{
   el("visitMarked").textContent=editing?marks.size+" marked · Finish or clear before saving.":"";
   el("saveVisits").disabled=!hasProgress()||editing||busy;
   el("printVisits").disabled=!rows.length||editing||busy;
-  el("openLessons").disabled=el("openChecks").disabled=editing||busy;
+  el("openStarts").disabled=el("openLessons").disabled=el("openChecks").disabled=editing||busy;
   el("openChecks").textContent=checks.size?"Pattern checks · "+checks.size+" marked":"Pattern checks";
   el("loadVisits").disabled=el("addGameChecks").disabled=editing||busy;
   el("visitList").disabled=editing||!review.size||busy;
@@ -374,6 +374,7 @@ const visits=(()=>{
   ...shared,listed:()=>new Set(rows.map(r=>r.word)),lesson:key=>lessons.open(key)
  });
  const lessons=createLessonPanel(library,{...shared,rows:()=>rows,showCheck:panel.show});
+ const starts=createStartingGuide(library,{...shared,showCheck:panel.show});
  el("saveVisits").onclick=save;
  el("loadVisits").onclick=()=>el("visitFile").click();
  el("addGameChecks").onclick=()=>el("gameChecksFile").click();
@@ -404,7 +405,7 @@ const visits=(()=>{
     return;
    }
    if(hasProgress()&&!confirm("Replace the current guided visits and pattern checks with the saved progress?"))return;
-   rows=incoming.rows;checks=incoming.checks;panel.reset();lessons.reset();
+   rows=incoming.rows;checks=incoming.checks;panel.reset();lessons.reset();starts.reset();
    begin();
    message("Opened progress for "+rows.length+" visit words and "+checks.size+" pattern check results.");
   }catch(error){
@@ -428,7 +429,7 @@ const visits=(()=>{
  };
  return {reset(){
   if(hasProgress()&&!confirm("Clear this learner’s guided visits and pattern checks too? Save progress first if you want to keep them."))return false;
-  checks.clear();panel.reset();lessons.reset();
+  checks.clear();panel.reset();lessons.reset();starts.reset();
   rows=[];marks.clear();retry="";previous=null;summary=[];
   el("visitStarter").value="";message("");renderVisits();return true;
  }};

@@ -203,6 +203,31 @@ For example, **P002** models *bad*, then asks the learner to find short a in *sa
 
 The list temporarily omits lessons containing an immediate retry, a due spelling or an untried word in a paused round. An ellipsis in a sentence or clue covers another pending spelling. Finish those words first if the clue is unclear. Suggestions also avoid examples in scheduled follow-ups or printed corrections. Lessons leave bests, difficulty, word rotation, rewards, placement scores and both review lists unchanged. The course can record which printed words the learner has seen. Use the separate checks on another day to see how the learner applies the pattern.
 
+## Find a starting point
+
+Choose **Spelling Bee → Find a starting point · helper** in the game or **Guided visits → Find a starting point** in the offline caller. To open a saved record in the caller, use **Back to visits → Open progress** first. To build an offline copy that opens directly in the guide, run `python scripts/echo_spelling_bee.py --html Echo-Valley-Starting-Guide.html --start-guide`.
+
+Choose one or two activities. Follow the learner’s writing, interests and comfort with the vocabulary. An older learner can start with short vowels using examples from their own work. Offer a break after two difficulties or whenever requested. These suggestions help plan practice. They do not estimate a reading age or change placement.
+
+| Where to start | What to try | Patterns offered |
+| --- | --- | --- |
+| Preschool | Retell a tiny story, hear a rhyme, find a first sound or point to print. Accept pointing, acting or a familiar language. Each invitation includes a different example for another day. | Four unscored activities |
+| K–1 | Blend sounds aloud. Try a short vowel or initial *sh* if the learner is ready to spell. | P002, P009 |
+| Grades 2–3 | Look at final *ck*, *oa*, *or/oar* or a consonant followed by *le*. | P028, P048, P068, P104 |
+| Grades 4–5 | Start with an initial cluster, final e or *ar*. Try a vowel team in a longer word, doubling before *ing* or *re-* when ready. | P023, P036, P067, P103, P114, P129 |
+| Grades 6–8 | Look for an unstressed vowel, a negative prefix, a change from *y* to *i* or the root *struct*. | P107, P135, P117, P154 |
+| Grades 9–12+ | Choose a term from a report or explanation. Check an unstressed syllable, an *-ate* to *-ation* change, an academic noun or a close spelling pair in context. | P173, P211, P175, P222 |
+
+**Browse all levels by skill** offers one example pattern for each of eight skills per level. The offline menu lists these 16 levels after the short routes. The 128 examples sample the skills. Open **Pattern checks** for the full set of 222 patterns, including other spellings within a skill.
+
+Keep the key facing the helper. Start with one word from Check A. Say the word, read its sentence and repeat the word. Leave unfamiliar or unclear responses open. Save B for another day. Return to the list to see what to try next. In the caller, **Print starting guide** prints the choices and current advice without the spelling keys. **Save progress** keeps the marks for next time.
+
+* With one independent focus miss and an unused word, try a different word on this form before teaching if the learner is comfortable. Two or more misses without a focus success invite a comparison of the actual spellings. Teach the common difficulty with a new example if the errors agree.
+* If the learner gets the focus right on one word and misses it on another, examine the difference. With a single miss and no unused words, revisit the question another day. A skip gives no evidence. An assisted answer calls for less prompting next time.
+* Preserve credit for the marked letters when another part is wrong. For example, *mab* for *mat* shows the short vowel. Check the last sound separately. After independent success, invite a new sentence. One correct word cannot show mastery of a pattern.
+
+The guide uses the latest mark per word on the selected form, even when the marks come from different dates. A new attempt replaces the old mark. Review dates and prior exposure before interpreting the suggestion. **My pattern plan** uses both forms. The offline **Teaching plan** also considers guided visits. None of the guide choices changes a game score, creates a course result or schedules a review.
+
 ## Helper checks in the game
 
 Choose **Spelling Bee → Choose a level or skill → a level → Pattern checks · helper**. You can also choose **Helper checks** after a lesson. Each P number has two three-word forms. Use one to three words from one form today. Save the other form for another day. A beginning writer can stop after one shared spelling. Use the learner’s writing to choose a pattern. The game does not assign a grade level from these checks.
