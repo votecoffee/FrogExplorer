@@ -1980,6 +1980,46 @@ func _ridge_conifer_details(map: WoodlandWorld) -> void:
   "A few mature balsam firs carry upright cones in the upper crown while the regrowth carries only shoots")
 
 
+func _ridge_bunchberry(map: WoodlandWorld) -> void:
+ var cover := map.get_node(^"WoodlandExpansion/HabitatPlantBeds")
+ var planted := true
+ var recognizable := true
+ for habitat: StringName in [Landforms.RIDGE_MIXED,Landforms.RIDGE_CONIFERS]:
+  var group := cover.get_node(NodePath(habitat))
+  for variant in 3:
+   var label := String(Plants.BUNCHBERRY) if variant==0 else "Bunchberry_%d"%(variant+1)
+   var batch := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if batch==null or batch.multimesh.instance_count==0:
+    planted = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var bounds := mesh.get_aabb()
+   var arrays := mesh.surface_get_arrays(0)
+   var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+   var leaf_vertices := 0
+   var fruit_vertices := 0
+   var bract_vertices := 0
+   var rhizome_vertices := 0
+   for index in points.size():
+    var tint := colors[index]
+    var point := points[index]
+    leaf_vertices += int(uv[index].y>.0)
+    fruit_vertices += int(absf(uv[index].y+1.42)<.009 and tint.r>.55 and tint.g<.40)
+    bract_vertices += int(tint.r>.81 and tint.g>.82 and tint.b>.68 and point.y>.12)
+    rhizome_vertices += int(point.y<-.036 and tint.r>.37 and tint.g<.37)
+   var foliage := mesh.surface_get_material(0) as ShaderMaterial
+   var spread := maxf(bounds.size.x,bounds.size.z)
+   recognizable = recognizable and spread>.17 and bounds.end.y<.245
+   recognizable = recognizable and leaf_vertices>500 and rhizome_vertices>40
+   recognizable = recognizable and foliage.get_shader_parameter("arcuate_vein_pairs")==3
+   recognizable = recognizable and (bract_vertices>0)==(variant<2) and (fruit_vertices>0)==(variant==2)
+ _check(planted and map.field_guide.has_subject("Bunchberry"),
+  "Flowering and fruiting bunchberry colonies are indexed on both forest bands of Adirondack Ridge")
+ _check(recognizable,"Bunchberry colonies have rhizomes, curved leaf veins, flower bracts and separate red-fruited growth")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -2002,6 +2042,7 @@ func _run() -> void:
  _marsh_blackbirds(game.woodland)
  _wetland_plant_details(game.woodland)
  _ridge_conifer_details(game.woodland)
+ _ridge_bunchberry(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

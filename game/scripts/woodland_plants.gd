@@ -285,10 +285,15 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   _plant_templates[slot] = _plant_shape(species,slot)
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
- if species==IRIS and leaves is ShaderMaterial:
-  var iris_leaves := leaves.duplicate() as ShaderMaterial
-  iris_leaves.set_shader_parameter("parallel_veins",true)
-  mesh.surface_set_material(0,iris_leaves)
+ if species in [IRIS,BUNCHBERRY,DOGWOOD] and leaves is ShaderMaterial:
+  var detailed := leaves.duplicate() as ShaderMaterial
+  if species==IRIS:
+   detailed.set_shader_parameter("parallel_veins",true)
+  else:
+   detailed.set_shader_parameter("arcuate_vein_pairs",3 if species==BUNCHBERRY else 5)
+   if species==BUNCHBERRY:
+    detailed.set_shader_parameter("leaf_gloss",.24)
+  mesh.surface_set_material(0,detailed)
  else:
   mesh.surface_set_material(0,leaves)
  return mesh
@@ -468,40 +473,119 @@ static func _fern(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int
 
 static func _bunchberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)
- var crown := _radial(phase)*.013+Vector3.UP*rng.randf_range(.10,.16)
- var stem := Color("#5c704a")
- Forms.tube(surface,[Vector3.DOWN*.008,crown*.47,crown],[.0024,.0017,.00105],stem,5)
- var green := Color("#3f633d").lerp(Color("#626d43"),.27*variant)
- const OUTLINE := [Vector2(0,0),Vector2(-.71,.18),Vector2(-1,.40),Vector2(-.88,.59),
-  Vector2(-.57,.77),Vector2(-.20,.92),Vector2(0,1),Vector2(.20,.92),Vector2(.57,.77),
-  Vector2(.88,.59),Vector2(1,.40),Vector2(.71,.18)]
- for pair in 3:
-  var axis := _radial(phase+pair*TAU/6.0)
-  var joint := crown-Vector3.UP*.0035*pair
+ var axis := _radial(phase)
+ var side := axis.cross(Vector3.UP)
+ var root := Vector3.DOWN*.040
+ var stems := [Vector3.ZERO,axis*.072-side*.034,-axis*.057+side*.049]
+ var rhizome := Color("#694d3b")
+ for index in range(1,stems.size()):
+  var foot: Vector3 = stems[index]+Vector3.DOWN*.043
+  Forms.tube(surface,[root,root.lerp(foot,.58)-Vector3.UP*.011,foot],[.00175,.00140,.0010],rhizome,6)
+ for index in stems.size():
+  var mature := index==0 or (variant>0 and index==1)
+  var height := rng.randf_range(.115,.158) if mature else rng.randf_range(.064,.107)
+  var angle := phase+index*2.399963+rng.randf_range(-.21,.21)
+  _bunchberry_shoot(surface,rng,stems[index],angle,height,mature,variant,index)
+
+static func _bunchberry_shoot(surface: SurfaceTool, rng: RandomNumberGenerator, foot: Vector3, phase: float,
+                             height: float, mature: bool, stage: int, index: int) -> void:
+ var crown := foot+_radial(phase)*rng.randf_range(.008,.019)+Vector3.UP*height
+ var knee := foot.lerp(crown,.47)-_radial(phase)*.005
+ var stem := Color("#607552")
+ Forms.tube(surface,[foot-Vector3.UP*.047,knee,crown],[.00195,.00145,.00095],stem,6)
+ var green := Color("#325633").lerp(Color("#42643a"),rng.randf())
+ if stage==2:
+  green = green.lerp(Color("#783b4a"),rng.randf_range(.19,.55) if index>0 else .14)
+ for side: float in [-1.0,1.0]:
+  var heading := _radial(phase+PI*.37)*side
+  _bunchberry_leaf(surface,knee,heading,rng.randf_range(.009,.016),green.darkened(.06),rng)
+ for pair in (3 if mature else 2):
+  var yaw := phase+pair*PI/(3.0 if mature else 2.0)
+  var joint := crown-Vector3.UP*(.0011*pair)
   for side: float in [-1.0,1.0]:
-   var heading := axis*side
-   var reach := rng.randf_range(.038,.071)
-   var tip := joint+heading*reach+Vector3.UP*rng.randf_range(-.010,.009)
-   _outline_leaf(surface,OUTLINE,joint,tip,heading.cross(Vector3.UP)*reach*.29,.004,
-    green.lightened(rng.randf_range(-.10,.10)))
- var stalk := crown+Vector3.UP*.017
- Forms.tube(surface,[crown,stalk],[.00125,.00093],stem,5)
- if variant==2:
-  for index in 9:
-   var theta := phase+index*2.399963
-   var center := stalk+_radial(theta)*sqrt(index/9.0)*.0083+Vector3.UP*(.007+.0016*sin(index))
-   Forms.cluster(surface,center,Vector3(.0043,.0049,.0043),theta,Color("#b93928").lightened(.16*sin(index*2.7)),8,5)
+   var heading := _radial(yaw+rng.randf_range(-.14,.14))*side
+   var reach := rng.randf_range(.039,.062)*(1.0 if mature else .78)
+   var tint := green.lightened(rng.randf_range(-.08,.13))
+   if stage==2 and (pair+index)%3==2:
+    tint = tint.lerp(Color("#763d42"),.43)
+   _bunchberry_leaf(surface,joint,heading,reach,tint,rng)
+ if not mature:
   return
+ var receptacle := crown+Vector3.UP*rng.randf_range(.019,.024)+_radial(phase+.64)*.004
+ Forms.tube(surface,[crown,crown.lerp(receptacle,.59),receptacle],[.00124,.00102,.00079],stem,6)
+ if stage==2:
+  _bunchberry_fruit(surface,receptacle,phase,rng)
+ else:
+  _bunchberry_flowerhead(surface,receptacle,phase,stage==1,rng)
+
+static func _bunchberry_leaf(surface: SurfaceTool, joint: Vector3, heading: Vector3,
+                            length: float, tint: Color, rng: RandomNumberGenerator) -> void:
+ const OUTLINE := [Vector2(0,0),Vector2(-.59,.11),Vector2(-.93,.27),Vector2(-1,.44),
+  Vector2(-.91,.60),Vector2(-.67,.76),Vector2(-.27,.92),Vector2(0,1),Vector2(.21,.92),
+  Vector2(.60,.78),Vector2(.90,.62),Vector2(1,.45),Vector2(.91,.28),Vector2(.55,.12)]
+ var base := joint+heading*length*.078+Vector3.UP*.0017
+ var tip := base+heading*length+Vector3.UP*length*rng.randf_range(-.17,.07)
+ var across := heading.cross(Vector3.UP)*length*rng.randf_range(.245,.313)
+ Forms.tube(surface,[joint,base],[.00069,.00053],tint.lightened(.11),5)
+ _outline_leaf(surface,OUTLINE,base,tip,across,length*.074,tint)
+
+static func _bunchberry_flowerhead(surface: SurfaceTool, base: Vector3, phase: float, open: bool,
+                                 rng: RandomNumberGenerator) -> void:
+ var white := Color("#eae9d6") if open else Color("#dadfbd")
  for bract in 4:
-  var heading := _radial(phase+.25+bract*PI*.5)
-  var foot := stalk+heading*.0025
-  var tip := foot+heading*rng.randf_range(.013,.019)+Vector3.UP*rng.randf_range(.0008,.0033)
-  _outline_leaf(surface,OUTLINE,foot,tip,heading.cross(Vector3.UP)*.0050,.0019,Color("#dfdfca"))
- for flower in 18:
-  var progress := sqrt((flower+.5)/18.0)
-  var center := stalk+_radial(phase+flower*2.399963)*progress*.0056+Vector3.UP*(.0026+.0033*(1.0-progress))
-  var tint := Color("#89914e").lerp(Color("#d4d3a0"),.45+.43*cos(flower*1.7+variant))
-  Forms.cluster(surface,center,Vector3(.00115,.00148,.00115),phase+flower,tint,5,3)
+  var facing := _radial(phase+bract*PI*.5)
+  var across := facing.cross(Vector3.UP)
+  var length := rng.randf_range(.0145,.0203)*(1.10 if bract%2==0 else .86)
+  var width := length*rng.randf_range(.30,.41)
+  var heel := base+facing*.0024
+  var crest := heel+facing*length*.39+Vector3.UP*.0026
+  var tip := heel+facing*length+Vector3.UP*rng.randf_range(.0007,.0030)
+  var points := [heel,heel+facing*length*.29-across*width*.88,heel+facing*length*.61-across*width,
+   tip-facing*length*.20-across*width*.66,tip-facing*length*.095-across*width*.31,tip,
+   tip-facing*length*.086+across*width*.31,tip-facing*length*.20+across*width*.64,
+   heel+facing*length*.62+across*width,heel+facing*length*.30+across*width*.88]
+  for edge in points.size():
+   var color := white.lightened(.06 if edge in [1,2,3] else -.035)
+   if edge in [4,5] and not open:
+    color = white.lerp(Color("#a0ae6b"),.32)
+   Forms.triangle(surface,crest,points[edge],points[(edge+1)%points.size()],color)
+ for floret in 19:
+  var progress := sqrt((floret+.43)/19.0)
+  var angle := phase+floret*2.399963
+  var radial := _radial(angle)
+  var joint := base+radial*progress*.0066
+  var heart := joint+Vector3.UP*(.0024+.0034*(1.0-progress))
+  var green := Color("#8c9a59").lightened(.13*sin(floret*1.47))
+  Forms.tube(surface,[joint,heart],[.00057,.00071],green,5)
+  if not open and floret%4!=1:
+   Forms.tube(surface,[heart,heart+Vector3.UP*.0011,heart+Vector3.UP*.0021],
+    [.00069,.00086,.00031],Color("#c0c494"),5)
+   continue
+  for petal in 4:
+   var face := _radial(angle+petal*PI*.5)
+   var across := face.cross(Vector3.UP)*.00053
+   var shoulder := heart+face*.00086+Vector3.UP*.00026
+   var tip := heart+face*.00145+Vector3.UP*.00076
+   var ivory := Color("#efedd8").darkened(.095*sin(petal*1.83+floret))
+   Forms.triangle(surface,heart,shoulder-across,tip,ivory)
+   Forms.triangle(surface,heart,tip,shoulder+across,ivory)
+   var anther := heart+Vector3.UP*.0014+face*.00067
+   Forms.triangle(surface,heart,anther+across*.26,anther-across*.26,Color("#bc9f59"))
+
+static func _bunchberry_fruit(surface: SurfaceTool, base: Vector3, phase: float, rng: RandomNumberGenerator) -> void:
+ var count := rng.randi_range(8,11)
+ for index in count:
+  var radial := _radial(phase+index*2.399963)
+  var ring := sqrt((index+.33)/count)
+  var center := base+radial*(ring*.0102)+Vector3.UP*(.0067+.0072*(1.0-ring))
+  var size := rng.randf_range(.0032,.00415)
+  var tint := Color("#a71e25").lerp(Color("#d93625"),rng.randf_range(.1,.82))
+  Forms.tube(surface,[base,center-Vector3.UP*size*.56],[.00064,.00041],Color("#825343"),5)
+  surface.set_uv2(Vector2(-1,-1.42))
+  Forms.cluster(surface,center,Vector3(size,size*.97,size),float(index),tint,9,6,.25)
+  surface.set_uv2(Vector2(-1,-1))
+  var scar := center+(Vector3.UP+radial*.30).normalized()*size*.985
+  Forms.cluster(surface,scar,Vector3(.00041,.00014,.00038),phase,Color("#693629"),6,3,.13)
 
 static func _blueberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  Forms.plant_roots(surface,Vector3.ZERO,.049,.212,7,19+variant,SOIL_TONE)

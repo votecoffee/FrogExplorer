@@ -17,6 +17,7 @@ uniform bool underwater_current = false;
 uniform float submerged_stem_depth = 0.0;
 uniform bool loose_stems = false;
 uniform bool parallel_veins = false;
+uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
 uniform int bog_evergreen = 0;
@@ -173,6 +174,20 @@ void fragment() {
     * (1.0 - smoothstep(0.13, 0.47, lane_width))
     * smoothstep(0.035, 0.21, tip) * (1.0 - smoothstep(0.79, 0.99, tip))
     * (1.0 - smoothstep(0.35, 0.49, spread));
+  } else if (arcuate_vein_pairs > 0) {
+   // Dogwood veins leave the midrib low on the blade and bend toward the tip.
+   branches = 0.0;
+   for (int pair = 0; pair < arcuate_vein_pairs; pair++) {
+    float layer = float(pair) / float(max(arcuate_vein_pairs - 1, 1));
+    float start = mix(0.07, 0.36, layer);
+    float run = clamp((tip - start) / (0.98 - start), 0.0, 1.0);
+    float curve = mix(0.385, 0.25, layer) * pow(max(sin(run * PI), 0.0), 0.78);
+    float distance_to_vein = abs(spread - curve);
+    float blur = min(0.018, fwidth(distance_to_vein));
+    float branch = (1.0 - smoothstep(0.0045, 0.013 + blur, distance_to_vein))
+     * smoothstep(0.01, 0.10, run) * (1.0 - smoothstep(0.84, 1.0, run));
+    branches = max(branches, branch * 1.08);
+   }
   }
   float tissue = sin(UV2.x * 28.0 + tip * 12.0) * cos(tip * 27.0 - UV2.x * 21.0);
   float fine_grain = sin(UV2.x * 157.0 + tip * 83.0) * cos(tip * 123.0 - UV2.x * 98.0);
@@ -201,7 +216,7 @@ void fragment() {
  float underside = smoothstep(0.10, 0.85, -(mat3(INV_VIEW_MATRIX) * NORMAL).y) * leaf_detail;
  ALBEDO = tone * mix(vec3(1.0), vec3(1.08, 1.04, 0.87), underside);
  // Fruit skin uses the unused UV2 row below the default wood and roots.
- bool fruit = UV2.y < -1.5;
+ bool fruit = UV2.y < -1.5 || (arcuate_vein_pairs > 0 && abs(UV2.y + 1.42) < 0.012);
  float wax = leaf_detail * leaf_gloss * (1.0 - 0.58 * underside);
  bool leatherleaf_capsule = bog_evergreen == 2 && abs(UV2.y + 1.25) < 0.02;
  ROUGHNESS = fruit ? 0.34 : mix(mix(0.88, 0.65, leaf_detail) + 0.10 * underside, 0.34, wax);
