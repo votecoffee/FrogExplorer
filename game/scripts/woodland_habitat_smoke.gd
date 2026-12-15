@@ -2274,6 +2274,47 @@ func _strawberry_forms(map: WoodlandWorld) -> void:
  _check(stages_fit,"Wild strawberry has a flowering form and a fruiting form with separate pits and achenes")
 
 
+func _partridgeberry_forms(map: WoodlandWorld) -> void:
+ var trails := map.get_node(^"WoodlandExpansion/NativeUnderstory")
+ var runners_fit := map.field_guide.has_subject("Partridgeberry")
+ var two_flower_forms := true
+ for variant in 3:
+  var species := String(Plants.PARTRIDGEBERRY)
+  var label := species if variant==0 else "%s_%d"%[species,variant+1]
+  var mat := trails.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if mat==null or mat.multimesh.instance_count==0:
+   runners_fit = false
+   two_flower_forms = false
+   continue
+  var mesh := mat.multimesh.mesh
+  var material := mesh.surface_get_material(0) as ShaderMaterial
+  var arrays := mesh.surface_get_arrays(0)
+  var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+  var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var roots := 0
+  var tall_styles := 0
+  var short_styles := 0
+  var near_scars := 0
+  var far_scars := 0
+  for index in tags.size():
+   var tag := tags[index]
+   if colors[index].is_equal_approx(Plants.PARTRIDGEBERRY_ROOT) and points[index].y<.005:
+    roots += 1
+   if is_equal_approx(tag.y,Plants.PARTRIDGEBERRY_FLOWER_UV):
+    tall_styles += int(tag.x>.5)
+    short_styles += int(tag.x<-.5)
+   if is_equal_approx(tag.y,Plants.PARTRIDGEBERRY_FRUIT_UV):
+    near_scars += int(tag.x>.5)
+    far_scars += int(tag.x<-.5)
+  runners_fit = runners_fit and material.get_shader_parameter("partridgeberry_leaf")
+  runners_fit = runners_fit and roots>70 and mesh.get_aabb().end.y<.068
+  two_flower_forms = two_flower_forms and (tall_styles>100)==(variant==1) and (short_styles>100)==(variant==1)
+  two_flower_forms = two_flower_forms and (near_scars>18)==(variant==2) and (far_scars>18)==(variant==2)
+ _check(runners_fit,"Trail partridgeberry grows as low, glossy mats with roots at the runner nodes")
+ _check(two_flower_forms,"Partridgeberry has both flower morphs and two separate calyx scars on the red fruit")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -2303,6 +2344,7 @@ func _run() -> void:
  _christmas_fern(game.woodland)
  _lowbush_blueberry(game.woodland)
  _strawberry_forms(game.woodland)
+ _partridgeberry_forms(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

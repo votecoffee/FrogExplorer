@@ -19,6 +19,7 @@ uniform bool loose_stems = false;
 uniform bool parallel_veins = false;
 uniform bool christmas_fern = false;
 uniform bool glaucous_leaf_underside = false;
+uniform bool partridgeberry_leaf = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
@@ -201,6 +202,10 @@ void fragment() {
   if (attached_leaf && !FRONT_FACING) {
    tone *= vec3(1.15, 1.12, 1.22);
   }
+  if (partridgeberry_leaf) {
+   vec3 midrib = vec3(0.69, 0.73, 0.44);
+   tone = mix(tone, midrib, rib * mix(0.57, 0.31, tip));
+  }
   if (glaucous_leaf_underside && !FRONT_FACING) {
    // The fine net of veins shows through the bilberry's pale lower surface.
    float mesh_veins = 13.0 * signed_spread + 4.9 * tip + 0.24 * sin(veins * TAU);
@@ -261,6 +266,11 @@ void fragment() {
   // The powdery bloom softens the skin's highlights on ripening berries.
   ROUGHNESS = mix(0.47, 0.75, UV2.x);
   SPECULAR = mix(0.42, 0.24, UV2.x);
+ }
+ if (abs(UV2.y + 1.39) < 0.004) {
+  float scar = abs(UV2.x);
+  ROUGHNESS = mix(0.38, 0.67, scar);
+  SPECULAR = mix(0.41, 0.24, scar);
  }
  if (abs(UV2.y + 1.36) < 0.005) {
   // The achenes and their recesses scatter more light than the fleshy surface.
