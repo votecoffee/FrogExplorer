@@ -116,13 +116,20 @@ const FERN_PINNA := [
  Vector2(.70,.43),Vector2(.83,.35),Vector2(.70,.30),Vector2(.91,.22),
  Vector2(1.55,.125),Vector2(1.29,.066),Vector2(.64,.032)
 ]
+# Fine teeth sit above the tapered base of each narrow, alternate blade.
 const BLUEBERRY_LEAF := [
- Vector2(0,0),Vector2(-.48,.12),Vector2(-.81,.24),Vector2(-.78,.32),
- Vector2(-.97,.40),Vector2(-.89,.49),Vector2(-.93,.55),Vector2(-.68,.71),
- Vector2(-.41,.87),Vector2(0,1),Vector2(.47,.86),Vector2(.67,.69),
- Vector2(.89,.57),Vector2(.84,.46),Vector2(.96,.38),Vector2(.75,.28),
- Vector2(.80,.20),Vector2(.47,.11)
+ Vector2(0,0),Vector2(-.43,.10),Vector2(-.73,.21),Vector2(-.77,.27),
+ Vector2(-.89,.31),Vector2(-.84,.36),Vector2(-.98,.40),Vector2(-.91,.45),
+ Vector2(-1,.49),Vector2(-.90,.54),Vector2(-.95,.58),Vector2(-.83,.63),
+ Vector2(-.85,.67),Vector2(-.71,.71),Vector2(-.70,.75),Vector2(-.55,.79),
+ Vector2(-.53,.83),Vector2(-.31,.90),Vector2(0,1),Vector2(.31,.90),
+ Vector2(.52,.84),Vector2(.54,.80),Vector2(.70,.76),Vector2(.69,.72),
+ Vector2(.84,.68),Vector2(.82,.64),Vector2(.94,.59),Vector2(.89,.55),
+ Vector2(.99,.50),Vector2(.90,.46),Vector2(.98,.41),Vector2(.84,.37),
+ Vector2(.90,.32),Vector2(.77,.28),Vector2(.71,.21),Vector2(.43,.10)
 ]
+const BLUEBERRY_BELL_UV := -1.32
+const BLUEBERRY_FRUIT_UV := -1.33
 const STRAWBERRY_LEAF := [
  Vector2(0,0),Vector2(-.47,.17),Vector2(-.64,.24),Vector2(-.55,.29),
  Vector2(-.83,.38),Vector2(-.70,.43),Vector2(-.99,.55),Vector2(-.81,.58),
@@ -290,13 +297,15 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   _plant_templates[slot] = _plant_shape(species,slot)
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
- if species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN] and leaves is ShaderMaterial:
+ if species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY] and leaves is ShaderMaterial:
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
   elif species==FERN:
    detailed.set_shader_parameter("christmas_fern",true)
    detailed.set_shader_parameter("leaf_gloss",.22)
+  elif species==BLUEBERRY:
+   detailed.set_shader_parameter("leaf_gloss",.27)
   else:
    detailed.set_shader_parameter("arcuate_vein_pairs",3 if species==BUNCHBERRY else 5)
    if species==BUNCHBERRY:
@@ -677,45 +686,145 @@ static func _bunchberry_fruit(surface: SurfaceTool, base: Vector3, phase: float,
 
 static func _blueberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  Forms.plant_roots(surface,Vector3.ZERO,.049,.212,7,19+variant,SOIL_TONE)
+ var phase := rng.randf_range(0,TAU)
  for stem in 5+variant:
-  var outward := _radial(stem*2.4+rng.randf_range(-.24,.24))
-  var side := Vector3(-outward.z,0,outward.x)
-  var vigor := .82+variant*.13
-  var top := (outward*rng.randf_range(.14,.29)+Vector3.UP*rng.randf_range(.22,.47))*vigor
-  var bend := top*.56+outward*.075
-  Forms.tube(surface,[Vector3.DOWN*.026,bend,top],[.0062,.0041,.0014],Color("#675340"),5)
-  _blueberry_leaves(surface,rng,bend,top,outward,8+variant)
-  for branch in 1+(stem+variant)%2:
-   var heading := (outward+side*float(branch*2-1)*.88).normalized()
-   var fork := bend.lerp(top,.23+branch*.29)
-   var twig := fork+heading*rng.randf_range(.037,.092)+Vector3.UP*rng.randf_range(.04,.091)
-   var elbow := fork.lerp(twig,.54)+heading*.008
-   Forms.tube(surface,[fork,elbow,twig],[.0029,.0020,.0009],Color("#725b43"),5)
-   _blueberry_leaves(surface,rng,elbow,twig,heading,4)
-  if variant==0 or (stem+variant)%3==0:
-   continue
-  for fruit in (3 if variant==1 else 5):
-   var at := top*.86+side*float(fruit%2*2-1)*(.007+fruit*.005)-Vector3.UP*float(fruit)*.010
-   var size := rng.randf_range(.0037,.0058)
-   Forms.tube(surface,[top*.82,at],[.00125,.00065],Color("#6e7440"),4)
-   var ripe := Color("#778aa1").lerp(Color("#314768"),rng.randf())
-   var tint := Color("#8f8e4c") if variant==1 and fruit==2 else ripe
-   Forms.cluster(surface,at,Vector3(size,size*.88,size),float(fruit),tint,7,4)
-   Forms.cluster(surface,at-Vector3.UP*size*.76,Vector3(size*.43,size*.17,size*.43),float(fruit),tint.darkened(.46),5,2)
+  var outward := _radial(phase+stem*2.4+rng.randf_range(-.26,.26))
+  var side := outward.cross(Vector3.UP)
+  var top := outward*rng.randf_range(.115,.245)+Vector3.UP*rng.randf_range(.18,.40)
+  var bend := top*.56+outward*.057
+  Forms.tube(surface,[Vector3.DOWN*.026,bend,top],[.0049,.0026,.00072],Color("#725341"),5)
+  _blueberry_leaves(surface,rng,bend,top,outward,7+variant)
+  if stem%2==0:
+   var short_shoot := bend*.70+outward*.052+side*.032+Vector3.UP*.041
+   Forms.tube(surface,[bend*.50,bend*.79+outward*.018,short_shoot],[.0019,.0014,.00057],
+    Color("#785d49"),5)
+   _blueberry_leaves(surface,rng,bend*.79+outward*.018,short_shoot,outward,5)
+  for branch in 1+stem%2:
+   var heading := (outward+side*float(branch*2-1)*.83).normalized()
+   var fork := bend.lerp(top,.10+branch*.34)
+   var twig := fork+heading*rng.randf_range(.055,.113)+Vector3.UP*rng.randf_range(.047,.097)
+   var elbow := fork.lerp(twig,.54)+heading*.009
+   Forms.tube(surface,[fork,elbow,twig],[.0022,.0014,.00055],Color("#77614c"),5)
+   _blueberry_leaves(surface,rng,elbow,twig,heading,5)
+   if (stem+branch)%2==0:
+    _blueberry_raceme(surface,rng,twig,heading,variant)
+  if stem%3!=2:
+   _blueberry_raceme(surface,rng,top,outward,variant)
 
 static func _blueberry_leaves(surface: SurfaceTool, rng: RandomNumberGenerator, foot: Vector3,
  tip: Vector3, outward: Vector3, count: int) -> void:
  var side := outward.cross(Vector3.UP)
+ var phase := rng.randf_range(0,TAU)
  for row in count:
-  var around := float(row)*2.40
-  var joint := foot.lerp(tip,float(row)/count)
-  var heading := (side*sin(around)+outward*cos(around)+Vector3.UP*.43).normalized()
-  var length := rng.randf_range(.026,.049)
-  var blade := joint+heading*.004
-  var green := Color("#3d632c").lerp(Color("#728443"),rng.randf_range(.04,.70))
-  Forms.tube(surface,[joint,blade],[.00135,.0009],Color("#777142"),4)
+  var around := phase+float(row)*2.40
+  var along := (row+.20)/count
+  var joint := foot.lerp(tip,along)
+  var lift := rng.randf_range(-.16,.39)+along*.24
+  var heading := (side*sin(around)+outward*cos(around)+Vector3.UP*lift).normalized()
+  var length := rng.randf_range(.019,.033)*(1.0-.27*pow(along,3.0))
+  var blade := joint+heading*.0028
+  var green := Color("#375e28").lerp(Color("#779343"),rng.randf_range(.12,.82))
+  Forms.tube(surface,[joint,blade],[.00074,.00048],Color("#7c7947"),4)
   _outline_leaf(surface,BLUEBERRY_LEAF,blade,blade+heading*length,
-   heading.cross(Vector3.UP).normalized()*length*.26,length*.095,green)
+   heading.cross(Vector3.UP).normalized()*length*rng.randf_range(.22,.27),length*.072,green,false)
+
+static func _blueberry_raceme(surface: SurfaceTool, rng: RandomNumberGenerator, tip: Vector3,
+ outward: Vector3, stage: int) -> void:
+ var side := outward.cross(Vector3.UP)
+ var axis := (outward*.83+Vector3.UP*.55).normalized()
+ var length := rng.randf_range(.016,.026)
+ var count := rng.randi_range(4,6)
+ var stalk := Color("#827550") if stage==0 else Color("#6f794a")
+ var elbow := tip+axis*length*.48
+ var apex := tip+axis*length-outward*.003-Vector3.UP*.003
+ Forms.tube(surface,[tip,elbow,apex],[.00074,.00047,.00024],stalk,4)
+ for flower in count:
+  var along := (flower+rng.randf_range(.24,.66))/count
+  var angle := flower*2.4+rng.randf_range(-.40,.40)
+  var spread := side*cos(angle)+outward*sin(angle)*.77
+  var joint := tip.lerp(elbow,along*2.0) if along<.50 else elbow.lerp(apex,along*2.0-1.0)
+  var reach := rng.randf_range(.0055,.010)
+  var turn := joint+spread*reach*.40+Vector3.UP*.0011
+  var pedicel := joint+spread*reach+Vector3.DOWN*rng.randf_range(.0025,.005)
+  Forms.tube(surface,[joint,turn,pedicel],[.00048,.00038,.00028],stalk,4)
+  var heading := (pedicel-turn+Vector3.DOWN*.002).normalized()
+  if stage==0:
+   _blueberry_bell(surface,rng,pedicel,heading)
+  else:
+   var ripeness := rng.randf_range(.75,1.0) if stage==2 else rng.randf_range(.0,.34)
+   _blueberry_berry(surface,rng,pedicel,heading,ripeness)
+
+static func _blueberry_bell(surface: SurfaceTool, rng: RandomNumberGenerator, base: Vector3,
+ axis: Vector3) -> void:
+ const SIDES := 15
+ var across := Vector3.UP.cross(axis).normalized()
+ var other := axis.cross(across)
+ var size := rng.randf_range(.0045,.0063)
+ var blush := rng.randf_range(.0,.54)
+ var petal := Color("#fcf5df").lerp(Color("#e7b3c0"),blush)
+ # A swollen corolla narrows to an open mouth with five slightly curled lobes.
+ var profile := [Vector2(.14,.11),Vector2(.31,.27),Vector2(.34,.56),
+  Vector2(.24,.84),Vector2(.235,1.0),Vector2(.125,.94),Vector2(.083,.69)]
+ var rings: Array[PackedVector3Array] = []
+ for row in profile.size():
+  var section: Vector2 = profile[row]
+  var ring := PackedVector3Array()
+  for edge in SIDES:
+   var angle := float(edge)*TAU/SIDES
+   var lobe := cos(angle*5.0) if row in [4,5] else 0.0
+   var radial := across*cos(angle)+other*sin(angle)
+   ring.append(base+size*(axis*(section.y+lobe*.033)+radial*(section.x+lobe*.022)))
+  rings.append(ring)
+ surface.set_uv2(Vector2(0,BLUEBERRY_BELL_UV))
+ for edge in SIDES:
+  var next := (edge+1)%SIDES
+  var calyx_tip := rings[0][edge]+size*(axis*.15+
+   (rings[0][edge]-base-axis*size*.11).normalized()*.076)
+  if edge%3==0:
+   Forms.triangle(surface,base,calyx_tip,rings[0][next],Color("#99a765"))
+  for row in range(1,rings.size()):
+   var tint := petal.lightened(.028*cos(edge*TAU/3.0)+.024*row)
+   if row>=5:
+    tint = petal.darkened(.18 if row==5 else .32)
+   Forms.triangle(surface,rings[row-1][edge],rings[row][edge],rings[row-1][next],tint)
+   Forms.triangle(surface,rings[row-1][next],rings[row][edge],rings[row][next],tint)
+  Forms.triangle(surface,rings[-1][edge],base+axis*size*.65,rings[-1][next],Color("#ad9465"))
+ surface.set_uv2(Vector2(-1,-1))
+ Forms.tube(surface,[base+axis*size*.65,base+axis*size*.99],[size*.032,size*.057],Color("#c5c78c"),5)
+
+static func _blueberry_berry(surface: SurfaceTool, rng: RandomNumberGenerator, base: Vector3,
+ axis: Vector3, ripeness: float) -> void:
+ const SIDES := 15
+ var across := Vector3.UP.cross(axis).normalized()
+ var other := axis.cross(across)
+ var radius := rng.randf_range(.00335,.00485)*lerpf(.84,1.0,ripeness)
+ var bloom := smoothstep(.38,.93,ripeness)
+ var green := Color("#b6be77").lerp(Color("#c99499"),smoothstep(.10,.35,ripeness))
+ var blue := Color("#41557d").lerp(Color("#839dbd"),bloom*rng.randf_range(.56,.93))
+ var skin := green.lerp(blue,smoothstep(.48,.73,ripeness))
+ # The final two rings form the persistent calyx around a recessed flower scar.
+ var profile := [Vector2(.29,.03),Vector2(.78,.27),Vector2(1.0,.77),
+  Vector2(.91,1.23),Vector2(.58,1.54),Vector2(.36,1.64),Vector2(.23,1.43)]
+ var rings: Array[PackedVector3Array] = []
+ for row in profile.size():
+  var section: Vector2 = profile[row]
+  var ring := PackedVector3Array()
+  for edge in SIDES:
+   var angle := TAU*edge/SIDES
+   var tooth := cos(edge*TAU/3.0) if row==5 else 0.0
+   var radial := across*cos(angle)+other*sin(angle)
+   ring.append(base+radius*(axis*(section.y+tooth*.105)+radial*(section.x+tooth*.10)))
+  rings.append(ring)
+ surface.set_uv2(Vector2(bloom,BLUEBERRY_FRUIT_UV))
+ for edge in SIDES:
+  var next := (edge+1)%SIDES
+  Forms.triangle(surface,base,rings[0][edge],rings[0][next],skin)
+  for row in range(1,rings.size()):
+   var shade := skin if row<5 else skin.darkened(.12 if row==5 else .43)
+   Forms.triangle(surface,rings[row-1][edge],rings[row][edge],rings[row-1][next],shade)
+   Forms.triangle(surface,rings[row-1][next],rings[row][edge],rings[row][next],shade)
+  Forms.triangle(surface,rings[-1][edge],base+axis*radius*1.40,rings[-1][next],skin.darkened(.53))
+ surface.set_uv2(Vector2(-1,-1))
 
 static func _cabbage(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  Forms.plant_roots(surface,Vector3.DOWN*.005,.044,.204,7,23+variant,SOIL_TONE)
