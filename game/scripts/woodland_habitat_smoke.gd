@@ -2530,6 +2530,48 @@ func _wild_ginger_forms(map: WoodlandWorld) -> void:
  _check(forms_fit,"Wild ginger carries a single ground-level flower or capsule below paired leaves, with exposed seeds in the ripe capsule")
 
 
+func _sensitive_fern_forms(map: WoodlandWorld) -> void:
+ var pond := map.get_node(^"WoodlandVegetation")
+ var swamp := map.get_node(^"WoodlandExpansion/WoodlandWetlands/MapleSwamp")
+ var present := map.field_guide.has_subject("Sensitive fern")
+ var form_ok := true
+ for stage in 3:
+  var label := String(Plants.SENSITIVE_FERN) if stage==0 else "%s_%d"%[Plants.SENSITIVE_FERN,stage+1]
+  var patch := pond.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  var swamp_patch := swamp.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if patch==null or swamp_patch==null or patch.multimesh.instance_count==0 or swamp_patch.multimesh.instance_count==0:
+   present = false
+   form_ok = false
+   continue
+  var shading := patch.material_override as ShaderMaterial
+  present = present and shading!=null and shading.get_shader_parameter("sensitive_fern")
+  var arrays := patch.multimesh.mesh.surface_get_arrays(0)
+  var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var has_fiddleheads := false
+  var beaded_stalk := false
+  var spore_opening := false
+  var wing_spread := false
+  var leaf_top := 0.0
+  var bead_top := 0.0
+  for i in uv.size():
+   var tag := uv[i]
+   if tag.y>=0.0:
+    leaf_top = maxf(leaf_top,points[i].y)
+   if tag.y>=Plants.SENSITIVE_WING_UV and not is_equal_approx(tag.x,.5):
+    wing_spread = true
+   elif is_equal_approx(tag.y,Plants.SENSITIVE_FIDDLE_UV):
+    has_fiddleheads = true
+   elif is_equal_approx(tag.y,Plants.SENSITIVE_BEAD_UV):
+    beaded_stalk = beaded_stalk or is_equal_approx(tag.x,float(stage))
+    spore_opening = spore_opening or is_equal_approx(tag.x,.25)
+    bead_top = maxf(bead_top,points[i].y)
+  form_ok = form_ok and wing_spread and beaded_stalk and has_fiddleheads==(stage==0) and spore_opening==(stage==0)
+  form_ok = form_ok and (stage==0 or bead_top<leaf_top)
+ _check(present,"All three sensitive fern forms grow by the pond and in Maple Swamp")
+ _check(form_ok,"Sensitive fern has winged ordinary fronds, separate bead-bearing stalks, and spring fiddleheads")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -2565,6 +2607,7 @@ func _run() -> void:
  _jack_in_the_pulpit_forms(game.woodland)
  _marsh_marigold_forms(game.woodland)
  _wild_ginger_forms(game.woodland)
+ _sensitive_fern_forms(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

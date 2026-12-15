@@ -24,6 +24,7 @@ uniform bool mayapple_leaf = false;
 uniform bool jack_leaf = false;
 uniform bool marigold_leaf = false;
 uniform bool ginger_leaf = false;
+uniform bool sensitive_fern = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
@@ -225,6 +226,34 @@ void fragment() {
   }
   leaf_detail = 1.0;
   transmission = 0.41;
+ } else if (sensitive_fern && UV2.y >= 0.0) {
+  // The side veins of sterile leaflets join into a fine net between the ribs.
+  bool wing = UV2.y >= 2.0;
+  float tip = wing ? UV2.y - 2.0 : UV2.y;
+  float side = UV2.x - 0.5;
+  float span = abs(side) * 2.0;
+  float axis_blur = min(0.032, fwidth(UV2.x));
+  float rib = 1.0 - smoothstep(0.017, 0.036 + axis_blur, abs(side));
+  float row = tip * (wing ? 20.0 : 10.31) - 0.80 * pow(span, 0.80) + 0.13 * sin(tip * 19.0 + 5.6 * side);
+  float row_blur = fwidth(row);
+  float branch = 1.0 - smoothstep(0.024, 0.076 + min(0.16, row_blur), abs(fract(row + 0.5) - 0.5));
+  branch *= (1.0 - smoothstep(0.17, 0.58, row_blur)) * smoothstep(0.055, 0.23, span);
+  float along = 4.56 * span + 0.18 * sin(tip * 23.0 + side * 18.0);
+  float left = row * 1.52 + along;
+  float right = row * 1.52 - along + 0.22 * sin(along * 3.3 + tip * 14.0);
+  float gap = min(abs(fract(left + 0.5) - 0.5), abs(fract(right + 0.5) - 0.5));
+  float mesh_blur = max(fwidth(left), fwidth(right));
+  float net = (1.0 - smoothstep(0.012, 0.056 + min(0.19, mesh_blur), gap))
+   * (1.0 - smoothstep(0.20, 0.53, mesh_blur)) * smoothstep(0.16, 0.66, span);
+  float tissue = sin(22.0 * tip + side * 15.0) * cos(19.0 * side - tip * 8.0);
+  vec3 veins = FRONT_FACING ? vec3(0.53, 0.65, 0.36) : vec3(0.68, 0.75, 0.48);
+  float vein_strength = max((wing ? 0.43 : 0.32) * rib, max(0.23 * branch, 0.165 * net));
+  tone = mix(tone * (1.0 + 0.039 * tissue), veins, vein_strength);
+  if (!FRONT_FACING) {
+   tone = mix(tone, vec3(0.58, 0.69, 0.49), 0.19);
+  }
+  leaf_detail = 1.0;
+  transmission = 0.44;
  } else if (UV2.y >= 0.0) {
   float signed_spread = UV2.x - 0.5;
   float spread = abs(signed_spread);
@@ -376,6 +405,11 @@ void fragment() {
   // The achenes and their recesses scatter more light than the fleshy surface.
   ROUGHNESS = mix(0.49, 0.78, clamp(UV2.x * 0.65, 0.0, 1.0));
   SPECULAR = mix(0.38, 0.19, clamp(UV2.x * 0.7, 0.0, 1.0));
+ }
+ if (sensitive_fern && abs(UV2.y + 1.23) < 0.004) {
+  bool green_pinnule = abs(UV2.x - 1.0) < 0.01;
+  ROUGHNESS = green_pinnule ? 0.58 : 0.74;
+  SPECULAR = green_pinnule ? 0.37 : 0.28;
  }
  if (ginger_leaf) {
   if (abs(UV2.y + 1.26) < 0.004) {

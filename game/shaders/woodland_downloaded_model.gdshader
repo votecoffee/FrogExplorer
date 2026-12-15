@@ -154,12 +154,30 @@ uniform vec4 woodpecker_tail;
 uniform vec4 woodpecker_head;
 uniform vec4 woodpecker_grip;
 uniform float woodpecker_tail_angle;
+uniform int small_bird_kind;
+uniform vec3 small_bird_hinge;
+uniform vec3 small_bird_wrist;
+uniform vec3 small_bird_axis;
+uniform vec2 small_bird_span;
+uniform vec4 small_bird_tail;
+uniform vec3 small_bird_feet;
+uniform vec4 small_bird_bill;
+uniform vec4 small_bird_left;
+uniform vec4 small_bird_right;
+uniform vec3 small_bird_tail_pose;
+uniform vec4 small_bird_action;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
  float c = cos(angle);
  float s = sin(angle);
  return vec2(c * point.x - s * point.y, s * point.x + c * point.y);
+}
+
+vec3 small_bird_rotate(vec3 point, vec3 axis, float angle) {
+ float c = cos(angle);
+ float s = sin(angle);
+ return point*c+cross(axis,point)*s+axis*dot(axis,point)*(1.0-c);
 }
 
 void vertex() {
@@ -923,6 +941,66 @@ void vertex() {
    TANGENT.yz = rotated(TANGENT.yz, pitch);
    BINORMAL.yz = rotated(BINORMAL.yz, pitch);
   }
+ } else if (small_bird_kind>0) {
+  float side = sign(source_position.x);
+  float width = abs(source_position.x);
+  float wing = smoothstep(small_bird_span.x,small_bird_span.y,width)*
+   smoothstep(-0.072,0.072,source_position.y);
+  float span = smoothstep(small_bird_span.x,0.942,width);
+  float shoulder = 1.0-smoothstep(0.11+span*0.48,0.24+span*0.48,source_position.z);
+  wing *= mix(shoulder,1.0,smoothstep(0.175,0.291,width));
+  vec3 hinge = small_bird_hinge*vec3(side,1.0,1.0);
+  vec3 wrist = small_bird_wrist*vec3(side,1.0,1.0);
+  vec4 pose = mix(small_bird_left,small_bird_right,step(0.0,side));
+  vec3 shaft = normalize(small_bird_axis*vec3(side,1.0,1.0));
+  float feather = side*pose.w*wing;
+  vec3 feathers = small_bird_rotate(VERTEX-hinge,shaft,feather)+hinge;
+  float bend = side*pose.z*smoothstep(small_bird_wrist.x-0.12,0.87,width)*wing;
+  float down = side*pose.x*wing;
+  float sweep = side*pose.y*wing;
+  feathers.xz = rotated(feathers.xz-wrist.xz,bend)+wrist.xz;
+  feathers.xy = rotated(feathers.xy-hinge.xy,down)+hinge.xy;
+  feathers.xz = rotated(feathers.xz-hinge.xz,sweep)+hinge.xz;
+  // Carry the chord along the flank as the shoulder sweeps aft.
+  vec3 original_wing = source_position-hinge;
+  vec3 web = original_wing-shaft*dot(original_wing,shaft);
+  vec3 folded = hinge+vec3(side*(0.041*span+0.24*web.z+0.035),-0.326*span+0.69*web.z+0.18*web.y,
+   -0.548*span+0.46*web.z-0.13*web.y);
+  VERTEX = mix(feathers,folded,small_bird_action.x*wing);
+
+  vec2 small_bird_tail_hinge = small_bird_tail.xy;
+  float tips = 1.0-smoothstep(small_bird_tail.z,small_bird_tail.w,source_position.z);
+  tips *= 1.0-smoothstep(-0.135,0.012,source_position.y);
+  float pitch = small_bird_tail_pose.y*tips;
+  float rudder = small_bird_tail_pose.z*tips;
+  VERTEX.x *= 1.0+0.37*tips*small_bird_tail_pose.x;
+  VERTEX.yz = rotated(VERTEX.yz-small_bird_tail_hinge,pitch)+small_bird_tail_hinge;
+  VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,small_bird_tail_hinge.y),rudder)+vec2(0.0,small_bird_tail_hinge.y);
+
+  vec3 claws = small_bird_feet*vec3(side,1.0,1.0);
+  float feet = 1.0-smoothstep(0.049,0.147,length(source_position-claws));
+  VERTEX.yz += vec2(0.138,-0.103)*feet*small_bird_action.y;
+  vec4 bill = small_bird_bill;
+  float mouth = smoothstep(bill.y,bill.z+0.037,source_position.z)*
+   (1.0-smoothstep(0.056,0.121,width))*smoothstep(bill.x-0.139,bill.x-0.048,source_position.y)*
+   (1.0-smoothstep(bill.w+0.011,bill.w+0.067,source_position.z));
+  float lip = mouth*(1.0-smoothstep(bill.x,bill.x+0.044,source_position.y));
+  VERTEX.z += 0.091*small_bird_action.z*mouth;
+  VERTEX.y -= small_bird_action.w*lip;
+
+  NORMAL = small_bird_rotate(NORMAL,shaft,feather);
+  TANGENT = small_bird_rotate(TANGENT,shaft,feather);
+  BINORMAL = small_bird_rotate(BINORMAL,shaft,feather);
+  NORMAL.xy = rotated(NORMAL.xy,down);
+  TANGENT.xy = rotated(TANGENT.xy,down);
+  BINORMAL.xy = rotated(BINORMAL.xy,down);
+  NORMAL.xz = rotated(NORMAL.xz,bend+sweep+rudder);
+  TANGENT.xz = rotated(TANGENT.xz,bend+sweep+rudder);
+  BINORMAL.xz = rotated(BINORMAL.xz,bend+sweep+rudder);
+  NORMAL.yz = rotated(NORMAL.yz,pitch);
+  TANGENT.yz = rotated(TANGENT.yz,pitch);
+  BINORMAL.yz = rotated(BINORMAL.yz,pitch);
+  NORMAL = normalize(mix(NORMAL,normalize(vec3(side,0.28,0.11)),0.72*small_bird_action.x*wing));
  } else if (motion == 8) {
   // Flying poses face +Z. The wings pivot at either side of the upper body.
   float side = sign(VERTEX.x);

@@ -4781,18 +4781,18 @@
           "credit": "Tom Potterfield",
           "license": "CC BY-SA 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/onoclea-sensibilis/",
-          "text": "Fronds.",
+          "text": "Broad, wavy leaflets sit in nearly opposite pairs and grow shorter toward the tip. Farther up, the leafy tissue runs along the central stalk between the pairs.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Wet woods, open swamps, and damp meadows."
+          "text": "Wet woods, open swamps, damp meadows, and streambanks. In Woodland, look along the pond rim and in Maple Swamp."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Broad wavy green fronds spread through wet soil. Separate fertile fronds have beadlike segments that persist after the leafy fronds die back."
+          "text": "Look for broad, lobed fronds with a net of veins and a strip of leafy tissue along the upper stalk. Reddish fiddleheads unfurl in spring. Separate upright fronds bear green beads that harden and darken in late summer. These persist after frost kills the broad fronds and open to release spores the following spring."
         },
         {
           "type": "photo",
@@ -4800,8 +4800,26 @@
           "credit": "peganum",
           "license": "CC BY-SA 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/onoclea-sensibilis/",
-          "text": "Fertile fronds with beadlike segments that enclose the spore cases.",
-          "detail": "fruit"
+          "text": "The narrower, brown fertile stalk stands among the broad green fronds. Each bead is a small leaflet curled around its spore cases.",
+          "detail": "spores"
+        },
+        {
+          "type": "photo",
+          "file": "sensitive-fern-veins.jpg",
+          "credit": "Averater",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Onoclea_sensibilis_leaf_bottom.jpg",
+          "text": "Fine veins join into a mesh beneath this leaflet. The leafy wing continues onto the central stalk.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "sensitive-fern-spore-opening.jpg",
+          "credit": "TomStonehunter",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Springtime_opening_of_Onoclea_sensibilis_sporangia.jpg",
+          "text": "A close-up of the previous year's fertile frond in spring, when the dried beads begin to open.",
+          "detail": "spores"
         },
         {
           "type": "link",
@@ -6602,7 +6620,7 @@
         {
           "type": "text",
           "title": "Calls",
-          "text": "Barn swallows give brief, sharp calls in flight. Listen for a quick group of clipped notes."
+          "text": "Barn swallows give quick groups of clipped notes in flight. Watch them pull their wingtips back as they recover from each stroke."
         },
         {
           "type": "link",
@@ -8288,7 +8306,7 @@
         {
           "type": "text",
           "title": "Flight sound",
-          "text": "Rapid wingbeats make a low hum during hovering and flight. Listen near flowering plants."
+          "text": "The rapid wingbeats make a low hum. Watch a hovering bird reverse the pitch of its wings between half strokes as it steadies its bill at a flower."
         },
         {
           "type": "link",

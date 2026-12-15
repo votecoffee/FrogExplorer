@@ -102,6 +102,22 @@ func _air_call(npc: Node3D) -> void:
  _check(not npc.bird_voice.playing,npc.species+" stays quiet while hidden")
 
 
+func _swallow_motion(npc: Node3D) -> void:
+ var wing_gap := 0.
+ var wrist_min := INF
+ var wrist_max := -INF
+ var catch := 0.
+ for tick in 310:
+  _advance(npc,1)
+  var aerial: RefCounted = npc.small_bird
+  wing_gap = maxf(wing_gap,aerial.left.distance_to(aerial.right))
+  wrist_min = minf(wrist_min,aerial.left.z)
+  wrist_max = maxf(wrist_max,aerial.left.z)
+  catch = maxf(catch,aerial.mouth)
+ _check(wing_gap>.15 and wrist_max-wrist_min>.27 and catch>.65,
+  "the swallow bends its wrists, banks asymmetrically and snaps its bill during its flying route")
+
+
 func _hummingbird(npc: Node3D) -> void:
  npc.seconds = PI/(float(npc.profile.speed)*.48)
  var flew := false
@@ -109,9 +125,10 @@ func _hummingbird(npc: Node3D) -> void:
  for tick in 540:
   _advance(npc,1)
   flew = flew or (npc.activity==&"hovering" and npc.bird_voice.playing and npc.bird_voice.flight_gain>.94)
-  if npc.activity==&"perched" and not npc.bird_voice.playing and npc.wing_drive<.02:
-   perched = (absf(float(npc.body.position.y)-float(npc.landing_height))<.001
-    and float(npc.coat.get_shader_parameter(&"wing_tuck"))>.96)
+  if npc.activity==&"perched" and not npc.bird_voice.playing and npc.small_bird.drive<.02:
+   var posture: Vector4 = npc.coat.get_shader_parameter(&"small_bird_action")
+   var foot: Vector3 = npc.body.transform*npc.small_bird.footing()
+   perched = absf(foot.y)<.001 and posture.x>.96
    break
  _check(flew and perched,"the hummingbird hums in flight, then folds its wings and falls silent at the perch")
  _approach(npc)
@@ -176,6 +193,7 @@ func _run() -> void:
    "peregrine-falcon":
     _falcon_alarm(npc)
    "barn-swallow","flying-red-tailed-hawk":
+    if species=="barn-swallow":_swallow_motion(_create(stage,species))
     _air_call(npc)
    "hovering-hummingbird":
     _hummingbird(npc)

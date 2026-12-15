@@ -71,6 +71,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.woodpecker:
   var pecker := avatar.imported.woodpecker
   result.append_array([pecker.head,pecker.grip,pecker.tail_angle,pecker.ground])
+ if avatar.imported and avatar.imported.small_bird:
+  var bird := avatar.imported.small_bird
+  result.append_array([bird.left,bird.right,bird.tail,bird.mouth])
  if avatar.rig.has("neck"):
   result.append_array([avatar.rig.neck.transform,avatar.rig.head.transform])
  for wing: Node3D in avatar.wings:result.append(wing.transform)
@@ -170,6 +173,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
    expect(pilot.bird_flight.approaching and absf(a.animal.rotation.z)>.06,name+" bank and approach")
    if a.imported and a.imported.raptor:check_raptor_pose(a)
    if a.imported and a.imported.insect:check_insect_pose(a)
+   if a.imported and a.imported.small_bird:check_small_bird_pose(a,name)
   "bound":
    expect(pilot.jump_phase==FrogPilot.JumpPhase.CROUCH,name+" jump")
    a.animate(.016,Vector3.UP,"LAND",true,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),.48)
@@ -465,6 +469,45 @@ func check_fish_pose(avatar: Wildlife) -> void:
  for tick in 11:
   avatar.animate(.016,Vector3.FORWARD*fast,"SWIM",false,"Wildlife_Burst",.52-.016*tick)
  expect(swimmer.burst_time<.21 and swimmer.was_bursting,name+" starts a separate tail burst")
+
+
+func check_small_bird_pose(avatar: Wildlife, name: String) -> void:
+ var bird := avatar.imported.small_bird
+ var hummingbird: bool = bird.fit.kind==2
+ var movement := Vector3.FORWARD*float(avatar.profile.flight.cruise)*avatar.animal.scale.x*.49
+ var high := -INF
+ var low := INF
+ var elastic := Vector2(INF,-INF)
+ for tick in 54:
+  avatar.animate(.016,movement,"FLY",true,"",0.,Vector4(.28,.0,.79,.0))
+  if tick>27:
+   high = maxf(high,bird.left.w)
+   low = minf(low,bird.left.w)
+   elastic.x = minf(elastic.x,bird.left.z)
+   elastic.y = maxf(elastic.y,bird.left.z)
+ _check_small_bird_hover(avatar,name)
+ expect(bird.left.distance_to(bird.right)>.19 and bird.tail.x>.36 and bird.drive>.99,
+  name+" banks with asymmetric strokes and spreads the tail")
+ if hummingbird:
+  expect(high>.58 and low<-.58,name+" reverses wing pitch between hover half strokes")
+ else:
+  expect(elastic.y-elastic.x>.22,name+" folds its outer wings on recovery")
+ for tick in 29:
+  avatar.animate(.016,movement*.22,"FLY",true,"",0.,Vector4(.0,.14,.43,1.))
+ var tuck: Vector4 = bird.coat.get_shader_parameter(&"small_bird_action")
+ expect(tuck.y<.14 and bird.tail.x>.62,name+" extends its toes and fans the tail before landing")
+ for tick in 34:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ tuck = bird.coat.get_shader_parameter(&"small_bird_action")
+ var foot := avatar.animal.transform*bird.footing()
+ expect(tuck.x>.99 and absf(foot.y)<.006 and (not hummingbird or not avatar.imported.flight_hum.playing),
+  name+" folds the original wings at its fitted footing")
+
+
+func _check_small_bird_hover(avatar: Wildlife, name: String) -> void:
+ if avatar.imported.small_bird.fit.kind==2:
+  var hum := avatar.imported.flight_hum
+  expect(hum.playing and hum.flight_gain>.97 and hum.stream.loop_mode!=AudioStreamWAV.LOOP_DISABLED,
+   name+" plays the continuous wing hum in flight")
 
 
 func check_raptor_pose(avatar: Wildlife) -> void:

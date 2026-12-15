@@ -66,6 +66,9 @@ var observer_delay := 0.0
 var alert_turn := 0.0
 var evade_turn := 0.0
 var flight_alert := 0.0
+var small_bird: Models.SmallBirdFlight
+var bird_turn := 0.
+var bird_brake := 0.
 var wing_drive := 1.0
 var landing_height := 0.0
 var landing_activity: StringName = &""
@@ -153,6 +156,9 @@ func _ready() -> void:
  if Models.WoodpeckerMotion.FITS.has(species):
   woodpecker = Models.WoodpeckerMotion.new()
   woodpecker.bind(visual,species)
+ if Models.SmallBirdFlight.FITS.has(species):
+  small_bird = Models.SmallBirdFlight.new()
+  small_bird.bind(visual,species)
  _find_world_providers()
  notice_range = clampf(float(profile.span)*1.65,.24,3.15)
  radius = float(profile.radius) if roam_radius<0.0 else roam_radius
@@ -199,7 +205,7 @@ func _ready() -> void:
  if landing_activity!=&"":
   var bounds := visual.transform*visual.mesh.get_aabb()
   var feet := float(profile.get("perch_foot",0.0))
-  landing_height = -(bounds.position.y+bounds.size.y*feet)
+  landing_height = -small_bird.footing().y if small_bird else -(bounds.position.y+bounds.size.y*feet)
  if MammalCalls.PROFILES.has(species):
   mammal_voice = MammalCalls.new()
   mammal_voice.name = "MammalCall"
@@ -337,7 +343,8 @@ func _physics_process(delta: float) -> void:
 func _advance_bird_voice(delta: float) -> void:
  if bird_voice.flight_loop:
   var flying := activity in [&"hovering",&"darting"] and body.is_visible_in_tree()
-  bird_voice.advance_hum(delta,flying,flight_alert)
+  var effort := maxf(flight_alert,small_bird.effort) if small_bird else flight_alert
+  bird_voice.advance_hum(delta,flying,effort)
   return
  var cruising := activity in [&"flying",&"gliding"]
  var audible := body.is_visible_in_tree() and (supported or cruising or behavior==Behavior.PERCH)
@@ -590,7 +597,9 @@ func _flight(delta: float) -> void:
  var lands_on_return := can_land and is_instance_valid(insect_voice) and insect_voice.event==&"wing"
  var approach := smoothstep(.21,.91,cos(t*.48)) if hovering or lands_on_return else 0.0
  var reach := radius*(1.0-.87*approach)
- var curve := wing_insect.route(t) if wing_insect else Vector3(sin(t),.5+.5*sin(t*1.67),sin(t*1.14)*.68)
+ var curve := Vector3(sin(t),.5+.5*sin(t*1.67),sin(t*1.14)*.68)
+ if wing_insect:curve = wing_insect.route(t)
+ if small_bird:curve = small_bird.route(t)
  var offset := (Vector2(curve.x,curve.z)*reach).limit_length(radius)
  var rise := radius*.19*curve.y*(1.0-approach)
  flight_alert = move_toward(flight_alert,1.0 if reaction_time>0.0 else 0.0,delta*(4.8 if reaction_time>0.0 else 1.4))
@@ -600,6 +609,8 @@ func _flight(delta: float) -> void:
   offset = offset.lerp(evade,flight_alert)
   rise += minf(.42,radius*.43)*flight_alert
  var landing := can_land and flight_alert<.04
+ if small_bird:
+  bird_brake = smoothstep(.74,.97,approach) if landing else .23*approach*(1.-flight_alert)
  var perch := Vector3.UP*landing_height
  var desired := Vector3(offset.x,rise+(landing_height if can_land else 0.0),offset.y)
  if landing:
@@ -611,10 +622,18 @@ func _flight(delta: float) -> void:
   body.basis = body.basis.orthonormalized().slerp(Basis(Vector3.UP,body.rotation.y),minf(1.0,delta*14.0))
   activity = landing_activity
   return
- if forward.length_squared()>.0000001:
+ var follow_heading := not (small_bird and hovering and flight_alert<.07 and forward.length_squared()<.00003)
+ if follow_heading and forward.length_squared()>.0000001:
+  if small_bird:
+   var face := -body.basis.z
+   var turn := face.cross(forward.normalized()).y
+   bird_turn = move_toward(bird_turn,clampf(turn*2.8,-1.,1.),delta*7.)
   _face(forward,delta,Vector3.UP)
   var bank := .22*sin(t)*(0.43 if hovering else 1.0)
   if wing_insect:bank += wing_insect.pose.y
+  if small_bird:
+   bank = small_bird.pose.y*minf(1.,delta*9.)
+   body.rotate_object_local(Vector3.RIGHT,small_bird.pose.x*delta*6.)
   body.rotate_object_local(Vector3.FORWARD,bank)
  if flight_alert>.40:
   activity = &"darting"
@@ -739,6 +758,9 @@ func _pose(delta: float) -> void:
     insect_voice.advance_event(delta,moving and body.is_visible_in_tree(),last_leaf_step>=0 and contact!=last_leaf_step)
     last_leaf_step = contact
   Models.WINGS,Models.AERIAL:
+   if small_bird:
+    _pose_small_bird(delta)
+    return
    var frequency := float(profile.get("wing_rate",38.0 if behavior==Behavior.HOVER else 23.0))
    if wing_insect:frequency = TAU*float(wing_insect.fit.cadence)
    var previous := stroke_phase
@@ -827,6 +849,16 @@ func _pose(delta: float) -> void:
    if raptor_pose:RaptorFlight.npc_pose(coat,species,seconds,flight_alert)
    if species=="aphid":
     _pose_aphid(delta)
+
+
+func _pose_small_bird(delta: float) -> void:
+ var lift := float(landing_activity==&"" or activity!=landing_activity)
+ var speed := clampf(travel_step/maxf(delta*radius*1.35,.001),0.,1.)
+ var wingbeat := TAU*float(small_bird.fit.cadence)*lerpf(.88,1.10,maxf(flight_alert,speed))
+ var feed := 0.
+ if species==Models.SmallBirdFlight.SWALLOW and activity==&"flying":
+  feed = pow(maxf(0.,sin(seconds*.97-1.35)),30.)
+ small_bird.sample(delta,_stroke(delta,wingbeat),lift,speed,bird_turn,bird_brake,feed,0.)
 
 
 func _pose_coyote(delta: float, phase: float) -> void:
