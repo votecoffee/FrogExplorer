@@ -46,6 +46,11 @@ hind legs leave the bottom. She extends her neck low across the surface
 and takes weight on the forelegs first when leaving the pond. The swimming
 posture follows [Ray Hennessy’s field photograph](https://www.rayhennessy.com/blog/2020/07/28/whitetail-out-for-a-swim).
 
+The eastern cottontail can swim when necessary. Its shorter steps in the
+shallows give way to paddling as the feet lose the bottom. On the return
+to land, the forepaws follow the bank’s slope before the hind paws resume
+hopping. [Pennsylvania Game Commission species account](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/cottontail-rabbit)
+
 These two characters use the same skins and joints as the residents. The player
 food map adds six clover patches and six clusters of leafy shoots after the
 older sites. Each shared portion follows the host's regrowth clock. Resident

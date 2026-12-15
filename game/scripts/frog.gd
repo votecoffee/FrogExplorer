@@ -379,7 +379,8 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
   if woodland.field_guide and depth<.21:
    var shade := woodland.field_guide.lily_cover(woodland.to_local(global_position),forward(),metrics.factor)
    swim_pose.z=shade*(1.-smoothstep(.115,.21,depth))
- elif mode=="SWIM" and woodland and animal_avatar.swim_tuning.get("surface_only",false):
+ elif woodland and (mode=="SWIM" and animal_avatar.swim_tuning.get("surface_only",false)
+  or mode in ["LAND","WADE"] and animal_avatar.grazer and not animal_avatar.grazer.deer):
   depth = woodland.water_depth_at(global_position)/maxf(metrics.factor,.001)
  if animal_avatar.grazer and action_name=="Wildlife_Feed" and woodland and woodland.forage:
   var site := food_index if is_physics_processing() else replica_food_index
@@ -1360,7 +1361,7 @@ func _physics_process(delta):
    _ground_animation(displacement,yaw_delta,delta)
  if (retriever or grazer) and mode=="SWIM":
   var bed_probe := Callable()
-  if grazer and animal_avatar.grazer.deer:bed_probe = _animal_floor
+  if grazer:bed_probe = _animal_floor
   _animate_avatar(delta,displacement/delta,false,bed_probe)
 
 func _flight_clearance(size: float) -> float:

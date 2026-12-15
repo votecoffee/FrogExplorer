@@ -95,7 +95,8 @@ func run() -> void:
   check_grazer_ground(grazer)
   check_grazer_pace(grazer)
   await check_grazer(pilot,seen[grazer])
- await check_doe_shore(pilot,seen[&"WhiteTailedDeer"])
+ await check_grazer_shore(pilot,seen[&"WhiteTailedDeer"])
+ await check_grazer_shore(pilot,seen[&"EasternCottontail"])
  game.choose_character(game,seen[&"Opossum"])
  check_ground_stride(&"Opossum")
  await check_opossum(pilot)
@@ -321,15 +322,17 @@ func check_grazer(pilot: FrogPilot, index: int) -> void:
  check(pilot.mode=="LAND" and not avatar.swim_view and avatar.paddle_effort==0.,label+" resumes land movement on the bank")
 
 
-func check_doe_shore(pilot: FrogPilot, index: int) -> void:
+func check_grazer_shore(pilot: FrogPilot, index: int) -> void:
  game.choose_character(game,index)
  var avatar := pilot.animal_avatar
- var doe := avatar.grazer
- var hoof: Node3D = avatar.rig.legs[0].hoof
+ var grazer := avatar.grazer
+ var deer := grazer.deer
+ var label := "The doe" if deer else "The cottontail"
+ var foot_marker: Node3D = avatar.rig.legs[0].hoof if deer else avatar.rig.forelegs[0].toe
  var muzzle: Vector3 = avatar.rig.muzzle
  var controls: ExplorerControls = game.controls
  var world := pilot.woodland
- var bank := Vector3(3.68,0.,-.06)
+ var bank := Vector3(3.68 if deer else 3.52,0.,-.06)
  bank.y = world.ground_height(bank.x,bank.z)+.014
  pilot.reset_position(bank)
  pilot.heading = -PI*.5
@@ -337,7 +340,7 @@ func check_doe_shore(pilot: FrogPilot, index: int) -> void:
  await wait(.18)
  var previous_mode: String = pilot.mode
  var previous_offset := avatar.animal.global_position.y-pilot.global_position.y
- var previous_hoof := hoof.global_position-pilot.global_position
+ var previous_foot := foot_marker.global_position-pilot.global_position
  var entry := false
  var exit := false
  var entry_lead := false
@@ -348,39 +351,45 @@ func check_doe_shore(pilot: FrogPilot, index: int) -> void:
  var highest_float := 0.
  var floated := 0
  var recovered := false
- for tick in 450:
+ var speed := .58 if deer else .43
+ var turn_at := 224 if deer else 152
+ for tick in (450 if deer else 330):
   # Back up along the approach to test a bank exit while the head still
   # faces the pond. Both crossings use the real player capsule and slope.
-  controls.remote_velocity = Vector4(.58 if tick<224 else -.58,0.,0.,0.)
+  controls.remote_velocity = Vector4(speed if tick<turn_at else -speed,0.,0.,0.)
   controls.velocity_until = Time.get_ticks_msec()/1000.+1.
   await physics_frame
   var offset := avatar.animal.global_position.y-pilot.global_position.y
-  var foot := hoof.global_position-pilot.global_position
+  var foot := foot_marker.global_position-pilot.global_position
   var nose: float = avatar.rig.head.to_global(muzzle).y
   if pilot.mode in ["SWIM","WADE"]:lowest = minf(lowest,nose)
   if pilot.mode=="SWIM":
    entry = entry or previous_mode=="WADE"
-   entry_lead = entry_lead or doe.fore_float>doe.hind_float+.14
-   if doe.hind_float>.999:
+   entry_lead = entry_lead or grazer.fore_float>grazer.hind_float+.14
+   if grazer.hind_float>.999:
     highest_float = maxf(highest_float,nose)
     floated += 1
   elif entry:
    exit = exit or (previous_mode=="SWIM" and pilot.mode=="WADE")
-   exit_lead = exit_lead or doe.fore_float+.14<doe.hind_float
-   recovered = recovered or (exit and pilot.mode=="LAND" and pilot.is_on_floor() and doe.hind_float==0.
-    and doe.stance[0].is_finite() and not avatar.swim_view)
+   var toe := foot_marker.global_position
+   var floor_gap: float = toe.y-world.ground_height(toe.x,toe.z)
+   var bank_contact := floor_gap>=-.009 and floor_gap<.059
+   exit_lead = exit_lead or (grazer.fore_float+.14<grazer.hind_float and (deer or bank_contact))
+   var walking: bool = grazer.stance[0].is_finite() if deer else grazer.effort>.35
+   recovered = recovered or (exit and pilot.mode=="LAND" and pilot.is_on_floor() and grazer.hind_float==0.
+    and walking and not avatar.swim_view)
   if previous_mode!=pilot.mode:
    body_jump=maxf(body_jump,absf(offset-previous_offset))
-   step_jump=maxf(step_jump,foot.distance_to(previous_hoof))
+   step_jump=maxf(step_jump,foot.distance_to(previous_foot))
   previous_mode=pilot.mode
   previous_offset=offset
-  previous_hoof=foot
+  previous_foot=foot
  controls.neutralize()
  check(entry and exit and body_jump<.030 and step_jump<.060,
-  "The doe enters and leaves the water without snapping (body %.3f m, forehoof %.3f m)"%[body_jump,step_jump])
- check(entry_lead and exit_lead and recovered,"The doe transfers support through the forelegs first at both shore transitions")
+  "%s enters and leaves the water without snapping (body %.3f m, front foot %.3f m)"%[label,body_jump,step_jump])
+ check(entry_lead and exit_lead and recovered,label+" transfers support through the forelegs first at both shore transitions")
  check(floated>90 and lowest>.003 and highest_float<.09,
-  "The doe swims with a low neck and a clear muzzle (minimum %.3f m, afloat peak %.3f m)"%[lowest,highest_float])
+  "%s crosses the shallows and floats with its muzzle out of the water (minimum %.3f m, afloat peak %.3f m)"%[label,lowest,highest_float])
  pilot.reset_position()
 
 
