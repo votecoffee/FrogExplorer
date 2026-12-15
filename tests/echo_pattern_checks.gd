@@ -2,6 +2,7 @@ extends "res://scripts/activities/echo_valley_smoke.gd"
 ## Helper checks use an isolated, unused journal path and a separate local file.
 const CheckPanel = preload("res://scripts/activities/echo_valley_panel.gd")
 const Record = preload("res://scripts/activities/echo_valley_bee_check_record.gd")
+const Starts = preload("res://scripts/activities/echo_valley_bee_starts.gd")
 
 func _word(panel: Control) -> String:
  var labels: Array = panel.body.find_children("*", "RichTextLabel", true, false)
@@ -99,6 +100,81 @@ func _records(panel: CheckPanel, path: String) -> void:
  check(saved.format == Record.FORMAT and saved.rows == [] and saved.checks == book.marks and saved.checks.size() == 1332,
   "A full v2 transfer contains only helper marks, dates and empty visit rows")
 
+func _starts(panel: CheckPanel) -> void:
+ panel.journal = Journal.new()
+ panel.open_station("spelling_bee")
+ var helper = panel.spelling_bee.checks
+ click(panel, "Find a starting point")
+ var guide: Starts = helper.starts
+ var book: Record = helper.book
+ if guide.catalog.is_empty():
+  check(false, "Starting guide loads")
+  return
+ var invalid := guide.catalog.duplicate(true)
+ invalid.levels[0].patterns.reverse()
+ check(not guide._valid(invalid), "Reject a mismatched pattern order")
+ click(panel, "Preschool")
+ for item: Dictionary in guide.catalog.play:
+  check(_label_contains(panel, item.title) and find_button(panel, "Reveal") == null, "Unscored play · " + item.title)
+  click(panel, "Next activity")
+ await pad(JOY_BUTTON_B)
+ click(panel, "Browse all levels")
+ var skills := {}
+ for item: Dictionary in guide.catalog.levels:
+  click(panel, panel.journal.bee_bank.levels[item.id].title)
+  for code: String in item.patterns:
+   if find_button(panel, code) != null:
+    skills[book.cards[code].lesson.row.skill] = true
+  panel._back()
+  await process_frame
+ check(skills.size() == 128 and book.marks.is_empty() and book.path.is_empty(),
+  "All skill choices are reachable without creating evidence or a guest file")
+ await process_frame
+ var last := find_button(panel, "Academic word pairs")
+ var scroll := panel.body.get_parent() as ScrollContainer
+ check(last != null and last.has_focus() and scroll.get_global_rect().encloses(last.get_global_rect()),
+  "Return focus to the last skill level inside the visible scroll area")
+ panel._back()
+ click(panel, "K–1")
+ click(panel, "P002")
+ check(find_button(panel, "Reveal B1") == null and _label_contains(panel, "Try one word"),
+  "Keep the other form covered")
+ click(panel, "Reveal A1")
+ click(panel, "Revisit focus")
+ check(_label_contains(panel, "Check one more word"), "One miss invites another example")
+ click(panel, "Reveal A2")
+ click(panel, "Revisit focus")
+ await key(KEY_ESCAPE)
+ check(find_button(panel, "P002 · Short a · Compare the misses") != null, "Return to the same route with new advice")
+ click(panel, "Switch to check B")
+ click(panel, "P002 · Short a · Try one word")
+ check(find_button(panel, "Reveal A1") == null and find_button(panel, "Reveal B1") != null,
+  "Check B remains independent of A")
+ click(panel, "Reveal B1")
+ click(panel, "Focus only")
+ check(_label_contains(panel, "Check other letters") and book.plan()[0].reason == "miss",
+  "The guide uses one form while the plan still includes both")
+ panel._back()
+ panel._back()
+ panel._back()
+ check(panel.mode == "spelling_bee" and panel.journal.course.exposures.is_empty() and panel.journal.spelling_bee_best.is_empty(),
+  "Exit to the same Bee with scores and course exposures unchanged")
+ var outcomes := {}
+ var options := ["", "skip", "help", "miss", "part", "whole"]
+ var items: Array = book.cards.P002.a
+ for i in 216:
+  book.marks.clear()
+  var state := i
+  for item: Dictionary in items:
+   var mark: String = options[state % 6]
+   if mark != "":
+    book.marks[item.word] = {"mark":mark}
+   state = int(state / 6)
+  var code := Starts.action(book.report(items))
+  outcomes[code] = outcomes.get(code, 0) + 1
+ check(outcomes == {"open":1, "skip":7, "help":37, "whole":19, "part":61, "mixed":66, "again":15, "repeat":10},
+  "All 216 three-word combinations follow the shared advice rules")
+
 func _workflow(panel: CheckPanel, path: String) -> void:
  panel.journal = Journal.new()
  panel.journal.load_from(path)
@@ -116,6 +192,13 @@ func _workflow(panel: CheckPanel, path: String) -> void:
  bank.restore_review(["jam"], Journal.Bee.SETS, due)
  journal.save()
  var before := FileAccess.get_file_as_string(path)
+ click(panel, "Find a starting point")
+ click(panel, "K–1")
+ click(panel, "P002")
+ check(find_button(panel, "Reveal A3") == null and find_button(panel, "Reveal B1") == null,
+  "A guide also protects review words and the other form")
+ for i in 3:
+  panel._back()
  click(panel, "Choose a level or skill")
  click(panel, "First words")
  click(panel, "Pattern checks")
@@ -232,6 +315,7 @@ func run() -> void:
   return
  await _keys(panel, book)
  _records(panel, path + "-records")
+ await _starts(panel)
  await _workflow(panel, path)
  print("PATTERN_CHECKS ", JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)

@@ -151,6 +151,28 @@ button:disabled{opacity:.6;cursor:default}
 #visitFinish{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 22px;background:#e7f2e8}
 #visitStarter{max-width:100%}
 #visitMessage{color:#744606;font-weight:650}
+#startTitle{padding:17px 22px;background:#164d3a;color:white}
+#startTitle h2,#startRows h3{margin:0}
+#startTitle p{color:inherit}
+#startPanel .controls{margin:0;background:#eef6ee;padding:14px 22px}
+#startSwitch{flex:0 1 154px}
+#startSummary{margin:0 0 6px;color:#164d3a;font-size:1.08rem}
+#startRows b{color:#126351}
+#startStatus:empty{display:none}
+#startStatus{padding:0 14px}
+.startPattern{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px}
+@media(max-width:610px){
+ #startPanel .controls,.startPattern{display:grid;grid-template-columns:minmax(0,1fr)}
+ #startPanel .controls,#startTitle{padding:13px}
+}
+@media print{
+ #startPanel .actions,#startPanel button,#startPanel .controls,#startStatus{display:none}
+ #startPanel .sheet{overflow:visible}
+ #startTitle{background:white;color:black;padding:0}
+ #startPanel .visitCard{padding:6px 0}
+ #startPanel p,#startPanel b{font-size:10pt;margin:3px 0}
+ #startPanel h3{font-size:11pt}
+}
 #visitAgenda{overflow-wrap:anywhere}
 #visitAgenda p{break-inside:avoid}
 .visitExample{padding:6px 0;border-top:1px solid #dee6df}
@@ -221,6 +243,7 @@ Echo Valley</div><span id="stats"></span></div></header>
 <section id="visits" hidden>
 <div class="actions">
 <button id="leaveVisits">Back to caller</button>
+<button id="openStarts">Find a starting point</button>
 <button id="openChecks">Pattern checks</button>
 <button id="openLessons" class="primary">Teaching plan</button>
 <button id="loadVisits">Open progress</button><input type="file" id="visitFile" accept=".json,application/json" hidden>
@@ -250,6 +273,18 @@ Echo Valley</div><span id="stats"></span></div></header>
 <div id="visitSchedule" class="sheet" hidden>
 <div class="row"><h2>Review dates</h2></div>
 <div id="visitAgenda"></div>
+</div>
+</section>
+<section id="startPanel" hidden>
+<div class="actions"><button id="startBack">Back to visits</button><button id="startSave">Save progress</button><button id="startPrint">Print starting guide</button></div>
+<div class="sheet">
+<div id="startTitle" tabindex="-1"><h2>Find a starting point</h2>
+<p>For a helper · Start with one or two activities. Offer a break after two difficulties or whenever the learner wants. These are practice choices. They do not set placement.</p></div>
+<div class="controls"><label>Setting or skill level<select id="startPick"></select></label>
+<label id="startSwitch" hidden>Form<select id="startForm"><option value="a">Check A</option><option value="b">Check B</option></select></label></div>
+<div class="visitCard"><h3 id="startSummary" aria-live="polite"></h3><p id="startCoach"></p>
+<p id="startDirections" hidden>Keep the screen facing you. Start with one word on one form. Say it, read its sentence and repeat it. Use a different word before teaching if needed. Keep the other form for another day. The advice below uses only the selected form.</p></div>
+<p id="startStatus" role="status" class="note"></p><div id="startRows"></div>
 </div>
 </section>
 <section id="lessonPanel" hidden>
@@ -381,6 +416,7 @@ const levels=/*BANK*/null;
 const alternatives=/*REVIEW*/null;
 const quickOnly=/*QUICK*/null;
 const checkLibrary=/*CHECKS*/null;
+const startingGuide=/*STARTS*/null;
 const lessonLibrary=/*LESSONS*/null;
 const el=id=>document.getElementById(id);
 const level=el("level"),skill=el("skill"),words=el("words");
@@ -825,7 +861,10 @@ function toggleSentences(){
 el("openSentences").onclick=toggleSentences;
 /*GUIDED_VISITS*/
 populate();
-if(document.querySelector("main").dataset.start==="sentences"||location.hash==="#sentences")toggleSentences();
+const startScreen=document.querySelector("main").dataset.start;
+if(location.hash==="#guide"||(!location.hash&&startScreen==="guide")){
+ el("openVisits").click();el("openStarts").click();
+}else if(startScreen==="sentences"||location.hash==="#sentences")toggleSentences();
 </script>
 </body>
 </html>

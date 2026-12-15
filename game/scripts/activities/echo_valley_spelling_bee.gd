@@ -133,6 +133,7 @@ func show_menu() -> void:
   first = panel._button(panel.body, "Resume round · " + _title(set_id), _show_word)
  panel._button(panel.body, "Choose a level or skill", show_levels)
  if not _bank().levels.is_empty():
+  panel._button(panel.body, "Find a starting point · helper", checks.find_start.bind(panel))
   panel._button(panel.body, "My pattern plan · helper", checks.show_plan.bind(panel))
  if not _bank().review.is_empty() and not (set_id == REVIEW and answers.size() < items.size()):
   _review_button()

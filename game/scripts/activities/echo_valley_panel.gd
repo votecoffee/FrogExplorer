@@ -309,6 +309,8 @@ func _back() -> void:
   spelling_bee.lessons.browse()
  elif mode in ["bee_check", "bee_check_word", "bee_check_export"]:
   spelling_bee.checks.back()
+ elif mode in ["bee_start_levels", "bee_start_guide", "bee_start_play"]:
+  spelling_bee.checks.starts.back()
  elif mode == "bee_patterns":
   spelling_bee._show_skills(spelling_bee.viewed_level)
  elif mode == "bee_skills":
