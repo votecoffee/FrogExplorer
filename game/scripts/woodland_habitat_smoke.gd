@@ -393,7 +393,7 @@ func _woodland_understory_forms(map: WoodlandWorld) -> void:
  var coordinates: PackedVector2Array = jewelweed.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
  var marked := 0
  for uv in coordinates:
-  if uv.y<=-10.0:
+  if uv.y<=-10.0 and uv.y>=-11.001:
    marked += 1
  _check(marked>=110,"The jewelweed's lower lip carries pigmentation on the petal surface")
 
@@ -2572,6 +2572,32 @@ func _sensitive_fern_forms(map: WoodlandWorld) -> void:
  _check(form_ok,"Sensitive fern has winged ordinary fronds, separate bead-bearing stalks, and spring fiddleheads")
 
 
+func _jewelweed_reproductive_forms(map: WoodlandWorld) -> void:
+ var pond := map.get_node(^"WoodlandVegetation")
+ var ready := map.field_guide.has_subject("Spotted jewelweed")
+ for variant in 3:
+  var label := String(Plants.JEWELWEED) if variant==0 else "%s_%d"%[Plants.JEWELWEED,variant+1]
+  var plant := pond.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if plant==null or plant.multimesh.instance_count==0:
+   ready = false
+   continue
+  var material := plant.material_override as ShaderMaterial
+  var coordinates: PackedVector2Array = plant.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  var flower := false
+  var nectar_spur := false
+  var capsule := false
+  var coils := false
+  for uv in coordinates:
+   flower = flower or (uv.y<=Plants.JEWELWEED_SEPAL_UV and uv.y>=Plants.JEWELWEED_SEPAL_UV-1.001)
+   nectar_spur = nectar_spur or is_equal_approx(uv.y,Plants.JEWELWEED_SPUR_UV)
+   capsule = capsule or is_equal_approx(uv.y,Plants.JEWELWEED_CAPSULE_UV)
+   coils = coils or is_equal_approx(uv.y,Plants.JEWELWEED_VALVE_UV)
+  ready = ready and material!=null and material.get_shader_parameter("jewelweed")
+  ready = ready and flower==(variant<2) and nectar_spur==flower
+  ready = ready and capsule==(variant>0) and coils==(variant==2)
+ _check(ready,"Spotted jewelweed grows hooked flowers, intact seed capsules, and coiled discharged pods at the pond")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -2608,6 +2634,7 @@ func _run() -> void:
  _marsh_marigold_forms(game.woodland)
  _wild_ginger_forms(game.woodland)
  _sensitive_fern_forms(game.woodland)
+ _jewelweed_reproductive_forms(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

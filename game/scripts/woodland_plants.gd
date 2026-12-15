@@ -160,6 +160,11 @@ const GINGER_SEED_UV := -1.28
 const SENSITIVE_FIDDLE_UV := -1.24
 const SENSITIVE_BEAD_UV := -1.23
 const SENSITIVE_WING_UV := 2.0
+const JEWELWEED_STEM_UV := -1.30
+const JEWELWEED_CAPSULE_UV := -1.31
+const JEWELWEED_VALVE_UV := -1.35
+const JEWELWEED_SPUR_UV := -1.40
+const JEWELWEED_SEPAL_UV := -14.0
 const PARTRIDGEBERRY_LEAF := [
  Vector2(0,.077),Vector2(-.35,.009),Vector2(-.63,.056),Vector2(-.86,.17),
  Vector2(-.99,.36),Vector2(-.97,.57),Vector2(-.81,.755),Vector2(-.55,.897),
@@ -193,11 +198,11 @@ const GINGER_EDGE := [
 ]
 const JEWELWEED_LEAF := [
  Vector2(0,0),Vector2(-.44,.124),Vector2(-.59,.22),Vector2(-.73,.284),Vector2(-.67,.30),
- Vector2(-.88,.379),Vector2(-.78,.39),Vector2(-.98,.472),Vector2(-.84,.48),Vector2(-.94,.574),
- Vector2(-.75,.602),Vector2(-.80,.674),Vector2(-.57,.71),Vector2(-.58,.765),Vector2(-.34,.83),
+ Vector2(-.88,.379),Vector2(-.78,.39),Vector2(-.93,.472),Vector2(-.87,.495),Vector2(-.891,.574),
+ Vector2(-.79,.602),Vector2(-.80,.674),Vector2(-.57,.71),Vector2(-.58,.765),Vector2(-.34,.83),
  Vector2(-.24,.896),Vector2(0,1),Vector2(.27,.891),Vector2(.34,.846),Vector2(.52,.78),
  Vector2(.49,.746),Vector2(.719,.680),Vector2(.66,.649),Vector2(.89,.586),Vector2(.78,.555),
- Vector2(.96,.49),Vector2(.836,.45),Vector2(.866,.384),Vector2(.72,.35),Vector2(.751,.29),
+ Vector2(.923,.49),Vector2(.857,.444),Vector2(.866,.384),Vector2(.72,.35),Vector2(.751,.29),
  Vector2(.581,.22),Vector2(.421,.13)
 ]
 
@@ -323,7 +328,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
-   TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN]):
+   TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,JEWELWEED]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -333,6 +338,9 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   elif species==MAYAPPLE:
    detailed.set_shader_parameter("mayapple_leaf",true)
    detailed.set_shader_parameter("leaf_gloss",.16)
+  elif species==JEWELWEED:
+   detailed.set_shader_parameter("jewelweed",true)
+   detailed.set_shader_parameter("leaf_gloss",.27)
   elif species==SENSITIVE_FERN:
    detailed.set_shader_parameter("sensitive_fern",true)
    detailed.set_shader_parameter("leaf_gloss",.18)
@@ -2112,75 +2120,232 @@ static func _sensitive_pinnule(surface: SurfaceTool, center: Vector3, axis: Vect
 
 
 static func _jewelweed(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
- Forms.plant_roots(surface,Vector3.ZERO,.025,.126,5,163+variant,SOIL_TONE)
- for stalk in 2:
-  var direction := _radial(stalk*2.81+variant*.62)
-  var top := direction*(.075+.037*stalk)+Vector3.UP*(.59+.097*stalk+.043*variant)
-  var elbow := top*.53-direction*.033
-  var sap := Color("#658b4c").lerp(Color("#88a25e"),rng.randf_range(.11,.45))
-  Forms.tube(surface,[Vector3.ZERO,elbow,top],[.012,.0075,.0035],sap,6)
-  var growing_tip := top+direction*.035+Vector3.UP*.023
-  Forms.leaflet(surface,top,growing_tip,direction.cross(Vector3.UP),.012,.006,sap.darkened(.19))
-  for node in 8:
-   var t := .19+node*.107
-   var joint := Vector3.ZERO.lerp(elbow,t/.53) if t<.53 else elbow.lerp(top,(t-.53)/.47)
-   var heading := direction.rotated(Vector3.UP,node*2.399963)
-   var blade := joint+heading*.026+Vector3.UP*.006
-   var length := rng.randf_range(.058,.11)*(1.1-.43*t)
-   var end := blade+heading*length-Vector3.UP*.018
-   Forms.tube(surface,[joint,blade],[.0031,.0019],sap.darkened(.14),5)
-   var green := Color("#5b864e").lightened(.089*sin(node*2.1+stalk))
-   _outline_leaf(surface,JEWELWEED_LEAF,blade,end,heading.cross(Vector3.UP)*length*.365,.008,green)
-   if node<3 or (node+stalk+variant)%2==0:
-    continue
-   var bloom := joint+heading*rng.randf_range(.056,.094)-Vector3.UP*.053
-   var curve := joint.lerp(bloom,.52)+Vector3.UP*.024
-   Forms.tube(surface,[joint,curve,curve.lerp(bloom,.67)+heading*.009,bloom],[.0024,.0017,.0013,.0008],sap,5)
-   if variant==2 and node%3!=0:
-    var tip := bloom+heading*.005-Vector3.UP*rng.randf_range(.018,.024)
-    Forms.tube(surface,[bloom,bloom.lerp(tip,.23),bloom.lerp(tip,.62),tip],
-     [.00125,.0029,.00245,.00045],Color("#78934f"),5,.88,.08)
-   else:
-    _jewelweed_bloom(surface,bloom,heading,rng.randf_range(.018,.024))
+ var foot := Vector3.DOWN*.013
+ Forms.plant_roots(surface,foot,.020,.126,5,163+variant,SOIL_TONE)
+ var phase := rng.randf_range(0.0,TAU)
+ var direction := _radial(phase)
+ var lift := rng.randf_range(.65,.802)
+ var reach := rng.randf_range(.064,.102)
+ _jewelweed_shoot(surface,rng,foot,direction,lift,reach,8,phase,variant)
+ for shoot in 2:
+  var joint := _jewelweed_stem_at(foot,direction,lift,reach,.37+.20*shoot)
+  var outward := _radial(phase+1.64+shoot*2.67)
+  _jewelweed_shoot(surface,rng,joint,outward,lift*(.52-.15*shoot),.143+.019*shoot,5,phase+shoot*1.83,variant)
+
+static func _jewelweed_stem_at(foot: Vector3, direction: Vector3, lift: float, reach: float, t: float) -> Vector3:
+ return foot+direction*reach*pow(t,1.49)+Vector3.UP*lift*t
+
+static func _jewelweed_shoot(surface: SurfaceTool, rng: RandomNumberGenerator, foot: Vector3,
+                             direction: Vector3, lift: float, reach: float, nodes: int,
+                             phase: float, variant: int) -> void:
+ var sap := Color("#7c9e52").lerp(Color("#9aab65"),rng.randf_range(.13,.68))
+ var stem_base := .0096 if nodes==8 else .0059
+ var step := .100 if nodes==8 else .163
+ var path := PackedVector3Array([foot])
+ var radii := PackedFloat32Array([stem_base])
+ for node in nodes:
+  var t := .17+node*step
+  for near: float in [-.021,0.0,.020]:
+   var at := t+near
+   path.append(_jewelweed_stem_at(foot,direction,lift,reach,at))
+   var swelling := 1.13 if is_zero_approx(near) else 1.0
+   radii.append(stem_base*lerpf(.97,.20,at)*swelling)
+ var growing_tip := _jewelweed_stem_at(foot,direction,lift,reach,1.0)
+ path.append(growing_tip)
+ radii.append(stem_base*.15)
+ surface.set_uv2(Vector2(.0,JEWELWEED_STEM_UV))
+ Forms.tube(surface,path,radii,sap,9,.97,.025)
+ surface.set_uv2(Vector2(-1,-1))
+
+ for node in nodes:
+  var t := .17+node*step
+  var joint := _jewelweed_stem_at(foot,direction,lift,reach,t)
+  var heading := _radial(phase+node*2.399963)
+  var petiole := rng.randf_range(.020,.039)*lerpf(1.09,.68,t)
+  var blade := joint+heading*petiole+Vector3.UP*.007
+  var length := rng.randf_range(.060,.108)*lerpf(1.18,.62,t)
+  var end := blade+(heading-Vector3.UP*rng.randf_range(.06,.19))*length
+  Forms.tube(surface,[joint,joint.lerp(blade,.53)+Vector3.UP*.0025,blade],[.00225,.00166,.00116],sap,6)
+  var green := Color("#54804b").lerp(Color("#739566"),rng.randf_range(.07,.58))
+  _outline_leaf(surface,JEWELWEED_LEAF,blade,end,heading.cross(Vector3.UP)*length*.35,length*.073,green)
+  if node<2 or (node%2==1 and node!=nodes-1):
+   continue
+
+  var flower_ray := heading.rotated(Vector3.UP,rng.randf_range(-.72,.92))
+  var shoulder := joint+flower_ray*.017+Vector3.UP*.012
+  var hang := joint+flower_ray*rng.randf_range(.034,.064)-Vector3.UP*rng.randf_range(.025,.039)
+  Forms.tube(surface,[joint,shoulder,shoulder.lerp(hang,.50)+Vector3.UP*.007,hang],
+   [.00151,.00126,.00094,.00074],sap.lightened(.066),6)
+  if variant==2 and node==nodes-1:
+   _jewelweed_open_capsule(surface,hang,flower_ray,phase)
+  elif variant==2 or (variant==1 and node<nodes-2):
+   _jewelweed_capsule(surface,hang,flower_ray,rng.randf_range(.020,.027),phase+node)
+  elif variant==0 and node==nodes-1:
+   _jewelweed_bud(surface,hang,flower_ray,rng.randf_range(.0089,.0115))
+  else:
+   _jewelweed_bloom(surface,hang,flower_ray,rng.randf_range(.0175,.0226))
+
+static func _jewelweed_bud(surface: SurfaceTool, seat: Vector3, heading: Vector3, size: float) -> void:
+ var axis := (Vector3.DOWN+heading*.55).normalized()
+ Forms.tube(surface,[seat,seat+axis*size*.30,seat+axis*size*.69,seat+axis*size],
+  [size*.21,size*.40,size*.36,size*.098],Color("#d79733"),10,.91,.068)
+ var side := heading.cross(Vector3.UP)
+ for hand: float in [-1.0,1.0]:
+  var tip := seat+axis*size*.66+side*hand*size*.28
+  Forms.leaflet(surface,seat,tip,axis.cross(side),size*.14,size*.047,Color("#c4b565"))
 
 static func _jewelweed_bloom(surface: SurfaceTool, center: Vector3, heading: Vector3, size: float) -> void:
  var across := heading.cross(Vector3.UP)
  var forward := (heading*.93-Vector3.UP*.36).normalized()
  var up := across.cross(forward).normalized()
  center -= up*size*.32
- var mouth := center+forward*size*.48
- var gold := Color("#df8d26")
- # A swollen sepal rolls inward at the mouth, leaving the throat open.
- var profile := [Vector4(-.60,-.07,.11,.13),Vector4(-.45,-.03,.30,.28),Vector4(-.22,.015,.45,.41),
-  Vector4(.05,.02,.49,.47),Vector4(.29,.012,.44,.39),Vector4(.48,0,.33,.31),
-  Vector4(.48,0,.300,.278),Vector4(.35,-.014,.239,.225),Vector4(.13,-.014,.153,.158),
-  Vector4(-.09,-.024,.054,.063)]
+ var mouth := center+forward*size*.47
+ var gold := Color("#eba42f")
+ # The inflated lower sepal grades from the spotted outer wall into a narrow shaded throat.
+ var profile := [Vector4(-.64,-.085,.065,.083),Vector4(-.53,-.035,.222,.243),
+  Vector4(-.34,-.006,.345,.347),Vector4(-.10,.024,.432,.420),Vector4(.15,.025,.448,.423),
+  Vector4(.35,.009,.400,.367),Vector4(.47,0,.334,.316),Vector4(.47,0,.298,.280),
+  Vector4(.33,-.014,.251,.232),Vector4(.11,-.014,.169,.160),Vector4(-.12,-.021,.071,.065)]
  var prior := PackedVector3Array()
+ const SIDES := 20
  for row in profile.size():
   var section: Vector4 = profile[row]
   var joint := center+size*(forward*section.x+up*section.y)
   var ring := PackedVector3Array()
-  for index in 14:
-   var angle := index*TAU/14.0
+  for index in SIDES:
+   var angle := index*TAU/SIDES
    ring.append(joint+size*(across*section.z*cos(angle)+up*section.w*sin(angle)))
   if row>0:
-   var tone := gold.lerp(Color("#a45123"),smoothstep(5.0,9.0,row)*.74)
-   for index in 14:
-    var next := (index+1)%14
-    Forms.triangle(surface,prior[index],ring[index],prior[next],tone)
-    Forms.triangle(surface,prior[next],ring[index],ring[next],tone)
+   var t0 := float(row-1)/(profile.size()-1)
+   var t1 := float(row)/(profile.size()-1)
+   var shade := gold.lerp(Color("#ad6022"),smoothstep(5.1,10.0,row)*.71)
+   for index in SIDES:
+    var next := (index+1)%SIDES
+    var a := float(index)/SIDES
+    var b := float(index+1)/SIDES
+    var lo := JEWELWEED_SEPAL_UV-t0
+    var hi := JEWELWEED_SEPAL_UV-t1
+    Forms.leaf_triangle(surface,prior[index],ring[index],prior[next],Vector2(a,lo),Vector2(a,hi),Vector2(b,lo),shade)
+    Forms.leaf_triangle(surface,prior[next],ring[index],ring[next],Vector2(b,lo),Vector2(a,hi),Vector2(b,hi),shade)
   prior = ring
- var heel := center-(forward*.51+up*.119)*size
- var hook := heel-(forward*.29+up*.36)*size
- Forms.tube(surface,[heel,heel.lerp(hook,.54)-forward*size*.06,hook,
-  hook+(forward*.11-up*.17)*size,hook+(forward*.38-up*.19)*size,hook+(forward*.56-up*.11)*size],
-  [size*.118,size*.088,size*.068,size*.052,size*.036,size*.018],Color("#db8627"),7,.94,.023)
- var hood := mouth+up*size*.186
- _rounded_lobe(surface,hood,hood+size*(up*.232+forward*.285),across*size*.296,up*size*.048,Color("#f5a03a"))
+ _jewelweed_spur(surface,center,forward,up,size)
+ var hood := mouth+up*size*.187
+ _jewelweed_upper_petal(surface,hood,forward,up,across,size)
+ var cap := mouth+(up*.191-forward*.114)*size
+ Forms.cluster(surface,cap,Vector3(size*.103,size*.068,size*.114),size,Color("#eacc77"),8,4,.38)
  for side: float in [-1.0,1.0]:
-  var attachment := mouth+size*(across*side*.15-up*.08)
-  var end := mouth+size*(across*side*.37+forward*.58-up*.65)
-  _jewelweed_lip(surface,attachment,end,forward,across*size*.295,Color("#eb8a25"),side)
+  var calyx := mouth+size*(across*side*.165+up*.313-forward*.516)
+  var sepal := calyx+size*(across*side*.239+up*.060+forward*.230)
+  Forms.leaflet(surface,calyx,sepal,up,size*.087,size*.025,Color("#c9ad59"))
+  # Each lateral petal is a pair with a broad lower lobe and a smaller shoulder.
+  var attachment := mouth+size*(across*side*.217-up*.052)
+  var end := mouth+size*(across*side*.345+forward*.55-up*.665)
+  _jewelweed_lip(surface,attachment,end,forward,across*size*.287,Color("#f28c31"),side)
+  var shoulder := mouth+size*(across*side*.472+forward*.338+up*.118)
+  var width := (across*side*.29-up*.96).normalized()*size*.155
+  _jewelweed_lip(surface,attachment,shoulder,forward,width,Color("#f6aa3b"),side)
+
+static func _jewelweed_upper_petal(surface: SurfaceTool, base: Vector3, forward: Vector3,
+                                   up: Vector3, across: Vector3, size: float) -> void:
+ var lower := PackedVector3Array()
+ const ROWS := 11
+ const COLS := 10
+ for row in ROWS+1:
+  var t := float(row)/ROWS
+  var width := size*(.052+.266*pow(maxf(0.0,sin(t*PI*.84)),.61))
+  var center := base+size*(forward*(.44*t+.065*sin(t*PI))+up*(.35*sin(t*2.23)))
+  var ring := PackedVector3Array()
+  for col in COLS+1:
+   var u := 2.0*col/COLS-1.0
+   var notch := .104*pow(t,4.0)*exp(-pow(u/.25,2.0))
+   var curl := .084*u*u*sin(PI*t)+.025*sin(u*5.4)*t
+   ring.append(center+across*u*width+size*(up*(curl-notch*.54)-forward*notch))
+  if row>0:
+   for col in COLS:
+    var tint := Color("#fbb63d").darkened(.10*pow(absf((col+.5)/5.0-1.0),1.6))
+    Forms.triangle(surface,lower[col],ring[col],lower[col+1],tint)
+    Forms.triangle(surface,lower[col+1],ring[col],ring[col+1],tint)
+  lower = ring
+
+static func _jewelweed_spur(surface: SurfaceTool, center: Vector3, forward: Vector3, up: Vector3, size: float) -> void:
+ var heel := center-(forward*.595+up*.085)*size
+ var elbow := heel-(forward*.327+up*.528)*size
+ var end := elbow+(forward*.539+up*.065)*size
+ var path := PackedVector3Array()
+ var radii := PackedFloat32Array()
+ for row in 17:
+  var t := float(row)/16.0
+  var at := heel.bezier_interpolate(heel-forward*size*.202,elbow-forward*size*.157,elbow,t*2.0)
+  if t>.5:
+   at = elbow.bezier_interpolate(elbow+forward*size*.15,elbow+(forward*.51-up*.16)*size,end,(t-.5)*2.0)
+  path.append(at)
+  radii.append(size*lerpf(.118,.016,pow(t,.72)))
+ surface.set_uv2(Vector2(.5,JEWELWEED_SPUR_UV))
+ Forms.tube(surface,path,radii,Color("#e9a036"),9,.94,.035)
+ surface.set_uv2(Vector2(-1,-1))
+
+static func _jewelweed_capsule(surface: SurfaceTool, seat: Vector3, heading: Vector3, length: float, phase: float) -> void:
+ var axis := (heading*.28+Vector3.DOWN).normalized()
+ var across := axis.cross(heading)
+ const ROWS := 12
+ const COLS := 5
+ for section in 5:
+  var prior := PackedVector3Array()
+  for row in ROWS+1:
+   var t := float(row)/ROWS
+   var center := seat+axis*length*t+heading*length*.075*sin(PI*t)
+   var width := length*(.018+.096*pow(maxf(0.0,sin(PI*pow(t,.85))),.68))
+   var band := PackedVector3Array()
+   for col in COLS+1:
+    var u := float(col)/COLS
+    var ray := across.rotated(axis,(section+u)*TAU/5.0+phase)
+    var rib := (1.0+.13*sin(u*PI))*(.98+.04*cos(phase+section*1.95))
+    band.append(center+ray*width*rib)
+   if row>0:
+    var tint := Color("#82a444").lerp(Color("#a6b760"),.35+.19*sin(phase+section*2.4+t))
+    tint = tint.darkened(.18*pow(t,7.0))
+    for col in COLS:
+     var a := Vector2(float(col)/COLS,JEWELWEED_CAPSULE_UV)
+     var b := Vector2(float(col+1)/COLS,JEWELWEED_CAPSULE_UV)
+     Forms.leaf_triangle(surface,prior[col],band[col],prior[col+1],a,a,b,tint)
+     Forms.leaf_triangle(surface,prior[col+1],band[col],band[col+1],b,a,b,tint)
+   prior = band
+
+static func _jewelweed_open_capsule(surface: SurfaceTool, seat: Vector3, heading: Vector3, phase: float) -> void:
+ var axis := (heading*.23+Vector3.DOWN).normalized()
+ var basis := axis.cross(heading)
+ Forms.cluster(surface,seat+axis*.0007,Vector3(.0017,.0015,.0016),phase,Color("#83964e"),7,4,.24)
+ for valve in 5:
+  var ray := basis.rotated(axis,phase+valve*TAU/5.0)
+  var side := axis.cross(ray)
+  var base := seat+ray*.00086+axis*.00072
+  var scale := .92+.15*sin(phase+valve*1.93)
+  var prior := PackedVector3Array()
+  const ROWS := 24
+  const COLS := 4
+  for row in ROWS+1:
+   var t := float(row)/ROWS
+   var angle := t*TAU*(1.32+.19*sin(phase+valve*2.41))
+   var radius := lerpf(.00412,.00116,t)*scale
+   var center := base+ray*(.00412*scale-radius*cos(angle))+axis*(radius*sin(angle)+.0014*t)
+   center += side*.00128*t*sin(phase+valve)
+   var width := (.00024+.00101*pow(maxf(0.0,sin(PI*t)),.57))*scale
+   var curved_side := (ray*cos(angle)-axis*sin(angle)).normalized()
+   var band := PackedVector3Array()
+   for col in COLS+1:
+    var u := 2.0*col/COLS-1.0
+    band.append(center+side*u*width+curved_side*u*u*width*.44)
+   if row>0:
+    var color := Color("#8dae56").lerp(Color("#c3cd80"),.32+.28*t+.091*sin(phase+valve))
+    for col in COLS:
+     var u0 := float(col)/COLS
+     var u1 := float(col+1)/COLS
+     var a := Vector2(u0,JEWELWEED_VALVE_UV)
+     var b := Vector2(u1,JEWELWEED_VALVE_UV)
+     Forms.leaf_triangle(surface,prior[col],band[col],prior[col+1],a,a,b,color)
+     Forms.leaf_triangle(surface,prior[col+1],band[col],band[col+1],b,a,b,color)
+   prior = band
+
 
 static func _jewelweed_lip(surface: SurfaceTool, root: Vector3, tip: Vector3, face: Vector3,
                            width_axis: Vector3, orange: Color, side: float) -> void:

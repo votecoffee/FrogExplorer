@@ -5187,18 +5187,18 @@
           "credit": "K. Andre",
           "license": "CC BY 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/impatiens-capensis/",
-          "text": "Leaves.",
+          "text": "Oval leaves with rounded teeth alternate along the pale, watery stem.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Damp, shaded banks, ditches, and openings in wet woods."
+          "text": "Damp, shaded banks, ditches, and openings in wet woods. In Woodland, look near the pond and along the creek banks."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Orange flowers hang from slender stalks, with red speckling and a curved nectar spur. Ripe capsules spring open and scatter their seeds."
+          "text": "The hanging orange flower has red-brown spots and a pouch that tapers to a hooked nectar spur. Ripe green capsules split along five seams. The sides curl inward as the capsule bursts, flinging the seeds away from the parent plant."
         },
         {
           "type": "photo",
@@ -5206,7 +5206,7 @@
           "credit": "K. Andre",
           "license": "CC BY 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/impatiens-capensis/",
-          "text": "Flowers in Cabarrus Co, NC.",
+          "text": "The upper petal caps the flower opening, and the broad lower lobes hang beneath it.",
           "detail": "flower"
         },
         {
@@ -5215,8 +5215,26 @@
           "credit": "Sandy Wolkenberg",
           "license": "CC BY 4.0",
           "url": "https://www.inaturalist.org/observations/92517200",
-          "text": "The slender seed capsule below an orange flower.",
+          "text": "A closed orange flower hangs beneath blue-green leaves. Fine veins and rounded teeth show on the leaf edges.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "spotted-jewelweed-capsule.jpg",
+          "credit": "Gilles Ayotte, Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Impatiens_capensis_15-p.bot-impa.capen-017.jpg",
+          "text": "The intact seed capsule is narrow, green, and ridged along its length.",
           "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "spotted-jewelweed-split-pod.jpg",
+          "credit": "Gilles Ayotte, Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Impatiens_capensis_15-p.bot-impa.capen-016.jpg",
+          "text": "Coiled strips from an opened capsule lie beside two expelled seeds.",
+          "detail": "seed"
         },
         {
           "type": "link",
