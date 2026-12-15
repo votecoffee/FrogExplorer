@@ -778,12 +778,16 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
   var dive := smoothstep(.0,.55,-movement.y)
   if is_finite(depth):dive=maxf(dive,smoothstep(.105,.215,depth))
   var coast := smoothstep(.015,.18,planar.length())*(1.-smoothstep(.0,.34,paddle_effort))
+  var forward_axis := Vector2(-frame.z.x,-frame.z.z).normalized()
+  var forward_speed := forward_axis.dot(Vector2(movement.x,movement.z))
+  var forward_swim := smoothstep(.035,.19,forward_speed)
   animal.position.y = _waterline_height()+.007*cos(beat_angle*2.0)*paddle_effort
   animal.rotation.x = clampf(movement.y*.28,-.24,.22)+.021*cos(beat_angle*2.0)*paddle_effort
-  animal.rotation.z = .026*sin(beat_angle)*paddle_effort-.038*turtle_steer
+  animal.rotation.z = .026*sin(beat_angle)*paddle_effort-.038*turtle_steer*(1.-forward_swim)
   var alert := _wildlife_action(remaining,1.05) if action=="Wildlife_Call" else 0.0
   var bite := _wildlife_action(remaining,.45)*smoothstep(.21,.33,remaining) if action=="Wildlife_Feed" else 0.0
-  Pond.pose_turtle_strokes(animal,beat_angle,paddle_effort,maxf(lily_dip,maxf(dive,.82*alert)),turtle_steer,bite,coast)
+  Pond.pose_turtle_strokes(animal,beat_angle,paddle_effort,maxf(lily_dip,maxf(dive,.82*alert)),
+   turtle_steer,bite,coast,forward_swim)
   var neck: Node3D = rig.head
   neck.rotation.x += .19*bank
   return
