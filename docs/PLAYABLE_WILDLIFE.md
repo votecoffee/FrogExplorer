@@ -93,6 +93,14 @@ cadence to make the stroke readable while its audio uses a 53 Hz base.
 See [Cornell Lab on barn swallow flight](https://www.allaboutbirds.org/guide/Barn_Swallow/lifehistory/)
 and [hummingbird hover kinematics](https://biewenerlab.oeb.harvard.edu/publications/three-dimensional-kinematics-hummingbird-flight).
 
+The crow walks with alternating claw contacts and moves its head forward
+and back in time with the steps. The blue jay hops on both feet and raises
+its crest when alert. Both fold their feet for takeoff and move their
+lower bills in time with their calls. **Y / F** lowers the bill for feeding,
+with an acorn in the blue jay's pecking pose.
+See [Cornell Lab on American crow foraging](https://www.allaboutbirds.org/guide/American_Crow/id)
+and [blue jay feeding and crest signals](https://www.allaboutbirds.org/guide/Blue_Jay/lifehistory).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot

@@ -77,6 +77,35 @@ func _check_behavior(npc: Node3D) -> void:
  _check(voice.mode==Calls.Mode.QUIET and not voice.playing,label+" goes silent when hidden")
 
 
+func _check_corvid(npc: Node3D) -> void:
+ var bird: RefCounted = npc.corvid
+ var jay: bool = npc.species=="blue-jay"
+ npc.rest = 0.
+ npc.has_target = true
+ npc.target = Vector2(.85,0.)
+ var steps := {}
+ var hopped := false
+ for tick in 64:
+  npc._physics_process(.022)
+  if bird.contact>=0:steps[bird.contact] = true
+  hopped = hopped or npc.leap_duration>0.
+ if jay:
+  _check(hopped and steps.has(1) and bird.voice.playing,"blue jay sounds its paired landing after a hop")
+ else:
+  _check(not hopped and steps.size()==2 and bird.voice.playing,"crow walks with two independent claw contacts")
+ npc.rest = 3.
+ npc.forage_until = npc.seconds+3.
+ var at: Vector3 = npc.body.position
+ var bite := false
+ for tick in 50:
+  npc._physics_process(.022)
+  bite = bite or bird.head.w>.86
+ _check(bite and npc.body.position.is_equal_approx(at),npc.species+" pecks during a foraging pause")
+ npc.notice(at+Vector3(.13,0.,0.))
+ npc._physics_process(.025)
+ _check(not is_instance_valid(bird.nut) or not bird.nut.visible,npc.species+" interrupts feeding when approached")
+
+
 func _check_streams(source: String, signatures: Dictionary) -> void:
  for kind: String in ["contact","alarm"]:
   var wav := Calls._make_stream(source,kind)
@@ -108,6 +137,8 @@ func _run() -> void:
   _check(is_instance_valid(npc.hopping_bird_voice),source+" has a positional voice")
   if is_instance_valid(npc.hopping_bird_voice):
    _check_behavior(npc)
+  if npc.corvid:
+   _check_corvid(_create(stage,source))
  _check(signatures.size()==Calls.PROFILES.size()*2,"all hopping-bird calls have distinct audio waveforms")
  for name: String in CARDS:
   var card: Dictionary = guide.get(name,{})

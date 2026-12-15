@@ -166,6 +166,19 @@ uniform vec4 small_bird_left;
 uniform vec4 small_bird_right;
 uniform vec3 small_bird_tail_pose;
 uniform vec4 small_bird_action;
+uniform int corvid_kind;
+uniform vec3 corvid_sole;
+uniform vec2 corvid_ankle;
+uniform vec2 corvid_knee;
+uniform vec2 corvid_hip;
+uniform vec4 corvid_neck;
+uniform vec4 corvid_bill;
+uniform vec4 corvid_crest;
+uniform vec2 corvid_tail;
+uniform vec4 corvid_head;
+uniform vec3 corvid_left;
+uniform vec3 corvid_right;
+uniform vec3 corvid_action;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
@@ -284,7 +297,7 @@ void vertex() {
   TANGENT.xz = rotated(TANGENT.xz, turn);
   BINORMAL.xz = rotated(BINORMAL.xz, turn);
  }
- if (call_lift > 0.0 && !cervid_fit && rodent_form!=1) {
+ if (call_lift > 0.0 && !cervid_fit && rodent_form!=1 && corvid_kind==0) {
   // Raise the bill or muzzle in time with the call while the feet stay planted.
   float head = smoothstep(call_neck.x, call_neck.y, VERTEX.y);
   if (lower_call_jaw) {
@@ -524,6 +537,59 @@ void vertex() {
    TANGENT.yz = rotated(TANGENT.yz,toe_angle);
    BINORMAL.yz = rotated(BINORMAL.yz,toe_angle);
   }
+ } else if (corvid_kind>0) {
+  float side = sign(source_position.x);
+  vec3 track = mix(corvid_left,corvid_right,step(0.0,side));
+  vec2 foot = corvid_sole.yz;
+  vec2 knee = corvid_knee;
+  float leg_center = mix(knee.y,corvid_ankle.y,1.0-smoothstep(foot.x,foot.x+0.25,source_position.y));
+  float toes = 1.0-smoothstep(foot.x+0.04,foot.x+0.155,source_position.y);
+  float along = 1.0-smoothstep(mix(0.127,0.262,toes),mix(0.245,0.360,toes),
+   abs(source_position.z-mix(leg_center,foot.y,toes)));
+  float influence = along*smoothstep(0.039,0.098,abs(source_position.x))*
+   (1.0-smoothstep(knee.x+0.018,knee.x+0.154,source_position.y));
+  vec2 leg = foot-knee;
+  vec2 target = leg+track.yx;
+  vec2 direction = normalize(leg);
+  float leg_turn = atan(leg.x*target.y-leg.y*target.x,dot(leg,target));
+  vec2 limb = VERTEX.yz-knee;
+  limb += direction*dot(limb,direction)*(length(target)/length(leg)-1.0);
+  VERTEX.yz = mix(VERTEX.yz,rotated(limb,leg_turn)+knee,influence);
+  float curl = track.z-0.285*float(corvid_kind==2);
+  vec2 claws = rotated(source_position.yz-corvid_ankle,curl)+corvid_ankle+track.yx;
+  VERTEX.yz = mix(VERTEX.yz,claws,toes*influence);
+
+  float crown = smoothstep(corvid_crest.z,corvid_crest.w,source_position.y)*
+   (1.0-smoothstep(corvid_crest.y,corvid_crest.y+0.22,source_position.z));
+  float crest_lift = corvid_action.y*crown;
+  VERTEX.yz = rotated(VERTEX.yz-corvid_crest.xy,crest_lift)+corvid_crest.xy;
+  float mandible = (1.0-smoothstep(corvid_bill.x,corvid_bill.y,source_position.y))*
+   smoothstep(corvid_bill.z,corvid_bill.w-0.09,source_position.z);
+  float open = corvid_action.x*mandible;
+  vec2 jaw = vec2(corvid_bill.x,corvid_bill.z);
+  VERTEX.yz = rotated(VERTEX.yz-jaw,open)+jaw;
+
+  vec2 neck = corvid_neck.xy;
+  float peak = smoothstep(corvid_neck.z,corvid_neck.w,source_position.y);
+  float nod = corvid_head.x*peak;
+  float turn = corvid_head.z*peak;
+  VERTEX.yz = rotated(VERTEX.yz-neck,nod)+neck;
+  VERTEX.z += corvid_head.y*peak;
+  VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,neck.y),turn)+vec2(0.0,neck.y);
+  float rectrices = (1.0-smoothstep(corvid_tail.y-0.26,corvid_tail.y,source_position.z))*
+   (1.0-smoothstep(corvid_tail.x-0.019,corvid_tail.x+0.072,source_position.y));
+  float lift_tail = corvid_action.z*rectrices;
+  VERTEX.yz = rotated(VERTEX.yz-corvid_tail,lift_tail)+corvid_tail;
+  float breast = smoothstep(corvid_hip.x-0.066,corvid_hip.x+0.24,source_position.y);
+  float tip_body = corvid_head.w*breast;
+  VERTEX.yz = rotated(VERTEX.yz-corvid_hip,tip_body)+corvid_hip;
+  float bend = mix(leg_turn,curl,toes)*influence+crest_lift+open+nod+lift_tail+tip_body;
+  NORMAL.yz = rotated(NORMAL.yz,bend);
+  TANGENT.yz = rotated(TANGENT.yz,bend);
+  BINORMAL.yz = rotated(BINORMAL.yz,bend);
+  NORMAL.xz = rotated(NORMAL.xz,turn);
+  TANGENT.xz = rotated(TANGENT.xz,turn);
+  BINORMAL.xz = rotated(BINORMAL.xz,turn);
  } else if (motion == 5) {
   // A shallow body turn keeps the planted feet in place during a lookout.
   float tilt = amount * smoothstep(-0.37, 0.43, VERTEX.y) +
