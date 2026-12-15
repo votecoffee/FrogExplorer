@@ -604,6 +604,26 @@ class EchoCourseTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, why):
                     echo_course.validate_secondary(cards, focus["review_cards"])
 
+    def test_private_reading_keys_follow_the_display(self):
+        focus = self.checks["focus"]
+        forms = [r for c in focus["secondary"].values() for r in c["forms"].values()]
+        self.assertEqual(sum("reading_parts" in r for r in forms), 40)
+        self.assertEqual(sum("reading_beats" in r for r in forms), 12)
+        cases = [
+            ("F120.port", "A", "reading_parts", ["p", "ort", "er"], "isolated reading span"),
+            ("F121.hydro", "B", "reading_parts", ["", "hydro", "plane"], "isolated reading span"),
+            ("F122.fieldShift", "B", "reading_beats", [1, 3], "displayed stress order"),
+            ("F123.family", "A", "reading_beats", [3, 2], "displayed stress order"),
+            ("F123.fieldSteady", "A", "reading_beats", [True, 1], "displayed stress order"),
+            ("F121.geo", "B", "reading_beats", [1, 1], "private key"),
+        ]
+        for key, form, field, value, reason in cases:
+            with self.subTest(key=key, form=form, field=field):
+                cards = copy.deepcopy(focus["secondary"])
+                cards[key]["forms"][form][field] = value
+                with self.assertRaisesRegex(ValueError, reason):
+                    echo_course.validate_secondary(cards, focus["review_cards"])
+
     def test_subject_links_and_private_keys(self):
         for route, field, value, reason in [
             ("F120.carry", "focus_part", ["ex", "por", "ting"], "review spelling"),

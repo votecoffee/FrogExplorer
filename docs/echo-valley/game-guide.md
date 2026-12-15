@@ -74,7 +74,15 @@ Require `SUBJECT_VISITS` and `SUBJECT_RESTART` with no failures and check the en
 | Passage reading | `passage_reading` | Needed support |
 | Meaning | `meaning` | Open, omitted from saved notes |
 
-**Still to implement.** F123.fieldSteady also needs the related-word prompt and its covered example, a word-building observation and separate stress observations for the two words. Keep the existing overall stress mark intact on older profiles. Other transfer cards use either two word stress fields or a single other-part field. Resolve the extra fields by full card key. Check that an omitted field stays open after reload. Keep discussion, missing answers and teacher help visible in the record.
+**Next game changes.** The game indexes all 26 cards and stores the six observations above. The fieldbook also supports the following detail. Resolve by full card key and form. Use named save fields so adding a control cannot change the meaning of an existing result. The names below are proposed for the game.
+
+| Private source on the form | Proposed note keys | Acceptance case |
+| --- | --- | --- |
+| `reading_parts` on F120 and F121 | `target_letters`, `other_part` | The three literal strings before, within and after the target must join to `read[0]`. Only the middle string is highlighted in private. Keep the other letters together for the note, even when they surround the target. |
+| `reading_beats` on F122 and F123 | `first_reading`, `second_reading`, `first_stress`, `second_stress` | The two one-based beat numbers align with the two displayed words. F122.fieldShift B uses [3, 1]. One word can be read independently while its stress is uncertain and the second word remains unasked. |
+| `build` and `example` on the 14 transfer cards | `related_word` | Ask after the passage. Reveal the possible response only on helper request. Leave word building open when only meaning was observed. |
+
+Keep these notes optional. Treat older saves with no detail as open, preserve the six original fields and keep the cue covered on return. Use the original words in learner views, including accessibility labels. If the reference is missing or inconsistent, withhold the affected reference. Keep the original observation path. Do not derive reading, stress, mastery or a goal from another field. Test both forms and the reversed display order before enabling the extra controls.
 
 ## Reproduce the reference behavior
 

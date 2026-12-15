@@ -100,10 +100,19 @@ const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
    absent("<b>Same</b>");absent("<b>Different</b>");n++;
   }
  }
- assert.equal(n,66);p.sheetMenu();p.sheetStart("C","F001",0);p.sheetStart("A","F001",2);p.sheetStart("A","F123.family",0);
- absent("Review 67");
+ assert.equal(n,66);
+ for(const key of Object.keys(b.focus.secondary).filter(k=>!tasks[k]))for(const f of ["A","B"]){
+  p.sheetMenu(f,key);see("sheetStart('"+f+"','"+key+"',0)");p.sheetStart(f,key,0);
+  const record=b.focus.secondary[key].forms[f];
+  if(record.reading_beats){see("First word stress");see("Second word reading");absent("Target letters in reading")}
+  else{see("Target letters in reading");see("Other word part");absent("First word stress")}
+  absent(record.note);absent("main beat ");absent("<mark>");
+  p.sheetFinish(n,0);p.sheetEntry(n,1);p.sheetFinish(n,1);see("neither sheet has a label");n++;
+ }
+ assert.equal(n,114);p.sheetMenu();p.sheetStart("C","F001",0);p.sheetStart("A","F001",2);p.sheetStart("A","F123.unknown",0);
+ absent("Review 115");
 }
-console.log("OK: 66 observer comparisons, open tasks, held labels, disagreements, independent entry, corrections and session isolation");
+console.log("OK: 114 observer comparisons, open tasks, held labels, disagreements, independent entry, corrections and session isolation");
 // Repeat the six-label journal scenario in tests/echo_subject_visits.gd.
 for(const key of ["F121.hydro","F123.fieldSteady"]){
  const p=fresh();
@@ -1048,11 +1057,35 @@ for(const [key,route] of Object.entries(b.focus.routes)){
  }
 }
 assert.equal(linkedCount,28);
+// Helper reading references stay behind a closed disclosure. A note on just one
+// displayed word does not supply its neighbour or fill broader evidence.
+{
+ const p=fresh();p.pilotMenu();see("Compare subject sheets");
+ p.pilot("F122.fieldShift","B");see("practicality · main beat 3");see("practical · main beat 1");
+ p.pilotNote("F122.fieldShift","B",9,"Independent");p.pilotNote("F122.fieldShift","B",10,"Skipped");p.plan();
+ see("<p>practicality</p>");absent("practicality · practical");see("Whole-word reading · Open");
+ see("First word reading · Independent");see("First word stress · Open");see("Second word reading · Skipped");
+ p.pilot("F122.fieldShift","B");see("Previously opened here · practicality");absent("Previously opened here · practicality, practical");
+ p.pilotNote("F122.fieldShift","B",9,"Open");p.pilotNote("F122.fieldShift","B",10,"Open");p.plan();absent("Secondary reading observations");
+ p.pilot("F120.port","B");see("trans<mark>port</mark>er");
+ p.pilotNote("F120.port","B",6,"Needed support");p.pilotNote("F120.port","B",7,"Independent");p.plan();
+ see("Other word part · Needed support");see("Target letters in reading · Independent");see("Meaningful parts · Open");
+ absent("family choice");absent("<b>Practice</b>");
+}
 for(const [key,r] of Object.entries(b.focus.secondary)){
   for(const [f,v] of Object.entries(r.forms)){
     const t=fresh(); t.pilotMenu(); see(r.title);
     t.pilot(key,f); see(v.cue); see(v.note); see(v.answer); see(v.question);
+    see('<details class="review"><summary>Private reading key');absent("<details open");
+    if(v.reading_parts){
+      const [a,m,z]=v.reading_parts;assert.equal(a+m+z,v.read[0]);see(a+"<mark>"+m+"</mark>"+z);
+      see("Other word part");see("Target letters in reading");absent("Second word reading");
+    }else{
+      v.read.forEach((word,i)=>see(word+" · main beat "+v.reading_beats[i]));
+      see("First word reading");see("Second word reading");see("First word stress");see("Second word stress");
+    }
     t.pilotView(key,f,"words"); v.read.forEach(see); absent(v.cue); absent(v.answer); absent(v.passage); absent(r.title);
+    absent("Private reading key");absent("main beat ");absent("<mark>");absent(v.note);
     t.pilotPause(key,f); absent(v.answer);t.pilot(key,f);see("Previously opened");
     t.pilotView(key,f,"text");see(v.passage);absent(v.note);absent(v.answer);absent(v.question);absent(r.title);
     t.pilot(key,f); t.pilotNote(key,f,0,"Independent");t.pilotNote(key,f,5,"Needed support");t.plan();

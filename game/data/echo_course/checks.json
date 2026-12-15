@@ -21157,7 +21157,12 @@
             "term": "portability",
             "passage": "The box is light enough to lift. Its portability matters when the trail gets steep.",
             "question": "Which feature makes the box useful on the trail?",
-            "answer": "It is easy to carry. Ask how port supports that inference."
+            "answer": "It is easy to carry. Ask how port supports that inference.",
+            "reading_parts": [
+              "",
+              "port",
+              "er"
+            ]
           },
           "B": {
             "word": "exporter",
@@ -21169,7 +21174,12 @@
             "term": "portable",
             "passage": "The group chose a portable shelter because the survey site moves each week.",
             "question": "Why is the shelter a good choice?",
-            "answer": "The group can carry it from site to site. Accept a paraphrase."
+            "answer": "The group can carry it from site to site. Accept a paraphrase.",
+            "reading_parts": [
+              "trans",
+              "port",
+              "er"
+            ]
           }
         }
       },
@@ -21188,7 +21198,12 @@
             "term": "spectator",
             "passage": "Tickets are required for each spectator, even when the event is free for competitors.",
             "question": "Who needs a ticket?",
-            "answer": "A person watching the event. Ask which part suggests looking."
+            "answer": "A person watching the event. Ask which part suggests looking.",
+            "reading_parts": [
+              "",
+              "spect",
+              "acle"
+            ]
           },
           "B": {
             "word": "inspection",
@@ -21200,7 +21215,12 @@
             "term": "retrospect",
             "passage": "The team looked back at the design. In retrospect, a wider path would have worked better.",
             "question": "When did the team realize this?",
-            "answer": "When looking back at the earlier plan. Ask how spect relates to looking."
+            "answer": "When looking back at the earlier plan. Ask how spect relates to looking.",
+            "reading_parts": [
+              "",
+              "spect",
+              "ate"
+            ]
           }
         }
       },
@@ -21219,7 +21239,12 @@
             "term": "contradict",
             "passage": "The tide chart may contradict the captain’s account. The two times differ by an hour.",
             "question": "How do the accounts relate?",
-            "answer": "They disagree or say opposite things. Accept an explanation using the time difference."
+            "answer": "They disagree or say opposite things. Accept an explanation using the time difference.",
+            "reading_parts": [
+              "",
+              "dict",
+              "ation"
+            ]
           },
           "B": {
             "word": "dictator",
@@ -21231,7 +21256,12 @@
             "term": "contradiction",
             "passage": "The witness gave a statement. The recording revealed a contradiction about the time.",
             "question": "What did the recording reveal?",
-            "answer": "Two claims that could not both be right. Ask how dict relates to saying something."
+            "answer": "Two claims that could not both be right. Ask how dict relates to saying something.",
+            "reading_parts": [
+              "pre",
+              "dict",
+              "able"
+            ]
           }
         }
       },
@@ -21250,7 +21280,12 @@
             "term": "retractable",
             "passage": "The robotic arm has a retractable cable. It pulls back into the case after use.",
             "question": "What does the cable do?",
-            "answer": "It can be pulled back. Ask what re adds."
+            "answer": "It can be pulled back. Ask what re adds.",
+            "reading_parts": [
+              "re",
+              "tract",
+              ""
+            ]
           },
           "B": {
             "word": "attractive",
@@ -21262,7 +21297,12 @@
             "term": "extractor",
             "passage": "The team used an extractor to draw water out of the sample.",
             "question": "Which way does the water move?",
-            "answer": "Out of the sample. Ask how extract connects with the action."
+            "answer": "Out of the sample. Ask how extract connects with the action.",
+            "reading_parts": [
+              "ex",
+              "tract",
+              ""
+            ]
           }
         }
       },
@@ -21281,7 +21321,12 @@
             "term": "structural",
             "passage": "The builders checked the structural supports before adding a second floor.",
             "question": "What did the builders inspect?",
-            "answer": "The parts that hold the building up. Ask which clue connects with building."
+            "answer": "The parts that hold the building up. Ask which clue connects with building.",
+            "reading_parts": [
+              "recon",
+              "struct",
+              ""
+            ]
           },
           "B": {
             "word": "construction",
@@ -21293,7 +21338,12 @@
             "term": "reconstruction",
             "passage": "A model can be rebuilt from its plans. Reconstruction took two days.",
             "question": "What took two days?",
-            "answer": "Building the model again. Ask what the prefix contributes."
+            "answer": "Building the model again. Ask what the prefix contributes.",
+            "reading_parts": [
+              "de",
+              "struct",
+              "ion"
+            ]
           }
         }
       },
@@ -21312,7 +21362,12 @@
             "term": "television",
             "passage": "The observatory shares its view of the moon by television. Families watch from home.",
             "question": "Which part of television suggests distance?",
-            "answer": "Tele. Accept an explanation of viewing something from far away."
+            "answer": "Tele. Accept an explanation of viewing something from far away.",
+            "reading_parts": [
+              "",
+              "tele",
+              "scope"
+            ]
           },
           "B": {
             "word": "telephoto",
@@ -21324,7 +21379,12 @@
             "term": "telemetry",
             "passage": "The station sends temperature readings by telemetry. No one needs to be at the sensor.",
             "question": "Why is a person at the sensor unnecessary?",
-            "answer": "Measurements are sent from a distance. Accept a functional explanation."
+            "answer": "Measurements are sent from a distance. Accept a functional explanation.",
+            "reading_parts": [
+              "",
+              "tele",
+              "conference"
+            ]
           }
         }
       },
@@ -21343,7 +21403,12 @@
             "term": "micrograph",
             "passage": "A micrograph shows the surface of a tiny seed. The grooves look like deep valleys.",
             "question": "What can this image show?",
-            "answer": "A view of very small details. Ask how graph relates to recording an image."
+            "answer": "A view of very small details. Ask how graph relates to recording an image.",
+            "reading_parts": [
+              "",
+              "micro",
+              "scopic"
+            ]
           },
           "B": {
             "word": "microbe",
@@ -21355,7 +21420,12 @@
             "term": "micrometers",
             "passage": "A scientist measured the fiber in micrometers. The width was too small for a classroom ruler.",
             "question": "Why use this unit?",
-            "answer": "A very small unit is useful for thin fibers. Accept a correct explanation of scale."
+            "answer": "A very small unit is useful for thin fibers. Accept a correct explanation of scale.",
+            "reading_parts": [
+              "",
+              "micro",
+              "organism"
+            ]
           }
         }
       },
@@ -21374,7 +21444,12 @@
             "term": "hydrophone",
             "passage": "The crew lowered a hydrophone into the lake to record the calls of fish.",
             "question": "Where does this instrument work?",
-            "answer": "In water. Ask which part suggests the medium and which suggests sound."
+            "answer": "In water. Ask which part suggests the medium and which suggests sound.",
+            "reading_parts": [
+              "",
+              "hydro",
+              "plane"
+            ]
           },
           "B": {
             "word": "hydropower",
@@ -21386,7 +21461,12 @@
             "term": "hydrometer",
             "passage": "The team floated a hydrometer in a liquid. They recorded its reading beside the sample number.",
             "question": "What kind of task is the team doing?",
-            "answer": "Measuring a property of the liquid. The precise property requires additional knowledge."
+            "answer": "Measuring a property of the liquid. The precise property requires additional knowledge.",
+            "reading_parts": [
+              "",
+              "hydro",
+              "logy"
+            ]
           }
         }
       },
@@ -21405,7 +21485,12 @@
             "term": "biodiversity",
             "passage": "The reserve tracks biodiversity. Staff count the different kinds of plants and animals each spring.",
             "question": "What does the team track?",
-            "answer": "The variety of living things. Ask what diversity adds to bio."
+            "answer": "The variety of living things. Ask what diversity adds to bio.",
+            "reading_parts": [
+              "",
+              "bio",
+              "logist"
+            ]
           },
           "B": {
             "word": "biological",
@@ -21417,7 +21502,12 @@
             "term": "biomass",
             "passage": "The lab tracked biomass by weighing all the plants in a marked square.",
             "question": "What is being weighed?",
-            "answer": "Plant material from living things in the square. Accept an explanation using the text."
+            "answer": "Plant material from living things in the square. Accept an explanation using the text.",
+            "reading_parts": [
+              "",
+              "bio",
+              "sphere"
+            ]
           }
         }
       },
@@ -21436,7 +21526,12 @@
             "term": "geothermal",
             "passage": "A geothermal system uses heat from below the ground to warm a building.",
             "question": "Where is the heat coming from?",
-            "answer": "The ground or Earth. Ask what thermal contributes."
+            "answer": "The ground or Earth. Ask what thermal contributes.",
+            "reading_parts": [
+              "",
+              "geo",
+              "graphic"
+            ]
           },
           "B": {
             "word": "geological",
@@ -21448,7 +21543,12 @@
             "term": "geographer",
             "passage": "A geographer compared the river on two maps. One map showed an older route.",
             "question": "What is being compared?",
-            "answer": "A feature of the land across time. Ask how geo helps and what the maps add."
+            "answer": "A feature of the land across time. Ask how geo helps and what the maps add.",
+            "reading_parts": [
+              "",
+              "geo",
+              "science"
+            ]
           }
         }
       },
@@ -21468,7 +21568,11 @@
             "term": "readability",
             "passage": "The field manual has a readability rating. Shorter sentences made it easier to use.",
             "question": "What does the rating concern?",
-            "answer": "How easy the manual is to read. Ask for the related adjective readable after the attempt."
+            "answer": "How easy the manual is to read. Ask for the related adjective readable after the attempt.",
+            "reading_beats": [
+              1,
+              2
+            ]
           },
           "B": {
             "word": "visibility",
@@ -21481,7 +21585,11 @@
             "term": "durability",
             "passage": "A bridge team checked durability. They needed a surface that could withstand years of rain.",
             "question": "What property did they check?",
-            "answer": "How long the surface could last. Ask for the related adjective durable afterward."
+            "answer": "How long the surface could last. Ask for the related adjective durable afterward.",
+            "reading_beats": [
+              1,
+              2
+            ]
           }
         }
       },
@@ -21501,7 +21609,11 @@
             "term": "evaporation",
             "passage": "The reservoir shrank after weeks of evaporation. Less water remained even though no one had opened the outlet.",
             "question": "How did the water leave?",
-            "answer": "Water went into the air. After the first reading, recover evaporate and try evaporation again without marks."
+            "answer": "Water went into the air. After the first reading, recover evaporate and try evaporation again without marks.",
+            "reading_beats": [
+              2,
+              3
+            ]
           },
           "B": {
             "word": "migration",
@@ -21514,7 +21626,11 @@
             "term": "directional",
             "passage": "The trail split near the ridge. A directional marker showed which path continued toward the summit.",
             "question": "What problem did the marker solve?",
-            "answer": "It told walkers which way to go. Ask for direction and rebuild directional before a final unmarked reading."
+            "answer": "It told walkers which way to go. Ask for direction and rebuild directional before a final unmarked reading.",
+            "reading_beats": [
+              2,
+              3
+            ]
           }
         }
       },
@@ -21535,7 +21651,12 @@
             "question": "Why does the island bring in flour?",
             "answer": "It grows no wheat of its own. Imports come into the island.",
             "build": "Change the noun for the goods into a verb for bringing them in. Use it after “We”.",
-            "example": "We import flour. Removing the plural ending gives the verb here."
+            "example": "We import flour. Removing the plural ending gives the verb here.",
+            "reading_parts": [
+              "",
+              "port",
+              "age"
+            ]
           },
           "B": {
             "word": "reported",
@@ -21549,7 +21670,12 @@
             "question": "What do the carts do for visitors?",
             "answer": "They carry people from the gate to the lookout.",
             "build": "Name the act as a verb. Complete “The carts can ... visitors”.",
-            "example": "Transport visitors. The root port stays in the verb."
+            "example": "Transport visitors. The root port stays in the verb.",
+            "reading_parts": [
+              "ex",
+              "port",
+              "ers"
+            ]
           }
         }
       },
@@ -21570,7 +21696,12 @@
             "question": "How is the team taking part today?",
             "answer": "They are watching the race from the sidelines.",
             "build": "Name someone watching the race. Keep the root from the passage.",
-            "example": "A spectator watches. Accept the name for a watcher in an equivalent phrase."
+            "example": "A spectator watches. Accept the name for a watcher in an equivalent phrase.",
+            "reading_parts": [
+              "intro",
+              "spect",
+              "ion"
+            ]
           },
           "B": {
             "word": "prospector",
@@ -21584,7 +21715,12 @@
             "question": "What could a reader find before choosing a course?",
             "answer": "The booklet lists upcoming choices and costs.",
             "build": "Build an adjective ending in ive for someone considering the course.",
-            "example": "Join prospect and ive. Use this adjective before applicant."
+            "example": "Join prospect and ive. Use this adjective before applicant.",
+            "reading_parts": [
+              "re",
+              "spect",
+              "fully"
+            ]
           }
         }
       },
@@ -21605,7 +21741,12 @@
             "question": "Why save the forecasts before the rain was measured?",
             "answer": "The original forecasts can be compared with what actually happened.",
             "build": "Recover a verb for making one of these forecasts. Use it after “They can”.",
-            "example": "They can predict the weather. The root stays when the noun ending is removed."
+            "example": "They can predict the weather. The root stays when the noun ending is removed.",
+            "reading_parts": [
+              "contra",
+              "dict",
+              "ed"
+            ]
           },
           "B": {
             "word": "verdicts",
@@ -21619,7 +21760,12 @@
             "question": "Why did the editor look for another source?",
             "answer": "The accounts disagree about time.",
             "build": "Turn the verb for disagreeing into a noun naming the conflict.",
-            "example": "A contradiction. Keep dict and add the noun ending."
+            "example": "A contradiction. Keep dict and add the noun ending.",
+            "reading_parts": [
+              "",
+              "dict",
+              "atorship"
+            ]
           }
         }
       },
@@ -21640,7 +21786,12 @@
             "question": "What did the class separate from the sand?",
             "answer": "The stones remained on the mesh and were taken out.",
             "build": "Use the related verb in “We can ... the stones”.",
-            "example": "We can extract the stones. The root remains in the verb."
+            "example": "We can extract the stones. The root remains in the verb.",
+            "reading_parts": [
+              "re",
+              "tract",
+              "ed"
+            ]
           },
           "B": {
             "word": "subtracts",
@@ -21654,7 +21805,12 @@
             "question": "Why did pupils gather by the slide?",
             "answer": "The slide drew people toward it after the rain.",
             "build": "Remove ing to find a verb. Say what the slide can do.",
-            "example": "It can attract visitors. Accept a sentence that preserves the meaning of drawing people toward it."
+            "example": "It can attract visitors. Accept a sentence that preserves the meaning of drawing people toward it.",
+            "reading_parts": [
+              "dis",
+              "tract",
+              "ing"
+            ]
           }
         }
       },
@@ -21675,7 +21831,12 @@
             "question": "How did the group arrange the debate?",
             "answer": "They gave speakers separate times to propose and respond.",
             "build": "Recover a noun for the arrangement. Say what the debate has.",
-            "example": "The debate has a structure. Restore the final e after removing ing."
+            "example": "The debate has a structure. Restore the final e after removing ing.",
+            "reading_parts": [
+              "in",
+              "struct",
+              "ional"
+            ]
           },
           "B": {
             "word": "constructs",
@@ -21689,7 +21850,12 @@
             "question": "Why did the route change?",
             "answer": "The arch blocked the passage of tall vehicles.",
             "build": "Change the noun to a verb describing what the arch can do.",
-            "example": "It can obstruct tall vehicles. The idea of a barrier matters more than a literal building."
+            "example": "It can obstruct tall vehicles. The idea of a barrier matters more than a literal building.",
+            "reading_parts": [
+              "un",
+              "struct",
+              "ured"
+            ]
           }
         }
       },
@@ -21710,7 +21876,12 @@
             "question": "How do pupils take part without traveling?",
             "answer": "They talk with the guide from a distant room.",
             "build": "Name one meeting of this kind. Replace the activity ending with a noun ending.",
-            "example": "A teleconference. Restore the last e."
+            "example": "A teleconference. Restore the last e.",
+            "reading_parts": [
+              "",
+              "tele",
+              "marketing"
+            ]
           },
           "B": {
             "word": "telecommuter",
@@ -21724,7 +21895,12 @@
             "question": "How can a resident follow the debate at home?",
             "answer": "The station sends a live program across a distance.",
             "build": "Say what the station can do. Recover the verb after “can”.",
-            "example": "It can telecast the meetings. Remove the ending s."
+            "example": "It can telecast the meetings. Remove the ending s.",
+            "reading_parts": [
+              "",
+              "tele",
+              "communications"
+            ]
           }
         }
       },
@@ -21745,7 +21921,12 @@
             "question": "What made the area different from the path?",
             "answer": "The small sheltered area stayed damp.",
             "build": "Name the larger idea by removing the part that signals small size.",
-            "example": "Habitat means the place an organism lives."
+            "example": "Habitat means the place an organism lives.",
+            "reading_parts": [
+              "",
+              "micro",
+              "bes"
+            ]
           },
           "B": {
             "word": "microliter",
@@ -21759,7 +21940,12 @@
             "question": "What did the images let the team do?",
             "answer": "They showed tiny details clearly enough to count pores.",
             "build": "Name one of the pictures and identify the part suggesting small scale.",
-            "example": "One micrograph. Micro identifies the small scale of the detail."
+            "example": "One micrograph. Micro identifies the small scale of the detail.",
+            "reading_parts": [
+              "",
+              "micro",
+              "cosm"
+            ]
           }
         }
       },
@@ -21780,7 +21966,12 @@
             "question": "How did nutrients reach the plants?",
             "answer": "The water carried nutrients to the roots.",
             "build": "Make an adjective for this type of garden by changing the last part.",
-            "example": "Use the term from the passage without its final s before garden."
+            "example": "Use the term from the passage without its final s before garden.",
+            "reading_parts": [
+              "",
+              "hydro",
+              "phones"
+            ]
           },
           "B": {
             "word": "hydrometers",
@@ -21794,7 +21985,12 @@
             "question": "Which month showed the larger change in the stream?",
             "answer": "April showed a rapid increase after rain.",
             "build": "Name just one chart and explain the part for water.",
-            "example": "Remove the plural s. Hydro relates the graph to water."
+            "example": "Remove the plural s. Hydro relates the graph to water.",
+            "reading_parts": [
+              "",
+              "hydro",
+              "geology"
+            ]
           }
         }
       },
@@ -21815,7 +22011,12 @@
             "question": "What made the layer a living community?",
             "answer": "It contained many living cells.",
             "build": "Explain what remains if bio is removed. Use both words in a sentence.",
-            "example": "Film can mean a thin layer. A biofilm is a layer formed by living organisms."
+            "example": "Film can mean a thin layer. A biofilm is a layer formed by living organisms.",
+            "reading_parts": [
+              "",
+              "bio",
+              "mimicry"
+            ]
           },
           "B": {
             "word": "biographers",
@@ -21829,7 +22030,12 @@
             "question": "What did visitors have to leave outside?",
             "answer": "Food stayed outside the lab.",
             "build": "Remove bio and name the purpose of the rules.",
-            "example": "Safety. The full term identifies a more specific kind of safety."
+            "example": "Safety. The full term identifies a more specific kind of safety.",
+            "reading_parts": [
+              "",
+              "bio",
+              "engineering"
+            ]
           }
         }
       },
@@ -21850,7 +22056,12 @@
             "question": "What information did the tag add?",
             "answer": "It linked the picture to a location.",
             "build": "Name the label without its location prefix and explain the difference.",
-            "example": "A tag can label many things. A geotag adds location."
+            "example": "A tag can label many things. A geotag adds location.",
+            "reading_parts": [
+              "",
+              "geo",
+              "physicist"
+            ]
           },
           "B": {
             "word": "geoscientist",
@@ -21864,7 +22075,12 @@
             "question": "What directed pupils to the hidden container?",
             "answer": "The map coordinates gave its location.",
             "build": "Name one hidden object in this activity. Restore the e after taking off ing.",
-            "example": "A geocache. The first part connects it to a place."
+            "example": "A geocache. The first part connects it to a place.",
+            "reading_parts": [
+              "",
+              "geo",
+              "political"
+            ]
           }
         }
       },
@@ -21886,7 +22102,11 @@
             "question": "What did the two signs have in common?",
             "answer": "Readers noticed the shapes of the letters.",
             "build": "Recover the adjective. Compare its strongest beat with the noun in the passage.",
-            "example": "Similar. Compare the first beat of similar with the third in similarity. Accept familiar local patterns."
+            "example": "Similar. Compare the first beat of similar with the third in similarity. Accept familiar local patterns.",
+            "reading_beats": [
+              1,
+              2
+            ]
           },
           "B": {
             "word": "originality",
@@ -21901,7 +22121,11 @@
             "question": "Why was a white counter more likely?",
             "answer": "All but one of the counters were white.",
             "build": "Recover the adjective that means likely. Compare the letters just before ity.",
-            "example": "Probable. The ending ble changes to bil before ity. Compare the beats in the two whole words."
+            "example": "Probable. The ending ble changes to bil before ity. Compare the beats in the two whole words.",
+            "reading_beats": [
+              3,
+              1
+            ]
           }
         }
       },
@@ -21923,7 +22147,11 @@
             "question": "How did the team compare the two areas?",
             "answer": "They counted how many different kinds of plants grew in each area.",
             "build": "Describe a collection with many kinds using the related adjective. Compare your usual main beats.",
-            "example": "Diverse. Many speakers stress the second syllable of both forms. Keep a different local pattern open."
+            "example": "Diverse. Many speakers stress the second syllable of both forms. Keep a different local pattern open.",
+            "reading_beats": [
+              2,
+              2
+            ]
           },
           "B": {
             "word": "obscurity",
@@ -21938,7 +22166,11 @@
             "question": "What made a move hard to plan?",
             "answer": "They could lose the use of the office.",
             "build": "Come back to the adjective with a negative beginning. Use it to describe the agreement.",
-            "example": "Insecure. Restore final e. The main beat commonly stays on the last part of secure."
+            "example": "Insecure. Restore final e. The main beat commonly stays on the last part of secure.",
+            "reading_beats": [
+              2,
+              2
+            ]
           }
         }
       },
@@ -21960,7 +22192,11 @@
             "question": "Why is Bell listed first?",
             "answer": "The names follow their initial letters, regardless of when people joined.",
             "build": "Give the noun for the set of letters. Compare its main beat with the adjective.",
-            "example": "Alphabet. Compare the first beat in alphabet with the third in alphabetic."
+            "example": "Alphabet. Compare the first beat in alphabet with the third in alphabetic.",
+            "reading_beats": [
+              1,
+              2
+            ]
           },
           "B": {
             "word": "athletic",
@@ -21975,7 +22211,11 @@
             "question": "Why did the class include its method?",
             "answer": "Others could repeat the study and compare results.",
             "build": "Recover the related subject noun. Compare the main beat in both forms.",
-            "example": "Science. Its main beat is at the beginning. Scientific commonly has the strongest beat on the third syllable."
+            "example": "Science. Its main beat is at the beginning. Scientific commonly has the strongest beat on the third syllable.",
+            "reading_beats": [
+              2,
+              1
+            ]
           }
         }
       },
@@ -21997,7 +22237,11 @@
             "question": "What detail supports the description of the ending?",
             "answer": "The readers cried during the final scene.",
             "build": "Recover the noun that names a feeling. Which letters can you cover?",
-            "example": "Emotion. Cover al and compare the second beat of both forms."
+            "example": "Emotion. Cover al and compare the second beat of both forms.",
+            "reading_beats": [
+              1,
+              1
+            ]
           },
           "B": {
             "word": "fictional",
@@ -22012,7 +22256,11 @@
             "question": "Why were the clothes described this way?",
             "answer": "Families continued designs passed down through generations.",
             "build": "Find the noun naming the custom. Cover the final two letters and say the noun.",
-            "example": "Tradition. The main beat usually stays on the second syllable."
+            "example": "Tradition. The main beat usually stays on the second syllable.",
+            "reading_beats": [
+              1,
+              1
+            ]
           }
         }
       }

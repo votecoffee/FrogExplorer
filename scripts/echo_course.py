@@ -422,11 +422,14 @@ SUBJECT_LINKS = {
     "F123.steady": ("al", "F123.fieldSteady"),
 }
 TRANSFER_PARTS = {card: part for part, card in SUBJECT_LINKS.values()}
-TRANSFER_PAIRS = {
-    "F122.fieldShift": ("neutral neutrality", "practicality practical"),
-    "F122.fieldSteady": ("impure impurity", "serenity serene"),
-    "F123.fieldShift": ("symbol symbolic", "ironic irony"),
-    "F123.fieldSteady": ("orbit orbital", "logical logic"),
+# A then B. Each reference follows the displayed order, even when the derivative comes first.
+SUBJECT_BEATS = {
+    "F122.ity": (("active activity", [1, 2]), ("stable stability", [1, 2])),
+    "F123.family": (("economy economic", [2, 3]), ("academy academic", [2, 3])),
+    "F122.fieldShift": (("neutral neutrality", [1, 2]), ("practicality practical", [3, 1])),
+    "F122.fieldSteady": (("impure impurity", [2, 2]), ("serenity serene", [2, 2])),
+    "F123.fieldShift": (("symbol symbolic", [1, 2]), ("ironic irony", [2, 1])),
+    "F123.fieldSteady": (("orbit orbital", [1, 1]), ("logical logic", [1, 1])),
 }
 # One-based main beats in source/derived order, independent of presentation order.
 STRESS_PAIRS = {
@@ -585,7 +588,8 @@ def validate_secondary(cards, review_cards):
             fields = {"word", "cue", "note", "term", "passage", "question", "answer"}
             if key in TRANSFER_PARTS:
                 fields.update({"build", "example"})
-            require(set(record) == fields | {"read"} and
+            reference = "reading_beats" if key in SUBJECT_BEATS else "reading_parts"
+            require(set(record) == fields | {"read", reference} and
                     all(isinstance(record[k], str) and record[k].strip() for k in fields), key + " private key")
             word, term, reading = record["word"], record["term"], record["read"]
             require(isinstance(reading, list) and len(reading) == (2 if parent in {"F122", "F123"} else 1),
@@ -595,15 +599,23 @@ def validate_secondary(cards, review_cards):
             if parent in {"F120", "F121"}:
                 part = TRANSFER_PARTS.get(key, feature)
                 require(all(part in w for w in [word, term, *reading]), key + " word part")
-            if key in TRANSFER_PAIRS:
-                require(reading == TRANSFER_PAIRS[key]["AB".index(form)].split(), key + " transfer comparison")
             if parent == "F122":
-                noun = reading[0] if key in TRANSFER_PAIRS and form == "B" else reading[1]
+                noun = reading[0] if key in TRANSFER_PARTS and form == "B" else reading[1]
                 require(all(w.endswith("ity") for w in [word, term, noun]), key + " suffix")
             for w in [word, term, *reading]:
                 require(isinstance(w, str) and re.fullmatch("[a-z]+", w) and w not in reserved_terms,
                         key + " distinct pilot terms")
                 reserved_terms.add(w)
+            if reference == "reading_parts":
+                before, target, after = reading[0].partition(part)
+                require(record[reference] == [before, target, after] and target == part and reading[0] != part,
+                        key + " isolated reading span")
+            else:
+                beats = record[reference]
+                words, expected_beats = SUBJECT_BEATS[key]["AB".index(form)]
+                require(reading == words.split(), key + " transfer comparison")
+                require(isinstance(beats, list) and all(type(n) is int for n in beats)
+                        and beats == expected_beats, key + " displayed stress order")
     require(not reserved_terms & examples, "Secondary prompt in a pilot teaching example")
     return reserved_terms, examples
 
