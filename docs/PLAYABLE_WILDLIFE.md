@@ -84,6 +84,15 @@ reaches the bark at the same point in the timing as the synthesized strike.
 See [Cornell Lab on the pileated drum](https://www.allaboutbirds.org/news/how-to-recognize-woodpeckers-by-the-drumming-sounds/)
 and [red-headed woodpecker sounds](https://www.allaboutbirds.org/guide/Red-headed_Woodpecker/sounds).
 
+The barn swallow bends its wrists on recovery, spreads its forked tail
+in turns and snaps at insects on **Y / F**. The ruby-throated hummingbird
+reverses wing pitch between half strokes, opens its tail to brake and hums
+during flight. It reaches with its bill when feeding. Both fold their original
+wing meshes at their fitted perch. The hummingbird uses a slower display
+cadence to make the stroke readable while its audio uses a 53 Hz base.
+See [Cornell Lab on barn swallow flight](https://www.allaboutbirds.org/guide/Barn_Swallow/lifehistory/)
+and [hummingbird hover kinematics](https://biewenerlab.oeb.harvard.edu/publications/three-dimensional-kinematics-hummingbird-flight).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot

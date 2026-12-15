@@ -27,6 +27,8 @@ var feline: Models.FelineMotion
 var cervid: Models.CervidMotion
 var forager: Models.ForagerMotion
 var woodpecker: Models.WoodpeckerMotion
+var small_bird: Models.SmallBirdFlight
+var flight_hum: Catalog.Birds
 var raptor: RaptorFlight
 var insect: InsectFlight
 var arthropod: Models.ArthropodGait
@@ -85,6 +87,15 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if Models.WoodpeckerMotion.FITS.has(source):
   woodpecker = Models.WoodpeckerMotion.new()
   woodpecker.bind(visual,source)
+ if Models.SmallBirdFlight.FITS.has(source):
+  small_bird = Models.SmallBirdFlight.new()
+  small_bird.bind(visual,source)
+  if source==Models.SmallBirdFlight.HUMMINGBIRD:
+   flight_hum = Catalog.Birds.new()
+   flight_hum.name = "FlightHum"
+   flight_hum.configure(source,hash(source))
+   flight_hum.flight_volume -= 9.
+   root.add_child(flight_hum)
  if FishSwim.FITS.has(source):
   fish = FishSwim.new()
   fish.bind(visual,source)
@@ -339,6 +350,21 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     if source==InsectFlight.BEE:yaw += (1.-airborne)*wave*.43
     if source==InsectFlight.MOSQUITO and flying:bank += .18*wave
     if source==InsectFlight.BUTTERFLY:bounce += .009*sin(beat-.79)*lift
+   elif small_bird:
+    var cruise: float = profile.flight.cruise
+    var travel := clampf(speed/cruise,0.,1.)
+    var turn := clampf(flight.x/.37,-1.,1.)
+    var brake := maxf(flight.w,display if source==Models.SmallBirdFlight.HUMMINGBIRD else 0.)
+    var reach := feed
+    if source==Models.SmallBirdFlight.SWALLOW and action=="Wildlife_Feed":
+     var age := float(profile.controls.feed_time)-left
+     reach = smoothstep(.105,.183,age)*(1.-smoothstep(.205,.336,age))
+    small_bird.sample(delta,beat,airborne,travel,turn,brake,reach,display)
+    ground_y = lerpf(-small_bird.footing().y*root.scale.y,ground_y,airborne)
+    pitch += small_bird.pose.x
+    bank += small_bird.pose.y
+    if flight_hum:
+     flight_hum.advance_hum(delta,flying and action!="Wildlife_Call" and root.is_visible_in_tree(),small_bird.effort)
    else:
     var fold := (1.-airborne)*(1.-display)
     var flap := maxf(power,maxf(.61*display,.47*accent))

@@ -176,6 +176,9 @@ static func entries() -> Array:
      entry.flight.accel = flight_fit.accel
      entry.flight.sink = flight_fit.sink
      entry.flight.beat = flight_fit.cadence
+    if Models.SmallBirdFlight.FITS.has(source):
+     entry.flight.beat = Models.SmallBirdFlight.FITS[source].cadence
+     controls.feed_time = .64 if source==Models.SmallBirdFlight.SWALLOW else .92
    result.append(entry)
  return result
 
