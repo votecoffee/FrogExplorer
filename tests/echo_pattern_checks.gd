@@ -220,6 +220,21 @@ func _more_practice(panel: CheckPanel) -> void:
  check(_label_contains(panel, "You wrote aunt") and _label_contains(panel, "ant"), "Feedback compares an attempt without grading")
  click(panel, "Finish set")
  check(panel.mode == "bee_practice_sets" and not _label_contains(panel, "aunt"), "End a set with feedback covered")
+ check(panel.journal.spelling_bee_practice.keys() == ["pan", "ant"] and _label_contains(panel, "13 left"),
+  "Both study and a miss count once. Pass and the typed response stay out of practice history")
+ click(panel, "Continue · Set 1 · 1 word")
+ check(practice.position == 1, "Continue skips the revealed answers, retaining the passed word")
+ click(panel, "Study the word")
+ check(_label_contains(panel, "dam") and find_button(panel, "Finish set") != null,
+  "The last available word ends a partial set")
+ click(panel, "Cover and retry")
+ practice._answer("dam", true)
+ check(_label_contains(panel, "After study · Spelling matches"), "A new history entry does not block a covered retry")
+ click(panel, "Finish set")
+ check(find_button(panel, "Continue · Set 2 · 3 words") != null, "Continue moves to the next unused set")
+ click(panel, "Set 1 · 3 words")
+ check(_label_contains(panel, "Put oil in the ____."), "A numbered set still repeats the original words")
+ panel._back()
  bank.followups.pan = {"due":253402300799,"step":2}
  bank.review.append("dam")
  panel.journal.spelling_bee_round = {"words":["ant"], "marks":[]}
@@ -247,6 +262,70 @@ func _more_practice(panel: CheckPanel) -> void:
  check(panel.mode == "bee_patterns" and find_button(panel, "P122") != null, "Back returns to the same practice level")
  check(bank.recent.is_empty() and bank.review.is_empty() and bank.followups.is_empty() and
   helper.book.marks.is_empty() and panel.journal.spelling_bee_best.is_empty(), "Practice creates no review, score or helper mark")
+
+func _practice_history(panel: CheckPanel, path: String) -> void:
+ panel.journal = Journal.new()
+ panel.journal.load_from(path)
+ panel.open_station("spelling_bee")
+ var practice = panel.spelling_bee.checks.practice
+ check(find_button(panel, "Last practice") == null, "No shortcut for an unused slot")
+ practice.open(panel, "P009")
+ click(panel, "Continue · Set 1")
+ click(panel, "Pass")
+ practice._answer("mistypedsample", false)
+ var snapshot := FileAccess.get_file_as_string(path)
+ check(not snapshot.contains("mistypedsample") and JSON.parse_string(snapshot).spelling_bee_practice == ["shrub"],
+  "Save only the shown practice target at feedback, before next or back")
+ panel.journal = Journal.new()
+ panel.journal.load_from(path)
+ panel.open_station("spelling_bee")
+ practice = panel.spelling_bee.checks.practice
+ click(panel, "Last practice · P009")
+ var journal = panel.journal
+ check(journal.spelling_bee_practice.keys() == ["shrub"] and find_button(panel, "Continue · Set 1 · 2 words") != null,
+  "Player reload keeps a partial set by word")
+ journal.bee_bank.review.append("shallow")
+ practice.show_sets()
+ click(panel, "Continue · Set 1 · 1 word")
+ click(panel, "Study the word")
+ check(_label_contains(panel, "shuffle"), "Skip a held spelling and a prior answer in the same set")
+ click(panel, "Finish set")
+ check(find_button(panel, "Continue · Set 2") != null, "Held words cannot stall the next set")
+ journal.bee_bank.review.clear()
+ practice.show_sets()
+ click(panel, "Continue · Set 1 · 1 word")
+ click(panel, "Study the word")
+ check(_label_contains(panel, "shallow"), "A released word returns under its original number")
+ practice.browse()
+ check(not _label_contains(panel, "shallow") and panel.get_viewport().gui_get_focus_owner().text.contains("Last practice"),
+  "Find the previous pattern without revealing its answer")
+ practice.open(panel, "P126")
+ click(panel, "Continue · Set 1")
+ for i in 3:
+  click(panel, "Study the word")
+  click(panel, "Finish set" if i == 2 else "Next word")
+ check(find_button(panel, "Continue") == null and find_button(panel, "Set 1") != null,
+  "Exhausted patterns still allow repeats")
+ var closed := FileAccess.get_file_as_string(path)
+ journal.load_from(path + "-other")
+ panel.open_station("spelling_bee")
+ check(journal.spelling_bee_practice.is_empty() and find_button(panel, "Last practice") == null,
+  "An unused slot starts without another learner's history")
+ journal.load_from(path)
+ check(journal.spelling_bee_practice.has("there've") and FileAccess.get_file_as_string(path) == closed,
+  "Reloading apostrophes leaves the save intact")
+ panel.open_station("spelling_bee")
+ click(panel, "Last practice · P126")
+ check(find_button(panel, "Continue") == null, "A finished pattern opens for repeats after reload")
+ var raw: Dictionary = JSON.parse_string(closed)
+ for history: Variant in [null, "shrub", ["shrub", 12, "shrub", "made-up"]]:
+  raw.spelling_bee_practice = history
+  var file := FileAccess.open(path + "-invalid", FileAccess.WRITE)
+  file.store_string(JSON.stringify(raw))
+  file.close()
+  journal.load_from(path + "-invalid")
+  check(journal.spelling_bee_practice.keys() == (["shrub"] if history is Array else []),
+   "Ignore invalid practice history without failing a player load")
 
 func _workflow(panel: CheckPanel, path: String) -> void:
  panel.journal = Journal.new()
@@ -379,7 +458,8 @@ func run() -> void:
  if path.is_empty() or "--test-session" not in OS.get_cmdline_user_args():
   quit(2)
   return
- for suffix in ["", ".pattern-checks.json", "-records.pattern-checks.json", "-records-invalid.pattern-checks.json"]:
+ for suffix in ["", ".pattern-checks.json", "-records.pattern-checks.json", "-records-invalid.pattern-checks.json",
+  "-practice", "-practice-other", "-practice-invalid"]:
   if FileAccess.file_exists(path + suffix):
    quit(2)
    return
@@ -397,6 +477,7 @@ func run() -> void:
  _records(panel, path + "-records")
  await _starts(panel)
  await _more_practice(panel)
+ _practice_history(panel, path + "-practice")
  await _workflow(panel, path)
  print("PATTERN_CHECKS ", JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)

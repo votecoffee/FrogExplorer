@@ -28,6 +28,12 @@ Each row counts library spellings once. The added words are included in both the
 | Academic word pairs | 236 | 42 | 101 | 34 | 15 |
 | **All levels** | **3,801** | **483** | **1,803** | **610** | **222** |
 
+### Picking up practice on another day
+
+[Continue and Last practice](spelling-bee.md#return-to-a-pattern) use the answers shown to this player in More practice. The count excludes paused and review words. The learner can repeat any available numbered set. Game saves and the caller's optional progress file keep separate histories. Printed work still needs a helper note. None of these counts measures mastery.
+
+Before the next bank update, check P002 with one answer studied, one passed and one submitted. Reopen the record and confirm that only the passed word is offered in Set 1. Hold that word for review, verify Set 2 becomes available, then release it. Try the same sequence with a seven-word pattern, a plural possessive and P126. Confirm that reusing a numbered set and printing a partial sheet leave scores and review dates unchanged. Reopen older records, switch players and try an invalid import. A bad file must leave the current record intact.
+
 ### Next classroom and game checks
 
 1. **Try two visits.** Sample P002, P009, P036, P122 and P222 with beginning and older writers. On a later day use a different set and ask for a new sentence. Record the P number, actual word, type of help, unfamiliar vocabulary and any held words. Compare reading the clue aloud, oral spelling, typing and paper. Keep this practice separate from placement.

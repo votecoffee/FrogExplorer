@@ -8,6 +8,7 @@ var entry := {}
 var sets := []
 var number := 0
 var position := 0
+var remaining_only := false
 
 static func batches(card: Dictionary, bank: Bank) -> Array:
  var group: Dictionary = bank.patterns[card.lesson.words[0]]
@@ -33,16 +34,34 @@ func _held() -> Dictionary:
   held[word] = true
  return held
 
+func _ready_to_practice(host: Control) -> bool:
+ var bee = host.spelling_bee
+ return bee.lessons.load_cards(host) and bee.checks.book.load_keys(bee.lessons, host.journal.bee_bank)
+
+func last_pattern(host: Control) -> String:
+ var shown: Dictionary = host.journal.spelling_bee_practice
+ if shown.is_empty() or not _ready_to_practice(host):
+  return ""
+ # A bank revision may move a word to a lesson or a check.
+ var bee = host.spelling_bee
+ var words := shown.keys()
+ for i in range(words.size() - 1, -1, -1):
+  var word: String = words[i]
+  var lesson: Dictionary = bee.lessons.by_word.get(word, {})
+  if not lesson.is_empty() and word not in lesson.words and not bee.checks.book.targets.has(word):
+   return lesson.key
+ return ""
+
 func open(host: Control, key := "") -> void:
- var helper = host.spelling_bee.checks
- if not host.spelling_bee.lessons.load_cards(host) or not helper.book.load_keys(host.spelling_bee.lessons, host.journal.bee_bank):
+ if not _ready_to_practice(host):
   host.footer.text = "More practice is unavailable. You can still play spelling rounds."
   return
  panel = host
  if key.is_empty():
+  entry = {}
   browse()
  else:
-  _choose(helper.book.cards[key])
+  _choose(host.spelling_bee.checks.book.cards[key])
 
 func browse() -> void:
  var bee = panel.spelling_bee
@@ -51,12 +70,15 @@ func browse() -> void:
  panel._begin_screen("bee_patterns", "More practice  /  " + panel.journal.bee_bank.levels[level].title)
  panel.back_button.text = "Choose a skill"
  panel._label(panel.body, "Choose a pattern. The sets use different words from the lesson and both helper checks.")
+ var last := last_pattern(panel)
  var first: Button
  for lesson: Dictionary in bee.lessons.by_level[level]:
   var card: Dictionary = bee.checks.book.cards[lesson.key]
   var caption: String = bee.lessons._name(lesson, held)
+  if lesson.key == last:
+   caption += " · Last practice"
   var button: Button = panel._button(panel.body, caption, _choose.bind(card))
-  if first == null or card == entry:
+  if first == null or card == entry or (entry.is_empty() and lesson.key == last):
    first = button
  first.grab_focus()
 
@@ -66,13 +88,35 @@ func _choose(card: Dictionary) -> void:
  sets = batches(entry, panel.journal.bee_bank)
  show_sets()
 
+static func remaining(batches_left: Array, held: Dictionary, shown: Dictionary) -> Dictionary:
+ var result := {"index":-1, "count":0, "total":0}
+ for i in batches_left.size():
+  for word: String in batches_left[i]:
+   if held.has(word) or shown.has(word):
+    continue
+   if result.index == -1:
+    result.index = i
+   if result.index == i:
+    result.count += 1
+   result.total += 1
+ return result
+
 func show_sets() -> void:
  var held := _held()
  panel._begin_screen("bee_practice_sets", "More practice  /  " + entry.lesson.key)
  panel.back_button.text = "Choose a pattern"
  panel._label(panel.body, Bank.cover_spellings(entry.lesson.row.pattern, held), 24, panel.GOLD)
- panel._label(panel.body, "Find a word that fits both sentences. Try a different set next time. Practice leaves scores and review dates unchanged.", 20)
+ panel._label(panel.body, "Find one word for both blanks. Showing an answer marks it as seen here. Pass leaves it for later.", 20)
  var first: Button
+ var left := remaining(sets, held, panel.journal.spelling_bee_practice)
+ if left.total:
+  var label := "Continue · Set %d · %d %s" % [left.index + 1, left.count, "word" if left.count == 1 else "words"]
+  first = panel._button(panel.body, label, _start.bind(left.index, true))
+  panel._label(panel.body, "%d left in this pattern. Choose a numbered set to include repeats." % left.total, 18)
+ else:
+  panel._label(panel.body, "No unseen words available. Repeat a set or try a sentence of your own.", 18)
+ if panel.journal.path.is_empty():
+  panel._label(panel.body, "Guest · Practice history lasts for this session.", 18)
  var skipped := 0
  for i in sets.size():
   var count := 0
@@ -93,15 +137,22 @@ func show_sets() -> void:
   first = back
  first.grab_focus()
 
-func _start(index: int) -> void:
+func _start(index: int, only_remaining := false) -> void:
  number = index
+ remaining_only = only_remaining
  position = 0
  _next()
 
+func _available_from(index: int, held: Dictionary) -> int:
+ while index < sets[number].size():
+  var word: String = sets[number][index]
+  if not held.has(word) and not (remaining_only and panel.journal.spelling_bee_practice.has(word)):
+   break
+  index += 1
+ return index
+
 func _next() -> void:
- var held := _held()
- while position < sets[number].size() and held.has(sets[number][position]):
-  position += 1
+ position = _available_from(position, _held())
  if position >= sets[number].size():
   show_sets()
   return
@@ -163,9 +214,17 @@ func _answer(text: String, studied: bool) -> void:
   panel._label(panel.body, "You wrote " + Bank.cover_spellings(text, held), 20)
  var sentence := Bank.cover_spellings(panel.journal.bee_bank.review_sentences[word].replace("{word}", word), held)
  panel._label(panel.body, sentence, 22)
- panel._record_course_print(word + " " + sentence)
+ # Keep the target alone. Neither the typed response nor correctness is saved.
+ var shown: Dictionary = panel.journal.spelling_bee_practice
+ var changed: bool = shown.is_empty() or shown.keys().back() != word
+ if changed:
+  shown.erase(word)
+  shown[word] = true
+ if panel.journal.course.record_exposure(word + " " + sentence) or changed:
+  panel._save_progress()
  var retry: Button = panel._button(panel.body, "Cover and retry", _prompt.bind(true))
- var more: Button = panel._button(panel.body, "Next word" if position + 1 < sets[number].size() else "Finish set", _advance)
+ var has_next: bool = _available_from(position + 1, held) < sets[number].size()
+ var more: Button = panel._button(panel.body, "Next word" if has_next else "Finish set", _advance)
  if matched:
   more.grab_focus()
  else:

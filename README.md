@@ -759,9 +759,12 @@ in Spelling Bee or in the offline caller’s **Guided visits**. A helper can
 choose preschool play, sample a spelling pattern or browse by skill.
 The guide leaves the player’s level and scores unchanged.
 After a lesson, [More practice](docs/echo-valley/spelling-bee.md#more-practice)
-offers two or three different spellings at a time. Each word has two
-sentence clues. Use a keyboard, a controller in the game or a blank
-worksheet from the offline caller.
+offers short sets with two clues per word. **Continue** skips answers
+already shown in this activity. Choose a numbered set for repeats.
+**Last practice** returns to the player's pattern in the game. In the
+offline caller, use **Save progress** before closing the tab.
+Use a keyboard, a controller in the game or a blank worksheet from the
+offline caller.
 Choose a single skill or mix eight skills from any of 16 levels.
 Each of the 128 skills offers [three eight-word rounds](docs/echo-valley/spelling-bee.md#practice-eight-words-at-a-time)
 with 24 different targets. Use **New round** to stay with the same skill.
