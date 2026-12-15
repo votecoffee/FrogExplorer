@@ -1048,6 +1048,46 @@ func _sandwort_forms(map: WoodlandWorld) -> void:
  _check(stages_fit,"Sandwort soil pockets contain white flowers, green capsules and dry capsules with seeds")
 
 
+func _cinquefoil_forms(map: WoodlandWorld) -> void:
+ var pockets := map.get_node(^"WoodlandExpansion/RidgeAndShoreStones/SummitSoilPockets")
+ var leaves_fit := true
+ var head_stages := true
+ for variant in 3:
+  var species := String(Plants.TOOTHED_CINQUEFOIL)
+  var label := species if variant==0 else "%s_%d"%[species,variant+1]
+  var mat := pockets.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if mat==null or mat.multimesh.instance_count==0:
+   leaves_fit = false
+   head_stages = false
+   continue
+  var mesh := mat.multimesh.mesh
+  var material := mesh.surface_get_material(0) as ShaderMaterial
+  var arrays := mesh.surface_get_arrays(0)
+  var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+  var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var green := 0
+  var red := 0
+  var stipules := 0
+  var petals := 0
+  var young_fruit := 0
+  var ripe_fruit := 0
+  for index in colors.size():
+   var tint := colors[index]
+   if tags[index].y>=0.0:
+    green += int(tint.g>tint.r*1.10)
+    red += int(tint.r>tint.g*1.23)
+   stipules += int(tint.is_equal_approx(SummitPlants.CINQUEFOIL_STIPULE))
+   petals += int(tint.is_equal_approx(SummitPlants.CINQUEFOIL_PETAL))
+   young_fruit += int(tint.is_equal_approx(SummitPlants.CINQUEFOIL_YOUNG_ACHENE))
+   ripe_fruit += int(tint.is_equal_approx(SummitPlants.CINQUEFOIL_RIPE_ACHENE))
+  leaves_fit = leaves_fit and mesh.get_aabb().end.y<.17 and is_equal_approx(material.get_shader_parameter("leaf_gloss"),.47)
+  leaves_fit = leaves_fit and green>300 and (red>100)==(variant==2) and stipules>140
+  head_stages = head_stages and (petals>100)==(variant!=2) and (young_fruit>200)==(variant==1)
+  head_stages = head_stages and (ripe_fruit>200)==(variant==2)
+ _check(leaves_fit,"Summit cinquefoil forms low glossy mats with stipules and some red leaves on fruiting plants")
+ _check(head_stages,"Summit cinquefoil has white flowers and separate young and ripe achene heads")
+
+
 func _dry_trail_grade(map: WoodlandWorld, path: Array) -> float:
  var steepest := 0.0
  for index in range(1,path.size()):
@@ -2203,6 +2243,7 @@ func _run() -> void:
  _ridge_conifer_details(game.woodland)
  _ridge_bunchberry(game.woodland)
  _sandwort_forms(game.woodland)
+ _cinquefoil_forms(game.woodland)
  _pennsylvania_sedge(game.woodland)
  _christmas_fern(game.woodland)
  _lowbush_blueberry(game.woodland)

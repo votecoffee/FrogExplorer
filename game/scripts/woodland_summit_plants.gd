@@ -3,10 +3,15 @@ extends RefCounted
 const Forms = preload("res://scripts/woodland_forms.gd")
 # Three tips at the far end of each leaflet. The rest of the edge is smooth.
 const CINQUEFOIL_EDGE := [
- Vector2(0,0),Vector2(-.56,.23),Vector2(-.92,.53),Vector2(-.98,.76),
- Vector2(-.72,.93),Vector2(-.39,.844),Vector2(0,1),Vector2(.39,.844),
- Vector2(.72,.93),Vector2(.98,.76),Vector2(.92,.53),Vector2(.56,.23)
+ Vector2(0,0),Vector2(-.44,.18),Vector2(-.83,.38),Vector2(-.98,.59),
+ Vector2(-1,.74),Vector2(-.89,.88),Vector2(-.71,.975),Vector2(-.35,.904),
+ Vector2(0,1),Vector2(.35,.904),Vector2(.71,.975),Vector2(.89,.88),
+ Vector2(1,.74),Vector2(.98,.59),Vector2(.83,.38),Vector2(.44,.18)
 ]
+const CINQUEFOIL_PETAL := Color("#f2eee5")
+const CINQUEFOIL_STIPULE := Color("#838150")
+const CINQUEFOIL_YOUNG_ACHENE := Color("#8a8c47")
+const CINQUEFOIL_RIPE_ACHENE := Color("#583e2d")
 const BILBERRY_EDGE := [
  Vector2(0,0),Vector2(-.51,.12),Vector2(-.86,.31),Vector2(-1,.53),
  Vector2(-.86,.74),Vector2(-.50,.91),Vector2(0,1),Vector2(.50,.91),
@@ -115,43 +120,88 @@ static func _bilberry_fruit(surface: SurfaceTool, stalk: Vector3, size: float, g
 
 static func cinquefoil(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0,TAU)
- var runner_tone := Color("#77664a")
- var leaf_tone := Color("#365338") if variant!=2 else Color("#63433a")
- for runner in 5:
-  var direction := _radial(phase+runner*2.399963)
-  var root := direction*.011+Vector3.DOWN*.005
-  var knee := direction*rng.randf_range(.033,.053)+Vector3.UP*.012
-  var tip := knee+direction*rng.randf_range(.030,.060)+Vector3.UP*rng.randf_range(.007,.023)
-  Forms.tube(surface,[root,knee,tip],[.0022,.00175,.0011],runner_tone,5,1.0,.04)
-  for station in 4:
-   var joint := knee.lerp(tip,.16+.26*station)
-   var face := direction.rotated(Vector3.UP,(station-1.5)*1.62)
-   var stalk := joint+face*rng.randf_range(.009,.021)+Vector3.UP*rng.randf_range(.010,.025)
-   Forms.tube(surface,[joint,stalk],[.0010,.00060],runner_tone.lightened(.19),4)
-   var tone := leaf_tone.lightened(rng.randf_range(-.075,.15))
-   if variant==2 and (runner+station)%3==0:
-    tone = Color("#723328").lightened(.10*cos(station))
-   for part in range(-1,2):
-    var heading := face.rotated(Vector3.UP,part*.83)
-    var length := rng.randf_range(.018,.032)*(1.0-.19*absf(part))
-    var end := stalk+heading*length+Vector3.UP*rng.randf_range(.000,.007)
-    _summit_leaf(surface,CINQUEFOIL_EDGE,stalk,end,heading,tone,length*.28,.0024)
-  if runner==3:
-   continue
-  var fork := tip+Vector3.UP*rng.randf_range(.031,.063)
-  Forms.tube(surface,[tip,tip.lerp(fork,.56)+direction*.007,fork],[.0014,.00095,.00070],
-   runner_tone.lightened(.12),5)
-  for bloom in (2 if variant==2 else 3):
-   var opening := _radial(phase+runner*1.56+bloom*2.09)
-   var face := (Vector3.UP+opening*.27).normalized()
-   var cup := fork+opening*(.003+.008*bloom)+Vector3.UP*(.012-.003*bloom)
-   Forms.tube(surface,[fork,fork.lerp(cup,.59)+Vector3.UP*.002,cup],[.00077,.00052,.00037],
-    runner_tone.lightened(.18),4)
-   _cinquefoil_calyx(surface,cup,face,opening,.0040,Color("#68834f"))
-   if variant==2 and bloom==1:
-    Forms.cluster(surface,cup+face*.0022,Vector3(.0030,.0028,.0030),phase+runner,Color("#87694a"),7,4)
-   else:
-    _cinquefoil_flower(surface,cup,face,opening,rng.randf_range(.0070,.0094))
+ var wood := Color("#72604a")
+ for shoot in 7:
+  var direction := _radial(phase+shoot*2.399963+rng.randf_range(-.19,.19))
+  var flank := direction.cross(Vector3.UP)
+  var foot := direction*rng.randf_range(.006,.017)+Vector3.DOWN*.008
+  var reach := rng.randf_range(.061,.103)
+  var bend := foot+direction*reach*.50+flank*rng.randf_range(-.014,.014)+Vector3.UP*.009
+  var tip := foot+direction*reach+Vector3.UP*rng.randf_range(.019,.032)
+  Forms.tube(surface,[foot,bend,tip],[.0021,.00148,.00089],wood,6,1.0,.09)
+  for node in 6:
+   var along := (node+.63)/6.0
+   var joint := foot.lerp(bend,along*2.0) if along<.50 else bend.lerp(tip,along*2.0-1.0)
+   var toggle := -1.0 if node%2==0 else 1.0
+   var leaf_heading := (direction*.60+flank*toggle).rotated(Vector3.UP,rng.randf_range(-.19,.19)).normalized()
+   var autumn := variant==2 and (shoot*3+node*2)%7<3
+   var tone := Color("#235032").lerp(Color("#56814a"),rng.randf_range(.09,.73))
+   if autumn:
+    tone = Color("#843c3b").lerp(Color("#a85734"),rng.randf_range(.07,.62))
+   _cinquefoil_leaf(surface,rng,joint,leaf_heading,tone,1.05-.055*node,autumn)
+  if shoot%3!=2:
+   _cinquefoil_cyme(surface,rng,tip,direction,variant,shoot)
+
+static func _cinquefoil_leaf(surface: SurfaceTool, rng: RandomNumberGenerator, joint: Vector3,
+ heading: Vector3, green: Color, size: float, autumn: bool) -> void:
+ var side := heading.cross(Vector3.UP)
+ var hub := joint+heading*rng.randf_range(.013,.027)*size+Vector3.UP*rng.randf_range(.013,.026)*size
+ var stem := Color("#6e8050") if not autumn else Color("#975645")
+ Forms.tube(surface,[joint,joint.lerp(hub,.51)+Vector3.UP*.002,hub],[.00086,.00057,.00046],stem,5)
+ # Paired, narrow stipules sheath the base of the petiole.
+ for sign_value: float in [-1.0,1.0]:
+  var out := side*sign_value
+  var base := joint+out*.00036
+  var lip := base+heading*.0018+out*.0008+Vector3.UP*.0020
+  var point := base+heading*.0042+out*.00074+Vector3.UP*.0035
+  Forms.triangle(surface,base,lip+out*.00065,point,CINQUEFOIL_STIPULE)
+  Forms.triangle(surface,base,point,lip-out*.00053,CINQUEFOIL_STIPULE)
+ for leaflet in range(-1,2):
+  var spray := heading.rotated(Vector3.UP,leaflet*rng.randf_range(.86,1.07))
+  var length := rng.randf_range(.021,.034)*size*(1.0-.16*absf(leaflet))
+  var base := hub+spray*.00069
+  var end := base+spray*length+Vector3.UP*rng.randf_range(-.003,.007)
+  var tone := green
+  if autumn and leaflet!=0:
+   tone = green.lerp(Color("#476139"),rng.randf_range(.08,.48))
+  _summit_leaf(surface,CINQUEFOIL_EDGE,base,end,spray,tone,length*rng.randf_range(.192,.232),length*.073)
+
+static func _cinquefoil_cyme(surface: SurfaceTool, rng: RandomNumberGenerator, shoot: Vector3,
+ heading: Vector3, stage: int, index: int) -> void:
+ var rise := rng.randf_range(.027,.065)
+ var fork := shoot+heading*rng.randf_range(.003,.015)+Vector3.UP*rise
+ var stem := Color("#6e8355").lerp(Color("#85604c"),stage*.44)
+ var knee := shoot.lerp(fork,.54)+Vector3.UP*.002
+ Forms.tube(surface,[shoot,knee,fork],[.00112,.00076,.00050],stem,5)
+ if index%2==0:
+  var tiny_leaf := heading.rotated(Vector3.UP,.95)
+  _cinquefoil_leaf(surface,rng,knee,tiny_leaf,Color("#4e7247"),.43,false)
+ var side := heading.cross(Vector3.UP)
+ var center_axis := (Vector3.UP+heading*.28).normalized()
+ var center := fork+center_axis*rng.randf_range(.012,.020)
+ Forms.tube(surface,[fork,center],[.00049,.00026],stem,5)
+ _cinquefoil_head(surface,rng,center,center_axis,heading,stage)
+ for flank: float in [-1.0,1.0]:
+  var ray := (side*flank+heading*rng.randf_range(.13,.84)).normalized()
+  var branch := fork+ray*rng.randf_range(.006,.014)+Vector3.UP*.006
+  var face := (Vector3.UP+ray*rng.randf_range(.24,.55)).normalized()
+  var head := branch+ray*rng.randf_range(.008,.017)+Vector3.UP*rng.randf_range(.003,.017)
+  Forms.tube(surface,[fork,branch,head],[.00047,.00036,.00022],stem,5)
+  var next_stage := 0 if stage==1 and flank>0.0 else stage
+  _cinquefoil_head(surface,rng,head,face,ray,next_stage)
+  if stage==0 and flank>0.0 and index%2==1:
+   var bud := branch-heading*.004+Vector3.UP*.005
+   Forms.tube(surface,[branch,bud],[.00032,.00021],stem,5)
+   _cinquefoil_calyx(surface,bud,face,heading,1)
+   Forms.cluster(surface,bud+face*.0020,Vector3(.00127,.0013,.00127),index,Color("#bac190"),8,4,.15)
+
+static func _cinquefoil_head(surface: SurfaceTool, rng: RandomNumberGenerator, base: Vector3,
+ face: Vector3, heading: Vector3, stage: int) -> void:
+ _cinquefoil_calyx(surface,base,face,heading,stage)
+ if stage==0:
+  _cinquefoil_flower(surface,base,face,heading,rng.randf_range(.0056,.0079))
+ else:
+  _cinquefoil_fruit(surface,rng,base,face,heading,stage==2)
 
 static func sandwort(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0,TAU)
@@ -280,46 +330,92 @@ static func _summit_leaf(surface: SurfaceTool, outline: Array, base: Vector3, ti
   Forms.leaf_triangle(surface,keel,base+along*a.y+side*a.x,base+along*b.y+side*b.x,
    Vector2(.5,.55),Vector2(.5+.5*a.x,a.y),Vector2(.5+.5*b.x,b.y),tone.lightened(.06*(a.x+b.x)))
 
-static func _cinquefoil_calyx(surface: SurfaceTool, base: Vector3, face: Vector3, heading: Vector3, size: float,
-                    tone: Color) -> void:
+static func _cinquefoil_calyx(surface: SurfaceTool, base: Vector3, face: Vector3, heading: Vector3,
+ stage: int) -> void:
  var side := heading.cross(face).normalized()
+ var sepals := Color("#70844f") if stage!=2 else Color("#8c6c58")
+ var point_tint := sepals if stage==0 else sepals.lerp(Color("#8c4d4b"),.54)
+ var bracts := sepals.darkened(.18)
  for part in 5:
-  var outward := side.rotated(face,part*TAU/5.0+.60)
-  var edge := face.cross(outward)
-  var foot := base+outward*size*.27
-  var shoulder := base+outward*size*.64+face*size*.28
-  var tip := base+outward*size+face*size*.37
-  Forms.triangle(surface,foot,shoulder-edge*size*.24,tip,tone)
-  Forms.triangle(surface,foot,tip,shoulder+edge*size*.24,tone.darkened(.10))
-  var bract := outward.rotated(face,.49)
-  Forms.triangle(surface,foot,base+bract*size*.86+face*size*.23,shoulder,tone.darkened(.14))
+  var out := side.rotated(face,part*TAU/5.0+.59)
+  var edge := face.cross(out)
+  var foot := base+out*.00073
+  var shoulder := foot+out*.00129+face*(.00096 if stage==0 else .00164)
+  var tip := foot+out*(.00265 if stage==0 else .00178)+face*(.00119 if stage==0 else .00331)
+  var width := edge*(.00087 if stage==0 else .00120)
+  Forms.triangle(surface,foot,shoulder-width,shoulder,sepals)
+  Forms.triangle(surface,foot,shoulder,shoulder+width,sepals.lightened(.07))
+  Forms.triangle(surface,shoulder,shoulder-width,tip,point_tint)
+  Forms.triangle(surface,shoulder,tip,shoulder+width,point_tint.lightened(.06))
+  if stage!=0:
+   for hair in 4:
+    var root := shoulder.lerp(tip,.14+.18*hair)+width*cos(hair*1.3)*.50
+    Forms.triangle(surface,root-edge*.000029,root+edge*.000029,
+     root+out*.00023+face*.00021,Color("#b4a084"))
+  var bract := out.rotated(face,PI/5.0)
+  var seat := base+bract*.00065
+  var bract_edge := face.cross(bract)*.00047
+  var middle := seat+bract*.00113+face*.0003
+  var point := seat+bract*.00168+face*.00093
+  Forms.triangle(surface,seat,middle-bract_edge,point,bracts)
+  Forms.triangle(surface,seat,point,middle+bract_edge,bracts)
 
-static func _cinquefoil_flower(surface: SurfaceTool, base: Vector3, face: Vector3, heading: Vector3, size: float) -> void:
+static func _cinquefoil_flower(surface: SurfaceTool, base: Vector3, face: Vector3, heading: Vector3,
+ length: float) -> void:
  var radius := heading.cross(face).normalized()
- var ivory := Color("#e2decf")
- var center := base+face*.0016
+ var center := base+face*.0011
  for part in 5:
   var out := radius.rotated(face,part*TAU/5.0)
-  var side := face.cross(out)
-  var heel := center+out*size*.13
-  var bowl := center+out*size*.61+face*size*.17
-  var rim := center+out*size+face*size*.26
-  var width := size*.29
-  var outline := [heel,bowl-side*width,rim.lerp(bowl,.27)-side*width*.71,rim,
-   rim.lerp(bowl,.27)+side*width*.71,bowl+side*width]
+  var side := face.cross(out)*length
+  var heel := center+out*length*.11
+  var bowl := center+out*length*.61+face*length*.09
+  var rim := center+out*length+face*length*(.21+.067*cos(part*1.9))
+  var outline := [heel-side*.062,bowl.lerp(heel,.47)-side*.23,bowl-side*.29,
+   bowl.lerp(rim,.61)-side*.27,rim-side*.155,rim,rim+side*.155,
+   bowl.lerp(rim,.61)+side*.27,bowl+side*.29,bowl.lerp(heel,.47)+side*.23,heel+side*.062]
   for edge in outline.size():
-   Forms.triangle(surface,bowl,outline[edge],outline[(edge+1)%outline.size()],
-    ivory.lightened(.08*cos(part*2.7+edge)))
- var heart := Color("#849748")
- Forms.cluster(surface,center+face*.0008,Vector3(.0018,.0012,.0018),.7,heart,7,3)
- for part in 19:
-  var out := radius.rotated(face,part*2.399963)
-  var foot := center+out*(.0007+.0012*(part%3)/3.0)
-  var anther := foot+out*.0014+face*(.0012+.00065*sin(part*.98))
-  var width := face.cross(out)*.00020
-  Forms.triangle(surface,foot-width,foot+width,anther,Color("#e4ddba"))
-  var pollen := Color("#b09143")
-  Forms.triangle(surface,anther-width,anther+width,anther+face*.00067,pollen.lightened(.19*cos(part*1.91)))
+   Forms.triangle(surface,bowl,outline[edge],outline[(edge+1)%outline.size()],CINQUEFOIL_PETAL)
+ Forms.cluster(surface,center+face*.00079,Vector3(.00152,.00089,.00152),.7,Color("#a9b375"),8,4,.19)
+ for part in 20:
+  var out := radius.rotated(face,part*TAU/20.0)
+  var foot := center+out*.00138
+  var tall := part%2==0
+  var anther := center+out*(.00226 if tall else .00264)+face*(.00245 if tall else .00162)
+  Forms.tube(surface,[foot,foot.lerp(anther,.63)+out*.00021,anther],[.000093,.000084,.000070],
+   Color("#ddd3ac"),4)
+  Forms.cluster(surface,anther,Vector3(.00027,.00020,.00025),part,
+   Color("#9e6045").lerp(Color("#c38b59"),part%3*.31),6,3,.14)
+ for point in 9:
+  var out := radius.rotated(face,point*2.399963)
+  var top := center+out*(.00036+.00027*(point%3))+face*(.00187+.00023*sin(point*1.96))
+  Forms.tube(surface,[top-face*.00072,top],[.000092,.000063],Color("#babc75"),4)
+
+static func _cinquefoil_fruit(surface: SurfaceTool, rng: RandomNumberGenerator, base: Vector3,
+ face: Vector3, heading: Vector3, ripe: bool) -> void:
+ var across := heading.cross(face).normalized()
+ var center := base+face*.00155
+ var tone := CINQUEFOIL_RIPE_ACHENE if ripe else CINQUEFOIL_YOUNG_ACHENE
+ var count := rng.randi_range(18,23)
+ Forms.cluster(surface,center,Vector3(.00185,.0011,.00185),1.0,Color("#867656"),8,4,.09)
+ # The head is a cluster of separate, hairy, single-seeded fruits.
+ for index in count:
+  var radial := across.rotated(face,index*2.399963+rng.randf_range(-.13,.13))
+  var spread := sqrt((index+.42)/count)
+  var at := center+radial*spread*.00205+face*(.00111-.00086*spread*spread)
+  var size := rng.randf_range(.00043,.00058)
+  Forms.cluster(surface,at,Vector3(size,size*1.22,size*.83),index,tone,7,4,0)
+  for hair in 6:
+   var ray := radial.rotated(face,TAU*hair/6.0+index)
+   var root := at+(ray*.70+face*(.39+hair%2*.29))*size
+   var edge := face.cross(ray)*.000026
+   var tip := root+ray*.00012+face*rng.randf_range(.00019,.00034)
+   Forms.triangle(surface,root-edge,root+edge,tip,Color("#c5b195"))
+  if index%3!=1:
+   var foot := at+face*size
+   var elbow := foot+face*(.00051 if ripe else .00079)+radial*.00018
+   var tip := elbow+face*rng.randf_range(.00021,.00054)+radial*.00039
+   Forms.tube(surface,[foot,elbow,tip],[.000070,.000055,.000040],
+    Color("#ac896a") if ripe else Color("#bc8c85"),4)
 
 static func _sandwort_capsule(surface: SurfaceTool, base: Vector3, face: Vector3, heading: Vector3,
  ripe: bool) -> void:
