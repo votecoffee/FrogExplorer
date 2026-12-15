@@ -25,7 +25,7 @@ const sandbox = {
 // Only skip the unrelated initial draw and sentence-mode routing.
 new vm.Script(code);
 vm.runInNewContext(code.slice(0,code.lastIndexOf("\npopulate();"))+
-  "\nthis.api={model:createVisitModel(prompts,alternatives,patterns,partners),library:createCheckModel(checkLibrary),startingAction,startingGuide,teachingPlan,lessonLibrary,prompts,patterns,partners,clueWords,levels,review};",sandbox);
+  "\nthis.api={model:createVisitModel(prompts,alternatives,patterns,partners),library:createCheckModel(checkLibrary),startingAction,startingGuide,teachingPlan,lessonLibrary,prompts,patterns,partners,clueWords,levels,review,practiceKeys,visits};",sandbox);
 const {model:m,library,prompts,patterns,partners,clueWords,levels,review} = sandbox.api;
 const day="2028-02-28";
 const record=(rows,results,date=day,retry="")=>m.record(rows,new Map(Object.entries(results)),date,retry);
@@ -135,6 +135,20 @@ const result=m.readProgress(bytes,day,library);
 assert.equal(m.encode(result.rows,result.checks),bytes);
 assert.equal(m.readProgress(m.encode([],checks),day,library).rows.length,0);
 assert.equal(m.readProgress(m.encode(all),day,library).checks.size,0);
+const shown=new Set(sandbox.api.practiceKeys.keys());
+assert.equal(shown.size,1803);
+const full=m.encode(all,checks,shown);
+assert(Buffer.byteLength(full)<1024*1024);
+const resume=m.readProgress(full,day,library);
+assert.equal(m.encode(resume.rows,resume.checks,resume.shown),full);
+assert.equal(result.shown.size,0);
+const onlyPractice=JSON.parse(m.encode([],null,new Set(["pan","there've"])));
+assert.equal(m.readProgress(JSON.stringify(onlyPractice),day,library).shown.size,2);
+assert.throws(()=>m.mergeChecks(checks,m.readProgress(m.encode([],checks,shown),day,library)));
+for(const invalid of [null,[],{},["pan","pan"],["mat"],["unlisted"],[123]]){
+ assert.throws(()=>m.readProgress(JSON.stringify({...onlyPractice,shown:invalid}),day,library));
+}
+assert.throws(()=>m.readProgress(JSON.stringify({...onlyPractice,typed:"sample"}),day,library));
 const one=JSON.parse(m.encode([],new Map([["mat",{mark:"part",date:day}]])));
 const current=new Map([
   ["mat",{mark:"whole",date:day}],["fan",{mark:"help",date:"2028-02-27"}],
@@ -216,7 +230,7 @@ for(const a of choices)for(const b of choices)for(const c of choices){
 assert.deepEqual(outcomes,{open:1,skip:7,help:37,whole:19,part:61,mixed:66,again:15,repeat:10});
 const click=id=>el(id).onclick();
 click("openVisits");
-// Extra sets open without answers or saved notes and leave a clean handoff.
+// Continue follows every set in order. Manual choices remain available for repeats.
 click("openPractice");
 // Include headings and instructions in the audit. A label like "Date"
 // can give away a short spelling even when both sentences are clean.
@@ -227,8 +241,10 @@ for(const level of levels){
     el("morePattern").value=lesson.key;
     el("morePattern").onchange();
     const buttons=el("moreSets").children;
-    for(const button of buttons){
-      button.onclick();
+    for(const [index,button] of buttons.entries()){
+      assert(!el("moreContinue").hidden);
+      assert(el("moreContinue").textContent.startsWith("Continue · Set "+(index+1)+" ·"));
+      click("moreContinue");
       const printed=el("morePaper").children.flatMap(n=>[n.textContent,...n.children.map(child=>child.textContent)]);
       const tokens=new Set(clueWords(printed.join(" ")));
       for(let i=2;i<el("morePaper").children.length;i++){
@@ -242,8 +258,22 @@ for(const level of levels){
         click("moreNext");
       }
     }
+    assert(el("moreContinue").hidden);
+    assert(!el("moreSets").children[0].disabled);
   }
 }
+click("moreBack");click("moreReturn");
+assert(!el("saveVisits").disabled);
+sandbox.confirm=()=>false;
+assert.equal(sandbox.api.visits.reset(),false);
+click("openPractice");
+assert.equal(el("morePattern").value,"P222");
+assert(el("moreContinue").hidden);
+click("moreBack");click("moreReturn");
+sandbox.confirm=()=>true;
+assert(sandbox.api.visits.reset());
+click("openPractice");
+assert.equal(el("morePattern").value,"P001");
 el("moreLevel").value=levels[0].id;
 el("moreLevel").onchange();
 el("morePattern").value="P002";
@@ -268,11 +298,19 @@ assert.equal(el("moreStep").textContent,"Spelling matches");
 click("moreNext");
 assert.equal(el("moreInput").value,"");
 click("moreNext");
+click("moreChoose");
+assert.equal(el("moreContinue").textContent,"Continue · Set 1 · 2 words");
+click("moreContinue");
+assert.equal(el("morePaper").children.length,4);
+click("moreStudy");
+assert.equal(el("moreAnswer").textContent,"dam");
 click("moreBack");
 assert.equal(el("morePaper").children.length,0);
 assert(el("visits").hidden&&!el("moreCover").hidden);
 click("moreReturn");
 assert(el("morePanel").hidden&&!el("visits").hidden);
+assert(!el("saveVisits").disabled);
+assert(sandbox.api.visits.reset());
 assert(el("saveVisits").disabled);
 click("openStarts");
 const select=(id,value)=>{el(id).value=value;el(id).onchange()};

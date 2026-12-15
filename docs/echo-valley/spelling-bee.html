@@ -239,11 +239,14 @@ body:has(#morePlay:not([hidden])) #stats{display:none}
 #morePanel .actions{justify-content:flex-start;flex-wrap:wrap}
 #moreBody{padding:22px 24px}
 #moreBody p{margin:0 0 14px}
+#moreContinue{max-width:100%;white-space:normal}
+#moreLeft{font-weight:650;color:#125846}
 #moreSets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:12px;margin-top:20px}
 #moreSets button{display:flex;justify-content:space-between;align-items:baseline;gap:4px;padding:15px}
 #moreSets button:not(:disabled){background:#f5f9f1;color:#125846}
 #moreSets button:not(:disabled):hover{background:#deeddf}
 #moreSets small{font-weight:500;color:inherit}
+#moreBody #moreNote{margin:18px 0 0;color:#405b50;font-size:.95rem}
 #morePlay{display:grid;gap:16px}
 #moreClues{font-size:clamp(1.1rem,3vw,1.37rem);overflow-wrap:anywhere}
 #moreClues p{color:#173f36}
@@ -302,7 +305,7 @@ Echo Valley</div><span id="stats"></span></div></header>
 <div class="actions"><button id="visitList">Copy review list</button><button id="visitRound">Copy current round</button></div>
 <label>Starter from any level<select id="visitStarter"></select></label>
 <div class="actions"><button id="visitAdd">Add starter</button></div>
-<p class="note">Use Add game checks for the same learner’s export. It keeps your visits and adds new or later marks. Open progress replaces the entire record. Choose Save progress before closing this tab. The file contains spellings, results, dates and review steps. Keep it private. Guided visits leave the caller’s list and game save unchanged.</p>
+<p class="note">Use Add game checks for the same learner’s export. It keeps your visits and adds new or later marks. Open progress replaces the entire record. Choose Save progress before closing this tab. The private file includes spellings, results, dates, review steps and answers shown in More practice. Guided visits leave the caller’s list and game save unchanged.</p>
 </details>
 </div>
 <div class="sheet" id="visitToday">
@@ -340,7 +343,10 @@ Echo Valley</div><span id="stats"></span></div></header>
 <label>Pattern<select id="morePattern"></select></label>
 </div>
 <div id="moreBody">
-<div id="moreMenu"><p id="moreNote"></p><div id="moreSets"></div></div>
+<div id="moreMenu">
+<p id="moreLeft"></p><button class="primary" id="moreContinue" hidden></button>
+<div id="moreSets"></div><p id="moreNote"></p>
+</div>
 <div id="morePlay" hidden>
 <div id="moreClues"><strong id="moreAnswer" hidden></strong><p id="moreFirst"></p><p id="moreSecond"></p><div id="moreHint"></div></div>
 <form id="moreForm" autocomplete="off">
@@ -485,6 +491,10 @@ const checkLibrary=/*CHECKS*/null;
 const startingGuide=/*STARTS*/null;
 const lessonLibrary=/*LESSONS*/null;
 const practiceLibrary=/*PRACTICE*/null;
+const practiceKeys=new Map();
+for(const [key,sets] of Object.entries(practiceLibrary)){
+ for(const batch of sets)for(const word of batch)practiceKeys.set(word,key);
+}
 const el=id=>document.getElementById(id);
 const level=el("level"),skill=el("skill"),words=el("words");
 const patternSelect=el("pattern");
