@@ -43,7 +43,12 @@ uniform vec4 coyote_pose;
 uniform float pectoral_sweep;
 uniform vec2 player_head;
 uniform float player_tail;
-uniform float player_wing;
+uniform bool raptor_native_wings;
+uniform vec4 raptor_wing;
+uniform vec3 raptor_ankle;
+uniform vec2 raptor_talons;
+uniform vec2 raptor_head;
+uniform vec2 raptor_tail;
 uniform float flight_neck;
 uniform float bird_tuck;
 uniform bool canid;
@@ -101,14 +106,73 @@ void vertex() {
   TANGENT.yz = rotated(TANGENT.yz, angle);
   BINORMAL.yz = rotated(BINORMAL.yz, angle);
  }
- if (player_wing != 0.0) {
-  float side = sign(VERTEX.x);
-  float angle = player_wing * side * smoothstep(0.11, 0.41, abs(VERTEX.x));
-  vec2 hinge = vec2(side * 0.10, 0.0);
-  VERTEX.xy = rotated(VERTEX.xy - hinge, angle) + hinge;
-  NORMAL.xy = rotated(NORMAL.xy, angle);
-  TANGENT.xy = rotated(TANGENT.xy, angle);
-  BINORMAL.xy = rotated(BINORMAL.xy, angle);
+ if (raptor_native_wings) {
+  float side = sign(source_position.x);
+  float span = abs(source_position.x);
+  float root_blend = smoothstep(0.105, 0.31, span);
+  float outside = smoothstep(0.43, 0.72, span);
+  float wrist = side * raptor_wing.y * outside;
+  float fold_at_wrist = side * 1.68 * raptor_wing.w * outside;
+  vec2 wrist_center = vec2(side * 0.49, 0.052);
+  VERTEX.xz = rotated(VERTEX.xz - wrist_center, fold_at_wrist) + wrist_center;
+  vec2 outer_hinge = vec2(side * 0.48, 0.055);
+  VERTEX.xy = rotated(VERTEX.xy - outer_hinge, wrist) + outer_hinge;
+  float stroke = side * raptor_wing.x * root_blend;
+  vec2 shoulder = vec2(side * 0.115, 0.022);
+  VERTEX.xy = rotated(VERTEX.xy - shoulder, stroke) + shoulder;
+  float sweep = -side * raptor_wing.z * root_blend;
+  vec2 wing_base = vec2(shoulder.x, 0.068);
+  VERTEX.xz = rotated(VERTEX.xz - wing_base, sweep) + wing_base;
+  // The scan depicts spread wings. Draw the outer feathers back against
+  // the flank as the bird settles, keeping the feather silhouette intact.
+  VERTEX.x *= 1.0 - raptor_wing.w * root_blend * 0.68;
+  float wing_floor = mix(floor_y, floor_y + 0.06, root_blend);
+  VERTEX.y = mix(VERTEX.y, max(VERTEX.y, wing_floor), raptor_wing.w * root_blend);
+  NORMAL.xy = rotated(NORMAL.xy, wrist + stroke);
+  TANGENT.xy = rotated(TANGENT.xy, wrist + stroke);
+  BINORMAL.xy = rotated(BINORMAL.xy, wrist + stroke);
+  NORMAL.xz = rotated(NORMAL.xz, sweep + fold_at_wrist);
+  TANGENT.xz = rotated(TANGENT.xz, sweep + fold_at_wrist);
+  BINORMAL.xz = rotated(BINORMAL.xz, sweep + fold_at_wrist);
+ }
+ if (raptor_talons != vec2(0.0)) {
+  float low = 1.0 - smoothstep(raptor_ankle.x - 0.14, raptor_ankle.x, source_position.y);
+  float toes = low * smoothstep(raptor_ankle.y, raptor_ankle.y + 0.13, source_position.z);
+  vec2 hock = raptor_ankle.zy;
+  float roll = toes * (0.81 * raptor_talons.x - 0.18 * raptor_talons.y);
+  VERTEX.yz = rotated(VERTEX.yz - hock, roll) + hock;
+  VERTEX.yz += toes * vec2(-0.054, 0.108) * raptor_talons.y;
+  NORMAL.yz = rotated(NORMAL.yz, roll);
+  TANGENT.yz = rotated(TANGENT.yz, roll);
+  BINORMAL.yz = rotated(BINORMAL.yz, roll);
+ }
+ if (raptor_head != vec2(0.0)) {
+  float low = raptor_native_wings ? -0.055 : 0.29;
+  float high = raptor_native_wings ? 0.10 : 0.55;
+  float neck = smoothstep(low, high, source_position.y)
+   * smoothstep(0.11, raptor_native_wings ? 0.27 : 0.43, source_position.z);
+  neck *= 1.0 - smoothstep(0.18, 0.42, abs(source_position.x));
+  vec2 angle = raptor_head * neck;
+  vec3 joint = vec3(0.0, low + 0.06, 0.26);
+  VERTEX.yz = rotated(VERTEX.yz - joint.yz, angle.x) + joint.yz;
+  VERTEX.xz = rotated(VERTEX.xz - joint.xz, angle.y) + joint.xz;
+  NORMAL.yz = rotated(NORMAL.yz, angle.x);
+  NORMAL.xz = rotated(NORMAL.xz, angle.y);
+  TANGENT.yz = rotated(TANGENT.yz, angle.x);
+  TANGENT.xz = rotated(TANGENT.xz, angle.y);
+  BINORMAL.yz = rotated(BINORMAL.yz, angle.x);
+  BINORMAL.xz = rotated(BINORMAL.xz, angle.y);
+ }
+ if (raptor_tail != vec2(0.0)) {
+  float rear = smoothstep(raptor_native_wings ? 0.14 : 0.35,
+   raptor_native_wings ? 0.35 : 0.79, -source_position.z);
+  float tail = rear * (1.0 - smoothstep(0.14, 0.29, abs(source_position.x)));
+  float turn = tail * raptor_tail.x;
+  VERTEX.xz = rotated(VERTEX.xz, turn);
+  VERTEX.x *= 1.0 + tail * raptor_tail.y;
+  NORMAL.xz = rotated(NORMAL.xz, turn);
+  TANGENT.xz = rotated(TANGENT.xz, turn);
+  BINORMAL.xz = rotated(BINORMAL.xz, turn);
  }
  if (call_lift > 0.0) {
   // Raise the bill or muzzle in time with the call while the feet stay planted.

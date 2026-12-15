@@ -6,11 +6,12 @@ const Models = Catalog.Models
 const Feeding = preload("res://scripts/woodland_feeding.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Dabble = Catalog.Dabble
+const RaptorFlight = preload("res://scripts/woodland_raptor_flight.gd")
 const WING_COLORS := {
  "blue-jay":0x3868a6,"eastern-bluebird":0x3c75ba,"red-cardinal":0xb63928,
  "white-swan":0xe9e8df,"barn-owl":0xbfa484,"sandhill-crane":0x797971,
  "wood-duck":0x364948,"black-crow":0x24242b,"house-sparrow":0x76533f,
- "peregrine-falcon":0x555f6b,"american-kestrel":0x756960,"quail":0x866349,
+ "quail":0x866349,
  "red-headed-woodpecker":0x28282b,"pileated-woodpecker":0x292931,
 }
 
@@ -19,6 +20,7 @@ var visual: MeshInstance3D
 var coat: ShaderMaterial
 var source: String
 var canid: Models.CanidGait
+var raptor: RaptorFlight
 var spec: Dictionary
 var profile: Dictionary
 var span: float
@@ -66,7 +68,10 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
   coat.set_shader_parameter("lower_call_jaw",voice.has("jaw_lead"))
  if source=="black-garden-ant":coat.set_shader_parameter("search_patch",Vector4(.49,.86,.15,.30))
  if source=="green-praying-mantis":coat.set_shader_parameter("search_patch",Vector4(.11,.39,.18,.59))
- if profile.has("flight") and spec.motion not in [Models.AERIAL,Models.WINGS] and source!="flying-red-tailed-hawk":
+ if RaptorFlight.FITS.has(source):
+  raptor = RaptorFlight.new()
+  raptor.fit_model(root,visual,source,span)
+ elif profile.has("flight") and spec.motion not in [Models.AERIAL,Models.WINGS]:
   _extend_wings()
  return {"node":root,"model":visual}
 
@@ -129,7 +134,7 @@ func _wings(power: float, display: float, delta: float) -> void:
  stretch = move_toward(stretch,maxf(airborne,display),delta*7.)
  var insect: bool = profile.group=="Invertebrate"
  var span_factor := .81 if insect else 1.18
- if source in ["bald-eagle","barn-owl","american-kestrel","peregrine-falcon","sandhill-crane"]:span_factor = 1.44
+ if source in ["barn-owl","sandhill-crane"]:span_factor = 1.44
  var pitch := 0.
  if spec.motion==Models.BODY or spec.motion==Models.PECK:
   pitch = -.62
@@ -291,18 +296,23 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   Models.BODY:
    Models.pose(visual,.08*sin(time*3.1)+.60*wave)
    if source=="aphid":coat.set_shader_parameter("aphid_kick",maxf(display,accent)*sin(time*29.))
-   if source=="flying-red-tailed-hawk":
-    coat.set_shader_parameter("player_wing",power*sin(beat))
-    bank += .43*wave
+   if raptor:
+    yaw *= 1.-airborne
+    if source==RaptorFlight.HAWK:bank += .37*wave
    else:
     hop = .078*absf(scull)*(1.-airborne)
-   pitch -= .19*feed
+    pitch -= .19*feed
  var spread := display if profile.controls.gestures[0][2] in ["Spread wings","Mantle","Arch wings","Shake feathers"] else 0.
- _wings(power,spread,delta)
+ if raptor:
+  var cruise: float = profile.flight.cruise
+  raptor.animate(delta,airborne,flight,clampf(speed/cruise,0.,1.),spread,feed)
+ else:
+  _wings(power,spread,delta)
  if flying:
   pitch += flight.y
   bank += flight.x
-  bounce += .015*sin(beat)*flight.z
+  var heave := .004 if raptor else .015
+  bounce += heave*sin(beat)*flight.z
  if air>0.:pitch += .24*cos(jump*PI)*air
  if swimming or climbing:hop = 0.
  root.position.y = (waterline if swimming else foot_y*root.scale.y)+span*root.scale.y*(bounce+hop)

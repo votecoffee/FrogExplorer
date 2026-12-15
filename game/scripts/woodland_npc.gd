@@ -1,6 +1,7 @@
 extends Node3D
 
 const Profiles := preload("res://scripts/woodland_npc_profiles.gd")
+const RaptorFlight := preload("res://scripts/woodland_raptor_flight.gd")
 const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const Feeding := preload("res://scripts/woodland_feeding.gd")
 const Caribou := preload("res://animals/caribou_rig.tscn")
@@ -46,6 +47,7 @@ var radius := 0.0
 var seconds := 0.0
 var distance_walked := 0.0
 var canid: Models.CanidGait
+var raptor_pose := false
 var travel_step := 0.0
 var motion_weight := 0.0
 var rest := 0.0
@@ -112,6 +114,8 @@ func _ready() -> void:
   set_physics_process(false)
   return
  coat = visual.material_override as ShaderMaterial
+ raptor_pose = RaptorFlight.FITS.has(species)
+ if raptor_pose:RaptorFlight.configure_coat(coat,species)
  if Models.CanidGait.FITS.has(species):
   canid = Models.CanidGait.new()
   canid.bind(visual,species)
@@ -726,6 +730,7 @@ func _pose(delta: float) -> void:
     coat.set_shader_parameter(&"call_lift",call_lift)
     rest = maxf(rest,hopping_bird_voice.contact_time_left())
    Models.pose(visual,head)
+   if raptor_pose:RaptorFlight.npc_pose(coat,species,seconds,flight_alert)
    if species=="aphid":
     _pose_aphid(delta)
 

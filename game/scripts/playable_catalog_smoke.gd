@@ -122,6 +122,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
    for tick in 24:a.animate(.016,Vector3.FORWARD,"FLY",true,"",0.,Vector4(.25,.12,1.,0.))
    action(pilot,KEY_SPACE,JOY_BUTTON_X)
    expect(pilot.bird_flight.approaching and absf(a.animal.rotation.z)>.06,name+" bank and approach")
+   if a.imported and a.imported.raptor:check_raptor_pose(a)
   "bound":
    expect(pilot.jump_phase==FrogPilot.JumpPhase.CROUCH,name+" jump")
    a.animate(.016,Vector3.UP,"LAND",true,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),.48)
@@ -131,6 +132,44 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  check_meal(pilot)
  pilot.reset_position()
  checked+=1
+
+func check_raptor_pose(avatar: Wildlife) -> void:
+ var raptor := avatar.imported.raptor
+ var name: String = avatar.profile.title
+ var speed: float = avatar.profile.flight.cruise*avatar.animal.scale.x*.94
+ var movement := Vector3.FORWARD*speed
+ for tick in 32:
+  avatar.animate(.016,movement,"FLY",true,"",0.,Vector4(.24,.0,.76,.0))
+ var tuck: Vector2 = raptor.coat.get_shader_parameter("raptor_talons")
+ var tail: Vector2 = raptor.coat.get_shader_parameter("raptor_tail")
+ expect(tuck.x>.95 and absf(tail.x)>.08,name+" retracts its talons and steers with the tail")
+ if raptor.shoulders.is_empty():
+  var stroke: Vector4 = raptor.coat.get_shader_parameter("raptor_wing")
+  expect(raptor.coat.get_shader_parameter("raptor_native_wings") and stroke.w<.05,
+   name+" spreads the wings in its source mesh")
+ else:
+  expect(raptor.shoulders.size()==2 and raptor.wrists.size()==2 and raptor.shoulders[0].visible,
+   name+" deploys flight feathers from both shoulders")
+  var wrist := raptor.wrists[0].basis
+  for tick in 7:avatar.animate(.016,movement,"FLY",true,"",0.,Vector4(.24,.0,.76,.0))
+  expect(not wrist.is_equal_approx(raptor.wrists[0].basis),name+" bends the wrist during the stroke")
+ if raptor.source=="peregrine-falcon":
+  for tick in 24:
+   avatar.animate(.016,movement,"FLY",true,"",0.,Vector4(.0,-.29,.79,.0))
+  expect(raptor.reef>.92 and raptor.spread<.70,name+" draws its wings in during a fast descent")
+ for tick in 25:
+  avatar.animate(.016,movement*.28,"FLY",true,"",0.,Vector4(.0,.14,.49,1.))
+ tuck = raptor.coat.get_shader_parameter("raptor_talons")
+ tail = raptor.coat.get_shader_parameter("raptor_tail")
+ expect(tuck.x<.10 and tuck.y>.95 and tail.y>.40,name+" extends talons and fans its tail before landing")
+ for tick in 26:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ if raptor.shoulders.is_empty():
+  var folded: Vector4 = raptor.coat.get_shader_parameter("raptor_wing")
+  expect(folded.w>.97,name+" folds the original wings when grounded")
+ else:
+  expect(not raptor.shoulders[0].visible and raptor.body.transform.is_equal_approx(raptor.bind_pose),
+   name+" settles back onto the original perched model")
+
 
 func check_meal(pilot: FrogPilot) -> void:
  var a := pilot.animal_avatar

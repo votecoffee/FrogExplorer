@@ -159,6 +159,15 @@ func _run() -> void:
   _check(is_instance_valid(npc.bird_voice),species+" has a positional emitter")
   if not is_instance_valid(npc.bird_voice):
    continue
+  if npc.raptor_pose:
+   var start = npc.coat.get_shader_parameter("raptor_head")
+   npc._physics_process(.13)
+   var scan: Vector2 = npc.coat.get_shader_parameter("raptor_head")
+   _check(start!=scan,species+" moves its head apart from the body")
+   if species=="flying-red-tailed-hawk":
+    var spread: Vector4 = npc.coat.get_shader_parameter("raptor_wing")
+    _check(npc.coat.get_shader_parameter("raptor_native_wings") and spread.w==0.,
+     "red-tailed hawk glides on its original spread wing mesh")
   npc.bird_voice.next_call = 0.0
   npc.bird_voice.cooldown = 0.0
   match species:
