@@ -8,17 +8,25 @@ missing optional entries while preserving their saved IDs. Use the same pack
 on LAN peers to see the same skins.
 
 The [catalog](../game/scripts/playable_catalog.gd) gives each type a sound,
-food, primary action, gesture and movement capabilities. Fish can burst forward
+primary action, feeding or inspection action, gesture and movement capabilities. Fish can burst forward
 in water and flop toward the shore on land. Use the depth controls to dive.
 Rodents can climb trunks and paddle at the surface. Pause before feeding them
 to see the paws bring food to the mouth. Each press of the call button plays
 one cue, including a finite burst for the insects that normally buzz continuously.
+The adult luna moth warms its wings with **Y / F**. Adults have vestigial
+mouthparts and live on energy stored as caterpillars. [UF/IFAS luna moth account](https://ask.ifas.ufl.edu/publication/in737)
+
+The bee, housefly and mosquito have lower on-screen wingbeat rates than
+their buzzing sounds. These rates make their wing motion visible during play.
 
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot
 thumps. The gesture turns the head and ears to listen. Both alarms are
-synthesized. See [Texas Parks and Wildlife on whitetail signals](https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/whitetail_body_language/index.phtml)
+synthesized. Forward speed blends the doe's four-beat walk into a diagonal
+trot and gives the cottontail a longer, higher bound. Hoof and paw sounds
+follow dry ground contacts. See [US Forest Service diagrams of track patterns](https://www.fs.usda.gov/psw/publications/documents/psw_gtr157/psw_gtr157_chapter5.pdf#page=7)
+and the [Missouri Department of Conservation guide to cottontail tracks](https://mdc.mo.gov/discover-nature/field-guide/eastern-cottontail-cottontail-rabbit). See [Texas Parks and Wildlife on whitetail signals](https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/whitetail_body_language/index.phtml)
 and [SUNY ESF on cottontail communication](https://www.esf.edu/aec/adks/mammals/cottontail.php).
 
 These two characters use the same skins and joints as the residents. The player
@@ -54,8 +62,9 @@ to [the character smoke test](../game/scripts/character_smoke.gd).
   transition back to idle. Match the feet, body motion, and speed to the animal.
 - Bind X / Space to the species' jump, takeoff and landing, or an appropriate
   alternative. The painted turtle uses a shell tuck on land.
-- Give A / V a usable sound and an accompanying visible action. Give Y / F
-  a visible feeding action and a matching food in [Woodland Pond](../game/scripts/woodland_forage.gd).
+- Give A / V a usable sound and an accompanying visible action. Bind a
+  species-appropriate action to Y / F. For feeding actions, give the animal
+  a matching food in [Woodland Pond](../game/scripts/woodland_forage.gd).
   Check the prompt in the correct habitat, the bite during the animation,
   cancellation when turning away, and regrowth. Reserve the fly counter for frogs.
 - Give B / G at least one distinct, interruptible or finite gesture suited to

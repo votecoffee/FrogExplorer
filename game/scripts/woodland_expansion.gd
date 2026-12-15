@@ -1704,7 +1704,9 @@ func _lake_ground_cover() -> void:
   cover.add_child(plot)
   for species: StringName in sectors[sector]:
    var poses: Array = sectors[sector][species]
-   for sample in Plants.planting_batches(species,poses,leaves):
+   # Keep the extensive slope carpet on the light foliage mesh. Nearby trail beds carry spikes.
+   var variant_limit := 1 if species==Plants.DRY_SEDGE else 3
+   for sample in Plants.planting_batches(species,poses,leaves,PackedColorArray(),variant_limit):
     var batch := _batch(plot,sample.label,sample.mesh,sample.poses,species)
     if species!=Plants.DRY_SEDGE:
      batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

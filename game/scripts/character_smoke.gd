@@ -1,5 +1,7 @@
 extends SceneTree
 
+const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
+
 var checks: Array[Dictionary] = []
 var failures: Array[String] = []
 var game: Node3D
@@ -91,6 +93,7 @@ func run() -> void:
  await check_retriever(pilot)
  for grazer: StringName in [&"WhiteTailedDeer",&"EasternCottontail"]:
   check_grazer_ground(grazer)
+  check_grazer_pace(grazer)
   await check_grazer(pilot,seen[grazer])
  game.choose_character(game,seen[&"Opossum"])
  check_ground_stride(&"Opossum")
@@ -286,9 +289,10 @@ func check_grazer(pilot: FrogPilot, index: int) -> void:
  check(replicated,label+" sends the airborne pose and player slot in a LAN snapshot")
  pilot.reset_position()
  await wait(.25)
+ var call := CallPlayback.new(pilot.sound)
  key(KEY_V);key(KEY_V,false)
  await wait(.10)
- var sounding := pilot.sound.playing and pilot.action_name=="Wildlife_Call"
+ var sounding := call.played() and pilot.action_name=="Wildlife_Call"
  var foot_up: bool = rig.hindlegs[0].upper.position.y>rig.hindlegs[0].base.y+.012 if not deer else false
  await wait(.145)
  if deer:foot_up = avatar.animal.to_local(rig.legs[0].hoof.global_position).y>.12
@@ -351,6 +355,62 @@ func check_grazer_ground(id: StringName) -> void:
  check(aligned,str(id)+" follows slopes moving forward, backward and sideways at three sizes")
  if avatar.grazer.deer:
   check(planted>1300 and slip<.002,"Deer hold each hoof still during stance (maximum slip %.4f m)"%slip)
+ avatar.free()
+
+
+func check_grazer_pace(id: StringName) -> void:
+ var avatar := FrogPilot.Wildlife.new()
+ avatar.configure(FrogPilot.Wildlife.ROSTER.find_custom(func(entry):return entry.id==id))
+ root.add_child(avatar)
+ var grazer := avatar.grazer
+ var floor_hit := func(point: Vector3, _size: float) -> Dictionary:
+  return {"position":Vector3(point.x,0.,point.z),"normal":Vector3.UP}
+ var slow_diagonals := 0
+ var fast_diagonals := 0
+ var heights := Vector2.ZERO
+ var footfalls := Vector2i.ZERO
+ var max_slip := 0.
+ var previous := {}
+ var prior_step := Vector3.INF
+ for pace in 2:
+  var speed := .32 if pace==0 else (.962 if grazer.deer else .816)
+  for frame in 135:
+   var motion := Vector3.BACK*speed
+   avatar.position += motion/60.
+   avatar.animate(1./60.,motion,"LAND",false,"",0.,Vector4.ZERO,Vector3.ZERO,floor_hit)
+   var step := grazer.land_step.position
+   if step.distance_to(prior_step)>.001 and prior_step.is_finite():footfalls[pace] += 1
+   prior_step = step
+   if grazer.deer:
+    var swing := grazer.swinging
+    for i in 4:
+     var point: Vector3 = avatar.rig.legs[i].hoof.global_position
+     if swing[i]:previous.erase(i)
+     else:
+      if previous.has(i):max_slip = maxf(max_slip,point.distance_to(previous[i]))
+      previous[i] = point
+    if frame<45:continue
+    var diagonal := swing==[true,false,false,true] or swing==[false,true,true,false]
+    if diagonal:
+     if pace==0:slow_diagonals += 1
+     else:fast_diagonals += 1
+   elif frame>=45:
+    heights[pace] = maxf(heights[pace],avatar.animal.position.y)
+ var label := FrogPilot.Wildlife.display_name(FrogPilot.Wildlife.ROSTER.find_custom(func(entry):return entry.id==id))
+ if grazer.deer:
+  check(fast_diagonals>=76 and slow_diagonals<35 and max_slip<.002,
+   "The doe switches from walking to diagonal trotting without hoof sliding (%.4f m)"%max_slip)
+ else:
+  check(heights.x>.027 and heights.y>2.*heights.x,
+   "The cottontail trades low hops for higher bounds (%.3f / %.3f m)"%[heights.x,heights.y])
+ var sample: AudioStreamWAV = grazer.land_step.stream
+ check(sample.get_length()>.08 and sample.data.count(0)<sample.data.size() and footfalls.x>=4 and footfalls.y>=4,
+  label+" triggers audible footfalls at both paces")
+ var final_step := grazer.land_step.position
+ for frame in 30:
+  avatar.animate(1./60.,Vector3.ZERO,"LAND",false,"",0.,Vector4.ZERO,Vector3.ZERO,floor_hit)
+  avatar.animate(1./60.,Vector3.BACK,"SWIM",false,"",0.,Vector4.ZERO,Vector3(frame/12.,.8,0.))
+ check(grazer.land_step.position==final_step,label+" suppresses dry footfalls at rest and in water")
  avatar.free()
 
 
@@ -432,9 +492,10 @@ func check_bird_actions(pilot: FrogPilot, id: StringName) -> void:
  await wait(.18)
  var avatar := pilot.animal_avatar
  var head: Node3D = avatar.rig.head
+ var call := CallPlayback.new(pilot.sound)
  key(KEY_V);key(KEY_V,false)
  await wait(.12)
- check(pilot.action_name=="Wildlife_Call" and pilot.sound.playing,"V plays the call for "+str(id))
+ check(call.played() and pilot.action_name=="Wildlife_Call","V plays the call for "+str(id))
  await wait(.48)
  key(KEY_F);key(KEY_F,false)
  await wait(.16)
@@ -948,9 +1009,10 @@ func check_opossum(pilot: FrogPilot) -> void:
  await wait(.20)
  var possum := pilot.animal_avatar
  var jaw: Node3D = possum.rig.jaw
+ var call := CallPlayback.new(pilot.sound)
  key(KEY_V);key(KEY_V,false)
  await wait(.14)
- check(jaw.rotation.x<-.4 and pilot.sound.playing,"The opossum gapes and hisses on V")
+ check(call.played() and pilot.action_name=="Wildlife_Call" and jaw.rotation.x<-.4,"The opossum gapes and hisses on V")
  await wait(.34)
  key(KEY_F);key(KEY_F,false)
  await wait(.19)
@@ -1197,9 +1259,10 @@ func check_retriever(pilot: FrogPilot) -> void:
  check_retriever_transfer()
  pilot.reset_position()
  await wait(.23)
+ var call := CallPlayback.new(pilot.sound)
  key(KEY_V);key(KEY_V,false)
  await wait(.09)
- check(pilot.action_name=="Wildlife_Call" and pilot.sound.playing and dog.jaw.rotation.x<-.20,
+ check(call.played() and pilot.action_name=="Wildlife_Call" and dog.jaw.rotation.x<-.20,
   "V triggers the retriever's bark and opens its jaw")
  await wait(.42)
  key(KEY_F);key(KEY_F,false)

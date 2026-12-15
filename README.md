@@ -266,8 +266,10 @@ and press **F** or **Y** when the prompt appears. Stay within reach until
 the bite lands. Each portion feeds one player and returns after 22 seconds.
 Each animal keeps its own total when you switch characters during play.
 
-The white-tailed doe walks on four independently planted hooves. The cottontail
-uses short hops during ordinary movement. Use **X / Space** for a longer leap.
+The white-tailed doe walks on four independently planted hooves and shifts to
+a diagonal trot as she picks up speed. The cottontail goes from low hops to
+longer bounds. Use **X / Space** for a separate leap. Listen for hoof or paw
+contacts on dry land.
 Both paddle at the surface. Look for small clumps of clover and taller green
 shoots on the bank. A bite lands partway through the feeding motion.
 

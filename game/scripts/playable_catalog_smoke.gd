@@ -2,6 +2,7 @@ extends SceneTree
 ## Run after importing the local model pack. --require-models asserts all 69 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
+const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
 var game: Node3D
 var failures := PackedStringArray()
 var controls := Controls.new()
@@ -41,6 +42,13 @@ func snapshot(avatar: Wildlife) -> Array:
   var coat := avatar.rig.model.material_override as ShaderMaterial
   for param in ["amount","call_lift","forage_bend","paddle_angles","player_head","player_tail","stridulation","aphid_kick"]:
    result.append(coat.get_shader_parameter(param))
+ if avatar.imported and avatar.imported.insect:
+  var wing_coat := avatar.imported.insect.coat
+  for parameter in ["insect_left","insect_right","insect_limbs","insect_step"]:
+   result.append(wing_coat.get_shader_parameter(parameter))
+ if avatar.imported and avatar.imported.fish:
+  result.append(avatar.imported.fish.centerline.duplicate())
+  result.append(avatar.imported.fish.fin_angles)
  if avatar.rig.has("neck"):
   result.append_array([avatar.rig.neck.transform,avatar.rig.head.transform])
  for wing: Node3D in avatar.wings:result.append(wing.transform)
@@ -97,6 +105,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   for tick in 22:
    a.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(tick*.036,.95,.5))
   expect(a.paddle_effort>.4 and a.paddle_tips().size()==2 and a.camera_eye().is_finite(),name+" swim")
+ if a.imported and a.imported.fish:check_fish_pose(a)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
   action(pilot,command[0],command[1])
   var clip: String = pilot.action_name
@@ -111,6 +120,14 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   if command[0]==KEY_F and a.rodent:
    expect(a.rodent.feeding>.95 and a.rodent.rig.skeleton.get_bone_pose_scale(a.rodent.rig.nut.bone).x>.8,name+" holds food")
   for tick in 28:a.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ if entry.id==&"Chipmunk":
+  var nods := PackedFloat32Array()
+  var duration := Wildlife.PlayerRodent.CALL_DURATION
+  for elapsed: float in [.03,.13,.20,.30]:
+   a.animate(0.,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-elapsed)
+   nods.append(a.rig.head.rotation.x)
+  expect(nods[0]-nods[1]>.09 and nods[2]-nods[3]>.09 and absf(nods[1]-nods[3])<.03,
+   name+" two separate head movements follow the two notes")
  if a.rodent:
   action(pilot,KEY_G,JOY_BUTTON_B)
   expect(pilot.action_name==a.controls.gestures[1][0] and a.rodent.feeding<.01,name+" second gesture and release")
@@ -123,6 +140,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
    action(pilot,KEY_SPACE,JOY_BUTTON_X)
    expect(pilot.bird_flight.approaching and absf(a.animal.rotation.z)>.06,name+" bank and approach")
    if a.imported and a.imported.raptor:check_raptor_pose(a)
+   if a.imported and a.imported.insect:check_insect_pose(a)
   "bound":
    expect(pilot.jump_phase==FrogPilot.JumpPhase.CROUCH,name+" jump")
    a.animate(.016,Vector3.UP,"LAND",true,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),.48)
@@ -132,6 +150,51 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  check_meal(pilot)
  pilot.reset_position()
  checked+=1
+
+func check_insect_pose(avatar: Wildlife) -> void:
+ var insect := avatar.imported.insect
+ var name: String = avatar.profile.title
+ for tick in 25:
+  avatar.animate(.016,Vector3.FORWARD,"FLY",true,"",0.,Vector4(.25,.04,.85,.0))
+ var left: Vector4 = insect.coat.get_shader_parameter("insect_left")
+ var right: Vector4 = insect.coat.get_shader_parameter("insect_right")
+ expect(insect.drive>.90 and absf(left.z-right.z)>.23,name+" changes each wing's sweep while banking")
+ for tick in 15:
+  avatar.animate(.016,Vector3.FORWARD*.25,"FLY",true,"",0.,Vector4(.0,.07,.45,.94))
+ var reach: Vector4 = insect.coat.get_shader_parameter("insect_limbs")
+ expect(reach.x>.78 and reach.y>.70,name+" reaches for the landing surface")
+ for tick in 32:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ var parked: Vector4 = insect.coat.get_shader_parameter("insect_left")
+ expect(insect.drive<.001 and absf(parked.x-float(insect.fit.rest))<.02
+  and absf(parked.z-float(insect.fit.park))<.02,name+" settles into its resting wing pose")
+
+
+func check_fish_pose(avatar: Wildlife) -> void:
+ var original := avatar.rotation
+ var name: String = avatar.profile.title
+ var swimmer := avatar.imported.fish
+ var fast: float = avatar.profile.aquatic.speed*.86*avatar.animal.scale.x
+ var slow_span := 0.
+ var fast_span := 0.
+ for tick in 92:
+  avatar.animate(.016,Vector3.ZERO,"SWIM",false,"",0.)
+  if tick>=52:slow_span = maxf(slow_span,absf(swimmer.centerline[-1].x))
+ for tick in 92:
+  avatar.animate(.016,Vector3.FORWARD*fast,"SWIM",false,"",0.)
+  if tick>=52:fast_span = maxf(fast_span,absf(swimmer.centerline[-1].x))
+ expect(fast_span>slow_span+.052,name+" uses stronger tail strokes at swimming speed")
+ for tick in 32:
+  avatar.rotate_y(.035)
+  avatar.animate(.016,Vector3.FORWARD*fast*.41,"SWIM",false,"",0.)
+ expect(absf(swimmer.turn)>.18 and absf(swimmer.fin_angles.x-swimmer.fin_angles.y)>.083,
+  name+" drives its inner and outer fins differently in a turn")
+ avatar.rotation = original
+ var eye := avatar.to_local(avatar.camera_eye())
+ expect(eye.y<float(avatar.swim_tuning.draft),name+" puts its first-person view below the surface")
+ for tick in 11:
+  avatar.animate(.016,Vector3.FORWARD*fast,"SWIM",false,"Wildlife_Burst",.52-.016*tick)
+ expect(swimmer.burst_time<.21 and swimmer.was_bursting,name+" starts a separate tail burst")
+
 
 func check_raptor_pose(avatar: Wildlife) -> void:
  var raptor := avatar.imported.raptor
@@ -176,6 +239,15 @@ func check_meal(pilot: FrogPilot) -> void:
  var kind: StringName = a.profile.id
  var diet: StringName = a.controls.get("diet",kind)
  var forage := pilot.woodland.forage
+ if diet==&"":
+  var timers := forage.timers.duplicate()
+  action(pilot,KEY_F,JOY_BUTTON_Y)
+  a.animate(.016,Vector3.ZERO,"LAND",false,pilot.action_name,pilot.action_timer*.57)
+  var pose: Vector4 = a.imported.insect.coat.get_shader_parameter("insect_limbs")
+  expect(pilot.action_name=="Wildlife_Feed" and pose.z>.16
+   and pilot.food_target()==-1 and pilot.meals.get(kind,0)==0 and forage.timers==timers,
+   "Luna moth warms its wings and does not consume a food site")
+  return
  var water := Wildlife.Forage.floating(diet)
  var reach: float = a.controls.get("reach",Wildlife.Forage.REACH[diet])
  var flies: int = pilot.flies_caught
@@ -243,11 +315,15 @@ func exercise_rodent(pilot: FrogPilot) -> void:
  expect(airborne and landed,name+" launch and land")
  pilot.reset_position()
  await create_timer(.21).timeout
+ var call := CallPlayback.new(pilot.sound)
  key(KEY_V)
  key(KEY_V,false)
- await create_timer(.09).timeout
- expect(pilot.action_name=="Wildlife_Call" and pilot.sound.playing,name+" keyboard call")
- await create_timer(.57).timeout
+ Input.flush_buffered_events()
+ for frame in 12:
+  await physics_frame
+  if pilot.action_name=="Wildlife_Call" and call.observed():break
+ expect(call.played() and pilot.action_name=="Wildlife_Call",name+" keyboard call")
+ await create_timer(.66).timeout
  key(KEY_G)
  key(KEY_G,false)
  await create_timer(.27).timeout

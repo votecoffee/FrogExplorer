@@ -1,6 +1,6 @@
 extends Node3D
 
-const Models := preload("res://scripts/woodland_downloaded_model.gd")
+const Swim := preload("res://scripts/woodland_fish_swim.gd")
 const Synthesis := preload("res://scripts/woodland_bird_calls.gd")
 const PLIP := preload("res://assets/audio/pond_plip.tres")
 const SPLASH := preload("res://assets/audio/pond_splash.tres")
@@ -49,6 +49,7 @@ var contacted := false
 var cleared_surface := false
 var voice: AudioStreamPlayer3D
 var ripple: WaterRing
+var swimmer := Swim.new()
 var visual: MeshInstance3D
 var coat: ShaderMaterial
 var neutral: Transform3D
@@ -60,6 +61,7 @@ func configure(source: String, seed_value: int, model: MeshInstance3D) -> void:
  visual = model
  coat = model.material_override as ShaderMaterial
  neutral = model.transform
+ swimmer.bind(model,source)
  rng.seed = seed_value
  surface_action = profile.has("effect")
  if surface_action:
@@ -144,8 +146,14 @@ func pace() -> float:
  return lerpf(1.0,float(profile.surge),burst)
 
 
-func pose(delta: float, stroke: float, body_position: Vector3, wet: bool, water_at: Callable) -> void:
- Models.pose(visual,stroke)
+func pose(delta: float, speed: float, heading: float, burst: bool, body_position: Vector3, wet: bool, water_at: Callable) -> void:
+ var vertical := clampf(pitch*2.0,-1.,1.)
+ var effect: StringName = profile.get("effect",&"")
+ var gape := 0.
+ if not is_inf(bout_age) and effect in [&"strike",&"swirl"]:
+  var rise: float = profile.rise
+  gape = smoothstep(rise*.51,rise*.93,bout_age)*(1.-smoothstep(rise+.065,rise+.32,bout_age))
+ swimmer.pose(delta,speed if wet else 0.,heading,burst and wet,vertical,0.,gape)
  if not surface_action:
   var sweep := smoothstep(.015,.171,bout_age)*(1.0-smoothstep(.171,.28,bout_age))
   coat.set_shader_parameter(&"pectoral_sweep",scrape_side*sweep if wet and not is_inf(bout_age) else 0.0)

@@ -36,6 +36,27 @@ func _advance(npc: Node3D, ticks: int) -> void:
   npc._physics_process(STEP)
 
 
+func _check_swim(npc: Node3D) -> void:
+ var swimmer: Fish.Swim = npc.fish.swimmer
+ var initial := swimmer.centerline.duplicate()
+ # Pick a point on the flat test lake bed to inspect the gait on a
+ # steady leg of the route, independent of the NPC's initial pause.
+ npc.rest = 0.
+ npc.target = Vector2(.9,.4)
+ npc.has_target = true
+ _advance(npc,19)
+ var chain: PackedVector4Array = swimmer.centerline
+ var length_ok := chain.size()==Fish.Swim.SECTIONS
+ for i in range(1,chain.size()):
+  var current := Vector2(chain[i].x,chain[i].y)
+  var previous := Vector2(chain[i-1].x,chain[i-1].y)
+  length_ok = length_ok and absf(current.distance_to(previous)-Fish.Swim.SEPARATION)<.00003
+ _check(length_ok and chain[0].is_equal_approx(initial[0]),
+  npc.species+" flexes at its original body length while its snout stays on course")
+ _check(initial[-1]!=chain[-1] and swimmer.effort>.08 and npc.coat.get_shader_parameter("fish_swim"),
+  npc.species+" drives the original mesh from NPC travel")
+
+
 func _check_surface(npc: Node3D) -> void:
  var label: String = npc.species
  var action: Fish = npc.fish
@@ -115,6 +136,7 @@ func _run() -> void:
    _check(not require_models and npc.fish==null,source+" keeps its fish cues inactive without the mesh")
    continue
   _check(is_instance_valid(npc.fish) and npc.fish.voice.stream.get_length()>.1,source+" has a positional audio stream")
+  _check_swim(npc)
   if npc.fish.surface_action:
    _check_surface(npc)
   else:

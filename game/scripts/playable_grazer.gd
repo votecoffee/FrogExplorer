@@ -11,6 +11,13 @@ const LISTEN := 1.33
 const THUMP := .72
 const SNORT := .84
 const IMPACTS := [.155,.405]
+const TROT_START := .63
+const TROT_FULL := .90
+const RABBIT_FORE_CONTACT := .84
+const RABBIT_HIND_CONTACT := .95
+
+static var hoof_fall: AudioStreamWAV
+static var paw_fall: AudioStreamWAV
 
 var rig: Dictionary
 var deer: bool
@@ -19,6 +26,10 @@ var clock := 0.
 var phase := 0.
 var effort := 0.
 var spring := 0.
+var fast_gait := 0.
+var land_step := AudioStreamPlayer3D.new()
+var air_last_frame := false
+var on_dry_land := false
 var meal := Vector3.INF
 var bite := AudioStreamPlayer3D.new()
 var last_heading := NAN
@@ -38,6 +49,14 @@ func _init(model: Dictionary) -> void:
  bite.unit_size = 2.
  bite.max_distance = 10.
  rig.head.add_child(bite)
+ land_step.name = "Footfalls"
+ if deer and not hoof_fall:hoof_fall = _footfall(true)
+ if not deer and not paw_fall:paw_fall = _footfall(false)
+ land_step.stream = hoof_fall if deer else paw_fall
+ land_step.max_polyphony = 4
+ land_step.max_distance = 8.
+ land_step.unit_size = 1.4
+ body.add_child(land_step)
  release()
 
 
@@ -49,6 +68,9 @@ func release() -> void:
  phase = 0.
  effort = 0.
  spring = 0.
+ fast_gait = 0.
+ air_last_frame = false
+ land_step.stop()
  meal = Vector3.INF
 
 
@@ -76,6 +98,43 @@ static func thumps() -> AudioStreamWAV:
  return sound
 
 
+# A short contact noise softened by leaf litter. The compressed thud is
+# stronger on the hoof and the higher air noise is stronger on the paw.
+static func _footfall(hard: bool) -> AudioStreamWAV:
+ var sound := AudioStreamWAV.new()
+ sound.format = AudioStreamWAV.FORMAT_16_BITS
+ sound.mix_rate = 24000
+ var wave := PackedByteArray()
+ wave.resize(roundi(.102*sound.mix_rate)*2)
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 935 if hard else 502
+ var low := 0.
+ for i in range(wave.size()/2):
+  var t := float(i)/sound.mix_rate
+  var noise := rng.randf_range(-1.,1.)
+  low = lerpf(low,noise,.29)
+  var impact := sin(TAU*(88.*t+.53*(1.-exp(-96.*t))))
+  var crush := (.51*impact+.26*low) if hard else (.16*impact+.57*low)
+  var litter := (noise-low)*(.13 if hard else .24)*exp(-t*64.)
+  var gain := smoothstep(0.,.003,t)*(1.-smoothstep(.065,.102,t))
+  wave.encode_s16(i*2,roundi(32767.*gain*(crush*exp(-t*38.)+litter)))
+ sound.data = wave
+ return sound
+
+
+func _step(at: Vector3, force: float, tone: float) -> void:
+ if not on_dry_land:return
+ land_step.global_position = body.to_global(at)
+ land_step.volume_db = lerpf(-28.,-15.,force)-(0. if deer else 6.)
+ land_step.pitch_scale = tone
+ land_step.play()
+
+
+func _crossed(previous: float, current: float, contact: float) -> bool:
+ if current<previous:return contact>previous or contact<=current
+ return contact>previous and contact<=current
+
+
 func paddle_tips() -> PackedVector3Array:
  var tips := PackedVector3Array()
  for i in 2:
@@ -85,8 +144,9 @@ func paddle_tips() -> PackedVector3Array:
 
 
 func animate(delta: float, motion: Vector3, swimming: bool, airborne: bool, jump: float,
-  stroke: Vector3, action: String, left: float, floor_hit: Callable, water_y: float) -> void:
+  stroke: Vector3, action: String, left: float, floor_hit: Callable, water_y: float, dry: bool) -> void:
  clock += delta
+ on_dry_land = dry
  var frame := body.global_basis.orthonormalized()
  var heading := atan2(frame.z.x,frame.z.z)
  var turn := 0. if not is_finite(last_heading) else angle_difference(last_heading,heading)
@@ -94,6 +154,12 @@ func animate(delta: float, motion: Vector3, swimming: bool, airborne: bool, jump
  var speed := Vector2(motion.x,motion.z).length()
  var travel := maxf(speed*delta,absf(turn)*(.17 if deer else .084))
  var planted := not swimming and not airborne and jump<=0.
+ var ahead := maxf(0.,motion.dot(-frame.z.slide(Vector3.UP).normalized()))
+ var target_gait := smoothstep(TROT_START if deer else .27,TROT_FULL if deer else .75,ahead) if planted else 0.
+ fast_gait = move_toward(fast_gait,target_gait,delta*3.3)
+ if air_last_frame and not airborne and not swimming and jump>0.:
+  _step(Vector3(0,0,-.25 if deer else -.10),.86,.93)
+ air_last_frame = airborne and not swimming
  var drive := smoothstep(.0,.37,travel/maxf(.001,delta)) if planted else 0.
  if swimming:drive = clampf(stroke.y,0.,1.)
  effort = move_toward(effort,drive,delta*(6. if drive>effort else 4.8))
@@ -156,17 +222,21 @@ func _doe(travel: float, motion: Vector3, turn: float, swimming: bool, stroke: V
    toe.y += .069*gather+.078*land
    Pose.place_hoof(leg,leg.rest+toe,clampf(toe.y*2.6,0.,1.))
   return
- # A four-beat walk. One cycle spans roughly twice the shoulder-to-hip
- # distance. A turn also advances the cycle, even without translation.
- var period := lerpf(.23,.45,smoothstep(.0,.7,Vector2(motion.x,motion.z).length()))
- phase = fposmod(phase+travel/period,1.)
- body.position.y = .010*sin(phase*TAU*2.)*effort*body.scale.y
+ # Advance by distance to keep stance stable on the ground. At a trot,
+ # advance each forefoot to the phase of its opposite hind hoof.
+ var walk_length := lerpf(.23,.45,smoothstep(.0,.7,Vector2(motion.x,motion.z).length()))
+ var stride_length := lerpf(walk_length,.47,fast_gait)
+ var swing_fraction := lerpf(.4,.49,fast_gait)
+ phase = fposmod(phase+travel/stride_length,1.)
+ body.position.y = lerpf(.010,.033,fast_gait)*sin(phase*TAU*2.)*effort*body.scale.y
+ body.rotation.x = -.037*fast_gait+.045*sin(phase*TAU)*fast_gait
+ rig.neck.rotation.x += .056*fast_gait+.054*sin(phase*TAU*2.)*fast_gait
  var heading := body.global_basis.orthonormalized()
  var ahead := (heading.inverse()*motion.slide(Vector3.UP)).limit_length(1.)
- var stride := ahead.normalized()*(period*.30/body.scale.x)*smoothstep(.0,.26,ahead.length())
+ var stride := ahead.normalized()*(stride_length*.30/body.scale.x)*smoothstep(.0,.26,ahead.length())
  for i in 4:
   var leg: Dictionary = rig.legs[i]
-  var offset := (.5 if leg.side<0. else 0.)+(.0 if leg.rear else .25)
+  var offset := (.5 if leg.side<0. else 0.)+(.0 if leg.rear else .25+.25*fast_gait)
   var t := fposmod(phase-offset,1.)
   var home := body.to_global(leg.rest)
   var size := body.global_basis.x.length()/body.scale.x
@@ -177,16 +247,17 @@ func _doe(travel: float, motion: Vector3, turn: float, swimming: bool, stroke: V
    leg.erase("start")
   # Starting from a square stance or changing direction can exhaust a
   # leg's reach before its scheduled swing. Lift early instead of sliding.
-  if t>.40 and not swinging[i] and home.distance_to(stance[i])>.129*size:
+  if t>=swing_fraction and not swinging[i] and home.distance_to(stance[i])>(.129+.055*fast_gait)*size:
    leg.early = true
    leg.start = t
-  if t<.40:leg.early = false
+  if t<swing_fraction:leg.early = false
   var lift := 0.
   var shoe := stance[i]
-  if (t<.40 or leg.early) and travel>.00001:
-   var fraction := smoothstep(leg.start,1.40,t) if leg.early else smoothstep(.0,.4,t)
-   if t<.4 and leg.has("start"):
-    fraction = smoothstep(leg.start,1.40,t+1.)
+  var landed := false
+  if (t<swing_fraction or leg.early) and travel>.00001:
+   var fraction := smoothstep(leg.start,1.+swing_fraction,t) if leg.early else smoothstep(.0,swing_fraction,t)
+   if t<swing_fraction and leg.has("start"):
+    fraction = smoothstep(leg.start,1.+swing_fraction,t+1.)
    var lead := stride+Vector3.UP.cross(leg.rest)*clampf(turn*7.,-.18,.18)
    shoe = stance[i].lerp(body.to_global(leg.rest+lead),fraction)
    lift = sin(PI*fraction)*effort
@@ -198,6 +269,7 @@ func _doe(travel: float, motion: Vector3, turn: float, swimming: bool, stroke: V
    leg.early = false
    swinging[i] = false
    stance[i] = shoe
+   landed = travel>.0015
   var contact := body.to_local(shoe)
   contact.y = leg.rest.y-body.position.y/body.scale.y
   if floor_hit.is_valid():
@@ -207,8 +279,9 @@ func _doe(travel: float, motion: Vector3, turn: float, swimming: bool, stroke: V
     contact = body.to_local(shoe)
   leg.last = body.to_global(contact)
   if i==0:lift = maxf(lift,stamp*(1.-effort))
-  contact.y += .127*lift
+  contact.y += (.127+.091*fast_gait)*lift
   Pose.place_hoof(leg,contact,lift)
+  if landed:_step(contact,effort,1.03 if leg.rear else .94)
 
 
 func _cottontail(travel: float, motion: Vector3, swimming: bool, stroke: Vector3,
@@ -231,22 +304,39 @@ func _cottontail(travel: float, motion: Vector3, swimming: bool, stroke: Vector3
   stretch = smoothstep(.24,.52,jump)*(1.-smoothstep(.74,.92,jump))
   spring = smoothstep(.13,.36,jump)*(1.-smoothstep(.60,.88,jump))
  elif travel>.00001 or effort>.0:
-  phase = fposmod(phase+travel/.35,1.)
-  var flight := smoothstep(.12,.86,phase)
+  var prior := phase
+  var bound_length := lerpf(.21,.40,fast_gait)
+  phase = fposmod(phase+travel/bound_length,1.)
+  var flight := smoothstep(.07,.86,phase)
   spring = sin(PI*flight)*effort*(1.-feed)
+  if effort>.27 and travel>.0015:
+   if _crossed(prior,phase,RABBIT_FORE_CONTACT):_step(Vector3(0,0,-.10),.56,1.21)
+   if _crossed(prior,phase,RABBIT_HIND_CONTACT):_step(Vector3(0,0,.08),.73,1.06)
   gather = smoothstep(.0,.11,phase)*(1.-smoothstep(.11,.22,phase))*effort
-  thrust = smoothstep(.12,.38,phase)*(1.-smoothstep(.38,.65,phase))*effort
+  thrust = smoothstep(.20,.43,phase)*(1.-smoothstep(.43,.69,phase))*effort
   tuck = smoothstep(.46,.70,phase)*(1.-smoothstep(.72,.94,phase))*effort
-  stretch = smoothstep(.25,.57,phase)*(1.-smoothstep(.69,.90,phase))*effort
+  stretch = smoothstep(.25,.57,phase)*(1.-smoothstep(.65,.83,phase))*effort
   land = smoothstep(.72,.86,phase)*(1.-smoothstep(.86,1.,phase))*effort
   # Move the skin over the planted paws during compression. Recover that
   # distance in flight, leaving collision and camera movement continuous.
   var course := body.global_basis.orthonormalized().inverse()*motion.slide(Vector3.UP)
-  body.position += course.normalized().rotated(Vector3.UP,PI)*(.35*(flight-phase)*effort)
-  body.position.y = .123*spring*body.scale.y
+  body.position -= course.normalized()*(bound_length*(flight-phase)*effort)
+  body.position.y = lerpf(.060,.153,fast_gait)*spring*body.scale.y
+  thrust *= lerpf(.57,1.,fast_gait)
+  tuck *= lerpf(.54,1.,fast_gait)
  else:phase = 0.
  if not swimming:body.rotation.x = .13*thrust-.11*stretch-.03*land-.022*gather
  Pose.hop(rig,gather,thrust,tuck,stretch,land)
+ # The hind paws land together. One forepaw reaches a little ahead of
+ # the other on ordinary hops, matching the stagger in cottontail tracks.
+ if not swimming and not airborne and jump<=0.:
+  # Collect the hind paws while the front paws take the landing load.
+  # Lower them together under the haunches at the end of recovery.
+  var hind_clearance := .022*smoothstep(.66,.77,phase)*(1.-smoothstep(.86,.95,phase))*effort
+  for leg in rig.hindlegs:leg.upper.position.y += hind_clearance
+  var stagger := .096*stretch*(1.-.38*fast_gait)
+  rig.forelegs[0].upper.rotation.x += stagger
+  rig.forelegs[1].upper.rotation.x -= stagger
  Pose.nibble(rig,clock,feed,reach,spring)
  rig.neck.rotation.y = (.10*sin(1.63*clock)+.68*listen*sin(4.35*(LISTEN-gesture)))*(1.-feed)
  rig.head.rotation.x += .16*listen

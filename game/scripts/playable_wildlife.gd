@@ -16,6 +16,7 @@ const PlayerRodent = preload("res://scripts/playable_rodent.gd")
 const GroundStride = preload("res://scripts/woodland_ground_stride.gd")
 const Retriever = preload("res://scripts/golden_retriever.gd")
 const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
+const OPOSSUM_CALL_DURATION := .45
 
 # Add a profile only once the species' controls and motions pass character_smoke.gd.
 # X is a bound, a species-specific alternative, or takeoff/approach for a flier.
@@ -36,13 +37,13 @@ const CONTROLS := {
   "gestures":[["Wildlife_TailFlick",.94,"Flag tail"],["Wildlife_Lookout",1.16,"Stand watch"]],
  },
  &"Chipmunk":{
-  "x":"bound","swim":"surface","climb":true,"voice":"chip-chip","call":"Chirp","call_time":.53,
+  "x":"bound","swim":"surface","climb":true,"voice":"chip-chip","call":"Chirp","call_time":PlayerRodent.CALL_DURATION,
   "feed":"Stow a seed","feed_time":1.18,
   "gestures":[["Wildlife_Lookout",1.16,"Peek around"],["Wildlife_TailFlick",.94,"Twitch tail"]],
  },
  &"Opossum":{
   "x":"bound","swim":"surface","climb":true,"voice":"opossum_hiss.tres",
-  "feed":"Find berries","call":"Hiss",
+  "feed":"Find berries","call":"Hiss","call_time":OPOSSUM_CALL_DURATION,
   "gestures":[["Wildlife_Play",2.5,"Curl and play dead"]],
  },
  &"PaintedTurtle":{
@@ -67,7 +68,7 @@ const CONTROLS := {
  },
  &"GoldenRetriever":{
   "x":"bound","swim":"surface","climb":false,"voice":"retriever_bark.tres",
-  "feed":"Sniff for dog biscuits","call":"Bark",
+  "feed":"Sniff for dog biscuits","call":"Bark","call_time":Retriever.CALL_DURATION,
   "gestures":[["Wildlife_Play",Retriever.PLAY_DURATION,"Play bow"],
    ["Wildlife_Sit",Retriever.SIT_DURATION,"Sit"]],
  },
@@ -192,7 +193,7 @@ static func is_playable(index: int) -> bool:
  var flier := species.has("flight") or BirdFlight.TUNING.has(species.id)
  if spec.get("x") not in ["flight","bound","shell","burst","brace"] or (spec.x=="flight")!=flier:return false
  var diet: StringName = spec.get("diet",species.id)
- if not Forage.REACH.has(diet) or not Forage.FOOD.has(diet):return false
+ if diet!=&"" and (not Forage.REACH.has(diet) or not Forage.FOOD.has(diet)):return false
  if str(spec.get("feed","")).is_empty() or str(spec.get("call","")).is_empty():return false
  var gestures: Array = spec.get("gestures",[])
  if gestures.is_empty():return false
@@ -436,6 +437,8 @@ func camera_eye() -> Vector3:
   if swim_view:point.y = maxf(point.y,global_position.y+(float(swim_tuning.draft)+surface_offset+.033)*global_basis.y.length())
   return point
  if imported:
+  if imported.fish:
+   return imported.visual.to_global(imported.fish.fit.eye)
   var point := animal.to_global(eye)
   var height := .05
   if swim_view and swim_tuning.get("surface_only",false):height += float(swim_tuning.draft)+surface_offset
@@ -524,7 +527,7 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   return
  if grazer:
   grazer.animate(delta,movement,swimming,jumping,jump_sample,swim_pose,action,remaining,floor_probe,
-   _waterline_height() if swimming else 0.)
+   _waterline_height() if swimming else 0.,mode=="LAND")
   paddle_effort = grazer.effort if swimming else 0.
   return
  if rodent:
@@ -782,7 +785,11 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  var pivot := turn*(1.0-smoothstep(.025,.16,speed)) if not climbing and not swimming else 0.0
  var effort := maxf(smoothstep(.015,.69,speed),.58*absf(pivot))
  var feed := _wildlife_action(remaining,.45) if action=="Wildlife_Feed" else 0.0
- var gape := _wildlife_action(remaining,.45) if action=="Wildlife_Call" else 0.0
+ var gape := 0.
+ if action=="Wildlife_Call" and remaining>0.:
+  var elapsed := OPOSSUM_CALL_DURATION-remaining
+  # Open into the breath, keep the teeth exposed, then close as it fades.
+  gape = smoothstep(0.,.055,elapsed)*(1.-smoothstep(.245,.36,elapsed))
  var prone := action=="Wildlife_Play" and remaining>.42 and effort<.3 and mode=="LAND"
  opossum_roll = move_toward(opossum_roll,float(prone),delta*(2.0 if prone else 2.35))
  # Ease into the brace even if the player interrupts a partial fall.

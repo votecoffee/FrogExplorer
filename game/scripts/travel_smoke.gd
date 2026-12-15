@@ -1824,8 +1824,12 @@ func check_trail_margins(pond: WoodlandWorld, expansion: Node3D) -> void:
    if gap<.53:
     close_chips += 1
     fitted = fitted and pose.basis.y.length()<.057
- var sedge := track.get_node_or_null(^"PennsylvaniaSedge") as MultiMeshInstance3D
- fitted = fitted and sedge!=null and sedge.multimesh.instance_count==layout.sedges.size()
+ var sedges := 0
+ for label: String in ["PennsylvaniaSedge","PennsylvaniaSedge_2","PennsylvaniaSedge_3"]:
+  var sedge := track.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if sedge:
+   sedges += sedge.multimesh.instance_count
+ fitted = fitted and sedges==layout.sedges.size()
  for pose: Transform3D in layout.sedges:
   var p := Vector2(pose.origin.x,pose.origin.z)
   var bed: Transform3D = expansion.terrain_pose(p)

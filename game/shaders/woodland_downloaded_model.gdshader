@@ -38,9 +38,32 @@ uniform float aphid_kick;
 uniform float snail_graze;
 uniform float snail_retract;
 uniform float wing_tuck;
+uniform int insect_profile;
+uniform vec3 insect_hinge;
+uniform vec2 insect_wing_span;
+uniform vec3 insect_wing_tint = vec3(1.0);
+uniform vec4 insect_left;
+uniform vec4 insect_right;
+uniform vec4 insect_limbs;
+uniform vec2 insect_step;
+varying float insect_membrane;
 uniform float forepaw_stamp;
 uniform vec4 coyote_pose;
 uniform float pectoral_sweep;
+uniform bool fish_swim;
+uniform vec4 fish_spine[9];
+uniform vec4 fish_pectoral;
+uniform vec4 fish_fin_mask;
+uniform vec2 fish_fin_angles;
+uniform float fish_gill_z;
+uniform float fish_breath;
+uniform vec4 fish_jaw;
+uniform float fish_gape;
+uniform bool fish_whiskers;
+uniform float fish_barbel_motion;
+uniform sampler2D fish_roughness : filter_linear_mipmap, repeat_disable;
+uniform int fish_roughness_channel = -1;
+uniform float fish_skin_gain = 1.0;
 uniform vec2 player_head;
 uniform float player_tail;
 uniform bool raptor_native_wings;
@@ -74,6 +97,7 @@ vec2 rotated(vec2 point, float angle) {
 
 void vertex() {
  source_position = VERTEX;
+ insect_membrane = 0.0;
  // Local +Z points toward the muzzle on the mammal and hawk scans.
  if (player_head != vec2(0.0)) {
   float mask = smoothstep(0.29, 0.71, VERTEX.z) * smoothstep(0.22, 0.62, VERTEX.y - floor_y);
@@ -191,7 +215,165 @@ void vertex() {
   TANGENT.yz = rotated(TANGENT.yz, pitch);
   BINORMAL.yz = rotated(BINORMAL.yz, pitch);
  }
- if (motion == 1) {
+ if (insect_profile > 0) {
+  float side = sign(source_position.x);
+  float span = abs(source_position.x);
+  float wing = smoothstep(insect_wing_span.x, insect_wing_span.y, span);
+  float stroke = 0.0;
+  float sweep = 0.0;
+  float feather = 0.0;
+  vec3 hinge = vec3(side * insect_hinge.x,insect_hinge.yz);
+  vec4 pose = mix(insect_left,insect_right,step(0.0,side));
+  if (insect_profile < 4) {
+   // The three scans have different wing planes. A fitted mask protects
+   // the eyes, thorax and long legs while the translucent wing deforms.
+   if (insect_profile == 1) {
+    wing *= smoothstep(-0.191,-0.023,source_position.y)
+     * (1.0 - smoothstep(0.065,0.284,source_position.z));
+   } else if (insect_profile == 2) {
+    float plane = abs(source_position.y - 0.351);
+    wing *= (1.0 - smoothstep(0.028,0.067,plane))
+     * (1.0 - smoothstep(-0.049,0.155,source_position.z));
+   } else {
+    float plane = 0.432 + 0.144 * source_position.z;
+    wing *= (1.0 - smoothstep(0.045,0.097,abs(source_position.y-plane)))
+     * smoothstep(0.249,0.330,source_position.y)
+     * (1.0 - smoothstep(-0.170,0.023,source_position.z));
+   }
+   stroke = side * pose.x * wing;
+   sweep = side * pose.z * wing;
+   feather = pose.w * wing * smoothstep(0.20,0.58,span);
+   float grounded = (1.0-insect_limbs.x) * wing;
+   if (insect_profile==1) {
+    // The bee scan starts with its wings lifted. Rotate them down and
+    // back at rest so they stack above the abdomen.
+    feather -= .73 * grounded;
+   }
+   // Feather about the wing's span after orienting the wing chord.
+   VERTEX.yz = rotated(VERTEX.yz - hinge.yz, feather) + hinge.yz;
+   VERTEX.xz = rotated(VERTEX.xz - hinge.xz, sweep) + hinge.xz;
+   VERTEX.xy = rotated(VERTEX.xy - hinge.xy, stroke) + hinge.xy;
+   if (insect_profile==1) {
+    VERTEX.z = mix(VERTEX.z,hinge.z + (VERTEX.z-hinge.z)*0.88,grounded);
+   }
+   NORMAL.yz = rotated(NORMAL.yz, feather);
+   TANGENT.yz = rotated(TANGENT.yz, feather);
+   BINORMAL.yz = rotated(BINORMAL.yz, feather);
+   NORMAL.xz = rotated(NORMAL.xz, sweep);
+   TANGENT.xz = rotated(TANGENT.xz, sweep);
+   BINORMAL.xz = rotated(BINORMAL.xz, sweep);
+   NORMAL.xy = rotated(NORMAL.xy, stroke);
+   TANGENT.xy = rotated(TANGENT.xy, stroke);
+   BINORMAL.xy = rotated(BINORMAL.xy, stroke);
+
+   float lower_y = insect_profile == 1 ? -0.28 : -0.10;
+   float leg_width = insect_profile == 1 ? 0.28 : 0.21;
+   float legs = smoothstep(leg_width,leg_width + 0.15,span)
+    * (1.0 - smoothstep(lower_y - 0.12,lower_y,source_position.y)) * (1.0 - wing);
+   float front_leg = smoothstep(0.04,0.49,source_position.z);
+   float grooming = insect_profile == 2 ? insect_limbs.w * front_leg * (1.0-insect_limbs.x) : 0.0;
+   VERTEX.x *= 1.0 - legs * (0.19*insect_limbs.x - 0.052*insect_limbs.y);
+   VERTEX.y += legs * (0.16*insect_limbs.x - 0.23*insect_limbs.y + grooming*0.072);
+   VERTEX.z += legs * (0.13*insect_limbs.y + grooming*0.105) * (0.39 + 0.61*front_leg);
+   // Fore and hind legs on one side recover with the middle leg on the
+   // other side. The step weight is zero until the player moves on land.
+   float middle = step(-0.095,source_position.z)*(1.0-step(0.255,source_position.z));
+   float beat = insect_step.x + PI*abs(step(0.0,side)-middle);
+   VERTEX.z += legs*insect_step.y*0.097*sin(beat);
+   VERTEX.y += legs*insect_step.y*0.073*max(0.0,cos(beat));
+   if (insect_profile==1) {
+    float signal = smoothstep(0.39,0.88,-source_position.z) * (1.0-wing);
+    VERTEX.x += (1.0-insect_limbs.x)*insect_limbs.w*0.17*signal;
+   } else {
+    float probe = smoothstep(0.70,0.89,source_position.z) * (1.0-smoothstep(-0.12,0.035,source_position.y));
+    VERTEX.y -= insect_limbs.z * 0.092 * probe;
+   }
+  } else {
+   // The moth and swallowtail wings use the XY plane. The hindwing lags
+   // the forewing, so the tails follow a softer arc than the leading edge.
+   float rear = 1.0 - smoothstep(-0.12,0.24,source_position.y);
+   float trailing_tip = smoothstep(0.24,0.68,-source_position.y);
+   wing = max(wing,trailing_tip*rear*smoothstep(0.024,0.123,span)*.88);
+   wing *= 1.0-smoothstep(0.44,0.63,source_position.y)*(1.0-smoothstep(0.21,0.39,span));
+   stroke = side*mix(pose.x,pose.y,rear)*wing;
+   sweep = -side*pose.z*wing;
+   feather = pose.w*wing*(smoothstep(0.31,0.85,span)*0.62+trailing_tip*0.53);
+   VERTEX.xy = rotated(VERTEX.xy - hinge.xy,sweep) + hinge.xy;
+   VERTEX.yz = rotated(VERTEX.yz - hinge.yz,feather) + hinge.yz;
+   VERTEX.xz = rotated(VERTEX.xz - hinge.xz,stroke) + hinge.xz;
+   NORMAL.xy = rotated(NORMAL.xy,sweep);
+   TANGENT.xy = rotated(TANGENT.xy,sweep);
+   BINORMAL.xy = rotated(BINORMAL.xy,sweep);
+   NORMAL.yz = rotated(NORMAL.yz,feather);
+   TANGENT.yz = rotated(TANGENT.yz,feather);
+   BINORMAL.yz = rotated(BINORMAL.yz,feather);
+   NORMAL.xz = rotated(NORMAL.xz,stroke);
+   TANGENT.xz = rotated(TANGENT.xz,stroke);
+   BINORMAL.xz = rotated(BINORMAL.xz,stroke);
+   float antenna = smoothstep(0.391,0.605,source_position.y)
+    * (1.0-smoothstep(0.15,0.26,span));
+   VERTEX.x += side*insect_limbs.z*antenna*.16;
+   VERTEX.z -= insect_limbs.z*antenna*.094;
+  }
+  insect_membrane = wing;
+ } else if (motion == 1 && fish_swim) {
+  // Rotate only the membrane outside the pectoral root. The fin on the
+  // inside of a turn can brake while the other fin stays closer to neutral.
+  float side = sign(source_position.x);
+  float outward = smoothstep(fish_pectoral.x, fish_pectoral.x + fish_pectoral.w, abs(source_position.x));
+  float fore_aft = smoothstep(fish_fin_mask.x, fish_fin_mask.x + 0.087, source_position.z)
+   * (1.0 - smoothstep(fish_fin_mask.y - 0.045, fish_fin_mask.y, source_position.z));
+  float membrane = outward * fore_aft * (1.0 - smoothstep(fish_fin_mask.z - 0.045, fish_fin_mask.z, source_position.y));
+  float spine_scrape = max(0.0, pectoral_sweep * side);
+  float fin = mix(fish_fin_angles.x, fish_fin_angles.y, step(0.0, side));
+  float sweep = side * membrane * (fin + 0.72 * spine_scrape);
+  vec2 fin_root = vec2(side * fish_pectoral.x, fish_pectoral.z);
+  VERTEX.xz = rotated(VERTEX.xz - fin_root, sweep) + fin_root;
+  float trim = side * membrane * fin * 0.34;
+  vec2 joint = vec2(fin_root.x, fish_pectoral.y);
+  VERTEX.xy = rotated(VERTEX.xy - joint, trim) + joint;
+  NORMAL.xz = rotated(NORMAL.xz, sweep);
+  TANGENT.xz = rotated(TANGENT.xz, sweep);
+  BINORMAL.xz = rotated(BINORMAL.xz, sweep);
+  NORMAL.xy = rotated(NORMAL.xy, trim);
+  TANGENT.xy = rotated(TANGENT.xy, trim);
+  BINORMAL.xy = rotated(BINORMAL.xy, trim);
+
+  // The bass and pike scans have open mouths. Move the lower jaw
+  // around its scanned hinge while leaving the upper lip and eyes still.
+  if (fish_jaw.w != 0.0) {
+   float chin = 1.0 - smoothstep(fish_jaw.z - 0.015, fish_jaw.z + 0.006, source_position.y);
+   float hinge = smoothstep(fish_jaw.y - 0.025, fish_jaw.y + 0.098, source_position.z);
+   float angle = fish_jaw.w * chin * hinge * (1.0 - fish_gape);
+   VERTEX.yz = rotated(VERTEX.yz - fish_jaw.xy, angle) + fish_jaw.xy;
+   NORMAL.yz = rotated(NORMAL.yz, angle);
+   TANGENT.yz = rotated(TANGENT.yz, angle);
+   BINORMAL.yz = rotated(BINORMAL.yz, angle);
+  }
+  // Associate each vertex with a cross-section of the swimming fish.
+  // The section axes follow the integrated spine so that the tail bends
+  // without extending the model length or pulling the snout off its mark.
+  float section = clamp((0.69 - source_position.z) / 0.21, 0.0, 8.0);
+  int a = int(floor(section));
+  int b = min(a + 1, 8);
+  vec4 frame = mix(fish_spine[a], fish_spine[b], fract(section));
+  float tilt = atan(frame.z, frame.w);
+  float gill = 1.0 - smoothstep(0.028, 0.148, abs(source_position.z - fish_gill_z));
+  gill *= (1.0 - smoothstep(0.12, 0.24, abs(source_position.y + 0.048))) * smoothstep(0.041, 0.118, abs(source_position.x));
+  VERTEX.x += side * fish_breath * gill * 0.026;
+  if (fish_whiskers) {
+   float whisker = smoothstep(0.19, 0.35, abs(source_position.x)) * smoothstep(0.59, 0.84, source_position.z);
+   VERTEX.z -= abs(fish_barbel_motion) * whisker * 0.39;
+   VERTEX.y += fish_barbel_motion * whisker * side * 0.49;
+  }
+  // Pectoral sweeps have already changed local z. Retain that movement
+  // in the cross-section instead of flattening the fins into its plane.
+  vec2 offset = vec2(VERTEX.x,VERTEX.z - source_position.z);
+  VERTEX.xz = frame.xy + rotated(offset, tilt) + vec2(0.0, max(0.0, source_position.z - 0.69));
+  NORMAL.xz = rotated(NORMAL.xz, tilt);
+  TANGENT.xz = rotated(TANGENT.xz, tilt);
+  BINORMAL.xz = rotated(BINORMAL.xz, tilt);
+ } else if (motion == 1) {
   // The fish face +Z in their source meshes, with flex increasing toward the tail.
   float tail = max(0.0, 0.25 - VERTEX.z);
   VERTEX.x += amount * tail * tail;
@@ -574,6 +756,28 @@ void fragment() {
  ALBEDO = coat * albedo_gain;
  NORMAL_MAP = texture(normal_map, UV).rgb;
  ROUGHNESS = 0.85;
+ if (insect_profile > 0) {
+  ALBEDO *= mix(vec3(1.0),insect_wing_tint,insect_membrane);
+  float clear_membrane = insect_profile < 4 ? insect_membrane : 0.3*insect_membrane;
+  ROUGHNESS = mix(0.86,0.42,clear_membrane);
+  BACKLIGHT = ALBEDO * clear_membrane * 0.36;
+  RIM = clear_membrane * 0.20;
+  RIM_TINT = 0.38;
+ }
+ if (fish_swim) {
+  ALBEDO *= fish_skin_gain;
+  ROUGHNESS = 0.54;
+  if (fish_roughness_channel >= 0) {
+   vec4 material = texture(fish_roughness, UV);
+   float map_value = fish_roughness_channel==4
+    ? dot(material.rgb,vec3(0.213,0.715,0.072))
+    : material[clamp(fish_roughness_channel, 0, 3)];
+   ROUGHNESS = mix(0.36, 0.69, map_value);
+  }
+  SPECULAR = 0.44;
+  RIM = 0.085;
+  RIM_TINT = 0.42;
+ }
  if (canid) {
   if (canid_roughness_channel >= 0) {
    // Keep the original roughness variation while clamping fur to a matte range.

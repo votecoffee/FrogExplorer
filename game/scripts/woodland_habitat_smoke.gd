@@ -1980,6 +1980,123 @@ func _ridge_conifer_details(map: WoodlandWorld) -> void:
   "A few mature balsam firs carry upright cones in the upper crown while the regrowth carries only shoots")
 
 
+func _ridge_bunchberry(map: WoodlandWorld) -> void:
+ var cover := map.get_node(^"WoodlandExpansion/HabitatPlantBeds")
+ var planted := true
+ var recognizable := true
+ for habitat: StringName in [Landforms.RIDGE_MIXED,Landforms.RIDGE_CONIFERS]:
+  var group := cover.get_node(NodePath(habitat))
+  for variant in 3:
+   var label := String(Plants.BUNCHBERRY) if variant==0 else "Bunchberry_%d"%(variant+1)
+   var batch := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if batch==null or batch.multimesh.instance_count==0:
+    planted = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var bounds := mesh.get_aabb()
+   var arrays := mesh.surface_get_arrays(0)
+   var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+   var leaf_vertices := 0
+   var fruit_vertices := 0
+   var bract_vertices := 0
+   var rhizome_vertices := 0
+   for index in points.size():
+    var tint := colors[index]
+    var point := points[index]
+    leaf_vertices += int(uv[index].y>.0)
+    fruit_vertices += int(absf(uv[index].y+1.42)<.009 and tint.r>.55 and tint.g<.40)
+    bract_vertices += int(tint.r>.81 and tint.g>.82 and tint.b>.68 and point.y>.12)
+    rhizome_vertices += int(point.y<-.036 and tint.r>.37 and tint.g<.37)
+   var foliage := mesh.surface_get_material(0) as ShaderMaterial
+   var spread := maxf(bounds.size.x,bounds.size.z)
+   recognizable = recognizable and spread>.17 and bounds.end.y<.245
+   recognizable = recognizable and leaf_vertices>500 and rhizome_vertices>40
+   recognizable = recognizable and foliage.get_shader_parameter("arcuate_vein_pairs")==3
+   recognizable = recognizable and (bract_vertices>0)==(variant<2) and (fruit_vertices>0)==(variant==2)
+ _check(planted and map.field_guide.has_subject("Bunchberry"),
+  "Flowering and fruiting bunchberry colonies are indexed on both forest bands of Adirondack Ridge")
+ _check(recognizable,"Bunchberry colonies have rhizomes, curved leaf veins, flower bracts and separate red-fruited growth")
+
+
+func _pennsylvania_sedge(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var ridge := expansion.get_node(^"HabitatPlantBeds/adirondack_ridge")
+ var trail := expansion.get_node(^"TrailMargins")
+ var trail_stages := 0
+ var grounded := true
+ var stage_marks := true
+ for stage in 3:
+  var name := String(Plants.DRY_SEDGE) if stage==0 else "%s_%d"%[Plants.DRY_SEDGE,stage+1]
+  var tuft := ridge.get_node_or_null(NodePath(name)) as MultiMeshInstance3D
+  var margin := trail.get_node_or_null(NodePath(name)) as MultiMeshInstance3D
+  trail_stages += int(margin!=null and margin.multimesh.instance_count>0)
+  if tuft==null:
+   grounded = false
+   stage_marks = false
+   continue
+  var mesh := tuft.multimesh.mesh
+  var skin := mesh.surface_get_material(0) as ShaderMaterial
+  var bounds := mesh.get_aabb()
+  grounded = grounded and tuft.multimesh.instance_count>0 and bounds.position.y<-.032 and bounds.end.y<.32
+  grounded = grounded and skin.get_shader_parameter("parallel_veins")
+  var arrays := mesh.surface_get_arrays(0)
+  var leaf_uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+  var leaf := 0
+  var anthers := 0
+  var beaks := 0
+  for index in colors.size():
+   leaf += int(leaf_uv[index].y>0.0)
+   var tint := colors[index]
+   anthers += int(tint.is_equal_approx(Color("#ead58e")))
+   beaks += int(tint.is_equal_approx(Color("#b4a077")))
+  stage_marks = stage_marks and leaf>150 and (anthers>8)==(stage==1) and (beaks>12)==(stage==2)
+ _check(grounded and trail_stages==3 and map.field_guide.has_subject("Pennsylvania sedge"),
+  "Low Pennsylvania sedge clumps with parallel-veined blades grow beside both routes and appear in the guide")
+ _check(stage_marks,"Pennsylvania sedge has separate leafy, flowering and beaked-fruit stages")
+
+
+func _christmas_fern(map: WoodlandWorld) -> void:
+ var cover := map.get_node(^"WoodlandExpansion/HabitatPlantBeds")
+ var ridge := cover.get_node(^"adirondack_ridge")
+ var hardwood := cover.get_node(^"hardwood_forest")
+ var found := map.field_guide.has_subject("Christmas fern")
+ var shapes_fit := true
+ for variant in 3:
+  var label := String(Plants.FERN) if variant==0 else "%s_%d"%[Plants.FERN,variant+1]
+  var upland := ridge.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  var lowland := hardwood.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  found = found and upland!=null and lowland!=null and lowland.multimesh.instance_count>0
+  if upland==null:
+   shapes_fit = false
+   continue
+  var mesh := upland.multimesh.mesh
+  var material := mesh.surface_get_material(0) as ShaderMaterial
+  var arrays := mesh.surface_get_arrays(0)
+  var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var texcoords: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+  var scales := 0
+  var pale := 0
+  var fertile := 0
+  var low_fertile := 0
+  for index in points.size():
+   var tint := colors[index]
+   if texcoords[index].y<0:
+    scales += int(tint.r>.55 and tint.g>.36 and tint.g<.61 and tint.b<.46)
+    pale += int(tint.r>.68 and tint.g>.64 and tint.b>.53)
+   if texcoords[index].y>=2.0:
+    fertile += 1
+    low_fertile += int(points[index].y<.30)
+  shapes_fit = shapes_fit and material.get_shader_parameter("christmas_fern")
+  shapes_fit = shapes_fit and scales>80 and (pale>50)==(variant==0)
+  shapes_fit = shapes_fit and (fertile>200)==(variant==2) and low_fertile==0
+ _check(found,"Both woodland bands contain the separate Christmas fern forms with a Field Guide entry")
+ _check(shapes_fit,"Christmas fern has scaly stipes, early fiddleheads and sori restricted to tall fern tips")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -2002,6 +2119,9 @@ func _run() -> void:
  _marsh_blackbirds(game.woodland)
  _wetland_plant_details(game.woodland)
  _ridge_conifer_details(game.woodland)
+ _ridge_bunchberry(game.woodland)
+ _pennsylvania_sedge(game.woodland)
+ _christmas_fern(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)
