@@ -63,7 +63,9 @@ Use **Start → Plan a first visit → Compare two helper sheets** after two peo
 3. **Same** and **Different** refer to the two recorded labels. **Open** means at least one label is missing. **Set aside** flags a recorded reason to exclude an attempt from independent comparisons. Even two identical skips provide no evidence of performance. Check access, language, help, familiarity and exposure on paper before using any row.
 4. Print the review. Correct transcription errors using **Edit observer**. Preserve real differences, both original sheets and the proposed revision. Compare first responses and cues on paper. Record a later visit as a new comparison. The tool never fills in an unasked task, supplies a score or transfers anything to **My plan**.
 
-The 14 activities have 66 combinations of form and task, including all 12 LM actions across the two letter cases on each form. A single comparison is for one reader and one presentation. Keep counts separate by feature, direction and turn in a larger review.
+The 14 starting activities have 66 combinations of form and task, including all 12 LM choices across the two letter cases on each form. **Focused checks → Secondary reading pilot → Compare subject sheets** adds the other 24 subject cards to the same menu. With both forms there are 114 combinations across 38 activities. A single comparison is for one reader and one presentation. Keep counts separate by feature, direction and turn in a larger review.
+
+For a subject visit, use the [private reading key](focused-checks.md#secondary-reading-pilot) after the first attempt. In a single word, distinguish the target letters from the rest of the word. In a pair, record the reading and strongest beat of each word separately. A correct first word leaves an unasked second word open. A correct reading can stand even when the learner needs help with meaning.
 
 ## Where to enter and how to adjust
 

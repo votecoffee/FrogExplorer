@@ -1001,7 +1001,7 @@ function visitAdvice(v,result){
 Object.assign(window,{visitMenu});
 
 // Two paper records of one presentation. Never inspect or modify a learner log.
-const sheetPairs=[], sheetKeys=visitStarts.flatMap(start=>start[3]);
+const sheetPairs=[], sheetKeys=[...new Set([...visitStarts.flatMap(start=>start[3]),...Object.keys(b.focus.secondary)])];
 function sheetTasks(key){
  if(playCards[key])return ["Play"];
  if(secondary[key])return ["Subject reading"];
@@ -1250,9 +1250,23 @@ const fieldRoutes=new Map(Object.entries(focused).filter(([,v])=>v.transfer_card
 const linkedVisit=(key,letter="A")=>focused[key]?.transfer_card?
  btn("Try a subject passage","pilot('"+focused[key].transfer_card+"','"+letter+"')"):"";
 function pilotFields(key){
- if(!fieldRoutes.has(key))return domains;
- return [...domains,"Build a related word",...(key.startsWith("F122.")||key.startsWith("F123.")?
-   ["First word stress","Second word stress"]:["Other word part"])];
+ // Keep the six shared fields and every original transfer index in place.
+ const fields=fieldRoutes.has(key)?[...domains,"Build a related word"]:[...domains];
+ return fields.concat(secondary[key].forms.A.reading_beats?
+   ["First word stress","Second word stress","First word reading","Second word reading"]:
+   ["Other word part","Target letters in reading"]);
+}
+function subjectReadingKey(v){
+ let key;
+ if(v.reading_parts){
+  const [start,target,end]=v.reading_parts;
+  key='<p>Look at <b>'+safe(start)+'<mark>'+safe(target)+'</mark>'+safe(end)+'</b> after the whole attempt. Record how the reader handled the marked letters, then the rest of the word. The highlight shows spelling only. The sounds may cross its edges.</p>'+
+   '<p>If the rest changed, note where on paper. Leave the part open if you cannot tell. Ask about meaning separately.</p>';
+ }else{
+  key='<ol>'+v.read.map((word,i)=>'<li>'+safe(word)+' · main beat '+v.reading_beats[i]+'</li>').join("")+'</ol>'+
+   '<p>Count beats from one in each word. Record reading and stress separately in the order shown. Accept local pronunciation. Leave uncertain stress open.</p>';
+ }
+ return '<details class="review"><summary>Private reading key · open after the attempt</summary>'+key+'<p>'+safe(v.note)+'</p></details>';
 }
 const judgments=["Open","Independent","Needed support","Uncertain","Rehearsal","Skipped"];
 const pilotBtn=(key,f="A")=>btn(safe(secondary[key].title),"pilot('"+key+"','"+f+"')");
@@ -1265,7 +1279,7 @@ function pilotMenu(){
    for(const [field,name] of [[false,"Initial observations"],[true,"Transfer to a new subject passage"]])
      s+='<p>'+name+'</p><div class="grid">'+keys.filter(k=>fieldRoutes.has(k)===field).map(k=>pilotBtn(k)).join("")+'</div>';
  }
- draw(s+'</section>');
+ draw(s+btn("Compare subject sheets","sheetMenu('A','F120.port')")+'</section>');
 }
 function pilot(key,f){
  const r=secondary[key],v=r.forms[f],other=f==="A"?"B":"A",ref=key+"/"+f;
@@ -1279,15 +1293,15 @@ function pilot(key,f){
    btn("Open the focused check","setup('"+route.split(".")[0]+"','"+route+"')");
  if(seen.length)s+='<aside>Previously opened here · '+seen.map(safe).join(", ")+'. Check what the reader actually saw and mark rehearsal where appropriate.</aside>';
  s+='<h3>1 · Dictate privately</h3><p>Say <b>'+safe(v.word)+'</b>, then “'+safe(v.cue)+'”, then the word again. Collect the spelling before revealing print. Mark the base and ending separately on paper.</p>'+
-   '<h3>2 · Read in isolation</h3><p>'+v.read.map(safe).join(" · ")+'</p><p>'+safe(v.note)+'</p>'+
-   btn("Show only the words","pilotView('"+key+"','"+f+"','words')",true)+
+   '<h3>2 · Read in isolation</h3><p>'+v.read.map(safe).join(" · ")+'</p>'+
+   btn("Show only the words","pilotView('"+key+"','"+f+"','words')",true)+subjectReadingKey(v)+
    '<h3>3 · Read a new passage</h3><p>'+safe(v.passage)+'</p>'+
    btn("Show only the passage","pilotView('"+key+"','"+f+"','text')",true)+
    '<h3>4 · Ask after reading</h3><p>'+safe(v.question)+'</p><p>Private key · '+safe(v.answer)+'</p>'+
    '<p>Accept an equivalent answer. Ask for a related form and the meaning of one part. Mark stress only when interpretable. If needed, supply a word and check understanding separately.</p>'+
    (route?'<h3>5 · Build a related word</h3><p>'+safe(v.build)+'</p><div id="build-key" aria-live="polite">'+
      btn("Show a possible response","revealBuild('"+key+"','"+f+"')")+'</div>':"")+
-   '<h3>Record each observation</h3><p>Leave unasked areas open. Changes stay in this tab. Print the plan before closing.</p><div class="grid">'+
+   '<h3>Record each observation</h3><p>Leave unasked areas open. Use the overall fields only for what you observed across the task. Keep a change in one part separate from help with meaning. Changes stay in this tab. Print the plan before closing.</p><div class="grid">'+
    pilotFields(key).map((d,i)=>'<label>'+d+'<br><select onchange="pilotNote(\''+key+'\',\''+f+'\','+i+',this.value)">'+judgments.map(j=>'<option '+(j===old[i]?"selected":"")+'>'+j+'</option>').join("")+'</select><span class="printOnly"> · '+safe(old[i]||"Open")+'</span></label>').join("")+'</div>'+
    '<div class="record">Date, actual response, uncertain part and support</div>'+
    '<h3>After the visit</h3><p>'+safe(r.teach)+'</p><p>'+safe(r.transfer)+'</p><div class="row">'+
@@ -1300,11 +1314,29 @@ function revealBuild(key,f){
  document.getElementById("build-key").innerHTML="<p>Possible response · "+safe(v.example)+"</p>";
  expose(v.example);
 }
+// Optional details refer to the original display order, even when a noun comes first.
+function subjectWords(v,fields,entry){
+ const recorded=value=>value&&value!=="Open"&&value!=="Skipped";
+ const details=v.read.map((word,i)=>{
+  const names=v.reading_beats?(i?["Second word reading","Second word stress"]:["First word reading","First word stress"]):
+   ["Target letters in reading","Other word part"];
+  return names.map(name=>entry[fields.indexOf(name)]);
+ });
+ const specific=details.some(values=>values.some(value=>value&&value!=="Open"));
+ return v.read.filter((_,i)=>specific?details[i].some(recorded):recorded(entry[1]));
+}
 function pilotNote(key,f,i,value){
  if(!secondary[key]?.forms[f]||!Number.isInteger(i)||!pilotFields(key)[i]||!judgments.includes(value))return;
  const ref=key+"/"+f,entry=notes.get(ref)||pilotFields(key).map(()=>"Open");
  if(i===0&&!["Open","Skipped"].includes(value))expose(secondary[key].forms[f].word);
  entry[i]=value;
+ if(value!=="Open"&&value!=="Skipped"){
+  const single=[];
+  single[i]=value;
+  const v=secondary[key].forms[f];
+  subjectWords(v,pilotFields(key),single).forEach(expose);
+  if(i===4)expose(v.passage);
+ }
  if(entry.every(x=>x==="Open"))notes.delete(ref);else notes.set(ref,entry);
  const printLabels=document.querySelectorAll(".printOnly");
  if(printLabels[i])printLabels[i].textContent=" · "+value;
@@ -1326,7 +1358,7 @@ function pilotRecord(){
  for(const [ref,entry] of notes){
    const [key,f]=ref.split("/"),r=secondary[key],v=r.forms[f];
    const recorded=i=>!["Open","Skipped"].includes(entry[i]);
-   const items=[...(recorded(0)?[v.word]:[]),...(recorded(1)?v.read:[]),...(recorded(4)?[v.term]:[])];
+   const items=[...(recorded(0)?[v.word]:[]),...subjectWords(v,pilotFields(key),entry),...(recorded(4)?[v.term]:[])];
    s+='<article><small>Card · '+safe(key)+'</small><h3>'+safe(r.title)+' · '+f+'</h3>'+
       (items.length?'<p>'+items.map(safe).join(' · ')+'</p>':"")+'<ul>'+
       pilotFields(key).map((d,i)=>'<li>'+d+' · '+safe(entry[i])+'</li>').join("")+'</ul><div class="row">'+pilotBtn(key,f)+btn("Choose this family","pin('"+key+"')")+'</div></article>';

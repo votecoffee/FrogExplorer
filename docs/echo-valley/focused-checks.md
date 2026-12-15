@@ -420,10 +420,16 @@ Open **Focused checks → Secondary reading pilot** or use the link in the word 
 
 1. Dictate the private word and its phrase before showing print. Write down what the learner actually produced. Show the isolated term or pair, then the unmarked passage. Give no divisions or pronunciation key on the first attempt.
 2. Ask the meaning question after reading. If needed, supply the word and ask again. Record that help. Accept a correct paraphrase, sketch or other accessible response. Check whether technical vocabulary was already familiar.
-3. Mark **Spelling**, **Whole-word reading**, **Meaningful parts**, **Stress**, **Passage reading** and **Meaning** separately. The 14 transfer cards add **Build a related word** and either **Other word part** or individual first and second stress observations. Leave irrelevant or unasked areas open. **My plan** holds one editable record per card and form in this tab. Reopening that same form edits its existing record. Print the plan with the date and actual responses before closing.
+3. Mark **Spelling**, **Whole-word reading**, **Meaningful parts**, **Stress**, **Passage reading** and **Meaning** separately. Use the private reading key below for more detail. The 14 transfer cards also offer **Build a related word**. Leave irrelevant or unasked areas open. **My plan** holds one editable record per card and form in this tab. Reopening that same form edits its existing record. Print the plan with the date and actual responses before closing.
 4. Use **Choose this family** only when the learner and helper want that activity. For independent reading with uncertain meaning, model the concept and compare related words. For a secure meaning with a lost syllable, isolate that part and rejoin it. For a spelling-only difficulty, reconstruct the word from its base and ending. Return to an unmarked term in the learner’s own subject.
 
 These observations never create a score or automatic placement. The same term can occur elsewhere in the course. In particular, check prior use of *portable*, *spectator*, *television* and *hydrology*. Opening a learner view can trigger a reminder on returning to the key. Judge the original attempt by what the reader had seen before that attempt. The fieldbook cannot verify earlier paper use or dictation outside this tab.
+
+**Private reading key.** Open it on the helper screen after the isolated attempt. Close it before returning to the learner. A new learner view always uses unmarked text.
+
+- On 40 F120 and F121 forms, record **Target letters in reading** and **Other word part** independently. In *transporter*, listen for *port* inside the whole word. If a change comes before or after those letters, note its location on paper. The highlighted spelling can cross a spoken syllable boundary. The unmarked letters need not form a meaningful unit. Keep an uncertain boundary open.
+- On 12 F122 and F123 forms, record **First word reading**, **Second word reading** and the stress on each word. Count the main beat from one. F122.fieldShift B presents *practicality* before *practical*. Record the third and first beats in that order if heard. Leave local differences and unfamiliar terms for review. Never fill the overall stress mark from the two individual fields.
+- Use **Compare subject sheets** to review two independently completed paper records of the same form. Do not present a word again to get a second rating. Each task can be left open independently.
 
 ## Game contract
 
