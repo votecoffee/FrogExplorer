@@ -48,6 +48,34 @@ For the eight directional pairs, use the same result for the record and the next
 
 Run the cases with two profiles, a restart, a legacy save and both forms. Compare the actual observation records with the offline helper. Log differences by card key and turn before changing the rule. The fieldbook stays tab-local and has no save importer. Game parity and two-observer agreement require separate trials.
 
+### Subject reading and observer review
+
+Use [the two-sheet comparison](course.md#compare-two-helper-sheets) to rehearse the observation rules. This review is separate from student progress. Never import the pair of labels as two attempts. In particular a shared skip, cue, prior exposure or access barrier cannot count toward a placement rule.
+
+The [headless subject test](../../tests/echo_subject_visits.gd) exercises F121.hydro and F123.fieldSteady, Forms A and B. Start with an imported game project. Set `$RunFolder` to an existing disposable directory. Launch from the repository root with the Godot executable on PATH. The second invocation reads the paused and completed test journals in a fresh process.
+
+```powershell
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("subject-" + [guid]::NewGuid().ToString("N") + ".json")
+$SubjectTest = (Resolve-Path tests/echo_subject_visits.gd).Path
+godot --headless --audio-driver Dummy --path game --script $SubjectTest -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Subject visit test failed" }
+godot --headless --audio-driver Dummy --path game --script $SubjectTest -- --test-session --verify-subject-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Subject restart test failed" }
+```
+
+Require `SUBJECT_VISITS` and `SUBJECT_RESTART` with no failures and check the engine logs for script errors. The test compares all 26 catalog cards with the bundled source. It reopens the journal during a passage and again during a private note, verifies the return cover, checks a second profile, and preserves a preexisting F050 draft and reading goal. The older save case uses a synthetic version 1 course record without subject fields. Reserve the original test path and its `.paused` copy for the restart run.
+
+| Fieldbook label | Game key | Synthetic result |
+| --- | --- | --- |
+| Spelling | `spelling` | Independent |
+| Whole-word reading | `word_reading` | Rehearsal |
+| Meaningful parts | `parts` | Uncertain |
+| Stress | `stress` | Skipped |
+| Passage reading | `passage_reading` | Needed support |
+| Meaning | `meaning` | Open, omitted from saved notes |
+
+**Still to implement.** F123.fieldSteady also needs the related-word prompt and its covered example, a word-building observation and separate stress observations for the two words. Keep the existing overall stress mark intact on older profiles. Other transfer cards use either two word stress fields or a single other-part field. Resolve the extra fields by full card key. Check that an omitted field stays open after reload. Keep discussion, missing answers and teacher help visible in the record.
+
 ## Reproduce the reference behavior
 
 From the repository root run the following commands. In PowerShell the second command stages an offline copy in the current user's temporary folder.
