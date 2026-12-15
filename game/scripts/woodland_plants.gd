@@ -129,7 +129,7 @@ const BLUEBERRY_LEAF := [
  Vector2(.90,.32),Vector2(.77,.28),Vector2(.71,.21),Vector2(.43,.10)
 ]
 const BLUEBERRY_BELL_UV := -1.32
-const BLUEBERRY_FRUIT_UV := -1.33
+const BLUEBERRY_FRUIT_UV := Forms.BERRY_BLOOM_UV
 const STRAWBERRY_LEAF := [
  Vector2(0,0),Vector2(-.47,.17),Vector2(-.64,.24),Vector2(-.55,.29),
  Vector2(-.83,.38),Vector2(-.70,.43),Vector2(-.99,.55),Vector2(-.81,.58),
@@ -297,13 +297,15 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   _plant_templates[slot] = _plant_shape(species,slot)
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
- if species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,TOOTHED_CINQUEFOIL] and leaves is ShaderMaterial:
+ if species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,TOOTHED_CINQUEFOIL,BOG_BILBERRY] and leaves is ShaderMaterial:
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
   elif species==FERN:
    detailed.set_shader_parameter("christmas_fern",true)
    detailed.set_shader_parameter("leaf_gloss",.22)
+  elif species==BOG_BILBERRY:
+   detailed.set_shader_parameter("glaucous_leaf_underside",true)
   elif species in [BLUEBERRY,TOOTHED_CINQUEFOIL]:
    detailed.set_shader_parameter("leaf_gloss",.47 if species==TOOTHED_CINQUEFOIL else .27)
   else:

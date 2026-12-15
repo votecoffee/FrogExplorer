@@ -1255,14 +1255,35 @@ func _ridge_pollinators(map: WoodlandWorld) -> void:
   and map.field_guide.has_subject("Bog bilberry") and map.field_guide.has_subject("Tricolored bumble bee"),
   "Both upper ridge habitats have bilberry patches and a resident tricolored worker with Field Guide entries")
  var contact_mesh := true
+ var forms_fit := true
  for variant in 3:
   var mesh := Plants.mesh_for(Plants.BOG_BILBERRY,Plants.material(),variant)
   var anchors: PackedVector3Array = mesh.get_meta("nectar",PackedVector3Array())
-  var vertices: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  var material := mesh.surface_get_material(0) as ShaderMaterial
+  var arrays := mesh.surface_get_arrays(0)
+  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+  var open_bells := PackedVector3Array()
+  var green_fruit := 0
+  var dusty_fruit := 0
+  var bud_scales := 0
+  for index in tags.size():
+   var tag := tags[index]
+   if is_equal_approx(tag.y,SummitPlants.BILBERRY_FLOWER_UV):
+    open_bells.append(vertices[index])
+   if is_equal_approx(tag.y,Forms.BERRY_BLOOM_UV):
+    green_fruit += int(tag.x<.20)
+    dusty_fruit += int(tag.x>.65)
+   bud_scales += int(colors[index].is_equal_approx(SummitPlants.BILBERRY_BUD_SCALE))
   contact_mesh = contact_mesh and (anchors.is_empty() if variant==2 else anchors.size()>=8)
   for anchor: Vector3 in anchors:
-   contact_mesh = contact_mesh and vertices.has(anchor)
- _check(contact_mesh,"Bilberry nectar anchors sit on flower geometry and the fruiting variant has no flower anchors")
+   contact_mesh = contact_mesh and open_bells.has(anchor)
+  forms_fit = forms_fit and material.get_shader_parameter("glaucous_leaf_underside") and bud_scales>100
+  forms_fit = forms_fit and (open_bells.size()>150)==(variant!=2)
+  forms_fit = forms_fit and (green_fruit>100)==(variant==2) and (dusty_fruit>100)==(variant==2)
+ _check(contact_mesh,"Bilberry nectar anchors sit on the flower mouths and the fruiting variant has no anchors")
+ _check(forms_fit,"Bog bilberry has pale leaf undersides, scaled buds, hanging flowers and waxy fruit forms")
 
 func _habitat_population(map: WoodlandWorld) -> void:
  const Population = WoodlandWorld.HabitatPopulation

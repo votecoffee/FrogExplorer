@@ -1,5 +1,7 @@
 extends RefCounted
 
+const BERRY_BLOOM_UV := -1.33
+
 static func start() -> SurfaceTool:
  var surface := SurfaceTool.new()
  surface.begin(Mesh.PRIMITIVE_TRIANGLES)
