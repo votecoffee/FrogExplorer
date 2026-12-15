@@ -1,5 +1,8 @@
 extends AudioStreamPlayer3D
 
+const SPIDER_SCRAPE := Vector2(.147,.106)
+const CONTACT_PHRASE_SPACING := .086
+
 const PROFILES := {
  "house-cricket":{"volume":-24.0,"reach":8.0,"interval":Vector2(2.8,6.2),"duration":.60},
  "cicada":{"volume":-23.0,"reach":12.0,"interval":Vector2(4.2,9.0),"duration":1.48},
@@ -10,7 +13,7 @@ const PROFILES := {
  "aedes-dengue-mosquito":{"volume":-39.0,"reach":1.9,"unit_size":.24,"wing_hz":435.0,"buzz":Vector3(.31,.062,.019),"warble":.026},
  "swallowtail-butterfly":{"volume":-37.0,"reach":1.45,"unit_size":.26,"event":&"wing","duration":.053},
  "luna-moth":{"volume":-35.0,"reach":1.65,"unit_size":.32,"event":&"wing","duration":.072},
- "wolf-spider":{"volume":-41.0,"reach":.95,"unit_size":.21,"interval":Vector2(8.0,15.0),"duration":.68,"scrape":Vector2(.147,.106)},
+ "wolf-spider":{"volume":-41.0,"reach":.95,"unit_size":.21,"interval":Vector2(8.0,15.0),"duration":.68,"scrape":SPIDER_SCRAPE},
  "garden-orb-weaver-spider":{"volume":-43.0,"reach":.78,"unit_size":.18,"event":&"web","duration":.29,"interval":Vector2(.55,.55)},
  "jewel-beetle":{"volume":-46.0,"reach":.70,"unit_size":.16,"event":&"step","duration":.041,"contact":Vector3(.41,738,92)},
  "red-ladybug":{"volume":-49.0,"reach":.54,"unit_size":.14,"event":&"step","duration":.030,"contact":Vector3(.27,972,92)},

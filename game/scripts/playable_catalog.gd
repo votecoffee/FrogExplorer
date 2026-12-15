@@ -209,7 +209,7 @@ static func voice(source: String) -> AudioStream:
   # Group short contacts into a drum, footfall or wingbeat phrase.
   var original := cue.data
   var phrase := PackedByteArray()
-  var spacing := .115 if source=="pileated-woodpecker" else .086
+  var spacing := .115 if source=="pileated-woodpecker" else Insects.CONTACT_PHRASE_SPACING
   var count := maxi(original.size() >> 1,roundi(spacing*cue.mix_rate))
   for i in (5 if source.ends_with("woodpecker") else 3):
    phrase.append_array(original)

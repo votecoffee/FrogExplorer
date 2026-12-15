@@ -1,6 +1,7 @@
 extends RefCounted
 
 const CanidGait := preload("res://scripts/woodland_canid_gait.gd")
+const ArthropodGait := preload("res://scripts/woodland_arthropod_gait.gd")
 const Surface := preload("res://shaders/woodland_downloaded_model.gdshader")
 const DIRECTORY := "res://assets/local_woodland_models/"
 const SOURCE_FORWARD := Vector3(0, PI, 0)
@@ -78,7 +79,10 @@ static func _source_mesh(path: String) -> Mesh:
    if data.get_node_property_name(index, property)==&"mesh":
     var mesh := data.get_node_property_value(index, property) as Mesh
     if mesh != null:
-     mesh = _clean_downloaded_mesh(mesh,path.get_file().get_basename())
+     var source := path.get_file().get_basename()
+     mesh = _clean_downloaded_mesh(mesh,source)
+     if ArthropodGait.FITS.has(source):
+      mesh = ArthropodGait.fitted_mesh(mesh,source)
      source_meshes[path] = mesh
      return mesh
  return null

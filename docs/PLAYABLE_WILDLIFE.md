@@ -19,6 +19,12 @@ mouthparts and live on energy stored as caterpillars. [UF/IFAS luna moth account
 The bee, housefly and mosquito have lower on-screen wingbeat rates than
 their buzzing sounds. These rates make their wing motion visible during play.
 
+The black garden ant and both beetles alternate two groups of three legs as
+they walk. The wolf spider staggers two groups of four legs. The spider's
+**A / V** cue pairs foreleg taps with a synthesized substrate vibration.
+See [ant stepping patterns](https://pubmed.ncbi.nlm.nih.gov/9317406/)
+and [wolf spider courtship signal measurements](https://pubmed.ncbi.nlm.nih.gov/16513934/).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot
