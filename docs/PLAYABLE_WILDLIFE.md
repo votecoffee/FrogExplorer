@@ -46,6 +46,14 @@ See [Alaska Fish and Game on marten tracks](https://www.awc.adfg.alaska.gov/inde
 and swimming research on the [mink](https://pubmed.ncbi.nlm.nih.gov/6854200/)
 and [river otter](https://www.researchgate.net/publication/237811649_Association_of_Propulsive_Swimming_Mode_with_Behavior_in_River_Otters_Lutra_canadensis).
 
+Use **B / G** to stalk as the bobcat or Canada lynx. Both lower the chest and
+move more slowly, placing each hind paw near the forepaw's previous print.
+They load the hind legs before **X / Space** and reach with the front paws
+before landing. The lynx uses its broader pads and spends longer loading
+the spring. See [Alaska Fish and Game on lynx tracks](https://www.adfg.alaska.gov/static/education/educators/curricula/pdfs/tracks.pdf#page=17),
+[U.S. Fish and Wildlife Service on lynx feet and hind legs](https://www.fws.gov/species/canada-lynx-lynx-canadensis),
+and [the Smithsonian's bobcat coat description](https://nationalzoo.si.edu/animals/bobcat).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot

@@ -26,8 +26,8 @@ const LAND := {
  "river-otter":[1.29,"Chirp","Bite","Roll"],
  "raccoon":[1.07,"Chitter","Probe","Lift a paw"],
  "striped-skunk":[1.0,"Hiss","Root","Stamp forefeet"],
- "bobcat":[1.63,"Growl","Sniff","Crouch"],
- "canada-lynx":[1.65,"Yowl","Sniff","Crouch"],
+ "bobcat":[1.63,"Growl","Sniff","Stalk"],
+ "canada-lynx":[1.65,"Yowl","Sniff","Stalk"],
  "black-bear":[1.42,"Huff","Root","Sniff the wind"],
  "red-fox":[1.72,"Bark","Sniff","Prick ears"],
  "wild-coyote":[1.81,"Yip","Sniff","Listen"],
@@ -152,6 +152,8 @@ static func entries() -> Array:
      entry.aquatic.waterline = span*Models.CanidGait.FITS[id].waterline
     if Models.MustelidMotion.FITS.has(id):
      entry.aquatic.waterline = span*Models.MustelidMotion.FITS[id].waterline
+    if Models.FelineMotion.FITS.has(id):
+     entry.aquatic.waterline = span*Models.FelineMotion.FITS[id].waterline
     if dabble:
      entry.aquatic.tip = Dabble.PROFILES[id].pitch
      entry.aquatic.reach = Dabble.PROFILES[id].bend

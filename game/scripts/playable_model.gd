@@ -23,6 +23,7 @@ var coat: ShaderMaterial
 var source: String
 var canid: Models.CanidGait
 var mustelid: Models.MustelidMotion
+var feline: Models.FelineMotion
 var raptor: RaptorFlight
 var insect: InsectFlight
 var arthropod: Models.ArthropodGait
@@ -69,6 +70,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if Models.MustelidMotion.FITS.has(source):
   mustelid = Models.MustelidMotion.new()
   mustelid.bind(visual,source)
+ if Models.FelineMotion.FITS.has(source):
+  feline = Models.FelineMotion.new()
+  feline.bind(visual,source)
  if FishSwim.FITS.has(source):
   fish = FishSwim.new()
   fish.bind(visual,source)
@@ -233,7 +237,7 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     coat.set_shader_parameter("coyote_pose",Vector4(smoothstep(.25,.92,drive),air,.34*feed if source=="wild-coyote" else 0.,0.))
    var stamp := source in ["raccoon","striped-skunk","caribou"]
    coat.set_shader_parameter("forepaw_stamp",maxf(accent if source=="striped-skunk" else 0.,display*absf(sin(left*9.)) if stamp else 0.))
-   var crouch := source in ["canada-lynx","bobcat","pine-marten"]
+   var crouch := source=="pine-marten"
    coat.set_shader_parameter("player_head",Vector2(.36*feed-.20*display,.29*wave))
    bounce = -.05*display if crouch else .012*absf(scull)
    if source=="field-mouse":pitch += .45*display
@@ -397,6 +401,15 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    yaw = 0.
   elif swimming:
    pitch += clampf(.23*velocity.y,-.24,.24)
+ if feline:
+  var grounded := not jumping and is_zero_approx(jump) and mode in ["LAND","WADE"]
+  var distance := pace*span*1.45*delta if climbing else speed*delta
+  feline.sample_pose(delta,distance,grounded or climbing,Vector2(jump,float(jumping)),
+   display if grounded else 0.,feed,signal_power,Vector2(swim.x,pace if swimming else -1.))
+  bounce = 0.
+  pitch = 0.
+  yaw = 0.
  root.position.y = (waterline if swimming else ground_y)+span*root.scale.y*(bounce+hop)
  root.rotation = Vector3(pitch,PI+yaw,bank)
  if mustelid and mode=="LAND":mustelid.footfall()
+ if feline and mode=="LAND":feline.footfall()

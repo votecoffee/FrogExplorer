@@ -473,7 +473,7 @@ func surface_swimmer() -> bool:
  return swim_tuning.has("tip")
 
 func alternating_paddles() -> bool:
- return grazer!=null or rodent!=null or surface_swimmer() or (imported and imported.mustelid!=null) or \
+ return grazer!=null or rodent!=null or surface_swimmer() or (imported and (imported.mustelid!=null or imported.feline!=null)) or \
   profile.id in [&"Muskrat",&"PaintedTurtle",&"Opossum"] or animal is Retriever
 
 func paddle_tips() -> PackedVector3Array:
@@ -486,6 +486,8 @@ func paddle_tips() -> PackedVector3Array:
   return imported.waterfowl.tips()
  if imported and imported.mustelid:
   return PackedVector3Array([imported.mustelid.paw_at(0),imported.mustelid.paw_at(1)])
+ if imported and imported.feline:
+  return PackedVector3Array([imported.feline.paw_at(0),imported.feline.paw_at(1)])
  var tips := PackedVector3Array()
  if imported:
   for side: float in [-1.,1.]:

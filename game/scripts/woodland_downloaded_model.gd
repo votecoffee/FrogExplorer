@@ -4,6 +4,7 @@ const CanidGait := preload("res://scripts/woodland_canid_gait.gd")
 const ArthropodGait := preload("res://scripts/woodland_arthropod_gait.gd")
 const WaterfowlStroke := preload("res://scripts/woodland_waterfowl_stride.gd")
 const MustelidMotion := preload("res://scripts/woodland_mustelid_motion.gd")
+const FelineMotion := preload("res://scripts/woodland_feline_motion.gd")
 const Surface := preload("res://shaders/woodland_downloaded_model.gdshader")
 const DIRECTORY := "res://assets/local_woodland_models/"
 const SOURCE_FORWARD := Vector3(0, PI, 0)

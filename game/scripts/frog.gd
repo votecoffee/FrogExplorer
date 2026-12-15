@@ -601,6 +601,14 @@ func _push_from_ground():
   coyote=0
   _start_flight()
   return
+ if animal_avatar and animal_avatar.imported and animal_avatar.imported.feline:
+  var spring: Vector2 = animal_avatar.imported.feline.fit.launch
+  var run_up := Vector3(velocity.x,0.0,velocity.z)
+  hop_impulse=(run_up*.55+forward()*(spring.x*launch)).limit_length(spring.x*1.53*launch)
+  velocity=hop_impulse+Vector3.UP*(spring.y*launch)
+  coyote=0
+  _start_flight()
+  return
  velocity.y=3.1*launch;hop_impulse=forward()*(1.1*launch);coyote=0
  var takeoff=Vector2(velocity.x,velocity.z).limit_length(FrogBodyMetrics.WALK_SPEED*launch)
  velocity.x=takeoff.x;velocity.z=takeoff.y
@@ -708,7 +716,9 @@ func _jump_recovery_time()->float:
 func _update_jump_pose(delta:float):
  if jump_phase==JumpPhase.FLIGHT:
   if is_on_floor() and velocity.y<=0:
-   if animal_avatar and (animal_avatar.animal is Wildlife.Retriever or animal_avatar.grazer):_sample_jump(JUMP_BRACE_POSE)
+   if animal_avatar and (animal_avatar.animal is Wildlife.Retriever or animal_avatar.grazer
+    or (animal_avatar.imported and animal_avatar.imported.feline)):
+    _sample_jump(JUMP_BRACE_POSE)
    jump_phase=JumpPhase.LANDING;jump_elapsed=0.0;landing_pose=jump_pose
    hop_impulse=Vector3.ZERO;action_timer=0.0
    return
@@ -1226,9 +1236,11 @@ func _physics_process(delta):
  var water_depth=woodland.water_depth_at(global_position)
  if mode!="FLY":_update_water_contact(size,water_depth)
  if mode!="WADE":wade_footfalls.clear()
+ var feline: Wildlife.Catalog.Models.FelineMotion = animal_avatar.imported.feline if animal_avatar and animal_avatar.imported else null
  if jump_phase==JumpPhase.CROUCH:
   jump_elapsed+=delta
   var windup=clampf(.115*sqrt(jump_factor),.075,.19) if retriever or grazer else clampf(.052*sqrt(jump_factor),.035,.075)
+  if feline:windup=clampf(float(feline.fit.charge)*sqrt(jump_factor),.065,.18)
   if jump_elapsed<windup:_sample_jump(JUMP_PUSH_POSE*jump_elapsed/windup)
   elif is_on_floor() or coyote>0:_push_from_ground()
   else:_clear_jump()
@@ -1251,9 +1263,12 @@ func _physics_process(delta):
  elif animal_avatar and mode!="FLY":speed*=animal_avatar.resting_speed()
  if mode=="FLY":speed=float(bird_flight.profile.cruise)*size
  if mode=="WADE":speed*=WADE_SPEED_FACTOR
+ if feline and mode=="LAND":speed*=lerpf(1.,.46,feline.crouch)
  if action_name=="Wildlife_Brace" and action_timer>0.:speed*=.16
  var jumping=action_timer>0 and jump_phase==JumpPhase.FLIGHT
- if jumping:speed=(.20 if retriever or grazer else FrogBodyMetrics.WALK_SPEED)*sqrt(jump_factor)
+ if jumping:
+  var air_steer := .20 if retriever or grazer else .28 if feline else FrogBodyMetrics.WALK_SPEED
+  speed=air_steer*sqrt(jump_factor)
  var planar_input=(direction+frame_right*aux.x).limit_length()
  var desired=planar_input*speed
  var climb_intent=planar_input
