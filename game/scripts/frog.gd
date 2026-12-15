@@ -363,7 +363,8 @@ func _process(delta: float) -> void:
   if animal_avatar.ground_mount and is_on_floor() and is_physics_processing():probe = _animal_floor
   _animate_avatar(delta,velocity,airborne,probe)
 
-func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe := Callable()) -> void:
+func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe := Callable(),
+                     swim_forward_intent := NAN) -> void:
  var swim_pose := Vector3(swim_phase,swim_kick_power,swim_dabble)
  var jump_sample := (float(jump_pose) if jump_phase!=JumpPhase.NONE else 0.0) if is_physics_processing() else replica_wildlife_jump.x
  var depth := NAN
@@ -392,7 +393,7 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
    var patch := woodland.forage.sites[site]
    animal_avatar.grazer.meal = patch.to_global(Vector3.UP*tip)
  animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
-  bird_flight.pose,swim_pose,floor_probe,jump_sample,climb_phase,depth)
+  bird_flight.pose,swim_pose,floor_probe,jump_sample,climb_phase,depth,swim_forward_intent)
 
 func _opossum_bark(point: Vector3) -> Dictionary:
  var tree: Dictionary = woodland.trees[tree_index]
@@ -1380,7 +1381,8 @@ func _physics_process(delta):
    var yaw_delta=angle_difference(heading_before,heading) if steering or remote else 0.0
    _ground_animation(displacement,yaw_delta,delta)
  if (retriever or grazer or opossum or painted_turtle) and mode=="SWIM":
-  _animate_avatar(delta,displacement/delta,false,_animal_floor)
+  var swim_forward_intent: float = desired.dot(forward())/size if painted_turtle else NAN
+  _animate_avatar(delta,displacement/delta,false,_animal_floor,swim_forward_intent)
 
 func _flight_clearance(size: float) -> float:
  var point := global_position

@@ -718,7 +718,7 @@ func _turtle_ripple(point: Vector3) -> void:
 
 static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, dive: float = 0.0,
                                 turn: float = 0.0, bite: float = 0.0, coast: float = 0.0,
-                                forward_swim: float = 0.0) -> void:
+                                forward_swim: float = 0.0, backstroke := Vector2.ZERO) -> void:
  var legs: Array = turtle.get_meta("legs")
  var paddles: Array = turtle.get_meta("paddles")
  for index in legs.size():
@@ -757,6 +757,8 @@ static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, d
   legs[index].rotation = Vector3((.10*recovery-.11*thrust)*power*(1.-brake),side*yaw,side*roll)
   hinge.rotation = Vector3(0,side*bend,side*.15*recovery*power*(1.-brake))
   paddle.rotation = Vector3(-catch,0,side*roll*.48)
+  if backstroke.y>0.:
+   _pose_turtle_backstroke(legs[index],hinge,paddle,hind,side,backstroke,turn)
  var neck: Node3D = turtle.get_meta("head")
  var skull: Node3D = turtle.get_meta("skull")
  var tail: Node3D = turtle.get_meta("tail")
@@ -769,6 +771,34 @@ static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, d
  var jaw: Node3D = turtle.get_meta("jaw")
  jaw.rotation.x = -.34*bite
  tail.rotation = Vector3(0,.14*sin(cadence-.89)*effort,0)
+
+# Start with a paired forward sweep of the wide hindfeet. Once backing,
+# the outside forefoot pulls aft with the inside hindfoot's forward sweep.
+# The outside hindfoot then pulls aft to finish the turn (Rivera et al. 2006).
+static func _pose_turtle_backstroke(socket: Node3D, hinge: Node3D, palm: Node3D, hind: bool, side: float,
+                                   backstroke: Vector2, turn: float) -> void:
+ var phase := fposmod(backstroke.x,1.)
+ var turning := smoothstep(.38,.74,backstroke.x)*smoothstep(.14,.60,absf(turn))
+ # The outside of a backward arc is on the side the head is turning toward.
+ var outside := side*turn>0.
+ var sweep := smoothstep(.035,.42,phase)-smoothstep(.49,1.,phase)
+ var web := smoothstep(.025,.14,phase)*(1.-smoothstep(.37,.54,phase))
+ var fold := smoothstep(.49,.65,phase)*(1.-smoothstep(.83,.98,phase))
+ var yaw := -.05-lerpf(.22,.54 if outside else .07,turning)*(2.*sweep-1.)
+ var bend := .17+.32*fold
+ var catch := .13+.34*web
+ if hind:
+  yaw = -.64+1.40*sweep
+  if outside:
+   var follow := smoothstep(.44,.73,phase)-smoothstep(.77,1.,phase)
+   yaw = lerpf(yaw,.72-1.36*follow,turning)
+   web = lerpf(web,sin(PI*smoothstep(.43,.75,phase)),turning)
+  bend = -.58*fold-.08*web
+  catch = .12+.90*web
+ var weight := backstroke.y
+ socket.rotation = socket.rotation.lerp(Vector3(.04+.09*fold-.10*web,side*yaw,-side*.15*web),weight)
+ hinge.rotation = hinge.rotation.lerp(Vector3(0,side*bend,side*.10*fold),weight)
+ palm.rotation = palm.rotation.lerp(Vector3(-catch,0,-side*.12*web),weight)
 
 # Bring the wrist back toward the midline, keeping the elbow out in the
 # gap between the carapace and plastron. Work in shell space so rotating

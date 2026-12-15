@@ -155,6 +155,8 @@ var muskrat_swim_blend := 0.0
 var last_animal_heading := NAN
 var turtle_turn_cycle := 0.0
 var turtle_steer := 0.0
+var turtle_reverse_cycle := 0.0
+var turtle_reverse_swim := 0.0
 var turtle_was_shallow := false
 var turtle_bank_time := 0.0
 var turtle_bank_pose: Array[Transform3D] = []
@@ -454,6 +456,8 @@ func release_footholds() -> void:
   ground_mount.transform = Transform3D.IDENTITY
  turtle_turn_cycle = 0.
  turtle_steer = 0.
+ turtle_reverse_cycle = 0.
+ turtle_reverse_swim = 0.
  turtle_was_shallow = false
  turtle_bank_pose.clear()
  if profile.id==&"PaintedTurtle":ground_mount.transform = Transform3D.IDENTITY
@@ -539,7 +543,7 @@ func paddle_tips() -> PackedVector3Array:
 
 func animate(delta: float, movement: Vector3, mode: String, airborne: bool, action: String, remaining: float,
              flight_pose := Vector4.ZERO, swim_pose := Vector3.ZERO, floor_probe := Callable(),
-             jump_sample := 0.0, climb_cycle := 0.0, surface_depth := NAN) -> void:
+             jump_sample := 0.0, climb_cycle := 0.0, surface_depth := NAN, swim_forward_intent := NAN) -> void:
  var moving := clampf(Vector2(movement.x,movement.z).length()/.52,0,1.35)
  var flying := mode=="FLY"
  var swimming := mode=="SWIM" or (mode=="WADE" and swim_tuning.is_empty() and not imported)
@@ -614,7 +618,8 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   if not transferring and (swimming or (mode!="CLIMB" and (airborne or jump_sample>0.0))):ground_stride.release()
  if painted_turtle:
   turtle_was_shallow = not swimming and not airborne and is_finite(surface_depth) and surface_depth>-.047
-  _pose_painted_turtle(delta,movement,mode,airborne,action,remaining,swim_pose,floor_probe,surface_depth,buoyancy)
+  _pose_painted_turtle(delta,movement,mode,airborne,action,remaining,swim_pose,floor_probe,
+   surface_depth,buoyancy,swim_forward_intent)
   if not turtle_bank_pose.is_empty():_blend_turtle_bank_pose(delta,swimming)
   if swimming or turtle_was_shallow and surface_depth>0.:
    ground_stride.clear_turtle_paddles(animal,floor_probe)
@@ -747,7 +752,7 @@ func _blend_turtle_bank_pose(delta: float, swimming: bool) -> void:
 
 func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborne: bool,
                            action: String, remaining: float, stroke: Vector3, floor_probe: Callable,
-                           depth: float, buoyancy: float) -> void:
+                           depth: float, buoyancy: float, swim_forward_intent: float) -> void:
  var frame := animal.global_basis.orthonormalized()
  var turn := _animal_turn(frame,delta)
  var local := frame.transposed()*movement
@@ -766,10 +771,16 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
   var cover := stroke.z*(1.-bank)
   lily_dip = move_toward(lily_dip,cover,delta*(6. if cover>lily_dip else 3.8))
   surface_offset = -.049*lily_dip
-  turtle_steer = move_toward(turtle_steer,turn,delta*5.6)
+  turtle_steer = move_toward(turtle_steer,turn,delta*lerpf(5.6,3.2,turtle_reverse_swim))
+  var forward_axis := Vector2(-frame.z.x,-frame.z.z).normalized()
+  var forward_speed := forward_axis.dot(Vector2(movement.x,movement.z))
+  # Start the braking sweep on the input, while the body still has
+  # forward momentum. Replicas can infer backing from their movement.
+  var requested_speed := swim_forward_intent if is_finite(swim_forward_intent) else forward_speed
+  var reverse_intent := smoothstep(.024,.20,-requested_speed)
   var traveling := maxf(stroke.y,clampf(absf(movement.y)*1.7,0,1))
   var turning := absf(turtle_steer)*(1.0-smoothstep(.04,.24,traveling))
-  var effort := maxf(traveling,.79*absf(turtle_steer))
+  var effort := maxf(maxf(traveling,.74*reverse_intent),.79*absf(turtle_steer))
   paddle_effort = move_toward(paddle_effort,effort,delta*5.0)
   turtle_turn_cycle = fposmod(turtle_turn_cycle+delta*turning*1.45,1.0)
   var beat_angle := (stroke.x+turtle_turn_cycle)*TAU
@@ -778,21 +789,27 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
   var dive := smoothstep(.0,.55,-movement.y)
   if is_finite(depth):dive=maxf(dive,smoothstep(.105,.215,depth))
   var coast := smoothstep(.015,.18,planar.length())*(1.-smoothstep(.0,.34,paddle_effort))
-  var forward_axis := Vector2(-frame.z.x,-frame.z.z).normalized()
-  var forward_speed := forward_axis.dot(Vector2(movement.x,movement.z))
   var forward_swim := smoothstep(.035,.19,forward_speed)
+  var backing := maxf(reverse_intent,smoothstep(.024,.18,-forward_speed)*(1.-coast))
+  turtle_reverse_swim = move_toward(turtle_reverse_swim,backing,delta*8.)
+  if turtle_reverse_swim>0.:
+   turtle_reverse_cycle += delta*lerpf(1.10,1.68,reverse_intent)
+  else:
+   turtle_reverse_cycle = 0.
   animal.position.y = _waterline_height()+.007*cos(beat_angle*2.0)*paddle_effort
   animal.rotation.x = clampf(movement.y*.28,-.24,.22)+.021*cos(beat_angle*2.0)*paddle_effort
-  animal.rotation.z = .026*sin(beat_angle)*paddle_effort-.038*turtle_steer*(1.-forward_swim)
+  animal.rotation.z = (.026*sin(beat_angle)*paddle_effort-.038*turtle_steer*(1.-forward_swim))*(1.-turtle_reverse_swim)
   var alert := _wildlife_action(remaining,1.05) if action=="Wildlife_Call" else 0.0
   var bite := _wildlife_action(remaining,.45)*smoothstep(.21,.33,remaining) if action=="Wildlife_Feed" else 0.0
   Pond.pose_turtle_strokes(animal,beat_angle,paddle_effort,maxf(lily_dip,maxf(dive,.82*alert)),
-   turtle_steer,bite,coast,forward_swim)
+   turtle_steer,bite,coast,forward_swim,Vector2(turtle_reverse_cycle,turtle_reverse_swim))
   var neck: Node3D = rig.head
   neck.rotation.x += .19*bank
   return
  lily_dip = 0.
  turtle_steer = 0.
+ turtle_reverse_cycle = 0.
+ turtle_reverse_swim = 0.
  if not turtle_was_shallow:
   paddle_effort = 0.0
   turtle_turn_cycle = 0.0

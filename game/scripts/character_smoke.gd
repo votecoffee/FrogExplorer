@@ -105,6 +105,7 @@ func run() -> void:
  await check_turtle_land(pilot)
  await check_turtle_shore(pilot)
  await check_turtle_bank_handoff(pilot)
+ await check_turtle_reverse(pilot)
  pilot.position=Vector3(0,-.30,0)
  pilot.velocity=Vector3.ZERO
  await wait(.22)
@@ -1057,6 +1058,49 @@ func check_turtle_bank_handoff(pilot: FrogPilot) -> void:
   "The turtle gets its forefeet onto the bank while the hindfeet finish paddling")
  check(lowest_wrist_clearance>=-.003 and lowest_wrist_clearance<.014,
   "The turtle's lowest wrist skims the pond bed on approach (clearance %.3f m)"%lowest_wrist_clearance)
+ pilot.reset_position()
+
+func check_turtle_reverse(pilot: FrogPilot) -> void:
+ var avatar := pilot.animal_avatar
+ var controls: ExplorerControls = game.controls
+ pilot.reset_position(Vector3(-.8,-.089,-.35))
+ pilot.heading=0.
+ pilot.visual_root.basis=Basis.IDENTITY
+ await wait(.4)
+ var previous := Vector2.ZERO
+ var paired_advance := 0.
+ var start := Vector3.INF
+ var diagonal := Vector3.INF
+ var paired_turn := false
+ var finishes_turn := false
+ for tick in 137:
+  var speed := .36 if tick<47 or tick>=113 else -.30
+  var yaw := -1.84 if tick>=81 and tick<113 else 0.
+  controls.remote_velocity=Vector4(speed,0,0,yaw)
+  controls.velocity_until=Time.get_ticks_msec()/1000.+1.
+  await physics_frame
+  var pads := PackedFloat32Array()
+  for leg in avatar.ground_stride.legs:
+   pads.append(avatar.animal.to_local(leg.palm.global_position).z)
+  var heels := Vector2(pads[1],pads[3])
+  if tick>=47 and tick<81 and pilot.velocity.dot(pilot.forward())>.025 and absf(heels.x-heels.y)<.004:
+   paired_advance+=maxf(0.,minf(previous.x-heels.x,previous.y-heels.y))
+  previous = heels
+  if tick<81 or tick>=113:continue
+  var phase := fposmod(avatar.turtle_reverse_cycle,1.)
+  var wrists := Vector3(pads[2],pads[1],pads[3])
+  if phase>=.22 and phase<.26:start=wrists
+  if phase>=.40 and phase<.45 and start.is_finite():
+   paired_turn=paired_turn or (wrists.x-start.x>.018 and start.y-wrists.y>.025 and absf(wrists.z-start.z)<.016)
+   diagonal=wrists
+  if phase>=.68 and phase<.75 and diagonal.is_finite():
+   finishes_turn=finishes_turn or wrists.z-diagonal.z>.025
+ controls.neutralize()
+ check(paired_advance>.023,"Both turtle hindfeet sweep forward together while the body is still braking (%.3f m)"%paired_advance)
+ check(paired_turn and finishes_turn,
+  "The turtle backs around a turn with a diagonal pull followed by the outside hindfoot")
+ check(pilot.mode=="SWIM" and pilot.velocity.dot(pilot.forward())>.28 and avatar.turtle_reverse_swim<.02,
+  "The turtle resumes its forward stroke after backing around a turn")
  pilot.reset_position()
 
 func check_turtle_land(pilot: FrogPilot) -> void:
