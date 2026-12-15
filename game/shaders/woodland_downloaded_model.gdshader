@@ -111,6 +111,28 @@ uniform vec4 mustelid_tail;
 uniform float mustelid_tail_root;
 uniform float mustelid_wet;
 uniform vec2 mustelid_trim;
+uniform int feline_kind;
+uniform vec4 feline_front;
+uniform vec4 feline_hind;
+uniform vec3 feline_ear;
+uniform vec4 feline_reach;
+uniform vec4 feline_lift;
+uniform vec4 feline_curl;
+uniform vec4 feline_trunk;
+uniform vec2 feline_shoulders;
+uniform vec2 feline_ears;
+uniform float feline_tail_root;
+uniform float feline_tail;
+uniform bool cervid_fit;
+uniform vec4 cervid_fore;
+uniform vec4 cervid_hind;
+uniform vec4 cervid_neck;
+uniform vec2 cervid_muzzle;
+uniform vec4 cervid_reach;
+uniform vec4 cervid_lift;
+uniform vec4 cervid_curl;
+uniform vec4 cervid_head;
+uniform vec2 cervid_trunk;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
@@ -223,7 +245,7 @@ void vertex() {
   TANGENT.xz = rotated(TANGENT.xz, turn);
   BINORMAL.xz = rotated(BINORMAL.xz, turn);
  }
- if (call_lift > 0.0) {
+ if (call_lift > 0.0 && !cervid_fit) {
   // Raise the bill or muzzle in time with the call while the feet stay planted.
   float head = smoothstep(call_neck.x, call_neck.y, VERTEX.y);
   if (lower_call_jaw) {
@@ -589,6 +611,109 @@ void vertex() {
    TANGENT.xy = rotated(TANGENT.xy, twist);
    BINORMAL.xy = rotated(BINORMAL.xy, twist);
   }
+ } else if (cervid_fit) {
+  float fore = step(-0.215,source_position.z);
+  int foot = int(step(0.0,source_position.x))+int(1.0-fore)*2;
+  vec4 joint = mix(cervid_hind,cervid_fore,fore);
+  float y = source_position.y;
+  float h = y-floor_y;
+  float lateral = smoothstep(0.025,0.048,abs(source_position.x));
+  float low = 1.0-smoothstep(0.12,0.31,h);
+  float center_z = mix(joint.w,joint.y,low);
+  float along = 1.0-smoothstep(mix(0.135,0.103,low),mix(0.29,0.169,low),abs(source_position.z-center_z));
+  float leg = lateral*along*(1.0-smoothstep(joint.z+0.095,joint.z+0.37,y));
+  vec2 sole = vec2(floor_y,joint.y);
+  vec2 hinge = joint.zw;
+  vec2 span = sole-hinge;
+  vec2 offset = vec2(cervid_lift[foot],cervid_reach[foot]);
+  vec2 axis = normalize(span);
+  vec2 bent = span+offset;
+  float angle = atan(span.x*bent.y-span.y*bent.x,dot(span,bent));
+  vec2 segment = VERTEX.yz-hinge;
+  segment += axis*dot(segment,axis)*(length(bent)/length(span)-1.0);
+  VERTEX.yz = mix(VERTEX.yz,rotated(segment,angle)+hinge,leg);
+  // Keep the hoof block rigid and level through stance, with flex on recovery.
+  float toe = 1.0-smoothstep(0.067,0.178,h);
+  float roll = cervid_curl[foot];
+  vec2 planted = rotated(source_position.yz-sole,roll)+sole+offset;
+  VERTEX.yz = mix(VERTEX.yz,planted,toe*leg);
+  float twist = mix(angle,roll,toe)*leg;
+  float torso = smoothstep(joint.z-0.055,joint.z+0.33,y);
+  VERTEX.y += mix(cervid_trunk.y,cervid_trunk.x,smoothstep(-0.50,0.30,source_position.z))*torso;
+
+  vec2 neck = cervid_neck.xy;
+  float throat = smoothstep(cervid_neck.z,cervid_neck.w,y)*
+   smoothstep(neck.y-0.21,neck.y+0.07,source_position.z);
+  float crown = smoothstep(cervid_neck.w-0.035,cervid_neck.w+0.027,y);
+  // The head, ears and antlers follow one rotation above the neck.
+  float neck_weight = max(throat,crown);
+  float tip = neck_weight*(cervid_head.x-call_lift*call_pitch);
+  float glance = (0.49*alert_turn+cervid_head.y)*neck_weight;
+  float lips = (1.0-smoothstep(0.055,0.171,abs(source_position.z-cervid_muzzle.x)))*
+   (1.0-smoothstep(cervid_muzzle.y,cervid_muzzle.y+0.040,y));
+  VERTEX.y -= cervid_head.z*lips;
+  VERTEX.yz = rotated(VERTEX.yz-neck,tip)+neck;
+  VERTEX.yz += vec2(-1.0,0.43)*cervid_head.w*neck_weight*neck_weight;
+  vec2 swivel = vec2(0.0,neck.y);
+  VERTEX.xz = rotated(VERTEX.xz-swivel,glance)+swivel;
+  NORMAL.yz = rotated(NORMAL.yz,tip+twist);
+  TANGENT.yz = rotated(TANGENT.yz,tip+twist);
+  BINORMAL.yz = rotated(BINORMAL.yz,tip+twist);
+  NORMAL.xz = rotated(NORMAL.xz,glance);
+  TANGENT.xz = rotated(TANGENT.xz,glance);
+  BINORMAL.xz = rotated(BINORMAL.xz,glance);
+ } else if (feline_kind > 0) {
+  float fore = step(0.0,source_position.z);
+  int side = int(step(0.0,source_position.x));
+  int foot = side+int(1.0-fore)*2;
+  vec4 joint = mix(feline_hind,feline_front,fore);
+  float height = 1.0-smoothstep(joint.z,joint.z+0.36,source_position.y);
+  float lateral = smoothstep(0.024,0.071,abs(source_position.x));
+  float along = 1.0-smoothstep(joint.w*0.65,joint.w,abs(source_position.z-joint.y));
+  float pad = height*lateral*along;
+  float toes = pad*(1.0-smoothstep(floor_y+0.055,joint.z+0.04,source_position.y));
+  vec2 sole = vec2(floor_y,joint.y);
+  vec2 upper = vec2(joint.z+0.49,joint.y-mix(0.0,0.058,fore));
+  vec2 span = sole-upper;
+  vec2 offset = vec2(feline_lift[foot],feline_reach[foot]);
+  vec2 desired_axis = span+offset;
+  float hinge_angle = atan(span.x*desired_axis.y-span.y*desired_axis.x,dot(span,desired_axis));
+  vec2 axis = normalize(span);
+  vec2 limb = VERTEX.yz-upper;
+  limb += axis*dot(limb,axis)*(length(desired_axis)/length(span)-1.0);
+  VERTEX.yz = mix(VERTEX.yz,rotated(limb,hinge_angle)+upper,pad);
+  // Keep the pads level under load while the shank pivots above the wrist.
+  float roll = (feline_curl[foot]*0.76-hinge_angle)*toes;
+  vec2 contact = sole+offset;
+  VERTEX.yz = rotated(VERTEX.yz-contact,roll)+contact;
+  if (feline_kind==2) {
+   float relaxed_toes = 1.0-smoothstep(0.012,0.11,feline_lift[foot]);
+   VERTEX.x += (source_position.x-mix(-joint.x,joint.x,float(side)))*0.15*toes*relaxed_toes;
+  }
+  float bob = smoothstep(-0.51,0.48,source_position.z);
+  float trunk = mix(feline_trunk.y,feline_trunk.x,bob)+feline_trunk.z*sin(PI*bob);
+  float shoulder = (1.0-smoothstep(0.04,0.28,abs(source_position.z-0.38))) *
+   smoothstep(-0.10,0.21,source_position.y)*lateral;
+  VERTEX.y += trunk*(1.0-pad)+feline_shoulders[side]*shoulder;
+  VERTEX.y += feline_trunk.w*smoothstep(0.41,0.79,source_position.z);
+  float ear_tip = smoothstep(feline_ear.x,feline_ear.y,source_position.y)*
+   (1.0-smoothstep(0.11,0.21,abs(source_position.z-feline_ear.z)))*lateral;
+  float ear_turn = -feline_ears[side]*ear_tip;
+  vec2 ear_hinge = feline_ear.xz;
+  VERTEX.yz = rotated(VERTEX.yz-ear_hinge,ear_turn)+ear_hinge;
+  float twist = roll+hinge_angle*pad+ear_turn;
+  NORMAL.yz = rotated(NORMAL.yz,twist);
+  TANGENT.yz = rotated(TANGENT.yz,twist);
+  BINORMAL.yz = rotated(BINORMAL.yz,twist);
+  float stub = smoothstep(-feline_tail_root,0.93,-source_position.z)*smoothstep(-0.41,-0.05,source_position.y);
+  float sway = feline_tail*stub;
+  float look = alert_turn*0.45*smoothstep(0.40,0.80,source_position.z);
+  vec2 tail_pivot = vec2(0.0,feline_tail_root);
+  VERTEX.xz = rotated(VERTEX.xz-tail_pivot,sway)+tail_pivot;
+  VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,0.49),look)+vec2(0.0,0.49);
+  NORMAL.xz = rotated(NORMAL.xz,sway+look);
+  TANGENT.xz = rotated(TANGENT.xz,sway+look);
+  BINORMAL.xz = rotated(BINORMAL.xz,sway+look);
  } else if (mustelid_kind > 0) {
   float fore = step(0.13,source_position.z);
   int foot = int(step(0.0,source_position.x))+int(1.0-fore)*2;
@@ -900,6 +1025,17 @@ void fragment() {
  ALBEDO = coat * albedo_gain;
  NORMAL_MAP = texture(normal_map, UV).rgb;
  ROUGHNESS = 0.85;
+ if (feline_kind > 0) {
+  ROUGHNESS = mix(0.87,0.73,smoothstep(-0.07,0.42,source_position.y));
+  SPECULAR = 0.43;
+  RIM = 0.063;
+  RIM_TINT = 0.40;
+  if (feline_kind==1) {
+   float back_coat = smoothstep(-0.32,0.25,source_position.y)*
+    (1.0-0.48*smoothstep(0.49,0.83,source_position.z));
+   ALBEDO *= mix(vec3(1.0),vec3(1.035,0.74,0.53),back_coat);
+  }
+ }
  if (mustelid_kind > 0) {
   ROUGHNESS = mix(0.82,0.48,mustelid_wet);
   ALBEDO *= 1.0-0.13*mustelid_wet;

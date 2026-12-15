@@ -49,6 +49,9 @@ var seconds := 0.0
 var distance_walked := 0.0
 var canid: Models.CanidGait
 var mustelid: Models.MustelidMotion
+var feline: Models.FelineMotion
+var cervid: Models.CervidMotion
+var forage_until := 0.
 var raptor_pose := false
 var wing_insect: InsectFlight
 var arthropod: Models.ArthropodGait
@@ -134,6 +137,12 @@ func _ready() -> void:
  if Models.MustelidMotion.FITS.has(species):
   mustelid = Models.MustelidMotion.new()
   mustelid.bind(visual,species)
+ if Models.FelineMotion.FITS.has(species):
+  feline = Models.FelineMotion.new()
+  feline.bind(visual,species)
+ if Models.CervidMotion.FITS.has(species):
+  cervid = Models.CervidMotion.new()
+  cervid.bind(visual,species)
  if species=="green-praying-mantis":
   coat.set_shader_parameter(&"search_patch",Vector4(.11,.39,.18,.59))
  if behavior==Behavior.FEED:
@@ -385,6 +394,7 @@ func _route(delta: float) -> void:
   _pause(aquatic)
   return
  var speed := float(profile.speed)*(1.35 if reaction_time>0.0 else 1.0)
+ if feline:speed *= lerpf(1.0,.52,feline.crouch)
  if profile.has("pounce"):
   speed *= lerpf(1.0,1.28,coyote_trot)
  if int(profile.motion)==Models.WORM:
@@ -417,6 +427,7 @@ func _route(delta: float) -> void:
  _seat(contact)
  _face(Vector3(remaining.x,0,remaining.y),delta,contact.normal)
  activity = &"retreating" if reaction_time>0.0 else (&"swimming" if aquatic else (&"wading" if behavior==Behavior.WADE else &"walking"))
+ if feline and activity==&"walking" and feline.crouch>.62:activity = &"stalking"
 
 
 func _seat(contact: Dictionary) -> void:
@@ -483,6 +494,9 @@ func _pause(aquatic: bool, blocked := false) -> void:
  else:
   rest = random.randf_range(.12,.36) if aquatic else random.randf_range(.68,2.1)
   activity = &"swimming" if aquatic else &"resting"
+  if cervid and not blocked and random.randf()<.54:
+   rest = random.randf_range(2.9,4.1)
+   forage_until = seconds+rest
 
 
 func _coyote_foraging(delta: float) -> bool:
@@ -685,6 +699,16 @@ func _pose(delta: float) -> void:
      var forward := -body.global_basis.z
      mustelid.pose(delta,travel_step,atan2(forward.x,forward.z),supported and leap_duration<=0.)
      mustelid.footfall()
+    if feline:
+     feline.sample_pose(delta,travel_step,supported,Vector2.ZERO,
+      feline.stalk_goal(seconds,reaction_time>0.0),0.,absf(alert_turn))
+     feline.footfall()
+    if cervid:
+     var left := forage_until-seconds
+     var can_feed := activity==&"resting" and reaction_time<=0. and not mammal_voice.playing
+     var browse := smoothstep(.29,1.03,left) if can_feed else 0.
+     cervid.sample(delta,travel_step,supported,browse,.22*alert_turn)
+     cervid.footfall()
     if species=="green-praying-mantis":
      coat.set_shader_parameter(&"search_sweep",sin(seconds*3.75)*lerpf(.23,.075,motion_weight))
     elif species=="acorn-weevil":

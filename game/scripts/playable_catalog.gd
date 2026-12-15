@@ -26,8 +26,8 @@ const LAND := {
  "river-otter":[1.29,"Chirp","Bite","Roll"],
  "raccoon":[1.07,"Chitter","Probe","Lift a paw"],
  "striped-skunk":[1.0,"Hiss","Root","Stamp forefeet"],
- "bobcat":[1.63,"Growl","Sniff","Crouch"],
- "canada-lynx":[1.65,"Yowl","Sniff","Crouch"],
+ "bobcat":[1.63,"Growl","Sniff","Stalk"],
+ "canada-lynx":[1.65,"Yowl","Sniff","Stalk"],
  "black-bear":[1.42,"Huff","Root","Sniff the wind"],
  "red-fox":[1.72,"Bark","Sniff","Prick ears"],
  "wild-coyote":[1.81,"Yip","Sniff","Listen"],
@@ -131,6 +131,7 @@ static func entries() -> Array:
     "diet":_diet(id)}
    # Keep the real aspect ratio, with a readable minimum size at the default camera distance.
    if id=="luna-moth":controls.feed_time = 1.16
+   if Models.CervidMotion.FITS.has(source):controls.feed_time = 2.06
    var scale_factor := clampf(span,.16,.88)/span
    var size := span*scale_factor
    controls.reach = clampf(size*.40,.076,.44)
@@ -152,6 +153,10 @@ static func entries() -> Array:
      entry.aquatic.waterline = span*Models.CanidGait.FITS[id].waterline
     if Models.MustelidMotion.FITS.has(id):
      entry.aquatic.waterline = span*Models.MustelidMotion.FITS[id].waterline
+    if Models.FelineMotion.FITS.has(id):
+     entry.aquatic.waterline = span*Models.FelineMotion.FITS[id].waterline
+    if Models.CervidMotion.FITS.has(source):
+     entry.aquatic.waterline = span*Models.CervidMotion.FITS[source].waterline
     if dabble:
      entry.aquatic.tip = Dabble.PROFILES[id].pitch
      entry.aquatic.reach = Dabble.PROFILES[id].bend

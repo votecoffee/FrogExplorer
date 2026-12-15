@@ -46,6 +46,21 @@ See [Alaska Fish and Game on marten tracks](https://www.awc.adfg.alaska.gov/inde
 and swimming research on the [mink](https://pubmed.ncbi.nlm.nih.gov/6854200/)
 and [river otter](https://www.researchgate.net/publication/237811649_Association_of_Propulsive_Swimming_Mode_with_Behavior_in_River_Otters_Lutra_canadensis).
 
+Use **B / G** to stalk as the bobcat or Canada lynx. Both lower the chest and
+move more slowly, placing each hind paw near the forepaw's previous print.
+They load the hind legs before **X / Space** and reach with the front paws
+before landing. The lynx uses its broader pads and spends longer loading
+the spring. See [Alaska Fish and Game on lynx tracks](https://www.adfg.alaska.gov/static/education/educators/curricula/pdfs/tracks.pdf#page=17),
+[U.S. Fish and Wildlife Service on lynx feet and hind legs](https://www.fws.gov/species/canada-lynx-lynx-canadensis),
+and [the Smithsonian's bobcat coat description](https://nationalzoo.si.edu/animals/bobcat).
+
+Elk and moose use hoof, hock and neck positions fitted to each bull and cow
+model. Their walk has four hoofbeats and their trot pairs diagonal feet.
+Hoof sounds follow dry ground contact. Use **Y / F** to lower the elk's
+muzzle toward grass or to reach for higher food as the moose. Resident
+animals also feed during pauses and lift their heads when disturbed.
+See [National Park Service research on moose and elk diet](https://www.nps.gov/articles/moose-summer-diet.htm).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot
@@ -121,8 +136,13 @@ legs finish their strokes. Once the dog stops on dry ground, it shakes water
 out of its coat. See [a retriever leaving a pond](https://www.publicdomainpictures.net/en/view-image.php?image=339291&picture=golden-retriever-coming-out-of-pond)
 and [measured swimming strokes in Golden and Labrador retrievers](https://doi.org/10.1371/journal.pone.0133936).
 
-The opossum uses surface swimming and trunk climbing, the painted turtle
-dives, and waterfowl can dabble.
+The Virginia opossum starts paddling as the water reaches its chest. All four
+feet paddle, with a shorter backward push and a longer recovery. The front
+paws take hold on the bank before the rear feet return to walking.
+[Virginia opossum swim measurements](https://doi.org/10.2307/1382382) and
+[a wading opossum photographed by Andy Reago and Chrissy McClarren](https://blogs.loc.gov/folklife/2019/08/awesome-possum/).
+
+The opossum also climbs trunks, the painted turtle dives, and waterfowl can dabble.
 The turtle's synthesized hiss accompanies shell withdrawal. [Virginia
 opossum species account](https://www.ncwildlife.gov/species/virginia-opossum)
 · [Painted turtle withdrawal study](https://onlinelibrary.wiley.com/doi/full/10.1111/eth.13377)

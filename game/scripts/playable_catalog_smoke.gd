@@ -59,6 +59,12 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.mustelid:
   var driver := avatar.imported.mustelid
   result.append_array([driver.reach,driver.lift,driver.trunk,driver.tail])
+ if avatar.imported and avatar.imported.feline:
+  var stance := avatar.imported.feline
+  result.append_array([stance.reach,stance.lift,stance.trunk])
+ if avatar.imported and avatar.imported.cervid:
+  var hoof := avatar.imported.cervid
+  result.append_array([hoof.reach,hoof.lift,hoof.head])
  if avatar.rig.has("neck"):
   result.append_array([avatar.rig.neck.transform,avatar.rig.head.transform])
  for wing: Node3D in avatar.wings:result.append(wing.transform)
@@ -119,6 +125,8 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.fish:check_fish_pose(a)
  if a.imported and a.imported.mustelid:check_mustelid_motion(a,name)
  if a.imported and a.imported.arthropod:check_arthropod_pose(a)
+ if a.imported and a.imported.feline:check_feline_pose(a,name)
+ if a.imported and a.imported.cervid:check_cervid_pose(a,name)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
   action(pilot,command[0],command[1])
   var clip: String = pilot.action_name
@@ -158,12 +166,70 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
    expect(pilot.jump_phase==FrogPilot.JumpPhase.CROUCH,name+" jump")
    a.animate(.016,Vector3.UP,"LAND",true,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),.48)
    if a.imported and a.imported.arthropod and a.imported.arthropod.spring!=Vector3.ZERO:check_insect_jump(a)
+   if a.imported and a.imported.feline:check_feline_jump(a,name)
+   if a.imported and a.imported.cervid:check_cervid_jump(a,name)
   "burst":expect(pilot.action_name=="Wildlife_Burst" and pilot.velocity.length()>1.,name+" burst")
   "brace":expect(pilot.action_name=="Wildlife_Brace",name+" brace")
  pilot.reset_position()
  check_meal(pilot)
  pilot.reset_position()
  checked+=1
+
+func check_cervid_pose(avatar: Wildlife, name: String) -> void:
+ var gait := avatar.imported.cervid
+ var unit := gait.mesh_scale*avatar.animal.scale.x
+ var contacts := {}
+ var has_one_raised := false
+ for tick in 105:
+  avatar.animate(.016,Vector3.FORWARD*.64*unit,"LAND",false,"",0.)
+  if gait.contact>=0:contacts[gait.contact] = true
+  has_one_raised = has_one_raised or (gait.lift.x>.06 and gait.lift.y<.001 and gait.lift.z<.001 and gait.lift.w<.001)
+ expect(contacts.size()==4 and has_one_raised and gait.voice.playing,name+" four audible contacts in the walk")
+ for tick in 52:
+  avatar.animate(.016,Vector3.FORWARD*1.8*unit,"LAND",false,"",0.)
+ expect(gait.trot>.98 and absf(gait.lift.x-gait.lift.w)<.002 and absf(gait.lift.y-gait.lift.z)<.002,
+  name+" pairs diagonal hooves in the trot")
+ for tick in 26:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.9)
+ var elk := name=="Elk"
+ expect(gait.lift.is_zero_approx() and gait.head.x>(.9 if elk else .20) and
+  (gait.head.w>.1 if elk else is_zero_approx(gait.head.w)),name+" feeds over planted hooves")
+ for tick in 15:
+  avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(.125,.8,0.))
+ expect(absf(gait.reach.x-gait.reach.y)>.15 and gait.contact<0,name+" alternates paddling without dry contacts")
+
+
+func check_cervid_jump(avatar: Wildlife, name: String) -> void:
+ var gait := avatar.imported.cervid
+ expect(gait.lift.x>.22 and gait.contact<0,name+" flexes its front legs off the ground")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),.85)
+ expect(gait.landed and gait.lift.is_zero_approx() and gait.voice.playing,name+" lands on the forefeet with a hoof sound")
+
+
+func check_feline_pose(avatar: Wildlife, name: String) -> void:
+ var gait := avatar.imported.feline
+ var supported := false
+ for tick in 53:
+  avatar.animate(.016,Vector3.FORWARD*.40,"LAND",false,"Wildlife_Display",.58)
+  supported = supported or (gait.lift.length()>.035 and minf(gait.lift.x,gait.lift.z)<.0001)
+ expect(supported and gait.crouch>.95 and gait.trunk.x<-.15,name+" lowers the chest without lifting the planted paw")
+ for tick in 19:
+  avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(.125,.8,0.))
+ expect(absf(gait.reach.x-gait.reach.y)>.12 and gait.crouch<.01,name+" alternates its front paws when swimming")
+
+
+func check_feline_jump(avatar: Wildlife, name: String) -> void:
+ var gait := avatar.imported.feline
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),.17)
+ expect(gait.trunk.y<-.14 and gait.lift.is_zero_approx(),name+" compresses over the hind paws before the spring")
+ avatar.animate(.016,Vector3.UP,"LAND",true,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),.23)
+ expect(gait.reach.x>.20 and gait.reach.z<-.25,name+" reaches forward as the hind legs extend")
+ avatar.animate(.016,Vector3.DOWN,"LAND",true,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),.78)
+ expect(gait.reach.x>.20 and gait.lift.x<gait.lift.z,name+" reaches with the forepaws first on descent")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),.85)
+ expect(gait.impact>.95 and gait.trunk.x<-.11 and gait.lift.x==0. and gait.voice.playing,
+  name+" absorbs the landing over the front paws with a contact sound")
+
 
 func check_mustelid_motion(avatar: Wildlife, name: String) -> void:
  var gait := avatar.imported.mustelid

@@ -3233,7 +3233,7 @@
           "credit": "Stacy Hodes",
           "license": "CC BY 4.0",
           "url": "https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/",
-          "text": "Leaves Close-up (Great Smoky Mountains, NC).",
+          "text": "A flowering shoot has two fan-shaped leaves with deep lobes and veins radiating from each leaf stalk.",
           "detail": "foliage"
         },
         {
@@ -3244,7 +3244,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Large umbrella-like leaves spread over spring colonies. A flowering shoot usually has two leaves with one white flower hanging in the fork."
+          "text": "A nonflowering shoot carries one round, deeply lobed leaf with the stalk attached underneath near its center. Flowering shoots typically carry two fan-shaped leaves, with one nodding flower in the fork. The flower can develop into an oval berry that turns yellow as it ripens."
         },
         {
           "type": "photo",
@@ -3252,7 +3252,7 @@
           "credit": "Cathy Dewitt",
           "license": "CC BY 4.0",
           "url": "https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/",
-          "text": "Flower Close-up (Warren County, NC).",
+          "text": "Broad white petals surround long yellow anthers and a central, rounded stigma.",
           "detail": "flower"
         },
         {
@@ -3261,8 +3261,22 @@
           "credit": "Cathy Dewitt",
           "license": "CC BY 4.0",
           "url": "https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/",
-          "text": "Fruit (Warren County,NC)-April.",
+          "text": "A small green fruit develops on the same curved stalk that held the flower.",
           "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "mayapple-emerging.jpg",
+          "credit": "Jason Hollinger",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Budding_May-Apple_(4526397397).jpg",
+          "text": "The leaf is still folded around the shoot as it pushes through the litter in spring.",
+          "detail": "emerging leaf"
+        },
+        {
+          "type": "link",
+          "title": "Historical botanical plate showing the mature fruit and seeds",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Vegetable_materia_medica_of_the_United_States_%3B_or%2C_Medical_botany_-_containing_a_botanical%2C_general%2C_and_medical_history_of_medicinal_plants_indigenous_to_the_United_States_%28IA_b24923503_0002%29.pdf#page=22"
         },
         {
           "type": "link",
@@ -3933,7 +3947,7 @@
           "credit": "Sesamehoneytart",
           "license": "CC BY-SA 4.0",
           "url": "https://commons.wikimedia.org/wiki/File:Mitchella_repens_Partridge_berry_Norfolk_Connecticut_05112019.jpg",
-          "text": "Foliage of partridgeberry.",
+          "text": "Small, glossy evergreen leaves grow opposite each other along the creeping stem. The pale midrib stands out against the dark blade.",
           "detail": "foliage"
         },
         {
@@ -3944,7 +3958,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Trailing stems have opposite evergreen leaves. Paired tubular flowers share an ovary and produce one red fruit with two visible scars."
+          "text": "Look for creeping stems that root at nodes and opposite, round to heart-shaped leaves. Each pair of flowers has fused ovaries. Both ovaries develop into a single red fruit with two recessed calyx scars."
         },
         {
           "type": "photo",
@@ -3952,7 +3966,7 @@
           "credit": "Jason Hollinger",
           "license": "CC BY 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/mitchella-repens/",
-          "text": "Mitchella repens blooms.",
+          "text": "Two tubular flowers open side by side. Each flower has four pointed white lobes and a beard of fine hairs inside its throat.",
           "detail": "flower"
         },
         {
@@ -3961,8 +3975,31 @@
           "credit": "Joshua Mayer",
           "license": "CC BY-SA 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/mitchella-repens/",
-          "text": "Mitchella repens groundcover with berries.",
+          "text": "The round red fruits nestle among evergreen leaves and can persist through winter.",
           "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "partridgeberry-twin-flower.jpg",
+          "credit": "Fritzflohrreynolds",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Mitchella_repens_-_Partridge_Berry.jpg",
+          "text": "Two flowers open together above a shared green base. Their branched stigmas extend above the fuzzy petals. A red fruit from the previous season is still visible.",
+          "detail": "paired flowers"
+        },
+        {
+          "type": "photo",
+          "file": "partridgeberry-flower-detail.jpg",
+          "credit": "Helen Lowe Metzman, USGS Bee Inventory and Monitoring Lab",
+          "license": "Public domain",
+          "url": "https://www.usgs.gov/media/images/mitchella-repens-partridgeberry-flower-close",
+          "text": "A macro photograph shows the dense white hairs on the inside of a flower's four lobes.",
+          "detail": "flower hairs"
+        },
+        {
+          "type": "text",
+          "title": "Two flower forms",
+          "text": "Some plants hold their branched stigmas above the flower mouth and their anthers lower inside. Other plants hold the anthers high and the stigmas lower."
         },
         {
           "type": "link",

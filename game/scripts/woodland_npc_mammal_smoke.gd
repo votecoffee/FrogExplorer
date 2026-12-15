@@ -2,6 +2,7 @@ extends SceneTree
 
 const CanidGait := preload("res://scripts/woodland_canid_gait.gd")
 const MustelidMotion := preload("res://scripts/woodland_mustelid_motion.gd")
+const FelineMotion := preload("res://scripts/woodland_feline_motion.gd")
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Calls := preload("res://scripts/woodland_mammal_calls.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
@@ -241,6 +242,37 @@ func _check_deer(npc: Node3D) -> void:
   label+" breaks off the call and retreats on approach")
 
 
+func _check_cervid_stride(stage: Node3D, source: String) -> void:
+ var actor := _create(stage,source)
+ actor.rest = 0.
+ actor.has_target = true
+ actor.target = Vector2(3.5,0.)
+ actor.mammal_voice.next_call = 99.
+ var gait: RefCounted = actor.cervid
+ var contacts := {}
+ for tick in 90:
+  _advance(actor,1)
+  if gait.contact<0:continue
+  contacts[gait.contact] = true
+  _check(absf(gait.hoof_at(gait.contact).y)<.008 and gait.voice.playing,
+   source+" sounds a hoof contact on the ground")
+ _check(contacts.size()==4 and gait.trot<.05,source+" walks through four independent hoof contacts")
+ # A natural pause can start a browse. Use an explicit random seed and let
+ # the production route decide when to begin it.
+ actor.random.seed = 2
+ for tick in 10:
+  actor._pause(false)
+  if actor.forage_until>actor.seconds:break
+ var at: Vector3 = actor.body.position
+ _advance(actor,25)
+ _check(gait.feeding>.98 and gait.lift.is_zero_approx() and actor.body.position.is_equal_approx(at),
+  source+" browses or grazes during a natural pause with planted hooves")
+ _near(actor)
+ _advance(actor,12)
+ _check(gait.feeding<.01 and actor.activity==&"retreating" and actor.body.position.distance_to(at)>.05,
+  source+" stops feeding and leaves when approached")
+
+
 func _check_skunk(npc: Node3D) -> void:
  _advance(npc,1)
  var initial: Vector3 = npc.body.position
@@ -406,6 +438,47 @@ func _check_canid_stride(stage: Node3D, source: String) -> void:
  npc.free()
 
 
+func _check_feline_motion(stage: Node3D, source: String) -> void:
+ var npc := _create(stage,source)
+ var driver: FelineMotion = npc.feline
+ npc.rest = 0.0
+ npc.has_target = true
+ npc.target = Vector2(0.,-2.8)
+ npc.seconds = 2.73-float(driver.fit.phase)
+ var crept := false
+ var contacts := 0
+ for _tick in 108:
+  _advance(npc,1)
+  crept = crept or (npc.activity==&"stalking" and driver.trunk.x<-.11 and npc.travel_step<.69*float(npc.profile.speed)*STEP)
+  if driver.landed>=0 and driver.voice.playing and driver.voice.global_position.distance_to(driver.paw_at(driver.landed))<.001:
+   contacts += 1
+ _check(crept and contacts>=5,source+" stalks with a lowered chest and footsteps at its moving pads")
+ _near(npc)
+ _advance(npc,12)
+ _check(npc.activity==&"retreating" and driver.crouch<.12,source+" rises from the stalk when approached")
+ npc.free()
+ var track := _create(stage,source)
+ driver = track.feline
+ driver.crouch = .80
+ var print_at := [Vector3.INF,Vector3.INF]
+ var error := INF
+ var matched := {}
+ var step := driver.mesh_scale*STEP*.95
+ for _tick in 110:
+  track.body.position.z -= step
+  driver.sample_pose(STEP,step,true,Vector2.ZERO,.80,0.,0.)
+  if driver.landed>=0:
+   var side := driver.landed%2
+   var impression := driver.paw_at(driver.landed)
+   if driver.landed<2:
+    print_at[side] = impression
+   elif print_at[side].is_finite():
+    error = impression.distance_to(print_at[side])
+    if error<.026:matched[side] = true
+ _check(matched.size()==2,source+" places each hind pad near the previous forepaw impression")
+ track.free()
+
+
 func _check_stance_curve() -> void:
  var base := CanidGait.paw(.21,.66,.83,.13)
  var next := CanidGait.paw(.25,.66,.83,.13)
@@ -447,6 +520,7 @@ func _run() -> void:
   _check(is_instance_valid(npc.mammal_voice),source+" has a positional voice")
   if CanidGait.FITS.has(source):_check_canid_stride(stage,source)
   if source in ["pine-marten","american-mink"]:_check_mustelid_steps(stage,source)
+  if FelineMotion.FITS.has(source):_check_feline_motion(stage,source)
   if is_instance_valid(npc.mammal_voice):
    match source:
     "wolf":
@@ -456,6 +530,7 @@ func _run() -> void:
      _check_coyote_pounce(stage)
     "elk-bull","cow-elk","bull-moose","cow-moose":
      _check_deer(npc)
+     _check_cervid_stride(stage,source)
     "striped-skunk":
      _check_skunk(npc)
     "north-american-porcupine":
