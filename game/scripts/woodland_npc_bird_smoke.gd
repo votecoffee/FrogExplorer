@@ -77,9 +77,9 @@ func _check_behavior(npc: Node3D) -> void:
  _check(voice.mode==Calls.Mode.QUIET and not voice.playing,label+" goes silent when hidden")
 
 
-func _check_corvid(npc: Node3D) -> void:
- var bird: RefCounted = npc.corvid
- var jay: bool = npc.species=="blue-jay"
+func _check_songbird(npc: Node3D) -> void:
+ var bird: RefCounted = npc.songbird
+ var hops: bool = npc.species!="black-crow"
  npc.rest = 0.
  npc.has_target = true
  npc.target = Vector2(.85,0.)
@@ -89,21 +89,27 @@ func _check_corvid(npc: Node3D) -> void:
   npc._physics_process(.022)
   if bird.contact>=0:steps[bird.contact] = true
   hopped = hopped or npc.leap_duration>0.
- if jay:
-  _check(hopped and steps.has(1) and bird.voice.playing,"blue jay sounds its paired landing after a hop")
+ if hops:
+  _check(hopped and steps.has(1) and bird.voice.playing,npc.species+" sounds its paired landing after a hop")
  else:
   _check(not hopped and steps.size()==2 and bird.voice.playing,"crow walks with two independent claw contacts")
+ while npc.leap_duration>0.:
+  npc._physics_process(.022)
+ npc.has_target = false
  npc.rest = 3.
  npc.forage_until = npc.seconds+3.
  var at: Vector3 = npc.body.position
  var bite := false
- for tick in 50:
+ var crack := false
+ for tick in 68:
   npc._physics_process(.022)
   bite = bite or bird.head.w>.86
+  crack = crack or (is_instance_valid(bird.seed_voice) and bird.seed_voice.playing)
  _check(bite and npc.body.position.is_equal_approx(at),npc.species+" pecks during a foraging pause")
+ if npc.species=="red-cardinal":_check(crack,"cardinal cracks its seed during a foraging pause")
  npc.notice(at+Vector3(.13,0.,0.))
  npc._physics_process(.025)
- _check(not is_instance_valid(bird.nut) or not bird.nut.visible,npc.species+" interrupts feeding when approached")
+ _check(not is_instance_valid(bird.food) or not bird.food.visible,npc.species+" interrupts feeding when approached")
 
 
 func _check_streams(source: String, signatures: Dictionary) -> void:
@@ -137,8 +143,8 @@ func _run() -> void:
   _check(is_instance_valid(npc.hopping_bird_voice),source+" has a positional voice")
   if is_instance_valid(npc.hopping_bird_voice):
    _check_behavior(npc)
-  if npc.corvid:
-   _check_corvid(_create(stage,source))
+  if npc.songbird:
+   _check_songbird(_create(stage,source))
  _check(signatures.size()==Calls.PROFILES.size()*2,"all hopping-bird calls have distinct audio waveforms")
  for name: String in CARDS:
   var card: Dictionary = guide.get(name,{})

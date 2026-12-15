@@ -74,7 +74,8 @@ var landing_height := 0.0
 var landing_activity: StringName = &""
 var stroke_phase := 0.0
 var woodpecker: Models.WoodpeckerMotion
-var corvid: Models.CorvidMotion
+var songbird: Models.SongbirdMotion
+var songbird_meal := -1.
 var bird_voice: BirdCalls
 var bird_call_lift := 0.0
 var hopping_bird_voice: HoppingBirdCalls
@@ -157,10 +158,10 @@ func _ready() -> void:
  if Models.WoodpeckerMotion.FITS.has(species):
   woodpecker = Models.WoodpeckerMotion.new()
   woodpecker.bind(visual,species)
- if Models.CorvidMotion.FITS.has(species):
-  corvid = Models.CorvidMotion.new()
-  corvid.bind(visual,species)
-  visual.position.y -= corvid.footing().y
+ if Models.SongbirdMotion.FITS.has(species):
+  songbird = Models.SongbirdMotion.new()
+  songbird.bind(visual,species)
+  visual.position.y -= songbird.footing().y
  if Models.SmallBirdFlight.FITS.has(species):
   small_bird = Models.SmallBirdFlight.new()
   small_bird.bind(visual,species)
@@ -418,10 +419,10 @@ func _route(delta: float) -> void:
  if is_instance_valid(waterfowl) and reaction_time<=0.0:
   speed *= waterfowl.pace()
  var escape_hop := profile.has("hop_speed") and reaction_time>0.0
- if corvid and species==Models.CorvidMotion.CROW:
+ if songbird and species==Models.SongbirdMotion.CROW:
   escape_hop = escape_hop and not hopping_bird_voice.was_alert
  if behavior==Behavior.HOP or escape_hop:
-  var stride := remaining.limit_length(.42 if profile.span<.10 else .33)
+  var stride := remaining.limit_length(float(profile.get("hop_stride",.42 if profile.span<.10 else .33)))
   var next := current+stride
   var landing := _support(to_global(Vector3(next.x,body.position.y,next.y)))
   if landing.is_empty() or absf(float(landing.position.y)-body.global_position.y)>.19:
@@ -430,7 +431,7 @@ func _route(delta: float) -> void:
   leap_from = body.position
   leap_to = to_local(landing.position)
   leap_elapsed = -_insect_windup() if arthropod else 0.0
-  if corvid and species==Models.CorvidMotion.JAY:leap_elapsed = -.046
+  if songbird and species!=Models.SongbirdMotion.CROW:leap_elapsed = -.046
   var leap_speed := float(profile.get("hop_speed",speed))
   leap_duration = maxf(sqrt(8.0*float(profile.hop)/9.81),stride.length()/leap_speed)
   _jump(delta)
@@ -511,7 +512,7 @@ func _pause(aquatic: bool, blocked := false) -> void:
  else:
   rest = random.randf_range(.12,.36) if aquatic else random.randf_range(.68,2.1)
   activity = &"swimming" if aquatic else &"resting"
-  if (cervid or forager or corvid) and not blocked and random.randf()<.54:
+  if (cervid or forager or songbird) and not blocked and random.randf()<.54:
    rest = random.randf_range(2.9,4.1)
    forage_until = seconds+rest
 
@@ -853,12 +854,11 @@ func _pose(delta: float) -> void:
     var call_lift := hopping_bird_voice.advance(delta,reaction_time>0.0,grounded,supported and body.is_visible_in_tree())
     coat.set_shader_parameter(&"call_lift",call_lift)
     rest = maxf(rest,hopping_bird_voice.contact_time_left())
-    if corvid:
-     var can_feed := activity==&"resting" and reaction_time<=0.0 and not hopping_bird_voice.playing
-     var feed := pow(maxf(0.,sin(seconds*12.6)),3.)*smoothstep(.31,.66,forage_until-seconds) if can_feed else 0.
-     var showing_food := can_feed and seconds<forage_until-.12
-     corvid.sample(delta,travel_step,false,leap_duration>0.0,hop_phase,feed,0.,call_lift,alert_turn,false,showing_food)
-     hopping_bird_voice.global_position = visual.to_global(corvid.bill)
+    if songbird:
+     var feeding := activity==&"resting" and reaction_time<=0.0 and seconds<forage_until and not hopping_bird_voice.playing
+     songbird_meal = fposmod(maxf(0.,songbird_meal)+delta,1.18) if feeding else -1.
+     songbird.sample(delta,travel_step,false,leap_duration>0.0,hop_phase,songbird_meal,0.,call_lift,alert_turn)
+     hopping_bird_voice.global_position = visual.to_global(songbird.bill)
    Models.pose(visual,head)
    if raptor_pose:RaptorFlight.npc_pose(coat,species,seconds,flight_alert)
    if species=="aphid":

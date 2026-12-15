@@ -101,6 +101,14 @@ with an acorn in the blue jay's pecking pose.
 See [Cornell Lab on American crow foraging](https://www.allaboutbirds.org/guide/American_Crow/id)
 and [blue jay feeding and crest signals](https://www.allaboutbirds.org/guide/Blue_Jay/lifehistory).
 
+The Northern cardinal and Eastern bluebird use ground contacts fitted to
+their original models. Both land on paired claws and open their bills with
+each call. **Y / F** lets the cardinal pick up a sunflower seed and crack
+it twice before swallowing. The bluebird scans the ground and makes a
+quick, shallow strike for an insect.
+See [Cornell Lab on cardinal diet](https://www.allaboutbirds.org/guide/Northern_Cardinal/lifehistory)
+and [bluebird foraging](https://www.allaboutbirds.org/guide/Eastern_Bluebird/id/).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot
