@@ -782,6 +782,7 @@ func request_action(action):
    if animal_avatar.profile.id==&"PaintedTurtle":
     animal_avatar.turtle_meal = Vector3.INF
     animal_avatar.turtle_swallow = false
+    if food_index<0:action_timer=.45
    if food_index>=0 and animal_avatar.animal is Wildlife.Retriever:
     action_name="Wildlife_Biscuit"
     action_timer=Wildlife.Retriever.BISCUIT_DURATION
