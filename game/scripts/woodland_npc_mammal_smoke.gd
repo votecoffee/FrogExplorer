@@ -242,6 +242,37 @@ func _check_deer(npc: Node3D) -> void:
   label+" breaks off the call and retreats on approach")
 
 
+func _check_cervid_stride(stage: Node3D, source: String) -> void:
+ var actor := _create(stage,source)
+ actor.rest = 0.
+ actor.has_target = true
+ actor.target = Vector2(3.5,0.)
+ actor.mammal_voice.next_call = 99.
+ var gait: RefCounted = actor.cervid
+ var contacts := {}
+ for tick in 90:
+  _advance(actor,1)
+  if gait.contact<0:continue
+  contacts[gait.contact] = true
+  _check(absf(gait.hoof_at(gait.contact).y)<.008 and gait.voice.playing,
+   source+" sounds a hoof contact on the ground")
+ _check(contacts.size()==4 and gait.trot<.05,source+" walks through four independent hoof contacts")
+ # A natural pause can start a browse. Use an explicit random seed and let
+ # the production route decide when to begin it.
+ actor.random.seed = 2
+ for tick in 10:
+  actor._pause(false)
+  if actor.forage_until>actor.seconds:break
+ var at: Vector3 = actor.body.position
+ _advance(actor,25)
+ _check(gait.feeding>.98 and gait.lift.is_zero_approx() and actor.body.position.is_equal_approx(at),
+  source+" browses or grazes during a natural pause with planted hooves")
+ _near(actor)
+ _advance(actor,12)
+ _check(gait.feeding<.01 and actor.activity==&"retreating" and actor.body.position.distance_to(at)>.05,
+  source+" stops feeding and leaves when approached")
+
+
 func _check_skunk(npc: Node3D) -> void:
  _advance(npc,1)
  var initial: Vector3 = npc.body.position
@@ -499,6 +530,7 @@ func _run() -> void:
      _check_coyote_pounce(stage)
     "elk-bull","cow-elk","bull-moose","cow-moose":
      _check_deer(npc)
+     _check_cervid_stride(stage,source)
     "striped-skunk":
      _check_skunk(npc)
     "north-american-porcupine":

@@ -24,6 +24,7 @@ var source: String
 var canid: Models.CanidGait
 var mustelid: Models.MustelidMotion
 var feline: Models.FelineMotion
+var cervid: Models.CervidMotion
 var raptor: RaptorFlight
 var insect: InsectFlight
 var arthropod: Models.ArthropodGait
@@ -73,6 +74,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if Models.FelineMotion.FITS.has(source):
   feline = Models.FelineMotion.new()
   feline.bind(visual,source)
+ if Models.CervidMotion.FITS.has(source):
+  cervid = Models.CervidMotion.new()
+  cervid.bind(visual,source)
  if FishSwim.FITS.has(source):
   fish = FishSwim.new()
   fish.bind(visual,source)
@@ -238,7 +242,7 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    var stamp := source in ["raccoon","striped-skunk","caribou"]
    coat.set_shader_parameter("forepaw_stamp",maxf(accent if source=="striped-skunk" else 0.,display*absf(sin(left*9.)) if stamp else 0.))
    var crouch := source=="pine-marten"
-   coat.set_shader_parameter("player_head",Vector2(.36*feed-.20*display,.29*wave))
+   if not cervid:coat.set_shader_parameter("player_head",Vector2(.36*feed-.20*display,.29*wave))
    bounce = -.05*display if crouch else .012*absf(scull)
    if source=="field-mouse":pitch += .45*display
    if source=="north-american-porcupine":bank = .16*wave
@@ -409,7 +413,15 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   bounce = 0.
   pitch = 0.
   yaw = 0.
+ if cervid:
+  var planted := not jumping and is_zero_approx(jump) and mode in ["LAND","WADE"]
+  var paddle := Vector2(swim.x,pace if swimming else -1.)
+  cervid.sample(delta,speed*delta,planted,feed,wave,paddle,Vector2(jump,float(jumping)))
+  bounce = 0.
+  pitch = 0.
+  yaw = 0.
  root.position.y = (waterline if swimming else ground_y)+span*root.scale.y*(bounce+hop)
  root.rotation = Vector3(pitch,PI+yaw,bank)
  if mustelid and mode=="LAND":mustelid.footfall()
  if feline and mode=="LAND":feline.footfall()
+ if cervid and mode=="LAND":cervid.footfall()

@@ -54,6 +54,13 @@ the spring. See [Alaska Fish and Game on lynx tracks](https://www.adfg.alaska.go
 [U.S. Fish and Wildlife Service on lynx feet and hind legs](https://www.fws.gov/species/canada-lynx-lynx-canadensis),
 and [the Smithsonian's bobcat coat description](https://nationalzoo.si.edu/animals/bobcat).
 
+Elk and moose use hoof, hock and neck positions fitted to each bull and cow
+model. Their walk has four hoofbeats and their trot pairs diagonal feet.
+Hoof sounds follow dry ground contact. Use **Y / F** to lower the elk's
+muzzle toward grass or to reach for higher food as the moose. Resident
+animals also feed during pauses and lift their heads when disturbed.
+See [National Park Service research on moose and elk diet](https://www.nps.gov/articles/moose-summer-diet.htm).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot
