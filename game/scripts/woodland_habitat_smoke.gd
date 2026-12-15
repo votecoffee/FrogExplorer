@@ -2357,6 +2357,46 @@ func _mayapple_forms(map: WoodlandWorld) -> void:
  _check(stages_fit,"Mayapple has a single sterile umbrella or a pair of leaves above a hanging blossom or fruit")
 
 
+func _jack_in_the_pulpit_forms(map: WoodlandWorld) -> void:
+ var swamp := map.get_node(^"WoodlandExpansion/WoodlandWetlands/MapleSwamp")
+ var planted := map.field_guide.has_subject("Jack-in-the-pulpit")
+ var shapes_fit := true
+ for variant in 3:
+  var label := String(Plants.JACK_IN_PULPIT) if variant==0 else "%s_%d"%[Plants.JACK_IN_PULPIT,variant+1]
+  var patch := swamp.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if patch==null or patch.multimesh.instance_count==0:
+   planted = false
+   shapes_fit = false
+   continue
+  var mesh := patch.multimesh.mesh
+  var material := mesh.surface_get_material(0) as ShaderMaterial
+  planted = planted and material!=null and material.get_shader_parameter("jack_leaf")
+  var arrays := mesh.surface_get_arrays(0)
+  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var coordinates: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var leaflets := {}
+  var green_spathe := false
+  var striped_spathe := false
+  var lowest_berry := INF
+  var highest_berry := -INF
+  for i in coordinates.size():
+   var uv := coordinates[i]
+   if is_zero_approx(uv.y) and is_equal_approx(uv.x,.5):
+    leaflets[vertices[i]] = true
+   elif is_equal_approx(uv.y,Plants.JACK_SPATHE_UV-.08):
+    green_spathe = green_spathe or uv.x<=1.0
+    striped_spathe = striped_spathe or uv.x>=2.0
+   elif is_equal_approx(uv.y,Plants.JACK_FRUIT_UV):
+    lowest_berry = minf(lowest_berry,vertices[i].y)
+    highest_berry = maxf(highest_berry,vertices[i].y)
+  var fruit_height := highest_berry-lowest_berry
+  var fruit_fits := fruit_height>=.048 and fruit_height<=.071 if variant==2 else highest_berry==-INF
+  shapes_fit = shapes_fit and leaflets.size()==[3,6,0][variant] and fruit_fits
+  shapes_fit = shapes_fit and green_spathe==(variant==0) and striped_spathe==(variant==1)
+ _check(planted,"Maple Swamp grows all three Jack-in-the-pulpit forms with their own leaf material and a guide entry")
+ _check(shapes_fit,"Jack-in-the-pulpit has three leaflets per leaf, a green or striped hood, and a separate scarlet fruiting stage")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -2388,6 +2428,7 @@ func _run() -> void:
  _strawberry_forms(game.woodland)
  _partridgeberry_forms(game.woodland)
  _mayapple_forms(game.woodland)
+ _jack_in_the_pulpit_forms(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

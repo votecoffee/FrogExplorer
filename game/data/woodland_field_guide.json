@@ -2741,7 +2741,7 @@
           "credit": "Plant Image Library from Flickr",
           "license": "CC BY-SA 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/arisaema-triphyllum/",
-          "text": "Leaf Blade.",
+          "text": "Each leaf splits into three smooth-edged, pointed leaflets. The middle leaflet is usually the largest.",
           "detail": "foliage"
         },
         {
@@ -2752,7 +2752,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "A green or purple-striped hood shelters a central flower spike. The leaves are divided into three leaflets, and mature fruit clusters can turn bright red."
+          "text": "In spring, a green or purple-striped sheath (the spathe) curls over a club-shaped spike (the spadix). The tiny flowers sit low on the spike. Look for the continuous vein just inside the margin of each leaflet."
         },
         {
           "type": "photo",
@@ -2760,7 +2760,7 @@
           "credit": "Cathy DeWitt",
           "license": "CC BY 4.0",
           "url": "https://plants.ces.ncsu.edu/plants/arisaema-triphyllum/",
-          "text": "Flower - May 10 - Wake Co., NC.",
+          "text": "The green hood arches over the opening of the spathe. The flower spike stands inside the opening.",
           "detail": "flower"
         },
         {
@@ -2769,13 +2769,18 @@
           "credit": "Acadia National Park",
           "license": "CC0 1.0",
           "url": "https://plants.ces.ncsu.edu/plants/arisaema-triphyllum/",
-          "text": "Fruit.",
+          "text": "Tightly packed berries ripen from green to scarlet in late summer. The hood has withered by this stage, and the fruit may stand above bare leaf litter.",
           "detail": "fruit"
         },
         {
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/arisaema-triphyllum/"
+        },
+        {
+          "type": "link",
+          "title": "Northern Ontario Plant Database",
+          "url": "https://northernontarioflora.ca/?m=I1&sd=1001483"
         }
       ]
     },

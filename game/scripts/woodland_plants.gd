@@ -147,6 +147,8 @@ const STRAWBERRY_NODE := Color("#8a5c4e")
 const STRAWBERRY_PETAL := Color("#edeae0")
 const MAYAPPLE_PETAL_UV := -1.37
 const MAYAPPLE_FRUIT_UV := -1.41
+const JACK_SPATHE_UV := -1.65
+const JACK_FRUIT_UV := -1.46
 const PARTRIDGEBERRY_LEAF := [
  Vector2(0,.077),Vector2(-.35,.009),Vector2(-.63,.056),Vector2(-.86,.17),
  Vector2(-.99,.36),Vector2(-.97,.57),Vector2(-.81,.755),Vector2(-.55,.897),
@@ -309,7 +311,8 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   _plant_templates[slot] = _plant_shape(species,slot)
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
- if species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE] and leaves is ShaderMaterial:
+ if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
+   TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -319,6 +322,9 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   elif species==MAYAPPLE:
    detailed.set_shader_parameter("mayapple_leaf",true)
    detailed.set_shader_parameter("leaf_gloss",.16)
+  elif species==JACK_IN_PULPIT:
+   detailed.set_shader_parameter("jack_leaf",true)
+   detailed.set_shader_parameter("leaf_gloss",.26)
   elif species==PARTRIDGEBERRY:
    detailed.set_shader_parameter("partridgeberry_leaf",true)
    detailed.set_shader_parameter("leaf_gloss",.61)
@@ -2790,60 +2796,136 @@ static func _stargrass_flower(surface: SurfaceTool, center: Vector3, size: float
 
 static func _jack_in_the_pulpit(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)
- var leaf_green := Color("#4f753a")
+ var face := _radial(phase-.84)
  var base := Vector3.DOWN*.012
- for stalk in (1 if variant==0 else 2):
-  var heading := _radial(phase+stalk*2.45)
-  var elbow := heading*.027+Vector3.UP*.14
-  var fork := heading*.058+Vector3.UP*(.28+.079*stalk)
-  Forms.tube(surface,[base,elbow,fork],[.0051,.0038,.0021],Color("#75874d"),6)
+ var top := face*.027+Vector3.UP*(.217+.027*variant)
+ var stalk_color := Color("#788049") if variant<2 else Color("#8a8853")
+ Forms.tube(surface,[base,top*.49-face*.013,top],[.0049,.0038,.0028],stalk_color,8)
+ if variant==2:
+  _jack_berries(surface,rng,top,face,phase)
+  return
+
+ for leaf in variant+1:
+  var heading := _radial(phase+leaf*2.49)
+  var fork := heading*(.066+.023*leaf)+Vector3.UP*(.317+.057*variant-.061*leaf)
+  var petiole := rng.randf_range(.92,1.10)
+  Forms.tube(surface,[base,base.lerp(fork,.55)-heading*.017,fork],[.0045,.0037,.0022],
+   Color("#74864d"),7)
   for leaflet in 3:
-   var branch := heading.rotated(Vector3.UP,(leaflet-1)*1.05)
-   var length := rng.randf_range(.093,.132)*(.79 if leaflet!=1 else 1.19)
-   var blade := fork+branch*length*.13+Vector3.UP*.007
-   var tip := blade+branch*length-Vector3.UP*length*rng.randf_range(.082,.37)
-   Forms.tube(surface,[fork,blade],[.0019,.0011],Color("#778948"),4)
-   _ribbon(surface,[blade,blade.lerp(tip,.33)+Vector3.UP*.011,blade.lerp(tip,.68)+Vector3.UP*.009,tip],
-    length*.268,branch.cross(Vector3.UP),leaf_green.lightened(rng.randf_range(.0,.20)))
- var face := _radial(phase+1.81)
+   var central := leaflet==1
+   var side := float(leaflet-1)
+   var ray := heading.rotated(Vector3.UP,side*rng.randf_range(1.36,1.75))
+   var foot := fork+ray*(.017 if central else .006)
+   var span := petiole*rng.randf_range(.129,.163)*(1.0 if central else .81)
+   var tip := foot+ray*span+Vector3.UP*span*rng.randf_range(-.24,-.05)
+   var width := span*(.283 if central else .307)
+   Forms.tube(surface,[fork,foot],[.0018,.0013],Color("#829651"),5)
+   var green := Color("#4e763e").lightened(rng.randf_range(-.042,.11)+.053*leaf)
+   var outline: Array = []
+   for sample in 20:
+    var theta := TAU*sample/20.0
+    var t := .5-.5*cos(theta)
+    var asymmetry := 1.0+side*.23*sin(theta)*(1.0-.56*t)
+    var shoulder := pow(absf(sin(theta)),1.26)*(1.20-.45*t)
+    outline.append(Vector2(signf(sin(theta))*shoulder*asymmetry,t))
+   _outline_leaf(surface,outline,foot,tip,ray.cross(Vector3.UP)*width,span*.061,green)
+ _jack_spathe(surface,top,face,variant==1)
+
+static func _jack_spathe(surface: SurfaceTool, foot: Vector3, face: Vector3, striped: bool) -> void:
  var side := face.cross(Vector3.UP)
- var mid := face*.028+Vector3.UP*.158
- var mouth := face*.064+Vector3.UP*(.268+variant*.013)
- Forms.tube(surface,[base,mid,mouth],[.0064,.0056,.0042],Color("#72854a"),7)
- var plum := Color("#694346") if variant!=0 else Color("#6f8c4c")
- var lime := Color("#9da963")
- var stages := [Vector3(-.012,.010,.04),Vector3(.006,.021,.10),Vector3(.037,.031,.49),Vector3(.067,.027,1.02)]
- var collars: Array[PackedVector3Array] = []
- const RIBS := 22
- for stage: Vector3 in stages:
-  var collar := PackedVector3Array()
-  for rib in RIBS+1:
-   var angle := lerpf(stage.z,TAU-stage.z,float(rib)/RIBS)
-   var ring := face*cos(angle)+side*sin(angle)*1.07
-   var y := stage.x+.008*pow(absf(sin(angle)),2.0)*smoothstep(.018,.067,stage.x)
-   collar.append(mouth+Vector3.UP*y+ring*stage.y)
-  collars.append(collar)
- for row in collars.size()-1:
-  for rib in RIBS:
-   var tint := plum.lerp(lime,.23+.53*pow(.5+.5*cos(rib*2.4),2.4))
-   var a := collars[row][rib]
-   var b := collars[row+1][rib]
-   var c := collars[row][rib+1]
-   var d := collars[row+1][rib+1]
-   Forms.triangle(surface,a,b,c,tint.darkened(.09))
-   Forms.triangle(surface,c,b,d,tint)
- # The hood bends out over the upright flower spike and leaves the front open.
- var back := mouth-face*.024+Vector3.UP*.055
- var crest := mouth-face*.037+Vector3.UP*.147
- var brow := mouth+face*.030+Vector3.UP*.148
- var point := mouth+face*.064+Vector3.UP*.086
- var hood := PackedVector3Array()
- for row in 9:
-  hood.append(back.bezier_interpolate(crest,brow,point,row/8.0))
- _ribbon(surface,hood,.036,side,plum.lerp(lime,.54),false,false)
- var jack := mouth+Vector3.UP*.058+face*.002
- Forms.tube(surface,[mouth-Vector3.UP*.002,mouth+Vector3.UP*.031,jack],[.0053,.0072,.0061],Color("#799452"),8)
- Forms.cluster(surface,jack,Vector3(.0061,.0102,.0061),phase,Color("#839a55"),9,5)
+ var rings: Array[PackedVector3Array] = []
+ const SPATHE_SLICES := 56
+ const TUBE_ROWS := 9
+ const HOOD_ROWS := 12
+ const MOUTH_ARC := 1.89
+ const MOUTH_RADIUS := .020
+ const MOUTH_HEIGHT := .049
+ for row in TUBE_ROWS+1:
+  var t := float(row)/TUBE_ROWS
+  var flare := smoothstep(.63,1.0,t)
+  var ring := PackedVector3Array()
+  var radius := lerpf(.0034,MOUTH_RADIUS,.51*sin(t*PI*.5)+.49*pow(t,2.6))
+  for col in SPATHE_SLICES+1:
+   var u := 2.0*col/SPATHE_SLICES-1.0
+   var angle := u*lerpf(3.12,MOUTH_ARC,flare)
+   var rim := -face*cos(angle)+side*sin(angle)*1.06
+   var pleat := 1.0+.032*cos(u*TAU*5.0)*t
+   ring.append(foot+rim*radius*pleat+Vector3.UP*(MOUTH_HEIGHT*t-.014*flare*pow(absf(u),1.4)))
+  rings.append(ring)
+
+ # The open sides of the sheath run continuously into the overhanging hood.
+ var hood_root := foot-face*MOUTH_RADIUS+Vector3.UP*MOUTH_HEIGHT
+ var hood_peak := foot-face*.026+Vector3.UP*.099
+ var hood_brow := foot+face*.043+Vector3.UP*.095
+ var hood_tip := foot+face*.056+Vector3.UP*.041+side*.005
+ for row in range(1,HOOD_ROWS+1):
+  var t := float(row)/HOOD_ROWS
+  var center := hood_root.bezier_interpolate(hood_peak,hood_brow,hood_tip,t)
+  var width := (.022+.011*sin(PI*t))*(1.0-pow(t,2.25))
+  var band := PackedVector3Array()
+  for col in SPATHE_SLICES+1:
+   var u := 2.0*col/SPATHE_SLICES-1.0
+   var original := rings[TUBE_ROWS][col]-hood_root
+   var roll := -.009*pow(absf(u),1.6)*sin(PI*t)+.0028*u*u*u*sin(2.0*PI*t)
+   var drape := side*u*width+Vector3.UP*roll
+   band.append(center+original.lerp(drape,smoothstep(0.0,.38,t)))
+  rings.append(band)
+
+ var stripe_offset := 2.0 if striped else 0.0
+ var tint := Color("#81934e") if striped else Color("#9bac59")
+ for row in rings.size()-1:
+  for col in SPATHE_SLICES:
+   var a := rings[row][col]
+   var b := rings[row+1][col]
+   var c := rings[row][col+1]
+   var d := rings[row+1][col+1]
+   var low := Vector2(float(col)/SPATHE_SLICES,float(row)/(TUBE_ROWS+HOOD_ROWS))
+   var high := Vector2(float(col+1)/SPATHE_SLICES,float(row+1)/(TUBE_ROWS+HOOD_ROWS))
+   var uv_a := Vector2(low.x+stripe_offset,JACK_SPATHE_UV-.08*low.y)
+   var uv_b := Vector2(low.x+stripe_offset,JACK_SPATHE_UV-.08*high.y)
+   var uv_c := Vector2(high.x+stripe_offset,JACK_SPATHE_UV-.08*low.y)
+   var uv_d := Vector2(high.x+stripe_offset,JACK_SPATHE_UV-.08*high.y)
+   Forms.leaf_triangle(surface,a,b,c,uv_a,uv_b,uv_c,tint)
+   if row<rings.size()-2:
+    Forms.leaf_triangle(surface,c,b,d,uv_c,uv_b,uv_d,tint)
+
+ var jack := foot+face*.003
+ var jack_tint := Color("#776057") if striped else Color("#9baa5e")
+ Forms.tube(surface,[jack,jack+Vector3.UP*.019,jack+Vector3.UP*.043,jack+Vector3.UP*.054],
+  [.0045,.0050,.0064,.0058],jack_tint,11)
+ Forms.cluster(surface,jack+Vector3.UP*.054,Vector3(.0058,.0033,.0058),.5,jack_tint.lightened(.028),11,5,.2)
+ for floret in 13:
+  var ray := _radial(floret*2.399963)
+  var floret_at := jack+ray*.0043+Vector3.UP*(.006+.022*floret/13.0)
+  Forms.cluster(surface,floret_at,Vector3(.0013,.00175,.0013),floret,jack_tint.lightened(.17),5,3,.3)
+
+static func _jack_berries(surface: SurfaceTool, rng: RandomNumberGenerator, foot: Vector3,
+                          face: Vector3, phase: float) -> void:
+ var top := foot+Vector3.UP*.054+face*.011
+ Forms.tube(surface,[foot,foot.lerp(top,.56),top],[.0058,.0055,.0025],Color("#857540"),7)
+ var stem_dry := Color("#8a754a")
+ var remnants := foot+Vector3.UP*.007
+ var strip := face.cross(Vector3.UP)*.0054
+ var bend := remnants-face*.008-Vector3.UP*.012
+ var tip := remnants-face*.020-Vector3.UP*.024
+ Forms.triangle(surface,remnants,bend-strip,bend+strip,stem_dry)
+ Forms.triangle(surface,bend-strip,tip,bend+strip,stem_dry.darkened(.13))
+ var fruit_rings := [Vector2(.008,4),Vector2(.013,7),Vector2(.015,8),Vector2(.014,8),
+  Vector2(.011,7),Vector2(.008,5),Vector2(.004,3)]
+ surface.set_uv2(Vector2(.5,JACK_FRUIT_UV))
+ for row in fruit_rings.size():
+  var ring: Vector2 = fruit_rings[row]
+  var t := float(row)/(fruit_rings.size()-1)
+  var axis := foot.lerp(top,t)
+  for berry in int(ring.y):
+   var angle := phase+(berry+.5*(row%2))*TAU/ring.y+rng.randf_range(-.083,.083)
+   var offset := _radial(angle)*ring.x*rng.randf_range(.92,1.1)
+   var center := axis+offset+Vector3.UP*rng.randf_range(-.0013,.0013)
+   var radius := rng.randf_range(.0046,.0058)
+   var tint := Color("#b52e1e").lerp(Color("#dc4c24"),rng.randf_range(.05,.90))
+   Forms.cluster(surface,center,Vector3(radius,radius*rng.randf_range(1.06,1.32),radius),
+    angle,tint,10,6,.27)
+ surface.set_uv2(Vector2(-1,-1))
 
 static func _water_marigold(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)
