@@ -1,5 +1,7 @@
 # Echo Valley phonics fieldbook
 
+**For word endings and contractions**, choose **Focused checks → Word endings and contractions**. The [eight-lesson guide](focused-checks.md#word-endings-and-contractions) separates the base from the sound and letters of an ending. Use one matched pair first. After teaching all three readings of s or ed, return for a mixed visit with new sentences and different dictation words. Use the contraction activities for practice only.
+
 **For syllables and longer words**, choose **Focused checks → Syllables and longer words**. Use the [seven-lesson guide](focused-checks.md#syllables-and-longer-words) to compare compounds with other long words, try a different division, or check final e, adjacent vowels, r and final le. After two reading attempts, offer an unmarked short report. Keep the first reading, any repair, spelling and meaning separate.
 
 **For repeated practice**, open **Word Study Course → Word families · read and build** in the game. The [practice guide](word-families.md) covers 143 decks, 1,661 groups and a printable browser companion. Try Shared play for listening with a helper or Family review for longer words and endings. Choose a group for a short visit or mix the whole deck. See the [New York and Common Core comparison](grade-standards.md) for grade expectations, specific examples and next observations.

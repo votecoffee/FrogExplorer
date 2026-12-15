@@ -115,6 +115,30 @@ def paired_inventory(bank, targets, paired, play, first, pools):
     }
 
 
+def ending_inventory(focus, targets, paired, play, first, pools):
+    bank = focus["endings"]
+    result = paired_inventory(bank, targets, paired, play, first, pools)
+    stems, contexts, sentences = {}, {}, {}
+    for key, card in bank["cards"].items():
+        for items in card["forms"].values():
+            for item in items:
+                word = item["word"]
+                if "full" in item:
+                    contexts[word] = item["full"]
+                else:
+                    stems[word] = item["stem"]
+                sentences[word] = sorted((words(item["line"]) - {word}) & targets.keys())
+    prior = set().union(*(words(json.dumps(section, ensure_ascii=False))
+                          for key, section in focus.items() if key != "endings"))
+    result["context_only"] = contexts
+    result["new_targets_in_prior_focus"] = sorted(stems.keys() & prior)
+    result["familiar_contractions_in_prior_focus"] = sorted(contexts.keys() & prior)
+    result["stems"] = stems
+    result["stems_in_core"] = sorted(set(stems.values()) & targets.keys())
+    result["sentence_background_in_core"] = sentences
+    return result
+
+
 def syllable_inventory(focus, targets, paired, play, first, pools):
     bank = focus["syllables"]
     result = paired_inventory(bank, targets, paired, play, first, pools)
@@ -125,7 +149,7 @@ def syllable_inventory(focus, targets, paired, play, first, pools):
     result["all_in_earlier_pools"] = {name: sorted(all_words & pool) for name, pool in pools.items()}
     result["all_in_prior_focus"] = {
         key: sorted(all_words & words(json.dumps(section, ensure_ascii=False)))
-        for key, section in focus.items() if key != "syllables"
+        for key, section in focus.items() if key not in {"syllables", "endings"}
     }
     result["all_in_instruction"] = sorted(all_words & words(json.dumps(bank["lessons"])))
     result["reports_in_core"] = {w: targets[w] for w in reports if w in targets}
@@ -283,6 +307,7 @@ def focused_overlap(focus, targets, pools):
         "vowels": vowels,
         "alternatives": alternatives,
         "syllables": syllable_inventory(focus, targets, prompts, play["possible_print"], first["prompts"], pools),
+        "endings": ending_inventory(focus, targets, prompts, play["possible_print"], first["prompts"], pools),
         "private_review_targets": dict(review_targets),
         "comparison_words": dict(sorted(comparisons.items())),
         "shared_comparison_words": sorted(w for w, refs in comparisons.items() if len(refs) > 1),

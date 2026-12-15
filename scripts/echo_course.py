@@ -1389,7 +1389,107 @@ def validate_syllables(bank, roots, earlier_labels):
             require("Consonant count" in card["fields"]["spell"], key + " doubling")
 
 
-def validate_pair_bank(bank, roots, earlier_labels, groups, validate_item, repeats):
+# Pin the reviewed word order. The two three-way reviews per lesson have
+# independent reading and dictation sets. Contractions reuse familiar spellings.
+ENDING_CARDS = {
+    "F097.nouns": ("pluralS", "pp", "bunks mitts quilts flutes"),
+    "F097.verbs": ("verbS", "pp", "trots peeks pokes scoots"),
+    "F098.nouns": ("pluralZ", "pp", "webs barns ribs buds"),
+    "F098.verbs": ("verbZ", "pp", "gleams swirls heals flings"),
+    "F099.nouns": ("pluralES", "pp", "porches finches trenches wrenches"),
+    "F099.verbs": ("verbES", "pp", "fetches hisses munches pitches"),
+    "F099.finalE": ("finalE", "pp", "cages blazes hinges gazes"),
+    "F099.buzz": ("baseZ", "cc", "fizzes dozes whizzes squeezes"),
+    "F099.review": ("mixedS", "c-", "stomps reels glances hoses tarts stares"),
+    "F099.dictate": ("dictS", "-c", "ladders stashes sifts tilts horns stitches"),
+    "F100.stops": ("pastStop", "pp", "pecked winked perked mocked"),
+    "F100.hush": ("pastHush", "pp", "sloshed pinched swished hatched"),
+    "F101.voice": ("pastVoice", "pp", "banged frowned growled drilled"),
+    "F101.vowel": ("pastVowel", "pp", "cooed stewed mooed crowed"),
+    "F102.afterT": ("extraT", "pp", "panted hinted granted grunted"),
+    "F102.afterD": ("extraD", "pp", "bounded boarded grounded tended"),
+    "F102.review": ("mixedEd", "c-", "plucked seeded plowed churned hushed sprinted"),
+    "F102.dictate": ("dictEd", "-c", "dented roared whisked squeaked squinted brayed"),
+    "F104.double": ("double", "cp", "tagging mopping logging dipping"),
+    "F104.keep": ("teamKeep", "cp", "beeping hooting leaping hauling"),
+    "F104.group": ("groupKeep", "cp", "handing slumping slanting pounding"),
+    "F104.x": ("keepX", "cp", "waxing flexing taxing faxing"),
+    "F104.w": ("keepW", "cp", "mowing brewing bowing towing"),
+    "F104.y": ("keepY", "cp", "toying spying fraying prying"),
+    "F104.past": ("pastChange", "cc", "dabbed clamped drooped swapped"),
+    "F108.not": ("negative", "xx", "didn't hasn't isn't hadn't"),
+    "F108.future": ("future", "xx", "we'll she'll they'll you'll"),
+    "F108.have": ("perfect", "xx", "we've they've you've could've"),
+    "F108.meaning": ("meaning", "xx", "he's she's that's who's"),
+}
+ENDING_EXPANSIONS = {
+    "F108.not": ("did not", "has not", "is not", "had not"),
+    "F108.future": ("we will", "she will", "they will", "you will"),
+    "F108.have": ("we have", "they have", "you have", "could have"),
+    "F108.meaning": ("he is", "she has", "that has", "who is"),
+}
+ENDING_MIXES = {"F099.review": "sziisz", "F099.dictate": "zisszi",
+                "F102.review": "teddte", "F102.dictate": "edtted"}
+ENDING_SOUNDS = {"s": "/s/", "z": "/z/", "i": "Extra beat with s",
+                 "t": "/t/", "d": "/d/", "e": "Extra beat with ed"}
+
+
+def validate_ending_item(key, task, item, index):
+    word = ENDING_CARDS[key][2].split()[index]
+    require(isinstance(item, dict) and item.get("word") == word, key + " reviewed ending")
+    fields = {"word", "part", "line"}
+    code = key[:4]
+    if code == "F108":
+        full = ENDING_EXPANSIONS[key][index]
+        left, right = word.split("'")
+        missing = full.replace(" ", "")[len(left):-len(right)]
+        require(set(item) == fields | {"full", "omitted"} and item["full"] == full
+                and item["omitted"] == missing and left + missing + right == full.replace(" ", "")
+                and item["part"] == [left, "'", right], key + " contraction expansion")
+    elif code == "F104":
+        suffix = "ed" if task == "pastChange" else "ing"
+        double = task == "double" or word in {"dabbed", "swapped"}
+        stem = word[:-len(suffix) - int(double)]
+        require(set(item) == fields | {"stem", "change"} and item["stem"] == stem
+                and item["part"] == [stem, stem[-1] if double else "", suffix]
+                and item["change"] == ("Double" if double else "Keep"), key + " consonant choice")
+    else:
+        regular = {"F097": "s", "F098": "z", "F099": "i", "F100": "t", "F101": "d", "F102": "e"}
+        sound = ENDING_MIXES[key][index] if key in ENDING_MIXES else regular[code]
+        suffix = "ed" if sound in "tde" else "s"
+        if task in {"pluralES", "verbES"} or word in {"fizzes", "whizzes", "stashes", "stitches"}:
+            suffix = "es"
+        stem = word[:-len(suffix)]
+        require(set(item) == fields | {"stem", "sound"} and item["stem"] == stem
+                and item["part"] == [stem, suffix, ""] and item["sound"] == ENDING_SOUNDS[sound],
+                key + " base and ending")
+    require("".join(item["part"]) == word, key + " reconstructed word")
+    line = item["line"]
+    require(isinstance(line, str) and line.endswith((".", "?")) and line[0].isupper()
+            and not any(c in line for c in "[]<>/|*") and word in tokens(line), key + " unmarked sentence")
+
+
+def validate_endings(bank, roots, earlier_labels):
+    groups = {(task, directions): key for key, (task, directions, _) in ENDING_CARDS.items()}
+    validate_pair_bank(bank, roots, earlier_labels, groups, validate_ending_item, set(), ENDING_MIXES)
+    items = [x for card in bank["cards"].values() for form in card["forms"].values() for x in form]
+    targets = {x["word"] for x in items}
+    stems = {x["stem"] for x in items if "stem" in x}
+    require(len(stems) == 108 and not stems & targets, "Separate bases for inflection and transfer")
+    protected = stems | targets
+    for code, lesson in bank["lessons"].items():
+        require(not tokens(" ".join(lesson.values()).replace("’", "'")) & protected,
+                code + " ending in instruction")
+    for key, card in bank["cards"].items():
+        for form in card["forms"].values():
+            for item in form:
+                text = item["line"].lower().replace("’", "'")
+                require(tokens(text) & protected == {item["word"]}
+                        and re.findall(r"[a-z]+(?:[-'][a-z]+)*", text).count(item["word"]) == 1,
+                        key + " ending disclosed in sentence")
+
+
+def validate_pair_bank(bank, roots, earlier_labels, groups, validate_item, repeats, triples=()):
     require(isinstance(bank, dict) and set(bank) == {"lessons", "cards"}, "Vowel bank")
     expected = {key: spec for spec, group in groups.items() for key in group.split()}
     lessons, cards = bank["lessons"], bank["cards"]
@@ -1414,9 +1514,10 @@ def validate_pair_bank(bank, roots, earlier_labels, groups, validate_item, repea
         require(card.get("after") == VOWEL_AFTER.get(key), key + " reading link")
         for form in "AB":
             pair = card["forms"][form]
-            require(isinstance(pair, list) and len(pair) == 2, key + " form")
+            size = 3 if key in triples else 2
+            require(isinstance(pair, list) and len(pair) == size, key + " form")
             for i, item in enumerate(pair):
-                validate_item(key, task, item, i + (2 if form == "B" else 0))
+                validate_item(key, task, item, i + (size if form == "B" else 0))
                 word = item["word"]
                 require(word not in earlier_labels, key + " repeated earlier invented label")
                 require(word not in used or (key, word) in repeats,
@@ -1519,6 +1620,7 @@ def validate(course, bank):
     validate_vowels(focus.get("vowels"), MIXED_GROUPS["F077.families"].split(), novel)
     validate_alternatives(focus.get("alternatives"), MIXED_GROUPS["F077.families"].split(), novel)
     validate_syllables(focus.get("syllables"), MIXED_GROUPS["F077.families"].split(), novel)
+    validate_endings(focus.get("endings"), MIXED_GROUPS["F077.families"].split(), novel)
     return (f"{len(groups)} groups, {len(known)} teaching targets, {len(targets)} core words, "
             f"{len(novel)} invented words, 55 contrasts, {len(focus['routes'])} focused checks, "
             f"{len(focus['review_cards'])} observation cards, {len(focus['mixed'])} mixed visits, "
@@ -1528,7 +1630,8 @@ def validate(course, bank):
             f"{len(focus['consonants']['cards'])} consonant and vowel-context cards, "
             f"{len(focus['vowels']['cards'])} vowel cards, "
             f"{len(focus['alternatives']['cards'])} alternating vowel and r cards, "
-            f"{len(focus['syllables']['cards'])} longer-word cards")
+            f"{len(focus['syllables']['cards'])} longer-word cards, "
+            f"{len(focus['endings']['cards'])} ending cards")
 
 
 def main():

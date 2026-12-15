@@ -232,7 +232,8 @@ const knownLabel=dir=>[...histories[dir]].join(" ")||"Open";
 // Consonant pairs share the private first-steps log, never the scored route queue.
 const edgeBank=b.focus.consonants,vowelBank=b.focus.vowels,altBank=b.focus.alternatives;
 const longBank=b.focus.syllables;
-const edgeCards={...edgeBank.cards,...vowelBank.cards,...altBank.cards,...longBank.cards};
+const endingBank=b.focus.endings;
+const edgeCards={...edgeBank.cards,...vowelBank.cards,...altBank.cards,...longBank.cards,...endingBank.cards};
 const edgeId=key=>key.split(".")[0];
 const edgeTitle=key=>edgeId(key)+" · "+edgeCards[key].title;
 const edgeStatus={pair:"Matched feature",word:"Individual words only",context:"Meaning in context",
@@ -256,7 +257,7 @@ const vowelNotes={
 };
 const vowelCard=key=>vowelBank.cards[key]||altBank.cards[key]||longBank.cards[key];
 const pairFields=v=>edgeCards[v.id].fields?.[v.dir]||edgeCards[v.id].loci;
-const pairedLesson=key=>longBank.lessons[edgeId(key)]||altBank.lessons[edgeId(key)]||vowelBank.lessons[edgeId(key)]||edgeBank.lessons[edgeId(key)];
+const pairedLesson=key=>endingBank.lessons[edgeId(key)]||longBank.lessons[edgeId(key)]||altBank.lessons[edgeId(key)]||vowelBank.lessons[edgeId(key)]||edgeBank.lessons[edgeId(key)];
 function vowelDetail(v){
  const task=vowelCard(v.id)?.task;
  return v.dir==="read"?vowelNotes[["rhotic","family","strong","beforeLe"].includes(task)?"variant":task]:undefined;
@@ -316,6 +317,11 @@ function readingEvidence(key,external){
  return n>=0?after+" · reading visit "+(n+1):external===true?after+" · helper confirmed earlier record":"";
 }
 function vowelIntro(key){
+ if(endingBank.cards[key]){
+  if(edgeId(key)==="F108")return '<aside>Context practice only. These short forms also occur in other activities. Record expansion and reconstruction separately. Accept straight and curly apostrophes.</aside>';
+  if(endingBank.cards[key].forms.A.length===3)return '<aside>Later visit · use after teaching all three endings. Reading and spelling have different sets. Record each response separately.</aside>';
+  return '<aside>Wait for the whole attempt before asking for the original base. Separate a familiar base from a previous encounter with the whole word. Allow local pronunciation and leave uncertain endings open.</aside>';
+ }
  const card=vowelCard(key);
  if(!card)return "";
  if(longBank.cards[key])return '<aside>Keep the first whole attempt separate from a later try. Accept the learner’s familiar rhythm. A short report is available after both reading turns. Save it until you want to check reading in context.</aside>';
@@ -381,11 +387,13 @@ function vowelDebrief(v){
 function edgeMenu(id="",f="A",dir="read",section=false){
  const alt=section==="alternatives"||!!altBank.lessons[id],vowels=section===true||!!vowelBank.lessons[id];
  const longer=section==="syllables"||!!longBank.lessons[id];
- const bank=longer?longBank:alt?altBank:vowels?vowelBank:edgeBank;
- const group=longer?"Syllables and longer words":alt?"Alternating vowels and r":vowels?"Long vowels and final e":"Consonants and spelling choices";
- const menuArg=longer?"'syllables'":alt?"'alternatives'":String(vowels);
+ const endings=section==="endings"||!!endingBank.lessons[id];
+ const bank=endings?endingBank:longer?longBank:alt?altBank:vowels?vowelBank:edgeBank;
+ const group=endings?"Word endings and contractions":longer?"Syllables and longer words":alt?"Alternating vowels and r":vowels?"Long vowels and final e":"Consonants and spelling choices";
+ const menuArg=endings?"'endings'":longer?"'syllables'":alt?"'alternatives'":String(vowels);
  let s='<section><small>PRIVATE · FORM '+f+'</small><h1>'+group+'</h1>'+
-  '<p>Choose one position or spelling. Keep the other form for a later visit. A pair can be fresh in one direction only. Print the plan privately before closing.</p>'+
+  (endings?'<p>Choose a pair first. Save the three mixed sentences for a later day. A repeated word counts as practice. Keep contraction work separate from placement. Print My plan privately before closing.</p>':
+  '<p>Choose one position or spelling. Keep the other form for a later visit. A pair can be fresh in one direction only. Print the plan privately before closing.</p>')+
   '<div class="row">'+btn("Use Form "+(f==="A"?"B":"A"),"edgeMenu('"+id+"','"+(f==="A"?"B":"A")+"','"+dir+"',"+menuArg+")")+
   ["read","spell"].map(d=>btn(directionName(d),"edgeMenu('"+id+"','"+f+"','"+d+"',"+menuArg+")",d===dir)).join("")+
   (id?btn("All "+Object.keys(bank.lessons).length+" lessons","edgeMenu('','"+f+"','"+dir+"',"+menuArg+")"):"")+'</div></section>';
@@ -419,6 +427,8 @@ function edgePreview(key,f,dir,external=false){
   return;
  }
  const reserve=mode!=="context"&&!seen.length;
+ const startLabel=pair.length===3?(f==="A"?"All three unused · begin":"Later day, all three unused · begin"):
+  (f==="A"?"Both unused · begin":"Later day, both unused · begin");
  draw('<section><small>PRIVATE · FORM '+f+' · '+directionName(dir)+'</small><h1>'+safe(edgeTitle(key))+'</h1>'+
   '<p>'+edgeStatus[mode]+' · '+label+'</p><aside>'+safe(card.watch)+'</aside>'+
   (evidence?'<p>Reading evidence · '+safe(evidence)+'</p>':"")+vowelIntro(key)+
@@ -426,8 +436,8 @@ function edgePreview(key,f,dir,external=false){
   (mode==="label"?'<p>Check earlier displays. Use the other form on a later day. A blend here is an observation only.</p>':
    '<p>Check spoken familiarity, other spellings, local speech and earlier visits. Use paper notes too. Choose practice if you need to supply a word, vowel or meaning. Use B on a later day.</p>')+
   (seen.length?'<aside>Earlier encounter · '+seen.join(" / ")+'</aside>':"")+
-  '<div class="row">'+(reserve?btn(f==="A"?"Both unused · begin":"Later day, both unused · begin","edgeBegin("+args+",true,"+(external===true)+")",true):"")+
-  btn(mode==="context"?"Read in context":"Practice or prior exposure","edgeBegin("+args+",false)")+
+  '<div class="row">'+(reserve?btn(startLabel,"edgeBegin("+args+",true,"+(external===true)+")",true):"")+
+  btn(mode==="context"?(dir==="spell"?"Rebuild in context":"Read in context"):"Practice or prior exposure","edgeBegin("+args+",false)")+
   btn("Review Form "+other,"edgePreview('"+key+"','"+other+"','"+dir+"',"+(external===true)+")")+
   btn("Other features","edgeMenu('"+edgeId(key)+"','"+f+"','"+dir+"')")+'</div></section>'+edgeTeaching(key));
 }
@@ -437,11 +447,22 @@ function edgeBegin(key,f,dir,confirmed,external=false){
  const pair=card.forms[f],mode=card.modes[dir];
  const evidence=readingEvidence(key,external);
  const fresh=confirmed===true&&mode!=="context"&&(!card.after||!!evidence)&&!pair.some(x=>earlierFamilyWords(x).length);
- const n=earlyVisits.push({id:key,f,dir,pair,edge:mode,fresh,evidence,rows:[{},{}],turn:0})-1;
+ const n=earlyVisits.push({id:key,f,dir,pair,edge:mode,fresh,evidence,rows:pair.map(()=>({})),turn:0})-1;
  earlyTurn(n);
+}
+function endingTask(v,x,card,spell){
+ const title=directionName(v.dir)+" · "+(v.turn+1)+" of "+v.pair.length;
+ const ask=spell?(x.full?
+  "Say “"+x.line.replace(x.word,x.full)+"” Ask for the short form of “"+x.full+"” in this sentence. Keep print hidden.":
+  "Say "+x.word+", then “"+x.line+"” Repeat "+x.word+". Ask for the whole spelling before asking for the base."):
+  "Show only the sentence. Wait for the first reading, then ask for "+(x.full?"the two full words.":"the base without its ending.");
+ const key=x.full?"Full form · "+x.full+" · Missing letters · "+x.omitted:
+  "Base · "+x.stem+" · "+(x.change?x.change+" before "+x.part[2]:"Add "+x.part[1]+" · "+x.sound);
+ return {title,ask,note:card.watch+" "+key,print:spell?"":x.line};
 }
 function edgeTask(v){
  const card=edgeCards[v.id],x=v.pair[v.turn],spell=v.dir==="spell";
+ if(endingBank.cards[v.id])return endingTask(v,x,card,spell);
  const ask=spell?"Dictate "+x.word+". Say “"+x.cue+"”. Repeat the word. Ask for the whole spelling. Keep the screen covered.":
     x.line?"Show the plain sentence. Listen to the target in context and ask what it means.":
     card.task==="label"?"Say this is a pretend sign. Show the label and ask for a possible reading.":"Show the plain word. Listen before asking the learner to identify any part.";
@@ -455,10 +476,25 @@ function repairField(v,n){
  return '<label>Second attempt<select onchange="earlyNote('+n+',\'repair\',this.value)">'+
   repairOptions.map(opt=>'<option '+(v.rows[v.turn].repair===opt?"selected":"")+'>'+opt+'</option>').join("")+'</select></label>';
 }
+function endingOptions(v){
+ if(!endingBank.cards[v.id])return;
+ if(edgeId(v.id)==="F108")return ["Reconstruction","Restored independently","Changed letters","Changed position","With help","Keyboard barrier","Unclear"];
+ if(edgeId(v.id)==="F104")return ["Reason for the choice","Explained","Pointed to the spelling","Different reason","With help","Unclear"];
+ return v.dir==="read"?["Ending heard","/s/","/z/","/t/","/d/","Extra beat","Ending not heard","Local variant","Unclear"]:
+  ["Base after spelling","Recovered","Different base","With help","Unclear"];
+}
+function endingFields(v,n){
+ const choices=endingOptions(v);
+ if(!choices)return "";
+ const row=v.rows[v.turn];
+ return (row.knownStem?'<aside>Base seen earlier in this tab. Check the whole word separately.</aside>':"")+
+  '<label>'+choices[0]+'<select onchange="earlyNote('+n+',\'ending\',this.value)">'+
+  ["Open",...choices.slice(1)].map(opt=>'<option '+(row.ending===opt?"selected":"")+'>'+safe(opt)+'</option>').join("")+'</select></label>';
+}
 function edgeFields(v,n){
  const item=v.pair[v.turn],row=v.rows[v.turn],parts=pairFields(v);
  const mark=item.edges?item.edges.join(" / "):item.part[1];
- return '<p>Helper focus · '+safe(mark)+'</p>'+vowelDetailField(v,n)+repairField(v,n)+(parts.length?
+ return (endingBank.cards[v.id]?endingFields(v,n):'<p>Helper focus · '+safe(mark)+'</p>')+vowelDetailField(v,n)+repairField(v,n)+(parts.length?
   '<p>Check each part before marking the attempt. Leave uncertain parts open.</p><div class="grid">'+parts.map((part,i)=>
   '<label>'+safe(part)+' <select onchange="edgePart('+n+','+i+',this.value)">'+edgeParts.map(val=>
   '<option '+(row.parts?.[i]===val?"selected":"")+'>'+val+'</option>').join("")+'</select></label>').join("")+'</div>':"");
@@ -469,11 +505,24 @@ function edgePart(n,i,value){
  const row=v.rows[v.turn];
  (row.parts??=[])[i]=value;
 }
+// Conflicting observations need a helper review before either a practice
+// suggestion or an independent success can be recorded for a matched pair.
+function unclearEnding(v,row,i){
+ if(!row.ending)return false;
+ if(["Local variant","Unclear","With help"].includes(row.ending))return true;
+ const {sound}=v.pair[i];
+ if(!sound)return false;
+ const reading=v.dir==="read",expected=reading?(sound.startsWith("Extra beat")?"Extra beat":sound):"Recovered";
+ const mark=row.parts?.[reading?1:2];
+ return mark==="Observed"&&row.ending!==expected||mark==="Changed"&&row.ending===expected;
+}
 function edgeOutcome(v){
+ if(endingBank.cards[v.id]&&v.edge==="context")return v.rows.some(r=>!r.mark)?"Partial visit · context practice only":"Context practice only";
  if(v.edge==="context")return "Meaning in context";
  if(!v.fresh||v.rows.some(row=>row.replay))return "Rehearsal only";
  if(v.rows.some(r=>!r.mark))return "Partial visit";
  if(v.edge!=="pair")return edgeStatus[v.edge];
+ if(endingBank.cards[v.id]&&v.rows.some((r,i)=>unclearEnding(v,r,i)))return "Leave open";
  const parts=pairFields(v);
  if(!parts.length)return earlyOutcome(v);
  if(v.rows.every(r=>r.mark==="ok"&&parts.every((_,i)=>r.parts?.[i]==="Observed")))return "Observed twice";
@@ -537,7 +586,7 @@ function edgeTeaching(key,n){
  const card=edgeCards[key],lesson=pairedLesson(key);
  const isolated=v?.pair.filter(x=>x.isolate).map(x=>'<p>'+safe(x.word)+' · Try the opening in '+safe(x.isolate[0])+
    ' and the ending in '+safe(x.isolate[1])+'. Recheck the affected edge in a different two-edge word.</p>').join("")||"";
- return '<article><h3>After checking</h3><p>Finish the pair before teaching. Open the examples privately. The tab records possible exposure.</p>'+
+ return '<article><h3>After checking</h3><p>Finish all turns before teaching. Open the examples privately. The tab records possible exposure.</p>'+
   '<details ontoggle="if(this.open)noteExtra(this)"><summary>Model, repair and transfer</summary>'+
   '<p>'+safe(card.watch)+'</p>'+vowelDebrief(v)+'<h3>Show one</h3><p>'+safe(lesson.model)+'</p><h3>Try together</h3><p>'+safe(lesson.together)+'</p>'+
   '<h3>If support helps</h3><p>'+safe(lesson.repair)+'</p>'+isolated+'<h3>Read together</h3><p>'+safe(lesson.line)+'</p><p>'+safe(lesson.transfer)+'</p></details>'+
@@ -677,7 +726,7 @@ function earlyOutcome(v){
 }
 function earlyTurn(n,i){
  const v=earlyVisits[n];if(!v)return;
- if(i===0||i===1&&v.dir)v.turn=i;
+ if(Number.isInteger(i)&&i>=0&&i<v.rows.length)v.turn=i;
  const row=v.rows[v.turn],card=early.words[v.id],item=v.pair?.[v.turn];
  const task=(v.edge?edgeTask(v):v.task)||{title:directionName(v.dir)+" · "+(v.turn+1)+" of 2",print:v.dir==="read"?item.word:"",
    ask:v.dir==="read"?"Show the single word and ask the learner to read it.":"Say "+item.word+", then “"+item.cue+"”, then "+item.word+" again. "+
@@ -698,7 +747,8 @@ function earlyTurn(n,i){
  (v.edge?edgeFields(v,n):"")+'<p>Observation · '+(earlyMarks[row.mark]||"Open")+'</p><div class="row">'+
  Object.entries(earlyMarks).map(([k,title])=>btn(title,"earlyMark("+n+",'"+k+"')",row.mark===k)).join("")+'</div>'+
  familyPrompt(n,v)+
- '<div class="row">'+(v.dir&&(v.turn||row.mark)?btn(v.turn?"First turn":"Second turn","earlyTurn("+n+","+(1-v.turn)+")"):"")+
+ '<div class="row">'+(v.dir?v.rows.map((r,j)=>j!==v.turn&&(j===0||v.rows[j-1].mark)?
+  btn(["First turn","Second turn","Third turn"][j],"earlyTurn("+n+","+j+")"):"").join(""):"")+
  btn("Pause or finish","plan()")+btn("Return to activities",back)+'</div></section>';
  if(row.mark&&(!v.dir||v.rows.every(r=>r.mark)))s+=v.edge?edgeTeaching(v.id,n):earlyTeach(v.id);
  draw(s);
@@ -706,6 +756,10 @@ function earlyTurn(n,i){
 function earlyNote(n,k,value){
  const v=earlyVisits[n];if(!v||typeof value!=="string")return;
  const r=v.rows[v.turn];
+ if(k==="ending"&&endingOptions(v)){
+  if(value==="Open")delete r.ending;
+  else if(endingOptions(v).slice(1).includes(value))r.ending=value;
+ }
  if(k==="note")r.note=value.slice(0,160);
  if(k==="repair"&&v.dir==="read"&&longBank.cards[v.id]?.task==="divide"&&repairOptions.includes(value))r.repair=value;
  if(k==="detail"&&vowelDetail(v)){
@@ -720,9 +774,10 @@ function earlyOpen(v){
  if(row.opened)return;
  if(v.dir){
   const word=v.pair[v.turn].word;
+  if(endingBank.cards[v.id])row.knownStem=exposed.has(v.pair[v.turn].stem);
   row.replay=earlierFamilyWords(v.pair[v.turn]).length>0;
   expose(word);
-  if(v.edge&&v.dir==="read"&&v.pair[v.turn].line)expose(v.pair[v.turn].line);
+  if(v.edge&&v.pair[v.turn].line&&(v.dir==="read"||endingBank.cards[v.id]))expose(v.pair[v.turn].line);
  }
  row.opened=true;
 }
@@ -738,7 +793,7 @@ function earlyBoard(n){
  const print=v.edge?edgeTask(v).print:v.task?v.task.print:v.pair[v.turn].word;
  if(!print)return;
  earlyOpen(v);
- draw('<article><div class="word" style="white-space:pre-wrap">'+safe(print)+'</div>'+btn("Back to helper","earlyCover("+n+")")+'</article>',false);
+ draw('<article><div class="word'+(endingBank.cards[v.id]?' report':'')+'" style="white-space:pre-wrap">'+safe(print)+'</div>'+btn("Back to helper","earlyCover("+n+")")+'</article>',false);
 }
 function earlyCover(n){
  draw('<section><h2>Pause here</h2><p>Hand the screen to the helper.</p>'+btn("Resume with helper","earlyTurn("+n+")",true)+'</section>',false);
@@ -768,6 +823,7 @@ function earlyRecord(){
  if(earlyVisits.some(v=>vowelBank.cards[v.id])||[...earlyPicks].some(id=>vowelBank.cards[id]))s+='<h2>Long vowels and final e</h2>'+btn("Browse vowel checks","edgeMenu('','A','read',true)");
  if(earlyVisits.some(v=>altBank.cards[v.id])||[...earlyPicks].some(id=>altBank.cards[id]))s+='<h2>Alternating vowels and r</h2>'+btn("Browse alternating vowels","edgeMenu('','A','read','alternatives')");
  if(earlyVisits.some(v=>longBank.cards[v.id])||[...earlyPicks].some(id=>longBank.cards[id]))s+='<h2>Syllables and longer words</h2>'+btn("Browse longer words","edgeMenu('','A','read','syllables')");
+ if(earlyVisits.some(v=>endingBank.cards[v.id])||[...earlyPicks].some(id=>endingBank.cards[id]))s+='<h2>Word endings and contractions</h2>'+btn("Browse endings","edgeMenu('','A','read','endings')");
  for(const id of earlyPicks)s+='<h3>'+earlyName(id)+' · family choice</h3>'+earlyTeach(id);
  for(const [n,v] of earlyVisits.entries()){
   const desc=v.dir?directionName(v.dir):v.task.title;
@@ -780,6 +836,8 @@ function earlyRecord(){
    if(v.edge&&row.parts)s+='<p>'+pairFields(v).map((part,j)=>safe(part)+" · "+(row.parts[j]||"Open")).join(" / ")+'</p>';
    if(row.detail)s+='<p>'+safe(vowelDetail(v)[0])+' · '+safe(row.detail)+'</p>';
    if(row.repair)s+='<p>Second attempt · '+safe(row.repair)+'</p>';
+   if(row.knownStem)s+='<p>Base seen earlier · '+safe(v.pair[i].stem)+'</p>';
+   if(row.ending)s+='<p>'+endingOptions(v)[0]+' · '+safe(row.ending)+'</p>';
    if(i===0&&v.relative)s+='<p>Same family only · '+safe(v.relative.word)+' · '+v.relative.base+
       ' · Ending · '+v.relative.ending+(v.relative.replay?" · Prior exposure":"")+'</p>';
   }
@@ -866,6 +924,7 @@ function focusMenu(){
  reserveBtn()+btn("Consonants and spelling choices","edgeMenu()",true)+btn("Long vowels and final e","edgeMenu('','A','read',true)",true)+
  btn("Alternating vowels and r","edgeMenu('','A','read','alternatives')",true)+
  btn("Syllables and longer words","edgeMenu('','A','read','syllables')",true)+
+ btn("Word endings and contractions","edgeMenu('','A','read','endings')",true)+
  '<div class="row"><input type="search" aria-label="Find a focused check" placeholder="Skill, ID or exact word" oninput="findFocus(this.value)">'+btn("Secondary reading pilot","pilotMenu()",true)+'</div><div id="found" aria-live="polite"></div>'+
  '<h2>Mixed visits</h2><p>Choose either spelling or reading. Each pattern keeps its own record.</p>'+
  '<div class="grid">'+comparisons().map(compareBtn).join("")+'</div><h2>One skill</h2>'+
@@ -1098,6 +1157,7 @@ function unitSetup(id,i,k,preset){
  if(vowelBank.lessons[id])s+=btn("Check the vowel first","edgeMenu('"+id+"')");
  if(altBank.lessons[id])s+=btn("Check alternating vowels and r first","edgeMenu('"+id+"')");
  if(longBank.lessons[id])s+=btn("Check the longer word first","edgeMenu('"+id+"')");
+ if(endingBank.lessons[id])s+=btn("Check the ending in context","edgeMenu('"+id+"')");
  if(b.oral[id])s+='<details><summary>Matched play invitations</summary><div class="row">'+playSkills(id).map(key=>
    btn(safe(playCards[key].title),"beginPlay('"+key+"',document.getElementById('form').value)")).join("")+'</div></details>';
  if(r){
@@ -1416,6 +1476,7 @@ function lesson(id){
  if(vowelBank.lessons[id])s+=btn("Choose a long vowel or final e check","edgeMenu('"+id+"')",true);
  if(altBank.lessons[id])s+=btn("Choose an alternating vowel or r check","edgeMenu('"+id+"')",true);
  if(longBank.lessons[id])s+=btn("Choose a longer-word check","edgeMenu('"+id+"')",true);
+ if(endingBank.lessons[id])s+=btn("Choose an ending check","edgeMenu('"+id+"')",true);
  if(early.letters[id])s+=btn("Check one letter action","letterMenu('"+id+"','A')",true);
  if(early.words[id])s+='<aside>Review the letter history and reserve a fresh pair before teaching. The earlier lesson below may use later spellings.</aside>'+
    btn("First steps · reading","earlyPreview('"+id+"','A','read')",true)+btn("First steps · spelling","earlyPreview('"+id+"','A','spell')");

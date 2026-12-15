@@ -35583,6 +35583,2199 @@
           }
         }
       }
+    },
+    "endings": {
+      "lessons": {
+        "F097": {
+          "title": "Listen for /s/ after a quiet sound",
+          "model": "Write cap and caps. Hold a finger under cap, say it, then slide to s. The last sound of cap has no voice. In caps I hear a short /s/ and no new beat.",
+          "together": "Build pack and packs. Compare two packs with a hiker packs. The s can mark more than one thing or an action by one person.",
+          "repair": "If the last two sounds run together, say the base alone and add /s/ slowly. Keep the base letters visible. Read normally again. Check the extra letter in writing separately.",
+          "line": "A camper packs two maps.",
+          "transfer": "Ask which word tells what the camper does and which names more than one thing. Dictate a sentence about two cups."
+        },
+        "F098": {
+          "title": "Listen for /z/ with a written s",
+          "model": "Compare bag and bags. Feel the buzz in the last sound of bag. Add a voiced ending. I hear /z/ but I write s. The base stays the same.",
+          "together": "Build bell and bells. Then read a bird sings. Touch the part that stays in each word. Say the ending and name its letter separately.",
+          "repair": "If you see a final z, cover it and recover the base. Ask how we mark several regular nouns. Write the s, then say the whole word without adding a beat.",
+          "line": "A dog digs near two logs.",
+          "transfer": "Find the action and the plural noun. Spell each from memory. Compare the final sounds with the ending in maps."
+        },
+        "F099": {
+          "title": "When s adds a beat",
+          "model": "Write dish and dishes. Say dish first. After the sh sound I need another beat to say the ending. I add es. In rose and roses the e is already there, so I add just s.",
+          "together": "Make brush and brushes, then race and races. Cover only the new letters. Read each base again. Compare the two endings in speech and in print.",
+          "repair": "If the learner adds es to a base ending in e, put the original word beside the attempt. Circle the old e. Leave the voice relaxed on the extra beat.",
+          "line": "A fox passes two buses.",
+          "transfer": "Find the action. Tell how many vehicles there are. On another day mix the endings of hats, bags and dishes in a new order."
+        },
+        "F100": {
+          "title": "Hear /t/ and write ed",
+          "model": "Write jump. Add ed to show that the action happened earlier. In jumped I hear /t/ after /p/. I still write ed. The two final sounds fit in one beat.",
+          "together": "Read wash and washed. Trace the sh before adding ed. Compare mailed. Does the last sound of the base help predict how the ending sounds?",
+          "repair": "If the last sound drops out, rebuild the base and sweep through the cluster slowly. Check the written ending separately. If the base changed, restore that part before practicing ed.",
+          "line": "We packed lunch and washed a cup.",
+          "transfer": "Say what happened earlier. Cover the line and dictate the two action words. Compare the last sound with the written ending."
+        },
+        "F101": {
+          "title": "Hear /d/ and write ed",
+          "model": "Start with rain. Keep the voiced n and slide into /d/ in rained. Point to ed. A voiced sound can be followed by /d/ without a new beat.",
+          "together": "Build play and played. Compare with clean and cleaned. Point to the vowel sound in one base and the consonant sound in the other. Write the same ending on both.",
+          "repair": "If a learner writes only d, uncover the intact base and add both letters. If a vowel spelling changed, check the base by itself and record that separately.",
+          "line": "We played inside while it rained.",
+          "transfer": "Retell the two events. Say both bases and write the past forms. On another day compare a word ending in /t/."
+        },
+        "F102": {
+          "title": "Hear an extra beat after t or d",
+          "model": "Write rest and rested. The base ends in /t/. Listen for an extra beat when I add ed. Compare mend and mended after /d/. Keep both base consonants in mended.",
+          "together": "Build plant and planted, then fold and folded. Compare the last sound of each base and the letters written for the added beat.",
+          "repair": "If a reader adds a beat to every past verb, compare jumped, played and rested. If one beat is missing, return to the base and blend into the ending. Accept a weak vowel.",
+          "line": "We rested while the dough expanded.",
+          "transfer": "Say both bases. Identify the beat that marks past time. Use the three-way reading and spelling checks on a later day with different words."
+        },
+        "F104": {
+          "title": "Double or keep the last letter",
+          "model": "Write hop and hopping. In this one-beat base, one vowel letter spells a short vowel before one final consonant. Double the p before ing. Compare hope and hoping in a separate lesson about removing e.",
+          "together": "Build run and running beside rain and raining. Compare the vowel letters. Try help and helping. Keep both consonants. In mix, snow and play, keep final x, w and y single before ing.",
+          "repair": "Strip off the ending. Recover the original base and mark its vowel letters. Ask whether the extra consonant belongs to the base or was added. Try the same check before ed.",
+          "line": "We stopped to watch a boat floating by.",
+          "transfer": "Recover both original verbs. Explain one doubled consonant and one unchanged consonant. Keep the rule here to one-syllable bases."
+        },
+        "F108": {
+          "title": "Open and rebuild a contraction",
+          "model": "Write do not and say the shorter form don't. Cover the o in not and join the remaining letters. The apostrophe marks where the o went. Restore the two words to check the meaning.",
+          "together": "Try I will and I'll. Mark the missing wi. Compare it is late with it has been late. In both short forms the surrounding words help you choose the meaning of it's.",
+          "repair": "First ask for the two full words. Cover just the missing letters. Let the learner place a paper apostrophe before typing. Record difficulty finding a key separately from choosing its position.",
+          "line": "I don't think it's too late.",
+          "transfer": "Expand both short forms. Rebuild the sentence with tiles or a pencil. Compare it's ready with its cover. Leave ownership for the separate possession lesson."
+        }
+      },
+      "cards": {
+        "F097.nouns": {
+          "title": "More than one with /s/",
+          "watch": "Listen for the final sound of each base and the added /s/. Ask for one item after the first reading or spelling.",
+          "task": "pluralS",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ],
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "bunks",
+                "line": "The cabin has four bunks.",
+                "stem": "bunk",
+                "part": [
+                  "bunk",
+                  "s",
+                  ""
+                ],
+                "sound": "/s/"
+              },
+              {
+                "word": "mitts",
+                "line": "Our mitts kept us warm.",
+                "stem": "mitt",
+                "part": [
+                  "mitt",
+                  "s",
+                  ""
+                ],
+                "sound": "/s/"
+              }
+            ],
+            "B": [
+              {
+                "word": "quilts",
+                "line": "The two quilts are dry.",
+                "stem": "quilt",
+                "part": [
+                  "quilt",
+                  "s",
+                  ""
+                ],
+                "sound": "/s/"
+              },
+              {
+                "word": "flutes",
+                "line": "Both flutes need a case.",
+                "stem": "flute",
+                "part": [
+                  "flute",
+                  "s",
+                  ""
+                ],
+                "sound": "/s/"
+              }
+            ]
+          }
+        },
+        "F097.verbs": {
+          "title": "An action ending in /s/",
+          "watch": "Ask what one subject does. Recover the verb without s. Separate the last sound of the base from the ending.",
+          "task": "verbS",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ],
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "trots",
+                "line": "The pony trots uphill.",
+                "stem": "trot",
+                "part": [
+                  "trot",
+                  "s",
+                  ""
+                ],
+                "sound": "/s/"
+              },
+              {
+                "word": "peeks",
+                "line": "A chick peeks out.",
+                "stem": "peek",
+                "part": [
+                  "peek",
+                  "s",
+                  ""
+                ],
+                "sound": "/s/"
+              }
+            ],
+            "B": [
+              {
+                "word": "pokes",
+                "line": "A nose pokes through.",
+                "stem": "poke",
+                "part": [
+                  "poke",
+                  "s",
+                  ""
+                ],
+                "sound": "/s/"
+              },
+              {
+                "word": "scoots",
+                "line": "The crab scoots away.",
+                "stem": "scoot",
+                "part": [
+                  "scoot",
+                  "s",
+                  ""
+                ],
+                "sound": "/s/"
+              }
+            ]
+          }
+        },
+        "F098.nouns": {
+          "title": "More than one with /z/",
+          "watch": "Ask for one item. Listen for a voiced ending, then check for a single written s after the whole base.",
+          "task": "pluralZ",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ],
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "webs",
+                "line": "Two webs span the gap.",
+                "stem": "web",
+                "part": [
+                  "web",
+                  "s",
+                  ""
+                ],
+                "sound": "/z/"
+              },
+              {
+                "word": "barns",
+                "line": "The barns are red.",
+                "stem": "barn",
+                "part": [
+                  "barn",
+                  "s",
+                  ""
+                ],
+                "sound": "/z/"
+              }
+            ],
+            "B": [
+              {
+                "word": "ribs",
+                "line": "The ribs protect the lungs.",
+                "stem": "rib",
+                "part": [
+                  "rib",
+                  "s",
+                  ""
+                ],
+                "sound": "/z/"
+              },
+              {
+                "word": "buds",
+                "line": "Green buds fill the tree.",
+                "stem": "bud",
+                "part": [
+                  "bud",
+                  "s",
+                  ""
+                ],
+                "sound": "/z/"
+              }
+            ]
+          }
+        },
+        "F098.verbs": {
+          "title": "An action ending in /z/",
+          "watch": "Ask for the action without s. A buzz at the end can be spelled s. Keep the base and the added letter separate.",
+          "task": "verbZ",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ],
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "gleams",
+                "line": "The wet stone gleams.",
+                "stem": "gleam",
+                "part": [
+                  "gleam",
+                  "s",
+                  ""
+                ],
+                "sound": "/z/"
+              },
+              {
+                "word": "swirls",
+                "line": "Dust swirls in the wind.",
+                "stem": "swirl",
+                "part": [
+                  "swirl",
+                  "s",
+                  ""
+                ],
+                "sound": "/z/"
+              }
+            ],
+            "B": [
+              {
+                "word": "heals",
+                "line": "A cut heals slowly.",
+                "stem": "heal",
+                "part": [
+                  "heal",
+                  "s",
+                  ""
+                ],
+                "sound": "/z/"
+              },
+              {
+                "word": "flings",
+                "line": "A wheel flings mud.",
+                "stem": "fling",
+                "part": [
+                  "fling",
+                  "s",
+                  ""
+                ],
+                "sound": "/z/"
+              }
+            ]
+          }
+        },
+        "F099.nouns": {
+          "title": "A new beat with es",
+          "watch": "Recover the singular noun. Listen for one added beat and check which two letters have been added.",
+          "task": "pluralES",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ],
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "porches",
+                "line": "Both porches face west.",
+                "stem": "porch",
+                "part": [
+                  "porch",
+                  "es",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              },
+              {
+                "word": "finches",
+                "line": "Two finches share a perch.",
+                "stem": "finch",
+                "part": [
+                  "finch",
+                  "es",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              }
+            ],
+            "B": [
+              {
+                "word": "trenches",
+                "line": "Rain filled the trenches.",
+                "stem": "trench",
+                "part": [
+                  "trench",
+                  "es",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              },
+              {
+                "word": "wrenches",
+                "line": "Put the wrenches away.",
+                "stem": "wrench",
+                "part": [
+                  "wrench",
+                  "es",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              }
+            ]
+          }
+        },
+        "F099.verbs": {
+          "title": "An action with an extra beat",
+          "watch": "Listen for the extra beat after the base. Ask what the action would be with a different subject. Keep the final base spelling intact.",
+          "task": "verbES",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ],
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "fetches",
+                "line": "The dog fetches a stick.",
+                "stem": "fetch",
+                "part": [
+                  "fetch",
+                  "es",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              },
+              {
+                "word": "hisses",
+                "line": "The cat hisses softly.",
+                "stem": "hiss",
+                "part": [
+                  "hiss",
+                  "es",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              }
+            ],
+            "B": [
+              {
+                "word": "munches",
+                "line": "A goat munches hay.",
+                "stem": "munch",
+                "part": [
+                  "munch",
+                  "es",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              },
+              {
+                "word": "pitches",
+                "line": "A coach pitches the ball.",
+                "stem": "pitch",
+                "part": [
+                  "pitch",
+                  "es",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              }
+            ]
+          }
+        },
+        "F099.finalE": {
+          "title": "Keep e and add only s",
+          "watch": "Ask for the shorter word. Does it already have a final e? Do not count that e as an added letter.",
+          "task": "finalE",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ],
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "cages",
+                "line": "The empty cages are clean.",
+                "stem": "cage",
+                "part": [
+                  "cage",
+                  "s",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              },
+              {
+                "word": "blazes",
+                "line": "The campfire blazes brightly.",
+                "stem": "blaze",
+                "part": [
+                  "blaze",
+                  "s",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              }
+            ],
+            "B": [
+              {
+                "word": "hinges",
+                "line": "Both hinges need oil.",
+                "stem": "hinge",
+                "part": [
+                  "hinge",
+                  "s",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              },
+              {
+                "word": "gazes",
+                "line": "The child gazes up.",
+                "stem": "gaze",
+                "part": [
+                  "gaze",
+                  "s",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              }
+            ]
+          }
+        },
+        "F099.buzz": {
+          "title": "The base already ends in a buzz",
+          "watch": "Ask where the buzzing sound was heard before the ending. Compare a final zz with a final silent e. Check the added beat separately.",
+          "task": "baseZ",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ],
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "fizzes",
+                "line": "The soda fizzes in the cup.",
+                "stem": "fizz",
+                "part": [
+                  "fizz",
+                  "es",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              },
+              {
+                "word": "dozes",
+                "line": "Our cat dozes in the sun.",
+                "stem": "doze",
+                "part": [
+                  "doze",
+                  "s",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              }
+            ],
+            "B": [
+              {
+                "word": "whizzes",
+                "line": "A bike whizzes past.",
+                "stem": "whizz",
+                "part": [
+                  "whizz",
+                  "es",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              },
+              {
+                "word": "squeezes",
+                "line": "The swimmer squeezes the sponge.",
+                "stem": "squeeze",
+                "part": [
+                  "squeeze",
+                  "s",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              }
+            ]
+          }
+        },
+        "F099.review": {
+          "title": "Later reading with three s endings",
+          "watch": "After practicing all three endings, present one sentence at a time on a later day. Record each ending separately. Ask what the s tells us.",
+          "task": "mixedS",
+          "modes": {
+            "read": "compare"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "stomps",
+                "line": "A dancer stomps twice.",
+                "stem": "stomp",
+                "part": [
+                  "stomp",
+                  "s",
+                  ""
+                ],
+                "sound": "/s/"
+              },
+              {
+                "word": "reels",
+                "line": "Both reels hold thread.",
+                "stem": "reel",
+                "part": [
+                  "reel",
+                  "s",
+                  ""
+                ],
+                "sound": "/z/"
+              },
+              {
+                "word": "glances",
+                "line": "A runner glances back.",
+                "stem": "glance",
+                "part": [
+                  "glance",
+                  "s",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              }
+            ],
+            "B": [
+              {
+                "word": "hoses",
+                "line": "The hoses reach the garden.",
+                "stem": "hose",
+                "part": [
+                  "hose",
+                  "s",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              },
+              {
+                "word": "tarts",
+                "line": "Two tarts sit on a plate.",
+                "stem": "tart",
+                "part": [
+                  "tart",
+                  "s",
+                  ""
+                ],
+                "sound": "/s/"
+              },
+              {
+                "word": "stares",
+                "line": "The owl stares at us.",
+                "stem": "stare",
+                "part": [
+                  "stare",
+                  "s",
+                  ""
+                ],
+                "sound": "/z/"
+              }
+            ]
+          }
+        },
+        "F099.dictate": {
+          "title": "Later spelling with three s endings",
+          "watch": "Use after the three s endings on a later day. Dictate without showing letters. Ask which letters belong to the base only after the whole attempt.",
+          "task": "dictS",
+          "modes": {
+            "spell": "compare"
+          },
+          "fields": {
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "ladders",
+                "line": "We need two ladders.",
+                "stem": "ladder",
+                "part": [
+                  "ladder",
+                  "s",
+                  ""
+                ],
+                "sound": "/z/"
+              },
+              {
+                "word": "stashes",
+                "line": "A squirrel stashes food.",
+                "stem": "stash",
+                "part": [
+                  "stash",
+                  "es",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              },
+              {
+                "word": "sifts",
+                "line": "The baker sifts flour.",
+                "stem": "sift",
+                "part": [
+                  "sift",
+                  "s",
+                  ""
+                ],
+                "sound": "/s/"
+              }
+            ],
+            "B": [
+              {
+                "word": "tilts",
+                "line": "A boat tilts sideways.",
+                "stem": "tilt",
+                "part": [
+                  "tilt",
+                  "s",
+                  ""
+                ],
+                "sound": "/s/"
+              },
+              {
+                "word": "horns",
+                "line": "Both horns are loud.",
+                "stem": "horn",
+                "part": [
+                  "horn",
+                  "s",
+                  ""
+                ],
+                "sound": "/z/"
+              },
+              {
+                "word": "stitches",
+                "line": "The stitches are small.",
+                "stem": "stitch",
+                "part": [
+                  "stitch",
+                  "es",
+                  ""
+                ],
+                "sound": "Extra beat with s"
+              }
+            ]
+          }
+        },
+        "F100.stops": {
+          "title": "Past /t/ after a stop",
+          "watch": "Listen for the final stop in the base, then /t/. Keep a lost consonant separate from a written t in place of ed.",
+          "task": "pastStop",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ],
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "pecked",
+                "line": "A bird pecked the corn.",
+                "stem": "peck",
+                "part": [
+                  "peck",
+                  "ed",
+                  ""
+                ],
+                "sound": "/t/"
+              },
+              {
+                "word": "winked",
+                "line": "My friend winked at me.",
+                "stem": "wink",
+                "part": [
+                  "wink",
+                  "ed",
+                  ""
+                ],
+                "sound": "/t/"
+              }
+            ],
+            "B": [
+              {
+                "word": "perked",
+                "line": "Both ears perked up.",
+                "stem": "perk",
+                "part": [
+                  "perk",
+                  "ed",
+                  ""
+                ],
+                "sound": "/t/"
+              },
+              {
+                "word": "mocked",
+                "line": "The parrot mocked my laugh.",
+                "stem": "mock",
+                "part": [
+                  "mock",
+                  "ed",
+                  ""
+                ],
+                "sound": "/t/"
+              }
+            ]
+          }
+        },
+        "F100.hush": {
+          "title": "Past /t/ after sh or ch",
+          "watch": "Ask for the action without ed. Compare the last sound of the base with the past ending. Listen for the whole cluster.",
+          "task": "pastHush",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ],
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "sloshed",
+                "line": "The water sloshed over.",
+                "stem": "slosh",
+                "part": [
+                  "slosh",
+                  "ed",
+                  ""
+                ],
+                "sound": "/t/"
+              },
+              {
+                "word": "pinched",
+                "line": "A crab pinched the net.",
+                "stem": "pinch",
+                "part": [
+                  "pinch",
+                  "ed",
+                  ""
+                ],
+                "sound": "/t/"
+              }
+            ],
+            "B": [
+              {
+                "word": "swished",
+                "line": "A tail swished past.",
+                "stem": "swish",
+                "part": [
+                  "swish",
+                  "ed",
+                  ""
+                ],
+                "sound": "/t/"
+              },
+              {
+                "word": "hatched",
+                "line": "Two eggs hatched today.",
+                "stem": "hatch",
+                "part": [
+                  "hatch",
+                  "ed",
+                  ""
+                ],
+                "sound": "/t/"
+              }
+            ]
+          }
+        },
+        "F101.voice": {
+          "title": "Past /d/ after a voiced consonant",
+          "watch": "Check the final voiced consonant and the added /d/ separately. Listen for an extra beat. Accept natural connected speech.",
+          "task": "pastVoice",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ],
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "banged",
+                "line": "A door banged shut.",
+                "stem": "bang",
+                "part": [
+                  "bang",
+                  "ed",
+                  ""
+                ],
+                "sound": "/d/"
+              },
+              {
+                "word": "frowned",
+                "line": "The judge frowned at the score.",
+                "stem": "frown",
+                "part": [
+                  "frown",
+                  "ed",
+                  ""
+                ],
+                "sound": "/d/"
+              }
+            ],
+            "B": [
+              {
+                "word": "growled",
+                "line": "A puppy growled at the ball.",
+                "stem": "growl",
+                "part": [
+                  "growl",
+                  "ed",
+                  ""
+                ],
+                "sound": "/d/"
+              },
+              {
+                "word": "drilled",
+                "line": "We drilled a hole.",
+                "stem": "drill",
+                "part": [
+                  "drill",
+                  "ed",
+                  ""
+                ],
+                "sound": "/d/"
+              }
+            ]
+          }
+        },
+        "F101.vowel": {
+          "title": "Past /d/ after a vowel",
+          "watch": "Ask what vowel ends the spoken base. Keep a vowel team error separate from writing d instead of ed.",
+          "task": "pastVowel",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ],
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "cooed",
+                "line": "A dove cooed softly.",
+                "stem": "coo",
+                "part": [
+                  "coo",
+                  "ed",
+                  ""
+                ],
+                "sound": "/d/"
+              },
+              {
+                "word": "stewed",
+                "line": "We stewed the pears.",
+                "stem": "stew",
+                "part": [
+                  "stew",
+                  "ed",
+                  ""
+                ],
+                "sound": "/d/"
+              }
+            ],
+            "B": [
+              {
+                "word": "mooed",
+                "line": "The calf mooed for milk.",
+                "stem": "moo",
+                "part": [
+                  "moo",
+                  "ed",
+                  ""
+                ],
+                "sound": "/d/"
+              },
+              {
+                "word": "crowed",
+                "line": "The rooster crowed at dawn.",
+                "stem": "crow",
+                "part": [
+                  "crow",
+                  "ed",
+                  ""
+                ],
+                "sound": "/d/"
+              }
+            ]
+          }
+        },
+        "F102.afterT": {
+          "title": "An extra beat after t",
+          "watch": "Check for a base ending in /t/ and one added beat. Accept a local weak vowel. Ask where the original t is in print.",
+          "task": "extraT",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ],
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "panted",
+                "line": "The puppy panted in the heat.",
+                "stem": "pant",
+                "part": [
+                  "pant",
+                  "ed",
+                  ""
+                ],
+                "sound": "Extra beat with ed"
+              },
+              {
+                "word": "hinted",
+                "line": "A clue hinted at the answer.",
+                "stem": "hint",
+                "part": [
+                  "hint",
+                  "ed",
+                  ""
+                ],
+                "sound": "Extra beat with ed"
+              }
+            ],
+            "B": [
+              {
+                "word": "granted",
+                "line": "The coach granted my request.",
+                "stem": "grant",
+                "part": [
+                  "grant",
+                  "ed",
+                  ""
+                ],
+                "sound": "Extra beat with ed"
+              },
+              {
+                "word": "grunted",
+                "line": "A pig grunted at the gate.",
+                "stem": "grunt",
+                "part": [
+                  "grunt",
+                  "ed",
+                  ""
+                ],
+                "sound": "Extra beat with ed"
+              }
+            ]
+          }
+        },
+        "F102.afterD": {
+          "title": "An extra beat after d",
+          "watch": "Check for the original /d/ and the added beat. Look for the base d as well as the two letters of the ending.",
+          "task": "extraD",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ],
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "bounded",
+                "line": "A hare bounded away.",
+                "stem": "bound",
+                "part": [
+                  "bound",
+                  "ed",
+                  ""
+                ],
+                "sound": "Extra beat with ed"
+              },
+              {
+                "word": "boarded",
+                "line": "We boarded the train.",
+                "stem": "board",
+                "part": [
+                  "board",
+                  "ed",
+                  ""
+                ],
+                "sound": "Extra beat with ed"
+              }
+            ],
+            "B": [
+              {
+                "word": "grounded",
+                "line": "Fog grounded our plane.",
+                "stem": "ground",
+                "part": [
+                  "ground",
+                  "ed",
+                  ""
+                ],
+                "sound": "Extra beat with ed"
+              },
+              {
+                "word": "tended",
+                "line": "I tended the garden.",
+                "stem": "tend",
+                "part": [
+                  "tend",
+                  "ed",
+                  ""
+                ],
+                "sound": "Extra beat with ed"
+              }
+            ]
+          }
+        },
+        "F102.review": {
+          "title": "Later reading with three ed endings",
+          "watch": "Use on a later day after all three endings. Ask for the action in the present after each attempt. Keep all three responses separate.",
+          "task": "mixedEd",
+          "modes": {
+            "read": "compare"
+          },
+          "fields": {
+            "read": [
+              "Base in the word",
+              "Spoken ending",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "plucked",
+                "line": "We plucked a ripe pear.",
+                "stem": "pluck",
+                "part": [
+                  "pluck",
+                  "ed",
+                  ""
+                ],
+                "sound": "/t/"
+              },
+              {
+                "word": "seeded",
+                "line": "I seeded a new lawn.",
+                "stem": "seed",
+                "part": [
+                  "seed",
+                  "ed",
+                  ""
+                ],
+                "sound": "Extra beat with ed"
+              },
+              {
+                "word": "plowed",
+                "line": "The farmer plowed a field.",
+                "stem": "plow",
+                "part": [
+                  "plow",
+                  "ed",
+                  ""
+                ],
+                "sound": "/d/"
+              }
+            ],
+            "B": [
+              {
+                "word": "churned",
+                "line": "Rough waves churned the water.",
+                "stem": "churn",
+                "part": [
+                  "churn",
+                  "ed",
+                  ""
+                ],
+                "sound": "/d/"
+              },
+              {
+                "word": "hushed",
+                "line": "The crowd hushed at once.",
+                "stem": "hush",
+                "part": [
+                  "hush",
+                  "ed",
+                  ""
+                ],
+                "sound": "/t/"
+              },
+              {
+                "word": "sprinted",
+                "line": "The runner sprinted home.",
+                "stem": "sprint",
+                "part": [
+                  "sprint",
+                  "ed",
+                  ""
+                ],
+                "sound": "Extra beat with ed"
+              }
+            ]
+          }
+        },
+        "F102.dictate": {
+          "title": "Later spelling with three ed endings",
+          "watch": "Dictate on another day after teaching all three sounds. Restore the original verb after the attempt. Keep base errors separate from the ending.",
+          "task": "dictEd",
+          "modes": {
+            "spell": "compare"
+          },
+          "fields": {
+            "spell": [
+              "Base spelling",
+              "Added letters",
+              "Base recovered"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "dented",
+                "line": "A stone dented the can.",
+                "stem": "dent",
+                "part": [
+                  "dent",
+                  "ed",
+                  ""
+                ],
+                "sound": "Extra beat with ed"
+              },
+              {
+                "word": "roared",
+                "line": "The crowd roared at the goal.",
+                "stem": "roar",
+                "part": [
+                  "roar",
+                  "ed",
+                  ""
+                ],
+                "sound": "/d/"
+              },
+              {
+                "word": "whisked",
+                "line": "I whisked the eggs.",
+                "stem": "whisk",
+                "part": [
+                  "whisk",
+                  "ed",
+                  ""
+                ],
+                "sound": "/t/"
+              }
+            ],
+            "B": [
+              {
+                "word": "squeaked",
+                "line": "A rusty gate squeaked.",
+                "stem": "squeak",
+                "part": [
+                  "squeak",
+                  "ed",
+                  ""
+                ],
+                "sound": "/t/"
+              },
+              {
+                "word": "squinted",
+                "line": "We squinted in the sun.",
+                "stem": "squint",
+                "part": [
+                  "squint",
+                  "ed",
+                  ""
+                ],
+                "sound": "Extra beat with ed"
+              },
+              {
+                "word": "brayed",
+                "line": "The donkey brayed twice.",
+                "stem": "bray",
+                "part": [
+                  "bray",
+                  "ed",
+                  ""
+                ],
+                "sound": "/d/"
+              }
+            ]
+          }
+        },
+        "F104.double": {
+          "title": "Double the final consonant",
+          "watch": "Ask for the original base after the whole attempt. Does a single short vowel letter precede one final consonant? Ask why another consonant appears.",
+          "task": "double",
+          "modes": {
+            "read": "compare",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Whole word",
+              "Original base",
+              "Reason for spelling"
+            ],
+            "spell": [
+              "Original base",
+              "Consonant choice",
+              "Suffix letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "tagging",
+                "line": "We are tagging each bag.",
+                "stem": "tag",
+                "part": [
+                  "tag",
+                  "g",
+                  "ing"
+                ],
+                "change": "Double"
+              },
+              {
+                "word": "mopping",
+                "line": "I am mopping the floor.",
+                "stem": "mop",
+                "part": [
+                  "mop",
+                  "p",
+                  "ing"
+                ],
+                "change": "Double"
+              }
+            ],
+            "B": [
+              {
+                "word": "logging",
+                "line": "We are logging our results.",
+                "stem": "log",
+                "part": [
+                  "log",
+                  "g",
+                  "ing"
+                ],
+                "change": "Double"
+              },
+              {
+                "word": "dipping",
+                "line": "Try dipping the brush.",
+                "stem": "dip",
+                "part": [
+                  "dip",
+                  "p",
+                  "ing"
+                ],
+                "change": "Double"
+              }
+            ]
+          }
+        },
+        "F104.keep": {
+          "title": "Keep one after a vowel team",
+          "watch": "Check the vowel team before the last consonant. Ask why this base keeps one consonant before ing.",
+          "task": "teamKeep",
+          "modes": {
+            "read": "compare",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Whole word",
+              "Original base",
+              "Reason for spelling"
+            ],
+            "spell": [
+              "Original base",
+              "Consonant choice",
+              "Suffix letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "beeping",
+                "line": "The alarm is beeping.",
+                "stem": "beep",
+                "part": [
+                  "beep",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              },
+              {
+                "word": "hooting",
+                "line": "An owl is hooting.",
+                "stem": "hoot",
+                "part": [
+                  "hoot",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              }
+            ],
+            "B": [
+              {
+                "word": "leaping",
+                "line": "A trout is leaping.",
+                "stem": "leap",
+                "part": [
+                  "leap",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              },
+              {
+                "word": "hauling",
+                "line": "We are hauling a cart.",
+                "stem": "haul",
+                "part": [
+                  "haul",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              }
+            ]
+          }
+        },
+        "F104.group": {
+          "title": "Keep a final consonant group",
+          "watch": "Recover the original two final consonants. Look for a missing letter in the base before judging the boundary.",
+          "task": "groupKeep",
+          "modes": {
+            "read": "compare",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Whole word",
+              "Original base",
+              "Reason for spelling"
+            ],
+            "spell": [
+              "Original base",
+              "Consonant choice",
+              "Suffix letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "handing",
+                "line": "I am handing you a map.",
+                "stem": "hand",
+                "part": [
+                  "hand",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              },
+              {
+                "word": "slumping",
+                "line": "The snow is slumping down.",
+                "stem": "slump",
+                "part": [
+                  "slump",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              }
+            ],
+            "B": [
+              {
+                "word": "slanting",
+                "line": "The floor is slanting down.",
+                "stem": "slant",
+                "part": [
+                  "slant",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              },
+              {
+                "word": "pounding",
+                "line": "The rain is pounding the roof.",
+                "stem": "pound",
+                "part": [
+                  "pound",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              }
+            ]
+          }
+        },
+        "F104.x": {
+          "title": "Keep a single x",
+          "watch": "Ask for the base. X can represent two sounds. Check that it stays a single letter before ing.",
+          "task": "keepX",
+          "modes": {
+            "read": "compare",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Whole word",
+              "Original base",
+              "Reason for spelling"
+            ],
+            "spell": [
+              "Original base",
+              "Consonant choice",
+              "Suffix letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "waxing",
+                "line": "I am waxing the floor.",
+                "stem": "wax",
+                "part": [
+                  "wax",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              },
+              {
+                "word": "flexing",
+                "line": "The cat is flexing its paws.",
+                "stem": "flex",
+                "part": [
+                  "flex",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              }
+            ],
+            "B": [
+              {
+                "word": "taxing",
+                "line": "The long hike was taxing.",
+                "stem": "tax",
+                "part": [
+                  "tax",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              },
+              {
+                "word": "faxing",
+                "line": "We are faxing the form.",
+                "stem": "fax",
+                "part": [
+                  "fax",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              }
+            ]
+          }
+        },
+        "F104.w": {
+          "title": "Keep a single w",
+          "watch": "Recover the base and point to the vowel spelling ending in w. Keep the w single.",
+          "task": "keepW",
+          "modes": {
+            "read": "compare",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Whole word",
+              "Original base",
+              "Reason for spelling"
+            ],
+            "spell": [
+              "Original base",
+              "Consonant choice",
+              "Suffix letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "mowing",
+                "line": "Our neighbor is mowing the grass.",
+                "stem": "mow",
+                "part": [
+                  "mow",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              },
+              {
+                "word": "brewing",
+                "line": "Tea is brewing in the pot.",
+                "stem": "brew",
+                "part": [
+                  "brew",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              }
+            ],
+            "B": [
+              {
+                "word": "bowing",
+                "line": "The cast is bowing on stage.",
+                "stem": "bow",
+                "part": [
+                  "bow",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              },
+              {
+                "word": "towing",
+                "line": "We are towing a trailer.",
+                "stem": "tow",
+                "part": [
+                  "tow",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              }
+            ]
+          }
+        },
+        "F104.y": {
+          "title": "Keep y before ing",
+          "watch": "Look for the unchanged y before ing. Compare vowel plus y with a final y that spells a vowel on its own.",
+          "task": "keepY",
+          "modes": {
+            "read": "compare",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Whole word",
+              "Original base",
+              "Reason for spelling"
+            ],
+            "spell": [
+              "Original base",
+              "Consonant choice",
+              "Suffix letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "toying",
+                "line": "I am toying with an idea.",
+                "stem": "toy",
+                "part": [
+                  "toy",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              },
+              {
+                "word": "spying",
+                "line": "A fox is spying on the flock.",
+                "stem": "spy",
+                "part": [
+                  "spy",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              }
+            ],
+            "B": [
+              {
+                "word": "fraying",
+                "line": "The rope is fraying.",
+                "stem": "fray",
+                "part": [
+                  "fray",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              },
+              {
+                "word": "prying",
+                "line": "We are prying the lid off.",
+                "stem": "pry",
+                "part": [
+                  "pry",
+                  "",
+                  "ing"
+                ],
+                "change": "Keep"
+              }
+            ]
+          }
+        },
+        "F104.past": {
+          "title": "Double or keep before ed",
+          "watch": "Use after the ing comparisons. Ask which letter, if any, was doubled before ed. Check the base, the decision and the suffix independently.",
+          "task": "pastChange",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "fields": {
+            "read": [
+              "Whole word",
+              "Original base",
+              "Reason for spelling"
+            ],
+            "spell": [
+              "Original base",
+              "Consonant choice",
+              "Suffix letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "dabbed",
+                "line": "I dabbed paint on the lid.",
+                "stem": "dab",
+                "part": [
+                  "dab",
+                  "b",
+                  "ed"
+                ],
+                "change": "Double"
+              },
+              {
+                "word": "clamped",
+                "line": "We clamped the wood in place.",
+                "stem": "clamp",
+                "part": [
+                  "clamp",
+                  "",
+                  "ed"
+                ],
+                "change": "Keep"
+              }
+            ],
+            "B": [
+              {
+                "word": "drooped",
+                "line": "The plant drooped in the heat.",
+                "stem": "droop",
+                "part": [
+                  "droop",
+                  "",
+                  "ed"
+                ],
+                "change": "Keep"
+              },
+              {
+                "word": "swapped",
+                "line": "We swapped seats at lunch.",
+                "stem": "swap",
+                "part": [
+                  "swap",
+                  "p",
+                  "ed"
+                ],
+                "change": "Double"
+              }
+            ]
+          }
+        },
+        "F108.not": {
+          "title": "Restore not",
+          "watch": "Expand the two words and point to the omitted letter. Rebuild the short form in context. Accept either shape of apostrophe.",
+          "task": "negative",
+          "modes": {
+            "read": "context",
+            "spell": "context"
+          },
+          "fields": {
+            "read": [
+              "Short form",
+              "Two full words",
+              "Missing letters"
+            ],
+            "spell": [
+              "Two full words",
+              "Letters retained",
+              "Apostrophe position"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "didn't",
+                "line": "The bell didn't ring.",
+                "part": [
+                  "didn",
+                  "'",
+                  "t"
+                ],
+                "full": "did not",
+                "omitted": "o"
+              },
+              {
+                "word": "hasn't",
+                "line": "The bus hasn't arrived.",
+                "part": [
+                  "hasn",
+                  "'",
+                  "t"
+                ],
+                "full": "has not",
+                "omitted": "o"
+              }
+            ],
+            "B": [
+              {
+                "word": "isn't",
+                "line": "The bag isn't heavy.",
+                "part": [
+                  "isn",
+                  "'",
+                  "t"
+                ],
+                "full": "is not",
+                "omitted": "o"
+              },
+              {
+                "word": "hadn't",
+                "line": "The ice hadn't melted.",
+                "part": [
+                  "hadn",
+                  "'",
+                  "t"
+                ],
+                "full": "had not",
+                "omitted": "o"
+              }
+            ]
+          }
+        },
+        "F108.future": {
+          "title": "Restore will",
+          "watch": "Ask which word points to a future action. Restore the omitted letters and reconstruct the short form.",
+          "task": "future",
+          "modes": {
+            "read": "context",
+            "spell": "context"
+          },
+          "fields": {
+            "read": [
+              "Short form",
+              "Two full words",
+              "Missing letters"
+            ],
+            "spell": [
+              "Two full words",
+              "Letters retained",
+              "Apostrophe position"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "we'll",
+                "line": "At dawn we'll set out.",
+                "part": [
+                  "we",
+                  "'",
+                  "ll"
+                ],
+                "full": "we will",
+                "omitted": "wi"
+              },
+              {
+                "word": "she'll",
+                "line": "Tomorrow she'll take the train.",
+                "part": [
+                  "she",
+                  "'",
+                  "ll"
+                ],
+                "full": "she will",
+                "omitted": "wi"
+              }
+            ],
+            "B": [
+              {
+                "word": "they'll",
+                "line": "On Friday they'll visit us.",
+                "part": [
+                  "they",
+                  "'",
+                  "ll"
+                ],
+                "full": "they will",
+                "omitted": "wi"
+              },
+              {
+                "word": "you'll",
+                "line": "After lunch you'll see the show.",
+                "part": [
+                  "you",
+                  "'",
+                  "ll"
+                ],
+                "full": "you will",
+                "omitted": "wi"
+              }
+            ]
+          }
+        },
+        "F108.have": {
+          "title": "Restore have",
+          "watch": "Recover have after the first word. Compare the spoken ending with its spelling. Rebuild the short form from the two full words.",
+          "task": "perfect",
+          "modes": {
+            "read": "context",
+            "spell": "context"
+          },
+          "fields": {
+            "read": [
+              "Short form",
+              "Two full words",
+              "Missing letters"
+            ],
+            "spell": [
+              "Two full words",
+              "Letters retained",
+              "Apostrophe position"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "we've",
+                "line": "By now we've seen it twice.",
+                "part": [
+                  "we",
+                  "'",
+                  "ve"
+                ],
+                "full": "we have",
+                "omitted": "ha"
+              },
+              {
+                "word": "they've",
+                "line": "Today they've found a shell.",
+                "part": [
+                  "they",
+                  "'",
+                  "ve"
+                ],
+                "full": "they have",
+                "omitted": "ha"
+              }
+            ],
+            "B": [
+              {
+                "word": "you've",
+                "line": "I think you've met before.",
+                "part": [
+                  "you",
+                  "'",
+                  "ve"
+                ],
+                "full": "you have",
+                "omitted": "ha"
+              },
+              {
+                "word": "could've",
+                "line": "We could've stayed longer.",
+                "part": [
+                  "could",
+                  "'",
+                  "ve"
+                ],
+                "full": "could have",
+                "omitted": "ha"
+              }
+            ]
+          }
+        },
+        "F108.meaning": {
+          "title": "Does the short form mean is or has?",
+          "watch": "Read the whole sentence before choosing is or has. Ask which nearby word helped. Restore the missing letters and rebuild the contraction.",
+          "task": "meaning",
+          "modes": {
+            "read": "context",
+            "spell": "context"
+          },
+          "fields": {
+            "read": [
+              "Short form",
+              "Two full words",
+              "Missing letters"
+            ],
+            "spell": [
+              "Two full words",
+              "Letters retained",
+              "Apostrophe position"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "he's",
+                "line": "Today he's in the garden.",
+                "part": [
+                  "he",
+                  "'",
+                  "s"
+                ],
+                "full": "he is",
+                "omitted": "i"
+              },
+              {
+                "word": "she's",
+                "line": "By now she's eaten lunch.",
+                "part": [
+                  "she",
+                  "'",
+                  "s"
+                ],
+                "full": "she has",
+                "omitted": "ha"
+              }
+            ],
+            "B": [
+              {
+                "word": "that's",
+                "line": "I think that's been our plan for weeks.",
+                "part": [
+                  "that",
+                  "'",
+                  "s"
+                ],
+                "full": "that has",
+                "omitted": "ha"
+              },
+              {
+                "word": "who's",
+                "line": "Can you see who's at the door?",
+                "part": [
+                  "who",
+                  "'",
+                  "s"
+                ],
+                "full": "who is",
+                "omitted": "i"
+              }
+            ]
+          }
+        }
+      }
     }
   }
 }

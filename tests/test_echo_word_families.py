@@ -82,9 +82,10 @@ class WordFamiliesTests(unittest.TestCase):
         # focused check, a later related spelling and the secondary transfer word.
         protected = families.protected_words()
         for word in ("hat", "catnap", "faip", "loin", "slurp", "wears", "portability",
-                     "handbell", "viaduct", "griddle", "sandbank", "rubble"):
+                     "handbell", "viaduct", "griddle", "sandbank", "rubble",
+                     "bunks", "swirls", "fizzes", "perked", "cooed", "seeded", "dabbed"):
             self.assertIn(word, protected)
-        for word in ("hat", "daybreak", "greatly", "steakhouses", "handbell", "rubble"):
+        for word in ("hat", "daybreak", "greatly", "steakhouses", "handbell", "rubble", "waxing"):
             sample = copy.deepcopy(self.bank)
             sample["decks"][0]["groups"][0]["words"].append(word)
             with self.subTest(word=word), self.assertRaisesRegex(ValueError, "Reserved"):

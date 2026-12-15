@@ -56,6 +56,86 @@ const activate=(win,key,direction="read",letter="A",later=false)=>{
   controls.notice.textContent=""; win.setup(id,key); win.start();
 };
 const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
+let endingPaths=0;
+for(const [key,card] of Object.entries(b.focus.endings.cards)){
+ const id=key.slice(0,4),lesson=b.focus.endings.lessons[id];
+ for(const [dir,mode] of Object.entries(card.modes))for(const f of "AB"){
+  const p=fresh(),items=card.forms[f];
+  p.focusMenu();see("Word endings and contractions");
+  p.edgeMenu(id,f,dir);see(card.title);see("All 8 lessons");
+  p.edgePreview(key,f,dir);see(lesson.model);
+  if(mode==="context"){absent("unused · begin");see("Context practice only")}
+  else see("unused · begin");
+  p.edgeBegin(key,f,dir,true);
+  for(const [i,x] of items.entries()){
+   p.earlyTurn(0,i);see("PRIVATE");see(" · "+(i+1)+" of "+items.length);
+   see("Helper word · "+x.word);absent("Show short report");
+   if(x.full){see("Full form · "+x.full+" · Missing letters · "+x.omitted);see("Reconstruction")}
+   else{see("Base · "+x.stem);see(x.sound||x.change+" before "+x.part[2])}
+   if(dir==="read"){
+    p.earlyBoard(0);see(">"+x.line+"</div>");absent("PRIVATE");absent("<nav>");absent("Full form");absent("Base · ");absent("<mark>");
+    p.earlyCover(0);absent(x.line);p.earlyTurn(0);
+   }else{
+    p.earlyBoard(0);see("PRIVATE");absent("Show learner card");
+    see(x.full?x.line.replace(x.word,x.full):x.line);
+   }
+   card.fields[dir].forEach((field,j)=>{see(field);p.edgePart(0,j,j?"Observed":"Changed")});
+   if(x.full)p.earlyNote(0,"ending","Keyboard barrier");
+   if(x.change)p.earlyNote(0,"ending","Explained");
+   p.earlyNote(0,"ending","not an option");
+   p.earlyMark(0,"target");
+   if(i<items.length-1){
+    absent(lesson.model);see(i===0?"Second turn":"Third turn");
+    if(i===0)absent("Third turn");
+    p.plan();see("Partial visit");p.earlyTurn(0);
+   }
+  }
+  see(lesson.model);absent("Show short report");p.plan();see("Browse endings");absent("not an option");
+  if(mode==="pair")see("Try focused practice · "+card.fields[dir][0]);
+  else absent("Try focused practice");
+  if(mode==="context"){see("Context practice only");see("Reconstruction · Keyboard barrier")}
+  if(id==="F104")see("Reason for the choice · Explained");
+  p.edgePreview(key,f,dir);see("Earlier encounter");absent("unused · begin");
+  endingPaths++;
+ }
+}
+assert.equal(endingPaths,108);
+{
+ const p=fresh();
+ p.noteExtra({textContent:"Dip the pen."});
+ p.edgePreview("F104.double","B","spell");see("both unused · begin");
+ p.edgeBegin("F104.double","B","spell",true);p.earlyMark(0,"ok");p.earlyTurn(0,1);
+ see("Base seen earlier in this tab");absent("Practice only.");
+ p.earlyMark(0,"ok");p.plan();see("Base seen earlier · dip");absent("Rehearsal only");
+ p.edgeBegin("F102.review","A","spell",true);absent("Helper word");
+ p.edgeBegin("F102.review","A","read",true);p.earlyMark(1,"ok");p.earlyTurn(1,1);
+ p.plan();see("Partial visit");p.earlyTurn(1);see("2 of 3");see("Helper word · seeded");
+ absent("Third turn");p.earlyMark(1,"skip");see("Third turn");p.earlyTurn(1,2);
+ p.plan();p.earlyTurn(1);see("3 of 3");see("Helper word · plowed");
+}
+{
+ const p=fresh();
+ p.edgeBegin("F097.nouns","A","read",true);
+ for(const i of [0,1]){
+  p.earlyTurn(0,i);p.earlyNote(0,"ending","Local variant");
+  for(const j of [0,1,2])p.edgePart(0,j,j===1?"Changed":"Observed");
+  p.earlyMark(0,"target");
+ }
+ p.plan();see("Leave open");absent("Try focused practice");
+ p.earlyTurn(0,0);p.earlyNote(0,"ending","/s/");
+ p.earlyTurn(0,1);p.earlyNote(0,"ending","/z/");
+ p.plan();see("Leave open");absent("Try focused practice");
+ p.earlyTurn(0,0);p.earlyNote(0,"ending","/z/");
+ p.plan();see("Try focused practice · Spoken ending");
+ p.edgePreview("F097.nouns","A","spell");see("Earlier encounter");absent("unused · begin");
+ p.edgeBegin("F099.review","A","read",true);
+ for(const i of [0,1,2]){p.earlyTurn(1,i);p.earlyMark(1,"ok")}
+ p.edgePreview("F099.dictate","A","spell");see("All three unused");
+ p.edgePreview("F099.review","B","read");see("all three unused");
+ p.edgeBegin("F108.meaning","A","read",true);p.earlyMark(2,"ok");p.earlyTurn(2,1);p.earlyMark(2,"ok");
+ activate(p,"F108","read");see("This turn is rehearsal only.");
+}
+console.log("OK: 108 ending paths, separate mixed sets, local variants, contraction practice and private keys");
 // Check both directions on every longer-word form. Reports are a separate observation.
 let longerPaths=0;
 for(const [key,card] of Object.entries(b.focus.syllables.cards)){
