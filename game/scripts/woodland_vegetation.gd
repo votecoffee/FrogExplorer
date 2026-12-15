@@ -139,7 +139,8 @@ func _spicebush_clearance(point: Vector2) -> float:
 func _add_plant_batches(species: StringName, poses: Array, palette: Material, colors: PackedColorArray) -> void:
  for sample in Plants.planting_batches(species,poses,palette,colors):
   var casts_shadow := species in wetland_shoots or species in Plants.CREEPING_SPECIES or species==Plants.SPICEBUSH
-  _batch(String(sample.label),sample.mesh,palette,sample.poses,sample.colors,casts_shadow)
+  var foliage: Material = sample.mesh.surface_get_material(0)
+  _batch(String(sample.label),sample.mesh,foliage,sample.poses,sample.colors,casts_shadow)
   if field_guide:
    field_guide.add_batch(species,sample.poses,sample.mesh.get_aabb())
   if sample.mesh.has_meta("nectar"):

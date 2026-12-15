@@ -3233,7 +3233,7 @@
           "credit": "Stacy Hodes",
           "license": "CC BY 4.0",
           "url": "https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/",
-          "text": "Leaves Close-up (Great Smoky Mountains, NC).",
+          "text": "A flowering shoot has two fan-shaped leaves with deep lobes and veins radiating from each leaf stalk.",
           "detail": "foliage"
         },
         {
@@ -3244,7 +3244,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Large umbrella-like leaves spread over spring colonies. A flowering shoot usually has two leaves with one white flower hanging in the fork."
+          "text": "A nonflowering shoot carries one round, deeply lobed leaf with the stalk attached underneath near its center. Flowering shoots typically carry two fan-shaped leaves, with one nodding flower in the fork. The flower can develop into an oval berry that turns yellow as it ripens."
         },
         {
           "type": "photo",
@@ -3252,7 +3252,7 @@
           "credit": "Cathy Dewitt",
           "license": "CC BY 4.0",
           "url": "https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/",
-          "text": "Flower Close-up (Warren County, NC).",
+          "text": "Broad white petals surround long yellow anthers and a central, rounded stigma.",
           "detail": "flower"
         },
         {
@@ -3261,8 +3261,22 @@
           "credit": "Cathy Dewitt",
           "license": "CC BY 4.0",
           "url": "https://plants.ces.ncsu.edu/plants/podophyllum-peltatum/",
-          "text": "Fruit (Warren County,NC)-April.",
+          "text": "A small green fruit develops on the same curved stalk that held the flower.",
           "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "mayapple-emerging.jpg",
+          "credit": "Jason Hollinger",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Budding_May-Apple_(4526397397).jpg",
+          "text": "The leaf is still folded around the shoot as it pushes through the litter in spring.",
+          "detail": "emerging leaf"
+        },
+        {
+          "type": "link",
+          "title": "Historical botanical plate showing the mature fruit and seeds",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Vegetable_materia_medica_of_the_United_States_%3B_or%2C_Medical_botany_-_containing_a_botanical%2C_general%2C_and_medical_history_of_medicinal_plants_indigenous_to_the_United_States_%28IA_b24923503_0002%29.pdf#page=22"
         },
         {
           "type": "link",

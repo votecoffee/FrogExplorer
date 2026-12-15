@@ -2315,6 +2315,48 @@ func _partridgeberry_forms(map: WoodlandWorld) -> void:
  _check(two_flower_forms,"Partridgeberry has both flower morphs and two separate calyx scars on the red fruit")
 
 
+func _mayapple_forms(map: WoodlandWorld) -> void:
+ var pond := map.get_node(^"WoodlandVegetation")
+ var understory := map.get_node(^"WoodlandExpansion/NativeUnderstory")
+ var present := map.field_guide.has_subject("Mayapple")
+ var stages_fit := true
+ for variant in 3:
+  var label := String(Plants.MAYAPPLE) if variant==0 else "%s_%d"%[Plants.MAYAPPLE,variant+1]
+  var colony := pond.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  var outside := understory.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if colony==null or outside==null or colony.multimesh.instance_count==0 or outside.multimesh.instance_count==0:
+   present = false
+   stages_fit = false
+   continue
+  var arrays := colony.multimesh.mesh.surface_get_arrays(0)
+  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var crowns := {}
+  var canopy_floor := INF
+  var reproductive_top := 0.0
+  var petals := 0
+  var fruit := 0
+  for index in uv.size():
+   var tag := uv[index]
+   var height := vertices[index].y
+   if tag.y>=0.0:
+    canopy_floor = minf(canopy_floor,height)
+    if is_zero_approx(tag.y) and is_equal_approx(tag.x,.5):
+     crowns[vertices[index]] = true
+   var is_petal := is_equal_approx(tag.y,Plants.MAYAPPLE_PETAL_UV)
+   var is_fruit := is_equal_approx(tag.y,Plants.MAYAPPLE_FRUIT_UV)
+   if is_fruit or is_petal:
+    reproductive_top = maxf(reproductive_top,height)
+   petals += int(is_petal)
+   fruit += int(is_fruit)
+  var material := colony.material_override as ShaderMaterial
+  present = present and material!=null and material.get_shader_parameter("mayapple_leaf")
+  stages_fit = stages_fit and crowns.size()==(1 if variant==0 else 2) and reproductive_top<canopy_floor
+  stages_fit = stages_fit and (petals>100)==(variant==1) and (fruit>100)==(variant==2)
+ _check(present,"Mayapple has three planted forms by the pond and in the outer woodland, with its leaf material and guide entry")
+ _check(stages_fit,"Mayapple has a single sterile umbrella or a pair of leaves above a hanging blossom or fruit")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -2345,6 +2387,7 @@ func _run() -> void:
  _lowbush_blueberry(game.woodland)
  _strawberry_forms(game.woodland)
  _partridgeberry_forms(game.woodland)
+ _mayapple_forms(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)
