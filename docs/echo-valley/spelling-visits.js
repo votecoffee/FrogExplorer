@@ -183,7 +183,7 @@ const visits=(()=>{
   el("visitMarked").textContent=editing?marks.size+" marked · Finish or clear before saving.":"";
   el("saveVisits").disabled=!hasProgress()||editing||busy;
   el("printVisits").disabled=!rows.length||editing||busy;
-  el("openStarts").disabled=el("openLessons").disabled=el("openChecks").disabled=editing||busy;
+  el("openPractice").disabled=el("openStarts").disabled=el("openLessons").disabled=el("openChecks").disabled=editing||busy;
   el("openChecks").textContent=checks.size?"Pattern checks · "+checks.size+" marked":"Pattern checks";
   el("loadVisits").disabled=el("addGameChecks").disabled=editing||busy;
   el("visitList").disabled=editing||!review.size||busy;
@@ -373,9 +373,14 @@ const visits=(()=>{
  const panel=createCheckPanel(library,{
   ...shared,listed:()=>new Set(rows.map(r=>r.word)),lesson:key=>lessons.open(key)
  });
- const lessons=createLessonPanel(library,{...shared,rows:()=>rows,showCheck:panel.show});
+ const practice=createMorePractice(()=>{
+  const {ready,waiting}=model.agenda(rows,today());
+  return new Set([...review.keys(),...ready.concat(waiting).map(row=>row.word)]);
+ });
+ const lessons=createLessonPanel(library,{...shared,rows:()=>rows,showCheck:panel.show,practice});
  const starts=createStartingGuide(library,{...shared,showCheck:panel.show});
  el("saveVisits").onclick=save;
+ el("openPractice").onclick=()=>practice("",el("openPractice"));
  el("loadVisits").onclick=()=>el("visitFile").click();
  el("addGameChecks").onclick=()=>el("gameChecksFile").click();
  el("visitFile").onchange=event=>readFile(event,false);

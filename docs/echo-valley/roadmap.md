@@ -1,5 +1,44 @@
 # Echo Valley phonics roadmap
 
+**Practice after a lesson.** [More practice](spelling-bee.md#more-practice) gives all 222 patterns numbered sets outside the three teaching examples and six check words. The game and offline caller use the same 1,320 words in 450 sets. A helper can print a blank set or use the separate text key. Keep these next steps open for field review.
+
+1. Try P002, P009, P036, P122 and P222 with beginning and older writers. Compare typing with paper and oral spelling. For students who need the sentences read aloud, distinguish difficulty reading the prompt from difficulty spelling the selected word.
+2. Ask a helper to record plausible alternative answers for each pair of sentences before looking at the key. Check vocabulary, pronunciation and meaning with the learner. Revise ambiguous sentences and retest both clues together. A model or a plausible alternative carries no penalty.
+3. Have helpers choose a second set on a later day. Compare a new sentence from the learner’s writing with the attempted spelling. Record whether another example was available and which patterns ran short. Prioritize those patterns for new words. Of the 222 patterns, 150 currently have only three extra words.
+4. For each bank revision, compare the ordered P numbers, sets and words from `practice_sets` in the Python exporter with `batches` in the game. Verify the first and last set in each level. Exercise held words, a pause, a covered retry, the printable sheet during feedback and a return to a saved plan. Keep helper marks and review dates unchanged.
+
+### Word depth by pattern
+
+The proposed next milestone is **two full sets of three practice words per pattern** after reserving the six helper check words and three lesson examples. This gives a learner a second visit with different spellings. Keep two-word sets available to learners who prefer a shorter visit.
+
+The current bank has 57 patterns with six or more practice words. Another 150 have three, 10 have four and five have five. Adding **475 distinct words with 950 sentence clues** would bring all 222 to at least six. The table counts only the extra practice pool. Each P number appears in the column for its current word count. For example, P009 needs two words, while P010 needs three.
+
+| Level | Available | To add | Three words | Four words | Five words |
+| --- | ---: | ---: | --- | --- | --- |
+| First words | 120 | 0 | — | — | — |
+| Consonant teams | 94 | 26 | P010, P012, P017–P022 | P009 | — |
+| Blends and spelling choices | 79 | 26 | P027, P029–P032, P034–P035 | P026, P028 | P033 |
+| Long vowels and final e | 85 | 23 | P039, P041–P042, P044–P047 | P040 | — |
+| Vowel teams and glides | 58 | 56 | P048–P057, P059–P066 | P058 | — |
+| Vowels with r and changing sounds | 68 | 31 | P068–P069, P071, P075, P077, P079–P081 | P067, P070 | P072, P076, P078 |
+| Tricky and silent letters | 66 | 45 | P082–P090, P092–P095, P097–P098 | — | — |
+| Spelling by syllable | 111 | 6 | P105–P106 | — | — |
+| Endings and spelling changes | 115 | 3 | P115 | — | — |
+| Easily confused words | 90 | 19 | P118–P120, P122, P126 | P117, P127 | — |
+| Prefixes and suffixes | 67 | 65 | P129–P146, P148–P150 | P147 | — |
+| Greek and Latin word parts | 69 | 48 | P151–P166 | — | — |
+| Advanced spelling and editing | 111 | 6 | P169–P170 | — | — |
+| Sound and spelling pairs | 80 | 31 | P180–P181, P183–P184, P186–P191 | — | P185 |
+| Word pairs with endings | 48 | 48 | P192–P207 | — | — |
+| Academic word pairs | 59 | 42 | P208–P221 | — | — |
+| **All levels** | **1,320** | **475** | **150 patterns** | **10 patterns** | **5 patterns** |
+
+Start with the three-word groups that helpers most often revisit. Without field data, prioritize vowel teams, affixes, Greek and Latin word parts, and ending pairs. Together these four levels account for 217 of the 475 words. For closed sets with few useful examples, retain a smaller pool and vary the writing task instead of adding obscure forms to meet a count.
+
+For each proposed word, check that it illustrates the target in the intended position and sense. Review the reading load, possible pronunciations, related forms and the two sentence clues. Preserve existing lesson and check assignments. Exclude reserved assessment items and quick-set-only words. Rebuild the printable key and compare it with both playable versions. Recount by summing the lengths of each P number’s sets in `practice_sets` and adding up the shortfalls below six. Review changed set numbers with helpers when a pattern gains words.
+
+### Starting activities
+
 **First visit.** [Find a starting point](spelling-bee.md#find-a-starting-point) now connects four unscored preschool invitations, five school-age routes and a sample of all 128 skills to the existing practice tools. The [route list](../../game/data/echo_course/spelling_starts.json) supplies the game and offline caller. It references the same P numbers as the checks and printed lessons. Keep placement separate. The next steps require observation with learners and helpers.
 
 1. Have a new helper choose an activity without knowing a P number. Try one preschool invitation, then a separate case in each school-age band. Include an older learner working on an earlier skill. Note whether the helper can find a suitable activity, explain why and stop comfortably. Revise any prompt that implies a required grade or sequence.

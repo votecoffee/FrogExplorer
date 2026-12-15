@@ -171,6 +171,8 @@ function createLessonPanel(library,actions){
   const show=button("Show word cards",()=>display(lesson.examples.slice(0,2),show));
   show.className="primary";
   buttons.append(show);
+  const more=button("More practice · "+lesson.key,()=>actions.practice(lesson.key,more));
+  buttons.append(more);
   if(fresh.length){
    const add=button("Copy "+fresh.length+(fresh.length===1?" word":" words")+" to visits",()=>{
     leave();actions.append(fresh);
