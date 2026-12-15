@@ -1,6 +1,7 @@
 extends SceneTree
 
 const CanidGait := preload("res://scripts/woodland_canid_gait.gd")
+const MustelidMotion := preload("res://scripts/woodland_mustelid_motion.gd")
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Calls := preload("res://scripts/woodland_mammal_calls.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
@@ -328,16 +329,19 @@ func _check_otter(npc: Node3D) -> void:
  _check(npc.supported and _quiet(npc),"the otter is quiet before its first dive")
  var quiet_below := true
  var heard_surface := false
+ var flexed_underwater := false
  var calls := 0
  for tick in 319:
   _advance(npc,1)
-  var snout_y: float = npc.visual.to_global(npc.mammal_voice.profile.snout).y
+  var snout_y: float = npc.mustelid.muzzle_at(npc.mammal_voice.profile.snout).y
   if npc.dive>.42:
    quiet_below = quiet_below and _quiet(npc)
+   flexed_underwater = flexed_underwater or (npc.mustelid.undulation>.15 and absf(npc.mustelid.trunk.y)>.012)
   if is_equal_approx(npc.mammal_voice.call_age,STEP):
    calls += 1
    heard_surface = snout_y>=0.0 and npc.dive<.2
  _check(quiet_below and heard_surface and calls==1,"the otter chirps once after surfacing nose-first from a dive")
+ _check(flexed_underwater,"the otter flexes its hindquarters into the dive while the surface cue stays quiet")
  npc.seconds = 4.1
  _advance(npc,48)
  _check(npc.otter_submerged and _quiet(npc),"the otter arms its next calm surface cue underwater")
@@ -347,6 +351,31 @@ func _check_otter(npc: Node3D) -> void:
  npc.hide()
  _advance(npc,1)
  _check(not npc.otter_submerged and _quiet(npc),"a hidden otter clears its pending surface cue")
+
+
+func _check_mustelid_steps(stage: Node3D, source: String) -> void:
+ var npc := _create(stage,source)
+ var driver: MustelidMotion = npc.mustelid
+ npc.rest = 0.0
+ npc.has_target = true
+ npc.target = Vector2(1.8,0.)
+ var contacts := 0
+ var positioned := true
+ var supported := true
+ for tick in 60:
+  _advance(npc,1)
+  var paw := driver.landed
+  if paw>=0:
+   contacts += 1
+   positioned = positioned and driver.voice.playing and driver.voice.global_position.distance_to(driver.paw_at(paw))<.003
+  supported = supported and minf(minf(driver.lift.x,driver.lift.y),minf(driver.lift.z,driver.lift.w))<.0001
+ _check(contacts>=4 and positioned and supported,source+" places path-driven paws and contact sounds on the ground")
+ var last_contact := driver.voice.global_position
+ npc.rest = 1.5
+ _advance(npc,18)
+ _check(driver.lift.is_zero_approx() and last_contact.is_equal_approx(driver.voice.global_position),
+  source+" rests its paws without another footfall")
+ npc.free()
 
 
 func _check_canid_stride(stage: Node3D, source: String) -> void:
@@ -417,6 +446,7 @@ func _run() -> void:
    continue
   _check(is_instance_valid(npc.mammal_voice),source+" has a positional voice")
   if CanidGait.FITS.has(source):_check_canid_stride(stage,source)
+  if source in ["pine-marten","american-mink"]:_check_mustelid_steps(stage,source)
   if is_instance_valid(npc.mammal_voice):
    match source:
     "wolf":

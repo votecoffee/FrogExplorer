@@ -38,6 +38,14 @@ and each bird's feeding splash still follows its bill. See [surface-swimming
 duck kinematics](https://pubmed.ncbi.nlm.nih.gov/40079220/) and
 [mute swan identification](https://www.allaboutbirds.org/guide/Mute_Swan/id).
 
+The pine marten, American mink and North American river otter use the paw
+positions of their individual models. On land their backs flex as the
+feet pair into a lope. The mink paddles with diagonal pairs, and the otter shifts from paw
+strokes near the surface to a wave down its body and tail during a dive.
+See [Alaska Fish and Game on marten tracks](https://www.awc.adfg.alaska.gov/index.cfm?adfg=wildlifenews.view_article&articles_id=974)
+and swimming research on the [mink](https://pubmed.ncbi.nlm.nih.gov/6854200/)
+and [river otter](https://www.researchgate.net/publication/237811649_Association_of_Propulsive_Swimming_Mode_with_Behavior_in_River_Otters_Lutra_canadensis).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot

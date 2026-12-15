@@ -56,6 +56,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.fish:
   result.append(avatar.imported.fish.centerline.duplicate())
   result.append(avatar.imported.fish.fin_angles)
+ if avatar.imported and avatar.imported.mustelid:
+  var driver := avatar.imported.mustelid
+  result.append_array([driver.reach,driver.lift,driver.trunk,driver.tail])
  if avatar.rig.has("neck"):
   result.append_array([avatar.rig.neck.transform,avatar.rig.head.transform])
  for wing: Node3D in avatar.wings:result.append(wing.transform)
@@ -114,6 +117,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   expect(a.paddle_effort>.4 and a.paddle_tips().size()==2 and a.camera_eye().is_finite(),name+" swim")
   if a.rig.has("stroke") or (a.imported and a.imported.waterfowl):check_waterfowl_stroke(a,name)
  if a.imported and a.imported.fish:check_fish_pose(a)
+ if a.imported and a.imported.mustelid:check_mustelid_motion(a,name)
  if a.imported and a.imported.arthropod:check_arthropod_pose(a)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
   action(pilot,command[0],command[1])
@@ -160,6 +164,35 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  check_meal(pilot)
  pilot.reset_position()
  checked+=1
+
+func check_mustelid_motion(avatar: Wildlife, name: String) -> void:
+ var gait := avatar.imported.mustelid
+ var speeds: Vector2 = gait.fit.speed
+ var velocity := Vector3.FORWARD*(speeds.y+.25)*gait.mesh_scale*avatar.animal.scale.x
+ var paired := false
+ var flexed := false
+ for tick in 54:
+  avatar.animate(.016,velocity,"LAND",false,"",0.)
+  var paws := gait.lift
+  paired = paired or (paws.x>.04 and paws.y>.04 and paws.z<.001 and paws.w<.001)
+  flexed = flexed or (gait.lope>.98 and gait.trunk.z>.032)
+ expect(paired and flexed,name+" pairs its front paws and flexes its back into the lope")
+ for tick in 30:
+  avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(.11,.95,0.),Callable(),0.,0.,.10)
+ expect(absf(gait.reach.x-gait.reach.y)>.08 and gait.undulation<.01,name+" paddles alternately near the surface")
+ if gait.fit.kind==2:
+  expect(absf(gait.reach.x*.84-gait.reach.w)<.002 and absf(gait.reach.y*.84-gait.reach.z)<.002,
+   name+" pairs its diagonal paws on the surface")
+ for tick in 34:
+  avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(.37,.95,0.),Callable(),0.,0.,.82)
+ if gait.fit.kind==3:
+  expect(gait.undulation>.8 and gait.tail.y>.16 and absf(gait.trunk.y)>.035 and gait.trim.x>.41,
+   name+" levels its torso and shifts to a body and tail wave in deep water")
+ else:
+  expect(is_zero_approx(gait.undulation) and absf(gait.reach.x-gait.reach.y)>.1,name+" keeps paddling when submerged")
+ for tick in 30:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ expect(gait.swimming<.01 and gait.lift.is_zero_approx(),name+" settles its paws after leaving the water")
+
 
 func check_waterfowl_stroke(avatar: Wildlife, name: String) -> void:
  var driver: Wildlife.Catalog.Models.WaterfowlStroke = avatar.imported.waterfowl if avatar.imported else avatar.rig.stroke

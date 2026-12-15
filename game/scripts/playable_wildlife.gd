@@ -473,7 +473,8 @@ func surface_swimmer() -> bool:
  return swim_tuning.has("tip")
 
 func alternating_paddles() -> bool:
- return grazer!=null or rodent!=null or surface_swimmer() or profile.id in [&"Muskrat",&"PaintedTurtle",&"Opossum"] or animal is Retriever
+ return grazer!=null or rodent!=null or surface_swimmer() or (imported and imported.mustelid!=null) or \
+  profile.id in [&"Muskrat",&"PaintedTurtle",&"Opossum"] or animal is Retriever
 
 func paddle_tips() -> PackedVector3Array:
  if grazer:return grazer.paddle_tips()
@@ -483,6 +484,8 @@ func paddle_tips() -> PackedVector3Array:
   return rig.stroke.tips()
  if imported and imported.waterfowl:
   return imported.waterfowl.tips()
+ if imported and imported.mustelid:
+  return PackedVector3Array([imported.mustelid.paw_at(0),imported.mustelid.paw_at(1)])
  var tips := PackedVector3Array()
  if imported:
   for side: float in [-1.,1.]:
@@ -540,7 +543,7 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
     grazer!=null and grazer.hind_float>0.)
  if imported:
   imported.animate(delta,movement,mode,jumping,jump_sample,climb_cycle,swim_pose,flight_pose,action,remaining,
-   _waterline_height() if swimming else 0.)
+   _waterline_height() if swimming else 0.,surface_depth)
   paddle_effort = imported.drive if swimming else 0.
   return
  if grazer:

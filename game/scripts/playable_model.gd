@@ -22,6 +22,7 @@ var visual: MeshInstance3D
 var coat: ShaderMaterial
 var source: String
 var canid: Models.CanidGait
+var mustelid: Models.MustelidMotion
 var raptor: RaptorFlight
 var insect: InsectFlight
 var arthropod: Models.ArthropodGait
@@ -65,6 +66,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if Models.CanidGait.FITS.has(source):
   canid = Models.CanidGait.new()
   canid.bind(visual,source)
+ if Models.MustelidMotion.FITS.has(source):
+  mustelid = Models.MustelidMotion.new()
+  mustelid.bind(visual,source)
  if FishSwim.FITS.has(source):
   fish = FishSwim.new()
   fish.bind(visual,source)
@@ -179,7 +183,7 @@ func _pulse(left: float, duration: float) -> float:
  return smoothstep(0.,edge,left)*smoothstep(0.,edge,duration-left)
 
 func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump: float,
-  climb: float, swim: Vector3, flight: Vector4, action: String, left: float, waterline: float) -> void:
+  climb: float, swim: Vector3, flight: Vector4, action: String, left: float, waterline: float, water_depth := NAN) -> void:
  time += delta
  var flying := mode=="FLY"
  var swimming := mode=="SWIM"
@@ -338,7 +342,6 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    pitch -= fit.pitch*reach
    bank += .083*display*sin(time*48.)
   Models.OTTER:
-   Models.pose(visual,step+time*1.4,float(swimming))
    bank = TAU*smoothstep(.0,1.18,1.18-left) if action=="Wildlife_Display" else 0.
    pitch -= .22*feed
   Models.WADER:
@@ -380,5 +383,20 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   bounce += heave*sin(beat)*flight.z
  if air>0.:pitch += .24*cos(jump*PI)*air
  if swimming or climbing:hop = 0.
+ if mustelid:
+  var forward := root.get_parent_node_3d().global_basis.z
+  var grounded := not jumping and mode in ["LAND","WADE"]
+  var distance := pace*span*1.5*delta if climbing else speed*delta
+  var draft: float = profile.aquatic.draft
+  var submerged := smoothstep(draft+.055,draft+.46,water_depth) if is_finite(water_depth) else 0.
+  var swim_pose := Vector3(swim.x,pace,submerged if swimming else -1.)
+  mustelid.pose(delta,distance,atan2(forward.x,forward.z),grounded or climbing,swim_pose,Vector2(feed,display))
+  if grounded:
+   bounce = 0.
+   pitch = 0.
+   yaw = 0.
+  elif swimming:
+   pitch += clampf(.23*velocity.y,-.24,.24)
  root.position.y = (waterline if swimming else ground_y)+span*root.scale.y*(bounce+hop)
  root.rotation = Vector3(pitch,PI+yaw,bank)
+ if mustelid and mode=="LAND":mustelid.footfall()
