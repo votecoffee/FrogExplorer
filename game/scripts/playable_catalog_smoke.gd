@@ -74,6 +74,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.small_bird:
   var bird := avatar.imported.small_bird
   result.append_array([bird.left,bird.right,bird.tail,bird.mouth])
+ if avatar.imported and avatar.imported.corvid:
+  var bird := avatar.imported.corvid
+  result.append_array([bird.head,bird.left,bird.right,bird.crest,bird.gape])
  if avatar.rig.has("neck"):
   result.append_array([avatar.rig.neck.transform,avatar.rig.head.transform])
  for wing: Node3D in avatar.wings:result.append(wing.transform)
@@ -138,6 +141,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.cervid:check_cervid_pose(a,name)
  if a.imported and a.imported.forager:check_forager_pose(a,name)
  if a.imported and a.imported.woodpecker:check_woodpecker_pose(a,name)
+ if a.imported and a.imported.corvid:check_corvid_pose(a,name)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
   action(pilot,command[0],command[1])
   var clip: String = pilot.action_name
@@ -186,6 +190,40 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  check_meal(pilot)
  pilot.reset_position()
  checked+=1
+
+func check_corvid_pose(avatar: Wildlife, name: String) -> void:
+ var gait := avatar.imported.corvid
+ var jay := gait.source==Wildlife.Catalog.Models.CorvidMotion.JAY
+ var contacts := {}
+ var paired := 0.
+ var separate := 0.
+ for tick in 85:
+  avatar.animate(.016,Vector3.FORWARD*.52,"LAND",false,"",0.)
+  paired = maxf(paired,gait.heave)
+  separate = maxf(separate,absf(gait.left.y-gait.right.y))
+  if gait.contact>=0:contacts[gait.contact] = true
+ if jay:
+  expect(paired>.18 and separate<.001 and contacts.has(1) and gait.voice.playing,
+   name+" tucks both feet on the hop and sounds the landing")
+ else:
+  expect(is_zero_approx(paired) and separate>.095 and contacts.size()==2 and gait.voice.playing,
+   name+" walks on alternating claws and sounds each footfall")
+ for tick in 20:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.707)
+ var foot: Vector3 = gait.fit.sole
+ expect(gait.bill.y<foot.y+.19 and gait.head.w>.85,name+" lowers its bill toward food over planted claws")
+ if jay:
+  expect(gait.nut.visible and absf(gait.bill.z-gait.nut.position.z)<.09,name+" pecks down to the acorn")
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.505)
+  expect(gait.nut.visible and gait.head.w<.20,name+" keeps the same acorn in view between pecks")
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.59)
+  expect(gait.crest>.20 and not gait.nut.visible,name+" raises its crest as it looks around")
+ for tick in 28:
+  avatar.animate(.016,Vector3.FORWARD,"FLY",true,"",0.,Vector4(.26,-.08,.74,0.))
+ expect(gait.air>.97 and gait.left.x<-.17 and gait.left.y>.25 and gait.contact<0,
+  name+" folds both claws under the body for flight")
+
 
 func check_woodpecker_pose(avatar: Wildlife, name: String) -> void:
  var driver := avatar.imported.woodpecker

@@ -17,6 +17,9 @@ const GroundStride = preload("res://scripts/woodland_ground_stride.gd")
 const Retriever = preload("res://scripts/golden_retriever.gd")
 const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
 const OPOSSUM_CALL_DURATION := .45
+const TURTLE_FEED_TIME := .62
+const TURTLE_BEAK := Vector3(0,.003,-.044)
+const DUCKWEED_FROND := Vector3(0,.004,0)
 
 # Add a profile only once the species' controls and motions pass character_smoke.gd.
 # X is a bound, a species-specific alternative, or takeoff/approach for a flier.
@@ -48,7 +51,7 @@ const CONTROLS := {
  },
  &"PaintedTurtle":{
   "x":"shell","swim":"dive","climb":false,"voice":"turtle-hiss",
-  "feed":"Snap at duckweed","call":"Hiss and retract","call_time":1.60,
+  "feed":"Snap at duckweed","feed_time":TURTLE_FEED_TIME,"call":"Hiss and retract","call_time":1.60,
   "gestures":[["Wildlife_Play",1.65,"Stretch out and bask"]],
  },
  &"Chickadee":{
@@ -157,6 +160,8 @@ var turtle_turn_cycle := 0.0
 var turtle_steer := 0.0
 var turtle_reverse_cycle := 0.0
 var turtle_reverse_swim := 0.0
+var turtle_meal := Vector3.INF
+var turtle_swallow := false
 var turtle_was_shallow := false
 var turtle_bank_time := 0.0
 var turtle_bank_pose: Array[Transform3D] = []
@@ -458,6 +463,8 @@ func release_footholds() -> void:
  turtle_steer = 0.
  turtle_reverse_cycle = 0.
  turtle_reverse_swim = 0.
+ turtle_meal = Vector3.INF
+ turtle_swallow = false
  turtle_was_shallow = false
  turtle_bank_pose.clear()
  if profile.id==&"PaintedTurtle":ground_mount.transform = Transform3D.IDENTITY
@@ -623,6 +630,11 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   if not turtle_bank_pose.is_empty():_blend_turtle_bank_pose(delta,swimming)
   if swimming or turtle_was_shallow and surface_depth>0.:
    ground_stride.clear_turtle_paddles(animal,floor_probe)
+  if action=="Wildlife_Feed" and remaining>0.:
+   if turtle_meal.is_finite():_pose_turtle_meal(remaining)
+  else:
+   turtle_meal = Vector3.INF
+   turtle_swallow = false
   return
  if opossum:
   _pose_opossum(delta,movement,mode,jumping,action,remaining,swim_pose,climb_cycle,jump_sample,floor_probe,surface_depth)
@@ -865,6 +877,43 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  Pond.pose_turtle_land(animal,phase,stride,direction,tuck,fold,bask,feed,bite,look)
  if turtle_was_shallow and maxf(tuck,maxf(bask,feed))<=.001:
   _turtle_shallows(delta,planar.length(),turn,depth,buoyancy)
+
+func turtle_beak_position() -> Vector3:
+ var skull: Node3D = animal.get_meta("skull")
+ return skull.to_global(TURTLE_BEAK)
+
+func _pose_turtle_meal(remaining: float) -> void:
+ var neck: Node3D = rig.head
+ var skull: Node3D = animal.get_meta("skull")
+ var jaw: Node3D = animal.get_meta("jaw")
+ var elapsed := TURTLE_FEED_TIME-remaining
+ var target := animal.to_local(turtle_meal)
+ var from_neck := target-neck.position
+ var facing := -Vector2(target.x,target.z).normalized().y
+ var reach := smoothstep(.04,.245,elapsed)*(1.-smoothstep(.33,.51,elapsed))*smoothstep(.25,.63,facing)
+ # Skim the floating fronds with a shallow angle at the beak. Let the
+ # neck pitch farther than the skull and draw back toward the shell.
+ var yaw := clampf(atan2(-from_neck.x,-from_neck.z),-.64,.64)
+ var skull_basis := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-.12)
+ var skull_target := target-skull_basis*TURTLE_BEAK
+ var neck_ray := skull_target-neck.position
+ var neck_yaw := clampf(atan2(-neck_ray.x,-neck_ray.z),-.80,.80)
+ var neck_pitch := clampf(atan2(neck_ray.y,Vector2(neck_ray.x,neck_ray.z).length()),-.82,.95)
+ var direction := Basis.from_euler(Vector3(neck_pitch,neck_yaw,0))*Vector3.FORWARD
+ var shift := neck_ray-direction*skull.position.length()
+ shift = shift.clamp(Vector3(-.032,-.019,-.037),Vector3(.032,.027,.054))
+ var neck_pose := Quaternion(skull.position.normalized(),direction)
+ neck.position += shift*reach
+ neck.quaternion = neck.quaternion.slerp(neck_pose,reach)
+ var local_skull := neck.basis.inverse()*skull_basis
+ skull.quaternion = skull.quaternion.slerp(local_skull.get_rotation_quaternion(),reach)
+ var gape := smoothstep(.07,.185,elapsed)*(1.-smoothstep(.266,.332,elapsed))
+ jaw.rotation.x = -.38*gape
+ if turtle_swallow:
+  var gulp := smoothstep(.345,.416,elapsed)*(1.-smoothstep(.444,.535,elapsed))
+  neck.position += Vector3(0,-.003,.009)*gulp
+  var throat := animal.get_meta("throat",null) as Node3D
+  if throat:throat.position.y -= .009*gulp
 
 # Let the downhill end start rowing while the other feet can still push
 # against the bottom. At the same depth the forefeet plant first on exit.

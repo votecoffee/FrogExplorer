@@ -386,12 +386,15 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
   or mode in ["LAND","WADE"] and (animal_avatar.profile.id in [&"GoldenRetriever",&"Opossum"]
    or animal_avatar.grazer and not animal_avatar.grazer.deer)):
   depth = woodland.water_depth_at(global_position)/maxf(metrics.factor,.001)
- if animal_avatar.grazer and action_name=="Wildlife_Feed" and woodland and woodland.forage:
+ if action_name=="Wildlife_Feed" and woodland and woodland.forage:
   var site := food_index if is_physics_processing() else replica_food_index
   if site>=0 and site<woodland.forage.sites.size():
-   var tip := .088 if animal_avatar.grazer.deer else .056
    var patch := woodland.forage.sites[site]
-   animal_avatar.grazer.meal = patch.to_global(Vector3.UP*tip)
+   if animal_avatar.grazer:
+    var tip := .088 if animal_avatar.grazer.deer else .056
+    animal_avatar.grazer.meal = patch.to_global(Vector3.UP*tip)
+   elif animal_avatar.profile.id==&"PaintedTurtle":
+    animal_avatar.turtle_meal = patch.to_global(Wildlife.DUCKWEED_FROND)
  animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
   bird_flight.pose,swim_pose,floor_probe,jump_sample,climb_phase,depth,swim_forward_intent)
 
@@ -776,6 +779,10 @@ func request_action(action):
   if action=="catch_fly":
    action_timer=float(animal_avatar.controls.get("feed_time",.45))
    food_index = food_target()
+   if animal_avatar.profile.id==&"PaintedTurtle":
+    animal_avatar.turtle_meal = Vector3.INF
+    animal_avatar.turtle_swallow = false
+    if food_index<0:action_timer=.45
    if food_index>=0 and animal_avatar.animal is Wildlife.Retriever:
     action_name="Wildlife_Biscuit"
     action_timer=Wildlife.Retriever.BISCUIT_DURATION
@@ -998,7 +1005,11 @@ func _bite_food() -> void:
  if action_name not in ["Wildlife_Feed","Wildlife_Biscuit"] or index!=food_target():return
  var kind: StringName = animal_avatar.profile.id
  var diet: StringName = animal_avatar.controls.get("diet",kind)
+ if kind==&"PaintedTurtle":
+  var frond := woodland.forage.sites[index].to_global(Wildlife.DUCKWEED_FROND)
+  if animal_avatar.turtle_beak_position().distance_to(frond)>.035*metrics.factor:return
  if not woodland.forage.eat(diet,index):return
+ if kind==&"PaintedTurtle":animal_avatar.turtle_swallow = true
  if animal_avatar.grazer:animal_avatar.grazer.bite.play()
  meals[kind] = meals.get(kind,0)+1
  event_occurred.emit("food_eaten",{"food":Wildlife.Forage.FOOD[diet],"count":meals[kind]})

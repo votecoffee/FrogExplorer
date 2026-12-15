@@ -522,6 +522,7 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
   var site := forage.sites[index]
   var water := kind in [&"Duck",&"PaintedTurtle"]
   var start := site.global_position+Vector3.FORWARD*float(forage.REACH[kind])
+  if kind==&"PaintedTurtle":start.x+=.053
   start.y = -.09 if water else pilot.woodland.ground_height(start.x,start.z)+.01
   pilot.reset_position(start)
   pilot.heading = 0.
@@ -541,6 +542,25 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
    var tip := .088 if pilot.animal_avatar.grazer.deer else .056
    var gap: float = rig.head.to_global(rig.muzzle).distance_to(site.to_global(Vector3.UP*tip))
    check(site.visible and gap<.033,"%s reaches the leaves before taking a bite (%.3f m)"%[kind,gap])
+  elif kind==&"PaintedTurtle":
+   var avatar := pilot.animal_avatar
+   var target := site.to_global(FrogPilot.Wildlife.DUCKWEED_FROND)
+   var jaw: Node3D = avatar.animal.get_meta("jaw")
+   var opened := false
+   while site.visible and pilot.action_timer>0.:
+    opened = opened or jaw.rotation.x<-.19
+    await physics_frame
+   var gap := avatar.turtle_beak_position().distance_to(target)
+   check(opened and not site.visible and gap<.026,
+    "The turtle reaches a duckweed frond from one side before taking it (%.3f m)"%gap)
+   var closed := false
+   var gulp := false
+   for tick in 13:
+    await physics_frame
+    closed = closed or jaw.rotation.x>-.035
+    var throat := avatar.animal.get_meta("throat",null) as Node3D
+    gulp = gulp or (avatar.turtle_swallow and (not throat or throat.position.y<-.005))
+   check(closed and gulp,"The turtle closes its beak and swallows after a successful bite")
   await wait(.88 if kind==&"GoldenRetriever" else float(pilot.animal_avatar.controls.get("feed_time",.44)))
   check(waiting and not site.visible and not forage.eat(kind,index) and pilot.meals.get(kind,0)==1
    and pilot.flies_caught==flies and pilot.food_target()==-1,
@@ -556,6 +576,16 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
   pilot.heading = PI
   await wait(.88 if kind==&"GoldenRetriever" else float(pilot.animal_avatar.controls.get("feed_time",.48)))
   check(site.visible and pilot.meals.get(kind,0)==1,"Turning away before contact cancels the %s bite"%kind)
+  if kind==&"PaintedTurtle":
+   pilot.reset_position(Vector3(start.x,-.31,start.z))
+   pilot.heading=0.
+   pilot.visual_root.basis=Basis.IDENTITY
+   await wait(.12)
+   var too_deep := pilot.mode=="SWIM" and pilot.food_target()==-1
+   key(KEY_F);key(KEY_F,false)
+   await wait(.46)
+   check(too_deep and site.visible and pilot.meals.get(kind,0)==1,
+    "The turtle has to reach the surface before it can take floating duckweed")
  pilot.reset_position()
  game.choose_character(game,0)
  check(pilot.food_score()=="Flies caught  %02d"%flies and pilot.food_target()==-1,

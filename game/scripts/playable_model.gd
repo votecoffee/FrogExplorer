@@ -28,6 +28,7 @@ var cervid: Models.CervidMotion
 var forager: Models.ForagerMotion
 var woodpecker: Models.WoodpeckerMotion
 var small_bird: Models.SmallBirdFlight
+var corvid: Models.CorvidMotion
 var flight_hum: Catalog.Birds
 var raptor: RaptorFlight
 var insect: InsectFlight
@@ -87,6 +88,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if Models.WoodpeckerMotion.FITS.has(source):
   woodpecker = Models.WoodpeckerMotion.new()
   woodpecker.bind(visual,source)
+ if Models.CorvidMotion.FITS.has(source):
+  corvid = Models.CorvidMotion.new()
+  corvid.bind(visual,source)
  if Models.SmallBirdFlight.FITS.has(source):
   small_bird = Models.SmallBirdFlight.new()
   small_bird.bind(visual,source)
@@ -201,13 +205,17 @@ func _wings(power: float, display: float, delta: float) -> void:
  visual.transform = Transform3D(tilt,pivot-tilt*pivot)*bind_pose
  if not insect:
   coat.set_shader_parameter("flight_neck",-pitch*airborne*.83)
-  coat.set_shader_parameter("bird_tuck",airborne)
+  if not corvid:coat.set_shader_parameter("bird_tuck",airborne)
  for wing in wings:
   var side := signf(wing.position.x)
   wing.visible = stretch>.01
   wing.scale = Vector3.ONE*span*span_factor*maxf(stretch,.001)
   wing.rotation = Vector3(.15,-side*((1.-stretch)*1.1+.09*cos(beat)),side*(.13+sin(beat)*power+.45*display))
   wing.get_child(0).rotation = Vector3(0,side*.11*cos(beat),side*(.09+sin(beat-.74)*power*.53))
+
+func _peck_at(age: float, strike: float) -> float:
+ return smoothstep(strike-.145,strike,age)*(1.-smoothstep(strike+.026,strike+.16,age))
+
 
 func _pulse(left: float, duration: float) -> float:
  var edge := minf(duration*.32,.20)
@@ -412,7 +420,21 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   Models.BODY:
    Models.pose(visual,.08*sin(time*3.1)+.60*wave)
    if source=="aphid":coat.set_shader_parameter("aphid_kick",maxf(display,accent)*sin(time*29.))
-   if raptor:
+   if corvid:
+    var playing_call := action=="Wildlife_Call" and left>0.
+    if playing_call:
+     var notes: Array = Catalog.Songs.PROFILES[source].contact
+     accent = Catalog.Songs.note_accent(notes,sound_duration-left)
+    var age := float(profile.controls.feed_time)-left
+    var jaws := maxf(_peck_at(age,.213),_peck_at(age,.614)) if action=="Wildlife_Feed" else 0.
+    var showing_food := action=="Wildlife_Feed" and left>.035
+    corvid.sample(delta,speed*delta,flying,jumping,jump,jaws,display,accent,0.,true,showing_food)
+    ground_y = lerpf(-corvid.footing().y*root.scale.y,ground_y,airborne)
+    bounce = 0.
+    hop = corvid.heave*visual.basis.x.length()/span
+    if not flying:pitch = 0.
+    yaw = 0.
+   elif raptor:
     yaw *= 1.-airborne
     if source==RaptorFlight.HAWK:bank += .37*wave
    else:

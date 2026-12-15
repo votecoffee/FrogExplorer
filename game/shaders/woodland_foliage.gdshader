@@ -25,6 +25,7 @@ uniform bool jack_leaf = false;
 uniform bool marigold_leaf = false;
 uniform bool ginger_leaf = false;
 uniform bool sensitive_fern = false;
+uniform bool jewelweed = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
@@ -135,19 +136,33 @@ void fragment() {
   leaf_detail = 0.91;
   transmission = 0.49;
  } else if (UV2.y <= -10.0) {
-  // Jewelweed and mountain mint carry different pigments on their lower petals.
-  bool mint_lip = UV2.y <= -12.0;
-  float along = clamp((mint_lip ? -12.0 : -10.0) - UV2.y, 0.0, 1.0);
-  vec2 patch = vec2(UV2.x, along) * (mint_lip ? vec2(3.0, 5.0) : vec2(7.0, 8.0));
+  // The jewelweed's pouch and lower lobes carry red-brown markings, with variable density.
+  bool jewel_pouch = jewelweed && UV2.y <= -14.0;
+  bool mint_lip = UV2.y <= -12.0 && !jewel_pouch;
+  float start = jewel_pouch ? -14.0 : (mint_lip ? -12.0 : -10.0);
+  float along = clamp(start - UV2.y, 0.0, 1.0);
+  vec2 density = jewel_pouch ? vec2(16.0, 11.0) : (mint_lip ? vec2(3.0, 5.0) : vec2(7.0, 8.0));
+  vec2 patch = vec2(UV2.x, along) * density;
   vec2 cell = floor(patch);
   float seed = fract(sin(dot(cell, vec2(52.83, 173.27))) * 10492.57);
   vec2 spot = vec2(0.5) + 0.32 * vec2(sin(seed * 21.4), sin(seed * 33.9));
-  float radius = length((fract(patch) - spot) * vec2(1.12, 0.87));
+  vec2 offset = (fract(patch) - spot) * vec2(1.12, 0.87);
+  float radius = length(offset);
   float blur = min(0.21, max(fwidth(radius), 0.019));
-  float pigment = (1.0 - smoothstep(0.072 + 0.083 * seed, 0.092 + 0.083 * seed + blur, radius))
-   * smoothstep(0.32, 0.66, seed) * (1.0 - smoothstep(0.57, 0.95, along));
-  vec3 spot_color = mint_lip ? vec3(0.37, 0.23, 0.50) : vec3(0.53, 0.115, 0.048);
-  tone = mix(tone, spot_color, pigment * 0.89);
+  if (jewelweed) {
+   radius += 0.022 * sin(offset.x * 38.0 + seed * 7.0) * cos(offset.y * 32.0);
+  }
+  float blotch = jewelweed ? 0.23 : 0.083;
+  float pigment = (1.0 - smoothstep(0.072 + blotch * seed, 0.092 + blotch * seed + blur, radius))
+   * (jewelweed ? smoothstep(0.29, 0.59, seed) : smoothstep(0.32, 0.66, seed));
+  if (jewel_pouch) {
+   pigment *= (0.14 + 0.62 * smoothstep(-0.27, 0.77, -sin(UV2.x * TAU)))
+    * smoothstep(0.12, 0.42, along) * (1.0 - smoothstep(0.86, 1.0, along));
+  } else {
+   pigment *= 1.0 - smoothstep(0.57, 0.95, along);
+  }
+  vec3 spot_color = mint_lip ? vec3(0.37, 0.23, 0.50) : vec3(0.49, 0.076, 0.035);
+  tone = mix(tone, spot_color, pigment * (jewelweed ? 0.91 : 0.89));
   leaf_detail = 0.40;
  } else if (UV2.y <= -7.0) {
   // The tightly packed flowers and seeds give cattail spikes a matte, felted surface.
@@ -307,6 +322,14 @@ void fragment() {
     tone = mix(tone, vec3(0.47, 0.57, 0.32), 0.31);
    }
   }
+  if (jewelweed) {
+   vec3 vein = FRONT_FACING ? vec3(0.59, 0.73, 0.49) : vec3(0.68, 0.78, 0.56);
+   tone = mix(tone, vein, max(rib * 0.47, branches * 0.26));
+   if (!FRONT_FACING) {
+    tone = mix(tone, vec3(0.49, 0.65, 0.57), 0.34);
+   }
+   transmission = 0.43;
+  }
   if (jack_leaf) {
    // The lateral veins join a continuous vein just inside the smooth margin.
    float margin = (1.0 - smoothstep(0.004, 0.014 + width, abs(spread - 0.378)))
@@ -372,6 +395,20 @@ void fragment() {
   tone = mix(tone, vec3(0.47, 0.52, 0.44), 0.14 + 0.54 * reflection);
   tone *= 1.0 - 0.32 * smoothstep(0.87, 1.0, UV2.x);
  }
+ bool jewel_stem = jewelweed && abs(UV2.y + 1.30) < 0.004;
+ bool jewel_capsule = jewelweed && abs(UV2.y + 1.31) < 0.004;
+ bool jewel_valve = jewelweed && abs(UV2.y + 1.35) < 0.004;
+ if (jewel_stem) {
+  float fibers = 0.5 + 0.5 * cos(UV.x * TAU * 7.0);
+  tone = mix(tone * (0.95 + 0.08 * fibers), vec3(0.67, 0.73, 0.43), 0.13 * fibers);
+  transmission = 0.50;
+ } else if (jewel_capsule || jewel_valve) {
+  // A darker joining line marks each valve of the intact capsule.
+  float edge = smoothstep(0.32, 0.50, abs(UV2.x - 0.5));
+  float ridge = (1.0 - smoothstep(0.018, 0.16, abs(UV2.x - 0.5))) * (1.0 - edge);
+  tone *= 1.0 - (jewel_capsule ? 0.21 : 0.09) * edge + 0.14 * ridge;
+  transmission = 0.27;
+ }
  float underside = smoothstep(0.10, 0.85, -(mat3(INV_VIEW_MATRIX) * NORMAL).y) * leaf_detail;
  ALBEDO = tone * mix(vec3(1.0), vec3(1.08, 1.04, 0.87), underside);
  // Fruit skin uses reserved UV2 rows below the default wood and roots.
@@ -405,6 +442,13 @@ void fragment() {
   // The achenes and their recesses scatter more light than the fleshy surface.
   ROUGHNESS = mix(0.49, 0.78, clamp(UV2.x * 0.65, 0.0, 1.0));
   SPECULAR = mix(0.38, 0.19, clamp(UV2.x * 0.7, 0.0, 1.0));
+ }
+ if (jewel_stem || jewel_capsule || jewel_valve) {
+  ROUGHNESS = jewel_valve ? 0.48 : 0.42;
+  SPECULAR = 0.43;
+ } else if (jewelweed && (UV2.y <= -10.0 || abs(UV2.y + 1.40) < 0.004)) {
+  ROUGHNESS = 0.48;
+  SPECULAR = 0.42;
  }
  if (sensitive_fern && abs(UV2.y + 1.23) < 0.004) {
   bool green_pinnule = abs(UV2.x - 1.0) < 0.01;

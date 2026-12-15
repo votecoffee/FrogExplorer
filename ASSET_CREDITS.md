@@ -360,6 +360,10 @@ The feeding animations use the Cornell Lab's observations of [mallard dabbling](
 and [Canada geese reaching underwater](https://www.allaboutbirds.org/guide/Canada_Goose/lifehistory).
 The playable painted turtle's paddle motion draws on the
 [Idaho State University painted turtle description](https://www.isu.edu/digitalatlas/biology/reptiles/).
+The duckweed reach follows the feeding behavior described by
+[Montana Fish, Wildlife and Parks](https://fwp.mt.gov/binaries/content/assets/fwp/montana-outdoors/outdoor-portraits/2014/westernpaintedturtle.pdf).
+The [University of Minnesota Landscape Arboretum photograph](https://arb.umn.edu/blog/2023/07/24/myriad-forms-of-life)
+provides a reference for how the head sits among floating fronds.
 The flock reactions draw on [Cornell Lab observations of mallards feeding in groups](https://academy.allaboutbirds.org/a-couple-of-mallards-dabble-and-feed-on-aquatic-vegetation/)
 and [waterfowl research on vigilance and interrupted feeding](https://pmc.ncbi.nlm.nih.gov/articles/PMC3080407/).
 The responses to a passing frog draw on observations of [schooling fish turning to escape](https://pmc.ncbi.nlm.nih.gov/articles/PMC3680440/)

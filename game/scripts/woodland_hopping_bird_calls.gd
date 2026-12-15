@@ -106,8 +106,11 @@ func advance(delta: float, disturbed: bool, grounded: bool, audible: bool) -> fl
    _start(Mode.CONTACT)
  if mode==Mode.QUIET:
   return 0.0
- var elapsed := call_age*pitch_scale
- for note: Array in notes:
+ return note_accent(notes,call_age*pitch_scale)
+
+
+static func note_accent(sequence: Array, elapsed: float) -> float:
+ for note: Array in sequence:
   var progress := (elapsed-float(note[0]))/float(note[1])
   if progress>=0.0 and progress<1.0:
    return smoothstep(-.06,.17,progress)*(1.0-smoothstep(.67,1.0,progress))
