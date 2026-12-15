@@ -41,7 +41,7 @@ const MOVEMENT := {
  "SpottedSalamander": [Medium.LAND,.08], "Cricket": [Medium.LAND,.05],
  "BeachTigerBeetle": [Medium.LAND,.044],
  "Ant": [Medium.LAND,.024], "RolyPoly": [Medium.LAND,.04], "Earthworm": [Medium.LAND,.06],
- "NorthernWaterthrush": [Medium.SHORE,0.0],
+ "NorthernWaterthrush": [Medium.SHORE,0.0], "RedWingedBlackbird": [Medium.AIR,.050],
  "Chickadee": [Medium.AIR,.06], "BorealChickadee": [Medium.AIR,.06], "Dragonfly": [Medium.AIR,.10],
  "EbonyJewelwing": [Medium.AIR,.018], "TigerSwallowtail": [Medium.AIR,.055], "LunaMoth": [Medium.AIR,.055],
  "CanadianTigerSwallowtail": [Medium.AIR,.055],

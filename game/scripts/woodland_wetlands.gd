@@ -41,6 +41,7 @@ var deadwood_bark: Material
 var bark_color: Texture2D
 var bark_normal: Texture2D
 var bark_moss: Texture2D
+var blackbird_perches: Array[Dictionary] = []
 
 static func _outline(point: Vector2, center: Vector2, radii: Vector2, tilt: float, phase: float) -> float:
  var delta := (point-center).rotated(-tilt)/radii
@@ -338,9 +339,58 @@ func _plant_wetlands(meadow: Node3D, woods: Node3D) -> void:
   for species: StringName in group:
    var material := shrub_leaves if species==Plants.CHOKEBERRY else leaves
    for batch in Plants.planting_batches(species,group[species],material):
-    var cluster: MultiMeshInstance3D = batch_at.call(habitat,batch.label,batch.mesh,batch.poses,species)
-    cluster.layers |= REFLECTION_SOURCES
-    cluster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    if habitat==reeds and species==Plants.CATTAIL:
+     _cattail_perches(reeds,batch)
+    _reed_batch(habitat,batch.label,batch.mesh,batch.poses,species)
+
+func _reed_batch(parent: Node3D, label: StringName, mesh: Mesh, poses: Array,
+ species: StringName) -> MultiMeshInstance3D:
+ if poses.is_empty():
+  return null
+ var cluster: MultiMeshInstance3D = batch_at.call(parent,label,mesh,poses,species)
+ cluster.layers |= REFLECTION_SOURCES
+ cluster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+ return cluster
+
+func _cattail_perches(reeds: Node3D, batch: Dictionary) -> void:
+ var still := Plants.material()
+ still.set_shader_parameter("wind_strength",0.0)
+ var stems: ArrayMesh = batch.mesh.duplicate()
+ stems.surface_set_material(0,still)
+ var grips: PackedVector3Array = stems.get_meta("stalk_grips",PackedVector3Array())
+ var selected := []
+ # The male is exposed beside the lookout. The female uses a lower grip toward cover.
+ for sex in 2:
+  var male := sex==0
+  var target := REED_BED+ (Vector2(1.25,.48) if male else Vector2(-.66,-.32))
+  var best := INF
+  var index := -1
+  var contact := Vector3.ZERO
+  for slot in batch.poses.size():
+   if slot in selected:
+    continue
+   var pose: Transform3D = batch.poses[slot]
+   for grip_index in range(sex,grips.size(),2):
+    var grip := pose*grips[grip_index]
+    var point := Vector2(grip.x,grip.z)
+    if not habitat_contains(point,&"woodland_marsh") or not contains_surface(point):
+     continue
+    var score := point.distance_squared_to(target)+absf(grip.y-(1.05 if male else .66))*.82
+    if score<best:
+     best = score
+     index = slot
+     contact = grip
+  if index<0:
+   continue
+  selected.append(index)
+  var root: Transform3D = batch.poses[index]
+  var label := StringName("%s_Perch%d"%[batch.label,sex+1])
+  var plant := _reed_batch(reeds,label,stems,[root],Plants.CATTAIL)
+  blackbird_perches.append({"plant":plant,"root":root.origin,"grip":contact,"male":male})
+ selected.sort()
+ selected.reverse()
+ for index: int in selected:
+  batch.poses.remove_at(index)
 
 func _wetland_trees(habitat: Node3D, sites: Array, flooded := false) -> void:
  var trees := Node3D.new()

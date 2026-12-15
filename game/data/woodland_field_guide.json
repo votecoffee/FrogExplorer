@@ -4195,6 +4195,72 @@
         }
       ]
     },
+    "Red-winged blackbird": {
+      "scientific_name": "Agelaius phoeniceus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "red-winged-blackbird-male.jpg",
+          "credit": "Chuck Homler, Focus On Wildlife",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Male_Red-winged_blackbird_%28Agelaius_phoeniceus%29_John_Heinz_National_Wildlife_Refuge%2C_Philadelphia%2C_Pennsylvania%2C_United_States.jpg",
+          "text": "A singing male raises his shoulders and exposes the red and yellow wing patches.",
+          "detail": "male display"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A widespread native bird of freshwater marshes and wet meadows. During breeding season, males use tall stems as lookout and song perches. At Woodland Marsh, listen at the end of the marsh trail and scan the cattails above the water."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The adult male is glossy black with red shoulder patches edged in yellow or buff. He raises the patches and opens his tail while giving his nasal, buzzy conk-la-ree song. The smaller female is brown with dark streaks and a pale eyebrow. Both have a pointed bill."
+        },
+        {
+          "type": "photo",
+          "file": "red-winged-blackbird-female.jpg",
+          "credit": "DuckWrangler97",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Female_Red-winged_Blackbird_%28Agelaius_phoeniceus%29.jpg",
+          "text": "A female grips a cattail. Look for a pale eyebrow, warm throat, pointed bill, and dark streaks.",
+          "detail": "female"
+        },
+        {
+          "type": "photo",
+          "file": "red-winged-blackbird-cattails.jpg",
+          "credit": "Murray Foubister",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Kamloops_-_female_Red-winged_Blackbird_on_cattails_at_Goose_Lake_Road_%288882925423%29.jpg",
+          "text": "A streaked female blends into a stand of cattails at the water's edge.",
+          "detail": "marsh habitat"
+        },
+        {
+          "type": "text",
+          "title": "Nesting and food",
+          "text": "The female weaves a cup of grasses and strips of marsh plants around upright stems, often over standing water. Summer food includes insects. Seeds and grain become important outside the breeding season."
+        },
+        {
+          "type": "photo",
+          "file": "red-winged-blackbird-nest.jpg",
+          "credit": "Ryan Hodnett",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Red-winged_Blackbird_%28Agelaius_phoeniceus%29_Feeding_their_Chick_-_Mississauga%2C_Ontario_2019-06-22.jpg",
+          "text": "An adult feeds a chick in a cup nest concealed among marsh plants.",
+          "detail": "nest and chick"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab of Ornithology species account",
+          "url": "https://www.allaboutbirds.org/guide/Red-winged_Blackbird/lifehistory"
+        },
+        {
+          "type": "link",
+          "title": "U.S. Fish and Wildlife Service song recording",
+          "url": "https://commons.wikimedia.org/wiki/File:Red-winged_Blackbird_%28Agelaius_phoeniceus%29.ogg"
+        }
+      ]
+    },
     "Red maple": {
       "scientific_name": "Acer rubrum",
       "content": [

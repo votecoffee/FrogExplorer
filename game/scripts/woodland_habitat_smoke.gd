@@ -1839,6 +1839,56 @@ func _ebony_jewelwings(map: WoodlandWorld) -> void:
  residents._process(0.0)
 
 
+
+func _marsh_blackbirds(map: WoodlandWorld) -> void:
+ var blackbirds := map.marsh_blackbirds
+ var reeds := map.get_node(^"WoodlandExpansion/WoodlandWetlands") as WoodlandWorld.WoodlandWetlands
+ var layout := reeds.planting_layout()
+ var placements: Array = layout[&"DenseReedBed"][Plants.CATTAIL]
+ var initial_time := blackbirds.elapsed
+ blackbirds.elapsed = 0.0
+ blackbirds._process(0.0)
+ var fitted := blackbirds.residents.size()==2
+ var heights := {}
+ for resident in blackbirds.residents:
+  var bird: Node3D = resident.bird
+  var perch: Dictionary = resident.perch
+  var plant: MultiMeshInstance3D = perch.plant
+  var point := bird.position
+  var grips: PackedVector3Array = plant.multimesh.mesh.get_meta("stalk_grips",PackedVector3Array())
+  var touches := false
+  for pose: Transform3D in placements:
+   if pose.origin.is_equal_approx(perch.root):
+    for contact in grips:
+     touches = touches or (pose*contact).is_equal_approx(perch.grip)
+  fitted = fitted and touches and point.is_equal_approx(plant.transform*Vector3(perch.grip))
+  fitted = fitted and is_finite(map.water_level_at(point.x,point.z))
+  fitted = fitted and bird.get_meta("habitat_id")==blackbirds.HABITAT
+  fitted = fitted and "Red-winged blackbird" in map.field_guide.nearby(bird.global_position,map.global_position,.15)
+  heights[bird.get_meta("sex")] = point.y
+ _check(fitted and heights.get(&"male",0.0)>heights.get(&"female",0.0)+.20,
+  "Red-winged blackbirds grip actual cattail stalks over marsh water, with the male above the female")
+
+ var display := fitted and is_instance_valid(blackbirds.voice)
+ if display:
+  var male: Dictionary = blackbirds.residents[0]
+  var female: Dictionary = blackbirds.residents[1]
+  var wing: Node3D = male.wings[1]
+  var jaw: Node3D = male.jaw
+  var plant: Node3D = male.perch.plant
+  var rest := wing.rotation.z
+  var stem_angle := plant.rotation
+  blackbirds.elapsed = blackbirds.SONG_START+.43
+  blackbirds._process(0.0)
+  display = wing.rotation.z>rest+.55 and jaw.rotation.x<-.13 and not stem_angle.is_equal_approx(plant.rotation)
+  display = display and male.bird.position.is_equal_approx(plant.transform*Vector3(male.perch.grip))
+  display = display and absf(female.jaw.rotation.x)<.001 and blackbirds.voice.stream.get_length()>1.0
+  display = display and blackbirds.voice.bus==map.POND_AMBIENCE_BUS
+ _check(display,"The male sways with the cattail and flares his wings and bill during a spatial song")
+ blackbirds.elapsed = initial_time
+ blackbirds._process(0.0)
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -1858,6 +1908,7 @@ func _run() -> void:
  _bog_shrubs(game.woodland)
  _four_toed_salamanders(game.woodland)
  _ebony_jewelwings(game.woodland)
+ _marsh_blackbirds(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

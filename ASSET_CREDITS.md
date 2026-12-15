@@ -596,3 +596,7 @@ fallback on systems without an English voice.
 ## Northern waterthrush song
 
 The song heard in Woodland is a 2.08-second excerpt of Jonathon Jongsma’s [XC178128 recording](https://commons.wikimedia.org/wiki/File:Parkesia_noveboracensis_-_Northern_Waterthrush_XC178128.mp3), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The game file, `game/assets/audio/northern_waterthrush_song.ogg`, retains that license. It was trimmed, downmixed to mono, high-pass filtered, leveled, and faded at the edges.
+
+## Red-winged blackbird song
+
+The song at Woodland Marsh is a 1.36-second excerpt of the U.S. Fish and Wildlife Service’s [public-domain red-winged blackbird recording](https://commons.wikimedia.org/wiki/File:Red-winged_Blackbird_%28Agelaius_phoeniceus%29.ogg). The game clip, `game/assets/audio/red_winged_blackbird_song.ogg`, was downmixed to mono, leveled, and faded at both ends.

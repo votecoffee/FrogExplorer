@@ -127,7 +127,8 @@ static func _crawe_spike(surface: SurfaceTool, base: Vector3, tip: Vector3, widt
   Forms.triangle(surface,mid+rim,beak,ridge,shade.lightened(.07))
   Forms.triangle(surface,ridge,beak,mid-rim,shade.darkened(.10))
 
-static func cattail(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
+static func cattail(surface: SurfaceTool, rng: RandomNumberGenerator) -> PackedVector3Array:
+ var grips := PackedVector3Array()
  var phase := rng.randf_range(0,TAU)
  var stem_tone := Color("#687b4a")
  Forms.plant_roots(surface,Vector3.DOWN*.018,.043,.237,7,31,Color("#6a5638"))
@@ -141,7 +142,10 @@ static func cattail(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
   var junction := base+axis*length
   var upper_length := rng.randf_range(.108,.149)
   var tip := junction+axis*upper_length
-  Forms.tube(surface,[root,root.lerp(base,.56)-heading*.027,base,junction,tip],
+  var stem_mid := root.lerp(base,.56)-heading*.027
+  grips.append(base.lerp(stem_mid,.06))
+  grips.append(base.lerp(stem_mid,.59))
+  Forms.tube(surface,[root,stem_mid,base,junction,tip],
    [.0073,.0059,.004,.0023,.00125],stem_tone,7)
   var felt := Color("#673b24") if stalk==1 else Color("#58311f")
   _cattail_spike(surface,base,axis,Vector2(length,radius),felt,phase+stalk)
@@ -160,6 +164,7 @@ static func cattail(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
    var leaf_tone := Color("#587545").lerp(Color("#84904b"),rng.randf_range(.10,.68))
    var sweep := rng.randf_range(1.49,2.10) if leaf<3 else rng.randf_range(2.01,2.61)
    _strap(surface,root+facing*.010+Vector3.UP*.023,facing,Vector4(height,reach,width,sweep),leaf_tone,.11)
+ return grips
 
 static func _cattail_spike(surface: SurfaceTool, base: Vector3, axis: Vector3, size: Vector2,
                            tone: Color, phase: float) -> void:

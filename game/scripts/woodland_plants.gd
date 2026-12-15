@@ -294,6 +294,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
  var grips := PackedVector3Array()
  var host_leaf := PackedVector3Array()
  var leaf_perches: Array[Transform3D] = []
+ var stalk_grips := PackedVector3Array()
  var rng := RandomNumberGenerator.new()
  var variant := slot.y
  rng.seed = 202067+slot.x*137+variant*419
@@ -303,7 +304,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   CABBAGE: _cabbage(surface,rng,variant)
   SEDGE: WetlandPlants.sedge(surface,rng)
   CRAWES_SEDGE: WetlandPlants.crawe_sedge(surface,rng,variant)
-  CATTAIL: WetlandPlants.cattail(surface,rng)
+  CATTAIL: stalk_grips = WetlandPlants.cattail(surface,rng)
   IRIS: _iris(surface,rng)
   DRY_SEDGE: _dry_sedge(surface,rng)
   MAYAPPLE: _mayapple(surface,rng,variant)
@@ -356,6 +357,8 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   mesh.set_meta("host_leaf",host_leaf)
  if not leaf_perches.is_empty():
   mesh.set_meta("leaf_perches",leaf_perches)
+ if not stalk_grips.is_empty():
+  mesh.set_meta("stalk_grips",stalk_grips)
  return mesh
 
 static func _radial(angle: float) -> Vector3:
