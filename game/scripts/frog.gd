@@ -398,7 +398,10 @@ func _opossum_bark(point: Vector3) -> Dictionary:
  return {"position":surface,"normal":tree.basis*radial.normalized(),"grip":climb_grip_weight(),"base_y":tree.center.y}
 
 func _animal_floor(point: Vector3, size: float) -> Dictionary:
- var hit := woodland.ground_hit(point+Vector3.UP*.19*size,point.y-.23*size,collision_mask,[get_rid()])
+ var depth := .23
+ if mode=="SWIM" and is_instance_valid(animal_avatar) and animal_avatar.grazer and animal_avatar.grazer.deer:
+  depth = .56
+ var hit := woodland.ground_hit(point+Vector3.UP*.19*size,point.y-depth*size,collision_mask,[get_rid()])
  return hit if not hit.is_empty() and hit.normal.y>=.65 else {}
 
 func set_render_layer(value:int,node:Node=null):
@@ -1356,7 +1359,9 @@ func _physics_process(delta):
    var yaw_delta=angle_difference(heading_before,heading) if steering or remote else 0.0
    _ground_animation(displacement,yaw_delta,delta)
  if (retriever or grazer) and mode=="SWIM":
-  _animate_avatar(delta,displacement/delta,false)
+  var bed_probe := Callable()
+  if grazer and animal_avatar.grazer.deer:bed_probe = _animal_floor
+  _animate_avatar(delta,displacement/delta,false,bed_probe)
 
 func _flight_clearance(size: float) -> float:
  var point := global_position

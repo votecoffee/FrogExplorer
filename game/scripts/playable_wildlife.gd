@@ -366,7 +366,7 @@ func _prepare_legs() -> void:
 
 # Fit a support plane across the feet. Keep the collision capsule upright
 # and allow the animal to bank without tilting the controls or other players.
-func _follow_ground(delta: float, grounded: bool, probe: Callable, buoyancy: float) -> void:
+func _follow_ground(delta: float, grounded: bool, probe: Callable, buoyancy: float, ease_in := false) -> void:
  if not grounded or not probe.is_valid():
   _clear_ground()
   return
@@ -390,7 +390,7 @@ func _follow_ground(delta: float, grounded: bool, probe: Callable, buoyancy: flo
   var grade := Vector2(across,along).limit_length(.58)
   ground_up = Vector3(-grade.x,1.,-grade.y).normalized()
   ground_y = clampf((hit.position.y-origin.y)/size,-.044,.029)
- var blend := 1. if first else 1.-exp(-delta*22.)
+ var blend := 1. if first and not ease_in else 1.-exp(-delta*22.)
  var up := ground_up.slerp(Vector3.UP,buoyancy)
  ground_mount.quaternion = ground_mount.quaternion.slerp(Quaternion(Vector3.UP,up),blend)
  ground_mount.position.y = lerpf(ground_mount.position.y,ground_y*(1.-buoyancy),blend)
@@ -418,7 +418,9 @@ func _clear_ground() -> void:
 func release_footholds() -> void:
  _clear_ground()
  if animal is Retriever:animal.release_footholds()
- if grazer:grazer.release()
+ if grazer:
+  grazer.release()
+  if grazer.deer:ground_mount.transform = Transform3D.IDENTITY
  if ground_stride:ground_stride.release()
  quiet_time = 0.0
  idle_look = Vector3.ZERO
@@ -519,7 +521,20 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   buoyancy = smoothstep(-.002,.078,surface_depth)
  if ground_mount:
   var crossing: bool = ground_stride and not ground_stride.transfer.is_empty()
-  _follow_ground(delta,mode in ["LAND","WADE"] and not airborne and not crossing,floor_probe,buoyancy)
+  var doe: bool = grazer!=null and grazer.deer
+  if doe and swimming:
+   # Retire the bank's support angle as buoyancy takes the body level.
+   sampled_origin = Vector3.INF
+   var ease := 1.-exp(-delta*15.)
+   ground_mount.quaternion = ground_mount.quaternion.slerp(Quaternion.IDENTITY,ease)
+   ground_mount.position.y = lerpf(ground_mount.position.y,0.,ease)
+  else:
+   if doe:
+    # The bank gets steeper under the forefeet while the hindquarters
+    # still float. Ease in the ground angle as those legs take weight.
+    buoyancy = smoothstep(0.,1.,grazer.hind_float)
+   _follow_ground(delta,mode in ["LAND","WADE"] and not airborne and not crossing,floor_probe,buoyancy,
+    doe and grazer.hind_float>0.)
  if imported:
   imported.animate(delta,movement,mode,jumping,jump_sample,climb_cycle,swim_pose,flight_pose,action,remaining,
    _waterline_height() if swimming else 0.)

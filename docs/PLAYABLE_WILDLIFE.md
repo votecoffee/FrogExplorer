@@ -35,6 +35,11 @@ follow dry ground contacts. See [US Forest Service diagrams of track patterns](h
 and the [Missouri Department of Conservation guide to cottontail tracks](https://mdc.mo.gov/discover-nature/field-guide/eastern-cottontail-cottontail-rabbit). See [Texas Parks and Wildlife on whitetail signals](https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/whitetail_body_language/index.phtml)
 and [SUNY ESF on cottontail communication](https://www.esf.edu/aec/adks/mammals/cottontail.php).
 
+When the doe reaches deeper water, her forelegs start paddling before the
+hind legs leave the bottom. She extends her neck low across the surface
+and takes weight on the forelegs first when leaving the pond. The swimming
+posture follows [Ray Hennessy’s field photograph](https://www.rayhennessy.com/blog/2020/07/28/whitetail-out-for-a-swim).
+
 These two characters use the same skins and joints as the residents. The player
 food map adds six clover patches and six clusters of leafy shoots after the
 older sites. Each shared portion follows the host's regrowth clock. Resident
