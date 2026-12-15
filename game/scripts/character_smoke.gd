@@ -1,5 +1,7 @@
 extends SceneTree
 
+const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
+
 var checks: Array[Dictionary] = []
 var failures: Array[String] = []
 var game: Node3D
@@ -287,9 +289,10 @@ func check_grazer(pilot: FrogPilot, index: int) -> void:
  check(replicated,label+" sends the airborne pose and player slot in a LAN snapshot")
  pilot.reset_position()
  await wait(.25)
+ var call := CallPlayback.new(pilot.sound)
  key(KEY_V);key(KEY_V,false)
  await wait(.10)
- var sounding := pilot.sound.playing and pilot.action_name=="Wildlife_Call"
+ var sounding := call.played() and pilot.action_name=="Wildlife_Call"
  var foot_up: bool = rig.hindlegs[0].upper.position.y>rig.hindlegs[0].base.y+.012 if not deer else false
  await wait(.145)
  if deer:foot_up = avatar.animal.to_local(rig.legs[0].hoof.global_position).y>.12
@@ -489,9 +492,10 @@ func check_bird_actions(pilot: FrogPilot, id: StringName) -> void:
  await wait(.18)
  var avatar := pilot.animal_avatar
  var head: Node3D = avatar.rig.head
+ var call := CallPlayback.new(pilot.sound)
  key(KEY_V);key(KEY_V,false)
  await wait(.12)
- check(pilot.action_name=="Wildlife_Call" and pilot.sound.playing,"V plays the call for "+str(id))
+ check(call.played() and pilot.action_name=="Wildlife_Call","V plays the call for "+str(id))
  await wait(.48)
  key(KEY_F);key(KEY_F,false)
  await wait(.16)
@@ -1005,9 +1009,10 @@ func check_opossum(pilot: FrogPilot) -> void:
  await wait(.20)
  var possum := pilot.animal_avatar
  var jaw: Node3D = possum.rig.jaw
+ var call := CallPlayback.new(pilot.sound)
  key(KEY_V);key(KEY_V,false)
  await wait(.14)
- check(jaw.rotation.x<-.4 and pilot.sound.playing,"The opossum gapes and hisses on V")
+ check(call.played() and pilot.action_name=="Wildlife_Call" and jaw.rotation.x<-.4,"The opossum gapes and hisses on V")
  await wait(.34)
  key(KEY_F);key(KEY_F,false)
  await wait(.19)
@@ -1254,9 +1259,10 @@ func check_retriever(pilot: FrogPilot) -> void:
  check_retriever_transfer()
  pilot.reset_position()
  await wait(.23)
+ var call := CallPlayback.new(pilot.sound)
  key(KEY_V);key(KEY_V,false)
  await wait(.09)
- check(pilot.action_name=="Wildlife_Call" and pilot.sound.playing and dog.jaw.rotation.x<-.20,
+ check(call.played() and pilot.action_name=="Wildlife_Call" and dog.jaw.rotation.x<-.20,
   "V triggers the retriever's bark and opens its jaw")
  await wait(.42)
  key(KEY_F);key(KEY_F,false)

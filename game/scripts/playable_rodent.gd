@@ -1,6 +1,7 @@
 extends RefCounted
 ## Player input drives the same eleven bones and food island as the bank and cover NPCs.
 const Rodent = preload("res://scripts/woodland_rodent.gd")
+const CALL_DURATION := .53
 const KUK := {
  "syllables":[[.0,.069,1610,2570,920],[.119,.063,1560,2360,880],[.257,.18,1700,1640,660]],
  "harmonics":Vector4(.55,.22,.085,.03),"roughness":.38,"flutter":52.,
@@ -50,7 +51,17 @@ func animate(delta: float, movement: Vector3, mode: String, jumping: bool, jump:
  effort = move_toward(effort,pace,delta*10.)
  var feed := action=="Wildlife_Feed" and remaining>.17 and not scrambling and speed<.15
  feeding = move_toward(feeding,float(feed),delta*5.4)
- var voice := pulse(remaining,.53) if action=="Wildlife_Call" else 0.
+ var voice := 0.
+ if action=="Wildlife_Call" and remaining>0.:
+  if chip:
+   var elapsed := CALL_DURATION-remaining
+   for syllable in Rodent.CHIRP.syllables:
+    var age: float = elapsed-float(syllable[0])
+    var length := float(syllable[1])
+    var nod := smoothstep(0.,.018,age)*(1.-smoothstep(length*.53,length+.026,age))
+    voice = maxf(voice,nod)
+  else:
+   voice = pulse(remaining,CALL_DURATION)
  var flick := pulse(remaining,.94) if action=="Wildlife_TailFlick" else 0.
  var peek := pulse(remaining,1.16) if action=="Wildlife_Lookout" else 0.
  look = move_toward(look,peek*(1.-pace) if not scrambling else 0.,delta*5.)

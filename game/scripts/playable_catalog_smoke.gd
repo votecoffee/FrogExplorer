@@ -2,6 +2,7 @@ extends SceneTree
 ## Run after importing the local model pack. --require-models asserts all 69 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
+const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
 var game: Node3D
 var failures := PackedStringArray()
 var controls := Controls.new()
@@ -115,6 +116,14 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   if command[0]==KEY_F and a.rodent:
    expect(a.rodent.feeding>.95 and a.rodent.rig.skeleton.get_bone_pose_scale(a.rodent.rig.nut.bone).x>.8,name+" holds food")
   for tick in 28:a.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ if entry.id==&"Chipmunk":
+  var nods := PackedFloat32Array()
+  var duration := Wildlife.PlayerRodent.CALL_DURATION
+  for elapsed: float in [.03,.13,.20,.30]:
+   a.animate(0.,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-elapsed)
+   nods.append(a.rig.head.rotation.x)
+  expect(nods[0]-nods[1]>.09 and nods[2]-nods[3]>.09 and absf(nods[1]-nods[3])<.03,
+   name+" two separate head movements follow the two notes")
  if a.rodent:
   action(pilot,KEY_G,JOY_BUTTON_B)
   expect(pilot.action_name==a.controls.gestures[1][0] and a.rodent.feeding<.01,name+" second gesture and release")
@@ -274,17 +283,15 @@ func exercise_rodent(pilot: FrogPilot) -> void:
  expect(airborne and landed,name+" launch and land")
  pilot.reset_position()
  await create_timer(.21).timeout
- # The audio mixer runs in real time even when these injected physics
- # frames run slowly. Record completion as well as active playback.
- var played := [false]
- var completed := func():played[0] = true
- pilot.sound.finished.connect(completed)
+ var call := CallPlayback.new(pilot.sound)
  key(KEY_V)
  key(KEY_V,false)
- await create_timer(.09).timeout
- pilot.sound.finished.disconnect(completed)
- expect(pilot.action_name=="Wildlife_Call" and (pilot.sound.playing or played[0]),name+" keyboard call")
- await create_timer(.57).timeout
+ Input.flush_buffered_events()
+ for frame in 12:
+  await physics_frame
+  if pilot.action_name=="Wildlife_Call" and call.observed():break
+ expect(call.played() and pilot.action_name=="Wildlife_Call",name+" keyboard call")
+ await create_timer(.66).timeout
  key(KEY_G)
  key(KEY_G,false)
  await create_timer(.27).timeout

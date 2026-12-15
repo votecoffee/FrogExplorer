@@ -446,7 +446,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   match action:
    "Wildlife_Call":
     var elapsed := CALL_DURATION-remaining
-    bark = smoothstep(0.0,.035,elapsed)*(1.0-smoothstep(.11,.28,elapsed))
+    # The bark peaks near the start of the clip and tapers for 240 ms.
+    bark = smoothstep(0.0,.022,elapsed)*(1.0-smoothstep(.055,.24,elapsed))
    "Wildlife_Biscuit":
     search = 1.-clampf(remaining/BISCUIT_DURATION,0.,1.)
     bite = smoothstep(.0,.43,search)*(1.-smoothstep(.55,1.,search))
