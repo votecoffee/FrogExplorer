@@ -225,6 +225,7 @@ func _woodland() -> void:
  _quiet_shore_plover(map)
  _dune_cottonwoods(map)
  _shore_flowers(map)
+ _pickerel_reproductive_forms(map)
  _wetland_seed_heads(map)
  _woodland_understory_forms(map)
  _meadow_nectar_surfaces(map)
@@ -275,6 +276,42 @@ func _shore_flowers(map: WoodlandWorld) -> void:
   var water := map.water_level_at(foot.x,foot.z)
   emerged = emerged and is_finite(water) and foot.y+specimen.height>water+.10
  _check(not specimens.is_empty() and emerged,"Pickerelweed spikes rise above the water in all existing beds")
+
+func _pickerel_reproductive_forms(map: WoodlandWorld) -> void:
+ var beds := map.get_node(^"WoodlandExpansion/AquaticPlants")
+ var ready := true
+ for pond: Node in beds.get_children():
+  for stage in 3:
+   var label := String(Plants.PICKEREL) if stage==0 else "%s_%d"%[Plants.PICKEREL,stage+1]
+   var batch := pond.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if batch==null or batch.multimesh.instance_count==0:
+    ready = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var arrays := mesh.surface_get_arrays(0)
+   var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var coordinates: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var buds := false
+   var flowers := false
+   var fruit := false
+   var guides := false
+   for uv in coordinates:
+    buds = buds or is_equal_approx(uv.y,Plants.PICKEREL_BUD_UV)
+    flowers = flowers or is_equal_approx(uv.y,Plants.PICKEREL_LOBE_UV)
+    fruit = fruit or is_equal_approx(uv.y,Plants.PICKEREL_FRUIT_UV)
+    guides = guides or (uv.y>=Plants.PICKEREL_GUIDE_UV-.001 and uv.y<=Plants.PICKEREL_GUIDE_UV+.101)
+   var grips: PackedVector3Array = mesh.get_meta("darner_grips",PackedVector3Array())
+   ready = ready and material!=null and material.get_shader_parameter("pickerelweed")
+   ready = ready and buds==(stage<2) and flowers==buds and guides==flowers and fruit==(stage>0)
+   ready = ready and grips.size()==2
+   for grip in grips:
+    var nearest := INF
+    for point in points:
+     nearest = minf(nearest,point.distance_squared_to(grip))
+    ready = ready and nearest<.033*.033
+ _check(ready,"Both water bodies grow pickerelweed buds, marked flowers and mature fruit with stalk perches for darners")
+
 
 func _wetland_seed_heads(map: WoodlandWorld) -> void:
  var sedge := map.get_node("ShorelineSedge") as MultiMeshInstance3D
