@@ -46,6 +46,10 @@ func snapshot(avatar: Wildlife) -> Array:
   var wing_coat := avatar.imported.insect.coat
   for parameter in ["insect_left","insect_right","insect_limbs","insect_step"]:
    result.append(wing_coat.get_shader_parameter(parameter))
+ if avatar.imported and avatar.imported.arthropod:
+  var gait := avatar.imported.arthropod
+  for parameter in [&"arthropod_action",&"arthropod_reach",&"arthropod_lift"]:
+   result.append(gait.coat.get_shader_parameter(parameter))
  if avatar.imported and avatar.imported.fish:
   result.append(avatar.imported.fish.centerline.duplicate())
   result.append(avatar.imported.fish.fin_angles)
@@ -106,6 +110,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
    a.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(tick*.036,.95,.5))
   expect(a.paddle_effort>.4 and a.paddle_tips().size()==2 and a.camera_eye().is_finite(),name+" swim")
  if a.imported and a.imported.fish:check_fish_pose(a)
+ if a.imported and a.imported.arthropod:check_arthropod_pose(a)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
   action(pilot,command[0],command[1])
   var clip: String = pilot.action_name
@@ -150,6 +155,33 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  check_meal(pilot)
  pilot.reset_position()
  checked+=1
+
+func check_arthropod_pose(avatar: Wildlife) -> void:
+ var gait := avatar.imported.arthropod
+ var name: String = avatar.profile.title
+ var speed := gait.stride_meters*4.*avatar.animal.scale.x
+ var active := {}
+ var has_support := true
+ for tick in 55:
+  avatar.animate(.012,Vector3.FORWARD*speed,"LAND",false,"",0.)
+  var raised := 0
+  for leg in gait.lift.size():
+   if gait.lift[leg]>.03:
+    active[leg] = true
+    raised += 1
+  has_support = has_support and raised<=gait.fit.legs.size()
+ expect(active.size()==gait.fit.legs.size()*2 and has_support,name+" alternates measured legs with support through the cycle")
+ for tick in 12:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ expect(is_zero_approx(gait.moving) and gait.lift.count(0.0)==8,name+" settles every foot when it stops")
+ if gait.fit.kind==4:
+  var duration := avatar.imported.sound_duration
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-.128)
+  var lift_before := gait.lift[0]
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-.172)
+  expect(lift_before>.16 and gait.lift[0]<.025 and gait.lift[1]<.025 and gait.lift[5]<.025,
+   name+" lands its forefeet at the percussion pulse")
+
 
 func check_insect_pose(avatar: Wildlife) -> void:
  var insect := avatar.imported.insect

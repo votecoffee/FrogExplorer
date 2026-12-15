@@ -24,6 +24,7 @@ var source: String
 var canid: Models.CanidGait
 var raptor: RaptorFlight
 var insect: InsectFlight
+var arthropod: Models.ArthropodGait
 var fish: FishSwim
 var fish_previous_speed := 0.
 var fish_brake := 0.
@@ -66,6 +67,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if FishSwim.FITS.has(source):
   fish = FishSwim.new()
   fish.bind(visual,source)
+ if Models.ArthropodGait.FITS.has(source):
+  arthropod = Models.ArthropodGait.new()
+  arthropod.bind(visual,source)
  if spec.motion==Models.NIBBLE:
   food = Feeding.mount(visual)
   food.food.hide()
@@ -76,7 +80,6 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
   coat.set_shader_parameter("call_pitch",voice.get("pitch",voice.get("head_angle",.21)))
   coat.set_shader_parameter("call_muzzle_range",voice.get("muzzle",Vector2.ZERO))
   coat.set_shader_parameter("lower_call_jaw",voice.has("jaw_lead"))
- if source=="black-garden-ant":coat.set_shader_parameter("search_patch",Vector4(.49,.86,.15,.30))
  if source=="green-praying-mantis":coat.set_shader_parameter("search_patch",Vector4(.11,.39,.18,.59))
  if InsectFlight.FITS.has(source):
   insect = InsectFlight.new()
@@ -239,11 +242,15 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
      pitch = 0.
      yaw = 0.
   Models.CRAWL,Models.WORM,Models.HOPPER,Models.SNAIL:
+   if arthropod:
+    var cue_age := maxf(0.,sound_duration-left) if action=="Wildlife_Call" and left>0. else INF
+    arthropod.advance(delta,speed*delta,not jumping and mode=="LAND",time,feed,display,cue_age)
+    pitch = 0.
+    yaw = 0.
    Models.pose(visual,step,.23)
    var rub := maxf(signal_power,display)*sin(time*41.)
    coat.set_shader_parameter("search_sweep",sin(time*9.)*(.12+.49*display+.25*feed))
    coat.set_shader_parameter("stridulation",rub)
-   coat.set_shader_parameter("spider_drum",rub)
    coat.set_shader_parameter("weevil_probe",maxf(feed,accent))
    if motion==Models.HOPPER:Models.pose(visual,jump if jumping else 0.,time)
    if motion==Models.SNAIL:
@@ -254,8 +261,9 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     Models.pose(visual,step+3.*display+brace*1.8)
    if source=="quail":pitch -= .24*feed
    elif source=="green-praying-mantis":pitch -= .22*feed
-   bank += wave*.17
-   yaw += .18*wave
+   if not arthropod:
+    bank += wave*.17
+    yaw += .18*wave
   Models.FISH:
    var parent := root.get_parent_node_3d()
    var forward := parent.global_basis.z.normalized()

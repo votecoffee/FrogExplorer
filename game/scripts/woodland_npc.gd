@@ -50,6 +50,7 @@ var distance_walked := 0.0
 var canid: Models.CanidGait
 var raptor_pose := false
 var wing_insect: InsectFlight
+var arthropod: Models.ArthropodGait
 var travel_step := 0.0
 var motion_weight := 0.0
 var rest := 0.0
@@ -121,12 +122,13 @@ func _ready() -> void:
  if InsectFlight.FITS.has(species):
   wing_insect = InsectFlight.new()
   wing_insect.bind(visual,species)
+ if Models.ArthropodGait.FITS.has(species):
+  arthropod = Models.ArthropodGait.new()
+  arthropod.bind(visual,species)
  if Models.CanidGait.FITS.has(species):
   canid = Models.CanidGait.new()
   canid.bind(visual,species)
- if species=="black-garden-ant":
-  coat.set_shader_parameter(&"search_patch",Vector4(.49,.86,.15,.30))
- elif species=="green-praying-mantis":
+ if species=="green-praying-mantis":
   coat.set_shader_parameter(&"search_patch",Vector4(.11,.39,.18,.59))
  if behavior==Behavior.FEED:
   feeding = Feeding.mount(visual)
@@ -303,9 +305,11 @@ func _physics_process(delta: float) -> void:
  if is_instance_valid(insect_voice) and insect_voice.event==&"":
   var allowed := activity in [&"hovering",&"darting"] if insect_voice.flight_loop else activity==&"resting" and reaction_time<=0.0
   insect_voice.advance(delta,allowed and body.is_visible_in_tree(),flight_alert)
-  if insect_voice.scrape!=Vector2.ZERO:
-   var accent := &"spider_drum" if species=="wolf-spider" else &"stridulation"
-   coat.set_shader_parameter(accent,insect_voice.scrape_pose() if allowed else 0.0)
+  if species=="wolf-spider":
+   var age := insect_voice.elapsed if allowed and insect_voice.playing else INF
+   arthropod.advance(delta,travel_step,supported,seconds,0.,0.,age)
+  elif insect_voice.scrape!=Vector2.ZERO:
+   coat.set_shader_parameter(&"stridulation",insect_voice.scrape_pose() if allowed else 0.0)
 
 
 func _advance_bird_voice(delta: float) -> void:
@@ -632,6 +636,11 @@ func _pose(delta: float) -> void:
   Models.WALK,Models.CRAWL:
    if behavior==Behavior.WEB:
     _pose_web(delta)
+   elif arthropod:
+    if insect_voice.event==&"step":
+     var hit := arthropod.advance(delta,travel_step,supported,seconds)
+     var moving := supported and activity in [&"walking",&"retreating"]
+     insect_voice.advance_event(delta,moving and body.is_visible_in_tree(),hit)
    else:
     coat.set_shader_parameter(&"motion_weight",motion_weight)
     Models.pose(visual,stride,.23)
@@ -645,9 +654,7 @@ func _pose(delta: float) -> void:
     if canid:
      var forward := -body.global_basis.z
      canid.pose(delta,travel_step,atan2(forward.x,forward.z),supported and leap_duration<=0.,seconds)
-    if species=="black-garden-ant":
-     coat.set_shader_parameter(&"search_sweep",sin(seconds*11.0)*lerpf(.55,.22,motion_weight))
-    elif species=="green-praying-mantis":
+    if species=="green-praying-mantis":
      coat.set_shader_parameter(&"search_sweep",sin(seconds*3.75)*lerpf(.23,.075,motion_weight))
     elif species=="acorn-weevil":
      coat.set_shader_parameter(&"weevil_probe",_ground_contact(delta,.86,.21))

@@ -30,7 +30,6 @@ uniform vec2 call_muzzle_range;
 uniform float call_pitch = 0.21;
 uniform bool lower_call_jaw;
 uniform float stridulation;
-uniform float spider_drum;
 uniform vec4 search_patch;
 uniform float search_sweep;
 uniform float weevil_probe;
@@ -47,6 +46,10 @@ uniform vec4 insect_right;
 uniform vec4 insect_limbs;
 uniform vec2 insect_step;
 varying float insect_membrane;
+uniform int arthropod_kind;
+uniform float arthropod_reach[8];
+uniform float arthropod_lift[8];
+uniform vec4 arthropod_action;
 uniform float forepaw_stamp;
 uniform vec4 coyote_pose;
 uniform float pectoral_sweep;
@@ -450,16 +453,49 @@ void vertex() {
    VERTEX.y += 0.32 * rear * abs(aphid_kick);
    VERTEX.x += 0.16 * rear * aphid_kick;
   }
+ } else if (motion == 6 && arthropod_kind > 0) {
+  // The fitted skin carries a discrete leg index and the influence from hip to toe.
+  int leg_id = int(CUSTOM0.x);
+  float weight = CUSTOM0.y;
+  float reach = arthropod_reach[leg_id] * weight;
+  float lift = arthropod_lift[leg_id] * weight;
+  VERTEX.zy += vec2(reach,lift);
+  float flex = lift * 0.78;
+  NORMAL.yz = rotated(NORMAL.yz,flex);
+  TANGENT.yz = rotated(TANGENT.yz,flex);
+  BINORMAL.yz = rotated(BINORMAL.yz,flex);
+  float head = smoothstep(0.47,0.76,source_position.z) * (1.0-smoothstep(0.12,0.28,abs(source_position.x)));
+  if (arthropod_kind == 4) {
+   // The short pedipalps work near the mouth during a feed, below the eyes.
+   float palp = head * (1.0-smoothstep(-0.11,0.01,source_position.y));
+   VERTEX.x -= sign(source_position.x) * palp * arthropod_action.z * 0.075;
+   VERTEX.y += palp * arthropod_action.z * 0.058;
+  } else {
+   float base_z = arthropod_kind == 1 ? 0.63 : (arthropod_kind == 2 ? 0.85 : 0.77);
+   float antenna_y = arthropod_kind == 1 ? 0.22 : (arthropod_kind == 2 ? -0.19 : 0.04);
+   float feeler = smoothstep(base_z,0.94,source_position.z) *
+    smoothstep(antenna_y,antenna_y+0.09,source_position.y)*(1.0-weight);
+   float sweep = source_position.x<0.0 ? arthropod_action.x : arthropod_action.y;
+   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,base_z),feeler*sweep*0.56)+vec2(0.0,base_z);
+   VERTEX.y -= arthropod_action.z * head * (1.0-weight) * 0.058;
+   if (arthropod_kind > 1) {
+    float shield = smoothstep(-0.17,0.04,source_position.y) *
+     (1.0-smoothstep(0.25,0.57,source_position.z));
+    float tilt = 0.14*arthropod_action.w*shield;
+    VERTEX.xy = rotated(VERTEX.xy,tilt);
+    NORMAL.xy = rotated(NORMAL.xy,tilt);
+    TANGENT.xy = rotated(TANGENT.xy,tilt);
+    BINORMAL.xy = rotated(BINORMAL.xy,tilt);
+   }
+  }
  } else if (motion == 6) {
   // A low amplitude alternating stride is restricted to the outside of the legs.
   float leg = smoothstep(0.17, 0.64, abs(VERTEX.x)) * (1.0 - smoothstep(-0.38, 0.02, VERTEX.y));
   float stride = amount + VERTEX.z * 7.0 + step(0.0, VERTEX.x) * 3.14159;
   VERTEX.z += 0.085 * motion_weight * leg * sin(stride);
   VERTEX.y += 0.075 * motion_weight * leg * max(0.0, cos(stride));
-  float front = smoothstep(0.12, 0.48, source_position.z);
-  VERTEX.y += 0.095 * spider_drum * front * leg;
   if (abs(search_sweep) > 0.0) {
-   // The ant explores with its antennae. The mantis turns its raised head and thorax.
+   // The mantis turns its raised head and thorax.
    float upper = smoothstep(search_patch.x, search_patch.y, source_position.z) *
     smoothstep(search_patch.z, search_patch.w, source_position.y);
    float angle = search_sweep * upper;
@@ -763,6 +799,17 @@ void fragment() {
   BACKLIGHT = ALBEDO * clear_membrane * 0.36;
   RIM = clear_membrane * 0.20;
   RIM_TINT = 0.38;
+ }
+ if (arthropod_kind == 2 || arthropod_kind == 3) {
+  float shell = smoothstep(-0.17,0.045,source_position.y) *
+   (1.0-smoothstep(0.29,0.55,source_position.z));
+  ROUGHNESS = mix(0.82,arthropod_kind==2 ? 0.42 : 0.36,shell);
+  SPECULAR = mix(0.45,0.60,shell);
+  if (arthropod_kind == 3) {
+   float angle = pow(1.0-clamp(dot(normalize(NORMAL),normalize(VIEW)),0.0,1.0),2.0);
+   ALBEDO *= mix(vec3(1.0),mix(vec3(0.94,1.1,0.96),vec3(0.79,1.03,1.23),angle),shell);
+   METALLIC = 0.24*shell;
+  }
  }
  if (fish_swim) {
   ALBEDO *= fish_skin_gain;

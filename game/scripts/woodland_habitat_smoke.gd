@@ -2097,6 +2097,42 @@ func _christmas_fern(map: WoodlandWorld) -> void:
  _check(shapes_fit,"Christmas fern has scaly stipes, early fiddleheads and sori restricted to tall fern tips")
 
 
+func _lowbush_blueberry(map: WoodlandWorld) -> void:
+ var cover := map.get_node(^"WoodlandExpansion/HabitatPlantBeds")
+ var ledge := cover.get_node(NodePath(Landforms.RIDGE_LEDGE))
+ var dunes := cover.get_node(^"ontario_dune_woodland")
+ var present := map.field_guide.has_subject("Lowbush blueberry")
+ var stages := true
+ for variant in 3:
+  var label := String(Plants.BLUEBERRY) if variant==0 else "%s_%d"%[Plants.BLUEBERRY,variant+1]
+  var upland := ledge.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  var shore := dunes.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if upland==null or shore==null:
+   present = false
+   stages = false
+   continue
+  present = present and upland.multimesh.instance_count>0 and shore.multimesh.instance_count>0
+  var mesh := upland.multimesh.mesh
+  var arrays := mesh.surface_get_arrays(0)
+  var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var leaves := 0
+  var bells := 0
+  var green_fruit := 0
+  var blue_fruit := 0
+  for tag in tags:
+   leaves += int(tag.y>0)
+   bells += int(is_equal_approx(tag.y,Plants.BLUEBERRY_BELL_UV))
+   if is_equal_approx(tag.y,Plants.BLUEBERRY_FRUIT_UV):
+    green_fruit += int(is_zero_approx(tag.x))
+    blue_fruit += int(tag.x>.5)
+  var bounds := mesh.get_aabb()
+  stages = stages and leaves>500 and bounds.end.y<.46
+  stages = stages and ((bells>200)==(variant==0) and (green_fruit>200)==(variant==1)
+   and (blue_fruit>200)==(variant==2))
+ _check(present,"Lowbush blueberry forms are planted on ridge ledges and in dune woods, with a Field Guide entry")
+ _check(stages,"Lowbush blueberry stays low and has separate flower, green fruit and waxy blue fruit forms")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -2122,6 +2158,7 @@ func _run() -> void:
  _ridge_bunchberry(game.woodland)
  _pennsylvania_sedge(game.woodland)
  _christmas_fern(game.woodland)
+ _lowbush_blueberry(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

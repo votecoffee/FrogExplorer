@@ -51,18 +51,21 @@ func _rest_call(npc: Node3D) -> void:
  npc.rest = .9
  npc.insect_voice.wait = 0.0
  var scrape_seen := false
- var accent := &"spider_drum" if npc.species=="wolf-spider" else &"stridulation"
+ var spider: bool = npc.species=="wolf-spider"
  for tick in 5:
   _advance(npc,1)
   if npc.insect_voice.scrape!=Vector2.ZERO:
-   scrape_seen = scrape_seen or float(npc.coat.get_shader_parameter(accent))>.12
+   var strength: float = npc.arthropod.lift[0] if spider else npc.coat.get_shader_parameter(&"stridulation")
+   scrape_seen = scrape_seen or strength>.12
  _check(npc.activity==&"resting" and npc.insect_voice.playing and is_equal_approx(npc.insect_voice.level,1.0),
   npc.species+" makes a positional call while resting")
  if npc.insect_voice.scrape!=Vector2.ZERO:
   _check(scrape_seen,npc.species+" moves its legs or forewings in time with the rasp")
  npc.notice(npc.body.global_position+Vector3(-.10,0,0))
  _advance(npc,7)
- var scrape_stopped: bool = npc.insect_voice.scrape==Vector2.ZERO or is_zero_approx(float(npc.coat.get_shader_parameter(accent)))
+ var scrape_stopped := true
+ if npc.insect_voice.scrape!=Vector2.ZERO:
+  scrape_stopped = npc.arthropod.lift[0]<.14 if spider else is_zero_approx(float(npc.coat.get_shader_parameter(&"stridulation")))
  _check(npc.activity!=&"resting" and not npc.insect_voice.playing and scrape_stopped,
   npc.species+" falls quiet and ends the audible display when approached")
 
@@ -155,11 +158,12 @@ func _leaf_contacts(npc: Node3D) -> void:
  var count := 0
  var synchronized := true
  for tick in 160:
-  var before: int = npc.last_leaf_step
+  var before: int = npc.arthropod.contact if npc.arthropod else npc.last_leaf_step
   _advance(npc,1)
   if is_zero_approx(npc.insect_voice.elapsed):
    count += 1
-   synchronized = synchronized and npc.activity==&"walking" and npc.last_leaf_step!=before
+   var contact: int = npc.arthropod.contact if npc.arthropod else npc.last_leaf_step
+   synchronized = synchronized and npc.activity==&"walking" and contact!=before
  _check(count>=4 and synchronized,npc.species+" makes small contacts in time with its grounded crawl")
  npc.rest = .8
  _advance(npc,3)
@@ -168,7 +172,11 @@ func _leaf_contacts(npc: Node3D) -> void:
   var search := false
   for tick in 14:
    _advance(npc,1)
-   search = search or absf(float(npc.coat.get_shader_parameter(&"search_sweep")))>.12
+   if npc.arthropod:
+    var feelers: Vector4 = npc.coat.get_shader_parameter(&"arthropod_action")
+    search = search or (absf(feelers.x)>.12 and absf(feelers.x-feelers.y)>.08)
+   else:
+    search = search or absf(float(npc.coat.get_shader_parameter(&"search_sweep")))>.12
   _check(search,npc.species+" continues its antenna or head sweep while planted")
 
 
@@ -261,6 +269,12 @@ func _run() -> void:
    _check(not require_models and not is_instance_valid(npc.insect_voice),label+" stays silent with no local model")
    continue
   if InsectFlight.FITS.has(source):_fitted_wings(npc)
+  if npc.arthropod:
+   var skin: PackedFloat32Array = npc.visual.mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+   var toes := {}
+   for vertex in range(0,skin.size(),4):
+    if skin[vertex+1]>.75:toes[int(skin[vertex])] = true
+   _check(toes.size()==npc.arthropod.fit.legs.size()*2,label+" preserves every fitted leg on the source mesh")
   var wave: AudioStreamWAV = npc.insect_voice.stream
   var pcm := wave.data
   signatures[hash(pcm)] = true

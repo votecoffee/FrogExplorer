@@ -235,7 +235,8 @@ void fragment() {
  }
  float underside = smoothstep(0.10, 0.85, -(mat3(INV_VIEW_MATRIX) * NORMAL).y) * leaf_detail;
  ALBEDO = tone * mix(vec3(1.0), vec3(1.08, 1.04, 0.87), underside);
- // Fruit skin uses the unused UV2 row below the default wood and roots.
+ // Fruit skin uses reserved UV2 rows below the default wood and roots.
+ bool blueberry_skin = abs(UV2.y + 1.33) < 0.005;
  bool fruit = UV2.y < -1.5 || (arcuate_vein_pairs > 0 && abs(UV2.y + 1.42) < 0.012);
  float wax = leaf_detail * leaf_gloss * (1.0 - 0.58 * underside);
  bool leatherleaf_capsule = bog_evergreen == 2 && abs(UV2.y + 1.25) < 0.02;
@@ -245,6 +246,11 @@ void fragment() {
   ROUGHNESS = mix(0.61, 0.88, UV2.x);
  }
  SPECULAR = fruit ? 0.47 : (mix(0.19, 0.31, leaf_detail) + 0.14 * wax) * (1.0 - 0.28 * underside);
+ if (blueberry_skin) {
+  // The powdery bloom on ripe blueberries softens the skin's highlights.
+  ROUGHNESS = mix(0.47, 0.75, UV2.x);
+  SPECULAR = mix(0.42, 0.24, UV2.x);
+ }
  BACKLIGHT = tone * vec3(0.91, 1.09, 0.75) * (0.065 + 0.29 * transmission);
  ALPHA = coverage;
  ALPHA_SCISSOR_THRESHOLD = cutoff;
