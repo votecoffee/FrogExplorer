@@ -132,6 +132,7 @@ static func entries() -> Array:
    # Keep the real aspect ratio, with a readable minimum size at the default camera distance.
    if id=="luna-moth":controls.feed_time = 1.16
    if Models.CervidMotion.FITS.has(source):controls.feed_time = 2.06
+   if Models.ForagerMotion.FITS.has(source):controls.feed_time = 1.35
    var scale_factor := clampf(span,.16,.88)/span
    var size := span*scale_factor
    controls.reach = clampf(size*.40,.076,.44)
@@ -157,6 +158,8 @@ static func entries() -> Array:
      entry.aquatic.waterline = span*Models.FelineMotion.FITS[id].waterline
     if Models.CervidMotion.FITS.has(source):
      entry.aquatic.waterline = span*Models.CervidMotion.FITS[source].waterline
+    if Models.ForagerMotion.FITS.has(source):
+     entry.aquatic.waterline = span*Models.ForagerMotion.FITS[source].waterline
     if dabble:
      entry.aquatic.tip = Dabble.PROFILES[id].pitch
      entry.aquatic.reach = Dabble.PROFILES[id].bend

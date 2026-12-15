@@ -51,6 +51,7 @@ var canid: Models.CanidGait
 var mustelid: Models.MustelidMotion
 var feline: Models.FelineMotion
 var cervid: Models.CervidMotion
+var forager: Models.ForagerMotion
 var forage_until := 0.
 var raptor_pose := false
 var wing_insect: InsectFlight
@@ -143,6 +144,9 @@ func _ready() -> void:
  if Models.CervidMotion.FITS.has(species):
   cervid = Models.CervidMotion.new()
   cervid.bind(visual,species)
+ if Models.ForagerMotion.FITS.has(species):
+  forager = Models.ForagerMotion.new()
+  forager.bind(visual,species)
  if species=="green-praying-mantis":
   coat.set_shader_parameter(&"search_patch",Vector4(.11,.39,.18,.59))
  if behavior==Behavior.FEED:
@@ -378,6 +382,9 @@ func _route(delta: float) -> void:
  if species=="garden-snail" and (reaction_time>0.0 or snail_retract>.34):
   rest = maxf(rest,delta)
  if rest>0.0 or radius<=0.0:
+  if forager and forager.fit.skunk and reaction_time>0. and mammal_voice.playing:
+   var facing := to_local(threat)-body.position
+   _face(Vector3(facing.x,0.,facing.z),delta,body.global_basis.y.normalized())
   activity = &"alert" if reaction_time>0.0 else (&"swimming" if aquatic else &"resting")
   # A resting swimmer still follows the water plane and its diving cycle.
   if aquatic:
@@ -494,7 +501,7 @@ func _pause(aquatic: bool, blocked := false) -> void:
  else:
   rest = random.randf_range(.12,.36) if aquatic else random.randf_range(.68,2.1)
   activity = &"swimming" if aquatic else &"resting"
-  if cervid and not blocked and random.randf()<.54:
+  if (cervid or forager) and not blocked and random.randf()<.54:
    rest = random.randf_range(2.9,4.1)
    forage_until = seconds+rest
 
@@ -709,6 +716,14 @@ func _pose(delta: float) -> void:
      var browse := smoothstep(.29,1.03,left) if can_feed else 0.
      cervid.sample(delta,travel_step,supported,browse,.22*alert_turn)
      cervid.footfall()
+    if forager:
+     var can_feed := activity==&"resting" and reaction_time<=0. and not mammal_voice.playing
+     var forage := smoothstep(.25,.88,forage_until-seconds) if can_feed else 0.
+     var warning := Vector2.ZERO
+     if forager.fit.skunk and reaction_time>0.0 and mammal_voice.call_age<.43:
+      warning = Vector2(1.,mammal_voice.stamp_lift())
+     forager.sample(delta,travel_step,supported,forage,0.,warning)
+     forager.footfall()
     if species=="green-praying-mantis":
      coat.set_shader_parameter(&"search_sweep",sin(seconds*3.75)*lerpf(.23,.075,motion_weight))
     elif species=="acorn-weevil":

@@ -6,6 +6,7 @@ const WaterfowlStroke := preload("res://scripts/woodland_waterfowl_stride.gd")
 const MustelidMotion := preload("res://scripts/woodland_mustelid_motion.gd")
 const FelineMotion := preload("res://scripts/woodland_feline_motion.gd")
 const CervidMotion := preload("res://scripts/woodland_cervid_motion.gd")
+const ForagerMotion := preload("res://scripts/woodland_forager_motion.gd")
 const Surface := preload("res://shaders/woodland_downloaded_model.gdshader")
 const DIRECTORY := "res://assets/local_woodland_models/"
 const SOURCE_FORWARD := Vector3(0, PI, 0)
@@ -68,7 +69,8 @@ static func add(parent: Node3D, source: String, span: float, rotation: Vector3,
   coat.set_shader_parameter(&"floor_y",mesh.get_aabb().position.y)
   visual.material_override = coat
   var spring: Vector3 = ArthropodGait.FITS.get(source,{}).get("spring",Vector3.ZERO)
-  visual.custom_aabb = mesh.get_aabb().grow(.80 if motion in [WINGS,AERIAL] or spring!=Vector3.ZERO else .38)
+  var extra_bounds := motion in [WINGS,AERIAL] or spring!=Vector3.ZERO or source=="striped-skunk"
+  visual.custom_aabb = mesh.get_aabb().grow(.80 if extra_bounds else .38)
  parent.add_child(visual)
  return visual
 

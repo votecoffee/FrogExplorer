@@ -63,7 +63,7 @@ const PROFILES := {
  },
  "striped-skunk": {
   "syllables":[[.12,.082,110,158,55],[.328,.078,100,140,51]],
-  "harmonics":Vector4(.27,.19,.075,.02),"roughness":.41,"volume":-28.0,"reach":7.0,
+  "harmonics":Vector4(.24,.16,.064,.02),"roughness":.75,"bright_noise":true,"volume":-28.0,"reach":7.0,
   "pause":.43,"stamp":true,"unit_size":.85,
  },
  "river-otter": {
@@ -175,7 +175,7 @@ func advance(delta: float, disturbed: bool, resting: bool, audible: bool, close_
  var elapsed := call_age*pitch_scale
  var jaw_lead := float(profile.get("jaw_lead",0.0))
  if jaw_lead>0.0:
-  return _contact_lift(elapsed,jaw_lead)
+  return contact_lift(profile.syllables,elapsed,jaw_lead)
  for note: Array in profile.syllables:
   var phase := (elapsed-float(note[0]))/float(note[1])
   if phase>=0.0 and phase<1.0:
@@ -193,11 +193,11 @@ func play_event() -> void:
 
 
 func stamp_lift() -> float:
- return _contact_lift(call_age*pitch_scale,.105) if playing else 0.0
+ return contact_lift(profile.syllables,call_age*pitch_scale,.105) if playing else 0.0
 
 
-func _contact_lift(elapsed: float, lead: float) -> float:
- for note: Array in profile.syllables:
+static func contact_lift(notes: Array, elapsed: float, lead: float) -> float:
+ for note: Array in notes:
   var anticipation := (elapsed-float(note[0])+lead)/lead
   if anticipation>=0.0 and anticipation<1.0:
    return sin(PI*anticipation)

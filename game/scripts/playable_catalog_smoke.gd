@@ -65,6 +65,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.cervid:
   var hoof := avatar.imported.cervid
   result.append_array([hoof.reach,hoof.lift,hoof.head])
+ if avatar.imported and avatar.imported.forager:
+  var paws := avatar.imported.forager
+  result.append_array([paws.reach,paws.lift,paws.tail,paws.head])
  if avatar.rig.has("neck"):
   result.append_array([avatar.rig.neck.transform,avatar.rig.head.transform])
  for wing: Node3D in avatar.wings:result.append(wing.transform)
@@ -127,6 +130,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.arthropod:check_arthropod_pose(a)
  if a.imported and a.imported.feline:check_feline_pose(a,name)
  if a.imported and a.imported.cervid:check_cervid_pose(a,name)
+ if a.imported and a.imported.forager:check_forager_pose(a,name)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
   action(pilot,command[0],command[1])
   var clip: String = pilot.action_name
@@ -174,6 +178,39 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  check_meal(pilot)
  pilot.reset_position()
  checked+=1
+
+func check_forager_pose(avatar: Wildlife, name: String) -> void:
+ var gait := avatar.imported.forager
+ var unit := gait.mesh_scale*avatar.animal.scale.x
+ var touched := {}
+ for tick in 120:
+  avatar.animate(.016,Vector3.FORWARD*.69*unit,"LAND",false,"",0.)
+  if gait.touch>=0:touched[gait.touch] = true
+ expect(touched.size()==4 and gait.voice.playing and gait.quick<.03,name+" sounds four fitted paw contacts")
+ var paws := {}
+ for tick in 86:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.65)
+  if gait.lift.x>.05 and gait.lift.y<.001:paws[0] = true
+  if gait.lift.y>.05 and gait.lift.x<.001:paws[1] = true
+ expect(paws.size()==2 and gait.lift.z<.001 and gait.lift.w<.001 and gait.head.x>.42,
+  name+" alternates forepaws while the hind feet stay planted")
+ for tick in 42:
+  avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(.125,.83,0.))
+ expect(absf(gait.reach.x-gait.reach.y)>.11 and gait.touch<0,name+" paddles without dry stepping sounds")
+ if gait.fit.skunk:
+  var tall := false
+  var stamp_count := 0
+  for tick in 73:
+   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",1.18-tick*.016)
+   tall = tall or gait.tail.x>.08
+   if gait.stamp:stamp_count+=1
+  expect(tall and stamp_count==2,name+" raises the original plume and sounds two warning stamps")
+ else:
+  for tick in 25:
+   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.59)
+  expect(gait.lift.x>.15 and gait.lift.y<.001 and gait.lift.z<.001 and gait.lift.w<.001,
+   name+" raises one paw for its separate gesture")
+
 
 func check_cervid_pose(avatar: Wildlife, name: String) -> void:
  var gait := avatar.imported.cervid

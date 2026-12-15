@@ -8052,6 +8052,11 @@
         },
         {
           "type": "text",
+          "title": "Foraging",
+          "text": "Raccoons feel through leaf litter and along the water's edge with their sensitive forepaws."
+        },
+        {
+          "type": "text",
           "title": "Calls",
           "text": "A threatened raccoon can hiss or give a rough growl."
         },
@@ -8323,7 +8328,7 @@
         {
           "type": "text",
           "title": "Warning display",
-          "text": "A skunk may stamp its front feet or raise its tail when it feels threatened."
+          "text": "A striped skunk can face a disturbance, arch its back, raise its tail and stamp with both forefeet."
         },
         {
           "type": "link",
