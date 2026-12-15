@@ -115,8 +115,14 @@ to [the character smoke test](../game/scripts/character_smoke.gd).
   the picker labels the actions, and that selection restores correctly.
   Keep the raw roster entries and save IDs stable.
 
-The retriever uses surface paddling, the opossum uses surface swimming and
-trunk climbing, the painted turtle dives, and waterfowl can dabble.
+The retriever shortens its steps in the shallows and starts paddling as its
+forequarters float. The front paws take weight on the bank while the hind
+legs finish their strokes. Once the dog stops on dry ground, it shakes water
+out of its coat. See [a retriever leaving a pond](https://www.publicdomainpictures.net/en/view-image.php?image=339291&picture=golden-retriever-coming-out-of-pond)
+and [measured swimming strokes in Golden and Labrador retrievers](https://doi.org/10.1371/journal.pone.0133936).
+
+The opossum uses surface swimming and trunk climbing, the painted turtle
+dives, and waterfowl can dabble.
 The turtle's synthesized hiss accompanies shell withdrawal. [Virginia
 opossum species account](https://www.ncwildlife.gov/species/virginia-opossum)
 · [Painted turtle withdrawal study](https://onlinelibrary.wiley.com/doi/full/10.1111/eth.13377)

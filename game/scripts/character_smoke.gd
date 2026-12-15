@@ -1426,6 +1426,63 @@ func check_retriever(pilot: FrogPilot) -> void:
  await wait(.30)
  key(KEY_W,false)
  check(dog.sit_blend<.05,"The retriever rises promptly when movement resumes")
+ await check_retriever_shore(pilot,dog)
+
+
+func check_retriever_shore(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
+ var world: WoodlandWorld = pilot.woodland
+ var torso_step := 0.
+ var paw_step := 0.
+ var muzzle_gap := INF
+ var started_stroke := false
+ var held_bank := false
+ var returned_to_land := false
+ for entering: bool in [true,false]:
+  var from := Vector3(3.79 if entering else 2.22,0.,-.06)
+  from.y = world.ground_height(from.x,from.z)+.014 if entering else -.09
+  pilot.reset_position(from)
+  pilot.heading = -PI*.5 if entering else PI*.5
+  pilot.visual_root.basis = Basis(Vector3.UP,pilot.heading)
+  for tick in 21:await physics_frame
+  var previous_body := Vector3.INF
+  var previous_origin := Vector3.INF
+  var previous_paws := PackedVector3Array()
+  var prior_mode: String = pilot.mode
+  for tick in 180:
+   pilot.controls.remote_velocity = Vector4(.54,0.,0.,0.)
+   pilot.controls.velocity_until = Time.get_ticks_msec()/1000.+2.
+   await physics_frame
+   var torso := dog.body.global_position-pilot.global_position
+   var wet: bool = pilot.mode!="LAND" or prior_mode!="LAND"
+   var paws := PackedVector3Array()
+   for leg: Dictionary in dog.legs:paws.append(leg.paw.global_position)
+   if wet and previous_body.is_finite():
+    torso_step = maxf(torso_step,torso.distance_to(previous_body))
+    for index in paws.size():
+     var drift := (paws[index]-pilot.global_position)-(previous_paws[index]-previous_origin)
+     paw_step = maxf(paw_step,drift.length())
+   if pilot.mode in ["WADE","SWIM"]:
+    var muzzle := dog.head.to_global(Vector3(0.,-.032,-.127))
+    muzzle_gap = minf(muzzle_gap,muzzle.y-world.water_level_at(pilot.position.x,pilot.position.z))
+   if entering and pilot.mode=="SWIM":
+    started_stroke = started_stroke or (dog.fore_float-dog.hind_float>.11 and dog.paddling>.20)
+   if not entering and dog.hind_float-dog.fore_float>.09 and pilot.mode=="WADE" and not previous_paws.is_empty():
+    for index in 2:
+     var leg: Dictionary = dog.legs[index]
+     held_bank = held_bank or (leg.contact.is_finite() and paws[index].distance_to(leg.contact)<.020
+      and paws[index].distance_to(previous_paws[index])<.012)
+   previous_body = torso
+   previous_origin = pilot.global_position
+   previous_paws = paws
+   prior_mode = pilot.mode
+  pilot.controls.neutralize()
+  if not entering:returned_to_land = pilot.mode=="LAND" and dog.hind_float<=0.
+ check(torso_step<.055 and paw_step<.065,
+  "The retriever blends between wade and swim (torso %.3f m, paw %.3f m)"%[torso_step,paw_step])
+ check(muzzle_gap>.005,"The retriever keeps its muzzle clear through both crossings (minimum %.3f m)"%muzzle_gap)
+ check(started_stroke,"The retriever starts the front paddle while the hindquarters still have support")
+ check(held_bank and returned_to_land,"The retriever braces a forepaw on the bank before the hind legs regain support")
+
 
 func check_retriever_bound(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
  var ground := pilot.global_position.y
