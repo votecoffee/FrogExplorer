@@ -31,6 +31,13 @@ its hind legs, while the cricket and katydid close their raised forewings
 in time with their synthesized notes. See [locust jump mechanics](https://pubmed.ncbi.nlm.nih.gov/18373101/)
 and the [house cricket species account](https://ask.ifas.ufl.edu/publication/IN220).
 
+The mallard, wood duck, Canada goose and mute swan open each webbed foot on
+the push and fold it on the return. The wake follows the modeled foot as
+it pushes. Resident birds can make a brief paddle splash when startled,
+and each bird's feeding splash still follows its bill. See [surface-swimming
+duck kinematics](https://pubmed.ncbi.nlm.nih.gov/40079220/) and
+[mute swan identification](https://www.allaboutbirds.org/guide/Mute_Swan/id).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot

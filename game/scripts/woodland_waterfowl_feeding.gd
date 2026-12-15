@@ -1,6 +1,7 @@
 extends Node3D
 
 const WaterRing := preload("res://scripts/woodland_surface_ring.gd")
+const Stroke := preload("res://scripts/woodland_waterfowl_stride.gd")
 const PLIP := preload("res://assets/audio/pond_plip.tres")
 
 # The bill and both blend ranges are in the unscaled source mesh coordinate system.
@@ -33,6 +34,9 @@ var visual: MeshInstance3D
 var neutral: Transform3D
 var ripple: WaterRing
 var voice: AudioStreamPlayer3D
+var stroke: Stroke
+var paddle_ring: WaterRing
+var paddle_voice: AudioStreamPlayer3D
 var next_bout := 0.0
 var age := INF
 var drive := 0.0
@@ -47,6 +51,8 @@ func configure(source: String, seed_value: int, model: MeshInstance3D) -> void:
  visual = model
  neutral = model.transform
  configure_mesh(model,profile)
+ stroke = Stroke.new()
+ stroke.bind(model,source)
  rng.seed = seed_value
  next_bout = rng.randf_range(profile.interval.x*.68,profile.interval.y)
 
@@ -67,6 +73,20 @@ func _ready() -> void:
  if AudioServer.get_bus_index(&"Pond Ambience")>=0:
   voice.bus = &"Pond Ambience"
  add_child(voice)
+ paddle_ring = WaterRing.new()
+ paddle_ring.name = "PaddleWake"
+ paddle_ring.reach = profile.ring*.76
+ add_child(paddle_ring)
+ paddle_voice = AudioStreamPlayer3D.new()
+ paddle_voice.name = "PaddleContact"
+ paddle_voice.top_level = true
+ paddle_voice.stream = PLIP
+ paddle_voice.pitch_scale = profile.rate*.80
+ paddle_voice.volume_db = profile.volume-9.0
+ paddle_voice.unit_size = .64
+ paddle_voice.max_distance = 4.5
+ paddle_voice.bus = voice.bus
+ add_child(paddle_voice)
 
 
 func advance(delta: float, wet: bool, disturbed: bool, vocal: bool, reachable: bool) -> void:
@@ -114,9 +134,23 @@ func _lean(amount: float) -> Transform3D:
  return Transform3D(Basis(Vector3.RIGHT,-float(profile.pitch)*amount),Vector3.ZERO)*neutral
 
 
-func pose(delta: float, wet: bool, water_at: Callable) -> void:
+func pose(delta: float, wet: bool, water_at: Callable, effort: float, startled: bool) -> void:
  visual.transform = _lean(drive)
  apply_reach(visual,profile,drive)
+ var forward := -visual.get_parent_node_3d().global_basis.z
+ var kick := stroke.surface_step(delta,effort if wet else 0.,startled,drive)
+ var shallow_tuck := .58*(1.-smoothstep(.08,.30,depth)) if wet else 0.
+ stroke.sample(delta,stroke.surface_phase,effort,0.,wet,shallow_tuck,drive,atan2(forward.x,forward.z))
+ if wet and startled and kick>=0 and effort>.60 and drive<.12 and water_at.is_valid():
+  var foot := stroke.tips()[kick]
+  var level := float(water_at.call(foot.x,foot.z))
+  if is_finite(level):
+   var at := Vector3(foot.x,level,foot.z)
+   paddle_ring.strike(at)
+   paddle_voice.global_position = at
+   paddle_voice.play()
+ paddle_ring.advance(delta,wet)
+ if not wet:paddle_voice.stop()
  if wet and water_at.is_valid():
   var bill := bill_at(visual,profile,drive)
   var water := float(water_at.call(bill.x,bill.z))

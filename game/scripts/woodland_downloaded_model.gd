@@ -2,6 +2,7 @@ extends RefCounted
 
 const CanidGait := preload("res://scripts/woodland_canid_gait.gd")
 const ArthropodGait := preload("res://scripts/woodland_arthropod_gait.gd")
+const WaterfowlStroke := preload("res://scripts/woodland_waterfowl_stride.gd")
 const Surface := preload("res://shaders/woodland_downloaded_model.gdshader")
 const DIRECTORY := "res://assets/local_woodland_models/"
 const SOURCE_FORWARD := Vector3(0, PI, 0)
@@ -177,9 +178,3 @@ static func pose(visual: MeshInstance3D, amount: float, second: float = 0.0) -> 
  var coat := visual.material_override as ShaderMaterial
  coat.set_shader_parameter(&"amount", amount)
  coat.set_shader_parameter(&"second", second)
-
-static func pose_waterfowl(visual: MeshInstance3D, nod: float, turn: float, feet: Array, tuck: float = 0.0) -> void:
- pose(visual,nod,turn)
- var coat := visual.material_override as ShaderMaterial
- coat.set_shader_parameter(&"paddle_angles",Vector2(feet[1].rotation.x,feet[0].rotation.x))
- coat.set_shader_parameter(&"flight_tuck",tuck)

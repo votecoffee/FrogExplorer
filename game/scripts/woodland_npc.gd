@@ -728,16 +728,14 @@ func _pose(delta: float) -> void:
    else:
     Models.pose(visual,.37*sin(_stroke(delta,6.5)))
   Models.WATERFOWL:
-   var feed := waterfowl.drive if is_instance_valid(waterfowl) else 0.0
-   var paddle := sin(_stroke(delta,10.4 if reaction_time>0.0 else lerpf(7.4,4.8,feed)))
-   var scull := maxf(motion_weight,.46*feed)*lerpf(.63,.42,feed)
-   coat.set_shader_parameter(&"paddle_angles",Vector2(paddle,-paddle)*scull)
-   var nod := .13*ripple*motion_weight
-   if is_instance_valid(bird_voice):
-    nod = lerpf(nod,bird_voice.head_angle,bird_call_lift)
-   Models.pose(visual,nod*(1.0-feed),.08*sin(seconds*1.75)*(1.0-feed))
    if is_instance_valid(waterfowl):
-    waterfowl.pose(delta,supported and body.is_visible_in_tree(),water_at)
+    var feed := waterfowl.drive
+    var nod := .13*ripple*motion_weight
+    if is_instance_valid(bird_voice):
+     nod = lerpf(nod,bird_voice.head_angle,bird_call_lift)
+    Models.pose(visual,nod*(1.0-feed),.08*sin(seconds*1.75)*(1.0-feed))
+    var effort := clampf(.72*travel_step/maxf(.001,delta*float(profile.speed)),0.,1.)
+    waterfowl.pose(delta,supported and body.is_visible_in_tree(),water_at,effort,reaction_time>0.0)
     if waterfowl.active():
      activity = waterfowl.profile.activity
   Models.OTTER:

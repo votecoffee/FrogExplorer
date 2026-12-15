@@ -40,7 +40,7 @@ func snapshot(avatar: Wildlife) -> Array:
   result.append_array([rig.head.transform,rig.tail.transform,rig.feet[0].transform,rig.brush.transform])
  if avatar.rig.has("model"):
   var coat := avatar.rig.model.material_override as ShaderMaterial
-  for param in ["amount","call_lift","forage_bend","paddle_angles","player_head","player_tail","stridulation","aphid_kick"]:
+  for param in ["amount","call_lift","forage_bend","web_foot_near","web_foot_far","player_head","player_tail","stridulation","aphid_kick"]:
    result.append(coat.get_shader_parameter(param))
  if avatar.imported and avatar.imported.insect:
   var wing_coat := avatar.imported.insect.coat
@@ -112,6 +112,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   for tick in 22:
    a.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(tick*.036,.95,.5))
   expect(a.paddle_effort>.4 and a.paddle_tips().size()==2 and a.camera_eye().is_finite(),name+" swim")
+  if a.rig.has("stroke") or (a.imported and a.imported.waterfowl):check_waterfowl_stroke(a,name)
  if a.imported and a.imported.fish:check_fish_pose(a)
  if a.imported and a.imported.arthropod:check_arthropod_pose(a)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
@@ -159,6 +160,26 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  check_meal(pilot)
  pilot.reset_position()
  checked+=1
+
+func check_waterfowl_stroke(avatar: Wildlife, name: String) -> void:
+ var driver: Wildlife.Catalog.Models.WaterfowlStroke = avatar.imported.waterfowl if avatar.imported else avatar.rig.stroke
+ for tail in [.22,.72]:
+  for frame in 16:
+   avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(tail,.93,0.))
+  var push := int(tail>.4)
+  var drive := driver.feet[push]
+  var recovery := driver.feet[1-push]
+  var tips := avatar.paddle_tips()
+  expect(drive.w<.01 and recovery.w>.43 and tips[push].y<tips[1-push].y-.015 and is_equal_approx(driver.floating,1.),
+   name+" opens one webbed foot and folds the other above it")
+ var lifted := false
+ for frame in 37:
+  avatar.animate(.016,Vector3.FORWARD*.44,"LAND",false,"",0.)
+  var first := driver.feet[0].y+driver.bank_extension
+  var second := driver.feet[1].y+driver.bank_extension
+  lifted = lifted or (driver.floating<.01 and minf(first,second)<.001 and maxf(first,second)>.024)
+ expect(lifted and driver.floating<.01,name+" blends back to alternating plants on land")
+
 
 func check_arthropod_pose(avatar: Wildlife) -> void:
  var gait := avatar.imported.arthropod

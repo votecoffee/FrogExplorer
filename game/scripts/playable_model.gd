@@ -26,6 +26,7 @@ var raptor: RaptorFlight
 var insect: InsectFlight
 var arthropod: Models.ArthropodGait
 var fish: FishSwim
+var waterfowl: Models.WaterfowlStroke
 var fish_previous_speed := 0.
 var fish_brake := 0.
 var fish_roll := 0.
@@ -73,7 +74,10 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if spec.motion==Models.NIBBLE:
   food = Feeding.mount(visual)
   food.food.hide()
- if spec.motion==Models.WATERFOWL:Dabble.configure_mesh(visual,Dabble.PROFILES[source])
+ if spec.motion==Models.WATERFOWL:
+  Dabble.configure_mesh(visual,Dabble.PROFILES[source])
+  waterfowl = Models.WaterfowlStroke.new()
+  waterfowl.bind(visual,source)
  var voice: Dictionary = Catalog.Mammals.PROFILES.get(source,Catalog.Birds.CALLS.get(source,Catalog.Songs.PROFILES.get(source,{})))
  if voice.has("neck"):
   coat.set_shader_parameter("call_neck",voice.neck)
@@ -326,8 +330,11 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    var fit: Dictionary = Dabble.PROFILES[source]
    Models.pose(visual,nod,.15*wave)
    Dabble.apply_reach(visual,fit,reach)
-   coat.set_shader_parameter("paddle_angles",Vector2(scull,-scull)*.63)
-   coat.set_shader_parameter("flight_tuck",airborne)
+   var forward := root.get_parent_node_3d().global_basis.z
+   var bank_step := speed*delta if not swimming and not flying and not jumping else 0.
+   waterfowl.sample(delta,swim.x,swim.y,bank_step,swimming,maxf(airborne,.55*air),dabble,
+    atan2(forward.x,forward.z))
+   if not swimming:ground_y += waterfowl.bank_lift()*root.scale.y
    pitch -= fit.pitch*reach
    bank += .083*display*sin(time*48.)
   Models.OTTER:
