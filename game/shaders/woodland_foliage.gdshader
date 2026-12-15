@@ -262,6 +262,11 @@ void fragment() {
   ROUGHNESS = mix(0.47, 0.75, UV2.x);
   SPECULAR = mix(0.42, 0.24, UV2.x);
  }
+ if (abs(UV2.y + 1.36) < 0.005) {
+  // The achenes and their recesses scatter more light than the fleshy surface.
+  ROUGHNESS = mix(0.49, 0.78, clamp(UV2.x * 0.65, 0.0, 1.0));
+  SPECULAR = mix(0.38, 0.19, clamp(UV2.x * 0.7, 0.0, 1.0));
+ }
  BACKLIGHT = tone * vec3(0.91, 1.09, 0.75) * (0.065 + 0.29 * transmission);
  ALPHA = coverage;
  ALPHA_SCISSOR_THRESHOLD = cutoff;

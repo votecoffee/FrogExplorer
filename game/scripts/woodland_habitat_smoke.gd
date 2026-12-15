@@ -2240,6 +2240,40 @@ func _lowbush_blueberry(map: WoodlandWorld) -> void:
  _check(stages,"Lowbush blueberry stays low and has separate flower, green fruit and waxy blue fruit forms")
 
 
+func _strawberry_forms(map: WoodlandWorld) -> void:
+ var trails := map.get_node(^"WoodlandExpansion/NativeUnderstory")
+ var runners_fit := map.field_guide.has_subject("Wild strawberry")
+ var stages_fit := true
+ for variant in 3:
+  var label := String(Plants.STRAWBERRY) if variant==0 else "%s_%d"%[Plants.STRAWBERRY,variant+1]
+  var plants := trails.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if plants==null or plants.multimesh.instance_count==0:
+   runners_fit = false
+   stages_fit = false
+   continue
+  var arrays := plants.multimesh.mesh.surface_get_arrays(0)
+  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+  var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var runners := 0
+  var blooms := 0
+  var pits := 0
+  var achenes := 0
+  for index in vertices.size():
+   if vertices[index].y<.018 and colors[index].is_equal_approx(Plants.STRAWBERRY_NODE):
+    runners += 1
+   blooms += int(colors[index].is_equal_approx(Plants.STRAWBERRY_PETAL))
+   if not is_equal_approx(tags[index].y,Plants.STRAWBERRY_FRUIT_UV):
+    continue
+   pits += int(is_equal_approx(tags[index].x,1.0))
+   achenes += int(is_equal_approx(tags[index].x,2.0))
+  runners_fit = runners_fit and runners>30 and plants.multimesh.mesh.get_aabb().end.y<.20
+  stages_fit = stages_fit and (blooms>100)==(variant==1)
+  stages_fit = stages_fit and (pits>200)==(variant==2) and (achenes>200)==(variant==2)
+ _check(runners_fit,"Trails have low wild strawberry colonies with runner nodes and a Field Guide entry")
+ _check(stages_fit,"Wild strawberry has a flowering form and a fruiting form with separate pits and achenes")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -2268,6 +2302,7 @@ func _run() -> void:
  _pennsylvania_sedge(game.woodland)
  _christmas_fern(game.woodland)
  _lowbush_blueberry(game.woodland)
+ _strawberry_forms(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

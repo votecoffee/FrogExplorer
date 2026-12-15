@@ -6017,7 +6017,7 @@
           "credit": "Matt Lavin from Bozeman, Montana, USA",
           "license": "CC BY-SA 2.0",
           "url": "https://commons.wikimedia.org/wiki/File:Fragaria_virginiana_(5069187797).jpg",
-          "text": "Foliage of wild strawberry.",
+          "text": "Three toothed leaflets share a long stalk. On the center leaflet, the middle tooth at the tip is usually shorter than the teeth beside it.",
           "detail": "foliage"
         },
         {
@@ -6028,7 +6028,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Three toothed leaflets sit at the end of each long leaf stalk. Runners connect new plants, and the red fruit carries many tiny fruits on its surface."
+          "text": "Spreading hairs on the leaf stalks, three coarsely toothed leaflets, and runners that root at new crowns help identify this strawberry. The white flowers often open at or below leaf height."
         },
         {
           "type": "photo",
@@ -6036,7 +6036,7 @@
           "credit": "Matt Lavin",
           "license": "CC BY-SA 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/fragaria-virginiana/",
-          "text": "Fragaria virginiana bloom.",
+          "text": "Five rounded white petals surround a yellow center crowded with stamens and pistils.",
           "detail": "flower"
         },
         {
@@ -6045,8 +6045,26 @@
           "credit": "Sebaz",
           "license": "CC BY-SA 4.0",
           "url": "https://commons.wikimedia.org/wiki/File:Fragaria_virginiana_-_fruit.jpg",
-          "text": "Fruits, seeds or spore structures of wild strawberry.",
+          "text": "The red part is a swollen flower base. Each speck in a pit on its surface is an achene, a tiny dry fruit that holds one seed.",
           "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "wild-strawberry-achene.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Fragaria_virginiana_15-p.bot-fraga.virgin-02.jpg",
+          "text": "A close-up shows the individual achenes deep in the red fruit's pits.",
+          "detail": "seed"
+        },
+        {
+          "type": "photo",
+          "file": "wild-strawberry-runner.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Fragaria_virginiana_15-p.bot-fraga.virgin-25.jpg",
+          "text": "Thin red runners spread across the gravel and connect clusters of three-part leaves.",
+          "detail": "runners and foliage"
         },
         {
           "type": "link",
