@@ -56,6 +56,72 @@ const activate=(win,key,direction="read",letter="A",later=false)=>{
   controls.notice.textContent=""; win.setup(id,key); win.start();
 };
 const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
+// Compare two transcribed paper records without accessing the underlying session.
+{
+ const p=fresh(),before=()=>app.innerHTML;
+ p.beginPlay("O05.choose","A");p.playNote(0,0,"first","private note");p.plan();
+ const saved=before();
+ p.visitMenu();see("Compare two helper sheets");p.sheetExample();
+ see("Fictional example");see("F043.long · A · Spell");absent("private note");absent("Edit observer");
+ assert.equal((app.innerHTML.match(/<b>Different<\/b>/g)||[]).length,2);
+ p.sheetStart("B","F043.long",1);see("Observer 1");see("Final e");absent("Vowel sound");
+ p.sheetSet(1,0,0,0,"Paper");p.sheetSet(1,0,0,1,"Previously seen");p.sheetSet(1,0,0,2,"Known word");
+ p.sheetSet(1,0,0,3,"Changed");p.sheetSet(1,0,0,4,"With support");p.sheetSet(1,0,0,4,"<invalid>");
+ p.sheetMenu();see("Review 2 · F043.long · B · Spell · Resume");p.sheetResume(1);
+ see('value="Paper" selected');absent("<invalid>");p.sheetFinish(1,0);see("Change sheets");absent("Previously seen");
+ p.sheetReport(1);absent("Compare the records");
+ p.sheetEntry(1,1);absent('value="Paper" selected');p.sheetSet(1,0,0,0,"Speech");
+ p.sheetSet(1,1,0,0,"Paper");p.sheetSet(1,1,0,1,"Previously seen");p.sheetSet(1,1,0,3,"Observed");p.sheetFinish(1,1);
+ see("<td>Paper</td><td>Paper</td><td><b>Same</b>");
+ see("<td>Previously seen</td><td>Previously seen</td><td><b>Same</b><br>Set aside");
+ see("<td>Known word</td><td>Open</td><td><b>Open</b>");
+ see("<td>Changed</td><td>Observed</td><td><b>Different</b>");see("neither sheet has a label");
+ p.sheetEntry(1,1);p.sheetSet(1,1,0,3,"Changed");p.sheetFinish(1,1);absent("<b>Different</b>");
+ p.sheetStart("A","F123.fieldSteady",0);see("Second word stress");see("Build a related word");
+ absent("private note");absent("emotional");p.sheetSet(2,0,0,4,"Skipped");p.sheetFinish(2,0);
+ p.sheetEntry(2,1);p.sheetSet(2,1,0,4,"Skipped");p.sheetFinish(2,1);
+ see("<td>Skipped</td><td>Skipped</td><td><b>Same</b><br>Set aside");absent("Practice ·");
+ p.plan();assert.equal(before(),saved);
+ p.edgePreview("F043.long","A","spell");see("Both unused");p.edgePreview("F043.long","B","spell");see("Later day, both unused");
+ const clean=fresh();clean.sheetMenu();absent("Review this tab");
+}
+{
+ const p=fresh();let n=0;
+ const tasks={"O01.detail":1,"O05.choose":1,"O09.two":1,LM:12,F001:2,"F014.start":2,"F043.long":2,"F088.closed":2,
+  "F094.ar":2,"F110.re":2,"F113.inter":2,"F116.ion":2,"F121.hydro":1,"F123.fieldSteady":1};
+ for(const f of ["A","B"])for(const [key,total] of Object.entries(tasks)){
+  for(let i=0;i<total;i++){
+   p.sheetMenu(f,key);see('value="'+key+'" selected');
+   see("sheetStart('"+f+"','"+key+"',"+i+")");
+   p.sheetStart(f,key,i);see("Observer 1");see(key+" · "+f);
+   if(key==="LM"){see(i<6?"lowercase":"uppercase");absent("Second turn")}
+   if(key==="F121.hydro"){see("Whole-word reading");absent("Build a related word")}
+   p.sheetFinish(n,0);p.sheetEntry(n,1);see("Observer 2");p.sheetFinish(n,1);see("neither sheet has a label");
+   absent("<b>Same</b>");absent("<b>Different</b>");n++;
+  }
+ }
+ assert.equal(n,66);p.sheetMenu();p.sheetStart("C","F001",0);p.sheetStart("A","F001",2);p.sheetStart("A","F123.family",0);
+ absent("Review 67");
+}
+console.log("OK: 66 observer comparisons, open tasks, held labels, disagreements, independent entry, corrections and session isolation");
+// Repeat the six-label journal scenario in tests/echo_subject_visits.gd.
+for(const key of ["F121.hydro","F123.fieldSteady"]){
+ const p=fresh();
+ for(const f of ["A","B"]){
+  const item=b.focus.secondary[key].forms[f];
+  p.pilot(key,f);see(item.cue);
+  p.pilotView(key,f,"words");item.read.forEach(see);absent(item.cue);absent(item.answer);
+  p.pilotView(key,f,"text");see(item.passage);absent(item.question);absent(item.answer);
+  p.pilotPause(key,f);absent(item.passage);absent(item.answer);
+  p.pilot(key,f);["Independent","Rehearsal","Uncertain","Skipped","Needed support"].forEach((mark,i)=>p.pilotNote(key,f,i,mark));
+  p.plan();see("Spelling · Independent");see("Whole-word reading · Rehearsal");see("Meaningful parts · Uncertain");
+  see("Stress · Skipped");see("Passage reading · Needed support");see("Meaning · Open");absent("family choice");
+  if(key==="F123.fieldSteady"){see("Build a related word · Open");see("First word stress · Open");see("Second word stress · Open")}
+  else absent("Build a related word · Open");
+ }
+ assert.equal((app.innerHTML.match(/Passage reading · Needed support/g)||[]).length,2);
+}
+console.log("OK: both forms of both starting subjects reproduce the six shared game labels");
 // First-visit shortcuts must use the existing private routes, even on a later day.
 {
  const p=fresh();

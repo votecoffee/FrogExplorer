@@ -41,6 +41,20 @@ li{margin:5px 0}mark{color:inherit;background:#cdeadc;padding:3px 7px;border-rad
 .visits article{margin:0;padding:18px}.visits h2{font-size:1.5rem;margin:4px 0 10px}
 .visits h3{font-size:1rem;margin:10px 0 5px}.visits p{font-size:.94rem;color:var(--dim)}
 .visits .row{gap:6px}.visits button{padding:8px 12px}
+.sheetReport table{table-layout:fixed;width:100%;border-collapse:collapse;font-size:.95em}
+.sheetReport td,.sheetReport th{text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}
+.sheetReport thead{background:var(--pine);color:white}.sheetReport .dispute{background:#fbf2dd}
+@media screen and (max-width:600px){
+.sheetReport article{padding:10px}.sheetReport table{font-size:.95rem}
+.sheetReport thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.sheetReport tbody tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding:6px 0}
+.sheetReport td,.sheetReport th{padding:3px 6px;border:0}.sheetReport td:last-child{grid-area:1/2;text-align:right}
+.sheetReport td:nth-child(2)::before,.sheetReport td:nth-child(3)::before{display:block;color:var(--dim);font-size:.8rem}
+.sheetReport td:nth-child(2)::before{content:"Observer 1"}.sheetReport td:nth-child(3)::before{content:"Observer 2"}}
+@media print{
+.sheetReport{font-size:10pt;line-height:1.3}.sheetReport h1,.sheetReport h2,.sheetReport p{margin-bottom:5px}
+.sheetReport article,.sheetReport section,.sheetReport aside{padding:6px;margin:6px 0}
+.sheetReport td,.sheetReport th{padding:3px}.sheetReport thead{color:var(--ink);background:white}.sheetReport tr{break-inside:avoid}}
 @media print{.visits{grid-template-columns:1fr 1fr;gap:6px}.visits article{padding:8px}.visits h2{font-size:14pt}.visits p,.visits h3{font-size:10pt}}
 @media print{.playPage span,.playPictures span{font-size:38pt}.playPage p{font-size:17pt}.playPictures,.playPage p{margin:5px auto}}
 </style>
@@ -926,7 +940,8 @@ function visitMenu(f="A"){
   '<p>Check spoken familiarity and past exposure first. If trying both directions, dictate before showing print and use different words. Stop whenever requested. Open <b>My plan</b> before closing the tab.</p>'+
   (f==="B"?'<aside>Later visit only. Check the printed record. Use B after teaching, on a different day, if the examples are still unused.</aside>':"")+
   '<div class="row">'+btn(f==="A"?"Later day · Form B":"Back to Form A","visitMenu('"+(f==="A"?"B":"A")+"')")+
-  btn("Check letter history","firstMenu('"+f+"')")+btn("All focused checks","focusMenu()")+'</div></section>'+
+  btn("Check letter history","firstMenu('"+f+"')")+btn("All focused checks","focusMenu()")+
+  btn("Compare two helper sheets","sheetMenu('"+f+"')")+'</div></section>'+
   '<div class="visits">'+visitStarts.map(([band,goal,hint,keys])=>'<article><small>'+band+'</small><h2>'+goal+'</h2><p>'+hint+'</p>'+
    keys.map(k=>visitActivity(k,f)).join("")+'</article>').join("")+'</div>');
 }
@@ -984,6 +999,134 @@ function visitAdvice(v,result){
   " On a later day, check this same feature and direction with unused material.");
 }
 Object.assign(window,{visitMenu});
+
+// Two paper records of one presentation. Never inspect or modify a learner log.
+const sheetPairs=[], sheetKeys=visitStarts.flatMap(start=>start[3]);
+function sheetTasks(key){
+ if(playCards[key])return ["Play"];
+ if(secondary[key])return ["Subject reading"];
+ if(early.letters[key])return ["lowercase","uppercase"].flatMap(casing=>
+  ["sound","listen","find","pair","name","form"].map(act=>actions[act]+" · "+casing));
+ return ["Read","Spell"];
+}
+function sheetMenu(f="A",key=sheetKeys[0]){
+ if(!sheetKeys.includes(key)||!["A","B"].includes(f))return;
+ const title=k=>(playCards[k]||secondary[k]||early.words[k]||edgeCards[k])?.title||"Letter m";
+ draw('<section class="review"><small>PRIVATE · PAPER RECORDS</small><h1>Compare two helper sheets</h1>'+
+  '<p>Both helpers should finish their own sheet before opening this tool. Match the visit code, revision, form and task on paper. Use one presentation of one activity. Keep names and first responses on paper.</p>'+
+  '<p>These comparisons stay in this tab until reload. They never change My plan. Print the review before closing.</p>'+
+  '<div class="row">'+btn("Try a worked example","sheetExample()")+btn("Back to first visits","visitMenu(\''+f+'\')")+'</div></section>'+
+  (sheetPairs.length?'<section><h2>Review this tab</h2><div class="row">'+sheetPairs.map((v,n)=>
+    btn(safe(sheetTitle(n))+(v.done.every(Boolean)?" · Compare":" · Resume"),"sheetResume("+n+")")).join("")+'</div></section>':"")+
+  '<section class="review"><h2>Start a comparison</h2><label>Card on both sheets<select onchange="sheetMenu(\''+f+'\',this.value)">'+
+  sheetKeys.map(k=>'<option value="'+k+'" '+(k===key?"selected":"")+'>'+safe(k+" · "+title(k))+'</option>').join("")+
+  '</select></label><p>Form on both sheets</p><div class="row">'+["A","B"].map(form=>
+   btn("Form "+form,"sheetMenu('"+form+"','"+key+"')",f===form)).join("")+'</div><h3>Choose the recorded task</h3>'+
+  '<div class="row">'+sheetTasks(key).map((task,i)=>btn(safe(task),"sheetStart('"+f+"','"+key+"',"+i+")")).join("")+'</div></section>');
+}
+function sheetSections(key,task){
+ // The label sets come from the actual visit controls, including directional parts.
+ const field=(name,values,hold=[])=>({name,values:values.filter(x=>x!=="Open"),hold});
+ if(secondary[key])return [{name:"Subject tasks",fields:pilotFields(key).map(label=>
+  field(label,judgments,["Needed support","Uncertain","Rehearsal","Skipped"]))}];
+ const fields=[];
+ if(playCards[key]){
+  fields.push(field("Response mode",playOptions.mode),field("Support or skip",playOptions.help,playOptions.help.slice(2)));
+ }else{
+  const dir=task==="Read"?"read":"spell";
+  fields.push(field("Response mode",earlyModes));
+  if(!early.letters[key]){
+   fields.push(field("Prior exposure",["Unused","Previously seen","Unsure"],["Previously seen","Unsure"]));
+   fields.push(field(wordDetails.familiarity[0],wordDetails.familiarity.slice(1),["Unfamiliar word","Unsure"]));
+  }
+  if(edgeCards[key])for(const part of pairFields({id:key,dir}))fields.push(field(part,edgeParts,["With support","Unclear"]));
+  fields.push(field("Observation",Object.values(earlyMarks).filter(mark=>!early.letters[key]||mark!==earlyMarks.unfamiliar),
+   [earlyMarks.help,earlyMarks.access,earlyMarks.unfamiliar,earlyMarks.unclear,earlyMarks.skip]));
+ }
+ return (early.letters[key]?["Letter action"]:["First turn","Second turn"]).map(name=>({name,fields}));
+}
+function newSheets(f,key,task,example=false){
+ const sections=sheetSections(key,task);
+ return {key,f,task,sections,example,done:[false,false],answers:sections.map(s=>s.fields.map(()=>["",""]))};
+}
+function sheetStart(f,key,i){
+ if(!sheetKeys.includes(key)||!["A","B"].includes(f)||!Number.isInteger(i)||!sheetTasks(key)[i])return;
+ sheetEntry(sheetPairs.push(newSheets(f,key,sheetTasks(key)[i]))-1,0);
+}
+function sheetExample(){
+ const v=newSheets("A","F043.long","Spell",true);
+ for(const [t,rows] of v.answers.entries()){
+  for(const [j,answer] of rows.entries()){
+   const part=v.sections[t].fields[j].name;
+   const fixed={"Response mode":"Paper","Prior exposure":"Unused","Spoken familiarity":"Known word","Observation":earlyMarks.target};
+   answer[0]=fixed[part]||(part==="Final e"?"Changed":"Observed");
+   answer[1]=!t?answer[0]:fixed[part]||(part==="Written vowel"?"Changed":"Observed");
+  }
+ }
+ v.done=[true,true];
+ sheetReport(sheetPairs.push(v)-1);
+}
+function sheetTitle(n){
+ const v=sheetPairs[n];
+ return (v.example?"Example ":"Review ")+(n+1)+" · "+v.key+" · "+v.f+" · "+v.task;
+}
+function sheetResume(n){
+ const v=sheetPairs[n];if(!v)return;
+ if(v.done.every(Boolean))sheetReport(n);
+ else sheetEntry(n,v.done[0]?1:0);
+}
+function sheetEntry(n,side){
+ const v=sheetPairs[n];if(!v||![0,1].includes(side)||v.example)return;
+ v.done[side]=false;
+ draw('<section class="review"><small>PRIVATE · '+safe(sheetTitle(n))+'</small><h1>Observer '+(side+1)+'</h1>'+
+  '<p>Copy only this observer’s labels. Leave a missing or unasked task open. Record a skip only when marked. Compare first responses and cues on paper.</p>'+
+  btn("Pause comparison","sheetMenu()")+'</section>'+
+  v.sections.map((s,t)=>'<section class="review"><h2>'+s.name+'</h2><div class="grid">'+s.fields.map(({name,values},j)=>
+   '<label>'+safe(name)+'<select onchange="sheetSet('+[n,side,t,j].join(",")+',this.value)">'+
+   ["",...values].map(value=>'<option value="'+safe(value)+'" '+(v.answers[t][j][side]===value?"selected":"")+'>'+safe(value||"Open")+'</option>').join("")+
+   '</select><span class="printOnly" id="sheet-'+t+'-'+j+'"> · '+safe(v.answers[t][j][side]||"Open")+'</span></label>').join("")+'</div></section>').join("")+
+  '<div class="row">'+btn("Finish this sheet","sheetFinish("+n+","+side+")",true)+btn("Pause comparison","sheetMenu()")+'</div>');
+}
+function sheetSet(n,side,t,j,value){
+ const v=sheetPairs[n],field=v?.sections[t]?.fields[j];
+ if(!field||v.example||![0,1].includes(side)||v.done[side]||!(value===""||field.values.includes(value)))return;
+ v.answers[t][j][side]=value;
+ const label=document.getElementById("sheet-"+t+"-"+j);
+ if(label)label.textContent=" · "+(value||"Open");
+}
+function sheetFinish(n,side){
+ const v=sheetPairs[n];if(!v||![0,1].includes(side)||v.example)return;
+ v.done[side]=true;
+ if(v.done.every(Boolean)){sheetReport(n);return}
+ const next=v.done[0]?1:0;
+ draw('<section><small>PRIVATE · '+safe(sheetTitle(n))+'</small><h1>Change sheets</h1>'+
+  '<p>Keep the first sheet covered. Use the other observer’s original record of this same visit.</p>'+
+  btn("Enter observer "+(next+1),"sheetEntry("+n+","+next+")",true)+btn("Pause comparison","sheetMenu()")+'</section>',false);
+}
+function sheetReport(n){
+ const v=sheetPairs[n];if(!v||!v.done.every(Boolean))return;
+ const sections=v.sections.map((s,t)=>{
+  const rows=s.fields.map(({name,hold},j)=>{
+   const [a,b]=v.answers[t][j],open=!a||!b,aside=hold.includes(a)||hold.includes(b);
+   const status=open?"Open":a!==b?"Different":"Same";
+   return '<tr class="'+(status==="Different"?"dispute":"")+'"><th scope="row">'+safe(name)+'</th><td>'+safe(a||"Open")+'</td><td>'+
+     safe(b||"Open")+'</td><td><b>'+status+'</b>'+(aside?'<br>Set aside':"")+'</td></tr>';
+  });
+  const blank=v.answers[t].every(pair=>pair.every(x=>!x));
+  return '<article><h2>'+s.name+'</h2>'+(blank?'<p>Open · neither sheet has a label here.</p>':
+   '<table><thead><tr><th>Field</th><th>Observer 1</th><th>Observer 2</th><th>Review</th></tr></thead><tbody>'+rows.join("")+'</tbody></table>')+'</article>';
+ });
+ draw('<div class="sheetReport review"><section><small>PRIVATE · '+safe(sheetTitle(n))+'</small><h1>Compare the records</h1>'+
+  (v.example?'<aside><b>Fictional example</b> · Both helpers flagged a spelling difficulty. On turn two they identified different letters. Keep the decision open and compare the original spelling before choosing practice.</aside>':"")+
+  '<p>Same and Different compare recorded labels only. Open means at least one record is missing. Set aside marks a barrier, uncertainty, repetition, help or skip. Exclude the affected attempt from independent comparisons even if other labels match.</p>'+
+  '<p>Keep both records. Resolve differences on paper. This review gives no score and makes no practice decision.</p></section>'+
+  sections.join("")+'<section><h2>Review on paper</h2>'+
+  '<div class="record">Visit code, date and revision</div><div class="record">First response, help and disputed feature</div>'+
+  '<div class="record">Proposed change and date to try it again</div></section></div><div class="row">'+
+  btn("Print review","print()",true)+(v.example?"":[0,1].map(side=>btn("Edit observer "+(side+1),"sheetEntry("+n+","+side+")")).join(""))+
+  btn("All comparisons","sheetMenu()")+'</div>');
+}
+Object.assign(window,{sheetMenu,sheetStart,sheetExample,sheetResume,sheetEntry,sheetSet,sheetFinish,sheetReport});
 
 function home(){
 draw('<section><small>HELPER VIEW &nbsp; / &nbsp; START HERE</small><h1>Where shall we begin?</h1><p>Choose a familiar setting or open a specific lesson. Try one to three targets at a time. Any reader can use any route.</p><div class="grid">'+Object.entries(names).map(([k,v])=>btn(v[0]+'<small>'+v[1]+'</small>',k==="play"?"playMenu()":k==="first"?"firstMenu()":"setup('"+k+"')")).join('')+'</div>'+btn("Plan a first visit","visitMenu()",true)+btn("Focused checks","focusMenu()")+btn("Browse 163 teaching targets","library()")+'</section>'+

@@ -54,6 +54,17 @@ Open **Start → Plan a first visit** for a short menu of 14 activities. Select 
 
 **Later.** Print privately before closing. For a repeated need, teach the single part, try a different example together and note any support. Use **Later day · Form B** after instruction only if its examples remain unused. Return to the same feature and direction, keep each visit separate and record any change in assistance. The helper checks earlier paper records and dates. A fresh tab cannot enforce the interval. For play and subject reading choose a next activity together.
 
+### Compare two helper sheets
+
+Use **Start → Plan a first visit → Compare two helper sheets** after two people have independently recorded the same presentation. For a demonstration choose **Try a worked example**. Both helpers marked a target difficulty on the second spelling, but one recorded a changed vowel and the other recorded missing final e. Compare the original spelling before deciding which feature needs practice.
+
+1. Match the visit code, card key, content revision, form, direction and turn on paper. Never pair different dates, forms or presentations. For LM also match the specific letter action and case. If the records refer to different tasks, keep them separate.
+2. Choose the card, form and task. Enter the first sheet’s labels. Keep the original response and exact assistance on paper. Select **Finish this sheet**, cover that paper and enter the second sheet. **Pause comparison** returns to a private list. All entries disappear on refresh or close.
+3. **Same** and **Different** refer to the two recorded labels. **Open** means at least one label is missing. **Set aside** flags a recorded reason to exclude an attempt from independent comparisons. Even two identical skips provide no evidence of performance. Check access, language, help, familiarity and exposure on paper before using any row.
+4. Print the review. Correct transcription errors using **Edit observer**. Preserve real differences, both original sheets and the proposed revision. Compare first responses and cues on paper. Record a later visit as a new comparison. The tool never fills in an unasked task, supplies a score or transfers anything to **My plan**.
+
+The 14 activities have 66 combinations of form and task, including all 12 LM actions across the two letter cases on each form. A single comparison is for one reader and one presentation. Keep counts separate by feature, direction and turn in a larger review.
+
 ## Where to enter and how to adjust
 
 | Familiar setting | First short sample | If the reader needs support | If the sample is independent |
