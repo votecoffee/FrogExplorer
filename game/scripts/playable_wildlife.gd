@@ -155,6 +155,12 @@ var muskrat_swim_blend := 0.0
 var last_animal_heading := NAN
 var turtle_turn_cycle := 0.0
 var turtle_steer := 0.0
+var turtle_was_shallow := false
+var turtle_bank_time := 0.0
+var turtle_bank_pose: Array[Transform3D] = []
+var turtle_fore_joints: Array[Node3D] = []
+var turtle_hind_joints: Array[Node3D] = []
+var turtle_body_joints: Array[Node3D] = []
 var plastron_y := 0.0
 var lily_dip := 0.0
 var opossum_roll := 0.0
@@ -327,6 +333,13 @@ func configure(index: int) -> void:
   var palms: Array = rig.paws if id==&"Opossum" else animal.get_meta("paddles")
   ground_stride.fit(animal,feet,palms,id==&"PaintedTurtle")
   if id==&"Opossum":Land.ImportedOpossum.fit_spine(rig)
+  if id==&"PaintedTurtle":
+   for leg in ground_stride.legs:
+    var joints := turtle_hind_joints if leg.hind else turtle_fore_joints
+    joints.append_array([leg.socket,leg.hinge,leg.palm])
+   turtle_body_joints.append(animal)
+   for joint in ["head","skull","jaw","tail"]:
+    turtle_body_joints.append(animal.get_meta(joint))
  for part in rig.get("wings",[]):
   var wing: Node3D = part.shoulder if part is Dictionary else part
   if part is Dictionary:wing.hide()
@@ -441,6 +454,9 @@ func release_footholds() -> void:
   ground_mount.transform = Transform3D.IDENTITY
  turtle_turn_cycle = 0.
  turtle_steer = 0.
+ turtle_was_shallow = false
+ turtle_bank_pose.clear()
+ if profile.id==&"PaintedTurtle":ground_mount.transform = Transform3D.IDENTITY
  lily_dip = 0.
  swim_view = false
  surface_offset = 0.0
@@ -528,9 +544,12 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
  var flying := mode=="FLY"
  var swimming := mode=="SWIM" or (mode=="WADE" and swim_tuning.is_empty() and not imported)
  var jumping := airborne and not swimming and not flying and mode!="CLIMB"
- if profile.id==&"PaintedTurtle" and swim_view and not swimming:
-  # Carry the last stroke into the shallows as the feet begin to plant.
-  turtle_turn_cycle = fposmod(turtle_turn_cycle+swim_pose.x,1.)
+ var painted_turtle: bool = profile.id==&"PaintedTurtle"
+ if painted_turtle and swim_view!=swimming:
+  if swim_view or turtle_was_shallow:_capture_turtle_bank_pose()
+  if not swimming:
+   # Carry the last stroke into the shallows as the feet begin to plant.
+   turtle_turn_cycle = fposmod(turtle_turn_cycle+swim_pose.x,1.)
  swim_view = swimming and (imported!=null or grazer!=null or rodent!=null or animal is Retriever or ground_stride!=null)
  # The buoyant collision body takes time to rise after entering the pond.
  # The non-divers lift their muzzles clear during this transient.
@@ -544,11 +563,11 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   opossum_front_float = move_toward(opossum_front_float,float(swimming),delta*5.7)
   opossum_rear_float = move_toward(opossum_rear_float,opossum_front_float,delta*3.55)
  var buoyancy := 0.
- if profile.id==&"PaintedTurtle" and is_finite(surface_depth):
+ if painted_turtle and is_finite(surface_depth):
   buoyancy = smoothstep(-.002,.078,surface_depth)
  if ground_mount:
   var crossing: bool = ground_stride and not ground_stride.transfer.is_empty()
-  if (grazer or retriever or opossum) and swimming:
+  if (grazer or retriever or opossum or painted_turtle) and swimming:
    # Retire the bank's support angle as buoyancy takes the body level.
    sampled_origin = Vector3.INF
    var ease := 1.-exp(-delta*15.)
@@ -561,7 +580,8 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    elif retriever:rear_float = retriever.hind_float
    elif opossum:rear_float = opossum_rear_float
    buoyancy = maxf(buoyancy,smoothstep(0.,1.,rear_float))
-   _follow_ground(delta,mode in ["LAND","WADE"] and not airborne and not crossing,floor_probe,buoyancy,rear_float>0.)
+   _follow_ground(delta,mode in ["LAND","WADE"] and not airborne and not crossing,floor_probe,buoyancy,
+    rear_float>0. or not turtle_bank_pose.is_empty())
  if imported:
   imported.animate(delta,movement,mode,jumping,jump_sample,climb_cycle,swim_pose,flight_pose,action,remaining,
    _waterline_height() if swimming else 0.,surface_depth)
@@ -592,8 +612,10 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   quiet_time = quiet_time+delta if quiet else 0.0
   var transferring: bool = opossum and (swimming or opossum_rear_float>0.)
   if not transferring and (swimming or (mode!="CLIMB" and (airborne or jump_sample>0.0))):ground_stride.release()
- if profile.id==&"PaintedTurtle":
+ if painted_turtle:
+  turtle_was_shallow = not swimming and not airborne and is_finite(surface_depth) and surface_depth>-.047
   _pose_painted_turtle(delta,movement,mode,airborne,action,remaining,swim_pose,floor_probe,surface_depth,buoyancy)
+  if not turtle_bank_pose.is_empty():_blend_turtle_bank_pose(delta,swimming)
   return
  if opossum:
   _pose_opossum(delta,movement,mode,jumping,action,remaining,swim_pose,climb_cycle,jump_sample,floor_probe,surface_depth)
@@ -699,6 +721,28 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    for wing: Node3D in wings:wing.visible = flying or maxf(stretch,shake)>.04
   if mode!="SWIM":animal.rotation.z += .065*sin(beat*9.0)*shake
 
+func _capture_turtle_bank_pose() -> void:
+ turtle_bank_time = 0.
+ turtle_bank_pose.clear()
+ for joints in [turtle_body_joints,turtle_fore_joints,turtle_hind_joints]:
+  for joint: Node3D in joints:
+   turtle_bank_pose.append(joint.transform)
+
+func _blend_turtle_bank_pose(delta: float, swimming: bool) -> void:
+ turtle_bank_time += delta
+ # Let the downhill pair start the stroke on entry. On exit the forefeet
+ # reach the bank while the hindfeet finish the last stroke.
+ var rear_first := swimming and ground_up.z<0.
+ var durations := Vector3(.21,.23 if rear_first else .15,.15 if rear_first else .23)
+ var index := 0
+ var groups := [turtle_body_joints,turtle_fore_joints,turtle_hind_joints]
+ for group in groups.size():
+  var weight := smoothstep(0.,durations[group],turtle_bank_time)
+  for joint: Node3D in groups[group]:
+   joint.transform = turtle_bank_pose[index].interpolate_with(joint.transform,weight)
+   index+=1
+ if turtle_bank_time>=.23:turtle_bank_pose.clear()
+
 func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborne: bool,
                            action: String, remaining: float, stroke: Vector3, floor_probe: Callable,
                            depth: float, buoyancy: float) -> void:
@@ -707,9 +751,18 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  var local := frame.transposed()*movement
  var planar := Vector2(local.x,-local.z)
  if mode=="SWIM":
-  # Slip below a pad, including the crown of the shell. Only the pose
-  # changes here. The player's dive input continues to control depth.
-  lily_dip = move_toward(lily_dip,stroke.z,delta*(6. if stroke.z>lily_dip else 3.8))
+  var bank := 0.
+  if floor_probe.is_valid() and -local.z>.035 and is_finite(depth) and depth<.135:
+   # Sample the bank where the forefeet can reach it. Raise the head out
+   # of the lily cover as that bottom comes within reach.
+   var size := global_basis.x.length()
+   var ahead := global_position-frame.z*.17*size
+   var hit: Dictionary = floor_probe.call(ahead,size)
+   if not hit.is_empty():
+    var rise: float = (hit.position.y-ahead.y)/size
+    bank = smoothstep(-.055,.028,rise)*smoothstep(.035,.24,-local.z)*(1.-smoothstep(.10,.135,depth))
+  var cover := stroke.z*(1.-bank)
+  lily_dip = move_toward(lily_dip,cover,delta*(6. if cover>lily_dip else 3.8))
   surface_offset = -.049*lily_dip
   turtle_steer = move_toward(turtle_steer,turn,delta*5.6)
   var traveling := maxf(stroke.y,clampf(absf(movement.y)*1.7,0,1))
@@ -729,11 +782,12 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
   var alert := _wildlife_action(remaining,1.05) if action=="Wildlife_Call" else 0.0
   var bite := _wildlife_action(remaining,.45)*smoothstep(.21,.33,remaining) if action=="Wildlife_Feed" else 0.0
   Pond.pose_turtle_strokes(animal,beat_angle,paddle_effort,maxf(lily_dip,maxf(dive,.82*alert)),turtle_steer,bite,coast)
+  var neck: Node3D = rig.head
+  neck.rotation.x += .19*bank
   return
  lily_dip = 0.
  turtle_steer = 0.
- var shore := is_finite(depth) and depth>-.047 and not airborne
- if not shore:
+ if not turtle_was_shallow:
   paddle_effort = 0.0
   turtle_turn_cycle = 0.0
  var stride := maxf(smoothstep(.012,.32,planar.length()),.55*absf(turn))
@@ -768,7 +822,7 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
   stride = 0.0
  # Lower the plastron onto the bank before the rear legs leave the ground.
  animal.position.y = lerpf(resting_y,plastron_y,settle)+.002*absf(sin(phase*TAU))*stride
- if shore:
+ if turtle_was_shallow:
   animal.position.y = lerpf(animal.position.y,_waterline_height(),buoyancy)
   animal.position.y += .013*sin(buoyancy*PI)
  animal.rotation.x = -.027*feed+.016*cos(phase*TAU*2.0)*stride
@@ -786,7 +840,7 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  ground_stride.walk(animal,movement,delta,floor_probe if fold<=.01 and not airborne else Callable())
  var look := idle_look.y*(1.-tuck)+.48*peek
  Pond.pose_turtle_land(animal,phase,stride,direction,tuck,fold,bask,feed,bite,look)
- if shore and maxf(tuck,maxf(bask,feed))<=.001:
+ if turtle_was_shallow and maxf(tuck,maxf(bask,feed))<=.001:
   _turtle_shallows(delta,planar.length(),turn,depth,buoyancy)
 
 # Let the downhill end start rowing while the other feet can still push
@@ -808,8 +862,8 @@ func _turtle_shallows(delta: float, speed: float, turn: float, depth: float, buo
    nodes.append(node)
    weights.append(amount)
   if amount>.86:leg.contact=Vector3.INF
- for joint in ["head","skull","jaw","tail"]:
-  nodes.append(animal.get_meta(joint))
+ for joint in turtle_body_joints.slice(1):
+  nodes.append(joint)
   weights.append(buoyancy)
  for node in nodes:land.append(node.transform)
  Pond.pose_turtle_strokes(animal,turtle_turn_cycle*TAU,paddle_effort,0.,turn)

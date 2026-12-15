@@ -355,7 +355,7 @@ func _process(delta: float) -> void:
  if is_instance_valid(animal_avatar) and not paused:
   var airborne := not is_on_floor()
   if is_physics_processing() and (animal_avatar.animal is Wildlife.Retriever or animal_avatar.grazer
-   or animal_avatar.profile.id==&"Opossum" or
+   or animal_avatar.profile.id in [&"Opossum",&"PaintedTurtle"] or
    (animal_avatar.ground_stride and mode in ["LAND","WADE","CLIMB"])):return
   if not is_physics_processing() and animal_avatar.ground_mount:
    airborne=replica_wildlife_jump.y>.5
@@ -1147,6 +1147,7 @@ func _physics_process(delta):
  var retriever: bool = is_instance_valid(animal_avatar) and animal_avatar.animal is Wildlife.Retriever
  var grazer: bool = is_instance_valid(animal_avatar) and animal_avatar.grazer!=null
  var opossum: bool = is_instance_valid(animal_avatar) and animal_avatar.profile.id==&"Opossum"
+ var painted_turtle: bool = is_instance_valid(animal_avatar) and animal_avatar.profile.id==&"PaintedTurtle"
  var ground_rig: bool = retriever or grazer or (is_instance_valid(animal_avatar) and animal_avatar.ground_stride!=null)
  if rides and rides.active():
   action_timer=maxf(0,action_timer-delta);_catch_update(delta);rides.physics_update(delta)
@@ -1378,7 +1379,7 @@ func _physics_process(delta):
   else:
    var yaw_delta=angle_difference(heading_before,heading) if steering or remote else 0.0
    _ground_animation(displacement,yaw_delta,delta)
- if (retriever or grazer or opossum) and mode=="SWIM":
+ if (retriever or grazer or opossum or painted_turtle) and mode=="SWIM":
   _animate_avatar(delta,displacement/delta,false,_animal_floor)
 
 func _flight_clearance(size: float) -> float:

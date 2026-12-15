@@ -2741,7 +2741,7 @@
           "credit": "Plant Image Library from Flickr",
           "license": "CC BY-SA 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/arisaema-triphyllum/",
-          "text": "Leaf Blade.",
+          "text": "Each leaf splits into three smooth-edged, pointed leaflets. The middle leaflet is usually the largest.",
           "detail": "foliage"
         },
         {
@@ -2752,7 +2752,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "A green or purple-striped hood shelters a central flower spike. The leaves are divided into three leaflets, and mature fruit clusters can turn bright red."
+          "text": "In spring, a green or purple-striped sheath (the spathe) curls over a club-shaped spike (the spadix). The tiny flowers sit low on the spike. Look for the continuous vein just inside the margin of each leaflet."
         },
         {
           "type": "photo",
@@ -2760,7 +2760,7 @@
           "credit": "Cathy DeWitt",
           "license": "CC BY 4.0",
           "url": "https://plants.ces.ncsu.edu/plants/arisaema-triphyllum/",
-          "text": "Flower - May 10 - Wake Co., NC.",
+          "text": "The green hood arches over the opening of the spathe. The flower spike stands inside the opening.",
           "detail": "flower"
         },
         {
@@ -2769,13 +2769,18 @@
           "credit": "Acadia National Park",
           "license": "CC0 1.0",
           "url": "https://plants.ces.ncsu.edu/plants/arisaema-triphyllum/",
-          "text": "Fruit.",
+          "text": "Tightly packed berries ripen from green to scarlet in late summer. The hood has withered by this stage, and the fruit may stand above bare leaf litter.",
           "detail": "fruit"
         },
         {
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/arisaema-triphyllum/"
+        },
+        {
+          "type": "link",
+          "title": "Northern Ontario Plant Database",
+          "url": "https://northernontarioflora.ca/?m=I1&sd=1001483"
         }
       ]
     },
@@ -3186,18 +3191,18 @@
           "credit": "Jasper33",
           "license": "Public domain",
           "url": "https://commons.wikimedia.org/wiki/File:Caltha_palustris_plant.JPG",
-          "text": "Foliage of marsh marigold.",
+          "text": "Rounded, glossy leaves have a deep notch at the stalk and shallow teeth around the edge.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Spring seepages, swamps, and saturated streambanks."
+          "text": "Spring seepages, swamps, and saturated streambanks. In Woodland, look for clumps at the vernal pond and along the marsh edge."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Glossy rounded leaves have a heart-shaped base. The bright yellow spring flowers open above the mud, and several pointed seed pods develop from each flower."
+          "text": "Follow the veins back to the notch in each heart- or kidney-shaped leaf. In spring, five or more glossy yellow sepals surround a ring of stamens. After the sepals fall, pointed seed pods called follicles develop at the tip of each stalk."
         },
         {
           "type": "photo",
@@ -3205,7 +3210,7 @@
           "credit": "H. Zell",
           "license": "CC BY-SA 3.0",
           "url": "https://plants.ces.ncsu.edu/plants/caltha-palustris/",
-          "text": "Flower.",
+          "text": "Yellow sepals fan around golden stamens. A cluster of green pistils sits in the center.",
           "detail": "flower"
         },
         {
@@ -3214,8 +3219,26 @@
           "credit": "Ayotte, Gilles, 1948-",
           "license": "CC BY-SA 4.0",
           "url": "https://commons.wikimedia.org/wiki/File:Caltha_palustris_15-p.bot-caltha.pal-007.jpg",
-          "text": "Fruits, seeds or spore structures of marsh marigold.",
+          "text": "Young green follicles stand upright in clusters where the flowers were. Each pod narrows to a short beak.",
           "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "marsh-marigold-split.jpg",
+          "credit": "Rosa-Maria Rinkl",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Samenstand_der_Sumpfdotterblume.jpg",
+          "text": "The mature cluster spreads outward. Each follicle opens along one seam to expose its seeds.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "marsh-marigold-seeds.jpg",
+          "credit": "USDA NRCS PLANTS Database",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Caltha_palustris_seeds_USDA.jpg",
+          "text": "Mature seeds are dark, oval, and only a few millimeters long. The scale bar shows one millimeter.",
+          "detail": "seed"
         },
         {
           "type": "link",
@@ -4253,7 +4276,7 @@
           "credit": "Aaron Carlson from Menomonie, WI, USA",
           "license": "CC BY-SA 2.0",
           "url": "https://commons.wikimedia.org/wiki/File:Purple_Pitcher_Plant_(Sarracenia_purpurea)_(7515421274).jpg",
-          "text": "Open, red-veined pitchers growing among moss.",
+          "text": "Red veins trace the upright hoods. Look for the open mouths and the smooth rims above the water inside.",
           "detail": "foliage"
         },
         {
@@ -4264,7 +4287,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Low rosettes carry hollow, red-veined pitchers with an open mouth and an upright hood. Rain collects inside, and trapped small animals provide nutrients."
+          "text": "Each hollow pitcher is a modified leaf. The pitchers curve outward from the base and open upward. An upright hood lets rain collect inside, where trapped insects and other small animals supply nutrients."
         },
         {
           "type": "photo",
@@ -4272,7 +4295,7 @@
           "credit": "Aaron Carlson",
           "license": "CC BY-SA 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/sarracenia-purpurea/",
-          "text": "Sarracenia purpurea.",
+          "text": "A single nodding flower rises above the pitchers. Five red petals hang around a greenish umbrella-shaped style.",
           "detail": "flower"
         },
         {
@@ -4281,13 +4304,18 @@
           "credit": "User:Carstor",
           "license": "CC BY-SA 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:Sarracenia_purpurea_dry_fruit.jpg",
-          "text": "Fruits, seeds or spore structures of purple pitcher plant.",
+          "text": "The red petals drop after flowering. Papery sepals persist around the five-chambered seed capsule.",
           "detail": "fruit"
         },
         {
           "type": "link",
           "title": "US Forest Service species review",
           "url": "https://research.fs.usda.gov/feis/species-reviews/sarpur"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America",
+          "url": "https://efloras.org/florataxon.aspx?flora_id=1&taxon_id=220012003"
         },
         {
           "type": "link",
@@ -8047,6 +8075,11 @@
         },
         {
           "type": "text",
+          "title": "Foraging",
+          "text": "Raccoons feel through leaf litter and along the water's edge with their sensitive forepaws."
+        },
+        {
+          "type": "text",
           "title": "Calls",
           "text": "A threatened raccoon can hiss or give a rough growl."
         },
@@ -8318,7 +8351,7 @@
         {
           "type": "text",
           "title": "Warning display",
-          "text": "A skunk may stamp its front feet or raise its tail when it feels threatened."
+          "text": "A striped skunk can face a disturbance, arch its back, raise its tail and stamp with both forefeet."
         },
         {
           "type": "link",

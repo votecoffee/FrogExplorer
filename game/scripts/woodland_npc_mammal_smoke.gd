@@ -280,9 +280,16 @@ func _check_skunk(npc: Node3D) -> void:
  var first_lift := false
  var second_lift := false
  var planted := true
+ var facing := false
+ var loud_stamp := false
+ var lifted_tail := false
  for tick in 14:
   _advance(npc,1)
   var lift := float(npc.coat.get_shader_parameter(&"forepaw_stamp"))
+  var aimed: Vector3 = (npc.threat-npc.body.global_position).normalized()
+  facing = facing or -npc.body.global_basis.z.dot(aimed)>.96
+  lifted_tail = lifted_tail or npc.forager.tail.x>.02
+  loud_stamp = loud_stamp or (npc.forager.stamp and npc.forager.voice.playing)
   if tick<6:
    first_lift = first_lift or lift>.45
   else:
@@ -290,10 +297,32 @@ func _check_skunk(npc: Node3D) -> void:
   planted = planted and npc.body.position.distance_to(initial)<.002
  _check(first_lift and second_lift and planted and npc.mammal_voice.playing and npc.activity==&"alert",
   "the skunk twice lifts its front paws for a warning stamp while planted")
+ _check(facing and lifted_tail and loud_stamp,"the skunk faces the disturbance, lifts its plume and sounds a paw impact")
  _advance(npc,10)
  _check(npc.activity==&"retreating" and npc.body.position.distance_to(initial)>.03
   and _quiet(npc) and is_zero_approx(float(npc.coat.get_shader_parameter(&"forepaw_stamp"))),
   "the skunk retreats after stamping")
+
+
+func _check_forager_pause(stage: Node3D, source: String) -> void:
+ var actor := _create(stage,source)
+ _advance(actor,1)
+ actor.random.seed = 2
+ for tick in 10:
+  actor._pause(false)
+  if actor.forage_until>actor.seconds:break
+ var at: Vector3 = actor.body.position
+ var left := false
+ var right := false
+ for tick in 55:
+  _advance(actor,1)
+  left = left or actor.forager.lift.x>.065
+  right = right or actor.forager.lift.y>.065
+ _check(left and right and actor.forager.forage>.80 and at.is_equal_approx(actor.body.position) and actor.forager.voice.playing,
+  source+" forages with alternate paws and near-field litter sounds during a pause")
+ _near(actor)
+ _advance(actor,9)
+ _check(actor.forager.forage<.03,source+" interrupts foraging at a disturbance")
 
 
 func _check_feeding(npc: Node3D) -> void:
@@ -543,6 +572,7 @@ func _run() -> void:
      _check_otter(npc)
     _:
      _check_alarm(npc)
+  if source in ["raccoon","striped-skunk"]:_check_forager_pause(stage,source)
   if source=="field-mouse":
    var threshold_mouse := _create(stage,source)
    _advance(threshold_mouse,1)

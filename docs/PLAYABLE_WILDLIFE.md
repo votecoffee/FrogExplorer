@@ -61,6 +61,14 @@ muzzle toward grass or to reach for higher food as the moose. Resident
 animals also feed during pauses and lift their heads when disturbed.
 See [National Park Service research on moose and elk diet](https://www.nps.gov/articles/moose-summer-diet.htm).
 
+The raccoon probes with alternating forepaws, and the striped skunk scrapes
+them back through the litter. Both use modeled paw positions for movement
+and footfalls. The skunk lowers its plume while walking and raises it
+with two audible forepaw stamps on **B / G**. A resident skunk turns
+toward a disturbance before giving its warning.
+See [Indiana DNR on raccoon forepaw use](https://www.in.gov/dnr/fish-and-wildlife/wildlife-resources/animals/raccoon/)
+and [Washington Fish and Wildlife on skunk warnings](https://wdfw.wa.gov/species-habitats/living/species-facts/skunks).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot

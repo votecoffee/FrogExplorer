@@ -104,6 +104,7 @@ func run() -> void:
  check_ground_stride(&"PaintedTurtle")
  await check_turtle_land(pilot)
  await check_turtle_shore(pilot)
+ await check_turtle_bank_handoff(pilot)
  pilot.position=Vector3(0,-.30,0)
  pilot.velocity=Vector3.ZERO
  await wait(.22)
@@ -804,15 +805,11 @@ func check_hillside(id: StringName) -> void:
   walking = walking and samples>200 and held>samples*(.85 if dog else .95)
   var land_angle := support.quaternion.angle_to(Quaternion.IDENTITY)
   avatar.animate(1./60,Vector3.ZERO,"SWIM",false,"",0)
-  if dog or id==&"Opossum":
-   # The animal blends the bank angle out over its first strokes. Check
-   # that it keeps some of that tilt on entry and then levels fully.
-   var entry_angle := support.quaternion.angle_to(Quaternion.IDENTITY)
-   neutral = neutral and entry_angle>.05 and entry_angle<land_angle
-   for tick in 32:avatar.animate(1./60,Vector3.ZERO,"SWIM",false,"",0)
-   neutral = neutral and support.basis.y.dot(Vector3.UP)>.99999 and absf(support.position.y)<.0001
-  else:
-   neutral = neutral and support.transform.is_equal_approx(Transform3D.IDENTITY)
+  # The animal blends the bank angle out over its first strokes.
+  var entry_angle := support.quaternion.angle_to(Quaternion.IDENTITY)
+  neutral = neutral and entry_angle>.05 and entry_angle<land_angle
+  for tick in 32:avatar.animate(1./60,Vector3.ZERO,"SWIM",false,"",0)
+  neutral = neutral and support.basis.y.dot(Vector3.UP)>.99999 and absf(support.position.y)<.0001
  check(aligned and planted,"%s aligns all four feet with an elevated bank at three sizes"%id)
  check(supported and lifted,"%s keeps the resting pose relative to the ground across size and altitude changes"%id)
  check(walking,"%s holds footholds while crossing the bank at all three sizes"%id)
@@ -992,6 +989,54 @@ func check_turtle_shore(pilot: FrogPilot) -> void:
  await wait(.50)
  check(avatar.lily_dip<.05 and skull.to_global(Vector3(0,.003,-.044)).y>0. and absf(draft-pilot.position.y)<.015,
   "The turtle lifts its nose in open water without changing the player's depth")
+ pilot.reset_position()
+
+func check_turtle_bank_handoff(pilot: FrogPilot) -> void:
+ var avatar := pilot.animal_avatar
+ var skull: Node3D = avatar.animal.get_meta("skull")
+ var controls: ExplorerControls = game.controls
+ pilot.reset_position(Vector3(2.68,-.085,-.06))
+ pilot.heading=PI*.5
+ pilot.visual_root.basis=Basis(Vector3.UP,pilot.heading)
+ await wait(.4)
+ var prior_mode := ""
+ var prior_shell := Vector3.ZERO
+ var prior_pads := PackedVector3Array()
+ var largest_shell := 0.
+ var largest_paw := 0.
+ var exit_tick := -1
+ var front_plant := -1
+ var rear_plant := -1
+ var clears_bank := false
+ for tick in 150:
+  controls.remote_velocity=Vector4(.38,0.,0.,0.)
+  controls.velocity_until=Time.get_ticks_msec()/1000.+1.
+  await physics_frame
+  var shell := avatar.animal.global_position-pilot.global_position
+  var pads := PackedVector3Array()
+  if prior_mode=="SWIM" and pilot.mode=="WADE":exit_tick=tick
+  for leg in avatar.ground_stride.legs:
+   var pad: Vector3 = leg.palm.global_position
+   var local := pad-pilot.global_position
+   if exit_tick>=0:
+    largest_paw=maxf(largest_paw,local.distance_to(prior_pads[pads.size()]))
+    if leg.contact.is_finite() and pad.distance_to(leg.contact)<.008:
+     if leg.hind and rear_plant<0:rear_plant=tick
+     if not leg.hind and front_plant<0:front_plant=tick
+   pads.append(local)
+  if exit_tick>=0:
+   largest_shell=maxf(largest_shell,shell.distance_to(prior_shell))
+   if pilot.mode=="LAND":
+    clears_bank=skull.to_global(Vector3(0,.003,-.044)).y>0.
+    break
+  prior_shell=shell
+  prior_pads=pads
+  prior_mode=pilot.mode
+ controls.neutralize()
+ check(exit_tick>=0 and largest_shell<.012 and largest_paw<.040,
+  "The turtle's shell and feet transition continuously from swimming to wading")
+ check(front_plant>=0 and rear_plant>front_plant and clears_bank,
+  "The turtle gets its forefeet onto the bank while the hindfeet finish paddling")
  pilot.reset_position()
 
 func check_turtle_land(pilot: FrogPilot) -> void:

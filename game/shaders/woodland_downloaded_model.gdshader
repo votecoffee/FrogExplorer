@@ -133,6 +133,17 @@ uniform vec4 cervid_lift;
 uniform vec4 cervid_curl;
 uniform vec4 cervid_head;
 uniform vec2 cervid_trunk;
+uniform bool forager_fit;
+uniform vec4 forager_front;
+uniform vec4 forager_rear;
+uniform vec4 forager_neck;
+uniform vec4 forager_tail;
+uniform vec4 forager_reach;
+uniform vec4 forager_lift;
+uniform vec4 forager_curl;
+uniform vec2 forager_chest;
+uniform vec2 forager_head;
+uniform vec2 forager_tail_pose;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
@@ -611,6 +622,57 @@ void vertex() {
    TANGENT.xy = rotated(TANGENT.xy, twist);
    BINORMAL.xy = rotated(BINORMAL.xy, twist);
   }
+ } else if (forager_fit) {
+  float fore = step(0.23,source_position.z);
+  int foot = int(step(0.0,source_position.x))+2*int(1.0-fore);
+  vec4 joint = mix(forager_rear,forager_front,fore);
+  float h = source_position.y-floor_y;
+  float paw = 1.0-smoothstep(0.060,0.172,h);
+  float center = mix(joint.w,joint.y,paw);
+  float along = 1.0-smoothstep(0.108,0.245,abs(source_position.z-center));
+  float weight = smoothstep(0.045,0.090,abs(source_position.x))*along*
+   (1.0-smoothstep(joint.z+0.012,joint.z+0.248,source_position.y));
+  vec2 hinge = joint.zw;
+  vec2 sole = vec2(floor_y,joint.y);
+  vec2 leg = sole-hinge;
+  vec2 shift = vec2(forager_lift[foot],forager_reach[foot]);
+  vec2 axis = normalize(leg);
+  vec2 target = leg+shift;
+  float angle = atan(leg.x*target.y-leg.y*target.x,dot(leg,target));
+  vec2 limb = VERTEX.yz-hinge;
+  limb += axis*dot(limb,axis)*(length(target)/length(leg)-1.0);
+  VERTEX.yz = mix(VERTEX.yz,rotated(limb,angle)+hinge,weight);
+  float curl = forager_curl[foot];
+  vec2 pad = rotated(source_position.yz-sole,curl)+sole+shift;
+  VERTEX.yz = mix(VERTEX.yz,pad,paw*weight);
+  float trunk = mix(forager_chest.y,forager_chest.x,smoothstep(-0.14,0.46,source_position.z));
+  float upper = smoothstep(joint.z-0.015,joint.z+0.22,source_position.y);
+  VERTEX.y += upper*trunk;
+
+  vec2 neck = forager_neck.xy;
+  float muzzle = smoothstep(forager_neck.z,forager_neck.w,source_position.z)*
+   smoothstep(0.20,0.40,h);
+  float tilt = forager_head.x*muzzle;
+  float glance = (forager_head.y+0.39*alert_turn)*muzzle;
+  VERTEX.yz = rotated(VERTEX.yz-neck,tilt)+neck;
+  VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,neck.y),glance)+vec2(0.0,neck.y);
+
+  // Lower the skunk's already-raised source plume at ease. The tail blend
+  // ends above the rear legs and carries the original fur markings.
+  vec2 rump = forager_tail.xy;
+  float tail = (1.0-smoothstep(forager_tail.w,rump.y,source_position.z))*
+   smoothstep(forager_tail.z,forager_tail.z+0.136,source_position.y);
+  float pitch = forager_tail_pose.x*tail;
+  float sweep = forager_tail_pose.y*tail;
+  VERTEX.yz = rotated(VERTEX.yz-rump,pitch)+rump;
+  VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,rump.y),sweep)+vec2(0.0,rump.y);
+  float bend = mix(angle,curl,paw)*weight+tilt+pitch;
+  NORMAL.yz = rotated(NORMAL.yz,bend);
+  TANGENT.yz = rotated(TANGENT.yz,bend);
+  BINORMAL.yz = rotated(BINORMAL.yz,bend);
+  NORMAL.xz = rotated(NORMAL.xz,glance+sweep);
+  TANGENT.xz = rotated(TANGENT.xz,glance+sweep);
+  BINORMAL.xz = rotated(BINORMAL.xz,glance+sweep);
  } else if (cervid_fit) {
   float fore = step(-0.215,source_position.z);
   int foot = int(step(0.0,source_position.x))+int(1.0-fore)*2;

@@ -21,6 +21,8 @@ uniform bool christmas_fern = false;
 uniform bool glaucous_leaf_underside = false;
 uniform bool partridgeberry_leaf = false;
 uniform bool mayapple_leaf = false;
+uniform bool jack_leaf = false;
+uniform bool marigold_leaf = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
@@ -107,16 +109,27 @@ void fragment() {
   leaf_detail = 0.74;
   transmission = 0.53;
  } else if (pitcher_veins && UV2.y >= 0.0) {
-  float tip = UV2.y;
-  float main = UV2.x * 9.0 + 0.13 * sin(tip * 9.0 + UV2.x * 13.0);
+  bool hood = UV2.y >= 2.0;
+  float tip = hood ? UV2.y - 2.0 : UV2.y;
+  float width = hood ? mix(12.0, 7.5, tip) : 9.0;
+  float main = (UV2.x - (hood ? 0.5 : 0.0)) * width + 0.13 * sin(tip * 9.0 + UV2.x * 13.0);
   float branch = 9.8 * tip + 0.66 * sin(main * TAU + tip * 1.8) + 0.28 * sin(main * 1.9);
   float vein = abs(fract(main + 0.5) - 0.5);
   float cross_vein = abs(fract(branch + 0.5) - 0.5);
-  float ribs = 1.0 - smoothstep(0.020, 0.072 + 0.5 * fwidth(main), vein);
-  float net = 1.0 - smoothstep(0.013, 0.058 + 0.34 * fwidth(branch), cross_vein);
+  float ribs = 1.0 - smoothstep(0.025, 0.078 + 0.5 * fwidth(main), vein);
+  float net = 1.0 - smoothstep(0.013, 0.060 + 0.34 * fwidth(branch), cross_vein);
   float detail = 1.0 - smoothstep(0.18, 0.72, max(fwidth(main), fwidth(branch)));
   vec3 wine = tone * vec3(0.86, 0.36, 0.62) + vec3(0.047, 0.004, 0.018);
-  tone = mix(tone * (0.88 + 0.17 * tip), wine, detail * max(0.86 * ribs, 0.49 * net));
+  float pigment = max(0.87 * ribs, (hood ? 0.63 : 0.44) * net);
+  tone = mix(tone * (0.88 + 0.17 * tip), wine, detail * pigment);
+  if (hood) {
+   // Short, downward hairs catch the light on the part of the hood facing the cup.
+   vec2 bristle = vec2(183.0 * UV2.x, 94.0 * tip);
+   float hair = abs(fract(bristle.x + 0.35 * bristle.y + sin(floor(bristle.y) * 4.8)) - 0.5);
+   float tip_mask = smoothstep(0.13, 0.40, fract(bristle.y)) * (1.0 - smoothstep(0.6, 0.98, fract(bristle.y)));
+   float hair_detail = 1.0 - smoothstep(0.36, 0.93, max(fwidth(bristle.x), fwidth(bristle.y)));
+   tone *= 1.0 + hair_detail * tip_mask * (1.0 - smoothstep(0.04, 0.24, hair)) * 0.26;
+  }
   leaf_detail = 0.91;
   transmission = 0.49;
  } else if (UV2.y <= -10.0) {
@@ -158,6 +171,50 @@ void fragment() {
   tone = mix(tone, vec3(1.0, 0.74, 0.19), guide * 0.90);
   tone = mix(tone, violet * 0.56, lines * (0.20 + 0.54 * throat) * (1.0 - 0.70 * guide));
   leaf_detail = 0.47;
+ } else if (jack_leaf && UV2.y <= -1.649 && UV2.y >= -1.731) {
+  // The green sheath is longitudinally ribbed, with wine-colored bands inside some hoods.
+  bool striped = UV2.x > 1.5;
+  float u = clamp(UV2.x - (striped ? 2.0 : 0.0), 0.0, 1.0);
+  float along = clamp((-1.65 - UV2.y) / 0.08, 0.0, 1.0);
+  float lane = 10.0 * u + 0.12 * sin(u * 23.0 + along * 4.0) + 0.09 * along;
+  float band = abs(fract(lane + 0.5) - 0.5);
+  float blur = min(0.23, fwidth(lane));
+  float rib = 1.0 - smoothstep(0.026, 0.087 + blur, band);
+  float pigment = (1.0 - smoothstep(0.20, 0.39 + blur, band))
+   * smoothstep(0.07, 0.25, along) * (1.0 - 0.68 * smoothstep(0.76, 1.0, along));
+  float hem = smoothstep(0.465, 0.50, abs(u - 0.5)) * smoothstep(0.20, 0.50, along);
+  if (striped) {
+   vec3 wine = FRONT_FACING ? vec3(0.29, 0.12, 0.16) : vec3(0.21, 0.062, 0.105);
+   tone = mix(tone, wine, pigment * (FRONT_FACING ? 0.88 : 0.97));
+   tone = mix(tone, vec3(0.65, 0.70, 0.39), (0.13 * rib + 0.38 * hem) * (1.0 - pigment));
+  } else {
+   tone *= (0.89 + 0.14 * rib + 0.075 * cos(lane * TAU) + 0.09 * hem);
+   if (!FRONT_FACING) {
+    tone *= vec3(0.79, 0.84, 0.72);
+   }
+  }
+  leaf_detail = 0.73;
+ } else if (marigold_leaf && UV2.y >= 0.0) {
+  // Fan veins radiate from the notch where the long leaf stalk joins the blade.
+  vec2 blade = UV2 - vec2(0.5, 0.41);
+  float reach = length(blade);
+  float angle = atan(blade.x, blade.y + 0.0001);
+  float rays = 1.76 * angle + 0.14 * sin(angle * 4.1 + reach * 5.7);
+  float forks = rays * 1.9 + 0.67 * sqrt(reach);
+  float main_gap = abs(fract(rays + 0.5) - 0.5);
+  float fork_gap = abs(fract(forks + 0.5) - 0.5);
+  float rib = (1.0 - smoothstep(0.023, 0.062 + min(0.10, fwidth(rays)), main_gap))
+   * smoothstep(0.009, 0.070, reach) * (1.0 - 0.80 * smoothstep(0.37, 0.56, reach));
+  float branch = (1.0 - smoothstep(0.017, 0.043 + min(0.11, fwidth(forks)), fork_gap))
+   * smoothstep(0.095, 0.32, reach);
+  float tissue = 0.037 * sin(angle * 9.7 + reach * 28.0) * cos(reach * 21.0);
+  vec3 veins = FRONT_FACING ? vec3(0.55, 0.67, 0.30) : vec3(0.66, 0.72, 0.43);
+  tone = mix(tone * (1.0 + tissue), veins, max(0.38 * rib, 0.16 * branch));
+  if (!FRONT_FACING) {
+   tone = mix(tone, vec3(0.53, 0.63, 0.40), 0.28);
+  }
+  leaf_detail = 1.0;
+  transmission = 0.41;
  } else if (UV2.y >= 0.0) {
   float signed_spread = UV2.x - 0.5;
   float spread = abs(signed_spread);
@@ -211,6 +268,16 @@ void fragment() {
     tone = mix(tone, vec3(0.47, 0.57, 0.32), 0.31);
    }
   }
+  if (jack_leaf) {
+   // The lateral veins join a continuous vein just inside the smooth margin.
+   float margin = (1.0 - smoothstep(0.004, 0.014 + width, abs(spread - 0.378)))
+    * smoothstep(0.06, 0.21, tip) * (1.0 - smoothstep(0.76, 0.97, tip));
+   vec3 vein_tone = FRONT_FACING ? vec3(0.52, 0.64, 0.32) : vec3(0.65, 0.71, 0.45);
+   tone = mix(tone, vein_tone, max(0.34 * rib, max(0.46 * margin, 0.22 * branches)));
+   if (!FRONT_FACING) {
+    tone = mix(tone, vec3(0.51, 0.63, 0.38), 0.23);
+   }
+  }
   if (partridgeberry_leaf) {
    vec3 midrib = vec3(0.69, 0.73, 0.44);
    tone = mix(tone, midrib, rib * mix(0.57, 0.31, tip));
@@ -258,11 +325,21 @@ void fragment() {
    tone = mix(tone * vec3(1.20, 1.16, 0.89), vec3(0.29, 0.14, 0.052), scale*0.77);
   }
  }
+ bool pitcher_water = pitcher_veins && abs(UV2.y + 1.34) < 0.004;
+ if (pitcher_water) {
+  // The trapped rain has a tea-colored body and a smooth, reflective waterline.
+  float facing = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
+  float reflection = pow(1.0 - facing, 2.3);
+  tone = mix(tone, vec3(0.47, 0.52, 0.44), 0.14 + 0.54 * reflection);
+  tone *= 1.0 - 0.32 * smoothstep(0.87, 1.0, UV2.x);
+ }
  float underside = smoothstep(0.10, 0.85, -(mat3(INV_VIEW_MATRIX) * NORMAL).y) * leaf_detail;
  ALBEDO = tone * mix(vec3(1.0), vec3(1.08, 1.04, 0.87), underside);
  // Fruit skin uses reserved UV2 rows below the default wood and roots.
  bool waxy_berry = abs(UV2.y + 1.33) < 0.005;
- bool fruit = UV2.y < -1.5 || (arcuate_vein_pairs > 0 && abs(UV2.y + 1.42) < 0.012);
+ bool fruit = (UV2.y < -1.5 && !jack_leaf)
+  || (jack_leaf && abs(UV2.y + 1.46) < 0.005)
+  || (arcuate_vein_pairs > 0 && abs(UV2.y + 1.42) < 0.012);
  float wax = leaf_detail * leaf_gloss * (1.0 - 0.58 * underside);
  bool leatherleaf_capsule = bog_evergreen == 2 && abs(UV2.y + 1.25) < 0.02;
  ROUGHNESS = fruit ? 0.34 : mix(mix(0.88, 0.65, leaf_detail) + 0.10 * underside, 0.34, wax);
@@ -289,6 +366,23 @@ void fragment() {
   // The achenes and their recesses scatter more light than the fleshy surface.
   ROUGHNESS = mix(0.49, 0.78, clamp(UV2.x * 0.65, 0.0, 1.0));
   SPECULAR = mix(0.38, 0.19, clamp(UV2.x * 0.7, 0.0, 1.0));
+ }
+ if (marigold_leaf) {
+  if (abs(UV2.y + 1.43) < 0.004 || abs(UV2.y + 1.45) < 0.004) {
+   // The sepals catch a broad golden highlight, including on the closed buds.
+   ROUGHNESS = mix(0.57, 0.36, UV2.x);
+   SPECULAR = mix(0.31, 0.53, UV2.x);
+  } else if (abs(UV2.y + 1.47) < 0.004) {
+   ROUGHNESS = mix(0.49, 0.72, UV2.x);
+   SPECULAR = mix(0.42, 0.24, UV2.x);
+  } else if (abs(UV2.y + 1.49) < 0.004) {
+   ROUGHNESS = 0.46;
+   SPECULAR = 0.35;
+  }
+ }
+ if (pitcher_water) {
+  ROUGHNESS = 0.135;
+  SPECULAR = 0.7;
  }
  BACKLIGHT = tone * vec3(0.91, 1.09, 0.75) * (0.065 + 0.29 * transmission);
  ALPHA = coverage;
