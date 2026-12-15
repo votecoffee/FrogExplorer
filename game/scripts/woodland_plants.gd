@@ -153,6 +153,10 @@ const MARIGOLD_SEPAL_UV := -1.43
 const MARIGOLD_BUD_UV := -1.45
 const MARIGOLD_POD_UV := -1.47
 const MARIGOLD_SEED_UV := -1.49
+const GINGER_RIM_SIDES := 24
+const GINGER_FLOWER_UV := -1.26
+const GINGER_CAPSULE_UV := -1.27
+const GINGER_SEED_UV := -1.28
 const PARTRIDGEBERRY_LEAF := [
  Vector2(0,.077),Vector2(-.35,.009),Vector2(-.63,.056),Vector2(-.86,.17),
  Vector2(-.99,.36),Vector2(-.97,.57),Vector2(-.81,.755),Vector2(-.55,.897),
@@ -316,7 +320,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
-   TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD]):
+   TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -326,6 +330,9 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   elif species==MAYAPPLE:
    detailed.set_shader_parameter("mayapple_leaf",true)
    detailed.set_shader_parameter("leaf_gloss",.16)
+  elif species==GINGER:
+   detailed.set_shader_parameter("ginger_leaf",true)
+   detailed.set_shader_parameter("leaf_gloss",.18)
   elif species==MARIGOLD:
    detailed.set_shader_parameter("marigold_leaf",true)
    detailed.set_shader_parameter("leaf_gloss",.67)
@@ -372,7 +379,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   CARDINAL: _cardinal(surface,rng)
   PICKEREL: grips = _pickerelweed(surface,rng)
   TRILLIUM: _trillium(surface,rng,variant)
-  GINGER: _wild_ginger(surface,rng)
+  GINGER: _wild_ginger(surface,rng,variant)
   SENSITIVE_FERN: _sensitive_fern(surface,rng,variant)
   JEWELWEED: _jewelweed(surface,rng,variant)
   ASTER: nectar = _new_england_aster(surface,rng)
@@ -1672,95 +1679,228 @@ static func _trillium_petal(surface: SurfaceTool, base: Vector3, heading: Vector
     Forms.triangle(surface,prior[column+1],ring[column],ring[column+1],shade)
   prior = ring
 
-static func _wild_ginger(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
+static func _wild_ginger(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)
- var root := Vector3.DOWN*.009
+ var root := Vector3.DOWN*.010
  Forms.plant_roots(surface,root,.019,.108,5,158,SOIL_TONE)
  for leaf in 2:
-  var heading := _radial(phase+(leaf*2.0-1.0)*1.16)
-  var seat := heading*rng.randf_range(.060,.082)+Vector3.UP*(.118+leaf*.036)
-  var bend := root.lerp(seat,.53)-heading*.018
-  Forms.tube(surface,[root,bend,seat],[.0047,.0036,.0025],Color("#5d7447"),7)
-  _ginger_hairs(surface,root,bend,.0041,Color("#a6a177"),phase)
-  _ginger_hairs(surface,bend,seat,.0033,Color("#b5ae7f"),phase+leaf)
-  _ginger_leaf(surface,seat,heading,rng.randf_range(.088,.112),Color("#47714a").darkened(.064*leaf))
- var out := _radial(phase+.23)
- var heel := out*.053+Vector3.UP*.017
- var axis := (out*.75+Vector3.UP*.67).normalized()
- Forms.tube(surface,[root,out*.032+Vector3.UP*.003,heel],[.004,.0036,.0031],Color("#6a5641"),6)
- _ginger_calyx(surface,heel,axis,phase)
+  var heading := _radial(phase+(leaf*2.0-1.0)*rng.randf_range(1.01,1.23))
+  var height := .112+.026*leaf+.009*variant
+  var seat := heading*rng.randf_range(.056,.084)+Vector3.UP*height
+  var knee := root.lerp(seat,.33)-heading*.012
+  var shoulder := root.lerp(seat,.77)-heading*.009
+  var stalk := Color("#748250").lerp(Color("#8d9063"),.15+.25*leaf)
+  Forms.tube(surface,[root,knee,shoulder,seat],[.0042,.0039,.0031,.00245],stalk,8)
+  var hair := Color("#c4b891")
+  _ginger_hairs(surface,root,knee,.0042,.0039,hair,phase)
+  _ginger_hairs(surface,knee,shoulder,.0039,.0031,hair,phase+leaf)
+  _ginger_hairs(surface,shoulder,seat,.0031,.00245,hair,phase+leaf+1.83)
+  var size := rng.randf_range(.087,.109)*(1.0+.077*variant)
+  var green := Color("#54794a").darkened(.065*leaf)
+  _ginger_leaf(surface,seat,heading,size,green,phase+1.86*leaf)
+ var out := _radial(phase+.20)
+ var heel := out*rng.randf_range(.040,.058)+Vector3.UP*.011
+ var axis := (out*.67+Vector3.UP*.74).normalized()
+ var path := PackedVector3Array()
+ var radii := PackedFloat32Array()
+ for i in 7:
+  var t := i/6.0
+  path.append(root.bezier_interpolate(out*.010+Vector3.UP*.010,heel-out*.018+Vector3.UP*.008,heel,t))
+  radii.append(lerpf(.0037,.0031,t))
+ Forms.tube(surface,path,radii,Color("#897a59"),8)
+ _ginger_hairs(surface,path[3],heel,.0034,.0031,Color("#c3b595"),phase+.54)
+ if variant==0:
+  _ginger_calyx(surface,heel,axis,phase)
+ else:
+  _ginger_capsule(surface,heel,axis,phase,variant==2)
 
-static func _ginger_leaf(surface: SurfaceTool, seat: Vector3, heading: Vector3, size: float, green: Color) -> void:
+static func _ginger_leaf(surface: SurfaceTool, seat: Vector3, heading: Vector3, size: float,
+                         green: Color, phase: float) -> void:
  var across := heading.cross(Vector3.UP)
+ var outline := PackedVector2Array()
+ for i in GINGER_EDGE.size()-1:
+  var a: Vector2 = GINGER_EDGE[i]
+  var b: Vector2 = GINGER_EDGE[i+1]
+  var prior: Vector2 = GINGER_EDGE[maxi(0,i-1)]
+  var next: Vector2 = GINGER_EDGE[mini(i+2,GINGER_EDGE.size()-1)]
+  outline.append(a)
+  outline.append(a.cubic_interpolate(b,prior,next,.5))
+ outline.append(GINGER_EDGE[-1])
  var rim := PackedVector3Array()
  var inner := PackedVector3Array()
- for index in GINGER_EDGE.size():
-  var xy: Vector2 = GINGER_EDGE[index]
-  var roll := -.128*absf(xy.x)-.078*xy.y+.037*sin(index*.81)
-  var edge := seat+size*(heading*xy.y+across*xy.x+Vector3.UP*roll)
-  rim.append(edge)
-  inner.append(seat.lerp(edge,.61)+Vector3.UP*size*.025)
- for index in range(rim.size()-1):
-  Forms.triangle(surface,seat,inner[index],inner[index+1],green.lightened(.052))
-  var tone := green.darkened(.034+.025*cos(index*2.71))
-  Forms.triangle(surface,inner[index],rim[index],rim[index+1],tone)
-  Forms.triangle(surface,inner[index],rim[index+1],inner[index+1],tone)
- for index in [2,5,8,10,12,15,18]:
-  var rib := inner[index]+Vector3.UP*.00032
-  var tip := rim[index]+Vector3.UP*.00028
-  var edge := (tip-seat).cross(Vector3.UP).normalized()*.0011
-  var tone := green.lightened(.236)
-  Forms.triangle(surface,seat+Vector3.UP*.00043,rib-edge*.40,rib+edge*.40,tone)
-  Forms.triangle(surface,rib-edge*.40,tip,rib+edge*.40,tone.darkened(.076))
+ var coords := PackedVector2Array()
+ var center_uv := Vector2(.5,.41)
+ for i in outline.size():
+  var xy := outline[i]
+  xy.x *= 1.0+.075*sin(phase+xy.y*4.1)
+  var roll := .066*absf(xy.x)-.13*xy.y+.052*xy.x*cos(phase)
+  roll += .023*cos(phase+i*.38)+.009*sin(1.69*i+phase)
+  var margin := seat+size*(heading*xy.y+across*xy.x+Vector3.UP*roll)
+  rim.append(margin)
+  inner.append(seat.lerp(margin,.60)+Vector3.UP*size*(.035+.018*sin(i*.42+phase)))
+  coords.append(center_uv+Vector2(xy.x*.64,xy.y*.65))
+ for i in rim.size()-1:
+  var next := i+1
+  var a := center_uv.lerp(coords[i],.60)
+  var b := center_uv.lerp(coords[next],.60)
+  var tone := green.darkened(.040+.019*cos(i*1.63+phase))
+  Forms.leaf_triangle(surface,seat,inner[i],inner[next],center_uv,a,b,green.lightened(.045))
+  Forms.leaf_triangle(surface,inner[i],rim[i],rim[next],a,coords[i],coords[next],tone)
+  Forms.leaf_triangle(surface,inner[i],rim[next],inner[next],a,coords[next],b,tone)
+ for i in range(1,rim.size()-1,2):
+  var edge := rim[i]
+  var outward := (edge-seat).slide(Vector3.UP).normalized()
+  var tangent := (rim[i+1]-rim[i-1]).normalized()*.00008
+  var tip := edge+outward*.00040+Vector3.UP*(.00053+.00022*sin(i*2.8))
+  Forms.triangle(surface,edge-tangent,edge+tangent,tip,green.lightened(.31))
 
 static func _ginger_calyx(surface: SurfaceTool, heel: Vector3, axis: Vector3, phase: float) -> void:
- var side := axis.cross(Vector3.RIGHT).normalized()
- var up := axis.cross(side)
- var mouth := heel+axis*.015
- Forms.tube(surface,[heel,heel+axis*.005,mouth],[.0046,.0093,.0112],Color("#79584a"),15,.97,.032)
- var well := heel+axis*.0042
- Forms.tube(surface,[well,heel+axis*.009,mouth],[.0046,.0081,.0108],Color("#743441"),15,.97,.032)
- Forms.cluster(surface,well,Vector3(.0054,.0048,.0051),phase,Color("#c4ae69"),9,4)
- Forms.cluster(surface,well+axis*.004,Vector3(.0021,.0021,.0021),phase,Color("#9b4e62"),6,3)
- for segment in 3:
-  var angle := phase+segment*TAU/3.0
-  var heading := side*cos(angle)+up*sin(angle)
-  var tannin := Color("#71313e").lightened(.056*sin(segment+phase))
-  _ginger_sepal(surface,mouth,axis,heading,tannin)
- _ginger_hairs(surface,heel+axis*.004,mouth-axis*.001,.0096,Color("#a18b72"),phase)
+ var plane := axis.cross(Vector3.RIGHT).normalized()
+ var mouth := heel+axis*.0148
+ var wall: Array[PackedVector3Array] = []
+ var lining: Array[PackedVector3Array] = []
+ var dimensions := [Vector2(.0038,0),Vector2(.0081,.0045),Vector2(.0104,.0097),Vector2(.0113,.0148)]
+ for row in dimensions.size():
+  var width: Vector2 = dimensions[row]
+  var outside := PackedVector3Array()
+  var inside := PackedVector3Array()
+  for column in GINGER_RIM_SIDES:
+   var angle := phase+TAU*column/GINGER_RIM_SIDES
+   var ray := plane.rotated(axis,angle)
+   var radius := width.x*(1.0+.044*cos((angle-phase)*3.0+.19*row))
+   var center := heel+axis*width.y
+   outside.append(center+ray*radius)
+   inside.append(center+ray*(radius*.84)-axis*.00052)
+  wall.append(outside)
+  lining.append(inside)
+ surface.set_uv2(Vector2(.5,GINGER_FLOWER_UV))
+ for column in GINGER_RIM_SIDES:
+  var next := (column+1)%GINGER_RIM_SIDES
+  for row in range(1,dimensions.size()):
+   var shade := Color("#a09065").lerp(Color("#763549"),float(row)/3.0).lightened(.043*sin(column*1.97+phase))
+   _ginger_wall_quad(surface,wall[row-1][column],wall[row-1][next],wall[row][column],wall[row][next],shade)
+   var throat := Color("#d9cea9").lerp(Color("#63263d"),smoothstep(.18,.85,float(row)/3.0))
+   _ginger_wall_quad(surface,lining[row-1][next],lining[row-1][column],lining[row][next],lining[row][column],throat)
+  _ginger_wall_quad(surface,wall[-1][column],wall[-1][next],lining[-1][column],lining[-1][next],Color("#823d4d"))
+  Forms.triangle(surface,heel+axis*.002,lining[0][next],lining[0][column],Color("#d1bc93"))
+ var lobes := Color("#702e42")
+ _ginger_calyx_lobes(surface,wall[-1],axis,plane,phase,lobes,1.0)
+ surface.set_uv2(Vector2(-1,-1))
+ var well := heel+axis*.005
+ for branch in 6:
+  var outward := plane.rotated(axis,branch*TAU/6.0+phase)
+  var tip := well+outward*.0039+axis*.0047
+  Forms.tube(surface,[well,well.lerp(tip,.62)+axis*.0018,tip],[.0016,.00092,.00050],
+   Color("#ad7e72").lightened(.043*sin(branch)),5)
+ for stamen in 12:
+  var out := plane.rotated(axis,stamen*TAU/12.0+phase+.13)
+  var base := well+out*.0035-axis*.0014
+  var head := base+out*.0030+axis*(.0036+.00052*sin(stamen*2.4))
+  Forms.tube(surface,[base,head],[.00045,.00029],Color("#c9ac72"),4)
+  Forms.cluster(surface,head,Vector3(.00109,.00127,.00098),phase+stamen,Color("#dab97a"),6,3,.26)
+ _ginger_hairs(surface,heel+axis*.0025,mouth-axis*.0018,.0068,.0106,Color("#c0ad8e"),phase+.85)
 
-static func _ginger_sepal(surface: SurfaceTool, mouth: Vector3, axis: Vector3, heading: Vector3, tone: Color) -> void:
- var across := axis.cross(heading)
- var previous := PackedVector3Array()
- for row in 13:
-  var t := row/12.0
-  var bend := .0038*sin(t*PI)-.0046*t*t
-  var width := .0084*(1.0+.13*sin(t*PI))*maxf(.025,1.0-pow(t,2.04))
-  var center := mouth+heading*lerpf(.0104,.030,t)+axis*(bend-.0005)
-  var band := PackedVector3Array()
-  for column in 7:
-   var u := column/3.0-1.0
-   var back := .0043*u*u*(1.0-t)*(1.0-t)
-   var edge := .0012*sin(t*PI)*u*u
-   band.append(center+across*(u*width)-heading*back-axis*edge)
-  if row>0:
-   var tint := tone.lightened(.064*t)
-   for column in 6:
-    Forms.triangle(surface,previous[column],band[column],previous[column+1],tint)
-    Forms.triangle(surface,previous[column+1],band[column],band[column+1],tint)
-  previous = band
+static func _ginger_wall_quad(surface: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3,tone: Color) -> void:
+ Forms.triangle(surface,a,c,b,tone)
+ Forms.triangle(surface,b,c,d,tone)
 
-static func _ginger_hairs(surface: SurfaceTool, base: Vector3, tip: Vector3, radius: float,
-                          tone: Color, phase: float) -> void:
+static func _ginger_calyx_lobes(surface: SurfaceTool, rim: PackedVector3Array,
+                                axis: Vector3, plane: Vector3, phase: float, tint: Color, span: float) -> void:
+ const HALF_LOBE := 4
+ for lobe in 3:
+  var first := lobe*HALF_LOBE*2
+  var heading := plane.rotated(axis,phase+(lobe+.5)*TAU/3)
+  var center := rim[first+HALF_LOBE]
+  var prior := PackedVector3Array()
+  for i in 12:
+   var t := i/11.0
+   var row := PackedVector3Array()
+   var reach := .0185*pow(t,1.32)*(1.0+.17*sin(lobe*2.31+phase))*span
+   var lift := (.0082*sin(t*PI)-.0133*pow(t,2.6))*span
+   for column in HALF_LOBE*2+1:
+    var u := float(column)/HALF_LOBE-1.0
+    var start := rim[(first+column)%GINGER_RIM_SIDES]-center
+    var fold := (u*u*sin(t*PI)*.0037+.0026*u*sin(t*4.2+phase))*span
+    row.append(center+heading*reach+axis*(lift-fold)+start*pow(1.0-t,1.28))
+   if i>0:
+    var shade := tint.lightened(.068*sin(t*PI)+.041*cos(lobe*2.16+phase))
+    for column in HALF_LOBE*2:
+     Forms.triangle(surface,prior[column],row[column],prior[column+1],shade)
+     if i<11:
+      Forms.triangle(surface,prior[column+1],row[column],row[column+1],shade)
+   prior = row
+
+static func _ginger_capsule(surface: SurfaceTool, heel: Vector3, axis: Vector3, phase: float, split: bool) -> void:
+ var plane := axis.cross(Vector3.RIGHT).normalized()
+ var crown := heel+axis*.0165
+ var bands: Array[PackedVector3Array] = []
+ var profiles := [Vector2(.0045,0.0),Vector2(.0092,.0038),Vector2(.0106,.0097),
+  Vector2(.0101,.0145),Vector2(.0079,.0180),Vector2(.0045,.0203)]
+ var tag := Vector2(float(split),GINGER_CAPSULE_UV)
+ surface.set_uv2(tag)
+ for i in profiles.size():
+  var row := PackedVector3Array()
+  var profile: Vector2 = profiles[i]
+  var t := float(i)/(profiles.size()-1)
+  for column in GINGER_RIM_SIDES:
+   var angle := phase+column*TAU/GINGER_RIM_SIDES
+   var heading := plane.rotated(axis,angle)
+   var furrow := pow(.5+.5*cos((angle-phase)*6.0),3.0)
+   var radius := profile.x*(1.0-.16*furrow)
+   var height := profile.y
+   if split:
+    radius += .0044*t*t*(.83+.38*sin(angle*3.0+phase))
+    height -= .0062*t*t*(.95+.42*sin(angle*4.0+phase))
+   row.append(heel+axis*height+heading*radius)
+  bands.append(row)
+ for i in range(1,bands.size()):
+  var tint := Color("#9a8c57") if split else Color("#8e8d57").lerp(Color("#beaa84"),float(i)/6.0)
+  for segment in GINGER_RIM_SIDES:
+   var next := (segment+1)%GINGER_RIM_SIDES
+   var shade := tint.lightened(.076*sin(segment*1.19+i*.56+phase))
+   _ginger_wall_quad(surface,bands[i-1][segment],bands[i-1][next],bands[i][segment],bands[i][next],shade)
+   if split and i==bands.size()-1:
+    var under := bands[i][segment].lerp(crown,.16)-axis*.002
+    var beside := bands[i][next].lerp(crown,.16)-axis*.002
+    _ginger_wall_quad(surface,bands[i][next],bands[i][segment],beside,under,Color("#b7a771"))
+    Forms.triangle(surface,under,beside,heel+axis*.006,Color("#938050"))
+  if not split and i==bands.size()-1:
+   for segment in GINGER_RIM_SIDES:
+    var next := (segment+1)%GINGER_RIM_SIDES
+    Forms.triangle(surface,bands[i][segment],crown+axis*.004,bands[i][next],tint)
+ var dry := Color("#a48655") if split else Color("#8b515c")
+ _ginger_calyx_lobes(surface,bands[4],axis,plane,phase,dry,.70 if split else .51)
+ surface.set_uv2(Vector2(-1,-1))
+ _ginger_hairs(surface,heel+axis*.004,crown-axis*.002,.0091,.0097,Color("#cbbc97"),phase+.94)
+ if not split:
+  return
+ for seed in 9:
+  var angle := phase+seed*2.399963
+  var outward := plane.rotated(axis,angle)
+  var position := heel+axis*(.0136+.0029*sqrt((seed+.5)/9.0))+outward*(.0011+.00080*seed)
+  surface.set_uv2(Vector2(0,GINGER_SEED_UV))
+  Forms.tube(surface,[position-outward*.0019,position-outward*.00075,position+outward*.0010,
+   position+outward*.0021],[.00050,.00120,.00118,.00042],Color("#573e29").lightened(.109*sin(seed*2.1)),8,.76,.09)
+  surface.set_uv2(Vector2(1,GINGER_SEED_UV))
+  Forms.cluster(surface,position+outward*.00148+axis*.00068,Vector3(.00086,.00069,.00082),angle,Color("#dfcc9d"),7,4,.39)
+ surface.set_uv2(Vector2(-1,-1))
+
+static func _ginger_hairs(surface: SurfaceTool, base: Vector3, tip: Vector3, from: float,
+                          to: float, tone: Color, phase: float) -> void:
  var axis := (tip-base).normalized()
  var side := axis.cross(Vector3.RIGHT).normalized()
- var facing := axis.cross(side)
- for hair in 35:
+ var across := axis.cross(side)
+ var count := 67 if from>.005 else 38
+ for hair in count:
+  var t := (hair+.5)/count
   var angle := hair*2.399963+phase
-  var out := side*cos(angle)+facing*sin(angle)
-  var at := base.lerp(tip,(hair+.5)/35.0)+out*radius*.85
-  var width := axis.cross(out)*.00015
-  Forms.triangle(surface,at-width,at+width,at+out*.0021+axis*.0014,tone.darkened(.11*sin(hair*2.1)))
+  var out := side*cos(angle)+across*sin(angle)
+  var at := base.lerp(tip,t)+out*lerpf(from,to,t)*.96
+  var width := axis.cross(out)*.000103
+  var length := .00111+.00055*sin(hair*3.63+phase)
+  var end := at+(out*.81+axis*.61)*length
+  Forms.triangle(surface,at-width,at+width,end,tone.darkened(.12*sin(hair*2.1)))
+
 
 static func _sensitive_fern(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  Forms.plant_roots(surface,Vector3.ZERO,.027,.135,5,159,SOIL_TONE)

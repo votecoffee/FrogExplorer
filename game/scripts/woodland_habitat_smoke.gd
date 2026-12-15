@@ -2479,6 +2479,57 @@ func _marsh_marigold_forms(map: WoodlandWorld) -> void:
  _check(forms_fit,"Marsh marigold flowers and buds give way to green follicles and split pods with seeds")
 
 
+func _wild_ginger_forms(map: WoodlandWorld) -> void:
+ var pond := map.get_node(^"WoodlandVegetation")
+ var understory := map.get_node(^"WoodlandExpansion/NativeUnderstory")
+ var planted := map.field_guide.has_subject("Wild ginger")
+ var forms_fit := true
+ for variant in 3:
+  var label := String(Plants.GINGER) if variant==0 else "%s_%d"%[Plants.GINGER,variant+1]
+  var leaves := pond.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  var outside := understory.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if leaves==null or outside==null or leaves.multimesh.instance_count==0 or outside.multimesh.instance_count==0:
+   planted = false
+   forms_fit = false
+   continue
+  var material := leaves.material_override as ShaderMaterial
+  planted = planted and material!=null and material.get_shader_parameter("ginger_leaf")
+  var arrays := leaves.multimesh.mesh.surface_get_arrays(0)
+  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var leaf_stalks := {}
+  var lowest_leaf := INF
+  var highest_reproductive := -INF
+  var flower := false
+  var green_capsule := false
+  var split_capsule := false
+  var seed := false
+  var elaiosome := false
+  for i in tags.size():
+   var uv := tags[i]
+   var height := vertices[i].y
+   if uv.y>=0.0:
+    lowest_leaf = minf(lowest_leaf,height)
+    if uv.is_equal_approx(Vector2(.5,.41)):
+     leaf_stalks[vertices[i]] = true
+    continue
+   var is_flower := is_equal_approx(uv.y,Plants.GINGER_FLOWER_UV)
+   var is_capsule := is_equal_approx(uv.y,Plants.GINGER_CAPSULE_UV)
+   var is_seed := is_equal_approx(uv.y,Plants.GINGER_SEED_UV)
+   if is_flower or is_capsule or is_seed:
+    highest_reproductive = maxf(highest_reproductive,height)
+   flower = flower or is_flower
+   green_capsule = green_capsule or (is_capsule and is_zero_approx(uv.x))
+   split_capsule = split_capsule or (is_capsule and is_equal_approx(uv.x,1.0))
+   seed = seed or (is_seed and is_zero_approx(uv.x))
+   elaiosome = elaiosome or (is_seed and is_equal_approx(uv.x,1.0))
+  forms_fit = forms_fit and leaf_stalks.size()==2 and highest_reproductive<lowest_leaf-.035
+  forms_fit = forms_fit and flower==(variant==0) and green_capsule==(variant==1)
+  forms_fit = forms_fit and split_capsule==(variant==2) and seed==(variant==2) and elaiosome==(variant==2)
+ _check(planted,"Wild ginger has three forms beside the vernal pond and in the outer woodland")
+ _check(forms_fit,"Wild ginger carries a single ground-level flower or capsule below paired leaves, with exposed seeds in the ripe capsule")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -2513,6 +2564,7 @@ func _run() -> void:
  _mayapple_forms(game.woodland)
  _jack_in_the_pulpit_forms(game.woodland)
  _marsh_marigold_forms(game.woodland)
+ _wild_ginger_forms(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)
