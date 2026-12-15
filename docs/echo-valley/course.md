@@ -35,6 +35,25 @@ Use the offline fieldbook on a helper’s screen. To build it from the repositor
 
 These checks guide practice. No grade norms, diagnostic cutoffs or equivalent form difficulty have been established. The target counts describe coverage of this design. They cannot certify a learner’s mastery.
 
+## Plan a first visit
+
+Open **Start → Plan a first visit** for a short menu of 14 activities. Select one question the learner cares about. Choose any setting. Only the helper sees the age bands. The larger table below gives additional choices from the full course.
+
+| Setting | Short menu | Question to take to My plan |
+| --- | --- | --- |
+| Preschool | O01.detail or O05.choose | How did the child show a story detail or signal a rhyme? Record a gesture before modeling. |
+| K–1 | O09.two, LM or F001 | Is the difficulty joining sounds, one letter action or keeping the sounds in order? Confirm each mapping in the chosen direction. |
+| Grades 2–3 | F014.start or F043.long | Can the reader keep the opening sound or represent the vowel and final e separately? |
+| Grades 4–5 | F088.closed or F094.ar | Did one part change, or did the parts only become difficult together? Keep speech and written r separate. |
+| Grades 6–8 | F110.re or F113.inter | Does the whole base survive? Ask about the meaning of the prefix after the attempt. |
+| Grades 9–12 | F116.ion or F121.hydro, with F123.fieldSteady for a separate visit | Can the reader recover a verb or explain a term in context? Record spelling, reading and meaning separately. |
+
+**During the visit.** For a pair, choose **Read** or **Spell**. Keep the private preview out of sight. If the spoken word is new, mark **Unfamiliar spoken word**. For prefixes and suffixes also record spoken familiarity on each turn. Preserve the learner’s first response and any assistance. Mark the named parts before judging the turn. Leave any unasked turn open. Use **Pause or finish → My plan** to review a visit. Resume only before teaching, with the same reader and mode.
+
+**One example.** A reader working on an equipment list leaves off final e in both F043.long spellings. Both vowel letters and all other letters are intact. Check **Observed**, **Changed**, **Observed** on each turn and mark **Target difficulty**. The plan suggests practicing final e in spelling. If the second attempt instead changes the vowel letter, leave the pattern open. With two independent responses try an unfamiliar label built from the same pattern. There is no automatic grade change.
+
+**Later.** Print privately before closing. For a repeated need, teach the single part, try a different example together and note any support. Use **Later day · Form B** after instruction only if its examples remain unused. Return to the same feature and direction, keep each visit separate and record any change in assistance. The helper checks earlier paper records and dates. A fresh tab cannot enforce the interval. For play and subject reading choose a next activity together.
+
 ## Where to enter and how to adjust
 
 | Familiar setting | First short sample | If the reader needs support | If the sample is independent |

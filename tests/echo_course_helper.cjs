@@ -56,6 +56,79 @@ const activate=(win,key,direction="read",letter="A",later=false)=>{
   controls.notice.textContent=""; win.setup(id,key); win.start();
 };
 const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
+// First-visit shortcuts must use the existing private routes, even on a later day.
+{
+ const p=fresh();
+ see("Plan a first visit");
+ const pairs=["F001","F014.start","F043.long","F088.closed","F094.ar","F110.re","F113.inter","F116.ion"];
+ for(const f of ["A","B"]){
+  p.visitMenu(f);
+  if(f==="B")see("Later visit only");
+  for(const band of ["Preschool","K–1","Grades 2–3","Grades 4–5","Grades 6–8","Grades 9–12"])see(band);
+  for(const k of ["O01.detail","O05.choose","O09.two"])see("beginPlay('"+k+"','"+f+"')");
+  see("letterMenu('LM','"+f+"')");
+  for(const k of ["F121.hydro","F123.fieldSteady"])see("pilot('"+k+"','"+f+"')");
+  for(const k of pairs)for(const dir of ["read","spell"])
+   see((k==="F001"?"earlyPreview":"edgePreview")+"('"+k+"','"+f+"','"+dir+"')");
+  absent("Private preview");absent("Both unused");absent("Private key");absent("Helper word");
+ }
+ p.editHistory("read","seven","A");
+ p.earlyPreview("F001","A","spell");see("History still open");
+ p.beginEarly("F001","A","spell",true);p.plan();see("Check the missing mappings");
+ p.beginEarly("F001","A","read",true);p.earlyMark(1,"target");p.plan();
+ see("Keep the visit open");see("Not presented");absent("sip");
+ p.earlyTurn(1,1);p.earlyMark(1,"target");p.plan();see("Map each sound to a counter");
+ p.beginLetter("LM","A","sound","lower");p.earlyMark(2,"ok");p.plan();see("One letter observation");
+ p.beginPlay("O05.choose","A");p.playNote(0,0,"help","Skipped");p.plan();absent("Optional play · no score");
+ p.playNote(0,0,"first","<gesture>");p.plan();see("Optional play · no score");see("&lt;gesture&gt;");see("Card · O05.choose");
+ absent("Observation record");absent("family choice");
+}
+{
+ const paths={F014:"consonants",F043:"vowels",F088:"syllables",F094:"syllables",F110:"derivation",F113:"derivation",F116:"derivation"};
+ for(const key of ["F014.start","F043.long","F088.closed","F094.ar","F110.re","F113.inter","F116.ion"]){
+  const section=paths[key.slice(0,4)],card=b.focus[section].cards[key];
+  for(const dir of ["read","spell"]){
+   const p=fresh(),parts=card.fields?.[dir]||card.loci;
+   assert.equal(card.modes[dir],"pair");
+   for(const [n,f] of ["A","B"].entries()){
+    p.edgePreview(key,f,dir);see(f==="A"?"Both unused · begin":"Later day, both unused · begin");
+    p.edgeBegin(key,f,dir,true);
+    for(const i of [0,1]){
+     p.earlyTurn(n,i);
+     if(section==="derivation")p.earlyNote(n,"familiarity","Known word");
+     parts.forEach((part,j)=>p.edgePart(n,j,n===1&&j===0?"Changed":"Observed"));
+     p.earlyMark(n,n===1?"target":"ok");
+    }
+    p.plan();const label=dir==="read"?"Read":"Spell";
+    see(n===1?"Practice · "+label+(parts.length?" · "+parts[0]:""):"Optional transfer · "+label);
+    absent("family choice");absent("Observation record");
+   }
+  }
+ }
+}
+{
+ const p=fresh(),key="F043.long";
+ p.edgeBegin(key,"A","spell",true);
+ for(const i of [0,1]){
+  p.earlyTurn(0,i);
+  ["Observed","Changed","Observed"].forEach((val,j)=>p.edgePart(0,j,val));p.earlyMark(0,"target");
+ }
+ p.plan();see("Card · F043.long");see("Practice · Spell · Final e");see("Cover the model");absent("Optional transfer");
+ p.edgePart(0,0,"Changed");p.edgePart(0,1,"Observed");p.plan();see("No practice decision");absent("Practice · Spell");
+ for(const [mark,reason] of [["help","Record the cue"],["access","accessible response"],["unfamiliar","spoken meaning first"],["skip","Respect the pause"],["unclear","local speech"]]){
+  p.earlyMark(0,mark);p.plan();see(reason);absent("Practice · Spell");absent("Optional transfer");
+ }
+ p.edgeBegin(key,"A","read",true);p.earlyMark(1,"ok");p.plan();see("Guided practice only");absent("Optional transfer");
+}
+{
+ const p=fresh(),key="F123.fieldSteady",sample=b.focus.secondary[key].forms.A;
+ p.pilotNote(key,"A",4,"Needed support");p.plan();
+ see("Card · "+key);see(sample.term);absent(sample.word);sample.read.forEach(absent);
+ p.pilotNote(key,"A",0,"Skipped");p.plan();absent(sample.word);
+ p.edgeBegin("F043.long","A","read",true);p.earlyMark(0,"unfamiliar");p.plan();
+ see("Keep the visit open");see("spoken meaning first");absent("Optional transfer");
+}
+console.log("OK: first visits in six settings, 14 activities on both forms, private plans and evidence-specific next steps");
 // Every lesson has a private starting point. Searching may not expose a word.
 {
  const p=fresh();

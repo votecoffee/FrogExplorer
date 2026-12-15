@@ -31,6 +31,23 @@ Finally exercise every supported direction, prior exposures, mixed turns, skips 
 
 **For the ROS 2 frog developer** · The game has the original U03/U07 Word Study Check and a separate **Word Study Course**. The course offers 125 word lessons and helper-led word checks by chapter. Each session samples up to two lessons in reading, paper spelling, or both. The offline helper fieldbook also includes oral and letter routes, invented items, and contrast cards.
 
+## First visit reference for the game
+
+Follow [Plan a first visit](course.md#plan-a-first-visit) and the fieldbook’s `visitStarts` list for a short path into the existing activities. The menu carries a form. Age labels are helper navigation only. A tap opens the existing invitation, letter task menu, directional preview or secondary observation. Never reveal a reserved word on the menu. Keep all routes available when the reader changes goals.
+
+For the eight directional pairs, use the same result for the record and the next step. The fieldbook’s `visitOutcome` and `visitAdvice` show the distinction. Persist the raw turns, form, direction, exposure, card revision and helper choices per player. Recompute advice after an edit. Keep the old observation if its card revision is unavailable and withhold new advice. Store a missing turn as open. A helper preview does not count as presentation. Dictation starts privately and is counted as possible exposure immediately.
+
+| Rehearsal for the developer | Expected result |
+| --- | --- |
+| Give O05.choose by pointing. Stop after one invitation. | Keep the response and any support. Offer optional play only. |
+| Open F001 spelling with only reading history. | Offer guided practice. Keep letter and spelling histories separate. |
+| Pause after one F043.long reading and reopen the private plan. | Preserve form and first response. Hide the unused word. Do not combine it with another visit. |
+| Change only final e in two fresh F043.long spellings, then edit the second to change only the vowel. | First suggest final e in spelling. Withdraw the suggestion after the edit. Leave any manual choice intact. |
+| Repeat a pair in the opposite direction, or supply a word. | Repeated material stays practice. A supported attempt cannot generate independent evidence. |
+| Read F116.ion with one unfamiliar spoken word. Later discuss F123.fieldSteady. | Leave the pair open. The new passage keeps separate observations for reading, meaning and related forms. |
+
+Run the cases with two profiles, a restart, a legacy save and both forms. Compare the actual observation records with the offline helper. Log differences by card key and turn before changing the rule. The fieldbook stays tab-local and has no save importer. Game parity and two-observer agreement require separate trials.
+
 ## Reproduce the reference behavior
 
 From the repository root run the following commands. In PowerShell the second command stages an offline copy in the current user's temporary folder.
