@@ -1004,6 +1004,7 @@ func check_turtle_bank_handoff(pilot: FrogPilot) -> void:
  var prior_pads := PackedVector3Array()
  var largest_shell := 0.
  var largest_paw := 0.
+ var lowest_wrist_clearance := INF
  var exit_tick := -1
  var front_plant := -1
  var rear_plant := -1
@@ -1018,6 +1019,9 @@ func check_turtle_bank_handoff(pilot: FrogPilot) -> void:
   for leg in avatar.ground_stride.legs:
    var pad: Vector3 = leg.palm.global_position
    var local := pad-pilot.global_position
+   if pilot.mode in ["SWIM","WADE"]:
+    var bed: float = pilot.woodland.ground_height(pad.x,pad.z)
+    lowest_wrist_clearance = minf(lowest_wrist_clearance,pad.y-bed)
    if exit_tick>=0:
     largest_paw=maxf(largest_paw,local.distance_to(prior_pads[pads.size()]))
     if leg.contact.is_finite() and pad.distance_to(leg.contact)<.008:
@@ -1037,6 +1041,8 @@ func check_turtle_bank_handoff(pilot: FrogPilot) -> void:
   "The turtle's shell and feet transition continuously from swimming to wading")
  check(front_plant>=0 and rear_plant>front_plant and clears_bank,
   "The turtle gets its forefeet onto the bank while the hindfeet finish paddling")
+ check(lowest_wrist_clearance>=-.003 and lowest_wrist_clearance<.014,
+  "The turtle's lowest wrist skims the pond bed on approach (clearance %.3f m)"%lowest_wrist_clearance)
  pilot.reset_position()
 
 func check_turtle_land(pilot: FrogPilot) -> void:

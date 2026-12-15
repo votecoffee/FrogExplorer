@@ -616,6 +616,8 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   turtle_was_shallow = not swimming and not airborne and is_finite(surface_depth) and surface_depth>-.047
   _pose_painted_turtle(delta,movement,mode,airborne,action,remaining,swim_pose,floor_probe,surface_depth,buoyancy)
   if not turtle_bank_pose.is_empty():_blend_turtle_bank_pose(delta,swimming)
+  if swimming or turtle_was_shallow and surface_depth>0.:
+   ground_stride.clear_turtle_paddles(animal,floor_probe)
   return
  if opossum:
   _pose_opossum(delta,movement,mode,jumping,action,remaining,swim_pose,climb_cycle,jump_sample,floor_probe,surface_depth)
