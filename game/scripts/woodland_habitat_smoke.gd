@@ -5,6 +5,7 @@ const Plants = preload("res://scripts/woodland_plants.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
+const SummitPlants = preload("res://scripts/woodland_summit_plants.gd")
 const Fen = preload("res://scripts/woodland_fen.gd")
 
 var game: Node3D
@@ -1001,6 +1002,51 @@ func _summit_plants(map: WoodlandWorld) -> void:
     and absf(base.y-contact.origin.y)<.02 and map.wildlife_habitats.region_at(point)==Landforms.RIDGE_LEDGE
   _check(specimens.size()>=9 and sheltered and map.field_guide.has_subject(species),
    "%s stays low to the granite outside the summit path (%d plants)" % [species,specimens.size()])
+
+func _sandwort_forms(map: WoodlandWorld) -> void:
+ var pockets := map.get_node(^"WoodlandExpansion/RidgeAndShoreStones/SummitSoilPockets")
+ var stages_fit := true
+ var growth_fits := true
+ for variant in 3:
+  var species := String(Plants.MOUNTAIN_SANDWORT)
+  var label := species if variant==0 else "%s_%d"%[species,variant+1]
+  var cushion := pockets.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if cushion==null or cushion.multimesh.instance_count==0:
+   stages_fit = false
+   growth_fits = false
+   continue
+  var surface := cushion.multimesh.mesh.surface_get_arrays(0)
+  var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+  var colors: PackedColorArray = surface[Mesh.ARRAY_COLOR]
+  var leaves: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV2]
+  var top_leaf := 0.0
+  var top_bloom := 0.0
+  var first_head := INF
+  var blooms := 0
+  var green_capsules := 0
+  var dry_capsules := 0
+  var seeds := 0
+  for index in colors.size():
+   var tint := colors[index]
+   var height := vertices[index].y
+   var is_bloom := tint.is_equal_approx(SummitPlants.SANDWORT_PETAL)
+   var green := tint.is_equal_approx(SummitPlants.SANDWORT_GREEN_FRUIT)
+   var dry := tint.is_equal_approx(SummitPlants.SANDWORT_DRY_FRUIT)
+   if leaves[index].y>0.0:
+    top_leaf = maxf(height,top_leaf)
+   if is_bloom or green or dry:
+    first_head = minf(height,first_head)
+    top_bloom = maxf(height,top_bloom)
+   blooms += int(is_bloom)
+   green_capsules += int(green)
+   dry_capsules += int(dry)
+   seeds += int(tint.is_equal_approx(SummitPlants.SANDWORT_SEED))
+  growth_fits = growth_fits and top_leaf>.022 and top_leaf<.046 and first_head>top_leaf+.018 and top_bloom<.12
+  stages_fit = stages_fit and ((blooms>150)==(variant!=2) and (green_capsules>150)==(variant==1)
+   and (dry_capsules>150)==(variant==2) and (seeds>100)==(variant==2))
+ _check(growth_fits,"All summit sandwort forms have low leaf cushions with elevated flower or fruit stalks")
+ _check(stages_fit,"Sandwort soil pockets contain white flowers, green capsules and dry capsules with seeds")
+
 
 func _dry_trail_grade(map: WoodlandWorld, path: Array) -> float:
  var steepest := 0.0
@@ -2156,6 +2202,7 @@ func _run() -> void:
  _wetland_plant_details(game.woodland)
  _ridge_conifer_details(game.woodland)
  _ridge_bunchberry(game.woodland)
+ _sandwort_forms(game.woodland)
  _pennsylvania_sedge(game.woodland)
  _christmas_fern(game.woodland)
  _lowbush_blueberry(game.woodland)
