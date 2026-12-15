@@ -4258,7 +4258,7 @@
           "credit": "Aaron Carlson from Menomonie, WI, USA",
           "license": "CC BY-SA 2.0",
           "url": "https://commons.wikimedia.org/wiki/File:Purple_Pitcher_Plant_(Sarracenia_purpurea)_(7515421274).jpg",
-          "text": "Open, red-veined pitchers growing among moss.",
+          "text": "Red veins trace the upright hoods. Look for the open mouths and the smooth rims above the water inside.",
           "detail": "foliage"
         },
         {
@@ -4269,7 +4269,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Low rosettes carry hollow, red-veined pitchers with an open mouth and an upright hood. Rain collects inside, and trapped small animals provide nutrients."
+          "text": "Each hollow pitcher is a modified leaf. The pitchers curve outward from the base and open upward. An upright hood lets rain collect inside, where trapped insects and other small animals supply nutrients."
         },
         {
           "type": "photo",
@@ -4277,7 +4277,7 @@
           "credit": "Aaron Carlson",
           "license": "CC BY-SA 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/sarracenia-purpurea/",
-          "text": "Sarracenia purpurea.",
+          "text": "A single nodding flower rises above the pitchers. Five red petals hang around a greenish umbrella-shaped style.",
           "detail": "flower"
         },
         {
@@ -4286,13 +4286,18 @@
           "credit": "User:Carstor",
           "license": "CC BY-SA 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:Sarracenia_purpurea_dry_fruit.jpg",
-          "text": "Fruits, seeds or spore structures of purple pitcher plant.",
+          "text": "The red petals drop after flowering. Papery sepals persist around the five-chambered seed capsule.",
           "detail": "fruit"
         },
         {
           "type": "link",
           "title": "US Forest Service species review",
           "url": "https://research.fs.usda.gov/feis/species-reviews/sarpur"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America",
+          "url": "https://efloras.org/florataxon.aspx?flora_id=1&taxon_id=220012003"
         },
         {
           "type": "link",

@@ -1735,6 +1735,50 @@ func _cedar_waterthrush(map: WoodlandWorld) -> void:
  flock.song_serial = -1
  flock._process(0.0)
 
+func _bog_pitchers(map: WoodlandWorld) -> void:
+ const Pitcher = WoodlandWorld.WoodlandWetlands.Bog.Pitcher
+ var bog := map.get_node(^"WoodlandExpansion/WoodlandWetlands/SphagnumBog")
+ var upright := map.field_guide.has_subject("Purple pitcher plant")
+ var forms_fit := true
+ for variant in 3:
+  var name := String(Pitcher.SPECIES) if variant==0 else "%s_%d"%[Pitcher.SPECIES,variant+1]
+  var stand := bog.get_node_or_null(NodePath(name)) as MultiMeshInstance3D
+  if stand==null or stand.multimesh.instance_count==0:
+   upright = false
+   forms_fit = false
+   continue
+  for index in stand.multimesh.instance_count:
+   var basis := stand.multimesh.get_instance_transform(index).basis
+   upright = upright and basis.y.normalized().is_equal_approx(Vector3.UP)
+  var arrays := stand.multimesh.mesh.surface_get_arrays(0)
+  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var water_heights := {}
+  var water_centers := {}
+  var hood_top := 0.0
+  var style_top := 0.0
+  var capsule_top := 0.0
+  for i in tags.size():
+   var tag := tags[i]
+   var height := vertices[i].y
+   if is_equal_approx(tag.y,Pitcher.CUP_WATER_UV):
+    var level := roundi(height*100000.0)
+    water_heights[level] = true
+    if is_zero_approx(tag.x):
+     water_centers[level] = true
+   elif tag.y>=Pitcher.HOOD_UV:
+    hood_top = maxf(hood_top,height)
+   elif is_equal_approx(tag.y,Pitcher.STYLE_UV):
+    style_top = maxf(style_top,height)
+   elif is_equal_approx(tag.y,Pitcher.CAPSULE_UV):
+    capsule_top = maxf(capsule_top,height)
+  upright = upright and water_centers.size()>=2 and water_heights==water_centers
+  forms_fit = forms_fit and hood_top>.12 and (style_top>hood_top)==(variant==1)
+  forms_fit = forms_fit and (capsule_top>hood_top)==(variant==2)
+ _check(upright,"Sphagnum Bog pitchers have level rain surfaces inside upright traps")
+ _check(forms_fit,"Pitcher plant rosettes carry upright hoods, with the flower style and seed capsule on distinct tall stalks")
+
+
 func _bog_sundews(map: WoodlandWorld) -> void:
  const Bog = WoodlandWorld.WoodlandWetlands.Bog
  const Sundew = Bog.Sundew
@@ -2412,6 +2456,7 @@ func _run() -> void:
  _fen_flowers(game.woodland)
  _fen_checkerspots(game.woodland)
  _cedar_waterthrush(game.woodland)
+ _bog_pitchers(game.woodland)
  _bog_sundews(game.woodland)
  _bog_shrubs(game.woodland)
  _four_toed_salamanders(game.woodland)

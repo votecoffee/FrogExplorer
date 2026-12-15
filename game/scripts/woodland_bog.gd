@@ -59,7 +59,10 @@ static func pitcher_layout(terrain_at: Callable) -> Array[Transform3D]:
     continue
    if poses.any(func(pose: Transform3D) -> bool: return pose.origin.distance_squared_to(soil.origin)<.092):
     continue
-   poses.append(Plants.planting_pose(soil,rng.randf_range(0.0,TAU),rng.randf_range(.72,1.22),.008))
+   # Keep the cups upright on sloping moss so their pooled rainwater stays level.
+   var yaw := rng.randf_range(0.0,TAU)
+   var size := rng.randf_range(.72,1.22)
+   poses.append(Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*size),soil.origin-Vector3.UP*.008))
    planted += 1
    if planted==limit:
     break

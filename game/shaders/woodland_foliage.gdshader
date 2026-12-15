@@ -108,16 +108,27 @@ void fragment() {
   leaf_detail = 0.74;
   transmission = 0.53;
  } else if (pitcher_veins && UV2.y >= 0.0) {
-  float tip = UV2.y;
-  float main = UV2.x * 9.0 + 0.13 * sin(tip * 9.0 + UV2.x * 13.0);
+  bool hood = UV2.y >= 2.0;
+  float tip = hood ? UV2.y - 2.0 : UV2.y;
+  float width = hood ? mix(12.0, 7.5, tip) : 9.0;
+  float main = (UV2.x - (hood ? 0.5 : 0.0)) * width + 0.13 * sin(tip * 9.0 + UV2.x * 13.0);
   float branch = 9.8 * tip + 0.66 * sin(main * TAU + tip * 1.8) + 0.28 * sin(main * 1.9);
   float vein = abs(fract(main + 0.5) - 0.5);
   float cross_vein = abs(fract(branch + 0.5) - 0.5);
-  float ribs = 1.0 - smoothstep(0.020, 0.072 + 0.5 * fwidth(main), vein);
-  float net = 1.0 - smoothstep(0.013, 0.058 + 0.34 * fwidth(branch), cross_vein);
+  float ribs = 1.0 - smoothstep(0.025, 0.078 + 0.5 * fwidth(main), vein);
+  float net = 1.0 - smoothstep(0.013, 0.060 + 0.34 * fwidth(branch), cross_vein);
   float detail = 1.0 - smoothstep(0.18, 0.72, max(fwidth(main), fwidth(branch)));
   vec3 wine = tone * vec3(0.86, 0.36, 0.62) + vec3(0.047, 0.004, 0.018);
-  tone = mix(tone * (0.88 + 0.17 * tip), wine, detail * max(0.86 * ribs, 0.49 * net));
+  float pigment = max(0.87 * ribs, (hood ? 0.63 : 0.44) * net);
+  tone = mix(tone * (0.88 + 0.17 * tip), wine, detail * pigment);
+  if (hood) {
+   // Short, downward hairs catch the light on the part of the hood facing the cup.
+   vec2 bristle = vec2(183.0 * UV2.x, 94.0 * tip);
+   float hair = abs(fract(bristle.x + 0.35 * bristle.y + sin(floor(bristle.y) * 4.8)) - 0.5);
+   float tip_mask = smoothstep(0.13, 0.40, fract(bristle.y)) * (1.0 - smoothstep(0.6, 0.98, fract(bristle.y)));
+   float hair_detail = 1.0 - smoothstep(0.36, 0.93, max(fwidth(bristle.x), fwidth(bristle.y)));
+   tone *= 1.0 + hair_detail * tip_mask * (1.0 - smoothstep(0.04, 0.24, hair)) * 0.26;
+  }
   leaf_detail = 0.91;
   transmission = 0.49;
  } else if (UV2.y <= -10.0) {
@@ -292,6 +303,14 @@ void fragment() {
    tone = mix(tone * vec3(1.20, 1.16, 0.89), vec3(0.29, 0.14, 0.052), scale*0.77);
   }
  }
+ bool pitcher_water = pitcher_veins && abs(UV2.y + 1.34) < 0.004;
+ if (pitcher_water) {
+  // The trapped rain has a tea-colored body and a smooth, reflective waterline.
+  float facing = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
+  float reflection = pow(1.0 - facing, 2.3);
+  tone = mix(tone, vec3(0.47, 0.52, 0.44), 0.14 + 0.54 * reflection);
+  tone *= 1.0 - 0.32 * smoothstep(0.87, 1.0, UV2.x);
+ }
  float underside = smoothstep(0.10, 0.85, -(mat3(INV_VIEW_MATRIX) * NORMAL).y) * leaf_detail;
  ALBEDO = tone * mix(vec3(1.0), vec3(1.08, 1.04, 0.87), underside);
  // Fruit skin uses reserved UV2 rows below the default wood and roots.
@@ -325,6 +344,10 @@ void fragment() {
   // The achenes and their recesses scatter more light than the fleshy surface.
   ROUGHNESS = mix(0.49, 0.78, clamp(UV2.x * 0.65, 0.0, 1.0));
   SPECULAR = mix(0.38, 0.19, clamp(UV2.x * 0.7, 0.0, 1.0));
+ }
+ if (pitcher_water) {
+  ROUGHNESS = 0.135;
+  SPECULAR = 0.7;
  }
  BACKLIGHT = tone * vec3(0.91, 1.09, 0.75) * (0.065 + 0.29 * transmission);
  ALPHA = coverage;
