@@ -216,6 +216,64 @@ for(const a of choices)for(const b of choices)for(const c of choices){
 assert.deepEqual(outcomes,{open:1,skip:7,help:37,whole:19,part:61,mixed:66,again:15,repeat:10});
 const click=id=>el(id).onclick();
 click("openVisits");
+// Extra sets open without answers or saved notes and leave a clean handoff.
+click("openPractice");
+// Include headings and instructions in the audit. A label like "Date"
+// can give away a short spelling even when both sentences are clean.
+for(const level of levels){
+  el("moreLevel").value=level.id;
+  el("moreLevel").onchange();
+  for(const lesson of sandbox.api.lessonLibrary.filter(item=>item.level===level.id)){
+    el("morePattern").value=lesson.key;
+    el("morePattern").onchange();
+    const buttons=el("moreSets").children;
+    for(const button of buttons){
+      button.onclick();
+      const printed=el("morePaper").children.flatMap(n=>[n.textContent,...n.children.map(child=>child.textContent)]);
+      const tokens=new Set(clueWords(printed.join(" ")));
+      for(let i=2;i<el("morePaper").children.length;i++){
+        const prompt=["moreBack","moreStep","moreTip","moreFirst","moreSecond","moreHint","moreNext"]
+          .map(id=>el(id).textContent).join(" ");
+        click("moreStudy");
+        const word=el("moreAnswer").textContent;
+        assert(!tokens.has(word)&&!clueWords(prompt).includes(word),lesson.key+" discloses "+word);
+        click("moreRetry");
+        assert(!clueWords(el("moreStep").textContent).includes(word));
+        click("moreNext");
+      }
+    }
+  }
+}
+el("moreLevel").value=levels[0].id;
+el("moreLevel").onchange();
+el("morePattern").value="P002";
+el("morePattern").onchange();
+assert.equal(el("moreSets").children.length,5);
+el("moreSets").children[0].onclick();
+assert.equal(el("moreFirst").textContent,"I see a ____.");
+assert.equal(el("moreSecond").textContent,"Put oil in the ____.");
+assert.equal(el("moreAnswer").textContent,"");
+click("moreStudy");
+assert.equal(el("moreAnswer").textContent,"pan");
+const paper=el("morePaper").children;
+assert.equal(paper.length,5);
+assert.equal(paper[2].children[2].textContent,"Put oil in the ____.");
+assert(!/\b(pan|dam|ant)\b/i.test(JSON.stringify(paper)));
+click("moreRetry");
+assert.equal(el("moreAnswer").textContent,"");
+el("moreInput").value="  Pan ";
+el("moreForm").onsubmit({preventDefault(){}});
+assert.equal(el("moreTip").textContent,"After study");
+assert.equal(el("moreStep").textContent,"Spelling matches");
+click("moreNext");
+assert.equal(el("moreInput").value,"");
+click("moreNext");
+click("moreBack");
+assert.equal(el("morePaper").children.length,0);
+assert(el("visits").hidden&&!el("moreCover").hidden);
+click("moreReturn");
+assert(el("morePanel").hidden&&!el("visits").hidden);
+assert(el("saveVisits").disabled);
 click("openStarts");
 const select=(id,value)=>{el(id).value=value;el(id).onchange()};
 assert.equal(el("startPick").children.length,23);
@@ -270,6 +328,7 @@ assert(el("saveVisits").disabled);
 assert(el("addGameChecks").disabled);
 assert(el("openChecks").disabled);
 assert(el("openStarts").disabled);
+assert(el("openPractice").disabled);
 assert(el("openLessons").disabled);
 click("recordVisit");
 assert.equal(el("visitPractice").hidden,false);

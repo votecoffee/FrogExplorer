@@ -3,6 +3,7 @@ extends RefCounted
 ## visible for one word at a time and never contributes learner exposure.
 const Record = preload("res://scripts/activities/echo_valley_bee_check_record.gd")
 const Starts = preload("res://scripts/activities/echo_valley_bee_starts.gd")
+const Practice = preload("res://scripts/activities/echo_valley_bee_practice.gd")
 const Lessons = preload("res://scripts/activities/echo_valley_bee_lessons.gd")
 const Bank = preload("res://scripts/activities/echo_valley_bee_bank.gd")
 const PAGE := 8
@@ -24,6 +25,7 @@ const CHOICES := {
 var panel: Control
 var book := Record.new()
 var starts := Starts.new()
+var practice := Practice.new()
 var from_start := false
 var card := {}
 var from_plan := false
@@ -206,6 +208,7 @@ func show_card(entry: Dictionary, last_form := "") -> void:
    panel._label(panel.body, "Finish review or paused words to unlock this lesson.", 17)
  if held:
   panel._label(panel.body, "Held words stay covered. You may use the other slots.", 17)
+ panel._button(panel.body, "More practice · " + card.lesson.key, practice.open.bind(panel, card.lesson.key))
  if not book.marks.is_empty():
   panel._button(panel.body, "My pattern plan", show_plan.bind(panel))
  if next != null:

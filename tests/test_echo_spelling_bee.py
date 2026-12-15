@@ -493,6 +493,51 @@ class SpellingBeeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bee.lesson_cards(self.bank, invalid, keys)
 
+    def test_more_practice_partitions_the_entire_library(self):
+        checks = bee.read_json(bee.CHECKS)
+        cards = bee.check_cards(self.bank, checks)
+        lessons = bee.lesson_cards(self.bank, bee.read_json(bee.LESSONS), checks)
+        practice = bee.practice_sets(self.bank, cards, lessons)
+        self.assertEqual(len(practice), 222)
+        self.assertEqual(practice["P009"], [["shallow", "shrub"], ["shuffle", "shred"]])
+        self.assertEqual(sum(map(len, practice.values())), 450)
+        with tempfile.TemporaryDirectory() as directory:
+            export = Path(directory) / "sets.txt"
+            bee.build_practice(self.bank, export)
+            text = export.read_text(encoding="utf-8")
+        self.assertEqual(text.count("\n Set "), 450)
+        all_words = set()
+        for (key, _, skill, group, _, forms), lesson in zip(cards, lessons):
+            protected = {word for form in forms for word, _, _ in form}
+            models = {bee.focus_word(marked, key) for marked in lesson["examples"]}
+            primary = dict(skill["items"])
+            extra = set()
+            self.assertIn(key + "    " + group["title"], text)
+            for batch in practice[key]:
+                self.assertIn(len(batch), (2, 3))
+                for word in batch:
+                    self.assertNotIn(word, protected | models | all_words)
+                    extra.add(word)
+                    all_words.add(word)
+                    self.assertIn("  " + word + "\n    " + primary[word].replace("{word}", word)
+                                  + "\n    " + self.bank["review_sentences"][word].replace("{word}", word), text)
+            self.assertEqual(extra | protected | models, set(group["words"]) & primary.keys())
+        self.assertEqual(len(all_words), 1320)
+
+    def test_more_practice_rejects_disclosures_and_too_few_words(self):
+        checks = bee.read_json(bee.CHECKS)
+        cards = bee.check_cards(self.bank, checks)
+        lessons = bee.lesson_cards(self.bank, bee.read_json(bee.LESSONS), checks)
+        for frame in ("Set the {word} on the MAT.", "Use the {word} by a dam.", "Open the pan."):
+            book = copy.deepcopy(self.bank)
+            book["review_sentences"]["pan"] = frame
+            with self.assertRaisesRegex(ValueError, "practice sentence in P002"):
+                bee.practice_sets(book, cards, lessons)
+        short = copy.deepcopy(cards)
+        short[1][3]["words"] = ["pan", "ant"]
+        with self.assertRaisesRegex(ValueError, "three more practice words in P002"):
+            bee.practice_sets(self.bank, short, lessons)
+
     def test_starting_guide_samples_all_skills_and_keeps_preschool_unscored(self):
         cards = bee.check_cards(self.bank, bee.read_json(bee.CHECKS))
         guide = bee.validate_starts(self.bank, cards, bee.read_json(bee.STARTS))
@@ -542,12 +587,15 @@ class SpellingBeeTests(unittest.TestCase):
             self.assertIn(bee.CHECK_PANEL.read_text(encoding="utf-8"), html)
             self.assertIn(bee.LESSON_PANEL.read_text(encoding="utf-8"), html)
             self.assertIn(bee.START_PANEL.read_text(encoding="utf-8"), html)
+            self.assertIn(bee.PRACTICE_PANEL.read_text(encoding="utf-8"), html)
             starts = json.JSONDecoder().raw_decode(html.split("const startingGuide=", 1)[1])[0]
             self.assertEqual(starts, bee.read_json(bee.STARTS))
             lessons = json.JSONDecoder().raw_decode(html.split("const lessonLibrary=", 1)[1])[0]
             self.assertEqual(lessons, bee.lesson_cards(self.bank, bee.read_json(bee.LESSONS), bee.read_json(bee.CHECKS)))
             checks = json.JSONDecoder().raw_decode(html.split("const checkLibrary=", 1)[1])[0]
             self.assertEqual(checks, bee.read_json(bee.CHECKS))
+            practice = json.JSONDecoder().raw_decode(html.split("const practiceLibrary=", 1)[1])[0]
+            self.assertEqual(practice, bee.practice_sets(self.bank, bee.check_cards(self.bank, checks), lessons))
             self.assertNotIn("/*GUIDED_VISITS*/", html)
             for term in ("fetch(", "localStorage", "<script src", "/*BANK*/null", "/*REVIEW*/null", "/*QUICK*/null"):
                 self.assertNotIn(term, html)
@@ -559,5 +607,8 @@ class SpellingBeeTests(unittest.TestCase):
                              html.replace('data-start="caller"', 'data-start="guide"'))
             with self.assertRaisesRegex(ValueError, "one start screen"):
                 bee.build_html(self.bank, page, start_guide=True, start_sentences=True)
+            bee.build_html(self.bank, page, start_practice=True)
+            self.assertEqual(page.read_text(encoding="utf-8"),
+                             html.replace('data-start="caller"', 'data-start="practice"'))
             with self.assertRaisesRegex(ValueError, "separate HTML"):
                 bee.build_html(self.bank, bee.TEMPLATE)

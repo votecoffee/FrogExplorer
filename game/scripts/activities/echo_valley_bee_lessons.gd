@@ -236,6 +236,7 @@ func _answer(text: String, studied: bool) -> void:
  panel._record_course_print(" ".join([card.words[2], sentence, writing]))
  var again: Button = panel._button(panel.body, "Cover and retry", _write.bind(true))
  var done: Button = panel._button(panel.body, "Choose another lesson", browse)
+ panel._button(panel.body, "More practice · " + card.key, panel.spelling_bee.checks.practice.open.bind(panel, card.key))
  panel._button(panel.body, "Helper checks · " + card.key, panel.spelling_bee.checks.after_lesson.bind(panel, card.key))
  panel._button(panel.body, "Return to Spelling Bee", panel.spelling_bee.show_menu)
  if matched:

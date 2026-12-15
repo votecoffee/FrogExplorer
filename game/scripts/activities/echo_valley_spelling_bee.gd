@@ -229,6 +229,7 @@ func _show_skills(id: String) -> void:
  var selected := _choice(id, "Mix all eight skills", _start.bind(id))
  if lessons.load_cards(panel):
   panel._button(panel.body, "Pattern lessons · study and spell", lessons.browse)
+  panel._button(panel.body, "More practice · short sets", checks.practice.open.bind(panel))
   panel._button(panel.body, "Pattern checks · helper", checks.browse.bind(panel))
  var patterns: Button = panel._button(panel.body, "Choose a pattern · four words", _show_patterns)
  if set_id == PATTERN:

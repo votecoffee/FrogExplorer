@@ -203,6 +203,23 @@ For example, **P002** models *bad*, then asks the learner to find short a in *sa
 
 The list temporarily omits lessons containing an immediate retry, a due spelling or an untried word in a paused round. An ellipsis in a sentence or clue covers another pending spelling. Finish those words first if the clue is unclear. Suggestions also avoid examples in scheduled follow-ups or printed corrections. Lessons leave bests, difficulty, word rotation, rewards, placement scores and both review lists unchanged. The course can record which printed words the learner has seen. Use the separate checks on another day to see how the learner applies the pattern.
 
+## More practice
+
+Use a short set after teaching a pattern. In the game, choose **Spelling Bee → Choose a level or skill → a level → More practice**. You can also open the matching set list after a pattern lesson or from the helper’s check card. In the offline caller, choose **Guided visits → More practice** or use **More practice** on a card in **Teaching plan**. The P number and set number match across the game, the caller and the helper key.
+
+1. Pick one set. Read both sentences, find one word that fits both blanks and check the first letter and length. A helper can read the sentences or dictate the word. Accept an oral spelling if typing gets in the way.
+2. Type the spelling or use **Letters · X** on the game controller. **Study the word** shows the model. **Cover and retry** removes it and clears the entry. A supported retry says **After study**. **First try** means the learner has yet to view the answer on this turn. They may have met the word elsewhere.
+3. Discuss other plausible answers before comparing letters. Use **Pass** or stop when needed. Try the word in a new sentence, then choose another set or return another day. The helper keeps the P and set number if they want to continue there later.
+4. For paper practice, open a set in the caller and use **Print blank set**. The page includes both sentences, the first letter, length and writing space for each available word. It omits the key, feedback and previous attempts. **Back to teaching plan** or **Back to visits** covers the activity before the helper takes over.
+
+For P002, use the lesson to model short *a*. Set 1 asks for the same vowel in *pan*, *dam* and *ant*. Keep the helper check words for another day. For P122, listen for several owners and place the apostrophe after the plural *s*. For P222, discuss why *adverse* fits weather while *averse* describes a reluctance to do something.
+
+The 3,318 library spellings divide into 666 teaching examples, 1,332 check words and 1,320 additional practice words. The 12 quick-set-only words are separate. Each of the 222 patterns has at least one set. There are 420 sets of three and 30 pairs. Four remaining words make two pairs. Within each pattern, use library order after setting aside both checks and the lesson words. Other game modes can use these words too.
+
+Practice leaves helper results, placement, personal bests and review schedules unchanged. The game still records printed exposure where the course requires it. Paused and review words stay covered in the game. In the caller, words on the review list or in unfinished guided visits stay covered. A held word can shorten a set or leave it unavailable. The remaining sets keep their numbers. An ellipsis hides another protected spelling in a sentence.
+
+Build a stand-alone copy that opens directly in practice and a separate helper key with `python scripts/echo_spelling_bee.py --html Echo-Valley-More-Practice.html --start-practice --practice Echo-Valley-More-Practice.txt`. The text key lists every word with both complete sentences. Keep it on the helper’s side of the table.
+
 ## Find a starting point
 
 Choose **Spelling Bee → Find a starting point · helper** in the game or **Guided visits → Find a starting point** in the offline caller. To open a saved record in the caller, use **Back to visits → Open progress** first. To build an offline copy that opens directly in the guide, run `python scripts/echo_spelling_bee.py --html Echo-Valley-Starting-Guide.html --start-guide`.

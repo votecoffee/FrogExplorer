@@ -175,6 +175,79 @@ func _starts(panel: CheckPanel) -> void:
  check(outcomes == {"open":1, "skip":7, "help":37, "whole":19, "part":61, "mixed":66, "again":15, "repeat":10},
   "All 216 three-word combinations follow the shared advice rules")
 
+func _more_practice(panel: CheckPanel) -> void:
+ panel.journal = Journal.new()
+ panel.open_station("spelling_bee")
+ var bee = panel.spelling_bee
+ var helper = bee.checks
+ var practice = helper.practice
+ var bank = panel.journal.bee_bank
+ click(panel, "Choose a level or skill")
+ click(panel, "First words")
+ click(panel, "More practice")
+ click(panel, "P002")
+ var seen := {}
+ var sets := 0
+ for card: Dictionary in helper.book.cards.values():
+  for batch: Array in practice.batches(card, bank):
+   if batch.size() not in [2, 3]:
+    check(false, "Unexpected size in " + card.lesson.key)
+    return
+   sets += 1
+   for word: String in batch:
+    if word in seen or helper.book.targets.has(word) or word in card.lesson.words or bee.lessons.by_word[word] != card.lesson:
+     check(false, "Repeated or misplaced practice word " + word)
+     return
+    seen[word] = true
+ check(seen.size() == 1320 and sets == 450, "Every extra practice word is outside both checks and all teaching examples")
+ click(panel, "Set 1 · 3 words")
+ check(_label_contains(panel, "I see a ____.") and _label_contains(panel, "Put oil in the ____.") and
+  not _label_contains(panel, "pan"), "Both contexts hide the word before the first try")
+ click(panel, "Study the word")
+ check(_label_contains(panel, "pan"), "Study reveals the selected word")
+ click(panel, "Cover and retry")
+ check(not _label_contains(panel, "pan") and panel.dictation_input.entry.text.is_empty(), "Cover the studied spelling")
+ await pad(JOY_BUTTON_X)
+ check(panel.dictation_input.keyboard.visible, "More practice accepts the controller alphabet")
+ var field = panel.dictation_input
+ for letter in ["p", "a", "n"]:
+  field._append(letter)
+ field._submit()
+ check(_label_contains(panel, "After study · Spelling matches"), "A covered retry keeps its study label")
+ click(panel, "Next word")
+ click(panel, "Pass")
+ practice._answer("aunt", false)
+ check(_label_contains(panel, "You wrote aunt") and _label_contains(panel, "ant"), "Feedback compares an attempt without grading")
+ click(panel, "Finish set")
+ check(panel.mode == "bee_practice_sets" and not _label_contains(panel, "aunt"), "End a set with feedback covered")
+ bank.followups.pan = {"due":253402300799,"step":2}
+ bank.review.append("dam")
+ panel.journal.spelling_bee_round = {"words":["ant"], "marks":[]}
+ practice.show_sets()
+ check(find_button(panel, "Set 1") == null and find_button(panel, "Set 2") != null,
+  "Hold immediate, future and paused words without renumbering the next set")
+ panel.journal.spelling_bee_round.clear()
+ practice.show_sets()
+ click(panel, "Set 1 · 1 word")
+ bank.review.append("ant")
+ click(panel, "Study the word")
+ check(panel.mode == "bee_practice_sets" and not _label_contains(panel, "ant"),
+  "Recheck availability before a reveal")
+ bank.review.clear()
+ bank.followups.clear()
+ practice.open(panel, "P122")
+ click(panel, "Set 1")
+ field = panel.dictation_input
+ field.entry.text = "Friends’"
+ field._refresh()
+ field._submit()
+ check(_label_contains(panel, "First try · Spelling matches"), "Preserve a plural possessive with a curly apostrophe")
+ await key(KEY_ESCAPE)
+ await pad(JOY_BUTTON_B)
+ check(panel.mode == "bee_patterns" and find_button(panel, "P122") != null, "Back returns to the same practice level")
+ check(bank.recent.is_empty() and bank.review.is_empty() and bank.followups.is_empty() and
+  helper.book.marks.is_empty() and panel.journal.spelling_bee_best.is_empty(), "Practice creates no review, score or helper mark")
+
 func _workflow(panel: CheckPanel, path: String) -> void:
  panel.journal = Journal.new()
  panel.journal.load_from(path)
@@ -253,6 +326,13 @@ func _workflow(panel: CheckPanel, path: String) -> void:
  bee.lessons._answer("rap", false)
  click(panel, "Helper checks · P002")
  check(book.marks.mat.mark == "miss" and _word(panel).is_empty(), "A successful lesson never changes a helper mark")
+ click(panel, "More practice · P002")
+ click(panel, "Set 1")
+ click(panel, "Study the word")
+ check(book.marks.mat.mark == "miss" and journal.spelling_bee_round == checkpoint and
+  bank.review == ["jam"] and bank.followups == due and journal.spelling_bee_level == "challenge",
+  "Extra practice from a helper result preserves both records, review dates and adaptive level")
+ bee.checks.after_lesson(panel, "P002")
  await key(KEY_ESCAPE)
  check(panel.mode == "bee_patterns" and find_button(panel, "P002 · Short a · 4 marked") != null,
   "A lesson returns to the correct level and the marked count")
@@ -316,6 +396,7 @@ func run() -> void:
  await _keys(panel, book)
  _records(panel, path + "-records")
  await _starts(panel)
+ await _more_practice(panel)
  await _workflow(panel, path)
  print("PATTERN_CHECKS ", JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)
