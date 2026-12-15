@@ -674,13 +674,14 @@ func _pose(delta: float) -> void:
     var downstroke := phase>=PI and (previous<PI or phase<previous)
     insect_voice.advance_event(delta,flying,downstroke,maxf(.16,wing_drive))
   Models.FISH:
-   var drive := fish.pace() if is_instance_valid(fish) else 1.0
-   var frequency := 12.0 if reaction_time>0.0 else 6.5*sqrt(drive)
-   var stroke := clampf(.37*sqrt(drive),.20,.53)*sin(_stroke(delta,frequency))
    if is_instance_valid(fish):
-    fish.pose(delta,stroke,body.global_position,supported and body.is_visible_in_tree(),water_at)
+    var forward := -body.global_basis.z
+    var speed := clampf(travel_step/maxf(.001,delta*float(profile.span))*0.57,0.,1.)
+    var burst := reaction_time>0.0 or fish.pace()>1.36
+    fish.pose(delta,speed,atan2(forward.x,forward.z),burst,body.global_position,
+     supported and body.is_visible_in_tree(),water_at)
    else:
-    Models.pose(visual,stroke)
+    Models.pose(visual,.37*sin(_stroke(delta,6.5)))
   Models.WATERFOWL:
    var feed := waterfowl.drive if is_instance_valid(waterfowl) else 0.0
    var paddle := sin(_stroke(delta,10.4 if reaction_time>0.0 else lerpf(7.4,4.8,feed)))

@@ -436,6 +436,8 @@ func camera_eye() -> Vector3:
   if swim_view:point.y = maxf(point.y,global_position.y+(float(swim_tuning.draft)+surface_offset+.033)*global_basis.y.length())
   return point
  if imported:
+  if imported.fish:
+   return imported.visual.to_global(imported.fish.fit.eye)
   var point := animal.to_global(eye)
   var height := .05
   if swim_view and swim_tuning.get("surface_only",false):height += float(swim_tuning.draft)+surface_offset

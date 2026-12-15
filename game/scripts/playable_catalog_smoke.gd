@@ -41,6 +41,9 @@ func snapshot(avatar: Wildlife) -> Array:
   var coat := avatar.rig.model.material_override as ShaderMaterial
   for param in ["amount","call_lift","forage_bend","paddle_angles","player_head","player_tail","stridulation","aphid_kick"]:
    result.append(coat.get_shader_parameter(param))
+ if avatar.imported and avatar.imported.fish:
+  result.append(avatar.imported.fish.centerline.duplicate())
+  result.append(avatar.imported.fish.fin_angles)
  if avatar.rig.has("neck"):
   result.append_array([avatar.rig.neck.transform,avatar.rig.head.transform])
  for wing: Node3D in avatar.wings:result.append(wing.transform)
@@ -97,6 +100,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   for tick in 22:
    a.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(tick*.036,.95,.5))
   expect(a.paddle_effort>.4 and a.paddle_tips().size()==2 and a.camera_eye().is_finite(),name+" swim")
+ if a.imported and a.imported.fish:check_fish_pose(a)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
   action(pilot,command[0],command[1])
   var clip: String = pilot.action_name
@@ -132,6 +136,33 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  check_meal(pilot)
  pilot.reset_position()
  checked+=1
+
+func check_fish_pose(avatar: Wildlife) -> void:
+ var original := avatar.rotation
+ var name: String = avatar.profile.title
+ var swimmer := avatar.imported.fish
+ var fast: float = avatar.profile.aquatic.speed*.86*avatar.animal.scale.x
+ var slow_span := 0.
+ var fast_span := 0.
+ for tick in 92:
+  avatar.animate(.016,Vector3.ZERO,"SWIM",false,"",0.)
+  if tick>=52:slow_span = maxf(slow_span,absf(swimmer.centerline[-1].x))
+ for tick in 92:
+  avatar.animate(.016,Vector3.FORWARD*fast,"SWIM",false,"",0.)
+  if tick>=52:fast_span = maxf(fast_span,absf(swimmer.centerline[-1].x))
+ expect(fast_span>slow_span+.052,name+" uses stronger tail strokes at swimming speed")
+ for tick in 32:
+  avatar.rotate_y(.035)
+  avatar.animate(.016,Vector3.FORWARD*fast*.41,"SWIM",false,"",0.)
+ expect(absf(swimmer.turn)>.18 and absf(swimmer.fin_angles.x-swimmer.fin_angles.y)>.083,
+  name+" drives its inner and outer fins differently in a turn")
+ avatar.rotation = original
+ var eye := avatar.to_local(avatar.camera_eye())
+ expect(eye.y<float(avatar.swim_tuning.draft),name+" puts its first-person view below the surface")
+ for tick in 11:
+  avatar.animate(.016,Vector3.FORWARD*fast,"SWIM",false,"Wildlife_Burst",.52-.016*tick)
+ expect(swimmer.burst_time<.21 and swimmer.was_bursting,name+" starts a separate tail burst")
+
 
 func check_raptor_pose(avatar: Wildlife) -> void:
  var raptor := avatar.imported.raptor
@@ -243,10 +274,16 @@ func exercise_rodent(pilot: FrogPilot) -> void:
  expect(airborne and landed,name+" launch and land")
  pilot.reset_position()
  await create_timer(.21).timeout
+ # The audio mixer runs in real time even when these injected physics
+ # frames run slowly. Record completion as well as active playback.
+ var played := [false]
+ var completed := func():played[0] = true
+ pilot.sound.finished.connect(completed)
  key(KEY_V)
  key(KEY_V,false)
  await create_timer(.09).timeout
- expect(pilot.action_name=="Wildlife_Call" and pilot.sound.playing,name+" keyboard call")
+ pilot.sound.finished.disconnect(completed)
+ expect(pilot.action_name=="Wildlife_Call" and (pilot.sound.playing or played[0]),name+" keyboard call")
  await create_timer(.57).timeout
  key(KEY_G)
  key(KEY_G,false)

@@ -138,12 +138,19 @@ static func entries() -> Array:
     entry.aquatic = {"speed":clampf(float(profile.speed)*1.9,.48,1.6),"accel":3.,"drag":2.4,
      "draft":draft,"waterline":0. if dabble or fish else span*.21,
      "cycle":clampf(size*.62,.16,.58),"surface_only":swimming=="surface"}
+    if fish:
+     var fit: Dictionary = Fish.Swim.FITS[id]
+     var motion: Vector3 = fit.swim
+     entry.aquatic.waterline = span*fit.waterline
+     entry.aquatic.speed = motion.x
+     entry.aquatic.accel = motion.y
+     entry.aquatic.drag = motion.z
     if Models.CanidGait.FITS.has(id):
      entry.aquatic.waterline = span*Models.CanidGait.FITS[id].waterline
     if dabble:
      entry.aquatic.tip = Dabble.PROFILES[id].pitch
      entry.aquatic.reach = Dabble.PROFILES[id].bend
-    if dive:entry.aquatic.speed = 1.65 if fish else 1.25
+    if dive and not fish:entry.aquatic.speed = 1.25
    if flight:
     var small := group=="Invertebrate"
     var hover: bool = profile.behavior==Profiles.Behavior.HOVER

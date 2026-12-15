@@ -41,6 +41,20 @@ uniform float wing_tuck;
 uniform float forepaw_stamp;
 uniform vec4 coyote_pose;
 uniform float pectoral_sweep;
+uniform bool fish_swim;
+uniform vec4 fish_spine[9];
+uniform vec4 fish_pectoral;
+uniform vec4 fish_fin_mask;
+uniform vec2 fish_fin_angles;
+uniform float fish_gill_z;
+uniform float fish_breath;
+uniform vec4 fish_jaw;
+uniform float fish_gape;
+uniform bool fish_whiskers;
+uniform float fish_barbel_motion;
+uniform sampler2D fish_roughness : filter_linear_mipmap, repeat_disable;
+uniform int fish_roughness_channel = -1;
+uniform float fish_skin_gain = 1.0;
 uniform vec2 player_head;
 uniform float player_tail;
 uniform bool raptor_native_wings;
@@ -191,7 +205,64 @@ void vertex() {
   TANGENT.yz = rotated(TANGENT.yz, pitch);
   BINORMAL.yz = rotated(BINORMAL.yz, pitch);
  }
- if (motion == 1) {
+ if (motion == 1 && fish_swim) {
+  // Rotate only the membrane outside the pectoral root. The fin on the
+  // inside of a turn can brake while the other fin stays closer to neutral.
+  float side = sign(source_position.x);
+  float outward = smoothstep(fish_pectoral.x, fish_pectoral.x + fish_pectoral.w, abs(source_position.x));
+  float fore_aft = smoothstep(fish_fin_mask.x, fish_fin_mask.x + 0.087, source_position.z)
+   * (1.0 - smoothstep(fish_fin_mask.y - 0.045, fish_fin_mask.y, source_position.z));
+  float membrane = outward * fore_aft * (1.0 - smoothstep(fish_fin_mask.z - 0.045, fish_fin_mask.z, source_position.y));
+  float spine_scrape = max(0.0, pectoral_sweep * side);
+  float fin = mix(fish_fin_angles.x, fish_fin_angles.y, step(0.0, side));
+  float sweep = side * membrane * (fin + 0.72 * spine_scrape);
+  vec2 fin_root = vec2(side * fish_pectoral.x, fish_pectoral.z);
+  VERTEX.xz = rotated(VERTEX.xz - fin_root, sweep) + fin_root;
+  float trim = side * membrane * fin * 0.34;
+  vec2 joint = vec2(fin_root.x, fish_pectoral.y);
+  VERTEX.xy = rotated(VERTEX.xy - joint, trim) + joint;
+  NORMAL.xz = rotated(NORMAL.xz, sweep);
+  TANGENT.xz = rotated(TANGENT.xz, sweep);
+  BINORMAL.xz = rotated(BINORMAL.xz, sweep);
+  NORMAL.xy = rotated(NORMAL.xy, trim);
+  TANGENT.xy = rotated(TANGENT.xy, trim);
+  BINORMAL.xy = rotated(BINORMAL.xy, trim);
+
+  // The bass and pike scans have open mouths. Move the lower jaw
+  // around its scanned hinge while leaving the upper lip and eyes still.
+  if (fish_jaw.w != 0.0) {
+   float chin = 1.0 - smoothstep(fish_jaw.z - 0.015, fish_jaw.z + 0.006, source_position.y);
+   float hinge = smoothstep(fish_jaw.y - 0.025, fish_jaw.y + 0.098, source_position.z);
+   float angle = fish_jaw.w * chin * hinge * (1.0 - fish_gape);
+   VERTEX.yz = rotated(VERTEX.yz - fish_jaw.xy, angle) + fish_jaw.xy;
+   NORMAL.yz = rotated(NORMAL.yz, angle);
+   TANGENT.yz = rotated(TANGENT.yz, angle);
+   BINORMAL.yz = rotated(BINORMAL.yz, angle);
+  }
+  // Associate each vertex with a cross-section of the swimming fish.
+  // The section axes follow the integrated spine so that the tail bends
+  // without extending the model length or pulling the snout off its mark.
+  float section = clamp((0.69 - source_position.z) / 0.21, 0.0, 8.0);
+  int a = int(floor(section));
+  int b = min(a + 1, 8);
+  vec4 frame = mix(fish_spine[a], fish_spine[b], fract(section));
+  float tilt = atan(frame.z, frame.w);
+  float gill = 1.0 - smoothstep(0.028, 0.148, abs(source_position.z - fish_gill_z));
+  gill *= (1.0 - smoothstep(0.12, 0.24, abs(source_position.y + 0.048))) * smoothstep(0.041, 0.118, abs(source_position.x));
+  VERTEX.x += side * fish_breath * gill * 0.026;
+  if (fish_whiskers) {
+   float whisker = smoothstep(0.19, 0.35, abs(source_position.x)) * smoothstep(0.59, 0.84, source_position.z);
+   VERTEX.z -= abs(fish_barbel_motion) * whisker * 0.39;
+   VERTEX.y += fish_barbel_motion * whisker * side * 0.49;
+  }
+  // Pectoral sweeps have already changed local z. Retain that movement
+  // in the cross-section instead of flattening the fins into its plane.
+  vec2 offset = vec2(VERTEX.x,VERTEX.z - source_position.z);
+  VERTEX.xz = frame.xy + rotated(offset, tilt) + vec2(0.0, max(0.0, source_position.z - 0.69));
+  NORMAL.xz = rotated(NORMAL.xz, tilt);
+  TANGENT.xz = rotated(TANGENT.xz, tilt);
+  BINORMAL.xz = rotated(BINORMAL.xz, tilt);
+ } else if (motion == 1) {
   // The fish face +Z in their source meshes, with flex increasing toward the tail.
   float tail = max(0.0, 0.25 - VERTEX.z);
   VERTEX.x += amount * tail * tail;
@@ -574,6 +645,20 @@ void fragment() {
  ALBEDO = coat * albedo_gain;
  NORMAL_MAP = texture(normal_map, UV).rgb;
  ROUGHNESS = 0.85;
+ if (fish_swim) {
+  ALBEDO *= fish_skin_gain;
+  ROUGHNESS = 0.54;
+  if (fish_roughness_channel >= 0) {
+   vec4 material = texture(fish_roughness, UV);
+   float map_value = fish_roughness_channel==4
+    ? dot(material.rgb,vec3(0.213,0.715,0.072))
+    : material[clamp(fish_roughness_channel, 0, 3)];
+   ROUGHNESS = mix(0.36, 0.69, map_value);
+  }
+  SPECULAR = 0.44;
+  RIM = 0.085;
+  RIM_TINT = 0.42;
+ }
  if (canid) {
   if (canid_roughness_channel >= 0) {
    // Keep the original roughness variation while clamping fur to a matte range.
