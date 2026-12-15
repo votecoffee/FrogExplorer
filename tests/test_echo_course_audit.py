@@ -40,11 +40,29 @@ class PhonicsAuditTests(unittest.TestCase):
         self.assertEqual(set(alternatives["lessons"]), set((rows[4][2] + rows[4][3]).split()))
         syllables = self.report["focus"]["syllables"]
         self.assertEqual(set(syllables["lessons"]), set((rows[5][2] + rows[5][3]).split()))
-        self.assertEqual([sum(len(row[i].split()) for row in rows[6:]) for i in (2, 3)], [12, 2])
+        endings = self.report["focus"]["endings"]
+        self.assertEqual(set(endings["lessons"]), set((rows[6][2] + rows[6][3]).split()))
+        self.assertEqual([sum(len(row[i].split()) for row in rows[7:]) for i in (2, 3)], [5, 1])
         for i, category in [(2, "Revise"), (3, "Extend")]:
             planned = [lesson for row in rows for lesson in row[i].split()]
             original = re.findall(r"^\| (\w+) \| [^|]+ \| " + category + r" \|", self.register, re.MULTILINE)
             self.assertCountEqual(planned, original)
+
+    def test_inflections_separate_familiar_contractions_and_original_bases(self):
+        cards = self.report["focus"]["endings"]
+        contexts = cards["context_only"]
+        self.assertEqual((len(cards["cards"]), len(cards["prompts"]), len(contexts)), (29, 124, 16))
+        self.assertEqual(len(set(cards["stems"].values())), 108)
+        self.assertEqual(cards["by_direction"], {"read.pair": 13, "spell.pair": 19, "read.compare": 10,
+                         "spell.compare": 4, "read.context": 4, "spell.context": 4})
+        self.assertEqual(contexts["she's"], "she has")
+        self.assertEqual(set(cards["in_core"]), {"she's", "they'll", "we've", "you'll"})
+        self.assertFalse(cards["new_targets_in_prior_focus"])
+        self.assertFalse(cards["in_other_print_or_comparisons"])
+        for pool in cards["in_earlier_pools"].values():
+            self.assertFalse(set(pool) - contexts.keys())
+        self.assertEqual(cards["stems"]["cages"], "cage")
+        self.assertIn("dip", cards["stems_in_core"])
 
     def test_longer_words_and_reports_keep_their_own_targets(self):
         cards = self.report["focus"]["syllables"]

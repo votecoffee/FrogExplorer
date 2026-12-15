@@ -14,6 +14,35 @@ class EchoCourseTests(unittest.TestCase):
         self.course = echo_course.read_json(echo_course.DOC / "course.json")
         self.checks = echo_course.read_json(echo_course.DOC / "checks.json")
 
+    def test_endings_and_expansion_keys(self):
+        section = self.checks["focus"]["endings"]
+        roots = echo_course.MIXED_GROUPS["F077.families"].split()
+        echo_course.validate_endings(section, roots, set())
+        for key, edit, error in [
+                ("F097.nouns", {"sound": "/z/"}, "base and ending"),
+                ("F099.finalE", {"stem": "cag", "part": ["cag", "es", ""]}, "base and ending"),
+                ("F102.afterD", {"sound": "/d/"}, "base and ending"),
+                ("F104.double", {"stem": "tagg"}, "consonant choice"),
+                ("F104.x", {"change": "Double"}, "consonant choice"),
+                ("F108.meaning", {"full": "he has"}, "contraction expansion"),
+                ("F108.not", {"omitted": "no"}, "contraction expansion"),
+                ("F108.have", {"line": "By now we've seen what she’s done."}, "disclosed"),
+                ("F101.voice", {"line": "A door [banged] shut."}, "unmarked"),
+                ("F097.nouns", {"line": "The bunks hold quilts."}, "disclosed"),
+                ("F099.review", {"line": "A dancer stomps then stops to reel."}, "disclosed")]:
+            with self.subTest(key=key):
+                bank = copy.deepcopy(section)
+                bank["cards"][key]["forms"]["A"][0].update(edit)
+                with self.assertRaisesRegex(ValueError, error):
+                    echo_course.validate_endings(bank, roots, set())
+        for key in ("F099.review", "F099.dictate", "F102.review", "F102.dictate"):
+            for form in section["cards"][key]["forms"].values():
+                self.assertEqual(len({item["sound"] for item in form}), 3)
+            bank = copy.deepcopy(section)
+            bank["cards"][key]["forms"]["B"].pop()
+            with self.assertRaisesRegex(ValueError, "form"):
+                echo_course.validate_endings(bank, roots, set())
+
     def test_syllable_forms_and_report_guardrails(self):
         section = self.checks["focus"]["syllables"]
         roots = echo_course.MIXED_GROUPS["F077.families"].split()

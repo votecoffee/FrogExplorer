@@ -195,6 +195,29 @@ In **Focused checks → Alternating vowels and r**, choose a lesson, Read or Spe
 
 **What may already be familiar.** The 140 main prompts contain 131 spellings. The only repetitions within this set are *bow*, *read* and *perfect*. Of the 131 spellings, 48 occur in core checks, nine in earlier focused checks, three in scheduled play print, two in the consonant checks and four in the long-vowel checks. These groups overlap. The audit identifies 67 in its combined earlier comparison pool. The six related spellings are additional. The older F084 reading uses *stairs*. If a form, a related word or a model has appeared on paper, in another tab or in the game, choose practice. The current tab can only track the material opened here. No Form B target appears in the nine teaching scripts.
 
+## Word endings and contractions
+
+Open **Focused checks → Word endings and contractions**. Choose one question. A learner who is still working on hearing final sounds can try the model orally with counters. Older readers can begin with an unfamiliar written form and explain the spelling. Use the learner’s usual way of responding. Keep each first attempt separate from help.
+
+| Lesson | What the helper checks | What to try next |
+| --- | --- | --- |
+| F097 · nouns, verbs | Does a final /s/ survive after the last consonant of the base? Compare a plural with what one person or animal does. | Ask for the unchanged base. Practice the final two sounds together if the last sound of the base drops out. |
+| F098 · nouns, verbs | Can the learner hear /z/ in a regular ending and still write s? | Compare *bag → bags* with *cap → caps*. Preserve the original spelling in both. |
+| F099 · nouns, verbs, finalE, buzz | Listen for an extra beat. Which letters were actually added? Some bases end in e. Others end in a buzzing sound before anything is added. | Cover only the new letters. Compare adding es to *dish* with adding s to *rose*. Check a final zz separately. |
+| F100 · stops, hush | Do the base and the past /t/ both survive after a stop or a sound such as sh or ch? | Say the two parts slowly, then smoothly. Distinguish loss of a consonant in speech from writing t in place of ed. |
+| F101 · voice, vowel | Can the reader blend /d/ after a voiced consonant and after a vowel? | Check the base on its own. Practice an unfamiliar vowel team separately if the ending was intact. |
+| F102 · afterT, afterD | Can the reader hear the extra beat after /t/ and /d/ and preserve the base letter in spelling? | Accept a reduced vowel. Separate a lost base d from a missing past ending. Compare with a past word that has no extra beat. |
+| F104 · double, keep, group, x, w, y, past | Recover the one-syllable base. Compare a short vowel before a single consonant with a vowel team or final consonant group. Inspect x, w and y. | Ask for a reason or a pointing response. Recheck doubling with ed after ing. Keep the first spelling and the explanation separate. |
+| F108 · not, future, have, meaning | Which two words fit this sentence? Which letters are missing? Can the learner put the short form back together? | Rebuild with a movable apostrophe. Compare the two meanings of apostrophe-s in context. Check possession separately in F109. |
+
+**One visit.** Check prior encounters with the whole word, in either direction, including paper and game practice. A familiar base can help with a new form. Show an unmarked sentence for reading. For spelling, keep the screen private and say the word, the sentence and the word again. Ask the learner to recover the base only after attempting the whole word. Record what stayed intact, what changed and what help was given. If the speaker uses a different form locally, leave the pronunciation decision open and check writing separately.
+
+**Later mixed visits.** After teaching all three common readings of an ending, choose F099 or F102. Open **Later reading** or **Later spelling**. Each visit has three turns, one for each pronunciation. The two directions use different bases. Save B for another day. If you pause, use **My plan → Resume visit** in this tab. Keep each judgment separate. A mixed result can guide the next comparison without changing placement.
+
+**Contractions.** The 16 short forms are familiar practice. For reading, wait for the whole sentence and ask for the two full words. For spelling, read the expanded sentence and ask for its short form. Do not show the answer. Restore the missing letters and check the apostrophe separately. Accept straight and curly apostrophes. Record a keyboard barrier under reconstruction and try a paper response. These visits stay contextual even if the learner has no recorded game history.
+
+**Worked example.** A reader adds a beat to *roses* and writes *rosees*. Ask for the singular. If the learner writes *rose*, preserve the base judgment and work on adding only s. If the learner writes *ros*, check the base first. Use a different example for a later check. Open the model, repair and teaching line after the independent attempts. Print **My plan** privately before closing.
+
 ## Syllables and longer words
 
 Choose **Focused checks → Syllables and longer words**. Pick one question from the table. For a new reader, first check that the shorter parts are familiar. An older reader can start with an unmarked word or an age-appropriate spelling problem. Use oral play or earlier sound and print work if two written parts are too much for today.
@@ -406,6 +429,18 @@ Use the existing [game guide](game-guide.md) for player storage and the controll
 - Store the version, full key, form, direction, prompt index, presented word or choices, visit, support, marks and status separately from legacy results. Scope records and resume state per player. C terminates the joining question for a component check. M terminates ownership for meaning review. O, mixed, interrupted, rehearsed and skipped turns provide no new automatic practice recommendation. A prior suggestion survives until reviewed. Do not merge across visits, spelling variants or directions.
 - Consult actual presentation history before each prompt. Record presented choices and printed practice, including apostrophes. Resuming the current turn should preserve its initial exposure flag. Distinguish a repeated within-visit exposure from planned recall on a later visit. A letter presented in another case is a case observation. Save old drafts under their original bank version. A missing item on resume should offer a new check without converting old evidence.
 - The offline helper conservatively flags opened words, choices, teaching text and repeated prompts within the tab. Adult wording can cause false alarms. It cannot inspect another tab or game, verify dates or identify every spoken cue. Ask the helper about previous use. Letter case displays and play prompts can repeat by design. A web page with a private view still requires the helper to control the screen.
+
+### Word ending handoff
+
+The offline fieldbook runs `checks.focus.endings`. The native game can read the bank. Native visit screens, persistence and accessibility testing remain open.
+
+1. Resolve each full card key, form, direction and turn under the individual player. Bind only directions in `modes`. Read the length of `forms[form]`. F099.review, F099.dictate, F102.review and F102.dictate use three ordered rows. The remaining cards use two. Reject an unsupported direction or invalid cursor before recording exposure. Preserve older saves without this section.
+2. Show only `line` in reading. Keep `word`, `part`, `stem`, `sound`, `change`, `full`, `omitted`, future sentences and helper controls private, including accessibility labels. On F108 spelling, replace the exact contraction with `full` in the spoken prompt. Keep a blank response surface. Offer a keyboard alternative.
+3. Index full words across directions, neutralize curly apostrophes for encounter checks and record words from the presented sentence. Keep prior base familiarity separate. Never infer that hearing an ending proves its spelling. Save the first response, method, support, feature marks and optional observation per turn. Preserve the distinction between a skipped turn and an unvisited row.
+4. Reconstruct the spelling by joining the three strings in `part`. For s and ed, the second string holds the added letters. For F104 it holds the added consonant or the empty string, and the third holds the suffix. For F108, replace the apostrophe with `omitted` and compare with `full` without the space. Do not expand apostrophe-s without context.
+5. Keep explicit `context` and `compare` modes descriptive. A fresh `pair` can suggest practice only if the same change recurs and other parts are intact. Preserve open judgments for variation, help and access. Release teaching examples after all rows have marks. Keep the legacy F103, F105–F107 and F109 observations independent.
+
+**Acceptance walkthrough.** Pause on the second F102.review A sentence and reopen at the same row. Check that the last sentence and model remain hidden. Finish and verify that F102.dictate A still has three unused words. Repeat with a different player, a skipped row and a known base. Switch a used F097 pair from reading to spelling and check rehearsal. Rebuild an F108.meaning sentence with a paper apostrophe after a keyboard barrier. Confirm that no ownership result, score or unlock changes.
 
 ### Longer word handoff
 
