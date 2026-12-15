@@ -17,6 +17,8 @@ const GroundStride = preload("res://scripts/woodland_ground_stride.gd")
 const Retriever = preload("res://scripts/golden_retriever.gd")
 const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
 const OPOSSUM_CALL_DURATION := .45
+const OPOSSUM_FEED_TIME := .90
+const OPOSSUM_BERRY := Vector3(0,.012,0)
 const TURTLE_FEED_TIME := .62
 const TURTLE_BEAK := Vector3(0,.003,-.044)
 const DUCKWEED_FROND := Vector3(0,.004,0)
@@ -46,7 +48,7 @@ const CONTROLS := {
  },
  &"Opossum":{
   "x":"bound","swim":"surface","climb":true,"voice":"opossum_hiss.tres",
-  "feed":"Find berries","call":"Hiss","call_time":OPOSSUM_CALL_DURATION,
+  "feed":"Find berries","feed_time":OPOSSUM_FEED_TIME,"call":"Hiss","call_time":OPOSSUM_CALL_DURATION,
   "gestures":[["Wildlife_Play",2.5,"Curl and play dead"]],
  },
  &"PaintedTurtle":{
@@ -170,6 +172,8 @@ var turtle_hind_joints: Array[Node3D] = []
 var turtle_body_joints: Array[Node3D] = []
 var plastron_y := 0.0
 var lily_dip := 0.0
+var opossum_meal := Vector3.INF
+var opossum_chewing := false
 var opossum_roll := 0.0
 var opossum_recover := 0.0
 var opossum_front_float := 0.0
@@ -450,6 +454,8 @@ func release_footholds() -> void:
  quiet_time = 0.0
  idle_look = Vector3.ZERO
  last_animal_heading = NAN
+ opossum_meal = Vector3.INF
+ opossum_chewing = false
  opossum_roll = 0.0
  opossum_recover = 0.0
  opossum_front_float = 0.0
@@ -637,6 +643,9 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    turtle_swallow = false
   return
  if opossum:
+  if action!="Wildlife_Feed" or remaining<=0.:
+   opossum_meal = Vector3.INF
+   opossum_chewing = false
   _pose_opossum(delta,movement,mode,jumping,action,remaining,swim_pose,climb_cycle,jump_sample,floor_probe,surface_depth)
   return
  var climbing := mode=="CLIMB"
@@ -964,7 +973,8 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  var swimming := mode=="SWIM"
  var pivot := turn*(1.0-smoothstep(.025,.16,speed)) if not climbing and not swimming else 0.0
  var effort := maxf(smoothstep(.015,.69,speed),.58*absf(pivot))
- var feed := _wildlife_action(remaining,.45) if action=="Wildlife_Feed" else 0.0
+ var berry := action=="Wildlife_Feed" and remaining>0. and opossum_meal.is_finite() and mode in ["LAND","WADE"]
+ var feed := _wildlife_action(remaining,OPOSSUM_FEED_TIME if berry else .45) if action=="Wildlife_Feed" else 0.0
  var gape := 0.
  if action=="Wildlife_Call" and remaining>0.:
   var elapsed := OPOSSUM_CALL_DURATION-remaining
@@ -1073,6 +1083,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  var tail_sway := lerpf(sin(phase*TAU-.81),sin(opossum_stroke*TAU-.81),afloat)
  Land.pose_opossum_tail(rig,.12+.22*tail_sway*foot_effort+.14*turn)
  if vault<=0.0:
+  if berry:_pose_opossum_berry(remaining,body,head,jaw)
   if is_finite(depth) and depth>-.008:
    # The bank can pitch the nose below the surface ahead of the body.
    # Lift at the neck first, then carry the chest if the depth demands it.
@@ -1104,6 +1115,37 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
 # tip sweep out over the leaf litter instead of passing through the floor.
 # The thick base trails the hips. The lighter tip curves around the
 # side of the trunk and turns up, without carrying the animal's weight.
+func _opossum_mouth() -> Vector3:
+ return Vector3(0,-.076,-.151) if rig.has("skeleton") else Vector3(0,-.039,-.139)
+
+func opossum_mouth_position() -> Vector3:
+ return rig.head.to_global(_opossum_mouth())
+
+func _pose_opossum_berry(remaining: float, body: Node3D, head: Node3D, jaw: Node3D) -> void:
+ var elapsed := OPOSSUM_FEED_TIME-remaining
+ var open := smoothstep(.25,.35,elapsed)*(1.-smoothstep(.407,.46,elapsed))
+ var target := body.to_local(opossum_meal+Vector3.UP*(.013*global_basis.y.length()*open))
+ var facing := -Vector2(target.x,target.z).normalized().y
+ var reach := smoothstep(.055,.33,elapsed)*(1.-smoothstep(.466,.65,elapsed))*smoothstep(.55,.85,facing)
+ var muzzle := _opossum_mouth()
+ var offset := target-head.position
+ var pitch := clampf(atan2(offset.y,Vector2(offset.x,offset.z).length()),-1.13,.39)
+ var yaw := clampf(atan2(-offset.x,-offset.z),-.65,.65)
+ var direction := Basis.from_euler(Vector3(pitch,yaw,0))*Vector3.FORWARD
+ var pose := Basis.looking_at(direction,Vector3.UP)*Basis.looking_at(muzzle.normalized(),Vector3.UP).inverse()
+ var shift := offset-direction*muzzle.length()
+ shift = shift.clamp(Vector3(-.027,-.028,-.034),Vector3(.027,.025,.054))
+ head.position += shift*reach
+ head.quaternion = head.quaternion.slerp(pose.get_rotation_quaternion(),reach)
+ var sniff := smoothstep(.06,.12,elapsed)*(1.-smoothstep(.15,.26,elapsed))
+ head.rotation.x -= .035*sniff*sin(elapsed*54.)
+ var chew := 0.
+ if opossum_chewing:
+  var chewing := smoothstep(.47,.52,elapsed)*(1.-smoothstep(.78,.88,elapsed))
+  chew = .13*chewing*pow(sin((elapsed-.47)*TAU*5.),2.)
+  head.rotation.x += .055*chewing
+ jaw.rotation.x = -(.26*open+chew)
+
 func _hook_opossum_tail(tail: Node3D, probe: Callable, weight: float, pull: float) -> void:
  if ground_stride.transfer.is_empty() and not probe.is_valid():
   _support_opossum_tail(tail)

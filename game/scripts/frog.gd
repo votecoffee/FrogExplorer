@@ -395,6 +395,8 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
     animal_avatar.grazer.meal = patch.to_global(Vector3.UP*tip)
    elif animal_avatar.profile.id==&"PaintedTurtle":
     animal_avatar.turtle_meal = patch.to_global(Wildlife.DUCKWEED_FROND)
+   elif animal_avatar.profile.id==&"Opossum":
+    animal_avatar.opossum_meal = patch.to_global(Wildlife.OPOSSUM_BERRY)
  animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
   bird_flight.pose,swim_pose,floor_probe,jump_sample,climb_phase,depth,swim_forward_intent)
 
@@ -783,6 +785,10 @@ func request_action(action):
     animal_avatar.turtle_meal = Vector3.INF
     animal_avatar.turtle_swallow = false
     if food_index<0:action_timer=.45
+   elif animal_avatar.profile.id==&"Opossum":
+    animal_avatar.opossum_meal = Vector3.INF
+    animal_avatar.opossum_chewing = false
+    if food_index<0:action_timer=.45
    if food_index>=0 and animal_avatar.animal is Wildlife.Retriever:
     action_name="Wildlife_Biscuit"
     action_timer=Wildlife.Retriever.BISCUIT_DURATION
@@ -1008,8 +1014,12 @@ func _bite_food() -> void:
  if kind==&"PaintedTurtle":
   var frond := woodland.forage.sites[index].to_global(Wildlife.DUCKWEED_FROND)
   if animal_avatar.turtle_beak_position().distance_to(frond)>.035*metrics.factor:return
+ elif kind==&"Opossum":
+  var berry := woodland.forage.sites[index].to_global(Wildlife.OPOSSUM_BERRY)
+  if animal_avatar.opossum_mouth_position().distance_to(berry)>.030*metrics.factor:return
  if not woodland.forage.eat(diet,index):return
  if kind==&"PaintedTurtle":animal_avatar.turtle_swallow = true
+ if kind==&"Opossum":animal_avatar.opossum_chewing = true
  if animal_avatar.grazer:animal_avatar.grazer.bite.play()
  meals[kind] = meals.get(kind,0)+1
  event_occurred.emit("food_eaten",{"food":Wildlife.Forage.FOOD[diet],"count":meals[kind]})
