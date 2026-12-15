@@ -26,6 +26,7 @@ uniform bool marigold_leaf = false;
 uniform bool ginger_leaf = false;
 uniform bool sensitive_fern = false;
 uniform bool jewelweed = false;
+uniform bool trillium_leaf = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
@@ -91,6 +92,8 @@ void fragment() {
  float cutoff = 0.39;
  float leaf_detail = 0.0;
  float transmission = 0.0;
+ bool trillium_petal = trillium_leaf && UV2.y <= -1.799 && UV2.y >= -1.901;
+ bool trillium_fruit = trillium_leaf && abs(UV2.y + 1.53) < 0.004;
  if (canopy && UV2.y >= -3.0 && UV2.y <= -2.0) {
   vec4 spray = texture(crown_leaves, UV);
   float tissue = smoothstep(0.39, 0.87, spray.r);
@@ -269,11 +272,22 @@ void fragment() {
   }
   leaf_detail = 1.0;
   transmission = 0.44;
+ } else if (trillium_petal) {
+  // Fine longitudinal veins follow the cupped petal from its base into the flared rim.
+  float tip = clamp((-1.8 - UV2.y) * 10.0, 0.0, 1.0);
+  float lane = 9.0 * UV2.x + 0.15 * sin(5.0 * tip + 17.0 * UV2.x);
+  float blur = fwidth(lane);
+  float vein = (1.0 - smoothstep(0.035, 0.14 + min(0.13, blur), abs(fract(lane + 0.5) - 0.5)))
+   * (1.0 - smoothstep(0.17, 0.55, blur)) * smoothstep(0.05, 0.27, tip);
+  tone *= 1.0 - 0.041 * vein + 0.010 * cos(TAU * lane) * smoothstep(0.08, 0.38, tip);
+  leaf_detail = 0.55;
+  transmission = 0.58;
  } else if (UV2.y >= 0.0) {
   float signed_spread = UV2.x - 0.5;
   float spread = abs(signed_spread);
   bool fertile_pinna = christmas_fern && UV2.y >= 2.0;
-  float tip = clamp(fertile_pinna ? UV2.y - 2.0 : UV2.y, 0.0, 1.0);
+  bool trillium_sepal = trillium_leaf && UV2.y >= 3.0;
+  float tip = clamp(UV2.y - (trillium_sepal ? 3.0 : (fertile_pinna ? 2.0 : 0.0)), 0.0, 1.0);
   float width = max(fwidth(UV2.x), 0.006);
   float rib = (1.0 - smoothstep(width, width * 2.1 + 0.013 * (1.0 - tip), spread))
    * (1.0 - smoothstep(0.08, 0.23, width));
@@ -308,9 +322,11 @@ void fragment() {
   float tissue = sin(UV2.x * 28.0 + tip * 12.0) * cos(tip * 27.0 - UV2.x * 21.0);
   float fine_grain = sin(UV2.x * 157.0 + tip * 83.0) * cos(tip * 123.0 - UV2.x * 98.0);
   fine_grain *= 1.0 - smoothstep(0.012, 0.037, width);
-  tone *= 0.98 + 0.06 * tip + 0.070 * tissue + 0.028 * fine_grain
+  tone *= 0.98 + 0.06 * tip + (trillium_leaf ? 0.033 : 0.070) * tissue + 0.028 * fine_grain
    - 0.13 * smoothstep(0.31, 0.50, spread);
-  tone *= mix(vec3(1.0), vec3(1.27, 1.22, 1.05), max(0.64 * rib, 0.36 * branches));
+  if (!trillium_leaf) {
+   tone *= mix(vec3(1.0), vec3(1.27, 1.22, 1.05), max(0.64 * rib, 0.36 * branches));
+  }
   if (attached_leaf && !FRONT_FACING) {
    tone *= vec3(1.15, 1.12, 1.22);
   }
@@ -321,6 +337,27 @@ void fragment() {
    if (!FRONT_FACING) {
     tone = mix(tone, vec3(0.47, 0.57, 0.32), 0.31);
    }
+  }
+  if (trillium_leaf) {
+   // Two long vein pairs arc off the midrib of each broad bract.
+   float arcs = 0.0;
+   if (!trillium_sepal) {
+    for (int pair = 0; pair < 2; pair++) {
+     float start = 0.035 + 0.15 * float(pair);
+     float run = clamp((tip - start) / (1.0 - start), 0.0, 1.0);
+     float curve = (0.34 - 0.13 * float(pair)) * sin(PI * run);
+     float gap = abs(spread - curve);
+     float arc = (1.0 - smoothstep(0.004, 0.013 + min(0.021, fwidth(gap)), gap))
+      * smoothstep(0.015, 0.16, run) * (1.0 - smoothstep(0.87, 1.0, run));
+     arcs = max(arcs, arc);
+    }
+   }
+   vec3 vein_tone = FRONT_FACING ? vec3(0.52, 0.65, 0.35) : vec3(0.64, 0.72, 0.43);
+   tone = mix(tone, vein_tone, max(0.37 * rib, max(0.24 * arcs, 0.15 * branches)));
+   if (!FRONT_FACING) {
+    tone = mix(tone, vec3(0.52, 0.63, 0.41), 0.26);
+   }
+   transmission = 0.46;
   }
   if (jewelweed) {
    vec3 vein = FRONT_FACING ? vec3(0.59, 0.73, 0.49) : vec3(0.68, 0.78, 0.56);
@@ -424,6 +461,13 @@ void fragment() {
   ROUGHNESS = mix(0.61, 0.88, UV2.x);
  }
  SPECULAR = fruit ? 0.47 : (mix(0.19, 0.31, leaf_detail) + 0.14 * wax) * (1.0 - 0.28 * underside);
+ if (trillium_petal) {
+  ROUGHNESS = 0.66;
+  SPECULAR = 0.28;
+ } else if (trillium_fruit) {
+  ROUGHNESS = 0.49;
+  SPECULAR = 0.35;
+ }
  if (waxy_berry) {
   // The powdery bloom softens the skin's highlights on ripening berries.
   ROUGHNESS = mix(0.47, 0.75, UV2.x);
