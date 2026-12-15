@@ -290,8 +290,15 @@ def skill_batches(skill):
         pool = [w for w in group["words"] if w in rows]
         rng.shuffle(pool)
         pools.append(pool)
+    # The fixed mixed visits have room for 24 words per skill. Add focused
+    # visits for longer skills so every spelling still has a printed turn.
+    mixed_slots = ROUND_SIZE * SKILL_ROUNDS
+    rounds = max(SKILL_ROUNDS, (len(rows) - mixed_slots + ROUND_SIZE - 1) // ROUND_SIZE)
+    count = rounds * ROUND_SIZE
+    require(all(len(pool) >= len(range(i, count, len(pools))) for i, pool in enumerate(pools)),
+            "Insufficient words for balanced visits in " + skill["id"])
     # Deal continuously across visits so a three-group skill rotates the extra slots.
-    plan = [pools[i % len(pools)].pop() for i in range(ROUND_SIZE * SKILL_ROUNDS)]
+    plan = [pools[i % len(pools)].pop() for i in range(count)]
     partners = {w: other for a, b in skill.get("pairs", []) for w, other in ((a, b), (b, a))}
     for i, word in enumerate(plan):
         start = i // ROUND_SIZE * ROUND_SIZE
@@ -683,15 +690,22 @@ def build_practice(bank, destination):
              "Try one word or one short set. Accept a pause. Compare the spelling, cover it and retry.",
              "Choose a different set next time if one is available. Save the pattern checks for another day.",
              "These are practice examples. They may also appear in regular rounds.", ""]
-    for key, level, skill, group, focus, _ in cards:
+    for key, level, skill, group, _, _ in cards:
         primary = dict(skill["items"])
         lines += ["=" * 78, key + "    " + group["title"], level["title"] + "    /    " + skill["title"],
-                  "After spelling    " + focus]
+                  "After spelling    " + group["write"]]
         for number, batch in enumerate(practice[key], 1):
             lines += ["", f" Set {number} of {len(practice[key])}"]
             for word in batch:
                 lines += ["  " + word, "    " + primary[word].replace("{word}", word),
                           "    " + bank["review_sentences"][word].replace("{word}", word)]
+        if key == "P126":
+            lines += ["", " Another day    Say the full form. Ask for the contraction in dialogue.",
+                      "  You must have heard the thunder.    must've",
+                      "  How have the seedlings grown since Monday?    how've",
+                      "  There have been three bus delays this week.    there've",
+                      " Ask which letters the apostrophe replaces. Try a new sentence aloud.",
+                      " These are the same spellings in new sentences. Accept the full forms too."]
         lines += ["", " Next visit    " + "_" * 60, ""]
     destination.write_bytes(("\n".join(lines)).encode("utf-8"))
 

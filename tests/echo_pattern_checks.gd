@@ -199,7 +199,7 @@ func _more_practice(panel: CheckPanel) -> void:
      check(false, "Repeated or misplaced practice word " + word)
      return
     seen[word] = true
- check(seen.size() == 1320 and sets == 450, "Every extra practice word is outside both checks and all teaching examples")
+ check(seen.size() == 1803 and sets == 610, "Every extra practice word is outside both checks and all teaching examples")
  click(panel, "Set 1 · 3 words")
  check(_label_contains(panel, "I see a ____.") and _label_contains(panel, "Put oil in the ____.") and
   not _label_contains(panel, "pan"), "Both contexts hide the word before the first try")
