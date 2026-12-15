@@ -1,6 +1,7 @@
 extends Node3D
 
 const Profiles := preload("res://scripts/woodland_npc_profiles.gd")
+const InsectFlight := preload("res://scripts/woodland_insect_flight.gd")
 const RaptorFlight := preload("res://scripts/woodland_raptor_flight.gd")
 const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const Feeding := preload("res://scripts/woodland_feeding.gd")
@@ -48,6 +49,7 @@ var seconds := 0.0
 var distance_walked := 0.0
 var canid: Models.CanidGait
 var raptor_pose := false
+var wing_insect: InsectFlight
 var travel_step := 0.0
 var motion_weight := 0.0
 var rest := 0.0
@@ -116,6 +118,9 @@ func _ready() -> void:
  coat = visual.material_override as ShaderMaterial
  raptor_pose = RaptorFlight.FITS.has(species)
  if raptor_pose:RaptorFlight.configure_coat(coat,species)
+ if InsectFlight.FITS.has(species):
+  wing_insect = InsectFlight.new()
+  wing_insect.bind(visual,species)
  if Models.CanidGait.FITS.has(species):
   canid = Models.CanidGait.new()
   canid.bind(visual,species)
@@ -538,8 +543,9 @@ func _flight(delta: float) -> void:
  var lands_on_return := can_land and is_instance_valid(insect_voice) and insect_voice.event==&"wing"
  var approach := smoothstep(.21,.91,cos(t*.48)) if hovering or lands_on_return else 0.0
  var reach := radius*(1.0-.87*approach)
- var offset := (Vector2(sin(t),sin(t*1.14)*.68)*reach).limit_length(radius)
- var rise := radius*.19*(.5+.5*sin(t*1.67))*(1.0-approach)
+ var curve := wing_insect.route(t) if wing_insect else Vector3(sin(t),.5+.5*sin(t*1.67),sin(t*1.14)*.68)
+ var offset := (Vector2(curve.x,curve.z)*reach).limit_length(radius)
+ var rise := radius*.19*curve.y*(1.0-approach)
  flight_alert = move_toward(flight_alert,1.0 if reaction_time>0.0 else 0.0,delta*(4.8 if reaction_time>0.0 else 1.4))
  if flight_alert>0.0:
   var current := Vector2(body.position.x,body.position.z)
@@ -560,7 +566,9 @@ func _flight(delta: float) -> void:
   return
  if forward.length_squared()>.0000001:
   _face(forward,delta,Vector3.UP)
-  body.rotate_object_local(Vector3.FORWARD,.22*sin(t)*(0.43 if hovering else 1.0))
+  var bank := .22*sin(t)*(0.43 if hovering else 1.0)
+  if wing_insect:bank += wing_insect.pose.y
+  body.rotate_object_local(Vector3.FORWARD,bank)
  if flight_alert>.40:
   activity = &"darting"
  else:
@@ -656,6 +664,7 @@ func _pose(delta: float) -> void:
     last_leaf_step = contact
   Models.WINGS,Models.AERIAL:
    var frequency := float(profile.get("wing_rate",38.0 if behavior==Behavior.HOVER else 23.0))
+   if wing_insect:frequency = TAU*float(wing_insect.fit.cadence)
    var previous := stroke_phase
    var phase := _stroke(delta,frequency*(1.0+.31*flight_alert))
    var beat := sin(phase)
@@ -669,6 +678,15 @@ func _pose(delta: float) -> void:
     fold = float(profile.perch_fold)*tuck
     coat.set_shader_parameter(&"wing_tuck",tuck)
    Models.pose(visual,beat*.62*wing_drive-fold,sweep)
+   if wing_insect:
+    var landing := float(activity==landing_activity) if landing_activity!=&"" else 0.
+    if landing==0. and flight_alert<.04:
+     var has_perch := flower_landing if landing_activity==&"visiting_flower" else rest_landing
+     if has_perch:
+      var path_phase := seconds*float(profile.speed)*.48
+      landing = smoothstep(.88,.991,cos(path_phase))
+    var inspect := .61*float(activity==&"visiting_flower")
+    wing_insect.sample(delta,phase,wing_drive,landing,.42*sin(seconds*2.6)*(1.-landing),inspect,0.)
    if is_instance_valid(insect_voice) and insect_voice.event==&"wing":
     var flying := activity in [&"hovering",&"flying",&"darting"] and body.is_visible_in_tree()
     var downstroke := phase>=PI and (previous<PI or phase<previous)

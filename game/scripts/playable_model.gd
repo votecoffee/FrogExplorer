@@ -8,6 +8,7 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const Dabble = Catalog.Dabble
 const RaptorFlight = preload("res://scripts/woodland_raptor_flight.gd")
 const FishSwim = preload("res://scripts/woodland_fish_swim.gd")
+const InsectFlight = preload("res://scripts/woodland_insect_flight.gd")
 const WING_COLORS := {
  "blue-jay":0x3868a6,"eastern-bluebird":0x3c75ba,"red-cardinal":0xb63928,
  "white-swan":0xe9e8df,"barn-owl":0xbfa484,"sandhill-crane":0x797971,
@@ -22,6 +23,7 @@ var coat: ShaderMaterial
 var source: String
 var canid: Models.CanidGait
 var raptor: RaptorFlight
+var insect: InsectFlight
 var fish: FishSwim
 var fish_previous_speed := 0.
 var fish_brake := 0.
@@ -76,7 +78,10 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
   coat.set_shader_parameter("lower_call_jaw",voice.has("jaw_lead"))
  if source=="black-garden-ant":coat.set_shader_parameter("search_patch",Vector4(.49,.86,.15,.30))
  if source=="green-praying-mantis":coat.set_shader_parameter("search_patch",Vector4(.11,.39,.18,.59))
- if RaptorFlight.FITS.has(source):
+ if InsectFlight.FITS.has(source):
+  insect = InsectFlight.new()
+  insect.bind(visual,source)
+ elif RaptorFlight.FITS.has(source):
   raptor = RaptorFlight.new()
   raptor.fit_model(root,visual,source,span)
  elif profile.has("flight") and spec.motion not in [Models.AERIAL,Models.WINGS]:
@@ -193,7 +198,7 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
  previous_climb = climb
  drive = move_toward(drive,pace,delta*8.)
  airborne = move_toward(airborne,float(flying),delta*6.)
- var cadence := float(profile.get("flight",{}).get("beat",2.))
+ var cadence := float(insect.fit.cadence) if insect else float(profile.get("flight",{}).get("beat",2.))
  beat = fposmod(beat+TAU*delta*cadence*lerpf(.74,1.1,flight.z),TAU)
  var power := airborne*(.10+.77*flight.z)
  var pitch := -.10*feed+.065*accent-.15*brace
@@ -278,13 +283,26 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     ground_y = lerpf(ground_y,-bounds.position.x*root.scale.y,smoothstep(.36,1.39,absf(fish_roll)))
    yaw = 0. if swimming else .29*burst*sin(time*21.)
   Models.AERIAL,Models.WINGS:
-   var fold := (1.-airborne)*(1.-display)
-   var flap := maxf(power,maxf(.61*display,.47*accent))
-   coat.set_shader_parameter("wing_tuck",fold)
-   Models.pose(visual,flap*sin(beat)-fold*float(spec.get("perch_fold",.41)),fold*float(spec.get("perch_sweep",.48)))
-   pitch -= .24*feed
-   yaw += .41*wave
-   hop = .06*display
+   if insect:
+    var turn := clampf(flight.x/0.37,-1.,1.)
+    var lift := airborne*(.72+.28*flight.z)
+    var display_wings := maxf(display,.40*accent)
+    if source==InsectFlight.MOTH:display_wings = maxf(display_wings,.60*feed)
+    var walk := Vector2(step,drive*(1.-airborne)) if mode in ["LAND","WADE"] else Vector2.ZERO
+    insect.sample(delta,beat,lift,flight.w,turn,feed,display_wings,walk)
+    pitch += insect.pose.x
+    bank += insect.pose.y
+    if source==InsectFlight.BEE:yaw += (1.-airborne)*wave*.43
+    if source==InsectFlight.MOSQUITO and flying:bank += .18*wave
+    if source==InsectFlight.BUTTERFLY:bounce += .009*sin(beat-.79)*lift
+   else:
+    var fold := (1.-airborne)*(1.-display)
+    var flap := maxf(power,maxf(.61*display,.47*accent))
+    coat.set_shader_parameter("wing_tuck",fold)
+    Models.pose(visual,flap*sin(beat)-fold*float(spec.get("perch_fold",.41)),fold*float(spec.get("perch_sweep",.48)))
+    pitch -= .24*feed
+    yaw += .41*wave
+    hop = .06*display
   Models.WATERFOWL:
    var dabble := swim.z if swimming else 0.
    var reach := maxf(feed,dabble)

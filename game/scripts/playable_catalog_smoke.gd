@@ -42,6 +42,10 @@ func snapshot(avatar: Wildlife) -> Array:
   var coat := avatar.rig.model.material_override as ShaderMaterial
   for param in ["amount","call_lift","forage_bend","paddle_angles","player_head","player_tail","stridulation","aphid_kick"]:
    result.append(coat.get_shader_parameter(param))
+ if avatar.imported and avatar.imported.insect:
+  var wing_coat := avatar.imported.insect.coat
+  for parameter in ["insect_left","insect_right","insect_limbs","insect_step"]:
+   result.append(wing_coat.get_shader_parameter(parameter))
  if avatar.imported and avatar.imported.fish:
   result.append(avatar.imported.fish.centerline.duplicate())
   result.append(avatar.imported.fish.fin_angles)
@@ -136,6 +140,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
    action(pilot,KEY_SPACE,JOY_BUTTON_X)
    expect(pilot.bird_flight.approaching and absf(a.animal.rotation.z)>.06,name+" bank and approach")
    if a.imported and a.imported.raptor:check_raptor_pose(a)
+   if a.imported and a.imported.insect:check_insect_pose(a)
   "bound":
    expect(pilot.jump_phase==FrogPilot.JumpPhase.CROUCH,name+" jump")
    a.animate(.016,Vector3.UP,"LAND",true,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),.48)
@@ -145,6 +150,24 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  check_meal(pilot)
  pilot.reset_position()
  checked+=1
+
+func check_insect_pose(avatar: Wildlife) -> void:
+ var insect := avatar.imported.insect
+ var name: String = avatar.profile.title
+ for tick in 25:
+  avatar.animate(.016,Vector3.FORWARD,"FLY",true,"",0.,Vector4(.25,.04,.85,.0))
+ var left: Vector4 = insect.coat.get_shader_parameter("insect_left")
+ var right: Vector4 = insect.coat.get_shader_parameter("insect_right")
+ expect(insect.drive>.90 and absf(left.z-right.z)>.23,name+" changes each wing's sweep while banking")
+ for tick in 15:
+  avatar.animate(.016,Vector3.FORWARD*.25,"FLY",true,"",0.,Vector4(.0,.07,.45,.94))
+ var reach: Vector4 = insect.coat.get_shader_parameter("insect_limbs")
+ expect(reach.x>.78 and reach.y>.70,name+" reaches for the landing surface")
+ for tick in 32:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ var parked: Vector4 = insect.coat.get_shader_parameter("insect_left")
+ expect(insect.drive<.001 and absf(parked.x-float(insect.fit.rest))<.02
+  and absf(parked.z-float(insect.fit.park))<.02,name+" settles into its resting wing pose")
+
 
 func check_fish_pose(avatar: Wildlife) -> void:
  var original := avatar.rotation
@@ -216,6 +239,15 @@ func check_meal(pilot: FrogPilot) -> void:
  var kind: StringName = a.profile.id
  var diet: StringName = a.controls.get("diet",kind)
  var forage := pilot.woodland.forage
+ if diet==&"":
+  var timers := forage.timers.duplicate()
+  action(pilot,KEY_F,JOY_BUTTON_Y)
+  a.animate(.016,Vector3.ZERO,"LAND",false,pilot.action_name,pilot.action_timer*.57)
+  var pose: Vector4 = a.imported.insect.coat.get_shader_parameter("insect_limbs")
+  expect(pilot.action_name=="Wildlife_Feed" and pose.z>.16
+   and pilot.food_target()==-1 and pilot.meals.get(kind,0)==0 and forage.timers==timers,
+   "Luna moth warms its wings and does not consume a food site")
+  return
  var water := Wildlife.Forage.floating(diet)
  var reach: float = a.controls.get("reach",Wildlife.Forage.REACH[diet])
  var flies: int = pilot.flies_caught

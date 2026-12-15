@@ -38,6 +38,15 @@ uniform float aphid_kick;
 uniform float snail_graze;
 uniform float snail_retract;
 uniform float wing_tuck;
+uniform int insect_profile;
+uniform vec3 insect_hinge;
+uniform vec2 insect_wing_span;
+uniform vec3 insect_wing_tint = vec3(1.0);
+uniform vec4 insect_left;
+uniform vec4 insect_right;
+uniform vec4 insect_limbs;
+uniform vec2 insect_step;
+varying float insect_membrane;
 uniform float forepaw_stamp;
 uniform vec4 coyote_pose;
 uniform float pectoral_sweep;
@@ -88,6 +97,7 @@ vec2 rotated(vec2 point, float angle) {
 
 void vertex() {
  source_position = VERTEX;
+ insect_membrane = 0.0;
  // Local +Z points toward the muzzle on the mammal and hawk scans.
  if (player_head != vec2(0.0)) {
   float mask = smoothstep(0.29, 0.71, VERTEX.z) * smoothstep(0.22, 0.62, VERTEX.y - floor_y);
@@ -205,7 +215,108 @@ void vertex() {
   TANGENT.yz = rotated(TANGENT.yz, pitch);
   BINORMAL.yz = rotated(BINORMAL.yz, pitch);
  }
- if (motion == 1 && fish_swim) {
+ if (insect_profile > 0) {
+  float side = sign(source_position.x);
+  float span = abs(source_position.x);
+  float wing = smoothstep(insect_wing_span.x, insect_wing_span.y, span);
+  float stroke = 0.0;
+  float sweep = 0.0;
+  float feather = 0.0;
+  vec3 hinge = vec3(side * insect_hinge.x,insect_hinge.yz);
+  vec4 pose = mix(insect_left,insect_right,step(0.0,side));
+  if (insect_profile < 4) {
+   // The three scans have different wing planes. A fitted mask protects
+   // the eyes, thorax and long legs while the translucent wing deforms.
+   if (insect_profile == 1) {
+    wing *= smoothstep(-0.191,-0.023,source_position.y)
+     * (1.0 - smoothstep(0.065,0.284,source_position.z));
+   } else if (insect_profile == 2) {
+    float plane = abs(source_position.y - 0.351);
+    wing *= (1.0 - smoothstep(0.028,0.067,plane))
+     * (1.0 - smoothstep(-0.049,0.155,source_position.z));
+   } else {
+    float plane = 0.432 + 0.144 * source_position.z;
+    wing *= (1.0 - smoothstep(0.045,0.097,abs(source_position.y-plane)))
+     * smoothstep(0.249,0.330,source_position.y)
+     * (1.0 - smoothstep(-0.170,0.023,source_position.z));
+   }
+   stroke = side * pose.x * wing;
+   sweep = side * pose.z * wing;
+   feather = pose.w * wing * smoothstep(0.20,0.58,span);
+   float grounded = (1.0-insect_limbs.x) * wing;
+   if (insect_profile==1) {
+    // The bee scan starts with its wings lifted. Rotate them down and
+    // back at rest so they stack above the abdomen.
+    feather -= .73 * grounded;
+   }
+   // Feather about the wing's span after orienting the wing chord.
+   VERTEX.yz = rotated(VERTEX.yz - hinge.yz, feather) + hinge.yz;
+   VERTEX.xz = rotated(VERTEX.xz - hinge.xz, sweep) + hinge.xz;
+   VERTEX.xy = rotated(VERTEX.xy - hinge.xy, stroke) + hinge.xy;
+   if (insect_profile==1) {
+    VERTEX.z = mix(VERTEX.z,hinge.z + (VERTEX.z-hinge.z)*0.88,grounded);
+   }
+   NORMAL.yz = rotated(NORMAL.yz, feather);
+   TANGENT.yz = rotated(TANGENT.yz, feather);
+   BINORMAL.yz = rotated(BINORMAL.yz, feather);
+   NORMAL.xz = rotated(NORMAL.xz, sweep);
+   TANGENT.xz = rotated(TANGENT.xz, sweep);
+   BINORMAL.xz = rotated(BINORMAL.xz, sweep);
+   NORMAL.xy = rotated(NORMAL.xy, stroke);
+   TANGENT.xy = rotated(TANGENT.xy, stroke);
+   BINORMAL.xy = rotated(BINORMAL.xy, stroke);
+
+   float lower_y = insect_profile == 1 ? -0.28 : -0.10;
+   float leg_width = insect_profile == 1 ? 0.28 : 0.21;
+   float legs = smoothstep(leg_width,leg_width + 0.15,span)
+    * (1.0 - smoothstep(lower_y - 0.12,lower_y,source_position.y)) * (1.0 - wing);
+   float front_leg = smoothstep(0.04,0.49,source_position.z);
+   float grooming = insect_profile == 2 ? insect_limbs.w * front_leg * (1.0-insect_limbs.x) : 0.0;
+   VERTEX.x *= 1.0 - legs * (0.19*insect_limbs.x - 0.052*insect_limbs.y);
+   VERTEX.y += legs * (0.16*insect_limbs.x - 0.23*insect_limbs.y + grooming*0.072);
+   VERTEX.z += legs * (0.13*insect_limbs.y + grooming*0.105) * (0.39 + 0.61*front_leg);
+   // Fore and hind legs on one side recover with the middle leg on the
+   // other side. The step weight is zero until the player moves on land.
+   float middle = step(-0.095,source_position.z)*(1.0-step(0.255,source_position.z));
+   float beat = insect_step.x + PI*abs(step(0.0,side)-middle);
+   VERTEX.z += legs*insect_step.y*0.097*sin(beat);
+   VERTEX.y += legs*insect_step.y*0.073*max(0.0,cos(beat));
+   if (insect_profile==1) {
+    float signal = smoothstep(0.39,0.88,-source_position.z) * (1.0-wing);
+    VERTEX.x += (1.0-insect_limbs.x)*insect_limbs.w*0.17*signal;
+   } else {
+    float probe = smoothstep(0.70,0.89,source_position.z) * (1.0-smoothstep(-0.12,0.035,source_position.y));
+    VERTEX.y -= insect_limbs.z * 0.092 * probe;
+   }
+  } else {
+   // The moth and swallowtail wings use the XY plane. The hindwing lags
+   // the forewing, so the tails follow a softer arc than the leading edge.
+   float rear = 1.0 - smoothstep(-0.12,0.24,source_position.y);
+   float trailing_tip = smoothstep(0.24,0.68,-source_position.y);
+   wing = max(wing,trailing_tip*rear*smoothstep(0.024,0.123,span)*.88);
+   wing *= 1.0-smoothstep(0.44,0.63,source_position.y)*(1.0-smoothstep(0.21,0.39,span));
+   stroke = side*mix(pose.x,pose.y,rear)*wing;
+   sweep = -side*pose.z*wing;
+   feather = pose.w*wing*(smoothstep(0.31,0.85,span)*0.62+trailing_tip*0.53);
+   VERTEX.xy = rotated(VERTEX.xy - hinge.xy,sweep) + hinge.xy;
+   VERTEX.yz = rotated(VERTEX.yz - hinge.yz,feather) + hinge.yz;
+   VERTEX.xz = rotated(VERTEX.xz - hinge.xz,stroke) + hinge.xz;
+   NORMAL.xy = rotated(NORMAL.xy,sweep);
+   TANGENT.xy = rotated(TANGENT.xy,sweep);
+   BINORMAL.xy = rotated(BINORMAL.xy,sweep);
+   NORMAL.yz = rotated(NORMAL.yz,feather);
+   TANGENT.yz = rotated(TANGENT.yz,feather);
+   BINORMAL.yz = rotated(BINORMAL.yz,feather);
+   NORMAL.xz = rotated(NORMAL.xz,stroke);
+   TANGENT.xz = rotated(TANGENT.xz,stroke);
+   BINORMAL.xz = rotated(BINORMAL.xz,stroke);
+   float antenna = smoothstep(0.391,0.605,source_position.y)
+    * (1.0-smoothstep(0.15,0.26,span));
+   VERTEX.x += side*insect_limbs.z*antenna*.16;
+   VERTEX.z -= insect_limbs.z*antenna*.094;
+  }
+  insect_membrane = wing;
+ } else if (motion == 1 && fish_swim) {
   // Rotate only the membrane outside the pectoral root. The fin on the
   // inside of a turn can brake while the other fin stays closer to neutral.
   float side = sign(source_position.x);
@@ -645,6 +756,14 @@ void fragment() {
  ALBEDO = coat * albedo_gain;
  NORMAL_MAP = texture(normal_map, UV).rgb;
  ROUGHNESS = 0.85;
+ if (insect_profile > 0) {
+  ALBEDO *= mix(vec3(1.0),insect_wing_tint,insect_membrane);
+  float clear_membrane = insect_profile < 4 ? insect_membrane : 0.3*insect_membrane;
+  ROUGHNESS = mix(0.86,0.42,clear_membrane);
+  BACKLIGHT = ALBEDO * clear_membrane * 0.36;
+  RIM = clear_membrane * 0.20;
+  RIM_TINT = 0.38;
+ }
  if (fish_swim) {
   ALBEDO *= fish_skin_gain;
   ROUGHNESS = 0.54;

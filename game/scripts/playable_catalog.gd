@@ -7,6 +7,7 @@ const Songs = preload("res://scripts/woodland_hopping_bird_calls.gd")
 const Mammals = preload("res://scripts/woodland_mammal_calls.gd")
 const Insects = preload("res://scripts/woodland_insect_sounds.gd")
 const Fish = preload("res://scripts/woodland_fish_activity.gd")
+const InsectFlight = preload("res://scripts/woodland_insect_flight.gd")
 const Caribou = preload("res://scripts/woodland_caribou.gd")
 const NPC = preload("res://scripts/woodland_npc.gd")
 const Dabble = preload("res://scripts/woodland_waterfowl_feeding.gd")
@@ -70,7 +71,7 @@ const SMALL := {
  "black-garden-ant":[.75,"Foot taps","Probe","Sweep antennae"],
  "cicada":[.43,"Buzz","Sip sap","Vibrate",11.],
  "common-earthworm":[.32,"Soil rustle","Probe soil","Contract"],
- "common-housefly":[.73,"Buzz","Taste","Dart",13.],
+ "common-housefly":[.73,"Buzz","Taste","Groom forelegs",13.],
  "garden-orb-weaver-spider":[.56,"Pluck silk","Bite","Tug line"],
  "garden-snail":[.19,"Rasp","Graze","Retract"],
  "green-grasshopper":[.86,"Chirp","Chew","Rub legs"],
@@ -79,7 +80,7 @@ const SMALL := {
  "honey-bee":[.67,"Buzz","Sip nectar","Waggle",11.5],
  "house-cricket":[.92,"Chirp","Chew","Rub wings"],
  "jewel-beetle":[.53,"Foot taps","Chew","Tilt shell",10.],
- "luna-moth":[.51,"Wing rustle","Probe perch","Fan wings",6.9],
+ "luna-moth":[.51,"Wing rustle","Warm wings","Fan wings",6.9],
  "red-ladybug":[.56,"Foot taps","Bite","Tilt shell",10.5],
  "swallowtail-butterfly":[.58,"Wing rustle","Sip nectar","Fan wings",6.2],
  "wolf-spider":[1.17,"Drum","Bite","Raise forelegs"],
@@ -103,7 +104,8 @@ static func _diet(id: String) -> StringName:
   "wood-duck","white-swan":return &"Duck"
   "hovering-hummingbird","honey-bee","swallowtail-butterfly","aedes-dengue-mosquito":return &"Nectar"
   "black-bear","raccoon","black-crow","common-housefly":return &"Opossum"
-  "common-earthworm","luna-moth":return &"Litter"
+  "common-earthworm":return &"Litter"
+  "luna-moth":return &""
  return &"Grubs"
 
 static func entries() -> Array:
@@ -128,6 +130,7 @@ static func entries() -> Array:
     "gestures":[["Wildlife_Display",1.18,actions[3]]],
     "diet":_diet(id)}
    # Keep the real aspect ratio, with a readable minimum size at the default camera distance.
+   if id=="luna-moth":controls.feed_time = 1.16
    var scale_factor := clampf(span,.16,.88)/span
    var size := span*scale_factor
    controls.reach = clampf(size*.40,.076,.44)
@@ -157,6 +160,12 @@ static func entries() -> Array:
     entry.flight = {"cruise":1.65 if small else clampf(2.6+span,2.7,4.5),
      "accel":6.2 if small else 5.1,"climb":1.45 if small else 2.1,
      "sink":.0 if hover else .28,"launch":.30,"beat":actions[4]}
+    if InsectFlight.FITS.has(id):
+     var flight_fit: Dictionary = InsectFlight.FITS[id]
+     entry.flight.cruise = flight_fit.cruise
+     entry.flight.accel = flight_fit.accel
+     entry.flight.sink = flight_fit.sink
+     entry.flight.beat = flight_fit.cadence
    result.append(entry)
  return result
 

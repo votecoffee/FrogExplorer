@@ -3,6 +3,7 @@ extends SceneTree
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
 const Sounds := preload("res://scripts/woodland_insect_sounds.gd")
+const InsectFlight := preload("res://scripts/woodland_insect_flight.gd")
 const SPECIES := {
  "house-cricket":"House cricket","cicada":"Cicada","honey-bee":"Honey bee",
  "common-housefly":"Fly","aedes-dengue-mosquito":"Mosquito",
@@ -66,6 +67,15 @@ func _rest_call(npc: Node3D) -> void:
   npc.species+" falls quiet and ends the audible display when approached")
 
 
+func _fitted_wings(npc: Node3D) -> void:
+ var driver: InsectFlight = npc.wing_insect
+ _check(driver!=null and npc.coat.get_shader_parameter("insect_profile")>0,
+  npc.species+" uses wing hinges fitted to the original mesh")
+ if npc.species=="common-housefly":
+  _check(npc.visual.basis.z.normalized().dot(Vector3.FORWARD)>.98,
+   "the housefly's eyes face the direction of travel")
+
+
 func _flier(npc: Node3D) -> void:
  npc.seconds = PI/(float(npc.profile.speed)*.48)
  var landed_state: StringName = &"visiting_flower" if npc.species=="honey-bee" else &"perched"
@@ -81,6 +91,9 @@ func _flier(npc: Node3D) -> void:
    perched = absf(at.y-float(npc.landing_height))<.001
    break
  _check(flew and perched and reach,npc.species+" buzzes in flight, then settles and goes silent at contact")
+ var parked: Vector4 = npc.coat.get_shader_parameter("insect_right")
+ _check(absf(parked.z-float(npc.wing_insect.fit.park))<.033,
+  npc.species+" brings its wings back to the source-fitted resting angle")
  npc.notice(npc.body.global_position+Vector3(-.11,0,0))
  _advance(npc,13)
  _check(npc.activity==&"darting" and npc.insect_voice.playing and npc.insect_voice.pitch_scale>1.03
@@ -104,9 +117,9 @@ func _wing_contacts(npc: Node3D) -> void:
    break
  _check(count>30 and synchronized,npc.species+" sounds steady downstrokes in flight")
  _check(perched,npc.species+" settles and falls silent on its configured perch")
- var resting_pose := float(npc.coat.get_shader_parameter(&"amount"))
- _check(resting_pose>1.1 if npc.flower_landing else absf(resting_pose)<.03,
-  npc.species+" settles with the appropriate folded or spread wing pose")
+ var resting_pose: Vector4 = npc.coat.get_shader_parameter("insect_right")
+ var fold: float = absf(resting_pose.x-npc.wing_insect.fit.rest)
+ _check(fold<.064,npc.species+" settles with the appropriate folded or spread wing pose")
  npc.notice(npc.body.global_position+Vector3(-.11,0,0))
  var audible := false
  for tick in 16:
@@ -247,6 +260,7 @@ func _run() -> void:
   if not is_instance_valid(npc.visual):
    _check(not require_models and not is_instance_valid(npc.insect_voice),label+" stays silent with no local model")
    continue
+  if InsectFlight.FITS.has(source):_fitted_wings(npc)
   var wave: AudioStreamWAV = npc.insect_voice.stream
   var pcm := wave.data
   signatures[hash(pcm)] = true

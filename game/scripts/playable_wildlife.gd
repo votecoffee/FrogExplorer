@@ -193,7 +193,7 @@ static func is_playable(index: int) -> bool:
  var flier := species.has("flight") or BirdFlight.TUNING.has(species.id)
  if spec.get("x") not in ["flight","bound","shell","burst","brace"] or (spec.x=="flight")!=flier:return false
  var diet: StringName = spec.get("diet",species.id)
- if not Forage.REACH.has(diet) or not Forage.FOOD.has(diet):return false
+ if diet!=&"" and (not Forage.REACH.has(diet) or not Forage.FOOD.has(diet)):return false
  if str(spec.get("feed","")).is_empty() or str(spec.get("call","")).is_empty():return false
  var gestures: Array = spec.get("gestures",[])
  if gestures.is_empty():return false

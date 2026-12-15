@@ -953,6 +953,7 @@ func food_target() -> int:
  if not is_physics_processing():return replica_food_index
  var kind: StringName = animal_avatar.profile.id
  var diet: StringName = animal_avatar.controls.get("diet",kind)
+ if diet==&"":return -1
  if Wildlife.Forage.floating(diet):
   if mode not in ["WADE","SWIM"]:return -1
  elif mode not in ["LAND","WADE"] or not is_on_floor():return -1
