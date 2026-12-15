@@ -115,6 +115,36 @@ def paired_inventory(bank, targets, paired, play, first, pools):
     }
 
 
+def syllable_inventory(focus, targets, paired, play, first, pools):
+    bank = focus["syllables"]
+    result = paired_inventory(bank, targets, paired, play, first, pools)
+    reports = {r["word"]: code + "." + form for code, forms in bank["reports"].items()
+               for form, r in forms.items()}
+    all_words = result["prompts"].keys() | reports.keys()
+    result["reports"] = reports
+    result["all_in_earlier_pools"] = {name: sorted(all_words & pool) for name, pool in pools.items()}
+    result["all_in_prior_focus"] = {
+        key: sorted(all_words & words(json.dumps(section, ensure_ascii=False)))
+        for key, section in focus.items() if key != "syllables"
+    }
+    result["all_in_instruction"] = sorted(all_words & words(json.dumps(bank["lessons"])))
+    result["reports_in_core"] = {w: targets[w] for w in reports if w in targets}
+    result["reports_in_paired_checks"] = {w: paired[w] for w in reports if w in paired}
+    result["report_text_in_core"] = {
+        r["word"]: sorted(words(r["line"]) & targets.keys())
+        for forms in bank["reports"].values() for r in forms.values()
+    }
+    # A familiar component can help with a new compound. Preserve both facts.
+    result["compound_parts_in_core"] = {}
+    for card in bank["cards"].values():
+        if card["task"] == "compound":
+            for pair in card["forms"].values():
+                for item in pair:
+                    result["compound_parts_in_core"][item["word"]] = [
+                        part for part in item["part"] if part in targets]
+    return result
+
+
 def focused_overlap(focus, targets, pools):
     """Keep the reviewed 1,000-word baseline separate from the additional practice text."""
     teaching = defaultdict(set)
@@ -252,6 +282,7 @@ def focused_overlap(focus, targets, pools):
         "consonants": consonants,
         "vowels": vowels,
         "alternatives": alternatives,
+        "syllables": syllable_inventory(focus, targets, prompts, play["possible_print"], first["prompts"], pools),
         "private_review_targets": dict(review_targets),
         "comparison_words": dict(sorted(comparisons.items())),
         "shared_comparison_words": sorted(w for w, refs in comparisons.items() if len(refs) > 1),

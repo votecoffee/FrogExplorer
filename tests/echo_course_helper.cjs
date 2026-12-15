@@ -56,6 +56,82 @@ const activate=(win,key,direction="read",letter="A",later=false)=>{
   controls.notice.textContent=""; win.setup(id,key); win.start();
 };
 const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
+// Check both directions on every longer-word form. Reports are a separate observation.
+let longerPaths=0;
+for(const [key,card] of Object.entries(b.focus.syllables.cards)){
+ const id=key.slice(0,4),lesson=b.focus.syllables.lessons[id];
+ for(const [dir,mode] of Object.entries(card.modes))for(const f of "AB"){
+  const p=fresh(),report=b.focus.syllables.reports[id][f];
+  p.focusMenu();see("Syllables and longer words");
+  p.edgeMenu(id,f,dir);see(card.title);see("All 7 lessons");
+  p.edgePreview(key,f,dir);see("unused · begin");see(lesson.model);absent(report.line);
+  p.edgeBegin(key,f,dir,true);
+  for(const [i,x] of card.forms[f].entries()){
+   if(i)p.earlyTurn(0,i);
+   p.openReport(0);absent(report.line);
+   see("PRIVATE");see("Helper word · "+x.word);see("Helper focus · "+x.part[1]);
+   if(dir==="read"){
+    p.earlyBoard(0);see(">"+x.word+"</div>");absent("PRIVATE");absent("<mark>");absent(x.cue);
+    p.earlyCover(0);absent(x.word);p.earlyTurn(0);
+    if(card.task==="divide"){
+     see("First grouping");see("Second attempt");
+     p.earlyNote(0,"detail","After the middle consonant");
+     p.earlyNote(0,"repair","Independent repair");
+     p.earlyNote(0,"repair","invalid change");
+    }
+   }else{p.earlyBoard(0);see("PRIVATE");see(x.cue);absent("Show learner card");absent("Second attempt")}
+   card.fields[dir].forEach((part,j)=>{see(part);p.edgePart(0,j,j?"Observed":"Changed")});
+   p.earlyMark(0,"target");
+   if(!i){absent("Show short report");p.plan();see("Partial visit");absent(report.line)}
+  }
+  see(lesson.line);see(lesson.repair);
+  if(dir==="read"){
+   see("Show short report");absent(report.question);
+   p.openReport(0);see(">"+report.line+"</div>");absent(report.question);absent(report.key);
+   absent("PRIVATE");absent("<mark>");absent("<nav>");
+   p.earlyCover(0);absent(report.line);p.earlyTurn(0);see(report.question);see(report.key);
+   p.markReport(0,"reading","Self-corrected");p.markReport(0,"meaning","Explained with help");
+   p.markReport(0,"meaning","invalid change");p.openReport(0);p.earlyCover(0);
+  }else{p.openReport(0);absent(report.line);absent("Show short report")}
+  p.plan();see("Browse longer words");absent("invalid change");
+  if(mode==="pair")see("Try focused practice · "+card.fields[dir][0]);
+  else absent("Try focused practice");
+  if(dir==="read"){
+   see("Short report · "+report.word+" · Shown again · Target reading · Self-corrected · Meaning · Explained with help");
+   if(card.task==="divide"){see("First grouping · After the middle consonant");see("Second attempt · Independent repair")}
+  }else absent("Short report · ");
+  p.edgePreview(key,f,dir==="read"?"spell":"read");see("Earlier encounter");absent("unused · begin");
+  longerPaths++;
+ }
+}
+assert.equal(longerPaths,88);
+{
+ const p=fresh();
+ for(const [n,id] of ["F093.ee","F093.ea"].entries()){
+  p.edgeBegin(id,"A","read",true);p.earlyMark(n,"ok");p.earlyTurn(n,1);p.earlyMark(n,"help");
+  if(n)see("Earlier encounter · rehearsal only");
+  p.openReport(n);p.earlyCover(n);p.plan();absent("Try focused practice");
+ }
+ see("Short report · fleecy · Prior exposure");
+ p.markReport(0,"reading","Self-corrected");p.markReport(0,"meaning","Explained");
+ p.markReport(0,"meaning","Open");p.plan();
+ see("Short report · fleecy · Target reading · Self-corrected · Meaning · Open");
+ p.edgeBegin("F093.ee","B","read",true);p.earlyMark(2,"ok");p.earlyTurn(2,1);p.earlyMark(2,"ok");
+ absent("Earlier encounter");p.openReport(2);p.earlyCover(2);p.plan();
+ see("Short report · squeaky · Target reading · Open · Meaning · Open");
+ activate(p,"F065","read");see("crew");see("This turn is rehearsal only.");
+}
+{
+ const p=fresh();
+ p.edgeBegin("F091.late","A","spell",true);
+ for(let i=0;i<2;i++){
+  p.earlyTurn(0,i);
+  ["Observed","Changed","Observed"].forEach((v,j)=>p.edgePart(0,j,v));p.earlyMark(0,"target");
+ }
+ p.plan();see("Recheck the missing part");absent("Try focused practice");
+}
+console.log("OK: 88 longer-word paths, 14 reports, repair, cross-direction exposure, held decisions and private notes");
+
 // Both forms and all permitted directions, including the three meaning-only contrasts.
 let alternativePaths=0;
 for(const [key,card] of Object.entries(b.focus.alternatives.cards)){

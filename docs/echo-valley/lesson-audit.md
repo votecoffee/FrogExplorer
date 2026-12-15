@@ -4,6 +4,8 @@
 
 **Review baseline** · 12 December 2026, revision `ab1a325`. This is a desk review of the authored English content, with a separate reproducible check of word reuse. It is not a learner study. Later changes to the shared game can affect which prompts appear in play.
 
+**Follow-up on row 6.** The [longer-word fieldbook](focused-checks.md#syllables-and-longer-words) now has draft replacements for F088 and F091–F095 and an extension for F090. F089 retains its separate check for joining two closed parts. The original decisions below are the review record. The [roadmap](roadmap.md#revision-and-extension-register) tracks the remaining trials and revisions.
+
 ## Read the decisions
 
 | Decision | Oral | Letters | Word lessons | Total | What it means |

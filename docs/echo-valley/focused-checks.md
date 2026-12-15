@@ -195,6 +195,28 @@ In **Focused checks → Alternating vowels and r**, choose a lesson, Read or Spe
 
 **What may already be familiar.** The 140 main prompts contain 131 spellings. The only repetitions within this set are *bow*, *read* and *perfect*. Of the 131 spellings, 48 occur in core checks, nine in earlier focused checks, three in scheduled play print, two in the consonant checks and four in the long-vowel checks. These groups overlap. The audit identifies 67 in its combined earlier comparison pool. The six related spellings are additional. The older F084 reading uses *stairs*. If a form, a related word or a model has appeared on paper, in another tab or in the game, choose practice. The current tab can only track the material opened here. No Form B target appears in the nine teaching scripts.
 
+## Syllables and longer words
+
+Choose **Focused checks → Syllables and longer words**. Pick one question from the table. For a new reader, first check that the shorter parts are familiar. An older reader can start with an unmarked word or an age-appropriate spelling problem. Use oral play or earlier sound and print work if two written parts are too much for today.
+
+| Lesson and card endings | What to listen for | Next teaching move |
+| --- | --- | --- |
+| F088 · closed, final, single | Can the reader preserve both words in a compound and say them together? Try two closed words, then a closed word plus a word with final e. In the last comparison the parts need no separate meanings. | Cover one part, uncover it and sweep across the whole. If the difficulty is joining two closed parts, open F089 separately. |
+| F090 · open, closed, switch | Record the first grouping, the first vowel and what happened next. Count a change after a hint as supported. Accept immediate whole-word recognition. | Model two groupings of *tiger* and *lemon*. Blend naturally, check meaning and return to the full spelling. |
+| F091 · early, late, other | Locate final e in the first word of a compound, then in a final part with long i or o. Record a lost part separately. | If a reader gives only the last part, restore the missing opening before asking what e did. Dictate an unfamiliar example on another day. |
+| F092 · ia, more | Compare two adjacent vowel letters with the spoken word. A glide or local difference in beats can preserve both letters. | Have the learner point to the letters in order. Compare what they hear with what they write. |
+| F093 · ee, ea, compare | Check one team at a time. Then compare a team with adjacent vowels that belong to different parts. | Hold the team together while blending, then show a word where a different grouping helps. A correct reading alone leaves the spelling choice open. |
+| F094 · ar, or, weak, beforeLe | Distinguish a strong vowel from weak final er. Check written r separately. When a consonant and le follow, record the ending too. | Accept local r and reduced vowels. Revisit only the changed part. Route a problem with the final letters to F095. |
+| F095 · cluster, double, el, al | Listen for the earlier vowel and final unit. In spelling, inspect the consonant count and distinguish le, el and al. | Compare single and doubled consonants. Check the original word when the last syllable sounds alike across spellings. |
+
+**Before giving help.** Privately check both words against earlier reading, dictation, home practice and play. Start A only when both words are unused. Save B for another day. Each form shares the same words across directions. Switching direction after showing a word makes that pair rehearsal. If the spoken word is unfamiliar, supply its meaning during teaching and leave independent recognition open.
+
+**During the pair.** In reading use **Show learner card**, wait and record the first attempt before offering a hint. For spelling keep the screen private. Say the word, its short phrase and the word again. Accept paper, pointing, typing or another familiar response method. Mark each part separately and then mark the attempt. Repeat with the second word. A supported, mixed or unclear pair leaves the decision open. A matched change on both fresh attempts can suggest focused practice. Comparisons and individual spellings stay descriptive.
+
+**After two reading turns.** Choose **Show short report** before opening teaching examples if you want to observe reading in context. The learner sees two unmarked sentences. Return to the helper, ask the meaning question and accept a reasonable paraphrase. Record **Target in the report** and **Meaning in context** independently. Each lesson shares one report per form across its cards. A second showing is practice. Reading the target with help and explaining the report independently can both be true.
+
+**Example.** A reader starts with a short vowel, then shifts the boundary and recognizes the word without help. Keep the first grouping and mark **Independent repair**. If the reader later needs the report explained, record that help under meaning. Keep the isolated reading unchanged. Use **Model, repair and transfer** after checking. Review or print **My plan** privately before closing the tab. Keep the paper history for the next visit.
+
 ## Which decision can this turn support?
 
 | Lesson and keys | What to do | Example and limit |
@@ -384,6 +406,18 @@ Use the existing [game guide](game-guide.md) for player storage and the controll
 - Store the version, full key, form, direction, prompt index, presented word or choices, visit, support, marks and status separately from legacy results. Scope records and resume state per player. C terminates the joining question for a component check. M terminates ownership for meaning review. O, mixed, interrupted, rehearsed and skipped turns provide no new automatic practice recommendation. A prior suggestion survives until reviewed. Do not merge across visits, spelling variants or directions.
 - Consult actual presentation history before each prompt. Record presented choices and printed practice, including apostrophes. Resuming the current turn should preserve its initial exposure flag. Distinguish a repeated within-visit exposure from planned recall on a later visit. A letter presented in another case is a case observation. Save old drafts under their original bank version. A missing item on resume should offer a new check without converting old evidence.
 - The offline helper conservatively flags opened words, choices, teaching text and repeated prompts within the tab. Adult wording can cause false alarms. It cannot inspect another tab or game, verify dates or identify every spoken cue. Ask the helper about previous use. Letter case displays and play prompts can repeat by design. A web page with a private view still requires the helper to control the screen.
+
+### Longer word handoff
+
+The offline fieldbook implements `checks.focus.syllables`. The game loads the data and retains the existing F089 joining route. The following work remains for native visits.
+
+1. Resolve `lessons[id]`, the full key in `cards`, direction, form and row index. Validate both items before changing player state. Use `modes[direction]` and `fields[direction]`. Keep the form order. A missing section in an older save leaves these visits unopened.
+2. Present only the unmarked word in reading. Keep `part`, `cue`, the other form, teaching text and helper controls out of the learner view and its accessibility tree. Use private spoken dictation with a blank response surface. Save each first response, assistance, feature marks and response method separately.
+3. For `divide` reading keep first grouping and second attempt on the same row. Preserve an independent repair, a cue and no second attempt as different outcomes. Keep local variation in `apart`, `single` and `weak` distinct from a missing syllable. Only a fresh `pair` with both attempts independently observed can support a repeated-feature decision. On F091 check a missing opposite part before recommending work on final e. Keep F089 records and placement unchanged.
+4. Offer `reports[id][form]` only after both reading rows have a mark. Check prior exposure to its target before recording every displayed word. Display the unmarked line alone. On return, show the question and possible answer privately. Persist the first exposure state, any repeat, target reading and meaning separately. Do not count a report, skipped turn or practice line as an independent isolated word. Keep the original helper judgment when resuming.
+5. Index encounters by player across directions and activities. Preserve outside-history overrides. Leave spelling without a report. Offer the lesson model, guided example, repair and transfer as practice. Keep reading, spelling and meaning out of automatic unlocks.
+
+**Acceptance walkthrough.** In F090.open A, pause after a first attempt and a self-correction. Resume on the second word. Check that it is still unmarked and the report is unavailable. Finish the pair, read the report, mark a self-correction and ask for a supported explanation. Reopen the report from F090.closed A and check the prior encounter. Return to F090.open A spelling and check rehearsal. Confirm that B and a second player are unaffected. Try missing openings in F091.late, a local glide in F092 and an intact vowel with a changed ending in F094.beforeLe. Check F089 still resumes independently.
 
 ### Alternating vowel handoff
 

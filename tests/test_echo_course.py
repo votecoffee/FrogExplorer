@@ -14,6 +14,31 @@ class EchoCourseTests(unittest.TestCase):
         self.course = echo_course.read_json(echo_course.DOC / "course.json")
         self.checks = echo_course.read_json(echo_course.DOC / "checks.json")
 
+    def test_syllable_forms_and_report_guardrails(self):
+        section = self.checks["focus"]["syllables"]
+        roots = echo_course.MIXED_GROUPS["F077.families"].split()
+        echo_course.validate_syllables(section, roots, set())
+        for key, edit, error in [
+                ("F088.closed", {"part": ["f", "lat", "bed"]}, "reviewed spelling"),
+                ("F092.ia", {"cue": "a bias about a vial"}, "cue disclosure"),
+                ("F095.double", {"word": "bridal", "cue": "a bridal shop"}, "reviewed spelling")]:
+            with self.subTest(key=key):
+                bank = copy.deepcopy(section)
+                bank["cards"][key]["forms"]["A"][0].update(edit)
+                with self.assertRaisesRegex(ValueError, error):
+                    echo_course.validate_syllables(bank, roots, set())
+        for edit, error in [({"word": "miner"}, "transfer word"),
+                            ({"line": "The [sandbank] appeared. It was dry."}, "plain report"),
+                            ({"key": "a handbell"}, "report disclosure")]:
+            bank = copy.deepcopy(section)
+            bank["reports"]["F088"]["A"].update(edit)
+            with self.assertRaisesRegex(ValueError, error):
+                echo_course.validate_syllables(bank, roots, set())
+        bank = copy.deepcopy(section)
+        bank["lessons"]["F094"]["line"] = "A carver at work."
+        with self.assertRaisesRegex(ValueError, "prompt in instruction"):
+            echo_course.validate_syllables(bank, roots, set())
+
     def validate_alternatives(self, bank):
         roots = echo_course.MIXED_GROUPS["F077.families"].split()
         echo_course.validate_alternatives(bank, roots, set())

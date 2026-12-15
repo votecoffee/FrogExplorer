@@ -18,6 +18,7 @@ section,article{background:var(--paper);padding:clamp(15px,3vw,30px);border:1px 
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px;margin:18px 0}.grid button{text-align:left;padding:16px}button small{display:block;font-weight:400}
 aside{padding:13px 17px;border-left:4px solid #c88722;background:#fbf2dd;margin:15px 0}
 .word{font:500 clamp(2rem,8vw,5.5rem)/1.3 Georgia,serif;text-align:center;overflow-wrap:anywhere;padding:48px 0}
+.word.report{font-size:clamp(1.45rem,3.4vw,2.35rem);line-height:1.5;text-align:left;max-width:34ch;margin:0 auto;padding:20px 0}
 details{border-top:1px solid var(--line);margin-top:16px;padding:12px 0}summary{cursor:pointer;font-weight:600}
 li{margin:5px 0}mark{color:inherit;background:#cdeadc;padding:3px 7px;border-radius:5px}
 .choices{font:500 clamp(1.5rem,5vw,2.3rem)/1.5 Georgia,serif}.choices li{padding-left:6px}#notice{color:#852812}
@@ -230,7 +231,8 @@ const directionName=dir=>dir==="read"?"Read":"Spell";
 const knownLabel=dir=>[...histories[dir]].join(" ")||"Open";
 // Consonant pairs share the private first-steps log, never the scored route queue.
 const edgeBank=b.focus.consonants,vowelBank=b.focus.vowels,altBank=b.focus.alternatives;
-const edgeCards={...edgeBank.cards,...vowelBank.cards,...altBank.cards};
+const longBank=b.focus.syllables;
+const edgeCards={...edgeBank.cards,...vowelBank.cards,...altBank.cards,...longBank.cards};
 const edgeId=key=>key.split(".")[0];
 const edgeTitle=key=>edgeId(key)+" · "+edgeCards[key].title;
 const edgeStatus={pair:"Matched feature",word:"Individual words only",context:"Meaning in context",
@@ -238,6 +240,10 @@ const edgeStatus={pair:"Matched feature",word:"Individual words only",context:"M
 const edgeParts=["Open","Observed","Changed","With support","Unclear"];
 // Keep the explanation, local pronunciation and target spelling independent.
 const vowelNotes={
+ divide:["First grouping","Before the middle consonant","After the middle consonant","Read as a whole","Another grouping","Unclear"],
+ apart:["Vowels in speech","Separate beats","Glide or joined beats","Local variant","Unclear"],
+ single:["Second vowel","Full vowel","Reduced vowel","Syllable omitted","Local variant","Unclear"],
+ weak:["Weak ending","Full vowel","Reduced vowel","Syllable omitted","Local variant","Unclear"],
  reason:["Reason given","Explained independently","Pointed to the clue","Different explanation","Explained with help","Unclear","Skipped"],
  glide:["Local pronunciation","Glide heard","No separate glide","Joined to opening","Other familiar reading","Unclear"],
  medial:["Vowels in speech","Separate beats","Joined in speech","Other familiar reading","Unclear"],
@@ -248,12 +254,12 @@ const vowelNotes={
  stress:["Stronger beat","First beat","Second beat","Local variant","Unclear"],
  grammar:["Role selected","A description","An action","Other role","Unclear"]
 };
-const vowelCard=key=>vowelBank.cards[key]||altBank.cards[key];
+const vowelCard=key=>vowelBank.cards[key]||altBank.cards[key]||longBank.cards[key];
 const pairFields=v=>edgeCards[v.id].fields?.[v.dir]||edgeCards[v.id].loci;
-const pairedLesson=key=>altBank.lessons[edgeId(key)]||vowelBank.lessons[edgeId(key)]||edgeBank.lessons[edgeId(key)];
+const pairedLesson=key=>longBank.lessons[edgeId(key)]||altBank.lessons[edgeId(key)]||vowelBank.lessons[edgeId(key)]||edgeBank.lessons[edgeId(key)];
 function vowelDetail(v){
  const task=vowelCard(v.id)?.task;
- return v.dir==="read"?vowelNotes[["rhotic","family"].includes(task)?"variant":task]:undefined;
+ return v.dir==="read"?vowelNotes[["rhotic","family","strong","beforeLe"].includes(task)?"variant":task]:undefined;
 }
 function vowelDetailField(v,n){
  const opts=vowelDetail(v);
@@ -312,6 +318,7 @@ function readingEvidence(key,external){
 function vowelIntro(key){
  const card=vowelCard(key);
  if(!card)return "";
+ if(longBank.cards[key])return '<aside>Keep the first whole attempt separate from a later try. Accept the learner’s familiar rhythm. A short report is available after both reading turns. Save it until you want to check reading in context.</aside>';
  if(card.task==="family"&&card.modes.spell)return '<aside>Use Spell for a voluntary related spelling between turns. After the first attempt leave the model covered. The second word comes from a different family.</aside>';
  if(card.task==="rhotic")return '<aside>Accept the local pronunciation. A heard or absent r does not decide the written r. Check spelling by dictation separately.</aside>';
  if(card.task==="position")return '<aside>Ask about position after reading. Record pointing or a spoken response. Keep the position decision separate.</aside>';
@@ -324,6 +331,17 @@ function vowelIntro(key){
 }
 function vowelFollowup(key){
  const links={
+  "F088.closed":[["F088.final","Change the second word"],["F088.single","Try a noncompound"]],
+  "F088.single":[["F089.join","Observe the join separately"]],
+  "F090.open":[["F090.closed","Compare a closed first part"]],
+  "F090.closed":[["F090.switch","Mix both divisions"]],
+  "F091.early":[["F091.late","Try final e later in a word"]],
+  "F092.ia":[["F093.compare","Compare a vowel team with separate vowels"]],
+  "F093.ea":[["F093.compare","Compare a different boundary"]],
+  "F094.beforeLe":[["F095.cluster","Check the ending separately"]],
+  "F095.cluster":[["F095.double","Compare single and double consonants"]],
+  "F095.el":[["F096.el","Check el separately"]],
+  "F095.al":[["F096.al","Check al separately"]],
   "F069.inside":[["F070.place","Locate oi and oy"]],
   "F070.place":[["F070.choice","Dictate oi and oy"]],
   "F070.final":[["F070.retained","Check the base under an ending"]],
@@ -362,9 +380,10 @@ function vowelDebrief(v){
 }
 function edgeMenu(id="",f="A",dir="read",section=false){
  const alt=section==="alternatives"||!!altBank.lessons[id],vowels=section===true||!!vowelBank.lessons[id];
- const bank=alt?altBank:vowels?vowelBank:edgeBank;
- const group=alt?"Alternating vowels and r":vowels?"Long vowels and final e":"Consonants and spelling choices";
- const menuArg=alt?"'alternatives'":String(vowels);
+ const longer=section==="syllables"||!!longBank.lessons[id];
+ const bank=longer?longBank:alt?altBank:vowels?vowelBank:edgeBank;
+ const group=longer?"Syllables and longer words":alt?"Alternating vowels and r":vowels?"Long vowels and final e":"Consonants and spelling choices";
+ const menuArg=longer?"'syllables'":alt?"'alternatives'":String(vowels);
  let s='<section><small>PRIVATE · FORM '+f+'</small><h1>'+group+'</h1>'+
   '<p>Choose one position or spelling. Keep the other form for a later visit. A pair can be fresh in one direction only. Print the plan privately before closing.</p>'+
   '<div class="row">'+btn("Use Form "+(f==="A"?"B":"A"),"edgeMenu('"+id+"','"+(f==="A"?"B":"A")+"','"+dir+"',"+menuArg+")")+
@@ -430,10 +449,16 @@ function edgeTask(v){
     (v.id.startsWith("F025.")?" After the attempt ask for the opening sounds in order.":"");
  return {title:directionName(v.dir)+" · "+edgeStatus[v.edge]+" · "+(v.turn+1)+" of 2",ask,note,print:spell?"":x.line||x.word};
 }
+const repairOptions=["Open","First reading held","Independent repair","Changed after a cue","Still unresolved","No second attempt"];
+function repairField(v,n){
+ if(v.dir!=="read"||longBank.cards[v.id]?.task!=="divide")return "";
+ return '<label>Second attempt<select onchange="earlyNote('+n+',\'repair\',this.value)">'+
+  repairOptions.map(opt=>'<option '+(v.rows[v.turn].repair===opt?"selected":"")+'>'+opt+'</option>').join("")+'</select></label>';
+}
 function edgeFields(v,n){
  const item=v.pair[v.turn],row=v.rows[v.turn],parts=pairFields(v);
  const mark=item.edges?item.edges.join(" / "):item.part[1];
- return '<p>Helper focus · '+safe(mark)+'</p>'+vowelDetailField(v,n)+(parts.length?
+ return '<p>Helper focus · '+safe(mark)+'</p>'+vowelDetailField(v,n)+repairField(v,n)+(parts.length?
   '<p>Check each part before marking the attempt. Leave uncertain parts open.</p><div class="grid">'+parts.map((part,i)=>
   '<label>'+safe(part)+' <select onchange="edgePart('+n+','+i+',this.value)">'+edgeParts.map(val=>
   '<option '+(row.parts?.[i]===val?"selected":"")+'>'+val+'</option>').join("")+'</select></label>').join("")+'</div>':"");
@@ -456,6 +481,7 @@ function edgeOutcome(v){
  const hit=parts.findIndex((_,i)=>v.rows.every(r=>r.parts?.[i]==="Changed"));
  if(hit<0||!v.rows.every(r=>parts.every((_,i)=>i===hit||r.parts?.[i]==="Observed")))return "Leave open";
  if(v.id.startsWith("F040.")&&hit!==0)return "Check the ending separately";
+ if(v.id.startsWith("F091.")&&hit===1)return "Recheck the missing part before deciding about final e";
  if(vowelCard(v.id)&&parts[hit].startsWith("Other "))return "Check the surrounding letters separately";
  if(vowelCard(v.id)?.task==="soft"&&hit!==0)return "Check the vowel separately";
  return "Try focused practice · "+parts[hit];
@@ -471,6 +497,41 @@ function edgePractice(n,board="line",side=0){
  if(!shown.includes(print))shown.push(print);
  draw('<article><div class="word">'+safe(print)+'</div>'+btn("Back to helper","earlyCover("+n+")")+'</article>',false);
 }
+// One shared report per lesson and form. Its observations never affect edgeOutcome.
+const reportChoices={
+ reading:["Target in the report","Read independently","Self-corrected","Read with help","Changed or omitted","Unclear","Skipped"],
+ meaning:["Meaning in context","Explained","Explained with help","Different meaning","Unclear","Skipped"]
+};
+function reportFor(v){
+ if(!v?.edge||v.dir!=="read"||!v.rows.every(row=>row.mark))return;
+ return longBank.reports[edgeId(v.id)]?.[v.f];
+}
+function openReport(n){
+ const v=earlyVisits[n],report=reportFor(v);
+ if(!report)return;
+ if(!v.report)v.report={replay:exposed.has(report.word)};
+ else v.report.repeated=true;
+ expose(report.line);
+ draw('<article><div class="word report">'+safe(report.line)+'</div>'+btn("Back to helper","earlyCover("+n+")")+'</article>',false);
+}
+function markReport(n,key,value){
+ const v=earlyVisits[n];
+ if(!reportFor(v)||!v.report||!Object.hasOwn(reportChoices,key))return;
+ if(value==="Open")delete v.report[key];
+ else if(reportChoices[key].slice(1).includes(value))v.report[key]=value;
+}
+function reportPrompt(n,v){
+ const report=reportFor(v);
+ if(!report)return "";
+ const prior=v.report?v.report.replay:exposed.has(report.word);
+ const action=btn(v.report?"Show report again":"Show short report","openReport("+n+")",true);
+ return '<h3>Reading in context · Form '+v.f+'</h3><p>Optional. This lesson shares one report per form. Check earlier encounters. Ask about meaning after reading.</p>'+
+  (prior?'<aside>Earlier encounter · rehearsal only</aside>':"")+action+
+  (v.report?'<p><b>'+safe(report.word)+'</b> · '+safe(report.question)+'</p><p>Possible answer · '+safe(report.key)+'</p>'+
+   (v.report.repeated?'<p>Report displayed again. Keep the first attempt separate.</p>':"")+
+   Object.entries(reportChoices).map(([k,[label,...values]])=>'<label>'+label+'<select onchange="markReport('+n+',\''+k+'\',this.value)">'+
+    ["Open",...values].map(value=>'<option '+(v.report[k]===value?"selected":"")+'>'+value+'</option>').join("")+'</select></label>').join(""):"");
+}
 function edgeTeaching(key,n){
  const v=earlyVisits[n];
  const card=edgeCards[key],lesson=pairedLesson(key);
@@ -480,7 +541,7 @@ function edgeTeaching(key,n){
   '<details ontoggle="if(this.open)noteExtra(this)"><summary>Model, repair and transfer</summary>'+
   '<p>'+safe(card.watch)+'</p>'+vowelDebrief(v)+'<h3>Show one</h3><p>'+safe(lesson.model)+'</p><h3>Try together</h3><p>'+safe(lesson.together)+'</p>'+
   '<h3>If support helps</h3><p>'+safe(lesson.repair)+'</p>'+isolated+'<h3>Read together</h3><p>'+safe(lesson.line)+'</p><p>'+safe(lesson.transfer)+'</p></details>'+
-  (v?'<div class="row">'+btn("Show the transfer line","edgePractice("+n+")",true)+
+  reportPrompt(n,v)+(v?'<div class="row">'+btn("Show the transfer line","edgePractice("+n+")",true)+
      (v.pair[v.turn].isolate?btn("Try this opening alone","edgePractice("+n+",\'isolate\',0)")+
       btn("Try this ending alone","edgePractice("+n+",\'isolate\',1)"):"")+'</div>'+
      '<label>Practice response and support, separate from the check<input class="response" maxlength="160" autocomplete="off" value="'+safe(v.transfer||"")+'" oninput="earlyNote('+n+',\'transfer\',this.value)"></label>':"")+
@@ -498,7 +559,7 @@ function edgeMix(id,show=false){
  draw('<section><h2>Guided vowel mix</h2><p>Use after teaching all four endings. Point to one word at a time. Ask for the vowel and ending, then change the order. Keep a local pronunciation open. This is practice only.</p>'+
   btn("Show practice words","edgeMix('"+id+"',true)",true)+btn("Return to checks","edgeMenu('"+id+"')")+'</section>');
 }
-Object.assign(window,{edgeMenu,edgePreview,edgeBegin,edgePart,edgeMix,edgePractice,openRelative,markRelative});
+Object.assign(window,{edgeMenu,edgePreview,edgeBegin,edgePart,edgeMix,edgePractice,openRelative,markRelative,openReport,markReport});
 
 function firstMenu(f="A",dir="read"){
  const known=histories[dir];
@@ -646,6 +707,7 @@ function earlyNote(n,k,value){
  const v=earlyVisits[n];if(!v||typeof value!=="string")return;
  const r=v.rows[v.turn];
  if(k==="note")r.note=value.slice(0,160);
+ if(k==="repair"&&v.dir==="read"&&longBank.cards[v.id]?.task==="divide"&&repairOptions.includes(value))r.repair=value;
  if(k==="detail"&&vowelDetail(v)){
    if(value==="Open")delete r.detail;
    else if(vowelDetail(v).slice(1).includes(value))r.detail=value;
@@ -705,6 +767,7 @@ function earlyRecord(){
  if(earlyVisits.some(v=>edgeBank.cards[v.id])||[...earlyPicks].some(id=>edgeBank.cards[id]))s+='<h2>Consonants and spelling choices</h2>'+btn("Browse consonant checks","edgeMenu()");
  if(earlyVisits.some(v=>vowelBank.cards[v.id])||[...earlyPicks].some(id=>vowelBank.cards[id]))s+='<h2>Long vowels and final e</h2>'+btn("Browse vowel checks","edgeMenu('','A','read',true)");
  if(earlyVisits.some(v=>altBank.cards[v.id])||[...earlyPicks].some(id=>altBank.cards[id]))s+='<h2>Alternating vowels and r</h2>'+btn("Browse alternating vowels","edgeMenu('','A','read','alternatives')");
+ if(earlyVisits.some(v=>longBank.cards[v.id])||[...earlyPicks].some(id=>longBank.cards[id]))s+='<h2>Syllables and longer words</h2>'+btn("Browse longer words","edgeMenu('','A','read','syllables')");
  for(const id of earlyPicks)s+='<h3>'+earlyName(id)+' · family choice</h3>'+earlyTeach(id);
  for(const [n,v] of earlyVisits.entries()){
   const desc=v.dir?directionName(v.dir):v.task.title;
@@ -716,10 +779,14 @@ function earlyRecord(){
        (row.mode?" · "+row.mode:"")+(row.note?" · "+safe(row.note):"")+'</p>';
    if(v.edge&&row.parts)s+='<p>'+pairFields(v).map((part,j)=>safe(part)+" · "+(row.parts[j]||"Open")).join(" / ")+'</p>';
    if(row.detail)s+='<p>'+safe(vowelDetail(v)[0])+' · '+safe(row.detail)+'</p>';
+   if(row.repair)s+='<p>Second attempt · '+safe(row.repair)+'</p>';
    if(i===0&&v.relative)s+='<p>Same family only · '+safe(v.relative.word)+' · '+v.relative.base+
       ' · Ending · '+v.relative.ending+(v.relative.replay?" · Prior exposure":"")+'</p>';
   }
   if(v.evidence)s+='<p>Reading evidence · '+safe(v.evidence)+'</p>';
+  if(v.report)s+='<p>Short report · '+safe(reportFor(v).word)+(v.report.replay?" · Prior exposure":"")+
+   (v.report.repeated?" · Shown again":"")+' · Target reading · '+(v.report.reading||"Open")+
+   ' · Meaning · '+(v.report.meaning||"Open")+'</p>';
   if(v.shown)s+='<p>Practice shown · '+safe(v.shown.join(" / "))+'</p>';
   if(v.transfer)s+='<p>After teaching · '+safe(v.transfer)+'</p>';
   s+=btn("Resume visit","earlyTurn("+n+")");
@@ -798,6 +865,7 @@ function focusMenu(){
  '<p>Pick a single skill or compare related patterns below. Keep this screen private.</p>'+
  reserveBtn()+btn("Consonants and spelling choices","edgeMenu()",true)+btn("Long vowels and final e","edgeMenu('','A','read',true)",true)+
  btn("Alternating vowels and r","edgeMenu('','A','read','alternatives')",true)+
+ btn("Syllables and longer words","edgeMenu('','A','read','syllables')",true)+
  '<div class="row"><input type="search" aria-label="Find a focused check" placeholder="Skill, ID or exact word" oninput="findFocus(this.value)">'+btn("Secondary reading pilot","pilotMenu()",true)+'</div><div id="found" aria-live="polite"></div>'+
  '<h2>Mixed visits</h2><p>Choose either spelling or reading. Each pattern keeps its own record.</p>'+
  '<div class="grid">'+comparisons().map(compareBtn).join("")+'</div><h2>One skill</h2>'+
@@ -1029,6 +1097,7 @@ function unitSetup(id,i,k,preset){
  let s='<article><label><input type="checkbox" name="unit" value="'+id+'" '+(i<(k==="play"?1:3)?"checked":"")+'>'+label(by[id])+'</label>';
  if(vowelBank.lessons[id])s+=btn("Check the vowel first","edgeMenu('"+id+"')");
  if(altBank.lessons[id])s+=btn("Check alternating vowels and r first","edgeMenu('"+id+"')");
+ if(longBank.lessons[id])s+=btn("Check the longer word first","edgeMenu('"+id+"')");
  if(b.oral[id])s+='<details><summary>Matched play invitations</summary><div class="row">'+playSkills(id).map(key=>
    btn(safe(playCards[key].title),"beginPlay('"+key+"',document.getElementById('form').value)")).join("")+'</div></details>';
  if(r){
@@ -1346,6 +1415,7 @@ function lesson(id){
  if(edgeBank.lessons[id])s+=btn("Choose a consonant or vowel check","edgeMenu('"+id+"')",true);
  if(vowelBank.lessons[id])s+=btn("Choose a long vowel or final e check","edgeMenu('"+id+"')",true);
  if(altBank.lessons[id])s+=btn("Choose an alternating vowel or r check","edgeMenu('"+id+"')",true);
+ if(longBank.lessons[id])s+=btn("Choose a longer-word check","edgeMenu('"+id+"')",true);
  if(early.letters[id])s+=btn("Check one letter action","letterMenu('"+id+"','A')",true);
  if(early.words[id])s+='<aside>Review the letter history and reserve a fresh pair before teaching. The earlier lesson below may use later spellings.</aside>'+
    btn("First steps · reading","earlyPreview('"+id+"','A','read')",true)+btn("First steps · spelling","earlyPreview('"+id+"','A','spell')");
