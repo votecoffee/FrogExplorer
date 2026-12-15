@@ -18,6 +18,7 @@ var root := Node3D.new()
 var visual: MeshInstance3D
 var coat: ShaderMaterial
 var source: String
+var canid: Models.CanidGait
 var spec: Dictionary
 var profile: Dictionary
 var span: float
@@ -50,6 +51,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  bind_pose = visual.transform
  bounds = visual.transform*visual.mesh.get_aabb()
  foot_y = -bounds.position.y
+ if Models.CanidGait.FITS.has(source):
+  canid = Models.CanidGait.new()
+  canid.bind(visual,source)
  if spec.motion==Models.NIBBLE:
   food = Feeding.mount(visual)
   food.food.hide()
@@ -204,6 +208,17 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    bounce = -.05*display if crouch else .012*absf(scull)
    if source=="field-mouse":pitch += .45*display
    if source=="north-american-porcupine":bank = .16*wave
+   if canid:
+    var forward := root.get_parent_node_3d().global_basis.z.normalized()
+    var heading := atan2(forward.x,forward.z)
+    var grounded := not jumping and mode in ["LAND","WADE"]
+    canid.pose(delta,speed*delta,heading,grounded,time,Vector2(swim.x,swim.y),swimming)
+    # The shoulders rise over the planted pads in the shader. Keep the
+    # root flat so that neck action or breathing cannot raise the whole foot.
+    if grounded:
+     bounce = 0.
+     pitch = 0.
+     yaw = 0.
   Models.CRAWL,Models.WORM,Models.HOPPER,Models.SNAIL:
    Models.pose(visual,step,.23)
    var rub := maxf(signal_power,display)*sin(time*41.)

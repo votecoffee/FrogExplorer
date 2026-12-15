@@ -46,6 +46,19 @@ uniform float player_tail;
 uniform float player_wing;
 uniform float flight_neck;
 uniform float bird_tuck;
+uniform bool canid;
+uniform sampler2D canid_roughness_map : filter_linear_mipmap, repeat_disable;
+uniform int canid_roughness_channel = -1;
+uniform vec2 front_paw;
+uniform vec2 hind_paw;
+uniform float shoulder_height;
+uniform float tail_root;
+uniform vec4 canid_reach;
+uniform vec4 canid_lift;
+uniform vec4 canid_toe_roll;
+uniform float canid_tail;
+uniform float canid_tail_drop;
+uniform float canid_chest;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
@@ -234,8 +247,48 @@ void vertex() {
    smoothstep(0.025, 0.11, abs(VERTEX.x));
   float fore = step(0.0, VERTEX.z);
   float stride = amount + step(0.0, VERTEX.x) * PI + fore * mix(PI * 0.5, PI, coyote_pose.x);
-  VERTEX.z += second * motion_weight * leg * sin(stride);
-  VERTEX.y += 0.10 * motion_weight * leg * max(0.0, cos(stride));
+  if (canid) {
+   // Taper the displacement above the wrist and hock. The toe pad moves
+   // rigidly at the bottom of the scan, including its contact surface.
+   float h = source_position.y - floor_y;
+   int side = int(step(0.0, source_position.x));
+   int foot = side + int(1.0 - fore) * 2;
+   vec2 joint = mix(hind_paw, front_paw, fore);
+   float leg_width = smoothstep(0.025, 0.080, abs(source_position.x));
+   float underbody = (1.0 - smoothstep(0.09, shoulder_height, h)) * leg_width;
+   float haunch = mix(-0.22, 0.21, fore);
+   float joint_z = mix(joint.y, haunch, smoothstep(0.10, shoulder_height, h));
+   float near_leg = 1.0 - smoothstep(0.16, 0.36, abs(source_position.z - joint_z));
+   float paw = underbody * near_leg;
+   float roll = canid_toe_roll[foot] * paw * (1.0 - smoothstep(0.06, 0.26, h));
+   vec2 ankle = vec2(floor_y + joint.x, joint.y);
+   VERTEX.yz = rotated(VERTEX.yz - ankle, roll) + ankle;
+   VERTEX.yz += vec2(canid_lift[foot], canid_reach[foot]) * paw;
+   // Transport normals with the ankle and the flex above it.
+   float bend = roll + 2.0 * canid_reach[foot] * paw * smoothstep(0.055, 0.24, h);
+   NORMAL.yz = rotated(NORMAL.yz, bend);
+   TANGENT.yz = rotated(TANGENT.yz, bend);
+   BINORMAL.yz = rotated(BINORMAL.yz, bend);
+
+   float tail = 1.0 - smoothstep(tail_root - 0.24, tail_root, source_position.z);
+   float sag = clamp((-source_position.z - 0.60) / 0.35, 0.0, 1.0);
+   VERTEX.y -= canid_tail_drop * sag * sag * (3.0 - 2.0 * sag);
+   float tail_pitch = -atan(canid_tail_drop * 6.0 * sag * (1.0 - sag) / 0.35);
+   NORMAL.yz = rotated(NORMAL.yz, tail_pitch);
+   TANGENT.yz = rotated(TANGENT.yz, tail_pitch);
+   BINORMAL.yz = rotated(BINORMAL.yz, tail_pitch);
+   float sway = canid_tail * tail;
+   vec2 pelvis = vec2(0.0, tail_root);
+   VERTEX.xz = rotated(VERTEX.xz - pelvis, sway) + pelvis;
+   NORMAL.xz = rotated(NORMAL.xz, sway);
+   TANGENT.xz = rotated(TANGENT.xz, sway);
+   BINORMAL.xz = rotated(BINORMAL.xz, sway);
+   float ribs = smoothstep(0.34, 0.70, h) * (1.0 - smoothstep(0.32, 0.53, abs(source_position.z)));
+   VERTEX.y += canid_chest * ribs;
+  } else {
+   VERTEX.z += second * motion_weight * leg * sin(stride);
+   VERTEX.y += 0.10 * motion_weight * leg * max(0.0, cos(stride));
+  }
   VERTEX.y += 0.18 * forepaw_stamp * leg * smoothstep(-0.11, 0.33, source_position.z);
   if (coyote_pose.y > 0.0) {
    // Rotate the lower legs around the elbow and hock while the body is airborne.
@@ -457,6 +510,19 @@ void fragment() {
  ALBEDO = coat * albedo_gain;
  NORMAL_MAP = texture(normal_map, UV).rgb;
  ROUGHNESS = 0.85;
+ if (canid) {
+  if (canid_roughness_channel >= 0) {
+   // Keep the original roughness variation while clamping fur to a matte range.
+   vec4 material = texture(canid_roughness_map, UV);
+   float roughness = canid_roughness_channel == 4
+    ? dot(material.rgb, vec3(0.213, 0.715, 0.072))
+    : material[clamp(canid_roughness_channel, 0, 3)];
+   ROUGHNESS = mix(0.66, 0.99, roughness);
+  }
+  float muzzle = smoothstep(0.71, 0.91, source_position.z);
+  float dark = 1.0 - smoothstep(0.035, 0.142, dot(coat, vec3(0.213, 0.715, 0.072)));
+  ROUGHNESS = mix(ROUGHNESS, 0.32, muzzle * dark);
+ }
  if (cone_feeder && source_position.z > 0.45 && source_position.y > 0.07) {
   ROUGHNESS = mix(0.19, 0.85, smoothstep(0.009, 0.050, coat.r));
  }

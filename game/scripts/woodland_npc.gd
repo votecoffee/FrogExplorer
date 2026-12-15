@@ -45,6 +45,8 @@ var feeding_focus := 1.0
 var radius := 0.0
 var seconds := 0.0
 var distance_walked := 0.0
+var canid: Models.CanidGait
+var travel_step := 0.0
 var motion_weight := 0.0
 var rest := 0.0
 var target := Vector2.ZERO
@@ -110,6 +112,9 @@ func _ready() -> void:
   set_physics_process(false)
   return
  coat = visual.material_override as ShaderMaterial
+ if Models.CanidGait.FITS.has(species):
+  canid = Models.CanidGait.new()
+  canid.bind(visual,species)
  if species=="black-garden-ant":
   coat.set_shader_parameter(&"search_patch",Vector4(.49,.86,.15,.30))
  elif species=="green-praying-mantis":
@@ -278,6 +283,7 @@ func _physics_process(delta: float) -> void:
  if reaction_time>0.0 and behavior in [Behavior.FEED,Behavior.PECK,Behavior.PERCH,Behavior.HOST,Behavior.WEB]:
   activity = &"alert"
  var traveled := Vector2(body.global_position.x-before.x,body.global_position.z-before.z).length()
+ travel_step = traveled
  distance_walked += traveled
  motion_weight = move_toward(motion_weight,1.0 if traveled>delta*.004 else 0.0,delta*8.0)
  if is_instance_valid(bird_voice):
@@ -624,6 +630,9 @@ func _pose(delta: float) -> void:
      var moving := supported and motion_weight>.25 and activity in [&"walking",&"retreating"]
      insect_voice.advance_event(delta,moving and body.is_visible_in_tree(),last_leaf_step>=0 and contact!=last_leaf_step)
      last_leaf_step = contact
+    if canid:
+     var forward := -body.global_basis.z
+     canid.pose(delta,travel_step,atan2(forward.x,forward.z),supported and leap_duration<=0.,seconds)
     if species=="black-garden-ant":
      coat.set_shader_parameter(&"search_sweep",sin(seconds*11.0)*lerpf(.55,.22,motion_weight))
     elif species=="green-praying-mantis":

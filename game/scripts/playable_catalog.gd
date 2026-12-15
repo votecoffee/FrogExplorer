@@ -138,6 +138,8 @@ static func entries() -> Array:
     entry.aquatic = {"speed":clampf(float(profile.speed)*1.9,.48,1.6),"accel":3.,"drag":2.4,
      "draft":draft,"waterline":0. if dabble or fish else span*.21,
      "cycle":clampf(size*.62,.16,.58),"surface_only":swimming=="surface"}
+    if Models.CanidGait.FITS.has(id):
+     entry.aquatic.waterline = span*Models.CanidGait.FITS[id].waterline
     if dabble:
      entry.aquatic.tip = Dabble.PROFILES[id].pitch
      entry.aquatic.reach = Dabble.PROFILES[id].bend

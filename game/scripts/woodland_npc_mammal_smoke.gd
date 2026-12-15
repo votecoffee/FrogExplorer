@@ -1,5 +1,6 @@
 extends SceneTree
 
+const CanidGait := preload("res://scripts/woodland_canid_gait.gd")
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Calls := preload("res://scripts/woodland_mammal_calls.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
@@ -348,6 +349,45 @@ func _check_otter(npc: Node3D) -> void:
  _check(not npc.otter_submerged and _quiet(npc),"a hidden otter clears its pending surface cue")
 
 
+func _check_canid_stride(stage: Node3D, source: String) -> void:
+ var npc := _create(stage,source)
+ var gait: CanidGait = npc.canid
+ _check(gait!=null and npc.coat.get_shader_parameter("canid"),source+" uses the fitted source-model paws")
+ if not gait:
+  npc.free()
+  return
+ var fit: Dictionary = CanidGait.FITS[source]
+ var moved := false
+ var grounded_paws := false
+ for tick in 72:
+  npc._physics_process(STEP)
+  if npc.supported and npc.travel_step>.001:
+   moved = moved or gait.phase>.05
+   var lift: Vector4 = npc.coat.get_shader_parameter("canid_lift")
+   grounded_paws = grounded_paws or (lift.length()>.03 and minf(minf(lift.x,lift.y),minf(lift.z,lift.w))<=.0001)
+ _check(moved and grounded_paws,source+" transfers weight as its NPC route advances")
+ var speed: Vector2 = fit.speed
+ for tick in 42:gait.pose(STEP,gait.mesh_scale*STEP*(speed.y+.2),0.,true,float(tick)*STEP)
+ var paired: Vector4 = npc.coat.get_shader_parameter("canid_reach")
+ _check(gait.trot>.98 and absf(paired.x-paired.w)<.001 and absf(paired.y-paired.z)<.001,
+  source+" pairs diagonal paws when trotting")
+ for tick in 48:gait.pose(STEP,0.,0.,true,float(tick)*STEP)
+ var stationary: Vector4 = npc.coat.get_shader_parameter("canid_reach")
+ _check(stationary.is_zero_approx(),source+" settles the paws when stopped")
+ npc.free()
+
+
+func _check_stance_curve() -> void:
+ var base := CanidGait.paw(.21,.66,.83,.13)
+ var next := CanidGait.paw(.25,.66,.83,.13)
+ _check(absf(next.x-base.x+.04*.83)<.00001 and next.y==0. and next.z==0.,
+  "A planted paw travels backward at the body's speed")
+ var rise := CanidGait.paw(.83,.66,.83,.13)
+ var reset := CanidGait.paw(1.,.66,.83,.13)
+ _check(rise.y>.12 and reset.is_equal_approx(CanidGait.paw(0.,.66,.83,.13)),
+  "A recovering paw clears the ground and returns to the same contact point")
+
+
 func _check_wav(source: String, signatures: Dictionary) -> void:
  var wav := Calls.Synthesis.synthesize(Calls.PROFILES[source],hash(source))
  var pcm := wav.data
@@ -368,6 +408,7 @@ func _run() -> void:
  var stage := Node3D.new()
  root.add_child(stage)
  var signatures := {}
+ _check_stance_curve()
  for source: String in Calls.PROFILES:
   _check_wav(source,signatures)
   var npc := _create(stage,source)
@@ -375,6 +416,7 @@ func _run() -> void:
    _check(not models_required and not is_instance_valid(npc.mammal_voice),source+" has no voice without its model")
    continue
   _check(is_instance_valid(npc.mammal_voice),source+" has a positional voice")
+  if CanidGait.FITS.has(source):_check_canid_stride(stage,source)
   if is_instance_valid(npc.mammal_voice):
    match source:
     "wolf":

@@ -78,6 +78,17 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.ground_mount:expect(a.ground_mount.global_basis.orthonormalized().y.dot(Vector3(-.18,1.,0.).normalized())>.998,name+" slope")
  if a.rodent:expect(a.rodent.effort>.5,name+" bound")
  if a.imported:expect(a.imported.drive>.4,name+" gait")
+ if a.imported and a.imported.canid:
+  var gait := a.imported.canid
+  var phase := gait.phase
+  var low_gear: Vector2 = gait.fit.speed
+  for tick in 32:
+   a.animate(.016,Vector3.FORWARD*low_gear.x*.65*gait.mesh_scale*a.animal.scale.x,"LAND",false,"",0.)
+  var low_lift: Vector4 = gait.coat.get_shader_parameter("canid_lift")
+  expect(not is_equal_approx(phase,gait.phase) and gait.trot<.1 and low_lift.length()>.01,name+" distance-driven walk")
+  for tick in 32:
+   a.animate(.016,Vector3.FORWARD*(low_gear.y+.2)*gait.mesh_scale*a.animal.scale.x,"LAND",false,"",0.)
+  expect(gait.trot>.95,name+" faster player input reaches the trot")
  if a.controls.climb:
   for tick in 18:
    a.animate(.016,Vector3.ZERO,"CLIMB",false,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),0.,tick*.04)

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const CanidGait := preload("res://scripts/woodland_canid_gait.gd")
 const Surface := preload("res://shaders/woodland_downloaded_model.gdshader")
 const DIRECTORY := "res://assets/local_woodland_models/"
 const SOURCE_FORWARD := Vector3(0, PI, 0)
@@ -52,6 +53,9 @@ static func add(parent: Node3D, source: String, span: float, rotation: Vector3,
   if base.normal_enabled and base.normal_texture:
    coat.set_shader_parameter(&"normal_map", base.normal_texture)
   coat.set_shader_parameter(&"motion", motion)
+  if motion==WALK and CanidGait.FITS.has(source) and base.roughness_texture:
+   coat.set_shader_parameter(&"canid_roughness_map",base.roughness_texture)
+   coat.set_shader_parameter(&"canid_roughness_channel",base.roughness_texture_channel)
   coat.set_shader_parameter(&"rear_wing_mask",source in ["common-housefly","aedes-dengue-mosquito"])
   coat.set_shader_parameter(&"red_headed_plumage",source=="red-headed-woodpecker")
   if source=="white-swan":
