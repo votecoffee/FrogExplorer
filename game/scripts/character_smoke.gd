@@ -804,8 +804,8 @@ func check_hillside(id: StringName) -> void:
   walking = walking and samples>200 and held>samples*(.85 if dog else .95)
   var land_angle := support.quaternion.angle_to(Quaternion.IDENTITY)
   avatar.animate(1./60,Vector3.ZERO,"SWIM",false,"",0)
-  if dog:
-   # The dog blends the bank angle out over its first strokes. Check
+  if dog or id==&"Opossum":
+   # The animal blends the bank angle out over its first strokes. Check
    # that it keeps some of that tilt on entry and then levels fully.
    var entry_angle := support.quaternion.angle_to(Quaternion.IDENTITY)
    neutral = neutral and entry_angle>.05 and entry_angle<land_angle
@@ -1289,7 +1289,66 @@ func check_opossum(pilot: FrogPilot) -> void:
  key(KEY_W,false);key(KEY_K,false)
  check(pilot.mode=="SWIM" and pilot.position.y>surface-.17 and possum.paddle_effort>.25
   and possum.paddle_tips().size()==2,"The opossum paddles at the surface with its nose raised")
+ await check_opossum_shore(pilot,possum)
  pilot.reset_position()
+
+
+func check_opossum_shore(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:
+ var world: WoodlandWorld = pilot.woodland
+ var largest_torso_step := 0.
+ var largest_paw_step := 0.
+ var lowest_nose := INF
+ var caught_bank := false
+ var landed := false
+ var started_stroke := false
+ var reach := [Vector2(INF,-INF),Vector2(INF,-INF),Vector2(INF,-INF),Vector2(INF,-INF)]
+ for entering: bool in [true,false]:
+  var start := Vector3(3.65 if entering else 2.55,0.,-.06)
+  start.y = world.ground_height(start.x,start.z)+.013 if entering else -.12
+  pilot.reset_position(start)
+  pilot.heading = -PI*.5 if entering else PI*.5
+  pilot.visual_root.basis = Basis(Vector3.UP,pilot.heading)
+  for tick in 22:await physics_frame
+  var last_torso := Vector3.INF
+  var last_pads := PackedVector3Array()
+  var last_mode: String = pilot.mode
+  for tick in 185:
+   pilot.controls.remote_velocity = Vector4(.48,0.,0.,0.)
+   pilot.controls.velocity_until = Time.get_ticks_msec()/1000.+2.
+   await physics_frame
+   var origin := pilot.global_position
+   var torso: Vector3 = possum.rig.body.global_position-origin
+   var pads := PackedVector3Array()
+   var wet: bool = pilot.mode!="LAND" or last_mode!="LAND"
+   if wet and last_torso.is_finite():largest_torso_step = maxf(largest_torso_step,torso.distance_to(last_torso))
+   if pilot.mode!="LAND":
+    var nose: Vector3 = possum.rig.head.to_global(Vector3(0.,-.025,-.12))
+    lowest_nose = minf(lowest_nose,nose.y-world.water_level_at(origin.x,origin.z))
+   if entering and pilot.mode=="SWIM":
+    started_stroke = started_stroke or (possum.opossum_front_float-possum.opossum_rear_float>.08 and possum.paddle_effort>.25)
+   for i in possum.ground_stride.legs.size():
+    var leg: Dictionary = possum.ground_stride.legs[i]
+    var point: Vector3 = leg.palm.global_position
+    pads.append(point-origin)
+    if wet and not last_pads.is_empty():largest_paw_step = maxf(largest_paw_step,pads[i].distance_to(last_pads[i]))
+    if entering and possum.opossum_rear_float>=.99 and possum.paddle_effort>.4:
+     var z := possum.animal.to_local(point).z
+     reach[i] = Vector2(minf(reach[i].x,z),maxf(reach[i].y,z))
+    if not entering and not leg.hind and pilot.mode=="WADE" and possum.opossum_rear_float-possum.opossum_front_float>.08:
+     caught_bank = caught_bank or (leg.contact.is_finite() and point.distance_to(leg.contact)<.015)
+   last_torso = torso
+   last_pads = pads
+   last_mode = pilot.mode
+  pilot.controls.neutralize()
+  if not entering:landed = pilot.mode=="LAND" and possum.opossum_rear_float<=0.
+ check(largest_torso_step<.045 and largest_paw_step<.055,
+  "The opossum blends wading and swimming (torso %.3f m, paw %.3f m)"%[largest_torso_step,largest_paw_step])
+ check(lowest_nose>.006 and is_finite(lowest_nose),
+  "The opossum keeps its nose above the surface through both crossings (minimum %.3f m)"%lowest_nose)
+ check(started_stroke and reach.all(func(interval: Vector2):return interval.y-interval.x>.055),
+  "The opossum starts paddling on entry and rows with all four paws")
+ check(caught_bank and landed,"The opossum plants a forepaw on the bank while the hindquarters still float")
+
 
 func check_retriever(pilot: FrogPilot) -> void:
  pilot.reset_position()

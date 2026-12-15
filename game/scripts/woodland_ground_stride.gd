@@ -41,7 +41,7 @@ func fit(animal: Node3D, sockets: Array, palms: Array, is_turtle: bool) -> void:
    "digits":palm.get_node_or_null("Digits"),"thumb":palm.get_node_or_null("Hallux"),
    "knuckles":palm.get_node_or_null("Digits/Knuckles"),
    "height":maxf(.005,rest.y+animal.position.y/animal.scale.y),
-   "contact":Vector3.INF,"normal":Vector3.UP,"stance":false})
+   "contact":Vector3.INF,"normal":Vector3.UP,"stance":false,"previous_pad":Vector3.INF})
 
 func release() -> void:
  transfer.clear()
@@ -59,11 +59,13 @@ func release() -> void:
  for leg in legs:
   leg.contact = Vector3.INF
   leg.stance = false
+  leg.previous_pad = Vector3.INF
   if leg.digits:leg.digits.rotation.x = 0.
   if leg.knuckles:leg.knuckles.rotation.x = 0.
   if leg.thumb:leg.thumb.rotation = Vector3.ZERO
 
-func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable) -> void:
+func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable,
+          paddle := Vector4.ZERO, wading := 0.) -> void:
  if prior_origin.is_finite():release()
  var frame := animal.global_basis.orthonormalized()
  var heading := atan2(frame.z.x,frame.z.z)
@@ -77,10 +79,15 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
  motion.y = 0
  var speed := maxf(motion.length(),absf(turn)*.17)
  var effort := smoothstep(.007,.14 if turtle else .28,speed)
- var length := .105 if turtle else lerpf(.192,.266,smoothstep(.18,.87,speed))
+ var length := .105 if turtle else lerpf(.192,.266,smoothstep(.18,.87,speed))*(1.-.25*wading)
  var duty := .73 if turtle else lerpf(.70,.58,smoothstep(.23,.88,speed))
  cycle = fposmod(cycle+delta*speed/length,1.0)
  var size := animal.global_basis.x.length()
+ # The mount tilts with the bottom. Measure reach from the player frame
+ # so following a new slope cannot pull a moving paw sideways.
+ var mount := animal.get_parent_node_3d()
+ var root := mount.get_parent_node_3d() if mount else null
+ var origin := root.global_position if root else animal.global_position
  for leg in legs:
   var rest: Vector3 = leg.rest
   var lead := (.21 if turtle else .27) if leg.hind else 0.0
@@ -104,21 +111,60 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
    # the local ground plane while the shell drops between them.
    if not floor_probe.is_valid():
     target.y = maxf(target.y,leg.height-animal.position.y/animal.scale.y)
+  var water := smoothstep(0.,1.,paddle.y if leg.hind else paddle.x)
+  var shore := paddle.y-paddle.x
+  # Offset the hind stroke by about a quarter of a cycle from the fore
+  # stroke on the same side. The backward push is shorter than recovery.
+  var swim_step := fposmod(paddle.z+(.5 if leg.side>0. else 0.)+(.73 if leg.hind else 0.),1.)
+  var supporting: bool = not leg.hind and shore>.075 and floor_probe.is_valid() and (
+   leg.contact.is_finite() or swim_step<.39)
+  if supporting:
+   target = animal.to_local(leg.palm.global_position)
+   water *= 1.-smoothstep(.075,.27,shore)
+   stance = true
+   pitch = 0.
+   lift = 0.
   var normal := Vector3.UP
-  if stance and floor_probe.is_valid():
+  if stance and water<.72 and floor_probe.is_valid():
    var world := animal.to_global(target)
+   if water>0. or supporting:world.y = maxf(world.y,mount.global_position.y if mount else origin.y)
    var contact: Vector3 = leg.contact
    if not leg.stance or not contact.is_finite() or contact.distance_to(world)>size*length*.43:
     var hit: Dictionary = floor_probe.call(world,size)
     leg.contact = hit.position+hit.normal*(leg.height*size) if not hit.is_empty() else Vector3.INF
     leg.normal = hit.normal if not hit.is_empty() else Vector3.UP
    if leg.contact.is_finite():
-    var grip := 1.0 if speed<.007 else 1.0-smoothstep(duty-.02,duty,step)
+    var grip := 1.0 if speed<.007 or supporting else 1.0-smoothstep(duty-.02,duty,step)
     target = target.lerp(animal.to_local(leg.contact),grip)
     normal = Vector3.UP.lerp(frame.transposed()*leg.normal,grip).normalized()
   else:
    leg.contact = Vector3.INF
-  leg.stance = stance
+  leg.stance = stance and water<.72
+  if water>0.:
+   var power_time := .30 if leg.hind else .38
+   var power := smoothstep(0.,power_time,swim_step)
+   var recovery := smoothstep(power_time,1.,swim_step)
+   var tuck := sin(PI*recovery)
+   var press := sin(PI*power)
+   var reach := (-1.+2.*power-2.*recovery)*paddle.w
+   var heel := rest+Vector3(leg.side*.012,.044+(.046*tuck-.045*press)*paddle.w,
+    reach*(.090 if leg.hind else .109))
+   target = target.lerp(heel,water)
+   pitch = lerpf(pitch,.18+(.34*press-.66*tuck)*paddle.w,water)
+   lift = lerpf(lift,tuck*paddle.w,water)
+   normal = normal.lerp(Vector3.UP,water).normalized()
+   if floor_probe.is_valid():
+    var point := animal.to_global(target)
+    var bed := Vector3(point.x,maxf(point.y,mount.global_position.y if mount else origin.y),point.z)
+    var hit: Dictionary = floor_probe.call(bed,size)
+    if not hit.is_empty():
+     var pad_height: float = hit.position.y+leg.height*size
+     point.y += maxf(0.,pad_height-point.y)*smoothstep(0.,.13,water)
+     target = animal.to_local(point)
+  var prior: Vector3 = leg.previous_pad
+  if (water>0. or wading>0.) and prior.is_finite():
+   var next := (animal.to_global(target)-origin)/size
+   target = animal.to_local(origin+prior.move_toward(next,delta*2.7)*size)
   if leg.knuckles:leg.knuckles.rotation.x = -.50*lift*lift
   var parent := Transform3D.IDENTITY if turtle else (leg.socket.get_parent() as Node3D).transform
   var glide := (target-rest)*(.22 if turtle else .31)
@@ -126,6 +172,7 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
   leg.socket.position = leg.base+glide
   var palm_basis := Basis(Quaternion(Vector3.UP,normal))*Basis(Vector3.RIGHT,pitch)
   _solve(leg,parent.affine_inverse()*target,parent.basis.inverse()*palm_basis)
+  leg.previous_pad = (leg.palm.global_position-origin)/size
 
 # For a step at the base of a tree, keep both sets of contacts. The
 # forefeet climb the bark while the hind feet still push against the dirt.

@@ -129,8 +129,13 @@ legs finish their strokes. Once the dog stops on dry ground, it shakes water
 out of its coat. See [a retriever leaving a pond](https://www.publicdomainpictures.net/en/view-image.php?image=339291&picture=golden-retriever-coming-out-of-pond)
 and [measured swimming strokes in Golden and Labrador retrievers](https://doi.org/10.1371/journal.pone.0133936).
 
-The opossum uses surface swimming and trunk climbing, the painted turtle
-dives, and waterfowl can dabble.
+The Virginia opossum starts paddling as the water reaches its chest. All four
+feet paddle, with a shorter backward push and a longer recovery. The front
+paws take hold on the bank before the rear feet return to walking.
+[Virginia opossum swim measurements](https://doi.org/10.2307/1382382) and
+[a wading opossum photographed by Andy Reago and Chrissy McClarren](https://blogs.loc.gov/folklife/2019/08/awesome-possum/).
+
+The opossum also climbs trunks, the painted turtle dives, and waterfowl can dabble.
 The turtle's synthesized hiss accompanies shell withdrawal. [Virginia
 opossum species account](https://www.ncwildlife.gov/species/virginia-opossum)
 · [Painted turtle withdrawal study](https://onlinelibrary.wiley.com/doi/full/10.1111/eth.13377)
