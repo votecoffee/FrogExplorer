@@ -41,9 +41,10 @@ def protected_words():
     for route in [*focus["routes"].values(), *focus["secondary"].values(),
                   *focus["first_steps"]["words"].values()]:
         collect(route["forms"])
-    for name in ("consonants", "vowels", "alternatives"):
+    for name in ("consonants", "vowels", "alternatives", "syllables"):
         for card in focus[name]["cards"].values():
             collect(card["forms"])
+    collect(focus["syllables"]["reports"])
     for lesson in read_json(GAME / "echo_valley_lessons.json")["lessons"]:
         blocked.update(row[0] for row in lesson.get("probes", []))
         blocked.update(lesson.get("spelling_check", []))

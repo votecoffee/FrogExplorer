@@ -1290,6 +1290,105 @@ def validate_vowels(bank, roots, earlier_labels):
                        {("F062.row", "row"), ("F051.says", "says")})
 
 
+SYLLABLE_GROUPS = {
+    ("compound", "pp"): "F088.closed F088.final",
+    ("single", "pw"): "F088.single",
+    ("divide", "cw"): "F090.open F090.closed F090.switch",
+    ("firstE", "pp"): "F091.early",
+    ("lastE", "pp"): "F091.late F091.other",
+    ("apart", "cw"): "F092.ia F092.more",
+    ("team", "pw"): "F093.ee F093.ea",
+    ("contrast", "cc"): "F093.compare",
+    ("strong", "pp"): "F094.ar F094.or",
+    ("weak", "pw"): "F094.weak",
+    ("beforeLe", "cw"): "F094.beforeLe",
+    ("ending", "pp"): "F095.cluster",
+    ("double", "cc"): "F095.double",
+    ("endingMix", "cw"): "F095.el F095.al",
+}
+SYLLABLE_FRAMES = {
+    "F088.closed": "[flat]bed [hand]bell [log]jam [ink]pot",
+    "F088.final": "fish[bone] sun[shade] mud[slide] back[stroke]",
+    "F088.single": "[can]did [rus]tic [fran]tic [splen]did",
+    "F090.open": "[lo]tus [ro]dent [ha]ven [wa]fer",
+    "F090.closed": "[med]ic [mim]ic [rel]ic [ton]ic",
+    "F090.switch": "[ra]zor [sat]in [gav]el [ti]dal",
+    "F091.early": "[rose]bud [side]step [home]sick [gate]post",
+    "F091.late": "ign[ite] coll[ide] conf[ide] subs[ide]",
+    "F091.other": "prov[oke] disp[ose] encl[ose] dev[ote]",
+    "F092.ia": "b[ia]s tr[ia]d v[ia]l v[ia]duct",
+    "F092.more": "cam[eo] met[eo]r rod[eo] calc[iu]m",
+    "F093.ee": "sp[ee]dy sh[ee]pish br[ee]zy st[ee]ple",
+    "F093.ea": "b[ea]ker cr[ea]my sn[ea]ky l[ea]ky",
+    "F093.compare": "w[ea]ver p[eo]ny her[oi]c st[ea]mer",
+    "F094.ar": "h[ar]pist b[ar]ter t[ar]dy m[ar]lin",
+    "F094.or": "h[or]net f[or]tress d[or]mant v[or]tex",
+    "F094.weak": "blend[er] pitch[er] skipp[er] glid[er]",
+    "F094.beforeLe": "h[ur]dle g[ar]gle g[ur]gle c[ur]dle",
+    "F095.cluster": "crin[kle] fum[ble] dim[ple] trem[ble]",
+    "F095.double": "br[i]dle f[i]ddle gr[i]ddle [i]dle",
+    "F095.el": "wobb[le] weas[el] bush[el] grumb[le]",
+    "F095.al": "lad[le] spin[al] flor[al] nob[le]",
+}
+REPORT_WORDS = {
+    "F088": ("sandbank", "hotplate"),
+    "F090": ("miner", "nylon"),
+    "F091": ("recline", "trombone"),
+    "F092": ("diode", "reunion"),
+    "F093": ("fleecy", "squeaky"),
+    "F094": ("carver", "portal"),
+    "F095": ("huddle", "rubble"),
+}
+
+
+def validate_syllable_item(key, task, item, index):
+    require(isinstance(item, dict) and set(item) == {"word", "part", "cue"}, key + " word record")
+    word, part = item["word"], item["part"]
+    require(isinstance(part, list) and len(part) == 3 and all(isinstance(s, str) for s in part)
+            and "".join(part) == word and "{}[{}]{}".format(*part) == SYLLABLE_FRAMES[key].split()[index],
+            key + " reviewed spelling and position")
+    require(isinstance(item["cue"], str) and word in tokens(item["cue"]), key + " dictation cue")
+
+
+def validate_syllables(bank, roots, earlier_labels):
+    require(isinstance(bank, dict) and set(bank) == {"lessons", "cards", "reports"}, "Syllable bank")
+    validate_pair_bank({k: bank[k] for k in ("lessons", "cards")}, roots, earlier_labels,
+                       SYLLABLE_GROUPS, validate_syllable_item, set())
+    reports = bank["reports"]
+    require(set(reports) == set(bank["lessons"]) == set(REPORT_WORDS), "Report inventory")
+    targets = {item["word"] for card in bank["cards"].values()
+               for pair in card["forms"].values() for item in pair}
+    for code, forms in reports.items():
+        require(set(forms) == {"A", "B"}, code + " report forms")
+        for form, word in zip("AB", REPORT_WORDS[code]):
+            report = forms[form]
+            require(set(report) == {"word", "line", "question", "key"} and
+                    all(isinstance(s, str) and s.strip() for s in report.values())
+                    and report["word"] == word and word not in targets | earlier_labels,
+                    code + " transfer word")
+            require(report["question"].endswith("?") and report["line"].count(".") >= 2
+                    and not any(c in report["line"] for c in "[]<>/|*")
+                    and word in tokens(report["line"]), code + " plain report")
+            targets.add(word)
+    # No other prompt, including a report, may give away an answer in this set.
+    for code, lesson in bank["lessons"].items():
+        require(not tokens(" ".join(lesson.values())) & targets, code + " prompt in instruction")
+        for report in reports[code].values():
+            material = " ".join(report[k] for k in ("line", "question", "key"))
+            require(tokens(material) & targets == {report["word"]} and
+                    re.findall("[a-z]+", material.lower()).count(report["word"]) == 1
+                    and not any(root in material.lower() for root in roots), code + " report disclosure")
+    for key, card in bank["cards"].items():
+        for pair in card["forms"].values():
+            for item in pair:
+                require(tokens(item["cue"]) & targets == {item["word"]}, key + " cue disclosure")
+        if card["task"] in ("firstE", "lastE"):
+            require(card["fields"]["spell"][0].endswith("and e") and
+                    card["fields"]["read"][1].endswith("part"), key + " separate missing part")
+        if card["task"] == "double":
+            require("Consonant count" in card["fields"]["spell"], key + " doubling")
+
+
 def validate_pair_bank(bank, roots, earlier_labels, groups, validate_item, repeats):
     require(isinstance(bank, dict) and set(bank) == {"lessons", "cards"}, "Vowel bank")
     expected = {key: spec for spec, group in groups.items() for key in group.split()}
@@ -1419,6 +1518,7 @@ def validate(course, bank):
     validate_consonants(focus.get("consonants"))
     validate_vowels(focus.get("vowels"), MIXED_GROUPS["F077.families"].split(), novel)
     validate_alternatives(focus.get("alternatives"), MIXED_GROUPS["F077.families"].split(), novel)
+    validate_syllables(focus.get("syllables"), MIXED_GROUPS["F077.families"].split(), novel)
     return (f"{len(groups)} groups, {len(known)} teaching targets, {len(targets)} core words, "
             f"{len(novel)} invented words, 55 contrasts, {len(focus['routes'])} focused checks, "
             f"{len(focus['review_cards'])} observation cards, {len(focus['mixed'])} mixed visits, "
@@ -1427,7 +1527,8 @@ def validate(course, bank):
             f"{len(focus['first_steps']['words'])} first word cards, "
             f"{len(focus['consonants']['cards'])} consonant and vowel-context cards, "
             f"{len(focus['vowels']['cards'])} vowel cards, "
-            f"{len(focus['alternatives']['cards'])} alternating vowel and r cards")
+            f"{len(focus['alternatives']['cards'])} alternating vowel and r cards, "
+            f"{len(focus['syllables']['cards'])} longer-word cards")
 
 
 def main():

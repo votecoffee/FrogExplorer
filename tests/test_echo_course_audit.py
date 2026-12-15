@@ -38,11 +38,27 @@ class PhonicsAuditTests(unittest.TestCase):
         self.assertEqual(set(vowels["lessons"]), set((rows[3][2] + rows[3][3]).split()))
         alternatives = self.report["focus"]["alternatives"]
         self.assertEqual(set(alternatives["lessons"]), set((rows[4][2] + rows[4][3]).split()))
-        self.assertEqual([sum(len(row[i].split()) for row in rows[5:]) for i in (2, 3)], [18, 3])
+        syllables = self.report["focus"]["syllables"]
+        self.assertEqual(set(syllables["lessons"]), set((rows[5][2] + rows[5][3]).split()))
+        self.assertEqual([sum(len(row[i].split()) for row in rows[6:]) for i in (2, 3)], [12, 2])
         for i, category in [(2, "Revise"), (3, "Extend")]:
             planned = [lesson for row in rows for lesson in row[i].split()]
             original = re.findall(r"^\| (\w+) \| [^|]+ \| " + category + r" \|", self.register, re.MULTILINE)
             self.assertCountEqual(planned, original)
+
+    def test_longer_words_and_reports_keep_their_own_targets(self):
+        cards = self.report["focus"]["syllables"]
+        self.assertEqual((len(cards["cards"]), len(cards["prompts"]), len(cards["reports"])), (22, 88, 14))
+        self.assertEqual(cards["by_direction"], {"read.pair": 12, "read.compare": 10,
+                         "spell.pair": 8, "spell.word": 12, "spell.compare": 2})
+        self.assertFalse(cards["prompts"].keys() & cards["reports"].keys())
+        for key in ("in_core", "in_paired_checks", "all_in_instruction", "reports_in_core",
+                    "reports_in_paired_checks", "in_first_steps", "in_play_print"):
+            self.assertFalse(cards[key], key)
+        for key in ("all_in_prior_focus", "all_in_earlier_pools"):
+            self.assertFalse(any(cards[key].values()), key)
+        self.assertIn("tunnel", cards["report_text_in_core"]["miner"])
+        self.assertEqual(cards["compound_parts_in_core"]["backstroke"], ["back"])
 
     def test_alternating_vowels_context_and_family_reuse(self):
         cards = self.report["focus"]["alternatives"]
