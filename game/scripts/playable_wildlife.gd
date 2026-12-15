@@ -985,7 +985,8 @@ func _hook_opossum_tail(tail: Node3D, probe: Callable, weight: float, pull: floa
  var size := animal.global_basis.x.length()
  var root_height := (tail.global_position.y-ground_stride.base_y)/size
  var low := 1.-smoothstep(.06,.36,root_height)
- var turn := lerpf(weight,smoothstep(0.,1.,weight),.32)
+ # Ease the tail into the initial turn as the forepaws find the bark.
+ var turn := lerpf(weight,smoothstep(0.,1.,weight),.65)
  var out := Vector3.ZERO
  if not ground_stride.transfer.is_empty():
   out = ground_stride.transfer.out.slide(Vector3.UP).normalized()
