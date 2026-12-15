@@ -127,7 +127,7 @@ func _build_legs() -> void:
   var lower := rest[2]-rest[1]
   var leg := {
    "rear":rear,"side":side,"girdle":girdle,"socket":rest[0]-(PELVIS_AT if rear else BLADE_AT[index]),
-   "rest":rest[3],"paw":foot,"contact":Vector3.INF,"normal":Vector3.UP,"stance":true,
+   "rest":rest[3],"paw":foot,"contact":Vector3.INF,"normal":Vector3.UP,"stance":true,"last_pad":Vector3.INF,
    "push_off":Vector3.INF,"landing":Vector3.INF,
    "bone":limb_skeleton.get_bone_count(),"ankle_offset":rest[2]-rest[3],
    "bend_normal":upper.cross(lower).normalized(),"lengths":Vector2(upper.length(),lower.length()),
@@ -561,9 +561,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    leg.push_off = Vector3.INF
    leg.landing = Vector3.INF
   if weight>=1.:
-   _apply_paw_pose(leg,leg.rest,0.,false,0.,floor_probe,0.,0.,weight)
+   _apply_paw_pose(leg,leg.rest,0.,false,0.,floor_probe,0.,0.,weight,wading,delta)
   else:
-   _place_ground_paw(leg,local_velocity,turn_rate,step_speed,cycle_length,stride,sit,floor_probe,delta,weight)
+   _place_ground_paw(leg,local_velocity,turn_rate,step_speed,cycle_length,stride,sit,floor_probe,delta,weight,wading)
  _sync_control_bones()
 
 func _pose_shake(elapsed: float) -> void:
@@ -623,7 +623,7 @@ func _pose_bound(sample: float, airborne: bool, floor_probe: Callable) -> void:
 
 func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, speed: float,
                        cycle_length: float, stride: float, sit: float, floor_probe: Callable,
-                       delta: float, water: float) -> void:
+                       delta: float, water: float, wading: float) -> void:
  var rest: Vector3 = leg.rest
  var turn := Vector3.UP.cross(rest)*turn_rate
  var direction := (velocity+turn)/maxf(speed,.001)
@@ -773,7 +773,7 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
   pitch = 0.
   flex = 0.
   water *= 1.-smoothstep(.065,.26,catch)
- _apply_paw_pose(leg,target,pitch,stance,grip,floor_probe,flex,track,water)
+ _apply_paw_pose(leg,target,pitch,stance,grip,floor_probe,flex,track,water,wading,delta)
  if rising and first:leg.launch_pad = leg.paw.global_position
 
 
@@ -782,7 +782,7 @@ func _stroke_phase(leg: Dictionary) -> float:
 
 
 func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: bool, grip: float,
-                     floor_probe: Callable, flex: float, track := 0., water := 0.) -> void:
+                     floor_probe: Callable, flex: float, track := 0., water := 0., wading := 0., delta := 0.) -> void:
  var normal := Vector3.UP
  var world_scale := global_basis.x.length()
  if stance and water<.70 and floor_probe.is_valid():
@@ -828,7 +828,17 @@ func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: boo
     var floor_weight := smoothstep(0.,.13,water)
     point.y += maxf(0.,pad_height-point.y)*floor_weight
     target = to_local(point)
+ var mount := get_parent_node_3d()
+ var avatar := mount.get_parent_node_3d() if mount else null
+ var origin := avatar.global_position if avatar else global_position
+ var prior: Vector3 = leg.last_pad
+ if (water>0. or wading>0.) and delta>0. and prior.is_finite():
+  # Limit the new reach before solving the joint chain. A new stride
+  # phase or a jump in bed height must not move the pad instantaneously.
+  var next := (to_global(target)-origin)/world_scale
+  target = to_local(origin+prior.move_toward(next,delta*2.85)*world_scale)
  _pose_leg(leg,target,pitch,normal,flex,track)
+ leg.last_pad = (leg.paw.global_position-origin)/world_scale if delta>0. else Vector3.INF
 
 func release_footholds() -> void:
  last_yaw = NAN
@@ -852,6 +862,7 @@ func release_footholds() -> void:
   leg.contact = Vector3.INF
   leg.push_off = Vector3.INF
   leg.landing = Vector3.INF
+  leg.last_pad = Vector3.INF
 
 func _pose_head(bark: float, sniff: float, bow: float, stride: float, search: float = 0.0) -> void:
  var sweep := sin(TAU*(search-.11))*sniff

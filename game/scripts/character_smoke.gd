@@ -802,8 +802,17 @@ func check_hillside(id: StringName) -> void:
     if planted_foot.global_position.distance_to(contact)<.004*size:held+=1
   # The retriever eases out of a planted paw during toe-off.
   walking = walking and samples>200 and held>samples*(.85 if dog else .95)
+  var land_angle := support.quaternion.angle_to(Quaternion.IDENTITY)
   avatar.animate(1./60,Vector3.ZERO,"SWIM",false,"",0)
-  neutral = neutral and support.transform.is_equal_approx(Transform3D.IDENTITY)
+  if dog:
+   # The dog blends the bank angle out over its first strokes. Check
+   # that it keeps some of that tilt on entry and then levels fully.
+   var entry_angle := support.quaternion.angle_to(Quaternion.IDENTITY)
+   neutral = neutral and entry_angle>.05 and entry_angle<land_angle
+   for tick in 32:avatar.animate(1./60,Vector3.ZERO,"SWIM",false,"",0)
+   neutral = neutral and support.basis.y.dot(Vector3.UP)>.99999 and absf(support.position.y)<.0001
+  else:
+   neutral = neutral and support.transform.is_equal_approx(Transform3D.IDENTITY)
  check(aligned and planted,"%s aligns all four feet with an elevated bank at three sizes"%id)
  check(supported and lifted,"%s keeps the resting pose relative to the ground across size and altitude changes"%id)
  check(walking,"%s holds footholds while crossing the bank at all three sizes"%id)
