@@ -88,7 +88,7 @@ func _place(kind: StringName, pose: Transform3D) -> void:
 
 
 func nearest(kind: StringName, position_world: Vector3, heading: Vector3, size: float,
-  clear: Callable, exclude: Array[RID], mouth_reach := 0.) -> int:
+  clear: Callable, exclude: Array[RID], mouth_reach := 0., eater: StringName = &"") -> int:
  var best := -1
  if not REACH.has(kind):return -1
  var reach := (mouth_reach if mouth_reach>0. else float(REACH[kind]))*size
@@ -97,8 +97,10 @@ func nearest(kind: StringName, position_world: Vector3, heading: Vector3, size: 
  if kind==&"EasternCottontail":distance = .041*size+.036
  var turtle := kind==&"PaintedTurtle"
  if turtle:distance = .072*size+.012
- if kind==&"Opossum":distance = .073*size+.012
- var min_forward := (.19 if turtle else .205 if kind==&"Opossum" else 0.)*size
+ # Imported animals also use berry patches, with their own reach.
+ var opossum := eater==&"Opossum"
+ if opossum:distance = .073*size+.012
+ var min_forward := (.19 if turtle else .205 if opossum else 0.)*size
  var height_limit := .15*size if turtle else .25*size
  var mouth := position_world+heading*reach
  var eye := position_world+Vector3.UP*(.16*size)

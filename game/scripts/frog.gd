@@ -990,7 +990,7 @@ func food_target() -> int:
   if mode not in ["WADE","SWIM"]:return -1
  elif mode not in ["LAND","WADE"] or not is_on_floor():return -1
  return woodland.forage.nearest(diet,global_position,forward(),metrics.factor,
-  woodland.tongue_path_clear,[get_rid()],animal_avatar.controls.get("reach",0.))
+  woodland.tongue_path_clear,[get_rid()],animal_avatar.controls.get("reach",0.),kind)
 
 
 func food_score() -> String:
