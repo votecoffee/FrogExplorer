@@ -97,8 +97,10 @@ func nearest(kind: StringName, position_world: Vector3, heading: Vector3, size: 
  if kind==&"EasternCottontail":distance = .041*size+.036
  var turtle := kind==&"PaintedTurtle"
  if turtle:distance = .072*size+.012
- if kind==&"Opossum":distance = .073*size+.012
- var min_forward := (.19 if turtle else .205 if kind==&"Opossum" else 0.)*size
+ # Catalog animals can share the berry patches with their own muzzle reach.
+ var built_in_berry_reach := kind==&"Opossum" and mouth_reach<=0.
+ if built_in_berry_reach:distance = .073*size+.012
+ var min_forward := (.19 if turtle else .205 if built_in_berry_reach else 0.)*size
  var height_limit := .15*size if turtle else .25*size
  var mouth := position_world+heading*reach
  var eye := position_world+Vector3.UP*(.16*size)
